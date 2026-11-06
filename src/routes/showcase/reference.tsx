@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { ContourLines, icons, Mark, Wordmark } from "#/showcase/brand";
+import {
+	ContourLines,
+	icons,
+	Mark,
+	Wordmark,
+} from "#/showcase/_reference/brand";
 import {
 	AppearanceControl,
 	Button,
@@ -10,13 +15,13 @@ import {
 	SegmentedControl,
 	Select,
 	Stepper,
-} from "#/showcase/controls";
+} from "#/showcase/_reference/controls";
 import {
 	BenchmarkScale,
 	CommitmentList,
 	ProjectionChart,
 	Signal,
-} from "#/showcase/insights";
+} from "#/showcase/_reference/insights";
 import {
 	BreakdownBar,
 	BreakdownList,
@@ -26,7 +31,7 @@ import {
 	SourceNote,
 	TakeHomeHero,
 	ZakatCard,
-} from "#/showcase/money";
+} from "#/showcase/_reference/money";
 import {
 	BottomNav,
 	eisHint,
@@ -38,9 +43,11 @@ import {
 	SalaryResultPhone,
 	SavingsDesktop,
 	TopNav,
-} from "#/showcase/screens";
+} from "#/showcase/_reference/screens";
 
-export const Route = createFileRoute("/showcase")({ component: Showcase });
+export const Route = createFileRoute("/showcase/reference")({
+	component: Showcase,
+});
 
 const colourGroups: {
 	name: string;
@@ -246,7 +253,7 @@ function Card({
 }) {
 	return (
 		<div
-			className={`rounded-lg border border-line-neutral bg-surface-elevated p-5 sm:p-6 ${className}`}
+			className={`rounded-card border border-line-neutral bg-surface-elevated p-5 sm:p-6 ${className}`}
 		>
 			{children}
 		</div>
@@ -267,13 +274,13 @@ function Swatch({
 	return (
 		<li className="flex items-center gap-3">
 			<span
-				className="size-11 shrink-0 rounded-md border border-line-neutral"
+				className="size-11 shrink-0 rounded-control border border-line-neutral"
 				style={{
 					background: `var(--app-${token}, var(--app-interactive-primary))`,
 				}}
 			/>
 			<span className="min-w-0">
-				<span className="block break-words font-mono text-small text-content-primary">
+				<span className="block break-words font-numeric text-small text-content-primary">
 					{token}
 				</span>
 				<span className="block text-caption text-content-secondary">
@@ -289,7 +296,7 @@ function Showcase() {
 	const [year, setYear] = useState<"2025" | "2026">("2026");
 	return (
 		<div className="mx-auto flex max-w-[1160px] flex-col gap-12 px-4 py-8 sm:px-6 lg:px-8">
-			<header className="relative isolate flex flex-col gap-6 overflow-hidden rounded-xl bg-surface-accent p-6 sm:p-10">
+			<header className="relative isolate flex flex-col gap-6 overflow-hidden rounded-sheet bg-surface-accent p-6 sm:p-10">
 				<ContourLines
 					className="absolute inset-0 -z-10 h-full w-full opacity-50"
 					rings={9}
@@ -314,7 +321,7 @@ function Showcase() {
 							<li key={id}>
 								<a
 									href={`#${id}`}
-									className="inline-flex min-h-11 items-center rounded-md bg-surface-elevated px-4 text-small font-semibold text-interactive-primary hover:bg-interactive-subtle"
+									className="inline-flex min-h-11 items-center rounded-control bg-surface-elevated px-4 text-small font-semibold text-interactive-primary hover:bg-interactive-subtle"
 								>
 									{label}
 								</a>
@@ -346,7 +353,7 @@ function Showcase() {
 							].map((t) => (
 								<span
 									key={t}
-									className="h-10 flex-1 rounded-sm border border-line-neutral"
+									className="h-10 flex-1 rounded-chip border border-line-neutral"
 									style={{ background: `var(--app-${t})` }}
 								/>
 							))}
@@ -368,7 +375,7 @@ function Showcase() {
 							].map((t) => (
 								<span
 									key={t}
-									className="h-10 flex-1 rounded-sm"
+									className="h-10 flex-1 rounded-chip"
 									style={{ background: `var(--app-${t})` }}
 								/>
 							))}
@@ -397,7 +404,7 @@ function Showcase() {
 						<Mark size={64} />
 						<Mark size={40} />
 						<Mark size={24} />
-						<span className="rounded-lg bg-content-primary p-3">
+						<span className="rounded-card bg-content-primary p-3">
 							<Mark size={40} />
 						</span>
 					</div>
@@ -449,7 +456,7 @@ function Showcase() {
 								key={t.name}
 								className="grid gap-1 px-5 py-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-baseline sm:gap-6"
 							>
-								<span className="font-mono text-small text-content-secondary">
+								<span className="font-numeric text-small text-content-secondary">
 									{t.name}
 								</span>
 								<span className="min-w-0">
@@ -482,7 +489,7 @@ function Showcase() {
 									<span
 										className={`h-4 rounded-[3px] bg-interactive-primary ${w}`}
 									/>
-									<span className="font-mono text-content-secondary">
+									<span className="font-numeric text-content-secondary">
 										{name} · {px}
 									</span>
 								</li>
@@ -495,24 +502,24 @@ function Showcase() {
 					>
 						<div className="flex flex-wrap gap-4">
 							{[
-								["sm · 8", "rounded-sm"],
-								["md · 12", "rounded-md"],
-								["lg · 16", "rounded-lg"],
-								["xl · 24", "rounded-xl"],
+								["sm · 8", "rounded-chip"],
+								["md · 12", "rounded-control"],
+								["lg · 16", "rounded-card"],
+								["xl · 24", "rounded-sheet"],
 								["full", "rounded-full"],
 							].map(([label, r]) => (
 								<div key={label} className="flex flex-col items-center gap-2">
 									<span
 										className={`size-16 border border-line-neutral bg-surface-elevated ${r}`}
 									/>
-									<span className="font-mono text-caption text-content-secondary">
+									<span className="font-numeric text-caption text-content-secondary">
 										{label}
 									</span>
 								</div>
 							))}
 							<div className="flex flex-col items-center gap-2">
-								<span className="size-16 rounded-lg bg-surface-elevated shadow-overlay" />
-								<span className="font-mono text-caption text-content-secondary">
+								<span className="size-16 rounded-card bg-surface-elevated shadow-overlay" />
+								<span className="font-numeric text-caption text-content-secondary">
 									overlay
 								</span>
 							</div>
@@ -742,10 +749,10 @@ function Showcase() {
 					note="Four sections: a tab bar on phones, a top bar from 840px."
 				>
 					<div className="flex flex-col gap-4">
-						<div className="overflow-hidden rounded-lg border border-line-neutral">
+						<div className="overflow-hidden rounded-card border border-line-neutral">
 							<TopNav active="salary" />
 						</div>
-						<div className="max-w-[375px] overflow-hidden rounded-lg border border-line-neutral">
+						<div className="max-w-[375px] overflow-hidden rounded-card border border-line-neutral">
 							<BottomNav active="map" />
 						</div>
 					</div>

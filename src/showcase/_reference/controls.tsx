@@ -1,3 +1,7 @@
+// Reference only. Do not import outside the showcase.
+// Mock code from the first visual-direction study, kept to compare against while the
+// real design system is built. Each piece is deleted once its real version exists.
+
 // Mock controls for the showcase. Inline Tailwind classes on purpose: these get
 // replaced by real design-system components once the features are settled.
 
@@ -14,7 +18,7 @@ import { icons } from "./brand";
 type ButtonVariant = "primary" | "secondary" | "tertiary";
 
 const buttonBase =
-	"inline-flex min-h-11 items-center justify-center gap-2 rounded-md font-semibold transition-colors duration-150 ease-standard disabled:cursor-not-allowed";
+	"inline-flex min-h-11 items-center justify-center gap-2 rounded-control font-semibold transition-colors duration-150 ease-standard disabled:cursor-not-allowed";
 const buttonVariants: Record<ButtonVariant, string> = {
 	primary:
 		"h-12 px-5 bg-interactive-primary text-on-interactive hover:bg-interactive-primary-hover active:bg-interactive-primary-active disabled:bg-surface-neutral disabled:text-content-tertiary",
@@ -86,7 +90,7 @@ function Field({
 }
 
 const fieldBox =
-	"flex h-12 items-center rounded-md border bg-surface-elevated focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus-ring";
+	"flex h-12 items-center rounded-control border bg-surface-elevated focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus-ring";
 
 /** Formats when you leave the field, never while typing. */
 export function MoneyInput({
@@ -141,7 +145,7 @@ export function MoneyInput({
 					onFocus={() => setValue((v) => v.replace(/,/g, ""))}
 					onChange={(e) => setValue(e.target.value.replace(/[^\d.,]/g, ""))}
 					onBlur={onBlur}
-					className="h-full w-full min-w-0 rounded-md bg-transparent pe-4 text-body font-semibold tabular-nums text-content-primary placeholder:font-normal placeholder:text-content-tertiary focus-visible:outline-none"
+					className="h-full w-full min-w-0 rounded-control bg-transparent pe-4 text-body font-semibold tabular-nums text-content-primary placeholder:font-normal placeholder:text-content-tertiary focus-visible:outline-none"
 				/>
 			</div>
 		</Field>
@@ -168,7 +172,7 @@ export function NumberField({
 					value={value}
 					aria-describedby={helper ? `${id}-msg` : undefined}
 					onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))}
-					className="h-full w-full rounded-md bg-transparent px-4 text-body tabular-nums text-content-primary focus-visible:outline-none"
+					className="h-full w-full rounded-control bg-transparent px-4 text-body tabular-nums text-content-primary focus-visible:outline-none"
 				/>
 			</div>
 		</Field>
@@ -191,7 +195,7 @@ export function Select({
 				<select
 					id={id}
 					aria-describedby={helper ? `${id}-msg` : undefined}
-					className="h-full w-full appearance-none rounded-md bg-transparent ps-4 pe-11 text-body text-content-primary focus-visible:outline-none"
+					className="h-full w-full appearance-none rounded-control bg-transparent ps-4 pe-11 text-body text-content-primary focus-visible:outline-none"
 				>
 					{options.map((o) => (
 						<option key={o}>{o}</option>
@@ -217,7 +221,7 @@ export function Stepper({
 	const id = useId();
 	const [n, setN] = useState(initial);
 	const stepButton =
-		"grid size-11 place-items-center rounded-md border border-interactive-secondary text-interactive-primary hover:bg-interactive-subtle disabled:text-content-tertiary disabled:hover:bg-transparent";
+		"grid size-11 place-items-center rounded-control border border-interactive-secondary text-interactive-primary hover:bg-interactive-subtle disabled:text-content-tertiary disabled:hover:bg-transparent";
 	return (
 		<fieldset className="flex min-w-0 flex-col gap-2">
 			<legend id={id} className="mb-2 text-body font-medium">
@@ -309,7 +313,7 @@ export function SegmentedControl<T extends string>({
 			<legend className={hideLabel ? "sr-only" : "mb-2 text-body font-medium"}>
 				{label}
 			</legend>
-			<div className="flex rounded-md bg-surface-neutral p-1">
+			<div className="flex rounded-control bg-surface-neutral p-1">
 				{options.map((o) => (
 					<label key={o.value} className="relative flex-1">
 						<input
@@ -427,7 +431,7 @@ export function TermHint({
 						role="dialog"
 						aria-modal="false"
 						aria-labelledby={titleId}
-						className="fixed inset-x-0 bottom-0 z-50 rounded-t-xl border border-line-neutral bg-surface-elevated p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-overlay sm:absolute sm:inset-x-auto sm:bottom-auto sm:start-0 sm:top-full sm:mt-2 sm:w-80 sm:rounded-sm sm:p-4"
+						className="fixed inset-x-0 bottom-0 z-50 rounded-t-sheet border border-line-neutral bg-surface-elevated p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-overlay sm:absolute sm:inset-x-auto sm:bottom-auto sm:start-0 sm:top-full sm:mt-2 sm:w-80 sm:rounded-chip sm:p-4"
 					>
 						<div className="flex items-start justify-between gap-4">
 							<h4 id={titleId} className="text-title-sm">
@@ -438,7 +442,7 @@ export function TermHint({
 								type="button"
 								onClick={dismiss}
 								aria-label="Close"
-								className="-m-2 grid size-11 place-items-center rounded-md text-content-secondary hover:bg-surface-neutral"
+								className="-m-2 grid size-11 place-items-center rounded-control text-content-secondary hover:bg-surface-neutral"
 							>
 								{icons.close}
 							</button>

@@ -1,3 +1,7 @@
+// Reference only. Do not import outside the showcase.
+// Mock code from the first visual-direction study, kept to compare against while the
+// real design system is built. Each piece is deleted once its real version exists.
+
 // Composed mock screens: how the pieces sit together in practice.
 
 import type { ReactNode } from "react";
@@ -128,7 +132,7 @@ export function TopNav({ active }: { active: SectionId }) {
 									href={`#${s.id}`}
 									aria-current={on ? "page" : undefined}
 									onClick={(e) => e.preventDefault()}
-									className={`inline-flex min-h-11 items-center rounded-md px-3 text-small font-semibold ${
+									className={`inline-flex min-h-11 items-center rounded-control px-3 text-small font-semibold ${
 										on
 											? "bg-interactive-subtle text-interactive-primary"
 											: "text-content-secondary hover:bg-surface-neutral hover:text-content-primary"
@@ -323,10 +327,10 @@ export function MapMeasures() {
 
 export function SalaryDesktop() {
 	return (
-		<div className="overflow-hidden rounded-xl border border-line-neutral bg-surface-screen">
+		<div className="overflow-hidden rounded-sheet border border-line-neutral bg-surface-screen">
 			<TopNav active="salary" />
 			<div className="grid grid-cols-[minmax(0,1fr)] gap-8 p-4 sm:p-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:p-8">
-				<section className="flex flex-col gap-6 self-start rounded-lg border border-line-neutral bg-surface-elevated p-6">
+				<section className="flex flex-col gap-6 self-start rounded-card border border-line-neutral bg-surface-elevated p-6">
 					<div>
 						<h3 className="font-display text-title-lg">Your salary</h3>
 						<p className="mt-1 text-small text-content-secondary">
@@ -363,7 +367,7 @@ export function SalaryDesktop() {
 
 export function SavingsDesktop() {
 	return (
-		<div className="overflow-hidden rounded-xl border border-line-neutral bg-surface-screen">
+		<div className="overflow-hidden rounded-sheet border border-line-neutral bg-surface-screen">
 			<TopNav active="savings" />
 			<div className="grid grid-cols-[minmax(0,1fr)] gap-8 p-4 sm:p-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:p-8">
 				<section className="flex flex-col gap-6">
@@ -373,7 +377,7 @@ export function SavingsDesktop() {
 					<ProjectionChart />
 				</section>
 				<section className="flex flex-col gap-6">
-					<div className="flex flex-col gap-4 rounded-lg border border-line-neutral bg-surface-elevated p-6">
+					<div className="flex flex-col gap-4 rounded-card border border-line-neutral bg-surface-elevated p-6">
 						<h3 className="text-title-sm">Your commitments</h3>
 						<CommitmentList />
 					</div>

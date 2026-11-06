@@ -1,3 +1,7 @@
+// Reference only. Do not import outside the showcase.
+// Mock code from the first visual-direction study, kept to compare against while the
+// real design system is built. Each piece is deleted once its real version exists.
+
 // Sample figures for the showcase only. The breakdown and zakat figures come from the
 // reference implementation in tests/reference (RM 5,000, age 28, single, 2026 rules).
 // The savings, commitments and projection figures are made up to show the design.

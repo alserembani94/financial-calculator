@@ -1,3 +1,7 @@
+// Reference only. Do not import outside the showcase.
+// Mock code from the first visual-direction study, kept to compare against while the
+// real design system is built. Each piece is deleted once its real version exists.
+
 // Brand marks and icons for the showcase. Drawn here, not taken from any icon set.
 
 import type { ReactNode } from "react";

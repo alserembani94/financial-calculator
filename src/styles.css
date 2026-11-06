@@ -1,148 +1,238 @@
 @import "tailwindcss";
 
 /*
- * Petawang tokens. Raw values live in --app-* variables so light and dark
- * switch at runtime; @theme inline maps them to Tailwind utilities.
- * Source of truth for names and usage: the Petawang design system.
+ * Petawang tokens. This file is the source of truth for every token; the
+ * design-system page is documentation, synced from here.
+ *
+ * Rules for this file and everything that uses it:
+ * - Take every value from here. Never invent a colour, size, radius or
+ *   duration in a component: no raw hex, no px, no arbitrary Tailwind values
+ *   such as text-[13px] or bg-[#fff].
+ * - Components use role tokens only (bg-surface-elevated, text-content-
+ *   secondary, rounded-control). The raw palette below has no utilities on
+ *   purpose; it only feeds the role tokens.
+ * - A value marked "Proposed" isn't settled. Ask the owner before relying on
+ *   it or changing it.
+ *
+ * Layers, in order:
+ * 1. Raw palette (:root, no utilities).
+ * 2. Role tokens (--app-*), one mapping for light and one for dark.
+ * 3. Layout and motion roles (plain variables, used as p-(--padding-card)).
+ * 4. @theme inline: maps role tokens to Tailwind utilities.
  */
 
+/* 1. Raw palette. Named by hue and step; meaningless on its own. */
+:root {
+	/* Paper and ink: the neutrals */
+	--white: #ffffff;
+	--paper-50: #f8f6f1;
+	--paper-100: #efece4;
+	--ink-50: #eef2f1;
+	--ink-200: #b8c3c5;
+	--ink-400: #8e9b9e;
+	--ink-450: #7c8a8f;
+	--ink-500: #858e95;
+	--ink-600: #5e6871;
+	--ink-700: #4a5762;
+	--ink-850: #16242b;
+	--ink-900: #14212b;
+	--ink-950: #0e1a20;
+	--black: #000000;
+	/* Sea-teal: action and the result card */
+	--teal-50: #dcefeb;
+	--teal-100: #a6e7e2;
+	--teal-200: #82dbd5;
+	--teal-300: #5fcfc8;
+	--teal-400: #1ba79f;
+	--teal-500: #00948e;
+	--teal-700: #0a6b6c;
+	--teal-800: #08595a;
+	--teal-900: #064849;
+	--teal-950: #123b3b;
+	/* Ochre: contour lines only */
+	--ochre-300: #e0a649;
+	--ochre-600: #b7791f;
+	/* Amber: concern signals */
+	--amber-100: #fbebd2;
+	--amber-300: #f5c46e;
+	--amber-800: #8a4b00;
+	--amber-950: #3a2a10;
+	/* Blue: within signals */
+	--blue-50: #e3edf7;
+	--blue-200: #9fc9f0;
+	--blue-800: #1f4f7a;
+	--blue-950: #13283a;
+	/* Yellow: warnings, and PCB in charts */
+	--yellow-100: #fbe9c2;
+	--yellow-200: #ffd479;
+	--yellow-500: #b0902c;
+	--yellow-600: #ac8717;
+	--yellow-900: #5c3d00;
+	--yellow-950: #33280f;
+	/* Red: input errors only */
+	--red-50: #fdecea;
+	--red-300: #ff9b8f;
+	--red-700: #b42318;
+	--red-950: #3a1714;
+	/* Green: system success only */
+	--green-50: #e3f3ea;
+	--green-300: #8bd6a8;
+	--green-800: #1d6b45;
+	--green-950: #12291c;
+	/* Chart hues */
+	--indigo-500: #5e72cc;
+	--indigo-600: #3d5abd;
+	--orange-500: #dc7533;
+	--orange-450: #d5753a;
+	--plum-400: #b663ab;
+	--plum-600: #9a4694;
+}
+
+/* 2. Role tokens. Light is the default; dark is a second mapping, not an inversion. */
 :root {
 	color-scheme: light;
-
-	--app-content-primary: #14212b;
-	--app-content-secondary: #4a5762;
-	--app-content-tertiary: #5e6871;
-
-	--app-interactive-primary: #0a6b6c;
-	--app-interactive-primary-hover: #08595a;
-	--app-interactive-primary-active: #064849;
-	--app-on-interactive: #ffffff;
-	--app-interactive-secondary: #858e95;
-	--app-interactive-subtle: #0a6b6c14;
-
-	--app-surface-screen: #f8f6f1;
-	--app-surface-elevated: #ffffff;
-	--app-surface-neutral: #efece4;
-	--app-surface-accent: #dcefeb;
-
-	--app-line-neutral: #14212b1f;
-	--app-scrim: #14212b7a;
-
-	--app-negative: #b42318;
-	--app-negative-surface: #fdecea;
-	--app-positive: #1d6b45;
-	--app-positive-surface: #e3f3ea;
-	--app-warning-content: #5c3d00;
-	--app-warning-surface: #fbe9c2;
-
-	--app-signal-concern: #8a4b00;
-	--app-signal-concern-surface: #fbebd2;
-	--app-signal-within: #1f4f7a;
-	--app-signal-within-surface: #e3edf7;
-
-	--app-brand-contour: #b7791f;
-
-	--app-chart-takehome: #00948e;
-	--app-chart-epf: #3d5abd;
-	--app-chart-socso: #dc7533;
-	--app-chart-eis: #9a4694;
-	--app-chart-pcb: #ac8717;
-
-	--app-shadow-overlay: 0 8px 24px rgb(20 33 43 / 0.16);
+	--app-content-primary: var(--ink-900);
+	--app-content-secondary: var(--ink-700);
+	--app-content-tertiary: var(--ink-600);
+	--app-interactive-primary: var(--teal-700);
+	--app-interactive-primary-hover: var(--teal-800);
+	--app-interactive-primary-active: var(--teal-900);
+	--app-on-interactive: var(--white);
+	--app-interactive-secondary: var(--ink-500);
+	--app-interactive-subtle: color-mix(in srgb, var(--teal-700) 8%, transparent);
+	--app-surface-screen: var(--paper-50);
+	--app-surface-elevated: var(--white);
+	--app-surface-neutral: var(--paper-100);
+	--app-surface-accent: var(--teal-50);
+	--app-line-neutral: color-mix(in srgb, var(--ink-900) 12%, transparent);
+	--app-scrim: color-mix(in srgb, var(--ink-900) 48%, transparent);
+	--app-negative: var(--red-700);
+	--app-negative-surface: var(--red-50);
+	--app-positive: var(--green-800);
+	--app-positive-surface: var(--green-50);
+	--app-warning-content: var(--yellow-900);
+	--app-warning-surface: var(--yellow-100);
+	--app-signal-concern: var(--amber-800);
+	--app-signal-concern-surface: var(--amber-100);
+	--app-signal-within: var(--blue-800);
+	--app-signal-within-surface: var(--blue-50);
+	--app-brand-contour: var(--ochre-600);
+	--app-chart-takehome: var(--teal-500);
+	--app-chart-epf: var(--indigo-600);
+	--app-chart-socso: var(--orange-500);
+	--app-chart-eis: var(--plum-600);
+	--app-chart-pcb: var(--yellow-600);
+	--app-shadow-overlay: 0 8px 24px color-mix(in srgb, var(--ink-900) 16%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme="light"]) {
 		color-scheme: dark;
-
-		--app-content-primary: #eef2f1;
-		--app-content-secondary: #b8c3c5;
-		--app-content-tertiary: #8e9b9e;
-
-		--app-interactive-primary: #5fcfc8;
-		--app-interactive-primary-hover: #82dbd5;
-		--app-interactive-primary-active: #a6e7e2;
-		--app-on-interactive: #0e1a20;
-		--app-interactive-secondary: #7c8a8f;
-		--app-interactive-subtle: #5fcfc81f;
-
-		--app-surface-screen: #0e1a20;
-		--app-surface-elevated: #16242b;
-		--app-surface-neutral: #ffffff12;
-		--app-surface-accent: #123b3b;
-
-		--app-line-neutral: #ffffff2e;
-		--app-scrim: #000000a3;
-
-		--app-negative: #ff9b8f;
-		--app-negative-surface: #3a1714;
-		--app-positive: #8bd6a8;
-		--app-positive-surface: #12291c;
-		--app-warning-content: #ffd479;
-		--app-warning-surface: #33280f;
-
-		--app-signal-concern: #f5c46e;
-		--app-signal-concern-surface: #3a2a10;
-		--app-signal-within: #9fc9f0;
-		--app-signal-within-surface: #13283a;
-
-		--app-brand-contour: #e0a649;
-
-		--app-chart-takehome: #1ba79f;
-		--app-chart-epf: #5e72cc;
-		--app-chart-socso: #d5753a;
-		--app-chart-eis: #b663ab;
-		--app-chart-pcb: #b0902c;
-
+		--app-content-primary: var(--ink-50);
+		--app-content-secondary: var(--ink-200);
+		--app-content-tertiary: var(--ink-400);
+		--app-interactive-primary: var(--teal-300);
+		--app-interactive-primary-hover: var(--teal-200);
+		--app-interactive-primary-active: var(--teal-100);
+		--app-on-interactive: var(--ink-950);
+		--app-interactive-secondary: var(--ink-450);
+		--app-interactive-subtle: color-mix(in srgb, var(--teal-300) 12%, transparent);
+		--app-surface-screen: var(--ink-950);
+		--app-surface-elevated: var(--ink-850);
+		--app-surface-neutral: color-mix(in srgb, var(--white) 7%, transparent);
+		--app-surface-accent: var(--teal-950);
+		--app-line-neutral: color-mix(in srgb, var(--white) 18%, transparent);
+		--app-scrim: color-mix(in srgb, var(--black) 64%, transparent);
+		--app-negative: var(--red-300);
+		--app-negative-surface: var(--red-950);
+		--app-positive: var(--green-300);
+		--app-positive-surface: var(--green-950);
+		--app-warning-content: var(--yellow-200);
+		--app-warning-surface: var(--yellow-950);
+		--app-signal-concern: var(--amber-300);
+		--app-signal-concern-surface: var(--amber-950);
+		--app-signal-within: var(--blue-200);
+		--app-signal-within-surface: var(--blue-950);
+		--app-brand-contour: var(--ochre-300);
+		--app-chart-takehome: var(--teal-400);
+		--app-chart-epf: var(--indigo-500);
+		--app-chart-socso: var(--orange-450);
+		--app-chart-eis: var(--plum-400);
+		--app-chart-pcb: var(--yellow-500);
 		--app-shadow-overlay: none;
 	}
 }
 
 :root[data-theme="dark"] {
 	color-scheme: dark;
-
-	--app-content-primary: #eef2f1;
-	--app-content-secondary: #b8c3c5;
-	--app-content-tertiary: #8e9b9e;
-
-	--app-interactive-primary: #5fcfc8;
-	--app-interactive-primary-hover: #82dbd5;
-	--app-interactive-primary-active: #a6e7e2;
-	--app-on-interactive: #0e1a20;
-	--app-interactive-secondary: #7c8a8f;
-	--app-interactive-subtle: #5fcfc81f;
-
-	--app-surface-screen: #0e1a20;
-	--app-surface-elevated: #16242b;
-	--app-surface-neutral: #ffffff12;
-	--app-surface-accent: #123b3b;
-
-	--app-line-neutral: #ffffff2e;
-	--app-scrim: #000000a3;
-
-	--app-negative: #ff9b8f;
-	--app-negative-surface: #3a1714;
-	--app-positive: #8bd6a8;
-	--app-positive-surface: #12291c;
-	--app-warning-content: #ffd479;
-	--app-warning-surface: #33280f;
-
-	--app-signal-concern: #f5c46e;
-	--app-signal-concern-surface: #3a2a10;
-	--app-signal-within: #9fc9f0;
-	--app-signal-within-surface: #13283a;
-
-	--app-brand-contour: #e0a649;
-
-	--app-chart-takehome: #1ba79f;
-	--app-chart-epf: #5e72cc;
-	--app-chart-socso: #d5753a;
-	--app-chart-eis: #b663ab;
-	--app-chart-pcb: #b0902c;
-
+	--app-content-primary: var(--ink-50);
+	--app-content-secondary: var(--ink-200);
+	--app-content-tertiary: var(--ink-400);
+	--app-interactive-primary: var(--teal-300);
+	--app-interactive-primary-hover: var(--teal-200);
+	--app-interactive-primary-active: var(--teal-100);
+	--app-on-interactive: var(--ink-950);
+	--app-interactive-secondary: var(--ink-450);
+	--app-interactive-subtle: color-mix(in srgb, var(--teal-300) 12%, transparent);
+	--app-surface-screen: var(--ink-950);
+	--app-surface-elevated: var(--ink-850);
+	--app-surface-neutral: color-mix(in srgb, var(--white) 7%, transparent);
+	--app-surface-accent: var(--teal-950);
+	--app-line-neutral: color-mix(in srgb, var(--white) 18%, transparent);
+	--app-scrim: color-mix(in srgb, var(--black) 64%, transparent);
+	--app-negative: var(--red-300);
+	--app-negative-surface: var(--red-950);
+	--app-positive: var(--green-300);
+	--app-positive-surface: var(--green-950);
+	--app-warning-content: var(--yellow-200);
+	--app-warning-surface: var(--yellow-950);
+	--app-signal-concern: var(--amber-300);
+	--app-signal-concern-surface: var(--amber-950);
+	--app-signal-within: var(--blue-200);
+	--app-signal-within-surface: var(--blue-950);
+	--app-brand-contour: var(--ochre-300);
+	--app-chart-takehome: var(--teal-400);
+	--app-chart-epf: var(--indigo-500);
+	--app-chart-socso: var(--orange-450);
+	--app-chart-eis: var(--plum-400);
+	--app-chart-pcb: var(--yellow-500);
 	--app-shadow-overlay: none;
 }
 
+/* 3. Fonts, layout and motion roles. */
+:root {
+	--app-font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--app-font-display: "Fraunces Variable", ui-serif, Georgia, "Times New Roman", serif;
+	/* Proposed: the monospace face for dense amounts. IBM Plex Mono leads; the owner picks after the showcase comparison. */
+	--app-font-numeric: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+	/* Page side gutter: 16px on phones, 24px from 600px, 32px from 1160px. */
+	--gutter-page: 1rem;
+	/* Inner padding of a card: 16px on phones, 24px from 600px. */
+	--padding-card: 1rem;
+	/* Vertical gap between stacked items in a group, such as fields in a form. */
+	--gap-stack: 1rem;
+
+	/* Colour and border changes on hover, press and focus. */
+	--motion-hover: 150ms;
+	/* Popovers, sheets and expanding sections. */
+	--motion-panel: 200ms;
+}
+
+@media (min-width: 37.5rem) {
+	:root {
+		--gutter-page: 1.5rem;
+		--padding-card: 1.5rem;
+	}
+}
+
+@media (min-width: 72.5rem) {
+	:root {
+		--gutter-page: 2rem;
+	}
+}
+
+/* 4. Tailwind mapping. Default namespaces are reset so only these tokens exist. */
 @theme inline {
 	--color-*: initial;
 	--color-content-primary: var(--app-content-primary);
@@ -154,7 +244,6 @@
 	--color-on-interactive: var(--app-on-interactive);
 	--color-interactive-secondary: var(--app-interactive-secondary);
 	--color-interactive-subtle: var(--app-interactive-subtle);
-	--color-focus-ring: var(--app-interactive-primary);
 	--color-surface-screen: var(--app-surface-screen);
 	--color-surface-elevated: var(--app-surface-elevated);
 	--color-surface-neutral: var(--app-surface-neutral);
@@ -177,24 +266,14 @@
 	--color-chart-socso: var(--app-chart-socso);
 	--color-chart-eis: var(--app-chart-eis);
 	--color-chart-pcb: var(--app-chart-pcb);
+	--color-focus-ring: var(--app-interactive-primary);
 
 	--font-*: initial;
-	--font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-	--font-display: Fraunces, ui-serif, Georgia, "Times New Roman", serif;
-	--font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--font-sans: var(--app-font-sans);
+	--font-display: var(--app-font-display);
+	--font-numeric: var(--app-font-numeric);
 
 	--text-*: initial;
-	--text-amount-hero-lg: 3rem;
-	--text-amount-hero-lg--line-height: 3.25rem;
-	--text-amount-hero-lg--letter-spacing: -0.02em;
-	--text-amount-hero-lg--font-weight: 600;
-	--text-amount-hero: 2.5rem;
-	--text-amount-hero--line-height: 2.75rem;
-	--text-amount-hero--letter-spacing: -0.02em;
-	--text-amount-hero--font-weight: 600;
-	--text-amount-row: 1rem;
-	--text-amount-row--line-height: 1.5rem;
-	--text-amount-row--font-weight: 600;
 	--text-display: 2.5rem;
 	--text-display--line-height: 3rem;
 	--text-display--letter-spacing: -0.01em;
@@ -211,6 +290,17 @@
 	--text-title-sm--line-height: 1.625rem;
 	--text-title-sm--letter-spacing: -0.01em;
 	--text-title-sm--font-weight: 600;
+	--text-amount-hero-lg: 3rem;
+	--text-amount-hero-lg--line-height: 3.25rem;
+	--text-amount-hero-lg--letter-spacing: -0.02em;
+	--text-amount-hero-lg--font-weight: 600;
+	--text-amount-hero: 2.5rem;
+	--text-amount-hero--line-height: 2.75rem;
+	--text-amount-hero--letter-spacing: -0.02em;
+	--text-amount-hero--font-weight: 600;
+	--text-amount-row: 1rem;
+	--text-amount-row--line-height: 1.5rem;
+	--text-amount-row--font-weight: 600;
 	--text-body: 1rem;
 	--text-body--line-height: 1.5rem;
 	--text-small: 0.875rem;
@@ -221,10 +311,15 @@
 	--text-caption--font-weight: 500;
 
 	--radius-*: initial;
-	--radius-sm: 8px;
-	--radius-md: 12px;
-	--radius-lg: 16px;
-	--radius-xl: 24px;
+	/* Chips, signals, bar segments. */
+	--radius-chip: 8px;
+	/* Buttons, inputs, segmented controls. Not pills. */
+	--radius-control: 12px;
+	/* Cards, prompts, popovers, the result card. */
+	--radius-card: 16px;
+	/* A bottom sheet's top corners. */
+	--radius-sheet: 24px;
+	/* Discs, dots and tracks only. */
 	--radius-full: 9999px;
 
 	--shadow-*: initial;
@@ -235,6 +330,7 @@
 	--breakpoint-md: 52.5rem;
 	--breakpoint-lg: 72.5rem;
 
+	--ease-*: initial;
 	--ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -252,14 +348,18 @@ body {
 	margin: 0;
 	background: var(--app-surface-screen);
 	color: var(--app-content-primary);
-	font-family: var(--font-sans);
+	font-family: var(--app-font-sans);
 	font-size: 1rem;
 	line-height: 1.5rem;
 	-webkit-font-smoothing: antialiased;
 }
 
-/* Keyboard focus: 2px ring, 2px gap, keyboard only. */
-:focus-visible {
+/*
+ * Focus on design-system components is styled per component through React
+ * Aria's data-focus-visible. React Aria marks its elements with data-rac, so
+ * this fallback only reaches plain elements outside the design system.
+ */
+:where(a, button, input, select, textarea, summary, [tabindex]):not([data-rac]):focus-visible {
 	outline: 2px solid var(--app-interactive-primary);
 	outline-offset: 2px;
 }

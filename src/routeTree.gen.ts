@@ -10,43 +10,60 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ShowcaseRouteImport } from './routes/showcase'
+import { Route as ShowcaseRouteRouteImport } from './routes/showcase/route'
+import { Route as ShowcaseIndexRouteImport } from './routes/showcase/index'
+import { Route as ShowcaseReferenceRouteImport } from './routes/showcase/reference'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ShowcaseRoute = ShowcaseRouteImport.update({
+const ShowcaseRouteRoute = ShowcaseRouteRouteImport.update({
   id: '/showcase',
   path: '/showcase',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShowcaseIndexRoute = ShowcaseIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ShowcaseRouteRoute,
+} as any)
+const ShowcaseReferenceRoute = ShowcaseReferenceRouteImport.update({
+  id: '/reference',
+  path: '/reference',
+  getParentRoute: () => ShowcaseRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/showcase': typeof ShowcaseRoute
+  '/showcase': typeof ShowcaseRouteRouteWithChildren
+  '/showcase/reference': typeof ShowcaseReferenceRoute
+  '/showcase/': typeof ShowcaseIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/showcase': typeof ShowcaseRoute
+  '/showcase/reference': typeof ShowcaseReferenceRoute
+  '/showcase': typeof ShowcaseIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/showcase': typeof ShowcaseRoute
+  '/showcase': typeof ShowcaseRouteRouteWithChildren
+  '/showcase/reference': typeof ShowcaseReferenceRoute
+  '/showcase/': typeof ShowcaseIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/showcase'
+  fullPaths: '/' | '/showcase' | '/showcase/reference' | '/showcase/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/showcase'
-  id: '__root__' | '/' | '/showcase'
+  to: '/' | '/showcase/reference' | '/showcase'
+  id: '__root__' | '/' | '/showcase' | '/showcase/reference' | '/showcase/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ShowcaseRoute: typeof ShowcaseRoute
+  ShowcaseRouteRoute: typeof ShowcaseRouteRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -62,15 +79,43 @@ declare module '@tanstack/react-router' {
       id: '/showcase'
       path: '/showcase'
       fullPath: '/showcase'
-      preLoaderRoute: typeof ShowcaseRouteImport
+      preLoaderRoute: typeof ShowcaseRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/showcase/': {
+      id: '/showcase/'
+      path: '/'
+      fullPath: '/showcase/'
+      preLoaderRoute: typeof ShowcaseIndexRouteImport
+      parentRoute: typeof ShowcaseRouteRoute
+    }
+    '/showcase/reference': {
+      id: '/showcase/reference'
+      path: '/reference'
+      fullPath: '/showcase/reference'
+      preLoaderRoute: typeof ShowcaseReferenceRouteImport
+      parentRoute: typeof ShowcaseRouteRoute
     }
   }
 }
 
+interface ShowcaseRouteRouteChildren {
+  ShowcaseReferenceRoute: typeof ShowcaseReferenceRoute
+  ShowcaseIndexRoute: typeof ShowcaseIndexRoute
+}
+
+const ShowcaseRouteRouteChildren: ShowcaseRouteRouteChildren = {
+  ShowcaseReferenceRoute: ShowcaseReferenceRoute,
+  ShowcaseIndexRoute: ShowcaseIndexRoute,
+}
+
+const ShowcaseRouteRouteWithChildren = ShowcaseRouteRoute._addFileChildren(
+  ShowcaseRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ShowcaseRoute: ShowcaseRoute,
+  ShowcaseRouteRoute: ShowcaseRouteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

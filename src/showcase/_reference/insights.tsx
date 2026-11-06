@@ -1,3 +1,7 @@
+// Reference only. Do not import outside the showcase.
+// Mock code from the first visual-direction study, kept to compare against while the
+// real design system is built. Each piece is deleted once its real version exists.
+
 // Mock insight components: signals, benchmark scales, projections.
 // One signal per measure, never one for the whole person (ADR-0001).
 
@@ -62,7 +66,7 @@ export function Signal({
 }) {
 	return (
 		<span
-			className={`inline-flex max-w-full items-start gap-1.5 rounded-sm px-2 py-1 text-small font-semibold ${signalStyle[tone]}`}
+			className={`inline-flex max-w-full items-start gap-1.5 rounded-chip px-2 py-1 text-small font-semibold ${signalStyle[tone]}`}
 		>
 			<span className="mt-[3px]">
 				<SignalIcon tone={tone} />
@@ -152,7 +156,7 @@ export function MeasureCard({
 	source: string;
 }) {
 	return (
-		<article className="flex flex-col gap-3 rounded-lg border border-line-neutral bg-surface-elevated p-5">
+		<article className="flex flex-col gap-3 rounded-card border border-line-neutral bg-surface-elevated p-5">
 			<div className="flex flex-col gap-1">
 				<h4 className="text-small font-semibold text-content-secondary">
 					{title}
@@ -182,7 +186,7 @@ export function CommitmentList() {
 					/>
 				))}
 			</div>
-			<div className="mt-1 rounded-md bg-surface-neutral px-4">
+			<div className="mt-1 rounded-control bg-surface-neutral px-4">
 				<Row
 					title="Total commitments"
 					subtitle={`${pct(dsr)} of your take-home`}
@@ -258,7 +262,7 @@ export function ProjectionChart() {
 			</div>
 
 			{asTable ? (
-				<div className="overflow-x-auto rounded-lg border border-line-neutral">
+				<div className="overflow-x-auto rounded-card border border-line-neutral">
 					<table className="w-full min-w-[30rem] text-small">
 						<thead className="bg-surface-neutral text-content-secondary">
 							<tr>
@@ -410,7 +414,7 @@ export function ProjectionChart() {
 					</svg>
 					{point ? (
 						<div
-							className="pointer-events-none absolute top-2 w-52 rounded-sm border border-line-neutral bg-surface-elevated p-3 text-small shadow-overlay"
+							className="pointer-events-none absolute top-2 w-52 rounded-chip border border-line-neutral bg-surface-elevated p-3 text-small shadow-overlay"
 							style={{
 								left: Math.min(
 									Math.max(0, x(point.age) + 12),
@@ -460,7 +464,7 @@ export function ProjectionChart() {
 				</span>
 			</div>
 
-			<details className="rounded-lg bg-surface-neutral p-4 text-small text-content-secondary">
+			<details className="rounded-card bg-surface-neutral p-4 text-small text-content-secondary">
 				<summary className="cursor-pointer font-semibold text-content-primary">
 					Assumptions used
 				</summary>

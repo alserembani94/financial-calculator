@@ -1,3 +1,7 @@
+// Reference only. Do not import outside the showcase.
+// Mock code from the first visual-direction study, kept to compare against while the
+// real design system is built. Each piece is deleted once its real version exists.
+
 // Mock money components for the showcase.
 
 import { type ReactNode, useState } from "react";
@@ -28,7 +32,7 @@ export function TakeHomeHero({ large = false }: { large?: boolean }) {
 	return (
 		<section
 			aria-label="Your take-home pay"
-			className="relative isolate overflow-hidden rounded-lg bg-surface-accent p-6"
+			className="relative isolate overflow-hidden rounded-card bg-surface-accent p-6"
 		>
 			<ContourLines className="absolute inset-0 -z-10 h-full w-full opacity-60" />
 			<p className="text-small font-medium text-content-secondary">
@@ -84,7 +88,7 @@ export function BreakdownBar() {
 					))}
 				</div>
 				{active ? (
-					<div className="pointer-events-none absolute -top-2 end-0 -translate-y-full rounded-sm border border-line-neutral bg-surface-elevated px-3 py-2 text-small shadow-overlay">
+					<div className="pointer-events-none absolute -top-2 end-0 -translate-y-full rounded-chip border border-line-neutral bg-surface-elevated px-3 py-2 text-small shadow-overlay">
 						<span className="font-semibold">{active.short}</span>{" "}
 						<span className="tabular-nums">{rm(active.amount)}</span>{" "}
 						<span className="text-content-secondary">
@@ -171,7 +175,7 @@ export function BreakdownList({
 					/>
 				))}
 			</div>
-			<div className="mt-1 rounded-md bg-surface-neutral px-4">
+			<div className="mt-1 rounded-control bg-surface-neutral px-4">
 				<Row title="Total deductions" amount={totalDeductions} strong />
 			</div>
 			<div className="px-4">
@@ -187,7 +191,7 @@ export function EmployerTable() {
 	const employerTotal = employer.reduce((s, r) => s + r.employer, 0);
 	return (
 		<div className="flex flex-col gap-3">
-			<div className="overflow-x-auto rounded-lg border border-line-neutral">
+			<div className="overflow-x-auto rounded-card border border-line-neutral">
 				<table className="w-full min-w-[22rem] border-collapse text-body">
 					<caption className="sr-only">
 						What you and your employer pay each month
@@ -278,7 +282,7 @@ export function InfoPrompt({
 }) {
 	const t = toneStyle[tone];
 	return (
-		<div className={`flex gap-3 rounded-lg p-4 ${t.box}`}>
+		<div className={`flex gap-3 rounded-card p-4 ${t.box}`}>
 			<span
 				className={`mt-0.5 ${tone === "info" ? "text-content-secondary" : t.text}`}
 			>
@@ -307,7 +311,7 @@ export function SourceNote({ children }: { children: ReactNode }) {
 
 export function ZakatCard() {
 	return (
-		<section className="flex flex-col gap-3 rounded-lg border border-line-neutral bg-surface-elevated p-5">
+		<section className="flex flex-col gap-3 rounded-card border border-line-neutral bg-surface-elevated p-5">
 			<div>
 				<h4 className="text-title-sm">Zakat on income</h4>
 				<p className="text-small text-content-secondary">
