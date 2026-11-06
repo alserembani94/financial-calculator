@@ -157,15 +157,15 @@ A Malaysian lawyer should confirm these before launch (see the questions in `doc
   - sea-teal (`#0a6b6c`, `#5fcfc8` in dark mode) is the only colour of action;
   - ochre (`#b7791f`) draws the contour lines and nothing else.
 - **Signals:** they have their own amber (the publisher's concern side, with a diamond icon) and blue (the other side, with a dot icon). They never use the error red or the success green, so a measure never looks like a mistake or a prize.
-- **Type:** Fraunces, a soft serif like an atlas's labels, sets titles and the wordmark. Inter sets everything else, including every amount, with tabular figures.
+- **Type:** Fraunces, a soft serif like an atlas's labels, sets titles and the wordmark. Inter sets everything else. Amounts use a `font-numeric` token: dense amounts (breakdown rows, tables, chart labels) use a monospace face, while the one dominant figure stays in Inter with tabular figures. **Proposed:** which monospace face (IBM Plex Mono is the lead), chosen after a side-by-side comparison in the showcase.
 - **Mark:** contour rings around a dot, "you are here" on your own money map, beside the wordmark "petawang" in lowercase Fraunces. It's a first sketch.
 - **Motif:** generated ochre contour lines on covers and the result card, faded towards text.
 
 All text pairs pass WCAG AA (4.5:1) in light and dark mode. The five chart colours pass the colour-vision checks in both themes.
 
 **Where it lives:**
-- **The spec:** the Petawang design system (tokens and brand book).
-- **The tokens in code:** `src/styles.css`.
+- **The tokens:** `src/styles.css` is the source of truth.
+- **The documentation:** the Petawang design-system page (tokens and brand book), synced from the code.
 - **The live showcase:** `/showcase` in the app (`bun run dev`). It has mock components with inline classes, meant to be replaced once the features are settled.
 
 **Still open:**
