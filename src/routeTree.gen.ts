@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ShowcaseRouteRouteImport } from './routes/showcase/route'
 import { Route as ShowcaseIndexRouteImport } from './routes/showcase/index'
-import { Route as ShowcaseReferenceRouteImport } from './routes/showcase/reference'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,36 +28,28 @@ const ShowcaseIndexRoute = ShowcaseIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ShowcaseRouteRoute,
 } as any)
-const ShowcaseReferenceRoute = ShowcaseReferenceRouteImport.update({
-  id: '/reference',
-  path: '/reference',
-  getParentRoute: () => ShowcaseRouteRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/showcase': typeof ShowcaseRouteRouteWithChildren
-  '/showcase/reference': typeof ShowcaseReferenceRoute
   '/showcase/': typeof ShowcaseIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/showcase/reference': typeof ShowcaseReferenceRoute
   '/showcase': typeof ShowcaseIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/showcase': typeof ShowcaseRouteRouteWithChildren
-  '/showcase/reference': typeof ShowcaseReferenceRoute
   '/showcase/': typeof ShowcaseIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/showcase' | '/showcase/reference' | '/showcase/'
+  fullPaths: '/' | '/showcase' | '/showcase/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/showcase/reference' | '/showcase'
-  id: '__root__' | '/' | '/showcase' | '/showcase/reference' | '/showcase/'
+  to: '/' | '/showcase'
+  id: '__root__' | '/' | '/showcase' | '/showcase/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -89,23 +80,14 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShowcaseIndexRouteImport
       parentRoute: typeof ShowcaseRouteRoute
     }
-    '/showcase/reference': {
-      id: '/showcase/reference'
-      path: '/reference'
-      fullPath: '/showcase/reference'
-      preLoaderRoute: typeof ShowcaseReferenceRouteImport
-      parentRoute: typeof ShowcaseRouteRoute
-    }
   }
 }
 
 interface ShowcaseRouteRouteChildren {
-  ShowcaseReferenceRoute: typeof ShowcaseReferenceRoute
   ShowcaseIndexRoute: typeof ShowcaseIndexRoute
 }
 
 const ShowcaseRouteRouteChildren: ShowcaseRouteRouteChildren = {
-  ShowcaseReferenceRoute: ShowcaseReferenceRoute,
   ShowcaseIndexRoute: ShowcaseIndexRoute,
 }
 
