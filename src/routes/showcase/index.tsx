@@ -1,8 +1,6 @@
-import "@fontsource-variable/jetbrains-mono";
-import "@fontsource-variable/geist-mono";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Table2 } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Button, formatRinggit } from "#/design-system";
 import { Wordmark } from "#/showcase/_reference/brand";
 import { AppearanceControl } from "#/showcase/_reference/controls";
@@ -187,7 +185,7 @@ const typeStyles: { name: string; className: string; sample: string }[] = [
 	},
 ];
 
-/** Sample rows for the numbers comparison: RM 5,000, age 28, single, 2026 rules (from tests/reference). */
+/** Sample rows for the numbers demo: RM 5,000, age 28, single, 2026 rules (from tests/reference). */
 const rows: [string, number][] = [
 	["Gross salary", 500000],
 	["EPF", 55000],
@@ -198,35 +196,6 @@ const rows: [string, number][] = [
 	["Take-home", 426820],
 	["Employer's EPF", 65000],
 	["Employer's total cost", 574655],
-];
-
-const numericFaces: {
-	name: string;
-	note: string;
-	family: string;
-	tabular?: boolean;
-}[] = [
-	{
-		name: "Inter, tabular figures",
-		note: "(a) today's default",
-		family: '"Inter Variable", sans-serif',
-		tabular: true,
-	},
-	{
-		name: "IBM Plex Mono",
-		note: "(c) lead candidate",
-		family: '"IBM Plex Mono", monospace',
-	},
-	{
-		name: "JetBrains Mono",
-		note: "(c) candidate",
-		family: '"JetBrains Mono Variable", monospace',
-	},
-	{
-		name: "Geist Mono",
-		note: "(c) candidate",
-		family: '"Geist Mono Variable", monospace',
-	},
 ];
 
 function Section({
@@ -381,42 +350,26 @@ function Catalogue() {
 
 			<Section
 				id="numbers"
-				title="Numbers: choose the face"
-				intro="Proposed. Dense amounts use font-numeric; the one dominant figure stays in Inter. The same rows in each candidate, so you can compare how easily the columns read."
+				title="Numbers"
+				intro="Dense amounts use font-numeric (Geist Mono) so columns read easily; the one dominant figure stays in Inter with tabular figures."
 			>
-				<div className="grid gap-4 md:grid-cols-2">
-					{numericFaces.map((f) => (
-						<div
-							key={f.name}
-							className="flex flex-col gap-3 rounded-card border border-line-neutral bg-surface-elevated p-(--padding-card)"
-							style={{ "--app-font-numeric": f.family } as CSSProperties}
-						>
-							<div>
-								<h3 className="text-title-sm">{f.name}</h3>
-								<p className="text-caption text-content-secondary">{f.note}</p>
+				<div className="flex max-w-md flex-col gap-3 rounded-card border border-line-neutral bg-surface-elevated p-(--padding-card)">
+					<p className="text-amount-hero tabular-nums">
+						{formatRinggit(426820)}
+					</p>
+					<dl className="flex flex-col divide-y divide-line-neutral">
+						{rows.map(([label, sen]) => (
+							<div
+								key={label}
+								className="flex items-baseline justify-between gap-3 py-2"
+							>
+								<dt className="text-small text-content-secondary">{label}</dt>
+								<dd className="whitespace-nowrap font-numeric text-amount-row">
+									{formatRinggit(sen)}
+								</dd>
 							</div>
-							<p className="text-amount-hero tabular-nums">
-								{formatRinggit(426820)}
-							</p>
-							<dl className="flex flex-col divide-y divide-line-neutral">
-								{rows.map(([label, sen]) => (
-									<div
-										key={label}
-										className="flex items-baseline justify-between gap-3 py-2"
-									>
-										<dt className="text-small text-content-secondary">
-											{label}
-										</dt>
-										<dd
-											className={`whitespace-nowrap font-numeric text-amount-row ${f.tabular ? "tabular-nums" : ""}`}
-										>
-											{formatRinggit(sen)}
-										</dd>
-									</div>
-								))}
-							</dl>
-						</div>
-					))}
+						))}
+					</dl>
 				</div>
 			</Section>
 

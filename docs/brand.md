@@ -157,7 +157,7 @@ A Malaysian lawyer should confirm these before launch (see the questions in `doc
   - sea-teal (`#0a6b6c`, `#5fcfc8` in dark mode) is the only colour of action;
   - ochre (`#b7791f`) draws the contour lines and nothing else.
 - **Signals:** they have their own amber (the publisher's concern side, with a diamond icon) and blue (the other side, with a dot icon). They never use the error red or the success green, so a measure never looks like a mistake or a prize.
-- **Type:** Fraunces, a soft serif like an atlas's labels, sets titles and the wordmark. Inter sets everything else. Amounts use a `font-numeric` token: dense amounts (breakdown rows, tables, chart labels) use a monospace face, while the one dominant figure stays in Inter with tabular figures. **Proposed:** which monospace face (IBM Plex Mono is the lead), chosen after a side-by-side comparison in the showcase.
+- **Type:** Fraunces, a soft serif like an atlas's labels, sets titles and the wordmark. Inter sets everything else. Amounts use a `font-numeric` token: dense amounts (breakdown rows, tables, chart labels) use a monospace face, while the one dominant figure stays in Inter with tabular figures. The monospace face is Geist Mono, chosen after a side-by-side comparison.
 - **Mark:** contour rings around a dot, "you are here" on your own money map, beside the wordmark "petawang" in lowercase Fraunces. It's a first sketch.
 - **Motif:** generated ochre contour lines on covers and the result card, faded towards text.
 
