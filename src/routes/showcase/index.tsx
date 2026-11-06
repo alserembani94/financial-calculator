@@ -1,12 +1,17 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Table2 } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { ArrowRight, Info, Lock, Table2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Dialog as AriaDialog, DialogTrigger } from "react-aria-components";
 import {
 	Button,
+	Card,
 	Checkbox,
 	Dialog,
+	Disclosure,
 	formatRinggit,
+	Icon,
+	InlineAlert,
+	Link,
 	NumberField,
 	Popover,
 	Radio,
@@ -278,8 +283,8 @@ function Catalogue() {
 				</div>
 				<AppearanceControl />
 				<Link
-					to="/showcase/reference"
-					className="w-fit text-small font-semibold text-interactive-primary underline underline-offset-4"
+					href="/showcase/reference"
+					className="w-fit text-small font-semibold"
 				>
 					See the earlier mock screens (reference only)
 				</Link>
@@ -444,6 +449,7 @@ function Catalogue() {
 				<ButtonShowcase />
 				<InputsShowcase />
 				<OverlaysShowcase />
+				<LayoutFeedbackShowcase />
 			</Section>
 		</div>
 	);
@@ -878,5 +884,109 @@ function OverlaysShowcase() {
 				</DialogTrigger>
 			</div>
 		</Group>
+	);
+}
+
+function LayoutFeedbackShowcase() {
+	return (
+		<>
+			<Group
+				title="Card and Disclosure"
+				note="A card groups content; a disclosure hides detail most people can skip, never the result itself."
+			>
+				<div className="grid gap-4 md:grid-cols-2">
+					<Card>
+						<h4 className="text-title-sm">Your details</h4>
+						<p className="text-small text-content-secondary">
+							A card on surface-elevated with a line-neutral outline and no
+							shadow. Padding and the gap between children follow the layout
+							roles.
+						</p>
+					</Card>
+					<div className="flex flex-col gap-3">
+						<Disclosure title="Assumptions used">
+							<ul className="list-disc ps-5">
+								<li>EPF dividends of 4.5%, 5.5% and 6.3% a year.</li>
+								<li>Salary rising 3% a year.</li>
+								<li>
+									Inflation of 2.5% a year, so amounts are in today's ringgit.
+								</li>
+							</ul>
+						</Disclosure>
+						<Disclosure title="Open by default" defaultExpanded>
+							Use defaultExpanded when most people will want the detail.
+						</Disclosure>
+					</div>
+				</div>
+			</Group>
+			<Group
+				title="InlineAlert"
+				note="System states only, with an icon shape per tone. Never for a measure's signal or for praise."
+			>
+				<div className="grid gap-4 md:grid-cols-2">
+					<InlineAlert title="Proposed in Budget 2027, not yet law">
+						Budget 2027 proposes changes to income tax. They aren't law yet, so
+						this breakdown doesn't use them.
+					</InlineAlert>
+					<InlineAlert
+						tone="warning"
+						title="SOCSO and EIS stop rising at RM 6,000"
+					>
+						Above that wage, both contributions stay the same.
+					</InlineAlert>
+					<InlineAlert tone="negative" title="Please check your salary">
+						Enter your monthly salary before deductions, as a number of RM 1 or
+						more.
+					</InlineAlert>
+					<InlineAlert tone="positive" title="Saved on this device">
+						Your details are kept in this browser only.
+					</InlineAlert>
+				</div>
+			</Group>
+			<Group
+				title="Link, Icon and VisuallyHidden"
+				note="Links navigate; buttons act. Icons support words and take their colour from the text."
+			>
+				<StateGrid
+					states={[
+						[
+							"internal",
+							<p key="i">
+								<Link href="/showcase">Back to the top of the showcase</Link>
+							</p>,
+						],
+						[
+							"external, new tab",
+							<p key="e">
+								Source:{" "}
+								<Link href="https://www.kwsp.gov.my" target="_blank">
+									EPF
+								</Link>
+							</p>,
+						],
+						[
+							"disabled",
+							<p key="d">
+								<Link href="/showcase" isDisabled>
+									Not available yet
+								</Link>
+							</p>,
+						],
+						[
+							"icons: small, medium, large",
+							<p
+								key="c"
+								className="flex items-center gap-3 text-content-secondary"
+							>
+								<Icon icon={Lock} size="small" />
+								<Icon icon={Info} />
+								<Icon icon={Info} size="large" />
+								<span className="text-small">Decorative unless labelled</span>
+							</p>,
+						],
+					]}
+				/>
+			</Group>
+		</>
 	);
 }

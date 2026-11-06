@@ -1,0 +1,92 @@
+import { ExternalLink } from "lucide-react";
+import {
+	composeRenderProps,
+	Link as RACLink,
+	type LinkProps as RACLinkProps,
+} from "react-aria-components";
+import { composeTailwindRenderProps, focusRing } from "../lib/styles";
+import { tv } from "../lib/tv";
+
+const link = tv({
+	extend: focusRing,
+	base: [
+		"inline-flex cursor-pointer items-baseline gap-1 rounded-chip text-interactive-primary underline decoration-1 underline-offset-4",
+		"transition-colors duration-(--motion-hover) ease-standard",
+		"data-hovered:decoration-2 data-pressed:text-interactive-primary-active",
+		"data-disabled:cursor-not-allowed data-disabled:text-content-tertiary data-disabled:no-underline",
+	],
+});
+
+export interface LinkProps extends RACLinkProps {
+	/**
+	 * Accessible note added to links that open in a new tab, so screen-reader
+	 * users aren't surprised. Shown as an icon for everyone else.
+	 * @default "(opens in a new tab)"
+	 */
+	newTabLabel?: string;
+}
+
+/**
+ * Takes the person somewhere: another page in Petawang, or a source on another
+ * site. Internal links navigate through the app's router (set up in
+ * `__root.tsx`), so they don't reload the page.
+ *
+ * **Use it** for navigation and for sources ("Source: EPF, Basic Savings
+ * 2026"). **Don't use it** to run an action on this screen; use `Button`.
+ * Link text says where it goes; never "click here".
+ *
+ * **Default variant:** there's one: underlined sea-teal text, inline with the
+ * sentence around it. External links (`target="_blank"`) get a small icon and
+ * an accessible "(opens in a new tab)".
+ *
+ * **Good:**
+ * ```tsx
+ * <Link href="/map">See your map</Link>
+ * <Link href="https://www.kwsp.gov.my" target="_blank">EPF's Basic Savings table</Link>
+ * ```
+ *
+ * **Bad:**
+ * ```tsx
+ * <Link href="#" onPress={save}>Save</Link>   // an action is a Button
+ * <Link href="/map">Click here</Link>         // says nothing about where it goes
+ * ```
+ *
+ * **States:**
+ * - **Hovered** (`data-hovered`): the underline thickens.
+ * - **Pressed** (`data-pressed`): darker sea-teal.
+ * - **Keyboard focus** (`data-focus-visible`): a 2px ring with a 2px gap.
+ * - **Disabled** (`isDisabled`): muted, no underline, not focusable.
+ *
+ * Takes every React Aria `Link` prop (`href`, `target`, `rel`, `onPress`, …).
+ * `className` adds to the styles.
+ */
+export function Link({
+	newTabLabel = "(opens in a new tab)",
+	className,
+	children,
+	...props
+}: LinkProps) {
+	const opensNewTab = props.target === "_blank";
+	return (
+		<RACLink
+			{...props}
+			rel={opensNewTab ? (props.rel ?? "noreferrer") : props.rel}
+			className={composeTailwindRenderProps(className, link())}
+		>
+			{composeRenderProps(children, (children) => (
+				<>
+					{children}
+					{opensNewTab ? (
+						<>
+							<ExternalLink
+								aria-hidden="true"
+								className="size-4 shrink-0 self-center"
+							/>
+							<span className="sr-only">{` ${newTabLabel}`}</span>
+						</>
+					) : null}
+				</>
+			))}
+		</RACLink>
+	);
+}

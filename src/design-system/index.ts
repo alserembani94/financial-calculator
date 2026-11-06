@@ -2,8 +2,10 @@
 // Tokens live in src/styles.css; rules in .claude/rules/design-system.md.
 
 export { Button, type ButtonProps } from "./components/Button";
+export { Card, type CardProps } from "./components/Card";
 export { Checkbox, type CheckboxProps } from "./components/Checkbox";
 export { Dialog, type DialogProps } from "./components/Dialog";
+export { Disclosure, type DisclosureProps } from "./components/Disclosure";
 export {
 	Description,
 	FieldError,
@@ -11,6 +13,9 @@ export {
 	Input,
 	Label,
 } from "./components/Field";
+export { Icon, type IconProps } from "./components/Icon";
+export { InlineAlert, type InlineAlertProps } from "./components/InlineAlert";
+export { Link, type LinkProps } from "./components/Link";
 export { NumberField, type NumberFieldProps } from "./components/NumberField";
 export { Popover, type PopoverProps } from "./components/Popover";
 export {
@@ -27,5 +32,9 @@ export {
 } from "./components/Select";
 export { Switch, type SwitchProps } from "./components/Switch";
 export { TextField, type TextFieldProps } from "./components/TextField";
+export {
+	VisuallyHidden,
+	type VisuallyHiddenProps,
+} from "./components/VisuallyHidden";
 export { formatRinggit, type Sen } from "./lib/money";
 export { tv } from "./lib/tv";

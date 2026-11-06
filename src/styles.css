@@ -368,6 +368,12 @@ body {
 	outline-offset: 2px;
 }
 
+/* Icons: a 1.5px stroke to match the type. Only Lucide's default (2) is
+   overridden, so a deliberate weight (the checkbox's 3) still applies. */
+.lucide[stroke-width="2"] {
+	stroke-width: 1.5;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

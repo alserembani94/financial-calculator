@@ -245,61 +245,6 @@ export function EmployerTable() {
 	);
 }
 
-type Tone = "info" | "warning" | "error" | "success";
-const toneStyle: Record<Tone, { box: string; icon: ReactNode; text: string }> =
-	{
-		info: {
-			box: "bg-surface-neutral",
-			icon: icons.info,
-			text: "text-content-primary",
-		},
-		warning: {
-			box: "bg-warning-surface",
-			icon: icons.warning,
-			text: "text-warning-content",
-		},
-		error: {
-			box: "bg-negative-surface",
-			icon: icons.error,
-			text: "text-negative",
-		},
-		success: {
-			box: "bg-positive-surface",
-			icon: icons.success,
-			text: "text-positive",
-		},
-	};
-
-/** Status always comes with an icon and words, never colour alone. */
-export function InfoPrompt({
-	tone = "info",
-	title,
-	children,
-}: {
-	tone?: Tone;
-	title: string;
-	children: ReactNode;
-}) {
-	const t = toneStyle[tone];
-	return (
-		<div className={`flex gap-3 rounded-card p-4 ${t.box}`}>
-			<span
-				className={`mt-0.5 ${tone === "info" ? "text-content-secondary" : t.text}`}
-			>
-				{t.icon}
-			</span>
-			<div className="flex flex-col gap-1">
-				<p className={`text-body font-semibold ${t.text}`}>{title}</p>
-				<div
-					className={`text-small ${tone === "info" ? "text-content-secondary" : t.text}`}
-				>
-					{children}
-				</div>
-			</div>
-		</div>
-	);
-}
-
 export function SourceNote({ children }: { children: ReactNode }) {
 	return (
 		<p className="flex items-start gap-2 text-small text-content-secondary">

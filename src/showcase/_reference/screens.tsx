@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import {
 	Button,
 	Checkbox,
+	InlineAlert,
 	NumberField,
 	Select,
 	SelectItem,
@@ -25,7 +26,6 @@ import {
 	BreakdownBar,
 	BreakdownList,
 	EmployerTable,
-	InfoPrompt,
 	SourceNote,
 	TakeHomeHero,
 	ZakatCard,
@@ -357,10 +357,10 @@ export function SalaryDesktop() {
 						<EmployerTable />
 					</div>
 					<ZakatCard />
-					<InfoPrompt tone="info" title="Proposed in Budget 2027, not yet law">
+					<InlineAlert title="Proposed in Budget 2027, not yet law">
 						Budget 2027 proposes changes to income tax. They aren't law yet, so
 						this breakdown doesn't use them.
-					</InfoPrompt>
+					</InlineAlert>
 					<SourceNote>
 						Using 2026 rules from EPF, PERKESO and LHDN. Checked 6 November
 						2026.
@@ -388,10 +388,10 @@ export function SavingsDesktop() {
 						<h3 className="text-title-sm">Your commitments</h3>
 						<CommitmentList />
 					</div>
-					<InfoPrompt tone="warning" title="Withdrawals aren't included">
+					<InlineAlert tone="warning" title="Withdrawals aren't included">
 						Your EPF projection doesn't include any withdrawals. If you plan
 						one, the savings at 60 would be lower.
-					</InfoPrompt>
+					</InlineAlert>
 				</section>
 			</div>
 		</div>

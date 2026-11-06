@@ -3,6 +3,7 @@ import { type ReactNode, useState } from "react";
 import {
 	Button,
 	Checkbox,
+	InlineAlert,
 	NumberField,
 	Radio,
 	RadioGroup,
@@ -27,7 +28,6 @@ import {
 	BreakdownBar,
 	BreakdownList,
 	EmployerTable,
-	InfoPrompt,
 	Row,
 	SourceNote,
 	TakeHomeHero,
@@ -411,16 +411,16 @@ function Showcase() {
 					</div>
 				</Card>
 				<div className="grid gap-4 md:grid-cols-2">
-					<InfoPrompt title="What we kept from the reference study">
+					<InlineAlert title="What we kept from the reference study">
 						Role-named tokens, mostly calm screens with one colour of action,
 						one dominant result, labelled rows with right-aligned amounts, dated
 						sources, and dark mode designed rather than inverted.
-					</InfoPrompt>
-					<InfoPrompt title="What's ours">
+					</InlineAlert>
+					<InlineAlert title="What's ours">
 						The paper and ink palette, sea-teal and ochre, the serif titles, the
 						contour motif, the mark, and the signal treatment. Buttons have 12px
 						corners, not pills.
-					</InfoPrompt>
+					</InlineAlert>
 				</div>
 			</Section>
 
@@ -624,23 +624,23 @@ function Showcase() {
 					note="Status always has an icon and words. Red is for input errors, never for someone's figures."
 				>
 					<div className="grid gap-4 md:grid-cols-2">
-						<InfoPrompt title="Proposed in Budget 2027, not yet law">
+						<InlineAlert title="Proposed in Budget 2027, not yet law">
 							Budget 2027 proposes changes to income tax. They aren't law yet,
 							so this breakdown doesn't use them.
-						</InfoPrompt>
-						<InfoPrompt
+						</InlineAlert>
+						<InlineAlert
 							tone="warning"
 							title="SOCSO and EIS stop rising at RM 6,000"
 						>
 							Above that wage, both contributions stay the same.
-						</InfoPrompt>
-						<InfoPrompt tone="error" title="Please check your salary">
+						</InlineAlert>
+						<InlineAlert tone="negative" title="Please check your salary">
 							Enter your monthly salary before deductions, as a number of RM 1
 							or more.
-						</InfoPrompt>
-						<InfoPrompt tone="success" title="Saved on this device">
+						</InlineAlert>
+						<InlineAlert tone="positive" title="Saved on this device">
 							Your details are kept in this browser only.
-						</InfoPrompt>
+						</InlineAlert>
 					</div>
 					<SourceNote>
 						Using 2026 rules from EPF, PERKESO and LHDN. Checked 6 November
