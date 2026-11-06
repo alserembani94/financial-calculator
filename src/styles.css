@@ -212,6 +212,8 @@
 	--padding-card: 1rem;
 	/* Vertical gap between stacked items in a group, such as fields in a form. */
 	--gap-stack: 1rem;
+	/* Bottom padding of a bottom sheet: the card padding, or the phone's safe area if that's bigger. */
+	--padding-sheet-bottom: max(var(--padding-card), env(safe-area-inset-bottom));
 
 	/* Colour and border changes on hover, press and focus. */
 	--motion-hover: 150ms;

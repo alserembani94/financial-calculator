@@ -1,11 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Table2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { Dialog as AriaDialog, DialogTrigger } from "react-aria-components";
 import {
 	Button,
 	Checkbox,
+	Dialog,
 	formatRinggit,
 	NumberField,
+	Popover,
 	Radio,
 	RadioGroup,
 	Select,
@@ -440,6 +443,7 @@ function Catalogue() {
 			>
 				<ButtonShowcase />
 				<InputsShowcase />
+				<OverlaysShowcase />
 			</Section>
 		</div>
 	);
@@ -820,5 +824,59 @@ function InputsShowcase() {
 				/>
 			</Group>
 		</>
+	);
+}
+
+function OverlaysShowcase() {
+	return (
+		<Group
+			title="Popover and Dialog"
+			note="Open each one. Escape or a tap outside closes them, and focus returns to the button. Resize below 600px to see the dialog become a bottom sheet."
+		>
+			<div className="flex flex-wrap items-center gap-6 rounded-card border border-line-neutral bg-surface-elevated p-(--padding-card)">
+				<DialogTrigger>
+					<Button variant="tertiary">What is EIS?</Button>
+					<Popover className="w-80" placement="bottom start">
+						<AriaDialog
+							className="flex flex-col gap-2 p-4 outline-none"
+							aria-label="What is EIS?"
+						>
+							<p className="text-title-sm">Employment Insurance (EIS)</p>
+							<p className="text-small text-content-secondary">
+								Temporary income and help finding work if you lose your job. You
+								and your employer each pay about 0.2% of your wages, up to a
+								wage of RM 6,000.
+							</p>
+						</AriaDialog>
+					</Popover>
+				</DialogTrigger>
+				<DialogTrigger>
+					<Button variant="secondary">How is PCB worked out?</Button>
+					<Dialog title="How PCB is worked out">
+						{({ close }) => (
+							<div className="flex flex-col gap-4">
+								<p>
+									PCB is your yearly income tax, estimated from your salary,
+									reliefs and rebates, then spread over 12 months. The estimate
+									uses LHDN's 2026 schedule.
+								</p>
+								<p>
+									If your income changes during the year, the monthly amount
+									changes too. Any difference is settled when you file your tax
+									return.
+								</p>
+								<Button
+									variant="secondary"
+									onPress={close}
+									className="self-start"
+								>
+									Got it
+								</Button>
+							</div>
+						)}
+					</Dialog>
+				</DialogTrigger>
+			</div>
+		</Group>
 	);
 }

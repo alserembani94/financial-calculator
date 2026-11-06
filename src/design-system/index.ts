@@ -3,6 +3,7 @@
 
 export { Button, type ButtonProps } from "./components/Button";
 export { Checkbox, type CheckboxProps } from "./components/Checkbox";
+export { Dialog, type DialogProps } from "./components/Dialog";
 export {
 	Description,
 	FieldError,
