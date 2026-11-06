@@ -215,10 +215,16 @@
 	/* Bottom padding of a bottom sheet: the card padding, or the phone's safe area if that's bigger. */
 	--padding-sheet-bottom: max(var(--padding-card), env(safe-area-inset-bottom));
 
-	/* Colour and border changes on hover, press and focus. */
+	/* Small feedback: a check filling, a radio dot, a chevron turning. */
+	--motion-micro: 100ms;
+	/* Colour and border changes on hover, press and focus; also how long things take to leave. */
 	--motion-hover: 150ms;
-	/* Popovers, sheets and expanding sections. */
+	/* Popovers, sheets and expanding sections arriving. Exits are faster (--motion-hover). */
 	--motion-panel: 200ms;
+	/* Figures and charts changing: a breakdown segment resizing, a marker moving, a line's points sliding. */
+	--motion-data: 350ms;
+	/* The length of --ease-spring-gentle; use the two together, on transforms only. */
+	--motion-spring: 440ms;
 
 	/*
 	 * Ambient motion: the brand layer only (contour lines, map sketches), drawn
@@ -348,7 +354,16 @@
 	--breakpoint-lg: 72.5rem;
 
 	--ease-*: initial;
+	/* Entrances and user-initiated changes: a strong ease-out. */
 	--ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+	/* Anything leaving: accelerates away. Pair with --motion-hover, faster than the entrance. */
+	--ease-exit: cubic-bezier(0.3, 0, 1, 1);
+	/*
+	 * A gentle spring (damping 0.75, about 3% overshoot), sampled as linear() stops.
+	 * Transforms only, with duration-(--motion-spring), on two moments: the switch
+	 * thumb and the benchmark marker. Never on colour, opacity or figures.
+	 */
+	--ease-spring-gentle: linear(0, 0.027, 0.095, 0.188, 0.293, 0.401, 0.506, 0.604, 0.692, 0.768, 0.832, 0.885, 0.927, 0.96, 0.985, 1.003, 1.015, 1.023, 1.027, 1.028, 1.028, 1.026, 1.024, 1.021, 1.018, 1.015, 1.012, 1.009, 1.007, 1.005, 1.004, 1.002, 1);
 
 	--animate-*: initial;
 	/* The mark's one soft ping on first load. Plays once; never loops. */

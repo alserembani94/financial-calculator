@@ -437,9 +437,16 @@ function Catalogue() {
 						note="Used as duration-(--motion-hover). Nothing moves when reduced motion is set."
 					>
 						<ul className="flex flex-col gap-2 font-numeric text-small">
-							<li>--motion-hover · 150ms · colour changes</li>
-							<li>--motion-panel · 200ms · popovers, sheets</li>
-							<li>ease-standard · the one curve</li>
+							<li>--motion-micro · 100ms · checks, dots, chevrons</li>
+							<li>--motion-hover · 150ms · colour changes, exits</li>
+							<li>--motion-panel · 200ms · popovers, sheets arriving</li>
+							<li>--motion-data · 350ms · figures and charts changing</li>
+							<li>
+								--motion-spring · 440ms · with ease-spring-gentle: switch thumb,
+								benchmark marker
+							</li>
+							<li>ease-standard · entrances · ease-exit · leaving</li>
+							<li>--motion-ambient-* · brand draw-ins, settled within 5s</li>
 						</ul>
 					</Group>
 					<Group

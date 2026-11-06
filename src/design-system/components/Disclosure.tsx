@@ -81,7 +81,7 @@ export function Disclosure({
 					<span>{title}</span>
 					<ChevronDown
 						aria-hidden="true"
-						className="size-5 shrink-0 text-content-secondary transition-transform duration-(--motion-hover) group-data-expanded:rotate-180 motion-reduce:transition-none"
+						className="size-5 shrink-0 text-content-secondary transition-transform duration-(--motion-micro) group-data-expanded:rotate-180 motion-reduce:transition-none"
 					/>
 				</RACButton>
 			</Heading>

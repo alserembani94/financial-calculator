@@ -11,7 +11,7 @@ import { tv } from "../lib/tv";
 const box = tv({
 	base: [
 		"flex size-5 shrink-0 items-center justify-center rounded-checkbox border-2 border-interactive-secondary bg-surface-elevated text-on-interactive",
-		"transition-colors duration-(--motion-hover) ease-standard [&_svg]:size-4",
+		"transition-colors duration-(--motion-micro) ease-standard [&_svg]:size-4",
 		"group-data-hovered:border-content-secondary",
 		"group-data-selected:border-interactive-primary group-data-selected:bg-interactive-primary",
 		"group-data-indeterminate:border-interactive-primary group-data-indeterminate:bg-interactive-primary",

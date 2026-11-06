@@ -10,6 +10,7 @@ const popover = tv({
 		"rounded-card border border-line-neutral bg-surface-elevated text-content-primary shadow-overlay outline-none",
 		"transition-opacity duration-(--motion-panel) ease-standard",
 		"data-entering:opacity-0 data-exiting:opacity-0",
+		"data-exiting:duration-(--motion-hover) data-exiting:ease-exit",
 	],
 });
 
@@ -49,7 +50,7 @@ export interface PopoverProps extends RACPopoverProps {
  * ```
  *
  * **States:**
- * - **Entering and exiting** (`data-entering`, `data-exiting`): fades over `--motion-panel`; instant with reduced motion.
+ * - **Entering and exiting** (`data-entering`, `data-exiting`): fades in over `--motion-panel` and out faster, over `--motion-hover` with `ease-exit`. Fades stay with less motion.
  * - **Placement** (`data-placement`): React Aria flips it above the trigger when there's no room below.
  *
  * Light mode has `shadow-overlay`; dark mode has none and relies on the lighter

@@ -17,6 +17,7 @@ const overlay = tv({
 		"fixed inset-0 z-50 flex items-end justify-center bg-scrim pt-12",
 		"sm:items-center sm:p-(--gutter-page)",
 		"transition-opacity duration-(--motion-panel) ease-standard data-entering:opacity-0 data-exiting:opacity-0",
+		"data-exiting:duration-(--motion-hover) data-exiting:ease-exit",
 	],
 });
 
@@ -26,6 +27,7 @@ const modal = tv({
 		"sm:max-w-lg sm:rounded-card",
 		"transition-transform duration-(--motion-panel) ease-standard data-entering:translate-y-8 data-exiting:translate-y-8",
 		"sm:data-entering:translate-y-2 sm:data-exiting:translate-y-2",
+		"data-exiting:duration-(--motion-hover) data-exiting:ease-exit",
 		"motion-reduce:data-entering:translate-y-0 motion-reduce:data-exiting:translate-y-0",
 	],
 });

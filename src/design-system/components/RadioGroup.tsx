@@ -44,7 +44,7 @@ const radio = tv({
 const circle = tv({
 	base: [
 		"flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-interactive-secondary bg-surface-elevated",
-		"transition-colors duration-(--motion-hover) ease-standard",
+		"transition-colors duration-(--motion-micro) ease-standard",
 		"group-data-hovered:border-content-secondary",
 		"group-data-selected:border-interactive-primary group-data-selected:bg-interactive-primary",
 		"group-data-invalid:border-negative",
