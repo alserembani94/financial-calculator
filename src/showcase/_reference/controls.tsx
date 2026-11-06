@@ -6,6 +6,7 @@
 // replaced by real design-system components once the features are settled.
 
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Radio, RadioGroup } from "#/design-system";
 import { icons } from "./brand";
 
 function Field({
@@ -111,188 +112,6 @@ export function MoneyInput({
 	);
 }
 
-export function NumberField({
-	label,
-	initial,
-	helper,
-}: {
-	label: string;
-	initial: number;
-	helper?: string;
-}) {
-	const id = useId();
-	const [value, setValue] = useState(String(initial));
-	return (
-		<Field id={id} label={label} helper={helper}>
-			<div className={`${fieldBox} border-interactive-secondary`}>
-				<input
-					id={id}
-					inputMode="numeric"
-					value={value}
-					aria-describedby={helper ? `${id}-msg` : undefined}
-					onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))}
-					className="h-full w-full rounded-control bg-transparent px-4 text-body tabular-nums text-content-primary focus-visible:outline-none"
-				/>
-			</div>
-		</Field>
-	);
-}
-
-export function Select({
-	label,
-	options,
-	helper,
-}: {
-	label: string;
-	options: string[];
-	helper?: string;
-}) {
-	const id = useId();
-	return (
-		<Field id={id} label={label} helper={helper}>
-			<div className={`${fieldBox} relative border-interactive-secondary`}>
-				<select
-					id={id}
-					aria-describedby={helper ? `${id}-msg` : undefined}
-					className="h-full w-full appearance-none rounded-control bg-transparent ps-4 pe-11 text-body text-content-primary focus-visible:outline-none"
-				>
-					{options.map((o) => (
-						<option key={o}>{o}</option>
-					))}
-				</select>
-				<span className="pointer-events-none absolute end-3 text-content-secondary">
-					{icons.chevron}
-				</span>
-			</div>
-		</Field>
-	);
-}
-
-export function Stepper({
-	label,
-	initial = 0,
-	max = 20,
-}: {
-	label: string;
-	initial?: number;
-	max?: number;
-}) {
-	const id = useId();
-	const [n, setN] = useState(initial);
-	const stepButton =
-		"grid size-11 place-items-center rounded-control border border-interactive-secondary text-interactive-primary hover:bg-interactive-subtle disabled:text-content-tertiary disabled:hover:bg-transparent";
-	return (
-		<fieldset className="flex min-w-0 flex-col gap-2">
-			<legend id={id} className="mb-2 text-body font-medium">
-				{label}
-			</legend>
-			<div className="flex items-center gap-3">
-				<button
-					type="button"
-					className={stepButton}
-					onClick={() => setN(Math.max(0, n - 1))}
-					disabled={n === 0}
-					aria-label="One fewer"
-				>
-					{icons.minus}
-				</button>
-				<output
-					className="min-w-8 text-center text-title-sm tabular-nums"
-					aria-live="polite"
-				>
-					{n}
-				</output>
-				<button
-					type="button"
-					className={stepButton}
-					onClick={() => setN(Math.min(max, n + 1))}
-					disabled={n === max}
-					aria-label="One more"
-				>
-					{icons.plus}
-				</button>
-			</div>
-		</fieldset>
-	);
-}
-
-export function Checkbox({
-	label,
-	description,
-	initial = false,
-}: {
-	label: string;
-	description?: string;
-	initial?: boolean;
-}) {
-	const id = useId();
-	const [checked, setChecked] = useState(initial);
-	return (
-		<div className="flex items-start gap-3">
-			<span className="grid size-11 shrink-0 place-items-center -m-2.5">
-				<input
-					id={id}
-					type="checkbox"
-					checked={checked}
-					onChange={(e) => setChecked(e.target.checked)}
-					aria-describedby={description ? `${id}-d` : undefined}
-					className="size-5 accent-interactive-primary"
-				/>
-			</span>
-			<span className="flex flex-col gap-0.5">
-				<label htmlFor={id} className="text-body text-content-primary">
-					{label}
-				</label>
-				{description ? (
-					<span id={`${id}-d`} className="text-small text-content-secondary">
-						{description}
-					</span>
-				) : null}
-			</span>
-		</div>
-	);
-}
-
-export function SegmentedControl<T extends string>({
-	label,
-	options,
-	value,
-	onChange,
-	hideLabel = false,
-}: {
-	label: string;
-	options: { value: T; label: string }[];
-	value: T;
-	onChange: (v: T) => void;
-	hideLabel?: boolean;
-}) {
-	const name = useId();
-	return (
-		<fieldset className="flex min-w-0 flex-col gap-2">
-			<legend className={hideLabel ? "sr-only" : "mb-2 text-body font-medium"}>
-				{label}
-			</legend>
-			<div className="flex rounded-control bg-surface-neutral p-1">
-				{options.map((o) => (
-					<label key={o.value} className="relative flex-1">
-						<input
-							type="radio"
-							name={name}
-							value={o.value}
-							checked={value === o.value}
-							onChange={() => onChange(o.value)}
-							className="peer sr-only"
-						/>
-						<span className="flex min-h-11 cursor-pointer items-center justify-center rounded-[9px] px-3 text-center text-small font-semibold text-content-secondary transition-colors duration-150 peer-checked:bg-interactive-primary peer-checked:text-on-interactive peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus-ring">
-							{o.label}
-						</span>
-					</label>
-				))}
-			</div>
-		</fieldset>
-	);
-}
-
 type Theme = "device" | "light" | "dark";
 
 /** "Same as device" follows prefers-color-scheme; the others set data-theme on <html>. */
@@ -316,19 +135,17 @@ export function AppearanceControl() {
 		}
 	}, [theme]);
 	return (
-		<div className="w-full max-w-md">
-			<SegmentedControl<Theme>
-				label="Appearance"
-				hideLabel
-				value={theme}
-				onChange={setTheme}
-				options={[
-					{ value: "device", label: "Same as device" },
-					{ value: "light", label: "Light" },
-					{ value: "dark", label: "Dark" },
-				]}
-			/>
-		</div>
+		<RadioGroup
+			aria-label="Appearance"
+			variant="segmented"
+			value={theme}
+			onChange={(v) => setTheme(v as Theme)}
+			className="w-full max-w-md"
+		>
+			<Radio value="device">Same as device</Radio>
+			<Radio value="light">Light</Radio>
+			<Radio value="dark">Dark</Radio>
+		</RadioGroup>
 	);
 }
 

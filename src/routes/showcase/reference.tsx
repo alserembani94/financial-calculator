@@ -1,21 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { Button } from "#/design-system";
+import {
+	Button,
+	Checkbox,
+	NumberField,
+	Radio,
+	RadioGroup,
+	Select,
+	SelectItem,
+	Switch,
+} from "#/design-system";
 import {
 	ContourLines,
 	icons,
 	Mark,
 	Wordmark,
 } from "#/showcase/_reference/brand";
-import {
-	AppearanceControl,
-	Checkbox,
-	MoneyInput,
-	NumberField,
-	SegmentedControl,
-	Select,
-	Stepper,
-} from "#/showcase/_reference/controls";
+import { AppearanceControl, MoneyInput } from "#/showcase/_reference/controls";
 import {
 	BenchmarkScale,
 	CommitmentList,
@@ -561,37 +562,46 @@ function Showcase() {
 						/>
 						<NumberField
 							label="Age"
-							initial={28}
-							helper="Your age on 1 January of the financial year."
+							defaultValue={28}
+							description="Your age on 1 January of the financial year."
 						/>
-						<Select
-							label="Marital status"
-							options={[
-								"Single",
-								"Married, spouse not working",
-								"Married, spouse working",
-								"Divorced or widowed",
-							]}
+						<Select label="Marital status" defaultSelectedKey="single">
+							<SelectItem id="single">Single</SelectItem>
+							<SelectItem id="married-spouse-not-working">
+								Married, spouse not working
+							</SelectItem>
+							<SelectItem id="married-spouse-working">
+								Married, spouse working
+							</SelectItem>
+							<SelectItem id="divorced-or-widowed">
+								Divorced or widowed
+							</SelectItem>
+						</Select>
+						<NumberField
+							label="Children under 18"
+							showStepper
+							defaultValue={1}
+							minValue={0}
+							maxValue={20}
 						/>
-						<Stepper label="Children under 18" initial={1} />
-						<SegmentedControl
+						<RadioGroup
 							label="Financial year"
+							variant="segmented"
 							value={year}
-							onChange={setYear}
-							options={[
-								{ value: "2025", label: "2025" },
-								{ value: "2026", label: "2026" },
-							]}
-						/>
-						<Checkbox
-							label="Include LINDUNG 24 Jam"
+							onChange={(v) => setYear(v as "2025" | "2026")}
+						>
+							<Radio value="2025">2025</Radio>
+							<Radio value="2026">2026</Radio>
+						</RadioGroup>
+						<Switch
+							defaultSelected
 							description="SOCSO's 24-hour cover (SKBBK). It's on unless you've opted out."
-							initial
-						/>
-						<Checkbox
-							label="Show zakat on income"
-							description="Information only. It isn't taken from the breakdown."
-						/>
+						>
+							Include LINDUNG 24 Jam
+						</Switch>
+						<Checkbox description="Information only. It isn't taken from the breakdown.">
+							Show zakat on income
+						</Checkbox>
 					</Card>
 				</Block>
 

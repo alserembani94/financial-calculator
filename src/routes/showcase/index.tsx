@@ -1,7 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Table2 } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button, formatRinggit } from "#/design-system";
+import {
+	Button,
+	Checkbox,
+	formatRinggit,
+	NumberField,
+	Radio,
+	RadioGroup,
+	Select,
+	SelectItem,
+	Switch,
+	TextField,
+} from "#/design-system";
 import { Wordmark } from "#/showcase/_reference/brand";
 import { AppearanceControl } from "#/showcase/_reference/controls";
 
@@ -428,6 +439,7 @@ function Catalogue() {
 				intro="Each component appears here once it's built, with a row for every state."
 			>
 				<ButtonShowcase />
+				<InputsShowcase />
 			</Section>
 		</div>
 	);
@@ -508,5 +520,305 @@ function ButtonShowcase() {
 				<Button className="w-full">See your breakdown</Button>
 			</div>
 		</Group>
+	);
+}
+
+function StateGrid({ states }: { states: [string, ReactNode][] }) {
+	return (
+		<div className="grid gap-4 rounded-card border border-line-neutral bg-surface-elevated p-(--padding-card) sm:grid-cols-2 lg:grid-cols-4">
+			{states.map(([name, node]) => (
+				<div key={name} className="flex min-w-0 flex-col gap-3">
+					<p className="font-numeric text-caption text-content-secondary">
+						{name}
+					</p>
+					{node}
+				</div>
+			))}
+		</div>
+	);
+}
+
+const statuses: [string, string][] = [
+	["single", "Single"],
+	["married-spouse-not-working", "Married, spouse not working"],
+	["married-spouse-working", "Married, spouse working"],
+	["divorced-or-widowed", "Divorced or widowed"],
+];
+
+function InputsShowcase() {
+	return (
+		<>
+			<Group
+				title="TextField"
+				note="Free text. Click or Tab in to see the focus ring; text inputs show it for mouse focus too."
+			>
+				<StateGrid
+					states={[
+						[
+							"default",
+							<TextField
+								key="d"
+								label="Employer name"
+								placeholder="e.g. Syarikat ABC"
+							/>,
+						],
+						[
+							"with description",
+							<TextField
+								key="w"
+								label="Employer name"
+								description="As it appears on your payslip."
+							/>,
+						],
+						[
+							"invalid",
+							<TextField
+								key="i"
+								label="Employer name"
+								isInvalid
+								errorMessage="Please enter your employer's name."
+							/>,
+						],
+						[
+							"disabled",
+							<TextField
+								key="x"
+								label="Employer name"
+								isDisabled
+								defaultValue="Syarikat ABC"
+							/>,
+						],
+					]}
+				/>
+			</Group>
+			<Group
+				title="NumberField"
+				note="Numbers, formatted when you leave the field. Type 5000 in the salary field and Tab away. The stepper is for small whole numbers."
+			>
+				<StateGrid
+					states={[
+						[
+							"currency (MYR)",
+							<NumberField
+								key="c"
+								label="Monthly salary"
+								minValue={1}
+								formatOptions={{ style: "currency", currency: "MYR" }}
+								description="Before deductions, without allowances."
+							/>,
+						],
+						[
+							"with stepper",
+							<NumberField
+								key="s"
+								label="Children under 18"
+								showStepper
+								defaultValue={1}
+								minValue={0}
+								maxValue={20}
+							/>,
+						],
+						[
+							"invalid",
+							<NumberField
+								key="i"
+								label="Age"
+								isInvalid
+								errorMessage="Please enter an age between 16 and 100."
+							/>,
+						],
+						[
+							"disabled",
+							<NumberField key="x" label="Age" isDisabled defaultValue={28} />,
+						],
+					]}
+				/>
+			</Group>
+			<Group
+				title="Select"
+				note="One choice from 5 or more, or from long options. Opens a list; type a name to jump to it."
+			>
+				<StateGrid
+					states={[
+						[
+							"placeholder",
+							<Select key="p" label="Marital status">
+								{statuses.map(([id, name]) => (
+									<SelectItem key={id} id={id}>
+										{name}
+									</SelectItem>
+								))}
+							</Select>,
+						],
+						[
+							"chosen",
+							<Select
+								key="c"
+								label="Marital status"
+								defaultSelectedKey="married-spouse-not-working"
+							>
+								{statuses.map(([id, name]) => (
+									<SelectItem key={id} id={id}>
+										{name}
+									</SelectItem>
+								))}
+							</Select>,
+						],
+						[
+							"invalid",
+							<Select
+								key="i"
+								label="Marital status"
+								isInvalid
+								errorMessage="Please choose your marital status."
+							>
+								{statuses.map(([id, name]) => (
+									<SelectItem key={id} id={id}>
+										{name}
+									</SelectItem>
+								))}
+							</Select>,
+						],
+						[
+							"disabled",
+							<Select
+								key="x"
+								label="Marital status"
+								isDisabled
+								defaultSelectedKey="single"
+							>
+								{statuses.map(([id, name]) => (
+									<SelectItem key={id} id={id}>
+										{name}
+									</SelectItem>
+								))}
+							</Select>,
+						],
+					]}
+				/>
+			</Group>
+			<Group
+				title="Checkbox"
+				note="An independent yes/no that takes effect on submit."
+			>
+				<StateGrid
+					states={[
+						[
+							"off, with description",
+							<Checkbox
+								key="o"
+								description="Information only. It isn't taken from the breakdown."
+							>
+								Show zakat on income
+							</Checkbox>,
+						],
+						[
+							"on",
+							<Checkbox key="n" defaultSelected>
+								Show zakat on income
+							</Checkbox>,
+						],
+						[
+							"indeterminate",
+							<Checkbox key="m" isIndeterminate>
+								All sources
+							</Checkbox>,
+						],
+						[
+							"disabled",
+							<Checkbox key="x" isDisabled defaultSelected>
+								Show zakat on income
+							</Checkbox>,
+						],
+					]}
+				/>
+			</Group>
+			<Group title="Switch" note="Applies straight away, like a light switch.">
+				<StateGrid
+					states={[
+						[
+							"on, with description",
+							<Switch
+								key="n"
+								defaultSelected
+								description="SOCSO's 24-hour cover (SKBBK). On unless you've opted out."
+							>
+								Include LINDUNG 24 Jam
+							</Switch>,
+						],
+						["off", <Switch key="o">Include LINDUNG 24 Jam</Switch>],
+						[
+							"disabled on",
+							<Switch key="d" isDisabled defaultSelected>
+								Include LINDUNG 24 Jam
+							</Switch>,
+						],
+						[
+							"disabled off",
+							<Switch key="x" isDisabled>
+								Include LINDUNG 24 Jam
+							</Switch>,
+						],
+					]}
+				/>
+			</Group>
+			<Group
+				title="RadioGroup"
+				note="One choice from a small set, all visible. Arrow keys move between options. Segmented for 2 to 4 short options."
+			>
+				<StateGrid
+					states={[
+						[
+							"default (list)",
+							<RadioGroup
+								key="l"
+								label="How are you paid?"
+								defaultValue="monthly"
+							>
+								<Radio value="monthly">A monthly salary</Radio>
+								<Radio value="daily">A daily or hourly rate</Radio>
+							</RadioGroup>,
+						],
+						[
+							"segmented",
+							<RadioGroup
+								key="s"
+								label="Financial year"
+								variant="segmented"
+								defaultValue="2026"
+							>
+								<Radio value="2025">2025</Radio>
+								<Radio value="2026">2026</Radio>
+							</RadioGroup>,
+						],
+						[
+							"invalid",
+							<RadioGroup
+								key="i"
+								label="How are you paid?"
+								isInvalid
+								errorMessage="Please choose how you're paid."
+							>
+								<Radio value="monthly">A monthly salary</Radio>
+								<Radio value="daily">A daily or hourly rate</Radio>
+							</RadioGroup>,
+						],
+						[
+							"disabled",
+							<RadioGroup
+								key="x"
+								label="Financial year"
+								variant="segmented"
+								defaultValue="2026"
+								isDisabled
+							>
+								<Radio value="2025">2025</Radio>
+								<Radio value="2026">2026</Radio>
+							</RadioGroup>,
+						],
+					]}
+				/>
+			</Group>
+		</>
 	);
 }

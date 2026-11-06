@@ -311,6 +311,8 @@
 	--text-caption--font-weight: 500;
 
 	--radius-*: initial;
+	/* Checkbox boxes: a 20px box needs a tighter corner than a control. */
+	--radius-checkbox: 6px;
 	/* Chips, signals, bar segments. */
 	--radius-chip: 8px;
 	/* Buttons, inputs, segmented controls. Not pills. */

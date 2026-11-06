@@ -1,0 +1,168 @@
+import { createContext, type ReactNode, use } from "react";
+import {
+	composeRenderProps,
+	Radio as RACRadio,
+	RadioGroup as RACRadioGroup,
+	type RadioGroupProps as RACRadioGroupProps,
+	type RadioProps as RACRadioProps,
+	type ValidationResult,
+} from "react-aria-components";
+import { composeTailwindRenderProps, focusRing } from "../lib/styles";
+import { tv } from "../lib/tv";
+import { Description, FieldError, Label } from "./Field";
+
+type RadioVariant = "default" | "segmented";
+const VariantContext = createContext<RadioVariant>("default");
+
+const options = tv({
+	variants: {
+		variant: {
+			default: "flex flex-col",
+			segmented: "flex rounded-control bg-surface-neutral p-1",
+		},
+	},
+});
+
+const radio = tv({
+	variants: {
+		variant: {
+			default: [
+				"group flex min-h-11 cursor-default items-center gap-3 text-body text-content-primary",
+				"data-disabled:text-content-tertiary",
+			],
+			segmented: [
+				"flex min-h-11 flex-1 cursor-default items-center justify-center rounded-chip px-3 py-2 text-center text-small font-semibold text-content-secondary",
+				"transition-colors duration-(--motion-hover) ease-standard",
+				"data-hovered:text-content-primary",
+				"data-selected:bg-interactive-primary data-selected:text-on-interactive",
+				"data-disabled:text-content-tertiary data-disabled:data-selected:bg-content-tertiary data-disabled:data-selected:text-on-interactive",
+			],
+		},
+	},
+});
+
+const circle = tv({
+	base: [
+		"flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-interactive-secondary bg-surface-elevated",
+		"transition-colors duration-(--motion-hover) ease-standard",
+		"group-data-hovered:border-content-secondary",
+		"group-data-selected:border-interactive-primary group-data-selected:bg-interactive-primary",
+		"group-data-invalid:border-negative",
+		"group-data-disabled:border-line-neutral group-data-disabled:bg-surface-neutral",
+		"group-data-disabled:group-data-selected:border-content-tertiary group-data-disabled:group-data-selected:bg-content-tertiary",
+		"group-data-focus-visible:outline-2 group-data-focus-visible:outline-offset-2 group-data-focus-visible:outline-focus-ring",
+	],
+});
+
+export interface RadioGroupProps extends RACRadioGroupProps {
+	/**
+	 * The visible label for the group. Leave it out only when something next to
+	 * the group already names it, and give `aria-label` instead.
+	 */
+	label?: string;
+	/** One sentence of guidance under the options, read with them by screen readers. */
+	description?: string;
+	/** Shown while the group is invalid. Say what to do: "Please choose a year." */
+	errorMessage?: string | ((validation: ValidationResult) => string);
+	/**
+	 * - `default`: a list of round radio buttons, one per row. For 2 to 6 options, or when options need a sentence each.
+	 * - `segmented`: a row of joined buttons, like a switch with more than two positions. For 2 to 4 short options (one or two words), such as a year or an appearance.
+	 * @default "default"
+	 */
+	variant?: RadioVariant;
+	/** The `Radio` options. */
+	children: ReactNode;
+}
+
+/**
+ * One choice from a small set, with every option visible at once.
+ *
+ * **Use it** for 2 to 6 options people should compare before choosing. **Don't
+ * use it** for longer lists (use `Select`) or for a yes/no (use `Checkbox` or
+ * `Switch`).
+ *
+ * **Default variant:** `default` (a list). Use `segmented` for 2 to 4 short options.
+ *
+ * **Good:**
+ * ```tsx
+ * <RadioGroup label="Financial year" variant="segmented" defaultValue="2026">
+ *   <Radio value="2025">2025</Radio>
+ *   <Radio value="2026">2026</Radio>
+ * </RadioGroup>
+ * ```
+ *
+ * **Bad:**
+ * ```tsx
+ * <RadioGroup variant="segmented">…five long options…</RadioGroup>  // they won't fit; use the list
+ * ```
+ *
+ * **States** (per `Radio`):
+ * - **Hovered** (`data-hovered`): list: the circle's edge darkens; segmented: the text darkens.
+ * - **Selected** (`data-selected`): list: a filled circle with a dot; segmented: a sea-teal fill.
+ * - **Keyboard focus** (`data-focus-visible`): a 2px ring around the circle or the segment. Arrow keys move between options.
+ * - **Invalid** (`isInvalid`): list circles' edges turn `negative` and `errorMessage` shows below.
+ * - **Disabled** (`isDisabled` on the group or one `Radio`): muted and not selectable.
+ *
+ * Takes every React Aria `RadioGroup` prop (`value`, `defaultValue`,
+ * `onChange`, `isRequired`, `orientation`, …). `className` adds to the outer
+ * wrapper's styles.
+ */
+export function RadioGroup({
+	label,
+	description,
+	errorMessage,
+	variant = "default",
+	className,
+	children,
+	...props
+}: RadioGroupProps) {
+	return (
+		<RACRadioGroup
+			{...props}
+			orientation={variant === "segmented" ? "horizontal" : props.orientation}
+			className={composeTailwindRenderProps(className, "flex flex-col gap-2")}
+		>
+			{label ? <Label>{label}</Label> : null}
+			<div className={options({ variant })}>
+				<VariantContext value={variant}>{children}</VariantContext>
+			</div>
+			{description ? <Description>{description}</Description> : null}
+			<FieldError>{errorMessage}</FieldError>
+		</RACRadioGroup>
+	);
+}
+
+export interface RadioProps extends RACRadioProps {
+	/** The option's text. Keep it short in a segmented group. */
+	children: ReactNode;
+}
+
+/**
+ * One option in a `RadioGroup`. Its look follows the group's `variant`. Give it
+ * a `value`; that's what the group's `onChange` reports.
+ */
+export function Radio({ className, children, ...props }: RadioProps) {
+	const variant = use(VariantContext);
+	return (
+		<RACRadio
+			{...props}
+			className={composeTailwindRenderProps(
+				className,
+				`${radio({ variant })} ${variant === "segmented" ? focusRing() : ""}`,
+			)}
+		>
+			{composeRenderProps(children, (children) =>
+				variant === "segmented" ? (
+					children
+				) : (
+					<>
+						<span className={circle()}>
+							<span className="size-2 rounded-full bg-on-interactive opacity-0 group-data-selected:opacity-100" />
+						</span>
+						<span>{children}</span>
+					</>
+				),
+			)}
+		</RACRadio>
+	);
+}

@@ -5,16 +5,16 @@
 // Composed mock screens: how the pieces sit together in practice.
 
 import type { ReactNode } from "react";
-import { Button } from "#/design-system";
-import { icons, Mark, Wordmark } from "./brand";
 import {
+	Button,
 	Checkbox,
-	MoneyInput,
 	NumberField,
 	Select,
-	Stepper,
-	TermHint,
-} from "./controls";
+	SelectItem,
+	Switch,
+} from "#/design-system";
+import { icons, Mark, Wordmark } from "./brand";
+import { MoneyInput, TermHint } from "./controls";
 import {
 	BenchmarkScale,
 	CommitmentList,
@@ -173,26 +173,33 @@ function DetailsForm() {
 				initial="5,000.00"
 				helper="Before deductions, without any allowances, overtime or bonus."
 			/>
-			<NumberField label="Age" initial={28} />
-			<Select
-				label="Marital status"
-				options={[
-					"Single",
-					"Married, spouse not working",
-					"Married, spouse working",
-					"Divorced or widowed",
-				]}
+			<NumberField label="Age" defaultValue={28} minValue={16} maxValue={100} />
+			<Select label="Marital status" defaultSelectedKey="single">
+				<SelectItem id="single">Single</SelectItem>
+				<SelectItem id="married-spouse-not-working">
+					Married, spouse not working
+				</SelectItem>
+				<SelectItem id="married-spouse-working">
+					Married, spouse working
+				</SelectItem>
+				<SelectItem id="divorced-or-widowed">Divorced or widowed</SelectItem>
+			</Select>
+			<NumberField
+				label="Children under 18"
+				showStepper
+				defaultValue={0}
+				minValue={0}
+				maxValue={20}
 			/>
-			<Stepper label="Children under 18" />
-			<Checkbox
-				label="Include LINDUNG 24 Jam"
+			<Switch
+				defaultSelected
 				description="SOCSO's 24-hour cover (SKBBK). It's on unless you've opted out."
-				initial
-			/>
-			<Checkbox
-				label="Show zakat on income"
-				description="Information only. It isn't taken from the breakdown."
-			/>
+			>
+				Include LINDUNG 24 Jam
+			</Switch>
+			<Checkbox description="Information only. It isn't taken from the breakdown.">
+				Show zakat on income
+			</Checkbox>
 		</div>
 	);
 }
