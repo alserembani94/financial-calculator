@@ -27,6 +27,7 @@ import {
 	ThemeSwitcher,
 	Wordmark,
 } from "#/design-system";
+import { FinancePatterns } from "#/showcase/FinancePatterns";
 
 export const Route = createFileRoute("/showcase/")({ component: Catalogue });
 
@@ -136,8 +137,8 @@ const roles: { name: string; tokens: [string, string][] }[] = [
 		tokens: [
 			["signal-concern", "The publisher's concern side"],
 			["signal-concern-surface", "Its background"],
-			["signal-within", "The other side"],
-			["signal-within-surface", "Its background"],
+			["signal-clear", "The other side"],
+			["signal-clear-surface", "Its background"],
 		],
 	},
 	{
@@ -296,12 +297,6 @@ function Catalogue() {
 					<ThemeSwitcher className="max-w-md" />
 					<MotionSwitcher className="max-w-md" />
 				</div>
-				<Link
-					href="/showcase/reference"
-					className="w-fit text-small font-semibold"
-				>
-					See the earlier mock screens (reference only)
-				</Link>
 			</header>
 
 			<Section
@@ -473,6 +468,14 @@ function Catalogue() {
 				<LayoutFeedbackShowcase />
 				<BrandShowcase />
 				<AmbientShowcase />
+			</Section>
+
+			<Section
+				id="patterns"
+				title="Finance patterns"
+				intro="Data display built on the components: the take-home figure, breakdowns, signals and measures. No screens or flows; those come with the UX."
+			>
+				<FinancePatterns />
 			</Section>
 		</div>
 	);

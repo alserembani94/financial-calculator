@@ -20,7 +20,7 @@ Each rule has its reason. Use the reason to decide cases the rule doesn't name.
 
 - `interactive-primary` is the only colour of action, and only on things you can act on. One colour of action is what lets people find it.
 - Use one primary button per screen. If everything is important, nothing is.
-- Signals use `signal-concern` and `signal-within` only, never `negative` (red) or `positive` (green). Petawang describes numbers, not people; red and green read as "you failed" and "you won".
+- Signals use `signal-concern` and `signal-clear` only, never `negative` (red) or `positive` (green). Petawang describes numbers, not people; red and green read as "you failed" and "you won".
 - `negative`, `positive` and `warning-*` are for real system states only: an input error, "Saved on this device", a note that changes a result. Status colour as decoration teaches people to ignore it.
 - Colour never carries meaning alone. Pair it with an icon shape and words, because some people can't tell the colours apart.
 
@@ -36,7 +36,8 @@ Each rule has its reason. Use the reason to decide cases the rule doesn't name.
 - Write a JSDoc block on every component (when to use it and when not to, the default variant, one good and one bad example, every state) and on every prop. Agents and people read the file, not the showcase.
 - Document only what exists. A described-but-unbuilt variant gets used anyway.
 - Put a test next to each component, `Name.test.tsx`, covering behaviour and an axe check. Show every state as a row in `/showcase`.
-- Never import from `src/showcase/_reference/` outside the showcase. It's mock code kept for comparison, and it will be deleted.
+- Never import from `src/showcase/` outside the showcase. It's demo code for the catalogue, not part of the app.
+- Finance patterns (`src/design-system/patterns/`) display data and nothing else: no screens, flows or fetching. Screens compose them, so the UX can change without touching the patterns.
 
 ## Motion
 

@@ -59,3 +59,26 @@ export {
 	watchMotionPreference,
 } from "./lib/motion";
 export { tv } from "./lib/tv";
+export { AmountRow, type AmountRowProps } from "./patterns/AmountRow";
+export {
+	AmountTable,
+	type AmountTableColumn,
+	type AmountTableProps,
+	type AmountTableRow,
+} from "./patterns/AmountTable";
+export {
+	BenchmarkScale,
+	type BenchmarkScaleProps,
+} from "./patterns/BenchmarkScale";
+export {
+	BreakdownBar,
+	type BreakdownBarProps,
+	type BreakdownSegment,
+	type ChartSeries,
+} from "./patterns/BreakdownBar";
+export { MeasureCard, type MeasureCardProps } from "./patterns/MeasureCard";
+export { MoneyField, type MoneyFieldProps } from "./patterns/MoneyField";
+export { ResultFigure, type ResultFigureProps } from "./patterns/ResultFigure";
+export { Signal, type SignalProps, type SignalTone } from "./patterns/Signal";
+export { SourceNote, type SourceNoteProps } from "./patterns/SourceNote";
+export { TermHint, type TermHintProps } from "./patterns/TermHint";

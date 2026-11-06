@@ -1,0 +1,119 @@
+import { screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { axe } from "vitest-axe";
+import { renderInApp } from "../test/render";
+import { BenchmarkScale } from "./BenchmarkScale";
+import { MeasureCard } from "./MeasureCard";
+import { Signal } from "./Signal";
+import { SourceNote } from "./SourceNote";
+
+describe("Signal", () => {
+	it("uses the signal colours, never the status colours", () => {
+		const { container } = renderInApp(
+			<>
+				<Signal tone="concern">Below EPF's Basic Savings for age 30</Signal>
+				<Signal tone="clear">Below BNM's 60% high-leverage marker</Signal>
+				<Signal tone="none">No published benchmark to compare with</Signal>
+			</>,
+		);
+		const classes = [...container.children].map((el) => el.className).join(" ");
+		expect(classes).toContain("text-signal-concern");
+		expect(classes).toContain("text-signal-clear");
+		expect(classes).not.toMatch(/text-negative|text-positive/);
+	});
+});
+
+describe("BenchmarkScale", () => {
+	it("is one image named by both labels", () => {
+		renderInApp(
+			<BenchmarkScale
+				min={0}
+				max={100}
+				value={26.9}
+				benchmark={60}
+				concernSide="above"
+				valueLabel="You: 26.9%"
+				benchmarkLabel="BNM marker: 60%"
+			/>,
+		);
+		expect(
+			screen.getByRole("img", { name: "You: 26.9%. BNM marker: 60%." }),
+		).toBeInTheDocument();
+	});
+
+	it("hatches the concern side of the benchmark", () => {
+		const { container } = renderInApp(
+			<BenchmarkScale
+				min={0}
+				max={40000}
+				value={24500}
+				benchmark={26300}
+				concernSide="below"
+				valueLabel="You"
+				benchmarkLabel="Basic Savings"
+			/>,
+		);
+		const hatch = container.querySelector(".bg-hatch-concern") as HTMLElement;
+		expect(hatch.style.left).toBe("0px");
+		expect(hatch.style.right).toBe("34.25%");
+	});
+});
+
+describe("MeasureCard", () => {
+	it("shows the measure's name, value, signal and source, with no score", () => {
+		renderInApp(
+			<MeasureCard
+				title="EPF savings"
+				value="RM 24,500.00"
+				context="At age 30"
+				signal={{
+					tone: "concern",
+					label: "Below EPF's Basic Savings for age 30",
+				}}
+				source={
+					<SourceNote publisher="EPF" title="Basic Savings by age, 2026" />
+				}
+			/>,
+		);
+		expect(
+			screen.getByRole("heading", { name: "EPF savings" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText("Below EPF's Basic Savings for age 30"),
+		).toBeInTheDocument();
+		expect(screen.getByText(/Source: EPF/)).toBeInTheDocument();
+	});
+
+	it("has no accessibility violations", async () => {
+		const { container } = renderInApp(
+			<main>
+				<MeasureCard
+					title="Debt service ratio"
+					value="26.9%"
+					signal={{
+						tone: "clear",
+						label: "Below BNM's 60% high-leverage marker",
+					}}
+					scale={
+						<BenchmarkScale
+							min={0}
+							max={100}
+							value={26.9}
+							benchmark={60}
+							concernSide="above"
+							valueLabel="You: 26.9%"
+							benchmarkLabel="BNM marker: 60%"
+						/>
+					}
+					source={
+						<SourceNote
+							publisher="Bank Negara Malaysia"
+							title="Financial Stability Review"
+						/>
+					}
+				/>
+			</main>,
+		);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+});

@@ -36,6 +36,14 @@ _Avoid_: metric, KPI, indicator
 A short label saying where one measure sits against its benchmark, such as "Above BNM's 60% high-leverage marker". There is one signal per measure, never one for the whole person.
 _Avoid_: rating, score, grade, verdict, health score
 
+**Concern side**:
+The side of a benchmark that its publisher marks for care, such as above BNM's 60% debt service ratio marker or below EPF's Basic Savings. A measure on the concern side gets a concern signal; the publisher's own words say why.
+_Avoid_: bad side, danger zone, red zone, failing
+
+**Clear side**:
+The other side of a benchmark from its concern side. A measure there gets a clear signal, which says where it sits, not that the person is doing well.
+_Avoid_: good side, safe zone, passing, healthy
+
 **Your map**:
 The overview that lists each measure with its own signal. It never combines them into an overall rating.
 _Avoid_: dashboard, score page, summary

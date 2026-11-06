@@ -24,7 +24,7 @@ export const tv = createTV({
 					"small",
 					"caption",
 				],
-				radius: ["checkbox", "chip", "control", "card", "sheet", "full"],
+				radius: ["bar", "checkbox", "chip", "control", "card", "sheet", "full"],
 				shadow: ["overlay"],
 				font: ["sans", "display", "numeric"],
 				ease: ["standard", "exit", "spring-gentle"],
