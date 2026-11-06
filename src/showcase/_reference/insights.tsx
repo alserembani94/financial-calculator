@@ -12,7 +12,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { Button } from "./controls";
+import { Button } from "#/design-system";
 import { Row, SourceNote } from "./money";
 import {
 	commitments,
@@ -458,7 +458,7 @@ export function ProjectionChart() {
 					EPF Basic Savings
 				</span>
 				<span className="ms-auto">
-					<Button variant="tertiary" onClick={() => setAsTable(!asTable)}>
+					<Button variant="tertiary" onPress={() => setAsTable(!asTable)}>
 						{asTable ? "Show as chart" : "Show as table"}
 					</Button>
 				</span>

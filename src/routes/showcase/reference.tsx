@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { Button } from "#/design-system";
 import {
 	ContourLines,
 	icons,
@@ -8,7 +9,6 @@ import {
 } from "#/showcase/_reference/brand";
 import {
 	AppearanceControl,
-	Button,
 	Checkbox,
 	MoneyInput,
 	NumberField,
@@ -541,7 +541,7 @@ function Showcase() {
 						<Button>See your breakdown</Button>
 						<Button variant="secondary">Compare another salary</Button>
 						<Button variant="tertiary">Show as table</Button>
-						<Button disabled>See your breakdown</Button>
+						<Button isDisabled>See your breakdown</Button>
 					</Card>
 				</Block>
 

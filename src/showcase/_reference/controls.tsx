@@ -5,49 +5,8 @@
 // Mock controls for the showcase. Inline Tailwind classes on purpose: these get
 // replaced by real design-system components once the features are settled.
 
-import {
-	type ButtonHTMLAttributes,
-	type ReactNode,
-	useEffect,
-	useId,
-	useRef,
-	useState,
-} from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { icons } from "./brand";
-
-type ButtonVariant = "primary" | "secondary" | "tertiary";
-
-const buttonBase =
-	"inline-flex min-h-11 items-center justify-center gap-2 rounded-control font-semibold transition-colors duration-150 ease-standard disabled:cursor-not-allowed";
-const buttonVariants: Record<ButtonVariant, string> = {
-	primary:
-		"h-12 px-5 bg-interactive-primary text-on-interactive hover:bg-interactive-primary-hover active:bg-interactive-primary-active disabled:bg-surface-neutral disabled:text-content-tertiary",
-	secondary:
-		"h-12 px-5 border border-interactive-secondary text-interactive-primary hover:bg-interactive-subtle active:bg-interactive-subtle disabled:text-content-tertiary disabled:hover:bg-transparent",
-	tertiary:
-		"px-1 text-interactive-primary underline underline-offset-4 decoration-1 hover:decoration-2 disabled:text-content-tertiary",
-};
-
-export function Button({
-	variant = "primary",
-	full = false,
-	children,
-	...rest
-}: {
-	variant?: ButtonVariant;
-	full?: boolean;
-	children: ReactNode;
-} & ButtonHTMLAttributes<HTMLButtonElement>) {
-	return (
-		<button
-			type="button"
-			className={`${buttonBase} ${buttonVariants[variant]} ${full ? "w-full" : ""}`}
-			{...rest}
-		>
-			{children}
-		</button>
-	);
-}
 
 function Field({
 	id,

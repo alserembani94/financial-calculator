@@ -5,9 +5,9 @@
 // Composed mock screens: how the pieces sit together in practice.
 
 import type { ReactNode } from "react";
+import { Button } from "#/design-system";
 import { icons, Mark, Wordmark } from "./brand";
 import {
-	Button,
 	Checkbox,
 	MoneyInput,
 	NumberField,
@@ -209,7 +209,7 @@ export function SalaryDetailsPhone() {
 				<DetailsForm />
 			</div>
 			<div className="border-t border-line-neutral bg-surface-screen p-4">
-				<Button full>See your breakdown</Button>
+				<Button className="w-full">See your breakdown</Button>
 			</div>
 			<BottomNav active="salary" />
 		</PhoneFrame>
@@ -227,7 +227,7 @@ export function SalaryResultPhone() {
 				<SourceNote>
 					Using 2026 rules from EPF, PERKESO and LHDN. Checked 6 November 2026.
 				</SourceNote>
-				<Button variant="secondary" full>
+				<Button variant="secondary" className="w-full">
 					Change your details
 				</Button>
 			</div>

@@ -1,8 +1,9 @@
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/geist-mono";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, Table2 } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
-import { formatRinggit } from "#/design-system";
+import { Button, formatRinggit } from "#/design-system";
 import { Wordmark } from "#/showcase/_reference/brand";
 import { AppearanceControl } from "#/showcase/_reference/controls";
 
@@ -473,8 +474,86 @@ function Catalogue() {
 				title="Components"
 				intro="Each component appears here once it's built, with a row for every state."
 			>
-				<p className="text-body text-content-secondary">Button comes next.</p>
+				<ButtonShowcase />
 			</Section>
 		</div>
+	);
+}
+
+const buttonVariants = ["primary", "secondary", "tertiary"] as const;
+
+function ButtonShowcase() {
+	return (
+		<Group
+			title="Button"
+			note="Runs an action. One primary per screen. Hover, press and Tab through the first column to see those states; keyboard focus shows a ring, a mouse click doesn't."
+		>
+			<div className="overflow-x-auto rounded-card border border-line-neutral bg-surface-elevated">
+				<table className="w-full min-w-xl border-collapse text-small">
+					<thead className="bg-surface-neutral text-content-secondary">
+						<tr>
+							<th scope="col" className="p-3 text-start font-semibold">
+								Variant
+							</th>
+							<th scope="col" className="p-3 text-start font-semibold">
+								Default (try hover, press, Tab)
+							</th>
+							<th scope="col" className="p-3 text-start font-semibold">
+								With icon
+							</th>
+							<th scope="col" className="p-3 text-start font-semibold">
+								Disabled
+							</th>
+							<th scope="col" className="p-3 text-start font-semibold">
+								Pending
+							</th>
+						</tr>
+					</thead>
+					<tbody className="divide-y divide-line-neutral">
+						{buttonVariants.map((variant) => (
+							<tr key={variant}>
+								<th
+									scope="row"
+									className="p-3 text-start font-numeric font-normal"
+								>
+									{variant}
+								</th>
+								<td className="p-3">
+									<Button variant={variant}>See your breakdown</Button>
+								</td>
+								<td className="p-3">
+									<Button variant={variant}>
+										{variant === "tertiary" ? (
+											<Table2 aria-hidden="true" />
+										) : null}
+										{variant === "tertiary" ? "Show as table" : "Continue"}
+										{variant === "tertiary" ? null : (
+											<ArrowRight aria-hidden="true" />
+										)}
+									</Button>
+								</td>
+								<td className="p-3">
+									<Button variant={variant} isDisabled>
+										See your breakdown
+									</Button>
+								</td>
+								<td className="p-3">
+									<Button variant={variant} isPending>
+										See your breakdown
+									</Button>
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+			<div className="flex max-w-sm flex-col gap-2">
+				<p className="text-small text-content-secondary">
+					On phones, a must-take action is one full-width primary button, pinned
+					to the bottom:
+				</p>
+				<Button className="w-full">See your breakdown</Button>
+			</div>
+		</Group>
 	);
 }
