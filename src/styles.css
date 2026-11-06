@@ -402,11 +402,63 @@ body {
 	stroke-width: 1.5;
 }
 
+/*
+ * Motion preference. People choose in the app (data-motion on <html>, set by
+ * MotionSwitcher): "full", "reduced", or no attribute to follow the device's
+ * prefers-reduced-motion.
+ *
+ * motion-safe: and motion-reduce: are redefined so every component follows
+ * both the device and the in-app choice.
+ */
+@custom-variant motion-safe {
+	:root[data-motion="full"] & {
+		@slot;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		:root:not([data-motion="reduced"]) & {
+			@slot;
+		}
+	}
+}
+
+@custom-variant motion-reduce {
+	:root[data-motion="reduced"] & {
+		@slot;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		:root:not([data-motion="full"]) & {
+			@slot;
+		}
+	}
+}
+
+/*
+ * Less motion, tiered (WCAG 2.3.3 counts movement, not fades): keyframe
+ * animations stop, while transitions stay for fades and colour changes.
+ * Components switch off their own movement with motion-reduce: (a sheet's
+ * slide, a thumb's travel, a panel's height), and view transitions keep their
+ * cross-fade but lose any movement.
+ */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+	animation-duration: 0ms !important;
+	animation-iteration-count: 1 !important;
+}
+
+:root[data-motion="reduced"]::view-transition-group(*) {
+	animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-	*,
-	*::before,
-	*::after {
-		transition-duration: 0ms !important;
+	:root:not([data-motion="full"]) *,
+	:root:not([data-motion="full"]) *::before,
+	:root:not([data-motion="full"]) *::after {
 		animation-duration: 0ms !important;
+		animation-iteration-count: 1 !important;
+	}
+
+	:root:not([data-motion="full"])::view-transition-group(*) {
+		animation: none;
 	}
 }

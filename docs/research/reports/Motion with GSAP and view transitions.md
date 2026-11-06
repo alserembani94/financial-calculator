@@ -116,3 +116,5 @@ Rules that follow, now in `.claude/rules/design-system.md`:
 - If GSAP fails to load, or takes more than 3 seconds, the drawing simply shows.
 
 GSAP is pinned to 3.15.1, so a change to its revocable licence can't arrive through an update.
+
+Later the same day the owner settled three more questions. Section navigation doesn't animate in the first release; the router bug and frequent use both argue against it. The chart draws its line in once when it first appears, then slides its points to new values on input changes. And there is an in-app motion setting ("Same as device", "Less motion", "Full motion"), implemented as `MotionSwitcher` with the tiered rule from this report: less motion keeps fades and colour changes and drops movement.

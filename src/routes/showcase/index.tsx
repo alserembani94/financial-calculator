@@ -15,6 +15,7 @@ import {
 	Link,
 	MapSketch,
 	Mark,
+	MotionSwitcher,
 	NumberField,
 	Popover,
 	Radio,
@@ -291,7 +292,10 @@ function Catalogue() {
 						Development builds only.
 					</p>
 				</div>
-				<ThemeSwitcher className="max-w-md" />
+				<div className="flex flex-col gap-3">
+					<ThemeSwitcher className="max-w-md" />
+					<MotionSwitcher className="max-w-md" />
+				</div>
 				<Link
 					href="/showcase/reference"
 					className="w-fit text-small font-semibold"
@@ -1006,8 +1010,8 @@ function LayoutFeedbackShowcase() {
 function BrandShowcase() {
 	return (
 		<Group
-			title="Brand and ThemeSwitcher"
-			note="The mark, the wordmark and the contour lines. The appearance switch at the top of this page is the ThemeSwitcher."
+			title="Brand, ThemeSwitcher and MotionSwitcher"
+			note="The mark, the wordmark and the contour lines. The appearance and motion switches at the top of this page are the ThemeSwitcher and MotionSwitcher. Try Less motion, then open the dialog or a disclosure: they fade but don't move."
 		>
 			<div className="grid gap-4 md:grid-cols-2">
 				<Card>
@@ -1040,7 +1044,7 @@ function AmbientShowcase() {
 	return (
 		<Group
 			title="Ambient motion"
-			note="The brand layer only, drawn with GSAP and loaded only where it's used. It plays once, the first time it's on screen, and settles within 5 seconds. Under reduced motion nothing moves; the drawings simply show. Never behind figures, never celebrating."
+			note="The brand layer only, drawn with GSAP and loaded only where it's used. It plays once, the first time it's on screen, and settles within 5 seconds. With less motion (device or in-app) nothing moves; the drawings simply show. Never behind figures, never celebrating."
 		>
 			<div className="grid gap-4 md:grid-cols-3">
 				<section className="relative isolate flex min-h-48 flex-col justify-end overflow-hidden rounded-card bg-surface-accent p-(--padding-card)">

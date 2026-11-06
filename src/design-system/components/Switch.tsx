@@ -21,7 +21,7 @@ const track = tv({
 
 const thumb = tv({
 	base: [
-		"size-5 rounded-full bg-content-secondary transition-transform duration-(--motion-hover) ease-standard",
+		"size-5 rounded-full bg-content-secondary transition-transform duration-(--motion-hover) ease-standard motion-reduce:transition-none",
 		"group-data-selected:translate-x-5.5 group-data-selected:bg-on-interactive",
 		"group-data-disabled:bg-content-tertiary group-data-disabled:group-data-selected:bg-on-interactive",
 	],
@@ -63,7 +63,7 @@ export interface SwitchProps extends RACSwitchProps {
  * - **Keyboard focus** (`data-focus-visible`): a 2px ring around the track.
  * - **Disabled** (`isDisabled`, `data-disabled`): muted and not focusable.
  *
- * The thumb slides over `--motion-hover`, and jumps when reduced motion is set.
+ * The thumb slides over `--motion-hover`; with less motion it moves instantly.
  * The whole row is the touch target. Takes every React Aria `Switch` prop
  * (`isSelected`, `defaultSelected`, `onChange`, …). `className` adds to the
  * row's styles.

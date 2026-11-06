@@ -45,4 +45,6 @@ Each rule has its reason. Use the reason to decide cases the rule doesn't name.
 - Ambient motion plays once and settles within 5 seconds, never loops, and doesn't play under reduced motion. Anything longer would need a pause control (WCAG 2.2.2), and repeated motion stops meaning anything.
 - Never animate behind or on top of figures, results or signals, and never celebrate an outcome. Motion near numbers pulls attention from the numbers, and celebration takes a side Petawang doesn't take.
 - One animation owner per element: GSAP, CSS, React Aria and `<ViewTransition>` never animate the same element at the same time, or they fight and jump.
+- Gate movement with `motion-reduce:` or `motion-safe:` (they follow both the device and the in-app `MotionSwitcher`), and gate JavaScript animation with `isMotionReduced()` and `watchMotionPreference()`. Never read `prefers-reduced-motion` directly: it would ignore the person's choice in the app.
+- Less motion keeps short fades and colour changes but drops movement: slides, travel, height changes, rotation, springs, draw-ins. WCAG 2.3.3 counts movement, not fades, and fades still show that something changed.
 - Keep `import()` and variables reassigned from callbacks out of components and hooks; put them in a plain module-level function. The React Compiler can't compile them yet, and the build fails if it can't.

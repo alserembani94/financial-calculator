@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { usePersistedPreference } from "../lib/preference";
 import { composeTailwindRenderProps } from "../lib/styles";
 import { Radio, RadioGroup, type RadioGroupProps } from "./RadioGroup";
 
@@ -7,15 +7,7 @@ export type Theme = "device" | "light" | "dark";
 /** Where the choice is kept: this browser only (ADR-0002). index.html reads it before the first paint. */
 export const themeStorageKey = "petawang-theme";
 
-function readSavedTheme(): Theme {
-	try {
-		const saved = localStorage.getItem(themeStorageKey);
-		return saved === "light" || saved === "dark" ? saved : "device";
-	} catch {
-		// Storage can be blocked (private windows); fall back to the device.
-		return "device";
-	}
-}
+const choices = ["device", "light", "dark"] as const;
 
 export interface ThemeSwitcherProps
 	extends Omit<
@@ -66,19 +58,12 @@ export function ThemeSwitcher({
 	className,
 	...props
 }: ThemeSwitcherProps) {
-	const [theme, setTheme] = useState<Theme>(readSavedTheme);
-
-	useEffect(() => {
-		const root = document.documentElement;
-		if (theme === "device") root.removeAttribute("data-theme");
-		else root.setAttribute("data-theme", theme);
-		try {
-			if (theme === "device") localStorage.removeItem(themeStorageKey);
-			else localStorage.setItem(themeStorageKey, theme);
-		} catch {
-			// Storage can be blocked; the choice still applies for this visit.
-		}
-	}, [theme]);
+	const [theme, setTheme] = usePersistedPreference<Theme>({
+		storageKey: themeStorageKey,
+		attribute: "data-theme",
+		allowed: choices,
+		fallback: "device",
+	});
 
 	return (
 		<RadioGroup

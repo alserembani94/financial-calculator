@@ -55,7 +55,7 @@ export interface DisclosureProps extends Omit<RACDisclosureProps, "children"> {
  * **States:**
  * - **Hovered** (`data-hovered` on the trigger): a quiet sea-teal fill.
  * - **Keyboard focus** (`data-focus-visible`): a 2px ring around the trigger.
- * - **Expanded** (`isExpanded`, `data-expanded`): the content shows and the chevron flips. The panel's height animates over `--motion-panel`, instantly with reduced motion.
+ * - **Expanded** (`isExpanded`, `data-expanded`): the content shows and the chevron flips. The panel's height animates over `--motion-panel`; with less motion it opens instantly.
  * - **Disabled** (`isDisabled`): muted and can't be opened.
  *
  * Takes every React Aria `Disclosure` prop (`isExpanded`, `defaultExpanded`,
@@ -81,11 +81,11 @@ export function Disclosure({
 					<span>{title}</span>
 					<ChevronDown
 						aria-hidden="true"
-						className="size-5 shrink-0 text-content-secondary transition-transform duration-(--motion-hover) group-data-expanded:rotate-180"
+						className="size-5 shrink-0 text-content-secondary transition-transform duration-(--motion-hover) group-data-expanded:rotate-180 motion-reduce:transition-none"
 					/>
 				</RACButton>
 			</Heading>
-			<DisclosurePanel className="h-(--disclosure-panel-height) overflow-clip transition-[height] duration-(--motion-panel) ease-standard">
+			<DisclosurePanel className="h-(--disclosure-panel-height) overflow-clip transition-[height] duration-(--motion-panel) ease-standard motion-reduce:transition-none">
 				<div className="px-4 pb-4 text-small text-content-secondary">
 					{children}
 				</div>

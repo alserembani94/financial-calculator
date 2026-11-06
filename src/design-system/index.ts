@@ -21,6 +21,10 @@ export {
 export { Icon, type IconProps } from "./components/Icon";
 export { InlineAlert, type InlineAlertProps } from "./components/InlineAlert";
 export { Link, type LinkProps } from "./components/Link";
+export {
+	MotionSwitcher,
+	type MotionSwitcherProps,
+} from "./components/MotionSwitcher";
 export { NumberField, type NumberFieldProps } from "./components/NumberField";
 export { Popover, type PopoverProps } from "./components/Popover";
 export {
@@ -48,4 +52,10 @@ export {
 	type VisuallyHiddenProps,
 } from "./components/VisuallyHidden";
 export { formatRinggit, type Sen } from "./lib/money";
+export {
+	isMotionReduced,
+	type MotionPreference,
+	motionStorageKey,
+	watchMotionPreference,
+} from "./lib/motion";
 export { tv } from "./lib/tv";

@@ -110,7 +110,7 @@ export function Select<T extends object>({
 				<SelectValue className="flex-1 data-placeholder:text-content-tertiary" />
 				<ChevronDown
 					aria-hidden="true"
-					className="size-5 shrink-0 text-content-secondary transition-transform duration-(--motion-hover) group-data-open:rotate-180"
+					className="size-5 shrink-0 text-content-secondary transition-transform duration-(--motion-hover) group-data-open:rotate-180 motion-reduce:transition-none"
 				/>
 			</RACButton>
 			{description ? <Description>{description}</Description> : null}

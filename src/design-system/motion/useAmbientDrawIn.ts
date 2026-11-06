@@ -1,14 +1,6 @@
 import { type RefObject, useEffect, useState } from "react";
+import { isMotionReduced, watchMotionPreference } from "../lib/motion";
 import type { AmbientTiming } from "./ambient";
-
-const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
-
-function prefersReducedMotion(): boolean {
-	return typeof window !== "undefined" &&
-		typeof window.matchMedia === "function"
-		? window.matchMedia(reducedMotionQuery).matches
-		: true;
-}
 
 /** Reads a duration token such as "1600ms" or "1.6s" from :root, in seconds. */
 function readSeconds(token: string, fallback: number): number {
@@ -34,7 +26,7 @@ const loadTimeoutMs = 3000;
 /**
  * Waits until `svg` is on screen, loads GSAP, plays the draw-in once and calls
  * `onSettled` when it's over, if it fails, if loading takes too long, or if the
- * person switches on reduced motion. Returns a cleanup that stops everything.
+ * person switches to less motion (on the device or in the app). Returns a cleanup that stops everything.
  *
  * A plain function, not part of the hook: the React Compiler doesn't support
  * `import()` or reassigning variables from callbacks inside hooks yet.
@@ -79,17 +71,15 @@ function startAmbient(
 		play();
 	}
 
-	const media = window.matchMedia(reducedMotionQuery);
-	const onMotionChange = () => {
-		if (media.matches) settle();
-	};
-	media.addEventListener("change", onMotionChange);
+	const stopWatching = watchMotionPreference(() => {
+		if (isMotionReduced()) settle();
+	});
 
 	return () => {
 		cancelled = true;
 		window.clearTimeout(timeout);
 		observer?.disconnect();
-		media.removeEventListener("change", onMotionChange);
+		stopWatching();
 		revert?.();
 	};
 }
@@ -116,7 +106,7 @@ export function useAmbientDrawIn(
 	{ enabled = true, drift = true }: { enabled?: boolean; drift?: boolean } = {},
 ): string {
 	const [phase, setPhase] = useState<Phase>(() =>
-		enabled && !prefersReducedMotion() ? "waiting" : "settled",
+		enabled && !isMotionReduced() ? "waiting" : "settled",
 	);
 
 	useEffect(() => {

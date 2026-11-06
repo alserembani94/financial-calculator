@@ -6,11 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Petawang</title>
     <script>
-      // Apply the saved appearance before the first paint, so the page never
-      // flashes the wrong theme. Kept in sync with ThemeSwitcher.
+      // Apply the saved appearance and motion choice before the first paint, so
+      // the page never flashes the wrong theme or moves when it shouldn't.
+      // Kept in sync with ThemeSwitcher and MotionSwitcher.
       try {
         var theme = localStorage.getItem("petawang-theme");
         if (theme === "light" || theme === "dark") document.documentElement.setAttribute("data-theme", theme);
+        var motion = localStorage.getItem("petawang-motion");
+        if (motion === "reduced" || motion === "full") document.documentElement.setAttribute("data-motion", motion);
       } catch (e) {}
     </script>
   </head>

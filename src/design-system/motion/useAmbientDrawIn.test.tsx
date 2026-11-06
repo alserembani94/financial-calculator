@@ -40,6 +40,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.unstubAllGlobals();
+	document.documentElement.removeAttribute("data-motion");
 });
 
 describe("ambient draw-in", () => {
@@ -102,5 +103,23 @@ describe("ambient draw-in", () => {
 			"aria-hidden",
 			"true",
 		);
+	});
+
+	it("follows the in-app choice of less motion over the device", () => {
+		stubReducedMotion(false);
+		document.documentElement.setAttribute("data-motion", "reduced");
+		const { container } = renderInApp(<ContourLines drawIn />);
+		expect(container.querySelector("svg")?.getAttribute("class")).not.toContain(
+			"invisible",
+		);
+		expect(drawIn).not.toHaveBeenCalled();
+	});
+
+	it("plays with full motion chosen in the app, even if the device asks for less", async () => {
+		stubReducedMotion(true);
+		document.documentElement.setAttribute("data-motion", "full");
+		drawIn.mockReturnValue({ done: Promise.resolve(), revert: vi.fn() });
+		renderInApp(<ContourLines drawIn />);
+		await waitFor(() => expect(drawIn).toHaveBeenCalledTimes(1));
 	});
 });

@@ -26,6 +26,7 @@ const modal = tv({
 		"sm:max-w-lg sm:rounded-card",
 		"transition-transform duration-(--motion-panel) ease-standard data-entering:translate-y-8 data-exiting:translate-y-8",
 		"sm:data-entering:translate-y-2 sm:data-exiting:translate-y-2",
+		"motion-reduce:data-entering:translate-y-0 motion-reduce:data-exiting:translate-y-0",
 	],
 });
 
@@ -88,7 +89,7 @@ export interface DialogProps
  * ```
  *
  * **States:**
- * - **Entering and exiting** (`data-entering`, `data-exiting`): the backdrop fades and the sheet slides up over `--motion-panel`; instant with reduced motion.
+ * - **Entering and exiting** (`data-entering`, `data-exiting`): the backdrop fades and the sheet slides up over `--motion-panel`. With less motion it only fades.
  * - **Open:** focus is trapped inside; Escape and a tap on the backdrop close it (unless `isDismissable` is false); the close button always does.
  *
  * The content scrolls inside the sheet when it's taller than the screen; the
