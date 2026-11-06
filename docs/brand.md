@@ -160,6 +160,7 @@ A Malaysian lawyer should confirm these before launch (see the questions in `doc
 - **Type:** Fraunces, a soft serif like an atlas's labels, sets titles and the wordmark. Inter sets everything else. Amounts use a `font-numeric` token: dense amounts (breakdown rows, tables, chart labels) use a monospace face, while the one dominant figure stays in Inter with tabular figures. The monospace face is Geist Mono, chosen after a side-by-side comparison.
 - **Mark:** contour rings around a dot, "you are here" on your own money map, beside the wordmark "petawang" in lowercase Fraunces. It's a first sketch.
 - **Motif:** generated ochre contour lines on covers and the result card, faded towards text.
+- **Motion:** calm and functional for components and figures (CSS, on the motion tokens). The brand layer may move a little: contour lines and map sketches draw in once and settle within 5 seconds, and the mark gives one soft ping on first load. Nothing loops, nothing moves behind figures, nothing celebrates, and nothing moves under reduced motion (ADR-0005).
 
 All text pairs pass WCAG AA (4.5:1) in light and dark mode. The five chart colours pass the colour-vision checks in both themes.
 
