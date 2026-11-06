@@ -1,0 +1,175 @@
+# Petawang brand
+
+The brand core, voice rules and visual direction for Petawang. It builds on `docs/brief.md` (what the product is), `CONTEXT.md` (the words we use) and the ADRs (the lines we don't cross).
+
+Anything marked **Proposed** is waiting for the owner's decision.
+
+## Core
+
+### Promise
+
+See your whole money picture, with the sources to check it.
+
+### Tagline
+
+**Proposed:** "Your money, mapped."
+
+It explains the name to people who don't speak Malay (*peta wang*, "money map") and says what the app does without naming a product or making a promise about results. Alternatives:
+- "See where your money stands."
+- "Know where you stand."
+
+### Mission
+
+Make the public facts about money in Malaysia easy to find, understand and use, for anyone discovering personal finance and for the tools they use.
+
+### Values
+
+1. **Neutral.** Petawang has nothing to sell. It never names, ranks or recommends a product, and it takes no referral or advertising income. When a choice has to be made, the person makes it.
+2. **Open.** Petawang shows the working: every figure comes with the rule or benchmark behind it, who published it and when. Anyone, person or AI, can check it.
+3. **Kind.** Petawang tells the truth about where a measure stands, plainly and without shaming. It never judges the person, only describes the number.
+
+When a decision is unclear, check it against these three, in this order.
+
+### What Petawang is not
+
+- **Not an adviser.** It explains and compares; it doesn't say what to do (ADR-0001).
+- **Not a bank or a product comparison site.** It doesn't connect to accounts, and it doesn't list or rate funds, cards, loans or insurance.
+- **Not a score.** It doesn't give the person an overall rating. Each measure gets its own signal.
+- **Not a data collector.** Everything entered stays on the person's device (ADR-0002).
+
+## About text
+
+**One line** (bios, app stores):
+> Petawang maps your money using Malaysia's public rules and benchmarks. Free, neutral, and private by design.
+
+**Short** (about 50 words):
+> Petawang helps you see your whole money picture. Start with your salary: see where each ringgit goes, from EPF to income tax. Then compare your figures with benchmarks published by public bodies such as EPF and Bank Negara Malaysia. It doesn't sell anything, and everything you enter stays on your device.
+
+**Long** (about 100 words):
+> Petawang ("peta wang", money map) is a free web app for anyone discovering personal finance in Malaysia. The information you need is public, but it's scattered across EPF, LHDN, PERKESO, Bank Negara Malaysia, DOSM and others. Petawang brings it together. Enter your salary and see your breakdown. Add your commitments and investments, and see how each measure compares with a published benchmark, with the source and date shown. Petawang doesn't give advice, recommend products or take referral fees, and it never sends your figures anywhere: they stay on your device.
+
+## Voice
+
+### Personality
+
+A knowledgeable friend: warm and plain-spoken, careful and professional about money. In practice:
+
+| Petawang is | Petawang isn't |
+|---|---|
+| Plain: the most widely understood words | Jargon-heavy, or so casual it sounds unsure |
+| Calm: facts first, no urgency | Alarmist or hyped |
+| Respectful: describes numbers, not people | Judging, preachy or shaming |
+| Precise: says "about", "estimate", "if" when it should | Falsely exact, or vague to avoid commitment |
+| Generous: explains a term the first time it appears | Condescending |
+
+### Basic rules
+
+These carry over from the design-system draft and apply everywhere:
+- **Language:** British-Malaysian English in short sentences, in sentence case everywhere. No exclamation marks, no emoji, no all caps.
+- **Scheme names:** plain name first, then the acronym: "Employees Provident Fund (EPF)".
+- **Buttons:** start with a verb and say what happens.
+- **Order:** the fact first, then the reason.
+- **Errors:** say what to do, and never blame the person.
+- **Translation:** strings are written to be translated whole, with no sentences built from fragments.
+
+### Talking about a measure
+
+Describe the measure and where it sits against a named, dated benchmark. The subject is the number, never the person.
+
+- **Do:** "Your debt service ratio is 64%. Bank Negara Malaysia's analysis treats above 60% as highly leveraged (Source: BNM, Financial Stability Review)."
+- **Don't:** "You're over-borrowed." "You have too much debt." "Your finances are unhealthy."
+
+A signal is a short label: the position and the benchmark, nothing more.
+- **Do:** "Above BNM's 60% high-leverage marker". "Below EPF's Basic Savings for age 30". "Covers the RM1,000 emergency level in FEN's national strategy".
+- **Don't:** "Bad", "Poor", "Danger", "Healthy", "On track", "Great job".
+
+Only a figure published by a named public institution counts as a benchmark (`CONTEXT.md`). Lender practice and popular rules of thumb, such as "3–6 months of expenses" or a bank's DSR ceiling, aren't benchmarks. They can be mentioned as common practice, but never used as a signal.
+
+The signal can be clear about which side is the concern, because the benchmark's publisher says so. Say what the publisher says it means ("BNM treats this as high leverage"), not what the person should feel or do.
+
+### Talking about a projection
+
+Follow ADR-0003. Every projection:
+- **Starts with its condition.** "If your salary and contributions stay as they are..."
+- **Shows scenarios, not one number.** "...your EPF savings at 60 would be about RM 310,000 to RM 420,000 in today's ringgit."
+- **Names its assumptions** next to the result: the return rates used, their source and years, the salary growth and the inflation rate.
+- **Never uses target words:** "you'll reach", "you need", "goal", "enough".
+
+### Giving news that isn't good
+
+State the fact, name the benchmark, say what the benchmark's publisher means by it, and show where the public information lives. Then stop.
+
+- **Do:** "Your projected EPF savings at 60 are below EPF's Basic Savings for that age. EPF uses Basic Savings as the amount that supports a basic retirement. EPF explains how it's set on its retirement income adequacy page."
+- **Don't:** "You're behind." "You need to save more." "Don't worry!"
+
+No shaming, no cheerleading and no softening that hides the fact. Point to public sources, never to a product or a provider.
+
+### Talking about sources
+
+- **Name the publisher and the date** each time: "Source: EPF, Basic Savings 2026, checked 6 November 2026."
+- **Rules:** say which year's rules the app uses: "Using 2026 rules."
+- **Things that aren't law yet:** label them plainly as proposals: "Proposed in Budget 2027, not yet law. Not used in this breakdown."
+
+### Words
+
+| Use | Avoid | Why |
+|---|---|---|
+| estimate, about, if | exact, guaranteed, will | Never promise more than the app knows |
+| benchmark, published by | standard, rule of thumb, target | A benchmark has a named source (`CONTEXT.md`) |
+| signal | score, rating, grade, health score | One signal per measure, never for the person |
+| projection, scenario | forecast, prediction, goal | A projection depends on stated assumptions |
+| commitment | debt, liability | Neutral word for a regular repayment |
+| you could see, compare | you should, we recommend, best | Education, not advice (ADR-0001) |
+| | financial freedom, passive income, hustle, get rich | Hype that sells a lifestyle |
+
+## Standard wording
+
+**Footer disclaimer** (every page):
+> Petawang gives estimates based on public rules and benchmarks, to help you understand your money. It isn't financial advice, and it only knows what you enter. Check important figures with the official source.
+
+**Privacy line** (next to any input):
+> What you enter stays on this device. Petawang doesn't send it anywhere.
+
+**Next to a projection:**
+> This is an estimate, not a prediction. It uses the assumptions shown, and real results will differ.
+
+A Malaysian lawyer should confirm these before launch (see the questions in `docs/research/reports/Malaysia personal finance and advice line.md`).
+
+## Section names
+
+**Proposed**, following the scope stages in the brief:
+
+| Section | What it holds |
+|---|---|
+| Salary | Breakdown and take-home |
+| Commitments | Repayments and the debt service ratio |
+| Savings and investments | Balances, contributions and projections |
+| Your map | All the measures and their signals in one place, with no overall rating |
+
+"Your map" ties the overview back to the name. Its one rule: it lists each measure's own signal and never adds them up.
+
+## Visual direction
+
+**The survey map.** Petawang means money map, so the look borrows from survey maps: warm paper, deep ink, one sea-teal for anything you can act on, and ochre contour lines as the only decoration. It should feel calm and trustworthy, like a well-made map, not like a bank or a trading app.
+
+- **Colour:**
+  - paper (`#f8f6f1`) and ink (`#14212b`), turning to deep ink-teal at night;
+  - sea-teal (`#0a6b6c`, `#5fcfc8` in dark mode) is the only colour of action;
+  - ochre (`#b7791f`) draws the contour lines and nothing else.
+- **Signals:** they have their own amber (the publisher's concern side, with a diamond icon) and blue (the other side, with a dot icon). They never use the error red or the success green, so a measure never looks like a mistake or a prize.
+- **Type:** Fraunces, a soft serif like an atlas's labels, sets titles and the wordmark. Inter sets everything else, including every amount, with tabular figures.
+- **Mark:** contour rings around a dot, "you are here" on your own money map, beside the wordmark "petawang" in lowercase Fraunces. It's a first sketch.
+- **Motif:** generated ochre contour lines on covers and the result card, faded towards text.
+
+All text pairs pass WCAG AA (4.5:1) in light and dark mode. The five chart colours pass the colour-vision checks in both themes.
+
+**Where it lives:**
+- **The spec:** the Petawang design system (tokens and brand book).
+- **The tokens in code:** `src/styles.css`.
+- **The live showcase:** `/showcase` in the app (`bun run dev`). It has mock components with inline classes, meant to be replaced once the features are settled.
+
+**Still open:**
+- refine the mark and wordmark, and check them at favicon size;
+- choose an openly licensed icon set;
+- self-host the fonts instead of loading them from Google, so no request leaves the device without need (ADR-0002);
+- test the palette and signals with a few people, including someone with colour-vision deficiency.
