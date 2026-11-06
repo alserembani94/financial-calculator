@@ -37,3 +37,12 @@ Each rule has its reason. Use the reason to decide cases the rule doesn't name.
 - Document only what exists. A described-but-unbuilt variant gets used anyway.
 - Put a test next to each component, `Name.test.tsx`, covering behaviour and an axe check. Show every state as a row in `/showcase`.
 - Never import from `src/showcase/_reference/` outside the showcase. It's mock code kept for comparison, and it will be deleted.
+
+## Motion
+
+- Component states, overlays and figures move with CSS only, on the motion tokens. CSS handles reduced motion for free, and figures must never wait for an animation to show their true value.
+- GSAP is for the ambient brand layer only (ADR-0005). Import it only inside `src/design-system/motion/`, through a dynamic `import()`, so it never lands in the main bundle. Use `useAmbientDrawIn` and mark the lines to draw with `data-draw`.
+- Ambient motion plays once and settles within 5 seconds, never loops, and doesn't play under reduced motion. Anything longer would need a pause control (WCAG 2.2.2), and repeated motion stops meaning anything.
+- Never animate behind or on top of figures, results or signals, and never celebrate an outcome. Motion near numbers pulls attention from the numbers, and celebration takes a side Petawang doesn't take.
+- One animation owner per element: GSAP, CSS, React Aria and `<ViewTransition>` never animate the same element at the same time, or they fight and jump.
+- Keep `import()` and variables reassigned from callbacks out of components and hooks; put them in a plain module-level function. The React Compiler can't compile them yet, and the build fails if it can't.

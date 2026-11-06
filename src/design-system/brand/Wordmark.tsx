@@ -26,6 +26,8 @@ export interface WordmarkProps {
 	 * @default "medium"
 	 */
 	size?: "small" | "medium" | "large";
+	/** Pass on to the mark: one soft ping on first appearance. See `Mark`. @default false */
+	ping?: boolean;
 	/** Adds to the outer element's styles. */
 	className?: string;
 }
@@ -46,11 +48,15 @@ export interface WordmarkProps {
  *
  * **States:** none.
  */
-export function Wordmark({ size = "medium", className }: WordmarkProps) {
+export function Wordmark({
+	size = "medium",
+	ping = false,
+	className,
+}: WordmarkProps) {
 	const s = wordmark({ size });
 	return (
 		<span className={s.root({ class: className })}>
-			<Mark size={markSize[size]} />
+			<Mark size={markSize[size]} ping={ping} />
 			<span className={s.word()}>petawang</span>
 		</span>
 	);

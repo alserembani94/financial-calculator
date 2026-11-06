@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, Info, Lock, Table2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Dialog as AriaDialog, DialogTrigger } from "react-aria-components";
 import {
 	Button,
@@ -13,6 +13,7 @@ import {
 	Icon,
 	InlineAlert,
 	Link,
+	MapSketch,
 	Mark,
 	NumberField,
 	Popover,
@@ -273,8 +274,15 @@ function Group({
 function Catalogue() {
 	return (
 		<div className="mx-auto flex max-w-6xl flex-col gap-12 px-(--gutter-page) py-8">
-			<header className="flex flex-col gap-6 rounded-sheet bg-surface-accent p-(--padding-card)">
-				<Wordmark size="medium" />
+			<header className="relative isolate flex flex-col gap-6 overflow-hidden rounded-sheet bg-surface-accent p-(--padding-card)">
+				<ContourLines
+					drawIn
+					rings={9}
+					centerX={340}
+					centerY={60}
+					className="absolute inset-0 -z-10 size-full opacity-50"
+				/>
+				<Wordmark size="medium" ping />
 				<div className="max-w-2xl">
 					<h1 className="font-display text-display">Design system</h1>
 					<p className="mt-2 text-body text-content-secondary">
@@ -453,6 +461,7 @@ function Catalogue() {
 				<OverlaysShowcase />
 				<LayoutFeedbackShowcase />
 				<BrandShowcase />
+				<AmbientShowcase />
 			</Section>
 		</div>
 	);
@@ -1022,6 +1031,51 @@ function BrandShowcase() {
 					</p>
 				</section>
 			</div>
+		</Group>
+	);
+}
+
+function AmbientShowcase() {
+	const [run, setRun] = useState(0);
+	return (
+		<Group
+			title="Ambient motion"
+			note="The brand layer only, drawn with GSAP and loaded only where it's used. It plays once, the first time it's on screen, and settles within 5 seconds. Under reduced motion nothing moves; the drawings simply show. Never behind figures, never celebrating."
+		>
+			<div className="grid gap-4 md:grid-cols-3">
+				<section className="relative isolate flex min-h-48 flex-col justify-end overflow-hidden rounded-card bg-surface-accent p-(--padding-card)">
+					<ContourLines
+						key={`c${run}`}
+						drawIn
+						className="absolute inset-0 -z-10 size-full opacity-60"
+					/>
+					<p className="font-display text-title-md">Your money, mapped.</p>
+					<p className="text-small text-content-secondary">
+						ContourLines with drawIn: draw, drift, settle.
+					</p>
+				</section>
+				<Card className="items-center text-center">
+					<MapSketch key={`m${run}`} />
+					<h4 className="text-title-sm">Nothing on your map yet</h4>
+					<p className="text-small text-content-secondary">
+						Add your salary to see your first measures.
+					</p>
+				</Card>
+				<Card className="items-start justify-between">
+					<Wordmark key={`w${run}`} size="large" ping />
+					<p className="text-small text-content-secondary">
+						Wordmark with ping: one soft ring from the "you are here" dot. CSS
+						only.
+					</p>
+				</Card>
+			</div>
+			<Button
+				variant="secondary"
+				className="self-start"
+				onPress={() => setRun(run + 1)}
+			>
+				Play again
+			</Button>
 		</Group>
 	);
 }

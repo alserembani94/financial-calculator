@@ -219,6 +219,19 @@
 	--motion-hover: 150ms;
 	/* Popovers, sheets and expanding sections. */
 	--motion-panel: 200ms;
+
+	/*
+	 * Ambient motion: the brand layer only (contour lines, map sketches), drawn
+	 * with GSAP (ADR-0005). It plays once and settles: the whole sequence must
+	 * finish within 5 seconds (WCAG 2.2.2), and the code enforces that budget.
+	 * Under reduced motion it doesn't play at all.
+	 */
+	/* How long one line takes to draw in. */
+	--motion-ambient-draw: 1600ms;
+	/* Delay between one line starting and the next. */
+	--motion-ambient-stagger: 80ms;
+	/* The slow drift after drawing, there and back. A few pixels only. */
+	--motion-ambient-drift: 2400ms;
 }
 
 @media (min-width: 37.5rem) {
@@ -336,6 +349,10 @@
 
 	--ease-*: initial;
 	--ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+	--animate-*: initial;
+	/* The mark's one soft ping on first load. Plays once; never loops. */
+	--animate-mark-ping: mark-ping 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 300ms 1 both;
 }
 
 * {
@@ -366,6 +383,17 @@ body {
 :where(a, button, input, select, textarea, summary, [tabindex]):not([data-rac]):focus-visible {
 	outline: 2px solid var(--app-interactive-primary);
 	outline-offset: 2px;
+}
+
+@keyframes mark-ping {
+	from {
+		opacity: 0.7;
+		transform: scale(0.6);
+	}
+	to {
+		opacity: 0;
+		transform: scale(2.6);
+	}
 }
 
 /* Icons: a 1.5px stroke to match the type. Only Lucide's default (2) is

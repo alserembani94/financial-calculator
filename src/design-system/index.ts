@@ -2,6 +2,7 @@
 // Tokens live in src/styles.css; rules in .claude/rules/design-system.md.
 
 export { ContourLines, type ContourLinesProps } from "./brand/ContourLines";
+export { MapSketch, type MapSketchProps } from "./brand/MapSketch";
 export { Mark, type MarkProps } from "./brand/Mark";
 export { Wordmark, type WordmarkProps } from "./brand/Wordmark";
 
