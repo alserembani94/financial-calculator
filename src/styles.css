@@ -1,17 +1,274 @@
-
 @import "tailwindcss";
 
+/*
+ * Petawang tokens. Raw values live in --app-* variables so light and dark
+ * switch at runtime; @theme inline maps them to Tailwind utilities.
+ * Source of truth for names and usage: the Petawang design system.
+ */
+
+:root {
+	color-scheme: light;
+
+	--app-content-primary: #14212b;
+	--app-content-secondary: #4a5762;
+	--app-content-tertiary: #5e6871;
+
+	--app-interactive-primary: #0a6b6c;
+	--app-interactive-primary-hover: #08595a;
+	--app-interactive-primary-active: #064849;
+	--app-on-interactive: #ffffff;
+	--app-interactive-secondary: #858e95;
+	--app-interactive-subtle: #0a6b6c14;
+
+	--app-surface-screen: #f8f6f1;
+	--app-surface-elevated: #ffffff;
+	--app-surface-neutral: #efece4;
+	--app-surface-accent: #dcefeb;
+
+	--app-line-neutral: #14212b1f;
+	--app-scrim: #14212b7a;
+
+	--app-negative: #b42318;
+	--app-negative-surface: #fdecea;
+	--app-positive: #1d6b45;
+	--app-positive-surface: #e3f3ea;
+	--app-warning-content: #5c3d00;
+	--app-warning-surface: #fbe9c2;
+
+	--app-signal-concern: #8a4b00;
+	--app-signal-concern-surface: #fbebd2;
+	--app-signal-within: #1f4f7a;
+	--app-signal-within-surface: #e3edf7;
+
+	--app-brand-contour: #b7791f;
+
+	--app-chart-takehome: #00948e;
+	--app-chart-epf: #3d5abd;
+	--app-chart-socso: #dc7533;
+	--app-chart-eis: #9a4694;
+	--app-chart-pcb: #ac8717;
+
+	--app-shadow-overlay: 0 8px 24px rgb(20 33 43 / 0.16);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		color-scheme: dark;
+
+		--app-content-primary: #eef2f1;
+		--app-content-secondary: #b8c3c5;
+		--app-content-tertiary: #8e9b9e;
+
+		--app-interactive-primary: #5fcfc8;
+		--app-interactive-primary-hover: #82dbd5;
+		--app-interactive-primary-active: #a6e7e2;
+		--app-on-interactive: #0e1a20;
+		--app-interactive-secondary: #7c8a8f;
+		--app-interactive-subtle: #5fcfc81f;
+
+		--app-surface-screen: #0e1a20;
+		--app-surface-elevated: #16242b;
+		--app-surface-neutral: #ffffff12;
+		--app-surface-accent: #123b3b;
+
+		--app-line-neutral: #ffffff2e;
+		--app-scrim: #000000a3;
+
+		--app-negative: #ff9b8f;
+		--app-negative-surface: #3a1714;
+		--app-positive: #8bd6a8;
+		--app-positive-surface: #12291c;
+		--app-warning-content: #ffd479;
+		--app-warning-surface: #33280f;
+
+		--app-signal-concern: #f5c46e;
+		--app-signal-concern-surface: #3a2a10;
+		--app-signal-within: #9fc9f0;
+		--app-signal-within-surface: #13283a;
+
+		--app-brand-contour: #e0a649;
+
+		--app-chart-takehome: #1ba79f;
+		--app-chart-epf: #5e72cc;
+		--app-chart-socso: #d5753a;
+		--app-chart-eis: #b663ab;
+		--app-chart-pcb: #b0902c;
+
+		--app-shadow-overlay: none;
+	}
+}
+
+:root[data-theme="dark"] {
+	color-scheme: dark;
+
+	--app-content-primary: #eef2f1;
+	--app-content-secondary: #b8c3c5;
+	--app-content-tertiary: #8e9b9e;
+
+	--app-interactive-primary: #5fcfc8;
+	--app-interactive-primary-hover: #82dbd5;
+	--app-interactive-primary-active: #a6e7e2;
+	--app-on-interactive: #0e1a20;
+	--app-interactive-secondary: #7c8a8f;
+	--app-interactive-subtle: #5fcfc81f;
+
+	--app-surface-screen: #0e1a20;
+	--app-surface-elevated: #16242b;
+	--app-surface-neutral: #ffffff12;
+	--app-surface-accent: #123b3b;
+
+	--app-line-neutral: #ffffff2e;
+	--app-scrim: #000000a3;
+
+	--app-negative: #ff9b8f;
+	--app-negative-surface: #3a1714;
+	--app-positive: #8bd6a8;
+	--app-positive-surface: #12291c;
+	--app-warning-content: #ffd479;
+	--app-warning-surface: #33280f;
+
+	--app-signal-concern: #f5c46e;
+	--app-signal-concern-surface: #3a2a10;
+	--app-signal-within: #9fc9f0;
+	--app-signal-within-surface: #13283a;
+
+	--app-brand-contour: #e0a649;
+
+	--app-chart-takehome: #1ba79f;
+	--app-chart-epf: #5e72cc;
+	--app-chart-socso: #d5753a;
+	--app-chart-eis: #b663ab;
+	--app-chart-pcb: #b0902c;
+
+	--app-shadow-overlay: none;
+}
+
+@theme inline {
+	--color-*: initial;
+	--color-content-primary: var(--app-content-primary);
+	--color-content-secondary: var(--app-content-secondary);
+	--color-content-tertiary: var(--app-content-tertiary);
+	--color-interactive-primary: var(--app-interactive-primary);
+	--color-interactive-primary-hover: var(--app-interactive-primary-hover);
+	--color-interactive-primary-active: var(--app-interactive-primary-active);
+	--color-on-interactive: var(--app-on-interactive);
+	--color-interactive-secondary: var(--app-interactive-secondary);
+	--color-interactive-subtle: var(--app-interactive-subtle);
+	--color-focus-ring: var(--app-interactive-primary);
+	--color-surface-screen: var(--app-surface-screen);
+	--color-surface-elevated: var(--app-surface-elevated);
+	--color-surface-neutral: var(--app-surface-neutral);
+	--color-surface-accent: var(--app-surface-accent);
+	--color-line-neutral: var(--app-line-neutral);
+	--color-scrim: var(--app-scrim);
+	--color-negative: var(--app-negative);
+	--color-negative-surface: var(--app-negative-surface);
+	--color-positive: var(--app-positive);
+	--color-positive-surface: var(--app-positive-surface);
+	--color-warning-content: var(--app-warning-content);
+	--color-warning-surface: var(--app-warning-surface);
+	--color-signal-concern: var(--app-signal-concern);
+	--color-signal-concern-surface: var(--app-signal-concern-surface);
+	--color-signal-within: var(--app-signal-within);
+	--color-signal-within-surface: var(--app-signal-within-surface);
+	--color-brand-contour: var(--app-brand-contour);
+	--color-chart-takehome: var(--app-chart-takehome);
+	--color-chart-epf: var(--app-chart-epf);
+	--color-chart-socso: var(--app-chart-socso);
+	--color-chart-eis: var(--app-chart-eis);
+	--color-chart-pcb: var(--app-chart-pcb);
+
+	--font-*: initial;
+	--font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	--font-display: Fraunces, ui-serif, Georgia, "Times New Roman", serif;
+	--font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+	--text-*: initial;
+	--text-amount-hero-lg: 3rem;
+	--text-amount-hero-lg--line-height: 3.25rem;
+	--text-amount-hero-lg--letter-spacing: -0.02em;
+	--text-amount-hero-lg--font-weight: 600;
+	--text-amount-hero: 2.5rem;
+	--text-amount-hero--line-height: 2.75rem;
+	--text-amount-hero--letter-spacing: -0.02em;
+	--text-amount-hero--font-weight: 600;
+	--text-amount-row: 1rem;
+	--text-amount-row--line-height: 1.5rem;
+	--text-amount-row--font-weight: 600;
+	--text-display: 2.5rem;
+	--text-display--line-height: 3rem;
+	--text-display--letter-spacing: -0.01em;
+	--text-display--font-weight: 600;
+	--text-title-lg: 2rem;
+	--text-title-lg--line-height: 2.5rem;
+	--text-title-lg--letter-spacing: -0.01em;
+	--text-title-lg--font-weight: 600;
+	--text-title-md: 1.5rem;
+	--text-title-md--line-height: 2rem;
+	--text-title-md--letter-spacing: -0.01em;
+	--text-title-md--font-weight: 600;
+	--text-title-sm: 1.125rem;
+	--text-title-sm--line-height: 1.625rem;
+	--text-title-sm--letter-spacing: -0.01em;
+	--text-title-sm--font-weight: 600;
+	--text-body: 1rem;
+	--text-body--line-height: 1.5rem;
+	--text-small: 0.875rem;
+	--text-small--line-height: 1.25rem;
+	--text-caption: 0.75rem;
+	--text-caption--line-height: 1rem;
+	--text-caption--letter-spacing: 0.01em;
+	--text-caption--font-weight: 500;
+
+	--radius-*: initial;
+	--radius-sm: 8px;
+	--radius-md: 12px;
+	--radius-lg: 16px;
+	--radius-xl: 24px;
+	--radius-full: 9999px;
+
+	--shadow-*: initial;
+	--shadow-overlay: var(--app-shadow-overlay);
+
+	--breakpoint-*: initial;
+	--breakpoint-sm: 37.5rem;
+	--breakpoint-md: 52.5rem;
+	--breakpoint-lg: 72.5rem;
+
+	--ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 * {
-  box-sizing: border-box;
+	box-sizing: border-box;
 }
 
 html,
 body,
 #app {
-  min-height: 100%;
+	min-height: 100%;
 }
 
 body {
-  margin: 0;
+	margin: 0;
+	background: var(--app-surface-screen);
+	color: var(--app-content-primary);
+	font-family: var(--font-sans);
+	font-size: 1rem;
+	line-height: 1.5rem;
+	-webkit-font-smoothing: antialiased;
 }
 
+/* Keyboard focus: 2px ring, 2px gap, keyboard only. */
+:focus-visible {
+	outline: 2px solid var(--app-interactive-primary);
+	outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0ms !important;
+		animation-duration: 0ms !important;
+	}
+}
