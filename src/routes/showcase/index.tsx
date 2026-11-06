@@ -6,12 +6,14 @@ import {
 	Button,
 	Card,
 	Checkbox,
+	ContourLines,
 	Dialog,
 	Disclosure,
 	formatRinggit,
 	Icon,
 	InlineAlert,
 	Link,
+	Mark,
 	NumberField,
 	Popover,
 	Radio,
@@ -20,9 +22,9 @@ import {
 	SelectItem,
 	Switch,
 	TextField,
+	ThemeSwitcher,
+	Wordmark,
 } from "#/design-system";
-import { Wordmark } from "#/showcase/_reference/brand";
-import { AppearanceControl } from "#/showcase/_reference/controls";
 
 export const Route = createFileRoute("/showcase/")({ component: Catalogue });
 
@@ -272,7 +274,7 @@ function Catalogue() {
 	return (
 		<div className="mx-auto flex max-w-6xl flex-col gap-12 px-(--gutter-page) py-8">
 			<header className="flex flex-col gap-6 rounded-sheet bg-surface-accent p-(--padding-card)">
-				<Wordmark size={32} />
+				<Wordmark size="medium" />
 				<div className="max-w-2xl">
 					<h1 className="font-display text-display">Design system</h1>
 					<p className="mt-2 text-body text-content-secondary">
@@ -281,7 +283,7 @@ function Catalogue() {
 						Development builds only.
 					</p>
 				</div>
-				<AppearanceControl />
+				<ThemeSwitcher className="max-w-md" />
 				<Link
 					href="/showcase/reference"
 					className="w-fit text-small font-semibold"
@@ -450,6 +452,7 @@ function Catalogue() {
 				<InputsShowcase />
 				<OverlaysShowcase />
 				<LayoutFeedbackShowcase />
+				<BrandShowcase />
 			</Section>
 		</div>
 	);
@@ -988,5 +991,37 @@ function LayoutFeedbackShowcase() {
 				/>
 			</Group>
 		</>
+	);
+}
+
+function BrandShowcase() {
+	return (
+		<Group
+			title="Brand and ThemeSwitcher"
+			note="The mark, the wordmark and the contour lines. The appearance switch at the top of this page is the ThemeSwitcher."
+		>
+			<div className="grid gap-4 md:grid-cols-2">
+				<Card>
+					<div className="flex flex-wrap items-end gap-6">
+						<Wordmark size="large" />
+						<Wordmark />
+						<Wordmark size="small" />
+					</div>
+					<div className="flex flex-wrap items-end gap-6">
+						<Mark size="xlarge" />
+						<Mark size="large" />
+						<Mark />
+						<Mark size="small" />
+					</div>
+				</Card>
+				<section className="relative isolate flex min-h-48 flex-col justify-end overflow-hidden rounded-card bg-surface-accent p-(--padding-card)">
+					<ContourLines className="absolute inset-0 -z-10 size-full opacity-60" />
+					<p className="font-display text-title-md">Your money, mapped.</p>
+					<p className="text-small text-content-secondary">
+						Contour lines fade towards the text.
+					</p>
+				</section>
+			</div>
+		</Group>
 	);
 }

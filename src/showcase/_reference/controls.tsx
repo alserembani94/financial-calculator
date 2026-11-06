@@ -6,7 +6,6 @@
 // replaced by real design-system components once the features are settled.
 
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { Radio, RadioGroup } from "#/design-system";
 import { icons } from "./brand";
 
 function Field({
@@ -109,43 +108,6 @@ export function MoneyInput({
 				/>
 			</div>
 		</Field>
-	);
-}
-
-type Theme = "device" | "light" | "dark";
-
-/** "Same as device" follows prefers-color-scheme; the others set data-theme on <html>. */
-export function AppearanceControl() {
-	const [theme, setTheme] = useState<Theme>(() => {
-		try {
-			const saved = localStorage.getItem("petawang-theme");
-			return saved === "light" || saved === "dark" ? saved : "device";
-		} catch {
-			return "device";
-		}
-	});
-	useEffect(() => {
-		const root = document.documentElement;
-		if (theme === "device") root.removeAttribute("data-theme");
-		else root.setAttribute("data-theme", theme);
-		try {
-			localStorage.setItem("petawang-theme", theme);
-		} catch {
-			// Storage can be blocked; the choice still applies for this visit.
-		}
-	}, [theme]);
-	return (
-		<RadioGroup
-			aria-label="Appearance"
-			variant="segmented"
-			value={theme}
-			onChange={(v) => setTheme(v as Theme)}
-			className="w-full max-w-md"
-		>
-			<Radio value="device">Same as device</Radio>
-			<Radio value="light">Light</Radio>
-			<Radio value="dark">Dark</Radio>
-		</RadioGroup>
 	);
 }
 

@@ -166,10 +166,10 @@ All text pairs pass WCAG AA (4.5:1) in light and dark mode. The five chart colou
 **Where it lives:**
 - **The tokens:** `src/styles.css` is the source of truth.
 - **The documentation:** the Petawang design-system page (tokens and brand book), synced from the code.
-- **The live showcase:** `/showcase` in the app (`bun run dev`). It has mock components with inline classes, meant to be replaced once the features are settled.
+- **The live showcase:** `/showcase` in the app (`bun run dev`, development builds only), built from the real components. The first mock screens are kept at `/showcase/reference` for comparison.
+
+**Settled since:** fonts are self-hosted (Fontsource), icons are Lucide (ISC licence) at a 1.5px stroke, and the mark, wordmark and contour lines are design-system components in `src/design-system/brand/`.
 
 **Still open:**
 - refine the mark and wordmark, and check them at favicon size;
-- choose an openly licensed icon set;
-- self-host the fonts instead of loading them from Google, so no request leaves the device without need (ADR-0002);
 - test the palette and signals with a few people, including someone with colour-vision deficiency.

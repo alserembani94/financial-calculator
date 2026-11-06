@@ -3,21 +3,20 @@ import { type ReactNode, useState } from "react";
 import {
 	Button,
 	Checkbox,
+	ContourLines,
 	InlineAlert,
+	Mark,
 	NumberField,
 	Radio,
 	RadioGroup,
 	Select,
 	SelectItem,
 	Switch,
-} from "#/design-system";
-import {
-	ContourLines,
-	icons,
-	Mark,
+	ThemeSwitcher,
 	Wordmark,
-} from "#/showcase/_reference/brand";
-import { AppearanceControl, MoneyInput } from "#/showcase/_reference/controls";
+} from "#/design-system";
+import { icons } from "#/showcase/_reference/brand";
+import { MoneyInput } from "#/showcase/_reference/controls";
 import {
 	BenchmarkScale,
 	CommitmentList,
@@ -301,10 +300,10 @@ function Showcase() {
 				<ContourLines
 					className="absolute inset-0 -z-10 h-full w-full opacity-50"
 					rings={9}
-					cx={340}
-					cy={60}
+					centerX={340}
+					centerY={60}
 				/>
-				<Wordmark size={36} />
+				<Wordmark size="medium" />
 				<div className="max-w-[40rem]">
 					<h1 className="font-display text-display">Your money, mapped.</h1>
 					<p className="mt-3 text-body text-content-secondary">
@@ -315,7 +314,7 @@ function Showcase() {
 						samples.
 					</p>
 				</div>
-				<AppearanceControl />
+				<ThemeSwitcher className="max-w-md" />
 				<nav aria-label="On this page">
 					<ul className="flex flex-wrap gap-2">
 						{toc.map(([id, label]) => (
@@ -401,12 +400,12 @@ function Showcase() {
 						in code, for the brand study to refine.
 					</p>
 					<div className="flex flex-wrap items-end gap-8">
-						<Wordmark size={40} />
-						<Mark size={64} />
-						<Mark size={40} />
-						<Mark size={24} />
+						<Wordmark size="large" />
+						<Mark size="xlarge" />
+						<Mark size="large" />
+						<Mark size="small" />
 						<span className="rounded-card bg-content-primary p-3">
-							<Mark size={40} />
+							<Mark size="large" />
 						</span>
 					</div>
 				</Card>

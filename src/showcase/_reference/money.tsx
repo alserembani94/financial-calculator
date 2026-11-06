@@ -5,7 +5,8 @@
 // Mock money components for the showcase.
 
 import { type ReactNode, useState } from "react";
-import { ContourLines, icons } from "./brand";
+import { ContourLines } from "#/design-system";
+import { icons } from "./brand";
 import {
 	deductions,
 	employer,

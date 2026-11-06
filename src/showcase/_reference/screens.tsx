@@ -9,12 +9,14 @@ import {
 	Button,
 	Checkbox,
 	InlineAlert,
+	Mark,
 	NumberField,
 	Select,
 	SelectItem,
 	Switch,
+	Wordmark,
 } from "#/design-system";
-import { icons, Mark, Wordmark } from "./brand";
+import { icons } from "./brand";
 import { MoneyInput, TermHint } from "./controls";
 import {
 	BenchmarkScale,
@@ -78,7 +80,7 @@ export function PhoneFrame({
 function PhoneHeader({ title }: { title: string }) {
 	return (
 		<header className="flex items-center gap-2 border-b border-line-neutral bg-surface-screen px-4 py-3">
-			<Mark size={24} />
+			<Mark size="small" />
 			<h3 className="text-title-sm">{title}</h3>
 		</header>
 	);
@@ -121,7 +123,7 @@ export function BottomNav({ active }: { active: SectionId }) {
 export function TopNav({ active }: { active: SectionId }) {
 	return (
 		<header className="flex flex-wrap items-center gap-x-8 gap-y-2 border-b border-line-neutral bg-surface-screen px-6 py-3">
-			<Wordmark size={28} />
+			<Wordmark size="small" />
 			<nav aria-label="Sections">
 				<ul className="flex flex-wrap gap-1">
 					{sections.map((s) => {
