@@ -85,13 +85,15 @@ Colours are named by role. Each token has a light and a dark value; components u
 - **Mobile first, in one column:**
   - **Side gutter:** `space-4` on phones, `space-6` from `bp-sm` (600px), `space-8` from `bp-lg` (1160px).
   - **Content column:** grows to `container-max` at most.
-  - **From `bp-lg`:** inputs sit on the left and results on the right.
+  - **From `bp-lg`:** inputs sit on the left and results on the right. The inputs card sticks at the same offset it starts at (the content's top padding), so it never slides before sticking, and only while it fits the screen with that padding above and below. Taller than that, it scrolls with the page, so no field is out of reach.
 - **Navigation:** four sections: Salary, Commitments, Savings and investments, and Your map.
   - **Phones:** a bottom tab bar, using the short label "Savings".
   - **From `bp-md`:** a top bar with the wordmark.
   - **Selected item:** shown in `interactive-primary` on `interactive-subtle`, with `aria-current="page"`.
 - **Rows are grids, not cards:** title on the left, amount in a `max-content` column on the right. Under 320px the amount drops under its title instead of truncating.
 - **Component breakpoints:** components that sit in both narrow and wide places (such as the breakdown legend) respond to their container's width, not the window's.
+- **Sticky header:** the top bar sticks only when the screen is at least 37.5rem tall at the current text size (600px at 100%); shorter, it scrolls away, so it never takes a large share of the screen at 200% text.
+- **Jumps within a page** (such as the header's "Edit details" taking you back to your details) scroll only the content area, never `scrollIntoView` on a page with a sticky header, and allow for the header with `scroll-padding-top`. Focus moves to the first field with `preventScroll`.
 - **Safe areas:** anything pinned to the bottom adds `env(safe-area-inset-bottom)` to its padding.
 
 ## Shape and depth
