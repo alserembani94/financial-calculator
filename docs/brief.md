@@ -16,9 +16,13 @@ Anyone who wants to discover personal finance, whatever stage they're at. It's d
 
 ## Scope
 
-1. Now: salary breakdown (EPF, SOCSO, EIS, PCB, zakat as information).
-2. Next: commitments, with the debt service ratio.
-3. Then: investments and savings, with financial health indicators and projected accumulated wealth.
+The app has four sections: Salary, Commitments, Savings and investments, and Your map.
+
+1. **First iteration: Salary and Your map.** Salary covers the breakdown: EPF, SOCSO, EIS, PCB, and zakat as information. Which measures Your map shows with salary data alone is still to be decided.
+2. Next: Commitments, with the debt service ratio.
+3. Then: Savings and investments, with financial health indicators and projected accumulated wealth.
+
+The UX is being designed fresh. Earlier work, including the owner's previous repository and the showcase's mock screens, is reference only.
 
 Each stage adds insights: values computed from the user's inputs, sometimes projected over time, and compared with published benchmarks (see `CONTEXT.md`).
 
@@ -32,7 +36,7 @@ Each stage adds insights: values computed from the user's inputs, sometimes proj
 
 ## Voice
 
-Like a knowledgeable friend: warm and plain-spoken, but careful and professional about money. Never hype, never shaming. The design-system draft's content rules apply (it still uses the old placeholder name "Take-home").
+Like a knowledgeable friend: warm and plain-spoken, but careful and professional about money. Never hype, never shaming. The full voice rules, values, about text and standard wording are in `docs/brand.md`.
 
 ## Language
 
