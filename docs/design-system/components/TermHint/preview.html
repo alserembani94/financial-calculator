@@ -1,0 +1,38 @@
+<!-- @dsCard group="Feedback" height=360 subtitle="Popover on desktop, bottom sheet on phones" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Term hint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+  html, body { margin: 0; }
+  body { background: var(--surface-screen); color: var(--content-primary); font-family: var(--font-sans); font-size: 16px; line-height: 24px; padding: var(--space-4); }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .muted { color: var(--content-secondary); }
+  .small { font-size: 14px; line-height: 20px; }
+  .stack { display: flex; flex-direction: column; gap: var(--space-4); }
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+  *:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+  .trigger { font: inherit; color: var(--interactive-primary); background: none; border: 0; padding: 0; min-height: var(--target-min); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 4px; cursor: pointer; }
+  .pop { position: relative; max-width: 300px; background: var(--surface-elevated); border: 1px solid var(--line-neutral); border-radius: var(--radius-sm); box-shadow: var(--shadow-overlay); padding: var(--space-3) var(--space-4); font-size: 14px; line-height: 20px; }
+  .sheet { max-width: 380px; background: var(--surface-elevated); border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: var(--shadow-overlay); padding: var(--space-2) var(--space-6) var(--space-6); }
+  .grab { width: 40px; height: 4px; border-radius: var(--radius-full); background: var(--interactive-secondary); margin: 0 auto var(--space-4); }
+  .sheet h2 { font-size: 18px; line-height: 26px; margin: 0 0 var(--space-2); }
+  .sheet p { margin: 0 0 var(--space-4); color: var(--content-secondary); }
+  .close { font: inherit; font-weight: 600; width: 100%; min-height: var(--control-height); border-radius: var(--radius-md); border: 1px solid var(--interactive-primary); color: var(--interactive-primary); background: transparent; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-6); align-items: start; }
+  .cap { font-size: 12px; line-height: 16px; color: var(--content-secondary); margin-bottom: var(--space-2); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="cols">
+  <div><div class="cap">Desktop: popover</div>
+    <button class="trigger" type="button" aria-expanded="true" aria-controls="p1">What is EIS?</button>
+    <div class="pop" id="p1" role="dialog" aria-label="What is EIS?">Employment Insurance gives you an allowance and job-search help if you lose your job. You and your employer each pay 0.2%.</div></div>
+  <div><div class="cap">Phone: bottom sheet</div>
+    <div class="sheet" role="dialog" aria-labelledby="h2"><div class="grab"></div><h2 id="h2">What is EIS?</h2><p>Employment Insurance gives you an allowance and job-search help if you lose your job. You and your employer each pay 0.2%.</p><button class="close" type="button">Got it</button></div></div>
+</div>
+</body>
+</html>

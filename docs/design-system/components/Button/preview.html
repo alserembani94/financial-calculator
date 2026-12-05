@@ -1,0 +1,41 @@
+<!-- @dsCard group="Actions" height=200 subtitle="Primary, secondary, tertiary" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Button</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+  html, body { margin: 0; }
+  body { background: var(--surface-screen); color: var(--content-primary); font-family: var(--font-sans); font-size: 16px; line-height: 24px; padding: var(--space-4); }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .muted { color: var(--content-secondary); }
+  .small { font-size: 14px; line-height: 20px; }
+  .stack { display: flex; flex-direction: column; gap: var(--space-4); }
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+  *:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+  .btn { font: inherit; font-weight: 600; min-height: var(--control-height); padding: 0 var(--space-6); border-radius: var(--radius-md); border: 1px solid transparent; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-standard); }
+  .primary { background: var(--interactive-primary); color: var(--on-interactive); }
+  .primary:hover, .primary.is-hover { background: var(--interactive-primary-hover); }
+  .primary:active { background: var(--interactive-primary-active); }
+  .secondary { background: transparent; color: var(--interactive-primary); border-color: var(--interactive-primary); }
+  .tertiary { background: transparent; color: var(--interactive-primary); padding: 0 var(--space-2); text-decoration: underline; text-underline-offset: 3px; }
+  .full { width: 100%; }
+  .sm { min-height: var(--control-height-sm); padding: 0 var(--space-4); }
+  .label { font-size: 14px; line-height: 20px; color: var(--content-secondary); }
+</style>
+</head>
+<body>
+<div class="stack">
+  <div class="row">
+    <button class="btn primary" type="button">Calculate take-home</button>
+    <button class="btn primary is-hover" type="button">Hover</button>
+    <button class="btn secondary" type="button">Compare another salary</button>
+    <button class="btn tertiary" type="button">How we work this out</button>
+  </div>
+  <div class="label">On phones, a must-take action is full width and pinned to the bottom of the screen.</div>
+  <button class="btn primary full" type="button">See my breakdown</button>
+</div>
+</body>
+</html>
