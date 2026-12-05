@@ -29,10 +29,12 @@ Follow `docs/brand.md`. The essentials:
 ## Numbers and money
 
 - **Format:** "RM 4,268.20", with the "RM" prefix, a no-break space, thousands commas and two decimals: `Intl.NumberFormat('en-MY', { style: 'currency', currency: 'MYR' })`. Projections and benchmarks drop the sen: "RM 390,000".
+- **RM once per group (decided in issue #6):** where every amount in a list, table or legend is ringgit, write "RM" once at its head ("Amounts in RM, a month", "You (RM)") and show bare figures: "550.00". Amounts that stand alone keep "RM": the hero figure, and amounts inside sentences ("11% of RM 5,000.00").
+- **The largest figure fits its card:** the hero amount is `min(amount-hero, 13cqi)` on the card's own width, so it never exceeds its type style and shrinks instead of overflowing at 320px or 200% text.
 - **Figures:** every amount uses tabular figures and never wraps. Amounts in rows and tables are right-aligned.
 - **Signs:** deductions are positive amounts listed under a "Deductions" label. If a sign is ever needed, use the true minus "−" (U+2212).
 - **Percentages** are trimmed: "11%", "0.2%", "26.9%".
-- **Screen readers:** keep "RM 4,268.20 a month" in a single text node so it isn't split.
+- **Screen readers:** keep "RM 4,268.20 a month" in a single text node so it isn't split. Bare figures in rows, tables and legends carry a visually hidden "RM " before the number, so each amount is still read as ringgit.
 
 ## Colour
 
