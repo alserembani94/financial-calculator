@@ -1,0 +1,36 @@
+<!-- @dsCard group="Inputs" height=200 subtitle="A small count, tapped or typed" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Number stepper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+  html, body { margin: 0; }
+  body { background: var(--surface-screen); color: var(--content-primary); font-family: var(--font-sans); font-size: 16px; line-height: 24px; padding: var(--space-4); }
+  .muted { color: var(--content-secondary); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-6); align-items: start; }
+  .field { display: flex; flex-direction: column; gap: var(--space-2); max-width: 360px; border: 0; margin: 0; padding: 0; min-width: 0; }
+  .lbl, legend { font-weight: 600; padding: 0; }
+  .help { font-size: 14px; line-height: 20px; color: var(--content-secondary); }
+  .err { font-size: 14px; line-height: 20px; color: var(--negative); font-weight: 500; }
+  *:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .text { box-sizing: border-box; width: 100%; height: var(--control-height); padding: 0 var(--space-4); font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--content-primary); background: var(--surface-elevated); border: 1px solid var(--interactive-secondary); border-radius: var(--radius-md); }
+  .text:focus, .text.focus { border-color: var(--interactive-primary); box-shadow: inset 0 0 0 1px var(--interactive-primary); }
+  .text[aria-invalid="true"] { border-color: var(--negative); box-shadow: inset 0 0 0 1px var(--negative); }
+  .step { display: flex; gap: var(--space-2); }
+  .step .text { width: 4.5rem; text-align: center; padding: 0; }
+  .sb { flex: none; width: var(--control-height); height: var(--control-height); font: inherit; font-size: 22px; color: var(--interactive-primary); background: var(--surface-elevated); border: 1px solid var(--interactive-secondary); border-radius: var(--radius-md); cursor: pointer; }
+  .sb:hover { background: var(--interactive-subtle); }
+  .sb[aria-disabled="true"] { color: var(--content-tertiary); background: var(--surface-elevated); cursor: default; }
+</style>
+</head>
+<body>
+<div class="grid">
+  <div class="field"><label class="lbl" for="c1">Children under 18</label><div class="help" id="c1h">Count the children you claim for.</div>
+    <div class="step"><button class="sb" aria-label="Fewer children" aria-disabled="true">&minus;</button><input class="text" id="c1" inputmode="numeric" value="0" aria-describedby="c1h"><button class="sb" aria-label="More children">+</button></div></div>
+  <div class="field"><label class="lbl" for="c2">Children under 18</label><div class="help" id="c2h">Count the children you claim for.</div>
+    <div class="step"><button class="sb" aria-label="Fewer children">&minus;</button><input class="text" id="c2" inputmode="numeric" value="2" aria-describedby="c2h"><button class="sb" aria-label="More children">+</button></div></div>
+</div>
+</body>
+</html>

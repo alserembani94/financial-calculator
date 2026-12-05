@@ -1,0 +1,44 @@
+<!-- @dsCard group="Inputs" height=290 subtitle="Four to about seven options" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Radio group</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+  html, body { margin: 0; }
+  body { background: var(--surface-screen); color: var(--content-primary); font-family: var(--font-sans); font-size: 16px; line-height: 24px; padding: var(--space-4); }
+  .muted { color: var(--content-secondary); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-6); align-items: start; }
+  .field { display: flex; flex-direction: column; gap: var(--space-2); max-width: 360px; border: 0; margin: 0; padding: 0; min-width: 0; }
+  .lbl, legend { font-weight: 600; padding: 0; }
+  .help { font-size: 14px; line-height: 20px; color: var(--content-secondary); }
+  .err { font-size: 14px; line-height: 20px; color: var(--negative); font-weight: 500; }
+  *:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .opts { display: flex; flex-direction: column; gap: var(--space-1); }
+  .opt { display: flex; gap: 12px; align-items: flex-start; min-height: var(--target-min); padding: 10px var(--space-2); margin: 0 calc(-1 * var(--space-2)); border-radius: var(--radius-sm); cursor: pointer; box-sizing: border-box; }
+  .opt:hover { background: var(--interactive-subtle); }
+  .opt input { appearance: none; flex: none; width: 24px; height: 24px; margin: 0; background: var(--surface-elevated); border: 2px solid var(--interactive-secondary); cursor: pointer; display: grid; place-content: center; }
+  .opt input:checked { border-color: var(--interactive-primary); }
+  .opt .t { display: block; }
+  .opt .h { display: block; font-size: 14px; line-height: 20px; color: var(--content-secondary); }
+  input[type=radio] { border-radius: 50%; }
+  input[type=radio]:checked::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--interactive-primary); }
+  input[type=checkbox] { border-radius: 6px; }
+  input[type=checkbox]:checked { background: var(--interactive-primary); }
+  input[type=checkbox]:checked::before { content: ""; width: 12px; height: 7px; border: solid var(--on-interactive); border-width: 0 0 2px 2px; transform: translateY(-2px) rotate(-45deg); }
+  @media (forced-colors: active) { .opt input { border-color: CanvasText; } input[type=radio]:checked::before { background: Highlight; } input[type=checkbox]:checked { background: Highlight; } }
+</style>
+</head>
+<body>
+<fieldset class="field">
+  <legend>Marital status</legend>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="ms"><span><span class="t">Single</span></span></label>
+    <label class="opt"><input type="radio" name="ms" checked><span><span class="t">Married, spouse doesn't work</span><span class="h">Your spouse has no income, or you're taxed jointly</span></span></label>
+    <label class="opt"><input type="radio" name="ms"><span><span class="t">Married, spouse works</span></span></label>
+    <label class="opt"><input type="radio" name="ms"><span><span class="t">Divorced or widowed</span></span></label>
+  </div>
+</fieldset>
+</body>
+</html>

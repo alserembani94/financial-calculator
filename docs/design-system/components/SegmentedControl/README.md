@@ -1,6 +1,6 @@
 # SegmentedControl
 
-Picks one of two or three short, related options, such as the financial year. Four or more options use a select instead.
+Picks one of two or three short, related options, such as the financial year. Four or more options, or options too long for a segment, use a `RadioGroup` (see its "Choosing a control" list).
 
 ## Provide
 - A visible group label and 2 to 3 options, each one or two words.

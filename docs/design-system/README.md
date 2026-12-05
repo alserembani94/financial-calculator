@@ -115,8 +115,10 @@ Colours are named by role. Each token has a light and a dark value; components u
 
 ## Mobile
 
-- **Touch targets:** every control is at least `target-min` (44px) in both directions, including segment options, steppers and "What is EIS?" links.
+- **Touch targets:** every control is at least `target-min` (44px) in both directions, including segment options, steppers, checkbox and radio rows, and stand-alone links and link-style buttons such as "What is EIS?" and "2026 rules". Links inside a sentence are the exception.
 - **Control height:** inputs, selects and large buttons are `control-height` (48px).
+- **No browser-default controls.** Every form control is one of the system's components (`TextInput`, `MoneyInput`, `NumberStepper`, `RadioGroup`, `Checkbox`, `SegmentedControl`, `Disclosure`), built on the native element and restyled, so it behaves natively but looks the same on every phone and browser.
+- **One of many:** two or three short options use `SegmentedControl`, four to about seven use `RadioGroup`, and longer lists use a select (not specified until the first long list needs one).
 - **Keypads:** money fields open the decimal keypad (`inputmode="decimal"`) and format when you leave them, never while typing.
 - **Pinned action:** a must-take action is one full-width primary button pinned above the tab bar. Everything else scrolls.
 - **Explanations** open in a bottom sheet (see `TermHint`). Sheets are for supporting detail only: never stacked, no navigation inside, always a visible close button.

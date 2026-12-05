@@ -16,3 +16,4 @@ The field for a ringgit amount, such as monthly gross salary. Use it for every a
 - Font size stays 16px so phones don't zoom in on focus.
 - Border `interactive-secondary` at rest, `interactive-primary` when focused, `negative` with an error. The error sits under the field, starts with what to do, and never blames: "Please enter a number that's 1 or more." Never "Oops".
 - Height `control-height`, radius `radius-md`, fill `surface-elevated`.
+- Help text sits under the label, before the field, as in `TextInput`.

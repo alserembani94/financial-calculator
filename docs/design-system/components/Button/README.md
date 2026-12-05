@@ -15,3 +15,9 @@ Starts an action. One primary button per screen; everything else is secondary or
 - On phones, a must-take action is full width and pinned above the safe area. On desktop it's as wide as its label.
 - No disabled button without a reason on screen. Prefer keeping it enabled and explaining what's missing when pressed.
 - Labels never truncate; let them wrap to two lines on narrow screens.
+
+## Link or button
+- **A link goes somewhere** (another screen, a source, a section of this page). **A button does something here** (opens a control, clears details, shows or hides).
+- An action that looks like a link is a `tertiary` button: `interactive-primary` text, underlined, no border. It is still a `<button>`.
+- A link inside a sentence can stay the size of the text: WCAG allows inline links to be small. Anything that stands on its own, including a tertiary button at the end of a line such as "2026 rules", has a hit area of at least `target-min` (44px) both ways. Grow the hit area with padding or an invisible `::after` layer, not by enlarging the text.
+- A button that opens or closes something next to it has `aria-expanded`, and `aria-controls` pointing at what it opens.
