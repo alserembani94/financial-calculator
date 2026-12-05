@@ -26,6 +26,10 @@ _Avoid_: payslip, summary
 Gross salary less the employee's EPF, SOCSO, EIS and PCB for the month.
 _Avoid_: net pay, net income, bring-home
 
+**Employer's total cost**:
+Gross salary plus the employer's EPF, SOCSO and EIS for the month: what employing the person costs the employer.
+_Avoid_: cost to company, CTC, total package
+
 **Financial year**:
 The calendar year whose statutory rules a breakdown uses. It's an option, and only years whose rules are law can be picked.
 _Avoid_: tax year, assessment year
