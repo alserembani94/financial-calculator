@@ -6,6 +6,14 @@ A personal finance discovery web app that helps people discover their own financ
 
 ### Salary
 
+**Details**:
+The facts about the person that a breakdown is worked out from: gross salary, age, marital status and children under 18.
+_Avoid_: inputs, profile, settings
+
+**Option**:
+A choice about how a breakdown is worked out, rather than a fact about the person: the financial year, whether SKBBK is included, and whether zakat is shown. Options sit with the breakdown, not in the Details.
+_Avoid_: setting, preference, toggle
+
 **Gross salary**:
 A person's regular monthly salary before deductions, without allowances, overtime or bonus.
 _Avoid_: basic pay, income, wage
@@ -19,7 +27,7 @@ Gross salary less the employee's EPF, SOCSO, EIS and PCB for the month.
 _Avoid_: net pay, net income, bring-home
 
 **Financial year**:
-The calendar year whose statutory rules a breakdown uses.
+The calendar year whose statutory rules a breakdown uses. It's an option, and only years whose rules are law can be picked.
 _Avoid_: tax year, assessment year
 
 ### Insights
