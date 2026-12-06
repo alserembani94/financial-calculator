@@ -1,0 +1,110 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clear, isStale, load, salaryStorageKey, save, today } from "./storage";
+
+const put = (value: unknown) =>
+	localStorage.setItem(salaryStorageKey, JSON.stringify(value));
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	localStorage.clear();
+});
+
+describe("what's kept on the device (§6)", () => {
+	it("is empty on a first visit", () => {
+		expect(load()).toEqual({ kind: "empty" });
+	});
+
+	it("reads back what was saved", () => {
+		const saved = {
+			salary: 500000,
+			age: 30,
+			status: "married-spouse-working" as const,
+			children: 2,
+			skbbk: false,
+			zakat: true,
+			wifeDeduction: true,
+			savedOn: "2026-06-05",
+		};
+		save(saved);
+		expect(load()).toEqual({ kind: "saved", saved });
+	});
+
+	it("drops each value that fails its check, keeping the rest", () => {
+		put({
+			salary: 100, // below the minimum
+			age: 30.5,
+			status: "__proto__",
+			children: Number.NaN,
+			skbbk: "yes",
+			zakat: true,
+			savedOn: "last week",
+		});
+		const loaded = load();
+		expect(loaded.kind).toBe("saved");
+		if (loaded.kind !== "saved") return;
+		expect(loaded.saved).toMatchObject({
+			salary: null,
+			age: null,
+			status: "single",
+			children: 0,
+			skbbk: true,
+			zakat: true,
+			wifeDeduction: false,
+		});
+		expect(loaded.saved.savedOn).toBe(today());
+	});
+
+	it("keeps only a real saved date, no later than today", () => {
+		for (const savedOn of ["0000-00-00", "2026-02-30", "2999-01-01"]) {
+			put({ salary: 500000, age: 30, savedOn });
+			const loaded = load();
+			expect(loaded.kind === "saved" && loaded.saved.savedOn).toBe(today());
+		}
+		put({ salary: 500000, age: 30, savedOn: "2024-02-29" });
+		const loaded = load();
+		expect(loaded.kind === "saved" && loaded.saved.savedOn).toBe("2024-02-29");
+	});
+
+	it("keeps a children count out of range as 0, even for Single", () => {
+		put({ salary: 500000, age: 30, status: "single", children: 21 });
+		const loaded = load();
+		expect(loaded.kind === "saved" && loaded.saved.children).toBe(0);
+	});
+
+	it("treats anything that isn't saved Details as empty", () => {
+		localStorage.setItem(salaryStorageKey, "{not json");
+		expect(load()).toEqual({ kind: "empty" });
+		put([1, 2]);
+		expect(load()).toEqual({ kind: "empty" });
+	});
+
+	it("knows when the browser won't keep anything", () => {
+		vi.stubGlobal("localStorage", {
+			getItem: () => null,
+			setItem: () => {
+				throw new Error("blocked");
+			},
+			removeItem: () => {},
+		});
+		expect(load()).toEqual({ kind: "blocked" });
+	});
+
+	it("clears only its own key: appearance and motion stay", () => {
+		localStorage.setItem("petawang-theme", "dark");
+		localStorage.setItem("petawang-motion", "reduced");
+		put({ salary: 500000 });
+		clear();
+		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
+		expect(localStorage.getItem("petawang-theme")).toBe("dark");
+		expect(localStorage.getItem("petawang-motion")).toBe("reduced");
+	});
+
+	it("dates over 6 months old are stale", () => {
+		const now = new Date(2026, 11, 6);
+		expect(isStale("2026-06-06", now)).toBe(false);
+		expect(isStale("2026-06-05", now)).toBe(true);
+		// Not on the anniversary itself, at any time that day (QA-S3-5).
+		expect(isStale("2026-06-06", new Date(2026, 11, 6, 23, 59))).toBe(false);
+		expect(today(now)).toBe("2026-12-06");
+	});
+});

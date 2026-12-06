@@ -1,0 +1,139 @@
+// What the Salary screen keeps on this device (spec #13 §6, ADR-0002): local storage only,
+// nothing sent anywhere. Everything read back is checked, because storage can hold anything:
+// an older version's shape, a hand edit, or another site's script on a shared origin.
+
+import {
+	CHILDREN_MAX,
+	checkDetails,
+	DEFAULT_OPTIONS,
+	isMaritalStatus,
+	type MaritalStatus,
+	type Sen,
+} from "#/breakdown";
+
+export const salaryStorageKey = "petawang-salary";
+
+/** What's saved. The financial year isn't: a return visit opens on the latest (§6). */
+export interface Saved {
+	salary: Sen | null;
+	age: number | null;
+	status: MaritalStatus;
+	children: number;
+	skbbk: boolean;
+	zakat: boolean;
+	wifeDeduction: boolean;
+	/** The day it was last saved, as an ISO date: "2026-06-05". */
+	savedOn: string;
+}
+
+export type Loaded =
+	| { kind: "blocked" }
+	| { kind: "empty" }
+	| { kind: "saved"; saved: Saved };
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A real calendar date, no later than today, as an ISO date; otherwise null. */
+function realPastDate(value: unknown): string | null {
+	if (typeof value !== "string" || !ISO_DATE.test(value)) return null;
+	const [y, m, d] = value.split("-").map(Number);
+	const date = new Date(y, m - 1, d);
+	// "2026-02-30" rolls over to March, and "0000-00-00" to 1899: neither formats back the same.
+	if (today(date) !== value || value > today()) return null;
+	return value;
+}
+
+/** Whether this browser lets the page keep anything (private browsing or storage off says no). */
+function storageWorks(): boolean {
+	try {
+		const probe = `${salaryStorageKey}-probe`;
+		localStorage.setItem(probe, "1");
+		localStorage.removeItem(probe);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Reads what's saved. Each value is checked on its own, and one that fails is dropped as if it
+ * had never been saved: a bad salary or age comes back empty, a bad status or children count as
+ * the default. So a broken value costs one field, not the rest.
+ */
+export function load(): Loaded {
+	if (!storageWorks()) return { kind: "blocked" };
+	let raw: unknown;
+	try {
+		raw = JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null");
+	} catch {
+		return { kind: "empty" };
+	}
+	if (raw === null || typeof raw !== "object" || Array.isArray(raw))
+		return { kind: "empty" };
+	const r = raw as Record<string, unknown>;
+	const status = isMaritalStatus(r.status) ? r.status : "single";
+	const num = (v: unknown) => (typeof v === "number" ? v : null);
+	const errors = checkDetails({
+		salary: num(r.salary),
+		age: num(r.age),
+		status,
+		children: num(r.children) ?? 0,
+	});
+	const salaryBad = errors.some((e) => e.startsWith("salary-"));
+	const ageBad = errors.some((e) => e.startsWith("age-"));
+	const children = num(r.children);
+	const bool = (v: unknown, fallback: boolean) =>
+		typeof v === "boolean" ? v : fallback;
+	return {
+		kind: "saved",
+		saved: {
+			salary: salaryBad ? null : num(r.salary),
+			age: ageBad ? null : num(r.age),
+			status,
+			// Checked even for Single, where it's kept while hidden.
+			children:
+				children !== null &&
+				Number.isInteger(children) &&
+				children >= 0 &&
+				children <= CHILDREN_MAX
+					? children
+					: 0,
+			skbbk: bool(r.skbbk, DEFAULT_OPTIONS.skbbk),
+			zakat: bool(r.zakat, DEFAULT_OPTIONS.zakat),
+			wifeDeduction: bool(r.wifeDeduction, DEFAULT_OPTIONS.wifeDeduction),
+			savedOn: realPastDate(r.savedOn) ?? today(),
+		},
+	};
+}
+
+/** Saves, quietly. Returns false when the browser refused. */
+export function save(saved: Saved): boolean {
+	try {
+		localStorage.setItem(salaryStorageKey, JSON.stringify(saved));
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** Clears the Details and options only; the appearance and motion choices stay. */
+export function clear() {
+	try {
+		localStorage.removeItem(salaryStorageKey);
+	} catch {
+		// Nothing was kept.
+	}
+}
+
+/** Today as an ISO date, in the device's time zone. */
+export function today(now = new Date()): string {
+	const pad = (n: number) => String(n).padStart(2, "0");
+	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** Whether a saved date is more than 6 months before today (§6). */
+export function isStale(savedOn: string, now = new Date()): boolean {
+	const [y, m, d] = savedOn.split("-").map(Number);
+	// From the day after the 6-month anniversary, not on it.
+	return today(now) > today(new Date(y, m - 1 + 6, d));
+}
