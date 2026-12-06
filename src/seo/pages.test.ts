@@ -13,42 +13,7 @@ import {
 	pagesFor,
 	SAFE_PATH,
 } from "./pages";
-
-/**
- * The words `docs/brand.md` lists under "Avoid" that a machine can check (spec #27 §6.1), as
- * whole words with their common endings ("goals", "recommended", "exactly", "shouldn't"),
- * case ignored.
- */
-const AVOIDED = [
-	"should",
-	"recommend",
-	"best",
-	"guaranteed",
-	"exact",
-	"goal",
-	"score",
-	"rating",
-	"financial freedom",
-	"passive income",
-	"hustle",
-	"get rich",
-];
-const ENDINGS = "(?:s|es|d|ed|ly|ation|ations|n['’]t)?";
-
-function avoidedWords(text: string): string[] {
-	return AVOIDED.filter((word) =>
-		new RegExp(`\\b${word.replace(/ /g, "[\\s-]+")}${ENDINGS}\\b`, "i").test(
-			text,
-		),
-	);
-}
-
-/** Whether "2027" appears anywhere but next to "not law" or "not yet law". */
-function unlawfulYear(text: string): boolean {
-	const labelled =
-		/2027[^.]{0,40}not (?:yet )?law\b|not (?:yet )?law\b[^.]{0,40}2027/gi;
-	return /2027/.test(text.replace(labelled, ""));
-}
+import { avoidedWords, unlawfulYear } from "./wording-check";
 
 /** Every string a page shows people or machines: its fields, its card and its JSON-LD. */
 function strings(value: unknown): string[] {

@@ -305,39 +305,4 @@ export const PRIVACY = {
 		"What you enter stays on this device. Petawang doesn't send it anywhere. This browser isn't letting Petawang keep it, so it will be gone when you close it.",
 } as const;
 
-export const DISCLAIMER =
-	"Petawang gives estimates based on public rules and benchmarks, to help you understand your money. It isn't financial advice, and it only knows what you enter. Check important figures with the official source.";
-
-/** One source per publisher (§4.2 item 8). PPZ only while zakat is shown. */
-export function sources(year: Year) {
-	return [
-		{
-			publisher: "EPF",
-			title: "Third Schedule contribution rates, from 1 October 2025",
-			checkedOn: "2026-10-24",
-			href: "https://www.kwsp.gov.my/documents/d/guest/third_schedule_from_-1-october-2025",
-		},
-		{
-			publisher: "PERKESO",
-			title: "SOCSO (Act 4) and EIS (Act 800) contribution tables",
-			checkedOn: "2026-11-05",
-			href: "https://www.perkeso.gov.my/images/lindung/lindung-24-jam/NewContributionRateIncludingSKBBK.pdf",
-		},
-		{
-			publisher: "LHDN",
-			title: `PCB specification for ${year}`,
-			checkedOn: "2026-11-05",
-			href:
-				year === 2025
-					? "https://web.archive.org/web/20260118131226/https://www.hasil.gov.my/media/mdahzjwi/spesifikasi-kaedah-pengiraan-berkomputer-pcb-2025.pdf"
-					: "https://www.hasil.gov.my/wp-content/uploads/spesifikasi-kaedah-pengiraan-berkomputer-pcb-2026.pdf",
-		},
-	];
-}
-
-export const PPZ_SOURCE = {
-	publisher: "PPZ",
-	title: "Zakat on income, and the nisab for each year",
-	checkedOn: "2026-11-05",
-	href: "https://www.zakat.com.my/info-zakat/arkib-nisab-tahunan/",
-} as const;
+export { DISCLAIMER } from "#/seo/brand";

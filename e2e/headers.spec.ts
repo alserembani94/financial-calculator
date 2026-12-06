@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { type APIRequestContext, request } from "@playwright/test";
 import { readHeaders } from "../headers";
+import { YEARS } from "../src/breakdown/years";
 import {
 	cardFor,
 	DEFAULT_CARD,
@@ -472,6 +473,30 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		for (const [name, value] of Object.entries(EXPECTED))
 			if (name !== "Cross-Origin-Resource-Policy")
 				expect(named(name), name).toEqual([value]);
+	});
+
+	test("/rules.json, /rules.schema.json and /llms.txt answer with their types, always checked, with no CORS (#37)", async () => {
+		for (const [path, type] of [
+			["/rules.json", /^application\/json/],
+			["/rules.schema.json", /^application\/json/],
+			["/llms.txt", /^text\/plain/],
+		] as const) {
+			const res = await get(path);
+			expect(res.status, path).toBe(200);
+			expect(res.headers.get("content-type"), path).toMatch(type);
+			expect(res.headers.get("cache-control"), path).toBe("no-cache");
+			expect(res.headers.get("access-control-allow-origin"), path).toBeNull();
+			expect(security(res), path).toEqual(EXPECTED);
+			expect(await res.text(), path).toBe(
+				readFileSync(join(dist, path), "utf8"),
+			);
+		}
+		const rulesFile = JSON.parse(await (await get("/rules.json")).text());
+		expect(Object.keys(rulesFile.years)).toEqual(YEARS.map(String));
+		const llms = await (await get("/llms.txt")).text();
+		for (const page of PAGES.filter((p) => p.path && !p.robots))
+			expect(llms).toContain(`](${ORIGIN}${page.path}): `);
+		expect(llms).toContain(`](${ORIGIN}/rules.json): `);
 	});
 
 	test("/ answers 302 to /salary, navigating or not, before the not-found handling (#29)", async () => {

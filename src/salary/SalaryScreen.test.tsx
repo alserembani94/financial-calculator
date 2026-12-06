@@ -2,7 +2,9 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { YEARS } from "#/breakdown";
 import { renderInApp } from "#/design-system/test/render";
+import { rulesFile } from "#/seo/rules-file";
 import { SalaryScreen } from "./SalaryScreen";
 import { salaryStorageKey } from "./storage";
 
@@ -425,5 +427,41 @@ describe("Salary screen: QA", () => {
 		await user.click(ageBox());
 		await user.tab();
 		expect(screen.getByText("Enter your age")).toBeInTheDocument();
+	});
+});
+
+describe("Salary screen: the same sources as /rules.json (#37, QA10-4)", () => {
+	it("lists each scheme's publisher, source title, address and checked date for its year", async () => {
+		saved();
+		const user = userEvent.setup();
+		renderInApp(<SalaryScreen />);
+		const rules = rulesFile();
+		const day = new Intl.DateTimeFormat("en-MY", {
+			day: "numeric",
+			month: "long",
+			year: "numeric",
+			timeZone: "UTC",
+		});
+		await user.click(
+			screen.getByRole("button", { name: /rules, change the year$/ }),
+		);
+		for (const year of YEARS) {
+			await user.click(
+				await screen.findByRole("radio", { name: String(year) }),
+			);
+			const region = await screen.findByRole("region", { name: "Sources" });
+			for (const scheme of ["epf", "socso", "eis", "pcb"] as const) {
+				const { publisher, source, checkedOn } = rules.years[year][scheme];
+				const link = within(region).getByRole("link", {
+					name: new RegExp(
+						`^${publisher}, ${source.title.replace(/[()]/g, "\\$&")}`,
+					),
+				});
+				expect(link, `${year} ${scheme}`).toHaveAttribute("href", source.url);
+				expect(link.closest("p")?.textContent, `${year} ${scheme}`).toContain(
+					`Checked ${day.format(new Date(`${checkedOn}T00:00:00Z`))}.`,
+				);
+			}
+		}
 	});
 });

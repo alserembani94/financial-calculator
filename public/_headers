@@ -55,6 +55,16 @@
 /sitemap.xml
   Cache-Control: no-cache
 
+# Generated at build for answer engines (#37): always checked, so a new year of
+# rules is seen at once. No CORS header: crawlers and assistants fetch them
+# directly, and a page on another site has no need to read them.
+/rules.json
+  Cache-Control: no-cache
+/rules.schema.json
+  Cache-Control: no-cache
+/llms.txt
+  Cache-Control: no-cache
+
 # Share cards (#33): hashed names, so kept for a year, and CORP cross-origin,
 # so a client that hotlinks a card can show it. The one rule after /* that sets
 # more than Cache-Control. `! Cross-Origin-Resource-Policy` detaches the value

@@ -1,0 +1,606 @@
+// /rules.json, /rules.schema.json and /llms.txt (#37), as the build writes them: the plugin's own
+// output, read back as a crawler would get it.
+
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
+import { fromJSONSchema } from "zod";
+import {
+	answerFileContents,
+	answerFiles,
+	llmsTxt,
+	loadRules,
+	notLaw,
+	RULES_MODULE,
+} from "../answer-files.ts";
+import { yearFacts } from "../src/breakdown/index.ts";
+import { sources } from "../src/breakdown/sources.ts";
+import { YEARS } from "../src/breakdown/years.ts";
+import { DISCLAIMER, TERMS } from "../src/salary/wording.ts";
+import { ONE_LINE } from "../src/seo/brand.ts";
+import { ORIGIN, PAGES, type PageEntry } from "../src/seo/pages.ts";
+import type { RulesFile } from "../src/seo/rules-file.ts";
+import { avoidedWords, unlawfulYear } from "../src/seo/wording-check.ts";
+import golden from "./fixtures/golden.json";
+
+const repo = join(import.meta.dirname, "..");
+const dataDir = join(repo, "docs/research/data");
+
+/** Runs the plugin's hook and returns what it would write, by file name. */
+async function emitted(pages: readonly PageEntry[] = PAGES) {
+	const files: Record<string, string> = {};
+	const hook = answerFiles(pages).generateBundle as unknown as (
+		this: unknown,
+	) => Promise<void>;
+	await hook.call({
+		emitFile: ({ fileName, source }: { fileName: string; source: string }) => {
+			files[fileName] = source;
+		},
+	});
+	return files;
+}
+
+let files: Record<string, string>;
+let rules: RulesFile;
+let schema: Record<string, unknown>;
+beforeAll(async () => {
+	files = await emitted();
+	rules = JSON.parse(files["rules.json"]);
+	schema = JSON.parse(files["rules.schema.json"]);
+}, 30_000);
+
+type Scheme = keyof RulesFile["years"][string];
+const schemes: Scheme[] = ["epf", "socso", "eis", "pcb"];
+
+/** A quoted passage of docs/brand.md: the blockquote after the line that starts with `label`. */
+function brandQuote(label: string): string {
+	const lines = readFileSync(join(repo, "docs/brand.md"), "utf8").split("\n");
+	const at = lines.findIndex((line) => line.startsWith(label));
+	expect(at, label).toBeGreaterThan(-1);
+	return lines[at + 1].replace(/^> /, "");
+}
+
+describe("the plugin", () => {
+	it("writes exactly the three files", () => {
+		expect(Object.keys(files).sort()).toEqual([
+			"llms.txt",
+			"rules.json",
+			"rules.schema.json",
+		]);
+	});
+
+	it("fails the build rather than write an llms.txt with no page", async () => {
+		await expect(
+			emitted(PAGES.filter((p) => p.robots === "noindex")),
+		).rejects.toThrow(/no page for llms.txt/);
+	});
+});
+
+describe("/rules.json", () => {
+	it("has the top level the issue names, and the years in YEARS", () => {
+		expect(Object.keys(rules)).toEqual([
+			"$schema",
+			"name",
+			"description",
+			"unit",
+			"license",
+			"attribution",
+			"notAdvice",
+			"years",
+		]);
+		expect(rules).toMatchObject({
+			$schema: `${ORIGIN}/rules.schema.json`,
+			description:
+				"The statutory rules Petawang uses to work out a salary breakdown in Malaysia. Law only.",
+			unit: "sen",
+			license: "https://creativecommons.org/licenses/by/4.0/",
+			attribution: "Petawang, finance.alserembani.com",
+		});
+		expect(Object.keys(rules.years)).toEqual(YEARS.map(String));
+		for (const year of YEARS)
+			expect(Object.keys(rules.years[year]), String(year)).toEqual(schemes);
+	});
+
+	it("holds no 2027 anywhere, and no zakat", () => {
+		expect(files["rules.json"]).not.toContain("2027");
+		expect(files["rules.json"]).not.toMatch(/zakat|nisab/i);
+	});
+
+	it("says it isn't advice in the brand's disclaimer, word for word, as the screen does", () => {
+		const disclaimer = brandQuote("**Footer disclaimer**");
+		expect(disclaimer).toMatch(/^Petawang gives estimates/);
+		expect(rules.notAdvice).toBe(disclaimer);
+		expect(DISCLAIMER).toBe(disclaimer);
+	});
+
+	it("gives each scheme the publisher, source and checked date the Salary screen shows", () => {
+		const publishers = {
+			epf: "EPF",
+			socso: "PERKESO",
+			eis: "PERKESO",
+			pcb: "LHDN",
+		};
+		for (const year of YEARS)
+			for (const scheme of schemes) {
+				const { publisher, source, checkedOn } = rules.years[year][scheme];
+				const shown = sources(year).find((s) => s.publisher === publisher);
+				expect(publisher, `${year} ${scheme}`).toBe(publishers[scheme]);
+				expect({ publisher, source, checkedOn }, `${year} ${scheme}`).toEqual({
+					publisher: shown?.publisher,
+					source: { title: shown?.title, url: shown?.href },
+					checkedOn: shown?.checkedOn,
+				});
+			}
+	});
+
+	it("holds every amount as a whole number of sen; only rates are fractions", () => {
+		const fractions: string[] = [];
+		const walk = (value: unknown, path: string) => {
+			if (typeof value === "number") {
+				if (!Number.isInteger(value)) fractions.push(path);
+			} else if (value && typeof value === "object")
+				for (const [key, child] of Object.entries(value))
+					walk(child, `${path}.${key}`);
+		};
+		walk(rules, "");
+		const rate =
+			/\.pcb\.table\.\d+\.rate$|\.epf\.aboveTable\.part[AE]\.(employee|employer)$/;
+		expect(fractions.filter((path) => !rate.test(path))).toEqual([]);
+		// The check would see a fraction: the PCB rates are fractions.
+		expect(fractions).toContain(".years.2026.pcb.table.0.rate");
+	});
+
+	it("gives the age rules the calculator applies as numbers", () => {
+		for (const year of YEARS) {
+			const y = rules.years[year];
+			expect(y.epf.ages).toEqual({ partEFromAge: 60, noneFromAge: 75 });
+			expect(y.socso.ages).toEqual({ secondCategoryFromAge: 60 });
+			expect(y.eis.ages).toEqual({ fromAge: 18, belowAge: 60 });
+		}
+		expect(rules.years[2025].socso.includesLindung24Jam).toBe(false);
+		expect(rules.years[2026].socso.includesLindung24Jam).toBe(true);
+	});
+
+	it("is read with no proposal file in its module graph", async () => {
+		const { files: read } = await loadRules();
+		// The graph is the real one: the law files are in it...
+		expect(read).toContain(join(dataDir, "pcb-spec-2026.json"));
+		expect(read).toContain(join(dataDir, "socso-act4-2026.json"));
+		// ...the proposals aren't.
+		expect(read.filter((file) => /2027/.test(file))).toEqual([]);
+	});
+
+	it("fails the build if the rules module reads a proposal, even through ?pick=", async () => {
+		const fixture = join(repo, "tests/fixtures/rules-reads-proposal.ts");
+		await expect(loadRules(fixture)).rejects.toThrow(
+			/would read a proposal, not law: .*tax-ya2027-proposed\.json \(its status/,
+		);
+		// The same module without the proposal loads: the fixture fails for the proposal alone.
+		await expect(loadRules(RULES_MODULE)).resolves.toBeTruthy();
+	});
+
+	it("tells law from proposals by the data files' own fields, for every file in the folder", () => {
+		const flagged = readdirSync(dataDir)
+			.filter((f) => f.endsWith(".json"))
+			.filter((f) =>
+				notLaw(f, JSON.parse(readFileSync(join(dataDir, f), "utf8"))),
+			);
+		expect(flagged.sort()).toEqual([
+			"pcb-spec-2027-template.json",
+			"tax-ya2027-proposed.json",
+		]);
+	});
+
+	it.each<[string, string, unknown]>([
+		["a template status", "x.json", { status: "unconfirmed-template" }],
+		["a proposed tax status", "x.json", { taxStatus: "proposed" }],
+		["a $comment saying not law", "x.json", { $comment: "YA2030 is NOT law." }],
+		["a spec year after the latest", "x.json", { specYear: 2027 }],
+		[
+			"a year of assessment after the latest",
+			"x.json",
+			{ yearOfAssessment: 2028 },
+		],
+		["a year in the name after the latest", "epf-2027-10.json", {}],
+	])("calls a file not law for %s", (_, file, data) => {
+		expect(notLaw(file, data, 2026)).toBeTruthy();
+	});
+
+	it("calls a confirmed file for the latest year law", () => {
+		expect(
+			notLaw(
+				"pcb-spec-2026.json",
+				{ status: "confirmed", specYear: 2026 },
+				2026,
+			),
+		).toBeNull();
+	});
+
+	it("gives each scheme its name, plain name first, as the Salary screen does", () => {
+		for (const year of YEARS)
+			for (const scheme of schemes)
+				expect(rules.years[year][scheme].name, `${year} ${scheme}`).toBe(
+					TERMS[scheme].title,
+				);
+		expect(rules.years[2026].epf.name).toBe("Employees Provident Fund (EPF)");
+	});
+
+	it("gives the limits the screen's wording names: the SOCSO and EIS ceilings and where EPF rounds up", () => {
+		for (const year of YEARS) {
+			const y = rules.years[year];
+			const facts = yearFacts(year);
+			expect(y.socso.ceiling, `${year} socso`).toBe(facts.socsoCeiling);
+			expect(y.eis.ceiling, `${year} eis`).toBe(facts.eisCeiling);
+			expect(y.epf.aboveTable.above, `${year} epf`).toBe(
+				facts.epfRoundsUpAbove,
+			);
+			expect(y.epf.partA.at(-1)?.to, `${year} partA`).toBe(
+				y.epf.aboveTable.above,
+			);
+			expect(y.epf.partE.at(-1)?.to, `${year} partE`).toBe(
+				y.epf.aboveTable.above,
+			);
+		}
+	});
+
+	it("says when LINDUNG 24 Jam began, only in a year that includes it", () => {
+		expect(rules.years[2026].socso).toMatchObject({
+			includesLindung24Jam: true,
+			lindung24JamFrom: "2026-06-01",
+		});
+		expect(rules.years[2025].socso).not.toHaveProperty("lindung24JamFrom");
+	});
+
+	it("explains how Petawang works out EPF above the tables, and that a payslip may differ", () => {
+		const method = rules.years[2026].epf.aboveTable.method;
+		for (const phrase of [
+			"For a wage above RM\u00a020,000.00, the Third Schedule gives each share as a rate of the wage",
+			"rounds the total up to the next ringgit",
+			"It doesn't say how the total is split.",
+			"rounds the employee's share up to the next ringgit and gives the employer the rest",
+			"employer = total − employee",
+			"So a payslip may differ by up to RM\u00a01.00.",
+		])
+			expect(method).toContain(phrase);
+	});
+
+	it("says PCB is Petawang's estimate, spread evenly, and what LHDN's method does differently", () => {
+		const method = rules.years[2026].pcb.method;
+		for (const phrase of [
+			"Petawang's estimate, for a salary that is the same every month.",
+			"PCB = tax for the year ÷ 12, rounded half up to the sen.",
+			"works the year out again each month",
+			"takes off what has already been deducted",
+			"deducts nothing when the month's amount is under RM\u00a010.00",
+			"rounds up to the next 5 sen",
+			"leaves out the SOCSO and EIS relief",
+			"So a payslip's PCB can differ.",
+		])
+			expect(method).toContain(phrase);
+	});
+});
+
+describe("/rules.schema.json", () => {
+	const validate = (value: unknown) => fromJSONSchema(schema).safeParse(value);
+	const changed = (change: (copy: RulesFile) => void) => {
+		const copy = structuredClone(rules);
+		change(copy);
+		return copy;
+	};
+
+	it("validates /rules.json", () => {
+		const result = validate(rules);
+		expect(result.error?.issues.slice(0, 3)).toBeUndefined();
+		expect(schema.$id).toBe(`${ORIGIN}/rules.schema.json`);
+	});
+
+	it.each<[string, (copy: RulesFile) => void]>([
+		[
+			"a field the schema doesn't describe",
+			(c) => Object.assign(c, { more: 1 }),
+		],
+		[
+			"a field in a band the schema doesn't describe",
+			(c) => Object.assign(c.years[2026].eis.bands[0], { total: 1 }),
+		],
+		[
+			"ringgit instead of sen",
+			(c) => {
+				c.years[2026].eis.ceiling = 6000.5;
+			},
+		],
+		[
+			"no publisher",
+			(c) => {
+				delete (c.years[2025].pcb as Partial<(typeof c.years)[2025]["pcb"]>)
+					.publisher;
+			},
+		],
+		["another unit", (c) => Object.assign(c, { unit: "RM" })],
+		["another licence", (c) => Object.assign(c, { license: "" })],
+		[
+			"a year that isn't four digits",
+			(c) => Object.assign(c.years, { latest: c.years[2026] }),
+		],
+		[
+			"a year with a scheme missing",
+			(c) => {
+				delete (c.years[2026] as Partial<(typeof c.years)[2026]>).eis;
+			},
+		],
+		[
+			"a rate above 1",
+			(c) => {
+				c.years[2026].pcb.table[0].rate = 30;
+			},
+		],
+		[
+			"an unknown tax category",
+			(c) => Object.assign(c.years[2026].pcb.categories, { single: 4 }),
+		],
+		[
+			"a checked date that isn't a real day",
+			(c) => {
+				c.years[2026].eis.checkedOn = "2026-02-29";
+			},
+		],
+		[
+			"a source that isn't https",
+			(c) => {
+				c.years[2026].epf.source.url = "http://x";
+			},
+		],
+		[
+			"an open band's upper limit written as text, not null",
+			(c) =>
+				Object.assign(c.years[2026].eis.bands.at(-1) ?? {}, { upTo: "none" }),
+		],
+	])("rejects %s", (_, change) => {
+		expect(validate(changed(change)).success).toBe(false);
+	});
+});
+
+/** The amounts found by looking `/rules.json` up by hand, as a reader would. */
+function byHand(
+	r: RulesFile,
+	[salary, age, year, status, children, optedOut]: number[],
+) {
+	const y = r.years[year];
+	const inBand = <B extends { above: number; upTo: number | null }>(
+		bands: B[],
+	) =>
+		bands.find(
+			(b) => b.above < salary && (b.upTo === null || salary <= b.upTo),
+		);
+
+	let epf = { employee: 0, employer: 0 };
+	if (salary > y.epf.noneUpTo && age < y.epf.ages.noneFromAge) {
+		const part = age < y.epf.ages.partEFromAge ? "partA" : "partE";
+		const wage = Math.max(salary, y.epf.wageFloor);
+		if (wage <= y.epf.aboveTable.above) {
+			const row = y.epf[part].find((r) => r.from <= wage && wage <= r.to);
+			epf = { employee: row?.employee ?? NaN, employer: row?.employer ?? NaN };
+		} else {
+			const { employee, employer } = y.epf.aboveTable[part];
+			// Whole ringgit, rounded up: rates to basis points, so no step is in floating point.
+			const up = (rate: number) =>
+				Math.ceil((wage * Math.round(rate * 10000)) / 1_000_000) * 100;
+			const total = up(employee + employer);
+			epf = { employee: up(employee), employer: total - up(employee) };
+		}
+	}
+
+	const socsoBand = inBand(y.socso.bands);
+	const cell =
+		age < y.socso.ages.secondCategoryFromAge
+			? socsoBand?.firstCategory
+			: socsoBand?.secondCategory;
+	const socso = {
+		employee:
+			(cell?.employee ?? 0) -
+			(optedOut === 1 && cell && "employeeLindung24Jam" in cell
+				? (cell.employeeLindung24Jam ?? 0)
+				: 0),
+		employer: cell?.employer ?? 0,
+	};
+
+	const eisBand =
+		age >= y.eis.ages.fromAge && age < y.eis.ages.belowAge
+			? inBand(y.eis.bands)
+			: undefined;
+	const eis = {
+		employee: eisBand?.employee ?? 0,
+		employer: eisBand?.employer ?? 0,
+	};
+
+	const category =
+		y.pcb.categories[golden.statuses[status] as keyof typeof y.pcb.categories];
+	const { reliefs } = y.pcb;
+	const kids = category === 1 ? 0 : children;
+	const P =
+		salary * 12 -
+		(Math.min(epf.employee * 12, reliefs.epfUpTo) +
+			reliefs.self +
+			(category === 2 ? reliefs.spouse : 0) +
+			reliefs.perChild * kids);
+	const whole = Math.trunc(P / 100) * 100;
+	const row = y.pcb.table.filter((r) => whole > r.M).at(-1);
+	const tax = row
+		? Math.max(
+				0,
+				Math.floor(((P - row.M) * Math.round(row.rate * 10000)) / 10000) +
+					row.B[`category${category}` as "category1"],
+			)
+		: 0;
+	return [
+		epf.employee,
+		epf.employer,
+		socso.employee,
+		socso.employer,
+		eis.employee,
+		eis.employer,
+		tax,
+		Math.floor((2 * tax + 12) / 24),
+	];
+}
+
+describe("the build's check of /rules.json against its schema", () => {
+	it.each<[string, (copy: RulesFile) => void]>([
+		[
+			"a checked date that isn't a day",
+			(c) => {
+				c.years[2026].epf.checkedOn = "2026-13-45";
+			},
+		],
+		[
+			"a checked date written out",
+			(c) => {
+				c.years[2025].pcb.checkedOn = "24 Oct 2026";
+			},
+		],
+		[
+			"a source that isn't https",
+			(c) => {
+				c.years[2026].socso.source.url = "http://www.perkeso.gov.my/";
+			},
+		],
+	])("fails the build for %s", async (_, change) => {
+		const { module } = await loadRules();
+		const bad = structuredClone(module.rulesFile());
+		change(bad as RulesFile);
+		expect(() =>
+			answerFileContents(PAGES, { ...module, rulesFile: () => bad }),
+		).toThrow(/doesn't match its schema/);
+		// The same path passes the real file.
+		expect(() => answerFileContents(PAGES, module)).not.toThrow();
+	});
+});
+
+describe("the golden cases, looked up in /rules.json by hand", () => {
+	const cases = golden.cases as [number[], number[]][];
+
+	it("checks the cases the issue names, with the statuses it reads", () => {
+		const salaries = new Set(cases.map(([input]) => input[0]));
+		for (const salary of [170000, 500000, 600001, 2000001, 10000000])
+			expect(salaries.has(salary), String(salary)).toBe(true);
+		expect(new Set(cases.map(([input]) => input[3])).size).toBe(
+			golden.statuses.length,
+		);
+		expect(golden.outputs.slice(0, 8)).toEqual([
+			"epfEmployee",
+			"epfEmployer",
+			"socsoEmployee",
+			"socsoEmployer",
+			"eisEmployee",
+			"eisEmployer",
+			"annualTax",
+			"pcb",
+		]);
+	});
+
+	it("give the calculator's EPF, SOCSO, EIS and PCB in every case", () => {
+		const mismatches = cases.flatMap(([input, expected]) => {
+			const found = byHand(rules, input);
+			return found.every((v, i) => v === expected[i])
+				? []
+				: [`${JSON.stringify(input)}: ${found} vs ${expected.slice(0, 8)}`];
+		});
+		expect(mismatches.slice(0, 5)).toEqual([]);
+		expect(cases.length).toBeGreaterThan(4000);
+	});
+});
+
+describe("/llms.txt", () => {
+	const salary = PAGES.find((p) => p.id === "salary") as PageEntry;
+	const page = (more: Partial<PageEntry>): PageEntry => ({
+		...salary,
+		...more,
+	});
+
+	it("starts with the name and the brand's one line, word for word", () => {
+		const oneLine = brandQuote("**One line**");
+		expect(ONE_LINE).toBe(oneLine);
+		expect(files["llms.txt"]).toMatch(
+			new RegExp(`^# Petawang\n\n> ${oneLine.replace(/[.]/g, "\\.")}\n\n`),
+		);
+	});
+
+	it("lists every indexable page of the registry, and the rules file and its schema with the licence", () => {
+		const links = [
+			...files["llms.txt"].matchAll(/^- \[([^\]]+)\]\(([^)]+)\): (.*)$/gm),
+		];
+		expect(links.map((m) => m[2])).toEqual([
+			`${ORIGIN}/salary`,
+			`${ORIGIN}/rules.json`,
+			`${ORIGIN}/rules.schema.json`,
+		]);
+		expect(links[0].slice(1)).toEqual([
+			salary.og.title,
+			`${ORIGIN}/salary`,
+			salary.description,
+		]);
+		expect(links[1][3]).toContain(
+			"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+		);
+		expect(links[1][3]).toContain(
+			'with the attribution "Petawang, finance.alserembani.com".',
+		);
+		expect(files["llms.txt"]).toContain("## Pages\n");
+		expect(files["llms.txt"]).toContain("## Data\n");
+		expect(files["llms.txt"]).toContain("no calculation endpoint");
+	});
+
+	it("from a registry fixture: leaves out pages with no address or with noindex", () => {
+		const text = llmsTxt([
+			page({
+				id: "a",
+				path: "/a",
+				og: { title: "A" },
+				description: "About A.",
+			}),
+			page({ id: "b", path: "/b", og: { title: "B" }, robots: "noindex" }),
+			page({ id: "c", path: undefined, og: { title: "C" } }),
+			page({
+				id: "d",
+				path: "/d",
+				og: { title: "D" },
+				description: "About D.",
+			}),
+		]);
+		const section = text.split("## Pages\n\n")[1].split("\n\n")[0];
+		expect(section).toBe(
+			`- [A](${ORIGIN}/a): About A.\n- [D](${ORIGIN}/d): About D.`,
+		);
+	});
+
+	it("fails rather than list no page", () => {
+		expect(() => llmsTxt([page({ robots: "noindex" })])).toThrow(/no page/);
+	});
+});
+
+describe("both files' wording", () => {
+	/** Every string value in a JSON document. */
+	const strings = (value: unknown): string[] =>
+		typeof value === "string"
+			? [value]
+			: value && typeof value === "object"
+				? Object.values(value).flatMap(strings)
+				: [];
+
+	it.each([
+		["llms.txt", () => [files["llms.txt"]]],
+		["rules.json", () => strings(rules)],
+		["rules.schema.json", () => strings(schema)],
+	])("%s has no word the brand avoids and no 2027", (_, texts) => {
+		for (const text of texts()) {
+			expect(avoidedWords(text), text).toEqual([]);
+			expect(unlawfulYear(text), text).toBe(false);
+		}
+	});
+
+	it("the check finds an avoided word in the same kind of text", () => {
+		expect(avoidedWords(`${files["llms.txt"]} The best rate.`)).toEqual([
+			"best",
+		]);
+	});
+});

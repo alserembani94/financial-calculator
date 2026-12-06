@@ -6,6 +6,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { answerFiles } from "./answer-files.ts";
 import { readHeaders } from "./headers.ts";
 import { jsonPick } from "./json-pick.ts";
 import { reactCompiler } from "./react-compiler.ts";
@@ -48,6 +49,8 @@ const config = defineConfig(({ command }) => {
 				redirects: fileURLToPath(new URL("public/_redirects", import.meta.url)),
 			}),
 			devTitle(),
+			// /rules.json, its schema and /llms.txt (spec #27 §7).
+			answerFiles(),
 		],
 		// The host's headers for every path, so a preview runs under the real policy.
 		preview: {

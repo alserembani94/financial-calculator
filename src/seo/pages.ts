@@ -21,6 +21,11 @@ export const ORIGIN = "https://finance.alserembani.com";
 /** The site's name, as `og:site_name` and the end of every title. */
 export const SITE_NAME = "Petawang";
 
+/** The licence of the rules data and the education text (docs/licence.md): CC BY 4.0. */
+export const LICENSE = "https://creativecommons.org/licenses/by/4.0/";
+/** The attribution CC BY 4.0 asks for: the site name and its host. */
+export const ATTRIBUTION = `${SITE_NAME}, ${new URL(ORIGIN).host}`;
+
 /** The pages' language, matching `I18nProvider locale="en-MY"`. */
 export const LANGUAGE = "en-MY";
 
