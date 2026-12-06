@@ -425,6 +425,10 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		expect(security(asset)).toEqual(EXPECTED);
 		for (const path of [
 			"/salary",
+			"/epf",
+			"/socso",
+			"/eis",
+			"/pcb",
 			"/preferences.js",
 			"/robots.txt",
 			"/sitemap.xml",
@@ -517,7 +521,9 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		const indexable = PAGES.filter((p) => p.path && !p.robots).map(
 			(p) => `${ORIGIN}${p.path}`,
 		);
-		expect(indexable).toEqual([`${ORIGIN}/salary`]);
+		expect(indexable).toEqual(
+			["salary", "epf", "socso", "eis", "pcb"].map((p) => `${ORIGIN}/${p}`),
+		);
 		expect([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])).toEqual(
 			indexable,
 		);
@@ -648,6 +654,43 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		const ld = one(/<script type="application\/ld\+json">(.*?)<\/script>/s);
 		expect(JSON.parse(ld)).toEqual(salary.jsonLd);
 	});
+
+	for (const id of ["epf", "socso", "eis", "pcb"])
+		test(`/${id} answers 200, and its raw HTML, with no JavaScript run, holds its own tags (#38)`, async () => {
+			const page = PAGES.find((p) => p.id === id) as PageEntry;
+			const res = await get(`/${id}`, navigate);
+			expect(res.status).toBe(200);
+			expect(res.headers.get("cache-control")).toBe("no-cache");
+			expect(security(res)).toEqual(EXPECTED);
+			const html = await res.text();
+			const one = (pattern: RegExp) => {
+				const found = [...html.matchAll(new RegExp(pattern, "g"))];
+				expect(found, String(pattern)).toHaveLength(1);
+				return found[0][1];
+			};
+			const meta = (key: string) =>
+				one(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`));
+			expect(html).toContain('<html lang="en-MY">');
+			expect(html).toContain('<div id="app">');
+			expect(one(/<title>([^<]*)<\/title>/)).toBe(page.title);
+			expect(meta("description")).toBe(page.description);
+			expect(one(/<link rel="canonical" href="([^"]*)"/)).toBe(
+				`${ORIGIN}/${id}`,
+			);
+			expect(meta("og:url")).toBe(`${ORIGIN}/${id}`);
+			expect(meta("og:title")).toBe(page.og.title);
+			expect(meta("og:image")).toMatch(
+				new RegExp(`^${ORIGIN}/og/${id}\\.[0-9a-f]{8}\\.png$`),
+			);
+			expect(meta("og:image:alt")).toBe(page.og.alt);
+			expect(html).not.toContain('name="robots"');
+			const ld = JSON.parse(
+				one(/<script type="application\/ld\+json">(.*?)<\/script>/s),
+			);
+			expect(ld).toEqual(page.jsonLd);
+			expect(ld["@graph"][1]["@type"]).toBe("Article");
+			expect(JSON.stringify(ld)).not.toContain("FAQPage");
+		});
 
 	test("/salary.html and /salary/ redirect to /salary, so there is one copy", async () => {
 		for (const path of ["/salary.html", "/salary/"]) {

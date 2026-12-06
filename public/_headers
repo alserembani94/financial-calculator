@@ -47,6 +47,15 @@
   Cache-Control: no-cache
 /salary
   Cache-Control: no-cache
+# The education pages (#38).
+/epf
+  Cache-Control: no-cache
+/socso
+  Cache-Control: no-cache
+/eis
+  Cache-Control: no-cache
+/pcb
+  Cache-Control: no-cache
 /preferences.js
   Cache-Control: no-cache
 # Generated at build (#32): always checked, so a new page is seen at once.

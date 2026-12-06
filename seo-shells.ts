@@ -307,7 +307,7 @@ export function checkPublicDir(publicDir: string): void {
  * Writes one HTML shell per page in the registry (src/seo/pages.ts), each with that page's head
  * tags and share card (`writeCards`), so a crawler or a link preview reads them without running
  * JavaScript (spec #27 §6.2).
- * The body stays the empty `#app`; the app itself adds no head tags.
+ * The body stays the empty `#app`; the app itself sets only the title, on navigation (#38).
  *
  * Also writes `robots.txt` (from `ORIGIN`) and `sitemap.xml` (from the registry) (#32), and the
  * icons and the manifest (`writeIcons`, #34).

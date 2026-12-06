@@ -13,6 +13,7 @@ import {
 	EPF_PART_A,
 	EPF_PART_E,
 	LINDUNG_24_JAM_FROM,
+	LINDUNG_24_JAM_OPT_OUT_CLOSED,
 	YEARS,
 } from "../breakdown/data";
 import type { Sen } from "../breakdown/money";
@@ -24,6 +25,7 @@ import {
 	EPF_FORMULA_BP,
 	EPF_NONE_UP_TO,
 	EPF_STOPS_AT_AGE,
+	SOCSO_SECOND_CATEGORY_IF_JOINED_FROM_AGE,
 } from "../breakdown/rules";
 import {
 	EPF_SOURCE,
@@ -110,9 +112,15 @@ function yearRules(year: Year) {
 		socso: {
 			name: SCHEME_NAMES.socso,
 			...published(PERKESO_SOURCE),
-			ages: { secondCategoryFromAge: AGE_60 },
+			ages: {
+				secondCategoryFromAge: AGE_60,
+				secondCategoryIfJoinedFromAge: SOCSO_SECOND_CATEGORY_IF_JOINED_FROM_AGE,
+			},
 			includesLindung24Jam: lindung,
-			...(lindung && { lindung24JamFrom: LINDUNG_24_JAM_FROM }),
+			...(lindung && {
+				lindung24JamFrom: LINDUNG_24_JAM_FROM,
+				lindung24JamOptOutClosed: LINDUNG_24_JAM_OPT_OUT_CLOSED,
+			}),
 			ceiling: cfg.socsoCeiling,
 			bands: cfg.socso.map((b) => ({
 				above: b.above,
@@ -316,10 +324,18 @@ export const RULES_SCHEMA = {
 							description:
 								"The second category applies from this age, the first below it.",
 						},
+						secondCategoryIfJoinedFromAge: {
+							type: "integer",
+							description:
+								"The second category also applies to someone who first joined SOCSO at this age or older, with no contribution payable before it. The calculator doesn't ask when someone joined, so it uses the first category below secondCategoryFromAge.",
+						},
 					}),
 					includesLindung24Jam: { type: "boolean" },
 					lindung24JamFrom: day(
 						"The day LINDUNG 24 Jam began. Only in years that include it. The calculator counts it for every month of that year.",
+					),
+					lindung24JamOptOutClosed: day(
+						"The last day local employees could opt out of LINDUNG 24 Jam. Only in years that include it. The calculator counts it unless the person turns it off.",
 					),
 					ceiling: money("Contributions stop rising above this wage."),
 					bands: {
@@ -335,7 +351,7 @@ export const RULES_SCHEMA = {
 					},
 				},
 				"SOCSO, the Employees' Social Security Act 1969 (Act 4), Third Schedule.",
-				["lindung24JamFrom"],
+				["lindung24JamFrom", "lindung24JamOptOutClosed"],
 			),
 			eis: object(
 				{

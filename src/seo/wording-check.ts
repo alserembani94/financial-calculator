@@ -30,9 +30,18 @@ export function avoidedWords(text: string): string[] {
 	);
 }
 
-/** Whether "2027" appears anywhere but next to "not law" or "not yet law". */
+/**
+ * Whether "2027" appears anywhere but next to "not law" or "not yet law": within 40 characters
+ * before or after it, in the same sentence. Each "2027" is checked on its own, so one label can
+ * cover a year on each side of it ("Proposed in Budget 2027, not yet law Budget 2027 would…").
+ */
 export function unlawfulYear(text: string): boolean {
-	const labelled =
-		/2027[^.]{0,40}not (?:yet )?law\b|not (?:yet )?law\b[^.]{0,40}2027/gi;
-	return /2027/.test(text.replace(labelled, ""));
+	return [...text.matchAll(/2027/g)].some(({ index }) => {
+		const before = text.slice(Math.max(0, index - 60), index);
+		const after = text.slice(index + 4, index + 64);
+		return !(
+			/not (?:yet )?law\b[^.]{0,40}$/i.test(before) ||
+			/^[^.]{0,40}not (?:yet )?law\b/i.test(after)
+		);
+	});
 }

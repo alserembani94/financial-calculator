@@ -3,16 +3,20 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { build, type Rollup } from "vite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { fromJSONSchema } from "zod";
 import {
 	answerFileContents,
 	answerFiles,
+	lawOnlyBundle,
 	llmsTxt,
 	loadRules,
 	notLaw,
+	proposalsAmong,
 	RULES_MODULE,
 } from "../answer-files.ts";
+import { jsonPick } from "../json-pick.ts";
 import { yearFacts } from "../src/breakdown/index.ts";
 import { sources } from "../src/breakdown/sources.ts";
 import { YEARS } from "../src/breakdown/years.ts";
@@ -154,7 +158,10 @@ describe("/rules.json", () => {
 		for (const year of YEARS) {
 			const y = rules.years[year];
 			expect(y.epf.ages).toEqual({ partEFromAge: 60, noneFromAge: 75 });
-			expect(y.socso.ages).toEqual({ secondCategoryFromAge: 60 });
+			expect(y.socso.ages).toEqual({
+				secondCategoryFromAge: 60,
+				secondCategoryIfJoinedFromAge: 55,
+			});
 			expect(y.eis.ages).toEqual({ fromAge: 18, belowAge: 60 });
 		}
 		expect(rules.years[2025].socso.includesLindung24Jam).toBe(false);
@@ -243,12 +250,16 @@ describe("/rules.json", () => {
 		}
 	});
 
-	it("says when LINDUNG 24 Jam began, only in a year that includes it", () => {
+	it("says when LINDUNG 24 Jam began and when its opt-out closed, only in a year that includes it", () => {
 		expect(rules.years[2026].socso).toMatchObject({
 			includesLindung24Jam: true,
 			lindung24JamFrom: "2026-06-01",
+			lindung24JamOptOutClosed: "2026-08-31",
 		});
 		expect(rules.years[2025].socso).not.toHaveProperty("lindung24JamFrom");
+		expect(rules.years[2025].socso).not.toHaveProperty(
+			"lindung24JamOptOutClosed",
+		);
 	});
 
 	it("explains how Petawang works out EPF above the tables, and that a payslip may differ", () => {
@@ -277,6 +288,57 @@ describe("/rules.json", () => {
 			"So a payslip's PCB can differ.",
 		])
 			expect(method).toContain(phrase);
+	});
+});
+
+describe("the build's check that no script holds a proposal (QA11-2)", () => {
+	const fixtures = join(repo, "tests/fixtures/bundle");
+	/** Builds one fixture as the app's build would, with the check, writing nothing. */
+	const bundle = (entry: string) =>
+		build({
+			configFile: false,
+			root: repo,
+			logLevel: "silent",
+			plugins: [jsonPick(repo), lawOnlyBundle()],
+			build: {
+				write: false,
+				lib: { entry: join(fixtures, entry), formats: ["es"] },
+			},
+		});
+
+	it("fails a build whose script imports a proposal, by name or through ?pick=", async () => {
+		for (const entry of ["imports-proposal.ts", "picks-proposal.ts"])
+			await expect(bundle(entry), entry).rejects.toThrow(
+				/law-only-bundle: the app's scripts would hold a proposal, not law: .*tax-ya2027-proposed\.json \(its status/,
+			);
+	}, 30_000);
+
+	it("lets a build that imports only law through, so the failure is the proposal's alone", async () => {
+		const output = (await bundle("imports-law.ts")) as Rollup.RollupOutput[];
+		const ids = output.flatMap((o) =>
+			o.output.flatMap((c) => (c.type === "chunk" ? c.moduleIds : [])),
+		);
+		// The law file was in the checked bundle: the check ran on a data file and passed it.
+		expect(ids).toContain(join(dataDir, "pcb-spec-2026.json"));
+	}, 30_000);
+
+	it("checks a module by its file, whatever query or prefix its id carries", () => {
+		const proposal = join(dataDir, "tax-ya2027-proposed.json");
+		for (const id of [
+			proposal,
+			`${proposal}?pick=rebates`,
+			`\0${proposal}?commonjs-proxy`,
+		])
+			expect(proposalsAmong([id]), id).toEqual([
+				expect.stringMatching(/tax-ya2027-proposed\.json \(its status/),
+			]);
+		expect(
+			proposalsAmong([
+				join(dataDir, "pcb-spec-2026.json"),
+				`${join(dataDir, "socso-act4-2026.json")}?pick=phases.0`,
+				join(repo, "src/education/wording.ts"),
+			]),
+		).toEqual([]);
 	});
 });
 
@@ -531,6 +593,7 @@ describe("/llms.txt", () => {
 		];
 		expect(links.map((m) => m[2])).toEqual([
 			`${ORIGIN}/salary`,
+			...["epf", "socso", "eis", "pcb"].map((id) => `${ORIGIN}/${id}`),
 			`${ORIGIN}/rules.json`,
 			`${ORIGIN}/rules.schema.json`,
 		]);
@@ -539,10 +602,20 @@ describe("/llms.txt", () => {
 			`${ORIGIN}/salary`,
 			salary.description,
 		]);
-		expect(links[1][3]).toContain(
+		// The education pages (#38), each with its own title and description.
+		for (const [i, id] of ["epf", "socso", "eis", "pcb"].entries()) {
+			const entry = PAGES.find((p) => p.id === id) as PageEntry;
+			expect(links[i + 1].slice(1)).toEqual([
+				entry.og.title,
+				`${ORIGIN}/${id}`,
+				entry.description,
+			]);
+		}
+		const data = links[links.length - 2];
+		expect(data[3]).toContain(
 			"CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
 		);
-		expect(links[1][3]).toContain(
+		expect(data[3]).toContain(
 			'with the attribution "Petawang, finance.alserembani.com".',
 		);
 		expect(files["llms.txt"]).toContain("## Pages\n");

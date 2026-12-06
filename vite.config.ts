@@ -6,7 +6,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import { answerFiles } from "./answer-files.ts";
+import { answerFiles, lawOnlyBundle } from "./answer-files.ts";
 import { readHeaders } from "./headers.ts";
 import { jsonPick } from "./json-pick.ts";
 import { reactCompiler } from "./react-compiler.ts";
@@ -52,6 +52,8 @@ const config = defineConfig(({ command }) => {
 			devTitle(),
 			// /rules.json, its schema and /llms.txt (spec #27 §7).
 			answerFiles(),
+			// No research data file that isn't law in any script the browser gets.
+			lawOnlyBundle(),
 		],
 		// The host's headers for every path, so a preview runs under the real policy.
 		preview: {

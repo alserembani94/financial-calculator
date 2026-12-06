@@ -144,6 +144,8 @@ Agreed with the owner, following the scope stages in the brief. The first iterat
 | Savings and investments | Balances, contributions and projections |
 | Your map | All the measures and their signals in one place, with no overall rating |
 
+Education pages (`/epf`, `/socso`, `/eis`, `/pcb`) aren't sections. Each explains one scheme from its published rules, and they're reached from the footer's "How each deduction works" line and from each other, never from a navigation bar.
+
 "Your map" ties the overview back to the name. Its one rule: it lists each measure's own signal and never adds them up.
 
 ## Visual direction

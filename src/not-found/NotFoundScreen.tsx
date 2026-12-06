@@ -23,7 +23,7 @@ export function NotFoundScreen() {
 				<h1 className="font-display text-title-lg">{NOT_FOUND.heading}</h1>
 				<p className="text-body text-content-secondary">{NOT_FOUND.message}</p>
 				{/* A whole page load, so the Salary page arrives with its own shell: its title and
-				    canonical, not this page's (the app sets no head tags, #27 §6.2). */}
+				    canonical, not this page's (the app sets only the title, #27 §6.2). */}
 				<Link href="/salary" routerOptions={{ reloadDocument: true }}>
 					{NOT_FOUND.link}
 				</Link>

@@ -29,6 +29,12 @@ export const CATEGORY: Record<MaritalStatus, 1 | 2 | 3> = {
 export const EIS_FROM_AGE = 18;
 /** From this age: no employee EPF (employer 4%), SOCSO employment injury only, no EIS. */
 export const AGE_60 = 60;
+/**
+ * SOCSO's second category also covers someone who first joined at this age or older, with no
+ * contribution payable before it (Act 4, First Schedule; docs/research/socso.md §2.2). The
+ * calculator doesn't ask when someone joined, so it uses the first category below AGE_60.
+ */
+export const SOCSO_SECOND_CATEGORY_IF_JOINED_FROM_AGE = 55;
 /** EPF stops entirely at this age. */
 export const EPF_STOPS_AT_AGE = 75;
 

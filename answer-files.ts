@@ -146,6 +146,49 @@ export function answerFileContents(
 }
 
 /**
+ * The research data files among a bundle's modules that aren't law (`notLaw`), each with the
+ * reason. A module id may carry a query (`?pick=`, Vite's own); the file is checked whole, as
+ * `loadRules` does. `dataDir` is a parameter for the tests' fixtures.
+ */
+export function proposalsAmong(
+	moduleIds: Iterable<string>,
+	dataDir: string = DATA_DIR,
+): string[] {
+	const files = new Set<string>();
+	for (const id of moduleIds) {
+		const file = id.replace(/^\0/, "").split("?")[0];
+		if (file.startsWith(dataDir) && file.endsWith(".json")) files.add(file);
+	}
+	return [...files].sort().flatMap((file) => {
+		const why = notLaw(file, JSON.parse(readFileSync(file, "utf8")));
+		return why ? [`${file} (${why})`] : [];
+	});
+}
+
+/**
+ * Fails the build if any script the browser gets holds a research data file that isn't law
+ * (CLAUDE.md: nothing that isn't law in a figure; QA11-2). It reads every module of every chunk
+ * in the client bundle, so a proposal imported by any page, not only by the rules module, is
+ * caught. The showcase isn't in a production build (vite.config.ts), so it isn't checked.
+ */
+export function lawOnlyBundle(dataDir: string = DATA_DIR): Plugin {
+	return {
+		name: "law-only-bundle",
+		apply: "build",
+		generateBundle(_, bundle) {
+			const ids = Object.values(bundle).flatMap((output) =>
+				output.type === "chunk" ? output.moduleIds : [],
+			);
+			const proposals = proposalsAmong(ids, dataDir);
+			if (proposals.length > 0)
+				this.error(
+					`law-only-bundle: the app's scripts would hold a proposal, not law: ${proposals.join(", ")}`,
+				);
+		},
+	};
+}
+
+/**
  * Writes `/rules.json`, `/rules.schema.json` and `/llms.txt` into the build (spec #27 §7, #37).
  * In `generateBundle`: a failed check throws there and fails the build before Vite writes the
  * bundle (scripts, styles, pages and these files). By then Vite has already emptied dist/ and

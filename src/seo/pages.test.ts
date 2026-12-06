@@ -13,6 +13,7 @@ import {
 	pagesFor,
 	SAFE_PATH,
 } from "./pages";
+import { OG_TITLES, titleFor } from "./titles";
 import { avoidedWords, unlawfulYear } from "./wording-check";
 
 /** Every string a page shows people or machines: its fields, its card and its JSON-LD. */
@@ -131,7 +132,15 @@ describe("the wording checks themselves", () => {
 		expect(unlawfulYear("Proposed in Budget 2027, not yet law.")).toBe(false);
 		expect(unlawfulYear("Budget 2027 proposals, not law yet.")).toBe(false);
 		expect(unlawfulYear("Not law yet: the 2027 rates.")).toBe(false);
+		expect(
+			unlawfulYear(
+				"Proposed in Budget 2027, not yet law Budget 2027 would raise the relief.",
+			),
+		).toBe(false);
 		expect(unlawfulYear("Using 2027 rules.")).toBe(true);
+		expect(
+			unlawfulYear("Proposed in Budget 2027, not yet law. Using 2027 rules."),
+		).toBe(true);
 		expect(unlawfulYear("2027 rates are not lawful.")).toBe(true);
 	});
 });
@@ -145,8 +154,19 @@ describe("the year", () => {
 
 	it("changes every string that names it, and no other", () => {
 		const later = LATEST_YEAR + 100;
-		const now = JSON.stringify([pagesFor(LATEST_YEAR), DEFAULT_CARD]);
-		const then = JSON.stringify([pagesFor(later), DEFAULT_CARD]);
+		// Days are days, not the rules' year, and an Article's sources are the year's own (#38's
+		// tests check them against the page). Only those keys are left out, and only where they
+		// are: an entry's own dateModified, and an Article node's dates and citations.
+		const yearVarying = (holder: Record<string, unknown>, key: string) =>
+			holder["@type"] === "Article"
+				? ["dateModified", "datePublished", "citation"].includes(key)
+				: "file" in holder && key === "dateModified";
+		const text = (year: number) =>
+			JSON.stringify([pagesFor(year), DEFAULT_CARD], function (key, value) {
+				return yearVarying(this, key) ? undefined : value;
+			});
+		const now = text(LATEST_YEAR);
+		const then = text(later);
 		expect(now).toContain(String(LATEST_YEAR));
 		expect(now.replaceAll(String(LATEST_YEAR), String(later))).toBe(then);
 	});
@@ -262,5 +282,30 @@ describe("the origin", () => {
 		};
 		walk(SRC);
 		expect(found).toEqual(["seo/pages.ts"]);
+	});
+});
+
+describe("the titles the client sets (titles.ts, CR11-5)", () => {
+	it("are the registry's titles, for every page with an address and for the not-found page", () => {
+		for (const entry of PAGES)
+			if (entry.path !== undefined)
+				expect(titleFor(entry.path, entry.path), entry.id).toBe(entry.title);
+		const notFound = PAGES.find((e) => e.id === "not-found");
+		expect(titleFor("/no-such-page", "__root__")).toBe(notFound?.title);
+	});
+
+	it("cover exactly the registry's pages, so a new page can't be left without one", () => {
+		expect(Object.keys(OG_TITLES).sort()).toEqual(
+			PAGES.map((e) => e.id).sort(),
+		);
+		for (const entry of PAGES)
+			expect(entry.og.title, entry.id).toBe(
+				OG_TITLES[entry.id as keyof typeof OG_TITLES],
+			);
+	});
+
+	it("import nothing, so the app's entry chunk doesn't carry the registry", () => {
+		const source = readFileSync(join(import.meta.dirname, "titles.ts"), "utf8");
+		expect(source).not.toMatch(/^\s*import\b/m);
 	});
 });

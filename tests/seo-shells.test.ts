@@ -70,6 +70,8 @@ const HOSTILE_IMAGE: CardImage = {
 };
 
 const byId = (id: string) => PAGES.find((p) => p.id === id) as PageEntry;
+/** Every registry address: the routes a build with no problems has (/ is redirected). */
+const PATHS = PAGES.flatMap((p) => (p.path ? [p.path] : []));
 const count = (html: string, pattern: RegExp) =>
 	(html.match(new RegExp(pattern, "g")) ?? []).length;
 /** The text of every JSON-LD block. */
@@ -323,7 +325,14 @@ describe("sitemap.xml", () => {
 		...more,
 	});
 
-	it("lists the real registry's one indexable page, /salary, in the 0.9 namespace", () => {
+	it("lists the real registry's indexable pages, the education pages with their lastmod, in the 0.9 namespace", () => {
+		const education = (name: string) => [
+			"  <url>",
+			`    <loc>${ORIGIN}/${name}</loc>`,
+			`    <lastmod>${byId(name).dateModified}</lastmod>`,
+			"  </url>",
+		];
+		expect(byId("epf").dateModified).toBe("2026-12-06");
 		expect(sitemapXml(PAGES)).toBe(
 			[
 				'<?xml version="1.0" encoding="UTF-8"?>',
@@ -331,6 +340,10 @@ describe("sitemap.xml", () => {
 				"  <url>",
 				`    <loc>${ORIGIN}/salary</loc>`,
 				"  </url>",
+				...education("epf"),
+				...education("socso"),
+				...education("eis"),
+				...education("pcb"),
 				"</urlset>",
 				"",
 			].join("\n"),
@@ -455,10 +468,10 @@ describe("the route check", () => {
 	});
 
 	it("finds a route with no entry, unless _redirects sends it elsewhere", () => {
-		expect(routeProblems(["/", "/salary", "/about"], PAGES, ["/"])).toEqual([
+		expect(routeProblems(["/", ...PATHS, "/about"], PAGES, ["/"])).toEqual([
 			"the route /about has no registry entry, so a visit to it is a 404",
 		]);
-		expect(routeProblems(["/", "/salary"], PAGES, [])).toEqual([
+		expect(routeProblems(["/", ...PATHS], PAGES, [])).toEqual([
 			"the route / has no registry entry, so a visit to it is a 404",
 		]);
 	});
@@ -470,9 +483,9 @@ describe("the route check", () => {
 			{ ...PAGES[0], id: "guides", path: "/guides", file: "guides.html" },
 		];
 		expect(
-			routeProblems(["/", "/guides", "/salary", "/guides/"], pages, ["/"]),
+			routeProblems(["/", "/guides", ...PATHS, "/guides/"], pages, ["/"]),
 		).toEqual([]);
-		expect(routeProblems(["/", "/salary", "/about/"], PAGES, ["/"])).toEqual([
+		expect(routeProblems(["/", ...PATHS, "/about/"], PAGES, ["/"])).toEqual([
 			"the route /about has no registry entry, so a visit to it is a 404",
 		]);
 	});
@@ -481,15 +494,16 @@ describe("the route check", () => {
 		const pages = PAGES.map((p) =>
 			p.id === "salary" ? { ...p, file: "salary-page.html" } : p,
 		);
-		expect(routeProblems(["/", "/salary"], pages, ["/"])).toEqual([
+		expect(routeProblems(["/", ...PATHS], pages, ["/"])).toEqual([
 			"the registry entry for /salary is written to salary-page.html, not salary.html, so a visit to it is a 404",
 		]);
 	});
 
 	it("finds an entry with no route", () => {
-		expect(routeProblems(["/"], PAGES, ["/"])).toEqual([
-			"the registry entry for /salary has no route",
-		]);
+		expect(routeProblems(["/"], PAGES, ["/"])).toEqual(
+			PATHS.map((path) => `the registry entry for ${path} has no route`),
+		);
+		expect(PATHS).toEqual(["/salary", "/epf", "/socso", "/eis", "/pcb"]);
 	});
 });
 
@@ -507,7 +521,7 @@ describe("the plugin", () => {
 			publicDir: join(dir, "public"),
 		};
 		mkdirSync(sources.publicDir);
-		writeFileSync(sources.routeTree, routeTree("/", "/salary"));
+		writeFileSync(sources.routeTree, routeTree("/", ...PATHS));
 		writeFileSync(sources.redirects, REDIRECTS);
 		mkdirSync(join(dir, "dist"));
 		writeFileSync(join(dir, "dist", "index.html"), TEMPLATE);
@@ -529,10 +543,11 @@ describe("the plugin", () => {
 		await write(built, PAGES, out());
 		// One card per page with its own strings, plus the site default, named by their bytes.
 		const cards = readdirSync(join(out(), "og")).sort();
-		expect(cards).toEqual([
-			expect.stringMatching(/^default\.[0-9a-f]{8}\.png$/),
-			expect.stringMatching(/^salary\.[0-9a-f]{8}\.png$/),
-		]);
+		expect(cards).toEqual(
+			["default", "eis", "epf", "pcb", "salary", "socso"].map((id) =>
+				expect.stringMatching(new RegExp(`^${id}\\.[0-9a-f]{8}\\.png$`)),
+			),
+		);
 		for (const name of cards) {
 			const hash = createHash("sha256")
 				.update(readFileSync(join(out(), "og", name)))
@@ -542,10 +557,10 @@ describe("the plugin", () => {
 		const card = (prefix: string) =>
 			`${ORIGIN}/og/${cards.find((c) => c.startsWith(prefix))}`;
 		for (const page of PAGES) {
-			const own = page.id === "salary";
+			const own = page.id !== "not-found";
 			expect(readFileSync(join(out(), page.file), "utf8")).toBe(
 				shell(TEMPLATE, page, {
-					url: card(own ? "salary." : "default."),
+					url: card(own ? `${page.id}.` : "default."),
 					alt: cardFor(page).alt,
 				}),
 			);
@@ -599,7 +614,7 @@ describe("the plugin", () => {
 	});
 
 	it("fails the build before Vite writes anything when a route has no entry", async () => {
-		writeFileSync(sources.routeTree, routeTree("/", "/salary", "/about"));
+		writeFileSync(sources.routeTree, routeTree("/", ...PATHS, "/about"));
 		expect(() => (seoShells(sources).generateBundle as () => void)()).toThrow(
 			"seo-shells: the route /about has no registry entry, so a visit to it is a 404",
 		);

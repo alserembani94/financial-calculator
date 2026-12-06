@@ -1,7 +1,13 @@
-import { createRootRoute, Outlet, useRouter } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
+import {
+	createRootRoute,
+	Outlet,
+	useRouter,
+	useRouterState,
+} from "@tanstack/react-router";
+import { lazy, Suspense, useEffect } from "react";
 import { I18nProvider, RouterProvider } from "react-aria-components";
 import { NotFoundScreen } from "#/not-found/NotFoundScreen";
+import { titleFor } from "#/seo/titles";
 
 import "../fonts";
 import "../styles.css";
@@ -17,6 +23,24 @@ export const Route = createRootRoute({
 
 function RootComponent() {
 	const router = useRouter();
+	// The registry's title for the page now shown, so an in-app navigation changes the tab's title
+	// as a page load would (spec #27 §6.2). Nothing else in the head is set by the client.
+	// While a navigation is pending, the router has already set the new location but still holds
+	// the old page's matches (router-core's load-client.js sets status "pending" with the location,
+	// and "idle" only after the new matches are committed). Comparing the two then would give the
+	// not-found title for a moment, so the title waits until the router is idle (QA11-1).
+	const title = useRouterState({
+		select: (s) =>
+			s.status === "pending"
+				? undefined
+				: titleFor(
+						s.location.pathname,
+						s.matches[s.matches.length - 1]?.routeId,
+					),
+	});
+	useEffect(() => {
+		if (title !== undefined) document.title = title;
+	}, [title]);
 	return (
 		<>
 			{/* React Aria links navigate through TanStack Router, without a page reload unless a
