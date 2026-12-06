@@ -9,6 +9,7 @@ import { defineConfig } from "vite";
 import { readHeaders } from "./headers.ts";
 import { jsonPick } from "./json-pick.ts";
 import { reactCompiler } from "./react-compiler.ts";
+import { devTitle, seoShells } from "./seo-shells.ts";
 
 /**
  * A production build's route tree, without the showcase (#18). It's written to
@@ -41,6 +42,9 @@ const config = defineConfig(({ command }) => {
 				}),
 			}),
 			viteReact({ compiler: reactCompiler }),
+			// One HTML shell per page, with its head tags (spec #27 §6.2).
+			seoShells(),
+			devTitle(),
 		],
 		// The host's headers for every path, so a preview runs under the real policy.
 		preview: {

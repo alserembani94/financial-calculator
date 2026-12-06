@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { type APIRequestContext, request } from "@playwright/test";
 import { readHeaders } from "../headers";
+import { ORIGIN, PAGES, type PageEntry } from "../src/seo/pages";
 import { expect, test } from "./fixtures";
 import { pick, SALARY_KEY } from "./page";
 
@@ -43,6 +44,14 @@ const EXPECTED: Record<string, string> = {
 	"Strict-Transport-Security": "max-age=31536000",
 };
 const rules = readHeaders(join(dist, "_headers"));
+/** Every HTML file the build writes: each page's shell, and index.html from the not-found page. */
+const SHELLS: PageEntry[] = [
+	...PAGES,
+	{
+		...(PAGES.find((p) => p.id === "not-found") as PageEntry),
+		file: "index.html",
+	},
+];
 const all = rules.find((r) => r.path === "/*")?.headers ?? {};
 const csp = all["Content-Security-Policy"] ?? "";
 const directive = (name: string) =>
@@ -93,12 +102,42 @@ test.describe("dist/", () => {
 			expect(Object.keys(rule.headers), rule.path).toEqual(["Cache-Control"]);
 	});
 
-	test("index.html has no inline script or style, so script-src needs no hash", () => {
-		const html = readFileSync(join(dist, "index.html"), "utf8");
-		// A src attribute, not one that merely ends in "src" such as data-src (SEC5-7).
-		expect(html).not.toMatch(/<script(?![^>]*\ssrc=)[^>]*>/);
-		expect(html).not.toMatch(/<style\b|\sstyle=/);
-		expect(html).toContain('<script src="/preferences.js"></script>');
+	test("no page shell has an inline script or style, so script-src needs no hash", () => {
+		// Each page's shell (#30), and index.html, the single-page fallback until #31.
+		for (const page of SHELLS) {
+			const html = readFileSync(join(dist, page.file), "utf8");
+			// The one inline block allowed is JSON-LD: data, never run, so script-src doesn't
+			// apply to it. Any other <script>, in any case, needs a src attribute of its own, not
+			// "src" inside another attribute's value or a name such as data-src (SEC5-7).
+			const inline = [...html.matchAll(/<script\b([^>]*)>/gi)]
+				.filter(
+					([, attrs]) =>
+						!/\ssrc\s*=/i.test(attrs.replace(/"[^"]*"|'[^']*'/g, '""')),
+				)
+				.map(([tag]) => tag)
+				.filter((tag) => tag !== '<script type="application/ld+json">');
+			expect(inline, page.file).toEqual([]);
+			expect(
+				(html.match(/<script type="application\/ld\+json">/g) ?? []).length,
+				page.file,
+			).toBe(page.jsonLd ? 1 : 0);
+			expect(html, page.file).not.toMatch(/<style\b|\sstyle=/);
+			expect(html, page.file).toContain(
+				'<script src="/preferences.js"></script>',
+			);
+		}
+	});
+
+	test("writes each page's shell with one title, one description and its canonical", () => {
+		for (const page of SHELLS) {
+			const html = readFileSync(join(dist, page.file), "utf8");
+			const count = (pattern: RegExp) =>
+				(html.match(new RegExp(pattern, "gi")) ?? []).length;
+			expect(count(/<title[\s>]/), page.file).toBe(1);
+			expect(html, page.file).toContain(`<title>${page.title}</title>`);
+			expect(count(/name="description"/), page.file).toBe(1);
+			expect(count(/rel="canonical"/), page.file).toBe(page.path ? 1 : 0);
+		}
 	});
 
 	test("has no devtools and no showcase code", () => {
@@ -294,6 +333,58 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			expect(await res.text()).toContain('<div id="app">');
 			expect(res.headers.get("cache-control")).toBe("no-cache");
 			expect(security(res)).toEqual(EXPECTED);
+		}
+	});
+
+	test("/salary's raw HTML, with no JavaScript run, holds every head tag (#30)", async () => {
+		const salary = PAGES.find((p) => p.id === "salary") as PageEntry;
+		const html = await (await get("/salary", navigate)).text();
+		const one = (pattern: RegExp) => {
+			const found = [...html.matchAll(new RegExp(pattern, "g"))];
+			expect(found, String(pattern)).toHaveLength(1);
+			return found[0][1];
+		};
+		const meta = (key: string) =>
+			one(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`));
+		expect(html).toContain('<html lang="en-MY">');
+		expect(one(/<title>([^<]*)<\/title>/)).toBe(salary.title);
+		expect(meta("description")).toBe(salary.description);
+		expect(one(/<link rel="canonical" href="([^"]*)"/)).toBe(
+			`${ORIGIN}/salary`,
+		);
+		expect(meta("og:url")).toBe(`${ORIGIN}/salary`);
+		expect(meta("og:type")).toBe("website");
+		expect(meta("og:title")).toBe(salary.og.title);
+		expect(meta("og:description")).toBe(salary.description);
+		expect(html).toContain(
+			'<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f6f1" />',
+		);
+		expect(html).toContain(
+			'<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1a20" />',
+		);
+		expect(meta("og:site_name")).toBe("Petawang");
+		expect(meta("twitter:card")).toBe("summary_large_image");
+		expect(html).not.toContain('name="robots"');
+		const ld = one(/<script type="application\/ld\+json">(.*?)<\/script>/s);
+		expect(JSON.parse(ld)).toEqual(salary.jsonLd);
+	});
+
+	test("/salary.html and /salary/ redirect to /salary, so there is one copy", async () => {
+		for (const path of ["/salary.html", "/salary/"]) {
+			const res = await get(path, navigate);
+			expect([301, 307, 308], path).toContain(res.status);
+			expect(res.headers.get("location"), path).toBe("/salary");
+		}
+	});
+
+	test("an unknown address, or /salary in other letter case, gets the not-found shell", async () => {
+		// Only /salary carries the canonical: other spellings are never a second Salary page.
+		for (const path of ["/no-such-page", "/Salary", "/SALARY"]) {
+			const html = await (await get(path, navigate)).text();
+			expect(html, path).toContain('<meta name="robots" content="noindex" />');
+			expect(html, path).not.toContain('rel="canonical"');
+			expect(html, path).not.toContain("og:url");
+			expect(html, path).not.toContain("application/ld+json");
 		}
 	});
 

@@ -16,6 +16,10 @@
 # No Trusted Types: React Aria clears its screen-reader announcer with innerHTML,
 # which they block, and that takes the screen down (QA5-4; ADR-0006).
 #
+# JSON-LD: each page's shell has one <script type="application/ld+json"> block
+# (#30). It is data and never runs, so script-src doesn't apply to it;
+# e2e/headers.spec.ts allows that type only.
+#
 # style-src hashes: the two <style> blocks React Aria injects (press handling,
 # and scroll locking under a modal on iOS). Static hosting has no per-request
 # nonce. e2e/headers.spec.ts fails if they drift from what React Aria writes.

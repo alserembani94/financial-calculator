@@ -90,6 +90,8 @@ describe("the page registry", () => {
 		// A path joins the origin, and a file is written under dist/ (#30).
 		if (entry.path !== undefined) expect(entry.path).toMatch(/^\/[a-z0-9/-]*$/);
 		expect(entry.file).toMatch(/^[a-z0-9-]+\.html$/);
+		// The build writes index.html itself, from the not-found entry (seo-shells.ts).
+		expect(entry.file).not.toBe("index.html");
 	});
 
 	it.each(

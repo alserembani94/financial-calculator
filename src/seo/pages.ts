@@ -12,7 +12,8 @@
  *   name and line length, the words `docs/brand.md` avoids, and the shape of paths and files.
  */
 
-import { LATEST_YEAR } from "#/breakdown";
+// A relative path, not `#/breakdown`: the build config reads this file too (seo-shells.ts).
+import { LATEST_YEAR } from "../breakdown/years";
 
 /** The site's origin, the only place it is written. */
 export const ORIGIN = "https://finance.alserembani.com";

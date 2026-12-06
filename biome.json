@@ -15,6 +15,7 @@
 			"**/vitest.config.ts",
 			"**/react-compiler.ts",
 			"**/json-pick.ts",
+			"**/seo-shells.ts",
 			"**/headers.ts",
 			"**/public/**/*.js",
 			"**/worker/**/*.js",

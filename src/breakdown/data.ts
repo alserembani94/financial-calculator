@@ -21,11 +21,9 @@ import { bands as socso2026Phase1Bands } from "../../docs/research/data/socso-ac
 import { historicalNisabRM } from "../../docs/research/data/zakat-wp.json";
 import { rm, type Sen } from "./money";
 
-/** The financial years offered. A year is added only once its rules are law (spec #13 §7.1). */
-export const YEARS = [2025, 2026] as const;
-export type Year = (typeof YEARS)[number];
-/** The default year: the latest whose rules are law. */
-export const LATEST_YEAR: Year = YEARS[YEARS.length - 1];
+import type { Year } from "./years";
+
+export { LATEST_YEAR, YEARS, type Year } from "./years";
 
 /** One EPF Third Schedule row, in sen: [from, to, employer, employee]. */
 export interface EpfRow {
