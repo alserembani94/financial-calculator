@@ -9,6 +9,9 @@ export function getRouter(history?: RouterHistory) {
 	const router = createTanStackRouter({
 		routeTree,
 		history,
+		// Addresses are case-sensitive, like the host's files: /Salary is a 404 there, so it shows
+		// the not-found page here too, not the Salary screen (#31).
+		caseSensitive: true,
 		scrollRestoration: true,
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 0,
@@ -20,5 +23,12 @@ export function getRouter(history?: RouterHistory) {
 declare module "@tanstack/react-router" {
 	interface Register {
 		router: ReturnType<typeof getRouter>;
+	}
+}
+
+/** React Aria links pass `routerOptions` to TanStack Router's `navigate` (src/routes/__root.tsx). */
+declare module "react-aria-components" {
+	interface RouterConfig {
+		routerOptions: { reloadDocument?: boolean };
 	}
 }
