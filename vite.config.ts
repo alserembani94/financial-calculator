@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { devtools } from "@tanstack/devtools-vite";
 
@@ -5,18 +6,49 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { readHeaders } from "./headers.ts";
 import { jsonPick } from "./json-pick.ts";
 import { reactCompiler } from "./react-compiler.ts";
 
-const config = defineConfig({
-	resolve: { tsconfigPaths: true },
-	plugins: [
-		devtools(),
-		jsonPick(),
-		tailwindcss(),
-		tanstackRouter({ target: "react", autoCodeSplitting: true }),
-		viteReact({ compiler: reactCompiler }),
-	],
+/**
+ * A production build's route tree, without the showcase (#18). It's written to
+ * .tanstack/ (ignored by git), so building never changes src/routeTree.gen.ts.
+ */
+const productionRouteTree = fileURLToPath(
+	new URL(".tanstack/routeTree.production.gen.ts", import.meta.url),
+);
+
+const config = defineConfig(({ command }) => {
+	const build = command === "build";
+	return {
+		resolve: {
+			tsconfigPaths: true,
+			alias: build
+				? [{ find: /^\.\/routeTree\.gen$/, replacement: productionRouteTree }]
+				: [],
+		},
+		plugins: [
+			devtools(),
+			jsonPick(),
+			tailwindcss(),
+			tanstackRouter({
+				target: "react",
+				autoCodeSplitting: true,
+				// The showcase is a development tool: its files stay out of dist/.
+				...(build && {
+					routeFileIgnorePattern: "^showcase$",
+					generatedRouteTree: productionRouteTree,
+				}),
+			}),
+			viteReact({ compiler: reactCompiler }),
+		],
+		// The host's headers for every path, so a preview runs under the real policy.
+		preview: {
+			headers: readHeaders(
+				fileURLToPath(new URL("public/_headers", import.meta.url)),
+			).find((r) => r.path === "/*")?.headers,
+		},
+	};
 });
 
 export default config;

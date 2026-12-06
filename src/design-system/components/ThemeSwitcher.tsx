@@ -4,7 +4,7 @@ import { Radio, RadioGroup, type RadioGroupProps } from "./RadioGroup";
 
 export type Theme = "device" | "light" | "dark";
 
-/** Where the choice is kept: this browser only (ADR-0002). index.html reads it before the first paint. */
+/** Where the choice is kept: this browser only (ADR-0002). public/preferences.js reads it before the first paint. */
 export const themeStorageKey = "petawang-theme";
 
 const choices = ["device", "light", "dark"] as const;
@@ -47,7 +47,7 @@ export interface ThemeSwitcherProps
  * ```
  *
  * **States:** as `RadioGroup` (segmented). On first load the saved choice is
- * applied before the page paints, by a small script in `index.html`, so there's
+ * applied before the page paints, by `public/preferences.js`, so there's
  * no flash of the wrong theme.
  */
 export function ThemeSwitcher({

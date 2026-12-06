@@ -1,11 +1,12 @@
-import { TanStackDevtools } from "@tanstack/react-devtools";
 import { createRootRoute, Outlet, useRouter } from "@tanstack/react-router";
-import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-
+import { lazy, Suspense } from "react";
 import { I18nProvider, RouterProvider } from "react-aria-components";
 
 import "../fonts";
 import "../styles.css";
+
+/** Only in development: the import is dropped from production builds (#18). */
+const Devtools = import.meta.env.DEV ? lazy(() => import("../devtools")) : null;
 
 export const Route = createRootRoute({
 	component: RootComponent,
@@ -21,17 +22,11 @@ function RootComponent() {
 					<Outlet />
 				</I18nProvider>
 			</RouterProvider>
-			<TanStackDevtools
-				config={{
-					position: "bottom-right",
-				}}
-				plugins={[
-					{
-						name: "TanStack Router",
-						render: <TanStackRouterDevtoolsPanel />,
-					},
-				]}
-			/>
+			{Devtools ? (
+				<Suspense>
+					<Devtools />
+				</Suspense>
+			) : null}
 		</>
 	);
 }

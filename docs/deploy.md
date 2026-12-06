@@ -1,0 +1,99 @@
+# Deploying to Cloudflare
+
+Petawang is a Cloudflare Worker named `financial-calculator` that serves the static build, deployed by Workers Builds from GitHub (ADR-0006). Where it's served, and with which settings, is in `wrangler.jsonc`; the build settings below live in the dashboard. Nothing here puts a Cloudflare token in the repository or in GitHub Actions: the Checks workflow only checks.
+
+## Before the first deploy from this repo
+
+- The commit to deploy is on `main`, and its Checks run is green.
+- `main` is protected so Checks must pass (next section).
+- That commit has `wrangler.jsonc`, `worker/not-found.js` and `public/_headers`. Without `_headers` the site has no security headers.
+
+## Make Checks gate the deploy
+
+Workers Builds deploys every push to `main` as soon as it lands; it doesn't wait for GitHub Actions. For the Checks workflow to stop a failing commit from going live, protect `main` on GitHub: **Settings → Rules → Rulesets → New branch ruleset**, target the default branch, turn on **Require a pull request before merging** and **Require status checks to pass** with both checks (`Types, lint, unit tests, build, audit` and `End-to-end (Chromium)`), turn on **Require branches to be up to date before merging** (so the commit Cloudflare deploys is the one Checks tested), keep **Restrict deletions** and **Block force pushes** on, and leave the bypass list empty. Without it, Checks only reports.
+
+## 1. Build settings (dashboard, once)
+
+In the Cloudflare dashboard, open **Workers & Pages → financial-calculator → Settings → Build**:
+
+- **Git repository:** this repository, already connected.
+- **Branch control:** production branch `main`; leave **Enable Preview Builds** unticked. Preview builds would publish every other branch at a public address.
+- **Build command:** `bun install --frozen-lockfile && bun run build`
+- **Deploy command:** `bun run deploy` (it runs `wrangler deploy` with the version pinned in `package.json`)
+- **Root directory:** `/`
+- **Build variables:**
+  - `SKIP_DEPENDENCY_INSTALL` = `1`, so Builds doesn't run its own install first;
+  - `BUN_VERSION` = `1.4.4`, the version `bun.lock` was made with.
+
+**API token:** Builds can only use a user token, never an account token. By default it creates one that can edit Workers routes on every zone in the account, plus Workers scripts, KV and R2. Anything that runs during a build could use it, so narrow it. Go to **My Profile → API Tokens** (the **User API tokens** list), find the token Builds created (its name mentions Workers Builds or this Worker) and choose **Edit**:
+  - **Account policy:** keep only **Account Settings – Read** and **Workers Scripts – Write**; remove the rest (KV, R2, Email Routing and so on);
+  - **Zone policy:** keep only **Workers Routes – Write**, for *Specific zone → alserembani.com*, not all zones;
+  - **User policy:** keep **Memberships – Read** and **User Details – Read**.
+
+  A deploy that keeps the custom domain needs only Workers Scripts and, for that zone, Workers Routes. Don't narrow a token anything else uses.
+
+  If the first deploy then fails to attach the custom domain, the build log says which permission is missing; add only that one.
+
+The next push to `main` builds and deploys. The build log should show `bun install --frozen-lockfile`, then `vite build`, then `wrangler deploy` reading 24 or so files from `dist`.
+
+## 2. What the first deploy changes by itself
+
+`wrangler.jsonc` is the source of truth for these, so the first deploy from this repo sets them, whatever the dashboard shows today:
+
+- the custom domain finance.alserembani.com stays attached;
+- the `workers.dev` address and the per-version preview addresses are turned off;
+- the Worker's request logs (observability) are turned off.
+
+Afterwards, **Settings → Domains & Routes** should show only finance.alserembani.com, and **Observability** should be off. Change these in `wrangler.jsonc`, not in the dashboard: the next deploy would undo a dashboard change.
+
+## 3. Zone settings (alserembani.com)
+
+- **Network Error Logging:** turn it off. It makes browsers send reports about failed loads to Cloudflare (the `nel` and `report-to` headers), which ADR-0002 rules out.
+- **Always Use HTTPS** (SSL/TLS → Edge Certificates): turn it on, so `http://` addresses redirect to `https://`. Today the site also answers over plain http, where someone on the same Wi-Fi could change the page.
+- **HTTP Strict Transport Security (HSTS)** (SSL/TLS → Edge Certificates): leave it off. `_headers` sends the header; turning it on here too would send it twice.
+- **Web Analytics:** leave it off. It injects a script, which the policy blocks and ADR-0002 forbids.
+- Leave off Rocket Loader, Zaraz, Bot Management's JavaScript detections and any Transform Rule that touches these headers.
+
+## 4. Check the live site
+
+```bash
+curl -sI https://finance.alserembani.com/
+```
+
+```bash
+curl -sI -H 'Sec-Fetch-Mode: navigate' https://finance.alserembani.com/no-such-page
+```
+
+```bash
+curl -sI https://finance.alserembani.com/preferences.js
+```
+
+```bash
+curl -sI https://finance.alserembani.com/assets/no-such-file.js
+```
+
+```bash
+curl -sI http://finance.alserembani.com/
+```
+
+What each should show:
+
+- `/` and `/no-such-page`: status 200, with every `/*` header from `public/_headers` as written (one `Content-Security-Policy`, no `Content-Security-Policy-Report-Only`, no value joined twice with a comma). `/` has `Cache-Control: no-cache`; `/no-such-page` has Cloudflare's default `public, max-age=0, must-revalidate`. Cloudflare adds its own too, which are expected: `cf-ray`, `cf-cache-status`, `server`, `date`, `etag` and the like. No `nel` or `report-to` once Network Error Logging is off.
+- `/preferences.js`: status 200, `Cache-Control: no-cache`.
+- `/assets/no-such-file.js`: status 404, `text/plain`, `Cache-Control: no-store`.
+- `http://finance.alserembani.com/`: status 301 with `location: https://finance.alserembani.com/`.
+- One real file under `/assets/` (take a name from the page's source): `Cache-Control: public, max-age=31536000, immutable`.
+
+Then open the site in a browser with the console open, use the Salary screen (type a salary, step Children, switch theme and motion), and confirm there are no Content Security Policy errors.
+
+## What to send back to the developer
+
+- The output of the five `curl -sI` commands, and the headers of one real `/assets/` file.
+- Any console error from the browser check.
+- If the build fails: the build log from the Worker's **Deployments** page.
+
+Don't send API tokens, account IDs or anything from Cloudflare's account settings: none of it is needed.
+
+## Rolling back
+
+In the Worker's **Deployments** page, pick an earlier version and choose **Rollback** (the last 100 versions can be rolled back to). Only the deployed version's files are served, and `/assets/` files are named by content while `/` is never cached, so a rollback takes effect on the next load; a page left open across it may need a reload.

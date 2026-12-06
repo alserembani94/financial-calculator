@@ -2,7 +2,8 @@
 // such as computed focus rings, sticky edges, target sizes, reflow and the real text size.
 // Screen-reader output itself (VoiceOver, TalkBack) is checked by hand; see the issue it's in.
 
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import {
 	forbidOffsite,
 	pick,

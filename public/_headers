@@ -1,0 +1,44 @@
+# Response headers for the Cloudflare Worker's static assets (ADR-0006). Vite
+# copies this file into dist/ unchanged. `vite preview` applies the /* block too
+# (vite.config.ts), so the e2e suite runs under the same policy, and
+# e2e/headers.spec.ts checks it, also as served by `wrangler dev`. The 404 that
+# worker/not-found.js makes for a missing /assets/ file doesn't get these.
+#
+# The CSP lets only this origin's own scripts run, and lets the page load and
+# connect only to its own origin (ADR-0002, ADR-0006). Its job is to stop any
+# other script running at all: a script that did run could still navigate away
+# with what it read. One line per header: the format has no continuation lines.
+#
+# HSTS: a browser that has visited once only ever uses https on this host, so
+# nobody on the same network can serve it a changed page over http (SEC5-13).
+# This host only, not the rest of the domain; not preloaded.
+#
+# No Trusted Types: React Aria clears its screen-reader announcer with innerHTML,
+# which they block, and that takes the screen down (QA5-4; ADR-0006).
+#
+# style-src hashes: the two <style> blocks React Aria injects (press handling,
+# and scroll locking under a modal on iOS). Static hosting has no per-request
+# nonce. e2e/headers.spec.ts fails if they drift from what React Aria writes.
+
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'sha256-38RhXrc7EdReTKsOm23ZPOCUgniTUUcjky8QOOrQx6o=' 'sha256-gYiS/BvZvRcK27JIXTuwhZ3hs2+VJ1X+2gUlE+farlg='; font-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; worker-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  X-Frame-Options: DENY
+  Strict-Transport-Security: max-age=31536000
+
+# Hashed file names: safe to keep for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Unhashed: always check for a new version. (Cloudflare redirects /index.html to /, so
+# / is the only rule the page needs.) Every rule below /* sets Cache-Control only,
+# because Cloudflare joins a header set by two matching rules with a comma;
+# e2e/headers.spec.ts checks that.
+/
+  Cache-Control: no-cache
+/preferences.js
+  Cache-Control: no-cache

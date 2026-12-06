@@ -45,7 +45,7 @@ export interface MotionSwitcherProps
  * **Bad:** a "Disable animations" checkbox that only some components read.
  *
  * **States:** as `RadioGroup` (segmented). The saved choice is applied before
- * the page paints, by a small script in `index.html`.
+ * the page paints, by `public/preferences.js`.
  */
 export function MotionSwitcher({
 	"aria-label": ariaLabel = "Motion",

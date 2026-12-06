@@ -18,7 +18,7 @@ function readSaved<T extends string>(
  * A per-browser display preference (appearance, motion) kept in localStorage
  * and mirrored as a `data-*` attribute on `<html>`. The fallback value removes
  * the attribute and the saved entry, so the device's own setting applies.
- * `index.html` applies the saved value before the first paint.
+ * `public/preferences.js` applies the saved value before the first paint.
  */
 export function usePersistedPreference<T extends string>({
 	storageKey,

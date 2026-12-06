@@ -8,11 +8,11 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
 import type { Breakdown, Details, MaritalStatus } from "../src/breakdown";
 import { formatRinggit } from "../src/design-system/lib/money";
 import { type MeasuredAmount, measureAmounts, readFigures } from "./amounts";
 import { loadCalculator } from "./calculator";
+import { expect, test } from "./fixtures";
 import { SALARY_KEY, setTextSize, THEME_KEY, type Theme } from "./page";
 
 const rm = (ringgit: number) => Math.round(ringgit * 100);
@@ -239,6 +239,9 @@ for (const width of WIDTHS)
 					await expect(
 						page.locator('[data-slot="result-amount"] .sr-only'),
 					).toHaveText(expected.takeHome.replace(" ", "\u00a0"));
+					// Measure the page in its own fonts: before they load, a wider fallback can push the
+					// Wordmark past 320px (CR5-12, seen on the CI runner).
+					await page.evaluate(() => document.fonts.ready);
 
 					const problems: string[] = [];
 					const measure = await page.evaluate(measureAmounts);
