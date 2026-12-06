@@ -8,6 +8,7 @@ import {
 	AmountTable,
 	BenchmarkScale,
 	BreakdownBar,
+	Button,
 	formatRinggit,
 	MeasureCard,
 	MoneyField,
@@ -85,9 +86,83 @@ function Block({
 	);
 }
 
+/** The states that only show in a narrow container or at the edges of the figures. */
+function NarrowPatterns() {
+	const [year, setYear] = useState("2026");
+	return (
+		<Block
+			title="Narrow and edge states"
+			note="A 20rem column, as on a 320px phone: the take-home shrinks to fit, a long row's amount drops under its title, the legend wraps at the ·, the table stacks, and segmented options stack. Also a RM 0.00 part (no segment, still in the legend), a share under 0.1%, content as context, the label as a heading, a figure announced when it first appears (announceFirst), and a row as a list item (as li)."
+		>
+			<div className="flex flex-wrap gap-6">
+				<div className="flex w-80 flex-col gap-6 rounded-card border border-line-neutral bg-surface-elevated p-(--padding-card)">
+					<ResultFigure
+						label="Take-home a month"
+						headingLevel={3}
+						announceFirst
+						amount={7_021_953}
+						context={
+							<>
+								70.2% of RM 100,000.00 ·{" "}
+								<Button variant="tertiary">2026 rules</Button>
+							</>
+						}
+					/>
+					<ul
+						aria-label="A list of one row"
+						className="divide-y divide-line-neutral"
+					>
+						<AmountRow
+							as="li"
+							title="Social Security Organisation (SOCSO), including LINDUNG 24 Jam"
+							amount={10_000_000}
+						/>
+					</ul>
+					<BreakdownBar
+						segments={[
+							{ series: "takehome", label: "Take-home", amount: 7_021_953 },
+							{ series: "epf", label: "EPF", amount: 1_100_000 },
+							{ series: "socso", label: "SOCSO", amount: 3_715 },
+							{ series: "eis", label: "EIS", amount: 0 },
+							{ series: "pcb", label: "PCB", amount: 1_874_332 },
+						]}
+					/>
+					<AmountTable
+						caption="What you and your employer pay each month"
+						rowHeader="Scheme"
+						columns={[
+							{ id: "you", label: "You" },
+							{ id: "employer", label: "Your employer" },
+						]}
+						rows={[
+							{
+								id: "epf",
+								label: "EPF",
+								amounts: { you: 1_100_000, employer: 1_200_000 },
+							},
+						]}
+					/>
+					<RadioGroup
+						label="Financial year"
+						variant="segmented"
+						stackWhenNarrow
+						value={year}
+						onChange={setYear}
+					>
+						<Radio value="2025">2025</Radio>
+						<Radio value="2026">2026</Radio>
+						<Radio value="2024">2024 (sample)</Radio>
+					</RadioGroup>
+				</div>
+			</div>
+		</Block>
+	);
+}
+
 function SalaryPatterns() {
 	const [salary, setSalary] = useState<keyof typeof breakdowns>("5000");
 	const [typed, setTyped] = useState<Sen | null>(500000);
+	const [live, setLive] = useState<Sen | null>(500000);
 	const b = breakdowns[salary];
 	const deductions = b.epf + b.socso + b.eis + b.pcb;
 	const employerTotal = b.employer.epf + b.employer.socso + b.employer.eis;
@@ -111,9 +186,10 @@ function SalaryPatterns() {
 					</RadioGroup>
 					<MoneyField
 						label="MoneyField"
-						description={`Whole sen reach the app: ${typed === null ? "empty" : `${typed} sen`}.`}
+						description={`As typed (onLiveChange): ${live === null ? "not an amount yet" : `${live} sen`}. On leaving (onChange): ${typed === null ? "empty" : `${typed} sen`}.`}
 						value={typed}
 						onChange={setTyped}
+						onLiveChange={setLive}
 					/>
 				</div>
 				<div className="flex flex-col gap-6">
@@ -336,6 +412,7 @@ export function FinancePatterns() {
 	return (
 		<>
 			<SalaryPatterns />
+			<NarrowPatterns />
 			<MapPatterns />
 		</>
 	);

@@ -107,7 +107,10 @@ const roles: { name: string; tokens: [string, string][] }[] = [
 		tokens: [
 			["content-primary", "Headings, amounts, body"],
 			["content-secondary", "Subtitles, helper text, sources"],
-			["content-tertiary", "Placeholders only"],
+			[
+				"content-tertiary",
+				'Placeholders, disabled controls, and the quiet "RM" on amounts (4.5:1 or more beside a row amount)',
+			],
 		],
 	},
 	{
@@ -629,7 +632,7 @@ function InputsShowcase() {
 			</Group>
 			<Group
 				title="NumberField"
-				note="Numbers, formatted when you leave the field. Type 5000 in the salary field and Tab away. The stepper is for small whole numbers."
+				note="Numbers, formatted when you leave the field. Free entry is a plain text box: type 5000 in the salary field and Tab away. A value outside the limits stays as typed. The stepper is for small whole numbers and keeps to its limits."
 			>
 				<StateGrid
 					states={[
@@ -661,6 +664,18 @@ function InputsShowcase() {
 								label="Age"
 								isInvalid
 								errorMessage="Please enter an age between 16 and 100."
+							/>,
+						],
+						[
+							"whole numbers, outside its limits",
+							<NumberField
+								key="w"
+								label="Age"
+								minValue={15}
+								maxValue={99}
+								defaultValue={12}
+								formatOptions={{ maximumFractionDigits: 0 }}
+								description="Kept as typed (numeric keypad), so the screen can say what to do."
 							/>,
 						],
 						[

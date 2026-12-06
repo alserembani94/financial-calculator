@@ -34,7 +34,7 @@ export interface MotionSwitcherProps
  * **Use it** once, next to the `ThemeSwitcher`, in settings or a page footer.
  * **Don't** build another motion control, or set `data-motion` anywhere else.
  *
- * **Default variant:** a segmented `RadioGroup`, named "Motion" for screen
+ * **Default variant:** a segmented `RadioGroup` that stacks when narrow, named "Motion" for screen
  * readers. Give `label` to show a visible label instead.
  *
  * **Good:**
@@ -67,6 +67,7 @@ export function MotionSwitcher({
 			{...props}
 			aria-label={props.label ? undefined : ariaLabel}
 			variant="segmented"
+			stackWhenNarrow
 			value={motion}
 			onChange={(value) => setMotion(value as MotionPreference)}
 			className={composeTailwindRenderProps(className, "w-full")}

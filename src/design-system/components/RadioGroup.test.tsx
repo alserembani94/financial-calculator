@@ -7,6 +7,7 @@ import { Radio, RadioGroup } from "./RadioGroup";
 
 function Year(props: {
 	variant?: "default" | "segmented";
+	stackWhenNarrow?: boolean;
 	onChange?: (v: string) => void;
 	isInvalid?: boolean;
 }) {
@@ -53,6 +54,21 @@ describe("RadioGroup", () => {
 		expect(screen.getByText("2026").closest("label")?.className).toContain(
 			"rounded-chip",
 		);
+	});
+
+	it("stacks the segmented options when the group is narrow, if asked", () => {
+		renderInApp(<Year variant="segmented" stackWhenNarrow />);
+		const group = screen.getByRole("radiogroup");
+		expect(group.className).toContain("@container");
+		const options = screen.getByText("2026").closest("label")?.parentElement;
+		expect(options?.className).toContain("flex-col");
+		expect(options?.className).toContain("@sm:flex-row");
+	});
+
+	it("doesn't stack unless asked", () => {
+		renderInApp(<Year variant="segmented" />);
+		const options = screen.getByText("2026").closest("label")?.parentElement;
+		expect(options?.className).not.toContain("flex-col");
 	});
 
 	it("shows the error message while invalid", () => {

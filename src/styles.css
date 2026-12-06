@@ -319,6 +319,16 @@
 	--text-amount-hero--line-height: 2.75rem;
 	--text-amount-hero--letter-spacing: -0.02em;
 	--text-amount-hero--font-weight: 600;
+	/* The dominant figure, shrunk to fit its card when the card is narrow (a 320px phone, 200% text):
+	   the hero size, but never more than 14% of the card's width. Needs an inline-size container. */
+	--text-amount-hero-fit-lg: min(var(--text-amount-hero-lg), 14cqi);
+	--text-amount-hero-fit-lg--line-height: 1.1;
+	--text-amount-hero-fit-lg--letter-spacing: -0.02em;
+	--text-amount-hero-fit-lg--font-weight: 600;
+	--text-amount-hero-fit: min(var(--text-amount-hero), 14cqi);
+	--text-amount-hero-fit--line-height: 1.1;
+	--text-amount-hero-fit--letter-spacing: -0.02em;
+	--text-amount-hero-fit--font-weight: 600;
 	--text-amount-row: 1rem;
 	--text-amount-row--line-height: 1.5rem;
 	--text-amount-row--font-weight: 600;

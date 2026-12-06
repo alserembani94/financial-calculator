@@ -3,6 +3,7 @@ import type { Sen } from "../lib/money";
 
 const ringgit = { style: "currency", currency: "MYR" } as const;
 
+const toSen = (rm: number) => Math.round(rm * 100);
 const toRinggit = (sen: Sen | null | undefined) =>
 	sen === undefined ? undefined : sen === null ? Number.NaN : sen / 100;
 
@@ -17,6 +18,7 @@ export interface MoneyFieldProps
 		| "step"
 		| "formatOptions"
 		| "showStepper"
+		| "onLiveChange"
 	> {
 	/** The amount in whole sen, or `null` when the field is empty. Makes the field controlled. */
 	value?: Sen | null;
@@ -26,8 +28,18 @@ export interface MoneyFieldProps
 	onChange?: (sen: Sen | null) => void;
 	/** The smallest amount allowed, in sen. @default 0 */
 	minValue?: Sen;
-	/** The largest amount allowed, in sen. */
+	/**
+	 * The largest amount allowed, in sen. With `minValue`, it only limits what can be typed (no
+	 * minus sign when `minValue` is 0 or more); an amount outside them stays as typed, for the
+	 * screen to check.
+	 */
 	maxValue?: Sen;
+	/**
+	 * Called on every keystroke with the amount as typed, in whole sen, or `null` while it isn't an
+	 * amount yet. Use it to update a result once typing pauses; `onChange` still fires only on
+	 * leaving the field or Enter.
+	 */
+	onLiveChange?: (sen: Sen | null) => void;
 }
 
 /**
@@ -57,7 +69,8 @@ export interface MoneyFieldProps
  *
  * **States:** as `NumberField` (hovered, focused, invalid, disabled). Rounding
  * to the sen happens here, at the edge, so the rest of the app only ever sees
- * whole sen.
+ * whole sen. "RM" sits inside the value once it's formatted, and pasting
+ * "RM 3,500.50" works.
  */
 export function MoneyField({
 	value,
@@ -65,6 +78,7 @@ export function MoneyField({
 	onChange,
 	minValue = 0,
 	maxValue,
+	onLiveChange,
 	...props
 }: MoneyFieldProps) {
 	return (
@@ -75,9 +89,12 @@ export function MoneyField({
 			defaultValue={toRinggit(defaultValue)}
 			minValue={minValue / 100}
 			maxValue={maxValue === undefined ? undefined : maxValue / 100}
-			onChange={(rm) =>
-				onChange?.(Number.isNaN(rm) ? null : Math.round(rm * 100))
+			onLiveChange={
+				onLiveChange
+					? (rm) => onLiveChange(rm === null ? null : toSen(rm))
+					: undefined
 			}
+			onChange={(rm) => onChange?.(Number.isNaN(rm) ? null : toSen(rm))}
 		/>
 	);
 }

@@ -1,21 +1,24 @@
 import type { ReactNode } from "react";
-import { formatRinggit, type Sen } from "../lib/money";
+import { Money } from "../lib/MoneyText";
+import type { Sen } from "../lib/money";
 import { tv } from "../lib/tv";
 
 const row = tv({
 	slots: {
-		root: "grid grid-cols-[minmax(0,1fr)_max-content] items-baseline gap-x-4 py-3",
-		title: "col-start-1 row-start-1 min-w-0 text-body text-content-primary",
+		// Wraps: when the title (at least 12rem) and the amount don't fit side by side, the amount
+		// drops to its own line, still right-aligned.
+		root: "flex flex-wrap items-baseline gap-x-4 py-3",
+		title: "min-w-0 flex-1 basis-48 text-body text-content-primary",
 		amount:
-			"col-start-2 row-start-1 whitespace-nowrap text-end font-numeric text-amount-row text-content-primary",
-		basis: "col-start-1 mt-0.5 text-small text-content-secondary",
-		hint: "col-start-1 mt-0.5",
+			"ms-auto shrink-0 whitespace-nowrap text-end font-numeric text-amount-row text-content-primary",
+		basis: "mt-0.5 basis-full text-small text-content-secondary",
+		hint: "mt-0.5 basis-full",
 	},
 	variants: {
 		emphasis: {
 			normal: {},
 			total: {
-				root: "rounded-control bg-surface-neutral px-4",
+				root: "rounded-b-control bg-surface-neutral px-4",
 				title: "font-semibold",
 			},
 			result: { title: "font-semibold" },
@@ -40,6 +43,12 @@ export interface AmountRowProps {
 	 * @default "normal"
 	 */
 	emphasis?: "normal" | "total" | "result";
+	/**
+	 * The element to render. Use `li` when the rows sit in a `ul` or `ol`, so screen readers say
+	 * how many there are.
+	 * @default "div"
+	 */
+	as?: "div" | "li";
 	/** Adds to the row's styles. */
 	className?: string;
 }
@@ -47,10 +56,13 @@ export interface AmountRowProps {
 /**
  * One amount with its name and how it was worked out: the building block of a
  * breakdown. The amount sits right-aligned in Geist Mono so columns line up,
- * and never wraps; below 320px it drops under the title.
+ * with a quiet "RM", and never wraps; when it and the title (at least 12rem)
+ * don't fit side by side, it drops under the title, still right-aligned.
  *
  * **Use it** for each line of a breakdown or list of amounts, inside a
- * container that divides rows (`divide-y divide-line-neutral`). **Don't use
+ * container that divides rows (`divide-y divide-line-neutral`); in a list,
+ * pass `as="li"`. A `total` row's bottom corners are rounded, to close the
+ * group above it. **Don't use
  * it** for the one dominant figure (`ResultFigure`) or for amounts compared
  * across columns (`AmountTable`).
  *
@@ -60,6 +72,7 @@ export interface AmountRowProps {
  * ```tsx
  * <AmountRow title="Employees Provident Fund (EPF)" basis="11% of RM 5,000.00" amount={55000} />
  * <AmountRow title="Total deductions" amount={73180} emphasis="total" />
+ * <ul className="divide-y divide-line-neutral"><AmountRow as="li" title="EIS" amount={1000} /></ul>
  * ```
  *
  * **Bad:**
@@ -77,15 +90,18 @@ export function AmountRow({
 	basis,
 	hint,
 	emphasis,
+	as: Root = "div",
 	className,
 }: AmountRowProps) {
 	const s = row({ emphasis });
 	return (
-		<div className={s.root({ class: className })}>
+		<Root data-slot="amount-row" className={s.root({ class: className })}>
 			<div className={s.title()}>{title}</div>
-			<div className={s.amount()}>{formatRinggit(amount)}</div>
+			<div className={s.amount()}>
+				<Money sen={amount} />
+			</div>
 			{basis ? <div className={s.basis()}>{basis}</div> : null}
 			{hint ? <div className={s.hint()}>{hint}</div> : null}
-		</div>
+		</Root>
 	);
 }

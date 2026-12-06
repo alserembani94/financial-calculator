@@ -20,7 +20,15 @@ const options = tv({
 			default: "flex flex-col",
 			segmented: "flex rounded-control bg-surface-neutral p-1",
 		},
+		stackWhenNarrow: { true: "" },
 	},
+	compoundVariants: [
+		{
+			variant: "segmented",
+			stackWhenNarrow: true,
+			class: "flex-col @sm:flex-row",
+		},
+	],
 });
 
 const radio = tv({
@@ -70,6 +78,15 @@ export interface RadioGroupProps extends RACRadioGroupProps {
 	 * @default "default"
 	 */
 	variant?: RadioVariant;
+	/**
+	 * For `segmented` only: stack the options in a column while the group is narrower than 24rem
+	 * (which grows with the text size), so three or four options never run off a small phone or
+	 * squeeze at large text. Arrow keys work the same either way.
+	 * The group measures its own width, so give it a width from its parent (a block or a
+	 * stretched flex item): inside a box that shrinks to its content it would collapse.
+	 * @default false
+	 */
+	stackWhenNarrow?: boolean;
 	/** The `Radio` options. */
 	children: ReactNode;
 }
@@ -81,7 +98,8 @@ export interface RadioGroupProps extends RACRadioGroupProps {
  * use it** for longer lists (use `Select`) or for a yes/no (use `Checkbox` or
  * `Switch`).
  *
- * **Default variant:** `default` (a list). Use `segmented` for 2 to 4 short options.
+ * **Default variant:** `default` (a list). Use `segmented` for 2 to 4 short
+ * options, with `stackWhenNarrow` when it may sit in a narrow column.
  *
  * **Good:**
  * ```tsx
@@ -112,6 +130,7 @@ export function RadioGroup({
 	description,
 	errorMessage,
 	variant = "default",
+	stackWhenNarrow = false,
 	className,
 	children,
 	...props
@@ -120,10 +139,15 @@ export function RadioGroup({
 		<RACRadioGroup
 			{...props}
 			orientation={variant === "segmented" ? "horizontal" : props.orientation}
-			className={composeTailwindRenderProps(className, "flex flex-col gap-2")}
+			className={composeTailwindRenderProps(
+				className,
+				stackWhenNarrow
+					? "@container flex flex-col gap-2"
+					: "flex flex-col gap-2",
+			)}
 		>
 			{label ? <Label>{label}</Label> : null}
-			<div className={options({ variant })}>
+			<div className={options({ variant, stackWhenNarrow })}>
 				<VariantContext value={variant}>{children}</VariantContext>
 			</div>
 			{description ? <Description>{description}</Description> : null}

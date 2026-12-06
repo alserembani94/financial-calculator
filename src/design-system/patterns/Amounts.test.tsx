@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
 import { renderInApp } from "../test/render";
@@ -22,12 +22,36 @@ describe("AmountRow", () => {
 		);
 	});
 
-	it("marks totals with a quiet fill", () => {
+	it("marks totals with a quiet fill, rounded at the bottom only", () => {
 		const { container } = renderInApp(
 			<AmountRow title="Total deductions" amount={73180} emphasis="total" />,
 		);
-		expect((container.firstElementChild as HTMLElement).className).toContain(
-			"bg-surface-neutral",
+		const root = container.firstElementChild as HTMLElement;
+		expect(root.className).toContain("bg-surface-neutral");
+		expect(root.className).toContain("rounded-b-control");
+		expect(root.className).not.toMatch(/(^| )rounded-control/);
+	});
+
+	it("keeps the amount with a quiet RM, never split", () => {
+		renderInApp(<AmountRow title="EPF" amount={55000} />);
+		const rm = screen.getByText("RM");
+		expect(rm.className).toContain("text-content-tertiary");
+		expect(rm.parentElement?.className).toContain("whitespace-nowrap");
+		expect(rm.parentElement?.textContent).toBe(`RM${nbsp}550.00`);
+	});
+
+	it("renders as a list item, so a list of rows is counted", () => {
+		renderInApp(
+			<ul aria-label="Deductions">
+				<AmountRow as="li" title="EPF" amount={55000} />
+				<AmountRow as="li" title="EIS" amount={1000} />
+			</ul>,
+		);
+		const list = screen.getByRole("list", { name: "Deductions" });
+		expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+		expect(screen.getAllByRole("listitem")[0]).toHaveAttribute(
+			"data-slot",
+			"amount-row",
 		);
 	});
 });
@@ -62,11 +86,46 @@ describe("AmountTable", () => {
 			screen.getByRole("columnheader", { name: "Your employer pays" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("cell", { name: `RM${nbsp}650.00` }),
+			screen.getByRole("cell", { name: /^RM\s650\.00$/ }),
 		).toBeInTheDocument();
 		expect(
 			screen.getByRole("rowheader", { name: "Total" }),
 		).toBeInTheDocument();
+	});
+
+	it("has a stacked form for narrow containers, shown in place of the table", () => {
+		const { container } = renderInApp(
+			<AmountTable
+				caption="What you and your employer pay each month"
+				rowHeader="Scheme"
+				columns={[
+					{ id: "you", label: "You pay" },
+					{ id: "employer", label: "Your employer pays" },
+				]}
+				rows={[
+					{ id: "epf", label: "EPF", amounts: { you: 55000, employer: 65000 } },
+				]}
+			/>,
+		);
+		expect(container.firstElementChild?.className).toContain("@container");
+		const table = screen.getByRole("table").parentElement as HTMLElement;
+		const stack = screen.getByRole("list", {
+			name: "What you and your employer pay each month",
+		});
+		// Only one shows at a time: the table from 24rem, the stack below it.
+		expect(table.className).toMatch(/(^| )hidden( |$)/);
+		expect(table.className).toContain("@sm:block");
+		expect(stack.className).toContain("@sm:hidden");
+		const [epf] = within(stack).getAllByRole("listitem");
+		expect(epf).toHaveTextContent("EPF");
+		expect(
+			within(epf)
+				.getAllByRole("term")
+				.map((t) => t.textContent),
+		).toEqual(["You pay", "Your employer pays"]);
+		expect(within(epf).getAllByRole("definition")[1]).toHaveTextContent(
+			/^RM\s650\.00$/,
+		);
 	});
 });
 

@@ -33,7 +33,7 @@ export interface ThemeSwitcherProps
  * **Use it** once, in settings or a page footer. **Don't** build another theme
  * control, or set `data-theme` anywhere else; this is the one place.
  *
- * **Default variant:** a segmented `RadioGroup`, named "Appearance" for screen
+ * **Default variant:** a segmented `RadioGroup` that stacks when narrow, named "Appearance" for screen
  * readers. Give `label` to show a visible label instead.
  *
  * **Good:**
@@ -70,6 +70,7 @@ export function ThemeSwitcher({
 			{...props}
 			aria-label={props.label ? undefined : ariaLabel}
 			variant="segmented"
+			stackWhenNarrow
 			value={theme}
 			onChange={(value) => setTheme(value as Theme)}
 			className={composeTailwindRenderProps(className, "w-full")}

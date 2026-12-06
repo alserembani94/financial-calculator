@@ -24,7 +24,51 @@ describe("BreakdownBar", () => {
 		expect(screen.getByRole("img")).toHaveAccessibleName(
 			`Take-home RM${nbsp}4,268.20, EPF RM${nbsp}550.00, SOCSO RM${nbsp}61.90, EIS RM${nbsp}9.90, PCB RM${nbsp}110.00`,
 		);
-		expect(screen.getByText(/RM\s550\.00\s·\s11\s?%/)).toBeInTheDocument();
+		const values = document.querySelectorAll('[data-slot="legend-value"]');
+		expect(values[1]).toHaveTextContent(/^RM\s550\.00\s·\s11\s?%$/);
+	});
+
+	it("wraps a legend value only at the ·, with the amount and the share each kept whole", () => {
+		renderInApp(<BreakdownBar segments={segments} />);
+		const value = document.querySelectorAll('[data-slot="legend-value"]')[1];
+		const pieces = [...value.children].map((piece) => [
+			piece.className,
+			piece.textContent,
+		]);
+		expect(pieces).toEqual([
+			["whitespace-nowrap", `RM${nbsp}550.00`],
+			["whitespace-nowrap", "· 11%"],
+		]);
+	});
+
+	it("draws no segment for a part of RM 0.00, but keeps it in the legend", () => {
+		const { container } = renderInApp(
+			<BreakdownBar
+				segments={[
+					{ series: "takehome", label: "Take-home", amount: 500000 },
+					{ series: "eis", label: "EIS", amount: 0 },
+				]}
+			/>,
+		);
+		expect(container.querySelectorAll('[role="img"] > div')).toHaveLength(1);
+		expect(screen.getByText("EIS")).toBeInTheDocument();
+	});
+
+	it("says 'under 0.1%' for a share that isn't zero but would round to 0%", () => {
+		renderInApp(
+			<BreakdownBar
+				segments={[
+					{ series: "takehome", label: "Take-home", amount: 10_000_000 },
+					{ series: "eis", label: "EIS", amount: 1000 },
+					{ series: "pcb", label: "PCB", amount: 0 },
+				]}
+			/>,
+		);
+		const values = [
+			...document.querySelectorAll('[data-slot="legend-value"]'),
+		].map((value) => value.textContent);
+		expect(values[1]).toMatch(/· under 0\.1%$/);
+		expect(values[2]).toMatch(/· 0%$/);
 	});
 
 	it("keeps each series' colour whatever the order", () => {

@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { renderInApp } from "../test/render";
@@ -70,6 +71,159 @@ describe("NumberField", () => {
 		expect(screen.getByRole("textbox")).toHaveAccessibleDescription(
 			"Please enter an age between 16 and 100.",
 		);
+	});
+
+	it("is a plain text box for free entry, so typing isn't announced as a spin button", () => {
+		renderInApp(<NumberField label="Age" />);
+		const input = screen.getByRole("textbox", { name: "Age" });
+		expect(input).not.toHaveAttribute("aria-roledescription");
+		expect(input).toHaveAttribute("inputmode", "decimal");
+	});
+
+	it("opens the numeric keypad for whole numbers", () => {
+		renderInApp(
+			<NumberField label="Age" formatOptions={{ maximumFractionDigits: 0 }} />,
+		);
+		expect(screen.getByRole("textbox")).toHaveAttribute("inputmode", "numeric");
+	});
+
+	it("refuses typing that couldn't become a number", async () => {
+		const user = userEvent.setup();
+		renderInApp(<NumberField label="Age" minValue={0} />);
+		const input = screen.getByRole("textbox");
+		await user.type(input, "3a-0x");
+		expect(input).toHaveValue("30");
+	});
+
+	it("keeps a value outside its limits as typed, for the screen to check", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		renderInApp(
+			<NumberField
+				label="Age"
+				minValue={15}
+				maxValue={99}
+				onChange={onChange}
+			/>,
+		);
+		const input = screen.getByRole("textbox");
+		await user.type(input, "12");
+		await user.tab();
+		expect(input).toHaveValue("12");
+		expect(onChange).toHaveBeenLastCalledWith(12);
+	});
+
+	it("reports each keystroke through onLiveChange, and null while it isn't a number", async () => {
+		const user = userEvent.setup();
+		const onLiveChange = vi.fn();
+		const onChange = vi.fn();
+		renderInApp(
+			<NumberField
+				label="Age"
+				onLiveChange={onLiveChange}
+				onChange={onChange}
+			/>,
+		);
+		const input = screen.getByRole("textbox");
+		await user.type(input, "-4");
+		await user.clear(input);
+		expect(onLiveChange.mock.calls.map(([v]) => v)).toEqual([null, -4, null]);
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it("calls onChange on Enter, and only when the number changed", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		renderInApp(<NumberField label="Age" onChange={onChange} />);
+		const input = screen.getByRole("textbox");
+		await user.type(input, "30{Enter}");
+		expect(onChange).toHaveBeenCalledTimes(1);
+		expect(onChange).toHaveBeenLastCalledWith(30);
+		await user.tab();
+		expect(onChange).toHaveBeenCalledTimes(1);
+	});
+
+	it("shows a controlled value set from outside", () => {
+		const { rerender } = renderInApp(
+			<NumberField label="Age" value={30} onChange={() => {}} />,
+		);
+		expect(screen.getByRole("textbox")).toHaveValue("30");
+		rerender(<NumberField label="Age" value={41} onChange={() => {}} />);
+		expect(screen.getByRole("textbox")).toHaveValue("41");
+	});
+
+	it("reports typing in the stepper's box through onLiveChange too", async () => {
+		const user = userEvent.setup();
+		const onLiveChange = vi.fn();
+		renderInApp(
+			<NumberField
+				label="Children under 18"
+				showStepper
+				defaultValue={0}
+				onLiveChange={onLiveChange}
+			/>,
+		);
+		const input = screen.getByRole("textbox");
+		await user.clear(input);
+		await user.type(input, "3");
+		expect(onLiveChange).toHaveBeenLastCalledWith(3);
+	});
+
+	it("shows what a controlled parent holds when it changes the number", async () => {
+		const user = userEvent.setup();
+		function Capped() {
+			const [value, setValue] = useState(5);
+			return (
+				<NumberField
+					label="Age"
+					value={value}
+					onChange={(n) => setValue(Math.min(n, 10))}
+				/>
+			);
+		}
+		renderInApp(<Capped />);
+		const input = screen.getByRole("textbox");
+		await user.clear(input);
+		await user.type(input, "70");
+		await user.tab();
+		expect(input).toHaveValue("10");
+	});
+
+	it("shows the old number when a controlled parent keeps it", async () => {
+		const user = userEvent.setup();
+		renderInApp(<NumberField label="Age" value={5} onChange={() => {}} />);
+		const input = screen.getByRole("textbox");
+		await user.clear(input);
+		await user.type(input, "70");
+		await user.tab();
+		expect(input).toHaveValue("5");
+	});
+
+	it("hands out the number as shown, rounded by the format", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		renderInApp(<NumberField label="Rate" onChange={onChange} />);
+		const input = screen.getByRole("textbox");
+		await user.type(input, "1.23456");
+		await user.tab();
+		expect(input).toHaveValue("1.235");
+		expect(onChange).toHaveBeenLastCalledWith(1.235);
+	});
+
+	it("doesn't report a keystroke the stepper's box refuses", async () => {
+		const user = userEvent.setup();
+		const onLiveChange = vi.fn();
+		renderInApp(
+			<NumberField
+				label="Children under 18"
+				showStepper
+				defaultValue={3}
+				minValue={0}
+				onLiveChange={onLiveChange}
+			/>,
+		);
+		await user.type(screen.getByRole("textbox"), "x");
+		expect(onLiveChange).not.toHaveBeenCalled();
 	});
 
 	it("has no accessibility violations", async () => {
