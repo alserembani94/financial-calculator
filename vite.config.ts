@@ -43,7 +43,10 @@ const config = defineConfig(({ command }) => {
 			}),
 			viteReact({ compiler: reactCompiler }),
 			// One HTML shell per page, with its head tags (spec #27 §6.2).
-			seoShells(),
+			seoShells({
+				routeTree: productionRouteTree,
+				redirects: fileURLToPath(new URL("public/_redirects", import.meta.url)),
+			}),
 			devTitle(),
 		],
 		// The host's headers for every path, so a preview runs under the real policy.

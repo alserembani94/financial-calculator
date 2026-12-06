@@ -4,14 +4,15 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	// Must match the Worker in the dashboard.
 	"name": "financial-calculator",
-	// 2025-04-01 or later: page navigations get the app without running the script.
+	// 2025-04-01 or later: a page navigation to a missing file gets 404.html without running the script.
 	"compatibility_date": "2026-12-01",
 	"main": "worker/not-found.js",
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS",
-		// index.html for paths with no file; the script turns a missing /assets/ file into a 404.
-		"not_found_handling": "single-page-application"
+		// 404.html with a 404 for paths with no file (#31). The script answers a missing /assets/
+		// file asked for by a page (not typed in) with a plain 404 that nothing caches.
+		"not_found_handling": "404-page"
 	},
 	// The repo decides where the site is served: the custom domain only, with no workers.dev
 	// address and no per-version preview addresses.

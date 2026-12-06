@@ -83,9 +83,9 @@ curl -sI http://finance.alserembani.com/
 What each should show:
 
 - `/`: status 302 with `location: /salary` (`public/_redirects`), `Cache-Control: no-cache`, and the `/*` headers.
-- `/salary` and `/no-such-page`: status 200, with every `/*` header from `public/_headers` as written (one `Content-Security-Policy`, no `Content-Security-Policy-Report-Only`, no value joined twice with a comma). `/salary` has `Cache-Control: no-cache`; `/no-such-page` has Cloudflare's default `public, max-age=0, must-revalidate`. Cloudflare adds its own too, which are expected: `cf-ray`, `cf-cache-status`, `server`, `date`, `etag` and the like. No `nel` or `report-to` once Network Error Logging is off.
+- `/salary`: status 200; `/no-such-page`: status 404 (the not-found page, #31). Both with every `/*` header from `public/_headers` as written (one `Content-Security-Policy`, no `Content-Security-Policy-Report-Only`, no value joined twice with a comma). `/salary` has `Cache-Control: no-cache`; `/no-such-page` has Cloudflare's default `public, max-age=0, must-revalidate`. Cloudflare adds its own too, which are expected: `cf-ray`, `cf-cache-status`, `server`, `date`, `etag` and the like. No `nel` or `report-to` once Network Error Logging is off.
 - `/preferences.js`: status 200, `Cache-Control: no-cache`.
-- `/assets/no-such-file.js`: status 404, `text/plain`, `Cache-Control: no-store`.
+- `/assets/no-such-file.js`: status 404, `text/plain`, `Cache-Control: no-store` (as `curl` sends it, not as a page navigation; typed into a browser it gets the not-found page, cached for a year, ADR-0006).
 - `http://finance.alserembani.com/`: status 301 with `location: https://finance.alserembani.com/`.
 - One real file under `/assets/` (take a name from the page's source): `Cache-Control: public, max-age=31536000, immutable`.
 
@@ -101,4 +101,4 @@ Don't send API tokens, account IDs or anything from Cloudflare's account setting
 
 ## Rolling back
 
-In the Worker's **Deployments** page, pick an earlier version and choose **Rollback** (the last 100 versions can be rolled back to). Only the deployed version's files are served, and `/assets/` files are named by content while `/salary` is never cached, so a rollback takes effect on the next load; a page left open across it may need a reload.
+In the Worker's **Deployments** page, pick an earlier version and choose **Rollback** (the last 100 versions can be rolled back to). Only the deployed version's files are served, and `/assets/` files are named by content while `/salary` is never cached, so a rollback takes effect on the next load; a page left open across it may need a reload. One exception: a browser that was sent to an `/assets/` address before that file existed keeps its cached 404 for it, and needs its cache cleared (ADR-0006).

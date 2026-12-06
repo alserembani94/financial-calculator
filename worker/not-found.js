@@ -1,8 +1,9 @@
 // Runs only for a request that matches no file and isn't a page navigation (ADR-0006). A script or
-// style the page asks for that isn't in this version is a 404 that nothing caches, not the app's
-// index.html with /assets/*'s one-year cache. (A navigation straight to such an address gets the
-// app from Cloudflare without running this.) Anything else gets the app, with the headers in _headers.
-// It reads nothing from the request but its path, and stores and sends nothing (ADR-0002).
+// style the page asks for that isn't in this version is a 404 that nothing caches, not 404.html
+// with /assets/*'s one-year cache. (A navigation straight to such an address gets 404.html with a
+// 404 from Cloudflare without running this.) Anything else gets 404.html with a 404 and the headers
+// in _headers (#31). It reads nothing from the request but its path, and stores and sends nothing
+// (ADR-0002).
 
 export default {
 	/**

@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import {
@@ -76,28 +76,132 @@ export function shell(template: string, entry: PageEntry): string {
 }
 
 /**
+ * The addresses a generated route tree serves: its `fullPaths` type, on one line or wrapped over
+ * several. Throws on anything else, such as a member in double quotes, so a change in the
+ * generator's output fails the build rather than dropping a route.
+ */
+export function routePaths(routeTree: string): string[] {
+	const union = routeTree.match(/fullPaths:([\s\S]*?)\n\s*\w+:/)?.[1];
+	if (!union) throw new Error("seo-shells: no fullPaths in the route tree");
+	return union
+		.split("|")
+		.map((member) => member.trim())
+		.filter(Boolean)
+		.map((member) => {
+			const path = member.match(/^'([^']*)'$/)?.[1];
+			if (path === undefined)
+				throw new Error(`seo-shells: can't read ${member} in fullPaths`);
+			return path;
+		});
+}
+
+/** A status that sends the visitor elsewhere; Cloudflare's default, with none written, is 302. */
+const REDIRECT = /^(?:301|302|303|307|308)?$/;
+
+/**
+ * The source address of each rule in a `_redirects` file that sends visitors elsewhere: a redirect
+ * status (not a 200 rewrite) and a destination other than the source. Cloudflare skips a rule
+ * with no destination.
+ */
+export function redirectSources(redirects: string): string[] {
+	return redirects
+		.split("\n")
+		.map((line) => line.trim().split(/\s+/))
+		.filter(([source]) => source && !source.startsWith("#"))
+		.filter(([source, destination]) => destination && destination !== source)
+		.filter(([, , status = ""]) => REDIRECT.test(status))
+		.map(([source]) => source);
+}
+
+/**
+ * Where the routes and the registry disagree. With `404-page` hosting (#31) a route with no
+ * shell is a 404 on a direct visit, so every route needs an entry, unless `_redirects` sends its
+ * address elsewhere first; every entry with a path needs a route; and an entry's file must be
+ * the one Cloudflare serves at its path (`/about` from `about.html`).
+ *
+ * No page has the address `/` yet (spec #27 §4.2: it redirects). When one does, it is served from
+ * `index.html`: this check, the `index.html` removal below and `pages.test.ts` all change with it.
+ */
+export function routeProblems(
+	routes: readonly string[],
+	pages: readonly PageEntry[],
+	redirected: readonly string[],
+): string[] {
+	const paths = pages.flatMap((p) => (p.path === undefined ? [] : [p.path]));
+	// A layout route with an index route also lists its address with a trailing slash
+	// (`/showcase/`), which Cloudflare redirects to the address without one.
+	const addresses = [
+		...new Set(routes.map((r) => (r === "/" ? r : r.replace(/\/$/, "")))),
+	];
+	return [
+		...addresses
+			.filter((r) => !paths.includes(r) && !redirected.includes(r))
+			.map(
+				(r) =>
+					`the route ${r} has no registry entry, so a visit to it is a 404`,
+			),
+		...paths
+			.filter((p) => !addresses.includes(p))
+			.map((p) => `the registry entry for ${p} has no route`),
+		...pages
+			.filter(
+				(p) => p.path !== undefined && p.file !== `${p.path.slice(1)}.html`,
+			)
+			.map(
+				(p) =>
+					`the registry entry for ${p.path} is written to ${p.file}, not ${p.path?.slice(1)}.html, so a visit to it is a 404`,
+			),
+	];
+}
+
+/** The build's own files that the plugin checks the registry against. */
+export interface ShellSources {
+	/** The production route tree that TanStack Router's plugin writes. */
+	routeTree: string;
+	/** `public/_redirects`. */
+	redirects: string;
+}
+
+/**
  * Writes one HTML shell per page in the registry (src/seo/pages.ts), each with that page's head
  * tags, so a crawler or a link preview reads them without running JavaScript (spec #27 §6.2).
  * The body stays the empty `#app`; the app itself adds no head tags.
  *
- * `index.html` is rewritten from the not-found entry: until #31 it is Cloudflare's single-page
- * fallback for any unknown address, which must not be indexed as the Salary page.
+ * Fails the build if a production route has no entry, or an entry no route (`routeProblems`).
+ * Removes Vite's `index.html`: Cloudflare serves `404.html` for any address with no file (#31),
+ * and `index.html` would otherwise answer `/index.html`.
  */
-export function seoShells(pages: readonly PageEntry[] = PAGES): Plugin {
+export function seoShells(
+	sources: ShellSources,
+	pages: readonly PageEntry[] = PAGES,
+): Plugin {
 	return {
 		name: "seo-shells",
 		apply: "build",
+		// Before Vite writes anything, so a failed check leaves no half-built dist/.
+		generateBundle() {
+			// Fail the build rather than ship routes that 404, or no 404 page.
+			if (!pages.some((p) => p.id === "not-found"))
+				throw new Error("seo-shells: no not-found entry");
+			const problems = routeProblems(
+				routePaths(readFileSync(sources.routeTree, "utf8")),
+				pages,
+				redirectSources(readFileSync(sources.redirects, "utf8")),
+			);
+			if (problems.length > 0)
+				throw new Error(`seo-shells: ${problems.join("; ")}`);
+		},
+		// After Vite's own HTML plugin, which writes index.html in generateBundle (#30).
 		writeBundle(options, bundle) {
 			const asset = bundle["index.html"];
-			// Fail the build rather than ship pages with no title and no noindex.
+			// Fail the build rather than ship pages with no title.
 			if (!options.dir) throw new Error("seo-shells: no output folder");
 			if (asset?.type !== "asset")
 				throw new Error("seo-shells: no built index.html");
 			const template = String(asset.source);
-			const notFound = pages.find((p) => p.id === "not-found");
-			if (!notFound) throw new Error("seo-shells: no not-found entry");
-			for (const entry of [...pages, { ...notFound, file: "index.html" }])
+			for (const entry of pages)
 				writeFileSync(join(options.dir, entry.file), shell(template, entry));
+			rmSync(join(options.dir, "index.html"));
 		},
 	};
 }

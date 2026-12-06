@@ -90,7 +90,7 @@ describe("the page registry", () => {
 		// A path joins the origin, and a file is written under dist/ (#30).
 		if (entry.path !== undefined) expect(entry.path).toMatch(/^\/[a-z0-9/-]*$/);
 		expect(entry.file).toMatch(/^[a-z0-9-]+\.html$/);
-		// The build writes index.html itself, from the not-found entry (seo-shells.ts).
+		// The build removes Vite's index.html (seo-shells.ts, #31), so no page can use it.
 		expect(entry.file).not.toBe("index.html");
 	});
 

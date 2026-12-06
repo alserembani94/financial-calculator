@@ -44,14 +44,7 @@ const EXPECTED: Record<string, string> = {
 	"Strict-Transport-Security": "max-age=31536000",
 };
 const rules = readHeaders(join(dist, "_headers"));
-/** Every HTML file the build writes: each page's shell, and index.html from the not-found page. */
-const SHELLS: PageEntry[] = [
-	...PAGES,
-	{
-		...(PAGES.find((p) => p.id === "not-found") as PageEntry),
-		file: "index.html",
-	},
-];
+const notFound = PAGES.find((p) => p.id === "not-found") as PageEntry;
 const all = rules.find((r) => r.path === "/*")?.headers ?? {};
 const csp = all["Content-Security-Policy"] ?? "";
 const directive = (name: string) =>
@@ -103,8 +96,8 @@ test.describe("dist/", () => {
 	});
 
 	test("no page shell has an inline script or style, so script-src needs no hash", () => {
-		// Each page's shell (#30), and index.html, the single-page fallback until #31.
-		for (const page of SHELLS) {
+		// Each page's shell (#30), 404.html included.
+		for (const page of PAGES) {
 			const html = readFileSync(join(dist, page.file), "utf8");
 			// The one inline block allowed is JSON-LD: data, never run, so script-src doesn't
 			// apply to it. Any other <script>, in any case, needs a src attribute of its own, not
@@ -129,7 +122,7 @@ test.describe("dist/", () => {
 	});
 
 	test("writes each page's shell with one title, one description and its canonical", () => {
-		for (const page of SHELLS) {
+		for (const page of PAGES) {
 			const html = readFileSync(join(dist, page.file), "utf8");
 			const count = (pattern: RegExp) =>
 				(html.match(new RegExp(pattern, "gi")) ?? []).length;
@@ -138,6 +131,11 @@ test.describe("dist/", () => {
 			expect(count(/name="description"/), page.file).toBe(1);
 			expect(count(/rel="canonical"/), page.file).toBe(page.path ? 1 : 0);
 		}
+	});
+
+	test("has no index.html: Cloudflare serves 404.html for any address with no file (#31)", () => {
+		expect(readdirSync(dist)).not.toContain("index.html");
+		expect(readdirSync(dist)).toContain(notFound.file);
 	});
 
 	test("has no devtools and no showcase code", () => {
@@ -157,7 +155,9 @@ test.describe("the response", () => {
 	test("carries the policy and the security headers, enforced", async ({
 		request,
 	}) => {
-		for (const path of ["/", "/salary", "/showcase", "/no-such-page"]) {
+		// `vite preview` serves the page files only; / and unknown paths are Cloudflare's, checked
+		// in the wrangler block below.
+		for (const path of ["/salary", `/${notFound.file}`]) {
 			const res = await request.get(path);
 			const headers = res.headers();
 			for (const [name, value] of Object.entries(EXPECTED))
@@ -188,9 +188,9 @@ test("wrangler.jsonc keeps the hosting choices ADR-0006 and ADR-0002 rely on", (
 	expect(config.assets).toMatchObject({
 		directory: "./dist",
 		binding: "ASSETS",
-		not_found_handling: "single-page-application",
+		not_found_handling: "404-page",
 	});
-	// From 2025-04-01, page navigations get the app without running the script.
+	// From 2025-04-01, page navigations get 404.html without running the script.
 	expect(config.compatibility_date >= "2025-04-01").toBe(true);
 });
 
@@ -276,10 +276,17 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			Object.keys(EXPECTED).map((n) => [n, res.headers.get(n)]),
 		);
 
-	test("a missing file under /assets/ is a 404 nothing caches, not the app", async () => {
-		// A page navigation never runs the script, so typing the address gets the app: Cloudflare's
-		// behaviour, kept here so a change to it is noticed (research E7).
-		expect((await get("/assets/no-such-file.js", navigate)).status).toBe(200);
+	test("a missing file under /assets/ is a 404 nothing caches, not 404.html", async () => {
+		// A page navigation never runs the script, so typing the address gets 404.html, with
+		// /assets/*'s cache: Cloudflare's behaviour, kept here so a change to it is noticed
+		// (research E7, ADR-0006).
+		const typed = await get("/assets/no-such-file.js", navigate);
+		expect(typed.status).toBe(404);
+		expect(await typed.text()).toContain(`<title>${notFound.title}</title>`);
+		expect(typed.headers.get("cache-control")).toBe(
+			"public, max-age=31536000, immutable",
+		);
+		expect(security(typed)).toEqual(EXPECTED);
 		for (const headers of [script, {}]) {
 			const res = await get("/assets/no-such-file.js", headers);
 			expect(res.status).toBe(404);
@@ -288,13 +295,36 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		}
 	});
 
-	test("a path with no file gets the app with every security header, navigating or not", async () => {
-		for (const headers of [navigate, {}]) {
-			const res = await get("/no-such-page", headers);
-			expect(res.status).toBe(200);
-			expect(await res.text()).toContain('<div id="app">');
-			expect(security(res)).toEqual(EXPECTED);
-		}
+	test("a path with no file gets the 404 page with every security header, navigating or not", async () => {
+		// /sitemap.xml and /favicon.ico too, until #32 and #34 add them; /index.html, now that
+		// the build writes none.
+		for (const path of [
+			"/no-such-page",
+			"/sitemap.xml",
+			"/favicon.ico",
+			"/index.html",
+		])
+			for (const headers of [navigate, {}]) {
+				const res = await get(path, headers);
+				expect(res.status, path).toBe(404);
+				expect(res.headers.get("content-type"), path).toMatch(/^text\/html/);
+				const html = await res.text();
+				expect(html, path).toContain(`<title>${notFound.title}</title>`);
+				expect(html, path).toContain('<div id="app">');
+				// Always checked, so a page added at this address later is seen at once.
+				expect(res.headers.get("cache-control"), path).toBe(
+					"public, max-age=0, must-revalidate",
+				);
+				expect(security(res), path).toEqual(EXPECTED);
+			}
+	});
+
+	test("/404 answers 404.html with a 200 and noindex: Cloudflare's html_handling, kept so a change is noticed", async () => {
+		const res = await get("/404", navigate);
+		expect(res.status).toBe(200);
+		expect(await res.text()).toContain(
+			'<meta name="robots" content="noindex" />',
+		);
 	});
 
 	test("caching: hashed files for a year, the page and preferences.js always checked", async () => {
@@ -315,7 +345,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		}
 	});
 
-	test("/ answers 302 to /salary, navigating or not, before the app's fallback (#29)", async () => {
+	test("/ answers 302 to /salary, navigating or not, before the not-found handling (#29)", async () => {
 		for (const headers of [navigate, {}]) {
 			const res = await get("/", headers);
 			expect(res.status).toBe(302);
@@ -377,10 +407,12 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		}
 	});
 
-	test("an unknown address, or /salary in other letter case, gets the not-found shell", async () => {
+	test("an unknown address, or /salary in other letter case, gets the not-found shell with a 404", async () => {
 		// Only /salary carries the canonical: other spellings are never a second Salary page.
 		for (const path of ["/no-such-page", "/Salary", "/SALARY"]) {
-			const html = await (await get(path, navigate)).text();
+			const res = await get(path, navigate);
+			expect(res.status, path).toBe(404);
+			const html = await res.text();
 			expect(html, path).toContain('<meta name="robots" content="noindex" />');
 			expect(html, path).not.toContain('rel="canonical"');
 			expect(html, path).not.toContain("og:url");
@@ -388,14 +420,40 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		}
 	});
 
-	test("/index.html redirects to /, which redirects to /salary", async () => {
-		const res = await get("/index.html", navigate);
-		expect([307, 308]).toContain(res.status);
-		expect(res.headers.get("location")).toBe("/");
-		const next = await get("/", navigate);
-		expect(next.status).toBe(302);
-		expect(next.headers.get("location")).toBe("/salary");
+	test("in the browser, / lands on the Salary screen under the policy (#29)", async ({
+		page,
+	}) => {
+		const res = await page.goto(`${base}/`);
+		expect(res?.status()).toBe(200);
+		await expect(page).toHaveURL(`${base}/salary`);
+		await expect(
+			page.getByRole("textbox", { name: "Monthly salary" }),
+		).toBeVisible();
 	});
+
+	for (const path of ["/no-such-page", "/Salary"])
+		test(`in the browser, ${path} shows the not-found page under the policy, and its link goes to /salary (#25)`, async ({
+			page,
+		}) => {
+			const res = await page.goto(base + path);
+			expect(res?.status()).toBe(404);
+			await expect(page).toHaveTitle(notFound.title);
+			await expect(
+				page.getByRole("heading", { name: "Page not found", level: 1 }),
+			).toBeVisible();
+			await expect(
+				page.getByRole("textbox", { name: "Monthly salary" }),
+			).toHaveCount(0);
+			await page.getByRole("link", { name: "Go to the Salary page" }).click();
+			await expect(page).toHaveURL(`${base}/salary`);
+			// A whole page load: the Salary shell's own title, not the not-found page's.
+			await expect(page).toHaveTitle(
+				(PAGES.find((p) => p.id === "salary") as PageEntry).title,
+			);
+			await expect(
+				page.getByRole("textbox", { name: "Monthly salary" }),
+			).toBeVisible();
+		});
 });
 
 test("preferences.js applies the saved theme and motion before the app's own script", async ({
