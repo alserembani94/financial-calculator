@@ -14,3 +14,7 @@ todos.json
 
 # Local research sources and private payslip checks
 .research-cache/
+
+# Playwright
+test-results/
+playwright-report/
