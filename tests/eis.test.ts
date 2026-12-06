@@ -1,9 +1,9 @@
 // EIS (SIP, Act 800). Research: docs/research/eis.md, formulas.md §3.
 
 import { describe, expect, it } from "vitest";
+import { EIS_BANDS } from "../src/breakdown/data";
+import { ceilTo5Sen } from "../src/breakdown/money";
 import { calculator, rm } from "./calculator";
-import { EIS_BANDS } from "./reference/data";
-import { ceilTo5Sen } from "./reference/money";
 
 const eis = (salary: number, age = 30) => calculator.eis(rm(salary), age);
 

@@ -2,9 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 import pcbCases from "../docs/research/data/pcb-verification-cases.json";
+import { SOCSO_2025, SOCSO_2026, type SocsoBand } from "../src/breakdown/data";
+import { nearest5SenTiesEven } from "../src/breakdown/money";
 import { calculator, rm } from "./calculator";
-import { SOCSO_2025, SOCSO_2026, type SocsoBand } from "./reference/data";
-import { nearest5SenTiesEven } from "./reference/money";
 
 const socso = (
 	salary: number,

@@ -2,6 +2,7 @@
 // Research: docs/research/zakat.md, formulas.md §5, v1-baseline.md §4.
 
 import { describe, expect, it } from "vitest";
+import { CONFIG } from "../src/breakdown/data";
 import {
 	type Breakdown,
 	calculator,
@@ -9,7 +10,6 @@ import {
 	rm,
 	type Year,
 } from "./calculator";
-import { CONFIG } from "./reference/data";
 
 const withZakat = (
 	salary: number,

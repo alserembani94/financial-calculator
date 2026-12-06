@@ -1,9 +1,9 @@
 // EPF (KWSP). Research: docs/research/epf.md, docs/research/formulas.md §1.
 
 import { describe, expect, it } from "vitest";
+import { EPF_PART_A, EPF_PART_E, YEARS } from "../src/breakdown/data";
+import { ceilToRinggit } from "../src/breakdown/money";
 import { calculator, rm } from "./calculator";
-import { EPF_PART_A, EPF_PART_E, YEARS } from "./reference/data";
-import { ceilToRinggit } from "./reference/money";
 
 const epf = (salary: number, age = 30) => calculator.epf(rm(salary), age);
 

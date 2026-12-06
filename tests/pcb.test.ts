@@ -1,8 +1,8 @@
 // PCB / income tax, v1 method (annual tax / 12). Research: docs/research/pcb.md, formulas.md §4, v1-baseline.md §4.
 
 import { describe, expect, it } from "vitest";
+import { CONFIG, PCB_TABLE_1, RESIDENT_BRACKETS } from "../src/breakdown/data";
 import { calculator, type MaritalStatus, rm } from "./calculator";
-import { CONFIG, PCB_TABLE_1, RESIDENT_BRACKETS } from "./reference/data";
 
 const tax = (
 	salary: number,
