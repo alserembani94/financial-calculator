@@ -35,7 +35,9 @@ export interface ContourLinesProps {
 	/**
 	 * Draw the lines in once, the first time they're on screen, then drift a few
 	 * pixels and settle, all within 5 seconds. Off under reduced motion. Use it
-	 * on a cover or a page header, never behind figures.
+	 * on a cover or a page header, or behind the take-home figure when the
+	 * breakdown first appears (the one exception in ADR-0005); never behind other
+	 * figures, and never replayed when a figure changes.
 	 * @default false
 	 */
 	drawIn?: boolean;
