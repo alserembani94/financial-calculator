@@ -1,11 +1,12 @@
-// Reference implementation of the v1 calculator, ported from docs/research/data/v1-baseline.py.
-// It exists so the tests run before the app is built. See tests/README.md.
+// The statutory rules, one function per scheme, ported from docs/research/data/v1-baseline.py
+// and locked to it by tests/ (including the research script's golden cases).
 
 import {
 	CONFIG,
 	EIS_BANDS,
 	EPF_PART_A,
 	EPF_PART_E,
+	LATEST_YEAR,
 	type SocsoBand,
 	type Year,
 } from "./data";
@@ -24,56 +25,39 @@ export const CATEGORY: Record<MaritalStatus, 1 | 2 | 3> = {
 	"divorced-or-widowed": 3,
 };
 
+/** EIS starts at this age. */
+export const EIS_FROM_AGE = 18;
+/** From this age: no employee EPF (employer 4%), SOCSO employment injury only, no EIS. */
+export const AGE_60 = 60;
+/** EPF stops entirely at this age. */
+export const EPF_STOPS_AT_AGE = 75;
+
+/** Whether a value (say, one restored from storage) is a known marital status. */
+export function isMaritalStatus(value: unknown): value is MaritalStatus {
+	return typeof value === "string" && Object.hasOwn(CATEGORY, value);
+}
+
 export interface Contribution {
 	employee: Sen;
 	employer: Sen;
 }
 
-export interface BreakdownInput {
-	salary: Sen;
-	age: number;
-	year: Year;
-	status?: MaritalStatus;
-	/** Children under 18. Ignored for "single". */
-	children?: number;
-	/** Opted out of LINDUNG 24 Jam (SKBBK). Has no effect in 2025. */
-	skbbkOptedOut?: boolean;
-	/** Adds the zakat section (information only, never deducted). */
-	zakat?: { wifeDeduction?: boolean };
-}
-
-export interface ZakatInfo {
-	annual: Sen;
-	monthly: Sen;
-	/** Take-home less the monthly zakat, for someone paying it themselves. */
-	leftAfterZakat: Sen;
-	/** Claimed back as a tax rebate when e-filing. */
-	rebateAtFiling: Sen;
-	/** Zakat above the year's tax: not refunded. */
-	notRecoverable: Sen;
-}
-
-export interface Breakdown {
-	epf: Contribution;
-	socso: Contribution;
-	eis: Contribution;
-	annualTax: Sen;
-	pcb: Sen;
-	takeHome: Sen;
-	employerCost: Sen;
-	intoEpf: Sen;
-	zakat?: ZakatInfo;
-}
-
-const RM10: Sen = 1000;
-const RM20000: Sen = 2_000_000;
+/** EPF is nothing on RM10 or less. */
+const EPF_NONE_UP_TO: Sen = 1000;
+/** Above RM20,000, EPF is worked out by formula, rounded up to the ringgit. */
+export const EPF_FORMULA_ABOVE: Sen = 2_000_000;
 
 /** EPF: Third Schedule lookup on max(salary, wage floor); formula above RM20,000. */
-export function epf(salary: Sen, age: number, year: Year = 2026): Contribution {
-	if (salary <= RM10 || age >= 75) return { employee: 0, employer: 0 };
+export function epf(
+	salary: Sen,
+	age: number,
+	year: Year = LATEST_YEAR,
+): Contribution {
+	if (salary <= EPF_NONE_UP_TO || age >= EPF_STOPS_AT_AGE)
+		return { employee: 0, employer: 0 };
 	const base = Math.max(salary, CONFIG[year].epfWageFloor);
-	const under60 = age < 60;
-	if (base <= RM20000) {
+	const under60 = age < AGE_60;
+	if (base <= EPF_FORMULA_ABOVE) {
 		const table = under60 ? EPF_PART_A : EPF_PART_E;
 		const row = table.find((r) => r.from <= base && base <= r.to);
 		if (!row) throw new Error(`No EPF row for ${base} sen`);
@@ -105,7 +89,7 @@ export function socso(
 	const cfg = CONFIG[year];
 	const b: SocsoBand | undefined = band(cfg.socso, salary);
 	if (!b) return { employee: 0, employer: 0 };
-	const cat = age >= 60 ? b.second : b.first;
+	const cat = age >= AGE_60 ? b.second : b.first;
 	const employeeRm = cfg.hasSkbbk
 		? cat[optedOut ? "employeeWithoutNEI" : "employeeWithNEI"]
 		: (cat.employee ?? cat.employeeInvalidity ?? 0);
@@ -117,7 +101,7 @@ export function socso(
 
 /** EIS: table lookup, ages 18 to 59. */
 export function eis(salary: Sen, age: number): Contribution {
-	if (age < 18 || age >= 60) return { employee: 0, employer: 0 };
+	if (age < EIS_FROM_AGE || age >= AGE_60) return { employee: 0, employer: 0 };
 	const b = band(EIS_BANDS, salary);
 	if (!b) return { employee: 0, employer: 0 };
 	return { employee: b.employee, employer: b.employer };
@@ -164,7 +148,11 @@ export function annualTax(input: TaxInput): Sen {
 	return Math.max(0, onTop + row.B[CATEGORY[status]]);
 }
 
-export function zakatAnnual(
+/**
+ * What PPZ counts for zakat in a year: the year's salary less EPF and PPZ's allowances (yourself,
+ * each child, a wife). Never below 0.
+ */
+export function zakatCounted(
 	salary: Sen,
 	employeeEpf: Sen,
 	year: Year,
@@ -172,74 +160,30 @@ export function zakatAnnual(
 	wifeDeduction = false,
 ): Sen {
 	const cfg = CONFIG[year];
-	const base =
+	return Math.max(
+		0,
 		salary * 12 -
-		cfg.zakatSelf -
-		employeeEpf * 12 -
-		cfg.zakatChild * children -
-		(wifeDeduction ? cfg.zakatWife : 0);
-	return base >= cfg.zakatNisab ? divHalfUp(base, 40) : 0; // 2.5% = 1/40
+			cfg.zakatSelf -
+			employeeEpf * 12 -
+			cfg.zakatChild * children -
+			(wifeDeduction ? cfg.zakatWife : 0),
+	);
 }
 
-export function breakdown(input: BreakdownInput): Breakdown {
-	const {
+/** Zakat for the year: 2.5% of what's counted, once it reaches the year's nisab. */
+export function zakatAnnual(
+	salary: Sen,
+	employeeEpf: Sen,
+	year: Year,
+	children = 0,
+	wifeDeduction = false,
+): Sen {
+	const counted = zakatCounted(
 		salary,
-		age,
+		employeeEpf,
 		year,
-		status = "single",
-		children = 0,
-		skbbkOptedOut = false,
-	} = input;
-	const e = epf(salary, age, year);
-	const s = socso(salary, age, year, skbbkOptedOut);
-	const i = eis(salary, age);
-	const tax = annualTax({
-		salary,
-		employeeEpf: e.employee,
-		year,
-		status,
 		children,
-	});
-	const pcb = divHalfUp(tax, 12);
-	const takeHome = salary - e.employee - s.employee - i.employee - pcb;
-	const result: Breakdown = {
-		epf: e,
-		socso: s,
-		eis: i,
-		annualTax: tax,
-		pcb,
-		takeHome,
-		employerCost: salary + e.employer + s.employer + i.employer,
-		intoEpf: e.employee + e.employer,
-	};
-	if (input.zakat) {
-		const kids = CATEGORY[status] === 1 ? 0 : children;
-		const annual = zakatAnnual(
-			salary,
-			e.employee,
-			year,
-			kids,
-			input.zakat.wifeDeduction ?? false,
-		);
-		const monthly = divHalfUp(annual, 12);
-		const rebate = Math.min(annual, tax);
-		result.zakat = {
-			annual,
-			monthly,
-			leftAfterZakat: takeHome - monthly,
-			rebateAtFiling: rebate,
-			notRecoverable: annual - rebate,
-		};
-	}
-	return result;
+		wifeDeduction,
+	);
+	return counted >= CONFIG[year].zakatNisab ? divHalfUp(counted, 40) : 0; // 2.5% = 1/40
 }
-
-export const referenceCalculator = {
-	epf,
-	socso,
-	eis,
-	reliefs,
-	annualTax,
-	zakatAnnual,
-	breakdown,
-};

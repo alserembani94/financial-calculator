@@ -1,29 +1,32 @@
-import { Outlet, createRootRoute } from '@tanstack/react-router'
+import { createRootRoute, Outlet, useRouter } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
+import { I18nProvider, RouterProvider } from "react-aria-components";
 
-import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
-import { TanStackDevtools } from '@tanstack/react-devtools'
+import "../fonts";
+import "../styles.css";
 
-import '../styles.css'
+/** Only in development: the import is dropped from production builds (#18). */
+const Devtools = import.meta.env.DEV ? lazy(() => import("../devtools")) : null;
 
 export const Route = createRootRoute({
-  component: RootComponent,
-})
+	component: RootComponent,
+});
 
 function RootComponent() {
-  return (
-    <>
-      <Outlet />
-      <TanStackDevtools
-        config={{
-          position: 'bottom-right',
-        }}
-        plugins={[
-          {
-            name: 'TanStack Router',
-            render: <TanStackRouterDevtoolsPanel />,
-          },
-        ]}
-      />
-    </>
-  )
+	const router = useRouter();
+	return (
+		<>
+			{/* React Aria links navigate through TanStack Router, without a page reload. */}
+			<RouterProvider navigate={(href) => router.navigate({ href })}>
+				<I18nProvider locale="en-MY">
+					<Outlet />
+				</I18nProvider>
+			</RouterProvider>
+			{Devtools ? (
+				<Suspense>
+					<Devtools />
+				</Suspense>
+			) : null}
+		</>
+	);
 }

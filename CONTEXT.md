@@ -6,6 +6,14 @@ A personal finance discovery web app that helps people discover their own financ
 
 ### Salary
 
+**Details**:
+The facts about the person that a breakdown is worked out from: gross salary, age, marital status and children under 18.
+_Avoid_: inputs, profile, settings
+
+**Option**:
+A choice about how a breakdown is worked out, rather than a fact about the person: the financial year, whether SKBBK is included, whether zakat is shown, and whether zakat counts PPZ's deduction for a wife. Options sit with the breakdown, not in the Details.
+_Avoid_: setting, preference, toggle
+
 **Gross salary**:
 A person's regular monthly salary before deductions, without allowances, overtime or bonus.
 _Avoid_: basic pay, income, wage
@@ -18,8 +26,12 @@ _Avoid_: payslip, summary
 Gross salary less the employee's EPF, SOCSO, EIS and PCB for the month.
 _Avoid_: net pay, net income, bring-home
 
+**Employer's total cost**:
+Gross salary plus the employer's EPF, SOCSO and EIS for the month: what employing the person costs the employer.
+_Avoid_: cost to company, CTC, total package
+
 **Financial year**:
-The calendar year whose statutory rules a breakdown uses.
+The calendar year whose statutory rules a breakdown uses. It's an option, and only years whose rules are law can be picked.
 _Avoid_: tax year, assessment year
 
 ### Insights
@@ -28,9 +40,25 @@ _Avoid_: tax year, assessment year
 A value computed from the user's own inputs, sometimes projected over time, and compared with a published benchmark.
 _Avoid_: advice, recommendation, tip, score
 
+**Measure**:
+One figure about the user's finances that can be compared with a benchmark, such as the debt service ratio or EPF savings. A measure may have no published benchmark yet (take-home, for example); its signal then says so.
+_Avoid_: metric, KPI, indicator
+
 **Signal**:
 A short label saying where one measure sits against its benchmark, such as "Above BNM's 60% high-leverage marker". There is one signal per measure, never one for the whole person.
 _Avoid_: rating, score, grade, verdict, health score
+
+**Concern side**:
+The side of a benchmark that its publisher marks for care, such as above BNM's 60% debt service ratio marker or below EPF's Basic Savings. A measure on the concern side gets a concern signal; the publisher's own words say why.
+_Avoid_: bad side, danger zone, red zone, failing
+
+**Clear side**:
+The other side of a benchmark from its concern side. A measure there gets a clear signal, which says where it sits, not that the person is doing well.
+_Avoid_: good side, safe zone, passing, healthy
+
+**Your map**:
+The overview that lists each measure with its own signal. It never combines them into an overall rating.
+_Avoid_: dashboard, score page, summary
 
 **Projection**:
 An estimate of a value at a future date, worked out from the user's inputs and stated assumptions.

@@ -1,0 +1,411 @@
+// The production build and its response headers (#18, ADR-0006): what the Cloudflare Worker will
+// serve from dist/, checked against the build the rest of the suite runs on, and served by the
+// Worker itself through `wrangler dev`, which runs Cloudflare's own asset serving.
+
+import { type ChildProcess, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { type APIRequestContext, request } from "@playwright/test";
+import { readHeaders } from "../headers";
+import { expect, test } from "./fixtures";
+import { pick, SALARY_KEY } from "./page";
+
+const dist = join(import.meta.dirname, "../dist");
+
+/**
+ * What every response must carry, written out here rather than read from _headers, so a
+ * weakened file fails (SEC5-3). The style hashes are checked against React Aria below.
+ */
+const EXPECTED_CSP = [
+	"default-src 'none'",
+	"script-src 'self'",
+	"style-src 'self' 'sha256-38RhXrc7EdReTKsOm23ZPOCUgniTUUcjky8QOOrQx6o=' 'sha256-gYiS/BvZvRcK27JIXTuwhZ3hs2+VJ1X+2gUlE+farlg='",
+	"font-src 'self'",
+	"img-src 'self'",
+	"connect-src 'self'",
+	"manifest-src 'self'",
+	"base-uri 'none'",
+	"form-action 'none'",
+	"frame-ancestors 'none'",
+	"object-src 'none'",
+	"worker-src 'none'",
+];
+const EXPECTED: Record<string, string> = {
+	"Content-Security-Policy": EXPECTED_CSP.join("; "),
+	"X-Content-Type-Options": "nosniff",
+	"Referrer-Policy": "no-referrer",
+	"Permissions-Policy":
+		"camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
+	"Cross-Origin-Opener-Policy": "same-origin",
+	"Cross-Origin-Resource-Policy": "same-origin",
+	"X-Frame-Options": "DENY",
+	"Strict-Transport-Security": "max-age=31536000",
+};
+const rules = readHeaders(join(dist, "_headers"));
+const all = rules.find((r) => r.path === "/*")?.headers ?? {};
+const csp = all["Content-Security-Policy"] ?? "";
+const directive = (name: string) =>
+	csp
+		.split(";")
+		.map((d) => d.trim().split(/\s+/))
+		.find(([n]) => n === name)
+		?.slice(1) ?? [];
+
+/** Every text file in dist/, by path. */
+const files = (dir: string): Array<[string, string]> =>
+	readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
+		const path = join(dir, d.name);
+		if (d.isDirectory()) return files(path);
+		return /\.(js|css|html)$/.test(d.name)
+			? [[path, readFileSync(path, "utf8")] as [string, string]]
+			: [];
+	});
+
+test.describe("dist/", () => {
+	test("ships the headers file as written", () => {
+		expect(readFileSync(join(dist, "_headers"), "utf8")).toBe(
+			readFileSync(join(import.meta.dirname, "../public/_headers"), "utf8"),
+		);
+	});
+
+	test("_headers sets exactly the expected headers for every path, and only caching on top", () => {
+		expect(all).toEqual(EXPECTED);
+		// One /* rule, first: a second one would join or add headers unseen (SEC5-9).
+		expect(rules.filter((r) => r.path === "/*")).toHaveLength(1);
+		expect(rules[0].path).toBe("/*");
+		// Cloudflare joins a header that two matching rules set, so no later rule may repeat one.
+		for (const rule of rules.filter((r) => r.path !== "/*"))
+			expect(Object.keys(rule.headers), rule.path).toEqual(["Cache-Control"]);
+	});
+
+	test("index.html has no inline script or style, so script-src needs no hash", () => {
+		const html = readFileSync(join(dist, "index.html"), "utf8");
+		// A src attribute, not one that merely ends in "src" such as data-src (SEC5-7).
+		expect(html).not.toMatch(/<script(?![^>]*\ssrc=)[^>]*>/);
+		expect(html).not.toMatch(/<style\b|\sstyle=/);
+		expect(html).toContain('<script src="/preferences.js"></script>');
+	});
+
+	test("has no devtools and no showcase code", () => {
+		// Lower case on purpose: minifying keeps module paths and chunk names, and React's own
+		// __REACT_DEVTOOLS_GLOBAL_HOOK__ is upper case. Names and contents both (CR5-2).
+		const found = files(dist).flatMap(([path, text]) =>
+			["devtools", "showcase"]
+				// The path inside dist/, so the checkout's own folder names don't count (CR5-8).
+				.filter((s) => relative(dist, path).includes(s) || text.includes(s))
+				.map((s) => `${path}: ${s}`),
+		);
+		expect(found).toEqual([]);
+	});
+});
+
+test.describe("the response", () => {
+	test("carries the policy and the security headers, enforced", async ({
+		request,
+	}) => {
+		for (const path of ["/", "/showcase", "/no-such-page"]) {
+			const res = await request.get(path);
+			const headers = res.headers();
+			for (const [name, value] of Object.entries(EXPECTED))
+				expect(headers[name.toLowerCase()], `${path} ${name}`).toBe(value);
+			expect(headers["content-security-policy-report-only"]).toBeUndefined();
+		}
+	});
+
+	test("the policy allows only this origin, and no inline script or eval", () => {
+		expect(directive("default-src")).toEqual(["'none'"]);
+		expect(directive("script-src")).toEqual(["'self'"]);
+		expect(directive("connect-src")).toEqual(["'self'"]);
+		expect(directive("frame-ancestors")).toEqual(["'none'"]);
+		expect(csp).not.toMatch(/unsafe-|\*|https?:|data:|blob:/);
+	});
+});
+
+test("wrangler.jsonc keeps the hosting choices ADR-0006 and ADR-0002 rely on", () => {
+	const text = readFileSync(join(dist, "../wrangler.jsonc"), "utf8");
+	const config = JSON.parse(text.replace(/^\s*\/\/.*$/gm, ""));
+	expect(config.observability).toEqual({ enabled: false });
+	expect(config.workers_dev).toBe(false);
+	expect(config.preview_urls).toBe(false);
+	expect(config.routes).toEqual([
+		{ pattern: "finance.alserembani.com", custom_domain: true },
+	]);
+	expect(config.main).toBe("worker/not-found.js");
+	expect(config.assets).toMatchObject({
+		directory: "./dist",
+		binding: "ASSETS",
+		not_found_handling: "single-page-application",
+	});
+	// From 2025-04-01, page navigations get the app without running the script.
+	expect(config.compatibility_date >= "2025-04-01").toBe(true);
+});
+
+test.describe("served by the Worker (wrangler dev)", () => {
+	// One server for the block, so its tests share a worker process.
+	test.describe.configure({ mode: "serial" });
+	// Clear of E2E_PORT and of the ports next to it, which other runs may hold.
+	const port = Number(process.env.E2E_PORT ?? 4173) + 100;
+	const base = `http://127.0.0.1:${port}`;
+	let server: ChildProcess | undefined;
+	let api: APIRequestContext;
+
+	test.beforeAll(async () => {
+		test.setTimeout(90_000);
+		api = await request.newContext();
+		server = spawn(
+			join(import.meta.dirname, "../node_modules/.bin/wrangler"),
+			["dev", "--port", String(port), "--ip", "127.0.0.1"],
+			{
+				cwd: join(import.meta.dirname, ".."),
+				env: {
+					...process.env,
+					WRANGLER_SEND_METRICS: "false",
+					// No lookup at workers.cloudflare.com either (SEC5-17).
+					CLOUDFLARE_CF_FETCH_ENABLED: "false",
+					CI: "1",
+				},
+				stdio: ["ignore", "pipe", "pipe"],
+			},
+		);
+		// Ready means this wrangler said so on this port, not just that something answers there.
+		let output = "";
+		await new Promise<void>((ready, fail) => {
+			const timer = setTimeout(
+				() =>
+					fail(
+						new Error(`wrangler dev did not start:\n${output.slice(-2000)}`),
+					),
+				80_000,
+			);
+			const read = (chunk: Buffer) => {
+				output += chunk;
+				if (
+					output.includes("Ready on") &&
+					output.includes(`127.0.0.1:${port}`)
+				) {
+					clearTimeout(timer);
+					ready();
+				}
+			};
+			server?.stdout?.on("data", read);
+			server?.stderr?.on("data", read);
+			server?.on("exit", (code) => {
+				clearTimeout(timer);
+				fail(
+					new Error(`wrangler dev exited (${code}):\n${output.slice(-2000)}`),
+				);
+			});
+		});
+	});
+	test.afterAll(async () => {
+		server?.kill();
+		await api?.dispose();
+	});
+
+	// Playwright's request, not fetch: fetch replaces Sec-Fetch-Mode with "cors", so it can't
+	// send a real page navigation.
+	const get = async (path: string, headers: Record<string, string> = {}) => {
+		const res = await api.get(base + path, { headers, maxRedirects: 0 });
+		return {
+			status: res.status(),
+			headers: new Headers(res.headers()),
+			text: () => res.text(),
+		};
+	};
+	const navigate = {
+		"Sec-Fetch-Mode": "navigate",
+		"Sec-Fetch-Dest": "document",
+	};
+	const script = { "Sec-Fetch-Mode": "no-cors", "Sec-Fetch-Dest": "script" };
+	const security = (res: { headers: Headers }) =>
+		Object.fromEntries(
+			Object.keys(EXPECTED).map((n) => [n, res.headers.get(n)]),
+		);
+
+	test("a missing file under /assets/ is a 404 nothing caches, not the app", async () => {
+		// A page navigation never runs the script, so typing the address gets the app: Cloudflare's
+		// behaviour, kept here so a change to it is noticed (research E7).
+		expect((await get("/assets/no-such-file.js", navigate)).status).toBe(200);
+		for (const headers of [script, {}]) {
+			const res = await get("/assets/no-such-file.js", headers);
+			expect(res.status).toBe(404);
+			expect(res.headers.get("cache-control")).toBe("no-store");
+			expect(res.headers.get("content-type")).toMatch(/^text\/plain/);
+		}
+	});
+
+	test("a path with no file gets the app with every security header, navigating or not", async () => {
+		for (const headers of [navigate, {}]) {
+			const res = await get("/no-such-page", headers);
+			expect(res.status).toBe(200);
+			expect(await res.text()).toContain('<div id="app">');
+			expect(security(res)).toEqual(EXPECTED);
+		}
+	});
+
+	test("caching: hashed files for a year, the page and preferences.js always checked", async () => {
+		const name = readdirSync(join(dist, "assets")).find((f) =>
+			f.endsWith(".js"),
+		);
+		const asset = await get(`/assets/${name}`, script);
+		expect(asset.status).toBe(200);
+		expect(asset.headers.get("cache-control")).toBe(
+			"public, max-age=31536000, immutable",
+		);
+		expect(security(asset)).toEqual(EXPECTED);
+		for (const path of ["/", "/preferences.js"]) {
+			const res = await get(path, navigate);
+			expect(res.headers.get("cache-control"), path).toBe("no-cache");
+			expect(security(res), path).toEqual(EXPECTED);
+		}
+	});
+
+	test("/index.html redirects to /, so / carries the page's rule", async () => {
+		const res = await get("/index.html", navigate);
+		expect([307, 308]).toContain(res.status);
+		expect(res.headers.get("location")).toBe("/");
+	});
+});
+
+test("preferences.js applies the saved theme and motion before the app's own script", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		localStorage.setItem("petawang-theme", "dark");
+		localStorage.setItem("petawang-motion", "reduced");
+	});
+	// Read as soon as the document is parsed: the module script hasn't run yet.
+	await page.goto("/", { waitUntil: "commit" });
+	const at = await page.evaluate(
+		() =>
+			new Promise<string[]>((done) => {
+				const read = () => {
+					const root = document.documentElement;
+					done([
+						root.dataset.theme ?? "",
+						root.dataset.motion ?? "",
+						document.getElementById("app")?.childElementCount === 0
+							? "before the app"
+							: "after the app",
+					]);
+				};
+				if (document.readyState === "loading")
+					document.addEventListener("DOMContentLoaded", read);
+				else read();
+			}),
+	);
+	expect(at).toEqual(["dark", "reduced", "before the app"]);
+});
+
+test("with storage blocked, preferences.js throws nothing and the screen still works", async ({
+	page,
+}) => {
+	const errors: string[] = [];
+	page.on("pageerror", (e) => errors.push(e.message));
+	// Some browsers throw on any use of localStorage when site data is blocked (QA5-1).
+	await page.addInitScript(() =>
+		Object.defineProperty(window, "localStorage", {
+			get: () => {
+				throw new DOMException("Blocked", "SecurityError");
+			},
+		}),
+	);
+	await page.goto("/");
+	await page.getByRole("textbox", { name: "Monthly salary" }).fill("5000");
+	await page.getByRole("textbox", { name: "Age" }).fill("30");
+	await expect(
+		page.getByRole("heading", { name: "Take-home a month", level: 2 }),
+	).toBeVisible();
+	expect(
+		errors.filter((e) => /preferences|SecurityError|Blocked/.test(e)),
+	).toEqual([]);
+});
+
+test("every way of stepping Children works under the policy, on a first visit (QA5-4)", async ({
+	page,
+}) => {
+	// React Aria's stepper clears its screen-reader announcer with innerHTML: a policy that
+	// blocks that write takes the whole screen down.
+	await page.goto("/");
+	await page.getByRole("textbox", { name: "Monthly salary" }).fill("5000");
+	await page.getByRole("textbox", { name: "Age" }).fill("30");
+	// Children shows once the status is married.
+	await pick(page, "Married, spouse doesn't work", "radio");
+	const children = page.getByRole("textbox", { name: "Children under 18" });
+	// The only stepper on the screen.
+	const increase = page.getByRole("button", { name: /^Increase/ });
+	await increase.click();
+	await increase.click();
+	await page.getByRole("button", { name: /^Decrease/ }).click();
+	await expect(children).toHaveValue("1");
+	await children.focus();
+	// Each key checked on its own, so a key that stops stepping fails here (CR5-9).
+	for (const [key, value] of [
+		["ArrowUp", "2"],
+		["ArrowDown", "1"],
+		["PageUp", /^(?!1$)\d+$/],
+		["End", "20"], // CHILDREN_MAX
+		["Home", "0"],
+	] as const) {
+		await page.keyboard.press(key);
+		await expect(children).toHaveValue(value);
+	}
+	await expect(page.getByText("Something went wrong")).toHaveCount(0);
+	await expect(
+		page.getByRole("heading", { name: "Take-home a month", level: 2 }),
+	).toBeVisible();
+});
+
+test.describe("style-src hashes match what React Aria writes", () => {
+	test("on a phone with iOS's platform, opening a term's explanation", async ({
+		browser,
+	}) => {
+		// React Aria adds its scroll-lock <style> only on iOS, under a modal.
+		const context = await browser.newContext({
+			viewport: { width: 375, height: 740 },
+			hasTouch: true,
+		});
+		const page = await context.newPage();
+		// React Aria reads the platform from userAgentData first, then navigator.platform.
+		await page.addInitScript(() => {
+			Object.defineProperty(navigator, "platform", { get: () => "iPhone" });
+			Object.defineProperty(navigator, "userAgentData", {
+				get: () => ({ platform: "iPhone", brands: [], mobile: true }),
+			});
+		});
+		await page.addInitScript(
+			([key, value]) => localStorage.setItem(key, value),
+			[
+				SALARY_KEY,
+				JSON.stringify({
+					salary: 500000,
+					age: 30,
+					status: "single",
+					children: 0,
+					skbbk: true,
+					zakat: false,
+					wifeDeduction: false,
+					savedOn: "2026-12-01",
+				}),
+			],
+		);
+		await page.goto("/");
+		await page.getByRole("button", { name: "What is EPF?" }).tap();
+		await expect(page.getByRole("dialog")).toBeVisible();
+		const styles = await page.evaluate(() =>
+			[...document.querySelectorAll("style")].map((s) => s.textContent ?? ""),
+		);
+		await context.close();
+		const hashes = styles.map(
+			(s) => `'sha256-${createHash("sha256").update(s).digest("base64")}'`,
+		);
+		// Both blocks are written, and the policy lists exactly their hashes.
+		expect(hashes).toHaveLength(2);
+		expect(
+			directive("style-src")
+				.filter((s) => s.startsWith("'sha256-"))
+				.sort(),
+		).toEqual(hashes.sort());
+	});
+});

@@ -1,0 +1,315 @@
+// The stress test (spec #13 §11): the breakdown rendered for every salary, width, theme and text
+// size, with every amount checked for overflow, splitting and clipping, and its figures checked
+// against the calculator. RM 1,700 stands in for §11's RM 1,000, which the screen rejects (§2;
+// the owner's decision of 2026-12-06). RM 1,000 stays in the calculator's own tests.
+//
+// One test per width, theme and text size, so a failure costs one part. Each writes its results
+// to test-results/stress/<part>.json, one line per case, for reading failures as data.
+
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Breakdown, Details, MaritalStatus } from "../src/breakdown";
+import { formatRinggit } from "../src/design-system/lib/money";
+import { type MeasuredAmount, measureAmounts, readFigures } from "./amounts";
+import { loadCalculator } from "./calculator";
+import { expect, test } from "./fixtures";
+import { SALARY_KEY, setTextSize, THEME_KEY, type Theme } from "./page";
+
+const rm = (ringgit: number) => Math.round(ringgit * 100);
+const fmt = (sen: number) => formatRinggit(sen).replace(/\s/g, " ");
+
+const WIDTHS = [320, 375, 600, 840, 1160] as const;
+const THEMES: Theme[] = ["light", "dark"];
+const TEXT_SIZES = [100, 200] as const;
+
+/** RM 1,700, every round thousand from RM 2,000 to RM 100,000, RM 6,000.01 and RM 20,000.01. */
+const SALARIES = [
+	rm(1700),
+	...Array.from({ length: 99 }, (_, i) => rm((i + 2) * 1000)),
+	rm(6000.01),
+	rm(20000.01),
+];
+
+interface Case {
+	id: string;
+	details: Details;
+}
+
+const single = (salary: number, age = 30): Case => ({
+	id: `${fmt(salary)} age ${age}`,
+	details: { salary, age, status: "single", children: 0 },
+});
+
+/**
+ * §11's cases: age 30 for every salary; ages 17, 60 and 75 at three salaries; married with 20
+ * children. Plus one where zakat is above the year's tax, so the warning and the "Not refunded"
+ * row render (§11's Zakat criteria; product's PM4-3).
+ */
+const CASES: Case[] = [
+	...SALARIES.map((salary) => single(salary)),
+	...[17, 60, 75].flatMap((age) =>
+		[rm(1700), rm(6000), rm(100000)].map((salary) => single(salary, age)),
+	),
+	{
+		id: "RM 100,000.00 married, 20 children",
+		details: {
+			salary: rm(100000),
+			age: 30,
+			status: "married-spouse-not-working" satisfies MaritalStatus,
+			children: 20,
+		},
+	},
+	{ ...single(rm(3900), 60), id: "RM 3,900.00 age 60, zakat above tax" },
+];
+
+/** The case whose zakat must be above tax; checked against the calculator before the run. */
+const ZAKAT_ABOVE_TAX = CASES[CASES.length - 1];
+
+/**
+ * §8's accepted overflow, and only that: the RM 100,000.00 rows at 320px and 375px with 200%
+ * text. (§8 also accepts the Wordmark and "LINDUNG" running a few px over at 320px, 200%; those
+ * aren't amounts.) The page never scrolls sideways.
+ */
+function overflowAllowed(
+	width: number,
+	textSize: number,
+	amount: MeasuredAmount,
+) {
+	return (
+		(width === 320 || width === 375) &&
+		textSize === 200 &&
+		amount.inRow &&
+		amount.text === "RM 100,000.00"
+	);
+}
+
+/**
+ * "RM" amounts in wording that the screen writes without sen, so they aren't measured as amounts.
+ * §2's wife-deduction help says "RM5,000" (the owner may want it as "RM 5,000.00", §4.6).
+ */
+const WORDING_AMOUNTS = new Set(["RM5,000"]);
+
+/** Every figure the calculator gives for a case, for checking that nothing else is shown. */
+function knownAmounts(
+	b: Breakdown,
+	facts: {
+		minimumWage: number;
+		epfRoundsUpAbove: number;
+		socsoCeiling: number;
+		eisCeiling: number;
+	},
+) {
+	const z = b.zakat;
+	return new Set(
+		[
+			b.grossSalary,
+			b.epf.employee,
+			b.epf.employer,
+			b.socso.employee,
+			b.socso.employer,
+			b.socso.skbbk,
+			b.eis.employee,
+			b.eis.employer,
+			b.pcb.amount,
+			b.totalDeductions,
+			b.takeHome,
+			b.intoEpf,
+			b.employerCost,
+			100, // "EPF may differ from your payslip by up to RM 1.00"
+			0,
+			facts.minimumWage,
+			facts.epfRoundsUpAbove,
+			facts.socsoCeiling,
+			facts.eisCeiling,
+			...(z
+				? [
+						z.monthly,
+						z.annual,
+						z.leftAfterZakat,
+						z.rebate,
+						z.notRefunded,
+						z.counted,
+						z.nisab,
+					]
+				: []),
+		].map(fmt),
+	);
+}
+
+/** The labelled figures the screen must show for a case. */
+function expectedFigures(b: Breakdown) {
+	const z = b.zakat;
+	const rows: Record<string, string> = {
+		"Gross salary": fmt(b.grossSalary),
+		"Employees Provident Fund (EPF)": fmt(b.epf.employee),
+		"Social Security (SOCSO)": fmt(b.socso.employee),
+		"Employment Insurance (EIS)": fmt(b.eis.employee),
+		"Income tax (PCB)": fmt(b.pcb.amount),
+		"Total deductions": fmt(b.totalDeductions),
+		// The open card's own take-home line, from 1160px.
+		"Take-home a month": fmt(b.takeHome),
+	};
+	if (z) {
+		if (z.reasons.includes("below-nisab")) rows["Zakat a month"] = fmt(0);
+		else {
+			rows["Zakat a month"] = fmt(z.monthly);
+			rows["Left after paying zakat, a month"] = fmt(z.leftAfterZakat);
+			rows["Zakat for the year"] = fmt(z.annual);
+			rows["Claimable as a tax rebate, for the year"] = fmt(z.rebate);
+			if (z.notRefunded > 0)
+				rows["Not refunded, for the year"] = fmt(z.notRefunded);
+		}
+	}
+	return {
+		takeHome: fmt(b.takeHome),
+		// Checked whole, so a known figure in the wrong place fails (QA4-3).
+		sentences: [
+			`${fmt(b.intoEpf)} a month goes into your EPF account: ${fmt(b.epf.employee)} from you and ${fmt(b.epf.employer)} from your employer.`,
+			`Your employer's total cost: ${fmt(b.employerCost)} a month.`,
+		],
+		rows,
+		table: {
+			EPF: [fmt(b.epf.employee), fmt(b.epf.employer)],
+			SOCSO: [fmt(b.socso.employee), fmt(b.socso.employer)],
+			EIS: [fmt(b.eis.employee), fmt(b.eis.employer)],
+		} as Record<string, [string, string]>,
+		legend: {
+			"Take-home": fmt(b.takeHome),
+			EPF: fmt(b.epf.employee),
+			SOCSO: fmt(b.socso.employee),
+			EIS: fmt(b.eis.employee),
+			PCB: fmt(b.pcb.amount),
+		} as Record<string, string>,
+	};
+}
+
+const today = () => {
+	const d = new Date();
+	const pad = (n: number) => String(n).padStart(2, "0");
+	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+for (const width of WIDTHS)
+	for (const theme of THEMES)
+		for (const textSize of TEXT_SIZES) {
+			const part = `${width}px ${theme} ${textSize}%`;
+			test(`stress: ${part}`, async ({ page }, testInfo) => {
+				// A part renders over a hundred cases; a stalled one shows within this.
+				test.setTimeout(10 * 60_000);
+				const calculator = await loadCalculator();
+				const options = { ...calculator.DEFAULT_OPTIONS, zakat: true };
+				const facts = calculator.yearFacts(options.year);
+				await page.setViewportSize({ width, height: 900 });
+				await setTextSize(page, textSize);
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					[THEME_KEY, theme],
+				);
+				await page.goto("/");
+
+				const above = calculator.breakdown(
+					ZAKAT_ABOVE_TAX.details,
+					options,
+				).zakat;
+				expect(above?.notRefunded, ZAKAT_ABOVE_TAX.id).toBeGreaterThan(0);
+
+				const results: Array<{
+					case: string;
+					problems: string[];
+					/** Overflow §8 accepts, recorded so it can be read (PM4-2). */
+					exempted: string[];
+				}> = [];
+				for (const c of CASES) {
+					const b = calculator.breakdown(c.details, options);
+					const expected = expectedFigures(b);
+					await page.evaluate(
+						([key, value]) => localStorage.setItem(key, value),
+						[
+							SALARY_KEY,
+							JSON.stringify({
+								...c.details,
+								skbbk: options.skbbk,
+								zakat: options.zakat,
+								wifeDeduction: options.wifeDeduction,
+								savedOn: today(),
+							}),
+						],
+					);
+					await page.reload();
+					await expect(
+						page.locator('[data-slot="result-amount"] .sr-only'),
+					).toHaveText(expected.takeHome.replace(" ", "\u00a0"));
+					// Measure the page in its own fonts: before they load, a wider fallback can push the
+					// Wordmark past 320px (CR5-12, seen on the CI runner).
+					await page.evaluate(() => document.fonts.ready);
+
+					const problems: string[] = [];
+					const measure = await page.evaluate(measureAmounts);
+					const known = knownAmounts(b, facts);
+					const exempted: string[] = [];
+					if (measure.sideways > 0)
+						problems.push(`page scrolls sideways by ${measure.sideways}px`);
+					for (const box of measure.boxesPast)
+						problems.push(`runs past its card: ${box}`);
+					for (const t of measure.unparsed)
+						if (!WORDING_AMOUNTS.has(t))
+							problems.push(`an "RM" the test can't read as an amount: ${t}`);
+					for (const a of measure.amounts) {
+						const at = `${a.text} (${a.where})`;
+						if (a.lines > 1)
+							problems.push(`split over ${a.lines} lines: ${at}`);
+						if (a.clippedBy) problems.push(`clipped by ${a.clippedBy}: ${at}`);
+						if (a.pastCard > 0.5 || a.pastViewport > 0.5) {
+							const past = `past its card by ${a.pastCard}px, the viewport by ${a.pastViewport}px: ${at}`;
+							if (overflowAllowed(width, textSize, a)) exempted.push(past);
+							else problems.push(past);
+						}
+						if (!known.has(a.text))
+							problems.push(`not a figure the calculator gives: ${at}`);
+					}
+
+					const shown = await page.evaluate(readFigures);
+					if (shown.takeHome !== expected.takeHome)
+						problems.push(
+							`take-home ${shown.takeHome}, expected ${expected.takeHome}`,
+						);
+					for (const [title, amount] of Object.entries(shown.rows)) {
+						const want = expected.rows[title];
+						if (want === undefined) problems.push(`unexpected row "${title}"`);
+						else if (amount !== want)
+							problems.push(`row "${title}" ${amount}, expected ${want}`);
+					}
+					for (const title of Object.keys(expected.rows))
+						if (title !== "Take-home a month" && !(title in shown.rows))
+							problems.push(`row "${title}" missing`);
+					for (const [label, pair] of Object.entries(expected.table))
+						if (shown.table[label]?.join(" | ") !== pair.join(" | "))
+							problems.push(
+								`table ${label} ${shown.table[label]?.join(" | ")}, expected ${pair.join(" | ")}`,
+							);
+					if (shown.sentences.join(" | ") !== expected.sentences.join(" | "))
+						problems.push(
+							`sentences "${shown.sentences.join(" | ")}", expected "${expected.sentences.join(" | ")}"`,
+						);
+					for (const [label, amount] of Object.entries(expected.legend))
+						if (shown.legend[label] !== amount)
+							problems.push(
+								`legend ${label} ${shown.legend[label]}, expected ${amount}`,
+							);
+
+					results.push({ case: c.id, problems, exempted });
+				}
+
+				const dir = join(testInfo.project.outputDir, "stress");
+				mkdirSync(dir, { recursive: true });
+				writeFileSync(
+					join(dir, `${part.replace(/%/g, "").replace(/ /g, "-")}.json`),
+					`${results.map((r) => JSON.stringify(r)).join("\n")}\n`,
+				);
+				const failed = results.filter((r) => r.problems.length > 0);
+				expect(
+					failed,
+					`${failed.length} of ${results.length} cases have problems`,
+				).toEqual([]);
+			});
+		}

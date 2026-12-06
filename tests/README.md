@@ -9,9 +9,9 @@ bun run test:watch    # rerun on change
 
 ## What runs
 
-There's no app calculator yet, so the tests run against a **reference implementation** in [reference/](reference/). It's a TypeScript port of the research script `docs/research/data/v1-baseline.py`, reading the same data files in `docs/research/data/`.
+The tests run against the app's calculator in [src/breakdown/](../src/breakdown/). Its rules are a TypeScript port of the research script `docs/research/data/v1-baseline.py`, reading the same data files in `docs/research/data/`.
 
-When the app's calculator exists, change the one export in [calculator.ts](calculator.ts) to point at it. Every test then runs against the app instead. The app's calculator must match the `Calculator` type there.
+[calculator.ts](calculator.ts) is the one place the tests choose what to test. The scheme tests call the rules directly; the breakdown tests describe a case in one object, which it maps onto the app's `breakdown(details, options)`.
 
 Money is whole sen throughout. `rm("4268.20")` turns ringgit into sen.
 
@@ -24,8 +24,9 @@ Money is whole sen throughout. `rm("4268.20")` turns ringgit into sen.
 | [eis.test.ts](eis.test.ts) | 0.2% of the assumed wage rounded up to 5 sen for all 65 bands; the ceiling; ages 18 to 59 |
 | [pcb.test.ts](pcb.test.ts) | LHDN's M, R, B table rebuilt from the tax brackets; reliefs by marital status and children; the RM400 rebate line; the whole-ringgit row rule; where PCB starts for each family type |
 | [zakat.test.ts](zakat.test.ts) | Nisab and deductions by year; PPZ test vectors; where zakat starts; information only, never changing take-home; zakat above tax not recoverable |
-| [breakdown.test.ts](breakdown.test.ts) | Take-home, employer cost and EPF total; 2027 = 2026 (D6); opt-out = 2025; every worked figure in v1-baseline.md; the salary-negotiation findings |
-| [golden.test.ts](golden.test.ts) | 6,759 cases from the research script itself, every output to the sen |
+| [breakdown.test.ts](breakdown.test.ts) | Take-home, employer cost and EPF total; opt-out = 2025; every worked figure in v1-baseline.md; the salary-negotiation findings |
+| [interface.test.ts](interface.test.ts) | The app's interface: gross salary, total deductions, reason codes, the LINDUNG 24 Jam share, the zakat working, `checkDetails` and the offered years |
+| [golden.test.ts](golden.test.ts) | 4,169 cases from the research script itself, every output to the sen |
 
 ## The golden cases
 
@@ -35,7 +36,7 @@ Money is whole sen throughout. `rm("4268.20")` turns ringgit into sen.
 python3 -I tests/fixtures/generate_golden.py
 ```
 
-It covers every RM100 from RM1,700 to RM30,000, plus 37 boundary salaries crossed with five ages, three years, seven family types and the SKBBK opt-out. Regenerate it only when the research changes, and review the diff before committing.
+It covers every RM100 from RM1,700 to RM30,000, plus 37 boundary salaries crossed with five ages, both offered years (2025, 2026), seven family types and the SKBBK opt-out. Regenerate it only when the research changes, and review the diff before committing.
 
 ## When a policy changes
 

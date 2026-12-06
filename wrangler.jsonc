@@ -1,0 +1,23 @@
+// Petawang on Cloudflare Workers: the build in dist/ as static assets, plus one small script for
+// missing files (ADR-0006). Workers Builds deploys it with `bun run deploy` after the build (docs/deploy.md).
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Must match the Worker in the dashboard.
+	"name": "financial-calculator",
+	// 2025-04-01 or later: page navigations get the app without running the script.
+	"compatibility_date": "2026-12-01",
+	"main": "worker/not-found.js",
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS",
+		// index.html for paths with no file; the script turns a missing /assets/ file into a 404.
+		"not_found_handling": "single-page-application"
+	},
+	// The repo decides where the site is served: the custom domain only, with no workers.dev
+	// address and no per-version preview addresses.
+	"routes": [{ "pattern": "finance.alserembani.com", "custom_domain": true }],
+	"workers_dev": false,
+	"preview_urls": false,
+	// No request logs kept at Cloudflare (ADR-0002).
+	"observability": { "enabled": false }
+}

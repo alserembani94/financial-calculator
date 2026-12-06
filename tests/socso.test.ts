@@ -2,13 +2,13 @@
 
 import { describe, expect, it } from "vitest";
 import pcbCases from "../docs/research/data/pcb-verification-cases.json";
+import { SOCSO_2025, SOCSO_2026, type SocsoBand } from "../src/breakdown/data";
 import { calculator, rm } from "./calculator";
-import { SOCSO_2025, SOCSO_2026, type SocsoBand } from "./reference/data";
-import { nearest5SenTiesEven } from "./reference/money";
+import { nearest5SenTiesEven } from "./rounding";
 
 const socso = (
 	salary: number,
-	year: 2025 | 2026 | 2027 = 2026,
+	year: 2025 | 2026 = 2026,
 	age = 30,
 	optedOut = false,
 ) => calculator.socso(rm(salary), age, year, optedOut);
@@ -173,16 +173,6 @@ describe("SOCSO: age 60 and over (Second Category)", () => {
 });
 
 describe("SOCSO: years", () => {
-	it("2027 uses 2026's table (D6)", () => {
-		for (const salary of [1700, 3000, 5000, 6000, 9000]) {
-			for (const optedOut of [false, true]) {
-				expect(socso(salary, 2027, 30, optedOut)).toEqual(
-					socso(salary, 2026, 30, optedOut),
-				);
-			}
-		}
-	});
-
 	it("opting out has no effect in 2025", () => {
 		expect(socso(5000, 2025, 30, true)).toEqual(socso(5000, 2025, 30, false));
 	});

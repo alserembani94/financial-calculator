@@ -12,6 +12,14 @@
 			"**/.vscode/**/*",
 			"**/index.html",
 			"**/vite.config.ts",
+			"**/vitest.config.ts",
+			"**/react-compiler.ts",
+			"**/json-pick.ts",
+			"**/headers.ts",
+			"**/public/**/*.js",
+			"**/worker/**/*.js",
+			"**/playwright.config.ts",
+			"**/e2e/**/*.ts",
 			"**/tests/**/*.ts",
 			"!**/src/routeTree.gen.ts",
 			"!**/src/styles.css"
@@ -34,4 +42,3 @@
 		}
 	}
 }
-

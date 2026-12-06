@@ -27,7 +27,7 @@ describe("Breakdown: how the totals are made", () => {
 		20000.01, 50000,
 	]) {
 		for (const age of [17, 30, 60, 75]) {
-			for (const year of [2025, 2026, 2027] as Year[]) {
+			for (const year of [2025, 2026] as Year[]) {
 				for (const status of statuses) {
 					for (const optedOut of [false, true])
 						cases.push([salary, age, year, status, optedOut]);
@@ -59,21 +59,6 @@ describe("Breakdown: how the totals are made", () => {
 		for (const [salary, age, year, status] of cases) {
 			const r = b(salary, { age, year, status, children: 1 });
 			expect(r.pcb).toBe(Math.floor((2 * r.annualTax + 12) / 24));
-		}
-	});
-
-	it("2027 gives exactly 2026's figures (D6)", () => {
-		for (const [salary, age, , status, skbbkOptedOut] of cases) {
-			const opts = {
-				age,
-				status,
-				children: 2,
-				skbbkOptedOut,
-				zakat: { wifeDeduction: true },
-			};
-			expect(b(salary, { ...opts, year: 2027 })).toEqual(
-				b(salary, { ...opts, year: 2026 }),
-			);
 		}
 	});
 

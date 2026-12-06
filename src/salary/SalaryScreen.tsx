@@ -1,0 +1,304 @@
+import { useEffect, useRef, useState } from "react";
+import {
+	Button,
+	Card,
+	isMotionReduced,
+	MapSketch,
+	MotionSwitcher,
+	ThemeSwitcher,
+	VisuallyHidden,
+	Wordmark,
+} from "#/design-system";
+import { useMediaQuery } from "#/design-system/lib/useMediaQuery";
+import { BREAKDOWN_ID, BreakdownView } from "./BreakdownView";
+import { DetailsCard, FIELD_ID } from "./DetailsCard";
+import { useErrorTiming } from "./timing";
+import { useSalary } from "./useSalary";
+import { DISCLAIMER, outOfDate, summary } from "./wording";
+
+/**
+ * Wide screens: the card sits on the left, always open, with no summary or button (§3). Must
+ * match the `lg` breakpoint in styles.css; the layout itself is CSS.
+ */
+const WIDE = "(min-width: 72.5rem)";
+
+type FocusTarget = {
+	id: string;
+	/** For a move that scrolls first: the header's Edit details (§3). */
+	preventScroll?: boolean;
+};
+
+/** Moves focus to an element by id once it's on the page. */
+function focusById(id: string, preventScroll = false) {
+	document.getElementById(id)?.focus({ preventScroll });
+}
+
+/**
+ * Keeps the room above a scrolled-to target equal to the header's height while it sticks (§3).
+ * Whether it sticks is the CSS's call (`tall:max-lg:sticky`), read back here, not repeated.
+ */
+function followHeaderHeight(header: HTMLElement) {
+	const root = document.documentElement;
+	const update = () => {
+		root.style.scrollPaddingTop =
+			getComputedStyle(header).position === "sticky"
+				? `${header.offsetHeight}px`
+				: "";
+	};
+	const observer = new ResizeObserver(update);
+	observer.observe(header);
+	window.addEventListener("resize", update);
+	return () => {
+		observer.disconnect();
+		window.removeEventListener("resize", update);
+		root.style.scrollPaddingTop = "";
+	};
+}
+
+/** Whether the card fits the window with 2rem above and below, so it can stick (§3, WCAG 2.4.11). */
+function watchFits(card: HTMLElement, onChange: (fits: boolean) => void) {
+	const check = () => {
+		const rem = Number.parseFloat(
+			getComputedStyle(document.documentElement).fontSize,
+		);
+		onChange(card.offsetHeight + 4 * rem <= window.innerHeight);
+	};
+	const observer = new ResizeObserver(check);
+	observer.observe(card);
+	window.addEventListener("resize", check);
+	check();
+	return () => {
+		observer.disconnect();
+		window.removeEventListener("resize", check);
+	};
+}
+
+/**
+ * The Salary section (spec #13): the Details, then the breakdown worked out from them, saved on
+ * this device. No Calculate button: it follows the fields.
+ */
+export function SalaryScreen() {
+	const s = useSalary();
+	const wide = useMediaQuery(WIDE);
+	const salaryTiming = useErrorTiming();
+	const ageTiming = useErrorTiming();
+	const [open, setOpen] = useState(!s.returnVisit);
+	const [cleared, setCleared] = useState(false);
+	const [formKey, setFormKey] = useState(0);
+	const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
+	const [ageNoteOpen, setAgeNoteOpen] = useState(s.staleSince !== null);
+	const [confirmingAge, setConfirmingAge] = useState(false);
+	// Whether the breakdown will appear from the empty state during this visit, rather than be
+	// there on load: only then is it announced and are the contour lines drawn in (§8). The
+	// breakdown stays mounted until it's cleared, so each plays once.
+	const [firstAppearance, setFirstAppearance] = useState(!s.returnVisit);
+	const [fits, setFits] = useState(true);
+	const headerRef = useRef<HTMLElement>(null);
+	const cardRef = useRef<HTMLDivElement>(null);
+
+	useEffect(() => {
+		if (!focusTarget) return;
+		focusById(focusTarget.id, focusTarget.preventScroll);
+		setFocusTarget(null);
+	}, [focusTarget]);
+
+	useEffect(() => {
+		const header = headerRef.current;
+		if (!header) return;
+		return followHeaderHeight(header);
+	}, []);
+
+	useEffect(() => {
+		const card = cardRef.current;
+		if (!card || !wide) return;
+		return watchFits(card, setFits);
+	}, [wide]);
+
+	const afterEdit = () => setCleared(false);
+
+	/** Done: closes the form, unless salary or age needs fixing (§3). */
+	const done = (): boolean => {
+		if (s.salaryBad || s.ageBad) {
+			salaryTiming.reveal();
+			ageTiming.reveal();
+			setFocusTarget({ id: s.salaryBad ? FIELD_ID.salary : FIELD_ID.age });
+			return false;
+		}
+		setOpen(false);
+		return true;
+	};
+
+	const editFromHeader = () => {
+		setOpen(true);
+		cardRef.current?.scrollIntoView({
+			block: "start",
+			behavior: isMotionReduced() ? "auto" : "smooth",
+		});
+		// Once the form is on the page; without scrolling, so the smooth scroll isn't cut short.
+		setFocusTarget({ id: FIELD_ID.salary, preventScroll: true });
+	};
+
+	const hasBreakdown = s.result !== null;
+	const showHeaderButton = hasBreakdown && !wide;
+
+	return (
+		<div className="flex min-h-full flex-col">
+			<header
+				ref={headerRef}
+				className="top-0 z-10 border-b border-line-neutral bg-surface-screen tall:max-lg:sticky"
+			>
+				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
+					<Wordmark ping />
+					{showHeaderButton ? (
+						<Button variant="secondary" onPress={editFromHeader}>
+							Edit details
+						</Button>
+					) : null}
+				</div>
+			</header>
+
+			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:max-w-6xl lg:flex-row lg:items-start lg:gap-8">
+				<VisuallyHidden>
+					<h1>Salary breakdown</h1>
+				</VisuallyHidden>
+				<div
+					className={`flex flex-col lg:w-88 lg:shrink-0 ${wide && fits ? "lg:sticky lg:top-8" : ""}`}
+				>
+					<DetailsCard
+						wide={wide}
+						open={open}
+						onToggle={() => (open ? done() : setOpen(true))}
+						summary={
+							hasBreakdown && s.shown
+								? summary(
+										s.shown.salary,
+										s.shown.age,
+										s.shown.status,
+										s.shown.children,
+									)
+								: null
+						}
+						errors={s.errors}
+						salary={{
+							value: s.live.salary,
+							onChange: (v) => {
+								s.setSalary(v);
+								salaryTiming.onEdit();
+								afterEdit();
+							},
+							timing: salaryTiming.timing,
+							onLeave: salaryTiming.onLeave,
+						}}
+						age={{
+							value: s.live.age,
+							onChange: (v) => {
+								s.setAge(v);
+								ageTiming.onEdit();
+								afterEdit();
+								if (ageNoteOpen && v !== s.live.age) setAgeNoteOpen(false);
+							},
+							timing: ageTiming.timing,
+							onLeave: () => {
+								ageTiming.onLeave();
+								// Leaving the age opened through "Edit your age" confirms it (§10.4).
+								if (confirmingAge) {
+									s.confirmAge();
+									setAgeNoteOpen(false);
+									setConfirmingAge(false);
+								}
+							},
+						}}
+						status={{
+							value: s.status,
+							onChange: (v) => {
+								s.setStatus(v);
+								afterEdit();
+							},
+						}}
+						childrenCount={{
+							value: s.children,
+							onChange: (v) => {
+								s.setChildren(v);
+								afterEdit();
+							},
+						}}
+						takeHome={
+							s.result && open && !wide
+								? {
+										amount: s.result.takeHome,
+										onSee: () => {
+											if (done()) setFocusTarget({ id: BREAKDOWN_ID });
+										},
+									}
+								: null
+						}
+						returnVisit={s.returnVisit && !s.touched}
+						ageNote={
+							ageNoteOpen && s.staleSince
+								? {
+										savedOn: s.staleSince,
+										onEditAge: () => {
+											setOpen(true);
+											setConfirmingAge(true);
+											setFocusTarget({ id: FIELD_ID.age });
+										},
+									}
+								: null
+						}
+						privacy={{
+							blocked: s.blocked,
+							canClear: s.hasSaved && !s.blocked,
+							onClear: () => {
+								s.clearAll();
+								salaryTiming.reset();
+								ageTiming.reset();
+								setAgeNoteOpen(false);
+								setOpen(true);
+								setFormKey((k) => k + 1);
+								setCleared(true);
+								setFirstAppearance(true);
+								setFocusTarget({ id: FIELD_ID.cleared });
+							},
+						}}
+						cleared={cleared}
+						cardRef={cardRef}
+						formKey={formKey}
+					/>
+				</div>
+
+				<div className="flex min-w-0 flex-1 flex-col gap-6">
+					{s.result && s.shown ? (
+						<BreakdownView
+							result={s.result}
+							status={s.shown.status}
+							childrenCount={s.shown.children}
+							options={s.options}
+							onOption={s.setOption}
+							outOfDate={s.stale ? outOfDate(s.salaryBad, s.ageBad) : null}
+							announceFirst={firstAppearance}
+							drawIn={firstAppearance}
+							calendarYear={new Date().getFullYear()}
+						/>
+					) : (
+						<Card>
+							<MapSketch drawIn={false} className="w-40" />
+							<h2 className="text-title-sm">See where your salary goes</h2>
+							<p className="text-body text-content-secondary">
+								Enter your monthly salary and age. Your take-home, each
+								deduction and what your employer pays will show here.
+							</p>
+						</Card>
+					)}
+				</div>
+			</main>
+
+			<footer className="mx-auto mt-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) pt-6 pb-10 lg:max-w-6xl">
+				<p className="text-small text-content-secondary">{DISCLAIMER}</p>
+				<div className="flex flex-col gap-6">
+					<ThemeSwitcher label="Appearance" />
+					<MotionSwitcher label="Motion" />
+				</div>
+			</footer>
+		</div>
+	);
+}

@@ -1,0 +1,261 @@
+import { type RefObject, useId } from "react";
+import type { DetailsError, MaritalStatus, Sen } from "#/breakdown";
+import { CHILDREN_MAX } from "#/breakdown";
+import {
+	AmountRow,
+	Button,
+	Card,
+	InlineAlert,
+	MoneyField,
+	NumberField,
+	Radio,
+	RadioGroup,
+} from "#/design-system";
+import type { ErrorTiming } from "./timing";
+import {
+	ageError,
+	DEVICE,
+	FIELDS,
+	isRequiredError,
+	longDate,
+	PRIVACY,
+	STATUS_LABEL,
+	STATUSES,
+	salaryError,
+} from "./wording";
+
+/** The ids the screen moves focus to (§8). */
+export const FIELD_ID = {
+	salary: "salary",
+	age: "age",
+	cleared: "cleared",
+} as const;
+
+/** Enter in a field counts as leaving it, so its error shows (§4.1). */
+function leaveOnEnter(onLeave: () => void) {
+	return (event: { key: string }) => {
+		if (event.key === "Enter") onLeave();
+	};
+}
+
+/** Which of a field's errors the moment allows (§4.1). */
+function visibleError(
+	message: string | undefined,
+	errors: DetailsError[],
+	timing: ErrorTiming,
+	onlyOnLeaving: DetailsError[],
+) {
+	if (!message || timing === "hidden") return undefined;
+	if (timing === "left") return message;
+	const waits =
+		isRequiredError(errors) || errors.some((e) => onlyOnLeaving.includes(e));
+	return waits ? undefined : message;
+}
+
+interface Field<T> {
+	value: T;
+	onChange: (value: T) => void;
+}
+
+export interface DetailsCardProps {
+	/** Wide screens: always open, with no summary or button (§3). */
+	wide: boolean;
+	open: boolean;
+	/** The card's button: Done when open, Edit details when collapsed. */
+	onToggle: () => void;
+	/** The collapsed card's line, once there's a breakdown. */
+	summary: string | null;
+	errors: DetailsError[];
+	salary: Field<Sen | null> & { timing: ErrorTiming; onLeave: () => void };
+	age: Field<number | null> & { timing: ErrorTiming; onLeave: () => void };
+	status: Field<MaritalStatus>;
+	childrenCount: Field<number>;
+	/** The take-home line under the age field while the form is open on a phone (§3). */
+	takeHome: { amount: Sen; onSee: () => void } | null;
+	returnVisit: boolean;
+	/** The 6-month note, with the saved date (§6). */
+	ageNote: { savedOn: string; onEditAge: () => void } | null;
+	privacy: { blocked: boolean; canClear: boolean; onClear: () => void };
+	cleared: boolean;
+	cardRef: RefObject<HTMLDivElement | null>;
+	/** Changes when the form is cleared, so the fields start afresh. */
+	formKey: number;
+}
+
+/** The "Your details" card: the form, its summary when collapsed, and the device note. */
+export function DetailsCard({
+	wide,
+	open,
+	onToggle,
+	summary,
+	errors,
+	salary,
+	age,
+	status,
+	childrenCount,
+	takeHome,
+	returnVisit,
+	ageNote,
+	privacy,
+	cleared,
+	cardRef,
+	formKey,
+}: DetailsCardProps) {
+	const headingId = useId();
+	const formId = useId();
+	const showForm = wide || open;
+	// Each field's own errors: an empty salary mustn't hold back the age's error.
+	const salaryErrors = errors.filter((e) => e.startsWith("salary-"));
+	const ageErrors = errors.filter((e) => e.startsWith("age-"));
+	const salaryMessage = visibleError(
+		salaryError(salaryErrors),
+		salaryErrors,
+		salary.timing,
+		["salary-below-minimum"],
+	);
+	const ageMessage = visibleError(
+		ageError(ageErrors),
+		ageErrors,
+		age.timing,
+		[],
+	);
+	return (
+		<section ref={cardRef} aria-labelledby={headingId}>
+			<Card>
+				{cleared ? (
+					<div id={FIELD_ID.cleared} tabIndex={-1} className="outline-none">
+						<InlineAlert tone="positive" title={DEVICE.cleared} />
+					</div>
+				) : null}
+				<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+					<h2 id={headingId} className="text-title-sm">
+						Your details
+					</h2>
+					{!wide && summary !== null ? (
+						<Button
+							variant="secondary"
+							aria-expanded={open}
+							aria-controls={open ? formId : undefined}
+							onPress={onToggle}
+						>
+							{open ? "Done" : "Edit details"}
+						</Button>
+					) : null}
+				</div>
+				{!showForm && summary !== null ? (
+					<div className="flex flex-col gap-1">
+						<p className="text-body">{summary}</p>
+						{returnVisit ? (
+							<p className="text-small text-content-secondary">
+								{DEVICE.returnVisit}
+							</p>
+						) : null}
+					</div>
+				) : null}
+				{ageNote ? (
+					<InlineAlert
+						tone="neutral"
+						title={`You saved these details on ${longDate(ageNote.savedOn)}`}
+					>
+						<p>Check your age is still right.</p>
+						<Button variant="tertiary" onPress={ageNote.onEditAge}>
+							Edit your age
+						</Button>
+					</InlineAlert>
+				) : null}
+				{showForm ? (
+					<div
+						key={formKey}
+						id={formId}
+						className="flex flex-col gap-(--gap-stack)"
+					>
+						<MoneyField
+							id={FIELD_ID.salary}
+							label={FIELDS.salary.label}
+							description={FIELDS.salary.help}
+							value={salary.value}
+							onLiveChange={salary.onChange}
+							onBlur={salary.onLeave}
+							onKeyDown={leaveOnEnter(salary.onLeave)}
+							isInvalid={salaryMessage !== undefined}
+							errorMessage={salaryMessage}
+						/>
+						<NumberField
+							id={FIELD_ID.age}
+							label={FIELDS.age.label}
+							description={FIELDS.age.help}
+							formatOptions={{ maximumFractionDigits: 0 }}
+							minValue={0}
+							value={age.value ?? Number.NaN}
+							onLiveChange={age.onChange}
+							onBlur={age.onLeave}
+							onKeyDown={leaveOnEnter(age.onLeave)}
+							isInvalid={ageMessage !== undefined}
+							errorMessage={ageMessage}
+						/>
+						{takeHome ? (
+							<div className="flex flex-col gap-3">
+								<AmountRow title="Take-home a month" amount={takeHome.amount} />
+								<Button
+									variant="secondary"
+									onPress={takeHome.onSee}
+									// It moves focus itself (to the breakdown, or to a field to fix). On touch,
+									// React Aria would otherwise focus the button after that move (QA-S3-6).
+									preventFocusOnPress
+									className="self-start"
+								>
+									See your breakdown
+								</Button>
+							</div>
+						) : null}
+						<RadioGroup
+							label={FIELDS.status.label}
+							value={status.value}
+							onChange={(v) => status.onChange(v as MaritalStatus)}
+						>
+							{STATUSES.map((s) => (
+								<Radio key={s} value={s}>
+									{s === "married-spouse-not-working" ? (
+										<span className="flex flex-col">
+											<span>{STATUS_LABEL[s]}</span>
+											<span className="text-small text-content-secondary">
+												{FIELDS.status.notWorkingHelp}
+											</span>
+										</span>
+									) : (
+										STATUS_LABEL[s]
+									)}
+								</Radio>
+							))}
+						</RadioGroup>
+						{status.value !== "single" ? (
+							<NumberField
+								label={FIELDS.children.label}
+								description={FIELDS.children.help}
+								showStepper
+								minValue={0}
+								maxValue={CHILDREN_MAX}
+								value={childrenCount.value}
+								// The clamped count, on leaving or a press: never the live 21 (§2). Cleared, it
+								// keeps the count it had, and the field shows it again.
+								onChange={(n) => {
+									if (!Number.isNaN(n)) childrenCount.onChange(n);
+								}}
+							/>
+						) : null}
+					</div>
+				) : null}
+				<div className="flex flex-col items-start gap-1 border-t border-line-neutral pt-(--gap-stack)">
+					<p className="text-small text-content-secondary">
+						{privacy.blocked ? PRIVACY.blocked : PRIVACY.saved}
+					</p>
+					{privacy.canClear ? (
+						<Button variant="tertiary" onPress={privacy.onClear}>
+							Clear saved details
+						</Button>
+					) : null}
+				</div>
+			</Card>
+		</section>
+	);
+}

@@ -7,6 +7,7 @@ dist-ssr
 .nitro
 .tanstack
 .wrangler
+.dev.vars*
 .output
 .vinxi
 __unconfig*
@@ -14,3 +15,7 @@ todos.json
 
 # Local research sources and private payslip checks
 .research-cache/
+
+# Playwright
+test-results/
+playwright-report/

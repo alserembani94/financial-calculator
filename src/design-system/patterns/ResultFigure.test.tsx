@@ -1,0 +1,142 @@
+import { act, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
+import { renderInApp } from "../test/render";
+import { ResultFigure } from "./ResultFigure";
+
+afterEach(() => {
+	vi.useRealTimers();
+	document.documentElement.removeAttribute("data-motion");
+});
+
+describe("ResultFigure", () => {
+	it("is a region named by its label, with the amount readable as one piece", () => {
+		renderInApp(
+			<ResultFigure
+				label="Your take-home pay"
+				amount={426820}
+				context="a month"
+			/>,
+		);
+		const region = screen.getByRole("region", { name: "Your take-home pay" });
+		expect(region).toHaveTextContent(/RM\s4,268\.20/);
+		expect(
+			screen.getByText(/^RM\s4,268\.20$/, { selector: ".sr-only" }),
+		).toBeInTheDocument();
+	});
+
+	it("doesn't announce the first value, then announces the settled new one once", () => {
+		vi.useFakeTimers();
+		const { rerender } = renderInApp(
+			<ResultFigure label="Your take-home pay" amount={426820} />,
+		);
+		const status = screen.getByRole("status");
+		expect(status).toBeEmptyDOMElement();
+
+		rerender(<ResultFigure label="Your take-home pay" amount={430000} />);
+		rerender(<ResultFigure label="Your take-home pay" amount={721953} />);
+		act(() => vi.advanceTimersByTime(599));
+		expect(status).toBeEmptyDOMElement();
+		act(() => vi.advanceTimersByTime(1));
+		expect(status).toHaveTextContent(/Your take-home pay: RM\s7,219\.53/);
+	});
+
+	it("nudges only the characters that changed, compared from the right", () => {
+		document.documentElement.setAttribute("data-motion", "full");
+		const { container, rerender } = renderInApp(
+			<ResultFigure label="Take-home" amount={426820} />,
+		);
+		rerender(<ResultFigure label="Take-home" amount={426890} />);
+		const nudged = [...container.querySelectorAll(".animate-digit-nudge")].map(
+			(el) => el.textContent,
+		);
+		expect(nudged).toEqual(["9"]);
+	});
+
+	it("doesn't nudge anything with less motion", () => {
+		document.documentElement.setAttribute("data-motion", "reduced");
+		const { container, rerender } = renderInApp(
+			<ResultFigure label="Take-home" amount={426820} />,
+		);
+		rerender(<ResultFigure label="Take-home" amount={721953} />);
+		expect(container.querySelectorAll(".animate-digit-nudge")).toHaveLength(0);
+	});
+
+	it("announces the first value when told to, for a figure that appears after load", () => {
+		vi.useFakeTimers();
+		renderInApp(
+			<ResultFigure label="Take-home a month" amount={426820} announceFirst />,
+		);
+		const status = screen.getByRole("status");
+		act(() => vi.advanceTimersByTime(600));
+		expect(status).toHaveTextContent(/^Take-home a month: RM\s4,268\.20$/);
+	});
+
+	it("doesn't nudge the first value, even when announcing it", () => {
+		document.documentElement.setAttribute("data-motion", "full");
+		const { container } = renderInApp(
+			<ResultFigure label="Take-home" amount={426820} announceFirst />,
+		);
+		expect(container.querySelectorAll(".animate-digit-nudge")).toHaveLength(0);
+	});
+
+	it("makes its label a heading when given a level", () => {
+		renderInApp(
+			<ResultFigure
+				label="Take-home a month"
+				amount={426820}
+				headingLevel={2}
+			/>,
+		);
+		expect(
+			screen.getByRole("heading", { level: 2, name: "Take-home a month" }),
+		).toBeInTheDocument();
+	});
+
+	it("takes content as its context, and shows a quiet RM", () => {
+		renderInApp(
+			<ResultFigure
+				label="Take-home"
+				amount={426820}
+				context={
+					<>
+						85.4% of RM 5,000.00 · <button type="button">2026 rules</button>
+					</>
+				}
+			/>,
+		);
+		expect(
+			screen.getByRole("button", { name: "2026 rules" }),
+		).toBeInTheDocument();
+		const characters = [
+			...document.querySelectorAll('[data-slot="result-amount"] [data-pos]'),
+		];
+		expect(
+			characters
+				.slice(0, 3)
+				.map((c) => c.className.includes("text-content-tertiary")),
+		).toEqual([true, true, false]);
+	});
+
+	it("shrinks to fit a narrow card: its card is a container for the fitting size", () => {
+		const { container } = renderInApp(
+			<ResultFigure label="Take-home" amount={426820} />,
+		);
+		const root = container.querySelector('[data-slot="result-figure"]');
+		expect(root?.className).toContain("@container");
+		expect(
+			container.querySelector('[data-slot="result-amount"]')?.className,
+		).toContain("text-amount-hero-fit");
+	});
+
+	it("has no accessibility violations", async () => {
+		const { container } = renderInApp(
+			<ResultFigure
+				label="Your take-home pay"
+				amount={426820}
+				context="a month"
+			/>,
+		);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+});

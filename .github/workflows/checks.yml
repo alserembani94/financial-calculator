@@ -1,0 +1,60 @@
+# Checks on every push: the same gates QC runs before a step is committed.
+# Checks only: Cloudflare Workers Builds deploys from Git itself (ADR-0006); this workflow deploys nothing.
+name: Checks
+
+on:
+  push:
+  workflow_dispatch:
+
+# Read-only token: this workflow writes nothing to the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Types, lint, unit tests, build, audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - name: Types
+        run: |
+          bunx tsc -b
+          bunx tsc -p tests
+      - name: Lint and format
+        run: bunx biome check src tests e2e worker headers.ts json-pick.ts playwright.config.ts vite.config.ts vitest.config.ts biome.json public
+      - name: Unit tests
+        run: bunx vitest run
+      - name: Build
+        run: bun run build
+      # The committed route tree matches the route files (the production build writes its own copy).
+      - name: Route tree committed
+        run: bun run generate-routes && git diff --exit-code src/routeTree.gen.ts
+      - name: Audit dependencies
+        run: bun audit
+
+  e2e:
+    name: End-to-end (Chromium)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      # Builds, serves with the production headers, and fails on any CSP violation (ADR-0006).
+      - run: bunx playwright test
