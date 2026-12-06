@@ -199,6 +199,9 @@ export function DetailsCard({
 								<Button
 									variant="secondary"
 									onPress={takeHome.onSee}
+									// It moves focus itself (to the breakdown, or to a field to fix). On touch,
+									// React Aria would otherwise focus the button after that move (QA-S3-6).
+									preventFocusOnPress
 									className="self-start"
 								>
 									See your breakdown
