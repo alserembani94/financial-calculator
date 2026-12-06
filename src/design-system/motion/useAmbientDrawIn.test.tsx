@@ -74,6 +74,28 @@ describe("ambient draw-in", () => {
 		);
 	});
 
+	it("waits while off screen, past the 3 s load timeout", () => {
+		vi.useFakeTimers();
+		try {
+			stubReducedMotion(false);
+			vi.stubGlobal(
+				"IntersectionObserver",
+				class {
+					observe() {}
+					disconnect() {}
+				},
+			);
+			const { container } = renderInApp(<ContourLines drawIn />);
+			vi.advanceTimersByTime(5000);
+			expect(container.querySelector("svg")?.getAttribute("class")).toContain(
+				"invisible",
+			);
+			expect(drawIn).not.toHaveBeenCalled();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it("never animates under reduced motion", () => {
 		stubReducedMotion(true);
 		const { container } = renderInApp(<MapSketch />);

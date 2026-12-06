@@ -206,10 +206,14 @@
 	/* Dense amounts: breakdown rows, tables, chart labels. The one dominant figure stays in Inter. */
 	--app-font-numeric: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-	/* Page side gutter: 16px on phones, 24px from 600px, 32px from 1160px. */
-	--gutter-page: 1rem;
-	/* Inner padding of a card: 16px on phones, 24px from 600px. */
-	--padding-card: 1rem;
+	/*
+	 * Page side gutter: 16px on phones, 24px from 600px, 32px from 1160px. On a phone with large
+	 * text it stays near 16px (5% of the screen) instead of growing with the text, so figures
+	 * keep their room (spec #13 §4.6).
+	 */
+	--gutter-page: min(1rem, 5vw);
+	/* Inner padding of a card: 16px on phones, 24px from 600px. Like the gutter on a phone. */
+	--padding-card: min(1rem, 5vw);
 	/* Vertical gap between stacked items in a group, such as fields in a form. */
 	--gap-stack: 1rem;
 	/* Bottom padding of a bottom sheet: the card padding, or the phone's safe area if that's bigger. */
@@ -459,6 +463,9 @@ body {
 .lucide[stroke-width="2"] {
 	stroke-width: 1.5;
 }
+
+/* A screen at least 37.5rem tall at the current text size: room for a sticky header (spec #13 §3). */
+@custom-variant tall (@media (min-height: 37.5rem));
 
 /*
  * Motion preference. People choose in the app (data-motion on <html>, set by

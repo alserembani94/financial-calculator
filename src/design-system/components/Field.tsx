@@ -113,9 +113,9 @@ export const fieldBox = tv({
 	],
 	variants: {
 		focus: {
-			self: "outline-none data-focused:outline-2 data-focused:outline-offset-2 data-focused:outline-focus-ring",
+			self: "outline-none data-focused:outline-2 data-focused:outline-solid data-focused:outline-offset-2 data-focused:outline-focus-ring",
 			within:
-				"outline-none data-focus-within:outline-2 data-focus-within:outline-offset-2 data-focus-within:outline-focus-ring",
+				"outline-none data-focus-within:outline-2 data-focus-within:outline-solid data-focus-within:outline-offset-2 data-focus-within:outline-focus-ring",
 		},
 	},
 });

@@ -42,8 +42,11 @@ function startAmbient(
 		if (!cancelled) onSettled();
 	};
 
-	const timeout = window.setTimeout(settle, loadTimeoutMs);
+	// The wait for GSAP starts once the drawing is on screen, not on mount: a drawing below the
+	// fold (a phone's first visit) would otherwise show without drawing before it's scrolled to.
+	let timeout: number | undefined;
 	const play = () => {
+		timeout = window.setTimeout(settle, loadTimeoutMs);
 		import("./ambient")
 			.then(({ drawIn }) => {
 				window.clearTimeout(timeout);

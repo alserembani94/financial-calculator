@@ -163,6 +163,7 @@ function SalaryPatterns() {
 	const [salary, setSalary] = useState<keyof typeof breakdowns>("5000");
 	const [typed, setTyped] = useState<Sen | null>(500000);
 	const [live, setLive] = useState<Sen | null>(500000);
+	const [fed, setFed] = useState<Sen | null>(null);
 	const b = breakdowns[salary];
 	const deductions = b.epf + b.socso + b.eis + b.pcb;
 	const employerTotal = b.employer.epf + b.employer.socso + b.employer.eis;
@@ -190,6 +191,12 @@ function SalaryPatterns() {
 						value={typed}
 						onChange={setTyped}
 						onLiveChange={setLive}
+					/>
+					<MoneyField
+						label="MoneyField, controlled by its live value"
+						description={`value={sen} onLiveChange={setSen}, as the salary screen wires it: what's typed stays as typed. Now ${fed === null ? "not an amount yet" : `${fed} sen`}.`}
+						value={fed}
+						onLiveChange={setFed}
 					/>
 				</div>
 				<div className="flex flex-col gap-6">
