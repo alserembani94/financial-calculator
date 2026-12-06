@@ -46,7 +46,7 @@ async function open(
 			},
 			[SALARY_KEY, details],
 		);
-	await page.goto("/");
+	await page.goto("/salary");
 	await page.locator("header").waitFor();
 }
 
@@ -257,7 +257,7 @@ test.describe("keyboard and focus", () => {
 			isMobile: true,
 		});
 		const page = await context.newPage();
-		await page.goto("/");
+		await page.goto("/salary");
 		await salary(page).fill("5000");
 		await age(page).fill("30");
 		const see = page.getByRole("button", { name: "See your breakdown" });

@@ -69,6 +69,20 @@ test.describe("dist/", () => {
 		);
 	});
 
+	test("ships the redirects file as written, every target on this site", () => {
+		const text = readFileSync(join(dist, "_redirects"), "utf8");
+		expect(text).toBe(
+			readFileSync(join(import.meta.dirname, "../public/_redirects"), "utf8"),
+		);
+		const targets = text
+			.split("\n")
+			.filter((line) => line.trim() && !line.trim().startsWith("#"))
+			.map((line) => line.trim().split(/\s+/)[1]);
+		expect(targets).toEqual(["/salary"]);
+		// A path on this origin: never // or a scheme, which would send people elsewhere.
+		for (const target of targets) expect(target).toMatch(/^\/(?!\/)/);
+	});
+
 	test("_headers sets exactly the expected headers for every path, and only caching on top", () => {
 		expect(all).toEqual(EXPECTED);
 		// One /* rule, first: a second one would join or add headers unseen (SEC5-9).
@@ -104,7 +118,7 @@ test.describe("the response", () => {
 	test("carries the policy and the security headers, enforced", async ({
 		request,
 	}) => {
-		for (const path of ["/", "/showcase", "/no-such-page"]) {
+		for (const path of ["/", "/salary", "/showcase", "/no-such-page"]) {
 			const res = await request.get(path);
 			const headers = res.headers();
 			for (const [name, value] of Object.entries(EXPECTED))
@@ -254,17 +268,42 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			"public, max-age=31536000, immutable",
 		);
 		expect(security(asset)).toEqual(EXPECTED);
-		for (const path of ["/", "/preferences.js"]) {
+		for (const path of ["/salary", "/preferences.js"]) {
 			const res = await get(path, navigate);
+			expect(res.status, path).toBe(200);
 			expect(res.headers.get("cache-control"), path).toBe("no-cache");
 			expect(security(res), path).toEqual(EXPECTED);
 		}
 	});
 
-	test("/index.html redirects to /, so / carries the page's rule", async () => {
+	test("/ answers 302 to /salary, navigating or not, before the app's fallback (#29)", async () => {
+		for (const headers of [navigate, {}]) {
+			const res = await get("/", headers);
+			expect(res.status).toBe(302);
+			expect(res.headers.get("location")).toBe("/salary");
+			// Never kept, so / can get its own page later with no stale redirect left in caches.
+			expect(res.headers.get("cache-control")).toBe("no-cache");
+			expect(security(res)).toEqual(EXPECTED);
+		}
+	});
+
+	test("/salary answers 200 with the app and every security header, navigating or not", async () => {
+		for (const headers of [navigate, {}]) {
+			const res = await get("/salary", headers);
+			expect(res.status).toBe(200);
+			expect(await res.text()).toContain('<div id="app">');
+			expect(res.headers.get("cache-control")).toBe("no-cache");
+			expect(security(res)).toEqual(EXPECTED);
+		}
+	});
+
+	test("/index.html redirects to /, which redirects to /salary", async () => {
 		const res = await get("/index.html", navigate);
 		expect([307, 308]).toContain(res.status);
 		expect(res.headers.get("location")).toBe("/");
+		const next = await get("/", navigate);
+		expect(next.status).toBe(302);
+		expect(next.headers.get("location")).toBe("/salary");
 	});
 });
 
@@ -276,7 +315,7 @@ test("preferences.js applies the saved theme and motion before the app's own scr
 		localStorage.setItem("petawang-motion", "reduced");
 	});
 	// Read as soon as the document is parsed: the module script hasn't run yet.
-	await page.goto("/", { waitUntil: "commit" });
+	await page.goto("/salary", { waitUntil: "commit" });
 	const at = await page.evaluate(
 		() =>
 			new Promise<string[]>((done) => {
@@ -311,7 +350,7 @@ test("with storage blocked, preferences.js throws nothing and the screen still w
 			},
 		}),
 	);
-	await page.goto("/");
+	await page.goto("/salary");
 	await page.getByRole("textbox", { name: "Monthly salary" }).fill("5000");
 	await page.getByRole("textbox", { name: "Age" }).fill("30");
 	await expect(
@@ -327,7 +366,7 @@ test("every way of stepping Children works under the policy, on a first visit (Q
 }) => {
 	// React Aria's stepper clears its screen-reader announcer with innerHTML: a policy that
 	// blocks that write takes the whole screen down.
-	await page.goto("/");
+	await page.goto("/salary");
 	await page.getByRole("textbox", { name: "Monthly salary" }).fill("5000");
 	await page.getByRole("textbox", { name: "Age" }).fill("30");
 	// Children shows once the status is married.
@@ -390,7 +429,7 @@ test.describe("style-src hashes match what React Aria writes", () => {
 				}),
 			],
 		);
-		await page.goto("/");
+		await page.goto("/salary");
 		await page.getByRole("button", { name: "What is EPF?" }).tap();
 		await expect(page.getByRole("dialog")).toBeVisible();
 		const styles = await page.evaluate(() =>

@@ -61,6 +61,10 @@ curl -sI https://finance.alserembani.com/
 ```
 
 ```bash
+curl -sI https://finance.alserembani.com/salary
+```
+
+```bash
 curl -sI -H 'Sec-Fetch-Mode: navigate' https://finance.alserembani.com/no-such-page
 ```
 
@@ -78,7 +82,8 @@ curl -sI http://finance.alserembani.com/
 
 What each should show:
 
-- `/` and `/no-such-page`: status 200, with every `/*` header from `public/_headers` as written (one `Content-Security-Policy`, no `Content-Security-Policy-Report-Only`, no value joined twice with a comma). `/` has `Cache-Control: no-cache`; `/no-such-page` has Cloudflare's default `public, max-age=0, must-revalidate`. Cloudflare adds its own too, which are expected: `cf-ray`, `cf-cache-status`, `server`, `date`, `etag` and the like. No `nel` or `report-to` once Network Error Logging is off.
+- `/`: status 302 with `location: /salary` (`public/_redirects`), `Cache-Control: no-cache`, and the `/*` headers.
+- `/salary` and `/no-such-page`: status 200, with every `/*` header from `public/_headers` as written (one `Content-Security-Policy`, no `Content-Security-Policy-Report-Only`, no value joined twice with a comma). `/salary` has `Cache-Control: no-cache`; `/no-such-page` has Cloudflare's default `public, max-age=0, must-revalidate`. Cloudflare adds its own too, which are expected: `cf-ray`, `cf-cache-status`, `server`, `date`, `etag` and the like. No `nel` or `report-to` once Network Error Logging is off.
 - `/preferences.js`: status 200, `Cache-Control: no-cache`.
 - `/assets/no-such-file.js`: status 404, `text/plain`, `Cache-Control: no-store`.
 - `http://finance.alserembani.com/`: status 301 with `location: https://finance.alserembani.com/`.
@@ -88,7 +93,7 @@ Then open the site in a browser with the console open, use the Salary screen (ty
 
 ## What to send back to the developer
 
-- The output of the five `curl -sI` commands, and the headers of one real `/assets/` file.
+- The output of the six `curl -sI` commands, and the headers of one real `/assets/` file.
 - Any console error from the browser check.
 - If the build fails: the build log from the Worker's **Deployments** page.
 
@@ -96,4 +101,4 @@ Don't send API tokens, account IDs or anything from Cloudflare's account setting
 
 ## Rolling back
 
-In the Worker's **Deployments** page, pick an earlier version and choose **Rollback** (the last 100 versions can be rolled back to). Only the deployed version's files are served, and `/assets/` files are named by content while `/` is never cached, so a rollback takes effect on the next load; a page left open across it may need a reload.
+In the Worker's **Deployments** page, pick an earlier version and choose **Rollback** (the last 100 versions can be rolled back to). Only the deployed version's files are served, and `/assets/` files are named by content while `/salary` is never cached, so a rollback takes effect on the next load; a page left open across it may need a reload.

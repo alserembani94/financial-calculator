@@ -34,11 +34,13 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Unhashed: always check for a new version. (Cloudflare redirects /index.html to /, so
-# / is the only rule the page needs.) Every rule below /* sets Cache-Control only,
-# because Cloudflare joins a header set by two matching rules with a comma;
-# e2e/headers.spec.ts checks that.
+# Unhashed: always check for a new version. (Cloudflare redirects /index.html to /,
+# and _redirects sends / to /salary, so / and /salary are the page's rules.) Every
+# rule below /* sets Cache-Control only, because Cloudflare joins a header set by
+# two matching rules with a comma; e2e/headers.spec.ts checks that.
 /
+  Cache-Control: no-cache
+/salary
   Cache-Control: no-cache
 /preferences.js
   Cache-Control: no-cache
