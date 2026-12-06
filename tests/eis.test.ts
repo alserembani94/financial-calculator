@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import { EIS_BANDS } from "../src/breakdown/data";
-import { ceilTo5Sen } from "../src/breakdown/money";
 import { calculator, rm } from "./calculator";
+import { ceilTo5Sen } from "./rounding";
 
 const eis = (salary: number, age = 30) => calculator.eis(rm(salary), age);
 

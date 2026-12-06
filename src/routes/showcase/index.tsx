@@ -209,7 +209,7 @@ const typeStyles: { name: string; className: string; sample: string }[] = [
 	},
 ];
 
-/** Sample rows for the numbers demo: RM 5,000, age 28, single, 2026 rules (from tests/reference). */
+/** Sample rows for the numbers demo: RM 5,000, age 28, single, 2026 rules (from src/breakdown). */
 const rows: [string, number][] = [
 	["Gross salary", 500000],
 	["EPF", 55000],

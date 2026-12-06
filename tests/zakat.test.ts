@@ -31,12 +31,11 @@ const withZakat = (
 	}).zakat as NonNullable<Breakdown["zakat"]>;
 
 describe("Zakat: the formula", () => {
-	it("nisab by year: 2025 RM29,740, 2026 RM33,996, 2027 carries 2026 (D6)", () => {
-		expect([
-			CONFIG[2025].zakatNisab,
-			CONFIG[2026].zakatNisab,
-			CONFIG[2027].zakatNisab,
-		]).toEqual([rm(29740), rm(33996), rm(33996)]);
+	it("nisab by year: 2025 RM29,740, 2026 RM33,996", () => {
+		expect([CONFIG[2025].zakatNisab, CONFIG[2026].zakatNisab]).toEqual([
+			rm(29740),
+			rm(33996),
+		]);
 	});
 
 	it("deductions: self RM12,000, wife RM5,000, child under 18 RM2,000, plus your EPF", () => {
@@ -161,8 +160,8 @@ describe("Zakat: information, not a deduction (V6)", () => {
 			annual: rm(annual),
 			monthly: rm(monthly),
 			leftAfterZakat: rm(left),
-			rebateAtFiling: rm(rebate),
-			notRecoverable: rm(lost),
+			rebate: rm(rebate),
+			notRefunded: rm(lost),
 		});
 	});
 
@@ -185,10 +184,10 @@ describe("Zakat above the year's tax is not recoverable", () => {
 		let worst = { lost: 0, salary: 0 };
 		for (let s = 1700; s <= 30000; s++) {
 			const z = withZakat(s, opts);
-			if (z.notRecoverable > 0) {
+			if (z.notRefunded > 0) {
 				hit.push(s);
-				if (z.notRecoverable > worst.lost)
-					worst = { lost: z.notRecoverable, salary: s };
+				if (z.notRefunded > worst.lost)
+					worst = { lost: z.notRefunded, salary: s };
 			}
 		}
 		return { from: hit[0], to: hit[hit.length - 1], count: hit.length, worst };

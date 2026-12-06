@@ -77,7 +77,7 @@ describe("EPF: minimum-wage floor", () => {
 			expect(epf(salary)).toEqual(atFloor);
 	});
 
-	it("is RM1,700 in every year, including 2027 (RM2,000 isn't gazetted, D6)", () => {
+	it("is RM1,700 in every offered year (RM2,000 isn't gazetted)", () => {
 		for (const year of YEARS) {
 			expect(calculator.epf(rm(1000), 30, year)).toEqual({
 				employee: rm(187),

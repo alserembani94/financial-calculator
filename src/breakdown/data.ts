@@ -1,20 +1,31 @@
 // Loads the research data files (docs/research/data) and shapes them into per-year config.
-// The data files are the source; nothing here restates a table.
+// The data files are the source; nothing here restates a table. They're bundled at build time,
+// by named import so only the keys used here ship (not the files' notes, sources or provenance).
 
-import eisFile from "../../docs/research/data/eis-2025.json";
-import partAFile from "../../docs/research/data/epf-third-schedule-2025-10-partA.json";
-import partEFile from "../../docs/research/data/epf-third-schedule-2025-10-partE.json";
-import pcb2025File from "../../docs/research/data/pcb-spec-2025.json";
-import pcb2026File from "../../docs/research/data/pcb-spec-2026.json";
-import socso2025File from "../../docs/research/data/socso-act4-2025.json";
-import socso2026File from "../../docs/research/data/socso-act4-2026.json";
-import tax2025File from "../../docs/research/data/tax-ya2025.json";
-import tax2026File from "../../docs/research/data/tax-ya2026.json";
-import zakatFile from "../../docs/research/data/zakat-wp.json";
+import {
+	bands as eisBands,
+	wageCeilingRm as eisCeilingRm,
+} from "../../docs/research/data/eis-2025.json";
+import { rows as partARows } from "../../docs/research/data/epf-third-schedule-2025-10-partA.json";
+import { rows as partERows } from "../../docs/research/data/epf-third-schedule-2025-10-partE.json";
+import { table1 as pcb2025Table } from "../../docs/research/data/pcb-spec-2025.json";
+import { table1 as pcb2026Table } from "../../docs/research/data/pcb-spec-2026.json";
+import {
+	bands as socso2025Bands,
+	wageCeiling as socso2025Ceiling,
+} from "../../docs/research/data/socso-act4-2025.json";
+import {
+	wageCeiling as socso2026Ceiling,
+	phases as socso2026Phases,
+} from "../../docs/research/data/socso-act4-2026.json";
+import { historicalNisabRM } from "../../docs/research/data/zakat-wp.json";
 import { rm, type Sen } from "./money";
 
-export type Year = 2025 | 2026 | 2027;
-export const YEARS: Year[] = [2025, 2026, 2027];
+/** The financial years offered. A year is added only once its rules are law (spec #13 §7.1). */
+export const YEARS = [2025, 2026] as const;
+export type Year = (typeof YEARS)[number];
+/** The default year: the latest whose rules are law. */
+export const LATEST_YEAR: Year = YEARS[YEARS.length - 1];
 
 /** One EPF Third Schedule row, in sen: [from, to, employer, employee]. */
 export interface EpfRow {
@@ -33,8 +44,8 @@ function epfRows(rows: (number | null)[][]): EpfRow[] {
 	}));
 }
 
-export const EPF_PART_A = epfRows(partAFile.rows as (number | null)[][]);
-export const EPF_PART_E = epfRows(partEFile.rows as (number | null)[][]);
+export const EPF_PART_A = epfRows(partARows as (number | null)[][]);
+export const EPF_PART_E = epfRows(partERows as (number | null)[][]);
 
 export interface SocsoBand {
 	above: Sen;
@@ -62,10 +73,10 @@ function socsoBands(bands: RawSocsoBand[]): SocsoBand[] {
 	}));
 }
 
-export const SOCSO_2025 = socsoBands(socso2025File.bands as RawSocsoBand[]);
+export const SOCSO_2025 = socsoBands(socso2025Bands as RawSocsoBand[]);
 // 2026 Phase 1 of LINDUNG 24 Jam (SKBBK). Under N1 it applies to all of 2026.
 export const SOCSO_2026 = socsoBands(
-	socso2026File.phases[0].bands as RawSocsoBand[],
+	socso2026Phases[0].bands as RawSocsoBand[],
 );
 
 export interface EisBand {
@@ -76,7 +87,7 @@ export interface EisBand {
 	employer: Sen;
 }
 
-export const EIS_BANDS: EisBand[] = eisFile.bands.map((b) => ({
+export const EIS_BANDS: EisBand[] = eisBands.map((b) => ({
 	above: rm(b.wageExceedsRm),
 	upTo: b.wageNotExceedsRm === null ? null : rm(b.wageNotExceedsRm),
 	assumedWage: rm(b.assumedMonthlyWageRm),
@@ -105,45 +116,15 @@ function taxRows(rows: RawTaxRow[]): TaxRow[] {
 }
 
 export const PCB_TABLE_1 = {
-	2025: taxRows(pcb2025File.table1 as RawTaxRow[]),
-	2026: taxRows(pcb2026File.table1 as RawTaxRow[]),
-};
-
-export interface Bracket {
-	from: Sen;
-	to: Sen | null;
-	rateBp: number;
-	taxAtFrom: Sen;
-}
-
-interface RawBracket {
-	fromExclusive: number;
-	to: number | null;
-	rate: number;
-	taxAtLowerBound: number;
-}
-
-function brackets(rows: RawBracket[]): Bracket[] {
-	return rows.map((r) => ({
-		from: rm(r.fromExclusive),
-		to: r.to === null ? null : rm(r.to),
-		rateBp: Math.round(r.rate * 10000),
-		taxAtFrom: rm(r.taxAtLowerBound),
-	}));
-}
-
-export const RESIDENT_BRACKETS = {
-	2025: brackets(tax2025File.residentBrackets as RawBracket[]),
-	2026: brackets(tax2026File.residentBrackets as RawBracket[]),
+	2025: taxRows(pcb2025Table as RawTaxRow[]),
+	2026: taxRows(pcb2026Table as RawTaxRow[]),
 };
 
 // Published nisab per haul year (the object also holds a "$comment" string).
-const nisab = zakatFile.historicalNisabRM as unknown as Record<string, number>;
+const nisab = historicalNisabRM as unknown as Record<string, number>;
 
 export interface YearConfig {
 	year: Year;
-	/** Values carried from the year before because none is official yet (D6). */
-	carriedForward: boolean;
 	epfWageFloor: Sen;
 	epfRelief: Sen;
 	selfRelief: Sen;
@@ -152,6 +133,10 @@ export interface YearConfig {
 	socso: SocsoBand[];
 	/** Whether this year's SOCSO table includes LINDUNG 24 Jam (SKBBK). */
 	hasSkbbk: boolean;
+	/** SOCSO stops rising above this wage. */
+	socsoCeiling: Sen;
+	/** EIS stops rising above this wage. */
+	eisCeiling: Sen;
 	taxTable: TaxRow[];
 	zakatNisab: Sen;
 	zakatSelf: Sen;
@@ -170,33 +155,26 @@ const BASE = {
 	zakatChild: rm(2000),
 };
 
-export const CONFIG: Record<Year, YearConfig> = {
-	2025: {
-		year: 2025,
-		carriedForward: false,
-		...BASE,
-		socso: SOCSO_2025,
-		hasSkbbk: false,
-		taxTable: PCB_TABLE_1[2025],
-		zakatNisab: rm(nisab["2025"]),
-	},
-	2026: {
-		year: 2026,
-		carriedForward: false,
-		...BASE,
-		socso: SOCSO_2026,
-		hasSkbbk: true,
-		taxTable: PCB_TABLE_1[2026],
-		zakatNisab: rm(nisab["2026"]),
-	},
-	// D6: no official 2027 values yet, so 2026's are used with a note. Budget 2027 is not law (not included).
-	2027: {
-		year: 2027,
-		carriedForward: true,
-		...BASE,
-		socso: SOCSO_2026,
-		hasSkbbk: true,
-		taxTable: PCB_TABLE_1[2026],
-		zakatNisab: rm(nisab["2026"]),
-	},
-};
+export const CONFIG: Readonly<Record<Year, Readonly<YearConfig>>> =
+	Object.freeze({
+		2025: Object.freeze({
+			year: 2025,
+			...BASE,
+			socso: SOCSO_2025,
+			hasSkbbk: false,
+			socsoCeiling: rm(socso2025Ceiling),
+			eisCeiling: rm(eisCeilingRm),
+			taxTable: PCB_TABLE_1[2025],
+			zakatNisab: rm(nisab["2025"]),
+		}),
+		2026: Object.freeze({
+			year: 2026,
+			...BASE,
+			socso: SOCSO_2026,
+			hasSkbbk: true,
+			socsoCeiling: rm(socso2026Ceiling),
+			eisCeiling: rm(eisCeilingRm),
+			taxTable: PCB_TABLE_1[2026],
+			zakatNisab: rm(nisab["2026"]),
+		}),
+	});

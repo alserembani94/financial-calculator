@@ -22,8 +22,8 @@ function run([salary, age, year, status, children, optedOut, wife]: number[]) {
 	const z = r.zakat ?? {
 		annual: NaN,
 		monthly: NaN,
-		rebateAtFiling: NaN,
-		notRecoverable: NaN,
+		rebate: NaN,
+		notRefunded: NaN,
 	};
 	return [
 		r.epf.employee,
@@ -38,8 +38,8 @@ function run([salary, age, year, status, children, optedOut, wife]: number[]) {
 		r.employerCost,
 		z.annual,
 		z.monthly,
-		z.rebateAtFiling,
-		z.notRecoverable,
+		z.rebate,
+		z.notRefunded,
 	];
 }
 
@@ -55,7 +55,7 @@ describe("Golden cases from the research script", () => {
 			"wifeDeduction",
 		]);
 		expect(golden.outputs).toHaveLength(14);
-		expect(cases.length).toBeGreaterThan(6000);
+		expect(cases.length).toBe(4169);
 	});
 
 	golden.outputs.forEach((field, i) => {

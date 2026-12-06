@@ -1,8 +1,22 @@
 // PCB / income tax, v1 method (annual tax / 12). Research: docs/research/pcb.md, formulas.md §4, v1-baseline.md §4.
 
 import { describe, expect, it } from "vitest";
-import { CONFIG, PCB_TABLE_1, RESIDENT_BRACKETS } from "../src/breakdown/data";
+import { residentBrackets as brackets2025 } from "../docs/research/data/tax-ya2025.json";
+import { residentBrackets as brackets2026 } from "../docs/research/data/tax-ya2026.json";
+import { CONFIG, PCB_TABLE_1 } from "../src/breakdown/data";
 import { calculator, type MaritalStatus, rm } from "./calculator";
+
+// The year's tax brackets, which LHDN's table is built from. The app reads only the table.
+const brackets = (rows: typeof brackets2026) =>
+	rows.map((r) => ({
+		from: rm(r.fromExclusive),
+		rateBp: Math.round(r.rate * 10000),
+		taxAtFrom: rm(r.taxAtLowerBound),
+	}));
+const RESIDENT_BRACKETS = {
+	2025: brackets(brackets2025),
+	2026: brackets(brackets2026),
+};
 
 const tax = (
 	salary: number,
@@ -64,8 +78,8 @@ describe("PCB: LHDN's monthly table is built from the tax brackets", () => {
 });
 
 describe("PCB: reliefs", () => {
-	it("2026: self RM9,000, EPF up to RM4,000, spouse RM4,000, child RM2,000; 2027 carries 2026 (D6)", () => {
-		for (const year of [2025, 2026, 2027] as const) {
+	it("2025 and 2026: self RM9,000, EPF up to RM4,000, spouse RM4,000, child RM2,000", () => {
+		for (const year of [2025, 2026] as const) {
 			const c = CONFIG[year];
 			expect([
 				c.selfRelief,
@@ -74,7 +88,6 @@ describe("PCB: reliefs", () => {
 				c.childRelief,
 			]).toEqual([rm(9000), rm(4000), rm(4000), rm(2000)]);
 		}
-		expect(CONFIG[2027].carriedForward).toBe(true);
 	});
 
 	it("EPF relief is capped at RM4,000 a year", () => {

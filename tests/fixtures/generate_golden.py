@@ -54,7 +54,7 @@ FAMILIES = [("single", 0, False), ("single", 2, False), ("married-spouse-working
             ("married-spouse-not-working", 3, False), ("divorced-or-widowed", 1, False)]
 for g in SALARIES:
     for age in (17, 30, 59, 60, 75):
-        for year in (2025, 2026, 2027):
+        for year in (2025, 2026):
             for status, kids, wife in FAMILIES:
                 for opted in ((False,) if year == 2025 else (False, True)):
                     cases.append(case(g, age, year, status, kids, opted, wife))

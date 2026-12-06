@@ -1,5 +1,5 @@
 // Showcase only: the finance patterns with real figures. Breakdowns come from the
-// reference calculator in tests/reference (age 28, single, 2026 rules); the
+// calculator in src/breakdown (age 28, single, 2026 rules); the
 // savings and commitments figures are samples.
 
 import { type ReactNode, useState } from "react";

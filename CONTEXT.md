@@ -11,7 +11,7 @@ The facts about the person that a breakdown is worked out from: gross salary, ag
 _Avoid_: inputs, profile, settings
 
 **Option**:
-A choice about how a breakdown is worked out, rather than a fact about the person: the financial year, whether SKBBK is included, and whether zakat is shown. Options sit with the breakdown, not in the Details.
+A choice about how a breakdown is worked out, rather than a fact about the person: the financial year, whether SKBBK is included, whether zakat is shown, and whether zakat counts PPZ's deduction for a wife. Options sit with the breakdown, not in the Details.
 _Avoid_: setting, preference, toggle
 
 **Gross salary**:
