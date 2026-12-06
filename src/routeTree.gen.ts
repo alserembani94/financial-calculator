@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ShowcaseRouteRouteImport } from './routes/showcase/route'
 import { Route as ShowcaseIndexRouteImport } from './routes/showcase/index'
+import { Route as ShowcaseOgPrototypeRouteImport } from './routes/showcase/og-prototype'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,28 +29,36 @@ const ShowcaseIndexRoute = ShowcaseIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ShowcaseRouteRoute,
 } as any)
+const ShowcaseOgPrototypeRoute = ShowcaseOgPrototypeRouteImport.update({
+  id: '/og-prototype',
+  path: '/og-prototype',
+  getParentRoute: () => ShowcaseRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/showcase': typeof ShowcaseRouteRouteWithChildren
+  '/showcase/og-prototype': typeof ShowcaseOgPrototypeRoute
   '/showcase/': typeof ShowcaseIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/showcase/og-prototype': typeof ShowcaseOgPrototypeRoute
   '/showcase': typeof ShowcaseIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/showcase': typeof ShowcaseRouteRouteWithChildren
+  '/showcase/og-prototype': typeof ShowcaseOgPrototypeRoute
   '/showcase/': typeof ShowcaseIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/showcase' | '/showcase/'
+  fullPaths: '/' | '/showcase' | '/showcase/og-prototype' | '/showcase/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/showcase'
-  id: '__root__' | '/' | '/showcase' | '/showcase/'
+  to: '/' | '/showcase/og-prototype' | '/showcase'
+  id: '__root__' | '/' | '/showcase' | '/showcase/og-prototype' | '/showcase/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -80,14 +89,23 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShowcaseIndexRouteImport
       parentRoute: typeof ShowcaseRouteRoute
     }
+    '/showcase/og-prototype': {
+      id: '/showcase/og-prototype'
+      path: '/og-prototype'
+      fullPath: '/showcase/og-prototype'
+      preLoaderRoute: typeof ShowcaseOgPrototypeRouteImport
+      parentRoute: typeof ShowcaseRouteRoute
+    }
   }
 }
 
 interface ShowcaseRouteRouteChildren {
+  ShowcaseOgPrototypeRoute: typeof ShowcaseOgPrototypeRoute
   ShowcaseIndexRoute: typeof ShowcaseIndexRoute
 }
 
 const ShowcaseRouteRouteChildren: ShowcaseRouteRouteChildren = {
+  ShowcaseOgPrototypeRoute: ShowcaseOgPrototypeRoute,
   ShowcaseIndexRoute: ShowcaseIndexRoute,
 }
 
