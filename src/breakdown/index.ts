@@ -11,7 +11,6 @@ import {
 	type Contribution,
 	EIS_FROM_AGE,
 	EPF_FORMULA_ABOVE,
-	EPF_NONE_UP_TO,
 	EPF_STOPS_AT_AGE,
 	eis,
 	epf,
@@ -53,12 +52,7 @@ export const DEFAULT_OPTIONS: Readonly<Options> = Object.freeze({
 	wifeDeduction: false,
 });
 
-export type EpfReason =
-	| "up-to-rm10"
-	| "wage-floor"
-	| "above-20000"
-	| "age-60"
-	| "age-75";
+export type EpfReason = "wage-floor" | "above-20000" | "age-60" | "age-75";
 export type SocsoReason = "ceiling" | "age-60";
 export type EisReason = "ceiling" | "under-18" | "age-60";
 
@@ -125,7 +119,6 @@ export function breakdown(details: Details, options: Options): Breakdown {
 
 	const epfReasons: EpfReason[] = [];
 	if (age >= EPF_STOPS_AT_AGE) epfReasons.push("age-75");
-	else if (salary <= EPF_NONE_UP_TO) epfReasons.push("up-to-rm10");
 	else {
 		if (age >= AGE_60) epfReasons.push("age-60");
 		if (salary < cfg.epfWageFloor) epfReasons.push("wage-floor");
@@ -188,7 +181,7 @@ export interface DetailsInput {
 export type DetailsError =
 	| "status-unknown"
 	| "salary-required"
-	| "salary-not-positive"
+	| "salary-below-minimum"
 	| "salary-over-max"
 	| "salary-format"
 	| "age-required"
@@ -196,7 +189,12 @@ export type DetailsError =
 	| "age-out-of-range"
 	| "children-out-of-range";
 
-/** Salary limits, in sen: more than RM0, up to RM100,000. */
+/**
+ * Salary limits, in sen: from RM1,700, the national minimum wage (Minimum Wages Order 2025), up to
+ * RM100,000. Below the minimum wage EPF is still worked out on RM1,700, so the take-home could go
+ * below zero; part-time pay isn't covered (spec #13 §2, decided 2026-12-06).
+ */
+const SALARY_MIN: Sen = 170_000;
 const SALARY_MAX: Sen = 10_000_000;
 const AGE_MIN = 15;
 const AGE_MAX = 99;
@@ -213,7 +211,7 @@ export function checkDetails(d: DetailsInput): DetailsError[] {
 	if (!known) errors.push("status-unknown");
 	if (d.salary === null) errors.push("salary-required");
 	else if (!Number.isInteger(d.salary)) errors.push("salary-format");
-	else if (d.salary <= 0) errors.push("salary-not-positive");
+	else if (d.salary < SALARY_MIN) errors.push("salary-below-minimum");
 	else if (d.salary > SALARY_MAX) errors.push("salary-over-max");
 	if (d.age === null) errors.push("age-required");
 	else if (!Number.isInteger(d.age)) errors.push("age-not-whole");

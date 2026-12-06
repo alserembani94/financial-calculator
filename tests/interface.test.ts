@@ -86,11 +86,18 @@ describe("Reason codes", () => {
 			"above-20000",
 		]);
 		expect(run(5000, { age: 75 }).epf.reasons).toEqual(["age-75"]);
-		expect(run(0.1).epf).toEqual({
+	});
+
+	it("EPF lists the age reason first, so the screen's age line wins (spec §4.3)", () => {
+		// RM1,000 is below the salary minimum, so checkDetails refuses it today; wage-floor is kept
+		// for when the minimum wage rises above it (spec §5).
+		expect(run(1000, { age: 60 }).epf).toEqual({
 			employee: 0,
-			employer: 0,
-			reasons: ["up-to-rm10"],
+			employer: rm(68),
+			reasons: ["age-60", "wage-floor"],
 		});
+		expect(run(25000, { age: 60 }).epf.reasons[0]).toBe("age-60");
+		expect(run(1000, { age: 75 }).epf.reasons).toEqual(["age-75"]);
 	});
 
 	it("SOCSO stops rising above RM6,000, and is employment injury only from 60", () => {
@@ -195,7 +202,7 @@ describe("checkDetails", () => {
 
 	it("accepts the limits", () => {
 		expect(check({})).toEqual([]);
-		expect(check({ salary: 1 })).toEqual([]);
+		expect(check({ salary: rm(1700) })).toEqual([]);
 		expect(check({ salary: rm(100000) })).toEqual([]);
 		expect(check({ age: 15 })).toEqual([]);
 		expect(check({ age: 99 })).toEqual([]);
@@ -205,8 +212,10 @@ describe("checkDetails", () => {
 
 	it("returns an error code for each problem", () => {
 		expect(check({ salary: null })).toEqual(["salary-required"]);
-		expect(check({ salary: 0 })).toEqual(["salary-not-positive"]);
-		expect(check({ salary: -100 })).toEqual(["salary-not-positive"]);
+		expect(check({ salary: rm(1700) - 1 })).toEqual(["salary-below-minimum"]);
+		expect(check({ salary: rm(30) })).toEqual(["salary-below-minimum"]);
+		expect(check({ salary: 0 })).toEqual(["salary-below-minimum"]);
+		expect(check({ salary: -100 })).toEqual(["salary-below-minimum"]);
 		expect(check({ salary: rm(100000) + 1 })).toEqual(["salary-over-max"]);
 		expect(check({ salary: 100.5 })).toEqual(["salary-format"]);
 		expect(check({ age: null })).toEqual(["age-required"]);

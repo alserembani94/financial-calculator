@@ -43,7 +43,7 @@ export interface Contribution {
 }
 
 /** EPF is nothing on RM10 or less. */
-export const EPF_NONE_UP_TO: Sen = 1000;
+const EPF_NONE_UP_TO: Sen = 1000;
 /** Above RM20,000, EPF is worked out by formula, rounded up to the ringgit. */
 export const EPF_FORMULA_ABOVE: Sen = 2_000_000;
 
