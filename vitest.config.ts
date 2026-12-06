@@ -1,5 +1,6 @@
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { jsonPick } from "./json-pick.ts";
 import { reactCompiler } from "./react-compiler.ts";
 
 export default defineConfig({
@@ -8,7 +9,7 @@ export default defineConfig({
 			"tests/vitest.config.ts",
 			{
 				// Same React Compiler as the app, so tests run the code that ships.
-				plugins: [viteReact({ compiler: reactCompiler })],
+				plugins: [jsonPick(), viteReact({ compiler: reactCompiler })],
 				resolve: { tsconfigPaths: true },
 				test: {
 					name: "ui",

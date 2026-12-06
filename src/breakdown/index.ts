@@ -170,6 +170,30 @@ export function breakdown(details: Details, options: Options): Breakdown {
 	return result;
 }
 
+/** A year's facts the screen's wording names: its limits, and whether SOCSO includes SKBBK. */
+export interface YearFacts {
+	/** EPF is worked out on at least this wage. */
+	minimumWage: Sen;
+	/** Above this salary, EPF is 11% rounded up to the next ringgit. */
+	epfRoundsUpAbove: Sen;
+	socsoCeiling: Sen;
+	eisCeiling: Sen;
+	/** Whether SOCSO includes LINDUNG 24 Jam (SKBBK), and so whether it can be switched off. */
+	hasSkbbk: boolean;
+}
+
+/** The facts for a year. The thresholds live with the rules; the words live in the screen. */
+export function yearFacts(year: Year): YearFacts {
+	const cfg = CONFIG[year];
+	return {
+		minimumWage: cfg.epfWageFloor,
+		epfRoundsUpAbove: EPF_FORMULA_ABOVE,
+		socsoCeiling: cfg.socsoCeiling,
+		eisCeiling: cfg.eisCeiling,
+		hasSkbbk: cfg.hasSkbbk,
+	};
+}
+
 /** Details as typed, or restored from storage: salary and age may be missing, status unchecked. */
 export interface DetailsInput {
 	salary: Sen | null;

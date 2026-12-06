@@ -14,6 +14,7 @@ import {
 	LATEST_YEAR,
 	type Options,
 	YEARS,
+	yearFacts,
 } from "../src/breakdown";
 import { rm } from "../src/breakdown/money";
 
@@ -45,6 +46,17 @@ describe("Years and defaults", () => {
 
 	it("the defaults can't be changed by a caller", () => {
 		expect(Object.isFrozen(DEFAULT_OPTIONS)).toBe(true);
+	});
+
+	it("gives each year's facts for the screen's wording", () => {
+		expect(yearFacts(2025)).toEqual({
+			minimumWage: rm(1700),
+			epfRoundsUpAbove: rm(20000),
+			socsoCeiling: rm(6000),
+			eisCeiling: rm(6000),
+			hasSkbbk: false,
+		});
+		expect(yearFacts(2026).hasSkbbk).toBe(true);
 	});
 });
 

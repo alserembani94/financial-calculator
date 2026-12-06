@@ -14,6 +14,7 @@
 			"**/vite.config.ts",
 			"**/vitest.config.ts",
 			"**/react-compiler.ts",
+			"**/json-pick.ts",
 			"**/tests/**/*.ts",
 			"!**/src/routeTree.gen.ts",
 			"!**/src/styles.css"
@@ -36,4 +37,3 @@
 		}
 	}
 }
-

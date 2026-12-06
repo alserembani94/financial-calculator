@@ -1,3 +1,4 @@
+/// <reference path="./json-pick.d.ts" />
 // Loads the research data files (docs/research/data) and shapes them into per-year config.
 // The data files are the source; nothing here restates a table. They're bundled at build time,
 // by named import so only the keys used here ship (not the files' notes, sources or provenance).
@@ -14,10 +15,9 @@ import {
 	bands as socso2025Bands,
 	wageCeiling as socso2025Ceiling,
 } from "../../docs/research/data/socso-act4-2025.json";
-import {
-	wageCeiling as socso2026Ceiling,
-	phases as socso2026Phases,
-} from "../../docs/research/data/socso-act4-2026.json";
+import { wageCeiling as socso2026Ceiling } from "../../docs/research/data/socso-act4-2026.json";
+// Phase 1 only: phases 2 and 3 start in 2028 and 2031, so they stay out of the bundle.
+import { bands as socso2026Phase1Bands } from "../../docs/research/data/socso-act4-2026.json?pick=phases.0";
 import { historicalNisabRM } from "../../docs/research/data/zakat-wp.json";
 import { rm, type Sen } from "./money";
 
@@ -75,9 +75,7 @@ function socsoBands(bands: RawSocsoBand[]): SocsoBand[] {
 
 export const SOCSO_2025 = socsoBands(socso2025Bands as RawSocsoBand[]);
 // 2026 Phase 1 of LINDUNG 24 Jam (SKBBK). Under N1 it applies to all of 2026.
-export const SOCSO_2026 = socsoBands(
-	socso2026Phases[0].bands as RawSocsoBand[],
-);
+export const SOCSO_2026 = socsoBands(socso2026Phase1Bands as RawSocsoBand[]);
 
 export interface EisBand {
 	above: Sen;
