@@ -96,6 +96,17 @@ describe("the page registry", () => {
 
 	it.each(
 		each,
+	)("%s dates its last change as a real day, if at all", (_, entry) => {
+		// It becomes the sitemap's lastmod (#32): W3C date format, a real calendar day.
+		if (entry.dateModified === undefined) return;
+		expect(entry.dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+		expect(new Date(`${entry.dateModified}T00:00:00Z`).toISOString()).toBe(
+			`${entry.dateModified}T00:00:00.000Z`,
+		);
+	});
+
+	it.each(
+		each,
 	)("%s ends its title with the site name, and no year", (_, entry) => {
 		expect(entry.title).toMatch(/ · Petawang$/);
 		expect(entry.title).not.toMatch(/\b20\d\d\b/);

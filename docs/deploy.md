@@ -53,6 +53,7 @@ Afterwards, **Settings → Domains & Routes** should show only finance.alseremba
 - **HTTP Strict Transport Security (HSTS)** (SSL/TLS → Edge Certificates): leave it off. `_headers` sends the header; turning it on here too would send it twice.
 - **Web Analytics:** leave it off. It injects a script, which the policy blocks and ADR-0002 forbids.
 - Leave off Rocket Loader, Zaraz, Bot Management's JavaScript detections and any Transform Rule that touches these headers.
+- **`robots.txt`:** the build writes the site's own (`User-agent: *`, `Allow: /`, and the sitemap's address). With **Instruct AI bot traffic with robots.txt** on (Security → Bots), Cloudflare puts its managed block for AI-training crawlers above it, so the live file is that block followed by the repo's lines. Which crawlers are blocked is chosen there, not in the repo; #35 sets and checks it.
 
 ## 4. Check the live site
 

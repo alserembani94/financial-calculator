@@ -296,14 +296,8 @@ test.describe("served by the Worker (wrangler dev)", () => {
 	});
 
 	test("a path with no file gets the 404 page with every security header, navigating or not", async () => {
-		// /sitemap.xml and /favicon.ico too, until #32 and #34 add them; /index.html, now that
-		// the build writes none.
-		for (const path of [
-			"/no-such-page",
-			"/sitemap.xml",
-			"/favicon.ico",
-			"/index.html",
-		])
+		// /favicon.ico too, until #34 adds it; /index.html, now that the build writes none.
+		for (const path of ["/no-such-page", "/favicon.ico", "/index.html"])
 			for (const headers of [navigate, {}]) {
 				const res = await get(path, headers);
 				expect(res.status, path).toBe(404);
@@ -337,12 +331,49 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			"public, max-age=31536000, immutable",
 		);
 		expect(security(asset)).toEqual(EXPECTED);
-		for (const path of ["/salary", "/preferences.js"]) {
+		for (const path of [
+			"/salary",
+			"/preferences.js",
+			"/robots.txt",
+			"/sitemap.xml",
+		]) {
 			const res = await get(path, navigate);
 			expect(res.status, path).toBe(200);
 			expect(res.headers.get("cache-control"), path).toBe("no-cache");
 			expect(security(res), path).toEqual(EXPECTED);
 		}
+	});
+
+	test("/robots.txt allows every crawler everything and names the sitemap at ORIGIN (#32)", async () => {
+		for (const headers of [navigate, {}]) {
+			const res = await get("/robots.txt", headers);
+			expect(res.status).toBe(200);
+			expect(res.headers.get("content-type")).toMatch(/^text\/plain/);
+			expect(await res.text()).toBe(
+				`User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`,
+			);
+		}
+	});
+
+	test("/sitemap.xml lists exactly the indexable pages' canonicals, in the 0.9 namespace (#32)", async () => {
+		const res = await get("/sitemap.xml");
+		expect(res.status).toBe(200);
+		expect(res.headers.get("content-type")).toMatch(/^(application|text)\/xml/);
+		const xml = await res.text();
+		expect(xml).toMatch(/^<\?xml version="1\.0" encoding="UTF-8"\?>\n/);
+		expect(xml).toContain(
+			'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+		);
+		const indexable = PAGES.filter((p) => p.path && !p.robots).map(
+			(p) => `${ORIGIN}${p.path}`,
+		);
+		expect(indexable).toEqual([`${ORIGIN}/salary`]);
+		expect([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])).toEqual(
+			indexable,
+		);
+		// One url per page, each with one loc; / and the not-found page are not pages to index.
+		expect(xml.match(/<url>/g)).toHaveLength(indexable.length);
+		expect(xml).not.toContain(`<loc>${ORIGIN}/</loc>`);
 	});
 
 	test("/ answers 302 to /salary, navigating or not, before the not-found handling (#29)", async () => {

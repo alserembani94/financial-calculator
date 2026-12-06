@@ -2,6 +2,7 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import {
+	absolute,
 	canonical,
 	PAGES,
 	type PageEntry,
@@ -73,6 +74,43 @@ export function shell(template: string, entry: PageEntry): string {
 			ANCHOR,
 			(viewport) => `${viewport}\n    ${headTags(entry).join("\n    ")}`,
 		);
+}
+
+/**
+ * `robots.txt` (spec #27 §6.4): every crawler may fetch everything, scripts and styles included,
+ * so search engines can render the pages; and where the sitemap is. Cloudflare puts its managed
+ * block (the AI-training crawlers, chosen in the zone's settings, #35) above these lines.
+ */
+export function robotsTxt(): string {
+	return `User-agent: *\nAllow: /\n\nSitemap: ${absolute("/sitemap.xml")}\n`;
+}
+
+/**
+ * `sitemap.xml` (spec #27 §6.4): the canonical address of every page that has one and may be
+ * indexed. `lastmod` only from a page's own `dateModified`, never the build date; no `priority`
+ * or `changefreq`.
+ */
+export function sitemapXml(pages: readonly PageEntry[]): string {
+	const urls = pages.flatMap((page) => {
+		const loc = canonical(page);
+		if (loc === undefined || page.robots === "noindex") return [];
+		return [
+			"  <url>",
+			`    <loc>${escapeHtml(loc)}</loc>`,
+			...(page.dateModified
+				? [`    <lastmod>${escapeHtml(page.dateModified)}</lastmod>`]
+				: []),
+			"  </url>",
+		];
+	});
+	if (urls.length === 0) throw new Error("seo-shells: no page for the sitemap");
+	return [
+		'<?xml version="1.0" encoding="UTF-8"?>',
+		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+		...urls,
+		"</urlset>",
+		"",
+	].join("\n");
 }
 
 /**
@@ -167,6 +205,8 @@ export interface ShellSources {
  * tags, so a crawler or a link preview reads them without running JavaScript (spec #27 §6.2).
  * The body stays the empty `#app`; the app itself adds no head tags.
  *
+ * Also writes `robots.txt` and `sitemap.xml` from the registry (#32).
+ *
  * Fails the build if a production route has no entry, or an entry no route (`routeProblems`).
  * Removes Vite's `index.html`: Cloudflare serves `404.html` for any address with no file (#31),
  * and `index.html` would otherwise answer `/index.html`.
@@ -201,6 +241,8 @@ export function seoShells(
 			const template = String(asset.source);
 			for (const entry of pages)
 				writeFileSync(join(options.dir, entry.file), shell(template, entry));
+			writeFileSync(join(options.dir, "robots.txt"), robotsTxt());
+			writeFileSync(join(options.dir, "sitemap.xml"), sitemapXml(pages));
 			rmSync(join(options.dir, "index.html"));
 		},
 	};

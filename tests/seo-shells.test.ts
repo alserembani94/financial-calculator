@@ -14,10 +14,12 @@ import {
 	headTags,
 	jsonLdText,
 	redirectSources,
+	robotsTxt,
 	routePaths,
 	routeProblems,
 	seoShells,
 	shell,
+	sitemapXml,
 } from "../seo-shells.ts";
 import { ORIGIN, PAGES, type PageEntry } from "../src/seo/pages.ts";
 
@@ -209,6 +211,66 @@ describe("escaping", () => {
 	});
 });
 
+describe("robots.txt", () => {
+	it("allows everything and points to the sitemap at ORIGIN (spec #27 §6.4)", () => {
+		expect(robotsTxt()).toBe(
+			`User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`,
+		);
+		// Scripts and styles stay crawlable, so search engines can render the pages.
+		expect(robotsTxt()).not.toMatch(/Disallow/i);
+	});
+});
+
+describe("sitemap.xml", () => {
+	const page = (more: Partial<PageEntry>): PageEntry => ({
+		...byId("salary"),
+		...more,
+	});
+
+	it("lists the real registry's one indexable page, /salary, in the 0.9 namespace", () => {
+		expect(sitemapXml(PAGES)).toBe(
+			[
+				'<?xml version="1.0" encoding="UTF-8"?>',
+				'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+				"  <url>",
+				`    <loc>${ORIGIN}/salary</loc>`,
+				"  </url>",
+				"</urlset>",
+				"",
+			].join("\n"),
+		);
+	});
+
+	it("leaves out pages with no address or with noindex, and adds lastmod only when set", () => {
+		const xml = sitemapXml([
+			page({ id: "a", path: "/a", file: "a.html" }),
+			page({ id: "b", path: "/b", file: "b.html", dateModified: "2026-11-01" }),
+			page({ id: "c", path: "/c", file: "c.html", robots: "noindex" }),
+			byId("not-found"),
+		]);
+		expect([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])).toEqual([
+			`${ORIGIN}/a`,
+			`${ORIGIN}/b`,
+		]);
+		expect(
+			[...xml.matchAll(/<lastmod>([^<]*)<\/lastmod>/g)].map((m) => m[1]),
+		).toEqual(["2026-11-01"]);
+		// One url per page, each with one loc; nothing else the spec leaves out.
+		expect(xml.match(/<url>/g)).toHaveLength(2);
+		expect(xml).not.toMatch(/priority|changefreq/);
+	});
+
+	it("escapes an ampersand in an address", () => {
+		expect(sitemapXml([page({ path: "/a&b" })])).toContain(
+			`<loc>${ORIGIN}/a&amp;b</loc>`,
+		);
+	});
+
+	it("fails the build rather than write a sitemap with no page", () => {
+		expect(() => sitemapXml([byId("not-found")])).toThrow(/no page/);
+	});
+});
+
 /** The parts of a generated route tree the plugin reads, as TanStack Router writes them. */
 const routeTree = (...paths: string[]) =>
 	`export interface FileRouteTypes {\n  fileRoutesByFullPath: FileRoutesByFullPath\n  fullPaths: ${paths.map((p) => `'${p}'`).join(" | ")}\n  to: '/'\n}\n`;
@@ -334,12 +396,16 @@ describe("the plugin", () => {
 	};
 	const out = () => join(dir, "dist");
 
-	it("writes each page's shell, and removes Vite's index.html", () => {
+	it("writes each page's shell, robots.txt and the sitemap, and removes Vite's index.html", () => {
 		write(built, PAGES, out());
 		for (const page of PAGES)
 			expect(readFileSync(join(out(), page.file), "utf8")).toBe(
 				shell(TEMPLATE, page),
 			);
+		expect(readFileSync(join(out(), "robots.txt"), "utf8")).toBe(robotsTxt());
+		expect(readFileSync(join(out(), "sitemap.xml"), "utf8")).toBe(
+			sitemapXml(PAGES),
+		);
 		expect(existsSync(join(out(), "index.html"))).toBe(false);
 	});
 
