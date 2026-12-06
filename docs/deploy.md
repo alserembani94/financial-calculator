@@ -82,6 +82,10 @@ curl -sI https://finance.alserembani.com/og/nope.png
 ```
 
 ```bash
+curl -sI https://finance.alserembani.com/favicon.ico
+```
+
+```bash
 curl -sI http://finance.alserembani.com/
 ```
 
@@ -92,6 +96,7 @@ What each should show:
 - `/preferences.js`: status 200, `Cache-Control: no-cache`.
 - `/assets/no-such-file.js`: status 404, `text/plain`, `Cache-Control: no-store` (as `curl` sends it, not as a page navigation; typed into a browser it gets the not-found page, cached for a year, ADR-0006).
 - `/og/nope.png`: the same as `/assets/no-such-file.js`: status 404, `text/plain`, `Cache-Control: no-store`, and no `Cross-Origin-Resource-Policy: cross-origin` (typed into a browser it gets the not-found page with `/og/*`'s headers, cached for a year, ADR-0006).
+- `/favicon.ico`: status 200, an image type (`image/vnd.microsoft.icon` in `wrangler dev`), never `text/html`; `Cache-Control: no-cache`, as for the other icons and `/manifest.webmanifest` (#34).
 - `http://finance.alserembani.com/`: status 301 with `location: https://finance.alserembani.com/`.
 - One real file under `/assets/` (take a name from the page's source): `Cache-Control: public, max-age=31536000, immutable`.
 - The share card in `/salary`'s `og:image` (#33): `image/png`, `Cache-Control: public, max-age=31536000, immutable` and `Cross-Origin-Resource-Policy: cross-origin`, each once.
@@ -100,7 +105,7 @@ Then open the site in a browser with the console open, use the Salary screen (ty
 
 ## What to send back to the developer
 
-- The output of the seven `curl -sI` commands, and the headers of one real `/assets/` file.
+- The output of the eight `curl -sI` commands, and the headers of one real `/assets/` file.
 - Any console error from the browser check.
 - If the build fails: the build log from the Worker's **Deployments** page.
 

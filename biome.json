@@ -18,6 +18,7 @@
 			"**/seo-shells.ts",
 			"**/og-cards.ts",
 			"**/answer-files.ts",
+			"**/icons.ts",
 			"**/headers.ts",
 			"**/public/**/*.js",
 			"**/worker/**/*.js",

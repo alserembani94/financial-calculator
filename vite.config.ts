@@ -47,6 +47,7 @@ const config = defineConfig(({ command }) => {
 			seoShells({
 				routeTree: productionRouteTree,
 				redirects: fileURLToPath(new URL("public/_redirects", import.meta.url)),
+				publicDir: fileURLToPath(new URL("public", import.meta.url)),
 			}),
 			devTitle(),
 			// /rules.json, its schema and /llms.txt (spec #27 §7).

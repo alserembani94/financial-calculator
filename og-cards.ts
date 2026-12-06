@@ -361,12 +361,13 @@ export async function cardSvg(
 	throw new Error(`og-cards: the card's text doesn't fit: ${content.line}`);
 }
 
+/** An SVG drawn as a PNG at its own size, with no system fonts: the cards' and the icons' (#34). */
+export async function svgPng(svg: string): Promise<Buffer> {
+	const { Resvg } = await import("@resvg/resvg-js");
+	return new Resvg(svg, { font: { loadSystemFonts: false } }).render().asPng();
+}
+
 /** The card as a PNG. */
 export async function cardPng(content: Card): Promise<Buffer> {
-	const { Resvg } = await import("@resvg/resvg-js");
-	return new Resvg(await cardSvg(content), {
-		font: { loadSystemFonts: false },
-	})
-		.render()
-		.asPng();
+	return svgPng(await cardSvg(content));
 }

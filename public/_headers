@@ -54,6 +54,22 @@
   Cache-Control: no-cache
 /sitemap.xml
   Cache-Control: no-cache
+# Icons and the manifest (#34): generated at build under stable names, so a
+# refined mark reaches everyone at once.
+/favicon.ico
+  Cache-Control: no-cache
+/favicon.svg
+  Cache-Control: no-cache
+/apple-touch-icon.png
+  Cache-Control: no-cache
+/icon-192.png
+  Cache-Control: no-cache
+/icon-512.png
+  Cache-Control: no-cache
+/icon-512-maskable.png
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
 
 # Generated at build for answer engines (#37): always checked, so a new year of
 # rules is seen at once. No CORS header: crawlers and assistants fetch them
