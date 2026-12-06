@@ -296,8 +296,12 @@ describe("Salary screen: focus and timing (code review)", () => {
 		);
 		await user.type(salaryBox(), "5000");
 		await user.type(ageBox(), "30");
-		await waitFor(() => expect(status()).toMatch(/Take-home a month: RM/));
-	});
+		// The announcement comes after the 300 ms debounce and ResultFigure's 600 ms delay, which
+		// leaves little of waitFor's default 1 s on a slow runner (RM5-3), so this waits up to 3 s.
+		await waitFor(() => expect(status()).toMatch(/Take-home a month: RM/), {
+			timeout: 3_000,
+		});
+	}, 10_000);
 
 	it("hides LINDUNG 24 Jam for 2025 and keeps the choice for 2026", async () => {
 		saved({ skbbk: false });
