@@ -454,6 +454,10 @@ function Catalogue() {
 						<ul className="flex flex-col gap-2 font-numeric text-small">
 							<li>--gutter-page · 16 / 24 / 32</li>
 							<li>--padding-card · 16 / 24</li>
+							<li>
+								--padding-inset · 16, capped at 5% of the screen · alerts,
+								stacked table groups
+							</li>
 							<li>--gap-stack · 16</li>
 						</ul>
 					</Group>

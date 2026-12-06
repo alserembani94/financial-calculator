@@ -4,7 +4,11 @@ import { tv } from "../lib/tv";
 
 const alert = tv({
 	slots: {
-		root: "flex gap-3 rounded-card p-4",
+		// A container, so a narrow alert (a phone with large text) stacks its icon above the words
+		// and an amount in the title keeps the width (spec #13 §8). At 100% text it's side by side
+		// from 16rem of content, which a 320px phone has.
+		root: "@container rounded-card p-(--padding-inset)",
+		layout: "flex flex-col gap-3 @3xs:flex-row",
 		icon: "mt-0.5 size-5 shrink-0",
 		title: "text-body font-semibold",
 		body: "text-small",
@@ -89,6 +93,9 @@ export interface InlineAlertProps
  * <InlineAlert tone="positive" title="Great job!" />              // praise isn't a system state
  * ```
  *
+ * **Layout:** the icon sits beside the text, and above it when the alert is
+ * narrower than 16rem (a phone with large text), so the text keeps the width.
+ *
  * **States:** none; it's static. The icon shape differs per tone (circle-i,
  * triangle, cross, tick), so the meaning never rests on colour.
  */
@@ -110,10 +117,12 @@ export function InlineAlert({
 			role={role ?? defaultRole}
 			className={s.root({ class: className })}
 		>
-			<Icon aria-hidden="true" className={s.icon()} />
-			<div className="flex flex-col gap-1">
-				<p className={s.title()}>{title}</p>
-				{children ? <div className={s.body()}>{children}</div> : null}
+			<div className={s.layout()}>
+				<Icon aria-hidden="true" className={s.icon()} />
+				<div className="flex flex-col gap-1">
+					<p className={s.title()}>{title}</p>
+					{children ? <div className={s.body()}>{children}</div> : null}
+				</div>
 			</div>
 		</div>
 	);

@@ -16,7 +16,8 @@ const table = tv({
 		// Nothing is clipped: the first and last groups round their own corners.
 		stack:
 			"divide-y divide-line-neutral rounded-card border border-line-neutral @sm:hidden",
-		group: "px-3 py-3 first:rounded-t-card last:rounded-b-card @2xs:px-4",
+		group:
+			"px-(--padding-inset) py-3 first:rounded-t-card last:rounded-b-card @2xs:px-4",
 		groupLabel: "text-body text-content-primary",
 		pairs: "mt-1 flex flex-col gap-y-0.5",
 		// When the label and amount don't fit on one line, the amount drops under the label.

@@ -214,6 +214,13 @@
 	--gutter-page: min(1rem, 5vw);
 	/* Inner padding of a card: 16px on phones, 24px from 600px. Like the gutter on a phone. */
 	--padding-card: min(1rem, 5vw);
+	/*
+	 * Inner padding of a compact surface inside a card or column: an alert, a stacked table group.
+	 * 1rem (16px at 100% text), capped at 5% of the screen, so on a phone with large text it
+	 * stays near 16px instead of growing with the text, and an amount inside keeps its room
+	 * (spec #13 §8).
+	 */
+	--padding-inset: min(1rem, 5vw);
 	/* Vertical gap between stacked items in a group, such as fields in a form. */
 	--gap-stack: 1rem;
 	/* Bottom padding of a bottom sheet: the card padding, or the phone's safe area if that's bigger. */
