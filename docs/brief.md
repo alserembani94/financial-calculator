@@ -40,7 +40,7 @@ Like a knowledgeable friend: warm and plain-spoken, but careful and professional
 
 ## Language
 
-English only for now. Build with internationalisation in mind so Malay and others can be added later: no text in images, no sentences built from fragments.
+English only for now. Build with internationalisation in mind so Malay and others can be added later: no text in images, no sentences built from fragments. The one exception is the share cards (#33): their text comes from the page registry (`src/seo/pages.ts`), so each language can get its own cards.
 
 ## Accepted risks
 

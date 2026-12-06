@@ -16,6 +16,7 @@
 			"**/react-compiler.ts",
 			"**/json-pick.ts",
 			"**/seo-shells.ts",
+			"**/og-cards.ts",
 			"**/headers.ts",
 			"**/public/**/*.js",
 			"**/worker/**/*.js",

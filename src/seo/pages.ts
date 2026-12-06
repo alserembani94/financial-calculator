@@ -30,6 +30,8 @@ export interface Card {
 	name?: string;
 	/** The headline. At most 60 characters on a page's own card. */
 	line: string;
+	/** The line under the headline on a page that describes rules: "Using 2026 rules." */
+	rules?: string;
 	/** `og:image:alt` and `twitter:image:alt`. */
 	alt: string;
 }
@@ -136,6 +138,7 @@ export function pagesFor(year: number = LATEST_YEAR): PageEntry[] {
 				title: "Salary take-home calculator for Malaysia",
 				name: "Salary",
 				line: "See where each ringgit goes, from EPF to income tax.",
+				rules: `Using ${year} rules.`,
 				alt: `Petawang: salary take-home calculator for Malaysia. See where each ringgit goes, from EPF to income tax, using ${year} rules.`,
 			},
 			jsonLd: salaryJsonLd(salaryDescription),
@@ -162,8 +165,8 @@ export function canonical(entry: PageEntry): string | undefined {
 
 /** The card a page shows: its own, or the site default. */
 export function cardFor(entry: PageEntry): Card {
-	const { name, line, alt } = entry.og;
+	const { name, line, rules, alt } = entry.og;
 	return line !== undefined && alt !== undefined
-		? { name, line, alt }
+		? { name, line, rules, alt }
 		: DEFAULT_CARD;
 }

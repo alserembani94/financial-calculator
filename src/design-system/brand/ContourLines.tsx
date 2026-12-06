@@ -1,26 +1,9 @@
 import { useRef } from "react";
 import { tv } from "../lib/tv";
 import { useAmbientDrawIn } from "../motion/useAmbientDrawIn";
+import { rings } from "./geometry";
 
 const contour = tv({ base: "pointer-events-none select-none" });
-
-function rings(count: number, cx: number, cy: number): string[] {
-	const paths: string[] = [];
-	for (let k = 1; k <= count; k++) {
-		const r = 16 + k * 22;
-		const points: string[] = [];
-		for (let i = 0; i <= 72; i++) {
-			const t = (i / 72) * Math.PI * 2;
-			const wobble =
-				1 + 0.11 * Math.sin(3 * t + k * 0.5) + 0.05 * Math.sin(5 * t - k * 0.3);
-			const x = cx + r * wobble * Math.cos(t) * 1.25;
-			const y = cy + r * wobble * Math.sin(t);
-			points.push(`${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`);
-		}
-		paths.push(`${points.join(" ")}Z`);
-	}
-	return paths;
-}
 
 /** Fades the lines out towards the start edge, where text usually sits. */
 const fadeToStart = "linear-gradient(to right, transparent 25%, black 75%)";

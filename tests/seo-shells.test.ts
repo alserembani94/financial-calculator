@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	rmSync,
 	writeFileSync,
@@ -10,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+	type CardImage,
 	escapeHtml,
 	headTags,
 	jsonLdText,
@@ -20,8 +23,15 @@ import {
 	seoShells,
 	shell,
 	sitemapXml,
+	writeCards,
 } from "../seo-shells.ts";
-import { ORIGIN, PAGES, type PageEntry } from "../src/seo/pages.ts";
+import {
+	cardFor,
+	DEFAULT_CARD,
+	ORIGIN,
+	PAGES,
+	type PageEntry,
+} from "../src/seo/pages.ts";
 
 const TEMPLATE = `<!doctype html>
 <html lang="en-MY">
@@ -48,6 +58,16 @@ const HOSTILE: PageEntry = {
 	jsonLd: { name: `</script><script>alert(1)</script><!--` },
 };
 
+/** A card as the plugin passes it to the writer. */
+const IMAGE: CardImage = {
+	url: `${ORIGIN}/og/salary.0123abcd.png`,
+	alt: "Petawang: a card",
+};
+const HOSTILE_IMAGE: CardImage = {
+	url: `${ORIGIN}/og/x.png?a=1&b="2"`,
+	alt: `Alt & "quoted" <b>`,
+};
+
 const byId = (id: string) => PAGES.find((p) => p.id === id) as PageEntry;
 const count = (html: string, pattern: RegExp) =>
 	(html.match(new RegExp(pattern, "g")) ?? []).length;
@@ -59,7 +79,7 @@ const jsonLd = (html: string) =>
 
 /** Each tag's name: the element, or its name, property, rel or type. */
 const tagNames = (entry: PageEntry) =>
-	headTags(entry).map((tag) =>
+	headTags(entry, IMAGE).map((tag) =>
 		tag
 			.match(/^<(title)|(?:name|property|rel)="([^"]+)"|type="([^"]+)"/)
 			?.slice(1)
@@ -85,7 +105,13 @@ describe("a page's head tags", () => {
 			"og:title",
 			"og:description",
 			"og:site_name",
+			"og:image",
+			"og:image:width",
+			"og:image:height",
+			"og:image:type",
+			"og:image:alt",
 			"twitter:card",
+			"twitter:image:alt",
 			"theme-color",
 			"theme-color",
 			"application/ld+json",
@@ -101,14 +127,41 @@ describe("a page's head tags", () => {
 			"og:title",
 			"og:description",
 			"og:site_name",
+			"og:image",
+			"og:image:width",
+			"og:image:height",
+			"og:image:type",
+			"og:image:alt",
 			"twitter:card",
+			"twitter:image:alt",
 			"theme-color",
 			"theme-color",
 		]);
 	});
 
+	it("put the image's properties directly after og:image, with no second image (#33)", () => {
+		for (const page of [...PAGES, HOSTILE]) {
+			const tags = headTags(page, IMAGE);
+			const at = tags.indexOf(
+				`<meta property="og:image" content="${IMAGE.url}" />`,
+			);
+			expect(tags.slice(at, at + 7), page.id).toEqual([
+				`<meta property="og:image" content="${IMAGE.url}" />`,
+				'<meta property="og:image:width" content="1200" />',
+				'<meta property="og:image:height" content="630" />',
+				'<meta property="og:image:type" content="image/png" />',
+				'<meta property="og:image:alt" content="Petawang: a card" />',
+				'<meta name="twitter:card" content="summary_large_image" />',
+				'<meta name="twitter:image:alt" content="Petawang: a card" />',
+			]);
+			expect(tags.filter((t) => /"(og|twitter):image"/.test(t))).toHaveLength(
+				1,
+			);
+		}
+	});
+
 	it("give the not-found page noindex, and no canonical, og:url or JSON-LD", () => {
-		const html = shell(TEMPLATE, byId("not-found"));
+		const html = shell(TEMPLATE, byId("not-found"), IMAGE);
 		expect(html).toContain('<meta name="robots" content="noindex" />');
 		expect(html).not.toContain('rel="canonical"');
 		expect(html).not.toContain("og:url");
@@ -121,7 +174,7 @@ describe("a page's head tags", () => {
 
 describe("a shell", () => {
 	it("holds each tag once, and the template's scripts and #app unchanged", () => {
-		const html = shell(TEMPLATE, byId("salary"));
+		const html = shell(TEMPLATE, byId("salary"), IMAGE);
 		expect(count(html, /<title>/)).toBe(1);
 		expect(count(html, /name="description"/)).toBe(1);
 		expect(count(html, /rel="canonical"/)).toBe(1);
@@ -138,7 +191,7 @@ describe("a shell", () => {
 
 	it("carries the registry's JSON-LD, parsed back exactly", () => {
 		const salary = byId("salary");
-		const [text] = jsonLd(shell(TEMPLATE, salary));
+		const [text] = jsonLd(shell(TEMPLATE, salary, IMAGE));
 		expect(JSON.parse(text)).toEqual(salary.jsonLd);
 	});
 
@@ -146,13 +199,14 @@ describe("a shell", () => {
 		const html = shell(
 			TEMPLATE.replace('lang="en-MY"', 'lang="en"'),
 			byId("salary"),
+			IMAGE,
 		);
 		expect(html).toContain('<html lang="en-MY">');
 	});
 
 	it("adds no script that could run: only the JSON-LD data block is inline", () => {
 		for (const page of PAGES)
-			expect(runnable(shell(TEMPLATE, page))).toEqual([]);
+			expect(runnable(shell(TEMPLATE, page, IMAGE))).toEqual([]);
 		// The check itself finds a script in capitals, or one that hides "src" in a value.
 		expect(
 			runnable('<SCRIPT>x</SCRIPT><script data-x=" src=">y</script>'),
@@ -166,22 +220,31 @@ describe("a shell", () => {
 			"<title data-x>x</title>",
 		])
 			expect(() =>
-				shell(TEMPLATE.replace("<head>", `<head>${title}`), byId("salary")),
+				shell(
+					TEMPLATE.replace("<head>", `<head>${title}`),
+					byId("salary"),
+					IMAGE,
+				),
 			).toThrow(/title/);
 		expect(() =>
-			shell(TEMPLATE.replace('<html lang="en-MY">', "<html>"), byId("salary")),
+			shell(
+				TEMPLATE.replace('<html lang="en-MY">', "<html>"),
+				byId("salary"),
+				IMAGE,
+			),
 		).toThrow(/html lang/);
 		expect(() =>
 			shell(
 				TEMPLATE.replace(/<meta name="viewport"[^>]*>/, ""),
 				byId("salary"),
+				IMAGE,
 			),
 		).toThrow(/viewport/);
 	});
 });
 
 describe("escaping", () => {
-	const html = shell(TEMPLATE, HOSTILE);
+	const html = shell(TEMPLATE, HOSTILE, HOSTILE_IMAGE);
 
 	it("keeps quotes, ampersands and angle brackets from breaking attributes or text", () => {
 		expect(html).toContain(
@@ -192,6 +255,12 @@ describe("escaping", () => {
 		);
 		expect(html).toContain(
 			'<meta property="og:title" content="og &amp; &quot;title&quot; &lt;i&gt;" />',
+		);
+		expect(html).toContain(
+			`<meta property="og:image" content="${ORIGIN}/og/x.png?a=1&amp;b=&quot;2&quot;" />`,
+		);
+		expect(html).toContain(
+			'<meta property="og:image:alt" content="Alt &amp; &quot;quoted&quot; &lt;b&gt;" />',
 		);
 		expect(html).not.toMatch(/<(b|i|tagged)>/);
 	});
@@ -398,7 +467,7 @@ describe("the route check", () => {
 });
 
 describe("the plugin", () => {
-	type Hook = (options: { dir?: string }, bundle: object) => void;
+	type Hook = (options: { dir?: string }, bundle: object) => Promise<void>;
 	const built = { "index.html": { type: "asset", source: TEMPLATE } };
 	let sources: { routeTree: string; redirects: string };
 	let dir: string;
@@ -417,19 +486,40 @@ describe("the plugin", () => {
 	afterEach(() => rmSync(dir, { recursive: true }));
 
 	/** Runs the plugin's hooks in Vite's order: generateBundle, then writeBundle. */
-	const write = (bundle: object, pages = PAGES, out?: string) => {
+	const write = async (bundle: object, pages = PAGES, out?: string) => {
 		const plugin = seoShells(sources, pages);
 		(plugin.generateBundle as () => void)();
-		(plugin.writeBundle as Hook)({ dir: out }, bundle);
+		await (plugin.writeBundle as Hook)({ dir: out }, bundle);
 	};
 	const out = () => join(dir, "dist");
 
-	it("writes each page's shell, robots.txt and the sitemap, and removes Vite's index.html", () => {
-		write(built, PAGES, out());
-		for (const page of PAGES)
+	it("writes each page's shell with its own card, robots.txt and the sitemap, and removes Vite's index.html", async () => {
+		await write(built, PAGES, out());
+		// One card per page with its own strings, plus the site default, named by their bytes.
+		const cards = readdirSync(join(out(), "og")).sort();
+		expect(cards).toEqual([
+			expect.stringMatching(/^default\.[0-9a-f]{8}\.png$/),
+			expect.stringMatching(/^salary\.[0-9a-f]{8}\.png$/),
+		]);
+		for (const name of cards) {
+			const hash = createHash("sha256")
+				.update(readFileSync(join(out(), "og", name)))
+				.digest("hex");
+			expect(name.split(".")[1]).toBe(hash.slice(0, 8));
+		}
+		const card = (prefix: string) =>
+			`${ORIGIN}/og/${cards.find((c) => c.startsWith(prefix))}`;
+		for (const page of PAGES) {
+			const own = page.id === "salary";
 			expect(readFileSync(join(out(), page.file), "utf8")).toBe(
-				shell(TEMPLATE, page),
+				shell(TEMPLATE, page, {
+					url: card(own ? "salary." : "default."),
+					alt: cardFor(page).alt,
+				}),
 			);
+		}
+		// The 404 page shows the site default (spec #27 §4.3).
+		expect(cardFor(byId("not-found"))).toBe(DEFAULT_CARD);
 		expect(readFileSync(join(out(), "robots.txt"), "utf8")).toBe(robotsTxt());
 		expect(readFileSync(join(out(), "sitemap.xml"), "utf8")).toBe(
 			sitemapXml(PAGES),
@@ -437,45 +527,59 @@ describe("the plugin", () => {
 		expect(existsSync(join(out(), "index.html"))).toBe(false);
 	});
 
-	it("fails the build rather than write nothing, or pages with no 404 page", () => {
-		expect(() => write({}, PAGES, out())).toThrow(/index.html/);
-		expect(() => write(built, PAGES)).toThrow(/output folder/);
-		expect(() =>
+	it("fails the build on a page id that can't name a card file, before writing any (SEC6-4)", async () => {
+		const salary = byId("salary");
+		for (const id of ["default", "Salary", "../x", "a/b", "a.b", "a b", ""])
+			await expect(
+				writeCards(out(), [{ ...salary, id }]),
+				JSON.stringify(id),
+			).rejects.toThrow(`a page id can't name a card: ${id}`);
+		expect(existsSync(join(out(), "og"))).toBe(false);
+		// Every id in the registry is one.
+		expect((await writeCards(out(), PAGES)).map(([page]) => page.id)).toEqual(
+			PAGES.map((p) => p.id),
+		);
+	});
+
+	it("fails the build rather than write nothing, or pages with no 404 page", async () => {
+		await expect(write({}, PAGES, out())).rejects.toThrow(/index.html/);
+		await expect(write(built, PAGES)).rejects.toThrow(/output folder/);
+		await expect(
 			write(
 				built,
 				PAGES.filter((p) => p.id !== "not-found"),
 				out(),
 			),
-		).toThrow(/not-found/);
+		).rejects.toThrow(/not-found/);
 	});
 
-	it("fails the build before Vite writes anything when a route has no entry", () => {
+	it("fails the build before Vite writes anything when a route has no entry", async () => {
 		writeFileSync(sources.routeTree, routeTree("/", "/salary", "/about"));
 		expect(() => (seoShells(sources).generateBundle as () => void)()).toThrow(
 			"seo-shells: the route /about has no registry entry, so a visit to it is a 404",
 		);
-		expect(() => write(built, PAGES, out())).toThrow(
+		await expect(write(built, PAGES, out())).rejects.toThrow(
 			"seo-shells: the route /about has no registry entry, so a visit to it is a 404",
 		);
 		expect(existsSync(join(out(), "salary.html"))).toBe(false);
 	});
 
-	it("fails the build before any page is written when the sitemap can't be (QA-2)", () => {
+	it("fails the build before any page is written when the sitemap can't be (QA-2)", async () => {
 		const pages = PAGES.map((p) =>
 			p.id === "salary" ? { ...p, dateModified: "2026-02-30" } : p,
 		);
 		expect(() =>
 			(seoShells(sources, pages).generateBundle as () => void)(),
 		).toThrow(/not a real day/);
-		expect(() => write(built, pages, out())).toThrow(/not a real day/);
+		await expect(write(built, pages, out())).rejects.toThrow(/not a real day/);
 		expect(existsSync(join(out(), "salary.html"))).toBe(false);
 	});
 
-	it("fails the build when the route tree or _redirects is missing", () => {
+	it("fails the build when the route tree or _redirects is missing", async () => {
 		rmSync(sources.redirects);
-		expect(() => write(built, PAGES, out())).toThrow(/_redirects/);
+		await expect(write(built, PAGES, out())).rejects.toThrow(/_redirects/);
 		writeFileSync(sources.redirects, REDIRECTS);
 		rmSync(sources.routeTree);
-		expect(() => write(built, PAGES, out())).toThrow(/routeTree/);
+		await expect(write(built, PAGES, out())).rejects.toThrow(/routeTree/);
 	});
 });
