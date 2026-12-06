@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as EisRouteImport } from './routes/eis'
 import { Route as EpfRouteImport } from './routes/epf'
 import { Route as PcbRouteImport } from './routes/pcb'
@@ -21,6 +22,11 @@ import { Route as ShowcaseIndexRouteImport } from './routes/showcase/index'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EisRoute = EisRouteImport.update({
@@ -62,6 +68,7 @@ const ShowcaseIndexRoute = ShowcaseIndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/showcase': typeof ShowcaseRouteRouteWithChildren
+  '/about': typeof AboutRoute
   '/eis': typeof EisRoute
   '/epf': typeof EpfRoute
   '/pcb': typeof PcbRoute
@@ -71,6 +78,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/eis': typeof EisRoute
   '/epf': typeof EpfRoute
   '/pcb': typeof PcbRoute
@@ -82,6 +90,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/showcase': typeof ShowcaseRouteRouteWithChildren
+  '/about': typeof AboutRoute
   '/eis': typeof EisRoute
   '/epf': typeof EpfRoute
   '/pcb': typeof PcbRoute
@@ -94,6 +103,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/showcase'
+    | '/about'
     | '/eis'
     | '/epf'
     | '/pcb'
@@ -101,11 +111,20 @@ export interface FileRouteTypes {
     | '/socso'
     | '/showcase/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/eis' | '/epf' | '/pcb' | '/salary' | '/socso' | '/showcase'
+  to:
+    | '/'
+    | '/about'
+    | '/eis'
+    | '/epf'
+    | '/pcb'
+    | '/salary'
+    | '/socso'
+    | '/showcase'
   id:
     | '__root__'
     | '/'
     | '/showcase'
+    | '/about'
     | '/eis'
     | '/epf'
     | '/pcb'
@@ -117,6 +136,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ShowcaseRouteRoute: typeof ShowcaseRouteRouteWithChildren
+  AboutRoute: typeof AboutRoute
   EisRoute: typeof EisRoute
   EpfRoute: typeof EpfRoute
   PcbRoute: typeof PcbRoute
@@ -131,6 +151,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/eis': {
@@ -200,6 +227,7 @@ const ShowcaseRouteRouteWithChildren = ShowcaseRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ShowcaseRouteRoute: ShowcaseRouteRouteWithChildren,
+  AboutRoute: AboutRoute,
   EisRoute: EisRoute,
   EpfRoute: EpfRoute,
   PcbRoute: PcbRoute,

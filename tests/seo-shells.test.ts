@@ -325,8 +325,8 @@ describe("sitemap.xml", () => {
 		...more,
 	});
 
-	it("lists the real registry's indexable pages, the education pages with their lastmod, in the 0.9 namespace", () => {
-		const education = (name: string) => [
+	it("lists the real registry's indexable pages, the education and About pages with their lastmod, in the 0.9 namespace", () => {
+		const dated = (name: string) => [
 			"  <url>",
 			`    <loc>${ORIGIN}/${name}</loc>`,
 			`    <lastmod>${byId(name).dateModified}</lastmod>`,
@@ -340,10 +340,12 @@ describe("sitemap.xml", () => {
 				"  <url>",
 				`    <loc>${ORIGIN}/salary</loc>`,
 				"  </url>",
-				...education("epf"),
-				...education("socso"),
-				...education("eis"),
-				...education("pcb"),
+				...dated("epf"),
+				...dated("socso"),
+				...dated("eis"),
+				...dated("pcb"),
+				// The About page (#39), with its own lastmod.
+				...dated("about"),
 				"</urlset>",
 				"",
 			].join("\n"),
@@ -468,8 +470,8 @@ describe("the route check", () => {
 	});
 
 	it("finds a route with no entry, unless _redirects sends it elsewhere", () => {
-		expect(routeProblems(["/", ...PATHS, "/about"], PAGES, ["/"])).toEqual([
-			"the route /about has no registry entry, so a visit to it is a 404",
+		expect(routeProblems(["/", ...PATHS, "/help"], PAGES, ["/"])).toEqual([
+			"the route /help has no registry entry, so a visit to it is a 404",
 		]);
 		expect(routeProblems(["/", ...PATHS], PAGES, [])).toEqual([
 			"the route / has no registry entry, so a visit to it is a 404",
@@ -485,8 +487,8 @@ describe("the route check", () => {
 		expect(
 			routeProblems(["/", "/guides", ...PATHS, "/guides/"], pages, ["/"]),
 		).toEqual([]);
-		expect(routeProblems(["/", ...PATHS, "/about/"], PAGES, ["/"])).toEqual([
-			"the route /about has no registry entry, so a visit to it is a 404",
+		expect(routeProblems(["/", ...PATHS, "/help/"], PAGES, ["/"])).toEqual([
+			"the route /help has no registry entry, so a visit to it is a 404",
 		]);
 	});
 
@@ -503,7 +505,14 @@ describe("the route check", () => {
 		expect(routeProblems(["/"], PAGES, ["/"])).toEqual(
 			PATHS.map((path) => `the registry entry for ${path} has no route`),
 		);
-		expect(PATHS).toEqual(["/salary", "/epf", "/socso", "/eis", "/pcb"]);
+		expect(PATHS).toEqual([
+			"/salary",
+			"/epf",
+			"/socso",
+			"/eis",
+			"/pcb",
+			"/about",
+		]);
 	});
 });
 
@@ -544,7 +553,7 @@ describe("the plugin", () => {
 		// One card per page with its own strings, plus the site default, named by their bytes.
 		const cards = readdirSync(join(out(), "og")).sort();
 		expect(cards).toEqual(
-			["default", "eis", "epf", "pcb", "salary", "socso"].map((id) =>
+			["about", "default", "eis", "epf", "pcb", "salary", "socso"].map((id) =>
 				expect.stringMatching(new RegExp(`^${id}\\.[0-9a-f]{8}\\.png$`)),
 			),
 		);
@@ -614,12 +623,12 @@ describe("the plugin", () => {
 	});
 
 	it("fails the build before Vite writes anything when a route has no entry", async () => {
-		writeFileSync(sources.routeTree, routeTree("/", ...PATHS, "/about"));
+		writeFileSync(sources.routeTree, routeTree("/", ...PATHS, "/help"));
 		expect(() => (seoShells(sources).generateBundle as () => void)()).toThrow(
-			"seo-shells: the route /about has no registry entry, so a visit to it is a 404",
+			"seo-shells: the route /help has no registry entry, so a visit to it is a 404",
 		);
 		await expect(write(built, PAGES, out())).rejects.toThrow(
-			"seo-shells: the route /about has no registry entry, so a visit to it is a 404",
+			"seo-shells: the route /help has no registry entry, so a visit to it is a 404",
 		);
 		expect(existsSync(join(out(), "salary.html"))).toBe(false);
 	});

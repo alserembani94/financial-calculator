@@ -113,7 +113,7 @@ Never paste a URL holding a person's figures into any of these tools. Petawang h
 
 - [ ] Add the Google Search Console **DNS TXT** record for `finance.alserembani.com` in Cloudflare DNS, and verify. No meta tag, no HTML file, no Analytics or Tag Manager (ADR-0002).
 - [ ] Add Bing Webmaster Tools, by importing from Search Console or by its own DNS record.
-- [ ] Submit `https://finance.alserembani.com/sitemap.xml` in both. It lists `/salary`, `/epf`, `/socso`, `/eis` and `/pcb`.
+- [ ] Submit `https://finance.alserembani.com/sitemap.xml` in both. It lists `/salary`, `/epf`, `/socso`, `/eis`, `/pcb` and `/about`.
 - [ ] In Search Console, run **URL Inspection** on `https://finance.alserembani.com/salary` (not `/`, which is a 302). Check the rendered page, the canonical Google chose, and that it's indexable.
 - [ ] Leave IndexNow and Crawler Hints off, unless you decide otherwise. If you turn one on, note it in this file.
 
@@ -167,7 +167,7 @@ curl -sI https://finance.alserembani.com/sitemap.xml
 curl -sI https://finance.alserembani.com/manifest.webmanifest
 ```
 
-- [ ] `/epf` gives 200 with every security header and `Cache-Control: no-cache`, as `/salary` does. `/socso`, `/eis` and `/pcb` should match.
+- [ ] `/epf` gives 200 with every security header and `Cache-Control: no-cache`, as `/salary` does. `/socso`, `/eis`, `/pcb` and `/about` should match.
 - [ ] `/rules.json` gives 200, `application/json` and `Cache-Control: no-cache`.
 - [ ] `/manifest.webmanifest` gives 200, `application/manifest+json` and `Cache-Control: no-cache`.
 - [ ] `/llms.txt` gives 200, `text/plain` and `Cache-Control: no-cache`.
@@ -183,6 +183,7 @@ Known and accepted, so not a failure:
 
 - [ ] Schema Markup Validator (validator.schema.org) on `/salary`: the `WebSite` and `WebApplication` parse with no errors.
 - [ ] Schema Markup Validator on `/epf`: the `WebSite`, `WebPage`, `Article` and `Organization` items parse with no errors.
+- [ ] Once `publisher` is in (#39), re-run the [Schema Markup Validator](https://validator.schema.org/) on `/salary` and `/about`.
 - [ ] Google's Rich Results Test (search.google.com/test/rich-results) on `/salary`: no errors. No rich result is expected.
 - [ ] Rich Results Test on `/epf`: no errors.
 - [ ] Check whether Meta accepts `og:locale` `en_MY`. Note the answer on #35. Adding the tag would be a one-line follow-up.

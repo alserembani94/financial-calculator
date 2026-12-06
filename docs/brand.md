@@ -35,6 +35,8 @@ When a decision is unclear, check it against these three, in this order.
 - **Not a score.** It doesn't give the person an overall rating. Each measure gets its own signal.
 - **Not a data collector.** Everything entered stays on the person's device (ADR-0002).
 
+`/about` shows these four lines word for word, without their ADR numbers ("What it isn't", #39).
+
 ## About text
 
 **One line** (bios, app stores):
@@ -45,6 +47,8 @@ When a decision is unclear, check it against these three, in this order.
 
 **Long** (about 100 words):
 > Petawang ("peta wang", money map) is a free web app for anyone discovering personal finance in Malaysia. The information you need is public, but it's scattered across EPF, LHDN, PERKESO, Bank Negara Malaysia, DOSM and others. Petawang brings it together. Enter your salary and see your breakdown. Add your commitments and investments, and see how each measure compares with a published benchmark, with the source and date shown. Petawang doesn't give advice, recommend products or take referral fees, and it never sends your figures anywhere: they stay on your device.
+
+Where they're used: the one line opens `/llms.txt`, and the long text, word for word, is the first section of `/about` ("What Petawang is", #39). Both come from `src/seo/brand.ts`, whose tests check them against this file.
 
 ## Voice
 

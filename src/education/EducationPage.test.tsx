@@ -12,6 +12,7 @@ import {
 	LICENSE,
 	PAGES,
 	type PageEntry,
+	publisherNode,
 	SCHEMES,
 	type SchemeId,
 } from "#/seo/pages";
@@ -72,7 +73,9 @@ const tableRows = (container: HTMLElement) =>
 
 /** The article's JSON-LD node in a page's graph. */
 const article = (id: SchemeId) =>
-	(entry(id).jsonLd?.["@graph"] as Record<string, unknown>[])[1] as Record<
+	(entry(id).jsonLd?.["@graph"] as Record<string, unknown>[]).find(
+		(n) => n["@type"] === "Article",
+	) as Record<
 		string,
 		// biome-ignore lint/suspicious/noExplicitAny: JSON-LD read back in a test
 		any
@@ -185,7 +188,11 @@ describe.each(SCHEMES)("the %s page (#38)", (scheme) => {
 		expect(text(container)).toContain(
 			PAGE_TEXT.updated(entry(scheme).dateModified as string),
 		);
-		expect(a.publisher.name).toBe("Petawang");
+		// The site's publisher node (#39), in the same graph.
+		const graph = entry(scheme).jsonLd?.["@graph"] as Record<string, unknown>[];
+		expect(graph.find((n) => n["@id"] === a.publisher["@id"])).toEqual(
+			publisherNode(),
+		);
 		// One citation per source shown, with the shown title, address, publisher and day.
 		const shown = [
 			...screen

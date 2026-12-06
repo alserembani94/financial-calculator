@@ -593,7 +593,7 @@ describe("/llms.txt", () => {
 		];
 		expect(links.map((m) => m[2])).toEqual([
 			`${ORIGIN}/salary`,
-			...["epf", "socso", "eis", "pcb"].map((id) => `${ORIGIN}/${id}`),
+			...["epf", "socso", "eis", "pcb", "about"].map((id) => `${ORIGIN}/${id}`),
 			`${ORIGIN}/rules.json`,
 			`${ORIGIN}/rules.schema.json`,
 		]);
@@ -602,8 +602,8 @@ describe("/llms.txt", () => {
 			`${ORIGIN}/salary`,
 			salary.description,
 		]);
-		// The education pages (#38), each with its own title and description.
-		for (const [i, id] of ["epf", "socso", "eis", "pcb"].entries()) {
+		// The education pages (#38) and the About page (#39), each with its own title and description.
+		for (const [i, id] of ["epf", "socso", "eis", "pcb", "about"].entries()) {
 			const entry = PAGES.find((p) => p.id === id) as PageEntry;
 			expect(links[i + 1].slice(1)).toEqual([
 				entry.og.title,

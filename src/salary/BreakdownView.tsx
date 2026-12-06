@@ -26,6 +26,7 @@ import {
 	TermHint,
 } from "#/design-system";
 import {
+	ASSUMPTIONS,
 	EMPLOYER_CAPTION,
 	eisBasis,
 	epfBasis,
@@ -346,10 +347,10 @@ export function BreakdownView({
 				<Card>
 					<h2 className="text-title-sm">How this is worked out</h2>
 					<ul className="flex list-disc flex-col gap-1 ps-5 text-body">
-						<li>The same salary every month, January to December.</li>
-						<li>No allowances or overtime, and no bonus.</li>
+						<li>{ASSUMPTIONS.sameSalary}</li>
+						<li>{ASSUMPTIONS.noExtras}</li>
 						<li>{year}'s rules. Older payslips may have used earlier ones.</li>
-						<li>A private-sector job with one employer.</li>
+						<li>{ASSUMPTIONS.oneEmployer}</li>
 						<li>
 							PCB may turn out lower once your reliefs are counted when you
 							file.

@@ -7,6 +7,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { answerFiles, lawOnlyBundle } from "./answer-files.ts";
+import { goldenDefine } from "./golden-count.ts";
 import { readHeaders } from "./headers.ts";
 import { jsonPick } from "./json-pick.ts";
 import { reactCompiler } from "./react-compiler.ts";
@@ -23,6 +24,8 @@ const productionRouteTree = fileURLToPath(
 const config = defineConfig(({ command }) => {
 	const build = command === "build";
 	return {
+		// The golden-case count for /about, from the fixture (#39).
+		define: goldenDefine(),
 		resolve: {
 			tsconfigPaths: true,
 			alias: build

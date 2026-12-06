@@ -12,6 +12,7 @@
  *   name and line length, the words `docs/brand.md` avoids, and the shape of paths and files.
  */
 
+import { WHO, type Who } from "../about/who";
 // A relative path, not `#/breakdown`: the build config reads this file too (seo-shells.ts).
 import {
 	EPF_SOURCE,
@@ -102,23 +103,50 @@ export const DEFAULT_CARD: Card = {
 
 const WEBSITE_ID = `${ORIGIN}/#website`;
 const SALARY_PATH = "/salary";
+const ABOUT_PATH = "/about";
+/** The publisher's node: one `@id`, which the site, every Article and the About page point at. */
+const PUBLISHER_ID = `${ORIGIN}${ABOUT_PATH}#publisher`;
 
-/** The site, in every page's graph (spec #27 §4.1). */
-const WEBSITE: JsonLd = {
-	"@type": "WebSite",
-	"@id": WEBSITE_ID,
-	url: absolute("/"),
-	name: SITE_NAME,
-	inLanguage: LANGUAGE,
-};
+/**
+ * Who publishes the site (#39), in every page's graph: the owner's choice in src/about/who.ts,
+ * with only what /about says, its name and the page that says it. Until the owner has said, or
+ * if they name no one, it's the "Petawang" organisation (spec #27 §12 item 8).
+ */
+export function publisherNode(who: Who | null = WHO): JsonLd {
+	const named = who?.publisher;
+	return {
+		"@type": named?.type ?? "Organization",
+		"@id": PUBLISHER_ID,
+		name: named?.name ?? SITE_NAME,
+		url: absolute(ABOUT_PATH),
+	};
+}
+
+/** A reference to the publisher's node. */
+const PUBLISHER: JsonLd = { "@id": PUBLISHER_ID };
+
+/** The site and its publisher, at the head of every page's graph (spec #27 §4.1, #39). */
+function siteNodes(who: Who | null): JsonLd[] {
+	return [
+		{
+			"@type": "WebSite",
+			"@id": WEBSITE_ID,
+			url: absolute("/"),
+			name: SITE_NAME,
+			inLanguage: LANGUAGE,
+			publisher: PUBLISHER,
+		},
+		publisherNode(who),
+	];
+}
 
 /** The Salary page's graph: the site and the calculator (spec #27 §4.1). */
-function salaryJsonLd(description: string): JsonLd {
+function salaryJsonLd(description: string, who: Who | null): JsonLd {
 	const url = absolute(SALARY_PATH);
 	return {
 		"@context": "https://schema.org",
 		"@graph": [
-			WEBSITE,
+			...siteNodes(who),
 			{
 				"@type": "WebApplication",
 				"@id": `${url}#app`,
@@ -202,19 +230,20 @@ export function headline(scheme: SchemeId): string {
 /**
  * An education page's graph (spec #27 §4.4): the site, and the page as an `Article`, with only
  * what the page shows: its h1 as the headline, its sources with their checked dates, its licence
- * line and its update date. `publisher` is the site's own name until #39 says who is behind it.
+ * line and its update date. `publisher` is the site's publisher node (#39).
  */
 export function articleJsonLd(
 	scheme: SchemeId,
 	description: string,
 	year: Year,
+	who: Who | null = WHO,
 ): JsonLd {
 	const url = absolute(`/${scheme}`);
 	const source = schemeSource(scheme, year);
 	return {
 		"@context": "https://schema.org",
 		"@graph": [
-			WEBSITE,
+			...siteNodes(who),
 			{
 				"@type": "Article",
 				"@id": `${url}#article`,
@@ -224,13 +253,8 @@ export function articleJsonLd(
 				inLanguage: LANGUAGE,
 				datePublished: EDUCATION_PUBLISHED,
 				dateModified: EDUCATION_UPDATED,
-				// No `@id` yet: no node in the graph describes the organisation. #39 (the About page)
-				// says who is behind the site, and can give it an `@id` with a node of its own.
-				publisher: {
-					"@type": "Organization",
-					name: SITE_NAME,
-					url: absolute("/"),
-				},
+				// The same node as the WebSite's publisher, which /about describes (#39).
+				publisher: PUBLISHER,
 				// One per publisher, as the page's sources list them. The source is a page or a
 				// document on the publisher's site; `lastReviewed` is the day Petawang checked it.
 				citation: [
@@ -249,7 +273,11 @@ export function articleJsonLd(
 	};
 }
 
-function educationEntry(scheme: SchemeId, year: number): PageEntry {
+function educationEntry(
+	scheme: SchemeId,
+	year: number,
+	who: Who | null,
+): PageEntry {
 	const text = EDUCATION[scheme];
 	const ogTitle = OG_TITLES[scheme];
 	const description = text.description(year);
@@ -266,16 +294,72 @@ function educationEntry(scheme: SchemeId, year: number): PageEntry {
 			rules: `Using ${year} rules.`,
 			alt: `Petawang: ${ogTitle}. ${text.line.replace(/\.$/, "")}, using ${year} rules.`,
 		},
-		jsonLd: articleJsonLd(scheme, description, year as Year),
+		jsonLd: articleJsonLd(scheme, description, year as Year, who),
 		dateModified: EDUCATION_UPDATED,
 	};
 }
 
+/** The day /about's text last changed (#39): its `dateModified`. */
+const ABOUT_UPDATED = "2026-12-06";
+
 /**
- * Every page's entry, with the year's strings for `year`. Use `PAGES`; the tests call this with
- * another year to show that only the year's strings change.
+ * /about's graph (#39): the site, its publisher, and the page as an `AboutPage` that is part of
+ * the site, with its h1 as the name and its update date.
  */
-export function pagesFor(year: number = LATEST_YEAR): PageEntry[] {
+export function aboutJsonLd(
+	description: string,
+	who: Who | null = WHO,
+): JsonLd {
+	const url = absolute(ABOUT_PATH);
+	return {
+		"@context": "https://schema.org",
+		"@graph": [
+			...siteNodes(who),
+			{
+				"@type": "AboutPage",
+				"@id": `${url}#page`,
+				url,
+				name: OG_TITLES.about,
+				description,
+				inLanguage: LANGUAGE,
+				dateModified: ABOUT_UPDATED,
+				publisher: PUBLISHER,
+				isPartOf: { "@id": WEBSITE_ID },
+			},
+		],
+	};
+}
+
+function aboutEntry(who: Who | null): PageEntry {
+	const description =
+		"What Petawang is and isn't, where its rules come from, how its figures are worked out and checked, and what happens to what you enter.";
+	const line = "What Petawang is, and how its figures are worked out.";
+	return {
+		id: "about",
+		path: ABOUT_PATH,
+		file: "about.html",
+		title: pageTitle("about"),
+		description,
+		og: {
+			title: OG_TITLES.about,
+			name: "About",
+			line,
+			alt: `Petawang: about Petawang and how it works things out. ${line}`,
+		},
+		jsonLd: aboutJsonLd(description, who),
+		dateModified: ABOUT_UPDATED,
+	};
+}
+
+/**
+ * Every page's entry, with the year's strings for `year` and the publisher `who` names. Use
+ * `PAGES`; the tests call this with another year to show that only the year's strings change, and
+ * with a filled-in `who` to show every graph names the same publisher.
+ */
+export function pagesFor(
+	year: number = LATEST_YEAR,
+	who: Who | null = WHO,
+): PageEntry[] {
 	const salaryDescription = `See where a monthly salary goes in Malaysia: EPF, SOCSO, EIS, PCB, take-home and what your employer pays, using ${year} rules. Your money, mapped.`;
 	return [
 		{
@@ -291,9 +375,10 @@ export function pagesFor(year: number = LATEST_YEAR): PageEntry[] {
 				rules: `Using ${year} rules.`,
 				alt: `Petawang: salary take-home calculator for Malaysia. See where each ringgit goes, from EPF to income tax, using ${year} rules.`,
 			},
-			jsonLd: salaryJsonLd(salaryDescription),
+			jsonLd: salaryJsonLd(salaryDescription, who),
 		},
-		...SCHEMES.map((scheme) => educationEntry(scheme, year)),
+		...SCHEMES.map((scheme) => educationEntry(scheme, year, who)),
+		aboutEntry(who),
 		{
 			id: "not-found",
 			file: "404.html",

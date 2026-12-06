@@ -1,0 +1,201 @@
+import type { ReactNode } from "react";
+import { LATEST_YEAR, sources } from "#/breakdown";
+import { InlineAlert, Link, SourceNote, Wordmark } from "#/design-system";
+import { DISCLAIMER, IS_NOT, LONG_ABOUT, PRIVACY_LINE } from "#/seo/brand";
+import { headline, LICENSE, PAGES, SCHEMES } from "#/seo/pages";
+import { OG_TITLES } from "#/seo/titles";
+import { SiteFooter } from "#/site/SiteFooter";
+import { WHO, type Who } from "./who";
+import { ABOUT_TEXT as T } from "./wording";
+
+// A long word (the site's host in the credit line) breaks rather than push the page sideways at
+// 200% text.
+const sentence = "text-body wrap-break-word";
+const quiet = "text-small text-content-secondary";
+const subheading = "text-body font-semibold";
+
+function Section({
+	id,
+	title,
+	children,
+}: {
+	id: string;
+	title: string;
+	children: ReactNode;
+}) {
+	return (
+		<section aria-labelledby={id} className="flex flex-col gap-3">
+			<h2 id={id} className="text-title-sm">
+				{title}
+			</h2>
+			{children}
+		</section>
+	);
+}
+
+/**
+ * "Who's behind it": the owner's words and contact route (./who.ts). Until they're supplied, a
+ * clearly marked placeholder, and nothing drafted in their place.
+ */
+export function WhoSection({ who = WHO }: { who?: Who | null }) {
+	return (
+		<Section id="who" title={T.sections.who}>
+			{who ? (
+				<>
+					{who.paragraphs.map((p) => (
+						<p key={p} className={sentence}>
+							{p}
+						</p>
+					))}
+					<p className={sentence}>
+						{T.contact}
+						<Link href={who.contact.href}>{who.contact.text}</Link>
+					</p>
+				</>
+			) : (
+				<InlineAlert tone="warning" title={T.placeholder.title}>
+					{T.placeholder.body}
+				</InlineAlert>
+			)}
+		</Section>
+	);
+}
+
+/** A link to one of Petawang's pages, in the list at the end. */
+function PageLink({ href, children }: { href: string; children: ReactNode }) {
+	return (
+		<li>
+			<Link href={href} className="min-h-11 items-center">
+				{children}
+			</Link>
+		</li>
+	);
+}
+
+/**
+ * About and methodology (#39): what Petawang is, who's behind it, what it isn't, how its figures
+ * are worked out and checked, what happens to what you enter, how to reuse its rules and text,
+ * and its pages, in that order.
+ */
+export function AboutPage() {
+	const updated = PAGES.find((p) => p.id === "about")?.dateModified;
+	const [rfBefore, rfLink, rfAfter] = T.how.rulesFile;
+	const [lBefore, lFile, lSummary, lLlms, lMiddle, lLicence, lAfter] =
+		T.reuse.licence;
+	return (
+		<div className="flex min-h-full flex-col">
+			<header className="border-b border-line-neutral bg-surface-screen">
+				<div className="mx-auto flex max-w-2xl items-center px-(--gutter-page) py-3 lg:max-w-6xl">
+					<Wordmark />
+				</div>
+			</header>
+			<main className="mx-auto w-full max-w-2xl px-(--gutter-page) py-6 lg:max-w-6xl">
+				<article
+					aria-labelledby="page-heading"
+					className="flex max-w-2xl flex-col gap-8"
+				>
+					<h1
+						id="page-heading"
+						className="hyphens-auto font-display text-title-lg wrap-break-word"
+					>
+						{OG_TITLES.about}
+					</h1>
+
+					<Section id="what" title={T.sections.what}>
+						<p className={sentence}>{LONG_ABOUT}</p>
+					</Section>
+
+					<WhoSection />
+
+					<Section id="is-not" title={T.sections.isNot}>
+						<ul className="flex list-disc flex-col gap-1 ps-5 text-body">
+							{IS_NOT.map(([lead, rest]) => (
+								<li key={lead}>
+									<strong className="font-semibold">{lead}</strong> {rest}
+								</li>
+							))}
+						</ul>
+						<p className={sentence}>{DISCLAIMER}</p>
+					</Section>
+
+					<Section id="how" title={T.sections.how}>
+						<h3 className={subheading}>{T.how.sourcesHeading}</h3>
+						<p className={sentence}>{T.how.sources}</p>
+						<div className="flex flex-col gap-2">
+							{sources(LATEST_YEAR).map((source) => (
+								<SourceNote key={source.publisher} {...source} />
+							))}
+						</div>
+						<h3 className={subheading}>{T.how.lawHeading}</h3>
+						<p className={sentence}>{T.how.law}</p>
+						<h3 className={subheading}>{T.how.roundingHeading}</h3>
+						{T.how.rounding.map((line) => (
+							<p key={line} className={sentence}>
+								{line}
+							</p>
+						))}
+						<p className={sentence}>
+							{rfBefore}
+							{/* A whole page load: the rules file is a file, not a route. */}
+							<Link href="/rules.json" routerOptions={{ reloadDocument: true }}>
+								{rfLink}
+							</Link>
+							{rfAfter}
+						</p>
+						<h3 className={subheading}>{T.how.checkedHeading}</h3>
+						<p className={sentence}>{T.how.checked}</p>
+						<h3 className={subheading}>{T.how.assumptionsHeading}</h3>
+						<ul className="flex list-disc flex-col gap-1 ps-5 text-body">
+							{T.how.assumptions.map((line) => (
+								<li key={line}>{line}</li>
+							))}
+						</ul>
+					</Section>
+
+					<Section id="data" title={T.sections.data}>
+						<p className={sentence}>{PRIVACY_LINE}</p>
+						{T.data.map((line) => (
+							<p key={line} className={sentence}>
+								{line}
+							</p>
+						))}
+					</Section>
+
+					<Section id="reuse" title={T.sections.reuse}>
+						<p className={sentence}>
+							{lBefore}
+							<Link href="/rules.json" routerOptions={{ reloadDocument: true }}>
+								{lFile}
+							</Link>
+							{lSummary}
+							<Link href="/llms.txt" routerOptions={{ reloadDocument: true }}>
+								{lLlms}
+							</Link>
+							{lMiddle}
+							<Link href={LICENSE} target="_blank">
+								{lLicence}
+							</Link>
+							{lAfter}
+						</p>
+						<p className={sentence}>{T.reuse.law}</p>
+						<p className={sentence}>{T.reuse.credit}</p>
+					</Section>
+
+					<Section id="pages" title={T.sections.pages}>
+						<ul className="flex flex-col">
+							<PageLink href="/salary">{OG_TITLES.salary}</PageLink>
+							{SCHEMES.map((scheme) => (
+								<PageLink key={scheme} href={`/${scheme}`}>
+									{headline(scheme)}
+								</PageLink>
+							))}
+						</ul>
+					</Section>
+
+					{updated ? <p className={quiet}>{T.updated(updated)}</p> : null}
+				</article>
+			</main>
+			<SiteFooter current="about" />
+		</div>
+	);
+}

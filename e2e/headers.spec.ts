@@ -15,6 +15,7 @@ import {
 	ORIGIN,
 	PAGES,
 	type PageEntry,
+	publisherNode,
 } from "../src/seo/pages";
 import { expect, test } from "./fixtures";
 import { pick, SALARY_KEY } from "./page";
@@ -429,6 +430,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			"/socso",
 			"/eis",
 			"/pcb",
+			"/about",
 			"/preferences.js",
 			"/robots.txt",
 			"/sitemap.xml",
@@ -522,7 +524,9 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			(p) => `${ORIGIN}${p.path}`,
 		);
 		expect(indexable).toEqual(
-			["salary", "epf", "socso", "eis", "pcb"].map((p) => `${ORIGIN}/${p}`),
+			["salary", "epf", "socso", "eis", "pcb", "about"].map(
+				(p) => `${ORIGIN}/${p}`,
+			),
 		);
 		expect([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])).toEqual(
 			indexable,
@@ -688,9 +692,57 @@ test.describe("served by the Worker (wrangler dev)", () => {
 				one(/<script type="application\/ld\+json">(.*?)<\/script>/s),
 			);
 			expect(ld).toEqual(page.jsonLd);
-			expect(ld["@graph"][1]["@type"]).toBe("Article");
+			expect(
+				ld["@graph"].filter(
+					(n: { "@type": string }) => n["@type"] === "Article",
+				),
+			).toHaveLength(1);
 			expect(JSON.stringify(ld)).not.toContain("FAQPage");
 		});
+
+	test("/about answers 200, and its raw HTML, with no JavaScript run, holds its own tags and AboutPage JSON-LD (#39)", async () => {
+		const page = PAGES.find((p) => p.id === "about") as PageEntry;
+		const res = await get("/about", navigate);
+		expect(res.status).toBe(200);
+		expect(res.headers.get("cache-control")).toBe("no-cache");
+		expect(security(res)).toEqual(EXPECTED);
+		const html = await res.text();
+		const one = (pattern: RegExp) => {
+			const found = [...html.matchAll(new RegExp(pattern, "g"))];
+			expect(found, String(pattern)).toHaveLength(1);
+			return found[0][1];
+		};
+		const meta = (key: string) =>
+			one(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`));
+		expect(html).toContain('<html lang="en-MY">');
+		expect(html).toContain('<div id="app">');
+		expect(one(/<title>([^<]*)<\/title>/)).toBe(
+			"About Petawang and how it works things out · Petawang",
+		);
+		expect(meta("description")).toBe(page.description);
+		expect(one(/<link rel="canonical" href="([^"]*)"/)).toBe(`${ORIGIN}/about`);
+		expect(meta("og:url")).toBe(`${ORIGIN}/about`);
+		expect(meta("og:title")).toBe(page.og.title);
+		expect(meta("og:image")).toMatch(
+			new RegExp(`^${ORIGIN}/og/about\\.[0-9a-f]{8}\\.png$`),
+		);
+		expect(meta("og:image:alt")).toBe(page.og.alt);
+		expect(html).not.toContain('name="robots"');
+		const ld = JSON.parse(
+			one(/<script type="application\/ld\+json">(.*?)<\/script>/s),
+		);
+		expect(ld).toEqual(page.jsonLd);
+		const about = ld["@graph"].find(
+			(n: { "@type": string }) => n["@type"] === "AboutPage",
+		);
+		expect(about.isPartOf).toEqual({ "@id": `${ORIGIN}/#website` });
+		// The site's publisher, with only a name and this page (#39).
+		expect(
+			ld["@graph"].find(
+				(n: { "@id"?: string }) => n["@id"] === `${ORIGIN}/about#publisher`,
+			),
+		).toEqual(publisherNode());
+	});
 
 	test("/salary.html and /salary/ redirect to /salary, so there is one copy", async () => {
 		for (const path of ["/salary.html", "/salary/"]) {
