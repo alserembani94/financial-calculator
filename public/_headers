@@ -49,7 +49,7 @@
   Cache-Control: no-cache
 /preferences.js
   Cache-Control: no-cache
-# Generated from the page registry at build (#32): always checked, so a new page is seen at once.
+# Generated at build (#32): always checked, so a new page is seen at once.
 /robots.txt
   Cache-Control: no-cache
 /sitemap.xml

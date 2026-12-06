@@ -6,10 +6,12 @@ import {
 	canonical,
 	cardFor,
 	DEFAULT_CARD,
+	isRealDay,
 	ORIGIN,
 	PAGES,
 	type PageEntry,
 	pagesFor,
+	SAFE_PATH,
 } from "./pages";
 
 /**
@@ -88,7 +90,7 @@ describe("the page registry", () => {
 
 	it.each(each)("%s has a safe path and file", (_, entry) => {
 		// A path joins the origin, and a file is written under dist/ (#30).
-		if (entry.path !== undefined) expect(entry.path).toMatch(/^\/[a-z0-9/-]*$/);
+		if (entry.path !== undefined) expect(entry.path).toMatch(SAFE_PATH);
 		expect(entry.file).toMatch(/^[a-z0-9-]+\.html$/);
 		// The build removes Vite's index.html (seo-shells.ts, #31), so no page can use it.
 		expect(entry.file).not.toBe("index.html");
@@ -99,10 +101,7 @@ describe("the page registry", () => {
 	)("%s dates its last change as a real day, if at all", (_, entry) => {
 		// It becomes the sitemap's lastmod (#32): W3C date format, a real calendar day.
 		if (entry.dateModified === undefined) return;
-		expect(entry.dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-		expect(new Date(`${entry.dateModified}T00:00:00Z`).toISOString()).toBe(
-			`${entry.dateModified}T00:00:00.000Z`,
-		);
+		expect(isRealDay(entry.dateModified)).toBe(true);
 	});
 
 	it.each(

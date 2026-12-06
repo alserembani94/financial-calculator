@@ -246,6 +246,8 @@ describe("sitemap.xml", () => {
 			page({ id: "a", path: "/a", file: "a.html" }),
 			page({ id: "b", path: "/b", file: "b.html", dateModified: "2026-11-01" }),
 			page({ id: "c", path: "/c", file: "c.html", robots: "noindex" }),
+			// Indexable but with no address, unlike not-found, which is noindex too (QA-1).
+			page({ id: "d", path: undefined, file: "d.html" }),
 			byId("not-found"),
 		]);
 		expect([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])).toEqual([
@@ -260,9 +262,35 @@ describe("sitemap.xml", () => {
 		expect(xml).not.toMatch(/priority|changefreq/);
 	});
 
-	it("escapes an ampersand in an address", () => {
-		expect(sitemapXml([page({ path: "/a&b" })])).toContain(
-			`<loc>${ORIGIN}/a&amp;b</loc>`,
+	it.each([
+		"/a&b",
+		"/a'b",
+		"/a b",
+		"/gaji-é",
+		"/Salary",
+		"/a\nb",
+		"/a\u0000b",
+	])("fails the build on the path %j, which the registry's rule rejects", (path) => {
+		// Workers Builds deploys without running the tests, so the build itself checks (SEC-1, QA-4).
+		expect(() => sitemapXml([page({ path })])).toThrow(/unsafe path/);
+	});
+
+	it.each([
+		"2026-02-30",
+		"2026-13-01",
+		"2026-1-01",
+		"01-11-2026",
+		"2026-11-01T00:00:00Z",
+		"2026-11-01<",
+	])("fails the build on the dateModified %j, which isn't a real day", (date) => {
+		expect(() => sitemapXml([page({ dateModified: date })])).toThrow(
+			/not a real day/,
+		);
+	});
+
+	it("takes a real day, a leap day included", () => {
+		expect(sitemapXml([page({ dateModified: "2028-02-29" })])).toContain(
+			"<lastmod>2028-02-29</lastmod>",
 		);
 	});
 
@@ -429,6 +457,17 @@ describe("the plugin", () => {
 		expect(() => write(built, PAGES, out())).toThrow(
 			"seo-shells: the route /about has no registry entry, so a visit to it is a 404",
 		);
+		expect(existsSync(join(out(), "salary.html"))).toBe(false);
+	});
+
+	it("fails the build before any page is written when the sitemap can't be (QA-2)", () => {
+		const pages = PAGES.map((p) =>
+			p.id === "salary" ? { ...p, dateModified: "2026-02-30" } : p,
+		);
+		expect(() =>
+			(seoShells(sources, pages).generateBundle as () => void)(),
+		).toThrow(/not a real day/);
+		expect(() => write(built, pages, out())).toThrow(/not a real day/);
 		expect(existsSync(join(out(), "salary.html"))).toBe(false);
 	});
 

@@ -296,8 +296,15 @@ test.describe("served by the Worker (wrangler dev)", () => {
 	});
 
 	test("a path with no file gets the 404 page with every security header, navigating or not", async () => {
-		// /favicon.ico too, until #34 adds it; /index.html, now that the build writes none.
-		for (const path of ["/no-such-page", "/favicon.ico", "/index.html"])
+		// /favicon.ico too, until #34 adds it; /index.html, now that the build writes none; and
+		// near misses of robots.txt and the sitemap, which only answer at their exact address (#32).
+		for (const path of [
+			"/no-such-page",
+			"/favicon.ico",
+			"/index.html",
+			"/robots.txt/",
+			"/sitemap",
+		])
 			for (const headers of [navigate, {}]) {
 				const res = await get(path, headers);
 				expect(res.status, path).toBe(404);
@@ -321,7 +328,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		);
 	});
 
-	test("caching: hashed files for a year, the page and preferences.js always checked", async () => {
+	test("caching: hashed files for a year; the page, preferences.js, robots.txt and the sitemap always checked", async () => {
 		const name = readdirSync(join(dist, "assets")).find((f) =>
 			f.endsWith(".js"),
 		);

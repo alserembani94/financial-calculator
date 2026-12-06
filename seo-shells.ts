@@ -4,8 +4,10 @@ import type { Plugin } from "vite";
 import {
 	absolute,
 	canonical,
+	isRealDay,
 	PAGES,
 	type PageEntry,
+	SAFE_PATH,
 	SITE_NAME,
 } from "./src/seo/pages.ts";
 
@@ -78,8 +80,8 @@ export function shell(template: string, entry: PageEntry): string {
 
 /**
  * `robots.txt` (spec #27 §6.4): every crawler may fetch everything, scripts and styles included,
- * so search engines can render the pages; and where the sitemap is. Cloudflare puts its managed
- * block (the AI-training crawlers, chosen in the zone's settings, #35) above these lines.
+ * so search engines can render the pages; and where the sitemap is. Cloudflare may put its own
+ * lines above these, from the zone's AI crawler policies (docs/deploy.md, #35).
  */
 export function robotsTxt(): string {
 	return `User-agent: *\nAllow: /\n\nSitemap: ${absolute("/sitemap.xml")}\n`;
@@ -89,11 +91,21 @@ export function robotsTxt(): string {
  * `sitemap.xml` (spec #27 §6.4): the canonical address of every page that has one and may be
  * indexed. `lastmod` only from a page's own `dateModified`, never the build date; no `priority`
  * or `changefreq`.
+ *
+ * Throws on a path outside `SAFE_PATH` or a `dateModified` that isn't a real day. The registry
+ * tests check both too, but only in CI, and Workers Builds deploys without running them. The
+ * values are still escaped, so widening `SAFE_PATH` later can't break the XML.
  */
 export function sitemapXml(pages: readonly PageEntry[]): string {
 	const urls = pages.flatMap((page) => {
 		const loc = canonical(page);
 		if (loc === undefined || page.robots === "noindex") return [];
+		if (!SAFE_PATH.test(page.path ?? ""))
+			throw new Error(`seo-shells: unsafe path for the sitemap: ${page.path}`);
+		if (page.dateModified !== undefined && !isRealDay(page.dateModified))
+			throw new Error(
+				`seo-shells: dateModified is not a real day: ${page.dateModified}`,
+			);
 		return [
 			"  <url>",
 			`    <loc>${escapeHtml(loc)}</loc>`,
@@ -205,7 +217,7 @@ export interface ShellSources {
  * tags, so a crawler or a link preview reads them without running JavaScript (spec #27 §6.2).
  * The body stays the empty `#app`; the app itself adds no head tags.
  *
- * Also writes `robots.txt` and `sitemap.xml` from the registry (#32).
+ * Also writes `robots.txt` (from `ORIGIN`) and `sitemap.xml` (from the registry) (#32).
  *
  * Fails the build if a production route has no entry, or an entry no route (`routeProblems`).
  * Removes Vite's `index.html`: Cloudflare serves `404.html` for any address with no file (#31),
@@ -230,6 +242,9 @@ export function seoShells(
 			);
 			if (problems.length > 0)
 				throw new Error(`seo-shells: ${problems.join("; ")}`);
+			// The sitemap's checks too (a page to list, safe paths, real dates), before any page,
+			// asset or SEO file is written. Vite has already copied public/ by now.
+			sitemapXml(pages);
 		},
 		// After Vite's own HTML plugin, which writes index.html in generateBundle (#30).
 		writeBundle(options, bundle) {

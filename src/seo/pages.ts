@@ -64,6 +64,17 @@ export interface PageEntry {
 export type JsonLd = { [key: string]: JsonValue };
 type JsonValue = string | number | boolean | null | JsonValue[] | JsonLd;
 
+/** The shape of a page's path: it joins the origin in the canonical and the sitemap (#30, #32). */
+export const SAFE_PATH = /^\/[a-z0-9/-]*$/;
+
+/** A real calendar day as YYYY-MM-DD, the sitemap's `lastmod` format (#32). */
+export function isRealDay(date: string): boolean {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+	const day = new Date(`${date}T00:00:00Z`);
+	// 2026-02-30 parses as 2 March, so the day must come back unchanged.
+	return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(date);
+}
+
 /** An absolute address on this site. */
 export function absolute(path: string): string {
 	return `${ORIGIN}${path}`;
