@@ -19,13 +19,14 @@ const PAGES: Record<string, Page> = {
 		path: "/commitments",
 	},
 };
-const VARIANTS = ["A", "B", "C", "D"] as const;
+const VARIANTS = ["A", "B", "C", "D", "E"] as const;
 type Variant = (typeof VARIANTS)[number];
 const NAMES: Record<Variant, string> = {
 	A: "Cover, light",
 	B: "Night map, centred",
 	C: "Split panel",
 	D: "Headline with contour band",
+	E: "Split panel, dark",
 };
 
 export const Route = createFileRoute("/showcase/og-prototype")({
@@ -34,7 +35,8 @@ export const Route = createFileRoute("/showcase/og-prototype")({
 			? (s.variant as Variant)
 			: ("A" as Variant),
 		page: String(s.page) in PAGES ? String(s.page) : "salary",
-		bare: s.bare === true || s.bare === 1 || s.bare === "1" || s.bare === "true",
+		bare:
+			s.bare === true || s.bare === 1 || s.bare === "1" || s.bare === "true",
 	}),
 	component: OgPrototype,
 });
@@ -50,7 +52,8 @@ const DARK: CSSProperties = {
 	"--color-brand-contour": "var(--ochre-300)",
 	"--app-brand-contour": "var(--ochre-300)",
 	"--color-surface-accent": "var(--teal-950)",
-	"--app-surface-accent": "var(--teal-950)",} as CSSProperties;
+	"--app-surface-accent": "var(--teal-950)",
+} as CSSProperties;
 /** Light tokens for one card, whatever the app's theme. */
 const LIGHT: CSSProperties = {
 	"--color-surface-screen": "var(--paper-50)",
@@ -62,7 +65,8 @@ const LIGHT: CSSProperties = {
 	"--color-brand-contour": "var(--ochre-600)",
 	"--app-brand-contour": "var(--ochre-600)",
 	"--color-surface-accent": "var(--teal-50)",
-	"--app-surface-accent": "var(--teal-50)",} as CSSProperties;
+	"--app-surface-accent": "var(--teal-50)",
+} as CSSProperties;
 
 function Frame({
 	style,
@@ -146,9 +150,9 @@ function VariantB({ page }: { page: Page }) {
 }
 
 /** C: split. An accent panel with the brand on the left; the page on paper to the right. */
-function VariantC({ page }: { page: Page }) {
+function VariantC({ page, dark = false }: { page: Page; dark?: boolean }) {
 	return (
-		<Frame style={LIGHT}>
+		<Frame style={dark ? DARK : LIGHT}>
 			<div className="grid h-full grid-cols-[440px_1fr]">
 				<div className="relative isolate flex flex-col justify-between overflow-hidden bg-surface-accent p-16">
 					<ContourLines
@@ -212,6 +216,7 @@ function Card({ variant, page }: { variant: Variant; page: Page }) {
 	if (variant === "B") return <VariantB page={page} />;
 	if (variant === "C") return <VariantC page={page} />;
 	if (variant === "D") return <VariantD page={page} />;
+	if (variant === "E") return <VariantC page={page} dark />;
 	return <VariantA page={page} />;
 }
 
