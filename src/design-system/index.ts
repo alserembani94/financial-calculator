@@ -79,6 +79,13 @@ export {
 } from "./patterns/BreakdownBar";
 export { MeasureCard, type MeasureCardProps } from "./patterns/MeasureCard";
 export { MoneyField, type MoneyFieldProps } from "./patterns/MoneyField";
+export {
+	ProjectionChart,
+	type ProjectionChartProps,
+	type ProjectionPoint,
+	type ProjectionReading,
+	type ProjectionTier,
+} from "./patterns/ProjectionChart";
 export { ResultFigure, type ResultFigureProps } from "./patterns/ResultFigure";
 export { Signal, type SignalProps, type SignalTone } from "./patterns/Signal";
 export { SourceNote, type SourceNoteProps } from "./patterns/SourceNote";
