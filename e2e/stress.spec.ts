@@ -380,12 +380,12 @@ const mapCaseId = (c: MapCase) =>
 
 /**
  * Where the savings field is known to clip its own value at rest (PM88-4, an owner item on #88):
- * the shared MoneyField with 200% text, from these figures up, as measured on #94 (PM94-1).
+ * the shared MoneyField with 200% text, from these figures up, as measured on #94 (PM94-1, RE94-1).
  * Recorded, not failed, there only; anywhere else, or below the figure, a clip fails the run.
  * A part with an allowance must use it, so once the field is fixed this has to be deleted.
  */
 const FIELD_CLIPS_FROM: Record<string, number> = {
-	"320@200": 9_999.99,
+	"320@200": 1_000,
 	"375@200": 100_000,
 };
 const fieldClipAllowed = (
