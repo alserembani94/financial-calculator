@@ -1,0 +1,152 @@
+// The retirement projection's data (spec #85, ADR-0007), worked out from the research data files
+// in docs/research/data: EPF's dividend record (#58), DOSM's CPI (#59) and EPF's Basic Savings at
+// 60 (#60). The files hold the yearly figures as published; the scenarios and the inflation rate
+// are worked out here, so a new year in a file is all an update needs. Rates are whole basis
+// points and money is whole sen. None of this is law, so none of it is in /rules.json.
+//
+// Each file is imported whole, by top-level key: never with `?pick=`, and none has a year in its
+// file name. The law-only bundle guard (answer-files.ts) reads a year key after the latest
+// calculator year under a pick (basicByYearRM.2027), or a later year in a file name, as "not law",
+// and fails the build. Basic Savings 2027 to 2030 is EPF's published benchmark schedule, approved
+// by MOF, not a proposal and not law; each year's figure is used only in its own year
+// (basicSavingsFor), and tests/projection-data.test.ts pins the guard's verdict on these files.
+
+import {
+	annualInflationPercent,
+	coversYears as cpiYears,
+} from "../../docs/research/data/dosm-cpi.json";
+import {
+	adequateRM,
+	basicByYearRM,
+	enhancedRM,
+} from "../../docs/research/data/epf-basic-savings-at-60.json";
+import {
+	years as dividendRecord,
+	coversYears as dividendYears,
+} from "../../docs/research/data/epf-dividends.json";
+import type { Sen } from "../breakdown";
+
+/** One dividend scenario's three rates, in basis points. */
+export interface Scenarios {
+	lowest: number;
+	median: number;
+	highest: number;
+}
+
+export type Savings = "conventional" | "syariah";
+
+/** The years a data file covers (its `coversYears`), first and last included. */
+export interface Span {
+	from: number;
+	to: number;
+}
+
+/** A percentage as published (5.70, -1.2) to whole basis points, to the nearest (4.35 is 435). */
+const bp = (percent: number) => Math.round(percent * 100);
+
+/** Whole ringgit as published to sen. */
+const sen = (ringgit: number): Sen => Math.round(ringgit * 100);
+
+/** The years of a span as the files' keys; a file without `coversYears` fails here, by name. */
+function inSpan(span: Span | undefined): string[] {
+	if (!Number.isInteger(span?.from) || !Number.isInteger(span?.to))
+		throw new Error("projection data: a file has no coversYears {from, to}");
+	const { from, to } = span as Span;
+	return Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
+}
+
+/**
+ * The lowest, median and highest of the rates declared in the span, in basis points. Years
+ * outside the span are ignored, and years in it with no rate (Syariah 2016) are skipped. An odd
+ * count's median is the middle rate; an even count's is the mean of the middle two, rounded half
+ * up to a whole basis point (575 and 610 give 593).
+ */
+export function scenarios(
+	record: Readonly<Record<string, Partial<Record<Savings, number | null>>>>,
+	savings: Savings,
+	span: Span,
+): Scenarios {
+	const rates = inSpan(span)
+		.map((year) => record[year]?.[savings])
+		.filter((rate): rate is number => typeof rate === "number")
+		.map(bp)
+		.sort((a, b) => a - b);
+	if (rates.length === 0)
+		throw new Error(`projection data: no ${savings} dividend in the span`);
+	const mid = rates.length / 2;
+	const median = Number.isInteger(mid)
+		? Math.round((rates[mid - 1] + rates[mid]) / 2)
+		: rates[Math.floor(mid)];
+	return { lowest: rates[0], median, highest: rates[rates.length - 1] };
+}
+
+/**
+ * The compound (geometric) average of the yearly rates in the span, rounded half up to a whole
+ * basis point. Years outside the span are ignored; a year in it with no rate fails.
+ */
+export function compoundAverage(
+	record: Readonly<Record<string, { rate: number }>>,
+	span: Span,
+): number {
+	const years = inSpan(span);
+	const growth = years.reduce((product, year) => {
+		const entry = record[year];
+		if (!entry) throw new Error(`projection data: no CPI rate for ${year}`);
+		return product * (1 + bp(entry.rate) / 10_000);
+	}, 1);
+	return Math.round((growth ** (1 / years.length) - 1) * 10_000);
+}
+
+/** The three dividend scenarios for each kind of savings, from the years the record covers. */
+export const DIVIDEND_SCENARIOS: Readonly<Record<Savings, Scenarios>> = {
+	conventional: scenarios(dividendRecord, "conventional", dividendYears),
+	syariah: scenarios(dividendRecord, "syariah", dividendYears),
+};
+
+/** Inflation: DOSM headline CPI, compound average of the years it covers, in basis points. */
+export const INFLATION_BP = compoundAverage(annualInflationPercent, cpiYears);
+
+/**
+ * EPF's Basic Savings at 60, by the calendar year it applies in. Only the published years have a
+ * figure; use `basicSavingsFor` for any other year.
+ */
+export const BASIC_SAVINGS_AT_60: Readonly<Partial<Record<number, Sen>>> =
+	Object.fromEntries(
+		Object.entries(basicByYearRM).map(([year, ringgit]) => [
+			Number(year),
+			sen(ringgit),
+		]),
+	);
+
+/** A Basic Savings figure and the year it was published for. */
+export interface BasicSavings {
+	amount: Sen;
+	/** The year the figure applies in: the year asked for, or the last published year. */
+	year: number;
+	/** True after the last published year: the figure is the latest published one, labelled so. */
+	latestPublished: boolean;
+}
+
+const PUBLISHED_YEARS = Object.keys(BASIC_SAVINGS_AT_60)
+	.map(Number)
+	.sort((a, b) => a - b);
+
+/**
+ * Basic Savings at 60 in a calendar year: that year's figure, or after the last published year the
+ * latest published figure, with its year (spec #85 Data upkeep). Before the first published year
+ * there is no figure, and it throws.
+ */
+export function basicSavingsFor(year: number): BasicSavings {
+	const last = PUBLISHED_YEARS[PUBLISHED_YEARS.length - 1];
+	const published = year > last ? last : year;
+	const amount = BASIC_SAVINGS_AT_60[published];
+	if (amount === undefined)
+		throw new Error(`projection data: no Basic Savings at 60 for ${year}`);
+	return { amount, year: published, latestPublished: year > last };
+}
+
+/** EPF's Adequate Savings at 60. */
+export const ADEQUATE_AT_60: Sen = sen(adequateRM);
+
+/** EPF's Enhanced Savings at 60. */
+export const ENHANCED_AT_60: Sen = sen(enhancedRM);

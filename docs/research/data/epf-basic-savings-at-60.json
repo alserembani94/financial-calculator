@@ -1,0 +1,22 @@
+{
+  "scheme": "EPF (KWSP)",
+  "what": "EPF's Retirement Income Adequacy tiers at age 60, in RM: Basic Savings by the calendar year it applies in (from 1 January), and the Adequate and Enhanced tiers. The benchmark for EPF retirement savings at 60 (ADR-0007). A published benchmark, not law. Not the by-age table in epf-basic-savings-by-age.json, which is a secondary-source path used for nothing here.",
+  "source": { "publisher": "EPF", "title": "EPF releases Belanjawanku 2024/2025 and Retirement Income Adequacy framework (12 Dec 2024, revised following Ministry of Finance approval)", "url": "https://www.kwsp.gov.my/en/w/epf-releases-belanjawanku-2024/2025-and-retirement-income-adequacy-framework" },
+  "coversYears": { "from": 2026, "to": 2030 },
+  "checkedOn": "2026-11-05",
+  "checkedOnNote": "The day KWSP's revised release was last read first-hand (Wayback captures of 2026-02-22 and 2026-07-08; epf.md §4). Re-checked against independent Nov 2026 press on 2026-12-07, when kwsp.gov.my and the Wayback Machine could not be reached (epf-account-rules-for-projection.md).",
+  "nextExpected": "2027-01-01",
+  "nextExpectedNote": "The 2027 figure takes effect. KWSP has already revised this schedule once in place (RM290k/340k/390k by 2028 became the five steps below), so check each January that the year's figure still stands. The tiers are reviewed every three years from 2029, which could change 2030 and later.",
+  "report": "../epf-account-rules-for-projection.md",
+  "basicByYearRM": {
+    "2026": 270000,
+    "2027": 300000,
+    "2028": 330000,
+    "2029": 360000,
+    "2030": 390000
+  },
+  "basicNote": "RM290,000 for 2026 is the release's superseded original schedule. RM390,000 is the 2030 end point and the framework's headline, not the figure in force before 2030. After 2030, or if a review changes the tiers before this file does, the latest published figure is used and labelled as such (#70).",
+  "adequateRM": 650000,
+  "enhancedRM": 1300000,
+  "tiersNote": "Adequate (240 x the Belanjawanku 2024/25 retirement income, rounded down) and Enhanced (2 x Adequate) apply at 60 from 1 Jan 2026. No phase-in was found for either (medium confidence). Not to be confused with the phased 'savings above RM1 million' withdrawal threshold."
+}

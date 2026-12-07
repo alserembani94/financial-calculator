@@ -9,13 +9,13 @@ Each term also gives the Malay term the Malay pages use (_Malay_) and the Malay 
 ### Salary
 
 **Details**:
-The facts about the person that a breakdown is worked out from: gross salary, age, marital status and children under 18.
+The facts about the person that a breakdown or projection is worked out from: gross salary, age, marital status, children under 18, and their EPF retirement savings now (optional; only a projection uses it).
 _Avoid_: inputs, profile, settings
 _Malay_: butiran
 _Avoid in Malay_: profil, tetapan, input
 
 **Option**:
-A choice about how a breakdown is worked out, rather than a fact about the person: the financial year, whether SKBBK is included, whether zakat is shown, and whether zakat counts PPZ's deduction for a wife. Options sit with the breakdown, not in the Details.
+A choice about how a breakdown is worked out, rather than a fact about the person: the financial year, whether SKBBK is included, whether zakat is shown, and whether zakat counts PPZ's deduction for a wife. Options sit with the breakdown, not in the Details. A projection has its own option: whether the EPF savings are conventional or Syariah, which sets the dividend record it uses.
 _Avoid_: setting, preference, toggle
 _Malay_: pilihan
 _Avoid in Malay_: tetapan, suis, keutamaan
@@ -95,13 +95,54 @@ _Malay_: peta anda
 _Avoid in Malay_: papan pemuka, halaman skor, ringkasan
 
 **Projection**:
-An estimate of a value at a future date, worked out from the user's inputs and stated assumptions.
+An estimate of a value at a future date, worked out from the user's inputs and stated assumptions. It's shown as a range of scenarios, never one figure.
 _Avoid_: forecast, prediction, target
 _Malay_: unjuran
 _Avoid in Malay_: ramalan, jangkaan, sasaran
 
+**Retirement age**:
+The age a projection runs to. On Your map it's fixed at 60, the age EPF's adequacy tiers are measured at.
+_Avoid_: pension age, withdrawal age
+_Malay_: umur persaraan
+_Avoid in Malay_: umur pencen, umur pengeluaran
+
+**Today's money**:
+An amount adjusted for inflation so it buys what that amount buys today. Projections are shown in today's money as well as in ringgit of the year itself.
+_Avoid_: real terms, present value, inflation-adjusted value
+_Malay_: nilai wang hari ini
+_Avoid in Malay_: nilai sebenar, nilai kini, nilai diselaraskan inflasi
+
+**EPF retirement savings**:
+The part of a person's EPF set aside for retirement: Akaun Persaraan before 55; Akaun 55 and Akaun Emas from 55. A projection runs on it, and EPF's Basic Savings is set against it, rather than the total of every account.
+_Avoid_: EPF balance, retirement account, total EPF
+_Malay_: simpanan persaraan KWSP
+_Avoid in Malay_: baki KWSP, akaun persaraan, jumlah KWSP
+
+**Akaun Persaraan**:
+The EPF account that receives 75% of contributions before 55 and can't be withdrawn early. Basic Savings by age is measured in it up to 55. It doesn't exist after 55.
+_Avoid_: Account 1, retirement account
+_Malay_: Akaun Persaraan
+_Avoid in Malay_: Akaun 1
+
+**Akaun 55**:
+The account all three EPF accounts merge into at 55. It can be withdrawn at any time.
+_Avoid_: Account 55 savings, lump sum
+_Malay_: Akaun 55
+_Avoid in Malay_: simpanan sekaligus
+
+**Akaun Emas**:
+The account that receives every contribution from 55 to 60. It's locked until 60.
+_Avoid_: gold account
+_Malay_: Akaun Emas
+
+**Dividend scenario**:
+One of three EPF dividend rates (low, middle, high) taken from EPF's published dividend record, that a projection is worked out at. Past dividends don't promise future ones.
+_Avoid_: return, growth rate, expected return
+_Malay_: senario dividen
+_Avoid in Malay_: pulangan, kadar pertumbuhan, pulangan dijangka
+
 **Benchmark**:
-A figure published by a named public institution, with its source and date, that an insight is compared with.
+A figure published by a named public institution, with its source and date, that an insight is compared with. A figure the user sets themselves is never a benchmark.
 _Avoid_: standard, rule of thumb, target
 _Malay_: penanda aras
 _Avoid in Malay_: piawai, petua, sasaran
