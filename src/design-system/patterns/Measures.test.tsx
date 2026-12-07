@@ -84,6 +84,53 @@ describe("MeasureCard", () => {
 		expect(screen.getByText(/Source: EPF/)).toBeInTheDocument();
 	});
 
+	it("takes the heading level the page outline needs, h3 by default", () => {
+		renderInApp(
+			<>
+				<MeasureCard
+					title="At level 3"
+					value="1"
+					signal={{ tone: "none", label: "No published benchmark" }}
+				/>
+				<MeasureCard
+					title="At level 2"
+					value="2"
+					headingLevel={2}
+					signal={{ tone: "none", label: "No published benchmark" }}
+				/>
+			</>,
+		);
+		expect(
+			screen.getByRole("heading", { name: "At level 3", level: 3 }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("heading", { name: "At level 2", level: 2 }),
+		).toBeInTheDocument();
+	});
+
+	it("shows what else the measure needs under its signal and scale, before the source", () => {
+		renderInApp(
+			<MeasureCard
+				title="EPF retirement savings at 60"
+				value="About RM 691,000 to RM 952,000"
+				context="If your salary keeps today's buying power"
+				signal={{ tone: "clear", label: "Above EPF's Basic Savings" }}
+				source={<SourceNote publisher="EPF" />}
+			>
+				<p>The benchmark's line</p>
+			</MeasureCard>,
+		);
+		const signal = screen.getByText("Above EPF's Basic Savings");
+		const line = screen.getByText("The benchmark's line");
+		const source = screen.getByText(/Source: EPF/);
+		expect(
+			signal.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+		expect(
+			line.compareDocumentPosition(source) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+	});
+
 	it("has no accessibility violations", async () => {
 		const { container } = renderInApp(
 			<main>

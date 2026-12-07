@@ -16,12 +16,14 @@ import {
 	ContourLines,
 	formatRinggit,
 	InlineAlert,
+	Link,
 	Radio,
 	RadioGroup,
 	ResultFigure,
 	Switch,
 	TermHint,
 } from "#/design-system";
+import { SALARY_CARD } from "#/map/wording";
 import { SourcesSection } from "./SourcesSection";
 import {
 	ASSUMPTIONS,
@@ -359,6 +361,17 @@ export function BreakdownView({
 							</li>
 						) : null}
 					</ul>
+				</Card>
+
+				{/* The way to Your map (#88, W8 on #64): the last card before the sources. */}
+				<Card>
+					<h2 className="text-title-sm">{SALARY_CARD.title}</h2>
+					<p className="text-body">{SALARY_CARD.body(b.intoEpf)}</p>
+					<div>
+						<Link href="/map" className="min-h-11 items-center">
+							{SALARY_CARD.link}
+						</Link>
+					</div>
 				</Card>
 			</div>
 

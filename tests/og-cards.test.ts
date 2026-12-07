@@ -157,10 +157,11 @@ describe.each(CARDS)("the %s card", (_, card) => {
 			expect(card.name).not.toBe(card.name.toUpperCase());
 			expect(nodes.get("name")?.props.style.textTransform).toBeUndefined();
 		}
-		// The one number on a card is the year in "Using 2026 rules."
+		// The one number on a card is the year in "Using 2026 rules.", besides the retirement age in
+		// Your map's line ("by 60", #68): an age that never changes, not a figure that dates.
 		const texts = [...nodes.values()].flatMap((n) => n.textContent ?? []);
 		for (const text of texts.filter((t) => t !== card.rules)) {
-			expect(text).not.toMatch(/\d/);
+			expect(text.replace(/\bby 60\b/, "by the age")).not.toMatch(/\d/);
 			expect(text).not.toMatch(/\/|https?:|www\.|\.com|@/i);
 		}
 		if (card.rules) expect(card.rules).toBe(`Using ${LATEST_YEAR} rules.`);

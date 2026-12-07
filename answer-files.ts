@@ -124,7 +124,9 @@ export function llmsTxt(pages: readonly PageEntry[]): string {
 	const indexable = pages.flatMap((page) => {
 		const url = canonical(page);
 		return url && page.robots !== "noindex"
-			? [`- [${page.og.title}](${url}): ${page.description}`]
+			? [
+					`- [${page.og.title}](${url}): ${page.description}${page.llms ? ` ${page.llms}` : ""}`,
+				]
 			: [];
 	});
 	if (indexable.length === 0)

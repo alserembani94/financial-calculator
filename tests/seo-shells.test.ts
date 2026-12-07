@@ -325,7 +325,7 @@ describe("sitemap.xml", () => {
 		...more,
 	});
 
-	it("lists the real registry's indexable pages, the education and About pages with their lastmod, in the 0.9 namespace", () => {
+	it("lists the real registry's indexable pages, Your map, the education and About pages with their lastmod, in the 0.9 namespace", () => {
 		const dated = (name: string) => [
 			"  <url>",
 			`    <loc>${ORIGIN}/${name}</loc>`,
@@ -333,6 +333,7 @@ describe("sitemap.xml", () => {
 			"  </url>",
 		];
 		expect(byId("epf").dateModified).toBe("2026-12-06");
+		expect(byId("map").dateModified).toBe("2026-12-07");
 		expect(sitemapXml(PAGES)).toBe(
 			[
 				'<?xml version="1.0" encoding="UTF-8"?>',
@@ -340,6 +341,8 @@ describe("sitemap.xml", () => {
 				"  <url>",
 				`    <loc>${ORIGIN}/salary</loc>`,
 				"  </url>",
+				// Your map (#88), dated the day its data last changed (#68).
+				...dated("map"),
 				...dated("epf"),
 				...dated("socso"),
 				...dated("eis"),
@@ -507,6 +510,7 @@ describe("the route check", () => {
 		);
 		expect(PATHS).toEqual([
 			"/salary",
+			"/map",
 			"/epf",
 			"/socso",
 			"/eis",
@@ -553,8 +557,9 @@ describe("the plugin", () => {
 		// One card per page with its own strings, plus the site default, named by their bytes.
 		const cards = readdirSync(join(out(), "og")).sort();
 		expect(cards).toEqual(
-			["about", "default", "eis", "epf", "pcb", "salary", "socso"].map((id) =>
-				expect.stringMatching(new RegExp(`^${id}\\.[0-9a-f]{8}\\.png$`)),
+			["about", "default", "eis", "epf", "map", "pcb", "salary", "socso"].map(
+				(id) =>
+					expect.stringMatching(new RegExp(`^${id}\\.[0-9a-f]{8}\\.png$`)),
 			),
 		);
 		for (const name of cards) {

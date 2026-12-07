@@ -13,15 +13,22 @@
 
 import {
 	annualInflationPercent,
+	checkedOn as cpiCheckedOn,
+	source as cpiSource,
 	coversYears as cpiYears,
 } from "../../docs/research/data/dosm-cpi.json";
 import {
 	adequateRM,
 	basicByYearRM,
+	checkedOn as basicCheckedOn,
+	source as basicSource,
+	coversYears as basicYears,
 	enhancedRM,
 } from "../../docs/research/data/epf-basic-savings-at-60.json";
 import {
+	checkedOn as dividendCheckedOn,
 	years as dividendRecord,
+	source as dividendSource,
 	coversYears as dividendYears,
 } from "../../docs/research/data/epf-dividends.json";
 import type { Sen } from "../breakdown";
@@ -150,3 +157,36 @@ export const ADEQUATE_AT_60: Sen = sen(adequateRM);
 
 /** EPF's Enhanced Savings at 60. */
 export const ENHANCED_AT_60: Sen = sen(enhancedRM);
+
+/** EPF's last published Basic Savings at 60 (2030 in the release), which the figure rises to. */
+export const LAST_PUBLISHED_BASIC_SAVINGS: BasicSavings = basicSavingsFor(
+	PUBLISHED_YEARS[PUBLISHED_YEARS.length - 1],
+);
+
+/** Where one data file's figures come from, as the file records it, and the years it covers. */
+export interface DataSource {
+	publisher: string;
+	/** The page the figures were read from. */
+	href: string;
+	/** The day they were last checked, as YYYY-MM-DD. */
+	checkedOn: string;
+	coversYears: Span;
+}
+
+const dataSource = (
+	source: { publisher: string; url: string },
+	checkedOn: string,
+	coversYears: Span,
+): DataSource => ({
+	publisher: source.publisher,
+	href: source.url,
+	checkedOn,
+	coversYears,
+});
+
+/** The three files' sources, for the screen's source notes (#64 W6, #70). */
+export const DATA_SOURCES = {
+	dividends: dataSource(dividendSource, dividendCheckedOn, dividendYears),
+	basicSavings: dataSource(basicSource, basicCheckedOn, basicYears),
+	prices: dataSource(cpiSource, cpiCheckedOn, cpiYears),
+} as const;

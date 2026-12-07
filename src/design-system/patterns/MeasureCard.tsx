@@ -13,8 +13,15 @@ export interface MeasureCardProps {
 	signal: { tone: SignalTone; label: string };
 	/** A `BenchmarkScale`, when there's a benchmark to show. */
 	scale?: ReactNode;
+	/**
+	 * Anything else the measure needs, under its signal and scale and before its source: a chart,
+	 * the benchmark's own line, the estimate line next to a projection.
+	 */
+	children?: ReactNode;
 	/** A `SourceNote` for the benchmark. Required whenever there's a benchmark. */
 	source?: ReactNode;
+	/** The title's heading level, to fit the page outline. @default 3 */
+	headingLevel?: 2 | 3;
 	/** Adds to the card's styles. */
 	className?: string;
 }
@@ -38,6 +45,9 @@ export interface MeasureCardProps {
  *   source={<SourceNote publisher="EPF" title="Basic Savings by age, 2026" checkedOn="2026-11-06" />} />
  * ```
  *
+ * A projection (ADR-0003) adds its lines as children: the measure's range as the value, the
+ * condition as the context, then the benchmark's line and the estimate line under the signal.
+ *
  * **Bad:** a card whose title is the verdict ("You're behind on EPF").
  *
  * **States:** none of its own; its signal and scale animate as described in
@@ -49,16 +59,19 @@ export function MeasureCard({
 	context,
 	signal,
 	scale,
+	children,
 	source,
+	headingLevel = 3,
 	className,
 }: MeasureCardProps) {
+	const Heading = `h${headingLevel}` as const;
 	return (
 		<Card className={className}>
-			<div className="flex flex-col gap-1">
-				<h3 className="text-small font-semibold text-content-secondary">
+			<div className="@container flex flex-col gap-1">
+				<Heading className="text-small font-semibold text-content-secondary">
 					{title}
-				</h3>
-				<p className="text-title-md tabular-nums text-content-primary">
+				</Heading>
+				<p className="text-measure-fit tabular-nums text-content-primary">
 					{value}
 				</p>
 				{context ? (
@@ -69,6 +82,7 @@ export function MeasureCard({
 				<Signal tone={signal.tone}>{signal.label}</Signal>
 			</div>
 			{scale}
+			{children}
 			{source}
 		</Card>
 	);
