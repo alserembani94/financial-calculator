@@ -9,7 +9,7 @@ Each term also gives the Malay term the Malay pages use (_Malay_) and the Malay 
 ### Salary
 
 **Details**:
-The facts about the person that a breakdown or projection is worked out from: gross salary, age, marital status, children under 18, and their Akaun Persaraan balance now (optional; only a projection uses it).
+The facts about the person that a breakdown or projection is worked out from: gross salary, age, marital status, children under 18, and their EPF retirement savings now (optional; only a projection uses it).
 _Avoid_: inputs, profile, settings
 _Malay_: butiran
 _Avoid in Malay_: profil, tetapan, input
@@ -108,9 +108,21 @@ _Avoid_: pension age, withdrawal age
 An amount adjusted for inflation so it buys what that amount buys today. Projections are shown in today's money as well as in ringgit of the year itself.
 _Avoid_: real terms, present value, inflation-adjusted value
 
+**EPF retirement savings**:
+The part of a person's EPF set aside for retirement: Akaun Persaraan before 55; Akaun 55 and Akaun Emas from 55. A projection runs on it, and EPF's Basic Savings is set against it, rather than the total of every account.
+_Avoid_: EPF balance, retirement account, total EPF
+
 **Akaun Persaraan**:
-The EPF account that receives 75% of contributions under 55 and can't be withdrawn early. EPF's Basic Savings is measured in it, so a projection's signal uses it rather than the total of all three accounts.
-_Avoid_: Account 1, retirement account, EPF balance (for this account alone)
+The EPF account that receives 75% of contributions before 55 and can't be withdrawn early. Basic Savings by age is measured in it up to 55. It doesn't exist after 55.
+_Avoid_: Account 1, retirement account
+
+**Akaun 55**:
+The account all three EPF accounts merge into at 55. It can be withdrawn at any time.
+_Avoid_: Account 55 savings, lump sum
+
+**Akaun Emas**:
+The account that receives every contribution from 55 to 60. It's locked until 60.
+_Avoid_: gold account
 
 **Dividend scenario**:
 One of three EPF dividend rates (low, middle, high) taken from EPF's published dividend record, that a projection is worked out at. Past dividends don't promise future ones.
