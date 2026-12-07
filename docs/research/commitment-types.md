@@ -326,6 +326,39 @@ How it stays simple:
 
 ---
 
+## 7a. How commitments fit with the other sections (structure agreed in discussion, 2026-12-07)
+
+The owner and Claude talked through where commitments end and other things begin. The owner asked for the structure to be recorded here. Section names follow `docs/brand.md`; **Assets** isn't in brand.md yet and is a proposal.
+
+**Flows and stocks.** A *commitment* is a flow: money that has to leave take-home each month because it's owed or contracted. A *balance* or *asset* is a stock: what you have or own at a point in time. The two are kept apart.
+
+**The monthly waterfall** (worked out in one place, on Your map, from each section's entries):
+
+| Step | Owned by | In DSR / NDI? |
+|---|---|---|
+| Take-home | Salary | Denominator |
+| − Loans and credit (the 7 debt choices) | Commitments | Yes |
+| = NDI (BNM's meaning: take-home minus debt only) | Your map | Is NDI |
+| − Other monthly payments (rent, insurance or takaful, other) | Commitments | No |
+| − Saving and investing (unit trust, ASB, Tabung Haji, PRS, voluntary EPF top-ups) | Savings and investments | No |
+| = Left to spend (name to be decided; must not be called NDI) | Your map | No |
+
+* **One calculation, not one per section.** If each section worked out its own "spendable" figure, two numbers could disagree, or an item could be taken off twice.
+* **Owed before chosen.** Commitments come before saving and investing.
+* **NDI keeps BNM's meaning** so BNM's RM1,000 finding still applies ([calc §4](commitments-calculation.md#4-net-disposable-income-ndi)). The last line gets a different name.
+* `brand.md`'s rule that Your map "never adds them up" is about signals (no overall score). The waterfall is arithmetic on money, not a combined rating.
+
+**Investments.**
+* Regular payments *into* an investment are saving, not commitments: they can be stopped and nothing is owed. They belong to Savings and investments, and enter the waterfall from there.
+* Borrowing *to* invest (ASB financing, share margin financing) is a debt with a fixed instalment, so it's a commitment and counts in DSR. BNM tracks it as "purchase of securities" ([§2.2](#22-bnms-statistics-household-debt-by-purpose)). In the picker it sits under **Other loan** unless it later gets its own choice.
+* An investment-linked insurance policy's premium is contracted, so it sits under **Insurance or takaful**.
+
+**Assets (proposed later section, "What you own").**
+* Buying something with cash isn't a commitment: nothing is owed afterwards. The car or house is an asset; the purchase was a one-off spend from savings.
+* Buying on a loan creates three things: the asset, the debt still owed against it (a balance), and the instalment (the commitment).
+* Running costs that come with an asset are regular payments, not debt: car insurance and road tax (yearly ÷ 12) go under **Insurance or takaful** and **Other regular payment**; petrol and servicing are day-to-day spending and stay out.
+* Commitments never asks what someone owns. Later, a loan entry could optionally link to the asset it paid for, so a net-worth view can show the asset and its outstanding balance together.
+
 ## 8. Data model sketch
 
 **Proposal**, for the owner to react to. TypeScript-ish; not code. It follows the repo's existing conventions: money as whole sen (`Sen`), rates in basis points (`rateBp`, as in `src/breakdown/data.ts`), months as `YYYY-MM`.
