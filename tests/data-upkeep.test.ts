@@ -5,9 +5,11 @@ import { spawnSync } from "node:child_process";
 import {
 	chmodSync,
 	existsSync,
+	mkdirSync,
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
+	symlinkSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -28,6 +30,7 @@ import {
 	remind,
 	type Tracker,
 	upkeepOf,
+	WORKFLOW_BOT,
 } from "../data-upkeep.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -55,6 +58,13 @@ const file = (
 
 const names = (due: readonly { file: string }[]) => due.map((u) => u.file);
 
+/** An open issue opened by the workflow, or by `login`. */
+const issue = (
+	title: string,
+	body: string | null,
+	login: string = WORKFLOW_BOT,
+): OpenIssue => ({ user: { login }, title, body });
+
 /** A tracker that records what it was asked to open. */
 function fakeTracker(open: OpenIssue[] = []) {
 	const opened: { title: string; body: string }[] = [];
@@ -70,6 +80,10 @@ function fakeTracker(open: OpenIssue[] = []) {
 	};
 	return { tracker, opened, listed: () => listed };
 }
+
+it("recognises its own issues by the login GitHub gives GITHUB_TOKEN posts", () => {
+	expect(WORKFLOW_BOT).toBe("github-actions[bot]");
+});
 
 describe("which files are due on a day", () => {
 	const a = file("a.json", "2027-03-07");
@@ -130,6 +144,16 @@ describe("which files are due on a day", () => {
 			],
 			[
 				{ source: { publisher: "EPF", title: "T", url: "x.gov.my" } },
+				"source.url",
+			],
+			[
+				{ source: { publisher: "EPF", title: "T", url: "http://x.gov.my/" } },
+				"source.url",
+			],
+			[
+				{
+					source: { publisher: "EPF", title: "T", url: "https://x.gov.my/ a" },
+				},
 				"source.url",
 			],
 			[{ coversYears: { from: 2016 } }, "coversYears {from, to}"],
@@ -220,32 +244,39 @@ describe("duplicates", () => {
 		expect(alreadyOpen(u, [])).toBe(false);
 		expect(
 			alreadyOpen(u, [
-				{ title: "Renamed by the owner", body: `x\n${marker(u.file)}\ny` },
+				issue("Renamed by the owner", `x\n${marker(u.file)}\ny`),
 			]),
 		).toBe(true);
-		expect(alreadyOpen(u, [{ title: issueTitle(u), body: null }])).toBe(true);
+		expect(alreadyOpen(u, [issue(issueTitle(u), null)])).toBe(true);
 		// The same file, an older due day: still that file's reminder.
 		expect(
 			alreadyOpen(u, [
-				{
-					title:
-						"Data upkeep: check epf-dividends.json, new data expected from 2026-03-07",
-					body: "",
-				},
+				issue(
+					"Data upkeep: check epf-dividends.json, new data expected from 2026-03-07",
+					"",
+				),
 			]),
 		).toBe(true);
 	});
 
-	it("another file's issue isn't", () => {
-		const open = [
-			{ title: issueTitle(other), body: issueBody(other, "2027-01-01") },
+	it("only the workflow's own issues count: anyone else's, with the title or the marker, doesn't silence a reminder", () => {
+		const copied = [
+			issue(issueTitle(u), issueBody(u, "2027-03-08"), "a-stranger"),
+			issue("Totally unrelated", marker(u.file), "a-stranger"),
+			// The owner's own issue doesn't count either: only the workflow closes the loop.
+			issue(issueTitle(u), null, "alserembani94"),
+			{ user: null, title: issueTitle(u), body: marker(u.file) },
 		];
+		expect(alreadyOpen(u, copied)).toBe(false);
+		expect(alreadyOpen(u, [...copied, issue(issueTitle(u), null)])).toBe(true);
+	});
+
+	it("another file's issue isn't", () => {
+		const open = [issue(issueTitle(other), issueBody(other, "2027-01-01"))];
 		expect(alreadyOpen(u, open)).toBe(false);
 		expect(alreadyOpen(other, open)).toBe(true);
 		expect(
-			alreadyOpen(u, [
-				{ title: "EPF's 2026 dividend", body: "epf-dividends.json" },
-			]),
+			alreadyOpen(u, [issue("EPF's 2026 dividend", "epf-dividends.json")]),
 		).toBe(false);
 	});
 });
@@ -272,7 +303,7 @@ describe("a run", () => {
 	it("doesn't open a second issue for a file with one open, and still opens the others", () => {
 		const cpi = upkeepOf(files[0]);
 		const { tracker, opened } = fakeTracker([
-			{ title: issueTitle(cpi), body: issueBody(cpi, "2027-02-01") },
+			issue(issueTitle(cpi), issueBody(cpi, "2027-02-01")),
 		]);
 		expect(remind(files, "2027-03-07", tracker)).toEqual([
 			issueTitle(upkeepOf(files[1])),
@@ -312,6 +343,16 @@ describe("the real files", () => {
 		expect(DATA_FILES).toHaveLength(3);
 	});
 
+	it("a file that isn't JSON fails, naming the file", () => {
+		const dir = mkdtempSync(join(tmpdir(), "data-upkeep-json-"));
+		mkdirSync(join(dir, "data"));
+		writeFileSync(join(dir, "data/ok.json"), "{}");
+		writeFileSync(join(dir, "data/broken.json"), '{ "source": {, }');
+		expect(() =>
+			readDataFiles(["data/ok.json", "data/broken.json"], `${dir}/`),
+		).toThrow(/^data-upkeep: data\/broken\.json isn't valid JSON: /);
+	});
+
 	it("all read, so the workflow's run can't fail on them today", () => {
 		expect(() => dueOn(readDataFiles(), "2000-01-01")).not.toThrow();
 	});
@@ -324,15 +365,31 @@ describe("the workflow", () => {
 	);
 
 	it("runs weekly and by hand, with only issues: write and a read-only checkout", () => {
-		expect(workflow).toMatch(/schedule:\n\s+# .*\n\s+- cron: "0 1 \* \* 1"\n/);
+		// Mondays 01:17 UTC (09:17 in Malaysia): off the start of the hour, when GitHub is busiest.
+		expect(workflow).toMatch(
+			/schedule:\n(\s+# .*\n)+\s+- cron: "17 1 \* \* 1"\n/,
+		);
 		expect(workflow).toMatch(/\n {2}workflow_dispatch:\n/);
 		expect(workflow).toMatch(
 			/\npermissions:\n {2}contents: read\n {2}issues: write\n\n/,
 		);
 		expect(workflow.match(/write/g)).toHaveLength(1);
 		expect(workflow).toContain("persist-credentials: false");
-		expect(workflow).toContain("run: bun data-upkeep.ts\n");
 		expect(workflow).not.toContain("secrets.");
+	});
+
+	it("runs the script with the job's token, and without letting Bun install anything", () => {
+		expect(workflow).toMatch(
+			/\n {8}run: bun --no-install data-upkeep\.ts\n {8}env:\n {10}GH_TOKEN: \$\{\{ github\.token \}\}\n/,
+		);
+		expect(workflow.match(/\brun: /g)).toHaveLength(1);
+	});
+
+	it("queues a second run behind the first, never cancelling one", () => {
+		expect(workflow).toMatch(
+			/\nconcurrency:\n {2}group: data-upkeep\n {2}cancel-in-progress: false\n/,
+		);
+		expect(workflow.match(/cancel-in-progress/g)).toHaveLength(1);
 	});
 
 	it("pins its actions to the same commits as checks.yml", () => {
@@ -346,29 +403,73 @@ describe("the workflow", () => {
 			expect(use).toMatch(/@[0-9a-f]{40}$/);
 			expect(checks).toContain(use);
 		}
+		const bunVersions = (yml: string) =>
+			[...yml.matchAll(/bun-version: (\S+)/g)].map((m) => m[1]);
+		expect(bunVersions(workflow)).toHaveLength(1);
+		expect(bunVersions(checks).length).toBeGreaterThan(0);
+		for (const version of bunVersions(checks))
+			expect(bunVersions(workflow)).toEqual([version]);
 	});
 });
 
 describe("the script, with a stand-in gh on the PATH", () => {
-	/** Runs `bun data-upkeep.ts` against a fake gh that logs its arguments and lists `open`. */
-	function runScript(today: string, open: unknown[][]) {
+	const bun = spawnSync("sh", ["-c", "command -v bun"], {
+		encoding: "utf8",
+	}).stdout.trim();
+
+	/**
+	 * Runs `bun data-upkeep.ts` against a fake gh that logs its arguments and lists `open`. `fail`
+	 * makes the list or the POST exit 1 with gh's message; `noGh` leaves gh off the PATH entirely.
+	 * GH_TOKEN is empty and GH_HOST bogus, so a developer's own gh login is never used.
+	 */
+	function runScript(
+		today: string,
+		open: unknown[][],
+		{
+			fail,
+			noGh = false,
+			args = [],
+		}: { fail?: "list" | "post"; noGh?: boolean; args?: string[] } = {},
+	) {
 		const dir = mkdtempSync(join(tmpdir(), "data-upkeep-"));
 		const log = join(dir, "log");
+		const bin = join(dir, "bin");
+		mkdirSync(bin);
+		symlinkSync(bun, join(bin, "bun"));
 		writeFileSync(join(dir, "pages.json"), JSON.stringify(open));
-		writeFileSync(
-			join(dir, "gh"),
-			`#!/bin/sh\nprintf '%s\\0' "$@" >> "${log}"\nprintf '\\n' >> "${log}"\ncase "$*" in *--paginate*) cat "${dir}/pages.json";; esac\n`,
-		);
-		chmodSync(join(dir, "gh"), 0o755);
-		const run = spawnSync("bun", ["data-upkeep.ts", `--today=${today}`], {
-			cwd: root,
-			encoding: "utf8",
-			env: {
-				...process.env,
-				PATH: `${dir}:${process.env.PATH}`,
-				GITHUB_REPOSITORY: "owner/repo",
+		const list =
+			fail === "list"
+				? `echo "HTTP 401: Bad credentials (https://api.github.com/repos/owner/repo/issues)" >&2; exit 1`
+				: `cat "${dir}/pages.json"`;
+		const post =
+			fail === "post"
+				? `echo "HTTP 403: Resource not accessible by integration" >&2; exit 1`
+				: ":";
+		if (!noGh) {
+			writeFileSync(
+				join(bin, "gh"),
+				`#!/bin/sh\nprintf '%s\\0' "$@" >> "${log}"\nprintf '\\n' >> "${log}"\ncase "$*" in *--paginate*) ${list};; *POST*) ${post};; esac\n`,
+			);
+			chmodSync(join(bin, "gh"), 0o755);
+		}
+		const run = spawnSync(
+			bun,
+			["data-upkeep.ts", `--today=${today}`, ...args],
+			{
+				cwd: root,
+				encoding: "utf8",
+				env: {
+					...process.env,
+					// Only the stand-in gh (or none) and bun: never the developer's own gh.
+					PATH: noGh ? bin : `${bin}:/usr/bin:/bin`,
+					GH_TOKEN: "",
+					GITHUB_TOKEN: "",
+					GH_HOST: "gh-host.invalid",
+					GH_CONFIG_DIR: dir,
+					GITHUB_REPOSITORY: "owner/repo",
+				},
 			},
-		});
+		);
 		const calls = existsSync(log)
 			? readFileSync(log, "utf8")
 					.split("\0\n")
@@ -387,11 +488,11 @@ describe("the script, with a stand-in gh on the PATH", () => {
 			.sort()
 			.at(-1) as string;
 		const { run, calls } = runScript(day, [
-			[{ title: "Something else", body: null }],
+			[issue("Something else", null)],
 			[
 				// A pull request carrying the marker isn't an issue for the file.
-				{ title: "PR", body: marker(dividends.file), pull_request: {} },
-				{ title: issueTitle(cpi), body: "" },
+				{ ...issue("PR", marker(dividends.file)), pull_request: {} },
+				issue(issueTitle(cpi), ""),
 			],
 		]);
 		expect(run.stderr).toBe("");
@@ -432,5 +533,64 @@ describe("the script, with a stand-in gh on the PATH", () => {
 		expect(run.status).toBe(0);
 		expect(calls).toEqual([]);
 		expect(run.stdout).toBe(`${before}: opened 0 issue(s)\n`);
+	});
+
+	/** The day every real file is due, from the files themselves. */
+	const allDue = () =>
+		readDataFiles()
+			.map((f) => upkeepOf(f).nextExpected)
+			.sort()
+			.at(-1) as string;
+
+	it("opens a reminder even when a stranger's open issue copies its title and marker", () => {
+		const real = readDataFiles().map(upkeepOf);
+		const { run, calls } = runScript(allDue(), [
+			real.map((u) =>
+				issue(issueTitle(u), issueBody(u, allDue()), "a-stranger"),
+			),
+		]);
+		expect(run.stderr).toBe("");
+		expect(run.status).toBe(0);
+		expect(calls.filter((c) => c.includes("POST"))).toHaveLength(real.length);
+		expect(run.stdout).toContain(`opened ${real.length} issue(s)`);
+	});
+
+	it("fails, with gh's message and the call, when listing the issues fails, and opens nothing", () => {
+		const { run, calls } = runScript(allDue(), [], { fail: "list" });
+		expect(run.status).not.toBe(0);
+		expect(run.stderr).toContain(
+			"data-upkeep: gh GET repos/owner/repo/issues?state=open&per_page=100 exited 1: HTTP 401: Bad credentials",
+		);
+		expect(calls).toHaveLength(1);
+		expect(run.stdout).not.toContain("opened");
+	});
+
+	it("fails, with gh's message, the call and the title, when opening an issue fails", () => {
+		const [first] = readDataFiles().map(upkeepOf);
+		const { run, calls } = runScript(allDue(), [], { fail: "post" });
+		expect(run.status).not.toBe(0);
+		expect(run.stderr).toContain(
+			`data-upkeep: gh POST repos/owner/repo/issues ("${issueTitle(first)}") exited 1: HTTP 403: Resource not accessible by integration`,
+		);
+		// It stops at the first failure: one list, one POST.
+		expect(calls).toHaveLength(2);
+		expect(run.stdout).not.toContain("opened");
+	});
+
+	it("fails, saying so, when gh isn't there at all", () => {
+		const { run } = runScript(allDue(), [], { noGh: true });
+		expect(run.status).not.toBe(0);
+		expect(run.stderr).toMatch(
+			/data-upkeep: gh GET repos\/owner\/repo\/issues\?state=open&per_page=100: \S/,
+		);
+		expect(run.stdout).not.toContain("opened");
+	});
+
+	it("refuses an argument it doesn't know, so a mistyped --dry-run opens nothing", () => {
+		const { run, calls } = runScript(allDue(), [], { args: ["--dryrun"] });
+		expect(run.status).not.toBe(0);
+		expect(run.stderr).toContain("data-upkeep: unknown argument --dryrun");
+		expect(calls).toEqual([]);
+		expect(run.stdout).toBe("");
 	});
 });

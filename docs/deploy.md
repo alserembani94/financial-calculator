@@ -14,7 +14,13 @@ Workers Builds deploys every push to `main` as soon as it lands; it doesn't wait
 
 ## Data upkeep reminders
 
-A second workflow, `.github/workflows/data-upkeep.yml` (#93), deploys nothing and checks nothing. Every Monday at 09:00 in Malaysia (01:00 UTC), and when run by hand from the Actions tab, it runs `data-upkeep.ts`: for each projection data file whose `nextExpected` day has come, it opens an issue naming the file, its source and what to check, unless an issue for that file is already open. Its token can write issues and read the repository, nothing else. Try it without opening anything: `bun data-upkeep.ts --dry-run --today=2027-03-07`. GitHub runs schedules from the default branch only. GitHub's documentation also says it turns a public repository's schedules off after 60 days without activity (from memory, not checked against the page for this change); if that happens, **Actions → Data upkeep → Enable workflow** turns it back on.
+A second workflow, `.github/workflows/data-upkeep.yml` (#93), deploys nothing and checks nothing. Every Monday at 09:17 in Malaysia (01:17 UTC), and when run by hand from the Actions tab, it runs `data-upkeep.ts`: for each projection data file whose `nextExpected` day has come, it opens an issue naming the file, its source and what to check, unless an issue the workflow opened for that file is still open (an issue anyone else opens doesn't count). Its token can write issues and read the repository, nothing else. Try it without opening anything: `bun data-upkeep.ts --dry-run --today=2027-03-07`.
+
+GitHub's "Events that trigger workflows" page (section `schedule`; read on 2026-12-07 from its source in the github/docs repository, so its "last updated" date wasn't readable) says:
+
+- Scheduled workflows run only on the default branch.
+- In a public repository, scheduled workflows are turned off automatically when the repository has had no activity for 60 days. This repository is public, so after 60 quiet days the reminders stop. **Actions → Data upkeep → Enable workflow** turns them back on.
+- A scheduled run can be delayed at high load, which includes the start of every hour, and at very high load some queued runs are dropped. That's why the run is at 17 minutes past; a dropped run costs a week.
 
 ## 1. Build settings (dashboard, once)
 

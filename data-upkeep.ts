@@ -1,8 +1,8 @@
 // Data upkeep reminders (#93; spec #85 "Data upkeep"; #70). Run weekly by
 // .github/workflows/data-upkeep.yml: for each projection data file whose `nextExpected` day has
-// come, it opens an issue naming the file, its source and what to check, unless an open issue
-// for that file already exists. It never fails because the calendar moved; it fails only on a
-// data file it can't read, so a broken file is noticed rather than skipped.
+// come, it opens an issue naming the file, its source and what to check, unless an issue it
+// opened for that file is still open. It never fails because the calendar moved; it fails on a
+// data file it can't read or a gh call that fails, so neither is skipped unnoticed.
 //
 //   bun data-upkeep.ts                       open the issues (needs GH_TOKEN and GITHUB_REPOSITORY)
 //   bun data-upkeep.ts --dry-run             print what is due and each issue, and call nothing
@@ -36,11 +36,18 @@ export interface DataFile {
 	data: unknown;
 }
 
-/** An open issue, as far as duplicates go. */
+/** An open issue, as far as duplicates go: who opened it, its title and its body. */
 export interface OpenIssue {
+	user: { login: string } | null;
 	title: string;
 	body: string | null;
 }
+
+/**
+ * Who opens the reminders: the workflow's GITHUB_TOKEN. No one else can take this name (a login
+ * can't contain brackets), so an issue anyone else opens never silences a reminder.
+ */
+export const WORKFLOW_BOT = "github-actions[bot]";
 
 /** A real calendar day written YYYY-MM-DD (2027-02-30 isn't one). */
 export function isDay(value: unknown): value is string {
@@ -117,13 +124,17 @@ export const marker = (file: string) => `<!-- data-upkeep: ${file} -->`;
 export const issueTitle = (u: Upkeep) =>
 	`Data upkeep: check ${nameOf(u.file)}, new data expected from ${u.nextExpected}`;
 
-/** True if an open issue is already this file's reminder: its marker, or its title's start. */
+/**
+ * True if an open issue is already this file's reminder: one the workflow opened, with the file's
+ * marker or its title's start.
+ */
 export function alreadyOpen(u: Upkeep, open: readonly OpenIssue[]): boolean {
 	const start = `Data upkeep: check ${nameOf(u.file)},`;
 	return open.some(
 		(issue) =>
-			issue.title.startsWith(start) ||
-			(issue.body ?? "").includes(marker(u.file)),
+			issue.user?.login === WORKFLOW_BOT &&
+			(issue.title.startsWith(start) ||
+				(issue.body ?? "").includes(marker(u.file))),
 	);
 }
 
@@ -179,35 +190,41 @@ export function readDataFiles(
 	files: readonly string[] = DATA_FILES,
 	root: string = fileURLToPath(new URL(".", import.meta.url)),
 ): DataFile[] {
-	return files.map((file) => ({
-		file,
-		data: JSON.parse(readFileSync(root + file, "utf8")),
-	}));
+	return files.map((file) => {
+		const json = readFileSync(root + file, "utf8");
+		try {
+			return { file, data: JSON.parse(json) };
+		} catch (error) {
+			throw new Error(
+				`data-upkeep: ${file} isn't valid JSON: ${(error as Error).message}`,
+			);
+		}
+	});
 }
 
 /** GitHub through the gh CLI the runner has, with the workflow's token. */
 function ghTracker(repo: string): Tracker {
-	const gh = (args: string[]) => {
+	/** Runs gh; on a failure, the error names the call (`what`) and gives gh's own message. */
+	const gh = (what: string, args: string[]) => {
 		const run = spawnSync("gh", args, { encoding: "utf8" });
-		if (run.error) throw run.error;
+		if (run.error)
+			throw new Error(`data-upkeep: gh ${what}: ${run.error.message}`);
 		if (run.status !== 0)
-			throw new Error(`gh ${args[0]} ${args[1]}: ${run.stderr}`);
+			throw new Error(
+				`data-upkeep: gh ${what} exited ${run.status}: ${run.stderr.trim()}`,
+			);
 		return run.stdout;
 	};
 	return {
 		openIssues() {
+			const endpoint = `repos/${repo}/issues?state=open&per_page=100`;
 			const pages = JSON.parse(
-				gh([
-					"api",
-					"--paginate",
-					"--slurp",
-					`repos/${repo}/issues?state=open&per_page=100`,
-				]),
+				gh(`GET ${endpoint}`, ["api", "--paginate", "--slurp", endpoint]),
 			) as (OpenIssue & { pull_request?: unknown })[][];
 			return pages.flat().filter((issue) => !issue.pull_request);
 		},
 		open(title, body) {
-			gh([
+			gh(`POST repos/${repo}/issues ("${title}")`, [
 				"api",
 				"--method",
 				"POST",
@@ -223,6 +240,13 @@ function ghTracker(repo: string): Tracker {
 }
 
 function main(args: string[]) {
+	const unknown = args.filter(
+		(a) => a !== "--dry-run" && !a.startsWith("--today="),
+	);
+	if (unknown.length > 0)
+		throw new Error(
+			`data-upkeep: unknown argument ${unknown.join(" ")} (only --dry-run and --today=YYYY-MM-DD)`,
+		);
 	const dryRun = args.includes("--dry-run");
 	const given = args.find((a) => a.startsWith("--today="))?.slice(8);
 	const today = given ?? malaysiaDay(new Date());
