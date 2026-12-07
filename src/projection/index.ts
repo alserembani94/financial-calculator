@@ -18,10 +18,12 @@ import {
 	type Details,
 	LATEST_YEAR,
 	type Sen,
+	YEARS,
 	type Year,
 } from "../breakdown";
 import {
 	ADEQUATE_AT_60,
+	BASIC_SAVINGS_AT_60,
 	type BasicSavings,
 	basicSavingsFor,
 	DIVIDEND_SCENARIOS,
@@ -37,6 +39,11 @@ export type { BasicSavings, Savings, Scenarios };
 export const RETIREMENT_AGE = 60;
 /** From this age every contribution is counted (Akaun 55 and Akaun Emas); before it, 75%. */
 export const ALL_COUNTED_FROM_AGE = 55;
+
+/** The first year EPF published Basic Savings at 60 for. A clock set earlier uses its figure. */
+const FIRST_BASIC_SAVINGS_YEAR = Math.min(
+	...Object.keys(BASIC_SAVINGS_AT_60).map(Number),
+);
 
 export type NoProjectionReason = "age-60-or-over" | "no-savings";
 export type ScenarioName = "low" | "median" | "high";
@@ -63,7 +70,11 @@ export interface Assumptions {
 export interface ProjectionOptions {
 	/** Conventional or Syariah: picks the dividend record. */
 	savings: Savings;
-	/** The calendar year now, which picks Basic Savings at 60. The caller reads the clock. */
+	/**
+	 * The calendar year now, which picks Basic Savings at 60. The caller reads the clock. A year
+	 * before the first published one uses the first published figure; `tiers.basic.year` says
+	 * which year's figure was used.
+	 */
 	year: number;
 	/** The rules year for every year's contributions. Default: the latest year in law. */
 	rulesYear?: Year;
@@ -72,12 +83,16 @@ export interface ProjectionOptions {
 }
 
 export interface Parts {
+	/** Savings now as entered. Their growth is in `dividends`. */
 	savingsNow: Sen;
 	/** Employee contributions counted, in today's money (the salary keeps today's buying power). */
 	employee: Sen;
 	/** Employer contributions counted, in today's money. */
 	employer: Sen;
-	/** The rest at 60: dividends above inflation, on savings now and on the contributions. */
+	/**
+	 * Every dividend above inflation to 60, on savings now and on the contributions: the
+	 * remainder, so the four parts add up to `todaysMoney` exactly.
+	 */
 	dividends: Sen;
 }
 
@@ -169,21 +184,25 @@ export function projection(
 	savingsNow: Sen | null,
 	options: ProjectionOptions,
 ): Projection {
+	if (!Number.isInteger(details.age))
+		throw new RangeError("projection: age must be whole years");
+	if (!Number.isInteger(options.year))
+		throw new RangeError("projection: the calendar year must be a whole year");
+	const rulesYear = options.rulesYear ?? LATEST_YEAR;
+	if (!(YEARS as readonly number[]).includes(rulesYear))
+		throw new RangeError(`projection: no rules for ${rulesYear}`);
 	if (details.age >= RETIREMENT_AGE) return { reason: "age-60-or-over" };
 	if (savingsNow === null) return { reason: "no-savings" };
 	if (!Number.isSafeInteger(savingsNow) || savingsNow < 0)
 		throw new RangeError(
 			"projection: savings now must be whole sen, 0 or more",
 		);
-	if (!Number.isInteger(details.age))
-		throw new RangeError("projection: age must be whole years");
 
-	const rulesYear = options.rulesYear ?? LATEST_YEAR;
 	const dividends =
 		options.assumptions?.dividends ?? DIVIDEND_SCENARIOS[options.savings];
 	const inflation = options.assumptions?.inflation ?? INFLATION_BP;
 	const tiers = options.assumptions?.tiers ?? {
-		basic: basicSavingsFor(options.year),
+		basic: basicSavingsFor(Math.max(options.year, FIRST_BASIC_SAVINGS_YEAR)),
 		adequate: ADEQUATE_AT_60,
 		enhanced: ENHANCED_AT_60,
 	};

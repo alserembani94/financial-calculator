@@ -1,5 +1,5 @@
 // Seam 1 of the retirement projection (spec #85 "Testing Decisions"): what a caller of
-// projection() gets back. Golden cases come from docs/research/data/projection.py; the rest are
+// projection() gets back. Golden cases come from docs/research/data/projection-golden.py; the rest are
 // properties. "Now" (the calendar year) and the rules year are passed in, never read from the
 // clock or the calculator's latest year, so a new year or new rules don't break these tests.
 
@@ -345,6 +345,11 @@ describe("the side against Basic Savings at 60", () => {
 	it("uses the Basic Savings for the calendar year given, and the latest published after 2030", () => {
 		const tiersIn = (year: number) =>
 			projected(details(30), rm(45000), { ...NOW, year }).tiers;
+		expect(tiersIn(2030).basic).toEqual({
+			amount: rm(390000),
+			year: 2030,
+			latestPublished: false,
+		});
 		expect(tiersIn(2028).basic).toEqual({
 			amount: rm(330000),
 			year: 2028,
@@ -355,6 +360,27 @@ describe("the side against Basic Savings at 60", () => {
 			adequate: rm(650000),
 			enhanced: rm(1300000),
 		});
+	});
+
+	it("uses the first published figure, 2026's, when the clock says an earlier year, and says so", () => {
+		for (const year of [2025, 2019]) {
+			const p = projected(details(30), rm(45000), { ...NOW, year });
+			expect(p.tiers.basic).toEqual({
+				amount: rm(270000),
+				year: 2026,
+				latestPublished: false,
+			});
+			expect(p).toEqual(projected(details(30), rm(45000), NOW));
+		}
+	});
+
+	it("refuses a calendar year that isn't whole", () => {
+		expect(() =>
+			projection(details(30), rm(45000), { ...NOW, year: 2026.5 }),
+		).toThrow(RangeError);
+		expect(() =>
+			projection(details(30), rm(45000), { ...NOW, year: 2025.5 }),
+		).toThrow(/calendar year/);
 	});
 
 	it("follows the calendar year's figure: the same projection is above-all in 2026 and depends in 2027", () => {
@@ -380,9 +406,43 @@ describe("the rules and the savings", () => {
 		);
 	});
 
+	it("returns the rules year, inflation and years it used, not the defaults", () => {
+		const p = projected(details(30), rm(45000), {
+			...NOW,
+			rulesYear: 2025,
+			assumptions: { inflation: 0 },
+		});
+		expect([p.rulesYear, p.inflation, p.years]).toEqual([2025, 0, 30]);
+		expect(projected(details(57), rm(45000), NOW).years).toBe(3);
+	});
+
+	it("refuses a rules year it has no rules for, by name", () => {
+		expect(() =>
+			projection(details(30), rm(45000), {
+				...NOW,
+				rulesYear: 2027 as Year,
+			}),
+		).toThrow(/no rules for 2027/);
+		expect(() =>
+			projection(details(60), rm(45000), {
+				...NOW,
+				rulesYear: 2027 as Year,
+			}),
+		).toThrow(/no rules for 2027/);
+	});
+
 	it("Syariah uses the Syariah dividend record", () => {
 		const p = projected(details(30), rm(45000), { ...NOW, savings: "syariah" });
 		expect(all(p).map((s) => s.dividend)).toEqual([475, 565, 640]);
+	});
+
+	it("refuses an age that isn't whole years, before anything else", () => {
+		for (const age of [30.5, 59.5]) {
+			expect(() => projection(details(age), rm(45000), NOW)).toThrow(
+				RangeError,
+			);
+			expect(() => projection(details(age), null, NOW)).toThrow(/whole years/);
+		}
 	});
 
 	it("refuses savings now that aren't whole sen, 0 or more", () => {
