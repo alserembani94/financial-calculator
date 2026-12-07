@@ -96,6 +96,37 @@ describe("what's kept on the device (§6)", () => {
 		expect(load()).toEqual({ kind: "blocked", saved: null });
 	});
 
+	it("keeps this tab's copy only while storage refuses: after a save that works, it reads storage (CR89-3)", () => {
+		const record = {
+			salary: 500000,
+			age: 30,
+			status: "single" as const,
+			children: 0,
+			skbbk: true,
+			zakat: false,
+			wifeDeduction: false,
+			savedOn: "2026-06-05",
+			savingsNow: null,
+		};
+		const real = localStorage;
+		vi.stubGlobal("localStorage", {
+			getItem: (key: string) => real.getItem(key),
+			setItem: (key: string, value: string) => {
+				if (key === salaryStorageKey)
+					throw new DOMException("Full", "QuotaExceededError");
+				real.setItem(key, value);
+			},
+			removeItem: (key: string) => real.removeItem(key),
+		});
+		expect(save(record)).toBe(false);
+		expect(load()).toEqual({ kind: "saved", saved: record });
+		vi.unstubAllGlobals();
+		expect(save(record)).toBe(true);
+		// Another tab saves something else: it's what's read, not a copy held in memory.
+		put({ ...record, age: 31 });
+		expect(load()).toMatchObject({ kind: "saved", saved: { age: 31 } });
+	});
+
 	it("clears only its own key: appearance and motion stay", () => {
 		localStorage.setItem("petawang-theme", "dark");
 		localStorage.setItem("petawang-motion", "reduced");

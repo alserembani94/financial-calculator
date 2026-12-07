@@ -636,22 +636,143 @@ describe("Remembered on this device (#89): saving", () => {
 		);
 	});
 
-	it("saves nothing for an over-limit figure: the last allowed one stays", async () => {
-		saved();
+	it("saves nothing for an over-limit figure: the last allowed one stays, with its own date and band", async () => {
+		// Dated in the past and under the other band, so a re-dated or re-banded copy would show.
+		const before = {
+			amount: 4500000,
+			band: "under-55",
+			enteredOn: "2026-05-01",
+		};
+		saved({ age: 56, savingsNow: before });
 		await visit("/map");
-		const user = await enter("Akaun Persaraan now", "45000");
-		await waitFor(() =>
-			expect(stored()?.savingsNow).toMatchObject({ amount: 4500000 }),
-		);
-		const box = field("Akaun Persaraan now");
+		const user = userEvent.setup();
+		const box = field("Akaun 55 and Akaun Emas now");
 		await user.clear(box);
 		await user.type(box, "6000000");
 		await user.tab();
 		expect(
 			screen.getByText("Enter an amount up to RM5,000,000"),
 		).toBeInTheDocument();
-		await act(() => new Promise((r) => setTimeout(r, 400)));
-		expect(stored()?.savingsNow).toMatchObject({ amount: 4500000 });
+		await act(() => new Promise((r) => setTimeout(r, 700)));
+		expect(stored()?.savingsNow).toEqual(before);
+		// The page still says what's kept: its date, the statement note and the band note.
+		expect(
+			screen.getByText(
+				"Entered 1 May 2026. Your EPF statement may show a newer amount.",
+			),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				"This was your Akaun Persaraan. From 55, enter Akaun 55 and Akaun Emas together.",
+			),
+		).toBeInTheDocument();
+	});
+
+	it("saves nothing until a value has held for the pause: one keystroke keeps the old figure's date (CR89-1 P1)", async () => {
+		const before = {
+			amount: 4500000,
+			band: "under-55",
+			enteredOn: "2026-05-01",
+		};
+		saved({ savingsNow: before });
+		await visit("/map");
+		const user = userEvent.setup();
+		await user.type(field("Akaun Persaraan now"), "{Backspace}");
+		// Straight after the keystroke, before the pause: nothing new is saved or shown.
+		expect(stored()?.savingsNow).toEqual(before);
+		expect(
+			screen.getByText(
+				"Entered 1 May 2026. Your EPF statement may show a newer amount.",
+			),
+		).toBeInTheDocument();
+		await act(() => new Promise((r) => setTimeout(r, 100)));
+		expect(stored()?.savingsNow).toEqual(before);
+		// Once the value has held for the pause, it's saved with today's date.
+		await waitFor(() =>
+			expect(stored()?.savingsNow).toMatchObject({ enteredOn: "2026-12-07" }),
+		);
+		expect(
+			screen.getByText("Entered 7 December 2026", { selector: "p" }),
+		).toBeInTheDocument();
+	});
+
+	it("a value typed and taken back before the pause isn't saved until it has held for the pause", async () => {
+		const before = {
+			amount: 4500000,
+			band: "under-55",
+			enteredOn: "2026-05-01",
+		};
+		saved({ savingsNow: before });
+		await visit("/map");
+		const user = userEvent.setup();
+		const box = field("Akaun Persaraan now");
+		await user.clear(box);
+		await user.type(box, "45000");
+		// The same amount as before, but only just typed: it hasn't held for the pause yet.
+		expect(stored()?.savingsNow).toEqual(before);
+		expect(screen.getByText(/^Entered 1 May 2026/)).toBeInTheDocument();
+	});
+
+	it("retyping the same amount and letting it settle confirms it: today's date (decision 2, QA89-5 N29)", async () => {
+		saved({
+			savingsNow: {
+				amount: 4500000,
+				band: "under-55",
+				enteredOn: "2026-10-01",
+			},
+		});
+		await visit("/map");
+		const user = userEvent.setup();
+		const box = field("Akaun Persaraan now");
+		await user.clear(box);
+		await user.type(box, "45000");
+		await waitFor(() =>
+			expect(stored()?.savingsNow).toEqual({
+				amount: 4500000,
+				band: "under-55",
+				enteredOn: "2026-12-07",
+			}),
+		);
+		expect(
+			screen.getByText("Entered 7 December 2026", { selector: "p" }),
+		).toBeInTheDocument();
+	});
+
+	it("emptying a stale figure and typing an over-limit one keeps the old figure, its date and the note (CR89-1 P3)", async () => {
+		const before = {
+			amount: 4500000,
+			band: "under-55",
+			enteredOn: "2026-05-01",
+		};
+		saved({ savingsNow: before });
+		await visit("/map");
+		const user = userEvent.setup();
+		const box = field("Akaun Persaraan now");
+		await user.clear(box);
+		await user.type(box, "6000000");
+		await act(() => new Promise((r) => setTimeout(r, 500)));
+		expect(stored()?.savingsNow).toEqual(before);
+		expect(
+			screen.getByText(
+				"Entered 1 May 2026. Your EPF statement may show a newer amount.",
+			),
+		).toBeInTheDocument();
+	});
+
+	it("QA89-1: an over-limit attempt from 55 doesn't re-date or re-band the old figure", async () => {
+		const before = {
+			amount: 4500000,
+			band: "under-55",
+			enteredOn: "2026-01-02",
+		};
+		saved({ age: 56, savingsNow: before });
+		await visit("/map");
+		const user = userEvent.setup();
+		const box = field("Akaun 55 and Akaun Emas now");
+		await user.clear(box);
+		await user.type(box, "6000000");
+		await act(() => new Promise((r) => setTimeout(r, 700)));
+		expect(stored()?.savingsNow).toEqual(before);
 	});
 
 	it("saves nothing for an over-limit first figure", async () => {
@@ -703,6 +824,32 @@ describe("Remembered on this device (#89): saving", () => {
 			band: "under-55",
 			enteredOn: "2026-12-01",
 		});
+	});
+});
+
+describe("Remembered on this device (#89): two tabs", () => {
+	it("a Salary screen opened before the figure was saved keeps it when it saves (QA89-2)", async () => {
+		saved();
+		await visit("/salary");
+		// Your map in another tab saves a figure while this Salary screen is open.
+		const figure = {
+			amount: 4500000,
+			band: "under-55",
+			enteredOn: "2026-12-07",
+		};
+		localStorage.setItem(
+			salaryStorageKey,
+			JSON.stringify({ ...stored(), savingsNow: figure }),
+		);
+		const user = userEvent.setup();
+		await user.click(
+			screen.getAllByRole("button", { name: "Edit details" })[0],
+		);
+		const age = screen.getByRole("textbox", { name: "Age" });
+		await user.clear(age);
+		await user.type(age, "31");
+		await waitFor(() => expect(stored()?.age).toBe(31));
+		expect(stored()?.savingsNow).toEqual(figure);
 	});
 });
 
@@ -776,6 +923,10 @@ describe("Remembered on this device (#89): its age", () => {
 			),
 		).toBeInTheDocument();
 		expect(dated()).toBe("Entered 1 October 2026");
+		// Someone tabbing into the field hears the help, the date and the note (QA89-4).
+		expect(box).toHaveAccessibleDescription(
+			"Add the two together. Entered 1 October 2026 This was your Akaun Persaraan. From 55, enter Akaun 55 and Akaun Emas together.",
+		);
 		expect(measure()).not.toBeNull();
 		await openWorking();
 		expect(await axe(container)).toHaveNoViolations();
@@ -800,6 +951,13 @@ describe("Remembered on this device (#89): its age", () => {
 		expect(note()).not.toBeNull();
 		const user = userEvent.setup();
 		await user.type(field("Akaun 55 and Akaun Emas now"), "{Backspace}");
+		// Straight after the keystroke, before the pause: the band and the note are as saved (P2).
+		expect(note()).not.toBeNull();
+		expect(stored()?.savingsNow).toEqual({
+			amount: 4500000,
+			band: "under-55",
+			enteredOn: "2026-10-01",
+		});
 		await waitFor(() => expect(note()).toBeNull());
 		await waitFor(() =>
 			expect(stored()?.savingsNow).toMatchObject({
@@ -960,7 +1118,7 @@ describe("Remembered on this device (#89): the privacy note and Clear", () => {
 		expect(clearButton()).toBeNull();
 		expect(screen.getByText(SAVED_NOTE)).toBeInTheDocument();
 		expect(await axe(container)).toHaveNoViolations();
-		// And nothing comes back on return.
+		// Nothing settles afterwards to write it back.
 		await new Promise((r) => setTimeout(r, 400));
 		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
 	});
@@ -1112,6 +1270,48 @@ describe("Remembered on this device (#89): storage that won't keep it", () => {
 		expect(
 			screen.getByRole("heading", { name: "Your map starts from your salary" }),
 		).toBeInTheDocument();
+	});
+
+	it("full with nothing saved before: Salary and Your map both offer Clear for this tab's copy (QA89-3)", async () => {
+		const real = localStorage;
+		vi.stubGlobal("localStorage", {
+			getItem: (key: string) => real.getItem(key),
+			setItem: (key: string, value: string) => {
+				if (key === salaryStorageKey)
+					throw new DOMException("Full", "QuotaExceededError");
+				real.setItem(key, value);
+			},
+			removeItem: (key: string) => real.removeItem(key),
+			clear: () => real.clear(),
+		});
+		await visit("/salary");
+		const user = userEvent.setup();
+		await user.type(
+			screen.getByRole("textbox", { name: "Monthly salary" }),
+			"5000",
+		);
+		await user.type(screen.getByRole("textbox", { name: "Age" }), "30");
+		await waitFor(() => expect(clearButton()).not.toBeNull());
+		await user.click(await screen.findByRole("link", { name: "See Your map" }));
+		await screen.findByRole("heading", { level: 1, name: "Your map" });
+		expect(clearButton()).not.toBeNull();
+		expect(real.getItem(salaryStorageKey)).toBeNull();
+	});
+
+	it("blocked: a salary that isn't valid keeps the last valid one in this tab's copy (QA89-5 Q4)", async () => {
+		blockStorage();
+		const { unmount } = await visit("/salary");
+		const user = userEvent.setup();
+		const salary = screen.getByRole("textbox", { name: "Monthly salary" });
+		await user.type(salary, "5000");
+		await user.type(screen.getByRole("textbox", { name: "Age" }), "30");
+		await screen.findByRole("link", { name: "See Your map" });
+		await user.clear(salary);
+		await user.type(salary, "1");
+		await act(() => new Promise((r) => setTimeout(r, 400)));
+		unmount();
+		await visit("/map");
+		expect(field("Akaun Persaraan now")).toBeInTheDocument();
 	});
 
 	it("not JSON: the empty state, the note and no crash", async () => {

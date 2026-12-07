@@ -52,13 +52,11 @@ export type Loaded =
 	| { kind: "saved"; saved: Saved };
 
 /**
- * This tab's copy of the last record saved, kept in memory. Used in place of storage when the
- * browser keeps nothing, or when it refused the last save (full): what's entered still holds
- * between screens until the page is closed. Never sent anywhere.
+ * This tab's copy of the last record the browser refused to save (storage blocked or full), kept
+ * in memory: what's entered still holds between screens until the page is closed. Null once a
+ * save succeeds, so nothing is held in memory while storage works. Never sent anywhere.
  */
 let session: Saved | null = null;
-/** Whether storage refused the last save, so `session` is newer than what it holds. */
-let sessionAhead = false;
 
 function savingsNowFrom(value: unknown): SavingsNow | null {
 	if (value === null || typeof value !== "object" || Array.isArray(value))
@@ -108,7 +106,7 @@ function storageWorks(): boolean {
  */
 export function load(): Loaded {
 	if (!storageWorks()) return { kind: "blocked", saved: session };
-	if (sessionAhead && session) return { kind: "saved", saved: session };
+	if (session) return { kind: "saved", saved: session };
 	let raw: unknown;
 	try {
 		raw = JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null");
@@ -160,27 +158,24 @@ export function load(): Loaded {
  * the page is closed.
  */
 export function save(saved: Saved): boolean {
-	session = saved;
 	try {
 		localStorage.setItem(salaryStorageKey, JSON.stringify(saved));
-		sessionAhead = false;
+		session = null;
 		return true;
 	} catch {
-		sessionAhead = true;
+		session = saved;
 		return false;
 	}
 }
 
 /**
  * Saves EPF retirement savings now into the saved record, keeping the Details and their date as
- * they are; `null` takes it out. Returns false when there are no saved Details to keep it with,
- * or the browser refused.
+ * they are; `null` takes it out. Nothing is saved when there are no saved Details to keep it with.
  */
-export function saveSavingsNow(savingsNow: SavingsNow | null): boolean {
+export function saveSavingsNow(savingsNow: SavingsNow | null) {
 	const loaded = load();
 	const saved = loaded.kind === "empty" ? null : loaded.saved;
-	if (!saved) return false;
-	return save({ ...saved, savingsNow });
+	if (saved) save({ ...saved, savingsNow });
 }
 
 /** Clears the Details and options only; the appearance and motion choices stay. */
