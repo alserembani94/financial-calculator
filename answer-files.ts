@@ -26,20 +26,35 @@ const DATA_DIR = join(ROOT, "docs/research/data") + sep;
 type Rules = Pick<typeof RulesModule, "rulesFile" | "RULES_SCHEMA">;
 
 /**
- * Why a research data file isn't law, or null if nothing says so: its own `status` or
- * `taxStatus` marks it as a proposal or a template, its `$comment` starts "TEMPLATE" or says it
- * "is not law" (a mention of a template elsewhere, as in eis-2025.json, doesn't count), or its year (`specYear`,
- * `yearOfAssessment`, or a year in its name) is after the latest year the calculator offers.
+ * Why a research data file isn't law, or null if nothing says so: its own fields (`fieldsNotLaw`),
+ * or a year in its name after the latest year the calculator offers.
  */
 export function notLaw(
 	file: string,
 	data: unknown,
 	latestYear: number = LATEST_YEAR,
 ): string | null {
+	const later = (basename(file).match(/\b20\d\d\b/g) ?? [])
+		.map(Number)
+		.find((year) => year > latestYear);
+	return (
+		fieldsNotLaw(data, latestYear) ??
+		(later === undefined ? null : `it is for ${later}, after ${latestYear}`)
+	);
+}
+
+/**
+ * Why a file, or one part of it, isn't law by its own fields, or null: its `status` or
+ * `taxStatus` marks it as a proposal, a template or not yet in force; its `$comment` starts
+ * "TEMPLATE" or says it "is not law" (a mention of a template elsewhere, as in eis-2025.json,
+ * doesn't count); or its year (`specYear`, `yearOfAssessment`, or the year of `effectiveFrom`) is
+ * after the latest year the calculator offers.
+ */
+function fieldsNotLaw(data: unknown, latestYear: number): string | null {
 	const fields = (data ?? {}) as Record<string, unknown>;
 	const says = (key: string, pattern: RegExp) =>
 		typeof fields[key] === "string" && pattern.test(fields[key] as string);
-	if (says("status", /template|unconfirmed|propos/i))
+	if (says("status", /template|unconfirmed|propos|not[- ]yet[- ]in[- ]force/i))
 		return `its status is "${fields.status}"`;
 	if (says("taxStatus", /propos/i))
 		return `its taxStatus is "${fields.taxStatus}"`;
@@ -48,10 +63,38 @@ export function notLaw(
 	const years = [
 		fields.specYear,
 		fields.yearOfAssessment,
-		...(basename(file).match(/\b20\d\d\b/g) ?? []).map(Number),
+		typeof fields.effectiveFrom === "string"
+			? Number(/^(20\d\d)-/.exec(fields.effectiveFrom)?.[1])
+			: undefined,
 	].filter((year): year is number => typeof year === "number");
 	const later = years.find((year) => year > latestYear);
 	return later === undefined ? null : `it is for ${later}, after ${latestYear}`;
+}
+
+/**
+ * Why the part of a data file that a `?pick=` path names isn't law, or null (#45). A mixed file
+ * (socso-config.json holds a 2027 template beside 2025 and 2026) passes as a whole, so each part
+ * the path goes through is checked by its own fields (`fieldsNotLaw`), and a key that is a year
+ * after the latest (`years.2027`) fails on its own.
+ */
+export function pickNotLaw(
+	data: unknown,
+	path: string,
+	latestYear: number = LATEST_YEAR,
+): string | null {
+	let part = data;
+	const walked: string[] = [];
+	for (const key of path.split(".")) {
+		walked.push(key);
+		if (part === null || typeof part !== "object") return null;
+		part = (part as Record<string, unknown>)[key];
+		const at = walked.join(".");
+		if (/^20\d\d$/.test(key) && Number(key) > latestYear)
+			return `${at} is for ${key}, after ${latestYear}`;
+		const why = fieldsNotLaw(part, latestYear);
+		if (why) return `${at}: ${why}`;
+	}
+	return null;
 }
 
 /**
@@ -98,18 +141,25 @@ export async function loadRules(module: string = RULES_MODULE): Promise<{
 	module: Rules;
 	files: string[];
 }> {
+	// `dependencies` are plain file paths (Vite's `m.file`), which drop a `?pick=` query, so the
+	// ids are recorded as they load: a pick is checked by the part it names (#45).
+	const ids: string[] = [];
 	const { module: loaded, dependencies } = await runnerImport<Rules>(module, {
 		root: ROOT,
 		logLevel: "error",
-		plugins: [jsonPick(ROOT)],
+		plugins: [
+			{
+				name: "record-ids",
+				enforce: "pre",
+				load(id) {
+					ids.push(id);
+					return null;
+				},
+			},
+			jsonPick(ROOT),
+		],
 	});
-	// `dependencies` are plain file paths (Vite's `m.file`), so a `?pick=` import of a data file
-	// shows up as the whole file and is checked whole.
-	const proposals = dependencies.flatMap((file) => {
-		if (!file.startsWith(DATA_DIR)) return [];
-		const why = notLaw(file, JSON.parse(readFileSync(file, "utf8")));
-		return why ? [`${file} (${why})`] : [];
-	});
+	const proposals = proposalsAmong([...ids, ...dependencies]);
 	if (proposals.length > 0)
 		throw new Error(
 			`answer-files: /rules.json would read a proposal, not law: ${proposals.join(", ")}`,
@@ -146,23 +196,30 @@ export function answerFileContents(
 }
 
 /**
- * The research data files among a bundle's modules that aren't law (`notLaw`), each with the
- * reason. A module id may carry a query (`?pick=`, Vite's own); the file is checked whole, as
- * `loadRules` does. `dataDir` is a parameter for the tests' fixtures.
+ * The research data files among a bundle's modules that aren't law, each with the reason. A
+ * module id may carry a prefix or a query (Vite's own). The file is checked whole (`notLaw`), and
+ * a `?pick=` import also by the part it names (`pickNotLaw`, #45). `dataDir` is a parameter for
+ * the tests' fixtures.
  */
 export function proposalsAmong(
 	moduleIds: Iterable<string>,
 	dataDir: string = DATA_DIR,
 ): string[] {
-	const files = new Set<string>();
+	const reads = new Map<string, { file: string; pick?: string }>();
 	for (const id of moduleIds) {
-		const file = id.replace(/^\0/, "").split("?")[0];
-		if (file.startsWith(dataDir) && file.endsWith(".json")) files.add(file);
+		const [file, query = ""] = id.replace(/^\0/, "").split("?");
+		if (!file.startsWith(dataDir) || !file.endsWith(".json")) continue;
+		const pick = /^pick=([\w.]+)$/.exec(query)?.[1];
+		reads.set(pick ? `${file}?pick=${pick}` : file, { file, pick });
 	}
-	return [...files].sort().flatMap((file) => {
-		const why = notLaw(file, JSON.parse(readFileSync(file, "utf8")));
-		return why ? [`${file} (${why})`] : [];
+	const found = [...reads.values()].flatMap(({ file, pick }) => {
+		const data: unknown = JSON.parse(readFileSync(file, "utf8"));
+		const whole = notLaw(file, data);
+		if (whole) return [`${file} (${whole})`];
+		const part = pick ? pickNotLaw(data, pick) : null;
+		return part ? [`${file}?pick=${pick} (${part})`] : [];
 	});
+	return [...new Set(found)].sort();
 }
 
 /**
