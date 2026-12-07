@@ -103,30 +103,43 @@ _Avoid in Malay_: ramalan, jangkaan, sasaran
 **Retirement age**:
 The age a projection runs to. On Your map it's fixed at 60, the age EPF's adequacy tiers are measured at.
 _Avoid_: pension age, withdrawal age
+_Malay_: umur persaraan
+_Avoid in Malay_: umur pencen, umur pengeluaran
 
 **Today's money**:
 An amount adjusted for inflation so it buys what that amount buys today. Projections are shown in today's money as well as in ringgit of the year itself.
 _Avoid_: real terms, present value, inflation-adjusted value
+_Malay_: nilai wang hari ini
+_Avoid in Malay_: nilai sebenar, nilai kini, nilai diselaraskan inflasi
 
 **EPF retirement savings**:
 The part of a person's EPF set aside for retirement: Akaun Persaraan before 55; Akaun 55 and Akaun Emas from 55. A projection runs on it, and EPF's Basic Savings is set against it, rather than the total of every account.
 _Avoid_: EPF balance, retirement account, total EPF
+_Malay_: simpanan persaraan KWSP
+_Avoid in Malay_: baki KWSP, akaun persaraan, jumlah KWSP
 
 **Akaun Persaraan**:
 The EPF account that receives 75% of contributions before 55 and can't be withdrawn early. Basic Savings by age is measured in it up to 55. It doesn't exist after 55.
 _Avoid_: Account 1, retirement account
+_Malay_: Akaun Persaraan
+_Avoid in Malay_: Akaun 1
 
 **Akaun 55**:
 The account all three EPF accounts merge into at 55. It can be withdrawn at any time.
 _Avoid_: Account 55 savings, lump sum
+_Malay_: Akaun 55
+_Avoid in Malay_: simpanan sekaligus
 
 **Akaun Emas**:
 The account that receives every contribution from 55 to 60. It's locked until 60.
 _Avoid_: gold account
+_Malay_: Akaun Emas
 
 **Dividend scenario**:
 One of three EPF dividend rates (low, middle, high) taken from EPF's published dividend record, that a projection is worked out at. Past dividends don't promise future ones.
 _Avoid_: return, growth rate, expected return
+_Malay_: senario dividen
+_Avoid in Malay_: pulangan, kadar pertumbuhan, pulangan dijangka
 
 **Benchmark**:
 A figure published by a named public institution, with its source and date, that an insight is compared with. A figure the user sets themselves is never a benchmark.
