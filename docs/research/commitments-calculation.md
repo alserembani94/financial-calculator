@@ -25,7 +25,7 @@ Status labels (as in [commitments.md](commitments.md#commitments-how-malaysian-l
 * **Which income you divide by matters as much.** On RM5,000 gross, the same RM1,588.16 of commitments is 31.76% of gross, 32.48% of "after tax only" and 37.21% of take-home (December 2026 rules). BNM's method is the take-home one.
 * **Variable income is discounted, not ignored.** BNM's 2012 guidelines told banks to check how stable overtime, allowances, commission and bonuses are, to look at a longer track record, and to leave out one-off windfalls [C2]. The percentages often quoted (50% to 80% of commission or rent) are reported lender practice, not BNM figures [C15].
 * **There's no BNM DSR limit and no BNM minimum NDI.** BNM's analysis treats DSR above 60% as high, and found that borrowers with DSR above 60% **and** NDI under RM1,000 a month were more at risk. It says lenders' minimum NDI levels "vary across institutions" [C6]. Both 60% and RM1,000 are BNM analysis with a date, so they can be benchmarks. Lender DSR ceilings (60% to 70% or more) are lender practice.
-* **A public body does publish a 30% to 40% range.** PIDM's financial-literacy page calls a DSR of 30% to 40% "advisable" [C10]. That's a named public body, but it's phrased as advice, not analysis. Whether it can be a benchmark is a question for the owner (§9, Q3).
+* **A public body does publish a 30% to 40% range.** PIDM's financial-literacy page calls a DSR of 30% to 40% "advisable" [C10]. That's a named public body, but it's phrased as advice, not analysis. **Owner decision, 2026-12-07:** it can be a benchmark, as long as the copy makes clear that "advisable" is PIDM's word, not Petawang's (§9, Q3).
 * **AKPK doesn't publish a formula.** Its counsellors build a budget of income and living costs, and the Debt Management Programme (DMP) instalment is what's left over, agreed with lenders [C20]. AKPK's 2023–2024 report says DMP participants' average DSR fell from about 84% to 40% [C21]. That's a statistic, not a target.
 * **Living-cost figures exist from named public bodies.** EPF's Belanjawanku 2024/2025 (single person, Klang Valley: RM1,970 by public transport, RM2,800 with a car) [C23]; DOSM's PAKW indicator (2024, by location and household) [C26]; DOSM's Household Expenditure Survey 2024 (mean RM5,566 a month per household) [C24]; BNM's 2016 living wage for Kuala Lumpur (RM2,700 for a single adult) [C25]. Each has a different purpose and year; none is a lender rule.
 * **"NDI" means two different things.** For BNM and lenders, NDI is net income minus loan repayments [C6]. The Ministry of Economy's proposed aid measure, also called NDI, is income after statutory deductions and zakat minus a reasonable living cost (PAKW) [C27]. The second is a **proposal**.
@@ -153,7 +153,7 @@ AKPK's statistic is the only AKPK figure that ties to DSR. It describes what hap
 | BNM living wage, Kuala Lumpur | Single adult RM2,700; couple RM4,500; couple with two children RM6,500 | BNM Annual Report 2017 box (published March 2018), 2016 data, "provisional" | Analysis | Named and dated, but based on 2016 prices and never updated. No newer BNM figure found | [C25] | High |
 | BNM NDI line | RM1,000 a month | BNM FSR 1H 2024 | Analysis | Yes | [C6] | High |
 | BNM DSR line | 60% | BNM FSR (several editions) | Analysis | Yes | [C6] | High |
-| PIDM DSR range | 30% to 40% "advisable" | PIDM finlit page (date not seen; related article 2022) | Public-body guidance | Owner decision (§9, Q3) | [C10] | Medium |
+| PIDM DSR range | 30% to 40% "advisable" | PIDM finlit page (date not seen; related article 2022) | Public-body guidance | Benchmark (owner decision 2026-12-07; copy rule in §9, Q3) | [C10] | Medium |
 | Lender DSR ceilings | 60% to 70%, or 75% to 80% for higher earners | Lenders, intermediaries | Lender practice | **No.** Mention only | [C12, C13, C15] | Medium |
 | Lender minimum NDI | RM1,000 to RM1,500 (reported) | Intermediaries | Lender practice | **No** | [C15] | Low |
 | Card at 5% of limit | 5% | Intermediaries | Lender practice | **No** | [C15] | Low |
@@ -293,7 +293,7 @@ Builds on [commitments.md §12.1](commitments.md#121-what-a-person-could-enter-p
 
 * **Fine:** "Your commitments are 37.21% of your take-home." "BNM's analysis treats above 60% as highly leveraged (FSR, date)." "Your NDI is RM2,680.04. BNM's analysis found borrowers with NDI under RM1,000 and DSR over 60% more at risk (FSR 1H 2024)." "Counted as 5% of the card limit, which some lenders are reported to use, the figure would be 45.41%." "EPF's Belanjawanku 2024/2025 puts a single person's budget in the Klang Valley at about RM1,970 a month." Showing several counting methods side by side.
 * **Over the line:** "headroom" or "you could borrow up to RM X more"; "you're likely (or unlikely) to be approved"; which lender counts cards the "best" way; "keep your DSR under 40%"; which debt to clear first; "lower your card limit to improve your DSR" (that's a plan).
-* **Benchmarks:** BNM's 60% DSR and RM1,000 NDI (Analysis, dated) can drive a signal. Belanjawanku, PAKW and the living wage can be shown as reference figures with source and date. Lender ceilings, minimum NDI, the 5%-of-limit method and the variable-income haircuts are lender practice: mention only. PIDM's 30% to 40% is an open question (§9, Q3).
+* **Benchmarks:** BNM's 60% DSR and RM1,000 NDI (Analysis, dated) can drive a signal. Belanjawanku, PAKW and the living wage can be shown as reference figures with source and date. Lender ceilings, minimum NDI, the 5%-of-limit method and the variable-income haircuts are lender practice: mention only. PIDM's 30% to 40% can be a benchmark, with the copy rule in §9, Q3.
 * **Not law yet:** the Ministry's NDI-for-aid measure is a proposal. Budget 2027 items stay information only (commitments.md).
 
 ---
@@ -302,7 +302,12 @@ Builds on [commitments.md §12.1](commitments.md#121-what-a-person-could-enter-p
 
 1. **Card method.** Default to the minimum payment (BNM's 5% rule, and what CIMB says banks read from CCRIS), and show 5% of the limit as an alternative labelled "reported lender practice"? Or show only the minimum payment?
 2. **Income basis.** Confirm take-home as the DSR denominator. With zakat through payroll, take-home already includes the PCB offset; zakat paid directly isn't a statutory deduction (BNM's wording). The Ministry's proposed NDI does deduct zakat. Which way for Petawang?
-3. **PIDM's 30% to 40%.** PIDM is a named public body and the page is dated, but it says "advisable", which is advice wording, and it isn't analysis. Treat it as a benchmark, as information only, or not at all?
+3. **PIDM's 30% to 40%.** *Decided 2026-12-07: a benchmark.* PIDM is a named public body, but "advisable" is advice wording, so the copy has to keep it PIDM's:
+   * Name PIDM and say what it is, quote "advisable" in quotation marks, and give the source and date. For example: "PIDM, Malaysia's deposit insurer, calls a DSR of 30% to 40% "advisable" (PIDM, *What Is Debt Service Ratio*)."
+   * Never put it in Petawang's voice: not "keep your DSR under 40%", "you should", "healthy", "safe" or "too high".
+   * Say what it is not: it isn't a BNM rule or a lending limit, and lenders set their own.
+   * Show it beside BNM's 60% analysis figure, not instead of it.
+   * The date of PIDM's page wasn't seen; confirm it when the page is opened by hand (Q8).
 4. **Living-cost comparison.** Show NDI next to Belanjawanku 2024/2025 (EPF) or PAKW (DOSM)? Belanjawanku is per city and household type with 2024 prices; PAKW is by location and household but its figures were only seen in news. Either is a named public body, but comparing NDI with a living-cost figure edges towards "can you afford it", which is close to a personal verdict.
 5. **Which "NDI".** Use BNM's meaning (net income − commitments) for the measure and avoid the Ministry's meaning, or name them differently?
 6. **Joint loans and guarantees.** Show both full and share for joint loans? List guarantees without adding them?

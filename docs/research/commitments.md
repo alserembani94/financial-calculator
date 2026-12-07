@@ -380,7 +380,7 @@ This is a rule about how much can be **deducted** from pay, not a lending rule, 
 | The "60%" | BNM's analysis treats DSR above 60% as highly leveraged; after 2012 lenders were "observed to adopt a DSR limit of 60% or lower" for borrowers earning under RM3,000 a month | BNM analysis and observation of lender practice, **not a rule** | [S61, S68] | Medium |
 | Net disposable income (NDI) | Net income less loan repayments. BNM found borrowers with **NDI of RM1,000 or less** were more likely to fall into distress within 12 months; banks' minimum NDI levels vary | BNM analysis | [S61] | High |
 | Medians | Median DSR on outstanding household loans **33%** (FSR 2H 2025); 41% for loans newly approved in 2024 | BNM / parliamentary reply | [S62, S68] | High |
-| Rules of thumb | "Keep DSR under 30–40%" is folk wisdom or lender practice, not a BNM or AKPK rule (already found in the advice-line report) | Lender practice | [S68] | n/a |
+| Rules of thumb | "Keep DSR under 30–40%" isn't a BNM or AKPK rule (advice-line report). PIDM does publish 30% to 40% as "advisable"; the owner decided on 2026-12-07 that it can be a benchmark if the copy keeps "advisable" as PIDM's word ([commitments-calculation.md §9, Q3](commitments-calculation.md#9-open-questions-for-the-owner)) | Public-body guidance | [S68] | Medium |
 
 **Worked example:** net income RM4,000.00 a month; commitments: the housing loan above (RM1,819.40) and PTPTN (RM178.13) = RM1,997.53. DSR = 1,997.53 ÷ 4,000.00 = 0.49938 → **49.94%**. NDI = 4,000.00 − 1,997.53 = **RM2,002.47**.
 
@@ -460,7 +460,7 @@ All money in sen, integers, and formatted with `formatRinggit` (CLAUDE.md). Roun
 
 * **Fine:** "Your instalments are 49.94% of your take-home." "BNM's analysis treats a DSR above 60% as highly leveraged (FSR, date)." "A 3% flat rate over 9 years costs about the same as 5.5% a year on the reducing balance (BNM)." "Under the Employment Act 1955, deductions can't exceed 50% of wages." Explaining what AKPK and FMOS are.
 * **Over the line:** which debt to pay first; whether to refinance, consolidate, settle early or join AKPK; "you can afford another loan"; naming or ranking lenders or cards; "you will (or won't) be approved".
-* **Benchmarks:** only BNM's published figures can be signals: the 60% DSR high-leverage marker and the RM1,000 NDI finding (both BNM analysis, with source and date). The 30–40% DSR "rule", lender DSR limits and the 60% "observed lender practice" can be mentioned as practice but must not drive a signal (CLAUDE.md).
+* **Benchmarks:** only BNM's published figures can be signals: the 60% DSR high-leverage marker and the RM1,000 NDI finding (both BNM analysis, with source and date). PIDM's 30% to 40% "advisable" range is also a benchmark (owner decision 2026-12-07; copy rule in [commitments-calculation.md §9, Q3](commitments-calculation.md#9-open-questions-for-the-owner)). Other 30–40% "rules", lender DSR limits and the 60% "observed lender practice" can be mentioned as practice but must not drive a signal (CLAUDE.md).
 * **Not law yet:** Budget 2027 PTPTN and stamp-duty measures can be shown as information, labelled as proposals. The 1 January 2027 BNM personal-financing rules are issued policy with a fixed date; they can be described with that date.
 
 ---
