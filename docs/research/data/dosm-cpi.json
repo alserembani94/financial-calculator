@@ -1,0 +1,33 @@
+{
+  "$comment": "DOSM headline CPI, Malaysia: annual inflation (calendar-year average index against the previous year's), base 2010=100, as published to one decimal place. Used to deflate projections to today's money. Rates are percentages as DOSM states them, not money. Researched 2026-12-07; see docs/research/dosm-cpi-average.md for sources, confidence and method.",
+  "source": "Department of Statistics Malaysia (DOSM), Consumer Price Index, Malaysia",
+  "series": "headline CPI, annual change",
+  "baseYear": "2010=100",
+  "researched": "2026-12-07",
+  "annualInflationPercent": {
+    "2016": { "rate": 2.1, "confidence": "medium", "source": "DOSM CPI December 2016 release, as reported by The Edge; MOF Economic Report statistical table" },
+    "2017": { "rate": 3.7, "confidence": "medium", "source": "DOSM CPI December 2017 release (24 Jan 2018), as reported by The Sun and The Edge" },
+    "2018": { "rate": 1.0, "confidence": "high", "source": "DOSM CPI December 2018 release" },
+    "2019": { "rate": 0.7, "confidence": "high", "source": "DOSM CPI December 2019 release" },
+    "2020": { "rate": -1.2, "confidence": "high", "source": "DOSM CPI December 2020 release (22 Jan 2021), as reported by Malay Mail; restated in DOSM CPI December 2021 release" },
+    "2021": { "rate": 2.5, "confidence": "high", "source": "DOSM CPI December 2021 release" },
+    "2022": { "rate": 3.3, "confidence": "high", "source": "DOSM Analysis of Annual CPI, Malaysia, 2023" },
+    "2023": { "rate": 2.5, "index": 130.4, "confidence": "high", "source": "DOSM Analysis of Annual CPI, Malaysia, 2023" },
+    "2024": { "rate": 1.8, "index": 132.8, "confidence": "high", "source": "DOSM Analysis of Annual CPI, Malaysia, 2024 (29 Apr 2025)" },
+    "2025": { "rate": 1.4, "index": 134.6, "confidence": "high", "source": "DOSM Analysis of Annual CPI, Malaysia, 2025 (29 Apr 2026)" }
+  },
+  "tenYearAverage": {
+    "from": 2016,
+    "to": 2025,
+    "method": "geometric",
+    "formula": "(product of (1 + rate/100))^(1/10) - 1",
+    "ratePercent": 1.771,
+    "displayPercent": 1.8,
+    "arithmeticPercentForReference": 1.78,
+    "citation": "DOSM, Consumer Price Index, Malaysia; 10-year compound average 2016-2025; latest annual figure published 29 Apr 2026"
+  },
+  "publication": {
+    "firstFullYearFigure": "DOSM CPI December release, about the third week of January",
+    "annualAnalysis": "DOSM Analysis of Annual Consumer Price Index, Malaysia, late April"
+  }
+}
