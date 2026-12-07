@@ -124,6 +124,53 @@ No shaming, no cheerleading and no softening that hides the fact. Point to publi
 | you could see, compare | you should, we recommend, best | Education, not advice (ADR-0001) |
 | | financial freedom, passive income, hustle, get rich | Hype that sells a lifestyle |
 
+### Malay voice
+
+The rules above apply to the Malay pages too. This section lists only what differs in Malay. The Malay terms themselves, and the words to avoid, are in `CONTEXT.md` (`_Malay_`, `_Avoid in Malay_`). Settled with the owner on "What are the Malay voice rules?" (#80), 7 December 2026. The Malay examples below are drafts for the owner's line-by-line review.
+
+**Rules**
+- **Address:** "anda", which is polite and neutral. Leave it out where the sentence reads naturally without it: "Lihat pecahan gaji", not "Lihat pecahan gaji anda". Never "awak" or "kamu".
+- **Register:** standard Malay spelling (Dewan Bahasa dan Pustaka). No English words in a Malay sentence. Loanwords are spelled as the publishers spell them: caruman, insurans, dividen, rebat. Names, acronyms and Act titles stay as published.
+- **Scheme names:** Malay name first, then the Malay acronym: "Kumpulan Wang Simpanan Pekerja (KWSP)". Where a sentence introduces the schemes, the English acronym can follow: "(KWSP, atau EPF)". Never in titles. After the first mention, use only the Malay acronym. LHDN in sentences; a source note may show "LHDN (HASiL)".
+- **Buttons:** the plain imperative, saying what happens: "Lihat pecahan gaji", "Kosongkan butiran yang disimpan".
+- **Errors:** an instruction starts with "Sila", as English starts with "Please", and never blames the reader.
+- **Money and numbers:** the same format as English: "RM 4,305.35" with a no-break space, and "11%".
+- **Tagline:** "Peta wang anda." The Malay about text doesn't explain the name, because a Malay reader doesn't need "(peta wang, money map)".
+
+**Words**
+
+| Use | Avoid |
+|---|---|
+| anggaran, lebih kurang, jika | tepat, dijamin, pasti |
+| penanda aras, diterbitkan oleh | piawai, petua, sasaran |
+| isyarat | skor, penarafan, gred |
+| unjuran, senario | ramalan, matlamat |
+| komitmen | hutang, liabiliti |
+| anda boleh lihat, bandingkan | anda patut, kami syorkan, terbaik |
+| | kebebasan kewangan, pendapatan pasif, cepat kaya |
+
+**Examples** (drafts)
+
+- **A measure, do:** "Nisbah khidmat hutang anda ialah 64%. Analisis Bank Negara Malaysia menganggap melebihi 60% sebagai berleveraj tinggi (Sumber: BNM, Laporan Kestabilan Kewangan)."
+- **A measure, don't:** "Anda terlebih berhutang." "Kewangan anda tidak sihat."
+- **A signal, do:** "Melebihi penanda 60% leveraj tinggi BNM". "Di bawah Simpanan Asas KWSP untuk umur 30".
+- **A signal, don't:** "Teruk", "Lemah", "Bahaya", "Sihat", "Di landasan", "Syabas".
+- **A projection:** "Jika gaji dan caruman anda kekal seperti sekarang, simpanan persaraan KWSP anda pada umur 60 lebih kurang RM 310,000 hingga RM 420,000 dalam nilai wang hari ini."
+- **News that isn't good, do:** "Unjuran simpanan persaraan KWSP anda pada umur 60 di bawah Simpanan Asas KWSP untuk umur itu. KWSP menggunakan Simpanan Asas sebagai jumlah yang menyokong persaraan asas. KWSP menerangkan cara ia ditetapkan di halaman kecukupan pendapatan persaraannya."
+- **News that isn't good, don't:** "Anda ketinggalan." "Anda perlu menyimpan lebih." "Jangan risau!"
+- **Sources:** "Sumber: KWSP, Simpanan Asas 2026, disemak 6 November 2026." "Menggunakan peraturan tahun 2026." "Dicadangkan dalam Belanjawan 2027, belum menjadi undang-undang. Tidak digunakan dalam pecahan ini."
+
+Unverified terms in these drafts (publisher sites were blocked during research, #76): BNM's Malay title for the Financial Stability Review and its term for debt service ratio, and KWSP's "Simpanan Asas". Check them before they go on a page.
+
+**Standard wording in Malay** (drafts; on the lawyer's list with the English)
+
+- **Penafian kaki halaman** (setiap halaman):
+  > Petawang memberikan anggaran berdasarkan peraturan dan penanda aras awam, untuk membantu anda memahami wang anda. Ia bukan nasihat kewangan, dan ia hanya tahu apa yang anda masukkan. Semak angka penting dengan sumber rasmi.
+- **Baris privasi** (di sebelah setiap input):
+  > Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-mana.
+- **Di sebelah unjuran:**
+  > Ini anggaran, bukan ramalan. Ia menggunakan andaian yang ditunjukkan, dan hasil sebenar akan berbeza.
+
 ## Standard wording
 
 **Footer disclaimer** (every page):
@@ -141,12 +188,12 @@ A Malaysian lawyer should confirm these before launch (see the questions in `doc
 
 Agreed with the owner, following the scope stages in the brief. The first iteration builds Salary and Your map.
 
-| Section | What it holds |
-|---|---|
-| Salary | Breakdown and take-home |
-| Commitments | Repayments and the debt service ratio |
-| Savings and investments | Balances, contributions and projections |
-| Your map | All the measures and their signals in one place, with no overall rating |
+| Section | Malay | What it holds |
+|---|---|---|
+| Salary | Gaji | Breakdown and take-home |
+| Commitments | Komitmen | Repayments and the debt service ratio |
+| Savings and investments | Simpanan dan pelaburan | Balances, contributions and projections |
+| Your map | Peta anda | All the measures and their signals in one place, with no overall rating |
 
 Education pages (`/epf`, `/socso`, `/eis`, `/pcb`) aren't sections. Each explains one scheme from its published rules, and they're reached from the footer's "How each deduction works" line and from each other, never from a navigation bar.
 
