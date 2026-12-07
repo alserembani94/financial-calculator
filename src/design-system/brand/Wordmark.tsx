@@ -1,3 +1,8 @@
+import {
+	Link as RACLink,
+	type LinkProps as RACLinkProps,
+} from "react-aria-components";
+import { focusRing } from "../lib/styles";
 import { tv } from "../lib/tv";
 import { Mark } from "./Mark";
 
@@ -16,6 +21,16 @@ const wordmark = tv({
 	defaultVariants: { size: "medium" },
 });
 
+/**
+ * The logo as a link: no underline or colour change, only the focus ring. At least 44px tall,
+ * as every target is: the height of the header's buttons, so a row it shares with them doesn't
+ * grow. On a row of its own (a narrow screen with large text) it adds a little height.
+ */
+const wordmarkLink = tv({
+	extend: focusRing,
+	base: "inline-flex min-h-11 cursor-pointer items-center rounded-chip",
+});
+
 const markSize = { small: "small", medium: "medium", large: "large" } as const;
 
 export interface WordmarkProps {
@@ -30,6 +45,13 @@ export interface WordmarkProps {
 	size?: "small" | "medium" | "large";
 	/** Pass on to the mark: one soft ping on first appearance. See `Mark`. @default false */
 	ping?: boolean;
+	/**
+	 * Makes the logo a link to this address, named by the word ("petawang"). In the page header
+	 * it's the homepage, `/`, on every page.
+	 */
+	href?: string;
+	/** With `href`: passed on to the router, as on `Link` (e.g. `{ reloadDocument: true }`). */
+	routerOptions?: RACLinkProps["routerOptions"];
 	/** Adds to the outer element's styles. */
 	className?: string;
 }
@@ -44,22 +66,35 @@ export interface WordmarkProps {
  *
  * **Default variant:** `medium`.
  *
- * **Good:** `<Wordmark />` in the top bar.
+ * **Good:** `<Wordmark href="/" />` in the top bar.
  *
  * **Bad:** `<span className="font-sans font-bold">Petawang</span>` as a logo.
  *
- * **States:** none.
+ * **States:** none, or with `href` a link's: keyboard focus (`data-focus-visible`) draws the
+ * 2px focus ring around the logo.
  */
 export function Wordmark({
 	size = "medium",
 	ping = false,
+	href,
+	routerOptions,
 	className,
 }: WordmarkProps) {
 	const s = wordmark({ size });
-	return (
-		<span className={s.root({ class: className })}>
+	const logo = (
+		<span className={s.root({ class: href ? undefined : className })}>
 			<Mark size={markSize[size]} ping={ping} />
 			<span className={s.word()}>petawang</span>
 		</span>
+	);
+	if (!href) return logo;
+	return (
+		<RACLink
+			href={href}
+			routerOptions={routerOptions}
+			className={wordmarkLink({ class: className })}
+		>
+			{logo}
+		</RACLink>
 	);
 }

@@ -13,6 +13,16 @@ describe("brand", () => {
 		expect(screen.queryByRole("img")).not.toBeInTheDocument();
 	});
 
+	it("is a link named by the word when given an address, and plain text without one", () => {
+		const { unmount } = renderInApp(<Wordmark href="/" />);
+		expect(
+			screen.getByRole("link", { name: "petawang" }).getAttribute("href"),
+		).toBe("/");
+		unmount();
+		renderInApp(<Wordmark />);
+		expect(screen.queryByRole("link")).not.toBeInTheDocument();
+	});
+
 	it("names a standalone mark when given a label", () => {
 		renderInApp(<Mark label="Petawang" />);
 		expect(screen.getByRole("img", { name: "Petawang" })).toBeInTheDocument();
@@ -29,6 +39,7 @@ describe("brand", () => {
 		const { container } = renderInApp(
 			<header>
 				<Wordmark size="large" />
+				<Wordmark href="/" />
 				<Mark size="small" label="Petawang" />
 				<ContourLines />
 			</header>,

@@ -152,7 +152,9 @@ export function SalaryScreen() {
 				{/* gap-x-3 and Edit details' px-4 keep the wordmark and both buttons on one row from 360px
 				    (PM22-1); at 320px they wrap, as Edit details alone did before #22. */}
 				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
-					<Wordmark ping />
+					{/* Replace, not push: from this page, the logo is a link to the page itself (/ redirects
+					    here), so it mustn't leave an entry that Back returns to the same page from. */}
+					<Wordmark href="/" routerOptions={{ replace: true }} ping />
 					<div className="flex flex-wrap items-center justify-end gap-2">
 						{showHeaderButton ? (
 							<Button

@@ -1049,6 +1049,13 @@ function BrandShowcase() {
 						<Wordmark />
 						<Wordmark size="small" />
 					</div>
+					<div className="flex flex-col gap-2">
+						<Wordmark href="/" />
+						<p className="text-caption text-content-secondary">
+							With href (the page header): a link to the homepage. Tab to it to
+							see its focus ring.
+						</p>
+					</div>
 					<div className="flex flex-wrap items-end gap-6">
 						<Mark size="xlarge" />
 						<Mark size="large" />
