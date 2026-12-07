@@ -1,0 +1,210 @@
+// The retirement projection's data (#86; spec #85 "What is projected" and "Data upkeep"):
+// EPF's dividend record (#58), DOSM's CPI (#59) and EPF's Basic Savings at 60 (#60), each with
+// the fields the yearly upkeep reads (#70). The scenarios and the inflation rate are worked out
+// from the yearly figures, so a changed figure changes them.
+
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { loadRules, notLaw, pickNotLaw, proposalsAmong } from "../answer-files";
+import cpi from "../docs/research/data/dosm-cpi.json";
+import basic from "../docs/research/data/epf-basic-savings-at-60.json";
+import dividends from "../docs/research/data/epf-dividends.json";
+import {
+	ADEQUATE_AT_60,
+	BASIC_SAVINGS_AT_60,
+	basicSavingsFor,
+	compoundAverage,
+	DIVIDEND_SCENARIOS,
+	ENHANCED_AT_60,
+	INFLATION_BP,
+	scenarios,
+} from "../src/projection/data";
+import { rm } from "./calculator";
+
+const dataDir = fileURLToPath(
+	new URL("../docs/research/data/", import.meta.url),
+);
+const FILES = [
+	["epf-dividends.json", dividends],
+	["dosm-cpi.json", cpi],
+	["epf-basic-savings-at-60.json", basic],
+] as const;
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const isDay = (value: unknown) =>
+	typeof value === "string" &&
+	DAY.test(value) &&
+	new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
+const yearsOf = ({ from, to }: { from: number; to: number }) =>
+	Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
+
+describe("the projection's data files", () => {
+	it.each(
+		FILES,
+	)("%s names its source, the years it covers, the day it was checked and when new data is due", (_, data) => {
+		expect(data.source).toEqual({
+			publisher: expect.stringMatching(/^(EPF|DOSM)$/),
+			title: expect.stringMatching(/\S/),
+			url: expect.stringMatching(/^https:\/\/www\.(kwsp|dosm)\.gov\.my\//),
+		});
+		expect(data.coversYears, "coversYears").toEqual({
+			from: expect.any(Number),
+			to: expect.any(Number),
+		});
+		const { from, to } = data.coversYears;
+		expect(Number.isInteger(from) && Number.isInteger(to)).toBe(true);
+		expect(to).toBeGreaterThanOrEqual(from);
+		expect(isDay(data.checkedOn), "checkedOn").toBe(true);
+		expect(isDay(data.nextExpected), "nextExpected").toBe(true);
+		expect(data.nextExpected > data.checkedOn).toBe(true);
+	});
+
+	it("the dividend record and CPI cover the same 10 years, 2016 to 2025, and roll together (#70)", () => {
+		expect(dividends.coversYears).toEqual({ from: 2016, to: 2025 });
+		expect(cpi.coversYears).toEqual({ from: 2016, to: 2025 });
+	});
+
+	// A file may hold a year past its window, as CPI 2026 will from late January until the 2026
+	// dividend is out in March (#70); the helper reads only the covered years.
+	it("has a conventional rate for every covered year, a Syariah rate from 2017, and a CPI rate for every covered year", () => {
+		const years: Record<
+			string,
+			{ conventional?: number; syariah?: number | null } | undefined
+		> = dividends.years;
+		for (const year of yearsOf(dividends.coversYears)) {
+			expect(typeof years[year]?.conventional, year).toBe("number");
+			expect(years[year]?.syariah === null, year).toBe(year === "2016");
+		}
+		const rates: Record<string, { rate?: number } | undefined> =
+			cpi.annualInflationPercent;
+		for (const year of yearsOf(cpi.coversYears))
+			expect(typeof rates[year]?.rate, year).toBe("number");
+	});
+
+	// Basic Savings has no rolling window and the helper doesn't filter it, so its years are
+	// exactly the ones it covers.
+	it("has Basic Savings at 60 for every covered calendar year, and no other", () => {
+		expect(Object.keys(basic.basicByYearRM)).toEqual(
+			yearsOf(basic.coversYears),
+		);
+	});
+
+	it("isn't read by /rules.json, which holds law only", async () => {
+		const { files } = await loadRules();
+		for (const [file] of FILES)
+			expect(files).not.toContain(join(dataDir, file));
+	});
+
+	// SEC86-1, for the owner: the law-only bundle guard judges these files whole, and passes them.
+	// Basic Savings 2027 to 2030 is EPF's published benchmark schedule (MOF-approved), not a
+	// proposal; the projection uses each year's figure only in its own year (basicSavingsFor).
+	// The guard would flag the schedule under ?pick=, so src/projection/data.ts imports whole files.
+	it("passes the law-only bundle guard as whole files; a pick of the Basic Savings schedule wouldn't", () => {
+		for (const [file, data] of FILES)
+			expect(notLaw(file, data), file).toBeNull();
+		expect(proposalsAmong(FILES.map(([file]) => join(dataDir, file)))).toEqual(
+			[],
+		);
+		expect(pickNotLaw(basic, "basicByYearRM")).not.toBeNull();
+	});
+});
+
+describe("what the projection reads from them", () => {
+	it("conventional, 2016 to 2025: lowest 5.20%, median 5.90% (between 5.70% and 6.10%), highest 6.90%", () => {
+		expect(DIVIDEND_SCENARIOS.conventional).toEqual({
+			lowest: 520,
+			median: 590,
+			highest: 690,
+		});
+	});
+
+	it("Syariah, 2017 to 2025 (nine years): lowest 4.75%, median 5.65%, highest 6.40%", () => {
+		expect(DIVIDEND_SCENARIOS.syariah).toEqual({
+			lowest: 475,
+			median: 565,
+			highest: 640,
+		});
+	});
+
+	it("inflation is the compound average of 2016 to 2025: 1.77%", () => {
+		expect(INFLATION_BP).toBe(177);
+	});
+
+	it("ignores a year outside the covered years", () => {
+		const extreme = { conventional: 9.99, syariah: 0.01 };
+		const record = { ...dividends.years, 2026: extreme, 2015: extreme };
+		for (const savings of ["conventional", "syariah"] as const)
+			expect(scenarios(record, savings, dividends.coversYears)).toEqual(
+				DIVIDEND_SCENARIOS[savings],
+			);
+		expect(
+			compoundAverage(
+				{ ...cpi.annualInflationPercent, 2026: { rate: 9.9 } },
+				cpi.coversYears,
+			),
+		).toBe(INFLATION_BP);
+	});
+
+	it("rounds an even count's median half up to a whole basis point: 5.75% and 6.10% give 593", () => {
+		const record = {
+			2026: { conventional: 5.75 },
+			2027: { conventional: 6.1 },
+		};
+		expect(
+			scenarios(record, "conventional", { from: 2026, to: 2027 }).median,
+		).toBe(593);
+	});
+
+	it("turns a rate into basis points to the nearest: 4.35% is 435, though 4.35 × 100 is 434.99…", () => {
+		expect(
+			scenarios({ 2026: { syariah: 4.35 } }, "syariah", {
+				from: 2026,
+				to: 2026,
+			}),
+		).toEqual({ lowest: 435, median: 435, highest: 435 });
+	});
+
+	it("rounds the compound average to the nearest basis point: 1% and 2% give 150 (149.88)", () => {
+		expect(
+			compoundAverage(
+				{ 2026: { rate: 1 }, 2027: { rate: 2 } },
+				{ from: 2026, to: 2027 },
+			),
+		).toBe(150);
+	});
+
+	it("Basic Savings at 60 is RM270,000 in 2026, rising RM30,000 a year to RM390,000 in 2030", () => {
+		expect(BASIC_SAVINGS_AT_60).toEqual({
+			2026: rm(270_000),
+			2027: rm(300_000),
+			2028: rm(330_000),
+			2029: rm(360_000),
+			2030: rm(390_000),
+		});
+	});
+
+	it("gives each year its own Basic Savings figure, and after 2030 the latest published one, labelled", () => {
+		expect(basicSavingsFor(2026)).toEqual({
+			amount: rm(270_000),
+			year: 2026,
+			latestPublished: false,
+		});
+		expect(basicSavingsFor(2030)).toEqual({
+			amount: rm(390_000),
+			year: 2030,
+			latestPublished: false,
+		});
+		expect(basicSavingsFor(2041)).toEqual({
+			amount: rm(390_000),
+			year: 2030,
+			latestPublished: true,
+		});
+		expect(() => basicSavingsFor(2025)).toThrow(/2025/);
+	});
+
+	it("Adequate is RM650,000 and Enhanced RM1,300,000", () => {
+		expect(ADEQUATE_AT_60).toBe(rm(650_000));
+		expect(ENHANCED_AT_60).toBe(rm(1_300_000));
+	});
+});

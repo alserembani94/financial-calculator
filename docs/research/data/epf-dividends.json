@@ -1,0 +1,25 @@
+{
+  "scheme": "EPF (KWSP)",
+  "what": "Dividend rates EPF declared for Simpanan Konvensional and Simpanan Shariah, in percent a year, by financial year. Past returns; used only for the projection's three dividend scenarios: the lowest, median and highest of the years in coversYears, worked out from these rates rather than stored here.",
+  "source": { "publisher": "EPF", "title": "Dividend rates, Simpanan Konvensional and Simpanan Shariah", "url": "https://www.kwsp.gov.my/en/others/resource-centre/dividend" },
+  "coversYears": { "from": 2016, "to": 2025 },
+  "checkedOn": "2026-12-07",
+  "nextExpected": "2027-03-07",
+  "nextExpectedNote": "The 2026 dividend. EPF declares each year's dividend the following year, between 10 Feb and 4 Mar across 2017-2026. coversYears moves to 2017-2026 together with dosm-cpi.json, once both are published (#70).",
+  "report": "../epf-dividend-record.md",
+  "accessNote": "kwsp.gov.my pages were read through search-engine indexed copies of KWSP's own URLs; kwsp.gov.my and the Wayback Machine could not be fetched directly from this session. Re-open the KWSP dividend page once before release.",
+  "years": {
+    "2016": { "conventional": 5.70, "syariah": null, "declared": "2017-02-18", "source": "https://www.kwsp.gov.my/-/epf-declares-5.70-per-cent-dividend-for-2016" },
+    "2017": { "conventional": 6.90, "syariah": 6.40, "declared": "2018-02-10", "source": "https://www.kwsp.gov.my/en/w/epf-declares-rm48-13-billion-dividend-payout-for-2017" },
+    "2018": { "conventional": 6.15, "syariah": 5.90, "declared": "2019-02-16", "source": "https://www.kwsp.gov.my/en/w/epf-gives-healthy-returns-amid-tough-investment-climate" },
+    "2019": { "conventional": 5.45, "syariah": 5.00, "declared": "2020-02-22", "source": "https://www.kwsp.gov.my/en/w/epf-delivers-solid-performance-in-light-of-challenging-2019" },
+    "2020": { "conventional": 5.20, "syariah": 4.90, "declared": "2021-02-27", "source": "https://www.kwsp.gov.my/en/w/epf-navigates-safely-through-pandemic-stricken-2020" },
+    "2021": { "conventional": 6.10, "syariah": 5.65, "declared": "2022-03-02", "source": "https://kwsp.gov.my/documents/d/guest/7-governance_28092022", "note": "Release date from press reprints of the EPF statement; no KWSP-hosted copy of the release found." },
+    "2022": { "conventional": 5.35, "syariah": 4.75, "declared": "2023-03-04", "source": "https://www.kwsp.gov.my/en/w/epf-delivers-competitive-returns-amid-tough-investment-climate-in-2022-reaffirms-focus-to-rebuild-members-savings-fn" },
+    "2023": { "conventional": 5.50, "syariah": 5.40, "declared": "2024-03", "source": "https://www.kwsp.gov.my/en/w/epf-sustains-solid-performance-with-5-50-percent-dividend-for-simpanan-konvensional-and-5-40-percent-for-simpanan-shariah-fn", "note": "Exact day (2 or 3 March 2024) not confirmed." },
+    "2024": { "conventional": 6.30, "syariah": 6.30, "declared": "2025-03-01", "source": "https://www.kwsp.gov.my/en/w/epf-declares-630-dividend-for-simpanan-konvensional-and-630-for-simpanan-shariah-fn" },
+    "2025": { "conventional": 6.15, "syariah": 6.15, "declared": "2026-02-28", "source": "https://www.kwsp.gov.my/en/w/news/epf-declares-6-15-dividend-for-simpanan-konvensional-and-6-15-for-simpanan-shariah" }
+  },
+  "syariahNote": "Simpanan Shariah began in 2017, so its record within coversYears has nine years, 2017-2025.",
+  "declarationTiming": "Declared the following year, between mid-February and early March (10 Feb to 4 Mar across 2017-2026). The 2026 dividend is expected around late Feb to early Mar 2027."
+}

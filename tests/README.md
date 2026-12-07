@@ -26,6 +26,7 @@ Money is whole sen throughout. `rm("4268.20")` turns ringgit into sen.
 | [zakat.test.ts](zakat.test.ts) | Nisab and deductions by year; PPZ test vectors; where zakat starts; information only, never changing take-home; zakat above tax not recoverable |
 | [breakdown.test.ts](breakdown.test.ts) | Take-home, employer cost and EPF total; opt-out = 2025; every worked figure in v1-baseline.md; the salary-negotiation findings |
 | [interface.test.ts](interface.test.ts) | The app's interface: gross salary, total deductions, reason codes, the LINDUNG 24 Jam share, the zakat working, `checkDetails` and the offered years |
+| [projection-data.test.ts](projection-data.test.ts) | The retirement projection's data files: source, years covered, checked and next-due dates; the dividend scenarios (conventional 5.20 / 5.90 / 6.90%, Syariah 4.75 / 5.65 / 6.40%) and inflation (1.77%) worked out from the covered years only, with rounding to whole basis points pinned by fixtures; Basic Savings at 60 by year (the latest published figure after 2030), Adequate and Enhanced; none read by `/rules.json`, and the law-only guard's verdict on each file |
 | [golden.test.ts](golden.test.ts) | 4,169 cases from the research script itself, every output to the sen |
 
 ## The golden cases

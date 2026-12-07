@@ -26,6 +26,16 @@ Last updated: 2026-11-06. **Research only: the owner has asked not to start buil
 
 [commitment-types.md](commitment-types.md): the catalogue of commitment types a person could add (proposed: 12 debt types that count in DSR and 8 other regular payments that don't), how BNM, the credit bureaus, AKPK and payslip rules classify them, the fields and calculation each type needs, a proposed v1 set, and a data model sketch.
 
+## Retirement projection (researched 2026-12-07)
+
+For Your map's EPF retirement savings at 60 (spec #85, ADR-0007). None of it is law, so none of it is in `/rules.json`. Each data file carries `source`, `coversYears`, `checkedOn` and `nextExpected` for the yearly upkeep (#70); [src/projection/data.ts](../../src/projection/data.ts) works the scenarios and the inflation rate out from the yearly figures.
+
+Research data holds published figures only. Anything derived from them (the scenarios, the ten-year average) is computed in code, not stored in the file, so a new year in the file is all an update needs and a test can't read an answer back.
+
+- [epf-dividend-record.md](epf-dividend-record.md), [data/epf-dividends.json](data/epf-dividends.json): EPF's dividends, conventional and Syariah, 2016 to 2025 (#58).
+- [dosm-cpi-average.md](dosm-cpi-average.md), [data/dosm-cpi.json](data/dosm-cpi.json): DOSM headline CPI, 2016 to 2025, and why the compound average (#59).
+- [epf-account-rules-for-projection.md](epf-account-rules-for-projection.md), [data/epf-basic-savings-at-60.json](data/epf-basic-savings-at-60.json): EPF's accounts from 55 to 60, and Basic Savings at 60 by calendar year with Adequate and Enhanced (#60). `data/epf-basic-savings-by-age.json` is a secondary-source by-age path, not the benchmark.
+
 ## Reports
 
 | Scheme | Report | Facts confirmed | Facts disproved | Data in `data/` |
