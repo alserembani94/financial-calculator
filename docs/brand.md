@@ -145,7 +145,7 @@ Agreed with the owner, following the scope stages in the brief. The first iterat
 |---|---|
 | Salary | Breakdown and take-home |
 | Commitments | Repayments and the debt service ratio |
-| Savings and investments | Balances, contributions and projections |
+| What you own | Savings, investments, property and vehicles: balances, contributions, projections, net worth and liquidity. Renamed from "Savings and investments" by the owner on 2026-12-07, so a car bought with cash has a home ([commitment-types §7a](research/commitment-types.md#7a-how-commitments-fit-with-the-other-sections-structure-agreed-in-discussion-2026-12-07)) |
 | Your map | All the measures and their signals in one place, with no overall rating |
 
 Education pages (`/epf`, `/socso`, `/eis`, `/pcb`) aren't sections. Each explains one scheme from its published rules, and they're reached from the footer's "How each deduction works" line and from each other, never from a navigation bar.
