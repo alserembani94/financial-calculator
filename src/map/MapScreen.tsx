@@ -13,6 +13,8 @@ import {
 	MoneyField,
 	ProjectionChart,
 	type ProjectionPoint,
+	Radio,
+	RadioGroup,
 	type Sen,
 	SourceNote,
 	Wordmark,
@@ -20,10 +22,12 @@ import {
 import {
 	ALL_COUNTED_FROM_AGE,
 	DATA_SOURCES,
+	DIVIDEND_YEARS,
 	LAST_PUBLISHED_BASIC_SAVINGS,
 	type Projected,
 	projection,
 	RETIREMENT_AGE,
+	type Savings,
 	type ScenarioName,
 } from "#/projection";
 import {
@@ -34,7 +38,7 @@ import {
 	SAVINGS_NOW_MAX,
 	type SavingsBand,
 	type SavingsNow,
-	saveSavingsNow,
+	saveMapParts,
 	today,
 } from "#/salary/storage";
 import { useErrorTiming, useSettled } from "#/salary/timing";
@@ -55,8 +59,7 @@ import {
 	WORKING,
 } from "./wording";
 
-/** Conventional only until the Syariah option (#90). */
-const SAVINGS = "conventional" as const;
+const SAVINGS_KINDS: readonly Savings[] = ["conventional", "syariah"];
 
 const ROUND_TO: Sen = 100_000;
 
@@ -98,11 +101,13 @@ function chartPoints({ scenarios, tiers }: Projected): ProjectionPoint[] {
 function savedDetails(loaded: Loaded): {
 	details: Details;
 	savingsNow: SavingsNow | null;
+	savingsType: Savings;
 } | null {
 	if (loaded.kind === "empty" || loaded.saved === null) return null;
-	const { salary, age, status, children, savingsNow } = loaded.saved;
+	const { salary, age, status, children, savingsNow, savingsType } =
+		loaded.saved;
 	const input = { salary, age, status, children };
-	return isComplete(input) ? { details: input, savingsNow } : null;
+	return isComplete(input) ? { details: input, savingsNow, savingsType } : null;
 }
 
 const okSavings = (value: Sen | null) =>
@@ -165,6 +170,7 @@ export function MapScreen() {
 					<Projection
 						details={details}
 						savedSavings={restored?.savingsNow ?? null}
+						savedType={restored?.savingsType ?? "conventional"}
 						year={year}
 					/>
 				)}
@@ -226,11 +232,14 @@ function SixtyOrOver({ from75 }: { from75: boolean }) {
 function Projection({
 	details,
 	savedSavings,
+	savedType,
 	year,
 }: {
 	details: Details;
 	/** The figure saved with the Details, if any (#89). */
 	savedSavings: SavingsNow | null;
+	/** The Option saved with the Details (#90). */
+	savedType: Savings;
 	year: number;
 }) {
 	const band = bandAt(details.age);
@@ -264,11 +273,14 @@ function Projection({
 	}
 	const edited = edits > 0;
 	useEffect(() => {
-		if (edited) saveSavingsNow(entry);
+		if (edited) saveMapParts({ savingsNow: entry });
 	}, [edited, entry]);
 
+	// The Option (#90): which dividend record the scenarios use. Saved as soon as it's chosen.
+	const [kind, setKind] = useState<Savings>(savedType);
+
 	const overLimit = !okSavings(savings) && timing.timing !== "hidden";
-	const result = projection(details, shown, { savings: SAVINGS, year });
+	const result = projection(details, shown, { savings: kind, year });
 	const from55 = band === "55-to-59";
 	// Entered before 55 and the age is now 55 to 59: the note stays until the figure is edited.
 	const turned55 =
@@ -321,6 +333,24 @@ function Projection({
 							title={FIELD.turned55}
 						/>
 					) : null}
+					<RadioGroup
+						label={FIELD.savings.label}
+						variant="segmented"
+						stackWhenNarrow
+						value={kind}
+						onChange={(value) => {
+							const chosen = value as Savings;
+							setKind(chosen);
+							saveMapParts({ savingsType: chosen });
+						}}
+						className="max-w-sm"
+					>
+						{SAVINGS_KINDS.map((k) => (
+							<Radio key={k} value={k}>
+								{FIELD.savings[k]}
+							</Radio>
+						))}
+					</RadioGroup>
 				</Card>
 			</section>
 			{result.reason === null ? (
@@ -329,7 +359,7 @@ function Projection({
 						result={result}
 						yearAt60={year + (RETIREMENT_AGE - details.age)}
 					/>
-					<Working result={result} salary={details.salary} />
+					<Working result={result} salary={details.salary} savings={kind} />
 				</>
 			) : (
 				<Card>
@@ -432,11 +462,21 @@ function PathChart({ result }: { result: Projected }) {
 	);
 }
 
-function Working({ result, salary }: { result: Projected; salary: Sen }) {
-	const { dividends, prices } = DATA_SOURCES;
+function Working({
+	result,
+	salary,
+	savings,
+}: {
+	result: Projected;
+	salary: Sen;
+	savings: Savings;
+}) {
+	const { prices } = DATA_SOURCES;
 	const { scenarios } = result;
+	// The years the chosen record's scenarios come from: Syariah savings began in 2017.
+	const dividendYears = DIVIDEND_YEARS[savings];
 	const notes = [
-		["dividends", WORKING.sources.dividends(dividends.coversYears)],
+		["dividends", WORKING.sources.dividends(savings, dividendYears)],
 		["basicSavings", WORKING.sources.basicSavings(result.tiers.basic.year)],
 		["prices", WORKING.sources.prices(prices.coversYears)],
 	] as const;
@@ -454,8 +494,8 @@ function Working({ result, salary }: { result: Projected; salary: Sen }) {
 								median: scenarios.median.dividend,
 								high: scenarios.high.dividend,
 							},
-							SAVINGS,
-							dividends.coversYears,
+							savings,
+							dividendYears,
 						)}
 					</li>
 					<li>{WORKING.halfYear}</li>

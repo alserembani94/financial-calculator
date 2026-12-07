@@ -859,9 +859,11 @@ describe("Remembered on this device (#89): saving", () => {
 				enteredOn: "2026-12-07",
 			}),
 		);
+		// A record saved before #90 gains the Option's default as it's saved again.
 		expect({ ...stored(), savingsNow: undefined }).toEqual({
 			...before,
 			savingsNow: undefined,
+			savingsType: "conventional",
 		});
 		expect(
 			screen.getByText("Entered 7 December 2026", { selector: "p" }),
@@ -1705,5 +1707,358 @@ describe("Getting there and back (W8)", () => {
 		await screen.findByRole("textbox", { name: "Monthly salary" });
 		expect(routeId(router)).toBe("/salary");
 		expect(document.title).toBe(entry("salary").title);
+	});
+});
+
+// The Syariah option (#90; spec #85 story 33; #64 W6 and W7). Every expected figure comes from
+// the independent golden script, docs/research/data/projection-golden.py: its `project()` for
+// each case below (the 30-year-old's Syariah case is in tests/fixtures/projection-golden.json).
+describe("Dividends for: conventional or Syariah savings (#90)", () => {
+	const option = () =>
+		screen.getByRole("radiogroup", { name: "Dividends for" });
+	const choice = (name: string) =>
+		within(option()).getByRole("radio", { name });
+	/** The working's list and source notes, as they read. */
+	const working = () => {
+		const button = screen.getByRole("button", {
+			name: "How this is worked out",
+		});
+		const panel = document.getElementById(
+			button.getAttribute("aria-controls") as string,
+		) as HTMLElement;
+		return {
+			items: within(panel)
+				.getAllByRole("listitem")
+				.map((li) => norm(li.textContent ?? "")),
+			notes: [...panel.querySelectorAll("p")].map((p) =>
+				norm(p.textContent ?? ""),
+			),
+		};
+	};
+	const CONVENTIONAL_DIVIDENDS =
+		"Dividends of 5.20%, 5.90% and 6.90%: the lowest, median and highest EPF declared for conventional savings from 2016 to 2025. Past dividends don't promise future ones.";
+	const SYARIAH_DIVIDENDS =
+		"Dividends of 4.75%, 5.65% and 6.40%: the lowest, median and highest EPF declared for Syariah savings from 2017 to 2025. Past dividends don't promise future ones.";
+	const CONVENTIONAL_NOTE =
+		"Source: EPF, Dividend rates, 2016 to 2025 (opens in a new tab). Checked 7 December 2026.";
+	const SYARIAH_NOTE =
+		"Source: EPF, Dividend rates for Syariah savings, 2017 to 2025 (opens in a new tab). Checked 7 December 2026.";
+	// The CPI's own years under either option, not the dividend record's (#85; QA90-1).
+	const PRICES =
+		"Prices rise 1.8% a year, the average of DOSM's consumer price index from 2016 to 2025. Today's ringgit takes that rise out.";
+	const OTHER_NOTES = [
+		"Source: EPF, Retirement Income Adequacy, 2026 (opens in a new tab). Checked 5 November 2026.",
+		"Source: DOSM, Consumer Price Index, 2016 to 2025 (opens in a new tab). Checked 7 December 2026.",
+	];
+
+	it("sits in the field card under the field, conventional by default", async () => {
+		saved();
+		const { container } = await visit("/map");
+		const section = screen.getByRole("region", {
+			name: "Your EPF retirement savings",
+		});
+		const group = within(section).getByRole("radiogroup", {
+			name: "Dividends for",
+		});
+		expect(
+			within(group)
+				.getAllByRole("radio")
+				.map((r) => [
+					r.closest("label")?.textContent,
+					(r as HTMLInputElement).checked,
+				]),
+		).toEqual([
+			["Conventional savings", true],
+			["Syariah savings", false],
+		]);
+		expect(
+			field("Akaun Persaraan now").compareDocumentPosition(group) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it.each([
+		[
+			"above in all three, both ways: 30 on RM5,000 with RM45,000",
+			{ salary: 500000, age: 30 },
+			"45000",
+			[
+				"About RM 691,000 to RM 952,000",
+				"Above EPF's Basic Savings at 60 in all three scenarios",
+				"text-signal-clear",
+			],
+			[
+				"About RM 637,000 to RM 865,000",
+				"Above EPF's Basic Savings at 60 in all three scenarios",
+				"text-signal-clear",
+			],
+		],
+		[
+			"above, then depending on dividends: 25 on RM2,000 with nothing yet",
+			{ salary: 200000, age: 25 },
+			"0",
+			[
+				"About RM 291,000 to RM 408,000",
+				"Above EPF's Basic Savings at 60 in all three scenarios",
+				"text-signal-clear",
+			],
+			[
+				"About RM 267,000 to RM 369,000",
+				"Above or below EPF's Basic Savings at 60, depending on dividends",
+				null,
+			],
+		],
+		[
+			"depending on dividends, then below: 40 on RM3,000 with RM20,000",
+			{ salary: 300000, age: 40 },
+			"20000",
+			[
+				"About RM 233,000 to RM 284,000",
+				"Above or below EPF's Basic Savings at 60, depending on dividends",
+				null,
+			],
+			[
+				"About RM 221,000 to RM 268,000",
+				"Below EPF's Basic Savings at 60 in all three scenarios",
+				"text-signal-concern",
+			],
+		],
+	])("switching both ways: %s", async (_, details, typed, conventional, syariah) => {
+		saved(details);
+		const { container } = await visit("/map");
+		const user = await enter("Akaun Persaraan now", typed);
+		await openWorking();
+		const expectShown = ([range, signal, tone]: (string | null)[]) => {
+			expect(figureText()).toBe(range);
+			expect(signalText()).toBe(signal);
+			for (const cls of ["text-signal-clear", "text-signal-concern"])
+				expect(container.querySelector(`.${cls}`) !== null, cls).toBe(
+					cls === tone,
+				);
+		};
+		const expectWorking = (dividends: string, note: string) => {
+			const { items, notes } = working();
+			expect(items[3]).toBe(dividends);
+			expect(items[5]).toBe(PRICES);
+			expect(items).toHaveLength(6);
+			expect(notes).toEqual([note, ...OTHER_NOTES]);
+		};
+		expectShown(conventional);
+		expectWorking(CONVENTIONAL_DIVIDENDS, CONVENTIONAL_NOTE);
+
+		await user.click(choice("Syariah savings"));
+		expect(choice("Syariah savings")).toBeChecked();
+		expectShown(syariah);
+		expectWorking(SYARIAH_DIVIDENDS, SYARIAH_NOTE);
+		expect(await axe(container)).toHaveNoViolations();
+
+		await user.click(choice("Conventional savings"));
+		expect(choice("Conventional savings")).toBeChecked();
+		expectShown(conventional);
+		expectWorking(CONVENTIONAL_DIVIDENDS, CONVENTIONAL_NOTE);
+	});
+
+	it("is remembered with the Details: the record gains the choice, and a return shows the Syariah scenarios", async () => {
+		saved({
+			savingsNow: {
+				amount: 4500000,
+				band: "under-55",
+				enteredOn: "2026-12-01",
+			},
+		});
+		const before = stored();
+		const { unmount } = await visit("/map");
+		await userEvent.setup().click(choice("Syariah savings"));
+		await waitFor(() => expect(stored()?.savingsType).toBe("syariah"));
+		// Everything else as it was, the date the Details were saved included.
+		expect({ ...stored(), savingsType: undefined }).toEqual({
+			...before,
+			savingsType: undefined,
+		});
+		unmount();
+		await visit("/map");
+		expect(choice("Syariah savings")).toBeChecked();
+		expect(figureText()).toBe("About RM 637,000 to RM 865,000");
+		await openWorking();
+		expect(working().items[3]).toBe(SYARIAH_DIVIDENDS);
+		expect(working().notes[0]).toBe(SYARIAH_NOTE);
+	});
+
+	it("is remembered when chosen before any savings are entered, and stays once the figure is saved", async () => {
+		saved();
+		const first = await visit("/map");
+		await userEvent.setup().click(choice("Syariah savings"));
+		await waitFor(() => expect(stored()?.savingsType).toBe("syariah"));
+		first.unmount();
+		const second = await visit("/map");
+		expect(choice("Syariah savings")).toBeChecked();
+		await enter("Akaun Persaraan now", "45000");
+		expect(figureText()).toBe("About RM 637,000 to RM 865,000");
+		// Saving the figure keeps the choice (QA90-2).
+		await waitFor(() =>
+			expect(stored()?.savingsNow).toMatchObject({ amount: 4500000 }),
+		);
+		expect(stored()?.savingsType).toBe("syariah");
+		second.unmount();
+		await visit("/map");
+		expect(choice("Syariah savings")).toBeChecked();
+		expect(figureText()).toBe("About RM 637,000 to RM 865,000");
+	});
+
+	it.each([
+		["a record saved before #90, with no choice", {}],
+		["a choice that isn't one of the two", { savingsType: "islamic" }],
+		["a choice that isn't text", { savingsType: true }],
+		// Only the exact word counts (QA90-3).
+		["a choice in another case", { savingsType: "Syariah" }],
+		["a choice with a space before it", { savingsType: " syariah" }],
+		["a choice with a space after it", { savingsType: "syariah " }],
+	])("loads %s as conventional", async (_, more) => {
+		saved({
+			...more,
+			savingsNow: {
+				amount: 4500000,
+				band: "under-55",
+				enteredOn: "2026-12-01",
+			},
+		});
+		await visit("/map");
+		expect(choice("Conventional savings")).toBeChecked();
+		expect(choice("Syariah savings")).not.toBeChecked();
+		expect(figureText()).toBe("About RM 691,000 to RM 952,000");
+	});
+
+	it("keeps the choice when the Salary screen saves the Details again", async () => {
+		saved({ savingsType: "syariah" });
+		await visit("/salary");
+		const user = userEvent.setup();
+		await user.click(
+			screen.getAllByRole("button", { name: "Edit details" })[0],
+		);
+		const salary = screen.getByRole("textbox", { name: "Monthly salary" });
+		await user.clear(salary);
+		await user.type(salary, "6000");
+		await waitFor(() => expect(stored()?.salary).toBe(600000));
+		expect(stored()?.savingsType).toBe("syariah");
+	});
+
+	it("keeps a choice made in another tab when this Salary screen saves (CR90-1)", async () => {
+		saved();
+		await visit("/salary");
+		// Your map in another tab chooses Syariah while this Salary screen is open.
+		localStorage.setItem(
+			salaryStorageKey,
+			JSON.stringify({ ...stored(), savingsType: "syariah" }),
+		);
+		const user = userEvent.setup();
+		await user.click(
+			screen.getAllByRole("button", { name: "Edit details" })[0],
+		);
+		const salary = screen.getByRole("textbox", { name: "Monthly salary" });
+		await user.clear(salary);
+		await user.type(salary, "6000");
+		await waitFor(() => expect(stored()?.salary).toBe(600000));
+		expect(stored()?.savingsType).toBe("syariah");
+	});
+
+	it("Clear on Your map clears the choice: Details entered again start from conventional", async () => {
+		saved({ savingsType: "syariah" });
+		const { unmount } = await visit("/map");
+		await userEvent.setup().click(clearButton() as HTMLElement);
+		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
+		unmount();
+		await visit("/salary");
+		const user = userEvent.setup();
+		await user.type(
+			screen.getByRole("textbox", { name: "Monthly salary" }),
+			"5000",
+		);
+		await user.type(screen.getByRole("textbox", { name: "Age" }), "30");
+		await waitFor(() => expect(stored()).toMatchObject({ salary: 500000 }));
+		expect(stored()?.savingsType).toBe("conventional");
+		await user.click(await screen.findByRole("link", { name: "See Your map" }));
+		await screen.findByRole("radiogroup", { name: "Dividends for" });
+		expect(choice("Conventional savings")).toBeChecked();
+	});
+
+	it("Clear on the Salary screen clears the choice too", async () => {
+		saved({ savingsType: "syariah" });
+		await visit("/salary");
+		const user = userEvent.setup();
+		await user.click(clearButton() as HTMLElement);
+		await user.type(
+			screen.getByRole("textbox", { name: "Monthly salary" }),
+			"5000",
+		);
+		await user.type(screen.getByRole("textbox", { name: "Age" }), "30");
+		await waitFor(() => expect(stored()).toMatchObject({ salary: 500000 }));
+		expect(stored()?.savingsType).toBe("conventional");
+	});
+
+	it("blocked storage: the choice holds in this tab between Your map and Salary", async () => {
+		blockStorage();
+		const { router } = await visit("/salary");
+		const user = userEvent.setup();
+		await user.type(
+			screen.getByRole("textbox", { name: "Monthly salary" }),
+			"5000",
+		);
+		await user.type(screen.getByRole("textbox", { name: "Age" }), "30");
+		await user.click(await screen.findByRole("link", { name: "See Your map" }));
+		await screen.findByRole("radiogroup", { name: "Dividends for" });
+		await user.click(choice("Syariah savings"));
+		await user.click(screen.getByRole("link", { name: "Back to your salary" }));
+		await screen.findByRole("heading", { level: 1, name: "Salary breakdown" });
+		await user.click(screen.getByRole("link", { name: "See Your map" }));
+		await screen.findByRole("heading", { level: 1, name: "Your map" });
+		expect(routeId(router)).toBe("/map");
+		expect(choice("Syariah savings")).toBeChecked();
+	});
+
+	it("works by keyboard: Tab from the field reaches the chosen option, and the arrow keys choose", async () => {
+		saved({
+			savingsNow: {
+				amount: 4500000,
+				band: "under-55",
+				enteredOn: "2026-12-01",
+			},
+		});
+		await visit("/map");
+		const user = userEvent.setup();
+		field("Akaun Persaraan now").focus();
+		await user.tab();
+		expect(document.activeElement).toBe(choice("Conventional savings"));
+		await user.keyboard("{ArrowRight}");
+		expect(document.activeElement).toBe(choice("Syariah savings"));
+		expect(choice("Syariah savings")).toBeChecked();
+		expect(figureText()).toBe("About RM 637,000 to RM 865,000");
+		await waitFor(() => expect(stored()?.savingsType).toBe("syariah"));
+		await user.keyboard("{ArrowLeft}");
+		expect(choice("Conventional savings")).toBeChecked();
+		expect(figureText()).toBe("About RM 691,000 to RM 952,000");
+		await waitFor(() => expect(stored()?.savingsType).toBe("conventional"));
+		// One stop for the group: Tab leaves it for what follows.
+		await user.tab();
+		expect(document.activeElement?.closest('[role="radiogroup"]')).toBeNull();
+	});
+
+	it("isn't shown from 60, where there's no projection; an age under 60 on Salary brings back the saved choice", async () => {
+		saved({ age: 62, savingsType: "syariah" });
+		const { unmount } = await visit("/map");
+		expect(screen.queryByRole("radiogroup")).toBeNull();
+		unmount();
+		await visit("/salary");
+		const user = userEvent.setup();
+		await user.click(
+			screen.getAllByRole("button", { name: "Edit details" })[0],
+		);
+		const age = screen.getByRole("textbox", { name: "Age" });
+		await user.clear(age);
+		await user.type(age, "45");
+		await waitFor(() => expect(stored()?.age).toBe(45));
+		await user.click(await screen.findByRole("link", { name: "See Your map" }));
+		await screen.findByRole("radiogroup", { name: "Dividends for" });
+		expect(choice("Syariah savings")).toBeChecked();
 	});
 });

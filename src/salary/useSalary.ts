@@ -104,15 +104,17 @@ export function useSalary() {
 
 	// Save quietly once the person has changed something. A salary or age that isn't valid keeps
 	// its last valid saved value; the financial year isn't saved. EPF retirement savings now is
-	// Your map's (#89), kept as it is now: read at save time, since Your map in another tab may
-	// have saved one since this screen opened (QA89-2). With storage blocked or full, the save is
-	// this tab's copy only, and Clear is offered for it once there is one, as on Your map (QA89-3).
+	// Your map's (#89) and its Option (#90), kept as they are now: read at save time, since Your map
+	// in another tab may have saved either since this screen opened (QA89-2, CR90-1). With storage
+	// blocked or full, the save is this tab's copy only, and Clear is offered for it once there is
+	// one, as on Your map (QA89-3).
 	const lastSaved = useRef<Saved | null>(saved);
 	const settledSalaryOk = !fieldBad(settled, "salary");
 	const settledAgeOk = !fieldBad(settled, "age");
 	useEffect(() => {
 		if (!touched) return;
 		const now = load();
+		const map = now.kind === "empty" ? null : now.saved;
 		const next: Saved = {
 			salary: settledSalaryOk
 				? settledSalary
@@ -124,7 +126,8 @@ export function useSalary() {
 			zakat: options.zakat,
 			wifeDeduction: options.wifeDeduction,
 			savedOn: today(),
-			savingsNow: now.kind === "empty" ? null : (now.saved?.savingsNow ?? null),
+			savingsNow: map?.savingsNow ?? null,
+			savingsType: map?.savingsType ?? "conventional",
 		};
 		lastSaved.current = next;
 		save(next);

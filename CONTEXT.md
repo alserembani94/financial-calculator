@@ -15,7 +15,7 @@ _Malay_: butiran
 _Avoid in Malay_: profil, tetapan, input
 
 **Option**:
-A choice about how a breakdown is worked out, rather than a fact about the person: the financial year, whether SKBBK is included, whether zakat is shown, and whether zakat counts PPZ's deduction for a wife. Options sit with the breakdown, not in the Details. A projection has its own option: whether the EPF savings are conventional or Syariah, which sets the dividend record it uses.
+A choice about how a breakdown is worked out, rather than a fact about the person: the financial year, whether SKBBK is included, whether zakat is shown, and whether zakat counts PPZ's deduction for a wife. Options sit with the breakdown, not in the Details. A projection has its own option: whether the EPF savings are conventional or Syariah, which sets the dividend record it uses. It sits beside the EPF savings it describes, so it can be chosen before a figure is entered.
 _Avoid_: setting, preference, toggle
 _Malay_: pilihan
 _Avoid in Malay_: tetapan, suis, keutamaan

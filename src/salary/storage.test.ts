@@ -31,6 +31,7 @@ describe("what's kept on the device (§6)", () => {
 				band: "under-55" as const,
 				enteredOn: "2026-06-05",
 			},
+			savingsType: "syariah" as const,
 		};
 		save(saved);
 		expect(load()).toEqual({ kind: "saved", saved });
@@ -57,6 +58,7 @@ describe("what's kept on the device (§6)", () => {
 			skbbk: true,
 			zakat: true,
 			wifeDeduction: false,
+			savingsType: "conventional",
 		});
 		expect(loaded.saved.savedOn).toBe(today());
 	});
@@ -107,6 +109,7 @@ describe("what's kept on the device (§6)", () => {
 			wifeDeduction: false,
 			savedOn: "2026-06-05",
 			savingsNow: null,
+			savingsType: "conventional" as const,
 		};
 		const real = localStorage;
 		vi.stubGlobal("localStorage", {
