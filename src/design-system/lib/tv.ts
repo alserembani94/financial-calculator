@@ -16,6 +16,7 @@ export const tv = createTV({
 					"display",
 					"title-lg",
 					"title-md",
+					"title-md-fit",
 					"title-sm",
 					"amount-hero-fit-lg",
 					"amount-hero-fit",
