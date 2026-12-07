@@ -22,6 +22,8 @@ Last updated: 2026-11-06. **Research only: the owner has asked not to start buil
 
 [commitments.md](commitments.md): how Malaysian commitments work, for a future Commitments section of Your map: housing loans and Islamic home financing, hire purchase (including the June 2026 move from the Rule of 78 to reducing balance), personal financing, credit cards, BNPL, PTPTN, microcredit, cooperatives and salary-deduction caps, DSR, CCRIS and AKPK. **Research only.** BNM and AGC pages couldn't be opened directly from the research session, so caps should be checked against the primary PDFs before any goes into code (its open question Q1).
 
+[commitments-calculation.md](commitments-calculation.md): how commitments are totalled against income: what counts and how each type is counted (credit cards especially), DSR and net disposable income, AKPK's approach, public living-cost references (Belanjawanku, DOSM, BNM living wage), and worked examples showing how the income basis and card method change the result.
+
 ## Reports
 
 | Scheme | Report | Facts confirmed | Facts disproved | Data in `data/` |
