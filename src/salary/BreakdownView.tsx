@@ -16,6 +16,7 @@ import {
 	ContourLines,
 	formatRinggit,
 	InlineAlert,
+	Link,
 	Radio,
 	RadioGroup,
 	ResultFigure,
@@ -359,6 +360,15 @@ export function BreakdownView({
 							</li>
 						) : null}
 					</ul>
+				</Card>
+
+				{/* PROTOTYPE (#63): the link to Your map at the end of the breakdown. */}
+				<Card>
+					<h2 className="text-title-sm">What this adds up to by 60</h2>
+					<p className="text-body text-content-secondary">
+						{formatRinggit(b.intoEpf)} a month into EPF. See where your EPF retirement savings could be by 60, next to EPF's own benchmark.
+					</p>
+					<Link href="/map">See Your map</Link>
 				</Card>
 			</div>
 
