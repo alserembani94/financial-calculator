@@ -205,7 +205,7 @@ for (const width of WIDTHS)
 					([key, value]) => localStorage.setItem(key, value),
 					[THEME_KEY, theme],
 				);
-				await page.goto("/");
+				await page.goto("/salary");
 
 				const above = calculator.breakdown(
 					ZAKAT_ABOVE_TAX.details,

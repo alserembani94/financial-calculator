@@ -1,0 +1,3 @@
+# Cloudflare redirects before serving assets, so this answers / before the not-found
+# handling (#29, #31, ADR-0006). A 302, not a 301: / gets its own page once an overview exists.
+/ /salary 302

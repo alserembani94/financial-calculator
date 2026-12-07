@@ -1,0 +1,275 @@
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Plugin } from "vite";
+import {
+	absolute,
+	canonical,
+	isRealDay,
+	PAGES,
+	type PageEntry,
+	SAFE_PATH,
+	SITE_NAME,
+} from "./src/seo/pages.ts";
+
+/** `theme-color` for each scheme: `paper-50` and `ink-950` (spec #27 §4.1). */
+const THEME_COLORS = [
+	["light", "#f8f6f1"],
+	["dark", "#0e1a20"],
+] as const;
+
+/** Where the head tags go: straight after the viewport tag, before the scripts. */
+const ANCHOR = /<meta name="viewport"[^>]*>/;
+const HTML_TAG = /<html lang="[^"]*">/;
+
+/** Escapes a value for an attribute in double quotes, or for text. */
+export function escapeHtml(value: string): string {
+	return value
+		.replaceAll("&", "&amp;")
+		.replaceAll('"', "&quot;")
+		.replaceAll("<", "&lt;")
+		.replaceAll(">", "&gt;");
+}
+
+/** JSON-LD for a `<script>` block: no `<`, so no string can close the tag or open a comment. */
+export function jsonLdText(data: unknown): string {
+	return JSON.stringify(data).replaceAll("<", "\\u003c");
+}
+
+/** One page's head tags, in spec #27 §4.1's order. `og:image` and its tags come with #33. */
+export function headTags(entry: PageEntry): string[] {
+	const meta = (attr: "name" | "property", key: string, value: string) =>
+		`<meta ${attr}="${key}" content="${escapeHtml(value)}" />`;
+	const url = canonical(entry);
+	return [
+		`<title>${escapeHtml(entry.title)}</title>`,
+		meta("name", "description", entry.description),
+		...(url ? [`<link rel="canonical" href="${escapeHtml(url)}" />`] : []),
+		...(entry.robots ? [meta("name", "robots", entry.robots)] : []),
+		meta("property", "og:type", "website"),
+		...(url ? [meta("property", "og:url", url)] : []),
+		meta("property", "og:title", entry.og.title),
+		meta("property", "og:description", entry.description),
+		meta("property", "og:site_name", SITE_NAME),
+		meta("name", "twitter:card", "summary_large_image"),
+		...THEME_COLORS.map(
+			([scheme, color]) =>
+				`<meta name="theme-color" media="(prefers-color-scheme: ${scheme})" content="${color}" />`,
+		),
+		...(entry.jsonLd
+			? [
+					`<script type="application/ld+json">${jsonLdText(entry.jsonLd)}</script>`,
+				]
+			: []),
+	];
+}
+
+/** The built `index.html` with one page's language and head tags. */
+export function shell(template: string, entry: PageEntry): string {
+	if (!ANCHOR.test(template)) throw new Error("seo-shells: no viewport tag");
+	if (!HTML_TAG.test(template))
+		throw new Error('seo-shells: no <html lang="…"> tag');
+	if (/<title[\s>]/i.test(template))
+		throw new Error("seo-shells: index.html still has a <title>");
+	return template
+		.replace(HTML_TAG, '<html lang="en-MY">')
+		.replace(
+			ANCHOR,
+			(viewport) => `${viewport}\n    ${headTags(entry).join("\n    ")}`,
+		);
+}
+
+/**
+ * `robots.txt` (spec #27 §6.4): every crawler may fetch everything, scripts and styles included,
+ * so search engines can render the pages; and where the sitemap is. Cloudflare may put its own
+ * lines above these, from the zone's AI crawler policies (docs/deploy.md, #35).
+ */
+export function robotsTxt(): string {
+	return `User-agent: *\nAllow: /\n\nSitemap: ${absolute("/sitemap.xml")}\n`;
+}
+
+/**
+ * `sitemap.xml` (spec #27 §6.4): the canonical address of every page that has one and may be
+ * indexed. `lastmod` only from a page's own `dateModified`, never the build date; no `priority`
+ * or `changefreq`.
+ *
+ * Throws on a path outside `SAFE_PATH` or a `dateModified` that isn't a real day. The registry
+ * tests check both too, but only in CI, and Workers Builds deploys without running them. The
+ * values are still escaped, so widening `SAFE_PATH` later can't break the XML.
+ */
+export function sitemapXml(pages: readonly PageEntry[]): string {
+	const urls = pages.flatMap((page) => {
+		const loc = canonical(page);
+		if (loc === undefined || page.robots === "noindex") return [];
+		if (!SAFE_PATH.test(page.path ?? ""))
+			throw new Error(`seo-shells: unsafe path for the sitemap: ${page.path}`);
+		if (page.dateModified !== undefined && !isRealDay(page.dateModified))
+			throw new Error(
+				`seo-shells: dateModified is not a real day: ${page.dateModified}`,
+			);
+		return [
+			"  <url>",
+			`    <loc>${escapeHtml(loc)}</loc>`,
+			...(page.dateModified
+				? [`    <lastmod>${escapeHtml(page.dateModified)}</lastmod>`]
+				: []),
+			"  </url>",
+		];
+	});
+	if (urls.length === 0) throw new Error("seo-shells: no page for the sitemap");
+	return [
+		'<?xml version="1.0" encoding="UTF-8"?>',
+		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+		...urls,
+		"</urlset>",
+		"",
+	].join("\n");
+}
+
+/**
+ * The addresses a generated route tree serves: its `fullPaths` type, on one line or wrapped over
+ * several. Throws on anything else, such as a member in double quotes, so a change in the
+ * generator's output fails the build rather than dropping a route.
+ */
+export function routePaths(routeTree: string): string[] {
+	const union = routeTree.match(/fullPaths:([\s\S]*?)\n\s*\w+:/)?.[1];
+	if (!union) throw new Error("seo-shells: no fullPaths in the route tree");
+	return union
+		.split("|")
+		.map((member) => member.trim())
+		.filter(Boolean)
+		.map((member) => {
+			const path = member.match(/^'([^']*)'$/)?.[1];
+			if (path === undefined)
+				throw new Error(`seo-shells: can't read ${member} in fullPaths`);
+			return path;
+		});
+}
+
+/** A status that sends the visitor elsewhere; Cloudflare's default, with none written, is 302. */
+const REDIRECT = /^(?:301|302|303|307|308)?$/;
+
+/**
+ * The source address of each rule in a `_redirects` file that sends visitors elsewhere: a redirect
+ * status (not a 200 rewrite) and a destination other than the source. Cloudflare skips a rule
+ * with no destination.
+ */
+export function redirectSources(redirects: string): string[] {
+	return redirects
+		.split("\n")
+		.map((line) => line.trim().split(/\s+/))
+		.filter(([source]) => source && !source.startsWith("#"))
+		.filter(([source, destination]) => destination && destination !== source)
+		.filter(([, , status = ""]) => REDIRECT.test(status))
+		.map(([source]) => source);
+}
+
+/**
+ * Where the routes and the registry disagree. With `404-page` hosting (#31) a route with no
+ * shell is a 404 on a direct visit, so every route needs an entry, unless `_redirects` sends its
+ * address elsewhere first; every entry with a path needs a route; and an entry's file must be
+ * the one Cloudflare serves at its path (`/about` from `about.html`).
+ *
+ * No page has the address `/` yet (spec #27 §4.2: it redirects). When one does, it is served from
+ * `index.html`: this check, the `index.html` removal below and `pages.test.ts` all change with it.
+ */
+export function routeProblems(
+	routes: readonly string[],
+	pages: readonly PageEntry[],
+	redirected: readonly string[],
+): string[] {
+	const paths = pages.flatMap((p) => (p.path === undefined ? [] : [p.path]));
+	// A layout route with an index route also lists its address with a trailing slash
+	// (`/showcase/`), which Cloudflare redirects to the address without one.
+	const addresses = [
+		...new Set(routes.map((r) => (r === "/" ? r : r.replace(/\/$/, "")))),
+	];
+	return [
+		...addresses
+			.filter((r) => !paths.includes(r) && !redirected.includes(r))
+			.map(
+				(r) =>
+					`the route ${r} has no registry entry, so a visit to it is a 404`,
+			),
+		...paths
+			.filter((p) => !addresses.includes(p))
+			.map((p) => `the registry entry for ${p} has no route`),
+		...pages
+			.filter(
+				(p) => p.path !== undefined && p.file !== `${p.path.slice(1)}.html`,
+			)
+			.map(
+				(p) =>
+					`the registry entry for ${p.path} is written to ${p.file}, not ${p.path?.slice(1)}.html, so a visit to it is a 404`,
+			),
+	];
+}
+
+/** The build's own files that the plugin checks the registry against. */
+export interface ShellSources {
+	/** The production route tree that TanStack Router's plugin writes. */
+	routeTree: string;
+	/** `public/_redirects`. */
+	redirects: string;
+}
+
+/**
+ * Writes one HTML shell per page in the registry (src/seo/pages.ts), each with that page's head
+ * tags, so a crawler or a link preview reads them without running JavaScript (spec #27 §6.2).
+ * The body stays the empty `#app`; the app itself adds no head tags.
+ *
+ * Also writes `robots.txt` (from `ORIGIN`) and `sitemap.xml` (from the registry) (#32).
+ *
+ * Fails the build if a production route has no entry, or an entry no route (`routeProblems`).
+ * Removes Vite's `index.html`: Cloudflare serves `404.html` for any address with no file (#31),
+ * and `index.html` would otherwise answer `/index.html`.
+ */
+export function seoShells(
+	sources: ShellSources,
+	pages: readonly PageEntry[] = PAGES,
+): Plugin {
+	return {
+		name: "seo-shells",
+		apply: "build",
+		// Before Vite writes anything, so a failed check leaves no half-built dist/.
+		generateBundle() {
+			// Fail the build rather than ship routes that 404, or no 404 page.
+			if (!pages.some((p) => p.id === "not-found"))
+				throw new Error("seo-shells: no not-found entry");
+			const problems = routeProblems(
+				routePaths(readFileSync(sources.routeTree, "utf8")),
+				pages,
+				redirectSources(readFileSync(sources.redirects, "utf8")),
+			);
+			if (problems.length > 0)
+				throw new Error(`seo-shells: ${problems.join("; ")}`);
+			// The sitemap's checks too (a page to list, safe paths, real dates), before any page,
+			// asset or SEO file is written. Vite has already copied public/ by now.
+			sitemapXml(pages);
+		},
+		// After Vite's own HTML plugin, which writes index.html in generateBundle (#30).
+		writeBundle(options, bundle) {
+			const asset = bundle["index.html"];
+			// Fail the build rather than ship pages with no title.
+			if (!options.dir) throw new Error("seo-shells: no output folder");
+			if (asset?.type !== "asset")
+				throw new Error("seo-shells: no built index.html");
+			const template = String(asset.source);
+			for (const entry of pages)
+				writeFileSync(join(options.dir, entry.file), shell(template, entry));
+			writeFileSync(join(options.dir, "robots.txt"), robotsTxt());
+			writeFileSync(join(options.dir, "sitemap.xml"), sitemapXml(pages));
+			rmSync(join(options.dir, "index.html"));
+		},
+	};
+}
+
+/** In development only: the tab gets the site's name, as the source index.html has no title. */
+export function devTitle(): Plugin {
+	return {
+		name: "seo-dev-title",
+		apply: "serve",
+		transformIndexHtml: () => [
+			{ tag: "title", children: SITE_NAME, injectTo: "head" },
+		],
+	};
+}

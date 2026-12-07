@@ -25,7 +25,8 @@ export default defineConfig({
 	},
 	webServer: {
 		command: `bun run build && bunx vite preview --port ${port} --strictPort`,
-		url: `http://localhost:${port}`,
+		// The page, not /: only Cloudflare answers / (a 302) and unknown paths (404.html, #31).
+		url: `http://localhost:${port}/salary`,
 		// Never reuse a server already on the port: it may be serving an older build.
 		reuseExistingServer: false,
 		timeout: 120_000,

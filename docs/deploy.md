@@ -53,11 +53,16 @@ Afterwards, **Settings → Domains & Routes** should show only finance.alseremba
 - **HTTP Strict Transport Security (HSTS)** (SSL/TLS → Edge Certificates): leave it off. `_headers` sends the header; turning it on here too would send it twice.
 - **Web Analytics:** leave it off. It injects a script, which the policy blocks and ADR-0002 forbids.
 - Leave off Rocket Loader, Zaraz, Bot Management's JavaScript detections and any Transform Rule that touches these headers.
+- **`robots.txt`:** the build writes the site's own: `User-agent: *`, `Allow: /` and the sitemap's address. Cloudflare can add its own lines above these. It does so only when **Enable Bot Preference Sync** is on and at least one of the Search, Agent or Training policies blocks or disallows. The settings are under **Security → Settings**: filter by **Bot traffic**, then open **AI Crawler and Agent access policies**. Cloudflare's settings index still links to it under its old name, **Instruct AI bot traffic with robots.txt**. Cloudflare's added lines are its rules for AI crawlers and its Content Signals Policy. With every policy set to allow, the live file is the repo's lines only. Setting Training to **Disallow** also blocks AI-training crawlers at Cloudflare's edge, not only in `robots.txt`; mixed-use crawlers are left out of that block. Which policies to set is chosen there, not in the repo; #35 sets and checks them. Source: [Cloudflare, robots.txt setting](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/), last updated 2 November 2026.
 
 ## 4. Check the live site
 
 ```bash
 curl -sI https://finance.alserembani.com/
+```
+
+```bash
+curl -sI https://finance.alserembani.com/salary
 ```
 
 ```bash
@@ -78,9 +83,10 @@ curl -sI http://finance.alserembani.com/
 
 What each should show:
 
-- `/` and `/no-such-page`: status 200, with every `/*` header from `public/_headers` as written (one `Content-Security-Policy`, no `Content-Security-Policy-Report-Only`, no value joined twice with a comma). `/` has `Cache-Control: no-cache`; `/no-such-page` has Cloudflare's default `public, max-age=0, must-revalidate`. Cloudflare adds its own too, which are expected: `cf-ray`, `cf-cache-status`, `server`, `date`, `etag` and the like. No `nel` or `report-to` once Network Error Logging is off.
+- `/`: status 302 with `location: /salary` (`public/_redirects`), `Cache-Control: no-cache`, and the `/*` headers.
+- `/salary`: status 200; `/no-such-page`: status 404 (the not-found page, #31). Both with every `/*` header from `public/_headers` as written (one `Content-Security-Policy`, no `Content-Security-Policy-Report-Only`, no value joined twice with a comma). `/salary` has `Cache-Control: no-cache`; `/no-such-page` has Cloudflare's default `public, max-age=0, must-revalidate`. Cloudflare adds its own too, which are expected: `cf-ray`, `cf-cache-status`, `server`, `date`, `etag` and the like. No `nel` or `report-to` once Network Error Logging is off.
 - `/preferences.js`: status 200, `Cache-Control: no-cache`.
-- `/assets/no-such-file.js`: status 404, `text/plain`, `Cache-Control: no-store`.
+- `/assets/no-such-file.js`: status 404, `text/plain`, `Cache-Control: no-store` (as `curl` sends it, not as a page navigation; typed into a browser it gets the not-found page, cached for a year, ADR-0006).
 - `http://finance.alserembani.com/`: status 301 with `location: https://finance.alserembani.com/`.
 - One real file under `/assets/` (take a name from the page's source): `Cache-Control: public, max-age=31536000, immutable`.
 
@@ -88,7 +94,7 @@ Then open the site in a browser with the console open, use the Salary screen (ty
 
 ## What to send back to the developer
 
-- The output of the five `curl -sI` commands, and the headers of one real `/assets/` file.
+- The output of the six `curl -sI` commands, and the headers of one real `/assets/` file.
 - Any console error from the browser check.
 - If the build fails: the build log from the Worker's **Deployments** page.
 
@@ -96,4 +102,4 @@ Don't send API tokens, account IDs or anything from Cloudflare's account setting
 
 ## Rolling back
 
-In the Worker's **Deployments** page, pick an earlier version and choose **Rollback** (the last 100 versions can be rolled back to). Only the deployed version's files are served, and `/assets/` files are named by content while `/` is never cached, so a rollback takes effect on the next load; a page left open across it may need a reload.
+In the Worker's **Deployments** page, pick an earlier version and choose **Rollback** (the last 100 versions can be rolled back to). Only the deployed version's files are served, and `/assets/` files are named by content while `/salary` is never cached, so a rollback takes effect on the next load; a page left open across it may need a reload. One exception: a browser that was sent to an `/assets/` address before that file existed keeps its cached 404 for it, and needs its cache cleared (ADR-0006).
