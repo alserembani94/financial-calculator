@@ -67,8 +67,8 @@ const ZAKAT_ABOVE_TAX = CASES[CASES.length - 1];
 
 /**
  * §8's accepted overflow, and only that: the RM 100,000.00 rows at 320px and 375px with 200%
- * text. (§8 also accepts the Wordmark and "LINDUNG" running a few px over at 320px, 200%; those
- * aren't amounts.) The page never scrolls sideways.
+ * text. (§8 also accepts the Wordmark and "LINDUNG" running a few px over at 320px, 200%; since
+ * #24 neither does.) The page never scrolls sideways.
  */
 function overflowAllowed(
 	width: number,
@@ -270,8 +270,8 @@ for (const width of WIDTHS)
 					await expect(
 						page.locator('[data-slot="result-amount"] .sr-only'),
 					).toHaveText(expected.takeHome.replace(" ", "\u00a0"));
-					// Measure the page in its own fonts: before they load, a wider fallback can push the
-					// Wordmark past 320px (CR5-12, seen on the CI runner).
+					// Measure the page in its own fonts, which are what the amounts are sized for. The page
+					// in a wide fallback font is checked in a11y.spec.ts (#24).
 					await page.evaluate(() => document.fonts.ready);
 
 					const problems: string[] = [];

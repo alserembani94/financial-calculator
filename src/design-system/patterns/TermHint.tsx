@@ -14,7 +14,7 @@ import { useMediaQuery } from "../lib/useMediaQuery";
 const trigger = tv({
 	extend: focusRing,
 	base: [
-		"-m-2 inline-flex min-h-11 cursor-pointer items-center rounded-chip p-2 text-small font-medium text-interactive-primary",
+		"-m-2 inline-flex min-h-11 max-w-full cursor-pointer items-center rounded-chip p-2 text-small font-medium text-interactive-primary",
 		"underline decoration-dotted underline-offset-4 transition-colors duration-(--motion-hover) ease-standard",
 		"data-hovered:decoration-solid data-pressed:text-interactive-primary-active",
 	],

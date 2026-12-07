@@ -14,6 +14,23 @@ import { ABOUT_TEXT as T } from "./wording";
 const sentence = "text-body wrap-break-word";
 const quiet = "text-small text-content-secondary";
 const subheading = "text-body font-semibold";
+// An address is one long word. In a link (inline-flex), the paragraph's wrap-break-word doesn't
+// shrink the link's minimum width; wrap-anywhere does, so it breaks rather than push the page
+// sideways (320px, 200% text).
+const breakable = "wrap-anywhere";
+
+/** "admin@example.com" with a preferred break after the "@", so a narrow screen breaks it there first. */
+function address(text: string): ReactNode {
+	const at = text.indexOf("@");
+	if (at < 0) return text;
+	return (
+		<>
+			{text.slice(0, at + 1)}
+			<wbr />
+			{text.slice(at + 1)}
+		</>
+	);
+}
 
 function Section({
 	id,
@@ -50,12 +67,16 @@ export function WhoSection({ who = WHO }: { who?: Who | null }) {
 					))}
 					<p className={sentence}>
 						{T.contact}
-						<Link href={who.contact.href}>{who.contact.text}</Link>
+						<Link className={breakable} href={who.contact.href}>
+							{address(who.contact.text)}
+						</Link>
 					</p>
 					{who.profile && (
 						<p className={sentence}>
 							{T.profile}
-							<Link href={who.profile.href}>{who.profile.text}</Link>
+							<Link className={breakable} href={who.profile.href}>
+								{who.profile.text}
+							</Link>
 						</p>
 					)}
 				</>
