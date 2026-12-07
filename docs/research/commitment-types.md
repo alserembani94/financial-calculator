@@ -326,6 +326,30 @@ How it stays simple:
 
 ---
 
+## 7b. Inputs per picker choice (proposal, 2026-12-07)
+
+How each of the 10 picker choices ([§7](#7-proposed-v1-set-and-other)) takes its input. Every choice follows the same two steps, so the form feels the same whatever is picked:
+
+1. **Required: one number** that gives the monthly amount straight away (for cards and BNPL, the number on the statement or the app).
+2. **Optional "add details"**: the loan's terms. They unlock months left, balance owed (for net worth later), the schedule and, for flat rates, the true yearly rate. If the person gives both, the amount they typed wins and the terms are only used for those extras.
+
+Common to all: an optional nickname ("Myvi", "Mum's house"). The app never asks for the lender's name.
+
+| Choice | Required | Optional details | Method used | Extras unlocked | Notes |
+|---|---|---|---|---|---|
+| House loan | Monthly instalment | Amount borrowed, yearly rate, tenure, start month; Islamic or conventional; fixed or floating; property type (own home, other) | `annuityMonthly` (or daily rest) | Months left, balance, schedule; "Add this property to What you own?" | Floating-rate instalments change when the OPR does; show as an estimate ([commitments.md §3](commitments.md#3-housing-loans-and-home-financing)) |
+| Car or motorbike loan | Monthly instalment | Car or motorbike; amount financed, rate, tenure, agreement month; Islamic or conventional | Agreement before 2026-06: `flatAddOn` (Rule of 78); from 2026-06: `annuityMonthly` | Months left, balance, flat → true yearly rate, early-settlement figure; "Add this vehicle to What you own?" | The agreement month decides the method ([commitments.md §4](commitments.md#4-hire-purchase-car-loans)) |
+| Personal loan | Monthly instalment | Who lends (bank, cooperative, moneylender, employer, microfinance); amount, rate, flat or reducing, tenure, start month; taken from salary? | `flatAddOn` or `annuityMonthly` from the rate basis | Months left, balance, flat → true yearly rate; salary-deduction share against the 50% / 60% caps | From 2027-01 new bank loans can't be flat rate ([commitments.md §5](commitments.md#5-personal-loans-and-personal-financing)) |
+| Credit card | Amount owed on the latest statement | Credit limit; monthly instalment plans on the card; charge card (pay in full)? | `cardMinimum`: max(5% of balance, RM50) + plans; charge card: `fullBalance` | Optional alternative views: 5% of the limit (reported lender practice) | One entry per card. Balance RM0.00 means RM0.00 counted ([calc §7.2](commitments-calculation.md#72-worked-example-rm5000-gross-single-age-30)) |
+| Buy now, pay later | Amount per payment and payments left | How often (monthly or every 2 weeks) | `fixedAmount`, ends after the payments left | Month it ends | One entry per plan, or one combined entry; may not show in CCRIS, so worth prompting ([commitments.md §7](commitments.md#7-buy-now-pay-later-bnpl)) |
+| PTPTN or study loan | Monthly instalment | PTPTN or other; amount borrowed, repayment years, start month; taken from salary? | PTPTN: `flatUjrah` (1% a year, flat) | Months left, balance | ([commitments.md §8](commitments.md#8-ptptn-education-loan)) |
+| Other loan | Monthly amount | What kind (overdraft, share or ASB financing, pawn, family or friends, other); amount, rate, flat or reducing, tenure; how often (weekly for some microfinance) | `fixedAmount`, or `annuityMonthly` / `flatAddOn` from details | Months left, balance; for share or ASB financing, "Add these units to What you own?" | Catches the long tail ([§4.1](#41-debt-commitments-count-in-dsr)) |
+| Rent | Amount and how often (monthly default) | None | `fixedAmount` | None | Not in DSR or NDI |
+| Insurance or takaful | Amount and how often (monthly or yearly) | Taken from salary? | `fixedAmount`, yearly ÷ 12 | None | Includes car insurance and investment-linked policies; not in DSR or NDI |
+| Other regular payment | Amount and how often (monthly or yearly) | What it's for (zakat paid directly, fees, family support, utilities, subscriptions, road tax, property charges) | `fixedAmount`, yearly ÷ 12 | None | Not in DSR or NDI |
+
+Validation (proposal): amounts are entered in ringgit and stored as whole sen; rate 0% to 30% a year; tenure 1 to 35 years for house loans and 1 to 9 years for hire purchase (legal maximum), otherwise 1 to 35 years; start or agreement month not in the future, except for a loan not yet started.
+
 ## 7a. How commitments fit with the other sections (structure agreed in discussion, 2026-12-07)
 
 The owner and Claude talked through where commitments end and other things begin. The owner asked for the structure to be recorded here. Section names follow `docs/brand.md`. **Owner decision, 2026-12-07:** assets live in **What you own**, the widened "Savings and investments" section (savings, investments, property and vehicles), not in Commitments. Commitments only offers a shortcut that writes to the same asset list.
