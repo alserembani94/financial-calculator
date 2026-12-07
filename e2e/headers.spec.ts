@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { type APIRequestContext, request } from "@playwright/test";
 import { readHeaders } from "../headers";
+import { YEARS } from "../src/breakdown/years";
 import {
 	cardFor,
 	DEFAULT_CARD,
@@ -48,6 +49,16 @@ const EXPECTED: Record<string, string> = {
 	"Cross-Origin-Resource-Policy": "same-origin",
 	"X-Frame-Options": "DENY",
 	"Strict-Transport-Security": "max-age=31536000",
+};
+/** The icons and the manifest (#34), each with the type Cloudflare serves it as. */
+const ICONS: Record<string, string> = {
+	"/favicon.ico": "image/vnd.microsoft.icon",
+	"/favicon.svg": "image/svg+xml",
+	"/apple-touch-icon.png": "image/png",
+	"/icon-192.png": "image/png",
+	"/icon-512.png": "image/png",
+	"/icon-512-maskable.png": "image/png",
+	"/manifest.webmanifest": "application/manifest+json",
 };
 const rules = readHeaders(join(dist, "_headers"));
 const notFound = PAGES.find((p) => p.id === "not-found") as PageEntry;
@@ -104,6 +115,14 @@ test.describe("dist/", () => {
 			expect(Object.keys(rule.headers), rule.path).toEqual(["Cache-Control"]);
 			expect(rule.detach, rule.path).toEqual([]);
 		}
+		// The icons and the manifest have stable names: always checked, never kept a year (#34).
+		for (const path of Object.keys(ICONS))
+			expect(
+				rules.filter((r) => r.path === path),
+				path,
+			).toEqual([
+				{ path, headers: { "Cache-Control": "no-cache" }, detach: [] },
+			]);
 		expect(rules.filter((r) => r.path === "/og/*")).toEqual([
 			{
 				path: "/og/*",
@@ -359,14 +378,17 @@ test.describe("served by the Worker (wrangler dev)", () => {
 	});
 
 	test("a path with no file gets the 404 page with every security header, navigating or not", async () => {
-		// /favicon.ico too, until #34 adds it; /index.html, now that the build writes none; and
-		// near misses of robots.txt and the sitemap, which only answer at their exact address (#32).
+		// /index.html, now that the build writes none; near misses of robots.txt and the sitemap,
+		// which only answer at their exact address (#32); and icon addresses the build doesn't
+		// write, one of which iOS asks for unasked (#34).
 		for (const path of [
 			"/no-such-page",
-			"/favicon.ico",
 			"/index.html",
 			"/robots.txt/",
 			"/sitemap",
+			"/favicon.ico/",
+			"/apple-touch-icon-precomposed.png",
+			"/manifest.json",
 		])
 			for (const headers of [navigate, {}]) {
 				const res = await get(path, headers);
@@ -403,6 +425,10 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		expect(security(asset)).toEqual(EXPECTED);
 		for (const path of [
 			"/salary",
+			"/epf",
+			"/socso",
+			"/eis",
+			"/pcb",
 			"/preferences.js",
 			"/robots.txt",
 			"/sitemap.xml",
@@ -425,6 +451,64 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		}
 	});
 
+	test("the icons and the manifest answer 200 with their type, always checked, each header once (#34)", async () => {
+		const image = { "Sec-Fetch-Mode": "no-cors", "Sec-Fetch-Dest": "image" };
+		for (const [path, type] of Object.entries(ICONS))
+			for (const headers of [navigate, image, {}]) {
+				const res = await api.get(base + path, { headers, maxRedirects: 0 });
+				expect(res.status(), path).toBe(200);
+				const named = (name: string) =>
+					res
+						.headersArray()
+						.filter((h) => h.name.toLowerCase() === name.toLowerCase())
+						.map((h) => h.value);
+				expect(named("Content-Type"), path).toEqual([type]);
+				expect(named("Cache-Control"), path).toEqual(["no-cache"]);
+				for (const [name, value] of Object.entries(EXPECTED))
+					expect(named(name), `${path} ${name}`).toEqual([value]);
+				// The file the build wrote, byte for byte.
+				expect(
+					(await res.body()).equals(readFileSync(join(dist, path))),
+					path,
+				).toBe(true);
+			}
+		// /favicon.ico is an icon, not HTML: the ICO header, then 16, 32 and 48 px images.
+		const ico = await (await api.get(`${base}/favicon.ico`)).body();
+		expect([...ico.subarray(0, 6)]).toEqual([0, 0, 1, 0, 3, 0]);
+		expect([ico[6], ico[22], ico[38]]).toEqual([16, 32, 48]);
+		expect(ico.toString("latin1")).not.toMatch(/<html|<!doctype/i);
+	});
+
+	test("the manifest parses: standalone, starting at /salary, its icons served at their stated sizes (#34)", async () => {
+		const res = await api.get(`${base}/manifest.webmanifest`);
+		const manifest = JSON.parse(await res.text());
+		expect(manifest).toMatchObject({
+			name: "Petawang",
+			short_name: "Petawang",
+			start_url: "/salary",
+			display: "standalone",
+			background_color: "#f8f6f1",
+			theme_color: "#f8f6f1",
+		});
+		expect(
+			manifest.icons.map((i: { src: string; purpose: string }) => [
+				i.src,
+				i.purpose,
+			]),
+		).toEqual([
+			["/icon-192.png", "any"],
+			["/icon-512.png", "any"],
+			["/icon-512-maskable.png", "maskable"],
+		]);
+		for (const icon of manifest.icons) {
+			const png = await (await api.get(base + icon.src)).body();
+			expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, icon.src).toBe(
+				icon.sizes,
+			);
+		}
+		expect((await get(manifest.start_url, navigate)).status).toBe(200);
+	});
+
 	test("/sitemap.xml lists exactly the indexable pages' canonicals, in the 0.9 namespace (#32)", async () => {
 		const res = await get("/sitemap.xml");
 		expect(res.status).toBe(200);
@@ -437,7 +521,9 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		const indexable = PAGES.filter((p) => p.path && !p.robots).map(
 			(p) => `${ORIGIN}${p.path}`,
 		);
-		expect(indexable).toEqual([`${ORIGIN}/salary`]);
+		expect(indexable).toEqual(
+			["salary", "epf", "socso", "eis", "pcb"].map((p) => `${ORIGIN}/${p}`),
+		);
 		expect([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])).toEqual(
 			indexable,
 		);
@@ -472,6 +558,30 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		for (const [name, value] of Object.entries(EXPECTED))
 			if (name !== "Cross-Origin-Resource-Policy")
 				expect(named(name), name).toEqual([value]);
+	});
+
+	test("/rules.json, /rules.schema.json and /llms.txt answer with their types, always checked, with no CORS (#37)", async () => {
+		for (const [path, type] of [
+			["/rules.json", /^application\/json/],
+			["/rules.schema.json", /^application\/json/],
+			["/llms.txt", /^text\/plain/],
+		] as const) {
+			const res = await get(path);
+			expect(res.status, path).toBe(200);
+			expect(res.headers.get("content-type"), path).toMatch(type);
+			expect(res.headers.get("cache-control"), path).toBe("no-cache");
+			expect(res.headers.get("access-control-allow-origin"), path).toBeNull();
+			expect(security(res), path).toEqual(EXPECTED);
+			expect(await res.text(), path).toBe(
+				readFileSync(join(dist, path), "utf8"),
+			);
+		}
+		const rulesFile = JSON.parse(await (await get("/rules.json")).text());
+		expect(Object.keys(rulesFile.years)).toEqual(YEARS.map(String));
+		const llms = await (await get("/llms.txt")).text();
+		for (const page of PAGES.filter((p) => p.path && !p.robots))
+			expect(llms).toContain(`](${ORIGIN}${page.path}): `);
+		expect(llms).toContain(`](${ORIGIN}/rules.json): `);
 	});
 
 	test("/ answers 302 to /salary, navigating or not, before the not-found handling (#29)", async () => {
@@ -545,6 +655,43 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		expect(JSON.parse(ld)).toEqual(salary.jsonLd);
 	});
 
+	for (const id of ["epf", "socso", "eis", "pcb"])
+		test(`/${id} answers 200, and its raw HTML, with no JavaScript run, holds its own tags (#38)`, async () => {
+			const page = PAGES.find((p) => p.id === id) as PageEntry;
+			const res = await get(`/${id}`, navigate);
+			expect(res.status).toBe(200);
+			expect(res.headers.get("cache-control")).toBe("no-cache");
+			expect(security(res)).toEqual(EXPECTED);
+			const html = await res.text();
+			const one = (pattern: RegExp) => {
+				const found = [...html.matchAll(new RegExp(pattern, "g"))];
+				expect(found, String(pattern)).toHaveLength(1);
+				return found[0][1];
+			};
+			const meta = (key: string) =>
+				one(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`));
+			expect(html).toContain('<html lang="en-MY">');
+			expect(html).toContain('<div id="app">');
+			expect(one(/<title>([^<]*)<\/title>/)).toBe(page.title);
+			expect(meta("description")).toBe(page.description);
+			expect(one(/<link rel="canonical" href="([^"]*)"/)).toBe(
+				`${ORIGIN}/${id}`,
+			);
+			expect(meta("og:url")).toBe(`${ORIGIN}/${id}`);
+			expect(meta("og:title")).toBe(page.og.title);
+			expect(meta("og:image")).toMatch(
+				new RegExp(`^${ORIGIN}/og/${id}\\.[0-9a-f]{8}\\.png$`),
+			);
+			expect(meta("og:image:alt")).toBe(page.og.alt);
+			expect(html).not.toContain('name="robots"');
+			const ld = JSON.parse(
+				one(/<script type="application\/ld\+json">(.*?)<\/script>/s),
+			);
+			expect(ld).toEqual(page.jsonLd);
+			expect(ld["@graph"][1]["@type"]).toBe("Article");
+			expect(JSON.stringify(ld)).not.toContain("FAQPage");
+		});
+
 	test("/salary.html and /salary/ redirect to /salary, so there is one copy", async () => {
 		for (const path of ["/salary.html", "/salary/"]) {
 			const res = await get(path, navigate);
@@ -575,6 +722,72 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		await expect(
 			page.getByRole("textbox", { name: "Monthly salary" }),
 		).toBeVisible();
+	});
+
+	test("in the browser, /salary loads its icons and manifest under the policy, the SVG icon dark in a dark scheme (#34)", async ({
+		page,
+	}) => {
+		// The fixture fails the test on any securitypolicyviolation, manifest-src and img-src included.
+		await page.emulateMedia({ colorScheme: "dark" });
+		await page.goto(`${base}/salary`);
+		const hrefs = await page.evaluate(() =>
+			[
+				...document.querySelectorAll<HTMLLinkElement>(
+					'link[rel="icon"], link[rel="apple-touch-icon"]',
+				),
+			].map((l) => l.getAttribute("href")),
+		);
+		expect(hrefs).toEqual([
+			"/favicon.ico",
+			"/favicon.svg",
+			"/apple-touch-icon.png",
+		]);
+		// Each icon loads as an image under the page's policy; the SVG's centre pixel is read
+		// back, so its prefers-color-scheme rule is seen working.
+		const loaded = await page.evaluate(
+			(srcs) =>
+				Promise.all(
+					srcs.map(
+						(src) =>
+							new Promise<[string, number, number[]]>((done, fail) => {
+								const img = new Image();
+								img.onload = () => {
+									const canvas = document.createElement("canvas");
+									canvas.width = canvas.height = 32;
+									const context = canvas.getContext("2d");
+									context?.drawImage(img, 0, 0, 32, 32);
+									done([
+										src,
+										img.naturalWidth,
+										[...(context?.getImageData(2, 16, 1, 1).data ?? [])],
+									]);
+								};
+								img.onerror = () => fail(new Error(`${src} didn't load`));
+								img.src = src;
+							}),
+					),
+				),
+			hrefs as string[],
+		);
+		expect(loaded.map(([src, width]) => [src, width > 0])).toEqual(
+			hrefs.map((src) => [src, true]),
+		);
+		// interactive-primary in the dark theme, teal-300, on the square's left edge.
+		expect(loaded[1][2]).toEqual([95, 207, 200, 255]);
+		// The manifest, fetched and parsed by the browser itself, with no errors.
+		const cdp = await page.context().newCDPSession(page);
+		const { url, errors, data } = await cdp.send("Page.getAppManifest");
+		expect(url).toBe(`${base}/manifest.webmanifest`);
+		expect(errors).toEqual([]);
+		expect(JSON.parse(data ?? "{}").display).toBe("standalone");
+		// Not a PWA: nothing registers a service worker (worker-src 'none').
+		expect(
+			await page.evaluate(() =>
+				navigator.serviceWorker
+					? navigator.serviceWorker.getRegistrations().then((r) => r.length)
+					: 0,
+			),
+		).toBe(0);
 	});
 
 	for (const path of ["/no-such-page", "/Salary"])

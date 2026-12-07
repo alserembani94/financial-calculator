@@ -4,17 +4,16 @@ import {
 	Card,
 	isMotionReduced,
 	MapSketch,
-	MotionSwitcher,
-	ThemeSwitcher,
 	VisuallyHidden,
 	Wordmark,
 } from "#/design-system";
 import { useMediaQuery } from "#/design-system/lib/useMediaQuery";
+import { SiteFooter } from "#/site/SiteFooter";
 import { BREAKDOWN_ID, BreakdownView } from "./BreakdownView";
 import { DetailsCard, FIELD_ID } from "./DetailsCard";
 import { useErrorTiming } from "./timing";
 import { useSalary } from "./useSalary";
-import { DISCLAIMER, outOfDate, summary } from "./wording";
+import { outOfDate, summary } from "./wording";
 
 /**
  * Wide screens: the card sits on the left, always open, with no summary or button (§3). Must
@@ -292,13 +291,7 @@ export function SalaryScreen() {
 				</div>
 			</main>
 
-			<footer className="mx-auto mt-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) pt-6 pb-10 lg:max-w-6xl">
-				<p className="text-small text-content-secondary">{DISCLAIMER}</p>
-				<div className="flex flex-col gap-6">
-					<ThemeSwitcher label="Appearance" />
-					<MotionSwitcher label="Motion" />
-				</div>
-			</footer>
+			<SiteFooter />
 		</div>
 	);
 }

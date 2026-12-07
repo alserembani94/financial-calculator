@@ -144,6 +144,8 @@ Agreed with the owner, following the scope stages in the brief. The first iterat
 | Savings and investments | Balances, contributions and projections |
 | Your map | All the measures and their signals in one place, with no overall rating |
 
+Education pages (`/epf`, `/socso`, `/eis`, `/pcb`) aren't sections. Each explains one scheme from its published rules, and they're reached from the footer's "How each deduction works" line and from each other, never from a navigation bar.
+
 "Your map" ties the overview back to the name. Its one rule: it lists each measure's own signal and never adds them up.
 
 ## Visual direction
@@ -167,9 +169,10 @@ All text pairs pass WCAG AA (4.5:1) in light and dark mode. The five chart colou
 - **The documentation:** the Petawang design-system page (tokens and brand book), synced from the code.
 - **The live showcase:** `/showcase` in the app (`bun run dev`, development builds only), built from the real components.
 - **The share cards:** generated at build time (`og-cards.ts`) from the mark's and contour lines' shapes in `src/design-system/brand/geometry.ts` and the dark theme's role tokens.
+- **The favicon, app icons and manifest:** generated at build time (`icons.ts`) from the mark's shapes in the same geometry module and the light theme's role tokens. The apple-touch and maskable icons are full-bleed: the mark's tile colour fills the canvas, and the platform cuts the shape. `favicon.svg` switches to the dark theme's colours under `prefers-color-scheme: dark`, from a `<style>` inside the SVG. As a tab icon Chromium applies that rule, but opened directly as a document the SVG shows its light version, because the site's CSP blocks its inline style (Firefox and Safari untested).
 
 **Settled since:** fonts are self-hosted (Fontsource), icons are Lucide (ISC licence) at a 1.5px stroke, and the mark, wordmark and contour lines are design-system components in `src/design-system/brand/`.
 
 **Still open:**
-- refine the mark and wordmark, and check them at favicon size;
+- refine the mark and wordmark, and check them at favicon size. The favicon and app icons are generated from the mark (#34). Refining the mark refines them, with no other change. The 16, 32 and 48 px renders are shared with the owner for that check (#34);
 - test the palette and signals with a few people, including someone with colour-vision deficiency.

@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { faviconSvg, ICON_FILES, manifest } from "../icons.ts";
 import {
 	type CardImage,
 	escapeHtml,
@@ -69,6 +70,8 @@ const HOSTILE_IMAGE: CardImage = {
 };
 
 const byId = (id: string) => PAGES.find((p) => p.id === id) as PageEntry;
+/** Every registry address: the routes a build with no problems has (/ is redirected). */
+const PATHS = PAGES.flatMap((p) => (p.path ? [p.path] : []));
 const count = (html: string, pattern: RegExp) =>
 	(html.match(new RegExp(pattern, "g")) ?? []).length;
 /** The text of every JSON-LD block. */
@@ -114,6 +117,10 @@ describe("a page's head tags", () => {
 			"twitter:image:alt",
 			"theme-color",
 			"theme-color",
+			"icon",
+			"icon",
+			"apple-touch-icon",
+			"manifest",
 			"application/ld+json",
 		]);
 	});
@@ -136,6 +143,10 @@ describe("a page's head tags", () => {
 			"twitter:image:alt",
 			"theme-color",
 			"theme-color",
+			"icon",
+			"icon",
+			"apple-touch-icon",
+			"manifest",
 		]);
 	});
 
@@ -157,6 +168,24 @@ describe("a page's head tags", () => {
 			expect(tags.filter((t) => /"(og|twitter):image"/.test(t))).toHaveLength(
 				1,
 			);
+		}
+	});
+
+	it("link the icons and the manifest on every page, each once, right after theme-color (#34)", () => {
+		const links = [
+			'<link rel="icon" href="/favicon.ico" sizes="32x32" />',
+			'<link rel="icon" type="image/svg+xml" href="/favicon.svg" />',
+			'<link rel="apple-touch-icon" href="/apple-touch-icon.png" />',
+			'<link rel="manifest" href="/manifest.webmanifest" />',
+		];
+		for (const page of [...PAGES, HOSTILE]) {
+			const tags = headTags(page, IMAGE);
+			const at = tags.lastIndexOf(
+				'<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1a20" />',
+			);
+			expect(tags.slice(at + 1, at + 5), page.id).toEqual(links);
+			const html = shell(TEMPLATE, page, IMAGE);
+			for (const link of links) expect(html.split(link), link).toHaveLength(2);
 		}
 	});
 
@@ -296,7 +325,14 @@ describe("sitemap.xml", () => {
 		...more,
 	});
 
-	it("lists the real registry's one indexable page, /salary, in the 0.9 namespace", () => {
+	it("lists the real registry's indexable pages, the education pages with their lastmod, in the 0.9 namespace", () => {
+		const education = (name: string) => [
+			"  <url>",
+			`    <loc>${ORIGIN}/${name}</loc>`,
+			`    <lastmod>${byId(name).dateModified}</lastmod>`,
+			"  </url>",
+		];
+		expect(byId("epf").dateModified).toBe("2026-12-06");
 		expect(sitemapXml(PAGES)).toBe(
 			[
 				'<?xml version="1.0" encoding="UTF-8"?>',
@@ -304,6 +340,10 @@ describe("sitemap.xml", () => {
 				"  <url>",
 				`    <loc>${ORIGIN}/salary</loc>`,
 				"  </url>",
+				...education("epf"),
+				...education("socso"),
+				...education("eis"),
+				...education("pcb"),
 				"</urlset>",
 				"",
 			].join("\n"),
@@ -428,10 +468,10 @@ describe("the route check", () => {
 	});
 
 	it("finds a route with no entry, unless _redirects sends it elsewhere", () => {
-		expect(routeProblems(["/", "/salary", "/about"], PAGES, ["/"])).toEqual([
+		expect(routeProblems(["/", ...PATHS, "/about"], PAGES, ["/"])).toEqual([
 			"the route /about has no registry entry, so a visit to it is a 404",
 		]);
-		expect(routeProblems(["/", "/salary"], PAGES, [])).toEqual([
+		expect(routeProblems(["/", ...PATHS], PAGES, [])).toEqual([
 			"the route / has no registry entry, so a visit to it is a 404",
 		]);
 	});
@@ -443,9 +483,9 @@ describe("the route check", () => {
 			{ ...PAGES[0], id: "guides", path: "/guides", file: "guides.html" },
 		];
 		expect(
-			routeProblems(["/", "/guides", "/salary", "/guides/"], pages, ["/"]),
+			routeProblems(["/", "/guides", ...PATHS, "/guides/"], pages, ["/"]),
 		).toEqual([]);
-		expect(routeProblems(["/", "/salary", "/about/"], PAGES, ["/"])).toEqual([
+		expect(routeProblems(["/", ...PATHS, "/about/"], PAGES, ["/"])).toEqual([
 			"the route /about has no registry entry, so a visit to it is a 404",
 		]);
 	});
@@ -454,22 +494,23 @@ describe("the route check", () => {
 		const pages = PAGES.map((p) =>
 			p.id === "salary" ? { ...p, file: "salary-page.html" } : p,
 		);
-		expect(routeProblems(["/", "/salary"], pages, ["/"])).toEqual([
+		expect(routeProblems(["/", ...PATHS], pages, ["/"])).toEqual([
 			"the registry entry for /salary is written to salary-page.html, not salary.html, so a visit to it is a 404",
 		]);
 	});
 
 	it("finds an entry with no route", () => {
-		expect(routeProblems(["/"], PAGES, ["/"])).toEqual([
-			"the registry entry for /salary has no route",
-		]);
+		expect(routeProblems(["/"], PAGES, ["/"])).toEqual(
+			PATHS.map((path) => `the registry entry for ${path} has no route`),
+		);
+		expect(PATHS).toEqual(["/salary", "/epf", "/socso", "/eis", "/pcb"]);
 	});
 });
 
 describe("the plugin", () => {
 	type Hook = (options: { dir?: string }, bundle: object) => Promise<void>;
 	const built = { "index.html": { type: "asset", source: TEMPLATE } };
-	let sources: { routeTree: string; redirects: string };
+	let sources: { routeTree: string; redirects: string; publicDir: string };
 	let dir: string;
 
 	beforeEach(() => {
@@ -477,30 +518,36 @@ describe("the plugin", () => {
 		sources = {
 			routeTree: join(dir, "routeTree.gen.ts"),
 			redirects: join(dir, "_redirects"),
+			publicDir: join(dir, "public"),
 		};
-		writeFileSync(sources.routeTree, routeTree("/", "/salary"));
+		mkdirSync(sources.publicDir);
+		writeFileSync(sources.routeTree, routeTree("/", ...PATHS));
 		writeFileSync(sources.redirects, REDIRECTS);
 		mkdirSync(join(dir, "dist"));
 		writeFileSync(join(dir, "dist", "index.html"), TEMPLATE);
 	});
 	afterEach(() => rmSync(dir, { recursive: true }));
 
-	/** Runs the plugin's hooks in Vite's order: generateBundle, then writeBundle. */
+	/** Runs the plugin's hooks in Vite's order, as Vite calls them: generateBundle, then writeBundle. */
 	const write = async (bundle: object, pages = PAGES, out?: string) => {
 		const plugin = seoShells(sources, pages);
-		(plugin.generateBundle as () => void)();
+		await (plugin.generateBundle as Hook)({ dir: out }, bundle);
 		await (plugin.writeBundle as Hook)({ dir: out }, bundle);
 	};
+	/** What a build leaves in the output folder, apart from Vite's index.html. */
+	const written = () =>
+		readdirSync(out()).filter((file) => file !== "index.html");
 	const out = () => join(dir, "dist");
 
 	it("writes each page's shell with its own card, robots.txt and the sitemap, and removes Vite's index.html", async () => {
 		await write(built, PAGES, out());
 		// One card per page with its own strings, plus the site default, named by their bytes.
 		const cards = readdirSync(join(out(), "og")).sort();
-		expect(cards).toEqual([
-			expect.stringMatching(/^default\.[0-9a-f]{8}\.png$/),
-			expect.stringMatching(/^salary\.[0-9a-f]{8}\.png$/),
-		]);
+		expect(cards).toEqual(
+			["default", "eis", "epf", "pcb", "salary", "socso"].map((id) =>
+				expect.stringMatching(new RegExp(`^${id}\\.[0-9a-f]{8}\\.png$`)),
+			),
+		);
 		for (const name of cards) {
 			const hash = createHash("sha256")
 				.update(readFileSync(join(out(), "og", name)))
@@ -510,16 +557,29 @@ describe("the plugin", () => {
 		const card = (prefix: string) =>
 			`${ORIGIN}/og/${cards.find((c) => c.startsWith(prefix))}`;
 		for (const page of PAGES) {
-			const own = page.id === "salary";
+			const own = page.id !== "not-found";
 			expect(readFileSync(join(out(), page.file), "utf8")).toBe(
 				shell(TEMPLATE, page, {
-					url: card(own ? "salary." : "default."),
+					url: card(own ? `${page.id}.` : "default."),
 					alt: cardFor(page).alt,
 				}),
 			);
 		}
 		// The 404 page shows the site default (spec #27 §4.3).
 		expect(cardFor(byId("not-found"))).toBe(DEFAULT_CARD);
+		// The icons and the manifest (#34), as icons.ts draws them.
+		expect(readFileSync(join(out(), "favicon.svg"), "utf8")).toBe(faviconSvg());
+		expect(readFileSync(join(out(), "manifest.webmanifest"), "utf8")).toBe(
+			manifest(),
+		);
+		for (const file of [
+			"favicon.ico",
+			"apple-touch-icon.png",
+			"icon-192.png",
+			"icon-512.png",
+			"icon-512-maskable.png",
+		])
+			expect(existsSync(join(out(), file)), file).toBe(true);
 		expect(readFileSync(join(out(), "robots.txt"), "utf8")).toBe(robotsTxt());
 		expect(readFileSync(join(out(), "sitemap.xml"), "utf8")).toBe(
 			sitemapXml(PAGES),
@@ -554,7 +614,7 @@ describe("the plugin", () => {
 	});
 
 	it("fails the build before Vite writes anything when a route has no entry", async () => {
-		writeFileSync(sources.routeTree, routeTree("/", "/salary", "/about"));
+		writeFileSync(sources.routeTree, routeTree("/", ...PATHS, "/about"));
 		expect(() => (seoShells(sources).generateBundle as () => void)()).toThrow(
 			"seo-shells: the route /about has no registry entry, so a visit to it is a 404",
 		);
@@ -572,7 +632,51 @@ describe("the plugin", () => {
 			(seoShells(sources, pages).generateBundle as () => void)(),
 		).toThrow(/not a real day/);
 		await expect(write(built, pages, out())).rejects.toThrow(/not a real day/);
-		expect(existsSync(join(out(), "salary.html"))).toBe(false);
+		// No page, card, icon or manifest (QA7-3).
+		expect(written()).toEqual([]);
+		for (const file of ["salary.html", "favicon.svg", "manifest.webmanifest"])
+			expect(existsSync(join(out(), file)), file).toBe(false);
+	});
+
+	it("fails the build before anything is written when public/ holds a file it generates (#34)", async () => {
+		expect(ICON_FILES).toHaveLength(7);
+		for (const file of ICON_FILES) {
+			writeFileSync(join(sources.publicDir, file), "from public/");
+			// Vite has copied public/ into the output folder by the time the plugin runs.
+			writeFileSync(join(out(), file), "from public/");
+			const error = `seo-shells: public/ holds ${file}, which the build generates from the mark (icons.ts); remove it from public/`;
+			expect(() =>
+				(seoShells(sources).generateBundle as (o: object) => void)({
+					dir: out(),
+				}),
+			).toThrow(error);
+			await expect(write(built, PAGES, out())).rejects.toThrow(error);
+			// Nothing else written: no page, card or other icon, and the copy is untouched.
+			expect(written(), file).toEqual([file]);
+			expect(readFileSync(join(out(), file), "utf8")).toBe("from public/");
+			rmSync(join(sources.publicDir, file));
+			rmSync(join(out(), file));
+		}
+		// Each clash is named.
+		for (const file of ["favicon.ico", "icon-192.png"])
+			writeFileSync(join(sources.publicDir, file), "");
+		await expect(write(built, PAGES, out())).rejects.toThrow(
+			"seo-shells: public/ holds favicon.ico, icon-192.png,",
+		);
+	});
+
+	it("builds again into an output folder it isn't emptying, replacing its own icons (QA7-1)", async () => {
+		await write(built, PAGES, out());
+		const first = Object.fromEntries(
+			ICON_FILES.map((file) => [file, readFileSync(join(out(), file))]),
+		);
+		// Vite writes index.html again on every build.
+		writeFileSync(join(out(), "index.html"), TEMPLATE);
+		await write(built, PAGES, out());
+		for (const file of ICON_FILES)
+			expect(readFileSync(join(out(), file)).equals(first[file]), file).toBe(
+				true,
+			);
 	});
 
 	it("fails the build when the route tree or _redirects is missing", async () => {

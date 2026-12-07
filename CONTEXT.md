@@ -34,6 +34,10 @@ _Avoid_: cost to company, CTC, total package
 The calendar year whose statutory rules a breakdown uses. It's an option, and only years whose rules are law can be picked.
 _Avoid_: tax year, assessment year
 
+**Education page**:
+A page that explains one statutory scheme (EPF, SOCSO, EIS or PCB) from its published rules: who pays, how much, its publisher and when it was checked. It isn't a section, and it never advises.
+_Avoid_: guide, article, blog
+
 ### Insights
 
 **Insight**:

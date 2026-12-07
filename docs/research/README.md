@@ -28,6 +28,8 @@ Last updated: 2026-11-06. **Research only: the owner has asked not to start buil
 | EIS (Act 800) | [eis.md](eis.md) | 9 | 3 | `eis-2025.json` (also used for 2026 and the 2027 template) |
 | Zakat WP (PPZ-MAIWP) | [zakat.md](zakat.md) | 10 | 2 | `zakat-wp.json` |
 
+`/rules.json` (#37) is generated at build from `data/`, through the calculator (`src/breakdown/data.ts`), for the years it offers. It never reads the data files another way, and never reads the 2027 proposal files, so these files stay the one source.
+
 Each fact had three independent checks: primary source, whether it's current for each year, and recalculation. "Disproved" means at least two checks refuted it, and each report's reviser then weighed the evidence. Many are narrow corrections. Each report's "Verification log" gives every verdict and action, and its "Research status" says what remains. Each report's discrepancies section lists the bugs in the old app.
 
 ## Test results (re-run 2026-11-05)

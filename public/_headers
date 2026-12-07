@@ -47,12 +47,47 @@
   Cache-Control: no-cache
 /salary
   Cache-Control: no-cache
+# The education pages (#38).
+/epf
+  Cache-Control: no-cache
+/socso
+  Cache-Control: no-cache
+/eis
+  Cache-Control: no-cache
+/pcb
+  Cache-Control: no-cache
 /preferences.js
   Cache-Control: no-cache
 # Generated at build (#32): always checked, so a new page is seen at once.
 /robots.txt
   Cache-Control: no-cache
 /sitemap.xml
+  Cache-Control: no-cache
+# Icons and the manifest (#34): generated at build under stable names, so a
+# refined mark reaches everyone at once.
+/favicon.ico
+  Cache-Control: no-cache
+/favicon.svg
+  Cache-Control: no-cache
+/apple-touch-icon.png
+  Cache-Control: no-cache
+/icon-192.png
+  Cache-Control: no-cache
+/icon-512.png
+  Cache-Control: no-cache
+/icon-512-maskable.png
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+# Generated at build for answer engines (#37): always checked, so a new year of
+# rules is seen at once. No CORS header: crawlers and assistants fetch them
+# directly, and a page on another site has no need to read them.
+/rules.json
+  Cache-Control: no-cache
+/rules.schema.json
+  Cache-Control: no-cache
+/llms.txt
   Cache-Control: no-cache
 
 # Share cards (#33): hashed names, so kept for a year, and CORP cross-origin,

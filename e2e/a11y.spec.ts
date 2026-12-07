@@ -2,6 +2,8 @@
 // such as computed focus rings, sticky edges, target sizes, reflow and the real text size.
 // Screen-reader output itself (VoiceOver, TalkBack) is checked by hand; see the issue it's in.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
@@ -542,4 +544,130 @@ test("year and options from the breakdown: 2025 hides SKBBK, and switching back 
 	await expect(
 		page.getByRole("switch", { name: /Include LINDUNG 24 Jam/ }),
 	).not.toBeChecked();
+});
+
+test.describe("the education pages (#38)", () => {
+	const SCHEME_PATHS = ["/epf", "/socso", "/eis", "/pcb"] as const;
+	const AXE = readFileSync(
+		join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
+		"utf8",
+	);
+
+	/** Opens a page at a size and text size, with every year switched through and back. */
+	async function openPage(
+		page: Page,
+		path: string,
+		{
+			width,
+			height,
+			textSize = 100,
+		}: { width: number; height: number; textSize?: number },
+	) {
+		await page.setViewportSize({ width, height });
+		await setTextSize(page, textSize);
+		await page.goto(path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+	}
+
+	for (const path of SCHEME_PATHS) {
+		test(`${path}: axe finds nothing, in light and dark, for every year`, async ({
+			browser,
+		}) => {
+			// axe is injected as a script, which the policy rightly blocks: this one context
+			// bypasses it. Every other test here runs under the policy (fixtures.ts).
+			for (const theme of ["light", "dark"] as const) {
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					[THEME_KEY, theme],
+				);
+				await openPage(page, path, { width: 375, height: 740 });
+				await page.addScriptTag({ content: AXE });
+				for (const year of ["2025", "2026"]) {
+					await pick(page, year, "radio");
+					// Measured at rest: off the hovered option, once its colour change has finished.
+					await page.mouse.move(0, 0);
+					await page.waitForFunction(() =>
+						document.getAnimations().every((a) => a.playState !== "running"),
+					);
+					const violations = await page.evaluate(async () => {
+						const result = await (
+							window as unknown as {
+								axe: {
+									run: (options: object) => Promise<{
+										violations: { id: string; nodes: unknown[] }[];
+									}>;
+								};
+							}
+						).axe.run({
+							runOnly: {
+								type: "tag",
+								values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+							},
+						});
+						return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
+					});
+					expect(violations, `${theme} ${year}`).toEqual([]);
+				}
+				await context.close();
+			}
+		});
+
+		test(`${path}: every stop shows a ring, and every control is at least 44px`, async ({
+			page,
+		}) => {
+			const offsite = forbidOffsite(page);
+			for (const [width, height] of [
+				[375, 740],
+				[1280, 800],
+			]) {
+				await openPage(page, path, { width, height });
+				for (const key of ["Tab", "Shift+Tab"] as const) {
+					const { stops, problems } = await walk(page, key);
+					// The wordmark is no link: the year, the rules file, the source, the Salary link,
+					// the licence, four footer links and the two switchers at least.
+					expect(stops, key).toBeGreaterThanOrEqual(11);
+					expect(problems, key).toEqual([]);
+				}
+				expect(await smallTargets(page), `${width}`).toEqual([]);
+			}
+			expect(offsite).toEqual([]);
+		});
+
+		test(`${path}: nothing scrolls sideways at 320px, or at 375px with 200% text`, async ({
+			page,
+		}) => {
+			const sideways = () =>
+				page.evaluate(() => {
+					const s = document.scrollingElement as HTMLElement;
+					return s.scrollWidth - s.clientWidth;
+				});
+			for (const [width, textSize] of [
+				[320, 100],
+				[375, 200],
+			]) {
+				await openPage(page, path, { width, height: 640, textSize });
+				for (const year of ["2025", "2026"]) {
+					await pick(page, year, "radio");
+					expect(await sideways(), `${width}px ${textSize}% ${year}`).toBe(0);
+				}
+			}
+		});
+
+		test(`${path}: headings run h1, then h2s, with h3s only inside`, async ({
+			page,
+		}) => {
+			await openPage(page, path, { width: 1280, height: 800 });
+			const levels = await page.evaluate(() =>
+				[...document.querySelectorAll("h1, h2, h3, h4")].map((h) =>
+					Number(h.tagName[1]),
+				),
+			);
+			expect(levels[0]).toBe(1);
+			expect(levels.filter((l) => l === 1)).toHaveLength(1);
+			for (let i = 1; i < levels.length; i++)
+				expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+		});
+	}
 });

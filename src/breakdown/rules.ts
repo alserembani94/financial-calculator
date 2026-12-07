@@ -29,6 +29,12 @@ export const CATEGORY: Record<MaritalStatus, 1 | 2 | 3> = {
 export const EIS_FROM_AGE = 18;
 /** From this age: no employee EPF (employer 4%), SOCSO employment injury only, no EIS. */
 export const AGE_60 = 60;
+/**
+ * SOCSO's second category also covers someone who first joined at this age or older, with no
+ * contribution payable before it (Act 4, First Schedule; docs/research/socso.md §2.2). The
+ * calculator doesn't ask when someone joined, so it uses the first category below AGE_60.
+ */
+export const SOCSO_SECOND_CATEGORY_IF_JOINED_FROM_AGE = 55;
 /** EPF stops entirely at this age. */
 export const EPF_STOPS_AT_AGE = 75;
 
@@ -43,9 +49,14 @@ export interface Contribution {
 }
 
 /** EPF is nothing on RM10 or less. */
-const EPF_NONE_UP_TO: Sen = 1000;
+export const EPF_NONE_UP_TO: Sen = 1000;
 /** Above RM20,000, EPF is worked out by formula, rounded up to the ringgit. */
 export const EPF_FORMULA_ABOVE: Sen = 2_000_000;
+/** The rates above RM20,000, in basis points: Part A (under 60) and Part E (from 60). */
+export const EPF_FORMULA_BP = {
+	partA: { employee: 1100, employer: 1200 },
+	partE: { employee: 0, employer: 400 },
+} as const;
 
 /** EPF: Third Schedule lookup on max(salary, wage floor); formula above RM20,000. */
 export function epf(
@@ -64,9 +75,9 @@ export function epf(
 		return { employee: row.employee, employer: row.employer };
 	}
 	// Above RM20,000: the total is rounded up, and the employee/employer split is provisional (EPF4).
-	const [eeBp, erBp] = under60 ? [1100, 1200] : [0, 400];
-	const total = ceilToRinggit(base, eeBp + erBp);
-	const employee = ceilToRinggit(base, eeBp);
+	const bp = EPF_FORMULA_BP[under60 ? "partA" : "partE"];
+	const total = ceilToRinggit(base, bp.employee + bp.employer);
+	const employee = ceilToRinggit(base, bp.employee);
 	return { employee, employer: total - employee };
 }
 

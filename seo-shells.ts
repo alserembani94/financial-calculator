@@ -1,7 +1,14 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
+import { ICON_FILES, writeIcons } from "./icons.ts";
 import { cardPng, HEIGHT, WIDTH } from "./og-cards.ts";
 import {
 	absolute,
@@ -20,6 +27,14 @@ const THEME_COLORS = [
 	["light", "#f8f6f1"],
 	["dark", "#0e1a20"],
 ] as const;
+
+/** The icons and the manifest, the same on every page (#34). */
+const ICON_LINKS = [
+	'<link rel="icon" href="/favicon.ico" sizes="32x32" />',
+	'<link rel="icon" type="image/svg+xml" href="/favicon.svg" />',
+	'<link rel="apple-touch-icon" href="/apple-touch-icon.png" />',
+	'<link rel="manifest" href="/manifest.webmanifest" />',
+];
 
 /** Where the head tags go: straight after the viewport tag, before the scripts. */
 const ANCHOR = /<meta name="viewport"[^>]*>/;
@@ -72,6 +87,7 @@ export function headTags(entry: PageEntry, image: CardImage): string[] {
 			([scheme, color]) =>
 				`<meta name="theme-color" media="(prefers-color-scheme: ${scheme})" content="${color}" />`,
 		),
+		...ICON_LINKS,
 		...(entry.jsonLd
 			? [
 					`<script type="application/ld+json">${jsonLdText(entry.jsonLd)}</script>`,
@@ -269,17 +285,35 @@ export interface ShellSources {
 	routeTree: string;
 	/** `public/_redirects`. */
 	redirects: string;
+	/** `public/`, which Vite copies into the output folder as it is. */
+	publicDir: string;
+}
+
+/**
+ * Throws if `publicDir` holds a file the build generates (`ICON_FILES`, #34): the build would
+ * replace it without a word, so the file in public/ would never ship.
+ */
+export function checkPublicDir(publicDir: string): void {
+	const clashes = ICON_FILES.filter((file) =>
+		existsSync(join(publicDir, file)),
+	);
+	if (clashes.length > 0)
+		throw new Error(
+			`seo-shells: public/ holds ${clashes.join(", ")}, which the build generates from the mark (icons.ts); remove it from public/`,
+		);
 }
 
 /**
  * Writes one HTML shell per page in the registry (src/seo/pages.ts), each with that page's head
  * tags and share card (`writeCards`), so a crawler or a link preview reads them without running
  * JavaScript (spec #27 §6.2).
- * The body stays the empty `#app`; the app itself adds no head tags.
+ * The body stays the empty `#app`; the app itself sets only the title, on navigation (#38).
  *
- * Also writes `robots.txt` (from `ORIGIN`) and `sitemap.xml` (from the registry) (#32).
+ * Also writes `robots.txt` (from `ORIGIN`) and `sitemap.xml` (from the registry) (#32), and the
+ * icons and the manifest (`writeIcons`, #34).
  *
- * Fails the build if a production route has no entry, or an entry no route (`routeProblems`).
+ * Fails the build if a production route has no entry, or an entry no route (`routeProblems`), or
+ * if public/ holds a file the build generates (`checkPublicDir`).
  * Removes Vite's `index.html`: Cloudflare serves `404.html` for any address with no file (#31),
  * and `index.html` would otherwise answer `/index.html`.
  */
@@ -305,6 +339,8 @@ export function seoShells(
 			// The sitemap's checks too (a page to list, safe paths, real dates), before any page,
 			// asset or SEO file is written. Vite has already copied public/ by now.
 			sitemapXml(pages);
+			// And no generated icon would replace a file from public/.
+			checkPublicDir(sources.publicDir);
 		},
 		// After Vite's own HTML plugin, which writes index.html in generateBundle (#30).
 		async writeBundle(options, bundle) {
@@ -319,6 +355,7 @@ export function seoShells(
 					join(options.dir, entry.file),
 					shell(template, entry, image),
 				);
+			await writeIcons(options.dir);
 			writeFileSync(join(options.dir, "robots.txt"), robotsTxt());
 			writeFileSync(join(options.dir, "sitemap.xml"), sitemapXml(pages));
 			rmSync(join(options.dir, "index.html"));

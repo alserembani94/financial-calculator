@@ -1,8 +1,9 @@
 import dns from "node:dns";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import net from "node:net";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SatoriNode } from "satori";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -219,7 +220,7 @@ describe("the generator", () => {
 		).rejects.toThrow(/no glyph for "→".*Gaji → bersih/);
 	});
 
-	it("makes no network request: it renders with fetch, http, https, sockets and DNS stubbed to throw", async () => {
+	it("makes no network request: it renders the cards and the icons with fetch, http, https, sockets and DNS stubbed to throw", async () => {
 		const refuse = () => {
 			throw new Error("network request");
 		};
@@ -247,6 +248,15 @@ describe("the generator", () => {
 			expect(png.readUInt32BE(16)).toBe(WIDTH);
 			expect(png.readUInt32BE(20)).toBe(HEIGHT);
 		}
+		// The icons and the manifest too (#34), through the same resvg pipeline.
+		const icons = await import("../icons.ts");
+		const out = mkdtempSync(join(tmpdir(), "icons-offline-"));
+		try {
+			await icons.writeIcons(out);
+			expect(readdirSync(out)).toHaveLength(7);
+		} finally {
+			rmSync(out, { recursive: true });
+		}
 		// A character the fonts lack takes satori's path for loading more fonts, the one that
 		// would fetch: it ends in og-cards' loader, which throws, with nothing requested (SEC6-1).
 		await expect(
@@ -266,6 +276,35 @@ describe("the generator", () => {
 			"network request",
 		);
 		expect(() => dns.promises.lookup("example.com")).toThrow("network request");
+	});
+});
+
+describe("svgPng", () => {
+	it("draws with no system fonts, so the build machine's fonts can't change a card or an icon", async () => {
+		const options: unknown[] = [];
+		vi.resetModules();
+		vi.doMock("@resvg/resvg-js", async (original) => {
+			const real = await original<typeof import("@resvg/resvg-js")>();
+			class Resvg extends real.Resvg {
+				constructor(...args: ConstructorParameters<typeof real.Resvg>) {
+					options.push(args[1]);
+					super(...args);
+				}
+			}
+			return { ...real, Resvg };
+		});
+		try {
+			const { svgPng } = await import("../og-cards.ts");
+			const png = await svgPng(
+				'<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2"/>',
+			);
+			// The real renderer drew it, at the SVG's own size.
+			expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([3, 2]);
+			expect(options).toEqual([{ font: { loadSystemFonts: false } }]);
+		} finally {
+			vi.doUnmock("@resvg/resvg-js");
+			vi.resetModules();
+		}
 	});
 });
 

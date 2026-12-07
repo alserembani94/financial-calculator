@@ -34,7 +34,7 @@ In the Cloudflare dashboard, open **Workers & Pages → financial-calculator →
 
   If the first deploy then fails to attach the custom domain, the build log says which permission is missing; add only that one.
 
-The next push to `main` builds and deploys. The build log should show `bun install --frozen-lockfile`, then `vite build`, then `wrangler deploy` reading 24 or so files from `dist`.
+The next push to `main` builds and deploys. The build log should show `bun install --frozen-lockfile`, then `vite build`, then `wrangler deploy` reading 50 or so files from `dist`.
 
 ## 2. What the first deploy changes by itself
 
@@ -82,6 +82,10 @@ curl -sI https://finance.alserembani.com/og/nope.png
 ```
 
 ```bash
+curl -sI https://finance.alserembani.com/favicon.ico
+```
+
+```bash
 curl -sI http://finance.alserembani.com/
 ```
 
@@ -92,15 +96,110 @@ What each should show:
 - `/preferences.js`: status 200, `Cache-Control: no-cache`.
 - `/assets/no-such-file.js`: status 404, `text/plain`, `Cache-Control: no-store` (as `curl` sends it, not as a page navigation; typed into a browser it gets the not-found page, cached for a year, ADR-0006).
 - `/og/nope.png`: the same as `/assets/no-such-file.js`: status 404, `text/plain`, `Cache-Control: no-store`, and no `Cross-Origin-Resource-Policy: cross-origin` (typed into a browser it gets the not-found page with `/og/*`'s headers, cached for a year, ADR-0006).
+- `/favicon.ico`: status 200, an image type (`image/vnd.microsoft.icon` in `wrangler dev`), never `text/html`; `Cache-Control: no-cache`, as for the other icons and `/manifest.webmanifest` (#34).
 - `http://finance.alserembani.com/`: status 301 with `location: https://finance.alserembani.com/`.
 - One real file under `/assets/` (take a name from the page's source): `Cache-Control: public, max-age=31536000, immutable`.
 - The share card in `/salary`'s `og:image` (#33): `image/png`, `Cache-Control: public, max-age=31536000, immutable` and `Cross-Origin-Resource-Policy: cross-origin`, each once.
 
 Then open the site in a browser with the console open, use the Salary screen (type a salary, step Children, switch theme and motion), and confirm there are no Content Security Policy errors.
 
+## 5. SEO at launch
+
+Do this once the site is live, after §4 passes. Copy the boxes into #35 and tick them there. If a box can't be ticked, say why on #35. Anything that fails gets its own issue.
+
+Never paste a URL holding a person's figures into any of these tools. Petawang has no such URL.
+
+### Search tools (your accounts)
+
+- [ ] Add the Google Search Console **DNS TXT** record for `finance.alserembani.com` in Cloudflare DNS, and verify. No meta tag, no HTML file, no Analytics or Tag Manager (ADR-0002).
+- [ ] Add Bing Webmaster Tools, by importing from Search Console or by its own DNS record.
+- [ ] Submit `https://finance.alserembani.com/sitemap.xml` in both. It lists `/salary`, `/epf`, `/socso`, `/eis` and `/pcb`.
+- [ ] In Search Console, run **URL Inspection** on `https://finance.alserembani.com/salary` (not `/`, which is a 302). Check the rendered page, the canonical Google chose, and that it's indexable.
+- [ ] Leave IndexNow and Crawler Hints off, unless you decide otherwise. If you turn one on, note it in this file.
+
+Search Console may report Cloudflare's Content Signals Policy lines in `robots.txt` as "Syntax not understood". Cloudflare says this has no effect.
+
+### Crawlers (zone settings)
+
+The settings are under **Security → Settings**: filter by **Bot traffic**, then open **AI Crawler and Agent access policies**, with **Enable Bot Preference Sync** on (§3).
+
+- [ ] Keep Cloudflare's block on AI-training crawlers: the **Training** policy.
+- [ ] Take PetalBot off the managed block, in `robots.txt` and at Cloudflare's edge. If the zone's settings can't exempt one crawler, say so on #35. The fallback (turning off the managed file and listing the training crawlers in our own `robots.txt`) would be a new issue, not done here.
+- [ ] Keep AI assistants (ChatGPT-User, OAI-SearchBot, PerplexityBot and similar) allowed: the **Agent** policy.
+- [ ] `curl -s https://finance.alserembani.com/robots.txt` shows Cloudflare's lines (its AI-crawler rules and its Content Signals Policy), then the repo's `User-agent: *`, `Allow: /` and `Sitemap:` lines, and no `Disallow` for PetalBot.
+
+### Headers and statuses
+
+§4 already checks `/`, `/salary`, `/no-such-page`, `/favicon.ico` and the Salary card. Tick these from its output:
+
+- [ ] `/` gives 302 to `/salary`.
+- [ ] `/salary` gives 200 with every security header and `Cache-Control: no-cache`.
+- [ ] `/no-such-page` (with `Sec-Fetch-Mode: navigate`) gives 404 with every security header.
+
+The Salary card's address comes from the page:
+
+```bash
+curl -sI "$(curl -s https://finance.alserembani.com/salary | grep -o 'https://finance.alserembani.com/og/[^"]*')"
+```
+
+- [ ] The Salary card's `/og/…png` (from the page's `og:image`) gives 200, `image/png`, the one-year `immutable` cache and `Cross-Origin-Resource-Policy: cross-origin`.
+- [ ] `/favicon.ico` gives an image type.
+
+Then the files that shipped after §4 was written:
+
+```bash
+curl -sI https://finance.alserembani.com/epf
+```
+
+```bash
+curl -sI https://finance.alserembani.com/rules.json
+```
+
+```bash
+curl -sI https://finance.alserembani.com/llms.txt
+```
+
+```bash
+curl -sI https://finance.alserembani.com/sitemap.xml
+```
+
+```bash
+curl -sI https://finance.alserembani.com/manifest.webmanifest
+```
+
+- [ ] `/epf` gives 200 with every security header and `Cache-Control: no-cache`, as `/salary` does. `/socso`, `/eis` and `/pcb` should match.
+- [ ] `/rules.json` gives 200, `application/json` and `Cache-Control: no-cache`.
+- [ ] `/manifest.webmanifest` gives 200, `application/manifest+json` and `Cache-Control: no-cache`.
+- [ ] `/llms.txt` gives 200, `text/plain` and `Cache-Control: no-cache`.
+- [ ] `/sitemap.xml` gives 200, an XML type and `Cache-Control: no-cache`.
+- [ ] The first deploy's build log has no `og-cards` error, and `wrangler deploy` reads 50 or so files from `dist`. The cards are drawn by resvg's native build, which must load on Cloudflare's builder. If it can't, the build fails there.
+
+Known and accepted, so not a failure:
+
+- Opening `/sitemap.xml` in Chrome logs 2 `style-src-elem` violations in the console, and the sitemap shows as a plain tree. Chrome's own XML viewer adds inline styles, and the CSP blocks them. Crawlers never run the viewer. The CSP stays as it is (#32, PM-1).
+- A missing `/og/` address typed into a browser gets the not-found page, cached for a year (SEC-1, §4, ADR-0006). A preview asking for it gets the plain 404 that nothing caches.
+
+### Markup and previews
+
+- [ ] Schema Markup Validator (validator.schema.org) on `/salary`: the `WebSite` and `WebApplication` parse with no errors.
+- [ ] Schema Markup Validator on `/epf`: the `WebSite`, `WebPage`, `Article` and `Organization` items parse with no errors.
+- [ ] Google's Rich Results Test (search.google.com/test/rich-results) on `/salary`: no errors. No rich result is expected.
+- [ ] Rich Results Test on `/epf`: no errors.
+- [ ] Check whether Meta accepts `og:locale` `en_MY`. Note the answer on #35. Adding the tag would be a one-line follow-up.
+- [ ] Share `https://finance.alserembani.com/salary` and check the preview shows the title, description and card in:
+  - [ ] WhatsApp, both the large preview and the small square thumbnail. In the square, the mark is visible. The crop cuts the wordmark and the headline; that's known, but check how much.
+  - [ ] Telegram;
+  - [ ] Facebook's Sharing Debugger (developers.facebook.com/tools/debug/);
+  - [ ] LinkedIn Post Inspector (www.linkedin.com/post-inspector/);
+  - [ ] X;
+  - [ ] Slack;
+  - [ ] iMessage.
+- [ ] Share `https://finance.alserembani.com/epf` in one of these, and check it shows the EPF page's title, description and card.
+- [ ] Share an unknown address, such as `https://finance.alserembani.com/no-such-page`, and check the preview shows "Page not found" and the default card. Facebook's Sharing Debugger may report a bad response code for it, because the page answers 404; that's expected if it still shows the title and card.
+
 ## What to send back to the developer
 
-- The output of the seven `curl -sI` commands, and the headers of one real `/assets/` file.
+- The output of the `curl -sI` commands in §4 and §5, and the headers of one real `/assets/` file.
 - Any console error from the browser check.
 - If the build fails: the build log from the Worker's **Deployments** page.
 

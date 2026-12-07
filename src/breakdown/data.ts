@@ -17,7 +17,12 @@ import {
 } from "../../docs/research/data/socso-act4-2025.json";
 import { wageCeiling as socso2026Ceiling } from "../../docs/research/data/socso-act4-2026.json";
 // Phase 1 only: phases 2 and 3 start in 2028 and 2031, so they stay out of the bundle.
-import { bands as socso2026Phase1Bands } from "../../docs/research/data/socso-act4-2026.json?pick=phases.0";
+import {
+	bands as socso2026Phase1Bands,
+	effectiveFrom as socso2026Phase1From,
+} from "../../docs/research/data/socso-act4-2026.json?pick=phases.0";
+// The day the opt-out from LINDUNG 24 Jam closed for local employees: the 2026 period that has it.
+import { optOutWindowCloses as lindungOptOutCloses } from "../../docs/research/data/socso-config.json?pick=years.2026.periods.2.nonEmploymentInjury.keyDates";
 import { historicalNisabRM } from "../../docs/research/data/zakat-wp.json";
 import { rm, type Sen } from "./money";
 
@@ -74,6 +79,10 @@ function socsoBands(bands: RawSocsoBand[]): SocsoBand[] {
 export const SOCSO_2025 = socsoBands(socso2025Bands as RawSocsoBand[]);
 // 2026 Phase 1 of LINDUNG 24 Jam (SKBBK). Under N1 it applies to all of 2026.
 export const SOCSO_2026 = socsoBands(socso2026Phase1Bands as RawSocsoBand[]);
+/** The day LINDUNG 24 Jam (SKBBK) began, as YYYY-MM-DD: Phase 1's start. */
+export const LINDUNG_24_JAM_FROM: string = socso2026Phase1From;
+/** The last day local employees could opt out of LINDUNG 24 Jam, as YYYY-MM-DD. */
+export const LINDUNG_24_JAM_OPT_OUT_CLOSED: string = lindungOptOutCloses;
 
 export interface EisBand {
 	above: Sen;
