@@ -104,7 +104,8 @@ export function useSalary() {
 
 	// Save quietly once the person has changed something. A salary or age that isn't valid keeps
 	// its last valid saved value; the financial year isn't saved. EPF retirement savings now is
-	// Your map's (#89), kept as it was. With storage blocked, the save is this tab's copy only.
+	// Your map's (#89), kept as it was, and so is its Option (#90). With storage blocked, the save
+	// is this tab's copy only.
 	const lastSaved = useRef<Saved | null>(saved);
 	const settledSalaryOk = !fieldBad(settled, "salary");
 	const settledAgeOk = !fieldBad(settled, "age");
@@ -122,6 +123,7 @@ export function useSalary() {
 			wifeDeduction: options.wifeDeduction,
 			savedOn: today(),
 			savingsNow: lastSaved.current?.savingsNow ?? null,
+			savingsType: lastSaved.current?.savingsType ?? "conventional",
 		};
 		lastSaved.current = next;
 		if (save(next)) setHasSaved(true);

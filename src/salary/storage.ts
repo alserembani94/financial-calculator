@@ -10,6 +10,7 @@ import {
 	type MaritalStatus,
 	type Sen,
 } from "#/breakdown";
+import type { Savings } from "#/projection";
 
 export const salaryStorageKey = "petawang-salary";
 
@@ -40,6 +41,11 @@ export interface Saved {
 	savedOn: string;
 	/** Kept with the Details; a record saved before #89 has none. */
 	savingsNow: SavingsNow | null;
+	/**
+	 * Your map's Option (#90): which dividend record EPF retirement savings use. A record saved
+	 * before #90 has none, and loads as conventional, the default.
+	 */
+	savingsType: Savings;
 }
 
 /**
@@ -151,6 +157,7 @@ export function load(): Loaded {
 			savedOn: realPastDate(r.savedOn) ?? today(),
 			// All or nothing: an amount without its band or date can't be shown honestly.
 			savingsNow: savingsNowFrom(r.savingsNow),
+			savingsType: r.savingsType === "syariah" ? "syariah" : "conventional",
 		},
 	};
 }
@@ -181,6 +188,17 @@ export function saveSavingsNow(savingsNow: SavingsNow | null): boolean {
 	const saved = loaded.kind === "empty" ? null : loaded.saved;
 	if (!saved) return false;
 	return save({ ...saved, savingsNow });
+}
+
+/**
+ * Saves Your map's Option into the saved record, keeping everything else as it is. Returns false
+ * when there are no saved Details to keep it with, or the browser refused.
+ */
+export function saveSavingsType(savingsType: Savings): boolean {
+	const loaded = load();
+	const saved = loaded.kind === "empty" ? null : loaded.saved;
+	if (!saved) return false;
+	return save({ ...saved, savingsType });
 }
 
 /** Clears the Details and options only; the appearance and motion choices stay. */

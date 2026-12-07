@@ -16,6 +16,8 @@ import {
 	basicSavingsFor,
 	compoundAverage,
 	DIVIDEND_SCENARIOS,
+	DIVIDEND_YEARS,
+	declaredYears,
 	ENHANCED_AT_60,
 	INFLATION_BP,
 	scenarios,
@@ -125,6 +127,27 @@ describe("what the projection reads from them", () => {
 			median: 565,
 			highest: 640,
 		});
+	});
+
+	it("names the years each record's scenarios come from: conventional 2016 to 2025, Syariah 2017 to 2025 (#90)", () => {
+		expect(DIVIDEND_YEARS).toEqual({
+			conventional: { from: 2016, to: 2025 },
+			syariah: { from: 2017, to: 2025 },
+		});
+		// Only declared years inside the span count, at either end.
+		const record = {
+			2015: { syariah: 4 },
+			2017: { syariah: 5 },
+			2019: { syariah: 6 },
+			2021: { syariah: 7 },
+		};
+		expect(declaredYears(record, "syariah", { from: 2016, to: 2020 })).toEqual({
+			from: 2017,
+			to: 2019,
+		});
+		expect(() =>
+			declaredYears(record, "conventional", { from: 2016, to: 2020 }),
+		).toThrow("no conventional dividend in the span");
 	});
 
 	it("inflation is the compound average of 2016 to 2025: 1.77%", () => {

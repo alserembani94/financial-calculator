@@ -110,6 +110,29 @@ export const DIVIDEND_SCENARIOS: Readonly<Record<Savings, Scenarios>> = {
 	syariah: scenarios(dividendRecord, "syariah", dividendYears),
 };
 
+/**
+ * The first and last year in the span with a declared rate: the years the scenarios come from.
+ * Syariah savings began in 2017, so their years start there. Fails if the span holds none.
+ */
+export function declaredYears(
+	record: Readonly<Record<string, Partial<Record<Savings, number | null>>>>,
+	savings: Savings,
+	span: Span,
+): Span {
+	const years = inSpan(span)
+		.filter((year) => typeof record[year]?.[savings] === "number")
+		.map(Number);
+	if (years.length === 0)
+		throw new Error(`projection data: no ${savings} dividend in the span`);
+	return { from: years[0], to: years[years.length - 1] };
+}
+
+/** The years each kind of savings' scenarios come from (conventional 2016-2025, Syariah 2017-2025). */
+export const DIVIDEND_YEARS: Readonly<Record<Savings, Span>> = {
+	conventional: declaredYears(dividendRecord, "conventional", dividendYears),
+	syariah: declaredYears(dividendRecord, "syariah", dividendYears),
+};
+
 /** Inflation: DOSM headline CPI, compound average of the years it covers, in basis points. */
 export const INFLATION_BP = compoundAverage(annualInflationPercent, cpiYears);
 

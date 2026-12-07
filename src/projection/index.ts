@@ -33,7 +33,11 @@ import {
 	type Scenarios,
 } from "./data";
 
-export { DATA_SOURCES, LAST_PUBLISHED_BASIC_SAVINGS } from "./data";
+export {
+	DATA_SOURCES,
+	DIVIDEND_YEARS,
+	LAST_PUBLISHED_BASIC_SAVINGS,
+} from "./data";
 export type { BasicSavings, Savings, Scenarios };
 
 /** Retirement age, fixed (ADR-0007). */

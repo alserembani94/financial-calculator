@@ -34,6 +34,12 @@ export const FIELD = {
 		stale
 			? `Entered ${longDate(enteredOn)}. Your EPF statement may show a newer amount.`
 			: `Entered ${longDate(enteredOn)}`,
+	/** W7: the Option, which dividend record the projection uses (#90). */
+	savings: {
+		label: "Dividends for",
+		conventional: "Conventional savings",
+		syariah: "Syariah savings",
+	},
 	/** #61 (6): the figure was entered before 55 and the age is now 55 to 59. */
 	turned55:
 		"This was your Akaun Persaraan. From 55, enter Akaun 55 and Akaun Emas together.",
@@ -117,8 +123,11 @@ export const WORKING = {
 	prices: (inflation: number, years: { from: number; to: number }) =>
 		`Prices rise ${oneDecimal(inflation)} a year, the average of DOSM's consumer price index from ${years.from} to ${years.to}. Today's ringgit takes that rise out.`,
 	sources: {
-		dividends: (years: { from: number; to: number }) =>
-			`Dividend rates, ${years.from} to ${years.to}`,
+		/** W6 names the conventional note; the Syariah one names its record too (#90). */
+		dividends: (savings: Savings, years: { from: number; to: number }) =>
+			savings === "syariah"
+				? `Dividend rates for Syariah savings, ${years.from} to ${years.to}`
+				: `Dividend rates, ${years.from} to ${years.to}`,
 		basicSavings: (year: number) => `Retirement Income Adequacy, ${year}`,
 		prices: (years: { from: number; to: number }) =>
 			`Consumer Price Index, ${years.from} to ${years.to}`,
