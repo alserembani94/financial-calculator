@@ -1,0 +1,236 @@
+// The retirement projection (spec #85 "Calculation module", #62; ADR-0007): from the Details and
+// EPF retirement savings now, EPF retirement savings at 60 in three dividend scenarios, in today's
+// money. It returns figures and codes only; the screen supplies every word, and rounds to RM1,000.
+//
+// Money is whole sen and rates are whole basis points. Each year, at each age from now to 59:
+//   balance = (balance x (10000 + d) + contributions x (10000 + d/2)) / (10000 + i),
+// worked in integers and rounded half up to the sen once, at the end of the year. The year's own
+// contributions earn half a year's dividend. Contributions come from the breakdown at that age,
+// with today's salary and the latest rules year in law: EPF employee + employer x 12, of which 75%
+// is counted before 55 (Akaun Persaraan) and 100% from 55 (Akaun 55 and Akaun Emas).
+//
+// Age is whole years (Details): someone aged 30 is projected for 30 whole years, the first of them
+// starting now. The current calendar year isn't split; it picks only Basic Savings at 60.
+
+import {
+	breakdown,
+	DEFAULT_OPTIONS,
+	type Details,
+	LATEST_YEAR,
+	type Sen,
+	type Year,
+} from "../breakdown";
+import {
+	ADEQUATE_AT_60,
+	type BasicSavings,
+	basicSavingsFor,
+	DIVIDEND_SCENARIOS,
+	ENHANCED_AT_60,
+	INFLATION_BP,
+	type Savings,
+	type Scenarios,
+} from "./data";
+
+export type { BasicSavings, Savings, Scenarios };
+
+/** Retirement age, fixed (ADR-0007). */
+export const RETIREMENT_AGE = 60;
+/** From this age every contribution is counted (Akaun 55 and Akaun Emas); before it, 75%. */
+export const ALL_COUNTED_FROM_AGE = 55;
+
+export type NoProjectionReason = "age-60-or-over" | "no-savings";
+export type ScenarioName = "low" | "median" | "high";
+/** Where the three amounts at 60 sit against Basic Savings at 60. Reaching it counts as above. */
+export type Side = "above-all" | "below-all" | "depends";
+
+/** EPF's tiers at 60. */
+export interface Tiers {
+	basic: BasicSavings;
+	adequate: Sen;
+	enhanced: Sen;
+}
+
+/** What the projection assumes. Each defaults to the bundled data; tests pass their own. */
+export interface Assumptions {
+	/** Dividend rates in basis points. Default: EPF's record for the chosen savings. */
+	dividends: Scenarios;
+	/** Inflation in basis points. Default: DOSM CPI, compound average. */
+	inflation: number;
+	/** Default: Basic Savings at 60 for `year`, Adequate and Enhanced. */
+	tiers: Tiers;
+}
+
+export interface ProjectionOptions {
+	/** Conventional or Syariah: picks the dividend record. */
+	savings: Savings;
+	/** The calendar year now, which picks Basic Savings at 60. The caller reads the clock. */
+	year: number;
+	/** The rules year for every year's contributions. Default: the latest year in law. */
+	rulesYear?: Year;
+	/** Replaces any of the bundled assumptions. */
+	assumptions?: Partial<Assumptions>;
+}
+
+export interface Parts {
+	savingsNow: Sen;
+	/** Employee contributions counted, in today's money (the salary keeps today's buying power). */
+	employee: Sen;
+	/** Employer contributions counted, in today's money. */
+	employer: Sen;
+	/** The rest at 60: dividends above inflation, on savings now and on the contributions. */
+	dividends: Sen;
+}
+
+export interface Scenario {
+	/** The dividend rate, in basis points. */
+	dividend: number;
+	/** EPF retirement savings at 60, in today's money. */
+	todaysMoney: Sen;
+	/** The same in ringgit of the year the person turns 60: for display only. */
+	ringgitOfTheYear: Sen;
+	/** They add up to `todaysMoney`. */
+	parts: Parts;
+	/** In today's money, from now (savings now) to 60, one entry per age. */
+	path: { age: number; amount: Sen }[];
+}
+
+export interface Projected {
+	reason: null;
+	/** Whole years to 60. */
+	years: number;
+	rulesYear: Year;
+	/** Inflation used, in basis points. */
+	inflation: number;
+	scenarios: Record<ScenarioName, Scenario>;
+	side: Side;
+	tiers: Tiers;
+}
+
+export interface NoProjection {
+	reason: NoProjectionReason;
+}
+
+export type Projection = Projected | NoProjection;
+
+/** n / d to the nearest whole number, halves up, for n >= 0 and d > 0. */
+const divHalfUp = (n: bigint, d: bigint) => (2n * n + d) / (2n * d);
+
+/**
+ * One year in today's money: the dividend on the balance, half a year's dividend on the year's
+ * contributions, less inflation. Doubled throughout, so an odd dividend's half stays whole.
+ */
+function yearOn(
+	balance: Sen,
+	contributions: Sen,
+	dividend: number,
+	inflation: number,
+): Sen {
+	const d = BigInt(dividend);
+	const grown =
+		BigInt(balance) * (20000n + 2n * d) + BigInt(contributions) * (20000n + d);
+	return Number(divHalfUp(grown, 2n * (10000n + BigInt(inflation))));
+}
+
+/** Today's money in ringgit of the year, `years` from now: x (1 + inflation)^years, to the sen. */
+function inRinggitOfTheYear(
+	amount: Sen,
+	inflation: number,
+	years: number,
+): Sen {
+	const n = BigInt(years);
+	return Number(
+		divHalfUp(BigInt(amount) * (10000n + BigInt(inflation)) ** n, 10000n ** n),
+	);
+}
+
+/** The EPF counted to retirement savings in the year at this age, from the breakdown. */
+function contributionsAt(details: Details, age: number, rulesYear: Year) {
+	const { epf } = breakdown(
+		{ ...details, age },
+		{ ...DEFAULT_OPTIONS, year: rulesYear },
+	);
+	// 75% of 12 months is 9: whole sen, with no rounding.
+	const months = age < ALL_COUNTED_FROM_AGE ? 9 : 12;
+	return { employee: epf.employee * months, employer: epf.employer * months };
+}
+
+function sideOf(amounts: Sen[], basic: Sen): Side {
+	if (amounts.every((amount) => amount >= basic)) return "above-all";
+	if (amounts.every((amount) => amount < basic)) return "below-all";
+	return "depends";
+}
+
+/**
+ * Projects EPF retirement savings to 60. No projection from 60, or without savings now (0 is a
+ * balance). Expects Details that pass `checkDetails`, and savings now in whole sen.
+ */
+export function projection(
+	details: Details,
+	savingsNow: Sen | null,
+	options: ProjectionOptions,
+): Projection {
+	if (details.age >= RETIREMENT_AGE) return { reason: "age-60-or-over" };
+	if (savingsNow === null) return { reason: "no-savings" };
+	if (!Number.isSafeInteger(savingsNow) || savingsNow < 0)
+		throw new RangeError(
+			"projection: savings now must be whole sen, 0 or more",
+		);
+	if (!Number.isInteger(details.age))
+		throw new RangeError("projection: age must be whole years");
+
+	const rulesYear = options.rulesYear ?? LATEST_YEAR;
+	const dividends =
+		options.assumptions?.dividends ?? DIVIDEND_SCENARIOS[options.savings];
+	const inflation = options.assumptions?.inflation ?? INFLATION_BP;
+	const tiers = options.assumptions?.tiers ?? {
+		basic: basicSavingsFor(options.year),
+		adequate: ADEQUATE_AT_60,
+		enhanced: ENHANCED_AT_60,
+	};
+	const years = RETIREMENT_AGE - details.age;
+	const yearly = Array.from({ length: years }, (_, i) =>
+		contributionsAt(details, details.age + i, rulesYear),
+	);
+	const employee = yearly.reduce((sum, y) => sum + y.employee, 0);
+	const employer = yearly.reduce((sum, y) => sum + y.employer, 0);
+
+	const scenario = (dividend: number): Scenario => {
+		const path = [{ age: details.age, amount: savingsNow }];
+		let balance = savingsNow;
+		yearly.forEach((y, i) => {
+			balance = yearOn(balance, y.employee + y.employer, dividend, inflation);
+			path.push({ age: details.age + i + 1, amount: balance });
+		});
+		return {
+			dividend,
+			todaysMoney: balance,
+			ringgitOfTheYear: inRinggitOfTheYear(balance, inflation, years),
+			parts: {
+				savingsNow,
+				employee,
+				employer,
+				dividends: balance - savingsNow - employee - employer,
+			},
+			path,
+		};
+	};
+	const scenarios = {
+		low: scenario(dividends.lowest),
+		median: scenario(dividends.median),
+		high: scenario(dividends.highest),
+	};
+	return {
+		reason: null,
+		years,
+		rulesYear,
+		inflation,
+		scenarios,
+		side: sideOf(
+			[scenarios.low, scenarios.median, scenarios.high].map(
+				(s) => s.todaysMoney,
+			),
+			tiers.basic.amount,
+		),
+		tiers,
+	};
+}
