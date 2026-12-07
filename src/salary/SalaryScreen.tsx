@@ -245,7 +245,8 @@ export function SalaryScreen() {
 									}
 								: null
 						}
-						returnVisit={s.returnVisit && !s.touched}
+						// With storage blocked, a return visit is this tab's copy: nothing was saved.
+						returnVisit={s.returnVisit && !s.touched && !s.blocked}
 						ageNote={
 							ageNoteOpen && s.staleSince
 								? {

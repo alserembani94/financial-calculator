@@ -6,6 +6,8 @@ const put = (value: unknown) =>
 
 afterEach(() => {
 	vi.unstubAllGlobals();
+	// The app's own Clear: it also forgets this tab's in-memory copy (#89).
+	clear();
 	localStorage.clear();
 });
 
@@ -24,6 +26,11 @@ describe("what's kept on the device (§6)", () => {
 			zakat: true,
 			wifeDeduction: true,
 			savedOn: "2026-06-05",
+			savingsNow: {
+				amount: 4500000,
+				band: "under-55" as const,
+				enteredOn: "2026-06-05",
+			},
 		};
 		save(saved);
 		expect(load()).toEqual({ kind: "saved", saved });
@@ -86,7 +93,7 @@ describe("what's kept on the device (§6)", () => {
 			},
 			removeItem: () => {},
 		});
-		expect(load()).toEqual({ kind: "blocked" });
+		expect(load()).toEqual({ kind: "blocked", saved: null });
 	});
 
 	it("clears only its own key: appearance and motion stay", () => {

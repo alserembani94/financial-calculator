@@ -6,7 +6,7 @@ import { LATEST_YEAR, PPZ_SOURCE, sources, YEARS } from "#/breakdown";
 import { renderInApp } from "#/design-system/test/render";
 import { rulesFile } from "#/seo/rules-file";
 import { SalaryScreen } from "./SalaryScreen";
-import { salaryStorageKey } from "./storage";
+import { clear, salaryStorageKey } from "./storage";
 import { ASSUMPTIONS, EMPTY } from "./wording";
 
 const saved = (more: Record<string, unknown> = {}) =>
@@ -32,6 +32,8 @@ const takeHome = () =>
 
 afterEach(() => {
 	vi.unstubAllGlobals();
+	// The app's own Clear: it also forgets this tab's in-memory copy (#89).
+	clear();
 	localStorage.clear();
 });
 

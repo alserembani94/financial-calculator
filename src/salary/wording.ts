@@ -304,6 +304,7 @@ export const EMPLOYER_CAPTION = "What you and your employer pay each month";
 
 /** The card's lines about what's on this device (§6). */
 export const DEVICE = {
+	clear: "Clear saved details",
 	cleared: "Cleared from this device",
 	returnVisit: "Using the details saved on this device.",
 } as const;
