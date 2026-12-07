@@ -219,6 +219,37 @@ for (const width of WIDTHS)
 					/** Overflow §8 accepts, recorded so it can be read (PM4-2). */
 					exempted: string[];
 				}> = [];
+				// The empty state first (#36): the explanation and sources, before anything is saved.
+				await expect(
+					page.getByRole("region", { name: "Sources" }),
+				).toBeVisible();
+				await page.evaluate(() => document.fonts.ready);
+				const empty = await page.evaluate(measureAmounts);
+				// Each part of the empty card stays inside it (spec #13 §11; the sketch did not, #36).
+				const pastEmptyCard = await page
+					.getByRole("heading", { name: "See where your salary goes" })
+					.evaluate((heading) => {
+						const card = heading.parentElement as HTMLElement;
+						const box = card.getBoundingClientRect();
+						return [...card.children].flatMap((child) => {
+							const r = child.getBoundingClientRect();
+							const past = Math.max(box.left - r.left, r.right - box.right);
+							return past > 0.5
+								? [`${child.tagName.toLowerCase()} by ${Math.round(past)}px`]
+								: [];
+						});
+					});
+				results.push({
+					case: "empty state",
+					problems: [
+						...(empty.sideways > 0
+							? [`page scrolls sideways by ${empty.sideways}px`]
+							: []),
+						...pastEmptyCard.map((part) => `runs past the empty card: ${part}`),
+					],
+					exempted: [],
+				});
+
 				for (const c of CASES) {
 					const b = calculator.breakdown(c.details, options);
 					const expected = expectedFigures(b);
