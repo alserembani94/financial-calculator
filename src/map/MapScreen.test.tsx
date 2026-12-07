@@ -59,6 +59,15 @@ const text = (node: Element | null) => {
 	return norm(copy.textContent ?? "");
 };
 
+/** The path chart, by its data attribute: the drawing, the reader, the figures and the table. */
+const CHART = '[data-chart="projection"]';
+/** A node's text with the element at `selector` read as "[chart]", to check what sits around it. */
+const textAround = (node: Element, selector: string) => {
+	const copy = node.cloneNode(true) as Element;
+	copy.querySelector(selector)?.replaceWith(" [chart] ");
+	return text(copy);
+};
+
 async function visit(path: string) {
 	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
 	await act(() => router.load());
@@ -180,12 +189,14 @@ describe("Your map: the projection (#64's example, 30 on RM5,000 with RM45,000)"
 				name: "EPF retirement savings at 60",
 			}),
 		).toBeInTheDocument();
-		expect(text(card)).toBe(
+		expect(textAround(card, CHART)).toBe(
 			[
 				"EPF retirement savings at 60",
 				"About RM 691,000 to RM 952,000",
 				"If your salary keeps today's buying power and EPF's rules stay as they are. In today's ringgit, in 2056.",
 				"Above EPF's Basic Savings at 60 in all three scenarios",
+				"[chart]",
+				"Shaded: from the low to the high dividend. Line: the median. Dashed: EPF's tiers at 60.",
 				"EPF sets Basic Savings as the amount for a basic retirement: RM 270,000 at 60 in 2026, rising to RM 390,000 by 2030.",
 				"This is an estimate, not a prediction. It uses the assumptions shown, and real results will differ.",
 				"Source: EPF, Retirement Income Adequacy, 2026 (opens in a new tab). Checked 5 November 2026.",
@@ -385,6 +396,246 @@ describe("Your map: how this is worked out, with a salary in sen", () => {
 				{ normalizer: norm },
 			),
 		).toBeInTheDocument();
+	});
+});
+
+describe("Your map: the path chart (#92)", () => {
+	/** The chart's image, by the name #64 gives it. */
+	const chartImage = (age: number) =>
+		within(measure() as HTMLElement).getByRole("img", {
+			name: `Your EPF retirement savings from age ${age} to 60, in today's ringgit`,
+		});
+	const reader = () =>
+		within(measure() as HTMLElement).getByRole("slider", { name: "Age" });
+	/** What the reader announces, and the heading and three figures under the chart. */
+	const readout = () => {
+		const chart = document.querySelector(CHART) as HTMLElement;
+		return {
+			said: norm(reader().getAttribute("aria-valuetext") ?? ""),
+			age: chart.querySelector("dl")?.previousElementSibling?.textContent,
+			// Each line's name, then its figure.
+			figures: [...chart.querySelectorAll("dl > div")].map((item) =>
+				[...item.children]
+					.map((part) => norm(part.textContent ?? ""))
+					.join(" "),
+			),
+		};
+	};
+	/** The hidden table view: its caption, its header row, then a row per age. */
+	const table = () => {
+		const grid = within(measure() as HTMLElement).getByRole("table", {
+			name: "EPF retirement savings by age, in today's ringgit",
+		});
+		return within(grid)
+			.getAllByRole("row")
+			.map((row) =>
+				[...row.querySelectorAll("th, td")].map((cell) =>
+					norm(cell.textContent ?? ""),
+				),
+			);
+	};
+	/** The axis under the chart: its first and last labels. */
+	const axis = (start: string) =>
+		[
+			...(within(document.querySelector(CHART) as HTMLElement).getByText(start)
+				.parentElement?.children ?? []),
+		].map((label) => label.textContent);
+	/** Each dashed tier line's height above the chart's base (100 - y), in the order drawn. */
+	const tierHeights = () =>
+		[...document.querySelectorAll(`${CHART} svg path[stroke-dasharray]`)].map(
+			(path) => {
+				// A level line: "M0,y L100,y".
+				const level = /^M0,([\d.]+) L100,\1$/.exec(
+					path.getAttribute("d") ?? "",
+				);
+				return 100 - Number(level?.[1] ?? Number.NaN);
+			},
+		);
+	const tierLabels = () =>
+		[...document.querySelectorAll(`${CHART} [data-tier-label]`)].map((label) =>
+			norm(label.textContent ?? ""),
+		);
+
+	it("draws the path from now to 60 in the measure card, named for the age, after the signal and before the key", async () => {
+		saved();
+		const { container } = await visit("/map");
+		await enter("Akaun Persaraan now", "45000");
+		expect(chartImage(30)).toBeInTheDocument();
+		const chart = document.querySelector(CHART) as HTMLElement;
+		// The axis and the 55 rule's label, in the drawing (#64 W4).
+		expect(axis("Now, 30")).toEqual(["Now, 30", "60"]);
+		expect(
+			within(within(chart).getByRole("img")).getByText("55"),
+		).toBeInTheDocument();
+		// Line labels from the scenarios' dividends, under the chart with their figures.
+		expect(readout()).toEqual({
+			said: "Age 60: low about RM 691,000, median about RM 787,000, high about RM 952,000",
+			age: "Age 60",
+			figures: [
+				"Low dividend, 5.20% RM 691,000",
+				"Median, 5.90% RM 787,000",
+				"High, 6.90% RM 952,000",
+			],
+		});
+		// EPF's tiers at 60, short forms, Basic for 2026.
+		expect(tierLabels()).toEqual([
+			"Basic RM 270k",
+			"Adequate RM 650k",
+			"Enhanced RM 1.3m",
+		]);
+		// Each dashed line is drawn at its own amount: heights above the base (100 - y) in the ratio
+		// 270 : 650 : 1300, whatever headroom the chart leaves above the top line.
+		const [basic, adequate, enhanced] = tierHeights();
+		expect(adequate / basic).toBeCloseTo(650 / 270, 2);
+		expect(enhanced / basic).toBeCloseTo(1300 / 270, 2);
+		await openWorking();
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("reads an age by keyboard: Home, the arrows and End, announcing all three figures with about", async () => {
+		saved();
+		await visit("/map");
+		const user = await enter("Akaun Persaraan now", "45000");
+		await user.click(reader());
+		await user.keyboard("{Home}");
+		// Now is savings now as entered: not a projection, so no "about".
+		expect(readout()).toEqual({
+			said: "Age 30: low RM 45,000, median RM 45,000, high RM 45,000",
+			age: "Age 30",
+			figures: [
+				"Low dividend, 5.20% RM 45,000",
+				"Median, 5.90% RM 45,000",
+				"High, 6.90% RM 45,000",
+			],
+		});
+		for (let i = 0; i < 15; i++) await user.keyboard("{ArrowRight}");
+		// Prototype F's 45: RM282k to RM332k.
+		expect(readout()).toEqual({
+			said: "Age 45: low about RM 282,000, median about RM 301,000, high about RM 332,000",
+			age: "Age 45",
+			figures: [
+				"Low dividend, 5.20% RM 282,000",
+				"Median, 5.90% RM 301,000",
+				"High, 6.90% RM 332,000",
+			],
+		});
+		await user.keyboard("{ArrowLeft}");
+		expect(readout().said).toBe(
+			"Age 44: low about RM 262,000, median about RM 279,000, high about RM 305,000",
+		);
+		await user.keyboard("{End}");
+		expect(readout().said).toBe(
+			"Age 60: low about RM 691,000, median about RM 787,000, high about RM 952,000",
+		);
+	});
+
+	it("gives the path as a table: now, every 5 years, 55 and 60, rounded like the figure", async () => {
+		saved();
+		await visit("/map");
+		await enter("Akaun Persaraan now", "45000");
+		// Low and high from prototype F (#63): 35 RM111k-118k, 40 RM190k-212k, 45 RM282k-332k,
+		// 50 RM391k-485k, 55 RM520k-681k, 60 RM691k-952k.
+		expect(table()).toEqual([
+			["Age", "Low", "Median", "High"],
+			["30", "RM 45,000", "RM 45,000", "RM 45,000"],
+			["35", "RM 111,000", "RM 114,000", "RM 118,000"],
+			["40", "RM 190,000", "RM 199,000", "RM 212,000"],
+			["45", "RM 282,000", "RM 301,000", "RM 332,000"],
+			["50", "RM 391,000", "RM 427,000", "RM 485,000"],
+			["55", "RM 520,000", "RM 580,000", "RM 681,000"],
+			["60", "RM 691,000", "RM 787,000", "RM 952,000"],
+		]);
+	});
+
+	it("starts from savings now as entered, not rounded: RM 45,500", async () => {
+		saved();
+		await visit("/map");
+		const user = await enter("Akaun Persaraan now", "45500");
+		expect(table()[1]).toEqual(["30", "RM 45,500", "RM 45,500", "RM 45,500"]);
+		await user.click(reader());
+		await user.keyboard("{Home}");
+		expect(readout().said).toBe(
+			"Age 30: low RM 45,500, median RM 45,500, high RM 45,500",
+		);
+	});
+
+	it("from 55: starts at the age, with 55 behind it, and its own name", async () => {
+		saved({ age: 57 });
+		await visit("/map");
+		await enter("Akaun 55 and Akaun Emas now", "200000");
+		expect(chartImage(57)).toBeInTheDocument();
+		expect(axis("Now, 57")).toEqual(["Now, 57", "60"]);
+		expect(table()).toEqual([
+			["Age", "Low", "Median", "High"],
+			["57", "RM 200,000", "RM 200,000", "RM 200,000"],
+			["60", "RM 266,000", "RM 271,000", "RM 278,000"],
+		]);
+	});
+
+	it("never reads a figure on the other side of Basic Savings from the signal (CR87-4)", async () => {
+		// 59 on RM1,700 with RM252,300: the high scenario is RM269,994.71, just below RM270,000.
+		saved({ salary: 170000, age: 59 });
+		await visit("/map");
+		await enter("Akaun 55 and Akaun Emas now", "252300");
+		expect(readout().said).toBe(
+			"Age 60: low about RM 266,000, median about RM 267,000, high about RM 269,000",
+		);
+		expect(table().at(-1)).toEqual([
+			"60",
+			"RM 266,000",
+			"RM 267,000",
+			"RM 269,000",
+		]);
+	});
+
+	it("labels Basic Savings for the year used: RM 360k in 2029", async () => {
+		clock("2029-01-01");
+		saved({ savedOn: "2029-01-01" });
+		await visit("/map");
+		await enter("Akaun Persaraan now", "45000");
+		expect(tierLabels()).toEqual([
+			"Basic RM 360k",
+			"Adequate RM 650k",
+			"Enhanced RM 1.3m",
+		]);
+	});
+
+	it("stays mounted when the savings change, even across the signal, so it doesn't draw in again", async () => {
+		// 59 on RM1,700: RM252,300 is below Basic Savings in all three scenarios, RM300,000 above.
+		saved({ salary: 170000, age: 59 });
+		await visit("/map");
+		const user = await enter("Akaun 55 and Akaun Emas now", "252300");
+		expect(signalText()).toBe(
+			"Below EPF's Basic Savings at 60 in all three scenarios",
+		);
+		const chart = document.querySelector(CHART);
+		const lines = document.querySelector(`${CHART} [data-lines]`);
+		// Typed over, never emptied: an empty field rightly takes the chart away.
+		await user.tripleClick(field("Akaun 55 and Akaun Emas now"));
+		await user.keyboard("300000");
+		await waitFor(() =>
+			expect(signalText()).toBe(
+				"Above EPF's Basic Savings at 60 in all three scenarios",
+			),
+		);
+		expect(document.querySelector(CHART)).toBe(chart);
+		expect(document.querySelector(`${CHART} [data-lines]`)).toBe(lines);
+		expect(readout().figures[0]).toBe("Low dividend, 5.20% RM 315,000");
+	});
+
+	it.each([
+		["with no saved Details", null],
+		["before savings are entered", { age: 30 }],
+		["at 60", { age: 60 }],
+	])("isn't shown %s", async (_, details) => {
+		if (details) saved(details);
+		await visit("/map");
+		expect(document.querySelector(CHART)).toBeNull();
+		expect(
+			screen.queryByRole("img", {
+				name: /^Your EPF retirement savings from age/,
+			}),
+		).toBeNull();
 	});
 });
 
