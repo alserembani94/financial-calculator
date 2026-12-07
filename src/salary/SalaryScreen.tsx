@@ -9,6 +9,7 @@ import {
 	Wordmark,
 } from "#/design-system";
 import { useMediaQuery } from "#/design-system/lib/useMediaQuery";
+import { DisplaySettings } from "#/site/DisplaySettings";
 import { SiteFooter } from "#/site/SiteFooter";
 import { BREAKDOWN_ID, BreakdownView } from "./BreakdownView";
 import { DetailsCard, FIELD_ID } from "./DetailsCard";
@@ -148,13 +149,22 @@ export function SalaryScreen() {
 				ref={headerRef}
 				className="top-0 z-10 border-b border-line-neutral bg-surface-screen tall:max-lg:sticky"
 			>
-				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
+				{/* gap-x-3 and Edit details' px-4 keep the wordmark and both buttons on one row from 360px
+				    (PM22-1); at 320px they wrap, as Edit details alone did before #22. */}
+				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
 					<Wordmark ping />
-					{showHeaderButton ? (
-						<Button variant="secondary" onPress={editFromHeader}>
-							Edit details
-						</Button>
-					) : null}
+					<div className="flex flex-wrap items-center justify-end gap-2">
+						{showHeaderButton ? (
+							<Button
+								variant="secondary"
+								className="px-4"
+								onPress={editFromHeader}
+							>
+								Edit details
+							</Button>
+						) : null}
+						<DisplaySettings />
+					</div>
 				</div>
 			</header>
 

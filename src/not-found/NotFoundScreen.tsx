@@ -1,4 +1,5 @@
 import { Link, Wordmark } from "#/design-system";
+import { DisplaySettings } from "#/site/DisplaySettings";
 
 /** The page's words (`docs/brand.md`): the fact, then where the salary breakdown is. */
 export const NOT_FOUND = {
@@ -15,8 +16,9 @@ export function NotFoundScreen() {
 	return (
 		<div className="flex min-h-full flex-col">
 			<header className="border-b border-line-neutral bg-surface-screen">
-				<div className="mx-auto flex max-w-2xl items-center px-(--gutter-page) py-3 lg:max-w-6xl">
+				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
 					<Wordmark />
+					<DisplaySettings />
 				</div>
 			</header>
 			<main className="mx-auto flex w-full max-w-2xl flex-col items-start gap-3 px-(--gutter-page) py-12 lg:max-w-6xl">

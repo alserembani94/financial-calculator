@@ -4,6 +4,7 @@ import { InlineAlert, Link, SourceNote, Wordmark } from "#/design-system";
 import { DISCLAIMER, IS_NOT, LONG_ABOUT, PRIVACY_LINE } from "#/seo/brand";
 import { headline, LICENSE, PAGES, SCHEMES } from "#/seo/pages";
 import { OG_TITLES } from "#/seo/titles";
+import { DisplaySettings } from "#/site/DisplaySettings";
 import { SiteFooter } from "#/site/SiteFooter";
 import { WHO, type Who } from "./who";
 import { ABOUT_TEXT as T } from "./wording";
@@ -91,8 +92,9 @@ export function AboutPage() {
 	return (
 		<div className="flex min-h-full flex-col">
 			<header className="border-b border-line-neutral bg-surface-screen">
-				<div className="mx-auto flex max-w-2xl items-center px-(--gutter-page) py-3 lg:max-w-6xl">
+				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
 					<Wordmark />
+					<DisplaySettings />
 				</div>
 			</header>
 			<main className="mx-auto w-full max-w-2xl px-(--gutter-page) py-6 lg:max-w-6xl">
