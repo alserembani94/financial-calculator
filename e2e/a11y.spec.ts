@@ -546,11 +546,18 @@ test("year and options from the breakdown: 2025 hides SKBBK, and switching back 
 	).not.toBeChecked();
 });
 
-test.describe("the education pages (#38) and /about (#39)", () => {
-	const SCHEME_PATHS = ["/epf", "/socso", "/eis", "/pcb", "/about"] as const;
-	/** The years a page switches through: /about has no year switch. */
+test.describe("the education pages (#38), /about (#39) and the empty /salary (#36)", () => {
+	const PATHS = [
+		"/epf",
+		"/socso",
+		"/eis",
+		"/pcb",
+		"/about",
+		"/salary",
+	] as const;
+	/** The years a page switches through: /about and the empty /salary have no year switch. */
 	const yearsOf = (path: string) =>
-		path === "/about" ? [undefined] : ["2025", "2026"];
+		path === "/about" || path === "/salary" ? [undefined] : ["2025", "2026"];
 	const AXE = readFileSync(
 		join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
 		"utf8",
@@ -572,7 +579,7 @@ test.describe("the education pages (#38) and /about (#39)", () => {
 		await page.getByRole("heading", { level: 1 }).waitFor();
 	}
 
-	for (const path of SCHEME_PATHS) {
+	for (const path of PATHS) {
 		test(`${path}: axe finds nothing, in light and dark, for every year`, async ({
 			browser,
 		}) => {
@@ -631,6 +638,7 @@ test.describe("the education pages (#38) and /about (#39)", () => {
 					// The wordmark is no link. An education page: the year, the rules file, the source,
 					// the Salary link, the licence, five footer links and the two switchers at least.
 					// /about has more: three sources, three in the text, five pages, the footer.
+					// The empty /salary: salary, age, four statuses, three sources, the footer.
 					expect(stops, key).toBeGreaterThanOrEqual(11);
 					expect(problems, key).toEqual([]);
 				}

@@ -3,8 +3,6 @@ import {
 	type Breakdown,
 	type MaritalStatus,
 	type Options,
-	PPZ_SOURCE,
-	sources,
 	YEARS,
 	type Year,
 	yearFacts,
@@ -21,10 +19,10 @@ import {
 	Radio,
 	RadioGroup,
 	ResultFigure,
-	SourceNote,
 	Switch,
 	TermHint,
 } from "#/design-system";
+import { SourcesSection } from "./SourcesSection";
 import {
 	ASSUMPTIONS,
 	EMPLOYER_CAPTION,
@@ -364,17 +362,7 @@ export function BreakdownView({
 				</Card>
 			</div>
 
-			<section
-				aria-labelledby="sources-heading"
-				className="flex flex-col gap-3"
-			>
-				<h2 id="sources-heading" className="text-title-sm">
-					Sources
-				</h2>
-				{[...sources(year), ...(z ? [PPZ_SOURCE] : [])].map((source) => (
-					<SourceNote key={source.publisher} {...source} />
-				))}
-			</section>
+			<SourcesSection year={year} zakat={z !== undefined} />
 		</section>
 	);
 }

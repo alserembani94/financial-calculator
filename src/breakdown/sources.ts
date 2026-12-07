@@ -1,5 +1,5 @@
 // Where each scheme's rules come from: the publisher, the document and the day it was last
-// checked. The Salary screen lists them under its breakdown (spec #13 §4.2 item 8), and
+// checked. The Salary screen lists them with its breakdown and before one (spec #13 §4.2 item 8),
 // /rules.json gives each scheme's (#37), so the two always agree.
 
 import type { Year } from "./years";
