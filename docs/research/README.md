@@ -35,6 +35,7 @@ Research data holds published figures only. Anything derived from them (the scen
 - [epf-dividend-record.md](epf-dividend-record.md), [data/epf-dividends.json](data/epf-dividends.json): EPF's dividends, conventional and Syariah, 2016 to 2025 (#58).
 - [dosm-cpi-average.md](dosm-cpi-average.md), [data/dosm-cpi.json](data/dosm-cpi.json): DOSM headline CPI, 2016 to 2025, and why the compound average (#59).
 - [epf-account-rules-for-projection.md](epf-account-rules-for-projection.md), [data/epf-basic-savings-at-60.json](data/epf-basic-savings-at-60.json): EPF's accounts from 55 to 60, and Basic Savings at 60 by calendar year with Adequate and Enhanced (#60). `data/epf-basic-savings-by-age.json` is a secondary-source by-age path, not the benchmark.
+- Upkeep: each Monday, `.github/workflows/data-upkeep.yml` opens an issue for any of these three files whose `nextExpected` has come (`data-upkeep.ts`, #93).
 
 ## Reports
 
