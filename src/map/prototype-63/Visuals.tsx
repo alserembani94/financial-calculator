@@ -85,8 +85,8 @@ export function PathChart({ r, age }: { r: ScenarioResult[]; age: number }) {
 					) : null}
 					<path d={band} className="fill-chart-epf" opacity={0.18} />
 					<path d={line(r[1].path)} className="stroke-chart-epf" fill="none" strokeWidth={2} />
-					<path d={line(r[0].path)} className="stroke-chart-epf" fill="none" strokeWidth={1} opacity={0.5} />
-					<path d={line(r[2].path)} className="stroke-chart-epf" fill="none" strokeWidth={1} opacity={0.5} />
+					<path d={line(r[0].path)} className="stroke-chart-epf" fill="none" strokeWidth={1} />
+					<path d={line(r[2].path)} className="stroke-chart-epf" fill="none" strokeWidth={1} />
 					<line x1={L} x2={W - R} y1={H - B} y2={H - B} className="stroke-line-neutral" strokeWidth={1} />
 					<text x={L} y={H - 10} className="fill-content-secondary text-[12px]">
 						Now, {age}
