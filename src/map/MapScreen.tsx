@@ -111,8 +111,10 @@ export function MapScreen() {
 	const [restored, setRestored] = useState(() => savedDetails(loaded));
 	const details = restored?.details ?? null;
 	const blocked = loaded.kind === "blocked";
-	const [hasSaved, setHasSaved] = useState(loaded.kind === "saved");
 	const [cleared, setCleared] = useState(false);
+	// Clear is offered while there's a saved record, or this tab's copy of one (storage full). Never
+	// with storage blocked: there's nothing saved to clear, as on Salary.
+	const canClear = loaded.kind === "saved" && !cleared;
 
 	// Focus goes to "Cleared from this device" once it's on the page, as on Salary.
 	useEffect(() => {
@@ -152,21 +154,18 @@ export function MapScreen() {
 						savedSavings={restored?.savingsNow ?? null}
 						savedType={restored?.savingsType ?? "conventional"}
 						year={year}
-						onSaved={() => setHasSaved(!blocked)}
 					/>
 				)}
 				<div className="flex flex-col items-start gap-1 border-t border-line-neutral pt-(--gap-stack)">
 					<p className="text-small text-content-secondary">
 						{blocked ? PRIVACY.blocked : PRIVACY.saved}
 					</p>
-					{/* Never with storage blocked: there's nothing saved to clear, as on Salary. */}
-					{hasSaved ? (
+					{canClear ? (
 						<Button
 							variant="tertiary"
 							onPress={() => {
 								clear();
 								setRestored(null);
-								setHasSaved(false);
 								setCleared(true);
 							}}
 						>
@@ -217,7 +216,6 @@ function Projection({
 	savedSavings,
 	savedType,
 	year,
-	onSaved,
 }: {
 	details: Details;
 	/** The figure saved with the Details, if any (#89). */
@@ -225,7 +223,6 @@ function Projection({
 	/** The Option saved with the Details (#90). */
 	savedType: Savings;
 	year: number;
-	onSaved: () => void;
 }) {
 	const band = bandAt(details.age);
 	const [savings, setSavings] = useState<Sen | null>(
@@ -236,13 +233,17 @@ function Projection({
 	// The projection follows the settled figure, and stays on the last one that was allowed.
 	const [shown, setShown] = useState<Sen | null>(savedSavings?.amount ?? null);
 	if (okSavings(settled) && shown !== settled) setShown(settled);
-	// What's saved: the restored figure until the person edits it, then each settled figure that's
-	// allowed, with today's date and age band. An over-limit figure keeps the last one (#61).
-	const [edited, setEdited] = useState(false);
+	// What's saved: the restored figure until the person edits it, then each allowed figure the
+	// field has held for the pause since the last keystroke, with today's date and age band. Until
+	// then, and for an over-limit figure, the last one stays with its own date and band (#61;
+	// CR89-1). Retyping the same amount and letting it settle confirms it: today's date.
+	const [edits, setEdits] = useState(0);
+	// An empty field settles at once in `useSettled`; counting keystrokes makes it wait too.
+	const held = useSettled(edits) === edits;
 	const [entry, setEntry] = useState<SavingsNow | null>(savedSavings);
-	if (edited && okSavings(settled)) {
+	if (edits > 0 && held && okSavings(savings)) {
 		const next: SavingsNow | null =
-			settled === null ? null : { amount: settled, band, enteredOn: today() };
+			savings === null ? null : { amount: savings, band, enteredOn: today() };
 		const same =
 			next === null
 				? entry === null
@@ -252,9 +253,10 @@ function Projection({
 					entry.enteredOn === next.enteredOn;
 		if (!same) setEntry(next);
 	}
+	const edited = edits > 0;
 	useEffect(() => {
-		if (edited && saveSavingsNow(entry)) onSaved();
-	}, [edited, entry, onSaved]);
+		if (edited) saveSavingsNow(entry);
+	}, [edited, entry]);
 
 	// The Option (#90): which dividend record the scenarios use. Saved as soon as it's chosen.
 	const [kind, setKind] = useState<Savings>(savedType);
@@ -266,6 +268,13 @@ function Projection({
 	const turned55 =
 		entry !== null && entry.band === "under-55" && band === "55-to-59";
 	const headingId = useId();
+	const enteredId = useId();
+	const turned55Id = useId();
+	// The help, then the date and the note: heard on tabbing into the field (QA89-4).
+	const describedBy =
+		[entry !== null && enteredId, turned55 && turned55Id]
+			.filter(Boolean)
+			.join(" ") || undefined;
 
 	const leave = () => timing.onLeave();
 	return (
@@ -282,7 +291,7 @@ function Projection({
 						maxValue={SAVINGS_NOW_MAX}
 						onLiveChange={(value) => {
 							setSavings(value);
-							setEdited(true);
+							setEdits((n) => n + 1);
 							timing.onEdit();
 						}}
 						onBlur={leave}
@@ -291,15 +300,20 @@ function Projection({
 						}}
 						isInvalid={overLimit}
 						errorMessage={overLimit ? FIELD.overLimit : undefined}
+						aria-describedby={describedBy}
 						className="max-w-sm"
 					/>
 					{entry !== null ? (
-						<p className="text-small text-content-secondary">
+						<p id={enteredId} className="text-small text-content-secondary">
 							{FIELD.entered(entry.enteredOn, isStale(entry.enteredOn))}
 						</p>
 					) : null}
 					{turned55 ? (
-						<InlineAlert tone="neutral" title={FIELD.turned55} />
+						<InlineAlert
+							id={turned55Id}
+							tone="neutral"
+							title={FIELD.turned55}
+						/>
 					) : null}
 					<RadioGroup
 						label={FIELD.savings.label}
@@ -309,7 +323,7 @@ function Projection({
 						onChange={(value) => {
 							if (!isSavings(value)) return;
 							setKind(value);
-							if (saveSavingsType(value)) onSaved();
+							saveSavingsType(value);
 						}}
 						className="max-w-sm"
 					>
