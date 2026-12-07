@@ -18,6 +18,10 @@ Last updated: 2026-11-06. **Research only: the owner has asked not to start buil
 
 **Budget 2027:** deep research on the PM's announced changes to income tax rates and to the personal (self) relief, and what they'd mean for YA2027. **Research only.** Don't change any calculation, because the budget isn't gazetted yet: v1 keeps 2027 = 2026 values (D6). Build on what's already recorded: [data/tax-ya2027-proposed.json](data/tax-ya2027-proposed.json), [data/pcb-spec-2027-template.json](data/pcb-spec-2027-template.json) and [pcb.md](pcb.md). Status: **done 2026-11-06.** Report: [reports/Malaysia Budget 2027 tax changes.md](reports/Malaysia%20Budget%202027%20tax%20changes.md), notes in `research_notes/`. Nothing is law yet: recheck for the Finance Act (likely gazetted around 31 Dec 2026) and LHDN's 2027 PCB specification (likely around 1 Jan 2027).
 
+## Commitments (researched 2026-12-07)
+
+[commitments.md](commitments.md): how Malaysian commitments work, for a future Commitments section of Your map: housing loans and Islamic home financing, hire purchase (including the June 2026 move from the Rule of 78 to reducing balance), personal financing, credit cards, BNPL, PTPTN, microcredit, cooperatives and salary-deduction caps, DSR, CCRIS and AKPK. **Research only.** BNM and AGC pages couldn't be opened directly from the research session, so caps should be checked against the primary PDFs before any goes into code (its open question Q1).
+
 ## Reports
 
 | Scheme | Report | Facts confirmed | Facts disproved | Data in `data/` |
