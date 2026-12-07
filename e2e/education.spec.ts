@@ -85,3 +85,59 @@ test("the year switch shows that year's SOCSO table, and only offered years", as
 	await expect(lastRow).toContainText("29.75");
 	await expect(page.locator("table")).not.toContainText("LINDUNG");
 });
+
+test("after an in-app navigation, focus is on the new page's h1, and never on the first load (#44)", async ({
+	page,
+}) => {
+	const focused = () =>
+		page.evaluate(() => {
+			const el = document.activeElement as HTMLElement;
+			return {
+				tag: el.tagName.toLowerCase(),
+				text: el.textContent?.trim(),
+				outline: getComputedStyle(el).outlineStyle,
+			};
+		});
+	await page.goto("/salary");
+	await expect(page.getByRole("heading", { level: 1 })).toBeAttached();
+	expect((await focused()).tag).toBe("body");
+	const footer = page.getByRole("navigation", {
+		name: "How each deduction works",
+	});
+	// By keyboard, as a screen reader user would follow it: Enter on a footer link.
+	await footer.getByRole("link", { name: "EPF", exact: true }).focus();
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveTitle(entry("epf").title);
+	await expect
+		.poll(focused)
+		.toEqual({ tag: "h1", text: headline("epf"), outline: "none" });
+	// Tab goes on from the top of the new page, not from the footer.
+	await page.keyboard.press("Tab");
+	expect(
+		await page.evaluate(() => {
+			const active = document.activeElement as Node;
+			const after =
+				(document.querySelector("h1") as Node).compareDocumentPosition(active) &
+				Node.DOCUMENT_POSITION_FOLLOWING;
+			return after !== 0 && !document.querySelector("footer")?.contains(active);
+		}),
+	).toBe(true);
+	await page
+		.locator("footer")
+		.getByRole("link", { name: "About Petawang" })
+		.click();
+	await expect(page).toHaveURL(/\/about$/);
+	await expect.poll(async () => (await focused()).tag).toBe("h1");
+	await page.goBack();
+	await expect(page).toHaveURL(/\/epf$/);
+	await expect
+		.poll(focused)
+		.toEqual({ tag: "h1", text: headline("epf"), outline: "none" });
+	await page
+		.getByRole("link", { name: "See what it takes from a salary" })
+		.click();
+	await expect(page).toHaveURL(/\/salary$/);
+	await expect
+		.poll(async () => (await focused()).text)
+		.toBe("Salary breakdown");
+});

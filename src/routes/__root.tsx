@@ -8,6 +8,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { I18nProvider, RouterProvider } from "react-aria-components";
 import { NotFoundScreen } from "#/not-found/NotFoundScreen";
 import { titleFor } from "#/seo/titles";
+import { useHeadingFocus } from "#/site/useHeadingFocus";
 
 import "../fonts";
 import "../styles.css";
@@ -41,6 +42,11 @@ function RootComponent() {
 	useEffect(() => {
 		if (title !== undefined) document.title = title;
 	}, [title]);
+	useHeadingFocus(
+		useRouterState({
+			select: (s) => (s.status === "pending" ? undefined : s.location.pathname),
+		}),
+	);
 	return (
 		<>
 			{/* React Aria links navigate through TanStack Router, without a page reload unless a

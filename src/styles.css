@@ -427,6 +427,12 @@ body {
 	outline-offset: 2px;
 }
 
+/* A page's h1 takes focus after an in-app navigation (#44) so a screen reader reads it. It isn't
+   a control and can't be tabbed to, so it shows no ring. */
+h1[tabindex="-1"]:focus-visible {
+	outline: none;
+}
+
 /* The hatching on a benchmark scale's concern side: texture as well as colour, so it doesn't rely on colour alone. */
 @utility bg-hatch-concern {
 	background-image: repeating-linear-gradient(135deg, var(--app-signal-concern) 0 1.5px, transparent 1.5px 6px);
