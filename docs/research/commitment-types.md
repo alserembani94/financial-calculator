@@ -179,7 +179,7 @@ Two ways to name it (owner's choice, [Q2](#9-open-questions-for-the-owner)):
 * **A (keeps the glossary):** "Commitment" stays debt-only. The second group gets its own term, "regular payment". Only commitments appear in DSR. Less change, less ambiguity.
 * **B (wider word):** "Commitment" covers both, split into "debt commitments" and "other commitments". Closer to everyday Malay usage, but `CONTEXT.md` and `brand.md` ("Repayments and the debt service ratio") would need changing, and every DSR line has to say "debt commitments".
 
-Things that are **neither** (proposal): savings and investment contributions (voluntary EPF, PRS, savings schemes) belong in Savings and investments, though AKPK lists savings as a fixed expense [T9]; statutory deductions (EPF, SOCSO, EIS, PCB) are already in the Salary breakdown; zakat through payroll is already a Salary option.
+Things that are **neither** (proposal): savings and investment contributions (voluntary EPF, PRS, savings schemes) belong in What you own, though AKPK lists savings as a fixed expense [T9]; statutory deductions (EPF, SOCSO, EIS, PCB) are already in the Salary breakdown; zakat through payroll is already a Salary option.
 
 ---
 
@@ -199,7 +199,7 @@ Things that are **neither** (proposal): savings and investment contributions (vo
 | D6 | **Buy now pay later** (beli sekarang bayar kemudian) | A purchase split into a few instalments, usually 3 to 6, from a bank or a licensed non-bank provider. | Bank BNPL in CCRIS [C4]; non-bank reported to a credit bureau of the provider's choice [C29] | Yes [C4, T11] | **Fixed instalments**, usually no interest if on time; each open plan is its own entry or one combined amount | Instalment amount and instalments left | Plan total and number of instalments; next due month → when it ends; late charges | No | [§7](commitments.md#7-buy-now-pay-later-bnpl) | **Common by people** (about 7.5 million users) [T21]; tiny by value (0.2%) [T20] |
 | D7 | **Education loan** (pinjaman pendidikan) | PTPTN, and other study loans (for example from state foundations or MARA). | CCRIS (PTPTN listed since 2013) [C17]; Experian PTPTN section [T7] | Yes [C10, C11, C17] | PTPTN: **flat ujrah** 1% a year on the balance; others not researched | Balance and repayment period, or the instalment | Scheme (PTPTN or other); deferment; months left; arrears | **Yes**: PTPTN Act s.29; JTKSM C(vii) "education loan" [T15] | [§8](commitments.md#8-ptptn-education-loan) | **Common**: 1.2 million PTPTN borrowers in arrears alone [T22] |
 | D8 | **Overdraft or credit line** (overdraf / kredit pusingan) | A revolving limit on a current account or a personal line of credit. | CCRIS OVRDRAFT [T1, T3]; revolving credit in BNM's list [T2] | In CCRIS; **how lenders count it is unknown** | **Interest on the drawn balance**, usually daily; no fixed instalment | Drawn balance and annual rate | Limit; agreed monthly reduction | No | [§11.2](commitments.md#112-ccris-and-credit-reports); [calc §2](commitments-calculation.md#2-what-counts-and-how-each-type-is-counted) | **Niche** (no data found) |
-| D9 | **Investment financing** (pembiayaan pelaburan / saham) | A loan to buy shares or unit trust units, repaid in instalments. | BNM purpose: purchase of securities [T26]; "share financing" in BNM's 2011 measures [C1] | Yes [C1] | **Annuity** (lender practice; not researched) | Amount, rate, tenure | Months left; links to an asset in Savings and investments | Possible (not confirmed) | Not covered by the companion notes | **Medium**: purchase of securities was 3.6% of commercial bank loans in 2017 [T19]; no current figure |
+| D9 | **Investment financing** (pembiayaan pelaburan / saham) | A loan to buy shares or unit trust units, repaid in instalments. | BNM purpose: purchase of securities [T26]; "share financing" in BNM's 2011 measures [C1] | Yes [C1] | **Annuity** (lender practice; not researched) | Amount, rate, tenure | Months left; links to an asset in What you own | Possible (not confirmed) | Not covered by the companion notes | **Medium**: purchase of securities was 3.6% of commercial bank loans in 2017 [T19]; no current figure |
 | D10 | **Microfinancing** (pembiayaan mikro) | Small business financing repaid personally, often weekly or by group (TEKUN, AIM, BNM's micro scheme through banks). | Bank and DFI micro financing in CCRIS; agencies not confirmed | Probably, if known; no lender statement found | **Fixed instalment**, weekly or monthly; flat or reducing | Instalment and frequency | Amount, rate, tenure; weekly × 52 ÷ 12 | No (weekly collection) | [§9](commitments.md#9-microcredit-and-microfinancing); [calc §7.1](commitments-calculation.md#71-the-formulas) | **Niche** overall; common among low-income entrepreneurs (no figure) |
 | D11 | **Pawn loan** (pajak gadai / Ar-Rahnu) | Cash against pledged gold, repaid as a lump sum at redemption, with a monthly charge or safekeeping fee. | Not in CCRIS for pawnbrokers (KPKT); Ar-Rahnu from banks not confirmed | Unknown | **Monthly charge** on the loan (pawnbroker up to a reported 2% a month; Ar-Rahnu ujrah), principal due at redemption | Loan amount and monthly charge rate | Redemption month | No | [§5.4](commitments.md#54-pawnbroking-and-ar-rahnu-brief) | **Niche** (no data found) |
 | D12 | **Informal loan** (hutang keluarga / kawan) | Money owed to family, friends or an employer outside a lending licence. | None; no register | BNM's wording is "all debt obligations" [C1], but no lender can see it | **Fixed amount** agreed by the people involved | Monthly amount | Amount still owed | Employer advances: yes, s.24 allows recovery of advances [T14] | None | **Unknown** |
@@ -229,7 +229,7 @@ All proposal. None of these is a debt, so none counts in BNM's DSR [C1, C6]. The
 | R8 | **Property charges** (yuran penyelenggaraan, cukai) | Strata maintenance and sinking fund, quit rent, assessment rates. | AKPK "maintenance" fixed expense [T9] (meaning not confirmed) | Fixed amount; yearly ÷ 12 | Amount and frequency | — | No | — |
 | R+ | **Other regular payment** | Anything else that recurs and isn't a debt. | — | Fixed amount | Amount and frequency | — | Any | — |
 
-Left out on purpose: groceries, fuel, dining out and other spending that varies (that's a budget, not a commitment); savings and investment contributions (Savings and investments section); statutory deductions (Salary).
+Left out on purpose: groceries, fuel, dining out and other spending that varies (that's a budget, not a commitment); savings and investment contributions (What you own section); statutory deductions (Salary).
 
 ---
 
@@ -290,7 +290,7 @@ Not found: AKPK's DMP debt mix by product (its 2023–2024 report as reported gi
 
 By value, home, hire purchase, personal financing and cards cover about 90% of household debt (75% + 15.2%) [T17]. Analysis.
 
-**Later candidates:** investment financing (a BNM purpose of its own, and links to Savings and investments); microfinancing (weekly instalments); overdraft or credit line; charge card; pawn loan; informal loan.
+**Later candidates:** investment financing (a BNM purpose of its own, and links to What you own); microfinancing (weekly instalments); overdraft or credit line; charge card; pawn loan; informal loan.
 
 **Other regular payments:** two options for the owner.
 * **Not in v1.** Keeps the section to "Repayments and the debt service ratio", as `brand.md` describes it.
@@ -328,7 +328,7 @@ How it stays simple:
 
 ## 7a. How commitments fit with the other sections (structure agreed in discussion, 2026-12-07)
 
-The owner and Claude talked through where commitments end and other things begin. The owner asked for the structure to be recorded here. Section names follow `docs/brand.md`; **Assets** isn't in brand.md yet and is a proposal.
+The owner and Claude talked through where commitments end and other things begin. The owner asked for the structure to be recorded here. Section names follow `docs/brand.md`. **Owner decision, 2026-12-07:** assets live in **What you own**, the widened "Savings and investments" section (savings, investments, property and vehicles), not in Commitments. Commitments only offers a shortcut that writes to the same asset list.
 
 **Flows and stocks.** A *commitment* is a flow: money that has to leave take-home each month because it's owed or contracted. A *balance* or *asset* is a stock: what you have or own at a point in time. The two are kept apart.
 
@@ -340,7 +340,7 @@ The owner and Claude talked through where commitments end and other things begin
 | − Loans and credit (the 7 debt choices) | Commitments | Yes |
 | = NDI (BNM's meaning: take-home minus debt only) | Your map | Is NDI |
 | − Other monthly payments (rent, insurance or takaful, other) | Commitments | No |
-| − Saving and investing (unit trust, ASB, Tabung Haji, PRS, voluntary EPF top-ups) | Savings and investments | No |
+| − Saving and investing (unit trust, ASB, Tabung Haji, PRS, voluntary EPF top-ups) | What you own | No |
 | = Left to spend (name to be decided; must not be called NDI) | Your map | No |
 
 * **One calculation, not one per section.** If each section worked out its own "spendable" figure, two numbers could disagree, or an item could be taken off twice.
@@ -349,11 +349,11 @@ The owner and Claude talked through where commitments end and other things begin
 * `brand.md`'s rule that Your map "never adds them up" is about signals (no overall score). The waterfall is arithmetic on money, not a combined rating.
 
 **Investments.**
-* Regular payments *into* an investment are saving, not commitments: they can be stopped and nothing is owed. They belong to Savings and investments, and enter the waterfall from there.
+* Regular payments *into* an investment are saving, not commitments: they can be stopped and nothing is owed. They belong to What you own, and enter the waterfall from there.
 * Borrowing *to* invest (ASB financing, share margin financing) is a debt with a fixed instalment, so it's a commitment and counts in DSR. BNM tracks it as "purchase of securities" ([§2.2](#22-bnms-statistics-household-debt-by-purpose)). In the picker it sits under **Other loan** unless it later gets its own choice.
 * An investment-linked insurance policy's premium is contracted, so it sits under **Insurance or takaful**.
 
-**Assets (proposed later section, "What you own").**
+**Assets (in What you own).**
 * Buying something with cash isn't a commitment: nothing is owed afterwards. The car or house is an asset; the purchase was a one-off spend from savings.
 * Buying on a loan creates three things: the asset, the debt still owed against it (a balance), and the instalment (the commitment).
 * Running costs that come with an asset are regular payments, not debt: car insurance and road tax (yearly ÷ 12) go under **Insurance or takaful** and **Other regular payment**; petrol and servicing are day-to-day spending and stay out.

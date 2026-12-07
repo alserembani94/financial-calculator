@@ -16,11 +16,11 @@ Anyone who wants to discover personal finance, whatever stage they're at. It's d
 
 ## Scope
 
-The app has four sections: Salary, Commitments, Savings and investments, and Your map.
+The app has four sections: Salary, Commitments, What you own (savings, investments, property and vehicles; called "Savings and investments" until 2026-12-07), and Your map.
 
 1. **First iteration: Salary and Your map.** Salary covers the breakdown: EPF, SOCSO, EIS, PCB, and zakat as information. Which measures Your map shows with salary data alone is still to be decided.
 2. Next: Commitments, with the debt service ratio.
-3. Then: Savings and investments, with financial health indicators and projected accumulated wealth.
+3. Then: What you own, with savings, investments, property and vehicles, financial health indicators, net worth, liquidity and projected accumulated wealth.
 
 The UX is being designed fresh. Earlier work, including the owner's previous repository and the showcase's mock screens, is reference only.
 
