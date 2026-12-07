@@ -60,10 +60,14 @@ test("from the breakdown, See Your map goes to /map in the app, and Back to your
 	await page.goto("/salary");
 	await page.getByRole("textbox", salary).fill("5000");
 	await page.getByRole("textbox", { name: "Age" }).fill("30");
-	const see = page.getByRole("button", { name: "See your breakdown" });
-	if (await see.isVisible()) await see.click();
+	// At the default 1280px the breakdown sits beside the form, with no See your breakdown to press.
+	const toMap = page.getByRole("link", { name: "See Your map" });
+	await toMap.waitFor();
+	await expect(
+		page.getByRole("button", { name: "See your breakdown" }),
+	).toHaveCount(0);
 	await mark(page);
-	await page.getByRole("link", { name: "See Your map" }).click();
+	await toMap.click();
 	await expect(page).toHaveURL(/\/map$/);
 	await expect(page).toHaveTitle(MAP_TITLE);
 	// The Details just typed reach Your map: its field for savings now shows.

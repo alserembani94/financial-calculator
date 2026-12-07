@@ -13,10 +13,9 @@ import { formatRinggit } from "../src/design-system/lib/money";
 import { type MeasuredAmount, measureAmounts, readFigures } from "./amounts";
 import { loadCalculator } from "./calculator";
 import { expect, test } from "./fixtures";
-import { type MapCase, mapRecord, measureMap } from "./map";
+import { type MapCase, mapRecord, measureMap, rm, savedRecord } from "./map";
 import { SALARY_KEY, setTextSize, THEME_KEY, type Theme } from "./page";
 
-const rm = (ringgit: number) => Math.round(ringgit * 100);
 const fmt = (sen: number) => formatRinggit(sen).replace(/\s/g, " ");
 
 const WIDTHS = [320, 375, 600, 840, 1160] as const;
@@ -184,12 +183,6 @@ function expectedFigures(b: Breakdown) {
 	};
 }
 
-const today = () => {
-	const d = new Date();
-	const pad = (n: number) => String(n).padStart(2, "0");
-	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
-
 for (const width of WIDTHS)
 	for (const theme of THEMES)
 		for (const textSize of TEXT_SIZES) {
@@ -258,12 +251,11 @@ for (const width of WIDTHS)
 						([key, value]) => localStorage.setItem(key, value),
 						[
 							SALARY_KEY,
-							JSON.stringify({
+							savedRecord({
 								...c.details,
 								skbbk: options.skbbk,
 								zakat: options.zakat,
 								wifeDeduction: options.wifeDeduction,
-								savedOn: today(),
 							}),
 						],
 					);
@@ -356,8 +348,11 @@ const MAP_SALARIES = [
 	1700, 2000, 3000, 4000, 5000, 6000, 8000, 10000, 15000, 20000, 30000, 50000,
 	75000, 100000,
 ];
-/** None, the prototype's RM45,000, a large figure and the field's limit. */
-const MAP_SAVINGS = [0, 45000, 1_000_000, 5_000_000];
+/**
+ * None, the prototype's RM45,000, RM250,000 (between the field's two clip thresholds below), a
+ * large figure and the field's limit.
+ */
+const MAP_SAVINGS = [0, 45000, 250_000, 1_000_000, 5_000_000];
 const MAP_CASES: MapCase[] = [
 	...MAP_SALARIES.flatMap((salary) =>
 		MAP_SAVINGS.map((savings) => ({ salary, age: 30, savings })),
@@ -368,23 +363,43 @@ const MAP_CASES: MapCase[] = [
 			[0, 5_000_000].map((savings) => ({ salary, age, savings })),
 		),
 	),
-	// No savings yet, and 60 or over: the states that replace the measure.
+	// Syariah savings: their own dividends, working and source note (#90).
+	{
+		salary: 100000,
+		age: 18,
+		savings: 5_000_000,
+		savingsType: "syariah" as const,
+	},
+	// No savings yet, and 60 to 74 or 75 and over: the states that replace the measure.
 	{ salary: 100000, age: 30 },
+	{ salary: 100000, age: 62, savings: 5_000_000 },
 	{ salary: 100000, age: 75 },
 ];
 const mapCaseId = (c: MapCase) =>
-	`RM${c.salary} age ${c.age} ${c.savings === undefined ? "no savings" : `savings RM${c.savings}`}`;
+	`RM${c.salary} age ${c.age} ${c.savings === undefined ? "no savings" : `savings RM${c.savings}`}${c.savingsType === "syariah" ? " Syariah" : ""}`;
 
 /**
  * Where the savings field is known to clip its own value at rest (PM88-4, an owner item on #88):
- * the shared MoneyField with 200% text at 375px. Recorded, not failed, there only, so the check
- * still fails anywhere else the value stops fitting.
+ * the shared MoneyField with 200% text, from these figures up, as measured on #94 (PM94-1).
+ * Recorded, not failed, there only; anywhere else, or below the figure, a clip fails the run.
+ * A part with an allowance must use it, so once the field is fixed this has to be deleted.
  */
-const fieldClipAllowed = (width: number, textSize: number) =>
-	width === 375 && textSize === 200;
+const FIELD_CLIPS_FROM: Record<string, number> = {
+	"320@200": 9_999.99,
+	"375@200": 100_000,
+};
+const fieldClipAllowed = (
+	width: number,
+	textSize: number,
+	savings: number | undefined,
+) => {
+	const from = FIELD_CLIPS_FROM[`${width}@${textSize}`];
+	return from !== undefined && savings !== undefined && savings >= from;
+};
 
 for (const [width, textSize] of [
 	...WIDTHS.map((w) => [w, 100] as const),
+	[320, 200] as const,
 	[375, 200] as const,
 ])
 	test(`stress /map: ${width}px ${textSize}%`, async ({ page }, testInfo) => {
@@ -428,7 +443,8 @@ for (const [width, textSize] of [
 			for (const s of m.split) problems.push(`split over two lines: ${s}`);
 			if (m.fieldClipped) {
 				const clipped = `the field clips its value: ${m.fieldClipped}`;
-				if (fieldClipAllowed(width, textSize)) exempted.push(clipped);
+				if (fieldClipAllowed(width, textSize, c.savings))
+					exempted.push(clipped);
 				else problems.push(clipped);
 			}
 			results.push({ case: mapCaseId(c), problems, exempted });
@@ -445,4 +461,9 @@ for (const [width, textSize] of [
 			failed,
 			`${failed.length} of ${results.length} cases have problems`,
 		).toEqual([]);
+		if (`${width}@${textSize}` in FIELD_CLIPS_FROM)
+			expect(
+				results.filter((r) => r.exempted.length > 0).length,
+				"no case used the field-clip allowance: if PM88-4 is fixed, delete it",
+			).toBeGreaterThan(0);
 	});

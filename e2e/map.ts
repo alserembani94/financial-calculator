@@ -4,11 +4,30 @@
 import type { Page } from "@playwright/test";
 import { SALARY_KEY } from "./page";
 
-const rm = (ringgit: number) => Math.round(ringgit * 100);
+/** Ringgit to sen, as the app stores and passes money. */
+export const rm = (ringgit: number) => Math.round(ringgit * 100);
 
-/** The day as the app writes it: an ISO date in local time. */
-export const isoToday = (d = new Date()) =>
+/** The day as the app writes it: an ISO date in local time (`today()` in src/salary/storage.ts). */
+const isoToday = (d = new Date()) =>
 	`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/**
+ * The stored record (`src/salary/storage.ts`) as Salary saves it: RM5,000 at 30, single, both
+ * options on, saved today, with `more` over the top. Amounts in sen. The one builder of the
+ * record for every spec, so a change to its shape is made here.
+ */
+export const savedRecord = (more: Record<string, unknown> = {}) =>
+	JSON.stringify({
+		salary: rm(5000),
+		age: 30,
+		status: "single",
+		children: 0,
+		skbbk: true,
+		zakat: true,
+		wifeDeduction: false,
+		savedOn: isoToday(),
+		...more,
+	});
 
 export interface MapCase {
 	/** Monthly salary in ringgit. */
@@ -22,17 +41,11 @@ export interface MapCase {
 	savingsType?: "conventional" | "syariah";
 }
 
-/** The stored record (`src/salary/storage.ts`) for a case, as Salary and Your map save it. */
-export function mapRecord(c: MapCase): string {
-	return JSON.stringify({
+/** The stored record for a case, as Salary and Your map save it. */
+export const mapRecord = (c: MapCase) =>
+	savedRecord({
 		salary: rm(c.salary),
 		age: c.age,
-		status: "single",
-		children: 0,
-		skbbk: true,
-		zakat: true,
-		wifeDeduction: false,
-		savedOn: isoToday(),
 		savingsNow:
 			c.savings === undefined
 				? null
@@ -43,7 +56,6 @@ export function mapRecord(c: MapCase): string {
 					},
 		savingsType: c.savingsType ?? "conventional",
 	});
-}
 
 /** Puts a case's record in storage before the app reads it, on every load. */
 export const seed = (page: Page, c: MapCase) =>

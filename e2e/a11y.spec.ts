@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { blockStorage, type MapCase, seed } from "./map";
+import { blockStorage, type MapCase, savedRecord, seed } from "./map";
 import {
 	expectFallbackInUse,
 	forbidOffsite,
@@ -17,19 +17,6 @@ import {
 	THEME_KEY,
 	wideFallback,
 } from "./page";
-
-const saved = (more: Record<string, unknown> = {}) =>
-	JSON.stringify({
-		salary: 500000,
-		age: 30,
-		status: "single",
-		children: 0,
-		skbbk: true,
-		zakat: true,
-		wifeDeduction: false,
-		savedOn: "2026-12-01",
-		...more,
-	});
 
 /** Opens the screen at a size and text size, optionally with saved Details (a return visit). */
 async function open(
@@ -214,7 +201,7 @@ test.describe("keyboard and focus", () => {
 						width,
 						height,
 						textSize,
-						details: saved({
+						details: savedRecord({
 							status: "married-spouse-not-working",
 							children: 2,
 						}),
@@ -277,7 +264,7 @@ test.describe("keyboard and focus", () => {
 	});
 
 	test("from 1160px the card sticks while it fits", async ({ page }) => {
-		await open(page, { width: 1280, height: 900, details: saved() });
+		await open(page, { width: 1280, height: 900, details: savedRecord() });
 		// Halfway down: past the card's own place, but before the end of the page's main column,
 		// where a sticky element is let go.
 		await page.mouse.wheel(0, 900);
@@ -295,7 +282,10 @@ test.describe("keyboard and focus", () => {
 		await open(page, {
 			width: 1280,
 			height: 650,
-			details: saved({ status: "married-spouse-not-working", children: 2 }),
+			details: savedRecord({
+				status: "married-spouse-not-working",
+				children: 2,
+			}),
 		});
 		const position = await page
 			.getByRole("heading", { name: "Your details" })
@@ -316,9 +306,9 @@ test.describe("the header (§3, G4)", () => {
 	test("sticks at 720px tall with 100% text, and not below 37.5rem", async ({
 		page,
 	}) => {
-		await open(page, { width: 375, height: 720, details: saved() });
+		await open(page, { width: 375, height: 720, details: savedRecord() });
 		expect(await position(page)).toBe("sticky");
-		await open(page, { width: 375, height: 590, details: saved() });
+		await open(page, { width: 375, height: 590, details: savedRecord() });
 		expect(await position(page)).not.toBe("sticky");
 	});
 
@@ -329,7 +319,7 @@ test.describe("the header (§3, G4)", () => {
 			width: 375,
 			height: 720,
 			textSize: 200,
-			details: saved(),
+			details: savedRecord(),
 		});
 		expect(await position(page)).not.toBe("sticky");
 	});
@@ -342,7 +332,12 @@ test.describe("the header (§3, G4)", () => {
 		test(`the header's Edit details focuses salary with the card's heading clear of the header: ${width}px, ${textSize}%`, async ({
 			page,
 		}) => {
-			await open(page, { width, height: 720, textSize, details: saved() });
+			await open(page, {
+				width,
+				height: 720,
+				textSize,
+				details: savedRecord(),
+			});
 			await page.mouse.wheel(0, 3000);
 			await page
 				.locator("header")
@@ -386,7 +381,10 @@ test.describe("targets and reflow (§8)", () => {
 			await open(page, {
 				width,
 				height,
-				details: saved({ status: "married-spouse-not-working", children: 2 }),
+				details: savedRecord({
+					status: "married-spouse-not-working",
+					children: 2,
+				}),
 			});
 			// From 1160px the card is open beside the breakdown, with no Edit details to press.
 			const edit = page.getByRole("button", { name: "Edit details" }).last();
@@ -405,7 +403,7 @@ test.describe("targets and reflow (§8)", () => {
 		await open(page, {
 			width: 320,
 			height: 640,
-			details: saved({
+			details: savedRecord({
 				salary: 10000000,
 				status: "married-spouse-not-working",
 				children: 20,
@@ -427,7 +425,7 @@ test.describe("targets and reflow (§8)", () => {
 			width: 320,
 			height: 640,
 			textSize: 200,
-			details: saved({ salary: 10000000 }),
+			details: savedRecord({ salary: 10000000 }),
 		});
 		await expectFallbackInUse(page, { sans: true });
 		await expect(
@@ -445,7 +443,7 @@ test.describe("Change display in the header (#22)", () => {
 		test(`opens on screen with 44px targets, and its choices last a reload: ${width}×${height}`, async ({
 			page,
 		}) => {
-			await open(page, { width, height, details: saved() });
+			await open(page, { width, height, details: savedRecord() });
 			const button = page.getByRole("button", { name: "Change display" });
 			// The header's only stops: Edit details where the form can close (below 1160px), then this.
 			await expect(page.locator("header").getByRole("button")).toHaveText([
@@ -485,7 +483,7 @@ test.describe("Change display in the header (#22)", () => {
 		test(`with a breakdown, the wordmark, Edit details and Change display share one row: ${width}px`, async ({
 			page,
 		}) => {
-			await open(page, { width, height: 740, details: saved() });
+			await open(page, { width, height: 740, details: savedRecord() });
 			const header = page.locator("header");
 			const tops = await Promise.all(
 				[
@@ -578,7 +576,7 @@ test.describe("what screen readers are sent (§8)", () => {
 	}) => {
 		const gsap = scriptsOf(page);
 		await recordLive(page);
-		await open(page, { width: 375, height: 740, details: saved() });
+		await open(page, { width: 375, height: 740, details: savedRecord() });
 		await page
 			.getByRole("heading", { name: "Take-home a month", level: 2 })
 			.scrollIntoViewIfNeeded();
@@ -617,7 +615,7 @@ test("year and options from the breakdown: 2025 hides SKBBK, and switching back 
 	await open(page, {
 		width: 375,
 		height: 740,
-		details: saved({ skbbk: false }),
+		details: savedRecord({ skbbk: false }),
 	});
 	await page
 		.getByRole("button", { name: "2026 rules, change the year" })
@@ -798,8 +796,6 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36) 
 });
 
 test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
-	/** The signal, once the projection has settled on it. */
-	const signal = (page: Page, text: RegExp) => page.getByText(text).waitFor();
 	/** RM3,000 at 40 sits below Basic Savings with none, either side of it with RM30,000. */
 	const STATES: Array<{
 		state: string;
@@ -821,7 +817,9 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 			state: "above Basic Savings, the working open",
 			saved: { salary: 100000, age: 30, savings: 5_000_000 },
 			reach: async (page) => {
-				await signal(page, /^Above EPF's Basic Savings at 60 in all three/);
+				await page
+					.getByText(/^Above EPF's Basic Savings at 60 in all three/)
+					.waitFor();
 				// The path chart (#92) is in the measure, so axe covers it.
 				await page
 					.getByRole("img", {
@@ -838,12 +836,14 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 			state: "below Basic Savings",
 			saved: { salary: 3000, age: 40, savings: 0 },
 			reach: (page) =>
-				signal(page, /^Below EPF's Basic Savings at 60 in all three/),
+				page
+					.getByText(/^Below EPF's Basic Savings at 60 in all three/)
+					.waitFor(),
 		},
 		{
 			state: "depending on dividends",
 			saved: { salary: 3000, age: 40, savings: 30000 },
-			reach: (page) => signal(page, /depending on dividends$/),
+			reach: (page) => page.getByText(/depending on dividends$/).waitFor(),
 		},
 		{
 			// Conventional would be "depending on dividends" here: the signal shows the choice took.
@@ -858,7 +858,9 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 				await expect(
 					page.getByRole("radio", { name: "Syariah savings" }),
 				).toBeChecked();
-				await signal(page, /^Below EPF's Basic Savings at 60 in all three/);
+				await page
+					.getByText(/^Below EPF's Basic Savings at 60 in all three/)
+					.waitFor();
 			},
 		},
 		{
@@ -904,12 +906,30 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 				await page.goto("/salary");
 				await salary(page).fill("5000");
 				await age(page).fill("30");
-				const see = page.getByRole("button", { name: "See your breakdown" });
-				if (await see.isVisible()) await see.click();
+				// At 375px the breakdown is below the form, behind See your breakdown.
+				await page.getByRole("button", { name: "See your breakdown" }).click();
 				await page.getByRole("link", { name: "See Your map" }).click();
-				await page.locator("main input[inputmode]").fill("45000");
+				// Named, so it waits for /map's field, not Salary's while the route changes (CR94-1).
+				await page
+					.getByRole("textbox", { name: "Akaun Persaraan now" })
+					.fill("45000");
 				await page.getByText(/^About RM/).waitFor();
 				await page.getByText(/isn't letting Petawang keep it/).waitFor();
+			},
+		},
+		{
+			// Over the field's RM5,000,000: the field shows its error, in its error colours (CR94-3).
+			state: "a figure over the limit",
+			saved: { salary: 5000, age: 30, savings: 45000 },
+			reach: async (page) => {
+				await page.getByText(/^About RM/).waitFor();
+				const field = page.getByRole("textbox", {
+					name: "Akaun Persaraan now",
+				});
+				await field.fill("5000001");
+				await field.blur();
+				await page.getByText("Enter an amount up to RM5,000,000").waitFor();
+				await expect(field).toHaveAttribute("aria-invalid", "true");
 			},
 		},
 		{
