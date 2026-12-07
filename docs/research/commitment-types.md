@@ -365,6 +365,13 @@ The owner and Claude talked through where commitments end and other things begin
 * **Assets**, in three kinds: cash and savings (bank, Tabung Haji, ASB); investments (unit trusts, shares, PRS); things owned (house, car), valued by the person's own estimate, since there's no official valuation table Petawang could use. EPF is an asset but locked to 55 or 60, so it's shown apart (the retirement projection already covers it).
 * **Possible ratios:** debt ÷ assets; liquid assets against monthly commitments. BNM's FSR publishes household-level ratios (for example financial assets to debt) that might serve as dated benchmarks. **Not verified**: needs its own research pass.
 
+**Creating an asset from a commitment (discussed 2026-12-07; proposal).**
+* Offered as an optional step after saving a loan that paid for one specific thing: house loan → property; car or motorbike loan → vehicle; investment financing → the units or shares. Not for personal loans, cards, BNPL or PTPTN (the money went on many things, or on something that isn't an asset).
+* The asset's value is asked, never assumed. The loan amount isn't the value (deposit excluded, cars lose value, houses change). Purchase price may be shown as a labelled hint.
+* Two linked records, not one: a commitment carries an optional `assetId`. One asset can have several loans (main loan plus top-up or refinance). The asset outlives the loan (paid off → owing RM0.00). Deleting a loan never deletes the asset.
+* Not needed at the Commitments rollout. Designing the `assetId` field in from the start avoids a migration when Assets arrives.
+* Liquidity is a property of assets, not of commitment types, so commitment types carry no liquidity label.
+
 ## 8. Data model sketch
 
 **Proposal**, for the owner to react to. TypeScript-ish; not code. It follows the repo's existing conventions: money as whole sen (`Sen`), rates in basis points (`rateBp`, as in `src/breakdown/data.ts`), months as `YYYY-MM`.
