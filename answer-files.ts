@@ -45,16 +45,22 @@ export function notLaw(
 
 /**
  * Why a file, or one part of it, isn't law by its own fields, or null: its `status` or
- * `taxStatus` marks it as a proposal, a template or not yet in force; its `$comment` starts
+ * `taxStatus` marks it as a proposal, a template, only announced or not in force; its `$comment` starts
  * "TEMPLATE" or says it "is not law" (a mention of a template elsewhere, as in eis-2025.json,
- * doesn't count); or its year (`specYear`, `yearOfAssessment`, or the year of `effectiveFrom`) is
+ * doesn't count); or its year (`specYear`, `yearOfAssessment`, or the year of `effectiveFrom` or
+ * `from`) is
  * after the latest year the calculator offers.
  */
 function fieldsNotLaw(data: unknown, latestYear: number): string | null {
 	const fields = (data ?? {}) as Record<string, unknown>;
 	const says = (key: string, pattern: RegExp) =>
 		typeof fields[key] === "string" && pattern.test(fields[key] as string);
-	if (says("status", /template|unconfirmed|propos|not[- ]yet[- ]in[- ]force/i))
+	if (
+		says(
+			"status",
+			/template|unconfirmed|propos|announced|not[- ]gazetted|not[- ](?:yet[- ])?in[- ]force/i,
+		)
+	)
 		return `its status is "${fields.status}"`;
 	if (says("taxStatus", /propos/i))
 		return `its taxStatus is "${fields.taxStatus}"`;
@@ -63,38 +69,50 @@ function fieldsNotLaw(data: unknown, latestYear: number): string | null {
 	const years = [
 		fields.specYear,
 		fields.yearOfAssessment,
-		typeof fields.effectiveFrom === "string"
-			? Number(/^(20\d\d)-/.exec(fields.effectiveFrom)?.[1])
-			: undefined,
-	].filter((year): year is number => typeof year === "number");
+		...[fields.effectiveFrom, fields.from].map((date) =>
+			typeof date === "string" ? Number(/^(20\d\d)-/.exec(date)?.[1]) : NaN,
+		),
+	].filter((year): year is number => typeof year === "number" && year > 0);
 	const later = years.find((year) => year > latestYear);
 	return later === undefined ? null : `it is for ${later}, after ${latestYear}`;
 }
 
 /**
  * Why the part of a data file that a `?pick=` path names isn't law, or null (#45). A mixed file
- * (socso-config.json holds a 2027 template beside 2025 and 2026) passes as a whole, so each part
- * the path goes through is checked by its own fields (`fieldsNotLaw`), and a key that is a year
- * after the latest (`years.2027`) fails on its own.
+ * (socso-config.json holds a 2027 template beside 2025 and 2026) passes as a whole, so the pick is
+ * judged by every part the path goes through and everything inside the part it ends on: each by
+ * its own fields (`fieldsNotLaw`), and a key that is a year after the latest (`years.2027`) on
+ * its own.
  */
 export function pickNotLaw(
 	data: unknown,
 	path: string,
 	latestYear: number = LATEST_YEAR,
 ): string | null {
-	let part = data;
-	const walked: string[] = [];
-	for (const key of path.split(".")) {
-		walked.push(key);
-		if (part === null || typeof part !== "object") return null;
-		part = (part as Record<string, unknown>)[key];
-		const at = walked.join(".");
+	const keys = path.split(".");
+	const check = (key: string, part: unknown, at: string): string | null => {
 		if (/^20\d\d$/.test(key) && Number(key) > latestYear)
 			return `${at} is for ${key}, after ${latestYear}`;
 		const why = fieldsNotLaw(part, latestYear);
-		if (why) return `${at}: ${why}`;
+		return why ? `${at}: ${why}` : null;
+	};
+	const inside = (part: unknown, at: string): string | null => {
+		if (part === null || typeof part !== "object") return null;
+		for (const [key, value] of Object.entries(part)) {
+			const why =
+				check(key, value, `${at}.${key}`) ?? inside(value, `${at}.${key}`);
+			if (why) return why;
+		}
+		return null;
+	};
+	let part = data;
+	for (const [i, key] of keys.entries()) {
+		if (part === null || typeof part !== "object") return null;
+		part = (part as Record<string, unknown>)[key];
+		const why = check(key, part, keys.slice(0, i + 1).join("."));
+		if (why) return why;
 	}
-	return null;
+	return inside(part, path);
 }
 
 /**
@@ -159,7 +177,7 @@ export async function loadRules(module: string = RULES_MODULE): Promise<{
 			jsonPick(ROOT),
 		],
 	});
-	const proposals = proposalsAmong([...ids, ...dependencies]);
+	const proposals = proposalsAmong(ids);
 	if (proposals.length > 0)
 		throw new Error(
 			`answer-files: /rules.json would read a proposal, not law: ${proposals.join(", ")}`,

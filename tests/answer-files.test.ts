@@ -261,6 +261,30 @@ describe("/rules.json", () => {
 				"phases.1",
 				/phases\.1: it is for 2028/,
 			],
+			[
+				"Budget 2027's minimum wage, announced and from June 2027",
+				"epf-config.json",
+				"minimumWageFloor.periods.3",
+				/minimumWageFloor\.periods\.3: its status is "announced, not gazetted/,
+			],
+			[
+				"a template that is not in force",
+				"epf-config.json",
+				"government.template2027",
+				/^government\.template2027\.\w+: its status is "not-in-force"/,
+			],
+			[
+				"a part holding a later year's part",
+				"socso-config.json",
+				"selfEmployedActs789",
+				/^selfEmployedActs789\.\w+\.2027 is for 2027/,
+			],
+			[
+				"a part holding Budget 2027's minimum wage",
+				"epf-config.json",
+				"minimumWageFloor",
+				/^minimumWageFloor\.\w+\.2027 is for 2027/,
+			],
 		])("refuses %s", (_, file, path, why) => {
 			expect(pickNotLaw(read(file), path, 2026)).toMatch(why);
 		});
@@ -274,6 +298,18 @@ describe("/rules.json", () => {
 				"a",
 			],
 			["a spec year after the latest", { a: { specYear: 2027 } }, "a"],
+			["a from date after the latest", { a: { from: "2027-06" } }, "a"],
+			[
+				"a year key after the latest, and nothing else",
+				{ years: { 2027: {} } },
+				"years.2027",
+			],
+			["a later year's part inside it", { a: { 2027: {} } }, "a"],
+			[
+				"an announced part inside it",
+				{ a: { b: [{ status: "announced" }] } },
+				"a",
+			],
 			[
 				"a status on a part above it",
 				{ a: { status: "proposed", b: {} } },
