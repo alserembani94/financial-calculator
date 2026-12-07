@@ -290,6 +290,16 @@ export const longDate = (iso: string) =>
 /** The Gross salary row's basis line. Not in spec #13 §4.3: wording for the owner to settle. */
 export const GROSS_BASIS = "Before deductions, without allowances";
 
+/**
+ * The fixed assumptions in "How this is worked out" (spec #13 §4.2 item 7) that hold for every
+ * breakdown. /about lists the same lines (#39).
+ */
+export const ASSUMPTIONS = {
+	sameSalary: "The same salary every month, January to December.",
+	noExtras: "No allowances or overtime, and no bonus.",
+	oneEmployer: "A private-sector job with one employer.",
+} as const;
+
 export const EMPLOYER_CAPTION = "What you and your employer pay each month";
 
 /** The card's lines about what's on this device (§6). */

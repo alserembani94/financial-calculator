@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readHeaders } from "../headers.ts";
+import { PAGES } from "../src/seo/pages.ts";
 
 describe("readHeaders", () => {
 	let dir: string;
@@ -71,5 +72,16 @@ describe("readHeaders", () => {
 		});
 		for (const rule of rules.filter((r) => r.path !== "/og/*"))
 			expect(rule.detach, rule.path).toEqual([]);
+	});
+});
+
+describe("public/_headers and the page registry", () => {
+	it("always checks every page with an address, so a new page can't be cached unseen (#39)", () => {
+		const rules = readHeaders(join(import.meta.dirname, "../public/_headers"));
+		for (const page of PAGES.filter((p) => p.path !== undefined))
+			expect(
+				rules.find((r) => r.path === page.path)?.headers,
+				page.path,
+			).toEqual({ "Cache-Control": "no-cache" });
 	});
 });

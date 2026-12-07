@@ -1,0 +1,82 @@
+// /about's words (#39, spec #27 §2.2, §4.4). The brand's own wording (the long about text, the
+// disclaimer, the privacy line, what Petawang is not) comes from src/seo/brand.ts word for word;
+// the sources, the golden-case count, the licence and the assumptions come from the code that
+// uses them, never typed here. Each string is a whole sentence, for translation (docs/brand.md).
+// Who's behind Petawang is the owner's, in ./who.ts.
+
+import { LATEST_YEAR, yearFacts } from "#/breakdown";
+import { formatRinggit } from "#/design-system";
+import { ASSUMPTIONS } from "#/salary/wording";
+import { ATTRIBUTION } from "#/seo/pages";
+import { GOLDEN_CASES } from "./golden";
+
+/** A count as people read it: 4,169. */
+const count = (n: number) => new Intl.NumberFormat("en-MY").format(n);
+/** Where EPF stops coming from the Third Schedule's rows, as the Salary screen reads it. */
+const { epfRoundsUpAbove } = yearFacts(LATEST_YEAR);
+
+export const ABOUT_TEXT = {
+	sections: {
+		what: "What Petawang is",
+		who: "Who's behind it",
+		isNot: "What it isn't",
+		how: "How the figures are worked out",
+		data: "Your data",
+		reuse: "Reusing the rules and the text",
+		pages: "Petawang's pages",
+	},
+	/** Shown in "Who's behind it" only while the owner's text is missing (./who.ts). */
+	placeholder: {
+		title: "Placeholder: the owner's words go here",
+		body: "Who makes Petawang, and how to get in touch, will be written here by the owner. Nothing in this section is drafted for them.",
+	},
+	contact: "Get in touch: ",
+	profile: "More about who makes it: ",
+	how: {
+		sourcesHeading: "Where the rules come from",
+		sources: `Each scheme's rules come from its publisher's own document. These are the sources of ${LATEST_YEAR}'s rules, each with the day Petawang last checked it.`,
+		lawHeading: "Law only",
+		law: "Petawang uses only rules that are law. A proposal, such as one announced in a Budget, may be shown on a page for information, labelled as not yet law, and is never used in a figure.",
+		roundingHeading: "Whole sen, rounded as published",
+		rounding: [
+			"Every amount is worked out in whole sen, so no fraction of a sen is gained or lost along the way.",
+			"EPF, SOCSO and EIS come from the publishers' contribution tables, rounded as the tables are.",
+			`Above ${formatRinggit(epfRoundsUpAbove)}, EPF is a rate of the wage, and the total is rounded up to the next ringgit as the Third Schedule says. It doesn't say how the total is split, so a payslip may differ by up to ${formatRinggit(100)}.`,
+			"PCB follows LHDN's specification, for a salary that is the same every month. LHDN's own method works each month out again from the pay so far, so a payslip's PCB can differ.",
+		],
+		rulesFile: ["Each method is set out in full in the ", "rules file", "."],
+		checkedHeading: "Checked against worked cases",
+		checked: `The calculator is checked against ${count(GOLDEN_CASES)} worked cases, each worked out separately from the same published rules. Every amount must match to the sen.`,
+		assumptionsHeading: "What every figure assumes",
+		assumptions: [
+			ASSUMPTIONS.sameSalary,
+			ASSUMPTIONS.noExtras,
+			ASSUMPTIONS.oneEmployer,
+		],
+	},
+	data: [
+		"The Salary screen keeps your details in this browser, so they're there when you come back, until you clear them.",
+		"There are no accounts and no analytics, and the pages load nothing from other sites: even the fonts are Petawang's own.",
+	],
+	reuse: {
+		licence: [
+			"The rules file, ",
+			"/rules.json",
+			", the summary at ",
+			"/llms.txt",
+			" and the text of the education pages are shared under ",
+			"CC BY 4.0",
+			". You may copy and adapt them, commercially too.",
+		],
+		/** docs/licence.md's limit, word for word: the law itself stays the publishers'. */
+		law: "The statutory rules are the publishers' (EPF, PERKESO, LHDN). The licence covers how Petawang collects and writes them, not the law.",
+		credit: `To credit them, name "${ATTRIBUTION}", link the licence, and say if you changed anything.`,
+	},
+	updated: (iso: string) =>
+		`Page updated ${new Intl.DateTimeFormat("en-GB", {
+			day: "numeric",
+			month: "long",
+			year: "numeric",
+			timeZone: "UTC",
+		}).format(new Date(`${iso}T00:00:00Z`))}.`,
+} as const;

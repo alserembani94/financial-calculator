@@ -546,8 +546,11 @@ test("year and options from the breakdown: 2025 hides SKBBK, and switching back 
 	).not.toBeChecked();
 });
 
-test.describe("the education pages (#38)", () => {
-	const SCHEME_PATHS = ["/epf", "/socso", "/eis", "/pcb"] as const;
+test.describe("the education pages (#38) and /about (#39)", () => {
+	const SCHEME_PATHS = ["/epf", "/socso", "/eis", "/pcb", "/about"] as const;
+	/** The years a page switches through: /about has no year switch. */
+	const yearsOf = (path: string) =>
+		path === "/about" ? [undefined] : ["2025", "2026"];
 	const AXE = readFileSync(
 		join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
 		"utf8",
@@ -584,8 +587,8 @@ test.describe("the education pages (#38)", () => {
 				);
 				await openPage(page, path, { width: 375, height: 740 });
 				await page.addScriptTag({ content: AXE });
-				for (const year of ["2025", "2026"]) {
-					await pick(page, year, "radio");
+				for (const year of yearsOf(path)) {
+					if (year) await pick(page, year, "radio");
 					// Measured at rest: off the hovered option, once its colour change has finished.
 					await page.mouse.move(0, 0);
 					await page.waitForFunction(() =>
@@ -625,8 +628,9 @@ test.describe("the education pages (#38)", () => {
 				await openPage(page, path, { width, height });
 				for (const key of ["Tab", "Shift+Tab"] as const) {
 					const { stops, problems } = await walk(page, key);
-					// The wordmark is no link: the year, the rules file, the source, the Salary link,
-					// the licence, four footer links and the two switchers at least.
+					// The wordmark is no link. An education page: the year, the rules file, the source,
+					// the Salary link, the licence, five footer links and the two switchers at least.
+					// /about has more: three sources, three in the text, five pages, the footer.
 					expect(stops, key).toBeGreaterThanOrEqual(11);
 					expect(problems, key).toEqual([]);
 				}
@@ -648,8 +652,8 @@ test.describe("the education pages (#38)", () => {
 				[375, 200],
 			]) {
 				await openPage(page, path, { width, height: 640, textSize });
-				for (const year of ["2025", "2026"]) {
-					await pick(page, year, "radio");
+				for (const year of yearsOf(path)) {
+					if (year) await pick(page, year, "radio");
 					expect(await sideways(), `${width}px ${textSize}% ${year}`).toBe(0);
 				}
 			}

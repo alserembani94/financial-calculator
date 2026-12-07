@@ -14,6 +14,7 @@ export const OG_TITLES = {
 	socso: "Social Security (SOCSO) rates in Malaysia",
 	eis: "Employment Insurance (EIS) rates in Malaysia",
 	pcb: "Income tax (PCB) deductions in Malaysia",
+	about: "About Petawang and how it works things out",
 	"not-found": "Page not found",
 } as const;
 

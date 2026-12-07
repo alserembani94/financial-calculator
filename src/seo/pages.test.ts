@@ -11,6 +11,7 @@ import {
 	PAGES,
 	type PageEntry,
 	pagesFor,
+	publisherNode,
 	SAFE_PATH,
 } from "./pages";
 import { OG_TITLES, titleFor } from "./titles";
@@ -160,7 +161,8 @@ describe("the year", () => {
 		const yearVarying = (holder: Record<string, unknown>, key: string) =>
 			holder["@type"] === "Article"
 				? ["dateModified", "datePublished", "citation"].includes(key)
-				: "file" in holder && key === "dateModified";
+				: (holder["@type"] === "AboutPage" || "file" in holder) &&
+					key === "dateModified";
 		const text = (year: number) =>
 			JSON.stringify([pagesFor(year), DEFAULT_CARD], function (key, value) {
 				return yearVarying(this, key) ? undefined : value;
@@ -210,7 +212,10 @@ describe("the Salary entry", () => {
 					url: `${ORIGIN}/`,
 					name: "Petawang",
 					inLanguage: "en-MY",
+					publisher: { "@id": `${ORIGIN}/about#publisher` },
 				},
+				// The site's publisher, whatever the owner chooses (src/about/who.ts, #39).
+				publisherNode(),
 				{
 					"@type": "WebApplication",
 					"@id": `${ORIGIN}/salary#app`,
@@ -226,6 +231,143 @@ describe("the Salary entry", () => {
 				},
 			],
 		});
+	});
+});
+
+describe("the About entry (#39)", () => {
+	const about = byId("about");
+
+	it("holds #39's strings, its card and its update date", () => {
+		expect(about).toMatchObject({
+			path: "/about",
+			file: "about.html",
+			title: "About Petawang and how it works things out · Petawang",
+			og: {
+				title: "About Petawang and how it works things out",
+				name: "About",
+				line: "What Petawang is, and how its figures are worked out.",
+				alt: "Petawang: about Petawang and how it works things out. What Petawang is, and how its figures are worked out.",
+			},
+			dateModified: "2026-12-07",
+		});
+		expect(about.description).toBe(
+			"What Petawang is and isn't, where its rules come from, how its figures are worked out and checked, and what happens to what you enter.",
+		);
+		expect(about.robots).toBeUndefined();
+		expect(canonical(about)).toBe(`${ORIGIN}/about`);
+		expect(cardFor(about)).not.toBe(DEFAULT_CARD);
+	});
+
+	it("is an AboutPage, part of the WebSite, published by the site's publisher", () => {
+		expect(about.jsonLd).toEqual({
+			"@context": "https://schema.org",
+			"@graph": [
+				expect.objectContaining({ "@type": "WebSite" }),
+				expect.objectContaining({ "@id": `${ORIGIN}/about#publisher` }),
+				{
+					"@type": "AboutPage",
+					"@id": `${ORIGIN}/about#page`,
+					url: `${ORIGIN}/about`,
+					name: "About Petawang and how it works things out",
+					description: about.description,
+					inLanguage: "en-MY",
+					dateModified: about.dateModified,
+					publisher: { "@id": `${ORIGIN}/about#publisher` },
+					isPartOf: { "@id": `${ORIGIN}/#website` },
+				},
+			],
+		});
+	});
+});
+
+describe("the publisher (#39)", () => {
+	type Node = Record<string, unknown>;
+	const graph = (entry: PageEntry) => entry.jsonLd?.["@graph"] as Node[];
+	const pointers = (entry: PageEntry) =>
+		graph(entry).flatMap((node) =>
+			node.publisher ? [[node["@type"], node.publisher]] : [],
+		);
+	const withJsonLd = PAGES.filter((e) => e.jsonLd);
+
+	it("is the Petawang organisation at /about while the owner names no one", () => {
+		expect(publisherNode(null)).toEqual({
+			"@type": "Organization",
+			"@id": `${ORIGIN}/about#publisher`,
+			name: "Petawang",
+			url: `${ORIGIN}/about`,
+		});
+		// The same when the owner has written the section and chosen to name no one.
+		expect(
+			publisherNode({
+				paragraphs: ["Fixture."],
+				contact: { text: "x", href: "mailto:x@example.invalid" },
+				publisher: null,
+			}),
+		).toEqual(publisherNode(null));
+	});
+
+	it.each(
+		withJsonLd.map((e) => [e.id, e] as const),
+	)("%s: every node's publisher is the one publisher node in its graph", (_, entry) => {
+		const nodes = graph(entry);
+		const publishers = nodes.filter(
+			(n) => n["@id"] === `${ORIGIN}/about#publisher`,
+		);
+		expect(publishers).toEqual([publisherNode()]);
+		// The WebSite always; each Article and the AboutPage too.
+		expect(pointers(entry).map(([type]) => type)).toEqual(
+			nodes
+				.filter((n) =>
+					["WebSite", "Article", "AboutPage"].includes(n["@type"] as string),
+				)
+				.map((n) => n["@type"]),
+		);
+		for (const [, pointer] of pointers(entry))
+			expect(pointer).toEqual({ "@id": `${ORIGIN}/about#publisher` });
+	});
+
+	it("follows the owner's choice on every page, with only a name and /about", () => {
+		const person = pagesFor(LATEST_YEAR, {
+			paragraphs: ["Fixture paragraph naming A. Fixture."],
+			contact: { text: "x", href: "mailto:x@example.invalid" },
+			publisher: { type: "Person", name: "A. Fixture" },
+		});
+		for (const entry of person.filter((e) => e.jsonLd))
+			expect(
+				graph(entry).find((n) => n["@id"] === `${ORIGIN}/about#publisher`),
+				entry.id,
+			).toEqual({
+				"@type": "Person",
+				"@id": `${ORIGIN}/about#publisher`,
+				name: "A. Fixture",
+				url: `${ORIGIN}/about`,
+			});
+	});
+
+	it("gives the owner's public profile as sameAs, only when they've named themselves", () => {
+		const base = {
+			paragraphs: ["Fixture paragraph naming A. Fixture."],
+			contact: { text: "x", href: "mailto:x@example.invalid" },
+			profile: {
+				text: "A. Fixture on GitHub",
+				href: "https://example.invalid/a",
+			},
+		} as const;
+		expect(
+			publisherNode({
+				...base,
+				publisher: { type: "Person", name: "A. Fixture" },
+			}),
+		).toEqual({
+			"@type": "Person",
+			"@id": `${ORIGIN}/about#publisher`,
+			name: "A. Fixture",
+			url: `${ORIGIN}/about`,
+			sameAs: "https://example.invalid/a",
+		});
+		expect(publisherNode({ ...base, publisher: null })).not.toHaveProperty(
+			"sameAs",
+		);
 	});
 });
 

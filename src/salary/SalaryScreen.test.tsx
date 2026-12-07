@@ -7,6 +7,7 @@ import { renderInApp } from "#/design-system/test/render";
 import { rulesFile } from "#/seo/rules-file";
 import { SalaryScreen } from "./SalaryScreen";
 import { salaryStorageKey } from "./storage";
+import { ASSUMPTIONS } from "./wording";
 
 const saved = (more: Record<string, unknown> = {}) =>
 	localStorage.setItem(
@@ -149,6 +150,21 @@ describe("Salary screen: with a breakdown", () => {
 		await user.click(screen.getByRole("switch", { name: /Show zakat/ }));
 		expect(screen.getByText(/PPZ counts RM\s20,040\.00/)).toBeInTheDocument();
 		expect(figure()).toBe(before);
+	});
+});
+
+describe("Salary screen: how this is worked out", () => {
+	it("lists every fixed assumption /about lists too (#39)", () => {
+		saved();
+		renderInApp(<SalaryScreen />);
+		const card = screen.getByRole("heading", {
+			name: "How this is worked out",
+		}).parentElement as HTMLElement;
+		const items = within(card)
+			.getAllByRole("listitem")
+			.map((li) => li.textContent);
+		for (const line of Object.values(ASSUMPTIONS))
+			expect(items).toContain(line);
 	});
 });
 
