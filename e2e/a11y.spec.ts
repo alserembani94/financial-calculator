@@ -796,7 +796,7 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36) 
 	}
 });
 
-test.describe("the filled /map (#88): the measure and its working", () => {
+test.describe("the filled /map (#88, #92): the measure, its path chart and its working", () => {
 	const AXE = readFileSync(
 		join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
 		"utf8",
@@ -814,6 +814,12 @@ test.describe("the filled /map (#88): the measure and its working", () => {
 			.getByRole("textbox", { name: "Akaun Persaraan now" })
 			.fill("5000000");
 		await page.getByText(/^About RM/).waitFor();
+		// The path chart (#92) is in the measure, so axe and the width checks cover it.
+		await page
+			.getByRole("img", {
+				name: "Your EPF retirement savings from age 30 to 60, in today's ringgit",
+			})
+			.waitFor();
 		await page.getByRole("button", { name: "How this is worked out" }).click();
 		await page.getByText(/^Each year's contributions/).waitFor();
 	}
