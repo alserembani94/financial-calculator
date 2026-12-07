@@ -24,6 +24,8 @@ Last updated: 2026-11-06. **Research only: the owner has asked not to start buil
 
 [commitments-calculation.md](commitments-calculation.md): how commitments are totalled against income: what counts and how each type is counted (credit cards especially), DSR and net disposable income, AKPK's approach, public living-cost references (Belanjawanku, DOSM, BNM living wage), and worked examples showing how the income basis and card method change the result.
 
+[commitment-types.md](commitment-types.md): the catalogue of commitment types a person could add (proposed: 12 debt types that count in DSR and 8 other regular payments that don't), how BNM, the credit bureaus, AKPK and payslip rules classify them, the fields and calculation each type needs, a proposed v1 set, and a data model sketch.
+
 ## Reports
 
 | Scheme | Report | Facts confirmed | Facts disproved | Data in `data/` |
