@@ -89,28 +89,52 @@ test("the year switch shows that year's SOCSO table, and only offered years", as
 test("after an in-app navigation, focus is on the new page's h1, and never on the first load (#44)", async ({
 	page,
 }) => {
-	const focused = () =>
+	// Every element that takes focus, in order, from before the app loads: no wrong step between
+	// the link and the heading can pass (qc-checklist, router state checked at every step).
+	await page.addInitScript(() => {
+		const log: string[] = [];
+		(window as unknown as { focusLog: string[] }).focusLog = log;
+		document.addEventListener(
+			"focusin",
+			(e) => {
+				const el = e.target as HTMLElement;
+				log.push(`${el.tagName.toLowerCase()} ${el.textContent?.trim()}`);
+			},
+			true,
+		);
+	});
+	/** The focus moves since the last call. */
+	const moves = () =>
 		page.evaluate(() => {
-			const el = document.activeElement as HTMLElement;
-			return {
-				tag: el.tagName.toLowerCase(),
-				text: el.textContent?.trim(),
-				outline: getComputedStyle(el).outlineStyle,
-			};
+			const log = (window as unknown as { focusLog: string[] }).focusLog;
+			return log.splice(0, log.length);
 		});
-	await page.goto("/salary");
-	await expect(page.getByRole("heading", { level: 1 })).toBeAttached();
-	expect((await focused()).tag).toBe("body");
+	const h1Outline = () =>
+		page.evaluate(
+			() =>
+				getComputedStyle(document.querySelector("h1") as HTMLElement)
+					.outlineStyle,
+		);
 	const footer = page.getByRole("navigation", {
 		name: "How each deduction works",
 	});
+	const footerLink = (name: string) =>
+		footer.getByRole("link", { name, exact: true });
+
+	await page.goto("/salary");
+	await expect(page.getByRole("heading", { level: 1 })).toBeAttached();
+	expect(await moves()).toEqual([]);
+	expect(
+		await page.evaluate(() => document.activeElement === document.body),
+	).toBe(true);
+
 	// By keyboard, as a screen reader user would follow it: Enter on a footer link.
-	await footer.getByRole("link", { name: "EPF", exact: true }).focus();
+	await footerLink("EPF").focus();
 	await page.keyboard.press("Enter");
 	await expect(page).toHaveTitle(entry("epf").title);
-	await expect
-		.poll(focused)
-		.toEqual({ tag: "h1", text: headline("epf"), outline: "none" });
+	await expect.poll(moves).toEqual(["a EPF", `h1 ${headline("epf")}`]);
+	expect(await h1Outline()).toBe("none");
+
 	// Tab goes on from the top of the new page, not from the footer.
 	await page.keyboard.press("Tab");
 	expect(
@@ -122,22 +146,40 @@ test("after an in-app navigation, focus is on the new page's h1, and never on th
 			return after !== 0 && !document.querySelector("footer")?.contains(active);
 		}),
 	).toBe(true);
+	await moves();
+
+	// A link to the page already shown moves nothing.
+	await footerLink("EPF").focus();
+	await page.keyboard.press("Enter");
+	await page.waitForTimeout(300);
+	expect(await moves()).toEqual(["a EPF"]);
+
+	// Away from the bottom of the page and Back: focus on the h1, and the page where it was left,
+	// not scrolled up to the heading.
+	await footerLink("SOCSO").scrollIntoViewIfNeeded();
+	const left = await page.evaluate(() => window.scrollY);
+	expect(left).toBeGreaterThan(0);
 	await page
 		.locator("footer")
 		.getByRole("link", { name: "About Petawang" })
 		.click();
 	await expect(page).toHaveURL(/\/about$/);
-	await expect.poll(async () => (await focused()).tag).toBe("h1");
+	await expect
+		.poll(moves)
+		.toEqual([
+			expect.stringMatching(/^a About Petawang/),
+			expect.stringMatching(/^h1 /),
+		]);
 	await page.goBack();
 	await expect(page).toHaveURL(/\/epf$/);
-	await expect
-		.poll(focused)
-		.toEqual({ tag: "h1", text: headline("epf"), outline: "none" });
+	await expect.poll(moves).toEqual([`h1 ${headline("epf")}`]);
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(left);
+
 	await page
 		.getByRole("link", { name: "See what it takes from a salary" })
 		.click();
 	await expect(page).toHaveURL(/\/salary$/);
 	await expect
-		.poll(async () => (await focused()).text)
-		.toBe("Salary breakdown");
+		.poll(moves)
+		.toEqual(["a See what it takes from a salary", "h1 Salary breakdown"]);
 });

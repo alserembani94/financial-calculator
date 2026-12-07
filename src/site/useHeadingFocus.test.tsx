@@ -34,7 +34,7 @@ describe("useHeadingFocus (#44)", () => {
 		rerender(<Page page="/epf" heading="EPF" />);
 		expect(document.activeElement).toBe(h1());
 		expect(h1().textContent).toBe("EPF");
-		expect(h1().tabIndex).toBe(-1);
+		expect(h1().getAttribute("tabindex")).toBe("-1");
 	});
 
 	it("waits while a navigation is pending, and does nothing when the page stays the same", () => {
