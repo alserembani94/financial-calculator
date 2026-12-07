@@ -436,6 +436,71 @@ test.describe("targets and reflow (§8)", () => {
 	});
 });
 
+test.describe("Change display in the header (#22)", () => {
+	for (const [width, height] of [
+		[320, 640],
+		[1280, 800],
+	])
+		test(`opens on screen with 44px targets, and its choices last a reload: ${width}×${height}`, async ({
+			page,
+		}) => {
+			await open(page, { width, height, details: saved() });
+			const button = page.getByRole("button", { name: "Change display" });
+			// The header's only stops: Edit details where the form can close (below 1160px), then this.
+			await expect(page.locator("header").getByRole("button")).toHaveText([
+				...(width < 1160 ? ["Edit details"] : []),
+				"Change display",
+			]);
+			// Icon only on a phone, so the header keeps its row; with its words from 600px.
+			const { width: buttonWidth } = (await button.boundingBox()) ?? {
+				width: 0,
+			};
+			if (width < 600) expect(buttonWidth).toBeLessThanOrEqual(44);
+			else expect(buttonWidth).toBeGreaterThan(44);
+			await button.click();
+			const panel = page.getByRole("dialog", { name: "Display" });
+			await expect(panel).toBeVisible();
+			const box = await panel.boundingBox();
+			expect(box && box.x >= 0 && box.x + box.width <= width).toBe(true);
+			// React Aria's Dismiss is a 1px visually hidden button for screen readers, never tapped.
+			expect(
+				(await smallTargets(page)).filter((t) => t !== "Dismiss 1×1"),
+			).toEqual([]);
+			await pick(page, "Dark", "radio");
+			await pick(page, "Less motion", "radio");
+			await page.keyboard.press("Escape");
+			await expect(panel).toBeHidden();
+			await expect(button).toBeFocused();
+			await page.reload();
+			await page.locator("header").waitFor();
+			await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+			await expect(page.locator("html")).toHaveAttribute(
+				"data-motion",
+				"reduced",
+			);
+		});
+
+	for (const width of [360, 375, 414])
+		test(`with a breakdown, the wordmark, Edit details and Change display share one row: ${width}px`, async ({
+			page,
+		}) => {
+			await open(page, { width, height: 740, details: saved() });
+			const header = page.locator("header");
+			const tops = await Promise.all(
+				[
+					header.locator(":scope > div > :first-child"),
+					header.getByRole("button", { name: "Edit details" }),
+					header.getByRole("button", { name: "Change display" }),
+				].map(async (l) => {
+					const b = await l.boundingBox();
+					return b ? Math.round(b.y + b.height / 2) : -1;
+				}),
+			);
+			// Centred on one line, give or take a pixel.
+			expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+		});
+});
+
 test.describe("what screen readers are sent (§8)", () => {
 	/**
 	 * Logs each new text of a live region, from before the app loads (CR4-11). The same text twice
@@ -599,6 +664,33 @@ test.describe("the education pages (#38), /about (#39) and the empty /salary (#3
 		await page.getByRole("heading", { level: 1 }).waitFor();
 	}
 
+	/** axe's WCAG A and AA violations on the page as it stands, as "rule (count)". */
+	const axeViolations = (page: Page) =>
+		page.evaluate(async () => {
+			const result = await (
+				window as unknown as {
+					axe: {
+						run: (options: object) => Promise<{
+							violations: { id: string; nodes: unknown[] }[];
+						}>;
+					};
+				}
+			).axe.run({
+				runOnly: {
+					type: "tag",
+					values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+				},
+			});
+			return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
+		});
+	/** Waits until the page is at rest: off any hovered option, every colour change finished. */
+	const atRest = async (page: Page) => {
+		await page.mouse.move(0, 0);
+		await page.waitForFunction(() =>
+			document.getAnimations().every((a) => a.playState !== "running"),
+		);
+	};
+
 	for (const path of PATHS) {
 		test(`${path}: axe finds nothing, in light and dark, for every year`, async ({
 			browser,
@@ -616,30 +708,14 @@ test.describe("the education pages (#38), /about (#39) and the empty /salary (#3
 				await page.addScriptTag({ content: AXE });
 				for (const year of yearsOf(path)) {
 					if (year) await pick(page, year, "radio");
-					// Measured at rest: off the hovered option, once its colour change has finished.
-					await page.mouse.move(0, 0);
-					await page.waitForFunction(() =>
-						document.getAnimations().every((a) => a.playState !== "running"),
-					);
-					const violations = await page.evaluate(async () => {
-						const result = await (
-							window as unknown as {
-								axe: {
-									run: (options: object) => Promise<{
-										violations: { id: string; nodes: unknown[] }[];
-									}>;
-								};
-							}
-						).axe.run({
-							runOnly: {
-								type: "tag",
-								values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
-							},
-						});
-						return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
-					});
-					expect(violations, `${theme} ${year}`).toEqual([]);
+					await atRest(page);
+					expect(await axeViolations(page), `${theme} ${year}`).toEqual([]);
 				}
+				// Appearance and Motion are only on the page while the header's panel is open (#22).
+				await page.getByRole("button", { name: "Change display" }).click();
+				await page.getByRole("dialog", { name: "Display" }).waitFor();
+				await atRest(page);
+				expect(await axeViolations(page), `${theme} panel`).toEqual([]);
 				await context.close();
 			}
 		});
@@ -656,7 +732,7 @@ test.describe("the education pages (#38), /about (#39) and the empty /salary (#3
 				for (const key of ["Tab", "Shift+Tab"] as const) {
 					const { stops, problems } = await walk(page, key);
 					// The wordmark is no link. An education page: the year, the rules file, the source,
-					// the Salary link, the licence, five footer links and the two switchers at least.
+					// the Salary link, the licence, five footer links and the header's Change display.
 					// /about has more: three sources, three in the text, five pages, the footer.
 					// The empty /salary: salary, age, four statuses, three sources, the footer.
 					expect(stops, key).toBeGreaterThanOrEqual(11);

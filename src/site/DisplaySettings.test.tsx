@@ -1,0 +1,132 @@
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
+import { renderInApp } from "#/design-system/test/render";
+import { getRouter } from "#/router";
+import { DISPLAY, DisplaySettings } from "./DisplaySettings";
+
+vi.mock("#/devtools", () => ({ default: () => null }));
+
+afterEach(() => {
+	localStorage.clear();
+	document.documentElement.removeAttribute("data-theme");
+	document.documentElement.removeAttribute("data-motion");
+});
+
+const opener = () => screen.getByRole("button", { name: DISPLAY.button });
+
+describe("DisplaySettings", () => {
+	it("shows only its button until opened", () => {
+		renderInApp(<DisplaySettings />);
+		expect(opener()).toBeInTheDocument();
+		expect(screen.queryByRole("radiogroup")).toBeNull();
+	});
+
+	it("opens a panel named Display, with Appearance and Motion labelled", async () => {
+		const user = userEvent.setup();
+		renderInApp(<DisplaySettings />);
+		await user.click(opener());
+		const panel = screen.getByRole("dialog", { name: DISPLAY.title });
+		expect(
+			within(panel).getByRole("radiogroup", { name: DISPLAY.appearance }),
+		).toBeInTheDocument();
+		expect(
+			within(panel).getByRole("radiogroup", { name: DISPLAY.motion }),
+		).toBeInTheDocument();
+		// The labels are visible words, not only accessible names (spec #13 §8).
+		expect(within(panel).getByText(DISPLAY.appearance)).toBeVisible();
+		expect(within(panel).getByText(DISPLAY.motion)).toBeVisible();
+	});
+
+	it("applies and keeps each choice at once", async () => {
+		const user = userEvent.setup();
+		renderInApp(<DisplaySettings />);
+		await user.click(opener());
+		await user.click(screen.getByText("Dark"));
+		await user.click(screen.getByText("Less motion"));
+		expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+		expect(document.documentElement).toHaveAttribute("data-motion", "reduced");
+		expect(localStorage.getItem("petawang-theme")).toBe("dark");
+		expect(localStorage.getItem("petawang-motion")).toBe("reduced");
+	});
+
+	it("closes on Escape and gives focus back to its button", async () => {
+		const user = userEvent.setup();
+		renderInApp(<DisplaySettings />);
+		await user.click(opener());
+		await user.keyboard("{Escape}");
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(opener()).toHaveFocus();
+	});
+
+	const blocked = () => {
+		throw new Error("blocked");
+	};
+	for (const [what, storage] of [
+		["blocked", { getItem: blocked, setItem: blocked, removeItem: blocked }],
+		[
+			"read-only (full)",
+			{ getItem: () => null, setItem: blocked, removeItem: blocked },
+		],
+	] as const)
+		it(`with storage ${what}, keeps this visit's choices when opened again`, async () => {
+			vi.stubGlobal("localStorage", storage);
+			try {
+				const user = userEvent.setup();
+				renderInApp(<DisplaySettings />);
+				await user.click(opener());
+				await user.click(screen.getByText("Dark"));
+				await user.click(screen.getByText("Less motion"));
+				await user.keyboard("{Escape}");
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				await user.click(opener());
+				expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
+				expect(
+					screen.getByRole("radio", { name: "Less motion" }),
+				).toBeChecked();
+				expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+				expect(document.documentElement).toHaveAttribute(
+					"data-motion",
+					"reduced",
+				);
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		});
+
+	it("has no accessibility violations, closed or open", async () => {
+		const user = userEvent.setup();
+		const { container } = renderInApp(<DisplaySettings />);
+		expect(await axe(container)).toHaveNoViolations();
+		await user.click(opener());
+		expect(await axe(document.body)).toHaveNoViolations();
+	});
+});
+
+describe("on every page (#22)", () => {
+	for (const path of [
+		"/salary",
+		"/epf",
+		"/socso",
+		"/eis",
+		"/pcb",
+		"/about",
+		"/no-such-page",
+	])
+		it(`${path}: the header has Change display, and the footer has no choices`, async () => {
+			const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
+			await act(() => router.load());
+			render(<RouterProvider router={router} />);
+			await screen.findByRole("heading", { level: 1 });
+			const header = screen.getByRole("banner");
+			expect(
+				within(header).getByRole("button", { name: DISPLAY.button }),
+			).toBeInTheDocument();
+			// The radio groups exist only inside the closed panel, so none is on the page.
+			expect(
+				screen.queryAllByRole("radiogroup", { name: /Appearance|Motion/ }),
+			).toEqual([]);
+		});
+});

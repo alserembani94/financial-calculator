@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { Link, MotionSwitcher, ThemeSwitcher } from "#/design-system";
+import { Link } from "#/design-system";
 import { DISCLAIMER } from "#/seo/brand";
 import { SCHEMES, type SchemeId } from "#/seo/pages";
 
@@ -18,8 +18,8 @@ export const FOOTER = {
 
 /**
  * The footer on the Salary screen, the education pages and /about (spec #13 §3, #38, #39): a line
- * linking each education page, a link to /about, the brand's disclaimer word for word, then
- * appearance and motion.
+ * linking each education page, a link to /about, and the brand's disclaimer word for word.
+ * Appearance and motion are in the header, behind `DisplaySettings` (#22).
  * The education pages aren't sections, so they're reached from here, not a navigation bar.
  */
 export function SiteFooter({
@@ -61,10 +61,6 @@ export function SiteFooter({
 				</Link>
 			</p>
 			<p className="text-small text-content-secondary">{DISCLAIMER}</p>
-			<div className="flex flex-col gap-6">
-				<ThemeSwitcher label="Appearance" />
-				<MotionSwitcher label="Motion" />
-			</div>
 		</footer>
 	);
 }

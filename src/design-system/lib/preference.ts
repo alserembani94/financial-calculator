@@ -2,9 +2,15 @@ import { useEffect, useState } from "react";
 
 function readSaved<T extends string>(
 	storageKey: string,
+	attribute: `data-${string}`,
 	allowed: readonly T[],
 	fallback: T,
 ): T {
+	// What <html> shows first: preferences.js set it from storage before the first paint, and a
+	// choice made earlier in this visit is there even when storage couldn't keep it. So a control
+	// that mounts later (the header's panel, #22) starts from it instead of undoing it.
+	const shown = document.documentElement.getAttribute(attribute);
+	if (allowed.includes(shown as T)) return shown as T;
 	try {
 		const saved = localStorage.getItem(storageKey);
 		return allowed.includes(saved as T) ? (saved as T) : fallback;
@@ -32,7 +38,7 @@ export function usePersistedPreference<T extends string>({
 	fallback: T;
 }): [T, (value: T) => void] {
 	const [value, setValue] = useState<T>(() =>
-		readSaved(storageKey, allowed, fallback),
+		readSaved(storageKey, attribute, allowed, fallback),
 	);
 
 	useEffect(() => {

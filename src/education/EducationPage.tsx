@@ -12,6 +12,7 @@ import {
 } from "#/design-system";
 import { headline, LICENSE, PAGES, type SchemeId } from "#/seo/pages";
 import { rulesFile } from "#/seo/rules-file";
+import { DisplaySettings } from "#/site/DisplaySettings";
 import { SiteFooter } from "#/site/SiteFooter";
 import {
 	bandLabel,
@@ -38,7 +39,8 @@ const quiet = "text-small text-content-secondary";
 
 /**
  * The shared layout of every education page: the wordmark, one reading column, and the site's
- * footer (disclaimer, the other education pages, appearance and motion).
+ * footer (disclaimer, the other education pages). Appearance and motion are behind the header's
+ * Change display button (#22).
  */
 function EducationLayout({
 	scheme,
@@ -50,8 +52,9 @@ function EducationLayout({
 	return (
 		<div className="flex min-h-full flex-col">
 			<header className="border-b border-line-neutral bg-surface-screen">
-				<div className="mx-auto flex max-w-2xl items-center px-(--gutter-page) py-3 lg:max-w-6xl">
+				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
 					<Wordmark />
+					<DisplaySettings />
 				</div>
 			</header>
 			<main className="mx-auto w-full max-w-2xl px-(--gutter-page) py-6 lg:max-w-6xl">
