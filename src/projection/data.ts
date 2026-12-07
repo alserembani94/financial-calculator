@@ -87,9 +87,9 @@ function declared(
 }
 
 /**
- * The lowest, median and highest of the rates declared in the span (`declared`), in basis
- * points. An odd count's median is the middle rate; an even count's is the mean of the middle two, rounded half
- * up to a whole basis point (575 and 610 give 593).
+ * The lowest, median and highest of the rates declared in the span (`declared`), in
+ * basis points. An odd count's median is the middle rate; an even count's is the mean
+ * of the middle two, rounded half up to a whole basis point (575 and 610 give 593).
  */
 export function scenarios(
 	record: DividendRecord,
