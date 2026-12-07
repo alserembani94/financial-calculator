@@ -7,11 +7,11 @@ A personal finance discovery web app that helps people discover their own financ
 ### Salary
 
 **Details**:
-The facts about the person that a breakdown is worked out from: gross salary, age, marital status and children under 18.
+The facts about the person that a breakdown or projection is worked out from: gross salary, age, marital status, children under 18, and their Akaun Persaraan balance now (optional; only a projection uses it).
 _Avoid_: inputs, profile, settings
 
 **Option**:
-A choice about how a breakdown is worked out, rather than a fact about the person: the financial year, whether SKBBK is included, whether zakat is shown, and whether zakat counts PPZ's deduction for a wife. Options sit with the breakdown, not in the Details.
+A choice about how a breakdown is worked out, rather than a fact about the person: the financial year, whether SKBBK is included, whether zakat is shown, and whether zakat counts PPZ's deduction for a wife. Options sit with the breakdown, not in the Details. A projection has its own option: whether the EPF savings are conventional or Syariah, which sets the dividend record it uses.
 _Avoid_: setting, preference, toggle
 
 **Gross salary**:
@@ -75,6 +75,10 @@ _Avoid_: pension age, withdrawal age
 **Today's money**:
 An amount adjusted for inflation so it buys what that amount buys today. Projections are shown in today's money as well as in ringgit of the year itself.
 _Avoid_: real terms, present value, inflation-adjusted value
+
+**Akaun Persaraan**:
+The EPF account that receives 75% of contributions under 55 and can't be withdrawn early. EPF's Basic Savings is measured in it, so a projection's signal uses it rather than the total of all three accounts.
+_Avoid_: Account 1, retirement account, EPF balance (for this account alone)
 
 **Dividend scenario**:
 One of three EPF dividend rates (low, middle, high) taken from EPF's published dividend record, that a projection is worked out at. Past dividends don't promise future ones.
