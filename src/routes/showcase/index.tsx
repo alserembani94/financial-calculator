@@ -164,6 +164,8 @@ const roles: { name: string; tokens: [string, string][] }[] = [
 			["chart-socso", "SOCSO"],
 			["chart-eis", "EIS"],
 			["chart-pcb", "PCB"],
+			["chart-projection", "Projection lines (EPF's colour)"],
+			["chart-projection-band", "Projection band, 18%"],
 		],
 	},
 ];

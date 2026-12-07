@@ -1,0 +1,510 @@
+import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
+import {
+	Slider,
+	type SliderRenderProps,
+	SliderThumb,
+	SliderTrack,
+} from "react-aria-components";
+import { formatRinggit, type Sen } from "../lib/money";
+import { focusRing } from "../lib/styles";
+import { tv } from "../lib/tv";
+
+/**
+ * HTML marks that follow a path (end dots, tier labels) slide with it only where CSS can animate
+ * the path's `d`, so they never glide while the path jumps (Safari has no CSS `d`).
+ */
+const slideWithPaths = [
+	"motion-safe:supports-[d:path('M0_0')]:transition-[top]",
+	"motion-safe:supports-[d:path('M0_0')]:duration-(--motion-data)",
+	"motion-safe:supports-[d:path('M0_0')]:ease-standard",
+];
+
+const chart = tv({
+	slots: {
+		root: "@container flex min-w-0 flex-col gap-3",
+		// The plot is 13rem tall, so it grows with the text and labels keep their share of it
+		// (labelShare below). The space above holds the 55 label; the sides hold the end dots.
+		plot: "relative mx-1.5 mt-5 h-52",
+		image: "absolute inset-0",
+		svg: "absolute inset-0 size-full overflow-visible",
+		band: [
+			"fill-chart-projection-band",
+			"motion-safe:animate-chart-dot",
+			"motion-safe:transition-[d] motion-safe:duration-(--motion-data) motion-safe:ease-standard",
+		],
+		// The lines draw in from the left once, as a wipe: their strokes don't scale with the
+		// stretched drawing, so a stroke-dashoffset draw wouldn't line up.
+		lines: "motion-safe:animate-chart-draw",
+		line: [
+			"fill-none stroke-chart-projection",
+			"motion-safe:transition-[d] motion-safe:duration-(--motion-data) motion-safe:ease-standard",
+		],
+		tier: [
+			"fill-none stroke-content-tertiary",
+			"motion-safe:transition-[d] motion-safe:duration-(--motion-data) motion-safe:ease-standard",
+		],
+		rule: "fill-none stroke-line-neutral",
+		tierLabel: [
+			"absolute left-0 -translate-y-full whitespace-nowrap pb-0.5 text-caption text-content-secondary",
+			...slideWithPaths,
+		],
+		markLabel:
+			"absolute bottom-full -translate-x-1/2 whitespace-nowrap text-caption text-content-secondary",
+		// 8px dots with a 2px surface ring: no content box, only a 4px border all round, so they
+		// stay 8px at any text size, and forced colours keep them (they force backgrounds away).
+		dot: "absolute size-0 -translate-1/2 rounded-full border-4 border-chart-projection ring-2 ring-surface-elevated",
+		// The end dots fade in once, together, after the lines draw.
+		endDots:
+			"pointer-events-none absolute inset-0 motion-safe:animate-chart-dot",
+		// The age reader covers the plot: press, drag or (with a mouse) hover anywhere on it.
+		track: "size-full cursor-crosshair",
+		// 24px wide, for touch, around a 1px crosshair.
+		thumb: [
+			"top-1/2 flex h-full w-6 justify-center",
+			"before:block before:h-full before:border-s before:border-content-secondary",
+		],
+		axis: "relative mx-1.5 h-4 text-caption text-content-secondary",
+		axisStart: "absolute left-0 whitespace-nowrap",
+		axisEnd: "absolute right-0 whitespace-nowrap",
+		readout: "flex flex-col gap-2",
+		readoutAge: "text-small font-semibold text-content-primary",
+		readoutList: "grid grid-cols-1 gap-x-6 gap-y-1.5 @md:grid-cols-3",
+		// Name and figure on one line in one column; stacked in each of three columns.
+		readoutItem:
+			"flex flex-wrap items-center justify-between gap-x-2 text-caption @md:flex-col @md:items-start",
+		key: "w-3 shrink-0 border-t border-chart-projection",
+		readoutName: "flex flex-auto items-center gap-2 text-content-secondary",
+		readoutValue: "font-numeric text-content-primary",
+	},
+});
+
+/** One age on the path, with the three scenarios' amounts in whole sen. */
+export interface ProjectionPoint {
+	/** The age in whole years. */
+	age: number;
+	/** The low scenario's amount. */
+	low: Sen;
+	/** The median scenario's amount. */
+	median: Sen;
+	/** The high scenario's amount. */
+	high: Sen;
+}
+
+/** A published benchmark drawn across the chart as a dashed line. */
+export interface ProjectionTier {
+	/** Its label, short form allowed: "Basic RM 270k". */
+	label: string;
+	/** Its amount in whole sen. */
+	amount: Sen;
+}
+
+/** The three figures at one age, already formatted ("RM 412,000"), for the reader's words. */
+export interface ProjectionReading {
+	age: number;
+	low: string;
+	median: string;
+	high: string;
+}
+
+export interface ProjectionChartProps {
+	/** The path, one point a year, youngest first: the first is now, the last the end age (60). At least two. */
+	points: ProjectionPoint[];
+	/** Benchmarks drawn as labelled dashed lines, in any order. */
+	tiers: ProjectionTier[];
+	/** The age marked with a rule (55, when the accounts change). Not drawn if it isn't inside the path. */
+	markAge: number;
+	/** The chart's accessible name: "Your EPF retirement savings from age 30 to 60, in today's ringgit". */
+	label: string;
+	/** The first age's axis label: "Now, 30". */
+	startLabel: string;
+	/** The mark's label, above its rule. @default the mark age: "55" */
+	markLabel?: string;
+	/** The last age's axis label. @default the last age: "60" */
+	endLabel?: string;
+	/** Each line's name, beside its figure under the chart: "Low dividend, 5.20%". */
+	lineLabels: { low: string; median: string; high: string };
+	/** The hidden table's caption: "EPF retirement savings by age, in today's ringgit". */
+	tableCaption: string;
+	/** The hidden table's column headers. @default Age, Low, Median, High */
+	tableColumns?: { age: string; low: string; median: string; high: string };
+	/** The age reader's name. @default "Age" */
+	readerLabel?: string;
+	/** The heading over the figures under the chart. @default (age) => `Age ${age}` */
+	ageLabel?: (age: number) => string;
+	/**
+	 * What the age reader announces at each age.
+	 * @default ({ age, low, median, high }) => `Age ${age}: low ${low}, median ${median}, high ${high}`
+	 */
+	reading?: (reading: ProjectionReading) => string;
+	/** Adds to the outer element's styles. */
+	className?: string;
+}
+
+const columnsInEnglish = {
+	age: "Age",
+	low: "Low",
+	median: "Median",
+	high: "High",
+};
+const ageInEnglish = (age: number) => `Age ${age}`;
+const readingInEnglish = ({ age, low, median, high }: ProjectionReading) =>
+	`Age ${age}: low ${low}, median ${median}, high ${high}`;
+
+/** A tier label's height (a 1rem caption line and 0.125rem below it) as a share of the plot's (13rem), in %. */
+const labelShare = (100 * 1.125) / 13;
+/** Room above the highest line or tier, so the top tier's label stays inside the plot. */
+const headroom = 1.15;
+
+const round = (n: number) => Math.round(n * 100) / 100;
+const money = (sen: Sen) => formatRinggit(sen, { whole: true });
+
+/**
+ * Each tier's label sits on its line, lowest first; one that would overlap the label below it
+ * moves up by a label's height. The lines themselves stay where they are.
+ */
+function placeTierLabels(
+	tiers: ProjectionTier[],
+	y: (amount: Sen) => number,
+): { tier: ProjectionTier; top: number }[] {
+	const placed: { tier: ProjectionTier; top: number }[] = [];
+	for (const tier of [...tiers].sort((a, b) => a.amount - b.amount)) {
+		const below = placed.at(-1);
+		const top = below
+			? Math.min(y(tier.amount), below.top - labelShare)
+			: y(tier.amount);
+		placed.push({ tier, top });
+	}
+	return placed;
+}
+
+/**
+ * A projection over the years as a path: a band from the low to the high
+ * scenario, the median as a 2px line, the low and high as 1px lines, the
+ * caller's benchmarks as labelled dashed lines, a rule at the mark age (55),
+ * and an 8px dot at the end of each line. An age reader, drawn as a crosshair,
+ * reads the three figures at any age by pointer, touch or keyboard (arrows,
+ * Page Up and Down, Home and End), and shows them under the chart. Hand-built
+ * SVG, no chart library; it displays data and works nothing out.
+ *
+ * **Use it** for a projection with three scenarios, set against published
+ * benchmarks (EPF retirement savings to 60). **Don't use it** for one scenario
+ * (a single line reads as a promise, ADR-0003), for history, or without a
+ * named, dated benchmark behind each tier.
+ *
+ * **Default variant:** there's one. Lines and band in `chart-projection`
+ * (EPF's colour), tiers in `content-tertiary`, the mark rule in
+ * `line-neutral`; every label in text colours, never the line colour. Draw it
+ * on `surface-elevated` (a card): the dots' ring is that colour.
+ *
+ * **Good:**
+ * ```tsx
+ * <ProjectionChart points={path} markAge={55} tiers={[{ label: "Basic RM 270k", amount: 27_000_000 }]}
+ *   label="Your EPF retirement savings from age 30 to 60, in today's ringgit" startLabel="Now, 30"
+ *   lineLabels={{ low: "Low dividend, 5.20%", median: "Median, 5.90%", high: "High, 6.90%" }}
+ *   tableCaption="EPF retirement savings by age, in today's ringgit" />
+ * ```
+ *
+ * **Bad:** amounts in ringgit or rounded here (pass whole sen, rounded as they
+ * should read), or a tier with no published source.
+ *
+ * **States:** the reader starts at the last age and keeps the age it was moved
+ * to when the data changes (inside the new range). With a mouse it follows
+ * hover. A touch reads where it taps or drags sideways; a vertical swipe
+ * scrolls the page and leaves the reader where it was. Tier labels that would
+ * overlap stack upwards; their lines stay true.
+ *
+ * **Motion:** the lines draw in once when the chart first appears, and the end
+ * dots and band fade in after them. When the data changes, the lines and band
+ * slide to their new points over `--motion-data`, with the end dots and tier
+ * labels, where the browser can animate an SVG path's `d` (Chromium), and all
+ * change at once elsewhere. When the path gains or loses points (a new age),
+ * the lines, band and end dots change at once there too, and the tiers slide.
+ * With less motion nothing draws in or slides.
+ *
+ * **Accessibility:** the drawing is one image named by `label`; a visually
+ * hidden table gives the figures by age (the first age, every 5 years, the
+ * mark age and the last). The reader is a slider that announces all three
+ * figures at its age (`reading`). Meaning never rests on colour: the lines
+ * differ in weight, the tiers are dashed and labelled, and the figures are
+ * named. Under forced colours the lines, rules and dots take system colours.
+ */
+export function ProjectionChart({
+	points,
+	tiers,
+	markAge,
+	label,
+	startLabel,
+	markLabel = String(markAge),
+	endLabel,
+	lineLabels,
+	tableCaption,
+	tableColumns = columnsInEnglish,
+	readerLabel = "Age",
+	ageLabel = ageInEnglish,
+	reading = readingInEnglish,
+	className,
+}: ProjectionChartProps) {
+	const s = chart();
+	const first = points[0];
+	const last = points[points.length - 1];
+	const span = Math.max(1, last.age - first.age);
+
+	const top =
+		Math.max(
+			1,
+			...points.map((point) => point.high),
+			...tiers.map((tier) => tier.amount),
+		) * headroom;
+	const x = (age: number) => round(((age - first.age) / span) * 100);
+	const y = (amount: Sen) => round(100 - (amount / top) * 100);
+	const line = (key: "low" | "median" | "high") =>
+		points
+			.map((p, i) => `${i === 0 ? "M" : "L"}${x(p.age)},${y(p[key])}`)
+			.join(" ");
+	const band = `${line("high")} ${points
+		.map((p) => `L${x(p.age)},${y(p.low)}`)
+		.reverse()
+		.join(" ")} Z`;
+
+	const tierLabels = placeTierLabels(tiers, y);
+
+	// One point a year, youngest first, so an age's point is at its distance from the first.
+	const pointAt = (age: number) => points[age - first.age];
+
+	// null: the reader sits at the last age, wherever that is.
+	const [chosen, setChosen] = useState<number | null>(null);
+	const age =
+		chosen === null
+			? last.age
+			: Math.min(last.age, Math.max(first.age, chosen));
+	const at = pointAt(age);
+	const said = reading({
+		age,
+		low: money(at.low),
+		median: money(at.median),
+		high: money(at.high),
+	});
+
+	// React Aria's slider names its value with a number formatter only, so the reader's words
+	// are put on its input after each render, over the number ("45") it sets.
+	const inputRef = useRef<HTMLInputElement>(null);
+	useLayoutEffect(() => {
+		inputRef.current?.setAttribute("aria-valuetext", said);
+	});
+
+	// With a mouse, the reader follows the pointer without a press.
+	const follow =
+		(state: SliderRenderProps["state"]) =>
+		(event: PointerEvent<HTMLDivElement>) => {
+			if (event.pointerType !== "mouse" || event.buttons !== 0) return;
+			const box = event.currentTarget.getBoundingClientRect();
+			if (box.width === 0) return;
+			const along = (event.clientX - box.left) / box.width;
+			state.setThumbPercent(0, Math.min(1, Math.max(0, along)));
+		};
+
+	// React Aria reads a touch where it lands. When the browser then takes the touch for a vertical
+	// scroll, it cancels the pointer: the reader goes back to where it was, and the track lets go
+	// (React Aria waits for a pointerup that never comes, and would ignore the next press).
+	const beforeTouch = useRef<{ chosen: number | null } | null>(null);
+	const touchDown = (event: PointerEvent<HTMLDivElement>) => {
+		beforeTouch.current = event.pointerType === "touch" ? { chosen } : null;
+	};
+	const touchCancel = (state: SliderRenderProps["state"]) => () => {
+		if (!beforeTouch.current) return;
+		state.setThumbDragging(0, false);
+		setChosen(beforeTouch.current.chosen);
+		beforeTouch.current = null;
+	};
+
+	const tableAges = [
+		...new Set([
+			first.age,
+			...points.map((p) => p.age).filter((a) => a % 5 === 0),
+			markAge,
+			last.age,
+		]),
+	]
+		.filter((a) => a >= first.age && a <= last.age)
+		.sort((a, b) => a - b);
+
+	const showMark = markAge > first.age && markAge < last.age;
+	// A path with another number of points jumps rather than slides (`d` can't interpolate), so the
+	// end dots are new elements then, and jump with it.
+	const shape = `${first.age}-${last.age}`;
+
+	return (
+		<div data-chart="projection" className={s.root({ class: className })}>
+			<div className={s.plot()}>
+				<div role="img" aria-label={label} className={s.image()}>
+					<svg
+						viewBox="0 0 100 100"
+						preserveAspectRatio="none"
+						aria-hidden="true"
+						className={s.svg()}
+					>
+						<path d={band} className={s.band()} />
+						{tiers.map((tier) => (
+							<path
+								key={`${tier.label}-${tier.amount}`}
+								d={`M0,${y(tier.amount)} L100,${y(tier.amount)}`}
+								className={s.tier()}
+								strokeWidth={1}
+								strokeDasharray="4 4"
+								vectorEffect="non-scaling-stroke"
+							/>
+						))}
+						{showMark ? (
+							<path
+								data-mark
+								d={`M${x(markAge)},0 L${x(markAge)},100`}
+								className={s.rule()}
+								strokeWidth={1}
+								vectorEffect="non-scaling-stroke"
+							/>
+						) : null}
+						<path
+							d="M0,100 L100,100"
+							className={s.rule()}
+							strokeWidth={1}
+							vectorEffect="non-scaling-stroke"
+						/>
+					</svg>
+					<svg
+						viewBox="0 0 100 100"
+						preserveAspectRatio="none"
+						aria-hidden="true"
+						data-lines
+						className={s.svg({ class: s.lines() })}
+					>
+						{(["low", "high", "median"] as const).map((key) => (
+							<path
+								key={key}
+								data-line={key}
+								d={line(key)}
+								className={s.line()}
+								strokeWidth={key === "median" ? 2 : 1}
+								strokeLinejoin="round"
+								strokeLinecap="round"
+								vectorEffect="non-scaling-stroke"
+							/>
+						))}
+					</svg>
+					{tierLabels.map(({ tier, top }) => (
+						<span
+							key={`${tier.label}-${tier.amount}`}
+							data-tier-label
+							className={s.tierLabel()}
+							style={{ top: `${top}%` }}
+						>
+							{tier.label}
+						</span>
+					))}
+					{showMark ? (
+						<span className={s.markLabel()} style={{ left: `${x(markAge)}%` }}>
+							{markLabel}
+						</span>
+					) : null}
+					<span data-end-dots className={s.endDots()}>
+						{(["low", "median", "high"] as const).map((key) => (
+							<span
+								key={`${key}-${shape}`}
+								data-end-dot={key}
+								className={s.dot({ class: slideWithPaths })}
+								style={{ left: "100%", top: `${y(last[key])}%` }}
+							/>
+						))}
+					</span>
+					{age < last.age
+						? (["low", "median", "high"] as const).map((key) => (
+								<span
+									key={key}
+									className={s.dot()}
+									style={{ left: `${x(age)}%`, top: `${y(at[key])}%` }}
+								/>
+							))
+						: null}
+				</div>
+				<Slider
+					aria-label={readerLabel}
+					minValue={first.age}
+					maxValue={last.age}
+					step={1}
+					value={age}
+					onChange={setChosen}
+					className={s.image()}
+				>
+					{({ state }) => (
+						<SliderTrack
+							data-slot="track"
+							className={s.track()}
+							// React Aria's track blocks touch scrolling; a vertical swipe over the
+							// chart should still scroll the page, so only taps and sideways drags read it.
+							style={{ position: "relative", touchAction: "pan-y" }}
+							onPointerMove={follow(state)}
+							onPointerDown={touchDown}
+							onPointerCancel={touchCancel(state)}
+						>
+							<SliderThumb
+								inputRef={inputRef}
+								className={focusRing({ class: s.thumb() })}
+							/>
+						</SliderTrack>
+					)}
+				</Slider>
+			</div>
+			<div className={s.axis()} aria-hidden="true">
+				<span className={s.axisStart()}>{startLabel}</span>
+				<span className={s.axisEnd()}>{endLabel ?? String(last.age)}</span>
+			</div>
+			<div className={s.readout()}>
+				<p className={s.readoutAge()}>{ageLabel(age)}</p>
+				<dl className={s.readoutList()}>
+					{(["low", "median", "high"] as const).map((key) => (
+						<div key={key} className={s.readoutItem()}>
+							<dt className={s.readoutName()}>
+								<span
+									aria-hidden="true"
+									className={s.key({
+										class: key === "median" ? "border-t-2" : undefined,
+									})}
+								/>
+								{lineLabels[key]}
+							</dt>
+							<dd data-slot="reading" className={s.readoutValue()}>
+								{money(at[key])}
+							</dd>
+						</div>
+					))}
+				</dl>
+			</div>
+			{/* A table keeps its width under sr-only's 1px, and would widen the page: the div clips it. */}
+			<div className="sr-only">
+				<table>
+					<caption>{tableCaption}</caption>
+					<thead>
+						<tr>
+							<th scope="col">{tableColumns.age}</th>
+							<th scope="col">{tableColumns.low}</th>
+							<th scope="col">{tableColumns.median}</th>
+							<th scope="col">{tableColumns.high}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{tableAges.map((rowAge) => {
+							const row = pointAt(rowAge);
+							return (
+								<tr key={rowAge}>
+									<th scope="row">{rowAge}</th>
+									<td>{money(row.low)}</td>
+									<td>{money(row.median)}</td>
+									<td>{money(row.high)}</td>
+								</tr>
+							);
+						})}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	);
+}

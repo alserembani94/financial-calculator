@@ -12,6 +12,8 @@ import {
 	formatRinggit,
 	MeasureCard,
 	MoneyField,
+	ProjectionChart,
+	type ProjectionPoint,
 	Radio,
 	RadioGroup,
 	ResultFigure,
@@ -415,12 +417,108 @@ function MapPatterns() {
 	);
 }
 
+/**
+ * Showcase only: hand-shaped sample paths, not the projection (#87 owns that). Each line climbs
+ * from today's savings by a set step a year, a little more each year, in whole sen rounded to
+ * RM1,000 as the screen shows them.
+ */
+function samplePath(
+	age: number,
+	savings: Sen,
+	[low, median, high]: [Sen, Sen, Sen],
+): ProjectionPoint[] {
+	const at = (step: Sen, years: number) =>
+		Math.round((savings + step * years * (1 + years / 30)) / 100_000) * 100_000;
+	return Array.from({ length: 61 - age }, (_, years) => ({
+		age: age + years,
+		low: at(low, years),
+		median: at(median, years),
+		high: at(high, years),
+	}));
+}
+
+const samples = {
+	"30-5000": {
+		age: 30,
+		path: samplePath(30, 4_500_000, [1_080_000, 1_240_000, 1_510_000]),
+	},
+	"30-9000": {
+		age: 30,
+		path: samplePath(30, 4_500_000, [1_940_000, 2_230_000, 2_720_000]),
+	},
+	"52-5000": {
+		age: 52,
+		path: samplePath(52, 18_000_000, [1_080_000, 1_240_000, 1_510_000]),
+	},
+} as const;
+
+const epfTiers = [
+	{ label: "Basic RM 270k", amount: 27_000_000 },
+	{ label: "Adequate RM 650k", amount: 65_000_000 },
+	{ label: "Enhanced RM 1.3m", amount: 130_000_000 },
+];
+
+function SampleChart({ sample }: { sample: keyof typeof samples }) {
+	const { age, path } = samples[sample];
+	return (
+		<ProjectionChart
+			points={path}
+			tiers={epfTiers}
+			markAge={55}
+			label={`Your EPF retirement savings from age ${age} to 60, in today's ringgit`}
+			startLabel={`Now, ${age}`}
+			lineLabels={{
+				low: "Low dividend, 5.20%",
+				median: "Median, 5.90%",
+				high: "High, 6.90%",
+			}}
+			tableCaption="EPF retirement savings by age, in today's ringgit"
+		/>
+	);
+}
+
+function ProjectionPatterns() {
+	const [sample, setSample] = useState<keyof typeof samples>("30-5000");
+	return (
+		<Block
+			title="Your map: ProjectionChart"
+			note="EPF retirement savings to 60 in three dividend scenarios, against EPF's tiers. Switch the sample: from RM 5,000 to RM 9,000 the lines slide (Chromium); to age 52 the path has fewer points, so it changes at once. Hover, drag, tap or use the arrow keys, Home and End to read an age. The right-hand chart is a 20rem column, as on a 320px phone. Sample figures, not the projection."
+		>
+			<RadioGroup
+				label="Sample"
+				variant="segmented"
+				stackWhenNarrow
+				value={sample}
+				onChange={(v) => setSample(v as keyof typeof samples)}
+				className="max-w-xl"
+			>
+				<Radio value="30-5000">Age 30, RM 5,000</Radio>
+				<Radio value="30-9000">Age 30, RM 9,000</Radio>
+				<Radio value="52-5000">Age 52, RM 5,000</Radio>
+			</RadioGroup>
+			<div className="flex flex-wrap items-start gap-6">
+				<div className="flex w-full max-w-xl flex-col gap-3 rounded-card border border-line-neutral bg-surface-elevated p-(--padding-card)">
+					<SampleChart sample={sample} />
+					<p className="text-small text-content-secondary">
+						Shaded: from the low to the high dividend. Line: the median. Dashed:
+						EPF's tiers at 60.
+					</p>
+				</div>
+				<div className="flex w-80 flex-col gap-3 rounded-card border border-line-neutral bg-surface-elevated p-(--padding-card)">
+					<SampleChart sample={sample} />
+				</div>
+			</div>
+		</Block>
+	);
+}
+
 export function FinancePatterns() {
 	return (
 		<>
 			<SalaryPatterns />
 			<NarrowPatterns />
 			<MapPatterns />
+			<ProjectionPatterns />
 		</>
 	);
 }
