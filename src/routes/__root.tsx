@@ -8,6 +8,10 @@ import { lazy, Suspense, useEffect } from "react";
 import { I18nProvider, RouterProvider } from "react-aria-components";
 import { NotFoundScreen } from "#/not-found/NotFoundScreen";
 import { titleFor } from "#/seo/titles";
+import {
+	LanguageStrip,
+	PrototypeBar,
+} from "#/site/prototype-78/LanguageSwitch";
 import { useHeadingFocus } from "#/site/useHeadingFocus";
 
 import "../fonts";
@@ -55,7 +59,9 @@ function RootComponent() {
 				navigate={(href, options) => router.navigate({ href, ...options })}
 			>
 				<I18nProvider locale="en-MY">
+					<LanguageStrip />
 					<Outlet />
+					<PrototypeBar />
 				</I18nProvider>
 			</RouterProvider>
 			{Devtools ? (
