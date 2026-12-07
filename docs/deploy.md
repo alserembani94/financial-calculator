@@ -12,6 +12,10 @@ Petawang is a Cloudflare Worker named `financial-calculator` that serves the sta
 
 Workers Builds deploys every push to `main` as soon as it lands; it doesn't wait for GitHub Actions. For the Checks workflow to stop a failing commit from going live, protect `main` on GitHub: **Settings → Rules → Rulesets → New branch ruleset**, target the default branch, turn on **Require a pull request before merging** and **Require status checks to pass** with both checks (`Types, lint, unit tests, build, audit` and `End-to-end (Chromium)`), turn on **Require branches to be up to date before merging** (so the commit Cloudflare deploys is the one Checks tested), keep **Restrict deletions** and **Block force pushes** on, and leave the bypass list empty. Without it, Checks only reports.
 
+## Data upkeep reminders
+
+A second workflow, `.github/workflows/data-upkeep.yml` (#93), deploys nothing and checks nothing. Every Monday at 09:00 in Malaysia (01:00 UTC), and when run by hand from the Actions tab, it runs `data-upkeep.ts`: for each projection data file whose `nextExpected` day has come, it opens an issue naming the file, its source and what to check, unless an issue for that file is already open. Its token can write issues and read the repository, nothing else. Try it without opening anything: `bun data-upkeep.ts --dry-run --today=2027-03-07`. GitHub runs schedules from the default branch only. GitHub's documentation also says it turns a public repository's schedules off after 60 days without activity (from memory, not checked against the page for this change); if that happens, **Actions → Data upkeep → Enable workflow** turns it back on.
+
 ## 1. Build settings (dashboard, once)
 
 In the Cloudflare dashboard, open **Workers & Pages → financial-calculator → Settings → Build**:

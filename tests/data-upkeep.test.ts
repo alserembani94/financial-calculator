@@ -1,0 +1,436 @@
+// Data upkeep reminders (data-upkeep.ts, #93; #70). Every date is given to the code, never read
+// from the clock, so no test here can start failing because the calendar moved (#70 D1).
+
+import { spawnSync } from "node:child_process";
+import {
+	chmodSync,
+	existsSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import {
+	alreadyOpen,
+	DATA_FILES,
+	type DataFile,
+	dueOn,
+	issueBody,
+	issueTitle,
+	malaysiaDay,
+	marker,
+	type OpenIssue,
+	readDataFiles,
+	remind,
+	type Tracker,
+	upkeepOf,
+} from "../data-upkeep.ts";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+
+/** A data file with the upkeep fields, and `nextExpected` as given. */
+const file = (
+	name: string,
+	nextExpected: unknown,
+	extra: Record<string, unknown> = {},
+): DataFile => ({
+	file: `docs/research/data/${name}`,
+	data: {
+		source: {
+			publisher: "EPF",
+			title: "Dividend rates",
+			url: "https://www.kwsp.gov.my/en/others/resource-centre/dividend",
+		},
+		coversYears: { from: 2016, to: 2025 },
+		checkedOn: "2026-12-07",
+		nextExpected,
+		nextExpectedNote: "The 2026 dividend.",
+		...extra,
+	},
+});
+
+const names = (due: readonly { file: string }[]) => due.map((u) => u.file);
+
+/** A tracker that records what it was asked to open. */
+function fakeTracker(open: OpenIssue[] = []) {
+	const opened: { title: string; body: string }[] = [];
+	let listed = 0;
+	const tracker: Tracker = {
+		openIssues: () => {
+			listed++;
+			return open;
+		},
+		open: (title, body) => {
+			opened.push({ title, body });
+		},
+	};
+	return { tracker, opened, listed: () => listed };
+}
+
+describe("which files are due on a day", () => {
+	const a = file("a.json", "2027-03-07");
+
+	it("is due on its nextExpected day and after, not the day before", () => {
+		expect(dueOn([a], "2027-03-06")).toEqual([]);
+		expect(names(dueOn([a], "2027-03-07"))).toEqual([a.file]);
+		expect(names(dueOn([a], "2027-03-08"))).toEqual([a.file]);
+		expect(names(dueOn([a], "2030-01-01"))).toEqual([a.file]);
+	});
+
+	it("compares across months and years, not only days", () => {
+		const b = file("b.json", "2027-01-01");
+		expect(dueOn([b], "2026-12-31")).toEqual([]);
+		expect(names(dueOn([b], "2027-01-01"))).toEqual([b.file]);
+	});
+
+	it("returns every due file, in the list's order, and leaves out the rest", () => {
+		const files = [
+			file("cpi.json", "2027-01-31"),
+			file("dividends.json", "2027-03-07"),
+			file("basic.json", "2027-01-01"),
+		];
+		expect(names(dueOn(files, "2027-02-01"))).toEqual([
+			files[0].file,
+			files[2].file,
+		]);
+		expect(names(dueOn(files, "2027-03-07"))).toEqual(
+			names(files.map(upkeepOf)),
+		);
+		expect(dueOn(files, "2026-12-31")).toEqual([]);
+	});
+
+	it("fails, naming the file, when nextExpected is missing or isn't a day, even if no file is due", () => {
+		for (const bad of [
+			undefined,
+			null,
+			"",
+			"2027-3-7",
+			"7 March 2027",
+			"2027-02-30",
+			"2027-13-01",
+			20270307,
+		]) {
+			const files = [file("good.json", "2099-01-01"), file("bad.json", bad)];
+			expect(() => dueOn(files, "2026-12-07"), String(bad)).toThrow(
+				"data-upkeep: docs/research/data/bad.json has no valid nextExpected (YYYY-MM-DD)",
+			);
+		}
+	});
+
+	it("fails on a file missing any field the issue names", () => {
+		const cases: [Record<string, unknown>, string][] = [
+			[{ source: undefined }, "source.publisher"],
+			[
+				{ source: { publisher: "EPF", url: "https://x.gov.my/" } },
+				"source.title",
+			],
+			[
+				{ source: { publisher: "EPF", title: "T", url: "x.gov.my" } },
+				"source.url",
+			],
+			[{ coversYears: { from: 2016 } }, "coversYears {from, to}"],
+			[{ checkedOn: "yesterday" }, "checkedOn (YYYY-MM-DD)"],
+			[{ nextExpectedNote: " " }, "nextExpectedNote"],
+		];
+		for (const [extra, field] of cases)
+			expect(() =>
+				dueOn([file("x.json", "2027-01-01", extra)], "2026-12-07"),
+			).toThrow(`data-upkeep: docs/research/data/x.json has no valid ${field}`);
+		expect(() =>
+			dueOn([{ file: "empty.json", data: null }], "2026-12-07"),
+		).toThrow("empty.json has no valid");
+	});
+
+	it("fails on a day that isn't one", () => {
+		expect(() => dueOn([a], "2027-02-30")).toThrow("2027-02-30 isn't a day");
+	});
+});
+
+describe("today, in Malaysia", () => {
+	it("is the day in UTC+8, so a Sunday-evening UTC run already counts Monday", () => {
+		expect(malaysiaDay(new Date("2027-03-06T15:59:59Z"))).toBe("2027-03-06");
+		expect(malaysiaDay(new Date("2027-03-06T16:00:00Z"))).toBe("2027-03-07");
+		expect(malaysiaDay(new Date("2026-12-31T16:00:00Z"))).toBe("2027-01-01");
+	});
+});
+
+describe("the issue", () => {
+	const real = readDataFiles().map(upkeepOf);
+
+	it("names the file, its source, the years it covers, when it was checked, what's expected and what to check", () => {
+		const [dividends] = real;
+		const body = issueBody(dividends, "2027-03-08");
+		expect(issueTitle(dividends)).toBe(
+			`Data upkeep: check epf-dividends.json, new data expected from ${dividends.nextExpected}`,
+		);
+		expect(body.split("\n").slice(0, 8)).toEqual([
+			"<!-- data-upkeep: docs/research/data/epf-dividends.json -->",
+			`New data for \`docs/research/data/epf-dividends.json\` was expected from ${dividends.nextExpected} (its \`nextExpected\`). Today in Malaysia is 2027-03-08.`,
+			"",
+			`- **Source:** EPF, [${dividends.source.title}](https://www.kwsp.gov.my/en/others/resource-centre/dividend)`,
+			`- **Covers:** ${dividends.coversYears.from} to ${dividends.coversYears.to}`,
+			`- **Last checked:** ${dividends.checkedOn}`,
+			`- **What's expected:** ${dividends.nextExpectedNote}`,
+			"",
+		]);
+		expect(body).toContain("## What to check");
+		expect(body).toContain(
+			"Set `checkedOn` to the day you looked, and `nextExpected` to the next day new data is expected, with the reason in `nextExpectedNote`. Until `nextExpected` moves, a closed reminder opens again the next week.",
+		);
+		expect(body).toContain("`tests/projection-data.test.ts`");
+		expect(body).toContain("`.github/workflows/data-upkeep.yml`");
+	});
+
+	it("is written for each real file from that file's own fields", () => {
+		for (const u of real) {
+			const body = issueBody(u, "2030-01-01");
+			for (const value of [
+				u.file,
+				u.source.publisher,
+				u.source.title,
+				u.source.url,
+				`${u.coversYears.from} to ${u.coversYears.to}`,
+				u.checkedOn,
+				u.nextExpected,
+				u.nextExpectedNote,
+			])
+				expect(body, `${u.file}: ${value}`).toContain(value);
+			expect(issueTitle(u)).toContain(u.file.split("/").at(-1));
+		}
+	});
+
+	it("follows the voice: no exclamation marks, no advice", () => {
+		for (const u of real) {
+			const words = `${issueTitle(u)}\n${issueBody(u, "2030-01-01")}`;
+			expect(words).not.toMatch(/!(?!--)/);
+			expect(words).not.toMatch(/you should/i);
+		}
+	});
+});
+
+describe("duplicates", () => {
+	const [u] = readDataFiles().map(upkeepOf);
+	const other = upkeepOf(file("other.json", "2027-01-01"));
+
+	it("an open issue with the file's marker, or a title for the same file, is a duplicate", () => {
+		expect(alreadyOpen(u, [])).toBe(false);
+		expect(
+			alreadyOpen(u, [
+				{ title: "Renamed by the owner", body: `x\n${marker(u.file)}\ny` },
+			]),
+		).toBe(true);
+		expect(alreadyOpen(u, [{ title: issueTitle(u), body: null }])).toBe(true);
+		// The same file, an older due day: still that file's reminder.
+		expect(
+			alreadyOpen(u, [
+				{
+					title:
+						"Data upkeep: check epf-dividends.json, new data expected from 2026-03-07",
+					body: "",
+				},
+			]),
+		).toBe(true);
+	});
+
+	it("another file's issue isn't", () => {
+		const open = [
+			{ title: issueTitle(other), body: issueBody(other, "2027-01-01") },
+		];
+		expect(alreadyOpen(u, open)).toBe(false);
+		expect(alreadyOpen(other, open)).toBe(true);
+		expect(
+			alreadyOpen(u, [
+				{ title: "EPF's 2026 dividend", body: "epf-dividends.json" },
+			]),
+		).toBe(false);
+	});
+});
+
+describe("a run", () => {
+	const files = [
+		file("cpi.json", "2027-01-31"),
+		file("dividends.json", "2027-03-07"),
+	];
+
+	it("opens one issue for each due file, with its title and body", () => {
+		const { tracker, opened } = fakeTracker();
+		expect(remind(files, "2027-03-07", tracker)).toEqual(
+			files.map((f) => issueTitle(upkeepOf(f))),
+		);
+		expect(opened).toEqual(
+			files.map((f) => ({
+				title: issueTitle(upkeepOf(f)),
+				body: issueBody(upkeepOf(f), "2027-03-07"),
+			})),
+		);
+	});
+
+	it("doesn't open a second issue for a file with one open, and still opens the others", () => {
+		const cpi = upkeepOf(files[0]);
+		const { tracker, opened } = fakeTracker([
+			{ title: issueTitle(cpi), body: issueBody(cpi, "2027-02-01") },
+		]);
+		expect(remind(files, "2027-03-07", tracker)).toEqual([
+			issueTitle(upkeepOf(files[1])),
+		]);
+		expect(opened.map((o) => o.title)).toEqual([
+			issueTitle(upkeepOf(files[1])),
+		]);
+	});
+
+	it("asks GitHub nothing when nothing is due", () => {
+		const { tracker, opened, listed } = fakeTracker();
+		expect(remind(files, "2027-01-30", tracker)).toEqual([]);
+		expect(opened).toEqual([]);
+		expect(listed()).toBe(0);
+	});
+
+	it("opens nothing when a file can't be read, rather than skipping it", () => {
+		const { tracker, opened } = fakeTracker();
+		expect(() =>
+			remind([...files, file("bad.json", "soon")], "2027-03-07", tracker),
+		).toThrow("bad.json has no valid nextExpected");
+		expect(opened).toEqual([]);
+	});
+});
+
+describe("the real files", () => {
+	it("are the projection's three data files, and every research data file with a nextExpected", () => {
+		const dir = join(root, "docs/research/data");
+		const withDate = readdirSync(dir)
+			.filter((f) => f.endsWith(".json"))
+			.filter(
+				(f) => "nextExpected" in JSON.parse(readFileSync(join(dir, f), "utf8")),
+			)
+			.map((f) => `docs/research/data/${f}`)
+			.sort();
+		expect([...DATA_FILES].sort()).toEqual(withDate);
+		expect(DATA_FILES).toHaveLength(3);
+	});
+
+	it("all read, so the workflow's run can't fail on them today", () => {
+		expect(() => dueOn(readDataFiles(), "2000-01-01")).not.toThrow();
+	});
+});
+
+describe("the workflow", () => {
+	const workflow = readFileSync(
+		join(root, ".github/workflows/data-upkeep.yml"),
+		"utf8",
+	);
+
+	it("runs weekly and by hand, with only issues: write and a read-only checkout", () => {
+		expect(workflow).toMatch(/schedule:\n\s+# .*\n\s+- cron: "0 1 \* \* 1"\n/);
+		expect(workflow).toMatch(/\n {2}workflow_dispatch:\n/);
+		expect(workflow).toMatch(
+			/\npermissions:\n {2}contents: read\n {2}issues: write\n\n/,
+		);
+		expect(workflow.match(/write/g)).toHaveLength(1);
+		expect(workflow).toContain("persist-credentials: false");
+		expect(workflow).toContain("run: bun data-upkeep.ts\n");
+		expect(workflow).not.toContain("secrets.");
+	});
+
+	it("pins its actions to the same commits as checks.yml", () => {
+		const checks = readFileSync(
+			join(root, ".github/workflows/checks.yml"),
+			"utf8",
+		);
+		const uses = workflow.match(/uses: \S+/g) ?? [];
+		expect(uses).toHaveLength(2);
+		for (const use of uses) {
+			expect(use).toMatch(/@[0-9a-f]{40}$/);
+			expect(checks).toContain(use);
+		}
+	});
+});
+
+describe("the script, with a stand-in gh on the PATH", () => {
+	/** Runs `bun data-upkeep.ts` against a fake gh that logs its arguments and lists `open`. */
+	function runScript(today: string, open: unknown[][]) {
+		const dir = mkdtempSync(join(tmpdir(), "data-upkeep-"));
+		const log = join(dir, "log");
+		writeFileSync(join(dir, "pages.json"), JSON.stringify(open));
+		writeFileSync(
+			join(dir, "gh"),
+			`#!/bin/sh\nprintf '%s\\0' "$@" >> "${log}"\nprintf '\\n' >> "${log}"\ncase "$*" in *--paginate*) cat "${dir}/pages.json";; esac\n`,
+		);
+		chmodSync(join(dir, "gh"), 0o755);
+		const run = spawnSync("bun", ["data-upkeep.ts", `--today=${today}`], {
+			cwd: root,
+			encoding: "utf8",
+			env: {
+				...process.env,
+				PATH: `${dir}:${process.env.PATH}`,
+				GITHUB_REPOSITORY: "owner/repo",
+			},
+		});
+		const calls = existsSync(log)
+			? readFileSync(log, "utf8")
+					.split("\0\n")
+					.filter(Boolean)
+					.map((line) => line.split("\0"))
+			: [];
+		return { run, calls };
+	}
+
+	it("lists every page of open issues, then posts one issue for each due file without one", () => {
+		const real = readDataFiles().map(upkeepOf);
+		const [dividends, cpi] = real;
+		// The day every real file is due, from the files themselves.
+		const day = real
+			.map((u) => u.nextExpected)
+			.sort()
+			.at(-1) as string;
+		const { run, calls } = runScript(day, [
+			[{ title: "Something else", body: null }],
+			[
+				// A pull request carrying the marker isn't an issue for the file.
+				{ title: "PR", body: marker(dividends.file), pull_request: {} },
+				{ title: issueTitle(cpi), body: "" },
+			],
+		]);
+		expect(run.stderr).toBe("");
+		expect(run.status).toBe(0);
+		const posted = real.filter((u) => u !== cpi);
+		expect(posted).toHaveLength(2);
+		expect(calls).toEqual([
+			[
+				"api",
+				"--paginate",
+				"--slurp",
+				"repos/owner/repo/issues?state=open&per_page=100",
+			],
+			...posted.map((u) => [
+				"api",
+				"--method",
+				"POST",
+				"repos/owner/repo/issues",
+				"-f",
+				`title=${issueTitle(u)}`,
+				"-f",
+				`body=${issueBody(u, day)}`,
+				"--silent",
+			]),
+		]);
+		expect(run.stdout).toContain("opened 2 issue(s)");
+	});
+
+	it("calls gh not at all when nothing is due", () => {
+		// The day before the first real file is due.
+		const first = readDataFiles()
+			.map((f) => upkeepOf(f).nextExpected)
+			.sort()[0];
+		const before = new Date(Date.parse(`${first}T00:00:00Z`) - 86_400_000)
+			.toISOString()
+			.slice(0, 10);
+		const { run, calls } = runScript(before, []);
+		expect(run.status).toBe(0);
+		expect(calls).toEqual([]);
+		expect(run.stdout).toBe(`${before}: opened 0 issue(s)\n`);
+	});
+});
