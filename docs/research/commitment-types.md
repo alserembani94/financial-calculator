@@ -296,6 +296,27 @@ By value, home, hire purchase, personal financing and cards cover about 90% of h
 * **Not in v1.** Keeps the section to "Repayments and the debt service ratio", as `brand.md` describes it.
 * **In v1 as a short list**: rent, insurance and takaful, and Other regular payment, shown as their own total and never in DSR.
 
+**Proposed picker (2026-12-07, after the owner's brief).** The owner wants commitments taken from take-home, with a type list that doesn't overwhelm or confuse. The proposal: 10 choices in two short groups, named in everyday words, with the long tail folded into them. This is a proposal, not yet decided.
+
+| Group | Choice | Example line | Folds in |
+|---|---|---|---|
+| Loans and credit (count in DSR) | House loan | "For a house or flat, conventional or Islamic" | Home financing, LPPSA |
+| | Car or motorbike loan | "For your car or motorbike" | Hire purchase, AITAB |
+| | Personal loan | "Cash loans, including ones taken from your salary" | Personal financing; cooperative, salary-deducted, moneylender and microfinance loans through `lenderKind` |
+| | Credit card | "Any card you pay back monthly" | Charge card (as a flag) |
+| | Buy now, pay later | "Instalments at checkout" | BNPL |
+| | PTPTN or study loan | "Education loans" | PTPTN, other education loans |
+| | Other loan | "Anything else you repay" | Overdraft, investment financing, pawn, informal loans |
+| Other monthly payments (optional; not in DSR) | Rent | | |
+| | Insurance or takaful | | |
+| | Other regular payment | | Zakat paid directly, childcare and fees, family support, utilities, subscriptions, property charges |
+
+How it stays simple:
+* **Only the monthly amount is required.** Rate, tenure and start month sit behind an optional "add details" step that unlocks schedules, months left and the flat-rate comparison.
+* **Contract (Islamic or conventional) and lender kind are fields, not choices.** The arithmetic doesn't change.
+* **Order by prevalence.** The first four cover about 90% of household debt by value [T17].
+* **Payroll deductions already in the breakdown (EPF, SOCSO, EIS, PCB, zakat through payroll) are never offered**, so nothing is counted twice.
+
 **The "Other" entries, in detail:**
 
 | Other | Required | Optional | Method |
