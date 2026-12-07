@@ -359,6 +359,12 @@ The owner and Claude talked through where commitments end and other things begin
 * Running costs that come with an asset are regular payments, not debt: car insurance and road tax (yearly ÷ 12) go under **Insurance or takaful** and **Other regular payment**; petrol and servicing are day-to-day spending and stay out.
 * Commitments never asks what someone owns. Later, a loan entry could optionally link to the asset it paid for, so a net-worth view can show the asset and its outstanding balance together.
 
+**Assets, liabilities and net worth (discussed 2026-12-07; not yet researched).**
+* Net worth = assets − liabilities.
+* **Liabilities come from Commitments**, so nothing is entered twice: the balance still owed on each debt entry. Use the balance if the person gives it; otherwise compute it from amount, rate, tenure and start month (remaining balance of an annuity for reducing-balance loans; unpaid instalments less the Rule of 78 rebate for old flat-rate hire purchase, [commitments.md §4.3](commitments.md#43-calculation-the-old-method-agreements-before-1-june-2026-or-with-lenders-not-yet-switched)). Cards and BNPL: the balance owed today. Other regular payments (rent, insurance) aren't liabilities.
+* **Assets**, in three kinds: cash and savings (bank, Tabung Haji, ASB); investments (unit trusts, shares, PRS); things owned (house, car), valued by the person's own estimate, since there's no official valuation table Petawang could use. EPF is an asset but locked to 55 or 60, so it's shown apart (the retirement projection already covers it).
+* **Possible ratios:** debt ÷ assets; liquid assets against monthly commitments. BNM's FSR publishes household-level ratios (for example financial assets to debt) that might serve as dated benchmarks. **Not verified**: needs its own research pass.
+
 ## 8. Data model sketch
 
 **Proposal**, for the owner to react to. TypeScript-ish; not code. It follows the repo's existing conventions: money as whole sen (`Sen`), rates in basis points (`rateBp`, as in `src/breakdown/data.ts`), months as `YYYY-MM`.
