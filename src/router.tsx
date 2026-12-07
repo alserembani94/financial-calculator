@@ -29,6 +29,6 @@ declare module "@tanstack/react-router" {
 /** React Aria links pass `routerOptions` to TanStack Router's `navigate` (src/routes/__root.tsx). */
 declare module "react-aria-components" {
 	interface RouterConfig {
-		routerOptions: { reloadDocument?: boolean };
+		routerOptions: { reloadDocument?: boolean; replace?: boolean };
 	}
 }
