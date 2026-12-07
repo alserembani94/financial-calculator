@@ -103,12 +103,20 @@ test("after an in-app navigation, focus is on the new page's h1, and never on th
 			true,
 		);
 	});
-	/** The focus moves since the last call. */
+	/** The focus moves since the last `clear`. Read without clearing, so a poll can retry. */
 	const moves = () =>
+		page.evaluate(() =>
+			(window as unknown as { focusLog: string[] }).focusLog.slice(),
+		);
+	const clear = () =>
 		page.evaluate(() => {
-			const log = (window as unknown as { focusLog: string[] }).focusLog;
-			return log.splice(0, log.length);
+			(window as unknown as { focusLog: string[] }).focusLog.length = 0;
 		});
+	/** Waits until the focus moves since the last check are exactly these, then starts afresh. */
+	const expectMoves = async (expected: unknown[]) => {
+		await expect.poll(moves).toEqual(expected);
+		await clear();
+	};
 	const h1Outline = () =>
 		page.evaluate(
 			() =>
@@ -132,7 +140,7 @@ test("after an in-app navigation, focus is on the new page's h1, and never on th
 	await footerLink("EPF").focus();
 	await page.keyboard.press("Enter");
 	await expect(page).toHaveTitle(entry("epf").title);
-	await expect.poll(moves).toEqual(["a EPF", `h1 ${headline("epf")}`]);
+	await expectMoves(["a EPF", `h1 ${headline("epf")}`]);
 	expect(await h1Outline()).toBe("none");
 
 	// Tab goes on from the top of the new page, not from the footer.
@@ -146,13 +154,14 @@ test("after an in-app navigation, focus is on the new page's h1, and never on th
 			return after !== 0 && !document.querySelector("footer")?.contains(active);
 		}),
 	).toBe(true);
-	await moves();
+	await clear();
 
 	// A link to the page already shown moves nothing.
 	await footerLink("EPF").focus();
 	await page.keyboard.press("Enter");
 	await page.waitForTimeout(300);
 	expect(await moves()).toEqual(["a EPF"]);
+	await clear();
 
 	// Away from the bottom of the page and Back: focus on the h1, and the page where it was left,
 	// not scrolled up to the heading.
@@ -164,22 +173,21 @@ test("after an in-app navigation, focus is on the new page's h1, and never on th
 		.getByRole("link", { name: "About Petawang" })
 		.click();
 	await expect(page).toHaveURL(/\/about$/);
-	await expect
-		.poll(moves)
-		.toEqual([
-			expect.stringMatching(/^a About Petawang/),
-			expect.stringMatching(/^h1 /),
-		]);
+	await expectMoves([
+		expect.stringMatching(/^a About Petawang/),
+		expect.stringMatching(/^h1 /),
+	]);
 	await page.goBack();
 	await expect(page).toHaveURL(/\/epf$/);
-	await expect.poll(moves).toEqual([`h1 ${headline("epf")}`]);
+	await expectMoves([`h1 ${headline("epf")}`]);
 	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(left);
 
 	await page
 		.getByRole("link", { name: "See what it takes from a salary" })
 		.click();
 	await expect(page).toHaveURL(/\/salary$/);
-	await expect
-		.poll(moves)
-		.toEqual(["a See what it takes from a salary", "h1 Salary breakdown"]);
+	await expectMoves([
+		"a See what it takes from a salary",
+		"h1 Salary breakdown",
+	]);
 });
