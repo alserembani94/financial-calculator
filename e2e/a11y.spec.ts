@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { blockStorage, type MapCase, seed } from "./map";
 import {
 	expectFallbackInUse,
 	forbidOffsite,
@@ -631,6 +632,38 @@ test("year and options from the breakdown: 2025 hides SKBBK, and switching back 
 	).not.toBeChecked();
 });
 
+const AXE = readFileSync(
+	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
+	"utf8",
+);
+
+/** axe's WCAG A and AA violations on the page as it stands, as "rule (count)". */
+const axeViolations = (page: Page) =>
+	page.evaluate(async () => {
+		const result = await (
+			window as unknown as {
+				axe: {
+					run: (options: object) => Promise<{
+						violations: { id: string; nodes: unknown[] }[];
+					}>;
+				};
+			}
+		).axe.run({
+			runOnly: {
+				type: "tag",
+				values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+			},
+		});
+		return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
+	});
+/** Waits until the page is at rest: off any hovered option, every colour change finished. */
+const atRest = async (page: Page) => {
+	await page.mouse.move(0, 0);
+	await page.waitForFunction(() =>
+		document.getAnimations().every((a) => a.playState !== "running"),
+	);
+};
+
 test.describe("the education pages (#38), /about (#39), the empty /salary (#36) and the empty /map (#88)", () => {
 	const PATHS = [
 		"/epf",
@@ -646,11 +679,6 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36) 
 		path === "/about" || path === "/salary" || path === "/map"
 			? [undefined]
 			: ["2025", "2026"];
-	const AXE = readFileSync(
-		join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
-		"utf8",
-	);
-
 	/** Opens a page at a size and text size, with every year switched through and back. */
 	async function openPage(
 		page: Page,
@@ -666,33 +694,6 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36) 
 		await page.goto(path);
 		await page.getByRole("heading", { level: 1 }).waitFor();
 	}
-
-	/** axe's WCAG A and AA violations on the page as it stands, as "rule (count)". */
-	const axeViolations = (page: Page) =>
-		page.evaluate(async () => {
-			const result = await (
-				window as unknown as {
-					axe: {
-						run: (options: object) => Promise<{
-							violations: { id: string; nodes: unknown[] }[];
-						}>;
-					};
-				}
-			).axe.run({
-				runOnly: {
-					type: "tag",
-					values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
-				},
-			});
-			return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
-		});
-	/** Waits until the page is at rest: off any hovered option, every colour change finished. */
-	const atRest = async (page: Page) => {
-		await page.mouse.move(0, 0);
-		await page.waitForFunction(() =>
-			document.getAnimations().every((a) => a.playState !== "running"),
-		);
-	};
 
 	for (const path of PATHS) {
 		test(`${path}: axe finds nothing, in light and dark, for every year`, async ({
@@ -796,79 +797,183 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36) 
 	}
 });
 
-test.describe("the filled /map (#88, #92): the measure, its path chart and its working", () => {
-	const AXE = readFileSync(
-		join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
-		"utf8",
-	);
-	/** /map at 30 on RM100,000 with RM5,000,000 entered, the largest figures, the working open. */
-	async function filled(page: Page, width: number, textSize = 100) {
-		await page.setViewportSize({ width, height: 740 });
-		await setTextSize(page, textSize);
-		await page.addInitScript(
-			([key, value]) => localStorage.setItem(key, value),
-			[SALARY_KEY, saved({ salary: 10000000, age: 30 })],
-		);
-		await page.goto("/map");
-		await page
-			.getByRole("textbox", { name: "Akaun Persaraan now" })
-			.fill("5000000");
-		await page.getByText(/^About RM/).waitFor();
-		// The path chart (#92) is in the measure, so axe and the width checks cover it.
-		await page
-			.getByRole("img", {
-				name: "Your EPF retirement savings from age 30 to 60, in today's ringgit",
-			})
-			.waitFor();
-		await page.getByRole("button", { name: "How this is worked out" }).click();
-		await page.getByText(/^Each year's contributions/).waitFor();
-	}
+test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
+	/** The signal, once the projection has settled on it. */
+	const signal = (page: Page, text: RegExp) => page.getByText(text).waitFor();
+	/** RM3,000 at 40 sits below Basic Savings with none, either side of it with RM30,000. */
+	const STATES: Array<{
+		state: string;
+		/** The record in storage; left out, nothing is saved. */
+		saved?: MapCase;
+		/** Storage blocked: the Details come from Salary in this tab (#89). */
+		blocked?: true;
+		/** What gets the page to the state, from its load. */
+		reach: (page: Page) => Promise<void>;
+	}> = [
+		{
+			state: "Details but no savings",
+			saved: { salary: 5000, age: 30 },
+			reach: (page) =>
+				page.getByText(/^Add your Akaun Persaraan above/).waitFor(),
+		},
+		{
+			// The largest figures, with the working open: every source note on the page.
+			state: "above Basic Savings, the working open",
+			saved: { salary: 100000, age: 30, savings: 5_000_000 },
+			reach: async (page) => {
+				await signal(page, /^Above EPF's Basic Savings at 60 in all three/);
+				// The path chart (#92) is in the measure, so axe covers it.
+				await page
+					.getByRole("img", {
+						name: "Your EPF retirement savings from age 30 to 60, in today's ringgit",
+					})
+					.waitFor();
+				await page
+					.getByRole("button", { name: "How this is worked out" })
+					.click();
+				await page.getByText(/^Each year's contributions/).waitFor();
+			},
+		},
+		{
+			state: "below Basic Savings",
+			saved: { salary: 3000, age: 40, savings: 0 },
+			reach: (page) =>
+				signal(page, /^Below EPF's Basic Savings at 60 in all three/),
+		},
+		{
+			state: "depending on dividends",
+			saved: { salary: 3000, age: 40, savings: 30000 },
+			reach: (page) => signal(page, /depending on dividends$/),
+		},
+		{
+			// Conventional would be "depending on dividends" here: the signal shows the choice took.
+			state: "Syariah savings",
+			saved: {
+				salary: 3000,
+				age: 40,
+				savings: 20000,
+				savingsType: "syariah",
+			},
+			reach: async (page) => {
+				await expect(
+					page.getByRole("radio", { name: "Syariah savings" }),
+				).toBeChecked();
+				await signal(page, /^Below EPF's Basic Savings at 60 in all three/);
+			},
+		},
+		{
+			state: "55 to 59",
+			saved: { salary: 5000, age: 57, savings: 100000 },
+			reach: async (page) => {
+				await page
+					.getByRole("textbox", { name: "Akaun 55 and Akaun Emas now" })
+					.waitFor();
+				await page.getByText(/^About RM/).waitFor();
+			},
+		},
+		{
+			// Entered before 55, now 57, and over 6 months ago: both notes under the field.
+			state: "turned 55 since, entered long ago",
+			saved: {
+				salary: 5000,
+				age: 57,
+				savings: 45000,
+				band: "under-55",
+				enteredOn: "2025-01-15",
+			},
+			reach: async (page) => {
+				await page.getByText(/^This was your Akaun Persaraan/).waitFor();
+				await page.getByText(/may show a newer amount\.$/).waitFor();
+			},
+		},
+		{
+			state: "60 or over",
+			saved: { salary: 5000, age: 62 },
+			reach: (page) => page.getByText(/your employer pays 4%\.$/).waitFor(),
+		},
+		{
+			state: "75 or over",
+			saved: { salary: 5000, age: 80 },
+			reach: (page) => page.getByText(/From 75 no EPF is paid\.$/).waitFor(),
+		},
+		{
+			state: "storage blocked",
+			blocked: true,
+			reach: async (page) => {
+				// The Details from Salary reach Your map in this tab's copy, through the app's link.
+				await page.goto("/salary");
+				await salary(page).fill("5000");
+				await age(page).fill("30");
+				const see = page.getByRole("button", { name: "See your breakdown" });
+				if (await see.isVisible()) await see.click();
+				await page.getByRole("link", { name: "See Your map" }).click();
+				await page.locator("main input[inputmode]").fill("45000");
+				await page.getByText(/^About RM/).waitFor();
+				await page.getByText(/isn't letting Petawang keep it/).waitFor();
+			},
+		},
+		{
+			state: "after Clear",
+			saved: { salary: 5000, age: 30, savings: 45000 },
+			reach: async (page) => {
+				await page.getByText(/^About RM/).waitFor();
+				await page.getByRole("button", { name: "Clear saved details" }).click();
+				await expect(page.getByText("Cleared from this device")).toBeVisible();
+				await page.getByText("Your map starts from your salary").waitFor();
+			},
+		},
+	];
+	// The empty /map (no Details) is in the per-page checks above, with the Display panel open.
 
-	test("axe finds nothing, in light and dark", async ({ browser }) => {
-		for (const theme of ["light", "dark"] as const) {
-			const context = await browser.newContext({ bypassCSP: true });
-			const page = await context.newPage();
-			await page.addInitScript(
-				([key, value]) => localStorage.setItem(key, value),
-				[THEME_KEY, theme],
-			);
-			await filled(page, 375);
-			await page.addScriptTag({ content: AXE });
-			await page.mouse.move(0, 0);
-			await page.waitForFunction(() =>
-				document.getAnimations().every((a) => a.playState !== "running"),
-			);
-			const violations = await page.evaluate(async () => {
-				const result = await (
-					window as unknown as {
-						axe: {
-							run: (options: object) => Promise<{
-								violations: { id: string; nodes: unknown[] }[];
-							}>;
-						};
-					}
-				).axe.run({
-					runOnly: {
-						type: "tag",
-						values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
-					},
+	for (const { state, saved, blocked, reach } of STATES)
+		test(`${state}: axe finds nothing, in light and dark`, async ({
+			browser,
+		}) => {
+			for (const theme of ["light", "dark"] as const) {
+				// Blocked storage can't hold the theme: the device's scheme sets it instead.
+				const context = await browser.newContext({
+					bypassCSP: true,
+					colorScheme: theme,
 				});
-				return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
-			});
-			expect(violations, theme).toEqual([]);
-			await context.close();
-		}
-	});
+				const page = await context.newPage();
+				await page.setViewportSize({ width: 375, height: 740 });
+				if (blocked) await blockStorage(page);
+				else
+					await page.addInitScript(
+						([key, value]) => localStorage.setItem(key, value),
+						[THEME_KEY, theme],
+					);
+				if (saved) await seed(page, saved);
+				if (!blocked) {
+					await page.goto("/map");
+					await page.getByRole("heading", { level: 1 }).waitFor();
+				}
+				await reach(page);
+				await page.addScriptTag({ content: AXE });
+				await atRest(page);
+				expect(await axeViolations(page), `${state}, ${theme}`).toEqual([]);
+				await context.close();
+			}
+		});
 
 	test("nothing scrolls sideways at 320px, or with 200% text at 320px and 375px, with the largest figures", async ({
 		page,
 	}) => {
+		// 375px at 200% is in the stress run too; 320px at 200% is only here.
+		await seed(page, { salary: 100000, age: 30, savings: 5_000_000 });
 		for (const [width, textSize] of [
 			[320, 100],
 			[320, 200],
 			[375, 200],
 		]) {
-			await filled(page, width, textSize);
+			await page.setViewportSize({ width, height: 740 });
+			await setTextSize(page, textSize);
+			await page.goto("/map");
+			await page.getByText(/^About RM/).waitFor();
+			await page
+				.getByRole("button", { name: "How this is worked out" })
+				.click();
+			await page.getByText(/^Each year's contributions/).waitFor();
 			expect(await sideways(page), `${width}px ${textSize}%`).toBe(0);
 		}
 	});

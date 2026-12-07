@@ -13,6 +13,7 @@ import { formatRinggit } from "../src/design-system/lib/money";
 import { type MeasuredAmount, measureAmounts, readFigures } from "./amounts";
 import { loadCalculator } from "./calculator";
 import { expect, test } from "./fixtures";
+import { type MapCase, mapRecord, measureMap } from "./map";
 import { SALARY_KEY, setTextSize, THEME_KEY, type Theme } from "./page";
 
 const rm = (ringgit: number) => Math.round(ringgit * 100);
@@ -344,3 +345,104 @@ for (const width of WIDTHS)
 				).toEqual([]);
 			});
 		}
+
+// Your map (#94, spec #85): every salary band and savings figure from none to the field's
+// RM5,000,000 limit, at each width with 100% text and at 375px with 200% text. One theme: the
+// themes change colours, not sizes, and a11y.spec.ts runs axe on /map in both. Every element
+// and run of text must stay inside its card (the chart's tier labels included), no amount may
+// split over two lines, and the page must never scroll sideways.
+
+const MAP_SALARIES = [
+	1700, 2000, 3000, 4000, 5000, 6000, 8000, 10000, 15000, 20000, 30000, 50000,
+	75000, 100000,
+];
+/** None, the prototype's RM45,000, a large figure and the field's limit. */
+const MAP_SAVINGS = [0, 45000, 1_000_000, 5_000_000];
+const MAP_CASES: MapCase[] = [
+	...MAP_SALARIES.flatMap((salary) =>
+		MAP_SAVINGS.map((savings) => ({ salary, age: 30, savings })),
+	),
+	// 18 has the longest path and the largest figures; 54 to 59 the shortest and the 55 change.
+	...[18, 54, 55, 57, 59].flatMap((age) =>
+		[1700, 100000].flatMap((salary) =>
+			[0, 5_000_000].map((savings) => ({ salary, age, savings })),
+		),
+	),
+	// No savings yet, and 60 or over: the states that replace the measure.
+	{ salary: 100000, age: 30 },
+	{ salary: 100000, age: 75 },
+];
+const mapCaseId = (c: MapCase) =>
+	`RM${c.salary} age ${c.age} ${c.savings === undefined ? "no savings" : `savings RM${c.savings}`}`;
+
+/**
+ * Where the savings field is known to clip its own value at rest (PM88-4, an owner item on #88):
+ * the shared MoneyField with 200% text at 375px. Recorded, not failed, there only, so the check
+ * still fails anywhere else the value stops fitting.
+ */
+const fieldClipAllowed = (width: number, textSize: number) =>
+	width === 375 && textSize === 200;
+
+for (const [width, textSize] of [
+	...WIDTHS.map((w) => [w, 100] as const),
+	[375, 200] as const,
+])
+	test(`stress /map: ${width}px ${textSize}%`, async ({ page }, testInfo) => {
+		test.setTimeout(5 * 60_000);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, textSize);
+		// Less motion: the chart appears drawn, so each case is measured as soon as it's there.
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await page.goto("/map");
+		await page.getByRole("heading", { level: 1, name: "Your map" }).waitFor();
+
+		const results: Array<{
+			case: string;
+			problems: string[];
+			exempted: string[];
+		}> = [];
+		for (const c of MAP_CASES) {
+			await page.evaluate(
+				([key, value]) => localStorage.setItem(key, value),
+				[SALARY_KEY, mapRecord(c)],
+			);
+			await page.reload();
+			const projected = c.savings !== undefined && c.age < 60;
+			if (projected) {
+				await page.getByText(/^About RM/).waitFor();
+				await page.locator('[data-chart="projection"]').waitFor();
+			} else
+				await page
+					.getByText(c.age >= 60 ? /^No projection from 60/ : /^Add your/)
+					.waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const m = await page.evaluate(measureMap);
+			const problems: string[] = [];
+			const exempted: string[] = [];
+			if (m.sideways !== 0)
+				problems.push(`page scrolls sideways by ${m.sideways}px`);
+			for (const p of m.pastCard) problems.push(`runs past its card: ${p}`);
+			if (projected && m.tierLabels === 0)
+				problems.push("no tier labels drawn");
+			for (const p of m.overlapping) problems.push(`tier labels overlap: ${p}`);
+			for (const s of m.split) problems.push(`split over two lines: ${s}`);
+			if (m.fieldClipped) {
+				const clipped = `the field clips its value: ${m.fieldClipped}`;
+				if (fieldClipAllowed(width, textSize)) exempted.push(clipped);
+				else problems.push(clipped);
+			}
+			results.push({ case: mapCaseId(c), problems, exempted });
+		}
+
+		const dir = join(testInfo.project.outputDir, "stress");
+		mkdirSync(dir, { recursive: true });
+		writeFileSync(
+			join(dir, `map-${width}px-${textSize}.json`),
+			`${results.map((r) => JSON.stringify(r)).join("\n")}\n`,
+		);
+		const failed = results.filter((r) => r.problems.length > 0);
+		expect(
+			failed,
+			`${failed.length} of ${results.length} cases have problems`,
+		).toEqual([]);
+	});
