@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { blockStorage, type MapCase, savedRecord, seed } from "./map";
 import {
 	expectFallbackInUse,
 	forbidOffsite,
@@ -16,19 +17,6 @@ import {
 	THEME_KEY,
 	wideFallback,
 } from "./page";
-
-const saved = (more: Record<string, unknown> = {}) =>
-	JSON.stringify({
-		salary: 500000,
-		age: 30,
-		status: "single",
-		children: 0,
-		skbbk: true,
-		zakat: true,
-		wifeDeduction: false,
-		savedOn: "2026-12-01",
-		...more,
-	});
 
 /** Opens the screen at a size and text size, optionally with saved Details (a return visit). */
 async function open(
@@ -213,7 +201,7 @@ test.describe("keyboard and focus", () => {
 						width,
 						height,
 						textSize,
-						details: saved({
+						details: savedRecord({
 							status: "married-spouse-not-working",
 							children: 2,
 						}),
@@ -276,7 +264,7 @@ test.describe("keyboard and focus", () => {
 	});
 
 	test("from 1160px the card sticks while it fits", async ({ page }) => {
-		await open(page, { width: 1280, height: 900, details: saved() });
+		await open(page, { width: 1280, height: 900, details: savedRecord() });
 		// Halfway down: past the card's own place, but before the end of the page's main column,
 		// where a sticky element is let go.
 		await page.mouse.wheel(0, 900);
@@ -294,7 +282,10 @@ test.describe("keyboard and focus", () => {
 		await open(page, {
 			width: 1280,
 			height: 650,
-			details: saved({ status: "married-spouse-not-working", children: 2 }),
+			details: savedRecord({
+				status: "married-spouse-not-working",
+				children: 2,
+			}),
 		});
 		const position = await page
 			.getByRole("heading", { name: "Your details" })
@@ -315,9 +306,9 @@ test.describe("the header (§3, G4)", () => {
 	test("sticks at 720px tall with 100% text, and not below 37.5rem", async ({
 		page,
 	}) => {
-		await open(page, { width: 375, height: 720, details: saved() });
+		await open(page, { width: 375, height: 720, details: savedRecord() });
 		expect(await position(page)).toBe("sticky");
-		await open(page, { width: 375, height: 590, details: saved() });
+		await open(page, { width: 375, height: 590, details: savedRecord() });
 		expect(await position(page)).not.toBe("sticky");
 	});
 
@@ -328,7 +319,7 @@ test.describe("the header (§3, G4)", () => {
 			width: 375,
 			height: 720,
 			textSize: 200,
-			details: saved(),
+			details: savedRecord(),
 		});
 		expect(await position(page)).not.toBe("sticky");
 	});
@@ -341,7 +332,12 @@ test.describe("the header (§3, G4)", () => {
 		test(`the header's Edit details focuses salary with the card's heading clear of the header: ${width}px, ${textSize}%`, async ({
 			page,
 		}) => {
-			await open(page, { width, height: 720, textSize, details: saved() });
+			await open(page, {
+				width,
+				height: 720,
+				textSize,
+				details: savedRecord(),
+			});
 			await page.mouse.wheel(0, 3000);
 			await page
 				.locator("header")
@@ -385,7 +381,10 @@ test.describe("targets and reflow (§8)", () => {
 			await open(page, {
 				width,
 				height,
-				details: saved({ status: "married-spouse-not-working", children: 2 }),
+				details: savedRecord({
+					status: "married-spouse-not-working",
+					children: 2,
+				}),
 			});
 			// From 1160px the card is open beside the breakdown, with no Edit details to press.
 			const edit = page.getByRole("button", { name: "Edit details" }).last();
@@ -404,7 +403,7 @@ test.describe("targets and reflow (§8)", () => {
 		await open(page, {
 			width: 320,
 			height: 640,
-			details: saved({
+			details: savedRecord({
 				salary: 10000000,
 				status: "married-spouse-not-working",
 				children: 20,
@@ -426,7 +425,7 @@ test.describe("targets and reflow (§8)", () => {
 			width: 320,
 			height: 640,
 			textSize: 200,
-			details: saved({ salary: 10000000 }),
+			details: savedRecord({ salary: 10000000 }),
 		});
 		await expectFallbackInUse(page, { sans: true });
 		await expect(
@@ -444,7 +443,7 @@ test.describe("Change display in the header (#22)", () => {
 		test(`opens on screen with 44px targets, and its choices last a reload: ${width}×${height}`, async ({
 			page,
 		}) => {
-			await open(page, { width, height, details: saved() });
+			await open(page, { width, height, details: savedRecord() });
 			const button = page.getByRole("button", { name: "Change display" });
 			// The header's only stops: Edit details where the form can close (below 1160px), then this.
 			await expect(page.locator("header").getByRole("button")).toHaveText([
@@ -484,7 +483,7 @@ test.describe("Change display in the header (#22)", () => {
 		test(`with a breakdown, the wordmark, Edit details and Change display share one row: ${width}px`, async ({
 			page,
 		}) => {
-			await open(page, { width, height: 740, details: saved() });
+			await open(page, { width, height: 740, details: savedRecord() });
 			const header = page.locator("header");
 			const tops = await Promise.all(
 				[
@@ -577,7 +576,7 @@ test.describe("what screen readers are sent (§8)", () => {
 	}) => {
 		const gsap = scriptsOf(page);
 		await recordLive(page);
-		await open(page, { width: 375, height: 740, details: saved() });
+		await open(page, { width: 375, height: 740, details: savedRecord() });
 		await page
 			.getByRole("heading", { name: "Take-home a month", level: 2 })
 			.scrollIntoViewIfNeeded();
@@ -616,7 +615,7 @@ test("year and options from the breakdown: 2025 hides SKBBK, and switching back 
 	await open(page, {
 		width: 375,
 		height: 740,
-		details: saved({ skbbk: false }),
+		details: savedRecord({ skbbk: false }),
 	});
 	await page
 		.getByRole("button", { name: "2026 rules, change the year" })
@@ -630,6 +629,38 @@ test("year and options from the breakdown: 2025 hides SKBBK, and switching back 
 		page.getByRole("switch", { name: /Include LINDUNG 24 Jam/ }),
 	).not.toBeChecked();
 });
+
+const AXE = readFileSync(
+	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
+	"utf8",
+);
+
+/** axe's WCAG A and AA violations on the page as it stands, as "rule (count)". */
+const axeViolations = (page: Page) =>
+	page.evaluate(async () => {
+		const result = await (
+			window as unknown as {
+				axe: {
+					run: (options: object) => Promise<{
+						violations: { id: string; nodes: unknown[] }[];
+					}>;
+				};
+			}
+		).axe.run({
+			runOnly: {
+				type: "tag",
+				values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+			},
+		});
+		return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
+	});
+/** Waits until the page is at rest: off any hovered option, every colour change finished. */
+const atRest = async (page: Page) => {
+	await page.mouse.move(0, 0);
+	await page.waitForFunction(() =>
+		document.getAnimations().every((a) => a.playState !== "running"),
+	);
+};
 
 test.describe("the education pages (#38), /about (#39), the empty /salary (#36) and the empty /map (#88)", () => {
 	const PATHS = [
@@ -646,11 +677,6 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36) 
 		path === "/about" || path === "/salary" || path === "/map"
 			? [undefined]
 			: ["2025", "2026"];
-	const AXE = readFileSync(
-		join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
-		"utf8",
-	);
-
 	/** Opens a page at a size and text size, with every year switched through and back. */
 	async function openPage(
 		page: Page,
@@ -666,33 +692,6 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36) 
 		await page.goto(path);
 		await page.getByRole("heading", { level: 1 }).waitFor();
 	}
-
-	/** axe's WCAG A and AA violations on the page as it stands, as "rule (count)". */
-	const axeViolations = (page: Page) =>
-		page.evaluate(async () => {
-			const result = await (
-				window as unknown as {
-					axe: {
-						run: (options: object) => Promise<{
-							violations: { id: string; nodes: unknown[] }[];
-						}>;
-					};
-				}
-			).axe.run({
-				runOnly: {
-					type: "tag",
-					values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
-				},
-			});
-			return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
-		});
-	/** Waits until the page is at rest: off any hovered option, every colour change finished. */
-	const atRest = async (page: Page) => {
-		await page.mouse.move(0, 0);
-		await page.waitForFunction(() =>
-			document.getAnimations().every((a) => a.playState !== "running"),
-		);
-	};
 
 	for (const path of PATHS) {
 		test(`${path}: axe finds nothing, in light and dark, for every year`, async ({
@@ -796,79 +795,205 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36) 
 	}
 });
 
-test.describe("the filled /map (#88, #92): the measure, its path chart and its working", () => {
-	const AXE = readFileSync(
-		join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
-		"utf8",
-	);
-	/** /map at 30 on RM100,000 with RM5,000,000 entered, the largest figures, the working open. */
-	async function filled(page: Page, width: number, textSize = 100) {
-		await page.setViewportSize({ width, height: 740 });
-		await setTextSize(page, textSize);
-		await page.addInitScript(
-			([key, value]) => localStorage.setItem(key, value),
-			[SALARY_KEY, saved({ salary: 10000000, age: 30 })],
-		);
-		await page.goto("/map");
-		await page
-			.getByRole("textbox", { name: "Akaun Persaraan now" })
-			.fill("5000000");
-		await page.getByText(/^About RM/).waitFor();
-		// The path chart (#92) is in the measure, so axe and the width checks cover it.
-		await page
-			.getByRole("img", {
-				name: "Your EPF retirement savings from age 30 to 60, in today's ringgit",
-			})
-			.waitFor();
-		await page.getByRole("button", { name: "How this is worked out" }).click();
-		await page.getByText(/^Each year's contributions/).waitFor();
-	}
-
-	test("axe finds nothing, in light and dark", async ({ browser }) => {
-		for (const theme of ["light", "dark"] as const) {
-			const context = await browser.newContext({ bypassCSP: true });
-			const page = await context.newPage();
-			await page.addInitScript(
-				([key, value]) => localStorage.setItem(key, value),
-				[THEME_KEY, theme],
-			);
-			await filled(page, 375);
-			await page.addScriptTag({ content: AXE });
-			await page.mouse.move(0, 0);
-			await page.waitForFunction(() =>
-				document.getAnimations().every((a) => a.playState !== "running"),
-			);
-			const violations = await page.evaluate(async () => {
-				const result = await (
-					window as unknown as {
-						axe: {
-							run: (options: object) => Promise<{
-								violations: { id: string; nodes: unknown[] }[];
-							}>;
-						};
-					}
-				).axe.run({
-					runOnly: {
-						type: "tag",
-						values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
-					},
+test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
+	/** RM3,000 at 40 sits below Basic Savings with none, either side of it with RM30,000. */
+	const STATES: Array<{
+		state: string;
+		/** The record in storage; left out, nothing is saved. */
+		saved?: MapCase;
+		/** Storage blocked: the Details come from Salary in this tab (#89). */
+		blocked?: true;
+		/** What gets the page to the state, from its load. */
+		reach: (page: Page) => Promise<void>;
+	}> = [
+		{
+			state: "Details but no savings",
+			saved: { salary: 5000, age: 30 },
+			reach: (page) =>
+				page.getByText(/^Add your Akaun Persaraan above/).waitFor(),
+		},
+		{
+			// The largest figures, with the working open: every source note on the page.
+			state: "above Basic Savings, the working open",
+			saved: { salary: 100000, age: 30, savings: 5_000_000 },
+			reach: async (page) => {
+				await page
+					.getByText(/^Above EPF's Basic Savings at 60 in all three/)
+					.waitFor();
+				// The path chart (#92) is in the measure, so axe covers it.
+				await page
+					.getByRole("img", {
+						name: "Your EPF retirement savings from age 30 to 60, in today's ringgit",
+					})
+					.waitFor();
+				await page
+					.getByRole("button", { name: "How this is worked out" })
+					.click();
+				await page.getByText(/^Each year's contributions/).waitFor();
+			},
+		},
+		{
+			state: "below Basic Savings",
+			saved: { salary: 3000, age: 40, savings: 0 },
+			reach: (page) =>
+				page
+					.getByText(/^Below EPF's Basic Savings at 60 in all three/)
+					.waitFor(),
+		},
+		{
+			state: "depending on dividends",
+			saved: { salary: 3000, age: 40, savings: 30000 },
+			reach: (page) => page.getByText(/depending on dividends$/).waitFor(),
+		},
+		{
+			// Conventional would be "depending on dividends" here: the signal shows the choice took.
+			state: "Syariah savings",
+			saved: {
+				salary: 3000,
+				age: 40,
+				savings: 20000,
+				savingsType: "syariah",
+			},
+			reach: async (page) => {
+				await expect(
+					page.getByRole("radio", { name: "Syariah savings" }),
+				).toBeChecked();
+				await page
+					.getByText(/^Below EPF's Basic Savings at 60 in all three/)
+					.waitFor();
+			},
+		},
+		{
+			state: "55 to 59",
+			saved: { salary: 5000, age: 57, savings: 100000 },
+			reach: async (page) => {
+				await page
+					.getByRole("textbox", { name: "Akaun 55 and Akaun Emas now" })
+					.waitFor();
+				await page.getByText(/^About RM/).waitFor();
+			},
+		},
+		{
+			// Entered before 55, now 57, and over 6 months ago: both notes under the field.
+			state: "turned 55 since, entered long ago",
+			saved: {
+				salary: 5000,
+				age: 57,
+				savings: 45000,
+				band: "under-55",
+				enteredOn: "2025-01-15",
+			},
+			reach: async (page) => {
+				await page.getByText(/^This was your Akaun Persaraan/).waitFor();
+				await page.getByText(/may show a newer amount\.$/).waitFor();
+			},
+		},
+		{
+			state: "60 or over",
+			saved: { salary: 5000, age: 62 },
+			reach: (page) => page.getByText(/your employer pays 4%\.$/).waitFor(),
+		},
+		{
+			state: "75 or over",
+			saved: { salary: 5000, age: 80 },
+			reach: (page) => page.getByText(/From 75 no EPF is paid\.$/).waitFor(),
+		},
+		{
+			state: "storage blocked",
+			blocked: true,
+			reach: async (page) => {
+				// The Details from Salary reach Your map in this tab's copy, through the app's link.
+				await page.goto("/salary");
+				await salary(page).fill("5000");
+				await age(page).fill("30");
+				// At 375px the breakdown is below the form, behind See your breakdown.
+				await page.getByRole("button", { name: "See your breakdown" }).click();
+				await page.getByRole("link", { name: "See Your map" }).click();
+				// Named, so it waits for /map's field, not Salary's while the route changes (CR94-1).
+				await page
+					.getByRole("textbox", { name: "Akaun Persaraan now" })
+					.fill("45000");
+				await page.getByText(/^About RM/).waitFor();
+				await page.getByText(/isn't letting Petawang keep it/).waitFor();
+			},
+		},
+		{
+			// Over the field's RM5,000,000: the field shows its error, in its error colours (CR94-3).
+			state: "a figure over the limit",
+			saved: { salary: 5000, age: 30, savings: 45000 },
+			reach: async (page) => {
+				await page.getByText(/^About RM/).waitFor();
+				const field = page.getByRole("textbox", {
+					name: "Akaun Persaraan now",
 				});
-				return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
-			});
-			expect(violations, theme).toEqual([]);
-			await context.close();
-		}
-	});
+				await field.fill("5000001");
+				await field.blur();
+				await page.getByText("Enter an amount up to RM5,000,000").waitFor();
+				await expect(field).toHaveAttribute("aria-invalid", "true");
+			},
+		},
+		{
+			state: "after Clear",
+			saved: { salary: 5000, age: 30, savings: 45000 },
+			reach: async (page) => {
+				await page.getByText(/^About RM/).waitFor();
+				await page.getByRole("button", { name: "Clear saved details" }).click();
+				await expect(page.getByText("Cleared from this device")).toBeVisible();
+				await page.getByText("Your map starts from your salary").waitFor();
+			},
+		},
+	];
+	// The empty /map (no Details) is in the per-page checks above, with the Display panel open.
+
+	for (const { state, saved, blocked, reach } of STATES)
+		test(`${state}: axe finds nothing, in light and dark`, async ({
+			browser,
+		}) => {
+			for (const theme of ["light", "dark"] as const) {
+				// Blocked storage can't hold the theme: the device's scheme sets it instead.
+				const context = await browser.newContext({
+					bypassCSP: true,
+					colorScheme: theme,
+				});
+				const page = await context.newPage();
+				await page.setViewportSize({ width: 375, height: 740 });
+				if (blocked) await blockStorage(page);
+				else
+					await page.addInitScript(
+						([key, value]) => localStorage.setItem(key, value),
+						[THEME_KEY, theme],
+					);
+				if (saved) await seed(page, saved);
+				if (!blocked) {
+					await page.goto("/map");
+					await page.getByRole("heading", { level: 1 }).waitFor();
+				}
+				await reach(page);
+				await page.addScriptTag({ content: AXE });
+				await atRest(page);
+				expect(await axeViolations(page), `${state}, ${theme}`).toEqual([]);
+				await context.close();
+			}
+		});
 
 	test("nothing scrolls sideways at 320px, or with 200% text at 320px and 375px, with the largest figures", async ({
 		page,
 	}) => {
+		// 375px at 200% is in the stress run too; 320px at 200% is only here.
+		await seed(page, { salary: 100000, age: 30, savings: 5_000_000 });
 		for (const [width, textSize] of [
 			[320, 100],
 			[320, 200],
 			[375, 200],
 		]) {
-			await filled(page, width, textSize);
+			await page.setViewportSize({ width, height: 740 });
+			await setTextSize(page, textSize);
+			await page.goto("/map");
+			await page.getByText(/^About RM/).waitFor();
+			await page
+				.getByRole("button", { name: "How this is worked out" })
+				.click();
+			await page.getByText(/^Each year's contributions/).waitFor();
 			expect(await sideways(page), `${width}px ${textSize}%`).toBe(0);
 		}
 	});
