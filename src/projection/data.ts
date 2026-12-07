@@ -62,24 +62,43 @@ function inSpan(span: Span | undefined): string[] {
 	return Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
 }
 
+type DividendRecord = Readonly<
+	Record<string, Partial<Record<Savings, number | null>>>
+>;
+
 /**
- * The lowest, median and highest of the rates declared in the span, in basis points. Years
- * outside the span are ignored, and years in it with no rate (Syariah 2016) are skipped. An odd
- * count's median is the middle rate; an even count's is the mean of the middle two, rounded half
+ * The years in the span with a declared rate for these savings, in order, each with its rate as
+ * published. Years outside the span are ignored, and years in it with no rate (Syariah 2016) are
+ * skipped. Fails if the span holds none. The scenarios and the years they name both come from
+ * here, so they can't disagree (CR90-5).
+ */
+function declared(
+	record: DividendRecord,
+	savings: Savings,
+	span: Span,
+): [year: number, rate: number][] {
+	const years = inSpan(span).flatMap((year): [number, number][] => {
+		const rate = record[year]?.[savings];
+		return typeof rate === "number" ? [[Number(year), rate]] : [];
+	});
+	if (years.length === 0)
+		throw new Error(`projection data: no ${savings} dividend in the span`);
+	return years;
+}
+
+/**
+ * The lowest, median and highest of the rates declared in the span (`declared`), in basis
+ * points. An odd count's median is the middle rate; an even count's is the mean of the middle two, rounded half
  * up to a whole basis point (575 and 610 give 593).
  */
 export function scenarios(
-	record: Readonly<Record<string, Partial<Record<Savings, number | null>>>>,
+	record: DividendRecord,
 	savings: Savings,
 	span: Span,
 ): Scenarios {
-	const rates = inSpan(span)
-		.map((year) => record[year]?.[savings])
-		.filter((rate): rate is number => typeof rate === "number")
-		.map(bp)
+	const rates = declared(record, savings, span)
+		.map(([, rate]) => bp(rate))
 		.sort((a, b) => a - b);
-	if (rates.length === 0)
-		throw new Error(`projection data: no ${savings} dividend in the span`);
 	const mid = rates.length / 2;
 	const median = Number.isInteger(mid)
 		? Math.round((rates[mid - 1] + rates[mid]) / 2)
@@ -115,16 +134,12 @@ export const DIVIDEND_SCENARIOS: Readonly<Record<Savings, Scenarios>> = {
  * Syariah savings began in 2017, so their years start there. Fails if the span holds none.
  */
 export function declaredYears(
-	record: Readonly<Record<string, Partial<Record<Savings, number | null>>>>,
+	record: DividendRecord,
 	savings: Savings,
 	span: Span,
 ): Span {
-	const years = inSpan(span)
-		.filter((year) => typeof record[year]?.[savings] === "number")
-		.map(Number);
-	if (years.length === 0)
-		throw new Error(`projection data: no ${savings} dividend in the span`);
-	return { from: years[0], to: years[years.length - 1] };
+	const years = declared(record, savings, span);
+	return { from: years[0][0], to: years[years.length - 1][0] };
 }
 
 /** The years each kind of savings' scenarios come from (conventional 2016-2025, Syariah 2017-2025). */

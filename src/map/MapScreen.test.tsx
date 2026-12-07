@@ -1492,6 +1492,9 @@ describe("Dividends for: conventional or Syariah savings (#90)", () => {
 		"Source: EPF, Dividend rates, 2016 to 2025 (opens in a new tab). Checked 7 December 2026.";
 	const SYARIAH_NOTE =
 		"Source: EPF, Dividend rates for Syariah savings, 2017 to 2025 (opens in a new tab). Checked 7 December 2026.";
+	// The CPI's own years under either option, not the dividend record's (#85; QA90-1).
+	const PRICES =
+		"Prices rise 1.8% a year, the average of DOSM's consumer price index from 2016 to 2025. Today's ringgit takes that rise out.";
 	const OTHER_NOTES = [
 		"Source: EPF, Retirement Income Adequacy, 2026 (opens in a new tab). Checked 5 November 2026.",
 		"Source: DOSM, Consumer Price Index, 2016 to 2025 (opens in a new tab). Checked 7 December 2026.",
@@ -1586,6 +1589,7 @@ describe("Dividends for: conventional or Syariah savings (#90)", () => {
 		const expectWorking = (dividends: string, note: string) => {
 			const { items, notes } = working();
 			expect(items[3]).toBe(dividends);
+			expect(items[5]).toBe(PRICES);
 			expect(items).toHaveLength(6);
 			expect(notes).toEqual([note, ...OTHER_NOTES]);
 		};
@@ -1630,15 +1634,24 @@ describe("Dividends for: conventional or Syariah savings (#90)", () => {
 		expect(working().notes[0]).toBe(SYARIAH_NOTE);
 	});
 
-	it("is remembered when chosen before any savings are entered", async () => {
+	it("is remembered when chosen before any savings are entered, and stays once the figure is saved", async () => {
 		saved();
-		const { unmount } = await visit("/map");
+		const first = await visit("/map");
 		await userEvent.setup().click(choice("Syariah savings"));
 		await waitFor(() => expect(stored()?.savingsType).toBe("syariah"));
-		unmount();
-		await visit("/map");
+		first.unmount();
+		const second = await visit("/map");
 		expect(choice("Syariah savings")).toBeChecked();
 		await enter("Akaun Persaraan now", "45000");
+		expect(figureText()).toBe("About RM 637,000 to RM 865,000");
+		// Saving the figure keeps the choice (QA90-2).
+		await waitFor(() =>
+			expect(stored()?.savingsNow).toMatchObject({ amount: 4500000 }),
+		);
+		expect(stored()?.savingsType).toBe("syariah");
+		second.unmount();
+		await visit("/map");
+		expect(choice("Syariah savings")).toBeChecked();
 		expect(figureText()).toBe("About RM 637,000 to RM 865,000");
 	});
 
@@ -1646,6 +1659,10 @@ describe("Dividends for: conventional or Syariah savings (#90)", () => {
 		["a record saved before #90, with no choice", {}],
 		["a choice that isn't one of the two", { savingsType: "islamic" }],
 		["a choice that isn't text", { savingsType: true }],
+		// Only the exact word counts (QA90-3).
+		["a choice in another case", { savingsType: "Syariah" }],
+		["a choice with a space before it", { savingsType: " syariah" }],
+		["a choice with a space after it", { savingsType: "syariah " }],
 	])("loads %s as conventional", async (_, more) => {
 		saved({
 			...more,
@@ -1664,6 +1681,25 @@ describe("Dividends for: conventional or Syariah savings (#90)", () => {
 	it("keeps the choice when the Salary screen saves the Details again", async () => {
 		saved({ savingsType: "syariah" });
 		await visit("/salary");
+		const user = userEvent.setup();
+		await user.click(
+			screen.getAllByRole("button", { name: "Edit details" })[0],
+		);
+		const salary = screen.getByRole("textbox", { name: "Monthly salary" });
+		await user.clear(salary);
+		await user.type(salary, "6000");
+		await waitFor(() => expect(stored()?.salary).toBe(600000));
+		expect(stored()?.savingsType).toBe("syariah");
+	});
+
+	it("keeps a choice made in another tab when this Salary screen saves (CR90-1)", async () => {
+		saved();
+		await visit("/salary");
+		// Your map in another tab chooses Syariah while this Salary screen is open.
+		localStorage.setItem(
+			salaryStorageKey,
+			JSON.stringify({ ...stored(), savingsType: "syariah" }),
+		);
 		const user = userEvent.setup();
 		await user.click(
 			screen.getAllByRole("button", { name: "Edit details" })[0],
@@ -1756,10 +1792,22 @@ describe("Dividends for: conventional or Syariah savings (#90)", () => {
 		expect(document.activeElement?.closest('[role="radiogroup"]')).toBeNull();
 	});
 
-	it("isn't shown from 60, where there's no projection, and the saved choice stays", async () => {
+	it("isn't shown from 60, where there's no projection; an age under 60 on Salary brings back the saved choice", async () => {
 		saved({ age: 62, savingsType: "syariah" });
-		await visit("/map");
+		const { unmount } = await visit("/map");
 		expect(screen.queryByRole("radiogroup")).toBeNull();
-		expect(stored()?.savingsType).toBe("syariah");
+		unmount();
+		await visit("/salary");
+		const user = userEvent.setup();
+		await user.click(
+			screen.getAllByRole("button", { name: "Edit details" })[0],
+		);
+		const age = screen.getByRole("textbox", { name: "Age" });
+		await user.clear(age);
+		await user.type(age, "45");
+		await waitFor(() => expect(stored()?.age).toBe(45));
+		await user.click(await screen.findByRole("link", { name: "See Your map" }));
+		await screen.findByRole("radiogroup", { name: "Dividends for" });
+		expect(choice("Syariah savings")).toBeChecked();
 	});
 });

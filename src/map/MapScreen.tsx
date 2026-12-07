@@ -35,8 +35,7 @@ import {
 	SAVINGS_NOW_MAX,
 	type SavingsBand,
 	type SavingsNow,
-	saveSavingsNow,
-	saveSavingsType,
+	saveMapParts,
 	today,
 } from "#/salary/storage";
 import { useErrorTiming, useSettled } from "#/salary/timing";
@@ -57,8 +56,6 @@ import {
 } from "./wording";
 
 const SAVINGS_KINDS: readonly Savings[] = ["conventional", "syariah"];
-const isSavings = (value: unknown): value is Savings =>
-	SAVINGS_KINDS.includes(value as Savings);
 
 const ROUND_TO: Sen = 100_000;
 
@@ -255,7 +252,7 @@ function Projection({
 	}
 	const edited = edits > 0;
 	useEffect(() => {
-		if (edited) saveSavingsNow(entry);
+		if (edited) saveMapParts({ savingsNow: entry });
 	}, [edited, entry]);
 
 	// The Option (#90): which dividend record the scenarios use. Saved as soon as it's chosen.
@@ -321,9 +318,9 @@ function Projection({
 						stackWhenNarrow
 						value={kind}
 						onChange={(value) => {
-							if (!isSavings(value)) return;
-							setKind(value);
-							saveSavingsType(value);
+							const chosen = value as Savings;
+							setKind(chosen);
+							saveMapParts({ savingsType: chosen });
 						}}
 						className="max-w-sm"
 					>

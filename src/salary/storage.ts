@@ -176,24 +176,16 @@ export function save(saved: Saved): boolean {
 }
 
 /**
- * Saves EPF retirement savings now into the saved record, keeping the Details and their date as
- * they are; `null` takes it out. Nothing is saved when there are no saved Details to keep it with.
+ * Saves Your map's parts into the saved record (#89, #90): EPF retirement savings now (`null`
+ * takes it out) and the Option, keeping the Details and their date as they are. Nothing is saved
+ * when there are no saved Details to keep them with.
  */
-export function saveSavingsNow(savingsNow: SavingsNow | null) {
+export function saveMapParts(
+	parts: Partial<Pick<Saved, "savingsNow" | "savingsType">>,
+) {
 	const loaded = load();
 	const saved = loaded.kind === "empty" ? null : loaded.saved;
-	if (saved) save({ ...saved, savingsNow });
-}
-
-/**
- * Saves Your map's Option into the saved record, keeping everything else as it is. Returns false
- * when there are no saved Details to keep it with, or the browser refused.
- */
-export function saveSavingsType(savingsType: Savings): boolean {
-	const loaded = load();
-	const saved = loaded.kind === "empty" ? null : loaded.saved;
-	if (!saved) return false;
-	return save({ ...saved, savingsType });
+	if (saved) save({ ...saved, ...parts });
 }
 
 /** Clears the Details and options only; the appearance and motion choices stay. */
