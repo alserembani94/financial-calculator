@@ -418,45 +418,38 @@ function MapPatterns() {
 }
 
 /**
- * Showcase only: a sample path for the chart, not the projection (#87 owns that). The monthly
- * EPF from the breakdowns above, 75% of it to Akaun Persaraan before 55 and all of it from 55, the 2016-2025
- * dividends (5.20%, 5.90%, 6.90%) and 1.77% inflation, in basis points and whole sen, rounded to
- * the nearest RM1,000 as the screen shows it.
+ * Showcase only: hand-shaped sample paths, not the projection (#87 owns that). Each line climbs
+ * from today's savings by a set step a year, a little more each year, in whole sen rounded to
+ * RM1,000 as the screen shows them.
  */
 function samplePath(
 	age: number,
-	{ epf, employer }: Breakdown,
 	savings: Sen,
+	[low, median, high]: [Sen, Sen, Sen],
 ): ProjectionPoint[] {
-	const rates = [520, 590, 690];
-	const yearly = (epf + employer.epf) * 12;
-	const balances = [savings, savings, savings];
-	const toThousand = (sen: Sen) => Math.round(sen / 100_000) * 100_000;
-	const points: ProjectionPoint[] = [];
-	for (let a = age; a <= 60; a++) {
-		if (a > age) {
-			const paid = a - 1 < 55 ? Math.round((yearly * 3) / 4) : yearly;
-			for (const [i, rate] of rates.entries()) {
-				balances[i] = Math.round(
-					(balances[i] * (10_000 + rate) + paid * (10_000 + rate / 2)) /
-						(10_000 + 177),
-				);
-			}
-		}
-		points.push({
-			age: a,
-			low: toThousand(balances[0]),
-			median: toThousand(balances[1]),
-			high: toThousand(balances[2]),
-		});
-	}
-	return points;
+	const at = (step: Sen, years: number) =>
+		Math.round((savings + step * years * (1 + years / 30)) / 100_000) * 100_000;
+	return Array.from({ length: 61 - age }, (_, years) => ({
+		age: age + years,
+		low: at(low, years),
+		median: at(median, years),
+		high: at(high, years),
+	}));
 }
 
 const samples = {
-	"30-5000": { age: 30, path: samplePath(30, breakdowns["5000"], 4500000) },
-	"30-9000": { age: 30, path: samplePath(30, breakdowns["9000"], 4500000) },
-	"52-5000": { age: 52, path: samplePath(52, breakdowns["5000"], 18000000) },
+	"30-5000": {
+		age: 30,
+		path: samplePath(30, 4_500_000, [1_080_000, 1_240_000, 1_510_000]),
+	},
+	"30-9000": {
+		age: 30,
+		path: samplePath(30, 4_500_000, [1_940_000, 2_230_000, 2_720_000]),
+	},
+	"52-5000": {
+		age: 52,
+		path: samplePath(52, 18_000_000, [1_080_000, 1_240_000, 1_510_000]),
+	},
 } as const;
 
 const epfTiers = [
@@ -494,6 +487,7 @@ function ProjectionPatterns() {
 			<RadioGroup
 				label="Sample"
 				variant="segmented"
+				stackWhenNarrow
 				value={sample}
 				onChange={(v) => setSample(v as keyof typeof samples)}
 				className="max-w-xl"

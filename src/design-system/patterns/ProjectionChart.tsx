@@ -9,6 +9,16 @@ import { formatRinggit, type Sen } from "../lib/money";
 import { focusRing } from "../lib/styles";
 import { tv } from "../lib/tv";
 
+/**
+ * HTML marks that follow a path (end dots, tier labels) slide with it only where CSS can animate
+ * the path's `d`, so they never glide while the path jumps (Safari has no CSS `d`).
+ */
+const slideWithPaths = [
+	"motion-safe:supports-[d:path('M0_0')]:transition-[top]",
+	"motion-safe:supports-[d:path('M0_0')]:duration-(--motion-data)",
+	"motion-safe:supports-[d:path('M0_0')]:ease-standard",
+];
+
 const chart = tv({
 	slots: {
 		root: "@container flex min-w-0 flex-col gap-3",
@@ -36,17 +46,16 @@ const chart = tv({
 		rule: "fill-none stroke-line-neutral",
 		tierLabel: [
 			"absolute left-0 -translate-y-full whitespace-nowrap pb-0.5 text-caption text-content-secondary",
-			"transition-[top] duration-(--motion-data) ease-standard motion-reduce:transition-none",
+			...slideWithPaths,
 		],
 		markLabel:
 			"absolute bottom-full -translate-x-1/2 whitespace-nowrap text-caption text-content-secondary",
 		// 8px dots with a 2px surface ring: no content box, only a 4px border all round, so they
 		// stay 8px at any text size, and forced colours keep them (they force backgrounds away).
-		dot: [
-			"absolute size-0 -translate-1/2 rounded-full border-4 border-chart-projection ring-2 ring-surface-elevated",
-			"transition-[top] duration-(--motion-data) ease-standard motion-reduce:transition-none",
-		],
-		endDot: "motion-safe:animate-chart-dot",
+		dot: "absolute size-0 -translate-1/2 rounded-full border-4 border-chart-projection ring-2 ring-surface-elevated",
+		// The end dots fade in once, together, after the lines draw.
+		endDots:
+			"pointer-events-none absolute inset-0 motion-safe:animate-chart-dot",
 		// The age reader covers the plot: press, drag or (with a mouse) hover anywhere on it.
 		track: "size-full cursor-crosshair",
 		// 24px wide, for touch, around a 1px crosshair.
@@ -141,8 +150,8 @@ const ageInEnglish = (age: number) => `Age ${age}`;
 const readingInEnglish = ({ age, low, median, high }: ProjectionReading) =>
 	`Age ${age}: low ${low}, median ${median}, high ${high}`;
 
-/** A tier label's height (caption line, 1rem) as a share of the plot's (13rem), in %. */
-const labelShare = 100 / 13;
+/** A tier label's height (a 1rem caption line and 0.125rem below it) as a share of the plot's (13rem), in %. */
+const labelShare = (100 * 1.125) / 13;
 /** Room above the highest line or tier, so the top tier's label stays inside the plot. */
 const headroom = 1.15;
 
@@ -200,13 +209,17 @@ function placeTierLabels(
  *
  * **States:** the reader starts at the last age and keeps the age it was moved
  * to when the data changes (inside the new range). With a mouse it follows
- * hover. Tier labels that would overlap stack upwards; their lines stay true.
+ * hover. A touch reads where it taps or drags sideways; a vertical swipe
+ * scrolls the page and leaves the reader where it was. Tier labels that would
+ * overlap stack upwards; their lines stay true.
  *
  * **Motion:** the lines draw in once when the chart first appears, and the end
  * dots and band fade in after them. When the data changes, the lines and band
- * slide to their new points where the browser can animate an SVG path's `d`
- * (Chromium), and change at once elsewhere; dots and labels slide over
- * `--motion-data`. With less motion nothing draws in or slides.
+ * slide to their new points over `--motion-data`, with the end dots and tier
+ * labels, where the browser can animate an SVG path's `d` (Chromium), and all
+ * change at once elsewhere. When the path gains or loses points (a new age),
+ * the lines, band and end dots change at once there too, and the tiers slide.
+ * With less motion nothing draws in or slides.
  *
  * **Accessibility:** the drawing is one image named by `label`; a visually
  * hidden table gives the figures by age (the first age, every 5 years, the
@@ -255,9 +268,8 @@ export function ProjectionChart({
 
 	const tierLabels = placeTierLabels(tiers, y);
 
-	const pointAt = (age: number) =>
-		points.find((point) => point.age === age) ??
-		points.reduce((near, point) => (point.age <= age ? point : near), first);
+	// One point a year, youngest first, so an age's point is at its distance from the first.
+	const pointAt = (age: number) => points[age - first.age];
 
 	// null: the reader sits at the last age, wherever that is.
 	const [chosen, setChosen] = useState<number | null>(null);
@@ -291,6 +303,20 @@ export function ProjectionChart({
 			state.setThumbPercent(0, Math.min(1, Math.max(0, along)));
 		};
 
+	// React Aria reads a touch where it lands. When the browser then takes the touch for a vertical
+	// scroll, it cancels the pointer: the reader goes back to where it was, and the track lets go
+	// (React Aria waits for a pointerup that never comes, and would ignore the next press).
+	const beforeTouch = useRef<{ chosen: number | null } | null>(null);
+	const touchDown = (event: PointerEvent<HTMLDivElement>) => {
+		beforeTouch.current = event.pointerType === "touch" ? { chosen } : null;
+	};
+	const touchCancel = (state: SliderRenderProps["state"]) => () => {
+		if (!beforeTouch.current) return;
+		state.setThumbDragging(0, false);
+		setChosen(beforeTouch.current.chosen);
+		beforeTouch.current = null;
+	};
+
 	const tableAges = [
 		...new Set([
 			first.age,
@@ -303,9 +329,12 @@ export function ProjectionChart({
 		.sort((a, b) => a - b);
 
 	const showMark = markAge > first.age && markAge < last.age;
+	// A path with another number of points jumps rather than slides (`d` can't interpolate), so the
+	// end dots are new elements then, and jump with it.
+	const shape = `${first.age}-${last.age}`;
 
 	return (
-		<div className={s.root({ class: className })}>
+		<div data-chart="projection" className={s.root({ class: className })}>
 			<div className={s.plot()}>
 				<div role="img" aria-label={label} className={s.image()}>
 					<svg
@@ -317,7 +346,7 @@ export function ProjectionChart({
 						<path d={band} className={s.band()} />
 						{tiers.map((tier) => (
 							<path
-								key={tier.label}
+								key={`${tier.label}-${tier.amount}`}
 								d={`M0,${y(tier.amount)} L100,${y(tier.amount)}`}
 								className={s.tier()}
 								strokeWidth={1}
@@ -363,7 +392,7 @@ export function ProjectionChart({
 					</svg>
 					{tierLabels.map(({ tier, top }) => (
 						<span
-							key={tier.label}
+							key={`${tier.label}-${tier.amount}`}
 							data-tier-label
 							className={s.tierLabel()}
 							style={{ top: `${top}%` }}
@@ -376,20 +405,21 @@ export function ProjectionChart({
 							{markLabel}
 						</span>
 					) : null}
-					{(["low", "median", "high"] as const).map((key) => (
-						<span
-							key={key}
-							data-end-dot={key}
-							className={s.dot({ class: s.endDot() })}
-							style={{ left: "100%", top: `${y(last[key])}%` }}
-						/>
-					))}
+					<span data-end-dots className={s.endDots()}>
+						{(["low", "median", "high"] as const).map((key) => (
+							<span
+								key={`${key}-${shape}`}
+								data-end-dot={key}
+								className={s.dot({ class: slideWithPaths })}
+								style={{ left: "100%", top: `${y(last[key])}%` }}
+							/>
+						))}
+					</span>
 					{age < last.age
 						? (["low", "median", "high"] as const).map((key) => (
 								<span
 									key={key}
-									data-reader-dot={key}
-									className={s.dot({ class: "transition-none" })}
+									className={s.dot()}
 									style={{ left: `${x(age)}%`, top: `${y(at[key])}%` }}
 								/>
 							))
@@ -409,9 +439,11 @@ export function ProjectionChart({
 							data-slot="track"
 							className={s.track()}
 							// React Aria's track blocks touch scrolling; a vertical swipe over the
-							// chart should still scroll the page, so only sideways drags read it.
+							// chart should still scroll the page, so only taps and sideways drags read it.
 							style={{ position: "relative", touchAction: "pan-y" }}
 							onPointerMove={follow(state)}
+							onPointerDown={touchDown}
+							onPointerCancel={touchCancel(state)}
 						>
 							<SliderThumb
 								inputRef={inputRef}
@@ -446,30 +478,33 @@ export function ProjectionChart({
 					))}
 				</dl>
 			</div>
-			<table className="sr-only">
-				<caption>{tableCaption}</caption>
-				<thead>
-					<tr>
-						<th scope="col">{tableColumns.age}</th>
-						<th scope="col">{tableColumns.low}</th>
-						<th scope="col">{tableColumns.median}</th>
-						<th scope="col">{tableColumns.high}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{tableAges.map((rowAge) => {
-						const row = pointAt(rowAge);
-						return (
-							<tr key={rowAge}>
-								<th scope="row">{rowAge}</th>
-								<td>{money(row.low)}</td>
-								<td>{money(row.median)}</td>
-								<td>{money(row.high)}</td>
-							</tr>
-						);
-					})}
-				</tbody>
-			</table>
+			{/* A table keeps its width under sr-only's 1px, and would widen the page: the div clips it. */}
+			<div className="sr-only">
+				<table>
+					<caption>{tableCaption}</caption>
+					<thead>
+						<tr>
+							<th scope="col">{tableColumns.age}</th>
+							<th scope="col">{tableColumns.low}</th>
+							<th scope="col">{tableColumns.median}</th>
+							<th scope="col">{tableColumns.high}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{tableAges.map((rowAge) => {
+							const row = pointAt(rowAge);
+							return (
+								<tr key={rowAge}>
+									<th scope="row">{rowAge}</th>
+									<td>{money(row.low)}</td>
+									<td>{money(row.median)}</td>
+									<td>{money(row.high)}</td>
+								</tr>
+							);
+						})}
+					</tbody>
+				</table>
+			</div>
 		</div>
 	);
 }

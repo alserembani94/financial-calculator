@@ -208,13 +208,14 @@
 
 /*
  * Forced colours (Windows high contrast). Browsers force text, borders and backgrounds to the
- * person's system colours, but not SVG strokes and fills, so the chart roles that SVG uses map
- * to system colours here: lines in the text colour, tiers and rules in the muted text colour.
+ * person's system colours, but not SVG strokes and fills, so inside the projection chart only,
+ * the roles its SVG uses map to system colours: lines in the text colour, tiers and rules in the
+ * muted text colour. Set on the chart, they outrank the light and dark mappings it inherits.
  */
 @media (forced-colors: active) {
-	/* The id in :not() outranks the light and dark mappings, whichever the theme. */
-	:root:not(#forced-colors) {
+	[data-chart="projection"] {
 		--app-chart-projection: CanvasText;
+		--app-chart-projection-band: color-mix(in srgb, CanvasText 18%, transparent);
 		--app-content-tertiary: GrayText;
 		--app-line-neutral: GrayText;
 	}
