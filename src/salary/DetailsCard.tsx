@@ -14,10 +14,10 @@ import {
 import type { ErrorTiming } from "./timing";
 import {
 	ageError,
+	DETAILS,
 	DEVICE,
 	FIELDS,
 	isRequiredError,
-	longDate,
 	PRIVACY,
 	STATUS_LABEL,
 	STATUSES,
@@ -129,7 +129,7 @@ export function DetailsCard({
 				) : null}
 				<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 					<h2 id={headingId} className="text-title-sm">
-						Your details
+						{DETAILS.heading}
 					</h2>
 					{!wide && summary !== null ? (
 						<Button
@@ -138,7 +138,7 @@ export function DetailsCard({
 							aria-controls={open ? formId : undefined}
 							onPress={onToggle}
 						>
-							{open ? "Done" : "Edit details"}
+							{open ? DETAILS.done : DETAILS.edit}
 						</Button>
 					) : null}
 				</div>
@@ -153,13 +153,10 @@ export function DetailsCard({
 					</div>
 				) : null}
 				{ageNote ? (
-					<InlineAlert
-						tone="neutral"
-						title={`You saved these details on ${longDate(ageNote.savedOn)}`}
-					>
-						<p>Check your age is still right.</p>
+					<InlineAlert tone="neutral" title={DETAILS.savedOn(ageNote.savedOn)}>
+						<p>{DETAILS.checkAge}</p>
 						<Button variant="tertiary" onPress={ageNote.onEditAge}>
-							Edit your age
+							{DETAILS.editAge}
 						</Button>
 					</InlineAlert>
 				) : null}
@@ -195,7 +192,7 @@ export function DetailsCard({
 						/>
 						{takeHome ? (
 							<div className="flex flex-col gap-3">
-								<AmountRow title="Take-home a month" amount={takeHome.amount} />
+								<AmountRow title={DETAILS.takeHome} amount={takeHome.amount} />
 								<Button
 									variant="secondary"
 									onPress={takeHome.onSee}
@@ -204,7 +201,7 @@ export function DetailsCard({
 									preventFocusOnPress
 									className="self-start"
 								>
-									See your breakdown
+									{DETAILS.seeBreakdown}
 								</Button>
 							</div>
 						) : null}

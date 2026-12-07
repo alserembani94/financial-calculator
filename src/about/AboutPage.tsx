@@ -6,6 +6,7 @@ import { headline, LICENSE, PAGES, SCHEMES } from "#/seo/pages";
 import { OG_TITLES } from "#/seo/titles";
 import { DisplaySettings } from "#/site/DisplaySettings";
 import { SiteFooter } from "#/site/SiteFooter";
+import { sourceTitle } from "#/site/wording";
 import { WHO, type Who } from "./who";
 import { ABOUT_TEXT as T } from "./wording";
 
@@ -152,7 +153,13 @@ export function AboutPage() {
 						<p className={sentence}>{T.how.sources}</p>
 						<div className="flex flex-col gap-2">
 							{sources(LATEST_YEAR).map((source) => (
-								<SourceNote key={source.publisher} {...source} />
+								<SourceNote
+									key={source.publisher}
+									publisher={source.publisher}
+									title={sourceTitle(source.id, LATEST_YEAR)}
+									checkedOn={source.checkedOn}
+									href={source.href}
+								/>
 							))}
 						</div>
 						<h3 className={subheading}>{T.how.lawHeading}</h3>

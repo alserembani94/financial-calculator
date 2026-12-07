@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import type { Year } from "#/breakdown";
 import {
 	AmountRow,
 	AmountTable,
@@ -10,10 +11,17 @@ import {
 	SourceNote,
 	Wordmark,
 } from "#/design-system";
-import { headline, LICENSE, PAGES, type SchemeId } from "#/seo/pages";
+import {
+	headline,
+	LICENSE,
+	PAGES,
+	type SchemeId,
+	schemeSource,
+} from "#/seo/pages";
 import { rulesFile } from "#/seo/rules-file";
 import { DisplaySettings } from "#/site/DisplaySettings";
 import { SiteFooter } from "#/site/SiteFooter";
+import { sourceTitle } from "#/site/wording";
 import {
 	bandLabel,
 	eisText,
@@ -308,6 +316,8 @@ export function EducationPage({ scheme }: { scheme: SchemeId }) {
 	const [year, setYear] = useState(OFFERED[OFFERED.length - 1]);
 	const rules = RULES.years[year];
 	const own = rules[scheme];
+	// /rules.json's years are the calculator's YEARS, as strings.
+	const shownYear = Number(year) as Year;
 	const updated = PAGES.find((p) => p.id === scheme)?.dateModified;
 	const [before, licence, after] = PAGE_TEXT.licence;
 	return (
@@ -358,7 +368,7 @@ export function EducationPage({ scheme }: { scheme: SchemeId }) {
 				<Section id="sources" title={PAGE_TEXT.sources}>
 					<SourceNote
 						publisher={own.publisher}
-						title={own.source.title}
+						title={sourceTitle(schemeSource(scheme, shownYear).id, shownYear)}
 						checkedOn={own.checkedOn}
 						href={own.source.url}
 					/>

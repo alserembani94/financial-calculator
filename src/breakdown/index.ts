@@ -22,7 +22,12 @@ import {
 } from "./rules";
 
 export { isMaritalStatus, LATEST_YEAR, YEARS, type Year };
-export { PPZ_SOURCE, type Source, sources } from "./sources";
+export {
+	PPZ_SOURCE,
+	type Source,
+	type SourceId,
+	sources,
+} from "./sources";
 export type { MaritalStatus, Sen };
 
 /** Facts about the person. */

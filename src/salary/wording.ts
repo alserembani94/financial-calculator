@@ -12,6 +12,7 @@ import {
 	yearFacts,
 } from "#/breakdown";
 import { formatRinggit, type Sen } from "#/design-system";
+import { formatDate } from "#/site/language";
 
 export const STATUS_LABEL: Record<MaritalStatus, string> = {
 	single: "Single",
@@ -96,6 +97,9 @@ export function summary(
 /** The share of the gross salary, to one decimal place: "85.4%". */
 export const percent = (part: Sen, whole: Sen) =>
 	`${(Math.round((part / whole) * 1000) / 10).toLocaleString("en-MY")}%`;
+
+/** The most a payslip's EPF can differ from the Third Schedule's rounding: a language-free fact, passed to each language's sentence. */
+export const EPF_ROUNDING_GAP: Sen = 100;
 
 /** The take-home card's second line, when anything applies (§4.2). */
 export function takeHomeSecondLine(
@@ -221,7 +225,7 @@ export function notes(
 		list.push({
 			id: "above-20000",
 			title: `EPF rounds up above ${formatRinggit(facts.epfRoundsUpAbove)}`,
-			sentence: `Your payslip may differ by up to ${formatRinggit(100)}.`,
+			sentence: `Your payslip may differ by up to ${formatRinggit(EPF_ROUNDING_GAP)}.`,
 		});
 	return list;
 }
@@ -279,13 +283,7 @@ export const OPTIONS_TEXT = {
 	},
 } as const;
 
-/** "5 June 2026", for the 6-month note. */
-export const longDate = (iso: string) =>
-	new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-		day: "numeric",
-		month: "long",
-		year: "numeric",
-	});
+/** "5 June 2026": a YYYY-MM-DD day in this module's language, English. */
 
 /** The Gross salary row's basis line. Not in spec #13 §4.3: wording for the owner to settle. */
 export const GROSS_BASIS = "Before deductions, without allowances";
@@ -301,6 +299,94 @@ export const ASSUMPTIONS = {
 } as const;
 
 export const EMPLOYER_CAPTION = "What you and your employer pay each month";
+
+/** The Salary page's own heading, for screen readers (the page shows its parts' headings). */
+export const SCREEN = { heading: "Salary breakdown" } as const;
+
+/** The "Your details" card (§2, §3, §6, §10.4). */
+export const DETAILS = {
+	heading: "Your details",
+	/** The card's button: Done when open, Edit details when collapsed; the header's button too. */
+	done: "Done",
+	edit: "Edit details",
+	/** The 6-month note's title, with the day the details were saved (YYYY-MM-DD). */
+	savedOn: (iso: string) =>
+		`You saved these details on ${formatDate(iso, "en")}`,
+	checkAge: "Check your age is still right.",
+	editAge: "Edit your age",
+	takeHome: "Take-home a month",
+	seeBreakdown: "See your breakdown",
+} as const;
+
+/** The breakdown under the Details (§4.2 to §4.5). Each sentence is one string or one function. */
+export const BREAKDOWN = {
+	/** The section's name for screen readers. */
+	name: "Your breakdown",
+	takeHome: "Take-home a month",
+	/** The take-home as a share of the gross salary: "85.4% of RM 5,000.00". */
+	share: (takeHome: Sen, gross: Sen) =>
+		`${percent(takeHome, gross)} of ${formatRinggit(gross)}`,
+	year: "Financial year",
+	where: "Where your salary goes",
+	/** The bar's legend names. */
+	bar: {
+		takehome: "Take-home",
+		epf: "EPF",
+		socso: "SOCSO",
+		eis: "EIS",
+		pcb: "PCB",
+	},
+	rows: {
+		gross: "Gross salary",
+		epf: "Employees Provident Fund (EPF)",
+		socso: "Social Security (SOCSO)",
+		eis: "Employment Insurance (EIS)",
+		pcb: "Income tax (PCB)",
+		total: "Total deductions",
+	},
+	zakat: {
+		heading: "Zakat, for information",
+		overTax: {
+			title: "Your zakat is more than your income tax",
+			body: "The part above your tax isn't refunded.",
+		},
+		monthly: "Zakat a month",
+		left: "Left after paying zakat, a month",
+		annual: "Zakat for the year",
+		rebate: "Claimable as a tax rebate, for the year",
+		notRefunded: "Not refunded, for the year",
+		explanation:
+			"Zakat paid on your salary reduces your income tax by the same amount, up to your tax for the year. You claim it when you file, or your employer can deduct it each month through PPZ, which lowers your PCB.",
+	},
+	employer: {
+		heading: "What your employer pays",
+		/** "RM 1,100.00 a month goes into your EPF account: RM 550.00 from you and RM 650.00 from your employer." */
+		intoEpf: (total: Sen, you: Sen, employer: Sen) =>
+			`${formatRinggit(total)} a month goes into your EPF account: ${formatRinggit(you)} from you and ${formatRinggit(employer)} from your employer.`,
+		/** The table's row header and columns. */
+		scheme: "Scheme",
+		you: "You",
+		yourEmployer: "Your employer",
+		schemes: { epf: "EPF", socso: "SOCSO", eis: "EIS" },
+		/** "Your employer's total cost: RM 5,700.00 a month." */
+		totalCost: (cost: Sen) =>
+			`Your employer's total cost: ${formatRinggit(cost)} a month.`,
+	},
+	working: {
+		heading: "How this is worked out",
+		/** "2026's rules. Older payslips may have used earlier ones." */
+		rules: (year: Year) =>
+			`${year}'s rules. Older payslips may have used earlier ones.`,
+		reliefs:
+			"PCB may turn out lower once your reliefs are counted when you file.",
+		/** Above the Third Schedule's rows, where EPF rounds up to the next ringgit. */
+		epfRounding: (gap: Sen) =>
+			`EPF may differ from your payslip by up to ${formatRinggit(gap)}.`,
+	},
+} as const;
+
+/** The sources card, with the breakdown and before one (§4.2 item 8). */
+export const SOURCES = { heading: "Sources" } as const;
 
 /** The card's lines about what's on this device (§6). */
 export const DEVICE = {
