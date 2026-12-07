@@ -4,74 +4,110 @@ A personal finance discovery web app that helps people discover their own financ
 
 ## Language
 
+Each term also gives the Malay term the Malay pages use (_Malay_) and the Malay words to avoid. A Malay term means exactly what its English definition says, even where common use is broader.
+
 ### Salary
 
 **Details**:
 The facts about the person that a breakdown is worked out from: gross salary, age, marital status and children under 18.
 _Avoid_: inputs, profile, settings
+_Malay_: butiran
+_Avoid in Malay_: profil, tetapan, input
 
 **Option**:
 A choice about how a breakdown is worked out, rather than a fact about the person: the financial year, whether SKBBK is included, whether zakat is shown, and whether zakat counts PPZ's deduction for a wife. Options sit with the breakdown, not in the Details.
 _Avoid_: setting, preference, toggle
+_Malay_: pilihan
+_Avoid in Malay_: tetapan, suis, keutamaan
 
 **Gross salary**:
 A person's regular monthly salary before deductions, without allowances, overtime or bonus.
 _Avoid_: basic pay, income, wage
+_Malay_: gaji kasar (as defined here: without allowances, overtime or bonus, though common use often includes them)
+_Avoid in Malay_: upah, saraan, pendapatan, gaji pokok
 
 **Breakdown**:
 The split of a gross salary into the employee's statutory deductions (EPF, SOCSO, EIS, PCB), take-home, and the employer's contributions.
 _Avoid_: payslip, summary
+_Malay_: pecahan gaji
+_Avoid in Malay_: slip gaji, ringkasan
 
 **Take-home**:
 Gross salary less the employee's EPF, SOCSO, EIS and PCB for the month.
 _Avoid_: net pay, net income, bring-home
+_Malay_: gaji bersih (as defined here: only EPF, SOCSO, EIS and PCB taken off, though common use takes off every payslip deduction)
+_Avoid in Malay_: gaji bawa pulang, pendapatan bersih
 
 **Employer's total cost**:
 Gross salary plus the employer's EPF, SOCSO and EIS for the month: what employing the person costs the employer.
 _Avoid_: cost to company, CTC, total package
+_Malay_: jumlah kos majikan
+_Avoid in Malay_: kos kepada syarikat, CTC, pakej
 
 **Financial year**:
 The calendar year whose statutory rules a breakdown uses. It's an option, and only years whose rules are law can be picked.
 _Avoid_: tax year, assessment year
+_Malay_: tahun ("peraturan tahun 2026")
+_Avoid in Malay_: tahun taksiran, tahun kewangan, tahun cukai
 
 **Education page**:
 A page that explains one statutory scheme (EPF, SOCSO, EIS or PCB) from its published rules: who pays, how much, its publisher and when it was checked. It isn't a section, and it never advises.
 _Avoid_: guide, article, blog
+_Malay_: halaman penerangan
+_Avoid in Malay_: panduan, artikel, blog
 
 ### Insights
 
 **Insight**:
 A value computed from the user's own inputs, sometimes projected over time, and compared with a published benchmark.
 _Avoid_: advice, recommendation, tip, score
+_Malay_: dapatan
+_Avoid in Malay_: nasihat, cadangan, tip, skor
 
 **Measure**:
 One figure about the user's finances that can be compared with a benchmark, such as the debt service ratio or EPF savings. A measure may have no published benchmark yet (take-home, for example); its signal then says so.
 _Avoid_: metric, KPI, indicator
+_Malay_: ukuran
+_Avoid in Malay_: metrik, KPI, penunjuk
 
 **Signal**:
 A short label saying where one measure sits against its benchmark, such as "Above BNM's 60% high-leverage marker". There is one signal per measure, never one for the whole person.
 _Avoid_: rating, score, grade, verdict, health score
+_Malay_: isyarat
+_Avoid in Malay_: penarafan, skor, gred, keputusan
 
 **Concern side**:
 The side of a benchmark that its publisher marks for care, such as above BNM's 60% debt service ratio marker or below EPF's Basic Savings. A measure on the concern side gets a concern signal; the publisher's own words say why.
 _Avoid_: bad side, danger zone, red zone, failing
+_Malay_: sisi perhatian
+_Avoid in Malay_: sisi buruk, zon bahaya, zon merah, gagal
 
 **Clear side**:
 The other side of a benchmark from its concern side. A measure there gets a clear signal, which says where it sits, not that the person is doing well.
 _Avoid_: good side, safe zone, passing, healthy
+_Malay_: sisi jelas
+_Avoid in Malay_: sisi baik, zon selamat, lulus, sihat
 
 **Your map**:
 The overview that lists each measure with its own signal. It never combines them into an overall rating.
 _Avoid_: dashboard, score page, summary
+_Malay_: peta anda
+_Avoid in Malay_: papan pemuka, halaman skor, ringkasan
 
 **Projection**:
 An estimate of a value at a future date, worked out from the user's inputs and stated assumptions.
 _Avoid_: forecast, prediction, target
+_Malay_: unjuran
+_Avoid in Malay_: ramalan, jangkaan, sasaran
 
 **Benchmark**:
 A figure published by a named public institution, with its source and date, that an insight is compared with.
 _Avoid_: standard, rule of thumb, target
+_Malay_: penanda aras
+_Avoid in Malay_: piawai, petua, sasaran
 
 **Commitment**:
 A regular repayment the user owes, such as a loan or an instalment plan.
 _Avoid_: debt, expense, liability
+_Malay_: komitmen
+_Avoid in Malay_: hutang, perbelanjaan, liabiliti
