@@ -318,6 +318,14 @@
 	--text-title-md--line-height: 2rem;
 	--text-title-md--letter-spacing: -0.01em;
 	--text-title-md--font-weight: 600;
+	/* The page header's wordmark: the title-md size, shrunk when the header row is too narrow for it
+	   (a 320px phone with 200% text). The row is the viewport less the page gutters, less the mark and
+	   its gap (2.5rem). 5.4em is "petawang" in the widest common fallback serif (DejaVu Serif Bold,
+	   5.3em), so the word fits even when Fraunces doesn't load (#24). Fraunces itself is 4.45em. */
+	--text-title-md-fit: min(var(--text-title-md), calc((100vw - 2 * var(--gutter-page) - 2.5rem) / 5.4));
+	--text-title-md-fit--line-height: 2rem;
+	--text-title-md-fit--letter-spacing: -0.01em;
+	--text-title-md-fit--font-weight: 600;
 	--text-title-sm: 1.125rem;
 	--text-title-sm--line-height: 1.625rem;
 	--text-title-sm--letter-spacing: -0.01em;

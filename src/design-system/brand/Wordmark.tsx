@@ -9,7 +9,7 @@ const wordmark = tv({
 	variants: {
 		size: {
 			small: { word: "text-title-sm" },
-			medium: { word: "text-title-md" },
+			medium: { word: "text-title-md-fit" },
 			large: { word: "text-title-lg" },
 		},
 	},
@@ -21,7 +21,9 @@ const markSize = { small: "small", medium: "medium", large: "large" } as const;
 export interface WordmarkProps {
 	/**
 	 * - `small`: compact headers.
-	 * - `medium`: the page header.
+	 * - `medium`: the page header. On a narrow screen with large text (320px, 200%), the
+	 *   word shrinks to fit the screen less the page gutters, even in a wide fallback font.
+	 *   It follows the screen, not its parent: use it only in a full-width header row.
 	 * - `large`: covers and the landing page.
 	 * @default "medium"
 	 */

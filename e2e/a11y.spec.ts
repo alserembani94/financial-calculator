@@ -7,11 +7,14 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
+	expectFallbackInUse,
 	forbidOffsite,
 	pick,
 	SALARY_KEY,
 	setTextSize,
+	sideways,
 	THEME_KEY,
+	wideFallback,
 } from "./page";
 
 const saved = (more: Record<string, unknown> = {}) =>
@@ -396,13 +399,8 @@ test.describe("targets and reflow (§8)", () => {
 	test("at 320px with 100% text nothing scrolls sideways, on a first visit or with a breakdown", async ({
 		page,
 	}) => {
-		const sideways = () =>
-			page.evaluate(() => {
-				const s = document.scrollingElement as HTMLElement;
-				return s.scrollWidth - s.clientWidth;
-			});
 		await open(page, { width: 320, height: 640 });
-		expect(await sideways()).toBe(0);
+		expect(await sideways(page)).toBe(0);
 		await open(page, {
 			width: 320,
 			height: 640,
@@ -412,7 +410,29 @@ test.describe("targets and reflow (§8)", () => {
 				children: 20,
 			}),
 		});
-		expect(await sideways()).toBe(0);
+		expect(await sideways(page)).toBe(0);
+	});
+
+	test("at 320px with 200% text and a wide fallback font, nothing scrolls sideways (#24)", async ({
+		page,
+	}) => {
+		// Fraunces and Inter as DejaVu Serif Bold and DejaVu Sans: wider than either, and than
+		// Android's Noto Serif. The Wordmark was 30px too wide, and LINDUNG's hint 2px.
+		await wideFallback(page, { sans: true });
+		await open(page, { width: 320, height: 640, textSize: 200 });
+		await expectFallbackInUse(page, { sans: true });
+		expect(await sideways(page), "first visit").toBe(0);
+		await open(page, {
+			width: 320,
+			height: 640,
+			textSize: 200,
+			details: saved({ salary: 10000000 }),
+		});
+		await expectFallbackInUse(page, { sans: true });
+		await expect(
+			page.getByRole("button", { name: "What is LINDUNG 24 Jam?" }),
+		).toBeVisible();
+		expect(await sideways(page), "breakdown").toBe(0);
 	});
 });
 
@@ -647,23 +667,35 @@ test.describe("the education pages (#38), /about (#39) and the empty /salary (#3
 			expect(offsite).toEqual([]);
 		});
 
-		test(`${path}: nothing scrolls sideways at 320px, or at 375px with 200% text`, async ({
+		test(`${path}: nothing scrolls sideways at 320px, or with 200% text at 320px and 375px`, async ({
 			page,
 		}) => {
-			const sideways = () =>
-				page.evaluate(() => {
-					const s = document.scrollingElement as HTMLElement;
-					return s.scrollWidth - s.clientWidth;
-				});
 			for (const [width, textSize] of [
 				[320, 100],
+				[320, 200],
 				[375, 200],
 			]) {
 				await openPage(page, path, { width, height: 640, textSize });
 				for (const year of yearsOf(path)) {
 					if (year) await pick(page, year, "radio");
-					expect(await sideways(), `${width}px ${textSize}% ${year}`).toBe(0);
+					expect(await sideways(page), `${width}px ${textSize}% ${year}`).toBe(
+						0,
+					);
 				}
+			}
+		});
+
+		test(`${path}: nothing scrolls sideways at 320px with 200% text in a wide fallback serif (#24)`, async ({
+			page,
+		}) => {
+			// Serif only: in DejaVu Sans, /pcb's widest band ("RM 2,000,000.00", which never
+			// breaks) runs 4px over. Android's sans fallback, Roboto, is narrower than Inter.
+			await wideFallback(page);
+			await openPage(page, path, { width: 320, height: 640, textSize: 200 });
+			await expectFallbackInUse(page);
+			for (const year of yearsOf(path)) {
+				if (year) await pick(page, year, "radio");
+				expect(await sideways(page), `${year}`).toBe(0);
 			}
 		});
 
