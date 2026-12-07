@@ -95,13 +95,25 @@ _Malay_: peta anda
 _Avoid in Malay_: papan pemuka, halaman skor, ringkasan
 
 **Projection**:
-An estimate of a value at a future date, worked out from the user's inputs and stated assumptions.
+An estimate of a value at a future date, worked out from the user's inputs and stated assumptions. It's shown as a range of scenarios, never one figure.
 _Avoid_: forecast, prediction, target
 _Malay_: unjuran
 _Avoid in Malay_: ramalan, jangkaan, sasaran
 
+**Retirement age**:
+The age a projection runs to. On Your map it's fixed at 60, the age EPF's adequacy tiers are measured at.
+_Avoid_: pension age, withdrawal age
+
+**Today's money**:
+An amount adjusted for inflation so it buys what that amount buys today. Projections are shown in today's money as well as in ringgit of the year itself.
+_Avoid_: real terms, present value, inflation-adjusted value
+
+**Dividend scenario**:
+One of three EPF dividend rates (low, middle, high) taken from EPF's published dividend record, that a projection is worked out at. Past dividends don't promise future ones.
+_Avoid_: return, growth rate, expected return
+
 **Benchmark**:
-A figure published by a named public institution, with its source and date, that an insight is compared with.
+A figure published by a named public institution, with its source and date, that an insight is compared with. A figure the user sets themselves is never a benchmark.
 _Avoid_: standard, rule of thumb, target
 _Malay_: penanda aras
 _Avoid in Malay_: piawai, petua, sasaran
