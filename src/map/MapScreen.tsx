@@ -11,6 +11,8 @@ import {
 	MapSketch,
 	MeasureCard,
 	MoneyField,
+	ProjectionChart,
+	type ProjectionPoint,
 	type Sen,
 	SourceNote,
 	Wordmark,
@@ -22,6 +24,7 @@ import {
 	type Projected,
 	projection,
 	RETIREMENT_AGE,
+	type ScenarioName,
 } from "#/projection";
 import {
 	clear,
@@ -40,6 +43,7 @@ import { DisplaySettings } from "#/site/DisplaySettings";
 import { SiteFooter } from "#/site/SiteFooter";
 import {
 	basicSavingsLine,
+	CHART,
 	condition,
 	ESTIMATE,
 	FIELD,
@@ -68,6 +72,23 @@ function shownAmount(amount: Sen, basic: Sen): Sen {
 	if (amount < basic && nearest >= basic)
 		return Math.floor(amount / ROUND_TO) * ROUND_TO;
 	return nearest;
+}
+
+/**
+ * The path for the chart, one point an age, shown as the figure is: each projected amount through
+ * `shownAmount`. At 60 that keeps the point on the signal's side of Basic Savings; at every age it
+ * keeps a point from rounding onto or over the drawn Basic line it sits below. The first point is
+ * savings now as entered, not a projection, so it isn't rounded (W4 rule 1).
+ */
+function chartPoints({ scenarios, tiers }: Projected): ProjectionPoint[] {
+	const basic = tiers.basic.amount;
+	return scenarios.median.path.map(({ age }, i) => {
+		const at = (name: ScenarioName) => {
+			const amount = scenarios[name].path[i].amount;
+			return i === 0 ? amount : shownAmount(amount, basic);
+		};
+		return { age, low: at("low"), median: at("median"), high: at("high") };
+	});
 }
 
 /**
@@ -367,12 +388,47 @@ function Measure({
 					/>
 				}
 			>
+				<PathChart result={result} />
+				<p className="text-small text-content-secondary">{CHART.key}</p>
 				<p className="text-small text-content-secondary">
 					{basicSavingsLine(tiers.basic, LAST_PUBLISHED_BASIC_SAVINGS)}
 				</p>
 				<p className="text-small text-content-secondary">{ESTIMATE}</p>
 			</MeasureCard>
 		</section>
+	);
+}
+
+/** The path from now to 60 against EPF's tiers (#92; layout D, #63), with its figures under it. */
+function PathChart({ result }: { result: Projected }) {
+	const { scenarios, tiers } = result;
+	const points = chartPoints(result);
+	const now = points[0].age;
+	return (
+		<ProjectionChart
+			points={points}
+			tiers={[
+				{
+					label: CHART.tiers.basic(tiers.basic.amount),
+					amount: tiers.basic.amount,
+				},
+				{ label: CHART.tiers.adequate(tiers.adequate), amount: tiers.adequate },
+				{ label: CHART.tiers.enhanced(tiers.enhanced), amount: tiers.enhanced },
+			]}
+			markAge={ALL_COUNTED_FROM_AGE}
+			label={CHART.label(now)}
+			startLabel={CHART.start(now)}
+			lineLabels={CHART.lines({
+				low: scenarios.low.dividend,
+				median: scenarios.median.dividend,
+				high: scenarios.high.dividend,
+			})}
+			tableCaption={CHART.table.caption}
+			tableColumns={CHART.table.columns}
+			readerLabel={CHART.reader}
+			ageLabel={CHART.age}
+			reading={(reading) => CHART.reading(reading, reading.age > now)}
+		/>
 	);
 }
 

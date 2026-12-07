@@ -3,7 +3,12 @@
 // projection returns figures and codes only; this file turns them into the lines people read.
 // Every string is whole, for translation, and checked against docs/brand.md.
 
-import { formatRinggit, type Sen, type SignalTone } from "#/design-system";
+import {
+	formatRinggit,
+	type ProjectionReading,
+	type Sen,
+	type SignalTone,
+} from "#/design-system";
 import type { BasicSavings, Savings, Side } from "#/projection";
 import { longDate } from "#/salary/wording";
 
@@ -83,14 +88,65 @@ export function basicSavingsLine(basic: BasicSavings, last: BasicSavings) {
 	return `EPF sets Basic Savings as the amount for a basic retirement: ${amount} at 60 in ${basic.year}, rising to ${wholeRinggit(last.amount)} by ${last.year}.`;
 }
 
-/** W5: brand.md's standard line next to a projection, always visible. */
-export const ESTIMATE =
-	"This is an estimate, not a prediction. It uses the assumptions shown, and real results will differ.";
-
 /** A rate in basis points as a percentage with two decimals: 520 is "5.20%". */
 const twoDecimals = (bp: number) => `${(bp / 100).toFixed(2)}%`;
 /** A rate in basis points to one decimal: 177 is "1.8%". */
 const oneDecimal = (bp: number) => `${(Math.round(bp / 10) / 10).toFixed(1)}%`;
+
+/**
+ * A tier's amount in a chart label, short form (W4): RM 270k, or RM 1.3m from what would read as
+ * RM 1000k. Chart labels only; everywhere else amounts are written in full.
+ * Not `formatRinggit`: this is display-only, and W4's "k" and "m" aren't Intl's compact "K" and "M".
+ */
+function shortRinggit(sen: Sen) {
+	const thousands = Number((sen / 100_000).toFixed(1));
+	return thousands >= 1_000
+		? `RM\u00a0${Number((sen / 100_000_000).toFixed(2))}m`
+		: `RM\u00a0${thousands}k`;
+}
+
+/**
+ * W4: the path chart's words. `rates` are the scenarios' dividends in basis points, so the line
+ * labels follow the savings chosen (#90).
+ */
+export const CHART = {
+	label: (age: number) =>
+		`Your EPF retirement savings from age ${age} to 60, in today's ringgit`,
+	start: (age: number) => `Now, ${age}`,
+	lines: (rates: { low: number; median: number; high: number }) => ({
+		low: `Low dividend, ${twoDecimals(rates.low)}`,
+		median: `Median, ${twoDecimals(rates.median)}`,
+		high: `High, ${twoDecimals(rates.high)}`,
+	}),
+	tiers: {
+		basic: (amount: Sen) => `Basic ${shortRinggit(amount)}`,
+		adequate: (amount: Sen) => `Adequate ${shortRinggit(amount)}`,
+		enhanced: (amount: Sen) => `Enhanced ${shortRinggit(amount)}`,
+	},
+	key: "Shaded: from the low to the high dividend. Line: the median. Dashed: EPF's tiers at 60.",
+	table: {
+		caption: "EPF retirement savings by age, in today's ringgit",
+		columns: { age: "Age", low: "Low", median: "Median", high: "High" },
+	},
+	/** The age reader's name, and the heading over the figures under the chart (#69). */
+	reader: "Age",
+	age: (age: number) => `Age ${age}`,
+	/**
+	 * What the age reader announces (#69), with "about" before projected amounts (W4 rule 1). The
+	 * first age is savings now as entered, not a projection, so it has no "about".
+	 */
+	reading: (
+		{ age, low, median, high }: ProjectionReading,
+		projected: boolean,
+	) =>
+		projected
+			? `Age ${age}: low about ${low}, median about ${median}, high about ${high}`
+			: `Age ${age}: low ${low}, median ${median}, high ${high}`,
+} as const;
+
+/** W5: brand.md's standard line next to a projection, always visible. */
+export const ESTIMATE =
+	"This is an estimate, not a prediction. It uses the assumptions shown, and real results will differ.";
 
 /** W6: "How this is worked out", folded. */
 export const WORKING = {
