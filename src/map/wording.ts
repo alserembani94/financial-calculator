@@ -10,6 +10,7 @@ import {
 	type SignalTone,
 } from "#/design-system";
 import type { BasicSavings, Savings, Side } from "#/projection";
+import { longDate } from "#/salary/wording";
 
 /** The page's top (W8). */
 export const PAGE = {
@@ -30,6 +31,17 @@ export const FIELD = {
 	help: (from55: boolean) =>
 		from55 ? "Add the two together." : "Shown in the KWSP app and i-Akaun.",
 	overLimit: "Enter an amount up to RM5,000,000",
+	/**
+	 * W7: the date the saved figure was entered, as an ISO date. `stale` is whether that's more
+	 * than 6 months ago (#61, the same 6 months as Salary's age note).
+	 */
+	entered: (enteredOn: string, stale: boolean) =>
+		stale
+			? `Entered ${longDate(enteredOn)}. Your EPF statement may show a newer amount.`
+			: `Entered ${longDate(enteredOn)}`,
+	/** #61 (6): the figure was entered before 55 and the age is now 55 to 59. */
+	turned55:
+		"This was your Akaun Persaraan. From 55, enter Akaun 55 and Akaun Emas together.",
 } as const;
 
 /** The measure card's title (W2). */

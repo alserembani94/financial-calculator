@@ -1,10 +1,12 @@
 import { ArrowLeft } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { type Details, isComplete } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
 import {
+	Button,
 	Card,
 	Disclosure,
+	InlineAlert,
 	Link,
 	MapSketch,
 	MeasureCard,
@@ -24,9 +26,19 @@ import {
 	RETIREMENT_AGE,
 	type ScenarioName,
 } from "#/projection";
-import { load } from "#/salary/storage";
+import {
+	clear,
+	isStale,
+	type Loaded,
+	load,
+	SAVINGS_NOW_MAX,
+	type SavingsBand,
+	type SavingsNow,
+	saveSavingsNow,
+	today,
+} from "#/salary/storage";
 import { useErrorTiming, useSettled } from "#/salary/timing";
-import { PRIVACY_LINE } from "#/seo/brand";
+import { DEVICE, PRIVACY } from "#/salary/wording";
 import { DisplaySettings } from "#/site/DisplaySettings";
 import { SiteFooter } from "#/site/SiteFooter";
 import {
@@ -42,9 +54,6 @@ import {
 	STATES,
 	WORKING,
 } from "./wording";
-
-/** The most EPF retirement savings now the field takes: RM5,000,000.00 (#61). */
-const SAVINGS_MAX: Sen = 500_000_000;
 
 /** Conventional only until the Syariah option (#90). */
 const SAVINGS = "conventional" as const;
@@ -82,25 +91,48 @@ function chartPoints({ scenarios, tiers }: Projected): ProjectionPoint[] {
 	});
 }
 
-/** The saved Details, if they're whole and valid: storage can hold anything. */
-function savedDetails(): Details | null {
-	const loaded = load();
-	if (loaded.kind !== "saved") return null;
-	const { salary, age, status, children } = loaded.saved;
+/**
+ * The saved Details, if they're whole and valid (storage can hold anything), with the savings
+ * figure saved with them. With storage blocked, this tab's copy.
+ */
+function savedDetails(loaded: Loaded): {
+	details: Details;
+	savingsNow: SavingsNow | null;
+} | null {
+	if (loaded.kind === "empty" || loaded.saved === null) return null;
+	const { salary, age, status, children, savingsNow } = loaded.saved;
 	const input = { salary, age, status, children };
-	return isComplete(input) ? input : null;
+	return isComplete(input) ? { details: input, savingsNow } : null;
 }
 
 const okSavings = (value: Sen | null) =>
-	value === null || (value >= 0 && value <= SAVINGS_MAX);
+	value === null || (value >= 0 && value <= SAVINGS_NOW_MAX);
+
+const bandAt = (age: number): SavingsBand =>
+	age >= ALL_COUNTED_FROM_AGE ? "55-to-59" : "under-55";
+
+/** "Cleared from this device", which focus moves to after Clear. */
+const CLEARED_ID = "cleared";
 
 /**
  * Your map (spec #85, #88): EPF retirement savings at 60 from the saved Details and EPF retirement
- * savings now, next to EPF's Basic Savings, with one signal. The savings figure lives in this
- * screen only until it's remembered (#89).
+ * savings now, next to EPF's Basic Savings, with one signal. The savings figure is saved with the
+ * Details on this device (#89), and "Clear saved details" clears them all, as on Salary.
  */
 export function MapScreen() {
-	const [details] = useState(savedDetails);
+	const [loaded] = useState(load);
+	const [restored, setRestored] = useState(() => savedDetails(loaded));
+	const details = restored?.details ?? null;
+	const blocked = loaded.kind === "blocked";
+	const [cleared, setCleared] = useState(false);
+	// Clear is offered while there's a saved record, or this tab's copy of one (storage full). Never
+	// with storage blocked: there's nothing saved to clear, as on Salary.
+	const canClear = loaded.kind === "saved" && !cleared;
+
+	// Focus goes to "Cleared from this device" once it's on the page, as on Salary.
+	useEffect(() => {
+		if (cleared) document.getElementById(CLEARED_ID)?.focus();
+	}, [cleared]);
 	// The calendar year picks Basic Savings at 60 and names the year of turning 60.
 	const year = new Date().getFullYear();
 	return (
@@ -120,14 +152,39 @@ export function MapScreen() {
 					<h1 className="font-display text-title-lg">{PAGE.heading}</h1>
 					<p className="text-body text-content-secondary">{PAGE.intro}</p>
 				</div>
+				{cleared ? (
+					<div id={CLEARED_ID} tabIndex={-1} className="outline-none">
+						<InlineAlert tone="positive" title={DEVICE.cleared} />
+					</div>
+				) : null}
 				{details === null ? (
 					<EmptyState />
 				) : details.age >= RETIREMENT_AGE ? (
 					<SixtyOrOver from75={details.age >= EPF_STOPS_AT_AGE} />
 				) : (
-					<Projection details={details} year={year} />
+					<Projection
+						details={details}
+						savedSavings={restored?.savingsNow ?? null}
+						year={year}
+					/>
 				)}
-				<p className="text-small text-content-secondary">{PRIVACY_LINE}</p>
+				<div className="flex flex-col items-start gap-1 border-t border-line-neutral pt-(--gap-stack)">
+					<p className="text-small text-content-secondary">
+						{blocked ? PRIVACY.blocked : PRIVACY.saved}
+					</p>
+					{canClear ? (
+						<Button
+							variant="tertiary"
+							onPress={() => {
+								clear();
+								setRestored(null);
+								setCleared(true);
+							}}
+						>
+							{DEVICE.clear}
+						</Button>
+					) : null}
+				</div>
 			</main>
 			<SiteFooter />
 		</div>
@@ -166,17 +223,64 @@ function SixtyOrOver({ from75 }: { from75: boolean }) {
 }
 
 /** The field card, then the measure or the prompt for savings, then the working. */
-function Projection({ details, year }: { details: Details; year: number }) {
-	const [savings, setSavings] = useState<Sen | null>(null);
+function Projection({
+	details,
+	savedSavings,
+	year,
+}: {
+	details: Details;
+	/** The figure saved with the Details, if any (#89). */
+	savedSavings: SavingsNow | null;
+	year: number;
+}) {
+	const band = bandAt(details.age);
+	const [savings, setSavings] = useState<Sen | null>(
+		savedSavings?.amount ?? null,
+	);
 	const timing = useErrorTiming();
 	const settled = useSettled(savings);
 	// The projection follows the settled figure, and stays on the last one that was allowed.
-	const [shown, setShown] = useState<Sen | null>(null);
+	const [shown, setShown] = useState<Sen | null>(savedSavings?.amount ?? null);
 	if (okSavings(settled) && shown !== settled) setShown(settled);
+	// What's saved: the restored figure until the person edits it, then each allowed figure the
+	// field has held for the pause since the last keystroke, with today's date and age band. Until
+	// then, and for an over-limit figure, the last one stays with its own date and band (#61;
+	// CR89-1). Retyping the same amount and letting it settle confirms it: today's date.
+	const [edits, setEdits] = useState(0);
+	// An empty field settles at once in `useSettled`; counting keystrokes makes it wait too.
+	const held = useSettled(edits) === edits;
+	const [entry, setEntry] = useState<SavingsNow | null>(savedSavings);
+	if (edits > 0 && held && okSavings(savings)) {
+		const next: SavingsNow | null =
+			savings === null ? null : { amount: savings, band, enteredOn: today() };
+		const same =
+			next === null
+				? entry === null
+				: entry !== null &&
+					entry.amount === next.amount &&
+					entry.band === next.band &&
+					entry.enteredOn === next.enteredOn;
+		if (!same) setEntry(next);
+	}
+	const edited = edits > 0;
+	useEffect(() => {
+		if (edited) saveSavingsNow(entry);
+	}, [edited, entry]);
+
 	const overLimit = !okSavings(savings) && timing.timing !== "hidden";
 	const result = projection(details, shown, { savings: SAVINGS, year });
-	const from55 = details.age >= ALL_COUNTED_FROM_AGE;
+	const from55 = band === "55-to-59";
+	// Entered before 55 and the age is now 55 to 59: the note stays until the figure is edited.
+	const turned55 =
+		entry !== null && entry.band === "under-55" && band === "55-to-59";
 	const headingId = useId();
+	const enteredId = useId();
+	const turned55Id = useId();
+	// The help, then the date and the note: heard on tabbing into the field (QA89-4).
+	const describedBy =
+		[entry !== null && enteredId, turned55 && turned55Id]
+			.filter(Boolean)
+			.join(" ") || undefined;
 
 	const leave = () => timing.onLeave();
 	return (
@@ -190,9 +294,10 @@ function Projection({ details, year }: { details: Details; year: number }) {
 						label={FIELD.label(from55)}
 						description={FIELD.help(from55)}
 						value={savings}
-						maxValue={SAVINGS_MAX}
+						maxValue={SAVINGS_NOW_MAX}
 						onLiveChange={(value) => {
 							setSavings(value);
+							setEdits((n) => n + 1);
 							timing.onEdit();
 						}}
 						onBlur={leave}
@@ -201,8 +306,21 @@ function Projection({ details, year }: { details: Details; year: number }) {
 						}}
 						isInvalid={overLimit}
 						errorMessage={overLimit ? FIELD.overLimit : undefined}
+						aria-describedby={describedBy}
 						className="max-w-sm"
 					/>
+					{entry !== null ? (
+						<p id={enteredId} className="text-small text-content-secondary">
+							{FIELD.entered(entry.enteredOn, isStale(entry.enteredOn))}
+						</p>
+					) : null}
+					{turned55 ? (
+						<InlineAlert
+							id={turned55Id}
+							tone="neutral"
+							title={FIELD.turned55}
+						/>
+					) : null}
 				</Card>
 			</section>
 			{result.reason === null ? (

@@ -251,7 +251,7 @@ export function DetailsCard({
 					</p>
 					{privacy.canClear ? (
 						<Button variant="tertiary" onPress={privacy.onClear}>
-							Clear saved details
+							{DEVICE.clear}
 						</Button>
 					) : null}
 				</div>

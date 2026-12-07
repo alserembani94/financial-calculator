@@ -13,6 +13,20 @@ import {
 
 export const salaryStorageKey = "petawang-salary";
 
+/** The most EPF retirement savings now the field takes: RM5,000,000.00 (#61). */
+export const SAVINGS_NOW_MAX: Sen = 500_000_000;
+
+/** The age band a savings figure was entered for: its accounts change at 55 (#61). */
+export type SavingsBand = "under-55" | "55-to-59";
+
+/** EPF retirement savings now, as entered on Your map (#61, #89). */
+export interface SavingsNow {
+	amount: Sen;
+	band: SavingsBand;
+	/** The day it was entered, as an ISO date: "2026-12-07". */
+	enteredOn: string;
+}
+
 /** What's saved. The financial year isn't: a return visit opens on the latest (§6). */
 export interface Saved {
 	salary: Sen | null;
@@ -24,12 +38,42 @@ export interface Saved {
 	wifeDeduction: boolean;
 	/** The day it was last saved, as an ISO date: "2026-06-05". */
 	savedOn: string;
+	/** Kept with the Details; a record saved before #89 has none. */
+	savingsNow: SavingsNow | null;
 }
 
+/**
+ * What's saved. With storage blocked, `saved` is this tab's in-memory copy, so the Details reach
+ * Your map and back until the page is closed (#89; QA88-1).
+ */
 export type Loaded =
-	| { kind: "blocked" }
+	| { kind: "blocked"; saved: Saved | null }
 	| { kind: "empty" }
 	| { kind: "saved"; saved: Saved };
+
+/**
+ * This tab's copy of the last record the browser refused to save (storage blocked or full), kept
+ * in memory: what's entered still holds between screens until the page is closed. Null once a
+ * save succeeds, so nothing is held in memory while storage works. Never sent anywhere.
+ */
+let session: Saved | null = null;
+
+function savingsNowFrom(value: unknown): SavingsNow | null {
+	if (value === null || typeof value !== "object" || Array.isArray(value))
+		return null;
+	const { amount, band, enteredOn } = value as Record<string, unknown>;
+	const date = realPastDate(enteredOn);
+	if (
+		typeof amount !== "number" ||
+		!Number.isSafeInteger(amount) ||
+		amount < 0 ||
+		amount > SAVINGS_NOW_MAX ||
+		(band !== "under-55" && band !== "55-to-59") ||
+		date === null
+	)
+		return null;
+	return { amount, band, enteredOn: date };
+}
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -61,7 +105,8 @@ function storageWorks(): boolean {
  * the default. So a broken value costs one field, not the rest.
  */
 export function load(): Loaded {
-	if (!storageWorks()) return { kind: "blocked" };
+	if (!storageWorks()) return { kind: "blocked", saved: session };
+	if (session) return { kind: "saved", saved: session };
 	let raw: unknown;
 	try {
 		raw = JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null");
@@ -102,22 +147,40 @@ export function load(): Loaded {
 			zakat: bool(r.zakat, DEFAULT_OPTIONS.zakat),
 			wifeDeduction: bool(r.wifeDeduction, DEFAULT_OPTIONS.wifeDeduction),
 			savedOn: realPastDate(r.savedOn) ?? today(),
+			// All or nothing: an amount without its band or date can't be shown honestly.
+			savingsNow: savingsNowFrom(r.savingsNow),
 		},
 	};
 }
 
-/** Saves, quietly. Returns false when the browser refused. */
+/**
+ * Saves, quietly. Returns false when the browser refused; this tab's copy still holds it until
+ * the page is closed.
+ */
 export function save(saved: Saved): boolean {
 	try {
 		localStorage.setItem(salaryStorageKey, JSON.stringify(saved));
+		session = null;
 		return true;
 	} catch {
+		session = saved;
 		return false;
 	}
 }
 
+/**
+ * Saves EPF retirement savings now into the saved record, keeping the Details and their date as
+ * they are; `null` takes it out. Nothing is saved when there are no saved Details to keep it with.
+ */
+export function saveSavingsNow(savingsNow: SavingsNow | null) {
+	const loaded = load();
+	const saved = loaded.kind === "empty" ? null : loaded.saved;
+	if (saved) save({ ...saved, savingsNow });
+}
+
 /** Clears the Details and options only; the appearance and motion choices stay. */
 export function clear() {
+	session = null;
 	try {
 		localStorage.removeItem(salaryStorageKey);
 	} catch {
