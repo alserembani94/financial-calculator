@@ -333,3 +333,11 @@ export const EMPTY = {
 		"The sources are below.",
 	],
 };
+
+/** The breakdown's last card, under 60, which links to Your map (#88, W8 on #64). */
+export const SALARY_CARD = {
+	title: "What this adds up to by 60",
+	body: (intoEpf: Sen) =>
+		`${formatRinggit(intoEpf)} a month goes into EPF. Your map shows where your EPF retirement savings could be by 60, next to EPF's Basic Savings.`,
+	link: "See Your map",
+} as const;

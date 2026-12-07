@@ -350,6 +350,13 @@
 	--text-title-md-fit--line-height: 2rem;
 	--text-title-md-fit--letter-spacing: -0.01em;
 	--text-title-md-fit--font-weight: 600;
+	/* A measure's figure (MeasureCard): the title-md size, shrunk when its card is narrow (a 320px
+	   phone, 200% text) so the widest amount, "RM 50,000,000" (7.6em in Inter with tabular figures),
+	   still fits its line: never more than 12% of the card's width. Needs an inline-size container. */
+	--text-measure-fit: min(var(--text-title-md), 12cqi);
+	--text-measure-fit--line-height: 1.25;
+	--text-measure-fit--letter-spacing: -0.01em;
+	--text-measure-fit--font-weight: 600;
 	--text-title-sm: 1.125rem;
 	--text-title-sm--line-height: 1.625rem;
 	--text-title-sm--letter-spacing: -0.01em;

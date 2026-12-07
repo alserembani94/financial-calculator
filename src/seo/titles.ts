@@ -10,6 +10,7 @@ export const SITE_NAME = "Petawang";
 /** Each page's title without the site name (its `og:title`), by registry id. */
 export const OG_TITLES = {
 	salary: "Salary take-home calculator for Malaysia",
+	map: "Your map: EPF retirement savings at 60",
 	epf: "Employees Provident Fund (EPF) rates in Malaysia",
 	socso: "Social Security (SOCSO) rates in Malaysia",
 	eis: "Employment Insurance (EIS) rates in Malaysia",

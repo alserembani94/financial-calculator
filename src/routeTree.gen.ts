@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as EisRouteImport } from './routes/eis'
 import { Route as EpfRouteImport } from './routes/epf'
+import { Route as MapRouteImport } from './routes/map'
 import { Route as PcbRouteImport } from './routes/pcb'
 import { Route as SalaryRouteImport } from './routes/salary'
 import { Route as ShowcaseRouteRouteImport } from './routes/showcase/route'
@@ -37,6 +38,11 @@ const EisRoute = EisRouteImport.update({
 const EpfRoute = EpfRouteImport.update({
   id: '/epf',
   path: '/epf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MapRoute = MapRouteImport.update({
+  id: '/map',
+  path: '/map',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PcbRoute = PcbRouteImport.update({
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/eis': typeof EisRoute
   '/epf': typeof EpfRoute
+  '/map': typeof MapRoute
   '/pcb': typeof PcbRoute
   '/salary': typeof SalaryRoute
   '/socso': typeof SocsoRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/eis': typeof EisRoute
   '/epf': typeof EpfRoute
+  '/map': typeof MapRoute
   '/pcb': typeof PcbRoute
   '/salary': typeof SalaryRoute
   '/socso': typeof SocsoRoute
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/eis': typeof EisRoute
   '/epf': typeof EpfRoute
+  '/map': typeof MapRoute
   '/pcb': typeof PcbRoute
   '/salary': typeof SalaryRoute
   '/socso': typeof SocsoRoute
@@ -106,6 +115,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/eis'
     | '/epf'
+    | '/map'
     | '/pcb'
     | '/salary'
     | '/socso'
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/eis'
     | '/epf'
+    | '/map'
     | '/pcb'
     | '/salary'
     | '/socso'
@@ -127,6 +138,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/eis'
     | '/epf'
+    | '/map'
     | '/pcb'
     | '/salary'
     | '/socso'
@@ -139,6 +151,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   EisRoute: typeof EisRoute
   EpfRoute: typeof EpfRoute
+  MapRoute: typeof MapRoute
   PcbRoute: typeof PcbRoute
   SalaryRoute: typeof SalaryRoute
   SocsoRoute: typeof SocsoRoute
@@ -172,6 +185,13 @@ declare module '@tanstack/react-router' {
       path: '/epf'
       fullPath: '/epf'
       preLoaderRoute: typeof EpfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/map': {
+      id: '/map'
+      path: '/map'
+      fullPath: '/map'
+      preLoaderRoute: typeof MapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pcb': {
@@ -230,6 +250,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   EisRoute: EisRoute,
   EpfRoute: EpfRoute,
+  MapRoute: MapRoute,
   PcbRoute: PcbRoute,
   SalaryRoute: SalaryRoute,
   SocsoRoute: SocsoRoute,

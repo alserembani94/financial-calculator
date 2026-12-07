@@ -7,6 +7,7 @@ import {
 	type Year,
 	yearFacts,
 } from "#/breakdown";
+import { AGE_60 } from "#/breakdown/rules";
 import {
 	AmountRow,
 	AmountTable,
@@ -16,6 +17,7 @@ import {
 	ContourLines,
 	formatRinggit,
 	InlineAlert,
+	Link,
 	Radio,
 	RadioGroup,
 	ResultFigure,
@@ -34,6 +36,7 @@ import {
 	OPTIONS_TEXT,
 	pcbBasis,
 	percent,
+	SALARY_CARD,
 	socsoBasis,
 	TERMS,
 	takeHomeSecondLine,
@@ -57,6 +60,8 @@ export interface BreakdownViewProps {
 	/** Draw the contour lines in, once, when the breakdown first appears during a visit (§8). */
 	drawIn: boolean;
 	calendarYear: number;
+	/** The age the breakdown is for. Your map projects only before 60, so its card shows only then. */
+	age: number;
 }
 
 const term = (key: keyof typeof TERMS) => (
@@ -76,6 +81,7 @@ export function BreakdownView({
 	announceFirst,
 	drawIn,
 	calendarYear,
+	age,
 }: BreakdownViewProps) {
 	const [yearOpen, setYearOpen] = useState(false);
 	const { year } = options;
@@ -360,6 +366,19 @@ export function BreakdownView({
 						) : null}
 					</ul>
 				</Card>
+
+				{/* The way to Your map (#88, W8 on #64): the last card before the sources. */}
+				{age < AGE_60 ? (
+					<Card>
+						<h2 className="text-title-sm">{SALARY_CARD.title}</h2>
+						<p className="text-body">{SALARY_CARD.body(b.intoEpf)}</p>
+						<div>
+							<Link href="/map" className="min-h-11 items-center">
+								{SALARY_CARD.link}
+							</Link>
+						</div>
+					</Card>
+				) : null}
 			</div>
 
 			<SourcesSection year={year} zakat={z !== undefined} />

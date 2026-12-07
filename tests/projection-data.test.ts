@@ -207,4 +207,14 @@ describe("what the projection reads from them", () => {
 		expect(ADEQUATE_AT_60).toBe(rm(650_000));
 		expect(ENHANCED_AT_60).toBe(rm(1_300_000));
 	});
+
+	it("every tier at 60 is a whole RM1,000, so Your map's rounding never shows an amount at or above Basic Savings below it (CR87-4)", () => {
+		const tiers = [
+			...Object.values(BASIC_SAVINGS_AT_60),
+			ADEQUATE_AT_60,
+			ENHANCED_AT_60,
+		];
+		expect(tiers).toHaveLength(7);
+		for (const amount of tiers) expect((amount ?? 1) % rm(1_000)).toBe(0);
+	});
 });

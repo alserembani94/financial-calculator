@@ -73,6 +73,8 @@ export interface PageEntry {
 	robots?: "noindex";
 	/** The date the page's rules or text last changed (YYYY-MM-DD), never the build date. */
 	dateModified?: string;
+	/** More for the page's `llms.txt` line, after its description: the sources it rests on. */
+	llms?: string;
 }
 
 /** A JSON-LD document: plain data, serialised by the build. */
@@ -163,6 +165,62 @@ function salaryJsonLd(description: string, who: Who | null): JsonLd {
 				isPartOf: { "@id": WEBSITE_ID },
 			},
 		],
+	};
+}
+
+const MAP_PATH = "/map";
+
+/**
+ * The day Your map's data or text last changed (#68): the projection data files' last check
+ * (docs/research/data, `checkedOn`) and the page's first release. Its `dateModified`; a test
+ * fails when a data file is checked later than this.
+ */
+const MAP_UPDATED = "2026-12-07";
+
+/** Your map's graph (#68): the site, and the projection as a `WebApplication` like Salary's. */
+function mapJsonLd(description: string, who: Who | null): JsonLd {
+	const url = absolute(MAP_PATH);
+	return {
+		"@context": "https://schema.org",
+		"@graph": [
+			...siteNodes(who),
+			{
+				"@type": "WebApplication",
+				"@id": `${url}#app`,
+				name: "Petawang EPF retirement savings projection",
+				url,
+				description,
+				applicationCategory: "FinanceApplication",
+				operatingSystem: "Any",
+				browserRequirements: "Requires JavaScript.",
+				isAccessibleForFree: true,
+				inLanguage: LANGUAGE,
+				isPartOf: { "@id": WEBSITE_ID },
+			},
+		],
+	};
+}
+
+/** Your map's entry (#68). Indexed: the empty state explains the page, and nothing personal is sent. */
+function mapEntry(year: number, who: Who | null): PageEntry {
+	const description =
+		"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings. Three dividend scenarios, every assumption shown.";
+	return {
+		id: "map",
+		path: MAP_PATH,
+		file: "map.html",
+		title: pageTitle("map"),
+		description,
+		og: {
+			title: OG_TITLES.map,
+			name: "Your map",
+			line: "Your EPF savings by 60, next to EPF's own benchmark.",
+			rules: `Using ${year} rules.`,
+			alt: `Petawang: Your map. Your EPF retirement savings by 60, next to EPF's own benchmark, using ${year} rules.`,
+		},
+		jsonLd: mapJsonLd(description, who),
+		dateModified: MAP_UPDATED,
+		llms: "Sources: EPF's dividend record, EPF's Retirement Income Adequacy figures and DOSM's consumer price index.",
 	};
 }
 
@@ -379,6 +437,7 @@ export function pagesFor(
 			},
 			jsonLd: salaryJsonLd(salaryDescription, who),
 		},
+		mapEntry(year, who),
 		...SCHEMES.map((scheme) => educationEntry(scheme, year, who)),
 		aboutEntry(who),
 		{

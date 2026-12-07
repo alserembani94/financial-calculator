@@ -631,7 +631,7 @@ test("year and options from the breakdown: 2025 hides SKBBK, and switching back 
 	).not.toBeChecked();
 });
 
-test.describe("the education pages (#38), /about (#39) and the empty /salary (#36)", () => {
+test.describe("the education pages (#38), /about (#39), the empty /salary (#36) and the empty /map (#88)", () => {
 	const PATHS = [
 		"/epf",
 		"/socso",
@@ -639,10 +639,13 @@ test.describe("the education pages (#38), /about (#39) and the empty /salary (#3
 		"/pcb",
 		"/about",
 		"/salary",
+		"/map",
 	] as const;
-	/** The years a page switches through: /about and the empty /salary have no year switch. */
+	/** The years a page switches through: /about and the empty /salary and /map have no year switch. */
 	const yearsOf = (path: string) =>
-		path === "/about" || path === "/salary" ? [undefined] : ["2025", "2026"];
+		path === "/about" || path === "/salary" || path === "/map"
+			? [undefined]
+			: ["2025", "2026"];
 	const AXE = readFileSync(
 		join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
 		"utf8",
@@ -735,7 +738,8 @@ test.describe("the education pages (#38), /about (#39) and the empty /salary (#3
 					// the Salary link, the licence, five footer links and the header's Change display.
 					// /about has more: three sources, three in the text, five pages, the footer.
 					// The empty /salary: salary, age, four statuses, three sources, the footer.
-					expect(stops, key).toBeGreaterThanOrEqual(11);
+					// The empty /map: the back link, Add your salary, the footer and Change display.
+					expect(stops, key).toBeGreaterThanOrEqual(path === "/map" ? 8 : 11);
 					expect(problems, key).toEqual([]);
 				}
 				expect(await smallTargets(page), `${width}`).toEqual([]);
@@ -790,4 +794,76 @@ test.describe("the education pages (#38), /about (#39) and the empty /salary (#3
 				expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
 		});
 	}
+});
+
+test.describe("the filled /map (#88): the measure and its working", () => {
+	const AXE = readFileSync(
+		join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
+		"utf8",
+	);
+	/** /map at 30 on RM100,000 with RM5,000,000 entered, the largest figures, the working open. */
+	async function filled(page: Page, width: number, textSize = 100) {
+		await page.setViewportSize({ width, height: 740 });
+		await setTextSize(page, textSize);
+		await page.addInitScript(
+			([key, value]) => localStorage.setItem(key, value),
+			[SALARY_KEY, saved({ salary: 10000000, age: 30 })],
+		);
+		await page.goto("/map");
+		await page
+			.getByRole("textbox", { name: "Akaun Persaraan now" })
+			.fill("5000000");
+		await page.getByText(/^About RM/).waitFor();
+		await page.getByRole("button", { name: "How this is worked out" }).click();
+		await page.getByText(/^Each year's contributions/).waitFor();
+	}
+
+	test("axe finds nothing, in light and dark", async ({ browser }) => {
+		for (const theme of ["light", "dark"] as const) {
+			const context = await browser.newContext({ bypassCSP: true });
+			const page = await context.newPage();
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await filled(page, 375);
+			await page.addScriptTag({ content: AXE });
+			await page.mouse.move(0, 0);
+			await page.waitForFunction(() =>
+				document.getAnimations().every((a) => a.playState !== "running"),
+			);
+			const violations = await page.evaluate(async () => {
+				const result = await (
+					window as unknown as {
+						axe: {
+							run: (options: object) => Promise<{
+								violations: { id: string; nodes: unknown[] }[];
+							}>;
+						};
+					}
+				).axe.run({
+					runOnly: {
+						type: "tag",
+						values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+					},
+				});
+				return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
+			});
+			expect(violations, theme).toEqual([]);
+			await context.close();
+		}
+	});
+
+	test("nothing scrolls sideways at 320px, or with 200% text at 320px and 375px, with the largest figures", async ({
+		page,
+	}) => {
+		for (const [width, textSize] of [
+			[320, 100],
+			[320, 200],
+			[375, 200],
+		]) {
+			await filled(page, width, textSize);
+			expect(await sideways(page), `${width}px ${textSize}%`).toBe(0);
+		}
+	});
 });

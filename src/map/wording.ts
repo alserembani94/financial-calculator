@@ -1,0 +1,132 @@
+// Your map's words (#88): "What does the projection say?" (#64, W1-W8) and the field's label, help
+// and error from "How is EPF retirement savings now asked for, saved and cleared?" (#61). The
+// projection returns figures and codes only; this file turns them into the lines people read.
+// Every string is whole, for translation, and checked against docs/brand.md.
+
+import { formatRinggit, type Sen, type SignalTone } from "#/design-system";
+import type { BasicSavings, Savings, Side } from "#/projection";
+
+/** The page's top (W8). */
+export const PAGE = {
+	back: "Back to your salary",
+	heading: "Your map",
+	intro:
+		"Each measure next to a published benchmark, with its own signal. Nothing is added up into a score.",
+} as const;
+
+/**
+ * The field card (#63) and the field (#61): its label and help change at 55, when the accounts
+ * do. `from55` is whether the age is 55 or more.
+ */
+export const FIELD = {
+	heading: "Your EPF retirement savings",
+	label: (from55: boolean) =>
+		from55 ? "Akaun 55 and Akaun Emas now" : "Akaun Persaraan now",
+	help: (from55: boolean) =>
+		from55 ? "Add the two together." : "Shown in the KWSP app and i-Akaun.",
+	overLimit: "Enter an amount up to RM5,000,000",
+} as const;
+
+/** The measure card's title (W2). */
+export const MEASURE_TITLE = "EPF retirement savings at 60";
+
+/** Whole ringgit, as "RM 691,000": the projected amounts (already rounded) and Basic Savings. */
+const wholeRinggit = (sen: Sen) => formatRinggit(sen, { whole: true });
+
+/** W2: the figure, from the low to the high scenario, already rounded. */
+export const figure = (low: Sen, high: Sen) =>
+	`About ${wholeRinggit(low)} to ${wholeRinggit(high)}`;
+
+/** W2: the condition under the figure, with the year the person turns 60. */
+export const condition = (yearAt60: number) =>
+	`If your salary keeps today's buying power and EPF's rules stay as they are. In today's ringgit, in ${yearAt60}.`;
+
+/** W3: the one signal, by the side the projection returns. */
+export const SIGNAL: Record<Side, { tone: SignalTone; label: string }> = {
+	"above-all": {
+		tone: "clear",
+		label: "Above EPF's Basic Savings at 60 in all three scenarios",
+	},
+	"below-all": {
+		tone: "concern",
+		label: "Below EPF's Basic Savings at 60 in all three scenarios",
+	},
+	depends: {
+		tone: "none",
+		label: "Above or below EPF's Basic Savings at 60, depending on dividends",
+	},
+};
+
+/**
+ * W3: the Basic Savings line, always under the signal. `last` is EPF's last published figure (2030
+ * in the release). In the last published year there's nothing left to rise to; after it, the
+ * figure is EPF's latest published one and says so (#70).
+ */
+export function basicSavingsLine(basic: BasicSavings, last: BasicSavings) {
+	const amount = wholeRinggit(basic.amount);
+	if (basic.latestPublished)
+		return `EPF sets Basic Savings as the amount for a basic retirement: ${amount} at 60, EPF's latest published figure, for ${basic.year}.`;
+	if (basic.year >= last.year)
+		return `EPF sets Basic Savings as the amount for a basic retirement: ${amount} at 60 in ${basic.year}.`;
+	return `EPF sets Basic Savings as the amount for a basic retirement: ${amount} at 60 in ${basic.year}, rising to ${wholeRinggit(last.amount)} by ${last.year}.`;
+}
+
+/** W5: brand.md's standard line next to a projection, always visible. */
+export const ESTIMATE =
+	"This is an estimate, not a prediction. It uses the assumptions shown, and real results will differ.";
+
+/** A rate in basis points as a percentage with two decimals: 520 is "5.20%". */
+const twoDecimals = (bp: number) => `${(bp / 100).toFixed(2)}%`;
+/** A rate in basis points to one decimal: 177 is "1.8%". */
+const oneDecimal = (bp: number) => `${(Math.round(bp / 10) / 10).toFixed(1)}%`;
+
+/** W6: "How this is worked out", folded. */
+export const WORKING = {
+	heading: "How this is worked out",
+	salary: (salary: Sen) =>
+		`Your salary stays at ${formatRinggit(salary)} a month in today's ringgit, rising with prices until 60.`,
+	rules: (rulesYear: number) =>
+		`EPF's ${rulesYear} contribution rates for every year.`,
+	accounts:
+		"Until 55, 75% of contributions go to Akaun Persaraan. From 55, all of them go to Akaun Emas. Akaun Sejahtera and Akaun Fleksibel aren't counted.",
+	dividends: (
+		rates: { low: number; median: number; high: number },
+		savings: Savings,
+		years: { from: number; to: number },
+	) => {
+		const [low, median, high] = [rates.low, rates.median, rates.high].map(
+			twoDecimals,
+		);
+		return savings === "syariah"
+			? `Dividends of ${low}, ${median} and ${high}: the lowest, median and highest EPF declared for Syariah savings from ${years.from} to ${years.to}. Past dividends don't promise future ones.`
+			: `Dividends of ${low}, ${median} and ${high}: the lowest, median and highest EPF declared for conventional savings from ${years.from} to ${years.to}. Past dividends don't promise future ones.`;
+	},
+	halfYear: "Each year's contributions earn half a year's dividend.",
+	prices: (inflation: number, years: { from: number; to: number }) =>
+		`Prices rise ${oneDecimal(inflation)} a year, the average of DOSM's consumer price index from ${years.from} to ${years.to}. Today's ringgit takes that rise out.`,
+	sources: {
+		dividends: (years: { from: number; to: number }) =>
+			`Dividend rates, ${years.from} to ${years.to}`,
+		basicSavings: (year: number) => `Retirement Income Adequacy, ${year}`,
+		prices: (years: { from: number; to: number }) =>
+			`Consumer Price Index, ${years.from} to ${years.to}`,
+	},
+} as const;
+
+/** W7: the states that replace the measure card. */
+export const STATES = {
+	noSavings: (from55: boolean) =>
+		from55
+			? "Add your Akaun 55 and Akaun Emas above to see where your EPF retirement savings could be by 60."
+			: "Add your Akaun Persaraan above to see where your EPF retirement savings could be by 60.",
+	/** `from75` is whether the age is 75 or more, when no EPF is paid at all. */
+	sixtyOrOver: (from75: boolean) =>
+		from75
+			? "No projection from 60: EPF's tiers are measured at 60. From 75 no EPF is paid."
+			: "No projection from 60: EPF's tiers are measured at 60. From 60 you pay no EPF and your employer pays 4%.",
+	empty: {
+		title: "Your map starts from your salary",
+		body: "Add your salary and age, and Your map shows where your EPF retirement savings could be by 60, next to EPF's Basic Savings.",
+		link: "Add your salary",
+	},
+} as const;

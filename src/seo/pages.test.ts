@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LATEST_YEAR } from "#/breakdown";
+import { DATA_SOURCES } from "#/projection";
 import {
 	canonical,
 	cardFor,
@@ -222,6 +223,83 @@ describe("the Salary entry", () => {
 					name: "Petawang salary take-home calculator",
 					url: `${ORIGIN}/salary`,
 					description: salary.description,
+					applicationCategory: "FinanceApplication",
+					operatingSystem: "Any",
+					browserRequirements: "Requires JavaScript.",
+					isAccessibleForFree: true,
+					inLanguage: "en-MY",
+					isPartOf: { "@id": `${ORIGIN}/#website` },
+				},
+			],
+		});
+	});
+});
+
+describe("the Your map entry (#68)", () => {
+	const map = pagesFor(2026).find((e) => e.id === "map") as PageEntry;
+
+	it("holds #68's strings, its card, its llms.txt sources and the day its data last changed", () => {
+		expect(map).toMatchObject({
+			path: "/map",
+			file: "map.html",
+			title: "Your map: EPF retirement savings at 60 · Petawang",
+			description:
+				"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings. Three dividend scenarios, every assumption shown.",
+			og: {
+				title: "Your map: EPF retirement savings at 60",
+				name: "Your map",
+				line: "Your EPF savings by 60, next to EPF's own benchmark.",
+				rules: "Using 2026 rules.",
+				alt: "Petawang: Your map. Your EPF retirement savings by 60, next to EPF's own benchmark, using 2026 rules.",
+			},
+			llms: "Sources: EPF's dividend record, EPF's Retirement Income Adequacy figures and DOSM's consumer price index.",
+			dateModified: "2026-12-07",
+		});
+		// Indexed: the empty state explains the page, and nothing personal is in the shell.
+		expect(map.robots).toBeUndefined();
+		expect(canonical(map)).toBe(`${ORIGIN}/map`);
+		expect(cardFor(map)).toEqual({
+			name: map.og.name,
+			line: map.og.line,
+			rules: map.og.rules,
+			alt: map.og.alt,
+		});
+	});
+
+	it("is dated no earlier than its data files' last check, so a refreshed file moves the sitemap's lastmod (#68 §6)", () => {
+		const checked = Object.values(DATA_SOURCES)
+			.map((source) => source.checkedOn)
+			.sort();
+		expect(checked).toHaveLength(3);
+		expect((map.dateModified ?? "") >= (checked.at(-1) as string)).toBe(true);
+	});
+
+	it("follows the year in its card and nowhere else", () => {
+		const later = pagesFor(2031).find((e) => e.id === "map") as PageEntry;
+		expect(later.og.rules).toBe("Using 2031 rules.");
+		expect(later.og.alt).toContain("using 2031 rules.");
+		expect(later.description).toBe(map.description);
+	});
+
+	it("is a WebApplication shaped like Salary's, in the site graph", () => {
+		expect(map.jsonLd).toEqual({
+			"@context": "https://schema.org",
+			"@graph": [
+				{
+					"@type": "WebSite",
+					"@id": `${ORIGIN}/#website`,
+					url: `${ORIGIN}/`,
+					name: "Petawang",
+					inLanguage: "en-MY",
+					publisher: { "@id": `${ORIGIN}/about#publisher` },
+				},
+				publisherNode(),
+				{
+					"@type": "WebApplication",
+					"@id": `${ORIGIN}/map#app`,
+					name: "Petawang EPF retirement savings projection",
+					url: `${ORIGIN}/map`,
+					description: map.description,
 					applicationCategory: "FinanceApplication",
 					operatingSystem: "Any",
 					browserRequirements: "Requires JavaScript.",

@@ -727,6 +727,7 @@ describe("/llms.txt", () => {
 		];
 		expect(links.map((m) => m[2])).toEqual([
 			`${ORIGIN}/salary`,
+			`${ORIGIN}/map`,
 			...["epf", "socso", "eis", "pcb", "about"].map((id) => `${ORIGIN}/${id}`),
 			`${ORIGIN}/rules.json`,
 			`${ORIGIN}/rules.schema.json`,
@@ -736,10 +737,16 @@ describe("/llms.txt", () => {
 			`${ORIGIN}/salary`,
 			salary.description,
 		]);
+		// Your map (#68): its description, then the sources it rests on.
+		expect(links[1].slice(1)).toEqual([
+			"Your map: EPF retirement savings at 60",
+			`${ORIGIN}/map`,
+			"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings. Three dividend scenarios, every assumption shown. Sources: EPF's dividend record, EPF's Retirement Income Adequacy figures and DOSM's consumer price index.",
+		]);
 		// The education pages (#38) and the About page (#39), each with its own title and description.
 		for (const [i, id] of ["epf", "socso", "eis", "pcb", "about"].entries()) {
 			const entry = PAGES.find((p) => p.id === id) as PageEntry;
-			expect(links[i + 1].slice(1)).toEqual([
+			expect(links[i + 2].slice(1)).toEqual([
 				entry.og.title,
 				`${ORIGIN}/${id}`,
 				entry.description,

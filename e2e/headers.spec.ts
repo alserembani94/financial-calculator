@@ -431,6 +431,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			"/eis",
 			"/pcb",
 			"/about",
+			"/map",
 			"/preferences.js",
 			"/robots.txt",
 			"/sitemap.xml",
@@ -524,7 +525,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			(p) => `${ORIGIN}${p.path}`,
 		);
 		expect(indexable).toEqual(
-			["salary", "epf", "socso", "eis", "pcb", "about"].map(
+			["salary", "map", "epf", "socso", "eis", "pcb", "about"].map(
 				(p) => `${ORIGIN}/${p}`,
 			),
 		);
@@ -742,6 +743,45 @@ test.describe("served by the Worker (wrangler dev)", () => {
 				(n: { "@id"?: string }) => n["@id"] === `${ORIGIN}/about#publisher`,
 			),
 		).toEqual(publisherNode());
+	});
+
+	test("/map answers 200, and its raw HTML, with no JavaScript run, holds its own tags and WebApplication JSON-LD, and nothing personal (#68)", async () => {
+		const page = PAGES.find((p) => p.id === "map") as PageEntry;
+		const res = await get("/map", navigate);
+		expect(res.status).toBe(200);
+		expect(res.headers.get("cache-control")).toBe("no-cache");
+		expect(security(res)).toEqual(EXPECTED);
+		const html = await res.text();
+		const one = (pattern: RegExp) => {
+			const found = [...html.matchAll(new RegExp(pattern, "g"))];
+			expect(found, String(pattern)).toHaveLength(1);
+			return found[0][1];
+		};
+		const meta = (key: string) =>
+			one(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`));
+		expect(one(/<title>([^<]*)<\/title>/)).toBe(
+			"Your map: EPF retirement savings at 60 · Petawang",
+		);
+		expect(meta("description")).toBe(page.description);
+		expect(one(/<link rel="canonical" href="([^"]*)"/)).toBe(`${ORIGIN}/map`);
+		expect(meta("og:image")).toMatch(
+			new RegExp(`^${ORIGIN}/og/map\\.[0-9a-f]{8}\\.png$`),
+		);
+		expect(meta("og:image:alt")).toBe(page.og.alt);
+		// Indexed (#68).
+		expect(html).not.toContain('name="robots"');
+		const ld = JSON.parse(
+			one(/<script type="application\/ld\+json">(.*?)<\/script>/s),
+		);
+		expect(ld).toEqual(page.jsonLd);
+		// The shell is the same for everyone: no figure, nothing anyone entered.
+		expect(html).not.toMatch(/About RM|Akaun Persaraan/);
+		const sitemap = await (await get("/sitemap.xml", {})).text();
+		expect(sitemap).toContain(
+			`<loc>${ORIGIN}/map</loc>\n    <lastmod>${page.dateModified}</lastmod>`,
+		);
+		const llms = await (await get("/llms.txt", {})).text();
+		expect(llms).toContain(`- [${page.og.title}](${ORIGIN}/map): `);
 	});
 
 	test("/salary.html and /salary/ redirect to /salary, so there is one copy", async () => {

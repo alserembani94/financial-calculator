@@ -392,6 +392,27 @@ function MapPatterns() {
 					}
 				/>
 				<MeasureCard
+					title="EPF retirement savings at 60"
+					value="About RM 691,000 to RM 952,000"
+					context="A projection: its range as the value, its condition as the context, and its lines as children."
+					signal={{
+						tone: "none",
+						label:
+							"Above or below EPF's Basic Savings at 60, depending on dividends",
+					}}
+					source={
+						<SourceNote
+							publisher="EPF"
+							title="Retirement Income Adequacy, 2026"
+							checkedOn="2026-11-05"
+						/>
+					}
+				>
+					<p className="text-small text-content-secondary">
+						The benchmark's line, and the estimate line, go under the signal.
+					</p>
+				</MeasureCard>
+				<MeasureCard
 					title="Take-home pay"
 					value="RM 4,268.20"
 					context="A month, after EPF, SOCSO, EIS and PCB"
