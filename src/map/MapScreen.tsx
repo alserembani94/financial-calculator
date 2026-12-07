@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useId, useState } from "react";
 import { type Details, isComplete } from "#/breakdown";
+import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
 import {
 	Card,
 	Disclosure,
@@ -14,11 +15,12 @@ import {
 } from "#/design-system";
 import {
 	ALL_COUNTED_FROM_AGE,
+	DATA_SOURCES,
+	LAST_PUBLISHED_BASIC_SAVINGS,
 	type Projected,
 	projection,
 	RETIREMENT_AGE,
 } from "#/projection";
-import { DATA_SOURCES, LAST_PUBLISHED_BASIC_SAVINGS } from "#/projection/data";
 import { load } from "#/salary/storage";
 import { useErrorTiming, useSettled } from "#/salary/timing";
 import { PRIVACY_LINE } from "#/seo/brand";
@@ -38,7 +40,7 @@ import {
 } from "./wording";
 
 /** The most EPF retirement savings now the field takes: RM5,000,000.00 (#61). */
-export const SAVINGS_MAX: Sen = 500_000_000;
+const SAVINGS_MAX: Sen = 500_000_000;
 
 /** Conventional only until the Syariah option (#90). */
 const SAVINGS = "conventional" as const;
@@ -48,15 +50,14 @@ const ROUND_TO: Sen = 100_000;
 /**
  * A projected amount as shown (W1): to the nearest RM1,000, halves up, but never across Basic
  * Savings at 60, since the signal is worked out on the exact amount (CR87-4). An amount below
- * Basic Savings that would round up to it or past it is shown rounded down instead, and one at or
- * above it that would round below it, rounded up, so the figure and the signal always agree.
+ * Basic Savings that would round up to it or past it is shown rounded down instead, so the figure
+ * and the signal always agree. Basic Savings is a whole RM1,000 (a data test checks), so an amount
+ * at or above it never rounds below it.
  */
-export function shownAmount(amount: Sen, basic: Sen): Sen {
+function shownAmount(amount: Sen, basic: Sen): Sen {
 	const nearest = Math.floor((amount + ROUND_TO / 2) / ROUND_TO) * ROUND_TO;
 	if (amount < basic && nearest >= basic)
 		return Math.floor(amount / ROUND_TO) * ROUND_TO;
-	if (amount >= basic && nearest < basic)
-		return Math.ceil(amount / ROUND_TO) * ROUND_TO;
 	return nearest;
 }
 
@@ -101,7 +102,7 @@ export function MapScreen() {
 				{details === null ? (
 					<EmptyState />
 				) : details.age >= RETIREMENT_AGE ? (
-					<SixtyOrOver />
+					<SixtyOrOver from75={details.age >= EPF_STOPS_AT_AGE} />
 				) : (
 					<Projection details={details} year={year} />
 				)}
@@ -127,7 +128,7 @@ function EmptyState() {
 	);
 }
 
-function SixtyOrOver() {
+function SixtyOrOver({ from75 }: { from75: boolean }) {
 	const headingId = useId();
 	return (
 		<section aria-labelledby={headingId}>
@@ -135,7 +136,9 @@ function SixtyOrOver() {
 				<h2 id={headingId} className="text-title-sm">
 					{MEASURE_TITLE}
 				</h2>
-				<p className="text-body text-content-secondary">{STATES.sixtyOrOver}</p>
+				<p className="text-body text-content-secondary">
+					{STATES.sixtyOrOver(from75)}
+				</p>
 			</Card>
 		</section>
 	);
@@ -148,18 +151,18 @@ function Projection({ details, year }: { details: Details; year: number }) {
 	const settled = useSettled(savings);
 	// The projection follows the settled figure, and stays on the last one that was allowed.
 	const [shown, setShown] = useState<Sen | null>(null);
-	if (okSavings(settled) && okSavings(savings) && shown !== settled)
-		setShown(settled);
+	if (okSavings(settled) && shown !== settled) setShown(settled);
 	const overLimit = !okSavings(savings) && timing.timing !== "hidden";
 	const result = projection(details, shown, { savings: SAVINGS, year });
 	const from55 = details.age >= ALL_COUNTED_FROM_AGE;
+	const headingId = useId();
 
 	const leave = () => timing.onLeave();
 	return (
 		<>
-			<section aria-labelledby="savings-heading">
+			<section aria-labelledby={headingId}>
 				<Card>
-					<h2 id="savings-heading" className="text-title-sm">
+					<h2 id={headingId} className="text-title-sm">
 						{FIELD.heading}
 					</h2>
 					<MoneyField
@@ -183,7 +186,10 @@ function Projection({ details, year }: { details: Details; year: number }) {
 			</section>
 			{result.reason === null ? (
 				<>
-					<Measure result={result} year={year} age={details.age} />
+					<Measure
+						result={result}
+						yearAt60={year + (RETIREMENT_AGE - details.age)}
+					/>
 					<Working result={result} salary={details.salary} />
 				</>
 			) : (
@@ -197,19 +203,34 @@ function Projection({ details, year }: { details: Details; year: number }) {
 	);
 }
 
+/** A source note for one of the projection's data files. */
+function DataSourceNote({
+	file,
+	title,
+}: {
+	file: keyof typeof DATA_SOURCES;
+	title: string;
+}) {
+	const { publisher, checkedOn, href } = DATA_SOURCES[file];
+	return (
+		<SourceNote
+			publisher={publisher}
+			title={title}
+			checkedOn={checkedOn}
+			href={href}
+		/>
+	);
+}
+
 function Measure({
 	result,
-	year,
-	age,
+	yearAt60,
 }: {
 	result: Projected;
-	year: number;
-	age: number;
+	yearAt60: number;
 }) {
 	const { scenarios, tiers, side } = result;
 	const basic = tiers.basic.amount;
-	const signal = SIGNAL[side];
-	const adequacy = DATA_SOURCES.basicSavings;
 	return (
 		<section aria-label={MEASURE_TITLE}>
 			<MeasureCard
@@ -219,14 +240,12 @@ function Measure({
 					shownAmount(scenarios.low.todaysMoney, basic),
 					shownAmount(scenarios.high.todaysMoney, basic),
 				)}
-				context={condition(year + (RETIREMENT_AGE - age))}
-				signal={signal}
+				context={condition(yearAt60)}
+				signal={SIGNAL[side]}
 				source={
-					<SourceNote
-						publisher={adequacy.publisher}
-						title={WORKING.sources.adequacy(tiers.basic.year)}
-						checkedOn={adequacy.checkedOn}
-						href={adequacy.href}
+					<DataSourceNote
+						file="basicSavings"
+						title={WORKING.sources.basicSavings(tiers.basic.year)}
 					/>
 				}
 			>
@@ -240,8 +259,13 @@ function Measure({
 }
 
 function Working({ result, salary }: { result: Projected; salary: Sen }) {
-	const { dividends, basicSavings, prices } = DATA_SOURCES;
+	const { dividends, prices } = DATA_SOURCES;
 	const { scenarios } = result;
+	const notes = [
+		["dividends", WORKING.sources.dividends(dividends.coversYears)],
+		["basicSavings", WORKING.sources.basicSavings(result.tiers.basic.year)],
+		["prices", WORKING.sources.prices(prices.coversYears)],
+	] as const;
 	return (
 		<Disclosure title={WORKING.heading} level={2}>
 			<div className="flex flex-col gap-4">
@@ -264,24 +288,9 @@ function Working({ result, salary }: { result: Projected; salary: Sen }) {
 					<li>{WORKING.prices(result.inflation, prices.coversYears)}</li>
 				</ul>
 				<div className="flex flex-col gap-2">
-					<SourceNote
-						publisher={dividends.publisher}
-						title={WORKING.sources.dividends(dividends.coversYears)}
-						checkedOn={dividends.checkedOn}
-						href={dividends.href}
-					/>
-					<SourceNote
-						publisher={basicSavings.publisher}
-						title={WORKING.sources.adequacy(result.tiers.basic.year)}
-						checkedOn={basicSavings.checkedOn}
-						href={basicSavings.href}
-					/>
-					<SourceNote
-						publisher={prices.publisher}
-						title={WORKING.sources.prices(prices.coversYears)}
-						checkedOn={prices.checkedOn}
-						href={prices.href}
-					/>
+					{notes.map(([file, title]) => (
+						<DataSourceNote key={file} file={file} title={title} />
+					))}
 				</div>
 			</div>
 		</Disclosure>

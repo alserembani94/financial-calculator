@@ -172,7 +172,8 @@ const MAP_PATH = "/map";
 
 /**
  * The day Your map's data or text last changed (#68): the projection data files' last check
- * (docs/research/data, `checkedOn`) and the page's first release. Its `dateModified`.
+ * (docs/research/data, `checkedOn`) and the page's first release. Its `dateModified`; a test
+ * fails when a data file is checked later than this.
  */
 const MAP_UPDATED = "2026-12-07";
 

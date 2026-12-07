@@ -291,6 +291,7 @@ export function SalaryScreen() {
 							announceFirst={firstAppearance}
 							drawIn={firstAppearance}
 							calendarYear={new Date().getFullYear()}
+							age={s.shown.age}
 						/>
 					) : (
 						<>

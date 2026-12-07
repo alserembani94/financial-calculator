@@ -309,6 +309,15 @@ describe("Your map: Basic Savings follows the calendar year", () => {
 		).toBeInTheDocument();
 		expect(within(card).getByText(line)).toBeInTheDocument();
 		expect(within(card).getByText(new RegExp(source))).toBeInTheDocument();
+		// The folded working's note names the same year.
+		await openWorking();
+		const button = screen.getByRole("button", {
+			name: "How this is worked out",
+		});
+		const panel = document.getElementById(
+			button.getAttribute("aria-controls") as string,
+		) as HTMLElement;
+		expect(within(panel).getByText(new RegExp(source))).toBeInTheDocument();
 	});
 });
 
@@ -360,6 +369,21 @@ describe("Your map: how this is worked out", () => {
 	});
 });
 
+describe("Your map: how this is worked out, with a salary in sen", () => {
+	it("states the salary to the sen: RM 5,000.50", async () => {
+		saved({ salary: 500050 });
+		await visit("/map");
+		await enter("Akaun Persaraan now", "45000");
+		await openWorking();
+		expect(
+			screen.getByText(
+				"Your salary stays at RM 5,000.50 a month in today's ringgit, rising with prices until 60.",
+				{ normalizer: norm },
+			),
+		).toBeInTheDocument();
+	});
+});
+
 describe("Your map: the field and its states", () => {
 	it("under 55: asks for Akaun Persaraan, with a prompt in place of the measure until it's entered", async () => {
 		saved({ age: 54 });
@@ -370,7 +394,12 @@ describe("Your map: the field and its states", () => {
 				name: "Your EPF retirement savings",
 			}),
 		).toBeInTheDocument();
-		const box = field("Akaun Persaraan now");
+		const section = screen.getByRole("region", {
+			name: "Your EPF retirement savings",
+		});
+		const box = within(section).getByRole("textbox", {
+			name: "Akaun Persaraan now",
+		});
 		expect(box).toHaveAccessibleDescription(
 			"Shown in the KWSP app and i-Akaun.",
 		);
@@ -411,17 +440,26 @@ describe("Your map: the field and its states", () => {
 	});
 
 	it.each([
-		60, 75,
-	])("at %i: no field, and the line saying why there's no projection", async (age) => {
+		[
+			60,
+			"No projection from 60: EPF's tiers are measured at 60. From 60 you pay no EPF and your employer pays 4%.",
+		],
+		[
+			74,
+			"No projection from 60: EPF's tiers are measured at 60. From 60 you pay no EPF and your employer pays 4%.",
+		],
+		[
+			75,
+			"No projection from 60: EPF's tiers are measured at 60. From 75 no EPF is paid.",
+		],
+	])("at %i: no field, and the line saying why there's no projection", async (age, line) => {
 		saved({ age });
 		const { container } = await visit("/map");
 		expect(screen.queryAllByRole("textbox")).toEqual([]);
 		const region = screen.getByRole("region", {
 			name: "EPF retirement savings at 60",
 		});
-		expect(text(region)).toBe(
-			"EPF retirement savings at 60 No projection from 60: EPF's tiers are measured at 60. From 60 you pay no EPF and your employer pays 4%.",
-		);
+		expect(text(region)).toBe(`EPF retirement savings at 60 ${line}`);
 		expect(within(region).queryByText(/About RM/)).toBeNull();
 		expect(screen.queryByText(/Basic Savings at 60 in all/)).toBeNull();
 		expect(await axe(container)).toHaveNoViolations();
@@ -506,6 +544,19 @@ describe("Your map: the field and its states", () => {
 		expect(field("Akaun Persaraan now")).toHaveFocus();
 	});
 
+	it("shows the over-limit error at once on Enter, without leaving the field", async () => {
+		saved();
+		await visit("/map");
+		const user = userEvent.setup();
+		await user.type(field("Akaun Persaraan now"), "6000000");
+		expect(screen.queryByText("Enter an amount up to RM5,000,000")).toBeNull();
+		await user.keyboard("{Enter}");
+		expect(
+			screen.getByText("Enter an amount up to RM5,000,000"),
+		).toBeInTheDocument();
+		expect(field("Akaun Persaraan now")).toHaveFocus();
+	});
+
 	it("keeps the figure in this screen only: a reload starts empty (#89 remembers it)", async () => {
 		saved();
 		const { unmount } = await visit("/map");
@@ -571,6 +622,24 @@ describe("Getting there and back (W8)", () => {
 			"What this adds up to by 60",
 			"Sources",
 		]);
+	});
+
+	it.each([
+		[59, true],
+		[60, false],
+		[75, false],
+	])("at %i, the card shows: %s (Your map projects only before 60)", async (age, shows) => {
+		saved({ age });
+		await visit("/salary");
+		const breakdown = screen.getByRole("region", { name: "Your breakdown" });
+		expect(
+			within(breakdown).queryAllByRole("heading", {
+				name: "What this adds up to by 60",
+			}),
+		).toHaveLength(shows ? 1 : 0);
+		expect(
+			screen.queryAllByRole("link", { name: "See Your map" }),
+		).toHaveLength(shows ? 1 : 0);
 	});
 
 	it("follows the breakdown's EPF: RM 2,300.00 on RM 10,000 at 40", async () => {

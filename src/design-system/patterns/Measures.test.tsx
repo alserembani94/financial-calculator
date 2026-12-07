@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
@@ -106,6 +108,27 @@ describe("MeasureCard", () => {
 		expect(
 			screen.getByRole("heading", { name: "At level 2", level: 2 }),
 		).toBeInTheDocument();
+	});
+
+	it("shrinks its figure to fit a narrow card: the card is a container, and the size is capped by its width", () => {
+		renderInApp(
+			<MeasureCard
+				title="EPF retirement savings at 60"
+				value="About RM 39,214,000 to RM 68,591,000"
+				signal={{ tone: "clear", label: "Above EPF's Basic Savings" }}
+			/>,
+		);
+		const figure = screen.getByText("About RM 39,214,000 to RM 68,591,000");
+		expect(figure.className).toContain("text-measure-fit");
+		expect(figure.parentElement?.className).toContain("@container");
+		// The cap that keeps the largest range inside 320px at 200% text (#88, e2e a11y.spec).
+		const css = readFileSync(
+			join(import.meta.dirname, "../../styles.css"),
+			"utf8",
+		);
+		expect(css).toContain(
+			"--text-measure-fit: min(var(--text-title-md), 12cqi);",
+		);
 	});
 
 	it("shows what else the measure needs under its signal and scale, before the source", () => {

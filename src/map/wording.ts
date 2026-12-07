@@ -3,8 +3,6 @@
 // projection returns figures and codes only; this file turns them into the lines people read.
 // Every string is whole, for translation, and checked against docs/brand.md.
 
-// Types only from the projection: the Salary screen's card (SALARY_CARD) comes from here, and
-// mustn't bring the projection and its data into the Salary screen's chunk.
 import { formatRinggit, type Sen, type SignalTone } from "#/design-system";
 import type { BasicSavings, Savings, Side } from "#/projection";
 
@@ -32,12 +30,12 @@ export const FIELD = {
 /** The measure card's title (W2). */
 export const MEASURE_TITLE = "EPF retirement savings at 60";
 
-/** W1: a projected amount, rounded to the nearest RM1,000, as "RM 691,000". */
-export const thousands = (sen: Sen) => formatRinggit(sen, { whole: true });
+/** Whole ringgit, as "RM 691,000": the projected amounts (already rounded) and Basic Savings. */
+const wholeRinggit = (sen: Sen) => formatRinggit(sen, { whole: true });
 
 /** W2: the figure, from the low to the high scenario, already rounded. */
 export const figure = (low: Sen, high: Sen) =>
-	`About ${thousands(low)} to ${thousands(high)}`;
+	`About ${wholeRinggit(low)} to ${wholeRinggit(high)}`;
 
 /** W2: the condition under the figure, with the year the person turns 60. */
 export const condition = (yearAt60: number) =>
@@ -65,13 +63,12 @@ export const SIGNAL: Record<Side, { tone: SignalTone; label: string }> = {
  * figure is EPF's latest published one and says so (#70).
  */
 export function basicSavingsLine(basic: BasicSavings, last: BasicSavings) {
-	const lead = "EPF sets Basic Savings as the amount for a basic retirement:";
-	const amount = thousands(basic.amount);
+	const amount = wholeRinggit(basic.amount);
 	if (basic.latestPublished)
-		return `${lead} ${amount} at 60, EPF's latest published figure, for ${basic.year}.`;
+		return `EPF sets Basic Savings as the amount for a basic retirement: ${amount} at 60, EPF's latest published figure, for ${basic.year}.`;
 	if (basic.year >= last.year)
-		return `${lead} ${amount} at 60 in ${basic.year}.`;
-	return `${lead} ${amount} at 60 in ${basic.year}, rising to ${thousands(last.amount)} by ${last.year}.`;
+		return `EPF sets Basic Savings as the amount for a basic retirement: ${amount} at 60 in ${basic.year}.`;
+	return `EPF sets Basic Savings as the amount for a basic retirement: ${amount} at 60 in ${basic.year}, rising to ${wholeRinggit(last.amount)} by ${last.year}.`;
 }
 
 /** W5: brand.md's standard line next to a projection, always visible. */
@@ -82,11 +79,6 @@ export const ESTIMATE =
 const twoDecimals = (bp: number) => `${(bp / 100).toFixed(2)}%`;
 /** A rate in basis points to one decimal: 177 is "1.8%". */
 const oneDecimal = (bp: number) => `${(Math.round(bp / 10) / 10).toFixed(1)}%`;
-
-const SAVINGS_WORD: Record<Savings, string> = {
-	conventional: "conventional",
-	syariah: "Syariah",
-};
 
 /** W6: "How this is worked out", folded. */
 export const WORKING = {
@@ -101,15 +93,21 @@ export const WORKING = {
 		rates: { low: number; median: number; high: number },
 		savings: Savings,
 		years: { from: number; to: number },
-	) =>
-		`Dividends of ${twoDecimals(rates.low)}, ${twoDecimals(rates.median)} and ${twoDecimals(rates.high)}: the lowest, median and highest EPF declared for ${SAVINGS_WORD[savings]} savings from ${years.from} to ${years.to}. Past dividends don't promise future ones.`,
+	) => {
+		const [low, median, high] = [rates.low, rates.median, rates.high].map(
+			twoDecimals,
+		);
+		return savings === "syariah"
+			? `Dividends of ${low}, ${median} and ${high}: the lowest, median and highest EPF declared for Syariah savings from ${years.from} to ${years.to}. Past dividends don't promise future ones.`
+			: `Dividends of ${low}, ${median} and ${high}: the lowest, median and highest EPF declared for conventional savings from ${years.from} to ${years.to}. Past dividends don't promise future ones.`;
+	},
 	halfYear: "Each year's contributions earn half a year's dividend.",
 	prices: (inflation: number, years: { from: number; to: number }) =>
 		`Prices rise ${oneDecimal(inflation)} a year, the average of DOSM's consumer price index from ${years.from} to ${years.to}. Today's ringgit takes that rise out.`,
 	sources: {
 		dividends: (years: { from: number; to: number }) =>
 			`Dividend rates, ${years.from} to ${years.to}`,
-		adequacy: (year: number) => `Retirement Income Adequacy, ${year}`,
+		basicSavings: (year: number) => `Retirement Income Adequacy, ${year}`,
 		prices: (years: { from: number; to: number }) =>
 			`Consumer Price Index, ${years.from} to ${years.to}`,
 	},
@@ -121,19 +119,14 @@ export const STATES = {
 		from55
 			? "Add your Akaun 55 and Akaun Emas above to see where your EPF retirement savings could be by 60."
 			: "Add your Akaun Persaraan above to see where your EPF retirement savings could be by 60.",
-	sixtyOrOver:
-		"No projection from 60: EPF's tiers are measured at 60. From 60 you pay no EPF and your employer pays 4%.",
+	/** `from75` is whether the age is 75 or more, when no EPF is paid at all. */
+	sixtyOrOver: (from75: boolean) =>
+		from75
+			? "No projection from 60: EPF's tiers are measured at 60. From 75 no EPF is paid."
+			: "No projection from 60: EPF's tiers are measured at 60. From 60 you pay no EPF and your employer pays 4%.",
 	empty: {
 		title: "Your map starts from your salary",
 		body: "Add your salary and age, and Your map shows where your EPF retirement savings could be by 60, next to EPF's Basic Savings.",
 		link: "Add your salary",
 	},
-} as const;
-
-/** W8: the last card of the Salary breakdown, which links here. */
-export const SALARY_CARD = {
-	title: "What this adds up to by 60",
-	body: (intoEpf: Sen) =>
-		`${formatRinggit(intoEpf)} a month goes into EPF. Your map shows where your EPF retirement savings could be by 60, next to EPF's Basic Savings.`,
-	link: "See Your map",
 } as const;

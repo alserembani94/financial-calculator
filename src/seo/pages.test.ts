@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LATEST_YEAR } from "#/breakdown";
+import { DATA_SOURCES } from "#/projection";
 import {
 	canonical,
 	cardFor,
@@ -263,6 +264,14 @@ describe("the Your map entry (#68)", () => {
 			rules: map.og.rules,
 			alt: map.og.alt,
 		});
+	});
+
+	it("is dated no earlier than its data files' last check, so a refreshed file moves the sitemap's lastmod (#68 §6)", () => {
+		const checked = Object.values(DATA_SOURCES)
+			.map((source) => source.checkedOn)
+			.sort();
+		expect(checked).toHaveLength(3);
+		expect((map.dateModified ?? "") >= (checked.at(-1) as string)).toBe(true);
 	});
 
 	it("follows the year in its card and nowhere else", () => {
