@@ -8,7 +8,13 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { type APIRequestContext, request } from "@playwright/test";
 import { readHeaders } from "../headers";
-import { ORIGIN, PAGES, type PageEntry } from "../src/seo/pages";
+import {
+	cardFor,
+	DEFAULT_CARD,
+	ORIGIN,
+	PAGES,
+	type PageEntry,
+} from "../src/seo/pages";
 import { expect, test } from "./fixtures";
 import { pick, SALARY_KEY } from "./page";
 
@@ -91,8 +97,48 @@ test.describe("dist/", () => {
 		expect(rules.filter((r) => r.path === "/*")).toHaveLength(1);
 		expect(rules[0].path).toBe("/*");
 		// Cloudflare joins a header that two matching rules set, so no later rule may repeat one.
-		for (const rule of rules.filter((r) => r.path !== "/*"))
+		// The one exception, /og/*, detaches each header before setting it again (#33).
+		for (const rule of rules.filter(
+			(r) => r.path !== "/*" && r.path !== "/og/*",
+		)) {
 			expect(Object.keys(rule.headers), rule.path).toEqual(["Cache-Control"]);
+			expect(rule.detach, rule.path).toEqual([]);
+		}
+		expect(rules.filter((r) => r.path === "/og/*")).toEqual([
+			{
+				path: "/og/*",
+				headers: {
+					"Cache-Control": "public, max-age=31536000, immutable",
+					"Cross-Origin-Resource-Policy": "cross-origin",
+				},
+				detach: ["Cache-Control", "Cross-Origin-Resource-Policy"],
+			},
+		]);
+	});
+
+	test("og/ holds one 1200×630 card under 300 KB per page with its own strings, plus the default, each linked from its shell", () => {
+		const cards = readdirSync(join(dist, "og")).sort();
+		const ids = [
+			...new Set(
+				PAGES.map((p) => (cardFor(p) === DEFAULT_CARD ? "default" : p.id)),
+			),
+		].sort();
+		expect(cards.map((c) => c.split(".")[0])).toEqual(ids);
+		for (const name of cards) {
+			expect(name).toMatch(/^[a-z0-9-]+\.[0-9a-f]{8}\.png$/);
+			const png = readFileSync(join(dist, "og", name));
+			expect([png.readUInt32BE(16), png.readUInt32BE(20)], name).toEqual([
+				1200, 630,
+			]);
+			expect(png.length, name).toBeLessThan(300 * 1024);
+		}
+		for (const page of PAGES) {
+			const id = cardFor(page) === DEFAULT_CARD ? "default" : page.id;
+			const html = readFileSync(join(dist, page.file), "utf8");
+			expect(html, page.file).toContain(
+				`<meta property="og:image" content="${ORIGIN}/og/${cards.find((c) => c.startsWith(`${id}.`))}" />`,
+			);
+		}
 	});
 
 	test("no page shell has an inline script or style, so script-src needs no hash", () => {
@@ -276,22 +322,39 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			Object.keys(EXPECTED).map((n) => [n, res.headers.get(n)]),
 		);
 
-	test("a missing file under /assets/ is a 404 nothing caches, not 404.html", async () => {
-		// A page navigation never runs the script, so typing the address gets 404.html, with
-		// /assets/*'s cache: Cloudflare's behaviour, kept here so a change to it is noticed
-		// (research E7, ADR-0006).
-		const typed = await get("/assets/no-such-file.js", navigate);
-		expect(typed.status).toBe(404);
-		expect(await typed.text()).toContain(`<title>${notFound.title}</title>`);
-		expect(typed.headers.get("cache-control")).toBe(
-			"public, max-age=31536000, immutable",
-		);
-		expect(security(typed)).toEqual(EXPECTED);
-		for (const headers of [script, {}]) {
-			const res = await get("/assets/no-such-file.js", headers);
-			expect(res.status).toBe(404);
-			expect(res.headers.get("cache-control")).toBe("no-store");
-			expect(res.headers.get("content-type")).toMatch(/^text\/plain/);
+	test("a missing file under /assets/ or /og/ is a 404 nothing caches, not 404.html", async () => {
+		const image = { "Sec-Fetch-Mode": "no-cors", "Sec-Fetch-Dest": "image" };
+		for (const [path, asked] of [
+			["/assets/no-such-file.js", script],
+			// Never 404.html kept a year with CORP cross-origin (PM6-1).
+			["/og/nope.png", image],
+		] as const) {
+			// A page navigation never runs the script, so typing the address gets 404.html, with
+			// the rule's cache (and, under /og/, its CORP): Cloudflare's behaviour, kept here so a
+			// change to it is noticed (research E7, ADR-0006).
+			const typed = await get(path, navigate);
+			expect(typed.status, path).toBe(404);
+			expect(await typed.text(), path).toContain(
+				`<title>${notFound.title}</title>`,
+			);
+			expect(typed.headers.get("cache-control"), path).toBe(
+				"public, max-age=31536000, immutable",
+			);
+			expect(security(typed), path).toEqual(
+				path.startsWith("/og/")
+					? { ...EXPECTED, "Cross-Origin-Resource-Policy": "cross-origin" }
+					: EXPECTED,
+			);
+			for (const headers of [asked, {}]) {
+				const res = await get(path, headers);
+				expect(res.status, path).toBe(404);
+				expect(res.headers.get("cache-control"), path).toBe("no-store");
+				expect(res.headers.get("content-type"), path).toMatch(/^text\/plain/);
+				expect(
+					res.headers.get("cross-origin-resource-policy"),
+					path,
+				).toBeNull();
+			}
 		}
 	});
 
@@ -383,6 +446,34 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		expect(xml).not.toContain(`<loc>${ORIGIN}/</loc>`);
 	});
 
+	test("a share card answers as a PNG, kept a year and loadable from any site, each header once (#33)", async () => {
+		const html = await (await get("/salary", navigate)).text();
+		const url = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+		expect(url?.startsWith(`${ORIGIN}/og/`)).toBe(true);
+		const res = await api.get(base + new URL(url as string).pathname, {
+			headers: { "Sec-Fetch-Mode": "no-cors", "Sec-Fetch-Dest": "image" },
+		});
+		expect(res.status()).toBe(200);
+		const body = await res.body();
+		expect(res.headers()["content-type"]).toBe("image/png");
+		expect([body.readUInt32BE(16), body.readUInt32BE(20)]).toEqual([1200, 630]);
+		expect(body.length).toBeLessThan(300 * 1024);
+		// Each header once: without the detach lines Cloudflare sends both values.
+		const named = (name: string) =>
+			res
+				.headersArray()
+				.filter((h) => h.name.toLowerCase() === name.toLowerCase())
+				.map((h) => h.value);
+		expect(named("Cache-Control")).toEqual([
+			"public, max-age=31536000, immutable",
+		]);
+		expect(named("Cross-Origin-Resource-Policy")).toEqual(["cross-origin"]);
+		// Every other /* header unchanged.
+		for (const [name, value] of Object.entries(EXPECTED))
+			if (name !== "Cross-Origin-Resource-Policy")
+				expect(named(name), name).toEqual([value]);
+	});
+
 	test("/ answers 302 to /salary, navigating or not, before the not-found handling (#29)", async () => {
 		for (const headers of [navigate, {}]) {
 			const res = await get("/", headers);
@@ -432,6 +523,23 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		);
 		expect(meta("og:site_name")).toBe("Petawang");
 		expect(meta("twitter:card")).toBe("summary_large_image");
+		// The card's tags, its properties directly under og:image, and no second image (#33).
+		const image = meta("og:image");
+		expect(image).toMatch(
+			new RegExp(`^${ORIGIN}/og/salary\\.[0-9a-f]{8}\\.png$`),
+		);
+		expect(html).toContain(
+			[
+				`<meta property="og:image" content="${image}" />`,
+				'<meta property="og:image:width" content="1200" />',
+				'<meta property="og:image:height" content="630" />',
+				'<meta property="og:image:type" content="image/png" />',
+				`<meta property="og:image:alt" content="${salary.og.alt}" />`,
+				'<meta name="twitter:card" content="summary_large_image" />',
+				`<meta name="twitter:image:alt" content="${salary.og.alt}" />`,
+			].join("\n    "),
+		);
+		expect(html).not.toContain('twitter:image"');
 		expect(html).not.toContain('name="robots"');
 		const ld = one(/<script type="application\/ld\+json">(.*?)<\/script>/s);
 		expect(JSON.parse(ld)).toEqual(salary.jsonLd);

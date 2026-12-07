@@ -166,6 +166,7 @@ All text pairs pass WCAG AA (4.5:1) in light and dark mode. The five chart colou
 - **The tokens:** `src/styles.css` is the source of truth.
 - **The documentation:** the Petawang design-system page (tokens and brand book), synced from the code.
 - **The live showcase:** `/showcase` in the app (`bun run dev`, development builds only), built from the real components.
+- **The share cards:** generated at build time (`og-cards.ts`) from the mark's and contour lines' shapes in `src/design-system/brand/geometry.ts` and the dark theme's role tokens.
 
 **Settled since:** fonts are self-hosted (Fontsource), icons are Lucide (ISC licence) at a 1.5px stroke, and the mark, wordmark and contour lines are design-system components in `src/design-system/brand/`.
 

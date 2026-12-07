@@ -175,6 +175,7 @@ describe("the year", () => {
 	it("comes from LATEST_YEAR", () => {
 		expect(byId("salary").description).toContain(`using ${LATEST_YEAR} rules`);
 		expect(byId("salary").og.alt).toContain(`using ${LATEST_YEAR} rules`);
+		expect(byId("salary").og.rules).toBe(`Using ${LATEST_YEAR} rules.`);
 	});
 
 	it("changes every string that names it, and no other", () => {
@@ -200,6 +201,7 @@ describe("the Salary entry", () => {
 				title: "Salary take-home calculator for Malaysia",
 				name: "Salary",
 				line: "See where each ringgit goes, from EPF to income tax.",
+				rules: "Using 2026 rules.",
 				alt: "Petawang: salary take-home calculator for Malaysia. See where each ringgit goes, from EPF to income tax, using 2026 rules.",
 			},
 		});
@@ -208,6 +210,7 @@ describe("the Salary entry", () => {
 		expect(cardFor(salary)).toEqual({
 			name: salary.og.name,
 			line: salary.og.line,
+			rules: salary.og.rules,
 			alt: salary.og.alt,
 		});
 	});

@@ -2,7 +2,7 @@
 # copies this file into dist/ unchanged. `vite preview` applies the /* block too
 # (vite.config.ts), so the e2e suite runs under the same policy, and
 # e2e/headers.spec.ts checks it, also as served by `wrangler dev`. The 404 that
-# worker/not-found.js makes for a missing /assets/ file doesn't get these.
+# worker/not-found.js makes for a missing /assets/ or /og/ file doesn't get these.
 #
 # The CSP lets only this origin's own scripts run, and lets the page load and
 # connect only to its own origin (ADR-0002, ADR-0006). Its job is to stop any
@@ -42,7 +42,7 @@
 # and /salary are the page's rules. An unknown path gets 404.html with Cloudflare's
 # default must-revalidate, #31.) Every rule below /* sets Cache-Control only,
 # because Cloudflare joins a header set by two matching rules with a comma;
-# e2e/headers.spec.ts checks that.
+# e2e/headers.spec.ts checks that. The one exception is /og/*, at the end.
 /
   Cache-Control: no-cache
 /salary
@@ -54,3 +54,17 @@
   Cache-Control: no-cache
 /sitemap.xml
   Cache-Control: no-cache
+
+# Share cards (#33): hashed names, so kept for a year, and CORP cross-origin,
+# so a client that hotlinks a card can show it. The one rule after /* that sets
+# more than Cache-Control. `! Cross-Origin-Resource-Policy` detaches the value
+# /* sets, so Cloudflare sends one value, not two joined with a comma. /* sets
+# no Cache-Control, so `! Cache-Control` is a guard (spec #27 §5.2), in case
+# one is added there later. A missing card that a preview asks for gets the
+# worker's plain 404; one typed into a browser gets 404.html with these
+# headers, kept a year (ADR-0006).
+/og/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin

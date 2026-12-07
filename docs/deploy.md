@@ -78,6 +78,10 @@ curl -sI https://finance.alserembani.com/assets/no-such-file.js
 ```
 
 ```bash
+curl -sI https://finance.alserembani.com/og/nope.png
+```
+
+```bash
 curl -sI http://finance.alserembani.com/
 ```
 
@@ -87,14 +91,16 @@ What each should show:
 - `/salary`: status 200; `/no-such-page`: status 404 (the not-found page, #31). Both with every `/*` header from `public/_headers` as written (one `Content-Security-Policy`, no `Content-Security-Policy-Report-Only`, no value joined twice with a comma). `/salary` has `Cache-Control: no-cache`; `/no-such-page` has Cloudflare's default `public, max-age=0, must-revalidate`. Cloudflare adds its own too, which are expected: `cf-ray`, `cf-cache-status`, `server`, `date`, `etag` and the like. No `nel` or `report-to` once Network Error Logging is off.
 - `/preferences.js`: status 200, `Cache-Control: no-cache`.
 - `/assets/no-such-file.js`: status 404, `text/plain`, `Cache-Control: no-store` (as `curl` sends it, not as a page navigation; typed into a browser it gets the not-found page, cached for a year, ADR-0006).
+- `/og/nope.png`: the same as `/assets/no-such-file.js`: status 404, `text/plain`, `Cache-Control: no-store`, and no `Cross-Origin-Resource-Policy: cross-origin` (typed into a browser it gets the not-found page with `/og/*`'s headers, cached for a year, ADR-0006).
 - `http://finance.alserembani.com/`: status 301 with `location: https://finance.alserembani.com/`.
 - One real file under `/assets/` (take a name from the page's source): `Cache-Control: public, max-age=31536000, immutable`.
+- The share card in `/salary`'s `og:image` (#33): `image/png`, `Cache-Control: public, max-age=31536000, immutable` and `Cross-Origin-Resource-Policy: cross-origin`, each once.
 
 Then open the site in a browser with the console open, use the Salary screen (type a salary, step Children, switch theme and motion), and confirm there are no Content Security Policy errors.
 
 ## What to send back to the developer
 
-- The output of the six `curl -sI` commands, and the headers of one real `/assets/` file.
+- The output of the seven `curl -sI` commands, and the headers of one real `/assets/` file.
 - Any console error from the browser check.
 - If the build fails: the build log from the Worker's **Deployments** page.
 

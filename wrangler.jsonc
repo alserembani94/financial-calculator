@@ -11,7 +11,8 @@
 		"directory": "./dist",
 		"binding": "ASSETS",
 		// 404.html with a 404 for paths with no file (#31). The script answers a missing /assets/
-		// file asked for by a page (not typed in) with a plain 404 that nothing caches.
+		// or /og/ file asked for by a page or a link preview (not typed in) with a plain 404 that
+		// nothing caches.
 		"not_found_handling": "404-page"
 	},
 	// The repo decides where the site is served: the custom domain only, with no workers.dev

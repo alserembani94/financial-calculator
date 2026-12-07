@@ -32,7 +32,7 @@ jobs:
           bunx tsc -b
           bunx tsc -p tests
       - name: Lint and format
-        run: bunx biome check src tests e2e worker headers.ts json-pick.ts seo-shells.ts playwright.config.ts vite.config.ts vitest.config.ts biome.json public
+        run: bunx biome check src tests e2e worker headers.ts json-pick.ts seo-shells.ts og-cards.ts playwright.config.ts vite.config.ts vitest.config.ts biome.json public
       - name: Unit tests
         run: bunx vitest run
       - name: Build

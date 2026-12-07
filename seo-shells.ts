@@ -1,9 +1,13 @@
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
+import { cardPng, HEIGHT, WIDTH } from "./og-cards.ts";
 import {
 	absolute,
 	canonical,
+	cardFor,
+	DEFAULT_CARD,
 	isRealDay,
 	PAGES,
 	type PageEntry,
@@ -35,8 +39,14 @@ export function jsonLdText(data: unknown): string {
 	return JSON.stringify(data).replaceAll("<", "\\u003c");
 }
 
-/** One page's head tags, in spec #27 §4.1's order. `og:image` and its tags come with #33. */
-export function headTags(entry: PageEntry): string[] {
+/** A page's share card: its absolute address and its alt text. */
+export interface CardImage {
+	url: string;
+	alt: string;
+}
+
+/** One page's head tags, in spec #27 §4.1's order. */
+export function headTags(entry: PageEntry, image: CardImage): string[] {
 	const meta = (attr: "name" | "property", key: string, value: string) =>
 		`<meta ${attr}="${key}" content="${escapeHtml(value)}" />`;
 	const url = canonical(entry);
@@ -50,7 +60,14 @@ export function headTags(entry: PageEntry): string[] {
 		meta("property", "og:title", entry.og.title),
 		meta("property", "og:description", entry.description),
 		meta("property", "og:site_name", SITE_NAME),
+		// The image's properties directly under it (spec #27 §4.1). No twitter:image: X reads og:image.
+		meta("property", "og:image", image.url),
+		meta("property", "og:image:width", String(WIDTH)),
+		meta("property", "og:image:height", String(HEIGHT)),
+		meta("property", "og:image:type", "image/png"),
+		meta("property", "og:image:alt", image.alt),
 		meta("name", "twitter:card", "summary_large_image"),
+		meta("name", "twitter:image:alt", image.alt),
 		...THEME_COLORS.map(
 			([scheme, color]) =>
 				`<meta name="theme-color" media="(prefers-color-scheme: ${scheme})" content="${color}" />`,
@@ -64,7 +81,11 @@ export function headTags(entry: PageEntry): string[] {
 }
 
 /** The built `index.html` with one page's language and head tags. */
-export function shell(template: string, entry: PageEntry): string {
+export function shell(
+	template: string,
+	entry: PageEntry,
+	image: CardImage,
+): string {
 	if (!ANCHOR.test(template)) throw new Error("seo-shells: no viewport tag");
 	if (!HTML_TAG.test(template))
 		throw new Error('seo-shells: no <html lang="…"> tag');
@@ -74,7 +95,7 @@ export function shell(template: string, entry: PageEntry): string {
 		.replace(HTML_TAG, '<html lang="en-MY">')
 		.replace(
 			ANCHOR,
-			(viewport) => `${viewport}\n    ${headTags(entry).join("\n    ")}`,
+			(viewport) => `${viewport}\n    ${headTags(entry, image).join("\n    ")}`,
 		);
 }
 
@@ -204,6 +225,44 @@ export function routeProblems(
 	];
 }
 
+/** A card's file name before its hash: lower case, digits and hyphens (SEC6-4). */
+const CARD_ID = /^[a-z0-9-]+$/;
+
+/**
+ * Renders each page's share card, and the site default for pages without their own
+ * (spec #27 §5), to `og/<id>.<hash>.png` under `dir`, the hash from the PNG's bytes. Returns
+ * each page with its image, in the registry's order.
+ *
+ * Throws on a page id that isn't safe as a file name, or is `default`, which would take the
+ * site default's name.
+ */
+export async function writeCards(
+	dir: string,
+	pages: readonly PageEntry[],
+): Promise<Array<[PageEntry, CardImage]>> {
+	for (const { id } of pages)
+		if (!CARD_ID.test(id) || id === "default")
+			throw new Error(`seo-shells: a page id can't name a card: ${id}`);
+	mkdirSync(join(dir, "og"), { recursive: true });
+	/** Each card written, by its id: a page's own, or `default`, written once for every page. */
+	const written = new Map<string, CardImage>();
+	const images: Array<[PageEntry, CardImage]> = [];
+	for (const entry of pages) {
+		const card = cardFor(entry);
+		const id = card === DEFAULT_CARD ? "default" : entry.id;
+		let image = written.get(id);
+		if (!image) {
+			const png = await cardPng(card);
+			const hash = createHash("sha256").update(png).digest("hex").slice(0, 8);
+			writeFileSync(join(dir, "og", `${id}.${hash}.png`), png);
+			image = { url: absolute(`/og/${id}.${hash}.png`), alt: card.alt };
+			written.set(id, image);
+		}
+		images.push([entry, image]);
+	}
+	return images;
+}
+
 /** The build's own files that the plugin checks the registry against. */
 export interface ShellSources {
 	/** The production route tree that TanStack Router's plugin writes. */
@@ -214,7 +273,8 @@ export interface ShellSources {
 
 /**
  * Writes one HTML shell per page in the registry (src/seo/pages.ts), each with that page's head
- * tags, so a crawler or a link preview reads them without running JavaScript (spec #27 §6.2).
+ * tags and share card (`writeCards`), so a crawler or a link preview reads them without running
+ * JavaScript (spec #27 §6.2).
  * The body stays the empty `#app`; the app itself adds no head tags.
  *
  * Also writes `robots.txt` (from `ORIGIN`) and `sitemap.xml` (from the registry) (#32).
@@ -247,15 +307,18 @@ export function seoShells(
 			sitemapXml(pages);
 		},
 		// After Vite's own HTML plugin, which writes index.html in generateBundle (#30).
-		writeBundle(options, bundle) {
+		async writeBundle(options, bundle) {
 			const asset = bundle["index.html"];
 			// Fail the build rather than ship pages with no title.
 			if (!options.dir) throw new Error("seo-shells: no output folder");
 			if (asset?.type !== "asset")
 				throw new Error("seo-shells: no built index.html");
 			const template = String(asset.source);
-			for (const entry of pages)
-				writeFileSync(join(options.dir, entry.file), shell(template, entry));
+			for (const [entry, image] of await writeCards(options.dir, pages))
+				writeFileSync(
+					join(options.dir, entry.file),
+					shell(template, entry, image),
+				);
 			writeFileSync(join(options.dir, "robots.txt"), robotsTxt());
 			writeFileSync(join(options.dir, "sitemap.xml"), sitemapXml(pages));
 			rmSync(join(options.dir, "index.html"));

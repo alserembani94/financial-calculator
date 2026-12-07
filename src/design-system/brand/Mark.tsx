@@ -1,4 +1,5 @@
 import { tv } from "../lib/tv";
+import { MARK } from "./geometry";
 
 const mark = tv({
 	base: "shrink-0",
@@ -56,42 +57,36 @@ export interface MarkProps {
 export function Mark({ size, label, ping = false, className }: MarkProps) {
 	return (
 		<svg
-			viewBox="0 0 32 32"
+			viewBox={`0 0 ${MARK.size} ${MARK.size}`}
 			role={label ? "img" : undefined}
 			aria-label={label}
 			aria-hidden={label ? undefined : true}
 			className={mark({ size, class: className })}
 		>
 			<rect
-				width="32"
-				height="32"
-				rx="9"
+				width={MARK.size}
+				height={MARK.size}
+				rx={MARK.radius}
 				className="fill-interactive-primary"
 			/>
-			<path
-				d="M5.5 17.2c0-6.4 4.8-11 11-11 5.7 0 10 3.9 10 9.4 0 6.3-4.7 10.9-10.8 10.9-5.9 0-10.2-3.5-10.2-9.3z"
-				fill="none"
-				strokeWidth="1.6"
-				className="stroke-on-interactive"
-				opacity="0.55"
-			/>
-			<path
-				d="M10.2 16.8c0-3.7 2.8-6.3 6.3-6.3 3.2 0 5.6 2.2 5.6 5.3 0 3.6-2.7 6.2-6.1 6.2-3.4 0-5.8-1.9-5.8-5.2z"
-				fill="none"
-				strokeWidth="1.6"
-				className="stroke-on-interactive"
-				opacity="0.8"
-			/>
+			{MARK.rings.map(({ d, opacity }) => (
+				<path
+					key={d}
+					d={d}
+					fill="none"
+					strokeWidth={MARK.ringWidth}
+					className="stroke-on-interactive"
+					opacity={opacity}
+				/>
+			))}
 			{ping ? (
 				<circle
-					cx="16.3"
-					cy="16.2"
-					r="2.4"
+					{...MARK.dot}
 					className="fill-on-interactive opacity-0 motion-safe:animate-mark-ping"
 					style={{ transformBox: "fill-box", transformOrigin: "center" }}
 				/>
 			) : null}
-			<circle cx="16.3" cy="16.2" r="2.4" className="fill-on-interactive" />
+			<circle {...MARK.dot} className="fill-on-interactive" />
 		</svg>
 	);
 }
