@@ -82,14 +82,15 @@ const twoDecimals = (bp: number) => `${(bp / 100).toFixed(2)}%`;
 const oneDecimal = (bp: number) => `${(Math.round(bp / 10) / 10).toFixed(1)}%`;
 
 /**
- * A tier's amount in a chart label, short form (W4): RM 270k, or RM 1.3m from a million. Chart
- * labels only; everywhere else amounts are written in full.
+ * A tier's amount in a chart label, short form (W4): RM 270k, or RM 1.3m from what would read as
+ * RM 1000k. Chart labels only; everywhere else amounts are written in full.
+ * Not `formatRinggit`: this is display-only, and W4's "k" and "m" aren't Intl's compact "K" and "M".
  */
 function shortRinggit(sen: Sen) {
-	const ringgit = sen / 100;
-	return ringgit >= 1_000_000
-		? `RM\u00a0${Number((ringgit / 1_000_000).toFixed(2))}m`
-		: `RM\u00a0${Number((ringgit / 1_000).toFixed(1))}k`;
+	const thousands = Number((sen / 100_000).toFixed(1));
+	return thousands >= 1_000
+		? `RM\u00a0${Number((sen / 100_000_000).toFixed(2))}m`
+		: `RM\u00a0${thousands}k`;
 }
 
 /**
@@ -100,8 +101,6 @@ export const CHART = {
 	label: (age: number) =>
 		`Your EPF retirement savings from age ${age} to 60, in today's ringgit`,
 	start: (age: number) => `Now, ${age}`,
-	mark: "55",
-	end: "60",
 	lines: (rates: { low: number; median: number; high: number }) => ({
 		low: `Low dividend, ${twoDecimals(rates.low)}`,
 		median: `Median, ${twoDecimals(rates.median)}`,

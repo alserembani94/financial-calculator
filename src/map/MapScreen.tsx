@@ -67,8 +67,9 @@ function shownAmount(amount: Sen, basic: Sen): Sen {
 
 /**
  * The path for the chart, one point an age, shown as the figure is: each projected amount through
- * `shownAmount`, so no age reads across Basic Savings from the signal. The first point is savings
- * now as entered, not a projection, so it isn't rounded (W4 rule 1).
+ * `shownAmount`. At 60 that keeps the point on the signal's side of Basic Savings; at every age it
+ * keeps a point from rounding onto or over the drawn Basic line it sits below. The first point is
+ * savings now as entered, not a projection, so it isn't rounded (W4 rule 1).
  */
 function chartPoints({ scenarios, tiers }: Projected): ProjectionPoint[] {
 	const basic = tiers.basic.amount;
@@ -299,8 +300,6 @@ function PathChart({ result }: { result: Projected }) {
 			markAge={ALL_COUNTED_FROM_AGE}
 			label={CHART.label(now)}
 			startLabel={CHART.start(now)}
-			markLabel={CHART.mark}
-			endLabel={CHART.end}
 			lineLabels={CHART.lines({
 				low: scenarios.low.dividend,
 				median: scenarios.median.dividend,

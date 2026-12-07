@@ -436,6 +436,17 @@ describe("Your map: the path chart (#92)", () => {
 			...(within(document.querySelector(CHART) as HTMLElement).getByText(start)
 				.parentElement?.children ?? []),
 		].map((label) => label.textContent);
+	/** Each dashed tier line's height above the chart's base (100 - y), in the order drawn. */
+	const tierHeights = () =>
+		[...document.querySelectorAll(`${CHART} svg path[stroke-dasharray]`)].map(
+			(path) => {
+				// A level line: "M0,y L100,y".
+				const level = /^M0,([\d.]+) L100,\1$/.exec(
+					path.getAttribute("d") ?? "",
+				);
+				return 100 - Number(level?.[1] ?? Number.NaN);
+			},
+		);
 	const tierLabels = () =>
 		[...document.querySelectorAll(`${CHART} [data-tier-label]`)].map((label) =>
 			norm(label.textContent ?? ""),
@@ -468,6 +479,11 @@ describe("Your map: the path chart (#92)", () => {
 			"Adequate RM 650k",
 			"Enhanced RM 1.3m",
 		]);
+		// Each dashed line is drawn at its own amount: heights above the base (100 - y) in the ratio
+		// 270 : 650 : 1300, whatever headroom the chart leaves above the top line.
+		const [basic, adequate, enhanced] = tierHeights();
+		expect(adequate / basic).toBeCloseTo(650 / 270, 2);
+		expect(enhanced / basic).toBeCloseTo(1300 / 270, 2);
 		await openWorking();
 		expect(await axe(container)).toHaveNoViolations();
 	});
@@ -580,21 +596,27 @@ describe("Your map: the path chart (#92)", () => {
 		]);
 	});
 
-	it("stays mounted when the savings change, so it doesn't draw in again", async () => {
-		saved();
+	it("stays mounted when the savings change, even across the signal, so it doesn't draw in again", async () => {
+		// 59 on RM1,700: RM252,300 is below Basic Savings in all three scenarios, RM300,000 above.
+		saved({ salary: 170000, age: 59 });
 		await visit("/map");
-		const user = await enter("Akaun Persaraan now", "45000");
+		const user = await enter("Akaun 55 and Akaun Emas now", "252300");
+		expect(signalText()).toBe(
+			"Below EPF's Basic Savings at 60 in all three scenarios",
+		);
 		const chart = document.querySelector(CHART);
 		const lines = document.querySelector(`${CHART} [data-lines]`);
 		// Typed over, never emptied: an empty field rightly takes the chart away.
-		await user.tripleClick(field("Akaun Persaraan now"));
-		await user.keyboard("0");
+		await user.tripleClick(field("Akaun 55 and Akaun Emas now"));
+		await user.keyboard("300000");
 		await waitFor(() =>
-			expect(figureText()).toBe("About RM 570,000 to RM 755,000"),
+			expect(signalText()).toBe(
+				"Above EPF's Basic Savings at 60 in all three scenarios",
+			),
 		);
 		expect(document.querySelector(CHART)).toBe(chart);
 		expect(document.querySelector(`${CHART} [data-lines]`)).toBe(lines);
-		expect(readout().figures[0]).toBe("Low dividend, 5.20% RM 570,000");
+		expect(readout().figures[0]).toBe("Low dividend, 5.20% RM 315,000");
 	});
 
 	it.each([
