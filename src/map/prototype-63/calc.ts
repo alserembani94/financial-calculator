@@ -14,6 +14,8 @@ export interface ScenarioResult {
 	today: Sen;
 	future: Sen;
 	parts: { savings: Sen; you: Sen; employer: Sen; dividends: Sen };
+	/** Balance in today's money at each age from now to 60: path[0] is now. */
+	path: Sen[];
 }
 
 export function project(
@@ -26,6 +28,7 @@ export function project(
 		let bal = savingsNow;
 		let you = 0;
 		let employer = 0;
+		const path: number[] = [savingsNow];
 		for (let a = age; a < 60; a++) {
 			const b = breakdown(
 				{ salary, age: a, status: "single", children: 0 },
@@ -37,6 +40,7 @@ export function project(
 			you += y;
 			employer += e;
 			bal = (bal * (1 + d) + (y + e) * (1 + d / 2)) / (1 + INFLATION);
+			path.push(Math.round(bal));
 		}
 		const n = 60 - age;
 		return {
@@ -49,6 +53,7 @@ export function project(
 				employer: Math.round(employer),
 				dividends: Math.round(bal - savingsNow - you - employer),
 			},
+			path,
 		};
 	});
 }
@@ -60,3 +65,8 @@ export const sideOf = (r: ScenarioResult[]): Side =>
 		: r.every((x) => x.today < TIERS.basic)
 			? "below-all"
 			: "depends";
+
+/** EPF's Basic Savings by age in 2026, sen (HLAM FAQ, secondary; our data file). 60 is KWSP's. */
+export const BASIC_BY_AGE: Record<number, Sen> = {
+	30: 2_630_000, 35: 4_700_000, 40: 7_400_000, 45: 10_800_000, 50: 15_000_000, 55: 20_300_000, 60: 27_000_000,
+};

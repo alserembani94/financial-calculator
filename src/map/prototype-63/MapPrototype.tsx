@@ -21,11 +21,15 @@ import { SiteFooter } from "#/site/SiteFooter";
 import { load } from "#/salary/storage";
 import { project, type ScenarioResult, sideOf, TIERS } from "./calc";
 import { Switcher } from "./Switcher";
+import { Milestones, PartsBars, PathChart } from "./Visuals";
 
 const VARIANTS = [
 	{ key: "A", name: "One card, range scale" },
 	{ key: "B", name: "Two columns, tables" },
 	{ key: "C", name: "Sentence and ladder" },
+	{ key: "D", name: "Path to 60" },
+	{ key: "E", name: "What it's made of" },
+	{ key: "F", name: "Milestones" },
 ];
 const CASES = [
 	{ key: "saved", name: "Saved details" },
@@ -329,6 +333,38 @@ function VariantC({ p, r, setSavings }: Body) {
 	);
 }
 
+/** D, E, F: the field card, then the visual, then how it's worked out. */
+function visual(Chart: (props: { r: ScenarioResult[]; age: number }) => React.ReactNode) {
+	return function Visual({ p, r, setSavings }: Body) {
+		return (
+			<div className="flex flex-col gap-6">
+				<Card>
+					<h2 className="text-title-sm">Your EPF retirement savings</h2>
+					<SavingsField age={p.age} value={p.savings} onChange={setSavings} className="max-w-sm" />
+				</Card>
+				{r ? (
+					<>
+						<Chart r={r} age={p.age} />
+						<Card>
+							<details>
+								<summary className="cursor-pointer text-small font-semibold">How this is worked out</summary>
+								<div className="mt-2 flex flex-col gap-3">
+									<Assumptions age={p.age} />
+									<Sources />
+								</div>
+							</details>
+						</Card>
+					</>
+				) : null}
+			</div>
+		);
+	};
+}
+
+const VisualD = visual(PathChart);
+const VisualE = visual(PartsBars);
+const VisualF = visual(Milestones);
+
 interface Body {
 	p: Person;
 	r: ScenarioResult[] | null;
@@ -347,7 +383,8 @@ export function MapPrototype() {
 		window.history.replaceState(null, "", u);
 	};
 	const r = p && p.age < 60 && p.savings !== null ? project(p.salary, p.age, p.savings, "conventional") : null;
-	const Variant = variant === "B" ? VariantB : variant === "C" ? VariantC : VariantA;
+	const Variant =
+		variant === "B" ? VariantB : variant === "C" ? VariantC : variant === "D" ? VisualD : variant === "E" ? VisualE : variant === "F" ? VisualF : VariantA;
 
 	return (
 		<div className="flex min-h-full flex-col">
