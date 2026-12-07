@@ -19,6 +19,7 @@
 			"**/og-cards.ts",
 			"**/answer-files.ts",
 			"**/golden-count.ts",
+			"**/data-upkeep.ts",
 			"**/icons.ts",
 			"**/headers.ts",
 			"**/public/**/*.js",
