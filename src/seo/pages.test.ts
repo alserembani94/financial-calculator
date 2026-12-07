@@ -248,7 +248,7 @@ describe("the About entry (#39)", () => {
 				line: "What Petawang is, and how its figures are worked out.",
 				alt: "Petawang: about Petawang and how it works things out. What Petawang is, and how its figures are worked out.",
 			},
-			dateModified: "2026-12-06",
+			dateModified: "2026-12-07",
 		});
 		expect(about.description).toBe(
 			"What Petawang is and isn't, where its rules come from, how its figures are worked out and checked, and what happens to what you enter.",
@@ -342,6 +342,32 @@ describe("the publisher (#39)", () => {
 				name: "A. Fixture",
 				url: `${ORIGIN}/about`,
 			});
+	});
+
+	it("gives the owner's public profile as sameAs, only when they've named themselves", () => {
+		const base = {
+			paragraphs: ["Fixture paragraph naming A. Fixture."],
+			contact: { text: "x", href: "mailto:x@example.invalid" },
+			profile: {
+				text: "A. Fixture on GitHub",
+				href: "https://example.invalid/a",
+			},
+		} as const;
+		expect(
+			publisherNode({
+				...base,
+				publisher: { type: "Person", name: "A. Fixture" },
+			}),
+		).toEqual({
+			"@type": "Person",
+			"@id": `${ORIGIN}/about#publisher`,
+			name: "A. Fixture",
+			url: `${ORIGIN}/about`,
+			sameAs: "https://example.invalid/a",
+		});
+		expect(publisherNode({ ...base, publisher: null })).not.toHaveProperty(
+			"sameAs",
+		);
 	});
 });
 

@@ -30,6 +30,10 @@ describe.runIf(GATE)("merge gate (#39)", () => {
 			/^(mailto:[^\s@]+@[^\s@]+|https:\/\/[^\s/]+\.[^\s/]+)/,
 		);
 		expect(WHO.contact.text).toMatch(WORDS);
+		if (WHO.profile) {
+			expect(WHO.profile.href).toMatch(/^https:\/\/[^\s/]+\.[^\s/]+/);
+			expect(WHO.profile.text).toMatch(WORDS);
+		}
 		// The publisher names only what the page says.
 		if (WHO.publisher) {
 			expect(WHO.publisher.name.trim()).toMatch(WORDS);

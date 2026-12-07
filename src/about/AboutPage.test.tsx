@@ -156,6 +156,23 @@ describe("/about (#39)", () => {
 			"mailto:fixture@example.invalid",
 		);
 		unmount();
+		const withProfile = render(
+			<WhoSection
+				who={{
+					...FIXTURE,
+					profile: {
+						text: "Fixture on GitHub",
+						href: "https://example.invalid/f",
+					},
+				}}
+			/>,
+		);
+		expect(
+			within(withProfile.container)
+				.getByRole("link", { name: "Fixture on GitHub" })
+				.getAttribute("href"),
+		).toBe("https://example.invalid/f");
+		withProfile.unmount();
 		const empty = render(<WhoSection who={null} />);
 		expect(text(empty.container)).toContain(ABOUT_TEXT.placeholder.title);
 		expect(empty.container.querySelector("a")).toBeNull();
@@ -293,16 +310,24 @@ describe("/about (#39)", () => {
 		expect(mainText()).toContain(
 			ABOUT_TEXT.updated(about.dateModified as string),
 		);
-		expect(mainText()).toContain("Page updated 6 December 2026.");
+		expect(mainText()).toContain("Page updated 7 December 2026.");
 		// The publisher's name is one the page says, and nothing about it the page doesn't.
 		const publisher = publisherNode();
 		expect(Object.keys(publisher).sort()).toEqual([
 			"@id",
 			"@type",
 			"name",
+			"sameAs",
 			"url",
 		]);
 		expect(mainText()).toContain(publisher.name as string);
+		// sameAs is the profile the page links to, not one it keeps quiet about.
+		expect(
+			screen
+				.getAllByRole("link")
+				.map((a) => a.getAttribute("href"))
+				.includes(publisher.sameAs as string),
+		).toBe(true);
 	});
 
 	it("has no word the brand avoids outside the brand's own approved lines, and no 2027", async () => {

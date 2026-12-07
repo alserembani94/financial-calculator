@@ -31,6 +31,7 @@ export const ABOUT_TEXT = {
 		body: "Who makes Petawang, and how to get in touch, will be written here by the owner. Nothing in this section is drafted for them.",
 	},
 	contact: "Get in touch: ",
+	profile: "More about who makes it: ",
 	how: {
 		sourcesHeading: "Where the rules come from",
 		sources: `Each scheme's rules come from its publisher's own document. These are the sources of ${LATEST_YEAR}'s rules, each with the day Petawang last checked it.`,

@@ -119,6 +119,8 @@ export function publisherNode(who: Who | null = WHO): JsonLd {
 		"@id": PUBLISHER_ID,
 		name: named?.name ?? SITE_NAME,
 		url: absolute(ABOUT_PATH),
+		// The owner's public profile, which /about links, when they've named themselves.
+		...(named && who?.profile ? { sameAs: who.profile.href } : {}),
 	};
 }
 
@@ -300,7 +302,7 @@ function educationEntry(
 }
 
 /** The day /about's text last changed (#39): its `dateModified`. */
-const ABOUT_UPDATED = "2026-12-06";
+const ABOUT_UPDATED = "2026-12-07";
 
 /**
  * /about's graph (#39): the site, its publisher, and the page as an `AboutPage` that is part of

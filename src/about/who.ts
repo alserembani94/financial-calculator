@@ -12,6 +12,11 @@ export interface Who {
 	 */
 	contact: { text: string; href: `mailto:${string}` | `https://${string}` };
 	/**
+	 * Optional: a public page about the owner, such as a GitHub profile. /about links it, and the
+	 * JSON-LD gives it as the publisher's `sameAs`. `text` is the link's words.
+	 */
+	profile?: { text: string; href: `https://${string}` };
+	/**
 	 * Who every page's JSON-LD names as `publisher`: the owner's choice, an `Organization` or a
 	 * `Person`, by a name the paragraphs above use. `null` names no one: the publisher stays the
 	 * "Petawang" organisation, with `/about` as its address.
@@ -25,4 +30,16 @@ export interface Who {
  * "Petawang" organisation, and the merge-gate test fails (src/about/merge-gate.test.ts), so the
  * pull request can't merge until it's filled in. Write nothing here that the owner didn't.
  */
-export const WHO: Who | null = null;
+export const WHO: Who | null = {
+	paragraphs: [
+		"Petawang is made and kept up by Atif Aiman.",
+		"It isn't backed by a bank, an insurer or any other financial company. It carries no ads and no referral links, and no product pays for anything on it.",
+		"If a figure looks wrong, or a rule has changed, please get in touch.",
+	],
+	contact: { text: "admin@atifaiman.dev", href: "mailto:admin@atifaiman.dev" },
+	profile: {
+		text: "Atif Aiman on GitHub",
+		href: "https://github.com/alserembani94",
+	},
+	publisher: { type: "Person", name: "Atif Aiman" },
+};

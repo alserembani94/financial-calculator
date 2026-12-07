@@ -51,6 +51,12 @@ export function WhoSection({ who = WHO }: { who?: Who | null }) {
 						{T.contact}
 						<Link href={who.contact.href}>{who.contact.text}</Link>
 					</p>
+					{who.profile && (
+						<p className={sentence}>
+							{T.profile}
+							<Link href={who.profile.href}>{who.profile.text}</Link>
+						</p>
+					)}
 				</>
 			) : (
 				<InlineAlert tone="warning" title={T.placeholder.title}>
