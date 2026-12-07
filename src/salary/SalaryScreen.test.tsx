@@ -2,12 +2,12 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { YEARS } from "#/breakdown";
+import { LATEST_YEAR, PPZ_SOURCE, sources, YEARS } from "#/breakdown";
 import { renderInApp } from "#/design-system/test/render";
 import { rulesFile } from "#/seo/rules-file";
 import { SalaryScreen } from "./SalaryScreen";
 import { salaryStorageKey } from "./storage";
-import { ASSUMPTIONS } from "./wording";
+import { ASSUMPTIONS, EMPTY } from "./wording";
 
 const saved = (more: Record<string, unknown> = {}) =>
 	localStorage.setItem(
@@ -479,5 +479,81 @@ describe("Salary screen: the same sources as /rules.json (#37, QA10-4)", () => {
 				);
 			}
 		}
+	});
+});
+
+describe("Salary screen: what it works out, before a breakdown (#36)", () => {
+	const main = () => screen.getByRole("main").textContent ?? "";
+
+	it("says what the screen works out, with the latest year's rules, in the empty card", async () => {
+		const { container } = renderInApp(<SalaryScreen />);
+		const heading = screen.getByRole("heading", { name: EMPTY.title });
+		const card = heading.parentElement as HTMLElement;
+		for (const sentence of EMPTY.explanation(LATEST_YEAR))
+			expect(card.textContent).toContain(sentence);
+		for (const word of ["Malaysia", "EPF", "SOCSO", "EIS", "PCB"])
+			expect(main()).toContain(word);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("shows the latest year's sources before a breakdown, with publisher, title, checked date and link, and no PPZ", () => {
+		renderInApp(<SalaryScreen />);
+		const region = screen.getByRole("region", { name: "Sources" });
+		const links = within(region).getAllByRole("link");
+		expect(links).toHaveLength(sources(LATEST_YEAR).length);
+		for (const source of sources(LATEST_YEAR)) {
+			const link = within(region).getByRole("link", {
+				name: new RegExp(`^${source.publisher}, `),
+			});
+			expect(link).toHaveAttribute("href", source.href);
+			expect(link.closest("p")?.textContent).toMatch(
+				/Checked \d{1,2} \w+ \d{4}\./,
+			);
+		}
+		expect(
+			within(region).queryByText(new RegExp(PPZ_SOURCE.publisher)),
+		).toBeNull();
+	});
+
+	it("puts the explanation after the empty card's line, so the form still comes first", () => {
+		renderInApp(<SalaryScreen />);
+		const line = screen.getByText(EMPTY.line);
+		const explanation = screen.getByText(EMPTY.explanation(LATEST_YEAR)[0], {
+			exact: false,
+		});
+		const salary = salaryBox();
+		expect(
+			salary.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+		expect(
+			line.compareDocumentPosition(explanation) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+	});
+
+	it("lists PPZ under a breakdown only while zakat shows", async () => {
+		saved();
+		const user = userEvent.setup();
+		renderInApp(<SalaryScreen />);
+		const region = await screen.findByRole("region", { name: "Sources" });
+		const ppz = () =>
+			within(region).queryByRole("link", {
+				name: new RegExp(`^${PPZ_SOURCE.publisher}, `),
+			});
+		expect(ppz()).toBeNull();
+		await user.click(screen.getByRole("switch", { name: /Show zakat/ }));
+		expect(ppz()).toHaveAttribute("href", PPZ_SOURCE.href);
+		await user.click(screen.getByRole("switch", { name: /Show zakat/ }));
+		expect(ppz()).toBeNull();
+	});
+
+	it("goes with the empty card once there's a breakdown, leaving one Sources", async () => {
+		saved();
+		renderInApp(<SalaryScreen />);
+		expect(
+			await screen.findByRole("region", { name: "Your breakdown" }),
+		).toBeInTheDocument();
+		expect(main()).not.toContain(EMPTY.explanation(LATEST_YEAR)[0]);
+		expect(screen.getAllByRole("region", { name: "Sources" })).toHaveLength(1);
 	});
 });

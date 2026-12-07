@@ -316,3 +316,20 @@ export const PRIVACY = {
 } as const;
 
 export { DISCLAIMER } from "#/seo/brand";
+
+/**
+ * The empty state (spec #13 §4.1, #36): what the screen works out and from which rules, before
+ * anything is entered, so a visitor from a search or a shared link can tell. Each sentence is a
+ * whole string, for translation. Scheme names: plain name, then the acronym, then the Malay one.
+ */
+export const EMPTY = {
+	title: "See where your salary goes",
+	line: "Enter your monthly salary and age. Your take-home, each deduction and what your employer pays will show here.",
+	explanation: (year: Year) => [
+		`Petawang works out what a monthly salary in Malaysia turns into, using ${year} rules.`,
+		"It shows the Employees Provident Fund (EPF, or KWSP), Social Security (SOCSO, or PERKESO), Employment Insurance (EIS, or SIP) and income tax (PCB).",
+		"It also shows what an employer pays.",
+		"Each figure comes with the rule behind it.",
+		"The sources are below.",
+	],
+};

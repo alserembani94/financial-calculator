@@ -68,7 +68,7 @@ A knowledgeable friend: warm and plain-spoken, careful and professional about mo
 
 These carry over from the design-system draft and apply everywhere:
 - **Language:** British-Malaysian English in short sentences, in sentence case everywhere. No exclamation marks, no emoji, no all caps.
-- **Scheme names:** plain name first, then the acronym: "Employees Provident Fund (EPF)".
+- **Scheme names:** plain name first, then the acronym: "Employees Provident Fund (EPF)". Where a sentence introduces the schemes, the Malay acronym can follow: "Employees Provident Fund (EPF, or KWSP)" (the Salary screen's empty state, #36). Never in titles.
 - **Buttons:** start with a verb and say what happens.
 - **Order:** the fact first, then the reason.
 - **Errors:** say what to do, and never blame the person.

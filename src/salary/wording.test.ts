@@ -3,9 +3,13 @@ import {
 	breakdown,
 	DEFAULT_OPTIONS,
 	type Details,
+	LATEST_YEAR,
 	type Options,
+	YEARS,
 } from "#/breakdown";
+import { avoidedWords } from "#/seo/wording-check";
 import {
+	EMPTY,
 	eisBasis,
 	epfBasis,
 	notes,
@@ -148,5 +152,32 @@ describe("other lines", () => {
 		expect(plain(zakatNoneBasis(z?.counted ?? 0, z?.nisab ?? 0, 2026))).toBe(
 			"None. PPZ counts RM 20,040.00 of your year's salary, after EPF and its allowances. That's below the nisab, the least zakat is due on: RM 33,996.00 for 2026.",
 		);
+	});
+});
+
+describe("the empty state's explanation (#36)", () => {
+	it("is the owner's approved text, word for word (spec #13 §4.1)", () => {
+		expect(EMPTY.explanation(2026).join(" ")).toBe(
+			"Petawang works out what a monthly salary in Malaysia turns into, using 2026 rules. It shows the Employees Provident Fund (EPF, or KWSP), Social Security (SOCSO, or PERKESO), Employment Insurance (EIS, or SIP) and income tax (PCB). It also shows what an employer pays. Each figure comes with the rule behind it. The sources are below.",
+		);
+	});
+
+	it("follows whichever year it's given", () => {
+		for (const year of YEARS)
+			expect(EMPTY.explanation(year).join(" ")).toContain(`${year} rules`);
+	});
+
+	it("uses no word the brand avoids, and advises nothing", () => {
+		const text = [EMPTY.title, EMPTY.line, ...EMPTY.explanation(LATEST_YEAR)];
+		expect(avoidedWords(text.join(" "))).toEqual([]);
+		expect(text.join(" ")).not.toMatch(/\byou should|\bwe recommend|\btry\b/i);
+	});
+
+	it("keeps each sentence whole and short, for translation and the brand's short sentences", () => {
+		for (const sentence of EMPTY.explanation(LATEST_YEAR)) {
+			expect(sentence).toMatch(/^[A-Z].*\.$/);
+			expect(sentence, "one sentence per string").not.toMatch(/\.\s+\S/);
+			expect(sentence.split(/\s+/).length).toBeLessThanOrEqual(25);
+		}
 	});
 });

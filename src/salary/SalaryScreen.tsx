@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LATEST_YEAR } from "#/breakdown";
 import {
 	Button,
 	Card,
@@ -11,9 +12,10 @@ import { useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { SiteFooter } from "#/site/SiteFooter";
 import { BREAKDOWN_ID, BreakdownView } from "./BreakdownView";
 import { DetailsCard, FIELD_ID } from "./DetailsCard";
+import { SourcesSection } from "./SourcesSection";
 import { useErrorTiming } from "./timing";
 import { useSalary } from "./useSalary";
-import { outOfDate, summary } from "./wording";
+import { EMPTY, outOfDate, summary } from "./wording";
 
 /**
  * Wide screens: the card sits on the left, always open, with no summary or button (§3). Must
@@ -279,14 +281,17 @@ export function SalaryScreen() {
 							calendarYear={new Date().getFullYear()}
 						/>
 					) : (
-						<Card>
-							<MapSketch drawIn={false} className="w-40" />
-							<h2 className="text-title-sm">See where your salary goes</h2>
-							<p className="text-body text-content-secondary">
-								Enter your monthly salary and age. Your take-home, each
-								deduction and what your employer pays will show here.
-							</p>
-						</Card>
+						<>
+							<Card>
+								<MapSketch drawIn={false} className="w-40 max-w-full" />
+								<h2 className="text-title-sm">{EMPTY.title}</h2>
+								<p className="text-body text-content-secondary">{EMPTY.line}</p>
+								<p className="text-body text-content-secondary">
+									{EMPTY.explanation(LATEST_YEAR).join(" ")}
+								</p>
+							</Card>
+							<SourcesSection year={LATEST_YEAR} zakat={false} />
+						</>
 					)}
 				</div>
 			</main>
