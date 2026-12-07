@@ -13,6 +13,7 @@ import {
 	llmsTxt,
 	loadRules,
 	notLaw,
+	pickNotLaw,
 	proposalsAmong,
 	RULES_MODULE,
 } from "../answer-files.ts";
@@ -186,6 +187,13 @@ describe("/rules.json", () => {
 		await expect(loadRules(RULES_MODULE)).resolves.toBeTruthy();
 	});
 
+	it("fails the build if the rules module picks a part of a data file that isn't law (#45)", async () => {
+		const fixture = join(repo, "tests/fixtures/rules-picks-2027-part.ts");
+		await expect(loadRules(fixture)).rejects.toThrow(
+			/would read a proposal, not law: .*socso-config\.json\?pick=years\.2027 \(years\.2027 is for 2027/,
+		);
+	});
+
 	it("tells law from proposals by the data files' own fields, for every file in the folder", () => {
 		const flagged = readdirSync(dataDir)
 			.filter((f) => f.endsWith(".json"))
@@ -211,6 +219,115 @@ describe("/rules.json", () => {
 		["a year in the name after the latest", "epf-2027-10.json", {}],
 	])("calls a file not law for %s", (_, file, data) => {
 		expect(notLaw(file, data, 2026)).toBeTruthy();
+	});
+
+	describe("a part picked with ?pick= (#45)", () => {
+		const read = (file: string) =>
+			JSON.parse(readFileSync(join(dataDir, file), "utf8")) as unknown;
+
+		it("passes every part the app picks today, read from its source", () => {
+			const picks = [
+				...readFileSync(join(repo, "src/breakdown/data.ts"), "utf8").matchAll(
+					/data\/([\w-]+\.json)\?pick=([\w.]+)/g,
+				),
+			].map(([, file, path]) => [file, path]);
+			expect(picks).toHaveLength(2);
+			for (const [file, path] of picks)
+				expect(pickNotLaw(read(file), path), `${file} ${path}`).toBeNull();
+		});
+
+		it.each<[string, string, string, RegExp]>([
+			[
+				"a year key after the latest",
+				"socso-config.json",
+				"years.2027",
+				/years\.2027 is for 2027/,
+			],
+			[
+				"a part inside a later year's part",
+				"socso-config.json",
+				"years.2027.periods.0",
+				/years\.2027 is for 2027/,
+			],
+			[
+				"a part legislated but not yet in force",
+				"socso-config.json",
+				"years.future",
+				/years\.future: its status is "legislated-not-yet-in-force"/,
+			],
+			[
+				"a phase that starts after the latest year",
+				"socso-act4-2026.json",
+				"phases.1",
+				/phases\.1: it is for 2028/,
+			],
+			[
+				"Budget 2027's minimum wage, announced and from June 2027",
+				"epf-config.json",
+				"minimumWageFloor.periods.3",
+				/minimumWageFloor\.periods\.3: its status is "announced, not gazetted/,
+			],
+			[
+				"a template that is not in force",
+				"epf-config.json",
+				"government.template2027",
+				/^government\.template2027\.\w+: its status is "not-in-force"/,
+			],
+			[
+				"a part holding a later year's part",
+				"socso-config.json",
+				"selfEmployedActs789",
+				/^selfEmployedActs789\.\w+\.2027 is for 2027/,
+			],
+			[
+				"a part holding Budget 2027's minimum wage",
+				"epf-config.json",
+				"minimumWageFloor",
+				/^minimumWageFloor\.\w+\.2027 is for 2027/,
+			],
+		])("refuses %s", (_, file, path, why) => {
+			expect(pickNotLaw(read(file), path, 2026)).toMatch(why);
+		});
+
+		it.each<[string, unknown, string]>([
+			["a template status", { a: { status: "unconfirmed-template" } }, "a"],
+			["a proposed tax status", { a: { taxStatus: "proposed" } }, "a"],
+			[
+				"a $comment saying not law",
+				{ a: { $comment: "TEMPLATE for 2027" } },
+				"a",
+			],
+			["a spec year after the latest", { a: { specYear: 2027 } }, "a"],
+			["a from date after the latest", { a: { from: "2027-06" } }, "a"],
+			[
+				"a year key after the latest, and nothing else",
+				{ years: { 2027: {} } },
+				"years.2027",
+			],
+			["a later year's part inside it", { a: { 2027: {} } }, "a"],
+			[
+				"an announced part inside it",
+				{ a: { b: [{ status: "announced" }] } },
+				"a",
+			],
+			[
+				"a status on a part above it",
+				{ a: { status: "proposed", b: {} } },
+				"a.b",
+			],
+		])("refuses a part with %s", (_, data, path) => {
+			expect(pickNotLaw(data, path, 2026)).toBeTruthy();
+		});
+
+		it("passes the same parts when they are law", () => {
+			expect(
+				pickNotLaw(
+					{ years: { 2026: { status: "confirmed", periods: [{}] } } },
+					"years.2026.periods.0",
+					2026,
+				),
+			).toBeNull();
+		});
 	});
 
 	it("calls a confirmed file for the latest year law", () => {
@@ -313,6 +430,12 @@ describe("the build's check that no script holds a proposal (QA11-2)", () => {
 			);
 	}, 30_000);
 
+	it("fails a build whose script picks a part of a data file that isn't law (#45)", async () => {
+		await expect(bundle("picks-2027-part.ts")).rejects.toThrow(
+			/law-only-bundle: the app's scripts would hold a proposal, not law: .*socso-config\.json\?pick=years\.2027 \(years\.2027 is for 2027/,
+		);
+	}, 30_000);
+
 	it("lets a build that imports only law through, so the failure is the proposal's alone", async () => {
 		const output = (await bundle("imports-law.ts")) as Rollup.RollupOutput[];
 		const ids = output.flatMap((o) =>
@@ -336,9 +459,20 @@ describe("the build's check that no script holds a proposal (QA11-2)", () => {
 			proposalsAmong([
 				join(dataDir, "pcb-spec-2026.json"),
 				`${join(dataDir, "socso-act4-2026.json")}?pick=phases.0`,
+				`${join(dataDir, "socso-config.json")}?pick=years.2026.periods.2.nonEmploymentInjury.keyDates`,
+				join(dataDir, "socso-config.json"),
 				join(repo, "src/education/wording.ts"),
 			]),
 		).toEqual([]);
+		// The same mixed file, picked at its 2027 part, whatever else the id carries (#45).
+		const config = join(dataDir, "socso-config.json");
+		for (const id of [
+			`${config}?pick=years.2027`,
+			`\0${config}?pick=years.2027`,
+		])
+			expect(proposalsAmong([config, id]), id).toEqual([
+				`${config}?pick=years.2027 (years.2027 is for 2027, after 2026)`,
+			]);
 	});
 });
 
