@@ -479,24 +479,108 @@ test.describe("Change display in the header (#22)", () => {
 			);
 		});
 
+	// With a breakdown on a phone, Edit details, the language switch (#109) and Change display
+	// share one row. From 360px the first and last used to sit beside the wordmark (PM22-1); with
+	// the switch the four need more than the column, so the actions wrap under the wordmark as
+	// they did at 320px. The allowance is bounded by width: it fails if they would fit.
 	for (const width of [360, 375, 414])
-		test(`with a breakdown, the wordmark, Edit details and Change display share one row: ${width}px`, async ({
+		test(`with a breakdown, Edit details, the language switch and Change display share one row: ${width}px`, async ({
 			page,
 		}) => {
 			await open(page, { width, height: 740, details: savedRecord() });
 			const header = page.locator("header");
-			const tops = await Promise.all(
+			const boxes = await Promise.all(
 				[
 					header.locator(":scope > div > :first-child"),
 					header.getByRole("button", { name: "Edit details" }),
+					header.locator("a[hreflang]"),
 					header.getByRole("button", { name: "Change display" }),
 				].map(async (l) => {
 					const b = await l.boundingBox();
-					return b ? Math.round(b.y + b.height / 2) : -1;
+					if (!b) throw new Error("not shown");
+					return b;
 				}),
 			);
+			const middle = (b: { y: number; height: number }) =>
+				Math.round(b.y + b.height / 2);
+			const actions = boxes.slice(1).map(middle);
 			// Centred on one line, give or take a pixel.
-			expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+			expect(Math.max(...actions) - Math.min(...actions)).toBeLessThanOrEqual(
+				1,
+			);
+			const [wordmark, edit, , display] = boxes;
+			// Under the wordmark, only because the four, with their gaps, are wider than the column:
+			// if they ever fit, this fails, and the row should be checked again.
+			const column = await header.locator(":scope > div").evaluate((d) => {
+				const s = getComputedStyle(d);
+				return (
+					d.clientWidth -
+					Number.parseFloat(s.paddingLeft) -
+					Number.parseFloat(s.paddingRight)
+				);
+			});
+			const needed = wordmark.width + 12 + (display.x + display.width - edit.x);
+			expect(needed, `${width}px`).toBeGreaterThan(column);
+			expect(middle(wordmark)).toBeLessThan(actions[0]);
+		});
+	// From 600px Change display shows its words, and the language switch would need its full name
+	// beside Edit details: it shows "BM" or "EN" until the full name fits (40.5rem, PM109-1). Every
+	// width in the band, in both languages, not samples: the header stays one row.
+	for (const lang of ["en", "ms"] as const)
+		test(`with a breakdown, the header is one row at every width from 600 to 700px, the switch's full name from 648px: ${lang}`, async ({
+			page,
+		}) => {
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[SALARY_KEY, savedRecord()],
+			);
+			await page.setViewportSize({ width: 700, height: 800 });
+			await page.goto(lang === "en" ? "/salary" : "/ms/salary");
+			await page.locator("header a[hreflang]").waitFor();
+			const [full, short] =
+				lang === "en" ? ["Bahasa Melayu", "BM"] : ["English", "EN"];
+			const rows: string[] = [];
+			for (let width = 600; width <= 700; width++) {
+				await page.setViewportSize({ width, height: 800 });
+				const seen = await page.evaluate(() => {
+					const header = document.querySelector("header > div");
+					const parts = [
+						header?.firstElementChild,
+						...[...(header?.querySelectorAll("button") ?? [])],
+						header?.querySelector("a[hreflang]"),
+					];
+					const middles = parts.map((el) => {
+						const b = el?.getBoundingClientRect();
+						return b ? Math.round(b.y + b.height / 2) : Number.NaN;
+					});
+					const shown = [
+						...(header?.querySelectorAll("a[hreflang] span") ?? []),
+					]
+						.filter((s) => {
+							const b = s.getBoundingClientRect();
+							return b.width > 1 && b.height > 1;
+						})
+						.map((s) => s.textContent);
+					return {
+						count: parts.length,
+						spread: Math.max(...middles) - Math.min(...middles),
+						sideways:
+							document.documentElement.scrollWidth >
+							document.documentElement.clientWidth,
+						shown: shown.join("|"),
+					};
+				});
+				const label = width < 648 ? short : full;
+				// Wordmark, Edit details, Change display and the switch, centred on one line.
+				if (
+					seen.count !== 4 ||
+					!(seen.spread <= 1) ||
+					seen.sideways ||
+					seen.shown !== label
+				)
+					rows.push(`${width}px: ${JSON.stringify(seen)}, expected ${label}`);
+			}
+			expect(rows).toEqual([]);
 		});
 });
 

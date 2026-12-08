@@ -1,5 +1,5 @@
 import { Link, Wordmark } from "#/design-system";
-import { DisplaySettings } from "#/site/DisplaySettings";
+import { HeaderSettings } from "#/site/LanguageSwitch";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 
@@ -16,7 +16,7 @@ export function NotFoundScreen() {
 				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
 					{/* A whole page load, for the same reason as the link below. */}
 					<Wordmark href={href("/")} routerOptions={{ reloadDocument: true }} />
-					<DisplaySettings />
+					<HeaderSettings />
 				</div>
 			</header>
 			<main className="mx-auto flex w-full max-w-2xl flex-col items-start gap-3 px-(--gutter-page) py-12 lg:max-w-6xl">

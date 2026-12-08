@@ -10,6 +10,7 @@ import {
 } from "#/design-system";
 import { useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { DisplaySettings } from "#/site/DisplaySettings";
+import { LanguageSwitch } from "#/site/LanguageSwitch";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { BREAKDOWN_ID, BreakdownView } from "./BreakdownView";
@@ -168,6 +169,7 @@ export function SalaryScreen() {
 								{DETAILS.edit}
 							</Button>
 						) : null}
+						<LanguageSwitch />
 						<DisplaySettings />
 					</div>
 				</div>

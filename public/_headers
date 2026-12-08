@@ -38,9 +38,10 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Unhashed: always check for a new version. (_redirects sends / to /salary, so /
-# and /salary are the page's rules. An unknown path gets 404.html with Cloudflare's
-# default must-revalidate, #31.) Every rule below /* sets Cache-Control only,
+# Unhashed: always check for a new version. (/ is the page that sends a person to
+# their language's Salary page, or, while the site is English only, _redirects' 302
+# to /salary, #109. An unknown path gets 404.html with Cloudflare's default
+# must-revalidate, #31.) Every rule below /* sets Cache-Control only,
 # because Cloudflare joins a header set by two matching rules with a comma;
 # e2e/headers.spec.ts checks that. The one exception is /og/*, at the end.
 /
@@ -66,6 +67,9 @@
 # Every Malay page, and ms/404.html for a missing address under /ms (#108): always
 # checked, as the English pages are. A build without the Malay pages leaves this out.
 /ms/*
+  Cache-Control: no-cache
+# The script of the page at / (#109), which can send a person to /ms/salary.
+/home.js
   Cache-Control: no-cache
 # Malay pages: end
 /preferences.js

@@ -5,7 +5,9 @@
 // While it's off, a production build (`bun run build`, as Workers Builds runs it) leaves out:
 // the `src/routes/ms/` routes, the Malay page shells (`ms/<slug>.html`, `ms/404.html`) and their
 // share cards, their sitemap lines, and the Malay rules in `_redirects` and `_headers` (the
-// block between the `MALAY_BLOCK` markers). The build then checks its own output has none of
+// block between the `MALAY_BLOCK` markers), the page at `/` that sends a person to their saved
+// language (#109; `_redirects` keeps `/ /salary 302`, in its `ENGLISH_ONLY_BLOCK`, instead), and
+// the header's language switch (`malayDefine`). The build then checks its own output has none of
 // them (`seo-shells.ts`, `checkNoMalay`).
 //
 // The Malay words still ship with the switch off: only the routes, the page shells, the share
@@ -62,19 +64,56 @@ export const MALAY_BLOCK = {
 } as const;
 
 /**
+ * The marker lines around the rules a build with the Malay pages leaves out of `public/_redirects`:
+ * `/ /salary 302`, which a build without them keeps. With the Malay pages, the build writes a
+ * page at `/` instead, whose script sends a person to their saved language (#109, seo-shells.ts).
+ * Once Malay launches, every build leaves the block out, and #114 deletes it.
+ */
+export const ENGLISH_ONLY_BLOCK = {
+	start: "# English only: start (launch-switch.ts)",
+	end: "# English only: end",
+} as const;
+
+/**
+ * A text without one marked block: the lines from `block.start` to `block.end`, markers included.
+ * Throws unless the text has exactly one such block with its markers in order, so a moved or
+ * deleted marker can't leave the block's rules in, or drop the rest.
+ */
+export function withoutBlock(
+	text: string,
+	block: { readonly start: string; readonly end: string },
+): string {
+	const lines = text.split("\n");
+	const at = (marker: string) =>
+		lines.flatMap((line, i) => (line.trim() === marker ? [i] : []));
+	const starts = at(block.start);
+	const ends = at(block.end);
+	if (starts.length !== 1 || ends.length !== 1 || ends[0] < starts[0])
+		throw new Error(
+			`launch-switch: expected one block, "${block.start}" then "${block.end}"`,
+		);
+	return [...lines.slice(0, starts[0]), ...lines.slice(ends[0] + 1)].join("\n");
+}
+
+/**
  * A `_redirects` or `_headers` file without its Malay rules: the lines from `MALAY_BLOCK.start`
  * to `MALAY_BLOCK.end`, markers included. Throws unless the file has exactly one block with its
  * markers in order, so a moved or deleted marker can't leave Malay rules in, or drop the rest.
  */
 export function withoutMalayRules(text: string): string {
-	const lines = text.split("\n");
-	const at = (marker: string) =>
-		lines.flatMap((line, i) => (line.trim() === marker ? [i] : []));
-	const starts = at(MALAY_BLOCK.start);
-	const ends = at(MALAY_BLOCK.end);
-	if (starts.length !== 1 || ends.length !== 1 || ends[0] < starts[0])
-		throw new Error(
-			`launch-switch: expected one Malay block, "${MALAY_BLOCK.start}" then "${MALAY_BLOCK.end}"`,
-		);
-	return [...lines.slice(0, starts[0]), ...lines.slice(ends[0] + 1)].join("\n");
+	return withoutBlock(text, MALAY_BLOCK);
+}
+
+/** `public/_redirects` without the rules only a build without the Malay pages keeps. */
+export function withoutEnglishOnlyRules(text: string): string {
+	return withoutBlock(text, ENGLISH_ONLY_BLOCK);
+}
+
+/**
+ * Vite's `define` for the app: `__MALAY_PAGES__` (src/site/LanguageSwitch.tsx) is whether this
+ * build has the Malay pages, so a page without them shows no link to one (the language switch,
+ * #109).
+ */
+export function malayDefine(malay: boolean): Record<string, string> {
+	return { __MALAY_PAGES__: JSON.stringify(malay) };
 }

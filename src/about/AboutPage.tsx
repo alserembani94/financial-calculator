@@ -4,7 +4,7 @@ import { InlineAlert, Link, SourceNote, Wordmark } from "#/design-system";
 import { EDUCATION_WORDS } from "#/education/words";
 import { SALARY_WORDS } from "#/salary/words";
 import { LICENSE, PAGES, SCHEMES } from "#/seo/pages";
-import { DisplaySettings } from "#/site/DisplaySettings";
+import { HeaderSettings } from "#/site/LanguageSwitch";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SITE_WORDS } from "#/site/words";
@@ -131,7 +131,7 @@ export function AboutPage() {
 			<header className="border-b border-line-neutral bg-surface-screen">
 				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
 					<Wordmark href={href("/")} />
-					<DisplaySettings />
+					<HeaderSettings />
 				</div>
 			</header>
 			<main className="mx-auto w-full max-w-2xl px-(--gutter-page) py-6 lg:max-w-6xl">

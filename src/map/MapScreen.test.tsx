@@ -101,12 +101,13 @@ describe("Your map: the page", () => {
 				"Each measure next to a published benchmark, with its own signal. Nothing is added up into a score.",
 			),
 		).toBeInTheDocument();
-		// No header navigation (spec #85 Out of Scope): the wordmark is the header's one link.
+		// No header navigation (spec #85 Out of Scope): the wordmark is the header's one link to
+		// another page; the other is the language switch, to this page in Malay (#109).
 		expect(
 			within(screen.getByRole("banner"))
 				.queryAllByRole("link")
 				.map((a) => a.getAttribute("href")),
-		).toEqual(["/"]);
+		).toEqual(["/", "/ms/map"]);
 	});
 });
 
