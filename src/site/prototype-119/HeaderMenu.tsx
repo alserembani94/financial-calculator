@@ -1,4 +1,4 @@
-// PROTOTYPE (#119), throwaway: four ways to hold the header's controls, switched by `?variant=`
+// PROTOTYPE (#119), throwaway: six ways (E and F in HeaderNav.tsx) to hold the header's controls, switched by `?variant=`
 // (see variant.ts and PrototypeSwitcher.tsx). Every page's header renders `PrototypeHeaderEnd`.
 // Edit details is in every header: on Salary it opens the form in place (as before); elsewhere it's
 // a link to /salary#edit, which opens Salary's details form and moves to it. Words are hard-coded
@@ -43,6 +43,7 @@ import { useLang, usePageHref, useWords } from "../page-language";
 import { saveLanguage } from "../saved-language";
 import { OTHER, twinHref } from "../twin-href";
 import { SITE_WORDS } from "../words";
+import { VariantEF } from "./HeaderNav";
 import { useVariant } from "./variant";
 
 const W = {
@@ -502,8 +503,13 @@ export function PrototypeHeaderEnd({
 }) {
 	const variant = useVariant();
 	const edit = showEdit ? (
-		<EditDetails onEdit={onEdit} tight={variant === "D"} />
+		<EditDetails
+			onEdit={onEdit}
+			tight={variant === "D" || variant === "E" || variant === "F"}
+		/>
 	) : null;
+	if (variant === "E") return <VariantEF edit={edit} drawer="side" />;
+	if (variant === "F") return <VariantEF edit={edit} drawer="bottom" />;
 	if (variant === "B") return <VariantB edit={edit} />;
 	if (variant === "C") return <VariantC edit={edit} />;
 	if (variant === "D") return <VariantD edit={edit} />;

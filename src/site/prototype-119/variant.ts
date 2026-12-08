@@ -2,7 +2,7 @@
 // tab's session storage so an in-app link (which drops the search) keeps the variant.
 import { useSyncExternalStore } from "react";
 
-export const VARIANTS = ["A", "B", "C", "D"] as const;
+export const VARIANTS = ["A", "B", "C", "D", "E", "F"] as const;
 export type Variant = (typeof VARIANTS)[number];
 
 export const VARIANT_NAMES: Record<Variant, string> = {
@@ -10,6 +10,8 @@ export const VARIANT_NAMES: Record<Variant, string> = {
 	B: "Side drawer",
 	C: "Inline links + settings / phone sheet",
 	D: "Language visible + tile menu",
+	E: "Desktop nav / phone side drawer",
+	F: "Desktop nav / phone bottom drawer",
 };
 
 const KEY = "prototype-119-variant";

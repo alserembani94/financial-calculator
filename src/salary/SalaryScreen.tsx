@@ -172,7 +172,7 @@ export function SalaryScreen() {
 					{/* Replace, not push: from this page, the logo is a link to the page itself (/ redirects
 					    here), so it mustn't leave an entry that Back returns to the same page from. */}
 					<Wordmark href={href("/")} routerOptions={{ replace: true }} ping />
-					<div className="flex flex-wrap items-center justify-end gap-2">
+					<div className="flex flex-wrap items-center justify-end gap-2 lg:flex-1">
 						{/* PROTOTYPE #119: the header variants. */}
 						<PrototypeHeaderEnd
 							onEdit={editFromHeader}
