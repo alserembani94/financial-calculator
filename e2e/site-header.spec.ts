@@ -1,5 +1,5 @@
 // The header on laptop and wider (#121, #119 E): the site's navigation with the page shown marked,
-// Edit details on every page, the language link and Change display, on one row from `lg` (72.5rem)
+// Edit details (Add your details until details are saved) on every page, the language link and Change display, on one row from `lg` (72.5rem)
 // up; below it, and with 200% text until 2320px, the header from before #121. In a build with the
 // Malay pages (playwright.config.ts); a build without them has no language link
 // (src/site/LanguageSwitch.off.test.tsx).
@@ -59,7 +59,9 @@ async function headerItems(page: Page, path: string) {
 			: [
 					[
 						"edit",
-						header(page).getByRole("link", { name: "Edit details" }),
+						header(page).getByRole("link", {
+							name: /^(Edit details|Add your details)$/,
+						}),
 					] as [string, Locator],
 				]),
 		["language", header(page).locator("a[hreflang]")],
@@ -469,22 +471,31 @@ test.describe("Edit details off Salary", () => {
 	});
 });
 
-// PM121-1: off Salary, Edit details only once details are saved on this device.
-test.describe("Edit details only with saved details", () => {
+// Atif's choice (#121): off Salary the link is always there. It reads Add your details until
+// complete details are saved on this device, then Edit details; both go to Salary's form.
+test.describe("Add your details, then Edit details", () => {
 	for (const path of ["/map", "/epf", "/ms/about", "/no-such-page"])
-		test(`${path}: none with nothing saved, and still one row`, async ({
+		test(`${path}: Add your details with nothing saved, and still one row`, async ({
 			page,
 		}) => {
+			await page.setViewportSize({ width: 1160, height: 800 });
+			await page.goto(path);
+			await expectOneRow(page, path, "1160px, nothing saved");
 			await page.setViewportSize({ width: 1280, height: 800 });
 			await page.goto(path);
 			await expect(nav(page)).toBeVisible();
+			const prefix = path.startsWith("/ms") ? "/ms" : "";
+			await expect(
+				header(page).getByRole("link", { name: "Add your details" }),
+			).toHaveAttribute("href", `${prefix}/salary#edit`);
 			await expect(
 				header(page).getByRole("link", { name: "Edit details" }),
 			).toHaveCount(0);
 			expect(await sideways(page)).toBe(0);
+			await expectOneRow(page, path, "with nothing saved");
 		});
 
-	test("saved on Salary, it's there on the next page, in-app", async ({
+	test("Add your details goes to Salary's form; saved, Edit details on the next page, in-app", async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 1280, height: 800 });
@@ -492,7 +503,9 @@ test.describe("Edit details only with saved details", () => {
 		await expect(
 			header(page).getByRole("link", { name: "Edit details" }),
 		).toHaveCount(0);
-		await nav(page).getByRole("link", { name: "Salary" }).click();
+		await header(page).getByRole("link", { name: "Add your details" }).click();
+		await expect(page).toHaveURL(/\/salary$/);
+		await expect(salaryField(page)).toBeFocused();
 		await salaryField(page).fill("5000");
 		await page.getByRole("textbox", { name: "Age" }).fill("30");
 		await expect(
@@ -509,6 +522,9 @@ test.describe("Edit details only with saved details", () => {
 		await expect(
 			header(page).getByRole("link", { name: "Edit details" }),
 		).toBeVisible();
+		await expect(
+			header(page).getByRole("link", { name: "Add your details" }),
+		).toHaveCount(0);
 		expect(
 			await page.evaluate(
 				() => (window as unknown as { loadMark?: boolean }).loadMark,

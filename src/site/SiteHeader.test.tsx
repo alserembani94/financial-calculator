@@ -66,6 +66,7 @@ const nav = () => within(header()).getByRole("navigation", { name: NAV.name });
 const deductions = () =>
 	within(nav()).getByRole("button", { name: NAV.deductions });
 const editLink = () => within(header()).queryByRole("link", { name: NAV.edit });
+const addLink = () => within(header()).queryByRole("link", { name: NAV.add });
 
 /** Each page, the nav item marked on it (a link's name, or the dropdown's subpage). */
 const PAGES = [
@@ -255,25 +256,55 @@ describe("Edit details on every page (#121)", () => {
 	});
 });
 
-// PM121-1: Edit details off Salary only with details saved to edit.
-describe("Edit details only with saved details (PM121-1)", () => {
+// Atif's choice (#121): off Salary the link is always there; it asks for details until complete
+// ones are saved on this device, then edits them.
+describe("Add your details, then Edit details (#121)", () => {
 	for (const path of ["/map", "/epf", "/about", "/no-such-page", "/ms/map"])
-		it(`${path}: none with nothing saved`, async () => {
+		it(`${path}: Add your details with nothing saved, to the same form`, async () => {
 			await visit(path);
+			const prefix = path.startsWith("/ms") ? "/ms" : "";
+			expect(addLink()).toHaveAttribute("href", `${prefix}/salary#edit`);
+			expect(addLink()).toHaveClass(
+				"border-interactive-secondary",
+				"max-lg:hidden",
+			);
 			expect(editLink()).toBeNull();
 			expect(nav()).toBeInTheDocument();
 		});
 
-	it("none when what's saved has no whole details (a bad salary)", async () => {
+	it("Edit details with saved details", async () => {
+		saved();
+		await visit("/epf");
+		expect(editLink()).toHaveAttribute("href", "/salary#edit");
+		expect(addLink()).toBeNull();
+	});
+
+	it("Add your details when what's saved has no whole details (a bad salary)", async () => {
 		localStorage.setItem(
 			salaryStorageKey,
 			JSON.stringify({ salary: -5, age: 30, status: "single" }),
 		);
 		await visit("/map");
+		expect(addLink()).toHaveAttribute("href", "/salary#edit");
 		expect(editLink()).toBeNull();
 	});
 
-	it("there on the next page once details are saved on Salary, with no reload", async () => {
+	it("with nothing saved, goes to Salary with focus in its first field", async () => {
+		stubWidth(true);
+		const user = userEvent.setup();
+		const { router } = await visit("/epf");
+		const link = addLink();
+		if (!link) throw new Error("no Add your details");
+		await user.click(link);
+		await waitFor(() => expect(router.state.location.pathname).toBe("/salary"));
+		await waitFor(() =>
+			expect(
+				screen.getByRole("textbox", { name: "Monthly salary" }),
+			).toHaveFocus(),
+		);
+	});
+
+	it("Edit details on the next page once details are saved on Salary, with no reload", async () => {
 		stubWidth(true);
 		const user = userEvent.setup();
 		const { router } = await visit("/salary");
@@ -288,6 +319,7 @@ describe("Edit details only with saved details (PM121-1)", () => {
 		await user.click(within(nav()).getByRole("link", { name: NAV.map }));
 		await waitFor(() => expect(router.state.location.pathname).toBe("/map"));
 		expect(editLink()).toHaveAttribute("href", "/salary#edit");
+		expect(addLink()).toBeNull();
 	});
 });
 
