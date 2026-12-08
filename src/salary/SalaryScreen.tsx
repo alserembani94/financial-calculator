@@ -1,10 +1,8 @@
-import { Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { LATEST_YEAR } from "#/breakdown";
 import {
 	Button,
 	Card,
-	Icon,
 	isMotionReduced,
 	MapSketch,
 	VisuallyHidden,
@@ -155,10 +153,8 @@ export function SalaryScreen() {
 				ref={headerRef}
 				className="top-0 z-10 border-b border-line-neutral bg-surface-screen tall:max-lg:sticky"
 			>
-				{/* gap-x-3 keeps the wordmark and the actions on one row from 360px (PM22-1). On a phone Edit
-				    details is a pencil in a 48px square, as Change display is an icon there, so the language
-				    switch (#109) fits beside them; its words stay its name for screen readers. At 320px the
-				    actions wrap under the wordmark, as Edit details alone did before #22. */}
+				{/* gap-x-3 and Edit details' px-4 keep the wordmark and both buttons on one row from 360px
+				    (PM22-1); at 320px they wrap, as Edit details alone did before #22. */}
 				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
 					{/* Replace, not push: from this page, the logo is a link to the page itself (/ redirects
 					    here), so it mustn't leave an entry that Back returns to the same page from. */}
@@ -167,11 +163,10 @@ export function SalaryScreen() {
 						{showHeaderButton ? (
 							<Button
 								variant="secondary"
-								className="px-4 max-sm:w-12 max-sm:px-0"
+								className="px-4"
 								onPress={editFromHeader}
 							>
-								<Icon icon={Pencil} className="sm:hidden" />
-								<span className="max-sm:sr-only">{DETAILS.edit}</span>
+								{DETAILS.edit}
 							</Button>
 						) : null}
 						<LanguageSwitch />
