@@ -8,6 +8,7 @@ import { NavItem, NavMenu, type NavMenuEntry, SiteNav } from "./SiteNav";
 
 /** Words a caller would pass; made up here, so nothing in the component can supply them. */
 const thisPage = "(halaman ini)";
+const inList = "Halaman ini ada dalam senarai";
 const subpages: NavMenuEntry[] = [
 	{ id: "epf", href: "/epf", label: "EPF", description: "Retirement savings" },
 	{ id: "socso", href: "/socso", label: "SOCSO", icon: Landmark },
@@ -32,6 +33,7 @@ function Nav({
 				items={subpages}
 				currentId={currentId}
 				currentLabel={thisPage}
+				hasCurrentLabel={inList}
 			/>
 			<NavItem href="/about" isCurrent={page === "about"}>
 				About
@@ -187,6 +189,20 @@ describe("NavMenu", () => {
 		expect(trigger()).toHaveAttribute("aria-expanded", "false");
 	});
 
+	// The menu button pattern (WAI-ARIA APG; QA121-1): Tab leaves the list, closing it, and moves
+	// on from the trigger. user-event doesn't move Shift+Tab as a browser does: e2e/site-header.spec
+	// checks both directions in Chromium.
+	it("closes on Tab and moves on from the trigger", async () => {
+		const { user, menu } = await openOnFirstItem();
+		expect(menu).toContainElement(document.activeElement as HTMLElement);
+		await user.keyboard("{Tab}");
+		await waitFor(() =>
+			expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
+		);
+		expect(trigger()).toHaveAttribute("aria-expanded", "false");
+		expect(focused()).toBe("/about");
+	});
+
 	it("announces the current subpage with the caller's words, and ticks it", async () => {
 		const { menu } = await openMenu("eis");
 		const current = within(menu).getByRole("menuitem", {
@@ -217,10 +233,24 @@ describe("NavMenu", () => {
 		expect(trigger()).toHaveClass("underline", "text-interactive-primary");
 	});
 
+	it("tells screen readers, closed, that the current page is in its list, in the caller's words", async () => {
+		renderInApp(<Nav currentId="pcb" />);
+		// The name stays the group's, so the menu it names keeps that name.
+		expect(trigger()).toHaveAccessibleDescription(inList);
+		await userEvent.setup().click(trigger());
+		expect(
+			await screen.findByRole("menu", { name: "How deductions work" }),
+		).toBeInTheDocument();
+		// Hidden from everyone but as the description.
+		expect(screen.queryByText(inList)).not.toBeVisible();
+	});
+
 	it("leaves its trigger unmarked when the current page is elsewhere", async () => {
 		renderInApp(<Nav page="salary" currentId="salary" />);
 		expect(trigger()).not.toHaveAttribute("data-current");
 		expect(trigger()).not.toHaveClass("underline");
+		expect(trigger()).not.toHaveAttribute("aria-describedby");
+		expect(document.body.textContent).not.toContain(inList);
 		await userEvent.setup().click(trigger());
 		const menu = await screen.findByRole("menu");
 		expect(menu.textContent).not.toContain(thisPage);

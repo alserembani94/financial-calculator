@@ -9,6 +9,7 @@ import * as en from "./wording";
 
 export const FOOTER: Words<typeof en.FOOTER> = en.FOOTER;
 export const DISPLAY: Words<typeof en.DISPLAY> = en.DISPLAY;
+export const NAV: Words<typeof en.NAV> = en.NAV;
 export const CONTROLS: Words<typeof en.CONTROLS> = en.CONTROLS;
 export const NOT_FOUND: Words<typeof en.NOT_FOUND> = en.NOT_FOUND;
 export const HOME: Words<typeof en.HOME> = en.HOME;

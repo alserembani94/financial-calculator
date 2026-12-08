@@ -6,7 +6,11 @@ export { MapSketch, type MapSketchProps } from "./brand/MapSketch";
 export { Mark, type MarkProps } from "./brand/Mark";
 export { Wordmark, type WordmarkProps } from "./brand/Wordmark";
 
-export { Button, type ButtonProps } from "./components/Button";
+export {
+	Button,
+	type ButtonProps,
+	buttonStyles,
+} from "./components/Button";
 export { Card, type CardProps } from "./components/Card";
 export { Checkbox, type CheckboxProps } from "./components/Checkbox";
 export { Dialog, type DialogProps } from "./components/Dialog";

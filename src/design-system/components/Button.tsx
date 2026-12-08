@@ -38,6 +38,14 @@ const button = tv({
 	defaultVariants: { variant: "primary" },
 });
 
+/**
+ * A button's look, for a link that stands where a button stands elsewhere: the header's Edit
+ * details is a button on Salary and, on every other page, a link to Salary with the form open
+ * (#121). It's still a link to screen readers and the browser. Anything else that goes to a page
+ * is a `Link`, which looks like one.
+ */
+export const buttonStyles = button;
+
 interface ButtonBaseProps extends Omit<RACButtonProps, "isPending"> {
 	/**
 	 * How much the button stands out.

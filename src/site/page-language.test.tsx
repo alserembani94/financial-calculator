@@ -141,6 +141,8 @@ describe("pageHref, the link helper", () => {
 			"about",
 			"",
 			"//evil.example/x",
+			// Browsers read a backslash as a slash: this is //evil.example too (SEC121-1).
+			"/\\evil.example/x",
 			"https://example.com",
 			"/ms",
 			"/ms/about",

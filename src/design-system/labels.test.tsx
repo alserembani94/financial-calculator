@@ -113,9 +113,16 @@ const missing = [
 	// @ts-expect-error: the navigation landmark has a name ("Pages")
 	<SiteNav key="nav">x</SiteNav>,
 	// @ts-expect-error: the current subpage is announced in words ("(this page)")
-	<NavMenu key="menu-current" label="l" items={subpages} />,
+	<NavMenu key="menu-current" label="l" hasCurrentLabel="h" items={subpages} />,
+	// @ts-expect-error: the closed trigger says the current page is in its list ("This page is in this list")
+	<NavMenu key="menu-has" label="l" currentLabel="c" items={subpages} />,
 	// @ts-expect-error: the group's trigger and menu have a name ("How deductions work")
-	<NavMenu key="menu-label" currentLabel="c" items={subpages} />,
+	<NavMenu
+		key="menu-label"
+		currentLabel="c"
+		hasCurrentLabel="h"
+		items={subpages}
+	/>,
 	// @ts-expect-error: a size typed as any string isn't one of the two sizes
 	<ThemeSwitcher key="t-size" label="l" {...theme} size={anySize} />,
 	// @ts-expect-error: nor for the motion choice
@@ -172,7 +179,7 @@ const complete = [
 	</Drawer>,
 	<SiteNav key="nav" aria-label="n">
 		<NavItem href="/">x</NavItem>
-		<NavMenu label="l" currentLabel="c" items={subpages} />
+		<NavMenu label="l" currentLabel="c" hasCurrentLabel="h" items={subpages} />
 	</SiteNav>,
 	<ThemeSwitcher key="t-size" aria-label="l" {...theme} size={size} />,
 	<MotionSwitcher key="m-size" label="l" {...motion} size={size} />,
@@ -182,7 +189,7 @@ const complete = [
 
 describe("design-system labels", () => {
 	it("are all required (checked by tsc -b on this file)", () => {
-		expect(missing).toHaveLength(31);
+		expect(missing).toHaveLength(32);
 		expect(complete).toHaveLength(19);
 	});
 });

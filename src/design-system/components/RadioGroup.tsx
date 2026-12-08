@@ -48,7 +48,7 @@ const radio = tv({
 				"data-disabled:text-content-tertiary data-disabled:data-selected:bg-content-tertiary data-disabled:data-selected:text-on-interactive",
 			],
 			compact: [
-				"inline-flex min-h-9 cursor-default items-center gap-1.5 rounded-chip px-2.5 text-small text-content-secondary [&_svg]:size-4",
+				"inline-flex min-h-11 min-w-11 cursor-default items-center justify-center gap-1.5 rounded-chip px-2.5 text-small text-content-secondary [&_svg]:size-4",
 				"transition-colors duration-(--motion-hover) ease-standard",
 				"data-hovered:bg-surface-neutral data-hovered:text-content-primary",
 				"data-selected:bg-interactive-subtle data-selected:font-semibold data-selected:text-interactive-primary",
@@ -86,7 +86,8 @@ export interface RadioGroupProps extends RACRadioGroupProps {
 	 * - `segmented`: a row of joined buttons, like a switch with more than two positions. For 2 to 4 short options (one or two words), such as a year or an appearance.
 	 * - `compact`: a small row of 2 to 4 options of an icon and one word each, inside a thin outline,
 	 *   with the chosen one tinted. For a settings panel or a drawer where a segmented row is too
-	 *   heavy (the appearance and motion choices' `size="compact"`). Never stacks; it wraps onto a second line only when there's no room (large text). Keep the words short.
+	 *   heavy (the appearance and motion choices' `size="compact"`). Each option is still a 44px
+	 *   target (spec #13 §8), as the header's panel and the phone's drawer need. Never stacks; it wraps onto a second line only when there's no room (large text). Keep the words short.
 	 * @default "default"
 	 */
 	variant?: RadioVariant;

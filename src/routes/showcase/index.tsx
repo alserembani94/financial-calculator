@@ -1026,6 +1026,7 @@ function ShowcaseNav({
 			<NavMenu
 				label="How deductions work"
 				currentLabel="(this page)"
+				hasCurrentLabel="This page is in this list"
 				currentId={subpage}
 				items={
 					plain

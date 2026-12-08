@@ -1,5 +1,11 @@
 import { Check, ChevronDown, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import {
+	type KeyboardEvent,
+	type ReactNode,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import {
 	Menu,
 	MenuItem,
@@ -8,6 +14,7 @@ import {
 	Link as RACLink,
 	Text,
 } from "react-aria-components";
+import { flushSync } from "react-dom";
 import { focusRing } from "../lib/styles";
 import { tv } from "../lib/tv";
 import { Icon } from "./Icon";
@@ -71,6 +78,7 @@ export interface SiteNavProps {
  * <SiteNav aria-label={NAV.name}>
  *   <NavItem href="/salary" isCurrent>{NAV.salary}</NavItem>
  *   <NavMenu label={NAV.deductions} currentLabel={NAV.thisPage} currentId="epf"
+ *     hasCurrentLabel={NAV.hasThisPage}
  *     items={[{ id: "epf", href: "/epf", label: "EPF", description: NAV.epfLine }]} />
  * </SiteNav>
  * ```
@@ -165,14 +173,21 @@ export interface NavMenuProps {
 	 * readers read it as part of the item's name, so the mark doesn't rest on the tick's look.
 	 */
 	currentLabel: string;
+	/**
+	 * Read after the trigger's name while the current page is one of these, from the site's
+	 * wording ("This page is in this list"), as its description: the closed trigger's underline
+	 * says so only by its look.
+	 */
+	hasCurrentLabel: string;
 }
 
 /**
  * A group of subpages in `SiteNav`: a button that opens a dropdown (a React Aria `Menu` of links)
  * listing them, each with an optional icon and one line (the item's name is the page's name; the
  * line is its description). Arrow keys move between them, Enter
- * follows one, typing a name's first letters jumps to it, and Escape closes the list and returns
- * focus to the button.
+ * follows one, typing a name's first letters jumps to it, and Escape or a click outside closes
+ * the list and returns focus to the button. Tab and Shift+Tab close it and move on from the
+ * button. While it's open the rest of the page is inert, as with any modal popover.
  *
  * **Use it** for pages that belong together and are secondary to the main ones, such as the
  * explanations of each deduction. **Don't use it** for one page (use `NavItem`), for actions, or
@@ -181,14 +196,16 @@ export interface NavMenuProps {
  * **Good:**
  * ```tsx
  * <NavMenu label={NAV.deductions} currentLabel={NAV.thisPage} currentId={page}
+ *   hasCurrentLabel={NAV.hasThisPage}
  *   items={[{ id: "epf", href: "/epf", label: "EPF", description: NAV.epfLine, icon: PiggyBank }]} />
  * ```
  *
  * **Bad:** `<NavMenu label="More" items={[...everyPage]} />`: a list of everything hides the pages.
  *
  * **States:**
- * - **Current** (a subpage's `id` is `currentId`): the trigger is sea-teal and underlined; in the
- *   list the subpage has a sea-teal tint and a tick, and `currentLabel` after its name.
+ * - **Current** (a subpage's `id` is `currentId`): the trigger is sea-teal and underlined, and has
+ *   `hasCurrentLabel` as its description; in the list the subpage has a sea-teal tint and a tick,
+ *   and `currentLabel` after its name.
  * - **Open** (`aria-expanded`): the chevron turns over (it only swaps, with less motion).
  * - **Hovered**, **focused** (`data-hovered`, `data-focused`): a neutral fill; keyboard focus also
  *   draws a 2px ring, on the trigger outside it and on an item inside it.
@@ -198,13 +215,38 @@ export function NavMenu({
 	items,
 	currentId,
 	currentLabel,
+	hasCurrentLabel,
 }: NavMenuProps) {
 	const hasCurrent = items.some((entry) => entry.id === currentId);
+	const noteId = useId();
+	const triggerRef = useRef<HTMLButtonElement>(null);
+	const [isOpen, setOpen] = useState(false);
+	/**
+	 * Tab and Shift+Tab in the open list close it and move on from its trigger, to the next stop or
+	 * the one before, as the menu button pattern has it (WAI-ARIA APG; QA121-1, RE121-1). Caught on
+	 * the way down, before React Aria's handlers, which would keep focus in the list. The list
+	 * closes at once (`flushSync`), so the page is no longer inert, and focus goes to the trigger;
+	 * the key's default isn't prevented, so the browser's Tab then moves on from there.
+	 */
+	const leaveOnTab = (e: KeyboardEvent<HTMLDivElement>) => {
+		if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
+		e.stopPropagation();
+		flushSync(() => setOpen(false));
+		triggerRef.current?.focus();
+	};
 	return (
 		<li>
-			<MenuTrigger>
+			{/* Hidden, yet still the trigger's description: `aria-describedby` reads hidden text. */}
+			{hasCurrent ? (
+				<span id={noteId} hidden>
+					{hasCurrentLabel}
+				</span>
+			) : null}
+			<MenuTrigger isOpen={isOpen} onOpenChange={setOpen}>
 				<RACButton
+					ref={triggerRef}
 					data-current={hasCurrent || undefined}
+					aria-describedby={hasCurrent ? noteId : undefined}
 					className={navLink({ isCurrent: hasCurrent, class: "group" })}
 				>
 					{label}
@@ -215,53 +257,56 @@ export function NavMenu({
 					/>
 				</RACButton>
 				<Popover placement="bottom start" className="w-88 max-w-full">
-					<Menu className="flex flex-col p-2 outline-none">
-						{items.map((entry) => {
-							const isCurrent = entry.id === currentId;
-							return (
-								<MenuItem
-									key={entry.id}
-									id={entry.id}
-									href={entry.href}
-									textValue={entry.label}
-									data-current={isCurrent || undefined}
-									className={menuEntry({ isCurrent })}
-								>
-									{entry.icon ? (
-										<Icon
-											icon={entry.icon}
-											className="mt-0.5 text-content-secondary"
-										/>
-									) : null}
-									<span className="flex min-w-0 flex-1 flex-col">
-										<Text
-											slot="label"
-											className="text-body font-semibold text-content-primary"
-										>
-											{entry.label}
-											{isCurrent ? (
-												<span className="sr-only">{` ${currentLabel}`}</span>
-											) : null}
-										</Text>
-										{entry.description ? (
-											<Text
-												slot="description"
-												className="text-small text-content-secondary"
-											>
-												{entry.description}
-											</Text>
+					{/* Only listens for Tab, which the list's own handlers would otherwise keep. */}
+					<div onKeyDownCapture={leaveOnTab}>
+						<Menu className="flex flex-col p-2 outline-none">
+							{items.map((entry) => {
+								const isCurrent = entry.id === currentId;
+								return (
+									<MenuItem
+										key={entry.id}
+										id={entry.id}
+										href={entry.href}
+										textValue={entry.label}
+										data-current={isCurrent || undefined}
+										className={menuEntry({ isCurrent })}
+									>
+										{entry.icon ? (
+											<Icon
+												icon={entry.icon}
+												className="mt-0.5 text-content-secondary"
+											/>
 										) : null}
-									</span>
-									{isCurrent ? (
-										<Icon
-											icon={Check}
-											className="mt-0.5 text-interactive-primary"
-										/>
-									) : null}
-								</MenuItem>
-							);
-						})}
-					</Menu>
+										<span className="flex min-w-0 flex-1 flex-col">
+											<Text
+												slot="label"
+												className="text-body font-semibold text-content-primary"
+											>
+												{entry.label}
+												{isCurrent ? (
+													<span className="sr-only">{` ${currentLabel}`}</span>
+												) : null}
+											</Text>
+											{entry.description ? (
+												<Text
+													slot="description"
+													className="text-small text-content-secondary"
+												>
+													{entry.description}
+												</Text>
+											) : null}
+										</span>
+										{isCurrent ? (
+											<Icon
+												icon={Check}
+												className="mt-0.5 text-interactive-primary"
+											/>
+										) : null}
+									</MenuItem>
+								);
+							})}
+						</Menu>
+					</div>
 				</Popover>
 			</MenuTrigger>
 		</li>

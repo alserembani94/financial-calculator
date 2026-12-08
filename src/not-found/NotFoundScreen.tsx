@@ -1,6 +1,6 @@
 import { Link, Wordmark } from "#/design-system";
-import { HeaderSettings } from "#/site/LanguageSwitch";
 import { usePageHref, useWords } from "#/site/page-language";
+import { SiteHeader } from "#/site/SiteHeader";
 import { SITE_WORDS } from "#/site/words";
 
 /**
@@ -12,13 +12,13 @@ export function NotFoundScreen() {
 	const href = usePageHref();
 	return (
 		<div className="flex min-h-full flex-col">
-			<header className="border-b border-line-neutral bg-surface-screen">
-				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
-					{/* A whole page load, for the same reason as the link below. */}
+			{/* Whole page loads, for the same reason as the link below. */}
+			<SiteHeader
+				wholePageLoads
+				wordmark={
 					<Wordmark href={href("/")} routerOptions={{ reloadDocument: true }} />
-					<HeaderSettings />
-				</div>
-			</header>
+				}
+			/>
 			<main className="mx-auto flex w-full max-w-2xl flex-col items-start gap-3 px-(--gutter-page) py-12 lg:max-w-6xl">
 				<h1 className="font-display text-title-lg">{NOT_FOUND.heading}</h1>
 				<p className="text-body text-content-secondary">{NOT_FOUND.message}</p>

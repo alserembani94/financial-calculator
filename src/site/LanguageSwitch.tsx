@@ -117,7 +117,7 @@ function SwitchAndDisplay() {
 }
 
 /**
- * The end of a page's header (education, About, Your map, not-found): the language switch just
+ * The end of a page's header other than Salary's (`SiteHeader`): the language switch just
  * before Change display, or Change display alone, as before #109, in a build without the Malay
  * pages, so its markup is the same as before.
  */

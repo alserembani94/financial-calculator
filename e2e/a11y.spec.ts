@@ -445,9 +445,10 @@ test.describe("Change display in the header (#22)", () => {
 		}) => {
 			await open(page, { width, height, details: savedRecord() });
 			const button = page.getByRole("button", { name: "Change display" });
-			// The header's only stops: Edit details where the form can close (below 1160px), then this.
+			// The header's only buttons: Edit details where the form can close (below 1160px), or the
+			// navigation's dropdown from 1160px (#121), then this.
 			await expect(page.locator("header").getByRole("button")).toHaveText([
-				...(width < 1160 ? ["Edit details"] : []),
+				width < 1160 ? "Edit details" : "How deductions work",
 				"Change display",
 			]);
 			// Icon only on a phone, so the header keeps its row; with its words from 600px.
@@ -466,7 +467,8 @@ test.describe("Change display in the header (#22)", () => {
 				(await smallTargets(page)).filter((t) => t !== "Dismiss 1×1"),
 			).toEqual([]);
 			await pick(page, "Dark", "radio");
-			await pick(page, "Less motion", "radio");
+			// From 1160px the panel has the compact choices, one short word each (#121).
+			await pick(page, width < 1160 ? "Less motion" : "Less", "radio");
 			await page.keyboard.press("Escape");
 			await expect(panel).toBeHidden();
 			await expect(button).toBeFocused();
@@ -546,7 +548,10 @@ test.describe("Change display in the header (#22)", () => {
 					const header = document.querySelector("header > div");
 					const parts = [
 						header?.firstElementChild,
-						...[...(header?.querySelectorAll("button") ?? [])],
+						// Not the navigation's dropdown, which is hidden below 1160px (#121).
+						...[...(header?.querySelectorAll("button") ?? [])].filter(
+							(b) => b.getClientRects().length > 0,
+						),
 						header?.querySelector("a[hreflang]"),
 					];
 					const middles = parts.map((el) => {
