@@ -1,6 +1,7 @@
-// The Salary screen's own address (#29). Cloudflare answers / with a 302 before the app runs;
-// that, and a browser visit to /, are checked in headers.spec.ts's wrangler block. Here: the
-// app's own redirect, for a navigation to / inside the app.
+// The Salary screen's own address (#29). A visit to / gets the page at / (#109), which sends a
+// person to their saved language's Salary page: language.spec.ts, and headers.spec.ts's wrangler
+// block (a build without the Malay pages keeps the host's 302 to /salary). Here: the app's own
+// redirect, for a navigation to / inside the app.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
@@ -101,13 +102,18 @@ test("every page's Malay twin at /ms/<slug> opens the same screen, in ms-MY, wit
 			heading ?? "",
 		);
 		await expect(page, slug).toHaveTitle(title);
+		// Every link but the language switch's, which goes to the English twin by design (#109).
 		const hrefs = await page
-			.locator("a[href^='/']")
+			.locator("a[href^='/']:not([hreflang])")
 			.evaluateAll((links) => links.map((a) => a.getAttribute("href")));
 		for (const href of hrefs.filter(
 			(h) => h !== "/rules.json" && h !== "/llms.txt",
 		))
 			expect(href, slug).toMatch(/^\/ms(?:\/|$)/);
+		await expect(page.locator("a[hreflang]"), slug).toHaveAttribute(
+			"href",
+			`/${slug}`,
+		);
 	}
 });
 

@@ -124,11 +124,21 @@ const routeId = (router: ReturnType<typeof getRouter>) =>
 	router.state.matches.at(-1)?.routeId;
 const h1 = () => screen.getByRole("heading", { level: 1 }).textContent ?? "";
 
-/** Every link to this site on the page: its `href`s that start with one `/`. */
+/**
+ * The page's links to this site in its own language: every link but the language switch's, the
+ * one link with `hreflang`, which goes to the other language by design (#109). Only `href`s that
+ * start with one `/`.
+ */
 const siteLinks = (container: HTMLElement) =>
-	[...container.querySelectorAll("a[href]")]
+	[...container.querySelectorAll("a[href]:not([hreflang])")]
 		.map((a) => a.getAttribute("href") ?? "")
 		.filter((href) => href.startsWith("/") && !href.startsWith("//"));
+/** Each link to another language, as its `hreflang` and address: the language switch's. */
+const languageLinks = (container: HTMLElement) =>
+	[...container.querySelectorAll("a[hreflang]")].map((a) => [
+		a.getAttribute("hreflang"),
+		a.getAttribute("href"),
+	]);
 /** Files, not pages: they stay English and have no /ms address (#105). */
 const FILES = ["/rules.json", "/llms.txt"];
 
@@ -152,6 +162,8 @@ describe("a Malay page", () => {
 		expect(msLinks.length).toBeGreaterThanOrEqual(2);
 		for (const href of msLinks.filter((h) => !FILES.includes(h)))
 			expect(href).toMatch(/^\/ms(?:\/|$)/);
+		// One link leaves the language: the switch, to this page in English.
+		expect(languageLinks(ms.container)).toEqual([["en", path]]);
 		ms.unmount();
 
 		const en = await visit(path);
@@ -162,6 +174,7 @@ describe("a Malay page", () => {
 		).toBeInTheDocument();
 		for (const href of siteLinks(en.container))
 			expect(href).not.toMatch(/^\/ms(?:\/|$)/);
+		expect(languageLinks(en.container)).toEqual([["ms", `/ms${path}`]]);
 		en.unmount();
 	});
 

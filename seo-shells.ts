@@ -5,12 +5,13 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
+	statSync,
 	writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { Plugin } from "vite";
 import { ICON_FILES, writeIcons } from "./icons.ts";
-import { withoutMalayRules } from "./launch-switch.ts";
+import { withoutEnglishOnlyRules, withoutMalayRules } from "./launch-switch.ts";
 import { cardPng, HEIGHT, WIDTH } from "./og-cards.ts";
 import {
 	absolute,
@@ -24,6 +25,9 @@ import {
 	SITE_NAME,
 } from "./src/seo/pages.ts";
 import { LOCALE } from "./src/site/language.ts";
+import { homeAddress, LANGUAGE_KEY } from "./src/site/saved-language.ts";
+import { MALAY_PREFIX } from "./src/site/twin-href.ts";
+import { HOME, LANGUAGE_NAMES } from "./src/site/wording.ts";
 
 /** `theme-color` for each scheme: `paper-50` and `ink-950` (spec #27 §4.1). */
 const THEME_COLORS = [
@@ -204,13 +208,29 @@ export function redirectSources(redirects: string): string[] {
 }
 
 /**
+ * The rules in a `_redirects` file that answer `/` before a page there could: from `/` itself or
+ * the `/*` splat, whatever the status, a 200 rewrite included. Cloudflare skips a rule with no
+ * destination.
+ */
+export function rootRules(redirects: string): string[] {
+	return redirects
+		.split("\n")
+		.map((line) => line.trim())
+		.filter((line) => {
+			const [source, destination] = line.split(/\s+/);
+			return (source === "/" || source === "/*") && Boolean(destination);
+		});
+}
+
+/**
  * Where the routes and the registry disagree. With `404-page` hosting (#31) a route with no
  * shell is a 404 on a direct visit, so every route needs an entry, unless `_redirects` sends its
  * address elsewhere first; every entry with a path needs a route; and an entry's file must be
  * the one Cloudflare serves at its path (`/about` from `about.html`).
  *
- * No page has the address `/` yet (spec #27 §4.2: it redirects). When one does, it is served from
- * `index.html`: this check, the `index.html` removal below and `pages.test.ts` all change with it.
+ * `/` has no registry entry: `_redirects` sends it to /salary in a build without the Malay pages,
+ * and a build with them writes the page at `/` (`homePage`) and passes `/` in `redirected`, as
+ * that page only sends a person on (#109).
  */
 export function routeProblems(
 	routes: readonly string[],
@@ -282,6 +302,65 @@ export async function writeCards(
 	return images;
 }
 
+/**
+ * The script the page at `/` runs (#109, #82 R2), served as `/home.js`: a same-origin file, so the
+ * policy's `script-src 'self'` lets it run (public/_headers). In the page's head, before anything
+ * shows, it replaces `/` in the history with the Salary page in the language saved with the
+ * header's switch: `homeAddress`'s own text, reading `LANGUAGE_KEY`, with the address's query and
+ * fragment kept.
+ */
+export function homeScript(): string {
+	return [
+		"// Sends / to the Salary page in the language chosen with the header's language switch (#109).",
+		"// Written by the build from homeAddress (src/site/saved-language.ts); see seo-shells.ts.",
+		// The query and fragment go along, as the 302 of a build without the Malay pages keeps the query.
+		`location.replace((${homeAddress.toString()})(() => localStorage.getItem(${JSON.stringify(LANGUAGE_KEY)})) + location.search + location.hash);`,
+		"",
+	].join("\n");
+}
+
+/** The stylesheet links in the built `index.html`, so the page at `/` looks like the site. */
+const STYLESHEET = /<link rel="stylesheet"[^>]*>/g;
+
+/**
+ * The page at `/` in a build with the Malay pages (#109, #82 R2), served from `index.html`. Its
+ * script (`homeScript`) sends a person on before it shows. Without scripts, it shows a link to
+ * each language's Salary page, the Malay one named in Malay with `lang` and `hreflang`. `template`
+ * is Vite's built `index.html`, for its stylesheet; the app's own script isn't loaded.
+ */
+export function homePage(template: string): string {
+	const styles = template.match(STYLESHEET);
+	if (!styles) throw new Error("seo-shells: no stylesheet in index.html");
+	const link =
+		"text-interactive-primary underline decoration-1 underline-offset-4";
+	return [
+		"<!doctype html>",
+		`<html lang="${LOCALE.en}">`,
+		"  <head>",
+		'    <meta charset="UTF-8" />',
+		'    <meta name="viewport" content="width=device-width, initial-scale=1.0" />',
+		`    <title>${escapeHtml(SITE_NAME)}</title>`,
+		'    <script src="/preferences.js"></script>',
+		'    <script src="/home.js"></script>',
+		...styles.map((tag) => `    ${tag}`),
+		...THEME_COLORS.map(
+			([scheme, color]) =>
+				`    <meta name="theme-color" media="(prefers-color-scheme: ${scheme})" content="${color}" />`,
+		),
+		...ICON_LINKS.map((tag) => `    ${tag}`),
+		"  </head>",
+		"  <body>",
+		'    <main class="mx-auto flex w-full max-w-2xl flex-col items-start gap-3 px-(--gutter-page) py-12">',
+		`      <h1 class="font-display text-title-lg">${escapeHtml(SITE_NAME)}</h1>`,
+		`      <a class="${link}" href="/salary">${escapeHtml(HOME.link)}</a>`,
+		`      <a class="${link}" href="/ms/salary" lang="ms" hreflang="ms">${escapeHtml(LANGUAGE_NAMES.ms.name)}</a>`,
+		"    </main>",
+		"  </body>",
+		"</html>",
+		"",
+	].join("\n");
+}
+
 /** The build's own files that the plugin checks the registry against. */
 export interface ShellSources {
 	/** The production route tree that TanStack Router's plugin writes. */
@@ -296,6 +375,14 @@ export interface ShellSources {
 	 * (`checkNoMalay`). `pages` must match: the English pages only, or with their twins.
 	 */
 	malay: boolean;
+}
+
+/**
+ * `_redirects` as a build ships it: without the Malay rules in a build without the Malay pages,
+ * and without the English-only rules (`/ /salary 302`) in a build with them (launch-switch.ts).
+ */
+export function hostRedirects(text: string, malay: boolean): string {
+	return malay ? withoutEnglishOnlyRules(text) : withoutMalayRules(text);
 }
 
 /** The host files whose Malay rules sit between the launch switch's markers. */
@@ -318,15 +405,49 @@ export function hasMalayRule(text: string): boolean {
 		.some((line) => MALAY_ADDRESS.test(line));
 }
 
+/** Whether the file at `path` has any of `texts`. */
+function holdsAny(path: string, texts: readonly string[]): boolean {
+	const text = readFileSync(path, "utf8");
+	return texts.some((t) => text.includes(t));
+}
+
 /**
  * Throws if the output folder `dir` has anything of the Malay pages: an `ms/` folder (the
- * shells), a share card named `ms-…`, a sitemap line under /ms, or a rule for /ms in
- * `_redirects` or `_headers`. Run after a build without them (launch-switch.ts), so a switch
+ * shells), a share card named `ms-…`, a sitemap line under /ms, a rule for /ms in
+ * `_redirects` or `_headers`, the page at `/` (`homePage`) or its script, or the language switch's
+ * code in a script. Run after a build without them (launch-switch.ts), so a switch
  * that's off can't ship Malay pages by another route.
  */
 export function checkNoMalay(dir: string): void {
 	const found = [
 		...(existsSync(join(dir, "ms")) ? ["the ms/ folder"] : []),
+		// The page at / and its script, which can send a person to /ms/salary (#109), under their
+		// own names or any other: a top-level page or script that reads the saved language or
+		// names the Malay Salary page.
+		...readdirSync(dir)
+			.filter(
+				(file) =>
+					file === "index.html" ||
+					file === "home.js" ||
+					(/\.(?:html|js)$/.test(file) &&
+						holdsAny(join(dir, file), [LANGUAGE_KEY, "/ms/salary"])),
+			)
+			.map((file) => `a page at / (${file})`),
+		// The header's language switch: its code saves the choice under `LANGUAGE_KEY` and makes
+		// the twin address with `MALAY_PREFIX` (#109). A build without the Malay pages drops it
+		// (`malayDefine`, `LanguageSwitch`), not only hides it.
+		...(existsSync(join(dir, "assets"))
+			? readdirSync(join(dir, "assets"))
+					.filter(
+						(file) =>
+							file.endsWith(".js") &&
+							holdsAny(join(dir, "assets", file), [
+								LANGUAGE_KEY,
+								MALAY_PREFIX.source,
+							]),
+					)
+					.map((file) => `the language switch (assets/${file})`)
+			: []),
 		...(existsSync(join(dir, "og"))
 			? readdirSync(join(dir, "og"))
 					.filter((file) => file.startsWith("ms-"))
@@ -370,8 +491,10 @@ export function checkPublicDir(publicDir: string): void {
  *
  * Fails the build if a production route has no entry, or an entry no route (`routeProblems`), or
  * if public/ holds a file the build generates (`checkPublicDir`).
- * Removes Vite's `index.html`: Cloudflare serves `404.html` for any address with no file (#31),
- * and `index.html` would otherwise answer `/index.html`.
+ * Without the Malay pages, removes Vite's `index.html`: `_redirects` sends `/` to /salary,
+ * Cloudflare serves `404.html` for any address with no file (#31), and `index.html` would
+ * otherwise answer `/index.html`. With them, writes the page at `/` there instead (`homePage`,
+ * `homeScript`, #109).
  */
 export function seoShells(
 	sources: ShellSources,
@@ -389,13 +512,21 @@ export function seoShells(
 				throw new Error(
 					"seo-shells: the Malay pages are switched off, but the registry has them",
 				);
-			const redirects = readFileSync(sources.redirects, "utf8");
+			const shipped = hostRedirects(
+				readFileSync(sources.redirects, "utf8"),
+				sources.malay,
+			);
+			const redirects = redirectSources(shipped);
+			// With the Malay pages, / is a page (homePage), so no rule may answer it first.
+			const root = sources.malay ? rootRules(shipped) : [];
+			if (root.length > 0)
+				throw new Error(
+					`seo-shells: _redirects sends / elsewhere, so the page at / would never show (${root.join("; ")})`,
+				);
 			const problems = routeProblems(
 				routePaths(readFileSync(sources.routeTree, "utf8")),
 				pages,
-				redirectSources(
-					sources.malay ? redirects : withoutMalayRules(redirects),
-				),
+				sources.malay ? [...redirects, "/"] : redirects,
 			);
 			if (problems.length > 0)
 				throw new Error(`seo-shells: ${problems.join("; ")}`);
@@ -424,13 +555,23 @@ export function seoShells(
 			await writeIcons(options.dir);
 			writeFileSync(join(options.dir, "robots.txt"), robotsTxt());
 			writeFileSync(join(options.dir, "sitemap.xml"), sitemapXml(pages));
-			rmSync(join(options.dir, "index.html"));
-			if (!sources.malay) {
-				// Vite copied public/'s host files as they are: drop their Malay rules.
-				for (const file of HOST_FILES) {
-					const path = join(options.dir, file);
-					writeFileSync(path, withoutMalayRules(readFileSync(path, "utf8")));
-				}
+			// Vite copied public/'s host files as they are: drop the rules this build leaves out.
+			const redirects = join(options.dir, "_redirects");
+			writeFileSync(
+				redirects,
+				hostRedirects(readFileSync(redirects, "utf8"), sources.malay),
+			);
+			if (sources.malay) {
+				// The page at / (#109) replaces Vite's index.html, which is the app's shell.
+				writeFileSync(join(options.dir, "index.html"), homePage(template));
+				writeFileSync(join(options.dir, "home.js"), homeScript());
+			} else {
+				rmSync(join(options.dir, "index.html"));
+				const headers = join(options.dir, "_headers");
+				writeFileSync(
+					headers,
+					withoutMalayRules(readFileSync(headers, "utf8")),
+				);
 				checkNoMalay(options.dir);
 			}
 		},
@@ -456,5 +597,59 @@ export function devTitle(): Plugin {
 		apply: "serve",
 		transformIndexHtml: (html, ctx) =>
 			devPage(html, ctx.originalUrl ?? ctx.path),
+	};
+}
+
+/**
+ * The 404 page a host serving `dir` as Cloudflare does (`not_found_handling: "404-page"`, #31)
+ * answers a path with no file with: the nearest `404.html` up the path's folders, so `ms/404.html`
+ * under /ms. `undefined` when there is none.
+ */
+export function notFoundFile(
+	dir: string,
+	pathname: string,
+): string | undefined {
+	const folders = pathname.split("/").slice(1, -1);
+	for (let n = folders.length; n >= 0; n--) {
+		const file = join(dir, ...folders.slice(0, n), "404.html");
+		if (existsSync(file)) return file;
+	}
+	return undefined;
+}
+
+/**
+ * For `vite preview` only: a page request with no file gets the nearest `404.html` with a 404, as
+ * Cloudflare answers it (`notFoundFile`), instead of Vite's own fallback to `index.html`, which is
+ * the page at / in a build with the Malay pages (#109) and would send the visit to /salary. The
+ * preview runs as a multi-page app (vite.config.ts), so Vite still serves `<path>.html` and
+ * `<folder>/index.html` first.
+ */
+export function previewNotFound(): Plugin {
+	return {
+		name: "preview-not-found",
+		configurePreviewServer(server) {
+			// The folder this preview serves, `--outDir` included.
+			const dir = resolve(server.config.root, server.config.build.outDir);
+			// After Vite's own HTML middleware, before its plain 404.
+			return () => {
+				server.middlewares.use((req, res, next) => {
+					const { pathname } = new URL(req.url ?? "/", "http://x");
+					// Vite has rewritten a page's address to its file by now (`/` to `/index.html`).
+					let path: string;
+					try {
+						path = join(dir, decodeURIComponent(pathname));
+					} catch {
+						return next();
+					}
+					if (existsSync(path) && statSync(path).isFile()) return next();
+					const file = notFoundFile(dir, pathname);
+					if (!file || !(req.headers.accept ?? "").includes("text/html"))
+						return next();
+					res.statusCode = 404;
+					res.setHeader("Content-Type", "text/html; charset=utf-8");
+					res.end(readFileSync(file));
+				});
+			};
+		},
 	};
 }

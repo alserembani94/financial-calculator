@@ -122,6 +122,23 @@ export const NOT_FOUND = {
 	link: "Go to the Salary page",
 } as const;
 
+/** The page at `/` (#109). Its script sends a person on at once; without scripts, it shows this. */
+export const HOME = {
+	/** A link to the English Salary page, beside the switch's link to the Malay one. */
+	link: NOT_FOUND.link,
+} as const;
+
+/**
+ * Each language's name, written in that language, for the language switch (#78, #109): "Bahasa
+ * Melayu" on an English page, "English" on a Malay one, so someone who can't read the page's
+ * language can still find their own. `short` is what a phone shows; the name stays the link's
+ * name for screen readers. These are names, not translations: the Malay module has the same.
+ */
+export const LANGUAGE_NAMES = {
+	en: { name: "English", short: "EN" },
+	ms: { name: "Bahasa Melayu", short: "BM" },
+} as const;
+
 /**
  * Each source's title as the screens show it, by source id. `src/breakdown/sources.ts` keeps its
  * own English titles for /rules.json, which stays English; a test keeps the two the same here.

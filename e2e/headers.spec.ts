@@ -8,6 +8,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { type APIRequestContext, request } from "@playwright/test";
 import { readHeaders } from "../headers";
+import { withoutEnglishOnlyRules } from "../launch-switch";
+import { homePage, homeScript } from "../seo-shells";
 import { YEARS } from "../src/breakdown/years";
 import {
 	builtPages,
@@ -68,6 +70,8 @@ const rules = readHeaders(join(dist, "_headers"));
  * the Malay pages (`MALAY_PAGES=on`, playwright.config.ts; launch-switch.ts).
  */
 const BUILT = builtPages(true);
+/** Code with its whitespace runs made one space, to compare two transpiles of it. */
+const squash = (code: string) => code.replace(/\s+/g, " ");
 const notFound = PAGES.find((p) => p.id === "not-found") as PageEntry;
 const all = rules.find((r) => r.path === "/*")?.headers ?? {};
 const csp = all["Content-Security-Policy"] ?? "";
@@ -95,16 +99,19 @@ test.describe("dist/", () => {
 		);
 	});
 
-	test("ships the redirects file as written, every target on this site", () => {
+	test("ships the redirects file as written, less / to /salary, every target on this site", () => {
 		const text = readFileSync(join(dist, "_redirects"), "utf8");
+		// A build with the Malay pages has a page at / instead (#109).
 		expect(text).toBe(
-			readFileSync(join(import.meta.dirname, "../public/_redirects"), "utf8"),
+			withoutEnglishOnlyRules(
+				readFileSync(join(import.meta.dirname, "../public/_redirects"), "utf8"),
+			),
 		);
 		const targets = text
 			.split("\n")
 			.filter((line) => line.trim() && !line.trim().startsWith("#"))
 			.map((line) => line.trim().split(/\s+/)[1]);
-		expect(targets).toEqual(["/salary", "/ms/salary", "/ms/salary"]);
+		expect(targets).toEqual(["/ms/salary", "/ms/salary"]);
 		// A path on this origin: never // or a scheme, which would send people elsewhere.
 		for (const target of targets) expect(target).toMatch(/^\/(?!\/)/);
 	});
@@ -209,8 +216,16 @@ test.describe("dist/", () => {
 		}
 	});
 
-	test("has no index.html: Cloudflare serves 404.html for any address with no file (#31)", () => {
-		expect(readdirSync(dist)).not.toContain("index.html");
+	test("has the page at / as index.html, not the app's shell, and 404.html for any address with no file (#31, #109)", () => {
+		const template = readFileSync(join(dist, "salary.html"), "utf8");
+		expect(readFileSync(join(dist, "index.html"), "utf8")).toBe(
+			homePage(template),
+		);
+		// The build's own text of homeAddress: the same code as this file's transpile of it, but its
+		// indentation can differ. What it does is checked on the served file (language.spec.ts).
+		expect(squash(readFileSync(join(dist, "home.js"), "utf8"))).toBe(
+			squash(homeScript()),
+		);
 		expect(readdirSync(dist)).toContain(notFound.file);
 	});
 
@@ -389,12 +404,10 @@ test.describe("served by the Worker (wrangler dev)", () => {
 	});
 
 	test("a path with no file gets the 404 page with every security header, navigating or not", async () => {
-		// /index.html, now that the build writes none; near misses of robots.txt and the sitemap,
-		// which only answer at their exact address (#32); and icon addresses the build doesn't
-		// write, one of which iOS asks for unasked (#34).
+		// Near misses of robots.txt and the sitemap, which only answer at their exact address
+		// (#32); and icon addresses the build doesn't write, one of which iOS asks for unasked (#34).
 		for (const path of [
 			"/no-such-page",
-			"/index.html",
 			"/robots.txt/",
 			"/sitemap",
 			"/favicon.ico/",
@@ -600,14 +613,31 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		expect(llms).toContain(`](${ORIGIN}/rules.json): `);
 	});
 
-	test("/ answers 302 to /salary, navigating or not, before the not-found handling (#29)", async () => {
+	test("/ answers 200 with the page at / and every security header, navigating or not (#109)", async () => {
+		// The build with the Malay pages: no rule sends / elsewhere (a build without them keeps
+		// _redirects' 302, tests/seo-shells.test.ts).
 		for (const headers of [navigate, {}]) {
 			const res = await get("/", headers);
-			expect(res.status).toBe(302);
-			expect(res.headers.get("location")).toBe("/salary");
-			// Never kept, so / can get its own page later with no stale redirect left in caches.
+			expect(res.status).toBe(200);
+			const html = await res.text();
+			expect(html).toContain('<script src="/home.js"></script>');
+			expect(html).not.toContain('<div id="app">');
+			// Always checked, so the page at / and its script change at once.
 			expect(res.headers.get("cache-control")).toBe("no-cache");
 			expect(security(res)).toEqual(EXPECTED);
+		}
+		const script = await get("/home.js", {});
+		expect(script.status).toBe(200);
+		expect(script.headers.get("content-type")).toMatch(/javascript/);
+		expect(script.headers.get("cache-control")).toBe("no-cache");
+		expect(squash(await script.text())).toBe(squash(homeScript()));
+	});
+
+	test("/index.html goes to / rather than serving the page at a second address", async () => {
+		for (const headers of [navigate, {}]) {
+			const res = await get("/index.html", headers);
+			expect(res.status).toBe(307);
+			expect(res.headers.get("location")).toBe("/");
 		}
 	});
 
@@ -896,9 +926,10 @@ test.describe("served by the Worker (wrangler dev)", () => {
 					],
 			),
 		).toBe("ms-MY");
-		// Its links stay in Malay: the wordmark and the footer.
+		// Its links stay in Malay: the wordmark and the footer. The language switch goes to the
+		// English page by design (#109).
 		const hrefs = await page
-			.locator("a[href^='/']")
+			.locator("a[href^='/']:not([hreflang])")
 			.evaluateAll((links) => links.map((a) => a.getAttribute("href")));
 		expect(hrefs.length).toBeGreaterThanOrEqual(6);
 		for (const href of hrefs) expect(href).toMatch(/^\/ms(?:\/|$)/);

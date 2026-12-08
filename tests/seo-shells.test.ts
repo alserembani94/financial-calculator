@@ -10,13 +10,18 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runInNewContext } from "node:vm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { faviconSvg, ICON_FILES, manifest } from "../icons.ts";
 import {
 	buildHasMalay,
+	ENGLISH_ONLY_BLOCK,
 	ignoredRouteFolders,
 	MALAY_BLOCK,
 	MALAY_LAUNCHED,
+	malayDefine,
+	withoutBlock,
+	withoutEnglishOnlyRules,
 	withoutMalayRules,
 } from "../launch-switch.ts";
 import {
@@ -27,9 +32,13 @@ import {
 	HOST_FILES,
 	hasMalayRule,
 	headTags,
+	homePage,
+	homeScript,
+	hostRedirects,
 	jsonLdText,
 	redirectSources,
 	robotsTxt,
+	rootRules,
 	routePaths,
 	routeProblems,
 	type ShellSources,
@@ -46,6 +55,9 @@ import {
 	PAGES,
 	type PageEntry,
 } from "../src/seo/pages.ts";
+import { homeAddress, LANGUAGE_KEY } from "../src/site/saved-language.ts";
+import { MALAY_PREFIX } from "../src/site/twin-href.ts";
+import { HOME, LANGUAGE_NAMES, NOT_FOUND } from "../src/site/wording.ts";
 
 const TEMPLATE = `<!doctype html>
 <html lang="en-MY">
@@ -54,6 +66,7 @@ const TEMPLATE = `<!doctype html>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script src="/preferences.js"></script>
     <script type="module" crossorigin src="/assets/index-abc.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-abc.css">
   </head>
   <body>
     <div id="app"></div>
@@ -429,7 +442,8 @@ describe("sitemap.xml", () => {
 /** The parts of a generated route tree the plugin reads, as TanStack Router writes them. */
 const routeTree = (...paths: string[]) =>
 	`export interface FileRouteTypes {\n  fileRoutesByFullPath: FileRoutesByFullPath\n  fullPaths: ${paths.map((p) => `'${p}'`).join(" | ")}\n  to: '/'\n}\n`;
-const REDIRECTS = "# A comment\n\n/ /salary 302\n";
+/** `_redirects` as the switch's off state ships it: / to /salary, in the English-only block. */
+const REDIRECTS = `# A comment\n\n${ENGLISH_ONLY_BLOCK.start}\n/ /salary 302\n${ENGLISH_ONLY_BLOCK.end}\n`;
 
 describe("the route check", () => {
 	it("reads a route tree's addresses, on one line or wrapped over several", () => {
@@ -482,24 +496,29 @@ describe("the route check", () => {
 		expect(routes).toContain("/salary");
 		expect(routes).toContain("/ms/salary");
 		const redirects = read("public/_redirects");
-		// With the launch switch on: every page and its Malay twin.
-		expect(
-			routeProblems(routes, builtPages(true), redirectSources(redirects)),
-		).toEqual([]);
-		// Off, as a production build before launch: no ms/ routes, entries or redirects.
+		// With the launch switch on: every page and its Malay twin, and / is the page at / (#109),
+		// which the plugin passes as sending a person elsewhere; no rule redirects it.
+		const on = redirectSources(hostRedirects(redirects, true));
+		expect(on).not.toContain("/");
+		expect(routeProblems(routes, builtPages(true), [...on, "/"])).toEqual([]);
+		// Off, as a production build before launch: no ms/ routes, entries or redirects, and
+		// _redirects sends / to /salary.
+		const off = redirectSources(hostRedirects(redirects, false));
+		expect(off).toContain("/");
 		expect(
 			routeProblems(
 				routes.filter((path) => !/^\/ms(?:\/|$)/.test(path)),
 				builtPages(false),
-				redirectSources(withoutMalayRules(redirects)),
+				off,
 			),
 		).toEqual([]);
-		// And each half alone fails: the check reaches the Malay routes.
-		expect(
-			routeProblems(routes, builtPages(false), redirectSources(redirects)),
-		).toContain(
+		// And each half alone fails: the check reaches the Malay routes, and /.
+		expect(routeProblems(routes, builtPages(false), off)).toContain(
 			"the route /ms/salary has no registry entry, so a visit to it is a 404",
 		);
+		expect(routeProblems(routes, builtPages(true), on)).toEqual([
+			"the route / has no registry entry, so a visit to it is a 404",
+		]);
 	});
 
 	it("finds a route with no entry, unless _redirects sends it elsewhere", () => {
@@ -570,6 +589,8 @@ describe("the plugin", () => {
 		writeFileSync(sources.redirects, REDIRECTS);
 		mkdirSync(join(dir, "dist"));
 		writeFileSync(join(dir, "dist", "index.html"), TEMPLATE);
+		// Vite copies public/ into the output folder before the plugin runs.
+		writeFileSync(join(dir, "dist", "_redirects"), REDIRECTS);
 	});
 	afterEach(() => rmSync(dir, { recursive: true }));
 
@@ -579,12 +600,14 @@ describe("the plugin", () => {
 		await (plugin.generateBundle as Hook)({ dir: out }, bundle);
 		await (plugin.writeBundle as Hook)({ dir: out }, bundle);
 	};
-	/** What a build leaves in the output folder, apart from Vite's index.html. */
+	/** What a build leaves in the output folder, apart from Vite's index.html and public/'s copy. */
 	const written = () =>
-		readdirSync(out()).filter((file) => file !== "index.html");
+		readdirSync(out()).filter(
+			(file) => file !== "index.html" && file !== "_redirects",
+		);
 	const out = () => join(dir, "dist");
 
-	it("writes each page's shell with its own card, robots.txt and the sitemap, and removes Vite's index.html", async () => {
+	it("writes each page's shell with its own card, robots.txt, the sitemap and the page at /", async () => {
 		await write(built, PAGES, out());
 		// One card per page with its own strings, plus the site default, named by their bytes.
 		const cards = readdirSync(join(out(), "og")).sort();
@@ -630,7 +653,41 @@ describe("the plugin", () => {
 		expect(readFileSync(join(out(), "sitemap.xml"), "utf8")).toBe(
 			sitemapXml(PAGES),
 		);
-		expect(existsSync(join(out(), "index.html"))).toBe(false);
+		// With the Malay pages (as here), the page at / and its script replace Vite's index.html,
+		// and no rule sends / elsewhere first (#109).
+		expect(readFileSync(join(out(), "index.html"), "utf8")).toBe(
+			homePage(TEMPLATE),
+		);
+		expect(readFileSync(join(out(), "home.js"), "utf8")).toBe(homeScript());
+		expect(readFileSync(join(out(), "_redirects"), "utf8")).toBe(
+			"# A comment\n\n",
+		);
+	});
+
+	it("fails the build when _redirects sends / elsewhere outside the English-only block, as the page at / would never show", async () => {
+		writeFileSync(sources.redirects, `/ /about 302\n${REDIRECTS}`);
+		await expect(write(built, PAGES, out())).rejects.toThrow(
+			"seo-shells: _redirects sends / elsewhere, so the page at / would never show",
+		);
+		expect(written()).toEqual([]);
+		// Any status, a 200 rewrite included, and the `/*` splat hide the page at / too.
+		for (const rule of [
+			"/ /about 200",
+			"/ /about 301",
+			"/ /about",
+			"/* /about 302",
+			"/* /index.html 200",
+		]) {
+			writeFileSync(sources.redirects, `${rule}\n${REDIRECTS}`);
+			await expect(write(built, PAGES, out()), rule).rejects.toThrow(
+				"seo-shells: _redirects sends / elsewhere, so the page at / would never show",
+			);
+		}
+		// The positive control: the same rule inside the English-only block, which a build with the
+		// Malay pages (as here) leaves out, so the page at / is written.
+		writeFileSync(sources.redirects, REDIRECTS);
+		await write(built, PAGES, out());
+		expect(existsSync(join(out(), "index.html"))).toBe(true);
 	});
 
 	it("fails the build on a page id that can't name a card file, before writing any (SEC6-4)", async () => {
@@ -716,8 +773,9 @@ describe("the plugin", () => {
 		const first = Object.fromEntries(
 			ICON_FILES.map((file) => [file, readFileSync(join(out(), file))]),
 		);
-		// Vite writes index.html again on every build.
+		// Vite writes index.html again on every build, and copies public/ again.
 		writeFileSync(join(out(), "index.html"), TEMPLATE);
+		writeFileSync(join(out(), "_redirects"), REDIRECTS);
 		await write(built, PAGES, out());
 		for (const file of ICON_FILES)
 			expect(readFileSync(join(out(), file)).equals(first[file]), file).toBe(
@@ -747,7 +805,7 @@ describe("the plugin", () => {
 			copyHostFiles();
 		});
 
-		it("on: writes each Malay shell to ms/<slug>.html in ms-MY, ms/404.html, their cards and sitemap lines, and leaves the host files as written", async () => {
+		it("on: writes each Malay shell to ms/<slug>.html in ms-MY, ms/404.html, their cards and sitemap lines, and drops only the English-only rules from the host files", async () => {
 			writeFileSync(
 				sources.routeTree,
 				routeTree("/", ...PATHS, "/ms", "/ms/", ...MALAY_PATHS),
@@ -783,9 +841,11 @@ describe("the plugin", () => {
 			for (const path of [...PATHS, ...MALAY_PATHS])
 				expect(sitemap, path).toContain(`<loc>${ORIGIN}${path}</loc>`);
 			expect(readFileSync(join(out(), "_redirects"), "utf8")).toBe(
-				MALAY_REDIRECTS,
+				`# A comment\n\n${MALAY_BLOCK.start}\n/ms /ms/salary 302\n/ms/ /ms/salary 302\n${MALAY_BLOCK.end}\n`,
 			);
 			expect(readFileSync(join(out(), "_headers"), "utf8")).toBe(HEADERS);
+			expect(existsSync(join(out(), "index.html"))).toBe(true);
+			expect(existsSync(join(out(), "home.js"))).toBe(true);
 		});
 
 		it("off: writes no Malay shell, card or sitemap line, and drops the Malay rules from the copied host files", async () => {
@@ -807,6 +867,9 @@ describe("the plugin", () => {
 			expect(readFileSync(join(out(), "salary.html"), "utf8")).toContain(
 				'<html lang="en-MY">',
 			);
+			// No page at /: _redirects sends it to /salary (#109).
+			expect(existsSync(join(out(), "index.html"))).toBe(false);
+			expect(existsSync(join(out(), "home.js"))).toBe(false);
 		});
 
 		it("off: fails the build if its output has anything Malay by another route, such as a rule outside the block", async () => {
@@ -839,6 +902,22 @@ describe("the plugin", () => {
 			).toThrow("the route /ms/salary has no registry entry");
 		});
 
+		it("off: fails the build if nothing answers /: no page there, so _redirects must send it on", () => {
+			const off = { ...sources, malay: false };
+			writeFileSync(
+				sources.redirects,
+				MALAY_REDIRECTS.replace("/ /salary 302\n", ""),
+			);
+			expect(() =>
+				(seoShells(off, builtPages(false)).generateBundle as () => void)(),
+			).toThrow("the route / has no registry entry");
+			// The positive control: with the rule, it passes.
+			writeFileSync(sources.redirects, MALAY_REDIRECTS);
+			expect(() =>
+				(seoShells(off, builtPages(false)).generateBundle as () => void)(),
+			).not.toThrow();
+		});
+
 		it("checkNoMalay names each way Malay could reach a build that's switched off", () => {
 			const write = (file: string, text = "") => {
 				mkdirSync(join(out(), file, ".."), { recursive: true });
@@ -846,6 +925,8 @@ describe("the plugin", () => {
 			};
 			write("sitemap.xml", `<loc>${ORIGIN}/salary</loc>`);
 			write("_redirects", REDIRECTS);
+			// An off build removes Vite's index.html.
+			rmSync(join(out(), "index.html"));
 			write("_headers", "/*\n  X-Frame-Options: DENY\n# no /ms rules here\n");
 			// The positive control: a clean output passes.
 			expect(() => checkNoMalay(out())).not.toThrow();
@@ -875,6 +956,45 @@ describe("the plugin", () => {
 					() => write("_headers", "/ms/*\n  Cache-Control: no-cache\n"),
 					() => write("_headers", ""),
 				],
+				// The page at / and its script, which can send a person to /ms/salary (#109).
+				[
+					"a page at / (index.html)",
+					() => write("index.html", homePage(TEMPLATE)),
+					() => rmSync(join(out(), "index.html")),
+				],
+				[
+					"a page at / (home.js)",
+					() => write("home.js", homeScript()),
+					() => rmSync(join(out(), "home.js")),
+				],
+				// Under another name: a top-level page or script that reads the saved language or
+				// names the Malay Salary page (SEC109-3).
+				[
+					"a page at / (start.js)",
+					() => write("start.js", `localStorage.getItem("${LANGUAGE_KEY}")`),
+					() => rmSync(join(out(), "start.js")),
+				],
+				[
+					"a page at / (welcome.html)",
+					() => write("welcome.html", '<a href="/ms/salary">BM</a>'),
+					() => rmSync(join(out(), "welcome.html")),
+				],
+				// The switch's code, hidden or not: its key, and its twin address (CR109-1).
+				[
+					"the language switch (assets/index-abc.js)",
+					() =>
+						write(
+							"assets/index-abc.js",
+							`localStorage.setItem("${LANGUAGE_KEY}","ms")`,
+						),
+					() => write("assets/index-abc.js", "console.log(1)"),
+				],
+				[
+					"the language switch (assets/salary-abc.js)",
+					() =>
+						write("assets/salary-abc.js", `e.replace(${MALAY_PREFIX},\`\`)`),
+					() => write("assets/salary-abc.js", "console.log(1)"),
+				],
 			];
 			for (const [name, leak, undo] of leaks) {
 				leak();
@@ -898,6 +1018,28 @@ describe("the launch switch (launch-switch.ts, #108)", () => {
 		expect(MALAY_LAUNCHED).toBe(false);
 		expect(buildHasMalay({})).toBe(false);
 		expect(buildHasMalay({ MALAY_PAGES: "" })).toBe(false);
+	});
+
+	// The host files as each build ships them, read as Cloudflare reads them: the first rule that
+	// matches wins. The served suite runs the build with the Malay pages, so production's / is
+	// checked here (CR109-4).
+	it("a build without the Malay pages answers / with a 302 to /salary that nothing keeps; one with them has no rule for /", () => {
+		const shipped = (malay: boolean) =>
+			hostRedirects(root("public/_redirects"), malay)
+				.split("\n")
+				.map((line) => line.trim().split(/\s+/))
+				.filter(([source]) => source && !source.startsWith("#"));
+		const first = shipped(false).find(
+			([source]) => source === "/" || source === "/*",
+		);
+		expect(first).toEqual(["/", "/salary", "302"]);
+		expect(rootRules(hostRedirects(root("public/_redirects"), true))).toEqual(
+			[],
+		);
+		// Never kept, so / can become a page with no stale redirect left in caches.
+		expect(withoutMalayRules(root("public/_headers"))).toMatch(
+			/^\/\n {2}Cache-Control: no-cache$/m,
+		);
 	});
 
 	it("is on for a build with MALAY_PAGES=on, and for every build once launched", () => {
@@ -956,7 +1098,7 @@ describe("the launch switch (launch-switch.ts, #108)", () => {
 			`${start}\n${start}\n${end}\n`,
 		])
 			expect(() => withoutMalayRules(text), text).toThrow(
-				"expected one Malay block",
+				`expected one block, "${start}" then "${end}"`,
 			);
 	});
 
@@ -1052,5 +1194,171 @@ describe("the development server's page (devPage)", () => {
 			expect(html, url).toContain('<html lang="en-MY">');
 			expect(count(html, /<title>Petawang<\/title>/), url).toBe(1);
 		}
+	});
+});
+
+describe("the page at / (#109, #82 R2)", () => {
+	/**
+	 * Runs `/home.js` as a browser would, in a context of its own with only `location` and
+	 * `localStorage`: the address it replaces the page with, or every one if it did more than once.
+	 * `storage` is what `localStorage` gives: a saved value, or a getter that throws (blocked).
+	 */
+	const runHome = (
+		storage: { saved: string | null } | "blocked" | "no getItem",
+		address: { search?: string; hash?: string } = {},
+	) => {
+		const replaced: string[] = [];
+		const context = {
+			location: {
+				search: address.search ?? "",
+				hash: address.hash ?? "",
+				replace: (url: string) => replaced.push(url),
+			},
+		};
+		Object.defineProperty(context, "localStorage", {
+			get() {
+				if (storage === "blocked")
+					throw new Error("SecurityError: storage is blocked");
+				if (storage === "no getItem") return {};
+				return {
+					getItem: (key: string) =>
+						key === LANGUAGE_KEY ? storage.saved : null,
+				};
+			},
+		});
+		runInNewContext(homeScript(), context);
+		return replaced;
+	};
+
+	it.each([
+		["nothing saved", null, "/salary"],
+		["English", "en", "/salary"],
+		["Malay", "ms", "/ms/salary"],
+		["a junk value", "bahasa", "/salary"],
+		["another case", "MS", "/salary"],
+		["a locale code", "ms-MY", "/salary"],
+		["an empty value", "", "/salary"],
+		["another site", "//evil.example", "/salary"],
+	])("with %s saved, replaces / with %s", (_, saved, to) => {
+		expect(runHome({ saved })).toEqual([to]);
+		// The same as the function it's written from.
+		expect(homeAddress(() => saved)).toBe(to);
+	});
+
+	it.each([
+		["a query", { search: "?x=1" }, "?x=1"],
+		["a fragment", { hash: "#top" }, "#top"],
+		["both", { search: "?a=1&b=2", hash: "#top" }, "?a=1&b=2#top"],
+		["neither", {}, ""],
+	])("keeps %s, as the 302 without the Malay pages keeps the query", (_, address, kept) => {
+		expect(runHome({ saved: "ms" }, address)).toEqual([`/ms/salary${kept}`]);
+		expect(runHome({ saved: null }, address)).toEqual([`/salary${kept}`]);
+		expect(runHome("blocked", address)).toEqual([`/salary${kept}`]);
+	});
+
+	it("sends a person to English when storage is blocked or broken", () => {
+		expect(runHome("blocked")).toEqual(["/salary"]);
+		expect(runHome("no getItem")).toEqual(["/salary"]);
+	});
+
+	it("reads the switch's key, and makes no global", () => {
+		expect(homeScript()).toContain(`localStorage.getItem("${LANGUAGE_KEY}")`);
+		const context = {
+			location: { search: "", hash: "", replace: () => {} },
+			localStorage: { getItem: () => null },
+		};
+		runInNewContext(homeScript(), context);
+		expect(Object.keys(context)).toEqual(["location", "localStorage"]);
+	});
+
+	it("is a page in English whose only scripts are same-origin files, home.js before the stylesheet", () => {
+		const html = homePage(TEMPLATE);
+		expect(html.startsWith('<!doctype html>\n<html lang="en-MY">')).toBe(true);
+		const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)];
+		// No inline script: the policy's script-src 'self' runs only files (public/_headers).
+		expect(scripts.map((m) => m[0])).toEqual([
+			'<script src="/preferences.js"></script>',
+			'<script src="/home.js"></script>',
+		]);
+		// Not the app: nothing to load before the script sends a person on.
+		expect(html).not.toContain('type="module"');
+		expect(html).not.toContain('id="app"');
+		expect(html.indexOf("/home.js")).toBeLessThan(
+			html.indexOf('rel="stylesheet"'),
+		);
+		expect(html).toContain(
+			'<link rel="stylesheet" crossorigin href="/assets/index-abc.css">',
+		);
+		expect(html).toContain("<title>Petawang</title>");
+		expect(() =>
+			homePage(TEMPLATE.replace(/<link rel="stylesheet"[^>]*>/, "")),
+		).toThrow("no stylesheet");
+	});
+
+	it("shows a plain link to each language's Salary page without scripts, from the site's words", () => {
+		const html = homePage(TEMPLATE);
+		const links = [...html.matchAll(/<a ([^>]*)>([^<]*)<\/a>/g)].map(
+			([, attrs, text]) => ({
+				href: attrs.match(/href="([^"]*)"/)?.[1],
+				lang: attrs.match(/ lang="([^"]*)"/)?.[1],
+				hreflang: attrs.match(/hreflang="([^"]*)"/)?.[1],
+				text,
+			}),
+		);
+		expect(links).toEqual([
+			{
+				href: "/salary",
+				lang: undefined,
+				hreflang: undefined,
+				text: HOME.link,
+			},
+			{
+				href: "/ms/salary",
+				lang: "ms",
+				hreflang: "ms",
+				text: LANGUAGE_NAMES.ms.name,
+			},
+		]);
+		expect(HOME.link).toBe(NOT_FOUND.link);
+		expect(LANGUAGE_NAMES.ms.name).toBe("Bahasa Melayu");
+	});
+
+	it("keeps / in the real _redirects only for a build without the Malay pages", () => {
+		const text = readFileSync(
+			join(import.meta.dirname, "..", "public/_redirects"),
+			"utf8",
+		);
+		// The English-only block holds exactly / to /salary.
+		const lines = text.split("\n");
+		const start = lines.indexOf(ENGLISH_ONLY_BLOCK.start);
+		const end = lines.indexOf(ENGLISH_ONLY_BLOCK.end);
+		expect(redirectSources(lines.slice(start + 1, end).join("\n"))).toEqual([
+			"/",
+		]);
+		expect(lines.slice(start + 1, end)).toContain("/ /salary 302");
+		expect(redirectSources(hostRedirects(text, false))).toEqual(["/"]);
+		expect(redirectSources(hostRedirects(text, true))).toEqual(["/ms", "/ms/"]);
+		expect(withoutEnglishOnlyRules(text)).toBe(
+			withoutBlock(text, ENGLISH_ONLY_BLOCK),
+		);
+		// No Malay rule in the English-only block, so dropping the Malay block leaves none.
+		expect(hasMalayRule(hostRedirects(text, false))).toBe(false);
+	});
+
+	it("throws on a _redirects without exactly one English-only block", () => {
+		const { start, end } = ENGLISH_ONLY_BLOCK;
+		for (const text of [
+			"/ /salary 302\n",
+			`${start}\n/ /salary 302\n`,
+			`${start}\n${end}\n${start}\n${end}\n`,
+		])
+			expect(() => hostRedirects(text, true), text).toThrow(
+				`expected one block, "${start}" then "${end}"`,
+			);
+	});
+
+	it("tells the app whether this build has the Malay pages", () => {
+		expect(malayDefine(true)).toEqual({ __MALAY_PAGES__: "true" });
+		expect(malayDefine(false)).toEqual({ __MALAY_PAGES__: "false" });
 	});
 });

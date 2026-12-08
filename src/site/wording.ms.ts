@@ -11,6 +11,10 @@ export const FOOTER: Words<typeof en.FOOTER> = en.FOOTER;
 export const DISPLAY: Words<typeof en.DISPLAY> = en.DISPLAY;
 export const CONTROLS: Words<typeof en.CONTROLS> = en.CONTROLS;
 export const NOT_FOUND: Words<typeof en.NOT_FOUND> = en.NOT_FOUND;
+export const HOME: Words<typeof en.HOME> = en.HOME;
+// The languages' own names, the same in every language (wording.ts).
+export const LANGUAGE_NAMES: Words<typeof en.LANGUAGE_NAMES> =
+	en.LANGUAGE_NAMES;
 export const sourceTitle: Words<typeof en.sourceTitle> = en.sourceTitle;
 
 /**

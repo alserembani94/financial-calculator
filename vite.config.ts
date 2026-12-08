@@ -10,9 +10,13 @@ import { answerFiles, lawOnlyBundle } from "./answer-files.ts";
 import { goldenDefine } from "./golden-count.ts";
 import { readHeaders } from "./headers.ts";
 import { jsonPick } from "./json-pick.ts";
-import { buildHasMalay, ignoredRouteFolders } from "./launch-switch.ts";
+import {
+	buildHasMalay,
+	ignoredRouteFolders,
+	malayDefine,
+} from "./launch-switch.ts";
 import { reactCompiler } from "./react-compiler.ts";
-import { devTitle, seoShells } from "./seo-shells.ts";
+import { devTitle, previewNotFound, seoShells } from "./seo-shells.ts";
 import { builtPages } from "./src/seo/pages.ts";
 
 /**
@@ -23,13 +27,17 @@ const productionRouteTree = fileURLToPath(
 	new URL(".tanstack/routeTree.production.gen.ts", import.meta.url),
 );
 
-const config = defineConfig(({ command }) => {
+const config = defineConfig(({ command, isPreview }) => {
 	const build = command === "build";
 	// Read only for a build: the development server always has the Malay pages.
 	const malay = build && buildHasMalay();
 	return {
+		// A preview serves dist/ as the host does: each page's own file, and a 404 page for any
+		// address with no file (`previewNotFound`), never the page at / as a fallback (#109).
+		appType: isPreview ? "mpa" : "spa",
 		// The golden-case count for /about, from the fixture (#39).
-		define: goldenDefine(),
+		// And whether this build has the Malay pages: the development server always does (#109).
+		define: { ...goldenDefine(), ...malayDefine(!build || malay) },
 		resolve: {
 			tsconfigPaths: true,
 			alias: build
@@ -64,6 +72,7 @@ const config = defineConfig(({ command }) => {
 				builtPages(malay),
 			),
 			devTitle(),
+			previewNotFound(),
 			// /rules.json, its schema and /llms.txt (spec #27 §7).
 			answerFiles(),
 			// No research data file that isn't law in any script the browser gets.
