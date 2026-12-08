@@ -35,8 +35,6 @@ const bar = tv({
 	},
 });
 
-const underShareInEnglish = (smallest: string) => `under ${smallest}`;
-
 export interface BreakdownSegment {
 	/** Which series it belongs to; sets its colour. */
 	series: ChartSeries;
@@ -52,10 +50,10 @@ export interface BreakdownBarProps {
 	/** A visible heading for the chart: "Where your RM 5,000.00 goes". */
 	caption?: string;
 	/**
-	 * Words for a share that isn't zero but rounds to 0%, given the smallest share shown ("0.1%").
-	 * @default (smallest) => `under ${smallest}`
+	 * Words for a share that isn't zero but rounds to 0%, given the smallest share shown ("0.1%"),
+	 * from the site's wording: (smallest) => `under ${smallest}`.
 	 */
-	underShare?: (smallest: string) => string;
+	underShare: (smallest: string) => string;
 	/** Adds to the outer element's styles. */
 	className?: string;
 }
@@ -81,7 +79,7 @@ export interface BreakdownBarProps {
  * <BreakdownBar caption="Where your RM 5,000.00 goes" segments={[
  *   { series: "takehome", label: "Take-home", amount: 426820 },
  *   { series: "epf", label: "EPF", amount: 55000 },
- * ]} />
+ * ]} underShare={CONTROLS.underShare} />
  * ```
  *
  * **Bad:** sorting segments by size (colours and positions would jump about).
@@ -96,7 +94,7 @@ export interface BreakdownBarProps {
 export function BreakdownBar({
 	segments,
 	caption,
-	underShare = underShareInEnglish,
+	underShare,
 	className,
 }: BreakdownBarProps) {
 	const s = bar();

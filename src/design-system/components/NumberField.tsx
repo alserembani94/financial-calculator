@@ -29,8 +29,12 @@ const numberInput = tv({
 	variants: { stepper: { true: "w-16 px-0 text-center" } },
 });
 
-export interface NumberFieldProps
-	extends Omit<RACNumberFieldProps, "className"> {
+/** What every number field takes, with or without a stepper. */
+export interface NumberFieldBaseProps
+	extends Omit<
+		RACNumberFieldProps,
+		"className" | "incrementAriaLabel" | "decrementAriaLabel"
+	> {
 	/** Adds to the outer wrapper's styles. */
 	className?: string;
 	/** The visible label. Name the number: "Age", "Children under 18". */
@@ -45,13 +49,6 @@ export interface NumberFieldProps
 	/** An example value. Never a replacement for the label. */
 	placeholder?: string;
 	/**
-	 * Show − and + buttons either side of the value, for small whole numbers
-	 * people adjust by one (children, years). Leave off for free entry such as
-	 * an age or an amount.
-	 * @default false
-	 */
-	showStepper?: boolean;
-	/**
 	 * Called on every keystroke with the number as typed, rounded as it will show, or `null` while
 	 * the text isn't a number yet (empty, "-"). Use it to update a result once typing pauses.
 	 * `onChange` still fires only on leaving the field or Enter, and the field still formats only
@@ -60,6 +57,28 @@ export interface NumberFieldProps
 	 */
 	onLiveChange?: (value: number | null) => void;
 }
+
+/** A field with a stepper names its buttons, in the site's words; free entry has no buttons. */
+export type NumberFieldProps = NumberFieldBaseProps &
+	(
+		| {
+				/**
+				 * Show − and + buttons either side of the value, for small whole numbers
+				 * people adjust by one (children, years). Leave off for free entry such as
+				 * an age or an amount.
+				 */
+				showStepper: boolean;
+				/** The + button's name, from the site's wording: `CONTROLS.increase(label)`. */
+				incrementAriaLabel: string;
+				/** The − button's name, from the site's wording: `CONTROLS.decrease(label)`. */
+				decrementAriaLabel: string;
+		  }
+		| {
+				showStepper?: false;
+				incrementAriaLabel?: undefined;
+				decrementAriaLabel?: undefined;
+		  }
+	);
 
 /**
  * A number, typed or stepped, formatted for the reader's locale when they leave
@@ -86,7 +105,9 @@ export interface NumberFieldProps
  * **Good:**
  * ```tsx
  * <NumberField label="Age" minValue={16} maxValue={100} />
- * <NumberField label="Children under 18" showStepper minValue={0} maxValue={20} defaultValue={0} />
+ * <NumberField label="Children under 18" showStepper minValue={0} maxValue={20} defaultValue={0}
+ *   incrementAriaLabel={CONTROLS.increase("Children under 18")}
+ *   decrementAriaLabel={CONTROLS.decrease("Children under 18")} />
  * <NumberField label="Monthly salary" minValue={1}
  *   formatOptions={{ style: "currency", currency: "MYR" }} />
  * ```
@@ -104,8 +125,9 @@ export interface NumberFieldProps
  * - **Invalid** (`isInvalid`, `data-invalid`): the edge turns `negative` and `errorMessage` shows below, with an icon.
  * - **Disabled** (`isDisabled`, `data-disabled`): filled, muted and not focusable.
  *
- * The stepper buttons get "Increase" and "Decrease" names from React Aria,
- * translated with the app's locale. Takes React Aria `NumberField`'s props
+ * The stepper buttons are named by `incrementAriaLabel` and `decrementAriaLabel`, which a field
+ * with `showStepper` must have, so React Aria's own English names never show. Takes React Aria
+ * `NumberField`'s props
  * (`value`, `defaultValue`, `onChange`, `minValue`, `maxValue`,
  * `formatOptions`, …); `step`, `validate` and the wheel and stepper-label
  * props apply to the stepper only. `onChange` gets `NaN` when the field is

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PPZ_SOURCE, sources, YEARS } from "#/breakdown";
 import { rulesFile } from "#/seo/rules-file";
-import { FOOTER, sourceTitle } from "./wording";
+import { CONTROLS, DISPLAY, FOOTER, REACT_ARIA, sourceTitle } from "./wording";
 
 describe("the footer's line", () => {
 	it("lists the schemes as one English sentence, with each value in its place", () => {
@@ -53,5 +53,73 @@ describe("source titles on screen", () => {
 	it("name the year in LHDN's title", () => {
 		expect(sourceTitle("lhdn", 2025)).toBe("PCB specification for 2025");
 		expect(sourceTitle("lhdn", 2026)).toBe("PCB specification for 2026");
+	});
+});
+
+describe("the design system's words (#107)", () => {
+	it("are the English the components used to default to, word for word", () => {
+		expect({
+			close: CONTROLS.close,
+			pending: CONTROLS.pending,
+			choose: CONTROLS.choose,
+			newTab: CONTROLS.newTab,
+			increase: CONTROLS.increase("Children under 18"),
+			decrease: CONTROLS.decrease("Children under 18"),
+			source: CONTROLS.source,
+			checked: CONTROLS.checked,
+			underShare: CONTROLS.underShare("0.1%"),
+			themes: DISPLAY.themes,
+			motions: DISPLAY.motions,
+		}).toEqual({
+			close: "Close",
+			pending: "Working on it",
+			choose: "Choose one",
+			newTab: "(opens in a new tab)",
+			increase: "Increase Children under 18",
+			decrease: "Decrease Children under 18",
+			source: "Source",
+			checked: "Checked",
+			underShare: "under 0.1%",
+			themes: { device: "Same as device", light: "Light", dark: "Dark" },
+			motions: {
+				device: "Same as device",
+				reduced: "Less motion",
+				full: "Full motion",
+			},
+		});
+	});
+});
+
+describe("React Aria's own words", () => {
+	it("say in English what React Aria's own English table says, for every word supplied", async () => {
+		// Its types give this file's default export as a type only, so it's imported by a name TS
+		// doesn't read; it's React Aria's own English, as its LocalizedStringProvider would give it.
+		const english = "react-aria-components/i18n/en-US";
+		const reactAriaEnglish: Record<string, Record<string, unknown>> = (
+			await import(/* @vite-ignore */ english)
+		).default;
+		// Ours on purpose: a Select's placeholder is the site's own, which every Select passes.
+		const ours: Record<string, string> = {
+			"react-aria-components selectPlaceholder": CONTROLS.choose,
+		};
+		const args = { fieldLabel: "Children under 18" };
+		const say = (value: unknown) =>
+			typeof value === "function" ? value(args) : value;
+		for (const [pkg, words] of Object.entries(REACT_ARIA)) {
+			const theirs = reactAriaEnglish[pkg];
+			expect(theirs, pkg).toBeDefined();
+			for (const [key, value] of Object.entries(words))
+				expect(say(value), `${pkg} ${key}`).toBe(
+					ours[`${pkg} ${key}`] ?? say(theirs[key]),
+				);
+		}
+	});
+
+	it("cover Dismiss, Empty and the number field's words", () => {
+		expect(REACT_ARIA["@react-aria/overlays"].dismiss).toBe("Dismiss");
+		expect(REACT_ARIA["@react-aria/spinbutton"].Empty).toBe("Empty");
+		expect(REACT_ARIA["@react-aria/numberfield"].numberField).toBe(
+			"Number field",
+		);
 	});
 });

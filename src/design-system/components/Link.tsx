@@ -17,14 +17,22 @@ const link = tv({
 	],
 });
 
-export interface LinkProps extends RACLinkProps {
-	/**
-	 * Accessible note added to links that open in a new tab, so screen-reader
-	 * users aren't surprised. Shown as an icon for everyone else.
-	 * @default "(opens in a new tab)"
-	 */
-	newTabLabel?: string;
-}
+/**
+ * A link that opens in a new tab says so to screen readers, in words the caller gives; one that
+ * doesn't takes none. `target` is one of the browser's names, so a new tab is always seen here.
+ */
+export type LinkProps = Omit<RACLinkProps, "target"> &
+	(
+		| {
+				target: "_blank";
+				/**
+				 * Accessible note added to the link, so screen-reader users aren't surprised, from
+				 * the site's wording ("(opens in a new tab)"). Shown as an icon for everyone else.
+				 */
+				newTabLabel: string;
+		  }
+		| { target?: "_self" | "_parent" | "_top"; newTabLabel?: undefined }
+	);
 
 /**
  * Takes the person somewhere: another page in Petawang, or a source on another
@@ -37,12 +45,12 @@ export interface LinkProps extends RACLinkProps {
  *
  * **Default variant:** there's one: underlined sea-teal text, inline with the
  * sentence around it. External links (`target="_blank"`) get a small icon and
- * an accessible "(opens in a new tab)".
+ * an accessible `newTabLabel` ("(opens in a new tab)").
  *
  * **Good:**
  * ```tsx
  * <Link href="/map">See your map</Link>
- * <Link href="https://www.kwsp.gov.my" target="_blank">EPF's Basic Savings table</Link>
+ * <Link href="https://www.kwsp.gov.my" target="_blank" newTabLabel={CONTROLS.newTab}>EPF's Basic Savings table</Link>
  * ```
  *
  * **Bad:**
@@ -61,7 +69,7 @@ export interface LinkProps extends RACLinkProps {
  * `className` adds to the styles.
  */
 export function Link({
-	newTabLabel = "(opens in a new tab)",
+	newTabLabel,
 	className,
 	children,
 	...props

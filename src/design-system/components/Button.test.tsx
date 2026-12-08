@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { CONTROLS } from "#/site/wording";
 import { Button } from "./Button";
 
 describe("Button", () => {
@@ -111,7 +112,9 @@ describe("Button", () => {
 				<Button variant="secondary">Secondary</Button>
 				<Button variant="tertiary">Tertiary</Button>
 				<Button isDisabled>Disabled</Button>
-				<Button isPending>Pending</Button>
+				<Button isPending pendingLabel={CONTROLS.pending}>
+					Pending
+				</Button>
 			</div>,
 		);
 		expect(await axe(container)).toHaveNoViolations();

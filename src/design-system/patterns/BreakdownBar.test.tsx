@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
+import { CONTROLS } from "#/site/wording";
 import { renderInApp } from "../test/render";
 import { BreakdownBar, type BreakdownSegment } from "./BreakdownBar";
 
@@ -17,6 +18,7 @@ describe("BreakdownBar", () => {
 	it("names every part in the bar's accessible name and in the legend", () => {
 		renderInApp(
 			<BreakdownBar
+				underShare={CONTROLS.underShare}
 				caption="Where your RM 5,000.00 goes"
 				segments={segments}
 			/>,
@@ -29,7 +31,9 @@ describe("BreakdownBar", () => {
 	});
 
 	it("wraps a legend value only at the ·, with the amount and the share each kept whole", () => {
-		renderInApp(<BreakdownBar segments={segments} />);
+		renderInApp(
+			<BreakdownBar underShare={CONTROLS.underShare} segments={segments} />,
+		);
 		const value = document.querySelectorAll('[data-slot="legend-value"]')[1];
 		const pieces = [...value.children].map((piece) => [
 			piece.className,
@@ -44,6 +48,7 @@ describe("BreakdownBar", () => {
 	it("draws no segment for a part of RM 0.00, but keeps it in the legend", () => {
 		const { container } = renderInApp(
 			<BreakdownBar
+				underShare={CONTROLS.underShare}
 				segments={[
 					{ series: "takehome", label: "Take-home", amount: 500000 },
 					{ series: "eis", label: "EIS", amount: 0 },
@@ -57,6 +62,7 @@ describe("BreakdownBar", () => {
 	it("says 'under 0.1%' for a share that isn't zero but would round to 0%", () => {
 		renderInApp(
 			<BreakdownBar
+				underShare={CONTROLS.underShare}
 				segments={[
 					{ series: "takehome", label: "Take-home", amount: 10_000_000 },
 					{ series: "eis", label: "EIS", amount: 1000 },
@@ -73,7 +79,10 @@ describe("BreakdownBar", () => {
 
 	it("keeps each series' colour whatever the order", () => {
 		const { container } = renderInApp(
-			<BreakdownBar segments={[...segments].reverse()} />,
+			<BreakdownBar
+				underShare={CONTROLS.underShare}
+				segments={[...segments].reverse()}
+			/>,
 		);
 		const first = container.querySelector('[role="img"] > div') as HTMLElement;
 		expect(first.className).toContain("bg-chart-pcb");
@@ -82,6 +91,7 @@ describe("BreakdownBar", () => {
 	it("has no accessibility violations", async () => {
 		const { container } = renderInApp(
 			<BreakdownBar
+				underShare={CONTROLS.underShare}
 				caption="Where your RM 5,000.00 goes"
 				segments={segments}
 			/>,

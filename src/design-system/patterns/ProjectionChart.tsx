@@ -125,30 +125,17 @@ export interface ProjectionChartProps {
 	lineLabels: { low: string; median: string; high: string };
 	/** The hidden table's caption: "EPF retirement savings by age, in today's ringgit". */
 	tableCaption: string;
-	/** The hidden table's column headers. @default Age, Low, Median, High */
-	tableColumns?: { age: string; low: string; median: string; high: string };
-	/** The age reader's name. @default "Age" */
-	readerLabel?: string;
-	/** The heading over the figures under the chart. @default (age) => `Age ${age}` */
-	ageLabel?: (age: number) => string;
-	/**
-	 * What the age reader announces at each age.
-	 * @default ({ age, low, median, high }) => `Age ${age}: low ${low}, median ${median}, high ${high}`
-	 */
-	reading?: (reading: ProjectionReading) => string;
+	/** The hidden table's column headers: "Age", "Low", "Median", "High". */
+	tableColumns: { age: string; low: string; median: string; high: string };
+	/** The age reader's name: "Age". */
+	readerLabel: string;
+	/** The heading over the figures under the chart: (age) => `Age ${age}`. */
+	ageLabel: (age: number) => string;
+	/** What the age reader announces at each age: "Age 45: low about RM 412,000, median about …". */
+	reading: (reading: ProjectionReading) => string;
 	/** Adds to the outer element's styles. */
 	className?: string;
 }
-
-const columnsInEnglish = {
-	age: "Age",
-	low: "Low",
-	median: "Median",
-	high: "High",
-};
-const ageInEnglish = (age: number) => `Age ${age}`;
-const readingInEnglish = ({ age, low, median, high }: ProjectionReading) =>
-	`Age ${age}: low ${low}, median ${median}, high ${high}`;
 
 /** A tier label's height (a 1rem caption line and 0.125rem below it) as a share of the plot's (13rem), in %. */
 const labelShare = (100 * 1.125) / 13;
@@ -201,7 +188,8 @@ function placeTierLabels(
  * <ProjectionChart points={path} markAge={55} tiers={[{ label: "Basic RM 270k", amount: 27_000_000 }]}
  *   label="Your EPF retirement savings from age 30 to 60, in today's ringgit" startLabel="Now, 30"
  *   lineLabels={{ low: "Low dividend, 5.20%", median: "Median, 5.90%", high: "High, 6.90%" }}
- *   tableCaption="EPF retirement savings by age, in today's ringgit" />
+ *   tableCaption="EPF retirement savings by age, in today's ringgit" tableColumns={CHART.table.columns}
+ *   readerLabel={CHART.reader} ageLabel={CHART.age} reading={(r) => CHART.reading(r, r.age > 30)} />
  * ```
  *
  * **Bad:** amounts in ringgit or rounded here (pass whole sen, rounded as they
@@ -238,10 +226,10 @@ export function ProjectionChart({
 	endLabel,
 	lineLabels,
 	tableCaption,
-	tableColumns = columnsInEnglish,
-	readerLabel = "Age",
-	ageLabel = ageInEnglish,
-	reading = readingInEnglish,
+	tableColumns,
+	readerLabel,
+	ageLabel,
+	reading,
 	className,
 }: ProjectionChartProps) {
 	const s = chart();

@@ -996,6 +996,49 @@ test("every way of stepping Children works under the policy, on a first visit (Q
 	).toBeVisible();
 });
 
+test("React Aria's own words come from the site's table, set by the app's own script under the policy (#107)", async ({
+	page,
+}) => {
+	// The fixture fails the test on any securitypolicyviolation: no inline script sets the table.
+	await page.goto("/salary");
+	await expect(
+		page.getByRole("textbox", { name: "Monthly salary" }),
+	).toBeVisible();
+	expect(
+		await page.evaluate(() => {
+			const globals = window as unknown as Record<symbol, unknown>;
+			const strings = globals[Symbol.for("react-aria.i18n.strings")] as Record<
+				string,
+				Record<string, unknown>
+			>;
+			return [
+				globals[Symbol.for("react-aria.i18n.locale")],
+				strings["@react-aria/overlays"].dismiss,
+				strings["@react-aria/spinbutton"].Empty,
+			];
+		}),
+	).toEqual(["en-MY", "Dismiss", "Empty"]);
+	// The Change display panel is a popover: React Aria's hidden Dismiss button closes it.
+	await page.getByRole("button", { name: "Change display" }).click();
+	await expect(
+		page.getByRole("button", { name: "Dismiss", includeHidden: true }),
+	).not.toHaveCount(0);
+	await page.keyboard.press("Escape");
+	// The stepper's names, from the site's wording, and React Aria's name for the field.
+	await page.getByRole("textbox", { name: "Monthly salary" }).fill("5000");
+	await page.getByRole("textbox", { name: "Age" }).fill("30");
+	await pick(page, "Married, spouse doesn't work", "radio");
+	await expect(
+		page.getByRole("button", { name: "Increase Children under 18" }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: "Decrease Children under 18" }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("textbox", { name: "Children under 18" }),
+	).toHaveAttribute("aria-roledescription", "Number field");
+});
+
 test.describe("style-src hashes match what React Aria writes", () => {
 	test("on a phone with iOS's platform, opening a term's explanation", async ({
 		browser,

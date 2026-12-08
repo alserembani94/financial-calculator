@@ -28,6 +28,7 @@ import {
 	Wordmark,
 } from "#/design-system";
 import { FinancePatterns } from "#/showcase/FinancePatterns";
+import { CONTROLS, DISPLAY } from "#/site/wording";
 
 export const Route = createFileRoute("/showcase/")({ component: Catalogue });
 
@@ -299,8 +300,20 @@ function Catalogue() {
 					</p>
 				</div>
 				<div className="flex flex-col gap-3">
-					<ThemeSwitcher className="max-w-md" />
-					<MotionSwitcher className="max-w-md" />
+					<ThemeSwitcher
+						aria-label={DISPLAY.appearance}
+						deviceLabel={DISPLAY.themes.device}
+						lightLabel={DISPLAY.themes.light}
+						darkLabel={DISPLAY.themes.dark}
+						className="max-w-md"
+					/>
+					<MotionSwitcher
+						aria-label={DISPLAY.motion}
+						deviceLabel={DISPLAY.motions.device}
+						reducedLabel={DISPLAY.motions.reduced}
+						fullLabel={DISPLAY.motions.full}
+						className="max-w-md"
+					/>
 				</div>
 			</header>
 
@@ -548,7 +561,11 @@ function ButtonShowcase() {
 									</Button>
 								</td>
 								<td className="p-3">
-									<Button variant={variant} isPending>
+									<Button
+										variant={variant}
+										isPending
+										pendingLabel={CONTROLS.pending}
+									>
 										See your breakdown
 									</Button>
 								</td>
@@ -658,6 +675,8 @@ function InputsShowcase() {
 								key="s"
 								label="Children under 18"
 								showStepper
+								incrementAriaLabel={CONTROLS.increase("Children under 18")}
+								decrementAriaLabel={CONTROLS.decrease("Children under 18")}
 								defaultValue={1}
 								minValue={0}
 								maxValue={20}
@@ -699,7 +718,11 @@ function InputsShowcase() {
 					states={[
 						[
 							"placeholder",
-							<Select key="p" label="Marital status">
+							<Select
+								key="p"
+								label="Marital status"
+								placeholder={CONTROLS.choose}
+							>
 								{statuses.map(([id, name]) => (
 									<SelectItem key={id} id={id}>
 										{name}
@@ -712,6 +735,7 @@ function InputsShowcase() {
 							<Select
 								key="c"
 								label="Marital status"
+								placeholder={CONTROLS.choose}
 								defaultSelectedKey="married-spouse-not-working"
 							>
 								{statuses.map(([id, name]) => (
@@ -726,6 +750,7 @@ function InputsShowcase() {
 							<Select
 								key="i"
 								label="Marital status"
+								placeholder={CONTROLS.choose}
 								isInvalid
 								errorMessage="Please choose your marital status."
 							>
@@ -741,6 +766,7 @@ function InputsShowcase() {
 							<Select
 								key="x"
 								label="Marital status"
+								placeholder={CONTROLS.choose}
 								isDisabled
 								defaultSelectedKey="single"
 							>
@@ -905,7 +931,7 @@ function OverlaysShowcase() {
 				</DialogTrigger>
 				<DialogTrigger>
 					<Button variant="secondary">How is PCB worked out?</Button>
-					<Dialog title="How PCB is worked out">
+					<Dialog title="How PCB is worked out" closeLabel={CONTROLS.close}>
 						{({ close }) => (
 							<div className="flex flex-col gap-4">
 								<p>
@@ -1006,7 +1032,11 @@ function LayoutFeedbackShowcase() {
 							"external, new tab",
 							<p key="e">
 								Source:{" "}
-								<Link href="https://www.kwsp.gov.my" target="_blank">
+								<Link
+									href="https://www.kwsp.gov.my"
+									target="_blank"
+									newTabLabel={CONTROLS.newTab}
+								>
 									EPF
 								</Link>
 							</p>,

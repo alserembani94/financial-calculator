@@ -1,6 +1,6 @@
 import { PPZ_SOURCE, sources, type Year } from "#/breakdown";
 import { SourceNote } from "#/design-system";
-import { sourceTitle } from "#/site/wording";
+import { CONTROLS, sourceTitle } from "#/site/wording";
 import { SOURCES } from "./wording";
 
 /** The sources card (spec #13 §4.2 item 8): the year's publishers, and PPZ while zakat shows. */
@@ -23,6 +23,9 @@ export function SourcesSection({
 					title={sourceTitle(source.id, year)}
 					checkedOn={source.checkedOn}
 					href={source.href}
+					sourceLabel={CONTROLS.source}
+					checkedLabel={CONTROLS.checked}
+					newTabLabel={CONTROLS.newTab}
 				/>
 			))}
 		</section>

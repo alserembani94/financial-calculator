@@ -1,4 +1,7 @@
-import { NumberField, type NumberFieldProps } from "../components/NumberField";
+import {
+	NumberField,
+	type NumberFieldBaseProps,
+} from "../components/NumberField";
 import type { Sen } from "../lib/money";
 
 const ringgit = { style: "currency", currency: "MYR" } as const;
@@ -9,7 +12,7 @@ const toRinggit = (sen: Sen | null | undefined) =>
 
 export interface MoneyFieldProps
 	extends Omit<
-		NumberFieldProps,
+		NumberFieldBaseProps,
 		| "value"
 		| "defaultValue"
 		| "onChange"
@@ -17,7 +20,6 @@ export interface MoneyFieldProps
 		| "maxValue"
 		| "step"
 		| "formatOptions"
-		| "showStepper"
 		| "onLiveChange"
 	> {
 	/** The amount in whole sen, or `null` when the field is empty. Makes the field controlled. */

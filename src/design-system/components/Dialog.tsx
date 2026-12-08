@@ -50,8 +50,8 @@ export interface DialogProps
 		Pick<ModalOverlayProps, "isOpen" | "defaultOpen" | "onOpenChange"> {
 	/** The dialog's title, shown at the top and used as its accessible name. */
 	title: string;
-	/** Accessible name of the close button. @default "Close" */
-	closeLabel?: string;
+	/** Accessible name of the close button, from the site's wording ("Close"). */
+	closeLabel: string;
 	/**
 	 * Close on a tap outside or on Escape. Turn off only for something that must
 	 * be answered, and then put both choices in the content.
@@ -80,7 +80,7 @@ export interface DialogProps
  * ```tsx
  * <DialogTrigger>
  *   <Button variant="tertiary">How is PCB worked out?</Button>
- *   <Dialog title="How PCB is worked out">…</Dialog>
+ *   <Dialog title="How PCB is worked out" closeLabel={CONTROLS.close}>…</Dialog>
  * </DialogTrigger>
  * ```
  *
@@ -100,7 +100,7 @@ export interface DialogProps
  */
 export function Dialog({
 	title,
-	closeLabel = "Close",
+	closeLabel,
 	isDismissable = true,
 	isOpen,
 	defaultOpen,

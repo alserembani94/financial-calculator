@@ -11,6 +11,7 @@ import {
 	Radio,
 	RadioGroup,
 } from "#/design-system";
+import { CONTROLS } from "#/site/wording";
 import type { ErrorTiming } from "./timing";
 import {
 	ageError,
@@ -230,6 +231,8 @@ export function DetailsCard({
 								label={FIELDS.children.label}
 								description={FIELDS.children.help}
 								showStepper
+								incrementAriaLabel={CONTROLS.increase(FIELDS.children.label)}
+								decrementAriaLabel={CONTROLS.decrease(FIELDS.children.label)}
 								minValue={0}
 								maxValue={CHILDREN_MAX}
 								value={childrenCount.value}

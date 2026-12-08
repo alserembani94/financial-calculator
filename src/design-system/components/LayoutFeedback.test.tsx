@@ -4,6 +4,7 @@ import { Info } from "lucide-react";
 import { RouterProvider } from "react-aria-components";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { CONTROLS } from "#/site/wording";
 import { renderInApp } from "../test/render";
 import { Card } from "./Card";
 import { Disclosure } from "./Disclosure";
@@ -125,7 +126,11 @@ describe("Link", () => {
 
 	it("tells screen readers when it opens a new tab", () => {
 		renderInApp(
-			<Link href="https://www.kwsp.gov.my" target="_blank">
+			<Link
+				href="https://www.kwsp.gov.my"
+				target="_blank"
+				newTabLabel={CONTROLS.newTab}
+			>
 				EPF's Basic Savings table
 			</Link>,
 		);

@@ -38,7 +38,7 @@ const button = tv({
 	defaultVariants: { variant: "primary" },
 });
 
-export interface ButtonProps extends RACButtonProps {
+interface ButtonBaseProps extends Omit<RACButtonProps, "isPending"> {
 	/**
 	 * How much the button stands out.
 	 * - `primary`: the one main action on a screen. Filled sea-teal. Use at most one per screen.
@@ -47,13 +47,23 @@ export interface ButtonProps extends RACButtonProps {
 	 * @default "primary"
 	 */
 	variant?: "primary" | "secondary" | "tertiary";
-	/**
-	 * Accessible name of the spinner shown while `isPending` is true. Screen
-	 * readers announce it; the button's own label stays as its name.
-	 * @default "Working on it"
-	 */
-	pendingLabel?: string;
 }
+
+/** A button that can be pending names its spinner; one that can't takes no name for it. */
+export type ButtonProps = ButtonBaseProps &
+	(
+		| {
+				/** Shows a spinner in place of the label, and ignores presses. */
+				isPending: boolean;
+				/**
+				 * Accessible name of the spinner shown while `isPending` is true, from the site's
+				 * wording ("Working on it"). Screen readers announce it; the button's own label
+				 * stays as its name.
+				 */
+				pendingLabel: string;
+		  }
+		| { isPending?: undefined; pendingLabel?: undefined }
+	);
 
 /**
  * A button runs an action: it changes something on this screen or submits what
@@ -84,14 +94,14 @@ export interface ButtonProps extends RACButtonProps {
  * - **Pressed** (`data-pressed`): primary darkens further; secondary keeps its fill.
  * - **Keyboard focus** (`data-focus-visible`): a 2px sea-teal ring with a 2px gap. Never on mouse click.
  * - **Disabled** (`isDisabled`, `data-disabled`): greyed, not focusable, no hover. Prefer explaining why an action isn't available over disabling it silently.
- * - **Pending** (`isPending`, `data-pending`): a spinner replaces the label, the button keeps its width and stays focusable, presses are ignored, and screen readers hear `pendingLabel`.
+ * - **Pending** (`isPending`, `data-pending`): a spinner replaces the label, the button keeps its width and stays focusable, presses are ignored, and screen readers hear `pendingLabel`, which a button given `isPending` must have.
  *
  * Takes every React Aria `Button` prop (`onPress`, `type`, `isDisabled`,
  * `isPending`, …). `className` adds to the styles; it never replaces them.
  */
 export function Button({
 	variant,
-	pendingLabel = "Working on it",
+	pendingLabel,
 	className,
 	children,
 	...props

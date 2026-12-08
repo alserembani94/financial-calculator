@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { CONTROLS } from "#/site/wording";
 import { renderInApp } from "../test/render";
 import { NumberField } from "./NumberField";
 
@@ -40,6 +41,8 @@ describe("NumberField", () => {
 			<NumberField
 				label="Children under 18"
 				showStepper
+				incrementAriaLabel={CONTROLS.increase("Children under 18")}
+				decrementAriaLabel={CONTROLS.decrease("Children under 18")}
 				defaultValue={0}
 				minValue={0}
 				maxValue={2}
@@ -159,6 +162,8 @@ describe("NumberField", () => {
 			<NumberField
 				label="Children under 18"
 				showStepper
+				incrementAriaLabel={CONTROLS.increase("Children under 18")}
+				decrementAriaLabel={CONTROLS.decrease("Children under 18")}
 				defaultValue={0}
 				onLiveChange={onLiveChange}
 			/>,
@@ -217,6 +222,8 @@ describe("NumberField", () => {
 			<NumberField
 				label="Children under 18"
 				showStepper
+				incrementAriaLabel={CONTROLS.increase("Children under 18")}
+				decrementAriaLabel={CONTROLS.decrease("Children under 18")}
 				defaultValue={3}
 				minValue={0}
 				onLiveChange={onLiveChange}
@@ -233,6 +240,8 @@ describe("NumberField", () => {
 				<NumberField
 					label="Children under 18"
 					showStepper
+					incrementAriaLabel={CONTROLS.increase("Children under 18")}
+					decrementAriaLabel={CONTROLS.decrease("Children under 18")}
 					defaultValue={1}
 					minValue={0}
 				/>

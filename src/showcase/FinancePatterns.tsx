@@ -22,6 +22,8 @@ import {
 	SourceNote,
 	TermHint,
 } from "#/design-system";
+import { CHART } from "#/map/wording";
+import { CONTROLS } from "#/site/wording";
 
 interface Breakdown {
 	gross: Sen;
@@ -128,6 +130,7 @@ function NarrowPatterns() {
 							{ series: "eis", label: "EIS", amount: 0 },
 							{ series: "pcb", label: "PCB", amount: 1_874_332 },
 						]}
+						underShare={CONTROLS.underShare}
 					/>
 					<AmountTable
 						caption="What you and your employer pay each month"
@@ -216,6 +219,7 @@ function SalaryPatterns() {
 							{ series: "eis", label: "EIS", amount: b.eis },
 							{ series: "pcb", label: "PCB", amount: b.pcb },
 						]}
+						underShare={CONTROLS.underShare}
 					/>
 					<div className="flex flex-col">
 						<AmountRow
@@ -245,6 +249,7 @@ function SalaryPatterns() {
 									<TermHint
 										label="What is EIS?"
 										title="Employment Insurance (EIS)"
+										closeLabel={CONTROLS.close}
 									>
 										Temporary income and help finding work if you lose your job.
 										You and your employer each pay about 0.2% of your wages, up
@@ -308,6 +313,9 @@ function SalaryPatterns() {
 						publisher="EPF, PERKESO and LHDN"
 						title="2026 rules"
 						checkedOn="2026-11-06"
+						sourceLabel={CONTROLS.source}
+						checkedLabel={CONTROLS.checked}
+						newTabLabel={CONTROLS.newTab}
 					/>
 				</div>
 			</div>
@@ -362,6 +370,9 @@ function MapPatterns() {
 							publisher="EPF"
 							title="Basic Savings by age, 2026"
 							checkedOn="2026-11-06"
+							sourceLabel={CONTROLS.source}
+							checkedLabel={CONTROLS.checked}
+							newTabLabel={CONTROLS.newTab}
 						/>
 					}
 				/>
@@ -388,6 +399,9 @@ function MapPatterns() {
 						<SourceNote
 							publisher="Bank Negara Malaysia"
 							title="Financial Stability Review"
+							sourceLabel={CONTROLS.source}
+							checkedLabel={CONTROLS.checked}
+							newTabLabel={CONTROLS.newTab}
 						/>
 					}
 				/>
@@ -405,6 +419,9 @@ function MapPatterns() {
 							publisher="EPF"
 							title="Retirement Income Adequacy, 2026"
 							checkedOn="2026-11-05"
+							sourceLabel={CONTROLS.source}
+							checkedLabel={CONTROLS.checked}
+							newTabLabel={CONTROLS.newTab}
 						/>
 					}
 				>
@@ -494,6 +511,10 @@ function SampleChart({ sample }: { sample: keyof typeof samples }) {
 				high: "High, 6.90%",
 			}}
 			tableCaption="EPF retirement savings by age, in today's ringgit"
+			tableColumns={CHART.table.columns}
+			readerLabel={CHART.reader}
+			ageLabel={CHART.age}
+			reading={(reading) => CHART.reading(reading, false)}
 		/>
 	);
 }

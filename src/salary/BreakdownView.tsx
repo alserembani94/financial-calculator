@@ -23,6 +23,7 @@ import {
 	Switch,
 	TermHint,
 } from "#/design-system";
+import { CONTROLS } from "#/site/wording";
 import { SourcesSection } from "./SourcesSection";
 import {
 	ASSUMPTIONS,
@@ -65,7 +66,11 @@ export interface BreakdownViewProps {
 }
 
 const term = (key: keyof typeof TERMS) => (
-	<TermHint label={TERMS[key].label} title={TERMS[key].title}>
+	<TermHint
+		label={TERMS[key].label}
+		title={TERMS[key].title}
+		closeLabel={CONTROLS.close}
+	>
 		{TERMS[key].text}
 	</TermHint>
 );
@@ -188,6 +193,7 @@ export function BreakdownView({
 								amount: b.pcb.amount,
 							},
 						]}
+						underShare={CONTROLS.underShare}
 					/>
 					<ul className="flex flex-col divide-y divide-line-neutral">
 						<AmountRow

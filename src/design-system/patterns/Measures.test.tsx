@@ -3,11 +3,19 @@ import { join } from "node:path";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
+import { CONTROLS } from "#/site/wording";
 import { renderInApp } from "../test/render";
 import { BenchmarkScale } from "./BenchmarkScale";
 import { MeasureCard } from "./MeasureCard";
 import { Signal } from "./Signal";
 import { SourceNote } from "./SourceNote";
+
+/** A source line's words, as every page passes them. */
+const sourceWords = {
+	sourceLabel: CONTROLS.source,
+	checkedLabel: CONTROLS.checked,
+	newTabLabel: CONTROLS.newTab,
+};
 
 describe("Signal", () => {
 	it("uses the signal colours, never the status colours", () => {
@@ -73,7 +81,11 @@ describe("MeasureCard", () => {
 					label: "Below EPF's Basic Savings for age 30",
 				}}
 				source={
-					<SourceNote publisher="EPF" title="Basic Savings by age, 2026" />
+					<SourceNote
+						{...sourceWords}
+						publisher="EPF"
+						title="Basic Savings by age, 2026"
+					/>
 				}
 			/>,
 		);
@@ -138,7 +150,7 @@ describe("MeasureCard", () => {
 				value="About RM 691,000 to RM 952,000"
 				context="If your salary keeps today's buying power"
 				signal={{ tone: "clear", label: "Above EPF's Basic Savings" }}
-				source={<SourceNote publisher="EPF" />}
+				source={<SourceNote {...sourceWords} publisher="EPF" />}
 			>
 				<p>The benchmark's line</p>
 			</MeasureCard>,
@@ -177,6 +189,7 @@ describe("MeasureCard", () => {
 					}
 					source={
 						<SourceNote
+							{...sourceWords}
 							publisher="Bank Negara Malaysia"
 							title="Financial Stability Review"
 						/>

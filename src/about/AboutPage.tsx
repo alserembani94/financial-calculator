@@ -6,7 +6,7 @@ import { headline, LICENSE, PAGES, SCHEMES } from "#/seo/pages";
 import { OG_TITLES } from "#/seo/titles";
 import { DisplaySettings } from "#/site/DisplaySettings";
 import { SiteFooter } from "#/site/SiteFooter";
-import { sourceTitle } from "#/site/wording";
+import { CONTROLS, sourceTitle } from "#/site/wording";
 import { WHO, type Who } from "./who";
 import { ABOUT_TEXT as T } from "./wording";
 
@@ -159,6 +159,9 @@ export function AboutPage() {
 									title={sourceTitle(source.id, LATEST_YEAR)}
 									checkedOn={source.checkedOn}
 									href={source.href}
+									sourceLabel={CONTROLS.source}
+									checkedLabel={CONTROLS.checked}
+									newTabLabel={CONTROLS.newTab}
 								/>
 							))}
 						</div>
@@ -208,7 +211,11 @@ export function AboutPage() {
 								{lLlms}
 							</Link>
 							{lMiddle}
-							<Link href={LICENSE} target="_blank">
+							<Link
+								href={LICENSE}
+								target="_blank"
+								newTabLabel={CONTROLS.newTab}
+							>
 								{lLicence}
 							</Link>
 							{lAfter}

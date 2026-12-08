@@ -46,8 +46,18 @@ export function DisplaySettings() {
 					<Heading slot="title" className="text-title-sm">
 						{DISPLAY.title}
 					</Heading>
-					<ThemeSwitcher label={DISPLAY.appearance} />
-					<MotionSwitcher label={DISPLAY.motion} />
+					<ThemeSwitcher
+						label={DISPLAY.appearance}
+						deviceLabel={DISPLAY.themes.device}
+						lightLabel={DISPLAY.themes.light}
+						darkLabel={DISPLAY.themes.dark}
+					/>
+					<MotionSwitcher
+						label={DISPLAY.motion}
+						deviceLabel={DISPLAY.motions.device}
+						reducedLabel={DISPLAY.motions.reduced}
+						fullLabel={DISPLAY.motions.full}
+					/>
 				</RACDialog>
 			</Popover>
 		</DialogTrigger>

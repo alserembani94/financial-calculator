@@ -44,6 +44,8 @@ export interface SelectProps<T extends object>
 	description?: string;
 	/** Shown while the field is invalid. Say what to do: "Please choose your marital status." */
 	errorMessage?: string | ((validation: ValidationResult) => string);
+	/** Shown until something is picked, from the site's wording ("Choose one"). */
+	placeholder: string;
 	/** Options for a dynamic list; pass a render function as `children`. */
 	items?: Iterable<T>;
 	/** `SelectItem`s, or a function that renders one for each of `items`. */
@@ -58,12 +60,12 @@ export interface SelectProps<T extends object>
  * it** for 2 to 4 short options; use `RadioGroup`, which shows every option
  * without a tap. Don't use it for a yes/no; use `Checkbox` or `Switch`.
  *
- * **Default variant:** there's one. The placeholder reads "Choose one" until
- * something is picked; long option text wraps rather than truncating.
+ * **Default variant:** there's one. The placeholder (`CONTROLS.choose`, "Choose one") shows
+ * until something is picked; long option text wraps rather than truncating.
  *
  * **Good:**
  * ```tsx
- * <Select label="Marital status" defaultSelectedKey="single">
+ * <Select label="Marital status" placeholder={CONTROLS.choose} defaultSelectedKey="single">
  *   <SelectItem id="single">Single</SelectItem>
  *   <SelectItem id="married-spouse-not-working">Married, spouse not working</SelectItem>
  * </Select>
@@ -83,7 +85,7 @@ export interface SelectProps<T extends object>
  * - **Disabled** (`isDisabled`, `data-disabled`): filled, muted and not focusable.
  *
  * Takes every React Aria `Select` prop (`selectedKey`, `defaultSelectedKey`,
- * `onSelectionChange`, `isRequired`, `placeholder`, …). `className` adds to the
+ * `onSelectionChange`, `isRequired`, …). `className` adds to the
  * outer wrapper's styles.
  */
 export function Select<T extends object>({
@@ -93,7 +95,7 @@ export function Select<T extends object>({
 	items,
 	children,
 	className,
-	placeholder = "Choose one",
+	placeholder,
 	...props
 }: SelectProps<T>) {
 	return (
