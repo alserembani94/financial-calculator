@@ -15,6 +15,9 @@ import { formatRinggit, type Sen } from "#/design-system";
 import { formatDate } from "#/site/language";
 import { EPF_ROUNDING_GAP } from "./facts";
 
+// The words other pages read too, in their own module so those pages don't load the rest.
+export { ASSUMPTIONS, DEVICE, PRIVACY, TERMS } from "./shared/wording";
+
 export const STATUS_LABEL: Record<MaritalStatus, string> = {
 	single: "Single",
 	"married-spouse-working": "Married, spouse works",
@@ -217,39 +220,6 @@ export function zakatNoneBasis(counted: Sen, nisab: Sen, year: Year) {
 	return `None. PPZ counts ${formatRinggit(counted)} of your year's salary, after EPF and its allowances. That's below the nisab, the least zakat is due on: ${formatRinggit(nisab)} for ${year}.`;
 }
 
-export const TERMS = {
-	epf: {
-		label: "What is EPF?",
-		title: "Employees Provident Fund (EPF)",
-		text: "Your retirement savings with KWSP. You and your employer both pay in every month, and you can take it out mainly from age 55.",
-	},
-	socso: {
-		label: "What is SOCSO?",
-		title: "Social Security (SOCSO)",
-		text: "Insurance from PERKESO that pays out if you're hurt at work or on the way, or can no longer work. It isn't savings.",
-	},
-	lindung: {
-		label: "What is LINDUNG 24 Jam?",
-		title: "LINDUNG 24 Jam (SKBBK)",
-		text: "A part of SOCSO, from June 2026, that also covers accidents outside work, such as at home or on the road.",
-	},
-	eis: {
-		label: "What is EIS?",
-		title: "Employment Insurance (EIS)",
-		text: "Insurance from PERKESO that pays part of your salary for a few months if you lose your job through no choice of your own.",
-	},
-	pcb: {
-		label: "What is PCB?",
-		title: "Income tax (PCB)",
-		text: "Your income tax, taken from your salary each month and paid to LHDN by your employer. It counts towards your tax for the year.",
-	},
-	zakat: {
-		label: "What is zakat?",
-		title: "Zakat on income",
-		text: "A religious payment on income for Muslims. Zakat paid on your salary can reduce your income tax, ringgit for ringgit.",
-	},
-} as const;
-
 export const OPTIONS_TEXT = {
 	skbbk: {
 		label: "Include LINDUNG 24 Jam (SKBBK)",
@@ -269,16 +239,6 @@ export const OPTIONS_TEXT = {
 
 /** The Gross salary row's basis line. Not in spec #13 §4.3: wording for the owner to settle. */
 export const GROSS_BASIS = "Before deductions, without allowances";
-
-/**
- * The fixed assumptions in "How this is worked out" (spec #13 §4.2 item 7) that hold for every
- * breakdown. /about lists the same lines (#39).
- */
-export const ASSUMPTIONS = {
-	sameSalary: "The same salary every month, January to December.",
-	noExtras: "No allowances or overtime, and no bonus.",
-	oneEmployer: "A private-sector job with one employer.",
-} as const;
 
 export const EMPLOYER_CAPTION = "What you and your employer pay each month";
 
@@ -369,20 +329,6 @@ export const BREAKDOWN = {
 
 /** The sources card, with the breakdown and before one (§4.2 item 8). */
 export const SOURCES = { heading: "Sources" } as const;
-
-/** The card's lines about what's on this device (§6). */
-export const DEVICE = {
-	clear: "Clear saved details",
-	cleared: "Cleared from this device",
-	returnVisit: "Using the details saved on this device.",
-} as const;
-
-export const PRIVACY = {
-	saved:
-		"What you enter stays on this device. Petawang doesn't send it anywhere. It's kept in this browser until you clear it.",
-	blocked:
-		"What you enter stays on this device. Petawang doesn't send it anywhere. This browser isn't letting Petawang keep it, so it will be gone when you close it.",
-} as const;
 
 /**
  * The empty state (spec #13 §4.1, #36): what the screen works out and from which rules, before

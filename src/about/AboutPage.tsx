@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { LATEST_YEAR, sources } from "#/breakdown";
 import { InlineAlert, Link, SourceNote, Wordmark } from "#/design-system";
 import { EDUCATION_WORDS } from "#/education/words";
-import { SALARY_WORDS } from "#/salary/words";
+import { SHARED_SALARY_WORDS } from "#/salary/shared/words";
 import { LICENSE, PAGES, SCHEMES } from "#/seo/pages";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
@@ -120,7 +120,7 @@ export function AboutPage() {
 	// Each string has one home: the disclaimer is the footer's, the headings the education
 	// pages', the assumptions the Salary screen's.
 	const { headline } = useWords(EDUCATION_WORDS);
-	const { ASSUMPTIONS } = useWords(SALARY_WORDS);
+	const { ASSUMPTIONS } = useWords(SHARED_SALARY_WORDS);
 	const href = usePageHref();
 	const updated = PAGES.find((p) => p.id === "about")?.dateModified;
 	const [rfBefore, rfLink, rfAfter] = T.how.rulesFile;

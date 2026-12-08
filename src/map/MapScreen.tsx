@@ -32,6 +32,7 @@ import {
 	type ScenarioName,
 	type Side,
 } from "#/projection";
+import { SHARED_SALARY_WORDS } from "#/salary/shared/words";
 import {
 	clear,
 	isStale,
@@ -44,7 +45,6 @@ import {
 	today,
 } from "#/salary/storage";
 import { useErrorTiming, useSettled } from "#/salary/timing";
-import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
@@ -124,7 +124,7 @@ const CLEARED_ID = "cleared";
  * Details on this device (#89), and "Clear saved details" clears them all, as on Salary.
  */
 export function MapScreen() {
-	const { DEVICE, PRIVACY } = useWords(SALARY_WORDS);
+	const { DEVICE, PRIVACY } = useWords(SHARED_SALARY_WORDS);
 	const { PAGE } = useWords(MAP_WORDS);
 	const href = usePageHref();
 	const [loaded] = useState(load);

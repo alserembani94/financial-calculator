@@ -1,0 +1,229 @@
+// The Salary screen on a Malay page (#110): its headings, labels, errors and stepper names in
+// Malay, and React Aria's own words from the Malay table. React Aria keeps the table it first
+// reads for the page's life, so this file gives it the Malay one before anything renders, as
+// src/main.tsx does on a Malay page (vitest gives each test file its own window and modules).
+
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it } from "vitest";
+import { axe } from "vitest-axe";
+import { renderInLang } from "#/design-system/test/render";
+import { supplyReactAriaStrings } from "#/site/react-aria-strings";
+import { pairs } from "#/site/test/wording-walk";
+import * as siteMs from "#/site/wording.ms";
+import { SalaryScreen } from "./SalaryScreen";
+import { clear, salaryStorageKey } from "./storage";
+import * as ms from "./wording.ms";
+
+supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
+
+const saved = (more: Record<string, unknown> = {}) =>
+	localStorage.setItem(
+		salaryStorageKey,
+		JSON.stringify({
+			salary: 500000,
+			age: 30,
+			status: "single",
+			children: 0,
+			skbbk: true,
+			zakat: false,
+			wifeDeduction: false,
+			savedOn: "2026-12-01",
+			...more,
+		}),
+	);
+
+const salaryBox = () => screen.getByRole("textbox", { name: "Gaji bulanan" });
+const ageBox = () => screen.getByRole("textbox", { name: "Umur" });
+const nbsp = / /g;
+const text = (el: Element) => (el.textContent ?? "").replace(nbsp, " ");
+
+afterEach(() => {
+	clear();
+	localStorage.clear();
+});
+
+describe("Salary screen in Malay (#110)", () => {
+	it("shows the empty state, the fields and their errors in Malay", async () => {
+		const user = userEvent.setup();
+		const { container } = renderInLang("ms", <SalaryScreen />);
+		expect(
+			screen.getByRole("heading", { name: "Pecahan gaji" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("heading", { name: "Lihat ke mana gaji anda pergi" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("heading", { name: "Butiran anda" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("radiogroup", { name: "Taraf perkahwinan" }),
+		).toBeInTheDocument();
+		for (const label of Object.values(ms.STATUS_LABEL))
+			expect(
+				screen.getByRole("radio", { name: (name) => name.startsWith(label) }),
+			).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				"Sebelum potongan. Jangan masukkan elaun, kerja lebih masa dan bonus.",
+			),
+		).toBeInTheDocument();
+
+		await user.type(salaryBox(), "300");
+		await user.tab();
+		expect(
+			screen.getByText(
+				"Sila masukkan jumlah mulai RM1,700, iaitu gaji minimum",
+			),
+		).toBeInTheDocument();
+		await user.clear(salaryBox());
+		await user.tab();
+		expect(
+			screen.getByText("Sila masukkan gaji bulanan anda"),
+		).toBeInTheDocument();
+		await user.type(salaryBox(), "200000");
+		await user.tab();
+		expect(
+			screen.getByText("Sila masukkan jumlah sehingga RM100,000"),
+		).toBeInTheDocument();
+		await user.type(ageBox(), "120");
+		await user.tab();
+		expect(
+			screen.getByText("Sila masukkan umur dari 15 hingga 99"),
+		).toBeInTheDocument();
+		await user.clear(ageBox());
+		await user.tab();
+		expect(screen.getByText("Sila masukkan umur anda")).toBeInTheDocument();
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("names the children stepper in Malay, with React Aria's Malay words", async () => {
+		const user = userEvent.setup();
+		renderInLang("ms", <SalaryScreen />);
+		await user.click(
+			screen.getByRole("radio", {
+				name: (name) => name.startsWith("Berkahwin, pasangan bekerja"),
+			}),
+		);
+		const children = screen.getByRole("textbox", {
+			name: "Anak bawah 18 tahun",
+		});
+		expect(children).toHaveAttribute("aria-roledescription", "Medan nombor");
+		await user.click(
+			screen.getByRole("button", { name: "Tambahkan anak bawah 18 tahun" }),
+		);
+		expect(children).toHaveValue("1");
+		expect(
+			screen.getByRole("button", { name: "Kurangkan anak bawah 18 tahun" }),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /Increase|Decrease/ }),
+		).toBeNull();
+		await user.clear(children);
+		await waitFor(() =>
+			expect(document.querySelector("[data-live-announcer]")).toHaveTextContent(
+				"Kosong",
+			),
+		);
+	});
+
+	it("shows the breakdown, the employer's part, how it's worked out and the sources in Malay", () => {
+		saved();
+		const { container } = renderInLang("ms", <SalaryScreen />);
+		expect(
+			screen.getByText(/RM 5,000\.00 sebulan · umur 30 · Bujang/),
+		).toBeInTheDocument();
+		expect(
+			screen.getAllByRole("button", { name: "Edit butiran" }).length,
+		).toBeGreaterThan(0);
+		expect(
+			screen.getByRole("heading", { name: "Gaji bersih sebulan", level: 2 }),
+		).toBeInTheDocument();
+		const region = screen.getByRole("region", { name: "Pecahan gaji anda" });
+		for (const row of Object.values(ms.BREAKDOWN.rows))
+			expect(within(region).getAllByText(row).length).toBeGreaterThan(0);
+		for (const heading of [
+			"Ke mana gaji anda pergi",
+			"Apa yang majikan anda bayar",
+			"Cara ini dikira",
+			"Sumber",
+		])
+			expect(
+				screen.getByRole("heading", { name: heading }),
+			).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Kosongkan butiran yang disimpan" }),
+		).toBeInTheDocument();
+		// A source line: the Malay acronym, the Malay title, and the day in Malay.
+		const sources = screen.getByRole("heading", { name: "Sumber" })
+			.parentElement as HTMLElement;
+		expect(text(sources)).toContain(
+			"Sumber: KWSP, Kadar caruman Jadual Ketiga, mulai 1 Oktober 2025 (dibuka dalam tab baharu). Disemak 24 Oktober 2026.",
+		);
+		expect(
+			within(sources).getAllByText("(dibuka dalam tab baharu)").length,
+		).toBe(3);
+		// No English from the wording modules is left on the page: every English string of two
+		// words or more that differs from its Malay one (the copy test's walk).
+		const page = text(container);
+		const english = pairs.flatMap(([, en, ms]) =>
+			[...en]
+				.filter(
+					([path, words]) =>
+						ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
+				)
+				.map(([, words]) => words.replace(nbsp, " ")),
+		);
+		expect(english.length).toBeGreaterThan(300);
+		expect(english.filter((words) => page.includes(words))).toEqual([]);
+		expect(page).not.toMatch(/\b(?:Checked|Source:)/);
+	});
+
+	it("says which value is out of date over the last breakdown, in Malay", async () => {
+		saved();
+		const user = userEvent.setup();
+		renderInLang("ms", <SalaryScreen />);
+		await user.click(
+			screen.getAllByRole("button", { name: "Edit butiran" })[0],
+		);
+		await user.clear(salaryBox());
+		expect(
+			screen.getByText("Tidak dikemas kini. Semak gaji anda."),
+		).toBeInTheDocument();
+		await user.clear(ageBox());
+		expect(
+			screen.getByText("Tidak dikemas kini. Semak gaji dan umur anda."),
+		).toBeInTheDocument();
+		await user.type(salaryBox(), "6000");
+		expect(
+			await screen.findByText("Tidak dikemas kini. Semak umur anda."),
+		).toBeInTheDocument();
+	});
+
+	it("writes the saved day in Malay in the age note", () => {
+		saved({ savedOn: "2026-01-01" });
+		renderInLang("ms", <SalaryScreen />);
+		expect(
+			screen.getByText("Anda menyimpan butiran ini pada 1 Januari 2026"),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Edit umur anda" }),
+		).toBeInTheDocument();
+	});
+
+	it("gives a term's sheet its Malay close and React Aria's Malay dismiss", async () => {
+		saved();
+		const user = userEvent.setup();
+		renderInLang("ms", <SalaryScreen />);
+		await user.click(
+			screen.getAllByRole("button", { name: "Apakah KWSP?" })[0],
+		);
+		await act(async () => {});
+		expect(
+			screen.getAllByRole("button", { name: "Ketepikan", hidden: true }),
+		).not.toHaveLength(0);
+		expect(
+			screen.queryAllByRole("button", { name: "Dismiss", hidden: true }),
+		).toEqual([]);
+	});
+});

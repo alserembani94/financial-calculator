@@ -6,6 +6,7 @@ import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { blockStorage, mapRecord } from "./map";
 import { forbidOffsite, SALARY_KEY, setTextSize, sideways } from "./page";
+import { salaryLabels, siteWords } from "./words";
 
 /** The key the switch saves the language under (`src/site/saved-language.ts`). */
 const LANGUAGE_KEY = "petawang-language";
@@ -211,10 +212,11 @@ test.describe("the switch", () => {
 		await theSwitch(page).focus();
 		await page.keyboard.press("Enter");
 		await expect(page).toHaveURL(/\/ms\/salary$/);
-		await expect(
-			page.getByRole("textbox", { name: "Monthly salary" }),
-		).toHaveValue(/^RM\s5,000\.00$/);
-		await expect(page.getByRole("textbox", { name: "Age" })).toHaveValue("30");
+		const ms = salaryLabels("/ms/salary");
+		await expect(page.getByRole("textbox", { name: ms.salary })).toHaveValue(
+			/^RM\s5,000\.00$/,
+		);
+		await expect(page.getByRole("textbox", { name: ms.age })).toHaveValue("30");
 		await page.goto("/");
 		await expect(page).toHaveURL(/\/ms\/salary$/);
 		await theSwitch(page).focus();
@@ -319,7 +321,7 @@ test.describe("one header row at 320px", () => {
 					).toBeLessThanOrEqual(1);
 				else if (textSize === 100) {
 					const add = await header
-						.getByRole("link", { name: "Add details" })
+						.getByRole("link", { name: siteWords(path).NAV.add })
 						.boundingBox();
 					expect(add, key).not.toBeNull();
 					expect(

@@ -9,6 +9,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { savedRecord } from "./map";
 import { forbidOffsite, pick, SALARY_KEY, setTextSize, sideways } from "./page";
+import { exactly, siteWords } from "./words";
 
 /** Saved details, once per test, so Salary shows a breakdown and Edit details shows elsewhere. */
 const seed = (page: Page) =>
@@ -51,7 +52,8 @@ const PATHS = [
 /**
  * The phone header is one row from here, the width of a common small phone, with either label at
  * 100% text. Measured here, it has 13px to spare at 360px with "Add details" and 15px with "Edit
- * details" (it's one row from 347px and 345px), so a runner that renders text a little wider still
+ * details" (it's one row from 347px and 345px); in Malay, 24px with "Isi butiran" and 11px with
+ * "Edit butiran" (from 336px and 349px; #110), so a runner that renders text a little wider still
  * passes. Narrower, the link and Menu may wrap under the wordmark: where exactly depends on how
  * the machine renders text, so the test doesn't pin it.
  */
@@ -112,9 +114,10 @@ test.describe("the phone header: one row from 360px", () => {
 				await page.setViewportSize({ width: 1159, height: 800 });
 				await page.goto(path);
 				await menuButton(page).waitFor();
+				const { NAV } = siteWords(path);
 				const hasEdit =
 					(await header(page)
-						.getByText(saved ? "Edit details" : "Add details")
+						.getByText(saved ? NAV.edit : NAV.add)
 						.count()) > 0;
 				// Salary with a breakdown has Edit details; every other page has Edit details with saved
 				// details and Add details without (#121).
@@ -169,9 +172,10 @@ test.describe("the phone header: one row from 360px", () => {
 			await page.setViewportSize({ width: 1159, height: 800 });
 			await page.goto(path);
 			await menuButton(page).waitFor();
+			const { NAV, DISPLAY } = siteWords(path);
 			await expect(header(page).locator("a[hreflang]")).toBeHidden();
 			await expect(
-				header(page).getByRole("button", { name: "Change display" }),
+				header(page).getByRole("button", { name: DISPLAY.button }),
 			).toBeHidden();
 			// Only Edit details and Menu are buttons or links after the wordmark, for the tab order too.
 			const names = await header(page)
@@ -181,7 +185,7 @@ test.describe("the phone header: one row from 360px", () => {
 						.filter((e) => e.getClientRects().length > 0)
 						.map((e) => e.getAttribute("aria-label") ?? e.textContent?.trim()),
 				);
-			expect(names.slice(1), path).toEqual(["Edit details", "Menu"]);
+			expect(names.slice(1), path).toEqual([NAV.edit, NAV.menu]);
 			// As tall on Salary as elsewhere: its own Edit details is 44px, as the link is (PM122-3).
 			expect((await header(page).boundingBox())?.height, path).toBe(69);
 		}
@@ -208,6 +212,7 @@ test.describe("200% text", () => {
 			test(`${path} at ${width}px: the header fits, and the drawer's choices fit inside it`, async ({
 				page,
 			}) => {
+				const { NAV, DISPLAY } = siteWords(path);
 				await seed(page);
 				await page.emulateMedia({ reducedMotion: "reduce" });
 				await setTextSize(page, 200);
@@ -220,7 +225,7 @@ test.describe("200% text", () => {
 				await expect(
 					header(page)
 						.locator("a, button")
-						.filter({ hasText: /^Edit details$/ }),
+						.filter({ hasText: exactly(NAV.edit) }),
 				).toBeInViewport({ ratio: 1 });
 				expect(await sideways(page)).toBe(0);
 				await menuButton(page).click();
@@ -229,7 +234,11 @@ test.describe("200% text", () => {
 				const body = drawer(page).locator(":scope > div").last();
 				const fits = await body.evaluate((b) => b.scrollWidth <= b.clientWidth);
 				expect(fits).toBe(true);
-				for (const name of ["Dark", "Full", "PCB"]) {
+				for (const name of [
+					DISPLAY.short.themes.dark,
+					DISPLAY.short.motions.full,
+					"PCB",
+				]) {
 					const target = drawer(page).getByText(name, { exact: true });
 					await target.scrollIntoViewIfNeeded();
 					const b = await target.boundingBox();
@@ -479,7 +488,7 @@ test.describe("the drawer", () => {
 			"not-found marks nothing",
 		).toHaveCount(0);
 		await drawer(page)
-			.getByRole("link", { name: /^About/ })
+			.getByRole("link", { name: new RegExp(`^${siteWords("/ms").NAV.about}`) })
 			.click();
 		await expect(page).toHaveURL(/\/ms\/about$/);
 		await expect(h1(page)).toBeVisible();
@@ -545,11 +554,12 @@ test.describe("the drawer", () => {
 				"reduced",
 			);
 			await menuButton(page).click();
+			const { short } = siteWords(path).DISPLAY;
 			await expect(
-				drawer(page).getByRole("radio", { name: "Dark" }),
+				drawer(page).getByRole("radio", { name: short.themes.dark }),
 			).toBeChecked();
 			await expect(
-				drawer(page).getByRole("radio", { name: "Less" }),
+				drawer(page).getByRole("radio", { name: short.motions.reduced }),
 			).toBeChecked();
 			await page.keyboard.press("Escape");
 		}

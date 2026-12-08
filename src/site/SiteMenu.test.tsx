@@ -9,12 +9,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { stubResizableWidth } from "#/design-system/test/width";
 import { getRouter } from "#/router";
+import type { Words } from "./language";
 import * as en from "./wording";
+import * as ms from "./wording.ms";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
-/** Words a Malay page shows: the English stubs until #110, so the address tells them apart. */
 const { NAV, DISPLAY, CONTROLS, LANGUAGE_NAMES } = en;
+
+/** The words of the page `visit` last loaded: Malay under /ms, English otherwise (#110). */
+let W: Words<typeof en> = en;
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -24,6 +28,7 @@ afterEach(() => {
 });
 
 async function visit(path: string) {
+	W = /^\/ms(?:[/#]|$)/.test(path) ? ms : en;
 	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
 	await act(() => router.load());
 	const view = render(<RouterProvider router={router} />);
@@ -32,15 +37,17 @@ async function visit(path: string) {
 }
 
 const menuButton = () =>
-	within(screen.getByRole("banner")).getByRole("button", { name: NAV.menu });
-const drawer = () => screen.getByRole("dialog", { name: NAV.menu });
+	within(screen.getByRole("banner")).getByRole("button", {
+		name: W.NAV.menu,
+	});
+const drawer = () => screen.getByRole("dialog", { name: W.NAV.menu });
 const pages = () =>
-	within(drawer()).getByRole("navigation", { name: NAV.name });
+	within(drawer()).getByRole("navigation", { name: W.NAV.name });
 
 async function openMenu() {
 	const user = userEvent.setup();
 	await user.click(menuButton());
-	await screen.findByRole("dialog", { name: NAV.menu });
+	await screen.findByRole("dialog", { name: W.NAV.menu });
 	return user;
 }
 
@@ -116,23 +123,20 @@ describe("the drawer", () => {
 				),
 			);
 			expect(links.slice(0, 3).map((a) => a.textContent)).toEqual([
-				`${NAV.salary}${NAV.lines.salary}`,
-				`${NAV.map}${NAV.lines.map}`,
-				`${NAV.about}${NAV.lines.about}`,
+				`${W.NAV.salary}${W.NAV.lines.salary}`,
+				`${W.NAV.map}${W.NAV.lines.map}`,
+				`${W.NAV.about}${W.NAV.lines.about}`,
 			]);
-			expect(links.slice(3).map((a) => a.textContent)).toEqual([
-				"EPF",
-				"SOCSO",
-				"EIS",
-				"PCB",
-			]);
+			expect(links.slice(3).map((a) => a.textContent)).toEqual(
+				Object.values(W.FOOTER.links),
+			);
 			// The smaller group is a list named by its heading.
 			const group = within(pages()).getByRole("list", {
-				name: NAV.deductions,
+				name: W.NAV.deductions,
 			});
 			expect(within(group).getAllByRole("link")).toHaveLength(4);
 			expect(
-				within(pages()).getByRole("heading", { name: NAV.deductions }),
+				within(pages()).getByRole("heading", { name: W.NAV.deductions }),
 			).toBeInTheDocument();
 		});
 
@@ -177,49 +181,60 @@ describe("the drawer", () => {
 		expect(link).toHaveAttribute("hreflang", "en");
 		expect(link).toHaveAttribute("lang", "en");
 		expect(
-			within(drawer()).getByRole("heading", { name: NAV.language }),
+			within(drawer()).getByRole("heading", { name: ms.NAV.language }),
 		).toBeInTheDocument();
 		// Not inside the pages' navigation: it's a setting, not a page.
 		expect(pages().contains(link)).toBe(false);
 	});
 
-	it("has the compact appearance and motion choices, with short words, which apply and persist", async () => {
-		await visit("/map");
-		const user = await openMenu();
-		const appearance = within(drawer()).getByRole("radiogroup", {
-			name: DISPLAY.appearance,
+	for (const [lang, prefix] of [
+		["en", ""],
+		["ms", "/ms"],
+	] as const)
+		it(`has the compact appearance and motion choices, with short words, which apply and persist: ${lang}`, async () => {
+			await visit(`${prefix}/map`);
+			const user = await openMenu();
+			const appearance = within(drawer()).getByRole("radiogroup", {
+				name: W.DISPLAY.appearance,
+			});
+			const motion = within(drawer()).getByRole("radiogroup", {
+				name: W.DISPLAY.motion,
+			});
+			expect(
+				within(appearance)
+					.getAllByRole("radio")
+					.map((r) => r.closest("label")?.textContent),
+			).toEqual(Object.values(W.DISPLAY.short.themes));
+			expect(
+				within(motion)
+					.getAllByRole("radio")
+					.map((r) => r.closest("label")?.textContent),
+			).toEqual(Object.values(W.DISPLAY.short.motions));
+			// Compact: an icon before each word (RadioGroup's compact variant), as on laptop.
+			for (const group of [appearance, motion])
+				for (const radio of within(group).getAllByRole("radio"))
+					expect(radio.closest("label")?.querySelector("svg")).not.toBeNull();
+			await user.click(
+				within(appearance).getByText(W.DISPLAY.short.themes.dark),
+			);
+			await user.click(
+				within(motion).getByText(W.DISPLAY.short.motions.reduced),
+			);
+			expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+			expect(document.documentElement).toHaveAttribute(
+				"data-motion",
+				"reduced",
+			);
+			expect(localStorage.getItem("petawang-theme")).toBe("dark");
+			expect(localStorage.getItem("petawang-motion")).toBe("reduced");
+			// In place: the drawer stays open.
+			expect(drawer()).toBeInTheDocument();
 		});
-		const motion = within(drawer()).getByRole("radiogroup", {
-			name: DISPLAY.motion,
-		});
-		expect(
-			within(appearance)
-				.getAllByRole("radio")
-				.map((r) => r.closest("label")?.textContent),
-		).toEqual(Object.values(DISPLAY.short.themes));
-		expect(
-			within(motion)
-				.getAllByRole("radio")
-				.map((r) => r.closest("label")?.textContent),
-		).toEqual(Object.values(DISPLAY.short.motions));
-		// Compact: an icon before each word (RadioGroup's compact variant), as on laptop.
-		for (const group of [appearance, motion])
-			for (const radio of within(group).getAllByRole("radio"))
-				expect(radio.closest("label")?.querySelector("svg")).not.toBeNull();
-		await user.click(within(appearance).getByText(DISPLAY.short.themes.dark));
-		await user.click(within(motion).getByText(DISPLAY.short.motions.reduced));
-		expect(document.documentElement).toHaveAttribute("data-theme", "dark");
-		expect(document.documentElement).toHaveAttribute("data-motion", "reduced");
-		expect(localStorage.getItem("petawang-theme")).toBe("dark");
-		expect(localStorage.getItem("petawang-motion")).toBe("reduced");
-		// In place: the drawer stays open.
-		expect(drawer()).toBeInTheDocument();
-	});
 
 	for (const [from, name, to] of [
 		["/salary", NAV.map, "/map"],
 		["/epf", "SOCSO", "/socso"],
-		["/ms/map", NAV.about, "/ms/about"],
+		["/ms/map", ms.NAV.about, "/ms/about"],
 	] as const)
 		it(`${from}: following ${name} closes the drawer and goes to ${to}`, async () => {
 			const { router } = await visit(from);

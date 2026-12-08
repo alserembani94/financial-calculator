@@ -14,7 +14,14 @@ import { type MeasuredAmount, measureAmounts, readFigures } from "./amounts";
 import { loadCalculator } from "./calculator";
 import { expect, test } from "./fixtures";
 import { type MapCase, mapRecord, measureMap, rm, savedRecord } from "./map";
-import { SALARY_KEY, setTextSize, THEME_KEY, type Theme } from "./page";
+import {
+	SALARY_KEY,
+	setTextSize,
+	sideways,
+	THEME_KEY,
+	type Theme,
+} from "./page";
+import { siteWords } from "./words";
 
 const fmt = (sen: number) => formatRinggit(sen).replace(/\s/g, " ");
 
@@ -337,6 +344,104 @@ for (const width of WIDTHS)
 				).toEqual([]);
 			});
 		}
+
+// The Malay Salary page (#110, spec #105): Malay words run longer, and the stress parts above
+// read English. At 320px and 375px with 200% text, light theme (the themes change colours, not
+// sizes): the first visit, then the breakdown for the cases with the most lines (the ages' notes,
+// 20 children, zakat above tax) and the largest figures. Nothing runs past its card, no amount
+// splits, and the page never scrolls sideways (PM110-1).
+const MALAY_CASES = [
+	single(rm(1700)),
+	single(rm(100000)),
+	...[17, 60, 75].map((age) => single(rm(6000), age)),
+	...CASES.slice(-2),
+];
+
+for (const width of [320, 375] as const)
+	test(`stress, Malay: ${width}px 200%`, async ({ page }) => {
+		test.setTimeout(3 * 60_000);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await page.goto("/ms/salary");
+		await expect(page.getByRole("region", { name: "Sumber" })).toBeVisible();
+		await page.evaluate(() => document.fonts.ready);
+		const problems: string[] = [];
+		const check = async (at: string) => {
+			const measure = await page.evaluate(measureAmounts);
+			if (measure.sideways > 0)
+				problems.push(`${at}: page scrolls sideways by ${measure.sideways}px`);
+			for (const box of measure.boxesPast)
+				problems.push(`${at}: runs past its card: ${box}`);
+			for (const a of measure.amounts) {
+				const amount = `${at}: ${a.text} (${a.where})`;
+				if (a.lines > 1)
+					problems.push(`split over ${a.lines} lines: ${amount}`);
+				if (a.clippedBy) problems.push(`clipped by ${a.clippedBy}: ${amount}`);
+				if (
+					(a.pastCard > 0.5 || a.pastViewport > 0.5) &&
+					!overflowAllowed(width, 200, a)
+				)
+					problems.push(`past its card or the viewport: ${amount}`);
+			}
+		};
+		await check("first visit");
+		for (const c of MALAY_CASES) {
+			await page.evaluate(
+				([key, value]) => localStorage.setItem(key, value),
+				[SALARY_KEY, savedRecord({ ...c.details, zakat: true })],
+			);
+			await page.reload();
+			await expect(
+				page.locator('[data-slot="result-amount"] .sr-only'),
+			).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			await check(c.id);
+		}
+		expect(problems).toEqual([]);
+	});
+
+// Every Malay page in #110's scope, at phone widths with 200% text, never scrolls sideways:
+// Salary's first visit and its breakdown, the not-found page, and the Menu drawer open over
+// Salary (PM110-1).
+for (const width of [320, 360, 375, 390, 414] as const)
+	test(`no sideways scroll, Malay, 200% text: ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		const wide: string[] = [];
+		for (const path of ["/ms/salary", "/ms/tiada-halaman"]) {
+			await page.goto(path);
+			await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			const by = await sideways(page);
+			if (by > 0) wide.push(`${path} by ${by}px`);
+		}
+		// Salary again with details saved: the breakdown and its options.
+		await page.evaluate(
+			([key, value]) => localStorage.setItem(key, value),
+			[SALARY_KEY, savedRecord()],
+		);
+		await page.goto("/ms/salary");
+		await expect(
+			page.locator('[data-slot="result-amount"] .sr-only'),
+		).toBeVisible();
+		const byBreakdown = await sideways(page);
+		if (byBreakdown > 0) wide.push(`/ms/salary breakdown by ${byBreakdown}px`);
+		await page
+			.getByRole("banner")
+			.getByRole("button", { name: siteWords("/ms").NAV.menu })
+			.click();
+		const drawer = page.getByRole("dialog", {
+			name: siteWords("/ms").NAV.menu,
+		});
+		await expect(drawer).toBeVisible();
+		const inDrawer = await drawer.evaluate(
+			(d) => d.scrollWidth - d.clientWidth,
+		);
+		const by = await sideways(page);
+		if (by > 0 || inDrawer > 0)
+			wide.push(`drawer open: page by ${by}px, drawer by ${inDrawer}px`);
+		expect(wide).toEqual([]);
+	});
 
 // Your map (#94, spec #85): every salary band and savings figure from none to the field's
 // RM5,000,000 limit, at each width with 100% text and at 375px with 200% text. One theme: the

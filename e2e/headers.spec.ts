@@ -22,6 +22,7 @@ import {
 } from "../src/seo/pages";
 import { expect, test } from "./fixtures";
 import { pick, SALARY_KEY } from "./page";
+import { salaryLabels, siteWords } from "./words";
 
 const dist = join(import.meta.dirname, "../dist");
 
@@ -916,7 +917,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		await expect(page).toHaveURL(`${base}/ms/salary`);
 		await expect(page.locator("html")).toHaveAttribute("lang", "ms-MY");
 		await expect(
-			page.getByRole("textbox", { name: "Monthly salary" }),
+			page.getByRole("textbox", { name: salaryLabels("/ms").salary }),
 		).toBeVisible();
 		expect(
 			await page.evaluate(
@@ -926,6 +927,17 @@ test.describe("served by the Worker (wrangler dev)", () => {
 					],
 			),
 		).toBe("ms-MY");
+		// The Malay table's own words (#110).
+		expect(
+			await page.evaluate(
+				() =>
+					(
+						(window as unknown as Record<symbol, unknown>)[
+							Symbol.for("react-aria.i18n.strings")
+						] as Record<string, Record<string, unknown>>
+					)["@react-aria/overlays"].dismiss,
+			),
+		).toBe(siteWords("/ms").REACT_ARIA["@react-aria/overlays"].dismiss);
 		// Its links stay in Malay: the wordmark and the footer. The language switch goes to the
 		// English page by design (#109).
 		const hrefs = await page
@@ -941,11 +953,12 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		const res = await page.goto(`${base}/ms/nope`);
 		expect(res?.status()).toBe(404);
 		await expect(page.locator("html")).toHaveAttribute("lang", "ms-MY");
+		const { NOT_FOUND } = siteWords("/ms");
 		await expect(
-			page.getByRole("heading", { level: 1, name: "Page not found" }),
+			page.getByRole("heading", { level: 1, name: NOT_FOUND.heading }),
 		).toBeVisible();
 		await expect(
-			page.getByRole("link", { name: "Go to the Salary page" }),
+			page.getByRole("link", { name: NOT_FOUND.link }),
 		).toHaveAttribute("href", "/ms/salary");
 	});
 

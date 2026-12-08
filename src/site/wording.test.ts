@@ -2,7 +2,15 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { PPZ_SOURCE, sources, YEARS } from "#/breakdown";
 import { rulesFile } from "#/seo/rules-file";
-import { CONTROLS, DISPLAY, FOOTER, REACT_ARIA, sourceTitle } from "./wording";
+import {
+	CONTROLS,
+	DISPLAY,
+	FOOTER,
+	REACT_ARIA,
+	sourcePublisher,
+	sourceTitle,
+} from "./wording";
+import * as ms from "./wording.ms";
 
 describe("the footer's line", () => {
 	it("lists the schemes as one English sentence, with each value in its place", () => {
@@ -31,6 +39,31 @@ describe("the footer's line", () => {
 			"How deductions work: EPF and PCB.",
 		);
 		expect(FOOTER.line(["EPF"]).join("")).toBe("How deductions work: EPF.");
+	});
+});
+
+describe("the footer's line in Malay (#110)", () => {
+	it("lists the schemes by their Malay acronyms as one Malay sentence", () => {
+		expect(ms.FOOTER.line(Object.values(ms.FOOTER.links)).join("")).toBe(
+			"Cara potongan dikira: KWSP, PERKESO, SIP dan PCB.",
+		);
+		expect(ms.FOOTER.line(["KWSP", "PCB"]).join("")).toBe(
+			"Cara potongan dikira: KWSP dan PCB.",
+		);
+	});
+});
+
+describe("source publishers on screen (#110)", () => {
+	it("match the publishers /rules.json gives, in English, for every source and year", () => {
+		for (const year of YEARS)
+			for (const source of [...sources(year), PPZ_SOURCE])
+				expect(sourcePublisher(source.id)).toBe(source.publisher);
+	});
+
+	it("are the Malay acronyms on a Malay page", () => {
+		expect(
+			(["epf", "perkeso", "lhdn", "ppz"] as const).map(ms.sourcePublisher),
+		).toEqual(["KWSP", "PERKESO", "LHDN", "PPZ"]);
 	});
 });
 

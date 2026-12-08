@@ -99,7 +99,7 @@ export function Switch({
 			{description ? (
 				<p
 					id={descriptionId}
-					className="ps-15 text-small text-content-secondary"
+					className="min-w-0 ps-15 text-small text-content-secondary wrap-anywhere"
 				>
 					{description}
 				</p>

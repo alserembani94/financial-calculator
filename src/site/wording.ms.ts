@@ -1,22 +1,126 @@
-// Malay words for the site's own words (the footer, Change display, the design system's labels, React Aria's words, not-found, source titles) (#105, #108). Stubbed with the English until the Malay copy is
-// written (#110) and Atif has reviewed it; Malay pages stay behind the launch switch until then
-// (launch-switch.ts). Each export is typed as its English one with every string widened
-// (`Words`), so a Malay string that's missing, or a function with other arguments, fails `tsc`.
-// To translate one, replace its English value with the Malay, keeping the type.
+// Malay words for the site's own words (the footer, the header and its menu, Change display, the
+// design system's labels, React Aria's words, not-found, source titles) (#105, #110). Drafted with
+// CONTEXT.md's Malay terms and docs/brand.md's Malay voice, for Atif's review; Malay pages stay
+// behind the launch switch until then (launch-switch.ts). Each export is typed as its English one
+// with every string widened (`Words`), so a Malay string that's missing, or a function with other
+// arguments, fails `tsc`. Scheme names use the Malay acronyms (KWSP, PERKESO, SIP; PCB is the same).
 
+import type { ReactNode } from "react";
+import type { SourceId, Year } from "#/breakdown";
 import type { Words } from "#/site/language";
-import * as en from "./wording";
+import type * as en from "./wording";
 
-export const FOOTER: Words<typeof en.FOOTER> = en.FOOTER;
-export const DISPLAY: Words<typeof en.DISPLAY> = en.DISPLAY;
-export const NAV: Words<typeof en.NAV> = en.NAV;
-export const CONTROLS: Words<typeof en.CONTROLS> = en.CONTROLS;
-export const NOT_FOUND: Words<typeof en.NOT_FOUND> = en.NOT_FOUND;
-export const HOME: Words<typeof en.HOME> = en.HOME;
+/** "a, b, c dan d": names in a Malay list, with what goes between them. */
+function danList(items: readonly ReactNode[]): ReactNode[] {
+	return items.flatMap((item, i) =>
+		i === 0 ? [item] : [i === items.length - 1 ? " dan " : ", ", item],
+	);
+}
+
+export const FOOTER: Words<typeof en.FOOTER> = {
+	nav: "Cara potongan dikira",
+	links: { epf: "KWSP", socso: "PERKESO", eis: "SIP", pcb: "PCB" },
+	line: (links) => ["Cara potongan dikira: ", ...danList(links), "."],
+	about: "Tentang Petawang dan cara ia mengira",
+	/** The brand's Malay footer disclaimer, word for word (docs/brand.md, "Standard wording in Malay"). */
+	disclaimer:
+		"Petawang memberikan anggaran berdasarkan peraturan dan penanda aras awam, untuk membantu anda memahami wang anda. Ia bukan nasihat kewangan, dan ia hanya tahu apa yang anda masukkan. Semak angka penting dengan sumber rasmi.",
+};
+
+export const DISPLAY: Words<typeof en.DISPLAY> = {
+	button: "Tukar paparan",
+	title: "Paparan",
+	appearance: "Tema",
+	motion: "Gerakan",
+	themes: { device: "Sama seperti peranti", light: "Cerah", dark: "Gelap" },
+	motions: {
+		device: "Sama seperti peranti",
+		reduced: "Kurang gerakan",
+		full: "Gerakan penuh",
+	},
+	short: {
+		themes: { device: "Peranti", light: "Cerah", dark: "Gelap" },
+		motions: { device: "Peranti", reduced: "Kurang", full: "Penuh" },
+	},
+};
+
+export const NAV: Words<typeof en.NAV> = {
+	name: "Halaman",
+	// "Menu" is the standard Malay word too (allowed in the identical-string test).
+	menu: "Menu",
+	salary: "Gaji",
+	map: "Peta anda",
+	about: "Tentang",
+	deductions: "Cara potongan dikira",
+	lines: {
+		salary: "Gaji bersih anda, baris demi baris",
+		map: "Simpanan KWSP anda menjelang umur 60",
+		about: "Cara Petawang mengira",
+		epf: "Simpanan persaraan: bahagian anda dan majikan anda",
+		socso: "Perlindungan bagi kecederaan kerja dan hilang upaya",
+		eis: "Perlindungan jika anda kehilangan pekerjaan",
+		pcb: "Cukai pendapatan yang dipotong daripada gaji setiap bulan",
+	},
+	language: "Bahasa",
+	thisPage: "(halaman ini)",
+	hasThisPage: "Halaman ini ada dalam senarai ini",
+	// "Edit" (Kamus Dewan: edit, mengedit), not "Ubah butiran": with "Ubah" the phone header was
+	// one row only from 360px exactly, with no room for text that renders wider (#110).
+	edit: "Edit butiran",
+	add: "Isi butiran",
+};
+
+/** A field's name inside a sentence: "Anak bawah 18 tahun" as "anak bawah 18 tahun", but "KWSP" kept. */
+const midSentence = (name: string) =>
+	/^\p{Lu}\p{Ll}/u.test(name)
+		? name.charAt(0).toLocaleLowerCase("ms") + name.slice(1)
+		: name;
+
+export const CONTROLS: Words<typeof en.CONTROLS> = {
+	close: "Tutup",
+	pending: "Sedang diproses",
+	choose: "Pilih satu",
+	newTab: "(dibuka dalam tab baharu)",
+	increase: (field) => `Tambahkan ${midSentence(field)}`,
+	decrease: (field) => `Kurangkan ${midSentence(field)}`,
+	source: "Sumber",
+	checked: "Disemak",
+	underShare: (smallest) => `bawah ${smallest}`,
+};
+
+export const NOT_FOUND: Words<typeof en.NOT_FOUND> = {
+	heading: "Halaman tidak dijumpai",
+	message: "Tiada halaman di alamat yang anda ikuti.",
+	link: "Pergi ke halaman Gaji",
+};
+
+export const HOME: Words<typeof en.HOME> = { link: NOT_FOUND.link };
+
 // The languages' own names, the same in every language (wording.ts).
-export const LANGUAGE_NAMES: Words<typeof en.LANGUAGE_NAMES> =
-	en.LANGUAGE_NAMES;
-export const sourceTitle: Words<typeof en.sourceTitle> = en.sourceTitle;
+export const LANGUAGE_NAMES: Words<typeof en.LANGUAGE_NAMES> = {
+	en: { name: "English" },
+	ms: { name: "Bahasa Melayu" },
+};
+
+const SOURCE_TITLES: Record<SourceId, (year: Year) => string> = {
+	epf: () => "Kadar caruman Jadual Ketiga, mulai 1 Oktober 2025",
+	perkeso: () => "Jadual caruman PERKESO (Akta 4) dan SIP (Akta 800)",
+	lhdn: (year) => `Spesifikasi PCB bagi tahun ${year}`,
+	ppz: () => "Zakat pendapatan, dan nisab bagi setiap tahun",
+};
+
+export const sourceTitle: Words<typeof en.sourceTitle> = (id, year) =>
+	SOURCE_TITLES[id](year);
+
+const SOURCE_PUBLISHERS: Record<SourceId, string> = {
+	epf: "KWSP",
+	perkeso: "PERKESO",
+	lhdn: "LHDN",
+	ppz: "PPZ",
+};
+
+export const sourcePublisher: Words<typeof en.sourcePublisher> = (id) =>
+	SOURCE_PUBLISHERS[id];
 
 /**
  * React Aria's own words in Malay, in the shape of the English table (`REACT_ARIA` in wording.ts),
@@ -25,13 +129,14 @@ export const sourceTitle: Words<typeof en.sourceTitle> = en.sourceTitle;
  */
 export const REACT_ARIA: Words<typeof en.REACT_ARIA> = {
 	"react-aria-components": { selectPlaceholder: CONTROLS.choose },
-	"@react-aria/overlays": { dismiss: "Dismiss" },
+	"@react-aria/overlays": { dismiss: "Ketepikan" },
 	"@react-aria/menu": {
-		longPressMessage: "Long press or press Alt + ArrowDown to open menu",
+		longPressMessage:
+			"Tekan lama atau tekan Alt + Anak Panah Bawah untuk membuka menu",
 	},
-	"@react-aria/spinbutton": { Empty: "Empty" },
+	"@react-aria/spinbutton": { Empty: "Kosong" },
 	"@react-aria/numberfield": {
-		numberField: "Number field",
+		numberField: "Medan nombor",
 		increase: ({ fieldLabel }) => CONTROLS.increase(fieldLabel),
 		decrease: ({ fieldLabel }) => CONTROLS.decrease(fieldLabel),
 	},

@@ -11,7 +11,7 @@ import {
 	SourceNote,
 	Wordmark,
 } from "#/design-system";
-import { SALARY_WORDS } from "#/salary/words";
+import { SHARED_SALARY_WORDS } from "#/salary/shared/words";
 import { LICENSE, PAGES, type SchemeId, schemeSource } from "#/seo/pages";
 import { rulesFile } from "#/seo/rules-file";
 import { usePageHref, useWords } from "#/site/page-language";
@@ -302,7 +302,7 @@ export function EducationPage({ scheme }: { scheme: SchemeId }) {
 	const { CONTROLS, sourceTitle } = useWords(SITE_WORDS);
 	const { headline, PAGE_TEXT, WHAT_IT_IS } = useWords(EDUCATION_WORDS);
 	// The term hint opens "What it is"; its one home is the Salary screen's words.
-	const { TERMS } = useWords(SALARY_WORDS);
+	const { TERMS } = useWords(SHARED_SALARY_WORDS);
 	const href = usePageHref();
 	const [year, setYear] = useState(OFFERED[OFFERED.length - 1]);
 	const rules = RULES.years[year];

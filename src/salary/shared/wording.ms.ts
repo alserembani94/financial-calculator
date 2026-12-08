@@ -1,0 +1,59 @@
+// Malay for the Salary words other pages read too (../wording.ms.ts, #110), typed as the English
+// ones with every string widened.
+
+import type { Words } from "#/site/language";
+import type * as en from "./wording";
+
+export const TERMS: Words<typeof en.TERMS> = {
+	epf: {
+		label: "Apakah KWSP?",
+		title: "Kumpulan Wang Simpanan Pekerja (KWSP)",
+		text: "Simpanan persaraan anda dengan KWSP. Anda dan majikan anda sama-sama mencarum setiap bulan, dan anda boleh mengeluarkannya terutamanya mulai umur 55.",
+	},
+	socso: {
+		label: "Apakah PERKESO?",
+		title: "Keselamatan Sosial (PERKESO)",
+		text: "Insurans daripada PERKESO yang membayar jika anda cedera semasa bekerja atau dalam perjalanan, atau tidak lagi dapat bekerja. Ia bukan simpanan.",
+	},
+	lindung: {
+		label: "Apakah LINDUNG 24 Jam?",
+		// The scheme's own name and acronym, as PERKESO writes them (allowed in the identical-string test).
+		title: "LINDUNG 24 Jam (SKBBK)",
+		text: "Sebahagian daripada PERKESO, mulai Jun 2026, yang turut melindungi kemalangan di luar kerja, seperti di rumah atau di jalan raya.",
+	},
+	eis: {
+		label: "Apakah SIP?",
+		title: "Sistem Insurans Pekerjaan (SIP)",
+		text: "Insurans daripada PERKESO yang membayar sebahagian gaji anda selama beberapa bulan jika anda kehilangan pekerjaan bukan atas pilihan sendiri.",
+	},
+	pcb: {
+		label: "Apakah PCB?",
+		title: "Cukai pendapatan (PCB)",
+		text: "Cukai pendapatan anda, yang dipotong daripada gaji setiap bulan dan dibayar kepada LHDN oleh majikan anda. Ia dikira dalam cukai anda untuk tahun itu.",
+	},
+	zakat: {
+		label: "Apakah zakat?",
+		title: "Zakat pendapatan",
+		text: "Bayaran wajib bagi orang Islam ke atas pendapatan. Zakat yang dibayar atas gaji anda boleh mengurangkan cukai pendapatan anda, ringgit demi ringgit.",
+	},
+};
+
+export const ASSUMPTIONS: Words<typeof en.ASSUMPTIONS> = {
+	sameSalary: "Gaji yang sama setiap bulan, Januari hingga Disember.",
+	noExtras: "Tiada elaun atau kerja lebih masa, dan tiada bonus.",
+	oneEmployer: "Pekerjaan sektor swasta dengan seorang majikan.",
+};
+
+export const DEVICE: Words<typeof en.DEVICE> = {
+	clear: "Kosongkan butiran yang disimpan",
+	cleared: "Dikosongkan daripada peranti ini",
+	returnVisit: "Menggunakan butiran yang disimpan pada peranti ini.",
+};
+
+/** Each begins with the brand's Malay privacy line, word for word (docs/brand.md, "Baris privasi"). */
+export const PRIVACY: Words<typeof en.PRIVACY> = {
+	saved:
+		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-mana. Ia disimpan dalam pelayar ini sehingga anda mengosongkannya.",
+	blocked:
+		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-mana. Pelayar ini tidak membenarkan Petawang menyimpannya, jadi ia akan hilang apabila anda menutupnya.",
+};

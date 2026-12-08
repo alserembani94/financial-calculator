@@ -4,7 +4,6 @@
 
 import type { ReactNode } from "react";
 import type { SourceId, Year } from "#/breakdown";
-import { DISCLAIMER } from "#/seo/brand";
 import type { SchemeId } from "#/seo/pages";
 
 /** "a, b, c and d": names in an English list, with what goes between them. */
@@ -38,8 +37,12 @@ export const FOOTER = {
 	],
 	/** The link to /about (#39), on every page with this footer. */
 	about: "About Petawang and how it works things out",
-	/** The brand's disclaimer, word for word (`src/seo/brand.ts`). */
-	disclaimer: DISCLAIMER,
+	/**
+	 * The brand's footer disclaimer, word for word (docs/brand.md, "Standard wording"). Its one
+	 * home (#110): /rules.json gives the same sentence as its `notAdvice`.
+	 */
+	disclaimer:
+		"Petawang gives estimates based on public rules and benchmarks, to help you understand your money. It isn't financial advice, and it only knows what you enter. Check important figures with the official source.",
 } as const;
 
 /** The words of the header's display settings (#22). */
@@ -208,3 +211,18 @@ const SOURCE_TITLES: Record<SourceId, (year: Year) => string> = {
 /** A source's title, as shown on screen, for the year whose rules are shown. */
 export const sourceTitle = (id: SourceId, year: Year) =>
 	SOURCE_TITLES[id](year);
+
+/**
+ * Each source's publisher as the screens name it, by source id: the acronym a reader of this
+ * language knows (#110). `src/breakdown/sources.ts` keeps its own for /rules.json; a test keeps the
+ * two the same here.
+ */
+const SOURCE_PUBLISHERS: Record<SourceId, string> = {
+	epf: "EPF",
+	perkeso: "PERKESO",
+	lhdn: "LHDN",
+	ppz: "PPZ",
+};
+
+/** A source's publisher, as shown on screen: "EPF" in "Source: EPF, …". */
+export const sourcePublisher = (id: SourceId) => SOURCE_PUBLISHERS[id];
