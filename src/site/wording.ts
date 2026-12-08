@@ -70,7 +70,7 @@ export const DISPLAY = {
 
 /**
  * The header's navigation (#119 E): on laptop and wider the main pages, the deduction pages in a
- * "How deductions work" dropdown, and Edit details (or Add your details) off the Salary page
+ * "How deductions work" dropdown, and Edit details (or Add details) off the Salary page
  * (#121); below that, the same link and a Menu button opening a drawer with the same pages, the
  * language link and the display choices (#122).
  */
@@ -109,7 +109,7 @@ export const NAV = {
 	 */
 	edit: "Edit details",
 	/** Off the Salary page, until complete details are saved on this device: goes to the same form. */
-	add: "Add your details",
+	add: "Add details",
 } as const;
 
 /**

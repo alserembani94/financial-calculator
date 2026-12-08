@@ -271,7 +271,7 @@ test.describe("the switch", () => {
 
 /**
  * Every page's header at 320px (#122): with 100% text and nothing saved, Salary's wordmark and Menu
- * on one row; every other page has Add your details, which with Menu wraps under the wordmark until
+ * on one row; every other page has Add details, which with Menu wraps under the wordmark until
  * 386px (Edit details, with saved details, until 345px: site-menu.spec.ts). With 200% text the wordmark alone is
  * nearly the column's width, so Menu sits under it, as Change display did before (spec #13 §8):
  * the allowance fails if the wordmark and Menu would fit on one row. Nothing scrolls sideways.
@@ -318,7 +318,7 @@ test.describe("one header row at 320px", () => {
 					).toBeLessThanOrEqual(1);
 				else if (textSize === 100) {
 					const add = await header
-						.getByRole("link", { name: "Add your details" })
+						.getByRole("link", { name: "Add details" })
 						.boundingBox();
 					expect(add, key).not.toBeNull();
 					expect(middle(wordmark), key).toBeLessThan(middle(menu));

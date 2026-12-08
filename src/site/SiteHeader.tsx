@@ -59,7 +59,7 @@ function HeaderNav({ current }: { current?: SitePage }) {
  * Edit details on a page other than Salary, at every width (#121, #122): a link to Salary with the
  * details form open and its first field focused (`EDIT_HASH`). It goes to another page, so it's a
  * link, in the look of Salary's own Edit details button. It's always shown (Atif, #121): it reads
- * "Add your details" until complete details are saved on this device, then "Edit details".
+ * "Add details" until complete details are saved on this device, then "Edit details".
  */
 function EditDetailsLink() {
 	const { NAV } = useWords(SITE_WORDS);
@@ -73,9 +73,9 @@ function EditDetailsLink() {
 				variant: "secondary",
 				// 44px tall, as the language link, Change display and Menu are, so the header is as tall
 				// on every page, and px-3 as Salary's own below `lg`, for the phone header's room. From
-				// `lg`, "Edit details" has px-4 and me-1, as in #121; "Add your details" is 35px wider
-				// and the row stops at 72rem, so it keeps px-3 and no me-1 to stay on one row.
-				class: `h-11 cursor-pointer px-3 ${hasDetails ? "lg:me-1 lg:px-4" : ""}`,
+				// `lg`, px-4 and me-1, as in #121. "Add details" and "Edit details" are about as wide, so
+				// the link takes the same room in both.
+				class: "h-11 cursor-pointer px-3 lg:me-1 lg:px-4",
 			})}
 		>
 			{hasDetails ? NAV.edit : NAV.add}
@@ -119,8 +119,8 @@ function WholePageLoads({ children }: { children: ReactNode }) {
  *   pages, the language link and the display choices (`SiteMenu`).
  *
  * Edit details is Salary's own button there (none when it has no breakdown, or from `lg`, where its
- * form is always open), and elsewhere a link to Salary's form, "Add your details" until details
- * are saved.
+ * form is always open), and elsewhere a link to Salary's form, "Add details" until details are
+ * saved.
  *
  * Each page passes its own wordmark, as its link's options differ (Salary replaces, not-found
  * loads a whole page). With 200% text, `lg` (72.5rem) is 2320px wide, so the laptop row has room

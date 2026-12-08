@@ -50,7 +50,7 @@ const PATHS = [
 
 /**
  * The narrowest width at which the wordmark, the link to Salary's form and Menu share one row
- * (measured, English): "Edit details" with saved details, the wider "Add your details" without.
+ * (measured, English): "Edit details" with saved details, the wider "Add details" without.
  */
 const ONE_ROW_FROM = { edit: 345, add: 386 };
 
@@ -87,9 +87,9 @@ const atRest = (page: Page) =>
 		document.getAnimations().every((a) => a.playState !== "running"),
 	);
 
-test.describe("the phone header: one row from 345px, or 386px with Add your details", () => {
+test.describe("the phone header: one row from 345px, or 386px with Add details", () => {
 	// Every width from 320 to 1159px, with and without saved details: the header's shown items
-	// (wordmark, Edit details or Add your details when there is one, Menu) centred on one row, and
+	// (wordmark, Edit details or Add details when there is one, Menu) centred on one row, and
 	// nothing sideways. Narrower than `ONE_ROW_FROM`, the link and Menu wrap under the wordmark:
 	// that allowance is bounded by width and fails if it's never used.
 	for (const path of PATHS)
@@ -114,10 +114,10 @@ test.describe("the phone header: one row from 345px, or 386px with Add your deta
 				const label = saved ? "edit" : "add";
 				const hasEdit =
 					(await header(page)
-						.getByText(saved ? "Edit details" : "Add your details")
+						.getByText(saved ? "Edit details" : "Add details")
 						.count()) > 0;
 				// Salary with a breakdown has Edit details; every other page has Edit details with saved
-				// details and Add your details without (#121).
+				// details and Add details without (#121).
 				const isSalary = /\/salary$/.test(path);
 				expect(hasEdit, `${path} saved=${saved}`).toBe(saved || !isSalary);
 				const from = ONE_ROW_FROM[label];
@@ -155,7 +155,7 @@ test.describe("the phone header: one row from 345px, or 386px with Add your deta
 				}
 			}
 			expect(problems).toEqual([]);
-			// The allowance is used: 320 to 344px with Edit details, 320 to 385px with Add your details.
+			// The allowance is used: 320 to 344px with Edit details, 320 to 385px with Add details.
 			expect(wrapsSeen).toEqual({
 				edit: ONE_ROW_FROM.edit - 320,
 				add: /\/salary$/.test(path) ? 0 : ONE_ROW_FROM.add - 320,

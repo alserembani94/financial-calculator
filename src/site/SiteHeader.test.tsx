@@ -248,9 +248,9 @@ describe("Edit details on every page (#121)", () => {
 
 // Atif's choice (#121): off Salary the link is always there; it asks for details until complete
 // ones are saved on this device, then edits them.
-describe("Add your details, then Edit details (#121)", () => {
+describe("Add details, then Edit details (#121)", () => {
 	for (const path of ["/map", "/epf", "/about", "/no-such-page", "/ms/map"])
-		it(`${path}: Add your details with nothing saved, to the same form`, async () => {
+		it(`${path}: Add details with nothing saved, to the same form`, async () => {
 			await visit(path);
 			const prefix = path.startsWith("/ms") ? "/ms" : "";
 			expect(addLink()).toHaveAttribute("href", `${prefix}/salary#edit`);
@@ -270,7 +270,7 @@ describe("Add your details, then Edit details (#121)", () => {
 		expect(addLink()).toBeNull();
 	});
 
-	it("Add your details when what's saved has no whole details (a bad salary)", async () => {
+	it("Add details when what's saved has no whole details (a bad salary)", async () => {
 		localStorage.setItem(
 			salaryStorageKey,
 			JSON.stringify({ salary: -5, age: 30, status: "single" }),
@@ -285,7 +285,7 @@ describe("Add your details, then Edit details (#121)", () => {
 		const user = userEvent.setup();
 		const { router } = await visit("/epf");
 		const link = addLink();
-		if (!link) throw new Error("no Add your details");
+		if (!link) throw new Error("no Add details");
 		await user.click(link);
 		await waitFor(() => expect(router.state.location.pathname).toBe("/salary"));
 		await waitFor(() =>
