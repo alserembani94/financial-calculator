@@ -1,16 +1,25 @@
 // The Malay copy (#110): no Malay string is left as its English one, none uses a word the brand
 // avoids in Malay, and the brand's standard Malay wording is word for word. Each wording module in
 // scope is walked whole (./test/wording-walk.ts), so a string added later is checked without a
-// line here. #111 and #112 add their modules there.
+// line here. #111 added the education pages and About; #112 adds Your map there.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import * as aboutMs from "#/about/wording.ms";
+import * as educationEn from "#/education/wording";
+import * as educationMs from "#/education/wording.ms";
 import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
 import { avoidedMalayWords, documentedMalayAvoids } from "#/seo/wording-check";
-import { SALARY_LABELS } from "../../e2e/words";
-import { isId, pairs, strings } from "./test/wording-walk";
+import { MALAY_HEADINGS, SALARY_LABELS } from "../../e2e/words";
+import {
+	englishFunctionWords,
+	figuresDiffer,
+	isId,
+	pairs,
+	strings,
+} from "./test/wording-walk";
 import * as siteMs from "./wording.ms";
 
 const ROOT = join(import.meta.dirname, "../..");
@@ -34,6 +43,10 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"salary.BREAKDOWN.bar.pcb": "PCB is LHDN's own acronym in Malay too",
 	"salary.TERMS.lindung.title":
 		"PERKESO's name for the scheme, and its acronym",
+	"education.PAGE_TEXT.licence[1]": "the licence's own name",
+	"about.ABOUT_TEXT.reuse.licence[1]": "a file's address",
+	"about.ABOUT_TEXT.reuse.licence[3]": "a file's address",
+	"about.ABOUT_TEXT.reuse.licence[5]": "the licence's own name",
 };
 
 const malayStrings = pairs.flatMap(([, , ms]) => [...ms]);
@@ -53,7 +66,7 @@ function leftInEnglish(same: string[]): string[] {
 	return same.filter((path) => !(path in SAME_IN_MALAY));
 }
 
-describe("the Malay copy (#110)", () => {
+describe("the Malay copy (#110, #111)", () => {
 	it("has every English string's counterpart, in the same places", () => {
 		for (const [name, en, ms] of pairs) {
 			expect([...ms.keys()].sort(), name).toEqual([...en.keys()].sort());
@@ -84,10 +97,55 @@ describe("the Malay copy (#110)", () => {
 		);
 	});
 
+	it("gives every Malay string its English one's figures (QA111-2)", () => {
+		expect(pairs.flatMap(([, en, ms]) => figuresDiffer(en, ms))).toEqual([]);
+	});
+
+	it("catches a figure changed in Malay: a rate's decimals, an age, a rate", () => {
+		const walk = (module: object) => strings(module, "education");
+		const en = walk(educationEn);
+		const rounded = walk({
+			...educationMs,
+			percent: (fraction: number) => `${Math.round(fraction * 100)}%`,
+		});
+		expect(figuresDiffer(en, rounded)).toContain("education.percent(part)");
+		const ms = walk(educationMs);
+		for (const [path, from, to] of [
+			["education.epfText(2026).ages[1]", "75", "60"],
+			["education.eisText(2026).rates", "0.2%", "0.4%"],
+		]) {
+			const mutated = new Map(ms);
+			expect(ms.get(path), path).toContain(from);
+			mutated.set(path, (ms.get(path) ?? "").replace(from, to));
+			expect(figuresDiffer(en, mutated), path).toEqual([path]);
+		}
+	});
+
+	it("leaves no English function word in a Malay string (QA111-3)", () => {
+		expect(
+			pairs.flatMap(([, , ms]) =>
+				[...ms].filter(([, text]) => englishFunctionWords(text).length > 0),
+			),
+		).toEqual([]);
+		// An English sentence with a Malay date in it, which the exact-match checks miss.
+		expect(
+			englishFunctionWords(
+				"Local employees could opt out of it until 31 Ogos 2026, when the window closed.",
+			),
+		).toEqual(["of", "it", "until", "the"]);
+		expect(
+			englishFunctionWords("Bahagian A, CC BY 4.0, Tiada caruman"),
+		).toEqual([]);
+	});
+
 	it("uses none of the words CONTEXT.md and brand.md avoid in Malay", () => {
 		expect(malayStrings.filter(([, text]) => avoided(text).length > 0)).toEqual(
 			[],
 		);
+	});
+
+	it("matches brand.md's Malay privacy line on /about word for word (#111)", () => {
+		expect(aboutMs.PRIVACY_LINE).toBe(brandQuote("**Baris privasi**"));
 	});
 
 	it("matches brand.md's Malay footer disclaimer and privacy line word for word", () => {
@@ -116,6 +174,18 @@ describe("the e2e suite's Salary words (e2e/words.ts)", () => {
 	});
 });
 
+describe("the e2e suite's Malay headings (e2e/words.ts)", () => {
+	it("are the education pages' and About's (#111)", () => {
+		expect(MALAY_HEADINGS).toEqual({
+			epf: educationMs.headline("epf"),
+			socso: educationMs.headline("socso"),
+			eis: educationMs.headline("eis"),
+			pcb: educationMs.headline("pcb"),
+			about: aboutMs.OG_TITLES.about,
+		});
+	});
+});
+
 /** A blockquote line in docs/brand.md, after the line that starts with `label`. */
 function brandQuote(label: string): string {
 	const lines = BRAND.split("\n");
@@ -130,6 +200,15 @@ describe("the Malay avoid-word check (#110)", () => {
 	it("checks every word the documents avoid in Malay", () => {
 		expect(AVOIDED).toContain("gaji bawa pulang");
 		expect(AVOIDED).toContain("kami syorkan");
+		for (const word of [
+			"sepatutnya",
+			"sebaiknya",
+			"digalakkan",
+			"disarankan",
+			"anda perlu",
+			"anda harus",
+		])
+			expect(AVOIDED).toContain(word);
 		for (const word of [
 			"nasihat",
 			"hutang",
@@ -149,11 +228,38 @@ describe("the Malay avoid-word check (#110)", () => {
 			["Ramalan menjelang umur 60", "ramalan"],
 			["Pendapatan anda RM 5,000", "pendapatan"],
 			["Baki akaun persaraan anda", "akaun persaraan"],
+			["Skor anda ialah 80", "skor"],
+			["Kami memberi nasihat percuma", "nasihat"],
+			["Kami mengesyorkan produk ini", "kami syorkan"],
+			["Pendapatan bulanan bercukai", "pendapatan"],
+			["Kami cadangkan dalam Belanjawan anda", "cadangan"],
+			// Only the label itself, with its year (CR111-4).
+			["Ia dicadangkan dalam Belanjawan negeri", "cadangan"],
+			// Advice in other words (SEC111-1, PM111-3, QA111-4), added to brand.md in #111.
+			["Anda sepatutnya menyimpan lebih", "sepatutnya"],
+			["Sebaiknya anda menyimpan lebih", "sebaiknya"],
+			["Anda digalakkan menyimpan lebih", "digalakkan"],
+			["Anda disarankan menyimpan lebih", "disarankan"],
+			["Anda perlu menyimpan lebih.", "anda perlu"],
+			["Anda perlukan pelan ini", "anda perlu"],
+			["Anda harus menyimpan lebih", "anda harus"],
+			["Anda dinasihatkan menyimpan lebih", "nasihat"],
+			["Kami menasihati anda", "nasihat"],
+			["Penasihat kami menyemaknya", "nasihat"],
+			["Bukan penasihat, tetapi kami menasihati anda", "nasihat"],
+			["Kami menyarankan anda menyimpan lebih", "disarankan"],
+			["Kami sarankan pelan ini", "disarankan"],
 		])
 			expect(avoided(text), text).toEqual([word]);
 		expect(
 			avoided(
 				"Ia bukan nasihat kewangan. Cukai pendapatan, zakat pendapatan, bukan ramalan, nisbah khidmat hutang, slip gaji 2026 anda, Akaun Persaraan.",
+			),
+		).toEqual([]);
+		// The education pages' and About's (#111).
+		expect(
+			avoided(
+				"Pendapatan bercukai. Dicadangkan dalam Belanjawan 2027. Bukan skor. Bukan penasihat. Petawang tidak memberi nasihat, tidak mengesyorkan produk. Maklumat yang anda perlukan. Apa yang perlu dilakukan.",
 			),
 		).toEqual([]);
 	});

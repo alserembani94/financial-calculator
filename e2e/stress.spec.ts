@@ -443,6 +443,54 @@ for (const width of [320, 360, 375, 390, 414] as const)
 		expect(wide).toEqual([]);
 	});
 
+// The Malay education pages and About (#111): at 320px and 375px with 200% text, each page, and
+// each education page with every offered year chosen, never scrolls sideways, and no table or
+// card runs past the page. 314px too, as CI renders text 2-3px wider than this machine: About's
+// list of what Petawang isn't once set the page's minimum at 317px (QA111-1).
+const MALAY_READING = [
+	"/ms/epf",
+	"/ms/socso",
+	"/ms/eis",
+	"/ms/pcb",
+	"/ms/about",
+];
+
+for (const width of [314, 320, 375] as const)
+	test(`no sideways scroll, Malay education and About, 200% text: ${width}px`, async ({
+		page,
+	}) => {
+		test.setTimeout(2 * 60_000);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		const wide: string[] = [];
+		for (const path of MALAY_READING) {
+			await page.goto(path);
+			await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			const years = page
+				.getByRole("radiogroup", { name: "Tahun" })
+				.getByRole("radio");
+			const count = path === "/ms/about" ? 0 : await years.count();
+			for (let i = 0; i <= count; i++) {
+				if (i > 0) await years.nth(i - 1).check({ force: true });
+				const at = i > 0 ? `${path} (year ${i})` : path;
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${at} by ${by}px`);
+				const past = await page.evaluate(() =>
+					[...document.querySelectorAll("main table, main section, main ul")]
+						.filter(
+							(el) =>
+								el.getBoundingClientRect().right >
+								document.documentElement.clientWidth + 0.5,
+						)
+						.map((el) => el.tagName.toLowerCase()),
+				);
+				for (const tag of past) wide.push(`${at}: a ${tag} runs past the page`);
+			}
+		}
+		expect(wide).toEqual([]);
+	});
+
 // Your map (#94, spec #85): every salary band and savings figure from none to the field's
 // RM5,000,000 limit, at each width with 100% text and at 375px with 200% text. One theme: the
 // themes change colours, not sizes, and a11y.spec.ts runs axe on /map in both. Every element

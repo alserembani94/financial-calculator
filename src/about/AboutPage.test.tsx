@@ -68,7 +68,10 @@ function brandQuote(label: string): string {
 
 /** A clearly fake "Who's behind it", for the tests only. */
 const FIXTURE: Who = {
-	paragraphs: ["Fixture paragraph one.", "Fixture paragraph two."],
+	paragraphs: {
+		en: ["Fixture paragraph one.", "Fixture paragraph two."],
+		ms: ["Perenggan contoh satu."],
+	},
 	contact: {
 		text: "fixture@example.invalid",
 		href: "mailto:fixture@example.invalid",
@@ -141,7 +144,7 @@ describe("/about (#39)", () => {
 			);
 		} else {
 			expect(text(who)).not.toContain(ABOUT_TEXT.placeholder.title);
-			for (const p of WHO.paragraphs) expect(text(who)).toContain(norm(p));
+			for (const p of WHO.paragraphs.en) expect(text(who)).toContain(norm(p));
 		}
 	});
 
@@ -159,7 +162,7 @@ describe("/about (#39)", () => {
 				who={{
 					...FIXTURE,
 					profile: {
-						text: "Fixture on GitHub",
+						text: { en: "Fixture on GitHub", ms: "Fixture di GitHub" },
 						href: "https://example.invalid/f",
 					},
 				}}

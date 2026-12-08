@@ -28,6 +28,18 @@ export const SALARY_LABELS = {
 	},
 } as const;
 
+/**
+ * The Malay h1 of the education pages and About (#111), whose modules import the design system
+ * too; src/site/malay-wording.test.ts checks they match those modules.
+ */
+export const MALAY_HEADINGS = {
+	epf: "Kumpulan Wang Simpanan Pekerja (KWSP, atau EPF)",
+	socso: "Keselamatan Sosial (PERKESO, atau SOCSO)",
+	eis: "Sistem Insurans Pekerjaan (SIP, atau EIS)",
+	pcb: "Cukai pendapatan (PCB)",
+	about: "Tentang Petawang dan cara ia mengira",
+} as const;
+
 /** The Salary words on the page at `path`. */
 export const salaryLabels = (path: string) =>
 	SALARY_LABELS[isMalay(path) ? "ms" : "en"];

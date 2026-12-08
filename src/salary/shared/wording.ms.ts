@@ -8,7 +8,7 @@ export const TERMS: Words<typeof en.TERMS> = {
 	epf: {
 		label: "Apakah KWSP?",
 		title: "Kumpulan Wang Simpanan Pekerja (KWSP)",
-		text: "Simpanan persaraan anda dengan KWSP. Anda dan majikan anda sama-sama mencarum setiap bulan, dan anda boleh mengeluarkannya terutamanya mulai umur 55.",
+		text: "Simpanan persaraan anda dengan KWSP. Anda dan majikan anda sama-sama mencarum setiap bulan, dan kebanyakannya boleh dikeluarkan mulai umur 55.",
 	},
 	socso: {
 		label: "Apakah PERKESO?",

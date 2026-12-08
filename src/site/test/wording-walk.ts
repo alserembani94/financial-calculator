@@ -1,9 +1,12 @@
 // Tests only (#110): each wording module in Malay so far, beside its English one, walked whole:
 // every string, and what every function returns for sample values, by path. The Malay copy test
 // (src/site/malay-wording.test.ts) and a Malay screen's "no English" check read it. #111 and #112
-// add their modules to `MODULES` and their functions' samples to `SAMPLES`.
+// add their modules to `MODULES` and their functions' samples to `SAMPLES` (#111 added the
+// education pages and About).
 
 import { createElement } from "react";
+import * as aboutEn from "#/about/wording";
+import * as aboutMs from "#/about/wording.ms";
 import {
 	breakdown,
 	DEFAULT_OPTIONS,
@@ -13,8 +16,12 @@ import {
 	type SourceId,
 	YEARS,
 } from "#/breakdown";
+import * as educationEn from "#/education/wording";
+import * as educationMs from "#/education/wording.ms";
 import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
+import { SCHEMES } from "#/seo/pages";
+import { rulesFile } from "#/seo/rules-file";
 import * as siteEn from "../wording";
 import * as siteMs from "../wording.ms";
 
@@ -22,6 +29,8 @@ import * as siteMs from "../wording.ms";
 export const MODULES = {
 	site: [siteEn, siteMs],
 	salary: [salaryEn, salaryMs],
+	education: [educationEn, educationMs],
+	about: [aboutEn, aboutMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -60,6 +69,11 @@ const STATUSES = Object.keys(salaryEn.STATUS_LABEL) as Array<
 >;
 const SOURCE_IDS: SourceId[] = ["epf", "perkeso", "lhdn", "ppz"];
 const link = (text: string) => createElement("a", { href: "/x" }, text);
+/** Every year /rules.json offers, by year: each education sentence for each year's rules. */
+const RULE_YEARS = Object.entries(rulesFile().years);
+const byYear = (
+	args: (rules: (typeof RULE_YEARS)[number][1], year: number) => unknown[],
+) => Object.fromEntries(RULE_YEARS.map(([y, r]) => [y, args(r, Number(y))]));
 
 export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"site.FOOTER.line": {
@@ -130,11 +144,28 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"salary.BREAKDOWN.working.epfRounding": { gap: [100] },
 	"salary.EMPTY.explanation": { year: [2026] },
 	"salary.SALARY_CARD.body": { epf: [110000] },
+	"education.percent": { whole: [0.11], part: [0.0175] },
+	"education.bandLabel": {
+		band: [{ above: 90000, upTo: 100000 }],
+		top: [{ above: 600000, upTo: null }],
+	},
+	"education.rowLabel": {
+		row: [{ from: 498001, to: 500000, employee: 55000, employer: 65000 }],
+	},
+	"education.PAGE_TEXT.updated": { day: ["2026-06-01"] },
+	"education.epfText": byYear((r, y) => [r.epf, y]),
+	"education.socsoText": byYear((r, y) => [r.socso, y]),
+	"education.eisText": byYear((r, y) => [r.eis, y]),
+	"education.pcbText": byYear((r) => [r.pcb]),
+	"education.headline": Object.fromEntries(SCHEMES.map((s) => [s, [s]])),
+	"about.ABOUT_TEXT.updated": { day: ["2026-12-07"] },
 };
 
 const isElement = (value: object) => "$$typeof" in value;
-/** A note's id (`notes`): a key the screen reads, not words. */
-export const isId = (path: string) => /^salary\.notes\(.*\.id$/.test(path);
+/** A note's id (`notes`) or a relief's (`pcbText`): a key the screen reads, not words. */
+export const isId = (path: string) =>
+	/^salary\.notes\(.*\.id$/.test(path) ||
+	/^education\.pcbText\(.*\)\.reliefs\[\d+\]\.id$/.test(path);
 
 /** Every string in a module, by its path: in objects and arrays, and in what functions return. */
 export function strings(module: object, root: string): Map<string, string> {
@@ -161,3 +192,38 @@ export function strings(module: object, root: string): Map<string, string> {
 export const pairs = Object.entries(MODULES).map(
 	([name, [en, ms]]) => [name, strings(en, name), strings(ms, name)] as const,
 );
+
+/**
+ * The figures in a string, in order of size: "11%", "RM 4,305.35" as "4,305.35", "2026". Malay
+ * writes numbers as English does (brand.md, "Money and numbers": ms-MY's Intl formats match), so
+ * no format is converted; a Malay string has its English one's figures, perhaps in another order.
+ */
+export const figures = (text: string) =>
+	(text.match(/\d+(?:[.,]\d+)*%?/g) ?? []).sort();
+
+/** The paths whose Malay string has other figures than its English one (QA111-2). */
+export function figuresDiffer(
+	en: Map<string, string>,
+	ms: Map<string, string>,
+): string[] {
+	return [...en]
+		.filter(
+			([path, text]) =>
+				figures(text).join(" ") !== figures(ms.get(path) ?? "").join(" "),
+		)
+		.map(([path]) => path);
+}
+
+/**
+ * English function words, whole words, case ignored: none is a Malay word, so one in a Malay
+ * string is English left in a sentence, even where a date or figure in it is Malay (QA111-3).
+ * "a" and "by" are left out: Malay writes "Bahagian A", and "CC BY 4.0" is a licence's name.
+ */
+const ENGLISH_FUNCTION_WORDS =
+	/\b(?:the|and|of|you|your|until|with|from|is|are|for|to|in|on|or|at|an|this|that|it|be|not|can|if|will|would|was|has|have)\b/giu;
+
+/** The English function words in a Malay string, lower case. */
+export const englishFunctionWords = (text: string) =>
+	[...text.matchAll(ENGLISH_FUNCTION_WORDS)].map(([word]) =>
+		word.toLowerCase(),
+	);

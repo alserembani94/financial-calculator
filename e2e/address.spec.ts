@@ -5,7 +5,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { salaryLabels, siteWords } from "./words";
+import { MALAY_HEADINGS, salaryLabels, siteWords } from "./words";
 
 const salary = { name: "Monthly salary" } as const;
 
@@ -91,6 +91,7 @@ const SLUGS = ["salary", "epf", "socso", "eis", "pcb", "about", "map"];
 /** The Malay h1 of each page whose Malay copy is written. */
 const MALAY_H1: Record<string, string> = {
 	salary: salaryLabels("/ms/salary").heading,
+	...MALAY_HEADINGS,
 };
 
 test("every page's Malay twin at /ms/<slug> opens the same screen, in ms-MY, with its links under /ms", async ({
@@ -132,7 +133,7 @@ test("a link on a Malay page moves inside the app and stays in Malay", async ({
 		.click();
 	await expect(page).toHaveURL(/\/ms\/epf$/);
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-		"Employees Provident Fund (EPF, or KWSP)",
+		MALAY_HEADINGS.epf,
 	);
 	expect(await stayed(page)).toBe(true);
 	await expect(page.locator("html")).toHaveAttribute("lang", "ms-MY");
