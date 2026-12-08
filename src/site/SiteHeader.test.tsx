@@ -10,13 +10,22 @@ import { axe } from "vitest-axe";
 import { stubResizableWidth } from "#/design-system/test/width";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
-import { DETAILS } from "#/salary/wording";
+import * as salaryEn from "#/salary/wording";
+import * as salaryMs from "#/salary/wording.ms";
+import type { Words } from "./language";
 import * as en from "./wording";
+import * as ms from "./wording.ms";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
-/** Words a Malay page shows: the English stubs until #110, so the address is what tells them apart. */
 const { NAV, DISPLAY, FOOTER } = en;
+const { DETAILS } = salaryEn;
+
+/** The words of the page `visit` last loaded: Malay under /ms, English otherwise (#110). */
+let W: Words<typeof en> = en;
+let WS: Words<typeof salaryEn> = salaryEn;
+const salaryBox = () =>
+	screen.getByRole("textbox", { name: WS.FIELDS.salary.label });
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -44,6 +53,9 @@ const saved = () =>
 
 /** The whole app at an address, as a visit to it would load it. */
 async function visit(path: string) {
+	const malay = /^\/ms(?:[/#]|$)/.test(path);
+	W = malay ? ms : en;
+	WS = malay ? salaryMs : salaryEn;
 	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
 	await act(() => router.load());
 	const view = render(<RouterProvider router={router} />);
@@ -52,49 +64,51 @@ async function visit(path: string) {
 }
 
 const header = () => screen.getByRole("banner");
-const nav = () => within(header()).getByRole("navigation", { name: NAV.name });
+const nav = () =>
+	within(header()).getByRole("navigation", { name: W.NAV.name });
 const deductions = () =>
-	within(nav()).getByRole("button", { name: NAV.deductions });
-const editLink = () => within(header()).queryByRole("link", { name: NAV.edit });
-const addLink = () => within(header()).queryByRole("link", { name: NAV.add });
+	within(nav()).getByRole("button", { name: W.NAV.deductions });
+const editLink = () =>
+	within(header()).queryByRole("link", { name: W.NAV.edit });
+const addLink = () => within(header()).queryByRole("link", { name: W.NAV.add });
 
-/** Each page, the nav item marked on it (a link's name, or the dropdown's subpage). */
+/** Each page, the nav item marked on it (a link's name, or the dropdown's subpage), by its key. */
 const PAGES = [
-	["/salary", NAV.salary],
-	["/map", NAV.map],
-	["/about", NAV.about],
+	["/salary", "salary"],
+	["/map", "map"],
+	["/about", "about"],
 ] as const;
 const SUBPAGES = [
-	["/epf", "EPF"],
-	["/socso", "SOCSO"],
-	["/eis", "EIS"],
-	["/pcb", "PCB"],
+	["/epf", "epf"],
+	["/socso", "socso"],
+	["/eis", "eis"],
+	["/pcb", "pcb"],
 ] as const;
 
 describe("the header's navigation (#121)", () => {
 	for (const prefix of ["", "/ms"])
-		for (const [path, name] of PAGES)
-			it(`${prefix}${path}: lists the pages in the page's language and marks ${name}`, async () => {
+		for (const [path, key] of PAGES)
+			it(`${prefix}${path}: lists the pages in the page's language and marks ${NAV[key]}`, async () => {
 				await visit(`${prefix}${path}`);
 				const links = within(nav()).getAllByRole("link");
 				expect(links.map((a) => a.textContent)).toEqual([
-					NAV.salary,
-					NAV.map,
-					NAV.about,
+					W.NAV.salary,
+					W.NAV.map,
+					W.NAV.about,
 				]);
 				expect(links.map((a) => a.getAttribute("href"))).toEqual(
 					["/salary", "/map", "/about"].map((p) => `${prefix}${p}`),
 				);
 				const current = links.filter((a) => a.hasAttribute("aria-current"));
-				expect(current.map((a) => a.textContent)).toEqual([name]);
+				expect(current.map((a) => a.textContent)).toEqual([W.NAV[key]]);
 				expect(current[0]).toHaveAttribute("aria-current", "page");
 				expect(deductions()).not.toHaveAttribute("data-current");
 				expect(deductions()).not.toHaveAttribute("aria-describedby");
 			});
 
 	for (const prefix of ["", "/ms"])
-		for (const [path, name] of SUBPAGES)
-			it(`${prefix}${path}: marks the dropdown, says so closed, and ticks ${name} in it`, async () => {
+		for (const [path, scheme] of SUBPAGES)
+			it(`${prefix}${path}: marks the dropdown, says so closed, and ticks ${FOOTER.links[scheme]} in it`, async () => {
 				const user = userEvent.setup();
 				await visit(`${prefix}${path}`);
 				expect(
@@ -103,21 +117,21 @@ describe("the header's navigation (#121)", () => {
 						.filter((a) => a.hasAttribute("aria-current")),
 				).toEqual([]);
 				expect(deductions()).toHaveAttribute("data-current", "true");
-				expect(deductions()).toHaveAccessibleDescription(NAV.hasThisPage);
+				expect(deductions()).toHaveAccessibleDescription(W.NAV.hasThisPage);
 				await user.click(deductions());
-				const menu = await screen.findByRole("menu", { name: NAV.deductions });
+				const menu = await screen.findByRole("menu", {
+					name: W.NAV.deductions,
+				});
 				const items = within(menu).getAllByRole("menuitem");
 				expect(items.map((i) => i.getAttribute("href"))).toEqual(
 					["/epf", "/socso", "/eis", "/pcb"].map((p) => `${prefix}${p}`),
 				);
 				const current = within(menu).getByRole("menuitem", {
-					name: `${name} ${NAV.thisPage}`,
+					name: `${W.FOOTER.links[scheme]} ${W.NAV.thisPage}`,
 				});
 				expect(current).toHaveAttribute("data-current", "true");
 				// Each one-line description is the item's description, not its name.
-				expect(current).toHaveAccessibleDescription(
-					NAV.lines[path.slice(1) as keyof typeof NAV.lines],
-				);
+				expect(current).toHaveAccessibleDescription(W.NAV.lines[scheme]);
 				expect(items.filter((i) => i.hasAttribute("data-current"))).toEqual([
 					current,
 				]);
@@ -195,18 +209,12 @@ describe("Edit details on every page (#121)", () => {
 			saved();
 			stubResizableWidth(false);
 			const { router } = await visit(path);
-			await waitFor(() =>
-				expect(
-					screen.getByRole("textbox", { name: "Monthly salary" }),
-				).toHaveFocus(),
-			);
+			await waitFor(() => expect(salaryBox()).toHaveFocus());
 			// In place of this entry (CR121-2): Back goes to the page before, not to #edit again.
 			await waitFor(() => expect(router.history.location.hash).toBe(""));
 			expect(router.history.location.pathname).toBe(path.replace("#edit", ""));
 			expect(router.history.length).toBe(1);
-			expect(
-				screen.getByRole("textbox", { name: "Monthly salary" }),
-			).toHaveFocus();
+			expect(salaryBox()).toHaveFocus();
 		});
 
 	it("without #edit, a return visit's form stays closed and nothing takes focus", async () => {
@@ -233,16 +241,10 @@ describe("Edit details on every page (#121)", () => {
 		// #edit has done its work: the entry is /ms/salary, and Back goes to /ms/epf (CR121-2).
 		await waitFor(() => expect(router.history.location.hash).toBe(""));
 		expect(router.history.length).toBe(2);
-		await waitFor(() =>
-			expect(
-				screen.getByRole("textbox", { name: "Monthly salary" }),
-			).toHaveFocus(),
-		);
+		await waitFor(() => expect(salaryBox()).toHaveFocus());
 		// And it stays there: the heading focus after a navigation (#44) leaves it be.
 		await act(async () => {});
-		expect(
-			screen.getByRole("textbox", { name: "Monthly salary" }),
-		).toHaveFocus();
+		expect(salaryBox()).toHaveFocus();
 	});
 });
 
@@ -288,28 +290,24 @@ describe("Add details, then Edit details (#121)", () => {
 		if (!link) throw new Error("no Add details");
 		await user.click(link);
 		await waitFor(() => expect(router.state.location.pathname).toBe("/salary"));
-		await waitFor(() =>
-			expect(
-				screen.getByRole("textbox", { name: "Monthly salary" }),
-			).toHaveFocus(),
-		);
+		await waitFor(() => expect(salaryBox()).toHaveFocus());
 	});
 
 	it("Edit details on the next page once details are saved on Salary, with no reload", async () => {
 		stubResizableWidth(true);
 		const user = userEvent.setup();
 		const { router } = await visit("/salary");
-		await user.type(
-			screen.getByRole("textbox", { name: "Monthly salary" }),
-			"5000",
-		);
+		await user.type(salaryBox(), "5000");
 		await user.type(screen.getByRole("textbox", { name: "Age" }), "30");
 		await waitFor(() =>
 			expect(localStorage.getItem(salaryStorageKey)).toMatch(/500000/),
 		);
 		await user.click(within(nav()).getByRole("link", { name: NAV.map }));
 		await waitFor(() => expect(router.state.location.pathname).toBe("/map"));
-		expect(editLink()).toHaveAttribute("href", "/salary#edit");
+		// The header reads the saved details again as /map renders, a moment after the address.
+		await waitFor(() =>
+			expect(editLink()).toHaveAttribute("href", "/salary#edit"),
+		);
 		expect(addLink()).toBeNull();
 	});
 });
@@ -346,6 +344,24 @@ describe("Change display on laptop and wider (#121)", () => {
 		expect(document.documentElement).toHaveAttribute("data-motion", "reduced");
 	});
 
+	it("holds them in Malay on a Malay page (#110)", async () => {
+		stubResizableWidth(true);
+		const user = userEvent.setup();
+		await visit("/ms/epf");
+		await user.click(
+			within(header()).getByRole("button", { name: "Tukar paparan" }),
+		);
+		const panel = screen.getByRole("dialog", { name: "Paparan" });
+		const words = (name: string) =>
+			within(within(panel).getByRole("radiogroup", { name }))
+				.getAllByRole("radio")
+				.map((r) => r.closest("label")?.textContent);
+		expect(words("Tema")).toEqual(["Peranti", "Cerah", "Gelap"]);
+		expect(words("Gerakan")).toEqual(["Peranti", "Kurang", "Penuh"]);
+		await user.click(within(panel).getByText("Kurang"));
+		expect(document.documentElement).toHaveAttribute("data-motion", "reduced");
+	});
+
 	it("closes when the window narrows below lg, where the drawer has the choices (QA122-2)", async () => {
 		const width = stubResizableWidth(true);
 		const user = userEvent.setup();
@@ -366,7 +382,8 @@ describe("Change display on laptop and wider (#121)", () => {
 });
 
 describe("the header's words", () => {
-	it("say Edit details as Salary's own button does", () => {
+	it("say Edit details as Salary's own button does, in each language", () => {
 		expect(NAV.edit).toBe(DETAILS.edit);
+		expect(ms.NAV.edit).toBe(salaryMs.DETAILS.edit);
 	});
 });

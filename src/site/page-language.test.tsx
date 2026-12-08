@@ -78,7 +78,7 @@ describe("the page language", () => {
 		);
 		rerender(inLang("ms", <Footer />));
 		expect(screen.getByRole("link")).toHaveTextContent(
-			`${MS_MARK}About Petawang and how it works things out`,
+			`${MS_MARK}${SITE_WORDS.ms.FOOTER.about}`,
 		);
 		expect(screen.getByRole("link")).toHaveAttribute("href", "/ms/about");
 	});

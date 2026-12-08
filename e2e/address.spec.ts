@@ -5,6 +5,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { salaryLabels, siteWords } from "./words";
 
 const salary = { name: "Monthly salary" } as const;
 
@@ -85,8 +86,12 @@ test("from the breakdown, See Your map goes to /map in the app, and Back to your
 });
 
 // The Malay pages (#108): each English page's twin under /ms is the same screen, in a page whose
-// language is Malay. The words are still English until the Malay copy lands (#110 to #112).
+// language is Malay. Salary's words are Malay (#110); the others' stay English until #111 and #112.
 const SLUGS = ["salary", "epf", "socso", "eis", "pcb", "about", "map"];
+/** The Malay h1 of each page whose Malay copy is written. */
+const MALAY_H1: Record<string, string> = {
+	salary: salaryLabels("/ms/salary").heading,
+};
 
 test("every page's Malay twin at /ms/<slug> opens the same screen, in ms-MY, with its links under /ms", async ({
 	page,
@@ -99,7 +104,7 @@ test("every page's Malay twin at /ms/<slug> opens the same screen, in ms-MY, wit
 		await expect(page).toHaveURL(new RegExp(`/ms/${slug}$`));
 		await expect(page.locator("html"), slug).toHaveAttribute("lang", "ms-MY");
 		await expect(page.getByRole("heading", { level: 1 }), slug).toHaveText(
-			heading ?? "",
+			MALAY_H1[slug] ?? heading ?? "",
 		);
 		await expect(page, slug).toHaveTitle(title);
 		// Every link but the language switch's, which goes to the English twin by design (#109).
@@ -122,7 +127,9 @@ test("a link on a Malay page moves inside the app and stays in Malay", async ({
 }) => {
 	await page.goto("/ms/salary");
 	await mark(page);
-	await page.getByRole("link", { name: "EPF", exact: true }).click();
+	await page
+		.getByRole("link", { name: siteWords("/ms").FOOTER.links.epf, exact: true })
+		.click();
 	await expect(page).toHaveURL(/\/ms\/epf$/);
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
 		"Employees Provident Fund (EPF, or KWSP)",

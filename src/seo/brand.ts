@@ -5,10 +5,6 @@
 export const ONE_LINE =
 	"Petawang maps your money using Malaysia's public rules and benchmarks. Free, neutral, and private by design.";
 
-/** The footer disclaimer, on every page (docs/brand.md, "Standard wording"). */
-export const DISCLAIMER =
-	"Petawang gives estimates based on public rules and benchmarks, to help you understand your money. It isn't financial advice, and it only knows what you enter. Check important figures with the official source.";
-
 /** The brand's long about text (docs/brand.md, "About text"): the first section of /about. */
 export const LONG_ABOUT =
 	"Petawang (\"peta wang\", money map) is a free web app for anyone discovering personal finance in Malaysia. The information you need is public, but it's scattered across EPF, LHDN, PERKESO, Bank Negara Malaysia, DOSM and others. Petawang brings it together. Enter your salary and see your breakdown. Add your commitments and investments, and see how each measure compares with a published benchmark, with the source and date shown. Petawang doesn't give advice, recommend products or take referral fees, and it never sends your figures anywhere: they stay on your device.";

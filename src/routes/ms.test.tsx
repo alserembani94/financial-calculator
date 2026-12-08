@@ -1,7 +1,7 @@
 // The Malay pages' addresses (#105, #108): every English page has a twin under /ms, each twin is
-// the same screen in the Malay layout, and its links stay under /ms. The Malay wording modules
-// still hold the English text (#110 to #112), so they're marked here (`markWords`): a Malay page's
-// words read "‹ms›…", which shows they came through the Malay layout's language.
+// the same screen in the Malay layout, and its links stay under /ms. Some Malay wording modules
+// still hold the English text (#111, #112), so they're all marked here (`markWords`): a Malay
+// page's words read "‹ms›…", which shows they came through the Malay layout's language.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -29,6 +29,15 @@ vi.mock("#/map/wording.ms", async (actual) =>
 );
 vi.mock("#/about/wording.ms", async (actual) =>
 	(await import("#/site/test/mark-words")).markWords(await actual()),
+);
+
+/** The Malay words themselves, unmarked, for the names a Malay page's controls have. */
+const siteMs =
+	await vi.importActual<typeof import("#/site/wording.ms")>(
+		"#/site/wording.ms",
+	);
+const salaryMs = await vi.importActual<typeof import("#/salary/wording.ms")>(
+	"#/salary/wording.ms",
 );
 
 const ROUTES_DIR = import.meta.dirname;
@@ -153,7 +162,9 @@ describe("a Malay page", () => {
 		expect(malayHeading.startsWith(MS_MARK)).toBe(true);
 		// The site's own words too: the header's display button.
 		expect(
-			screen.getByRole("button", { name: `${MS_MARK}Change display` }),
+			screen.getByRole("button", {
+				name: `${MS_MARK}${siteMs.DISPLAY.button}`,
+			}),
 		).toBeInTheDocument();
 		// The tab's title, for an address the lookup knows (English until #113).
 		expect(document.title).toBe(pageTitle(path.slice(1) as "salary"));
@@ -168,7 +179,8 @@ describe("a Malay page", () => {
 
 		const en = await visit(path);
 		expect(routeId(en.router)).toBe(path);
-		expect(h1()).toBe(malayHeading.slice(MS_MARK.length));
+		expect(h1()).not.toBe("");
+		expect(h1().startsWith(MS_MARK)).toBe(false);
 		expect(
 			screen.getByRole("button", { name: "Change display" }),
 		).toBeInTheDocument();
@@ -199,7 +211,9 @@ describe("a Malay page", () => {
 			);
 			const ms = await visit("/ms/salary");
 			expect(
-				await screen.findByRole("link", { name: `${MS_MARK}See Your map` }),
+				await screen.findByRole("link", {
+					name: `${MS_MARK}${salaryMs.SALARY_CARD.link}`,
+				}),
 			).toHaveAttribute("href", "/ms/map");
 			for (const href of siteLinks(ms.container).filter(
 				(h) => !FILES.includes(h),
@@ -221,7 +235,7 @@ describe("a Malay page", () => {
 		const { router } = await visit(path);
 		expect(router.state.location.pathname).toBe("/ms/salary");
 		expect(routeId(router)).toBe("/ms/salary");
-		expect(h1()).toBe(`${MS_MARK}Salary breakdown`);
+		expect(h1()).toBe(`${MS_MARK}${salaryMs.SCREEN.heading}`);
 	});
 
 	it.each([
@@ -232,11 +246,13 @@ describe("a Malay page", () => {
 	])("%s shows the Malay not-found page", async (path) => {
 		const { router } = await visit(path);
 		expect(router.state.location.pathname).toBe(path);
-		expect(h1()).toBe(`${MS_MARK}Page not found`);
+		expect(h1()).toBe(`${MS_MARK}${siteMs.NOT_FOUND.heading}`);
 		expect(document.title).toBe(pageTitle("not-found"));
 		// Its link to the Salary page stays in Malay.
 		expect(
-			screen.getByRole("link", { name: `${MS_MARK}Go to the Salary page` }),
+			screen.getByRole("link", {
+				name: `${MS_MARK}${siteMs.NOT_FOUND.link}`,
+			}),
 		).toHaveAttribute("href", "/ms/salary");
 	});
 

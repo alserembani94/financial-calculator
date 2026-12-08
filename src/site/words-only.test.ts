@@ -17,8 +17,12 @@ const SRC = join(import.meta.dirname, "..");
  *   strings, as jsdom has no page language);
  * - `routes/` and `showcase/`: a page route reads no words (it renders a screen, which does), and
  *   the showcase (`showcase/`, `routes/showcase/`) is never built for production (#18) and shows
- *   the English words as they are.
+ *   the English words as they are;
+ * - the modules that write the files that stay English (`ENGLISH_FILE_MODULES`): /rules.json gives
+ *   the footer's English disclaimer as its `notAdvice` (#110).
  */
+const ENGLISH_FILE_MODULES = ["seo/rules-file.ts"];
+
 function screenFiles(): Record<string, string> {
 	return Object.fromEntries(
 		readdirSync(SRC, { recursive: true, encoding: "utf8" })
@@ -28,6 +32,7 @@ function screenFiles(): Record<string, string> {
 					!/\.test\.tsx?$/.test(file) &&
 					!/(?:^|\/)(?:wording(?:\.ms)?|words)\.ts$/.test(file) &&
 					!/^(?:routes|showcase)\//.test(file) &&
+					!ENGLISH_FILE_MODULES.includes(file) &&
 					!file.includes("/test/"),
 			)
 			.map((file) => [file, readFileSync(join(SRC, file), "utf8")]),
@@ -88,6 +93,7 @@ describe("words and links in screens (#108)", () => {
 			"site/wording.ts",
 			"site/wording.ms.ts",
 			"site/words.ts",
+			"seo/rules-file.ts",
 		])
 			expect(Object.keys(files)).not.toContain(file);
 		expect(wordingProblems(files)).toEqual([]);

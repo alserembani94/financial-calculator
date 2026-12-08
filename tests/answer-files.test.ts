@@ -22,10 +22,11 @@ import { yearFacts } from "../src/breakdown/index.ts";
 import { sources } from "../src/breakdown/sources.ts";
 import { YEARS } from "../src/breakdown/years.ts";
 import { TERMS } from "../src/salary/wording.ts";
-import { DISCLAIMER, ONE_LINE } from "../src/seo/brand.ts";
+import { ONE_LINE } from "../src/seo/brand.ts";
 import { ORIGIN, PAGES, type PageEntry } from "../src/seo/pages.ts";
 import type { RulesFile } from "../src/seo/rules-file.ts";
 import { avoidedWords, unlawfulYear } from "../src/seo/wording-check.ts";
+import { FOOTER } from "../src/site/wording.ts";
 import golden from "./fixtures/golden.json";
 
 const repo = join(import.meta.dirname, "..");
@@ -115,7 +116,7 @@ describe("/rules.json", () => {
 		const disclaimer = brandQuote("**Footer disclaimer**");
 		expect(disclaimer).toMatch(/^Petawang gives estimates/);
 		expect(rules.notAdvice).toBe(disclaimer);
-		expect(DISCLAIMER).toBe(disclaimer);
+		expect(FOOTER.disclaimer).toBe(disclaimer);
 	});
 
 	it("gives each scheme the publisher, source and checked date the Salary screen shows", () => {

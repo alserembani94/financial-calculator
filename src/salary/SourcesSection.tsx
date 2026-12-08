@@ -12,7 +12,7 @@ export function SourcesSection({
 	year: Year;
 	zakat: boolean;
 }) {
-	const { CONTROLS, sourceTitle } = useWords(SITE_WORDS);
+	const { CONTROLS, sourcePublisher, sourceTitle } = useWords(SITE_WORDS);
 	const { SOURCES } = useWords(SALARY_WORDS);
 	return (
 		<section aria-labelledby="sources-heading" className="flex flex-col gap-3">
@@ -22,7 +22,7 @@ export function SourcesSection({
 			{[...sources(year), ...(zakat ? [PPZ_SOURCE] : [])].map((source) => (
 				<SourceNote
 					key={source.publisher}
-					publisher={source.publisher}
+					publisher={sourcePublisher(source.id)}
 					title={sourceTitle(source.id, year)}
 					checkedOn={source.checkedOn}
 					href={source.href}

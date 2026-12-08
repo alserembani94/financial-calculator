@@ -14,10 +14,9 @@
 // cards, the sitemap lines and the host rules are left out. Each feature's `words.ts` imports
 // both languages' wording modules (`wording.ms.ts`; src/site's has React Aria's Malay strings),
 // so the Malay wording modules are in the production JavaScript bundle, and English pages
-// download them. No page shows them, but anyone reading the bundle can. While they hold the
-// English text that costs nothing; once the Malay copy is written (#110 to #112), it would be
-// readable there before review and launch. Whether to load the words by language instead is
-// decided in #110.
+// download them. No page shows them, but anyone reading the bundle can, before review and
+// launch. Atif decided to keep both languages bundled (#110, 8 December 2026): no loading by
+// language.
 //
 // The development server and the unit tests always have the Malay pages: they use the committed
 // route tree (src/routeTree.gen.ts), which has every route. The end-to-end suite builds with

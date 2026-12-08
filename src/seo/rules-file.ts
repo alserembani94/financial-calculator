@@ -35,7 +35,7 @@ import {
 } from "../breakdown/sources";
 import type { Year } from "../breakdown/years";
 import { formatRinggit } from "../design-system/lib/money";
-import { DISCLAIMER } from "./brand";
+import { FOOTER } from "../site/wording";
 import { ATTRIBUTION, absolute, LICENSE } from "./pages";
 
 /** Each scheme's name, plain name first (docs/brand.md), as the Salary screen's terms give it. */
@@ -175,7 +175,7 @@ export function rulesFile() {
 		unit: "sen",
 		license: LICENSE,
 		attribution: ATTRIBUTION,
-		notAdvice: DISCLAIMER,
+		notAdvice: FOOTER.disclaimer,
 		years: Object.fromEntries(YEARS.map((year) => [year, yearRules(year)])),
 	};
 }

@@ -45,3 +45,86 @@ export function unlawfulYear(text: string): boolean {
 		);
 	});
 }
+
+/**
+ * The Malay words to avoid (#110), parsed from the documents: `CONTEXT.md`'s "_Avoid in Malay_"
+ * lines and the "Avoid" column of docs/brand.md's Malay words table. Lower case, sorted.
+ */
+export function documentedMalayAvoids(
+	context: string,
+	brand: string,
+): string[] {
+	const fromContext = [
+		...context.matchAll(/^_Avoid in Malay_: (.+)$/gm),
+	].flatMap(([, list]) => list.split(","));
+	const voice = brand.slice(brand.indexOf("### Malay voice"));
+	const table = voice.slice(
+		voice.indexOf("**Words**"),
+		voice.indexOf("**Examples**"),
+	);
+	const fromBrand = [...table.matchAll(/^\|[^|]*\|([^|]*)\|$/gm)]
+		.slice(2)
+		.flatMap(([, list]) => list.split(","));
+	return [
+		...new Set(
+			[...fromContext, ...fromBrand].map((w) => w.trim().toLowerCase()),
+		),
+	]
+		.filter(Boolean)
+		.sort();
+}
+
+/**
+ * Phrases the brand uses that contain a word it otherwise avoids, each in the one sense the
+ * documents allow. They're removed before the check, so the word itself stays checked everywhere
+ * else ("nasihat kami", "Lihat slip gaji", "hutang anda" all fail).
+ */
+export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
+	// Income tax, PPZ's zakat, and income in its plain sense: not gross salary.
+	/\b(?:cukai|zakat) pendapatan\b/giu,
+	/\btiada pendapatan\b/giu,
+	/\bke atas pendapatan\b/giu,
+	// brand.md's disclaimer, and its line beside a projection.
+	/\bbukan nasihat kewangan\b/giu,
+	/\bbukan ramalan\b/giu,
+	// BNM's measure (brand.md's example).
+	/\bnisbah khidmat hutang\b/giu,
+	// The person's own payslip, in Salary's notes; a breakdown is never a slip gaji.
+	/\bslip gaji (?:\d{4} )?anda\b/giu,
+	/\bslip gaji yang lebih lama\b/giu,
+	// The EPF account's name (CONTEXT.md), capitalised as a name.
+	/\bAkaun Persaraan\b/gu,
+	// "Make sure", not "pasti" with an ending.
+	/\bpastikan\b/giu,
+];
+
+/** Other forms of an avoided word that its endings don't reach: me- and di- verbs. */
+const MALAY_FORMS: Record<string, string> = {
+	cadangan: "(?:men|di)?cadang(?:an|kan)?",
+	"kami syorkan": "(?:menge|di)?syor(?:kan)?",
+};
+const MALAY_ENDINGS = "(?:nya|lah|kan)?";
+const literally = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The avoided Malay words (from `documentedMalayAvoids`) that `text` uses, as whole words with
+ * Malay's common endings ("sasarannya", "terbaiklah"), case ignored, once the allowed phrases are
+ * taken out.
+ */
+export function avoidedMalayWords(
+	text: string,
+	avoided: readonly string[],
+): string[] {
+	const rest = MALAY_ALLOWED_PHRASES.reduce(
+		(left, phrase) => left.replace(phrase, " "),
+		text,
+	);
+	return avoided.filter((word) => {
+		const pattern = literally(word).replace(/ /g, "[\\s-]+");
+		const forms = MALAY_FORMS[word] ? `|${MALAY_FORMS[word]}` : "";
+		return new RegExp(
+			`(?<![\\p{L}\\p{N}])(?:${pattern}${MALAY_ENDINGS}${forms})(?![\\p{L}\\p{N}])`,
+			"iu",
+		).test(rest);
+	});
+}

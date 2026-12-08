@@ -10,13 +10,7 @@ import { formatRinggit } from "#/design-system";
 import { renderInApp } from "#/design-system/test/render";
 import { getRouter } from "#/router";
 import { ASSUMPTIONS } from "#/salary/wording";
-import {
-	DISCLAIMER,
-	IS_NOT,
-	LONG_ABOUT,
-	ONE_LINE,
-	PRIVACY_LINE,
-} from "#/seo/brand";
+import { IS_NOT, LONG_ABOUT, ONE_LINE, PRIVACY_LINE } from "#/seo/brand";
 import {
 	ATTRIBUTION,
 	headline,
@@ -85,7 +79,9 @@ const FIXTURE: Who = {
 describe("the brand's wording, word for word from docs/brand.md", () => {
 	it("the long about text, the disclaimer and the privacy line", () => {
 		expect(LONG_ABOUT).toBe(brandQuote("**Long** (about 100 words):"));
-		expect(DISCLAIMER).toBe(brandQuote("**Footer disclaimer** (every page):"));
+		expect(FOOTER.disclaimer).toBe(
+			brandQuote("**Footer disclaimer** (every page):"),
+		);
 		expect(PRIVACY_LINE).toBe(
 			brandQuote("**Privacy line** (next to any input):"),
 		);
@@ -133,7 +129,7 @@ describe("/about (#39)", () => {
 		expect([...isNot.querySelectorAll("li")].map((li) => text(li))).toEqual(
 			IS_NOT.map(([lead, rest]) => `${lead} ${rest}`),
 		);
-		expect(text(isNot)).toContain(DISCLAIMER);
+		expect(text(isNot)).toContain(FOOTER.disclaimer);
 	});
 
 	it("shows the placeholder notice in Who's behind it only while the owner's text is missing", async () => {

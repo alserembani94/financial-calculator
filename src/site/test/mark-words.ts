@@ -1,11 +1,11 @@
-// Tests only. The Malay wording modules hold the English text until the Malay copy is written
-// (#110 to #112), so a Malay page and an English one read the same. `markWords` turns a module
+// Tests only. Some Malay wording modules hold the English text until their Malay copy is written
+// (#111, #112), so a Malay page and an English one can read the same. `markWords` turns a module
 // into one whose every string starts with a mark, so a test can tell which language's words a
 // screen read:
 //
 //   vi.mock("#/salary/wording.ms", async (actual) => markWords(await actual()));
 //
-// Then a Malay page's heading reads "‹ms›Salary breakdown", and an English one "Salary breakdown".
+// Then a Malay page's heading reads "‹ms›Pecahan gaji", and an English one "Salary breakdown".
 
 /** The mark `markWords` puts before each string. */
 export const MS_MARK = "‹ms›";
