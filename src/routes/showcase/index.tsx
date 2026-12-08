@@ -1,5 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowRight, Info, Lock, Table2 } from "lucide-react";
+import {
+	ArrowRight,
+	BriefcaseBusiness,
+	Info,
+	Lock,
+	Menu,
+	PiggyBank,
+	Receipt,
+	ShieldCheck,
+	Table2,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Dialog as AriaDialog, DialogTrigger } from "react-aria-components";
 import {
@@ -9,6 +19,7 @@ import {
 	ContourLines,
 	Dialog,
 	Disclosure,
+	Drawer,
 	formatRinggit,
 	Icon,
 	InlineAlert,
@@ -16,12 +27,16 @@ import {
 	MapSketch,
 	Mark,
 	MotionSwitcher,
+	NavItem,
+	NavMenu,
+	type NavMenuEntry,
 	NumberField,
 	Popover,
 	Radio,
 	RadioGroup,
 	Select,
 	SelectItem,
+	SiteNav,
 	Switch,
 	TextField,
 	ThemeSwitcher,
@@ -487,6 +502,7 @@ function Catalogue() {
 				<ButtonShowcase />
 				<InputsShowcase />
 				<OverlaysShowcase />
+				<NavigationShowcase />
 				<LayoutFeedbackShowcase />
 				<BrandShowcase />
 				<AmbientShowcase />
@@ -957,6 +973,207 @@ function OverlaysShowcase() {
 				</DialogTrigger>
 			</div>
 		</Group>
+	);
+}
+
+/** The explanation pages, as a header's "How deductions work" group lists them. */
+const deductionPages: NavMenuEntry[] = [
+	{
+		id: "epf",
+		href: "/epf",
+		label: "EPF",
+		description: "Retirement savings",
+		icon: PiggyBank,
+	},
+	{
+		id: "socso",
+		href: "/socso",
+		label: "SOCSO",
+		description: "Cover for injury at work",
+		icon: ShieldCheck,
+	},
+	{
+		id: "eis",
+		href: "/eis",
+		label: "EIS",
+		description: "Help if you lose your job",
+		icon: BriefcaseBusiness,
+	},
+	{
+		id: "pcb",
+		href: "/pcb",
+		label: "PCB",
+		description: "Monthly income tax",
+		icon: Receipt,
+	},
+];
+
+function ShowcaseNav({
+	page,
+	subpage,
+	plain,
+}: {
+	page?: "salary" | "about";
+	subpage?: string;
+	plain?: boolean;
+}) {
+	return (
+		<SiteNav aria-label={`Pages (${page ?? subpage ?? "none"} current)`}>
+			<NavItem href="/salary" isCurrent={page === "salary"}>
+				Salary
+			</NavItem>
+			<NavItem href="/map">Your map</NavItem>
+			<NavMenu
+				label="How deductions work"
+				currentLabel="(this page)"
+				currentId={subpage}
+				items={
+					plain
+						? deductionPages.map(({ id, href, label }) => ({
+								id,
+								href,
+								label,
+							}))
+						: deductionPages
+				}
+			/>
+			<NavItem href="/about" isCurrent={page === "about"}>
+				About
+			</NavItem>
+		</SiteNav>
+	);
+}
+
+function NavigationShowcase() {
+	return (
+		<>
+			<Group
+				title="SiteNav, NavItem and NavMenu"
+				note="The header's pages, for laptop width and wider: on a narrower window each row scrolls sideways here, and the site uses the Drawer instead. The current page is sea-teal and underlined; when it's a subpage, its group's button is marked and the page is tinted and ticked in the list, with words for screen readers. Open a group with Enter or the arrow keys, move with the arrow keys or by typing a name, and close it with Escape."
+			>
+				<div className="flex flex-col divide-y divide-line-neutral rounded-card border border-line-neutral bg-surface-elevated">
+					{(
+						[
+							["Current page: Salary", <ShowcaseNav key="a" page="salary" />],
+							[
+								"Current subpage: EPF (open the group)",
+								<ShowcaseNav key="b" subpage="epf" />,
+							],
+							[
+								"No current page, items without icon or line",
+								<ShowcaseNav key="c" plain />,
+							],
+						] as const
+					).map(([name, nav]) => (
+						<div key={name} className="flex flex-col gap-3 p-(--padding-card)">
+							<p className="font-numeric text-caption text-content-secondary">
+								{name}
+							</p>
+							{/* The nav is for laptop width; narrower, it scrolls here rather than overlap. */}
+							<div className="overflow-x-auto">{nav}</div>
+						</div>
+					))}
+				</div>
+			</Group>
+			<Group
+				title="Drawer"
+				note="The menu on a phone: from the right, full height. Escape, the close button or a tap on the dimmed page closes it, and focus returns to the button. With Less motion it fades without sliding. The Marital status list is only here to test a popover inside the drawer: Escape closes the list first, then the drawer."
+			>
+				<div className="flex flex-wrap items-center gap-6 rounded-card border border-line-neutral bg-surface-elevated p-(--padding-card)">
+					<DialogTrigger>
+						<Button variant="secondary">
+							<Menu aria-hidden="true" strokeWidth={1.5} />
+							Open the drawer
+						</Button>
+						<Drawer title="Menu" closeLabel={CONTROLS.close}>
+							{({ close }) => (
+								<div className="flex flex-col gap-6">
+									<ul className="flex flex-col gap-2">
+										{["Salary", "Your map", "About"].map((page) => (
+											<li key={page} className="text-body text-content-primary">
+												{page}
+											</li>
+										))}
+									</ul>
+									<ThemeSwitcher
+										size="compact"
+										label={DISPLAY.appearance}
+										deviceLabel="Device"
+										lightLabel={DISPLAY.themes.light}
+										darkLabel={DISPLAY.themes.dark}
+									/>
+									<MotionSwitcher
+										size="compact"
+										label={DISPLAY.motion}
+										deviceLabel="Device"
+										reducedLabel="Less"
+										fullLabel="Full"
+									/>
+									{/* Not for the real drawer: a popover inside it, so e2e covers the layering. */}
+									<Select label="Marital status" placeholder={CONTROLS.choose}>
+										{statuses.map(([id, name]) => (
+											<SelectItem key={id} id={id}>
+												{name}
+											</SelectItem>
+										))}
+									</Select>
+									<Button
+										variant="secondary"
+										onPress={close}
+										className="self-start"
+									>
+										Done
+									</Button>
+								</div>
+							)}
+						</Drawer>
+					</DialogTrigger>
+				</div>
+			</Group>
+			<Group
+				title="Compact ThemeSwitcher and MotionSwitcher"
+				note='size="compact": an icon and a short word per option, for the drawer and a display popover. Still a radio group: Tab to it, then the arrow keys move the choice. These change the whole page, as the switches at the top do.'
+			>
+				<StateGrid
+					states={[
+						[
+							"Appearance, visible label",
+							<ThemeSwitcher
+								key="t"
+								size="compact"
+								label={DISPLAY.appearance}
+								deviceLabel="Device"
+								lightLabel={DISPLAY.themes.light}
+								darkLabel={DISPLAY.themes.dark}
+							/>,
+						],
+						[
+							"Motion, visible label",
+							<MotionSwitcher
+								key="m"
+								size="compact"
+								label={DISPLAY.motion}
+								deviceLabel="Device"
+								reducedLabel="Less"
+								fullLabel="Full"
+							/>,
+						],
+						[
+							"Disabled",
+							<ThemeSwitcher
+								key="d"
+								size="compact"
+								aria-label={`${DISPLAY.appearance} (disabled)`}
+								isDisabled
+								deviceLabel="Device"
+								lightLabel={DISPLAY.themes.light}
+								darkLabel={DISPLAY.themes.dark}
+							/>,
+						],
+					]}
+				/>
+			</Group>
+		</>
 	);
 }
 
