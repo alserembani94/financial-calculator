@@ -49,7 +49,7 @@ test("from the Salary screen's footer to each page and back, the title follows",
 }) => {
 	await page.goto("/salary");
 	const footer = page.getByRole("navigation", {
-		name: "How each deduction works",
+		name: "How deductions work",
 	});
 	for (const [id, name] of [
 		["epf", "EPF"],
@@ -124,7 +124,7 @@ test("after an in-app navigation, focus is on the new page's h1, and never on th
 					.outlineStyle,
 		);
 	const footer = page.getByRole("navigation", {
-		name: "How each deduction works",
+		name: "How deductions work",
 	});
 	const footerLink = (name: string) =>
 		footer.getByRole("link", { name, exact: true });

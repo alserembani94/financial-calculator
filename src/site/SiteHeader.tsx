@@ -1,0 +1,192 @@
+import { type ReactNode, type Ref, useState } from "react";
+import { Link as RACLink, RouterProvider } from "react-aria-components";
+import { isComplete } from "#/breakdown";
+import { buttonStyles, NavItem, NavMenu, SiteNav } from "#/design-system";
+import { load } from "#/salary/storage";
+import { SCHEMES } from "#/seo/pages";
+import { DisplaySettings } from "./DisplaySettings";
+import { HeaderSettings, LanguageSwitch } from "./LanguageSwitch";
+import { usePageHref, useWords } from "./page-language";
+import { SiteMenu } from "./SiteMenu";
+import { sitePath as path, SCHEME_ICONS, type SitePage } from "./site-pages";
+import { SITE_WORDS } from "./words";
+
+/**
+ * The hash that asks the Salary page to open its details form and focus its first field: the
+ * header's Edit details on every other page goes to `/salary#edit` (`/ms/salary#edit`), #121.
+ */
+export const EDIT_HASH = "#edit";
+
+/**
+ * The main pages and the deduction pages, laptop and wider (#119 E). Below `lg` the landmark itself
+ * is hidden, not only its links, so a phone has no empty navigation: it has the same pages in the
+ * Menu drawer (`SiteMenu`, #122).
+ */
+function HeaderNav({ current }: { current?: SitePage }) {
+	const { NAV, FOOTER } = useWords(SITE_WORDS);
+	const href = usePageHref();
+	const item = (page: "salary" | "map" | "about") => (
+		<NavItem href={href(path(page))} isCurrent={current === page}>
+			{NAV[page]}
+		</NavItem>
+	);
+	return (
+		<SiteNav
+			aria-label={NAV.name}
+			className="hidden lg:ms-6 lg:me-auto lg:block"
+		>
+			{item("salary")}
+			{item("map")}
+			<NavMenu
+				label={NAV.deductions}
+				currentLabel={NAV.thisPage}
+				hasCurrentLabel={NAV.hasThisPage}
+				currentId={current}
+				items={SCHEMES.map((scheme) => ({
+					id: scheme,
+					href: href(path(scheme)),
+					label: FOOTER.links[scheme],
+					description: NAV.lines[scheme],
+					icon: SCHEME_ICONS[scheme],
+				}))}
+			/>
+			{item("about")}
+		</SiteNav>
+	);
+}
+
+/**
+ * Edit details on a page other than Salary, at every width (#121, #122): a link to Salary with the
+ * details form open and its first field focused (`EDIT_HASH`). It goes to another page, so it's a
+ * link, in the look of Salary's own Edit details button. It's always shown (Atif, #121): it reads
+ * "Add details" until complete details are saved on this device, then "Edit details".
+ */
+function EditDetailsLink() {
+	const { NAV } = useWords(SITE_WORDS);
+	const href = usePageHref();
+	// Read as the page arrives: each page has its own header.
+	const [hasDetails] = useState(detailsSaved);
+	return (
+		<RACLink
+			href={href(`${path("salary")}${EDIT_HASH}`)}
+			className={buttonStyles({
+				variant: "secondary",
+				// 44px tall, as the language link, Change display and Menu are, so the header is as tall
+				// on every page, and px-3 as Salary's own below `lg`, for the phone header's room. From
+				// `lg`, px-4 and me-1, as in #121. "Add details" and "Edit details" are about as wide, so
+				// the link takes the same room in both.
+				class: "h-11 cursor-pointer px-3 lg:me-1 lg:px-4",
+			})}
+		>
+			{hasDetails ? NAV.edit : NAV.add}
+		</RACLink>
+	);
+}
+
+/**
+ * Whether Salary's details are saved on this device (or, with storage blocked, in this tab), whole
+ * and valid, as Salary checks them for a return visit: then the header's link edits them, and
+ * until then it asks for them (#121).
+ */
+function detailsSaved(): boolean {
+	const loaded = load();
+	const saved = loaded.kind === "empty" ? null : loaded.saved;
+	return (
+		saved !== null &&
+		isComplete({
+			salary: saved.salary,
+			age: saved.age,
+			status: saved.status,
+			children: saved.children,
+		})
+	);
+}
+
+/** Every link under it loads a whole page, as the not-found page's own links do (#25). */
+function WholePageLoads({ children }: { children: ReactNode }) {
+	return (
+		<RouterProvider navigate={(to) => window.location.assign(to)}>
+			{children}
+		</RouterProvider>
+	);
+}
+
+/**
+ * Every page's header (#121, #122): the wordmark, then
+ * - on laptop and wider, the site's navigation with the page shown marked, and at the end Edit
+ *   details, the language link (#109, only in a build with the Malay pages) and Change display;
+ * - below `lg`, Edit details and an icon-only Menu button opening a drawer from the right with the
+ *   pages, the language link and the display choices (`SiteMenu`).
+ *
+ * Edit details is Salary's own button there (none when it has no breakdown, or from `lg`, where its
+ * form is always open), and elsewhere a link to Salary's form, "Add details" until details are
+ * saved.
+ *
+ * Each page passes its own wordmark, as its link's options differ (Salary replaces, not-found
+ * loads a whole page). With 200% text, `lg` (72.5rem) is 2320px wide, so the laptop row has room
+ * at any width it shows at; narrower, it's the phone header, whose items wrap under the wordmark
+ * when even they don't fit beside it.
+ */
+export function SiteHeader({
+	current,
+	wordmark,
+	salary,
+	wholePageLoads = false,
+}: {
+	/** The page shown, marked in the navigation; none on the not-found page. */
+	current?: SitePage;
+	wordmark: ReactNode;
+	/**
+	 * On the Salary page: its own Edit details button (or nothing, when it has no breakdown or its
+	 * form is always open), and a ref to the header, which sticks on a phone (spec #13 §3).
+	 */
+	salary?: { ref: Ref<HTMLElement>; edit: ReactNode };
+	/** The not-found page: its links load a whole page, so the next page has its own shell. */
+	wholePageLoads?: boolean;
+}) {
+	// The navigation is the same on every page; at the row's end, Edit details, then on laptop the
+	// language link and Change display, or below it the Menu, which holds them. Each is hidden with
+	// `display: none`, so it's gone for screen readers and the tab order too.
+	const row = (
+		<>
+			<HeaderNav current={current} />
+			{/* From `lg` the spacing is #121's: 20px after Edit details (gap-4 and its me-1), and on
+			    Salary the language link 8px before Change display, as its own row had them. */}
+			<div className="flex items-center gap-2 lg:gap-4">
+				{salary ? salary.edit : <EditDetailsLink />}
+				{salary ? (
+					<div className="hidden items-center gap-2 lg:flex">
+						<LanguageSwitch />
+						<DisplaySettings />
+					</div>
+				) : (
+					<div className="hidden lg:block">
+						<HeaderSettings />
+					</div>
+				)}
+				<SiteMenu current={current} className="lg:hidden" />
+			</div>
+		</>
+	);
+	return (
+		<header
+			ref={salary?.ref}
+			className={
+				salary
+					? "top-0 z-10 border-b border-line-neutral bg-surface-screen tall:max-lg:sticky"
+					: "border-b border-line-neutral bg-surface-screen"
+			}
+		>
+			{/* gap-x-2, Edit details' px-3 and Menu's -me-2 keep the wordmark, Edit details (or Add
+			    details) and Menu on one row from 360px, with 13px or more to spare (English,
+			    measured); narrower, the link and Menu may wrap under the wordmark (site-menu.spec
+			    "the phone header"). */}
+			<div
+				className={`mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl ${salary ? "lg:gap-x-3" : "lg:gap-x-4"}`}
+			>
+				{wordmark}
+				{wholePageLoads ? <WholePageLoads>{row}</WholePageLoads> : row}
+			</div>
+		</header>
+	);
+}

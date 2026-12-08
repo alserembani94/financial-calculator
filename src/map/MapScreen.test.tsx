@@ -101,13 +101,17 @@ describe("Your map: the page", () => {
 				"Each measure next to a published benchmark, with its own signal. Nothing is added up into a score.",
 			),
 		).toBeInTheDocument();
-		// No header navigation (spec #85 Out of Scope): the wordmark is the header's one link to
-		// another page; the other is the language switch, to this page in Malay (#109).
+		// The header's links (#121; spec #85 had none but the wordmark): the wordmark, the site's
+		// navigation with this page marked, and the language switch, to this page in Malay (#109).
+		// Then Add details, to Salary's form: nothing is saved yet (#121).
+		const banner = within(screen.getByRole("banner"));
 		expect(
-			within(screen.getByRole("banner"))
-				.queryAllByRole("link")
-				.map((a) => a.getAttribute("href")),
-		).toEqual(["/", "/ms/map"]);
+			banner.queryAllByRole("link").map((a) => a.getAttribute("href")),
+		).toEqual(["/", "/salary", "/map", "/about", "/salary#edit", "/ms/map"]);
+		expect(banner.getByRole("link", { current: "page" })).toHaveAttribute(
+			"href",
+			"/map",
+		);
 	});
 });
 

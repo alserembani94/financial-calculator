@@ -1,0 +1,637 @@
+// The header below lg (#122, #119 E): the wordmark, Edit details and an icon-only Menu button that
+// opens a drawer from the right with the pages, the language link and the display choices. In a
+// build with the Malay pages (playwright.config.ts); a build without them has no language entry
+// (src/site/LanguageSwitch.off.test.tsx).
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { savedRecord } from "./map";
+import { forbidOffsite, pick, SALARY_KEY, setTextSize, sideways } from "./page";
+
+/** Saved details, once per test, so Salary shows a breakdown and Edit details shows elsewhere. */
+const seed = (page: Page) =>
+	page.addInitScript(
+		([key, value]) => {
+			if (!sessionStorage.getItem("seeded")) {
+				localStorage.setItem(key, value);
+				sessionStorage.setItem("seeded", "1");
+			}
+		},
+		[SALARY_KEY, savedRecord()],
+	);
+
+const header = (page: Page) => page.locator("header");
+const menuButton = (page: Page) =>
+	header(page).getByRole("button", { name: "Menu", exact: true });
+const drawer = (page: Page) => page.getByRole("dialog", { name: "Menu" });
+const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
+
+/** Every page in both languages. */
+const PATHS = [
+	"/salary",
+	"/map",
+	"/epf",
+	"/socso",
+	"/eis",
+	"/pcb",
+	"/about",
+	"/no-such-page",
+	"/ms/salary",
+	"/ms/map",
+	"/ms/epf",
+	"/ms/socso",
+	"/ms/eis",
+	"/ms/pcb",
+	"/ms/about",
+	"/ms/no-such-page",
+];
+
+/**
+ * The phone header is one row from here, the width of a common small phone, with either label at
+ * 100% text. Measured here, it has 13px to spare at 360px with "Add details" and 15px with "Edit
+ * details" (it's one row from 347px and 345px), so a runner that renders text a little wider still
+ * passes. Narrower, the link and Menu may wrap under the wordmark: where exactly depends on how
+ * the machine renders text, so the test doesn't pin it.
+ */
+const ONE_ROW_FROM = 360;
+
+/** Records every element that takes focus, from before the app loads, as a short tag. */
+const recordFocus = (page: Page) =>
+	page.addInitScript(() => {
+		const log: string[] = [];
+		(window as unknown as { focusLog: string[] }).focusLog = log;
+		document.addEventListener(
+			"focusin",
+			(e) => {
+				const el = e.target as HTMLElement;
+				log.push(
+					el.tagName === "H1"
+						? "h1"
+						: (el.getAttribute("aria-label") ??
+								el.textContent?.trim().slice(0, 20) ??
+								el.tagName),
+				);
+			},
+			true,
+		);
+	});
+const focusLog = (page: Page) =>
+	page.evaluate(() => (window as unknown as { focusLog: string[] }).focusLog);
+const clearFocusLog = (page: Page) =>
+	page.evaluate(() => {
+		(window as unknown as { focusLog: string[] }).focusLog.length = 0;
+	});
+
+/** Waits until no animation runs (the drawer's slide and fade). */
+const atRest = (page: Page) =>
+	page.waitForFunction(() =>
+		document.getAnimations().every((a) => a.playState !== "running"),
+	);
+
+test.describe("the phone header: one row from 360px", () => {
+	// Every width from 320 to 1159px, with and without saved details: the header shows only the
+	// wordmark, Edit details or Add details when there is one, and Menu, nothing scrolls sideways,
+	// and from `ONE_ROW_FROM` they're centred on one row. Narrower, they may wrap.
+	for (const path of PATHS)
+		test(`${path}: every width from 320 to 1159px, with and without saved details`, async ({
+			page,
+		}) => {
+			test.setTimeout(180_000);
+			const problems: string[] = [];
+			for (const saved of [true, false]) {
+				await page.evaluate(() => localStorage.clear()).catch(() => {});
+				if (saved) {
+					await page.goto("/about");
+					await page.evaluate(
+						([key, value]) => localStorage.setItem(key, value),
+						[SALARY_KEY, savedRecord()],
+					);
+				}
+				await page.setViewportSize({ width: 1159, height: 800 });
+				await page.goto(path);
+				await menuButton(page).waitFor();
+				const hasEdit =
+					(await header(page)
+						.getByText(saved ? "Edit details" : "Add details")
+						.count()) > 0;
+				// Salary with a breakdown has Edit details; every other page has Edit details with saved
+				// details and Add details without (#121).
+				const isSalary = /\/salary$/.test(path);
+				expect(hasEdit, `${path} saved=${saved}`).toBe(saved || !isSalary);
+				for (let width = 320; width <= 1159; width++) {
+					await page.setViewportSize({ width, height: 800 });
+					const seen = await page.evaluate(() => {
+						const row = document.querySelector("header > div") as Element;
+						// The wordmark (the row's first child, a link), then each shown link and button.
+						const items = [
+							...new Set([
+								row.firstElementChild as Element,
+								...row.querySelectorAll("a, button"),
+							]),
+						].filter((e) => e.getBoundingClientRect().width > 1);
+						const middles = items.map((e) => {
+							const b = e.getBoundingClientRect();
+							return b.y + b.height / 2;
+						});
+						const s = document.scrollingElement as HTMLElement;
+						return {
+							count: items.length,
+							spread: Math.max(...middles) - Math.min(...middles),
+							sideways: s.scrollWidth - s.clientWidth,
+						};
+					});
+					const expected = hasEdit ? 3 : 2;
+					if (seen.count !== expected || seen.sideways !== 0)
+						problems.push(`${saved} ${width}px: ${JSON.stringify(seen)}`);
+					else if (seen.spread > 1 && width >= ONE_ROW_FROM)
+						problems.push(`${saved} ${width}px wraps`);
+				}
+			}
+			expect(problems).toEqual([]);
+		});
+
+	test("Salary with no breakdown has no Edit details: one row at 320px", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 320, height: 640 });
+		await page.goto("/salary");
+		await expect(menuButton(page)).toBeVisible();
+		await expect(header(page).getByText("Edit details")).toHaveCount(0);
+	});
+
+	test("the separate language link and Change display aren't in the phone header", async ({
+		page,
+	}) => {
+		await seed(page);
+		for (const path of ["/salary", "/epf", "/ms/map", "/no-such-page"]) {
+			await page.setViewportSize({ width: 1159, height: 800 });
+			await page.goto(path);
+			await menuButton(page).waitFor();
+			await expect(header(page).locator("a[hreflang]")).toBeHidden();
+			await expect(
+				header(page).getByRole("button", { name: "Change display" }),
+			).toBeHidden();
+			// Only Edit details and Menu are buttons or links after the wordmark, for the tab order too.
+			const names = await header(page)
+				.locator("a, button")
+				.evaluateAll((els) =>
+					els
+						.filter((e) => e.getClientRects().length > 0)
+						.map((e) => e.getAttribute("aria-label") ?? e.textContent?.trim()),
+				);
+			expect(names.slice(1), path).toEqual(["Edit details", "Menu"]);
+			// As tall on Salary as elsewhere: its own Edit details is 44px, as the link is (PM122-3).
+			expect((await header(page).boundingBox())?.height, path).toBe(69);
+		}
+	});
+
+	test("Menu is icon only, 44px, named from the wording; gone from 1160px", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 375, height: 700 });
+		await page.goto("/epf");
+		await expect(menuButton(page)).toHaveAccessibleName("Menu");
+		await expect(menuButton(page)).toHaveText("");
+		const box = await menuButton(page).boundingBox();
+		expect(box?.width).toBeGreaterThanOrEqual(44);
+		expect(box?.height).toBeGreaterThanOrEqual(44);
+		await page.setViewportSize({ width: 1160, height: 800 });
+		await expect(menuButton(page)).toBeHidden();
+	});
+});
+
+test.describe("200% text", () => {
+	for (const width of [320, 375, 768])
+		for (const path of ["/salary", "/epf", "/ms/about"])
+			test(`${path} at ${width}px: the header fits, and the drawer's choices fit inside it`, async ({
+				page,
+			}) => {
+				await seed(page);
+				await page.emulateMedia({ reducedMotion: "reduce" });
+				await setTextSize(page, 200);
+				await page.setViewportSize({ width, height: 800 });
+				await page.goto(path);
+				await expect(menuButton(page)).toBeInViewport({ ratio: 1 });
+				// Room for its focus ring (2px, 2px off the button) inside the window (PM122-5).
+				const menu = await menuButton(page).boundingBox();
+				expect(menu && width - (menu.x + menu.width)).toBeGreaterThanOrEqual(4);
+				await expect(
+					header(page)
+						.locator("a, button")
+						.filter({ hasText: /^Edit details$/ }),
+				).toBeInViewport({ ratio: 1 });
+				expect(await sideways(page)).toBe(0);
+				await menuButton(page).click();
+				await expect(drawer(page)).toBeVisible();
+				await atRest(page);
+				const body = drawer(page).locator(":scope > div").last();
+				const fits = await body.evaluate((b) => b.scrollWidth <= b.clientWidth);
+				expect(fits).toBe(true);
+				for (const name of ["Dark", "Full", "PCB"]) {
+					const target = drawer(page).getByText(name, { exact: true });
+					await target.scrollIntoViewIfNeeded();
+					const b = await target.boundingBox();
+					expect(b && b.x >= 0 && b.x + b.width <= width, name).toBe(true);
+				}
+			});
+});
+
+// QA122-1: React Aria's radio input is positioned absolutely; with the drawer's scrolling body
+// unpositioned, Tab could focus a choice below the window without scrolling to it.
+test.describe("Tab scrolls the drawer to what it focuses (QA122-1)", () => {
+	for (const [width, height] of [
+		[375, 667],
+		[320, 568],
+	])
+		test(`${width}x${height}: the focused Motion choice is inside the window`, async ({
+			page,
+		}) => {
+			await seed(page);
+			await page.emulateMedia({ reducedMotion: "reduce" });
+			await page.setViewportSize({ width, height });
+			await page.goto("/epf");
+			await menuButton(page).click();
+			await expect(drawer(page)).toBeVisible();
+			await atRest(page);
+			const motion = drawer(page).getByRole("radiogroup", { name: "Motion" });
+			let reached = false;
+			for (let i = 0; i < 20 && !reached; i++) {
+				await page.keyboard.press("Tab");
+				reached = await motion.evaluate((g) =>
+					g.contains(document.activeElement),
+				);
+			}
+			expect(reached).toBe(true);
+			// Read where it is, with no scrolling but the browser's own.
+			const box = await page.evaluate(() => {
+				const input = document.activeElement as HTMLElement;
+				const label = input.closest("label") ?? input;
+				const r = label.getBoundingClientRect();
+				return { top: r.top, bottom: r.bottom };
+			});
+			expect(box.top).toBeGreaterThanOrEqual(0);
+			expect(box.bottom).toBeLessThanOrEqual(height);
+		});
+});
+
+// QA122-2: the drawer's Menu button is hidden from lg, so the drawer closes on widening to it.
+test("the drawer closes when the window widens to 1160px, and stays closed on narrowing", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1100, height: 800 });
+	await page.goto("/epf");
+	await menuButton(page).click();
+	await expect(drawer(page)).toBeVisible();
+	await page.setViewportSize({ width: 1200, height: 800 });
+	await expect(drawer(page)).toHaveCount(0);
+	await page.setViewportSize({ width: 1100, height: 800 });
+	await expect(menuButton(page)).toBeVisible();
+	await expect(drawer(page)).toHaveCount(0);
+	// And Change display, the other way.
+	await page.setViewportSize({ width: 1200, height: 800 });
+	await header(page).getByRole("button", { name: "Change display" }).click();
+	await expect(page.getByRole("dialog", { name: "Display" })).toBeVisible();
+	await page.setViewportSize({ width: 1100, height: 800 });
+	await expect(page.getByRole("dialog", { name: "Display" })).toHaveCount(0);
+});
+
+test.describe("the drawer", () => {
+	test("opens from the right with the pages, the deduction pages, the language link and the choices", async ({
+		page,
+	}) => {
+		await seed(page);
+		await page.setViewportSize({ width: 375, height: 760 });
+		await page.goto("/epf");
+		await menuButton(page).click();
+		await expect(drawer(page)).toBeVisible();
+		const nav = drawer(page).getByRole("navigation", { name: "Pages" });
+		await expect(nav.getByRole("link")).toHaveText([
+			/^Salary/,
+			/^Your map/,
+			/^About/,
+			"EPF",
+			"SOCSO",
+			"EIS",
+			"PCB",
+		]);
+		await expect(
+			nav.getByRole("list", { name: "How deductions work" }),
+		).toBeVisible();
+		await expect(drawer(page).locator("a[hreflang]")).toHaveText(
+			"Bahasa Melayu",
+		);
+		await expect(
+			drawer(page).getByRole("radiogroup", { name: "Appearance" }),
+		).toBeVisible();
+		await expect(
+			drawer(page).getByRole("radiogroup", { name: "Motion" }),
+		).toBeVisible();
+		// The page shown, and only it, is marked.
+		await expect(nav.locator("[aria-current]")).toHaveText(["EPF"]);
+		await atRest(page);
+		// From the right: the sheet's right edge is the window's.
+		const box = await drawer(page).boundingBox();
+		expect(box && Math.round(box.x + box.width)).toBe(375);
+	});
+
+	for (const how of ["Close", "Escape", "scrim"] as const)
+		test(`closes with ${how}, and focus goes back to Menu`, async ({
+			page,
+		}) => {
+			await recordFocus(page);
+			await page.setViewportSize({ width: 375, height: 760 });
+			await page.goto("/about");
+			await menuButton(page).focus();
+			await page.keyboard.press("Enter");
+			await expect(drawer(page)).toBeVisible();
+			await expect(drawer(page)).toBeFocused();
+			await atRest(page);
+			await clearFocusLog(page);
+			if (how === "Close")
+				await drawer(page).getByRole("button", { name: "Close" }).click();
+			else if (how === "Escape") await page.keyboard.press("Escape");
+			// The strip of dimmed page left of the sheet.
+			else await page.mouse.click(10, 400);
+			await expect(drawer(page)).toBeHidden();
+			await expect(menuButton(page)).toBeFocused();
+			expect(await focusLog(page)).toEqual(
+				how === "Close" ? ["Close", "Menu"] : ["Menu"],
+			);
+		});
+
+	test("traps focus: Tab and Shift+Tab stay inside, the page behind is inert", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 375, height: 760 });
+		await page.goto("/salary");
+		await menuButton(page).click();
+		await expect(drawer(page)).toBeFocused();
+		const inside = () =>
+			page.evaluate(() =>
+				Boolean(
+					document.activeElement?.closest('[role="dialog"]') &&
+						document.activeElement !== document.body,
+				),
+			);
+		for (let i = 0; i < 20; i++) {
+			await page.keyboard.press("Tab");
+			expect(await inside(), `Tab ${i}`).toBe(true);
+		}
+		for (let i = 0; i < 20; i++) {
+			await page.keyboard.press("Shift+Tab");
+			expect(await inside(), `Shift+Tab ${i}`).toBe(true);
+		}
+		const mainHidden = await page
+			.locator("main")
+			.evaluate(
+				(m) =>
+					m.closest("[inert]") !== null ||
+					m.closest('[aria-hidden="true"]') !== null,
+			);
+		expect(mainHidden).toBe(true);
+	});
+
+	// In-app: closes the drawer, lands on the page and the new page's h1 takes focus (#44). The
+	// last two keep the same page component (an education page to another), where the drawer's
+	// own focus return could otherwise win.
+	for (const [from, link, to] of [
+		["/salary", "Your map", "/map"],
+		["/map", "About", "/about"],
+		["/about", "EPF", "/epf"],
+		["/epf", "SOCSO", "/socso"],
+		["/ms/eis", "PCB", "/ms/pcb"],
+	] as const)
+		test(`${from}: following ${link} closes the drawer and lands on ${to}, its h1 focused`, async ({
+			page,
+		}) => {
+			await recordFocus(page);
+			await page.setViewportSize({ width: 375, height: 760 });
+			await page.goto(from);
+			await page.evaluate(() => {
+				(window as unknown as { loadMark: boolean }).loadMark = true;
+			});
+			await menuButton(page).click();
+			await atRest(page);
+			await clearFocusLog(page);
+			await drawer(page)
+				.getByRole("link", { name: new RegExp(`^${link}`) })
+				.click();
+			await expect(page).toHaveURL(new RegExp(`${to}$`));
+			await expect(drawer(page)).toBeHidden();
+			await expect(h1(page)).toBeFocused();
+			// Give the drawer's focus return its chance, then check nothing took focus after the h1.
+			await page.waitForTimeout(400);
+			await expect(h1(page)).toBeFocused();
+			// The click focuses the link, then the new page its h1, and nothing after (not Menu).
+			const log = await focusLog(page);
+			expect(log, log.join(" > ")).toHaveLength(2);
+			expect(log[0].startsWith(link), log[0]).toBe(true);
+			expect(log[1]).toBe("h1");
+			// In-app, not a whole page load.
+			expect(
+				await page.evaluate(
+					() => (window as unknown as { loadMark?: boolean }).loadMark,
+				),
+			).toBe(true);
+		});
+
+	test("the page shown's own link closes the drawer and gives focus back to Menu", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 375, height: 760 });
+		await page.goto("/map");
+		await menuButton(page).click();
+		await drawer(page)
+			.getByRole("link", { name: /^Your map/ })
+			.click();
+		await expect(drawer(page)).toBeHidden();
+		await expect(page).toHaveURL(/\/map$/);
+		await expect(menuButton(page)).toBeFocused();
+	});
+
+	test("with the keyboard: Enter on a deduction page follows it and closes the drawer", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 375, height: 760 });
+		await page.goto("/salary");
+		await menuButton(page).focus();
+		await page.keyboard.press("Enter");
+		await drawer(page).getByRole("link", { name: "PCB" }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/pcb$/);
+		await expect(drawer(page)).toBeHidden();
+		await expect(h1(page)).toBeFocused();
+	});
+
+	test("on the not-found page, its links load a whole page", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 375, height: 760 });
+		await page.goto("/ms/no-such-page");
+		await page.evaluate(() => {
+			(window as unknown as { loadMark: boolean }).loadMark = true;
+		});
+		await menuButton(page).click();
+		await expect(
+			drawer(page).locator("[aria-current]"),
+			"not-found marks nothing",
+		).toHaveCount(0);
+		await drawer(page)
+			.getByRole("link", { name: /^About/ })
+			.click();
+		await expect(page).toHaveURL(/\/ms\/about$/);
+		await expect(h1(page)).toBeVisible();
+		expect(
+			await page.evaluate(
+				() => (window as unknown as { loadMark?: boolean }).loadMark,
+			),
+		).toBeUndefined();
+	});
+
+	for (const [from, to, lang, name] of [
+		["/epf", "/ms/epf", "ms-MY", "Bahasa Melayu"],
+		["/ms/map", "/map", "en-MY", "English"],
+	] as const)
+		test(`${from}: the language link loads ${to} as a whole page and saves the choice`, async ({
+			page,
+		}) => {
+			const offsite = forbidOffsite(page);
+			await page.setViewportSize({ width: 375, height: 760 });
+			await page.goto(from);
+			await page.evaluate(() => {
+				(window as unknown as { loadMark: boolean }).loadMark = true;
+			});
+			await menuButton(page).click();
+			const link = drawer(page).locator("a[hreflang]");
+			await expect(link).toHaveAccessibleName(name);
+			await expect(link).toHaveAttribute("href", to);
+			await link.click();
+			await expect(page).toHaveURL(new RegExp(`${to}$`));
+			await expect(page.locator("html")).toHaveAttribute("lang", lang);
+			expect(
+				await page.evaluate(
+					() => (window as unknown as { loadMark?: boolean }).loadMark,
+				),
+			).toBeUndefined();
+			expect(
+				await page.evaluate(() => localStorage.getItem("petawang-language")),
+			).toBe(to.startsWith("/ms") ? "ms" : "en");
+			expect(offsite).toEqual([]);
+		});
+
+	test("the choices change in place and last a reload and another page", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 375, height: 760 });
+		await page.goto("/about");
+		await menuButton(page).click();
+		await pick(page, "Dark", "radio");
+		await pick(page, "Less", "radio");
+		// In place: the drawer stays open while the page changes behind it.
+		await expect(drawer(page)).toBeVisible();
+		await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+		await expect(page.locator("html")).toHaveAttribute(
+			"data-motion",
+			"reduced",
+		);
+		for (const path of ["/about", "/ms/salary"]) {
+			await page.goto(path);
+			await menuButton(page).waitFor();
+			await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+			await expect(page.locator("html")).toHaveAttribute(
+				"data-motion",
+				"reduced",
+			);
+			await menuButton(page).click();
+			await expect(
+				drawer(page).getByRole("radio", { name: "Dark" }),
+			).toBeChecked();
+			await expect(
+				drawer(page).getByRole("radio", { name: "Less" }),
+			).toBeChecked();
+			await page.keyboard.press("Escape");
+		}
+	});
+
+	test("with Malay words: the drawer on a Malay page takes its links in Malay addresses", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 375, height: 760 });
+		await page.goto("/ms/salary");
+		await menuButton(page).click();
+		const hrefs = await drawer(page)
+			.getByRole("navigation")
+			.getByRole("link")
+			.evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+		expect(hrefs).toEqual([
+			"/ms/salary",
+			"/ms/map",
+			"/ms/about",
+			"/ms/epf",
+			"/ms/socso",
+			"/ms/eis",
+			"/ms/pcb",
+		]);
+		await expect(drawer(page).locator("a[hreflang]")).toHaveAttribute(
+			"href",
+			"/salary",
+		);
+	});
+});
+
+const AXE = readFileSync(
+	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
+	"utf8",
+);
+
+const axeViolations = (page: Page) =>
+	page.evaluate(async () => {
+		const result = await (
+			window as unknown as {
+				axe: {
+					run: (options: object) => Promise<{
+						violations: { id: string; nodes: unknown[] }[];
+					}>;
+				};
+			}
+		).axe.run({
+			runOnly: {
+				type: "tag",
+				values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+			},
+		});
+		return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
+	});
+
+test.describe("axe at 375px", () => {
+	for (const path of ["/salary", "/map", "/epf", "/about", "/ms/no-such-page"])
+		test(`${path}: nothing, in light and dark, closed and with the drawer open`, async ({
+			browser,
+		}) => {
+			for (const theme of ["light", "dark"] as const) {
+				// axe is injected as a script, which the policy blocks: this context bypasses it.
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.addInitScript(
+					([key, value, theme]) => {
+						localStorage.setItem(key, value);
+						localStorage.setItem("petawang-theme", theme);
+					},
+					[SALARY_KEY, savedRecord(), theme],
+				);
+				await page.setViewportSize({ width: 375, height: 760 });
+				await page.goto(path);
+				await page.addScriptTag({ content: AXE });
+				await atRest(page);
+				expect(await axeViolations(page), `${theme} closed`).toEqual([]);
+				await menuButton(page).click();
+				await drawer(page).waitFor();
+				await page.mouse.move(0, 0);
+				await atRest(page);
+				expect(await axeViolations(page), `${theme} drawer`).toEqual([]);
+				await context.close();
+			}
+		});
+});

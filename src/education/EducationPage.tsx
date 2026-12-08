@@ -14,9 +14,9 @@ import {
 import { SALARY_WORDS } from "#/salary/words";
 import { LICENSE, PAGES, type SchemeId, schemeSource } from "#/seo/pages";
 import { rulesFile } from "#/seo/rules-file";
-import { HeaderSettings } from "#/site/LanguageSwitch";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
+import { SiteHeader } from "#/site/SiteHeader";
 import { SITE_WORDS } from "#/site/words";
 import { exampleBands, exampleRows } from "./examples";
 import type { YearRules } from "./wording";
@@ -45,12 +45,7 @@ function EducationLayout({
 	const href = usePageHref();
 	return (
 		<div className="flex min-h-full flex-col">
-			<header className="border-b border-line-neutral bg-surface-screen">
-				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
-					<Wordmark href={href("/")} />
-					<HeaderSettings />
-				</div>
-			</header>
+			<SiteHeader current={scheme} wordmark={<Wordmark href={href("/")} />} />
 			<main className="mx-auto w-full max-w-2xl px-(--gutter-page) py-6 lg:max-w-6xl">
 				{children}
 			</main>

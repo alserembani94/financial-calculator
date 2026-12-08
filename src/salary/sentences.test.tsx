@@ -109,10 +109,10 @@ describe("the Salary screen shows each sentence whole", () => {
 		).toBeInTheDocument();
 		expect(
 			plain(
-				screen.getByRole("navigation", { name: "How each deduction works" })
+				screen.getByRole("navigation", { name: "How deductions work" })
 					.textContent,
 			),
-		).toBe("How each deduction works: EPF, SOCSO, EIS and PCB.");
+		).toBe("How deductions work: EPF, SOCSO, EIS and PCB.");
 	});
 	it("at RM 5,000, without the EPF rounding line", () => {
 		localStorage.setItem(

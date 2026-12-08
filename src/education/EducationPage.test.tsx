@@ -471,9 +471,7 @@ describe("the Salary screen's footer", () => {
 		await act(() => router.load());
 		render(<RouterProvider router={router} />);
 		const nav = await screen.findByRole("navigation", { name: FOOTER.nav });
-		expect(text(nav)).toBe(
-			"How each deduction works: EPF, SOCSO, EIS and PCB.",
-		);
+		expect(text(nav)).toBe("How deductions work: EPF, SOCSO, EIS and PCB.");
 		expect(
 			within(nav)
 				.getAllByRole("link")

@@ -1,0 +1,266 @@
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Landmark } from "lucide-react";
+import { describe, expect, it } from "vitest";
+import { axe } from "vitest-axe";
+import { renderInApp } from "../test/render";
+import { NavItem, NavMenu, type NavMenuEntry, SiteNav } from "./SiteNav";
+
+/** Words a caller would pass; made up here, so nothing in the component can supply them. */
+const thisPage = "(halaman ini)";
+const inList = "Halaman ini ada dalam senarai";
+const subpages: NavMenuEntry[] = [
+	{ id: "epf", href: "/epf", label: "EPF", description: "Retirement savings" },
+	{ id: "socso", href: "/socso", label: "SOCSO", icon: Landmark },
+	{ id: "eis", href: "/eis", label: "EIS" },
+	{ id: "pcb", href: "/pcb", label: "PCB" },
+];
+
+function Nav({
+	page,
+	currentId,
+}: {
+	page?: "salary" | "about";
+	currentId?: string;
+}) {
+	return (
+		<SiteNav aria-label="Pages">
+			<NavItem href="/salary" isCurrent={page === "salary"}>
+				Salary
+			</NavItem>
+			<NavMenu
+				label="How deductions work"
+				items={subpages}
+				currentId={currentId}
+				currentLabel={thisPage}
+				hasCurrentLabel={inList}
+			/>
+			<NavItem href="/about" isCurrent={page === "about"}>
+				About
+			</NavItem>
+		</SiteNav>
+	);
+}
+
+const trigger = () =>
+	screen.getByRole("button", { name: "How deductions work" });
+
+async function openMenu(currentId?: string) {
+	const user = userEvent.setup();
+	renderInApp(<Nav currentId={currentId} />);
+	await user.click(trigger());
+	const menu = await screen.findByRole("menu", { name: "How deductions work" });
+	return { user, menu };
+}
+
+describe("SiteNav and NavItem", () => {
+	it("is a navigation landmark named by the caller, with a list of links", () => {
+		renderInApp(<Nav page="salary" />);
+		const nav = screen.getByRole("navigation", { name: "Pages" });
+		expect(within(nav).getAllByRole("listitem")).toHaveLength(3);
+		expect(within(nav).getByRole("link", { name: "Salary" })).toHaveAttribute(
+			"href",
+			"/salary",
+		);
+	});
+
+	it("marks only the current page, for screen readers and to the eye", () => {
+		renderInApp(<Nav page="about" />);
+		const about = screen.getByRole("link", { name: "About" });
+		const salary = screen.getByRole("link", { name: "Salary" });
+		expect(about).toHaveAttribute("aria-current", "page");
+		expect(salary).not.toHaveAttribute("aria-current");
+		expect(about).toHaveClass("underline", "text-interactive-primary");
+		expect(salary).not.toHaveClass("underline");
+		expect(salary).toHaveClass("text-content-secondary");
+	});
+
+	it("puts the caller's classes on the landmark, so hiding it hides the landmark", () => {
+		renderInApp(
+			<SiteNav aria-label="Pages" className="hidden lg:block">
+				<NavItem href="/salary">Salary</NavItem>
+			</SiteNav>,
+		);
+		// happy-dom has no stylesheet, so check where the class lands, not what it does.
+		const nav = screen.getByRole("navigation", { name: "Pages" });
+		expect(nav).toHaveClass("hidden", "lg:block");
+		expect(within(nav).getByRole("list")).not.toHaveClass("hidden");
+	});
+
+	it("takes only paths within the site as addresses", () => {
+		const offSite: NavMenuEntry = {
+			id: "x",
+			// @ts-expect-error an address on another site isn't a page in Petawang
+			href: "https://example.com",
+			label: "X",
+		};
+		const link = (
+			// @ts-expect-error nor is one given to NavItem
+			<NavItem href="https://example.com">X</NavItem>
+		);
+		expect(offSite.id).toBe("x");
+		expect(link.props.href).toBe("https://example.com");
+	});
+
+	it("marks no page when none is current", () => {
+		renderInApp(<Nav />);
+		for (const link of screen.getAllByRole("link")) {
+			expect(link).not.toHaveAttribute("aria-current");
+		}
+	});
+
+	it("is reached in order with Tab", async () => {
+		const user = userEvent.setup();
+		renderInApp(<Nav />);
+		const order: (string | null)[] = [];
+		const record = (e: FocusEvent) =>
+			order.push((e.target as HTMLElement).textContent);
+		document.addEventListener("focusin", record);
+		await user.tab();
+		await user.tab();
+		await user.tab();
+		document.removeEventListener("focusin", record);
+		expect(order).toEqual(["Salary", "How deductions work", "About"]);
+	});
+});
+
+describe("NavMenu", () => {
+	it("opens a menu of links named after its trigger, each with its line", async () => {
+		const { menu } = await openMenu();
+		expect(trigger()).toHaveAttribute("aria-expanded", "true");
+		const items = within(menu).getAllByRole("menuitem");
+		expect(items.map((i) => i.textContent)).toEqual([
+			"EPFRetirement savings",
+			"SOCSO",
+			"EIS",
+			"PCB",
+		]);
+		const epf = within(menu).getByRole("menuitem", { name: "EPF" });
+		expect(epf).toHaveAttribute("href", "/epf");
+		expect(epf).toHaveAccessibleDescription("Retirement savings");
+	});
+
+	// happy-dom lets the popover take focus back from the menu (React Aria's "focus the popover
+	// unless focus is already inside" check), so these tests put focus on the first item, as a
+	// browser does on opening. e2e/site-nav.spec.ts checks the opening focus itself, in Chromium.
+	async function openOnFirstItem() {
+		const user = userEvent.setup();
+		renderInApp(<Nav />);
+		await user.tab();
+		await user.tab();
+		expect(trigger()).toHaveFocus();
+		await user.keyboard("{ArrowDown}");
+		const menu = await screen.findByRole("menu");
+		act(() => within(menu).getAllByRole("menuitem")[0]?.focus());
+		return { user, menu };
+	}
+	const focused = () => document.activeElement?.getAttribute("href");
+
+	it("opens from the keyboard and moves with the arrow keys", async () => {
+		const { user, menu } = await openOnFirstItem();
+		const order: (string | null)[] = [focused() ?? null];
+		const record = (e: FocusEvent) =>
+			order.push((e.target as HTMLElement).getAttribute("href"));
+		document.addEventListener("focusin", record);
+		await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowUp}");
+		document.removeEventListener("focusin", record);
+		expect(order).toEqual(["/epf", "/socso", "/eis", "/pcb", "/eis"]);
+		expect(menu).toContainElement(document.activeElement as HTMLElement);
+	});
+
+	it("jumps to a subpage by typing its first letters", async () => {
+		const { user } = await openOnFirstItem();
+		// "e" alone would stay on EPF: the second letter has to count.
+		await user.keyboard("ei");
+		expect(focused()).toBe("/eis");
+		await user.keyboard("{Home}");
+		expect(focused()).toBe("/epf");
+		await user.keyboard("{End}");
+		expect(focused()).toBe("/pcb");
+	});
+
+	it("closes on Escape and returns focus to the trigger", async () => {
+		const { user } = await openMenu();
+		await user.keyboard("{Escape}");
+		await waitFor(() =>
+			expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
+		);
+		expect(trigger()).toHaveFocus();
+		expect(trigger()).toHaveAttribute("aria-expanded", "false");
+	});
+
+	// The menu button pattern (WAI-ARIA APG; QA121-1): Tab leaves the list, closing it, and moves
+	// on from the trigger. user-event doesn't move Shift+Tab as a browser does: e2e/site-header.spec
+	// checks both directions in Chromium.
+	it("closes on Tab and moves on from the trigger", async () => {
+		const { user, menu } = await openOnFirstItem();
+		expect(menu).toContainElement(document.activeElement as HTMLElement);
+		await user.keyboard("{Tab}");
+		await waitFor(() =>
+			expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
+		);
+		expect(trigger()).toHaveAttribute("aria-expanded", "false");
+		expect(focused()).toBe("/about");
+	});
+
+	it("announces the current subpage with the caller's words, and ticks it", async () => {
+		const { menu } = await openMenu("eis");
+		const current = within(menu).getByRole("menuitem", {
+			name: `EIS ${thisPage}`,
+		});
+		expect(current).toHaveAttribute("data-current", "true");
+		expect(current).toHaveClass("bg-interactive-subtle");
+		expect(current.querySelectorAll("svg")).toHaveLength(1);
+		for (const label of ["EPF", "SOCSO", "PCB"]) {
+			const other = within(menu).getByRole("menuitem", { name: label });
+			expect(other).not.toHaveAttribute("data-current");
+			expect(other).not.toHaveClass("bg-interactive-subtle");
+		}
+		// SOCSO's own icon is its only one: no tick.
+		expect(
+			within(menu)
+				.getByRole("menuitem", { name: "SOCSO" })
+				.querySelectorAll("svg"),
+		).toHaveLength(1);
+		expect(
+			within(menu).getByRole("menuitem", { name: "EPF" }).querySelector("svg"),
+		).toBeNull();
+	});
+
+	it("marks its trigger when a subpage is current", () => {
+		renderInApp(<Nav currentId="pcb" />);
+		expect(trigger()).toHaveAttribute("data-current", "true");
+		expect(trigger()).toHaveClass("underline", "text-interactive-primary");
+	});
+
+	it("tells screen readers, closed, that the current page is in its list, in the caller's words", async () => {
+		renderInApp(<Nav currentId="pcb" />);
+		// The name stays the group's, so the menu it names keeps that name.
+		expect(trigger()).toHaveAccessibleDescription(inList);
+		await userEvent.setup().click(trigger());
+		expect(
+			await screen.findByRole("menu", { name: "How deductions work" }),
+		).toBeInTheDocument();
+		// Hidden from everyone but as the description.
+		expect(screen.queryByText(inList)).not.toBeVisible();
+	});
+
+	it("leaves its trigger unmarked when the current page is elsewhere", async () => {
+		renderInApp(<Nav page="salary" currentId="salary" />);
+		expect(trigger()).not.toHaveAttribute("data-current");
+		expect(trigger()).not.toHaveClass("underline");
+		expect(trigger()).not.toHaveAttribute("aria-describedby");
+		expect(document.body.textContent).not.toContain(inList);
+		await userEvent.setup().click(trigger());
+		const menu = await screen.findByRole("menu");
+		expect(menu.textContent).not.toContain(thisPage);
+	});
+
+	it("has no accessibility violations, closed or open", async () => {
+		const { container } = renderInApp(<Nav page="about" currentId="epf" />);
+		expect(await axe(container)).toHaveNoViolations();
+		await userEvent.setup().click(trigger());
+		const menu = await screen.findByRole("menu");
+		expect(await axe(menu)).toHaveNoViolations();
+	});
+});

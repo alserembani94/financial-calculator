@@ -1,4 +1,5 @@
 import { SunMoon } from "lucide-react";
+import { useState } from "react";
 import {
 	DialogTrigger,
 	Heading,
@@ -11,6 +12,7 @@ import {
 	Popover,
 	ThemeSwitcher,
 } from "#/design-system";
+import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { useWords } from "./page-language";
 import { SITE_WORDS } from "./words";
 
@@ -21,42 +23,50 @@ import { SITE_WORDS } from "./words";
  *
  * The choices apply at once and are kept in this browser only; `public/preferences.js` applies
  * them before the first paint (ADR-0006). Clear on the Salary screen leaves them as they are.
+ *
+ * The header shows this button on laptop and wider only (#119 E, #121, #122), and its panel holds
+ * the compact choices: an icon and one short word each ("Device", "Light", "Dark"). Below `lg`
+ * the same compact choices are in the Menu drawer (`SiteMenu`).
  */
 export function DisplaySettings() {
 	const { DISPLAY } = useWords(SITE_WORDS);
+	const themes = DISPLAY.short.themes;
+	const motions = DISPLAY.short.motions;
+	// Closed when the window narrows below `lg`, where the button is hidden and couldn't take focus
+	// back (QA122-2), and for good, so it doesn't open again on widening.
+	const [isOpen, setOpen] = useState(false);
+	const isLaptop = useMediaQuery(LG_QUERY);
+	if (isOpen && !isLaptop) setOpen(false);
 	return (
-		<DialogTrigger>
-			{/* On a phone the words would push the header onto another row, so only the icon shows,
-			    in a 44px target; the words stay as its name for screen readers. */}
-			<Button
-				variant="tertiary"
-				className="no-underline max-sm:-me-2 max-sm:min-w-11"
-			>
+		<DialogTrigger isOpen={isOpen && isLaptop} onOpenChange={setOpen}>
+			{/* Shown from `lg` only (#122), where its words always fit. */}
+			<Button variant="tertiary" className="no-underline">
 				<Icon icon={SunMoon} />
-				<span className="max-sm:sr-only">{DISPLAY.button}</span>
+				{DISPLAY.button}
 			</Button>
-			{/* 27rem leaves more than 24rem inside, so each choice sits in one row (RadioGroup's
-			    stackWhenNarrow); on a phone it is as wide as the page's column, and they stack. React Aria
-			    places it, keeping 12px from the screen's edges, and caps its height to scroll inside. */}
+			{/* 20rem holds each compact choice on one row. React Aria places it, keeping 12px from the
+			    screen's edges, and caps its height to scroll inside. */}
 			<Popover
 				placement="bottom end"
-				className="w-108 max-w-[calc(100vw-2*var(--gutter-page))] overflow-y-auto"
+				className="w-80 max-w-[calc(100vw-2*var(--gutter-page))] overflow-y-auto"
 			>
-				<RACDialog className="flex flex-col gap-6 p-4 outline-none">
+				<RACDialog className="flex flex-col gap-4 p-4 outline-none">
 					<Heading slot="title" className="text-title-sm">
 						{DISPLAY.title}
 					</Heading>
 					<ThemeSwitcher
 						label={DISPLAY.appearance}
-						deviceLabel={DISPLAY.themes.device}
-						lightLabel={DISPLAY.themes.light}
-						darkLabel={DISPLAY.themes.dark}
+						size="compact"
+						deviceLabel={themes.device}
+						lightLabel={themes.light}
+						darkLabel={themes.dark}
 					/>
 					<MotionSwitcher
 						label={DISPLAY.motion}
-						deviceLabel={DISPLAY.motions.device}
-						reducedLabel={DISPLAY.motions.reduced}
-						fullLabel={DISPLAY.motions.full}
+						size="compact"
+						deviceLabel={motions.device}
+						reducedLabel={motions.reduced}
+						fullLabel={motions.full}
 					/>
 				</RACDialog>
 			</Popover>

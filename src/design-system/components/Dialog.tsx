@@ -1,18 +1,14 @@
-import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import {
-	Heading,
 	Modal,
 	ModalOverlay,
 	type ModalOverlayProps,
-	Button as RACButton,
-	Dialog as RACDialog,
 	type DialogProps as RACDialogProps,
 } from "react-aria-components";
-import { focusRing } from "../lib/styles";
 import { tv } from "../lib/tv";
+import { SheetFrame } from "./SheetFrame";
 
-const overlay = tv({
+const overlay = /* @__PURE__ */ tv({
 	base: [
 		"fixed inset-0 z-50 flex items-end justify-center bg-scrim pt-12",
 		"sm:items-center sm:p-(--gutter-page)",
@@ -21,7 +17,7 @@ const overlay = tv({
 	],
 });
 
-const modal = tv({
+const modal = /* @__PURE__ */ tv({
 	base: [
 		"flex max-h-full w-full flex-col rounded-t-sheet border border-line-neutral bg-surface-elevated text-content-primary shadow-overlay outline-none",
 		"sm:max-w-lg sm:rounded-card",
@@ -30,19 +26,6 @@ const modal = tv({
 		"data-exiting:duration-(--motion-hover) data-exiting:ease-exit",
 		"motion-reduce:data-entering:translate-y-0 motion-reduce:data-exiting:translate-y-0",
 	],
-});
-
-const closeButton = tv({
-	extend: focusRing,
-	base: [
-		"-me-2 grid size-11 shrink-0 place-items-center rounded-control text-content-secondary",
-		"transition-colors duration-(--motion-hover) ease-standard [&_svg]:size-5",
-		"data-hovered:bg-surface-neutral data-hovered:text-content-primary data-pressed:bg-surface-neutral",
-	],
-});
-
-const body = tv({
-	base: "min-h-0 overflow-y-auto px-(--padding-card) pt-2 pb-(--padding-sheet-bottom) text-body text-content-secondary",
 });
 
 export interface DialogProps
@@ -119,32 +102,15 @@ export function Dialog({
 			className={overlay()}
 		>
 			<Modal className={modal()}>
-				<RACDialog
+				<SheetFrame
 					{...props}
-					className="flex max-h-full min-h-0 flex-col outline-none"
+					title={title}
+					closeLabel={closeLabel}
+					height="fit"
+					className={className}
 				>
-					{({ close }) => (
-						<>
-							<div className="flex items-start justify-between gap-4 px-(--padding-card) pt-(--padding-card)">
-								<Heading slot="title" className="pt-2 text-title-sm">
-									{title}
-								</Heading>
-								<RACButton
-									slot="close"
-									aria-label={closeLabel}
-									className={closeButton()}
-								>
-									<X aria-hidden="true" />
-								</RACButton>
-							</div>
-							<div className={body({ class: className })}>
-								{typeof children === "function"
-									? children({ close })
-									: children}
-							</div>
-						</>
-					)}
-				</RACDialog>
+					{children}
+				</SheetFrame>
 			</Modal>
 		</ModalOverlay>
 	);

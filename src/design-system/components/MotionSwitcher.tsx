@@ -1,6 +1,8 @@
+import { Monitor, Snail, Sparkles } from "lucide-react";
 import { type MotionPreference, motionStorageKey } from "../lib/motion";
 import { usePersistedPreference } from "../lib/preference";
 import { composeTailwindRenderProps } from "../lib/styles";
+import { Icon } from "./Icon";
 import { Radio, RadioGroup, type RadioGroupProps } from "./RadioGroup";
 
 const choices = ["device", "reduced", "full"] as const;
@@ -30,6 +32,13 @@ export type MotionSwitcherProps = Omit<
 		reducedLabel: string;
 		/** "Full motion". */
 		fullLabel: string;
+		/**
+		 * - `default`: the segmented row, which stacks when narrow. For a settings panel with room.
+		 * - `compact`: a small row of an icon and a short word each ("Device", "Light", "Dark"), for
+		 *   a drawer or a popover. Pass short words with it: the option labels are what it shows.
+		 * @default "default"
+		 */
+		size?: "default" | "compact";
 	};
 
 /**
@@ -57,7 +66,10 @@ export type MotionSwitcherProps = Omit<
  *
  * **Bad:** a "Disable animations" checkbox that only some components read.
  *
- * **States:** as `RadioGroup` (segmented). The saved choice is applied before
+ * **Compact** (`size="compact"`): an icon and a short word per option, in `RadioGroup`'s `compact`
+ * look, for the header's drawer or display popover. Still a radio group: arrow keys move the choice.
+ *
+ * **States:** as `RadioGroup` (segmented, or compact). The saved choice is applied before
  * the page paints, by `public/preferences.js`.
  */
 export function MotionSwitcher({
@@ -65,9 +77,11 @@ export function MotionSwitcher({
 	deviceLabel,
 	reducedLabel,
 	fullLabel,
+	size = "default",
 	className,
 	...props
 }: MotionSwitcherProps) {
+	const isCompact = size === "compact";
 	const [motion, setMotion] = usePersistedPreference<MotionPreference>({
 		storageKey: motionStorageKey,
 		attribute: "data-motion",
@@ -79,15 +93,27 @@ export function MotionSwitcher({
 		<RadioGroup
 			{...props}
 			aria-label={ariaLabel}
-			variant="segmented"
-			stackWhenNarrow
+			variant={isCompact ? "compact" : "segmented"}
+			stackWhenNarrow={!isCompact}
 			value={motion}
 			onChange={(value) => setMotion(value as MotionPreference)}
-			className={composeTailwindRenderProps(className, "w-full")}
+			className={composeTailwindRenderProps(
+				className,
+				isCompact ? "" : "w-full",
+			)}
 		>
-			<Radio value="device">{deviceLabel}</Radio>
-			<Radio value="reduced">{reducedLabel}</Radio>
-			<Radio value="full">{fullLabel}</Radio>
+			<Radio value="device">
+				{isCompact ? <Icon icon={Monitor} size="small" /> : null}
+				{deviceLabel}
+			</Radio>
+			<Radio value="reduced">
+				{isCompact ? <Icon icon={Snail} size="small" /> : null}
+				{reducedLabel}
+			</Radio>
+			<Radio value="full">
+				{isCompact ? <Icon icon={Sparkles} size="small" /> : null}
+				{fullLabel}
+			</Radio>
 		</RadioGroup>
 	);
 }

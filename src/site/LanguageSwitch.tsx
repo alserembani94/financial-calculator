@@ -25,13 +25,11 @@ function usePathname(): string {
 }
 
 /**
- * The header's language switch (#78 C, #109): a translate icon and the other language's name,
- * written in that language ("Bahasa Melayu" on an English page, "English" on a Malay one), always
- * underlined as a link is (#78 C). Under 40.5rem it shows "BM" or "EN"; the full name stays its
- * name for screen readers. The full name first fits beside Salary's Edit details and Change
- * display's words at 645px (English, measured; Malay fits at every width), so 40.5rem (648px)
- * keeps the header on one row (a11y.spec). It sits
- * just before Change display on every page.
+ * The language switch (#78 C, #109): a translate icon and the other language's name, written in
+ * that language ("Bahasa Melayu" on an English page, "English" on a Malay one), always underlined
+ * as a link is (#78 C). In the header on laptop and wider, just before Change display; below that,
+ * in the Menu drawer under its own heading (`MenuLanguage`, #122), so it always has room for the
+ * full name.
  *
  * A plain link to the same page in the other language, with `lang` and `hreflang`, not a toggle:
  * each language has its own address. It loads the whole page, so the new page arrives with its
@@ -42,12 +40,11 @@ function usePathname(): string {
  * Not in a build without the Malay pages (launch-switch.ts, `LanguageSwitch`), so nothing links
  * to them.
  */
-function Switch() {
+function Switch({ className }: { className: string }) {
 	const lang = useLang();
 	const { LANGUAGE_NAMES } = useWords(SITE_WORDS);
 	const pathname = usePathname();
 	const to = OTHER[lang];
-	const { name, short } = LANGUAGE_NAMES[to];
 	return (
 		<Link
 			href={twinHref(lang, pathname)}
@@ -72,15 +69,35 @@ function Switch() {
 				)
 			}
 			routerOptions={{ reloadDocument: true }}
-			// A 44px target on a phone, as Change display's icon button has. Text size as in #78 C.
-			className="min-h-11 items-center gap-1.5 px-2 text-small font-semibold max-[40.5rem]:min-w-11 max-[40.5rem]:justify-center"
+			// A 44px target, as Change display's button and the drawer's links are. Text size as in #78 C.
+			className={`min-h-11 items-center gap-1.5 text-small font-semibold ${className}`}
 		>
 			<Icon icon={Languages} />
-			<span className="max-[40.5rem]:sr-only">{name}</span>
-			<span className="min-[40.5rem]:hidden" aria-hidden="true">
-				{short}
-			</span>
+			{LANGUAGE_NAMES[to].name}
 		</Link>
+	);
+}
+
+/** In the header, laptop and wider: with room either side, as Change display's button has. */
+function HeaderSwitch() {
+	return <Switch className="px-2" />;
+}
+
+/**
+ * In the Menu drawer below laptop width (#122, #119 E): a heading ("Language", in the page's
+ * language), then the switch, its icon in line with the heading's start.
+ */
+function DrawerLanguage() {
+	const { NAV } = useWords(SITE_WORDS);
+	return (
+		<div className="flex flex-col">
+			{/* In the look of the Appearance and Motion labels below it (Field's Label), so the
+			    drawer's three settings have one heading style (PM122-4). */}
+			<h3 className="text-body font-medium text-content-primary">
+				{NAV.language}
+			</h3>
+			<Switch className="w-fit" />
+		</div>
 	);
 }
 
@@ -103,23 +120,31 @@ declare const __MALAY_PAGES__: boolean;
  * to them. Chosen here, not inside the switch, so such a build ships none of the switch's code.
  */
 export const LanguageSwitch: () => ReactNode = __MALAY_PAGES__
-	? Switch
+	? HeaderSwitch
+	: Nothing;
+
+/**
+ * The drawer's language entry, heading and switch, or nothing (not even the heading) in a build
+ * without the Malay pages, which ships none of its code.
+ */
+export const MenuLanguage: () => ReactNode = __MALAY_PAGES__
+	? DrawerLanguage
 	: Nothing;
 
 /** The end of a header with no other actions: the language switch, then Change display. */
 function SwitchAndDisplay() {
 	return (
 		<div className="flex items-center gap-1">
-			<Switch />
+			<HeaderSwitch />
 			<DisplaySettings />
 		</div>
 	);
 }
 
 /**
- * The end of a page's header (education, About, Your map, not-found): the language switch just
+ * The end of every page's header on laptop and wider (`SiteHeader`): the language switch just
  * before Change display, or Change display alone, as before #109, in a build without the Malay
- * pages, so its markup is the same as before.
+ * pages. Below that, both are in the Menu drawer (#122).
  */
 export const HeaderSettings: () => ReactNode = __MALAY_PAGES__
 	? SwitchAndDisplay

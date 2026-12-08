@@ -436,8 +436,9 @@ test.describe("targets and reflow (§8)", () => {
 });
 
 test.describe("Change display in the header (#22)", () => {
+	// From 1160px only: below that, the choices are in the Menu drawer (#122, site-menu.spec.ts).
 	for (const [width, height] of [
-		[320, 640],
+		[1160, 800],
 		[1280, 800],
 	])
 		test(`opens on screen with 44px targets, and its choices last a reload: ${width}×${height}`, async ({
@@ -445,17 +446,14 @@ test.describe("Change display in the header (#22)", () => {
 		}) => {
 			await open(page, { width, height, details: savedRecord() });
 			const button = page.getByRole("button", { name: "Change display" });
-			// The header's only stops: Edit details where the form can close (below 1160px), then this.
-			await expect(page.locator("header").getByRole("button")).toHaveText([
-				...(width < 1160 ? ["Edit details"] : []),
-				"Change display",
-			]);
-			// Icon only on a phone, so the header keeps its row; with its words from 600px.
+			// The header's only buttons: the navigation's dropdown (#121), then this, with its words.
+			await expect(
+				page.locator("header").getByRole("button").filter({ visible: true }),
+			).toHaveText(["How deductions work", "Change display"]);
 			const { width: buttonWidth } = (await button.boundingBox()) ?? {
 				width: 0,
 			};
-			if (width < 600) expect(buttonWidth).toBeLessThanOrEqual(44);
-			else expect(buttonWidth).toBeGreaterThan(44);
+			expect(buttonWidth).toBeGreaterThan(44);
 			await button.click();
 			const panel = page.getByRole("dialog", { name: "Display" });
 			await expect(panel).toBeVisible();
@@ -466,7 +464,8 @@ test.describe("Change display in the header (#22)", () => {
 				(await smallTargets(page)).filter((t) => t !== "Dismiss 1×1"),
 			).toEqual([]);
 			await pick(page, "Dark", "radio");
-			await pick(page, "Less motion", "radio");
+			// The panel has the compact choices, one short word each (#121).
+			await pick(page, "Less", "radio");
 			await page.keyboard.press("Escape");
 			await expect(panel).toBeHidden();
 			await expect(button).toBeFocused();
@@ -479,12 +478,11 @@ test.describe("Change display in the header (#22)", () => {
 			);
 		});
 
-	// With a breakdown on a phone, Edit details, the language switch (#109) and Change display
-	// share one row. From 360px the first and last used to sit beside the wordmark (PM22-1); with
-	// the switch the four need more than the column, so the actions wrap under the wordmark as
-	// they did at 320px. The allowance is bounded by width: it fails if they would fit.
+	// With a breakdown on a phone (#122): the wordmark, Edit details and Menu on one row; the
+	// language switch and Change display are in the Menu drawer. Every width from 320 to 1159px, in
+	// both languages, is in site-menu.spec.ts; these are the common phones.
 	for (const width of [360, 375, 414])
-		test(`with a breakdown, Edit details, the language switch and Change display share one row: ${width}px`, async ({
+		test(`with a breakdown, the wordmark, Edit details and Menu share one row: ${width}px`, async ({
 			page,
 		}) => {
 			await open(page, { width, height: 740, details: savedRecord() });
@@ -493,94 +491,22 @@ test.describe("Change display in the header (#22)", () => {
 				[
 					header.locator(":scope > div > :first-child"),
 					header.getByRole("button", { name: "Edit details" }),
-					header.locator("a[hreflang]"),
-					header.getByRole("button", { name: "Change display" }),
+					header.getByRole("button", { name: "Menu", exact: true }),
 				].map(async (l) => {
 					const b = await l.boundingBox();
 					if (!b) throw new Error("not shown");
 					return b;
 				}),
 			);
-			const middle = (b: { y: number; height: number }) =>
-				Math.round(b.y + b.height / 2);
-			const actions = boxes.slice(1).map(middle);
+			const middles = boxes.map((b) => Math.round(b.y + b.height / 2));
 			// Centred on one line, give or take a pixel.
-			expect(Math.max(...actions) - Math.min(...actions)).toBeLessThanOrEqual(
+			expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(
 				1,
 			);
-			const [wordmark, edit, , display] = boxes;
-			// Under the wordmark, only because the four, with their gaps, are wider than the column:
-			// if they ever fit, this fails, and the row should be checked again.
-			const column = await header.locator(":scope > div").evaluate((d) => {
-				const s = getComputedStyle(d);
-				return (
-					d.clientWidth -
-					Number.parseFloat(s.paddingLeft) -
-					Number.parseFloat(s.paddingRight)
-				);
-			});
-			const needed = wordmark.width + 12 + (display.x + display.width - edit.x);
-			expect(needed, `${width}px`).toBeGreaterThan(column);
-			expect(middle(wordmark)).toBeLessThan(actions[0]);
-		});
-	// From 600px Change display shows its words, and the language switch would need its full name
-	// beside Edit details: it shows "BM" or "EN" until the full name fits (40.5rem, PM109-1). Every
-	// width in the band, in both languages, not samples: the header stays one row.
-	for (const lang of ["en", "ms"] as const)
-		test(`with a breakdown, the header is one row at every width from 600 to 700px, the switch's full name from 648px: ${lang}`, async ({
-			page,
-		}) => {
-			await page.addInitScript(
-				([key, value]) => localStorage.setItem(key, value),
-				[SALARY_KEY, savedRecord()],
-			);
-			await page.setViewportSize({ width: 700, height: 800 });
-			await page.goto(lang === "en" ? "/salary" : "/ms/salary");
-			await page.locator("header a[hreflang]").waitFor();
-			const [full, short] =
-				lang === "en" ? ["Bahasa Melayu", "BM"] : ["English", "EN"];
-			const rows: string[] = [];
-			for (let width = 600; width <= 700; width++) {
-				await page.setViewportSize({ width, height: 800 });
-				const seen = await page.evaluate(() => {
-					const header = document.querySelector("header > div");
-					const parts = [
-						header?.firstElementChild,
-						...[...(header?.querySelectorAll("button") ?? [])],
-						header?.querySelector("a[hreflang]"),
-					];
-					const middles = parts.map((el) => {
-						const b = el?.getBoundingClientRect();
-						return b ? Math.round(b.y + b.height / 2) : Number.NaN;
-					});
-					const shown = [
-						...(header?.querySelectorAll("a[hreflang] span") ?? []),
-					]
-						.filter((s) => {
-							const b = s.getBoundingClientRect();
-							return b.width > 1 && b.height > 1;
-						})
-						.map((s) => s.textContent);
-					return {
-						count: parts.length,
-						spread: Math.max(...middles) - Math.min(...middles),
-						sideways:
-							document.documentElement.scrollWidth >
-							document.documentElement.clientWidth,
-						shown: shown.join("|"),
-					};
-				});
-				const label = width < 648 ? short : full;
-				// Wordmark, Edit details, Change display and the switch, centred on one line.
-				if (
-					seen.count !== 4 ||
-					!(seen.spread <= 1) ||
-					seen.sideways ||
-					seen.shown !== label
-				)
-					rows.push(`${width}px: ${JSON.stringify(seen)}, expected ${label}`);
-			}
-			expect(rows).toEqual([]);
+			await expect(header.locator("a[hreflang]")).toBeHidden();
+			await expect(
+				header.getByRole("button", { name: "Change display" }),
+			).toBeHidden();
 		});
 });
 
@@ -797,11 +723,11 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36) 
 					await atRest(page);
 					expect(await axeViolations(page), `${theme} ${year}`).toEqual([]);
 				}
-				// Appearance and Motion are only on the page while the header's panel is open (#22).
-				await page.getByRole("button", { name: "Change display" }).click();
-				await page.getByRole("dialog", { name: "Display" }).waitFor();
+				// Appearance and Motion are only on the page while the Menu drawer is open (#22, #122).
+				await page.getByRole("button", { name: "Menu", exact: true }).click();
+				await page.getByRole("dialog", { name: "Menu" }).waitFor();
 				await atRest(page);
-				expect(await axeViolations(page), `${theme} panel`).toEqual([]);
+				expect(await axeViolations(page), `${theme} drawer`).toEqual([]);
 				await context.close();
 			}
 		});
@@ -818,10 +744,10 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36) 
 				for (const key of ["Tab", "Shift+Tab"] as const) {
 					const { stops, problems } = await walk(page, key);
 					// The wordmark is no link. An education page: the year, the rules file, the source,
-					// the Salary link, the licence, five footer links and the header's Change display.
+					// the Salary link, the licence, five footer links and the header's Menu.
 					// /about has more: three sources, three in the text, five pages, the footer.
 					// The empty /salary: salary, age, four statuses, three sources, the footer.
-					// The empty /map: the back link, Add your salary, the footer and Change display.
+					// The empty /map: the back link, Add your salary, the footer and Menu.
 					expect(stops, key).toBeGreaterThanOrEqual(path === "/map" ? 8 : 11);
 					expect(problems, key).toEqual([]);
 				}

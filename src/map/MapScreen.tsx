@@ -45,9 +45,9 @@ import {
 } from "#/salary/storage";
 import { useErrorTiming, useSettled } from "#/salary/timing";
 import { SALARY_WORDS } from "#/salary/words";
-import { HeaderSettings } from "#/site/LanguageSwitch";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
+import { SiteHeader } from "#/site/SiteHeader";
 import { SITE_WORDS } from "#/site/words";
 import { MAP_WORDS } from "./words";
 
@@ -144,12 +144,7 @@ export function MapScreen() {
 	const year = new Date().getFullYear();
 	return (
 		<div className="flex min-h-full flex-col">
-			<header className="border-b border-line-neutral bg-surface-screen">
-				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
-					<Wordmark href={href("/")} />
-					<HeaderSettings />
-				</div>
-			</header>
+			<SiteHeader current="map" wordmark={<Wordmark href={href("/")} />} />
 			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6">
 				<div className="flex flex-col items-start gap-2">
 					<Link

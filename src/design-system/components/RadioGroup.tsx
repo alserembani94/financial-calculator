@@ -11,7 +11,7 @@ import { composeTailwindRenderProps, focusRing } from "../lib/styles";
 import { tv } from "../lib/tv";
 import { Description, FieldError, Label } from "./Field";
 
-type RadioVariant = "default" | "segmented";
+type RadioVariant = "default" | "segmented" | "compact";
 const VariantContext = createContext<RadioVariant>("default");
 
 const options = tv({
@@ -19,6 +19,8 @@ const options = tv({
 		variant: {
 			default: "flex flex-col",
 			segmented: "flex rounded-control bg-surface-neutral p-1",
+			compact:
+				"inline-flex w-fit max-w-full flex-wrap gap-0.5 rounded-control border border-line-neutral p-0.5",
 		},
 		stackWhenNarrow: { true: "" },
 	},
@@ -44,6 +46,13 @@ const radio = tv({
 				"data-hovered:text-content-primary",
 				"data-selected:bg-interactive-primary data-selected:text-on-interactive",
 				"data-disabled:text-content-tertiary data-disabled:data-selected:bg-content-tertiary data-disabled:data-selected:text-on-interactive",
+			],
+			compact: [
+				"inline-flex min-h-11 min-w-11 cursor-default items-center justify-center gap-1.5 rounded-chip px-2.5 text-small text-content-secondary [&_svg]:size-4",
+				"transition-colors duration-(--motion-hover) ease-standard",
+				"data-hovered:bg-surface-neutral data-hovered:text-content-primary",
+				"data-selected:bg-interactive-subtle data-selected:font-semibold data-selected:text-interactive-primary",
+				"data-disabled:text-content-tertiary data-disabled:data-selected:bg-surface-neutral data-disabled:data-selected:text-content-tertiary",
 			],
 		},
 	},
@@ -75,6 +84,10 @@ export interface RadioGroupProps extends RACRadioGroupProps {
 	/**
 	 * - `default`: a list of round radio buttons, one per row. For 2 to 6 options, or when options need a sentence each.
 	 * - `segmented`: a row of joined buttons, like a switch with more than two positions. For 2 to 4 short options (one or two words), such as a year or an appearance.
+	 * - `compact`: a small row of 2 to 4 options of an icon and one word each, inside a thin outline,
+	 *   with the chosen one tinted. For a settings panel or a drawer where a segmented row is too
+	 *   heavy (the appearance and motion choices' `size="compact"`). Each option is still a 44px
+	 *   target (spec #13 §8), as the header's panel and the phone's drawer need. Never stacks; it wraps onto a second line only when there's no room (large text). Keep the words short.
 	 * @default "default"
 	 */
 	variant?: RadioVariant;
@@ -99,7 +112,8 @@ export interface RadioGroupProps extends RACRadioGroupProps {
  * `Switch`).
  *
  * **Default variant:** `default` (a list). Use `segmented` for 2 to 4 short
- * options, with `stackWhenNarrow` when it may sit in a narrow column.
+ * options, with `stackWhenNarrow` when it may sit in a narrow column, and `compact` for icon-and-word
+ * options in a small panel.
  *
  * **Good:**
  * ```tsx
@@ -115,8 +129,10 @@ export interface RadioGroupProps extends RACRadioGroupProps {
  * ```
  *
  * **States** (per `Radio`):
- * - **Hovered** (`data-hovered`): list: the circle's edge darkens; segmented: the text darkens.
- * - **Selected** (`data-selected`): list: a filled circle with a dot; segmented: a sea-teal fill.
+ * - **Hovered** (`data-hovered`): list: the circle's edge darkens; segmented: the text darkens;
+ *   compact: a neutral fill.
+ * - **Selected** (`data-selected`): list: a filled circle with a dot; segmented: a sea-teal fill;
+ *   compact: a light sea-teal tint, sea-teal semibold text.
  * - **Keyboard focus** (`data-focus-visible`): a 2px ring around the circle or the segment. Arrow keys move between options.
  * - **Invalid** (`isInvalid`): list circles' edges turn `negative` and `errorMessage` shows below.
  * - **Disabled** (`isDisabled` on the group or one `Radio`): muted and not selectable.
@@ -138,7 +154,7 @@ export function RadioGroup({
 	return (
 		<RACRadioGroup
 			{...props}
-			orientation={variant === "segmented" ? "horizontal" : props.orientation}
+			orientation={variant === "default" ? props.orientation : "horizontal"}
 			className={composeTailwindRenderProps(
 				className,
 				stackWhenNarrow
@@ -172,11 +188,11 @@ export function Radio({ className, children, ...props }: RadioProps) {
 			{...props}
 			className={composeTailwindRenderProps(
 				className,
-				`${radio({ variant })} ${variant === "segmented" ? focusRing() : ""}`,
+				`${radio({ variant })} ${variant === "default" ? "" : focusRing()}`,
 			)}
 		>
 			{composeRenderProps(children, (children) =>
-				variant === "segmented" ? (
+				variant !== "default" ? (
 					children
 				) : (
 					<>

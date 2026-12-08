@@ -1,0 +1,740 @@
+// The header on laptop and wider (#121, #119 E): the site's navigation with the page shown marked,
+// Edit details (Add details until details are saved) on every page, the language link and Change
+// display, on one row from `lg` (72.5rem) up; below it, and with 200% text until 2320px, the phone
+// header (#122, site-menu.spec.ts). In a build with the Malay pages (playwright.config.ts); a build
+// without them has no language link (src/site/LanguageSwitch.off.test.tsx).
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { savedRecord } from "./map";
+import { forbidOffsite, SALARY_KEY, setTextSize, sideways } from "./page";
+
+/** Saved details, so Salary shows a breakdown (and, below lg, its form starts closed). */
+const seed = (page: Page) =>
+	page.addInitScript(
+		([key, value]) => {
+			if (!sessionStorage.getItem("seeded")) {
+				localStorage.setItem(key, value);
+				sessionStorage.setItem("seeded", "1");
+			}
+		},
+		[SALARY_KEY, savedRecord()],
+	);
+
+const header = (page: Page) => page.locator("header");
+const nav = (page: Page) =>
+	header(page).getByRole("navigation", { name: "Pages" });
+const deductions = (page: Page) =>
+	nav(page).getByRole("button", { name: "How deductions work" });
+const salaryField = (page: Page) =>
+	page.getByRole("textbox", { name: "Monthly salary" });
+
+/** Every page, English and Malay, and what its navigation marks. */
+const PAGES: { path: string; current: string | null; sub?: string }[] = [
+	{ path: "/salary", current: "Salary" },
+	{ path: "/map", current: "Your map" },
+	{ path: "/epf", current: null, sub: "EPF" },
+	{ path: "/socso", current: null, sub: "SOCSO" },
+	{ path: "/eis", current: null, sub: "EIS" },
+	{ path: "/pcb", current: null, sub: "PCB" },
+	{ path: "/about", current: "About" },
+	{ path: "/no-such-page", current: null },
+	{ path: "/ms/salary", current: "Salary" },
+	{ path: "/ms/map", current: "Your map" },
+	{ path: "/ms/epf", current: null, sub: "EPF" },
+	{ path: "/ms/about", current: "About" },
+	{ path: "/ms/no-such-page", current: null },
+];
+
+/** The header's items, left to right, as boxes: each must be shown. */
+async function headerItems(page: Page, path: string) {
+	const isSalary = /\/salary$/.test(path);
+	const items: [string, Locator][] = [
+		["wordmark", header(page).getByRole("link").first()],
+		["nav", nav(page)],
+		...(isSalary
+			? []
+			: [
+					[
+						"edit",
+						header(page).getByRole("link", {
+							name: /^(Edit details|Add details)$/,
+						}),
+					] as [string, Locator],
+				]),
+		["language", header(page).locator("a[hreflang]")],
+		["display", header(page).getByRole("button", { name: "Change display" })],
+	];
+	return Promise.all(
+		items.map(async ([name, l]) => {
+			const b = await l.boundingBox();
+			if (!b) throw new Error(`${path}: ${name} isn't shown`);
+			return { name, ...b };
+		}),
+	);
+}
+
+/** One row: every item's middle within 1px of the wordmark's, left to right with no overlap. */
+async function expectOneRow(page: Page, path: string, key: string) {
+	const boxes = await headerItems(page, path);
+	const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
+	for (const b of boxes)
+		expect(
+			Math.abs(middle(b) - middle(boxes[0])),
+			`${key} ${b.name}`,
+		).toBeLessThanOrEqual(1);
+	for (let i = 1; i < boxes.length; i++)
+		expect(
+			boxes[i].x,
+			`${key} ${boxes[i].name} after ${boxes[i - 1].name}`,
+		).toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].width);
+	expect(await sideways(page), key).toBe(0);
+}
+
+test.describe("one row on laptop and wider", () => {
+	for (const { path } of PAGES)
+		test(`${path}: nav, Edit details, language and Change display, 1160px to 2560px`, async ({
+			page,
+		}) => {
+			const offsite = forbidOffsite(page);
+			await seed(page);
+			for (const width of [1160, 1280, 1366, 1440, 1920, 2560]) {
+				await page.setViewportSize({ width, height: 800 });
+				await page.goto(path);
+				await expectOneRow(page, path, `${width}px`);
+			}
+			expect(offsite).toEqual([]);
+		});
+
+	test("/ms/epf at 1160px, with longer words: still one row", async ({
+		page,
+	}) => {
+		await seed(page);
+		await page.setViewportSize({ width: 1160, height: 800 });
+		await page.goto("/ms/epf");
+		// Until #110 the Malay pages show the English stubs: this stands in the prototype's Malay
+		// ("Cara potongan dikira", "Tukar paparan"), which is about as long.
+		await page.evaluate(() => {
+			for (const el of document.querySelectorAll(
+				"header nav a, header nav button",
+			)) {
+				const words = el.firstChild;
+				if (words) words.textContent = `${words.textContent} xxxx`;
+			}
+		});
+		await expectOneRow(page, "/ms/epf", "1160px, longer words");
+	});
+});
+
+/**
+ * The laptop header's items as #121 (eaa9ce4) spaced them, with saved details (CR122-3): each shown
+ * link and button left to right, and the space before it in px as the classes give it, or null
+ * where the row's free space goes (the navigation's me-auto). The wordmark's space is from the
+ * row's content edge. #122 rebuilt the header's end for phones; from lg the spacing must be #121's.
+ * Spaces, not positions: text renders a little wider or narrower on another machine, and that
+ * moves every item after it without the header's design changing.
+ */
+const LAPTOP_ROW: Record<string, [string, number | null][]> = {
+	"/salary": [
+		["petawang", 0],
+		// The row's gap-x-3 on Salary, and the navigation's ms-6.
+		["Salary", 12 + 24],
+		// The navigation's gap-1.
+		["Your map", 4],
+		["How deductions work", 4],
+		["About", 4],
+		["Bahasa Melayu", null],
+		// gap-2, as Salary's own row had them before #122.
+		["Change display", 8],
+	],
+	"/epf": [
+		["petawang", 0],
+		// The row's gap-x-4, and the navigation's ms-6.
+		["Salary", 16 + 24],
+		["Your map", 4],
+		["How deductions work", 4],
+		["About", 4],
+		["Edit details", null],
+		// gap-4, and Edit details' me-1.
+		["Bahasa Melayu", 16 + 4],
+		// HeaderSettings' gap-1.
+		["Change display", 4],
+	],
+};
+
+test.describe("the laptop header as #121 placed it (CR122-3)", () => {
+	for (const width of [1160, 1440])
+		for (const [path, expected] of Object.entries(LAPTOP_ROW))
+			test(`${width} ${path}: #121's spacing, every item 44px tall on one row, in a 69px header`, async ({
+				page,
+			}) => {
+				await seed(page);
+				await page.emulateMedia({ reducedMotion: "reduce" });
+				await page.setViewportSize({ width, height: 800 });
+				await page.goto(path);
+				await nav(page).waitFor();
+				await page.evaluate(() => document.fonts.ready);
+				const { row, boxes } = await page.evaluate(() => {
+					const el = document.querySelector("header > div") as HTMLElement;
+					const r = el.getBoundingClientRect();
+					const style = getComputedStyle(el);
+					const words = document.createRange();
+					return {
+						row: {
+							left: r.left + Number.parseFloat(style.paddingLeft),
+							right: r.right - Number.parseFloat(style.paddingRight),
+						},
+						boxes: [...el.querySelectorAll("a, button")]
+							.map((e) => ({ e, r: e.getBoundingClientRect() }))
+							.filter(({ r }) => r.width > 0)
+							.map(({ e, r }) => {
+								words.selectNodeContents(e);
+								return {
+									text: e.textContent ?? "",
+									x: r.x,
+									y: r.y,
+									width: r.width,
+									height: r.height,
+									// The words' own width, so the item's padding is what's left.
+									words: words.getBoundingClientRect().width,
+								};
+							}),
+					};
+				});
+				const key = `${width} ${path}`;
+				// Each item's words (a button's may also hold words for screen readers only).
+				expect(boxes).toHaveLength(expected.length);
+				let end = row.left;
+				boxes.forEach((b, i) => {
+					const [name, space] = expected[i];
+					expect(b.text, key).toContain(name);
+					if (space === null)
+						expect(b.x - end, `${key} space before ${name}`).toBeGreaterThan(0);
+					else
+						expect(
+							Math.abs(b.x - end - space),
+							`${key} space before ${name}: ${b.x - end}, not ${space}`,
+						).toBeLessThanOrEqual(1);
+					expect(b.y, `${key} ${name} y`).toBe(12);
+					expect(b.height, `${key} ${name} height`).toBe(44);
+					end = b.x + b.width;
+				});
+				// The last item ends at the row's content edge.
+				expect(Math.abs(row.right - end), `${key} end`).toBeLessThanOrEqual(1);
+				// Edit details' lg:px-4: 16px each side of its words, and its 1px border, as #121 had it.
+				const edit = boxes.find((b) => b.text === "Edit details");
+				if (edit)
+					expect(
+						Math.abs(edit.width - edit.words - 2 * (16 + 1)),
+						`${key} Edit details' padding: ${edit.width - edit.words}`,
+					).toBeLessThanOrEqual(1);
+				expect((await header(page).boundingBox())?.height).toBe(69);
+			});
+});
+
+test.describe("below lg, and with 200% text", () => {
+	for (const path of ["/salary", "/epf", "/ms/map", "/no-such-page"])
+		test(`${path}: the phone header at 1159px (#122)`, async ({ page }) => {
+			await seed(page);
+			await page.setViewportSize({ width: 1159, height: 800 });
+			await page.goto(path);
+			await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(
+				0,
+			);
+			await expect(nav(page)).toBeHidden();
+			// Edit details (Salary's own button there, a link elsewhere) and Menu; the language link
+			// and Change display are in the drawer.
+			await expect(
+				header(page).getByRole(/\/salary$/.test(path) ? "button" : "link", {
+					name: "Edit details",
+				}),
+			).toBeVisible();
+			await expect(
+				header(page).getByRole("button", { name: "Menu", exact: true }),
+			).toBeVisible();
+			await expect(
+				header(page).getByRole("button", { name: "Change display" }),
+			).toBeHidden();
+			await expect(header(page).locator("a[hreflang]")).toBeHidden();
+		});
+
+	for (const path of ["/salary", "/epf", "/ms/about"])
+		test(`${path}, 200% text: the phone header up to 2319px, one row from 2320px`, async ({
+			page,
+		}) => {
+			await seed(page);
+			await setTextSize(page, 200);
+			for (const width of [1280, 1920, 2319]) {
+				await page.setViewportSize({ width, height: 900 });
+				await page.goto(path);
+				await expect(nav(page), `${width}px`).toBeHidden();
+				expect(await sideways(page), `${width}px`).toBe(0);
+			}
+			for (const width of [2320, 2560]) {
+				await page.setViewportSize({ width, height: 900 });
+				await page.goto(path);
+				await expectOneRow(page, path, `200% ${width}px`);
+			}
+		});
+});
+
+test.describe("the page shown is marked", () => {
+	for (const { path, current, sub } of PAGES)
+		test(`${path}: ${current ?? sub ?? "nothing"}, to the eye and for screen readers`, async ({
+			page,
+		}) => {
+			await seed(page);
+			await page.setViewportSize({ width: 1280, height: 800 });
+			await page.goto(path);
+			const marked = nav(page).locator("[aria-current]");
+			if (current) {
+				await expect(marked).toHaveCount(1);
+				await expect(marked).toHaveAttribute("aria-current", "page");
+				await expect(marked).toHaveText(current);
+				// Underlined, and in the colour of action; the others aren't.
+				await expect(marked).toHaveCSS("text-decoration-line", "underline");
+				const other = nav(page).getByRole("link").filter({
+					hasNotText: current,
+				});
+				for (const link of await other.all())
+					await expect(link).toHaveCSS("text-decoration-line", "none");
+				expect(
+					await marked.evaluate((a) => getComputedStyle(a).color),
+				).not.toBe(
+					await other.first().evaluate((a) => getComputedStyle(a).color),
+				);
+			} else await expect(marked).toHaveCount(0);
+			const trigger = deductions(page);
+			if (sub) {
+				await expect(trigger).toHaveCSS("text-decoration-line", "underline");
+				await expect(trigger).toHaveAccessibleDescription(
+					"This page is in this list",
+				);
+				await trigger.click();
+				const item = page.getByRole("menuitem", { name: `${sub} (this page)` });
+				await expect(item).toBeVisible();
+				await expect(page.locator("[role=menuitem][data-current]")).toHaveCount(
+					1,
+				);
+			} else {
+				await expect(trigger).toHaveCSS("text-decoration-line", "none");
+				await expect(trigger).not.toHaveAttribute("aria-describedby");
+			}
+		});
+});
+
+/** The element with focus, as its role and name, or its href. */
+const focused = (page: Page) =>
+	page.evaluate(() => {
+		const el = document.activeElement as HTMLElement | null;
+		if (!el || el === document.body) return "(body)";
+		const name = el.getAttribute("aria-label") ?? el.innerText.trim();
+		return `${el.getAttribute("role") ?? el.tagName.toLowerCase()}: ${name}`;
+	});
+
+test.describe("with the keyboard", () => {
+	test("Tab goes through the header in order, and the dropdown opens, moves and follows", async ({
+		page,
+	}) => {
+		await seed(page);
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("/map");
+		await page.locator("body").focus();
+		const stops: string[] = [];
+		for (let i = 0; i < 8; i++) {
+			await page.keyboard.press("Tab");
+			stops.push(await focused(page));
+		}
+		expect(stops).toEqual([
+			"a: petawang",
+			"a: Salary",
+			"a: Your map",
+			"button: How deductions work",
+			"a: About",
+			"a: Edit details",
+			"a: Bahasa Melayu",
+			"button: Change display",
+		]);
+		// Back to the dropdown: Enter opens it on its first page, the arrows move, Escape closes it
+		// and gives focus back.
+		for (let i = 0; i < 4; i++) await page.keyboard.press("Shift+Tab");
+		expect(await focused(page)).toBe("button: How deductions work");
+		await page.keyboard.press("Enter");
+		const menu = page.getByRole("menu", { name: "How deductions work" });
+		await expect(menu).toBeVisible();
+		await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
+		await page.keyboard.press("ArrowDown");
+		await expect(page.getByRole("menuitem", { name: "SOCSO" })).toBeFocused();
+		await page.keyboard.press("Escape");
+		await expect(menu).toBeHidden();
+		await expect(deductions(page)).toBeFocused();
+		// ArrowDown opens it too; typing a name jumps there; Enter follows it.
+		await page.keyboard.press("ArrowDown");
+		await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
+		await page.keyboard.type("P");
+		await expect(page.getByRole("menuitem", { name: "PCB" })).toBeFocused();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/pcb$/);
+		await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+		await expect(
+			nav(page).getByRole("button", { name: "How deductions work" }),
+		).toHaveAccessibleDescription("This page is in this list");
+	});
+
+	// The menu button pattern (WAI-ARIA APG; QA121-1): Tab and Shift+Tab leave the open list,
+	// closing it, and move on from its trigger as if it had been closed.
+	for (const [key, to] of [
+		["Tab", "a: About"],
+		["Shift+Tab", "a: Your map"],
+	] as const)
+		test(`${key} in the open dropdown closes it and moves on from the trigger`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width: 1280, height: 800 });
+			await page.goto("/map");
+			await deductions(page).focus();
+			await page.keyboard.press("Enter");
+			const menu = page.getByRole("menu", { name: "How deductions work" });
+			await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
+			await page.keyboard.press("ArrowDown");
+			await expect(page.getByRole("menuitem", { name: "SOCSO" })).toBeFocused();
+			await page.keyboard.press(key);
+			await expect(menu).toBeHidden();
+			await expect(deductions(page)).toHaveAttribute("aria-expanded", "false");
+			expect(await focused(page)).toBe(to);
+			// And it stays there once the list has gone.
+			await page.waitForTimeout(500);
+			expect(await focused(page)).toBe(to);
+			await expect(page).toHaveURL(/\/map$/);
+		});
+
+	// RE121-1: the list stays modal, so the page behind it is inert while it's open, and a click
+	// anywhere outside it closes it and gives focus back to the trigger.
+	const isInert = (page: Page) =>
+		page.locator("main").evaluate((el) => el.closest("[inert]") !== null);
+	const outside: [string, (page: Page) => Promise<{ x: number; y: number }>][] =
+		[
+			// Blank page to the right of the h1, well clear of the list (left, under the trigger).
+			[
+				"blank space",
+				async (page) => {
+					const b = await page.getByRole("heading", { level: 1 }).boundingBox();
+					if (!b) throw new Error("no h1");
+					return { x: 1260, y: b.y + b.height / 2 };
+				},
+			],
+			[
+				"the h1",
+				async (page) => {
+					const b = await page.getByRole("heading", { level: 1 }).boundingBox();
+					if (!b) throw new Error("no h1");
+					return { x: b.x + 4, y: b.y + b.height / 2 };
+				},
+			],
+		];
+	for (const [where, point] of outside)
+		test(`a click on ${where} closes the open dropdown and gives focus back to it`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width: 1280, height: 800 });
+			await page.goto("/map");
+			const at = await point(page);
+			await deductions(page).focus();
+			await page.keyboard.press("Enter");
+			const menu = page.getByRole("menu", { name: "How deductions work" });
+			await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
+			// Not on the list itself.
+			const box = await menu.boundingBox();
+			if (!box) throw new Error("no menu");
+			expect(
+				at.x >= box.x &&
+					at.x <= box.x + box.width &&
+					at.y >= box.y &&
+					at.y <= box.y + box.height,
+			).toBe(false);
+			expect(await isInert(page)).toBe(true);
+			await page.mouse.click(at.x, at.y);
+			await expect(menu).toBeHidden();
+			await expect(deductions(page)).toBeFocused();
+			await expect(deductions(page)).toHaveAttribute("aria-expanded", "false");
+			expect(await isInert(page)).toBe(false);
+			await expect(page).toHaveURL(/\/map$/);
+		});
+
+	test("while the dropdown is open the page is inert, and Escape and typing still work", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("/map");
+		expect(await isInert(page)).toBe(false);
+		await deductions(page).click();
+		const menu = page.getByRole("menu", { name: "How deductions work" });
+		await expect(menu).toBeVisible();
+		expect(await isInert(page)).toBe(true);
+		await page.keyboard.type("so");
+		await expect(page.getByRole("menuitem", { name: "SOCSO" })).toBeFocused();
+		await page.keyboard.press("Escape");
+		await expect(menu).toBeHidden();
+		await expect(deductions(page)).toBeFocused();
+		expect(await isInert(page)).toBe(false);
+	});
+
+	test("on a Malay page, the dropdown's pages are the Malay ones", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("/ms/about");
+		await deductions(page).focus();
+		await page.keyboard.press("Enter");
+		await page.keyboard.press("ArrowUp");
+		await expect(page.getByRole("menuitem", { name: "PCB" })).toBeFocused();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/ms\/pcb$/);
+	});
+});
+
+test.describe("Edit details off Salary", () => {
+	for (const [from, to] of [
+		["/epf", "/salary"],
+		["/map", "/salary"],
+		["/about", "/salary"],
+		["/ms/pcb", "/ms/salary"],
+		["/ms/map", "/ms/salary"],
+	] as const)
+		test(`${from}: lands on ${to} with the form open and focus in it`, async ({
+			page,
+		}) => {
+			await seed(page);
+			await page.setViewportSize({ width: 1280, height: 800 });
+			await page.goto(from);
+			const edit = header(page).getByRole("link", { name: "Edit details" });
+			await edit.focus();
+			await page.keyboard.press("Enter");
+			// #edit opens the form, then goes from the address in place (CR121-2).
+			await expect(salaryField(page)).toBeFocused();
+			await expect(page).toHaveURL(new RegExp(`${to}$`));
+			await expect(salaryField(page)).toBeInViewport();
+			// It stays: the heading focus that follows a navigation (#44) leaves it.
+			await page.waitForTimeout(300);
+			await expect(salaryField(page)).toBeFocused();
+		});
+
+	test("the not-found page's Edit details loads Salary as a whole page, with the form focused", async ({
+		page,
+	}) => {
+		await seed(page);
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("/ms/no-such-page");
+		await page.evaluate(() => {
+			(window as unknown as { loadMark: boolean }).loadMark = true;
+		});
+		await header(page).getByRole("link", { name: "Edit details" }).click();
+		await expect(salaryField(page)).toBeFocused();
+		await expect(page).toHaveURL(/\/ms\/salary$/);
+		expect(
+			await page.evaluate(
+				() => (window as unknown as { loadMark?: boolean }).loadMark,
+			),
+		).toBeUndefined();
+	});
+
+	test("a direct visit to /salary#edit below lg, on a return visit: the form open and focused", async ({
+		page,
+	}) => {
+		await seed(page);
+		await page.setViewportSize({ width: 375, height: 740 });
+		await page.goto("/salary#edit");
+		await expect(salaryField(page)).toBeFocused();
+		await expect(page).toHaveURL(/\/salary$/);
+	});
+
+	// CR121-2: #edit is read once, then replaced, so Back and reload don't ask for the form again.
+	test("Back returns to the page before with its heading focused, and a reload of Salary keeps the form closed", async ({
+		page,
+	}) => {
+		await seed(page);
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("/about");
+		await page.goto("/epf");
+		await header(page).getByRole("link", { name: "Edit details" }).click();
+		await expect(salaryField(page)).toBeFocused();
+		await expect(page).toHaveURL(/\/salary$/);
+		await page.goBack();
+		await expect(page).toHaveURL(/\/epf$/);
+		await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+		await expect(salaryField(page)).toHaveCount(0);
+		// One entry for Salary, not two: Back again leaves /epf for /about.
+		await page.goForward();
+		await expect(page).toHaveURL(/\/salary$/);
+		await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+		await page.goBack();
+		await page.goBack();
+		await expect(page).toHaveURL(/\/about$/);
+		// Below lg a return visit's form starts closed: neither Forward nor a reload reopens it.
+		await page.setViewportSize({ width: 375, height: 740 });
+		await page.goForward();
+		await page.goForward();
+		await expect(page).toHaveURL(/\/salary$/);
+		await page.reload();
+		await expect(
+			page.getByRole("heading", { name: "Take-home a month", level: 2 }),
+		).toBeVisible();
+		await expect(salaryField(page)).toHaveCount(0);
+	});
+});
+
+// Atif's choice (#121): off Salary the link is always there. It reads Add details until
+// complete details are saved on this device, then Edit details; both go to Salary's form.
+test.describe("Add details, then Edit details", () => {
+	for (const path of ["/map", "/epf", "/ms/about", "/no-such-page"])
+		test(`${path}: Add details with nothing saved, and still one row`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width: 1160, height: 800 });
+			await page.goto(path);
+			await expectOneRow(page, path, "1160px, nothing saved");
+			await page.setViewportSize({ width: 1280, height: 800 });
+			await page.goto(path);
+			await expect(nav(page)).toBeVisible();
+			const prefix = path.startsWith("/ms") ? "/ms" : "";
+			await expect(
+				header(page).getByRole("link", { name: "Add details" }),
+			).toHaveAttribute("href", `${prefix}/salary#edit`);
+			await expect(
+				header(page).getByRole("link", { name: "Edit details" }),
+			).toHaveCount(0);
+			expect(await sideways(page)).toBe(0);
+			await expectOneRow(page, path, "with nothing saved");
+		});
+
+	test("Add details goes to Salary's form; saved, Edit details on the next page, in-app", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("/map");
+		await expect(
+			header(page).getByRole("link", { name: "Edit details" }),
+		).toHaveCount(0);
+		await header(page).getByRole("link", { name: "Add details" }).click();
+		await expect(page).toHaveURL(/\/salary$/);
+		await expect(salaryField(page)).toBeFocused();
+		await salaryField(page).fill("5000");
+		await page.getByRole("textbox", { name: "Age" }).fill("30");
+		await expect(
+			page.getByRole("heading", { name: "Take-home a month", level: 2 }),
+		).toBeVisible();
+		await expect
+			.poll(() => page.evaluate((k) => localStorage.getItem(k), SALARY_KEY))
+			.toContain("500000");
+		await page.evaluate(() => {
+			(window as unknown as { loadMark: boolean }).loadMark = true;
+		});
+		await nav(page).getByRole("link", { name: "Your map" }).click();
+		await expect(page).toHaveURL(/\/map$/);
+		await expect(
+			header(page).getByRole("link", { name: "Edit details" }),
+		).toBeVisible();
+		await expect(
+			header(page).getByRole("link", { name: "Add details" }),
+		).toHaveCount(0);
+		expect(
+			await page.evaluate(
+				() => (window as unknown as { loadMark?: boolean }).loadMark,
+			),
+		).toBe(true);
+		await expectOneRow(page, "/map", "after saving");
+	});
+});
+
+test.describe("Change display on laptop and wider", () => {
+	test("its panel holds the compact choices, inside the window", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("/epf");
+		await header(page).getByRole("button", { name: "Change display" }).click();
+		const panel = page.getByRole("dialog", { name: "Display" });
+		for (const name of ["Device", "Light", "Dark", "Less", "Full"])
+			await expect(panel.getByRole("radio", { name }).first()).toBeAttached();
+		const box = await panel.boundingBox();
+		expect(box && box.x + box.width).toBeLessThanOrEqual(1280);
+		// Each choice on one row.
+		for (const group of await panel.getByRole("radiogroup").all()) {
+			const labels = await group.locator("label").all();
+			const ys = await Promise.all(
+				labels.map(async (l) => (await l.boundingBox())?.y),
+			);
+			expect(new Set(ys).size).toBe(1);
+		}
+		await panel.getByText("Dark", { exact: true }).click();
+		await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+	});
+});
+
+const AXE = readFileSync(
+	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
+	"utf8",
+);
+
+const axeViolations = (page: Page) =>
+	page.evaluate(async () => {
+		const result = await (
+			window as unknown as {
+				axe: {
+					run: (options: object) => Promise<{
+						violations: { id: string; nodes: unknown[] }[];
+					}>;
+				};
+			}
+		).axe.run({
+			runOnly: {
+				type: "tag",
+				values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+			},
+		});
+		return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
+	});
+
+test.describe("axe at 1280px", () => {
+	for (const path of ["/salary", "/map", "/epf", "/about", "/ms/no-such-page"])
+		test(`${path}: nothing, in light and dark, with the dropdown and Change display open`, async ({
+			browser,
+		}) => {
+			for (const theme of ["light", "dark"] as const) {
+				// axe is injected as a script, which the policy blocks: this context bypasses it.
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.addInitScript(
+					([key, value, theme]) => {
+						localStorage.setItem(key, value);
+						localStorage.setItem("petawang-theme", theme);
+					},
+					[SALARY_KEY, savedRecord(), theme],
+				);
+				await page.setViewportSize({ width: 1280, height: 800 });
+				await page.goto(path);
+				await page.addScriptTag({ content: AXE });
+				const atRest = () =>
+					page.waitForFunction(() =>
+						document.getAnimations().every((a) => a.playState !== "running"),
+					);
+				await atRest();
+				expect(await axeViolations(page), `${theme} closed`).toEqual([]);
+				await deductions(page).click();
+				await page.getByRole("menu").waitFor();
+				await page.mouse.move(0, 0);
+				await atRest();
+				expect(await axeViolations(page), `${theme} dropdown`).toEqual([]);
+				await page.keyboard.press("Escape");
+				await header(page)
+					.getByRole("button", { name: "Change display" })
+					.click();
+				await page.getByRole("dialog", { name: "Display" }).waitFor();
+				await atRest();
+				expect(await axeViolations(page), `${theme} display`).toEqual([]);
+				await context.close();
+			}
+		});
+});

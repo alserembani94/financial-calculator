@@ -14,9 +14,12 @@ function andList(items: readonly ReactNode[]): ReactNode[] {
 	);
 }
 
-/** The footer's words. Each link names its scheme as the Salary screen's rows do. */
+/**
+ * The footer's words. Each link names its scheme as the Salary screen's rows do. Its line has the
+ * header's words for the same pages (`NAV.deductions`, #122).
+ */
 export const FOOTER = {
-	nav: "How each deduction works",
+	nav: "How deductions work",
 	links: {
 		epf: "EPF",
 		socso: "SOCSO",
@@ -24,12 +27,12 @@ export const FOOTER = {
 		pcb: "PCB",
 	} satisfies Record<SchemeId, string>,
 	/**
-	 * The line linking each scheme's page, as words and the links in their places: "How each
-	 * deduction works: EPF, SOCSO, EIS and PCB." `links` come in the footer's scheme order.
+	 * The line linking each scheme's page, as words and the links in their places: "How
+	 * deductions work: EPF, SOCSO, EIS and PCB." `links` come in the footer's scheme order.
 	 * Typed, not generic, so every language's line has the same type (`Words`, CR106-1).
 	 */
 	line: (links: readonly ReactNode[]): ReactNode[] => [
-		"How each deduction works: ",
+		"How deductions work: ",
 		...andList(links),
 		".",
 	],
@@ -55,6 +58,58 @@ export const DISPLAY = {
 		reduced: "Less motion",
 		full: "Full motion",
 	},
+	/**
+	 * The same choices in the compact switchers on laptop and wider (#121): one short word each,
+	 * after an icon. The word is the option's whole name, read after the group's ("Motion").
+	 */
+	short: {
+		themes: { device: "Device", light: "Light", dark: "Dark" },
+		motions: { device: "Device", reduced: "Less", full: "Full" },
+	},
+} as const;
+
+/**
+ * The header's navigation (#119 E): on laptop and wider the main pages, the deduction pages in a
+ * "How deductions work" dropdown, and Edit details (or Add details) off the Salary page
+ * (#121); below that, the same link and a Menu button opening a drawer with the same pages, the
+ * language link and the display choices (#122).
+ */
+export const NAV = {
+	/** The navigation landmark's name for screen readers, in the header and in the drawer. */
+	name: "Pages",
+	/** The icon-only button that opens the drawer (its name for screen readers), and the drawer's title. */
+	menu: "Menu",
+	salary: "Salary",
+	map: "Your map",
+	about: "About",
+	/** The dropdown's button, which also names its list, and the drawer's heading over the same pages. */
+	deductions: "How deductions work",
+	/**
+	 * One line under each page's name: what it shows or explains. The main pages' lines are under
+	 * their names in the drawer; the deduction pages' in the dropdown.
+	 */
+	lines: {
+		salary: "Your take-home pay, line by line",
+		map: "Your EPF savings by 60",
+		about: "How Petawang works things out",
+		epf: "Retirement savings: your share and your employer's",
+		socso: "Cover for injury at work and for disability",
+		eis: "Cover if you lose your job",
+		pcb: "Income tax taken from each month's pay",
+	} satisfies Record<"salary" | "map" | "about" | SchemeId, string>,
+	/** The drawer's heading over the language link (#109), in a build with the Malay pages. */
+	language: "Language",
+	/** Read after the current page's name in the dropdown: "EPF (this page)". */
+	thisPage: "(this page)",
+	/** Read after the dropdown's button while the page shown is one of its pages. */
+	hasThisPage: "This page is in this list",
+	/**
+	 * Off the Salary page, once complete details are saved on this device: goes to Salary with the
+	 * details form open. Salary's own button's words.
+	 */
+	edit: "Edit details",
+	/** Off the Salary page, until complete details are saved on this device: goes to the same form. */
+	add: "Add details",
 } as const;
 
 /**
@@ -131,12 +186,12 @@ export const HOME = {
 /**
  * Each language's name, written in that language, for the language switch (#78, #109): "Bahasa
  * Melayu" on an English page, "English" on a Malay one, so someone who can't read the page's
- * language can still find their own. `short` is what a phone shows; the name stays the link's
- * name for screen readers. These are names, not translations: the Malay module has the same.
+ * language can still find their own. These are names, not translations: the Malay module has the
+ * same. (Phones showed a short "BM" or "EN" until the switch moved into their drawer, #122.)
  */
 export const LANGUAGE_NAMES = {
-	en: { name: "English", short: "EN" },
-	ms: { name: "Bahasa Melayu", short: "BM" },
+	en: { name: "English" },
+	ms: { name: "Bahasa Melayu" },
 } as const;
 
 /**

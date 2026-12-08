@@ -31,16 +31,18 @@ export const PREFIX: Record<Lang, string> = { en: "", ms: "/ms" };
  * their Salary page. Files that stay English (`/rules.json`, `/llms.txt`) aren't pages: link them
  * as they are.
  *
- * Throws on a path that isn't a site address (no leading `/`, or `//` to another host) or is
- * already under a language prefix, rather than writing an address that leads nowhere.
+ * Throws on a path that isn't a site address (no leading `/`, or `//` or `/\` to another host, as
+ * browsers read a backslash as a slash) or is already under a language prefix, rather than
+ * writing an address that leads nowhere.
  */
-export function pageHref(lang: Lang, path: string): string {
-	if (!path.startsWith("/") || path.startsWith("//"))
+export function pageHref(lang: Lang, path: string): `/${string}` {
+	if (!path.startsWith("/") || /^\/[/\\]/.test(path))
 		throw new Error(`pageHref: not a site address: ${path}`);
 	if (/^\/ms(?:[/?#]|$)/.test(path))
 		throw new Error(`pageHref: already in a language: ${path}`);
 	const prefix = PREFIX[lang];
-	return path === "/" && prefix ? prefix : `${prefix}${path}`;
+	// Starts with "/" either way: the path does, checked above, and a prefix does.
+	return (path === "/" && prefix ? prefix : `${prefix}${path}`) as `/${string}`;
 }
 
 /**
