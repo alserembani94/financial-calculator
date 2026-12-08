@@ -1,5 +1,5 @@
 import { Link, Wordmark } from "#/design-system";
-import { HeaderSettings } from "#/site/LanguageSwitch";
+import { PrototypeHeaderEnd as HeaderSettings } from "#/site/prototype-119/HeaderMenu";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 

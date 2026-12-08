@@ -9,6 +9,7 @@ import { RouterProvider } from "react-aria-components";
 import { NotFoundScreen } from "#/not-found/NotFoundScreen";
 import { titleFor } from "#/seo/titles";
 import { PageLanguage } from "#/site/page-language";
+import { PrototypeSwitcher } from "#/site/prototype-119/PrototypeSwitcher";
 import { useHeadingFocus } from "#/site/useHeadingFocus";
 
 import "../fonts";
@@ -76,6 +77,8 @@ function RootComponent() {
 					<Outlet />
 				</PageLanguage>
 			</RouterProvider>
+			{/* PROTOTYPE #119: the header variant switcher, development only. */}
+			{import.meta.env.DEV ? <PrototypeSwitcher /> : null}
 			{Devtools ? (
 				<Suspense>
 					<Devtools />

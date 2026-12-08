@@ -4,7 +4,7 @@ import { InlineAlert, Link, SourceNote, Wordmark } from "#/design-system";
 import { EDUCATION_WORDS } from "#/education/words";
 import { SALARY_WORDS } from "#/salary/words";
 import { LICENSE, PAGES, SCHEMES } from "#/seo/pages";
-import { HeaderSettings } from "#/site/LanguageSwitch";
+import { PrototypeHeaderEnd as HeaderSettings } from "#/site/prototype-119/HeaderMenu";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SITE_WORDS } from "#/site/words";

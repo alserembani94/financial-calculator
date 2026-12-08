@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LATEST_YEAR } from "#/breakdown";
 import {
-	Button,
 	Card,
 	isMotionReduced,
 	MapSketch,
@@ -9,9 +8,8 @@ import {
 	Wordmark,
 } from "#/design-system";
 import { useMediaQuery } from "#/design-system/lib/useMediaQuery";
-import { DisplaySettings } from "#/site/DisplaySettings";
-import { LanguageSwitch } from "#/site/LanguageSwitch";
 import { usePageHref, useWords } from "#/site/page-language";
+import { PrototypeHeaderEnd } from "#/site/prototype-119/HeaderMenu";
 import { SiteFooter } from "#/site/SiteFooter";
 import { BREAKDOWN_ID, BreakdownView } from "./BreakdownView";
 import { DetailsCard, FIELD_ID } from "./DetailsCard";
@@ -82,7 +80,7 @@ function watchFits(card: HTMLElement, onChange: (fits: boolean) => void) {
  * this device. No Calculate button: it follows the fields.
  */
 export function SalaryScreen() {
-	const { DETAILS, EMPTY, outOfDate, SCREEN, summary } = useWords(SALARY_WORDS);
+	const { EMPTY, outOfDate, SCREEN, summary } = useWords(SALARY_WORDS);
 	const href = usePageHref();
 	const s = useSalary();
 	const wide = useMediaQuery(WIDE);
@@ -144,6 +142,21 @@ export function SalaryScreen() {
 		setFocusTarget({ id: FIELD_ID.salary, preventScroll: true });
 	};
 
+	// PROTOTYPE #119: another page's Edit details links to /salary#edit, which opens the form here.
+	useEffect(() => {
+		if (window.location.hash !== "#edit") return;
+		window.history.replaceState(
+			window.history.state,
+			"",
+			window.location.pathname + window.location.search,
+		);
+		setOpen(true);
+		setTimeout(() => {
+			cardRef.current?.scrollIntoView({ block: "start" });
+			document.getElementById(FIELD_ID.salary)?.focus({ preventScroll: true });
+		}, 50);
+	}, []);
+
 	const hasBreakdown = s.result !== null;
 	const showHeaderButton = hasBreakdown && !wide;
 
@@ -160,17 +173,11 @@ export function SalaryScreen() {
 					    here), so it mustn't leave an entry that Back returns to the same page from. */}
 					<Wordmark href={href("/")} routerOptions={{ replace: true }} ping />
 					<div className="flex flex-wrap items-center justify-end gap-2">
-						{showHeaderButton ? (
-							<Button
-								variant="secondary"
-								className="px-4"
-								onPress={editFromHeader}
-							>
-								{DETAILS.edit}
-							</Button>
-						) : null}
-						<LanguageSwitch />
-						<DisplaySettings />
+						{/* PROTOTYPE #119: the header variants. */}
+						<PrototypeHeaderEnd
+							onEdit={editFromHeader}
+							showEdit={showHeaderButton}
+						/>
 					</div>
 				</div>
 			</header>

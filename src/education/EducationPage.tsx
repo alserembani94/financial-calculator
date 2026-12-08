@@ -14,7 +14,7 @@ import {
 import { SALARY_WORDS } from "#/salary/words";
 import { LICENSE, PAGES, type SchemeId, schemeSource } from "#/seo/pages";
 import { rulesFile } from "#/seo/rules-file";
-import { HeaderSettings } from "#/site/LanguageSwitch";
+import { PrototypeHeaderEnd as HeaderSettings } from "#/site/prototype-119/HeaderMenu";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SITE_WORDS } from "#/site/words";
