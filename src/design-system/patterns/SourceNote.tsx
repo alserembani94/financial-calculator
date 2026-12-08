@@ -16,10 +16,12 @@ export interface SourceNoteProps {
 	checkedOn?: string;
 	/** The source itself. Opens in a new tab. */
 	href?: string;
-	/** @default "Source" */
-	sourceLabel?: string;
-	/** @default "Checked" */
-	checkedLabel?: string;
+	/** The word before the publisher, from the site's wording: "Source". */
+	sourceLabel: string;
+	/** The word before the date, from the site's wording: "Checked". */
+	checkedLabel: string;
+	/** Read after the source's link, which opens in a new tab: "(opens in a new tab)". See `Link`. */
+	newTabLabel: string;
 	/** Adds to the note's styles. */
 	className?: string;
 }
@@ -33,14 +35,15 @@ export interface SourceNoteProps {
  * disclaimers (they go in the footer) or hide it in a disclosure; sources are
  * part of trusting the figure.
  *
- * **Default variant:** there's one: a small document icon, then "Source:
- * {publisher}, {title}. Checked {date}." The date is written out in the app's
+ * **Default variant:** there's one: a small document icon, then "{sourceLabel}:
+ * {publisher}, {title}. {checkedLabel} {date}." The date is written out in the app's
  * locale ("6 November 2026").
  *
  * **Good:**
  * ```tsx
  * <SourceNote publisher="EPF" title="Basic Savings by age, 2026" checkedOn="2026-11-06"
- *   href="https://www.kwsp.gov.my" />
+ *   href="https://www.kwsp.gov.my" sourceLabel={CONTROLS.source} checkedLabel={CONTROLS.checked}
+ *   newTabLabel={CONTROLS.newTab} />
  * ```
  *
  * **Bad:** `<SourceNote publisher="Various" />` (name the publisher).
@@ -52,8 +55,9 @@ export function SourceNote({
 	title,
 	checkedOn,
 	href,
-	sourceLabel = "Source",
-	checkedLabel = "Checked",
+	sourceLabel,
+	checkedLabel,
+	newTabLabel,
 	className,
 }: SourceNoteProps) {
 	const { locale } = useLocale();
@@ -72,7 +76,7 @@ export function SourceNote({
 			<span>
 				{sourceLabel}:{" "}
 				{href ? (
-					<Link href={href} target="_blank">
+					<Link href={href} target="_blank" newTabLabel={newTabLabel}>
 						{what}
 					</Link>
 				) : (

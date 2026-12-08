@@ -2,8 +2,17 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
+import { DISPLAY } from "#/site/wording";
 import { renderInApp } from "../test/render";
 import { ThemeSwitcher, themeStorageKey } from "./ThemeSwitcher";
+
+/** The site's words, as the header's display settings pass them. */
+const words = {
+	"aria-label": DISPLAY.appearance,
+	deviceLabel: DISPLAY.themes.device,
+	lightLabel: DISPLAY.themes.light,
+	darkLabel: DISPLAY.themes.dark,
+};
 
 afterEach(() => {
 	localStorage.clear();
@@ -11,8 +20,8 @@ afterEach(() => {
 });
 
 describe("ThemeSwitcher", () => {
-	it("defaults to following the device, named Appearance", () => {
-		renderInApp(<ThemeSwitcher />);
+	it("defaults to following the device, named Appearance from the site's words", () => {
+		renderInApp(<ThemeSwitcher {...words} />);
 		expect(
 			screen.getByRole("radiogroup", { name: "Appearance" }),
 		).toBeInTheDocument();
@@ -22,7 +31,7 @@ describe("ThemeSwitcher", () => {
 
 	it("sets the theme on the page and remembers it in this browser", async () => {
 		const user = userEvent.setup();
-		renderInApp(<ThemeSwitcher />);
+		renderInApp(<ThemeSwitcher {...words} />);
 
 		await user.click(screen.getByText("Dark"));
 		expect(document.documentElement).toHaveAttribute("data-theme", "dark");
@@ -35,7 +44,7 @@ describe("ThemeSwitcher", () => {
 
 	it("starts from the saved choice", () => {
 		localStorage.setItem(themeStorageKey, "light");
-		renderInApp(<ThemeSwitcher />);
+		renderInApp(<ThemeSwitcher {...words} />);
 		expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
 	});
 
@@ -57,7 +66,7 @@ describe("ThemeSwitcher", () => {
 	});
 
 	it("has no accessibility violations", async () => {
-		const { container } = renderInApp(<ThemeSwitcher />);
+		const { container } = renderInApp(<ThemeSwitcher {...words} />);
 		expect(await axe(container)).toHaveNoViolations();
 	});
 });

@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { CONTROLS } from "#/site/wording";
 import { renderInApp } from "../test/render";
 import { Select, SelectItem } from "./Select";
 
@@ -12,6 +13,7 @@ function MaritalStatus(props: {
 	return (
 		<Select
 			label="Marital status"
+			placeholder={CONTROLS.choose}
 			errorMessage="Please choose your marital status."
 			{...props}
 		>

@@ -21,7 +21,7 @@ import {
 import { rulesFile } from "#/seo/rules-file";
 import { DisplaySettings } from "#/site/DisplaySettings";
 import { SiteFooter } from "#/site/SiteFooter";
-import { sourceTitle } from "#/site/wording";
+import { CONTROLS, sourceTitle } from "#/site/wording";
 import {
 	bandLabel,
 	eisText,
@@ -371,6 +371,9 @@ export function EducationPage({ scheme }: { scheme: SchemeId }) {
 						title={sourceTitle(schemeSource(scheme, shownYear).id, shownYear)}
 						checkedOn={own.checkedOn}
 						href={own.source.url}
+						sourceLabel={CONTROLS.source}
+						checkedLabel={CONTROLS.checked}
+						newTabLabel={CONTROLS.newTab}
 					/>
 				</Section>
 
@@ -383,7 +386,7 @@ export function EducationPage({ scheme }: { scheme: SchemeId }) {
 				<div className="flex flex-col gap-1">
 					<p className={quiet}>
 						{before}
-						<Link href={LICENSE} target="_blank">
+						<Link href={LICENSE} target="_blank" newTabLabel={CONTROLS.newTab}>
 							{licence}
 						</Link>
 						{after}

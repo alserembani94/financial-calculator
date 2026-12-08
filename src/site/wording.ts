@@ -42,6 +42,72 @@ export const DISPLAY = {
 	title: "Display",
 	appearance: "Appearance",
 	motion: "Motion",
+	/** The appearance choices (`ThemeSwitcher`). */
+	themes: { device: "Same as device", light: "Light", dark: "Dark" },
+	/** The motion choices (`MotionSwitcher`). */
+	motions: {
+		device: "Same as device",
+		reduced: "Less motion",
+		full: "Full motion",
+	},
+} as const;
+
+/**
+ * The words the design system's components show or give screen readers, which each caller passes
+ * (#107): the components have no words of their own, so a page in another language can't show
+ * English through them.
+ */
+export const CONTROLS = {
+	/** A dialog's close button, and a term's explanation as a sheet on phones (`Dialog`, `TermHint`). */
+	close: "Close",
+	/** A button's spinner while its action runs (`Button`'s `pendingLabel`). */
+	pending: "Working on it",
+	/** A choice list's text until something is picked (`Select`'s `placeholder`). */
+	choose: "Choose one",
+	/** Read after a link that opens in a new tab (`Link` and `SourceNote`'s `newTabLabel`). */
+	newTab: "(opens in a new tab)",
+	/** The stepper buttons of a number field, named with the field's label: "Increase Children under 18". */
+	increase: (field: string) => `Increase ${field}`,
+	decrease: (field: string) => `Decrease ${field}`,
+	/** A source line: "Source: EPF, …. Checked 6 November 2026." (`SourceNote`). */
+	source: "Source",
+	checked: "Checked",
+	/** A share that isn't zero but rounds to 0%, given the smallest share shown: "under 0.1%" (`BreakdownBar`). */
+	underShare: (smallest: string) => `under ${smallest}`,
+} as const;
+
+/**
+ * React Aria's own words for the parts of it Petawang uses, in the shape of its package string
+ * tables (`window[Symbol.for("react-aria.i18n.strings")]`, set by `src/site/react-aria-strings.ts`).
+ * React Aria then reads these rather than the tables it bundles, which have no Malay (ADR-0008).
+ * It throws on a package that isn't here, so a component that brings a new one fails its tests
+ * until the package's words are added.
+ */
+export const REACT_ARIA = {
+	/** A `Select`'s text before a choice, when a caller gives none (every caller does, from `CONTROLS`). */
+	"react-aria-components": { selectPlaceholder: CONTROLS.choose },
+	/** The visually hidden button that closes a popover or dialog, for screen readers. */
+	"@react-aria/overlays": { dismiss: "Dismiss" },
+	/**
+	 * A `Select`'s trigger opens its list as a menu does. React Aria reads this only for a menu
+	 * opened by a long press, which no Petawang control is, but it needs the package's words.
+	 */
+	"@react-aria/menu": {
+		longPressMessage: "Long press or press Alt + ArrowDown to open menu",
+	},
+	/** What a number field's stepper reads out when it's empty. */
+	"@react-aria/spinbutton": { Empty: "Empty" },
+	/**
+	 * A number field with a stepper: what screen readers call it, and its buttons' names when a
+	 * caller gives none (every caller does, from `CONTROLS`).
+	 */
+	"@react-aria/numberfield": {
+		numberField: "Number field",
+		increase: ({ fieldLabel }: { fieldLabel: string }) =>
+			CONTROLS.increase(fieldLabel),
+		decrease: ({ fieldLabel }: { fieldLabel: string }) =>
+			CONTROLS.decrease(fieldLabel),
+	},
 } as const;
 
 /** The not-found page's words (`docs/brand.md`): the fact, then where the salary breakdown is. */

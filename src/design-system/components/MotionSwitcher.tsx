@@ -5,20 +5,32 @@ import { Radio, RadioGroup, type RadioGroupProps } from "./RadioGroup";
 
 const choices = ["device", "reduced", "full"] as const;
 
-export interface MotionSwitcherProps
-	extends Omit<
-		RadioGroupProps,
-		"children" | "variant" | "value" | "defaultValue" | "onChange"
-	> {
-	/** Accessible name of the group, when no visible label is given. @default "Motion" */
-	"aria-label"?: string;
-	/** Label of the option that follows the device's reduce-motion setting. @default "Same as device" */
-	deviceLabel?: string;
-	/** @default "Less motion" */
-	reducedLabel?: string;
-	/** @default "Full motion" */
-	fullLabel?: string;
-}
+/**
+ * The group is named by a visible `label` or, when something next to it already names it, by
+ * `aria-label`: one of the two, from the site's wording ("Motion").
+ */
+type MotionSwitcherName =
+	| { label: string; "aria-label"?: undefined }
+	| { label?: undefined; "aria-label": string };
+
+export type MotionSwitcherProps = Omit<
+	RadioGroupProps,
+	| "children"
+	| "variant"
+	| "value"
+	| "defaultValue"
+	| "onChange"
+	| "label"
+	| "aria-label"
+> &
+	MotionSwitcherName & {
+		/** Label of the option that follows the device's reduce-motion setting: "Same as device". */
+		deviceLabel: string;
+		/** "Less motion". */
+		reducedLabel: string;
+		/** "Full motion". */
+		fullLabel: string;
+	};
 
 /**
  * The motion choice: "Same as device" (the default), "Less motion" or "Full
@@ -34,12 +46,13 @@ export interface MotionSwitcherProps
  * **Use it** once, next to the `ThemeSwitcher`, in settings or a page footer.
  * **Don't** build another motion control, or set `data-motion` anywhere else.
  *
- * **Default variant:** a segmented `RadioGroup` that stacks when narrow, named "Motion" for screen
- * readers. Give `label` to show a visible label instead.
+ * **Default variant:** a segmented `RadioGroup` that stacks when narrow, with a visible `label`, or
+ * an `aria-label` when something next to it already names it. Every word comes from the caller.
  *
  * **Good:**
  * ```tsx
- * <MotionSwitcher className="max-w-md" />
+ * <MotionSwitcher label={DISPLAY.motion} deviceLabel={DISPLAY.motions.device}
+ *   reducedLabel={DISPLAY.motions.reduced} fullLabel={DISPLAY.motions.full} className="max-w-md" />
  * ```
  *
  * **Bad:** a "Disable animations" checkbox that only some components read.
@@ -48,10 +61,10 @@ export interface MotionSwitcherProps
  * the page paints, by `public/preferences.js`.
  */
 export function MotionSwitcher({
-	"aria-label": ariaLabel = "Motion",
-	deviceLabel = "Same as device",
-	reducedLabel = "Less motion",
-	fullLabel = "Full motion",
+	"aria-label": ariaLabel,
+	deviceLabel,
+	reducedLabel,
+	fullLabel,
 	className,
 	...props
 }: MotionSwitcherProps) {
@@ -65,7 +78,7 @@ export function MotionSwitcher({
 	return (
 		<RadioGroup
 			{...props}
-			aria-label={props.label ? undefined : ariaLabel}
+			aria-label={ariaLabel}
 			variant="segmented"
 			stackWhenNarrow
 			value={motion}

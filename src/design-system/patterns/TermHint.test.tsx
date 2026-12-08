@@ -1,6 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CONTROLS } from "#/site/wording";
 import { renderInApp } from "../test/render";
 import { TermHint } from "./TermHint";
 
@@ -19,7 +20,11 @@ function stubWidth(wide: boolean) {
 afterEach(() => vi.unstubAllGlobals());
 
 const hint = (
-	<TermHint label="What is EIS?" title="Employment Insurance (EIS)">
+	<TermHint
+		label="What is EIS?"
+		title="Employment Insurance (EIS)"
+		closeLabel={CONTROLS.close}
+	>
 		Temporary income and help finding work if you lose your job.
 	</TermHint>
 );

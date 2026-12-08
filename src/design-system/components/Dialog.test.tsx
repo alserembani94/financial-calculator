@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { DialogTrigger } from "react-aria-components";
 import { describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
+import { CONTROLS } from "#/site/wording";
 import { renderInApp } from "../test/render";
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
@@ -11,7 +12,11 @@ function Explainer({ isDismissable }: { isDismissable?: boolean }) {
 	return (
 		<DialogTrigger>
 			<Button variant="tertiary">How is PCB worked out?</Button>
-			<Dialog title="How PCB is worked out" isDismissable={isDismissable}>
+			<Dialog
+				title="How PCB is worked out"
+				closeLabel={CONTROLS.close}
+				isDismissable={isDismissable}
+			>
 				{({ close }) => (
 					<>
 						<p>Your yearly tax, spread over 12 months.</p>

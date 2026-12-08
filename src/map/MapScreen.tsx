@@ -45,6 +45,7 @@ import { useErrorTiming, useSettled } from "#/salary/timing";
 import { DEVICE, PRIVACY } from "#/salary/wording";
 import { DisplaySettings } from "#/site/DisplaySettings";
 import { SiteFooter } from "#/site/SiteFooter";
+import { CONTROLS } from "#/site/wording";
 import {
 	basicSavingsLine,
 	CHART,
@@ -387,6 +388,9 @@ function DataSourceNote({
 			title={title}
 			checkedOn={checkedOn}
 			href={href}
+			sourceLabel={CONTROLS.source}
+			checkedLabel={CONTROLS.checked}
+			newTabLabel={CONTROLS.newTab}
 		/>
 	);
 }

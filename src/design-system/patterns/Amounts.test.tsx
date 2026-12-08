@@ -1,10 +1,18 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
+import { CONTROLS } from "#/site/wording";
 import { renderInApp } from "../test/render";
 import { AmountRow } from "./AmountRow";
 import { AmountTable } from "./AmountTable";
 import { SourceNote } from "./SourceNote";
+
+/** A source line's words, as every page passes them. */
+const sourceWords = {
+	sourceLabel: CONTROLS.source,
+	checkedLabel: CONTROLS.checked,
+	newTabLabel: CONTROLS.newTab,
+};
 
 const nbsp = " ";
 
@@ -133,6 +141,7 @@ describe("SourceNote", () => {
 	it("names the publisher and the date checked, in the app's locale", () => {
 		renderInApp(
 			<SourceNote
+				{...sourceWords}
 				publisher="EPF"
 				title="Basic Savings by age, 2026"
 				checkedOn="2026-11-06"
@@ -146,7 +155,13 @@ describe("SourceNote", () => {
 	});
 
 	it("links to the source in a new tab when given one", () => {
-		renderInApp(<SourceNote publisher="EPF" href="https://www.kwsp.gov.my" />);
+		renderInApp(
+			<SourceNote
+				{...sourceWords}
+				publisher="EPF"
+				href="https://www.kwsp.gov.my"
+			/>,
+		);
 		expect(
 			screen.getByRole("link", { name: "EPF (opens in a new tab)" }),
 		).toHaveAttribute("href", "https://www.kwsp.gov.my");
@@ -164,7 +179,7 @@ describe("amount patterns", () => {
 					columns={[{ id: "you", label: "You pay" }]}
 					rows={[{ id: "epf", label: "EPF", amounts: { you: 55000 } }]}
 				/>
-				<SourceNote publisher="EPF" checkedOn="2026-11-06" />
+				<SourceNote {...sourceWords} publisher="EPF" checkedOn="2026-11-06" />
 			</main>,
 		);
 		expect(await axe(container)).toHaveNoViolations();

@@ -4,6 +4,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { CHART } from "#/map/wording";
 import { renderInApp } from "../test/render";
 import {
 	ProjectionChart,
@@ -38,6 +39,11 @@ const props: ProjectionChartProps = {
 		high: "High, 6.90%",
 	},
 	tableCaption: "EPF retirement savings by age, in today's ringgit",
+	// Your map's words, without its "about": the chart reads out whatever the caller gives.
+	tableColumns: CHART.table.columns,
+	readerLabel: CHART.reader,
+	ageLabel: CHART.age,
+	reading: (reading) => CHART.reading(reading, false),
 };
 
 describe("ProjectionChart", () => {

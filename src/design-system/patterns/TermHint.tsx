@@ -30,8 +30,8 @@ export interface TermHintProps {
 	title: string;
 	/** The explanation: a sentence or two, in plain words. */
 	children: ReactNode;
-	/** Accessible name of the sheet's close button on phones. @default "Close" */
-	closeLabel?: string;
+	/** Accessible name of the sheet's close button on phones, from the site's wording ("Close"). */
+	closeLabel: string;
 }
 
 /**
@@ -47,7 +47,7 @@ export interface TermHintProps {
  *
  * **Good:**
  * ```tsx
- * <TermHint label="What is EIS?" title="Employment Insurance (EIS)">
+ * <TermHint label="What is EIS?" title="Employment Insurance (EIS)" closeLabel={CONTROLS.close}>
  *   Temporary income and help finding work if you lose your job.
  * </TermHint>
  * ```
@@ -62,7 +62,7 @@ export function TermHint({
 	label,
 	title,
 	children,
-	closeLabel = "Close",
+	closeLabel,
 }: TermHintProps) {
 	const wide = useMediaQuery(wideQuery);
 	return (
