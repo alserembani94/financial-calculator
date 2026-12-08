@@ -479,49 +479,70 @@ test.describe("Change display in the header (#22)", () => {
 			);
 		});
 
-	// With a breakdown on a phone, Edit details, the language switch (#109) and Change display
-	// share one row. From 360px the first and last used to sit beside the wordmark (PM22-1); with
-	// the switch the four need more than the column, so the actions wrap under the wordmark as
-	// they did at 320px. The allowance is bounded by width: it fails if they would fit.
-	for (const width of [360, 375, 414])
-		test(`with a breakdown, Edit details, the language switch and Change display share one row: ${width}px`, async ({
+	// With a breakdown, the wordmark, Edit details, the language switch (#109) and Change display
+	// share one row at every width from 360 to 700px, in both languages (PM22-1). Below 600px Edit
+	// details is a pencil, as Change display is an icon, so the four fit; its words stay its name.
+	// Below 360px the actions may share one row under the wordmark, as Edit details alone did
+	// before #22: the wordmark is 150px, and with the three actions and their gaps the row needs
+	// 326px (323px in Malay). Every width, not samples.
+	for (const lang of ["en", "ms"] as const)
+		test(`with a breakdown, the header is one row at every width from 360 to 700px, Edit details a pencil below 600px: ${lang}`, async ({
 			page,
 		}) => {
-			await open(page, { width, height: 740, details: savedRecord() });
-			const header = page.locator("header");
-			const boxes = await Promise.all(
-				[
-					header.locator(":scope > div > :first-child"),
-					header.getByRole("button", { name: "Edit details" }),
-					header.locator("a[hreflang]"),
-					header.getByRole("button", { name: "Change display" }),
-				].map(async (l) => {
-					const b = await l.boundingBox();
-					if (!b) throw new Error("not shown");
-					return b;
-				}),
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[SALARY_KEY, savedRecord()],
 			);
-			const middle = (b: { y: number; height: number }) =>
-				Math.round(b.y + b.height / 2);
-			const actions = boxes.slice(1).map(middle);
-			// Centred on one line, give or take a pixel.
-			expect(Math.max(...actions) - Math.min(...actions)).toBeLessThanOrEqual(
-				1,
-			);
-			const [wordmark, edit, , display] = boxes;
-			// Under the wordmark, only because the four, with their gaps, are wider than the column:
-			// if they ever fit, this fails, and the row should be checked again.
-			const column = await header.locator(":scope > div").evaluate((d) => {
-				const s = getComputedStyle(d);
-				return (
-					d.clientWidth -
-					Number.parseFloat(s.paddingLeft) -
-					Number.parseFloat(s.paddingRight)
-				);
-			});
-			const needed = wordmark.width + 12 + (display.x + display.width - edit.x);
-			expect(needed, `${width}px`).toBeGreaterThan(column);
-			expect(middle(wordmark)).toBeLessThan(actions[0]);
+			await page.setViewportSize({ width: 700, height: 800 });
+			await page.goto(lang === "en" ? "/salary" : "/ms/salary");
+			await page.locator("header a[hreflang]").waitFor();
+			await expect(
+				page.locator("header").getByRole("button", { name: "Edit details" }),
+			).toBeVisible();
+			const rows: string[] = [];
+			for (let width = 320; width <= 700; width++) {
+				await page.setViewportSize({ width, height: 800 });
+				const seen = await page.evaluate(() => {
+					const header = document.querySelector("header > div");
+					const buttons = [...(header?.querySelectorAll("button") ?? [])];
+					const parts = [
+						header?.firstElementChild,
+						...buttons,
+						header?.querySelector("a[hreflang]"),
+					];
+					const middles = parts.map((el) => {
+						const b = el?.getBoundingClientRect();
+						return b ? Math.round(b.y + b.height / 2) : Number.NaN;
+					});
+					const actions = middles.slice(1);
+					return {
+						count: parts.length,
+						spread: Math.max(...middles) - Math.min(...middles),
+						actionsSpread: Math.max(...actions) - Math.min(...actions),
+						actionsBelow: Math.min(...actions) > middles[0],
+						sideways:
+							document.documentElement.scrollWidth >
+							document.documentElement.clientWidth,
+						editWidth: Math.round(
+							buttons[0]?.getBoundingClientRect().width ?? 0,
+						),
+					};
+				});
+				const iconOnly = seen.editWidth <= 48;
+				// From 360px, wordmark, Edit details, the switch and Change display, centred on one line;
+				// below, that or the three actions on one line under the wordmark.
+				const rowsOk =
+					seen.spread <= 1 ||
+					(width < 360 && seen.actionsSpread <= 1 && seen.actionsBelow);
+				if (
+					seen.count !== 4 ||
+					!rowsOk ||
+					seen.sideways ||
+					iconOnly !== width < 600
+				)
+					rows.push(`${width}px: ${JSON.stringify(seen)}`);
+			}
+			expect(rows).toEqual([]);
 		});
 	// From 600px Change display shows its words, and the language switch would need its full name
 	// beside Edit details: it shows "BM" or "EN" until the full name fits (40.5rem, PM109-1). Every
