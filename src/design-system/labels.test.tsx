@@ -6,10 +6,17 @@
 import { describe, expect, it } from "vitest";
 import { Button } from "./components/Button";
 import { Dialog } from "./components/Dialog";
+import { Drawer } from "./components/Drawer";
 import { Link } from "./components/Link";
 import { MotionSwitcher } from "./components/MotionSwitcher";
 import { NumberField } from "./components/NumberField";
 import { Select } from "./components/Select";
+import {
+	NavItem,
+	NavMenu,
+	type NavMenuEntry,
+	SiteNav,
+} from "./components/SiteNav";
 import { ThemeSwitcher } from "./components/ThemeSwitcher";
 import { BreakdownBar } from "./patterns/BreakdownBar";
 import {
@@ -35,6 +42,13 @@ const chart: ProjectionChartProps = {
 	ageLabel: () => "l",
 	reading: () => "m",
 };
+const subpages: NavMenuEntry[] = [{ id: "epf", href: "/epf", label: "EPF" }];
+/** A size held in a variable of the prop's own union type, as a caller choosing by width would. */
+const size = (Math.random() > 0.5 ? "compact" : "default") as
+	| "default"
+	| "compact";
+/** A size typed only as a string: no longer one of the two names. */
+const anySize: string = "compact";
 const { tableColumns: _c, ...chartWithoutColumns } = chart;
 const { readerLabel: _r, ...chartWithoutReader } = chart;
 const { ageLabel: _a, ...chartWithoutAge } = chart;
@@ -88,6 +102,33 @@ const missing = [
 	<MotionSwitcher key="m2" label="l" deviceLabel="a" fullLabel="c" />,
 	// @ts-expect-error: "Full motion"
 	<MotionSwitcher key="m3" label="l" deviceLabel="a" reducedLabel="b" />,
+	// @ts-expect-error: a drawer's close button has a name ("Close")
+	<Drawer key="drawer-close" title="t">
+		x
+	</Drawer>,
+	// @ts-expect-error: a drawer has a title, its accessible name ("Menu")
+	<Drawer key="drawer-title" closeLabel="c">
+		x
+	</Drawer>,
+	// @ts-expect-error: the navigation landmark has a name ("Pages")
+	<SiteNav key="nav">x</SiteNav>,
+	// @ts-expect-error: the current subpage is announced in words ("(this page)")
+	<NavMenu key="menu-current" label="l" hasCurrentLabel="h" items={subpages} />,
+	// @ts-expect-error: the closed trigger says the current page is in its list ("This page is in this list")
+	<NavMenu key="menu-has" label="l" currentLabel="c" items={subpages} />,
+	// @ts-expect-error: the group's trigger and menu have a name ("How deductions work")
+	<NavMenu
+		key="menu-label"
+		currentLabel="c"
+		hasCurrentLabel="h"
+		items={subpages}
+	/>,
+	// @ts-expect-error: a size typed as any string isn't one of the two sizes
+	<ThemeSwitcher key="t-size" label="l" {...theme} size={anySize} />,
+	// @ts-expect-error: nor for the motion choice
+	<MotionSwitcher key="m-size" label="l" {...motion} size={anySize} />,
+	// @ts-expect-error: a compact choice still needs its group's name
+	<ThemeSwitcher key="t-compact" size="compact" {...theme} />,
 	// @ts-expect-error: a share under 0.1% ("under 0.1%")
 	<BreakdownBar key="bar" segments={[]} />,
 	// @ts-expect-error: the hidden table's column headers ("Age", "Low", "Median", "High")
@@ -133,13 +174,22 @@ const complete = [
 	<ThemeSwitcher key="theme" label="l" {...theme} />,
 	<ThemeSwitcher key="theme-named" aria-label="l" {...theme} />,
 	<MotionSwitcher key="motion" label="l" {...motion} />,
+	<Drawer key="drawer" title="t" closeLabel="c">
+		x
+	</Drawer>,
+	<SiteNav key="nav" aria-label="n">
+		<NavItem href="/">x</NavItem>
+		<NavMenu label="l" currentLabel="c" hasCurrentLabel="h" items={subpages} />
+	</SiteNav>,
+	<ThemeSwitcher key="t-size" aria-label="l" {...theme} size={size} />,
+	<MotionSwitcher key="m-size" label="l" {...motion} size={size} />,
 	<BreakdownBar key="bar" segments={[]} underShare={(s) => s} />,
 	<ProjectionChart key="chart" {...chart} />,
 ];
 
 describe("design-system labels", () => {
 	it("are all required (checked by tsc -b on this file)", () => {
-		expect(missing).toHaveLength(23);
-		expect(complete).toHaveLength(15);
+		expect(missing).toHaveLength(32);
+		expect(complete).toHaveLength(19);
 	});
 });

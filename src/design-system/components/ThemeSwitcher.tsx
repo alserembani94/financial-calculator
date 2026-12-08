@@ -1,5 +1,7 @@
+import { Monitor, Moon, Sun } from "lucide-react";
 import { usePersistedPreference } from "../lib/preference";
 import { composeTailwindRenderProps } from "../lib/styles";
+import { Icon } from "./Icon";
 import { Radio, RadioGroup, type RadioGroupProps } from "./RadioGroup";
 
 export type Theme = "device" | "light" | "dark";
@@ -34,6 +36,13 @@ export type ThemeSwitcherProps = Omit<
 		lightLabel: string;
 		/** "Dark". */
 		darkLabel: string;
+		/**
+		 * - `default`: the segmented row, which stacks when narrow. For a settings panel with room.
+		 * - `compact`: a small row of an icon and a short word each ("Device", "Light", "Dark"), for
+		 *   a drawer or a popover. Pass short words with it: the option labels are what it shows.
+		 * @default "default"
+		 */
+		size?: "default" | "compact";
 	};
 
 /**
@@ -59,7 +68,10 @@ export type ThemeSwitcherProps = Omit<
  * <Button onPress={() => document.documentElement.dataset.theme = "dark"}>Dark mode</Button>
  * ```
  *
- * **States:** as `RadioGroup` (segmented). On first load the saved choice is
+ * **Compact** (`size="compact"`): an icon and a short word per option, in `RadioGroup`'s `compact`
+ * look, for the header's drawer or display popover. Still a radio group: arrow keys move the choice.
+ *
+ * **States:** as `RadioGroup` (segmented, or compact). On first load the saved choice is
  * applied before the page paints, by `public/preferences.js`, so there's
  * no flash of the wrong theme.
  */
@@ -68,9 +80,11 @@ export function ThemeSwitcher({
 	deviceLabel,
 	lightLabel,
 	darkLabel,
+	size = "default",
 	className,
 	...props
 }: ThemeSwitcherProps) {
+	const isCompact = size === "compact";
 	const [theme, setTheme] = usePersistedPreference<Theme>({
 		storageKey: themeStorageKey,
 		attribute: "data-theme",
@@ -82,15 +96,27 @@ export function ThemeSwitcher({
 		<RadioGroup
 			{...props}
 			aria-label={ariaLabel}
-			variant="segmented"
-			stackWhenNarrow
+			variant={isCompact ? "compact" : "segmented"}
+			stackWhenNarrow={!isCompact}
 			value={theme}
 			onChange={(value) => setTheme(value as Theme)}
-			className={composeTailwindRenderProps(className, "w-full")}
+			className={composeTailwindRenderProps(
+				className,
+				isCompact ? "" : "w-full",
+			)}
 		>
-			<Radio value="device">{deviceLabel}</Radio>
-			<Radio value="light">{lightLabel}</Radio>
-			<Radio value="dark">{darkLabel}</Radio>
+			<Radio value="device">
+				{isCompact ? <Icon icon={Monitor} size="small" /> : null}
+				{deviceLabel}
+			</Radio>
+			<Radio value="light">
+				{isCompact ? <Icon icon={Sun} size="small" /> : null}
+				{lightLabel}
+			</Radio>
+			<Radio value="dark">
+				{isCompact ? <Icon icon={Moon} size="small" /> : null}
+				{darkLabel}
+			</Radio>
 		</RadioGroup>
 	);
 }

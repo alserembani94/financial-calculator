@@ -1,3 +1,4 @@
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { LATEST_YEAR } from "#/breakdown";
 import {
@@ -8,23 +9,16 @@ import {
 	VisuallyHidden,
 	Wordmark,
 } from "#/design-system";
-import { useMediaQuery } from "#/design-system/lib/useMediaQuery";
-import { DisplaySettings } from "#/site/DisplaySettings";
-import { LanguageSwitch } from "#/site/LanguageSwitch";
+import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
+import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
 import { BREAKDOWN_ID, BreakdownView } from "./BreakdownView";
 import { DetailsCard, FIELD_ID } from "./DetailsCard";
 import { SourcesSection } from "./SourcesSection";
 import { useErrorTiming } from "./timing";
 import { useSalary } from "./useSalary";
 import { SALARY_WORDS } from "./words";
-
-/**
- * Wide screens: the card sits on the left, always open, with no summary or button (§3). Must
- * match the `lg` breakpoint in styles.css; the layout itself is CSS.
- */
-const WIDE = "(min-width: 72.5rem)";
 
 type FocusTarget = {
 	id: string;
@@ -85,13 +79,26 @@ export function SalaryScreen() {
 	const { DETAILS, EMPTY, outOfDate, SCREEN, summary } = useWords(SALARY_WORDS);
 	const href = usePageHref();
 	const s = useSalary();
-	const wide = useMediaQuery(WIDE);
+	// Wide screens (`lg`): the card sits on the left, always open, with no summary or button (§3).
+	// The layout itself is CSS.
+	const wide = useMediaQuery(LG_QUERY);
 	const salaryTiming = useErrorTiming();
 	const ageTiming = useErrorTiming();
-	const [open, setOpen] = useState(!s.returnVisit);
+	// From another page's Edit details (`/salary#edit`, #121): the form open, with focus in its
+	// first field. Read once, as the page arrives, from the router's address. `warn: false` and
+	// the window's address are only for unit tests that render this screen with no router
+	// (`renderInApp`); the app always has one.
+	const router = useRouter({ warn: false });
+	const [asked] = useState(
+		() =>
+			(router ? router.history.location : window.location).hash === EDIT_HASH,
+	);
+	const [open, setOpen] = useState(!s.returnVisit || asked);
 	const [cleared, setCleared] = useState(false);
 	const [formKey, setFormKey] = useState(0);
-	const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
+	const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(
+		asked ? { id: FIELD_ID.salary } : null,
+	);
 	const [ageNoteOpen, setAgeNoteOpen] = useState(s.staleSince !== null);
 	const [confirmingAge, setConfirmingAge] = useState(false);
 	// Whether the breakdown will appear from the empty state during this visit, rather than be
@@ -101,6 +108,26 @@ export function SalaryScreen() {
 	const [fits, setFits] = useState(true);
 	const headerRef = useRef<HTMLElement>(null);
 	const cardRef = useRef<HTMLDivElement>(null);
+
+	// Then the hash goes, replacing this history entry (CR121-2): Back from here, and Forward or a
+	// reload after that, show Salary as it is, not the form asked for once. Back then lands on the
+	// page before with its scroll and heading focus (#44), as after any page.
+	useEffect(() => {
+		if (!asked) return;
+		if (router) {
+			const { pathname, search } = router.history.location;
+			void router.navigate({
+				href: `${pathname}${search}`,
+				replace: true,
+				resetScroll: false,
+			});
+		} else
+			window.history.replaceState(
+				window.history.state,
+				"",
+				`${window.location.pathname}${window.location.search}`,
+			);
+	}, [asked, router]);
 
 	useEffect(() => {
 		if (!focusTarget) return;
@@ -149,31 +176,26 @@ export function SalaryScreen() {
 
 	return (
 		<div className="flex min-h-full flex-col">
-			<header
-				ref={headerRef}
-				className="top-0 z-10 border-b border-line-neutral bg-surface-screen tall:max-lg:sticky"
-			>
-				{/* gap-x-3 and Edit details' px-4 keep the wordmark and both buttons on one row from 360px
-				    (PM22-1); at 320px they wrap, as Edit details alone did before #22. */}
-				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
-					{/* Replace, not push: from this page, the logo is a link to the page itself (/ redirects
-					    here), so it mustn't leave an entry that Back returns to the same page from. */}
+			<SiteHeader
+				current="salary"
+				// Replace, not push: from this page, the logo is a link to the page itself (/ redirects
+				// here), so it mustn't leave an entry that Back returns to the same page from.
+				wordmark={
 					<Wordmark href={href("/")} routerOptions={{ replace: true }} ping />
-					<div className="flex flex-wrap items-center justify-end gap-2">
-						{showHeaderButton ? (
-							<Button
-								variant="secondary"
-								className="px-4"
-								onPress={editFromHeader}
-							>
-								{DETAILS.edit}
-							</Button>
-						) : null}
-						<LanguageSwitch />
-						<DisplaySettings />
-					</div>
-				</div>
-			</header>
+				}
+				salary={{
+					ref: headerRef,
+					edit: showHeaderButton ? (
+						<Button
+							variant="secondary"
+							className="px-4"
+							onPress={editFromHeader}
+						>
+							{DETAILS.edit}
+						</Button>
+					) : null,
+				}}
+			/>
 
 			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:max-w-6xl lg:flex-row lg:items-start lg:gap-8">
 				<VisuallyHidden>

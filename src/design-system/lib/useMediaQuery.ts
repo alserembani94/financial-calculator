@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from "react";
 
+/** The `lg` breakpoint as a media query: must match `--breakpoint-lg` in styles.css. */
+export const LG_QUERY = "(min-width: 72.5rem)";
+
 /**
  * Whether a CSS media query matches, kept in sync as the window changes.
  * Use it only when a component must render different elements (not just

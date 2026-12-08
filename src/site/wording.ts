@@ -55,6 +55,41 @@ export const DISPLAY = {
 		reduced: "Less motion",
 		full: "Full motion",
 	},
+	/**
+	 * The same choices in the compact switchers on laptop and wider (#121): one short word each,
+	 * after an icon. The word is the option's whole name, read after the group's ("Motion").
+	 */
+	short: {
+		themes: { device: "Device", light: "Light", dark: "Dark" },
+		motions: { device: "Device", reduced: "Less", full: "Full" },
+	},
+} as const;
+
+/**
+ * The header's navigation on laptop and wider (#119 E, #121): the main pages, the deduction pages
+ * in a "How deductions work" dropdown, and Edit details off the Salary page.
+ */
+export const NAV = {
+	/** The navigation landmark's name for screen readers. */
+	name: "Pages",
+	salary: "Salary",
+	map: "Your map",
+	about: "About",
+	/** The dropdown's button, which also names its list. */
+	deductions: "How deductions work",
+	/** One line under each deduction page's name in the dropdown: what the page explains. */
+	lines: {
+		epf: "Retirement savings: your share and your employer's",
+		socso: "Cover for injury at work and for disability",
+		eis: "Cover if you lose your job",
+		pcb: "Income tax taken from each month's pay",
+	} satisfies Record<SchemeId, string>,
+	/** Read after the current page's name in the dropdown: "EPF (this page)". */
+	thisPage: "(this page)",
+	/** Read after the dropdown's button while the page shown is one of its pages. */
+	hasThisPage: "This page is in this list",
+	/** Off the Salary page: goes to Salary with the details form open. Salary's own button's words. */
+	edit: "Edit details",
 } as const;
 
 /**

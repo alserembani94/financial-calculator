@@ -50,7 +50,7 @@ export function useWords<T>(words: ByLang<T>): T {
 }
 
 /** `pageHref` for the page's language: `/about` on an English page, `/ms/about` on a Malay one. */
-export function usePageHref(): (path: string) => string {
+export function usePageHref(): (path: string) => `/${string}` {
 	const lang = useLang();
 	return (path) => pageHref(lang, path);
 }

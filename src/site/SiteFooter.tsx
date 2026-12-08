@@ -7,7 +7,9 @@ import { SITE_WORDS } from "./words";
  * The footer on the Salary screen, the education pages and /about (spec #13 §3, #38, #39): a line
  * linking each education page, a link to /about, and the brand's disclaimer word for word.
  * Appearance and motion are in the header, behind `DisplaySettings` (#22).
- * The education pages aren't sections, so they're reached from here, not a navigation bar.
+ * The education pages aren't sections: on laptop and wider the header lists them too, as
+ * secondary pages in its "How deductions work" menu (#121); below that, until the phone header's
+ * drawer (#122), here is where they are.
  */
 export function SiteFooter({
 	current,
