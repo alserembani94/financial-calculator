@@ -299,9 +299,13 @@ describe("Add details, then Edit details (#121)", () => {
 		const { router } = await visit("/salary");
 		await user.type(salaryBox(), "5000");
 		await user.type(screen.getByRole("textbox", { name: "Age" }), "30");
-		await waitFor(() =>
-			expect(localStorage.getItem(salaryStorageKey)).toMatch(/500000/),
-		);
+		// Both fields saved, not only the salary: the header reads the details once as the next page
+		// arrives, so leaving before the age is saved would show Add details (the CI flake).
+		await waitFor(() => {
+			const saved = localStorage.getItem(salaryStorageKey) ?? "";
+			expect(saved).toMatch(/500000/);
+			expect(saved).toMatch(/"age":30\b/);
+		});
 		await user.click(within(nav()).getByRole("link", { name: NAV.map }));
 		await waitFor(() => expect(router.state.location.pathname).toBe("/map"));
 		// The header reads the saved details again as /map renders, a moment after the address.
