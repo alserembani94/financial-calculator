@@ -129,95 +129,109 @@ test.describe("one row on laptop and wider", () => {
 });
 
 /**
- * The laptop header's items as eaa9ce4 (#121) placed them, with saved details, measured in its
- * Malay build with less motion (CR122-3): x and width of each shown link and button, left to right.
- * #122 rebuilt the header's end for phones; from lg it must not move a pixel.
+ * The laptop header's items as #121 (eaa9ce4) spaced them, with saved details (CR122-3): each shown
+ * link and button left to right, and the space before it in px as the classes give it, or null
+ * where the row's free space goes (the navigation's me-auto). The wordmark's space is from the
+ * row's content edge. #122 rebuilt the header's end for phones; from lg the spacing must be #121's.
+ * Spaces, not positions: text renders a little wider or narrower on another machine, and that
+ * moves every item after it without the header's design changing.
  */
-const LAPTOP_BOXES: Record<string, [string, number, number][]> = {
-	"1160 /salary": [
-		["petawang", 36.0, 149.7],
-		["Salary", 221.7, 62.9],
-		["Your map", 288.6, 84.2],
-		["How deductions work", 376.8, 187.2],
-		["About", 568.0, 61.0],
-		["Bahasa Melayu", 815.8, 144.6],
-		["Change display", 968.5, 155.5],
+const LAPTOP_ROW: Record<string, [string, number | null][]> = {
+	"/salary": [
+		["petawang", 0],
+		// The row's gap-x-3 on Salary, and the navigation's ms-6.
+		["Salary", 12 + 24],
+		// The navigation's gap-1.
+		["Your map", 4],
+		["How deductions work", 4],
+		["About", 4],
+		["Bahasa Melayu", null],
+		// gap-2, as Salary's own row had them before #122.
+		["Change display", 8],
 	],
-	"1160 /epf": [
-		["petawang", 36.0, 149.7],
-		["Salary", 225.7, 62.9],
-		["Your map", 292.6, 84.2],
-		["How deductions work", 380.8, 187.2],
-		["About", 572.0, 61.0],
-		["Edit details", 680.8, 119.1],
-		["Bahasa Melayu", 819.8, 144.6],
-		["Change display", 968.5, 155.5],
-	],
-	"1440 /salary": [
-		["petawang", 176.0, 149.7],
-		["Salary", 361.7, 62.9],
-		["Your map", 428.6, 84.2],
-		["How deductions work", 516.8, 187.2],
-		["About", 708.0, 61.0],
-		["Bahasa Melayu", 955.8, 144.6],
-		["Change display", 1108.5, 155.5],
-	],
-	"1440 /epf": [
-		["petawang", 176.0, 149.7],
-		["Salary", 365.7, 62.9],
-		["Your map", 432.6, 84.2],
-		["How deductions work", 520.8, 187.2],
-		["About", 712.0, 61.0],
-		["Edit details", 820.8, 119.1],
-		["Bahasa Melayu", 959.8, 144.6],
-		["Change display", 1108.5, 155.5],
+	"/epf": [
+		["petawang", 0],
+		// The row's gap-x-4, and the navigation's ms-6.
+		["Salary", 16 + 24],
+		["Your map", 4],
+		["How deductions work", 4],
+		["About", 4],
+		["Edit details", null],
+		// gap-4, and Edit details' me-1.
+		["Bahasa Melayu", 16 + 4],
+		// HeaderSettings' gap-1.
+		["Change display", 4],
 	],
 };
 
 test.describe("the laptop header as #121 placed it (CR122-3)", () => {
-	for (const [key, expected] of Object.entries(LAPTOP_BOXES))
-		test(`${key}: every item where it was, 44px tall, in a 69px header`, async ({
-			page,
-		}) => {
-			const [width, path] = key.split(" ");
-			await seed(page);
-			await page.emulateMedia({ reducedMotion: "reduce" });
-			await page.setViewportSize({ width: Number(width), height: 800 });
-			await page.goto(path);
-			await nav(page).waitFor();
-			await page.evaluate(() => document.fonts.ready);
-			const boxes = await header(page)
-				.locator("a, button")
-				.evaluateAll((els) =>
-					els
-						.map((e) => ({
-							text: e.textContent ?? "",
-							r: e.getBoundingClientRect(),
-						}))
-						.filter(({ r }) => r.width > 0)
-						.map(({ text, r }) => ({
-							text,
-							x: r.x,
-							y: r.y,
-							width: r.width,
-							height: r.height,
-						})),
-				);
-			// Each item's words (a button's may also hold words for screen readers only).
-			expect(boxes).toHaveLength(expected.length);
-			boxes.forEach((b, i) => {
-				const [name, x, w] = expected[i];
-				expect(b.text).toContain(name);
-				expect(Math.abs(b.x - x), `${key} ${name} x`).toBeLessThanOrEqual(0.5);
-				expect(
-					Math.abs(b.width - w),
-					`${key} ${name} width`,
-				).toBeLessThanOrEqual(0.5);
-				expect(b.y, `${key} ${name} y`).toBe(12);
-				expect(b.height, `${key} ${name} height`).toBe(44);
+	for (const width of [1160, 1440])
+		for (const [path, expected] of Object.entries(LAPTOP_ROW))
+			test(`${width} ${path}: #121's spacing, every item 44px tall on one row, in a 69px header`, async ({
+				page,
+			}) => {
+				await seed(page);
+				await page.emulateMedia({ reducedMotion: "reduce" });
+				await page.setViewportSize({ width, height: 800 });
+				await page.goto(path);
+				await nav(page).waitFor();
+				await page.evaluate(() => document.fonts.ready);
+				const { row, boxes } = await page.evaluate(() => {
+					const el = document.querySelector("header > div") as HTMLElement;
+					const r = el.getBoundingClientRect();
+					const style = getComputedStyle(el);
+					const words = document.createRange();
+					return {
+						row: {
+							left: r.left + Number.parseFloat(style.paddingLeft),
+							right: r.right - Number.parseFloat(style.paddingRight),
+						},
+						boxes: [...el.querySelectorAll("a, button")]
+							.map((e) => ({ e, r: e.getBoundingClientRect() }))
+							.filter(({ r }) => r.width > 0)
+							.map(({ e, r }) => {
+								words.selectNodeContents(e);
+								return {
+									text: e.textContent ?? "",
+									x: r.x,
+									y: r.y,
+									width: r.width,
+									height: r.height,
+									// The words' own width, so the item's padding is what's left.
+									words: words.getBoundingClientRect().width,
+								};
+							}),
+					};
+				});
+				const key = `${width} ${path}`;
+				// Each item's words (a button's may also hold words for screen readers only).
+				expect(boxes).toHaveLength(expected.length);
+				let end = row.left;
+				boxes.forEach((b, i) => {
+					const [name, space] = expected[i];
+					expect(b.text, key).toContain(name);
+					if (space === null)
+						expect(b.x - end, `${key} space before ${name}`).toBeGreaterThan(0);
+					else
+						expect(
+							Math.abs(b.x - end - space),
+							`${key} space before ${name}: ${b.x - end}, not ${space}`,
+						).toBeLessThanOrEqual(1);
+					expect(b.y, `${key} ${name} y`).toBe(12);
+					expect(b.height, `${key} ${name} height`).toBe(44);
+					end = b.x + b.width;
+				});
+				// The last item ends at the row's content edge.
+				expect(Math.abs(row.right - end), `${key} end`).toBeLessThanOrEqual(1);
+				// Edit details' lg:px-4: 16px each side of its words, and its 1px border, as #121 had it.
+				const edit = boxes.find((b) => b.text === "Edit details");
+				if (edit)
+					expect(
+						Math.abs(edit.width - edit.words - 2 * (16 + 1)),
+						`${key} Edit details' padding: ${edit.width - edit.words}`,
+					).toBeLessThanOrEqual(1);
+				expect((await header(page).boundingBox())?.height).toBe(69);
 			});
-			expect((await header(page).boundingBox())?.height).toBe(69);
-		});
 });
 
 test.describe("below lg, and with 200% text", () => {

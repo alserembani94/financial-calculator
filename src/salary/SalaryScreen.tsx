@@ -187,7 +187,7 @@ export function SalaryScreen() {
 					ref: headerRef,
 					edit: showHeaderButton ? (
 						// px-3, as other pages' Edit details link, keeps the phone header one row from
-						// 345px (SiteHeader, #122); 44px tall, as that link and Menu are, so the header is
+						// 360px (SiteHeader, #122); 44px tall, as that link and Menu are, so the header is
 						// as tall on every page (PM122-3).
 						<Button
 							variant="secondary"

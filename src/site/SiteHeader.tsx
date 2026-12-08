@@ -177,10 +177,10 @@ export function SiteHeader({
 					: "border-b border-line-neutral bg-surface-screen"
 			}
 		>
-			{/* gap-x-2, Edit details' px-3 and Menu's -me-2 keep the wordmark, Edit details and Menu
-			    on one row from 345px, and with Add your details from 386px (English, measured);
-			    narrower, the link and Menu wrap under the wordmark (site-menu.spec "the phone
-			    header"). */}
+			{/* gap-x-2, Edit details' px-3 and Menu's -me-2 keep the wordmark, Edit details (or Add
+			    details) and Menu on one row from 360px, with 13px or more to spare (English,
+			    measured); narrower, the link and Menu may wrap under the wordmark (site-menu.spec
+			    "the phone header"). */}
 			<div
 				className={`mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl ${salary ? "lg:gap-x-3" : "lg:gap-x-4"}`}
 			>

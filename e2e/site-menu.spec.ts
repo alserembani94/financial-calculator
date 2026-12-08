@@ -49,10 +49,13 @@ const PATHS = [
 ];
 
 /**
- * The narrowest width at which the wordmark, the link to Salary's form and Menu share one row
- * (measured, English): "Edit details" with saved details, the wider "Add details" without.
+ * The phone header is one row from here, the width of a common small phone, with either label at
+ * 100% text. Measured here, it has 13px to spare at 360px with "Add details" and 15px with "Edit
+ * details" (it's one row from 347px and 345px), so a runner that renders text a little wider still
+ * passes. Narrower, the link and Menu may wrap under the wordmark: where exactly depends on how
+ * the machine renders text, so the test doesn't pin it.
  */
-const ONE_ROW_FROM = { edit: 345, add: 386 };
+const ONE_ROW_FROM = 360;
 
 /** Records every element that takes focus, from before the app loads, as a short tag. */
 const recordFocus = (page: Page) =>
@@ -87,18 +90,16 @@ const atRest = (page: Page) =>
 		document.getAnimations().every((a) => a.playState !== "running"),
 	);
 
-test.describe("the phone header: one row from 345px, or 386px with Add details", () => {
-	// Every width from 320 to 1159px, with and without saved details: the header's shown items
-	// (wordmark, Edit details or Add details when there is one, Menu) centred on one row, and
-	// nothing sideways. Narrower than `ONE_ROW_FROM`, the link and Menu wrap under the wordmark:
-	// that allowance is bounded by width and fails if it's never used.
+test.describe("the phone header: one row from 360px", () => {
+	// Every width from 320 to 1159px, with and without saved details: the header shows only the
+	// wordmark, Edit details or Add details when there is one, and Menu, nothing scrolls sideways,
+	// and from `ONE_ROW_FROM` they're centred on one row. Narrower, they may wrap.
 	for (const path of PATHS)
 		test(`${path}: every width from 320 to 1159px, with and without saved details`, async ({
 			page,
 		}) => {
 			test.setTimeout(180_000);
 			const problems: string[] = [];
-			const wrapsSeen = { edit: 0, add: 0 };
 			for (const saved of [true, false]) {
 				await page.evaluate(() => localStorage.clear()).catch(() => {});
 				if (saved) {
@@ -111,7 +112,6 @@ test.describe("the phone header: one row from 345px, or 386px with Add details",
 				await page.setViewportSize({ width: 1159, height: 800 });
 				await page.goto(path);
 				await menuButton(page).waitFor();
-				const label = saved ? "edit" : "add";
 				const hasEdit =
 					(await header(page)
 						.getByText(saved ? "Edit details" : "Add details")
@@ -120,7 +120,6 @@ test.describe("the phone header: one row from 345px, or 386px with Add details",
 				// details and Add details without (#121).
 				const isSalary = /\/salary$/.test(path);
 				expect(hasEdit, `${path} saved=${saved}`).toBe(saved || !isSalary);
-				const from = ONE_ROW_FROM[label];
 				for (let width = 320; width <= 1159; width++) {
 					await page.setViewportSize({ width, height: 800 });
 					const seen = await page.evaluate(() => {
@@ -144,22 +143,13 @@ test.describe("the phone header: one row from 345px, or 386px with Add details",
 						};
 					});
 					const expected = hasEdit ? 3 : 2;
-					const oneRow = seen.spread <= 1;
 					if (seen.count !== expected || seen.sideways !== 0)
 						problems.push(`${saved} ${width}px: ${JSON.stringify(seen)}`);
-					else if (!oneRow) {
-						if (hasEdit && width < from) wrapsSeen[label]++;
-						else problems.push(`${saved} ${width}px wraps`);
-					} else if (hasEdit && width < from)
-						problems.push(`${saved} ${width}px: one row under ${from}px`);
+					else if (seen.spread > 1 && width >= ONE_ROW_FROM)
+						problems.push(`${saved} ${width}px wraps`);
 				}
 			}
 			expect(problems).toEqual([]);
-			// The allowance is used: 320 to 344px with Edit details, 320 to 385px with Add details.
-			expect(wrapsSeen).toEqual({
-				edit: ONE_ROW_FROM.edit - 320,
-				add: /\/salary$/.test(path) ? 0 : ONE_ROW_FROM.add - 320,
-			});
 		});
 
 	test("Salary with no breakdown has no Edit details: one row at 320px", async ({
