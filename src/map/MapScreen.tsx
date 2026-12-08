@@ -385,10 +385,11 @@ function DataSourceNote({
 	title: string;
 }) {
 	const { CONTROLS } = useWords(SITE_WORDS);
+	const { WORKING } = useWords(MAP_WORDS);
 	const { publisher, checkedOn, href } = DATA_SOURCES[file];
 	return (
 		<SourceNote
-			publisher={publisher}
+			publisher={WORKING.sources.publisher(publisher)}
 			title={title}
 			checkedOn={checkedOn}
 			href={href}

@@ -86,7 +86,7 @@ test("from the breakdown, See Your map goes to /map in the app, and Back to your
 });
 
 // The Malay pages (#108): each English page's twin under /ms is the same screen, in a page whose
-// language is Malay. Salary's words are Malay (#110); the others' stay English until #111 and #112.
+// language is Malay. Every page's words are Malay: Salary (#110), the education pages and About (#111), Your map (#112).
 const SLUGS = ["salary", "epf", "socso", "eis", "pcb", "about", "map"];
 /** The Malay h1 of each page whose Malay copy is written. */
 const MALAY_H1: Record<string, string> = {

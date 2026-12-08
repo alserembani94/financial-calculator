@@ -157,7 +157,7 @@ describe("the education pages in Malay (#111)", () => {
 		expect(main).toContain("Untuk diri sendiri");
 		expect(main).toContain("pendapatan bercukai");
 		expect(main).toContain(
-			"Dicadangkan dalam Belanjawan 2027, belum menjadi undang-undang",
+			"Dicadangkan dalam Belanjawan 2027, belum menjadi undang-\u2060undang",
 		);
 		expect(main).toContain("Tidak digunakan dalam angka Petawang.");
 	});

@@ -111,6 +111,8 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// "The information you need" in /about's Malay (#111): a relative clause about what the
 	// reader looks for, not "anda perlu …" telling them what to do.
 	/\byang anda perlukan\b/giu,
+	// KWSP's framework, by its Malay name, in Your map's source note (#112): a title, capitalised.
+	/\bKecukupan Pendapatan Persaraan\b/gu,
 ];
 
 /** Other forms of an avoided word that its endings don't reach: me-, di- and pe- forms. */

@@ -8,7 +8,7 @@ import {
 	type ProjectionReading,
 	type Sen,
 } from "#/design-system";
-import type { BasicSavings, Savings, Side } from "#/projection";
+import type { BasicSavings, Publisher, Savings, Side } from "#/projection";
 import { formatDate } from "#/site/language";
 
 /** The page's top (W8). */
@@ -169,6 +169,8 @@ export const WORKING = {
 	prices: (inflation: number, years: { from: number; to: number }) =>
 		`Prices rise ${oneDecimal(inflation)} a year, the average of DOSM's consumer price index from ${years.from} to ${years.to}. Today's ringgit takes that rise out.`,
 	sources: {
+		/** A data file's publisher as the file records it ("EPF", "DOSM"), as each language names it. */
+		publisher: (publisher: Publisher) => publisher,
 		/** W6 names the conventional note; the Syariah one names its record too (#90). */
 		dividends: (savings: Savings, years: { from: number; to: number }) =>
 			savings === "syariah"

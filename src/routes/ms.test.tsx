@@ -1,6 +1,6 @@
 // The Malay pages' addresses (#105, #108): every English page has a twin under /ms, each twin is
-// the same screen in the Malay layout, and its links stay under /ms. Some Malay wording modules
-// still hold the English text (#111, #112), so they're all marked here (`markWords`): a Malay
+// the same screen in the Malay layout, and its links stay under /ms. Malay wording modules
+// held the English text until #110 to #112, so they're all marked here (`markWords`): a Malay
 // page's words read "‹ms›…", which shows they came through the Malay layout's language.
 
 import { readdirSync, readFileSync } from "node:fs";

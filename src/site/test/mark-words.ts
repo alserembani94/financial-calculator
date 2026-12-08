@@ -1,5 +1,5 @@
-// Tests only. Some Malay wording modules hold the English text until their Malay copy is written
-// (#111, #112), so a Malay page and an English one can read the same. `markWords` turns a module
+// Tests only. A Malay wording module held the English text until its Malay copy was written
+// (#110 to #112), so a Malay page and an English one could read the same. `markWords` turns a module
 // into one whose every string starts with a mark, so a test can tell which language's words a
 // screen read:
 //

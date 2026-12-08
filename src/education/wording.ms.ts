@@ -74,7 +74,8 @@ export const PAGE_TEXT: Words<typeof en.PAGE_TEXT> = {
 	},
 	proposal: {
 		// brand.md's Malay wording for what isn't law yet.
-		title: "Dicadangkan dalam Belanjawan 2027, belum menjadi undang-undang",
+		title:
+			"Dicadangkan dalam Belanjawan 2027, belum menjadi undang-\u2060undang",
 		body: "Tidak digunakan dalam angka Petawang.",
 	},
 };
@@ -165,7 +166,7 @@ export const eisText: Words<typeof en.eisText> = (r, year) => {
 	return {
 		rates:
 			you === employer
-				? `Anda dan majikan anda masing-masing membayar lebih kurang ${percent(you)} daripada gaji anda.`
+				? `Anda dan majikan anda masing-\u2060masing membayar lebih kurang ${percent(you)} daripada gaji anda.`
 				: `Anda membayar lebih kurang ${percent(you)} daripada gaji anda, dan majikan anda lebih kurang ${percent(employer)}.`,
 		ceiling: `Caruman tidak bertambah bagi gaji melebihi ${formatRinggit(r.ceiling)}.`,
 		ages: [

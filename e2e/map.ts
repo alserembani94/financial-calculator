@@ -87,6 +87,13 @@ export interface MapMeasure {
 	tierLabels: number;
 	/** Tier labels drawn over one another. */
 	overlapping: string[];
+	/**
+	 * Tier labels whose text comes within `PLOT_MARGIN` px of the plot's right edge, the age-60
+	 * line, or past it (QA112-1): the card's edge is further out, so `pastCard` misses them.
+	 */
+	pastPlot: string[];
+	/** Each tier label's text, its line count and its room before the plot's right edge, in px. */
+	tierRoom: { text: string; lines: number; room: number }[];
 	/** Amounts laid out over more than one line. */
 	split: string[];
 	/** The savings field's value when it's wider than the box showing it (PM88-4). */
@@ -101,6 +108,9 @@ export interface MapMeasure {
  */
 export function measureMap(): MapMeasure {
 	const TOLERANCE = 0.5;
+	// CI's Chromium sets text 2 to 3px wider than a local run (#112 QC), so a label must end this
+	// far inside the plot here to stay inside it there. English's tightest is 6.7px (320px, 200%).
+	const PLOT_MARGIN = 3;
 	const name = (el: Element) =>
 		`${el.tagName.toLowerCase()}${el.hasAttribute("data-tier-label") ? "[data-tier-label]" : ""} "${(el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 40)}"`;
 	const past = (r: DOMRect, c: DOMRect) =>
@@ -164,6 +174,24 @@ export function measureMap(): MapMeasure {
 			r: l.getBoundingClientRect(),
 		}),
 	);
+
+	// The labels' text, line by line, against the plot they label: the box a label is placed in
+	// (the chart's image, the size of the plot), whose right edge is the age-60 line.
+	const pastPlot: string[] = [];
+	const tierRoom: MapMeasure["tierRoom"] = [];
+	for (const l of document.querySelectorAll("[data-tier-label]")) {
+		const plot = (l.parentElement as Element).getBoundingClientRect();
+		const range = document.createRange();
+		range.selectNodeContents(l);
+		const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+		const right = Math.max(...rects.map((r) => r.right));
+		const lines = new Set(rects.map((r) => Math.round(r.top))).size;
+		const text = (l.textContent ?? "").replace(/\s+/g, " ").trim();
+		const room = Math.round((plot.right - right) * 10) / 10;
+		tierRoom.push({ text, lines, room });
+		if (room < PLOT_MARGIN)
+			pastPlot.push(`"${text}" ends ${room}px before the plot's right edge`);
+	}
 	const overlapping: string[] = [];
 	for (let i = 0; i < labels.length; i++)
 		for (let j = i + 1; j < labels.length; j++) {
@@ -187,7 +215,7 @@ export function measureMap(): MapMeasure {
 		const parent = n.parentElement;
 		if (!parent || hidden(parent)) continue;
 		for (const m of (n.textContent ?? "").matchAll(
-			/RM[\s ]?[\d,]+(?:\.\d+)?[km]?/g,
+			/RM[\s ]?[\d,]+(?:\.\d+)?(?:[km]|\s(?:ribu|juta))?/g,
 		)) {
 			const range = document.createRange();
 			range.setStart(n, m.index);
@@ -216,6 +244,8 @@ export function measureMap(): MapMeasure {
 		pastCard,
 		tierLabels: labels.length,
 		overlapping,
+		pastPlot,
+		tierRoom,
 		split,
 		fieldClipped,
 	};

@@ -1,7 +1,7 @@
 // The Malay copy (#110): no Malay string is left as its English one, none uses a word the brand
 // avoids in Malay, and the brand's standard Malay wording is word for word. Each wording module in
 // scope is walked whole (./test/wording-walk.ts), so a string added later is checked without a
-// line here. #111 added the education pages and About; #112 adds Your map there.
+// line here. #111 added the education pages and About, and #112 Your map.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,10 +9,12 @@ import { describe, expect, it } from "vitest";
 import * as aboutMs from "#/about/wording.ms";
 import * as educationEn from "#/education/wording";
 import * as educationMs from "#/education/wording.ms";
+import * as mapEn from "#/map/wording";
+import * as mapMs from "#/map/wording.ms";
 import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
 import { avoidedMalayWords, documentedMalayAvoids } from "#/seo/wording-check";
-import { MALAY_HEADINGS, SALARY_LABELS } from "../../e2e/words";
+import { MALAY_HEADINGS, MAP_LABELS, SALARY_LABELS } from "../../e2e/words";
 import {
 	englishFunctionWords,
 	figuresDiffer,
@@ -47,9 +49,45 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"about.ABOUT_TEXT.reuse.licence[1]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[3]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[5]": "the licence's own name",
+	"map.CHART.table.columns.median":
+		"median is the standard Malay word (Dewan Bahasa dan Pustaka)",
+	"map.CHART.lines(rates).median":
+		"median is the standard Malay word, with the same rate",
+	"map.WORKING.sources.publisher(dosm)":
+		"DOSM is the acronym the department uses in Malay too",
+};
+
+/**
+ * Strings whose English repeats a figure that the Malay says once and then refers back to, by
+ * path, each with its reason. Every figure is still there; only the repeats are not.
+ */
+const SAID_ONCE_IN_MALAY: Record<string, string> = {
+	"map.STATES.sixtyOrOver(from60)":
+		'"umur 60" once, then "umur itu" and "kini" (PM112-3)',
+	"map.STATES.sixtyOrOver(from75)": '"umur 60" once, then "umur itu" (PM112-3)',
 };
 
 const malayStrings = pairs.flatMap(([, , ms]) => [...ms]);
+
+/**
+ * The pages join a doubled word with a plain hyphen and a word joiner (U+2060), so it never
+ * splits at 200% text, the self-hosted fonts draw the hyphen, and a plain-hyphen search finds it
+ * (PM112-2, RE112-2). brand.md writes the plain hyphen alone.
+ */
+const DOUBLED_JOIN = "-\u2060";
+const asBrandWrites = (text: string) => text.replaceAll(DOUBLED_JOIN, "-");
+
+/**
+ * Doubled words ("ketiga-tiga", "putus-putus", "undang-undang") joined any other way: a plain
+ * hyphen alone, or another dash such as the no-break hyphen U+2011, which the fonts lack.
+ */
+const unjoinedDoubles = (text: string) =>
+	[...text.matchAll(/(\p{L}+)(\p{Pd}\u2060?)(\p{L}+)/gu)]
+		.filter(
+			([, a, join, b]) =>
+				join !== DOUBLED_JOIN && a.toLowerCase().endsWith(b.toLowerCase()),
+		)
+		.map(([word]) => word);
 
 /** The paths whose Malay string, with a letter in it, is the English one. */
 function sameInBoth(en: Map<string, string>, ms: Map<string, string>) {
@@ -98,7 +136,68 @@ describe("the Malay copy (#110, #111)", () => {
 	});
 
 	it("gives every Malay string its English one's figures (QA111-2)", () => {
-		expect(pairs.flatMap(([, en, ms]) => figuresDiffer(en, ms))).toEqual([]);
+		const once = new Set(Object.keys(SAID_ONCE_IN_MALAY));
+		expect(pairs.flatMap(([, en, ms]) => figuresDiffer(en, ms, once))).toEqual(
+			[],
+		);
+		// Each allowance is still needed, so none outlives its string.
+		expect(pairs.flatMap(([, en, ms]) => figuresDiffer(en, ms)).sort()).toEqual(
+			[...once].sort(),
+		);
+		// And a figure changed in one of them is still caught.
+		const [, en, ms] = pairs.find(([name]) => name === "map") ?? [];
+		const path = "map.STATES.sixtyOrOver(from60)";
+		if (!en || !ms) throw new Error("no map module");
+		const mutated = new Map(ms).set(
+			path,
+			(ms.get(path) ?? "").replace("4%", "5%"),
+		);
+		expect(figuresDiffer(en, mutated, once)).toEqual([path]);
+	});
+
+	it("joins every doubled word with a hyphen and a word joiner, so 200% text never splits it (PM112-2, RE112-2)", () => {
+		expect(
+			malayStrings.filter(([, text]) => unjoinedDoubles(text).length > 0),
+		).toEqual([]);
+		// No no-break hyphen anywhere: the self-hosted fonts have no glyph for it.
+		expect(malayStrings.filter(([, text]) => text.includes("\u2011"))).toEqual(
+			[],
+		);
+		expect(
+			unjoinedDoubles(
+				"ketiga-tiga senario, Undang-undang, i-Akaun, kedua\u2011dua, apa-\u2060apa",
+			),
+		).toEqual(["ketiga-tiga", "Undang-undang", "kedua\u2011dua"]);
+	});
+
+	it("words each signal by the number, never the person, in both languages (QA112-4)", () => {
+		const donts = {
+			en: quoted(brandLineAfter("A signal is a short label", "- **Don't:**")),
+			ms: quoted(brandLineAfter("**Examples**", "- **A signal, don't:**")),
+		};
+		expect(donts.en).toContain("On track");
+		expect(donts.ms).toContain("Di landasan");
+		const personal = (lang: "en" | "ms", text: string) => [
+			...(text.match(/\b(?:you|your|you're|anda)\b/giu) ?? []),
+			...donts[lang].filter((word) =>
+				new RegExp(`(?<!\\p{L})${word}(?!\\p{L})`, "iu").test(text),
+			),
+		];
+		for (const [lang, signals] of [
+			["en", mapEn.SIGNAL],
+			["ms", mapMs.SIGNAL],
+		] as const)
+			for (const text of Object.values(signals))
+				expect(personal(lang, text), text).toEqual([]);
+		// A signal that names the person, or judges, is caught.
+		expect(personal("ms", "Anda ketinggalan")).toEqual(["Anda"]);
+		expect(personal("ms", "Di landasan untuk Simpanan Asas")).toEqual([
+			"Di landasan",
+		]);
+		expect(personal("en", "On track for your Basic Savings")).toEqual([
+			"your",
+			"On track",
+		]);
 	});
 
 	it("catches a figure changed in Malay: a rate's decimals, an age, a rate", () => {
@@ -145,7 +244,13 @@ describe("the Malay copy (#110, #111)", () => {
 	});
 
 	it("matches brand.md's Malay privacy line on /about word for word (#111)", () => {
-		expect(aboutMs.PRIVACY_LINE).toBe(brandQuote("**Baris privasi**"));
+		expect(asBrandWrites(aboutMs.PRIVACY_LINE)).toBe(
+			brandQuote("**Baris privasi**"),
+		);
+	});
+
+	it("matches brand.md's Malay line next to a projection on Your map word for word (#112)", () => {
+		expect(mapMs.ESTIMATE).toBe(brandQuote("**Di sebelah unjuran:**"));
 	});
 
 	it("matches brand.md's Malay footer disclaimer and privacy line word for word", () => {
@@ -154,8 +259,12 @@ describe("the Malay copy (#110, #111)", () => {
 		);
 		const privacy = brandQuote("**Baris privasi**");
 		expect(privacy).toMatch(/^Apa yang anda masukkan/);
-		expect(salaryMs.PRIVACY.saved.startsWith(`${privacy} `)).toBe(true);
-		expect(salaryMs.PRIVACY.blocked.startsWith(`${privacy} `)).toBe(true);
+		expect(
+			asBrandWrites(salaryMs.PRIVACY.saved).startsWith(`${privacy} `),
+		).toBe(true);
+		expect(
+			asBrandWrites(salaryMs.PRIVACY.blocked).startsWith(`${privacy} `),
+		).toBe(true);
 	});
 });
 
@@ -174,17 +283,50 @@ describe("the e2e suite's Salary words (e2e/words.ts)", () => {
 	});
 });
 
+describe("the e2e suite's Your map words (e2e/words.ts)", () => {
+	it("are the Your map screen's, in each language (#112)", () => {
+		for (const [lang, words] of [
+			["en", mapEn],
+			["ms", mapMs],
+		] as const) {
+			expect(MAP_LABELS[lang].heading).toBe(words.PAGE.heading);
+			expect(MAP_LABELS[lang].savings).toBe(words.FIELD.label(false));
+			expect(words.figure(100_000, 200_000)).toMatch(
+				new RegExp(`^${MAP_LABELS[lang].figure}\\s`),
+			);
+		}
+	});
+});
+
 describe("the e2e suite's Malay headings (e2e/words.ts)", () => {
-	it("are the education pages' and About's (#111)", () => {
+	it("are the education pages', About's (#111) and Your map's (#112)", () => {
 		expect(MALAY_HEADINGS).toEqual({
 			epf: educationMs.headline("epf"),
 			socso: educationMs.headline("socso"),
 			eis: educationMs.headline("eis"),
 			pcb: educationMs.headline("pcb"),
 			about: aboutMs.OG_TITLES.about,
+			map: mapMs.PAGE.heading,
 		});
 	});
 });
+
+/** The first line of docs/brand.md that starts with `prefix`, after the first one holding `after`. */
+function brandLineAfter(after: string, prefix: string): string {
+	const lines = BRAND.split("\n");
+	const from = lines.findIndex((line) => line.includes(after));
+	const at = lines.findIndex(
+		(line, i) => i > from && line.trimStart().startsWith(prefix),
+	);
+	expect([from, at], prefix).not.toContain(-1);
+	return lines[at];
+}
+
+/** The quoted words in a line, without closing punctuation: "Bad", "Anda ketinggalan". */
+const quoted = (line: string) =>
+	[...line.matchAll(/"([^"]+)"/g)].map(([, words]) =>
+		words.replace(/[.!]$/, ""),
+	);
 
 /** A blockquote line in docs/brand.md, after the line that starts with `label`. */
 function brandQuote(label: string): string {
@@ -262,6 +404,13 @@ describe("the Malay avoid-word check (#110)", () => {
 				"Pendapatan bercukai. Dicadangkan dalam Belanjawan 2027. Bukan skor. Bukan penasihat. Petawang tidak memberi nasihat, tidak mengesyorkan produk. Maklumat yang anda perlukan. Apa yang perlu dilakukan.",
 			),
 		).toEqual([]);
+		// Your map's (#112): KWSP's framework by its name, and only as its capitalised name.
+		expect(
+			avoided("Sumber: KWSP, Kecukupan Pendapatan Persaraan, 2026."),
+		).toEqual([]);
+		expect(avoided("kecukupan pendapatan persaraan anda")).toEqual([
+			"pendapatan",
+		]);
 	});
 
 	it("catches the me- and di- forms of cadangan and syor, and not pastikan", () => {
