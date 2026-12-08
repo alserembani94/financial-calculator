@@ -125,3 +125,7 @@ Replaced by [owner-questions.md](owner-questions.md). They stay here only becaus
 23. Show only the steady-state January PCB, or **simulate all 12 months** whenever a bonus or claim month is entered?
 24. **Scope:** support mid-year joiners (TP3) and the special 15% tax regimes, or leave them out?
 25. **YA2027:** show the Budget 2027 proposed figures by default with a warning, or fall back to YA2026 until the Finance Act passes?
+
+## Prefilled links (researched 2026-12-08)
+
+[hash-privacy.md](hash-privacy.md): where a prefilled link's `#` values could leak out of the browser (#133, map #129): the CSP and headers, every read of the address, TanStack Router's handling of the hash, `replaceState` and Referer, and the unit and e2e tests that keep the hash private. **Research only.**
