@@ -7,9 +7,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { breakdown, DEFAULT_OPTIONS } from "#/breakdown";
 import { renderInApp } from "#/design-system/test/render";
+import { EPF_ROUNDING_GAP } from "./facts";
 import { SalaryScreen } from "./SalaryScreen";
 import { clear, salaryStorageKey } from "./storage";
-import { BREAKDOWN, DETAILS, EPF_ROUNDING_GAP } from "./wording";
+import { BREAKDOWN, DETAILS } from "./wording";
 
 const nbsp = / /g;
 const plain = (s: string | null | undefined) => (s ?? "").replace(nbsp, " ");

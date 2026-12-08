@@ -23,28 +23,12 @@ import {
 	Switch,
 	TermHint,
 } from "#/design-system";
-import { CONTROLS } from "#/site/wording";
+import { usePageHref, useWords } from "#/site/page-language";
+import { SITE_WORDS } from "#/site/words";
+import { EPF_ROUNDING_GAP, isMarried } from "./facts";
 import { SourcesSection } from "./SourcesSection";
-import {
-	ASSUMPTIONS,
-	BREAKDOWN,
-	EMPLOYER_CAPTION,
-	EPF_ROUNDING_GAP,
-	eisBasis,
-	epfBasis,
-	GROSS_BASIS,
-	isMarried,
-	notes,
-	OPTIONS_TEXT,
-	pcbBasis,
-	SALARY_CARD,
-	socsoBasis,
-	TERMS,
-	takeHomeSecondLine,
-	yearButton,
-	yearHelp,
-	zakatNoneBasis,
-} from "./wording";
+import type * as en from "./wording";
+import { SALARY_WORDS } from "./words";
 
 export const BREAKDOWN_ID = "breakdown";
 
@@ -65,16 +49,6 @@ export interface BreakdownViewProps {
 	age: number;
 }
 
-const term = (key: keyof typeof TERMS) => (
-	<TermHint
-		label={TERMS[key].label}
-		title={TERMS[key].title}
-		closeLabel={CONTROLS.close}
-	>
-		{TERMS[key].text}
-	</TermHint>
-);
-
 /** Everything under the Details: the take-home, the notes, each deduction and the working (§4.2). */
 export function BreakdownView({
 	result: b,
@@ -88,6 +62,35 @@ export function BreakdownView({
 	calendarYear,
 	age,
 }: BreakdownViewProps) {
+	const { CONTROLS } = useWords(SITE_WORDS);
+	const {
+		ASSUMPTIONS,
+		BREAKDOWN,
+		EMPLOYER_CAPTION,
+		eisBasis,
+		epfBasis,
+		GROSS_BASIS,
+		notes,
+		OPTIONS_TEXT,
+		pcbBasis,
+		SALARY_CARD,
+		socsoBasis,
+		TERMS,
+		takeHomeSecondLine,
+		yearButton,
+		yearHelp,
+		zakatNoneBasis,
+	} = useWords(SALARY_WORDS);
+	const href = usePageHref();
+	const term = (key: keyof typeof en.TERMS) => (
+		<TermHint
+			label={TERMS[key].label}
+			title={TERMS[key].title}
+			closeLabel={CONTROLS.close}
+		>
+			{TERMS[key].text}
+		</TermHint>
+	);
 	const [yearOpen, setYearOpen] = useState(false);
 	const { year } = options;
 	const facts = yearFacts(year);
@@ -392,7 +395,7 @@ export function BreakdownView({
 						<h2 className="text-title-sm">{SALARY_CARD.title}</h2>
 						<p className="text-body">{SALARY_CARD.body(b.intoEpf)}</p>
 						<div>
-							<Link href="/map" className="min-h-11 items-center">
+							<Link href={href("/map")} className="min-h-11 items-center">
 								{SALARY_CARD.link}
 							</Link>
 						</div>

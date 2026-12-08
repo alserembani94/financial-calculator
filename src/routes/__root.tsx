@@ -5,9 +5,10 @@ import {
 	useRouterState,
 } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect } from "react";
-import { I18nProvider, RouterProvider } from "react-aria-components";
+import { RouterProvider } from "react-aria-components";
 import { NotFoundScreen } from "#/not-found/NotFoundScreen";
 import { titleFor } from "#/seo/titles";
+import { PageLanguage } from "#/site/page-language";
 import { useHeadingFocus } from "#/site/useHeadingFocus";
 
 import "../fonts";
@@ -18,9 +19,24 @@ const Devtools = import.meta.env.DEV ? lazy(() => import("../devtools")) : null;
 
 export const Route = createRootRoute({
 	component: RootComponent,
-	// Any address with no page (#25); the host serves it with a 404 (#31).
-	notFoundComponent: NotFoundScreen,
+	// Any address with no page (#25), in English: an address under /ms gets the /ms layout's (#108).
+	// The host serves it with a 404 (#31).
+	notFoundComponent: EnglishNotFound,
 });
+
+/**
+ * The root's not-found page. An unmatched address renders it inside `RootComponent`'s `Outlet`,
+ * already in its English language. Only a `notFound()` thrown from a loader renders it in place
+ * of the whole tree, `RootComponent` and its language included, so it gives its own language for
+ * that case.
+ */
+function EnglishNotFound() {
+	return (
+		<PageLanguage lang="en">
+			<NotFoundScreen />
+		</PageLanguage>
+	);
+}
 
 function RootComponent() {
 	const router = useRouter();
@@ -54,9 +70,11 @@ function RootComponent() {
 			<RouterProvider
 				navigate={(href, options) => router.navigate({ href, ...options })}
 			>
-				<I18nProvider locale="en-MY">
+				{/* Every page is English unless a layout under it gives another language: the /ms
+				    layout (routes/ms/route.tsx) gives Malay to every page under it. */}
+				<PageLanguage lang="en">
 					<Outlet />
-				</I18nProvider>
+				</PageLanguage>
 			</RouterProvider>
 			{Devtools ? (
 				<Suspense>

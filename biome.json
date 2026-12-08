@@ -22,6 +22,7 @@
 			"**/data-upkeep.ts",
 			"**/icons.ts",
 			"**/headers.ts",
+			"**/launch-switch.ts",
 			"**/public/**/*.js",
 			"**/worker/**/*.js",
 			"**/playwright.config.ts",

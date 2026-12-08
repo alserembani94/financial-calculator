@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import {
 	existsSync,
 	mkdirSync,
+	readdirSync,
 	readFileSync,
 	rmSync,
 	writeFileSync,
@@ -9,6 +10,7 @@ import {
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import { ICON_FILES, writeIcons } from "./icons.ts";
+import { withoutMalayRules } from "./launch-switch.ts";
 import { cardPng, HEIGHT, WIDTH } from "./og-cards.ts";
 import {
 	absolute,
@@ -21,6 +23,7 @@ import {
 	SAFE_PATH,
 	SITE_NAME,
 } from "./src/seo/pages.ts";
+import { LOCALE } from "./src/site/language.ts";
 
 /** `theme-color` for each scheme: `paper-50` and `ink-950` (spec #27 §4.1). */
 const THEME_COLORS = [
@@ -108,7 +111,7 @@ export function shell(
 	if (/<title[\s>]/i.test(template))
 		throw new Error("seo-shells: index.html still has a <title>");
 	return template
-		.replace(HTML_TAG, '<html lang="en-MY">')
+		.replace(HTML_TAG, `<html lang="${LOCALE[entry.lang ?? "en"]}">`)
 		.replace(
 			ANCHOR,
 			(viewport) => `${viewport}\n    ${headTags(entry, image).join("\n    ")}`,
@@ -287,6 +290,59 @@ export interface ShellSources {
 	redirects: string;
 	/** `public/`, which Vite copies into the output folder as it is. */
 	publicDir: string;
+	/**
+	 * Whether this build has the Malay pages (launch-switch.ts). Without them, the plugin drops the
+	 * Malay rules from the output's `_redirects` and `_headers`, and checks nothing Malay is left
+	 * (`checkNoMalay`). `pages` must match: the English pages only, or with their twins.
+	 */
+	malay: boolean;
+}
+
+/** The host files whose Malay rules sit between the launch switch's markers. */
+export const HOST_FILES = ["_redirects", "_headers"] as const;
+
+/**
+ * An address under /ms anywhere in a host file's line: as a path at the start, after a space, or
+ * in a header value (`</ms/…>`, `"/ms…"`, `=/ms…`), or after an absolute URL's host
+ * (`https://host/ms/…`); followed by anything but a name's own characters, so a splat (`/ms*`), a
+ * query (`/ms?x`), a placeholder (`/ms:lang`) and `/ms/…` count, and `/msx` and `/ms-old` don't.
+ * Any letter case, as a rule written `/MS` would still be one for the Malay pages.
+ */
+const MALAY_ADDRESS = /(?:^|[\s<"'=,;(]|\/\/[^\s/]+)\/ms(?![\w-])/i;
+
+/** Whether a host file has a rule (not a comment) naming an address under /ms, in any form. */
+export function hasMalayRule(text: string): boolean {
+	return text
+		.split("\n")
+		.filter((line) => !line.trimStart().startsWith("#"))
+		.some((line) => MALAY_ADDRESS.test(line));
+}
+
+/**
+ * Throws if the output folder `dir` has anything of the Malay pages: an `ms/` folder (the
+ * shells), a share card named `ms-…`, a sitemap line under /ms, or a rule for /ms in
+ * `_redirects` or `_headers`. Run after a build without them (launch-switch.ts), so a switch
+ * that's off can't ship Malay pages by another route.
+ */
+export function checkNoMalay(dir: string): void {
+	const found = [
+		...(existsSync(join(dir, "ms")) ? ["the ms/ folder"] : []),
+		...(existsSync(join(dir, "og"))
+			? readdirSync(join(dir, "og"))
+					.filter((file) => file.startsWith("ms-"))
+					.map((file) => `og/${file}`)
+			: []),
+		...(readFileSync(join(dir, "sitemap.xml"), "utf8").includes("/ms/")
+			? ["a sitemap line under /ms"]
+			: []),
+		...HOST_FILES.filter((file) =>
+			hasMalayRule(readFileSync(join(dir, file), "utf8")),
+		).map((file) => `a rule for /ms in ${file}`),
+	];
+	if (found.length > 0)
+		throw new Error(
+			`seo-shells: the Malay pages are switched off, but the build has ${found.join(", ")}`,
+		);
 }
 
 /**
@@ -329,10 +385,17 @@ export function seoShells(
 			// Fail the build rather than ship routes that 404, or no 404 page.
 			if (!pages.some((p) => p.id === "not-found"))
 				throw new Error("seo-shells: no not-found entry");
+			if (!sources.malay && pages.some((p) => p.lang === "ms"))
+				throw new Error(
+					"seo-shells: the Malay pages are switched off, but the registry has them",
+				);
+			const redirects = readFileSync(sources.redirects, "utf8");
 			const problems = routeProblems(
 				routePaths(readFileSync(sources.routeTree, "utf8")),
 				pages,
-				redirectSources(readFileSync(sources.redirects, "utf8")),
+				redirectSources(
+					sources.malay ? redirects : withoutMalayRules(redirects),
+				),
 			);
 			if (problems.length > 0)
 				throw new Error(`seo-shells: ${problems.join("; ")}`);
@@ -350,26 +413,48 @@ export function seoShells(
 			if (asset?.type !== "asset")
 				throw new Error("seo-shells: no built index.html");
 			const template = String(asset.source);
-			for (const [entry, image] of await writeCards(options.dir, pages))
+			for (const [entry, image] of await writeCards(options.dir, pages)) {
+				// A Malay shell's folder, ms/.
+				mkdirSync(join(options.dir, entry.file, ".."), { recursive: true });
 				writeFileSync(
 					join(options.dir, entry.file),
 					shell(template, entry, image),
 				);
+			}
 			await writeIcons(options.dir);
 			writeFileSync(join(options.dir, "robots.txt"), robotsTxt());
 			writeFileSync(join(options.dir, "sitemap.xml"), sitemapXml(pages));
 			rmSync(join(options.dir, "index.html"));
+			if (!sources.malay) {
+				// Vite copied public/'s host files as they are: drop their Malay rules.
+				for (const file of HOST_FILES) {
+					const path = join(options.dir, file);
+					writeFileSync(path, withoutMalayRules(readFileSync(path, "utf8")));
+				}
+				checkNoMalay(options.dir);
+			}
 		},
 	};
 }
 
-/** In development only: the tab gets the site's name, as the source index.html has no title. */
+/**
+ * The development server's page for an address: the source index.html with the site's name as its
+ * title (it has none), and `<html lang="ms-MY">` under /ms, as a Malay shell has, so src/main.tsx
+ * gives React Aria the Malay words there too (#108).
+ */
+export function devPage(html: string, url: string): string {
+	const malay = /^\/ms(?:[/?#]|$)/.test(url);
+	return html
+		.replace(HTML_TAG, `<html lang="${LOCALE[malay ? "ms" : "en"]}">`)
+		.replace("</head>", `  <title>${escapeHtml(SITE_NAME)}</title>\n  </head>`);
+}
+
+/** In development only: `devPage` for every address the server answers with index.html. */
 export function devTitle(): Plugin {
 	return {
 		name: "seo-dev-title",
 		apply: "serve",
-		transformIndexHtml: () => [
-			{ tag: "title", children: SITE_NAME, injectTo: "head" },
-		],
+		transformIndexHtml: (html, ctx) =>
+			devPage(html, ctx.originalUrl ?? ctx.path),
 	};
 }

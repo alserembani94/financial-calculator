@@ -19,16 +19,9 @@ import {
 import { rulesFile } from "#/seo/rules-file";
 import { titleFor } from "#/seo/titles";
 import { avoidedWords, unlawfulYear } from "#/seo/wording-check";
-import { FOOTER } from "#/site/SiteFooter";
-import {
-	bandLabel,
-	employerStep,
-	exampleBands,
-	exampleRows,
-	PAGE_TEXT,
-	percent,
-	rowLabel,
-} from "./wording";
+import { FOOTER } from "#/site/wording";
+import { employerStep, exampleBands, exampleRows } from "./examples";
+import { bandLabel, PAGE_TEXT, percent, rowLabel } from "./wording";
 
 // The root route loads the devtools in development, which tests are; they aren't under test.
 vi.mock("#/devtools", () => ({ default: () => null }));

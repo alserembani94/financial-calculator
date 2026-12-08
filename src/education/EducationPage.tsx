@@ -11,31 +11,16 @@ import {
 	SourceNote,
 	Wordmark,
 } from "#/design-system";
-import {
-	headline,
-	LICENSE,
-	PAGES,
-	type SchemeId,
-	schemeSource,
-} from "#/seo/pages";
+import { SALARY_WORDS } from "#/salary/words";
+import { LICENSE, PAGES, type SchemeId, schemeSource } from "#/seo/pages";
 import { rulesFile } from "#/seo/rules-file";
 import { DisplaySettings } from "#/site/DisplaySettings";
+import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
-import { CONTROLS, sourceTitle } from "#/site/wording";
-import {
-	bandLabel,
-	eisText,
-	epfText,
-	exampleBands,
-	exampleRows,
-	PAGE_TEXT,
-	PROPOSALS,
-	pcbText,
-	rowLabel,
-	socsoText,
-	WHAT_IT_IS,
-	type YearRules,
-} from "./wording";
+import { SITE_WORDS } from "#/site/words";
+import { exampleBands, exampleRows } from "./examples";
+import type { YearRules } from "./wording";
+import { EDUCATION_WORDS } from "./words";
 
 /** The rules each page shows: the same module, and so the same values, as /rules.json. */
 const RULES = rulesFile();
@@ -57,11 +42,12 @@ function EducationLayout({
 	scheme: SchemeId;
 	children: ReactNode;
 }) {
+	const href = usePageHref();
 	return (
 		<div className="flex min-h-full flex-col">
 			<header className="border-b border-line-neutral bg-surface-screen">
 				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
-					<Wordmark href="/" />
+					<Wordmark href={href("/")} />
 					<DisplaySettings />
 				</div>
 			</header>
@@ -93,6 +79,7 @@ function Section({
 }
 
 function AgeRules({ lines }: { lines: readonly string[] }) {
+	const { PAGE_TEXT } = useWords(EDUCATION_WORDS);
 	return (
 		<>
 			<h3 className="text-body font-semibold">{PAGE_TEXT.ages}</h3>
@@ -106,6 +93,7 @@ function AgeRules({ lines }: { lines: readonly string[] }) {
 }
 
 function RulesFileLine({ scheme }: { scheme: SchemeId }) {
+	const { PAGE_TEXT } = useWords(EDUCATION_WORDS);
 	const [before, link, after] = PAGE_TEXT.rulesFile[scheme];
 	return (
 		<p className={quiet}>
@@ -119,12 +107,14 @@ function RulesFileLine({ scheme }: { scheme: SchemeId }) {
 	);
 }
 
-const youAndEmployer = [
-	{ id: "you", label: PAGE_TEXT.you },
-	{ id: "employer", label: PAGE_TEXT.employer },
+/** The two payers' columns, in the page's language. */
+const youAndEmployer = (text: { you: string; employer: string }) => [
+	{ id: "you", label: text.you },
+	{ id: "employer", label: text.employer },
 ];
 
 function EpfRates({ rules, year }: { rules: YearRules; year: string }) {
+	const { epfText, PAGE_TEXT, rowLabel } = useWords(EDUCATION_WORDS);
 	const r = rules.epf;
 	const text = epfText(r, Number(year));
 	return (
@@ -140,7 +130,7 @@ function EpfRates({ rules, year }: { rules: YearRules; year: string }) {
 			<AmountTable
 				caption={text.caption}
 				rowHeader={PAGE_TEXT.wage}
-				columns={youAndEmployer}
+				columns={youAndEmployer(PAGE_TEXT)}
 				rows={exampleRows(r.partA, r.wageFloor).map((row) => ({
 					id: String(row.to),
 					label: rowLabel(row),
@@ -152,15 +142,13 @@ function EpfRates({ rules, year }: { rules: YearRules; year: string }) {
 }
 
 function SocsoRates({ rules, year }: { rules: YearRules; year: string }) {
+	const { bandLabel, PAGE_TEXT, socsoText } = useWords(EDUCATION_WORDS);
+	const payers = youAndEmployer(PAGE_TEXT);
 	const r = rules.socso;
 	const text = socsoText(r, Number(year));
 	const columns = text.lindung
-		? [
-				youAndEmployer[0],
-				{ id: "lindung", label: text.lindungColumn },
-				youAndEmployer[1],
-			]
-		: youAndEmployer;
+		? [payers[0], { id: "lindung", label: text.lindungColumn }, payers[1]]
+		: payers;
 	return (
 		<>
 			<p className={sentence}>{text.categories}</p>
@@ -198,6 +186,7 @@ function SocsoRates({ rules, year }: { rules: YearRules; year: string }) {
 }
 
 function EisRates({ rules, year }: { rules: YearRules; year: string }) {
+	const { bandLabel, eisText, PAGE_TEXT } = useWords(EDUCATION_WORDS);
 	const r = rules.eis;
 	const text = eisText(r, Number(year));
 	return (
@@ -210,7 +199,7 @@ function EisRates({ rules, year }: { rules: YearRules; year: string }) {
 			<AmountTable
 				caption={text.caption}
 				rowHeader={PAGE_TEXT.wage}
-				columns={youAndEmployer}
+				columns={youAndEmployer(PAGE_TEXT)}
 				rows={exampleBands(r.bands).map((band) => ({
 					id: String(band.above),
 					label: bandLabel(band),
@@ -222,6 +211,7 @@ function EisRates({ rules, year }: { rules: YearRules; year: string }) {
 }
 
 function PcbRates({ rules }: { rules: YearRules }) {
+	const { pcbText } = useWords(EDUCATION_WORDS);
 	const text = pcbText(rules.pcb);
 	return (
 		<>
@@ -299,6 +289,7 @@ function PcbRates({ rules }: { rules: YearRules }) {
 
 /** A proposal, only where one exists and is useful (#38). Never in a table, never in a figure. */
 function Proposal({ scheme }: { scheme: SchemeId }) {
+	const { PAGE_TEXT, PROPOSALS } = useWords(EDUCATION_WORDS);
 	const proposal = PROPOSALS[scheme];
 	if (!proposal) return null;
 	return (
@@ -313,6 +304,11 @@ function Proposal({ scheme }: { scheme: SchemeId }) {
  * latest year that is law, with a switch for the other offered years.
  */
 export function EducationPage({ scheme }: { scheme: SchemeId }) {
+	const { CONTROLS, sourceTitle } = useWords(SITE_WORDS);
+	const { headline, PAGE_TEXT, WHAT_IT_IS } = useWords(EDUCATION_WORDS);
+	// The term hint opens "What it is"; its one home is the Salary screen's words.
+	const { TERMS } = useWords(SALARY_WORDS);
+	const href = usePageHref();
 	const [year, setYear] = useState(OFFERED[OFFERED.length - 1]);
 	const rules = RULES.years[year];
 	const own = rules[scheme];
@@ -335,7 +331,9 @@ export function EducationPage({ scheme }: { scheme: SchemeId }) {
 				</h1>
 
 				<Section id="what-it-is" title={PAGE_TEXT.whatItIs}>
-					<p className={sentence}>{WHAT_IT_IS[scheme].join(" ")}</p>
+					<p className={sentence}>
+						{[TERMS[scheme].text, ...WHAT_IT_IS[scheme]].join(" ")}
+					</p>
 				</Section>
 
 				<Section id="who-pays" title={PAGE_TEXT.whoPays}>
@@ -378,7 +376,7 @@ export function EducationPage({ scheme }: { scheme: SchemeId }) {
 				</Section>
 
 				<p>
-					<Link href="/salary" className="min-h-11 items-center">
+					<Link href={href("/salary")} className="min-h-11 items-center">
 						{PAGE_TEXT.toSalary}
 					</Link>
 				</p>

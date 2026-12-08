@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { LATEST_YEAR, sources, yearFacts } from "#/breakdown";
 import { formatRinggit } from "#/design-system";
+import { renderInApp } from "#/design-system/test/render";
 import { getRouter } from "#/router";
 import { ASSUMPTIONS } from "#/salary/wording";
 import {
@@ -26,7 +27,8 @@ import {
 	SCHEMES,
 } from "#/seo/pages";
 import { avoidedWords, unlawfulYear } from "#/seo/wording-check";
-import { FOOTER, SiteFooter } from "#/site/SiteFooter";
+import { SiteFooter } from "#/site/SiteFooter";
+import { FOOTER } from "#/site/wording";
 import { WhoSection } from "./AboutPage";
 import { GOLDEN_CASES } from "./golden";
 import { WHO, type Who } from "./who";
@@ -148,7 +150,7 @@ describe("/about (#39)", () => {
 	});
 
 	it("Who's behind it shows the owner's words and contact, and no placeholder, once supplied", () => {
-		const { container, unmount } = render(<WhoSection who={FIXTURE} />);
+		const { container, unmount } = renderInApp(<WhoSection who={FIXTURE} />);
 		expect(text(container)).toBe(
 			`${ABOUT_TEXT.sections.who} Fixture paragraph one. Fixture paragraph two. ${ABOUT_TEXT.contact}fixture@example.invalid`,
 		);
@@ -156,7 +158,7 @@ describe("/about (#39)", () => {
 			"mailto:fixture@example.invalid",
 		);
 		unmount();
-		const withProfile = render(
+		const withProfile = renderInApp(
 			<WhoSection
 				who={{
 					...FIXTURE,
@@ -173,7 +175,7 @@ describe("/about (#39)", () => {
 				.getAttribute("href"),
 		).toBe("https://example.invalid/f");
 		withProfile.unmount();
-		const empty = render(<WhoSection who={null} />);
+		const empty = renderInApp(<WhoSection who={null} />);
 		expect(text(empty.container)).toContain(ABOUT_TEXT.placeholder.title);
 		expect(empty.container.querySelector("a")).toBeNull();
 	});
@@ -371,7 +373,7 @@ describe("the footer's link to /about (#39)", () => {
 	});
 
 	it("is in the footer itself, so every page with the footer has it", () => {
-		const { container } = render(<SiteFooter />);
+		const { container } = renderInApp(<SiteFooter />);
 		expect(
 			within(container)
 				.getByRole("link", { name: FOOTER.about })

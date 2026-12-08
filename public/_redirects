@@ -1,3 +1,9 @@
 # Cloudflare redirects before serving assets, so this answers / before the not-found
 # handling (#29, #31, ADR-0006). A 302, not a 301: / gets its own page once an overview exists.
 / /salary 302
+# Malay pages: start (launch-switch.ts)
+# The Malay pages' home (#108): /ms and /ms/ go to the Malay Salary page, as / goes to /salary.
+# A build without the Malay pages leaves these lines out.
+/ms /ms/salary 302
+/ms/ /ms/salary 302
+# Malay pages: end

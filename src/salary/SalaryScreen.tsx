@@ -10,13 +10,14 @@ import {
 } from "#/design-system";
 import { useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { DisplaySettings } from "#/site/DisplaySettings";
+import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { BREAKDOWN_ID, BreakdownView } from "./BreakdownView";
 import { DetailsCard, FIELD_ID } from "./DetailsCard";
 import { SourcesSection } from "./SourcesSection";
 import { useErrorTiming } from "./timing";
 import { useSalary } from "./useSalary";
-import { DETAILS, EMPTY, outOfDate, SCREEN, summary } from "./wording";
+import { SALARY_WORDS } from "./words";
 
 /**
  * Wide screens: the card sits on the left, always open, with no summary or button (§3). Must
@@ -80,6 +81,8 @@ function watchFits(card: HTMLElement, onChange: (fits: boolean) => void) {
  * this device. No Calculate button: it follows the fields.
  */
 export function SalaryScreen() {
+	const { DETAILS, EMPTY, outOfDate, SCREEN, summary } = useWords(SALARY_WORDS);
+	const href = usePageHref();
 	const s = useSalary();
 	const wide = useMediaQuery(WIDE);
 	const salaryTiming = useErrorTiming();
@@ -154,7 +157,7 @@ export function SalaryScreen() {
 				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
 					{/* Replace, not push: from this page, the logo is a link to the page itself (/ redirects
 					    here), so it mustn't leave an entry that Back returns to the same page from. */}
-					<Wordmark href="/" routerOptions={{ replace: true }} ping />
+					<Wordmark href={href("/")} routerOptions={{ replace: true }} ping />
 					<div className="flex flex-wrap items-center justify-end gap-2">
 						{showHeaderButton ? (
 							<Button

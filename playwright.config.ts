@@ -24,7 +24,9 @@ export default defineConfig({
 		trace: "off",
 	},
 	webServer: {
-		command: `bun run build && bunx vite preview --port ${port} --strictPort`,
+		// With the Malay pages, which a production build leaves out until launch (launch-switch.ts),
+		// so the suite tests them as a launch build will have them.
+		command: `MALAY_PAGES=on bun run build && bunx vite preview --port ${port} --strictPort`,
 		// The page, not /: only Cloudflare answers / (a 302) and unknown paths (404.html, #31).
 		url: `http://localhost:${port}/salary`,
 		// Never reuse a server already on the port: it may be serving an older build.

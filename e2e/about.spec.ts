@@ -78,12 +78,27 @@ test("the golden fixture isn't shipped: no file in dist/ holds it", () => {
 					: [],
 		);
 	expect(walk(dist)).toEqual([]);
-	// The count reaches /about's script as a number, not as the fixture.
-	const script = readdirSync(join(dist, "assets")).filter((f) =>
+	// The count reaches /about's script as a number, not as the fixture. With the Malay pages
+	// (#108), /about and /ms/about each have a route chunk that imports the page's own chunk.
+	const routeChunks = readdirSync(join(dist, "assets")).filter((f) =>
 		/^about-.*\.js$/.test(f),
 	);
-	expect(script).toHaveLength(1);
-	expect(readFileSync(join(dist, "assets", script[0]), "utf8")).toMatch(
-		new RegExp(`\\b${golden.cases.length}\\b`),
+	expect(routeChunks).toHaveLength(2);
+	const script = [
+		...new Set(
+			routeChunks.flatMap((f) => [
+				f,
+				...[
+					...readFileSync(join(dist, "assets", f), "utf8").matchAll(
+						/from"\.\/([^"]+\.js)"/g,
+					),
+				].map((m) => m[1]),
+			]),
+		),
+	].filter((f) =>
+		new RegExp(`\\b${golden.cases.length}\\b`).test(
+			readFileSync(join(dist, "assets", f), "utf8"),
+		),
 	);
+	expect(script).toHaveLength(1);
 });

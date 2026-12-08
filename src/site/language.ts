@@ -20,3 +20,55 @@ export function formatDate(iso: string, lang: Lang): string {
 		timeZone: "UTC",
 	}).format(new Date(`${iso}T00:00:00Z`));
 }
+
+/** Each language's address prefix: English pages sit at the root, Malay ones under `/ms` (#105). */
+export const PREFIX: Record<Lang, string> = { en: "", ms: "/ms" };
+
+/**
+ * A page's address in a language, from its English address: `/about` is `/ms/about` on a Malay
+ * page (#81). In-app links to pages go through this (`usePageHref`), so a Malay page never links
+ * to an English one by accident. `/` is the language's home: `/` or `/ms`, which each send on to
+ * their Salary page. Files that stay English (`/rules.json`, `/llms.txt`) aren't pages: link them
+ * as they are.
+ *
+ * Throws on a path that isn't a site address (no leading `/`, or `//` to another host) or is
+ * already under a language prefix, rather than writing an address that leads nowhere.
+ */
+export function pageHref(lang: Lang, path: string): string {
+	if (!path.startsWith("/") || path.startsWith("//"))
+		throw new Error(`pageHref: not a site address: ${path}`);
+	if (/^\/ms(?:[/?#]|$)/.test(path))
+		throw new Error(`pageHref: already in a language: ${path}`);
+	const prefix = PREFIX[lang];
+	return path === "/" && prefix ? prefix : `${prefix}${path}`;
+}
+
+/**
+ * The page language from `<html lang>`, which the page's shell writes (`ms-MY` or `en-MY`).
+ * Anything else, such as the development server's page, is English.
+ */
+export function langOfCode(code: string): Lang {
+	return code === LOCALE.ms ? "ms" : "en";
+}
+
+/**
+ * A language's version of a wording module's type: every string widened to `string`, keeping
+ * functions, arrays and nesting. A function's return is widened only where it is a string (its
+ * literal returns: `outOfDate`'s three sentences), not walked into: a function that returns
+ * React nodes or an object of sentences keeps its return type. The English modules are
+ * written `as const`, so their own type holds each English string as a literal that no other
+ * language could match; a Malay module is typed `Words<typeof English>` instead (CR106-1).
+ *
+ * A generic function loses its type parameter here, so a function that must stay generic gets an
+ * explicit, non-generic type in the English module (`FOOTER.line`).
+ */
+export type Words<T> = T extends string
+	? string
+	: T extends (...args: infer A) => infer R
+		? (...args: A) => R extends string ? string : R
+		: T extends object
+			? { readonly [K in keyof T]: Words<T[K]> }
+			: T;
+
+/** Something in every page language: a feature's words, one module per language (`words.ts`). */
+export type ByLang<T> = { readonly [L in Lang]: T };

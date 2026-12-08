@@ -11,19 +11,11 @@ import {
 	Radio,
 	RadioGroup,
 } from "#/design-system";
-import { CONTROLS } from "#/site/wording";
+import { useWords } from "#/site/page-language";
+import { SITE_WORDS } from "#/site/words";
+import { isRequiredError, STATUSES } from "./facts";
 import type { ErrorTiming } from "./timing";
-import {
-	ageError,
-	DETAILS,
-	DEVICE,
-	FIELDS,
-	isRequiredError,
-	PRIVACY,
-	STATUS_LABEL,
-	STATUSES,
-	salaryError,
-} from "./wording";
+import { SALARY_WORDS } from "./words";
 
 /** The ids the screen moves focus to (§8). */
 export const FIELD_ID = {
@@ -102,6 +94,16 @@ export function DetailsCard({
 	cardRef,
 	formKey,
 }: DetailsCardProps) {
+	const { CONTROLS } = useWords(SITE_WORDS);
+	const {
+		ageError,
+		DETAILS,
+		DEVICE,
+		FIELDS,
+		PRIVACY,
+		STATUS_LABEL,
+		salaryError,
+	} = useWords(SALARY_WORDS);
 	const headingId = useId();
 	const formId = useId();
 	const showForm = wide || open;

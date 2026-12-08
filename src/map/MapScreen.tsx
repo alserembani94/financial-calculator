@@ -16,6 +16,7 @@ import {
 	Radio,
 	RadioGroup,
 	type Sen,
+	type SignalTone,
 	SourceNote,
 	Wordmark,
 } from "#/design-system";
@@ -29,6 +30,7 @@ import {
 	RETIREMENT_AGE,
 	type Savings,
 	type ScenarioName,
+	type Side,
 } from "#/projection";
 import {
 	clear,
@@ -42,25 +44,21 @@ import {
 	today,
 } from "#/salary/storage";
 import { useErrorTiming, useSettled } from "#/salary/timing";
-import { DEVICE, PRIVACY } from "#/salary/wording";
+import { SALARY_WORDS } from "#/salary/words";
 import { DisplaySettings } from "#/site/DisplaySettings";
+import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
-import { CONTROLS } from "#/site/wording";
-import {
-	basicSavingsLine,
-	CHART,
-	condition,
-	ESTIMATE,
-	FIELD,
-	figure,
-	MEASURE_TITLE,
-	PAGE,
-	SIGNAL,
-	STATES,
-	WORKING,
-} from "./wording";
+import { SITE_WORDS } from "#/site/words";
+import { MAP_WORDS } from "./words";
 
 const SAVINGS_KINDS: readonly Savings[] = ["conventional", "syariah"];
+
+/** W3: each side's signal tone, the same in every language; its words are `SIGNAL`. */
+const TONE: Record<Side, SignalTone> = {
+	"above-all": "clear",
+	"below-all": "concern",
+	depends: "none",
+};
 
 const ROUND_TO: Sen = 100_000;
 
@@ -126,6 +124,9 @@ const CLEARED_ID = "cleared";
  * Details on this device (#89), and "Clear saved details" clears them all, as on Salary.
  */
 export function MapScreen() {
+	const { DEVICE, PRIVACY } = useWords(SALARY_WORDS);
+	const { PAGE } = useWords(MAP_WORDS);
+	const href = usePageHref();
 	const [loaded] = useState(load);
 	const [restored, setRestored] = useState(() => savedDetails(loaded));
 	const details = restored?.details ?? null;
@@ -145,13 +146,16 @@ export function MapScreen() {
 		<div className="flex min-h-full flex-col">
 			<header className="border-b border-line-neutral bg-surface-screen">
 				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
-					<Wordmark href="/" />
+					<Wordmark href={href("/")} />
 					<DisplaySettings />
 				</div>
 			</header>
 			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6">
 				<div className="flex flex-col items-start gap-2">
-					<Link href="/salary" className="min-h-11 items-center text-small">
+					<Link
+						href={href("/salary")}
+						className="min-h-11 items-center text-small"
+					>
 						<ArrowLeft aria-hidden="true" className="size-4 self-center" />
 						{PAGE.back}
 					</Link>
@@ -199,13 +203,15 @@ export function MapScreen() {
 }
 
 function EmptyState() {
+	const { STATES } = useWords(MAP_WORDS);
+	const href = usePageHref();
 	return (
 		<Card>
 			<MapSketch drawIn={false} className="w-40 max-w-full" />
 			<h2 className="text-title-sm">{STATES.empty.title}</h2>
 			<p className="text-body text-content-secondary">{STATES.empty.body}</p>
 			<div>
-				<Link href="/salary" className="min-h-11 items-center">
+				<Link href={href("/salary")} className="min-h-11 items-center">
 					{STATES.empty.link}
 				</Link>
 			</div>
@@ -214,6 +220,7 @@ function EmptyState() {
 }
 
 function SixtyOrOver({ from75 }: { from75: boolean }) {
+	const { MEASURE_TITLE, STATES } = useWords(MAP_WORDS);
 	const headingId = useId();
 	return (
 		<section aria-labelledby={headingId}>
@@ -243,6 +250,7 @@ function Projection({
 	savedType: Savings;
 	year: number;
 }) {
+	const { FIELD, STATES } = useWords(MAP_WORDS);
 	const band = bandAt(details.age);
 	const [savings, setSavings] = useState<Sen | null>(
 		savedSavings?.amount ?? null,
@@ -381,6 +389,7 @@ function DataSourceNote({
 	file: keyof typeof DATA_SOURCES;
 	title: string;
 }) {
+	const { CONTROLS } = useWords(SITE_WORDS);
 	const { publisher, checkedOn, href } = DATA_SOURCES[file];
 	return (
 		<SourceNote
@@ -402,6 +411,16 @@ function Measure({
 	result: Projected;
 	yearAt60: number;
 }) {
+	const {
+		basicSavingsLine,
+		CHART,
+		condition,
+		ESTIMATE,
+		figure,
+		MEASURE_TITLE,
+		SIGNAL,
+		WORKING,
+	} = useWords(MAP_WORDS);
 	const { scenarios, tiers, side } = result;
 	const basic = tiers.basic.amount;
 	return (
@@ -414,7 +433,7 @@ function Measure({
 					shownAmount(scenarios.high.todaysMoney, basic),
 				)}
 				context={condition(yearAt60)}
-				signal={SIGNAL[side]}
+				signal={{ tone: TONE[side], label: SIGNAL[side] }}
 				source={
 					<DataSourceNote
 						file="basicSavings"
@@ -435,6 +454,7 @@ function Measure({
 
 /** The path from now to 60 against EPF's tiers (#92; layout D, #63), with its figures under it. */
 function PathChart({ result }: { result: Projected }) {
+	const { CHART } = useWords(MAP_WORDS);
 	const { scenarios, tiers } = result;
 	const points = chartPoints(result);
 	const now = points[0].age;
@@ -475,6 +495,7 @@ function Working({
 	salary: Sen;
 	savings: Savings;
 }) {
+	const { WORKING } = useWords(MAP_WORDS);
 	const { prices } = DATA_SOURCES;
 	const { scenarios } = result;
 	// The years the chosen record's scenarios come from: Syariah savings began in 2017.

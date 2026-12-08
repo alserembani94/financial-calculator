@@ -13,20 +13,33 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { faviconSvg, ICON_FILES, manifest } from "../icons.ts";
 import {
+	buildHasMalay,
+	ignoredRouteFolders,
+	MALAY_BLOCK,
+	MALAY_LAUNCHED,
+	withoutMalayRules,
+} from "../launch-switch.ts";
+import {
 	type CardImage,
+	checkNoMalay,
+	devPage,
 	escapeHtml,
+	HOST_FILES,
+	hasMalayRule,
 	headTags,
 	jsonLdText,
 	redirectSources,
 	robotsTxt,
 	routePaths,
 	routeProblems,
+	type ShellSources,
 	seoShells,
 	shell,
 	sitemapXml,
 	writeCards,
 } from "../seo-shells.ts";
 import {
+	builtPages,
 	cardFor,
 	DEFAULT_CARD,
 	ORIGIN,
@@ -458,7 +471,7 @@ describe("the route check", () => {
 		]);
 	});
 
-	it("passes the real registry against the real routes and _redirects (spec #27 §6.1)", () => {
+	it("passes the real registry against the real routes and _redirects (spec #27 §6.1), with the Malay pages and without", () => {
 		const read = (path: string) =>
 			readFileSync(join(import.meta.dirname, "..", path), "utf8");
 		// The committed route tree, as TanStack Router writes it. The showcase is left out of
@@ -467,9 +480,26 @@ describe("the route check", () => {
 			(path) => !/^\/showcase(?:\/|$)/.test(path),
 		);
 		expect(routes).toContain("/salary");
+		expect(routes).toContain("/ms/salary");
+		const redirects = read("public/_redirects");
+		// With the launch switch on: every page and its Malay twin.
 		expect(
-			routeProblems(routes, PAGES, redirectSources(read("public/_redirects"))),
+			routeProblems(routes, builtPages(true), redirectSources(redirects)),
 		).toEqual([]);
+		// Off, as a production build before launch: no ms/ routes, entries or redirects.
+		expect(
+			routeProblems(
+				routes.filter((path) => !/^\/ms(?:\/|$)/.test(path)),
+				builtPages(false),
+				redirectSources(withoutMalayRules(redirects)),
+			),
+		).toEqual([]);
+		// And each half alone fails: the check reaches the Malay routes.
+		expect(
+			routeProblems(routes, builtPages(false), redirectSources(redirects)),
+		).toContain(
+			"the route /ms/salary has no registry entry, so a visit to it is a 404",
+		);
 	});
 
 	it("finds a route with no entry, unless _redirects sends it elsewhere", () => {
@@ -523,7 +553,7 @@ describe("the route check", () => {
 describe("the plugin", () => {
 	type Hook = (options: { dir?: string }, bundle: object) => Promise<void>;
 	const built = { "index.html": { type: "asset", source: TEMPLATE } };
-	let sources: { routeTree: string; redirects: string; publicDir: string };
+	let sources: ShellSources;
 	let dir: string;
 
 	beforeEach(() => {
@@ -532,6 +562,8 @@ describe("the plugin", () => {
 			routeTree: join(dir, "routeTree.gen.ts"),
 			redirects: join(dir, "_redirects"),
 			publicDir: join(dir, "public"),
+			// As the e2e build: the switch's off state has its own tests below.
+			malay: true,
 		};
 		mkdirSync(sources.publicDir);
 		writeFileSync(sources.routeTree, routeTree("/", ...PATHS));
@@ -699,5 +731,326 @@ describe("the plugin", () => {
 		writeFileSync(sources.redirects, REDIRECTS);
 		rmSync(sources.routeTree);
 		await expect(write(built, PAGES, out())).rejects.toThrow(/routeTree/);
+	});
+
+	describe("the Malay launch switch (#108)", () => {
+		const MALAY_REDIRECTS = `${REDIRECTS}${MALAY_BLOCK.start}\n/ms /ms/salary 302\n/ms/ /ms/salary 302\n${MALAY_BLOCK.end}\n`;
+		const HEADERS = `/*\n  X-Frame-Options: DENY\n${MALAY_BLOCK.start}\n# The Malay pages.\n/ms/*\n  Cache-Control: no-cache\n${MALAY_BLOCK.end}\n/salary\n  Cache-Control: no-cache\n`;
+		const MALAY_PATHS = PATHS.map((p) => `/ms${p}`);
+		/** What Vite has copied from public/ by the time the plugin runs: the host files as written. */
+		const copyHostFiles = () => {
+			writeFileSync(join(out(), "_redirects"), MALAY_REDIRECTS);
+			writeFileSync(join(out(), "_headers"), HEADERS);
+		};
+		beforeEach(() => {
+			writeFileSync(sources.redirects, MALAY_REDIRECTS);
+			copyHostFiles();
+		});
+
+		it("on: writes each Malay shell to ms/<slug>.html in ms-MY, ms/404.html, their cards and sitemap lines, and leaves the host files as written", async () => {
+			writeFileSync(
+				sources.routeTree,
+				routeTree("/", ...PATHS, "/ms", "/ms/", ...MALAY_PATHS),
+			);
+			const pages = builtPages(true);
+			await write(built, pages, out());
+			for (const slug of [
+				"salary",
+				"epf",
+				"socso",
+				"eis",
+				"pcb",
+				"about",
+				"map",
+			]) {
+				const html = readFileSync(join(out(), "ms", `${slug}.html`), "utf8");
+				expect(html, slug).toContain('<html lang="ms-MY">');
+				expect(html, slug).toContain(
+					`<link rel="canonical" href="${ORIGIN}/ms/${slug}" />`,
+				);
+				expect(html, slug).toMatch(
+					new RegExp(`og/ms-${slug}\\.[0-9a-f]{8}\\.png`),
+				);
+				expect(
+					readFileSync(join(out(), `${slug}.html`), "utf8"),
+					slug,
+				).toContain('<html lang="en-MY">');
+			}
+			const notFound = readFileSync(join(out(), "ms", "404.html"), "utf8");
+			expect(notFound).toContain('<html lang="ms-MY">');
+			expect(notFound).toContain('content="noindex"');
+			const sitemap = readFileSync(join(out(), "sitemap.xml"), "utf8");
+			for (const path of [...PATHS, ...MALAY_PATHS])
+				expect(sitemap, path).toContain(`<loc>${ORIGIN}${path}</loc>`);
+			expect(readFileSync(join(out(), "_redirects"), "utf8")).toBe(
+				MALAY_REDIRECTS,
+			);
+			expect(readFileSync(join(out(), "_headers"), "utf8")).toBe(HEADERS);
+		});
+
+		it("off: writes no Malay shell, card or sitemap line, and drops the Malay rules from the copied host files", async () => {
+			const off = { ...sources, malay: false };
+			const plugin = seoShells(off, builtPages(false));
+			await (plugin.generateBundle as Hook)({ dir: out() }, built);
+			await (plugin.writeBundle as Hook)({ dir: out() }, built);
+			expect(existsSync(join(out(), "ms"))).toBe(false);
+			expect(
+				readdirSync(join(out(), "og")).filter((f) => f.startsWith("ms-")),
+			).toEqual([]);
+			expect(readFileSync(join(out(), "sitemap.xml"), "utf8")).not.toContain(
+				"/ms",
+			);
+			expect(readFileSync(join(out(), "_redirects"), "utf8")).toBe(REDIRECTS);
+			expect(readFileSync(join(out(), "_headers"), "utf8")).toBe(
+				"/*\n  X-Frame-Options: DENY\n/salary\n  Cache-Control: no-cache\n",
+			);
+			expect(readFileSync(join(out(), "salary.html"), "utf8")).toContain(
+				'<html lang="en-MY">',
+			);
+		});
+
+		it("off: fails the build if its output has anything Malay by another route, such as a rule outside the block", async () => {
+			// A /ms rule left outside the markers, as a hand edit might: the strip keeps it.
+			writeFileSync(
+				join(out(), "_headers"),
+				`${HEADERS}/ms/about\n  Cache-Control: no-cache\n`,
+			);
+			const plugin = seoShells({ ...sources, malay: false }, builtPages(false));
+			await (plugin.generateBundle as Hook)({ dir: out() }, built);
+			await expect(
+				(plugin.writeBundle as Hook)({ dir: out() }, built),
+			).rejects.toThrow(
+				"the Malay pages are switched off, but the build has a rule for /ms in _headers",
+			);
+		});
+
+		it("off: fails the build if the registry or the routes still have Malay pages", async () => {
+			const off = { ...sources, malay: false };
+			expect(() =>
+				(seoShells(off, builtPages(true)).generateBundle as () => void)(),
+			).toThrow("the Malay pages are switched off, but the registry has them");
+			// A route tree that kept the ms/ folder: its routes have no entry.
+			writeFileSync(
+				sources.routeTree,
+				routeTree("/", ...PATHS, "/ms", "/ms/", ...MALAY_PATHS),
+			);
+			expect(() =>
+				(seoShells(off, builtPages(false)).generateBundle as () => void)(),
+			).toThrow("the route /ms/salary has no registry entry");
+		});
+
+		it("checkNoMalay names each way Malay could reach a build that's switched off", () => {
+			const write = (file: string, text = "") => {
+				mkdirSync(join(out(), file, ".."), { recursive: true });
+				writeFileSync(join(out(), file), text);
+			};
+			write("sitemap.xml", `<loc>${ORIGIN}/salary</loc>`);
+			write("_redirects", REDIRECTS);
+			write("_headers", "/*\n  X-Frame-Options: DENY\n# no /ms rules here\n");
+			// The positive control: a clean output passes.
+			expect(() => checkNoMalay(out())).not.toThrow();
+			const leaks: Array<[string, () => void, () => void]> = [
+				[
+					"the ms/ folder",
+					() => write("ms/salary.html"),
+					() => rmSync(join(out(), "ms"), { recursive: true }),
+				],
+				[
+					"og/ms-salary.abcd1234.png",
+					() => write("og/ms-salary.abcd1234.png"),
+					() => rmSync(join(out(), "og"), { recursive: true }),
+				],
+				[
+					"a sitemap line under /ms",
+					() => write("sitemap.xml", `<loc>${ORIGIN}/ms/salary</loc>`),
+					() => write("sitemap.xml", ""),
+				],
+				[
+					"a rule for /ms in _redirects",
+					() => write("_redirects", "/ms /ms/salary 302\n"),
+					() => write("_redirects", REDIRECTS),
+				],
+				[
+					"a rule for /ms in _headers",
+					() => write("_headers", "/ms/*\n  Cache-Control: no-cache\n"),
+					() => write("_headers", ""),
+				],
+			];
+			for (const [name, leak, undo] of leaks) {
+				leak();
+				expect(() => checkNoMalay(out()), name).toThrow(
+					`the Malay pages are switched off, but the build has ${name}`,
+				);
+				undo();
+				expect(() => checkNoMalay(out()), name).not.toThrow();
+			}
+			expect(HOST_FILES).toEqual(["_redirects", "_headers"]);
+		});
+	});
+});
+
+describe("the launch switch (launch-switch.ts, #108)", () => {
+	const root = (path: string) =>
+		readFileSync(join(import.meta.dirname, "..", path), "utf8");
+
+	it("is off until launch, so a production build has no Malay pages", () => {
+		// Turned on by #114. When it is, this line changes with it.
+		expect(MALAY_LAUNCHED).toBe(false);
+		expect(buildHasMalay({})).toBe(false);
+		expect(buildHasMalay({ MALAY_PAGES: "" })).toBe(false);
+	});
+
+	it("is on for a build with MALAY_PAGES=on, and for every build once launched", () => {
+		expect(buildHasMalay({ MALAY_PAGES: "on" })).toBe(true);
+		expect(buildHasMalay({}, true)).toBe(true);
+		expect(buildHasMalay({ MALAY_PAGES: "on" }, true)).toBe(true);
+	});
+
+	it("throws on any other MALAY_PAGES, rather than guess", () => {
+		for (const value of ["off", "ON", "On", "1", "true", "yes", " on", "on "])
+			expect(() => buildHasMalay({ MALAY_PAGES: value }), value).toThrow(
+				`MALAY_PAGES is "${value}"`,
+			);
+	});
+
+	it("leaves the ms/ route folder out of a build that's off, and the showcase out of every build", () => {
+		const ignored = (malay: boolean, name: string) =>
+			new RegExp(ignoredRouteFolders(malay)).test(name);
+		expect(ignored(false, "ms")).toBe(true);
+		expect(ignored(true, "ms")).toBe(false);
+		for (const malay of [true, false]) {
+			expect(ignored(malay, "showcase")).toBe(true);
+			// Only those folders: not a page's own file, nor a name that starts the same.
+			for (const name of [
+				"salary.tsx",
+				"ms.tsx",
+				"msx",
+				"mss",
+				"xms",
+				"showcases",
+				"__root.tsx",
+			])
+				expect(ignored(malay, name), `${malay} ${name}`).toBe(false);
+		}
+	});
+
+	it("drops exactly the Malay block from a host file, markers included", () => {
+		const text = `a\n${MALAY_BLOCK.start}\n/ms /ms/salary 302\n${MALAY_BLOCK.end}\nb\n`;
+		expect(withoutMalayRules(text)).toBe("a\nb\n");
+		// Indented markers count, as a hand edit might leave them.
+		expect(
+			withoutMalayRules(
+				`a\n  ${MALAY_BLOCK.start}\nx\n${MALAY_BLOCK.end}  \nb`,
+			),
+		).toBe("a\nb");
+	});
+
+	it("throws on a host file without exactly one Malay block in order", () => {
+		const { start, end } = MALAY_BLOCK;
+		for (const text of [
+			"a\nb\n",
+			`${start}\nx\n`,
+			`x\n${end}\n`,
+			`${end}\nx\n${start}\n`,
+			`${start}\n${end}\n${start}\n${end}\n`,
+			`${start}\n${start}\n${end}\n`,
+		])
+			expect(() => withoutMalayRules(text), text).toThrow(
+				"expected one Malay block",
+			);
+	});
+
+	it("finds the Malay rules in the real host files, and nothing Malay outside them", () => {
+		for (const file of HOST_FILES) {
+			const text = root(`public/${file}`);
+			expect(hasMalayRule(text), file).toBe(true);
+			const without = withoutMalayRules(text);
+			expect(hasMalayRule(without), file).toBe(false);
+			// Every other line is kept, in order.
+			const kept = text.split("\n");
+			const start = kept.findIndex((l) => l.trim() === MALAY_BLOCK.start);
+			const end = kept.findIndex((l) => l.trim() === MALAY_BLOCK.end);
+			expect(without.split("\n"), file).toEqual([
+				...kept.slice(0, start),
+				...kept.slice(end + 1),
+			]);
+		}
+		// The rules the ticket asks for: /ms and /ms/ to /ms/salary, one /ms/* headers rule.
+		expect(redirectSources(root("public/_redirects"))).toEqual([
+			"/",
+			"/ms",
+			"/ms/",
+		]);
+		expect(root("public/_redirects")).toMatch(/^\/ms \/ms\/salary 302$/m);
+		expect(root("public/_redirects")).toMatch(/^\/ms\/ \/ms\/salary 302$/m);
+		expect(root("public/_headers").match(/^\/ms\S*$/gm)).toEqual(["/ms/*"]);
+	});
+
+	it("reads a rule for /ms as source or destination, and not a comment or a longer name", () => {
+		for (const line of [
+			"/ms /ms/salary 302",
+			"/ms/ /x",
+			"/ms/*",
+			"/old /ms/salary",
+			"  /ms",
+			// Every shape a rule can take (#108 QC: CR108-2, SEC108-1): a splat with no slash, an
+			// absolute destination, a query, a placeholder, and a header value naming /ms.
+			"/ms*",
+			"/ms* /x 302",
+			"/old https://petawang.my/ms/salary 301",
+			"/x https://example.com/ms 301",
+			"/old /ms?x 302",
+			"/ms:lang /x 302",
+			"  Link: </ms/salary>; rel=preload",
+			"  Content-Location: /ms/salary",
+			"/MS/* /x",
+		])
+			expect(hasMalayRule(line), line).toBe(true);
+		for (const line of [
+			"# /ms /ms/salary",
+			"/msx /y",
+			"/x /msx",
+			"/ms-old /x",
+			"/x /ms-old",
+			"/salary",
+			"/x/ms /y",
+			"/x https://ms.example.com/salary 301",
+			"  # /ms/*",
+			"# Link: </ms/salary>",
+		])
+			expect(hasMalayRule(line), line).toBe(false);
+	});
+
+	it("lists every Malay address in the sitemap only when on", () => {
+		const on = sitemapXml(builtPages(true));
+		const off = sitemapXml(builtPages(false));
+		for (const page of PAGES.filter((p) => p.path)) {
+			expect(on).toContain(`<loc>${ORIGIN}/ms${page.path}</loc>`);
+			expect(off).toContain(`<loc>${ORIGIN}${page.path}</loc>`);
+		}
+		expect(off).not.toContain("/ms");
+		expect(off).toBe(sitemapXml(PAGES));
+	});
+});
+
+describe("the development server's page (devPage)", () => {
+	it("is in ms-MY under /ms and en-MY elsewhere, with the site's name as its title", () => {
+		for (const url of ["/ms", "/ms/", "/ms/salary", "/ms/nope", "/ms?x=1"]) {
+			const html = devPage(TEMPLATE, url);
+			expect(html, url).toContain('<html lang="ms-MY">');
+			expect(count(html, /<title>Petawang<\/title>/), url).toBe(1);
+		}
+		for (const url of [
+			"/",
+			"/salary",
+			"/msx",
+			"/Ms/salary",
+			"/xx/salary",
+			"/about",
+		]) {
+			const html = devPage(TEMPLATE, url);
+			expect(html, url).toContain('<html lang="en-MY">');
+			expect(count(html, /<title>Petawang<\/title>/), url).toBe(1);
+		}
 	});
 });

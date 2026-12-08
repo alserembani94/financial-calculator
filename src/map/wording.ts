@@ -7,7 +7,6 @@ import {
 	formatRinggit,
 	type ProjectionReading,
 	type Sen,
-	type SignalTone,
 } from "#/design-system";
 import type { BasicSavings, Savings, Side } from "#/projection";
 import { formatDate } from "#/site/language";
@@ -64,20 +63,11 @@ export const figure = (low: Sen, high: Sen) =>
 export const condition = (yearAt60: number) =>
 	`If your salary keeps today's buying power and EPF's rules stay as they are. In today's ringgit, in ${yearAt60}.`;
 
-/** W3: the one signal, by the side the projection returns. */
-export const SIGNAL: Record<Side, { tone: SignalTone; label: string }> = {
-	"above-all": {
-		tone: "clear",
-		label: "Above EPF's Basic Savings at 60 in all three scenarios",
-	},
-	"below-all": {
-		tone: "concern",
-		label: "Below EPF's Basic Savings at 60 in all three scenarios",
-	},
-	depends: {
-		tone: "none",
-		label: "Above or below EPF's Basic Savings at 60, depending on dividends",
-	},
+/** W3: the one signal's words, by the side the projection returns. Its tone is the screen's (`TONE`). */
+export const SIGNAL: Record<Side, string> = {
+	"above-all": "Above EPF's Basic Savings at 60 in all three scenarios",
+	"below-all": "Below EPF's Basic Savings at 60 in all three scenarios",
+	depends: "Above or below EPF's Basic Savings at 60, depending on dividends",
 };
 
 /**

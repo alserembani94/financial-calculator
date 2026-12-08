@@ -1,12 +1,12 @@
 // /about's words (#39, spec #27 §2.2, §4.4). The brand's own wording (the long about text, the
-// disclaimer, the privacy line, what Petawang is not) comes from src/seo/brand.ts word for word;
-// the sources, the golden-case count, the licence and the assumptions come from the code that
-// uses them, never typed here. Each string is a whole sentence, for translation (docs/brand.md).
+// privacy line, what Petawang is not) comes from src/seo/brand.ts word for word; the sources, the
+// golden-case count and the licence come from the code that uses them, never typed here. The
+// disclaimer, the education pages' headings and the assumptions are read from the modules that
+// own them (see below). Each string is a whole sentence, for translation (docs/brand.md).
 // Who's behind Petawang is the owner's, in ./who.ts.
 
 import { LATEST_YEAR, yearFacts } from "#/breakdown";
 import { formatRinggit } from "#/design-system";
-import { ASSUMPTIONS } from "#/salary/wording";
 import { ATTRIBUTION } from "#/seo/pages";
 import { formatDate } from "#/site/language";
 import { GOLDEN_CASES } from "./golden";
@@ -48,12 +48,8 @@ export const ABOUT_TEXT = {
 		rulesFile: ["Each method is set out in full in the ", "rules file", "."],
 		checkedHeading: "Checked against worked cases",
 		checked: `The calculator is checked against ${count(GOLDEN_CASES)} worked cases, each worked out separately from the same published rules. Every amount must match to the sen.`,
+		/** The list under it is the Salary screen's own `ASSUMPTIONS`, which has their one home. */
 		assumptionsHeading: "What every figure assumes",
-		assumptions: [
-			ASSUMPTIONS.sameSalary,
-			ASSUMPTIONS.noExtras,
-			ASSUMPTIONS.oneEmployer,
-		],
 	},
 	data: [
 		"The Salary screen keeps your details in this browser, so they're there when you come back, until you clear them.",
@@ -75,3 +71,13 @@ export const ABOUT_TEXT = {
 	},
 	updated: (iso: string) => `Page updated ${formatDate(iso, "en")}.`,
 } as const;
+
+/**
+ * The brand's standard lines that only /about shows, word for word (docs/brand.md). The
+ * disclaimer is the footer's (`FOOTER.disclaimer`, src/site/wording.ts) and each education
+ * page's heading is its page's (`headline`, src/education/wording.ts): /about reads them there,
+ * so each string has one home to translate.
+ */
+export { IS_NOT, LONG_ABOUT, PRIVACY_LINE } from "#/seo/brand";
+/** Each page's name, as /about links it: its title without the site name. */
+export { OG_TITLES } from "#/seo/titles";

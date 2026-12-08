@@ -21,6 +21,7 @@ import {
 	type Source,
 } from "../breakdown/sources";
 import { LATEST_YEAR, type Year } from "../breakdown/years";
+import { type Lang, pageHref } from "../site/language";
 import { OG_TITLES, pageTitle, SITE_NAME } from "./titles";
 
 /** The site's origin, the only place it is written. */
@@ -58,6 +59,8 @@ export interface OgText extends Partial<Card> {
 /** One page's SEO text. */
 export interface PageEntry {
 	id: string;
+	/** The page's language: its shell's `<html lang>`. None means English. */
+	lang?: Lang;
 	/** The page's address. None for the not-found page, which has no stable address. */
 	path?: string;
 	/** The head shell's file in `dist/`. */
@@ -454,6 +457,31 @@ export function pagesFor(
 
 /** Every page's entry, for the latest year whose rules are law. */
 export const PAGES: readonly PageEntry[] = pagesFor();
+
+/**
+ * Each English page's Malay twin (#108): its address under /ms with the same slug (`/ms/salary`
+ * from `ms/salary.html`), its card id `ms-<id>`, and the not-found page as `ms/404.html`, which the
+ * host serves for any missing address under /ms. The text is still the English entry's: the Malay
+ * titles, descriptions, cards and `hreflang` come with #113. The build adds these only while the
+ * launch switch lets Malay pages in (launch-switch.ts).
+ */
+export function malayTwins(pages: readonly PageEntry[] = PAGES): PageEntry[] {
+	return pages.map((page) => ({
+		...page,
+		id: `ms-${page.id}`,
+		lang: "ms",
+		...(page.path === undefined ? {} : { path: pageHref("ms", page.path) }),
+		file: `ms/${page.file}`,
+	}));
+}
+
+/** The pages a build writes: the English ones, and their Malay twins when `malay` is on. */
+export function builtPages(
+	malay: boolean,
+	pages: readonly PageEntry[] = PAGES,
+): PageEntry[] {
+	return malay ? [...pages, ...malayTwins(pages)] : [...pages];
+}
 
 /** A page's canonical address, or none for a page without a path. */
 export function canonical(entry: PageEntry): string | undefined {

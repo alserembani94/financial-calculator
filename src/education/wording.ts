@@ -4,10 +4,10 @@
 // `formatRinggit`. Each string is a whole sentence, for translation (docs/brand.md).
 
 import { formatRinggit, type Sen } from "#/design-system";
-import { TERMS } from "#/salary/wording";
 import type { SchemeId } from "#/seo/pages";
 import type { RulesFile } from "#/seo/rules-file";
 import { formatDate } from "#/site/language";
+import { employerStep, rowPercent } from "./examples";
 
 /** One year's rules, as /rules.json holds them. */
 export type YearRules = RulesFile["years"][string];
@@ -38,50 +38,6 @@ export function bandLabel({ above, upTo }: Band): string {
 /** A Third Schedule row's label in a table: "RM 4,980.01 to RM 5,000.00". */
 export function rowLabel({ from, to }: EpfRow): string {
 	return `${formatRinggit(from)} to ${formatRinggit(to)}`;
-}
-
-/** The bands to show from a contribution table: each that ends on a whole RM1,000, and the last. */
-export function exampleBands<T extends Band>(bands: readonly T[]): T[] {
-	return bands.filter(
-		(band, i) =>
-			i === bands.length - 1 ||
-			(band.upTo !== null && band.upTo % 100_000 === 0),
-	);
-}
-
-/** A Third Schedule row's share of the wage at the top of its band, in whole percent. */
-const rowPercent = (amount: Sen, row: EpfRow) =>
-	Math.round((amount * 100) / row.to);
-
-/**
- * Where the employer's EPF rate steps down, read from the Third Schedule's own rows: from the
- * last row back, the last row whose employer share is a different whole percent of its wage.
- * None if the rate is the same all the way down.
- */
-export function employerStep(rows: readonly EpfRow[]) {
-	const last = rows[rows.length - 1];
-	const top = rowPercent(last.employer, last);
-	for (let i = rows.length - 2; i >= 0; i--) {
-		const below = rowPercent(rows[i].employer, rows[i]);
-		if (below !== top) return { upTo: rows[i].to, below, above: top };
-	}
-	return undefined;
-}
-
-/**
- * The Third Schedule rows to show: the row the minimum wage falls in, each row that ends on a
- * whole RM1,000 up to the employer's step, the first row after it, then each that ends on a whole
- * RM5,000.
- */
-export function exampleRows(rows: readonly EpfRow[], floor: Sen): EpfRow[] {
-	const step = employerStep(rows)?.upTo ?? 0;
-	return rows.filter(
-		(row, i) =>
-			(row.from <= floor && floor <= row.to) ||
-			(row.to > floor && row.to <= step && row.to % 100_000 === 0) ||
-			rows[i - 1]?.to === step ||
-			(row.to > step && row.to % 500_000 === 0),
-	);
 }
 
 export const PAGE_TEXT = {
@@ -139,22 +95,21 @@ export const PROPOSALS: Partial<Record<SchemeId, string>> = {
 	pcb: "Budget 2027 would raise the relief for yourself and change the rates on some bands of income.",
 };
 
-/** What the scheme is: two or three sentences, starting from its term hint (spec #13 §10.1). */
+/**
+ * What the scheme is (spec #13 §10.1): the sentences after its term hint. The page opens with the
+ * Salary screen's own term hint (`TERMS[scheme].text`), which has its one home there.
+ */
 export const WHAT_IT_IS = {
 	epf: [
-		TERMS.epf.text,
 		"The amounts are set by the Third Schedule of the Employees Provident Fund Act 1991.",
 	],
 	socso: [
-		TERMS.socso.text,
 		"The amounts are set by the contribution table of the Employees' Social Security Act 1969.",
 	],
 	eis: [
-		TERMS.eis.text,
 		"The amounts are set by the contribution table of the Employment Insurance System Act 2017.",
 	],
 	pcb: [
-		TERMS.pcb.text,
 		"When you file your tax return, any tax still due is paid then, and any paid over is refunded.",
 	],
 } as const;
@@ -277,3 +232,7 @@ export function pcbText(r: YearRules["pcb"]) {
 		})),
 	};
 }
+
+/** Each education page's heading, from the page registry (`src/seo/pages.ts`). */
+/** Each education page's heading, from the page registry (`src/seo/pages.ts`); /about reads it here. */
+export { headline } from "#/seo/pages";

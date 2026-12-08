@@ -2,11 +2,13 @@
 // not-found page, and each source's title as the screens show it. Every string is here, and each
 // sentence is one whole string or one function, so another language can order its own.
 
+import type { ReactNode } from "react";
 import type { SourceId, Year } from "#/breakdown";
+import { DISCLAIMER } from "#/seo/brand";
 import type { SchemeId } from "#/seo/pages";
 
 /** "a, b, c and d": names in an English list, with what goes between them. */
-function andList<T>(items: readonly T[]): (string | T)[] {
+function andList(items: readonly ReactNode[]): ReactNode[] {
 	return items.flatMap((item, i) =>
 		i === 0 ? [item] : [i === items.length - 1 ? " and " : ", ", item],
 	);
@@ -24,14 +26,17 @@ export const FOOTER = {
 	/**
 	 * The line linking each scheme's page, as words and the links in their places: "How each
 	 * deduction works: EPF, SOCSO, EIS and PCB." `links` come in the footer's scheme order.
+	 * Typed, not generic, so every language's line has the same type (`Words`, CR106-1).
 	 */
-	line: <T>(links: readonly T[]): (string | T)[] => [
+	line: (links: readonly ReactNode[]): ReactNode[] => [
 		"How each deduction works: ",
 		...andList(links),
 		".",
 	],
 	/** The link to /about (#39), on every page with this footer. */
 	about: "About Petawang and how it works things out",
+	/** The brand's disclaimer, word for word (`src/seo/brand.ts`). */
+	disclaimer: DISCLAIMER,
 } as const;
 
 /** The words of the header's display settings (#22). */
