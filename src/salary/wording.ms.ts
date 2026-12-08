@@ -206,7 +206,7 @@ export const zakatNoneBasis: Words<typeof en.zakatNoneBasis> = (
 export const OPTIONS_TEXT: Words<typeof en.OPTIONS_TEXT> = {
 	skbbk: {
 		label: "Sertakan LINDUNG 24 Jam (SKBBK)",
-		help: "Kebanyakan pekerja membayarnya. Tempoh untuk menarik diri ditutup pada 31 Ogos 2026, dan pekerja baharu wajib mencarum, jadi matikan pilihan ini hanya untuk membandingkan, atau jika anda sudah menarik diri.",
+		help: "Kebanyakan pekerja membayarnya. Tempoh menarik diri telah tamat pada 31 Ogos 2026, dan pekerja yang mencarum buat kali pertama wajib menyertainya. Matikan pilihan ini hanya untuk membuat perbandingan, atau jika anda sudah menarik diri.",
 	},
 	zakat: {
 		label: "Tunjukkan zakat",
