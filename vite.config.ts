@@ -10,8 +10,10 @@ import { answerFiles, lawOnlyBundle } from "./answer-files.ts";
 import { goldenDefine } from "./golden-count.ts";
 import { readHeaders } from "./headers.ts";
 import { jsonPick } from "./json-pick.ts";
+import { buildHasMalay, ignoredRouteFolders } from "./launch-switch.ts";
 import { reactCompiler } from "./react-compiler.ts";
 import { devTitle, seoShells } from "./seo-shells.ts";
+import { builtPages } from "./src/seo/pages.ts";
 
 /**
  * A production build's route tree, without the showcase (#18). It's written to
@@ -23,6 +25,8 @@ const productionRouteTree = fileURLToPath(
 
 const config = defineConfig(({ command }) => {
 	const build = command === "build";
+	// Read only for a build: the development server always has the Malay pages.
+	const malay = build && buildHasMalay();
 	return {
 		// The golden-case count for /about, from the fixture (#39).
 		define: goldenDefine(),
@@ -39,19 +43,26 @@ const config = defineConfig(({ command }) => {
 			tanstackRouter({
 				target: "react",
 				autoCodeSplitting: true,
-				// The showcase is a development tool: its files stay out of dist/.
+				// The showcase is a development tool: its files stay out of dist/. So are the Malay
+				// pages, until they launch.
 				...(build && {
-					routeFileIgnorePattern: "^showcase$",
+					routeFileIgnorePattern: ignoredRouteFolders(malay),
 					generatedRouteTree: productionRouteTree,
 				}),
 			}),
 			viteReact({ compiler: reactCompiler }),
 			// One HTML shell per page, with its head tags (spec #27 §6.2).
-			seoShells({
-				routeTree: productionRouteTree,
-				redirects: fileURLToPath(new URL("public/_redirects", import.meta.url)),
-				publicDir: fileURLToPath(new URL("public", import.meta.url)),
-			}),
+			seoShells(
+				{
+					routeTree: productionRouteTree,
+					redirects: fileURLToPath(
+						new URL("public/_redirects", import.meta.url),
+					),
+					publicDir: fileURLToPath(new URL("public", import.meta.url)),
+					malay,
+				},
+				builtPages(malay),
+			),
 			devTitle(),
 			// /rules.json, its schema and /llms.txt (spec #27 §7).
 			answerFiles(),

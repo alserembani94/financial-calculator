@@ -82,3 +82,45 @@ test("from the breakdown, See Your map goes to /map in the app, and Back to your
 	);
 	expect(await stayed(page)).toBe(true);
 });
+
+// The Malay pages (#108): each English page's twin under /ms is the same screen, in a page whose
+// language is Malay. The words are still English until the Malay copy lands (#110 to #112).
+const SLUGS = ["salary", "epf", "socso", "eis", "pcb", "about", "map"];
+
+test("every page's Malay twin at /ms/<slug> opens the same screen, in ms-MY, with its links under /ms", async ({
+	page,
+}) => {
+	for (const slug of SLUGS) {
+		await page.goto(`/${slug}`);
+		const heading = await page.getByRole("heading", { level: 1 }).textContent();
+		const title = await page.title();
+		await page.goto(`/ms/${slug}`);
+		await expect(page).toHaveURL(new RegExp(`/ms/${slug}$`));
+		await expect(page.locator("html"), slug).toHaveAttribute("lang", "ms-MY");
+		await expect(page.getByRole("heading", { level: 1 }), slug).toHaveText(
+			heading ?? "",
+		);
+		await expect(page, slug).toHaveTitle(title);
+		const hrefs = await page
+			.locator("a[href^='/']")
+			.evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+		for (const href of hrefs.filter(
+			(h) => h !== "/rules.json" && h !== "/llms.txt",
+		))
+			expect(href, slug).toMatch(/^\/ms(?:\/|$)/);
+	}
+});
+
+test("a link on a Malay page moves inside the app and stays in Malay", async ({
+	page,
+}) => {
+	await page.goto("/ms/salary");
+	await mark(page);
+	await page.getByRole("link", { name: "EPF", exact: true }).click();
+	await expect(page).toHaveURL(/\/ms\/epf$/);
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+		"Employees Provident Fund (EPF, or KWSP)",
+	);
+	expect(await stayed(page)).toBe(true);
+	await expect(page.locator("html")).toHaveAttribute("lang", "ms-MY");
+});

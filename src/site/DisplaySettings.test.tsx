@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { renderInApp } from "#/design-system/test/render";
 import { getRouter } from "#/router";
-import { DISPLAY, DisplaySettings } from "./DisplaySettings";
+import { DisplaySettings } from "./DisplaySettings";
+import { DISPLAY } from "./wording";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 

@@ -13,6 +13,7 @@ import {
 } from "#/breakdown";
 import { formatRinggit, type Sen } from "#/design-system";
 import { formatDate } from "#/site/language";
+import { EPF_ROUNDING_GAP } from "./facts";
 
 export const STATUS_LABEL: Record<MaritalStatus, string> = {
 	single: "Single",
@@ -20,18 +21,6 @@ export const STATUS_LABEL: Record<MaritalStatus, string> = {
 	"married-spouse-not-working": "Married, spouse doesn't work",
 	"divorced-or-widowed": "Divorced or widowed",
 };
-
-/** The order the marital status options appear in. */
-export const STATUSES: MaritalStatus[] = [
-	"single",
-	"married-spouse-working",
-	"married-spouse-not-working",
-	"divorced-or-widowed",
-];
-
-export const isMarried = (status: MaritalStatus) =>
-	status === "married-spouse-working" ||
-	status === "married-spouse-not-working";
 
 export const FIELDS = {
 	salary: {
@@ -66,10 +55,6 @@ export function ageError(errors: DetailsError[]): string | undefined {
 	return undefined;
 }
 
-/** Whether a field's error is a "required" one, which shows only after leaving the field. */
-export const isRequiredError = (errors: DetailsError[]) =>
-	errors.includes("salary-required") || errors.includes("age-required");
-
 /** The out-of-date line over a dimmed breakdown (§4.1): a whole sentence each, for translation. */
 export function outOfDate(salaryBad: boolean, ageBad: boolean) {
 	if (salaryBad && ageBad) return "Not updated. Check your salary and age.";
@@ -97,9 +82,6 @@ export function summary(
 /** The share of the gross salary, to one decimal place: "85.4%". */
 export const percent = (part: Sen, whole: Sen) =>
 	`${(Math.round((part / whole) * 1000) / 10).toLocaleString("en-MY")}%`;
-
-/** The most a payslip's EPF can differ from the Third Schedule's rounding: a language-free fact, passed to each language's sentence. */
-export const EPF_ROUNDING_GAP: Sen = 100;
 
 /** The take-home card's second line, when anything applies (§4.2). */
 export function takeHomeSecondLine(
@@ -401,8 +383,6 @@ export const PRIVACY = {
 	blocked:
 		"What you enter stays on this device. Petawang doesn't send it anywhere. This browser isn't letting Petawang keep it, so it will be gone when you close it.",
 } as const;
-
-export { DISCLAIMER } from "#/seo/brand";
 
 /**
  * The empty state (spec #13 §4.1, #36): what the screen works out and from which rules, before

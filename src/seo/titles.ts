@@ -26,11 +26,17 @@ export function pageTitle(id: TitledPage): string {
 	return `${OG_TITLES[id]} · ${SITE_NAME}`;
 }
 
-/** The titles of the pages with an address, by address. Every such page's path is `/<id>`. */
+/**
+ * The titles of the pages with an address, by address. Every such page's path is `/<id>`, and its
+ * Malay twin's `/ms/<id>` (#108), whose title is the English one until the Malay titles come (#113).
+ */
 const BY_PATH: ReadonlyMap<string, string> = new Map(
 	(Object.keys(OG_TITLES) as TitledPage[])
 		.filter((id) => id !== "not-found")
-		.map((id) => [`/${id}`, pageTitle(id)]),
+		.flatMap((id) => [
+			[`/${id}`, pageTitle(id)],
+			[`/ms/${id}`, pageTitle(id)],
+		]),
 );
 
 /**

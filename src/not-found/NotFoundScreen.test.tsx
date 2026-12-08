@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { getRouter } from "#/router";
-import { NOT_FOUND } from "./NotFoundScreen";
+import { NOT_FOUND } from "#/site/wording";
 
 // The root route loads the devtools in development, which tests are; they aren't under test.
 vi.mock("#/devtools", () => ({ default: () => null }));

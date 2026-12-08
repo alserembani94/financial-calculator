@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { PPZ_SOURCE, sources, YEARS } from "#/breakdown";
 import { rulesFile } from "#/seo/rules-file";
@@ -11,9 +12,9 @@ describe("the footer's line", () => {
 	});
 
 	it("keeps each value whole, as its own part, so it can be a link", () => {
-		const a = { name: "a" };
-		const b = { name: "b" };
-		const c = { name: "c" };
+		const a = createElement("a", { href: "/epf" }, "a");
+		const b = createElement("a", { href: "/socso" }, "b");
+		const c = createElement("a", { href: "/eis" }, "c");
 		expect(FOOTER.line([a, b, c])).toEqual([
 			"How each deduction works: ",
 			a,

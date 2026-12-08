@@ -6,7 +6,6 @@
 // for the page's life; the language switch loads a new page (#78), so that's always the right one.
 
 import { type Lang, LOCALE } from "./language";
-import { REACT_ARIA } from "./wording";
 
 /** Where React Aria looks (`@internationalized/string`'s `LocalizedStringDictionary`). */
 export const LOCALE_KEY = Symbol.for("react-aria.i18n.locale");
@@ -16,12 +15,14 @@ export const STRINGS_KEY = Symbol.for("react-aria.i18n.strings");
 export type PackageStrings = Record<string, Record<string, unknown>>;
 
 /**
- * Gives React Aria the page language's words. Call it before the first render. `strings` is for
- * tests; the app passes none.
+ * Gives React Aria the page language's locale and its words: `REACT_ARIA` from that language's
+ * site wording (`SITE_WORDS[lang].REACT_ARIA`), as src/main.tsx passes it. Call it before the
+ * first render. It imports no wording itself, so the unit setup can give the English table
+ * without loading the Malay modules a test may mock.
  */
 export function supplyReactAriaStrings(
 	lang: Lang,
-	strings: PackageStrings = REACT_ARIA,
+	strings: PackageStrings,
 ): void {
 	const globals = window as unknown as Record<symbol, unknown>;
 	globals[LOCALE_KEY] = LOCALE[lang];

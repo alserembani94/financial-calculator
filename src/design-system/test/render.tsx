@@ -1,15 +1,29 @@
 import { type RenderOptions, render } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
-import { I18nProvider } from "react-aria-components";
+import type { Lang } from "#/site/language";
+import { PageLanguage } from "#/site/page-language";
 
-function AppProviders({ children }: { children: ReactNode }) {
-	return <I18nProvider locale="en-MY">{children}</I18nProvider>;
-}
-
-/** Renders with the same providers as the app (locale en-MY), so formatting matches what people see. */
+/**
+ * Renders with the same providers as an English page (language `en`, locale en-MY), so formatting
+ * and words match what people see. `renderInLang` renders as a page in another language.
+ */
 export function renderInApp(
 	ui: ReactElement,
 	options?: Omit<RenderOptions, "wrapper">,
 ) {
-	return render(ui, { wrapper: AppProviders, ...options });
+	return renderInLang("en", ui, options);
+}
+
+/** `renderInApp` as a page in `lang`: the layout's language and its locale. */
+export function renderInLang(
+	lang: Lang,
+	ui: ReactElement,
+	options?: Omit<RenderOptions, "wrapper">,
+) {
+	return render(ui, {
+		wrapper: ({ children }: { children: ReactNode }) => (
+			<PageLanguage lang={lang}>{children}</PageLanguage>
+		),
+		...options,
+	});
 }

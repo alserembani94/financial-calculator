@@ -10,6 +10,7 @@ import { type APIRequestContext, request } from "@playwright/test";
 import { readHeaders } from "../headers";
 import { YEARS } from "../src/breakdown/years";
 import {
+	builtPages,
 	cardFor,
 	DEFAULT_CARD,
 	ORIGIN,
@@ -62,6 +63,11 @@ const ICONS: Record<string, string> = {
 	"/manifest.webmanifest": "application/manifest+json",
 };
 const rules = readHeaders(join(dist, "_headers"));
+/**
+ * Every page this build has: the English ones and their Malay twins, as the suite's build has
+ * the Malay pages (`MALAY_PAGES=on`, playwright.config.ts; launch-switch.ts).
+ */
+const BUILT = builtPages(true);
 const notFound = PAGES.find((p) => p.id === "not-found") as PageEntry;
 const all = rules.find((r) => r.path === "/*")?.headers ?? {};
 const csp = all["Content-Security-Policy"] ?? "";
@@ -98,7 +104,7 @@ test.describe("dist/", () => {
 			.split("\n")
 			.filter((line) => line.trim() && !line.trim().startsWith("#"))
 			.map((line) => line.trim().split(/\s+/)[1]);
-		expect(targets).toEqual(["/salary"]);
+		expect(targets).toEqual(["/salary", "/ms/salary", "/ms/salary"]);
 		// A path on this origin: never // or a scheme, which would send people elsewhere.
 		for (const target of targets) expect(target).toMatch(/^\/(?!\/)/);
 	});
@@ -124,6 +130,10 @@ test.describe("dist/", () => {
 			).toEqual([
 				{ path, headers: { "Cache-Control": "no-cache" }, detach: [] },
 			]);
+		// One rule for every Malay page and ms/404.html (#108).
+		expect(rules.filter((r) => r.path.startsWith("/ms"))).toEqual([
+			{ path: "/ms/*", headers: { "Cache-Control": "no-cache" }, detach: [] },
+		]);
 		expect(rules.filter((r) => r.path === "/og/*")).toEqual([
 			{
 				path: "/og/*",
@@ -140,7 +150,7 @@ test.describe("dist/", () => {
 		const cards = readdirSync(join(dist, "og")).sort();
 		const ids = [
 			...new Set(
-				PAGES.map((p) => (cardFor(p) === DEFAULT_CARD ? "default" : p.id)),
+				BUILT.map((p) => (cardFor(p) === DEFAULT_CARD ? "default" : p.id)),
 			),
 		].sort();
 		expect(cards.map((c) => c.split(".")[0])).toEqual(ids);
@@ -152,7 +162,7 @@ test.describe("dist/", () => {
 			]);
 			expect(png.length, name).toBeLessThan(300 * 1024);
 		}
-		for (const page of PAGES) {
+		for (const page of BUILT) {
 			const id = cardFor(page) === DEFAULT_CARD ? "default" : page.id;
 			const html = readFileSync(join(dist, page.file), "utf8");
 			expect(html, page.file).toContain(
@@ -162,8 +172,8 @@ test.describe("dist/", () => {
 	});
 
 	test("no page shell has an inline script or style, so script-src needs no hash", () => {
-		// Each page's shell (#30), 404.html included.
-		for (const page of PAGES) {
+		// Each page's shell (#30), 404.html included, in both languages.
+		for (const page of BUILT) {
 			const html = readFileSync(join(dist, page.file), "utf8");
 			// The one inline block allowed is JSON-LD: data, never run, so script-src doesn't
 			// apply to it. Any other <script>, in any case, needs a src attribute of its own, not
@@ -188,7 +198,7 @@ test.describe("dist/", () => {
 	});
 
 	test("writes each page's shell with one title, one description and its canonical", () => {
-		for (const page of PAGES) {
+		for (const page of BUILT) {
 			const html = readFileSync(join(dist, page.file), "utf8");
 			const count = (pattern: RegExp) =>
 				(html.match(new RegExp(pattern, "gi")) ?? []).length;
@@ -521,14 +531,15 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		expect(xml).toContain(
 			'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
 		);
-		const indexable = PAGES.filter((p) => p.path && !p.robots).map(
+		const indexable = BUILT.filter((p) => p.path && !p.robots).map(
 			(p) => `${ORIGIN}${p.path}`,
 		);
-		expect(indexable).toEqual(
-			["salary", "map", "epf", "socso", "eis", "pcb", "about"].map(
-				(p) => `${ORIGIN}/${p}`,
-			),
-		);
+		// Both addresses of every page, as a build with the Malay pages has them (#108).
+		const slugs = ["salary", "map", "epf", "socso", "eis", "pcb", "about"];
+		expect(indexable).toEqual([
+			...slugs.map((p) => `${ORIGIN}/${p}`),
+			...slugs.map((p) => `${ORIGIN}/ms/${p}`),
+		]);
 		expect([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])).toEqual(
 			indexable,
 		);
@@ -803,6 +814,108 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			expect(html, path).not.toContain("og:url");
 			expect(html, path).not.toContain("application/ld+json");
 		}
+	});
+
+	// The Malay pages at the host (#108), as a build with them has them (launch-switch.ts).
+	test("/ms and /ms/ answer 302 to /ms/salary, navigating or not", async () => {
+		for (const path of ["/ms", "/ms/"])
+			for (const headers of [navigate, {}]) {
+				const res = await get(path, headers);
+				expect(res.status, path).toBe(302);
+				expect(res.headers.get("location"), path).toBe("/ms/salary");
+				expect(security(res), path).toEqual(EXPECTED);
+			}
+	});
+
+	test("/ms/<slug> answers 200 with its Malay shell, always checked, for every page", async () => {
+		for (const page of BUILT.filter((p) => p.lang === "ms" && p.path)) {
+			const path = page.path as string;
+			const res = await get(path, navigate);
+			expect(res.status, path).toBe(200);
+			const html = await res.text();
+			expect(html, path).toContain('<html lang="ms-MY">');
+			expect(html, path).toContain(
+				`<link rel="canonical" href="${ORIGIN}${path}" />`,
+			);
+			expect(res.headers.get("cache-control"), path).toBe("no-cache");
+			expect(security(res), path).toEqual(EXPECTED);
+		}
+		// Its .html file and a trailing slash go to the one address, as in English.
+		for (const path of ["/ms/salary.html", "/ms/salary/"]) {
+			const res = await get(path, navigate);
+			expect([301, 307, 308], path).toContain(res.status);
+			expect(res.headers.get("location"), path).toBe("/ms/salary");
+		}
+	});
+
+	test("a missing address under /ms gets the Malay not-found shell with a 404; /Ms, /MS and /xx get the English one", async () => {
+		for (const path of [
+			"/ms/nope",
+			"/ms/Salary",
+			"/ms/salary/more",
+			"/ms/ms/salary",
+		]) {
+			const res = await get(path, navigate);
+			expect(res.status, path).toBe(404);
+			const html = await res.text();
+			expect(html, path).toContain('<html lang="ms-MY">');
+			expect(html, path).toContain('<meta name="robots" content="noindex" />');
+			expect(security(res), path).toEqual(EXPECTED);
+		}
+		for (const path of [
+			"/Ms/salary",
+			"/MS/salary",
+			"/xx/salary",
+			"/msx/salary",
+			"/Ms",
+			"/xx",
+		]) {
+			const res = await get(path, navigate);
+			expect(res.status, path).toBe(404);
+			const html = await res.text();
+			expect(html, path).toContain('<html lang="en-MY">');
+			expect(html, path).toContain('<meta name="robots" content="noindex" />');
+		}
+	});
+
+	test("in the browser, /ms lands on the Malay Salary page, with React Aria's Malay table and ms-MY", async ({
+		page,
+	}) => {
+		const res = await page.goto(`${base}/ms`);
+		expect(res?.status()).toBe(200);
+		await expect(page).toHaveURL(`${base}/ms/salary`);
+		await expect(page.locator("html")).toHaveAttribute("lang", "ms-MY");
+		await expect(
+			page.getByRole("textbox", { name: "Monthly salary" }),
+		).toBeVisible();
+		expect(
+			await page.evaluate(
+				() =>
+					(window as unknown as Record<symbol, unknown>)[
+						Symbol.for("react-aria.i18n.locale")
+					],
+			),
+		).toBe("ms-MY");
+		// Its links stay in Malay: the wordmark and the footer.
+		const hrefs = await page
+			.locator("a[href^='/']")
+			.evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+		expect(hrefs.length).toBeGreaterThanOrEqual(6);
+		for (const href of hrefs) expect(href).toMatch(/^\/ms(?:\/|$)/);
+	});
+
+	test("in the browser, /ms/nope shows the not-found page in the Malay layout", async ({
+		page,
+	}) => {
+		const res = await page.goto(`${base}/ms/nope`);
+		expect(res?.status()).toBe(404);
+		await expect(page.locator("html")).toHaveAttribute("lang", "ms-MY");
+		await expect(
+			page.getByRole("heading", { level: 1, name: "Page not found" }),
+		).toBeVisible();
+		await expect(
+			page.getByRole("link", { name: "Go to the Salary page" }),
+		).toHaveAttribute("href", "/ms/salary");
 	});
 
 	test("in the browser, / lands on the Salary screen under the policy (#29)", async ({

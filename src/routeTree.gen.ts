@@ -14,10 +14,19 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as EisRouteImport } from './routes/eis'
 import { Route as EpfRouteImport } from './routes/epf'
 import { Route as MapRouteImport } from './routes/map'
+import { Route as MsRouteRouteImport } from './routes/ms/route'
 import { Route as PcbRouteImport } from './routes/pcb'
 import { Route as SalaryRouteImport } from './routes/salary'
 import { Route as ShowcaseRouteRouteImport } from './routes/showcase/route'
 import { Route as SocsoRouteImport } from './routes/socso'
+import { Route as MsIndexRouteImport } from './routes/ms/index'
+import { Route as MsAboutRouteImport } from './routes/ms/about'
+import { Route as MsEisRouteImport } from './routes/ms/eis'
+import { Route as MsEpfRouteImport } from './routes/ms/epf'
+import { Route as MsMapRouteImport } from './routes/ms/map'
+import { Route as MsPcbRouteImport } from './routes/ms/pcb'
+import { Route as MsSalaryRouteImport } from './routes/ms/salary'
+import { Route as MsSocsoRouteImport } from './routes/ms/socso'
 import { Route as ShowcaseIndexRouteImport } from './routes/showcase/index'
 
 const IndexRoute = IndexRouteImport.update({
@@ -45,6 +54,11 @@ const MapRoute = MapRouteImport.update({
   path: '/map',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MsRouteRoute = MsRouteRouteImport.update({
+  id: '/ms',
+  path: '/ms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PcbRoute = PcbRouteImport.update({
   id: '/pcb',
   path: '/pcb',
@@ -65,6 +79,46 @@ const SocsoRoute = SocsoRouteImport.update({
   path: '/socso',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MsIndexRoute = MsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MsRouteRoute,
+} as any)
+const MsAboutRoute = MsAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => MsRouteRoute,
+} as any)
+const MsEisRoute = MsEisRouteImport.update({
+  id: '/eis',
+  path: '/eis',
+  getParentRoute: () => MsRouteRoute,
+} as any)
+const MsEpfRoute = MsEpfRouteImport.update({
+  id: '/epf',
+  path: '/epf',
+  getParentRoute: () => MsRouteRoute,
+} as any)
+const MsMapRoute = MsMapRouteImport.update({
+  id: '/map',
+  path: '/map',
+  getParentRoute: () => MsRouteRoute,
+} as any)
+const MsPcbRoute = MsPcbRouteImport.update({
+  id: '/pcb',
+  path: '/pcb',
+  getParentRoute: () => MsRouteRoute,
+} as any)
+const MsSalaryRoute = MsSalaryRouteImport.update({
+  id: '/salary',
+  path: '/salary',
+  getParentRoute: () => MsRouteRoute,
+} as any)
+const MsSocsoRoute = MsSocsoRouteImport.update({
+  id: '/socso',
+  path: '/socso',
+  getParentRoute: () => MsRouteRoute,
+} as any)
 const ShowcaseIndexRoute = ShowcaseIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -73,6 +127,7 @@ const ShowcaseIndexRoute = ShowcaseIndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ms': typeof MsRouteRouteWithChildren
   '/showcase': typeof ShowcaseRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/eis': typeof EisRoute
@@ -81,6 +136,14 @@ export interface FileRoutesByFullPath {
   '/pcb': typeof PcbRoute
   '/salary': typeof SalaryRoute
   '/socso': typeof SocsoRoute
+  '/ms/about': typeof MsAboutRoute
+  '/ms/eis': typeof MsEisRoute
+  '/ms/epf': typeof MsEpfRoute
+  '/ms/map': typeof MsMapRoute
+  '/ms/pcb': typeof MsPcbRoute
+  '/ms/salary': typeof MsSalaryRoute
+  '/ms/socso': typeof MsSocsoRoute
+  '/ms/': typeof MsIndexRoute
   '/showcase/': typeof ShowcaseIndexRoute
 }
 export interface FileRoutesByTo {
@@ -92,11 +155,20 @@ export interface FileRoutesByTo {
   '/pcb': typeof PcbRoute
   '/salary': typeof SalaryRoute
   '/socso': typeof SocsoRoute
+  '/ms/about': typeof MsAboutRoute
+  '/ms/eis': typeof MsEisRoute
+  '/ms/epf': typeof MsEpfRoute
+  '/ms/map': typeof MsMapRoute
+  '/ms/pcb': typeof MsPcbRoute
+  '/ms/salary': typeof MsSalaryRoute
+  '/ms/socso': typeof MsSocsoRoute
+  '/ms': typeof MsIndexRoute
   '/showcase': typeof ShowcaseIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ms': typeof MsRouteRouteWithChildren
   '/showcase': typeof ShowcaseRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/eis': typeof EisRoute
@@ -105,12 +177,21 @@ export interface FileRoutesById {
   '/pcb': typeof PcbRoute
   '/salary': typeof SalaryRoute
   '/socso': typeof SocsoRoute
+  '/ms/about': typeof MsAboutRoute
+  '/ms/eis': typeof MsEisRoute
+  '/ms/epf': typeof MsEpfRoute
+  '/ms/map': typeof MsMapRoute
+  '/ms/pcb': typeof MsPcbRoute
+  '/ms/salary': typeof MsSalaryRoute
+  '/ms/socso': typeof MsSocsoRoute
+  '/ms/': typeof MsIndexRoute
   '/showcase/': typeof ShowcaseIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/ms'
     | '/showcase'
     | '/about'
     | '/eis'
@@ -119,6 +200,14 @@ export interface FileRouteTypes {
     | '/pcb'
     | '/salary'
     | '/socso'
+    | '/ms/about'
+    | '/ms/eis'
+    | '/ms/epf'
+    | '/ms/map'
+    | '/ms/pcb'
+    | '/ms/salary'
+    | '/ms/socso'
+    | '/ms/'
     | '/showcase/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -130,10 +219,19 @@ export interface FileRouteTypes {
     | '/pcb'
     | '/salary'
     | '/socso'
+    | '/ms/about'
+    | '/ms/eis'
+    | '/ms/epf'
+    | '/ms/map'
+    | '/ms/pcb'
+    | '/ms/salary'
+    | '/ms/socso'
+    | '/ms'
     | '/showcase'
   id:
     | '__root__'
     | '/'
+    | '/ms'
     | '/showcase'
     | '/about'
     | '/eis'
@@ -142,11 +240,20 @@ export interface FileRouteTypes {
     | '/pcb'
     | '/salary'
     | '/socso'
+    | '/ms/about'
+    | '/ms/eis'
+    | '/ms/epf'
+    | '/ms/map'
+    | '/ms/pcb'
+    | '/ms/salary'
+    | '/ms/socso'
+    | '/ms/'
     | '/showcase/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  MsRouteRoute: typeof MsRouteRouteWithChildren
   ShowcaseRouteRoute: typeof ShowcaseRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   EisRoute: typeof EisRoute
@@ -194,6 +301,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MapRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ms': {
+      id: '/ms'
+      path: '/ms'
+      fullPath: '/ms'
+      preLoaderRoute: typeof MsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pcb': {
       id: '/pcb'
       path: '/pcb'
@@ -222,6 +336,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SocsoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ms/': {
+      id: '/ms/'
+      path: '/'
+      fullPath: '/ms/'
+      preLoaderRoute: typeof MsIndexRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
+    '/ms/about': {
+      id: '/ms/about'
+      path: '/about'
+      fullPath: '/ms/about'
+      preLoaderRoute: typeof MsAboutRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
+    '/ms/eis': {
+      id: '/ms/eis'
+      path: '/eis'
+      fullPath: '/ms/eis'
+      preLoaderRoute: typeof MsEisRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
+    '/ms/epf': {
+      id: '/ms/epf'
+      path: '/epf'
+      fullPath: '/ms/epf'
+      preLoaderRoute: typeof MsEpfRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
+    '/ms/map': {
+      id: '/ms/map'
+      path: '/map'
+      fullPath: '/ms/map'
+      preLoaderRoute: typeof MsMapRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
+    '/ms/pcb': {
+      id: '/ms/pcb'
+      path: '/pcb'
+      fullPath: '/ms/pcb'
+      preLoaderRoute: typeof MsPcbRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
+    '/ms/salary': {
+      id: '/ms/salary'
+      path: '/salary'
+      fullPath: '/ms/salary'
+      preLoaderRoute: typeof MsSalaryRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
+    '/ms/socso': {
+      id: '/ms/socso'
+      path: '/socso'
+      fullPath: '/ms/socso'
+      preLoaderRoute: typeof MsSocsoRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
     '/showcase/': {
       id: '/showcase/'
       path: '/'
@@ -231,6 +401,31 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface MsRouteRouteChildren {
+  MsAboutRoute: typeof MsAboutRoute
+  MsEisRoute: typeof MsEisRoute
+  MsEpfRoute: typeof MsEpfRoute
+  MsMapRoute: typeof MsMapRoute
+  MsPcbRoute: typeof MsPcbRoute
+  MsSalaryRoute: typeof MsSalaryRoute
+  MsSocsoRoute: typeof MsSocsoRoute
+  MsIndexRoute: typeof MsIndexRoute
+}
+
+const MsRouteRouteChildren: MsRouteRouteChildren = {
+  MsAboutRoute: MsAboutRoute,
+  MsEisRoute: MsEisRoute,
+  MsEpfRoute: MsEpfRoute,
+  MsMapRoute: MsMapRoute,
+  MsPcbRoute: MsPcbRoute,
+  MsSalaryRoute: MsSalaryRoute,
+  MsSocsoRoute: MsSocsoRoute,
+  MsIndexRoute: MsIndexRoute,
+}
+
+const MsRouteRouteWithChildren =
+  MsRouteRoute._addFileChildren(MsRouteRouteChildren)
 
 interface ShowcaseRouteRouteChildren {
   ShowcaseIndexRoute: typeof ShowcaseIndexRoute
@@ -246,6 +441,7 @@ const ShowcaseRouteRouteWithChildren = ShowcaseRouteRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  MsRouteRoute: MsRouteRouteWithChildren,
   ShowcaseRouteRoute: ShowcaseRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   EisRoute: EisRoute,

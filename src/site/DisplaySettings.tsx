@@ -11,9 +11,8 @@ import {
 	Popover,
 	ThemeSwitcher,
 } from "#/design-system";
-import { DISPLAY } from "./wording";
-
-export { DISPLAY };
+import { useWords } from "./page-language";
+import { SITE_WORDS } from "./words";
 
 /**
  * Appearance and motion, behind one button at the end of every page's header (#22). The button
@@ -24,6 +23,7 @@ export { DISPLAY };
  * them before the first paint (ADR-0006). Clear on the Salary screen leaves them as they are.
  */
 export function DisplaySettings() {
+	const { DISPLAY } = useWords(SITE_WORDS);
 	return (
 		<DialogTrigger>
 			{/* On a phone the words would push the header onto another row, so only the icon shows,

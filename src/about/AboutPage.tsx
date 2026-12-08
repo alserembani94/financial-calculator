@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
 import { LATEST_YEAR, sources } from "#/breakdown";
 import { InlineAlert, Link, SourceNote, Wordmark } from "#/design-system";
-import { DISCLAIMER, IS_NOT, LONG_ABOUT, PRIVACY_LINE } from "#/seo/brand";
-import { headline, LICENSE, PAGES, SCHEMES } from "#/seo/pages";
-import { OG_TITLES } from "#/seo/titles";
+import { EDUCATION_WORDS } from "#/education/words";
+import { SALARY_WORDS } from "#/salary/words";
+import { LICENSE, PAGES, SCHEMES } from "#/seo/pages";
 import { DisplaySettings } from "#/site/DisplaySettings";
+import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
-import { CONTROLS, sourceTitle } from "#/site/wording";
+import { SITE_WORDS } from "#/site/words";
 import { WHO, type Who } from "./who";
-import { ABOUT_TEXT as T } from "./wording";
+import { ABOUT_WORDS } from "./words";
 
 // A long word (the site's host in the credit line) breaks rather than push the page sideways at
 // 200% text.
@@ -57,6 +58,7 @@ function Section({
  * clearly marked placeholder, and nothing drafted in their place.
  */
 export function WhoSection({ who = WHO }: { who?: Who | null }) {
+	const { ABOUT_TEXT: T } = useWords(ABOUT_WORDS);
 	return (
 		<Section id="who" title={T.sections.who}>
 			{who ? (
@@ -107,6 +109,19 @@ function PageLink({ href, children }: { href: string; children: ReactNode }) {
  * and its pages, in that order.
  */
 export function AboutPage() {
+	const { CONTROLS, FOOTER, sourceTitle } = useWords(SITE_WORDS);
+	const {
+		ABOUT_TEXT: T,
+		IS_NOT,
+		LONG_ABOUT,
+		OG_TITLES,
+		PRIVACY_LINE,
+	} = useWords(ABOUT_WORDS);
+	// Each string has one home: the disclaimer is the footer's, the headings the education
+	// pages', the assumptions the Salary screen's.
+	const { headline } = useWords(EDUCATION_WORDS);
+	const { ASSUMPTIONS } = useWords(SALARY_WORDS);
+	const href = usePageHref();
 	const updated = PAGES.find((p) => p.id === "about")?.dateModified;
 	const [rfBefore, rfLink, rfAfter] = T.how.rulesFile;
 	const [lBefore, lFile, lSummary, lLlms, lMiddle, lLicence, lAfter] =
@@ -115,7 +130,7 @@ export function AboutPage() {
 		<div className="flex min-h-full flex-col">
 			<header className="border-b border-line-neutral bg-surface-screen">
 				<div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl">
-					<Wordmark href="/" />
+					<Wordmark href={href("/")} />
 					<DisplaySettings />
 				</div>
 			</header>
@@ -145,7 +160,7 @@ export function AboutPage() {
 								</li>
 							))}
 						</ul>
-						<p className={sentence}>{DISCLAIMER}</p>
+						<p className={sentence}>{FOOTER.disclaimer}</p>
 					</Section>
 
 					<Section id="how" title={T.sections.how}>
@@ -185,9 +200,9 @@ export function AboutPage() {
 						<p className={sentence}>{T.how.checked}</p>
 						<h3 className={subheading}>{T.how.assumptionsHeading}</h3>
 						<ul className="flex list-disc flex-col gap-1 ps-5 text-body">
-							{T.how.assumptions.map((line) => (
-								<li key={line}>{line}</li>
-							))}
+							<li>{ASSUMPTIONS.sameSalary}</li>
+							<li>{ASSUMPTIONS.noExtras}</li>
+							<li>{ASSUMPTIONS.oneEmployer}</li>
 						</ul>
 					</Section>
 
@@ -226,9 +241,9 @@ export function AboutPage() {
 
 					<Section id="pages" title={T.sections.pages}>
 						<ul className="flex flex-col">
-							<PageLink href="/salary">{OG_TITLES.salary}</PageLink>
+							<PageLink href={href("/salary")}>{OG_TITLES.salary}</PageLink>
 							{SCHEMES.map((scheme) => (
-								<PageLink key={scheme} href={`/${scheme}`}>
+								<PageLink key={scheme} href={href(`/${scheme}`)}>
 									{headline(scheme)}
 								</PageLink>
 							))}

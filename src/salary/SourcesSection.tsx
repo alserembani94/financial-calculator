@@ -1,7 +1,8 @@
 import { PPZ_SOURCE, sources, type Year } from "#/breakdown";
 import { SourceNote } from "#/design-system";
-import { CONTROLS, sourceTitle } from "#/site/wording";
-import { SOURCES } from "./wording";
+import { useWords } from "#/site/page-language";
+import { SITE_WORDS } from "#/site/words";
+import { SALARY_WORDS } from "./words";
 
 /** The sources card (spec #13 §4.2 item 8): the year's publishers, and PPZ while zakat shows. */
 export function SourcesSection({
@@ -11,6 +12,8 @@ export function SourcesSection({
 	year: Year;
 	zakat: boolean;
 }) {
+	const { CONTROLS, sourceTitle } = useWords(SITE_WORDS);
+	const { SOURCES } = useWords(SALARY_WORDS);
 	return (
 		<section aria-labelledby="sources-heading" className="flex flex-col gap-3">
 			<h2 id="sources-heading" className="text-title-sm">
