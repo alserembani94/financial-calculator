@@ -82,7 +82,7 @@ function HeaderNav({ current }: { current?: SitePage }) {
  * Edit details on a page other than Salary, laptop and wider: a link to Salary with the details
  * form open and its first field focused (`EDIT_HASH`). It goes to another page, so it's a link,
  * in the look of Salary's own Edit details button. It's always shown (Atif, #121): it reads "Add
- * your details" until complete details are saved on this device, then "Edit details". Below `lg`
+ * details" until complete details are saved on this device, then "Edit details". Below `lg`
  * the header stays as before #121.
  */
 function EditDetailsLink() {
@@ -97,10 +97,7 @@ function EditDetailsLink() {
 				variant: "secondary",
 				// 44px tall, as the language link and Change display are, so the header is as tall on
 				// every page; Salary at this width shows no Edit details (its form is always open).
-				// "Add your details" is 35px wider than "Edit details" and the row stops at 72rem, so it
-				// takes 12px less room around it to stay on one row (it was 9px over): the header with
-				// saved details is as it was.
-				class: `h-11 cursor-pointer max-lg:hidden ${hasDetails ? "me-1 px-4" : "px-3"}`,
+				class: "me-1 h-11 cursor-pointer px-4 max-lg:hidden",
 			})}
 		>
 			{hasDetails ? NAV.edit : NAV.add}

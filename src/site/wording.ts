@@ -67,7 +67,7 @@ export const DISPLAY = {
 
 /**
  * The header's navigation on laptop and wider (#119 E, #121): the main pages, the deduction pages
- * in a "How deductions work" dropdown, and Edit details (or Add your details) off the Salary page.
+ * in a "How deductions work" dropdown, and Edit details (or Add details) off the Salary page.
  */
 export const NAV = {
 	/** The navigation landmark's name for screen readers. */
@@ -94,7 +94,7 @@ export const NAV = {
 	 */
 	edit: "Edit details",
 	/** Off the Salary page, until complete details are saved on this device: goes to the same form. */
-	add: "Add your details",
+	add: "Add details",
 } as const;
 
 /**
