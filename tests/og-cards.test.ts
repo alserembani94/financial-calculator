@@ -18,14 +18,26 @@ import {
 	WIDTH,
 } from "../og-cards.ts";
 import { LATEST_YEAR } from "../src/breakdown/years.ts";
-import { type Card, cardFor, DEFAULT_CARD, PAGES } from "../src/seo/pages.ts";
+import {
+	type Card,
+	cardFor,
+	DEFAULT_CARD,
+	MALAY_DEFAULT_CARD,
+	MALAY_TAGLINE,
+	malayTwins,
+	PAGES,
+} from "../src/seo/pages.ts";
 
-/** Every card the build makes: each page's own, and the site default. */
+/**
+ * Every card a build makes: each page's own, and the site default, in English, and the Malay
+ * twins' with the Malay default (#113), as a build with the Malay pages makes them.
+ */
 const CARDS: Array<[string, Card]> = [
-	...PAGES.filter((p) => cardFor(p) !== DEFAULT_CARD).map(
-		(p) => [p.id, cardFor(p)] as [string, Card],
-	),
+	...[...PAGES, ...malayTwins()]
+		.filter((p) => ![DEFAULT_CARD, MALAY_DEFAULT_CARD].includes(cardFor(p)))
+		.map((p) => [p.id, cardFor(p)] as [string, Card]),
 	["default", DEFAULT_CARD],
+	["ms-default", MALAY_DEFAULT_CARD],
 ];
 
 /** Cards at the registry's limits (24 and 60 characters), in wide letters. */
@@ -145,7 +157,7 @@ describe.each(CARDS)("the %s card", (_, card) => {
 		const nodes = await layout(card);
 		const shown = (key: string) => nodes.get(key)?.textContent;
 		expect(shown("wordmark")).toBe("petawang");
-		expect(shown("tagline")).toBe("Your money, mapped.");
+		expect(shown("tagline")).toBe(card.tagline ?? "Your money, mapped.");
 		expect(shown("name")).toBe(card.name);
 		expect(shown("line")).toBe(card.line);
 		expect(shown("rules")).toBe(card.rules);
@@ -158,13 +170,21 @@ describe.each(CARDS)("the %s card", (_, card) => {
 			expect(nodes.get("name")?.props.style.textTransform).toBeUndefined();
 		}
 		// The one number on a card is the year in "Using 2026 rules.", besides the retirement age in
-		// Your map's line ("by 60", #68): an age that never changes, not a figure that dates.
+		// Your map's line ("by 60", #68, "pada umur 60" in Malay): an age that never changes, not a
+		// figure that dates.
 		const texts = [...nodes.values()].flatMap((n) => n.textContent ?? []);
 		for (const text of texts.filter((t) => t !== card.rules)) {
-			expect(text.replace(/\bby 60\b/, "by the age")).not.toMatch(/\d/);
+			expect(text.replace(/\b(?:by|pada umur) 60\b/, "by the age")).not.toMatch(
+				/\d/,
+			);
 			expect(text).not.toMatch(/\/|https?:|www\.|\.com|@/i);
 		}
-		if (card.rules) expect(card.rules).toBe(`Using ${LATEST_YEAR} rules.`);
+		if (card.rules)
+			expect(card.rules).toBe(
+				card.tagline === MALAY_TAGLINE
+					? `Menggunakan peraturan tahun ${LATEST_YEAR}.`
+					: `Using ${LATEST_YEAR} rules.`,
+			);
 	});
 });
 
@@ -215,6 +235,14 @@ describe("the generator", () => {
 			await expect(cardSvg({ line, alt: "x" }), line).rejects.toThrow(
 				`og-cards: the card's fonts have no glyph for "${missing}"`,
 			);
+		// The tagline too, which a Malay card sets (#113); and the no-break hyphen the Malay pages
+		// once joined doubled words with, which the fonts lack, so card text keeps a plain one.
+		await expect(
+			cardSvg({ line: "Plain.", alt: "x", tagline: "Peta → wang" }),
+		).rejects.toThrow('og-cards: the card\'s fonts have no glyph for "→"');
+		await expect(
+			cardSvg({ line: "Lain\u2011lain.", alt: "x" }),
+		).rejects.toThrow("og-cards: the card's fonts have no glyph");
 		// The name and the rules line are checked too, not only the headline.
 		await expect(
 			cardSvg({ name: "Gaji → bersih", line: "Plain.", alt: "x" }),

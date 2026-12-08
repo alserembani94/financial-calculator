@@ -29,12 +29,14 @@ import {
 	checkNoMalay,
 	devPage,
 	escapeHtml,
+	HOME_CANONICAL,
 	HOST_FILES,
 	hasMalayRule,
 	headTags,
 	homePage,
 	homeScript,
 	hostRedirects,
+	hreflangs,
 	jsonLdText,
 	redirectSources,
 	robotsTxt,
@@ -51,6 +53,8 @@ import {
 	builtPages,
 	cardFor,
 	DEFAULT_CARD,
+	MALAY_DEFAULT_CARD,
+	malayTwins,
 	ORIGIN,
 	PAGES,
 	type PageEntry,
@@ -846,6 +850,19 @@ describe("the plugin", () => {
 			expect(readFileSync(join(out(), "_headers"), "utf8")).toBe(HEADERS);
 			expect(existsSync(join(out(), "index.html"))).toBe(true);
 			expect(existsSync(join(out(), "home.js"))).toBe(true);
+			// Every shell, English and Malay, is `shell` given every page the build writes, so each
+			// head has its pair's language links (CR113-2). The cards are drawn the same again.
+			const cards = mkdtempSync(join(tmpdir(), "seo-shells-cards-"));
+			try {
+				const images = await writeCards(cards, pages);
+				expect(images.map(([page]) => page)).toEqual(pages);
+				for (const [page, image] of images)
+					expect(readFileSync(join(out(), page.file), "utf8"), page.file).toBe(
+						shell(TEMPLATE, page, image, pages),
+					);
+			} finally {
+				rmSync(cards, { recursive: true, force: true });
+			}
 		});
 
 		it("off: writes no Malay shell, card or sitemap line, and drops the Malay rules from the copied host files", async () => {
@@ -974,10 +991,53 @@ describe("the plugin", () => {
 					() => write("start.js", `localStorage.getItem("${LANGUAGE_KEY}")`),
 					() => rmSync(join(out(), "start.js")),
 				],
+				// A top-level page or script that names the Malay pages, named as such (SEC113-1):
+				// an English shell's head with their language links or locale, or a link under /ms.
 				[
-					"a page at / (welcome.html)",
+					"the Malay pages named in welcome.html",
 					() => write("welcome.html", '<a href="/ms/salary">BM</a>'),
 					() => rmSync(join(out(), "welcome.html")),
+				],
+				[
+					"the Malay pages named in epf.html",
+					() =>
+						write(
+							"epf.html",
+							`<head>\n    <link rel="alternate" hreflang="ms-MY" href="${ORIGIN}/ms/epf" />\n</head>`,
+						),
+					() => write("epf.html", "<head></head>"),
+				],
+				[
+					"the Malay pages named in epf.html",
+					() =>
+						write(
+							"epf.html",
+							'<link rel="alternate" hreflang="en-MY" href="/epf" />',
+						),
+					() => write("epf.html", "<head></head>"),
+				],
+				[
+					"the Malay pages named in salary.html",
+					() =>
+						write(
+							"salary.html",
+							'<meta property="og:locale:alternate" content="ms_MY" />',
+						),
+					() => write("salary.html", "<head></head>"),
+				],
+				[
+					"the Malay pages named in about.html",
+					() =>
+						write(
+							"about.html",
+							`<script type="application/ld+json">{"url":"${ORIGIN}/ms/about"}</script>`,
+						),
+					() => write("about.html", "<head></head>"),
+				],
+				[
+					"the Malay pages named in chunk.js",
+					() => write("chunk.js", 'location.assign("/ms/epf")'),
+					() => rmSync(join(out(), "chunk.js")),
 				],
 				// The switch's code, hidden or not: its key, and its twin address (CR109-1).
 				[
@@ -1360,5 +1420,164 @@ describe("the page at / (#109, #82 R2)", () => {
 	it("tells the app whether this build has the Malay pages", () => {
 		expect(malayDefine(true)).toEqual({ __MALAY_PAGES__: "true" });
 		expect(malayDefine(false)).toEqual({ __MALAY_PAGES__: "false" });
+	});
+});
+
+describe("the language versions in the heads and the sitemap (#113)", () => {
+	const ON = builtPages(true);
+	const OFF = builtPages(false);
+	const twin = (id: string) => ON.find((p) => p.id === `ms-${id}`) as PageEntry;
+	/** A head's `hreflang` links, as [hreflang, href]. */
+	const alternates = (tags: string[]) =>
+		tags.flatMap((tag) => {
+			const m = tag.match(
+				/^<link rel="alternate" hreflang="([^"]+)" href="([^"]+)" \/>$/,
+			);
+			return m ? [[m[1], m[2]]] : [];
+		});
+	const metaOf = (tags: string[], property: string) =>
+		tags.flatMap((tag) => {
+			const m = tag.match(
+				new RegExp(`^<meta property="${property}" content="([^"]+)" />$`),
+			);
+			return m ? [m[1]] : [];
+		});
+
+	it("on: each pair lists the same set, with full https addresses, both languages and x-default to English, and a self-canonical", () => {
+		for (const page of PAGES.filter((p) => p.path)) {
+			const malay = twin(page.id);
+			const set = [
+				["en-MY", `${ORIGIN}${page.path}`],
+				["ms-MY", `${ORIGIN}/ms${page.path}`],
+				["x-default", `${ORIGIN}${page.path}`],
+			];
+			const en = headTags(page, IMAGE, ON);
+			const ms = headTags(malay, IMAGE, ON);
+			expect(alternates(en), page.id).toEqual(set);
+			expect(alternates(ms), page.id).toEqual(set);
+			for (const [, href] of set) expect(href).toMatch(/^https:\/\//);
+			expect(en).toContain(
+				`<link rel="canonical" href="${ORIGIN}${page.path}" />`,
+			);
+			expect(ms).toContain(
+				`<link rel="canonical" href="${ORIGIN}/ms${page.path}" />`,
+			);
+			expect(metaOf(en, "og:locale")).toEqual(["en_MY"]);
+			expect(metaOf(en, "og:locale:alternate")).toEqual(["ms_MY"]);
+			expect(metaOf(ms, "og:locale")).toEqual(["ms_MY"]);
+			expect(metaOf(ms, "og:locale:alternate")).toEqual(["en_MY"]);
+			expect(hreflangs(page, ON)).toEqual(hreflangs(malay, ON));
+		}
+	});
+
+	it("on: the not-found pages have no hreflang set and no og:locale", () => {
+		for (const page of ON.filter((p) => p.path === undefined)) {
+			const tags = headTags(page, IMAGE, ON);
+			expect(alternates(tags), page.id).toEqual([]);
+			expect(tags.join("\n")).not.toContain("og:locale");
+		}
+	});
+
+	it("off: no English head names an address under /ms, or a locale, and every head is as it was before #113", () => {
+		for (const page of OFF) {
+			const tags = headTags(page, IMAGE, OFF);
+			expect(tags, page.id).toEqual(headTags(page, IMAGE));
+			expect(tags.join("\n"), page.id).not.toMatch(/\/ms\b|hreflang|og:locale/);
+		}
+	});
+
+	it("puts the language links after the canonical, and the locales after og:site_name", () => {
+		const names = headTags(byId("salary"), IMAGE, ON).map(
+			(tag) => tag.match(/(?:name|property|rel)="([^"]+)"/)?.[1],
+		);
+		expect(names.indexOf("alternate")).toBe(names.indexOf("canonical") + 1);
+		expect(names.indexOf("og:locale")).toBe(names.indexOf("og:site_name") + 1);
+		expect(names.indexOf("og:locale:alternate")).toBe(
+			names.indexOf("og:locale") + 1,
+		);
+	});
+
+	it("writes a Malay shell's head in Malay: title, description, og:title and ms-MY JSON-LD", () => {
+		const malay = twin("salary");
+		const html = shell(TEMPLATE, malay, IMAGE, ON);
+		expect(html).toContain('<html lang="ms-MY">');
+		expect(html).toContain(`<title>${escapeHtml(malay.title)}</title>`);
+		expect(html).toContain(
+			`<meta name="description" content="${escapeHtml(malay.description)}" />`,
+		);
+		expect(html).toContain(
+			`<meta property="og:title" content="${escapeHtml(malay.og.title)}" />`,
+		);
+		const [ld] = jsonLd(html);
+		expect(ld).toContain('"inLanguage":"ms-MY"');
+		// en-MY only in the site's node, which names both languages (QA113-1).
+		expect(ld).toContain('"inLanguage":["en-MY","ms-MY"]');
+		expect(ld.match(/en-MY/g)).toHaveLength(1);
+	});
+
+	it("on: the sitemap lists both addresses of each pair, with no hreflang lines: the heads are the one source (spec #105)", () => {
+		const xml = sitemapXml(ON);
+		for (const page of PAGES.filter((p) => p.path && !p.robots))
+			for (const loc of [page.path, `/ms${page.path}`])
+				expect(xml, loc).toContain(`<loc>${ORIGIN}${loc}</loc>`);
+		expect(xml).not.toMatch(/xhtml|hreflang|rel="alternate"/);
+		expect(xml).not.toContain("404");
+		// The same shape as the English sitemap: only the Malay addresses are added.
+		expect(xml).toContain(
+			'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+		);
+		expect(xml.match(/<url>/g)).toHaveLength(
+			2 * (sitemapXml(OFF).match(/<url>/g) ?? []).length,
+		);
+	});
+
+	it("off: the sitemap is as before #113, with no address under /ms", () => {
+		const xml = sitemapXml(OFF);
+		expect(xml).toBe(sitemapXml(PAGES));
+		expect(xml).not.toMatch(/xhtml|hreflang|\/ms\//);
+		expect(xml).toContain(
+			'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+		);
+	});
+
+	it("the page at / names the English Salary page as its canonical, with no hreflang set or noindex, and is in no sitemap", () => {
+		const html = homePage(TEMPLATE);
+		expect(HOME_CANONICAL).toBe("/salary");
+		expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/salary" />`);
+		expect(html).not.toContain('rel="alternate"');
+		expect(html).not.toContain("noindex");
+		expect(sitemapXml(ON)).not.toContain(`<loc>${ORIGIN}/</loc>`);
+	});
+});
+
+describe("the Malay share cards (#113)", () => {
+	let dir: string;
+	beforeEach(() => {
+		dir = mkdtempSync(join(tmpdir(), "cards-"));
+	});
+	afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+	it("are drawn with Malay text, not copies of the English cards, with one Malay default for ms/404.html", async () => {
+		const pages = builtPages(true);
+		const images = await writeCards(dir, pages);
+		const files = readdirSync(join(dir, "og"));
+		const hashOf = (id: string) =>
+			files.find((f) => f.startsWith(`${id}.`))?.split(".")[1];
+		for (const page of PAGES.filter((p) => p.path)) {
+			expect(hashOf(`ms-${page.id}`), page.id).toBeDefined();
+			expect(hashOf(`ms-${page.id}`), page.id).not.toBe(hashOf(page.id));
+		}
+		expect(files.filter((f) => f.startsWith("ms-default."))).toHaveLength(1);
+		const notFound = images.find(([p]) => p.id === "ms-not-found");
+		expect(notFound?.[1].url).toMatch(/\/og\/ms-default\.[0-9a-f]{8}\.png$/);
+		expect(notFound?.[1].alt).toBe(MALAY_DEFAULT_CARD.alt);
+		for (const [page, image] of images.filter(([p]) => p.lang === "ms"))
+			expect(image.alt, page.id).toBe(cardFor(page).alt);
+	});
+
+	it("refuse a page id that would take the Malay default's name", async () => {
+		await expect(
+			writeCards(dir, [{ ...malayTwins()[0], id: "ms-default" }]),
+		).rejects.toThrow("can't name a card: ms-default");
 	});
 });

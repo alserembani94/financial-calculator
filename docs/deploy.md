@@ -196,7 +196,7 @@ Known and accepted, so not a failure:
 - [ ] Once `publisher` is in (#39), re-run the [Schema Markup Validator](https://validator.schema.org/) on `/salary` and `/about`.
 - [ ] Google's Rich Results Test (search.google.com/test/rich-results) on `/salary`: no errors. No rich result is expected.
 - [ ] Rich Results Test on `/epf`: no errors.
-- [ ] Check whether Meta accepts `og:locale` `en_MY`. Note the answer on #35. Adding the tag would be a one-line follow-up.
+- [ ] On the launch build (#114), check that Meta accepts `og:locale` `en_MY` and `ms_MY`: paste `/salary` and `/ms/salary` into Facebook's Sharing Debugger and confirm it raises no warning about `og:locale` or `og:locale:alternate`. #113 writes these tags, only on pages that have a Malay twin. If Meta rejects either, drop `og:locale` and `og:locale:alternate` from `headTags` (seo-shells.ts) rather than claim another locale. Note the answer on #35.
 - [ ] Share `https://finance.alserembani.com/salary` and check the preview shows the title, description and card in:
   - [ ] WhatsApp, both the large preview and the small square thumbnail. In the square, the mark is visible. The crop cuts the wordmark and the headline; that's known, but check how much.
   - [ ] Telegram;

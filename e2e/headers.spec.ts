@@ -14,7 +14,9 @@ import { YEARS } from "../src/breakdown/years";
 import {
 	builtPages,
 	cardFor,
-	DEFAULT_CARD,
+	DEFAULT_CARDS,
+	defaultCardId,
+	langOf,
 	ORIGIN,
 	PAGES,
 	type PageEntry,
@@ -154,13 +156,13 @@ test.describe("dist/", () => {
 		]);
 	});
 
-	test("og/ holds one 1200×630 card under 300 KB per page with its own strings, plus the default, each linked from its shell", () => {
+	test("og/ holds one 1200×630 card under 300 KB per page with its own strings, plus the default in each language, each linked from its shell", () => {
 		const cards = readdirSync(join(dist, "og")).sort();
-		const ids = [
-			...new Set(
-				BUILT.map((p) => (cardFor(p) === DEFAULT_CARD ? "default" : p.id)),
-			),
-		].sort();
+		/** A page's card id: its own, or its language's default (`ms-default` in Malay, #113). */
+		const cardId = (p: PageEntry) =>
+			cardFor(p) === DEFAULT_CARDS[langOf(p)] ? defaultCardId(langOf(p)) : p.id;
+		const ids = [...new Set(BUILT.map(cardId))].sort();
+		expect(ids).toContain("ms-default");
 		expect(cards.map((c) => c.split(".")[0])).toEqual(ids);
 		for (const name of cards) {
 			expect(name).toMatch(/^[a-z0-9-]+\.[0-9a-f]{8}\.png$/);
@@ -171,7 +173,7 @@ test.describe("dist/", () => {
 			expect(png.length, name).toBeLessThan(300 * 1024);
 		}
 		for (const page of BUILT) {
-			const id = cardFor(page) === DEFAULT_CARD ? "default" : page.id;
+			const id = cardId(page);
 			const html = readFileSync(join(dist, page.file), "utf8");
 			expect(html, page.file).toContain(
 				`<meta property="og:image" content="${ORIGIN}/og/${cards.find((c) => c.startsWith(`${id}.`))}" />`,
@@ -542,9 +544,11 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		expect(res.headers.get("content-type")).toMatch(/^(application|text)\/xml/);
 		const xml = await res.text();
 		expect(xml).toMatch(/^<\?xml version="1\.0" encoding="UTF-8"\?>\n/);
+		// Both addresses of each pair, with no hreflang lines: the heads are the one source (#105, #113).
 		expect(xml).toContain(
 			'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
 		);
+		expect(xml).not.toMatch(/xhtml|hreflang/);
 		const indexable = BUILT.filter((p) => p.path && !p.robots).map(
 			(p) => `${ORIGIN}${p.path}`,
 		);
@@ -653,7 +657,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 	});
 
 	test("/salary's raw HTML, with no JavaScript run, holds every head tag (#30)", async () => {
-		const salary = PAGES.find((p) => p.id === "salary") as PageEntry;
+		const salary = BUILT.find((p) => p.id === "salary") as PageEntry;
 		const html = await (await get("/salary", navigate)).text();
 		const one = (pattern: RegExp) => {
 			const found = [...html.matchAll(new RegExp(pattern, "g"))];
@@ -704,7 +708,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 
 	for (const id of ["epf", "socso", "eis", "pcb"])
 		test(`/${id} answers 200, and its raw HTML, with no JavaScript run, holds its own tags (#38)`, async () => {
-			const page = PAGES.find((p) => p.id === id) as PageEntry;
+			const page = BUILT.find((p) => p.id === id) as PageEntry;
 			const res = await get(`/${id}`, navigate);
 			expect(res.status).toBe(200);
 			expect(res.headers.get("cache-control")).toBe("no-cache");
@@ -744,7 +748,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		});
 
 	test("/about answers 200, and its raw HTML, with no JavaScript run, holds its own tags and AboutPage JSON-LD (#39)", async () => {
-		const page = PAGES.find((p) => p.id === "about") as PageEntry;
+		const page = BUILT.find((p) => p.id === "about") as PageEntry;
 		const res = await get("/about", navigate);
 		expect(res.status).toBe(200);
 		expect(res.headers.get("cache-control")).toBe("no-cache");
@@ -788,7 +792,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 	});
 
 	test("/map answers 200, and its raw HTML, with no JavaScript run, holds its own tags and WebApplication JSON-LD, and nothing personal (#68)", async () => {
-		const page = PAGES.find((p) => p.id === "map") as PageEntry;
+		const page = BUILT.find((p) => p.id === "map") as PageEntry;
 		const res = await get("/map", navigate);
 		expect(res.status).toBe(200);
 		expect(res.headers.get("cache-control")).toBe("no-cache");
@@ -868,6 +872,21 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			expect(html, path).toContain(
 				`<link rel="canonical" href="${ORIGIN}${path}" />`,
 			);
+			// Its Malay title and the pair's hreflang set, x-default the English page (#113).
+			expect(html, path).toContain(`<title>${page.title}</title>`);
+			const english = path.replace(/^\/ms/, "");
+			expect(
+				[
+					...html.matchAll(
+						/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g,
+					),
+				].map((m) => `${m[1]} ${m[2]}`),
+				path,
+			).toEqual([
+				`en-MY ${ORIGIN}${english}`,
+				`ms-MY ${ORIGIN}${path}`,
+				`x-default ${ORIGIN}${english}`,
+			]);
 			expect(res.headers.get("cache-control"), path).toBe("no-cache");
 			expect(security(res), path).toEqual(EXPECTED);
 		}

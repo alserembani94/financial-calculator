@@ -8,6 +8,7 @@
 import { LATEST_YEAR, yearFacts } from "#/breakdown";
 import { formatRinggit } from "#/design-system";
 import { ATTRIBUTION } from "#/seo/pages";
+import { OG_TITLES_MS } from "#/seo/titles";
 import { formatDate, type Words } from "#/site/language";
 import { GOLDEN_CASES } from "./golden";
 import type * as en from "./wording";
@@ -102,16 +103,7 @@ export const PRIVACY_LINE: Words<typeof en.PRIVACY_LINE> =
 	"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-\u2060mana.";
 
 /**
- * Each page's name as /about shows it (its heading, and the list of pages). The pages' <title>s
- * and share cards are #113's; these are the screen's words.
+ * Each page's name as /about shows it (its heading, and the list of pages): the Malay pages'
+ * titles (#113), as English /about shows the English ones.
  */
-export const OG_TITLES: Words<typeof en.OG_TITLES> = {
-	salary: "Kalkulator gaji bersih untuk Malaysia",
-	map: "Peta anda: simpanan persaraan KWSP pada umur 60",
-	epf: "Kadar Kumpulan Wang Simpanan Pekerja (KWSP) di Malaysia",
-	socso: "Kadar Keselamatan Sosial (PERKESO) di Malaysia",
-	eis: "Kadar Sistem Insurans Pekerjaan (SIP) di Malaysia",
-	pcb: "Potongan cukai pendapatan (PCB) di Malaysia",
-	about: "Tentang Petawang dan cara ia mengira",
-	"not-found": "Halaman tidak dijumpai",
-};
+export const OG_TITLES: Words<typeof en.OG_TITLES> = OG_TITLES_MS;

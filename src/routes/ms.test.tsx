@@ -10,6 +10,7 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getRouter } from "#/router";
 import { salaryStorageKey } from "#/salary/storage";
+import { malayTwins } from "#/seo/pages";
 import { pageTitle } from "#/seo/titles";
 import { MS_MARK } from "#/site/test/mark-words";
 import { routePaths } from "../../seo-shells";
@@ -166,8 +167,11 @@ describe("a Malay page", () => {
 				name: `${MS_MARK}${siteMs.DISPLAY.button}`,
 			}),
 		).toBeInTheDocument();
-		// The tab's title, for an address the lookup knows (English until #113).
-		expect(document.title).toBe(pageTitle(path.slice(1) as "salary"));
+		// The tab's title, for an address the lookup knows: the Malay page's own (#113).
+		expect(document.title).toBe(pageTitle(path.slice(1) as "salary", "ms"));
+		expect(document.title).toBe(
+			malayTwins().find((p) => p.path === `/ms${path}`)?.title,
+		);
 		const msLinks = siteLinks(ms.container);
 		// The header's wordmark and the footer at least.
 		expect(msLinks.length).toBeGreaterThanOrEqual(2);
@@ -247,7 +251,7 @@ describe("a Malay page", () => {
 		const { router } = await visit(path);
 		expect(router.state.location.pathname).toBe(path);
 		expect(h1()).toBe(`${MS_MARK}${siteMs.NOT_FOUND.heading}`);
-		expect(document.title).toBe(pageTitle("not-found"));
+		expect(document.title).toBe(pageTitle("not-found", "ms"));
 		// Its link to the Salary page stays in Malay.
 		expect(
 			screen.getByRole("link", {

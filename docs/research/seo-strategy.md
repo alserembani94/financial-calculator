@@ -182,7 +182,7 @@ What the two searches showed about the competition [R*]:
 | `og:title` | **Salary breakdown for Malaysia** | Shorter than `<title>`; chat apps cut long titles. |
 | `og:description` | the meta description | |
 | `og:site_name` | **Petawang** | Google's site-name system also reads `og:site_name` [R*]. |
-| `og:locale` | `en_MY` | **Unverified** whether Meta's locale list accepts `en_MY`. If it doesn't, leave the tag out rather than claim `en_GB`. |
+| `og:locale` | `en_MY` | **Unverified** whether Meta's locale list accepts `en_MY`. If it doesn't, leave the tag out rather than claim `en_GB`. #113 added it (`en_MY`, `ms_MY` and `og:locale:alternate`, only on pages with a Malay twin), pending that check at launch (docs/deploy.md, #114). |
 | `og:image` | `https://finance.alserembani.com/og/salary.<hash>.png` | §3 |
 | `og:image:width` / `height` | 1200 / 630 | Lets previews lay out before fetching. |
 | `og:image:type` | `image/png` | |

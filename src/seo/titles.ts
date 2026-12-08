@@ -1,8 +1,11 @@
 // Every page's title, in a module of its own (CR11-5). The page registry (pages.ts) builds each
 // entry's `<title>` and `og:title` from here, and the root route sets the tab's title after an
 // in-app navigation from here too (spec #27 §6.2), so the app's entry chunk carries these strings
-// and not the registry's descriptions, cards and JSON-LD. It imports nothing: the build config
-// reads it through pages.ts (seo-shells.ts).
+// and not the registry's descriptions, cards and JSON-LD. It imports only the languages' module,
+// which imports nothing, by a relative path: the build config reads it through pages.ts
+// (seo-shells.ts).
+
+import { type Lang, PREFIX } from "../site/language";
 
 /** The site's name, as `og:site_name` and the end of every title. */
 export const SITE_NAME = "Petawang";
@@ -21,28 +24,54 @@ export const OG_TITLES = {
 
 export type TitledPage = keyof typeof OG_TITLES;
 
-/** A page's `<title>`: its own title, then the site's name. */
-export function pageTitle(id: TitledPage): string {
-	return `${OG_TITLES[id]} · ${SITE_NAME}`;
+/**
+ * Each Malay page's title without the site name (#113), by its English twin's registry id: written
+ * as a Malaysian searches, "kadar caruman KWSP", and short enough that the whole `<title>` keeps to
+ * 60 characters. /about's Malay page shows these as the pages' names too (src/about/wording.ms.ts).
+ */
+export const OG_TITLES_MS: { readonly [K in TitledPage]: string } = {
+	salary: "Kalkulator gaji bersih untuk Malaysia",
+	map: "Peta anda: simpanan persaraan KWSP pada umur 60",
+	epf: "Kadar caruman KWSP di Malaysia",
+	socso: "Kadar caruman PERKESO di Malaysia",
+	eis: "Kadar caruman SIP di Malaysia",
+	pcb: "Potongan cukai pendapatan (PCB) di Malaysia",
+	about: "Tentang Petawang dan cara ia mengira",
+	"not-found": "Halaman tidak dijumpai",
+};
+
+/** A page's title without the site name, in its language. */
+export function ogTitle(id: TitledPage, lang: Lang = "en"): string {
+	return lang === "ms" ? OG_TITLES_MS[id] : OG_TITLES[id];
 }
+
+/** A page's `<title>`: its own title in its language, then the site's name. */
+export function pageTitle(id: TitledPage, lang: Lang = "en"): string {
+	return `${ogTitle(id, lang)} · ${SITE_NAME}`;
+}
+
+/** Whether an address is under /ms: a Malay page's, or a missing one that gets the Malay not-found page. */
+const isMalay = (pathname: string) =>
+	pathname === PREFIX.ms || pathname.startsWith(`${PREFIX.ms}/`);
 
 /**
  * The titles of the pages with an address, by address. Every such page's path is `/<id>`, and its
- * Malay twin's `/ms/<id>` (#108), whose title is the English one until the Malay titles come (#113).
+ * Malay twin's `/ms/<id>` (#108), with its Malay title (#113).
  */
 const BY_PATH: ReadonlyMap<string, string> = new Map(
 	(Object.keys(OG_TITLES) as TitledPage[])
 		.filter((id) => id !== "not-found")
 		.flatMap((id) => [
 			[`/${id}`, pageTitle(id)],
-			[`/ms/${id}`, pageTitle(id)],
+			[`${PREFIX.ms}/${id}`, pageTitle(id, "ms")],
 		]),
 );
 
 /**
  * The title for an address, from the route that matched it (its id, as TanStack Router gives it).
  * An address that no route matches in full gets the not-found page's title. A route with no
- * title (the showcase, in development only) gets none, and the title is left alone. The registry
+ * title (the showcase, in development only) gets none, and the title is left alone. Under /ms,
+ * the not-found title is the Malay one, as the host serves ms/404.html there. The registry
  * tests check this against every entry (src/seo/pages.test.ts).
  */
 export function titleFor(
@@ -51,6 +80,7 @@ export function titleFor(
 ): string | undefined {
 	// A layout's index route has a trailing slash in its id (`/showcase/`).
 	const route = routeId?.replace(/(.)\/$/, "$1");
-	if (route !== pathname) return pageTitle("not-found");
+	if (route !== pathname)
+		return pageTitle("not-found", isMalay(pathname) ? "ms" : "en");
 	return BY_PATH.get(pathname);
 }
