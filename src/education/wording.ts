@@ -7,6 +7,7 @@ import { formatRinggit, type Sen } from "#/design-system";
 import { TERMS } from "#/salary/wording";
 import type { SchemeId } from "#/seo/pages";
 import type { RulesFile } from "#/seo/rules-file";
+import { formatDate } from "#/site/language";
 
 /** One year's rules, as /rules.json holds them. */
 export type YearRules = RulesFile["years"][string];
@@ -24,14 +25,8 @@ export function percent(fraction: number): string {
 /** One amount as a share of another, to the hundredth of a percent: what "about" a rate is. */
 const share = (part: Sen, whole: Sen) => Math.round((part / whole) * 1e4) / 1e4;
 
-/** "1 June 2026", for a YYYY-MM-DD day. */
-const longDay = (iso: string) =>
-	new Intl.DateTimeFormat("en-GB", {
-		day: "numeric",
-		month: "long",
-		year: "numeric",
-		timeZone: "UTC",
-	}).format(new Date(`${iso}T00:00:00Z`));
+/** "1 June 2026", for a YYYY-MM-DD day: in this module's language, English. */
+const longDay = (iso: string) => formatDate(iso, "en");
 
 /** A band's label in a table: "Above RM 900.00, up to RM 1,000.00", or "Above RM 6,000.00". */
 export function bandLabel({ above, upTo }: Band): string {

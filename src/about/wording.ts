@@ -8,6 +8,7 @@ import { LATEST_YEAR, yearFacts } from "#/breakdown";
 import { formatRinggit } from "#/design-system";
 import { ASSUMPTIONS } from "#/salary/wording";
 import { ATTRIBUTION } from "#/seo/pages";
+import { formatDate } from "#/site/language";
 import { GOLDEN_CASES } from "./golden";
 
 /** A count as people read it: 4,169. */
@@ -72,11 +73,5 @@ export const ABOUT_TEXT = {
 		law: "The statutory rules are the publishers' (EPF, PERKESO, LHDN). The licence covers how Petawang collects and writes them, not the law.",
 		credit: `To credit them, name "${ATTRIBUTION}", link the licence, and say if you changed anything.`,
 	},
-	updated: (iso: string) =>
-		`Page updated ${new Intl.DateTimeFormat("en-GB", {
-			day: "numeric",
-			month: "long",
-			year: "numeric",
-			timeZone: "UTC",
-		}).format(new Date(`${iso}T00:00:00Z`))}.`,
+	updated: (iso: string) => `Page updated ${formatDate(iso, "en")}.`,
 } as const;

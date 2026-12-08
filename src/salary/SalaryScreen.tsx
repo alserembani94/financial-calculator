@@ -16,7 +16,7 @@ import { DetailsCard, FIELD_ID } from "./DetailsCard";
 import { SourcesSection } from "./SourcesSection";
 import { useErrorTiming } from "./timing";
 import { useSalary } from "./useSalary";
-import { EMPTY, outOfDate, summary } from "./wording";
+import { DETAILS, EMPTY, outOfDate, SCREEN, summary } from "./wording";
 
 /**
  * Wide screens: the card sits on the left, always open, with no summary or button (§3). Must
@@ -162,7 +162,7 @@ export function SalaryScreen() {
 								className="px-4"
 								onPress={editFromHeader}
 							>
-								Edit details
+								{DETAILS.edit}
 							</Button>
 						) : null}
 						<DisplaySettings />
@@ -172,7 +172,7 @@ export function SalaryScreen() {
 
 			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:max-w-6xl lg:flex-row lg:items-start lg:gap-8">
 				<VisuallyHidden>
-					<h1>Salary breakdown</h1>
+					<h1>{SCREEN.heading}</h1>
 				</VisuallyHidden>
 				<div
 					className={`flex flex-col lg:w-88 lg:shrink-0 ${wide && fits ? "lg:sticky lg:top-8" : ""}`}

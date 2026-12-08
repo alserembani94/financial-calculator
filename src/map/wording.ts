@@ -10,7 +10,7 @@ import {
 	type SignalTone,
 } from "#/design-system";
 import type { BasicSavings, Savings, Side } from "#/projection";
-import { longDate } from "#/salary/wording";
+import { formatDate } from "#/site/language";
 
 /** The page's top (W8). */
 export const PAGE = {
@@ -37,8 +37,8 @@ export const FIELD = {
 	 */
 	entered: (enteredOn: string, stale: boolean) =>
 		stale
-			? `Entered ${longDate(enteredOn)}. Your EPF statement may show a newer amount.`
-			: `Entered ${longDate(enteredOn)}`,
+			? `Entered ${formatDate(enteredOn, "en")}. Your EPF statement may show a newer amount.`
+			: `Entered ${formatDate(enteredOn, "en")}`,
 	/** W7: the Option, which dividend record the projection uses (#90). */
 	savings: {
 		label: "Dividends for",

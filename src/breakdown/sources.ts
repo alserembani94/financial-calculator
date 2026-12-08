@@ -1,11 +1,20 @@
 // Where each scheme's rules come from: the publisher, the document and the day it was last
 // checked. The Salary screen lists them with its breakdown and before one (spec #13 §4.2 item 8),
-// /rules.json gives each scheme's (#37), so the two always agree.
+// /rules.json gives each scheme's (#37), so the two always agree. The screens show each title from
+// the site's wording by source id (#106); these English titles are /rules.json's, and a test in
+// src/site/wording.test.ts keeps the two the same.
 
 import type { Year } from "./years";
 
-/** A published source: who publishes it, what it is, where, and when it was last checked. */
+/** Which source it is. The screens take each title from the site's wording by this id. */
+export type SourceId = "epf" | "perkeso" | "lhdn" | "ppz";
+
+/**
+ * A published source: who publishes it, what it is, where, and when it was last checked. The
+ * title here is the English one /rules.json gives; screens show `sourceTitle(id)` instead.
+ */
 export interface Source {
+	id: SourceId;
 	publisher: string;
 	title: string;
 	/** The day it was last checked, as YYYY-MM-DD. */
@@ -15,6 +24,7 @@ export interface Source {
 
 /** EPF's Third Schedule. */
 export const EPF_SOURCE: Source = {
+	id: "epf",
 	publisher: "EPF",
 	title: "Third Schedule contribution rates, from 1 October 2025",
 	checkedOn: "2026-10-24",
@@ -23,6 +33,7 @@ export const EPF_SOURCE: Source = {
 
 /** PERKESO's tables, for SOCSO and EIS both. */
 export const PERKESO_SOURCE: Source = {
+	id: "perkeso",
 	publisher: "PERKESO",
 	title: "SOCSO (Act 4) and EIS (Act 800) contribution tables",
 	checkedOn: "2026-11-05",
@@ -32,6 +43,7 @@ export const PERKESO_SOURCE: Source = {
 /** LHDN's PCB specification for the year. */
 export function lhdnSource(year: Year): Source {
 	return {
+		id: "lhdn",
 		publisher: "LHDN",
 		title: `PCB specification for ${year}`,
 		checkedOn: "2026-11-05",
@@ -49,6 +61,7 @@ export function sources(year: Year): Source[] {
 
 /** PPZ, listed only while the zakat working is shown. Zakat isn't in /rules.json. */
 export const PPZ_SOURCE: Source = {
+	id: "ppz",
 	publisher: "PPZ",
 	title: "Zakat on income, and the nisab for each year",
 	checkedOn: "2026-11-05",

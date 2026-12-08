@@ -15,7 +15,6 @@ import {
 	Button,
 	Card,
 	ContourLines,
-	formatRinggit,
 	InlineAlert,
 	Link,
 	Radio,
@@ -27,7 +26,9 @@ import {
 import { SourcesSection } from "./SourcesSection";
 import {
 	ASSUMPTIONS,
+	BREAKDOWN,
 	EMPLOYER_CAPTION,
+	EPF_ROUNDING_GAP,
 	eisBasis,
 	epfBasis,
 	GROSS_BASIS,
@@ -35,7 +36,6 @@ import {
 	notes,
 	OPTIONS_TEXT,
 	pcbBasis,
-	percent,
 	SALARY_CARD,
 	socsoBasis,
 	TERMS,
@@ -93,7 +93,7 @@ export function BreakdownView({
 	return (
 		<section
 			id={BREAKDOWN_ID}
-			aria-label="Your breakdown"
+			aria-label={BREAKDOWN.name}
 			tabIndex={-1}
 			className="flex scroll-mt-4 flex-col gap-6 outline-none"
 		>
@@ -110,7 +110,7 @@ export function BreakdownView({
 						className="absolute inset-0 -z-10 size-full opacity-50"
 					/>
 					<ResultFigure
-						label="Take-home a month"
+						label={BREAKDOWN.takeHome}
 						headingLevel={2}
 						amount={b.takeHome}
 						announceFirst={announceFirst}
@@ -118,8 +118,7 @@ export function BreakdownView({
 						context={
 							<div className="flex flex-col gap-1">
 								<p>
-									{percent(b.takeHome, b.grossSalary)} of{" "}
-									{formatRinggit(b.grossSalary)} ·{" "}
+									{BREAKDOWN.share(b.takeHome, b.grossSalary)} ·{" "}
 									<Button
 										variant="tertiary"
 										aria-label={button.label}
@@ -136,7 +135,7 @@ export function BreakdownView({
 					{yearOpen ? (
 						<div className="px-(--padding-card) pb-(--padding-card)">
 							<RadioGroup
-								label="Financial year"
+								label={BREAKDOWN.year}
 								description={yearHelp(calendarYear)}
 								variant="segmented"
 								stackWhenNarrow
@@ -160,33 +159,53 @@ export function BreakdownView({
 				))}
 
 				<Card>
-					<h2 className="text-title-sm">Where your salary goes</h2>
+					<h2 className="text-title-sm">{BREAKDOWN.where}</h2>
 					<BreakdownBar
 						segments={[
-							{ series: "takehome", label: "Take-home", amount: b.takeHome },
-							{ series: "epf", label: "EPF", amount: b.epf.employee },
-							{ series: "socso", label: "SOCSO", amount: b.socso.employee },
-							{ series: "eis", label: "EIS", amount: b.eis.employee },
-							{ series: "pcb", label: "PCB", amount: b.pcb.amount },
+							{
+								series: "takehome",
+								label: BREAKDOWN.bar.takehome,
+								amount: b.takeHome,
+							},
+							{
+								series: "epf",
+								label: BREAKDOWN.bar.epf,
+								amount: b.epf.employee,
+							},
+							{
+								series: "socso",
+								label: BREAKDOWN.bar.socso,
+								amount: b.socso.employee,
+							},
+							{
+								series: "eis",
+								label: BREAKDOWN.bar.eis,
+								amount: b.eis.employee,
+							},
+							{
+								series: "pcb",
+								label: BREAKDOWN.bar.pcb,
+								amount: b.pcb.amount,
+							},
 						]}
 					/>
 					<ul className="flex flex-col divide-y divide-line-neutral">
 						<AmountRow
 							as="li"
-							title="Gross salary"
+							title={BREAKDOWN.rows.gross}
 							basis={GROSS_BASIS}
 							amount={b.grossSalary}
 						/>
 						<AmountRow
 							as="li"
-							title="Employees Provident Fund (EPF)"
+							title={BREAKDOWN.rows.epf}
 							basis={epfBasis(b, year)}
 							amount={b.epf.employee}
 							hint={term("epf")}
 						/>
 						<AmountRow
 							as="li"
-							title="Social Security (SOCSO)"
+							title={BREAKDOWN.rows.socso}
 							basis={socsoBasis(b, options)}
 							amount={b.socso.employee}
 							hint={
@@ -209,21 +228,21 @@ export function BreakdownView({
 						/>
 						<AmountRow
 							as="li"
-							title="Employment Insurance (EIS)"
+							title={BREAKDOWN.rows.eis}
 							basis={eisBasis(b, year)}
 							amount={b.eis.employee}
 							hint={term("eis")}
 						/>
 						<AmountRow
 							as="li"
-							title="Income tax (PCB)"
+							title={BREAKDOWN.rows.pcb}
 							basis={pcbBasis(b)}
 							amount={b.pcb.amount}
 							hint={term("pcb")}
 						/>
 						<AmountRow
 							as="li"
-							title="Total deductions"
+							title={BREAKDOWN.rows.total}
 							amount={b.totalDeductions}
 							emphasis="total"
 						/>
@@ -231,7 +250,7 @@ export function BreakdownView({
 				</Card>
 
 				<Card>
-					<h2 className="text-title-sm">Zakat, for information</h2>
+					<h2 className="text-title-sm">{BREAKDOWN.zakat.heading}</h2>
 					<div className="flex flex-col items-start gap-1">
 						<Switch
 							isSelected={options.zakat}
@@ -247,16 +266,16 @@ export function BreakdownView({
 							{z.notRefunded > 0 ? (
 								<InlineAlert
 									tone="warning"
-									title="Your zakat is more than your income tax"
+									title={BREAKDOWN.zakat.overTax.title}
 								>
-									The part above your tax isn't refunded.
+									{BREAKDOWN.zakat.overTax.body}
 								</InlineAlert>
 							) : null}
 							<ul className="flex flex-col divide-y divide-line-neutral">
 								{z.reasons.includes("below-nisab") ? (
 									<AmountRow
 										as="li"
-										title="Zakat a month"
+										title={BREAKDOWN.zakat.monthly}
 										basis={zakatNoneBasis(z.counted, z.nisab, year)}
 										amount={0}
 									/>
@@ -264,28 +283,28 @@ export function BreakdownView({
 									<>
 										<AmountRow
 											as="li"
-											title="Zakat a month"
+											title={BREAKDOWN.zakat.monthly}
 											amount={z.monthly}
 										/>
 										<AmountRow
 											as="li"
-											title="Left after paying zakat, a month"
+											title={BREAKDOWN.zakat.left}
 											amount={z.leftAfterZakat}
 										/>
 										<AmountRow
 											as="li"
-											title="Zakat for the year"
+											title={BREAKDOWN.zakat.annual}
 											amount={z.annual}
 										/>
 										<AmountRow
 											as="li"
-											title="Claimable as a tax rebate, for the year"
+											title={BREAKDOWN.zakat.rebate}
 											amount={z.rebate}
 										/>
 										{z.notRefunded > 0 ? (
 											<AmountRow
 												as="li"
-												title="Not refunded, for the year"
+												title={BREAKDOWN.zakat.notRefunded}
 												amount={z.notRefunded}
 											/>
 										) : null}
@@ -293,10 +312,7 @@ export function BreakdownView({
 								)}
 							</ul>
 							<p className="text-small text-content-secondary">
-								Zakat paid on your salary reduces your income tax by the same
-								amount, up to your tax for the year. You claim it when you file,
-								or your employer can deduct it each month through PPZ, which
-								lowers your PCB.
+								{BREAKDOWN.zakat.explanation}
 							</p>
 							{isMarried(status) ? (
 								<Switch
@@ -312,57 +328,54 @@ export function BreakdownView({
 				</Card>
 
 				<Card>
-					<h2 className="text-title-sm">What your employer pays</h2>
+					<h2 className="text-title-sm">{BREAKDOWN.employer.heading}</h2>
 					<p className="text-body">
-						{formatRinggit(b.intoEpf)} a month goes into your EPF account:{" "}
-						{formatRinggit(b.epf.employee)} from you and{" "}
-						{formatRinggit(b.epf.employer)} from your employer.
+						{BREAKDOWN.employer.intoEpf(
+							b.intoEpf,
+							b.epf.employee,
+							b.epf.employer,
+						)}
 					</p>
 					<AmountTable
 						caption={EMPLOYER_CAPTION}
-						rowHeader="Scheme"
+						rowHeader={BREAKDOWN.employer.scheme}
 						columns={[
-							{ id: "you", label: "You" },
-							{ id: "employer", label: "Your employer" },
+							{ id: "you", label: BREAKDOWN.employer.you },
+							{ id: "employer", label: BREAKDOWN.employer.yourEmployer },
 						]}
 						rows={[
 							{
 								id: "epf",
-								label: "EPF",
+								label: BREAKDOWN.employer.schemes.epf,
 								amounts: { you: b.epf.employee, employer: b.epf.employer },
 							},
 							{
 								id: "socso",
-								label: "SOCSO",
+								label: BREAKDOWN.employer.schemes.socso,
 								amounts: { you: b.socso.employee, employer: b.socso.employer },
 							},
 							{
 								id: "eis",
-								label: "EIS",
+								label: BREAKDOWN.employer.schemes.eis,
 								amounts: { you: b.eis.employee, employer: b.eis.employer },
 							},
 						]}
 					/>
 					<p className="text-body">
-						Your employer's total cost: {formatRinggit(b.employerCost)} a month.
+						{BREAKDOWN.employer.totalCost(b.employerCost)}
 					</p>
 				</Card>
 
 				<Card>
-					<h2 className="text-title-sm">How this is worked out</h2>
+					<h2 className="text-title-sm">{BREAKDOWN.working.heading}</h2>
 					<ul className="flex list-disc flex-col gap-1 ps-5 text-body">
 						<li>{ASSUMPTIONS.sameSalary}</li>
 						<li>{ASSUMPTIONS.noExtras}</li>
-						<li>{year}'s rules. Older payslips may have used earlier ones.</li>
+						<li>{BREAKDOWN.working.rules(year)}</li>
 						<li>{ASSUMPTIONS.oneEmployer}</li>
-						<li>
-							PCB may turn out lower once your reliefs are counted when you
-							file.
-						</li>
+						<li>{BREAKDOWN.working.reliefs}</li>
 						{b.grossSalary > facts.epfRoundsUpAbove ? (
-							<li>
-								EPF may differ from your payslip by up to {formatRinggit(100)}.
-							</li>
+							<li>{BREAKDOWN.working.epfRounding(EPF_ROUNDING_GAP)}</li>
 						) : null}
 					</ul>
 				</Card>

@@ -11,16 +11,9 @@ import {
 	Popover,
 	ThemeSwitcher,
 } from "#/design-system";
+import { DISPLAY } from "./wording";
 
-/** The words of the header's display settings (#22). */
-export const DISPLAY = {
-	/** The header button: a verb, as every button's label is (docs/brand.md). */
-	button: "Change display",
-	/** The panel's title, and its name for screen readers. */
-	title: "Display",
-	appearance: "Appearance",
-	motion: "Motion",
-} as const;
+export { DISPLAY };
 
 /**
  * Appearance and motion, behind one button at the end of every page's header (#22). The button

@@ -1,12 +1,8 @@
 import { Link, Wordmark } from "#/design-system";
 import { DisplaySettings } from "#/site/DisplaySettings";
+import { NOT_FOUND } from "#/site/wording";
 
-/** The page's words (`docs/brand.md`): the fact, then where the salary breakdown is. */
-export const NOT_FOUND = {
-	heading: "Page not found",
-	message: "The address you followed has no page.",
-	link: "Go to the Salary page",
-} as const;
+export { NOT_FOUND };
 
 /**
  * What any address with no page shows (#25): the root route's `notFoundComponent`. From #31 the
