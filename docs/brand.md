@@ -195,7 +195,7 @@ Agreed with the owner, following the scope stages in the brief. The first iterat
 | What you own | Harta anda | Savings, investments, property and vehicles: balances, contributions, projections, net worth and liquidity. Renamed from "Savings and investments" by the owner on 2026-12-07, so a car bought with cash has a home ([commitment-types §7a](research/commitment-types.md#7a-how-commitments-fit-with-the-other-sections-structure-agreed-in-discussion-2026-12-07)) |
 | Your map | Peta anda | All the measures and their signals in one place, with no overall rating |
 
-Education pages (`/epf`, `/socso`, `/eis`, `/pcb`) aren't sections. Each explains one scheme from its published rules. They're reached from the footer's "How each deduction works" line, from each other, and from the header's "How deductions work" menu, which lists them under the main pages as secondary pages, never as main navigation items (#119).
+Education pages (`/epf`, `/socso`, `/eis`, `/pcb`) aren't sections. Each explains one scheme from its published rules. They're reached from the footer's "How deductions work" line, from each other, and from the header's "How deductions work" group, which lists them under the main pages as secondary pages, never as main navigation items (#119): a dropdown on laptop and wider, and a smaller list under the main pages' tiles in the Menu drawer below that (#122).
 
 "Your map" ties the overview back to the name. Its one rule: it lists each measure's own signal and never adds them up.
 

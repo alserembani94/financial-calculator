@@ -162,34 +162,29 @@ describe("the language switch", () => {
 		expect(theSwitch()).toHaveAttribute("hreflang", to);
 	});
 
-	it("shows the short name only on a phone, hidden from screen readers, and the full name elsewhere", () => {
+	it("shows the other language's full name, its icon hidden: no short form, as phones have it in the Menu drawer (#122)", () => {
 		window.history.replaceState(null, "", "/salary");
 		renderInLang("en", <LanguageSwitch />);
 		const link = screen.getByRole("link");
-		const [name, short] = [...link.querySelectorAll("span")];
-		expect(name).toHaveTextContent("Bahasa Melayu");
-		// sr-only under 40.5rem: still the link's name, not seen.
-		expect(name.className).toMatch(/(?:^|\s)max-\[40\.5rem\]:sr-only(?:\s|$)/);
-		expect(short).toHaveTextContent("BM");
-		expect(short).toHaveAttribute("aria-hidden", "true");
-		expect(short.className).toMatch(/(?:^|\s)min-\[40\.5rem\]:hidden(?:\s|$)/);
+		expect(link).toHaveTextContent(/^Bahasa Melayu$/);
 		expect(link).toHaveAccessibleName("Bahasa Melayu");
-		expect(link).toHaveTextContent("Bahasa MelayuBM");
+		expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+		expect(link.className).not.toMatch(/40\.5rem/);
 	});
 
-	it("shows EN on a Malay page's phone header", () => {
+	it("shows English on a Malay page", () => {
 		window.history.replaceState(null, "", "/ms/salary");
 		renderInLang("ms", <LanguageSwitch />);
 		const link = screen.getByRole("link");
-		expect(link).toHaveTextContent("EnglishEN");
+		expect(link).toHaveTextContent(/^English$/);
 		expect(link).toHaveAccessibleName("English");
 		expect(link).toHaveAttribute("href", "/salary");
 	});
 
 	it("takes the names from the site's words, the same in both languages: they are names, not translations", () => {
 		expect(en.LANGUAGE_NAMES).toEqual({
-			en: { name: "English", short: "EN" },
-			ms: { name: "Bahasa Melayu", short: "BM" },
+			en: { name: "English" },
+			ms: { name: "Bahasa Melayu" },
 		});
 		expect(ms.LANGUAGE_NAMES).toEqual(en.LANGUAGE_NAMES);
 	});

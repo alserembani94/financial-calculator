@@ -27,7 +27,7 @@ const closeButton = /* @__PURE__ */ tv({
 });
 
 const body = /* @__PURE__ */ tv({
-	base: "min-h-0 overflow-y-auto px-(--padding-card) pt-2 pb-(--padding-sheet-bottom) text-body text-content-secondary",
+	base: "relative min-h-0 overflow-y-auto px-(--padding-card) pt-2 pb-(--padding-sheet-bottom) text-body text-content-secondary",
 	variants: { height: { fit: "", fill: "flex-1" } },
 });
 

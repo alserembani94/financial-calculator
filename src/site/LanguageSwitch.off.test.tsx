@@ -2,7 +2,8 @@
 // the language switch, and nothing on a page links to /ms (#109).
 
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { getRouter } from "#/router";
 
@@ -44,6 +45,27 @@ describe("with the Malay pages switched off", () => {
 			a.getAttribute("href"),
 		);
 		expect(hrefs.length).toBeGreaterThan(0);
+		expect(hrefs.filter((h) => /^\/ms(?:[/?#]|$)/.test(h ?? ""))).toEqual([]);
+	});
+
+	it.each([
+		"/salary",
+		"/epf",
+		"/no-such-page",
+	])("%s: the Menu drawer has no language entry, not even its heading (#122)", async (path) => {
+		await visit(path);
+		await userEvent.setup().click(screen.getByRole("button", { name: "Menu" }));
+		const drawer = await screen.findByRole("dialog", { name: "Menu" });
+		// The drawer did render: its pages and choices.
+		expect(within(drawer).getAllByRole("link")).toHaveLength(7);
+		expect(within(drawer).getAllByRole("radiogroup")).toHaveLength(2);
+		expect(
+			within(drawer).queryByRole("heading", { name: "Language" }),
+		).toBeNull();
+		expect(drawer.querySelectorAll("a[hreflang]")).toHaveLength(0);
+		const hrefs = [...document.querySelectorAll("a[href]")].map((a) =>
+			a.getAttribute("href"),
+		);
 		expect(hrefs.filter((h) => /^\/ms(?:[/?#]|$)/.test(h ?? ""))).toEqual([]);
 	});
 });

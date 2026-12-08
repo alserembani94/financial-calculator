@@ -1,0 +1,268 @@
+// The header's Menu below laptop width (#122): an icon-only button opening the drawer with the
+// pages, the deduction pages, the language link and the display choices. happy-dom has no CSS, so
+// the button is in the DOM at every width here; e2e/site-menu.spec.ts checks what shows where.
+
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
+import { stubResizableWidth } from "#/design-system/test/width";
+import { getRouter } from "#/router";
+import * as en from "./wording";
+
+vi.mock("#/devtools", () => ({ default: () => null }));
+
+/** Words a Malay page shows: the English stubs until #110, so the address tells them apart. */
+const { NAV, DISPLAY, CONTROLS, LANGUAGE_NAMES } = en;
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	localStorage.clear();
+	document.documentElement.removeAttribute("data-theme");
+	document.documentElement.removeAttribute("data-motion");
+});
+
+async function visit(path: string) {
+	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
+	await act(() => router.load());
+	const view = render(<RouterProvider router={router} />);
+	await act(async () => {});
+	return { router, ...view };
+}
+
+const menuButton = () =>
+	within(screen.getByRole("banner")).getByRole("button", { name: NAV.menu });
+const drawer = () => screen.getByRole("dialog", { name: NAV.menu });
+const pages = () =>
+	within(drawer()).getByRole("navigation", { name: NAV.name });
+
+async function openMenu() {
+	const user = userEvent.setup();
+	await user.click(menuButton());
+	await screen.findByRole("dialog", { name: NAV.menu });
+	return user;
+}
+
+/** Each page, and the drawer link marked on it. */
+const MARKED = [
+	["/salary", NAV.salary],
+	["/map", NAV.map],
+	["/about", NAV.about],
+	["/epf", "EPF"],
+	["/socso", "SOCSO"],
+	["/eis", "EIS"],
+	["/pcb", "PCB"],
+	["/no-such-page", null],
+] as const;
+
+describe("the Menu button", () => {
+	it("is icon only, named Menu from the wording, and opens the drawer named Menu", async () => {
+		await visit("/epf");
+		expect(menuButton()).toHaveAccessibleName(NAV.menu);
+		expect(menuButton()).toHaveTextContent("");
+		expect(menuButton().querySelector("svg")).toHaveAttribute(
+			"aria-hidden",
+			"true",
+		);
+		expect(screen.queryByRole("dialog")).toBeNull();
+		await openMenu();
+		expect(
+			within(drawer()).getByRole("heading", { name: NAV.menu }),
+		).toBeInTheDocument();
+		expect(
+			within(drawer()).getByRole("button", { name: CONTROLS.close }),
+		).toBeInTheDocument();
+	});
+
+	it("is hidden from lg, where the header has the navigation, the language link and Change display", async () => {
+		await visit("/epf");
+		expect(menuButton()).toHaveClass("lg:hidden");
+		const settings = within(screen.getByRole("banner")).getByRole("button", {
+			name: DISPLAY.button,
+		});
+		expect(settings.closest(".hidden.lg\\:block")).not.toBeNull();
+	});
+});
+
+describe("crossing to laptop width (QA122-2)", () => {
+	it("closes the drawer, whose Menu button is hidden there, and it stays closed on narrowing", async () => {
+		const width = stubResizableWidth(false);
+		await visit("/epf");
+		await openMenu();
+		width.resize(true);
+		await waitFor(() =>
+			expect(screen.queryByRole("dialog", { name: NAV.menu })).toBeNull(),
+		);
+		width.resize(false);
+		expect(screen.queryByRole("dialog", { name: NAV.menu })).toBeNull();
+		await openMenu();
+		expect(drawer()).toBeInTheDocument();
+	});
+});
+
+describe("the drawer", () => {
+	for (const [prefix, lang] of [
+		["", "en"],
+		["/ms", "ms"],
+	] as const)
+		it(`lists the pages as tiles with one line, then the deduction pages, in the page's language: ${lang}`, async () => {
+			await visit(`${prefix}/about`);
+			await openMenu();
+			const links = within(pages()).getAllByRole("link");
+			expect(links.map((a) => a.getAttribute("href"))).toEqual(
+				["/salary", "/map", "/about", "/epf", "/socso", "/eis", "/pcb"].map(
+					(p) => `${prefix}${p}`,
+				),
+			);
+			expect(links.slice(0, 3).map((a) => a.textContent)).toEqual([
+				`${NAV.salary}${NAV.lines.salary}`,
+				`${NAV.map}${NAV.lines.map}`,
+				`${NAV.about}${NAV.lines.about}`,
+			]);
+			expect(links.slice(3).map((a) => a.textContent)).toEqual([
+				"EPF",
+				"SOCSO",
+				"EIS",
+				"PCB",
+			]);
+			// The smaller group is a list named by its heading.
+			const group = within(pages()).getByRole("list", {
+				name: NAV.deductions,
+			});
+			expect(within(group).getAllByRole("link")).toHaveLength(4);
+			expect(
+				within(pages()).getByRole("heading", { name: NAV.deductions }),
+			).toBeInTheDocument();
+		});
+
+	it("gives each deduction page the laptop dropdown's icon, and each main page its own", async () => {
+		await visit("/salary");
+		await openMenu();
+		const icons = within(pages())
+			.getAllByRole("link")
+			.map((a) => a.querySelector("svg")?.getAttribute("class")?.split(" ")[1]);
+		expect(icons).toEqual([
+			"lucide-calculator",
+			"lucide-map",
+			"lucide-info",
+			"lucide-shield-check",
+			"lucide-heart-pulse",
+			"lucide-briefcase",
+			"lucide-receipt",
+		]);
+	});
+
+	for (const [path, marked] of MARKED)
+		it(`${path}: marks ${marked ?? "nothing"} as the page shown`, async () => {
+			await visit(path);
+			await openMenu();
+			const current = within(pages())
+				.getAllByRole("link")
+				.filter((a) => a.getAttribute("aria-current") === "page");
+			expect(
+				current.map((a) => a.textContent?.startsWith(marked ?? "")),
+			).toEqual(marked === null ? [] : [true]);
+			if (marked !== null)
+				expect(current[0].className).toMatch(/bg-interactive-subtle/);
+		});
+
+	it("has the language link under its heading, to the other language's page, as a whole page load", async () => {
+		await visit("/ms/epf");
+		await openMenu();
+		const link = within(drawer()).getByRole("link", {
+			name: LANGUAGE_NAMES.en.name,
+		});
+		expect(link).toHaveAttribute("href", "/epf");
+		expect(link).toHaveAttribute("hreflang", "en");
+		expect(link).toHaveAttribute("lang", "en");
+		expect(
+			within(drawer()).getByRole("heading", { name: NAV.language }),
+		).toBeInTheDocument();
+		// Not inside the pages' navigation: it's a setting, not a page.
+		expect(pages().contains(link)).toBe(false);
+	});
+
+	it("has the compact appearance and motion choices, with short words, which apply and persist", async () => {
+		await visit("/map");
+		const user = await openMenu();
+		const appearance = within(drawer()).getByRole("radiogroup", {
+			name: DISPLAY.appearance,
+		});
+		const motion = within(drawer()).getByRole("radiogroup", {
+			name: DISPLAY.motion,
+		});
+		expect(
+			within(appearance)
+				.getAllByRole("radio")
+				.map((r) => r.closest("label")?.textContent),
+		).toEqual(Object.values(DISPLAY.short.themes));
+		expect(
+			within(motion)
+				.getAllByRole("radio")
+				.map((r) => r.closest("label")?.textContent),
+		).toEqual(Object.values(DISPLAY.short.motions));
+		// Compact: an icon before each word (RadioGroup's compact variant), as on laptop.
+		for (const group of [appearance, motion])
+			for (const radio of within(group).getAllByRole("radio"))
+				expect(radio.closest("label")?.querySelector("svg")).not.toBeNull();
+		await user.click(within(appearance).getByText(DISPLAY.short.themes.dark));
+		await user.click(within(motion).getByText(DISPLAY.short.motions.reduced));
+		expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+		expect(document.documentElement).toHaveAttribute("data-motion", "reduced");
+		expect(localStorage.getItem("petawang-theme")).toBe("dark");
+		expect(localStorage.getItem("petawang-motion")).toBe("reduced");
+		// In place: the drawer stays open.
+		expect(drawer()).toBeInTheDocument();
+	});
+
+	for (const [from, name, to] of [
+		["/salary", NAV.map, "/map"],
+		["/epf", "SOCSO", "/socso"],
+		["/ms/map", NAV.about, "/ms/about"],
+	] as const)
+		it(`${from}: following ${name} closes the drawer and goes to ${to}`, async () => {
+			const { router } = await visit(from);
+			const user = await openMenu();
+			await user.click(
+				within(pages())
+					.getAllByRole("link")
+					.find((a) => a.textContent?.startsWith(name)) as HTMLElement,
+			);
+			await waitFor(() => expect(router.state.location.pathname).toBe(to));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		});
+
+	for (const path of ["/about", "/epf"])
+		it(`${path}: the page shown's own link closes the drawer too, and stays`, async () => {
+			const { router } = await visit(path);
+			const user = await openMenu();
+			await user.click(
+				within(pages())
+					.getAllByRole("link")
+					.find((a) => a.getAttribute("aria-current")) as HTMLElement,
+			);
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(router.state.location.pathname).toBe(path);
+		});
+
+	it("closes with Close and Escape, focus back on Menu", async () => {
+		await visit("/epf");
+		let user = await openMenu();
+		await user.click(
+			within(drawer()).getByRole("button", { name: CONTROLS.close }),
+		);
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await waitFor(() => expect(menuButton()).toHaveFocus());
+		user = await openMenu();
+		await user.keyboard("{Escape}");
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await waitFor(() => expect(menuButton()).toHaveFocus());
+	});
+
+	it("has no accessibility violations, open", async () => {
+		await visit("/epf");
+		await openMenu();
+		expect(await axe(document.body)).toHaveNoViolations();
+	});
+});

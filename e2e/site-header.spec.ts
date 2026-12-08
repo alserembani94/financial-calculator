@@ -1,6 +1,7 @@
 // The header on laptop and wider (#121, #119 E): the site's navigation with the page shown marked,
-// Edit details (Add your details until details are saved) on every page, the language link and Change display, on one row from `lg` (72.5rem)
-// up; below it, and with 200% text until 2320px, the header from before #121. In a build with the
+// Edit details (Add your details until details are saved) on every page, the language link and
+// Change display, on one row from `lg` (72.5rem) up; below it, and with 200% text until 2320px,
+// the phone header (#122, site-menu.spec.ts). In a build with the
 // Malay pages (playwright.config.ts); a build without them has no language link
 // (src/site/LanguageSwitch.off.test.tsx).
 
@@ -128,9 +129,101 @@ test.describe("one row on laptop and wider", () => {
 	});
 });
 
+/**
+ * The laptop header's items as eaa9ce4 (#121) placed them, with saved details, measured in its
+ * Malay build with less motion (CR122-3): x and width of each shown link and button, left to right.
+ * #122 rebuilt the header's end for phones; from lg it must not move a pixel.
+ */
+const LAPTOP_BOXES: Record<string, [string, number, number][]> = {
+	"1160 /salary": [
+		["petawang", 36.0, 149.7],
+		["Salary", 221.7, 62.9],
+		["Your map", 288.6, 84.2],
+		["How deductions work", 376.8, 187.2],
+		["About", 568.0, 61.0],
+		["Bahasa Melayu", 815.8, 144.6],
+		["Change display", 968.5, 155.5],
+	],
+	"1160 /epf": [
+		["petawang", 36.0, 149.7],
+		["Salary", 225.7, 62.9],
+		["Your map", 292.6, 84.2],
+		["How deductions work", 380.8, 187.2],
+		["About", 572.0, 61.0],
+		["Edit details", 680.8, 119.1],
+		["Bahasa Melayu", 819.8, 144.6],
+		["Change display", 968.5, 155.5],
+	],
+	"1440 /salary": [
+		["petawang", 176.0, 149.7],
+		["Salary", 361.7, 62.9],
+		["Your map", 428.6, 84.2],
+		["How deductions work", 516.8, 187.2],
+		["About", 708.0, 61.0],
+		["Bahasa Melayu", 955.8, 144.6],
+		["Change display", 1108.5, 155.5],
+	],
+	"1440 /epf": [
+		["petawang", 176.0, 149.7],
+		["Salary", 365.7, 62.9],
+		["Your map", 432.6, 84.2],
+		["How deductions work", 520.8, 187.2],
+		["About", 712.0, 61.0],
+		["Edit details", 820.8, 119.1],
+		["Bahasa Melayu", 959.8, 144.6],
+		["Change display", 1108.5, 155.5],
+	],
+};
+
+test.describe("the laptop header as #121 placed it (CR122-3)", () => {
+	for (const [key, expected] of Object.entries(LAPTOP_BOXES))
+		test(`${key}: every item where it was, 44px tall, in a 69px header`, async ({
+			page,
+		}) => {
+			const [width, path] = key.split(" ");
+			await seed(page);
+			await page.emulateMedia({ reducedMotion: "reduce" });
+			await page.setViewportSize({ width: Number(width), height: 800 });
+			await page.goto(path);
+			await nav(page).waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const boxes = await header(page)
+				.locator("a, button")
+				.evaluateAll((els) =>
+					els
+						.map((e) => ({
+							text: e.textContent ?? "",
+							r: e.getBoundingClientRect(),
+						}))
+						.filter(({ r }) => r.width > 0)
+						.map(({ text, r }) => ({
+							text,
+							x: r.x,
+							y: r.y,
+							width: r.width,
+							height: r.height,
+						})),
+				);
+			// Each item's words (a button's may also hold words for screen readers only).
+			expect(boxes).toHaveLength(expected.length);
+			boxes.forEach((b, i) => {
+				const [name, x, w] = expected[i];
+				expect(b.text).toContain(name);
+				expect(Math.abs(b.x - x), `${key} ${name} x`).toBeLessThanOrEqual(0.5);
+				expect(
+					Math.abs(b.width - w),
+					`${key} ${name} width`,
+				).toBeLessThanOrEqual(0.5);
+				expect(b.y, `${key} ${name} y`).toBe(12);
+				expect(b.height, `${key} ${name} height`).toBe(44);
+			});
+			expect((await header(page).boundingBox())?.height).toBe(69);
+		});
+});
+
 test.describe("below lg, and with 200% text", () => {
 	for (const path of ["/salary", "/epf", "/ms/map", "/no-such-page"])
-		test(`${path}: the header from before #121 at 1159px`, async ({ page }) => {
+		test(`${path}: the phone header at 1159px (#122)`, async ({ page }) => {
 			await seed(page);
 			await page.setViewportSize({ width: 1159, height: 800 });
 			await page.goto(path);
@@ -138,12 +231,20 @@ test.describe("below lg, and with 200% text", () => {
 				0,
 			);
 			await expect(nav(page)).toBeHidden();
+			// Edit details (Salary's own button there, a link elsewhere) and Menu; the language link
+			// and Change display are in the drawer.
 			await expect(
-				header(page).getByRole("link", { name: "Edit details" }),
-			).toBeHidden();
+				header(page).getByRole(/\/salary$/.test(path) ? "button" : "link", {
+					name: "Edit details",
+				}),
+			).toBeVisible();
+			await expect(
+				header(page).getByRole("button", { name: "Menu", exact: true }),
+			).toBeVisible();
 			await expect(
 				header(page).getByRole("button", { name: "Change display" }),
-			).toBeVisible();
+			).toBeHidden();
+			await expect(header(page).locator("a[hreflang]")).toBeHidden();
 		});
 
 	for (const path of ["/salary", "/epf", "/ms/about"])

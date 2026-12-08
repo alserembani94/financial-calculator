@@ -242,31 +242,27 @@ test.describe("the switch", () => {
 		await expect(theSwitch(page)).toHaveAttribute("href", "/no-such-page");
 	});
 
-	test("shows the full name from 40.5rem, and BM under it, keeping the full name as its name", async ({
+	test("shows the full name at every width: in the header from 1160px, in the Menu drawer below (#122)", async ({
 		page,
 	}) => {
-		for (const [width, shown] of [
-			[1280, "Bahasa Melayu"],
-			[648, "Bahasa Melayu"],
-			[647, "BM"],
-			[600, "BM"],
-			[320, "BM"],
-		] as const) {
+		for (const width of [1280, 1160, 1159, 648, 600, 320]) {
 			await page.setViewportSize({ width, height: 700 });
 			await page.goto("/salary");
-			const link = theSwitch(page);
+			const menu = page
+				.locator("header")
+				.getByRole("button", { name: "Menu", exact: true });
+			const link =
+				width >= 1160
+					? theSwitch(page)
+					: page.getByRole("dialog", { name: "Menu" }).locator("a[hreflang]");
+			if (width >= 1160) await expect(menu, `${width}`).toBeHidden();
+			else {
+				await expect(theSwitch(page), `${width}`).toBeHidden();
+				await menu.click();
+			}
 			await expect(link, `${width}`).toHaveAccessibleName("Bahasa Melayu");
-			// What shows: the span with a visible box (sr-only clips the other to 1px).
-			const seen = await link.locator("span").evaluateAll((spans) =>
-				spans
-					.filter((s) => {
-						const b = s.getBoundingClientRect();
-						return b.width > 1 && b.height > 1;
-					})
-					.map((s) => s.textContent),
-			);
-			expect(seen, `${width}`).toEqual([shown]);
-			// A 44px target on a phone, as Change display's button has.
+			await expect(link, `${width}`).toHaveText("Bahasa Melayu");
+			// A 44px target, as Change display's button and the drawer's links are.
 			const box = await link.boundingBox();
 			expect(box?.height, `${width}`).toBeGreaterThanOrEqual(44);
 		}
@@ -274,12 +270,11 @@ test.describe("the switch", () => {
 });
 
 /**
- * Every page's header at 320px: with 100% text, the wordmark, the switch and Change display on
- * one row. With 200% text the wordmark alone is nearly the column's width, so Change display
- * already sat under it before #109 (spec #13 §8): the switch and Change display share that second
- * row, and the allowance fails if the wordmark and Change display would fit on one. Nothing
- * scrolls sideways. Salary with no breakdown: with one, Edit details joins the actions
- * (a11y.spec.ts).
+ * Every page's header at 320px (#122): with 100% text and nothing saved, Salary's wordmark and Menu
+ * on one row; every other page has Add your details, which with Menu wraps under the wordmark until
+ * 386px (Edit details, with saved details, until 345px: site-menu.spec.ts). With 200% text the wordmark alone is
+ * nearly the column's width, so Menu sits under it, as Change display did before (spec #13 §8):
+ * the allowance fails if the wordmark and Menu would fit on one row. Nothing scrolls sideways.
  */
 test.describe("one header row at 320px", () => {
 	for (const path of [
@@ -302,11 +297,10 @@ test.describe("one header row at 320px", () => {
 				// The page asked for, not another it was sent on to.
 				expect(new URL(page.url()).pathname).toBe(path);
 				const header = page.locator("header");
-				const [wordmark, language, display] = await Promise.all(
+				const [wordmark, menu] = await Promise.all(
 					[
 						header.getByRole("link").first(),
-						theSwitch(page),
-						header.getByRole("button", { name: "Change display" }),
+						header.getByRole("button", { name: "Menu", exact: true }),
 					].map(async (l) => {
 						const b = await l.boundingBox();
 						if (!b) throw new Error(`${path}: not shown`);
@@ -315,16 +309,24 @@ test.describe("one header row at 320px", () => {
 				);
 				const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
 				const key = `${textSize}%`;
-				expect(
-					Math.abs(middle(language) - middle(display)),
-					key,
-				).toBeLessThanOrEqual(1);
-				if (textSize === 100)
+				// The language link isn't in the phone header: it's in the Menu drawer.
+				await expect(theSwitch(page), key).toBeHidden();
+				if (textSize === 100 && /\/salary$/.test(path))
 					expect(
-						Math.abs(middle(wordmark) - middle(language)),
+						Math.abs(middle(wordmark) - middle(menu)),
 						key,
 					).toBeLessThanOrEqual(1);
-				else {
+				else if (textSize === 100) {
+					const add = await header
+						.getByRole("link", { name: "Add your details" })
+						.boundingBox();
+					expect(add, key).not.toBeNull();
+					expect(middle(wordmark), key).toBeLessThan(middle(menu));
+					expect(
+						Math.abs(middle(menu) - middle(add ?? menu)),
+						key,
+					).toBeLessThanOrEqual(1);
+				} else {
 					const column = await header.locator(":scope > div").evaluate((d) => {
 						const s = getComputedStyle(d);
 						return (
@@ -333,9 +335,11 @@ test.describe("one header row at 320px", () => {
 							Number.parseFloat(s.paddingRight)
 						);
 					});
-					// The wordmark beside Change display alone, as before #109, wouldn't fit either.
-					expect(wordmark.width + display.width, key).toBeGreaterThan(column);
-					expect(middle(wordmark), key).toBeLessThan(middle(language));
+					// The wordmark beside Menu wouldn't fit, even with Menu reaching 8px into the gutter.
+					expect(wordmark.width + 8 + menu.width - 8, key).toBeGreaterThan(
+						column,
+					);
+					expect(middle(wordmark), key).toBeLessThan(middle(menu));
 				}
 				expect(await sideways(page), key).toBe(0);
 			}

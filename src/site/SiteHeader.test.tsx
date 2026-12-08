@@ -7,6 +7,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { stubResizableWidth } from "#/design-system/test/width";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { DETAILS } from "#/salary/wording";
@@ -24,17 +25,6 @@ afterEach(() => {
 });
 
 /** As a laptop or a phone: every `min-width` query matches, or none does. */
-function stubWidth(wide: boolean) {
-	vi.stubGlobal(
-		"matchMedia",
-		vi.fn((query: string) => ({
-			matches: wide && query.includes("min-width"),
-			media: query,
-			addEventListener: vi.fn(),
-			removeEventListener: vi.fn(),
-		})),
-	);
-}
 
 /** Saved details, so Salary is a return visit: below `lg` its form starts closed. */
 const saved = () =>
@@ -183,16 +173,16 @@ describe("Edit details on every page (#121)", () => {
 				saved();
 				await visit(`${prefix}${path}`);
 				expect(editLink()).toHaveAttribute("href", `${prefix}/salary#edit`);
-				// In the look of Salary's own Edit details button, from lg only.
-				expect(editLink()).toHaveClass(
-					"border-interactive-secondary",
-					"max-lg:hidden",
+				// In the look of Salary's own Edit details button, at every width (#122).
+				expect(editLink()).toHaveClass("border-interactive-secondary");
+				expect(editLink()?.className).not.toMatch(
+					/(?:^|\s)(?:max-lg:)?hidden(?:\s|$)/,
 				);
 			});
 
 	it("isn't on Salary, which has its own button below lg and an open form from lg", async () => {
 		saved();
-		stubWidth(false);
+		stubResizableWidth(false);
 		await visit("/salary");
 		expect(editLink()).toBeNull();
 		expect(
@@ -203,7 +193,7 @@ describe("Edit details on every page (#121)", () => {
 	for (const path of ["/salary#edit", "/ms/salary#edit"])
 		it(`${path}: a return visit arrives with the form open and focus in its first field, then drops #edit`, async () => {
 			saved();
-			stubWidth(false);
+			stubResizableWidth(false);
 			const { router } = await visit(path);
 			await waitFor(() =>
 				expect(
@@ -221,7 +211,7 @@ describe("Edit details on every page (#121)", () => {
 
 	it("without #edit, a return visit's form stays closed and nothing takes focus", async () => {
 		saved();
-		stubWidth(false);
+		stubResizableWidth(false);
 		await visit("/salary");
 		expect(
 			screen.queryByRole("textbox", { name: "Monthly salary" }),
@@ -231,7 +221,7 @@ describe("Edit details on every page (#121)", () => {
 
 	it("from another page, lands on Salary with focus in the form, not on the page's heading", async () => {
 		saved();
-		stubWidth(false);
+		stubResizableWidth(false);
 		const user = userEvent.setup();
 		const { router } = await visit("/ms/epf");
 		const link = editLink();
@@ -264,9 +254,10 @@ describe("Add your details, then Edit details (#121)", () => {
 			await visit(path);
 			const prefix = path.startsWith("/ms") ? "/ms" : "";
 			expect(addLink()).toHaveAttribute("href", `${prefix}/salary#edit`);
-			expect(addLink()).toHaveClass(
-				"border-interactive-secondary",
-				"max-lg:hidden",
+			// At every width (#122), as Edit details is.
+			expect(addLink()).toHaveClass("border-interactive-secondary");
+			expect(addLink()?.className).not.toMatch(
+				/(?:^|\s)(?:max-lg:)?hidden(?:\s|$)/,
 			);
 			expect(editLink()).toBeNull();
 			expect(nav()).toBeInTheDocument();
@@ -290,7 +281,7 @@ describe("Add your details, then Edit details (#121)", () => {
 	});
 
 	it("with nothing saved, goes to Salary with focus in its first field", async () => {
-		stubWidth(true);
+		stubResizableWidth(true);
 		const user = userEvent.setup();
 		const { router } = await visit("/epf");
 		const link = addLink();
@@ -305,7 +296,7 @@ describe("Add your details, then Edit details (#121)", () => {
 	});
 
 	it("Edit details on the next page once details are saved on Salary, with no reload", async () => {
-		stubWidth(true);
+		stubResizableWidth(true);
 		const user = userEvent.setup();
 		const { router } = await visit("/salary");
 		await user.type(
@@ -325,7 +316,7 @@ describe("Add your details, then Edit details (#121)", () => {
 
 describe("Change display on laptop and wider (#121)", () => {
 	it("holds the compact choices, one short word each", async () => {
-		stubWidth(true);
+		stubResizableWidth(true);
 		const user = userEvent.setup();
 		await visit("/epf");
 		await user.click(
@@ -355,23 +346,22 @@ describe("Change display on laptop and wider (#121)", () => {
 		expect(document.documentElement).toHaveAttribute("data-motion", "reduced");
 	});
 
-	it("keeps the full words below lg, until the drawer takes them (#122)", async () => {
-		stubWidth(false);
+	it("closes when the window narrows below lg, where the drawer has the choices (QA122-2)", async () => {
+		const width = stubResizableWidth(true);
 		const user = userEvent.setup();
 		await visit("/epf");
 		await user.click(
 			within(header()).getByRole("button", { name: DISPLAY.button }),
 		);
-		const panel = screen.getByRole("dialog", { name: DISPLAY.title });
 		expect(
-			within(panel).getByRole("radio", {
-				name: "Same as device",
-				checked: true,
-			}),
+			screen.getByRole("dialog", { name: DISPLAY.title }),
 		).toBeInTheDocument();
-		expect(
-			within(panel).getByRole("radio", { name: "Less motion" }),
-		).toBeInTheDocument();
+		width.resize(false);
+		await waitFor(() =>
+			expect(screen.queryByRole("dialog", { name: DISPLAY.title })).toBeNull(),
+		);
+		width.resize(true);
+		expect(screen.queryByRole("dialog", { name: DISPLAY.title })).toBeNull();
 	});
 });
 

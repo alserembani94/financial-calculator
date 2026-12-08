@@ -1,0 +1,196 @@
+import {
+	Calculator,
+	Info,
+	type LucideIcon,
+	Map as MapIcon,
+	Menu,
+} from "lucide-react";
+import { useId, useState } from "react";
+import { DialogTrigger, Link as RACLink } from "react-aria-components";
+import {
+	Button,
+	Drawer,
+	Icon,
+	MotionSwitcher,
+	ThemeSwitcher,
+	tv,
+} from "#/design-system";
+import { focusRing } from "#/design-system/lib/styles";
+import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
+import { SCHEMES } from "#/seo/pages";
+import { MenuLanguage } from "./LanguageSwitch";
+import { usePageHref, useWords } from "./page-language";
+import { SCHEME_ICONS, type SitePage, sitePath } from "./site-pages";
+import { SITE_WORDS } from "./words";
+
+/** The main pages, as tiles at the top of the drawer, each with its icon (#119 E). */
+const MAIN_PAGES: { page: "salary" | "map" | "about"; icon: LucideIcon }[] = [
+	{ page: "salary", icon: Calculator },
+	{ page: "map", icon: MapIcon },
+	{ page: "about", icon: Info },
+];
+
+const tile = /* @__PURE__ */ tv({
+	extend: focusRing,
+	base: [
+		"flex cursor-pointer items-start gap-3 rounded-card border p-3 text-content-primary",
+		"transition-colors duration-(--motion-hover) ease-standard",
+		"data-hovered:bg-surface-neutral data-pressed:bg-surface-neutral",
+	],
+	variants: {
+		isCurrent: {
+			true: "border-interactive-primary bg-interactive-subtle",
+			false: "border-line-neutral",
+		},
+	},
+});
+
+const subpage = /* @__PURE__ */ tv({
+	extend: focusRing,
+	base: [
+		"flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-2 text-small",
+		"transition-colors duration-(--motion-hover) ease-standard",
+		"data-hovered:bg-surface-neutral data-pressed:bg-surface-neutral",
+	],
+	variants: {
+		isCurrent: {
+			true: "bg-interactive-subtle font-semibold text-interactive-primary",
+			false: "text-content-primary",
+		},
+	},
+});
+
+/** The smaller "How deductions work" group's heading: sentence case, as brand.md has every heading. */
+const groupHeading = "text-small font-semibold text-content-secondary";
+
+/**
+ * The header's Menu below laptop width (#122, #119 E): an icon-only button, named "Menu", that
+ * opens the `Drawer` from the right. In it:
+ * - the main pages (Salary, Your map, About) as tiles, each with one line, the page shown marked;
+ * - a smaller "How deductions work" group: EPF, SOCSO, EIS and PCB, with the laptop dropdown's icons;
+ * - the language link (#109), only in a build with the Malay pages (`MenuLanguage`);
+ * - the compact appearance and motion choices, which apply at once and persist as Change display's
+ *   do (`public/preferences.js`, ADR-0006).
+ *
+ * Following a page closes the drawer (Drawer's `close`: React Aria's links have no menu to close
+ * them, #120 QC); the new page then takes focus to its h1 (#44). The current page's link closes it
+ * too, and focus goes back to Menu. It's controlled only so that it closes when the window widens
+ * to `lg`, where the Menu button is hidden and couldn't take focus back (QA122-2).
+ */
+export function SiteMenu({
+	current,
+	className,
+}: {
+	/** The page shown, marked in the drawer; none on the not-found page. */
+	current?: SitePage;
+	/** Adds to the button's styles: `lg:hidden` in the header. */
+	className?: string;
+}) {
+	const { NAV, CONTROLS, DISPLAY, FOOTER } = useWords(SITE_WORDS);
+	const href = usePageHref();
+	const [isOpen, setOpen] = useState(false);
+	const isLaptop = useMediaQuery(LG_QUERY);
+	// Closed for good on reaching `lg`, so it doesn't open again on narrowing.
+	if (isOpen && isLaptop) setOpen(false);
+	const deductionsId = useId();
+	return (
+		<DialogTrigger isOpen={isOpen && !isLaptop} onOpenChange={setOpen}>
+			{/* The icon's ink lines up with the column's end; its 44px target reaches into the gutter.
+			    Only from 20rem wide, where the gutter is a whole 1rem (min(1rem, 5vw)): narrower, as
+			    at 320px with 200% text, the gutter is less and the focus ring would be cut (PM122-5). */}
+			<Button
+				variant="tertiary"
+				aria-label={NAV.menu}
+				className={`min-w-11 px-0 no-underline min-[20rem]:-me-2 ${className ?? ""}`}
+			>
+				<Icon icon={Menu} size="large" />
+			</Button>
+			<Drawer
+				title={NAV.menu}
+				closeLabel={CONTROLS.close}
+				className="flex flex-col gap-6"
+			>
+				{({ close }) => (
+					<>
+						<nav aria-label={NAV.name} className="flex flex-col gap-6">
+							<ul className="flex flex-col gap-2">
+								{MAIN_PAGES.map(({ page, icon }) => {
+									const isCurrent = current === page;
+									return (
+										<li key={page}>
+											<RACLink
+												href={href(sitePath(page))}
+												aria-current={isCurrent ? "page" : undefined}
+												onPress={close}
+												className={tile({ isCurrent })}
+											>
+												<Icon icon={icon} className="mt-0.5" />
+												<span className="flex flex-col">
+													<span className="text-body font-semibold">
+														{NAV[page]}
+													</span>
+													<span className="text-small text-content-secondary">
+														{NAV.lines[page]}
+													</span>
+												</span>
+											</RACLink>
+										</li>
+									);
+								})}
+							</ul>
+							<div className="flex flex-col gap-1">
+								<h3 id={deductionsId} className={groupHeading}>
+									{NAV.deductions}
+								</h3>
+								{/* Two columns, as in the prototype; one when 8rem each doesn't fit, as with 200% text,
+						    where "SOCSO" alone is wider than half the drawer. */}
+								<ul
+									aria-labelledby={deductionsId}
+									className="flex flex-wrap gap-x-2"
+								>
+									{SCHEMES.map((scheme) => {
+										const isCurrent = current === scheme;
+										return (
+											<li key={scheme} className="grow basis-32">
+												<RACLink
+													href={href(sitePath(scheme))}
+													aria-current={isCurrent ? "page" : undefined}
+													onPress={close}
+													className={subpage({ isCurrent })}
+												>
+													<Icon
+														icon={SCHEME_ICONS[scheme]}
+														size="small"
+														className="text-content-secondary"
+													/>
+													{FOOTER.links[scheme]}
+												</RACLink>
+											</li>
+										);
+									})}
+								</ul>
+							</div>
+						</nav>
+						<div className="flex flex-col gap-4 border-t border-line-neutral pt-4">
+							<MenuLanguage />
+							<ThemeSwitcher
+								label={DISPLAY.appearance}
+								size="compact"
+								deviceLabel={DISPLAY.short.themes.device}
+								lightLabel={DISPLAY.short.themes.light}
+								darkLabel={DISPLAY.short.themes.dark}
+							/>
+							<MotionSwitcher
+								label={DISPLAY.motion}
+								size="compact"
+								deviceLabel={DISPLAY.short.motions.device}
+								reducedLabel={DISPLAY.short.motions.reduced}
+								fullLabel={DISPLAY.short.motions.full}
+							/>
+						</div>
+					</>
+				)}
+			</Drawer>
+		</DialogTrigger>
+	);
+}

@@ -7,7 +7,7 @@ import { CONTROLS, DISPLAY, FOOTER, REACT_ARIA, sourceTitle } from "./wording";
 describe("the footer's line", () => {
 	it("lists the schemes as one English sentence, with each value in its place", () => {
 		expect(FOOTER.line(["EPF", "SOCSO", "EIS", "PCB"]).join("")).toBe(
-			"How each deduction works: EPF, SOCSO, EIS and PCB.",
+			"How deductions work: EPF, SOCSO, EIS and PCB.",
 		);
 	});
 
@@ -16,7 +16,7 @@ describe("the footer's line", () => {
 		const b = createElement("a", { href: "/socso" }, "b");
 		const c = createElement("a", { href: "/eis" }, "c");
 		expect(FOOTER.line([a, b, c])).toEqual([
-			"How each deduction works: ",
+			"How deductions work: ",
 			a,
 			", ",
 			b,
@@ -28,11 +28,9 @@ describe("the footer's line", () => {
 
 	it("joins two with 'and' and one with nothing", () => {
 		expect(FOOTER.line(["EPF", "PCB"]).join("")).toBe(
-			"How each deduction works: EPF and PCB.",
+			"How deductions work: EPF and PCB.",
 		);
-		expect(FOOTER.line(["EPF"]).join("")).toBe(
-			"How each deduction works: EPF.",
-		);
+		expect(FOOTER.line(["EPF"]).join("")).toBe("How deductions work: EPF.");
 	});
 });
 

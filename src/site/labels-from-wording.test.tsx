@@ -7,6 +7,7 @@ import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { stubResizableWidth } from "#/design-system/test/width";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 
@@ -36,6 +37,10 @@ vi.mock("#/site/wording", async (importOriginal) => {
 			...real.DISPLAY,
 			themes: marked(real.DISPLAY.themes, "themes"),
 			motions: marked(real.DISPLAY.motions, "motions"),
+			short: {
+				themes: marked(real.DISPLAY.short.themes, "short.themes"),
+				motions: marked(real.DISPLAY.short.motions, "short.motions"),
+			},
 		},
 	};
 });
@@ -139,15 +144,7 @@ describe("the design system's words come from the site's wording", () => {
 		// RM 100,000, the largest salary: SOCSO's and EIS's capped amounts are under 0.05% of it.
 		saved({ salary: 10_000_000 });
 		// A phone, where a term's explanation is a sheet with a close button.
-		vi.stubGlobal(
-			"matchMedia",
-			vi.fn((query: string) => ({
-				matches: false,
-				media: query,
-				addEventListener: () => {},
-				removeEventListener: () => {},
-			})),
-		);
+		stubResizableWidth(false);
 		const user = userEvent.setup();
 		await visit("/salary");
 		const breakdown = await screen.findByRole("region", {
@@ -167,6 +164,8 @@ describe("the design system's words come from the site's wording", () => {
 	});
 
 	it("the header's Change display panel: the appearance and motion choices", async () => {
+		// Laptop and wider, the only width the header shows Change display at (#122).
+		stubResizableWidth(true);
 		const user = userEvent.setup();
 		await visit("/salary");
 		await user.click(screen.getByRole("button", { name: "Change display" }));
@@ -177,13 +176,21 @@ describe("the design system's words come from the site's wording", () => {
 			within(appearance)
 				.getAllByRole("radio")
 				.map((radio) => radio.closest("label")?.textContent),
-		).toEqual(["‹themes.device›", "‹themes.light›", "‹themes.dark›"]);
+		).toEqual([
+			"‹short.themes.device›",
+			"‹short.themes.light›",
+			"‹short.themes.dark›",
+		]);
 		const motion = screen.getByRole("radiogroup", { name: "Motion" });
 		expect(
 			within(motion)
 				.getAllByRole("radio")
 				.map((radio) => radio.closest("label")?.textContent),
-		).toEqual(["‹motions.device›", "‹motions.reduced›", "‹motions.full›"]);
+		).toEqual([
+			"‹short.motions.device›",
+			"‹short.motions.reduced›",
+			"‹short.motions.full›",
+		]);
 		expectNoEnglishDefaults();
 	});
 
