@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { Child, El } from "./element";
 import { parseMarkdown } from "./markdown";
-import { byline, CONTENTS_ID, contents } from "./tree";
+import { byline, CONTENTS_ID, contents, PANEL_CONTENTS_ID } from "./tree";
 
 /** A byline as text, its links as `[name](href)`. */
 const text = (children: readonly Child[]): string =>
@@ -49,13 +49,14 @@ describe('"On this page" (#167)', () => {
 
 	it("never repeats an id, or takes the contents' own, and names a heading of symbols 'section'", () => {
 		const body = parseMarkdown(
-			"## Notes\n\n## Notes\n\n## Notes\n\n## On this page\n\n## ???\n\n## …\n",
+			"## Notes\n\n## Notes\n\n## Notes\n\n## On this page\n\n## On this page panel\n\n## ???\n\n## …\n",
 		);
 		expect(contents(body).map((entry) => entry.id)).toEqual([
 			"notes",
 			"notes-2",
 			"notes-3",
 			`${CONTENTS_ID}-2`,
+			`${PANEL_CONTENTS_ID}-2`,
 			"section",
 			"section-2",
 		]);

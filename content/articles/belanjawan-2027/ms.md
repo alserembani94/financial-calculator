@@ -1,8 +1,8 @@
 ---
 title: Belanjawan 2027: Apa yang berubah dalam kiraan gaji anda
 description: Kesan Belanjawan 2027 pada gaji bersih: pelepasan cukai lebih besar, cukai lebih rendah bagi pendapatan sederhana, gaji minimum naik, dan bila setiap satu sah.
-cardLine: Apa yang berubah dalam Belanjawan 2027, dan bila ia sah.
-cardAlt: Artikel Petawang: apa yang berubah dalam kiraan gaji anda selepas Belanjawan 2027.
+cardLine: Perubahan Belanjawan 2027, dan bila setiap satu sah.
+cardAlt: Kad perkongsian Petawang: Artikel, Perubahan Belanjawan 2027, dan bila setiap satu sah.
 summary: Belanjawan 2027 mencadangkan pelepasan cukai yang lebih besar, kadar cukai lebih rendah bagi pendapatan sederhana dan gaji minimum yang lebih tinggi. Semuanya belum berkuat kuasa, jadi Petawang masih mengira berdasarkan peraturan tahun 2026.
 ---
 
@@ -44,7 +44,7 @@ Angka ini hanyalah anggaran berdasarkan cadangan Belanjawan, belum lagi undang-u
 
 Petawang hanya menggunakan peraturan yang sudah sah dari segi undang-undang. Setiap perubahan ini ada tarikh kuat kuasanya sendiri:
 
-- **Cukai pendapatan:** rang undang-undangnya sudah diluluskan oleh Dewan Rakyat pada 30 November 2026. Ia sah selepas diwartakan, dijangka sekitar hujung Disember.
+- **Cukai pendapatan:** rang undang-undangnya sudah diluluskan oleh Dewan Rakyat pada 30 November 2026. Ia masih perlu diluluskan oleh Dewan Negara dan mendapat perkenan diraja, dan sah selepas diwartakan, dijangka sekitar hujung Disember.
 - **Potongan cukai bulanan (PCB):** LHDN biasanya mengeluarkan jadual PCB baharu selepas itu, pada awal Januari.
 - **Gaji minimum:** perlu diwartakan melalui perintah gaji minimum yang baharu sebelum Jun 2027.
 
@@ -57,5 +57,3 @@ Kementerian Kewangan ada menerangkan perubahan ini melalui infografik rasmi:
 - [Pelepasan cukai individu dinaikkan](https://belanjawan.mof.gov.my/images/speasyimagegallery/albums/101/images/infografik-lunas-1-7.png)
 - [Kadar cukai pendapatan diturunkan](https://belanjawan.mof.gov.my/images/speasyimagegallery/albums/101/images/infografik-lunas-1-8.png)
 - [Gaji minimum RM2,000](https://belanjawan.mof.gov.my/images/speasyimagegallery/albums/101/images/infografik-lunas-1-13.png)
-
-Sumber: Kementerian Kewangan, Belanjawan 2027, 9 Oktober 2026. Disemak pada 9 Disember 2026.

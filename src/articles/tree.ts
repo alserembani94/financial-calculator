@@ -2,9 +2,10 @@
 // article B with C's contents): the article's own column, with the h1, the update note, "In
 // short", the body and the related pages, then its details: the tags, the byline, the dates, "On
 // this page" and the sources. On laptops the details are a panel beside the column; narrower, they
-// follow it in one column, in the same order. The build writes the tree into the page's shell as
-// HTML and the app draws the same tree, so the text a crawler reads is the text a reader sees,
-// with the same classes.
+// follow it in one column, in the same order, but for "On this page", which comes after "In short"
+// there, before the body, so it's of use on a phone (owner-questions Q13). The build writes the tree
+// into the page's shell as HTML and the app draws the same tree, so the text a crawler reads is the
+// text a reader sees, with the same classes.
 
 import { formatDate, type Lang, pageHref } from "../site/language";
 import { SITE_WORDS } from "../site/words";
@@ -64,8 +65,13 @@ export const TAG_CLASS =
 export const LINK_CLASS =
 	"text-interactive-primary underline decoration-1 underline-offset-4";
 
-/** The id of the "On this page" heading, which names the contents' navigation. */
+/**
+ * The ids of the "On this page" headings, which name the contents' navigation: the one above the
+ * body, below `lg`, and the one in the side panel, from `lg`. Each place hides the other's from
+ * everyone (`display: none`), so a screen reader and the tab order meet the contents only once.
+ */
 export const CONTENTS_ID = "on-this-page";
+export const PANEL_CONTENTS_ID = "on-this-page-panel";
 
 const el = (
 	tag: string,
@@ -111,10 +117,11 @@ export interface ContentsEntry {
  * "On this page" (#167, prototype #142 C): each h2 of the body, in order, with an id made from its
  * words, so a link to a section reads as what it is (`#whats-changing`). Lower case, letters and
  * digits joined by hyphens, accents and apostrophes dropped; a heading with none is "section"; a
- * repeat takes "-2", "-3". Never `CONTENTS_ID`, which the contents' own heading has.
+ * repeat takes "-2", "-3". Never `CONTENTS_ID` or `PANEL_CONTENTS_ID`, which the contents' own
+ * headings have.
  */
 export function contents(body: readonly Block[]): ContentsEntry[] {
-	const used = new Set([CONTENTS_ID]);
+	const used = new Set([CONTENTS_ID, PANEL_CONTENTS_ID]);
 	return body.flatMap((node) => {
 		if (node.type !== "heading" || node.level !== 2) return [];
 		const text = plain(node.children);
@@ -248,6 +255,30 @@ export function articleTree(article: LocalArticle): El {
 	const ids = new Map(headings.map((node, i) => [node, sections[i].id]));
 	const quiet = "text-small text-content-secondary";
 	const related = article.related ?? [];
+	// "On this page" (prototype #142 C), drawn twice, as no one element can be both above the
+	// body on a phone and inside the side panel on a laptop: each shows only where it belongs.
+	const contentsNav = (className: string, id: string): El[] =>
+		sections.length > 0
+			? [
+					el(
+						"nav",
+						className,
+						[
+							el("h2", DETAIL_HEADING, [words.contents], { id }),
+							el(
+								"ol",
+								"flex flex-col gap-2 text-small",
+								sections.map((section) =>
+									el("li", undefined, [
+										link(`#${section.id}`, [section.text], lang),
+									]),
+								),
+							),
+						],
+						{ "aria-labelledby": id },
+					),
+				]
+			: [];
 
 	const column = el(
 		"div",
@@ -284,6 +315,8 @@ export function articleTree(article: LocalArticle): El {
 						]
 					: []),
 			]),
+			// Below `lg`: after "In short", before the body (owner-questions Q13).
+			...contentsNav("flex flex-col gap-2 lg:hidden", CONTENTS_ID),
 			...text.body.map((node) => block(node, lang, ids)),
 			// Petawang's own pages the article touches, at its end (#167).
 			...(related.length > 0
@@ -323,30 +356,8 @@ export function articleTree(article: LocalArticle): El {
 					? [el("p", quiet, [words.updated(formatDate(updated, lang))])]
 					: []),
 			]),
-			// "On this page" (prototype #142 C): after the details, before the sources.
-			...(sections.length > 0
-				? [
-						el(
-							"nav",
-							"flex flex-col gap-2",
-							[
-								el("h2", DETAIL_HEADING, [words.contents], {
-									id: CONTENTS_ID,
-								}),
-								el(
-									"ol",
-									"flex flex-col gap-2 text-small",
-									sections.map((section) =>
-										el("li", undefined, [
-											link(`#${section.id}`, [section.text], lang),
-										]),
-									),
-								),
-							],
-							{ "aria-labelledby": CONTENTS_ID },
-						),
-					]
-				: []),
+			// From `lg`, in the panel: after the dates, before the sources.
+			...contentsNav("hidden flex-col gap-2 lg:flex", PANEL_CONTENTS_ID),
 			el("section", "flex flex-col gap-2", [
 				el("h2", DETAIL_HEADING, [words.sources]),
 				el(

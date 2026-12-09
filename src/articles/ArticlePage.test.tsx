@@ -17,6 +17,24 @@ async function visit(path: string) {
 	return { router, ...view };
 }
 
+/**
+ * axe at a phone's width or a laptop's: jsdom has no Tailwind, so this hides the copy of "On this
+ * page" that the page's CSS hides at that width (`hidden` below `lg`, `lg:hidden` from it).
+ */
+async function axeAt(container: Element, width: "phone" | "laptop") {
+	const style = document.createElement("style");
+	style.textContent =
+		width === "phone"
+			? ".hidden { display: none; }"
+			: ".lg\\:hidden { display: none; }";
+	document.head.append(style);
+	try {
+		return await axe(container);
+	} finally {
+		style.remove();
+	}
+}
+
 const TITLE = "What Budget 2027 means for your Petawang numbers";
 
 describe("an article's page (#165)", () => {
@@ -102,7 +120,8 @@ describe("an article's page (#165)", () => {
 
 	it("passes axe", async () => {
 		const { container } = await visit("/articles/belanjawan-2027");
-		expect(await axe(container)).toHaveNoViolations();
+		expect(await axeAt(container, "phone")).toHaveNoViolations();
+		expect(await axeAt(container, "laptop")).toHaveNoViolations();
 	});
 });
 
@@ -165,6 +184,7 @@ describe("its Malay twin (#166)", () => {
 
 	it("passes axe", async () => {
 		const { container } = await visit("/ms/articles/belanjawan-2027");
-		expect(await axe(container)).toHaveNoViolations();
+		expect(await axeAt(container, "phone")).toHaveNoViolations();
+		expect(await axeAt(container, "laptop")).toHaveNoViolations();
 	});
 });

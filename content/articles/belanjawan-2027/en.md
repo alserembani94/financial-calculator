@@ -2,7 +2,7 @@
 title: What Budget 2027 means for your Petawang numbers
 description: What Budget 2027's bigger tax relief, lower tax rates for middle incomes and higher minimum wage would mean for your take-home, and when each becomes law.
 cardLine: What Budget 2027 changes, and when it becomes law.
-cardAlt: Petawang article: what Budget 2027 means for your Petawang numbers.
+cardAlt: Petawang share card: Articles, What Budget 2027 changes, and when it becomes law.
 summary: Budget 2027 proposes a bigger tax relief, lower tax rates for middle incomes and a higher minimum wage. None of it is law yet, so Petawang still uses the 2026 rules.
 ---
 
@@ -44,7 +44,7 @@ These are estimates from the proposed rules, not law yet. The monthly tax your e
 
 Petawang only uses rules that are law. Each change becomes law at a different time:
 
-- **Income tax:** Parliament's lower house passed the tax changes on 30 November 2026. They become law once they're published in the Government Gazette, expected around the end of December.
+- **Income tax:** Parliament's lower house passed the tax changes on 30 November 2026. They still need the Senate and royal assent, and become law once published in the Government Gazette, expected around the end of December.
 - **Monthly tax deductions:** LHDN, the tax authority, publishes new monthly tax tables after that, usually in early January.
 - **Minimum wage:** needs its own order in the Gazette before June 2027.
 
@@ -57,5 +57,3 @@ The Ministry of Finance explains these changes in its official infographics, in 
 - [Bigger individual relief](https://belanjawan.mof.gov.my/images/speasyimagegallery/albums/101/images/infografik-lunas-1-7.png)
 - [Lower tax rates](https://belanjawan.mof.gov.my/images/speasyimagegallery/albums/101/images/infografik-lunas-1-8.png)
 - [Minimum wage](https://belanjawan.mof.gov.my/images/speasyimagegallery/albums/101/images/infografik-lunas-1-13.png)
-
-Source: Ministry of Finance, Budget 2027, 9 October 2026. Checked 9 December 2026.

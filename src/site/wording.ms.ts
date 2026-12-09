@@ -68,7 +68,7 @@ export const NAV: Words<typeof en.NAV> = {
 	thisPage: "(halaman ini)",
 	hasThisPage: "Halaman ini ada dalam senarai ini",
 	thisSection: "(bahagian ini)",
-	hasThisSection: "Bahagian halaman ini ada dalam senarai ini",
+	hasThisSection: "Bahagian yang memuatkan halaman ini ada dalam senarai ini",
 	// "Edit" (Kamus Dewan: edit, mengedit), not "Ubah butiran": with "Ubah" the phone header was
 	// one row only from 360px exactly, with no room for text that renders wider (#110).
 	edit: "Edit butiran",
