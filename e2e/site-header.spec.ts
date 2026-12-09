@@ -149,7 +149,7 @@ const LAPTOP_ROW: Record<string, [string, number | null][]> = {
 		["Salary", 12 + 24],
 		// The navigation's gap-1.
 		["Your map", 4],
-		["How deductions work", 4],
+		["Deductions", 4],
 		["About", 4],
 		["Bahasa Melayu", null],
 		// gap-2, as Salary's own row had them before #122.
@@ -160,7 +160,7 @@ const LAPTOP_ROW: Record<string, [string, number | null][]> = {
 		// The row's gap-x-4, and the navigation's ms-6.
 		["Salary", 16 + 24],
 		["Your map", 4],
-		["How deductions work", 4],
+		["Deductions", 4],
 		["About", 4],
 		["Edit details", null],
 		// gap-4, and Edit details' me-1.
@@ -359,7 +359,7 @@ test.describe("with the keyboard", () => {
 			"a: petawang",
 			"a: Salary",
 			"a: Your map",
-			"button: How deductions work",
+			"button: Deductions",
 			"a: About",
 			"a: Edit details",
 			"a: Bahasa Melayu",
@@ -368,9 +368,9 @@ test.describe("with the keyboard", () => {
 		// Back to the dropdown: Enter opens it on its first page, the arrows move, Escape closes it
 		// and gives focus back.
 		for (let i = 0; i < 4; i++) await page.keyboard.press("Shift+Tab");
-		expect(await focused(page)).toBe("button: How deductions work");
+		expect(await focused(page)).toBe("button: Deductions");
 		await page.keyboard.press("Enter");
-		const menu = page.getByRole("menu", { name: "How deductions work" });
+		const menu = page.getByRole("menu", { name: "Deductions" });
 		await expect(menu).toBeVisible();
 		await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
 		await page.keyboard.press("ArrowDown");
@@ -387,7 +387,7 @@ test.describe("with the keyboard", () => {
 		await expect(page).toHaveURL(/\/pcb$/);
 		await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 		await expect(
-			nav(page).getByRole("button", { name: "How deductions work" }),
+			nav(page).getByRole("button", { name: "Deductions" }),
 		).toHaveAccessibleDescription("This page is in this list");
 	});
 
@@ -404,7 +404,7 @@ test.describe("with the keyboard", () => {
 			await page.goto("/map");
 			await deductions(page).focus();
 			await page.keyboard.press("Enter");
-			const menu = page.getByRole("menu", { name: "How deductions work" });
+			const menu = page.getByRole("menu", { name: "Deductions" });
 			await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
 			await page.keyboard.press("ArrowDown");
 			await expect(page.getByRole("menuitem", { name: "SOCSO" })).toBeFocused();
@@ -418,8 +418,8 @@ test.describe("with the keyboard", () => {
 			await expect(page).toHaveURL(/\/map$/);
 		});
 
-	// RE121-1: the list stays modal, so the page behind it is inert while it's open, and a click
-	// anywhere outside it closes it and gives focus back to the trigger.
+	// RE121-1, then #164: the list is non-modal, so the page behind it stays usable while it's open
+	// (never inert), and a click anywhere outside it closes it and gives focus back to the trigger.
 	const isInert = (page: Page) =>
 		page.locator("main").evaluate((el) => el.closest("[inert]") !== null);
 	const outside: [string, (page: Page) => Promise<{ x: number; y: number }>][] =
@@ -451,7 +451,7 @@ test.describe("with the keyboard", () => {
 			const at = await point(page);
 			await deductions(page).focus();
 			await page.keyboard.press("Enter");
-			const menu = page.getByRole("menu", { name: "How deductions work" });
+			const menu = page.getByRole("menu", { name: "Deductions" });
 			await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
 			// Not on the list itself.
 			const box = await menu.boundingBox();
@@ -462,7 +462,7 @@ test.describe("with the keyboard", () => {
 					at.y >= box.y &&
 					at.y <= box.y + box.height,
 			).toBe(false);
-			expect(await isInert(page)).toBe(true);
+			expect(await isInert(page)).toBe(false);
 			await page.mouse.click(at.x, at.y);
 			await expect(menu).toBeHidden();
 			await expect(deductions(page)).toBeFocused();
@@ -471,16 +471,18 @@ test.describe("with the keyboard", () => {
 			await expect(page).toHaveURL(/\/map$/);
 		});
 
-	test("while the dropdown is open the page is inert, and Escape and typing still work", async ({
+	test("while the dropdown is open the page stays usable, and Escape and typing still work", async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.goto("/map");
 		expect(await isInert(page)).toBe(false);
 		await deductions(page).click();
-		const menu = page.getByRole("menu", { name: "How deductions work" });
+		const menu = page.getByRole("menu", { name: "Deductions" });
 		await expect(menu).toBeVisible();
-		expect(await isInert(page)).toBe(true);
+		// Non-modal (#164): nothing is inert or hidden from screen readers.
+		expect(await isInert(page)).toBe(false);
+		await expect(page.getByRole("main")).toBeVisible();
 		await page.keyboard.type("so");
 		await expect(page.getByRole("menuitem", { name: "SOCSO" })).toBeFocused();
 		await page.keyboard.press("Escape");
@@ -500,6 +502,105 @@ test.describe("with the keyboard", () => {
 		await expect(page.getByRole("menuitem", { name: "PCB" })).toBeFocused();
 		await page.keyboard.press("Enter");
 		await expect(page).toHaveURL(/\/ms\/pcb$/);
+	});
+});
+
+// The dropdown with a mouse (#164); every case in detail is in site-nav.spec.ts, on the showcase.
+test.describe("with a mouse", () => {
+	for (const [path, label, heading] of [
+		["/epf", "Deductions", "How deductions work"],
+		["/ms/epf", "Potongan", "Cara potongan dikira"],
+	] as const)
+		test(`${path}: "${label}" at 1160px, one row; the drawer keeps "${heading}"`, async ({
+			page,
+		}) => {
+			await seed(page);
+			await page.setViewportSize({ width: 1160, height: 800 });
+			await page.goto(path);
+			await expect(deductions(page)).toHaveText(label);
+			await expectOneRow(page, path, `1160px, ${label}`);
+			// Below lg, the drawer's heading over the same pages keeps the longer words.
+			await page.setViewportSize({ width: 1159, height: 800 });
+			await header(page)
+				.getByRole("button", { name: pageWords(page).NAV.menu })
+				.click();
+			await expect(
+				page.getByRole("dialog").getByRole("heading", { name: heading }),
+			).toBeVisible();
+		});
+
+	test("resting on the dropdown opens it without moving focus; leaving or Escape closes it", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("/map");
+		const trigger = deductions(page);
+		const box = await trigger.boundingBox();
+		if (!box) throw new Error("no dropdown");
+		const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+		const before = await focused(page);
+		const start = Date.now();
+		await page.mouse.move(at.x, at.y);
+		await expect(trigger).toHaveAttribute("aria-expanded", "true");
+		expect(Date.now() - start).toBeGreaterThanOrEqual(100);
+		const menu = page.getByRole("menu", { name: "Deductions" });
+		await expect(menu).toBeVisible();
+		// Onto a page in the list, diagonally: still open, and focus hasn't moved.
+		const socso = await menu
+			.getByRole("menuitem", { name: "SOCSO" })
+			.boundingBox();
+		if (!socso) throw new Error("no SOCSO");
+		await page.mouse.move(socso.x + socso.width - 8, socso.y + 8, {
+			steps: 6,
+		});
+		await page.waitForTimeout(450);
+		await expect(menu).toBeVisible();
+		expect(await focused(page)).toBe(before);
+		// Away: closed after 300ms.
+		const left = Date.now();
+		await page.mouse.move(1260, 600);
+		await expect(menu).toBeHidden();
+		expect(Date.now() - left).toBeGreaterThanOrEqual(300);
+		// Again, then Escape with the mouse still on the button.
+		await page.mouse.move(at.x, at.y);
+		await expect(menu).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(menu).toBeHidden();
+		await expect(trigger).toHaveAttribute("aria-expanded", "false");
+		expect(await focused(page)).toBe(before);
+	});
+
+	test("with Less motion the dropdown only fades, with no slide", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await page.goto("/map");
+		// Every frame from the press on: no offset, while the opacity still rises.
+		const frames = page.evaluate(async () => {
+			const seen: { y: number; opacity: number }[] = [];
+			for (let i = 0; i < 400 && seen.length < 30; i++) {
+				const panel = document.querySelector<HTMLElement>(
+					'header [data-trigger="MenuTrigger"]',
+				);
+				if (panel) {
+					const style = getComputedStyle(panel);
+					const y = Number.parseFloat(style.translate.split(" ")[1] ?? "0");
+					seen.push({
+						y: Number.isNaN(y) ? 0 : y,
+						opacity: Number(style.opacity),
+					});
+				}
+				await new Promise(requestAnimationFrame);
+			}
+			return seen;
+		});
+		await deductions(page).focus();
+		await page.keyboard.press("Enter");
+		const seen = await frames;
+		expect(seen).toHaveLength(30);
+		expect(seen.every((f) => f.y === 0)).toBe(true);
+		expect(seen.some((f) => f.opacity > 0 && f.opacity < 1)).toBe(true);
 	});
 });
 

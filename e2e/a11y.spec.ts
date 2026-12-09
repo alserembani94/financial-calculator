@@ -449,7 +449,7 @@ test.describe("Change display in the header (#22)", () => {
 			// The header's only buttons: the navigation's dropdown (#121), then this, with its words.
 			await expect(
 				page.locator("header").getByRole("button").filter({ visible: true }),
-			).toHaveText(["How deductions work", "Change display"]);
+			).toHaveText(["Deductions", "Change display"]);
 			const { width: buttonWidth } = (await button.boundingBox()) ?? {
 				width: 0,
 			};
