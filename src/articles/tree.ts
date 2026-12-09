@@ -17,7 +17,10 @@ export const MAIN_CLASS =
 /** The wrapper around the app's header, `<main>` and footer, as on every page. */
 export const PAGE_CLASS = "flex min-h-full flex-col";
 
-/** The article's h1, as About's: a word too long for the line breaks rather than overflow. */
+/**
+ * The h1 of an article and of the list pages, as About's: a word too long for the line breaks
+ * rather than overflow.
+ */
 export const H1_CLASS =
 	"hyphens-auto font-display text-title-lg wrap-break-word";
 

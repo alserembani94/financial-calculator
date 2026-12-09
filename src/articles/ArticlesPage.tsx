@@ -6,7 +6,7 @@ import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
 import { articlePath } from "./article";
 import { TAGS } from "./tags";
-import { MAIN_CLASS, PAGE_CLASS, TAG_CLASS } from "./tree";
+import { H1_CLASS, MAIN_CLASS, PAGE_CLASS, TAG_CLASS } from "./tree";
 import { ARTICLE_WORDS } from "./words";
 
 /**
@@ -26,9 +26,7 @@ export function ArticlesPage() {
 			<main className={MAIN_CLASS}>
 				<div className="flex flex-col gap-6">
 					<div className="flex flex-col gap-2">
-						<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
-							{LIST.heading}
-						</h1>
+						<h1 className={H1_CLASS}>{LIST.heading}</h1>
 						<p className="text-body text-content-secondary">{LIST.intro}</p>
 					</div>
 					<ul className="flex flex-col divide-y divide-line-neutral">
