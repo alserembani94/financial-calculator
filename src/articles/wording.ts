@@ -41,11 +41,24 @@ export const ARTICLE = {
 	source,
 	/** The name of a table's scrolling box, read by a screen reader (QA165-2). */
 	table: "Table",
+	/** The heading of the box at the top with the article's summary (#167). */
+	inShort: "In short",
+	/** The heading of the contents list, built from the body's headings (#167). */
+	contents: "On this page",
+	/** The heading over the links to Petawang's own pages, at the article's end (#167). */
+	related: "Related pages in Petawang",
 } as const;
 
-/** The list pages, `/articles` (#166): every article, newest first, in a plain layout until #167. */
+/**
+ * The list pages, `/articles` (#166): the latest article as a featured card, then every older
+ * one, newest first (#167).
+ */
 export const LIST = {
 	heading: "Articles",
 	intro:
 		"Plain-language pieces on money in Malaysia, and what they mean for your numbers in Petawang.",
+	/** The featured card's label: the newest article (#167). */
+	latest: "Latest",
+	/** The link under each older article; a screen reader hears the article's title with it. */
+	read: "Read the article",
 } as const;

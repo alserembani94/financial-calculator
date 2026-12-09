@@ -57,7 +57,6 @@ const MARKED = [
 	["/salary", NAV.salary],
 	["/map", NAV.map],
 	["/articles", NAV.articles],
-	["/articles/belanjawan-2027", NAV.articles],
 	["/about", NAV.about],
 	["/epf", "EPF"],
 	["/socso", "SOCSO"],
@@ -187,6 +186,23 @@ describe("the drawer", () => {
 			).toEqual(marked === null ? [] : [true]);
 			if (marked !== null)
 				expect(current[0].className).toMatch(/bg-interactive-subtle/);
+		});
+
+	// An article is in Articles, but isn't the list its tile leads to (#167, PM166-1).
+	for (const prefix of ["", "/ms"])
+		it(`${prefix}/articles/belanjawan-2027: marks Articles as this page's section, not as the page shown`, async () => {
+			await visit(`${prefix}/articles/belanjawan-2027`);
+			await openMenu();
+			const links = within(pages()).getAllByRole("link");
+			expect(
+				links.filter((a) => a.getAttribute("aria-current") === "page"),
+			).toEqual([]);
+			const marked = links.filter((a) => a.hasAttribute("aria-current"));
+			expect(marked.map((a) => a.getAttribute("href"))).toEqual([
+				`${prefix}/articles`,
+			]);
+			expect(marked[0]).toHaveAttribute("aria-current", "true");
+			expect(marked[0].className).toMatch(/bg-interactive-subtle/);
 		});
 
 	it("has the language link under its heading, to the other language's page, as a whole page load", async () => {

@@ -16,5 +16,6 @@
 			"checked": "2026-12-09"
 		}
 	],
-	"checkAgainBy": "2027-01-05"
+	"checkAgainBy": "2027-01-05",
+	"related": ["salary", "pcb", "epf"]
 }

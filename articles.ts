@@ -5,10 +5,10 @@
 //
 // One folder per article, named by its slug, holds:
 // - `article.json`, the shared part: `published`, `updated` (per language, optional), `tags`,
-//   `authors`, `sources` and `checkAgainBy`;
+//   `authors`, `sources` and `checkAgainBy`, and optionally `note` (per language) and `related`;
 // - one Markdown part per language, `en.md` and `ms.md`: a front matter of `title`,
-//   `description`, `cardLine` and `cardAlt`, one `key: value` per line between `---` lines, then
-//   the body in the Markdown subset (src/articles/markdown.ts).
+//   `description`, `cardLine`, `cardAlt` and optionally `summary`, one `key: value` per line
+//   between `---` lines, then the body in the Markdown subset (src/articles/markdown.ts).
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -22,6 +22,7 @@ import {
 	articlePath,
 	CARD_LINE_MAX,
 	inLang,
+	RELATED_PAGES,
 	REQUIRED_LANGS,
 	type SharedSource,
 } from "./src/articles/article.ts";
@@ -29,7 +30,7 @@ import { AUTHORS, isAuthor } from "./src/articles/authors.ts";
 import { elementHtml } from "./src/articles/element.ts";
 import { parseMarkdown } from "./src/articles/markdown.ts";
 import { isTag, NOT_IN_EFFECT_YET } from "./src/articles/tags.ts";
-import { articleTree, MAIN_CLASS, PAGE_CLASS } from "./src/articles/tree.ts";
+import { articleShell } from "./src/articles/tree.ts";
 import { LATEST_YEAR } from "./src/breakdown/years.ts";
 import {
 	builtPages,
@@ -54,8 +55,12 @@ const SHARED_KEYS = [
 	"authors",
 	"sources",
 	"checkAgainBy",
+	"note",
+	"related",
 ];
 const TEXT_KEYS = ["title", "description", "cardLine", "cardAlt"] as const;
+/** A language part's optional fields: "In short" (#167). */
+const OPTIONAL_TEXT_KEYS = ["summary"] as const;
 const SOURCE_KEYS = ["publisher", "title", "href", "checked"] as const;
 
 /** An article folder as read from disk, before any check. */
@@ -145,7 +150,11 @@ function checkText(
 			continue;
 		}
 		const [, key, value] = match;
-		if (!(TEXT_KEYS as readonly string[]).includes(key))
+		if (
+			![...TEXT_KEYS, ...OPTIONAL_TEXT_KEYS].includes(
+				key as (typeof TEXT_KEYS)[number],
+			)
+		)
 			problems.push(`${file}: unknown field ${key}`);
 		else fields[key] = value.trim();
 	}
@@ -169,6 +178,7 @@ function checkText(
 				description: fields.description,
 				cardLine: fields.cardLine,
 				cardAlt: fields.cardAlt,
+				...(fields.summary === undefined ? {} : { summary: fields.summary }),
 				body,
 			};
 }
@@ -276,6 +286,28 @@ function checkShared(
 			`the "${NOT_IN_EFFECT_YET}" tag needs a "check again by" date (checkAgainBy)`,
 		);
 
+	const note = data.note ?? {};
+	if (!isObject(note)) problems.push("note must map a language to its note");
+	else
+		for (const [lang, value] of Object.entries(note)) {
+			if (!LANGS.includes(lang as Lang))
+				problems.push(`note names an unknown language: ${lang}`);
+			else if (!isText(value))
+				problems.push(`the ${LANG_NAMES[lang as Lang]} note is empty`);
+		}
+
+	const related = data.related ?? [];
+	if (!Array.isArray(related)) problems.push("related must be a list");
+	else {
+		for (const page of related)
+			if (!(RELATED_PAGES as readonly unknown[]).includes(page))
+				problems.push(
+					`related: not one of Petawang's pages (${RELATED_PAGES.join(", ")}): ${String(page)}`,
+				);
+		if (new Set(related).size !== related.length)
+			problems.push("a related page is listed twice");
+	}
+
 	if (problems.length > before) return undefined;
 	return {
 		published: data.published as string,
@@ -286,6 +318,12 @@ function checkShared(
 		...(data.checkAgainBy === undefined
 			? {}
 			: { checkAgainBy: data.checkAgainBy as string }),
+		...(data.note === undefined
+			? {}
+			: { note: note as NonNullable<ArticleShared["note"]> }),
+		...(data.related === undefined
+			? {}
+			: { related: related as NonNullable<ArticleShared["related"]> }),
 	};
 }
 
@@ -346,13 +384,13 @@ export function loadArticles(
 }
 
 /**
- * An article page's static text for its shell (ADR-0009): the page wrapper and `<main>` the app
- * draws, holding the article's tree as HTML.
+ * An article page's static text for its shell (ADR-0009): the page wrapper, the header's room
+ * and `<main>` (`articleShell`), holding the article's tree as HTML.
  */
 export function articleBody(article: Article, lang: Lang): string {
 	const local = inLang(article, lang);
 	if (!local) throw new Error(`articles: ${article.slug} has no ${lang} part`);
-	return `<div class="${PAGE_CLASS}"><main class="${MAIN_CLASS}">${elementHtml(articleTree(local))}</main></div>`;
+	return elementHtml(articleShell(local));
 }
 
 /**

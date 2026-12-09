@@ -29,10 +29,15 @@ export const ARTICLE: Words<typeof en.ARTICLE> = {
 		`, disemak ${checked}.`,
 	],
 	table: "Jadual",
+	inShort: "Ringkasnya",
+	contents: "Kandungan",
+	related: "Halaman berkaitan dalam Petawang",
 };
 
 export const LIST: Words<typeof en.LIST> = {
 	heading: "Artikel",
 	intro:
 		"Tulisan ringkas tentang wang di Malaysia, dan maksudnya bagi angka anda dalam Petawang.",
+	latest: "Terbaru",
+	read: "Baca artikel",
 };

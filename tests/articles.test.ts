@@ -281,7 +281,7 @@ describe("the article loader", () => {
 				{ ...SHARED, sources: [{ ...SHARED.sources[0], checked: undefined }] },
 				"source 1's checked date isn't a real day as YYYY-MM-DD: undefined",
 			],
-			[{ ...SHARED, related: ["pcb"] }, "article.json: unknown field related"],
+			[{ ...SHARED, summary: "x" }, "article.json: unknown field summary"],
 			[
 				{ ...SHARED, tags: ["budget-2027", "budget-2027"] },
 				"a tag is listed twice",

@@ -3,6 +3,7 @@ title: Belanjawan 2027: Apa yang berubah dalam kiraan gaji anda
 description: Kesan Belanjawan 2027 pada gaji bersih: pelepasan cukai lebih besar, cukai lebih rendah bagi pendapatan sederhana, gaji minimum naik, dan bila setiap satu sah.
 cardLine: Apa yang berubah dalam Belanjawan 2027, dan bila ia sah.
 cardAlt: Artikel Petawang: apa yang berubah dalam kiraan gaji anda selepas Belanjawan 2027.
+summary: Belanjawan 2027 mencadangkan pelepasan cukai yang lebih besar, kadar cukai lebih rendah bagi pendapatan sederhana dan gaji minimum yang lebih tinggi. Semuanya belum berkuat kuasa, jadi Petawang masih mengira berdasarkan peraturan tahun 2026.
 ---
 
 Belanjawan 2027 dibentangkan pada 9 Oktober 2026. Ada beberapa perkara yang menyentuh angka dalam Petawang, terutamanya cukai pendapatan, dan bagi sesetengah orang, caruman KWSP. Namun, semuanya belum berkuat kuasa sebagai undang-undang. Jadi buat masa ini, Petawang masih mengira berdasarkan peraturan tahun 2026.

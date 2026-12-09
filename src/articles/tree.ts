@@ -1,21 +1,60 @@
-// An article page's text as an element tree (ADR-0009): the h1, the byline, the dates, the tags,
-// the body and the sources, in a plain layout (the final one comes with #167). The build writes
-// it into the page's shell as HTML and the app draws the same tree, so the text a crawler reads
-// is the text a reader sees, with the same classes.
+// An article page's text as an element tree (ADR-0009), in its final layout (#167; prototype #142,
+// article B with C's contents): the article's own column, with the h1, the update note, "In
+// short", the body and the related pages, then its details: the tags, the byline, the dates, "On
+// this page" and the sources. On laptops the details are a panel beside the column; narrower, they
+// follow it in one column, in the same order. The build writes the tree into the page's shell as
+// HTML and the app draws the same tree, so the text a crawler reads is the text a reader sees,
+// with the same classes.
 
 import { formatDate, type Lang, pageHref } from "../site/language";
-import type { LocalArticle } from "./article";
+import { SITE_WORDS } from "../site/words";
+import type { LocalArticle, RelatedPage } from "./article";
 import { AUTHORS, authorName } from "./authors";
 import type { Child, El } from "./element";
 import type { Block, Inline } from "./markdown";
 import { TAGS } from "./tags";
 import { ARTICLE_WORDS } from "./words";
 
-/** The page's `<main>`, in the app and in the shell, so the text starts in the same place. */
+/**
+ * The page's `<main>`, in the app and in the shell, so the text starts in the same place. As wide
+ * as the header from `lg`, where an article has its side panel and the list its cards.
+ */
 export const MAIN_CLASS =
-	"mx-auto w-full max-w-2xl px-(--gutter-page) py-6 lg:max-w-3xl";
+	"mx-auto w-full max-w-2xl px-(--gutter-page) py-6 lg:max-w-6xl";
 /** The wrapper around the app's header, `<main>` and footer, as on every page. */
 export const PAGE_CLASS = "flex min-h-full flex-col";
+
+/**
+ * The room the app's header takes, kept empty in an article's shell until the app draws its
+ * header there, so the text doesn't jump down when it does (CR165-1): `SiteHeader`'s border and
+ * padding round a row of two boxes, as wide as its wordmark and as its Add details link with Menu
+ * (in rem, as the header's are, so they scale with the text size). Below `lg` the row wraps where
+ * the header's does, under about 21.75rem. From `lg` the header is one 44px row.
+ */
+export const HEADER_SPACE_CLASS = "border-b border-line-neutral";
+/** The header's row: its width, padding and gaps (`SiteHeader`). */
+const HEADER_ROW_CLASS =
+	"mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl";
+/** The wordmark's box: 150px at 100% text, but never wider than the row, as the wordmark isn't. */
+const WORDMARK_BOX_CLASS = "h-11 w-37.5 max-w-full";
+/**
+ * Add details and Menu. The header's wrap point doesn't scale exactly with the text size: some of
+ * its widths are in px. Measured, its row needs about 19.15rem plus 9px in English and 18.6rem
+ * plus 6px in Malay ("Isi butiran"), so this box is that, less the wordmark's box and the gap: a
+ * width in rem, then an empty border in px.
+ * From `lg`, where the header is one row whatever the widths, they don't matter.
+ * `e2e/article-layout.spec.ts` checks the two still wrap at the same width.
+ */
+const END_BOX: Record<Lang, { rem: string; px: string }> = {
+	en: {
+		rem: "h-11 w-37",
+		px: "h-11 border-e-9 border-solid border-transparent",
+	},
+	ms: {
+		rem: "h-11 w-35",
+		px: "h-11 border-e-6 border-solid border-transparent",
+	},
+};
 
 /**
  * The h1 of an article and of the list pages, as About's: a word too long for the line breaks
@@ -32,6 +71,9 @@ export const TAG_CLASS =
 export const LINK_CLASS =
 	"text-interactive-primary underline decoration-1 underline-offset-4";
 
+/** The id of the "On this page" heading, which names the contents' navigation. */
+export const CONTENTS_ID = "on-this-page";
+
 const el = (
 	tag: string,
 	className: string | undefined,
@@ -44,7 +86,7 @@ const el = (
 	children,
 });
 
-/** A link: to a page on this site in the page's language, or to another site as it is. */
+/** A link: to a page on this site in the page's language, to a part of this page, or elsewhere. */
 function link(href: string, children: Child[], lang: Lang): El {
 	const to = href.startsWith("/") ? pageHref(lang, href) : href;
 	return el("a", LINK_CLASS, children, { href: to });
@@ -59,14 +101,61 @@ function inline(nodes: readonly Inline[], lang: Lang): Child[] {
 	});
 }
 
+/** Inline text without its marks: a heading's words in the contents list. */
+function plain(nodes: readonly Inline[]): string {
+	return nodes
+		.map((node) => (typeof node === "string" ? node : plain(node.children)))
+		.join("");
+}
+
+/** One entry of "On this page": a heading of the body, and the id it's linked by. */
+export interface ContentsEntry {
+	id: string;
+	text: string;
+}
+
+/**
+ * "On this page" (#167, prototype #142 C): each h2 of the body, in order, with an id made from its
+ * words, so a link to a section reads as what it is (`#whats-changing`). Lower case, letters and
+ * digits joined by hyphens, accents and apostrophes dropped; a heading with none is "section"; a
+ * repeat takes "-2", "-3". Never `CONTENTS_ID`, which the contents' own heading has.
+ */
+export function contents(body: readonly Block[]): ContentsEntry[] {
+	const used = new Set([CONTENTS_ID]);
+	return body.flatMap((node) => {
+		if (node.type !== "heading" || node.level !== 2) return [];
+		const text = plain(node.children);
+		const base =
+			text
+				.normalize("NFKD")
+				.replace(/\p{M}/gu, "")
+				.toLowerCase()
+				.replace(/['’]/g, "")
+				.replace(/[^a-z0-9]+/g, "-")
+				.replace(/^-|-$/g, "") || "section";
+		let id = base;
+		for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
+		used.add(id);
+		return [{ id, text }];
+	});
+}
+
 const cell = "px-3 py-2 text-start align-top";
 
-function block(node: Block, lang: Lang): El {
+function block(node: Block, lang: Lang, ids: ReadonlyMap<Block, string>): El {
 	switch (node.type) {
-		case "heading":
-			return node.level === 2
-				? el("h2", "mt-4 text-title-sm", inline(node.children, lang))
-				: el("h3", "text-body font-semibold", inline(node.children, lang));
+		case "heading": {
+			if (node.level === 3)
+				return el("h3", "text-body font-semibold", inline(node.children, lang));
+			const id = ids.get(node);
+			// Space above it when "On this page" scrolls to it.
+			return el(
+				"h2",
+				"mt-4 scroll-mt-4 text-title-sm",
+				inline(node.children, lang),
+				id ? { id } : undefined,
+			);
+		}
 		case "paragraph":
 			return el("p", "text-body", inline(node.children, lang));
 		case "list":
@@ -122,63 +211,198 @@ function block(node: Block, lang: Lang): El {
 	}
 }
 
-/** The byline: the people first, then any AI co-author, each with "(AI)" (#141). */
-function byline(article: LocalArticle): Child[] {
-	const { lang } = article;
+/**
+ * The byline (#141, #167): "By Atif, written with Claude (AI)". The people first, then any AI
+ * co-author, always with "(AI)". Each name with a page links to it: Atif to About in the page's
+ * language, Claude to Anthropic's page on Claude.
+ */
+export function byline(authors: LocalArticle["authors"], lang: Lang): Child[] {
 	const words = ARTICLE_WORDS[lang].ARTICLE;
-	const name = (id: (typeof article.authors)[number]): Child => {
+	const name = (id: (typeof authors)[number]): Child => {
 		const author = AUTHORS[id];
 		const text = author.ai
 			? words.ai(authorName(id, lang))
 			: authorName(id, lang);
 		return author.href ? link(author.href, [text], lang) : text;
 	};
-	const people = article.authors.filter((id) => !AUTHORS[id].ai);
-	const ais = article.authors.filter((id) => AUTHORS[id].ai);
+	const people = authors.filter((id) => !AUTHORS[id].ai);
+	const ais = authors.filter((id) => AUTHORS[id].ai);
 	return words.byline(people.map(name), ais.map(name));
 }
 
-/** An article's whole text in its language, as the `<article>` inside the page's `<main>`. */
+/** A related page's name, as the header and the footer name it. */
+function pageName(page: RelatedPage, lang: Lang): string {
+	const { NAV, FOOTER } = SITE_WORDS[lang];
+	return page === "salary" || page === "map" ? NAV[page] : FOOTER.links[page];
+}
+
+/** A heading in the details: quieter than the body's headings, as the details are. */
+const DETAIL_HEADING = "text-body font-semibold";
+
+/**
+ * An article's whole text in its language, as the `<article>` inside the page's `<main>`: its
+ * column, then its details (see the top of this file).
+ */
 export function articleTree(article: LocalArticle): El {
 	const { lang, text } = article;
 	const words = ARTICLE_WORDS[lang].ARTICLE;
+	const { NAV } = SITE_WORDS[lang];
 	const updated = article.updated[lang];
+	const sections = contents(text.body);
+	const headings = text.body.filter(
+		(node) => node.type === "heading" && node.level === 2,
+	);
+	const ids = new Map(headings.map((node, i) => [node, sections[i].id]));
 	const quiet = "text-small text-content-secondary";
-	return el("article", "flex flex-col gap-4", [
-		el("header", "flex flex-col gap-2", [
-			// A long word breaks (hyphenated in the page's language) rather than push the page sideways:
-			// "Belanjawan" alone is wider than 320px with 200% text (#166).
-			el("h1", H1_CLASS, [text.title]),
-			el("p", quiet, byline(article)),
-			el("p", quiet, [words.published(formatDate(article.published, lang))]),
-			// The updated date only when it differs from the published one (#141).
-			...(updated && updated !== article.published
-				? [el("p", quiet, [words.updated(formatDate(updated, lang))])]
+	const related = article.related ?? [];
+
+	const column = el(
+		"div",
+		"flex min-w-0 flex-col gap-4 lg:max-w-3xl lg:flex-1",
+		[
+			el("header", "flex flex-col gap-4", [
+				// A long word breaks (hyphenated in the page's language) rather than push the page
+				// sideways: "Belanjawan" alone is wider than 320px with 200% text (#166).
+				el("h1", H1_CLASS, [text.title]),
+				// The update note, when there is one, straight under the title (spec #163, story 11).
+				...(article.note
+					? [
+							el(
+								"p",
+								"rounded-card bg-surface-neutral p-(--padding-inset) text-body",
+								[article.note],
+								{ role: "note" },
+							),
+						]
+					: []),
+				// "In short": the point before the detail (spec #163, story 5).
+				...(text.summary
+					? [
+							el(
+								"section",
+								"flex flex-col gap-2 rounded-card border border-line-neutral bg-surface-elevated p-(--padding-card)",
+								[
+									el("h2", "text-small font-semibold text-content-secondary", [
+										words.inShort,
+									]),
+									el("p", "text-body", [text.summary]),
+								],
+							),
+						]
+					: []),
+			]),
+			...text.body.map((node) => block(node, lang, ids)),
+			// Petawang's own pages the article touches, at its end (#167).
+			...(related.length > 0
+				? [
+						el("section", "mt-4 flex flex-col gap-3", [
+							el("h2", "text-title-sm", [words.related]),
+							el(
+								"ul",
+								"flex flex-col gap-3",
+								related.map((page) =>
+									el("li", "flex flex-col items-start gap-1", [
+										link(`/${page}`, [pageName(page, lang)], lang),
+										el("span", quiet, [NAV.lines[page]]),
+									]),
+								),
+							),
+						]),
+					]
 				: []),
+		],
+	);
+
+	const details = el(
+		"div",
+		"flex flex-col gap-6 border-t border-line-neutral pt-6 lg:w-72 lg:shrink-0 lg:border-t-0 lg:pt-2",
+		[
 			el(
 				"ul",
 				"flex flex-wrap gap-2",
 				article.tags.map((tag) => el("li", TAG_CLASS, [TAGS[tag][lang]])),
 			),
-		]),
-		...text.body.map((node) => block(node, lang)),
-		el("section", "mt-4 flex flex-col gap-2", [
-			el("h2", "text-title-sm", [words.sources]),
-			el(
-				"ul",
-				"flex flex-col gap-2 text-small",
-				article.sources.map((source) =>
-					el(
-						"li",
-						undefined,
-						words.source(
-							source.publisher,
-							link(source.href, [source.title], lang),
-							formatDate(source.checked, lang),
+			el("div", "flex flex-col gap-1", [
+				el("p", quiet, byline(article.authors, lang)),
+				el("p", quiet, [words.published(formatDate(article.published, lang))]),
+				// The updated date only when it differs from the published one (#141).
+				...(updated && updated !== article.published
+					? [el("p", quiet, [words.updated(formatDate(updated, lang))])]
+					: []),
+			]),
+			// "On this page" (prototype #142 C): after the details, before the sources.
+			...(sections.length > 0
+				? [
+						el(
+							"nav",
+							"flex flex-col gap-2",
+							[
+								el("h2", DETAIL_HEADING, [words.contents], {
+									id: CONTENTS_ID,
+								}),
+								el(
+									"ol",
+									"flex flex-col gap-2 text-small",
+									sections.map((section) =>
+										el("li", undefined, [
+											link(`#${section.id}`, [section.text], lang),
+										]),
+									),
+								),
+							],
+							{ "aria-labelledby": CONTENTS_ID },
+						),
+					]
+				: []),
+			el("section", "flex flex-col gap-2", [
+				el("h2", DETAIL_HEADING, [words.sources]),
+				el(
+					"ul",
+					"flex flex-col gap-2 text-small",
+					article.sources.map((source) =>
+						el(
+							"li",
+							undefined,
+							words.source(
+								source.publisher,
+								link(source.href, [source.title], lang),
+								formatDate(source.checked, lang),
+							),
 						),
 					),
 				),
-			),
-		]),
+			]),
+		],
+	);
+
+	return el(
+		"article",
+		"flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between lg:gap-12",
+		[column, details],
+	);
+}
+
+/**
+ * An article page's static text for its shell (ADR-0009): the page's wrapper as the app draws it,
+ * with the header's room kept empty for the app's header (CR165-1), then `<main>` holding the
+ * article's tree.
+ */
+export function articleShell(article: LocalArticle): El {
+	return el("div", PAGE_CLASS, [
+		el(
+			"div",
+			HEADER_SPACE_CLASS,
+			[
+				el("div", HEADER_ROW_CLASS, [
+					el("div", WORDMARK_BOX_CLASS, []),
+					el("div", "flex max-w-full", [
+						el("div", END_BOX[article.lang].rem, []),
+						el("div", END_BOX[article.lang].px, []),
+					]),
+				]),
+			],
+			{ "aria-hidden": "true" },
+		),
+		el("main", MAIN_CLASS, [articleTree(article)]),
 	]);
 }

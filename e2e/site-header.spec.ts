@@ -49,6 +49,8 @@ const PAGES: {
 	current: MainPage | null;
 	sub?: SubPage;
 	more?: MorePage;
+	/** The page is in `more`'s section, not that page: an article, under Articles (#167). */
+	section?: true;
 }[] = [
 	{ path: "/salary", current: "salary" },
 	{ path: "/map", current: "map" },
@@ -57,14 +59,24 @@ const PAGES: {
 	{ path: "/eis", current: null, sub: "eis" },
 	{ path: "/pcb", current: null, sub: "pcb" },
 	{ path: "/articles", current: null, more: "articles" },
-	{ path: "/articles/belanjawan-2027", current: null, more: "articles" },
+	{
+		path: "/articles/belanjawan-2027",
+		current: null,
+		more: "articles",
+		section: true,
+	},
 	{ path: "/about", current: null, more: "about" },
 	{ path: "/no-such-page", current: null },
 	{ path: "/ms/salary", current: "salary" },
 	{ path: "/ms/map", current: "map" },
 	{ path: "/ms/epf", current: null, sub: "epf" },
 	{ path: "/ms/articles", current: null, more: "articles" },
-	{ path: "/ms/articles/belanjawan-2027", current: null, more: "articles" },
+	{
+		path: "/ms/articles/belanjawan-2027",
+		current: null,
+		more: "articles",
+		section: true,
+	},
 	{ path: "/ms/about", current: null, more: "about" },
 	{ path: "/ms/no-such-page", current: null },
 ];
@@ -304,7 +316,7 @@ test.describe("below lg, and with 200% text", () => {
 });
 
 test.describe("the page shown is marked", () => {
-	for (const { path, current, sub, more: under } of PAGES)
+	for (const { path, current, sub, more: under, section } of PAGES)
 		test(`${path}: ${current ?? sub ?? under ?? "nothing"}, to the eye and for screen readers`, async ({
 			page,
 		}) => {
@@ -346,17 +358,22 @@ test.describe("the page shown is marked", () => {
 				await expect(trigger).toHaveCSS("text-decoration-line", "none");
 				await expect(trigger).not.toHaveAttribute("aria-describedby");
 			}
-			// More (#166): Articles on the list and on an article, About on About.
+			// More (#166): Articles on the list, About on About, and on an article Articles as this
+			// page's section, never "(this page)" (#167, PM166-1).
 			const moreTrigger = more(page);
 			if (under) {
 				await expect(moreTrigger).toHaveCSS(
 					"text-decoration-line",
 					"underline",
 				);
-				await expect(moreTrigger).toHaveAccessibleDescription(NAV.hasThisPage);
+				await expect(moreTrigger).toHaveAccessibleDescription(
+					section ? NAV.hasThisSection : NAV.hasThisPage,
+				);
 				await moreTrigger.click();
 				await expect(
-					page.getByRole("menuitem", { name: `${NAV[under]} ${NAV.thisPage}` }),
+					page.getByRole("menuitem", {
+						name: `${NAV[under]} ${section ? NAV.thisSection : NAV.thisPage}`,
+					}),
 				).toBeVisible();
 				await expect(page.locator("[role=menuitem][data-current]")).toHaveCount(
 					1,

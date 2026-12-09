@@ -10,6 +10,6 @@ An article (`CONTEXT.md`) is the one kind of page whose text is written into its
 ## Consequences
 
 - A test checks that each article's text is in its built HTML (`tests/articles.test.ts`), and `e2e/headers.spec.ts` checks article shells for inline script and style along with every other shell.
-- The static text and the app's article come from one element tree (`src/articles/tree.ts`), written as HTML for the shell and as React elements in the app, so their classes can't drift apart. The app's header still appears above the text when the app mounts, so the text moves down by the header's height; the final layout (#167) can close that gap.
+- The static text and the app's article come from one element tree (`src/articles/tree.ts`), written as HTML for the shell and as React elements in the app, so their classes can't drift apart. The shell keeps the app's header's room empty above the text, with the header's border and padding round boxes as wide as its items, so the text doesn't move when the header arrives, wrapped header included (#167, CR165-1; `e2e/article-layout.spec.ts`).
 - The text ships twice: once in the HTML and once in the article's own script chunk. ADR-0008's 20 KB per page limit counts the script; the HTML adds about 1.4 KB gzipped for a 40-paragraph article (#139). Nothing checks the limit yet.
 - `seo-shells.ts` writes a page's static text from its registry entry's `body`, which only article entries have.
