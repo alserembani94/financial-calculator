@@ -165,7 +165,7 @@ Unverified terms in these drafts (publisher sites were blocked during research, 
 **Standard wording in Malay** (drafts; on the lawyer's list with the English)
 
 - **Penafian kaki halaman** (setiap halaman):
-  > Petawang memberikan anggaran berdasarkan peraturan dan penanda aras awam, untuk membantu anda memahami wang anda. Ia bukan nasihat kewangan, dan ia hanya tahu apa yang anda masukkan. Semak angka penting dengan sumber rasmi.
+  > Petawang memberikan anggaran berdasarkan peraturan dan penanda aras awam, untuk membantu anda memahami wang anda. Ini bukan nasihat kewangan, dan anggarannya hanya berdasarkan maklumat yang anda masukkan. Semak angka penting dengan sumber rasmi.
 - **Baris privasi** (di sebelah setiap input):
   > Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-mana.
 - **Di sebelah unjuran:**

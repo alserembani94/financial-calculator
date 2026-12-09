@@ -64,7 +64,7 @@ describe("/ms/about (#111)", () => {
 		expect(
 			screen.getByRole("heading", {
 				level: 1,
-				name: "Tentang Petawang dan cara ia mengira",
+				name: "Tentang Petawang dan cara pengiraannya",
 			}),
 		).toBeInTheDocument();
 		for (const heading of Object.values(ABOUT_TEXT.sections))
@@ -94,7 +94,7 @@ describe("/ms/about (#111)", () => {
 				`Sumber: ${siteMs.sourcePublisher(source.id)}, ${siteMs.sourceTitle(source.id, LATEST_YEAR)}`,
 			);
 		expect(how).not.toContain("Sumber: EPF");
-		expect(how).toContain(`Ini sumber peraturan tahun ${LATEST_YEAR}`);
+		expect(how).toContain(`Berikut sumber peraturan tahun ${LATEST_YEAR}`);
 	});
 
 	it("links each page under /ms, by its Malay name", async () => {

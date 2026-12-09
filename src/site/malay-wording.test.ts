@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { WHO } from "#/about/who";
 import * as aboutMs from "#/about/wording.ms";
 import * as educationEn from "#/education/wording";
 import * as educationMs from "#/education/wording.ms";
@@ -159,6 +160,11 @@ describe("the Malay copy (#110, #111)", () => {
 		expect(
 			malayStrings.filter(([, text]) => unjoinedDoubles(text).length > 0),
 		).toEqual([]);
+		// The owner's Malay on /about isn't a wording module, so it's checked here (#146).
+		const owner = WHO
+			? [...WHO.paragraphs.ms, WHO.profile?.text.ms ?? ""].join(" ")
+			: "";
+		expect(unjoinedDoubles(owner)).toEqual([]);
 		// No no-break hyphen anywhere: the self-hosted fonts have no glyph for it.
 		expect(malayStrings.filter(([, text]) => text.includes("\u2011"))).toEqual(
 			[],

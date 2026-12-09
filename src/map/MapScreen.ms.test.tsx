@@ -140,7 +140,7 @@ describe("Your map in Malay (#112)", () => {
 			name: "Baki Akaun Persaraan sekarang",
 		});
 		expect(field).toHaveAccessibleDescription(
-			"Boleh dilihat dalam aplikasi KWSP dan i-Akaun.",
+			"Lihat dalam aplikasi KWSP atau i-Akaun.",
 		);
 		expect(
 			screen.getByText(
@@ -202,7 +202,7 @@ describe("Your map in Malay (#112)", () => {
 			[
 				MEASURE,
 				"Lebih kurang RM 691,000 hingga RM 952,000",
-				"Dengan andaian kuasa beli gaji anda kekal seperti hari ini dan peraturan KWSP tidak berubah. Angka bagi tahun 2056, dalam nilai wang hari ini.",
+				"Dengan andaian kuasa beli gaji anda kekal seperti hari ini dan peraturan KWSP tidak berubah. Angka ini untuk tahun 2056, dalam nilai wang hari ini.",
 				"Melebihi Simpanan Asas KWSP pada umur 60 dalam ketiga-\u2060tiga senario",
 				"[chart]",
 				"Kawasan berlorek: dari dividen rendah hingga tinggi. Garis: median. Garis putus-\u2060putus: tahap simpanan KWSP pada umur 60.",
@@ -251,7 +251,7 @@ describe("Your map in Malay (#112)", () => {
 			}),
 		).toBeInTheDocument();
 		const chart = document.querySelector(CHART) as HTMLElement;
-		expect(within(chart).getByText("Sekarang, 30")).toBeInTheDocument();
+		expect(within(chart).getByText("Umur sekarang, 30")).toBeInTheDocument();
 		expect(
 			[...chart.querySelectorAll("[data-tier-label]")].map((l) =>
 				norm(l.textContent ?? ""),
@@ -317,7 +317,7 @@ describe("Your map in Malay (#112)", () => {
 			"Kadar caruman KWSP tahun 2026 digunakan untuk setiap tahun.",
 			"Sebelum umur 55, 75% caruman masuk ke Akaun Persaraan. Mulai umur 55, semuanya masuk ke Akaun Emas. Akaun Sejahtera dan Akaun Fleksibel tidak diambil kira.",
 			"Dividen 5.20%, 5.90% dan 6.90%: kadar terendah, median dan tertinggi yang diisytiharkan oleh KWSP untuk Simpanan Konvensional dari 2016 hingga 2025. Dividen yang lalu tidak menjanjikan dividen yang sama pada masa depan.",
-			"Caruman setiap tahun diberi dividen untuk separuh tahun.",
+			"Caruman sepanjang tahun dikira mendapat dividen setengah tahun.",
 			"Harga naik 1.8% setahun, iaitu purata indeks harga pengguna DOSM dari 2016 hingga 2025. Nilai wang hari ini sudah mengambil kira kenaikan itu.",
 		]);
 		expect(

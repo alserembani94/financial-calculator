@@ -24,17 +24,17 @@ export const STATUS_LABEL: Words<typeof en.STATUS_LABEL> = {
 export const FIELDS: Words<typeof en.FIELDS> = {
 	salary: {
 		label: "Gaji bulanan",
-		help: "Sebelum potongan. Jangan masukkan elaun, kerja lebih masa dan bonus.",
+		help: "Sebelum potongan, tanpa elaun, kerja lebih masa atau bonus.",
 	},
-	age: { label: "Umur", help: "Dalam tahun penuh." },
+	age: { label: "Umur", help: "Umur genap anda sekarang." },
 	status: {
 		label: "Taraf perkahwinan",
 		notWorkingHelp:
-			"Pasangan anda tiada pendapatan, atau cukai anda ditaksir bersama.",
+			"Pasangan anda tiada pendapatan, atau anda memilih taksiran bersama.",
 	},
 	children: {
 		label: "Anak bawah 18 tahun",
-		help: "Kira anak yang anda tuntut pelepasannya. Anak lebih dewasa yang masih belajar, dan anak kurang upaya, boleh mendapat pelepasan lebih, tetapi ini belum diambil kira.",
+		help: "Kira anak yang anda tuntut pelepasan cukainya. Pelepasan lebih tinggi bagi anak dewasa yang masih belajar, atau anak kurang upaya, belum diambil kira.",
 	},
 };
 
@@ -42,7 +42,7 @@ export const salaryError: Words<typeof en.salaryError> = (errors) => {
 	if (errors.includes("salary-required"))
 		return "Sila masukkan gaji bulanan anda";
 	if (errors.includes("salary-below-minimum"))
-		return "Sila masukkan jumlah mulai RM1,700, iaitu gaji minimum";
+		return "Sila masukkan sekurang-\u2060kurangnya RM1,700, iaitu gaji minimum";
 	if (errors.includes("salary-over-max"))
 		return "Sila masukkan jumlah sehingga RM100,000";
 	return undefined;
@@ -57,9 +57,9 @@ export const ageError: Words<typeof en.ageError> = (errors) => {
 
 export const outOfDate: Words<typeof en.outOfDate> = (salaryBad, ageBad) => {
 	if (salaryBad && ageBad)
-		return "Tidak dikemas kini. Semak gaji dan umur anda.";
-	if (salaryBad) return "Tidak dikemas kini. Semak gaji anda.";
-	return "Tidak dikemas kini. Semak umur anda.";
+		return "Angka belum dikemas kini. Semak gaji dan umur anda.";
+	if (salaryBad) return "Angka belum dikemas kini. Semak gaji anda.";
+	return "Angka belum dikemas kini. Semak umur anda.";
 };
 
 export const summary: Words<typeof en.summary> = (
@@ -100,7 +100,7 @@ export const yearButton: Words<typeof en.yearButton> = (year) => ({
 
 export const yearHelp: Words<typeof en.yearHelp> = (calendarYear) => {
 	const help =
-		"Tahun bagi peraturan KWSP, PERKESO, SIP dan cukai yang digunakan.";
+		"Tahun peraturan KWSP, PERKESO, SIP dan cukai yang digunakan dalam kiraan ini.";
 	return calendarYear > LATEST_YEAR
 		? `${help} Peraturan tahun ${calendarYear} akan ditambah setelah disahkan.`
 		: help;
@@ -129,7 +129,7 @@ export const socsoBasis: Words<typeof en.socsoBasis> = (b, options) => {
 	if (reasons.includes("age-60"))
 		lines.push(
 			facts.hasSkbbk && options.skbbk
-				? "Mulai umur 60, semuanya bagi LINDUNG 24 Jam. Majikan anda masih membayar bagi kecederaan kerja"
+				? "Mulai umur 60, anda hanya membayar LINDUNG 24 Jam. Majikan anda masih mencarum untuk kecederaan kerja"
 				: "Tiada caruman mulai umur 60. Majikan anda masih membayar bagi kecederaan kerja",
 		);
 	if (lines.length > 0) return lines.join(". ");
@@ -161,7 +161,7 @@ export const notes: Words<typeof en.notes> = (b, options, calendarYear) => {
 		list.push({
 			id: "calendar",
 			title: `Peraturan tahun ${calendarYear} belum ada dalam Petawang`,
-			sentence: `Ini menggunakan peraturan tahun ${options.year}, jadi slip gaji ${calendarYear} anda mungkin berbeza.`,
+			sentence: `Pecahan ini menggunakan peraturan tahun ${options.year}, jadi slip gaji anda bagi ${calendarYear} mungkin berbeza.`,
 		});
 	if (b.epf.reasons.includes("wage-floor"))
 		list.push({
@@ -201,7 +201,7 @@ export const zakatNoneBasis: Words<typeof en.zakatNoneBasis> = (
 	nisab,
 	year,
 ) =>
-	`Tiada. PPZ mengira ${formatRinggit(counted)} daripada gaji setahun anda, selepas ditolak KWSP dan potongan yang dibenarkan PPZ. Jumlah itu di bawah nisab, iaitu jumlah paling rendah yang dikenakan zakat: ${formatRinggit(nisab)} bagi tahun ${year}.`;
+	`Tiada. Selepas ditolak KWSP dan potongan lain yang dibenarkan PPZ, gaji setahun anda yang dikira untuk zakat ialah ${formatRinggit(counted)}. Jumlah ini di bawah nisab tahun ${year}, iaitu ${formatRinggit(nisab)}, had paling rendah yang dikenakan zakat.`;
 
 export const OPTIONS_TEXT: Words<typeof en.OPTIONS_TEXT> = {
 	skbbk: {
@@ -210,7 +210,7 @@ export const OPTIONS_TEXT: Words<typeof en.OPTIONS_TEXT> = {
 	},
 	zakat: {
 		label: "Tunjukkan zakat",
-		help: "Bagi orang Islam yang bekerja di KL, Putrajaya atau Labuan. Menunjukkan zakat yang akan anda bayar pada gaji ini. Ia tidak ditolak daripada gaji bersih anda.",
+		help: "Untuk pekerja Islam di KL, Putrajaya atau Labuan. Menunjukkan zakat atas gaji ini, tanpa menolaknya daripada gaji bersih anda.",
 	},
 	wife: {
 		label: "Sertakan potongan untuk isteri",
@@ -222,7 +222,7 @@ export const GROSS_BASIS: Words<typeof en.GROSS_BASIS> =
 	"Sebelum potongan, tanpa elaun";
 
 export const EMPLOYER_CAPTION: Words<typeof en.EMPLOYER_CAPTION> =
-	"Apa yang anda dan majikan anda bayar setiap bulan";
+	"Caruman anda dan majikan setiap bulan";
 
 export const SCREEN: Words<typeof en.SCREEN> = { heading: "Pecahan gaji" };
 
@@ -230,8 +230,8 @@ export const DETAILS: Words<typeof en.DETAILS> = {
 	heading: "Butiran anda",
 	done: "Selesai",
 	edit: "Edit butiran",
-	savedOn: (iso) => `Anda menyimpan butiran ini pada ${formatDate(iso, "ms")}`,
-	checkAge: "Semak sama ada umur anda masih betul.",
+	savedOn: (iso) => `Butiran ini disimpan pada ${formatDate(iso, "ms")}`,
+	checkAge: "Pastikan umur anda masih betul.",
 	editAge: "Edit umur anda",
 	takeHome: "Gaji bersih sebulan",
 	seeBreakdown: "Lihat pecahan gaji",
@@ -243,7 +243,7 @@ export const BREAKDOWN: Words<typeof en.BREAKDOWN> = {
 	share: (takeHome, gross) =>
 		`${percent(takeHome, gross)} daripada ${formatRinggit(gross)}`,
 	year: "Tahun",
-	where: "Ke mana gaji anda pergi",
+	where: "Ke mana perginya gaji anda",
 	bar: {
 		takehome: "Gaji bersih",
 		epf: "KWSP",
@@ -260,18 +260,18 @@ export const BREAKDOWN: Words<typeof en.BREAKDOWN> = {
 		total: "Jumlah potongan",
 	},
 	zakat: {
-		heading: "Zakat, sebagai maklumat",
+		heading: "Zakat, untuk makluman",
 		overTax: {
 			title: "Zakat anda melebihi cukai pendapatan anda",
 			body: "Bahagian yang melebihi cukai anda tidak dipulangkan.",
 		},
 		monthly: "Zakat sebulan",
-		left: "Baki selepas membayar zakat, sebulan",
+		left: "Baki sebulan selepas zakat",
 		annual: "Zakat setahun",
-		rebate: "Boleh dituntut sebagai rebat cukai, setahun",
+		rebate: "Rebat cukai yang boleh dituntut, setahun",
 		notRefunded: "Tidak dipulangkan, setahun",
 		explanation:
-			"Zakat yang dibayar atas gaji anda mengurangkan cukai pendapatan anda dengan jumlah yang sama, sehingga cukai anda untuk tahun itu. Anda menuntutnya semasa mengisi borang cukai, atau majikan anda boleh memotongnya setiap bulan melalui PPZ, yang merendahkan PCB anda.",
+			"Setiap ringgit zakat atas gaji anda mengurangkan cukai pendapatan sebanyak satu ringgit, tetapi tidak melebihi cukai anda bagi tahun itu. Anda menuntutnya semasa mengisi borang cukai, atau majikan anda boleh memotongnya setiap bulan melalui PPZ, yang merendahkan PCB anda.",
 	},
 	employer: {
 		heading: "Apa yang majikan anda bayar",
@@ -287,9 +287,9 @@ export const BREAKDOWN: Words<typeof en.BREAKDOWN> = {
 	working: {
 		heading: "Cara ini dikira",
 		rules: (year) =>
-			`Peraturan tahun ${year}. Slip gaji yang lebih lama mungkin menggunakan peraturan terdahulu.`,
+			`Mengikut peraturan tahun ${year}. Slip gaji anda yang lama mungkin mengikut peraturan sebelumnya.`,
 		reliefs:
-			"PCB mungkin lebih rendah setelah pelepasan anda dikira semasa anda mengisi borang cukai.",
+			"Cukai anda mungkin lebih rendah selepas pelepasan dituntut dalam borang cukai.",
 		epfRounding: (gap) =>
 			`KWSP mungkin berbeza daripada slip gaji anda sehingga ${formatRinggit(gap)}.`,
 	},
@@ -299,20 +299,20 @@ export const SOURCES: Words<typeof en.SOURCES> = { heading: "Sumber" };
 
 /** The empty state. Scheme names: the Malay name, its Malay acronym, then the English one (brand.md). */
 export const EMPTY: Words<typeof en.EMPTY> = {
-	title: "Lihat ke mana gaji anda pergi",
-	line: "Masukkan gaji bulanan dan umur anda. Gaji bersih, setiap potongan dan apa yang majikan anda bayar akan ditunjukkan di sini.",
+	title: "Lihat ke mana perginya gaji anda",
+	line: "Masukkan gaji bulanan dan umur anda. Gaji bersih, setiap potongan dan caruman majikan anda akan dipaparkan di sini.",
 	explanation: (year) => [
 		`Petawang mengira pecahan gaji bulanan di Malaysia, menggunakan peraturan tahun ${year}.`,
 		"Ia menunjukkan Kumpulan Wang Simpanan Pekerja (KWSP, atau EPF), Keselamatan Sosial (PERKESO, atau SOCSO), Sistem Insurans Pekerjaan (SIP, atau EIS) dan cukai pendapatan (PCB).",
-		"Ia juga menunjukkan apa yang majikan bayar.",
-		"Setiap angka disertakan dengan peraturan di sebaliknya.",
-		"Sumbernya di bawah.",
+		"Caruman majikan juga ditunjukkan.",
+		"Setiap angka disertakan peraturan yang digunakan.",
+		"Sumbernya disenaraikan di bawah.",
 	],
 };
 
 export const SALARY_CARD: Words<typeof en.SALARY_CARD> = {
-	title: "Hasilnya menjelang umur 60",
+	title: "Simpanan anda pada umur 60",
 	body: (intoEpf) =>
-		`${formatRinggit(intoEpf)} sebulan masuk ke KWSP. Peta anda menunjukkan anggaran simpanan persaraan KWSP anda menjelang umur 60, di sebelah Simpanan Asas KWSP.`,
+		`${formatRinggit(intoEpf)} sebulan masuk ke KWSP. Peta anda menunjukkan anggaran simpanan persaraan KWSP anda menjelang umur 60, berbanding Simpanan Asas KWSP.`,
 	link: "Lihat Peta anda",
 };

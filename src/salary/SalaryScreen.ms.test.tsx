@@ -51,7 +51,7 @@ describe("Salary screen in Malay (#110)", () => {
 			screen.getByRole("heading", { name: "Pecahan gaji" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("heading", { name: "Lihat ke mana gaji anda pergi" }),
+			screen.getByRole("heading", { name: "Lihat ke mana perginya gaji anda" }),
 		).toBeInTheDocument();
 		expect(
 			screen.getByRole("heading", { name: "Butiran anda" }),
@@ -65,7 +65,7 @@ describe("Salary screen in Malay (#110)", () => {
 			).toBeInTheDocument();
 		expect(
 			screen.getByText(
-				"Sebelum potongan. Jangan masukkan elaun, kerja lebih masa dan bonus.",
+				"Sebelum potongan, tanpa elaun, kerja lebih masa atau bonus.",
 			),
 		).toBeInTheDocument();
 
@@ -73,7 +73,7 @@ describe("Salary screen in Malay (#110)", () => {
 		await user.tab();
 		expect(
 			screen.getByText(
-				"Sila masukkan jumlah mulai RM1,700, iaitu gaji minimum",
+				"Sila masukkan sekurang-⁠kurangnya RM1,700, iaitu gaji minimum",
 			),
 		).toBeInTheDocument();
 		await user.clear(salaryBox());
@@ -143,7 +143,7 @@ describe("Salary screen in Malay (#110)", () => {
 		for (const row of Object.values(ms.BREAKDOWN.rows))
 			expect(within(region).getAllByText(row).length).toBeGreaterThan(0);
 		for (const heading of [
-			"Ke mana gaji anda pergi",
+			"Ke mana perginya gaji anda",
 			"Apa yang majikan anda bayar",
 			"Cara ini dikira",
 			"Sumber",
@@ -188,15 +188,15 @@ describe("Salary screen in Malay (#110)", () => {
 		);
 		await user.clear(salaryBox());
 		expect(
-			screen.getByText("Tidak dikemas kini. Semak gaji anda."),
+			screen.getByText("Angka belum dikemas kini. Semak gaji anda."),
 		).toBeInTheDocument();
 		await user.clear(ageBox());
 		expect(
-			screen.getByText("Tidak dikemas kini. Semak gaji dan umur anda."),
+			screen.getByText("Angka belum dikemas kini. Semak gaji dan umur anda."),
 		).toBeInTheDocument();
 		await user.type(salaryBox(), "6000");
 		expect(
-			await screen.findByText("Tidak dikemas kini. Semak umur anda."),
+			await screen.findByText("Angka belum dikemas kini. Semak umur anda."),
 		).toBeInTheDocument();
 	});
 
@@ -204,7 +204,7 @@ describe("Salary screen in Malay (#110)", () => {
 		saved({ savedOn: "2026-01-01" });
 		renderInLang("ms", <SalaryScreen />);
 		expect(
-			screen.getByText("Anda menyimpan butiran ini pada 1 Januari 2026"),
+			screen.getByText("Butiran ini disimpan pada 1 Januari 2026"),
 		).toBeInTheDocument();
 		expect(
 			screen.getByRole("button", { name: "Edit umur anda" }),
@@ -220,7 +220,7 @@ describe("Salary screen in Malay (#110)", () => {
 		);
 		await act(async () => {});
 		expect(
-			screen.getAllByRole("button", { name: "Ketepikan", hidden: true }),
+			screen.getAllByRole("button", { name: "Tutup", hidden: true }),
 		).not.toHaveLength(0);
 		expect(
 			screen.queryAllByRole("button", { name: "Dismiss", hidden: true }),

@@ -58,7 +58,7 @@ export const WHO: Who | null = {
 		],
 		ms: [
 			"Petawang dibangunkan dan dijaga oleh Atif Aiman.",
-			"Petawang tidak disokong oleh mana-mana bank, syarikat insurans atau syarikat kewangan lain. Tiada iklan, tiada pautan rujukan, dan tiada produk yang membayar untuk apa-apa di sini.",
+			"Petawang tidak disokong oleh mana-\u2060mana bank, syarikat insurans atau syarikat kewangan lain. Tiada iklan, tiada pautan rujukan, dan tiada produk yang membayar untuk apa-\u2060apa di sini.",
 			"Jika ada angka yang nampak salah, atau peraturan yang sudah berubah, sila hubungi saya.",
 		],
 	},

@@ -13,23 +13,23 @@ export const TERMS: Words<typeof en.TERMS> = {
 	socso: {
 		label: "Apakah PERKESO?",
 		title: "Keselamatan Sosial (PERKESO)",
-		text: "Insurans daripada PERKESO yang membayar jika anda cedera semasa bekerja atau dalam perjalanan, atau tidak lagi dapat bekerja. Ia bukan simpanan.",
+		text: "Insurans PERKESO yang memberi bayaran jika anda cedera semasa bekerja atau dalam perjalanan, atau hilang upaya untuk bekerja. Ia bukan simpanan.",
 	},
 	lindung: {
 		label: "Apakah LINDUNG 24 Jam?",
 		// The scheme's own name and acronym, as PERKESO writes them (allowed in the identical-string test).
 		title: "LINDUNG 24 Jam (SKBBK)",
-		text: "Sebahagian daripada PERKESO, mulai Jun 2026, yang turut melindungi kemalangan di luar kerja, seperti di rumah atau di jalan raya.",
+		text: "Sebahagian daripada PERKESO sejak Jun 2026, yang turut melindungi kemalangan di luar waktu kerja, seperti di rumah atau di jalan raya.",
 	},
 	eis: {
 		label: "Apakah SIP?",
 		title: "Sistem Insurans Pekerjaan (SIP)",
-		text: "Insurans daripada PERKESO yang membayar sebahagian gaji anda selama beberapa bulan jika anda kehilangan pekerjaan bukan atas pilihan sendiri.",
+		text: "Insurans PERKESO yang menggantikan sebahagian gaji anda selama beberapa bulan jika anda kehilangan pekerjaan bukan atas kehendak sendiri.",
 	},
 	pcb: {
 		label: "Apakah PCB?",
 		title: "Cukai pendapatan (PCB)",
-		text: "Cukai pendapatan anda, yang dipotong daripada gaji setiap bulan dan dibayar kepada LHDN oleh majikan anda. Ia dikira dalam cukai anda untuk tahun itu.",
+		text: "Cukai pendapatan yang dipotong daripada gaji setiap bulan, dan dibayar oleh majikan anda kepada LHDN. Ia dikira sebagai bayaran cukai anda bagi tahun itu.",
 	},
 	zakat: {
 		label: "Apakah zakat?",

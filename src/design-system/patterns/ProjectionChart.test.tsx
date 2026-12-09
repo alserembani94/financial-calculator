@@ -616,7 +616,7 @@ describe("ProjectionChart in Malay (#112)", () => {
 		expect(screen.getByRole("img")).toHaveAccessibleName(
 			"Simpanan persaraan KWSP anda dari umur 30 hingga 60, dalam nilai wang hari ini",
 		);
-		expect(screen.getByText("Sekarang, 30")).toBeInTheDocument();
+		expect(screen.getByText("Umur sekarang, 30")).toBeInTheDocument();
 		expect(
 			[...container.querySelectorAll("[data-tier-label]")].map(
 				(label) => label.textContent,

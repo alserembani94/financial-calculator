@@ -36,7 +36,7 @@ export const OG_TITLES_MS: { readonly [K in TitledPage]: string } = {
 	socso: "Kadar caruman PERKESO di Malaysia",
 	eis: "Kadar caruman SIP di Malaysia",
 	pcb: "Potongan cukai pendapatan (PCB) di Malaysia",
-	about: "Tentang Petawang dan cara ia mengira",
+	about: "Tentang Petawang dan cara pengiraannya",
 	"not-found": "Halaman tidak dijumpai",
 };
 

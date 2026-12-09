@@ -275,10 +275,10 @@ const SALARY_TEXT: Record<Lang, CalculatorText> = {
 	},
 	ms: {
 		description: (year) =>
-			`Lihat ke mana gaji bulanan pergi: KWSP, PERKESO, SIP, PCB, gaji bersih dan apa yang majikan anda bayar, menggunakan peraturan tahun ${year}. ${MALAY_TAGLINE}`,
+			`Ke mana perginya gaji bulanan: KWSP, PERKESO, SIP, PCB, gaji bersih dan apa yang majikan anda bayar, menggunakan peraturan tahun ${year}. ${MALAY_TAGLINE}`,
 		name: "Gaji",
-		line: "Ke mana setiap ringgit pergi, dari KWSP hingga cukai.",
-		alt: "Petawang: kalkulator gaji bersih untuk Malaysia. Ke mana setiap ringgit pergi, dari KWSP hingga cukai.",
+		line: "Ke mana perginya setiap ringgit, dari KWSP hingga cukai.",
+		alt: "Petawang: kalkulator gaji bersih untuk Malaysia. Ke mana perginya setiap ringgit, dari KWSP hingga cukai.",
 		app: "Kalkulator gaji bersih Petawang",
 	},
 };
@@ -597,7 +597,7 @@ const ABOUT_TEXT: Record<
 			"Apa itu Petawang dan batasannya, dari mana peraturannya datang, cara angkanya dikira dan disemak, dan apa yang berlaku kepada maklumat yang anda masukkan.",
 		name: "Tentang",
 		line: "Apa itu Petawang, dan cara angkanya dikira.",
-		alt: "Petawang: tentang Petawang dan cara ia mengira.",
+		alt: "Petawang: tentang Petawang dan cara pengiraannya.",
 	},
 };
 
@@ -624,7 +624,7 @@ function aboutEntry(who: Who | null, graph: GraphLang): PageEntry {
 /** The not-found page's description in each language. */
 const NOT_FOUND_TEXT: Record<Lang, string> = {
 	en: "The address you followed has no page. The salary breakdown is on Petawang's Salary page.",
-	ms: "Tiada halaman di alamat yang anda ikuti. Pecahan gaji ada di halaman Gaji Petawang.",
+	ms: "Tiada halaman di alamat ini. Pecahan gaji ada di halaman Gaji Petawang.",
 };
 
 /**
