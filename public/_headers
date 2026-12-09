@@ -63,6 +63,8 @@
 # Your map (#88).
 /map
   Cache-Control: no-cache
+/articles/*
+  Cache-Control: no-cache
 # Malay pages: start (launch-switch.ts)
 # Every Malay page, and ms/404.html for a missing address under /ms (#108): always
 # checked, as the English pages are. A build without the Malay pages leaves this out.

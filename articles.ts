@@ -1,0 +1,415 @@
+// The article loader (spec #163, "Article content and registry"; #165): reads every article
+// folder under content/articles/, checks it, and gives the build and the app typed records. A
+// bad article fails the build, with every problem listed; a passed "check again by" date only
+// warns, as Atif starts the research himself (#144).
+//
+// One folder per article, named by its slug, holds:
+// - `article.json`, the shared part: `published`, `updated` (per language, optional), `tags`,
+//   `authors`, `sources` and `checkAgainBy`;
+// - one Markdown part per language, `en.md` (and `ms.md` with #166): a front matter of `title`,
+//   `description`, `cardLine` and `cardAlt`, one `key: value` per line between `---` lines, then
+//   the body in the Markdown subset (src/articles/markdown.ts).
+
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import type { Plugin } from "vite";
+import { WHO } from "./src/about/who.ts";
+import {
+	type Article,
+	type ArticleShared,
+	type ArticleSource,
+	type ArticleText,
+	articlePath,
+	CARD_LINE_MAX,
+	inLang,
+	REQUIRED_LANGS,
+} from "./src/articles/article.ts";
+import { AUTHORS, isAuthor } from "./src/articles/authors.ts";
+import { elementHtml } from "./src/articles/element.ts";
+import { parseMarkdown } from "./src/articles/markdown.ts";
+import { isTag, NOT_IN_EFFECT_YET } from "./src/articles/tags.ts";
+import { articleTree, MAIN_CLASS, PAGE_CLASS } from "./src/articles/tree.ts";
+import { LATEST_YEAR } from "./src/breakdown/years.ts";
+import {
+	builtPages,
+	isRealDay,
+	type PageEntry,
+	SITE_NAME,
+} from "./src/seo/pages.ts";
+import type { Lang } from "./src/site/language.ts";
+
+/** Where the articles are. */
+export const ARTICLES_DIR = join(import.meta.dirname, "content", "articles");
+
+const LANGS: readonly Lang[] = ["en", "ms"];
+const LANG_NAMES: Record<Lang, string> = { en: "English", ms: "Malay" };
+/** A slug: short, lower case, words joined by hyphens (spec #163). */
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SHARED_KEYS = [
+	"published",
+	"updated",
+	"tags",
+	"authors",
+	"sources",
+	"checkAgainBy",
+];
+const TEXT_KEYS = ["title", "description", "cardLine", "cardAlt"] as const;
+const SOURCE_KEYS = ["publisher", "title", "href", "checked"] as const;
+
+/** An article folder as read from disk, before any check. */
+export interface RawArticle {
+	slug: string;
+	/** `article.json`'s text, or none when the file is missing. */
+	shared?: string;
+	/** Each Markdown part's text, by its language. */
+	parts: Partial<Record<Lang, string>>;
+	/** Any other file in the folder. */
+	others: string[];
+}
+
+/** What the loader gives back: the articles, and what to warn about. */
+export interface Loaded {
+	articles: Article[];
+	warnings: string[];
+}
+
+/** Today in Malaysia, YYYY-MM-DD: the day a "check again by" date is compared with. */
+export function malaysiaToday(now: Date = new Date()): string {
+	return new Intl.DateTimeFormat("en-CA", {
+		timeZone: "Asia/Kuala_Lumpur",
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	}).format(now);
+}
+
+/** Every folder under `dir`, as it is on disk. */
+export function readArticles(dir: string): RawArticle[] {
+	if (!existsSync(dir)) return [];
+	return readdirSync(dir)
+		.filter((name) => statSync(join(dir, name)).isDirectory())
+		.sort()
+		.map((slug) => {
+			const folder = join(dir, slug);
+			const files = readdirSync(folder);
+			const read = (file: string) =>
+				files.includes(file)
+					? readFileSync(join(folder, file), "utf8")
+					: undefined;
+			const parts: Partial<Record<Lang, string>> = {};
+			for (const lang of LANGS) {
+				const text = read(`${lang}.md`);
+				if (text !== undefined) parts[lang] = text;
+			}
+			return {
+				slug,
+				shared: read("article.json"),
+				parts,
+				others: files.filter(
+					(file) =>
+						file !== "article.json" &&
+						!LANGS.some((lang) => file === `${lang}.md`),
+				),
+			};
+		});
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+	typeof value === "object" && value !== null && !Array.isArray(value);
+const isText = (value: unknown): value is string =>
+	typeof value === "string" && value.trim() !== "";
+
+/** One language part: its front matter's fields and its parsed body, or its problems. */
+function checkText(
+	file: string,
+	text: string,
+	problems: string[],
+): ArticleText | undefined {
+	const before = problems.length;
+	const lines = text.replace(/\r\n?/g, "\n").split("\n");
+	const end = lines.indexOf("---", 1);
+	if (lines[0] !== "---" || end === -1) {
+		problems.push(`${file} must start with a front matter between --- lines`);
+		return undefined;
+	}
+	const fields: Record<string, string> = {};
+	for (const [i, line] of lines.slice(1, end).entries()) {
+		const match = /^(\w+): (.+)$/.exec(line);
+		if (!match) {
+			problems.push(`${file} line ${i + 2}: not a "key: value" line`);
+			continue;
+		}
+		const [, key, value] = match;
+		if (!(TEXT_KEYS as readonly string[]).includes(key))
+			problems.push(`${file}: unknown field ${key}`);
+		else fields[key] = value.trim();
+	}
+	for (const key of TEXT_KEYS)
+		if (!isText(fields[key])) problems.push(`${file}: no ${key}`);
+	if (fields.cardLine && fields.cardLine.length > CARD_LINE_MAX)
+		problems.push(
+			`${file}: the card line is ${fields.cardLine.length} characters, over ${CARD_LINE_MAX}`,
+		);
+	let body: ArticleText["body"] | undefined;
+	try {
+		body = parseMarkdown(lines.slice(end + 1).join("\n"), end + 2);
+	} catch (error) {
+		problems.push(`${file} ${(error as Error).message}`);
+	}
+	if (body?.length === 0) problems.push(`${file}: no body`);
+	return problems.length > before || !body
+		? undefined
+		: {
+				title: fields.title,
+				description: fields.description,
+				cardLine: fields.cardLine,
+				cardAlt: fields.cardAlt,
+				body,
+			};
+}
+
+/** The shared part, or its problems. */
+function checkShared(
+	text: string | undefined,
+	problems: string[],
+): ArticleShared | undefined {
+	if (text === undefined) {
+		problems.push("no shared part (article.json)");
+		return undefined;
+	}
+	let data: unknown;
+	try {
+		data = JSON.parse(text);
+	} catch (error) {
+		problems.push(`article.json isn't JSON: ${(error as Error).message}`);
+		return undefined;
+	}
+	if (!isObject(data)) {
+		problems.push("article.json must hold an object");
+		return undefined;
+	}
+	const before = problems.length;
+	for (const key of Object.keys(data))
+		if (!SHARED_KEYS.includes(key))
+			problems.push(`article.json: unknown field ${key}`);
+	const day = (value: unknown, what: string) => {
+		if (typeof value !== "string" || !isRealDay(value))
+			problems.push(`${what} isn't a real day as YYYY-MM-DD: ${String(value)}`);
+	};
+	day(data.published, "the published date");
+	const updated = data.updated ?? {};
+	if (!isObject(updated)) problems.push("updated must map a language to a day");
+	else
+		for (const [lang, value] of Object.entries(updated)) {
+			if (!LANGS.includes(lang as Lang))
+				problems.push(`updated names an unknown language: ${lang}`);
+			day(value, `the ${lang} updated date`);
+			if (typeof value === "string" && value < String(data.published))
+				problems.push(`the ${lang} updated date is before the published date`);
+		}
+
+	const tags = Array.isArray(data.tags) ? data.tags : [];
+	if (!Array.isArray(data.tags)) problems.push("tags must be a list");
+	for (const tag of tags)
+		if (typeof tag !== "string" || !isTag(tag))
+			problems.push(`unknown tag: ${String(tag)}`);
+	if (new Set(tags).size !== tags.length)
+		problems.push("a tag is listed twice");
+
+	const authors = Array.isArray(data.authors) ? data.authors : [];
+	if (authors.length === 0) problems.push("no authors");
+	for (const author of authors)
+		if (typeof author !== "string" || !isAuthor(author))
+			problems.push(`unknown author: ${String(author)}`);
+	if (new Set(authors).size !== authors.length)
+		problems.push("an author is listed twice");
+	if (
+		authors.length > 0 &&
+		!authors.some(
+			(id) => typeof id === "string" && isAuthor(id) && !AUTHORS[id].ai,
+		)
+	)
+		problems.push("no human author: an AI can only be a co-author");
+
+	const sources = Array.isArray(data.sources) ? data.sources : [];
+	if (sources.length === 0) problems.push("no sources");
+	for (const [i, source] of sources.entries()) {
+		const what = `source ${i + 1}`;
+		if (!isObject(source)) {
+			problems.push(`${what} must be an object`);
+			continue;
+		}
+		for (const key of Object.keys(source))
+			if (!(SOURCE_KEYS as readonly string[]).includes(key))
+				problems.push(`${what}: unknown field ${key}`);
+		for (const key of ["publisher", "title"] as const)
+			if (!isText(source[key])) problems.push(`${what}: no ${key}`);
+		if (
+			typeof source.href !== "string" ||
+			!/^https:\/\/[^\s<>"'`]+$/.test(source.href)
+		)
+			problems.push(`${what}: its href must be an https:// address`);
+		day(source.checked, `${what}'s checked date`);
+	}
+
+	if (data.checkAgainBy !== undefined)
+		day(data.checkAgainBy, 'the "check again by" date');
+	else if (tags.includes(NOT_IN_EFFECT_YET))
+		problems.push(
+			`the "${NOT_IN_EFFECT_YET}" tag needs a "check again by" date (checkAgainBy)`,
+		);
+
+	if (problems.length > before) return undefined;
+	return {
+		published: data.published as string,
+		updated: updated as ArticleShared["updated"],
+		tags: tags as ArticleShared["tags"],
+		authors: authors as ArticleShared["authors"],
+		sources: sources as ArticleSource[],
+		...(data.checkAgainBy === undefined
+			? {}
+			: { checkAgainBy: data.checkAgainBy as string }),
+	};
+}
+
+/**
+ * Checks every article and returns them, or throws one error listing every problem in every
+ * article. `today` (YYYY-MM-DD) is the day a "check again by" date is compared with: one that
+ * has passed is a warning, never an error.
+ */
+export function checkArticles(
+	raws: readonly RawArticle[],
+	today: string = malaysiaToday(),
+): Loaded {
+	const problems: string[] = [];
+	const warnings: string[] = [];
+	const articles: Article[] = [];
+	const seen = new Set<string>();
+	for (const raw of raws) {
+		const own: string[] = [];
+		if (!SLUG.test(raw.slug))
+			own.push("the folder's name isn't a slug: lower case, words joined by -");
+		if (seen.has(raw.slug)) own.push("another article has the same slug");
+		seen.add(raw.slug);
+		for (const file of raw.others) own.push(`unexpected file: ${file}`);
+		const shared = checkShared(raw.shared, own);
+		for (const lang of REQUIRED_LANGS)
+			if (raw.parts[lang] === undefined)
+				own.push(`no ${LANG_NAMES[lang]} part (${lang}.md)`);
+		const text: Article["text"] = {};
+		for (const lang of LANGS) {
+			const part = raw.parts[lang];
+			if (part === undefined) continue;
+			const checked = checkText(`${lang}.md`, part, own);
+			if (checked) text[lang] = checked;
+		}
+		if (own.length > 0 || !shared) {
+			problems.push(...own.map((problem) => `${raw.slug}: ${problem}`));
+			continue;
+		}
+		if (shared.checkAgainBy !== undefined && shared.checkAgainBy < today)
+			warnings.push(
+				`articles: ${raw.slug}: its "check again by" date, ${shared.checkAgainBy}, has passed. Check the article against the law as it stands, then set a new date or remove the "${NOT_IN_EFFECT_YET}" tag.`,
+			);
+		articles.push({ slug: raw.slug, ...shared, text });
+	}
+	if (problems.length > 0)
+		throw new Error(
+			`articles: fix these before the build can go on:\n${problems.map((p) => `- ${p}`).join("\n")}`,
+		);
+	return { articles, warnings };
+}
+
+/** Reads and checks every article under `dir` (`checkArticles`). */
+export function loadArticles(
+	dir: string = ARTICLES_DIR,
+	today: string = malaysiaToday(),
+): Loaded {
+	return checkArticles(readArticles(dir), today);
+}
+
+/**
+ * An article page's static text for its shell (ADR-0009): the page wrapper and `<main>` the app
+ * draws, holding the article's tree as HTML.
+ */
+export function articleBody(article: Article, lang: Lang): string {
+	const local = inLang(article, lang);
+	if (!local) throw new Error(`articles: ${article.slug} has no ${lang} part`);
+	return `<div class="${PAGE_CLASS}"><main class="${MAIN_CLASS}">${elementHtml(articleTree(local))}</main></div>`;
+}
+
+/**
+ * Each article's English page entry, for its shell and its sitemap line: its title, description
+ * and static text. Its share card, JSON-LD and Malay twin come with #166 and #168; until then it
+ * shows the site's default card.
+ */
+export function articlePages(articles: readonly Article[]): PageEntry[] {
+	return articles.map((article) => {
+		const text = article.text.en as ArticleText;
+		const path = articlePath(article.slug);
+		return {
+			id: `article-${article.slug}`,
+			path,
+			file: `${path.slice(1)}.html`,
+			title: `${text.title} · ${SITE_NAME}`,
+			description: text.description,
+			og: { title: text.title },
+			dateModified: article.updated.en ?? article.published,
+			body: articleBody(article, "en"),
+		};
+	});
+}
+
+/** The pages a build writes (`builtPages`), with every article's page. */
+export function sitePages(
+	malay: boolean,
+	articles: readonly Article[] = loadArticles().articles,
+): PageEntry[] {
+	return [...builtPages(malay, LATEST_YEAR, WHO), ...articlePages(articles)];
+}
+
+/** The module that lists the articles, and the prefix of each article's own module. */
+const INDEX = "virtual:articles";
+const ONE = `${INDEX}/`;
+
+/**
+ * The articles for the app: `virtual:articles` maps each slug and language to its own module,
+ * `virtual:articles/<slug>/<lang>`, which holds that article in that language (`LocalArticle`),
+ * so a page loads only its own article. Loads and checks the articles at the start of each build
+ * or server, failing it on a bad one and warning on a passed "check again by" date.
+ */
+export function articles(dir: string = ARTICLES_DIR): Plugin {
+	let loaded: Article[] | undefined;
+	return {
+		name: "articles",
+		buildStart() {
+			const result = loadArticles(dir);
+			for (const warning of result.warnings) this.warn(warning);
+			loaded = result.articles;
+		},
+		resolveId(id) {
+			return id === INDEX || id.startsWith(ONE) ? `\0${id}` : null;
+		},
+		load(id) {
+			if (!id.startsWith(`\0${INDEX}`)) return null;
+			loaded ??= loadArticles(dir).articles;
+			if (id === `\0${INDEX}`) {
+				const entries = loaded.map(
+					(article) =>
+						`${JSON.stringify(article.slug)}: {${Object.keys(article.text)
+							.map(
+								(lang) =>
+									`${lang}: () => import(${JSON.stringify(`${ONE}${article.slug}/${lang}`)})`,
+							)
+							.join(", ")}}`,
+				);
+				return `export const ARTICLES = {${entries.join(", ")}};\n`;
+			}
+			const [slug, lang] = id.slice(`\0${ONE}`.length).split("/");
+			const article = loaded.find((a) => a.slug === slug);
+			const local = article && inLang(article, lang as Lang);
+			if (!local) return this.error(`articles: no article ${slug} in ${lang}`);
+			return `export default ${JSON.stringify(local)};\n`;
+		},
+	};
+}

@@ -42,6 +42,7 @@ import {
 	robotsTxt,
 	rootRules,
 	routePaths,
+	routePattern,
 	routeProblems,
 	type ShellSources,
 	seoShells,
@@ -302,6 +303,35 @@ describe("a shell", () => {
 	});
 });
 
+describe("a shell with a page's text (ADR-0009)", () => {
+	const page = {
+		...byId("salary"),
+		body: '<p class="text-body">A $& text</p>',
+	};
+
+	it("puts an article's text in #app, and leaves every other page's #app empty", () => {
+		const html = shell(TEMPLATE, page, IMAGE);
+		expect(html).toContain(
+			'<div id="app"><p class="text-body">A $& text</p></div>',
+		);
+		expect(html.replace(page.body, "")).toBe(
+			shell(TEMPLATE, byId("salary"), IMAGE),
+		);
+		expect(shell(TEMPLATE, byId("salary"), IMAGE)).toContain(
+			'<div id="app"></div>',
+		);
+	});
+
+	it("fails rather than lose the text, when the template has no single empty #app", () => {
+		const without = TEMPLATE.replace('<div id="app"></div>', "<div></div>");
+		expect(() => shell(without, page, IMAGE)).toThrow(
+			'seo-shells: index.html has no single <div id="app"></div>',
+		);
+		// A page without text doesn't need it.
+		expect(() => shell(without, byId("salary"), IMAGE)).not.toThrow();
+	});
+});
+
 describe("escaping", () => {
 	const html = shell(TEMPLATE, HOSTILE, HOSTILE_IMAGE);
 
@@ -546,6 +576,39 @@ describe("the route check", () => {
 		expect(routeProblems(["/", ...PATHS, "/help/"], PAGES, ["/"])).toEqual([
 			"the route /help has no registry entry, so a visit to it is a 404",
 		]);
+	});
+
+	it("lets a route with a parameter serve the entries it matches, and needs none of its own (#165)", () => {
+		const article = {
+			...PAGES[0],
+			id: "article-a",
+			path: "/articles/a",
+			file: "articles/a.html",
+		};
+		const routes = ["/", ...PATHS, "/articles/$slug"];
+		// No entry under it: every address it matches is a 404 at the host, as in the app.
+		expect(routeProblems(routes, PAGES, ["/"])).toEqual([]);
+		expect(routeProblems(routes, [...PAGES, article], ["/"])).toEqual([]);
+		// An entry it doesn't match still needs its own route: one segment per parameter.
+		const deeper = {
+			...article,
+			path: "/articles/a/b",
+			file: "articles/a/b.html",
+		};
+		expect(routeProblems(routes, [...PAGES, deeper], ["/"])).toEqual([
+			"the registry entry for /articles/a/b has no route",
+		]);
+		expect(routeProblems(["/", ...PATHS], [...PAGES, article], ["/"])).toEqual([
+			"the registry entry for /articles/a has no route",
+		]);
+		// And its file must still be the one the host serves at its path.
+		expect(
+			routeProblems(routes, [...PAGES, { ...article, file: "a.html" }], ["/"]),
+		).toEqual([
+			"the registry entry for /articles/a is written to a.html, not articles/a.html, so a visit to it is a 404",
+		]);
+		expect(routePattern("/articles/$slug").test("/articles/x.y")).toBe(true);
+		expect(routePattern("/a.b/$slug").test("/aXb/x")).toBe(false);
 	});
 
 	it("finds an entry whose file isn't the one Cloudflare serves at its path", () => {

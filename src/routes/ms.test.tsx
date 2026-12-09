@@ -45,14 +45,29 @@ const ROUTES_DIR = import.meta.dirname;
 const TREE = readFileSync(join(ROUTES_DIR, "../routeTree.gen.ts"), "utf8");
 
 /**
+ * English routes whose Malay twin comes in a later ticket, each with that ticket. There was no
+ * such list before #165: the article route is the first page to land in English first. Remove its
+ * line when the twin lands, and the twin is required like any other (a test below fails while a
+ * listed route has its twin).
+ */
+const TWIN_PENDING: Record<string, string> = {
+	"/articles/$slug":
+		"#166: the Malay article route and the first Malay article",
+};
+
+/**
  * What's wrong with a route tree's Malay twins: an English page (any address but `/`, the
- * showcase and /ms itself) with no `/ms` twin, a Malay page with no English original, or no /ms
- * home. `paths` is the tree's `fullPaths`; the default is the committed tree's.
+ * showcase, /ms itself and `TWIN_PENDING`) with no `/ms` twin, a Malay page with no English
+ * original, or no /ms home. `paths` is the tree's `fullPaths`; the default is the committed tree's.
  */
 function twinProblems(paths: readonly string[] = routePaths(TREE)) {
 	const isMalay = (p: string) => /^\/ms(?:\/|$)/.test(p);
 	const english = paths.filter(
-		(p) => p !== "/" && !isMalay(p) && !/^\/showcase(?:\/|$)/.test(p),
+		(p) =>
+			p !== "/" &&
+			!isMalay(p) &&
+			!/^\/showcase(?:\/|$)/.test(p) &&
+			!Object.hasOwn(TWIN_PENDING, p),
 	);
 	const malay = paths.filter((p) => isMalay(p) && p !== "/ms" && p !== "/ms/");
 	return [
@@ -79,9 +94,12 @@ const pageFiles = (dir: string) =>
 		.map((f) => f.name)
 		.sort();
 
-/** Each English page's address, from the committed tree. */
+/** Each English page's address, from the committed tree, but those whose twin is pending. */
 const ENGLISH = routePaths(TREE).filter(
-	(p) => p !== "/" && !/^\/(?:ms|showcase)(?:\/|$)/.test(p),
+	(p) =>
+		p !== "/" &&
+		!/^\/(?:ms|showcase)(?:\/|$)/.test(p) &&
+		!Object.hasOwn(TWIN_PENDING, p),
 );
 
 describe("every English page has a Malay twin (#108)", () => {
@@ -96,6 +114,18 @@ describe("every English page has a Malay twin (#108)", () => {
 			"/socso",
 		]);
 		expect(twinProblems()).toEqual([]);
+	});
+
+	it("but a route listed as pending, which exists and has no twin yet", () => {
+		for (const path of Object.keys(TWIN_PENDING)) {
+			expect(routePaths(TREE)).toContain(path);
+			expect(routePaths(TREE)).not.toContain(`/ms${path}`);
+		}
+		// A pending route is the only one left out.
+		expect(twinProblems(["/", "/ms", "/ms/", "/articles/$slug"])).toEqual([]);
+		expect(twinProblems(["/", "/ms", "/ms/", "/articles/$x"])).toEqual([
+			"/articles/$x has no Malay twin at /ms/articles/$x",
+		]);
 	});
 
 	it("as one thin file per page in src/routes/ms/", () => {

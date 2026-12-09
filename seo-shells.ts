@@ -151,7 +151,13 @@ export function headTags(
 	];
 }
 
-/** The built `index.html` with one page's language and head tags. */
+/** The app's empty mount point in the built `index.html`. */
+const APP = '<div id="app"></div>';
+
+/**
+ * The built `index.html` with one page's language and head tags, and an article's text in `#app`
+ * (`entry.body`, ADR-0009). The app mounts on every page, and replaces the text when it does.
+ */
 export function shell(
 	template: string,
 	entry: PageEntry,
@@ -163,13 +169,19 @@ export function shell(
 		throw new Error('seo-shells: no <html lang="…"> tag');
 	if (/<title[\s>]/i.test(template))
 		throw new Error("seo-shells: index.html still has a <title>");
-	return template
+	if (entry.body !== undefined && template.split(APP).length !== 2)
+		throw new Error(`seo-shells: index.html has no single ${APP}`);
+	const html = template
 		.replace(HTML_TAG, `<html lang="${LOCALE[entry.lang ?? "en"]}">`)
 		.replace(
 			ANCHOR,
 			(viewport) =>
 				`${viewport}\n    ${headTags(entry, image, pages).join("\n    ")}`,
 		);
+	// A function, so a `$` in the text is never read as a replacement pattern.
+	return entry.body === undefined
+		? html
+		: html.replace(APP, () => `<div id="app">${entry.body}</div>`);
 }
 
 /**
@@ -293,8 +305,16 @@ export function routeProblems(
 	const paths = pages.flatMap((p) => (p.path === undefined ? [] : [p.path]));
 	// A layout route with an index route also lists its address with a trailing slash
 	// (`/showcase/`), which Cloudflare redirects to the address without one.
-	const addresses = [
+	const all = [
 		...new Set(routes.map((r) => (r === "/" ? r : r.replace(/\/$/, "")))),
+	];
+	// A route with a parameter (`/articles/$slug`, #165) serves one page per registry entry it
+	// matches: an address it matches with no entry has no file, so the host answers it with the
+	// 404 page, as the app does. It needs no entry of its own.
+	const patterns = all.filter((r) => r.includes("$")).map(routePattern);
+	const addresses = [
+		...all.filter((r) => !r.includes("$")),
+		...paths.filter((p) => patterns.some((pattern) => pattern.test(p))),
 	];
 	return [
 		...addresses
@@ -315,6 +335,18 @@ export function routeProblems(
 					`the registry entry for ${p.path} is written to ${p.file}, not ${p.path?.slice(1)}.html, so a visit to it is a 404`,
 			),
 	];
+}
+
+/** The addresses a route with parameters matches: each `$name` segment is one path segment. */
+export function routePattern(route: string): RegExp {
+	const segments = route
+		.split("/")
+		.map((segment) =>
+			segment.startsWith("$")
+				? "[^/]+"
+				: segment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+		);
+	return new RegExp(`^${segments.join("/")}$`);
 }
 
 /** A card's file name before its hash: lower case, digits and hyphens (SEC6-4). */
@@ -572,7 +604,8 @@ export function checkPublicDir(publicDir: string): void {
  * Writes one HTML shell per page in the registry (src/seo/pages.ts), each with that page's head
  * tags and share card (`writeCards`), so a crawler or a link preview reads them without running
  * JavaScript (spec #27 §6.2).
- * The body stays the empty `#app`; the app itself sets only the title, on navigation (#38).
+ * The body stays the empty `#app`, but for an article's text (`body`, ADR-0009); the app itself
+ * sets only the title, on navigation (#38).
  *
  * Also writes `robots.txt` (from `ORIGIN`) and `sitemap.xml` (from the registry) (#32), and the
  * icons and the manifest (`writeIcons`, #34).

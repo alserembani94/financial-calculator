@@ -1,0 +1,14 @@
+{
+	"published": "2026-12-09",
+	"tags": ["not-in-effect-yet", "budget-2027", "income-tax", "minimum-wage"],
+	"authors": ["atif", "claude"],
+	"sources": [
+		{
+			"publisher": "Ministry of Finance Malaysia",
+			"title": "Budget 2027 infographics",
+			"href": "https://belanjawan.mof.gov.my/ms/2027/infografik",
+			"checked": "2026-12-09"
+		}
+	],
+	"checkAgainBy": "2027-01-05"
+}

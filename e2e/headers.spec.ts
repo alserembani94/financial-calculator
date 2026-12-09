@@ -7,12 +7,12 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { type APIRequestContext, request } from "@playwright/test";
+import { sitePages } from "../articles";
 import { readHeaders } from "../headers";
 import { withoutEnglishOnlyRules } from "../launch-switch";
 import { homePage, homeScript } from "../seo-shells";
 import { YEARS } from "../src/breakdown/years";
 import {
-	builtPages,
 	cardFor,
 	DEFAULT_CARDS,
 	defaultCardId,
@@ -72,7 +72,7 @@ const rules = readHeaders(join(dist, "_headers"));
  * Every page this build has: the English ones and their Malay twins, as the suite's build has
  * the Malay pages (`MALAY_PAGES=on`, playwright.config.ts; launch-switch.ts).
  */
-const BUILT = builtPages(true);
+const BUILT = sitePages(true);
 /** Code with its whitespace runs made one space, to compare two transpiles of it. */
 const squash = (code: string) => code.replace(/\s+/g, " ");
 const notFound = PAGES.find((p) => p.id === "not-found") as PageEntry;
@@ -458,6 +458,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			"/pcb",
 			"/about",
 			"/map",
+			"/articles/belanjawan-2027",
 			"/preferences.js",
 			"/robots.txt",
 			"/sitemap.xml",
@@ -557,6 +558,8 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		expect(indexable).toEqual([
 			...slugs.map((p) => `${ORIGIN}/${p}`),
 			...slugs.map((p) => `${ORIGIN}/ms/${p}`),
+			// The articles, in English until their Malay twins (#165, #166).
+			`${ORIGIN}/articles/belanjawan-2027`,
 		]);
 		expect([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])).toEqual(
 			indexable,

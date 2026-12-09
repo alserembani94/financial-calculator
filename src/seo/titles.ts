@@ -70,7 +70,8 @@ const BY_PATH: ReadonlyMap<string, string> = new Map(
 /**
  * The title for an address, from the route that matched it (its id, as TanStack Router gives it).
  * An address that no route matches in full gets the not-found page's title. A route with no
- * title (the showcase, in development only) gets none, and the title is left alone. Under /ms,
+ * title (the showcase, in development only, or a page with a parameter, which sets its own) gets
+ * none, and the title is left alone. Under /ms,
  * the not-found title is the Malay one, as the host serves ms/404.html there. The registry
  * tests check this against every entry (src/seo/pages.test.ts).
  */
@@ -80,6 +81,9 @@ export function titleFor(
 ): string | undefined {
 	// A layout's index route has a trailing slash in its id (`/showcase/`).
 	const route = routeId?.replace(/(.)\/$/, "$1");
+	// A route with a parameter (`/articles/$slug`) is one page per address: the page sets its
+	// own title (an article's, from its record, #165), so this leaves the title alone.
+	if (route?.includes("$")) return undefined;
 	if (route !== pathname)
 		return pageTitle("not-found", isMalay(pathname) ? "ms" : "en");
 	return BY_PATH.get(pathname);

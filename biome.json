@@ -23,6 +23,8 @@
 			"**/icons.ts",
 			"**/headers.ts",
 			"**/launch-switch.ts",
+			"**/articles.ts",
+			"**/content/**/*.json",
 			"**/public/**/*.js",
 			"**/worker/**/*.js",
 			"**/playwright.config.ts",

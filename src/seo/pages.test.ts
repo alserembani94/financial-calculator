@@ -520,6 +520,15 @@ describe("the titles the client sets (titles.ts, CR11-5)", () => {
 		expect(titleFor("/no-such-page", "__root__")).toBe(notFound?.title);
 	});
 
+	it("leave the title to a page with a parameter, which sets its own (#165)", () => {
+		expect(
+			titleFor("/articles/belanjawan-2027", "/articles/$slug"),
+		).toBeUndefined();
+		// An address under it that no route matches in full is still not found.
+		const notFound = PAGES.find((e) => e.id === "not-found");
+		expect(titleFor("/articles/a/b", "__root__")).toBe(notFound?.title);
+	});
+
 	it("cover exactly the registry's pages, so a new page can't be left without one", () => {
 		expect(Object.keys(OG_TITLES).sort()).toEqual(
 			PAGES.map((e) => e.id).sort(),

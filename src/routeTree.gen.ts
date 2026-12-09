@@ -19,6 +19,7 @@ import { Route as PcbRouteImport } from './routes/pcb'
 import { Route as SalaryRouteImport } from './routes/salary'
 import { Route as ShowcaseRouteRouteImport } from './routes/showcase/route'
 import { Route as SocsoRouteImport } from './routes/socso'
+import { Route as ArticlesSlugRouteImport } from './routes/articles/$slug'
 import { Route as MsIndexRouteImport } from './routes/ms/index'
 import { Route as MsAboutRouteImport } from './routes/ms/about'
 import { Route as MsEisRouteImport } from './routes/ms/eis'
@@ -79,6 +80,11 @@ const SocsoRoute = SocsoRouteImport.update({
   path: '/socso',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArticlesSlugRoute = ArticlesSlugRouteImport.update({
+  id: '/articles/$slug',
+  path: '/articles/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MsIndexRoute = MsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/pcb': typeof PcbRoute
   '/salary': typeof SalaryRoute
   '/socso': typeof SocsoRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
   '/ms/eis': typeof MsEisRoute
   '/ms/epf': typeof MsEpfRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByTo {
   '/pcb': typeof PcbRoute
   '/salary': typeof SalaryRoute
   '/socso': typeof SocsoRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
   '/ms/eis': typeof MsEisRoute
   '/ms/epf': typeof MsEpfRoute
@@ -177,6 +185,7 @@ export interface FileRoutesById {
   '/pcb': typeof PcbRoute
   '/salary': typeof SalaryRoute
   '/socso': typeof SocsoRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
   '/ms/eis': typeof MsEisRoute
   '/ms/epf': typeof MsEpfRoute
@@ -200,6 +209,7 @@ export interface FileRouteTypes {
     | '/pcb'
     | '/salary'
     | '/socso'
+    | '/articles/$slug'
     | '/ms/about'
     | '/ms/eis'
     | '/ms/epf'
@@ -219,6 +229,7 @@ export interface FileRouteTypes {
     | '/pcb'
     | '/salary'
     | '/socso'
+    | '/articles/$slug'
     | '/ms/about'
     | '/ms/eis'
     | '/ms/epf'
@@ -240,6 +251,7 @@ export interface FileRouteTypes {
     | '/pcb'
     | '/salary'
     | '/socso'
+    | '/articles/$slug'
     | '/ms/about'
     | '/ms/eis'
     | '/ms/epf'
@@ -262,6 +274,7 @@ export interface RootRouteChildren {
   PcbRoute: typeof PcbRoute
   SalaryRoute: typeof SalaryRoute
   SocsoRoute: typeof SocsoRoute
+  ArticlesSlugRoute: typeof ArticlesSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -334,6 +347,13 @@ declare module '@tanstack/react-router' {
       path: '/socso'
       fullPath: '/socso'
       preLoaderRoute: typeof SocsoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/articles/$slug': {
+      id: '/articles/$slug'
+      path: '/articles/$slug'
+      fullPath: '/articles/$slug'
+      preLoaderRoute: typeof ArticlesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ms/': {
@@ -450,6 +470,7 @@ const rootRouteChildren: RootRouteChildren = {
   PcbRoute: PcbRoute,
   SalaryRoute: SalaryRoute,
   SocsoRoute: SocsoRoute,
+  ArticlesSlugRoute: ArticlesSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

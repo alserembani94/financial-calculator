@@ -82,6 +82,11 @@ export interface PageEntry {
 	dateModified?: string;
 	/** More for the page's `llms.txt` line, after its description: the sources it rests on. */
 	llms?: string;
+	/**
+	 * Static HTML for the shell's `#app`: an article's text, and only an article's (ADR-0009).
+	 * Every other page's `#app` stays empty, and the app replaces this when it mounts.
+	 */
+	body?: string;
 }
 
 /** A JSON-LD document: plain data, serialised by the build. */
