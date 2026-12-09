@@ -137,6 +137,22 @@ describe("the header's navigation (#121)", () => {
 				]);
 			});
 
+	// #164: short, so the header keeps one row; the drawer's heading keeps the longer words.
+	for (const [path, label, heading] of [
+		["/epf", "Deductions", "How deductions work"],
+		["/ms/epf", "Potongan", "Cara potongan dikira"],
+	] as const)
+		it(`${path}: the dropdown reads "${label}", which names its list too`, async () => {
+			await visit(path);
+			expect(deductions()).toHaveTextContent(label);
+			expect(W.NAV.deductions).toBe(label);
+			expect(W.NAV.deductionsHeading).toBe(heading);
+			await userEvent.setup().click(deductions());
+			expect(
+				await screen.findByRole("menu", { name: label }),
+			).toBeInTheDocument();
+		});
+
 	it("names each deduction page as the footer does", async () => {
 		const user = userEvent.setup();
 		await visit("/map");

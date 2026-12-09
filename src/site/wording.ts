@@ -15,7 +15,7 @@ function andList(items: readonly ReactNode[]): ReactNode[] {
 
 /**
  * The footer's words. Each link names its scheme as the Salary screen's rows do. Its line has the
- * header's words for the same pages (`NAV.deductions`, #122).
+ * drawer's heading over the same pages (`NAV.deductionsHeading`, #122).
  */
 export const FOOTER = {
 	nav: "How deductions work",
@@ -73,7 +73,7 @@ export const DISPLAY = {
 
 /**
  * The header's navigation (#119 E): on laptop and wider the main pages, the deduction pages in a
- * "How deductions work" dropdown, and Edit details (or Add details) off the Salary page
+ * "Deductions" dropdown (#164), and Edit details (or Add details) off the Salary page
  * (#121); below that, the same link and a Menu button opening a drawer with the same pages, the
  * language link and the display choices (#122).
  */
@@ -85,8 +85,13 @@ export const NAV = {
 	salary: "Salary",
 	map: "Your map",
 	about: "About",
-	/** The dropdown's button, which also names its list, and the drawer's heading over the same pages. */
-	deductions: "How deductions work",
+	/**
+	 * The laptop header's dropdown button, which also names its list: short, so the header stays one
+	 * row with another dropdown beside it (#164).
+	 */
+	deductions: "Deductions",
+	/** The drawer's heading over the same pages, with room for the longer wording (#164). */
+	deductionsHeading: "How deductions work",
 	/**
 	 * One line under each page's name: what it shows or explains. The main pages' lines are under
 	 * their names in the drawer; the deduction pages' in the dropdown.

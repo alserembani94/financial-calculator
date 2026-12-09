@@ -130,13 +130,18 @@ describe("the drawer", () => {
 			expect(links.slice(3).map((a) => a.textContent)).toEqual(
 				Object.values(W.FOOTER.links),
 			);
-			// The smaller group is a list named by its heading.
+			// The smaller group is a list named by its heading, which keeps the longer words the
+			// laptop dropdown's button no longer has (#164).
+			expect(W.NAV.deductionsHeading).toBe(
+				lang === "en" ? "How deductions work" : "Cara potongan dikira",
+			);
+			expect(W.NAV.deductionsHeading).not.toBe(W.NAV.deductions);
 			const group = within(pages()).getByRole("list", {
-				name: W.NAV.deductions,
+				name: W.NAV.deductionsHeading,
 			});
 			expect(within(group).getAllByRole("link")).toHaveLength(4);
 			expect(
-				within(pages()).getByRole("heading", { name: W.NAV.deductions }),
+				within(pages()).getByRole("heading", { name: W.NAV.deductionsHeading }),
 			).toBeInTheDocument();
 		});
 

@@ -116,7 +116,7 @@ const missing = [
 	<NavMenu key="menu-current" label="l" hasCurrentLabel="h" items={subpages} />,
 	// @ts-expect-error: the closed trigger says the current page is in its list ("This page is in this list")
 	<NavMenu key="menu-has" label="l" currentLabel="c" items={subpages} />,
-	// @ts-expect-error: the group's trigger and menu have a name ("How deductions work")
+	// @ts-expect-error: the group's trigger and menu have a name ("Deductions")
 	<NavMenu
 		key="menu-label"
 		currentLabel="c"

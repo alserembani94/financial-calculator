@@ -50,7 +50,8 @@ export const NAV: Words<typeof en.NAV> = {
 	salary: "Gaji",
 	map: "Peta anda",
 	about: "Tentang",
-	deductions: "Cara potongan dikira",
+	deductions: "Potongan",
+	deductionsHeading: "Cara potongan dikira",
 	lines: {
 		salary: "Gaji bersih anda dan setiap potongannya",
 		map: "Simpanan KWSP anda menjelang umur 60",
