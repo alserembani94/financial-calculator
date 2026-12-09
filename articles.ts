@@ -83,15 +83,18 @@ export function malaysiaToday(now: Date = new Date()): string {
 	}).format(now);
 }
 
-/** Every folder under `dir`, as it is on disk. */
+/** A name the system or an editor writes, never ours: `.DS_Store` on a Mac (CR165-3). */
+const hidden = (name: string) => name.startsWith(".");
+
+/** Every folder under `dir`, as it is on disk, but hidden files and folders. */
 export function readArticles(dir: string): RawArticle[] {
 	if (!existsSync(dir)) return [];
 	return readdirSync(dir)
-		.filter((name) => statSync(join(dir, name)).isDirectory())
+		.filter((name) => !hidden(name) && statSync(join(dir, name)).isDirectory())
 		.sort()
 		.map((slug) => {
 			const folder = join(dir, slug);
-			const files = readdirSync(folder);
+			const files = readdirSync(folder).filter((file) => !hidden(file));
 			const read = (file: string) =>
 				files.includes(file)
 					? readFileSync(join(folder, file), "utf8")

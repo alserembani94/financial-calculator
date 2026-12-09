@@ -273,6 +273,17 @@ describe("the article loader", () => {
 			]);
 		});
 
+		it("skips the hidden files a Mac or an editor writes (CR165-3)", () => {
+			folder("an-article", {
+				"article.json": JSON.stringify(SHARED),
+				"en.md": part(),
+				".DS_Store": "",
+			});
+			mkdirSync(join(dir, ".cache"));
+			writeFileSync(join(dir, ".DS_Store"), "");
+			expect(readArticles(dir)).toEqual([raw()]);
+		});
+
 		it("fails the build on a folder with no English part", () => {
 			folder("an-article", { "article.json": JSON.stringify(SHARED) });
 			expect(() => loadArticles(dir, TODAY)).toThrow(
