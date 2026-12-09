@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { articlePages, loadArticles } from "../articles";
 import { expect, test } from "./fixtures";
-import { forbidOffsite } from "./page";
+import { forbidOffsite, setTextSize, sideways } from "./page";
 
 const PATH = "/articles/belanjawan-2027";
 const TITLE = "What Budget 2027 means for your Petawang numbers";
@@ -62,6 +62,27 @@ test("the text is there with JavaScript off, though nothing is promised beyond i
 	).toHaveCount(0);
 	await context.close();
 });
+
+// The table is wider than a phone: it scrolls on its own, and the page never scrolls sideways
+// (spec #163, story 35; QA165-1). Measured on the whole document, not the table (#91, PM91-1).
+for (const width of [320, 375])
+	for (const text of [100, 200])
+		test(`no sideways scroll at ${width}px with ${text}% text, with the app and without it`, async ({
+			browser,
+		}) => {
+			for (const javaScriptEnabled of [true, false]) {
+				const context = await browser.newContext({ javaScriptEnabled });
+				const page = await context.newPage();
+				await page.setViewportSize({ width, height: 900 });
+				await setTextSize(page, text);
+				await page.goto(PATH);
+				if (javaScriptEnabled)
+					await expect(page.locator("footer")).toBeVisible();
+				await expect(page.getByText("about RM2,179")).toBeAttached();
+				expect(await sideways(page), `JavaScript ${javaScriptEnabled}`).toBe(0);
+				await context.close();
+			}
+		});
 
 test("an article that doesn't exist gets the 404 page", async ({ page }) => {
 	const res = await page.goto("/articles/no-such-article");

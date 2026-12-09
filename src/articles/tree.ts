@@ -65,30 +65,38 @@ function block(node: Block, lang: Lang): El {
 				node.items.map((item) => el("li", undefined, inline(item, lang))),
 			);
 		case "table":
-			return el("table", "w-full border-collapse text-small", [
-				el("thead", "bg-surface-neutral text-content-secondary", [
-					el(
-						"tr",
-						undefined,
-						node.head.map((head) =>
-							el("th", `${cell} font-semibold`, inline(head, lang), {
-								scope: "col",
-							}),
-						),
-					),
-				]),
-				el(
-					"tbody",
-					"divide-y divide-line-neutral",
-					node.rows.map((row) =>
+			// Scrolls on its own when it's wider than the page (320px, 200% text), so the page never
+			// scrolls sideways; as the education pages' tables do (EducationPage.tsx).
+			return el(
+				"div",
+				"overflow-x-auto rounded-card border border-line-neutral",
+				[
+					el("table", "w-full border-collapse text-small", [
+						el("thead", "bg-surface-neutral text-content-secondary", [
+							el(
+								"tr",
+								undefined,
+								node.head.map((head) =>
+									el("th", `${cell} font-semibold`, inline(head, lang), {
+										scope: "col",
+									}),
+								),
+							),
+						]),
 						el(
-							"tr",
-							undefined,
-							row.map((value) => el("td", cell, inline(value, lang))),
+							"tbody",
+							"divide-y divide-line-neutral",
+							node.rows.map((row) =>
+								el(
+									"tr",
+									undefined,
+									row.map((value) => el("td", cell, inline(value, lang))),
+								),
+							),
 						),
-					),
-				),
-			]);
+					]),
+				],
+			);
 		case "image":
 			return el("img", "h-auto max-w-full rounded-card", [], {
 				src: node.src,
