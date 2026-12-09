@@ -1,4 +1,10 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import {
+	act,
+	fireEvent,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Landmark } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -404,6 +410,24 @@ describe("NavMenu with a mouse (#164)", () => {
 		await user.hover(button("Deductions"));
 		await wait(500);
 		expect(button("Deductions")).toHaveAttribute("aria-expanded", "false");
+	});
+
+	// QA164-1: a touch laptop's mouse can hover, but a finger or a pen on its screen taps.
+	it("never opens on hover for a finger or a pen, even where the mouse can hover", async () => {
+		setup();
+		for (const pointerType of ["touch", "pen"]) {
+			fireEvent.pointerOver(button("Deductions"), { pointerType });
+			await wait(500);
+			expect(button("Deductions"), pointerType).toHaveAttribute(
+				"aria-expanded",
+				"false",
+			);
+			fireEvent.pointerOut(button("Deductions"), { pointerType });
+		}
+		// Positive control: the same events from a mouse open it.
+		fireEvent.pointerOver(button("Deductions"), { pointerType: "mouse" });
+		await wait(150);
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "true");
 	});
 
 	it("doesn't open when focus reaches the button: only a key does", async () => {

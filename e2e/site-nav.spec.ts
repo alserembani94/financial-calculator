@@ -207,30 +207,22 @@ test("NavMenu with a mouse: with one group open, the next opens at once and the 
 	const more = nav.getByRole("button", { name: "More" });
 	await deductions.scrollIntoViewIfNeeded();
 	await msUntilOpen(page, deductions, await middle(deductions));
-	// In the page: from the mouse reaching "More" to its list opening, well under the 100ms rest.
 	await expect(deductions).toHaveAttribute("aria-expanded", "true");
-	const timing = page.evaluate(
-		() =>
-			new Promise<number>((done) => {
-				const more = [...document.querySelectorAll("button")].find(
-					(b) =>
-						b.textContent === "More" &&
-						b.closest('nav[aria-label="Pages (two groups)"]'),
-				);
-				if (!more) throw new Error("no More");
-				let entered = 0;
-				more.addEventListener("pointerenter", () => {
-					entered = performance.now();
-				});
-				new MutationObserver(() => {
-					if (more.getAttribute("aria-expanded") === "true")
-						done(performance.now() - entered);
-				}).observe(more, { attributes: true });
-			}),
-	);
+	// "At once", without the 100ms rest: the page's 100ms timers never fire from here on, so a list
+	// opened through the rest's timer would stay closed. A clock bound would be flaky under load
+	// (QA164-3: 63ms against a 60ms bound in a --repeat-each run).
+	await page.evaluate(() => {
+		const later = window.setTimeout;
+		window.setTimeout = ((
+			run: TimerHandler,
+			ms?: number,
+			...rest: unknown[]
+		) =>
+			ms === 100 ? 0 : later(run, ms, ...rest)) as typeof window.setTimeout;
+	});
 	const to = await middle(more);
 	await page.mouse.move(to.x, to.y, { steps: 4 });
-	expect(await timing).toBeLessThan(60);
+	await expect(more).toHaveAttribute("aria-expanded", "true");
 	await expect(page.getByRole("menu", { name: "More" })).toBeVisible();
 	await expect(deductions).toHaveAttribute("aria-expanded", "false");
 	await expect(page.getByRole("menu", { name: "Deductions" })).toBeHidden();
@@ -335,9 +327,9 @@ test("NavMenu on a touch screen: a tap opens and closes it, and hover does nothi
 	const at = await middle(trigger);
 	await page.touchscreen.tap(at.x + 600, at.y);
 	await expect(trigger).toHaveAttribute("aria-expanded", "false");
-	// A pen's or finger's pointer over the button opens nothing: only a mouse's does.
-	await trigger.dispatchEvent("pointerenter", { pointerType: "touch" });
-	await trigger.dispatchEvent("pointerover", { pointerType: "touch" });
+	// A screen that can't hover finely opens nothing on hover, even for a pointer that says it's a
+	// mouse (QA164-1: a finger or pen on a screen that can hover is a component test).
+	await trigger.dispatchEvent("pointerover", { pointerType: "mouse" });
 	await page.waitForTimeout(300);
 	await expect(trigger).toHaveAttribute("aria-expanded", "false");
 	await context.close();
@@ -383,9 +375,39 @@ test("NavMenu: slides down 8px and fades in; with less motion it only fades", as
 			if (value) document.documentElement.setAttribute("data-motion", value);
 			else document.documentElement.removeAttribute("data-motion");
 		}, value);
+	/**
+	 * Closes the open list with Escape, sampling the panel's offset and opacity on each frame
+	 * while it exits (QA164-2), with the transition's duration and easing.
+	 */
 	const closeIt = async () => {
+		const sampled = page.evaluate(async () => {
+			const frames: { y: number; opacity: number; timing: string }[] = [];
+			for (let i = 0; i < 120; i++) {
+				const panel = document.querySelector<HTMLElement>(
+					'[data-trigger="MenuTrigger"]',
+				);
+				if (!panel) break;
+				if (panel.hasAttribute("data-exiting")) {
+					const style = getComputedStyle(panel);
+					const y = Number.parseFloat(style.translate.split(" ")[1] ?? "0");
+					frames.push({
+						y: Number.isNaN(y) ? 0 : y,
+						opacity: Number(style.opacity),
+						timing: `${style.transitionDuration} ${style.transitionTimingFunction}`,
+					});
+				}
+				await new Promise(requestAnimationFrame);
+			}
+			return frames;
+		});
 		await page.keyboard.press("Escape");
 		await expect(page.getByRole("menu")).toBeHidden();
+		const frames = await sampled;
+		expect(frames.length).toBeGreaterThan(2);
+		// --motion-dropdown-exit with --ease-exit.
+		expect(frames[0]?.timing).toBe("0.22s cubic-bezier(0.3, 0, 1, 1)");
+		expect(frames.some((f) => f.opacity > 0 && f.opacity < 1)).toBe(true);
+		return frames;
 	};
 
 	await setMotion("full");
@@ -396,7 +418,10 @@ test("NavMenu: slides down 8px and fades in; with less motion it only fades", as
 	expect(Math.min(...full.map((f) => f.y))).toBeGreaterThanOrEqual(-8);
 	expect(full.at(-1)).toEqual({ y: 0, opacity: 1 });
 	expect(full.some((f) => f.opacity > 0 && f.opacity < 1)).toBe(true);
-	await closeIt();
+	// It lifts away as it fades out.
+	const fullExit = await closeIt();
+	expect(Math.min(...fullExit.map((f) => f.y))).toBeLessThan(-2);
+	expect(Math.min(...fullExit.map((f) => f.y))).toBeGreaterThanOrEqual(-8);
 
 	for (const [name, motion, device] of [
 		["in-app Less motion", "reduced", "no-preference"],
@@ -416,7 +441,12 @@ test("NavMenu: slides down 8px and fades in; with less motion it only fades", as
 			name,
 		).toBe(true);
 		expect(frames.at(-1)?.opacity, name).toBe(1);
-		await closeIt();
+		// Out, it only fades.
+		const exit = await closeIt();
+		expect(
+			exit.every((f) => f.y === 0),
+			name,
+		).toBe(true);
 	}
 });
 
