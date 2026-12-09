@@ -1,4 +1,5 @@
-// A build without the Malay pages (launch-switch.ts, as production is until #114): no page shows
+// A build without the Malay pages (launch-switch.ts, as production was until #114, and would be
+// again with the switch off): no page shows
 // the language switch, and nothing on a page links to /ms (#109).
 
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
@@ -7,7 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { getRouter } from "#/router";
 
-// What `malayDefine(false)` gives a production build before launch. The unit run defines it on
+// What `malayDefine(false)` gives a production build with the launch switch off. The unit run defines it on
 // the global object, so it can be set here, before any module reads it.
 vi.hoisted(() => vi.stubGlobal("__MALAY_PAGES__", false));
 vi.mock("#/devtools", () => ({ default: () => null }));

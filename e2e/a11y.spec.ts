@@ -1008,3 +1008,60 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 		}
 	});
 });
+
+// Every Malay page, checked for the launch of Malay on all of them at once (#114). The English pages'
+// checks above cover the same screens. This runs axe on each Malay one as a reader gets it: empty,
+// and with saved details (a breakdown, and Your map's figure), in light and dark, with the menu
+// drawer open as well. /ms/tiada-halaman is the Malay not-found page.
+test.describe("the Malay pages (#114)", () => {
+	const CASES: { path: string; saved?: MapCase; ready: RegExp }[] = [
+		{ path: "/ms/salary", ready: /./ },
+		{
+			path: "/ms/salary",
+			saved: { salary: 5000, age: 30, savings: 45000 },
+			ready: /^Gaji bersih sebulan$/,
+		},
+		{ path: "/ms/map", ready: /./ },
+		{
+			path: "/ms/map",
+			saved: { salary: 5000, age: 30, savings: 45000 },
+			ready: /^Lebih kurang RM/,
+		},
+		{ path: "/ms/epf", ready: /./ },
+		{ path: "/ms/socso", ready: /./ },
+		{ path: "/ms/eis", ready: /./ },
+		{ path: "/ms/pcb", ready: /./ },
+		{ path: "/ms/about", ready: /./ },
+		{ path: "/ms/tiada-halaman", ready: /./ },
+	];
+
+	for (const { path, saved, ready } of CASES)
+		test(`${path}${saved ? " with saved details" : ""}: axe finds nothing, in light and dark, with the menu open too`, async ({
+			browser,
+		}) => {
+			for (const theme of ["light", "dark"] as const) {
+				// axe is injected as a script, which the policy blocks: this context bypasses it.
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.setViewportSize({ width: 375, height: 740 });
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					[THEME_KEY, theme],
+				);
+				if (saved) await seed(page, saved);
+				await page.goto(path);
+				await expect(page.locator("html")).toHaveAttribute("lang", "ms-MY");
+				await page.getByRole("heading", { level: 1 }).waitFor();
+				await page.getByText(ready).first().waitFor();
+				await page.addScriptTag({ content: AXE });
+				await atRest(page);
+				expect(await axeViolations(page), `${theme}`).toEqual([]);
+				// "Menu" is the Malay word too (src/site/wording.ms.ts).
+				await page.getByRole("button", { name: "Menu", exact: true }).click();
+				await page.getByRole("dialog", { name: "Menu" }).waitFor();
+				await atRest(page);
+				expect(await axeViolations(page), `${theme} drawer`).toEqual([]);
+				await context.close();
+			}
+		});
+});

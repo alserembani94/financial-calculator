@@ -1,6 +1,6 @@
 // The language switch, the saved choice and the page at / (#109), in a build with the Malay pages
-// (playwright.config.ts builds with MALAY_PAGES=on). Production before launch has neither: its
-// build is checked in tests/seo-shells.test.ts and src/site/LanguageSwitch.off.test.tsx.
+// (playwright.config.ts builds with MALAY_PAGES=on). A build with the launch switch off has neither:
+// its build is checked in tests/seo-shells.test.ts and src/site/LanguageSwitch.off.test.tsx.
 
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";

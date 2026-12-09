@@ -319,6 +319,7 @@ These are open because the primary text could not be read, or because no guidanc
 | 9 | Could the SC Advertising Guidelines R1-2025 catch the app's own social content if it mentions products neutrally? | Marketing |
 | 10 | What are EPF's and AKPK's reuse terms for Belanjawanku, RIA tables and press material? Can they go into a public benchmark file or an AI retrieval index? | Benchmark registry and AI reuse |
 | 11 | What are the current CMSA, FSA and PDPA penalty and section texts, including amendments after 2024, read from the official Acts? | Several figures here come from secondary sources |
+| 12 | Do the Malay standard lines say the same as the English ones, with the same legal effect? They are the footer disclaimer, the privacy line and the line next to a projection, in docs/brand.md under "Standard wording in Malay". | Every page also ships in Malay since #114 |
 
 ## Conclusion
 

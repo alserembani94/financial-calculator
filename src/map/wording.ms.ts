@@ -1,7 +1,6 @@
 // Malay words for Your map (#105, #112). Written from each line's meaning, in Malay word order,
 // with CONTEXT.md's Malay terms (peta anda, unjuran, nilai wang hari ini, simpanan persaraan KWSP,
-// senario, penanda aras, isyarat) and docs/brand.md's Malay voice, for Atif's review; Malay pages
-// stay behind the launch switch until then (launch-switch.ts). KWSP's own Malay names: Simpanan
+// senario, penanda aras, isyarat) and docs/brand.md's Malay voice, reviewed by Atif and launched in #114 (9 December 2026). KWSP's own Malay names: Simpanan
 // Asas, Simpanan Mencukupi and Simpanan Dipertingkat for its tiers, Simpanan Konvensional and
 // Simpanan Shariah for its two records. Each export is typed as its English one with every string
 // widened (`Words`), so a Malay string that's missing, or a function with other arguments, fails

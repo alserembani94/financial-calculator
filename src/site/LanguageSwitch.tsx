@@ -108,8 +108,8 @@ function Nothing() {
 
 /**
  * Whether this build has the Malay pages (launch-switch.ts), replaced at build by `malayDefine`.
- * The development server and the unit tests always have them; a production build has them only
- * once Malay launches, or with `MALAY_PAGES=on`. Read here, in the module that chooses, so the
+ * The development server and the unit tests always have them, and so has every production build
+ * since Malay launched (#114); with the launch switch off, only with `MALAY_PAGES=on`. Read here, in the module that chooses, so the
  * bundler sees `false ? Switch : Nothing` and drops the switch, its hooks and its icon; a
  * constant imported from another module left the icon in (`checkNoMalay`).
  */

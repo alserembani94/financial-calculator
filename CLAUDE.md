@@ -24,3 +24,4 @@ Each rule has its reason; use the reason to decide cases the rule doesn't name.
 - Write components the React Compiler can compile; the build fails if it can't. Never mutate props or values you got from props, even through methods such as `push`; the compiler can't catch that one. `"use no memo"` is allowed only with a comment giving the reason.
 - The owner's previous repository is reference only. Don't carry over its assumptions, flows or copy.
 - Voice and wording follow `docs/brand.md`.
+- Ship every new screen, and every new string, in English and Malay together, with the Malay written from the meaning (brand.md's Malay voice). Malay launched on every page at once (#114) so no page mixes the two languages, and one English-only screen would bring that back.

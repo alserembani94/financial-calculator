@@ -101,7 +101,7 @@ curl -sI http://finance.alserembani.com/
 
 What each should show:
 
-- `/`: status 302 with `location: /salary` (`public/_redirects`), `Cache-Control: no-cache`, and the `/*` headers. Until Malay launches (#114): after it, `/` is a page whose script sends a person on by their saved language (#109).
+- `/`: status 200, `Cache-Control: no-cache`, and the `/*` headers. Since Malay launched (#114), `/` is a page whose script sends a person to `/salary` or `/ms/salary` by their saved language (#109). Before that it was a 302 to `/salary`.
 - `/salary`: status 200; `/no-such-page`: status 404 (the not-found page, #31). Both with every `/*` header from `public/_headers` as written (one `Content-Security-Policy`, no `Content-Security-Policy-Report-Only`, no value joined twice with a comma). `/salary` has `Cache-Control: no-cache`; `/no-such-page` has Cloudflare's default `public, max-age=0, must-revalidate`. Cloudflare adds its own too, which are expected: `cf-ray`, `cf-cache-status`, `server`, `date`, `etag` and the like. No `nel` or `report-to` once Network Error Logging is off.
 - `/preferences.js`: status 200, `Cache-Control: no-cache`.
 - `/assets/no-such-file.js`: status 404, `text/plain`, `Cache-Control: no-store` (as `curl` sends it, not as a page navigation; typed into a browser it gets the not-found page, cached for a year, ADR-0006).
@@ -142,7 +142,7 @@ The settings are under **Security → Settings**: filter by **Bot traffic**, the
 
 §4 already checks `/`, `/salary`, `/no-such-page`, `/favicon.ico` and the Salary card. Tick these from its output:
 
-- [ ] `/` gives 302 to `/salary` (until Malay launches, #114; then a 200 page, #109).
+- [ ] `/` gives 200, and in a browser goes on to `/salary`, or to `/ms/salary` once Bahasa Melayu is chosen (#109, #114).
 - [ ] `/salary` gives 200 with every security header and `Cache-Control: no-cache`.
 - [ ] `/no-such-page` (with `Sec-Fetch-Mode: navigate`) gives 404 with every security header.
 
@@ -217,5 +217,7 @@ Known and accepted, so not a failure:
 Don't send API tokens, account IDs or anything from Cloudflare's account settings: none of it is needed.
 
 ## Rolling back
+
+To take the Malay pages out of production without rolling back anything else, set `MALAY_LAUNCHED` to `false` in `launch-switch.ts` and merge: the next build leaves out the /ms pages, their cards and sitemap lines and the language switch, and `/` goes back to a 302 to `/salary` (#114).
 
 In the Worker's **Deployments** page, pick an earlier version and choose **Rollback** (the last 100 versions can be rolled back to). Only the deployed version's files are served, and `/assets/` files are named by content while `/salary` is never cached, so a rollback takes effect on the next load; a page left open across it may need a reload. One exception: a browser that was sent to an `/assets/` address before that file existed keeps its cached 404 for it, and needs its cache cleared (ADR-0006).

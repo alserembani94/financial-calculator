@@ -1,7 +1,7 @@
 // Malay words for the education pages (#105, #111). Drafted with CONTEXT.md's Malay terms and
 // docs/brand.md's Malay voice, with the schemes, Acts and tax terms as the publishers write them
-// in Malay (KWSP, PERKESO, SIP, LHDN; Jadual Ketiga, pendapatan bercukai, pelepasan, rebat), for
-// Atif's review; Malay pages stay behind the launch switch until then (launch-switch.ts). Each
+// in Malay (KWSP, PERKESO, SIP, LHDN; Jadual Ketiga, pendapatan bercukai, pelepasan, rebat),
+// reviewed by Atif and launched in #114 (9 December 2026). Each
 // export is typed as its English one with every string widened (`Words`), so a Malay string
 // that's missing, or a function with other arguments, fails `tsc`. Every rate, amount, age and
 // date still comes from the rules, as in English.

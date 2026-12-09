@@ -1,7 +1,7 @@
 // Malay words for the Salary screen (#105, #110). Drafted with CONTEXT.md's Malay terms (butiran,
 // pilihan, gaji kasar, gaji bersih, pecahan gaji, peraturan tahun, jumlah kos majikan) and
-// docs/brand.md's Malay voice (anda, Sila, the Malay scheme name then its Malay acronym), for
-// Atif's review; Malay pages stay behind the launch switch until then (launch-switch.ts). Each
+// docs/brand.md's Malay voice (anda, Sila, the Malay scheme name then its Malay acronym),
+// reviewed by Atif and launched in #114 (9 December 2026). Each
 // export is typed as its English one with every string widened (`Words`), so a Malay string
 // that's missing, or a function with other arguments, fails `tsc`. Malay has no plural forms, so
 // "1 anak" and "2 anak" need no second wording.

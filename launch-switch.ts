@@ -22,11 +22,11 @@
 // route tree (src/routeTree.gen.ts), which has every route. The end-to-end suite builds with
 // `MALAY_PAGES=on` (playwright.config.ts), so it tests the Malay pages as a launch build has them.
 //
-// To launch (#114): set `MALAY_LAUNCHED` to `true`. Nothing else changes for the build. To build
-// with the Malay pages before then, for a local check: `MALAY_PAGES=on bun run build`.
+// Launched (#114, 9 December 2026): `MALAY_LAUNCHED` is `true`, so every build has the Malay pages.
+// The switch stays for now, so setting it back to `false` takes Malay out again in one line.
 
 /** Whether Malay has launched: `true` puts the Malay pages in every production build. */
-export const MALAY_LAUNCHED = false;
+export const MALAY_LAUNCHED = true;
 
 /**
  * Whether a production build includes the Malay pages: once launched, always; before that, only
@@ -66,7 +66,8 @@ export const MALAY_BLOCK = {
  * The marker lines around the rules a build with the Malay pages leaves out of `public/_redirects`:
  * `/ /salary 302`, which a build without them keeps. With the Malay pages, the build writes a
  * page at `/` instead, whose script sends a person to their saved language (#109, seo-shells.ts).
- * Once Malay launches, every build leaves the block out, and #114 deletes it.
+ * Since Malay launched (#114), every build leaves the block out. It stays in the file so that turning
+ * the switch off again brings `/ /salary 302` back.
  */
 export const ENGLISH_ONLY_BLOCK = {
 	start: "# English only: start (launch-switch.ts)",
