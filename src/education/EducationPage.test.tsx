@@ -389,8 +389,14 @@ describe("proposals", () => {
 		const label = screen.getByText(PAGE_TEXT.proposal.title);
 		const alert = label.closest("div.rounded-card") as HTMLElement;
 		expect(text(alert)).toBe(
-			"Proposed in Budget 2027, not yet law Budget 2027 would raise the relief for yourself and change the rates on some bands of income. Not used in Petawang's figures.",
+			"Proposed in Budget 2027, not yet law Budget 2027 would raise the relief for yourself and change the rates on some bands of income. Not used in Petawang's figures. What Budget 2027 changes",
 		);
+		// It ends with one link, to the article (#162, #169).
+		const links = within(alert).getAllByRole("link");
+		expect(links).toHaveLength(1);
+		expect(links[0]).toHaveAccessibleName("What Budget 2027 changes");
+		expect(links[0].getAttribute("href")).toBe("/articles/belanjawan-2027");
+		expect(alert.lastElementChild?.textContent).toMatch(/changes$/);
 		expect(alert.closest("table")).toBeNull();
 		// 2027 only in the proposal: the page's text without it names no 2027.
 		expect(text(container).replace(text(alert), "")).not.toMatch(/2027/);
@@ -399,6 +405,9 @@ describe("proposals", () => {
 	it.each(["epf", "socso", "eis"])("show none on the %s page", async (id) => {
 		const { container } = await visit(`/${id}`);
 		expect(text(container)).not.toMatch(/2027|propos/i);
+		// No link to an article either (#162).
+		for (const link of container.querySelectorAll("a"))
+			expect(link.getAttribute("href")).not.toMatch(/\/articles/);
 	});
 });
 

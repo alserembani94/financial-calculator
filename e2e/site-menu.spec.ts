@@ -319,6 +319,8 @@ test.describe("the drawer", () => {
 		await expect(nav.getByRole("link")).toHaveText([
 			/^Salary/,
 			/^Your map/,
+			// Articles before About, with its line (#166).
+			"ArticlesWhat's changing, and how it affects your numbers",
 			/^About/,
 			"EPF",
 			"SOCSO",
@@ -408,6 +410,8 @@ test.describe("the drawer", () => {
 	for (const [from, link, to] of [
 		["/salary", "Your map", "/map"],
 		["/map", "About", "/about"],
+		["/about", "Articles", "/articles"],
+		["/ms/articles", "Tentang", "/ms/about"],
 		["/about", "EPF", "/epf"],
 		["/epf", "SOCSO", "/socso"],
 		["/ms/eis", "PCB", "/ms/pcb"],
@@ -578,6 +582,7 @@ test.describe("the drawer", () => {
 		expect(hrefs).toEqual([
 			"/ms/salary",
 			"/ms/map",
+			"/ms/articles",
 			"/ms/about",
 			"/ms/epf",
 			"/ms/socso",
@@ -616,7 +621,15 @@ const axeViolations = (page: Page) =>
 	});
 
 test.describe("axe at 375px", () => {
-	for (const path of ["/salary", "/map", "/epf", "/about", "/ms/no-such-page"])
+	for (const path of [
+		"/salary",
+		"/map",
+		"/epf",
+		"/articles",
+		"/articles/belanjawan-2027",
+		"/about",
+		"/ms/no-such-page",
+	])
 		test(`${path}: nothing, in light and dark, closed and with the drawer open`, async ({
 			browser,
 		}) => {

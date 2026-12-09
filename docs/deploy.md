@@ -208,6 +208,27 @@ Known and accepted, so not a failure:
 - [ ] Share `https://finance.alserembani.com/epf` in one of these, and check it shows the EPF page's title, description and card.
 - [ ] Share an unknown address, such as `https://finance.alserembani.com/no-such-page`, and check the preview shows "Page not found" and the default card. Facebook's Sharing Debugger may report a bad response code for it, because the page answers 404; that's expected if it still shows the title and card.
 
+## 6. After a deploy that adds or changes an article
+
+Each article has its own share card per language (#168). After the deploy that publishes a new article, or changes an article's title, description or card line, check its share preview in English and Malay. The first article is `https://finance.alserembani.com/articles/belanjawan-2027` and `https://finance.alserembani.com/ms/articles/belanjawan-2027`.
+
+First, the card itself:
+
+```bash
+curl -sI "$(curl -s https://finance.alserembani.com/articles/belanjawan-2027 | grep -o 'https://finance.alserembani.com/og/[^"]*' | head -1)"
+```
+
+- [ ] It gives 200, `image/png`, the one-year `immutable` cache and `Cross-Origin-Resource-Policy: cross-origin`, as the Salary card does (§5). Repeat with the `/ms/articles/…` address.
+
+Then share each address (English and Malay) and check the preview shows the article's own title, its description and its card, with the "Articles" or "Artikel" label and the card line, not the site's default card:
+
+- [ ] **WhatsApp:** there's no debugger. Send the link in a chat with yourself (or a test group), and look at the large preview and the small square thumbnail.
+- [ ] **X:** the Card Validator no longer shows a preview. Paste the link into a new post: the composer shows the card. Discard the draft, or post it from a test account.
+- [ ] **Threads:** there's no debugger. Paste the link into a new thread: the composer shows the preview. Discard the draft, or post it from a test account.
+- [ ] Optionally, Facebook's Sharing Debugger (developers.facebook.com/tools/debug/) shows what Meta's crawler reads from the page (title, description, `og:image`) and any warning. Meta doesn't say whether it refreshes WhatsApp's or Threads' previews, so it doesn't replace the checks above.
+
+Platforms cache a preview the first time they see an address. If a preview shows the old title or card after a change, that's their cache, not the site: check the page's `og:` tags with `curl`, and note on the issue which platform still shows the old one. Never paste an address holding a person's figures; Petawang has none.
+
 ## What to send back to the developer
 
 - The output of the `curl -sI` commands in §4 and §5, and the headers of one real `/assets/` file.

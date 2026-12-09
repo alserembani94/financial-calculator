@@ -7,6 +7,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { answerFiles, lawOnlyBundle } from "./answer-files.ts";
+import { articles, sitePages } from "./articles.ts";
 import { goldenDefine } from "./golden-count.ts";
 import { readHeaders } from "./headers.ts";
 import { jsonPick } from "./json-pick.ts";
@@ -17,7 +18,6 @@ import {
 } from "./launch-switch.ts";
 import { reactCompiler } from "./react-compiler.ts";
 import { devTitle, previewNotFound, seoShells } from "./seo-shells.ts";
-import { builtPages } from "./src/seo/pages.ts";
 
 /**
  * A production build's route tree, without the showcase (#18). It's written to
@@ -59,6 +59,8 @@ const config = defineConfig(({ command, isPreview }) => {
 				}),
 			}),
 			viteReact({ compiler: reactCompiler }),
+			// The articles, checked, for the app (articles.ts, #165). A bad article fails the build.
+			articles(),
 			// One HTML shell per page, with its head tags (spec #27 §6.2).
 			seoShells(
 				{
@@ -69,7 +71,9 @@ const config = defineConfig(({ command, isPreview }) => {
 					publicDir: fileURLToPath(new URL("public", import.meta.url)),
 					malay,
 				},
-				builtPages(malay),
+				// Every page, and each article's page with its text in the shell (ADR-0009). Built only
+				// for a build: the articles are read and checked here too.
+				build ? sitePages(malay) : [],
 			),
 			devTitle(),
 			previewNotFound(),

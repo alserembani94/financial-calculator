@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { articlePages, loadArticles } from "../articles.ts";
 import { readHeaders } from "../headers.ts";
 import { PAGES } from "../src/seo/pages.ts";
 
@@ -72,6 +73,21 @@ describe("readHeaders", () => {
 		});
 		for (const rule of rules.filter((r) => r.path !== "/og/*"))
 			expect(rule.detach, rule.path).toEqual([]);
+	});
+});
+
+describe("public/_headers and the article pages", () => {
+	it("always checks every article page, under /articles/* (#165)", () => {
+		const rules = readHeaders(join(import.meta.dirname, "../public/_headers"));
+		expect(rules.find((r) => r.path === "/articles/*")?.headers).toEqual({
+			"Cache-Control": "no-cache",
+		});
+		// And the Malay ones under /ms/*, which checks every Malay page (#166).
+		expect(rules.find((r) => r.path === "/ms/*")?.headers).toEqual({
+			"Cache-Control": "no-cache",
+		});
+		for (const page of articlePages(loadArticles().articles))
+			expect(page.path, page.id).toMatch(/^(?:\/ms)?\/articles\/[^/]+$/);
 	});
 });
 

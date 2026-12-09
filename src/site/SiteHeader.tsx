@@ -8,7 +8,12 @@ import { DisplaySettings } from "./DisplaySettings";
 import { HeaderSettings, LanguageSwitch } from "./LanguageSwitch";
 import { usePageHref, useWords } from "./page-language";
 import { SiteMenu } from "./SiteMenu";
-import { sitePath as path, SCHEME_ICONS, type SitePage } from "./site-pages";
+import {
+	sitePath as path,
+	SCHEME_ICONS,
+	SECONDARY_PAGES,
+	type SitePage,
+} from "./site-pages";
 import { SITE_WORDS } from "./words";
 
 /**
@@ -18,14 +23,35 @@ import { SITE_WORDS } from "./words";
 export const EDIT_HASH = "#edit";
 
 /**
- * The main pages and the deduction pages, laptop and wider (#119 E). Below `lg` the landmark itself
+ * The main pages, then two dropdowns: the deduction pages, and More with the secondary pages,
+ * Articles and About (#142, #166), laptop and wider (#119 E). Below `lg` the landmark itself
  * is hidden, not only its links, so a phone has no empty navigation: it has the same pages in the
  * Menu drawer (`SiteMenu`, #122).
  */
-function HeaderNav({ current }: { current?: SitePage }) {
+function HeaderNav({
+	current,
+	section,
+}: {
+	current?: SitePage;
+	section?: SitePage;
+}) {
 	const { NAV, FOOTER } = useWords(SITE_WORDS);
 	const href = usePageHref();
-	const item = (page: "salary" | "map" | "about") => (
+	// A dropdown marks the page shown as "(this page)", or the section it's in, on a page that
+	// isn't itself in the dropdown (an article, in Articles), as "(this section)" (#167, PM166-1).
+	const marks =
+		current === undefined && section !== undefined
+			? {
+					currentId: section,
+					currentLabel: NAV.thisSection,
+					hasCurrentLabel: NAV.hasThisSection,
+				}
+			: {
+					currentId: current,
+					currentLabel: NAV.thisPage,
+					hasCurrentLabel: NAV.hasThisPage,
+				};
+	const item = (page: "salary" | "map") => (
 		<NavItem href={href(path(page))} isCurrent={current === page}>
 			{NAV[page]}
 		</NavItem>
@@ -39,9 +65,7 @@ function HeaderNav({ current }: { current?: SitePage }) {
 			{item("map")}
 			<NavMenu
 				label={NAV.deductions}
-				currentLabel={NAV.thisPage}
-				hasCurrentLabel={NAV.hasThisPage}
-				currentId={current}
+				{...marks}
 				items={SCHEMES.map((scheme) => ({
 					id: scheme,
 					href: href(path(scheme)),
@@ -50,7 +74,17 @@ function HeaderNav({ current }: { current?: SitePage }) {
 					icon: SCHEME_ICONS[scheme],
 				}))}
 			/>
-			{item("about")}
+			<NavMenu
+				label={NAV.more}
+				{...marks}
+				items={SECONDARY_PAGES.map(({ page, icon }) => ({
+					id: page,
+					href: href(path(page)),
+					label: NAV[page],
+					description: NAV.lines[page],
+					icon,
+				}))}
+			/>
 		</SiteNav>
 	);
 }
@@ -129,12 +163,18 @@ function WholePageLoads({ children }: { children: ReactNode }) {
  */
 export function SiteHeader({
 	current,
+	section,
 	wordmark,
 	salary,
 	wholePageLoads = false,
 }: {
 	/** The page shown, marked in the navigation; none on the not-found page. */
 	current?: SitePage;
+	/**
+	 * The section the page shown is in, when the page itself isn't in the navigation: an article
+	 * is in Articles (#167). Marked as a section, not as this page, as its link leads elsewhere.
+	 */
+	section?: SitePage;
 	wordmark: ReactNode;
 	/**
 	 * On the Salary page: its own Edit details button (or nothing, when it has no breakdown or its
@@ -149,7 +189,7 @@ export function SiteHeader({
 	// `display: none`, so it's gone for screen readers and the tab order too.
 	const row = (
 		<>
-			<HeaderNav current={current} />
+			<HeaderNav current={current} section={section} />
 			{/* From `lg` the spacing is #121's: 20px after Edit details (gap-4 and its me-1), and on
 			    Salary the language link 8px before Change display, as its own row had them. */}
 			<div className="flex items-center gap-2 lg:gap-4">
@@ -164,7 +204,7 @@ export function SiteHeader({
 						<HeaderSettings />
 					</div>
 				)}
-				<SiteMenu current={current} className="lg:hidden" />
+				<SiteMenu current={current} section={section} className="lg:hidden" />
 			</div>
 		</>
 	);

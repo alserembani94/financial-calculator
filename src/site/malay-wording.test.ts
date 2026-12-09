@@ -1,7 +1,7 @@
 // The Malay copy (#110): no Malay string is left as its English one, none uses a word the brand
 // avoids in Malay, and the brand's standard Malay wording is word for word. Each wording module in
 // scope is walked whole (./test/wording-walk.ts), so a string added later is checked without a
-// line here. #111 added the education pages and About, and #112 Your map.
+// line here. #111 added the education pages and About, #112 Your map, and #166 the articles' words.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -56,6 +56,9 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"median is the standard Malay word, with the same rate",
 	"map.WORKING.sources.publisher(dosm)":
 		"DOSM is the acronym the department uses in Malay too",
+	"articles.ARTICLE.ai(claude)": 'a name, and "AI" is the Malay acronym too',
+	"articles.ARTICLE.source(mof)[0]":
+		"the publisher's name as the article's shared part gives it in each language",
 };
 
 /**

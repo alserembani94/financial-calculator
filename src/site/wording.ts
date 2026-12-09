@@ -15,7 +15,7 @@ function andList(items: readonly ReactNode[]): ReactNode[] {
 
 /**
  * The footer's words. Each link names its scheme as the Salary screen's rows do. Its line has the
- * header's words for the same pages (`NAV.deductions`, #122).
+ * drawer's heading over the same pages (`NAV.deductionsHeading`, #122).
  */
 export const FOOTER = {
 	nav: "How deductions work",
@@ -73,7 +73,7 @@ export const DISPLAY = {
 
 /**
  * The header's navigation (#119 E): on laptop and wider the main pages, the deduction pages in a
- * "How deductions work" dropdown, and Edit details (or Add details) off the Salary page
+ * "Deductions" dropdown (#164), and Edit details (or Add details) off the Salary page
  * (#121); below that, the same link and a Menu button opening a drawer with the same pages, the
  * language link and the display choices (#122).
  */
@@ -84,28 +84,50 @@ export const NAV = {
 	menu: "Menu",
 	salary: "Salary",
 	map: "Your map",
+	articles: "Articles",
 	about: "About",
-	/** The dropdown's button, which also names its list, and the drawer's heading over the same pages. */
-	deductions: "How deductions work",
+	/**
+	 * The laptop header's second dropdown button, over the secondary pages, Articles and About
+	 * (#142, #166): short, as the header is one row.
+	 */
+	more: "More",
+	/**
+	 * The laptop header's dropdown button, which also names its list: short, so the header stays one
+	 * row with another dropdown beside it (#164).
+	 */
+	deductions: "Deductions",
+	/** The drawer's heading over the same pages, with room for the longer wording (#164). */
+	deductionsHeading: "How deductions work",
 	/**
 	 * One line under each page's name: what it shows or explains. The main pages' lines are under
-	 * their names in the drawer; the deduction pages' in the dropdown.
+	 * their names in the drawer; the deduction pages', Articles' and About's in the dropdowns.
 	 */
 	lines: {
 		salary: "Your take-home pay, line by line",
 		map: "Your EPF savings by 60",
+		articles: "What's changing, and how it affects your numbers",
 		about: "How Petawang works things out",
 		epf: "Retirement savings: your share and your employer's",
 		socso: "Cover for injury at work and for disability",
 		eis: "Cover if you lose your job",
 		pcb: "Income tax taken from each month's pay",
-	} satisfies Record<"salary" | "map" | "about" | SchemeId, string>,
+	} satisfies Record<
+		"salary" | "map" | "articles" | "about" | SchemeId,
+		string
+	>,
 	/** The drawer's heading over the language link (#109), in a build with the Malay pages. */
 	language: "Language",
 	/** Read after the current page's name in the dropdown: "EPF (this page)". */
 	thisPage: "(this page)",
 	/** Read after the dropdown's button while the page shown is one of its pages. */
 	hasThisPage: "This page is in this list",
+	/**
+	 * Read after a page's name in the dropdown when the page shown is in its section but isn't
+	 * that page: "Articles (this section)" on an article (#167, PM166-1).
+	 */
+	thisSection: "(this section)",
+	/** Read after the dropdown's button while the page shown is in one of its pages' sections. */
+	hasThisSection: "This page's section is in this list",
 	/**
 	 * Off the Salary page, once complete details are saved on this device: goes to Salary with the
 	 * details form open. Salary's own button's words.

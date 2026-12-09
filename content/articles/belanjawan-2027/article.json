@@ -1,0 +1,21 @@
+{
+	"published": "2026-12-09",
+	"tags": ["not-in-effect-yet", "budget-2027", "income-tax", "minimum-wage"],
+	"authors": ["atif", "claude"],
+	"sources": [
+		{
+			"publisher": {
+				"en": "Ministry of Finance Malaysia",
+				"ms": "Kementerian Kewangan Malaysia"
+			},
+			"title": {
+				"en": "Budget 2027 infographics",
+				"ms": "Infografik Belanjawan 2027"
+			},
+			"href": "https://belanjawan.mof.gov.my/ms/2027/infografik",
+			"checked": "2026-12-09"
+		}
+	],
+	"checkAgainBy": "2027-01-05",
+	"related": ["salary", "pcb", "epf"]
+}

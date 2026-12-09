@@ -160,6 +160,11 @@ describe("the education pages in Malay (#111)", () => {
 			"Dicadangkan dalam Belanjawan 2027, belum menjadi undang-\u2060undang",
 		);
 		expect(main).toContain("Tidak digunakan dalam angka Petawang.");
+		// The note ends with its one link, to the Malay article (#169).
+		const link = screen.getByRole("link", {
+			name: "Apa yang berubah dalam Belanjawan 2027",
+		});
+		expect(link.getAttribute("href")).toBe("/ms/articles/belanjawan-2027");
 	});
 
 	it("changes the year's sentences in Malay", async () => {

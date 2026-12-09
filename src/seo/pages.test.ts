@@ -145,6 +145,18 @@ describe("the wording checks themselves", () => {
 		).toBe(true);
 		expect(unlawfulYear("2027 rates are not lawful.")).toBe(true);
 	});
+
+	it("allow the PCB note's link to the Budget 2027 article, and nothing beside it (#169)", () => {
+		expect(
+			unlawfulYear(
+				"Proposed in Budget 2027, not yet law Budget 2027 would raise the relief. Not used in Petawang's figures. What Budget 2027 changes",
+			),
+		).toBe(false);
+		expect(unlawfulYear("What Budget 2027 changes. Using 2027 rules.")).toBe(
+			true,
+		);
+		expect(unlawfulYear("What Budget 2027 changed")).toBe(true);
+	});
 });
 
 describe("the year", () => {
@@ -518,6 +530,15 @@ describe("the titles the client sets (titles.ts, CR11-5)", () => {
 				expect(titleFor(entry.path, entry.path), entry.id).toBe(entry.title);
 		const notFound = PAGES.find((e) => e.id === "not-found");
 		expect(titleFor("/no-such-page", "__root__")).toBe(notFound?.title);
+	});
+
+	it("leave the title to a page with a parameter, which sets its own (#165)", () => {
+		expect(
+			titleFor("/articles/belanjawan-2027", "/articles/$slug"),
+		).toBeUndefined();
+		// An address under it that no route matches in full is still not found.
+		const notFound = PAGES.find((e) => e.id === "not-found");
+		expect(titleFor("/articles/a/b", "__root__")).toBe(notFound?.title);
 	});
 
 	it("cover exactly the registry's pages, so a new page can't be left without one", () => {

@@ -44,6 +44,65 @@ for (const id of ["epf", "socso", "eis", "pcb"])
 		expect(offsite).toEqual([]);
 	});
 
+// The PCB page's Budget 2027 note ends with one link, to the article in the page's language
+// (#162, #169). It navigates in the app. Salary, EPF, SOCSO, EIS and Your map link to no article
+// from their own content.
+for (const [path, label, to, h1] of [
+	[
+		"/pcb",
+		"What Budget 2027 changes",
+		"/articles/belanjawan-2027",
+		"What Budget 2027 means for your Petawang numbers",
+	],
+	[
+		"/ms/pcb",
+		"Apa yang berubah dalam Belanjawan 2027",
+		"/ms/articles/belanjawan-2027",
+		"Belanjawan 2027: Apa yang berubah dalam kiraan gaji anda",
+	],
+] as const)
+	test(`${path}: the Budget 2027 note ends with its link to the article`, async ({
+		page,
+	}) => {
+		const offsite = forbidOffsite(page);
+		await page.goto(path);
+		const note = page
+			.locator("div", { has: page.getByText(/not yet law|belum menjadi/) })
+			.filter({ has: page.getByRole("link") })
+			.last();
+		await expect(note.getByRole("link")).toHaveCount(1);
+		const link = note.getByRole("link", { name: label, exact: true });
+		await expect(link).toHaveAttribute("href", to);
+		await page.evaluate(() => {
+			(window as unknown as { stayed: boolean }).stayed = true;
+		});
+		await link.click();
+		await expect(page).toHaveURL(new RegExp(`${to}$`));
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
+		expect(
+			await page.evaluate(
+				() => (window as unknown as { stayed?: boolean }).stayed,
+			),
+		).toBe(true);
+		expect(offsite).toEqual([]);
+	});
+
+test("Salary, EPF, SOCSO, EIS and Your map link to no article (#162)", async ({
+	page,
+}) => {
+	for (const path of ["salary", "epf", "socso", "eis", "map"].flatMap((id) => [
+		`/${id}`,
+		`/ms/${id}`,
+	])) {
+		await page.goto(path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await expect(page.locator("main"), path).toHaveCount(1);
+		await expect(page.locator('main a[href*="/articles"]'), path).toHaveCount(
+			0,
+		);
+	}
+});
+
 test("from the Salary screen's footer to each page and back, the title follows", async ({
 	page,
 }) => {

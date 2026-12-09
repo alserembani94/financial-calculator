@@ -7,6 +7,8 @@
 import { createElement } from "react";
 import * as aboutEn from "#/about/wording";
 import * as aboutMs from "#/about/wording.ms";
+import * as articlesEn from "#/articles/wording";
+import * as articlesMs from "#/articles/wording.ms";
 import {
 	breakdown,
 	DEFAULT_OPTIONS,
@@ -40,6 +42,7 @@ export const MODULES = {
 	education: [educationEn, educationMs],
 	about: [aboutEn, aboutMs],
 	map: [mapEn, mapMs],
+	articles: [articlesEn, articlesMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -99,6 +102,20 @@ const TIER_AMOUNTS = {
 };
 
 export const SAMPLES: Record<string, Record<string, unknown[]>> = {
+	// The articles' words (#166): one author, then two people and a co-author.
+	"articles.ARTICLE.byline": {
+		alone: [[link("Atif")], []],
+		withAi: [
+			[link("Atif"), link("Aisyah"), link("Ben")],
+			[link("Claude (AI)")],
+		],
+	},
+	"articles.ARTICLE.ai": { claude: ["Claude"] },
+	"articles.ARTICLE.published": { day: ["9 December 2026"] },
+	"articles.ARTICLE.updated": { day: ["2 January 2027"] },
+	"articles.ARTICLE.source": {
+		mof: ["MOF", link("Budget 2027 infographics"), "9 December 2026"],
+	},
 	"site.FOOTER.line": {
 		four: [[link("a"), link("b"), link("c"), link("d")]],
 		two: [[link("a"), link("b")]],

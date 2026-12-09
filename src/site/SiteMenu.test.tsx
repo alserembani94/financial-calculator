@@ -36,8 +36,9 @@ async function visit(path: string) {
 	return { router, ...view };
 }
 
+// The site's header is the first banner: happy-dom counts an article's own `<header>` too.
 const menuButton = () =>
-	within(screen.getByRole("banner")).getByRole("button", {
+	within(screen.getAllByRole("banner")[0]).getByRole("button", {
 		name: W.NAV.menu,
 	});
 const drawer = () => screen.getByRole("dialog", { name: W.NAV.menu });
@@ -55,6 +56,7 @@ async function openMenu() {
 const MARKED = [
 	["/salary", NAV.salary],
 	["/map", NAV.map],
+	["/articles", NAV.articles],
 	["/about", NAV.about],
 	["/epf", "EPF"],
 	["/socso", "SOCSO"],
@@ -118,25 +120,39 @@ describe("the drawer", () => {
 			await openMenu();
 			const links = within(pages()).getAllByRole("link");
 			expect(links.map((a) => a.getAttribute("href"))).toEqual(
-				["/salary", "/map", "/about", "/epf", "/socso", "/eis", "/pcb"].map(
-					(p) => `${prefix}${p}`,
-				),
+				[
+					"/salary",
+					"/map",
+					"/articles",
+					"/about",
+					"/epf",
+					"/socso",
+					"/eis",
+					"/pcb",
+				].map((p) => `${prefix}${p}`),
 			);
-			expect(links.slice(0, 3).map((a) => a.textContent)).toEqual([
+			// Articles is a tile before About, with its line (#166).
+			expect(links.slice(0, 4).map((a) => a.textContent)).toEqual([
 				`${W.NAV.salary}${W.NAV.lines.salary}`,
 				`${W.NAV.map}${W.NAV.lines.map}`,
+				`${W.NAV.articles}${W.NAV.lines.articles}`,
 				`${W.NAV.about}${W.NAV.lines.about}`,
 			]);
-			expect(links.slice(3).map((a) => a.textContent)).toEqual(
+			expect(links.slice(4).map((a) => a.textContent)).toEqual(
 				Object.values(W.FOOTER.links),
 			);
-			// The smaller group is a list named by its heading.
+			// The smaller group is a list named by its heading, which keeps the longer words the
+			// laptop dropdown's button no longer has (#164).
+			expect(W.NAV.deductionsHeading).toBe(
+				lang === "en" ? "How deductions work" : "Cara potongan dikira",
+			);
+			expect(W.NAV.deductionsHeading).not.toBe(W.NAV.deductions);
 			const group = within(pages()).getByRole("list", {
-				name: W.NAV.deductions,
+				name: W.NAV.deductionsHeading,
 			});
 			expect(within(group).getAllByRole("link")).toHaveLength(4);
 			expect(
-				within(pages()).getByRole("heading", { name: W.NAV.deductions }),
+				within(pages()).getByRole("heading", { name: W.NAV.deductionsHeading }),
 			).toBeInTheDocument();
 		});
 
@@ -149,6 +165,7 @@ describe("the drawer", () => {
 		expect(icons).toEqual([
 			"lucide-calculator",
 			"lucide-map",
+			"lucide-newspaper",
 			"lucide-info",
 			"lucide-shield-check",
 			"lucide-heart-pulse",
@@ -169,6 +186,23 @@ describe("the drawer", () => {
 			).toEqual(marked === null ? [] : [true]);
 			if (marked !== null)
 				expect(current[0].className).toMatch(/bg-interactive-subtle/);
+		});
+
+	// An article is in Articles, but isn't the list its tile leads to (#167, PM166-1).
+	for (const prefix of ["", "/ms"])
+		it(`${prefix}/articles/belanjawan-2027: marks Articles as this page's section, not as the page shown`, async () => {
+			await visit(`${prefix}/articles/belanjawan-2027`);
+			await openMenu();
+			const links = within(pages()).getAllByRole("link");
+			expect(
+				links.filter((a) => a.getAttribute("aria-current") === "page"),
+			).toEqual([]);
+			const marked = links.filter((a) => a.hasAttribute("aria-current"));
+			expect(marked.map((a) => a.getAttribute("href"))).toEqual([
+				`${prefix}/articles`,
+			]);
+			expect(marked[0]).toHaveAttribute("aria-current", "true");
+			expect(marked[0].className).toMatch(/bg-interactive-subtle/);
 		});
 
 	it("has the language link under its heading, to the other language's page, as a whole page load", async () => {

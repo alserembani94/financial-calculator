@@ -1,6 +1,5 @@
 import {
 	Calculator,
-	Info,
 	type LucideIcon,
 	Map as MapIcon,
 	Menu,
@@ -20,14 +19,25 @@ import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { SCHEMES } from "#/seo/pages";
 import { MenuLanguage } from "./LanguageSwitch";
 import { usePageHref, useWords } from "./page-language";
-import { SCHEME_ICONS, type SitePage, sitePath } from "./site-pages";
+import {
+	SCHEME_ICONS,
+	SECONDARY_PAGES,
+	type SitePage,
+	sitePath,
+} from "./site-pages";
 import { SITE_WORDS } from "./words";
 
-/** The main pages, as tiles at the top of the drawer, each with its icon (#119 E). */
-const MAIN_PAGES: { page: "salary" | "map" | "about"; icon: LucideIcon }[] = [
+/**
+ * The pages as tiles at the top of the drawer, each with its icon (#119 E): the main ones, then
+ * the secondary ones the header has under More, Articles before About (#166).
+ */
+const MAIN_PAGES: readonly {
+	page: "salary" | "map" | "articles" | "about";
+	icon: LucideIcon;
+}[] = [
 	{ page: "salary", icon: Calculator },
 	{ page: "map", icon: MapIcon },
-	{ page: "about", icon: Info },
+	...SECONDARY_PAGES,
 ];
 
 const tile = /* @__PURE__ */ tv({
@@ -60,13 +70,27 @@ const subpage = /* @__PURE__ */ tv({
 	},
 });
 
+/**
+ * How a page's link in the drawer is marked: "page" when it's the page shown, "true" when the
+ * page shown is in its section (an article, under Articles, #167), otherwise not at all.
+ */
+function marked(
+	page: SitePage,
+	current: SitePage | undefined,
+	section: SitePage | undefined,
+): "page" | "true" | undefined {
+	if (page === current) return "page";
+	return page === section ? "true" : undefined;
+}
+
 /** The smaller "How deductions work" group's heading: sentence case, as brand.md has every heading. */
 const groupHeading = "text-small font-semibold text-content-secondary";
 
 /**
  * The header's Menu below laptop width (#122, #119 E): an icon-only button, named "Menu", that
  * opens the `Drawer` from the right. In it:
- * - the main pages (Salary, Your map, About) as tiles, each with one line, the page shown marked;
+ * - the pages (Salary, Your map, Articles, About) as tiles, each with one line, the page shown
+ *   marked;
  * - a smaller "How deductions work" group: EPF, SOCSO, EIS and PCB, with the laptop dropdown's icons;
  * - the language link (#109), only in a build with the Malay pages (`MenuLanguage`);
  * - the compact appearance and motion choices, which apply at once and persist as Change display's
@@ -79,10 +103,17 @@ const groupHeading = "text-small font-semibold text-content-secondary";
  */
 export function SiteMenu({
 	current,
+	section,
 	className,
 }: {
 	/** The page shown, marked in the drawer; none on the not-found page. */
 	current?: SitePage;
+	/**
+	 * The section the page shown is in, when the page itself isn't in the drawer: an article is in
+	 * Articles (#167). Marked as the current page is, but as `aria-current="true"`, not "page",
+	 * since its link leads to another page.
+	 */
+	section?: SitePage;
 	/** Adds to the button's styles: `lg:hidden` in the header. */
 	className?: string;
 }) {
@@ -115,14 +146,14 @@ export function SiteMenu({
 						<nav aria-label={NAV.name} className="flex flex-col gap-6">
 							<ul className="flex flex-col gap-2">
 								{MAIN_PAGES.map(({ page, icon }) => {
-									const isCurrent = current === page;
+									const mark = marked(page, current, section);
 									return (
 										<li key={page}>
 											<RACLink
 												href={href(sitePath(page))}
-												aria-current={isCurrent ? "page" : undefined}
+												aria-current={mark}
 												onPress={close}
-												className={tile({ isCurrent })}
+												className={tile({ isCurrent: mark !== undefined })}
 											>
 												<Icon icon={icon} className="mt-0.5" />
 												<span className="flex flex-col">
@@ -140,7 +171,7 @@ export function SiteMenu({
 							</ul>
 							<div className="flex flex-col gap-1">
 								<h3 id={deductionsId} className={groupHeading}>
-									{NAV.deductions}
+									{NAV.deductionsHeading}
 								</h3>
 								{/* Two columns, as in the prototype; one when 8rem each doesn't fit, as with 200% text,
 						    where "SOCSO" alone is wider than half the drawer. */}
@@ -149,14 +180,14 @@ export function SiteMenu({
 									className="flex flex-wrap gap-x-2"
 								>
 									{SCHEMES.map((scheme) => {
-										const isCurrent = current === scheme;
+										const mark = marked(scheme, current, section);
 										return (
 											<li key={scheme} className="grow basis-32">
 												<RACLink
 													href={href(sitePath(scheme))}
-													aria-current={isCurrent ? "page" : undefined}
+													aria-current={mark}
 													onPress={close}
-													className={subpage({ isCurrent })}
+													className={subpage({ isCurrent: mark !== undefined })}
 												>
 													<Icon
 														icon={SCHEME_ICONS[scheme]}

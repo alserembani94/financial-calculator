@@ -1,7 +1,15 @@
 import { Check, ChevronDown, type LucideIcon } from "lucide-react";
 import {
+	type ContextType,
+	createContext,
+	type Dispatch,
 	type KeyboardEvent,
+	type PointerEvent,
 	type ReactNode,
+	type SetStateAction,
+	useCallback,
+	useContext,
+	useEffect,
 	useId,
 	useRef,
 	useState,
@@ -9,7 +17,9 @@ import {
 import {
 	Menu,
 	MenuItem,
+	MenuStateContext,
 	MenuTrigger,
+	type PressEvent,
 	Button as RACButton,
 	Link as RACLink,
 	Text,
@@ -36,6 +46,22 @@ const navLink = /* @__PURE__ */ tv({
 });
 
 const navList = /* @__PURE__ */ tv({ base: "flex items-center gap-1" });
+
+/**
+ * A `NavMenu`'s list (#164): its width; a fade and an 8px slide down in over `--motion-dropdown`,
+ * and a fade and a lift out over `--motion-dropdown-exit`, the movement only with full motion; and
+ * a hoverable area, an invisible `::before` under the panel's content, over the 8px gap above it
+ * and 16px round its other sides, so a mouse on its way to a page doesn't close it.
+ */
+const dropdown = /* @__PURE__ */ tv({
+	base: [
+		"w-88 max-w-full",
+		"transition duration-(--motion-dropdown) ease-standard",
+		"data-exiting:duration-(--motion-dropdown-exit) data-exiting:ease-exit",
+		"motion-safe:data-entering:-translate-y-2 motion-safe:data-exiting:-translate-y-2",
+		"before:absolute before:-inset-x-4 before:-top-2 before:-bottom-4 before:-z-10",
+	],
+});
 
 const menuEntry = /* @__PURE__ */ tv({
 	base: [
@@ -71,6 +97,9 @@ export interface SiteNavProps {
  * put actions in it (a `Button` sits beside it, not in it), and don't nest a `NavMenu` in a
  * `NavMenu`: one level of subpages only. On a narrow screen the same pages go in a `Drawer`.
  *
+ * Its `NavMenu`s share one open list: opening one closes another, and with one open the mouse
+ * opens the next at once (#164). Their lists are rendered at the landmark's end.
+ *
  * **Default variant:** there's one: a row of small semibold links.
  *
  * **Good:**
@@ -95,12 +124,35 @@ export function SiteNav({
 	children,
 	className,
 }: SiteNavProps) {
+	const openGroup = useState<OpenGroup>(null);
+	const [lists, setLists] = useState<HTMLDivElement | null>(null);
 	return (
 		<nav aria-label={ariaLabel} className={className}>
-			<ul className={navList()}>{children}</ul>
+			<OpenGroupContext value={openGroup}>
+				<ListsContext value={lists}>
+					<ul className={navList()}>{children}</ul>
+				</ListsContext>
+			</OpenGroupContext>
+			{/* Where the open group's list is rendered: in the landmark, after every item, so Tab
+			    from a button moves on to the next item, not into a list the mouse opened. */}
+			<div ref={setLists} />
 		</nav>
 	);
 }
+
+/** The element a `SiteNav`'s `NavMenu`s render their lists into; outside one, the page's end. */
+const ListsContext = createContext<HTMLDivElement | null>(null);
+
+/** The `NavMenu` now open in a `SiteNav`, by its id, and whether only the mouse holds it open. */
+type OpenGroup = { id: string; byHover: boolean } | null;
+
+/**
+ * The open group, shared by a `SiteNav`'s `NavMenu`s: one opening closes another, and with one
+ * open the mouse opens the next at once (#164). A `NavMenu` outside a `SiteNav` keeps its own.
+ */
+const OpenGroupContext = createContext<
+	[OpenGroup, Dispatch<SetStateAction<OpenGroup>>] | null
+>(null);
 
 /** A page in Petawang: a path from the site's root, such as "/salary". Never another site. */
 export type SitePath = `/${string}`;
@@ -162,7 +214,7 @@ export interface NavMenuEntry {
 }
 
 export interface NavMenuProps {
-	/** The group's name, on its trigger, which also names the menu: "How deductions work". */
+	/** The group's name, on its trigger, which also names the menu: "Deductions". Keep it short: the header is one row. */
 	label: string;
 	/** The subpages, in order. */
 	items: readonly NavMenuEntry[];
@@ -181,16 +233,63 @@ export interface NavMenuProps {
 	hasCurrentLabel: string;
 }
 
+/** How long a mouse rests on a closed group's button before its list opens (#164). */
+const HOVER_OPEN_MS = 100;
+/** How long after the mouse leaves the button and the list's hoverable area the list closes. */
+const HOVER_CLOSE_MS = 300;
+
+/**
+ * Hover opens a group only for a mouse, on a device whose main pointer is fine and can hover: a
+ * touch laptop's finger or a tablet's pen taps, as a phone does (#164).
+ */
+function canHoverOpen(pointerType: string): boolean {
+	return (
+		pointerType === "mouse" &&
+		typeof window.matchMedia === "function" &&
+		window.matchMedia("(hover: hover) and (pointer: fine)").matches
+	);
+}
+
+/** React Aria's state for an open menu: its selection manager says which item has focus. */
+type MenuState = NonNullable<ContextType<typeof MenuStateContext>>;
+
+/**
+ * Hands the open menu's state to its `NavMenu`, which keeps the pointer from pulling focus into a
+ * list the mouse opened. Rendered inside the first item, where React Aria provides the state.
+ */
+function ShareMenuState({ onState }: { onState: (state: MenuState) => void }) {
+	const state = useContext(MenuStateContext);
+	useEffect(() => {
+		if (state) onState(state);
+	}, [state, onState]);
+	return null;
+}
+
 /**
  * A group of subpages in `SiteNav`: a button that opens a dropdown (a React Aria `Menu` of links)
  * listing them, each with an optional icon and one line (the item's name is the page's name; the
- * line is its description). Arrow keys move between them, Enter
- * follows one, typing a name's first letters jumps to it, and Escape or a click outside closes
- * the list and returns focus to the button. Tab and Shift+Tab close it and move on from the
- * button. While it's open the rest of the page is inert, as with any modal popover.
+ * line is its description).
+ *
+ * - **Keyboard and screen readers** (the menu button pattern): focus on the button doesn't open
+ *   it; Enter, Space or Down opens it on the first page and Up on the last. Arrow keys move, Enter
+ *   follows one, typing a name's first letters jumps to it, Escape closes it and returns focus to
+ *   the button, and Tab and Shift+Tab close it and move on from the button.
+ * - **Mouse** (#164), only on a device whose pointer is fine and can hover: resting on the button
+ *   opens the list after 100ms, or at once when another group in the same `SiteNav` is open. It
+ *   closes 300ms after the mouse leaves the button and the list's hoverable area (the 8px gap and
+ *   16px round the panel), so a diagonal path to a page keeps it open. A click on the button keeps
+ *   a hovered list open; a second click, a click outside or Escape closes it. Hover never moves
+ *   focus: not on opening, and not when the mouse rests on a page in the list.
+ * - **Touch**: a tap on the button opens and closes it; hover does nothing.
+ *
+ * The list is non-modal: while it's open the rest of the page stays usable, so the next group can
+ * be hovered. It fades in and slides down 8px over `--motion-dropdown`, and fades out and lifts
+ * away over `--motion-dropdown-exit` with `ease-exit`; with less motion (device or in-app) it only
+ * fades.
  *
  * **Use it** for pages that belong together and are secondary to the main ones, such as the
- * explanations of each deduction. **Don't use it** for one page (use `NavItem`), for actions, or
+ * explanations of each deduction, or a short group of secondary pages under "More" (Articles and
+ * About, #166), each with its line. **Don't use it** for one page (use `NavItem`), for actions, or
  * for more than about six subpages.
  *
  * **Good:**
@@ -198,15 +297,22 @@ export interface NavMenuProps {
  * <NavMenu label={NAV.deductions} currentLabel={NAV.thisPage} currentId={page}
  *   hasCurrentLabel={NAV.hasThisPage}
  *   items={[{ id: "epf", href: "/epf", label: "EPF", description: NAV.epfLine, icon: PiggyBank }]} />
+ * <NavMenu label={NAV.more} currentLabel={NAV.thisPage} currentId={page}
+ *   hasCurrentLabel={NAV.hasThisPage}
+ *   items={[articles, about]} />  // a short group of secondary pages, each with its line
  * ```
  *
- * **Bad:** `<NavMenu label="More" items={[...everyPage]} />`: a list of everything hides the pages.
+ * **Bad:** `<NavMenu label="More" items={[...everyPage]} />`: a long list of everything, main
+ * pages included, hides the pages. "More" is fine for a short group of secondary pages; it is not
+ * a place for whatever didn't fit.
  *
  * **States:**
  * - **Current** (a subpage's `id` is `currentId`): the trigger is sea-teal and underlined, and has
  *   `hasCurrentLabel` as its description; in the list the subpage has a sea-teal tint and a tick,
  *   and `currentLabel` after its name.
- * - **Open** (`aria-expanded`): the chevron turns over (it only swaps, with less motion).
+ * - **Open** (`aria-expanded`): the chevron turns over (it only swaps, with less motion), however
+ *   it was opened.
+ * - **Entering and exiting** (`data-entering`, `data-exiting`): the fade and slide above.
  * - **Hovered**, **focused** (`data-hovered`, `data-focused`): a neutral fill; keyboard focus also
  *   draws a 2px ring, on the trigger outside it and on an item inside it.
  */
@@ -218,35 +324,172 @@ export function NavMenu({
 	hasCurrentLabel,
 }: NavMenuProps) {
 	const hasCurrent = items.some((entry) => entry.id === currentId);
-	const noteId = useId();
+	const id = useId();
+	const noteId = `${id}-note`;
 	const triggerRef = useRef<HTMLButtonElement>(null);
-	const [isOpen, setOpen] = useState(false);
+	// The list is rendered at the navigation's end: in its landmark, as a non-modal popover's
+	// content must be, and after every item in the tab order.
+	const lists = useContext(ListsContext);
+	const popoverRef = useRef<HTMLElement>(null);
+	const openTimer = useRef<number | undefined>(undefined);
+	const closeTimer = useRef<number | undefined>(undefined);
+	const menuState = useRef<MenuState | null>(null);
+	// The open group is shared by the groups of one `SiteNav`, so one opening closes the other.
+	const group = useContext(OpenGroupContext);
+	const ownGroup = useState<OpenGroup>(null);
+	const [open, setOpen] = group ?? ownGroup;
+	const isOpen = open?.id === id;
+	const isHoverOpen = isOpen && open.byHover;
+	const isOtherOpen = open !== null && !isOpen;
+
+	const stopTimers = () => {
+		window.clearTimeout(openTimer.current);
+		window.clearTimeout(closeTimer.current);
+	};
+	useEffect(
+		() => () => {
+			window.clearTimeout(openTimer.current);
+			window.clearTimeout(closeTimer.current);
+		},
+		[],
+	);
+	const close = useCallback(
+		() => setOpen((now) => (now?.id === id ? null : now)),
+		[setOpen, id],
+	);
+	const onState = useCallback((state: MenuState) => {
+		menuState.current = state;
+	}, []);
+	/** Whether focus is in the open list (opened from the keyboard or with a click). */
+	const hasFocusInList = () =>
+		popoverRef.current?.contains(document.activeElement) ?? false;
+
+	const onPointerEnter = (e: PointerEvent) => {
+		if (!canHoverOpen(e.pointerType)) return;
+		window.clearTimeout(closeTimer.current);
+		if (isOpen) return;
+		window.clearTimeout(openTimer.current);
+		const show = () => setOpen({ id, byHover: true });
+		if (isOtherOpen) show();
+		else openTimer.current = window.setTimeout(show, HOVER_OPEN_MS);
+	};
+	const onPointerLeave = (e: PointerEvent) => {
+		if (!canHoverOpen(e.pointerType)) return;
+		window.clearTimeout(openTimer.current);
+		if (!isHoverOpen) return;
+		closeTimer.current = window.setTimeout(
+			() => setOpen((now) => (now?.id === id && now.byHover ? null : now)),
+			HOVER_CLOSE_MS,
+		);
+	};
+	/**
+	 * A mouse click on the button: React Aria opens a closed list (on the press's start, as a native
+	 * menu does). A hovered list is kept open; a list kept open or opened by a click closes.
+	 */
+	const onPressStart = (e: PressEvent) => {
+		if (e.pointerType === "touch" || e.pointerType === "keyboard") return;
+		stopTimers();
+		if (isHoverOpen && e.pointerType === "mouse")
+			setOpen({ id, byHover: false });
+		else if (isOpen) close();
+	};
+	const onOpenChange = (next: boolean) => {
+		stopTimers();
+		if (next) setOpen({ id, byHover: false });
+		else close();
+	};
+	/**
+	 * Enter, Space, Down or Up on the button while the mouse holds the list open (or a click kept it): as if it were
+	 * closed, focus goes to the first page (the last, for Up) and the list stays open. React Aria
+	 * would close it (its keys toggle the list); its default is prevented, which tells React Aria
+	 * the key is handled, and React Aria's own selection manager moves the focus.
+	 */
+	const enterFromButton = (e: KeyboardEvent<HTMLLIElement>) => {
+		if (!isOpen || e.target !== triggerRef.current) return;
+		// Tab and Shift+Tab on the button close a list the mouse opened and move on, as they do from
+		// a list the keyboard opened.
+		if (e.key === "Tab") {
+			stopTimers();
+			close();
+			return;
+		}
+		const first = e.key === "Enter" || e.key === " " || e.key === "ArrowDown";
+		if (!first && e.key !== "ArrowUp") return;
+		e.preventDefault();
+		stopTimers();
+		setOpen({ id, byHover: false });
+		const key = first ? items[0]?.id : items.at(-1)?.id;
+		const manager = menuState.current?.selectionManager;
+		if (manager && key !== undefined) {
+			manager.setFocused(true);
+			manager.setFocusedKey(key);
+		}
+	};
+	/**
+	 * The mouse resting on a page in a list it opened: React Aria's menu moves focus to the page
+	 * under the pointer; while focus is outside the list, that's undone before focus moves, so
+	 * hover never moves focus (#164). With focus in the list, it follows the pointer as before.
+	 */
+	const keepFocusOnHover = () => {
+		if (!hasFocusInList())
+			menuState.current?.selectionManager.setFocused(false);
+	};
+
+	// The list is non-modal, so React Aria doesn't close it on a click outside or on Escape while
+	// focus is elsewhere: these do, while it's open. A click on its button is the button's own.
+	useEffect(() => {
+		if (!isOpen) return;
+		const onPointerDown = (e: globalThis.PointerEvent) => {
+			const target = e.target;
+			if (!(target instanceof Node)) return;
+			if (triggerRef.current?.contains(target)) return;
+			if (popoverRef.current?.contains(target)) return;
+			close();
+		};
+		const onKeyDown = (e: globalThis.KeyboardEvent) => {
+			// In the list, React Aria's own Escape closes it and returns focus to the button.
+			if (e.key !== "Escape") return;
+			if (popoverRef.current?.contains(document.activeElement)) return;
+			close();
+		};
+		document.addEventListener("pointerdown", onPointerDown, true);
+		document.addEventListener("keydown", onKeyDown);
+		return () => {
+			document.removeEventListener("pointerdown", onPointerDown, true);
+			document.removeEventListener("keydown", onKeyDown);
+		};
+	}, [isOpen, close]);
+
 	/**
 	 * Tab and Shift+Tab in the open list close it and move on from its trigger, to the next stop or
 	 * the one before, as the menu button pattern has it (WAI-ARIA APG; QA121-1, RE121-1). Caught on
 	 * the way down, before React Aria's handlers, which would keep focus in the list. The list
-	 * closes at once (`flushSync`), so the page is no longer inert, and focus goes to the trigger;
-	 * the key's default isn't prevented, so the browser's Tab then moves on from there.
+	 * closes at once (`flushSync`) and focus goes to the trigger; the key's default isn't
+	 * prevented, so the browser's Tab then moves on from there.
 	 */
 	const leaveOnTab = (e: KeyboardEvent<HTMLDivElement>) => {
 		if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
 		e.stopPropagation();
-		flushSync(() => setOpen(false));
+		stopTimers();
+		flushSync(() => close());
 		triggerRef.current?.focus();
 	};
 	return (
-		<li>
+		<li onKeyDownCapture={enterFromButton}>
 			{/* Hidden, yet still the trigger's description: `aria-describedby` reads hidden text. */}
 			{hasCurrent ? (
 				<span id={noteId} hidden>
 					{hasCurrentLabel}
 				</span>
 			) : null}
-			<MenuTrigger isOpen={isOpen} onOpenChange={setOpen}>
+			<MenuTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
 				<RACButton
 					ref={triggerRef}
 					data-current={hasCurrent || undefined}
 					aria-describedby={hasCurrent ? noteId : undefined}
+					onPointerEnter={onPointerEnter}
+					onPointerLeave={onPointerLeave}
+					onPressStart={onPressStart}
 					className={navLink({ isCurrent: hasCurrent, class: "group" })}
 				>
 					{label}
@@ -256,11 +499,23 @@ export function NavMenu({
 						className="size-4 shrink-0 group-aria-expanded:rotate-180 motion-safe:transition-transform motion-safe:duration-(--motion-hover) motion-safe:ease-standard"
 					/>
 				</RACButton>
-				<Popover placement="bottom start" className="w-88 max-w-full">
+				<Popover
+					ref={popoverRef}
+					placement="bottom start"
+					isNonModal
+					UNSTABLE_portalContainer={lists ?? undefined}
+					onPointerEnter={onPointerEnter}
+					onPointerLeave={onPointerLeave}
+					className={dropdown()}
+				>
 					{/* Only listens for Tab, which the list's own handlers would otherwise keep. */}
 					<div onKeyDownCapture={leaveOnTab}>
-						<Menu className="flex flex-col p-2 outline-none">
-							{items.map((entry) => {
+						<Menu
+							// Opened by the mouse, focus stays where it was.
+							autoFocus={isHoverOpen ? false : undefined}
+							className="flex flex-col p-2 outline-none"
+						>
+							{items.map((entry, i) => {
 								const isCurrent = entry.id === currentId;
 								return (
 									<MenuItem
@@ -269,8 +524,10 @@ export function NavMenu({
 										href={entry.href}
 										textValue={entry.label}
 										data-current={isCurrent || undefined}
+										onHoverStart={keepFocusOnHover}
 										className={menuEntry({ isCurrent })}
 									>
+										{i === 0 ? <ShareMenuState onState={onState} /> : null}
 										{entry.icon ? (
 											<Icon
 												icon={entry.icon}

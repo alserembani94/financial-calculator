@@ -729,7 +729,9 @@ describe("/llms.txt", () => {
 		expect(links.map((m) => m[2])).toEqual([
 			`${ORIGIN}/salary`,
 			`${ORIGIN}/map`,
-			...["epf", "socso", "eis", "pcb", "about"].map((id) => `${ORIGIN}/${id}`),
+			...["epf", "socso", "eis", "pcb", "articles", "about"].map(
+				(id) => `${ORIGIN}/${id}`,
+			),
 			`${ORIGIN}/rules.json`,
 			`${ORIGIN}/rules.schema.json`,
 		]);
@@ -745,7 +747,14 @@ describe("/llms.txt", () => {
 			"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings. Three dividend scenarios, every assumption shown. Sources: EPF's dividend record, EPF's Retirement Income Adequacy figures and DOSM's consumer price index.",
 		]);
 		// The education pages (#38) and the About page (#39), each with its own title and description.
-		for (const [i, id] of ["epf", "socso", "eis", "pcb", "about"].entries()) {
+		for (const [i, id] of [
+			"epf",
+			"socso",
+			"eis",
+			"pcb",
+			"articles",
+			"about",
+		].entries()) {
 			const entry = PAGES.find((p) => p.id === id) as PageEntry;
 			expect(links[i + 2].slice(1)).toEqual([
 				entry.og.title,
