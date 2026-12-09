@@ -24,7 +24,10 @@ const seed = (page: Page) =>
 		[SALARY_KEY, savedRecord()],
 	);
 
-const header = (page: Page) => page.locator("header");
+// The site's header, by its role: an article's own `<header>` (inside its `<article>`, so not a
+// banner) is in the page's HTML before the app mounts, and a locator for any `header` could measure
+// it as the app replaces it (QA166-1).
+const header = (page: Page) => page.getByRole("banner");
 // Names in the language of the page shown when the locator is made (e2e/words.ts).
 const nav = (page: Page) =>
 	header(page).getByRole("navigation", { name: pageWords(page).NAV.name });
