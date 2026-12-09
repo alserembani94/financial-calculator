@@ -56,13 +56,15 @@ export const WHO: Who | null = {
 			"It isn't backed by a bank, an insurer or any other financial company. It carries no ads and no referral links, and no product pays for anything on it.",
 			"If a figure looks wrong, or a rule has changed, please get in touch.",
 		],
-		// The owner's Malay goes here (#111). Until then /ms/about shows the placeholder notice.
-		ms: [],
+		ms: [
+			"Petawang dibangunkan dan dijaga oleh Atif Aiman.",
+			"Petawang tidak disokong oleh mana-mana bank, syarikat insurans atau syarikat kewangan lain. Tiada iklan, tiada pautan rujukan, dan tiada produk yang membayar untuk apa-apa di sini.",
+			"Jika ada angka yang nampak salah, atau peraturan yang sudah berubah, sila hubungi saya.",
+		],
 	},
 	contact: { text: "admin@atifaiman.dev", href: "mailto:admin@atifaiman.dev" },
 	profile: {
-		// The owner's Malay link words go here (#111).
-		text: { en: "Atif Aiman on GitHub", ms: "" },
+		text: { en: "Atif Aiman on GitHub", ms: "Atif Aiman di GitHub" },
 		href: "https://github.com/alserembani94",
 	},
 	publisher: { type: "Person", name: "Atif Aiman" },
