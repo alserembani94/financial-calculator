@@ -20,8 +20,9 @@ import { rulesFile } from "#/seo/rules-file";
 import { titleFor } from "#/seo/titles";
 import { avoidedWords, unlawfulYear } from "#/seo/wording-check";
 import { FOOTER } from "#/site/wording";
+import eisData from "../../docs/research/data/eis-2025.json";
 import { employerStep, exampleBands, exampleRows } from "./examples";
-import { bandLabel, PAGE_TEXT, percent, rowLabel } from "./wording";
+import { bandLabel, PAGE_TEXT, percent, rowLabel, WHAT_IT_IS } from "./wording";
 
 // The root route loads the devtools in development, which tests are; they aren't under test.
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -264,6 +265,16 @@ describe("the rates come from the rules module", () => {
 		expect(text(container)).toContain(
 			"You pay none from age 60. Your employer still pays for injury at work.",
 		);
+	});
+
+	it("EIS: names Act 800 by its current title (#147)", async () => {
+		const current = eisData.actDisplayName.find((n) => n.to === null);
+		expect(current?.name).toBe(
+			"Employment Insurance System and Employment Services Act 2017",
+		);
+		expect(WHAT_IT_IS.eis.join(" ")).toContain(current?.name);
+		const { container } = await visit("/eis");
+		expect(text(container)).toContain(current?.name);
 	});
 
 	it("EIS: the shares, ceiling, ages and bands", async () => {
