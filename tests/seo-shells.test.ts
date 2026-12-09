@@ -1073,11 +1073,16 @@ describe("the launch switch (launch-switch.ts, #108)", () => {
 	const root = (path: string) =>
 		readFileSync(join(import.meta.dirname, "..", path), "utf8");
 
-	it("is off until launch, so a production build has no Malay pages", () => {
-		// Turned on by #114. When it is, this line changes with it.
-		expect(MALAY_LAUNCHED).toBe(false);
-		expect(buildHasMalay({})).toBe(false);
-		expect(buildHasMalay({ MALAY_PAGES: "" })).toBe(false);
+	it("is on since launch (#114), so every production build has the Malay pages", () => {
+		expect(MALAY_LAUNCHED).toBe(true);
+		expect(buildHasMalay({})).toBe(true);
+		expect(buildHasMalay({ MALAY_PAGES: "" })).toBe(true);
+	});
+
+	it("before launch, left a production build without the Malay pages unless MALAY_PAGES=on", () => {
+		expect(buildHasMalay({}, false)).toBe(false);
+		expect(buildHasMalay({ MALAY_PAGES: "" }, false)).toBe(false);
+		expect(buildHasMalay({ MALAY_PAGES: "on" }, false)).toBe(true);
 	});
 
 	// The host files as each build ships them, read as Cloudflare reads them: the first rule that

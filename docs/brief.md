@@ -40,7 +40,9 @@ Like a knowledgeable friend: warm and plain-spoken, but careful and professional
 
 ## Language
 
-English only for now. Build with internationalisation in mind so Malay and others can be added later: no text in images, no sentences built from fragments. The one exception is the share cards (#33): their text comes from the page registry (`src/seo/pages.ts`), so each language can get its own cards.
+English and Malay on every public page (spec #105, launched with #114). Each page is at `/<slug>` in English and `/ms/<slug>` in Malay, with a switch in the header. Malay is written from the meaning, never translated line by line, in docs/brand.md's Malay voice and with CONTEXT.md's Malay terms. Every new screen ships in both languages together (CLAUDE.md).
+
+Build with internationalisation in mind so other languages can be added later: no text in images, no sentences built from fragments. The one exception is the share cards (#33): their text comes from the page registry (`src/seo/pages.ts`), so each language has its own cards.
 
 ## Accepted risks
 
