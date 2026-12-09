@@ -31,14 +31,23 @@ export function avoidedWords(text: string): string[] {
 }
 
 /**
+ * The one link label allowed to name 2027 away from "not law": the link that ends the PCB page's
+ * "Proposed in Budget 2027, not yet law" note, to the article on Budget 2027 (#162, #169). It
+ * names an article page, which the check exempts, and it sits only inside that note (the
+ * education page's tests). Taken out whole, so any other "2027" beside it is still checked.
+ */
+const ARTICLE_LINKS = /\bWhat Budget 2027 changes\b/g;
+
+/**
  * Whether "2027" appears anywhere but next to "not law" or "not yet law": within 40 characters
  * before or after it, in the same sentence. Each "2027" is checked on its own, so one label can
  * cover a year on each side of it ("Proposed in Budget 2027, not yet law Budget 2027 would…").
  */
 export function unlawfulYear(text: string): boolean {
-	return [...text.matchAll(/2027/g)].some(({ index }) => {
-		const before = text.slice(Math.max(0, index - 60), index);
-		const after = text.slice(index + 4, index + 64);
+	const rest = text.replace(ARTICLE_LINKS, " ");
+	return [...rest.matchAll(/2027/g)].some(({ index }) => {
+		const before = rest.slice(Math.max(0, index - 60), index);
+		const after = rest.slice(index + 4, index + 64);
 		return !(
 			/not (?:yet )?law\b[^.]{0,40}$/i.test(before) ||
 			/^[^.]{0,40}not (?:yet )?law\b/i.test(after)

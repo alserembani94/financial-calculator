@@ -83,6 +83,8 @@ export const PAGE_TEXT = {
 	proposal: {
 		title: "Proposed in Budget 2027, not yet law",
 		body: "Not used in Petawang's figures.",
+		/** The link that ends the note, to the article on what the Budget changes (#162, #169). */
+		link: "What Budget 2027 changes",
 	},
 } as const;
 

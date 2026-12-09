@@ -145,6 +145,18 @@ describe("the wording checks themselves", () => {
 		).toBe(true);
 		expect(unlawfulYear("2027 rates are not lawful.")).toBe(true);
 	});
+
+	it("allow the PCB note's link to the Budget 2027 article, and nothing beside it (#169)", () => {
+		expect(
+			unlawfulYear(
+				"Proposed in Budget 2027, not yet law Budget 2027 would raise the relief. Not used in Petawang's figures. What Budget 2027 changes",
+			),
+		).toBe(false);
+		expect(unlawfulYear("What Budget 2027 changes. Using 2027 rules.")).toBe(
+			true,
+		);
+		expect(unlawfulYear("What Budget 2027 changed")).toBe(true);
+	});
 });
 
 describe("the year", () => {

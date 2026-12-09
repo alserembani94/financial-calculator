@@ -77,6 +77,7 @@ export const PAGE_TEXT: Words<typeof en.PAGE_TEXT> = {
 		title:
 			"Dicadangkan dalam Belanjawan 2027, belum menjadi undang-\u2060undang",
 		body: "Tidak digunakan dalam angka Petawang.",
+		link: "Apa yang berubah dalam Belanjawan 2027",
 	},
 };
 
