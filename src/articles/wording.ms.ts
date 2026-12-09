@@ -28,4 +28,5 @@ export const ARTICLE: Words<typeof en.ARTICLE> = {
 		title,
 		`, disemak ${checked}.`,
 	],
+	table: "Jadual",
 };

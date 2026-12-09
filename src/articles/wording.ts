@@ -38,4 +38,6 @@ export const ARTICLE = {
 	updated: (date: string) => `Updated ${date}`,
 	sources: "Sources",
 	source,
+	/** The name of a table's scrolling box, read by a screen reader (QA165-2). */
+	table: "Table",
 } as const;

@@ -44,6 +44,17 @@ describe("an article's page (#165)", () => {
 		);
 	});
 
+	it("puts a table in a named box a keyboard can reach and scroll, in the app and the shell (QA165-2)", async () => {
+		await visit("/articles/belanjawan-2027");
+		const box = screen.getByRole("region", { name: "Table" });
+		expect(box).toHaveAttribute("tabindex", "0");
+		expect(within(box).getByRole("table")).toBeInTheDocument();
+		const [page] = articlePages(loadArticles().articles);
+		expect(page.body).toContain(
+			'role="region" aria-label="Table" tabindex="0"><table',
+		);
+	});
+
 	it("names its authors, Claude as an AI, Atif linked to About", async () => {
 		await visit("/articles/belanjawan-2027");
 		expect(screen.getByText(/^By/)).toHaveTextContent(

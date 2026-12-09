@@ -12,9 +12,16 @@ function draw(node: Child, key: number): ReactNode {
 				{children}
 			</Link>
 		);
+	// React names `tabindex` in camel case; the shell's HTML keeps the attribute's own name.
+	const { tabindex, ...attrs } = node.attrs ?? {};
 	return createElement(
 		node.tag,
-		{ key, className: node.className, ...node.attrs },
+		{
+			key,
+			className: node.className,
+			...attrs,
+			...(tabindex === undefined ? {} : { tabIndex: Number(tabindex) }),
+		},
 		...(children.length > 0 ? children : []),
 	);
 }

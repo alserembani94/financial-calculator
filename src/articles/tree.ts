@@ -66,10 +66,11 @@ function block(node: Block, lang: Lang): El {
 			);
 		case "table":
 			// Scrolls on its own when it's wider than the page (320px, 200% text), so the page never
-			// scrolls sideways; as the education pages' tables do (EducationPage.tsx).
+			// scrolls sideways (QA165-1). A named region in the tab order, so a keyboard can scroll it
+			// too (axe's scrollable-region-focusable, QA165-2).
 			return el(
 				"div",
-				"overflow-x-auto rounded-card border border-line-neutral",
+				"overflow-x-auto rounded-card border border-line-neutral outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
 				[
 					el("table", "w-full border-collapse text-small", [
 						el("thead", "bg-surface-neutral text-content-secondary", [
@@ -96,6 +97,11 @@ function block(node: Block, lang: Lang): El {
 						),
 					]),
 				],
+				{
+					role: "region",
+					"aria-label": ARTICLE_WORDS[lang].ARTICLE.table,
+					tabindex: "0",
+				},
 			);
 		case "image":
 			return el("img", "h-auto max-w-full rounded-card", [], {
