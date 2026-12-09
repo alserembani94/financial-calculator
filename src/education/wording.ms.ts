@@ -33,17 +33,17 @@ export const rowLabel: Words<typeof en.rowLabel> = ({ from, to }) =>
 	`${formatRinggit(from)} hingga ${formatRinggit(to)}`;
 
 export const PAGE_TEXT: Words<typeof en.PAGE_TEXT> = {
-	whatItIs: "Apakah ia",
-	whoPays: "Siapa membayar dan berapa",
+	whatItIs: "Pengenalan",
+	whoPays: "Siapa mencarum, dan berapa banyak",
 	ages: "Peraturan umur",
-	examples: "Beberapa baris jadual",
+	examples: "Contoh daripada jadual",
 	wage: "Gaji",
 	sources: "Sumber",
 	// CONTEXT.md: "tahun", never tahun kewangan or tahun taksiran.
 	year: "Tahun",
 	you: "Anda",
 	employer: "Majikan anda",
-	toSalary: "Lihat apa yang dipotong daripada gaji",
+	toSalary: "Lihat potongan gaji anda",
 	licence: [
 		"Teks ini dan peraturan di halaman ini dikongsi di bawah ",
 		"CC BY 4.0",
@@ -52,24 +52,24 @@ export const PAGE_TEXT: Words<typeof en.PAGE_TEXT> = {
 	updated: (iso) => `Halaman dikemas kini ${longDay(iso)}.`,
 	rulesFile: {
 		epf: [
-			"Setiap baris, bagi setiap tahun yang ditawarkan, ada dalam ",
+			"Setiap baris untuk semua tahun dalam Petawang ada dalam ",
 			"fail peraturan",
-			" Petawang.",
+			".",
 		],
 		socso: [
-			"Setiap baris jadual, bagi setiap tahun yang ditawarkan, ada dalam ",
+			"Setiap baris jadual untuk semua tahun dalam Petawang ada dalam ",
 			"fail peraturan",
-			" Petawang.",
+			".",
 		],
 		eis: [
-			"Setiap baris jadual, bagi setiap tahun yang ditawarkan, ada dalam ",
+			"Setiap baris jadual untuk semua tahun dalam Petawang ada dalam ",
 			"fail peraturan",
-			" Petawang.",
+			".",
 		],
 		pcb: [
-			"Pelepasan dan jadual ini, bagi setiap tahun yang ditawarkan, juga ada dalam ",
+			"Pelepasan dan jadual ini untuk semua tahun dalam Petawang juga ada dalam ",
 			"fail peraturan",
-			" Petawang.",
+			".",
 		],
 	},
 	proposal: {
@@ -96,7 +96,7 @@ export const WHAT_IT_IS: Words<typeof en.WHAT_IT_IS> = {
 		"Jumlahnya ditetapkan oleh jadual caruman Akta Sistem Insurans Pekerjaan dan Perkhidmatan Pekerjaan 2017.",
 	],
 	pcb: [
-		"Apabila anda mengemukakan borang nyata cukai pendapatan, cukai yang masih belum dibayar dijelaskan ketika itu, dan cukai yang terlebih bayar dikembalikan.",
+		"Semasa anda menghantar borang nyata cukai pendapatan, baki cukai yang belum dibayar dijelaskan, dan cukai yang terlebih bayar dipulangkan.",
 	],
 };
 
@@ -105,16 +105,16 @@ export const epfText: Words<typeof en.epfText> = (r, year) => {
 	const step = employerStep(r.partA);
 	const age = r.ages.partEFromAge;
 	return {
-		scope: `Ini kadar bagi warganegara Malaysia: Bahagian A Jadual Ketiga bagi pekerja berumur bawah ${age} tahun, dan Bahagian E mulai umur ${age}.`,
-		table: `Bagi gaji sehingga ${formatRinggit(r.aboveTable.above)} sebulan, Jadual Ketiga memberikan setiap bahagian dalam ringgit penuh, dalam satu baris bagi setiap julat gaji.`,
+		scope: `Kadar ini untuk warganegara Malaysia: Bahagian A Jadual Ketiga bagi pekerja berumur bawah ${age} tahun, dan Bahagian E mulai umur ${age}.`,
+		table: `Untuk gaji sehingga ${formatRinggit(r.aboveTable.above)} sebulan, Jadual Ketiga menyenaraikan caruman dalam ringgit penuh, satu baris bagi setiap julat gaji.`,
 		rates: step
 			? `Anda membayar lebih kurang ${rowPercent(last.employee, last)}% daripada gaji anda. Majikan anda membayar lebih kurang ${step.below}% bagi gaji sehingga ${formatRinggit(step.upTo)}, dan lebih kurang ${step.above}% bagi gaji melebihinya.`
 			: `Anda membayar lebih kurang ${rowPercent(last.employee, last)}% daripada gaji anda, dan majikan anda lebih kurang ${rowPercent(last.employer, last)}%.`,
 		above: `Bagi gaji melebihi ${formatRinggit(r.aboveTable.above)}, anda membayar ${percent(r.aboveTable.partA.employee)} dan majikan anda ${percent(r.aboveTable.partA.employer)}, dan jumlahnya dibundarkan ke atas kepada ringgit berikutnya.`,
-		floor: `Bagi kerja sebulan penuh, gaji bawah ${formatRinggit(r.wageFloor)}, iaitu gaji minimum, dikira sebagai ${formatRinggit(r.wageFloor)}. Petawang mengiranya begini bagi setiap bulan tahun ${year}.`,
+		floor: `Bagi pekerja yang bekerja sebulan penuh, gaji di bawah gaji minimum ${formatRinggit(r.wageFloor)} dikira sebagai ${formatRinggit(r.wageFloor)}. Petawang menggunakan kiraan ini untuk setiap bulan tahun ${year}.`,
 		ages: [
 			`Anda tidak mencarum mulai umur ${r.ages.partEFromAge}. Majikan anda masih membayar ${percent(r.aboveTable.partE.employer)}.`,
-			`Tiada caruman mulai umur ${r.ages.noneFromAge}, daripada anda atau majikan anda.`,
+			`Mulai umur ${r.ages.noneFromAge}, anda dan majikan anda tidak lagi mencarum.`,
 		],
 		examples: "Beberapa baris Jadual Ketiga",
 		caption: `KWSP setiap bulan bagi pekerja berumur bawah ${age} tahun pada tahun ${year}, bagi beberapa baris Jadual Ketiga`,
@@ -151,7 +151,7 @@ export const socsoText: Words<typeof en.socsoText> = (r, year) => {
 				: undefined,
 		ages: [
 			secondPaysLindungOnly
-				? `Mulai umur ${age}, semua yang anda bayar adalah bagi LINDUNG 24 Jam. Majikan anda masih membayar bagi kecederaan kerja.`
+				? `Mulai umur ${age}, anda hanya membayar untuk LINDUNG 24 Jam. Majikan anda masih mencarum untuk kecederaan kerja.`
 				: `Anda tidak mencarum mulai umur ${age}. Majikan anda masih membayar bagi kecederaan kerja.`,
 		],
 		caption: `PERKESO setiap bulan bagi pekerja berumur bawah ${age} tahun, bagi beberapa baris jadual tahun ${year}`,
@@ -170,8 +170,8 @@ export const eisText: Words<typeof en.eisText> = (r, year) => {
 				: `Anda membayar lebih kurang ${percent(you)} daripada gaji anda, dan majikan anda lebih kurang ${percent(employer)}.`,
 		ceiling: `Caruman tidak bertambah bagi gaji melebihi ${formatRinggit(r.ceiling)}.`,
 		ages: [
-			`Tiada caruman bagi pekerja berumur bawah ${r.ages.fromAge} tahun, daripada anda atau majikan anda.`,
-			`Tiada caruman mulai umur ${r.ages.belowAge}, daripada anda atau majikan anda.`,
+			`Pekerja bawah umur ${r.ages.fromAge} tahun dan majikannya tidak mencarum.`,
+			`Mulai umur ${r.ages.belowAge}, anda dan majikan anda tidak lagi mencarum.`,
 		],
 		caption: `SIP setiap bulan, bagi beberapa baris jadual tahun ${year}`,
 	};
@@ -204,9 +204,9 @@ export const pcbText: Words<typeof en.pcbText> = (r) => ({
 	ratesHeading: "Kadar cukai bagi setahun",
 	none: `${formatRinggit(r.table[0].M)} pertama pendapatan bercukai tidak dikenakan cukai.`,
 	bands:
-		"Setiap kadar dikenakan hanya pada bahagian pendapatan bercukai anda dalam banjarannya.",
+		"Setiap kadar hanya dikenakan pada bahagian pendapatan bercukai dalam banjaran itu.",
 	rebate:
-		"PCB juga menolak rebat cukai bagi pendapatan bercukai yang lebih rendah, jadi cukai pada tahap itu kurang daripada kiraan kadar ini sahaja.",
+		"Bagi pendapatan bercukai yang rendah, PCB juga menolak rebat cukai, jadi cukainya lebih rendah daripada kiraan kadar di atas.",
 	caption: "Kadar cukai pendapatan atas pendapatan bercukai bagi setahun",
 	incomeColumn: "Pendapatan bercukai bagi setahun",
 	rateColumn: "Kadar bagi banjaran ini",

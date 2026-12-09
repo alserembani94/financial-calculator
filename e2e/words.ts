@@ -37,7 +37,7 @@ export const MALAY_HEADINGS = {
 	socso: "Keselamatan Sosial (PERKESO, atau SOCSO)",
 	eis: "Sistem Insurans Pekerjaan (SIP, atau EIS)",
 	pcb: "Cukai pendapatan (PCB)",
-	about: "Tentang Petawang dan cara ia mengira",
+	about: "Tentang Petawang dan cara pengiraannya",
 	map: "Peta anda",
 } as const;
 

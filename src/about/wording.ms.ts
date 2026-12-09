@@ -19,9 +19,9 @@ const { epfRoundsUpAbove } = yearFacts(LATEST_YEAR);
 
 export const ABOUT_TEXT: Words<typeof en.ABOUT_TEXT> = {
 	sections: {
-		what: "Apakah Petawang",
+		what: "Apa itu Petawang",
 		who: "Siapa di sebalik Petawang",
-		isNot: "Apa yang bukan Petawang",
+		isNot: "Batasan Petawang",
 		how: "Cara angka dikira",
 		data: "Data anda",
 		reuse: "Menggunakan semula peraturan dan teks",
@@ -35,8 +35,8 @@ export const ABOUT_TEXT: Words<typeof en.ABOUT_TEXT> = {
 	profile: "Lebih lanjut tentang pembuatnya: ",
 	how: {
 		sourcesHeading: "Sumber peraturan",
-		sources: `Peraturan setiap skim diambil daripada dokumen penerbitnya sendiri. Ini sumber peraturan tahun ${LATEST_YEAR}, masing-\u2060masing dengan tarikh Petawang terakhir menyemaknya.`,
-		lawHeading: "Undang-\u2060undang sahaja",
+		sources: `Peraturan setiap skim diambil daripada dokumen penerbitnya sendiri. Berikut sumber peraturan tahun ${LATEST_YEAR}, berserta tarikh Petawang terakhir menyemaknya.`,
+		lawHeading: "Hanya yang sudah menjadi undang-\u2060undang",
 		law: "Petawang hanya menggunakan peraturan yang sudah menjadi undang-\u2060undang. Perubahan yang diumumkan, seperti dalam Belanjawan, boleh ditunjukkan di halaman sebagai maklumat, dengan label belum menjadi undang-\u2060undang, dan tidak digunakan dalam sebarang angka.",
 		roundingHeading: "Sen penuh, dibundarkan seperti yang diterbitkan",
 		rounding: [
@@ -51,7 +51,7 @@ export const ABOUT_TEXT: Words<typeof en.ABOUT_TEXT> = {
 			".",
 		],
 		checkedHeading: "Disemak dengan kes yang telah dikira",
-		checked: `Kalkulator ini disemak dengan ${count(GOLDEN_CASES)} kes yang telah dikira, setiap satu dikira secara berasingan daripada peraturan terbitan yang sama. Setiap jumlah mesti sama hingga ke sen.`,
+		checked: `Kalkulator ini diuji dengan ${count(GOLDEN_CASES)} kes yang dikira secara berasingan daripada peraturan terbitan yang sama. Setiap jumlah mesti sama hingga ke sen.`,
 		assumptionsHeading: "Andaian di sebalik setiap angka",
 	},
 	data: [
@@ -78,7 +78,7 @@ export const ABOUT_TEXT: Words<typeof en.ABOUT_TEXT> = {
 export const IS_NOT: Words<typeof en.IS_NOT> = [
 	[
 		"Bukan penasihat.",
-		"Ia menerangkan dan membandingkan; ia tidak memberitahu apa yang perlu dilakukan.",
+		"Ia menerangkan dan membandingkan, tetapi tidak memberitahu anda apa yang perlu dibuat.",
 	],
 	[
 		"Bukan bank atau laman perbandingan produk.",
@@ -86,7 +86,7 @@ export const IS_NOT: Words<typeof en.IS_NOT> = [
 	],
 	[
 		"Bukan skor.",
-		"Ia tidak memberi seseorang penilaian keseluruhan. Setiap ukuran mendapat isyaratnya sendiri.",
+		"Ia tidak menilai kewangan seseorang dengan satu angka. Setiap ukuran mendapat isyaratnya sendiri.",
 	],
 	[
 		"Bukan pengumpul data.",

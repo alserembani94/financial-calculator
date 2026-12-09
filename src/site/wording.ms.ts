@@ -21,10 +21,10 @@ export const FOOTER: Words<typeof en.FOOTER> = {
 	nav: "Cara potongan dikira",
 	links: { epf: "KWSP", socso: "PERKESO", eis: "SIP", pcb: "PCB" },
 	line: (links) => ["Cara potongan dikira: ", ...danList(links), "."],
-	about: "Tentang Petawang dan cara ia mengira",
+	about: "Tentang Petawang dan cara pengiraannya",
 	/** The brand's Malay footer disclaimer, word for word (docs/brand.md, "Standard wording in Malay"). */
 	disclaimer:
-		"Petawang memberikan anggaran berdasarkan peraturan dan penanda aras awam, untuk membantu anda memahami wang anda. Ia bukan nasihat kewangan, dan ia hanya tahu apa yang anda masukkan. Semak angka penting dengan sumber rasmi.",
+		"Petawang memberikan anggaran berdasarkan peraturan dan penanda aras awam, untuk membantu anda memahami wang anda. Ini bukan nasihat kewangan, dan anggarannya hanya berdasarkan maklumat yang anda masukkan. Semak angka penting dengan sumber rasmi.",
 };
 
 export const DISPLAY: Words<typeof en.DISPLAY> = {
@@ -32,9 +32,9 @@ export const DISPLAY: Words<typeof en.DISPLAY> = {
 	title: "Paparan",
 	appearance: "Tema",
 	motion: "Gerakan",
-	themes: { device: "Sama seperti peranti", light: "Cerah", dark: "Gelap" },
+	themes: { device: "Ikut peranti", light: "Cerah", dark: "Gelap" },
 	motions: {
-		device: "Sama seperti peranti",
+		device: "Ikut peranti",
 		reduced: "Kurang gerakan",
 		full: "Gerakan penuh",
 	},
@@ -53,11 +53,11 @@ export const NAV: Words<typeof en.NAV> = {
 	about: "Tentang",
 	deductions: "Cara potongan dikira",
 	lines: {
-		salary: "Gaji bersih anda, baris demi baris",
+		salary: "Gaji bersih anda dan setiap potongannya",
 		map: "Simpanan KWSP anda menjelang umur 60",
 		about: "Cara Petawang mengira",
-		epf: "Simpanan persaraan: bahagian anda dan majikan anda",
-		socso: "Perlindungan bagi kecederaan kerja dan hilang upaya",
+		epf: "Simpanan persaraan yang dicarum oleh anda dan majikan",
+		socso: "Perlindungan jika anda cedera semasa bekerja atau hilang upaya",
 		eis: "Perlindungan jika anda kehilangan pekerjaan",
 		pcb: "Cukai pendapatan yang dipotong daripada gaji setiap bulan",
 	},
@@ -90,7 +90,7 @@ export const CONTROLS: Words<typeof en.CONTROLS> = {
 
 export const NOT_FOUND: Words<typeof en.NOT_FOUND> = {
 	heading: "Halaman tidak dijumpai",
-	message: "Tiada halaman di alamat yang anda ikuti.",
+	message: "Tiada halaman di alamat ini.",
 	link: "Pergi ke halaman Gaji",
 };
 
@@ -106,7 +106,7 @@ const SOURCE_TITLES: Record<SourceId, (year: Year) => string> = {
 	epf: () => "Kadar caruman Jadual Ketiga, mulai 1 Oktober 2025",
 	perkeso: () => "Jadual caruman PERKESO (Akta 4) dan SIP (Akta 800)",
 	lhdn: (year) => `Spesifikasi PCB bagi tahun ${year}`,
-	ppz: () => "Zakat pendapatan, dan nisab bagi setiap tahun",
+	ppz: () => "Zakat pendapatan dan nisab tahunan",
 };
 
 export const sourceTitle: Words<typeof en.sourceTitle> = (id, year) =>
@@ -129,7 +129,7 @@ export const sourcePublisher: Words<typeof en.sourcePublisher> = (id) =>
  */
 export const REACT_ARIA: Words<typeof en.REACT_ARIA> = {
 	"react-aria-components": { selectPlaceholder: CONTROLS.choose },
-	"@react-aria/overlays": { dismiss: "Ketepikan" },
+	"@react-aria/overlays": { dismiss: "Tutup" },
 	"@react-aria/menu": {
 		longPressMessage:
 			"Tekan lama atau tekan Alt + Anak Panah Bawah untuk membuka menu",

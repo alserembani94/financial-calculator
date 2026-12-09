@@ -86,7 +86,7 @@ describe("the education pages in Malay (#111)", () => {
 		expect(text(sources).replace(/^Sumber /, "")).toMatch(SOURCE[scheme]);
 		expect(
 			screen.getByRole("link", {
-				name: "Lihat apa yang dipotong daripada gaji",
+				name: "Lihat potongan gaji anda",
 			}),
 		).toHaveAttribute("href", "/ms/salary");
 		expect(main).toMatch(/Halaman dikemas kini \d+ \p{L}+ \d{4}\./u);
@@ -170,7 +170,7 @@ describe("the education pages in Malay (#111)", () => {
 		await user.click(radios[0]);
 		const year = (radios[0] as HTMLInputElement).value;
 		expect(text(document.querySelector("main"))).toContain(
-			`Petawang mengiranya begini bagi setiap bulan tahun ${year}.`,
+			`Petawang menggunakan kiraan ini untuk setiap bulan tahun ${year}.`,
 		);
 	});
 });

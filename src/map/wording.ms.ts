@@ -28,7 +28,7 @@ export const FIELD: Words<typeof en.FIELD> = {
 	help: (from55) =>
 		from55
 			? "Jumlahkan baki kedua-\u2060dua akaun."
-			: "Boleh dilihat dalam aplikasi KWSP dan i-Akaun.",
+			: "Lihat dalam aplikasi KWSP atau i-Akaun.",
 	overLimit: "Sila masukkan jumlah sehingga RM5,000,000",
 	entered: (enteredOn, stale) =>
 		stale
@@ -54,7 +54,7 @@ export const figure: Words<typeof en.figure> = (low, high) =>
 	`Lebih kurang ${wholeRinggit(low)} hingga ${wholeRinggit(high)}`;
 
 export const condition: Words<typeof en.condition> = (yearAt60) =>
-	`Dengan andaian kuasa beli gaji anda kekal seperti hari ini dan peraturan KWSP tidak berubah. Angka bagi tahun ${yearAt60}, dalam nilai wang hari ini.`;
+	`Dengan andaian kuasa beli gaji anda kekal seperti hari ini dan peraturan KWSP tidak berubah. Angka ini untuk tahun ${yearAt60}, dalam nilai wang hari ini.`;
 
 /** brand.md's Malay signal: "Di bawah Simpanan Asas KWSP untuk umur 30". The number, never the person. */
 export const SIGNAL: Words<typeof en.SIGNAL> = {
@@ -102,7 +102,7 @@ function shortRinggit(sen: Sen) {
 export const CHART: Words<typeof en.CHART> = {
 	label: (age) =>
 		`Simpanan persaraan KWSP anda dari umur ${age} hingga 60, dalam nilai wang hari ini`,
-	start: (age) => `Sekarang, ${age}`,
+	start: (age) => `Umur sekarang, ${age}`,
 	lines: (rates) => ({
 		low: `Dividen rendah, ${twoDecimals(rates.low)}`,
 		median: `Median, ${twoDecimals(rates.median)}`,
@@ -152,7 +152,7 @@ export const WORKING: Words<typeof en.WORKING> = {
 			savings === "syariah" ? "Simpanan Shariah" : "Simpanan Konvensional";
 		return `Dividen ${low}, ${median} dan ${high}: kadar terendah, median dan tertinggi yang diisytiharkan oleh KWSP untuk ${record} dari ${years.from} hingga ${years.to}. Dividen yang lalu tidak menjanjikan dividen yang sama pada masa depan.`;
 	},
-	halfYear: "Caruman setiap tahun diberi dividen untuk separuh tahun.",
+	halfYear: "Caruman sepanjang tahun dikira mendapat dividen setengah tahun.",
 	prices: (inflation, years) =>
 		`Harga naik ${oneDecimal(inflation)} setahun, iaitu purata indeks harga pengguna DOSM dari ${years.from} hingga ${years.to}. Nilai wang hari ini sudah mengambil kira kenaikan itu.`,
 	sources: {
