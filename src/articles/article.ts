@@ -127,15 +127,23 @@ export function articlePath(slug: string): `/${string}` {
 	return `/articles/${slug}`;
 }
 
+/** The shared part as one language's page has it: with that language's update note only. */
+function sharedIn<T extends Pick<ArticleShared, "note">>(
+	shared: T,
+	lang: Lang,
+): Omit<T, "note"> & { note?: string } {
+	const { note, ...rest } = shared;
+	const own = note?.[lang];
+	return own === undefined ? rest : { ...rest, note: own };
+}
+
 /** An article in one of its languages, or none when it has no part in that language. */
 export function inLang(article: Article, lang: Lang): LocalArticle | undefined {
 	const text = article.text[lang];
 	if (!text) return undefined;
-	const { text: _all, sources, note, ...shared } = article;
-	const own = note?.[lang];
+	const { text: _all, sources, ...shared } = article;
 	return {
-		...shared,
-		...(own === undefined ? {} : { note: own }),
+		...sharedIn(shared, lang),
 		lang,
 		text,
 		sources: sources.map((source) => ({

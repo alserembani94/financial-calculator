@@ -7,8 +7,8 @@
 // - `article.json`, the shared part: `published`, `updated` (per language, optional), `tags`,
 //   `authors`, `sources` and `checkAgainBy`, and optionally `note` (per language) and `related`;
 // - one Markdown part per language, `en.md` and `ms.md`: a front matter of `title`,
-//   `description`, `cardLine`, `cardAlt` and optionally `summary`, one `key: value` per line
-//   between `---` lines, then the body in the Markdown subset (src/articles/markdown.ts).
+//   `description`, `cardLine` and `cardAlt`, one `key: value` per line between `---` lines, then
+//   the body in the Markdown subset (src/articles/markdown.ts).
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -59,7 +59,7 @@ const SHARED_KEYS = [
 	"related",
 ];
 const TEXT_KEYS = ["title", "description", "cardLine", "cardAlt"] as const;
-/** A language part's optional fields: "In short" (#167). */
+/** A language part's optional front matter: `summary`, its "In short" (#167). */
 const OPTIONAL_TEXT_KEYS = ["summary"] as const;
 const SOURCE_KEYS = ["publisher", "title", "href", "checked"] as const;
 
