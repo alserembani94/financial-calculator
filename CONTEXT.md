@@ -56,6 +56,12 @@ _Avoid_: guide, article, blog
 _Malay_: halaman penerangan
 _Avoid in Malay_: panduan, artikel, blog
 
+**Article**:
+A dated piece by Petawang's owner on personal finance in Malaysia, written for people who use Petawang. It may explain a change, such as a budget, and how it affects Petawang's numbers, or any other topic that helps readers understand their money. It educates and never advises. An education page is not an article.
+_Avoid_: blog post, news
+_Malay_: artikel
+_Avoid in Malay_: catatan blog, berita
+
 ### Insights
 
 **Insight**:
