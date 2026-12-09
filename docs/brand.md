@@ -126,7 +126,7 @@ No shaming, no cheerleading and no softening that hides the fact. Point to publi
 
 ### Malay voice
 
-The rules above apply to the Malay pages too. This section lists only what differs in Malay. The Malay terms themselves, and the words to avoid, are in `CONTEXT.md` (`_Malay_`, `_Avoid in Malay_`). Settled with the owner on "What are the Malay voice rules?" (#80), 7 December 2026. The Malay examples below are drafts for the owner's line-by-line review.
+The rules above apply to the Malay pages too. This section lists only what differs in Malay. The Malay terms themselves, and the words to avoid, are in `CONTEXT.md` (`_Malay_`, `_Avoid in Malay_`). Settled with the owner on "What are the Malay voice rules?" (#80), 7 December 2026. The owner reviewed the Malay examples and standard wording below, which launched on every page with #114 (9 December 2026).
 
 **Rules**
 - **Address:** "anda", which is polite and neutral. Leave it out where the sentence reads naturally without it: "Lihat pecahan gaji", not "Lihat pecahan gaji anda". Never "awak" or "kamu".
@@ -149,7 +149,7 @@ The rules above apply to the Malay pages too. This section lists only what diffe
 | anda boleh lihat, bandingkan | anda patut, kami syorkan, terbaik, sepatutnya, sebaiknya, digalakkan, disarankan, anda perlu, anda harus |
 | | kebebasan kewangan, pendapatan pasif, cepat kaya |
 
-**Examples** (drafts)
+**Examples**
 
 - **A measure, do:** "Nisbah khidmat hutang anda ialah 64%. Analisis Bank Negara Malaysia menganggap melebihi 60% sebagai berleveraj tinggi (Sumber: BNM, Laporan Kestabilan Kewangan)."
 - **A measure, don't:** "Anda terlebih berhutang." "Kewangan anda tidak sihat."
@@ -160,9 +160,9 @@ The rules above apply to the Malay pages too. This section lists only what diffe
 - **News that isn't good, don't:** "Anda ketinggalan." "Anda perlu menyimpan lebih." "Jangan risau!"
 - **Sources:** "Sumber: KWSP, Simpanan Asas 2026, disemak 6 November 2026." "Menggunakan peraturan tahun 2026." "Dicadangkan dalam Belanjawan 2027, belum menjadi undang-undang. Tidak digunakan dalam pecahan ini."
 
-Unverified terms in these drafts (publisher sites were blocked during research, #76): BNM's Malay title for the Financial Stability Review and its term for debt service ratio, and KWSP's "Simpanan Asas". Check them before they go on a page.
+KWSP's Malay names (Simpanan Asas, Simpanan Mencukupi, Simpanan Dipertingkat, Kecukupan Pendapatan Persaraan) were checked against kwsp.gov.my by the owner, 9 December 2026. Still unverified (publisher sites were blocked during research, #76): BNM's Malay title for the Financial Stability Review and its term for debt service ratio. Check them before they go on a page.
 
-**Standard wording in Malay** (drafts; on the lawyer's list with the English)
+**Standard wording in Malay** (on the lawyer's list with the English)
 
 - **Penafian kaki halaman** (setiap halaman):
   > Petawang memberikan anggaran berdasarkan peraturan dan penanda aras awam, untuk membantu anda memahami wang anda. Ini bukan nasihat kewangan, dan anggarannya hanya berdasarkan maklumat yang anda masukkan. Semak angka penting dengan sumber rasmi.
