@@ -288,7 +288,8 @@ function ShareMenuState({ onState }: { onState: (state: MenuState) => void }) {
  * fades.
  *
  * **Use it** for pages that belong together and are secondary to the main ones, such as the
- * explanations of each deduction. **Don't use it** for one page (use `NavItem`), for actions, or
+ * explanations of each deduction, or a short group of secondary pages under "More" (Articles and
+ * About, #166), each with its line. **Don't use it** for one page (use `NavItem`), for actions, or
  * for more than about six subpages.
  *
  * **Good:**
@@ -296,9 +297,14 @@ function ShareMenuState({ onState }: { onState: (state: MenuState) => void }) {
  * <NavMenu label={NAV.deductions} currentLabel={NAV.thisPage} currentId={page}
  *   hasCurrentLabel={NAV.hasThisPage}
  *   items={[{ id: "epf", href: "/epf", label: "EPF", description: NAV.epfLine, icon: PiggyBank }]} />
+ * <NavMenu label={NAV.more} currentLabel={NAV.thisPage} currentId={page}
+ *   hasCurrentLabel={NAV.hasThisPage}
+ *   items={[articles, about]} />  // a short group of secondary pages, each with its line
  * ```
  *
- * **Bad:** `<NavMenu label="More" items={[...everyPage]} />`: a list of everything hides the pages.
+ * **Bad:** `<NavMenu label="More" items={[...everyPage]} />`: a long list of everything, main
+ * pages included, hides the pages. "More" is fine for a short group of secondary pages; it is not
+ * a place for whatever didn't fit.
  *
  * **States:**
  * - **Current** (a subpage's `id` is `currentId`): the trigger is sea-teal and underlined, and has

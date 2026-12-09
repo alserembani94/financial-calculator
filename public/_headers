@@ -63,6 +63,9 @@
 # Your map (#88).
 /map
   Cache-Control: no-cache
+# The list of articles, and every article (#165, #166).
+/articles
+  Cache-Control: no-cache
 /articles/*
   Cache-Control: no-cache
 # Malay pages: start (launch-switch.ts)

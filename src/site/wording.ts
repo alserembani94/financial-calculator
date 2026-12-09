@@ -84,7 +84,13 @@ export const NAV = {
 	menu: "Menu",
 	salary: "Salary",
 	map: "Your map",
+	articles: "Articles",
 	about: "About",
+	/**
+	 * The laptop header's second dropdown button, over the secondary pages, Articles and About
+	 * (#142, #166): short, as the header is one row.
+	 */
+	more: "More",
 	/**
 	 * The laptop header's dropdown button, which also names its list: short, so the header stays one
 	 * row with another dropdown beside it (#164).
@@ -94,17 +100,21 @@ export const NAV = {
 	deductionsHeading: "How deductions work",
 	/**
 	 * One line under each page's name: what it shows or explains. The main pages' lines are under
-	 * their names in the drawer; the deduction pages' in the dropdown.
+	 * their names in the drawer; the deduction pages', Articles' and About's in the dropdowns.
 	 */
 	lines: {
 		salary: "Your take-home pay, line by line",
 		map: "Your EPF savings by 60",
+		articles: "What's changing, and how it affects your numbers",
 		about: "How Petawang works things out",
 		epf: "Retirement savings: your share and your employer's",
 		socso: "Cover for injury at work and for disability",
 		eis: "Cover if you lose your job",
 		pcb: "Income tax taken from each month's pay",
-	} satisfies Record<"salary" | "map" | "about" | SchemeId, string>,
+	} satisfies Record<
+		"salary" | "map" | "articles" | "about" | SchemeId,
+		string
+	>,
 	/** The drawer's heading over the language link (#109), in a build with the Malay pages. */
 	language: "Language",
 	/** Read after the current page's name in the dropdown: "EPF (this page)". */

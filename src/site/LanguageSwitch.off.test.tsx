@@ -58,7 +58,7 @@ describe("with the Malay pages switched off", () => {
 		await userEvent.setup().click(screen.getByRole("button", { name: "Menu" }));
 		const drawer = await screen.findByRole("dialog", { name: "Menu" });
 		// The drawer did render: its pages and choices.
-		expect(within(drawer).getAllByRole("link")).toHaveLength(7);
+		expect(within(drawer).getAllByRole("link")).toHaveLength(8);
 		expect(within(drawer).getAllByRole("radiogroup")).toHaveLength(2);
 		expect(
 			within(drawer).queryByRole("heading", { name: "Language" }),

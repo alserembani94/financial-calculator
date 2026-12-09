@@ -13,6 +13,8 @@
  */
 
 import { WHO, type Who } from "../about/who";
+// The list pages' intro, their description (#166).
+import { ARTICLE_WORDS } from "../articles/words";
 // A relative path, not `#/breakdown`: the build config reads this file too (seo-shells.ts).
 import {
 	EPF_SOURCE,
@@ -164,6 +166,7 @@ function inSentence(title: string, lang: Lang): string {
 const WEBSITE_ID = `${ORIGIN}/#website`;
 const SALARY_PATH = "/salary";
 const ABOUT_PATH = "/about";
+const ARTICLES_PATH = "/articles";
 /** The publisher's node: one `@id`, which the site, every Article and the About page point at. */
 const PUBLISHER_ID = `${ORIGIN}${ABOUT_PATH}#publisher`;
 
@@ -626,6 +629,22 @@ function aboutEntry(who: Who | null, graph: GraphLang): PageEntry {
 	};
 }
 
+/**
+ * The list pages, /articles and /ms/articles (#166): the minimum for their shells, their titles
+ * and their sitemap lines, with the list's intro as the description and the default card. Their
+ * own card and `CollectionPage` JSON-LD come with #168.
+ */
+function articlesEntry(lang: Lang): PageEntry {
+	return {
+		id: "articles",
+		path: ARTICLES_PATH,
+		file: "articles.html",
+		title: pageTitle("articles", lang),
+		description: ARTICLE_WORDS[lang].LIST.intro,
+		og: { title: ogTitle("articles", lang) },
+	};
+}
+
 /** The not-found page's description in each language. */
 const NOT_FOUND_TEXT: Record<Lang, string> = {
 	en: "The address you followed has no page. The salary breakdown is on Petawang's Salary page.",
@@ -647,6 +666,7 @@ function entriesIn(
 		salaryEntry(year, who, graph),
 		mapEntry(year, who, graph),
 		...SCHEMES.map((scheme) => educationEntry(scheme, year, who, graph)),
+		articlesEntry(lang),
 		aboutEntry(who, graph),
 		{
 			id: "not-found",

@@ -446,10 +446,11 @@ test.describe("Change display in the header (#22)", () => {
 		}) => {
 			await open(page, { width, height, details: savedRecord() });
 			const button = page.getByRole("button", { name: "Change display" });
-			// The header's only buttons: the navigation's dropdown (#121), then this, with its words.
+			// The header's only buttons: the navigation's dropdowns (#121, #166), then this, with its
+			// words.
 			await expect(
 				page.locator("header").getByRole("button").filter({ visible: true }),
-			).toHaveText(["Deductions", "Change display"]);
+			).toHaveText(["Deductions", "More", "Change display"]);
 			const { width: buttonWidth } = (await button.boundingBox()) ?? {
 				width: 0,
 			};
@@ -1032,6 +1033,9 @@ test.describe("the Malay pages (#114)", () => {
 		{ path: "/ms/eis", ready: /./ },
 		{ path: "/ms/pcb", ready: /./ },
 		{ path: "/ms/about", ready: /./ },
+		// The articles (#166): the list and the article.
+		{ path: "/ms/articles", ready: /./ },
+		{ path: "/ms/articles/belanjawan-2027", ready: /./ },
 		{ path: "/ms/tiada-halaman", ready: /./ },
 	];
 

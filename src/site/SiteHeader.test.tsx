@@ -63,11 +63,14 @@ async function visit(path: string) {
 	return { router, ...view };
 }
 
-const header = () => screen.getByRole("banner");
+// The site's header comes first: an article's own `<header>` (inside its `<article>`, so not a
+// banner in a browser) is one here too, as happy-dom's roles don't look at where it is.
+const header = () => screen.getAllByRole("banner")[0];
 const nav = () =>
 	within(header()).getByRole("navigation", { name: W.NAV.name });
 const deductions = () =>
 	within(nav()).getByRole("button", { name: W.NAV.deductions });
+const more = () => within(nav()).getByRole("button", { name: W.NAV.more });
 const editLink = () =>
 	within(header()).queryByRole("link", { name: W.NAV.edit });
 const addLink = () => within(header()).queryByRole("link", { name: W.NAV.add });
@@ -76,6 +79,11 @@ const addLink = () => within(header()).queryByRole("link", { name: W.NAV.add });
 const PAGES = [
 	["/salary", "salary"],
 	["/map", "map"],
+] as const;
+/** The pages under More (#166), each with the entry it marks there. */
+const SECONDARY = [
+	["/articles", "articles"],
+	["/articles/belanjawan-2027", "articles"],
 	["/about", "about"],
 ] as const;
 const SUBPAGES = [
@@ -94,17 +102,108 @@ describe("the header's navigation (#121)", () => {
 				expect(links.map((a) => a.textContent)).toEqual([
 					W.NAV.salary,
 					W.NAV.map,
-					W.NAV.about,
 				]);
 				expect(links.map((a) => a.getAttribute("href"))).toEqual(
-					["/salary", "/map", "/about"].map((p) => `${prefix}${p}`),
+					["/salary", "/map"].map((p) => `${prefix}${p}`),
 				);
 				const current = links.filter((a) => a.hasAttribute("aria-current"));
 				expect(current.map((a) => a.textContent)).toEqual([W.NAV[key]]);
 				expect(current[0]).toHaveAttribute("aria-current", "page");
-				expect(deductions()).not.toHaveAttribute("data-current");
-				expect(deductions()).not.toHaveAttribute("aria-describedby");
+				// Then the two dropdowns, neither marked.
+				expect(
+					within(nav())
+						.getAllByRole("button")
+						.map((b) => b.textContent),
+				).toEqual([W.NAV.deductions, W.NAV.more]);
+				for (const button of [deductions(), more()]) {
+					expect(button).not.toHaveAttribute("data-current");
+					expect(button).not.toHaveAttribute("aria-describedby");
+				}
 			});
+
+	for (const prefix of ["", "/ms"])
+		for (const [path, key] of SECONDARY)
+			it(`${prefix}${path}: marks More, says so closed, and ticks ${NAV[key]} in it (#166)`, async () => {
+				const user = userEvent.setup();
+				await visit(`${prefix}${path}`);
+				expect(
+					within(nav())
+						.getAllByRole("link")
+						.filter((a) => a.hasAttribute("aria-current")),
+				).toEqual([]);
+				expect(deductions()).not.toHaveAttribute("data-current");
+				expect(more()).toHaveTextContent(W.NAV.more);
+				expect(more()).toHaveAttribute("data-current", "true");
+				expect(more()).toHaveAccessibleDescription(W.NAV.hasThisPage);
+				await user.click(more());
+				const menu = await screen.findByRole("menu", { name: W.NAV.more });
+				const items = within(menu).getAllByRole("menuitem");
+				expect(items.map((i) => i.getAttribute("href"))).toEqual(
+					["/articles", "/about"].map((p) => `${prefix}${p}`),
+				);
+				// Articles before About, each with its icon and its line as its description.
+				expect(
+					items.map((i) =>
+						i
+							.querySelector("[slot=label]")
+							?.textContent?.startsWith(
+								i.getAttribute("href")?.endsWith("/about")
+									? W.NAV.about
+									: W.NAV.articles,
+							),
+					),
+				).toEqual([true, true]);
+				expect(
+					items.map(
+						(i) => i.querySelector("svg")?.getAttribute("class")?.split(" ")[1],
+					),
+				).toEqual(["lucide-newspaper", "lucide-info"]);
+				expect(items[0]).toHaveAccessibleDescription(W.NAV.lines.articles);
+				expect(items[1]).toHaveAccessibleDescription(W.NAV.lines.about);
+				const current = within(menu).getByRole("menuitem", {
+					name: `${W.NAV[key]} ${W.NAV.thisPage}`,
+				});
+				expect(items.filter((i) => i.hasAttribute("data-current"))).toEqual([
+					current,
+				]);
+			});
+
+	// #166: approved on #160, the line under Articles in both dropdown and drawer.
+	it('More reads "More" and "Lagi", and Articles\' line is the approved one', () => {
+		expect([en.NAV.more, ms.NAV.more]).toEqual(["More", "Lagi"]);
+		expect([en.NAV.articles, ms.NAV.articles]).toEqual(["Articles", "Artikel"]);
+		expect([en.NAV.lines.articles, ms.NAV.lines.articles]).toEqual([
+			"What's changing, and how it affects your numbers",
+			"Perubahan terkini dan kesannya pada angka anda",
+		]);
+	});
+
+	it("opens More from the keyboard as the deductions dropdown opens: Enter on Articles, Up on About, Escape back to the button (#166)", async () => {
+		const user = userEvent.setup();
+		await visit("/salary");
+		more().focus();
+		// Focus alone doesn't open it.
+		expect(more()).toHaveAttribute("aria-expanded", "false");
+		await user.keyboard("{Enter}");
+		const menu = await screen.findByRole("menu", { name: NAV.more });
+		await waitFor(() =>
+			expect(
+				within(menu).getByRole("menuitem", { name: NAV.articles }),
+			).toHaveFocus(),
+		);
+		await user.keyboard("{Escape}");
+		await waitFor(() => expect(more()).toHaveFocus());
+		await waitFor(() =>
+			expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
+		);
+		await user.keyboard("{ArrowUp}");
+		const again = await screen.findByRole("menu", { name: NAV.more });
+		await waitFor(() =>
+			expect(
+				within(again).getByRole("menuitem", { name: NAV.about }),
+			).toHaveFocus(),
+		);
+	});
 
 	for (const prefix of ["", "/ms"])
 		for (const [path, scheme] of SUBPAGES)
@@ -174,6 +273,7 @@ describe("the header's navigation (#121)", () => {
 					.filter((a) => a.hasAttribute("aria-current")),
 			).toEqual([]);
 			expect(deductions()).not.toHaveAttribute("data-current");
+			expect(more()).not.toHaveAttribute("data-current");
 			unmount();
 		}
 	});

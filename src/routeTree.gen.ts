@@ -19,6 +19,7 @@ import { Route as PcbRouteImport } from './routes/pcb'
 import { Route as SalaryRouteImport } from './routes/salary'
 import { Route as ShowcaseRouteRouteImport } from './routes/showcase/route'
 import { Route as SocsoRouteImport } from './routes/socso'
+import { Route as ArticlesIndexRouteImport } from './routes/articles/index'
 import { Route as ArticlesSlugRouteImport } from './routes/articles/$slug'
 import { Route as MsIndexRouteImport } from './routes/ms/index'
 import { Route as MsAboutRouteImport } from './routes/ms/about'
@@ -29,6 +30,8 @@ import { Route as MsPcbRouteImport } from './routes/ms/pcb'
 import { Route as MsSalaryRouteImport } from './routes/ms/salary'
 import { Route as MsSocsoRouteImport } from './routes/ms/socso'
 import { Route as ShowcaseIndexRouteImport } from './routes/showcase/index'
+import { Route as MsArticlesIndexRouteImport } from './routes/ms/articles/index'
+import { Route as MsArticlesSlugRouteImport } from './routes/ms/articles/$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -78,6 +81,11 @@ const ShowcaseRouteRoute = ShowcaseRouteRouteImport.update({
 const SocsoRoute = SocsoRouteImport.update({
   id: '/socso',
   path: '/socso',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArticlesIndexRoute = ArticlesIndexRouteImport.update({
+  id: '/articles/',
+  path: '/articles/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArticlesSlugRoute = ArticlesSlugRouteImport.update({
@@ -130,6 +138,16 @@ const ShowcaseIndexRoute = ShowcaseIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ShowcaseRouteRoute,
 } as any)
+const MsArticlesIndexRoute = MsArticlesIndexRouteImport.update({
+  id: '/articles/',
+  path: '/articles/',
+  getParentRoute: () => MsRouteRoute,
+} as any)
+const MsArticlesSlugRoute = MsArticlesSlugRouteImport.update({
+  id: '/articles/$slug',
+  path: '/articles/$slug',
+  getParentRoute: () => MsRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -150,8 +168,11 @@ export interface FileRoutesByFullPath {
   '/ms/pcb': typeof MsPcbRoute
   '/ms/salary': typeof MsSalaryRoute
   '/ms/socso': typeof MsSocsoRoute
+  '/articles/': typeof ArticlesIndexRoute
   '/ms/': typeof MsIndexRoute
   '/showcase/': typeof ShowcaseIndexRoute
+  '/ms/articles/$slug': typeof MsArticlesSlugRoute
+  '/ms/articles/': typeof MsArticlesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -170,8 +191,11 @@ export interface FileRoutesByTo {
   '/ms/pcb': typeof MsPcbRoute
   '/ms/salary': typeof MsSalaryRoute
   '/ms/socso': typeof MsSocsoRoute
+  '/articles': typeof ArticlesIndexRoute
   '/ms': typeof MsIndexRoute
   '/showcase': typeof ShowcaseIndexRoute
+  '/ms/articles/$slug': typeof MsArticlesSlugRoute
+  '/ms/articles': typeof MsArticlesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -193,8 +217,11 @@ export interface FileRoutesById {
   '/ms/pcb': typeof MsPcbRoute
   '/ms/salary': typeof MsSalaryRoute
   '/ms/socso': typeof MsSocsoRoute
+  '/articles/': typeof ArticlesIndexRoute
   '/ms/': typeof MsIndexRoute
   '/showcase/': typeof ShowcaseIndexRoute
+  '/ms/articles/$slug': typeof MsArticlesSlugRoute
+  '/ms/articles/': typeof MsArticlesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -217,8 +244,11 @@ export interface FileRouteTypes {
     | '/ms/pcb'
     | '/ms/salary'
     | '/ms/socso'
+    | '/articles/'
     | '/ms/'
     | '/showcase/'
+    | '/ms/articles/$slug'
+    | '/ms/articles/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -237,8 +267,11 @@ export interface FileRouteTypes {
     | '/ms/pcb'
     | '/ms/salary'
     | '/ms/socso'
+    | '/articles'
     | '/ms'
     | '/showcase'
+    | '/ms/articles/$slug'
+    | '/ms/articles'
   id:
     | '__root__'
     | '/'
@@ -259,8 +292,11 @@ export interface FileRouteTypes {
     | '/ms/pcb'
     | '/ms/salary'
     | '/ms/socso'
+    | '/articles/'
     | '/ms/'
     | '/showcase/'
+    | '/ms/articles/$slug'
+    | '/ms/articles/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -275,6 +311,7 @@ export interface RootRouteChildren {
   SalaryRoute: typeof SalaryRoute
   SocsoRoute: typeof SocsoRoute
   ArticlesSlugRoute: typeof ArticlesSlugRoute
+  ArticlesIndexRoute: typeof ArticlesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -349,6 +386,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SocsoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/articles/': {
+      id: '/articles/'
+      path: '/articles'
+      fullPath: '/articles/'
+      preLoaderRoute: typeof ArticlesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/articles/$slug': {
       id: '/articles/$slug'
       path: '/articles/$slug'
@@ -419,6 +463,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShowcaseIndexRouteImport
       parentRoute: typeof ShowcaseRouteRoute
     }
+    '/ms/articles/': {
+      id: '/ms/articles/'
+      path: '/articles'
+      fullPath: '/ms/articles/'
+      preLoaderRoute: typeof MsArticlesIndexRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
+    '/ms/articles/$slug': {
+      id: '/ms/articles/$slug'
+      path: '/articles/$slug'
+      fullPath: '/ms/articles/$slug'
+      preLoaderRoute: typeof MsArticlesSlugRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
   }
 }
 
@@ -431,6 +489,8 @@ interface MsRouteRouteChildren {
   MsSalaryRoute: typeof MsSalaryRoute
   MsSocsoRoute: typeof MsSocsoRoute
   MsIndexRoute: typeof MsIndexRoute
+  MsArticlesSlugRoute: typeof MsArticlesSlugRoute
+  MsArticlesIndexRoute: typeof MsArticlesIndexRoute
 }
 
 const MsRouteRouteChildren: MsRouteRouteChildren = {
@@ -442,6 +502,8 @@ const MsRouteRouteChildren: MsRouteRouteChildren = {
   MsSalaryRoute: MsSalaryRoute,
   MsSocsoRoute: MsSocsoRoute,
   MsIndexRoute: MsIndexRoute,
+  MsArticlesSlugRoute: MsArticlesSlugRoute,
+  MsArticlesIndexRoute: MsArticlesIndexRoute,
 }
 
 const MsRouteRouteWithChildren =
@@ -471,6 +533,7 @@ const rootRouteChildren: RootRouteChildren = {
   SalaryRoute: SalaryRoute,
   SocsoRoute: SocsoRoute,
   ArticlesSlugRoute: ArticlesSlugRoute,
+  ArticlesIndexRoute: ArticlesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

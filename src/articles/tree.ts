@@ -17,6 +17,14 @@ export const MAIN_CLASS =
 /** The wrapper around the app's header, `<main>` and footer, as on every page. */
 export const PAGE_CLASS = "flex min-h-full flex-col";
 
+/** The article's h1, as About's: a word too long for the line breaks rather than overflow. */
+export const H1_CLASS =
+	"hyphens-auto font-display text-title-lg wrap-break-word";
+
+/** A tag's label, on an article page and in the list pages. */
+export const TAG_CLASS =
+	"rounded-chip bg-surface-neutral px-2 py-0.5 text-small";
+
 /** A link's classes in the shell; the app draws links with the design system's `Link`. */
 export const LINK_CLASS =
 	"text-interactive-primary underline decoration-1 underline-offset-4";
@@ -135,7 +143,9 @@ export function articleTree(article: LocalArticle): El {
 	const quiet = "text-small text-content-secondary";
 	return el("article", "flex flex-col gap-4", [
 		el("header", "flex flex-col gap-2", [
-			el("h1", "font-display text-title-lg", [text.title]),
+			// A long word breaks (hyphenated in the page's language) rather than push the page sideways:
+			// "Belanjawan" alone is wider than 320px with 200% text (#166).
+			el("h1", H1_CLASS, [text.title]),
 			el("p", quiet, byline(article)),
 			el("p", quiet, [words.published(formatDate(article.published, lang))]),
 			// The updated date only when it differs from the published one (#141).
@@ -145,11 +155,7 @@ export function articleTree(article: LocalArticle): El {
 			el(
 				"ul",
 				"flex flex-wrap gap-2",
-				article.tags.map((tag) =>
-					el("li", "rounded-chip bg-surface-neutral px-2 py-0.5 text-small", [
-						TAGS[tag][lang],
-					]),
-				),
+				article.tags.map((tag) => el("li", TAG_CLASS, [TAGS[tag][lang]])),
 			),
 		]),
 		...text.body.map((node) => block(node, lang)),

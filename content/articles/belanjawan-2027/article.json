@@ -4,8 +4,14 @@
 	"authors": ["atif", "claude"],
 	"sources": [
 		{
-			"publisher": "Ministry of Finance Malaysia",
-			"title": "Budget 2027 infographics",
+			"publisher": {
+				"en": "Ministry of Finance Malaysia",
+				"ms": "Kementerian Kewangan Malaysia"
+			},
+			"title": {
+				"en": "Budget 2027 infographics",
+				"ms": "Infografik Belanjawan 2027"
+			},
 			"href": "https://belanjawan.mof.gov.my/ms/2027/infografik",
 			"checked": "2026-12-09"
 		}

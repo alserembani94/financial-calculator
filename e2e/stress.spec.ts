@@ -498,6 +498,50 @@ for (const width of [314, 320, 375] as const)
 		expect(wide).toEqual([]);
 	});
 
+// The articles (#166; spec #163, story 35): the list pages and the article, in English and
+// Malay, at 320px with 200% text, never scroll sideways, and nothing in them runs past the page:
+// a wide table scrolls in its own box, which must itself fit (QA165-1). 314px too, as CI renders
+// text a little wider than this machine.
+const ARTICLE_PAGES = [
+	"/articles",
+	"/ms/articles",
+	"/articles/belanjawan-2027",
+	"/ms/articles/belanjawan-2027",
+];
+
+for (const width of [314, 320] as const)
+	test(`no sideways scroll, articles in English and Malay, 200% text: ${width}px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		const wide: string[] = [];
+		for (const path of ARTICLE_PAGES) {
+			await page.goto(path);
+			// The app mounted: its footer is there, below the list or the article.
+			await expect(page.locator("footer")).toBeVisible();
+			await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+			await page.evaluate(() => document.fonts.ready);
+			const by = await sideways(page);
+			if (by > 0) wide.push(`${path} by ${by}px`);
+			const past = await page.evaluate(() =>
+				[
+					...document.querySelectorAll(
+						"header, main h1, main h2, main p, main ul, main section, main [role=region]",
+					),
+				]
+					.filter(
+						(el) =>
+							el.getBoundingClientRect().right >
+							document.documentElement.clientWidth + 0.5,
+					)
+					.map((el) => el.tagName.toLowerCase()),
+			);
+			for (const tag of past) wide.push(`${path}: a ${tag} runs past the page`);
+		}
+		expect(wide).toEqual([]);
+	});
+
 // Your map (#94, spec #85): every salary band and savings figure from none to the field's
 // RM5,000,000 limit, at each width with 100% text and at 375px with 200% text. One theme: the
 // themes change colours, not sizes, and a11y.spec.ts runs axe on /map in both. Every element

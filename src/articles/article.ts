@@ -6,13 +6,35 @@ import type { AuthorId } from "./authors";
 import type { Block } from "./markdown";
 import type { TagId } from "./tags";
 
-/** A source the article rests on (#141): who published it, its title and link, and when we checked it. */
+/**
+ * A source the article rests on (#141), as a page in one language shows it: who published it,
+ * its title and link, and when we checked it.
+ */
 export interface ArticleSource {
 	publisher: string;
 	title: string;
 	href: `https://${string}`;
 	/** The day Petawang last checked it, YYYY-MM-DD. */
 	checked: string;
+}
+
+/**
+ * A name or a title in the shared part: one string when every language writes it the same, or
+ * one per language when the publisher names it in each (#166: MOF's own Malay name on a Malay
+ * page, as brand.md's Malay voice has a name "as published").
+ */
+export type ByLangText = string | Readonly<Record<Lang, string>>;
+
+/** A source as the shared part holds it: its publisher and title in every language. */
+export interface SharedSource
+	extends Omit<ArticleSource, "publisher" | "title"> {
+	publisher: ByLangText;
+	title: ByLangText;
+}
+
+/** A shared name or title in one language. */
+export function textIn(text: ByLangText, lang: Lang): string {
+	return typeof text === "string" ? text : text[lang];
 }
 
 /** One language's part of an article. */
@@ -39,7 +61,7 @@ export interface ArticleShared {
 	/** One or more, at least one a person (#141). */
 	authors: AuthorId[];
 	/** At least one (#141). */
-	sources: ArticleSource[];
+	sources: SharedSource[];
 	/** Required while the "Not in effect yet" tag is on (#144); a build after it warns. */
 	checkAgainBy?: string;
 }
@@ -52,20 +74,27 @@ export interface Article extends ArticleShared {
 }
 
 /** An article in one language: what its page shows. */
-export interface LocalArticle extends ArticleShared {
+export interface LocalArticle extends Omit<ArticleShared, "sources"> {
 	slug: string;
 	lang: Lang;
 	text: ArticleText;
+	/** Its sources, named in this language. */
+	sources: ArticleSource[];
+}
+
+/** What a list page shows of an article (#166): no body, so the list loads no article's text. */
+export interface ArticleSummary {
+	slug: string;
+	published: string;
+	tags: TagId[];
+	text: Record<Lang, { title: string; description: string }>;
 }
 
 /** The longest a share card's line may be (spec #27 §5.1). */
 export const CARD_LINE_MAX = 60;
 
-/**
- * The languages every article must have. English only for now; Malay joins with the first
- * Malay twin (#166), and then a missing Malay part fails the build too.
- */
-export const REQUIRED_LANGS: readonly Lang[] = ["en"];
+/** The languages every article must have: a missing part fails the build (#166). */
+export const REQUIRED_LANGS: readonly Lang[] = ["en", "ms"];
 
 /** An article's address in English: `/articles/<slug>`. */
 export function articlePath(slug: string): `/${string}` {
@@ -76,6 +105,15 @@ export function articlePath(slug: string): `/${string}` {
 export function inLang(article: Article, lang: Lang): LocalArticle | undefined {
 	const text = article.text[lang];
 	if (!text) return undefined;
-	const { text: _all, ...shared } = article;
-	return { ...shared, lang, text };
+	const { text: _all, sources, ...shared } = article;
+	return {
+		...shared,
+		lang,
+		text,
+		sources: sources.map((source) => ({
+			...source,
+			publisher: textIn(source.publisher, lang),
+			title: textIn(source.title, lang),
+		})),
+	};
 }

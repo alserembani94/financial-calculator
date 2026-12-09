@@ -32,7 +32,12 @@ import {
 	shell,
 } from "../seo-shells.ts";
 import { cardFor } from "../src/seo/pages.ts";
-import { avoidedWords, unlawfulYear } from "../src/seo/wording-check.ts";
+import {
+	avoidedMalayWords,
+	avoidedWords,
+	documentedMalayAvoids,
+	unlawfulYear,
+} from "../src/seo/wording-check.ts";
 
 const SHARED = {
 	published: "2026-12-09",
@@ -61,15 +66,16 @@ const part = (front: Record<string, string> = FRONT, body = BODY) =>
 		.map(([key, value]) => `${key}: ${value}`)
 		.join("\n")}\n---\n\n${body}`;
 
-/** An article folder as the loader reads it, good unless changed. */
+/** An article folder as the loader reads it, good unless changed: the same part in both languages. */
 const raw = (
 	shared: Record<string, unknown> = SHARED,
 	en: string = part(),
 	slug = "an-article",
+	ms: string = part(),
 ): RawArticle => ({
 	slug,
 	shared: JSON.stringify(shared),
-	parts: { en },
+	parts: { en, ms },
 	others: [],
 });
 
@@ -86,6 +92,24 @@ const error = (...raws: RawArticle[]) => {
 const without = (key: string) =>
 	Object.fromEntries(Object.entries(SHARED).filter(([k]) => k !== key));
 
+/** `part()`'s fields and body, as the loader gives them. */
+const GOOD_TEXT = {
+	...FRONT,
+	body: [
+		{
+			type: "paragraph",
+			children: [
+				"A paragraph with ",
+				{ type: "strong", children: ["bold"] },
+				" and ",
+				{ type: "link", href: "/pcb", children: ["a link"] },
+				".",
+			],
+		},
+		{ type: "heading", level: 2, children: ["A heading"] },
+	],
+};
+
 describe("the article loader", () => {
 	it("gives a good article's record, its body parsed", () => {
 		const { articles, warnings } = checkArticles([raw()], TODAY);
@@ -95,24 +119,7 @@ describe("the article loader", () => {
 				slug: "an-article",
 				...SHARED,
 				updated: {},
-				text: {
-					en: {
-						...FRONT,
-						body: [
-							{
-								type: "paragraph",
-								children: [
-									"A paragraph with ",
-									{ type: "strong", children: ["bold"] },
-									" and ",
-									{ type: "link", href: "/pcb", children: ["a link"] },
-									".",
-								],
-							},
-							{ type: "heading", level: 2, children: ["A heading"] },
-						],
-					},
-				},
+				text: { en: GOOD_TEXT, ms: GOOD_TEXT },
 			},
 		]);
 	});
@@ -170,12 +177,62 @@ describe("the article loader", () => {
 		);
 	});
 
-	it("fails the build on a missing English part; Malay isn't required yet (#166)", () => {
+	it("fails the build on a missing English or Malay part (#166)", () => {
 		expect(error({ ...raw(), parts: {} })).toBe(
+			"articles: fix these before the build can go on:\n- an-article: no English part (en.md)\n- an-article: no Malay part (ms.md)",
+		);
+		expect(error({ ...raw(), parts: { en: part() } })).toBe(
+			"articles: fix these before the build can go on:\n- an-article: no Malay part (ms.md)",
+		);
+		expect(error({ ...raw(), parts: { ms: part() } })).toBe(
 			"articles: fix these before the build can go on:\n- an-article: no English part (en.md)",
 		);
-		const { articles } = checkArticles([raw()], TODAY);
-		expect(Object.keys(articles[0].text)).toEqual(["en"]);
+		// A Malay part is checked as the English one is, with its own file's name.
+		expect(
+			error(raw(SHARED, part(), "an-article", part(FRONT, "<b>x</b>\n"))),
+		).toBe(
+			"articles: fix these before the build can go on:\n- an-article: ms.md line 8: raw HTML isn't allowed",
+		);
+	});
+
+	it("names a source's publisher and title in each language, or once for both (#166)", () => {
+		const source = SHARED.sources[0];
+		const byLang = {
+			...SHARED,
+			sources: [
+				{
+					...source,
+					publisher: {
+						en: "Ministry of Finance Malaysia",
+						ms: "Kementerian Kewangan Malaysia",
+					},
+					title: {
+						en: "Budget 2027 infographics",
+						ms: "Infografik Belanjawan 2027",
+					},
+				},
+			],
+		};
+		const [article] = checkArticles([raw(byLang)], TODAY).articles;
+		expect(article.sources).toEqual(byLang.sources);
+		for (const [shared, problem] of [
+			[
+				{ ...SHARED, sources: [{ ...source, publisher: { en: "MOF" } }] },
+				"source 1: no Malay publisher",
+			],
+			[
+				{ ...SHARED, sources: [{ ...source, title: { en: "A", ms: "" } }] },
+				"source 1: no Malay title",
+			],
+			[
+				{
+					...SHARED,
+					sources: [{ ...source, title: { en: "A", ms: "B", zh: "C" } }],
+				},
+				"source 1: its title names an unknown language: zh",
+			],
+		] as const)
+			expect(error(raw(shared)), problem).toContain(`- an-article: ${problem}`);
 	});
 
 	it("fails the build on raw HTML in the body, with its file and line", () => {
@@ -262,10 +319,11 @@ describe("the article loader", () => {
 				writeFileSync(join(dir, slug, name), text);
 		};
 
-		it("reads one folder per slug, with its shared and English parts", () => {
+		it("reads one folder per slug, with its shared, English and Malay parts", () => {
 			folder("an-article", {
 				"article.json": JSON.stringify(SHARED),
 				"en.md": part(),
+				"ms.md": part(),
 			});
 			expect(readArticles(dir)).toEqual([raw()]);
 			expect(loadArticles(dir, TODAY).articles.map((a) => a.slug)).toEqual([
@@ -277,6 +335,7 @@ describe("the article loader", () => {
 			folder("an-article", {
 				"article.json": JSON.stringify(SHARED),
 				"en.md": part(),
+				"ms.md": part(),
 				".DS_Store": "",
 			});
 			mkdirSync(join(dir, ".cache"));
@@ -284,10 +343,14 @@ describe("the article loader", () => {
 			expect(readArticles(dir)).toEqual([raw()]);
 		});
 
-		it("fails the build on a folder with no English part", () => {
+		it("fails the build on a folder with no English or no Malay part", () => {
 			folder("an-article", { "article.json": JSON.stringify(SHARED) });
 			expect(() => loadArticles(dir, TODAY)).toThrow(
-				"- an-article: no English part (en.md)",
+				"- an-article: no English part (en.md)\n- an-article: no Malay part (ms.md)",
+			);
+			writeFileSync(join(dir, "an-article", "en.md"), part());
+			expect(() => loadArticles(dir, TODAY)).toThrow(
+				/- an-article: no Malay part \(ms\.md\)$/,
 			);
 		});
 
@@ -298,6 +361,7 @@ describe("the article loader", () => {
 					checkAgainBy: "2026-01-01",
 				}),
 				"en.md": part(),
+				"ms.md": part(),
 			});
 			const warned: string[] = [];
 			const plugin = articlesPlugin(dir);
@@ -332,8 +396,14 @@ describe("the real articles", () => {
 			checkAgainBy: "2027-01-05",
 			sources: [
 				{
-					publisher: "Ministry of Finance Malaysia",
-					title: "Budget 2027 infographics",
+					publisher: {
+						en: "Ministry of Finance Malaysia",
+						ms: "Kementerian Kewangan Malaysia",
+					},
+					title: {
+						en: "Budget 2027 infographics",
+						ms: "Infografik Belanjawan 2027",
+					},
 					href: "https://belanjawan.mof.gov.my/ms/2027/infografik",
 					checked: "2026-12-09",
 				},
@@ -342,6 +412,70 @@ describe("the real articles", () => {
 		expect(budget?.text.en?.title).toBe(
 			"What Budget 2027 means for your Petawang numbers",
 		);
+	});
+
+	it("include Budget 2027 in Malay as Atif approved it, less the date line and the note to him (#166)", () => {
+		const ms = budget?.text.ms;
+		expect(ms?.title).toBe(
+			"Belanjawan 2027: Apa yang berubah dalam kiraan gaji anda",
+		);
+		const draft = readFileSync(
+			join(ARTICLES_DIR, "belanjawan-2027", "ms.md"),
+			"utf8",
+		);
+		expect(draft).not.toMatch(/@Atif|Note for Atif|Dec 9, 2026/);
+		// The same headings, tables and lists as the English, in the same order.
+		const shape = (lang: "en" | "ms") =>
+			budget?.text[lang]?.body.map((block) =>
+				block.type === "heading" ? `h${block.level}` : block.type,
+			);
+		expect(shape("ms")).toEqual(shape("en"));
+		// Every figure the English gives, the Malay gives too, and no other (the Malay may repeat one
+		// more or less often).
+		const figures = (lang: "en" | "ms") =>
+			(
+				readFileSync(
+					join(ARTICLES_DIR, "belanjawan-2027", `${lang}.md`),
+					"utf8",
+				)
+					.split("\n---\n")[1]
+					.match(/\d[\d,.]*/g) ?? []
+			)
+				.map((n) => n.replace(/[.,]$/, ""))
+				.filter((n, i, all) => all.indexOf(n) === i)
+				.sort();
+		expect(figures("ms")).toEqual(figures("en"));
+	});
+
+	it("each page shows its own language's text, sources and tags", () => {
+		const [en, ms] = articlePages(articles);
+		expect(en.body).toContain("Ministry of Finance Malaysia, ");
+		expect(en.body).toContain(">Not in effect yet</li>");
+		expect(ms.body).toContain(
+			'Kementerian Kewangan Malaysia, <a class="text-interactive-primary underline decoration-1 underline-offset-4" href="https://belanjawan.mof.gov.my/ms/2027/infografik">Infografik Belanjawan 2027</a>, disemak 9 Disember 2026.',
+		);
+		expect(ms.body).toContain(">Belum berkuat kuasa</li>");
+		expect(ms.body).toContain("Diterbitkan 9 Disember 2026");
+		expect(ms.body).toContain('href="/ms/about">Atif</a>');
+		expect(ms.body).not.toMatch(/Ministry|Budget 2027|Published/);
+	});
+
+	it("in Malay, use no word CONTEXT.md and brand.md avoid in Malay", () => {
+		const avoided = documentedMalayAvoids(
+			readFileSync(join(import.meta.dirname, "../CONTEXT.md"), "utf8"),
+			readFileSync(join(import.meta.dirname, "../docs/brand.md"), "utf8"),
+		);
+		const ms = articlePages(articles).find((p) => p.lang === "ms");
+		const text = `${ms?.title} ${ms?.description} ${ms?.body?.replace(/<[^>]+>/g, " ")}`;
+		// Only these three, each in a sense the glossary's avoid lists don't mean, in the text Atif
+		// approved (#166): "pendapatan" as taxable income ("pendapatan bercukai", "pendapatan
+		// melebihi RM1 juta"), not gross salary; "cadangan Belanjawan", the Budget's proposals, not
+		// advice; and "slip gaji", the reader's own payslip, not the breakdown. Any other is caught.
+		expect(avoidedMalayWords(text, avoided)).toEqual([
+			"cadangan",
+			"pendapatan",
+			"slip gaji",
+		]);
 	});
 
 	it("never advise: no word the brand avoids, in any article's text", () => {
@@ -354,9 +488,11 @@ describe("the real articles", () => {
 	it('are exempt from the "2027 next to not law" check, which every other page keeps (spec #163)', () => {
 		// The article discusses 2027 throughout, so the check would fail it. Article pages aren't
 		// in the registry's PAGES, whose tests run it on every other page (src/seo/pages.test.ts).
-		const [page] = articlePages(articles);
-		expect(unlawfulYear(page.body ?? "")).toBe(true);
-		expect(sitePages(true, articles).filter((p) => p.body)).toEqual([page]);
+		const pages = articlePages(articles);
+		for (const page of pages) expect(unlawfulYear(page.body ?? "")).toBe(true);
+		expect(sitePages(true, articles).filter((p) => p.body)).toEqual(pages);
+		// Without the Malay pages, only the English one.
+		expect(articlePages(articles, false)).toEqual([pages[0]]);
 	});
 });
 
@@ -462,7 +598,7 @@ describe("an article's built HTML (ADR-0009)", () => {
 		for (const text of words) expect(read, text).toContain(text);
 		// The h1, the byline, the tags and the sources list.
 		for (const text of [
-			'<h1 class="font-display text-title-lg">What Budget 2027 means for your Petawang numbers</h1>',
+			'<h1 class="hyphens-auto font-display text-title-lg wrap-break-word">What Budget 2027 means for your Petawang numbers</h1>',
 			'By <a class="text-interactive-primary underline decoration-1 underline-offset-4" href="/about">Atif</a>, written with <a class="text-interactive-primary underline decoration-1 underline-offset-4" href="https://www.anthropic.com/claude">Claude (AI)</a>',
 			"Published 9 December 2026",
 			">Not in effect yet</li>",

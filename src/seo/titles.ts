@@ -18,6 +18,7 @@ export const OG_TITLES = {
 	socso: "Social Security (SOCSO) rates in Malaysia",
 	eis: "Employment Insurance (EIS) rates in Malaysia",
 	pcb: "Income tax (PCB) deductions in Malaysia",
+	articles: "Articles",
 	about: "About Petawang and how it works things out",
 	"not-found": "Page not found",
 } as const;
@@ -36,6 +37,7 @@ export const OG_TITLES_MS: { readonly [K in TitledPage]: string } = {
 	socso: "Kadar caruman PERKESO di Malaysia",
 	eis: "Kadar caruman SIP di Malaysia",
 	pcb: "Potongan cukai pendapatan (PCB) di Malaysia",
+	articles: "Artikel",
 	about: "Tentang Petawang dan cara pengiraannya",
 	"not-found": "Halaman tidak dijumpai",
 };

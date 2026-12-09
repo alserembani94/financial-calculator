@@ -458,7 +458,10 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			"/pcb",
 			"/about",
 			"/map",
+			"/articles",
 			"/articles/belanjawan-2027",
+			"/ms/articles",
+			"/ms/articles/belanjawan-2027",
 			"/preferences.js",
 			"/robots.txt",
 			"/sitemap.xml",
@@ -554,12 +557,22 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			(p) => `${ORIGIN}${p.path}`,
 		);
 		// Both addresses of every page, as a build with the Malay pages has them (#108).
-		const slugs = ["salary", "map", "epf", "socso", "eis", "pcb", "about"];
+		const slugs = [
+			"salary",
+			"map",
+			"epf",
+			"socso",
+			"eis",
+			"pcb",
+			"articles",
+			"about",
+		];
 		expect(indexable).toEqual([
 			...slugs.map((p) => `${ORIGIN}/${p}`),
 			...slugs.map((p) => `${ORIGIN}/ms/${p}`),
-			// The articles, in English until their Malay twins (#165, #166).
+			// Each article in both languages (#165, #166).
 			`${ORIGIN}/articles/belanjawan-2027`,
+			`${ORIGIN}/ms/articles/belanjawan-2027`,
 		]);
 		expect([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])).toEqual(
 			indexable,

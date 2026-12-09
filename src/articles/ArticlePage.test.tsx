@@ -105,3 +105,65 @@ describe("an article's page (#165)", () => {
 		expect(await axe(container)).toHaveNoViolations();
 	});
 });
+
+describe("its Malay twin (#166)", () => {
+	const MS_TITLE = "Belanjawan 2027: Apa yang berubah dalam kiraan gaji anda";
+
+	it("shows the Malay text, tags, dates and sources at /ms/articles/belanjawan-2027", async () => {
+		await visit("/ms/articles/belanjawan-2027");
+		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+			MS_TITLE,
+		);
+		expect(document.title).toBe(`${MS_TITLE} · Petawang`);
+		expect(
+			screen.getByRole("heading", { level: 2, name: "Apa yang berubah?" }),
+		).toBeInTheDocument();
+		expect(screen.getByText(/^Oleh/)).toHaveTextContent(
+			"Oleh Atif, ditulis bersama Claude (AI)",
+		);
+		expect(screen.getByRole("link", { name: "Atif" })).toHaveAttribute(
+			"href",
+			"/ms/about",
+		);
+		expect(screen.getByText("Diterbitkan 9 Disember 2026")).toBeInTheDocument();
+		expect(screen.getByText("Belum berkuat kuasa")).toBeInTheDocument();
+		expect(screen.getByRole("region", { name: "Jadual" })).toBeInTheDocument();
+		const sources = screen.getByRole("heading", { level: 2, name: "Sumber" })
+			.parentElement as HTMLElement;
+		expect(sources).toHaveTextContent(
+			"Kementerian Kewangan Malaysia, Infografik Belanjawan 2027, disemak 9 Disember 2026.",
+		);
+		// The header in Malay, with Articles marked under More.
+		expect(screen.getByRole("button", { name: /^Lagi/ })).toHaveAttribute(
+			"data-current",
+			"true",
+		);
+	});
+
+	it("draws the same text as the build writes into its Malay shell (ADR-0009)", async () => {
+		const { container } = await visit("/ms/articles/belanjawan-2027");
+		const ms = articlePages(loadArticles().articles).find(
+			(p) => p.lang === "ms",
+		);
+		expect(ms?.path).toBe("/ms/articles/belanjawan-2027");
+		expect(ms?.file).toBe("ms/articles/belanjawan-2027.html");
+		const shell = document.createElement("div");
+		shell.innerHTML = ms?.body ?? "";
+		const text = (root: Element) =>
+			(root.querySelector("article")?.textContent ?? "").replace(/\s+/g, " ");
+		expect(text(container)).toContain(MS_TITLE);
+		expect(text(container)).toBe(text(shell));
+	});
+
+	it("shows the Malay not-found page for an article that doesn't exist", async () => {
+		await visit("/ms/articles/no-such-article");
+		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+			"Halaman tidak dijumpai",
+		);
+	});
+
+	it("passes axe", async () => {
+		const { container } = await visit("/ms/articles/belanjawan-2027");
+		expect(await axe(container)).toHaveNoViolations();
+	});
+});

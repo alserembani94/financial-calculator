@@ -82,8 +82,12 @@ describe("public/_headers and the article pages", () => {
 		expect(rules.find((r) => r.path === "/articles/*")?.headers).toEqual({
 			"Cache-Control": "no-cache",
 		});
+		// And the Malay ones under /ms/*, which checks every Malay page (#166).
+		expect(rules.find((r) => r.path === "/ms/*")?.headers).toEqual({
+			"Cache-Control": "no-cache",
+		});
 		for (const page of articlePages(loadArticles().articles))
-			expect(page.path, page.id).toMatch(/^\/articles\/[^/]+$/);
+			expect(page.path, page.id).toMatch(/^(?:\/ms)?\/articles\/[^/]+$/);
 	});
 });
 

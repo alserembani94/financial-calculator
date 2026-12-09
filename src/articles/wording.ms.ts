@@ -1,5 +1,5 @@
-// An article page's own words, in Malay (#160, approved by Atif on 2026-12-09). No Malay article
-// ships yet: the first Malay twin comes with #166.
+// The articles' own words, in Malay (#160, approved by Atif on 2026-12-09): an article page's and
+// the list page's.
 
 import type { Words } from "../site/language";
 import type { Child } from "./element";
@@ -29,4 +29,10 @@ export const ARTICLE: Words<typeof en.ARTICLE> = {
 		`, disemak ${checked}.`,
 	],
 	table: "Jadual",
+};
+
+export const LIST: Words<typeof en.LIST> = {
+	heading: "Artikel",
+	intro:
+		"Tulisan ringkas tentang wang di Malaysia, dan maksudnya bagi angka anda dalam Petawang.",
 };

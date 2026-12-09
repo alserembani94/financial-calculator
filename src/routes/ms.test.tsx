@@ -11,8 +11,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getRouter } from "#/router";
 import { salaryStorageKey } from "#/salary/storage";
 import { malayTwins } from "#/seo/pages";
-import { pageTitle } from "#/seo/titles";
+import { pageTitle, SITE_NAME } from "#/seo/titles";
 import { MS_MARK } from "#/site/test/mark-words";
+import { loadArticles } from "../../articles";
 import { routePaths } from "../../seo-shells";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -41,33 +42,28 @@ const salaryMs = await vi.importActual<typeof import("#/salary/wording.ms")>(
 	"#/salary/wording.ms",
 );
 
+/** The Malay part of the one article so far: its page's h1 is its own title, not a wording module's. */
+const articleMs = loadArticles().articles[0].text.ms as { title: string };
+/** The Malay h1s of the pages whose words aren't marked: the articles' (#166). */
+const MALAY_HEADINGS: Record<string, string> = {
+	"/articles": "Artikel",
+	"/articles/belanjawan-2027": articleMs.title,
+};
+
 const ROUTES_DIR = import.meta.dirname;
 const TREE = readFileSync(join(ROUTES_DIR, "../routeTree.gen.ts"), "utf8");
 
 /**
- * English routes whose Malay twin comes in a later ticket, each with that ticket. There was no
- * such list before #165: the article route is the first page to land in English first. Remove its
- * line when the twin lands, and the twin is required like any other (a test below fails while a
- * listed route has its twin).
- */
-const TWIN_PENDING: Record<string, string> = {
-	"/articles/$slug":
-		"#166: the Malay article route and the first Malay article",
-};
-
-/**
  * What's wrong with a route tree's Malay twins: an English page (any address but `/`, the
- * showcase, /ms itself and `TWIN_PENDING`) with no `/ms` twin, a Malay page with no English
- * original, or no /ms home. `paths` is the tree's `fullPaths`; the default is the committed tree's.
+ * showcase and /ms itself) with no `/ms` twin, a Malay page with no English original, or no /ms
+ * home. `paths` is the tree's `fullPaths`; the default is the committed tree's. Every page has its
+ * twin from the start: the one exception, the article route before its Malay twin (#165), went
+ * with #166.
  */
 function twinProblems(paths: readonly string[] = routePaths(TREE)) {
 	const isMalay = (p: string) => /^\/ms(?:\/|$)/.test(p);
 	const english = paths.filter(
-		(p) =>
-			p !== "/" &&
-			!isMalay(p) &&
-			!/^\/showcase(?:\/|$)/.test(p) &&
-			!Object.hasOwn(TWIN_PENDING, p),
+		(p) => p !== "/" && !isMalay(p) && !/^\/showcase(?:\/|$)/.test(p),
 	);
 	const malay = paths.filter((p) => isMalay(p) && p !== "/ms" && p !== "/ms/");
 	return [
@@ -94,13 +90,29 @@ const pageFiles = (dir: string) =>
 		.map((f) => f.name)
 		.sort();
 
-/** Each English page's address, from the committed tree, but those whose twin is pending. */
+/** Each English page's route, from the committed tree. */
 const ENGLISH = routePaths(TREE).filter(
-	(p) =>
-		p !== "/" &&
-		!/^\/(?:ms|showcase)(?:\/|$)/.test(p) &&
-		!Object.hasOwn(TWIN_PENDING, p),
+	(p) => p !== "/" && !/^\/(?:ms|showcase)(?:\/|$)/.test(p),
 );
+
+/**
+ * A route's address to visit: an index route's without its trailing slash (`/articles/`), and a
+ * route with a parameter at its one real page so far (`/articles/$slug`, #166).
+ */
+const ADDRESSES: Record<string, string> = {
+	"/articles/": "/articles",
+	"/articles/$slug": "/articles/belanjawan-2027",
+};
+const PAGES_TO_VISIT = ENGLISH.map((route) => ADDRESSES[route] ?? route);
+/** The route id a visit to an English address matches: the route it came from. */
+const routeOf = (address: string) =>
+	ENGLISH[PAGES_TO_VISIT.indexOf(address)] ?? address;
+
+/** A Malay page's tab title, from the registry, or an article's own from its Malay part. */
+const malayTitle = (address: string) =>
+	address === "/articles/belanjawan-2027"
+		? `${articleMs.title} · ${SITE_NAME}`
+		: pageTitle(address.slice(1) as "salary", "ms");
 
 describe("every English page has a Malay twin (#108)", () => {
 	it("in the committed route tree", () => {
@@ -112,24 +124,38 @@ describe("every English page has a Malay twin (#108)", () => {
 			"/pcb",
 			"/salary",
 			"/socso",
+			"/articles/$slug",
+			"/articles/",
 		]);
 		expect(twinProblems()).toEqual([]);
 	});
 
-	it("but a route listed as pending, which exists and has no twin yet", () => {
-		for (const path of Object.keys(TWIN_PENDING)) {
-			expect(routePaths(TREE)).toContain(path);
-			expect(routePaths(TREE)).not.toContain(`/ms${path}`);
-		}
-		// A pending route is the only one left out.
-		expect(twinProblems(["/", "/ms", "/ms/", "/articles/$slug"])).toEqual([]);
-		expect(twinProblems(["/", "/ms", "/ms/", "/articles/$x"])).toEqual([
-			"/articles/$x has no Malay twin at /ms/articles/$x",
+	it("for the article pages and the list too, with no route left out (#166)", () => {
+		expect(twinProblems(["/", "/ms", "/ms/", "/articles/$slug"])).toEqual([
+			"/articles/$slug has no Malay twin at /ms/articles/$slug",
 		]);
+		expect(twinProblems(["/", "/ms", "/ms/", "/articles/"])).toEqual([
+			"/articles/ has no Malay twin at /ms/articles/",
+		]);
+		expect(
+			twinProblems([
+				"/",
+				"/ms",
+				"/ms/",
+				"/articles/",
+				"/articles/$slug",
+				"/ms/articles/",
+				"/ms/articles/$slug",
+			]),
+		).toEqual([]);
 	});
 
 	it("as one thin file per page in src/routes/ms/", () => {
 		expect(pageFiles(join(ROUTES_DIR, "ms"))).toEqual(pageFiles(ROUTES_DIR));
+		// And in its folders: the list and the article (#166).
+		expect(readdirSync(join(ROUTES_DIR, "ms", "articles")).sort()).toEqual(
+			readdirSync(join(ROUTES_DIR, "articles")).sort(),
+		);
 	});
 
 	it("fails for a page with no twin, a twin with no page, or no /ms home", () => {
@@ -184,13 +210,16 @@ const FILES = ["/rules.json", "/llms.txt"];
 
 describe("a Malay page", () => {
 	it.each(
-		ENGLISH,
+		PAGES_TO_VISIT,
 	)("/ms%s is the same screen as the English page, in the Malay layout, with every link under /ms", async (path) => {
 		const ms = await visit(`/ms${path}`);
 		expect(ms.router.state.location.pathname).toBe(`/ms${path}`);
-		expect(routeId(ms.router)).toBe(`/ms${path}`);
+		expect(routeId(ms.router)).toBe(`/ms${routeOf(path)}`);
 		const malayHeading = h1();
-		expect(malayHeading.startsWith(MS_MARK)).toBe(true);
+		// The articles' words aren't marked: an article's sentences hold its links as elements, which
+		// marking would change (#166). Their h1s are the Malay ones instead.
+		if (path in MALAY_HEADINGS) expect(malayHeading).toBe(MALAY_HEADINGS[path]);
+		else expect(malayHeading.startsWith(MS_MARK)).toBe(true);
 		// The site's own words too: the header's display button.
 		expect(
 			screen.getByRole("button", {
@@ -198,10 +227,11 @@ describe("a Malay page", () => {
 			}),
 		).toBeInTheDocument();
 		// The tab's title, for an address the lookup knows: the Malay page's own (#113).
-		expect(document.title).toBe(pageTitle(path.slice(1) as "salary", "ms"));
-		expect(document.title).toBe(
-			malayTwins().find((p) => p.path === `/ms${path}`)?.title,
-		);
+		expect(document.title).toBe(malayTitle(path));
+		if (path !== "/articles/belanjawan-2027")
+			expect(document.title).toBe(
+				malayTwins().find((p) => p.path === `/ms${path}`)?.title,
+			);
 		const msLinks = siteLinks(ms.container);
 		// The header's wordmark and the footer at least.
 		expect(msLinks.length).toBeGreaterThanOrEqual(2);
@@ -212,7 +242,7 @@ describe("a Malay page", () => {
 		ms.unmount();
 
 		const en = await visit(path);
-		expect(routeId(en.router)).toBe(path);
+		expect(routeId(en.router)).toBe(routeOf(path));
 		expect(h1()).not.toBe("");
 		expect(h1().startsWith(MS_MARK)).toBe(false);
 		expect(

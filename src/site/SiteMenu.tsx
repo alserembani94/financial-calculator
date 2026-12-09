@@ -1,6 +1,5 @@
 import {
 	Calculator,
-	Info,
 	type LucideIcon,
 	Map as MapIcon,
 	Menu,
@@ -20,14 +19,25 @@ import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { SCHEMES } from "#/seo/pages";
 import { MenuLanguage } from "./LanguageSwitch";
 import { usePageHref, useWords } from "./page-language";
-import { SCHEME_ICONS, type SitePage, sitePath } from "./site-pages";
+import {
+	SCHEME_ICONS,
+	SECONDARY_PAGES,
+	type SitePage,
+	sitePath,
+} from "./site-pages";
 import { SITE_WORDS } from "./words";
 
-/** The main pages, as tiles at the top of the drawer, each with its icon (#119 E). */
-const MAIN_PAGES: { page: "salary" | "map" | "about"; icon: LucideIcon }[] = [
+/**
+ * The pages as tiles at the top of the drawer, each with its icon (#119 E): the main ones, then
+ * the secondary ones the header has under More, Articles before About (#166).
+ */
+const MAIN_PAGES: readonly {
+	page: "salary" | "map" | "articles" | "about";
+	icon: LucideIcon;
+}[] = [
 	{ page: "salary", icon: Calculator },
 	{ page: "map", icon: MapIcon },
-	{ page: "about", icon: Info },
+	...SECONDARY_PAGES,
 ];
 
 const tile = /* @__PURE__ */ tv({
@@ -66,7 +76,8 @@ const groupHeading = "text-small font-semibold text-content-secondary";
 /**
  * The header's Menu below laptop width (#122, #119 E): an icon-only button, named "Menu", that
  * opens the `Drawer` from the right. In it:
- * - the main pages (Salary, Your map, About) as tiles, each with one line, the page shown marked;
+ * - the pages (Salary, Your map, Articles, About) as tiles, each with one line, the page shown
+ *   marked;
  * - a smaller "How deductions work" group: EPF, SOCSO, EIS and PCB, with the laptop dropdown's icons;
  * - the language link (#109), only in a build with the Malay pages (`MenuLanguage`);
  * - the compact appearance and motion choices, which apply at once and persist as Change display's

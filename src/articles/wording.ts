@@ -1,6 +1,7 @@
-// An article page's own words, in English (spec #163, #160). The text of each article is in its
-// own folder (content/articles/); these are the words around it. A sentence around a name or a
-// link takes it as an element (`Child`) and returns the sentence's parts in this language's order.
+// The articles' own words, in English (spec #163, #160): an article page's and the list page's.
+// The text of each article is in its own folder (content/articles/); these are the words around
+// it. A sentence around a name or a link takes it as an element (`Child`) and returns the
+// sentence's parts in this language's order.
 
 import type { Child } from "./element";
 
@@ -40,4 +41,11 @@ export const ARTICLE = {
 	source,
 	/** The name of a table's scrolling box, read by a screen reader (QA165-2). */
 	table: "Table",
+} as const;
+
+/** The list pages, `/articles` (#166): every article, newest first, in a plain layout until #167. */
+export const LIST = {
+	heading: "Articles",
+	intro:
+		"Plain-language pieces on money in Malaysia, and what they mean for your numbers in Petawang.",
 } as const;

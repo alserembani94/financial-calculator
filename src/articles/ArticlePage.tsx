@@ -23,7 +23,8 @@ export function ArticlePage({ article }: { article: LocalArticle }) {
 	}, [title]);
 	return (
 		<div className={PAGE_CLASS}>
-			<SiteHeader wordmark={<Wordmark href={href("/")} />} />
+			{/* Articles is marked in the header and the drawer: the page is in that section (#166). */}
+			<SiteHeader current="articles" wordmark={<Wordmark href={href("/")} />} />
 			<main className={MAIN_CLASS}>
 				<ArticleElements tree={articleTree(article)} />
 			</main>

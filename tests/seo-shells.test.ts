@@ -407,6 +407,10 @@ describe("sitemap.xml", () => {
 				...dated("socso"),
 				...dated("eis"),
 				...dated("pcb"),
+				// The list of articles (#166), with no lastmod yet (#168).
+				"  <url>",
+				`    <loc>${ORIGIN}/articles</loc>`,
+				"  </url>",
 				// The About page (#39), with its own lastmod.
 				...dated("about"),
 				"</urlset>",
@@ -631,6 +635,7 @@ describe("the route check", () => {
 			"/socso",
 			"/eis",
 			"/pcb",
+			"/articles",
 			"/about",
 		]);
 	});
@@ -693,7 +698,9 @@ describe("the plugin", () => {
 		const card = (prefix: string) =>
 			`${ORIGIN}/og/${cards.find((c) => c.startsWith(prefix))}`;
 		for (const page of PAGES) {
-			const own = page.id !== "not-found";
+			// The not-found page and the list of articles show the site default (#166; its own card
+			// comes with #168).
+			const own = page.id !== "not-found" && page.id !== "articles";
 			expect(readFileSync(join(out(), page.file), "utf8")).toBe(
 				shell(TEMPLATE, page, {
 					url: card(own ? `${page.id}.` : "default."),
@@ -1631,11 +1638,14 @@ describe("the Malay share cards (#113)", () => {
 		const files = readdirSync(join(dir, "og"));
 		const hashOf = (id: string) =>
 			files.find((f) => f.startsWith(`${id}.`))?.split(".")[1];
-		for (const page of PAGES.filter((p) => p.path)) {
+		// Every page with its own card: the list of articles shows the default until #168.
+		for (const page of PAGES.filter((p) => p.path && p.og.line)) {
 			expect(hashOf(`ms-${page.id}`), page.id).toBeDefined();
 			expect(hashOf(`ms-${page.id}`), page.id).not.toBe(hashOf(page.id));
 		}
 		expect(files.filter((f) => f.startsWith("ms-default."))).toHaveLength(1);
+		const list = images.find(([p]) => p.id === "ms-articles");
+		expect(list?.[1].url).toMatch(/\/og\/ms-default\.[0-9a-f]{8}\.png$/);
 		const notFound = images.find(([p]) => p.id === "ms-not-found");
 		expect(notFound?.[1].url).toMatch(/\/og\/ms-default\.[0-9a-f]{8}\.png$/);
 		expect(notFound?.[1].alt).toBe(MALAY_DEFAULT_CARD.alt);

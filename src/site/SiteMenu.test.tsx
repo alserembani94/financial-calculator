@@ -36,8 +36,9 @@ async function visit(path: string) {
 	return { router, ...view };
 }
 
+// The site's header is the first banner: happy-dom counts an article's own `<header>` too.
 const menuButton = () =>
-	within(screen.getByRole("banner")).getByRole("button", {
+	within(screen.getAllByRole("banner")[0]).getByRole("button", {
 		name: W.NAV.menu,
 	});
 const drawer = () => screen.getByRole("dialog", { name: W.NAV.menu });
@@ -55,6 +56,8 @@ async function openMenu() {
 const MARKED = [
 	["/salary", NAV.salary],
 	["/map", NAV.map],
+	["/articles", NAV.articles],
+	["/articles/belanjawan-2027", NAV.articles],
 	["/about", NAV.about],
 	["/epf", "EPF"],
 	["/socso", "SOCSO"],
@@ -118,16 +121,25 @@ describe("the drawer", () => {
 			await openMenu();
 			const links = within(pages()).getAllByRole("link");
 			expect(links.map((a) => a.getAttribute("href"))).toEqual(
-				["/salary", "/map", "/about", "/epf", "/socso", "/eis", "/pcb"].map(
-					(p) => `${prefix}${p}`,
-				),
+				[
+					"/salary",
+					"/map",
+					"/articles",
+					"/about",
+					"/epf",
+					"/socso",
+					"/eis",
+					"/pcb",
+				].map((p) => `${prefix}${p}`),
 			);
-			expect(links.slice(0, 3).map((a) => a.textContent)).toEqual([
+			// Articles is a tile before About, with its line (#166).
+			expect(links.slice(0, 4).map((a) => a.textContent)).toEqual([
 				`${W.NAV.salary}${W.NAV.lines.salary}`,
 				`${W.NAV.map}${W.NAV.lines.map}`,
+				`${W.NAV.articles}${W.NAV.lines.articles}`,
 				`${W.NAV.about}${W.NAV.lines.about}`,
 			]);
-			expect(links.slice(3).map((a) => a.textContent)).toEqual(
+			expect(links.slice(4).map((a) => a.textContent)).toEqual(
 				Object.values(W.FOOTER.links),
 			);
 			// The smaller group is a list named by its heading, which keeps the longer words the
@@ -154,6 +166,7 @@ describe("the drawer", () => {
 		expect(icons).toEqual([
 			"lucide-calculator",
 			"lucide-map",
+			"lucide-newspaper",
 			"lucide-info",
 			"lucide-shield-check",
 			"lucide-heart-pulse",

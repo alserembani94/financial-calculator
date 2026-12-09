@@ -6,7 +6,7 @@
 // One folder per article, named by its slug, holds:
 // - `article.json`, the shared part: `published`, `updated` (per language, optional), `tags`,
 //   `authors`, `sources` and `checkAgainBy`;
-// - one Markdown part per language, `en.md` (and `ms.md` with #166): a front matter of `title`,
+// - one Markdown part per language, `en.md` and `ms.md`: a front matter of `title`,
 //   `description`, `cardLine` and `cardAlt`, one `key: value` per line between `---` lines, then
 //   the body in the Markdown subset (src/articles/markdown.ts).
 
@@ -17,12 +17,13 @@ import { WHO } from "./src/about/who.ts";
 import {
 	type Article,
 	type ArticleShared,
-	type ArticleSource,
+	type ArticleSummary,
 	type ArticleText,
 	articlePath,
 	CARD_LINE_MAX,
 	inLang,
 	REQUIRED_LANGS,
+	type SharedSource,
 } from "./src/articles/article.ts";
 import { AUTHORS, isAuthor } from "./src/articles/authors.ts";
 import { elementHtml } from "./src/articles/element.ts";
@@ -33,10 +34,11 @@ import { LATEST_YEAR } from "./src/breakdown/years.ts";
 import {
 	builtPages,
 	isRealDay,
+	MALAY_TAGLINE,
 	type PageEntry,
 	SITE_NAME,
 } from "./src/seo/pages.ts";
-import type { Lang } from "./src/site/language.ts";
+import { type Lang, pageHref } from "./src/site/language.ts";
 
 /** Where the articles are. */
 export const ARTICLES_DIR = join(import.meta.dirname, "content", "articles");
@@ -245,8 +247,20 @@ function checkShared(
 		for (const key of Object.keys(source))
 			if (!(SOURCE_KEYS as readonly string[]).includes(key))
 				problems.push(`${what}: unknown field ${key}`);
-		for (const key of ["publisher", "title"] as const)
-			if (!isText(source[key])) problems.push(`${what}: no ${key}`);
+		// A name as published: one string for every language, or one per language (#166).
+		for (const key of ["publisher", "title"] as const) {
+			const value = source[key];
+			if (isObject(value)) {
+				for (const lang of Object.keys(value))
+					if (!LANGS.includes(lang as Lang))
+						problems.push(
+							`${what}: its ${key} names an unknown language: ${lang}`,
+						);
+				for (const lang of LANGS)
+					if (!isText(value[lang]))
+						problems.push(`${what}: no ${LANG_NAMES[lang]} ${key}`);
+			} else if (!isText(value)) problems.push(`${what}: no ${key}`);
+		}
 		if (
 			typeof source.href !== "string" ||
 			!/^https:\/\/[^\s<>"'`]+$/.test(source.href)
@@ -268,7 +282,7 @@ function checkShared(
 		updated: updated as ArticleShared["updated"],
 		tags: tags as ArticleShared["tags"],
 		authors: authors as ArticleShared["authors"],
-		sources: sources as ArticleSource[],
+		sources: sources as SharedSource[],
 		...(data.checkAgainBy === undefined
 			? {}
 			: { checkAgainBy: data.checkAgainBy as string }),
@@ -342,25 +356,38 @@ export function articleBody(article: Article, lang: Lang): string {
 }
 
 /**
- * Each article's English page entry, for its shell and its sitemap line: its title, description
- * and static text. Its share card, JSON-LD and Malay twin come with #166 and #168; until then it
- * shows the site's default card.
+ * Each article's page entries, for its shell and its sitemap line: its title, description and
+ * static text, in English and, in a build with the Malay pages (`malay`), in Malay at
+ * `/ms/articles/<slug>` (#166). The Malay entry is the English one's twin (`ms-` before its id),
+ * so the two name each other as language versions. Their share cards and JSON-LD come with #168;
+ * until then each shows its language's default card.
  */
-export function articlePages(articles: readonly Article[]): PageEntry[] {
-	return articles.map((article) => {
-		const text = article.text.en as ArticleText;
-		const path = articlePath(article.slug);
-		return {
-			id: `article-${article.slug}`,
-			path,
-			file: `${path.slice(1)}.html`,
-			title: `${text.title} · ${SITE_NAME}`,
-			description: text.description,
-			og: { title: text.title },
-			dateModified: article.updated.en ?? article.published,
-			body: articleBody(article, "en"),
-		};
-	});
+export function articlePages(
+	articles: readonly Article[],
+	malay = true,
+): PageEntry[] {
+	const langs: readonly Lang[] = malay ? LANGS : ["en"];
+	return langs.flatMap((lang) =>
+		articles.map((article) => {
+			const text = article.text[lang] as ArticleText;
+			const id = `article-${article.slug}`;
+			const path = pageHref(lang, articlePath(article.slug));
+			return {
+				id: lang === "en" ? id : `${lang}-${id}`,
+				...(lang === "en" ? {} : { lang }),
+				path,
+				file: `${path.slice(1)}.html`,
+				title: `${text.title} · ${SITE_NAME}`,
+				description: text.description,
+				og: {
+					title: text.title,
+					...(lang === "ms" ? { tagline: MALAY_TAGLINE } : {}),
+				},
+				dateModified: article.updated[lang] ?? article.published,
+				body: articleBody(article, lang),
+			};
+		}),
+	);
 }
 
 /** The pages a build writes (`builtPages`), with every article's page. */
@@ -368,7 +395,33 @@ export function sitePages(
 	malay: boolean,
 	articles: readonly Article[] = loadArticles().articles,
 ): PageEntry[] {
-	return [...builtPages(malay, LATEST_YEAR, WHO), ...articlePages(articles)];
+	return [
+		...builtPages(malay, LATEST_YEAR, WHO),
+		...articlePages(articles, malay),
+	];
+}
+
+/**
+ * What the list pages show of each article (#166), newest first: its slug, date, tags, and its
+ * title and description in each language. Not its body, which only its own page loads.
+ */
+export function articleList(articles: readonly Article[]): ArticleSummary[] {
+	return [...articles]
+		.sort(
+			(a, b) =>
+				b.published.localeCompare(a.published) || a.slug.localeCompare(b.slug),
+		)
+		.map((article) => ({
+			slug: article.slug,
+			published: article.published,
+			tags: article.tags,
+			text: Object.fromEntries(
+				Object.entries(article.text).map(([lang, text]) => [
+					lang,
+					{ title: text.title, description: text.description },
+				]),
+			) as ArticleSummary["text"],
+		}));
 }
 
 /** The module that lists the articles, and the prefix of each article's own module. */
@@ -378,7 +431,7 @@ const ONE = `${INDEX}/`;
 /**
  * The articles for the app: `virtual:articles` maps each slug and language to its own module,
  * `virtual:articles/<slug>/<lang>`, which holds that article in that language (`LocalArticle`),
- * so a page loads only its own article. Loads and checks the articles at the start of each build
+ * so a page loads only its own article; and it gives the list pages `LIST` (`articleList`). Loads and checks the articles at the start of each build
  * or server, failing it on a bad one and warning on a passed "check again by" date.
  */
 export function articles(dir: string = ARTICLES_DIR): Plugin {
@@ -406,7 +459,7 @@ export function articles(dir: string = ARTICLES_DIR): Plugin {
 							)
 							.join(", ")}}`,
 				);
-				return `export const ARTICLES = {${entries.join(", ")}};\n`;
+				return `export const ARTICLES = {${entries.join(", ")}};\nexport const LIST = ${JSON.stringify(articleList(loaded))};\n`;
 			}
 			const [slug, lang] = id.slice(`\0${ONE}`.length).split("/");
 			const article = loaded.find((a) => a.slug === slug);

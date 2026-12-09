@@ -21,7 +21,9 @@ const TEXTS = [
 test("the built page holds the article's text in #app (ADR-0009)", () => {
 	const html = readFileSync(join(dist, entry.file), "utf8");
 	const app = html.slice(html.indexOf('<div id="app">'));
-	expect(app).toContain(`<h1 class="font-display text-title-lg">${TITLE}</h1>`);
+	expect(app).toContain(
+		`<h1 class="hyphens-auto font-display text-title-lg wrap-break-word">${TITLE}</h1>`,
+	);
 	for (const text of TEXTS) expect(app).toContain(text);
 	expect(app).toContain(entry.body as string);
 });
@@ -91,3 +93,86 @@ test("an article that doesn't exist gets the 404 page", async ({ page }) => {
 		"Page not found",
 	);
 });
+
+// The Malay twin and the list pages (#166).
+const ms = articlePages(loadArticles().articles).find((p) => p.lang === "ms");
+const MS_TITLE = "Belanjawan 2027: Apa yang berubah dalam kiraan gaji anda";
+
+test("the built Malay page holds its Malay text in #app, in ms-MY (ADR-0009)", () => {
+	if (!ms) throw new Error("no Malay article");
+	expect(ms.file).toBe("ms/articles/belanjawan-2027.html");
+	const html = readFileSync(join(dist, ms.file), "utf8");
+	expect(html).toContain('<html lang="ms-MY">');
+	expect(html).toContain(`<title>${MS_TITLE} · Petawang</title>`);
+	const app = html.slice(html.indexOf('<div id="app">'));
+	expect(app).toContain(ms.body as string);
+	expect(app).toContain("Infografik Belanjawan 2027");
+});
+
+test("the Malay article is served, and the app mounts on it in Malay", async ({
+	page,
+}) => {
+	const offsite = forbidOffsite(page);
+	const res = await page.goto("/ms/articles/belanjawan-2027");
+	expect(res?.status()).toBe(200);
+	await expect(page).toHaveTitle(`${MS_TITLE} · Petawang`);
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText(MS_TITLE);
+	await expect(
+		page.getByRole("button", { name: "Tukar paparan" }),
+	).toBeVisible();
+	await expect(page.locator("article")).toHaveCount(1);
+	expect(offsite).toEqual([]);
+});
+
+for (const [path, title, heading, entry] of [
+	[
+		"/articles",
+		"Articles · Petawang",
+		"Articles",
+		"What Budget 2027 means for your Petawang numbers",
+	],
+	["/ms/articles", "Artikel · Petawang", "Artikel", MS_TITLE],
+] as const)
+	test(`${path}: the list, served with its own shell, links each article in its language`, async ({
+		page,
+	}) => {
+		const res = await page.goto(path);
+		expect(res?.status()).toBe(200);
+		await expect(page).toHaveTitle(title);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+		await page.getByRole("link", { name: entry }).click();
+		await expect(page).toHaveURL(new RegExp(`${path}/belanjawan-2027$`));
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(entry);
+	});
+
+// The language switch opens the twin, on an article and on a list (#166; PM165-1's 404 is gone).
+for (const [from, to, name, h1] of [
+	[
+		"/articles/belanjawan-2027",
+		"/ms/articles/belanjawan-2027",
+		"Bahasa Melayu",
+		MS_TITLE,
+	],
+	[
+		"/ms/articles/belanjawan-2027",
+		"/articles/belanjawan-2027",
+		"English",
+		TITLE,
+	],
+	["/articles", "/ms/articles", "Bahasa Melayu", "Artikel"],
+	["/ms/articles", "/articles", "English", "Articles"],
+] as const)
+	test(`the language switch on ${from} opens ${to}`, async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto(from);
+		const link = page.locator("header a[hreflang]");
+		await expect(link).toHaveText(name);
+		await expect(link).toHaveAttribute("href", to);
+		const [res] = await Promise.all([
+			page.waitForResponse((r) => new URL(r.url()).pathname === to),
+			link.click(),
+		]);
+		expect(res.status()).toBe(200);
+		await expect(page).toHaveURL(new RegExp(`${to}$`));
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
+	});
