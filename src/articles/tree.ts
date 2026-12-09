@@ -25,36 +25,29 @@ export const MAIN_CLASS =
 export const PAGE_CLASS = "flex min-h-full flex-col";
 
 /**
- * The room the app's header takes, kept empty in an article's shell until the app draws its
- * header there, so the text doesn't jump down when it does (CR165-1): `SiteHeader`'s border and
- * padding round a row of two boxes, as wide as its wordmark and as its Add details link with Menu
- * (in rem, as the header's are, so they scale with the text size). Below `lg` the row wraps where
- * the header's does, under about 21.75rem. From `lg` the header is one 44px row.
+ * The room the app's header takes, held in an article's shell until the app draws its header
+ * there, so the text doesn't jump down when it does (CR165-1): `SiteHeader`'s border, then its
+ * row, holding the header's own words hidden. The row wraps where the header's does, as it's the
+ * same words in the same fonts and sizes, whatever the browser's font metrics or text size.
  */
 export const HEADER_SPACE_CLASS = "border-b border-line-neutral";
-/** The header's row: its width, padding and gaps (`SiteHeader`). */
+/** The header's row: its width, padding and gaps (`SiteHeader`), hidden (`visibility: hidden`). */
 const HEADER_ROW_CLASS =
-	"mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl";
-/** The wordmark's box: 150px at 100% text, but never wider than the row, as the wordmark isn't. */
-const WORDMARK_BOX_CLASS = "h-11 w-37.5 max-w-full";
-/**
- * Add details and Menu. The header's wrap point doesn't scale exactly with the text size: some of
- * its widths are in px. Measured, its row needs about 19.15rem plus 9px in English and 18.6rem
- * plus 6px in Malay ("Isi butiran"), so this box is that, less the wordmark's box and the gap: a
- * width in rem, then an empty border in px.
- * From `lg`, where the header is one row whatever the widths, they don't matter.
- * `e2e/article-layout.spec.ts` checks the two still wrap at the same width.
- */
-const END_BOX: Record<Lang, { rem: string; px: string }> = {
-	en: {
-		rem: "h-11 w-37",
-		px: "h-11 border-e-9 border-solid border-transparent",
-	},
-	ms: {
-		rem: "h-11 w-35",
-		px: "h-11 border-e-6 border-solid border-transparent",
-	},
+	"invisible mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl";
+/** The wordmark's link, its logo, its mark's 32px and its word, as `Wordmark` at `medium`. */
+const WORDMARK_CLASS = {
+	link: "inline-flex min-h-11 items-center",
+	logo: "inline-flex items-center gap-2",
+	mark: "size-8 shrink-0",
+	word: "font-display font-semibold leading-none text-title-md-fit",
 };
+/** The row's end below `lg`: Add details and Menu, as `SiteHeader` and `SiteMenu` size them. */
+const HEADER_END_CLASS = "flex items-center gap-2 lg:gap-4";
+/** Add details: `buttonStyles` at `secondary`, with `SiteHeader`'s sizing. */
+const ADD_DETAILS_CLASS =
+	"inline-flex h-11 min-h-11 items-center justify-center gap-2 border px-3 text-body font-semibold lg:me-1 lg:px-4";
+/** Menu: `SiteMenu`'s icon-only button, 44px square, reaching into the gutter. */
+const MENU_CLASS = "inline-flex min-h-11 min-w-11 min-[20rem]:-me-2 lg:hidden";
 
 /**
  * The h1 of an article and of the list pages, as About's: a word too long for the line breaks
@@ -384,7 +377,7 @@ export function articleTree(article: LocalArticle): El {
 
 /**
  * An article page's static text for its shell (ADR-0009): the page's wrapper as the app draws it,
- * with the header's room kept empty for the app's header (CR165-1), then `<main>` holding the
+ * with the header's room held, hidden, for the app's header (CR165-1), then `<main>` holding the
  * article's tree.
  */
 export function articleShell(article: LocalArticle): El {
@@ -394,10 +387,15 @@ export function articleShell(article: LocalArticle): El {
 			HEADER_SPACE_CLASS,
 			[
 				el("div", HEADER_ROW_CLASS, [
-					el("div", WORDMARK_BOX_CLASS, []),
-					el("div", "flex max-w-full", [
-						el("div", END_BOX[article.lang].rem, []),
-						el("div", END_BOX[article.lang].px, []),
+					el("span", WORDMARK_CLASS.link, [
+						el("span", WORDMARK_CLASS.logo, [
+							el("span", WORDMARK_CLASS.mark, []),
+							el("span", WORDMARK_CLASS.word, ["petawang"]),
+						]),
+					]),
+					el("div", HEADER_END_CLASS, [
+						el("span", ADD_DETAILS_CLASS, [SITE_WORDS[article.lang].NAV.add]),
+						el("span", MENU_CLASS, []),
 					]),
 				]),
 			],

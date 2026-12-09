@@ -189,22 +189,33 @@ describe("an article's layout (#167)", () => {
 		expect(screen.getByText("Dikemas kini 2 Januari 2027")).toBeInTheDocument();
 	});
 
-	it("keeps the header's room empty and hidden in the shell, before <main> (CR165-1)", () => {
+	it("holds the header's room in the shell, hidden, before <main> (CR165-1)", () => {
 		const shell = document.createElement("div");
 		shell.innerHTML = elementHtml(articleShell(ARTICLE));
 		const [page] = shell.children;
 		const [room, main] = page.children;
 		expect(main.tagName).toBe("MAIN");
 		expect(room).toHaveAttribute("aria-hidden", "true");
-		expect(room.textContent).toBe("");
-		// SiteHeader's border and padding round a row of two 44px boxes, which wraps as its does.
+		// SiteHeader's border and padding round a hidden row holding the header's own words, so it
+		// wraps where the header's does, whatever the fonts' metrics.
 		expect(room).toHaveClass("border-b", "border-line-neutral");
-		expect(room.firstElementChild).toHaveClass(
+		const row = room.firstElementChild;
+		expect(row).toHaveClass(
+			"invisible",
 			"flex-wrap",
 			"py-3",
 			"px-(--gutter-page)",
 		);
-		expect(room.querySelectorAll(".h-11")).toHaveLength(3);
+		expect(row?.children).toHaveLength(2);
+		expect(row?.textContent).toBe("petawangAdd details");
+		expect(row?.querySelector(".text-title-md-fit")).toHaveTextContent(
+			"petawang",
+		);
+		const malay = document.createElement("div");
+		malay.innerHTML = elementHtml(articleShell({ ...ARTICLE, lang: "ms" }));
+		expect(malay.querySelector("[aria-hidden] .invisible")?.textContent).toBe(
+			"petawangIsi butiran",
+		);
 	});
 
 	it("passes axe, with every part shown", async () => {
