@@ -90,6 +90,12 @@ export function parseInline(text: string, line = 1): Inline[] {
 					line,
 					`a link must go to this site (/…) or an https:// address: ${href}`,
 				);
+			// `[a](https://x/(y))` would end the address at the first `)`, silently (CR165-2).
+			if (rest[whole.length] === ")" || href.includes("("))
+				fail(
+					line,
+					`a ( or ) in a link's address: write it as %28 or %29: ${href}`,
+				);
 			push({ type: "link", href, children: parseInline(label, line) });
 			rest = rest.slice(whole.length);
 		} else {

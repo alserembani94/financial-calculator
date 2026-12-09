@@ -85,6 +85,8 @@ describe("the article Markdown subset (#141)", () => {
 		["[a link](javascript:alert(1))", "a link must go to this site"],
 		["[a link](http://example.my)", "a link must go to this site"],
 		["[a link](//example.my)", "a link must go to this site"],
+		["[a](https://x.my/a_(b))", "a ( or ) in a link's address"],
+		["[a](https://x.my/(b)", "a ( or ) in a link's address"],
 		["![](/a.png)", "an image needs alt text"],
 		["![A picture](https://example.my/a.png)", "an image must be our own file"],
 		["Text ![A picture](/a.png)", "an image must be on a line of its own"],
