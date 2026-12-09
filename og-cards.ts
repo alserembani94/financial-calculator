@@ -119,7 +119,10 @@ const size = (box: Box) => ({
 });
 
 /** The card's layout: variant E, the split panel in dark (spec #27 §5.1). */
-function card({ name, line, rules }: Card, lineSize: number): ReactElement {
+function card(
+	{ name, line, rules, tagline = TAGLINE }: Card,
+	lineSize: number,
+): ReactElement {
 	const accent = TOKENS["surface-accent"];
 	const markSize = size(MARK_BOX).width;
 	return h(
@@ -243,7 +246,7 @@ function card({ name, line, rules }: Card, lineSize: number): ReactElement {
 						lineHeight: 1.25,
 						color: TOKENS["content-secondary"],
 					},
-					"Your money, mapped.",
+					tagline,
 				),
 			),
 		),
@@ -307,6 +310,9 @@ function card({ name, line, rules }: Card, lineSize: number): ReactElement {
 	);
 }
 
+/** The tagline under the wordmark on an English card; a Malay card has its own (`Card.tagline`). */
+export const TAGLINE = "Your money, mapped.";
+
 /** The headline's size: 60 px, or smaller when a long line would leave its box. */
 export const LINE_SIZES = [60, 54, 48, 42] as const;
 
@@ -348,7 +354,7 @@ export async function cardSvg(
 			loadAdditionalAsset: (code, segment) =>
 				Promise.reject(
 					new Error(
-						`og-cards: the card's fonts have no glyph for "${segment}" (${code}), in: ${[content.name, content.line, content.rules].filter(Boolean).join(" / ")}`,
+						`og-cards: the card's fonts have no glyph for "${segment}" (${code}), in: ${[content.name, content.line, content.rules, content.tagline].filter(Boolean).join(" / ")}`,
 					),
 				),
 			onNodeDetected: (node) => nodes.push(node),

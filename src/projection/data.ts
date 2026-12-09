@@ -201,9 +201,25 @@ export const LAST_PUBLISHED_BASIC_SAVINGS: BasicSavings = basicSavingsFor(
 	PUBLISHED_YEARS[PUBLISHED_YEARS.length - 1],
 );
 
+/**
+ * The data files' publishers, as the files record them. Closed, so each language's name for a
+ * publisher is a complete record that `tsc` checks (CR112-1); a file naming another one fails here.
+ */
+export const PUBLISHERS = ["EPF", "DOSM"] as const;
+export type Publisher = (typeof PUBLISHERS)[number];
+
+function publisherOf(name: string): Publisher {
+	const found = PUBLISHERS.find((publisher) => publisher === name);
+	if (!found)
+		throw new Error(
+			`projection data: a file names an unknown publisher, ${name}`,
+		);
+	return found;
+}
+
 /** Where one data file's figures come from, as the file records it, and the years it covers. */
 export interface DataSource {
-	publisher: string;
+	publisher: Publisher;
 	/** The page the figures were read from. */
 	href: string;
 	/** The day they were last checked, as YYYY-MM-DD. */
@@ -216,7 +232,7 @@ const dataSource = (
 	checkedOn: string,
 	coversYears: Span,
 ): DataSource => ({
-	publisher: source.publisher,
+	publisher: publisherOf(source.publisher),
 	href: source.url,
 	checkedOn,
 	coversYears,

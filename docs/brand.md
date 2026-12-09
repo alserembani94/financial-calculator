@@ -146,7 +146,7 @@ The rules above apply to the Malay pages too. This section lists only what diffe
 | isyarat | skor, penarafan, gred |
 | unjuran, senario | ramalan, matlamat |
 | komitmen | hutang, liabiliti |
-| anda boleh lihat, bandingkan | anda patut, kami syorkan, terbaik |
+| anda boleh lihat, bandingkan | anda patut, kami syorkan, terbaik, sepatutnya, sebaiknya, digalakkan, disarankan, anda perlu, anda harus |
 | | kebebasan kewangan, pendapatan pasif, cepat kaya |
 
 **Examples** (drafts)

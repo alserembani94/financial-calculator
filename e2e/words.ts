@@ -28,6 +28,36 @@ export const SALARY_LABELS = {
 	},
 } as const;
 
+/**
+ * The Malay h1 of the education pages, About (#111) and Your map (#112), whose modules import the design system
+ * too; src/site/malay-wording.test.ts checks they match those modules.
+ */
+export const MALAY_HEADINGS = {
+	epf: "Kumpulan Wang Simpanan Pekerja (KWSP, atau EPF)",
+	socso: "Keselamatan Sosial (PERKESO, atau SOCSO)",
+	eis: "Sistem Insurans Pekerjaan (SIP, atau EIS)",
+	pcb: "Cukai pendapatan (PCB)",
+	about: "Tentang Petawang dan cara ia mengira",
+	map: "Peta anda",
+} as const;
+
+/**
+ * The Your map words the suite uses, in each language (#112): the h1, the savings field's label
+ * under 55, and the start of the projected figure. src/site/malay-wording.test.ts checks them.
+ */
+export const MAP_LABELS = {
+	en: {
+		heading: "Your map",
+		savings: "Akaun Persaraan now",
+		figure: "About RM",
+	},
+	ms: {
+		heading: "Peta anda",
+		savings: "Baki Akaun Persaraan sekarang",
+		figure: "Lebih kurang RM",
+	},
+} as const;
+
 /** The Salary words on the page at `path`. */
 export const salaryLabels = (path: string) =>
 	SALARY_LABELS[isMalay(path) ? "ms" : "en"];

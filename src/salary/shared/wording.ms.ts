@@ -8,7 +8,7 @@ export const TERMS: Words<typeof en.TERMS> = {
 	epf: {
 		label: "Apakah KWSP?",
 		title: "Kumpulan Wang Simpanan Pekerja (KWSP)",
-		text: "Simpanan persaraan anda dengan KWSP. Anda dan majikan anda sama-sama mencarum setiap bulan, dan anda boleh mengeluarkannya terutamanya mulai umur 55.",
+		text: "Simpanan persaraan anda dengan KWSP. Anda dan majikan anda sama-\u2060sama mencarum setiap bulan, dan kebanyakannya boleh dikeluarkan mulai umur 55.",
 	},
 	socso: {
 		label: "Apakah PERKESO?",
@@ -53,7 +53,7 @@ export const DEVICE: Words<typeof en.DEVICE> = {
 /** Each begins with the brand's Malay privacy line, word for word (docs/brand.md, "Baris privasi"). */
 export const PRIVACY: Words<typeof en.PRIVACY> = {
 	saved:
-		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-mana. Ia disimpan dalam pelayar ini sehingga anda mengosongkannya.",
+		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-\u2060mana. Ia disimpan dalam pelayar ini sehingga anda mengosongkannya.",
 	blocked:
-		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-mana. Pelayar ini tidak membenarkan Petawang menyimpannya, jadi ia akan hilang apabila anda menutupnya.",
+		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-\u2060mana. Pelayar ini tidak membenarkan Petawang menyimpannya, jadi ia akan hilang apabila anda menutupnya.",
 };

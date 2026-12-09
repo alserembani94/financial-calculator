@@ -21,8 +21,10 @@ import {
 	type Source,
 } from "../breakdown/sources";
 import { LATEST_YEAR, type Year } from "../breakdown/years";
-import { type Lang, pageHref } from "../site/language";
-import { OG_TITLES, pageTitle, SITE_NAME } from "./titles";
+import { type Lang, LOCALE, pageHref } from "../site/language";
+// The source titles and publishers the pages show, in each language (#110), for citations (#113).
+import { SITE_WORDS } from "../site/words";
+import { ogTitle, pageTitle, SITE_NAME } from "./titles";
 
 /** The site's origin, the only place it is written. */
 export const ORIGIN = "https://finance.alserembani.com";
@@ -35,7 +37,7 @@ export const LICENSE = "https://creativecommons.org/licenses/by/4.0/";
 /** The attribution CC BY 4.0 asks for: the site name and its host. */
 export const ATTRIBUTION = `${SITE_NAME}, ${new URL(ORIGIN).host}`;
 
-/** The pages' language, matching `I18nProvider locale="en-MY"`. */
+/** The English pages' language, matching `I18nProvider locale="en-MY"`. A Malay page's is `ms-MY`. */
 export const LANGUAGE = "en-MY";
 
 /** The text on a share card's picture (spec #27 §5.1). */
@@ -48,6 +50,8 @@ export interface Card {
 	rules?: string;
 	/** `og:image:alt` and `twitter:image:alt`. */
 	alt: string;
+	/** The tagline under the wordmark, in the card's language. None means English's. */
+	tagline?: string;
 }
 
 /** A page's share strings. Without `line` and `alt`, the page shows the site default card. */
@@ -106,6 +110,52 @@ export const DEFAULT_CARD: Card = {
 	alt: "Petawang: your money, mapped. Petawang maps your money using Malaysia's public rules and benchmarks.",
 };
 
+/** The brand's tagline in Malay (docs/brand.md, "Malay voice"), under the wordmark on every Malay card. */
+export const MALAY_TAGLINE = "Peta wang anda.";
+
+/** The Malay pages' default card (#113): the one line in Malay, under the Malay tagline. */
+export const MALAY_DEFAULT_CARD: Card = {
+	line: "Petawang memetakan wang anda berdasarkan peraturan dan penanda aras awam Malaysia.",
+	alt: "Petawang: peta wang anda. Petawang memetakan wang anda berdasarkan peraturan dan penanda aras awam Malaysia.",
+	tagline: MALAY_TAGLINE,
+};
+
+/** Each language's default card. */
+export const DEFAULT_CARDS: Record<Lang, Card> = {
+	en: DEFAULT_CARD,
+	ms: MALAY_DEFAULT_CARD,
+};
+
+/** The file name of a language's default card: `default`, and `ms-default` in Malay (#113). */
+export function defaultCardId(lang: Lang): string {
+	return lang === "en" ? "default" : `${lang}-default`;
+}
+
+/** The line under a card's headline on a page that describes rules, in each language. */
+const RULES_LINE: Record<Lang, (year: number) => string> = {
+	en: (year) => `Using ${year} rules.`,
+	ms: (year) => `Menggunakan peraturan tahun ${year}.`,
+};
+
+/** A sentence, its full stop dropped, ending with the rules' year: for a card's alt text. */
+const WITH_RULES: Record<Lang, (sentence: string, year: number) => string> = {
+	en: (sentence, year) =>
+		`${sentence.replace(/\.$/, "")}, using ${year} rules.`,
+	ms: (sentence, year) =>
+		`${sentence.replace(/\.$/, "")}, menggunakan peraturan tahun ${year}.`,
+};
+
+/**
+ * A page's title inside an alt text's sentence ("Petawang: kadar caruman KWSP di Malaysia."): in
+ * Malay, from a small letter, as the other Malay alts are (QA113-2). An acronym's capitals stay.
+ * English titles stay as written.
+ */
+function inSentence(title: string, lang: Lang): string {
+	return lang === "ms" && !/^[A-Z]{2}/.test(title)
+		? `${title.charAt(0).toLowerCase()}${title.slice(1)}`
+		: title;
+}
+
 const WEBSITE_ID = `${ORIGIN}/#website`;
 const SALARY_PATH = "/salary";
 const ABOUT_PATH = "/about";
@@ -132,42 +182,130 @@ export function publisherNode(who: Who | null = WHO): JsonLd {
 /** A reference to the publisher's node. */
 const PUBLISHER: JsonLd = { "@id": PUBLISHER_ID };
 
-/** The site and its publisher, at the head of every page's graph (spec #27 §4.1, #39). */
-function siteNodes(who: Who | null): JsonLd[] {
+/**
+ * The languages of a page's graph (#113): its page's `lang`, and whether the build has the Malay
+ * pages (`both`), when the site, one node shared by every page, is in both languages.
+ */
+interface GraphLang {
+	lang: Lang;
+	both: boolean;
+}
+
+/** An English page's graph in a build without the Malay pages. */
+const ENGLISH_ONLY: GraphLang = { lang: "en", both: false };
+
+/**
+ * The site and its publisher, at the head of every page's graph (spec #27 §4.1, #39). The WebSite
+ * node is one `@id` on every page, so with the Malay pages built it names both languages, on the
+ * English pages and the Malay ones alike; without them it is en-MY, as before (#113).
+ */
+function siteNodes(who: Who | null, { lang, both }: GraphLang): JsonLd[] {
 	return [
 		{
 			"@type": "WebSite",
 			"@id": WEBSITE_ID,
 			url: absolute("/"),
 			name: SITE_NAME,
-			inLanguage: LANGUAGE,
+			inLanguage: both ? [LOCALE.en, LOCALE.ms] : LOCALE[lang],
 			publisher: PUBLISHER,
 		},
 		publisherNode(who),
 	];
 }
 
-/** The Salary page's graph: the site and the calculator (spec #27 §4.1). */
-function salaryJsonLd(description: string, who: Who | null): JsonLd {
-	const url = absolute(SALARY_PATH);
+/** "Requires JavaScript.", the WebApplications' `browserRequirements`, in each language. */
+const NEEDS_SCRIPT: Record<Lang, string> = {
+	en: "Requires JavaScript.",
+	ms: "Memerlukan JavaScript.",
+};
+
+/**
+ * A calculator page's graph: the site and the page as a `WebApplication` (spec #27 §4.1, #68).
+ * `path` is the English page's; a Malay page's address and node are under /ms.
+ */
+function appJsonLd(
+	path: string,
+	name: string,
+	description: string,
+	who: Who | null,
+	graph: GraphLang,
+): JsonLd {
+	const { lang } = graph;
+	const url = absolute(pageHref(lang, path));
 	return {
 		"@context": "https://schema.org",
 		"@graph": [
-			...siteNodes(who),
+			...siteNodes(who, graph),
 			{
 				"@type": "WebApplication",
 				"@id": `${url}#app`,
-				name: "Petawang salary take-home calculator",
+				name,
 				url,
 				description,
 				applicationCategory: "FinanceApplication",
 				operatingSystem: "Any",
-				browserRequirements: "Requires JavaScript.",
+				browserRequirements: NEEDS_SCRIPT[lang],
 				isAccessibleForFree: true,
-				inLanguage: LANGUAGE,
+				inLanguage: LOCALE[lang],
 				isPartOf: { "@id": WEBSITE_ID },
 			},
 		],
+	};
+}
+
+/** The Salary page's own words in each language: its description, card and app name. */
+interface CalculatorText {
+	description: (year: number) => string;
+	name: string;
+	line: string;
+	/** The card's alt text, before the rules' year. */
+	alt: string;
+	/** The `WebApplication`'s name. */
+	app: string;
+}
+
+const SALARY_TEXT: Record<Lang, CalculatorText> = {
+	en: {
+		description: (year) =>
+			`See where a monthly salary goes in Malaysia: EPF, SOCSO, EIS, PCB, take-home and what your employer pays, using ${year} rules. Your money, mapped.`,
+		name: "Salary",
+		line: "See where each ringgit goes, from EPF to income tax.",
+		alt: "Petawang: salary take-home calculator for Malaysia. See where each ringgit goes, from EPF to income tax.",
+		app: "Petawang salary take-home calculator",
+	},
+	ms: {
+		description: (year) =>
+			`Lihat ke mana gaji bulanan pergi: KWSP, PERKESO, SIP, PCB, gaji bersih dan apa yang majikan anda bayar, menggunakan peraturan tahun ${year}. ${MALAY_TAGLINE}`,
+		name: "Gaji",
+		line: "Ke mana setiap ringgit pergi, dari KWSP hingga cukai.",
+		alt: "Petawang: kalkulator gaji bersih untuk Malaysia. Ke mana setiap ringgit pergi, dari KWSP hingga cukai.",
+		app: "Kalkulator gaji bersih Petawang",
+	},
+};
+
+/** The Salary page's entry, in a language. */
+function salaryEntry(
+	year: number,
+	who: Who | null,
+	graph: GraphLang,
+): PageEntry {
+	const { lang } = graph;
+	const text = SALARY_TEXT[lang];
+	const description = text.description(year);
+	return {
+		id: "salary",
+		path: SALARY_PATH,
+		file: "salary.html",
+		title: pageTitle("salary", lang),
+		description,
+		og: {
+			title: ogTitle("salary", lang),
+			name: text.name,
+			line: text.line,
+			rules: RULES_LINE[lang](year),
+			alt: WITH_RULES[lang](text.alt, year),
+		},
+		jsonLd: appJsonLd(SALARY_PATH, text.app, description, who, graph),
 	};
 }
 
@@ -180,50 +318,54 @@ const MAP_PATH = "/map";
  */
 const MAP_UPDATED = "2026-12-07";
 
-/** Your map's graph (#68): the site, and the projection as a `WebApplication` like Salary's. */
-function mapJsonLd(description: string, who: Who | null): JsonLd {
-	const url = absolute(MAP_PATH);
-	return {
-		"@context": "https://schema.org",
-		"@graph": [
-			...siteNodes(who),
-			{
-				"@type": "WebApplication",
-				"@id": `${url}#app`,
-				name: "Petawang EPF retirement savings projection",
-				url,
-				description,
-				applicationCategory: "FinanceApplication",
-				operatingSystem: "Any",
-				browserRequirements: "Requires JavaScript.",
-				isAccessibleForFree: true,
-				inLanguage: LANGUAGE,
-				isPartOf: { "@id": WEBSITE_ID },
-			},
-		],
-	};
-}
+/** Your map's own words in each language (#68, #113). */
+const MAP_TEXT: Record<
+	Lang,
+	Omit<CalculatorText, "description"> & { description: string }
+> = {
+	en: {
+		description:
+			"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings. Three dividend scenarios, every assumption shown.",
+		name: "Your map",
+		line: "Your EPF savings by 60, next to EPF's own benchmark.",
+		alt: "Petawang: Your map. Your EPF retirement savings by 60, next to EPF's own benchmark.",
+		app: "Petawang EPF retirement savings projection",
+	},
+	ms: {
+		description:
+			"Anggaran simpanan persaraan KWSP pada umur 60, dalam nilai wang hari ini, berbanding Simpanan Asas KWSP. Tiga senario dividen, setiap andaian ditunjukkan.",
+		name: "Peta anda",
+		line: "Simpanan KWSP pada umur 60, berbanding penanda aras KWSP.",
+		alt: "Petawang: peta anda. Simpanan persaraan KWSP anda pada umur 60, berbanding penanda aras KWSP sendiri.",
+		app: "Unjuran simpanan persaraan KWSP Petawang",
+	},
+};
 
 /** Your map's entry (#68). Indexed: the empty state explains the page, and nothing personal is sent. */
-function mapEntry(year: number, who: Who | null): PageEntry {
-	const description =
-		"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings. Three dividend scenarios, every assumption shown.";
+function mapEntry(year: number, who: Who | null, graph: GraphLang): PageEntry {
+	const { lang } = graph;
+	const text = MAP_TEXT[lang];
 	return {
 		id: "map",
 		path: MAP_PATH,
 		file: "map.html",
-		title: pageTitle("map"),
-		description,
+		title: pageTitle("map", lang),
+		description: text.description,
 		og: {
-			title: OG_TITLES.map,
-			name: "Your map",
-			line: "Your EPF savings by 60, next to EPF's own benchmark.",
-			rules: `Using ${year} rules.`,
-			alt: `Petawang: Your map. Your EPF retirement savings by 60, next to EPF's own benchmark, using ${year} rules.`,
+			title: ogTitle("map", lang),
+			name: text.name,
+			line: text.line,
+			rules: RULES_LINE[lang](year),
+			alt: WITH_RULES[lang](text.alt, year),
 		},
-		jsonLd: mapJsonLd(description, who),
+		jsonLd: appJsonLd(MAP_PATH, text.app, text.description, who, graph),
 		dateModified: MAP_UPDATED,
-		llms: "Sources: EPF's dividend record, EPF's Retirement Income Adequacy figures and DOSM's consumer price index.",
+		// llms.txt lists the English pages only, so its text stays English (#113).
+		...(lang === "en"
+			? {
+					llms: "Sources: EPF's dividend record, EPF's Retirement Income Adequacy figures and DOSM's consumer price index.",
+				}
+			: {}),
 	};
 }
 
@@ -254,40 +396,74 @@ interface EducationText {
 	description: (year: number) => string;
 }
 
-const EDUCATION: Record<SchemeId, EducationText> = {
-	epf: {
-		headline: "Employees Provident Fund (EPF, or KWSP)",
-		name: "EPF rates",
-		line: "What you and your employer pay into EPF each month.",
-		description: (year) =>
-			`What you and your employer pay into the Employees Provident Fund (EPF) each month in Malaysia, and the age rules, using ${year} rules.`,
+const EDUCATION: Record<Lang, Record<SchemeId, EducationText>> = {
+	en: {
+		epf: {
+			headline: "Employees Provident Fund (EPF, or KWSP)",
+			name: "EPF rates",
+			line: "What you and your employer pay into EPF each month.",
+			description: (year) =>
+				`What you and your employer pay into the Employees Provident Fund (EPF) each month in Malaysia, and the age rules, using ${year} rules.`,
+		},
+		socso: {
+			headline: "Social Security (SOCSO, or PERKESO)",
+			name: "SOCSO rates",
+			line: "What you and your employer pay for SOCSO each month.",
+			description: (year) =>
+				`What you and your employer pay for Social Security (SOCSO) each month in Malaysia, the contribution table and the age rules, using ${year} rules.`,
+		},
+		eis: {
+			headline: "Employment Insurance (EIS, or SIP)",
+			name: "EIS rates",
+			line: "What you and your employer pay for EIS each month.",
+			description: (year) =>
+				`What you and your employer pay for Employment Insurance (EIS) each month in Malaysia, the contribution table and the age rules, using ${year} rules.`,
+		},
+		pcb: {
+			headline: "Income tax (PCB)",
+			name: "Income tax",
+			line: "How income tax is taken from a salary each month.",
+			description: (year) =>
+				`How income tax (PCB) is taken from a monthly salary in Malaysia: the reliefs and tax rates it uses, and who pays it to LHDN, using ${year} rules.`,
+		},
 	},
-	socso: {
-		headline: "Social Security (SOCSO, or PERKESO)",
-		name: "SOCSO rates",
-		line: "What you and your employer pay for SOCSO each month.",
-		description: (year) =>
-			`What you and your employer pay for Social Security (SOCSO) each month in Malaysia, the contribution table and the age rules, using ${year} rules.`,
-	},
-	eis: {
-		headline: "Employment Insurance (EIS, or SIP)",
-		name: "EIS rates",
-		line: "What you and your employer pay for EIS each month.",
-		description: (year) =>
-			`What you and your employer pay for Employment Insurance (EIS) each month in Malaysia, the contribution table and the age rules, using ${year} rules.`,
-	},
-	pcb: {
-		headline: "Income tax (PCB)",
-		name: "Income tax",
-		line: "How income tax is taken from a salary each month.",
-		description: (year) =>
-			`How income tax (PCB) is taken from a monthly salary in Malaysia: the reliefs and tax rates it uses, and who pays it to LHDN, using ${year} rules.`,
+	// The Malay pages' own words (#113). The headlines are the pages' Malay h1s
+	// (src/education/wording.ms.ts; a test holds them equal).
+	ms: {
+		epf: {
+			headline: "Kumpulan Wang Simpanan Pekerja (KWSP, atau EPF)",
+			name: "Kadar KWSP",
+			line: "Jumlah caruman KWSP anda dan majikan setiap bulan.",
+			description: (year) =>
+				`Jumlah caruman anda dan majikan kepada Kumpulan Wang Simpanan Pekerja (KWSP) setiap bulan, dan syarat umurnya, menggunakan peraturan tahun ${year}.`,
+		},
+		socso: {
+			headline: "Keselamatan Sosial (PERKESO, atau SOCSO)",
+			name: "Kadar PERKESO",
+			line: "Jumlah caruman PERKESO anda dan majikan setiap bulan.",
+			description: (year) =>
+				`Jumlah caruman anda dan majikan untuk Keselamatan Sosial (PERKESO) setiap bulan, jadualnya dan syarat umurnya, menggunakan peraturan tahun ${year}.`,
+		},
+		eis: {
+			headline: "Sistem Insurans Pekerjaan (SIP, atau EIS)",
+			name: "Kadar SIP",
+			line: "Jumlah caruman SIP anda dan majikan setiap bulan.",
+			description: (year) =>
+				`Jumlah caruman anda dan majikan untuk Sistem Insurans Pekerjaan (SIP) setiap bulan, jadualnya dan syarat umurnya, menggunakan peraturan tahun ${year}.`,
+		},
+		pcb: {
+			headline: "Cukai pendapatan (PCB)",
+			name: "Cukai pendapatan",
+			line: "Cara cukai pendapatan dipotong daripada gaji setiap bulan.",
+			description: (year) =>
+				`Cara cukai pendapatan (PCB) dipotong daripada gaji bulanan: pelepasan dan kadarnya, dan siapa membayarnya kepada LHDN, menggunakan peraturan tahun ${year}.`,
+		},
 	},
 };
 
 /** An education page's h1, which its `Article`'s headline repeats. */
-export function headline(scheme: SchemeId): string {
-	return EDUCATION[scheme].headline;
+export function headline(scheme: SchemeId, lang: Lang = "en"): string {
+	return EDUCATION[lang][scheme].headline;
 }
 
 /**
@@ -300,32 +476,39 @@ export function articleJsonLd(
 	description: string,
 	year: Year,
 	who: Who | null = WHO,
+	graph: GraphLang = ENGLISH_ONLY,
 ): JsonLd {
-	const url = absolute(`/${scheme}`);
+	const { lang } = graph;
+	const url = absolute(pageHref(lang, `/${scheme}`));
 	const source = schemeSource(scheme, year);
 	return {
 		"@context": "https://schema.org",
 		"@graph": [
-			...siteNodes(who),
+			...siteNodes(who, graph),
 			{
 				"@type": "Article",
 				"@id": `${url}#article`,
 				url,
-				headline: headline(scheme),
+				headline: headline(scheme, lang),
 				description,
-				inLanguage: LANGUAGE,
+				inLanguage: LOCALE[lang],
 				datePublished: EDUCATION_PUBLISHED,
 				dateModified: EDUCATION_UPDATED,
 				// The same node as the WebSite's publisher, which /about describes (#39).
 				publisher: PUBLISHER,
 				// One per publisher, as the page's sources list them. The source is a page or a
 				// document on the publisher's site; `lastReviewed` is the day Petawang checked it.
+				// Named as the page's screen names it, in its language: in Malay on a Malay page
+				// (#110, #113). In English, the same words as /rules.json's (a test holds them so).
 				citation: [
 					{
 						"@type": "WebPage",
-						name: source.title,
+						name: SITE_WORDS[lang].sourceTitle(source.id, year),
 						url: source.href,
-						publisher: { "@type": "Organization", name: source.publisher },
+						publisher: {
+							"@type": "Organization",
+							name: SITE_WORDS[lang].sourcePublisher(source.id),
+						},
 						lastReviewed: source.checkedOn,
 					},
 				],
@@ -340,24 +523,26 @@ function educationEntry(
 	scheme: SchemeId,
 	year: number,
 	who: Who | null,
+	graph: GraphLang,
 ): PageEntry {
-	const text = EDUCATION[scheme];
-	const ogTitle = OG_TITLES[scheme];
+	const { lang } = graph;
+	const text = EDUCATION[lang][scheme];
+	const title = ogTitle(scheme, lang);
 	const description = text.description(year);
 	return {
 		id: scheme,
 		path: `/${scheme}`,
 		file: `${scheme}.html`,
-		title: pageTitle(scheme),
+		title: pageTitle(scheme, lang),
 		description,
 		og: {
-			title: ogTitle,
+			title,
 			name: text.name,
 			line: text.line,
-			rules: `Using ${year} rules.`,
-			alt: `Petawang: ${ogTitle}. ${text.line.replace(/\.$/, "")}, using ${year} rules.`,
+			rules: RULES_LINE[lang](year),
+			alt: `Petawang: ${inSentence(title, lang)}. ${WITH_RULES[lang](text.line, year)}`,
 		},
-		jsonLd: articleJsonLd(scheme, description, year as Year, who),
+		jsonLd: articleJsonLd(scheme, description, year as Year, who, graph),
 		dateModified: EDUCATION_UPDATED,
 	};
 }
@@ -372,19 +557,21 @@ const ABOUT_UPDATED = "2026-12-07";
 export function aboutJsonLd(
 	description: string,
 	who: Who | null = WHO,
+	graph: GraphLang = ENGLISH_ONLY,
 ): JsonLd {
-	const url = absolute(ABOUT_PATH);
+	const { lang } = graph;
+	const url = absolute(pageHref(lang, ABOUT_PATH));
 	return {
 		"@context": "https://schema.org",
 		"@graph": [
-			...siteNodes(who),
+			...siteNodes(who, graph),
 			{
 				"@type": "AboutPage",
 				"@id": `${url}#page`,
 				url,
-				name: OG_TITLES.about,
+				name: ogTitle("about", lang),
 				description,
-				inLanguage: LANGUAGE,
+				inLanguage: LOCALE[lang],
 				dateModified: ABOUT_UPDATED,
 				publisher: PUBLISHER,
 				isPartOf: { "@id": WEBSITE_ID },
@@ -393,94 +580,164 @@ export function aboutJsonLd(
 	};
 }
 
-function aboutEntry(who: Who | null): PageEntry {
-	const description =
-		"What Petawang is and isn't, where its rules come from, how its figures are worked out and checked, and what happens to what you enter.";
-	const line = "What Petawang is, and how its figures are worked out.";
+/** /about's own words in each language. */
+const ABOUT_TEXT: Record<
+	Lang,
+	{ description: string; name: string; line: string; alt: string }
+> = {
+	en: {
+		description:
+			"What Petawang is and isn't, where its rules come from, how its figures are worked out and checked, and what happens to what you enter.",
+		name: "About",
+		line: "What Petawang is, and how its figures are worked out.",
+		alt: "Petawang: about Petawang and how it works things out.",
+	},
+	ms: {
+		description:
+			"Apa itu Petawang dan batasannya, dari mana peraturannya datang, cara angkanya dikira dan disemak, dan apa yang berlaku kepada maklumat yang anda masukkan.",
+		name: "Tentang",
+		line: "Apa itu Petawang, dan cara angkanya dikira.",
+		alt: "Petawang: tentang Petawang dan cara ia mengira.",
+	},
+};
+
+function aboutEntry(who: Who | null, graph: GraphLang): PageEntry {
+	const { lang } = graph;
+	const { description, name, line, alt } = ABOUT_TEXT[lang];
 	return {
 		id: "about",
 		path: ABOUT_PATH,
 		file: "about.html",
-		title: pageTitle("about"),
+		title: pageTitle("about", lang),
 		description,
 		og: {
-			title: OG_TITLES.about,
-			name: "About",
+			title: ogTitle("about", lang),
+			name,
 			line,
-			alt: `Petawang: about Petawang and how it works things out. ${line}`,
+			alt: `${alt} ${line}`,
 		},
-		jsonLd: aboutJsonLd(description, who),
+		jsonLd: aboutJsonLd(description, who, graph),
 		dateModified: ABOUT_UPDATED,
 	};
 }
 
+/** The not-found page's description in each language. */
+const NOT_FOUND_TEXT: Record<Lang, string> = {
+	en: "The address you followed has no page. The salary breakdown is on Petawang's Salary page.",
+	ms: "Tiada halaman di alamat yang anda ikuti. Pecahan gaji ada di halaman Gaji Petawang.",
+};
+
 /**
- * Every page's entry, with the year's strings for `year` and the publisher `who` names. Use
- * `PAGES`; the tests call this with another year to show that only the year's strings change, and
- * with a filled-in `who` to show every graph names the same publisher.
+ * Every page's entry in one language, with the year's strings for `year` and the publisher `who`
+ * names: each page's own words in that language, with the English page's id, path and file. The
+ * Malay ones become the twins (`malayTwins`).
+ */
+function entriesIn(
+	graph: GraphLang,
+	year: number,
+	who: Who | null,
+): PageEntry[] {
+	const { lang } = graph;
+	return [
+		salaryEntry(year, who, graph),
+		mapEntry(year, who, graph),
+		...SCHEMES.map((scheme) => educationEntry(scheme, year, who, graph)),
+		aboutEntry(who, graph),
+		{
+			id: "not-found",
+			file: "404.html",
+			title: pageTitle("not-found", lang),
+			description: NOT_FOUND_TEXT[lang],
+			og: { title: ogTitle("not-found", lang) },
+			robots: "noindex",
+		},
+	];
+}
+
+/**
+ * Every English page's entry, with the year's strings for `year` and the publisher `who` names.
+ * Use `PAGES`; the tests call this with another year to show that only the year's strings change,
+ * and with a filled-in `who` to show every graph names the same publisher.
  */
 export function pagesFor(
 	year: number = LATEST_YEAR,
 	who: Who | null = WHO,
 ): PageEntry[] {
-	const salaryDescription = `See where a monthly salary goes in Malaysia: EPF, SOCSO, EIS, PCB, take-home and what your employer pays, using ${year} rules. Your money, mapped.`;
-	return [
-		{
-			id: "salary",
-			path: SALARY_PATH,
-			file: "salary.html",
-			title: pageTitle("salary"),
-			description: salaryDescription,
-			og: {
-				title: OG_TITLES.salary,
-				name: "Salary",
-				line: "See where each ringgit goes, from EPF to income tax.",
-				rules: `Using ${year} rules.`,
-				alt: `Petawang: salary take-home calculator for Malaysia. See where each ringgit goes, from EPF to income tax, using ${year} rules.`,
-			},
-			jsonLd: salaryJsonLd(salaryDescription, who),
-		},
-		mapEntry(year, who),
-		...SCHEMES.map((scheme) => educationEntry(scheme, year, who)),
-		aboutEntry(who),
-		{
-			id: "not-found",
-			file: "404.html",
-			title: pageTitle("not-found"),
-			description:
-				"The address you followed has no page. The salary breakdown is on Petawang's Salary page.",
-			og: { title: OG_TITLES["not-found"] },
-			robots: "noindex",
-		},
-	];
+	return entriesIn(ENGLISH_ONLY, year, who);
 }
 
 /** Every page's entry, for the latest year whose rules are law. */
 export const PAGES: readonly PageEntry[] = pagesFor();
 
 /**
- * Each English page's Malay twin (#108): its address under /ms with the same slug (`/ms/salary`
- * from `ms/salary.html`), its card id `ms-<id>`, and the not-found page as `ms/404.html`, which the
- * host serves for any missing address under /ms. The text is still the English entry's: the Malay
- * titles, descriptions, cards and `hreflang` come with #113. The build adds these only while the
+ * Each English page's Malay twin (#108, #113): its address under /ms with the same slug
+ * (`/ms/salary` from `ms/salary.html`), its card id `ms-<id>`, and the not-found page as
+ * `ms/404.html`, which the host serves for any missing address under /ms. Its title, description,
+ * card (with the Malay tagline) and JSON-LD are in Malay, in ms-MY. Throws if an English page has
+ * no Malay words, so a new page can't ship a twin in English. The build adds these only while the
  * launch switch lets Malay pages in (launch-switch.ts).
  */
-export function malayTwins(pages: readonly PageEntry[] = PAGES): PageEntry[] {
-	return pages.map((page) => ({
-		...page,
-		id: `ms-${page.id}`,
-		lang: "ms",
-		...(page.path === undefined ? {} : { path: pageHref("ms", page.path) }),
-		file: `ms/${page.file}`,
-	}));
+export function malayTwins(
+	pages: readonly PageEntry[] = PAGES,
+	year: number = LATEST_YEAR,
+	who: Who | null = WHO,
+): PageEntry[] {
+	// Twins exist only in a build with both languages, so their site node names both.
+	const malay = entriesIn({ lang: "ms", both: true }, year, who);
+	return pages.map((page) => {
+		const words = malay.find((entry) => entry.id === page.id);
+		if (!words)
+			throw new Error(`pages: no Malay words for the page ${page.id}`);
+		return {
+			...words,
+			// Every Malay card has the Malay tagline under the wordmark.
+			og: { ...words.og, tagline: MALAY_TAGLINE },
+			id: `ms-${page.id}`,
+			lang: "ms",
+			...(page.path === undefined ? {} : { path: pageHref("ms", page.path) }),
+			file: `ms/${page.file}`,
+		};
+	});
 }
 
-/** The pages a build writes: the English ones, and their Malay twins when `malay` is on. */
+/**
+ * The pages a build writes: the English ones, and their Malay twins when `malay` is on, both
+ * languages for the same `year` and publisher `who` (CR113-3). With the twins, the English pages'
+ * site node names both languages too (`siteNodes`); without them, they are `pagesFor`'s.
+ */
 export function builtPages(
 	malay: boolean,
-	pages: readonly PageEntry[] = PAGES,
+	year: number = LATEST_YEAR,
+	who: Who | null = WHO,
 ): PageEntry[] {
-	return malay ? [...pages, ...malayTwins(pages)] : [...pages];
+	if (!malay) return pagesFor(year, who);
+	const english = entriesIn({ lang: "en", both: true }, year, who);
+	return [...english, ...malayTwins(english, year, who)];
+}
+
+/** A page's language. */
+export function langOf(entry: PageEntry): Lang {
+	return entry.lang ?? "en";
+}
+
+/**
+ * A page's language versions among `pages` (#113): the English page and its Malay twin, in that
+ * order, when both are there with an address; otherwise none. A build without the Malay pages
+ * has no twins, so its English pages name no version under /ms.
+ */
+export function languageVersions(
+	entry: PageEntry,
+	pages: readonly PageEntry[],
+): [PageEntry, PageEntry] | [] {
+	const englishId =
+		langOf(entry) === "ms" ? entry.id.replace(/^ms-/, "") : entry.id;
+	const english = pages.find((p) => p.id === englishId && langOf(p) === "en");
+	const malay = pages.find(
+		(p) => p.id === `ms-${englishId}` && langOf(p) === "ms",
+	);
+	return english?.path !== undefined && malay?.path !== undefined
+		? [english, malay]
+		: [];
 }
 
 /** A page's canonical address, or none for a page without a path. */
@@ -488,10 +745,10 @@ export function canonical(entry: PageEntry): string | undefined {
 	return entry.path === undefined ? undefined : absolute(entry.path);
 }
 
-/** The card a page shows: its own, or the site default. */
+/** The card a page shows: its own, or the site default in its language. */
 export function cardFor(entry: PageEntry): Card {
-	const { name, line, rules, alt } = entry.og;
+	const { name, line, rules, alt, tagline } = entry.og;
 	return line !== undefined && alt !== undefined
-		? { name, line, rules, alt }
-		: DEFAULT_CARD;
+		? { name, line, rules, alt, ...(tagline === undefined ? {} : { tagline }) }
+		: DEFAULT_CARDS[langOf(entry)];
 }

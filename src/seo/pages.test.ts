@@ -377,7 +377,7 @@ describe("the publisher (#39)", () => {
 		// The same when the owner has written the section and chosen to name no one.
 		expect(
 			publisherNode({
-				paragraphs: ["Fixture."],
+				paragraphs: { en: ["Fixture."], ms: ["Fixture."] },
 				contact: { text: "x", href: "mailto:x@example.invalid" },
 				publisher: null,
 			}),
@@ -406,7 +406,10 @@ describe("the publisher (#39)", () => {
 
 	it("follows the owner's choice on every page, with only a name and /about", () => {
 		const person = pagesFor(LATEST_YEAR, {
-			paragraphs: ["Fixture paragraph naming A. Fixture."],
+			paragraphs: {
+				en: ["Fixture paragraph naming A. Fixture."],
+				ms: ["Perenggan contoh yang menamakan A. Fixture."],
+			},
 			contact: { text: "x", href: "mailto:x@example.invalid" },
 			publisher: { type: "Person", name: "A. Fixture" },
 		});
@@ -424,10 +427,13 @@ describe("the publisher (#39)", () => {
 
 	it("gives the owner's public profile as sameAs, only when they've named themselves", () => {
 		const base = {
-			paragraphs: ["Fixture paragraph naming A. Fixture."],
+			paragraphs: {
+				en: ["Fixture paragraph naming A. Fixture."],
+				ms: ["Perenggan contoh yang menamakan A. Fixture."],
+			},
 			contact: { text: "x", href: "mailto:x@example.invalid" },
 			profile: {
-				text: "A. Fixture on GitHub",
+				text: { en: "A. Fixture on GitHub", ms: "A. Fixture di GitHub" },
 				href: "https://example.invalid/a",
 			},
 		} as const;
@@ -524,8 +530,15 @@ describe("the titles the client sets (titles.ts, CR11-5)", () => {
 			);
 	});
 
-	it("import nothing, so the app's entry chunk doesn't carry the registry", () => {
+	it("import only the languages' module, so the app's entry chunk doesn't carry the registry", () => {
 		const source = readFileSync(join(import.meta.dirname, "titles.ts"), "utf8");
-		expect(source).not.toMatch(/^\s*import\b/m);
+		expect(source.match(/^import\b.*$/gm)).toEqual([
+			'import { type Lang, PREFIX } from "../site/language";',
+		]);
+		const language = readFileSync(
+			join(import.meta.dirname, "../site/language.ts"),
+			"utf8",
+		);
+		expect(language).not.toMatch(/^\s*import\b/m);
 	});
 });

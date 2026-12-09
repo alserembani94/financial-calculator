@@ -5,7 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { CHART } from "#/map/wording";
-import { renderInApp } from "../test/render";
+import * as mapMs from "#/map/wording.ms";
+import { renderInApp, renderInLang } from "../test/render";
 import {
 	ProjectionChart,
 	type ProjectionChartProps,
@@ -408,6 +409,123 @@ describe("ProjectionChart", () => {
 		expect(adequate - enhanced).toBeGreaterThanOrEqual(112.5 / 13 - 0.01);
 	});
 
+	it("makes room for a label that wraps its amount under its name (QA112-1)", () => {
+		// The browser lays out a 16px caption line with 2px below it; here the Enhanced label
+		// wraps onto two lines and the others stay on one.
+		const real = window.getComputedStyle;
+		const style = vi
+			.spyOn(window, "getComputedStyle")
+			.mockImplementation((element, pseudo) =>
+				element instanceof HTMLElement &&
+				element.hasAttribute("data-tier-label")
+					? ({
+							lineHeight: "16px",
+							paddingBottom: "2px",
+						} as CSSStyleDeclaration)
+					: real(element, pseudo),
+			);
+		const box = vi
+			.spyOn(HTMLElement.prototype, "getBoundingClientRect")
+			.mockImplementation(function (this: HTMLElement) {
+				const lines = this.textContent?.startsWith("Enhanced") ? 2 : 1;
+				return { height: lines * 16 + 2 } as DOMRect;
+			});
+		try {
+			const { container } = renderInApp(<ProjectionChart {...props} />);
+			const top = (name: string) => screen.getByText(name).style.top;
+			// More headroom, so the two lines stay inside the plot: 2.125rem of 13rem is 16.35%.
+			expect(top("Enhanced RM 1.3m")).toBe("16.35%");
+			expect(
+				container.querySelectorAll("[stroke-dasharray]")[2]?.getAttribute("d"),
+			).toBe("M0,16.35 L100,16.35");
+			// The labels below it, on one line, sit on their lines.
+			expect(top("Basic RM 270k")).toBe("82.63%");
+			expect(top("Adequate RM 650k")).toBe("58.17%");
+		} finally {
+			style.mockRestore();
+			box.mockRestore();
+		}
+	});
+
+	it("stacks a label above one that wraps by both its lines", () => {
+		const real = window.getComputedStyle;
+		const style = vi
+			.spyOn(window, "getComputedStyle")
+			.mockImplementation((element, pseudo) =>
+				element instanceof HTMLElement &&
+				element.hasAttribute("data-tier-label")
+					? ({
+							lineHeight: "16px",
+							paddingBottom: "2px",
+						} as CSSStyleDeclaration)
+					: real(element, pseudo),
+			);
+		const box = vi
+			.spyOn(HTMLElement.prototype, "getBoundingClientRect")
+			.mockImplementation(function (this: HTMLElement) {
+				const lines = this.textContent?.startsWith("Basic") ? 2 : 1;
+				return { height: lines * 16 + 2 } as DOMRect;
+			});
+		try {
+			// Tiers close together, so each label above is pushed up by the one below.
+			renderInApp(
+				<ProjectionChart
+					{...props}
+					tiers={[
+						{ label: "Basic RM 270k", amount: 27_000_000 },
+						{ label: "Adequate RM 280k", amount: 28_000_000 },
+					]}
+				/>,
+			);
+			const top = (name: string) =>
+				Number.parseFloat(screen.getByText(name).style.top);
+			expect(top("Basic RM 270k") - top("Adequate RM 280k")).toBeCloseTo(
+				212.5 / 13,
+				1,
+			);
+		} finally {
+			style.mockRestore();
+			box.mockRestore();
+		}
+	});
+
+	it("watches its labels' sizes once, and again only when the labels change", () => {
+		const watching: { observed: Element[]; disconnected: boolean }[] = [];
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				state = { observed: [] as Element[], disconnected: false };
+				constructor() {
+					watching.push(this.state);
+				}
+				observe(target: Element) {
+					this.state.observed.push(target);
+				}
+				unobserve() {}
+				disconnect() {
+					this.state.disconnected = true;
+				}
+			},
+		);
+		try {
+			const { rerender } = renderInApp(<ProjectionChart {...props} />);
+			// The plot and its three labels.
+			expect(watching).toHaveLength(1);
+			expect(watching[0]?.observed).toHaveLength(4);
+			// Reading another age re-renders, and the observer stays.
+			fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowLeft" });
+			rerender(<ProjectionChart {...props} />);
+			expect(watching).toHaveLength(1);
+			// New labels: a new observer for them, and the old one let go.
+			rerender(<ProjectionChart {...props} tiers={props.tiers.slice(0, 2)} />);
+			expect(watching).toHaveLength(2);
+			expect(watching[0]?.disconnected).toBe(true);
+			expect(watching[1]?.observed).toHaveLength(3);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it("draws in and slides only with motion allowed", () => {
 		const { container } = renderInApp(<ProjectionChart {...props} />);
 		const classes = (selector: string) =>
@@ -467,6 +585,70 @@ describe("ProjectionChart", () => {
 
 	it("has no accessibility violations", async () => {
 		const { container } = renderInApp(<ProjectionChart {...props} />);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+});
+
+describe("ProjectionChart in Malay (#112)", () => {
+	// Your map's Malay chart words on a Malay page: the chart has no words of its own.
+	const { CHART: MS } = mapMs;
+	const lines = MS.lines({ low: 520, median: 590, high: 690 });
+	const malay: ProjectionChartProps = {
+		...props,
+		tiers: [
+			{ label: MS.tiers.basic(27_000_000), amount: 27_000_000 },
+			{ label: MS.tiers.adequate(65_000_000), amount: 65_000_000 },
+			{ label: MS.tiers.enhanced(130_000_000), amount: 130_000_000 },
+		],
+		label: MS.label(30),
+		startLabel: MS.start(30),
+		lineLabels: lines,
+		tableCaption: MS.table.caption,
+		tableColumns: MS.table.columns,
+		readerLabel: MS.reader,
+		ageLabel: MS.age,
+		reading: (reading) => MS.reading(reading, reading.age > 30),
+	};
+
+	it("reads its name, age reader, figures and table in Malay", async () => {
+		const user = userEvent.setup();
+		const { container } = renderInLang("ms", <ProjectionChart {...malay} />);
+		expect(screen.getByRole("img")).toHaveAccessibleName(
+			"Simpanan persaraan KWSP anda dari umur 30 hingga 60, dalam nilai wang hari ini",
+		);
+		expect(screen.getByText("Sekarang, 30")).toBeInTheDocument();
+		expect(
+			[...container.querySelectorAll("[data-tier-label]")].map(
+				(label) => label.textContent,
+			),
+		).toEqual([
+			`Asas RM${nbsp}270${nbsp}ribu`,
+			`Mencukupi RM${nbsp}650${nbsp}ribu`,
+			`Dipertingkat RM${nbsp}1.3${nbsp}juta`,
+		]);
+		expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(
+			["Dividen rendah, 5.20%", "Median, 5.90%", "Tinggi, 6.90%"],
+		);
+		const reader = screen.getByRole("slider", { name: "Umur" });
+		expect(reader).toHaveAttribute(
+			"aria-valuetext",
+			`Umur 60: rendah lebih kurang RM${nbsp}345,000, median lebih kurang RM${nbsp}495,000, tinggi lebih kurang RM${nbsp}645,000`,
+		);
+		expect(screen.getByText("Umur 60")).toBeInTheDocument();
+		await user.tab();
+		await user.keyboard("{Home}");
+		expect(reader).toHaveAttribute(
+			"aria-valuetext",
+			`Umur 30: rendah RM${nbsp}45,000, median RM${nbsp}45,000, tinggi RM${nbsp}45,000`,
+		);
+		const table = screen.getByRole("table", {
+			name: "Simpanan persaraan KWSP mengikut umur, dalam nilai wang hari ini",
+		});
+		expect(
+			within(table)
+				.getAllByRole("columnheader")
+				.map((cell) => cell.textContent),
+		).toEqual(["Umur", "Rendah", "Median", "Tinggi"]);
 		expect(await axe(container)).toHaveNoViolations();
 	});
 });

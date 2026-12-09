@@ -6,7 +6,7 @@ import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { blockStorage, mapRecord } from "./map";
 import { forbidOffsite, SALARY_KEY, setTextSize, sideways } from "./page";
-import { salaryLabels, siteWords } from "./words";
+import { MAP_LABELS, salaryLabels, siteWords } from "./words";
 
 /** The key the switch saves the language under (`src/site/saved-language.ts`). */
 const LANGUAGE_KEY = "petawang-language";
@@ -147,15 +147,21 @@ test.describe("the switch", () => {
 			[SALARY_KEY, record],
 		);
 		await page.reload();
-		const savings = page.getByRole("textbox", { name: "Akaun Persaraan now" });
-		await expect(savings).toHaveValue(/^RM\s30,000\.00$/);
+		// The field's label is in the page's language (#112): each step expects its own one.
+		const savings = (lang: "en" | "ms") =>
+			page.getByRole("textbox", {
+				name: MAP_LABELS[lang].savings,
+				exact: true,
+			});
+		await expect(savings("en")).toHaveValue(/^RM\s30,000\.00$/);
 		await mark(page);
 
 		await expect(theSwitch(page)).toHaveAccessibleName("Bahasa Melayu");
 		await theSwitch(page).click();
 		await expect(page).toHaveURL(/\/ms\/map$/);
 		await expect(page.locator("html")).toHaveAttribute("lang", "ms-MY");
-		await expect(savings).toHaveValue(/^RM\s30,000\.00$/);
+		await expect(savings("ms")).toHaveValue(/^RM\s30,000\.00$/);
+		await expect(savings("en")).toHaveCount(0);
 		expect(await marked(page)).toBe(false);
 		expect(
 			await page.evaluate((k) => localStorage.getItem(k), LANGUAGE_KEY),
@@ -166,7 +172,8 @@ test.describe("the switch", () => {
 		await theSwitch(page).click();
 		await expect(page).toHaveURL(/\/map$/);
 		await expect(page.locator("html")).toHaveAttribute("lang", "en-MY");
-		await expect(savings).toHaveValue(/^RM\s30,000\.00$/);
+		await expect(savings("en")).toHaveValue(/^RM\s30,000\.00$/);
+		await expect(savings("ms")).toHaveCount(0);
 		expect(await marked(page)).toBe(false);
 		expect(
 			await page.evaluate((k) => localStorage.getItem(k), LANGUAGE_KEY),

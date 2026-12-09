@@ -299,7 +299,7 @@ function Proposal({ scheme }: { scheme: SchemeId }) {
  * latest year that is law, with a switch for the other offered years.
  */
 export function EducationPage({ scheme }: { scheme: SchemeId }) {
-	const { CONTROLS, sourceTitle } = useWords(SITE_WORDS);
+	const { CONTROLS, sourcePublisher, sourceTitle } = useWords(SITE_WORDS);
 	const { headline, PAGE_TEXT, WHAT_IT_IS } = useWords(EDUCATION_WORDS);
 	// The term hint opens "What it is"; its one home is the Salary screen's words.
 	const { TERMS } = useWords(SHARED_SALARY_WORDS);
@@ -309,6 +309,7 @@ export function EducationPage({ scheme }: { scheme: SchemeId }) {
 	const own = rules[scheme];
 	// /rules.json's years are the calculator's YEARS, as strings.
 	const shownYear = Number(year) as Year;
+	const source = schemeSource(scheme, shownYear);
 	const updated = PAGES.find((p) => p.id === scheme)?.dateModified;
 	const [before, licence, after] = PAGE_TEXT.licence;
 	return (
@@ -360,8 +361,8 @@ export function EducationPage({ scheme }: { scheme: SchemeId }) {
 
 				<Section id="sources" title={PAGE_TEXT.sources}>
 					<SourceNote
-						publisher={own.publisher}
-						title={sourceTitle(schemeSource(scheme, shownYear).id, shownYear)}
+						publisher={sourcePublisher(source.id)}
+						title={sourceTitle(source.id, shownYear)}
 						checkedOn={own.checkedOn}
 						href={own.source.url}
 						sourceLabel={CONTROLS.source}

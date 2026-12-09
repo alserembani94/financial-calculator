@@ -96,12 +96,33 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	/\bAkaun Persaraan\b/gu,
 	// "Make sure", not "pasti" with an ending.
 	/\bpastikan\b/giu,
+	// LHDN's term for chargeable income (#111): a tax term, not gross salary.
+	/\bpendapatan bercukai\b/giu,
+	// brand.md's Malay label for what isn't law yet, and only the label: "Dicadangkan dalam
+	// Belanjawan 2027, belum menjadi undang-undang" (brand.md, "Sources").
+	/\bDicadangkan dalam Belanjawan \d{4}\b/u,
+	// What Petawang is not, in /about's Malay (#111): "Not a score", "Not an adviser", and the
+	// about text's "doesn't give advice, recommend products". This ticket's wording, pending
+	// Atif's review (brand.md has these only in English).
+	/\bBukan skor\b/gu,
+	/\bBukan penasihat\b/gu,
+	/\btidak memberi nasihat\b/giu,
+	/\btidak mengesyorkan produk\b/giu,
+	// "The information you need" in /about's Malay (#111): a relative clause about what the
+	// reader looks for, not "anda perlu …" telling them what to do.
+	/\byang anda perlukan\b/giu,
+	// KWSP's framework, by its Malay name, in Your map's source note (#112): a title, capitalised.
+	/\bKecukupan Pendapatan Persaraan\b/gu,
 ];
 
-/** Other forms of an avoided word that its endings don't reach: me- and di- verbs. */
+/** Other forms of an avoided word that its endings don't reach: me-, di- and pe- forms. */
 const MALAY_FORMS: Record<string, string> = {
 	cadangan: "(?:men|di)?cadang(?:an|kan)?",
 	"kami syorkan": "(?:menge|di)?syor(?:kan)?",
+	// "Menasihati", "dinasihatkan", "penasihat" (#111).
+	nasihat: "(?:me|di|pe)?nasihat(?:kan|i)?",
+	// "Menyarankan", "sarankan", "saranan" as well as "disarankan" (RE111-1).
+	disarankan: "(?:menyaran|disaran|saran)(?:kan|an)?",
 };
 const MALAY_ENDINGS = "(?:nya|lah|kan)?";
 const literally = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

@@ -17,8 +17,11 @@ import {
 	absolute,
 	canonical,
 	cardFor,
-	DEFAULT_CARD,
+	DEFAULT_CARDS,
+	defaultCardId,
 	isRealDay,
+	langOf,
+	languageVersions,
 	PAGES,
 	type PageEntry,
 	SAFE_PATH,
@@ -67,21 +70,66 @@ export interface CardImage {
 	alt: string;
 }
 
-/** One page's head tags, in spec #27 §4.1's order. */
-export function headTags(entry: PageEntry, image: CardImage): string[] {
+/** A language's `og:locale`: Open Graph writes `en_MY`, not `en-MY`. */
+const ogLocale = (entry: PageEntry) => LOCALE[langOf(entry)].replace("-", "_");
+
+/**
+ * A page's `hreflang` set (#113): each language version's full address, then `x-default`, the
+ * English one, for a reader whose language is neither. The English page and its Malay twin get
+ * the same set, each listing itself, as Google asks. None for a page without a twin in `pages`,
+ * so a build without the Malay pages names no address under /ms.
+ */
+export function hreflangs(
+	entry: PageEntry,
+	pages: readonly PageEntry[],
+): Array<{ hreflang: string; href: string }> {
+	const versions = languageVersions(entry, pages);
+	if (versions.length === 0) return [];
+	const [english] = versions;
+	return [
+		...versions.map((page) => ({
+			hreflang: LOCALE[langOf(page)],
+			href: canonical(page) as string,
+		})),
+		{ hreflang: "x-default", href: canonical(english) as string },
+	];
+}
+
+/**
+ * One page's head tags, in spec #27 §4.1's order. `pages` is every page the build writes: with a
+ * page's twin among them, the head also lists both language versions (`hreflangs`) and the
+ * `og:locale`s (#113).
+ */
+export function headTags(
+	entry: PageEntry,
+	image: CardImage,
+	pages: readonly PageEntry[] = [],
+): string[] {
 	const meta = (attr: "name" | "property", key: string, value: string) =>
 		`<meta ${attr}="${key}" content="${escapeHtml(value)}" />`;
 	const url = canonical(entry);
+	const versions = languageVersions(entry, pages);
 	return [
 		`<title>${escapeHtml(entry.title)}</title>`,
 		meta("name", "description", entry.description),
 		...(url ? [`<link rel="canonical" href="${escapeHtml(url)}" />`] : []),
+		...hreflangs(entry, pages).map(
+			({ hreflang, href }) =>
+				`<link rel="alternate" hreflang="${hreflang}" href="${escapeHtml(href)}" />`,
+		),
 		...(entry.robots ? [meta("name", "robots", entry.robots)] : []),
 		meta("property", "og:type", "website"),
 		...(url ? [meta("property", "og:url", url)] : []),
 		meta("property", "og:title", entry.og.title),
 		meta("property", "og:description", entry.description),
 		meta("property", "og:site_name", SITE_NAME),
+		// The page's own locale, then each other version's.
+		...(versions.length > 0
+			? [meta("property", "og:locale", ogLocale(entry))]
+			: []),
+		...versions
+			.filter((page) => page.id !== entry.id)
+			.map((page) => meta("property", "og:locale:alternate", ogLocale(page))),
 		// The image's properties directly under it (spec #27 §4.1). No twitter:image: X reads og:image.
 		meta("property", "og:image", image.url),
 		meta("property", "og:image:width", String(WIDTH)),
@@ -108,6 +156,7 @@ export function shell(
 	template: string,
 	entry: PageEntry,
 	image: CardImage,
+	pages: readonly PageEntry[] = [],
 ): string {
 	if (!ANCHOR.test(template)) throw new Error("seo-shells: no viewport tag");
 	if (!HTML_TAG.test(template))
@@ -118,7 +167,8 @@ export function shell(
 		.replace(HTML_TAG, `<html lang="${LOCALE[entry.lang ?? "en"]}">`)
 		.replace(
 			ANCHOR,
-			(viewport) => `${viewport}\n    ${headTags(entry, image).join("\n    ")}`,
+			(viewport) =>
+				`${viewport}\n    ${headTags(entry, image, pages).join("\n    ")}`,
 		);
 }
 
@@ -139,6 +189,9 @@ export function robotsTxt(): string {
  * Throws on a path outside `SAFE_PATH` or a `dateModified` that isn't a real day. The registry
  * tests check both too, but only in CI, and Workers Builds deploys without running them. The
  * values are still escaped, so widening `SAFE_PATH` later can't break the XML.
+ *
+ * With the Malay pages (#113), both addresses of a pair are listed, with no `hreflang` lines: the
+ * heads are the one source of the pairs (spec #105).
  */
 export function sitemapXml(pages: readonly PageEntry[]): string {
 	const urls = pages.flatMap((page) => {
@@ -272,15 +325,19 @@ const CARD_ID = /^[a-z0-9-]+$/;
  * (spec #27 §5), to `og/<id>.<hash>.png` under `dir`, the hash from the PNG's bytes. Returns
  * each page with its image, in the registry's order.
  *
- * Throws on a page id that isn't safe as a file name, or is `default`, which would take the
- * site default's name.
+ * Throws on a page id that isn't safe as a file name, or is `default` or `ms-default`, which
+ * would take a site default's name.
  */
 export async function writeCards(
 	dir: string,
 	pages: readonly PageEntry[],
 ): Promise<Array<[PageEntry, CardImage]>> {
 	for (const { id } of pages)
-		if (!CARD_ID.test(id) || id === "default")
+		if (
+			!CARD_ID.test(id) ||
+			id === defaultCardId("en") ||
+			id === defaultCardId("ms")
+		)
 			throw new Error(`seo-shells: a page id can't name a card: ${id}`);
 	mkdirSync(join(dir, "og"), { recursive: true });
 	/** Each card written, by its id: a page's own, or `default`, written once for every page. */
@@ -288,7 +345,9 @@ export async function writeCards(
 	const images: Array<[PageEntry, CardImage]> = [];
 	for (const entry of pages) {
 		const card = cardFor(entry);
-		const id = card === DEFAULT_CARD ? "default" : entry.id;
+		// A language's default card is written once: `default`, and `ms-default` for Malay.
+		const lang = langOf(entry);
+		const id = card === DEFAULT_CARDS[lang] ? defaultCardId(lang) : entry.id;
 		let image = written.get(id);
 		if (!image) {
 			const png = await cardPng(card);
@@ -319,6 +378,15 @@ export function homeScript(): string {
 	].join("\n");
 }
 
+/**
+ * The canonical of the page at `/` (#113): the English Salary page, where the page sends anyone
+ * with no saved language, a crawler included. The page at `/` has no `hreflang` set and no sitemap
+ * line, and isn't `noindex`: it only sends a person on, so it is no language version of any
+ * page, and Google advises against `noindex` as a way to choose a canonical. The pairs' `x-default`
+ * is the English page too, so every signal names the same address.
+ */
+export const HOME_CANONICAL = "/salary";
+
 /** The stylesheet links in the built `index.html`, so the page at `/` looks like the site. */
 const STYLESHEET = /<link rel="stylesheet"[^>]*>/g;
 
@@ -326,7 +394,8 @@ const STYLESHEET = /<link rel="stylesheet"[^>]*>/g;
  * The page at `/` in a build with the Malay pages (#109, #82 R2), served from `index.html`. Its
  * script (`homeScript`) sends a person on before it shows. Without scripts, it shows a link to
  * each language's Salary page, the Malay one named in Malay with `lang` and `hreflang`. `template`
- * is Vite's built `index.html`, for its stylesheet; the app's own script isn't loaded.
+ * is Vite's built `index.html`, for its stylesheet; the app's own script isn't loaded. Its head
+ * names /salary as its canonical (`HOME_CANONICAL`).
  */
 export function homePage(template: string): string {
 	const styles = template.match(STYLESHEET);
@@ -340,6 +409,9 @@ export function homePage(template: string): string {
 		'    <meta charset="UTF-8" />',
 		'    <meta name="viewport" content="width=device-width, initial-scale=1.0" />',
 		`    <title>${escapeHtml(SITE_NAME)}</title>`,
+		// A crawler has no saved language, so it is sent to the English Salary page: the page at /
+		// names it as its canonical, the address that x-default names too (#113).
+		`    <link rel="canonical" href="${escapeHtml(absolute(HOME_CANONICAL))}" />`,
 		'    <script src="/preferences.js"></script>',
 		'    <script src="/home.js"></script>',
 		...styles.map((tag) => `    ${tag}`),
@@ -412,27 +484,43 @@ function holdsAny(path: string, texts: readonly string[]): boolean {
 }
 
 /**
+ * What in a top-level page or script names the Malay pages (#113, SEC113-1): an `hreflang` link,
+ * an `og:locale:alternate`, or an address under /ms, absolute (`https://host/ms/…`) or from the
+ * root (`"/ms/…`).
+ */
+const NAMES_MALAY =
+	/hreflang=|og:locale:alternate|(?:\/\/[^\s/"'<>]+|["'=(\s])\/ms\//;
+
+/**
  * Throws if the output folder `dir` has anything of the Malay pages: an `ms/` folder (the
  * shells), a share card named `ms-…`, a sitemap line under /ms, a rule for /ms in
- * `_redirects` or `_headers`, the page at `/` (`homePage`) or its script, or the language switch's
- * code in a script. Run after a build without them (launch-switch.ts), so a switch
- * that's off can't ship Malay pages by another route.
+ * `_redirects` or `_headers`, the page at `/` (`homePage`) or its script, a top-level page or
+ * script naming the Malay pages (an `hreflang` link, an `og:locale:alternate`, an address under
+ * /ms), or the language switch's code in a script. Run after a build without them
+ * (launch-switch.ts), so a switch that's off can't ship Malay pages by another route.
  */
 export function checkNoMalay(dir: string): void {
+	const top = readdirSync(dir).filter((file) => /\.(?:html|js)$/.test(file));
+	// The page at / and its script (#109), under their own names or any other: a top-level page
+	// or script that reads the saved language.
+	const home = top.filter(
+		(file) =>
+			file === "index.html" ||
+			file === "home.js" ||
+			holdsAny(join(dir, file), [LANGUAGE_KEY]),
+	);
 	const found = [
 		...(existsSync(join(dir, "ms")) ? ["the ms/ folder"] : []),
-		// The page at / and its script, which can send a person to /ms/salary (#109), under their
-		// own names or any other: a top-level page or script that reads the saved language or
-		// names the Malay Salary page.
-		...readdirSync(dir)
+		...home.map((file) => `a page at / (${file})`),
+		// Any other top-level page or script that names the Malay pages: an English shell's head
+		// with their hreflang or og:locale tags, or a link under /ms (SEC113-1).
+		...top
 			.filter(
 				(file) =>
-					file === "index.html" ||
-					file === "home.js" ||
-					(/\.(?:html|js)$/.test(file) &&
-						holdsAny(join(dir, file), [LANGUAGE_KEY, "/ms/salary"])),
+					!home.includes(file) &&
+					NAMES_MALAY.test(readFileSync(join(dir, file), "utf8")),
 			)
-			.map((file) => `a page at / (${file})`),
+			.map((file) => `the Malay pages named in ${file}`),
 		// The header's language switch: its code saves the choice under `LANGUAGE_KEY` and makes
 		// the twin address with `MALAY_PREFIX` (#109). A build without the Malay pages drops it
 		// (`malayDefine`, `LanguageSwitch`), not only hides it.
@@ -549,7 +637,7 @@ export function seoShells(
 				mkdirSync(join(options.dir, entry.file, ".."), { recursive: true });
 				writeFileSync(
 					join(options.dir, entry.file),
-					shell(template, entry, image),
+					shell(template, entry, image, pages),
 				);
 			}
 			await writeIcons(options.dir);

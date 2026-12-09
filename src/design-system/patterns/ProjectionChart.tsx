@@ -44,8 +44,11 @@ const chart = tv({
 			"motion-safe:transition-[d] motion-safe:duration-(--motion-data) motion-safe:ease-standard",
 		],
 		rule: "fill-none stroke-line-neutral",
+		// No `whitespace-nowrap`: a label wider than the plot, less 6px, wraps at its last plain
+		// space, so its amount (written with no-break spaces) goes under its name, inside the plot
+		// and clear of the line at the plot's end (RE112-1).
 		tierLabel: [
-			"absolute left-0 -translate-y-full whitespace-nowrap pb-0.5 text-caption text-content-secondary",
+			"absolute left-0 max-w-[calc(100%-6px)] -translate-y-full pb-0.5 text-caption text-content-secondary",
 			...slideWithPaths,
 		],
 		markLabel:
@@ -137,30 +140,57 @@ export interface ProjectionChartProps {
 	className?: string;
 }
 
-/** A tier label's height (a 1rem caption line and 0.125rem below it) as a share of the plot's (13rem), in %. */
-const labelShare = (100 * 1.125) / 13;
-/** Room above the highest line or tier, so the top tier's label stays inside the plot. */
-const headroom = 1.15;
+/**
+ * A tier label's height (a 1rem caption line per line of text, and 0.125rem below it) as a share
+ * of the plot's (13rem), in %.
+ */
+const labelShare = (lines: number) => (100 * (lines + 0.125)) / 13;
+/**
+ * Room above the highest line or tier, so the top tier's label stays inside the plot: 1.15, or
+ * more when that label wraps onto more lines than that leaves room for.
+ */
+const headroomFor = (topLines: number) =>
+	Math.max(1.15, 100 / (100 - labelShare(topLines)));
+
+/** How many lines a tier label takes; 1 where the browser doesn't lay it out (tests). */
+function linesOf(label: HTMLElement) {
+	const style = getComputedStyle(label);
+	const line = Number.parseFloat(style.lineHeight);
+	if (!(line > 0)) return 1;
+	const text =
+		label.getBoundingClientRect().height -
+		(Number.parseFloat(style.paddingBottom) || 0);
+	return Math.max(1, Math.round(text / line));
+}
 
 const round = (n: number) => Math.round(n * 100) / 100;
 const money = (sen: Sen) => formatRinggit(sen, { whole: true });
 
+/** A tier's key, for its line, its label and its label's line count. */
+const keyOf = (tier: ProjectionTier) => `${tier.label}-${tier.amount}`;
+
+/** The tiers lowest first, the order their labels are placed and drawn in. */
+const lowestFirst = (tiers: ProjectionTier[]) =>
+	[...tiers].sort((a, b) => a.amount - b.amount);
+
 /**
  * Each tier's label sits on its line, lowest first; one that would overlap the label below it
- * moves up by a label's height. The lines themselves stay where they are.
+ * moves up by that label's height (`lines[i]` lines for the i-th, lowest first). The lines
+ * themselves stay where they are.
  */
 function placeTierLabels(
-	tiers: ProjectionTier[],
+	sorted: ProjectionTier[],
 	y: (amount: Sen) => number,
+	lines: number[],
 ): { tier: ProjectionTier; top: number }[] {
 	const placed: { tier: ProjectionTier; top: number }[] = [];
-	for (const tier of [...tiers].sort((a, b) => a.amount - b.amount)) {
+	sorted.forEach((tier, i) => {
 		const below = placed.at(-1);
 		const top = below
-			? Math.min(y(tier.amount), below.top - labelShare)
+			? Math.min(y(tier.amount), below.top - labelShare(lines[i - 1] ?? 1))
 			: y(tier.amount);
 		placed.push({ tier, top });
-	}
+	});
 	return placed;
 }
 
@@ -199,7 +229,9 @@ function placeTierLabels(
  * to when the data changes (inside the new range). With a mouse it follows
  * hover. A touch reads where it taps or drags sideways; a vertical swipe
  * scrolls the page and leaves the reader where it was. Tier labels that would
- * overlap stack upwards; their lines stay true.
+ * overlap stack upwards; their lines stay true. A label wider than the plot
+ * (narrow screens, large text, longer words in Malay) puts its amount under
+ * its name, and the labels above it and the chart's headroom make room.
  *
  * **Motion:** the lines draw in once when the chart first appears, and the end
  * dots and band fade in after them. When the data changes, the lines and band
@@ -237,6 +269,14 @@ export function ProjectionChart({
 	const last = points[points.length - 1];
 	const span = Math.max(1, last.age - first.age);
 
+	// Each tier label's line count, by its key, as the browser last laid them out.
+	const sorted = lowestFirst(tiers);
+	const [labelLines, setLabelLines] = useState<Record<string, number>>({});
+	const lines = sorted.map((tier) => labelLines[keyOf(tier)] ?? 1);
+	// One string for the labels on the plot, so the effect below runs again only when they change.
+	const labelKeys = sorted.map(keyOf).join("\n");
+	const headroom = headroomFor(lines.at(-1) ?? 1);
+
 	const top =
 		Math.max(
 			1,
@@ -254,7 +294,37 @@ export function ProjectionChart({
 		.reverse()
 		.join(" ")} Z`;
 
-	const tierLabels = placeTierLabels(tiers, y);
+	const tierLabels = placeTierLabels(sorted, y, lines);
+
+	// Counts each tier label's lines when the labels change, and whenever the plot or a label
+	// resizes (a new width, a font arriving, a new text size), and places them again if a count
+	// changed. Hover and other renders leave the observer alone.
+	const imageRef = useRef<HTMLDivElement>(null);
+	useLayoutEffect(() => {
+		const image = imageRef.current;
+		if (!image) return;
+		const keys = new Set(labelKeys.split("\n"));
+		const labels = [
+			...image.querySelectorAll<HTMLElement>("[data-tier-label]"),
+		].filter((label) => keys.has(label.dataset.tierLabel ?? ""));
+		const measure = () => {
+			const next = Object.fromEntries(
+				labels.map((label) => [label.dataset.tierLabel ?? "", linesOf(label)]),
+			);
+			setLabelLines((was) =>
+				Object.keys(next).length === Object.keys(was).length &&
+				Object.entries(next).every(([key, n]) => was[key] === n)
+					? was
+					: next,
+			);
+		};
+		measure();
+		if (typeof ResizeObserver === "undefined") return;
+		const observer = new ResizeObserver(measure);
+		observer.observe(image);
+		for (const label of labels) observer.observe(label);
+		return () => observer.disconnect();
+	}, [labelKeys]);
 
 	// One point a year, youngest first, so an age's point is at its distance from the first.
 	const pointAt = (age: number) => points[age - first.age];
@@ -324,7 +394,7 @@ export function ProjectionChart({
 	return (
 		<div data-chart="projection" className={s.root({ class: className })}>
 			<div className={s.plot()}>
-				<div role="img" aria-label={label} className={s.image()}>
+				<div ref={imageRef} role="img" aria-label={label} className={s.image()}>
 					<svg
 						viewBox="0 0 100 100"
 						preserveAspectRatio="none"
@@ -334,7 +404,7 @@ export function ProjectionChart({
 						<path d={band} className={s.band()} />
 						{tiers.map((tier) => (
 							<path
-								key={`${tier.label}-${tier.amount}`}
+								key={keyOf(tier)}
 								d={`M0,${y(tier.amount)} L100,${y(tier.amount)}`}
 								className={s.tier()}
 								strokeWidth={1}
@@ -380,8 +450,8 @@ export function ProjectionChart({
 					</svg>
 					{tierLabels.map(({ tier, top }) => (
 						<span
-							key={`${tier.label}-${tier.amount}`}
-							data-tier-label
+							key={keyOf(tier)}
+							data-tier-label={keyOf(tier)}
 							className={s.tierLabel()}
 							style={{ top: `${top}%` }}
 						>

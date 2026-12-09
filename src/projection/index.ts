@@ -37,6 +37,7 @@ export {
 	DATA_SOURCES,
 	DIVIDEND_YEARS,
 	LAST_PUBLISHED_BASIC_SAVINGS,
+	type Publisher,
 } from "./data";
 export type { BasicSavings, Savings, Scenarios };
 

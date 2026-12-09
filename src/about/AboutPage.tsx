@@ -4,11 +4,11 @@ import { InlineAlert, Link, SourceNote, Wordmark } from "#/design-system";
 import { EDUCATION_WORDS } from "#/education/words";
 import { SHARED_SALARY_WORDS } from "#/salary/shared/words";
 import { LICENSE, PAGES, SCHEMES } from "#/seo/pages";
-import { usePageHref, useWords } from "#/site/page-language";
+import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
 import { SITE_WORDS } from "#/site/words";
-import { WHO, type Who } from "./who";
+import { isWritten, WHO, type Who } from "./who";
 import { ABOUT_WORDS } from "./words";
 
 // A long word (the site's host in the credit line) breaks rather than push the page sideways at
@@ -54,16 +54,25 @@ function Section({
 }
 
 /**
- * "Who's behind it": the owner's words and contact route (./who.ts). Until they're supplied, a
- * clearly marked placeholder, and nothing drafted in their place.
+ * "Who's behind it": the owner's words and contact route (./who.ts), in the page's language. Until
+ * the owner has written them in that language, a clearly marked placeholder, and nothing drafted
+ * or translated in their place.
  */
 export function WhoSection({ who = WHO }: { who?: Who | null }) {
 	const { ABOUT_TEXT: T } = useWords(ABOUT_WORDS);
+	const lang = useLang();
+	const paragraphs = who?.paragraphs[lang] ?? [];
+	const profile = who?.profile;
+	// The merge gate's test (./who.ts): a blank paragraph or link isn't written.
+	const written =
+		paragraphs.length > 0 &&
+		paragraphs.every(isWritten) &&
+		(!profile || isWritten(profile.text[lang]));
 	return (
 		<Section id="who" title={T.sections.who}>
-			{who ? (
+			{who && written ? (
 				<>
-					{who.paragraphs.map((p) => (
+					{paragraphs.map((p) => (
 						<p key={p} className={sentence}>
 							{p}
 						</p>
@@ -74,11 +83,11 @@ export function WhoSection({ who = WHO }: { who?: Who | null }) {
 							{address(who.contact.text)}
 						</Link>
 					</p>
-					{who.profile && (
+					{profile && (
 						<p className={sentence}>
 							{T.profile}
-							<Link className={breakable} href={who.profile.href}>
-								{who.profile.text}
+							<Link className={breakable} href={profile.href}>
+								{profile.text[lang]}
 							</Link>
 						</p>
 					)}
@@ -109,7 +118,8 @@ function PageLink({ href, children }: { href: string; children: ReactNode }) {
  * and its pages, in that order.
  */
 export function AboutPage() {
-	const { CONTROLS, FOOTER, sourceTitle } = useWords(SITE_WORDS);
+	const { CONTROLS, FOOTER, sourcePublisher, sourceTitle } =
+		useWords(SITE_WORDS);
 	const {
 		ABOUT_TEXT: T,
 		IS_NOT,
@@ -148,7 +158,7 @@ export function AboutPage() {
 					<WhoSection />
 
 					<Section id="is-not" title={T.sections.isNot}>
-						<ul className="flex list-disc flex-col gap-1 ps-5 text-body">
+						<ul className="flex list-disc flex-col gap-1 ps-5 text-body wrap-break-word">
 							{IS_NOT.map(([lead, rest]) => (
 								<li key={lead}>
 									<strong className="font-semibold">{lead}</strong> {rest}
@@ -165,7 +175,7 @@ export function AboutPage() {
 							{sources(LATEST_YEAR).map((source) => (
 								<SourceNote
 									key={source.publisher}
-									publisher={source.publisher}
+									publisher={sourcePublisher(source.id)}
 									title={sourceTitle(source.id, LATEST_YEAR)}
 									checkedOn={source.checkedOn}
 									href={source.href}
@@ -194,7 +204,7 @@ export function AboutPage() {
 						<h3 className={subheading}>{T.how.checkedHeading}</h3>
 						<p className={sentence}>{T.how.checked}</p>
 						<h3 className={subheading}>{T.how.assumptionsHeading}</h3>
-						<ul className="flex list-disc flex-col gap-1 ps-5 text-body">
+						<ul className="flex list-disc flex-col gap-1 ps-5 text-body wrap-break-word">
 							<li>{ASSUMPTIONS.sameSalary}</li>
 							<li>{ASSUMPTIONS.noExtras}</li>
 							<li>{ASSUMPTIONS.oneEmployer}</li>

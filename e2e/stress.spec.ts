@@ -13,7 +13,14 @@ import { formatRinggit } from "../src/design-system/lib/money";
 import { type MeasuredAmount, measureAmounts, readFigures } from "./amounts";
 import { loadCalculator } from "./calculator";
 import { expect, test } from "./fixtures";
-import { type MapCase, mapRecord, measureMap, rm, savedRecord } from "./map";
+import {
+	type MapCase,
+	type MapMeasure,
+	mapRecord,
+	measureMap,
+	rm,
+	savedRecord,
+} from "./map";
 import {
 	SALARY_KEY,
 	setTextSize,
@@ -21,7 +28,7 @@ import {
 	THEME_KEY,
 	type Theme,
 } from "./page";
-import { siteWords } from "./words";
+import { MAP_LABELS, siteWords } from "./words";
 
 const fmt = (sen: number) => formatRinggit(sen).replace(/\s/g, " ");
 
@@ -443,6 +450,54 @@ for (const width of [320, 360, 375, 390, 414] as const)
 		expect(wide).toEqual([]);
 	});
 
+// The Malay education pages and About (#111): at 320px and 375px with 200% text, each page, and
+// each education page with every offered year chosen, never scrolls sideways, and no table or
+// card runs past the page. 314px too, as CI renders text 2-3px wider than this machine: About's
+// list of what Petawang isn't once set the page's minimum at 317px (QA111-1).
+const MALAY_READING = [
+	"/ms/epf",
+	"/ms/socso",
+	"/ms/eis",
+	"/ms/pcb",
+	"/ms/about",
+];
+
+for (const width of [314, 320, 375] as const)
+	test(`no sideways scroll, Malay education and About, 200% text: ${width}px`, async ({
+		page,
+	}) => {
+		test.setTimeout(2 * 60_000);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		const wide: string[] = [];
+		for (const path of MALAY_READING) {
+			await page.goto(path);
+			await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			const years = page
+				.getByRole("radiogroup", { name: "Tahun" })
+				.getByRole("radio");
+			const count = path === "/ms/about" ? 0 : await years.count();
+			for (let i = 0; i <= count; i++) {
+				if (i > 0) await years.nth(i - 1).check({ force: true });
+				const at = i > 0 ? `${path} (year ${i})` : path;
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${at} by ${by}px`);
+				const past = await page.evaluate(() =>
+					[...document.querySelectorAll("main table, main section, main ul")]
+						.filter(
+							(el) =>
+								el.getBoundingClientRect().right >
+								document.documentElement.clientWidth + 0.5,
+						)
+						.map((el) => el.tagName.toLowerCase()),
+				);
+				for (const tag of past) wide.push(`${at}: a ${tag} runs past the page`);
+			}
+		}
+		expect(wide).toEqual([]);
+	});
+
 // Your map (#94, spec #85): every salary band and savings figure from none to the field's
 // RM5,000,000 limit, at each width with 100% text and at 375px with 200% text. One theme: the
 // themes change colours, not sizes, and a11y.spec.ts runs axe on /map in both. Every element
@@ -520,6 +575,7 @@ for (const [width, textSize] of [
 			case: string;
 			problems: string[];
 			exempted: string[];
+			tierRoom: MapMeasure["tierRoom"];
 		}> = [];
 		for (const c of MAP_CASES) {
 			await page.evaluate(
@@ -545,6 +601,8 @@ for (const [width, textSize] of [
 			if (projected && m.tierLabels === 0)
 				problems.push("no tier labels drawn");
 			for (const p of m.overlapping) problems.push(`tier labels overlap: ${p}`);
+			for (const p of m.pastPlot)
+				problems.push(`tier label at the plot's edge: ${p}`);
 			for (const s of m.split) problems.push(`split over two lines: ${s}`);
 			if (m.fieldClipped) {
 				const clipped = `the field clips its value: ${m.fieldClipped}`;
@@ -552,7 +610,12 @@ for (const [width, textSize] of [
 					exempted.push(clipped);
 				else problems.push(clipped);
 			}
-			results.push({ case: mapCaseId(c), problems, exempted });
+			results.push({
+				case: mapCaseId(c),
+				problems,
+				exempted,
+				tierRoom: m.tierRoom,
+			});
 		}
 
 		const dir = join(testInfo.project.outputDir, "stress");
@@ -571,4 +634,100 @@ for (const [width, textSize] of [
 				results.filter((r) => r.exempted.length > 0).length,
 				"no case used the field-clip allowance: if PM88-4 is fixed, delete it",
 			).toBeGreaterThan(0);
+	});
+
+// Your map in Malay (#112): at 314, 320, 375 and 384px with 200% text, the empty page, savings from
+// none to the field's limit (the chart with its tier labels, figures and table), Syariah savings,
+// the 55 change and from 60. The same measures as /map above: nothing past its card, no tier
+// labels over one another, no amount split, and no sideways scroll. The field's known clip
+// (PM88-4) is allowed from the same figures as in English; 314px takes 320px's, and 384px
+// 375px's. 384px is where a one-line tier label came within 1px of the age-60 line before labels
+// kept 6px clear of it (RE112-1).
+const MALAY_MAP_CASES: Array<MapCase | null> = [
+	null,
+	{ salary: 100000, age: 30 },
+	...[1700, 100000].flatMap((salary) =>
+		[0, 45000, 5_000_000].map((savings) => ({ salary, age: 30, savings })),
+	),
+	{ salary: 100000, age: 18, savings: 5_000_000 },
+	{
+		salary: 100000,
+		age: 18,
+		savings: 5_000_000,
+		savingsType: "syariah" as const,
+	},
+	{ salary: 1700, age: 57, savings: 0, band: "under-55" as const },
+	{ salary: 100000, age: 59, savings: 5_000_000 },
+	{ salary: 100000, age: 62, savings: 5_000_000 },
+	{ salary: 100000, age: 75 },
+];
+
+for (const width of [314, 320, 375, 384] as const)
+	test(`stress /ms/map: ${width}px 200%`, async ({ page }, testInfo) => {
+		test.setTimeout(3 * 60_000);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await page.goto("/ms/map");
+		await page
+			.getByRole("heading", { level: 1, name: MAP_LABELS.ms.heading })
+			.waitFor();
+		const allowFrom =
+			FIELD_CLIPS_FROM[
+				`${width === 314 ? 320 : width === 384 ? 375 : width}@200`
+			];
+		const problems: string[] = [];
+		const rooms: Array<{ case: string; tierRoom: MapMeasure["tierRoom"] }> = [];
+		let charts = 0;
+		for (const c of MALAY_MAP_CASES) {
+			await page.evaluate(
+				([key, value]) =>
+					value === null
+						? localStorage.removeItem(key)
+						: localStorage.setItem(key, value),
+				[SALARY_KEY, c === null ? null : mapRecord(c)] as const,
+			);
+			await page.reload();
+			const at = c === null ? "no Details" : mapCaseId(c);
+			const projected = c?.savings !== undefined && c.age < 60;
+			if (projected) {
+				await page.getByText(new RegExp(`^${MAP_LABELS.ms.figure}`)).waitFor();
+				await page.locator('[data-chart="projection"]').waitFor();
+				// The chart's table view is there, in Malay, with a row per age shown.
+				const rows = await page
+					.locator('[data-chart="projection"] table tr')
+					.count();
+				if (rows < 3) problems.push(`${at}: the table has ${rows} rows`);
+				charts++;
+			} else await page.locator("main h2").first().waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const m = await page.evaluate(measureMap);
+			rooms.push({ case: at, tierRoom: m.tierRoom });
+			if (m.sideways !== 0)
+				problems.push(`${at}: page scrolls sideways by ${m.sideways}px`);
+			for (const p of m.pastCard)
+				problems.push(`${at}: runs past its card: ${p}`);
+			if (projected && m.tierLabels === 0)
+				problems.push(`${at}: no tier labels drawn`);
+			for (const p of m.overlapping)
+				problems.push(`${at}: tier labels overlap: ${p}`);
+			for (const p of m.pastPlot)
+				problems.push(`${at}: tier label at the plot's edge: ${p}`);
+			for (const s of m.split)
+				problems.push(`${at}: split over two lines: ${s}`);
+			if (
+				m.fieldClipped &&
+				!(allowFrom !== undefined && (c?.savings ?? 0) >= allowFrom)
+			)
+				problems.push(`${at}: the field clips its value: ${m.fieldClipped}`);
+		}
+		// Each label's room before the plot's edge, for the record (QA112-1).
+		const dir = join(testInfo.project.outputDir, "stress");
+		mkdirSync(dir, { recursive: true });
+		writeFileSync(
+			join(dir, `ms-map-${width}px-200.json`),
+			`${rooms.map((r) => JSON.stringify(r)).join("\n")}\n`,
+		);
+		expect(charts).toBeGreaterThan(5);
+		expect(problems).toEqual([]);
 	});

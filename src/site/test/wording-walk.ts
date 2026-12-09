@@ -1,9 +1,12 @@
 // Tests only (#110): each wording module in Malay so far, beside its English one, walked whole:
 // every string, and what every function returns for sample values, by path. The Malay copy test
 // (src/site/malay-wording.test.ts) and a Malay screen's "no English" check read it. #111 and #112
-// add their modules to `MODULES` and their functions' samples to `SAMPLES`.
+// added their modules to `MODULES` and their functions' samples to `SAMPLES` (#111 added the
+// education pages and About, #112 Your map).
 
 import { createElement } from "react";
+import * as aboutEn from "#/about/wording";
+import * as aboutMs from "#/about/wording.ms";
 import {
 	breakdown,
 	DEFAULT_OPTIONS,
@@ -13,8 +16,20 @@ import {
 	type SourceId,
 	YEARS,
 } from "#/breakdown";
+import * as educationEn from "#/education/wording";
+import * as educationMs from "#/education/wording.ms";
+import * as mapEn from "#/map/wording";
+import * as mapMs from "#/map/wording.ms";
+import {
+	basicSavingsFor,
+	DATA_SOURCES,
+	DIVIDEND_YEARS,
+	LAST_PUBLISHED_BASIC_SAVINGS,
+} from "#/projection/data";
 import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
+import { SCHEMES } from "#/seo/pages";
+import { rulesFile } from "#/seo/rules-file";
 import * as siteEn from "../wording";
 import * as siteMs from "../wording.ms";
 
@@ -22,6 +37,9 @@ import * as siteMs from "../wording.ms";
 export const MODULES = {
 	site: [siteEn, siteMs],
 	salary: [salaryEn, salaryMs],
+	education: [educationEn, educationMs],
+	about: [aboutEn, aboutMs],
+	map: [mapEn, mapMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -60,6 +78,25 @@ const STATUSES = Object.keys(salaryEn.STATUS_LABEL) as Array<
 >;
 const SOURCE_IDS: SourceId[] = ["epf", "perkeso", "lhdn", "ppz"];
 const link = (text: string) => createElement("a", { href: "/x" }, text);
+/** Every year /rules.json offers, by year: each education sentence for each year's rules. */
+const RULE_YEARS = Object.entries(rulesFile().years);
+const byYear = (
+	args: (rules: (typeof RULE_YEARS)[number][1], year: number) => unknown[],
+) => Object.fromEntries(RULE_YEARS.map(([y, r]) => [y, args(r, Number(y))]));
+
+/** Your map's scenarios in basis points, an age's reading, and tier amounts at the k/m edges. */
+const RATES = { low: 520, median: 590, high: 690 };
+const READING = {
+	age: 45,
+	low: "RM\u00a0282,000",
+	median: "RM\u00a0301,000",
+	high: "RM\u00a0332,000",
+};
+const TIER_AMOUNTS = {
+	thousands: [27_000_000],
+	edge: [99_995_000],
+	million: [130_000_000],
+};
 
 export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"site.FOOTER.line": {
@@ -130,11 +167,75 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"salary.BREAKDOWN.working.epfRounding": { gap: [100] },
 	"salary.EMPTY.explanation": { year: [2026] },
 	"salary.SALARY_CARD.body": { epf: [110000] },
+	"education.percent": { whole: [0.11], part: [0.0175] },
+	"education.bandLabel": {
+		band: [{ above: 90000, upTo: 100000 }],
+		top: [{ above: 600000, upTo: null }],
+	},
+	"education.rowLabel": {
+		row: [{ from: 498001, to: 500000, employee: 55000, employer: 65000 }],
+	},
+	"education.PAGE_TEXT.updated": { day: ["2026-06-01"] },
+	"education.epfText": byYear((r, y) => [r.epf, y]),
+	"education.socsoText": byYear((r, y) => [r.socso, y]),
+	"education.eisText": byYear((r, y) => [r.eis, y]),
+	"education.pcbText": byYear((r) => [r.pcb]),
+	"education.headline": Object.fromEntries(SCHEMES.map((s) => [s, [s]])),
+	"about.ABOUT_TEXT.updated": { day: ["2026-12-07"] },
+	// Your map (#112): both sides of 55, 60 and 75, both records, and each Basic Savings wording.
+	"map.FIELD.label": { under55: [false], from55: [true] },
+	"map.FIELD.help": { under55: [false], from55: [true] },
+	"map.FIELD.entered": {
+		fresh: ["2026-06-05", false],
+		stale: ["2026-06-05", true],
+	},
+	"map.figure": { range: [69_100_000, 95_200_000] },
+	"map.condition": { year: [2056] },
+	"map.basicSavingsLine": {
+		rising: [basicSavingsFor(2026), LAST_PUBLISHED_BASIC_SAVINGS],
+		last: [basicSavingsFor(2030), LAST_PUBLISHED_BASIC_SAVINGS],
+		latest: [basicSavingsFor(2031), LAST_PUBLISHED_BASIC_SAVINGS],
+	},
+	// Two ages, so an age written into the words can't pass (QA112-3).
+	"map.CHART.label": { age: [30], age57: [57] },
+	"map.CHART.start": { age: [30], age57: [57] },
+	"map.CHART.lines": { rates: [RATES] },
+	"map.CHART.tiers.basic": TIER_AMOUNTS,
+	"map.CHART.tiers.adequate": TIER_AMOUNTS,
+	"map.CHART.tiers.enhanced": TIER_AMOUNTS,
+	"map.CHART.age": { age: [45], age57: [57] },
+	"map.CHART.reading": {
+		projected: [READING, true],
+		now: [READING, false],
+	},
+	"map.WORKING.salary": { salary: [500050] },
+	"map.WORKING.rules": { year: [2026] },
+	"map.WORKING.dividends": {
+		conventional: [RATES, "conventional", DIVIDEND_YEARS.conventional],
+		syariah: [RATES, "syariah", DIVIDEND_YEARS.syariah],
+	},
+	"map.WORKING.prices": { rate: [177, { from: 2016, to: 2025 }] },
+	// Every publisher the data files name, from the files (CR112-1).
+	"map.WORKING.sources.publisher": Object.fromEntries(
+		[...new Set(Object.values(DATA_SOURCES).map((s) => s.publisher))].map(
+			(publisher) => [publisher.toLowerCase(), [publisher]],
+		),
+	),
+	"map.WORKING.sources.dividends": {
+		conventional: ["conventional", DIVIDEND_YEARS.conventional],
+		syariah: ["syariah", DIVIDEND_YEARS.syariah],
+	},
+	"map.WORKING.sources.basicSavings": { year: [2026] },
+	"map.WORKING.sources.prices": { years: [{ from: 2016, to: 2025 }] },
+	"map.STATES.noSavings": { under55: [false], from55: [true] },
+	"map.STATES.sixtyOrOver": { from60: [false], from75: [true] },
 };
 
 const isElement = (value: object) => "$$typeof" in value;
-/** A note's id (`notes`): a key the screen reads, not words. */
-export const isId = (path: string) => /^salary\.notes\(.*\.id$/.test(path);
+/** A note's id (`notes`) or a relief's (`pcbText`): a key the screen reads, not words. */
+export const isId = (path: string) =>
+	/^salary\.notes\(.*\.id$/.test(path) ||
+	/^education\.pcbText\(.*\)\.reliefs\[\d+\]\.id$/.test(path);
 
 /** Every string in a module, by its path: in objects and arrays, and in what functions return. */
 export function strings(module: object, root: string): Map<string, string> {
@@ -161,3 +262,46 @@ export function strings(module: object, root: string): Map<string, string> {
 export const pairs = Object.entries(MODULES).map(
 	([name, [en, ms]]) => [name, strings(en, name), strings(ms, name)] as const,
 );
+
+/**
+ * The figures in a string, in order of size: "11%", "RM 4,305.35" as "4,305.35", "2026". Malay
+ * writes numbers as English does (brand.md, "Money and numbers": ms-MY's Intl formats match), so
+ * no format is converted; a Malay string has its English one's figures, perhaps in another order.
+ */
+export const figures = (text: string) =>
+	(text.match(/\d+(?:[.,]\d+)*%?/g) ?? []).sort();
+
+/**
+ * The paths whose Malay string has other figures than its English one (QA111-2). For the paths in
+ * `once`, a figure the English repeats may be said once in Malay ("pada umur itu"), so only which
+ * figures are there counts.
+ */
+export function figuresDiffer(
+	en: Map<string, string>,
+	ms: Map<string, string>,
+	once: ReadonlySet<string> = new Set(),
+): string[] {
+	const said = (path: string, text: string) => {
+		const found = figures(text);
+		return (once.has(path) ? [...new Set(found)] : found).join(" ");
+	};
+	return [...en]
+		.filter(
+			([path, text]) => said(path, text) !== said(path, ms.get(path) ?? ""),
+		)
+		.map(([path]) => path);
+}
+
+/**
+ * English function words, whole words, case ignored: none is a Malay word, so one in a Malay
+ * string is English left in a sentence, even where a date or figure in it is Malay (QA111-3).
+ * "a" and "by" are left out: Malay writes "Bahagian A", and "CC BY 4.0" is a licence's name.
+ */
+const ENGLISH_FUNCTION_WORDS =
+	/\b(?:the|and|of|you|your|until|with|from|is|are|for|to|in|on|or|at|an|this|that|it|be|not|can|if|will|would|was|has|have)\b/giu;
+
+/** The English function words in a Malay string, lower case. */
+export const englishFunctionWords = (text: string) =>
+	[...text.matchAll(ENGLISH_FUNCTION_WORDS)].map(([word]) =>
+		word.toLowerCase(),
+	);
