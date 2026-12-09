@@ -103,7 +103,8 @@ test("the built Malay page holds its Malay text in #app, in ms-MY (ADR-0009)", (
 	expect(ms.file).toBe("ms/articles/belanjawan-2027.html");
 	const html = readFileSync(join(dist, ms.file), "utf8");
 	expect(html).toContain('<html lang="ms-MY">');
-	expect(html).toContain(`<title>${MS_TITLE} · Petawang</title>`);
+	// The title alone: with " · Petawang" it would be over 60 characters (articleTitle, #168).
+	expect(html).toContain(`<title>${MS_TITLE}</title>`);
 	const app = html.slice(html.indexOf('<div id="app">'));
 	expect(app).toContain(ms.body as string);
 	expect(app).toContain("Infografik Belanjawan 2027");
@@ -115,7 +116,7 @@ test("the Malay article is served, and the app mounts on it in Malay", async ({
 	const offsite = forbidOffsite(page);
 	const res = await page.goto("/ms/articles/belanjawan-2027");
 	expect(res?.status()).toBe(200);
-	await expect(page).toHaveTitle(`${MS_TITLE} · Petawang`);
+	await expect(page).toHaveTitle(MS_TITLE);
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(MS_TITLE);
 	await expect(
 		page.getByRole("button", { name: "Tukar paparan" }),

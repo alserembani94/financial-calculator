@@ -60,6 +60,11 @@ export interface Card {
 export interface OgText extends Partial<Card> {
 	/** `og:title`: the title without the site name, as chat apps cut long titles. */
 	title: string;
+	/**
+	 * A page's own card picture, a 1200×630 PNG, shown instead of a card drawn from the text: an
+	 * article's own image (#168). `alt` is still its alt text.
+	 */
+	image?: Uint8Array;
 }
 
 /** One page's SEO text. */
@@ -163,12 +168,19 @@ function inSentence(title: string, lang: Lang): string {
 		: title;
 }
 
-const WEBSITE_ID = `${ORIGIN}/#website`;
+/** The site's node's `@id`, which every page's node is part of. */
+export const WEBSITE_ID = `${ORIGIN}/#website`;
 const SALARY_PATH = "/salary";
 const ABOUT_PATH = "/about";
 const ARTICLES_PATH = "/articles";
 /** The publisher's node: one `@id`, which the site, every Article and the About page point at. */
-const PUBLISHER_ID = `${ORIGIN}${ABOUT_PATH}#publisher`;
+export const PUBLISHER_ID = `${ORIGIN}${ABOUT_PATH}#publisher`;
+
+/**
+ * Where a page's JSON-LD names its own share card (#168): the build puts the card's address in
+ * its place when it writes the shell (seo-shells.ts), as the address holds the card's hash.
+ */
+export const OWN_CARD = "petawang:own-card";
 
 /**
  * Who publishes the site (#39), in every page's graph: the owner's choice in src/about/who.ts,
@@ -188,13 +200,13 @@ export function publisherNode(who: Who | null = WHO): JsonLd {
 }
 
 /** A reference to the publisher's node. */
-const PUBLISHER: JsonLd = { "@id": PUBLISHER_ID };
+export const PUBLISHER: JsonLd = { "@id": PUBLISHER_ID };
 
 /**
  * The languages of a page's graph (#113): its page's `lang`, and whether the build has the Malay
  * pages (`both`), when the site, one node shared by every page, is in both languages.
  */
-interface GraphLang {
+export interface GraphLang {
 	lang: Lang;
 	both: boolean;
 }
@@ -219,6 +231,21 @@ function siteNodes(who: Who | null, { lang, both }: GraphLang): JsonLd[] {
 		},
 		publisherNode(who),
 	];
+}
+
+/**
+ * A page's JSON-LD: the site and its publisher (`siteNodes`), then the page's own `node`. For the
+ * pages the build adds from their own records, the articles and their list (article-seo.ts).
+ */
+export function pageGraph(
+	node: JsonLd,
+	who: Who | null,
+	graph: GraphLang,
+): JsonLd {
+	return {
+		"@context": "https://schema.org",
+		"@graph": [...siteNodes(who, graph), node],
+	};
 }
 
 /** "Requires JavaScript.", the WebApplications' `browserRequirements`, in each language. */
@@ -630,9 +657,9 @@ function aboutEntry(who: Who | null, graph: GraphLang): PageEntry {
 }
 
 /**
- * The list pages, /articles and /ms/articles (#166): the minimum for their shells, their titles
- * and their sitemap lines, with the list's intro as the description and the default card. Their
- * own card and `CollectionPage` JSON-LD come with #168.
+ * The list pages, /articles and /ms/articles (#166): their titles, with the list's intro as the
+ * description and the default card. The build adds their `CollectionPage` JSON-LD and their
+ * date, which come from the articles (article-seo.ts, #168).
  */
 function articlesEntry(lang: Lang): PageEntry {
 	return {

@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getRouter } from "#/router";
 import { salaryStorageKey } from "#/salary/storage";
 import { malayTwins } from "#/seo/pages";
-import { pageTitle, SITE_NAME } from "#/seo/titles";
+import { articleTitle, pageTitle } from "#/seo/titles";
 import { MS_MARK } from "#/site/test/mark-words";
 import { loadArticles } from "../../articles";
 import { routePaths } from "../../seo-shells";
@@ -111,7 +111,7 @@ const routeOf = (address: string) =>
 /** A Malay page's tab title, from the registry, or an article's own from its Malay part. */
 const malayTitle = (address: string) =>
 	address === "/articles/belanjawan-2027"
-		? `${articleMs.title} · ${SITE_NAME}`
+		? articleTitle(articleMs.title)
 		: pageTitle(address.slice(1) as "salary", "ms");
 
 describe("every English page has a Malay twin (#108)", () => {

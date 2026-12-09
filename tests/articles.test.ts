@@ -486,13 +486,16 @@ describe("the real articles", () => {
 	});
 
 	it('are exempt from the "2027 next to not law" check, which every other page keeps (spec #163)', () => {
-		// The article discusses 2027 throughout, so the check would fail it. Article pages aren't
-		// in the registry's PAGES, whose tests run it on every other page (src/seo/pages.test.ts).
+		// The article discusses 2027 throughout, so the check would fail it. The check skips the
+		// pages `isArticlePage` names, and runs on every other page the build writes
+		// (tests/article-seo.test.ts).
 		const pages = articlePages(articles);
 		for (const page of pages) expect(unlawfulYear(page.body ?? "")).toBe(true);
 		expect(sitePages(true, articles).filter((p) => p.body)).toEqual(pages);
 		// Without the Malay pages, only the English one.
-		expect(articlePages(articles, false)).toEqual([pages[0]]);
+		expect(articlePages(articles, false).map((p) => p.id)).toEqual([
+			pages[0].id,
+		]);
 	});
 });
 

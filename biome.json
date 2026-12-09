@@ -24,6 +24,7 @@
 			"**/headers.ts",
 			"**/launch-switch.ts",
 			"**/articles.ts",
+			"**/article-seo.ts",
 			"**/content/**/*.json",
 			"**/public/**/*.js",
 			"**/worker/**/*.js",

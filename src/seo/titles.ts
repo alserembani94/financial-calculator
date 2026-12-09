@@ -52,6 +52,20 @@ export function pageTitle(id: TitledPage, lang: Lang = "en"): string {
 	return `${ogTitle(id, lang)} · ${SITE_NAME}`;
 }
 
+/** The longest a `<title>` may be: search results cut longer ones (spec #27 §6.1). */
+export const TITLE_MAX = 60;
+
+/**
+ * An article's `<title>` (#168): its own title, then the site's name, as every page's, when the
+ * two fit in `TITLE_MAX`; otherwise the article's title alone, so a search result shows the whole
+ * title rather than a cut one. The head shell (article-seo.ts) and the page itself, after an
+ * in-app navigation, both use this. A title that doesn't fit even alone fails the build there.
+ */
+export function articleTitle(title: string): string {
+	const full = `${title} · ${SITE_NAME}`;
+	return full.length <= TITLE_MAX ? full : title;
+}
+
 /** Whether an address is under /ms: a Malay page's, or a missing one that gets the Malay not-found page. */
 const isMalay = (pathname: string) =>
 	pathname === PREFIX.ms || pathname.startsWith(`${PREFIX.ms}/`);

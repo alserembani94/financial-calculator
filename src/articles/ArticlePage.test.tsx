@@ -114,7 +114,8 @@ describe("its Malay twin (#166)", () => {
 		expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
 			MS_TITLE,
 		);
-		expect(document.title).toBe(`${MS_TITLE} · Petawang`);
+		// The title alone: with " · Petawang" it would be over 60 characters (articleTitle, #168).
+		expect(document.title).toBe(MS_TITLE);
 		expect(
 			screen.getByRole("heading", { level: 2, name: "Apa yang berubah?" }),
 		).toBeInTheDocument();

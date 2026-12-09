@@ -20,8 +20,10 @@ import {
 	DEFAULT_CARDS,
 	defaultCardId,
 	isRealDay,
+	type JsonLd,
 	langOf,
 	languageVersions,
+	OWN_CARD,
 	PAGES,
 	type PageEntry,
 	SAFE_PATH,
@@ -62,6 +64,26 @@ export function escapeHtml(value: string): string {
 /** JSON-LD for a `<script>` block: no `<`, so no string can close the tag or open a comment. */
 export function jsonLdText(data: unknown): string {
 	return JSON.stringify(data).replaceAll("<", "\\u003c");
+}
+
+/**
+ * A page's JSON-LD with its own card's address at every `OWN_CARD` (#168): the address holds the
+ * card's hash, so the registry can't write it. Throws when the page names its own card but shows
+ * a language's default, as an article's `image` must be its own card.
+ */
+export function withCardUrl(entry: PageEntry, url: string): JsonLd | undefined {
+	if (!entry.jsonLd) return undefined;
+	const text = JSON.stringify(entry.jsonLd);
+	const own = JSON.stringify(OWN_CARD);
+	if (!text.includes(own)) return entry.jsonLd;
+	if (
+		entry.og.image === undefined &&
+		cardFor(entry) === DEFAULT_CARDS[langOf(entry)]
+	)
+		throw new Error(
+			`seo-shells: ${entry.id}'s JSON-LD names its own card, but it shows the default card`,
+		);
+	return JSON.parse(text.replaceAll(own, JSON.stringify(url)));
 }
 
 /** A page's share card: its absolute address and its alt text. */
@@ -109,6 +131,7 @@ export function headTags(
 		`<meta ${attr}="${key}" content="${escapeHtml(value)}" />`;
 	const url = canonical(entry);
 	const versions = languageVersions(entry, pages);
+	const jsonLd = withCardUrl(entry, image.url);
 	return [
 		`<title>${escapeHtml(entry.title)}</title>`,
 		meta("name", "description", entry.description),
@@ -143,10 +166,8 @@ export function headTags(
 				`<meta name="theme-color" media="(prefers-color-scheme: ${scheme})" content="${color}" />`,
 		),
 		...ICON_LINKS,
-		...(entry.jsonLd
-			? [
-					`<script type="application/ld+json">${jsonLdText(entry.jsonLd)}</script>`,
-				]
+		...(jsonLd
+			? [`<script type="application/ld+json">${jsonLdText(jsonLd)}</script>`]
 			: []),
 	];
 }
@@ -379,10 +400,15 @@ export async function writeCards(
 		const card = cardFor(entry);
 		// A language's default card is written once: `default`, and `ms-default` for Malay.
 		const lang = langOf(entry);
-		const id = card === DEFAULT_CARDS[lang] ? defaultCardId(lang) : entry.id;
+		const own = entry.og.image;
+		const id =
+			own === undefined && card === DEFAULT_CARDS[lang]
+				? defaultCardId(lang)
+				: entry.id;
 		let image = written.get(id);
 		if (!image) {
-			const png = await cardPng(card);
+			// A page's own picture (an article's `card.png`, #168), or its card drawn from its text.
+			const png = own ?? (await cardPng(card));
 			const hash = createHash("sha256").update(png).digest("hex").slice(0, 8);
 			writeFileSync(join(dir, "og", `${id}.${hash}.png`), png);
 			image = { url: absolute(`/og/${id}.${hash}.png`), alt: card.alt };

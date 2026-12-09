@@ -71,6 +71,12 @@ export interface Article extends ArticleShared {
 	/** The folder's name and the article's address in every language: `/articles/<slug>`. */
 	slug: string;
 	text: Partial<Record<Lang, ArticleText>>;
+	/**
+	 * Its own share card, a 1200×630 PNG (`card.png` in its folder, spec #163), shown instead of
+	 * the card drawn from its card line in every language (#168). For the build only: an article's
+	 * page never loads it.
+	 */
+	card?: Uint8Array;
 }
 
 /** An article in one language: what its page shows. */
@@ -105,7 +111,7 @@ export function articlePath(slug: string): `/${string}` {
 export function inLang(article: Article, lang: Lang): LocalArticle | undefined {
 	const text = article.text[lang];
 	if (!text) return undefined;
-	const { text: _all, sources, ...shared } = article;
+	const { text: _all, card: _card, sources, ...shared } = article;
 	return {
 		...shared,
 		lang,

@@ -8,11 +8,15 @@
 //   `authors`, `sources` and `checkAgainBy`;
 // - one Markdown part per language, `en.md` and `ms.md`: a front matter of `title`,
 //   `description`, `cardLine` and `cardAlt`, one `key: value` per line between `---` lines, then
-//   the body in the Markdown subset (src/articles/markdown.ts).
+//   the body in the Markdown subset (src/articles/markdown.ts);
+// - optionally, `card.png`: its own 1200×630 share card, used instead of the one drawn from its
+//   card line (#168).
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
+import { articleSeo, modifiedIn, withListPages } from "./article-seo.ts";
+import { HEIGHT, WIDTH } from "./og-cards.ts";
 import { WHO } from "./src/about/who.ts";
 import {
 	type Article,
@@ -31,13 +35,7 @@ import { parseMarkdown } from "./src/articles/markdown.ts";
 import { isTag, NOT_IN_EFFECT_YET } from "./src/articles/tags.ts";
 import { articleTree, MAIN_CLASS, PAGE_CLASS } from "./src/articles/tree.ts";
 import { LATEST_YEAR } from "./src/breakdown/years.ts";
-import {
-	builtPages,
-	isRealDay,
-	MALAY_TAGLINE,
-	type PageEntry,
-	SITE_NAME,
-} from "./src/seo/pages.ts";
+import { builtPages, isRealDay, type PageEntry } from "./src/seo/pages.ts";
 import { type Lang, pageHref } from "./src/site/language.ts";
 
 /** Where the articles are. */
@@ -57,6 +55,8 @@ const SHARED_KEYS = [
 ];
 const TEXT_KEYS = ["title", "description", "cardLine", "cardAlt"] as const;
 const SOURCE_KEYS = ["publisher", "title", "href", "checked"] as const;
+/** An article's own share card, in its folder (#168). */
+const CARD_FILE = "card.png";
 
 /** An article folder as read from disk, before any check. */
 export interface RawArticle {
@@ -65,6 +65,8 @@ export interface RawArticle {
 	shared?: string;
 	/** Each Markdown part's text, by its language. */
 	parts: Partial<Record<Lang, string>>;
+	/** `card.png`'s bytes, when there is one. */
+	card?: Uint8Array;
 	/** Any other file in the folder. */
 	others: string[];
 }
@@ -110,9 +112,13 @@ export function readArticles(dir: string): RawArticle[] {
 				slug,
 				shared: read("article.json"),
 				parts,
+				...(files.includes(CARD_FILE)
+					? { card: readFileSync(join(folder, CARD_FILE)) }
+					: {}),
 				others: files.filter(
 					(file) =>
 						file !== "article.json" &&
+						file !== CARD_FILE &&
 						!LANGS.some((lang) => file === `${lang}.md`),
 				),
 			};
@@ -320,6 +326,13 @@ export function checkArticles(
 			const checked = checkText(`${lang}.md`, part, own);
 			if (checked) text[lang] = checked;
 		}
+		if (raw.card !== undefined) {
+			const size = pngSize(raw.card);
+			if (!size || size.width !== WIDTH || size.height !== HEIGHT)
+				own.push(
+					`${CARD_FILE} must be a ${WIDTH}×${HEIGHT} PNG${size ? `, not ${size.width}×${size.height}` : ""}`,
+				);
+		}
 		if (own.length > 0 || !shared) {
 			problems.push(...own.map((problem) => `${raw.slug}: ${problem}`));
 			continue;
@@ -328,13 +341,34 @@ export function checkArticles(
 			warnings.push(
 				`articles: ${raw.slug}: its "check again by" date, ${shared.checkAgainBy}, has passed. Check the article against the law as it stands, then set a new date or remove the "${NOT_IN_EFFECT_YET}" tag.`,
 			);
-		articles.push({ slug: raw.slug, ...shared, text });
+		articles.push({
+			slug: raw.slug,
+			...shared,
+			text,
+			...(raw.card === undefined ? {} : { card: raw.card }),
+		});
 	}
 	if (problems.length > 0)
 		throw new Error(
 			`articles: fix these before the build can go on:\n${problems.map((p) => `- ${p}`).join("\n")}`,
 		);
 	return { articles, warnings };
+}
+
+/** The PNG signature, then the IHDR chunk's length and type. */
+const PNG_HEAD = [
+	0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44,
+	0x52,
+];
+
+/** A PNG's width and height, from its header, or none when the bytes aren't a PNG. */
+export function pngSize(
+	bytes: Uint8Array,
+): { width: number; height: number } | undefined {
+	if (bytes.length < 24 || PNG_HEAD.some((byte, i) => bytes[i] !== byte))
+		return undefined;
+	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	return { width: view.getUint32(16), height: view.getUint32(20) };
 }
 
 /** Reads and checks every article under `dir` (`checkArticles`). */
@@ -359,8 +393,8 @@ export function articleBody(article: Article, lang: Lang): string {
  * Each article's page entries, for its shell and its sitemap line: its title, description and
  * static text, in English and, in a build with the Malay pages (`malay`), in Malay at
  * `/ms/articles/<slug>` (#166). The Malay entry is the English one's twin (`ms-` before its id),
- * so the two name each other as language versions. Their share cards and JSON-LD come with #168;
- * until then each shows its language's default card.
+ * so the two name each other as language versions. Each has its own share card and `Article`
+ * JSON-LD (`articleSeo`, #168), and its language's own date for the sitemap.
  */
 export function articlePages(
 	articles: readonly Article[],
@@ -377,26 +411,25 @@ export function articlePages(
 				...(lang === "en" ? {} : { lang }),
 				path,
 				file: `${path.slice(1)}.html`,
-				title: `${text.title} · ${SITE_NAME}`,
+				...articleSeo(article, lang, malay),
 				description: text.description,
-				og: {
-					title: text.title,
-					...(lang === "ms" ? { tagline: MALAY_TAGLINE } : {}),
-				},
-				dateModified: article.updated[lang] ?? article.published,
+				dateModified: modifiedIn(article, lang),
 				body: articleBody(article, lang),
 			};
 		}),
 	);
 }
 
-/** The pages a build writes (`builtPages`), with every article's page. */
+/**
+ * The pages a build writes (`builtPages`), with every article's page, and the list pages' date
+ * and JSON-LD from the articles (`withListPages`, #168).
+ */
 export function sitePages(
 	malay: boolean,
 	articles: readonly Article[] = loadArticles().articles,
 ): PageEntry[] {
 	return [
-		...builtPages(malay, LATEST_YEAR, WHO),
+		...withListPages(builtPages(malay, LATEST_YEAR, WHO), articles, malay),
 		...articlePages(articles, malay),
 	];
 }
