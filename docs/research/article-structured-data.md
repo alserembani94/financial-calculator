@@ -1,6 +1,6 @@
 # How article pages describe themselves to search engines and link their twins
 
-Researched 2026-12-09 for #161 (part of #138, articles). **Research only:** no source, config or test file has been changed.
+Researched 2026-12-09 for #161 (part of #138, articles). **Research only:** no source, config or test file was changed when it was written. The owner's answers and what #168 built from them are in [What was built (#168)](#what-was-built-168): articles are an `Article`, not the `BlogPosting` recommended below.
 
 The code was read from `origin/main` at the time of writing (`git show origin/main:<path>`), not from this branch. The article file's shape is the one settled in #141, and the addresses are the ones settled in #143.
 
