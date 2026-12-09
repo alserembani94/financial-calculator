@@ -1,7 +1,7 @@
 // The list pages, /articles and /ms/articles (#166): every article, newest first, each with its
 // title linking to it, its date and tags in the page's language, and its description.
 
-import { LIST } from "virtual:articles";
+import { LIST } from "virtual:article-list";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { act, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";

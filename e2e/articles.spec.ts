@@ -1,7 +1,7 @@
 // An article page in a real browser (#165, ADR-0009): its text is in the HTML the host serves,
 // readable with JavaScript off, and the app still mounts on top of it, under the enforced policy.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { articlePages, loadArticles } from "../articles";
 import { expect, test } from "./fixtures";
@@ -176,3 +176,33 @@ for (const [from, to, name, h1] of [
 		await expect(page).toHaveURL(new RegExp(`${to}$`));
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
 	});
+
+// Only the list pages load the list (CR166-1): every article's title and description, in both
+// languages, would otherwise ride in the app's entry on every page, growing with each article.
+test("the article list is in the list pages' scripts only, not in the app's entry", () => {
+	const assets = join(dist, "assets");
+	const read = (file: string) => readFileSync(join(assets, file), "utf8");
+	/** A script and every script it imports, statically, all the way down. */
+	const loads = (file: string, seen = new Set<string>()): Set<string> => {
+		if (seen.has(file)) return seen;
+		seen.add(file);
+		for (const m of read(file).matchAll(/from"\.\/([^"]+\.js)"/g))
+			loads(m[1], seen);
+		return seen;
+	};
+	const html = readFileSync(join(dist, "salary.html"), "utf8");
+	const main = /<script type="module"[^>]* src="\/assets\/([^"]+\.js)"/.exec(
+		html,
+	)?.[1];
+	if (!main) throw new Error("no entry script in salary.html");
+	const descriptions = loadArticles().articles.flatMap((a) =>
+		Object.values(a.text).map((t) => t.description),
+	);
+	const holding = (files: Iterable<string>) =>
+		[...files].filter((f) => descriptions.some((d) => read(f).includes(d)));
+	expect(holding(loads(main))).toEqual([]);
+	// Positive control: the list's descriptions are in a script the build wrote.
+	expect(
+		holding(readdirSync(assets).filter((f) => f.endsWith(".js"))),
+	).not.toEqual([]);
+});

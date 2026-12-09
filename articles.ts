@@ -427,12 +427,17 @@ export function articleList(articles: readonly Article[]): ArticleSummary[] {
 /** The module that lists the articles, and the prefix of each article's own module. */
 const INDEX = "virtual:articles";
 const ONE = `${INDEX}/`;
+/** The module that lists every article for the list pages, without their bodies (#166). */
+const LIST = "virtual:article-list";
 
 /**
  * The articles for the app: `virtual:articles` maps each slug and language to its own module,
  * `virtual:articles/<slug>/<lang>`, which holds that article in that language (`LocalArticle`),
- * so a page loads only its own article; and it gives the list pages `LIST` (`articleList`). Loads and checks the articles at the start of each build
- * or server, failing it on a bad one and warning on a passed "check again by" date.
+ * so a page loads only its own article. `virtual:article-list` gives the list pages `LIST`
+ * (`articleList`), in a module of its own, so only the list pages load it: the article routes'
+ * loaders, in the app's entry, import `virtual:articles` (CR166-1). Loads and checks the articles
+ * at the start of each build or server, failing it on a bad one and warning on a passed "check
+ * again by" date.
  */
 export function articles(dir: string = ARTICLES_DIR): Plugin {
 	let loaded: Article[] | undefined;
@@ -444,9 +449,15 @@ export function articles(dir: string = ARTICLES_DIR): Plugin {
 			loaded = result.articles;
 		},
 		resolveId(id) {
-			return id === INDEX || id.startsWith(ONE) ? `\0${id}` : null;
+			return id === INDEX || id === LIST || id.startsWith(ONE)
+				? `\0${id}`
+				: null;
 		},
 		load(id) {
+			if (id === `\0${LIST}`) {
+				loaded ??= loadArticles(dir).articles;
+				return `export const LIST = ${JSON.stringify(articleList(loaded))};\n`;
+			}
 			if (!id.startsWith(`\0${INDEX}`)) return null;
 			loaded ??= loadArticles(dir).articles;
 			if (id === `\0${INDEX}`) {
@@ -459,7 +470,7 @@ export function articles(dir: string = ARTICLES_DIR): Plugin {
 							)
 							.join(", ")}}`,
 				);
-				return `export const ARTICLES = {${entries.join(", ")}};\nexport const LIST = ${JSON.stringify(articleList(loaded))};\n`;
+				return `export const ARTICLES = {${entries.join(", ")}};\n`;
 			}
 			const [slug, lang] = id.slice(`\0${ONE}`.length).split("/");
 			const article = loaded.find((a) => a.slug === slug);

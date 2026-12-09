@@ -1,4 +1,4 @@
-import { LIST as ARTICLES } from "virtual:articles";
+import { LIST as ARTICLES } from "virtual:article-list";
 import { Link, Wordmark } from "#/design-system";
 import { formatDate } from "#/site/language";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
