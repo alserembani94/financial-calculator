@@ -107,7 +107,7 @@ export const WHAT_IT_IS = {
 		"The amounts are set by the contribution table of the Employees' Social Security Act 1969.",
 	],
 	eis: [
-		"The amounts are set by the contribution table of the Employment Insurance System Act 2017.",
+		"The amounts are set by the contribution table of the Employment Insurance System and Employment Services Act 2017.",
 	],
 	pcb: [
 		"When you file your tax return, any tax still due is paid then, and any paid over is refunded.",
