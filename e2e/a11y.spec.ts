@@ -1009,7 +1009,7 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 	});
 });
 
-// Every Malay page, before Malay launches on all of them at once (#114). The English pages'
+// Every Malay page, checked for the launch of Malay on all of them at once (#114). The English pages'
 // checks above cover the same screens. This runs axe on each Malay one as a reader gets it: empty,
 // and with saved details (a breakdown, and Your map's figure), in light and dark, with the menu
 // drawer open as well. /ms/tiada-halaman is the Malay not-found page.

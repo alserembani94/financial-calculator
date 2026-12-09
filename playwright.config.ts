@@ -24,8 +24,8 @@ export default defineConfig({
 		trace: "off",
 	},
 	webServer: {
-		// With the Malay pages, which a production build leaves out until launch (launch-switch.ts),
-		// so the suite tests them as a launch build will have them.
+		// With the Malay pages. Every production build has them since launch (#114), so `MALAY_PAGES=on`
+		// changes nothing now; it keeps the suite on them if the launch switch is turned off again.
 		command: `MALAY_PAGES=on bun run build && bunx vite preview --port ${port} --strictPort`,
 		// A page that is always there: in this build, / is the page that sends a person on (#109).
 		url: `http://localhost:${port}/salary`,

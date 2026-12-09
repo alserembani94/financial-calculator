@@ -1,6 +1,5 @@
 // Malay words for /about (#105, #111), drafted with CONTEXT.md's Malay terms and docs/brand.md's
-// Malay voice for Atif's review; Malay pages stay behind the launch switch until then
-// (launch-switch.ts). Each export is typed as its English one with every string widened
+// Malay voice reviewed by Atif and launched in #114 (9 December 2026). Each export is typed as its English one with every string widened
 // (`Words`), so a Malay string that's missing, or a function with other arguments, fails `tsc`.
 // The brand's lines (the about text, what Petawang is not, the privacy line) are brand.md's
 // Malay. Who's behind Petawang is the owner's own words in each language, in ./who.ts.

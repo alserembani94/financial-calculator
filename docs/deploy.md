@@ -218,4 +218,6 @@ Don't send API tokens, account IDs or anything from Cloudflare's account setting
 
 ## Rolling back
 
+To take the Malay pages out of production without rolling back anything else, set `MALAY_LAUNCHED` to `false` in `launch-switch.ts` and merge: the next build leaves out the /ms pages, their cards and sitemap lines and the language switch, and `/` goes back to a 302 to `/salary` (#114).
+
 In the Worker's **Deployments** page, pick an earlier version and choose **Rollback** (the last 100 versions can be rolled back to). Only the deployed version's files are served, and `/assets/` files are named by content while `/salary` is never cached, so a rollback takes effect on the next load; a page left open across it may need a reload. One exception: a browser that was sent to an `/assets/` address before that file existed keeps its cached 404 for it, and needs its cache cleared (ADR-0006).

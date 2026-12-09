@@ -1,7 +1,6 @@
 // Malay words for the site's own words (the footer, the header and its menu, Change display, the
 // design system's labels, React Aria's words, not-found, source titles) (#105, #110). Drafted with
-// CONTEXT.md's Malay terms and docs/brand.md's Malay voice, for Atif's review; Malay pages stay
-// behind the launch switch until then (launch-switch.ts). Each export is typed as its English one
+// CONTEXT.md's Malay terms and docs/brand.md's Malay voice, reviewed by Atif and launched in #114 (9 December 2026). Each export is typed as its English one
 // with every string widened (`Words`), so a Malay string that's missing, or a function with other
 // arguments, fails `tsc`. Scheme names use the Malay acronyms (KWSP, PERKESO, SIP; PCB is the same).
 

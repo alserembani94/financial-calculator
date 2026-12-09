@@ -66,7 +66,8 @@ export const MALAY_BLOCK = {
  * The marker lines around the rules a build with the Malay pages leaves out of `public/_redirects`:
  * `/ /salary 302`, which a build without them keeps. With the Malay pages, the build writes a
  * page at `/` instead, whose script sends a person to their saved language (#109, seo-shells.ts).
- * Once Malay launches, every build leaves the block out, and #114 deletes it.
+ * Since Malay launched (#114), every build leaves the block out. It stays in the file so that turning
+ * the switch off again brings `/ /salary 302` back.
  */
 export const ENGLISH_ONLY_BLOCK = {
 	start: "# English only: start (launch-switch.ts)",
