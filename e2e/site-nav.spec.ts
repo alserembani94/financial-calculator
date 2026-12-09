@@ -5,7 +5,7 @@
 
 import { type ChildProcess, spawn } from "node:child_process";
 import { join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 // One server for the file, so its tests share a worker process.
 test.describe.configure({ mode: "serial" });
@@ -77,11 +77,11 @@ test("NavMenu: focus goes into the list, arrows and typing move it, Escape retur
 }) => {
 	await page.goto(showcase);
 	const nav = page.getByRole("navigation", { name: "Pages (epf current)" });
-	const trigger = nav.getByRole("button", { name: "How deductions work" });
+	const trigger = nav.getByRole("button", { name: "Deductions" });
 	await trigger.focus();
 	await recordFocus(page);
 	await page.keyboard.press("Enter");
-	const menu = page.getByRole("menu", { name: "How deductions work" });
+	const menu = page.getByRole("menu", { name: "Deductions" });
 	await expect(menu).toBeVisible();
 	await expect(menu.getByRole("menuitem").first()).toBeFocused();
 	await page.keyboard.press("ArrowDown");
@@ -98,20 +98,326 @@ test("NavMenu: focus goes into the list, arrows and typing move it, Escape retur
 	const first = log.indexOf("/epf");
 	expect(first).toBeGreaterThanOrEqual(0);
 	for (const step of log.slice(0, first))
-		expect(["How deductions work", "(menu)", "(popover)"]).toContain(step);
+		expect(["Deductions", "(menu)", "(popover)"]).toContain(step);
 	expect(log.slice(first)).toEqual([
 		"/epf",
 		"/socso",
 		"/eis",
 		"/socso",
 		"/pcb",
-		"How deductions work",
+		"Deductions",
 	]);
 	// The current subpage's name carries the caller's words.
 	await trigger.press("Enter");
 	await expect(
 		menu.getByRole("menuitem", { name: "EPF (this page)" }),
 	).toBeVisible();
+});
+
+// Hover (#164): only for a mouse on a fine pointer that can hover, as Playwright's desktop Chromium
+// is. Times are checked from below only (a list never opens or closes early), with a loose upper
+// bound, so a slow runner can't fail them.
+
+const twoGroups = (page: Page) =>
+	page.getByRole("navigation", { name: "Pages (two groups)" });
+
+/** The middle of what `locator` shows, for the mouse. */
+async function middle(locator: Locator) {
+	const box = await locator.boundingBox();
+	if (!box) throw new Error("not shown");
+	return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** What has focus, by tag and name: the mouse must never move it. */
+const focusNow = (page: Page) =>
+	page.evaluate(() => {
+		const el = document.activeElement;
+		return el === document.body ? "(body)" : (el?.outerHTML.slice(0, 80) ?? "");
+	});
+
+/** Moves the mouse to `point` and returns how long until `trigger`'s list is open. */
+async function msUntilOpen(page: Page, trigger: Locator, point: Point) {
+	const start = Date.now();
+	await page.mouse.move(point.x, point.y);
+	await expect(trigger).toHaveAttribute("aria-expanded", "true");
+	return Date.now() - start;
+}
+type Point = { x: number; y: number };
+
+test("NavMenu with a mouse: opens after a rest, stays open on the way to a page, closes 300ms after leaving", async ({
+	page,
+}) => {
+	await page.goto(showcase);
+	// One group, with a link (About) after it: the diagonal path crosses the link.
+	const nav = page.getByRole("navigation", { name: "Pages (none current)" });
+	const trigger = nav.getByRole("button", { name: "Deductions" });
+	await trigger.scrollIntoViewIfNeeded();
+	const before = await focusNow(page);
+	// Resting on the button opens the list, after 100ms.
+	const ms = await msUntilOpen(page, trigger, await middle(trigger));
+	expect(ms).toBeGreaterThanOrEqual(100);
+	expect(ms).toBeLessThan(1500);
+	const menu = page.getByRole("menu", { name: "Deductions" });
+	await expect(menu).toBeVisible();
+	// The list is in the navigation landmark, after its button.
+	await expect(nav.getByRole("menu", { name: "Deductions" })).toBeVisible();
+	const panel = await menu.boundingBox();
+	if (!panel) throw new Error("no menu");
+	// Diagonally down and right, over About, through the gap and past the panel's right edge (inside
+	// its 16px hoverable area), then onto the last page: the list stays open all the way.
+	const from = await middle(trigger);
+	await page.mouse.move(panel.x + panel.width + 10, from.y + 30, { steps: 8 });
+	await page.waitForTimeout(450);
+	await expect(menu).toBeVisible();
+	const pcb = menu.getByRole("menuitem", { name: "PCB" });
+	await page.mouse.move((await middle(pcb)).x, (await middle(pcb)).y, {
+		steps: 8,
+	});
+	await page.waitForTimeout(450);
+	await expect(menu).toBeVisible();
+	await expect(pcb).toHaveAttribute("data-hovered", "true");
+	// Hover never moves focus: not on opening, not resting on a page in the list.
+	expect(await focusNow(page)).toBe(before);
+	// 16px below the panel is still its area; 40px below isn't, and the list closes after 300ms.
+	const bottom = panel.y + panel.height;
+	await page.mouse.move(panel.x + 20, bottom + 10);
+	await page.waitForTimeout(450);
+	await expect(menu).toBeVisible();
+	const start = Date.now();
+	await page.mouse.move(panel.x + 20, bottom + 40);
+	await expect(trigger).toHaveAttribute("aria-expanded", "false");
+	const closed = Date.now() - start;
+	expect(closed).toBeGreaterThanOrEqual(300);
+	expect(closed).toBeLessThan(2000);
+	await expect(menu).toBeHidden();
+	expect(await focusNow(page)).toBe(before);
+	// Passing over the button without resting opens nothing.
+	await page.mouse.move(from.x, from.y);
+	await page.mouse.move(from.x + 600, from.y);
+	await page.waitForTimeout(300);
+	await expect(trigger).toHaveAttribute("aria-expanded", "false");
+});
+
+test("NavMenu with a mouse: with one group open, the next opens at once and the first closes", async ({
+	page,
+}) => {
+	await page.goto(showcase);
+	const nav = twoGroups(page);
+	const deductions = nav.getByRole("button", { name: "Deductions" });
+	const more = nav.getByRole("button", { name: "More" });
+	await deductions.scrollIntoViewIfNeeded();
+	await msUntilOpen(page, deductions, await middle(deductions));
+	// In the page: from the mouse reaching "More" to its list opening, well under the 100ms rest.
+	await expect(deductions).toHaveAttribute("aria-expanded", "true");
+	const timing = page.evaluate(
+		() =>
+			new Promise<number>((done) => {
+				const more = [...document.querySelectorAll("button")].find(
+					(b) =>
+						b.textContent === "More" &&
+						b.closest('nav[aria-label="Pages (two groups)"]'),
+				);
+				if (!more) throw new Error("no More");
+				let entered = 0;
+				more.addEventListener("pointerenter", () => {
+					entered = performance.now();
+				});
+				new MutationObserver(() => {
+					if (more.getAttribute("aria-expanded") === "true")
+						done(performance.now() - entered);
+				}).observe(more, { attributes: true });
+			}),
+	);
+	const to = await middle(more);
+	await page.mouse.move(to.x, to.y, { steps: 4 });
+	expect(await timing).toBeLessThan(60);
+	await expect(page.getByRole("menu", { name: "More" })).toBeVisible();
+	await expect(deductions).toHaveAttribute("aria-expanded", "false");
+	await expect(page.getByRole("menu", { name: "Deductions" })).toBeHidden();
+	// And back.
+	const back = await middle(deductions);
+	await page.mouse.move(back.x, back.y, { steps: 4 });
+	await expect(deductions).toHaveAttribute("aria-expanded", "true");
+	await expect(more).toHaveAttribute("aria-expanded", "false");
+});
+
+test("NavMenu with a mouse: a click keeps a hovered list open; a second click or one outside closes it", async ({
+	page,
+}) => {
+	await page.goto(showcase);
+	const nav = twoGroups(page);
+	const trigger = nav.getByRole("button", { name: "Deductions" });
+	await trigger.scrollIntoViewIfNeeded();
+	const at = await middle(trigger);
+	// Blank space right of the row: clear of every other group's button and list.
+	const away = { x: at.x + 600, y: at.y };
+	await msUntilOpen(page, trigger, at);
+	await page.mouse.down();
+	await page.mouse.up();
+	// Kept: the mouse leaves and it stays.
+	await page.mouse.move(away.x, away.y);
+	await page.waitForTimeout(600);
+	await expect(trigger).toHaveAttribute("aria-expanded", "true");
+	// The page stays usable: the list is non-modal.
+	expect(
+		await page
+			.getByRole("button", { name: "Open the drawer" })
+			.evaluate((el) => el.closest("[inert]") === null),
+	).toBe(true);
+	// A second click closes it.
+	await page.mouse.click(at.x, at.y);
+	await expect(trigger).toHaveAttribute("aria-expanded", "false");
+	// Opened by a click alone, a click outside closes it.
+	await page.mouse.move(away.x, away.y);
+	await page.mouse.click(at.x, at.y);
+	await expect(trigger).toHaveAttribute("aria-expanded", "true");
+	await page.mouse.move(away.x, away.y);
+	await page.waitForTimeout(600);
+	await expect(trigger).toHaveAttribute("aria-expanded", "true");
+	await page.mouse.click(away.x, away.y);
+	await expect(trigger).toHaveAttribute("aria-expanded", "false");
+	await expect(page.getByRole("menu")).toBeHidden();
+});
+
+test("NavMenu with a mouse: Escape closes a hovered list and leaves focus where it was", async ({
+	page,
+}) => {
+	await page.goto(showcase);
+	const nav = twoGroups(page);
+	const trigger = nav.getByRole("button", { name: "Deductions" });
+	await trigger.scrollIntoViewIfNeeded();
+	const before = await focusNow(page);
+	await msUntilOpen(page, trigger, await middle(trigger));
+	const menu = page.getByRole("menu", { name: "Deductions" });
+	// Resting on a page in the list, the mouse still there.
+	const eis = await middle(menu.getByRole("menuitem", { name: "EIS" }));
+	await page.mouse.move(eis.x, eis.y, { steps: 4 });
+	await page.keyboard.press("Escape");
+	await expect(menu).toBeHidden();
+	await expect(trigger).toHaveAttribute("aria-expanded", "false");
+	expect(await focusNow(page)).toBe(before);
+
+	// With focus on the button (from the keyboard) and the list opened by the mouse, the keyboard
+	// takes over as if it were closed: Down goes to the first page, Escape returns to the button.
+	await trigger.focus();
+	await page.mouse.move(0, 0);
+	await msUntilOpen(page, trigger, await middle(trigger));
+	await expect(trigger).toBeFocused();
+	await page.keyboard.press("ArrowDown");
+	await expect(menu.getByRole("menuitem", { name: "EPF" })).toBeFocused();
+	await page.keyboard.press("Escape");
+	await expect(menu).toBeHidden();
+	await expect(trigger).toBeFocused();
+	// Tab on the button closes a list the mouse opened and moves on.
+	await page.mouse.move(0, 0);
+	await msUntilOpen(page, trigger, await middle(trigger));
+	await page.keyboard.press("Tab");
+	await expect(menu).toBeHidden();
+	await expect(nav.getByRole("button", { name: "More" })).toBeFocused();
+});
+
+test("NavMenu on a touch screen: a tap opens and closes it, and hover does nothing", async ({
+	browser,
+}) => {
+	const context = await browser.newContext({ hasTouch: true });
+	const page = await context.newPage();
+	await page.goto(showcase);
+	const trigger = twoGroups(page).getByRole("button", { name: "Deductions" });
+	await trigger.scrollIntoViewIfNeeded();
+	await trigger.tap();
+	await expect(trigger).toHaveAttribute("aria-expanded", "true");
+	await page.waitForTimeout(600);
+	await expect(trigger).toHaveAttribute("aria-expanded", "true");
+	await trigger.tap();
+	await expect(trigger).toHaveAttribute("aria-expanded", "false");
+	await trigger.tap();
+	await expect(trigger).toHaveAttribute("aria-expanded", "true");
+	const at = await middle(trigger);
+	await page.touchscreen.tap(at.x + 600, at.y);
+	await expect(trigger).toHaveAttribute("aria-expanded", "false");
+	// A pen's or finger's pointer over the button opens nothing: only a mouse's does.
+	await trigger.dispatchEvent("pointerenter", { pointerType: "touch" });
+	await trigger.dispatchEvent("pointerover", { pointerType: "touch" });
+	await page.waitForTimeout(300);
+	await expect(trigger).toHaveAttribute("aria-expanded", "false");
+	await context.close();
+});
+
+/**
+ * The open list's vertical offset and opacity on each frame from the press that opens it, for 30
+ * frames. Sampling starts before the press, so the first frames can't be missed.
+ */
+async function dropdownFrames(page: Page, trigger: Locator) {
+	const sampled = page.evaluate(async () => {
+		const frames: { y: number; opacity: number }[] = [];
+		for (let i = 0; i < 400 && frames.length < 30; i++) {
+			const panel = document.querySelector<HTMLElement>(
+				'[data-trigger="MenuTrigger"]',
+			);
+			if (panel) {
+				const style = getComputedStyle(panel);
+				// Tailwind's translate-* set the `translate` property: "0px -8px".
+				const y = Number.parseFloat(style.translate.split(" ")[1] ?? "0");
+				frames.push({
+					y: Number.isNaN(y) ? 0 : y,
+					opacity: Number(style.opacity),
+				});
+			}
+			await new Promise(requestAnimationFrame);
+		}
+		return frames;
+	});
+	await trigger.focus();
+	await page.keyboard.press("Enter");
+	return sampled;
+}
+
+test("NavMenu: slides down 8px and fades in; with less motion it only fades", async ({
+	page,
+}) => {
+	await page.goto(showcase);
+	const trigger = twoGroups(page).getByRole("button", { name: "Deductions" });
+	await trigger.scrollIntoViewIfNeeded();
+	const setMotion = (value: string | null) =>
+		page.evaluate((value) => {
+			if (value) document.documentElement.setAttribute("data-motion", value);
+			else document.documentElement.removeAttribute("data-motion");
+		}, value);
+	const closeIt = async () => {
+		await page.keyboard.press("Escape");
+		await expect(page.getByRole("menu")).toBeHidden();
+	};
+
+	await setMotion("full");
+	const full = await dropdownFrames(page, trigger);
+	expect(full).toHaveLength(30);
+	// Positive control: it starts up to 8px above and comes to rest, fading in.
+	expect(Math.min(...full.map((f) => f.y))).toBeLessThan(-2);
+	expect(Math.min(...full.map((f) => f.y))).toBeGreaterThanOrEqual(-8);
+	expect(full.at(-1)).toEqual({ y: 0, opacity: 1 });
+	expect(full.some((f) => f.opacity > 0 && f.opacity < 1)).toBe(true);
+	await closeIt();
+
+	for (const [name, motion, device] of [
+		["in-app Less motion", "reduced", "no-preference"],
+		["the device's setting", null, "reduce"],
+	] as const) {
+		await setMotion(motion);
+		await page.emulateMedia({ reducedMotion: device });
+		const frames = await dropdownFrames(page, trigger);
+		expect(frames, name).toHaveLength(30);
+		expect(
+			frames.every((f) => f.y === 0),
+			name,
+		).toBe(true);
+		// The fade stays.
+		expect(
+			frames.some((f) => f.opacity > 0 && f.opacity < 1),
+			name,
+		).toBe(true);
+		expect(frames.at(-1)?.opacity, name).toBe(1);
+		await closeIt();
+	}
 });
 
 /** Opens the drawer from its showcase button; returns the button and the dialog. */

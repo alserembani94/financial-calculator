@@ -4,6 +4,7 @@ import {
 	BriefcaseBusiness,
 	Info,
 	Lock,
+	MapIcon,
 	Menu,
 	PiggyBank,
 	Receipt,
@@ -468,6 +469,10 @@ function Catalogue() {
 							<li>--motion-micro · 100ms · checks, dots, chevrons</li>
 							<li>--motion-hover · 150ms · colour changes, exits</li>
 							<li>--motion-panel · 200ms · popovers, sheets arriving</li>
+							<li>
+								--motion-dropdown · 300ms in, --motion-dropdown-exit · 220ms out
+								· the header's dropdowns
+							</li>
 							<li>--motion-data · 350ms · figures and charts changing</li>
 							<li>
 								--motion-spring · 440ms · with ease-spring-gentle: switch thumb,
@@ -976,7 +981,7 @@ function OverlaysShowcase() {
 	);
 }
 
-/** The explanation pages, as a header's "How deductions work" group lists them. */
+/** The explanation pages, as the header's "Deductions" group lists them. */
 const deductionPages: NavMenuEntry[] = [
 	{
 		id: "epf",
@@ -1008,23 +1013,50 @@ const deductionPages: NavMenuEntry[] = [
 	},
 ];
 
+/** A second group, so the showcase can show the mouse moving from one open list to the next. */
+const morePages: NavMenuEntry[] = [
+	{
+		id: "map",
+		href: "/map",
+		label: "Your map",
+		description: "Your EPF savings by 60",
+		icon: MapIcon,
+	},
+	{
+		id: "about",
+		href: "/about",
+		label: "About",
+		description: "How Petawang works things out",
+		icon: Info,
+	},
+];
+
 function ShowcaseNav({
 	page,
 	subpage,
 	plain,
+	two,
 }: {
 	page?: "salary" | "about";
 	subpage?: string;
 	plain?: boolean;
+	/** With a second group, "More", after the first. */
+	two?: boolean;
 }) {
 	return (
-		<SiteNav aria-label={`Pages (${page ?? subpage ?? "none"} current)`}>
+		<SiteNav
+			aria-label={
+				two
+					? "Pages (two groups)"
+					: `Pages (${page ?? subpage ?? "none"} current)`
+			}
+		>
 			<NavItem href="/salary" isCurrent={page === "salary"}>
 				Salary
 			</NavItem>
 			<NavItem href="/map">Your map</NavItem>
 			<NavMenu
-				label="How deductions work"
+				label="Deductions"
 				currentLabel="(this page)"
 				hasCurrentLabel="This page is in this list"
 				currentId={subpage}
@@ -1038,9 +1070,18 @@ function ShowcaseNav({
 						: deductionPages
 				}
 			/>
-			<NavItem href="/about" isCurrent={page === "about"}>
-				About
-			</NavItem>
+			{two ? (
+				<NavMenu
+					label="More"
+					currentLabel="(this page)"
+					hasCurrentLabel="This page is in this list"
+					items={morePages}
+				/>
+			) : (
+				<NavItem href="/about" isCurrent={page === "about"}>
+					About
+				</NavItem>
+			)}
 		</SiteNav>
 	);
 }
@@ -1050,7 +1091,7 @@ function NavigationShowcase() {
 		<>
 			<Group
 				title="SiteNav, NavItem and NavMenu"
-				note="The header's pages, for laptop width and wider: on a narrower window each row scrolls sideways here, and the site uses the Drawer instead. The current page is sea-teal and underlined; when it's a subpage, its group's button is marked and the page is tinted and ticked in the list, with words for screen readers. Open a group with Enter or the arrow keys, move with the arrow keys or by typing a name, and close it with Escape."
+				note="The header's pages, for laptop width and wider: on a narrower window each row scrolls sideways here, and the site uses the Drawer instead. The current page is sea-teal and underlined; when it's a subpage, its group's button is marked and the page is tinted and ticked in the list, with words for screen readers. Open a group with Enter or the arrow keys, move with the arrow keys or by typing a name, and close it with Escape. With a mouse, rest on a group's button to open it and move away to close it; a click keeps it open. With Less motion the list fades without sliding."
 			>
 				<div className="flex flex-col divide-y divide-line-neutral rounded-card border border-line-neutral bg-surface-elevated">
 					{(
@@ -1063,6 +1104,10 @@ function NavigationShowcase() {
 							[
 								"No current page, items without icon or line",
 								<ShowcaseNav key="c" plain />,
+							],
+							[
+								"Two groups: with one open, the mouse opens the other at once",
+								<ShowcaseNav key="d" two />,
 							],
 						] as const
 					).map(([name, nav]) => (

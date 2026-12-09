@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import {
 	Popover as RACPopover,
 	type PopoverProps as RACPopoverProps,
@@ -20,6 +21,8 @@ export interface PopoverProps extends RACPopoverProps {
 	 * @default 8
 	 */
 	offset?: number;
+	/** The panel's element, for a caller that must tell a click inside it from one outside. */
+	ref?: Ref<HTMLElement>;
 }
 
 /**

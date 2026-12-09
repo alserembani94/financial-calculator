@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Landmark } from "lucide-react";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { renderInApp } from "../test/render";
 import { NavItem, NavMenu, type NavMenuEntry, SiteNav } from "./SiteNav";
@@ -29,7 +29,7 @@ function Nav({
 				Salary
 			</NavItem>
 			<NavMenu
-				label="How deductions work"
+				label="Deductions"
 				items={subpages}
 				currentId={currentId}
 				currentLabel={thisPage}
@@ -42,14 +42,13 @@ function Nav({
 	);
 }
 
-const trigger = () =>
-	screen.getByRole("button", { name: "How deductions work" });
+const trigger = () => screen.getByRole("button", { name: "Deductions" });
 
 async function openMenu(currentId?: string) {
 	const user = userEvent.setup();
 	renderInApp(<Nav currentId={currentId} />);
 	await user.click(trigger());
-	const menu = await screen.findByRole("menu", { name: "How deductions work" });
+	const menu = await screen.findByRole("menu", { name: "Deductions" });
 	return { user, menu };
 }
 
@@ -120,7 +119,7 @@ describe("SiteNav and NavItem", () => {
 		await user.tab();
 		await user.tab();
 		document.removeEventListener("focusin", record);
-		expect(order).toEqual(["Salary", "How deductions work", "About"]);
+		expect(order).toEqual(["Salary", "Deductions", "About"]);
 	});
 });
 
@@ -239,7 +238,7 @@ describe("NavMenu", () => {
 		expect(trigger()).toHaveAccessibleDescription(inList);
 		await userEvent.setup().click(trigger());
 		expect(
-			await screen.findByRole("menu", { name: "How deductions work" }),
+			await screen.findByRole("menu", { name: "Deductions" }),
 		).toBeInTheDocument();
 		// Hidden from everyone but as the description.
 		expect(screen.queryByText(inList)).not.toBeVisible();
@@ -262,5 +261,156 @@ describe("NavMenu", () => {
 		await userEvent.setup().click(trigger());
 		const menu = await screen.findByRole("menu");
 		expect(await axe(menu)).toHaveNoViolations();
+	});
+});
+
+/** A device whose pointer is fine and can hover (a laptop's mouse), or one that can't (touch). */
+function stubPointer(canHover: boolean) {
+	vi.stubGlobal(
+		"matchMedia",
+		vi.fn((query: string) => ({
+			matches: canHover && query.includes("hover: hover"),
+			media: query,
+			addEventListener: vi.fn(),
+			removeEventListener: vi.fn(),
+		})),
+	);
+}
+
+function TwoGroups() {
+	return (
+		<SiteNav aria-label="Pages">
+			<NavMenu
+				label="Deductions"
+				items={subpages}
+				currentLabel={thisPage}
+				hasCurrentLabel={inList}
+			/>
+			<NavMenu
+				label="More"
+				items={[{ id: "about", href: "/about", label: "About" }]}
+				currentLabel={thisPage}
+				hasCurrentLabel={inList}
+			/>
+		</SiteNav>
+	);
+}
+
+describe("NavMenu with a mouse (#164)", () => {
+	beforeEach(() => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		stubPointer(true);
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	});
+	const setup = () => {
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		renderInApp(<TwoGroups />);
+		return user;
+	};
+	const button = (name: string) => screen.getByRole("button", { name });
+	const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+	it("opens 100ms after the mouse rests on the button, without moving focus", async () => {
+		const user = setup();
+		await user.hover(button("Deductions"));
+		await wait(60);
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "false");
+		await wait(60);
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "true");
+		const menu = screen.getByRole("menu", { name: "Deductions" });
+		expect(document.activeElement).toBe(document.body);
+		// In the navigation landmark, and non-modal: nothing else is inert or hidden.
+		expect(screen.getByRole("navigation", { name: "Pages" })).toContainElement(
+			menu,
+		);
+		expect(
+			document.querySelector("[inert], [aria-hidden='true'] nav"),
+		).toBeNull();
+		// Resting on a page in the list doesn't move focus either.
+		await user.hover(within(menu).getByRole("menuitem", { name: "EIS" }));
+		await wait(400);
+		expect(document.activeElement).toBe(document.body);
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "true");
+	});
+
+	it("closes 300ms after the mouse leaves the button and the list, not sooner", async () => {
+		const user = setup();
+		await user.hover(button("Deductions"));
+		await wait(100);
+		await user.unhover(button("Deductions"));
+		// A margin either side: the fake clock also follows real time (`shouldAdvanceTime`).
+		await wait(250);
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "true");
+		await wait(100);
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "false");
+	});
+
+	it("stays open while the mouse moves from the button into the list", async () => {
+		const user = setup();
+		await user.hover(button("Deductions"));
+		await wait(100);
+		await user.unhover(button("Deductions"));
+		await wait(200);
+		await user.hover(screen.getByRole("menu", { name: "Deductions" }));
+		await wait(1000);
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "true");
+	});
+
+	it("opens the other group at once while one is open, closing the first", async () => {
+		const user = setup();
+		await user.hover(button("Deductions"));
+		await wait(100);
+		await user.unhover(button("Deductions"));
+		await user.hover(button("More"));
+		expect(button("More")).toHaveAttribute("aria-expanded", "true");
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "false");
+		expect(screen.getByRole("menu", { name: "More" })).toBeInTheDocument();
+	});
+
+	it("keeps a hovered list open on a click, and closes it on a second click or a click outside", async () => {
+		const user = setup();
+		await user.hover(button("Deductions"));
+		await wait(100);
+		await user.click(button("Deductions"));
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "true");
+		await user.unhover(button("Deductions"));
+		await wait(1000);
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "true");
+		await user.click(button("Deductions"));
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "false");
+		await user.click(button("Deductions"));
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "true");
+		await user.click(document.body);
+		await waitFor(() =>
+			expect(button("Deductions")).toHaveAttribute("aria-expanded", "false"),
+		);
+	});
+
+	it("closes a hovered list on Escape, leaving focus where it was", async () => {
+		const user = setup();
+		await user.hover(button("Deductions"));
+		await wait(100);
+		await user.keyboard("{Escape}");
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "false");
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	it("never opens on hover where the pointer can't hover finely (touch)", async () => {
+		stubPointer(false);
+		const user = setup();
+		await user.hover(button("Deductions"));
+		await wait(500);
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "false");
+	});
+
+	it("doesn't open when focus reaches the button: only a key does", async () => {
+		const user = setup();
+		await user.tab();
+		expect(button("Deductions")).toHaveFocus();
+		await wait(500);
+		expect(button("Deductions")).toHaveAttribute("aria-expanded", "false");
 	});
 });

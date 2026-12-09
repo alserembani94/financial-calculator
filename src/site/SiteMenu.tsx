@@ -140,7 +140,7 @@ export function SiteMenu({
 							</ul>
 							<div className="flex flex-col gap-1">
 								<h3 id={deductionsId} className={groupHeading}>
-									{NAV.deductions}
+									{NAV.deductionsHeading}
 								</h3>
 								{/* Two columns, as in the prototype; one when 8rem each doesn't fit, as with 200% text,
 						    where "SOCSO" alone is wider than half the drawer. */}

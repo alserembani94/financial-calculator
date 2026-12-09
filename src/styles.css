@@ -254,6 +254,13 @@
 	--motion-hover: 150ms;
 	/* Popovers, sheets and expanding sections arriving. Exits are faster (--motion-hover). */
 	--motion-panel: 200ms;
+	/*
+	 * The header's dropdowns (NavMenu, #164): arriving, a fade and an 8px slide down, slower than
+	 * --motion-panel so the slide reads; leaving, a fade and a lift, with --ease-exit. With less
+	 * motion only the fade stays.
+	 */
+	--motion-dropdown: 300ms;
+	--motion-dropdown-exit: 220ms;
 	/* Figures and charts changing: a breakdown segment resizing, a marker moving, a line's points sliding. */
 	--motion-data: 350ms;
 	/* The length of --ease-spring-gentle; use the two together, on transforms only. */
