@@ -141,7 +141,13 @@ for (const [path, title, heading, entry] of [
 		expect(res?.status()).toBe(200);
 		await expect(page).toHaveTitle(title);
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
-		await page.getByRole("link", { name: entry }).click();
+		// Each article's link is "Read the article", described by its title (#167).
+		await page
+			.getByRole("link", {
+				name: path.startsWith("/ms") ? "Baca artikel" : "Read the article",
+			})
+			.and(page.getByRole("link", { description: entry }))
+			.click();
 		await expect(page).toHaveURL(new RegExp(`${path}/belanjawan-2027$`));
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(entry);
 	});

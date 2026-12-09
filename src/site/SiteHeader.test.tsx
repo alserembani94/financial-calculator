@@ -83,7 +83,6 @@ const PAGES = [
 /** The pages under More (#166), each with the entry it marks there. */
 const SECONDARY = [
 	["/articles", "articles"],
-	["/articles/belanjawan-2027", "articles"],
 	["/about", "about"],
 ] as const;
 const SUBPAGES = [
@@ -167,6 +166,35 @@ describe("the header's navigation (#121)", () => {
 					current,
 				]);
 			});
+
+	// An article is in Articles, but Articles leads to the list: it's marked as this page's
+	// section, never "(this page)" (#167, PM166-1).
+	for (const prefix of ["", "/ms"])
+		it(`${prefix}/articles/belanjawan-2027: marks More, says so closed, and ticks Articles in it as this page's section`, async () => {
+			const user = userEvent.setup();
+			await visit(`${prefix}/articles/belanjawan-2027`);
+			expect(deductions()).not.toHaveAttribute("data-current");
+			expect(more()).toHaveAttribute("data-current", "true");
+			expect(more()).toHaveAccessibleDescription(W.NAV.hasThisSection);
+			await user.click(more());
+			const menu = await screen.findByRole("menu", { name: W.NAV.more });
+			const items = within(menu).getAllByRole("menuitem");
+			const current = within(menu).getByRole("menuitem", {
+				name: `${W.NAV.articles} ${W.NAV.thisSection}`,
+			});
+			expect(current).toHaveAttribute("href", `${prefix}/articles`);
+			expect(items.filter((i) => i.hasAttribute("data-current"))).toEqual([
+				current,
+			]);
+			expect(menu).not.toHaveTextContent(W.NAV.thisPage);
+		});
+
+	it("names the section mark in both languages (#167)", () => {
+		expect([en.NAV.thisSection, ms.NAV.thisSection]).toEqual([
+			"(this section)",
+			"(bahagian ini)",
+		]);
+	});
 
 	// #166: approved on #160, the line under Articles in both dropdown and drawer.
 	it('More reads "More" and "Lagi", and Articles\' line is the approved one', () => {

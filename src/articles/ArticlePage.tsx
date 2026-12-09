@@ -9,9 +9,9 @@ import type { LocalArticle } from "./article";
 import { articleTree, MAIN_CLASS, PAGE_CLASS } from "./tree";
 
 /**
- * One article's page in a plain layout (#165): the site's header, the article's text and the
- * footer. The text is the same tree the build writes into the page's shell (ADR-0009). Its
- * final layout, with "In short" and the side panel, comes with #167.
+ * One article's page (#165, #167): the site's header, the article's text and the
+ * footer. The text is the same tree the build writes into the page's shell (ADR-0009), in its
+ * final layout (#167): see `articleTree`.
  */
 export function ArticlePage({ article }: { article: LocalArticle }) {
 	const href = usePageHref();
@@ -23,8 +23,9 @@ export function ArticlePage({ article }: { article: LocalArticle }) {
 	}, [title]);
 	return (
 		<div className={PAGE_CLASS}>
-			{/* Articles is marked in the header and the drawer: the page is in that section (#166). */}
-			<SiteHeader current="articles" wordmark={<Wordmark href={href("/")} />} />
+			{/* Articles is marked in the header and the drawer as this page's section, not as this
+			    page: its link leads to the list (#167, PM166-1). */}
+			<SiteHeader section="articles" wordmark={<Wordmark href={href("/")} />} />
 			<main className={MAIN_CLASS}>
 				<ArticleElements tree={articleTree(article)} />
 			</main>

@@ -122,6 +122,13 @@ export const NAV = {
 	/** Read after the dropdown's button while the page shown is one of its pages. */
 	hasThisPage: "This page is in this list",
 	/**
+	 * Read after a page's name in the dropdown when the page shown is in its section but isn't
+	 * that page: "Articles (this section)" on an article (#167, PM166-1).
+	 */
+	thisSection: "(this section)",
+	/** Read after the dropdown's button while the page shown is in one of its pages' sections. */
+	hasThisSection: "This page's section is in this list",
+	/**
 	 * Off the Salary page, once complete details are saved on this device: goes to Salary with the
 	 * details form open. Salary's own button's words.
 	 */

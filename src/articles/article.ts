@@ -47,6 +47,11 @@ export interface ArticleText {
 	cardLine: string;
 	/** The share card's alt text. */
 	cardAlt: string;
+	/**
+	 * A sentence or two the page shows first, in its "In short" box (#167), when the part has one.
+	 * Plain text, in the article's voice.
+	 */
+	summary?: string;
 	/** The body, parsed from its Markdown (src/articles/markdown.ts). */
 	body: Block[];
 }
@@ -64,7 +69,26 @@ export interface ArticleShared {
 	sources: SharedSource[];
 	/** Required while the "Not in effect yet" tag is on (#144); a build after it warns. */
 	checkAgainBy?: string;
+	/**
+	 * A one-line note at the top of a language's page when something important changed (spec
+	 * #163, story 11), such as a change becoming law. Per language, as each is updated on its own.
+	 */
+	note?: Partial<Record<Lang, string>>;
+	/** Petawang's own pages the article touches, linked at its end (#167), in this order. */
+	related?: RelatedPage[];
 }
+
+/** The pages an article can link at its end: the calculator's pages and the deduction pages. */
+export const RELATED_PAGES = [
+	"salary",
+	"map",
+	"epf",
+	"socso",
+	"eis",
+	"pcb",
+] as const;
+
+export type RelatedPage = (typeof RELATED_PAGES)[number];
 
 /** A validated article: its slug, its shared part and a part per language. */
 export interface Article extends ArticleShared {
@@ -80,12 +104,14 @@ export interface Article extends ArticleShared {
 }
 
 /** An article in one language: what its page shows. */
-export interface LocalArticle extends Omit<ArticleShared, "sources"> {
+export interface LocalArticle extends Omit<ArticleShared, "sources" | "note"> {
 	slug: string;
 	lang: Lang;
 	text: ArticleText;
 	/** Its sources, named in this language. */
 	sources: ArticleSource[];
+	/** Its update note in this language, when it has one. */
+	note?: string;
 }
 
 /** What a list page shows of an article (#166): no body, so the list loads no article's text. */
@@ -107,13 +133,23 @@ export function articlePath(slug: string): `/${string}` {
 	return `/articles/${slug}`;
 }
 
+/** The shared part as one language's page has it: with that language's update note only. */
+function sharedIn<T extends Pick<ArticleShared, "note">>(
+	shared: T,
+	lang: Lang,
+): Omit<T, "note"> & { note?: string } {
+	const { note, ...rest } = shared;
+	const own = note?.[lang];
+	return own === undefined ? rest : { ...rest, note: own };
+}
+
 /** An article in one of its languages, or none when it has no part in that language. */
 export function inLang(article: Article, lang: Lang): LocalArticle | undefined {
 	const text = article.text[lang];
 	if (!text) return undefined;
 	const { text: _all, card: _card, sources, ...shared } = article;
 	return {
-		...shared,
+		...sharedIn(shared, lang),
 		lang,
 		text,
 		sources: sources.map((source) => ({

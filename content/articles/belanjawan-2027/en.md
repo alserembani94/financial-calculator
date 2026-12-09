@@ -3,6 +3,7 @@ title: What Budget 2027 means for your Petawang numbers
 description: What Budget 2027's bigger tax relief, lower tax rates for middle incomes and higher minimum wage would mean for your take-home, and when each becomes law.
 cardLine: What Budget 2027 changes, and when it becomes law.
 cardAlt: Petawang article: what Budget 2027 means for your Petawang numbers.
+summary: Budget 2027 proposes a bigger tax relief, lower tax rates for middle incomes and a higher minimum wage. None of it is law yet, so Petawang still uses the 2026 rules.
 ---
 
 Budget 2027 was announced on 9 October 2026. A few of its changes touch the numbers Petawang shows you: your income tax, and for some people, your EPF. None of them is law yet, so Petawang still uses the 2026 rules. Here's what's coming, and what it would mean for your breakdown.

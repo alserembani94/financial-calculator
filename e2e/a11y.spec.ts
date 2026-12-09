@@ -1069,3 +1069,62 @@ test.describe("the Malay pages (#114)", () => {
 			}
 		});
 });
+
+// The articles' final layout (#167): the list with its featured card, and the article with "In
+// short", its details and "On this page", in English and Malay, light and dark. At 1280px the
+// details are a side panel, with the More menu open on the article (Articles marked as this page's
+// section); at 375px they follow the text, with the drawer open; at 320px with 200% text, the
+// smallest layout.
+test.describe("the articles' layout (#167)", () => {
+	const ARTICLE_PATHS = [
+		"/articles",
+		"/articles/belanjawan-2027",
+		"/ms/articles",
+		"/ms/articles/belanjawan-2027",
+	];
+	for (const path of ARTICLE_PATHS)
+		test(`${path}: axe finds nothing at 1280px, 375px and 320px with 200% text, light and dark`, async ({
+			browser,
+		}) => {
+			const ms = path.startsWith("/ms");
+			for (const theme of ["light", "dark"] as const) {
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					[THEME_KEY, theme],
+				);
+				for (const [width, textSize] of [
+					[1280, 100],
+					[375, 100],
+					[320, 200],
+				] as const) {
+					await page.setViewportSize({ width, height: 800 });
+					await setTextSize(page, textSize);
+					await page.goto(path);
+					await page.getByRole("contentinfo").waitFor();
+					await page.addScriptTag({ content: AXE });
+					await atRest(page);
+					const at = `${theme} ${width}px ${textSize}%`;
+					expect(await axeViolations(page), at).toEqual([]);
+					if (width === 1280) {
+						await page
+							.getByRole("button", { name: ms ? /^Lagi/ : /^More/ })
+							.click();
+						await page.getByRole("menu").waitFor();
+						await atRest(page);
+						expect(await axeViolations(page), `${at} More`).toEqual([]);
+						await page.keyboard.press("Escape");
+					} else if (textSize === 100) {
+						await page
+							.getByRole("button", { name: "Menu", exact: true })
+							.click();
+						await page.getByRole("dialog", { name: "Menu" }).waitFor();
+						await atRest(page);
+						expect(await axeViolations(page), `${at} drawer`).toEqual([]);
+					}
+				}
+				await context.close();
+			}
+		});
+});

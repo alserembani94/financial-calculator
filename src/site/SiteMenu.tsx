@@ -70,6 +70,19 @@ const subpage = /* @__PURE__ */ tv({
 	},
 });
 
+/**
+ * How a page's link in the drawer is marked: "page" when it's the page shown, "true" when the
+ * page shown is in its section (an article, under Articles, #167), otherwise not at all.
+ */
+function marked(
+	page: SitePage,
+	current: SitePage | undefined,
+	section: SitePage | undefined,
+): "page" | "true" | undefined {
+	if (page === current) return "page";
+	return page === section ? "true" : undefined;
+}
+
 /** The smaller "How deductions work" group's heading: sentence case, as brand.md has every heading. */
 const groupHeading = "text-small font-semibold text-content-secondary";
 
@@ -90,10 +103,17 @@ const groupHeading = "text-small font-semibold text-content-secondary";
  */
 export function SiteMenu({
 	current,
+	section,
 	className,
 }: {
 	/** The page shown, marked in the drawer; none on the not-found page. */
 	current?: SitePage;
+	/**
+	 * The section the page shown is in, when the page itself isn't in the drawer: an article is in
+	 * Articles (#167). Marked as the current page is, but as `aria-current="true"`, not "page",
+	 * since its link leads to another page.
+	 */
+	section?: SitePage;
 	/** Adds to the button's styles: `lg:hidden` in the header. */
 	className?: string;
 }) {
@@ -126,14 +146,14 @@ export function SiteMenu({
 						<nav aria-label={NAV.name} className="flex flex-col gap-6">
 							<ul className="flex flex-col gap-2">
 								{MAIN_PAGES.map(({ page, icon }) => {
-									const isCurrent = current === page;
+									const mark = marked(page, current, section);
 									return (
 										<li key={page}>
 											<RACLink
 												href={href(sitePath(page))}
-												aria-current={isCurrent ? "page" : undefined}
+												aria-current={mark}
 												onPress={close}
-												className={tile({ isCurrent })}
+												className={tile({ isCurrent: mark !== undefined })}
 											>
 												<Icon icon={icon} className="mt-0.5" />
 												<span className="flex flex-col">
@@ -160,14 +180,14 @@ export function SiteMenu({
 									className="flex flex-wrap gap-x-2"
 								>
 									{SCHEMES.map((scheme) => {
-										const isCurrent = current === scheme;
+										const mark = marked(scheme, current, section);
 										return (
 											<li key={scheme} className="grow basis-32">
 												<RACLink
 													href={href(sitePath(scheme))}
-													aria-current={isCurrent ? "page" : undefined}
+													aria-current={mark}
 													onPress={close}
-													className={subpage({ isCurrent })}
+													className={subpage({ isCurrent: mark !== undefined })}
 												>
 													<Icon
 														icon={SCHEME_ICONS[scheme]}
