@@ -557,18 +557,18 @@ for (const width of [314, 320] as const)
 		});
 
 // Your map (#94, spec #85): every salary band and savings figure from none to the field's
-// RM5,000,000 limit, at each width with 100% text and at 375px with 200% text. One theme: the
-// themes change colours, not sizes, and a11y.spec.ts runs axe on /map in both. Every element
-// and run of text must stay inside its card (the chart's tier labels included), no amount may
-// split over two lines, and the page must never scroll sideways.
+// RM5,000,000 limit, at each width with 100% text and at 320px and 375px with 200% text. One
+// theme: the themes change colours, not sizes, and a11y.spec.ts runs axe on /map in both. Every
+// element and run of text must stay inside its card (the chart's tier labels included), no amount
+// may split over two lines, the savings field must show its whole value (but for
+// ACCEPTED_FIELD_CLIP below), and the page must never scroll sideways.
 
 const MAP_SALARIES = [
 	1700, 2000, 3000, 4000, 5000, 6000, 8000, 10000, 15000, 20000, 30000, 50000,
 	75000, 100000,
 ];
 /**
- * None, the prototype's RM45,000, RM250,000 (between the field's two clip thresholds below), a
- * large figure and the field's limit.
+ * None, the prototype's RM45,000, RM250,000, a large figure and the field's limit.
  */
 const MAP_SAVINGS = [0, 45000, 250_000, 1_000_000, 5_000_000];
 const MAP_CASES: MapCase[] = [
@@ -588,6 +588,8 @@ const MAP_CASES: MapCase[] = [
 		savings: 5_000_000,
 		savingsType: "syariah" as const,
 	},
+	// The largest figure with six digits of ringgit, beside 1,000,000 above (#104).
+	{ salary: 100000, age: 30, savings: 999_999.99 },
 	// No savings yet, and 60 to 74 or 75 and over: the states that replace the measure.
 	{ salary: 100000, age: 30 },
 	{ salary: 100000, age: 62, savings: 5_000_000 },
@@ -597,23 +599,31 @@ const mapCaseId = (c: MapCase) =>
 	`RM${c.salary} age ${c.age} ${c.savings === undefined ? "no savings" : `savings RM${c.savings}`}${c.savingsType === "syariah" ? " Syariah" : ""}`;
 
 /**
- * Where the savings field is known to clip its own value at rest (PM88-4, an owner item on #88):
- * the shared MoneyField with 200% text, from these figures up, as measured on #94 (PM94-1, RE94-1).
- * Recorded, not failed, there only; anywhere else, or below the figure, a clip fails the run.
- * A part with an allowance must use it, so once the field is fixed this has to be deleted.
+ * The one field clip the owner accepts as a known limit (#104; Atif, 2026-12-10). With 200% text,
+ * "RM 1,000,000.00" (270.6px) is wider than the whole savings field on Your map at 314px and 320px
+ * (249px and 252px inside its borders), so savings from RM1,000,000 up may clip there. Allowed for
+ * the /map savings field only (the one field `measureMap` measures), at those two widths with 200%
+ * text, from that figure up. Any other clip fails the run, and so does a part where this applies
+ * but no case uses it: once the field shows those figures whole, delete this.
  */
-const FIELD_CLIPS_FROM: Record<string, number> = {
-	"320@200": 1_000,
-	"375@200": 100_000,
+const ACCEPTED_FIELD_CLIP = {
+	widths: [314, 320] as readonly number[],
+	textSize: 200,
+	from: 1_000_000,
 };
-const fieldClipAllowed = (
+const fieldClipAcceptedAt = (width: number, textSize: number) =>
+	ACCEPTED_FIELD_CLIP.widths.includes(width) &&
+	textSize === ACCEPTED_FIELD_CLIP.textSize;
+const fieldClipAccepted = (
 	width: number,
 	textSize: number,
 	savings: number | undefined,
-) => {
-	const from = FIELD_CLIPS_FROM[`${width}@${textSize}`];
-	return from !== undefined && savings !== undefined && savings >= from;
-};
+) =>
+	fieldClipAcceptedAt(width, textSize) &&
+	savings !== undefined &&
+	savings >= ACCEPTED_FIELD_CLIP.from;
+const FIELD_CLIP_UNUSED =
+	"no case used the accepted field clip: if #104's limit is fixed, delete ACCEPTED_FIELD_CLIP";
 
 for (const [width, textSize] of [
 	...WIDTHS.map((w) => [w, 100] as const),
@@ -632,7 +642,7 @@ for (const [width, textSize] of [
 		const results: Array<{
 			case: string;
 			problems: string[];
-			exempted: string[];
+			accepted: string[];
 			tierRoom: MapMeasure["tierRoom"];
 		}> = [];
 		for (const c of MAP_CASES) {
@@ -652,7 +662,7 @@ for (const [width, textSize] of [
 			await page.evaluate(() => document.fonts.ready);
 			const m = await page.evaluate(measureMap);
 			const problems: string[] = [];
-			const exempted: string[] = [];
+			const accepted: string[] = [];
 			if (m.sideways !== 0)
 				problems.push(`page scrolls sideways by ${m.sideways}px`);
 			for (const p of m.pastCard) problems.push(`runs past its card: ${p}`);
@@ -664,14 +674,14 @@ for (const [width, textSize] of [
 			for (const s of m.split) problems.push(`split over two lines: ${s}`);
 			if (m.fieldClipped) {
 				const clipped = `the field clips its value: ${m.fieldClipped}`;
-				if (fieldClipAllowed(width, textSize, c.savings))
-					exempted.push(clipped);
+				if (fieldClipAccepted(width, textSize, c.savings))
+					accepted.push(clipped);
 				else problems.push(clipped);
 			}
 			results.push({
 				case: mapCaseId(c),
 				problems,
-				exempted,
+				accepted,
 				tierRoom: m.tierRoom,
 			});
 		}
@@ -687,26 +697,28 @@ for (const [width, textSize] of [
 			failed,
 			`${failed.length} of ${results.length} cases have problems`,
 		).toEqual([]);
-		if (`${width}@${textSize}` in FIELD_CLIPS_FROM)
+		if (fieldClipAcceptedAt(width, textSize))
 			expect(
-				results.filter((r) => r.exempted.length > 0).length,
-				"no case used the field-clip allowance: if PM88-4 is fixed, delete it",
+				results.filter((r) => r.accepted.length > 0).length,
+				FIELD_CLIP_UNUSED,
 			).toBeGreaterThan(0);
 	});
 
 // Your map in Malay (#112): at 314, 320, 375 and 384px with 200% text, the empty page, savings from
 // none to the field's limit (the chart with its tier labels, figures and table), Syariah savings,
 // the 55 change and from 60. The same measures as /map above: nothing past its card, no tier
-// labels over one another, no amount split, and no sideways scroll. The field's known clip
-// (PM88-4) is allowed from the same figures as in English; 314px takes 320px's, and 384px
-// 375px's. 384px is where a one-line tier label came within 1px of the age-60 line before labels
-// kept 6px clear of it (RE112-1).
+// labels over one another, no amount split, the field showing its whole value (but for the clip
+// the owner accepted at 314px and 320px, ACCEPTED_FIELD_CLIP), and no sideways scroll. 384px is
+// where a one-line tier label came within 1px of the age-60 line before labels kept 6px clear of
+// it (RE112-1).
 const MALAY_MAP_CASES: Array<MapCase | null> = [
 	null,
 	{ salary: 100000, age: 30 },
 	...[1700, 100000].flatMap((salary) =>
 		[0, 45000, 5_000_000].map((savings) => ({ salary, age: 30, savings })),
 	),
+	// The largest figure with six digits of ringgit, the widest that must show whole at 314px (#104).
+	{ salary: 100000, age: 30, savings: 999_999.99 },
 	{ salary: 100000, age: 18, savings: 5_000_000 },
 	{
 		salary: 100000,
@@ -730,13 +742,10 @@ for (const width of [314, 320, 375, 384] as const)
 		await page
 			.getByRole("heading", { level: 1, name: MAP_LABELS.ms.heading })
 			.waitFor();
-		const allowFrom =
-			FIELD_CLIPS_FROM[
-				`${width === 314 ? 320 : width === 384 ? 375 : width}@200`
-			];
 		const problems: string[] = [];
 		const rooms: Array<{ case: string; tierRoom: MapMeasure["tierRoom"] }> = [];
 		let charts = 0;
+		let accepted = 0;
 		for (const c of MALAY_MAP_CASES) {
 			await page.evaluate(
 				([key, value]) =>
@@ -773,11 +782,11 @@ for (const width of [314, 320, 375, 384] as const)
 				problems.push(`${at}: tier label at the plot's edge: ${p}`);
 			for (const s of m.split)
 				problems.push(`${at}: split over two lines: ${s}`);
-			if (
-				m.fieldClipped &&
-				!(allowFrom !== undefined && (c?.savings ?? 0) >= allowFrom)
-			)
-				problems.push(`${at}: the field clips its value: ${m.fieldClipped}`);
+			if (m.fieldClipped) {
+				if (fieldClipAccepted(width, 200, c?.savings)) accepted++;
+				else
+					problems.push(`${at}: the field clips its value: ${m.fieldClipped}`);
+			}
 		}
 		// Each label's room before the plot's edge, for the record (QA112-1).
 		const dir = join(testInfo.project.outputDir, "stress");
@@ -788,4 +797,6 @@ for (const width of [314, 320, 375, 384] as const)
 		);
 		expect(charts).toBeGreaterThan(5);
 		expect(problems).toEqual([]);
+		if (fieldClipAcceptedAt(width, 200))
+			expect(accepted, FIELD_CLIP_UNUSED).toBeGreaterThan(0);
 	});
