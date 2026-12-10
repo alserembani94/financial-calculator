@@ -191,11 +191,11 @@ Agreed with the owner, following the scope stages in the brief. The first iterat
 | Section | Malay | What it holds |
 |---|---|---|
 | Salary | Gaji | Breakdown and take-home |
-| Commitments | Komitmen | Repayments and the debt service ratio |
+| Commitments | Komitmen | Loans and credit and other monthly payments, what's left after them, the debt service ratio and net disposable income (#189) |
 | What you own | Harta anda | Savings, investments, property and vehicles: balances, contributions, projections, net worth and liquidity. Renamed from "Savings and investments" by the owner on 2026-12-07, so a car bought with cash has a home ([commitment-types §7a](research/commitment-types.md#7a-how-commitments-fit-with-the-other-sections-structure-agreed-in-discussion-2026-12-07)) |
 | Your map | Peta anda | All the measures and their signals in one place, with no overall rating |
 
-Education pages (`/epf`, `/socso`, `/eis`, `/pcb`) aren't sections. Each explains one scheme from its published rules. They're reached from the footer's "How deductions work" line, from each other, and from the header's group of them, which lists them under the main pages as secondary pages, never as main navigation items (#119): a dropdown named "Deductions" ("Potongan") on laptop and wider, short so the header keeps one row (#164), and a smaller list headed "How deductions work" ("Cara potongan dikira") under the main pages' tiles in the Menu drawer below that (#122).
+Education pages aren't sections. Each explains one thing from its published rules. They're grouped under **Guides** ("Panduan"; decided 2026-12-10 on #191, renamed from "Deductions"), in two groups: **Deductions** ("Potongan": `/epf`, `/socso`, `/eis`, `/pcb`) and **Loans and credit** ("Pinjaman dan kredit": "What is CCRIS?" and "How loan interest works", planned with Commitments). They're reached from the footer's "Guides" line, from each other, and from the header, which lists them as secondary pages, never as main navigation items (#119): a "Guides" dropdown on laptop and wider, short so the header keeps one row (#164), and the same two groups under the main pages' tiles in the Menu drawer below that (#122). Until the loan pages ship, the built header still says "Deductions" and "How deductions work".
 
 "Your map" ties the overview back to the name. Its one rule: it lists each measure's own signal and never adds them up.
 
