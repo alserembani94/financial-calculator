@@ -36,6 +36,7 @@ export function UnsavedBand({
 	blocked,
 	showingSaved,
 	cleared,
+	onSalary = false,
 	onSave,
 	onDiscard,
 }: {
@@ -51,6 +52,8 @@ export function UnsavedBand({
 	showingSaved: boolean;
 	/** The page cleared the saved Details since: "Saved…" no longer holds (PM184-1). */
 	cleared: boolean;
+	/** The band is on Salary itself, where the spouse question is asked. */
+	onSalary?: boolean;
 	/** Saves the unsaved details as the person's details; the page shows them as saved. */
 	onSave: () => void;
 	/** Drops the unsaved details; the page shows what's saved. */
@@ -118,7 +121,7 @@ export function UnsavedBand({
 					) : null}
 					{askSpouse && !blocked ? (
 						<p className="text-small text-content-secondary">
-							{BAND.askSpouse}
+							{onSalary ? BAND.askSpouseHere : BAND.askSpouse}
 						</p>
 					) : null}
 					{rest.map((note) => (
@@ -129,7 +132,7 @@ export function UnsavedBand({
 				</div>
 				{unsaved ? (
 					<div className="flex flex-wrap gap-2 lg:shrink-0">
-						{blocked ? null : askSpouse ? (
+						{blocked || (askSpouse && onSalary) ? null : askSpouse ? (
 							// A link that looks like the button it stands in for, as the header's Edit details.
 							<RACLink
 								href={href(`/salary${EDIT_HASH}`)}

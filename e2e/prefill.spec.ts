@@ -117,7 +117,7 @@ test("the band scrolls with the page", async ({ page }) => {
 });
 
 for (const width of [320, 375] as const)
-	for (const path of ["/map", "/ms/map"] as const)
+	for (const path of ["/map", "/ms/map", "/salary", "/ms/salary"] as const)
 		test(`the band at ${width}px with 200% text, ${path}: no sideways scroll`, async ({
 			page,
 		}) => {
@@ -131,7 +131,7 @@ for (const width of [320, 375] as const)
 			// Saved Details that differ, and every note: the band at its longest.
 			await page.goto(`${path}#${LINK}&kids=x&year=2027`);
 			await expect(
-				band(page, path === "/map" ? TITLE : MALAY_TITLE),
+				band(page, path.startsWith("/ms") ? MALAY_TITLE : TITLE),
 			).toBeVisible();
 			await page.evaluate(() => document.fonts.ready);
 			expect(await sideways(page)).toBe(0);
@@ -187,4 +187,28 @@ test("Save as my details keeps them on this device: a reload and another tab sho
 	await other.goto("/map");
 	await expect(field(other)).toHaveValue(/67,891\.00/);
 	await other.close();
+});
+
+test("a link opened on Salary: the same unsaved details on Your map and in Malay, hash cleared, nothing sent (#185)", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	const requests = recordRequests(page);
+	await page.goto(`/salary?utm_source=chatgpt.com#${LINK}&status=single`);
+	await expect(band(page)).toBeVisible();
+	await expect(page).toHaveURL(/\/salary\?utm_source=chatgpt\.com$/);
+	await page.getByRole("link", { name: "See Your map" }).first().click();
+	await expect(page).toHaveURL(/\/map$/);
+	await expect(band(page)).toBeVisible();
+	await expect(field(page)).toHaveValue(/67,891\.00/);
+	await page.getByRole("link", { name: "Bahasa Melayu" }).first().click();
+	await expect(page).toHaveURL(/\/ms\/map$/);
+	await expect(band(page, MALAY_TITLE)).toBeVisible();
+	await page.goto("/ms/salary");
+	await expect(band(page, MALAY_TITLE)).toBeVisible();
+	expect(
+		await page.evaluate((key) => localStorage.getItem(key), SALARY_KEY),
+	).toBeNull();
+	const carrying = requests.filter((r) => VALUES.some((v) => r.includes(v)));
+	expect(carrying).toEqual([]);
 });

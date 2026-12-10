@@ -27,7 +27,12 @@ const MAX_LENGTH = 1000;
 export interface LinkValues {
 	salary: Sen | null;
 	age: number | null;
-	status: LinkStatus | "married" | null;
+	/**
+	 * A link has no value for divorced or widowed, so the reader never gives it; the person can
+	 * choose it on Salary while the details are unsaved, and `writeLink` then leaves the status out
+	 * (the unsaved details keep it beside the link's text).
+	 */
+	status: MaritalStatus | "married" | null;
 	children: number | null;
 	skbbk: boolean | null;
 	zakat: boolean | null;
@@ -38,9 +43,6 @@ export interface LinkValues {
 	/** A published rules year the link asked for. */
 	year: Year | null;
 }
-
-/** The statuses a link can say: it has no value for divorced or widowed. */
-export type LinkStatus = Exclude<MaritalStatus, "divorced-or-widowed">;
 
 export interface LinkNotes {
 	/** Some value was malformed or outside the page's limits. */
@@ -254,7 +256,11 @@ export function writeLink(values: LinkValues): string {
 		["age", values.age === null ? null : String(values.age)],
 		[
 			"status",
-			status === null ? null : status === "single" ? "single" : "married",
+			status === null || status === "divorced-or-widowed"
+				? null
+				: status === "single"
+					? "single"
+					: "married",
 		],
 		[
 			"spouse",

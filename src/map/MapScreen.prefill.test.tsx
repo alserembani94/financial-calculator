@@ -181,13 +181,15 @@ describe("Your map from a prefilled link: nothing saved", () => {
 	});
 
 	it("the header offers Add details when the link leaves out what Salary needs, Edit details when it doesn't", async () => {
-		const partial = await visit("/map#gross=5000&age=30");
+		// Married without the spouse: Salary still has to ask.
+		const partial = await visit("/map#gross=5000&age=30&status=married");
 		expect(
 			screen.getByRole("link", { name: "Add details" }),
 		).toBeInTheDocument();
 		partial.unmount();
 		dropUnsaved();
-		await visit("/map#gross=5000&age=30&status=single");
+		// No status: single, as a new Salary starts, so Salary shows a breakdown (CR185-1).
+		await visit("/map#gross=5000&age=30");
 		expect(
 			screen.getByRole("link", { name: "Edit details" }),
 		).toBeInTheDocument();
@@ -601,6 +603,33 @@ const record = () =>
 		unknown
 	> | null;
 const SAVED_DONE = "Saved as your details on this device";
+
+describe("Your map from a prefilled link: the year at Save and Discard (RE185-3)", () => {
+	const working = async () => {
+		await userEvent
+			.setup()
+			.click(screen.getByRole("button", { name: "How this is worked out" }));
+	};
+
+	it("Save keeps the link's year for this page view, unsaved (Y4)", async () => {
+		await visit("/map#gross=5000&age=30&epf=45000&year=2025");
+		await userEvent.setup().click(saveButton() as HTMLElement);
+		await working();
+		expect(
+			screen.getByText("EPF's 2025 contribution rates for every year."),
+		).toBeInTheDocument();
+	});
+
+	it("Discard drops the link's year (Y5)", async () => {
+		saved();
+		await visit("/map#gross=8000&age=40&epf=120000&year=2025");
+		await userEvent.setup().click(discard() as HTMLElement);
+		await working();
+		expect(
+			screen.getByText("EPF's 2026 contribution rates for every year."),
+		).toBeInTheDocument();
+	});
+});
 
 describe("Save and Replace (#184)", () => {
 	it("Save as my details: writes the link's details, today, and focuses the confirmation", async () => {

@@ -195,10 +195,11 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	const hasSaved = saved.kind !== "empty" && saved.saved !== null;
 	const [cleared, setCleared] = useState(false);
 	/** After Save or Discard: what's shown now, from the saved record. */
-	const showAgain = () => {
+	const showAgain = (rulesYear?: Year) => {
 		const next = shownDetails();
+		const details = mapDetails(next);
 		setShown(next);
-		setRestored(mapDetails(next));
+		setRestored(details && rulesYear ? { ...details, rulesYear } : details);
 	};
 	// Clear is offered while there's a saved record, or this tab's copy of one (storage full), and
 	// it's what's showing. Never with storage blocked: there's nothing saved to clear, as on Salary.
@@ -227,8 +228,10 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 				showingSaved={restored !== null}
 				cleared={cleared}
 				onSave={() => {
+					// The link's year stays for the rest of the visit, never saved (CR185-2).
+					const year = restored?.rulesYear;
 					saveUnsaved();
-					showAgain();
+					showAgain(year);
 				}}
 				onDiscard={() => {
 					dropUnsaved();

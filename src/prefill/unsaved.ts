@@ -12,7 +12,13 @@ import {
 	savingsBandAt,
 	today,
 } from "#/salary/storage";
-import { type LinkNotes, type LinkValues, readLink, writeLink } from "./link";
+import {
+	type LinkNotes,
+	type LinkValues,
+	NO_VALUES,
+	readLink,
+	writeLink,
+} from "./link";
 
 export interface Unsaved {
 	values: LinkValues;
@@ -43,12 +49,22 @@ export function readUnsaved(): Unsaved | null {
 		return null;
 	}
 	if (stored === null || typeof stored !== "object") return null;
-	const { link, unusable, askedYear } = stored as Record<string, unknown>;
+	const { link, unusable, askedYear, divorced } = stored as Record<
+		string,
+		unknown
+	>;
 	if (typeof link !== "string") return null;
-	const read = readLink(link);
+	// Edits can empty every value (a cleared salary and age): still this tab's unsaved details.
+	const read =
+		link === ""
+			? { kind: "values" as const, values: NO_VALUES }
+			: readLink(link);
 	if (read.kind !== "values") return null;
 	return {
-		values: read.values,
+		values:
+			divorced === true && read.values.status === null
+				? { ...read.values, status: "divorced-or-widowed" }
+				: read.values,
 		notes: {
 			unusable: unusable === true,
 			askedYear:
@@ -67,6 +83,8 @@ export function keepUnsaved(unsaved: Unsaved) {
 	const text = JSON.stringify({
 		link: writeLink(unsaved.values),
 		...unsaved.notes,
+		// No link says it, so it's kept beside the link's text (chosen on Salary, #185).
+		...(unsaved.values.status === "divorced-or-widowed" && { divorced: true }),
 	});
 	try {
 		sessionStorage.setItem(unsavedStorageKey, text);

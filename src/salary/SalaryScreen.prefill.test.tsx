@@ -1,0 +1,554 @@
+// Salary from a prefilled link (#185, spec #181 "Testing Decisions", seam 2): the screen rendered in
+// the app through the router, opened at an address with a link after its `#`. Every expected word
+// is typed here, never imported from the wording modules, so a change of wording fails a test.
+
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import {
+	act,
+	cleanup,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
+import { dropUnsaved } from "#/prefill/unsaved";
+import { getRouter } from "#/router";
+import { clear, salaryStorageKey } from "#/salary/storage";
+
+vi.mock("#/devtools", () => ({ default: () => null }));
+
+const SAVED = {
+	salary: 500000,
+	age: 30,
+	status: "single",
+	children: 0,
+	skbbk: true,
+	zakat: false,
+	wifeDeduction: false,
+	savedOn: "2026-12-01",
+	savingsNow: { amount: 4500000, band: "under-55", enteredOn: "2026-12-01" },
+	savingsType: "syariah",
+};
+const saved = (more: Record<string, unknown> = {}) =>
+	localStorage.setItem(salaryStorageKey, JSON.stringify({ ...SAVED, ...more }));
+const record = () =>
+	JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null") as Record<
+		string,
+		unknown
+	> | null;
+
+beforeEach(() => {
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(new Date("2026-12-07T09:00:00"));
+});
+afterEach(() => {
+	vi.useRealTimers();
+	vi.unstubAllGlobals();
+	clear();
+	dropUnsaved();
+	localStorage.clear();
+	sessionStorage.clear();
+});
+
+const norm = (value: string) => value.replace(/\s+/g, " ").trim();
+const text = (node: Element | null) => {
+	if (!node) return "";
+	const copy = node.cloneNode(true) as Element;
+	for (const block of copy.querySelectorAll(
+		"p, li, div, h1, h2, h3, button, a",
+	))
+		block.append(" ");
+	return norm(copy.textContent ?? "");
+};
+
+async function visit(path: string) {
+	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
+	await act(() => router.load());
+	const view = render(<RouterProvider router={router} />);
+	await screen.findByRole("heading", { level: 1 });
+	return { router, ...view };
+}
+async function again(path = "/salary") {
+	cleanup();
+	return visit(path);
+}
+
+const TITLE = "These details came from a link";
+const LINE_NEW =
+	"They aren't saved yet. If you save them, they stay on this device. The year isn't saved.";
+const LINE_REPLACE =
+	"They aren't saved yet. Replacing your saved details also clears anything this link didn't include. The year isn't saved.";
+const FROM_LINK = "Using details from a link. Not saved yet.";
+const SAVED_DONE = "Saved as your details on this device";
+
+const band = () => screen.queryByRole("region", { name: TITLE });
+const salaryBox = () =>
+	screen.getByRole("textbox", { name: "Monthly salary" }) as HTMLInputElement;
+const ageBox = () =>
+	screen.getByRole("textbox", { name: "Age" }) as HTMLInputElement;
+const takeHome = () =>
+	screen.queryByRole("heading", { name: "Take-home a month", level: 2 });
+const breakdownText = () =>
+	text(screen.queryByRole("region", { name: "Your breakdown" }));
+const button = (name: string) => screen.queryByRole("button", { name });
+/** Opens the details form, with the card's own Edit details (the header has one too). */
+const openForm = async () => {
+	const edit = screen.queryAllByRole("button", { name: "Edit details" }).at(-1);
+	if (edit) await userEvent.setup().click(edit);
+};
+
+describe("Salary from a prefilled link (#185): nothing saved", () => {
+	it("shows the breakdown from the link, the band, and the card's line; saves nothing", async () => {
+		const { container, router } = await visit("/salary#gross=5000&age=30");
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_NEW} Save as my details Discard`,
+		);
+		expect(takeHome()).toBeInTheDocument();
+		expect(breakdownText()).toMatch(/RM 4,268\.20/);
+		expect(screen.getByText(FROM_LINK)).toBeInTheDocument();
+		expect(
+			screen.queryByText("Using the details saved on this device."),
+		).toBeNull();
+		await waitFor(() => expect(router.history.location.hash).toBe(""));
+		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("applies the link's Options", async () => {
+		await visit("/salary#gross=5000&age=30&skbbk=0&zakat=1");
+		expect(screen.getByRole("switch", { name: "Show zakat" })).toBeChecked();
+		expect(
+			screen.getByRole("switch", { name: "Include LINDUNG 24 Jam (SKBBK)" }),
+		).not.toBeChecked();
+	});
+
+	it("applies a published year while viewing, and never saves it", async () => {
+		await visit("/salary#gross=5000&age=30&year=2025");
+		expect(button("2025 rules, change the year")).not.toBeNull();
+		await userEvent.setup().click(button("Save as my details") as HTMLElement);
+		expect(record()).not.toHaveProperty("year");
+		await again();
+		expect(button("2026 rules, change the year")).not.toBeNull();
+	});
+
+	it("an unpublished year: the latest rules, with the year note", async () => {
+		await visit("/salary#gross=5000&age=30&year=2023");
+		expect(text(band())).toContain(
+			"This link asked for 2023 rules, which Petawang doesn't have, so it uses 2026 rules.",
+		);
+		expect(button("2026 rules, change the year")).not.toBeNull();
+	});
+
+	it("a partial link asks for the rest, never filling it from saved Details", async () => {
+		saved();
+		await visit("/salary#gross=8000");
+		expect(band()).not.toBeNull();
+		expect(takeHome()).toBeNull();
+		expect(norm(salaryBox().value)).toBe("RM 8,000.00");
+		expect(ageBox().value).toBe("");
+	});
+
+	it("married without the spouse: the form asks, and Save waits for the answer", async () => {
+		const { container } = await visit(
+			"/salary#gross=5000&age=30&status=married&kids=2",
+		);
+		const statuses = screen.getAllByRole("radio", {
+			name: /^(Single|Married|Divorced)/,
+		});
+		for (const radio of statuses) expect(radio).not.toBeChecked();
+		expect(takeHome()).toBeNull();
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_NEW} To save these, first choose whether your spouse works. Discard`,
+		);
+		expect(await axe(container)).toHaveNoViolations();
+		const user = userEvent.setup();
+		await user.click(
+			screen.getByRole("radio", { name: "Married, spouse works" }),
+		);
+		await waitFor(() => expect(takeHome()).toBeInTheDocument());
+		await user.click(button("Save as my details") as HTMLElement);
+		expect(record()).toMatchObject({
+			status: "married-spouse-working",
+			children: 2,
+		});
+	});
+});
+
+describe("Salary from a prefilled link (#185): edits stay unsaved", () => {
+	it("edits change the unsaved details, never the saved record, and Your map shows them too", async () => {
+		saved();
+		const before = localStorage.getItem(salaryStorageKey);
+		await visit("/salary#gross=8000&age=40&status=single");
+		await openForm();
+		const user = userEvent.setup();
+		await user.clear(salaryBox());
+		await user.type(salaryBox(), "9000");
+		await user.click(
+			screen.getByRole("radio", { name: "Divorced or widowed" }),
+		);
+		await act(() => new Promise((r) => setTimeout(r, 400)));
+		expect(localStorage.getItem(salaryStorageKey)).toBe(before);
+		// The next page in this tab: Salary again, then Your map.
+		await again();
+		expect(band()).not.toBeNull();
+		await openForm();
+		expect(norm(salaryBox().value)).toBe("RM 9,000.00");
+		expect(
+			screen.getByRole("radio", { name: "Divorced or widowed" }),
+		).toBeChecked();
+		await again("/map");
+		expect(band()).not.toBeNull();
+		expect(
+			screen.getByRole("link", { name: "Edit details" }),
+		).toBeInTheDocument();
+		expect(localStorage.getItem(salaryStorageKey)).toBe(before);
+	});
+
+	it("no Clear while unsaved details show", async () => {
+		saved();
+		await visit("/salary#gross=8000&age=40");
+		await openForm();
+		expect(button("Clear saved details")).toBeNull();
+	});
+});
+
+describe("Salary from a prefilled link (#185): Save, Replace and Discard", () => {
+	it("Replace writes the link's details, clearing what it didn't carry, and focuses the confirmation", async () => {
+		saved();
+		await visit("/salary#gross=8000&age=40&zakat=1");
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_REPLACE} Replace my details Discard`,
+		);
+		await userEvent.setup().click(button("Replace my details") as HTMLElement);
+		await waitFor(() => expect(text(document.activeElement)).toBe(SAVED_DONE));
+		expect(record()).toEqual({
+			salary: 800000,
+			age: 40,
+			status: "single",
+			children: 0,
+			skbbk: true,
+			zakat: true,
+			wifeDeduction: false,
+			savedOn: "2026-12-07",
+			savingsNow: null,
+			savingsType: "conventional",
+		});
+		expect(band()).toBeNull();
+		expect(screen.queryByText(FROM_LINK)).toBeNull();
+		// Saving as you type is back.
+		await openForm();
+		const user = userEvent.setup();
+		await user.clear(ageBox());
+		await user.type(ageBox(), "41");
+		await waitFor(() => expect(record()).toMatchObject({ age: 41 }));
+	});
+
+	it("saves a salary typed just before Save", async () => {
+		await visit("/salary#gross=5000&age=30");
+		await openForm();
+		const user = userEvent.setup();
+		await user.clear(salaryBox());
+		await user.type(salaryBox(), "6000");
+		await user.click(button("Save as my details") as HTMLElement);
+		expect(record()).toMatchObject({ salary: 600000 });
+	});
+
+	it("Discard restores the saved Details as they were, and focuses the confirmation", async () => {
+		saved();
+		const before = localStorage.getItem(salaryStorageKey);
+		const { container } = await visit("/salary#gross=8000&age=40");
+		await userEvent.setup().click(button("Discard") as HTMLElement);
+		await waitFor(() =>
+			expect(text(document.activeElement)).toBe(
+				"Link details discarded. Showing your saved details.",
+			),
+		);
+		expect(breakdownText()).toMatch(/RM 4,268\.20/);
+		expect(localStorage.getItem(salaryStorageKey)).toBe(before);
+		await openForm();
+		expect(norm(salaryBox().value)).toBe("RM 5,000.00");
+		expect(await axe(container)).toHaveNoViolations();
+		await again();
+		expect(band()).toBeNull();
+	});
+
+	it("storage blocked: no Save, the blocked line", async () => {
+		const thrower = () => {
+			throw new DOMException("Blocked", "SecurityError");
+		};
+		const blocked = {
+			getItem: thrower,
+			setItem: thrower,
+			removeItem: thrower,
+			clear: () => {},
+		};
+		vi.stubGlobal("localStorage", blocked);
+		vi.stubGlobal("sessionStorage", blocked);
+		await visit("/salary#gross=5000&age=30");
+		expect(text(band())).toBe(
+			`${TITLE} This browser isn't letting Petawang keep details, so these go when you close it. Discard`,
+		);
+	});
+});
+
+describe("Salary from a prefilled link (#185): QC round 1", () => {
+	it("Discard with nothing saved leaves the form to fill in, on a phone too (PM185-1)", async () => {
+		await visit("/salary#gross=5000&age=30&status=single");
+		await userEvent.setup().click(button("Discard") as HTMLElement);
+		await waitFor(() =>
+			expect(text(document.activeElement)).toBe("Link details discarded."),
+		);
+		expect(salaryBox().value).toBe("");
+		expect(takeHome()).toBeNull();
+	});
+
+	it("Discard brings back every saved value, and saving as you type picks up from them", async () => {
+		saved({
+			status: "married-spouse-not-working",
+			children: 2,
+			zakat: true,
+			skbbk: false,
+		});
+		await visit("/salary#gross=8000&age=40&status=single&zakat=0");
+		await userEvent.setup().click(button("Discard") as HTMLElement);
+		await openForm();
+		expect(norm(ageBox().value)).toBe("30");
+		expect(
+			screen.getByRole("radio", { name: /Married, spouse doesn't work/ }),
+		).toBeChecked();
+		expect(
+			(screen.getByRole("textbox", { name: /Children/ }) as HTMLInputElement)
+				.value,
+		).toBe("2");
+		expect(screen.getByRole("switch", { name: "Show zakat" })).toBeChecked();
+		// An age that isn't valid keeps the last valid saved one: the saved 30, not the link's 40.
+		const user = userEvent.setup();
+		await user.clear(ageBox());
+		await user.type(ageBox(), "1");
+		await act(() => new Promise((r) => setTimeout(r, 400)));
+		expect(record()).toMatchObject({ salary: 500000, age: 30 });
+	});
+
+	it("after Save, Clear is offered and the link's year stays for the visit, unsaved (CR185-2)", async () => {
+		await visit("/salary#gross=5000&age=30&year=2025");
+		await userEvent.setup().click(button("Save as my details") as HTMLElement);
+		expect(button("2025 rules, change the year")).not.toBeNull();
+		await openForm();
+		expect(button("Clear saved details")).not.toBeNull();
+		await again();
+		expect(button("2026 rules, change the year")).not.toBeNull();
+	});
+
+	it("saves the link's children and wife deduction (F2, F5)", async () => {
+		await visit(
+			"/salary#gross=5000&age=30&status=married&spouse=working&kids=3&wife=1",
+		);
+		await userEvent.setup().click(button("Save as my details") as HTMLElement);
+		expect(record()).toMatchObject({
+			status: "married-spouse-working",
+			children: 3,
+			wifeDeduction: true,
+		});
+	});
+
+	it("an edit before the spouse is chosen keeps the question for the next page (M10)", async () => {
+		await visit("/salary#gross=5000&age=30&status=married");
+		const user = userEvent.setup();
+		await user.clear(ageBox());
+		await user.type(ageBox(), "31");
+		await act(() => new Promise((r) => setTimeout(r, 400)));
+		await again();
+		for (const radio of screen.getAllByRole("radio", {
+			name: /^(Single|Married|Divorced)/,
+		}))
+			expect(radio).not.toBeChecked();
+		expect(text(band())).toContain(
+			"To save these, first choose whether your spouse works.",
+		);
+	});
+
+	it("an edit that isn't valid keeps the last valid value in the unsaved details (U2)", async () => {
+		await visit("/salary#gross=8000&age=40&status=single");
+		await openForm();
+		const user = userEvent.setup();
+		await user.clear(salaryBox());
+		await user.type(salaryBox(), "100");
+		await act(() => new Promise((r) => setTimeout(r, 400)));
+		await again();
+		await openForm();
+		expect(norm(salaryBox().value)).toBe("RM 8,000.00");
+	});
+
+	it("a year chosen while unsaved stays with them for the tab (Y1)", async () => {
+		await visit("/salary#gross=5000&age=30&status=single");
+		const user = userEvent.setup();
+		await user.click(button("2026 rules, change the year") as HTMLElement);
+		await user.click(screen.getByRole("radio", { name: "2025" }));
+		await again();
+		expect(button("2025 rules, change the year")).not.toBeNull();
+	});
+
+	it("no 6-month age note over unsaved details (A1)", async () => {
+		saved({ savedOn: "2026-01-01" });
+		await visit("/salary#gross=8000&age=40&status=single");
+		expect(screen.queryByText("Check your age is still right.")).toBeNull();
+	});
+
+	it("the card keeps its line after an edit (C1)", async () => {
+		await visit("/salary#gross=5000&age=30&status=single");
+		await openForm();
+		const user = userEvent.setup();
+		await user.clear(ageBox());
+		await user.type(ageBox(), "31");
+		await act(() => new Promise((r) => setTimeout(r, 400)));
+		await user.click(button("Done") as HTMLElement);
+		expect(screen.getByText(FROM_LINK)).toBeInTheDocument();
+	});
+
+	it("a second link in the same tab starts the page over with it (P5)", async () => {
+		const { router } = await visit("/salary#gross=5000&age=30&status=single");
+		await waitFor(() => expect(router.history.location.hash).toBe(""));
+		await act(() =>
+			router.navigate({ href: "/salary#gross=9000&age=30&status=single" }),
+		);
+		await waitFor(() => expect(router.history.location.hash).toBe(""));
+		await openForm();
+		expect(norm(salaryBox().value)).toBe("RM 9,000.00");
+	});
+
+	it("unsaved details edited down to nothing are still this tab's (V3)", async () => {
+		sessionStorage.setItem("petawang-unsaved", '{"link":""}');
+		await visit("/salary");
+		expect(band()).not.toBeNull();
+	});
+
+	it("saves a figure pasted just before Save", async () => {
+		await visit("/salary#gross=5000&age=30&status=single");
+		await openForm();
+		const user = userEvent.setup();
+		await user.click(salaryBox());
+		await user.keyboard("{Control>}a{/Control}");
+		await user.paste("7000");
+		await user.click(button("Save as my details") as HTMLElement);
+		expect(record()).toMatchObject({ salary: 700000 });
+	});
+});
+
+describe("Salary from a prefilled link (#185): QC re-check", () => {
+	const settle = () => act(() => new Promise((r) => setTimeout(r, 400)));
+
+	it("a link without children saves none (F2)", async () => {
+		await visit("/salary#gross=5000&age=30&status=married&spouse=working");
+		await userEvent.setup().click(button("Save as my details") as HTMLElement);
+		expect(record()).toMatchObject({ children: 0 });
+	});
+
+	it("an edit that isn't valid keeps the last valid edit, not the link's value (U2)", async () => {
+		await visit("/salary#gross=8000&age=40&status=single");
+		await openForm();
+		const user = userEvent.setup();
+		await user.clear(salaryBox());
+		await user.type(salaryBox(), "9000");
+		await settle();
+		await user.clear(salaryBox());
+		await user.type(salaryBox(), "100");
+		await settle();
+		await again();
+		await openForm();
+		expect(norm(salaryBox().value)).toBe("RM 9,000.00");
+	});
+
+	it("an age that isn't valid stays out of the unsaved details (U4)", async () => {
+		await visit("/salary#gross=8000&age=40&status=single");
+		await openForm();
+		const user = userEvent.setup();
+		await user.clear(ageBox());
+		await user.type(ageBox(), "41");
+		await settle();
+		await user.clear(ageBox());
+		await user.type(ageBox(), "1");
+		await settle();
+		await again();
+		await openForm();
+		expect(norm(ageBox().value)).toBe("41");
+	});
+
+	it("saves an age typed just before Save (L2)", async () => {
+		await visit("/salary#gross=5000&age=30&status=single");
+		await openForm();
+		const user = userEvent.setup();
+		await user.clear(ageBox());
+		await user.type(ageBox(), "33");
+		await user.click(button("Save as my details") as HTMLElement);
+		expect(record()).toMatchObject({ age: 33 });
+	});
+
+	it("a salary that isn't valid, typed just before Save, saves the last valid one (L3)", async () => {
+		await visit("/salary#gross=5000&age=30&status=single");
+		await openForm();
+		const user = userEvent.setup();
+		await user.clear(salaryBox());
+		await user.type(salaryBox(), "100");
+		await user.click(button("Save as my details") as HTMLElement);
+		expect(record()).toMatchObject({ salary: 500000 });
+	});
+
+	it("on a phone, Save folds the card to its summary (O2, O3, O6)", async () => {
+		await visit("/salary#gross=5000&age=30&status=single");
+		await openForm();
+		expect(
+			screen.queryByRole("textbox", { name: "Monthly salary" }),
+		).not.toBeNull();
+		await userEvent.setup().click(button("Save as my details") as HTMLElement);
+		expect(
+			screen.queryByRole("textbox", { name: "Monthly salary" }),
+		).toBeNull();
+		expect(
+			screen.queryAllByRole("button", { name: "Edit details" }).length,
+		).toBe(2);
+	});
+
+	it("on a phone, Discard over saved Details folds the card to its summary (O6)", async () => {
+		saved();
+		await visit("/salary#gross=8000&age=40");
+		await openForm();
+		expect(
+			screen.queryByRole("textbox", { name: "Monthly salary" }),
+		).not.toBeNull();
+		await userEvent.setup().click(button("Discard") as HTMLElement);
+		expect(
+			screen.queryByRole("textbox", { name: "Monthly salary" }),
+		).toBeNull();
+	});
+
+	it("Discard drops the link's year (Y3)", async () => {
+		saved();
+		await visit("/salary#gross=8000&age=40&year=2025");
+		expect(button("2025 rules, change the year")).not.toBeNull();
+		await userEvent.setup().click(button("Discard") as HTMLElement);
+		expect(button("2026 rules, change the year")).not.toBeNull();
+	});
+});
+
+describe("Every page shows the same unsaved details (QA182-2)", () => {
+	it("Salary, Your map and another page's header agree", async () => {
+		saved({ age: 50 });
+		// No status: single, as on Salary, so every page has whole Details (CR185-1).
+		await visit("/salary#gross=8000&age=40&epf=120000");
+		expect(band()).not.toBeNull();
+		await again("/map");
+		expect(band()).not.toBeNull();
+		expect(norm((screen.getByRole("textbox") as HTMLInputElement).value)).toBe(
+			"RM 120,000.00",
+		);
+		await again("/epf");
+		expect(
+			within(screen.getByRole("banner")).getByRole("link", {
+				name: "Edit details",
+			}),
+		).toBeInTheDocument();
+	});
+});

@@ -23,6 +23,8 @@ export const BAND = {
 	/** A married link without the spouse: Salary asks before these can be saved (Atif, 2026-12-10). */
 	askSpouse: "To save these, first choose on Salary whether your spouse works.",
 	toSalary: "Choose on Salary",
+	/** The same, on Salary, where the question is. */
+	askSpouseHere: "To save these, first choose whether your spouse works.",
 } as const;
 
 /** What takes the band's place after the person chooses (#179). */

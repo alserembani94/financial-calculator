@@ -23,6 +23,8 @@ export const BAND: Words<typeof en.BAND> = {
 	askSpouse:
 		"Untuk menyimpannya, pilih dahulu di halaman Gaji sama ada pasangan anda bekerja.",
 	toSalary: "Pilih di halaman Gaji",
+	askSpouseHere:
+		"Untuk menyimpannya, pilih dahulu sama ada pasangan anda bekerja.",
 };
 
 export const DONE: Words<typeof en.DONE> = {

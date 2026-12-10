@@ -1,4 +1,5 @@
-import type { DetailsInput } from "#/breakdown";
+import type { DetailsInput, MaritalStatus } from "#/breakdown";
+import type { LinkValues } from "#/prefill/link";
 import { readUnsaved, type Unsaved } from "#/prefill/unsaved";
 import { type Loaded, load } from "./storage";
 
@@ -21,16 +22,22 @@ export function shownDetails(): Shown {
 }
 
 /**
- * The Details shown, as typed values for `isComplete`: the unsaved ones if any, else what's saved.
- * A link's "married" without saying whether the spouse works isn't a status yet: the page asks.
+ * Marital status as a page shows unsaved details: a link that leaves it out starts as a new Salary
+ * does, single; "married" without saying whether the spouse works isn't a status yet (""), and
+ * Salary asks (CR185-1).
  */
+export const shownStatus = (
+	status: LinkValues["status"],
+): MaritalStatus | "" => (status === "married" ? "" : (status ?? "single"));
+
+/** The Details shown, as typed values for `isComplete`: the unsaved ones if any, else what's saved. */
 export function shownInput({ saved, unsaved }: Shown): DetailsInput | null {
 	if (unsaved) {
 		const { salary, age, status, children } = unsaved.values;
 		return {
 			salary,
 			age,
-			status: status === null || status === "married" ? "" : status,
+			status: shownStatus(status),
 			children: children ?? 0,
 		};
 	}

@@ -11,10 +11,12 @@ import {
 	Radio,
 	RadioGroup,
 } from "#/design-system";
+import { PREFILL_WORDS } from "#/prefill/words";
 import { useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { isRequiredError, STATUSES } from "./facts";
 import type { ErrorTiming } from "./timing";
+import type { StatusInput } from "./useSalary";
 import { SALARY_WORDS } from "./words";
 
 /** The ids the screen moves focus to (§8). */
@@ -61,11 +63,14 @@ export interface DetailsCardProps {
 	errors: DetailsError[];
 	salary: Field<Sen | null> & { timing: ErrorTiming; onLeave: () => void };
 	age: Field<number | null> & { timing: ErrorTiming; onLeave: () => void };
-	status: Field<MaritalStatus>;
+	/** "" until chosen: a link said married without saying whether the spouse works (#185). */
+	status: Field<StatusInput>;
 	childrenCount: Field<number>;
 	/** The take-home line under the age field while the form is open on a phone (§3). */
 	takeHome: { amount: Sen; onSee: () => void } | null;
 	returnVisit: boolean;
+	/** The Details are unsaved ones from a prefilled link: the summary says so (#185). */
+	fromLink: boolean;
 	/** The 6-month note, with the saved date (§6). */
 	ageNote: { savedOn: string; onEditAge: () => void } | null;
 	privacy: { blocked: boolean; canClear: boolean; onClear: () => void };
@@ -88,6 +93,7 @@ export function DetailsCard({
 	childrenCount,
 	takeHome,
 	returnVisit,
+	fromLink,
 	ageNote,
 	privacy,
 	cleared,
@@ -95,6 +101,7 @@ export function DetailsCard({
 	formKey,
 }: DetailsCardProps) {
 	const { CONTROLS } = useWords(SITE_WORDS);
+	const { CARD } = useWords(PREFILL_WORDS);
 	const {
 		ageError,
 		DETAILS,
@@ -148,9 +155,9 @@ export function DetailsCard({
 				{!showForm && summary !== null ? (
 					<div className="flex flex-col gap-1">
 						<p className="text-body">{summary}</p>
-						{returnVisit ? (
+						{fromLink || returnVisit ? (
 							<p className="text-small text-content-secondary">
-								{DEVICE.returnVisit}
+								{fromLink ? CARD.fromLink : DEVICE.returnVisit}
 							</p>
 						) : null}
 					</div>
@@ -210,7 +217,7 @@ export function DetailsCard({
 						) : null}
 						<RadioGroup
 							label={FIELDS.status.label}
-							value={status.value}
+							value={status.value || null}
 							onChange={(v) => status.onChange(v as MaritalStatus)}
 						>
 							{STATUSES.map((s) => (
