@@ -1,0 +1,120 @@
+# Commitments form and the take-home comparison (proposal)
+
+Written 2026-12-10 for the owner to react to. **Proposal only: nothing here is decided or built.** It builds on three research notes and doesn't repeat them:
+
+* [commitments.md](commitments.md): how each kind of loan works in Malaysia.
+* [commitments-calculation.md](commitments-calculation.md): how commitments are counted against income (DSR, NDI, credit cards).
+* [commitment-types.md](commitment-types.md): the picker (§7), the inputs per choice (§7b), how commitments fit with What you own (§7a), and the data model sketch (§8).
+
+Mockups (phone and desktop in English, phone in Malay) are in the project files under `commitments-form/`: `phone-en.png` (page, picker, car loan form), `phone-ms.png`, `desktop-en.png`, and the throwaway `mock.html` they were drawn from. They use the app's tokens but aren't the design system's components.
+
+The worked figures are the README's example: RM 5,000.00 gross, single, age 30, 2026 rules, take-home **RM 4,268.20**.
+
+## 1. Where it lives
+
+* A **Commitments** page at `/commitments` and `/ms/commitments`, in the header between Salary and Your map (as `docs/brand.md` lists the sections).
+* It reads take-home from the saved Salary details. With no salary saved, it asks for the salary first, the way Your map does ("Your map starts from your salary").
+* Your map gains two measures from it: DSR and NDI, each with its own signal. Salary gains one short card, like "What this adds up to by 60": "RM 1,154.83 a month goes to loans and credit. See your commitments."
+* Everything stays in the browser (ADR-0002), saved with the Salary details under the same "Clear saved details".
+
+## 2. The form
+
+### 2.1 Two groups, ten choices
+
+"Add a commitment" opens a picker (mockup 2) with the ten choices from [commitment-types §7](commitment-types.md#7-proposed-v1-set-and-other), in two groups whose headings say whether they count in DSR:
+
+| Loans and credit (counted in DSR) | Other monthly payments (not in DSR) |
+|---|---|
+| House loan · Car or motorbike loan · Personal loan · Credit card · Buy now, pay later · PTPTN or study loan · Other loan | Rent · Insurance or takaful · Other regular payment |
+
+The four most common by value come first. Each has a one-line example so nobody has to know the finance term. Islamic or conventional, and who lends, are fields inside the form, not separate choices.
+
+`CONTEXT.md` defines **Commitment** as a regular repayment the user owes, so strictly only the first group are commitments. The page title "Your commitments" covers both groups as everyday language; whether the glossary should widen, or the second group keeps its own name, is open question Q1.
+
+### 2.2 One form shape for every choice
+
+Every choice uses the same two steps (mockup 3):
+
+1. **One required number** that gives the monthly amount straight away: the instalment, or for a card the amount owed on the latest statement, or for BNPL the amount per payment and payments left, or for the other payments an amount and how often.
+2. **"Add loan details (optional)"**, closed by default. The details unlock months left, the end month, the balance owed (for What you own later) and, for flat rates, the true yearly rate. If the person gives both, the amount they typed is the one used, and the form says so.
+
+Plus an optional **name** ("Myvi"), only for the person. The form never asks for the lender.
+
+The fields per choice are the table in [commitment-types §7b](commitment-types.md#7b-inputs-per-picker-choice-proposal-2026-12-07). Two rules worth showing in the form itself:
+
+* **Car or motorbike loan:** the agreement month picks the method. From June 2026 the note says "Signed from June 2026, so interest is on the reducing balance (Hire-Purchase Act, as amended in 2026)"; before that, flat rate with the Rule of 78 ([commitments.md §4](commitments.md#4-hire-purchase-car-loans)).
+* **Credit card:** one entry per card; counted as the minimum payment, 5% of the balance or RM 50.00, whichever is higher. The 5%-of-limit view some lenders are reported to use can sit behind a "How lenders may count this" disclosure, never as the main figure ([calc §7.2](commitments-calculation.md#72-worked-example-rm5000-gross-single-age-30)).
+
+Saving a house or car loan later offers "Add this property (or vehicle) to What you own?" once that section exists. Not in the first release.
+
+## 3. The comparison with take-home
+
+Order on the page, top to bottom on phones, list left and results right on desktop (mockups 1 and 5):
+
+### 3.1 Take-home, split three ways
+
+The same teal card as Salary's take-home, with one stacked bar and a three-line legend:
+
+| | Monthly | Share of take-home |
+|---|---:|---:|
+| Loans and credit | RM 1,154.83 | 27.1% |
+| Other monthly payments | RM 1,000.00 | 23.4% |
+| **Left after these** | **RM 2,113.37** | **49.5%** |
+
+It mirrors "Where your salary goes" on Salary, so the page reads as the next step from take-home. "Left after these" is plain arithmetic, not a measure, and has no signal. It isn't called NDI, which keeps BNM's meaning (take-home minus loans and credit only), so the RM 1,000 finding still applies ([commitment-types §7a](commitment-types.md#7a-how-commitments-fit-with-the-other-sections-structure-agreed-in-discussion-2026-12-07)). Saving and investing join this bar later, from What you own.
+
+### 3.2 Two measures, each with its own signal
+
+* **Debt service ratio (DSR)**, 27.06% = RM 1,154.83 ÷ RM 4,268.20. A 0–100% scale with BNM's 60% marker and PIDM's 30–40% shaded. Signal from BNM's marker: "Below BNM's 60% high-leverage marker" (or "Above …" on the concern side). Under it, PIDM's range in PIDM's words, per the owner's copy rule: "PIDM, Malaysia's deposit insurer, calls a DSR of 30% to 40% "advisable". It isn't a lending limit; lenders set their own." No signal comes from the PIDM band.
+* **Net disposable income (NDI)**, RM 3,113.37 = take-home − loans and credit. Signal from BNM's analysis: "Above the RM 1,000 level in BNM's analysis". BNM's finding is about borrowers with NDI at or under RM 1,000 *and* DSR above 60%, so the copy for the concern side has to say both (open question Q4).
+
+Each measure names its source and date. Neither is combined into a score (`docs/brand.md`).
+
+### 3.3 The lists
+
+"Loans and credit" and "Other monthly payments" as two cards, each line showing its name, a short fact (end month, "Minimum: 5% of RM 3,000.00", "4 payments left", "RM 1,200.00 a year, counted as RM 100.00 a month") and the monthly amount, with a total per group. Tapping a line edits it.
+
+## 4. Prefilled links
+
+The link format (#181) ignores unknown keys, so commitment keys can be added later without changing `v`. A shape that maps one-to-one onto the form, one repeated key per group, the required number first and the optional details after:
+
+```
+#v=1&gross=5000&age=30
+ &loan=car:706.70:60        type : monthly : months left (optional)
+ &loan=ptptn:178.13
+ &card=3000:10000           balance : limit (optional)
+ &bnpl=120:4                amount per payment : payments left
+ &pay=rent:900              type : amount
+ &pay=insurance:1200:y      type : amount : y = yearly (optional)
+```
+
+`loan` types: `house`, `car`, `personal`, `ptptn`, `other`. `pay` types: `rent`, `insurance`, `other`. Money is plain ringgit up to 2 decimals, as #130 decided. A link carries "months left" rather than tenure and start month, because that's what an AI can read off a statement. Lender and name never go in a link.
+
+## 5. Malay
+
+Malay copy is written from the meaning, not translated line by line (owner's rule). Proposed terms, for the owner's review:
+
+| English | Malay |
+|---|---|
+| Your commitments | Komitmen anda |
+| Take-home a month | Gaji bersih sebulan |
+| Loans and credit | Pinjaman dan kredit |
+| Other monthly payments | Bayaran bulanan lain |
+| Left after these | Baki selepas semua ini |
+| Debt service ratio (DSR) | Nisbah khidmat hutang (DSR) |
+| Net disposable income | Pendapatan boleh guna bersih |
+| House loan · Car or motorbike loan · Personal loan | Pinjaman rumah · Pinjaman kereta atau motosikal · Pinjaman peribadi |
+| Credit card · Buy now, pay later · PTPTN or study loan · Other loan | Kad kredit · Beli sekarang, bayar kemudian · PTPTN atau pinjaman pendidikan · Pinjaman lain |
+| Rent · Insurance or takaful · Other regular payment | Sewa · Insurans atau takaful · Bayaran tetap lain |
+| Add a commitment | Tambah komitmen |
+| Below BNM's 60% high-leverage marker | Di bawah paras 60% yang BNM anggap berhutang tinggi |
+
+PIDM's range in Malay must quote PIDM's own Malay page; the mockup's "adalah dinasihatkan" is a placeholder until it's checked.
+
+## 6. Open questions for the owner
+
+1. **The word "commitment".** Keep the glossary's debt-only meaning and call the page "Your commitments" anyway, widen the glossary to cover both groups, or give the second group its own term? ([commitment-types §9 Q2](commitment-types.md#9-open-questions-for-the-owner))
+2. **Other monthly payments in the first release**, or loans and credit only?
+3. **Where the comparison lives**: on the Commitments page only (as mocked), or also as a third block on Salary under "Where your salary goes"?
+4. **NDI's concern side**: BNM's finding pairs NDI ≤ RM 1,000 with DSR > 60%. Signal NDI only when both hold, or show NDI with no signal of its own and mention the finding?
+5. **Primary-source check** before any figure is coded (as in the research notes): BNM's FSR box, PIDM's English and Malay pages.
