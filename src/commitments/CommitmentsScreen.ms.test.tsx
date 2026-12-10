@@ -1,6 +1,6 @@
 // Commitments on its Malay address (#218): the page, the picker, the forms, the errors, the lists,
 // editing and the inline confirmation in Malay, and no English from the wording modules left on
-// the page. Every expected word is typed here from docs/research/commitments-copy.md, as in
+// the page; and what's left after commitments (#219). Every expected word is typed here from docs/research/commitments-copy.md, as in
 // CommitmentsScreen.test.tsx. React Aria keeps the table it first reads for the page's life, so
 // this file gives it the Malay one first, as src/main.tsx does on a Malay page.
 
@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { getRouter } from "#/router";
+import { salaryStorageKey } from "#/salary/storage";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { pairs } from "#/site/test/wording-walk";
 import * as siteMs from "#/site/wording.ms";
@@ -309,5 +310,115 @@ describe("Commitments in Malay (#218)", () => {
 		expect(
 			screen.queryByRole("button", { name: "Tambah komitmen" }),
 		).toBeNull();
+	});
+});
+
+/** Saved Salary details: RM 5,000.00 at 30, single, gives RM 4,268.20 take-home on 2026 rules. */
+const savedSalary = (salary = 500_000) =>
+	localStorage.setItem(
+		salaryStorageKey,
+		JSON.stringify({
+			salary,
+			age: 30,
+			status: "single",
+			children: 0,
+			skbbk: true,
+			zakat: false,
+			wifeDeduction: false,
+			savedOn: "2026-06-05",
+		}),
+	);
+const savedLines = (lines: { kind: string; amount: number }[]) =>
+	localStorage.setItem(
+		commitmentsStorageKey,
+		JSON.stringify({
+			lines: lines.map((line, i) => ({
+				id: i + 1,
+				name: "",
+				enteredIn: "2026-12",
+				...line,
+			})),
+		}),
+	);
+const HERO = "Baki selepas komitmen sebulan";
+const hero = () => screen.getByRole("region", { name: HERO });
+const bar = (alternative: string) =>
+	within(hero()).getByRole("img", {
+		name: (name) => norm(name) === alternative,
+	});
+
+describe("Commitments in Malay: what's left after them (#219)", () => {
+	it("the figure, the line under it, the bar's text, the legend and the rules line", async () => {
+		savedSalary();
+		savedLines([
+			{ kind: "car", amount: 70_670 },
+			{ kind: "ptptn", amount: 17_813 },
+			{ kind: "card", amount: 300_000 },
+			{ kind: "bnpl", amount: 12_000 },
+			{ kind: "rent", amount: 90_000 },
+			{ kind: "insurance", amount: 10_000 },
+		]);
+		const { container } = await visit();
+		expect(
+			screen.getByRole("heading", { level: 2, name: HERO }),
+		).toBeInTheDocument();
+		expect(hero().querySelector('[data-figure="left-after"]')).toHaveAttribute(
+			"data-sen",
+			"211337",
+		);
+		const text = read(hero());
+		for (const line of [
+			"Daripada gaji bersih RM 4,268.20, selepas komitmen RM 2,154.83",
+			"Gaji bersih menggunakan peraturan tahun 2026, daripada gaji yang anda simpan.",
+		])
+			expect(text).toContain(line);
+		expect(
+			bar(
+				"Daripada gaji bersih RM 4,268.20: pinjaman dan kredit RM 1,154.83 (27.06%), bayaran bulanan lain RM 1,000.00 (23.43%), baki RM 2,113.37 (49.51%).",
+			),
+		).toBeInTheDocument();
+		expect(within(hero()).getAllByRole("listitem").map(read)).toEqual([
+			"Pinjaman dan kredit RM 1,154.83 · 27.06% 27.06% daripada gaji bersih",
+			"Bayaran bulanan lain RM 1,000.00 · 23.43% 23.43% daripada gaji bersih",
+			"Baki selepas semua ini RM 2,113.37 · 49.51% 49.51% daripada gaji bersih",
+		]);
+		expect(englishIn(read(container))).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("commitments above take-home, stated as an amount", async () => {
+		// RM 1,700.00 gives RM 1,489.10 take-home.
+		savedSalary(170_000);
+		savedLines([
+			{ kind: "house", amount: 150_000 },
+			{ kind: "rent", amount: 50_000 },
+		]);
+		const { container } = await visit();
+		expect(read(hero())).toContain(
+			"Komitmen anda RM 510.90 sebulan lebih daripada gaji bersih.",
+		);
+		expect(
+			bar(
+				"Daripada gaji bersih RM 1,489.10: pinjaman dan kredit RM 1,500.00 (100.73%), bayaran bulanan lain RM 500.00 (33.58%), baki -RM 510.90 (-34.31%).",
+			),
+		).toBeInTheDocument();
+		expect(englishIn(read(container))).toEqual([]);
+	});
+
+	it("no salary saved: Masukkan gaji untuk membandingkan, linking to Salary's details form", async () => {
+		savedLines([{ kind: "rent", amount: 90_000 }]);
+		const { container } = await visit();
+		expect(screen.queryByRole("region", { name: HERO })).toBeNull();
+		const card = screen.getByRole("region", {
+			name: "Masukkan gaji untuk membandingkan",
+		});
+		expect(read(card)).toContain(
+			"Komitmen anda disenaraikan bersama jumlahnya. Masukkan gaji untuk melihat baki selepas semuanya dibayar.",
+		);
+		expect(
+			within(card).getByRole("link", { name: "Masukkan gaji" }),
+		).toHaveAttribute("href", "/ms/salary#edit");
+		expect(englishIn(read(container))).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
 	});
 });

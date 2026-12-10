@@ -2,10 +2,10 @@
 // and what each line counts a month, with each group's total. Pure: it returns figures and codes
 // only, and the screen supplies every word. Money is whole sen throughout.
 //
-// #218 covers the simple lines: one required amount each. Later tickets add to this module, not
-// beside it: take-home, what's left and the shares (#219), DSR and NDI with their signals (#220),
-// BNPL every two weeks and yearly insurance (#221), the flat-rate conversion (#222), and counting
-// down by the calendar (#223).
+// #218 covers the simple lines: one required amount each, and #219 what's left of take-home after
+// them, with each part's share. Later tickets add to this module, not beside it: DSR and NDI with
+// their signals (#220), BNPL every two weeks and yearly insurance (#221), the flat-rate conversion
+// (#222), and counting down by the calendar (#223).
 
 // Relative, not `#/breakdown`: the calculation tests (tests/) import this module directly.
 import type { Sen } from "../breakdown";
@@ -133,6 +133,33 @@ export interface Counted {
 	monthly: Sen;
 }
 
+/**
+ * The three parts the hero splits take-home into (#219, copy §3): loans and credit, other monthly
+ * payments, and what's left after these, in the bar's and the legend's order.
+ */
+export const PARTS = ["loans", "payments", "left"] as const;
+export type Part = (typeof PARTS)[number];
+
+/**
+ * What's left of take-home after every commitment, a month (CONTEXT.md "Left after commitments").
+ * It's arithmetic, so it has no signal.
+ */
+export interface LeftAfter {
+	/** The take-home it's worked out from, a month. */
+	takeHome: Sen;
+	/** Each part a month: `left` is take-home less both groups, below zero when they're more. */
+	amounts: Record<Part, Sen>;
+	/** How much the commitments are above take-home, a month; 0 when they aren't (copy §3). */
+	over: Sen;
+	/**
+	 * Each part as a share of take-home, in hundredths of a percent (4951 is 49.51%), each rounded
+	 * on its own, halves away from zero. So the three may add up to a hundredth either side of
+	 * 100.00%. Above take-home, loans and credit or other payments can pass 100.00%, and left's is
+	 * below zero.
+	 */
+	shares: Record<Part, number>;
+}
+
 /** What `commitments` gives: each line counted, in its group, and the totals a month. */
 export interface Commitments {
 	/** Each group's lines, in the order they were added, with what each counts a month. */
@@ -141,15 +168,55 @@ export interface Commitments {
 	totals: Record<Group, Sen>;
 	/** Both groups together, a month. */
 	total: Sen;
+	/** What's left of take-home after them, and the shares; null with no take-home (no salary). */
+	leftAfter: LeftAfter | null;
 }
 
-/** Each line's monthly amount, the lines in their groups, and each group's total. */
-export function commitments(lines: readonly Line[]): Commitments {
+/**
+ * `part` as a share of `whole` in hundredths of a percent, rounded halves away from zero, in
+ * whole-number maths so no float drifts a share across a rounding line. 0 when `whole` isn't above
+ * zero: there's nothing to be a share of.
+ */
+export function basisPoints(part: Sen, whole: Sen): number {
+	if (whole <= 0) return 0;
+	const size = Math.floor((Math.abs(part) * 20_000 + whole) / (2 * whole));
+	return part < 0 && size > 0 ? -size : size;
+}
+
+/**
+ * Each line's monthly amount, the lines in their groups, each group's total, and, given a
+ * take-home a month, what's left after them with each part's share (#219).
+ */
+export function commitments(
+	lines: readonly Line[],
+	takeHome: Sen | null = null,
+): Commitments {
 	const groups: Record<Group, Counted[]> = { loans: [], payments: [] };
 	for (const line of lines)
 		groups[GROUP_OF[line.kind]].push({ line, monthly: monthlyAmount(line) });
 	const sum = (counted: Counted[]) =>
 		counted.reduce((total, { monthly }) => total + monthly, 0);
 	const totals = { loans: sum(groups.loans), payments: sum(groups.payments) };
-	return { groups, totals, total: totals.loans + totals.payments };
+	const total = totals.loans + totals.payments;
+	return {
+		groups,
+		totals,
+		total,
+		leftAfter: takeHome === null ? null : leftAfter(totals, takeHome),
+	};
+}
+
+function leftAfter(totals: Record<Group, Sen>, takeHome: Sen): LeftAfter {
+	const left = takeHome - totals.loans - totals.payments;
+	const amounts = { ...totals, left };
+	return {
+		takeHome,
+		amounts,
+		over: Math.max(0, -left),
+		shares: {
+			loans: basisPoints(amounts.loans, takeHome),
+			payments: basisPoints(amounts.payments, takeHome),
+			left: basisPoints(amounts.left, takeHome),
+		},
+	};
 }

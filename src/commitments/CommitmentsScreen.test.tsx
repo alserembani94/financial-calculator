@@ -8,8 +8,9 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { arrive, readUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
-import { clear, salaryStorageKey } from "#/salary/storage";
+import { clear, load, salaryStorageKey } from "#/salary/storage";
 import { PAGES, type PageEntry } from "#/seo/pages";
 import type { Line } from "./index";
 import { clearCommitments, commitmentsStorageKey } from "./storage";
@@ -26,6 +27,7 @@ afterEach(() => {
 	clear();
 	clearCommitments();
 	localStorage.clear();
+	sessionStorage.clear();
 });
 
 /** One space for any run of white space, the no-break space after "RM" included. */
@@ -154,6 +156,249 @@ describe("Commitments: the page", () => {
 		await add(user, "House loan", "1500");
 		expect(total(LOANS)).toBe("RM 1,500.00");
 		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
+	});
+});
+
+/** Saved Salary details: RM 5,000.00 at 30, single, gives RM 4,268.20 take-home on 2026 rules. */
+const savedSalary = (record: Record<string, unknown> = {}) =>
+	localStorage.setItem(
+		salaryStorageKey,
+		JSON.stringify({
+			salary: 500_000,
+			age: 30,
+			status: "single",
+			children: 0,
+			skbbk: true,
+			zakat: false,
+			wifeDeduction: false,
+			savedOn: "2026-06-05",
+			...record,
+		}),
+	);
+/** The prototype's worked example (#197): RM 1,154.83 of loans and credit, RM 1,000.00 of others. */
+const EXAMPLE: Partial<Line>[] = [
+	{ kind: "car", amount: 70_670, name: "Myvi" },
+	{ kind: "ptptn", amount: 17_813 },
+	{ kind: "card", amount: 300_000 },
+	{ kind: "bnpl", amount: 12_000 },
+	{ kind: "rent", amount: 90_000, name: "Room in Setapak" },
+	{ kind: "insurance", amount: 10_000 },
+];
+const HERO = "Left after commitments a month";
+const hero = () => screen.getByRole("region", { name: HERO });
+/** The bar, found by its whole text alternative, read with plain spaces. */
+const bar = (alternative: string) =>
+	within(hero()).getByRole("img", {
+		name: (name) => norm(name) === alternative,
+	});
+const figureOf = (name: string) =>
+	hero().querySelector(`[data-figure="${name}"]`);
+
+describe("Commitments: what's left after them (#219)", () => {
+	it("leads with what's left of take-home, the line under it, the bar, the legend and the rules line", async () => {
+		savedSalary();
+		savedLines(EXAMPLE);
+		const { container } = await visit();
+		expect(
+			screen.getByRole("heading", { level: 2, name: HERO }),
+		).toBeInTheDocument();
+		expect(norm(figureOf("left-after")?.textContent ?? "")).toBe(
+			// Shown once, and read once.
+			"RM 2,113.37RM 2,113.37",
+		);
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "211337");
+		expect(
+			within(hero()).getByText(
+				"From RM 4,268.20 take-home, after RM 2,154.83 of commitments",
+			),
+		).toHaveAttribute("data-sen", "426820");
+		expect(
+			bar(
+				"Of RM 4,268.20 take-home: loans and credit RM 1,154.83 (27.06%), other monthly payments RM 1,000.00 (23.43%), left after these RM 2,113.37 (49.51%).",
+			),
+		).toBeInTheDocument();
+		// Three legend lines, each amount and its share; the share is read as a share of take-home.
+		expect(within(hero()).getAllByRole("listitem").map(read)).toEqual([
+			"Loans and credit RM 1,154.83 · 27.06% 27.06% of take-home",
+			"Other monthly payments RM 1,000.00 · 23.43% 23.43% of take-home",
+			"Left after these RM 2,113.37 · 49.51% 49.51% of take-home",
+		]);
+		expect(
+			[...hero().querySelectorAll("[data-figure^='hero-']")].map((f) => [
+				f.getAttribute("data-figure"),
+				f.getAttribute("data-sen") ?? f.getAttribute("data-basis-points"),
+			]),
+		).toEqual([
+			["hero-loans", "115483"],
+			["hero-loans-share", "2706"],
+			["hero-payments", "100000"],
+			["hero-payments-share", "2343"],
+			["hero-left", "211337"],
+			["hero-left-share", "4951"],
+		]);
+		for (const share of ["27.06%", "23.43%", "49.51%"])
+			expect(within(hero()).getByText(`${share} of take-home`)).toHaveClass(
+				"sr-only",
+			);
+		expect(
+			within(hero()).getByText(
+				"Take-home uses 2026 rules, from your saved salary.",
+			),
+		).toBeInTheDocument();
+		// Three segments, in the legend's order; no "Add your salary" card; nothing over.
+		expect(
+			[...hero().querySelectorAll("[role=img] [data-part]")].map((b) =>
+				b.getAttribute("data-part"),
+			),
+		).toEqual(["loans", "payments", "left"]);
+		expect(screen.queryByText("Add your salary to compare")).toBeNull();
+		expect(figureOf("over")).toBeNull();
+		// The lists are still there, after the results in the page's order.
+		expect(total(LOANS)).toBe("RM 1,154.83");
+		expect(
+			hero().compareDocumentPosition(list(LOANS)) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("follows the list as lines are added, edited and removed", async () => {
+		savedSalary();
+		await visit();
+		const user = userEvent.setup();
+		// No lines yet: all of take-home is left.
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "426820");
+		expect(within(hero()).getAllByRole("listitem").map(read)).toEqual([
+			"Loans and credit RM 0.00 · 0.00% 0.00% of take-home",
+			"Other monthly payments RM 0.00 · 0.00% 0.00% of take-home",
+			"Left after these RM 4,268.20 · 100.00% 100.00% of take-home",
+		]);
+		expect(
+			[...hero().querySelectorAll("[role=img] [data-part]")].map((b) =>
+				b.getAttribute("data-part"),
+			),
+		).toEqual(["left"]);
+		await add(user, "House loan", "1500");
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "276820");
+		expect(
+			within(hero()).getByText(
+				"From RM 4,268.20 take-home, after RM 1,500.00 of commitments",
+			),
+		).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Edit house loan" }));
+		const amount = within(sheet()).getAllByRole("textbox")[0];
+		await user.clear(amount);
+		await user.type(amount, "1000");
+		await user.click(
+			within(sheet()).getByRole("button", { name: "Save changes" }),
+		);
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "326820");
+		await user.click(screen.getByRole("button", { name: "Edit house loan" }));
+		await user.click(
+			within(sheet()).getByRole("button", { name: "Remove this commitment" }),
+		);
+		await user.click(
+			within(within(sheet()).getByRole("group")).getByRole("button", {
+				name: "Remove",
+			}),
+		);
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "426820");
+	});
+
+	it("states commitments above take-home as an amount, and the figure goes below zero", async () => {
+		// RM 1,700.00 gives RM 1,489.10 take-home.
+		savedSalary({ salary: 170_000 });
+		savedLines([
+			{ kind: "house", amount: 150_000 },
+			{ kind: "rent", amount: 50_000 },
+		]);
+		const { container } = await visit();
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "-51090");
+		expect(
+			norm(
+				figureOf("left-after")?.querySelector(".sr-only")?.textContent ?? "",
+			),
+		).toBe("-RM 510.90");
+		expect(
+			within(hero()).getByText(
+				"Your commitments are RM 510.90 a month more than your take-home.",
+			),
+		).toHaveAttribute("data-sen", "51090");
+		expect(
+			bar(
+				"Of RM 1,489.10 take-home: loans and credit RM 1,500.00 (100.73%), other monthly payments RM 500.00 (33.58%), left after these -RM 510.90 (-34.31%).",
+			),
+		).toBeInTheDocument();
+		expect(within(hero()).getAllByRole("listitem").map(read)).toEqual([
+			"Loans and credit RM 1,500.00 · 100.73% 100.73% of take-home",
+			"Other monthly payments RM 500.00 · 33.58% 33.58% of take-home",
+			"Left after these -RM 510.90 · -34.31% -34.31% of take-home",
+		]);
+		// The bar shows the two groups only: nothing is left to draw.
+		expect(
+			[...hero().querySelectorAll("[role=img] [data-part]")].map((b) =>
+				b.getAttribute("data-part"),
+			),
+		).toEqual(["loans", "payments"]);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("uses this year's rules and the saved SKBBK choice, whatever year Salary showed last", async () => {
+		// Without SKBBK, RM 5,000.00 gives RM 4,305.35. The year isn't saved: 2026 is the latest.
+		savedSalary({ skbbk: false, year: 2025 });
+		await visit();
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "430535");
+		expect(
+			within(hero()).getByText(
+				"Take-home uses 2026 rules, from your saved salary.",
+			),
+		).toBeInTheDocument();
+	});
+
+	it("uses only saved details, not unsaved ones from a prefilled link", async () => {
+		savedSalary();
+		arrive("#gross=9000&age=41&status=single", load());
+		expect(readUnsaved()?.values.salary).toBe(900_000);
+		await visit();
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "426820");
+	});
+
+	it.each([
+		["no salary saved", undefined],
+		["saved details without a salary", { salary: null }],
+		["saved details without an age", { age: null }],
+	])("with %s, says to add the salary, linking to Salary's details form", async (_, record) => {
+		if (record) savedSalary(record);
+		savedLines(EXAMPLE);
+		const { router, container } = await visit();
+		expect(screen.queryByRole("region", { name: HERO })).toBeNull();
+		const card = screen.getByRole("region", {
+			name: "Add your salary to compare",
+		});
+		expect(
+			within(card).getByRole("heading", {
+				level: 2,
+				name: "Add your salary to compare",
+			}),
+		).toBeInTheDocument();
+		expect(
+			within(card).getByText(
+				"Your commitments are listed with their totals. Add your salary to see what's left after them.",
+			),
+		).toBeInTheDocument();
+		// The lists and their totals still work.
+		expect(total(LOANS)).toBe("RM 1,154.83");
+		expect(total(PAYMENTS)).toBe("RM 1,000.00");
+		expect(screen.queryByText(/rules, from your saved salary/)).toBeNull();
+		const link = within(card).getByRole("link", { name: "Add your salary" });
+		expect(link).toHaveAttribute("href", "/salary#edit");
+		expect(await axe(container)).toHaveNoViolations();
+		await userEvent.setup().click(link);
+		await waitFor(() => expect(router.state.location.pathname).toBe("/salary"));
+		// Salary opens its details form there, and takes `#edit` out of the address once read.
+		await screen.findByRole("heading", { level: 1, name: /salary/i });
 	});
 });
 

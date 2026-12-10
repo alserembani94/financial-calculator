@@ -93,6 +93,35 @@ describe("ResultFigure", () => {
 		).toBeInTheDocument();
 	});
 
+	it("names its amount for assistants only when given a figure name (#206)", () => {
+		const { rerender, container } = renderInApp(
+			<ResultFigure label="Left a month" amount={-30000} />,
+		);
+		const amount = () =>
+			container.querySelector('[data-slot="result-amount"]') as HTMLElement;
+		expect(amount()).not.toHaveAttribute("data-figure");
+		expect(amount()).not.toHaveAttribute("data-sen");
+		rerender(
+			<ResultFigure label="Left a month" amount={-30000} figure="left-after" />,
+		);
+		expect(amount()).toHaveAttribute("data-figure", "left-after");
+		expect(amount()).toHaveAttribute("data-sen", "-30000");
+		expect(amount().querySelector(".sr-only")).toHaveTextContent(
+			/^-RM\s300\.00$/,
+		);
+	});
+
+	it("keeps the usual fit for an amount of 12 characters or fewer", () => {
+		const { container } = renderInApp(
+			<ResultFigure label="Left a month" amount={-211337} />,
+		);
+		// "-RM 2,113.37": the usual 14% of the card, from its class. A longer amount's smaller share
+		// is a container unit this test DOM doesn't keep; e2e/commitments.spec.ts measures it.
+		expect(
+			container.querySelector('[data-slot="result-amount"]'),
+		).not.toHaveAttribute("style");
+	});
+
 	it("takes content as its context, and shows a quiet RM", () => {
 		renderInApp(
 			<ResultFigure

@@ -1,13 +1,21 @@
 // Commitments in a real browser (#218, spec #205 "Testing Decisions", seam 6): add, edit and remove
 // a line through the sheet, reload and keep it, in English and Malay; the keyboard through the
 // sheet; axe in light and dark with the sheet open too; and no sideways scroll at 320px with 200%
-// text. The header's one row with Commitments is site-header.spec.ts's.
+// text. With a saved salary (#219): what's left after commitments, beside the lists from laptop
+// width, its legend and the totals stacking at 200% text, and the way to Salary without one. The header's one row with Commitments is site-header.spec.ts's.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { forbidOffsite, setTextSize, sideways, THEME_KEY } from "./page";
+import {
+	forbidOffsite,
+	SALARY_KEY,
+	setTextSize,
+	sideways,
+	THEME_KEY,
+} from "./page";
+import { salaryLabels } from "./words";
 
 const KEY = "petawang-commitments";
 
@@ -355,7 +363,7 @@ for (const width of [314, 320, 375])
 			await page.getByRole("dialog").getByRole("button").last().click();
 			await page.getByRole("group").getByRole("button").first().click();
 			await expect(page.getByRole("dialog")).toHaveCount(0);
-			await page.locator("main > button").click();
+			await page.locator("#commitment-add").click();
 			await page.getByRole("dialog").waitFor();
 			await atRest(page);
 			await check("picker");
@@ -365,6 +373,195 @@ for (const width of [314, 320, 375])
 				([key, value]) => localStorage.setItem(key, value),
 				[KEY, JSON.stringify({ lines: FULL })],
 			);
+		}
+		expect(wide).toEqual([]);
+	});
+
+/** Saved Salary details, on the first load only: RM 5,000.00 at 30 is RM 4,268.20 take-home. */
+async function seedSalary(page: Page, salary = 500_000) {
+	await page.addInitScript(
+		([key, value]) => {
+			if (!sessionStorage.getItem("salary-seeded")) {
+				localStorage.setItem(key, value);
+				sessionStorage.setItem("salary-seeded", "1");
+			}
+		},
+		[
+			SALARY_KEY,
+			JSON.stringify({
+				salary,
+				age: 30,
+				status: "single",
+				children: 0,
+				skbbk: true,
+				zakat: false,
+				wifeDeduction: false,
+				savedOn: "2026-06-05",
+			}),
+		],
+	);
+}
+
+const HERO = {
+	"/commitments": "Left after commitments a month",
+	"/ms/commitments": "Baki selepas komitmen sebulan",
+} as const;
+const leftAfter = (page: Page) =>
+	page.locator('[data-figure="left-after"]').getAttribute("data-sen");
+
+for (const path of ["/commitments", "/ms/commitments"] as const)
+	test(`${path}: what's left leads the page, follows an added line, and a reload keeps it`, async ({
+		page,
+	}) => {
+		const offsite = forbidOffsite(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await seedSalary(page);
+		await seedLines(page, SOME);
+		await page.goto(path);
+		const hero = page.getByRole("region", { name: HERO[path] });
+		await expect(hero).toBeVisible();
+		// RM 4,268.20 less RM 706.70, RM 150.00 (5% of RM 3,000.00), RM 900.00 and RM 100.00.
+		expect(await leftAfter(page)).toBe("241150");
+		// On a phone, one column: the results come before the lists.
+		const loans = page.locator("section", {
+			has: page.locator('[data-figure="loans-total"]'),
+		});
+		expect((await hero.boundingBox())?.y ?? 0).toBeLessThan(
+			(await loans.boundingBox())?.y ?? 0,
+		);
+		await page.locator("#commitment-add").click();
+		const dialog = page.getByRole("dialog");
+		await dialog.locator('[data-kind="house"]').click();
+		await page.keyboard.type("1000");
+		await page.keyboard.press("Enter");
+		await expect(dialog).toHaveCount(0);
+		await expect(page.locator("#commitment-add")).toBeFocused();
+		await expect.poll(() => leftAfter(page)).toBe(String(241_150 - 100_000));
+		await page.reload();
+		// Wait for the figure, not only the load (RE218-N1).
+		await expect.poll(() => leftAfter(page)).toBe("141150");
+		expect(offsite).toEqual([]);
+	});
+
+for (const path of ["/commitments", "/ms/commitments"] as const)
+	test(`${path}: from laptop width, the lists on the left and the results on the right`, async ({
+		page,
+	}) => {
+		await seedSalary(page);
+		await seedLines(page, SOME);
+		for (const width of [1160, 1440]) {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(path);
+			const hero = await page
+				.getByRole("region", { name: HERO[path] })
+				.boundingBox();
+			const lists = await page
+				.locator("section", {
+					has: page.locator('[data-figure="loans-total"]'),
+				})
+				.boundingBox();
+			const h1 = await page.getByRole("heading", { level: 1 }).boundingBox();
+			if (!hero || !lists || !h1) throw new Error("not on the page");
+			expect(hero.x, `${width}`).toBeGreaterThan(lists.x + lists.width);
+			// Level with the page's top, not under it.
+			expect(hero.y, `${width}`).toBeLessThanOrEqual(h1.y + h1.height);
+			expect(await sideways(page), `${width}`).toBe(0);
+		}
+	});
+
+for (const [path, add, salary] of [
+	["/commitments", "Add your salary", "/salary"],
+	["/ms/commitments", "Masukkan gaji", "/ms/salary"],
+] as const)
+	test(`${path}: with no salary, its link opens Salary's details form`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await seedLines(page, SOME);
+		await page.goto(path);
+		await expect(page.getByRole("region", { name: HERO[path] })).toHaveCount(0);
+		await page.getByRole("link", { name: add, exact: true }).click();
+		await expect(page).toHaveURL(new RegExp(`${salary}$`));
+		// The details form is open at its first field, as the header's Edit details opens it.
+		await expect(
+			page.getByRole("textbox", { name: salaryLabels(salary).salary }),
+		).toBeFocused();
+	});
+
+for (const path of ["/commitments", "/ms/commitments"])
+	test(`${path}: axe finds nothing in the results, under and over take-home, in light and dark`, async ({
+		browser,
+	}) => {
+		for (const theme of ["light", "dark"] as const)
+			for (const salary of [500_000, 170_000]) {
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.setViewportSize({ width: 1280, height: 800 });
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					[THEME_KEY, theme],
+				);
+				await seedSalary(page, salary);
+				await seedLines(page, SOME);
+				await page.goto(path);
+				await page.locator('[data-figure="left-after"]').waitFor();
+				await page.addScriptTag({ content: AXE });
+				await atRest(page);
+				expect(await axeViolations(page), `${theme} ${salary}`).toEqual([]);
+				await context.close();
+			}
+	});
+
+for (const width of [314, 320, 375])
+	test(`no sideways scroll at ${width}px with 200% text: the results' legend and the totals stack, in both languages`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedSalary(page);
+		await seedLines(page, FULL);
+		const wide: string[] = [];
+		for (const path of ["/commitments", "/ms/commitments"]) {
+			await page.goto(path);
+			await page.locator('[data-figure="left-after"]').waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const by = await sideways(page);
+			if (by > 0) wide.push(`${path} by ${by}px`);
+			const view = await page.evaluate(
+				() => document.documentElement.clientWidth,
+			);
+			// Every figure in the results and the lists ends inside the page, and the results don't
+			// scroll inside themselves.
+			for (const [figure, right] of await page
+				.locator("[data-figure]")
+				.evaluateAll((els) =>
+					els.map(
+						(e) =>
+							[
+								e.getAttribute("data-figure"),
+								e.getBoundingClientRect().right,
+							] as const,
+					),
+				))
+				if (right > view + 0.5) wide.push(`${path} ${figure} ends at ${right}`);
+			const hero = page.getByRole("region", {
+				name: HERO[path as keyof typeof HERO],
+			});
+			const inner = await hero.evaluate((e) => e.scrollWidth - e.clientWidth);
+			if (inner > 0) wide.push(`${path} the results scroll by ${inner}px`);
+			// The legend's figures sit under their names when they don't fit beside them.
+			for (const [name, figures] of await hero
+				.getByRole("listitem")
+				.evaluateAll((items) =>
+					items.map((li) => {
+						const [, name, figures] = li.children;
+						return [
+							name.getBoundingClientRect().bottom,
+							figures.getBoundingClientRect().top,
+						];
+					}),
+				))
+				expect(figures, path).toBeGreaterThanOrEqual(name - 0.5);
 		}
 		expect(wide).toEqual([]);
 	});

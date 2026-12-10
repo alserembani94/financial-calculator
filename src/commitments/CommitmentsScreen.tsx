@@ -1,12 +1,14 @@
 import { ArrowLeft } from "lucide-react";
 import { type FormEvent, useEffect, useId, useState } from "react";
-import { Button as RACButton } from "react-aria-components";
+import { Button as RACButton, Link as RACLink } from "react-aria-components";
 import {
 	Button,
+	buttonStyles,
 	Card,
 	Dialog,
 	formatRinggit,
 	MoneyField,
+	ResultFigure,
 	type Sen,
 	TextField,
 	tv,
@@ -15,7 +17,7 @@ import {
 import { focusRing } from "#/design-system/lib/styles";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
-import { SiteHeader } from "#/site/SiteHeader";
+import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
 import { SITE_WORDS } from "#/site/words";
 import {
 	AMOUNT_MAX,
@@ -26,9 +28,12 @@ import {
 	type Group,
 	type Kind,
 	kindsIn,
+	type LeftAfter,
 	LINES_MAX,
 	LINK_KEY,
 	type Line,
+	PARTS,
+	type Part,
 } from "./index";
 import {
 	cleanName,
@@ -38,6 +43,7 @@ import {
 	saveCommitments,
 	thisMonth,
 } from "./storage";
+import { savedTakeHome, type TakeHome } from "./take-home";
 import { COMMITMENTS_WORDS } from "./words";
 
 /** What the sheet shows: nothing, the picker (back from `from`'s form), or a kind's form. */
@@ -69,8 +75,13 @@ const rowId = (line: Line) => `commitment-${line.id}`;
  * sheet (prototype variant A, #197), listed in their two groups with a total each, and saved in
  * their own record on this device. It needs no salary: the lists and totals work without one.
  *
- * Seams for later tickets: the hero (#219) and the DSR and NDI cards (#220) take the results'
- * place beside the lists from laptop width; the CCRIS tags (#226) go in each row.
+ * With a saved salary, the results lead with what's left of this year's take-home after them
+ * (#219); without one, a card asks for the salary. On phones it's one column: the page's top, the
+ * results, then the lists. From laptop width (`lg`), the lists are on the left and the results on
+ * the right (spec #205, layout variant A).
+ *
+ * Seams for later tickets: the DSR and NDI cards (#220) join the results under the hero; the CCRIS
+ * tags (#226) go in each row.
  */
 export function CommitmentsScreen() {
 	const { PAGE, DEVICE } = useWords(COMMITMENTS_WORDS);
@@ -79,6 +90,8 @@ export function CommitmentsScreen() {
 	const [lines, setLines] = useState(stored.lines);
 	const [blocked, setBlocked] = useState(stored.blocked);
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
+	// Read as the page arrives, as Your map reads the saved Details.
+	const [takeHome] = useState(savedTakeHome);
 	// When the sheet's trigger is gone as it closes (a removed line's row, or Add once the 20th
 	// line fills the list), focus goes to Add or, in its place, the message.
 	const [focusAdd, setFocusAdd] = useState(false);
@@ -115,7 +128,7 @@ export function CommitmentsScreen() {
 		setSheet({ at: "closed" });
 		setFocusAdd(true);
 	};
-	const result = commitments(lines);
+	const result = commitments(lines, takeHome?.amount ?? null);
 	const full = lines.length >= LINES_MAX;
 	return (
 		<div className="flex min-h-full flex-col">
@@ -123,54 +136,70 @@ export function CommitmentsScreen() {
 				current="commitments"
 				wordmark={<Wordmark href={href("/")} />}
 			/>
-			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6">
-				<div className="flex flex-col gap-2">
+			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:grid lg:max-w-6xl lg:grid-cols-5 lg:items-start lg:gap-x-8">
+				<div className="flex flex-col gap-2 lg:col-span-3">
 					<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
 						{PAGE.heading}
 					</h1>
 					<p className="text-body text-content-secondary">{PAGE.intro}</p>
 					<p className="text-small text-content-secondary">{PAGE.privacy}</p>
 				</div>
-				{lines.length === 0 ? (
-					<Card>
-						<p className="text-body">{PAGE.empty}</p>
-						<p className="text-small text-content-secondary">
-							{PAGE.emptyCcris}
-						</p>
-					</Card>
-				) : (
-					GROUPS.map((group) => (
-						<GroupList
-							key={group}
-							group={group}
-							counted={result.groups[group]}
-							total={result.totals[group]}
-							onEdit={(line) => setSheet({ at: "form", kind: line.kind, line })}
+				{/* Beside the page's top and the lists from `lg`, as tall as both rows need. */}
+				<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1">
+					{result.leftAfter && takeHome ? (
+						<Hero
+							leftAfter={result.leftAfter}
+							total={result.total}
+							year={takeHome.year}
 						/>
-					))
-				)}
-				{full ? (
-					<p
-						id={FULL_ID}
-						tabIndex={-1}
-						className="text-body text-content-secondary outline-none"
-					>
-						{PAGE.full}
-					</p>
-				) : (
-					<Button
-						id={ADD_ID}
-						className="self-start"
-						onPress={() => setSheet({ at: "pick" })}
-					>
-						{PAGE.add}
-					</Button>
-				)}
-				{blocked || lines.length > 0 ? (
-					<p className="border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary">
-						{blocked ? DEVICE.blocked : DEVICE.saved}
-					</p>
-				) : null}
+					) : (
+						<NoSalary />
+					)}
+				</div>
+				<div className="flex flex-col gap-6 lg:col-span-3">
+					{lines.length === 0 ? (
+						<Card>
+							<p className="text-body">{PAGE.empty}</p>
+							<p className="text-small text-content-secondary">
+								{PAGE.emptyCcris}
+							</p>
+						</Card>
+					) : (
+						GROUPS.map((group) => (
+							<GroupList
+								key={group}
+								group={group}
+								counted={result.groups[group]}
+								total={result.totals[group]}
+								onEdit={(line) =>
+									setSheet({ at: "form", kind: line.kind, line })
+								}
+							/>
+						))
+					)}
+					{full ? (
+						<p
+							id={FULL_ID}
+							tabIndex={-1}
+							className="text-body text-content-secondary outline-none"
+						>
+							{PAGE.full}
+						</p>
+					) : (
+						<Button
+							id={ADD_ID}
+							className="self-start"
+							onPress={() => setSheet({ at: "pick" })}
+						>
+							{PAGE.add}
+						</Button>
+					)}
+					{blocked || lines.length > 0 ? (
+						<p className="border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary">
+							{blocked ? DEVICE.blocked : DEVICE.saved}
+						</p>
+					) : null}
+				</div>
 			</main>
 			<SiteFooter />
 			<CommitmentSheet
@@ -180,6 +209,150 @@ export function CommitmentsScreen() {
 				onRemove={onRemove}
 			/>
 		</div>
+	);
+}
+
+/**
+ * What's left after commitments a month (#219, copy §3): the figure, the line under it, by how much
+ * the commitments are above take-home when they are, a stacked bar of the three parts, and a legend
+ * of three lines with each amount and its share of take-home. The bar is one image whose name gives
+ * every figure; the legend repeats them as text. Then the rules line, naming the year (copy §2).
+ */
+function Hero({
+	leftAfter,
+	total,
+	year,
+}: {
+	leftAfter: LeftAfter;
+	total: Sen;
+	year: TakeHome["year"];
+}) {
+	const { HERO } = useWords(COMMITMENTS_WORDS);
+	const { takeHome, amounts, shares, over } = leftAfter;
+	return (
+		<ResultFigure
+			label={HERO.label}
+			amount={amounts.left}
+			headingLevel={2}
+			figure="left-after"
+			context={
+				// A figure wider than the card (millions, at 200% text on a phone) breaks inside itself,
+				// as the lists' totals do, rather than run past the card.
+				<div className="flex flex-col gap-3 wrap-anywhere">
+					<div className="flex flex-col gap-1">
+						<p data-figure="take-home" data-sen={takeHome}>
+							{HERO.from(takeHome, total)}
+						</p>
+						{over > 0 ? (
+							<p
+								className="text-body text-content-primary"
+								data-figure="over"
+								data-sen={over}
+							>
+								{HERO.over(over)}
+							</p>
+						) : null}
+					</div>
+					<div
+						role="img"
+						aria-label={HERO.bar(leftAfter)}
+						className="flex h-4 gap-0.5"
+					>
+						{PARTS.filter((part) => amounts[part] > 0).map((part) => (
+							<div
+								key={part}
+								data-part={part}
+								className={`min-w-1 rounded-bar transition-[flex-grow] duration-(--motion-data) ease-standard motion-reduce:transition-none ${FILL[part]}`}
+								style={{ flexGrow: amounts[part], flexBasis: 0 }}
+							/>
+						))}
+					</div>
+					<ul className="flex flex-col gap-1.5">
+						{PARTS.map((part) => (
+							<li
+								key={part}
+								data-part={part}
+								// When the name and the figures don't fit on one line, the figures drop under it.
+								className="flex flex-wrap items-center gap-x-2"
+							>
+								<span
+									aria-hidden="true"
+									className={`size-2.5 shrink-0 rounded-full ${FILL[part]}`}
+								/>
+								<span
+									className={`flex-auto text-content-primary ${part === "left" ? "font-semibold" : ""}`}
+								>
+									{HERO.parts[part]}
+								</span>
+								{/* The share is kept whole; the amount too, unless it's wider than the card. */}
+								<span className="ms-auto max-w-full min-w-0 text-end tabular-nums">
+									<span
+										className="text-content-primary"
+										data-figure={`hero-${part}`}
+										data-sen={amounts[part]}
+									>
+										{formatRinggit(amounts[part])}
+									</span>{" "}
+									<span
+										className="whitespace-nowrap"
+										data-figure={`hero-${part}-share`}
+										data-basis-points={shares[part]}
+									>
+										<span aria-hidden="true">
+											· {HERO.percent(shares[part])}
+										</span>
+										<span className="sr-only">{HERO.share(shares[part])}</span>
+									</span>
+								</span>
+							</li>
+						))}
+					</ul>
+					<p>{HERO.rules(year)}</p>
+				</div>
+			}
+		/>
+	);
+}
+
+/**
+ * Each part's colour, in the bar and on its legend line. The chart colours Salary's breakdown bar
+ * uses, as prototype variant A (#197) has them: take-home's teal is what's left of it.
+ */
+const FILL: Record<Part, string> = {
+	loans: "bg-chart-epf",
+	payments: "bg-chart-socso",
+	left: "bg-chart-takehome",
+};
+
+/** No salary saved (copy §2): the lists still work, and this card links to Salary's details form. */
+function NoSalary() {
+	const { HERO } = useWords(COMMITMENTS_WORDS);
+	const href = usePageHref();
+	const headingId = useId();
+	return (
+		<section aria-labelledby={headingId}>
+			<Card>
+				{/* "membandingkan" is wider than a 314px phone's card at 200% text. */}
+				<h2
+					id={headingId}
+					className="hyphens-auto text-title-sm wrap-break-word"
+				>
+					{HERO.noSalary.title}
+				</h2>
+				<p className="text-body text-content-secondary">{HERO.noSalary.line}</p>
+				<div>
+					<RACLink
+						href={href(`/salary${EDIT_HASH}`)}
+						className={buttonStyles({
+							variant: "secondary",
+							class: "cursor-pointer",
+						})}
+					>
+						{HERO.noSalary.link}
+					</RACLink>
+				</div>
+			</Card>
+		</section>
 	);
 }
 

@@ -18,7 +18,7 @@ import {
 	type SourceId,
 	YEARS,
 } from "#/breakdown";
-import { KINDS } from "#/commitments";
+import { commitments, KINDS, type Line } from "#/commitments";
 import * as commitmentsEn from "#/commitments/wording";
 import * as commitmentsMs from "#/commitments/wording.ms";
 import * as educationEn from "#/education/wording";
@@ -115,6 +115,11 @@ const NAMED_SAMPLES = {
 	...Object.fromEntries(KINDS.map((kind) => [kind, [kind, ""]])),
 	named: ["car", "Myvi"],
 };
+/** Lines for the hero (#219): RM 2,154.83 of commitments, under and over a take-home. */
+const SAMPLE_LINES: Line[] = [
+	{ id: 1, kind: "car", amount: 115_483, name: "", enteredIn: "2026-12" },
+	{ id: 2, kind: "rent", amount: 100_000, name: "", enteredIn: "2026-12" },
+];
 
 export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	// The articles' words (#166): one author, then two people and a co-author.
@@ -224,6 +229,15 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"commitments.FORM.title.edit": KIND_SAMPLES,
 	"commitments.FORM.removeConfirm": NAMED_SAMPLES,
 	"commitments.LISTS.edit": NAMED_SAMPLES,
+	"commitments.HERO.from": { figures: [426_820, 215_483] },
+	"commitments.HERO.over": { over: [30_000] },
+	"commitments.HERO.percent": { share: [4951], below: [-1000] },
+	"commitments.HERO.share": { share: [2706], below: [-1000] },
+	"commitments.HERO.bar": {
+		under: [commitments(SAMPLE_LINES, 426_820).leftAfter],
+		over: [commitments(SAMPLE_LINES, 150_000).leftAfter],
+	},
+	"commitments.HERO.rules": { year: [LATEST_YEAR] },
 	"map.FIELD.label": { under55: [false], from55: [true] },
 	"map.FIELD.help": { under55: [false], from55: [true] },
 	"map.FIELD.entered": {

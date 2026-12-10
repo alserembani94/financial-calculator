@@ -1,8 +1,8 @@
-// Commitments' words (#218): every string from docs/research/commitments-copy.md (#198), sections
-// 1, 2, 4, 5, 6 and 11, word for word. The module returns figures and codes only
+// Commitments' words (#218, #219): every string from docs/research/commitments-copy.md (#198),
+// sections 1, 2, 3, 4, 5, 6 and 11, word for word. The module returns figures and codes only
 // (src/commitments/index.ts); this file turns them into the lines people read. Every string is
 // whole, for translation, and checked against docs/brand.md. Later tickets add their sections
-// here (the hero #219, DSR and NDI #220, the other forms #221, interest #222, keeping it current
+// here (DSR and NDI #220, the other forms #221, interest #222, keeping it current
 // #223, CCRIS #226, learn more #227).
 
 import { formatRinggit } from "#/design-system";
@@ -11,7 +11,10 @@ import {
 	CARD_MINIMUM_FLOOR,
 	type Group,
 	type Kind,
+	type LeftAfter,
 	LINES_MAX,
+	type Part,
+	type Sen,
 } from "./index";
 
 /** The page's top (copy §2). */
@@ -147,6 +150,45 @@ export const LISTS = {
 	total: "Total a month",
 	/** A line's edit button, for screen readers: it shows the line's name. */
 	edit: (kind: Kind, name: string) => `Edit ${lineInSentence(kind, name)}`,
+} as const;
+
+/** A share in hundredths of a percent, to two decimals: 4951 is "49.51%", -1000 is "-10.00%". */
+const percent = (bp: number) => `${(bp / 100).toFixed(2)}%`;
+
+/**
+ * The hero: what's left of take-home after every commitment (copy §3), and, from the page's top,
+ * its line without a salary and the rules line (copy §2).
+ */
+export const HERO = {
+	label: "Left after commitments a month",
+	/** Under the figure. */
+	from: (takeHome: Sen, total: Sen) =>
+		`From ${formatRinggit(takeHome)} take-home, after ${formatRinggit(total)} of commitments`,
+	/** When the commitments are more than take-home, by how much. */
+	over: (over: Sen) =>
+		`Your commitments are ${formatRinggit(over)} a month more than your take-home.`,
+	/** The legend's rows, in the bar's order. */
+	parts: {
+		loans: "Loans and credit",
+		payments: "Other monthly payments",
+		left: "Left after these",
+	} satisfies Record<Part, string>,
+	/** A share as the legend shows it. */
+	percent,
+	/** A share as screen readers hear it in the legend. */
+	share: (bp: number) => `${percent(bp)} of take-home`,
+	/** The bar's text alternative: every figure. */
+	bar: ({ takeHome, amounts, shares }: LeftAfter) =>
+		`Of ${formatRinggit(takeHome)} take-home: loans and credit ${formatRinggit(amounts.loans)} (${percent(shares.loans)}), other monthly payments ${formatRinggit(amounts.payments)} (${percent(shares.payments)}), left after these ${formatRinggit(amounts.left)} (${percent(shares.left)}).`,
+	/** Which year's rules gave the take-home (copy §2). */
+	rules: (year: number) =>
+		`Take-home uses ${year} rules, from your saved salary.`,
+	/** No salary saved (copy §2). */
+	noSalary: {
+		title: "Add your salary to compare",
+		line: "Your commitments are listed with their totals. Add your salary to see what's left after them.",
+		link: "Add your salary",
+	},
 } as const;
 
 /** Saving (copy §11). */

@@ -1,4 +1,4 @@
-// Malay words for Commitments (#218): docs/research/commitments-copy.md (#198), word for word, as
+// Malay words for Commitments (#218, #219): docs/research/commitments-copy.md (#198), word for word, as
 // approved by Atif on 2026-12-11. Written from the meaning, not line by line (docs/brand.md,
 // Malay voice), with CONTEXT.md's Malay terms (komitmen, pinjaman dan kredit, bayaran bulanan
 // lain, gaji bersih). Each export is typed as its English one with every string widened
@@ -127,6 +127,33 @@ export const LISTS: Words<typeof en.LISTS> = {
 	},
 	total: "Jumlah sebulan",
 	edit: (kind, name) => `Edit ${lineInSentence(kind, name)}`,
+};
+
+/** A share in hundredths of a percent, to two decimals: 4951 is "49.51%". */
+const percent = (bp: number) => `${(bp / 100).toFixed(2)}%`;
+
+export const HERO: Words<typeof en.HERO> = {
+	label: "Baki selepas komitmen sebulan",
+	from: (takeHome, total) =>
+		`Daripada gaji bersih ${formatRinggit(takeHome)}, selepas komitmen ${formatRinggit(total)}`,
+	over: (over) =>
+		`Komitmen anda ${formatRinggit(over)} sebulan lebih daripada gaji bersih.`,
+	parts: {
+		loans: "Pinjaman dan kredit",
+		payments: "Bayaran bulanan lain",
+		left: "Baki selepas semua ini",
+	},
+	percent,
+	share: (bp) => `${percent(bp)} daripada gaji bersih`,
+	bar: ({ takeHome, amounts, shares }) =>
+		`Daripada gaji bersih ${formatRinggit(takeHome)}: pinjaman dan kredit ${formatRinggit(amounts.loans)} (${percent(shares.loans)}), bayaran bulanan lain ${formatRinggit(amounts.payments)} (${percent(shares.payments)}), baki ${formatRinggit(amounts.left)} (${percent(shares.left)}).`,
+	rules: (year) =>
+		`Gaji bersih menggunakan peraturan tahun ${year}, daripada gaji yang anda simpan.`,
+	noSalary: {
+		title: "Masukkan gaji untuk membandingkan",
+		line: "Komitmen anda disenaraikan bersama jumlahnya. Masukkan gaji untuk melihat baki selepas semuanya dibayar.",
+		link: "Masukkan gaji",
+	},
 };
 
 export const DEVICE: Words<typeof en.DEVICE> = {

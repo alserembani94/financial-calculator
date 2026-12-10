@@ -4,7 +4,20 @@ import { formatRinggit, type Sen } from "../lib/money";
 import { isMotionReduced } from "../lib/motion";
 import { tv } from "../lib/tv";
 
-const figure = tv({
+/**
+ * The characters `text-amount-hero-fit`'s 14% of the card fits: about 0.585em each in Inter with
+ * tabular figures, so 12 ("-RM 2,113.37"). A longer amount, such as what's left after commitments
+ * far above take-home ("-RM 19,995,731.60", #219), gets a smaller cap, so it still fits its line.
+ */
+const FITS_CHARACTERS = 12;
+/** The width a character takes, in em, with room to spare for the "RM" and its space. */
+const CHARACTER_EM = 0.62;
+
+/** The font size for an amount too long for the usual cap, as a share of the card's width. */
+const longFit = (characters: number) =>
+	`min(var(--text-amount-hero), ${Math.floor(1000 / (CHARACTER_EM * characters)) / 10}cqi)`;
+
+const styles = tv({
 	slots: {
 		root: "@container flex flex-col gap-1 rounded-card bg-surface-accent p-(--padding-card)",
 		label: "text-small font-medium text-content-secondary",
@@ -71,6 +84,11 @@ export interface ResultFigureProps {
 	 * @default 600
 	 */
 	announceAfterMs?: number;
+	/**
+	 * A stable name for the amount, for assistants and tests (#206): set on the amount as
+	 * `data-figure`, with the amount in whole sen as `data-sen`. Without it, neither is set.
+	 */
+	figure?: string;
 	/** Adds to the card's styles. */
 	className?: string;
 }
@@ -90,7 +108,8 @@ export interface ResultFigureProps {
  * **Default variant:** there's one. The amount is Inter with tabular figures,
  * 40px on phones and 48px from 840px, with a quiet "RM". It never wraps:
  * in a narrow card (a 320px phone, large text) it shrinks to fit, to no more
- * than 14% of the card's width.
+ * than 14% of the card's width. An amount longer than 12 characters gets a
+ * smaller share, by its length, so it fits too; then it stays 40px at most.
  *
  * **Good:**
  * ```tsx
@@ -117,9 +136,10 @@ export function ResultFigure({
 	headingLevel,
 	announceFirst = false,
 	announceAfterMs = 600,
+	figure,
 	className,
 }: ResultFigureProps) {
-	const s = figure();
+	const s = styles();
 	const text = formatRinggit(amount);
 	const rmAt = text.indexOf("RM"); // after a minus sign, when there is one
 	const digits = useRef<HTMLSpanElement>(null);
@@ -150,7 +170,17 @@ export function ResultFigure({
 			<Label id={labelId} className={s.label()}>
 				{label}
 			</Label>
-			<p data-slot="result-amount" className={s.amount()}>
+			<p
+				data-slot="result-amount"
+				data-figure={figure}
+				data-sen={figure === undefined ? undefined : amount}
+				className={s.amount()}
+				style={
+					text.length > FITS_CHARACTERS
+						? { fontSize: longFit(text.length) }
+						: undefined
+				}
+			>
 				<span ref={digits} aria-hidden="true">
 					{[...text].map((character, index) => {
 						const pos = text.length - 1 - index;
