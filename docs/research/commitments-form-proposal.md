@@ -51,9 +51,15 @@ Saving a house or car loan later offers "Add this property (or vehicle) to What 
 
 Order on the page, top to bottom on phones, list left and results right on desktop (mockups 1 and 5):
 
-### 3.1 Take-home, split three ways
+### 3.1 Hero: what's left, with take-home split three ways
 
-The same teal card as Salary's take-home, with one stacked bar and a three-line legend:
+The hero is **what's left**, not take-home (revised 2026-12-10 after the owner asked). Take-home is the answer on Salary; repeating it here makes the page look like Salary again, while "how much of my pay is left after all this?" is the question people bring to Commitments and the one figure they can't easily work out themselves. A DSR hero was ruled out because a percentage at the top reads like a score.
+
+* Label: "Left after commitments a month" / "Baki selepas komitmen sebulan".
+* Figure: **RM 2,113.37**.
+* Under it: "From RM 4,268.20 take-home, after RM 2,154.83 of commitments" / "Daripada gaji bersih RM 4,268.20, selepas komitmen RM 2,154.83".
+
+Below, in the same teal card, one stacked bar and a three-line legend:
 
 | | Monthly | Share of take-home |
 |---|---:|---:|
@@ -97,7 +103,7 @@ Malay copy is written from the meaning, not translated line by line (owner's rul
 | English | Malay |
 |---|---|
 | Your commitments | Komitmen anda |
-| Take-home a month | Gaji bersih sebulan |
+| Left after commitments a month | Baki selepas komitmen sebulan |
 | Loans and credit | Pinjaman dan kredit |
 | Other monthly payments | Bayaran bulanan lain |
 | Left after these | Baki selepas semua ini |
