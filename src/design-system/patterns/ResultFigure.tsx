@@ -1,4 +1,11 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	type ReactNode,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { QUIET_RM } from "../lib/MoneyText";
 import { formatRinggit, type Sen } from "../lib/money";
 import { isMotionReduced } from "../lib/motion";
@@ -7,16 +14,10 @@ import { tv } from "../lib/tv";
 /**
  * The characters `text-amount-hero-fit`'s 14% of the card fits: about 0.585em each in Inter with
  * tabular figures, so 12 ("-RM 2,113.37"). A longer amount, such as what's left after commitments
- * far above take-home ("-RM 19,995,731.60", #219), gets a smaller cap, so it still fits its line.
+ * far above take-home ("-RM 19,995,731.60", #219), sets `--amount-fit` to a share cut by its length
+ * (14% × 12 ÷ length), which both fit sizes use in place of 14%.
  */
 const FITS_CHARACTERS = 12;
-/** The width a character takes, in em, with room to spare for the "RM" and its space. */
-const CHARACTER_EM = 0.62;
-
-/** The font size for an amount too long for the usual cap, as a share of the card's width. */
-const longFit = (characters: number) =>
-	`min(var(--text-amount-hero), ${Math.floor(1000 / (CHARACTER_EM * characters)) / 10}cqi)`;
-
 const styles = tv({
 	slots: {
 		root: "@container flex flex-col gap-1 rounded-card bg-surface-accent p-(--padding-card)",
@@ -109,7 +110,7 @@ export interface ResultFigureProps {
  * 40px on phones and 48px from 840px, with a quiet "RM". It never wraps:
  * in a narrow card (a 320px phone, large text) it shrinks to fit, to no more
  * than 14% of the card's width. An amount longer than 12 characters gets a
- * smaller share, by its length, so it fits too; then it stays 40px at most.
+ * smaller share, by its length, so it fits too.
  *
  * **Good:**
  * ```tsx
@@ -177,7 +178,9 @@ export function ResultFigure({
 				className={s.amount()}
 				style={
 					text.length > FITS_CHARACTERS
-						? { fontSize: longFit(text.length) }
+						? ({
+								"--amount-fit": `${(14 * FITS_CHARACTERS) / text.length}cqi`,
+							} as CSSProperties)
 						: undefined
 				}
 			>

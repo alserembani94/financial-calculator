@@ -5,7 +5,7 @@
 // here (DSR and NDI #220, the other forms #221, interest #222, keeping it current
 // #223, CCRIS #226, learn more #227).
 
-import { formatRinggit } from "#/design-system";
+import { formatBasisPoints, formatRinggit } from "#/design-system";
 import {
 	AMOUNT_MAX,
 	CARD_MINIMUM_FLOOR,
@@ -152,8 +152,8 @@ export const LISTS = {
 	edit: (kind: Kind, name: string) => `Edit ${lineInSentence(kind, name)}`,
 } as const;
 
-/** A share in hundredths of a percent, to two decimals: 4951 is "49.51%", -1000 is "-10.00%". */
-const percent = (bp: number) => `${(bp / 100).toFixed(2)}%`;
+/** A share in hundredths of a percent: 4951 is "49.51%". */
+const percent = formatBasisPoints;
 
 /**
  * The hero: what's left of take-home after every commitment (copy §3), and, from the page's top,

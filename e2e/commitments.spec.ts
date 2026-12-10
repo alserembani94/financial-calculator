@@ -469,6 +469,62 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 		}
 	});
 
+for (const path of ["/commitments", "/ms/commitments"] as const)
+	test(`${path}: from laptop width, an amount over 12 characters isn't held to the phone's 40px`, async ({
+		page,
+	}) => {
+		// RM 4,268.20 take-home less RM 24,268.20: "-RM 20,000.00", 13 characters (CR219-2). The
+		// laptop size is 48px, cut only by the card's width: 14% × 12 ÷ 13 of a 368px card is 47.6px.
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await seedSalary(page);
+		await seedLines(page, [line(1, "house", 2_426_820)]);
+		await page.goto(path);
+		const figure = page.locator('[data-figure="left-after"]');
+		await expect(figure).toHaveAttribute("data-sen", "-2000000");
+		const size = await figure.evaluate((e) =>
+			Number.parseFloat(getComputedStyle(e).fontSize),
+		);
+		expect(size).toBeGreaterThan(47);
+		expect(size).toBeLessThanOrEqual(48);
+	});
+
+for (const path of ["/commitments", "/ms/commitments"] as const)
+	test(`${path}: from laptop width, a taller results column leaves the lists right under the page's top`, async ({
+		page,
+	}) => {
+		// The results column made taller than the top and the lists together, as #220's cards will
+		// make it: the extra height goes to the lists' row, not the top's (CR219-1).
+		await page.setViewportSize({ width: 1160, height: 900 });
+		await seedSalary(page);
+		await page.goto(path);
+		await page.locator('[data-figure="left-after"]').waitFor();
+		await page.evaluate(() => document.fonts.ready);
+		await page
+			.locator("main > div")
+			.nth(1)
+			.evaluate((results) => {
+				(results as HTMLElement).style.minHeight = "900px";
+			});
+		const [top, results, lists] = await page
+			.locator("main > div")
+			.evaluateAll((columns) =>
+				columns.map((column) => column.getBoundingClientRect().toJSON()),
+			);
+		const listsEnd = await page
+			.locator("main > div")
+			.nth(2)
+			.evaluate((column) =>
+				Math.max(
+					...[...column.children].map((e) => e.getBoundingClientRect().bottom),
+				),
+			);
+		const gap = await page
+			.locator("main")
+			.evaluate((main) => Number.parseFloat(getComputedStyle(main).rowGap));
+		expect(results.height).toBeGreaterThan(listsEnd - top.top);
+		expect(lists.top - top.bottom).toBeLessThanOrEqual(gap + 0.5);
+	});
+
 for (const [path, add, salary] of [
 	["/commitments", "Add your salary", "/salary"],
 	["/ms/commitments", "Masukkan gaji", "/ms/salary"],
@@ -549,19 +605,34 @@ for (const width of [314, 320, 375])
 			});
 			const inner = await hero.evaluate((e) => e.scrollWidth - e.clientWidth);
 			if (inner > 0) wide.push(`${path} the results scroll by ${inner}px`);
-			// The legend's figures sit under their names when they don't fit beside them.
-			for (const [name, figures] of await hero
+			// The legend's figures sit under their names when they don't fit beside them. Each dot stays
+			// on its name's first line (QA219-1), and the "·" ends the amount's line rather than
+			// starting the share's.
+			for (const legend of await hero
 				.getByRole("listitem")
 				.evaluateAll((items) =>
 					items.map((li) => {
-						const [, name, figures] = li.children;
-						return [
-							name.getBoundingClientRect().bottom,
-							figures.getBoundingClientRect().top,
-						];
+						const [named, figures] = li.children;
+						const [dot, name] = named.children;
+						const [amount, dotAfter] = figures.children[0].children;
+						const box = (e: Element) => e.getBoundingClientRect();
+						const nameLine = name.getClientRects()[0];
+						return {
+							name: box(name).bottom,
+							figures: box(figures).top,
+							dotBeside:
+								box(dot).right <= box(name).left &&
+								box(dot).top >= nameLine.top - 0.5 &&
+								box(dot).bottom <= nameLine.bottom + 0.5,
+							separatorWithAmount:
+								Math.abs(box(dotAfter).bottom - box(amount).bottom) < 1,
+						};
 					}),
-				))
-				expect(figures, path).toBeGreaterThanOrEqual(name - 0.5);
+				)) {
+				expect(legend.figures, path).toBeGreaterThanOrEqual(legend.name - 0.5);
+				expect(legend.dotBeside, path).toBe(true);
+				expect(legend.separatorWithAmount, path).toBe(true);
+			}
 		}
 		expect(wide).toEqual([]);
 	});

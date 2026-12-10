@@ -66,7 +66,7 @@ export {
 	type VisuallyHiddenProps,
 } from "./components/VisuallyHidden";
 export { Money } from "./lib/MoneyText";
-export { formatRinggit, type Sen } from "./lib/money";
+export { formatBasisPoints, formatRinggit, type Sen } from "./lib/money";
 export {
 	isMotionReduced,
 	type MotionPreference,

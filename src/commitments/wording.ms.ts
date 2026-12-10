@@ -4,7 +4,7 @@
 // lain, gaji bersih). Each export is typed as its English one with every string widened
 // (`Words`), so a Malay string that's missing fails `tsc`.
 
-import { formatRinggit } from "#/design-system";
+import { formatBasisPoints, formatRinggit } from "#/design-system";
 import type { Words } from "#/site/language";
 import { AMOUNT_MAX, CARD_MINIMUM_FLOOR, type Kind, LINES_MAX } from "./index";
 import type * as en from "./wording";
@@ -129,8 +129,8 @@ export const LISTS: Words<typeof en.LISTS> = {
 	edit: (kind, name) => `Edit ${lineInSentence(kind, name)}`,
 };
 
-/** A share in hundredths of a percent, to two decimals: 4951 is "49.51%". */
-const percent = (bp: number) => `${(bp / 100).toFixed(2)}%`;
+/** A share in hundredths of a percent: 4951 is "49.51%". */
+const percent = formatBasisPoints;
 
 export const HERO: Words<typeof en.HERO> = {
 	label: "Baki selepas komitmen sebulan",

@@ -136,7 +136,7 @@ export function CommitmentsScreen() {
 				current="commitments"
 				wordmark={<Wordmark href={href("/")} />}
 			/>
-			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:grid lg:max-w-6xl lg:grid-cols-5 lg:items-start lg:gap-x-8">
+			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:grid lg:max-w-6xl lg:grid-cols-5 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
 				<div className="flex flex-col gap-2 lg:col-span-3">
 					<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
 						{PAGE.heading}
@@ -144,14 +144,12 @@ export function CommitmentsScreen() {
 					<p className="text-body text-content-secondary">{PAGE.intro}</p>
 					<p className="text-small text-content-secondary">{PAGE.privacy}</p>
 				</div>
-				{/* Beside the page's top and the lists from `lg`, as tall as both rows need. */}
+				{/* Beside the page's top and the lists from `lg`, as tall as both rows need. The rows are
+				    `auto 1fr` (on <main>), so a taller results column grows the lists' row, not the top's,
+				    and the lists stay right under the top (CR219-1). */}
 				<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1">
 					{result.leftAfter && takeHome ? (
-						<Hero
-							leftAfter={result.leftAfter}
-							total={result.total}
-							year={takeHome.year}
-						/>
+						<Hero leftAfter={result.leftAfter} year={takeHome.year} />
 					) : (
 						<NoSalary />
 					)}
@@ -220,15 +218,14 @@ export function CommitmentsScreen() {
  */
 function Hero({
 	leftAfter,
-	total,
 	year,
 }: {
 	leftAfter: LeftAfter;
-	total: Sen;
 	year: TakeHome["year"];
 }) {
 	const { HERO } = useWords(COMMITMENTS_WORDS);
 	const { takeHome, amounts, shares, over } = leftAfter;
+	const total = amounts.loans + amounts.payments;
 	return (
 		<ResultFigure
 			label={HERO.label}
@@ -275,32 +272,40 @@ function Hero({
 								// When the name and the figures don't fit on one line, the figures drop under it.
 								className="flex flex-wrap items-center gap-x-2"
 							>
-								<span
-									aria-hidden="true"
-									className={`size-2.5 shrink-0 rounded-full ${FILL[part]}`}
-								/>
-								<span
-									className={`flex-auto text-content-primary ${part === "left" ? "font-semibold" : ""}`}
-								>
-									{HERO.parts[part]}
-								</span>
-								{/* The share is kept whole; the amount too, unless it's wider than the card. */}
-								<span className="ms-auto max-w-full min-w-0 text-end tabular-nums">
+								{/* The dot stays beside its name, even when the name wraps (QA219-1). */}
+								<span className="flex min-w-0 flex-auto items-center gap-x-2">
 									<span
-										className="text-content-primary"
-										data-figure={`hero-${part}`}
-										data-sen={amounts[part]}
+										aria-hidden="true"
+										className={`size-2.5 shrink-0 rounded-full ${FILL[part]}`}
+									/>
+									<span
+										className={`text-content-primary ${part === "left" ? "font-semibold" : ""}`}
 									>
-										{formatRinggit(amounts[part])}
+										{HERO.parts[part]}
+									</span>
+								</span>
+								{/* The share is kept whole; the amount too, unless it's wider than the card. The "·"
+								    is a box beside the amount's last line, so when the share drops under the amount,
+								    no line starts with it (QA219-1). */}
+								<span className="ms-auto flex max-w-full min-w-0 flex-wrap justify-end gap-x-1 tabular-nums">
+									<span className="flex min-w-0 items-end">
+										<span
+											className="min-w-0 text-end text-content-primary"
+											data-figure={`hero-${part}`}
+											data-sen={amounts[part]}
+										>
+											{formatRinggit(amounts[part])}
+										</span>
+										<span aria-hidden="true" className="shrink-0">
+											{"\u00a0·"}
+										</span>
 									</span>{" "}
 									<span
 										className="whitespace-nowrap"
 										data-figure={`hero-${part}-share`}
 										data-basis-points={shares[part]}
 									>
-										<span aria-hidden="true">
-											· {HERO.percent(shares[part])}
-										</span>
+										<span aria-hidden="true">{HERO.percent(shares[part])}</span>
 										<span className="sr-only">{HERO.share(shares[part])}</span>
 									</span>
 								</span>

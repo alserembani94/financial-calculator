@@ -111,15 +111,20 @@ describe("ResultFigure", () => {
 		);
 	});
 
-	it("keeps the usual fit for an amount of 12 characters or fewer", () => {
-		const { container } = renderInApp(
+	it("cuts the fit by length only for an amount over 12 characters", () => {
+		const { rerender, container } = renderInApp(
 			<ResultFigure label="Left a month" amount={-211337} />,
 		);
-		// "-RM 2,113.37": the usual 14% of the card, from its class. A longer amount's smaller share
-		// is a container unit this test DOM doesn't keep; e2e/commitments.spec.ts measures it.
-		expect(
-			container.querySelector('[data-slot="result-amount"]'),
-		).not.toHaveAttribute("style");
+		const amount = () =>
+			container.querySelector('[data-slot="result-amount"]') as HTMLElement;
+		// "-RM 2,113.37": the usual 14% of the card, from its class.
+		expect(amount()).not.toHaveAttribute("style");
+		// "-RM 19,995,731.60", 17 characters: 14% × 12 ÷ 17. Both fit sizes (40px, and 48px from
+		// 840px) take the smaller of their size and this; e2e/commitments.spec.ts measures it.
+		rerender(<ResultFigure label="Left a month" amount={-1999573160} />);
+		expect(amount().style.getPropertyValue("--amount-fit")).toBe(
+			`${168 / 17}cqi`,
+		);
 	});
 
 	it("takes content as its context, and shows a quiet RM", () => {
