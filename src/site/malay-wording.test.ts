@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { WHO } from "#/about/who";
 import * as aboutMs from "#/about/wording.ms";
+import { PIDM_DSR } from "#/commitments/sources";
 import * as educationEn from "#/education/wording";
 import * as educationMs from "#/education/wording.ms";
 import * as mapEn from "#/map/wording";
@@ -61,6 +62,11 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"median is the standard Malay word, with the same rate",
 	"map.WORKING.sources.publisher(dosm)":
 		"DOSM is the acronym the department uses in Malay too",
+	"commitments.DSR.marker":
+		"BNM is the bank's acronym in Malay too, with a figure: the scale's tick (copy §8)",
+	"commitments.NDI.amount(example)": "an amount, which has no language",
+	"commitments.NDI.amount(under)": "an amount, which has no language",
+	"commitments.NDI.amount(below)": "an amount, which has no language",
 	"commitments.lineName(named)":
 		"the person's own name for the line, as they typed it",
 	"commitments.LISTS.edit(named)":
@@ -81,6 +87,25 @@ const SAID_ONCE_IN_MALAY: Record<string, string> = {
 };
 
 const malayStrings = pairs.flatMap(([, , ms]) => [...ms]);
+
+/**
+ * A source's title quoted in English in a Malay string, by path, because its publisher has no
+ * Malay version, and the string says so ("(dalam bahasa Inggeris)"), each with its reason. Only
+ * the quoted title is let through; the rest of the string is still checked.
+ */
+const ENGLISH_TITLES_IN_MALAY: Record<string, { title: string; why: string }> =
+	{
+		"commitments.DSR.sources": {
+			title: PIDM_DSR.title.en,
+			why: "PIDM's DSR page has no Malay text: its Malay link serves the English page (source check row 4)",
+		},
+	};
+const withoutEnglishTitle = (path: string, text: string) => {
+	const allowed = ENGLISH_TITLES_IN_MALAY[path];
+	return allowed
+		? text.replace(`"${allowed.title}" (dalam bahasa Inggeris)`, " ")
+		: text;
+};
 
 /**
  * The pages join a doubled word with a plain hyphen and a word joiner (U+2060), so it never
@@ -241,9 +266,17 @@ describe("the Malay copy (#110, #111)", () => {
 	it("leaves no English function word in a Malay string (QA111-3)", () => {
 		expect(
 			pairs.flatMap(([, , ms]) =>
-				[...ms].filter(([, text]) => englishFunctionWords(text).length > 0),
+				[...ms].filter(
+					([path, text]) =>
+						englishFunctionWords(withoutEnglishTitle(path, text)).length > 0,
+				),
 			),
 		).toEqual([]);
+		// Each allowance is still needed, so none outlives its string.
+		for (const [path, { title }] of Object.entries(ENGLISH_TITLES_IN_MALAY))
+			expect(malayStrings.find(([at]) => at === path)?.[1], path).toContain(
+				`"${title}" (dalam bahasa Inggeris)`,
+			);
 		// An English sentence with a Malay date in it, which the exact-match checks miss.
 		expect(
 			englishFunctionWords(

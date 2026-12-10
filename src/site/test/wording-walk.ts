@@ -121,6 +121,19 @@ const SAMPLE_LINES: Line[] = [
 	{ id: 2, kind: "rent", amount: 100_000, name: "", enteredIn: "2026-12" },
 ];
 
+/** DSRs in hundredths of a percent (#220): the worked example, BNM's 60%, and above take-home. */
+const DSR_SAMPLES = {
+	example: [2706],
+	sixty: [6000],
+	over: [15_000],
+};
+/** NDIs in sen (#220): the worked example, under RM 1,000, and below zero. */
+const NDI_SAMPLES = {
+	example: [311_337],
+	under: [89_999],
+	below: [-50_000],
+};
+
 export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	// The articles' words (#166): one author, then two people and a co-author.
 	"articles.ARTICLE.byline": {
@@ -238,6 +251,14 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		over: [commitments(SAMPLE_LINES, 150_000).leftAfter],
 	},
 	"commitments.HERO.rules": { year: [LATEST_YEAR] },
+	// #220: a DSR under, at and over 60% and over 100%; an NDI over and under RM 1,000 and below zero.
+	"commitments.DSR.percent": DSR_SAMPLES,
+	"commitments.DSR.figure": DSR_SAMPLES,
+	"commitments.DSR.scale": DSR_SAMPLES,
+	"commitments.DSR.working": { example: [115_483, 426_820] },
+	"commitments.NDI.amount": NDI_SAMPLES,
+	"commitments.NDI.figure": NDI_SAMPLES,
+	"commitments.NDI.working": { example: [426_820, 115_483] },
 	"map.FIELD.label": { under55: [false], from55: [true] },
 	"map.FIELD.help": { under55: [false], from55: [true] },
 	"map.FIELD.entered": {

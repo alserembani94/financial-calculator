@@ -35,6 +35,7 @@ import {
 	PARTS,
 	type Part,
 } from "./index";
+import { DsrCard, NdiCard } from "./MeasureCards";
 import {
 	cleanName,
 	loadCommitments,
@@ -76,12 +77,12 @@ const rowId = (line: Line) => `commitment-${line.id}`;
  * their own record on this device. It needs no salary: the lists and totals work without one.
  *
  * With a saved salary, the results lead with what's left of this year's take-home after them
- * (#219); without one, a card asks for the salary. On phones it's one column: the page's top, the
- * results, then the lists. From laptop width (`lg`), the lists are on the left and the results on
- * the right (spec #205, layout variant A).
+ * (#219), then the DSR and NDI cards (#220); without one, a card asks for the salary, and there's
+ * no DSR or NDI. On phones it's one column: the page's top, the hero, the lists, then DSR and NDI.
+ * From laptop width (`lg`), the lists are on the left and the results on the right, the cards
+ * under the hero (spec #205, layout variant A).
  *
- * Seams for later tickets: the DSR and NDI cards (#220) join the results under the hero; the CCRIS
- * tags (#226) go in each row.
+ * Seams for later tickets: the CCRIS tags (#226) go in each row.
  */
 export function CommitmentsScreen() {
 	const { PAGE, DEVICE } = useWords(COMMITMENTS_WORDS);
@@ -147,12 +148,20 @@ export function CommitmentsScreen() {
 				{/* Beside the page's top and the lists from `lg`, as tall as both rows need. The rows are
 				    `auto 1fr` (on <main>), so a taller results column grows the lists' row, not the top's,
 				    and the lists stay right under the top (CR219-1). */}
-				<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1">
+				{/* On phones this column isn't a box of its own: the hero comes before the lists, and the
+				    DSR and NDI cards after them (spec #205, layout A: hero, lists, then DSR and NDI). */}
+				<div className="contents lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-6">
 					{result.leftAfter && takeHome ? (
 						<Hero leftAfter={result.leftAfter} year={takeHome.year} />
 					) : (
 						<NoSalary />
 					)}
+					{result.measures ? (
+						<div className="order-last flex flex-col gap-6 lg:order-none">
+							<DsrCard measures={result.measures} />
+							<NdiCard measures={result.measures} />
+						</div>
+					) : null}
 				</div>
 				<div className="flex flex-col gap-6 lg:col-span-3">
 					{lines.length === 0 ? (

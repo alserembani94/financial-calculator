@@ -1,11 +1,12 @@
-// Commitments' words (#218, #219): every string from docs/research/commitments-copy.md (#198),
-// sections 1, 2, 3, 4, 5, 6 and 11, word for word. The module returns figures and codes only
+// Commitments' words (#218, #219, #220): every string from docs/research/commitments-copy.md
+// (#198), sections 1, 2, 3, 4, 5, 6, 8, 9 and 11, word for word. The module returns figures and codes only
 // (src/commitments/index.ts); this file turns them into the lines people read. Every string is
 // whole, for translation, and checked against docs/brand.md. Later tickets add their sections
 // here (DSR and NDI #220, the other forms #221, interest #222, keeping it current
 // #223, CCRIS #226, learn more #227).
 
 import { formatBasisPoints, formatRinggit } from "#/design-system";
+import { formatDate } from "#/site/language";
 import {
 	AMOUNT_MAX,
 	CARD_MINIMUM_FLOOR,
@@ -16,6 +17,7 @@ import {
 	type Part,
 	type Sen,
 } from "./index";
+import { BENCHMARKS, FSR_2024_H1, PIDM_DSR } from "./sources";
 
 /** The page's top (copy §2). */
 export const PAGE = {
@@ -196,4 +198,75 @@ export const DEVICE = {
 	saved: "Saved on this device.",
 	blocked:
 		"This browser isn't saving details, so your commitments last only while this tab is open.",
+} as const;
+
+/** A benchmark's whole percent, from hundredths: 6000 is "60%". */
+const wholePercent = (bp: number) => `${bp / 100}%`;
+/** A benchmark's whole ringgit: "RM 1,000". */
+const wholeRinggit = (sen: Sen) => formatRinggit(sen, { whole: true });
+
+const { dsrHigh, ndiLow, pidmAdvisable, belanjawanku } = BENCHMARKS;
+const HIGH = wholePercent(dsrHigh.basisPoints);
+const LOW = wholeRinggit(ndiLow.sen);
+const PIDM_FROM = wholePercent(pidmAdvisable.from);
+const PIDM_TO = wholePercent(pidmAdvisable.to);
+const FSR = `${FSR_2024_H1.publisher}, ${FSR_2024_H1.title.en}, ${FSR_2024_H1.issue.en}`;
+const checked = (iso: string) => `checked ${formatDate(iso, "en")}`;
+
+/** "How this is worked out", the title over each card's working (copy §8). */
+const WORKING_TITLE = "How this is worked out";
+
+/** The debt service ratio card (copy §8). */
+export const DSR = {
+	title: "Debt service ratio (DSR)",
+	/** DSR as the card's figure shows it: "27.06%". */
+	percent,
+	/** The line under the figure. */
+	figure: (bp: number) =>
+		`${percent(bp)} of your take-home goes to loans and credit.`,
+	signal: {
+		below: `Below BNM's ${HIGH} high-DSR line`,
+		above: `Above BNM's ${HIGH} high-DSR line`,
+	},
+	/** What BNM means, under the signal, on the side it marks for care. */
+	above: `BNM's stress tests found borrowers with a DSR above ${HIGH} up to 5.5 times more likely to default in a severe downturn.`,
+	/** The scale's tick, and its shaded band. */
+	marker: `BNM ${HIGH}`,
+	band: `PIDM ${PIDM_FROM} to ${PIDM_TO}`,
+	/** The scale's text alternative: every figure on it. */
+	scale: (bp: number) =>
+		`${percent(bp)} of your take-home goes to loans and credit. BNM ${HIGH}. PIDM ${PIDM_FROM} to ${PIDM_TO}.`,
+	pidm: `PIDM, Malaysia's deposit insurer, calls a DSR of ${PIDM_FROM} to ${PIDM_TO} "advisable". It isn't a lending limit: lenders set their own.`,
+	ccris: "Lenders usually work this out from the loans in your CCRIS report.",
+	workingTitle: WORKING_TITLE,
+	working: (loans: Sen, takeHome: Sen) =>
+		`Loans and credit a month (${formatRinggit(loans)}) divided by take-home (${formatRinggit(takeHome)}). Take-home is your pay after EPF, SOCSO, EIS and PCB, as BNM and PIDM both use net income. Other monthly payments aren't counted.`,
+	sources: `Sources: ${FSR}, box "${FSR_2024_H1.box}", ${checked(FSR_2024_H1.checkedOn)}. ${PIDM_DSR.publisher}, "${PIDM_DSR.title.en}", ${checked(PIDM_DSR.checkedOn)}.`,
+	/** With no loans and credit. */
+	none: "Add a loan or card to see your DSR.",
+} as const;
+
+/** The net disposable income card (copy §9). */
+export const NDI = {
+	title: "Net disposable income (NDI)",
+	/** NDI as the card's figure shows it. */
+	amount: (ndi: Sen) => formatRinggit(ndi),
+	figure: (ndi: Sen) =>
+		`${formatRinggit(ndi)} a month left after loans and credit.`,
+	signal: {
+		clear: "Outside the group BNM's analysis flags",
+		concern: `Under ${LOW} with a DSR above ${HIGH}, the pair BNM's analysis flags`,
+		/** NDI under RM 1,000 with a DSR that isn't above 60%: no concern (#195). */
+		neutral: `BNM's analysis looked at NDI under ${LOW} together with a DSR above ${HIGH}.`,
+	},
+	/** What BNM means, under the signal, on the concern side. */
+	concern:
+		"In BNM's analysis, loans held by borrowers with both were more likely to fall into arrears or need repayment help within 12 months.",
+	workingTitle: WORKING_TITLE,
+	working: (takeHome: Sen, loans: Sen) =>
+		`Take-home (${formatRinggit(takeHome)}) minus loans and credit a month (${formatRinggit(loans)}). It's Bank Negara Malaysia's measure, so other monthly payments such as rent aren't taken off. That's what "Left after commitments" does.`,
+	belanjawanku: `BNM also notes that ${LOW} is well below what EPF's Belanjawanku (${belanjawanku.year}) guides a single person in a major city to spend: ${wholeRinggit(belanjawanku.low)} to ${wholeRinggit(belanjawanku.high)} a month.`,
+	lenders:
+		"Lenders set their own minimum NDI. That's their practice, not a benchmark.",
+	source: `Source: ${FSR}, ${checked(FSR_2024_H1.checkedOn)}.`,
 } as const;

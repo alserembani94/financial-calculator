@@ -7,6 +7,14 @@ export interface MeasureCardProps {
 	title: string;
 	/** The figure, formatted: "26.9%" or "RM 24,500.00". */
 	value: string;
+	/**
+	 * Data attributes on the figure, so tests and the figures map (#206) can read it unformatted:
+	 * `{ "data-figure": "dsr", "data-basis-points": 2706 }`.
+	 */
+	valueData?: { "data-figure": string } & (
+		| { "data-sen": number }
+		| { "data-basis-points": number }
+	);
 	/** One line saying what the figure is made of: "RM 1,150.00 of commitments a month, out of RM 4,268.20 take-home". */
 	context?: string;
 	/** The measure's signal: its tone and label. */
@@ -56,6 +64,7 @@ export interface MeasureCardProps {
 export function MeasureCard({
 	title,
 	value,
+	valueData,
 	context,
 	signal,
 	scale,
@@ -71,7 +80,10 @@ export function MeasureCard({
 				<Heading className="text-small font-semibold text-content-secondary">
 					{title}
 				</Heading>
-				<p className="text-measure-fit tabular-nums text-content-primary">
+				<p
+					{...valueData}
+					className="text-measure-fit tabular-nums text-content-primary"
+				>
 					{value}
 				</p>
 				{context ? (

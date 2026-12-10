@@ -70,7 +70,7 @@ const PAYMENTS = "Other monthly payments";
 /** A node's text as it reads, each part apart from the next. */
 const read = (node: Element) => {
 	const copy = node.cloneNode(true) as Element;
-	for (const part of copy.querySelectorAll("span, p, div, button"))
+	for (const part of copy.querySelectorAll("span, p, div, button, h2, h3"))
 		part.append(" ");
 	return norm(copy.textContent ?? "");
 };
@@ -916,5 +916,177 @@ describe("Commitments: editing", () => {
 		expect(
 			within(form).getByRole("group", { name: "Remove rent?" }),
 		).toBeInTheDocument();
+	});
+});
+
+// #220: BNM's two measures under the hero, each with its own signal (copy §8 and §9).
+describe("Commitments: DSR and NDI (#220)", () => {
+	const DSR = "Debt service ratio (DSR)";
+	const NDI = "Net disposable income (NDI)";
+	const card = (name: string) => screen.getByRole("region", { name });
+	const figureIn = (name: string, figure: string) =>
+		card(name).querySelector(`[data-figure="${figure}"]`);
+	const DSR_WORKING =
+		"Take-home is your pay after EPF, SOCSO, EIS and PCB, as BNM and PIDM both use net income. Other monthly payments aren't counted.";
+	const SOURCES =
+		'Sources: BNM, Financial Stability Review, first half 2024, box "Looking Beyond DSR", checked 10 December 2026. PIDM, "What is debt service ratio?", checked 10 December 2026.';
+
+	it("show the worked example: DSR below BNM's 60% line, NDI outside the group BNM's analysis flags", async () => {
+		savedSalary();
+		savedLines(EXAMPLE);
+		const { container } = await visit();
+		const dsr = card(DSR);
+		expect(
+			within(dsr).getByRole("heading", { level: 2, name: DSR }),
+		).toBeInTheDocument();
+		expect(figureIn(DSR, "dsr")?.textContent).toBe("27.06%");
+		expect(figureIn(DSR, "dsr")).toHaveAttribute("data-basis-points", "2706");
+		for (const text of [
+			"27.06% of your take-home goes to loans and credit.",
+			"Below BNM's 60% high-DSR line",
+			"PIDM, Malaysia's deposit insurer, calls a DSR of 30% to 40% \"advisable\". It isn't a lending limit: lenders set their own.",
+			"Lenders usually work this out from the loans in your CCRIS report.",
+			`Loans and credit a month (RM 1,154.83) divided by take-home (RM 4,268.20). ${DSR_WORKING}`,
+			SOURCES,
+		])
+			expect(read(dsr)).toContain(text);
+		expect(
+			within(dsr).getByRole("heading", {
+				level: 3,
+				name: "How this is worked out",
+			}),
+		).toBeInTheDocument();
+		// The scale: one image, its text alternative giving every figure on it.
+		expect(
+			within(dsr).getByRole("img", {
+				name: "27.06% of your take-home goes to loans and credit. BNM 60%. PIDM 30% to 40%.",
+			}),
+		).toBeInTheDocument();
+		expect(within(dsr).queryByText(/stress tests/)).toBeNull();
+
+		const ndi = card(NDI);
+		expect(
+			within(ndi).getByRole("heading", { level: 2, name: NDI }),
+		).toBeInTheDocument();
+		expect(norm(figureIn(NDI, "ndi")?.textContent ?? "")).toBe("RM 3,113.37");
+		expect(figureIn(NDI, "ndi")).toHaveAttribute("data-sen", "311337");
+		expect(read(ndi)).toContain(
+			[
+				"RM 3,113.37 a month left after loans and credit.",
+				"Outside the group BNM's analysis flags",
+				"How this is worked out",
+				"Take-home (RM 4,268.20) minus loans and credit a month (RM 1,154.83). It's Bank Negara Malaysia's measure, so other monthly payments such as rent aren't taken off. That's what \"Left after commitments\" does.",
+				"BNM also notes that RM 1,000 is well below what EPF's Belanjawanku (2023) guides a single person in a major city to spend: RM 1,840 to RM 2,440 a month.",
+				"Lenders set their own minimum NDI. That's their practice, not a benchmark.",
+				"Source: BNM, Financial Stability Review, first half 2024, checked 10 December 2026.",
+			].join(" "),
+		);
+		expect(
+			within(ndi).queryByText(/more likely to fall into arrears/),
+		).toBeNull();
+		// After the hero, DSR then NDI.
+		expect(
+			hero().compareDocumentPosition(dsr) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+		expect(
+			dsr.compareDocumentPosition(ndi) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("above 60% with NDI under RM 1,000: DSR's concern side with BNM's finding, and NDI's pair", async () => {
+		// RM 1,700.00 gives RM 1,489.10 take-home; RM 1,500.00 of loans is 100.73%, NDI -RM 10.90.
+		savedSalary({ salary: 170_000 });
+		savedLines([
+			{ kind: "house", amount: 150_000 },
+			{ kind: "rent", amount: 50_000 },
+		]);
+		const { container } = await visit();
+		const dsr = card(DSR);
+		expect(figureIn(DSR, "dsr")).toHaveAttribute("data-basis-points", "10073");
+		expect(read(dsr)).toContain(
+			"100.73% of your take-home goes to loans and credit. Above BNM's 60% high-DSR line",
+		);
+		expect(
+			within(dsr).getByText(
+				"BNM's stress tests found borrowers with a DSR above 60% up to 5.5 times more likely to default in a severe downturn.",
+			),
+		).toBeInTheDocument();
+		expect(
+			within(dsr).getByRole("img", {
+				name: "100.73% of your take-home goes to loans and credit. BNM 60%. PIDM 30% to 40%.",
+			}),
+		).toBeInTheDocument();
+		const ndi = card(NDI);
+		expect(figureIn(NDI, "ndi")).toHaveAttribute("data-sen", "-1090");
+		expect(read(ndi)).toContain(
+			"-RM 10.90 a month left after loans and credit. Under RM 1,000 with a DSR above 60%, the pair BNM's analysis flags In BNM's analysis, loans held by borrowers with both were more likely to fall into arrears or need repayment help within 12 months.",
+		);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("NDI under RM 1,000 with a DSR not above 60%: the neutral line, and no concern", async () => {
+		// RM 600.00 of loans on RM 1,489.10 is 40.29%; NDI RM 889.10.
+		savedSalary({ salary: 170_000 });
+		savedLines([{ kind: "personal", amount: 60_000 }]);
+		await visit();
+		expect(read(card(DSR))).toContain("Below BNM's 60% high-DSR line");
+		const ndi = card(NDI);
+		expect(figureIn(NDI, "ndi")).toHaveAttribute("data-sen", "88910");
+		expect(read(ndi)).toContain(
+			"RM 889.10 a month left after loans and credit. BNM's analysis looked at NDI under RM 1,000 together with a DSR above 60%.",
+		);
+		expect(within(ndi).queryByText(/the pair BNM's analysis flags/)).toBeNull();
+		expect(
+			within(ndi).queryByText(/more likely to fall into arrears/),
+		).toBeNull();
+	});
+
+	it("with no loans and credit: the DSR card asks for one, and there's no NDI card", async () => {
+		savedSalary();
+		savedLines([{ kind: "rent", amount: 90_000 }]);
+		const { container } = await visit();
+		const dsr = card(DSR);
+		expect(
+			within(dsr).getByRole("heading", { level: 2, name: DSR }),
+		).toBeInTheDocument();
+		expect(read(dsr)).toBe(`${DSR} Add a loan or card to see your DSR.`);
+		expect(screen.queryByRole("region", { name: NDI })).toBeNull();
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("follow the list: a first loan brings both cards, and removing it takes them back", async () => {
+		savedSalary();
+		await visit();
+		const user = userEvent.setup();
+		expect(read(card(DSR))).toContain("Add a loan or card to see your DSR.");
+		await add(user, "Car or motorbike loan", "2600");
+		// RM 2,600.00 of RM 4,268.20 is 60.92%; NDI RM 1,668.20.
+		expect(figureIn(DSR, "dsr")).toHaveAttribute("data-basis-points", "6092");
+		expect(read(card(DSR))).toContain("Above BNM's 60% high-DSR line");
+		expect(figureIn(NDI, "ndi")).toHaveAttribute("data-sen", "166820");
+		expect(read(card(NDI))).toContain("Outside the group BNM's analysis flags");
+		await user.click(
+			screen.getByRole("button", { name: "Edit car or motorbike loan" }),
+		);
+		await user.click(
+			within(sheet()).getByRole("button", { name: "Remove this commitment" }),
+		);
+		await user.click(
+			within(within(sheet()).getByRole("group")).getByRole("button", {
+				name: "Remove",
+			}),
+		);
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(read(card(DSR))).toContain("Add a loan or card to see your DSR.");
+		expect(screen.queryByRole("region", { name: NDI })).toBeNull();
+	});
+
+	it("aren't shown without a salary: the card asking for one stands in for every result", async () => {
+		savedLines(EXAMPLE);
+		await visit();
+		expect(screen.queryByRole("region", { name: DSR })).toBeNull();
+		expect(screen.queryByRole("region", { name: NDI })).toBeNull();
+		expect(screen.queryByText(/DSR above 60%/)).toBeNull();
 	});
 });

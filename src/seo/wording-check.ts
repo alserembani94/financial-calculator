@@ -130,6 +130,21 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// (CONTEXT.md, Commitment).
 	/\bTidak pasti apa yang anda berhutang\b/giu,
 	/\bPerbelanjaan harian\b/giu,
+	// The DSR and NDI cards (#220, the approved copy, copy §8 and §9). BNM's own Malay term for NDI
+	// in the FSR box (brand.md, checked on bnm.gov.my): the measure, never "Left after commitments".
+	/\bpendapatan boleh guna bersih\b/giu,
+	// The net income BNM and PIDM both use, named as theirs to say why take-home is the basis:
+	// Petawang's own figure is still "gaji bersih".
+	/\bBNM dan PIDM menggunakan pendapatan bersih\b/gu,
+	// BNM's stress test's "more likely to default": a lending term for a group of borrowers in
+	// BNM's finding, never a word for the person or the concern side (CONTEXT.md).
+	/\bberkemungkinan gagal membayar\b/giu,
+	// BNM's stress test's "severe downturn": the economy's, never a word about the person or a
+	// signal (brand.md's signal "don't").
+	/\bkemelesetan yang teruk\b/giu,
+	// What EPF's Belanjawanku guides a person to spend, as BNM quotes it: the guide's figure, never
+	// one of the person's commitments.
+	/\bperbelanjaan yang digariskan oleh Belanjawanku KWSP\b/gu,
 ];
 
 /** Other forms of an avoided word that its endings don't reach: me-, di- and pe- forms. */

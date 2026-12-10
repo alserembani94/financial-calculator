@@ -2,13 +2,14 @@
 // and what each line counts a month, with each group's total. Pure: it returns figures and codes
 // only, and the screen supplies every word. Money is whole sen throughout.
 //
-// #218 covers the simple lines: one required amount each, and #219 what's left of take-home after
-// them, with each part's share. Later tickets add to this module, not beside it: DSR and NDI with
-// their signals (#220), BNPL every two weeks and yearly insurance (#221), the flat-rate conversion
+// #218 covers the simple lines: one required amount each, #219 what's left of take-home after
+// them, with each part's share, and #220 DSR and NDI with their signals, against the benchmarks in
+// ./sources. Later tickets add to this module, not beside it: BNPL every two weeks and yearly insurance (#221), the flat-rate conversion
 // (#222), and counting down by the calendar (#223).
 
 // Relative, not `#/breakdown`: the calculation tests (tests/) import this module directly.
 import type { Sen } from "../breakdown";
+import { BENCHMARKS } from "./sources";
 
 export type { Sen };
 
@@ -170,6 +171,8 @@ export interface Commitments {
 	total: Sen;
 	/** What's left of take-home after them, and the shares; null with no take-home (no salary). */
 	leftAfter: LeftAfter | null;
+	/** DSR and NDI with their signals (#220); null with no take-home, or one not above zero. */
+	measures: Measures | null;
 }
 
 /**
@@ -203,6 +206,7 @@ export function commitments(
 		totals,
 		total,
 		leftAfter: takeHome === null ? null : leftAfter(totals, takeHome),
+		measures: takeHome === null ? null : measures(totals.loans, takeHome),
 	};
 }
 
@@ -217,6 +221,65 @@ function leftAfter(totals: Record<Group, Sen>, takeHome: Sen): LeftAfter {
 			loans: basisPoints(amounts.loans, takeHome),
 			payments: basisPoints(amounts.payments, takeHome),
 			left: basisPoints(amounts.left, takeHome),
+		},
+	};
+}
+
+/**
+ * Which side of BNM's 60% high-DSR line a DSR is on (spec #205, copy §8). "above" is the side BNM
+ * marks for care.
+ */
+export type DsrSide = "above" | "below";
+
+/**
+ * Where NDI sits (#195, copy §9): `concern` when it's under RM 1,000 and DSR is above 60%, the
+ * pair BNM's analysis flags; `neutral` when only NDI is under RM 1,000, which BNM didn't look at
+ * alone; `clear` otherwise, outside the group BNM's analysis flags.
+ */
+export type NdiSide = "concern" | "neutral" | "clear";
+
+/**
+ * BNM's two measures (CONTEXT.md), both on take-home, the net income BNM and PIDM use (#195). Only
+ * loans and credit count; other monthly payments don't.
+ */
+export interface Measures {
+	/** Loans and credit a month. */
+	loans: Sen;
+	/** Take-home a month, above zero. */
+	takeHome: Sen;
+	/**
+	 * DSR, loans and credit ÷ take-home, in hundredths of a percent (2706 is 27.06%), halves away
+	 * from zero, as the hero's shares are; and its side. Null with no loans and credit: there's no
+	 * DSR to show (copy §8, "Add a loan or card to see your DSR").
+	 */
+	dsr: { basisPoints: number; side: DsrSide } | null;
+	/** NDI, take-home less loans and credit, below zero when they're more; and its side. Null with no loans and credit, as DSR. */
+	ndi: { sen: Sen; side: NdiSide } | null;
+}
+
+/**
+ * DSR and NDI, and each one's signal (spec #205), from loans and credit and take-home a month.
+ * Null when take-home isn't above zero: there's nothing to divide by, and a saved salary always
+ * gives more.
+ *
+ * DSR's side is read from the DSR as shown, to the hundredth of a percent: one that rounds to
+ * 60.00% is not above 60%, so the signal never contradicts the figure beside it. NDI's RM 1,000 is
+ * to the sen: RM 1,000.00 exactly isn't under it.
+ */
+export function measures(loans: Sen, takeHome: Sen): Measures | null {
+	if (takeHome <= 0) return null;
+	if (loans <= 0) return { loans, takeHome, dsr: null, ndi: null };
+	const dsr = basisPoints(loans, takeHome);
+	const above = dsr > BENCHMARKS.dsrHigh.basisPoints;
+	const ndi = takeHome - loans;
+	const under = ndi < BENCHMARKS.ndiLow.sen;
+	return {
+		loans,
+		takeHome,
+		dsr: { basisPoints: dsr, side: above ? "above" : "below" },
+		ndi: {
+			sen: ndi,
+			side: under ? (above ? "concern" : "neutral") : "clear",
 		},
 	};
 }

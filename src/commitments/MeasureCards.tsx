@@ -1,0 +1,165 @@
+// DSR and NDI cards (#220, copy §8 and §9): BNM's two measures, each with its own signal against
+// a named public benchmark, its working and its sources. Commitments shows them under its hero;
+// Your map (#228) shows the same cards from the same `Measures`, so each takes its heading level
+// and nothing from the page around it.
+
+import { type ReactNode, useId } from "react";
+import {
+	BenchmarkScale,
+	Card,
+	MeasureCard,
+	type SignalTone,
+} from "#/design-system";
+import { useWords } from "#/site/page-language";
+import type { DsrSide, Measures, NdiSide } from "./index";
+import { BENCHMARKS } from "./sources";
+import { COMMITMENTS_WORDS } from "./words";
+
+/** The signal's tone on each side: BNM marks above 60% for care (CONTEXT.md, "Concern side"). */
+const DSR_TONE: Record<DsrSide, SignalTone> = {
+	above: "concern",
+	below: "clear",
+};
+/** NDI's neutral line has no side: BNM didn't look at NDI under RM 1,000 alone (#195). */
+const NDI_TONE: Record<NdiSide, SignalTone> = {
+	concern: "concern",
+	neutral: "none",
+	clear: "clear",
+};
+
+/** The scale runs from 0% to 100%: a DSR above it sits at the end, and its text gives the figure. */
+const SCALE_MAX = 10_000;
+
+interface CardProps {
+	measures: Measures;
+	/** The card title's level, to fit the page outline. @default 2 */
+	headingLevel?: 2 | 3;
+}
+
+/** A card's working: "How this is worked out", as a heading one level under the card's. */
+function Working({
+	level,
+	title,
+	children,
+}: {
+	level: 2 | 3;
+	title: string;
+	children: ReactNode;
+}) {
+	const Heading = `h${level + 1}` as "h3" | "h4";
+	return (
+		<div className="flex flex-col gap-1 text-small text-content-secondary">
+			<Heading className="text-small font-semibold text-content-primary">
+				{title}
+			</Heading>
+			{children}
+		</div>
+	);
+}
+
+/**
+ * The debt service ratio card (copy §8): the DSR, its signal against BNM's 60% high-DSR line, a
+ * 0% to 100% scale with the line marked and PIDM's 30% to 40% shaded, PIDM's "advisable" as
+ * PIDM's word, the CCRIS line, how it's worked out, and the sources. With no loans and credit, a
+ * line asking for one instead.
+ */
+export function DsrCard({ measures, headingLevel = 2 }: CardProps) {
+	const { DSR } = useWords(COMMITMENTS_WORDS);
+	const headingId = useId();
+	const { dsr, loans, takeHome } = measures;
+	if (dsr === null) {
+		const Heading = `h${headingLevel}` as const;
+		return (
+			<section aria-labelledby={headingId} data-measure="dsr">
+				<Card>
+					<Heading
+						id={headingId}
+						className="text-small font-semibold text-content-secondary"
+					>
+						{DSR.title}
+					</Heading>
+					<p className="text-body">{DSR.none}</p>
+				</Card>
+			</section>
+		);
+	}
+	const { basisPoints, side } = dsr;
+	return (
+		<section aria-label={DSR.title} data-measure="dsr">
+			<MeasureCard
+				title={DSR.title}
+				headingLevel={headingLevel}
+				value={DSR.percent(basisPoints)}
+				valueData={{ "data-figure": "dsr", "data-basis-points": basisPoints }}
+				context={DSR.figure(basisPoints)}
+				signal={{ tone: DSR_TONE[side], label: DSR.signal[side] }}
+				scale={
+					<BenchmarkScale
+						min={0}
+						max={SCALE_MAX}
+						value={basisPoints}
+						benchmark={BENCHMARKS.dsrHigh.basisPoints}
+						concernSide="above"
+						valueLabel={DSR.percent(basisPoints)}
+						benchmarkLabel={DSR.marker}
+						band={{
+							from: BENCHMARKS.pidmAdvisable.from,
+							to: BENCHMARKS.pidmAdvisable.to,
+							label: DSR.band,
+						}}
+						label={DSR.scale(basisPoints)}
+					/>
+				}
+				source={
+					<p className="text-small text-content-secondary">{DSR.sources}</p>
+				}
+			>
+				{side === "above" ? (
+					<p className="text-small text-content-primary">{DSR.above}</p>
+				) : null}
+				<p className="text-small text-content-secondary">{DSR.pidm}</p>
+				<p className="text-small text-content-secondary">{DSR.ccris}</p>
+				<Working level={headingLevel} title={DSR.workingTitle}>
+					<p>{DSR.working(loans, takeHome)}</p>
+				</Working>
+			</MeasureCard>
+		</section>
+	);
+}
+
+/**
+ * The net disposable income card (copy §9): NDI, its signal (the concern side only when it's under
+ * RM 1,000 with a DSR above 60%, a neutral line when only the first holds, the clear side
+ * otherwise), how it's worked out with BNM's Belanjawanku remark and the lender-practice line, and
+ * the source. With no loans and credit there's no NDI to show: the DSR card asks for one.
+ */
+export function NdiCard({ measures, headingLevel = 2 }: CardProps) {
+	const { NDI } = useWords(COMMITMENTS_WORDS);
+	const { ndi, loans, takeHome } = measures;
+	if (ndi === null) return null;
+	const { sen, side } = ndi;
+	return (
+		<section aria-label={NDI.title} data-measure="ndi">
+			<MeasureCard
+				title={NDI.title}
+				headingLevel={headingLevel}
+				value={NDI.amount(sen)}
+				valueData={{ "data-figure": "ndi", "data-sen": sen }}
+				context={NDI.figure(sen)}
+				signal={{ tone: NDI_TONE[side], label: NDI.signal[side] }}
+				source={
+					<p className="text-small text-content-secondary">{NDI.source}</p>
+				}
+			>
+				{side === "concern" ? (
+					<p className="text-small text-content-primary">{NDI.concern}</p>
+				) : null}
+				<Working level={headingLevel} title={NDI.workingTitle}>
+					<p>{NDI.working(takeHome, loans)}</p>
+					<p>{NDI.belanjawanku}</p>
+					<p>{NDI.lenders}</p>
+				</Working>
+			</MeasureCard>
+		</section>
+	);
+}

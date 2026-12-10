@@ -422,3 +422,97 @@ describe("Commitments in Malay: what's left after them (#219)", () => {
 		expect(await axe(container)).toHaveNoViolations();
 	});
 });
+
+describe("Commitments in Malay: DSR and NDI (#220)", () => {
+	const DSR = "Nisbah khidmat hutang (DSR)";
+	const NDI = "Pendapatan boleh guna bersih (NDI)";
+	const card = (name: string) => screen.getByRole("region", { name });
+
+	it("the worked example: the DSR card, its scale's text and its sources; the NDI card", async () => {
+		savedSalary();
+		savedLines([
+			{ kind: "car", amount: 70_670 },
+			{ kind: "ptptn", amount: 17_813 },
+			{ kind: "card", amount: 300_000 },
+			{ kind: "bnpl", amount: 12_000 },
+			{ kind: "rent", amount: 90_000 },
+			{ kind: "insurance", amount: 10_000 },
+		]);
+		const { container } = await visit();
+		const dsr = card(DSR);
+		expect(read(dsr)).toBe(
+			[
+				DSR,
+				"27.06%",
+				"27.06% daripada gaji bersih anda digunakan untuk pinjaman dan kredit.",
+				"Di bawah garis DSR tinggi 60% BNM",
+				"27.06% BNM 60% PIDM 30% hingga 40%",
+				'Menurut PIDM, perbadanan insurans deposit Malaysia, DSR antara 30% hingga 40% adalah "wajar" (perkataan PIDM dalam bahasa Inggeris: advisable). Ini bukan had pinjaman: setiap pemberi pinjaman menetapkan hadnya sendiri.',
+				"Pemberi pinjaman biasanya mengiranya berdasarkan pinjaman dalam laporan CCRIS anda.",
+				"Cara ia dikira",
+				"Pinjaman dan kredit sebulan (RM 1,154.83) dibahagi dengan gaji bersih (RM 4,268.20). Gaji bersih ialah gaji selepas KWSP, PERKESO, SIP dan PCB, kerana BNM dan PIDM menggunakan pendapatan bersih. Bayaran bulanan lain tidak dikira.",
+				'Sumber: BNM, Tinjauan Kestabilan Kewangan, separuh pertama 2024, rencana "Looking Beyond DSR", disemak 10 Disember 2026. PIDM, "What is debt service ratio?" (dalam bahasa Inggeris), disemak 10 Disember 2026.',
+			].join(" "),
+		);
+		expect(
+			within(dsr).getByRole("img", {
+				name: "27.06% daripada gaji bersih anda digunakan untuk pinjaman dan kredit. BNM 60%. PIDM 30% hingga 40%.",
+			}),
+		).toBeInTheDocument();
+		expect(read(card(NDI))).toBe(
+			[
+				NDI,
+				"RM 3,113.37",
+				"RM 3,113.37 sebulan berbaki selepas pinjaman dan kredit.",
+				"Di luar kumpulan yang ditandakan oleh analisis BNM",
+				"Cara ia dikira",
+				'Gaji bersih (RM 4,268.20) tolak pinjaman dan kredit sebulan (RM 1,154.83). Ini ukuran Bank Negara Malaysia, jadi bayaran bulanan lain seperti sewa tidak ditolak. Itu dikira dalam "Baki selepas komitmen".',
+				"BNM juga menyatakan bahawa RM 1,000 jauh lebih rendah daripada perbelanjaan yang digariskan oleh Belanjawanku KWSP (2023) bagi seorang bujang di bandar besar: RM 1,840 hingga RM 2,440 sebulan.",
+				"Pemberi pinjaman menetapkan NDI minimum masing-⁠masing. Itu amalan mereka, bukan penanda aras.",
+				"Sumber: BNM, Tinjauan Kestabilan Kewangan, separuh pertama 2024, disemak 10 Disember 2026.",
+			].join(" "),
+		);
+		expect(englishIn(read(container))).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("above 60% with NDI under RM 1,000: both concern sides, with what BNM found", async () => {
+		savedSalary(170_000);
+		savedLines([
+			{ kind: "house", amount: 150_000 },
+			{ kind: "rent", amount: 50_000 },
+		]);
+		const { container } = await visit();
+		expect(read(card(DSR))).toContain(
+			"Melebihi garis DSR tinggi 60% BNM 100.73% BNM 60% PIDM 30% hingga 40% Ujian tekanan BNM mendapati peminjam dengan DSR melebihi 60% sehingga 5.5 kali lebih berkemungkinan gagal membayar dalam kemelesetan yang teruk.",
+		);
+		expect(read(card(NDI))).toContain(
+			"-RM 10.90 sebulan berbaki selepas pinjaman dan kredit. Di bawah RM 1,000 dengan DSR melebihi 60%, gandingan yang ditandakan oleh analisis BNM Dalam analisis BNM, pinjaman milik peminjam yang mempunyai kedua-⁠duanya lebih berkemungkinan tertunggak atau memerlukan bantuan bayaran balik dalam tempoh 12 bulan.",
+		);
+		expect(englishIn(read(container))).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("NDI under RM 1,000 alone: the neutral line", async () => {
+		savedSalary(170_000);
+		savedLines([{ kind: "personal", amount: 60_000 }]);
+		const { container } = await visit();
+		expect(read(card(DSR))).toContain("Di bawah garis DSR tinggi 60% BNM");
+		expect(read(card(NDI))).toContain(
+			"RM 889.10 sebulan berbaki selepas pinjaman dan kredit. Analisis BNM melihat NDI di bawah RM 1,000 bersama DSR melebihi 60%.",
+		);
+		expect(englishIn(read(container))).toEqual([]);
+	});
+
+	it("no loans and credit: Tambah pinjaman atau kad untuk melihat DSR anda", async () => {
+		savedSalary();
+		savedLines([{ kind: "rent", amount: 90_000 }]);
+		const { container } = await visit();
+		expect(read(card(DSR))).toBe(
+			`${DSR} Tambah pinjaman atau kad untuk melihat DSR anda.`,
+		);
+		expect(screen.queryByRole("region", { name: NDI })).toBeNull();
+		expect(englishIn(read(container))).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+});
