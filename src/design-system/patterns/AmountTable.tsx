@@ -66,6 +66,9 @@ export interface AmountTableProps {
 	rows: AmountTableRow[];
 	/** An optional totals row, shown last on a quiet fill. */
 	total?: AmountTableRow;
+	/** Marks each amount with `data-figure="<row>-<column>"` and its whole sen,
+	 * for screens whose figures scripts may read (Salary). Off for examples. */
+	figures?: boolean;
 	/** Adds to the outer container's styles. */
 	className?: string;
 }
@@ -103,6 +106,7 @@ export function AmountTable({
 	columns,
 	rows,
 	total,
+	figures = false,
 	className,
 }: AmountTableProps) {
 	const s = table();
@@ -136,8 +140,10 @@ export function AmountTable({
 								{columns.map((column) => (
 									<td
 										key={column.id}
-										data-figure={`${row.id}-${column.id}`}
-										data-sen={row.amounts[column.id] ?? 0}
+										data-figure={figures ? `${row.id}-${column.id}` : undefined}
+										data-sen={
+											figures ? (row.amounts[column.id] ?? 0) : undefined
+										}
 										className={s.cell()}
 									>
 										<Money sen={row.amounts[column.id] ?? 0} />
@@ -159,8 +165,10 @@ export function AmountTable({
 								<div key={column.id} className={s.pair()}>
 									<dt className={s.pairLabel()}>{column.label}</dt>
 									<dd
-										data-figure={`${row.id}-${column.id}`}
-										data-sen={row.amounts[column.id] ?? 0}
+										data-figure={figures ? `${row.id}-${column.id}` : undefined}
+										data-sen={
+											figures ? (row.amounts[column.id] ?? 0) : undefined
+										}
 										className={s.pairAmount()}
 									>
 										<Money sen={row.amounts[column.id] ?? 0} />

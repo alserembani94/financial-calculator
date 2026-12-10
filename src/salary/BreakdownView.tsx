@@ -367,6 +367,7 @@ export function BreakdownView({
 						)}
 					</p>
 					<AmountTable
+						figures
 						caption={EMPLOYER_CAPTION}
 						rowHeader={BREAKDOWN.employer.scheme}
 						columns={[

@@ -115,12 +115,19 @@ describe.each(["/salary", "/ms/salary"])("Salary's fields at %s", (path) => {
 		expect(sen("eis")).toEqual([expected.eis.employee]);
 		expect(sen("pcb")).toEqual([expected.pcb.amount]);
 		expect(sen("total-deductions")).toEqual([expected.totalDeductions]);
+		expect(sen("zakat-monthly")).toEqual([expected.zakat?.monthly]);
+		expect(sen("zakat-left")).toEqual([expected.zakat?.leftAfterZakat]);
 		expect(sen("zakat-annual")).toEqual([expected.zakat?.annual]);
+		expect(sen("zakat-rebate")).toEqual([expected.zakat?.rebate]);
 		// The employer table, and its stacked form for narrow cards: both carry the figure.
-		expect(new Set(sen("epf-employer"))).toEqual(
-			new Set([expected.epf.employer]),
-		);
-		expect(new Set(sen("epf-you"))).toEqual(new Set([expected.epf.employee]));
+		for (const scheme of ["epf", "socso", "eis"] as const) {
+			expect(new Set(sen(`${scheme}-you`))).toEqual(
+				new Set([expected[scheme].employee]),
+			);
+			expect(new Set(sen(`${scheme}-employer`))).toEqual(
+				new Set([expected[scheme].employer]),
+			);
+		}
 		// Every figure's data matches the amount it shows.
 		for (const el of container.querySelectorAll("[data-figure]")) {
 			const shown = formatRinggit(Number(el.getAttribute("data-sen")));
@@ -128,6 +135,21 @@ describe.each(["/salary", "/ms/salary"])("Salary's fields at %s", (path) => {
 				shown.replace(/\s+/g, " "),
 			);
 		}
+	});
+});
+
+describe("Salary's zakat figures below nisab", () => {
+	it("say zakat a month is 0 and carry no other zakat figure", async () => {
+		const { container } = await visit(
+			"/salary#gross=2000&age=30&status=single&zakat=1",
+		);
+		const zakat = [...container.querySelectorAll('[data-figure^="zakat-"]')];
+		expect(
+			zakat.map((el) => [
+				el.getAttribute("data-figure"),
+				el.getAttribute("data-sen"),
+			]),
+		).toEqual([["zakat-monthly", "0"]]);
 	});
 });
 
@@ -147,12 +169,17 @@ describe.each(["/map", "/ms/map"])("Your map's fields at %s", (path) => {
 			["conventional", false],
 			["syariah", true],
 		]);
-		for (const key of ["low", "median", "high"]) {
+		const [low, median, high] = ["low", "median", "high"].map((key) => {
 			const figure = container.querySelector(`[data-figure="${key}"]`);
-			expect(Number(figure?.getAttribute("data-sen"))).toBeGreaterThan(
-				12000000,
+			const sen = Number(figure?.getAttribute("data-sen"));
+			expect(figure?.textContent?.replace(/\s+/g, " ")).toContain(
+				formatRinggit(sen, { whole: true }).replace(/\s+/g, " "),
 			);
-		}
+			return sen;
+		});
+		expect(low).toBeGreaterThan(12000000);
+		expect(low).toBeLessThan(median);
+		expect(median).toBeLessThan(high);
 		noDuplicateIds(container);
 	});
 });
