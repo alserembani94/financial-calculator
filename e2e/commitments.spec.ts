@@ -152,7 +152,10 @@ for (const lang of ["en", "ms"] as const) {
 		expect((await stored(page))?.lines.map((l) => l.kind)).toEqual(["rent"]);
 
 		await page.reload();
-		expect(await rowsOf(page, W.payments)).toEqual([`${W.rent} RM 900.00`]);
+		// Wait for the list, not only the load (RE218-N1).
+		await expect
+			.poll(() => rowsOf(page, W.payments))
+			.toEqual([`${W.rent} RM 900.00`]);
 		expect(offsite).toEqual([]);
 	});
 }
