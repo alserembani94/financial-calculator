@@ -114,6 +114,50 @@ test("NavMenu: focus goes into the list, arrows and typing move it, Escape retur
 	).toBeVisible();
 });
 
+test("NavMenu, wide with sections: Down and Up go through every column in reading order, and the list spans the row (#216)", async ({
+	page,
+}) => {
+	await page.goto(showcase);
+	const nav = page.getByRole("navigation", {
+		name: "Pages (wide list with sections)",
+	});
+	const trigger = nav.getByRole("button", { name: "More" });
+	await trigger.focus();
+	await recordFocus(page);
+	await page.keyboard.press("ArrowDown");
+	const menu = page.getByRole("menu", { name: "More" });
+	await expect(menu.getByRole("menuitem").first()).toBeFocused();
+	for (let i = 0; i < 9; i++) await page.keyboard.press("ArrowDown");
+	await page.keyboard.press("ArrowUp");
+	await page.keyboard.press("ArrowUp");
+	const log = await focusLog(page);
+	expect(log.slice(log.indexOf("/epf"))).toEqual([
+		"/epf",
+		"/socso",
+		"/eis",
+		"/pcb",
+		"/ccris",
+		"/loan-interest",
+		"/articles",
+		"/about",
+		"/epf",
+		"/socso",
+		"/epf",
+		"/about",
+	]);
+	await expect(
+		menu.getByRole("group", { name: "Guides: Loans and credit" }),
+	).toBeVisible();
+	// The list lines up with the row's content box, inside its 16px padding.
+	const row = await nav.locator("..").boundingBox();
+	const panel = await page.locator("[data-trigger=MenuTrigger]").boundingBox();
+	if (!row || !panel) throw new Error("not shown");
+	expect(Math.abs(panel.x - (row.x + 16))).toBeLessThanOrEqual(1);
+	expect(Math.abs(panel.width - (row.width - 32))).toBeLessThanOrEqual(1);
+	await page.keyboard.press("Escape");
+	await expect(trigger).toBeFocused();
+});
+
 // Hover (#164): only for a mouse on a fine pointer that can hover, as Playwright's desktop Chromium
 // is. Times are checked from below only (a list never opens or closes early), with a loose upper
 // bound, so a slow runner can't fail them.

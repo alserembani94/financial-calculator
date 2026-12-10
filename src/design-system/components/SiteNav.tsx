@@ -72,12 +72,12 @@ const dropdown = /* @__PURE__ */ tv({
 });
 
 /** A wide list's columns, one per section (#216); four at most. */
-const sectionColumns = {
-	1: "grid-cols-1",
-	2: "grid-cols-2",
-	3: "grid-cols-3",
-	4: "grid-cols-4",
-} as const;
+const sectionColumns = [
+	"grid-cols-1",
+	"grid-cols-2",
+	"grid-cols-3",
+	"grid-cols-4",
+] as const;
 
 const menuEntry = /* @__PURE__ */ tv({
 	base: [
@@ -268,7 +268,7 @@ export interface NavMenuProps {
 	/**
 	 * Lists the sections side by side, one column each, in a list as wide as the `SiteNav`'s
 	 * `spanRef` (the header's row) and lined up with it, rather than under the button (#216). Give
-	 * every entry a `section`; four sections at most.
+	 * every entry a `section`; four sections at most. Without sections it stays an ordinary list.
 	 * @default false
 	 */
 	wide?: boolean;
@@ -401,6 +401,8 @@ export function NavMenu({
 }: NavMenuProps) {
 	const sections = bySection(items);
 	const hasSections = items.some((entry) => entry.section !== undefined);
+	// Wide only lays out sections: without any, the list stays under its button.
+	const isWide = wide && hasSections;
 	// The pages in the order the list shows them, section by section.
 	const ordered = sections.flatMap(([, entries]) => entries);
 	const hasCurrent = items.some((entry) => entry.id === currentId);
@@ -430,7 +432,7 @@ export function NavMenu({
 		offset: number;
 	} | null>(null);
 	useLayoutEffect(() => {
-		if (!wide || !isOpen) return;
+		if (!isWide || !isOpen) return;
 		const measure = () => {
 			const row = span?.current;
 			const button = triggerRef.current;
@@ -444,7 +446,7 @@ export function NavMenu({
 		measure();
 		window.addEventListener("resize", measure);
 		return () => window.removeEventListener("resize", measure);
-	}, [wide, isOpen, span]);
+	}, [isWide, isOpen, span]);
 
 	const stopTimers = () => {
 		window.clearTimeout(openTimer.current);
@@ -565,6 +567,31 @@ export function NavMenu({
 	}, [isOpen, close]);
 
 	/**
+	 * Down and Up in a wide list move page by page in reading order, section after section, and
+	 * wrap round, as in a list under its button (QA216-1). React Aria's own keys judge the order by
+	 * where each page sits on screen, and the second column's first page sits above the first
+	 * column's last, so they'd stay in the first column.
+	 */
+	const stepInReadingOrder = (e: KeyboardEvent<HTMLDivElement>) => {
+		const manager = menuState.current?.selectionManager;
+		if (!manager || e.altKey || e.ctrlKey || e.metaKey) return;
+		e.preventDefault();
+		e.stopPropagation();
+		const at = ordered.findIndex((entry) => entry.id === manager.focusedKey);
+		const step = e.key === "ArrowDown" ? 1 : -1;
+		const next =
+			at === -1
+				? step === 1
+					? 0
+					: ordered.length - 1
+				: (at + step + ordered.length) % ordered.length;
+		const key = ordered[next]?.id;
+		if (key === undefined) return;
+		manager.setFocused(true);
+		manager.setFocusedKey(key);
+	};
+
+	/**
 	 * Tab and Shift+Tab in the open list close it and move on from its trigger, to the next stop or
 	 * the one before, as the menu button pattern has it (WAI-ARIA APG; QA121-1, RE121-1). Caught on
 	 * the way down, before React Aria's handlers, which would keep focus in the list. The list
@@ -572,6 +599,10 @@ export function NavMenu({
 	 * prevented, so the browser's Tab then moves on from there.
 	 */
 	const leaveOnTab = (e: KeyboardEvent<HTMLDivElement>) => {
+		if (isWide && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+			stepInReadingOrder(e);
+			return;
+		}
 		if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
 		e.stopPropagation();
 		stopTimers();
@@ -650,22 +681,22 @@ export function NavMenu({
 				<Popover
 					ref={popoverRef}
 					placement="bottom start"
-					crossOffset={wide ? (spanBox?.offset ?? 0) : 0}
-					style={wide && spanBox ? { width: spanBox.width } : undefined}
+					crossOffset={isWide ? (spanBox?.offset ?? 0) : 0}
+					style={isWide && spanBox ? { width: spanBox.width } : undefined}
 					isNonModal
 					UNSTABLE_portalContainer={lists ?? undefined}
 					onPointerEnter={onPointerEnter}
 					onPointerLeave={onPointerLeave}
-					className={dropdown({ wide })}
+					className={dropdown({ wide: isWide })}
 				>
-					{/* Only listens for Tab, which the list's own handlers would otherwise keep. */}
+					{/* Listens for Tab, and for Down and Up in a wide list, which the list's own handlers would otherwise keep. */}
 					<div onKeyDownCapture={leaveOnTab}>
 						<Menu
 							// Opened by the mouse, focus stays where it was.
 							autoFocus={isHoverOpen ? false : undefined}
 							className={
-								wide
-									? `grid gap-x-4 p-3 outline-none ${sectionColumns[Math.min(Math.max(sections.length, 1), 4) as 1 | 2 | 3 | 4]}`
+								isWide
+									? `grid gap-x-4 p-3 outline-none ${sectionColumns[Math.min(sections.length, sectionColumns.length) - 1]}`
 									: "flex flex-col p-2 outline-none"
 							}
 						>

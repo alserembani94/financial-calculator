@@ -6,6 +6,7 @@ import {
 	Lock,
 	MapIcon,
 	Menu,
+	Newspaper,
 	PiggyBank,
 	Receipt,
 	ShieldCheck,
@@ -1052,9 +1053,21 @@ const sectionedPages: NavMenuEntry[] = [
 		section: "Guides: Loans and credit",
 	},
 	{
-		...morePages[1],
+		id: "articles",
+		href: "/articles",
+		label: "Articles",
+		description: "Plain-language pieces on money in Malaysia",
+		icon: Newspaper,
 		section: "Petawang",
-	} as NavMenuEntry,
+	},
+	{
+		id: "about",
+		href: "/about",
+		label: "About",
+		description: "How Petawang works things out",
+		icon: Info,
+		section: "Petawang",
+	},
 ];
 
 /** A header row as the site lays it out, for a wide list to span. */
