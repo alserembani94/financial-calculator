@@ -1353,12 +1353,18 @@ describe("Remembered on this device (#89): the privacy note and Clear", () => {
 			},
 		});
 		localStorage.setItem("petawang-theme", "dark");
+		localStorage.setItem(
+			"petawang-commitments",
+			JSON.stringify({ lines: [{ id: 1, kind: "rent", amount: 80000 }] }),
+		);
 		const { container } = await visit("/map");
 		const user = userEvent.setup();
 		const focus = recordFocus();
 		try {
 			await user.click(clearButton() as HTMLElement);
 			expect(localStorage.getItem(salaryStorageKey)).toBeNull();
+			// All personal data, the commitments list with it (spec #205, PM218-1).
+			expect(localStorage.getItem("petawang-commitments")).toBeNull();
 			expect(localStorage.getItem("petawang-theme")).toBe("dark");
 			await waitFor(() =>
 				expect(document.activeElement?.textContent).toBe(

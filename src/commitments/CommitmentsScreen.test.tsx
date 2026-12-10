@@ -340,6 +340,13 @@ describe("Commitments: each kind's form (copy §5.2)", () => {
 		expect(name).toHaveAccessibleName("Name (optional)");
 		expect(name).toHaveAccessibleDescription('Only for you, such as "Myvi".');
 		expect(name).toHaveAttribute("id", "commitment-name");
+		// A public body's figure shows its source and date (CLAUDE.md): the card's 5% and RM 50.00.
+		const source = within(form).queryByText(/^Source:/);
+		if (key === "card")
+			expect(norm(source?.textContent ?? "")).toBe(
+				"Source: BNM, Credit Card and Credit Card-i policy document, 19 December 2025. The RM 50.00 comes from its worked example.",
+			);
+		else expect(source).toBeNull();
 		expect(
 			within(form).getByRole("button", { name: "Save commitment" }),
 		).toBeInTheDocument();
@@ -407,21 +414,39 @@ describe("Commitments: the lists", () => {
 		const figures = [...container.querySelectorAll("[data-figure]")].map(
 			(f) => [
 				f.closest("li")?.id ?? null,
+				f.closest("li")?.getAttribute("data-kind") ?? null,
 				f.getAttribute("data-figure"),
 				f.getAttribute("data-sen"),
 			],
 		);
 		expect(figures).toEqual([
-			["commitment-1", "monthly", "70670"],
-			["commitment-3", "monthly", "17813"],
-			["commitment-4", "monthly", "15000"],
-			[null, "loans-total", "103483"],
-			["commitment-2", "monthly", "90000"],
-			["commitment-5", "monthly", "10000"],
-			[null, "payments-total", "100000"],
+			["commitment-1", "car", "monthly", "70670"],
+			["commitment-3", "ptptn", "monthly", "17813"],
+			["commitment-4", "card", "monthly", "15000"],
+			[null, null, "loans-total", "103483"],
+			["commitment-2", "rent", "monthly", "90000"],
+			["commitment-5", "insurance", "monthly", "10000"],
+			[null, null, "payments-total", "100000"],
 		]);
 		expect(screen.getByText("Saved on this device.")).toBeInTheDocument();
 		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("keep a name of at most 40 characters, counted after leading spaces", async () => {
+		await visit();
+		const user = userEvent.setup();
+		const form = await pick(user, "Rent");
+		await user.type(within(form).getAllByRole("textbox")[0], "900");
+		const name = within(form).getByRole("textbox", { name: "Name (optional)" });
+		await user.type(
+			name,
+			"   Pinjaman Kereta Proton Saga Untuk Isteri Saya Yang Baik",
+		);
+		expect(name).toHaveValue("Pinjaman Kereta Proton Saga Untuk Isteri");
+		await user.click(within(form).getByRole("button", { name: /^Save/ }));
+		expect(stored()?.lines[0].name).toBe(
+			"Pinjaman Kereta Proton Saga Untuk Isteri",
+		);
 	});
 
 	it("are saved in their own record, and a reload keeps them", async () => {
@@ -487,7 +512,25 @@ describe("Commitments: the lists", () => {
 		const user = userEvent.setup();
 		await add(user, "Rent", "100");
 		expect(stored()?.lines).toHaveLength(20);
-		expect(screen.getByText(/^You've added 20 lines/)).toBeInTheDocument();
+		// Add, which opened the sheet, is gone: focus goes to the message in its place.
+		const message = screen.getByText(/^You've added 20 lines/);
+		expect(message).toHaveAttribute("id", "commitment-full");
+		await waitFor(() => expect(message).toHaveFocus());
+		// Editing a line in the full list gives focus back to its row's button, as before.
+		const edit = screen.getAllByRole("button", { name: "Edit rent" })[19];
+		await user.click(edit);
+		await user.click(
+			within(sheet()).getByRole("button", { name: "Save changes" }),
+		);
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await waitFor(() => expect(edit).toHaveFocus());
+		// Removing one brings Add back, and focus to it.
+		await user.click(edit);
+		await user.click(
+			within(sheet()).getByRole("button", { name: "Remove this commitment" }),
+		);
+		await user.click(within(sheet()).getByRole("button", { name: "Remove" }));
+		await waitFor(() => expect(addButton()).toHaveFocus());
 	});
 
 	it("with storage blocked, keep the list for this tab and say so", async () => {

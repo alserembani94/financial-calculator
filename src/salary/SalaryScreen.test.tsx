@@ -198,12 +198,18 @@ describe("Salary screen: on the device", () => {
 	it("clears the device and the form at once, keeping appearance and motion", async () => {
 		saved();
 		localStorage.setItem("petawang-theme", "dark");
+		localStorage.setItem(
+			"petawang-commitments",
+			JSON.stringify({ lines: [{ id: 1, kind: "rent", amount: 80000 }] }),
+		);
 		const user = userEvent.setup();
 		renderInApp(<SalaryScreen />);
 		await user.click(
 			screen.getByRole("button", { name: "Clear saved details" }),
 		);
 		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
+		// All personal data, the commitments list with it (spec #205, PM218-1).
+		expect(localStorage.getItem("petawang-commitments")).toBeNull();
 		expect(localStorage.getItem("petawang-theme")).toBe("dark");
 		expect(salaryBox()).toHaveValue("");
 		expect(takeHome()).toBeNull();

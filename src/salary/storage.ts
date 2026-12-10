@@ -11,6 +11,7 @@ import {
 	type Sen,
 } from "#/breakdown";
 import { EPF_ACCOUNTS_CHANGE_AT_AGE } from "#/breakdown/rules";
+import { clearCommitments } from "#/commitments/storage";
 import type { Savings } from "#/projection";
 
 export const salaryStorageKey = "petawang-salary";
@@ -212,8 +213,12 @@ export function saveSalaryParts(
 	return next;
 }
 
-/** Clears the Details and options only; the appearance and motion choices stay. */
+/**
+ * "Clear saved details": clears everything personal kept on this device, the Details and options
+ * and the commitments list (spec #205); the appearance and motion choices stay.
+ */
 export function clear() {
+	clearCommitments();
 	session = null;
 	try {
 		localStorage.removeItem(salaryStorageKey);

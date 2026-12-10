@@ -65,8 +65,9 @@ function lineFrom(value: unknown): Line | null {
 	};
 }
 
-/** A name as kept: trimmed, and at most `NAME_MAX` characters. */
-export const cleanName = (name: string) => name.trim().slice(0, NAME_MAX);
+/** A name as kept: trimmed, then at most `NAME_MAX` characters, with no space left at the end. */
+export const cleanName = (name: string) =>
+	name.trim().slice(0, NAME_MAX).trimEnd();
 
 /** Whether this browser lets the page keep anything. */
 function storageWorks(): boolean {

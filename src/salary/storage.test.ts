@@ -130,12 +130,15 @@ describe("what's kept on the device (§6)", () => {
 		expect(load()).toMatchObject({ kind: "saved", saved: { age: 31 } });
 	});
 
-	it("clears only its own key: appearance and motion stay", () => {
+	it("clears the personal records, Salary's and Commitments': appearance and motion stay", () => {
 		localStorage.setItem("petawang-theme", "dark");
 		localStorage.setItem("petawang-motion", "reduced");
+		localStorage.setItem("petawang-commitments", '{"lines":[]}');
 		put({ salary: 500000 });
 		clear();
 		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
+		// Spec #205: Clear saved details clears the commitments list too (PM218-1).
+		expect(localStorage.getItem("petawang-commitments")).toBeNull();
 		expect(localStorage.getItem("petawang-theme")).toBe("dark");
 		expect(localStorage.getItem("petawang-motion")).toBe("reduced");
 	});

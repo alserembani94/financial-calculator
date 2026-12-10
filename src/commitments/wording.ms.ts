@@ -14,10 +14,10 @@ export const PAGE: Words<typeof en.PAGE> = {
 	intro:
 		"Pinjaman dan bayaran bulanan lain anda, serta baki gaji bersih selepas semuanya dibayar.",
 	privacy:
-		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-⁠mana.",
+		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-\u2060mana.",
 	add: "Tambah komitmen",
 	empty:
-		"Belum ada apa-⁠apa. Tambah pinjaman, kad kredit atau bayaran yang anda buat setiap bulan.",
+		"Belum ada apa-\u2060apa. Tambah pinjaman, kad kredit atau bayaran yang anda buat setiap bulan.",
 	emptyCcris:
 		"Tidak pasti apa yang anda berhutang? Laporan CCRIS daripada Bank Negara Malaysia menyenaraikan pinjaman yang direkodkan oleh bank, dan boleh disemak secara percuma di eCCRIS.",
 	full: `Anda sudah menambah ${LINES_MAX} baris, had maksimum senarai ini. Buang satu untuk menambah yang lain.`,
@@ -102,6 +102,7 @@ export const FORM: Words<typeof en.FORM> = {
 		otherPayment:
 			"Bayaran tetap yang anda setuju untuk terus dibuat. Perbelanjaan harian seperti makanan dan minyak tidak dikira di sini.",
 	},
+	cardSource: `Sumber: BNM, dokumen dasar Kad Kredit dan Kad Kredit-i, 19 Disember 2025. ${formatRinggit(CARD_MINIMUM_FLOOR)} diambil daripada contoh pengiraannya.`,
 	name: "Nama (pilihan)",
 	nameHint: 'Untuk rujukan anda sahaja, contohnya "Myvi".',
 	saveAdd: "Simpan komitmen",

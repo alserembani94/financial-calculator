@@ -199,6 +199,13 @@ describe("Commitments in Malay (#218)", () => {
 		for (const [kind, hint] of hints) {
 			const form = await pick(user, kind);
 			expect(read(form)).toContain(hint);
+			// The card's figure shows its source and date (CLAUDE.md), the other kinds none.
+			const source = within(form).queryByText(/^Sumber:/);
+			if (kind === "Kad kredit")
+				expect(norm(source?.textContent ?? "")).toBe(
+					"Sumber: BNM, dokumen dasar Kad Kredit dan Kad Kredit-i, 19 Disember 2025. RM 50.00 diambil daripada contoh pengiraannya.",
+				);
+			else expect(source).toBeNull();
 			await user.click(within(form).getByRole("button", { name: "Batal" }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		}

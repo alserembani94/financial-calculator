@@ -94,6 +94,8 @@ describe("saved commitments", () => {
 				{ ...line({ id: 2 }), name: 42, enteredIn: "2026-13" },
 				line({ id: 3, enteredIn: "2027-01" }),
 				line({ id: 4, name: `  ${"x".repeat(50)}  ` }),
+				// Leading spaces don't count, and the cut leaves no space at the end (QA218-2).
+				line({ id: 5, name: `     ${"y".repeat(39)} zz` }),
 			],
 		});
 		expect(loadCommitments().lines).toEqual([
@@ -101,6 +103,7 @@ describe("saved commitments", () => {
 			line({ id: 2, name: "", enteredIn: "2026-12" }),
 			line({ id: 3, enteredIn: "2026-12" }),
 			line({ id: 4, name: "x".repeat(40) }),
+			line({ id: 5, name: "y".repeat(39) }),
 		]);
 	});
 

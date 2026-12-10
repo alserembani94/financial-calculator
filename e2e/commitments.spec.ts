@@ -188,6 +188,43 @@ test("the keyboard: the picker, Back, Escape, and focus back where it was", asyn
 	await expect(add).toBeFocused();
 });
 
+for (const [path, add, rent, save, full] of [
+	[
+		"/commitments",
+		"Add a commitment",
+		"Rent",
+		"Save commitment",
+		"You've added 20 lines",
+	],
+	[
+		"/ms/commitments",
+		"Tambah komitmen",
+		"Sewa",
+		"Simpan komitmen",
+		"Anda sudah menambah 20 baris",
+	],
+] as const)
+	test(`${path}: saving the 20th line moves focus to the message that takes Add's place`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await seedLines(
+			page,
+			Array.from({ length: 19 }, (_, i) => line(i + 1, "rent", 10_000)),
+		);
+		await page.goto(path);
+		const dialog = page.getByRole("dialog");
+		await page.getByRole("button", { name: add }).click();
+		await dialog.getByRole("button", { name: rent, exact: true }).click();
+		await page.keyboard.type("100");
+		await dialog.getByRole("button", { name: save }).click();
+		await expect(dialog).toHaveCount(0);
+		await expect(page.getByRole("button", { name: add })).toHaveCount(0);
+		const message = page.locator("#commitment-full");
+		await expect(message).toContainText(full);
+		await expect(message).toBeFocused();
+	});
+
 const AXE = readFileSync(
 	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
 	"utf8",

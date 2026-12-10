@@ -55,8 +55,12 @@ interface Entry {
 /** The form's fields' fixed ids (#206): one form shows at a time, so they're never repeated. */
 const AMOUNT_ID = "commitment-amount";
 const NAME_ID = "commitment-name";
-/** Add a commitment, which takes focus after a line is removed. */
+/**
+ * Add a commitment, or the message in its place once the list is full: whichever shows takes
+ * focus when the sheet closes and the button that opened it is gone.
+ */
 const ADD_ID = "commitment-add";
+const FULL_ID = "commitment-full";
 /** A line's row, by its id: unique in the list (#206). */
 const rowId = (line: Line) => `commitment-${line.id}`;
 
@@ -75,13 +79,16 @@ export function CommitmentsScreen() {
 	const [lines, setLines] = useState(stored.lines);
 	const [blocked, setBlocked] = useState(stored.blocked);
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
-	// After a line is removed, its row (which opened the sheet) is gone: focus goes to Add.
+	// When the sheet's trigger is gone as it closes (a removed line's row, or Add once the 20th
+	// line fills the list), focus goes to Add or, in its place, the message.
 	const [focusAdd, setFocusAdd] = useState(false);
 	useEffect(() => {
 		if (!focusAdd || sheet.at !== "closed") return;
 		// After the sheet has given focus back, which it does as it closes.
 		const frame = requestAnimationFrame(() => {
-			document.getElementById(ADD_ID)?.focus();
+			(
+				document.getElementById(ADD_ID) ?? document.getElementById(FULL_ID)
+			)?.focus();
 			setFocusAdd(false);
 		});
 		return () => cancelAnimationFrame(frame);
@@ -93,14 +100,15 @@ export function CommitmentsScreen() {
 	};
 	const onSave = (kind: Kind, line: Line | undefined, entry: Entry) => {
 		const edited = { ...entry, enteredIn: thisMonth() };
-		keep(
-			line
-				? lines.map((each) =>
-						each.id === line.id ? { ...each, ...edited } : each,
-					)
-				: [...lines, { id: nextId(lines), kind, ...edited }],
-		);
+		const next = line
+			? lines.map((each) =>
+					each.id === line.id ? { ...each, ...edited } : each,
+				)
+			: [...lines, { id: nextId(lines), kind, ...edited }];
+		keep(next);
 		setSheet({ at: "closed" });
+		// The line that fills the list: Add, which opened the sheet, gives way to the message.
+		if (!line && next.length >= LINES_MAX) setFocusAdd(true);
 	};
 	const onRemove = (line: Line) => {
 		keep(lines.filter(({ id }) => id !== line.id));
@@ -142,7 +150,13 @@ export function CommitmentsScreen() {
 					))
 				)}
 				{full ? (
-					<p className="text-body text-content-secondary">{PAGE.full}</p>
+					<p
+						id={FULL_ID}
+						tabIndex={-1}
+						className="text-body text-content-secondary outline-none"
+					>
+						{PAGE.full}
+					</p>
 				) : (
 					<Button
 						id={ADD_ID}
@@ -195,6 +209,7 @@ function GroupList({
 							<li
 								key={line.id}
 								id={rowId(line)}
+								data-kind={line.kind}
 								className="flex flex-wrap items-start justify-between gap-x-3 border-t border-line-neutral py-2 first:border-t-0 first:pt-0"
 							>
 								<span className="flex min-w-0 flex-col items-start">
@@ -444,26 +459,31 @@ function CommitmentForm({
 					<ArrowLeft aria-hidden="true" />
 				</Button>
 			)}
-			<MoneyField
-				id={AMOUNT_ID}
-				name={LINK_KEY[kind]}
-				label={FORM.amount[kind]}
-				description={hint}
-				defaultValue={line?.amount}
-				maxValue={AMOUNT_MAX}
-				onLiveChange={setAmount}
-				onChange={setAmount}
-				isInvalid={tried && problem !== null}
-				errorMessage={problem === null ? undefined : FORM.errors[problem]}
-				className="max-w-sm"
-			/>
+			<div className="flex flex-col gap-2">
+				<MoneyField
+					id={AMOUNT_ID}
+					name={LINK_KEY[kind]}
+					label={FORM.amount[kind]}
+					description={hint}
+					defaultValue={line?.amount}
+					maxValue={AMOUNT_MAX}
+					onLiveChange={setAmount}
+					onChange={setAmount}
+					isInvalid={tried && problem !== null}
+					errorMessage={problem === null ? undefined : FORM.errors[problem]}
+					className="max-w-sm"
+				/>
+				{kind === "card" ? (
+					<p className="text-small text-content-secondary">{FORM.cardSource}</p>
+				) : null}
+			</div>
 			<TextField
 				id={NAME_ID}
 				label={FORM.name}
 				description={FORM.nameHint}
 				value={name}
-				onChange={setName}
-				maxLength={NAME_MAX}
+				// Leading spaces don't count towards the limit, typed or pasted (QA218-2).
+				onChange={(typed) => setName(typed.trimStart().slice(0, NAME_MAX))}
 				className="max-w-sm"
 			/>
 			<div className="flex flex-wrap gap-2">
@@ -487,13 +507,8 @@ function RemoveLine({
 }) {
 	const { FORM } = useWords(COMMITMENTS_WORDS);
 	const [asking, setAsking] = useState(false);
-	// Where focus goes as the question opens and closes: Keep, or back to Remove this commitment.
-	const [moved, setMoved] = useState(false);
-	const keepId = useId();
-	const removeId = useId();
-	useEffect(() => {
-		if (moved) document.getElementById(asking ? keepId : removeId)?.focus();
-	}, [asking, moved, keepId, removeId]);
+	// Focus goes to Keep as the question opens, and back to Remove this commitment after Keep.
+	const [kept, setKept] = useState(false);
 	return (
 		<div className="border-t border-line-neutral pt-4">
 			{asking ? (
@@ -506,11 +521,11 @@ function RemoveLine({
 							{FORM.removeYes}
 						</Button>
 						<Button
-							id={keepId}
+							autoFocus
 							variant="secondary"
 							onPress={() => {
 								setAsking(false);
-								setMoved(true);
+								setKept(true);
 							}}
 						>
 							{FORM.removeKeep}
@@ -519,13 +534,10 @@ function RemoveLine({
 				</fieldset>
 			) : (
 				<Button
-					id={removeId}
+					autoFocus={kept}
 					variant="tertiary"
 					className="px-0"
-					onPress={() => {
-						setAsking(true);
-						setMoved(true);
-					}}
+					onPress={() => setAsking(true)}
 				>
 					{FORM.remove}
 				</Button>

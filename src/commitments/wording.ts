@@ -117,6 +117,8 @@ export const FORM = {
 		otherPayment:
 			"Fixed payments you've agreed to keep making. Day-to-day spending such as food and petrol isn't counted here.",
 	} satisfies Partial<Record<Kind, string>>,
+	/** Under the credit card's hint: where its 5% and RM 50.00 come from (copy §5.2). */
+	cardSource: `Source: BNM, Credit Card and Credit Card-i policy document, 19 December 2025. The ${formatRinggit(CARD_MINIMUM_FLOOR)} comes from its worked example.`,
 	name: "Name (optional)",
 	nameHint: 'Only for you, such as "Myvi".',
 	saveAdd: "Save commitment",
