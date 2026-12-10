@@ -1112,8 +1112,7 @@ for (const width of [314, 320, 375])
 				}
 				await check(kind);
 				if (kind === W.card || kind === W.other) {
-					// By keyboard: at 200% text the list can open over its own button, where a
-					// mouse's release would pick the option under it.
+					// By keyboard here; the mouse's own test is the next one (QA221-1).
 					await dialog
 						.getByRole("button", {
 							name: kind === W.card ? W.statement : W.purpose,
@@ -1132,6 +1131,76 @@ for (const width of [314, 320, 375])
 		}
 		expect(wide).toEqual([]);
 		expect(orphans).toEqual([]);
+	});
+
+// A phone's height with 200% text: the list has room for only a few months above or below its
+// button. Before QA221-1 the list ran past its popover, over the page and its own button, so a
+// click opened it on press and picked the month under the pointer on release.
+for (const [width, height] of [
+	[320, 568],
+	[375, 667],
+] as const)
+	test(`${width}px with 200% text: a mouse click opens a Select without choosing, its list stays in view and off its button, and a click picks (QA221-1)`, async ({
+		page,
+	}) => {
+		const W = FORMS_221.en;
+		await page.setViewportSize({ width, height });
+		await setTextSize(page, 200);
+		await page.goto(W.path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await page.evaluate(() => document.fonts.ready);
+		for (const [kind, name] of [
+			[W.card, W.statement],
+			[W.other, W.purpose],
+		] as const) {
+			await page.locator("#commitment-add").click();
+			const dialog = page.getByRole("dialog");
+			await dialog.getByRole("button", { name: kind, exact: true }).click();
+			await atRest(page);
+			const trigger = dialog.getByRole("button", { name });
+			await trigger.scrollIntoViewIfNeeded();
+			const before = await trigger.textContent();
+			const at = await trigger.boundingBox();
+			if (!at) throw new Error("no button");
+			// One press and release, in the middle of the button, by mouse.
+			await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+			const listbox = page.getByRole("listbox");
+			await listbox.waitFor();
+			await atRest(page);
+			await expect(trigger).toHaveText(before ?? "");
+			const panel = await listbox.evaluate((el) => {
+				const box = (el.parentElement as HTMLElement).getBoundingClientRect();
+				const list = el.getBoundingClientRect();
+				return {
+					top: box.top,
+					bottom: box.bottom,
+					listTop: list.top,
+					listBottom: list.bottom,
+					viewport: window.innerHeight,
+				};
+			});
+			const button = await trigger.boundingBox();
+			if (!button) throw new Error("no button");
+			expect(panel.top, kind).toBeGreaterThanOrEqual(0);
+			expect(panel.bottom, kind).toBeLessThanOrEqual(panel.viewport);
+			// The list is inside its panel, which scrolls it, not over the page.
+			expect(panel.listTop, kind).toBeGreaterThanOrEqual(panel.top);
+			expect(panel.listBottom, kind).toBeLessThanOrEqual(panel.bottom + 0.5);
+			// Above or below its button, never over it.
+			expect(
+				panel.bottom <= button.y + 0.5 ||
+					panel.top >= button.y + button.height - 0.5,
+				`${kind}: panel ${panel.top}–${panel.bottom}, button ${button.y}–${button.y + button.height}`,
+			).toBe(true);
+			// A mouse picks a different option: the second one, scrolled to inside the list.
+			const option = listbox.getByRole("option").nth(1);
+			const text = (await option.textContent()) ?? "";
+			await option.click();
+			await expect(listbox).toHaveCount(0);
+			await expect(trigger).toContainText(text);
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+		}
 	});
 
 for (const path of ["/commitments", "/ms/commitments"] as const)
