@@ -80,6 +80,16 @@ Each measure names its source and date. Neither is combined into a score (`docs/
 
 "Loans and credit" and "Other monthly payments" as two cards, each line showing its name, a short fact (end month, "Minimum: 5% of RM 3,000.00", "4 payments left", "RM 1,200.00 a year, counted as RM 100.00 a month") and the monthly amount, with a total per group. Tapping a line edits it.
 
+### 3.4 Editing and removing (added 2026-12-10)
+
+* **Edit:** tapping a line opens the same form with its values filled in, ending with "Save changes" / "Simpan perubahan". The type is fixed; changing it means removing the line and adding a new one, because the fields differ.
+* **Remove:** "Remove this commitment" / "Buang komitmen ini" at the bottom of the edit form, confirmed inline ("Remove Car or motorbike loan (Myvi)?" with Remove and Keep), not in a dialog or a timed undo toast, which is hard to catch with a screen reader or at 200% text.
+* **Credit card balance:** the line shows when it was last updated ("Statement balance, updated 3 Dec").
+* **Ended loans and BNPL plans:** once the end month passes, the line stays, marked "Ended Nov 2033", drops out of the totals and offers Remove. Nothing is deleted without the person doing it.
+* **Clear saved details** clears commitments too; they're saved with the Salary details.
+* **Prefilled links** never merge with the saved list; saving a link's commitments replaces the whole list (#181's rule for details).
+* The owner kept "Net disposable income" as the card's label and the bar without an NDI marker (2026-12-10).
+
 ## 4. Prefilled links
 
 The link format (#181) ignores unknown keys, so commitment keys can be added later without changing `v`. A shape that maps one-to-one onto the form, one repeated key per group, the required number first and the optional details after:
