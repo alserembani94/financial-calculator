@@ -19,10 +19,7 @@ export default defineConfig({
 	build: {
 		ssr: fileURLToPath(new URL("worker/index.ts", import.meta.url)),
 		outDir: "dist-worker",
-		emptyOutDir: true,
 		target: "es2022",
-		minify: false,
-		copyPublicDir: false,
-		rollupOptions: { output: { entryFileNames: "index.js", format: "es" } },
+		rollupOptions: { output: { entryFileNames: "index.js" } },
 	},
 });

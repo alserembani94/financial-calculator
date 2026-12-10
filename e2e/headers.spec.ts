@@ -286,21 +286,22 @@ test("wrangler.jsonc keeps the hosting choices ADR-0006 and ADR-0002 rely on", (
 		{ pattern: "finance.alserembani.com", custom_domain: true },
 	]);
 	expect(config.main).toBe("dist-worker/index.js");
-	expect(config.run_worker_first).toBeUndefined();
-	// No bindings beyond the assets (ADR-0010): nothing to store or log in.
-	for (const key of [
-		"kv_namespaces",
-		"d1_databases",
-		"r2_buckets",
-		"durable_objects",
-		"analytics_engine_datasets",
-		"services",
-		"queues",
-		"logpush",
-		"tail_consumers",
-	])
-		expect(config[key]).toBeUndefined();
-	expect(config.assets).toMatchObject({
+	// Only these keys: no binding to store or log in (KV, D1, R2, Durable Objects, Analytics
+	// Engine, rate limits, services, queues, Logpush, tail consumers; ADR-0010), and nothing else
+	// added without this test changing.
+	expect(Object.keys(config).sort()).toEqual([
+		"$schema",
+		"assets",
+		"compatibility_date",
+		"main",
+		"name",
+		"observability",
+		"preview_urls",
+		"routes",
+		"workers_dev",
+	]);
+	// No `run_worker_first`: pages and assets never run the Worker (ADR-0006, SEC-1).
+	expect(config.assets).toEqual({
 		directory: "./dist",
 		binding: "ASSETS",
 		not_found_handling: "404-page",

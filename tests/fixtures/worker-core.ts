@@ -2,6 +2,7 @@
 // the breakdown and its `?pick=` rules data, the projection), as the calculator tool will use it
 // (#238), built with the Worker's own Vite config.
 
+import { z } from "zod";
 import { breakdown, DEFAULT_OPTIONS } from "#/breakdown";
 import { readLink } from "#/prefill/link";
 import { SAVINGS_NOW_MAX } from "#/projection";
@@ -19,3 +20,7 @@ export function takeHome(hash: string): number | null {
 }
 
 export const savingsMax = SAVINGS_NOW_MAX;
+
+/** An npm package, so the build must bundle dependencies too (`noExternal`), as the tool will. */
+export const isGross = (value: unknown) =>
+	z.number().int().positive().safeParse(value).success;
