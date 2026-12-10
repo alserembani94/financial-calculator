@@ -15,7 +15,12 @@ import * as mapEn from "#/map/wording";
 import * as mapMs from "#/map/wording.ms";
 import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
-import { avoidedMalayWords, documentedMalayAvoids } from "#/seo/wording-check";
+import { cardFor, malayTwins } from "#/seo/pages";
+import {
+	avoidedMalayWords,
+	documentedMalayAvoids,
+	MALAY_ALLOWED_PHRASES,
+} from "#/seo/wording-check";
 import { MALAY_HEADINGS, MAP_LABELS, SALARY_LABELS } from "../../e2e/words";
 import {
 	englishFunctionWords,
@@ -292,6 +297,40 @@ describe("the Malay copy (#110, #111)", () => {
 		expect(malayStrings.filter(([, text]) => avoided(text).length > 0)).toEqual(
 			[],
 		);
+	});
+
+	it("needs every allowed phrase: each lets through an avoided word in a real string (CR220-1)", () => {
+		// The pages' Malay: the wording modules, the Malay twins' search and card text, and the
+		// owner's text on /about.
+		const text = (value: unknown): string[] =>
+			typeof value === "string"
+				? [value]
+				: value !== null && typeof value === "object"
+					? Object.values(value).flatMap(text)
+					: [];
+		const pages = [
+			...malayStrings.map(([, at]) => at),
+			...malayTwins().flatMap((entry) =>
+				text({ ...entry, card: cardFor(entry) }),
+			),
+			...(WHO ? [...WHO.paragraphs.ms, WHO.profile?.text.ms ?? ""] : []),
+		];
+		const unneeded = (allowed: readonly RegExp[]) =>
+			allowed.filter((phrase) => {
+				const others = allowed.filter((other) => other !== phrase);
+				return pages.every(
+					(at) =>
+						avoidedMalayWords(at, AVOIDED, others).length ===
+						avoidedMalayWords(at, AVOIDED, allowed).length,
+				);
+			});
+		expect(unneeded(MALAY_ALLOWED_PHRASES).map(String)).toEqual([]);
+		// A phrase that lets nothing through is caught.
+		expect(
+			unneeded([...MALAY_ALLOWED_PHRASES, /\bkemelesetan yang teruk\b/giu]).map(
+				String,
+			),
+		).toEqual(["/\\bkemelesetan yang teruk\\b/giu"]);
 	});
 
 	it("matches brand.md's Malay privacy line on /about word for word (#111)", () => {

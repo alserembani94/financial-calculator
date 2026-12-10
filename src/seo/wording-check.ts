@@ -100,7 +100,6 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	/\bnisbah khidmat hutang\b/giu,
 	// The person's own payslip, in Salary's notes; a breakdown is never a slip gaji.
 	/\bslip gaji (?:\d{4} )?anda\b/giu,
-	/\bslip gaji yang lebih lama\b/giu,
 	// The EPF account's name (CONTEXT.md), capitalised as a name.
 	/\bAkaun Persaraan\b/gu,
 	// "Make sure", not "pasti" with an ending.
@@ -136,12 +135,9 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// The net income BNM and PIDM both use, named as theirs to say why take-home is the basis:
 	// Petawang's own figure is still "gaji bersih".
 	/\bBNM dan PIDM menggunakan pendapatan bersih\b/gu,
-	// BNM's stress test's "more likely to default": a lending term for a group of borrowers in
-	// BNM's finding, never a word for the person or the concern side (CONTEXT.md).
-	/\bberkemungkinan gagal membayar\b/giu,
-	// BNM's stress test's "severe downturn": the economy's, never a word about the person or a
-	// signal (brand.md's signal "don't").
-	/\bkemelesetan yang teruk\b/giu,
+	// BNM's stress test's "times more likely to default": a lending term for a group of borrowers,
+	// let through only as BNM's comparison, never about the person or the concern side (CR220-2).
+	/\bkali lebih berkemungkinan gagal membayar\b/gu,
 	// What EPF's Belanjawanku guides a person to spend, as BNM quotes it: the guide's figure, never
 	// one of the person's commitments.
 	/\bperbelanjaan yang digariskan oleh Belanjawanku KWSP\b/gu,
@@ -167,8 +163,9 @@ const literally = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function avoidedMalayWords(
 	text: string,
 	avoided: readonly string[],
+	allowed: readonly RegExp[] = MALAY_ALLOWED_PHRASES,
 ): string[] {
-	const rest = MALAY_ALLOWED_PHRASES.reduce(
+	const rest = allowed.reduce(
 		(left, phrase) => left.replace(phrase, " "),
 		text,
 	);
