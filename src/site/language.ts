@@ -21,6 +21,18 @@ export function formatDate(iso: string, lang: Lang): string {
 	}).format(new Date(`${iso}T00:00:00Z`));
 }
 
+/**
+ * A YYYY-MM month written out in the page's language: "December 2026", or "Disember 2026" in
+ * Malay. Read in UTC, as `formatDate` is.
+ */
+export function formatMonth(month: string, lang: Lang): string {
+	return new Intl.DateTimeFormat(LOCALE[lang], {
+		month: "long",
+		year: "numeric",
+		timeZone: "UTC",
+	}).format(new Date(`${month}-01T00:00:00Z`));
+}
+
 /** Each language's address prefix: English pages sit at the root, Malay ones under `/ms` (#105). */
 export const PREFIX: Record<Lang, string> = { en: "", ms: "/ms" };
 

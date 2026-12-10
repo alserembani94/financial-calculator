@@ -4,7 +4,18 @@
 // hand edit, or another site's script on a shared origin. A line that fails its check is dropped
 // on its own, so one bad line doesn't cost the rest, and a field added later needs no migration.
 
-import { AMOUNT_MAX, AMOUNT_MIN, isKind, LINES_MAX, type Line } from "./index";
+import {
+	AMOUNT_MAX,
+	AMOUNT_MIN,
+	isKind,
+	isPurpose,
+	LINES_MAX,
+	type Line,
+	OFTEN_CHOICES,
+	oftenFits,
+	PAYMENTS_LEFT_MAX,
+	PAYMENTS_LEFT_MIN,
+} from "./index";
 
 export const commitmentsStorageKey = "petawang-commitments";
 
@@ -31,14 +42,31 @@ export function thisMonth(now = new Date()): string {
 	return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
-/** A saved line, if it passes every check; otherwise null. */
+/** A month as saved, "2026-11", if it's a real month and not after this one. */
+const pastMonth = (value: unknown): value is string =>
+	typeof value === "string" && MONTH.test(value) && value <= thisMonth();
+
+/**
+ * A saved line, if it passes every check; otherwise null. The details #221 added are optional,
+ * each checked on its own and kept only on the kind that has it, so a line saved before them (or
+ * from a link) reads as it was. A bad detail costs that detail only, except how often: a yearly
+ * amount read as monthly would count twelve times over, so a line with one that doesn't fit its
+ * kind is dropped.
+ */
 function lineFrom(value: unknown): Line | null {
 	if (value === null || typeof value !== "object" || Array.isArray(value))
 		return null;
-	const { id, kind, amount, name, enteredIn } = value as Record<
-		string,
-		unknown
-	>;
+	const {
+		id,
+		kind,
+		amount,
+		name,
+		enteredIn,
+		often,
+		statement,
+		paymentsLeft,
+		purpose,
+	} = value as Record<string, unknown>;
 	if (
 		typeof id !== "number" ||
 		!Number.isSafeInteger(id) ||
@@ -47,22 +75,30 @@ function lineFrom(value: unknown): Line | null {
 		typeof amount !== "number" ||
 		!Number.isSafeInteger(amount) ||
 		amount < AMOUNT_MIN ||
-		amount > AMOUNT_MAX
+		amount > AMOUNT_MAX ||
+		(often !== undefined && !oftenFits(kind, often))
 	)
 		return null;
-	return {
+	const line: Line = {
 		id,
 		kind,
 		amount,
 		// Optional: a bad name costs the name only, a bad month counts as this month.
 		name: typeof name === "string" ? cleanName(name) : "",
-		enteredIn:
-			typeof enteredIn === "string" &&
-			MONTH.test(enteredIn) &&
-			enteredIn <= thisMonth()
-				? enteredIn
-				: thisMonth(),
+		enteredIn: pastMonth(enteredIn) ? enteredIn : thisMonth(),
 	};
+	if (OFTEN_CHOICES[kind] && oftenFits(kind, often)) line.often = often;
+	if (kind === "card" && pastMonth(statement)) line.statement = statement;
+	if (
+		kind === "bnpl" &&
+		typeof paymentsLeft === "number" &&
+		Number.isSafeInteger(paymentsLeft) &&
+		paymentsLeft >= PAYMENTS_LEFT_MIN &&
+		paymentsLeft <= PAYMENTS_LEFT_MAX
+	)
+		line.paymentsLeft = paymentsLeft;
+	if (kind === "otherPayment" && isPurpose(purpose)) line.purpose = purpose;
+	return line;
 }
 
 /** A name as kept: trimmed, then at most `NAME_MAX` characters, with no space left at the end. */

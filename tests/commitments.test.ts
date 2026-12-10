@@ -7,13 +7,24 @@ import {
 	basisPoints,
 	cardMinimum,
 	commitments,
+	fortnightlyToMonthly,
 	GROUP_OF,
+	isPurpose,
 	KINDS,
 	kindsIn,
 	LINK_KEY,
 	type Line,
 	measures,
 	monthlyAmount,
+	OFTEN_CHOICES,
+	oftenFits,
+	PAYMENTS_LEFT_MAX,
+	PAYMENTS_LEFT_MIN,
+	PURPOSES,
+	paymentsLeftProblem,
+	previousMonths,
+	salaryZakatCounted,
+	yearlyToMonthly,
 } from "../src/commitments";
 import { BENCHMARKS, FSR_2024_H1 } from "../src/commitments/sources";
 
@@ -119,6 +130,7 @@ describe("the totals", () => {
 	it("are zero with no lines, and need no salary", () => {
 		expect(commitments([])).toEqual({
 			groups: { loans: [], payments: [] },
+			zakat: null,
 			totals: { loans: 0, payments: 0 },
 			total: 0,
 			leftAfter: null,
@@ -129,6 +141,189 @@ describe("the totals", () => {
 	it("leave the lines given as they are", () => {
 		const lines = Object.freeze([Object.freeze(line("house", 150_000))]);
 		expect(commitments(lines).total).toBe(150_000);
+	});
+});
+
+// #221: how often a payment is made, a card's statement month, a BNPL plan's payments left, what
+// an other payment is for, and Salary's zakat counted once.
+describe("how often a payment is made (#221)", () => {
+	const often = (
+		kind: Line["kind"],
+		amount: number,
+		every: Line["often"],
+	): Line => ({ ...line(kind, amount), often: every });
+
+	it("is asked for BNPL, monthly or every two weeks, and insurance and other payments, monthly or yearly", () => {
+		expect(OFTEN_CHOICES).toEqual({
+			bnpl: ["monthly", "fortnightly"],
+			insurance: ["monthly", "yearly"],
+			otherPayment: ["monthly", "yearly"],
+		});
+		// Monthly fits every kind; the rest only where they're offered.
+		expect(KINDS.every((kind) => oftenFits(kind, "monthly"))).toBe(true);
+		expect(oftenFits("bnpl", "fortnightly")).toBe(true);
+		expect(oftenFits("bnpl", "yearly")).toBe(false);
+		expect(oftenFits("insurance", "fortnightly")).toBe(false);
+		expect(oftenFits("rent", "yearly")).toBe(false);
+		expect(oftenFits("card", "fortnightly")).toBe(false);
+		expect(oftenFits("otherPayment", "weekly")).toBe(false);
+	});
+
+	it("turns a BNPL payment every two weeks into a month: 26 payments a year over 12", () => {
+		// RM 120.00 every two weeks is RM 3,120.00 a year, RM 260.00 a month.
+		expect(fortnightlyToMonthly(12_000)).toBe(26_000);
+		expect(monthlyAmount(often("bnpl", 12_000, "fortnightly"))).toBe(26_000);
+		// RM 100.00: RM 216.666… a month, rounded down; RM 100.01: RM 216.688…, up.
+		expect(fortnightlyToMonthly(10_000)).toBe(21_667);
+		expect(fortnightlyToMonthly(10_001)).toBe(21_669);
+		// Halves go up: 1 sen every two weeks is 26/12 = 2.1666… sen; 6 sen is exactly 13.
+		expect(fortnightlyToMonthly(1)).toBe(2);
+		expect(fortnightlyToMonthly(6)).toBe(13);
+		// 3 sen is 6.5 sen a month: up to 7.
+		expect(fortnightlyToMonthly(3)).toBe(7);
+		// The largest amount still counts to the sen.
+		expect(fortnightlyToMonthly(100_000_000)).toBe(216_666_667);
+		// Monthly is the amount entered, as is a plan saved before #221 with no frequency.
+		expect(monthlyAmount(often("bnpl", 12_000, "monthly"))).toBe(12_000);
+		expect(monthlyAmount(line("bnpl", 12_000))).toBe(12_000);
+	});
+
+	it("divides a yearly payment by 12, to the sen, halves up", () => {
+		// RM 1,200.00 a year is RM 100.00 a month.
+		expect(yearlyToMonthly(120_000)).toBe(10_000);
+		expect(monthlyAmount(often("insurance", 120_000, "yearly"))).toBe(10_000);
+		expect(monthlyAmount(often("otherPayment", 120_000, "yearly"))).toBe(
+			10_000,
+		);
+		// RM 1,000.00 a year is RM 83.333…; RM 1,000.06 is RM 83.338…, so RM 83.34.
+		expect(yearlyToMonthly(100_000)).toBe(8_333);
+		expect(yearlyToMonthly(100_006)).toBe(8_334);
+		expect(yearlyToMonthly(100_005)).toBe(8_334);
+		expect(yearlyToMonthly(100_004)).toBe(8_334);
+		expect(yearlyToMonthly(100_002)).toBe(8_334);
+		expect(yearlyToMonthly(100_001)).toBe(8_333);
+		// 6 sen a year is half a sen a month: up to 1. 5 sen is under half: 0.
+		expect(yearlyToMonthly(6)).toBe(1);
+		expect(yearlyToMonthly(5)).toBe(0);
+		expect(monthlyAmount(often("insurance", 120_000, "monthly"))).toBe(120_000);
+	});
+
+	it("counts the converted amounts in the totals and what's left", () => {
+		const result = commitments(
+			[
+				often("bnpl", 12_000, "fortnightly"),
+				often("insurance", 120_000, "yearly"),
+				often("otherPayment", 60_000, "yearly"),
+			],
+			426_820,
+		);
+		expect(result.totals).toEqual({ loans: 26_000, payments: 15_000 });
+		expect(result.leftAfter?.amounts.left).toBe(426_820 - 41_000);
+		expect(result.measures?.dsr?.basisPoints).toBe(609);
+	});
+});
+
+describe("a card's statement month (#221)", () => {
+	it("offers this month and the 11 before it, newest first, across a year's end", () => {
+		expect(previousMonths("2026-12", 12)).toEqual([
+			"2026-12",
+			"2026-11",
+			"2026-10",
+			"2026-09",
+			"2026-08",
+			"2026-07",
+			"2026-06",
+			"2026-05",
+			"2026-04",
+			"2026-03",
+			"2026-02",
+			"2026-01",
+		]);
+		expect(previousMonths("2027-02", 4)).toEqual([
+			"2027-02",
+			"2027-01",
+			"2026-12",
+			"2026-11",
+		]);
+	});
+
+	it("doesn't change what a card counts", () => {
+		const card: Line = { ...line("card", 300_000), statement: "2026-11" };
+		expect(monthlyAmount(card)).toBe(15_000);
+	});
+});
+
+describe("a BNPL plan's payments left (#221)", () => {
+	it("is a whole number from 1 to 60", () => {
+		expect([PAYMENTS_LEFT_MIN, PAYMENTS_LEFT_MAX]).toEqual([1, 60]);
+		expect(paymentsLeftProblem(1)).toBeNull();
+		expect(paymentsLeftProblem(60)).toBeNull();
+		expect(paymentsLeftProblem(0)).toBe("range");
+		expect(paymentsLeftProblem(61)).toBe("range");
+		expect(paymentsLeftProblem(2.5)).toBe("range");
+		expect(paymentsLeftProblem(null)).toBe("range");
+	});
+});
+
+describe("what an other payment is for, and Salary's zakat (#190, #221)", () => {
+	it("is one of the eight in #190's order", () => {
+		expect(PURPOSES).toEqual([
+			"zakat",
+			"childcare",
+			"family",
+			"utilities",
+			"subscriptions",
+			"roadTax",
+			"property",
+			"other",
+		]);
+		expect(isPurpose("roadTax")).toBe(true);
+		expect(isPurpose("food")).toBe(false);
+	});
+
+	it("counts Salary's zakat once, as an other monthly payment, never in DSR", () => {
+		const lines = [line("car", 70_670), line("rent", 90_000)];
+		const result = commitments(lines, 426_820, 7_500);
+		expect(result.zakat).toBe(7_500);
+		expect(result.totals).toEqual({ loans: 70_670, payments: 97_500 });
+		expect(result.total).toBe(168_170);
+		expect(result.leftAfter?.amounts.left).toBe(426_820 - 168_170);
+		// Not a line: the lines given are the lines counted.
+		expect(result.groups.payments.map(({ line }) => line.kind)).toEqual([
+			"rent",
+		]);
+		// Loans and credit only in DSR and NDI.
+		expect(result.measures?.ndi?.sen).toBe(426_820 - 70_670);
+		expect(result.measures?.dsr?.basisPoints).toBe(
+			commitments(lines, 426_820).measures?.dsr?.basisPoints,
+		);
+	});
+
+	it("counts Salary's zakat with no lines, and RM 0.00 when it's under the nisab", () => {
+		expect(commitments([], 426_820, 7_500).totals.payments).toBe(7_500);
+		expect(commitments([], 426_820, 0).zakat).toBe(0);
+	});
+
+	it("doesn't count Salary's zakat when a line is zakat paid directly: never twice", () => {
+		const direct = {
+			...line("otherPayment", 10_000),
+			purpose: "zakat" as const,
+		};
+		expect(salaryZakatCounted([direct], 7_500)).toBeNull();
+		const result = commitments([direct], 426_820, 7_500);
+		expect(result.zakat).toBeNull();
+		expect(result.totals.payments).toBe(10_000);
+		// Another purpose leaves it counted.
+		const family = {
+			...line("otherPayment", 10_000),
+			purpose: "family" as const,
+		};
+		expect(commitments([family], 426_820, 7_500).totals.payments).toBe(17_500);
+	});
+
+	it("has none with the option off", () => {
+		expect(salaryZakatCounted([], null)).toBeNull();
+		expect(commitments([line("rent", 90_000)], 426_820).zakat).toBeNull();
 	});
 });
 

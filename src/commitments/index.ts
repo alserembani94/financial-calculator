@@ -4,8 +4,10 @@
 //
 // #218 covers the simple lines: one required amount each, #219 what's left of take-home after
 // them, with each part's share, and #220 DSR and NDI with their signals, against the benchmarks in
-// ./sources. Later tickets add to this module, not beside it: BNPL every two weeks and yearly
-// insurance (#221), the flat-rate conversion (#222), and counting down by the calendar (#223).
+// ./sources, and #221 the card's statement month, BNPL every two weeks, yearly insurance and other
+// payments, what an other payment is for, and Salary's zakat as one line. Later tickets add to
+// this module, not beside it: the flat-rate conversion (#222), and counting down by the calendar
+// (#223).
 
 // Relative, not `#/breakdown`: the calculation tests (tests/) import this module directly.
 import type { Sen } from "../breakdown";
@@ -87,6 +89,66 @@ export const CARD_MINIMUM_PERCENT = 5;
 /** …or RM 50.00, whichever is higher. */
 export const CARD_MINIMUM_FLOOR: Sen = 5_000;
 
+/** How often a payment is made, for the kinds that ask (copy §5.2). */
+export type Often = "monthly" | "fortnightly" | "yearly";
+
+/**
+ * The kinds that ask how often, and their choices, the first being the default: BNPL monthly or
+ * every two weeks; insurance and other regular payments every month or every year (spec #205
+ * "Monthly amounts"). Every other kind is paid monthly.
+ */
+export const OFTEN_CHOICES: Partial<Record<Kind, readonly Often[]>> = {
+	bnpl: ["monthly", "fortnightly"],
+	insurance: ["monthly", "yearly"],
+	otherPayment: ["monthly", "yearly"],
+};
+
+/** Whether `kind` can be paid `often`: monthly for every kind, the rest only where it's offered. */
+export const oftenFits = (kind: Kind, often: unknown): often is Often =>
+	often === "monthly" ||
+	((OFTEN_CHOICES[kind] ?? []) as readonly unknown[]).includes(often);
+
+/** What an other regular payment is for (#190, copy §5.2), in the form's order. */
+export const PURPOSES = [
+	"zakat",
+	"childcare",
+	"family",
+	"utilities",
+	"subscriptions",
+	"roadTax",
+	"property",
+	"other",
+] as const;
+export type Purpose = (typeof PURPOSES)[number];
+
+export const isPurpose = (value: unknown): value is Purpose =>
+	typeof value === "string" && (PURPOSES as readonly string[]).includes(value);
+
+/** A BNPL plan's payments left: from 1 to 60 (copy §5.3). */
+export const PAYMENTS_LEFT_MIN = 1;
+export const PAYMENTS_LEFT_MAX = 60;
+
+/** Why a BNPL plan's payments left can't be saved, or null when they can (copy §5.3). */
+export const paymentsLeftProblem = (n: number | null): "range" | null =>
+	n !== null &&
+	Number.isSafeInteger(n) &&
+	n >= PAYMENTS_LEFT_MIN &&
+	n <= PAYMENTS_LEFT_MAX
+		? null
+		: "range";
+
+/**
+ * `count` months, from `month` ("2026-12") back, newest first: the statement months a card's form
+ * offers. Calendar arithmetic on the "YYYY-MM" text, so no time zone can move a month.
+ */
+export function previousMonths(month: string, count: number): string[] {
+	const [year, monthOfYear] = month.split("-").map(Number);
+	return Array.from({ length: count }, (_, back) => {
+		const index = year * 12 + (monthOfYear - 1) - back;
+		return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+	});
+}
+
 /** One commitment, as entered. */
 export interface Line {
 	/** Unique in the list, a whole number from 1: it names the line's row and fields. */
@@ -101,6 +163,17 @@ export interface Line {
 	name: string;
 	/** The month it was entered or last edited, "2026-12": #223 counts from it. */
 	enteredIn: string;
+	/**
+	 * How often `amount` is paid, for the kinds in `OFTEN_CHOICES`; none is monthly, as every
+	 * line saved before #221 is.
+	 */
+	often?: Often;
+	/** A credit card's statement month, "2026-11" (copy §5.2); none on a card saved before #221. */
+	statement?: string;
+	/** A BNPL plan's payments left, from 1 to 60; none on a plan saved before #221 or from a link. */
+	paymentsLeft?: number;
+	/** What an other regular payment is for; none when it wasn't said. */
+	purpose?: Purpose;
 }
 
 /** Why an amount can't be saved, or null when it can (copy §5.3). */
@@ -123,10 +196,37 @@ export function cardMinimum(owed: Sen): Sen {
 	return Math.min(owed, Math.max(share, CARD_MINIMUM_FLOOR));
 }
 
+/** A payment made every two weeks, a month: 26 payments a year over 12 months, halves up. */
+export const fortnightlyToMonthly = (amount: Sen): Sen =>
+	Math.floor((amount * 26 + 6) / 12);
+
+/** A payment made once a year, a month: a twelfth, to the sen, halves up. */
+export const yearlyToMonthly = (amount: Sen): Sen =>
+	Math.floor((amount + 6) / 12);
+
 /** What a line counts a month, in sen. */
-export function monthlyAmount(line: Pick<Line, "kind" | "amount">): Sen {
-	return line.kind === "card" ? cardMinimum(line.amount) : line.amount;
+export function monthlyAmount(
+	line: Pick<Line, "kind" | "amount" | "often">,
+): Sen {
+	if (line.kind === "card") return cardMinimum(line.amount);
+	if (line.often === "fortnightly") return fortnightlyToMonthly(line.amount);
+	if (line.often === "yearly") return yearlyToMonthly(line.amount);
+	return line.amount;
 }
+
+/**
+ * Salary's zakat as Commitments counts it (#190): the monthly zakat from the saved Salary
+ * breakdown, when its zakat option is on, as one line under other monthly payments; never stored
+ * as a commitment. Null when there's none to show, or when a line already says it's zakat paid
+ * directly: zakat is counted once, and the person's own line is the one kept.
+ */
+export const salaryZakatCounted = (
+	lines: readonly Pick<Line, "purpose">[],
+	salaryZakat: Sen | null,
+): Sen | null =>
+	salaryZakat === null || lines.some(({ purpose }) => purpose === "zakat")
+		? null
+		: salaryZakat;
 
 /** A line with what it counts a month. */
 export interface Counted {
@@ -165,7 +265,12 @@ export interface LeftAfter {
 export interface Commitments {
 	/** Each group's lines, in the order they were added, with what each counts a month. */
 	groups: Record<Group, Counted[]>;
-	/** Each group's total a month. */
+	/**
+	 * Salary's zakat a month, shown and counted as one line under other monthly payments, from
+	 * `salaryZakatCounted`; null when there's none.
+	 */
+	zakat: Sen | null;
+	/** Each group's total a month; other monthly payments' includes Salary's zakat. */
 	totals: Record<Group, Sen>;
 	/** Both groups together, a month. */
 	total: Sen;
@@ -188,21 +293,28 @@ export function basisPoints(part: Sen, whole: Sen): number {
 
 /**
  * Each line's monthly amount, the lines in their groups, each group's total, and, given a
- * take-home a month, what's left after them with each part's share (#219).
+ * take-home a month, what's left after them with each part's share (#219). Given Salary's zakat a
+ * month (#221), it's counted once with other monthly payments, unless a line is already zakat.
  */
 export function commitments(
 	lines: readonly Line[],
 	takeHome: Sen | null = null,
+	salaryZakat: Sen | null = null,
 ): Commitments {
 	const groups: Record<Group, Counted[]> = { loans: [], payments: [] };
 	for (const line of lines)
 		groups[GROUP_OF[line.kind]].push({ line, monthly: monthlyAmount(line) });
 	const sum = (counted: Counted[]) =>
 		counted.reduce((total, { monthly }) => total + monthly, 0);
-	const totals = { loans: sum(groups.loans), payments: sum(groups.payments) };
+	const zakat = salaryZakatCounted(lines, salaryZakat);
+	const totals = {
+		loans: sum(groups.loans),
+		payments: sum(groups.payments) + (zakat ?? 0),
+	};
 	const total = totals.loans + totals.payments;
 	return {
 		groups,
+		zakat,
 		totals,
 		total,
 		leftAfter: takeHome === null ? null : leftAfter(totals, takeHome),

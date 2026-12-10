@@ -146,3 +146,116 @@ describe("with storage blocked", () => {
 		expect(loadCommitments()).toEqual({ lines: [], blocked: true });
 	});
 });
+
+// #221: the details a card, a BNPL plan, insurance and other payments keep, each read on its own.
+describe("saved details (#221)", () => {
+	const read = (more: Record<string, unknown>) => {
+		put({ lines: [{ ...line(), name: "", ...more }] });
+		return loadCommitments().lines;
+	};
+
+	it("read back as saved", () => {
+		const lines: Line[] = [
+			line({ id: 1, kind: "card", amount: 300_000, statement: "2026-11" }),
+			line({
+				id: 2,
+				kind: "bnpl",
+				amount: 12_000,
+				paymentsLeft: 4,
+				often: "fortnightly",
+			}),
+			line({ id: 3, kind: "insurance", amount: 120_000, often: "yearly" }),
+			line({
+				id: 4,
+				kind: "otherPayment",
+				amount: 5_000,
+				often: "monthly",
+				purpose: "roadTax",
+			}),
+		];
+		saveCommitments(lines);
+		expect(loadCommitments().lines).toEqual(lines);
+	});
+
+	it("read a line saved before them as it was: monthly, no statement, no payments left, no purpose", () => {
+		// #218's shape exactly.
+		for (const kind of ["card", "bnpl", "insurance", "otherPayment"])
+			expect(read({ kind }), kind).toEqual([
+				{ id: 1, kind, amount: 70_670, name: "", enteredIn: "2026-11" },
+			]);
+	});
+
+	it.each([
+		["a month that isn't one", "2026-13"],
+		["a later month", "2027-01"],
+		["no year", "11"],
+		["a number", 202611],
+	])("drop a card's statement month that's %s, and keep the card", (_, statement) => {
+		expect(read({ kind: "card", statement })).toEqual([
+			{ id: 1, kind: "card", amount: 70_670, name: "", enteredIn: "2026-11" },
+		]);
+	});
+
+	it("keep this month's statement", () => {
+		expect(read({ kind: "card", statement: "2026-12" })[0].statement).toBe(
+			"2026-12",
+		);
+	});
+
+	it.each([
+		0,
+		61,
+		2.5,
+		"4",
+		-1,
+	])("drop payments left of %j, and keep the plan", (paymentsLeft) => {
+		expect(read({ kind: "bnpl", paymentsLeft })[0]).not.toHaveProperty(
+			"paymentsLeft",
+		);
+	});
+
+	it("keep payments left from 1 to 60", () => {
+		expect(read({ kind: "bnpl", paymentsLeft: 1 })[0].paymentsLeft).toBe(1);
+		expect(read({ kind: "bnpl", paymentsLeft: 60 })[0].paymentsLeft).toBe(60);
+	});
+
+	it.each([
+		["bnpl", "yearly"],
+		["insurance", "fortnightly"],
+		["otherPayment", "weekly"],
+		["rent", "yearly"],
+		["card", "fortnightly"],
+		["insurance", 12],
+	])("drop a %s line paid %j: read as monthly it would count the wrong amount", (kind, often) => {
+		expect(read({ kind, often })).toEqual([]);
+	});
+
+	it("keep a frequency only on the kinds that ask, and monthly anywhere", () => {
+		expect(read({ kind: "rent", often: "monthly" })[0]).not.toHaveProperty(
+			"often",
+		);
+		expect(read({ kind: "bnpl", often: "fortnightly" })[0].often).toBe(
+			"fortnightly",
+		);
+	});
+
+	it("drop a purpose that isn't one, or on another kind", () => {
+		expect(
+			read({ kind: "otherPayment", purpose: "food" })[0],
+		).not.toHaveProperty("purpose");
+		expect(read({ kind: "rent", purpose: "zakat" })[0]).not.toHaveProperty(
+			"purpose",
+		);
+		expect(read({ kind: "otherPayment", purpose: "zakat" })[0].purpose).toBe(
+			"zakat",
+		);
+	});
+
+	it("drop details that belong to another kind", () => {
+		expect(
+			read({ kind: "car", statement: "2026-11", paymentsLeft: 4 }),
+		).toEqual([
+			{ id: 1, kind: "car", amount: 70_670, name: "", enteredIn: "2026-11" },
+		]);
+	});
+});

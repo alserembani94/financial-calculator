@@ -565,8 +565,10 @@ describe("Commitments: each kind's form (copy §5.2)", () => {
 		const form = await pick(userEvent.setup(), kind);
 		expect(form).toHaveAccessibleName(title);
 		const fields = within(form).getAllByRole("textbox");
-		expect(fields).toHaveLength(2);
-		const [amount, name] = fields;
+		// BNPL asks its payments left too (#221), between the two.
+		expect(fields).toHaveLength(key === "bnpl" ? 3 : 2);
+		const [amount] = fields;
+		const name = fields.at(-1);
 		expect(amount).toHaveAccessibleName(label);
 		// Its HTML name is its prefilled-link key, its id fixed (#206).
 		expect(amount).toHaveAttribute("name", key);
@@ -645,8 +647,8 @@ describe("Commitments: the lists", () => {
 		expect(rows(LOANS)).toEqual([
 			"Myvi Car or motorbike loan RM 706.70",
 			"PTPTN or study loan RM 178.13",
-			// Counted as the minimum payment: 5% of RM 3,000.00.
-			"Credit card RM 150.00",
+			// Counted as the minimum payment: 5% of RM 3,000.00, with the statement month (#221).
+			"Credit card Minimum: 5% of RM 3,000.00 · Statement, December 2026 RM 150.00",
 		]);
 		expect(total(LOANS)).toBe("RM 1,034.83");
 		expect(rows(PAYMENTS)).toEqual([
@@ -836,7 +838,8 @@ describe("Commitments: editing", () => {
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(rows(LOANS)).toEqual([
 			"Myvi Car or motorbike loan RM 650.00",
-			"Credit card RM 150.00",
+			// Saved before #221, with no statement month: the minimum's part only.
+			"Credit card Minimum: 5% of RM 3,000.00 RM 150.00",
 		]);
 		// Edited this month: #223 counts from it.
 		expect(stored()?.lines[0]).toEqual({

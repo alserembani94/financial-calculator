@@ -24,7 +24,7 @@ describe("savedTakeHome with storage blocked (CR219-3)", () => {
 				saved: { kind: "blocked", saved: record },
 				unsaved: null,
 			}),
-		).toEqual({ amount: 426820, year: LATEST_YEAR });
+		).toEqual({ amount: 426820, year: LATEST_YEAR, zakat: null });
 	});
 
 	it("gives none when this tab has no copy", () => {

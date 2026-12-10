@@ -5,9 +5,16 @@
 // English one with every string widened (`Words`), so a Malay string that's missing fails `tsc`.
 
 import { formatBasisPoints, formatRinggit } from "#/design-system";
-import type { Words } from "#/site/language";
+import { formatMonth, type Words } from "#/site/language";
 import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";
-import { AMOUNT_MAX, CARD_MINIMUM_FLOOR, type Kind, LINES_MAX } from "./index";
+import {
+	AMOUNT_MAX,
+	CARD_MINIMUM_FLOOR,
+	type Kind,
+	LINES_MAX,
+	PAYMENTS_LEFT_MAX,
+	PAYMENTS_LEFT_MIN,
+} from "./index";
 import { BENCHMARKS, FSR_2024_H1, PIDM_DSR } from "./sources";
 import type * as en from "./wording";
 
@@ -105,6 +112,29 @@ export const FORM: Words<typeof en.FORM> = {
 			"Bayaran tetap yang anda setuju untuk terus dibuat. Perbelanjaan harian seperti makanan dan minyak tidak dikira di sini.",
 	},
 	cardSource: `Sumber: BNM, dokumen dasar Kad Kredit dan Kad Kredit-i, 19 Disember 2025. ${formatRinggit(CARD_MINIMUM_FLOOR)} diambil daripada contoh pengiraannya.`,
+	statement: "Bulan penyata",
+	month: (month) => formatMonth(month, "ms"),
+	paymentsLeft: "Baki bayaran",
+	often: {
+		// Not in the copy's columns (its "Field" column names it): written from the meaning.
+		label: "Kekerapan",
+		bnpl: { monthly: "Bulanan", fortnightly: "Setiap dua minggu" },
+		yearly: { monthly: "Setiap bulan", yearly: "Setiap tahun" },
+	},
+	countedAs: (monthly) => `Dikira sebagai ${formatRinggit(monthly)} sebulan.`,
+	purpose: {
+		label: "Untuk apa",
+		names: {
+			zakat: "Zakat yang dibayar sendiri",
+			childcare: "Asuhan anak atau yuran sekolah",
+			family: "Sara keluarga",
+			utilities: "Utiliti dan telefon",
+			subscriptions: "Langganan",
+			roadTax: "Cukai jalan",
+			property: "Caj hartanah",
+			other: "Lain-\u2060lain",
+		},
+	},
 	name: "Nama (pilihan)",
 	nameHint: 'Untuk rujukan anda sahaja, contohnya "Myvi".',
 	saveAdd: "Simpan komitmen",
@@ -119,6 +149,7 @@ export const FORM: Words<typeof en.FORM> = {
 		empty: "Sila masukkan jumlahnya",
 		zero: `Sila masukkan jumlah melebihi ${formatRinggit(0)}`,
 		"too-large": `Sila masukkan jumlah sehingga ${formatRinggit(AMOUNT_MAX)}`,
+		paymentsLeft: `Sila masukkan baki bayaran dari ${PAYMENTS_LEFT_MIN} hingga ${PAYMENTS_LEFT_MAX}`,
 	},
 };
 
@@ -129,6 +160,17 @@ export const LISTS: Words<typeof en.LISTS> = {
 	},
 	total: "Jumlah sebulan",
 	edit: (kind, name) => `Edit ${lineInSentence(kind, name)}`,
+	facts: {
+		card: (owed, statement) =>
+			`Minimum: 5% daripada ${formatRinggit(owed)}${statement ? `\u00a0· Penyata ${formatMonth(statement, "ms")}` : ""}`,
+		bnpl: (left) => `Tinggal ${left} bayaran`,
+		yearly: (yearly, monthly) =>
+			`${formatRinggit(yearly)} setahun, dikira sebagai ${formatRinggit(monthly)} sebulan`,
+	},
+	zakat: {
+		name: "Zakat, daripada pecahan gaji anda",
+		link: "Ubah di halaman Gaji",
+	},
 };
 
 /** A share in hundredths of a percent: 4951 is "49.51%". */

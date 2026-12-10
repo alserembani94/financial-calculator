@@ -7,8 +7,14 @@ import {
 	Card,
 	Dialog,
 	formatRinggit,
+	Link,
 	MoneyField,
+	NumberField,
+	Radio,
+	RadioGroup,
 	ResultFigure,
+	Select,
+	SelectItem,
 	type Sen,
 	TextField,
 	tv,
@@ -32,8 +38,15 @@ import {
 	LINES_MAX,
 	LINK_KEY,
 	type Line,
+	monthlyAmount,
+	OFTEN_CHOICES,
+	type Often,
 	PARTS,
 	type Part,
+	PURPOSES,
+	type Purpose,
+	paymentsLeftProblem,
+	previousMonths,
 } from "./index";
 import { DsrCard, NdiCard } from "./MeasureCards";
 import {
@@ -53,21 +66,29 @@ type Sheet =
 	| { at: "pick"; from?: Kind }
 	| { at: "form"; kind: Kind; line?: Line };
 
-/** What the form hands back on Save. */
-interface Entry {
-	amount: Sen;
-	name: string;
-}
+/** What the form hands back on Save: the details its kind asks for, and no others. */
+type Entry = Pick<
+	Line,
+	"amount" | "name" | "often" | "statement" | "paymentsLeft" | "purpose"
+>;
 
 /** The form's fields' fixed ids (#206): one form shows at a time, so they're never repeated. */
 const AMOUNT_ID = "commitment-amount";
 const NAME_ID = "commitment-name";
+const STATEMENT_ID = "commitment-statement";
+const PAYMENTS_LEFT_ID = "commitment-payments-left";
+const OFTEN_ID = "commitment-often";
+const PURPOSE_ID = "commitment-purpose";
+/** How many months back a card's statement month goes, this one included. */
+const STATEMENT_MONTHS = 12;
 /**
  * Add a commitment, or the message in its place once the list is full: whichever shows takes
  * focus when the sheet closes and the button that opened it is gone.
  */
 const ADD_ID = "commitment-add";
 const FULL_ID = "commitment-full";
+/** Salary's zakat's row: there's one at most. */
+const ZAKAT_ROW_ID = "commitment-zakat";
 /** A line's row, by its id: unique in the list (#206). */
 const rowId = (line: Line) => `commitment-${line.id}`;
 
@@ -130,7 +151,11 @@ export function CommitmentsScreen() {
 		setSheet({ at: "closed" });
 		setFocusAdd(true);
 	};
-	const result = commitments(lines, takeHome?.amount ?? null);
+	const result = commitments(
+		lines,
+		takeHome?.amount ?? null,
+		takeHome?.zakat ?? null,
+	);
 	const full = lines.length >= LINES_MAX;
 	return (
 		<div className="flex min-h-full flex-col">
@@ -159,7 +184,7 @@ export function CommitmentsScreen() {
 					)}
 				</div>
 				<div className="flex flex-col gap-6 lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-2">
-					{lines.length === 0 ? (
+					{lines.length === 0 && result.zakat === null ? (
 						<Card>
 							<p className="text-body">{PAGE.empty}</p>
 							<p className="text-small text-content-secondary">
@@ -172,6 +197,7 @@ export function CommitmentsScreen() {
 								key={group}
 								group={group}
 								counted={result.groups[group]}
+								zakat={group === "payments" ? result.zakat : null}
 								total={result.totals[group]}
 								onEdit={(line) =>
 									setSheet({ at: "form", kind: line.kind, line })
@@ -212,6 +238,7 @@ export function CommitmentsScreen() {
 			<SiteFooter />
 			<CommitmentSheet
 				sheet={sheet}
+				zakatFromSalary={result.zakat !== null}
 				onSheet={setSheet}
 				onSave={onSave}
 				onRemove={onRemove}
@@ -371,27 +398,42 @@ function NoSalary() {
 	);
 }
 
-/** One group's card: its lines, each opening its form, and its total a month. */
+/**
+ * One group's card: its lines, each opening its form with its short fact under its name, Salary's
+ * zakat when it's shown (other monthly payments only), and its total a month.
+ */
 function GroupList({
 	group,
 	counted,
+	zakat,
 	total,
 	onEdit,
 }: {
 	group: Group;
 	counted: readonly Counted[];
+	/** Salary's zakat a month, read only, or null for none (#190). */
+	zakat: Sen | null;
 	total: Sen;
 	onEdit: (line: Line) => void;
 }) {
 	const { LISTS, KIND_NAMES, lineName } = useWords(COMMITMENTS_WORDS);
+	const href = usePageHref();
 	const headingId = useId();
+	const factOf = ({ line, monthly }: Counted) =>
+		line.kind === "card"
+			? LISTS.facts.card(line.amount, line.statement)
+			: line.kind === "bnpl" && line.paymentsLeft !== undefined
+				? LISTS.facts.bnpl(line.paymentsLeft)
+				: line.often === "yearly"
+					? LISTS.facts.yearly(line.amount, monthly)
+					: null;
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>
 				<h2 id={headingId} className="text-title-sm">
 					{LISTS.titles[group]}
 				</h2>
-				{counted.length > 0 ? (
+				{counted.length > 0 || zakat !== null ? (
 					<ul className="flex flex-col">
 						{counted.map(({ line, monthly }) => (
 							<li
@@ -414,6 +456,14 @@ function GroupList({
 											{KIND_NAMES[line.kind]}
 										</span>
 									) : null}
+									{factOf({ line, monthly }) ? (
+										<span
+											className="text-small text-content-secondary"
+											data-fact={line.kind}
+										>
+											{factOf({ line, monthly })}
+										</span>
+									) : null}
 								</span>
 								<span
 									className="ms-auto min-w-0 py-2.5 tabular-nums wrap-anywhere"
@@ -424,6 +474,28 @@ function GroupList({
 								</span>
 							</li>
 						))}
+						{zakat !== null ? (
+							// Read only: it's Salary's, so it's changed there, never stored here (#190).
+							<li
+								id={ZAKAT_ROW_ID}
+								data-kind="zakat"
+								className="flex flex-wrap items-start justify-between gap-x-3 border-t border-line-neutral py-2 first:border-t-0 first:pt-0"
+							>
+								<span className="flex min-w-0 flex-col items-start gap-1 py-2.5">
+									<span className="text-body">{LISTS.zakat.name}</span>
+									<Link href={href("/salary")} className="text-small">
+										{LISTS.zakat.link}
+									</Link>
+								</span>
+								<span
+									className="ms-auto min-w-0 py-2.5 tabular-nums wrap-anywhere"
+									data-figure="zakat"
+									data-sen={zakat}
+								>
+									{formatRinggit(zakat)}
+								</span>
+							</li>
+						) : null}
 					</ul>
 				) : null}
 				<p className="flex flex-wrap justify-between gap-x-3 border-t border-line-neutral pt-(--gap-stack) font-semibold">
@@ -453,11 +525,14 @@ const tile = /* @__PURE__ */ tv({
 /** The sheet: the picker, then the kind's form; or, from a line, its form to edit. */
 function CommitmentSheet({
 	sheet,
+	zakatFromSalary,
 	onSheet,
 	onSave,
 	onRemove,
 }: {
 	sheet: Sheet;
+	/** Salary's zakat is a line: "Zakat paid directly" isn't offered (#190). */
+	zakatFromSalary: boolean;
 	onSheet: (sheet: Sheet) => void;
 	onSave: (kind: Kind, line: Line | undefined, entry: Entry) => void;
 	onRemove: (line: Line) => void;
@@ -489,6 +564,7 @@ function CommitmentSheet({
 					key={`${sheet.kind}-${sheet.line?.id ?? "new"}`}
 					kind={sheet.kind}
 					line={sheet.line}
+					zakatFromSalary={zakatFromSalary}
 					onBack={() => onSheet({ at: "pick", from: sheet.kind })}
 					onCancel={() => onSheet({ at: "closed" })}
 					onSave={(entry) => onSave(sheet.kind, sheet.line, entry)}
@@ -584,13 +660,16 @@ function KindTile({
 }
 
 /**
- * A kind's form: its one required number first, then an optional name. Editing, the kind is
- * fixed, Save reads "Save changes", and Remove asks inline before it removes (spec #205, story
- * 45: no pop-up, no timed undo).
+ * A kind's form: its one required number first, then the details its kind asks for (#221: a
+ * card's statement month, a BNPL plan's payments left and how often, how often insurance and other
+ * regular payments are paid, and what an other payment is for), then an optional name. Editing,
+ * the kind is fixed, Save reads "Save changes", and Remove asks inline before it removes (spec
+ * #205, story 45: no pop-up, no timed undo).
  */
 function CommitmentForm({
 	kind,
 	line,
+	zakatFromSalary,
 	onBack,
 	onCancel,
 	onSave,
@@ -599,18 +678,47 @@ function CommitmentForm({
 	kind: Kind;
 	/** The line being edited; none when adding. */
 	line?: Line;
+	/** Salary's zakat is a line: "Zakat paid directly" isn't offered (#190). */
+	zakatFromSalary: boolean;
 	onBack: () => void;
 	onCancel: () => void;
 	onSave: (entry: Entry) => void;
 	onRemove: (line: Line) => void;
 }) {
 	const { FORM } = useWords(COMMITMENTS_WORDS);
+	const { CONTROLS } = useWords(SITE_WORDS);
 	const [amount, setAmount] = useState<Sen | null>(line?.amount ?? null);
 	const [name, setName] = useState(line?.name ?? "");
+	const oftenChoices = OFTEN_CHOICES[kind];
+	const [often, setOften] = useState<Often>(line?.often ?? "monthly");
+	// The months a statement can be from: the last year's, and an older one already saved.
+	const [months] = useState(() => {
+		const recent = previousMonths(thisMonth(), STATEMENT_MONTHS);
+		return line?.statement && !recent.includes(line.statement)
+			? [...recent, line.statement]
+			: recent;
+	});
+	const [statement, setStatement] = useState(line?.statement ?? months[0]);
+	const [paymentsLeft, setPaymentsLeft] = useState<number | null>(
+		line?.paymentsLeft ?? null,
+	);
+	const [purpose, setPurpose] = useState<Purpose | null>(line?.purpose ?? null);
+	// Zakat paid directly is offered unless Salary's zakat is the line, but a line that's already
+	// zakat keeps its choice.
+	const purposes = PURPOSES.filter(
+		(each) => each !== "zakat" || !zakatFromSalary || line?.purpose === "zakat",
+	);
 	// Errors show once Save is pressed, then follow the field as it's typed in.
 	const [tried, setTried] = useState(false);
 	const problem = amountProblem(amount);
+	const leftProblem =
+		kind === "bnpl" ? paymentsLeftProblem(paymentsLeft) : null;
 	const hint = (FORM.hint as Partial<Record<Kind, string>>)[kind];
+	// What a payment that isn't monthly counts a month, as it's typed.
+	const countedAs =
+		often !== "monthly" && problem === null && amount !== null
+			? FORM.countedAs(monthlyAmount({ kind, amount, often }))
+			: "";
 	// Both ways into the form, from the picker and from a line, start at the number: after the
 	// sheet has placed its own focus, which it does as it opens.
 	useEffect(() => {
@@ -622,11 +730,21 @@ function CommitmentForm({
 
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
-		if (problem === null && amount !== null)
-			onSave({ amount, name: cleanName(name) });
+		if (problem === null && amount !== null && leftProblem === null)
+			onSave({
+				amount,
+				name: cleanName(name),
+				...(oftenChoices ? { often } : {}),
+				...(kind === "card" ? { statement } : {}),
+				...(kind === "bnpl" && paymentsLeft !== null ? { paymentsLeft } : {}),
+				...(kind === "otherPayment" && purpose ? { purpose } : {}),
+			});
 		else {
 			setTried(true);
-			document.getElementById(AMOUNT_ID)?.focus();
+			// The first field to fix, in the form's order.
+			document
+				.getElementById(problem === null ? PAYMENTS_LEFT_ID : AMOUNT_ID)
+				?.focus();
 		}
 	};
 	return (
@@ -665,6 +783,88 @@ function CommitmentForm({
 					<p className="text-small text-content-secondary">{FORM.cardSource}</p>
 				) : null}
 			</div>
+			{kind === "card" ? (
+				<Select
+					id={STATEMENT_ID}
+					name="statement"
+					label={FORM.statement}
+					placeholder={CONTROLS.choose}
+					selectedKey={statement}
+					onSelectionChange={(key) => {
+						if (typeof key === "string") setStatement(key);
+					}}
+					className="max-w-sm"
+				>
+					{months.map((month) => (
+						<SelectItem key={month} id={month}>
+							{FORM.month(month)}
+						</SelectItem>
+					))}
+				</Select>
+			) : null}
+			{kind === "bnpl" ? (
+				<NumberField
+					id={PAYMENTS_LEFT_ID}
+					name="left"
+					label={FORM.paymentsLeft}
+					formatOptions={{ maximumFractionDigits: 0 }}
+					minValue={0}
+					defaultValue={line?.paymentsLeft}
+					onLiveChange={setPaymentsLeft}
+					onChange={(n) => setPaymentsLeft(Number.isNaN(n) ? null : n)}
+					isInvalid={tried && leftProblem !== null}
+					errorMessage={
+						leftProblem === null ? undefined : FORM.errors.paymentsLeft
+					}
+					className="max-w-sm"
+				/>
+			) : null}
+			{oftenChoices ? (
+				<div className="flex flex-col gap-2">
+					<RadioGroup
+						id={OFTEN_ID}
+						name="often"
+						label={FORM.often.label}
+						value={often}
+						onChange={(value) => setOften(value as Often)}
+					>
+						{oftenChoices.map((choice) => (
+							<Radio key={choice} value={choice}>
+								{kind === "bnpl"
+									? FORM.often.bnpl[choice as "monthly" | "fortnightly"]
+									: FORM.often.yearly[choice as "monthly" | "yearly"]}
+							</Radio>
+						))}
+					</RadioGroup>
+					{/* Heard as it changes, while the amount is typed or how often is chosen. */}
+					<p
+						aria-live="polite"
+						className="text-small text-content-secondary"
+						data-figure="counted-as"
+					>
+						{countedAs}
+					</p>
+				</div>
+			) : null}
+			{kind === "otherPayment" ? (
+				<Select
+					id={PURPOSE_ID}
+					name="for"
+					label={FORM.purpose.label}
+					placeholder={CONTROLS.choose}
+					selectedKey={purpose}
+					onSelectionChange={(key) => {
+						if (typeof key === "string") setPurpose(key as Purpose);
+					}}
+					className="max-w-sm"
+				>
+					{purposes.map((each) => (
+						<SelectItem key={each} id={each}>
+							{FORM.purpose.names[each]}
+						</SelectItem>
+					))}
+				</Select>
+			) : null}
 			<TextField
 				id={NAME_ID}
 				label={FORM.name}

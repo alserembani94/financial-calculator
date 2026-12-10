@@ -1,11 +1,12 @@
-// Commitments' words (#218, #219, #220): every string from docs/research/commitments-copy.md
-// (#198), sections 1, 2, 3, 4, 5, 6, 8, 9 and 11, word for word. The module returns figures and
-// codes only (src/commitments/index.ts); this file turns them into the lines people read. Every
-// string is whole, for translation, and checked against docs/brand.md. Later tickets add their
-// sections here (the other forms #221, interest #222, keeping it current #223, CCRIS #226, learn
-// more #227).
+// Commitments' words (#218, #219, #220, #221): every string from docs/research/commitments-copy.md
+// (#198), sections 1, 2, 3, 4, 5, 6, 8, 9 and 11, word for word, but for the few marked as not in
+// the copy. The module returns figures and codes only (src/commitments/index.ts); this file turns
+// them into the lines people read. Every string is whole, for translation, and checked against
+// docs/brand.md. Later tickets add their sections here (interest #222, keeping it current #223,
+// CCRIS #226, learn more #227).
 
 import { formatBasisPoints, formatRinggit } from "#/design-system";
+import { formatMonth } from "#/site/language";
 import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";
 import {
 	AMOUNT_MAX,
@@ -14,7 +15,10 @@ import {
 	type Kind,
 	type LeftAfter,
 	LINES_MAX,
+	PAYMENTS_LEFT_MAX,
+	PAYMENTS_LEFT_MIN,
 	type Part,
+	type Purpose,
 	type Sen,
 } from "./index";
 import { BENCHMARKS, FSR_2024_H1, PIDM_DSR } from "./sources";
@@ -124,6 +128,36 @@ export const FORM = {
 	} satisfies Partial<Record<Kind, string>>,
 	/** Under the credit card's hint: where its 5% and RM 50.00 come from (copy §5.2). */
 	cardSource: `Source: BNM, Credit Card and Credit Card-i policy document, 19 December 2025. The ${formatRinggit(CARD_MINIMUM_FLOOR)} comes from its worked example.`,
+	/** A credit card's statement month, and each month it offers, as "December 2026" (copy §5.2). */
+	statement: "Statement month",
+	month: (month: string) => formatMonth(month, "en"),
+	/** A BNPL plan's payments left (copy §5.2). */
+	paymentsLeft: "Payments left",
+	/**
+	 * How often, for BNPL and for insurance and other regular payments, with each one's choices
+	 * (copy §5.2). The label isn't in the copy's columns: its "Field" column names it.
+	 */
+	often: {
+		label: "How often",
+		bnpl: { monthly: "Monthly", fortnightly: "Every two weeks" },
+		yearly: { monthly: "Every month", yearly: "Every year" },
+	},
+	/** Under how often, when it isn't monthly: what the line counts a month (copy §5.2). */
+	countedAs: (monthly: Sen) => `Counted as ${formatRinggit(monthly)} a month.`,
+	/** What an other regular payment is for (#190, copy §5.2), in the module's order. */
+	purpose: {
+		label: "What it's for",
+		names: {
+			zakat: "Zakat paid directly",
+			childcare: "Childcare or school fees",
+			family: "Family support",
+			utilities: "Utilities and phone",
+			subscriptions: "Subscriptions",
+			roadTax: "Road tax",
+			property: "Property charges",
+			other: "Something else",
+		} satisfies Record<Purpose, string>,
+	},
 	name: "Name (optional)",
 	nameHint: 'Only for you, such as "Myvi".',
 	saveAdd: "Save commitment",
@@ -140,6 +174,7 @@ export const FORM = {
 		empty: "Please enter the amount",
 		zero: `Please enter an amount above ${formatRinggit(0)}`,
 		"too-large": `Please enter an amount up to ${formatRinggit(AMOUNT_MAX)}`,
+		paymentsLeft: `Please enter payments left from ${PAYMENTS_LEFT_MIN} to ${PAYMENTS_LEFT_MAX}`,
 	},
 } as const;
 
@@ -152,6 +187,26 @@ export const LISTS = {
 	total: "Total a month",
 	/** A line's edit button, for screen readers: it shows the line's name. */
 	edit: (kind: Kind, name: string) => `Edit ${lineInSentence(kind, name)}`,
+	/** The short fact under a line's name (copy §6), for the kinds that have one. */
+	facts: {
+		/**
+		 * A card: what its minimum is 5% of, and its statement's month, which a card saved before
+		 * #221 doesn't have. The "·" stays on the line before it at any width.
+		 */
+		card: (owed: Sen, statement: string | undefined) =>
+			`Minimum: 5% of ${formatRinggit(owed)}${statement ? `\u00a0· Statement, ${formatMonth(statement, "en")}` : ""}`,
+		/** A BNPL plan's payments left. "1 payment left" isn't in the copy: its plural is. */
+		bnpl: (left: number) =>
+			left === 1 ? "1 payment left" : `${left} payments left`,
+		/** A payment made once a year. */
+		yearly: (yearly: Sen, monthly: Sen) =>
+			`${formatRinggit(yearly)} a year, counted as ${formatRinggit(monthly)} a month`,
+	},
+	/** Salary's zakat, one line under other monthly payments, with a link to change it (#190). */
+	zakat: {
+		name: "Zakat, from your salary breakdown",
+		link: "Change it on Salary",
+	},
 } as const;
 
 /** A share in hundredths of a percent: 4951 is "49.51%". */
