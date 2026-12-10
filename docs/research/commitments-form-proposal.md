@@ -128,6 +128,20 @@ The owner asked about informing people about CCRIS. Proposed, light to deep, all
 
 **On laptops and wider** (owner asked, 2026-12-10; mockup `ccris-desktop-en.png`): the tags stay on each list line, and the summary line and guarantor question move out of the list into the right column, under the DSR and NDI cards, as one card, "What lenders can see in CCRIS". It names the person's own entries, grouped by type: "Shows in CCRIS, with 12 months of repayments" (e.g. Car or motorbike loan, PTPTN, Credit card), "May not show" (BNPL, with why), and "Not part of CCRIS" (rent, insurance: they aren't loans). Its subtitle says "Petawang doesn't see your report" and links to eCCRIS. The grouping is by kind of loan, never a claim about what the person's report actually holds. Phones keep the summary line and tags from the list above, so the same facts reach both.
 
+**"What is CCRIS?" explainer** (owner asked, 2026-12-10; mockup `ccris-explainer.png`): many readers won't know the term, so every place that first names CCRIS (the summary line on phones, the desktop card's title, each tag) links to one short explainer, opened in a sheet on phones and inline in the card on wider screens. Draft copy:
+
+| English | Malay |
+|---|---|
+| What is CCRIS? | Apa itu CCRIS? |
+| CCRIS (Central Credit Reference Information System) is Bank Negara Malaysia's record of the loans and credit people have with banks and some other lenders. For each one it keeps the amount, what's left to pay, and whether each of the last 12 monthly repayments was on time. | CCRIS (Sistem Maklumat Rujukan Kredit Pusat) ialah rekod Bank Negara Malaysia tentang pinjaman dan kredit yang diambil daripada bank dan beberapa pemberi pinjaman lain. Bagi setiap satu, rekod ini menyimpan jumlah pinjaman, baki yang belum dibayar, dan sama ada setiap bayaran bulanan dalam 12 bulan lepas dibuat tepat pada masanya. |
+| It's a record, not a blacklist and not a score. It doesn't approve or turn down anyone: each lender makes its own decision. | Ia hanya rekod, bukan senarai hitam dan bukan skor. CCRIS tidak meluluskan atau menolak sesiapa. Setiap pemberi pinjaman membuat keputusan sendiri. |
+| Lenders look at it when someone applies for a loan or a credit card. | Pemberi pinjaman menyemaknya apabila seseorang memohon pinjaman atau kad kredit. |
+| Anyone can see their own report for free on eCCRIS, Bank Negara Malaysia's website. | Sesiapa sahaja boleh melihat laporan sendiri secara percuma di eCCRIS, laman web Bank Negara Malaysia. |
+| A wrong entry is corrected by the lender that reported it. | Maklumat yang salah dibetulkan oleh pemberi pinjaman yang melaporkannya. |
+| Petawang never sees your report. It only shows which kinds of loan usually appear there. | Petawang tidak pernah melihat laporan anda. Petawang hanya menunjukkan jenis pinjaman yang biasanya tersenarai di situ. |
+
+Facts follow [commitments.md](commitments.md) (BNM's CCRIS pages, read from search extracts because the proxy blocks bnm.gov.my); check the BNM wording by hand before building. A longer education page on CCRIS, beside the EPF/SOCSO/EIS/PCB ones, could come later.
+
 Not proposed: uploading or pasting a CCRIS report. It's sensitive personal data, and reading it for the person would drift into advice.
 
 ## 4. Prefilled links
