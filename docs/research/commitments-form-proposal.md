@@ -126,6 +126,8 @@ The owner asked about informing people about CCRIS. Proposed, light to deep, all
 * **One question at the end of the list:** "Have you guaranteed a loan for someone else?" If yes: "A loan you guarantee shows in your CCRIS report too, though you don't pay it. It isn't counted here." Stored as yes or no only.
 * Never anything that implies the state of the person's record ("your CCRIS is clean"): Petawang never sees it.
 
+**On laptops and wider** (owner asked, 2026-12-10; mockup `ccris-desktop-en.png`): the tags stay on each list line, and the summary line and guarantor question move out of the list into the right column, under the DSR and NDI cards, as one card, "What lenders can see in CCRIS". It names the person's own entries, grouped by type: "Shows in CCRIS, with 12 months of repayments" (e.g. Car or motorbike loan, PTPTN, Credit card), "May not show" (BNPL, with why), and "Not part of CCRIS" (rent, insurance: they aren't loans). Its subtitle says "Petawang doesn't see your report" and links to eCCRIS. The grouping is by kind of loan, never a claim about what the person's report actually holds. Phones keep the summary line and tags from the list above, so the same facts reach both.
+
 Not proposed: uploading or pasting a CCRIS report. It's sensitive personal data, and reading it for the person would drift into advice.
 
 ## 4. Prefilled links
