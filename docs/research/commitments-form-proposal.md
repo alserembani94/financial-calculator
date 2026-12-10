@@ -90,6 +90,16 @@ Each measure names its source and date. Neither is combined into a score (`docs/
 * **Prefilled links** never merge with the saved list; saving a link's commitments replaces the whole list (#181's rule for details).
 * The owner kept "Net disposable income" as the card's label and the bar without an NDI marker (2026-12-10).
 
+### 3.5 Where to learn more (option, not confirmed; 2026-12-10)
+
+The owner floated linking to reputable sources on managing commitments. The shape discussed:
+
+* One "Where to learn more" card at the bottom of the page, shown to everyone, always. Not triggered by a concern signal, which would read as a verdict.
+* Public bodies only: AKPK (free counselling, debt management programme), BNM eCCRIS (your own credit record), PIDM's financial-literacy pages, and BNM's consumer channels and FMOS for disputes. No lenders, no debt-consolidation services, no referral links (ADR-0001).
+* Each line describes what the body offers ("AKPK, set up by Bank Negara Malaysia, offers free counselling on managing debt"), never "you should".
+* Links carry nothing the person entered (ADR-0002). Malay pages link to each body's Malay page. URLs kept in one data file with a "checked on" date, like Salary's sources.
+* 50:30:20 is left out: no Malaysian public body publishes it, so it can't be a benchmark (owner, 2026-12-10).
+
 ## 4. Prefilled links
 
 The link format (#181) ignores unknown keys, so commitment keys can be added later without changing `v`. A shape that maps one-to-one onto the form, one repeated key per group, the required number first and the optional details after:
