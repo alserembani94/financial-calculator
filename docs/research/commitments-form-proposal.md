@@ -118,6 +118,14 @@ The owner asked about informing people about CCRIS. Proposed, light to deep, all
 2. **eCCRIS in the "Where to learn more" card** (§3.5).
 3. **An article, "What CCRIS is, and isn't"**, in both languages: BNM's record of loans and the last 12 months of repayments; not a blacklist (BNM gives no rating and blacklists no one); settled arrears show from that month but missed payments stay visible for 12 months; it lists loans the person has guaranteed; CTOS, Experian and others are separate private bureaus; checking is free.
 
+**Awareness inside the section, not just links** (owner asked, 2026-12-10; mockup `ccris-en.png`):
+
+* **A tag on each list line, by type:** "Shows in CCRIS" for house, car and personal loans, cards and PTPTN (reported since 2013); "May not show in CCRIS" for BNPL (bank plans are reported; others may report only to private bureaus); "Not in CCRIS" for family loans. Tapping a tag explains it in one line. Cooperative and moneylender loans need checking before they get a tag ([commitments-calculation.md](commitments-calculation.md) couldn't confirm their reporting).
+* **A summary under the list:** "3 of your 4 loans and credit are the kind lenders see in your CCRIS report from Bank Negara Malaysia, with the last 12 months of repayments. Check it free on eCCRIS."
+* **On the DSR card:** "Lenders usually work this out from the loans in your CCRIS report." (CIMB's own article says banks start from CCRIS; lender practice, worded as "usually".)
+* **One question at the end of the list:** "Have you guaranteed a loan for someone else?" If yes: "A loan you guarantee shows in your CCRIS report too, though you don't pay it. It isn't counted here." Stored as yes or no only.
+* Never anything that implies the state of the person's record ("your CCRIS is clean"): Petawang never sees it.
+
 Not proposed: uploading or pasting a CCRIS report. It's sensitive personal data, and reading it for the person would drift into advice.
 
 ## 4. Prefilled links
