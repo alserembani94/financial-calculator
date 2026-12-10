@@ -2,7 +2,7 @@
 // every string, and what every function returns for sample values, by path. The Malay copy test
 // (src/site/malay-wording.test.ts) and a Malay screen's "no English" check read it. #111 and #112
 // added their modules to `MODULES` and their functions' samples to `SAMPLES` (#111 added the
-// education pages and About, #112 Your map).
+// education pages and About, #112 Your map, #183 the unsaved details band).
 
 import { createElement } from "react";
 import * as aboutEn from "#/about/wording";
@@ -22,6 +22,8 @@ import * as educationEn from "#/education/wording";
 import * as educationMs from "#/education/wording.ms";
 import * as mapEn from "#/map/wording";
 import * as mapMs from "#/map/wording.ms";
+import * as prefillEn from "#/prefill/wording";
+import * as prefillMs from "#/prefill/wording.ms";
 import {
 	basicSavingsFor,
 	DATA_SOURCES,
@@ -43,6 +45,7 @@ export const MODULES = {
 	about: [aboutEn, aboutMs],
 	map: [mapEn, mapMs],
 	articles: [articlesEn, articlesMs],
+	prefill: [prefillEn, prefillMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -111,6 +114,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		],
 	},
 	"articles.ARTICLE.ai": { claude: ["Claude"] },
+	"prefill.BAND.year": { unpublished: [2027, 2026] },
 	"articles.ARTICLE.published": { day: ["9 December 2026"] },
 	"articles.ARTICLE.updated": { day: ["2 January 2027"] },
 	"articles.ARTICLE.source": {

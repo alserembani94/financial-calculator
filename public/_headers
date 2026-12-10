@@ -79,6 +79,10 @@
 # Malay pages: end
 /preferences.js
   Cache-Control: no-cache
+# Prefilled links' redirects (#186): never kept, so a /go/ answer is always the
+# host's current one, and no cache holds an address a link came through.
+/go/*
+  Cache-Control: no-store
 # Generated at build (#32): always checked, so a new page is seen at once.
 /robots.txt
   Cache-Control: no-cache

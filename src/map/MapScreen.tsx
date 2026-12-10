@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import { type Details, isComplete } from "#/breakdown";
+import { type Details, isComplete, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
 import {
 	Button,
@@ -20,6 +20,14 @@ import {
 	SourceNote,
 	Wordmark,
 } from "#/design-system";
+import { UnsavedBand } from "#/prefill/UnsavedBand";
+import {
+	type Arrival,
+	dropUnsaved,
+	editUnsaved,
+	saveUnsaved,
+} from "#/prefill/unsaved";
+import { useLinkArrival } from "#/prefill/useLinkArrival";
 import {
 	ALL_COUNTED_FROM_AGE,
 	DATA_SOURCES,
@@ -33,15 +41,14 @@ import {
 	type Side,
 } from "#/projection";
 import { SHARED_SALARY_WORDS } from "#/salary/shared/words";
+import { type Shown, shownDetails } from "#/salary/shown";
 import {
 	clear,
 	isStale,
-	type Loaded,
-	load,
 	SAVINGS_NOW_MAX,
-	type SavingsBand,
 	type SavingsNow,
 	saveMapParts,
+	savingsBandAt,
 	today,
 } from "#/salary/storage";
 import { useErrorTiming, useSettled } from "#/salary/timing";
@@ -93,27 +100,73 @@ function chartPoints({ scenarios, tiers }: Projected): ProjectionPoint[] {
 	});
 }
 
-/**
- * The saved Details, if they're whole and valid (storage can hold anything), with the savings
- * figure saved with them. With storage blocked, this tab's copy.
- */
-function savedDetails(loaded: Loaded): {
+/** What Your map projects from, as shown: the unsaved details from a link, else what's saved. */
+interface MapDetails {
 	details: Details;
 	savingsNow: SavingsNow | null;
 	savingsType: Savings;
-} | null {
-	if (loaded.kind === "empty" || loaded.saved === null) return null;
-	const { salary, age, status, children, savingsNow, savingsType } =
-		loaded.saved;
-	const input = { salary, age, status, children };
-	return isComplete(input) ? { details: input, savingsNow, savingsType } : null;
+	/** The rules year a link asked for; otherwise the latest. Never saved. */
+	rulesYear: Year | undefined;
 }
+
+/**
+ * The Details Your map shows, if they're whole and valid (storage can hold anything), with the
+ * savings figure kept with them. With storage blocked, this tab's copy of what's saved.
+ *
+ * Unsaved details need only salary and age: EPF contributions don't depend on marital status, and
+ * Your map never shows it, so a link for Your map can leave it out (spec #181, story 3). Without
+ * salary or age, Your map shows its empty state, with the band above (story 28). Savings from a
+ * link were entered today, for the age the link gave.
+ */
+function mapDetails({ saved, unsaved }: Shown): MapDetails | null {
+	if (unsaved) {
+		const { salary, age, status, children, savings, savingsType, year } =
+			unsaved.values;
+		const input = {
+			salary,
+			age,
+			status: status === null || status === "married" ? "single" : status,
+			children: children ?? 0,
+		};
+		if (!isComplete(input)) return null;
+		return {
+			details: input,
+			savingsNow:
+				savings === null
+					? null
+					: {
+							amount: savings,
+							band: savingsBandAt(input.age),
+							enteredOn: today(),
+						},
+			savingsType: savingsType ?? "conventional",
+			rulesYear: year ?? undefined,
+		};
+	}
+	if (saved.kind === "empty" || saved.saved === null) return null;
+	const { salary, age, status, children, savingsNow, savingsType } =
+		saved.saved;
+	const input = { salary, age, status, children };
+	return isComplete(input)
+		? { details: input, savingsNow, savingsType, rulesYear: undefined }
+		: null;
+}
+
+/** Where Your map keeps the savings figure and its Option as they change. */
+type KeepSavings = (parts: {
+	savingsNow?: SavingsNow | null;
+	savingsType?: Savings;
+}) => void;
+
+/** While unsaved details show, edits change them, never the saved record (spec #181). */
+const keepInUnsaved: KeepSavings = ({ savingsNow, savingsType }) =>
+	editUnsaved({
+		...(savingsNow !== undefined && { savings: savingsNow?.amount ?? null }),
+		...(savingsType !== undefined && { savingsType }),
+	});
 
 const okSavings = (value: Sen | null) =>
 	value === null || (value >= 0 && value <= SAVINGS_NOW_MAX);
-
-const bandAt = (age: number): SavingsBand =>
-	age >= ALL_COUNTED_FROM_AGE ? "55-to-59" : "under-55";
 
 /** "Cleared from this device", which focus moves to after Clear. */
 const CLEARED_ID = "cleared";
@@ -124,17 +177,34 @@ const CLEARED_ID = "cleared";
  * Details on this device (#89), and "Clear saved details" clears them all, as on Salary.
  */
 export function MapScreen() {
+	// A prefilled link read in this tab starts the page over, with what it brought.
+	const { arrival, count } = useLinkArrival();
+	return <MapPage key={count} arrival={arrival} />;
+}
+
+function MapPage({ arrival }: { arrival: Arrival }) {
 	const { DEVICE, PRIVACY } = useWords(SHARED_SALARY_WORDS);
 	const { PAGE } = useWords(MAP_WORDS);
 	const href = usePageHref();
-	const [loaded] = useState(load);
-	const [restored, setRestored] = useState(() => savedDetails(loaded));
+	const [shown, setShown] = useState(shownDetails);
+	const [restored, setRestored] = useState(() => mapDetails(shown));
 	const details = restored?.details ?? null;
-	const blocked = loaded.kind === "blocked";
+	const { saved, unsaved } = shown;
+	const blocked = saved.kind === "blocked";
+	// Saved Details exist, whole or not: a link's details would replace them.
+	const hasSaved = saved.kind !== "empty" && saved.saved !== null;
 	const [cleared, setCleared] = useState(false);
-	// Clear is offered while there's a saved record, or this tab's copy of one (storage full). Never
-	// with storage blocked: there's nothing saved to clear, as on Salary.
-	const canClear = loaded.kind === "saved" && !cleared;
+	/** After Save or Discard: what's shown now, from the saved record. */
+	const showAgain = (rulesYear?: Year) => {
+		const next = shownDetails();
+		const details = mapDetails(next);
+		setShown(next);
+		setRestored(details && rulesYear ? { ...details, rulesYear } : details);
+	};
+	// Clear is offered while there's a saved record, or this tab's copy of one (storage full), and
+	// it's what's showing. Never with storage blocked: there's nothing saved to clear, as on Salary.
+	// Not while unsaved details show: they would stay on the page after "Cleared from this device".
+	const canClear = saved.kind === "saved" && unsaved === null && !cleared;
 
 	// Focus goes to "Cleared from this device" once it's on the page, as on Salary.
 	useEffect(() => {
@@ -144,7 +214,30 @@ export function MapScreen() {
 	const year = new Date().getFullYear();
 	return (
 		<div className="flex min-h-full flex-col">
-			<SiteHeader current="map" wordmark={<Wordmark href={href("/")} />} />
+			{/* Read again after Discard, so its Add / Edit details follows the page (PM183-2). */}
+			<SiteHeader
+				key={unsaved ? "unsaved" : "saved"}
+				current="map"
+				wordmark={<Wordmark href={href("/")} />}
+			/>
+			<UnsavedBand
+				unsaved={unsaved}
+				arrival={arrival}
+				replacing={hasSaved}
+				blocked={blocked}
+				showingSaved={restored !== null}
+				cleared={cleared}
+				onSave={() => {
+					// The link's year stays for the rest of the visit, never saved (CR185-2).
+					const year = restored?.rulesYear;
+					saveUnsaved();
+					showAgain(year);
+				}}
+				onDiscard={() => {
+					dropUnsaved();
+					showAgain();
+				}}
+			/>
 			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6">
 				<div className="flex flex-col items-start gap-2">
 					<Link
@@ -168,10 +261,14 @@ export function MapScreen() {
 					<SixtyOrOver from75={details.age >= EPF_STOPS_AT_AGE} />
 				) : (
 					<Projection
+						key={unsaved ? "unsaved" : "saved"}
 						details={details}
 						savedSavings={restored?.savingsNow ?? null}
 						savedType={restored?.savingsType ?? "conventional"}
+						rulesYear={restored?.rulesYear}
 						year={year}
+						keep={unsaved ? keepInUnsaved : saveMapParts}
+						keepAtOnce={unsaved !== null}
 					/>
 				)}
 				<div className="flex flex-col items-start gap-1 border-t border-line-neutral pt-(--gap-stack)">
@@ -236,17 +333,29 @@ function Projection({
 	details,
 	savedSavings,
 	savedType,
+	rulesYear,
 	year,
+	keep,
+	keepAtOnce,
 }: {
 	details: Details;
 	/** The figure saved with the Details, if any (#89). */
 	savedSavings: SavingsNow | null;
 	/** The Option saved with the Details (#90). */
 	savedType: Savings;
+	/** The rules year a link asked for, if any. */
+	rulesYear: Year | undefined;
 	year: number;
+	/** Keeps the figure and the Option: in the saved record, or in the unsaved details. */
+	keep: KeepSavings;
+	/**
+	 * Keep each allowed figure as it's typed, with no pause: for unsaved details, which carry no
+	 * date, so Save right after typing saves what's in the field (CR184-1).
+	 */
+	keepAtOnce: boolean;
 }) {
 	const { FIELD, STATES } = useWords(MAP_WORDS);
-	const band = bandAt(details.age);
+	const band = savingsBandAt(details.age);
 	const [savings, setSavings] = useState<Sen | null>(
 		savedSavings?.amount ?? null,
 	);
@@ -277,14 +386,19 @@ function Projection({
 	}
 	const edited = edits > 0;
 	useEffect(() => {
-		if (edited) saveMapParts({ savingsNow: entry });
-	}, [edited, entry]);
+		// Unsaved details were kept as typed; the settled entry would write an older figure (RE184-1).
+		if (edited && !keepAtOnce) keep({ savingsNow: entry });
+	}, [edited, entry, keep, keepAtOnce]);
 
 	// The Option (#90): which dividend record the scenarios use. Saved as soon as it's chosen.
 	const [kind, setKind] = useState<Savings>(savedType);
 
 	const overLimit = !okSavings(savings) && timing.timing !== "hidden";
-	const result = projection(details, shown, { savings: kind, year });
+	const result = projection(details, shown, {
+		savings: kind,
+		year,
+		rulesYear,
+	});
 	const from55 = band === "55-to-59";
 	// Entered before 55 and the age is now 55 to 59: the note stays until the figure is edited.
 	const turned55 =
@@ -312,6 +426,13 @@ function Projection({
 						value={savings}
 						maxValue={SAVINGS_NOW_MAX}
 						onLiveChange={(value) => {
+							if (keepAtOnce && okSavings(value))
+								keep({
+									savingsNow:
+										value === null
+											? null
+											: { amount: value, band, enteredOn: today() },
+								});
 							setSavings(value);
 							setEdits((n) => n + 1);
 							timing.onEdit();
@@ -345,7 +466,7 @@ function Projection({
 						onChange={(value) => {
 							const chosen = value as Savings;
 							setKind(chosen);
-							saveMapParts({ savingsType: chosen });
+							keep({ savingsType: chosen });
 						}}
 						className="max-w-sm"
 					>

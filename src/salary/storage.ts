@@ -10,6 +10,7 @@ import {
 	type MaritalStatus,
 	type Sen,
 } from "#/breakdown";
+import { EPF_ACCOUNTS_CHANGE_AT_AGE } from "#/breakdown/rules";
 import type { Savings } from "#/projection";
 
 export const salaryStorageKey = "petawang-salary";
@@ -19,6 +20,10 @@ export const SAVINGS_NOW_MAX: Sen = 500_000_000;
 
 /** The age band a savings figure was entered for: its accounts change at 55 (#61). */
 export type SavingsBand = "under-55" | "55-to-59";
+
+/** The age band for EPF retirement savings entered at this age. */
+export const savingsBandAt = (age: number): SavingsBand =>
+	age >= EPF_ACCOUNTS_CHANGE_AT_AGE ? "55-to-59" : "under-55";
 
 /** EPF retirement savings now, as entered on Your map (#61, #89). */
 export interface SavingsNow {
@@ -186,6 +191,25 @@ export function saveMapParts(
 	const loaded = load();
 	const saved = loaded.kind === "empty" ? null : loaded.saved;
 	if (saved) save({ ...saved, ...parts });
+}
+
+/**
+ * Saves Salary's parts: the Details, the Options and the day. Your map's parts (#89, #90) are
+ * kept as they are now, read at save time, since Your map in another tab may have saved either
+ * since Salary opened (QA89-2, CR90-1). Returns the record it saved.
+ */
+export function saveSalaryParts(
+	parts: Omit<Saved, "savingsNow" | "savingsType">,
+): Saved {
+	const loaded = load();
+	const saved = loaded.kind === "empty" ? null : loaded.saved;
+	const next: Saved = {
+		...parts,
+		savingsNow: saved?.savingsNow ?? null,
+		savingsType: saved?.savingsType ?? "conventional",
+	};
+	save(next);
+	return next;
 }
 
 /** Clears the Details and options only; the appearance and motion choices stay. */

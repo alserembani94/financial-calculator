@@ -207,11 +207,12 @@ export function shell(
 
 /**
  * `robots.txt` (spec #27 §6.4): every crawler may fetch everything, scripts and styles included,
- * so search engines can render the pages; and where the sitemap is. Cloudflare may put its own
+ * so search engines can render the pages, except the prefilled links' `/go/` redirects (#186),
+ * which only lead to pages already listed; and where the sitemap is. Cloudflare may put its own
  * lines above these, from the zone's AI crawler policies (docs/deploy.md, #35).
  */
 export function robotsTxt(): string {
-	return `User-agent: *\nAllow: /\n\nSitemap: ${absolute("/sitemap.xml")}\n`;
+	return `User-agent: *\nAllow: /\nDisallow: /go/\n\nSitemap: ${absolute("/sitemap.xml")}\n`;
 }
 
 /**
@@ -554,7 +555,7 @@ const NAMES_MALAY =
  * shells), a share card named `ms-…`, a sitemap line under /ms, a rule for /ms in
  * `_redirects` or `_headers`, the page at `/` (`homePage`) or its script, a top-level page or
  * script naming the Malay pages (an `hreflang` link, an `og:locale:alternate`, an address under
- * /ms), or the language switch's code in a script. Run after a build without them
+ * /ms), a Malay link in llms.txt, or the language switch's code in a script. Run after a build without them
  * (launch-switch.ts), so a switch that's off can't ship Malay pages by another route.
  */
 export function checkNoMalay(dir: string): void {
@@ -601,6 +602,11 @@ export function checkNoMalay(dir: string): void {
 			: []),
 		...(readFileSync(join(dir, "sitemap.xml"), "utf8").includes("/ms/")
 			? ["a sitemap line under /ms"]
+			: []),
+		// llms.txt's prefilled links (#186): a /go/ms/ link would 404 in this build.
+		...(existsSync(join(dir, "llms.txt")) &&
+		readFileSync(join(dir, "llms.txt"), "utf8").includes("/ms/")
+			? ["a Malay link in llms.txt"]
 			: []),
 		...HOST_FILES.filter((file) =>
 			hasMalayRule(readFileSync(join(dir, file), "utf8")),

@@ -1,0 +1,130 @@
+// Salary from a prefilled link on its Malay address (#185): the band, the details card's line, the
+// spouse question and the confirmations in Malay, and no English from the wording modules left on
+// the page. Every expected word is typed here, so a change of wording fails a test.
+
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
+import { dropUnsaved } from "#/prefill/unsaved";
+import { getRouter } from "#/router";
+import { clear, salaryStorageKey } from "#/salary/storage";
+import { supplyReactAriaStrings } from "#/site/react-aria-strings";
+import { pairs } from "#/site/test/wording-walk";
+import * as siteMs from "#/site/wording.ms";
+
+vi.mock("#/devtools", () => ({ default: () => null }));
+
+supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
+
+const saved = () =>
+	localStorage.setItem(
+		salaryStorageKey,
+		JSON.stringify({
+			salary: 500000,
+			age: 30,
+			status: "single",
+			children: 0,
+			skbbk: true,
+			zakat: false,
+			wifeDeduction: false,
+			savedOn: "2026-06-01",
+		}),
+	);
+
+beforeEach(() => {
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(new Date("2026-12-07T09:00:00"));
+});
+afterEach(() => {
+	vi.useRealTimers();
+	clear();
+	dropUnsaved();
+	localStorage.clear();
+	sessionStorage.clear();
+});
+
+const norm = (value: string) => value.replace(/\s+/g, " ").trim();
+const text = (node: Element | null) => {
+	if (!node) return "";
+	const copy = node.cloneNode(true) as Element;
+	for (const block of copy.querySelectorAll(
+		"p, li, div, h1, h2, h3, button, a",
+	))
+		block.append(" ");
+	return norm(copy.textContent ?? "");
+};
+
+async function visit(path: string) {
+	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
+	await act(() => router.load());
+	const view = render(<RouterProvider router={router} />);
+	await screen.findByRole("heading", { level: 1 });
+	return view;
+}
+
+const ENGLISH = pairs.flatMap(([, en, ms]) =>
+	[...en]
+		.filter(
+			([path, words]) =>
+				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
+		)
+		.map(([, words]) => norm(words)),
+);
+const englishIn = (page: string) =>
+	ENGLISH.filter((words) => page.includes(words));
+
+const TITLE = "Butiran ini daripada pautan";
+const band = () => screen.queryByRole("region", { name: TITLE });
+
+describe("Salary from a prefilled link, in Malay (#185)", () => {
+	it("the band, and the card's line in place of the saved one", async () => {
+		const { container } = await visit("/ms/salary#gross=5000&age=30");
+		expect(text(band())).toBe(
+			`${TITLE} Butiran ini belum disimpan. Jika anda menyimpannya, ia kekal pada peranti ini. Tahun tidak disimpan. Simpan sebagai butiran saya Buang`,
+		);
+		expect(
+			screen.getByText("Menggunakan butiran daripada pautan. Belum disimpan."),
+		).toBeInTheDocument();
+		expect(englishIn(text(container))).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("married without the spouse: the line asks here, with no Simpan", async () => {
+		const { container } = await visit(
+			"/ms/salary#gross=5000&age=30&status=married",
+		);
+		expect(text(band())).toBe(
+			`${TITLE} Butiran ini belum disimpan. Jika anda menyimpannya, ia kekal pada peranti ini. Tahun tidak disimpan. Untuk menyimpannya, pilih dahulu sama ada pasangan anda bekerja. Buang`,
+		);
+		expect(englishIn(text(container))).toEqual([]);
+	});
+
+	it("Gantikan butiran saya, then the focused confirmation", async () => {
+		saved();
+		await visit("/ms/salary#gross=8000&age=40");
+		await userEvent
+			.setup()
+			.click(screen.getByRole("button", { name: "Gantikan butiran saya" }));
+		await waitFor(() =>
+			expect(text(document.activeElement)).toBe(
+				"Disimpan sebagai butiran anda pada peranti ini",
+			),
+		);
+	});
+
+	it("Buang: saved details shown again", async () => {
+		saved();
+		const { container } = await visit("/ms/salary#gross=8000&age=40");
+		await userEvent
+			.setup()
+			.click(screen.getByRole("button", { name: "Buang" }));
+		await waitFor(() =>
+			expect(text(document.activeElement)).toBe(
+				"Butiran daripada pautan dibuang. Butiran yang disimpan dipaparkan.",
+			),
+		);
+		expect(englishIn(text(container))).toEqual([]);
+	});
+});
