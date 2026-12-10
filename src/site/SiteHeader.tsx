@@ -1,4 +1,10 @@
-import { type ReactNode, type Ref, useState } from "react";
+import {
+	type ReactNode,
+	type Ref,
+	type RefObject,
+	useRef,
+	useState,
+} from "react";
 import { Link as RACLink, RouterProvider } from "react-aria-components";
 import { isComplete } from "#/breakdown";
 import { buttonStyles, NavItem, NavMenu, SiteNav } from "#/design-system";
@@ -23,17 +29,21 @@ import { SITE_WORDS } from "./words";
 export const EDIT_HASH = "#edit";
 
 /**
- * The main pages, then two dropdowns: the deduction pages, and More with the secondary pages,
- * Articles and About (#142, #166), laptop and wider (#119 E). Below `lg` the landmark itself
+ * The main pages, then one More dropdown (#217, map #189): a panel as wide as the header row, a
+ * column per section, "Guides: Deductions" (EPF, SOCSO, EIS, PCB) and "Petawang" (Articles,
+ * About), laptop and wider (#119 E). Below `lg` the landmark itself
  * is hidden, not only its links, so a phone has no empty navigation: it has the same pages in the
  * Menu drawer (`SiteMenu`, #122).
  */
 function HeaderNav({
 	current,
 	section,
+	row,
 }: {
 	current?: SitePage;
 	section?: SitePage;
+	/** The header row, whose content box the More panel spans. */
+	row: RefObject<HTMLElement | null>;
 }) {
 	const { NAV, FOOTER } = useWords(SITE_WORDS);
 	const href = usePageHref();
@@ -60,30 +70,32 @@ function HeaderNav({
 		<SiteNav
 			aria-label={NAV.name}
 			className="hidden lg:ms-6 lg:me-auto lg:block"
+			spanRef={row}
 		>
 			{item("salary")}
 			{item("map")}
 			<NavMenu
-				label={NAV.deductions}
-				{...marks}
-				items={SCHEMES.map((scheme) => ({
-					id: scheme,
-					href: href(path(scheme)),
-					label: FOOTER.links[scheme],
-					description: NAV.lines[scheme],
-					icon: SCHEME_ICONS[scheme],
-				}))}
-			/>
-			<NavMenu
 				label={NAV.more}
+				wide
 				{...marks}
-				items={SECONDARY_PAGES.map(({ page, icon }) => ({
-					id: page,
-					href: href(path(page)),
-					label: NAV[page],
-					description: NAV.lines[page],
-					icon,
-				}))}
+				items={[
+					...SCHEMES.map((scheme) => ({
+						id: scheme,
+						href: href(path(scheme)),
+						label: FOOTER.links[scheme],
+						description: NAV.lines[scheme],
+						icon: SCHEME_ICONS[scheme],
+						section: NAV.guidesDeductions,
+					})),
+					...SECONDARY_PAGES.map(({ page, icon }) => ({
+						id: page,
+						href: href(path(page)),
+						label: NAV[page],
+						description: NAV.lines[page],
+						icon,
+						section: NAV.petawang,
+					})),
+				]}
 			/>
 		</SiteNav>
 	);
@@ -178,9 +190,10 @@ export function SiteHeader({
 	// The navigation is the same on every page; at the row's end, Edit details, then on laptop the
 	// language link and Change display, or below it the Menu, which holds them. Each is hidden with
 	// `display: none`, so it's gone for screen readers and the tab order too.
+	const rowRef = useRef<HTMLDivElement>(null);
 	const row = (
 		<>
-			<HeaderNav current={current} section={section} />
+			<HeaderNav current={current} section={section} row={rowRef} />
 			{/* From `lg` the spacing is #121's: 20px after Edit details (gap-4 and its me-1), and on
 			    Salary the language link 8px before Change display, as its own row had them. */}
 			<div className="flex items-center gap-2 lg:gap-4">
@@ -213,6 +226,7 @@ export function SiteHeader({
 			    measured); narrower, the link and Menu may wrap under the wordmark (site-menu.spec
 			    "the phone header"). */}
 			<div
+				ref={rowRef}
 				className={`mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-(--gutter-page) py-3 lg:max-w-6xl ${salary ? "lg:gap-x-3" : "lg:gap-x-4"}`}
 			>
 				{wordmark}

@@ -146,7 +146,6 @@ describe("the drawer", () => {
 			expect(W.NAV.deductionsHeading).toBe(
 				lang === "en" ? "How deductions work" : "Cara potongan dikira",
 			);
-			expect(W.NAV.deductionsHeading).not.toBe(W.NAV.deductions);
 			const group = within(pages()).getByRole("list", {
 				name: W.NAV.deductionsHeading,
 			});

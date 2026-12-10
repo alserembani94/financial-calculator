@@ -270,7 +270,10 @@ test.describe("the switch", () => {
 				await menu.click();
 			}
 			await expect(link, `${width}`).toHaveAccessibleName("Bahasa Melayu");
-			await expect(link, `${width}`).toHaveText("Bahasa Melayu");
+			// The header shows the short name (#217); the drawer has room for the full one.
+			if (width >= 1160)
+				await expect(link.locator('span[aria-hidden="true"]')).toHaveText("BM");
+			else await expect(link, `${width}`).toHaveText("Bahasa Melayu");
 			// A 44px target, as Change display's button and the drawer's links are.
 			const box = await link.boundingBox();
 			expect(box?.height, `${width}`).toBeGreaterThanOrEqual(44);

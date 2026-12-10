@@ -40,6 +40,11 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"site.NAV.menu": "Menu is the standard Malay word",
 	"site.LANGUAGE_NAMES.en.name": "each language's name, written in itself",
 	"site.LANGUAGE_NAMES.ms.name": "each language's name, written in itself",
+	"site.LANGUAGE_NAMES.en.short":
+		"each language's short name, as each writes it",
+	"site.LANGUAGE_NAMES.ms.short":
+		"each language's short name, as each writes it",
+	"site.NAV.petawang": "the site's own name",
 	"site.sourcePublisher(perkeso)": "PERKESO is the Malay acronym",
 	"site.sourcePublisher(lhdn)": "LHDN is the Malay acronym",
 	"site.sourcePublisher(ppz)": "PPZ is the Malay acronym",

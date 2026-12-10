@@ -446,15 +446,14 @@ test.describe("Change display in the header (#22)", () => {
 		}) => {
 			await open(page, { width, height, details: savedRecord() });
 			const button = page.getByRole("button", { name: "Change display" });
-			// The header's only buttons: the navigation's dropdowns (#121, #166), then this, with its
-			// words.
+			// The header's only buttons: the navigation's More (#121, #166, #217), then this, its icon
+			// only (#217), named for screen readers, in a 44px square target.
 			await expect(
 				page.locator("header").getByRole("button").filter({ visible: true }),
-			).toHaveText(["Deductions", "More", "Change display"]);
-			const { width: buttonWidth } = (await button.boundingBox()) ?? {
-				width: 0,
-			};
-			expect(buttonWidth).toBeGreaterThan(44);
+			).toHaveText(["More", ""]);
+			const target = (await button.boundingBox()) ?? { width: 0, height: 0 };
+			expect(target.width).toBeGreaterThanOrEqual(44);
+			expect(target.height).toBeGreaterThanOrEqual(44);
 			await button.click();
 			const panel = page.getByRole("dialog", { name: "Display" });
 			await expect(panel).toBeVisible();

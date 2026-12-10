@@ -122,6 +122,9 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	/\byang anda perlukan\b/giu,
 	// KWSP's framework, by its Malay name, in Your map's source note (#112): a title, capitalised.
 	/\bKecukupan Pendapatan Persaraan\b/gu,
+	// The Guides group's name in the header's More sections, "Panduan: Potongan" (#191, #217): the
+	// group's, never one education page's (CONTEXT.md).
+	/\bPanduan:/gu,
 ];
 
 /** Other forms of an avoided word that its endings don't reach: me-, di- and pe- forms. */

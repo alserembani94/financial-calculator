@@ -40,7 +40,14 @@ function usePathname(): string {
  * Not in a build without the Malay pages (launch-switch.ts, `LanguageSwitch`), so nothing links
  * to them.
  */
-function Switch({ className }: { className: string }) {
+function Switch({
+	className,
+	short = false,
+}: {
+	className: string;
+	/** The short name ("BM", "EN") on screen, the full name for screen readers (#217). */
+	short?: boolean;
+}) {
 	const lang = useLang();
 	const { LANGUAGE_NAMES } = useWords(SITE_WORDS);
 	const pathname = usePathname();
@@ -73,14 +80,24 @@ function Switch({ className }: { className: string }) {
 			className={`min-h-11 items-center gap-1.5 text-small font-semibold ${className}`}
 		>
 			<Icon icon={Languages} />
-			{LANGUAGE_NAMES[to].name}
+			{short ? (
+				<>
+					<span aria-hidden="true">{LANGUAGE_NAMES[to].short}</span>
+					<span className="sr-only">{LANGUAGE_NAMES[to].name}</span>
+				</>
+			) : (
+				LANGUAGE_NAMES[to].name
+			)}
 		</Link>
 	);
 }
 
-/** In the header, laptop and wider: with room either side, as Change display's button has. */
+/**
+ * In the header, laptop and wider: "BM" or "EN" (#217, map #189), so the row has room for More
+ * and the pages to come, with room either side, as Change display's button has.
+ */
 function HeaderSwitch() {
-	return <Switch className="px-2" />;
+	return <Switch className="px-2" short />;
 }
 
 /**

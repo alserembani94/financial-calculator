@@ -128,7 +128,7 @@ export interface SiteNavProps {
  * ```tsx
  * <SiteNav aria-label={NAV.name}>
  *   <NavItem href="/salary" isCurrent>{NAV.salary}</NavItem>
- *   <NavMenu label={NAV.deductions} currentLabel={NAV.thisPage} currentId="epf"
+ *   <NavMenu label="Deductions" currentLabel={NAV.thisPage} currentId="epf"
  *     hasCurrentLabel={NAV.hasThisPage}
  *     items={[{ id: "epf", href: "/epf", label: "EPF", description: NAV.epfLine }]} />
  * </SiteNav>
@@ -355,7 +355,7 @@ function ShareMenuState({ onState }: { onState: (state: MenuState) => void }) {
  *
  * **Good:**
  * ```tsx
- * <NavMenu label={NAV.deductions} currentLabel={NAV.thisPage} currentId={page}
+ * <NavMenu label="Deductions" currentLabel={NAV.thisPage} currentId={page}
  *   hasCurrentLabel={NAV.hasThisPage}
  *   items={[{ id: "epf", href: "/epf", label: "EPF", description: NAV.epfLine, icon: PiggyBank }]} />
  * <NavMenu label={NAV.more} currentLabel={NAV.thisPage} currentId={page}

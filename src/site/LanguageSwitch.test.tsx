@@ -1,5 +1,5 @@
 // The header's language switch (#109, #78 C): the other language's name in that language, a link
-// to the same page in it with `lang` and `hreflang`, a short name on phones with the full name kept
+// to the same page in it with `lang` and `hreflang`, a short name in the laptop header (#217) with the full name kept
 // as its accessible name, and the choice saved on this device only.
 
 import {
@@ -162,11 +162,14 @@ describe("the language switch", () => {
 		expect(theSwitch()).toHaveAttribute("hreflang", to);
 	});
 
-	it("shows the other language's full name, its icon hidden: no short form, as phones have it in the Menu drawer (#122)", () => {
+	it("shows the other language's short name, its full name for screen readers, its icon hidden (#217; the Menu drawer keeps the full name, #122)", () => {
 		window.history.replaceState(null, "", "/salary");
 		renderInLang("en", <LanguageSwitch />);
 		const link = screen.getByRole("link");
-		expect(link).toHaveTextContent(/^Bahasa Melayu$/);
+		expect(link.querySelector('span[aria-hidden="true"]')).toHaveTextContent(
+			/^BM$/,
+		);
+		expect(link.querySelector(".sr-only")).toHaveTextContent(/^Bahasa Melayu$/);
 		expect(link).toHaveAccessibleName("Bahasa Melayu");
 		expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
 		expect(link.className).not.toMatch(/40\.5rem/);
@@ -176,15 +179,17 @@ describe("the language switch", () => {
 		window.history.replaceState(null, "", "/ms/salary");
 		renderInLang("ms", <LanguageSwitch />);
 		const link = screen.getByRole("link");
-		expect(link).toHaveTextContent(/^English$/);
+		expect(link.querySelector('span[aria-hidden="true"]')).toHaveTextContent(
+			/^EN$/,
+		);
 		expect(link).toHaveAccessibleName("English");
 		expect(link).toHaveAttribute("href", "/salary");
 	});
 
 	it("takes the names from the site's words, the same in both languages: they are names, not translations", () => {
 		expect(en.LANGUAGE_NAMES).toEqual({
-			en: { name: "English" },
-			ms: { name: "Bahasa Melayu" },
+			en: { name: "English", short: "EN" },
+			ms: { name: "Bahasa Melayu", short: "BM" },
 		});
 		expect(ms.LANGUAGE_NAMES).toEqual(en.LANGUAGE_NAMES);
 	});

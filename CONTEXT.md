@@ -68,6 +68,7 @@ _Avoid_: guide, article, blog
 _Malay_: halaman penerangan
 _Avoid in Malay_: panduan, blog
 Not "artikel" either: that is an Article's Malay term (#166).
+The menus group these pages under **Guides** ("Panduan", #191): the group's name, never one page's.
 
 **Article**:
 A dated piece by one or more named authors on personal finance in Malaysia, written for people who use Petawang. It may explain a change, such as a budget, and how it affects Petawang's numbers, or any other topic that helps readers understand their money. It educates and never advises: quoted advice is attributed and never the article's own. An education page is not an article.

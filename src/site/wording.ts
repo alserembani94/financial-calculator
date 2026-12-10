@@ -87,15 +87,16 @@ export const NAV = {
 	articles: "Articles",
 	about: "About",
 	/**
-	 * The laptop header's second dropdown button, over the secondary pages, Articles and About
-	 * (#142, #166): short, as the header is one row.
+	 * The laptop header's one dropdown button (#217, map #189), over the Guides and Petawang's own
+	 * pages: short, as the header is one row.
 	 */
 	more: "More",
 	/**
-	 * The laptop header's dropdown button, which also names its list: short, so the header stays one
-	 * row with another dropdown beside it (#164).
+	 * The More panel's section headings (#217): each names a column, and screen readers announce it
+	 * as the group's name. "Guides: Loans and credit" joins them with its pages (#224).
 	 */
-	deductions: "Deductions",
+	guidesDeductions: "Guides: Deductions",
+	petawang: "Petawang",
 	/** The drawer's heading over the same pages, with room for the longer wording (#164). */
 	deductionsHeading: "How deductions work",
 	/**
@@ -212,11 +213,12 @@ export const HOME = {
  * Each language's name, written in that language, for the language switch (#78, #109): "Bahasa
  * Melayu" on an English page, "English" on a Malay one, so someone who can't read the page's
  * language can still find their own. These are names, not translations: the Malay module has the
- * same. (Phones showed a short "BM" or "EN" until the switch moved into their drawer, #122.)
+ * same. `short` is what the laptop header shows (#217), with `name` for screen readers; the
+ * drawer, with room, shows `name`.
  */
 export const LANGUAGE_NAMES = {
-	en: { name: "English" },
-	ms: { name: "Bahasa Melayu" },
+	en: { name: "English", short: "EN" },
+	ms: { name: "Bahasa Melayu", short: "BM" },
 } as const;
 
 /**
