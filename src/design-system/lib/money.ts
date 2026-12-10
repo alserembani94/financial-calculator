@@ -42,5 +42,6 @@ const twoDecimals = new Intl.NumberFormat("en-MY", {
 export function formatBasisPoints(bp: number): string {
 	if (!Number.isInteger(bp))
 		throw new Error(`Expected whole basis points, got ${bp}`);
-	return `${twoDecimals.format(bp / 100)}%`;
+	// `+ 0` turns -0 into 0, so it never reads "-0.00%" (RE219-N1).
+	return `${twoDecimals.format(bp / 100 + 0)}%`;
 }

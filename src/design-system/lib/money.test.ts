@@ -24,6 +24,7 @@ describe("formatRinggit", () => {
 describe("formatBasisPoints", () => {
 	it("gives two decimals", () => {
 		expect(formatBasisPoints(520)).toBe("5.20%");
+		expect(formatBasisPoints(-0)).toBe("0.00%");
 		expect(formatBasisPoints(4951)).toBe("49.51%");
 		expect(formatBasisPoints(0)).toBe("0.00%");
 		expect(formatBasisPoints(-1000)).toBe("-10.00%");
