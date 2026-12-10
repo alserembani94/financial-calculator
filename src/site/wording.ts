@@ -83,6 +83,13 @@ export const NAV = {
 	/** The icon-only button that opens the drawer (its name for screen readers), and the drawer's title. */
 	menu: "Menu",
 	salary: "Salary",
+	// PROTOTYPE (#197)
+	commitments: "Commitments",
+	guides: "Guides",
+	guidesDeductions: "Deductions",
+	guidesLoans: "Loans and credit",
+	ccris: "What is CCRIS?",
+	interest: "How loan interest works",
 	map: "Your map",
 	articles: "Articles",
 	about: "About",
@@ -104,6 +111,9 @@ export const NAV = {
 	 */
 	lines: {
 		salary: "Your take-home pay, line by line",
+		commitments: "Your loans and payments against take-home",
+		ccris: "Bank Negara's record of your loans",
+		interest: "On the balance or a flat rate",
 		map: "Your EPF savings by 60",
 		articles: "What's changing, and how it affects your numbers",
 		about: "How Petawang works things out",
@@ -112,7 +122,14 @@ export const NAV = {
 		eis: "Cover if you lose your job",
 		pcb: "Income tax taken from each month's pay",
 	} satisfies Record<
-		"salary" | "map" | "articles" | "about" | SchemeId,
+		| "salary"
+		| "commitments"
+		| "ccris"
+		| "interest"
+		| "map"
+		| "articles"
+		| "about"
+		| SchemeId,
 		string
 	>,
 	/** The drawer's heading over the language link (#109), in a build with the Malay pages. */

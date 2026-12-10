@@ -51,7 +51,7 @@ function HeaderNav({
 					currentLabel: NAV.thisPage,
 					hasCurrentLabel: NAV.hasThisPage,
 				};
-	const item = (page: "salary" | "map") => (
+	const item = (page: "salary" | "commitments" | "map") => (
 		<NavItem href={href(path(page))} isCurrent={current === page}>
 			{NAV[page]}
 		</NavItem>
@@ -62,17 +62,36 @@ function HeaderNav({
 			className="hidden lg:ms-6 lg:me-auto lg:block"
 		>
 			{item("salary")}
+			{item("commitments")}
 			{item("map")}
+			{/* PROTOTYPE (#197): "Deductions" becomes Guides with two groups. NavMenu has no group
+			    headings yet (a new design-system part), so the loan guides follow the schemes here. */}
 			<NavMenu
-				label={NAV.deductions}
+				label={NAV.guides}
 				{...marks}
-				items={SCHEMES.map((scheme) => ({
-					id: scheme,
-					href: href(path(scheme)),
-					label: FOOTER.links[scheme],
-					description: NAV.lines[scheme],
-					icon: SCHEME_ICONS[scheme],
-				}))}
+				items={[
+					...SCHEMES.map((scheme) => ({
+						id: scheme,
+						href: href(path(scheme)),
+						label: FOOTER.links[scheme],
+						description: NAV.lines[scheme],
+						icon: SCHEME_ICONS[scheme],
+					})),
+					{
+						id: "ccris",
+						href: href("/commitments"),
+						label: NAV.ccris,
+						description: NAV.lines.ccris,
+						icon: SCHEME_ICONS.epf,
+					},
+					{
+						id: "interest",
+						href: href("/commitments"),
+						label: NAV.interest,
+						description: NAV.lines.interest,
+						icon: SCHEME_ICONS.pcb,
+					},
+				]}
 			/>
 			<NavMenu
 				label={NAV.more}

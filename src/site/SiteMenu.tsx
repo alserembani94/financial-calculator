@@ -32,10 +32,11 @@ import { SITE_WORDS } from "./words";
  * the secondary ones the header has under More, Articles before About (#166).
  */
 const MAIN_PAGES: readonly {
-	page: "salary" | "map" | "articles" | "about";
+	page: "salary" | "commitments" | "map" | "articles" | "about";
 	icon: LucideIcon;
 }[] = [
 	{ page: "salary", icon: Calculator },
+	{ page: "commitments", icon: Calculator },
 	{ page: "map", icon: MapIcon },
 	...SECONDARY_PAGES,
 ];
@@ -171,7 +172,7 @@ export function SiteMenu({
 							</ul>
 							<div className="flex flex-col gap-1">
 								<h3 id={deductionsId} className={groupHeading}>
-									{NAV.deductionsHeading}
+									{NAV.guides}: {NAV.guidesDeductions}
 								</h3>
 								{/* Two columns, as in the prototype; one when 8rem each doesn't fit, as with 200% text,
 						    where "SOCSO" alone is wider than half the drawer. */}
@@ -199,6 +200,25 @@ export function SiteMenu({
 											</li>
 										);
 									})}
+								</ul>
+							</div>
+							{/* PROTOTYPE (#197): the Guides' second group. */}
+							<div className="flex flex-col gap-1">
+								<h3 className={groupHeading}>
+									{NAV.guides}: {NAV.guidesLoans}
+								</h3>
+								<ul className="flex flex-col">
+									{(["ccris", "interest"] as const).map((g) => (
+										<li key={g}>
+											<RACLink
+												href={href("/commitments")}
+												onPress={close}
+												className={subpage({ isCurrent: false })}
+											>
+												{NAV[g]}
+											</RACLink>
+										</li>
+									))}
 								</ul>
 							</div>
 						</nav>
