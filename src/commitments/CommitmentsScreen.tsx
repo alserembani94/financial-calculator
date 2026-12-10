@@ -442,7 +442,7 @@ function GroupList({
 								data-kind={line.kind}
 								className="flex flex-wrap items-start justify-between gap-x-3 border-t border-line-neutral py-2 first:border-t-0 first:pt-0"
 							>
-								<span className="flex min-w-0 flex-col items-start">
+								<span className="flex min-w-0 flex-[1_1_12rem] flex-col items-start">
 									<Button
 										variant="tertiary"
 										aria-label={LISTS.edit(line.kind, line.name)}
@@ -481,7 +481,7 @@ function GroupList({
 								data-kind="zakat"
 								className="flex flex-wrap items-start justify-between gap-x-3 border-t border-line-neutral py-2 first:border-t-0 first:pt-0"
 							>
-								<span className="flex min-w-0 flex-col items-start gap-1 py-2.5">
+								<span className="flex min-w-0 flex-[1_1_12rem] flex-col items-start gap-1 py-2.5">
 									<span className="text-body">{LISTS.zakat.name}</span>
 									<Link href={href("/salary")} className="text-small">
 										{LISTS.zakat.link}

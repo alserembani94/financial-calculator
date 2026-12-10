@@ -1,7 +1,8 @@
 // Commitments in a real browser (#218, spec #205 "Testing Decisions", seam 6): add, edit and remove
 // a line through the sheet, reload and keep it, in English and Malay; the keyboard through the
 // sheet; axe in light and dark with the sheet open too; and no sideways scroll at 320px with 200%
-// text. With a saved salary (#219): what's left after commitments, beside the lists from laptop
+// text. The card, BNPL, insurance and other payment forms, and Salary's zakat (#221). With a saved
+// salary (#219): what's left after commitments, beside the lists from laptop
 // width, its legend and the totals stacking at 200% text, and the way to Salary without one. The header's one row with Commitments is site-header.spec.ts's.
 
 import { readFileSync } from "node:fs";
@@ -10,6 +11,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
 	forbidOffsite,
+	pick,
 	SALARY_KEY,
 	setTextSize,
 	sideways,
@@ -378,7 +380,7 @@ for (const width of [314, 320, 375])
 	});
 
 /** Saved Salary details, on the first load only: RM 5,000.00 at 30 is RM 4,268.20 take-home. */
-async function seedSalary(page: Page, salary = 500_000) {
+async function seedSalary(page: Page, salary = 500_000, zakat = false) {
 	await page.addInitScript(
 		([key, value]) => {
 			if (!sessionStorage.getItem("salary-seeded")) {
@@ -394,7 +396,7 @@ async function seedSalary(page: Page, salary = 500_000) {
 				status: "single",
 				children: 0,
 				skbbk: true,
-				zakat: false,
+				zakat,
 				wifeDeduction: false,
 				savedOn: "2026-06-05",
 			}),
@@ -809,4 +811,368 @@ for (const width of [314, 320, 375])
 				}
 			}
 		expect(wide).toEqual([]);
+	});
+
+// #221: the card's statement month, BNPL every two weeks, yearly insurance, what an other payment
+// is for, and Salary's zakat.
+const FORMS_221 = {
+	en: {
+		path: "/commitments",
+		add: "Add a commitment",
+		save: "Save commitment",
+		card: "Credit card",
+		bnpl: "Buy now, pay later",
+		insurance: "Insurance or takaful",
+		other: "Other regular payment",
+		statement: /Statement month$/,
+		purpose: /What it's for$/,
+		roadTax: "Road tax",
+		left: "Payments left",
+		often: "How often",
+		fortnightly: "Every two weeks",
+		yearly: "Every year",
+		error: "Please enter payments left from 1 to 60",
+		counted: "Counted as RM 260.00 a month.",
+		loans: "Loans and credit",
+		payments: "Other monthly payments",
+		rows: {
+			card: (month: string) =>
+				`Credit card Minimum: 5% of RM 3,000.00 · Statement, ${month} RM 150.00`,
+			bnpl: "Buy now, pay later 4 payments left RM 260.00",
+			insurance:
+				"Insurance or takaful RM 1,200.00 a year, counted as RM 100.00 a month RM 100.00",
+			other: "Other regular payment RM 90.00",
+		},
+		zakat: "Zakat, from your salary breakdown",
+		zakatLink: "Change it on Salary",
+		lang: "en-MY",
+	},
+	ms: {
+		path: "/ms/commitments",
+		add: "Tambah komitmen",
+		save: "Simpan komitmen",
+		card: "Kad kredit",
+		bnpl: "Beli sekarang, bayar kemudian",
+		insurance: "Insurans atau takaful",
+		other: "Bayaran tetap lain",
+		statement: /Bulan penyata$/,
+		purpose: /Untuk apa$/,
+		roadTax: "Cukai jalan",
+		left: "Baki bayaran",
+		often: "Kekerapan",
+		fortnightly: "Setiap dua minggu",
+		yearly: "Setiap tahun",
+		error: "Sila masukkan baki bayaran dari 1 hingga 60",
+		counted: "Dikira sebagai RM 260.00 sebulan.",
+		loans: "Pinjaman dan kredit",
+		payments: "Bayaran bulanan lain",
+		rows: {
+			card: (month: string) =>
+				`Kad kredit Minimum: 5% daripada RM 3,000.00 · Penyata ${month} RM 150.00`,
+			bnpl: "Beli sekarang, bayar kemudian Tinggal 4 bayaran RM 260.00",
+			insurance:
+				"Insurans atau takaful RM 1,200.00 setahun, dikira sebagai RM 100.00 sebulan RM 100.00",
+			other: "Bayaran tetap lain RM 90.00",
+		},
+		zakat: "Zakat, daripada pecahan gaji anda",
+		zakatLink: "Ubah di halaman Gaji",
+		lang: "ms-MY",
+	},
+} as const;
+
+/** Last month as the page writes it, in the device's time zone, as the page counts months. */
+const lastMonth = (page: Page, locale: string) =>
+	page.evaluate((locale) => {
+		const now = new Date();
+		return new Intl.DateTimeFormat(locale, {
+			month: "long",
+			year: "numeric",
+			timeZone: "UTC",
+		}).format(new Date(Date.UTC(now.getFullYear(), now.getMonth() - 1, 1)));
+	}, locale);
+
+for (const lang of ["en", "ms"] as const) {
+	const W = FORMS_221[lang];
+	test(`${W.path}: a card's statement month, BNPL every two weeks, yearly insurance and what a payment is for, kept on reload (#221)`, async ({
+		page,
+	}) => {
+		const offsite = forbidOffsite(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(W.path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		const dialog = page.getByRole("dialog");
+		const open = async (kind: string) => {
+			await page.getByRole("button", { name: W.add }).click();
+			await dialog.getByRole("button", { name: kind, exact: true }).click();
+			await expect(dialog.locator("#commitment-amount")).toBeFocused();
+		};
+		const saved = async () => {
+			await dialog.getByRole("button", { name: W.save }).click();
+			await expect(dialog).toHaveCount(0);
+			await expect(page.getByRole("button", { name: W.add })).toBeFocused();
+		};
+
+		// A card: the month picked by keyboard; Escape closes the list, not the sheet.
+		await open(W.card);
+		await page.keyboard.type("3000");
+		const month = await lastMonth(page, W.lang);
+		const statement = dialog.getByRole("button", { name: W.statement });
+		await statement.focus();
+		await page.keyboard.press("Enter");
+		await expect(page.getByRole("listbox")).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(page.getByRole("listbox")).toHaveCount(0);
+		await expect(dialog).toBeVisible();
+		await expect(statement).toBeFocused();
+		await statement.click();
+		await page.getByRole("option", { name: month }).click();
+		await expect(page.getByRole("listbox")).toHaveCount(0);
+		await expect(statement).toBeFocused();
+		await expect(statement).toContainText(month);
+		await saved();
+
+		// BNPL: Save without payments left moves focus to it, with the error.
+		await open(W.bnpl);
+		await page.keyboard.type("120");
+		await pick(page, W.fortnightly, "radio");
+		await expect(dialog.getByText(W.counted)).toBeVisible();
+		await dialog.getByRole("button", { name: W.save }).click();
+		const left = dialog.getByRole("textbox", { name: W.left });
+		await expect(left).toBeFocused();
+		await expect(dialog.getByText(W.error)).toBeVisible();
+		await page.keyboard.type("4");
+		await page.keyboard.press("Enter");
+		await expect(dialog).toHaveCount(0);
+		await expect(page.getByRole("button", { name: W.add })).toBeFocused();
+
+		// Insurance yearly.
+		await open(W.insurance);
+		await page.keyboard.type("1200");
+		await pick(page, W.yearly, "radio");
+		await saved();
+
+		// Other payment: what it's for.
+		await open(W.other);
+		await page.keyboard.type("90");
+		await dialog.getByRole("button", { name: W.purpose }).click();
+		await page.getByRole("option", { name: W.roadTax }).click();
+		await expect(dialog.getByRole("button", { name: W.purpose })).toBeFocused();
+		await saved();
+
+		const expected = {
+			loans: [W.rows.card(month), W.rows.bnpl],
+			payments: [W.rows.insurance, W.rows.other],
+		};
+		expect(await rowsOf(page, W.loans)).toEqual(expected.loans);
+		expect(await rowsOf(page, W.payments)).toEqual(expected.payments);
+		await page.reload();
+		await expect.poll(() => rowsOf(page, W.loans)).toEqual(expected.loans);
+		expect(await rowsOf(page, W.payments)).toEqual(expected.payments);
+		expect(
+			await page
+				.locator('main [data-figure="monthly"]')
+				.evaluateAll((els) => els.map((e) => e.getAttribute("data-sen"))),
+		).toEqual(["15000", "26000", "10000", "9000"]);
+		const lines = (await stored(page))?.lines as Record<string, unknown>[];
+		expect(
+			lines.map(({ kind, often, statement, paymentsLeft, purpose }) => ({
+				kind,
+				often,
+				statement,
+				paymentsLeft,
+				purpose,
+			})),
+		).toEqual([
+			{ kind: "card", statement: expect.stringMatching(/^\d{4}-\d{2}$/) },
+			{ kind: "bnpl", often: "fortnightly", paymentsLeft: 4 },
+			{ kind: "insurance", often: "yearly" },
+			{ kind: "otherPayment", often: "monthly", purpose: "roadTax" },
+		]);
+		expect(offsite).toEqual([]);
+	});
+
+	test(`${W.path}: Salary's zakat shows once, read only, and its link opens Salary (#221)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await seedSalary(page, 500_000, true);
+		await seedLines(page, [line(1, "rent", 90_000)]);
+		await page.goto(W.path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		const payments = region(page, W.payments);
+		await expect(payments.locator('[data-figure="zakat"]')).toHaveAttribute(
+			"data-sen",
+			"8625",
+		);
+		await expect(
+			payments.locator('[data-figure="payments-total"]'),
+		).toHaveAttribute("data-sen", "98625");
+		expect(await rowsOf(page, W.payments)).toEqual([
+			expect.stringContaining("RM 900.00"),
+			`${W.zakat} ${W.zakatLink} RM 86.25`,
+		]);
+		expect((await stored(page))?.lines.map((l) => l.kind)).toEqual(["rent"]);
+		await payments.getByRole("link", { name: W.zakatLink }).click();
+		await expect(page).toHaveURL(
+			new RegExp(`${W.path.replace("commitments", "salary")}$`),
+		);
+	});
+}
+
+for (const width of [314, 320, 375])
+	test(`no sideways scroll at ${width}px with 200% text: the #221 forms, an open list and the lines' facts, in both languages`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedSalary(page, 500_000, true);
+		await seedLines(page, [
+			{
+				...line(1, "card", 99_999_999, "Kad kredit untuk perbelanjaan"),
+				statement: "2026-09",
+			},
+			{
+				...line(2, "bnpl", 99_999_999),
+				paymentsLeft: 60,
+				often: "fortnightly",
+			},
+			{ ...line(3, "insurance", 99_999_999), often: "yearly" },
+			{
+				...line(4, "otherPayment", 99_999_999),
+				often: "yearly",
+				purpose: "property",
+			},
+		]);
+		const wide: string[] = [];
+		const orphans: string[] = [];
+		for (const lang of ["en", "ms"] as const) {
+			const W = FORMS_221[lang];
+			await page.goto(W.path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const check = async (at: string) => {
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${W.path} ${at} by ${by}px`);
+				const past = await page.evaluate(() => {
+					const ancestors = (el: Element) => {
+						const all: Element[] = [];
+						for (let a = el.parentElement; a; a = a.parentElement) all.push(a);
+						return all;
+					};
+					return [
+						...document.querySelectorAll(
+							"main li, main section, [role=dialog] *, [role=listbox] *",
+						),
+					]
+						.filter(
+							(el) =>
+								el.getBoundingClientRect().right >
+									document.documentElement.clientWidth + 0.5 &&
+								// The Select's native copy, for forms, is visually hidden: never seen.
+								!el.closest("[data-react-aria-prevent-focus]") &&
+								![el, ...ancestors(el)].some(
+									(a) => getComputedStyle(a).clipPath === "inset(50%)",
+								),
+						)
+						.map((el) => el.tagName.toLowerCase());
+				});
+				for (const tag of past)
+					wide.push(`${W.path} ${at}: a ${tag} runs past`);
+			};
+			await check("lists");
+			// No line of a fact starts with its "·".
+			orphans.push(
+				...(await page.locator("[data-fact]").evaluateAll((els) =>
+					els.flatMap((el) => {
+						const text = el.firstChild as Text;
+						const at = (text.data ?? "").indexOf("·");
+						if (at < 1) return [];
+						const range = document.createRange();
+						range.setStart(text, at);
+						range.setEnd(text, at + 1);
+						const dot = range.getBoundingClientRect();
+						range.setStart(text, at - 1);
+						range.setEnd(text, at);
+						const before = range.getBoundingClientRect();
+						return Math.abs(dot.top - before.top) > 2
+							? [el.textContent ?? ""]
+							: [];
+					}),
+				)),
+			);
+			for (const kind of [W.card, W.bnpl, W.insurance, W.other]) {
+				await page.locator("#commitment-add").click();
+				const dialog = page.getByRole("dialog");
+				await dialog.getByRole("button", { name: kind, exact: true }).click();
+				await atRest(page);
+				if (kind === W.bnpl) {
+					await page.keyboard.type("99999");
+					await pick(page, W.fortnightly, "radio");
+					await dialog.getByRole("button", { name: W.save }).click();
+				}
+				await check(kind);
+				if (kind === W.card || kind === W.other) {
+					// By keyboard: at 200% text the list can open over its own button, where a
+					// mouse's release would pick the option under it.
+					await dialog
+						.getByRole("button", {
+							name: kind === W.card ? W.statement : W.purpose,
+						})
+						.focus();
+					await page.keyboard.press("Enter");
+					await page.getByRole("listbox").waitFor();
+					await atRest(page);
+					await check(`${kind} list`);
+					await page.keyboard.press("Escape");
+					await expect(page.getByRole("listbox")).toHaveCount(0);
+				}
+				await page.keyboard.press("Escape");
+				await expect(page.getByRole("dialog")).toHaveCount(0);
+			}
+		}
+		expect(wide).toEqual([]);
+		expect(orphans).toEqual([]);
+	});
+
+for (const path of ["/commitments", "/ms/commitments"] as const)
+	test(`${path}: axe finds nothing in the #221 forms and the zakat line, in light and dark`, async ({
+		browser,
+	}) => {
+		const W = FORMS_221[path === "/commitments" ? "en" : "ms"];
+		for (const theme of ["light", "dark"] as const) {
+			const context = await browser.newContext({ bypassCSP: true });
+			const page = await context.newPage();
+			await page.setViewportSize({ width: 375, height: 740 });
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await seedSalary(page, 500_000, true);
+			await seedLines(page, [
+				{ ...line(1, "card", 300_000), statement: "2026-11" },
+				{ ...line(2, "bnpl", 12_000), paymentsLeft: 4 },
+				{ ...line(3, "insurance", 120_000), often: "yearly" },
+			]);
+			await page.goto(path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			await page.addScriptTag({ content: AXE });
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} lists`).toEqual([]);
+			for (const kind of [W.card, W.bnpl, W.insurance, W.other]) {
+				await page.locator("#commitment-add").click();
+				const dialog = page.getByRole("dialog");
+				await dialog.getByRole("button", { name: kind, exact: true }).click();
+				if (kind === W.bnpl) {
+					await page.keyboard.type("120");
+					await pick(page, W.fortnightly, "radio");
+					await dialog.getByRole("button", { name: W.save }).click();
+					await expect(dialog.getByText(W.error)).toBeVisible();
+				}
+				await atRest(page);
+				expect(await axeViolations(page), `${theme} ${kind}`).toEqual([]);
+				await page.keyboard.press("Escape");
+				await expect(page.getByRole("dialog")).toHaveCount(0);
+			}
+			await context.close();
+		}
 	});
