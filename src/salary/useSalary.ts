@@ -13,16 +13,16 @@ import {
 	type MaritalStatus,
 	type Options,
 	type Sen,
+	type Year,
 } from "#/breakdown";
-import { shownDetails } from "./shown";
 import {
-	clear,
-	isStale,
-	type Loaded,
-	type Saved,
-	saveSalaryParts,
-	today,
-} from "./storage";
+	dropUnsaved,
+	editUnsaved,
+	saveUnsaved,
+	type Unsaved,
+} from "#/prefill/unsaved";
+import { shownDetails, shownStatus } from "./shown";
+import { clear, isStale, type Saved, saveSalaryParts, today } from "./storage";
 import { useSettled } from "./timing";
 
 const sameDetails = (a: Details | null, b: Details) =>
@@ -35,47 +35,90 @@ const sameDetails = (a: Details | null, b: Details) =>
 const fieldBad = (input: DetailsInput, field: "salary" | "age") =>
 	checkDetails(input).some((e) => e.startsWith(`${field}-`));
 
-const optionsFrom = (saved: Saved | null): Options =>
-	saved
-		? {
-				...DEFAULT_OPTIONS,
-				skbbk: saved.skbbk,
-				zakat: saved.zakat,
-				wifeDeduction: saved.wifeDeduction,
-			}
-		: { ...DEFAULT_OPTIONS };
+/** Marital status as the form holds it: "" until chosen, when a link said married but not more. */
+export type StatusInput = MaritalStatus | "";
 
-function restoredDetails(saved: Saved | null): Details | null {
-	if (!saved) return null;
-	const input: DetailsInput = {
-		salary: saved.salary,
-		age: saved.age,
-		status: saved.status,
-		children: saved.children,
+/** What the form starts from. */
+interface Start {
+	salary: Sen | null;
+	age: number | null;
+	status: StatusInput;
+	children: number;
+	options: Options;
+}
+
+/** Saved Details and Options, or a new form's. */
+function fromSaved(saved: Saved | null): Start {
+	return {
+		salary: saved?.salary ?? null,
+		age: saved?.age ?? null,
+		status: saved?.status ?? "single",
+		children: saved?.children ?? 0,
+		options: saved
+			? {
+					...DEFAULT_OPTIONS,
+					skbbk: saved.skbbk,
+					zakat: saved.zakat,
+					wifeDeduction: saved.wifeDeduction,
+				}
+			: { ...DEFAULT_OPTIONS },
 	};
+}
+
+/**
+ * Unsaved details from a prefilled link (#185). What the link left out starts as a new form does,
+ * never from saved Details; "married" without the spouse leaves the status for the person to choose.
+ */
+function fromUnsaved({ values }: Unsaved): Start {
+	return {
+		salary: values.salary,
+		age: values.age,
+		status: shownStatus(values.status),
+		children: values.children ?? 0,
+		options: {
+			...DEFAULT_OPTIONS,
+			skbbk: values.skbbk ?? DEFAULT_OPTIONS.skbbk,
+			zakat: values.zakat ?? DEFAULT_OPTIONS.zakat,
+			wifeDeduction: values.wifeDeduction ?? DEFAULT_OPTIONS.wifeDeduction,
+			year: values.year ?? DEFAULT_OPTIONS.year,
+		},
+	};
+}
+
+function restoredDetails({
+	salary,
+	age,
+	status,
+	children,
+}: Start): Details | null {
+	const input: DetailsInput = { salary, age, status, children };
 	// Never call `breakdown` without this check: storage can hold anything.
 	return isComplete(input) ? input : null;
 }
 
 export function useSalary() {
-	const [loaded] = useState<Loaded>(shownDetails);
+	// Unsaved details from a prefilled link first, then what's saved (#185).
+	const [{ saved: loaded, unsaved: arrived }] = useState(shownDetails);
 	// With storage blocked, this tab's copy: what was entered before going to Your map and back.
 	const saved = loaded.kind === "empty" ? null : loaded.saved;
 	const blocked = loaded.kind === "blocked";
-
-	const [salary, setSalary] = useState<Sen | null>(saved?.salary ?? null);
-	const [age, setAge] = useState<number | null>(saved?.age ?? null);
-	const [status, setStatus] = useState<MaritalStatus>(
-		saved?.status ?? "single",
+	/** This tab's unsaved details while they show: edits go to them, and nothing is saved. */
+	const [unsaved, setUnsaved] = useState(arrived);
+	const [start] = useState(() =>
+		arrived ? fromUnsaved(arrived) : fromSaved(saved),
 	);
-	const [children, setChildren] = useState(saved?.children ?? 0);
-	const [options, setOptions] = useState<Options>(() => optionsFrom(saved));
+
+	const [salary, setSalary] = useState<Sen | null>(start.salary);
+	const [age, setAge] = useState<number | null>(start.age);
+	const [status, setStatus] = useState<StatusInput>(start.status);
+	const [children, setChildren] = useState(start.children);
+	const [options, setOptions] = useState<Options>(start.options);
 	/** Whether the person has changed anything since the page loaded or they cleared. */
 	const [touched, setTouched] = useState(false);
 	const [hasSaved, setHasSaved] = useState(saved !== null);
 	/** The breakdown shown on load came from saved Details: no motion, no announcement (§6). */
 	// Checked once: the breakdown shown on load, if the saved Details pass.
-	const [restored] = useState(() => restoredDetails(saved));
+	const [restored] = useState(() => restoredDetails(start));
 	const returnVisit = restored !== null;
 	/** Counts clears, so values typed before one never settle after it. */
 	const [epoch, setEpoch] = useState(0);
@@ -106,17 +149,40 @@ export function useSalary() {
 	// its last valid saved value; the financial year isn't saved. Your map's parts are kept as they
 	// are now (`saveSalaryParts`). With storage blocked or full, the save is this tab's copy only,
 	// and Clear is offered for it once there is one, as on Your map (QA89-3).
-	const lastSaved = useRef<Saved | null>(saved);
+	// While unsaved details show, the same goes to them instead, and nothing is saved (#185).
+	const lastSaved = useRef<{ salary: Sen | null; age: number | null } | null>(
+		unsaved ? start : saved,
+	);
 	const settledSalaryOk = !fieldBad(settled, "salary");
 	const settledAgeOk = !fieldBad(settled, "age");
+	const keepUnsaved = unsaved !== null;
 	useEffect(() => {
 		if (!touched) return;
+		if (keepUnsaved) {
+			const kept = {
+				salary: settledSalaryOk
+					? settledSalary
+					: (lastSaved.current?.salary ?? null),
+				age: settledAgeOk ? settledAge : (lastSaved.current?.age ?? null),
+			};
+			lastSaved.current = kept;
+			editUnsaved({
+				...kept,
+				status: status === "" ? "married" : status,
+				children,
+				skbbk: options.skbbk,
+				zakat: options.zakat,
+				wifeDeduction: options.wifeDeduction,
+			});
+			return;
+		}
 		lastSaved.current = saveSalaryParts({
 			salary: settledSalaryOk
 				? settledSalary
 				: (lastSaved.current?.salary ?? null),
 			age: settledAgeOk ? settledAge : (lastSaved.current?.age ?? null),
-			status,
+			// Only unsaved details leave the status unchosen.
+			status: status === "" ? "single" : status,
 			children,
 			skbbk: options.skbbk,
 			zakat: options.zakat,
@@ -125,6 +191,7 @@ export function useSalary() {
 		});
 		setHasSaved(true);
 	}, [
+		keepUnsaved,
 		touched,
 		settledSalary,
 		settledSalaryOk,
@@ -144,7 +211,69 @@ export function useSalary() {
 			setTouched(true);
 		};
 
+	/**
+	 * Starts the form again from what's saved now: after Discard, or after Save, which keeps the
+	 * year shown for the rest of the visit, unsaved as ever (CR185-2). Returns whether the saved
+	 * Details are whole, so the page shows them as on a return visit.
+	 */
+	const startFromSaved = (year?: Year): boolean => {
+		const now = shownDetails().saved;
+		const record = now.kind === "empty" ? null : now.saved;
+		const fresh = fromSaved(record);
+		const next = year
+			? { ...fresh, options: { ...fresh.options, year } }
+			: fresh;
+		lastSaved.current = record;
+		setUnsaved(null);
+		setSalary(next.salary);
+		setAge(next.age);
+		setStatus(next.status);
+		setChildren(next.children);
+		setOptions(next.options);
+		const whole = restoredDetails(next);
+		setShown(whole);
+		setTouched(false);
+		setHasSaved(record !== null);
+		setEpoch((n) => n + 1);
+		return whole !== null;
+	};
+
 	return {
+		/**
+		 * This tab's unsaved details while they show, as edited so far (#185): the status as chosen
+		 * here, "married" until it is.
+		 */
+		unsaved:
+			unsaved === null
+				? null
+				: {
+						...unsaved,
+						values: {
+							...unsaved.values,
+							status: status === "" ? ("married" as const) : status,
+						},
+					},
+		/** Saves the unsaved details, with every edit, as the person's details on this device. */
+		saveLinkDetails: () => {
+			// What the fields hold now, where valid: an edit may not have settled yet (RE184-1).
+			const valid = (field: "salary" | "age") => !fieldBad(live, field);
+			editUnsaved({
+				...(valid("salary") && { salary }),
+				...(valid("age") && { age }),
+				status: status === "" ? "married" : status,
+				children,
+				skbbk: options.skbbk,
+				zakat: options.zakat,
+				wifeDeduction: options.wifeDeduction,
+			});
+			saveUnsaved();
+			return startFromSaved(options.year);
+		},
+		/** Drops the unsaved details; the form shows what's saved, as it was. */
+		discardLinkDetails: () => {
+			dropUnsaved();
+			return startFromSaved();
+		},
 		live,
 		/** What's wrong with the Details as typed (§2). */
 		errors,
@@ -163,7 +292,7 @@ export function useSalary() {
 		touched,
 		/** The day the Details were saved, when that's more than 6 months ago (§6). */
 		staleSince:
-			saved && isStale(saved.savedOn) && saved.age !== null
+			saved && !arrived && isStale(saved.savedOn) && saved.age !== null
 				? saved.savedOn
 				: null,
 		/**
@@ -177,7 +306,9 @@ export function useSalary() {
 		setChildren: edit(setChildren),
 		setOption: <K extends keyof Options>(key: K, value: Options[K]) => {
 			setOptions((o) => ({ ...o, [key]: value }));
-			// The year isn't saved, so changing it alone saves nothing.
+			// The year isn't saved, so changing it alone saves nothing. While unsaved details show,
+			// it stays with them for the tab, as the link's own year does.
+			if (key === "year" && unsaved) editUnsaved({ year: value as Year });
 			if (key !== "year") setTouched(true);
 		},
 		/** Clears the device and the form (§6). The appearance and motion choices stay. */

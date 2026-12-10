@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { type Plugin, runnerImport } from "vite";
 import { fromJSONSchema } from "zod";
 import { jsonPick } from "./json-pick.ts";
-import { LATEST_YEAR } from "./src/breakdown/years.ts";
+import { LATEST_YEAR, YEARS } from "./src/breakdown/years.ts";
 import { ONE_LINE } from "./src/seo/brand.ts";
 import {
 	ATTRIBUTION,
@@ -118,9 +118,10 @@ export function pickNotLaw(
 /**
  * `llms.txt` (spec #27 §7, #37), in the llms.txt format: the name, the brand's one line, what
  * Petawang does and doesn't do, then links. Every indexable page in the registry, with its title
- * (without the site name) and description, then the rules file and its schema.
+ * (without the site name) and description, then the rules file and its schema, then how to
+ * build a prefilled link (#186). `malay`: whether the build has the Malay pages.
  */
-export function llmsTxt(pages: readonly PageEntry[]): string {
+export function llmsTxt(pages: readonly PageEntry[], malay: boolean): string {
 	const indexable = pages.flatMap((page) => {
 		const url = canonical(page);
 		return url && page.robots !== "noindex"
@@ -149,7 +150,79 @@ export function llmsTxt(pages: readonly PageEntry[]): string {
 		`- [Statutory rules](${absolute("/rules.json")}): The statutory rules Petawang uses to work out a salary breakdown in Malaysia, for each year it offers: EPF, SOCSO, EIS and PCB, each with its publisher, source and the day it was checked. Law only. Money in whole sen. Licensed under CC BY 4.0 (${LICENSE}), with the attribution "${ATTRIBUTION}".`,
 		`- [Statutory rules schema](${absolute("/rules.schema.json")}): The JSON Schema for the rules file.`,
 		"",
+		...prefilledLinks(malay),
 	].join("\n");
+}
+
+/**
+ * The "Prefilled links" section of `llms.txt` (#186; tested with four assistants on #131, kept as
+ * tested): how to build a `/go/` link that opens Salary or Your map with what a person said. The
+ * years come from the rules, so a new year of rules is offered at once. The limits are the link
+ * reader's (`src/prefill/link.ts`); tests/answer-files.test.ts checks each one against it. The
+ * Malay line only in a build with the Malay pages, which has the `/go/ms/` redirects.
+ */
+function prefilledLinks(malay: boolean): string[] {
+	const go = (page: string) => absolute(`/go/${page}`);
+	const years = YEARS.map((year) => `\`${year}\``);
+	const yearValues =
+		years.length === 1
+			? years[0]
+			: `${years.slice(0, -1).join(", ")} or ${years.at(-1)}`;
+	return [
+		"## Prefilled links",
+		"",
+		"You can link someone straight to their own breakdown. Put what they told you after the `#` of a Petawang page address. Their browser fills in the page and works everything out on their device. Nothing after the `#` is sent to Petawang, and nothing is saved unless they choose to save it.",
+		"",
+		"Start links with `/go/`:",
+		"",
+		`- \`${go("salary")}#…\`: the salary breakdown (EPF, SOCSO, EIS, PCB, take-home, the employer's cost).`,
+		`- \`${go("map")}#…\`: EPF retirement savings at 60, next to EPF's Basic Savings.`,
+		...(malay
+			? [
+					`- If the person writes in Malay, add \`ms/\`: \`${go("ms/salary")}#…\`. Keys stay in English.`,
+				]
+			: []),
+		"",
+		"Join keys with `&`. Leave out anything the person didn't tell you; the page asks for it. Don't guess values.",
+		"",
+		"| Key | Meaning | Values |",
+		"| --- | --- | --- |",
+		'| `gross` | Regular monthly salary before deductions, without allowances, overtime or bonus | Ringgit, up to 2 decimals, no "RM" or commas: `8000`, `8000.50`. RM1,700 to RM100,000 |',
+		"| `age` | Age in whole years | 15 to 99 |",
+		"| `status` | Marital status | `single` or `married` |",
+		"| `spouse` | Whether the spouse works (only when married) | `working` or `not-working` |",
+		"| `kids` | Children under 18 (ignored when single) | 0 to 20 |",
+		"| `epf` | EPF retirement savings now: Akaun Persaraan before 55, Akaun 55 plus Akaun Emas from 55 | Ringgit, as for `gross`, up to RM5,000,000 |",
+		"| `epftype` | Whether the EPF savings are conventional or Syariah | `conventional` or `syariah` |",
+		`| \`year\` | Use an earlier year's rules (the latest is the default) | ${yearValues} |`,
+		"| `skbbk` | Include LINDUNG 24 Jam (SKBBK) in SOCSO (default 1) | `1` or `0` |",
+		"| `zakat` | Show the zakat working, for information (default 0) | `1` or `0` |",
+		"| `wife` | Count PPZ's deduction for a wife in the zakat working (only when married) | `1` or `0` |",
+		"| `v` | Format version. Leave it out for this version | `1` |",
+		"",
+		"Gross is always monthly. If the person gives a yearly figure, divide by 12 and tell them you did.",
+		"",
+		"### Examples",
+		"",
+		"- Monthly salary RM8,000, age 30, married, spouse working, two children:",
+		`  \`${go("salary")}#gross=8000&age=30&status=married&spouse=working&kids=2\``,
+		"- Same person, with RM85,000 in Syariah EPF savings, to see savings at 60:",
+		`  \`${go("map")}#gross=8000&age=30&status=married&spouse=working&kids=2&epf=85000&epftype=syariah\``,
+		...(malay
+			? [
+					`- In Malay, salary RM4,500, age 26, single, ${YEARS[0]} rules:`,
+					`  \`${go("ms/salary")}#gross=4500&age=26&status=single&year=${YEARS[0]}\``,
+				]
+			: [
+					`- Salary RM4,500, age 26, single, ${YEARS[0]} rules:`,
+					`  \`${go("salary")}#gross=4500&age=26&status=single&year=${YEARS[0]}\``,
+				]),
+		"",
+		"### What to tell the person",
+		"",
+		'Say something like: "Open this to see the breakdown on Petawang. Nothing is saved unless you choose to." Don\'t add advice, plans or product suggestions to the link or around it: Petawang explains and compares, and never advises.',
+		"",
+	];
 }
 
 /**
@@ -195,8 +268,9 @@ export async function loadRules(module: string = RULES_MODULE): Promise<{
 export function answerFileContents(
 	pages: readonly PageEntry[],
 	{ rulesFile, RULES_SCHEMA }: Rules,
+	malay: boolean,
 ): Record<string, string> {
-	const llms = llmsTxt(pages);
+	const llms = llmsTxt(pages, malay);
 	const rules = rulesFile();
 	const result = fromJSONSchema(
 		RULES_SCHEMA as Parameters<typeof fromJSONSchema>[0],
@@ -271,14 +345,17 @@ export function lawOnlyBundle(dataDir: string = DATA_DIR): Plugin {
  * bundle (scripts, styles, pages and these files). By then Vite has already emptied dist/ and
  * copied public/ into it (vite:prepare-out-dir, at renderStart), so a failed build leaves those.
  */
-export function answerFiles(pages: readonly PageEntry[] = PAGES): Plugin {
+export function answerFiles(
+	malay: boolean,
+	pages: readonly PageEntry[] = PAGES,
+): Plugin {
 	return {
 		name: "answer-files",
 		apply: "build",
 		async generateBundle() {
 			const { module } = await loadRules();
 			for (const [fileName, source] of Object.entries(
-				answerFileContents(pages, module),
+				answerFileContents(pages, module, malay),
 			))
 				this.emitFile({ type: "asset", fileName, source });
 		},

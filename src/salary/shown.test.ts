@@ -6,7 +6,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { shownDetails } from "./shown";
+import { arrive, dropUnsaved } from "#/prefill/unsaved";
+import { shownDetails, shownInput } from "./shown";
 import { load, salaryStorageKey, today } from "./storage";
 
 const SRC = join(import.meta.dirname, "..");
@@ -71,9 +72,18 @@ describe("shownDetails (#182)", () => {
 				savedOn: today(),
 			}),
 		);
-		expect(shownDetails()).toEqual(load());
+		expect(shownDetails()).toEqual({ saved: load(), unsaved: null });
+		arrive("#gross=9000&age=41", load());
+		const { saved, unsaved } = shownDetails();
+		expect(saved).toEqual(load());
+		expect(unsaved?.values).toMatchObject({ salary: 900000, age: 41 });
+		expect(shownInput(shownDetails())).toMatchObject({
+			salary: 900000,
+			age: 41,
+		});
+		dropUnsaved();
 		localStorage.clear();
-		expect(shownDetails()).toEqual({ kind: "empty" });
+		expect(shownDetails()).toEqual({ saved: { kind: "empty" }, unsaved: null });
 	});
 
 	it("is the only way pages read saved Details", () => {

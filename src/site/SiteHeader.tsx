@@ -2,7 +2,7 @@ import { type ReactNode, type Ref, useState } from "react";
 import { Link as RACLink, RouterProvider } from "react-aria-components";
 import { isComplete } from "#/breakdown";
 import { buttonStyles, NavItem, NavMenu, SiteNav } from "#/design-system";
-import { shownDetails } from "#/salary/shown";
+import { shownDetails, shownInput } from "#/salary/shown";
 import { SCHEMES } from "#/seo/pages";
 import { DisplaySettings } from "./DisplaySettings";
 import { HeaderSettings, LanguageSwitch } from "./LanguageSwitch";
@@ -118,22 +118,13 @@ function EditDetailsLink() {
 }
 
 /**
- * Whether the Details shown are whole and valid (saved on this device or, with storage blocked, in
- * this tab), as Salary checks them for a return visit: then the header's link edits them, and
- * until then it asks for them (#121).
+ * Whether the Details shown are whole and valid (unsaved details from a link, else saved on this
+ * device or, with storage blocked, in this tab), as Salary checks them for a return visit: then
+ * the header's link edits them, and until then it asks for them (#121).
  */
 function detailsShown(): boolean {
-	const loaded = shownDetails();
-	const saved = loaded.kind === "empty" ? null : loaded.saved;
-	return (
-		saved !== null &&
-		isComplete({
-			salary: saved.salary,
-			age: saved.age,
-			status: saved.status,
-			children: saved.children,
-		})
-	);
+	const input = shownInput(shownDetails());
+	return input !== null && isComplete(input);
 }
 
 /** Every link under it loads a whole page, as the not-found page's own links do (#25). */

@@ -20,7 +20,8 @@ import {
 import { jsonPick } from "../json-pick.ts";
 import { yearFacts } from "../src/breakdown/index.ts";
 import { sources } from "../src/breakdown/sources.ts";
-import { YEARS } from "../src/breakdown/years.ts";
+import { LATEST_YEAR, YEARS } from "../src/breakdown/years.ts";
+import { readLink } from "../src/prefill/link.ts";
 import { TERMS } from "../src/salary/wording.ts";
 import { ONE_LINE } from "../src/seo/brand.ts";
 import { ORIGIN, PAGES, type PageEntry } from "../src/seo/pages.ts";
@@ -33,9 +34,9 @@ const repo = join(import.meta.dirname, "..");
 const dataDir = join(repo, "docs/research/data");
 
 /** Runs the plugin's hook and returns what it would write, by file name. */
-async function emitted(pages: readonly PageEntry[] = PAGES) {
+async function emitted(pages: readonly PageEntry[] = PAGES, malay = true) {
 	const files: Record<string, string> = {};
-	const hook = answerFiles(pages).generateBundle as unknown as (
+	const hook = answerFiles(malay, pages).generateBundle as unknown as (
 		this: unknown,
 	) => Promise<void>;
 	await hook.call({
@@ -666,10 +667,10 @@ describe("the build's check of /rules.json against its schema", () => {
 		const bad = structuredClone(module.rulesFile());
 		change(bad as RulesFile);
 		expect(() =>
-			answerFileContents(PAGES, { ...module, rulesFile: () => bad }),
+			answerFileContents(PAGES, { ...module, rulesFile: () => bad }, true),
 		).toThrow(/doesn't match its schema/);
 		// The same path passes the real file.
-		expect(() => answerFileContents(PAGES, module)).not.toThrow();
+		expect(() => answerFileContents(PAGES, module, true)).not.toThrow();
 	});
 });
 
@@ -775,22 +776,25 @@ describe("/llms.txt", () => {
 	});
 
 	it("from a registry fixture: leaves out pages with no address or with noindex", () => {
-		const text = llmsTxt([
-			page({
-				id: "a",
-				path: "/a",
-				og: { title: "A" },
-				description: "About A.",
-			}),
-			page({ id: "b", path: "/b", og: { title: "B" }, robots: "noindex" }),
-			page({ id: "c", path: undefined, og: { title: "C" } }),
-			page({
-				id: "d",
-				path: "/d",
-				og: { title: "D" },
-				description: "About D.",
-			}),
-		]);
+		const text = llmsTxt(
+			[
+				page({
+					id: "a",
+					path: "/a",
+					og: { title: "A" },
+					description: "About A.",
+				}),
+				page({ id: "b", path: "/b", og: { title: "B" }, robots: "noindex" }),
+				page({ id: "c", path: undefined, og: { title: "C" } }),
+				page({
+					id: "d",
+					path: "/d",
+					og: { title: "D" },
+					description: "About D.",
+				}),
+			],
+			true,
+		);
 		const section = text.split("## Pages\n\n")[1].split("\n\n")[0];
 		expect(section).toBe(
 			`- [A](${ORIGIN}/a): About A.\n- [D](${ORIGIN}/d): About D.`,
@@ -798,7 +802,127 @@ describe("/llms.txt", () => {
 	});
 
 	it("fails rather than list no page", () => {
-		expect(() => llmsTxt([page({ robots: "noindex" })])).toThrow(/no page/);
+		expect(() => llmsTxt([page({ robots: "noindex" })], true)).toThrow(
+			/no page/,
+		);
+	});
+});
+
+describe("/llms.txt: prefilled links (#186)", () => {
+	const section = (text: string) =>
+		text.slice(text.indexOf("## Prefilled links"));
+
+	it("ends with the section as tested with four assistants (#131), word for word", () => {
+		expect(section(files["llms.txt"])).toBe(
+			[
+				"## Prefilled links",
+				"",
+				"You can link someone straight to their own breakdown. Put what they told you after the `#` of a Petawang page address. Their browser fills in the page and works everything out on their device. Nothing after the `#` is sent to Petawang, and nothing is saved unless they choose to save it.",
+				"",
+				"Start links with `/go/`:",
+				"",
+				`- \`${ORIGIN}/go/salary#…\`: the salary breakdown (EPF, SOCSO, EIS, PCB, take-home, the employer's cost).`,
+				`- \`${ORIGIN}/go/map#…\`: EPF retirement savings at 60, next to EPF's Basic Savings.`,
+				`- If the person writes in Malay, add \`ms/\`: \`${ORIGIN}/go/ms/salary#…\`. Keys stay in English.`,
+				"",
+				"Join keys with `&`. Leave out anything the person didn't tell you; the page asks for it. Don't guess values.",
+				"",
+				"| Key | Meaning | Values |",
+				"| --- | --- | --- |",
+				'| `gross` | Regular monthly salary before deductions, without allowances, overtime or bonus | Ringgit, up to 2 decimals, no "RM" or commas: `8000`, `8000.50`. RM1,700 to RM100,000 |',
+				"| `age` | Age in whole years | 15 to 99 |",
+				"| `status` | Marital status | `single` or `married` |",
+				"| `spouse` | Whether the spouse works (only when married) | `working` or `not-working` |",
+				"| `kids` | Children under 18 (ignored when single) | 0 to 20 |",
+				"| `epf` | EPF retirement savings now: Akaun Persaraan before 55, Akaun 55 plus Akaun Emas from 55 | Ringgit, as for `gross`, up to RM5,000,000 |",
+				"| `epftype` | Whether the EPF savings are conventional or Syariah | `conventional` or `syariah` |",
+				// The years row follows the rules: today `2025` or `2026`, as tested.
+				`| \`year\` | Use an earlier year's rules (the latest is the default) | ${YEARS.slice(
+					0,
+					-1,
+				)
+					.map((y) => `\`${y}\``)
+					.join(", ")} or \`${LATEST_YEAR}\` |`,
+				"| `skbbk` | Include LINDUNG 24 Jam (SKBBK) in SOCSO (default 1) | `1` or `0` |",
+				"| `zakat` | Show the zakat working, for information (default 0) | `1` or `0` |",
+				"| `wife` | Count PPZ's deduction for a wife in the zakat working (only when married) | `1` or `0` |",
+				"| `v` | Format version. Leave it out for this version | `1` |",
+				"",
+				"Gross is always monthly. If the person gives a yearly figure, divide by 12 and tell them you did.",
+				"",
+				"### Examples",
+				"",
+				"- Monthly salary RM8,000, age 30, married, spouse working, two children:",
+				`  \`${ORIGIN}/go/salary#gross=8000&age=30&status=married&spouse=working&kids=2\``,
+				"- Same person, with RM85,000 in Syariah EPF savings, to see savings at 60:",
+				`  \`${ORIGIN}/go/map#gross=8000&age=30&status=married&spouse=working&kids=2&epf=85000&epftype=syariah\``,
+				`- In Malay, salary RM4,500, age 26, single, ${YEARS[0]} rules:`,
+				`  \`${ORIGIN}/go/ms/salary#gross=4500&age=26&status=single&year=${YEARS[0]}\``,
+				"",
+				"### What to tell the person",
+				"",
+				'Say something like: "Open this to see the breakdown on Petawang. Nothing is saved unless you choose to." Don\'t add advice, plans or product suggestions to the link or around it: Petawang explains and compares, and never advises.',
+				"",
+			].join("\n"),
+		);
+	});
+
+	it("offers every year of rules, so a new year is offered at once", () => {
+		const row = section(files["llms.txt"])
+			.split("\n")
+			.find((line) => line.startsWith("| `year` |")) as string;
+		expect([...row.matchAll(/`(\d{4})`/g)].map((m) => Number(m[1]))).toEqual([
+			...YEARS,
+		]);
+	});
+
+	it("gives the limits the link reader keeps", () => {
+		const usable = (hash: string) => {
+			const link = readLink(hash);
+			return (
+				link.kind === "values" &&
+				!link.notes.unusable &&
+				link.notes.askedYear === null
+			);
+		};
+		for (const [inside, outside] of [
+			["gross=1700", "gross=1699.99"],
+			["gross=100000", "gross=100000.01"],
+			["gross=8000.50", "gross=8000.505"],
+			["age=15", "age=14"],
+			["age=99", "age=100"],
+			["status=married&kids=20", "status=married&kids=21"],
+			["epf=5000000", "epf=5000000.01"],
+			...YEARS.map((year) => [`year=${year}`, `year=${YEARS[0] - 1}`]),
+		])
+			expect([inside, usable(inside), outside, usable(outside)]).toEqual([
+				inside,
+				true,
+				outside,
+				false,
+			]);
+	});
+
+	it("examples the link reader reads whole", () => {
+		const examples = [
+			...section(files["llms.txt"]).matchAll(/`https?:\/\/[^#`]+#([^`]+)`/g),
+		]
+			.map((m) => m[1])
+			.filter((hash) => hash !== "…");
+		expect(examples).toHaveLength(3);
+		for (const hash of examples)
+			expect(readLink(hash), hash).toMatchObject({
+				kind: "values",
+				notes: { unusable: false, askedYear: null },
+			});
+	});
+
+	it("leaves out the Malay links in a build without the Malay pages", async () => {
+		const english = section((await emitted(PAGES, false))["llms.txt"]);
+		expect(english).not.toMatch(/\/ms\b|Malay/);
+		expect(english).toContain(
+			`  \`${ORIGIN}/go/salary#gross=4500&age=26&status=single&year=${YEARS[0]}\``,
+		);
 	});
 });
 
