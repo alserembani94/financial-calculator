@@ -25,7 +25,7 @@ const stepButton = tv({
 });
 
 const numberInput = tv({
-	base: "h-full w-full min-w-0 bg-transparent px-4 tabular-nums outline-none placeholder:text-content-tertiary",
+	base: "h-full w-full min-w-0 bg-transparent px-(--padding-field-x) tabular-nums outline-none placeholder:text-content-tertiary",
 	variants: { stepper: { true: "w-16 px-0 text-center" } },
 });
 

@@ -243,6 +243,15 @@
 	 * (spec #13 §8).
 	 */
 	--padding-inset: min(1rem, 5vw);
+	/*
+	 * Side padding inside a number field's box, around the typed value: 1rem, as in the other
+	 * fields, but on a narrow screen with large text it gives its room to the amount. It is 5% of
+	 * the screen less however much the text has grown past 16px, never more than 1rem and never
+	 * under 2px. With 200% text, "RM 5,000,000.00" shows whole from 375px, and "RM 999,999.99"
+	 * from 314px (#104). At 100% text it is 16px from 320px up. It assumes the field's text is 1rem
+	 * (--text-body): if that changes, this must too.
+	 */
+	--padding-field-x: max(2px, min(1rem, 5vw - (1rem - 16px)));
 	/* Vertical gap between stacked items in a group, such as fields in a form. */
 	--gap-stack: 1rem;
 	/* Bottom padding of a bottom sheet: the card padding, or the phone's safe area if that's bigger. */

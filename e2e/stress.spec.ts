@@ -28,7 +28,7 @@ import {
 	THEME_KEY,
 	type Theme,
 } from "./page";
-import { MAP_LABELS, siteWords } from "./words";
+import { MAP_LABELS, salaryLabels, siteWords } from "./words";
 
 const fmt = (sen: number) => formatRinggit(sen).replace(/\s/g, " ");
 
@@ -407,6 +407,38 @@ for (const width of [320, 375] as const)
 		expect(problems).toEqual([]);
 	});
 
+// Salary's own fields (#104): its largest salary, RM 100,000.00, and a two-digit age, typed in
+// and left, at 314, 320 and 375px with 200% text, in English and Malay. Each field shows its whole
+// value: the parts above measure the breakdown's amounts, not the fields, and there's no allowance
+// here, as Salary's maximum fits from 311px.
+for (const path of ["/salary", "/ms/salary"] as const)
+	for (const width of [314, 320, 375] as const)
+		test(`stress ${path} fields: ${width}px 200%`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await setTextSize(page, 200);
+			await page.goto(path);
+			const words = salaryLabels(path);
+			const salary = page.getByRole("textbox", { name: words.salary });
+			const age = page.getByRole("textbox", { name: words.age });
+			await salary.fill("100000");
+			await age.fill("30");
+			await age.press("Tab");
+			await expect(salary).toHaveValue(/^RM\s?100,000\.00$/);
+			await expect(age).toHaveValue("30");
+			await page.evaluate(() => document.fonts.ready);
+			const clipped: string[] = [];
+			for (const field of [salary, age]) {
+				const m = await field.evaluate((input: HTMLInputElement) => ({
+					value: input.value,
+					scroll: input.scrollWidth,
+					client: input.clientWidth,
+				}));
+				if (m.scroll > m.client)
+					clipped.push(`"${m.value}" needs ${m.scroll}px, shows ${m.client}px`);
+			}
+			expect(clipped).toEqual([]);
+		});
+
 // Every Malay page in #110's scope, at phone widths with 200% text, never scrolls sideways:
 // Salary's first visit and its breakdown, the not-found page, and the Menu drawer open over
 // Salary (PM110-1).
@@ -557,18 +589,18 @@ for (const width of [314, 320] as const)
 		});
 
 // Your map (#94, spec #85): every salary band and savings figure from none to the field's
-// RM5,000,000 limit, at each width with 100% text and at 375px with 200% text. One theme: the
-// themes change colours, not sizes, and a11y.spec.ts runs axe on /map in both. Every element
-// and run of text must stay inside its card (the chart's tier labels included), no amount may
-// split over two lines, and the page must never scroll sideways.
+// RM5,000,000 limit, at each width with 100% text and at 320px, 340px and 375px with 200% text. One
+// theme: the themes change colours, not sizes, and a11y.spec.ts runs axe on /map in both. Every
+// element and run of text must stay inside its card (the chart's tier labels included), no amount
+// may split over two lines, the savings field must show its whole value (but for
+// ACCEPTED_FIELD_CLIP below), and the page must never scroll sideways.
 
 const MAP_SALARIES = [
 	1700, 2000, 3000, 4000, 5000, 6000, 8000, 10000, 15000, 20000, 30000, 50000,
 	75000, 100000,
 ];
 /**
- * None, the prototype's RM45,000, RM250,000 (between the field's two clip thresholds below), a
- * large figure and the field's limit.
+ * None, the prototype's RM45,000, RM250,000, a large figure and the field's limit.
  */
 const MAP_SAVINGS = [0, 45000, 250_000, 1_000_000, 5_000_000];
 const MAP_CASES: MapCase[] = [
@@ -588,6 +620,8 @@ const MAP_CASES: MapCase[] = [
 		savings: 5_000_000,
 		savingsType: "syariah" as const,
 	},
+	// The largest figure with six digits of ringgit, beside 1,000,000 above (#104).
+	{ salary: 100000, age: 30, savings: 999_999.99 },
 	// No savings yet, and 60 to 74 or 75 and over: the states that replace the measure.
 	{ salary: 100000, age: 30 },
 	{ salary: 100000, age: 62, savings: 5_000_000 },
@@ -597,27 +631,49 @@ const mapCaseId = (c: MapCase) =>
 	`RM${c.salary} age ${c.age} ${c.savings === undefined ? "no savings" : `savings RM${c.savings}`}${c.savingsType === "syariah" ? " Syariah" : ""}`;
 
 /**
- * Where the savings field is known to clip its own value at rest (PM88-4, an owner item on #88):
- * the shared MoneyField with 200% text, from these figures up, as measured on #94 (PM94-1, RE94-1).
- * Recorded, not failed, there only; anywhere else, or below the figure, a clip fails the run.
- * A part with an allowance must use it, so once the field is fixed this has to be deleted.
+ * The one field clip the owner accepts as a known limit (#104; Atif, 2026-12-10). With 200% text,
+ * savings from RM1,000,000 up clip in Your map's savings field at every width from 311px to 348px
+ * (349px fits): "RM 1,000,000.00" is 270.6px, and the field's box is 247px inside its borders at
+ * 314px, 252px at 320px and 268px at 340px. Allowed for the /map savings field only (the one field
+ * `measureMap` measures), in that band with 200% text, from that figure up, and only where the
+ * value is wider than the whole box with no padding at all, so a clip the padding causes fails
+ * whatever these bounds say. (From 344px to 348px the value would fit a box with no padding and
+ * the padding's 2px floor clips it; no part measures there, and this check would fail it.) Any
+ * other clip fails the run, and so does a part in the band where no case uses this: once the
+ * field shows those figures whole, delete this.
  */
-const FIELD_CLIPS_FROM: Record<string, number> = {
-	"320@200": 1_000,
-	"375@200": 100_000,
+const ACCEPTED_FIELD_CLIP = {
+	minWidth: 311,
+	maxWidth: 348,
+	textSize: 200,
+	from: 1_000_000,
 };
-const fieldClipAllowed = (
+const fieldClipAcceptedAt = (width: number, textSize: number) =>
+	width >= ACCEPTED_FIELD_CLIP.minWidth &&
+	width <= ACCEPTED_FIELD_CLIP.maxWidth &&
+	textSize === ACCEPTED_FIELD_CLIP.textSize;
+const fieldClipAccepted = (
 	width: number,
 	textSize: number,
 	savings: number | undefined,
-) => {
-	const from = FIELD_CLIPS_FROM[`${width}@${textSize}`];
-	return from !== undefined && savings !== undefined && savings >= from;
-};
+	field: MapMeasure["field"],
+) =>
+	fieldClipAcceptedAt(width, textSize) &&
+	savings !== undefined &&
+	savings >= ACCEPTED_FIELD_CLIP.from &&
+	field !== null &&
+	field.text > field.box;
+/** A field clip as the run reports it, with the value's width against the box's. */
+const fieldClip = (m: MapMeasure) =>
+	`the field clips its value: ${m.fieldClipped}${m.field ? ` (the value is ${m.field.text}px, the box ${m.field.box}px inside its border)` : ""}`;
+const FIELD_CLIP_UNUSED =
+	"no case used the accepted field clip: if #104's limit is fixed, delete ACCEPTED_FIELD_CLIP";
 
 for (const [width, textSize] of [
 	...WIDTHS.map((w) => [w, 100] as const),
 	[320, 200] as const,
+	// Inside the band where the owner accepts the clip (ACCEPTED_FIELD_CLIP), so the run records it.
+	[340, 200] as const,
 	[375, 200] as const,
 ])
 	test(`stress /map: ${width}px ${textSize}%`, async ({ page }, testInfo) => {
@@ -632,7 +688,7 @@ for (const [width, textSize] of [
 		const results: Array<{
 			case: string;
 			problems: string[];
-			exempted: string[];
+			accepted: string[];
 			tierRoom: MapMeasure["tierRoom"];
 		}> = [];
 		for (const c of MAP_CASES) {
@@ -652,7 +708,7 @@ for (const [width, textSize] of [
 			await page.evaluate(() => document.fonts.ready);
 			const m = await page.evaluate(measureMap);
 			const problems: string[] = [];
-			const exempted: string[] = [];
+			const accepted: string[] = [];
 			if (m.sideways !== 0)
 				problems.push(`page scrolls sideways by ${m.sideways}px`);
 			for (const p of m.pastCard) problems.push(`runs past its card: ${p}`);
@@ -663,15 +719,15 @@ for (const [width, textSize] of [
 				problems.push(`tier label at the plot's edge: ${p}`);
 			for (const s of m.split) problems.push(`split over two lines: ${s}`);
 			if (m.fieldClipped) {
-				const clipped = `the field clips its value: ${m.fieldClipped}`;
-				if (fieldClipAllowed(width, textSize, c.savings))
-					exempted.push(clipped);
+				const clipped = fieldClip(m);
+				if (fieldClipAccepted(width, textSize, c.savings, m.field))
+					accepted.push(clipped);
 				else problems.push(clipped);
 			}
 			results.push({
 				case: mapCaseId(c),
 				problems,
-				exempted,
+				accepted,
 				tierRoom: m.tierRoom,
 			});
 		}
@@ -687,26 +743,28 @@ for (const [width, textSize] of [
 			failed,
 			`${failed.length} of ${results.length} cases have problems`,
 		).toEqual([]);
-		if (`${width}@${textSize}` in FIELD_CLIPS_FROM)
+		if (fieldClipAcceptedAt(width, textSize))
 			expect(
-				results.filter((r) => r.exempted.length > 0).length,
-				"no case used the field-clip allowance: if PM88-4 is fixed, delete it",
+				results.filter((r) => r.accepted.length > 0).length,
+				FIELD_CLIP_UNUSED,
 			).toBeGreaterThan(0);
 	});
 
 // Your map in Malay (#112): at 314, 320, 375 and 384px with 200% text, the empty page, savings from
 // none to the field's limit (the chart with its tier labels, figures and table), Syariah savings,
 // the 55 change and from 60. The same measures as /map above: nothing past its card, no tier
-// labels over one another, no amount split, and no sideways scroll. The field's known clip
-// (PM88-4) is allowed from the same figures as in English; 314px takes 320px's, and 384px
-// 375px's. 384px is where a one-line tier label came within 1px of the age-60 line before labels
-// kept 6px clear of it (RE112-1).
+// labels over one another, no amount split, the field showing its whole value (but for the clip
+// the owner accepted from 311px to 348px, ACCEPTED_FIELD_CLIP), and no sideways scroll. 384px is
+// where a one-line tier label came within 1px of the age-60 line before labels kept 6px clear of
+// it (RE112-1).
 const MALAY_MAP_CASES: Array<MapCase | null> = [
 	null,
 	{ salary: 100000, age: 30 },
 	...[1700, 100000].flatMap((salary) =>
 		[0, 45000, 5_000_000].map((savings) => ({ salary, age: 30, savings })),
 	),
+	// The largest figure with six digits of ringgit, the widest that must show whole at 314px (#104).
+	{ salary: 100000, age: 30, savings: 999_999.99 },
 	{ salary: 100000, age: 18, savings: 5_000_000 },
 	{
 		salary: 100000,
@@ -730,13 +788,10 @@ for (const width of [314, 320, 375, 384] as const)
 		await page
 			.getByRole("heading", { level: 1, name: MAP_LABELS.ms.heading })
 			.waitFor();
-		const allowFrom =
-			FIELD_CLIPS_FROM[
-				`${width === 314 ? 320 : width === 384 ? 375 : width}@200`
-			];
 		const problems: string[] = [];
 		const rooms: Array<{ case: string; tierRoom: MapMeasure["tierRoom"] }> = [];
 		let charts = 0;
+		let accepted = 0;
 		for (const c of MALAY_MAP_CASES) {
 			await page.evaluate(
 				([key, value]) =>
@@ -773,11 +828,10 @@ for (const width of [314, 320, 375, 384] as const)
 				problems.push(`${at}: tier label at the plot's edge: ${p}`);
 			for (const s of m.split)
 				problems.push(`${at}: split over two lines: ${s}`);
-			if (
-				m.fieldClipped &&
-				!(allowFrom !== undefined && (c?.savings ?? 0) >= allowFrom)
-			)
-				problems.push(`${at}: the field clips its value: ${m.fieldClipped}`);
+			if (m.fieldClipped) {
+				if (fieldClipAccepted(width, 200, c?.savings, m.field)) accepted++;
+				else problems.push(`${at}: ${fieldClip(m)}`);
+			}
 		}
 		// Each label's room before the plot's edge, for the record (QA112-1).
 		const dir = join(testInfo.project.outputDir, "stress");
@@ -788,4 +842,6 @@ for (const width of [314, 320, 375, 384] as const)
 		);
 		expect(charts).toBeGreaterThan(5);
 		expect(problems).toEqual([]);
+		if (fieldClipAcceptedAt(width, 200))
+			expect(accepted, FIELD_CLIP_UNUSED).toBeGreaterThan(0);
 	});
