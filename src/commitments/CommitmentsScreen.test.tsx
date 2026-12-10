@@ -1130,3 +1130,428 @@ describe("Commitments: DSR and NDI (#220)", () => {
 		expect(screen.queryByText(/DSR above 60%/)).toBeNull();
 	});
 });
+
+describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
+	const amountIn = (form: HTMLElement) =>
+		within(form).getAllByRole("textbox")[0];
+	const save = (user: ReturnType<typeof userEvent.setup>, form: HTMLElement) =>
+		user.click(within(form).getByRole("button", { name: /^Save/ }));
+	const closed = () =>
+		waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	const trigger = (form: HTMLElement, label: RegExp) =>
+		within(form).getByRole("button", { name: label });
+	async function choose(
+		user: ReturnType<typeof userEvent.setup>,
+		form: HTMLElement,
+		label: RegExp,
+		option: string,
+	) {
+		await user.click(trigger(form, label));
+		await user.click(screen.getByRole("option", { name: option }));
+	}
+	const options = async (
+		user: ReturnType<typeof userEvent.setup>,
+		form: HTMLElement,
+		label: RegExp,
+	) => {
+		await user.click(trigger(form, label));
+		const names = screen
+			.getAllByRole("option")
+			.map((o) => norm(o.textContent ?? ""));
+		await user.keyboard("{Escape}");
+		return names;
+	};
+
+	it("a card: the statement month, this month first and a year back, saved and shown in its fact", async () => {
+		const { container } = await visit();
+		const user = userEvent.setup();
+		const form = await pick(user, "Credit card");
+		// The month is asked after the hint and its source, and before the name.
+		expect(trigger(form, /Statement month$/)).toHaveTextContent(
+			"December 2026",
+		);
+		expect(await options(user, form, /Statement month$/)).toEqual([
+			"December 2026",
+			"November 2026",
+			"October 2026",
+			"September 2026",
+			"August 2026",
+			"July 2026",
+			"June 2026",
+			"May 2026",
+			"April 2026",
+			"March 2026",
+			"February 2026",
+			"January 2026",
+		]);
+		// Escape closed the list, not the sheet.
+		expect(sheet()).toBeInTheDocument();
+		// No "I pay it in full" choice (#198): a card counts its minimum.
+		expect(within(form).queryByRole("checkbox")).toBeNull();
+		expect(within(form).queryByRole("switch")).toBeNull();
+		expect(within(form).queryByText(/in full/i)).toBeNull();
+		// Its fixed id and its name (#206).
+		expect(form.querySelector('select[name="statement"]')).not.toBeNull();
+		expect(form.querySelector("#commitment-statement")).not.toBeNull();
+		expect(await axe(form)).toHaveNoViolations();
+		await user.type(amountIn(form), "3000");
+		await choose(user, form, /Statement month$/, "November 2026");
+		await save(user, form);
+		await closed();
+		expect(rows(LOANS)).toEqual([
+			"Credit card Minimum: 5% of RM 3,000.00 · Statement, November 2026 RM 150.00",
+		]);
+		// The "·" holds to the figure before it, so no line starts with it.
+		expect(
+			container.querySelector('[data-fact="card"]')?.textContent,
+		).toContain("RM 3,000.00 · Statement");
+		expect(stored()?.lines).toEqual([
+			{
+				id: 1,
+				kind: "card",
+				amount: 300_000,
+				name: "",
+				enteredIn: "2026-12",
+				statement: "2026-11",
+			},
+		]);
+		// Editing starts from the saved month.
+		await user.click(screen.getByRole("button", { name: "Edit credit card" }));
+		expect(trigger(sheet(), /Statement month$/)).toHaveTextContent(
+			"November 2026",
+		);
+	});
+
+	it("a card: under RM 1,000.00 counts RM 50.00, under RM 50.00 its whole balance", async () => {
+		await visit();
+		const user = userEvent.setup();
+		await add(user, "Credit card", "999.99");
+		await add(user, "Credit card", "1000.20");
+		await add(user, "Credit card", "30");
+		expect(
+			[...list(LOANS).querySelectorAll('[data-figure="monthly"]')].map((f) =>
+				f.getAttribute("data-sen"),
+			),
+		).toEqual(["5000", "5001", "3000"]);
+	});
+
+	it("a card saved with a statement older than a year still offers its month", async () => {
+		savedLines([{ kind: "card", amount: 300_000, statement: "2025-06" }]);
+		await visit();
+		const user = userEvent.setup();
+		expect(rows(LOANS)).toEqual([
+			"Credit card Minimum: 5% of RM 3,000.00 · Statement, June 2025 RM 150.00",
+		]);
+		await user.click(screen.getByRole("button", { name: "Edit credit card" }));
+		const form = sheet();
+		expect(trigger(form, /Statement month$/)).toHaveTextContent("June 2025");
+		expect((await options(user, form, /Statement month$/)).at(-1)).toBe(
+			"June 2025",
+		);
+	});
+
+	it("BNPL: payments left and how often, every two weeks counted a month as it's typed", async () => {
+		const { container } = await visit();
+		const user = userEvent.setup();
+		const form = await pick(user, "Buy now, pay later");
+		const left = within(form).getByRole("textbox", { name: "Payments left" });
+		expect(left).toHaveAttribute("id", "commitment-payments-left");
+		expect(left).toHaveAttribute("name", "left");
+		const often = within(form).getByRole("radiogroup", { name: "How often" });
+		expect(
+			within(often)
+				.getAllByRole("radio")
+				.map((r) => [r.getAttribute("value"), r.closest("label")?.textContent]),
+		).toEqual([
+			["monthly", "Monthly"],
+			["fortnightly", "Every two weeks"],
+		]);
+		expect(within(often).getByRole("radio", { name: "Monthly" })).toBeChecked();
+		const counted = () =>
+			norm(
+				container.ownerDocument.querySelector('[data-figure="counted-as"]')
+					?.textContent ?? "",
+			);
+		await user.type(amountIn(form), "120");
+		// Monthly: nothing to convert.
+		expect(counted()).toBe("");
+		await user.click(
+			within(often).getByRole("radio", { name: "Every two weeks" }),
+		);
+		expect(counted()).toBe("Counted as RM 260.00 a month.");
+		await user.clear(amountIn(form));
+		await user.type(amountIn(form), "100");
+		expect(counted()).toBe("Counted as RM 216.67 a month.");
+		await user.type(left, "4");
+		expect(await axe(form)).toHaveNoViolations();
+		await save(user, form);
+		await closed();
+		expect(rows(LOANS)).toEqual([
+			"Buy now, pay later 4 payments left RM 216.67",
+		]);
+		expect(stored()?.lines[0]).toEqual({
+			id: 1,
+			kind: "bnpl",
+			amount: 10_000,
+			name: "",
+			enteredIn: "2026-12",
+			often: "fortnightly",
+			paymentsLeft: 4,
+		});
+		// Editing keeps both.
+		await user.click(
+			screen.getByRole("button", { name: "Edit buy now, pay later" }),
+		);
+		expect(
+			within(sheet()).getByRole("radio", { name: "Every two weeks" }),
+		).toBeChecked();
+		expect(
+			within(sheet()).getByRole("textbox", { name: "Payments left" }),
+		).toHaveValue("4");
+		expect(counted()).toBe("Counted as RM 216.67 a month.");
+	});
+
+	it("BNPL: one payment left reads in the singular", async () => {
+		savedLines([{ kind: "bnpl", amount: 12_000, paymentsLeft: 1 }]);
+		await visit();
+		expect(rows(LOANS)).toEqual([
+			"Buy now, pay later 1 payment left RM 120.00",
+		]);
+	});
+
+	it("BNPL saved before #221, or from a link: no payments left, monthly", async () => {
+		savedLines([{ kind: "bnpl", amount: 12_000 }]);
+		await visit();
+		expect(rows(LOANS)).toEqual(["Buy now, pay later RM 120.00"]);
+		const user = userEvent.setup();
+		await user.click(
+			screen.getByRole("button", { name: "Edit buy now, pay later" }),
+		);
+		// Saving asks for the payments left now.
+		await save(user, sheet());
+		expect(
+			norm(within(sheet()).getByText(/^Please enter/).textContent ?? ""),
+		).toBe("Please enter payments left from 1 to 60");
+	});
+
+	it.each([
+		["", "empty"],
+		["0", "zero"],
+		["61", "above 60"],
+	])("BNPL: payments left %j (%s) shows the error and takes focus; 60 saves", async (typed) => {
+		await visit();
+		const user = userEvent.setup();
+		const form = await pick(user, "Buy now, pay later");
+		await user.type(amountIn(form), "120");
+		const left = within(form).getByRole("textbox", { name: "Payments left" });
+		if (typed) await user.type(left, typed);
+		await save(user, form);
+		expect(
+			norm(within(form).getByText(/^Please enter/).textContent ?? ""),
+		).toBe("Please enter payments left from 1 to 60");
+		expect(left).toHaveAttribute("aria-invalid", "true");
+		expect(left).toHaveFocus();
+		expect(stored()).toBeNull();
+		expect(await axe(form)).toHaveNoViolations();
+		await user.clear(left);
+		await user.type(left, "60");
+		expect(within(form).queryByText(/^Please enter/)).toBeNull();
+		await save(user, form);
+		await closed();
+		expect(stored()?.lines[0].paymentsLeft).toBe(60);
+	});
+
+	it("BNPL: an empty amount takes focus before the payments left", async () => {
+		await visit();
+		const user = userEvent.setup();
+		const form = await pick(user, "Buy now, pay later");
+		await save(user, form);
+		expect(amountIn(form)).toHaveFocus();
+		expect(
+			within(form)
+				.getAllByText(/^Please enter/)
+				.map((e) => norm(e.textContent ?? "")),
+		).toEqual([
+			"Please enter the amount",
+			"Please enter payments left from 1 to 60",
+		]);
+	});
+
+	it("insurance: every month or every year, a yearly amount counted a twelfth a month", async () => {
+		await visit();
+		const user = userEvent.setup();
+		const form = await pick(user, "Insurance or takaful");
+		const often = within(form).getByRole("radiogroup", { name: "How often" });
+		expect(
+			within(often)
+				.getAllByRole("radio")
+				.map((r) => r.closest("label")?.textContent),
+		).toEqual(["Every month", "Every year"]);
+		await user.type(amountIn(form), "1200");
+		await user.click(within(often).getByRole("radio", { name: "Every year" }));
+		expect(
+			within(form).getByText("Counted as RM 100.00 a month."),
+		).toBeInTheDocument();
+		await save(user, form);
+		await closed();
+		await add(user, "Insurance or takaful", "50");
+		expect(rows(PAYMENTS)).toEqual([
+			"Insurance or takaful RM 1,200.00 a year, counted as RM 100.00 a month RM 100.00",
+			"Insurance or takaful RM 50.00",
+		]);
+		expect(total(PAYMENTS)).toBe("RM 150.00");
+		expect(stored()?.lines.map((l) => l.often)).toEqual(["yearly", "monthly"]);
+	});
+
+	it("other regular payment: what it's for, in #190's order, with its hint, and yearly too", async () => {
+		const { container } = await visit();
+		const user = userEvent.setup();
+		const form = await pick(user, "Other regular payment");
+		expect(trigger(form, /What it's for$/)).toHaveTextContent("Choose one");
+		expect(await options(user, form, /What it's for$/)).toEqual([
+			"Zakat paid directly",
+			"Childcare or school fees",
+			"Family support",
+			"Utilities and phone",
+			"Subscriptions",
+			"Road tax",
+			"Property charges",
+			"Something else",
+		]);
+		expect(form.querySelector('select[name="for"]')).not.toBeNull();
+		expect(form.querySelector("#commitment-purpose")).not.toBeNull();
+		await user.type(amountIn(form), "90");
+		await user.click(within(form).getByRole("radio", { name: "Every year" }));
+		await choose(user, form, /What it's for$/, "Road tax");
+		expect(await axe(form)).toHaveNoViolations();
+		await save(user, form);
+		await closed();
+		expect(rows(PAYMENTS)).toEqual([
+			"Other regular payment RM 90.00 a year, counted as RM 7.50 a month RM 7.50",
+		]);
+		expect(stored()?.lines[0]).toMatchObject({
+			purpose: "roadTax",
+			often: "yearly",
+		});
+		expect(
+			container.querySelector(
+				'[data-kind="otherPayment"] [data-figure="monthly"]',
+			),
+		).toHaveAttribute("data-sen", "750");
+	});
+
+	it("other regular payment: what it's for is optional", async () => {
+		await visit();
+		const user = userEvent.setup();
+		await add(user, "Other regular payment", "40");
+		expect(stored()?.lines[0]).not.toHaveProperty("purpose");
+		expect(stored()?.lines[0]).toMatchObject({ often: "monthly" });
+	});
+});
+
+describe("Commitments: Salary's zakat (#190, #221)", () => {
+	const ZAKAT_ROW =
+		"Zakat, from your salary breakdown Change it on Salary RM 86.25";
+
+	it("shows once as a read-only line under other monthly payments, counted, linking to Salary, never stored", async () => {
+		// RM 5,000.00 at 30, single: RM 1,035.00 of zakat a year, RM 86.25 a month (PPZ).
+		savedSalary({ zakat: true });
+		savedLines([
+			{ kind: "car", amount: 70_670 },
+			{ kind: "rent", amount: 90_000 },
+		]);
+		const { container } = await visit();
+		expect(rows(PAYMENTS)).toEqual(["Rent RM 900.00", ZAKAT_ROW]);
+		expect(total(PAYMENTS)).toBe("RM 986.25");
+		expect(
+			within(list(PAYMENTS)).getByRole("link", { name: "Change it on Salary" }),
+		).toHaveAttribute("href", "/salary");
+		// Read only: nothing to edit on it.
+		expect(screen.queryByRole("button", { name: /zakat/i })).toBeNull();
+		const row = container.querySelector("#commitment-zakat");
+		expect(row?.querySelector('[data-figure="zakat"]')).toHaveAttribute(
+			"data-sen",
+			"8625",
+		);
+		// Counted in what's left (RM 4,268.20 − RM 706.70 − RM 986.25), not in DSR.
+		expect(
+			norm(
+				hero().querySelector('[data-figure="hero-left"]')?.textContent ?? "",
+			),
+		).toBe("RM 2,575.25");
+		expect(
+			norm(
+				hero().querySelector('[data-figure="hero-payments"]')?.textContent ??
+					"",
+			),
+		).toBe("RM 986.25");
+		expect(container.querySelector("[data-basis-points]")).not.toBeNull();
+		// Never stored as a commitment.
+		expect(stored()?.lines.map((l) => l.kind)).toEqual(["car", "rent"]);
+		const user = userEvent.setup();
+		await add(user, "Rent", "100");
+		expect(stored()?.lines.map((l) => l.kind)).toEqual(["car", "rent", "rent"]);
+		expect(JSON.stringify(stored())).not.toMatch(/zakat/i);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("hides zakat paid directly while it shows", async () => {
+		savedSalary({ zakat: true });
+		await visit();
+		const user = userEvent.setup();
+		// With no lines, the lists show for the zakat line alone.
+		expect(rows(PAYMENTS)).toEqual([ZAKAT_ROW]);
+		expect(rows(LOANS)).toEqual([]);
+		expect(screen.queryByText(/^Nothing added yet/)).toBeNull();
+		const form = await pick(user, "Other regular payment");
+		await user.click(
+			within(form).getByRole("button", { name: /What it's for$/ }),
+		);
+		expect(
+			screen.queryByRole("option", { name: "Zakat paid directly" }),
+		).toBeNull();
+		expect(screen.getAllByRole("option")).toHaveLength(7);
+	});
+
+	it("with Salary's zakat off: no line, and zakat paid directly offered", async () => {
+		savedSalary();
+		await visit();
+		expect(screen.queryByText("Zakat, from your salary breakdown")).toBeNull();
+		const user = userEvent.setup();
+		const form = await pick(user, "Other regular payment");
+		await user.click(
+			within(form).getByRole("button", { name: /What it's for$/ }),
+		);
+		expect(
+			screen.getByRole("option", { name: "Zakat paid directly" }),
+		).toBeInTheDocument();
+	});
+
+	it("isn't counted when a line is zakat paid directly: the person's own line is kept, never both", async () => {
+		savedSalary({ zakat: true });
+		savedLines([{ kind: "otherPayment", amount: 10_000, purpose: "zakat" }]);
+		await visit();
+		expect(rows(PAYMENTS)).toEqual(["Other regular payment RM 100.00"]);
+		expect(total(PAYMENTS)).toBe("RM 100.00");
+		// Removing that line brings Salary's back.
+		const user = userEvent.setup();
+		await user.click(
+			screen.getByRole("button", { name: "Edit other regular payment" }),
+		);
+		const form = sheet();
+		// Its own choice is still offered while it's the zakat line.
+		await user.click(
+			within(form).getByRole("button", { name: /What it's for$/ }),
+		);
+		expect(
+			screen.getByRole("option", { name: "Zakat paid directly" }),
+		).toBeInTheDocument();
+		await user.keyboard("{Escape}");
+		await user.click(
+			within(form).getByRole("button", { name: "Remove this commitment" }),
+		);
+		await user.click(within(form).getByRole("button", { name: "Remove" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(rows(PAYMENTS)).toEqual([ZAKAT_ROW]);
+	});
+});

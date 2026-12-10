@@ -337,7 +337,9 @@ const savedSalary = (salary = 500_000) =>
 			savedOn: "2026-06-05",
 		}),
 	);
-const savedLines = (lines: { kind: string; amount: number }[]) =>
+const savedLines = (
+	lines: { kind: string; amount: number; [detail: string]: unknown }[],
+) =>
 	localStorage.setItem(
 		commitmentsStorageKey,
 		JSON.stringify({
@@ -540,5 +542,157 @@ describe("Commitments in Malay: DSR and NDI (#220)", () => {
 		expect(screen.queryByRole("region", { name: NDI })).toBeNull();
 		expect(englishIn(read(container))).toEqual([]);
 		expect(await axe(container)).toHaveNoViolations();
+	});
+});
+
+describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat (#221)", () => {
+	const list = (name: string) => screen.getByRole("region", { name });
+	const save = (user: ReturnType<typeof userEvent.setup>, form: HTMLElement) =>
+		user.click(within(form).getByRole("button", { name: "Simpan komitmen" }));
+	const closed = () =>
+		waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	const noJoiner = (text: string) => text.replaceAll("\u2060", "");
+
+	it("a card: Bulan penyata in Malay months, and its fact", async () => {
+		const { container } = await visit();
+		const user = userEvent.setup();
+		const form = await pick(user, "Kad kredit");
+		const month = within(form).getByRole("button", { name: /Bulan penyata$/ });
+		expect(month).toHaveTextContent("Disember 2026");
+		await user.click(month);
+		expect(
+			screen.getAllByRole("option").map((o) => norm(o.textContent ?? "")),
+		).toEqual([
+			"Disember 2026",
+			"November 2026",
+			"Oktober 2026",
+			"September 2026",
+			"Ogos 2026",
+			"Julai 2026",
+			"Jun 2026",
+			"Mei 2026",
+			"April 2026",
+			"Mac 2026",
+			"Februari 2026",
+			"Januari 2026",
+		]);
+		await user.click(screen.getByRole("option", { name: "Ogos 2026" }));
+		await user.type(within(form).getAllByRole("textbox")[0], "3000");
+		expect(englishIn(read(form))).toEqual([]);
+		await save(user, form);
+		await closed();
+		expect(read(list(LOANS))).toBe(
+			"Pinjaman dan kredit Kad kredit Minimum: 5% daripada RM 3,000.00 · Penyata Ogos 2026 RM 150.00 Jumlah sebulan RM 150.00",
+		);
+		expect(englishIn(read(container))).toEqual([]);
+	});
+
+	it("BNPL: Baki bayaran, Kekerapan, the two-weekly note and its error", async () => {
+		await visit();
+		const user = userEvent.setup();
+		const form = await pick(user, "Beli sekarang, bayar kemudian");
+		const often = within(form).getByRole("radiogroup", { name: "Kekerapan" });
+		expect(
+			within(often)
+				.getAllByRole("radio")
+				.map((r) => r.closest("label")?.textContent),
+		).toEqual(["Bulanan", "Setiap dua minggu"]);
+		await user.type(within(form).getAllByRole("textbox")[0], "120");
+		await user.click(
+			within(often).getByRole("radio", { name: "Setiap dua minggu" }),
+		);
+		expect(read(form)).toContain("Dikira sebagai RM 260.00 sebulan.");
+		await save(user, form);
+		expect(read(form)).toContain("Sila masukkan baki bayaran dari 1 hingga 60");
+		expect(englishIn(read(form))).toEqual([]);
+		expect(await axe(form)).toHaveNoViolations();
+		await user.type(
+			within(form).getByRole("textbox", { name: "Baki bayaran" }),
+			"4",
+		);
+		await save(user, form);
+		await closed();
+		expect(read(list(LOANS))).toBe(
+			"Pinjaman dan kredit Beli sekarang, bayar kemudian Tinggal 4 bayaran RM 260.00 Jumlah sebulan RM 260.00",
+		);
+	});
+
+	it("insurance yearly, and an other payment with Untuk apa", async () => {
+		const { container } = await visit();
+		const user = userEvent.setup();
+		let form = await pick(user, "Insurans atau takaful");
+		const often = within(form).getByRole("radiogroup", { name: "Kekerapan" });
+		expect(
+			within(often)
+				.getAllByRole("radio")
+				.map((r) => r.closest("label")?.textContent),
+		).toEqual(["Setiap bulan", "Setiap tahun"]);
+		await user.type(within(form).getAllByRole("textbox")[0], "1200");
+		await user.click(
+			within(often).getByRole("radio", { name: "Setiap tahun" }),
+		);
+		expect(read(form)).toContain("Dikira sebagai RM 100.00 sebulan.");
+		await save(user, form);
+		await closed();
+
+		form = await pick(user, "Bayaran tetap lain");
+		await user.click(within(form).getByRole("button", { name: /Untuk apa$/ }));
+		expect(
+			screen
+				.getAllByRole("option")
+				.map((o) => noJoiner(norm(o.textContent ?? ""))),
+		).toEqual([
+			"Zakat yang dibayar sendiri",
+			"Asuhan anak atau yuran sekolah",
+			"Sara keluarga",
+			"Utiliti dan telefon",
+			"Langganan",
+			"Cukai jalan",
+			"Caj hartanah",
+			"Lain-lain",
+		]);
+		await user.click(screen.getByRole("option", { name: "Cukai jalan" }));
+		expect(englishIn(read(form))).toEqual([]);
+		await user.type(within(form).getAllByRole("textbox")[0], "90");
+		await save(user, form);
+		await closed();
+		expect(read(list(PAYMENTS))).toBe(
+			"Bayaran bulanan lain Insurans atau takaful RM 1,200.00 setahun, dikira sebagai RM 100.00 sebulan RM 100.00 Bayaran tetap lain RM 90.00 Jumlah sebulan RM 190.00",
+		);
+		expect(englishIn(read(container))).toEqual([]);
+	});
+
+	it("Salary's zakat: one line linking to Gaji, and Zakat yang dibayar sendiri hidden", async () => {
+		localStorage.setItem(
+			salaryStorageKey,
+			JSON.stringify({
+				salary: 500_000,
+				age: 30,
+				status: "single",
+				children: 0,
+				skbbk: true,
+				zakat: true,
+				wifeDeduction: false,
+				savedOn: "2026-06-05",
+			}),
+		);
+		savedLines([{ kind: "rent", amount: 90_000 }]);
+		const { container } = await visit();
+		expect(read(list(PAYMENTS))).toBe(
+			"Bayaran bulanan lain Sewa RM 900.00 Zakat, daripada pecahan gaji anda Ubah di halaman Gaji RM 86.25 Jumlah sebulan RM 986.25",
+		);
+		expect(
+			within(list(PAYMENTS)).getByRole("link", {
+				name: "Ubah di halaman Gaji",
+			}),
+		).toHaveAttribute("href", "/ms/salary");
+		expect(englishIn(read(container))).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+		const user = userEvent.setup();
+		const form = await pick(user, "Bayaran tetap lain");
+		await user.click(within(form).getByRole("button", { name: /Untuk apa$/ }));
+		expect(
+			screen.queryByRole("option", { name: "Zakat yang dibayar sendiri" }),
+		).toBeNull();
 	});
 });
