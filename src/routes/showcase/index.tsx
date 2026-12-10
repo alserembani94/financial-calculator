@@ -11,7 +11,7 @@ import {
 	ShieldCheck,
 	Table2,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Dialog as AriaDialog, DialogTrigger } from "react-aria-components";
 import {
 	Button,
@@ -1031,6 +1031,53 @@ const morePages: NavMenuEntry[] = [
 	},
 ];
 
+/** The header's "More" (#216): the Guides and Petawang's own pages, a section each, side by side. */
+const sectionedPages: NavMenuEntry[] = [
+	...deductionPages.map((entry) => ({
+		...entry,
+		section: "Guides: Deductions",
+	})),
+	{
+		id: "ccris",
+		href: "/ccris",
+		label: "What is CCRIS?",
+		description: "Bank Negara Malaysia's record of loans",
+		section: "Guides: Loans and credit",
+	},
+	{
+		id: "interest",
+		href: "/loan-interest",
+		label: "How loan interest works",
+		description: "On the balance or flat rate",
+		section: "Guides: Loans and credit",
+	},
+	{
+		...morePages[1],
+		section: "Petawang",
+	} as NavMenuEntry,
+];
+
+/** A header row as the site lays it out, for a wide list to span. */
+function WideNav() {
+	const row = useRef<HTMLDivElement>(null);
+	return (
+		<div ref={row} className="px-4">
+			<SiteNav aria-label="Pages (wide list with sections)" spanRef={row}>
+				<NavItem href="/salary">Salary</NavItem>
+				<NavItem href="/map">Your map</NavItem>
+				<NavMenu
+					label="More"
+					wide
+					currentLabel="(this page)"
+					hasCurrentLabel="This page is in this list"
+					currentId="ccris"
+					items={sectionedPages}
+				/>
+			</SiteNav>
+		</div>
+	);
+}
+
 function ShowcaseNav({
 	page,
 	subpage,
@@ -1108,6 +1155,10 @@ function NavigationShowcase() {
 							[
 								"Two groups: with one open, the mouse opens the other at once",
 								<ShowcaseNav key="d" two />,
+							],
+							[
+								"Sections in a wide list, as the header's More (current: What is CCRIS?)",
+								<WideNav key="e" />,
 							],
 						] as const
 					).map(([name, nav]) => (
