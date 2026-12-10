@@ -58,7 +58,8 @@ function restoredDetails(saved: Saved | null): Details | null {
 }
 
 export function useSalary() {
-	const [loaded] = useState<Loaded>(shownDetails);
+	// Unsaved details from a prefilled link reach Salary with #185; until then it shows what's saved.
+	const [loaded] = useState<Loaded>(() => shownDetails().saved);
 	// With storage blocked, this tab's copy: what was entered before going to Your map and back.
 	const saved = loaded.kind === "empty" ? null : loaded.saved;
 	const blocked = loaded.kind === "blocked";
