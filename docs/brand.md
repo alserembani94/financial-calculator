@@ -78,16 +78,16 @@ These carry over from the design-system draft and apply everywhere:
 
 Describe the measure and where it sits against a named, dated benchmark. The subject is the number, never the person.
 
-- **Do:** "Your debt service ratio is 64%. Bank Negara Malaysia's analysis treats above 60% as highly leveraged (Source: BNM, Financial Stability Review)."
+- **Do:** "Your debt service ratio is 64%. Bank Negara Malaysia treats borrowers with a DSR above 60% as high-DSR borrowers (Source: BNM, Financial Stability Review)."
 - **Don't:** "You're over-borrowed." "You have too much debt." "Your finances are unhealthy."
 
 A signal is a short label: the position and the benchmark, nothing more.
-- **Do:** "Above BNM's 60% high-leverage marker". "Below EPF's Basic Savings for age 30". "Covers the RM1,000 emergency level in FEN's national strategy".
+- **Do:** "Above BNM's 60% high-DSR line". "Below EPF's Basic Savings for age 30". "Covers the RM1,000 emergency level in FEN's national strategy".
 - **Don't:** "Bad", "Poor", "Danger", "Healthy", "On track", "Great job".
 
 Only a figure published by a named public institution counts as a benchmark (`CONTEXT.md`). Lender practice and popular rules of thumb, such as "3–6 months of expenses" or a bank's DSR ceiling, aren't benchmarks. They can be mentioned as common practice, but never used as a signal.
 
-The signal can be clear about which side is the concern, because the benchmark's publisher says so. Say what the publisher says it means ("BNM treats this as high leverage"), not what the person should feel or do.
+The signal can be clear about which side is the concern, because the benchmark's publisher says so. Say what the publisher says it means ("BNM's stress tests found these borrowers more likely to default"), not what the person should feel or do.
 
 ### Talking about a projection
 
@@ -151,16 +151,16 @@ The rules above apply to the Malay pages too. This section lists only what diffe
 
 **Examples**
 
-- **A measure, do:** "Nisbah khidmat hutang anda ialah 64%. Analisis Bank Negara Malaysia menganggap melebihi 60% sebagai berleveraj tinggi (Sumber: BNM, Laporan Kestabilan Kewangan)."
+- **A measure, do:** "Nisbah khidmat hutang anda ialah 64%. Bank Negara Malaysia menganggap peminjam dengan DSR melebihi 60% sebagai peminjam DSR tinggi (Sumber: BNM, Tinjauan Kestabilan Kewangan)."
 - **A measure, don't:** "Anda terlebih berhutang." "Kewangan anda tidak sihat."
-- **A signal, do:** "Melebihi penanda 60% leveraj tinggi BNM". "Di bawah Simpanan Asas KWSP untuk umur 30".
+- **A signal, do:** "Melebihi garis DSR tinggi 60% BNM". "Di bawah Simpanan Asas KWSP untuk umur 30".
 - **A signal, don't:** "Teruk", "Lemah", "Bahaya", "Sihat", "Di landasan", "Syabas".
 - **A projection:** "Jika gaji dan caruman anda kekal seperti sekarang, simpanan persaraan KWSP anda pada umur 60 lebih kurang RM 310,000 hingga RM 420,000 dalam nilai wang hari ini."
 - **News that isn't good, do:** "Unjuran simpanan persaraan KWSP anda pada umur 60 di bawah Simpanan Asas KWSP untuk umur itu. KWSP menggunakan Simpanan Asas sebagai jumlah yang menyokong persaraan asas. KWSP menerangkan cara ia ditetapkan di halaman kecukupan pendapatan persaraannya."
 - **News that isn't good, don't:** "Anda ketinggalan." "Anda perlu menyimpan lebih." "Jangan risau!"
 - **Sources:** "Sumber: KWSP, Simpanan Asas 2026, disemak 6 November 2026." "Menggunakan peraturan tahun 2026." "Dicadangkan dalam Belanjawan 2027, belum menjadi undang-undang. Tidak digunakan dalam pecahan ini."
 
-KWSP's Malay names (Simpanan Asas, Simpanan Mencukupi, Simpanan Dipertingkat, Kecukupan Pendapatan Persaraan) were checked against kwsp.gov.my by the owner, 9 December 2026. Still unverified (publisher sites were blocked during research, #76): BNM's Malay title for the Financial Stability Review and its term for debt service ratio. Check them before they go on a page.
+KWSP's Malay names (Simpanan Asas, Simpanan Mencukupi, Simpanan Dipertingkat, Kecukupan Pendapatan Persaraan) were checked against kwsp.gov.my by the owner, 9 December 2026. BNM's Malay title for the Financial Stability Review (Tinjauan Kestabilan Kewangan) and its terms nisbah khidmat hutang and pendapatan boleh guna bersih were checked on bnm.gov.my, 10 December 2026.
 
 **Standard wording in Malay** (on the lawyer's list with the English)
 
@@ -191,11 +191,11 @@ Agreed with the owner, following the scope stages in the brief. The first iterat
 | Section | Malay | What it holds |
 |---|---|---|
 | Salary | Gaji | Breakdown and take-home |
-| Commitments | Komitmen | Repayments and the debt service ratio |
+| Commitments | Komitmen | Loans and credit and other monthly payments, what's left after them, the debt service ratio and net disposable income (#189) |
 | What you own | Harta anda | Savings, investments, property and vehicles: balances, contributions, projections, net worth and liquidity. Renamed from "Savings and investments" by the owner on 2026-12-07, so a car bought with cash has a home ([commitment-types §7a](research/commitment-types.md#7a-how-commitments-fit-with-the-other-sections-structure-agreed-in-discussion-2026-12-07)) |
 | Your map | Peta anda | All the measures and their signals in one place, with no overall rating |
 
-Education pages (`/epf`, `/socso`, `/eis`, `/pcb`) aren't sections. Each explains one scheme from its published rules. They're reached from the footer's "How deductions work" line, from each other, and from the header's group of them, which lists them under the main pages as secondary pages, never as main navigation items (#119): a dropdown named "Deductions" ("Potongan") on laptop and wider, short so the header keeps one row (#164), and a smaller list headed "How deductions work" ("Cara potongan dikira") under the main pages' tiles in the Menu drawer below that (#122).
+Education pages aren't sections. Each explains one thing from its published rules. They're grouped under **Guides** ("Panduan"; decided 2026-12-10 on #191, renamed from "Deductions"), in two groups: **Deductions** ("Potongan": `/epf`, `/socso`, `/eis`, `/pcb`) and **Loans and credit** ("Pinjaman dan kredit": "What is CCRIS?" and "How loan interest works", planned with Commitments). They're reached from the footer's "Guides" line, from each other, and from the header, which lists them as secondary pages, never as main navigation items (#119). On laptop and wider (decided 2026-12-10 on #197) they sit in the **More** dropdown ("Lagi"), a panel as wide as the header row with one column per section: "Guides: Deductions", "Guides: Loans and credit", and "Petawang" (Articles, About). This keeps the header on one row with Commitments added and leaves room for future main pages (What you own, Simulator). The language link shows a short name (EN/BM, full name for screen readers) and Change display is icon-only. The Menu drawer below that lists the same groups under the main pages' tiles (#122). Until the loan pages ship, the built header still says "Deductions" and "How deductions work".
 
 "Your map" ties the overview back to the name. Its one rule: it lists each measure's own signal and never adds them up.
 

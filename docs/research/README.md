@@ -26,6 +26,8 @@ Last updated: 2026-11-06. **Research only: the owner has asked not to start buil
 
 [commitment-types.md](commitment-types.md): the catalogue of commitment types a person could add (proposed: 12 debt types that count in DSR and 8 other regular payments that don't), how BNM, the credit bureaus, AKPK and payslip rules classify them, the fields and calculation each type needs, a proposed v1 set, and a data model sketch.
 
+[commitments-form-proposal.md](commitments-form-proposal.md): a proposal for the Commitments form (the ten-choice picker, one required number per choice, optional loan details) and how it compares with take-home (a three-way split, DSR and NDI with their signals), with the prefilled-link shape and Malay terms. Mockups in the project files under `commitments-form/`.
+
 ## Retirement projection (researched 2026-12-07)
 
 For Your map's EPF retirement savings at 60 (spec #85, ADR-0007). None of it is law, so none of it is in `/rules.json`. Each data file carries `source`, `coversYears`, `checkedOn` and `nextExpected` for the yearly upkeep (#70); [src/projection/data.ts](../../src/projection/data.ts) works the scenarios and the inflation rate out from the yearly figures.
