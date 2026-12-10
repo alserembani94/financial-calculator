@@ -175,7 +175,8 @@ export function readLink(hash: string): Link {
 	// them without a word (#208). PPZ's deduction for a wife only counts when married: that key is
 	// ignored quietly otherwise, whatever it holds (#130).
 	const kidsText = said === "single" ? raw("kids") : null;
-	if (kidsText !== null && kidsText !== "0") unusable = true;
+	if (kidsText !== null && !(WHOLE.test(kidsText) && Number(kidsText) === 0))
+		unusable = true;
 	const children =
 		said === "single"
 			? null

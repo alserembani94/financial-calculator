@@ -193,6 +193,7 @@ describe("readLink (#130)", () => {
 		expect(unusable("status=single&kids=2")).toBe(true);
 		expect(unusable("status=single&kids=abc")).toBe(true);
 		expect(unusable("status=single&kids=0")).toBe(false);
+		expect(unusable("status=single&kids=00")).toBe(false);
 		expect(value("status=single&kids=0").children).toBeNull();
 	});
 

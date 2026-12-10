@@ -577,6 +577,23 @@ describe("Divorced or widowed in a link (#208)", () => {
 		});
 	});
 
+	it("keeps divorced or widowed in the link text, with no separate flag", async () => {
+		await visit("/salary#gross=8000&age=40&status=divorced-or-widowed&kids=2");
+		const kept = JSON.parse(sessionStorage.getItem("petawang-unsaved") ?? "{}");
+		expect(kept.link).toContain("status=divorced-or-widowed&kids=2");
+		expect(kept).not.toHaveProperty("divorced");
+	});
+
+	it("Replace saves the status with the children", async () => {
+		saved();
+		await visit("/salary#gross=8000&age=40&status=divorced-or-widowed&kids=1");
+		await userEvent.setup().click(button("Replace my details") as HTMLElement);
+		expect(record()).toMatchObject({
+			status: "divorced-or-widowed",
+			children: 1,
+		});
+	});
+
 	it("single with children: the children are dropped, with the note", async () => {
 		await visit("/salary#gross=8000&age=40&status=single&kids=2");
 		expect(text(band())).toBe(
