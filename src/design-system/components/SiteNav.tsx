@@ -235,6 +235,8 @@ export interface NavMenuProps {
 	 * says so only by its look.
 	 */
 	hasCurrentLabel: string;
+	/** PROTOTYPE (#197): a header-wide panel with the sections in 2 or 3 columns. */
+	columns?: 2 | 3;
 }
 
 /** How long a mouse rests on a closed group's button before its list opens (#164). */
@@ -326,6 +328,7 @@ export function NavMenu({
 	currentId,
 	currentLabel,
 	hasCurrentLabel,
+	columns,
 }: NavMenuProps) {
 	// PROTOTYPE (#197): entries grouped by their section, in order.
 	const sections: [string, NavMenuEntry[]][] = [];
@@ -351,6 +354,20 @@ export function NavMenu({
 	const [open, setOpen] = group ?? ownGroup;
 	const isOpen = open?.id === id;
 	const isHoverOpen = isOpen && open.byHover;
+	// PROTOTYPE (#197): centre a wide panel on the header's row, not on the trigger.
+	const [cross, setCross] = useState(0);
+	const [panelWidth, setPanelWidth] = useState(0);
+	useEffect(() => {
+		if (!isOpen || !columns) return;
+		const row = triggerRef.current?.closest("header")?.querySelector(":scope > div");
+		const t = triggerRef.current?.getBoundingClientRect();
+		if (!row || !t) return;
+		const r = row.getBoundingClientRect();
+		const cs = getComputedStyle(row);
+		const width = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+		setPanelWidth(width);
+		setCross(r.left + parseFloat(cs.paddingLeft) - t.left);
+	}, [isOpen, columns]);
 	const isOtherOpen = open !== null && !isOpen;
 
 	const stopTimers = () => {
@@ -513,6 +530,8 @@ export function NavMenu({
 				<Popover
 					ref={popoverRef}
 					placement="bottom start"
+					crossOffset={columns ? cross : 0}
+					style={columns && panelWidth ? { width: panelWidth } : undefined}
 					isNonModal
 					UNSTABLE_portalContainer={lists ?? undefined}
 					onPointerEnter={onPointerEnter}
@@ -524,7 +543,13 @@ export function NavMenu({
 						<Menu
 							// Opened by the mouse, focus stays where it was.
 							autoFocus={isHoverOpen ? false : undefined}
-							className="flex flex-col p-2 outline-none"
+							className={
+								columns === 3
+									? "grid grid-cols-3 gap-x-4 p-3 outline-none"
+									: columns === 2
+										? "grid grid-flow-col grid-cols-2 grid-rows-[auto_1fr] gap-x-4 p-3 outline-none [&>*:last-child]:row-span-2"
+										: "flex flex-col p-2 outline-none"
+							}
 						>
 							{sections.map(([title, group]) => (
 								<MenuSection key={title || "none"} className="flex flex-col">

@@ -77,6 +77,7 @@ function HeaderNav({
 			<NavMenu
 				label={NAV.more}
 				{...marks}
+				columns={typeof window !== "undefined" && new URLSearchParams(window.location.search).get("more") === "3" ? 3 : 2}
 				items={[
 					...SCHEMES.map((scheme) => ({
 						id: scheme,
