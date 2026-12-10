@@ -64,10 +64,18 @@ function HeaderNav({
 			{item("salary")}
 			{item("commitments")}
 			{item("map")}
-			{/* PROTOTYPE (#197): "Deductions" becomes Guides with two groups. NavMenu has no group
-			    headings yet (a new design-system part), so the loan guides follow the schemes here. */}
+			{/* PROTOTYPE (#197): ?future=1 shows two later main pages as placeholders. */}
+			{typeof window !== "undefined" &&
+			new URLSearchParams(window.location.search).has("future") ? (
+				<>
+					<NavItem href={href("/commitments")}>{NAV.future1}</NavItem>
+					<NavItem href={href("/commitments")}>{NAV.future2}</NavItem>
+				</>
+			) : null}
+			{/* PROTOTYPE (#197): one dropdown, More, in sections: Guides (deductions, then loans and
+			    credit), then Petawang (Articles, About). */}
 			<NavMenu
-				label={NAV.guides}
+				label={NAV.more}
 				{...marks}
 				items={[
 					...SCHEMES.map((scheme) => ({
@@ -76,6 +84,7 @@ function HeaderNav({
 						label: FOOTER.links[scheme],
 						description: NAV.lines[scheme],
 						icon: SCHEME_ICONS[scheme],
+						section: `${NAV.guides}: ${NAV.guidesDeductions}`,
 					})),
 					{
 						id: "ccris",
@@ -83,6 +92,7 @@ function HeaderNav({
 						label: NAV.ccris,
 						description: NAV.lines.ccris,
 						icon: SCHEME_ICONS.epf,
+						section: `${NAV.guides}: ${NAV.guidesLoans}`,
 					},
 					{
 						id: "interest",
@@ -90,19 +100,17 @@ function HeaderNav({
 						label: NAV.interest,
 						description: NAV.lines.interest,
 						icon: SCHEME_ICONS.pcb,
+						section: `${NAV.guides}: ${NAV.guidesLoans}`,
 					},
+					...SECONDARY_PAGES.map(({ page, icon }) => ({
+						id: page,
+						href: href(path(page)),
+						label: NAV[page],
+						description: NAV.lines[page],
+						icon,
+						section: "Petawang",
+					})),
 				]}
-			/>
-			<NavMenu
-				label={NAV.more}
-				{...marks}
-				items={SECONDARY_PAGES.map(({ page, icon }) => ({
-					id: page,
-					href: href(path(page)),
-					label: NAV[page],
-					description: NAV.lines[page],
-					icon,
-				}))}
 			/>
 		</SiteNav>
 	);

@@ -50,6 +50,8 @@ export const NAV: Words<typeof en.NAV> = {
 	salary: "Gaji",
 	commitments: "Komitmen",
 	guides: "Panduan",
+	future1: "Harta anda",
+	future2: "Simulasi",
 	guidesDeductions: "Potongan",
 	guidesLoans: "Pinjaman dan kredit",
 	ccris: "Apa itu CCRIS?",
@@ -112,8 +114,8 @@ export const HOME: Words<typeof en.HOME> = { link: NOT_FOUND.link };
 
 // The languages' own names, the same in every language (wording.ts).
 export const LANGUAGE_NAMES: Words<typeof en.LANGUAGE_NAMES> = {
-	en: { name: "English" },
-	ms: { name: "Bahasa Melayu" },
+	en: { name: "English", short: "EN" },
+	ms: { name: "Bahasa Melayu", short: "BM" },
 };
 
 const SOURCE_TITLES: Record<SourceId, (year: Year) => string> = {

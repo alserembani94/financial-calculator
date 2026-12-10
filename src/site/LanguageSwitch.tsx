@@ -73,7 +73,9 @@ function Switch({ className }: { className: string }) {
 			className={`min-h-11 items-center gap-1.5 text-small font-semibold ${className}`}
 		>
 			<Icon icon={Languages} />
-			{LANGUAGE_NAMES[to].name}
+			{/* PROTOTYPE (#197): the short name, as phones show it; the full name for screen readers. */}
+			<span aria-hidden="true">{LANGUAGE_NAMES[to].short}</span>
+			<span className="sr-only">{LANGUAGE_NAMES[to].name}</span>
 		</Link>
 	);
 }

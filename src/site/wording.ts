@@ -86,6 +86,8 @@ export const NAV = {
 	// PROTOTYPE (#197)
 	commitments: "Commitments",
 	guides: "Guides",
+	future1: "What you own",
+	future2: "Simulator",
 	guidesDeductions: "Deductions",
 	guidesLoans: "Loans and credit",
 	ccris: "What is CCRIS?",
@@ -232,8 +234,8 @@ export const HOME = {
  * same. (Phones showed a short "BM" or "EN" until the switch moved into their drawer, #122.)
  */
 export const LANGUAGE_NAMES = {
-	en: { name: "English" },
-	ms: { name: "Bahasa Melayu" },
+	en: { name: "English", short: "EN" },
+	ms: { name: "Bahasa Melayu", short: "BM" },
 } as const;
 
 /**

@@ -40,9 +40,13 @@ export function DisplaySettings() {
 	return (
 		<DialogTrigger isOpen={isOpen && isLaptop} onOpenChange={setOpen}>
 			{/* Shown from `lg` only (#122), where its words always fit. */}
-			<Button variant="tertiary" className="no-underline">
-				<Icon icon={SunMoon} />
-				{DISPLAY.button}
+			{/* PROTOTYPE (#197): icon-only, named for screen readers. */}
+			<Button
+				variant="tertiary"
+				aria-label={DISPLAY.button}
+				className="min-w-11 px-0 no-underline"
+			>
+				<Icon icon={SunMoon} size="large" />
 			</Button>
 			{/* 20rem holds each compact choice on one row. React Aria places it, keeping 12px from the
 			    screen's edges, and caps its height to scroll inside. */}

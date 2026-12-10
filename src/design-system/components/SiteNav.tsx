@@ -17,10 +17,12 @@ import {
 import {
 	Menu,
 	MenuItem,
+	MenuSection,
 	MenuStateContext,
 	MenuTrigger,
 	type PressEvent,
 	Button as RACButton,
+	Header as RACHeader,
 	Link as RACLink,
 	Text,
 } from "react-aria-components";
@@ -211,6 +213,8 @@ export interface NavMenuEntry {
 	description?: string;
 	/** A Lucide icon before the name. Decoration only: the name says what it is. */
 	icon?: LucideIcon;
+	/** PROTOTYPE (#197): the section heading this entry sits under. */
+	section?: string;
 }
 
 export interface NavMenuProps {
@@ -323,6 +327,13 @@ export function NavMenu({
 	currentLabel,
 	hasCurrentLabel,
 }: NavMenuProps) {
+	// PROTOTYPE (#197): entries grouped by their section, in order.
+	const sections: [string, NavMenuEntry[]][] = [];
+	for (const entry of items) {
+		const last = sections.at(-1);
+		if (last && last[0] === (entry.section ?? "")) last[1].push(entry);
+		else sections.push([entry.section ?? "", [entry]]);
+	}
 	const hasCurrent = items.some((entry) => entry.id === currentId);
 	const id = useId();
 	const noteId = `${id}-note`;
@@ -515,53 +526,63 @@ export function NavMenu({
 							autoFocus={isHoverOpen ? false : undefined}
 							className="flex flex-col p-2 outline-none"
 						>
-							{items.map((entry, i) => {
-								const isCurrent = entry.id === currentId;
-								return (
-									<MenuItem
-										key={entry.id}
-										id={entry.id}
-										href={entry.href}
-										textValue={entry.label}
-										data-current={isCurrent || undefined}
-										onHoverStart={keepFocusOnHover}
-										className={menuEntry({ isCurrent })}
-									>
-										{i === 0 ? <ShareMenuState onState={onState} /> : null}
-										{entry.icon ? (
-											<Icon
-												icon={entry.icon}
-												className="mt-0.5 text-content-secondary"
-											/>
-										) : null}
-										<span className="flex min-w-0 flex-1 flex-col">
-											<Text
-												slot="label"
-												className="text-body font-semibold text-content-primary"
+							{sections.map(([title, group]) => (
+								<MenuSection key={title || "none"} className="flex flex-col">
+									{title ? (
+										<RACHeader className="px-3 pt-2 pb-1 text-small font-semibold text-content-secondary">
+											{title}
+										</RACHeader>
+									) : null}
+									{group.map((entry) => {
+										const i = items.indexOf(entry);
+										const isCurrent = entry.id === currentId;
+										return (
+											<MenuItem
+												key={entry.id}
+												id={entry.id}
+												href={entry.href}
+												textValue={entry.label}
+												data-current={isCurrent || undefined}
+												onHoverStart={keepFocusOnHover}
+												className={menuEntry({ isCurrent })}
 											>
-												{entry.label}
-												{isCurrent ? (
-													<span className="sr-only">{` ${currentLabel}`}</span>
+												{i === 0 ? <ShareMenuState onState={onState} /> : null}
+												{entry.icon ? (
+													<Icon
+														icon={entry.icon}
+														className="mt-0.5 text-content-secondary"
+													/>
 												) : null}
-											</Text>
-											{entry.description ? (
-												<Text
-													slot="description"
-													className="text-small text-content-secondary"
-												>
-													{entry.description}
-												</Text>
-											) : null}
-										</span>
-										{isCurrent ? (
-											<Icon
-												icon={Check}
-												className="mt-0.5 text-interactive-primary"
-											/>
-										) : null}
-									</MenuItem>
-								);
-							})}
+												<span className="flex min-w-0 flex-1 flex-col">
+													<Text
+														slot="label"
+														className="text-body font-semibold text-content-primary"
+													>
+														{entry.label}
+														{isCurrent ? (
+															<span className="sr-only">{` ${currentLabel}`}</span>
+														) : null}
+													</Text>
+													{entry.description ? (
+														<Text
+															slot="description"
+															className="text-small text-content-secondary"
+														>
+															{entry.description}
+														</Text>
+													) : null}
+												</span>
+												{isCurrent ? (
+													<Icon
+														icon={Check}
+														className="mt-0.5 text-interactive-primary"
+													/>
+												) : null}
+											</MenuItem>
+										);
+									})}
+								</MenuSection>
+							))}
 						</Menu>
 					</div>
 				</Popover>
