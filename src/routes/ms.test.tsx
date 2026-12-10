@@ -32,6 +32,9 @@ vi.mock("#/map/wording.ms", async (actual) =>
 vi.mock("#/about/wording.ms", async (actual) =>
 	(await import("#/site/test/mark-words")).markWords(await actual()),
 );
+vi.mock("#/commitments/wording.ms", async (actual) =>
+	(await import("#/site/test/mark-words")).markWords(await actual()),
+);
 
 /** The Malay words themselves, unmarked, for the names a Malay page's controls have. */
 const siteMs =
@@ -118,6 +121,7 @@ describe("every English page has a Malay twin (#108)", () => {
 	it("in the committed route tree", () => {
 		expect(ENGLISH).toEqual([
 			"/about",
+			"/commitments",
 			"/eis",
 			"/epf",
 			"/map",

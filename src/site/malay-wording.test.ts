@@ -61,6 +61,10 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"median is the standard Malay word, with the same rate",
 	"map.WORKING.sources.publisher(dosm)":
 		"DOSM is the acronym the department uses in Malay too",
+	"commitments.lineName(named)":
+		"the person's own name for the line, as they typed it",
+	"commitments.LISTS.edit(named)":
+		"\"Edit\" is the site's Malay verb (Kamus Dewan), with the person's own name for the line",
 	"articles.ARTICLE.ai(claude)": 'a name, and "AI" is the Malay acronym too',
 	"articles.ARTICLE.source(mof)[0]":
 		"the publisher's name as the article's shared part gives it in each language",

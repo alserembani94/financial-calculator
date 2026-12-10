@@ -1,0 +1,141 @@
+// What the Commitments page keeps on this device (spec #205 "Saved commitments", ADR-0002): its
+// own record, beside the Salary one, in local storage only and never sent anywhere. Everything
+// read back is checked, as Salary's is: storage can hold anything, an older version's shape, a
+// hand edit, or another site's script on a shared origin. A line that fails its check is dropped
+// on its own, so one bad line doesn't cost the rest, and a field added later needs no migration.
+
+import { AMOUNT_MAX, AMOUNT_MIN, isKind, LINES_MAX, type Line } from "./index";
+
+export const commitmentsStorageKey = "petawang-commitments";
+
+/** The longest name a line keeps: a nickname such as "Myvi", not a description. */
+export const NAME_MAX = 40;
+
+/** What's saved, read back. With storage blocked, `lines` is this tab's copy (#223 shows why). */
+export interface Loaded {
+	lines: Line[];
+	/** The browser refuses to keep anything: the list lasts only while the tab is open. */
+	blocked: boolean;
+}
+
+/**
+ * This tab's copy of the last list the browser refused to save (storage blocked or full), kept
+ * in memory, so the list holds until the page is closed. Null once a save succeeds.
+ */
+let session: Line[] | null = null;
+
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** This month as "2026-12", in the device's time zone. */
+export function thisMonth(now = new Date()): string {
+	return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+/** A saved line, if it passes every check; otherwise null. */
+function lineFrom(value: unknown): Line | null {
+	if (value === null || typeof value !== "object" || Array.isArray(value))
+		return null;
+	const { id, kind, amount, name, enteredIn } = value as Record<
+		string,
+		unknown
+	>;
+	if (
+		typeof id !== "number" ||
+		!Number.isSafeInteger(id) ||
+		id < 1 ||
+		!isKind(kind) ||
+		typeof amount !== "number" ||
+		!Number.isSafeInteger(amount) ||
+		amount < AMOUNT_MIN ||
+		amount > AMOUNT_MAX
+	)
+		return null;
+	return {
+		id,
+		kind,
+		amount,
+		// Optional: a bad name costs the name only, a bad month counts as this month.
+		name: typeof name === "string" ? cleanName(name) : "",
+		enteredIn:
+			typeof enteredIn === "string" &&
+			MONTH.test(enteredIn) &&
+			enteredIn <= thisMonth()
+				? enteredIn
+				: thisMonth(),
+	};
+}
+
+/** A name as kept: trimmed, and at most `NAME_MAX` characters. */
+export const cleanName = (name: string) => name.trim().slice(0, NAME_MAX);
+
+/** Whether this browser lets the page keep anything. */
+function storageWorks(): boolean {
+	try {
+		const probe = `${commitmentsStorageKey}-probe`;
+		localStorage.setItem(probe, "1");
+		localStorage.removeItem(probe);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Reads the saved lines, each checked on its own: a line that fails is dropped, as is a second
+ * line with an id already read. At most `LINES_MAX`, the first ones.
+ */
+export function loadCommitments(): Loaded {
+	if (!storageWorks()) return { lines: session ?? [], blocked: true };
+	if (session) return { lines: session, blocked: false };
+	let raw: unknown;
+	try {
+		raw = JSON.parse(localStorage.getItem(commitmentsStorageKey) ?? "null");
+	} catch {
+		return { lines: [], blocked: false };
+	}
+	const saved =
+		raw !== null && typeof raw === "object" && !Array.isArray(raw)
+			? (raw as Record<string, unknown>).lines
+			: null;
+	if (!Array.isArray(saved)) return { lines: [], blocked: false };
+	const lines: Line[] = [];
+	for (const value of saved) {
+		const line = lineFrom(value);
+		if (line && !lines.some(({ id }) => id === line.id)) lines.push(line);
+		if (lines.length === LINES_MAX) break;
+	}
+	return { lines, blocked: false };
+}
+
+/**
+ * Saves the list, quietly, at most `LINES_MAX` lines. Returns false when the browser refused; this
+ * tab's copy still holds it until the page is closed.
+ */
+export function saveCommitments(lines: readonly Line[]): boolean {
+	const kept = lines.slice(0, LINES_MAX);
+	try {
+		localStorage.setItem(
+			commitmentsStorageKey,
+			JSON.stringify({ lines: kept }),
+		);
+		session = null;
+		return true;
+	} catch {
+		session = kept;
+		return false;
+	}
+}
+
+/** Clears the saved list, and this tab's copy. */
+export function clearCommitments() {
+	session = null;
+	try {
+		localStorage.removeItem(commitmentsStorageKey);
+	} catch {
+		// Nothing was kept.
+	}
+}
+
+/** The id for a new line: one more than the largest in the list. */
+export const nextId = (lines: readonly Line[]) =>
+	lines.reduce((largest, { id }) => Math.max(largest, id), 0) + 1;

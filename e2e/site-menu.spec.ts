@@ -32,6 +32,7 @@ const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 /** Every page in both languages. */
 const PATHS = [
 	"/salary",
+	"/commitments",
 	"/map",
 	"/epf",
 	"/socso",
@@ -40,6 +41,7 @@ const PATHS = [
 	"/about",
 	"/no-such-page",
 	"/ms/salary",
+	"/ms/commitments",
 	"/ms/map",
 	"/ms/epf",
 	"/ms/socso",
@@ -318,6 +320,7 @@ test.describe("the drawer", () => {
 		const nav = drawer(page).getByRole("navigation", { name: "Pages" });
 		await expect(nav.getByRole("link")).toHaveText([
 			/^Salary/,
+			"CommitmentsLoans and other monthly payments against your take-home",
 			/^Your map/,
 			// Articles before About, with its line (#166).
 			"ArticlesWhat's changing, and how it affects your numbers",
@@ -409,6 +412,7 @@ test.describe("the drawer", () => {
 	// own focus return could otherwise win.
 	for (const [from, link, to] of [
 		["/salary", "Your map", "/map"],
+		["/map", "Commitments", "/commitments"],
 		["/map", "About", "/about"],
 		["/about", "Articles", "/articles"],
 		["/ms/articles", "Tentang", "/ms/about"],
@@ -581,6 +585,7 @@ test.describe("the drawer", () => {
 			.evaluateAll((as) => as.map((a) => a.getAttribute("href")));
 		expect(hrefs).toEqual([
 			"/ms/salary",
+			"/ms/commitments",
 			"/ms/map",
 			"/ms/articles",
 			"/ms/about",
@@ -623,6 +628,7 @@ const axeViolations = (page: Page) =>
 test.describe("axe at 375px", () => {
 	for (const path of [
 		"/salary",
+		"/commitments",
 		"/map",
 		"/epf",
 		"/articles",

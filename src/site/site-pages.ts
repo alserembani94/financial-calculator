@@ -14,7 +14,13 @@ import type { SchemeId } from "#/seo/pages";
  * A page the header's navigation lists, on laptop and in the phone's Menu drawer. Not-found isn't
  * one: it marks nothing.
  */
-export type SitePage = "salary" | "map" | "articles" | "about" | SchemeId;
+export type SitePage =
+	| "salary"
+	| "commitments"
+	| "map"
+	| "articles"
+	| "about"
+	| SchemeId;
 
 /** An English page's address in the route tree (RE120-1): a page that doesn't exist won't compile. */
 type PagePath = Exclude<keyof FileRoutesByTo, `/ms${string}` | "/showcase">;

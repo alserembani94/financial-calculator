@@ -60,7 +60,7 @@ function HeaderNav({
 					currentLabel: NAV.thisPage,
 					hasCurrentLabel: NAV.hasThisPage,
 				};
-	const item = (page: "salary" | "map") => (
+	const item = (page: "salary" | "commitments" | "map") => (
 		<NavItem href={href(path(page))} isCurrent={current === page}>
 			{NAV[page]}
 		</NavItem>
@@ -72,6 +72,7 @@ function HeaderNav({
 			spanRef={row}
 		>
 			{item("salary")}
+			{item("commitments")}
 			{item("map")}
 			<NavMenu
 				label={NAV.more}

@@ -672,7 +672,7 @@ const atRest = async (page: Page) => {
 	);
 };
 
-test.describe("the education pages (#38), /about (#39), the empty /salary (#36) and the empty /map (#88)", () => {
+test.describe("the education pages (#38), /about (#39), the empty /salary (#36), the empty /map (#88) and the empty /commitments (#218)", () => {
 	const PATHS = [
 		"/epf",
 		"/socso",
@@ -681,12 +681,17 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36) 
 		"/about",
 		"/salary",
 		"/map",
+		"/commitments",
 	] as const;
-	/** The years a page switches through: /about and the empty /salary and /map have no year switch. */
+	/** The pages with no year switch: /about, and the empty /salary, /map and /commitments. */
+	const NO_YEARS: readonly string[] = [
+		"/about",
+		"/salary",
+		"/map",
+		"/commitments",
+	];
 	const yearsOf = (path: string) =>
-		path === "/about" || path === "/salary" || path === "/map"
-			? [undefined]
-			: ["2025", "2026"];
+		NO_YEARS.includes(path) ? [undefined] : ["2025", "2026"];
 	/** Opens a page at a size and text size, with every year switched through and back. */
 	async function openPage(
 		page: Page,
@@ -748,7 +753,10 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36) 
 					// /about has more: three sources, three in the text, five pages, the footer.
 					// The empty /salary: salary, age, four statuses, three sources, the footer.
 					// The empty /map: the back link, Add your salary, the footer and Menu.
-					expect(stops, key).toBeGreaterThanOrEqual(path === "/map" ? 8 : 11);
+					// The empty /commitments: Add details, Add a commitment, the footer and Menu.
+					expect(stops, key).toBeGreaterThanOrEqual(
+						path === "/map" || path === "/commitments" ? 8 : 11,
+					);
 					expect(problems, key).toEqual([]);
 				}
 				expect(await smallTargets(page), `${width}`).toEqual([]);
@@ -1027,6 +1035,7 @@ test.describe("the Malay pages (#114)", () => {
 			saved: { salary: 5000, age: 30, savings: 45000 },
 			ready: /^Lebih kurang RM/,
 		},
+		{ path: "/ms/commitments", ready: /./ },
 		{ path: "/ms/epf", ready: /./ },
 		{ path: "/ms/socso", ready: /./ },
 		{ path: "/ms/eis", ready: /./ },

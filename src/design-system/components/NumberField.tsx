@@ -313,6 +313,9 @@ function TypedNumberField({
 			}}
 			onKeyDown={(event) => {
 				if (event.key === "Enter") commit();
+				// React Aria stops a key here once a handler is given; let every other key go on, so
+				// Escape still reaches a dialog the field is in and closes it (#218).
+				else event.continuePropagation();
 				onKeyDown?.(event);
 			}}
 			className={composeTailwindRenderProps(className, "flex flex-col gap-2")}

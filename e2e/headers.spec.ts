@@ -465,6 +465,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			"/pcb",
 			"/about",
 			"/map",
+			"/commitments",
 			"/articles",
 			"/articles/belanjawan-2027",
 			"/ms/articles",
@@ -566,6 +567,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		// Both addresses of every page, as a build with the Malay pages has them (#108).
 		const slugs = [
 			"salary",
+			"commitments",
 			"map",
 			"epf",
 			"socso",

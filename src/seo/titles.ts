@@ -13,6 +13,7 @@ export const SITE_NAME = "Petawang";
 /** Each page's title without the site name (its `og:title`), by registry id. */
 export const OG_TITLES = {
 	salary: "Salary take-home calculator for Malaysia",
+	commitments: "Your commitments: loans and monthly payments",
 	map: "Your map: EPF retirement savings at 60",
 	epf: "Employees Provident Fund (EPF) rates in Malaysia",
 	socso: "Social Security (SOCSO) rates in Malaysia",
@@ -32,6 +33,7 @@ export type TitledPage = keyof typeof OG_TITLES;
  */
 export const OG_TITLES_MS: { readonly [K in TitledPage]: string } = {
 	salary: "Kalkulator gaji bersih untuk Malaysia",
+	commitments: "Komitmen anda: pinjaman dan bayaran bulanan",
 	map: "Peta anda: simpanan persaraan KWSP pada umur 60",
 	epf: "Kadar caruman KWSP di Malaysia",
 	socso: "Kadar caruman PERKESO di Malaysia",

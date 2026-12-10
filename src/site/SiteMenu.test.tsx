@@ -55,6 +55,7 @@ async function openMenu() {
 /** Each page, and the drawer link marked on it. */
 const MARKED = [
 	["/salary", NAV.salary],
+	["/commitments", NAV.commitments],
 	["/map", NAV.map],
 	["/articles", NAV.articles],
 	["/about", NAV.about],
@@ -122,6 +123,7 @@ describe("the drawer", () => {
 			expect(links.map((a) => a.getAttribute("href"))).toEqual(
 				[
 					"/salary",
+					"/commitments",
 					"/map",
 					"/articles",
 					"/about",
@@ -132,13 +134,14 @@ describe("the drawer", () => {
 				].map((p) => `${prefix}${p}`),
 			);
 			// Articles is a tile before About, with its line (#166).
-			expect(links.slice(0, 4).map((a) => a.textContent)).toEqual([
+			expect(links.slice(0, 5).map((a) => a.textContent)).toEqual([
 				`${W.NAV.salary}${W.NAV.lines.salary}`,
+				`${W.NAV.commitments}${W.NAV.lines.commitments}`,
 				`${W.NAV.map}${W.NAV.lines.map}`,
 				`${W.NAV.articles}${W.NAV.lines.articles}`,
 				`${W.NAV.about}${W.NAV.lines.about}`,
 			]);
-			expect(links.slice(4).map((a) => a.textContent)).toEqual(
+			expect(links.slice(5).map((a) => a.textContent)).toEqual(
 				Object.values(W.FOOTER.links),
 			);
 			// The smaller group is a list named by its heading, which keeps the longer words the
@@ -163,6 +166,7 @@ describe("the drawer", () => {
 			.map((a) => a.querySelector("svg")?.getAttribute("class")?.split(" ")[1]);
 		expect(icons).toEqual([
 			"lucide-calculator",
+			"lucide-wallet-cards",
 			"lucide-map",
 			"lucide-newspaper",
 			"lucide-info",

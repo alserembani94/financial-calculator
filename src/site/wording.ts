@@ -83,6 +83,8 @@ export const NAV = {
 	/** The icon-only button that opens the drawer (its name for screen readers), and the drawer's title. */
 	menu: "Menu",
 	salary: "Salary",
+	/** Between Salary and Your map (#218, map #189). */
+	commitments: "Commitments",
 	map: "Your map",
 	articles: "Articles",
 	about: "About",
@@ -105,6 +107,7 @@ export const NAV = {
 	 */
 	lines: {
 		salary: "Your take-home pay, line by line",
+		commitments: "Loans and other monthly payments against your take-home",
 		map: "Your EPF savings by 60",
 		articles: "What's changing, and how it affects your numbers",
 		about: "How Petawang works things out",
@@ -113,7 +116,7 @@ export const NAV = {
 		eis: "Cover if you lose your job",
 		pcb: "Income tax taken from each month's pay",
 	} satisfies Record<
-		"salary" | "map" | "articles" | "about" | SchemeId,
+		"salary" | "commitments" | "map" | "articles" | "about" | SchemeId,
 		string
 	>,
 	/** The drawer's heading over the language link (#109), in a build with the Malay pages. */

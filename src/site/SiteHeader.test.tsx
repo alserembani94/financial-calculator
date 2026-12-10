@@ -76,6 +76,7 @@ const addLink = () => within(header()).queryByRole("link", { name: W.NAV.add });
 /** Each page, the nav item marked on it (a link's name, or the dropdown's subpage), by its key. */
 const PAGES = [
 	["/salary", "salary"],
+	["/commitments", "commitments"],
 	["/map", "map"],
 ] as const;
 /** The pages under More (#166), each with the entry it marks there. */
@@ -98,10 +99,11 @@ describe("the header's navigation (#121)", () => {
 				const links = within(nav()).getAllByRole("link");
 				expect(links.map((a) => a.textContent)).toEqual([
 					W.NAV.salary,
+					W.NAV.commitments,
 					W.NAV.map,
 				]);
 				expect(links.map((a) => a.getAttribute("href"))).toEqual(
-					["/salary", "/map"].map((p) => `${prefix}${p}`),
+					["/salary", "/commitments", "/map"].map((p) => `${prefix}${p}`),
 				);
 				const current = links.filter((a) => a.hasAttribute("aria-current"));
 				expect(current.map((a) => a.textContent)).toEqual([W.NAV[key]]);

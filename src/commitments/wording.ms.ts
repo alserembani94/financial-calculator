@@ -1,0 +1,135 @@
+// Malay words for Commitments (#218): docs/research/commitments-copy.md (#198), word for word, as
+// approved by Atif on 2026-12-11. Written from the meaning, not line by line (docs/brand.md,
+// Malay voice), with CONTEXT.md's Malay terms (komitmen, pinjaman dan kredit, bayaran bulanan
+// lain, gaji bersih). Each export is typed as its English one with every string widened
+// (`Words`), so a Malay string that's missing fails `tsc`.
+
+import { formatRinggit } from "#/design-system";
+import type { Words } from "#/site/language";
+import { AMOUNT_MAX, CARD_MINIMUM_FLOOR, type Kind, LINES_MAX } from "./index";
+import type * as en from "./wording";
+
+export const PAGE: Words<typeof en.PAGE> = {
+	heading: "Komitmen anda",
+	intro:
+		"Pinjaman dan bayaran bulanan lain anda, serta baki gaji bersih selepas semuanya dibayar.",
+	privacy:
+		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-⁠mana.",
+	add: "Tambah komitmen",
+	empty:
+		"Belum ada apa-⁠apa. Tambah pinjaman, kad kredit atau bayaran yang anda buat setiap bulan.",
+	emptyCcris:
+		"Tidak pasti apa yang anda berhutang? Laporan CCRIS daripada Bank Negara Malaysia menyenaraikan pinjaman yang direkodkan oleh bank, dan boleh disemak secara percuma di eCCRIS.",
+	full: `Anda sudah menambah ${LINES_MAX} baris, had maksimum senarai ini. Buang satu untuk menambah yang lain.`,
+};
+
+export const KIND_NAMES: Words<typeof en.KIND_NAMES> = {
+	house: "Pinjaman rumah",
+	car: "Pinjaman kereta atau motosikal",
+	personal: "Pinjaman peribadi",
+	card: "Kad kredit",
+	bnpl: "Beli sekarang, bayar kemudian",
+	ptptn: "PTPTN atau pinjaman pendidikan",
+	otherLoan: "Pinjaman lain",
+	rent: "Sewa",
+	insurance: "Insurans atau takaful",
+	otherPayment: "Bayaran tetap lain",
+};
+
+/** A kind's name inside a sentence: "Tambah pinjaman rumah", with an acronym kept ("PTPTN"). */
+const inSentence = (name: string) =>
+	/^\p{Lu}\p{Ll}/u.test(name)
+		? name.charAt(0).toLocaleLowerCase("ms") + name.slice(1)
+		: name;
+
+export const lineName: Words<typeof en.lineName> = (kind, name) =>
+	name || KIND_NAMES[kind];
+
+const lineInSentence = (kind: Kind, name: string) =>
+	name || inSentence(KIND_NAMES[kind]);
+
+export const PICKER: Words<typeof en.PICKER> = {
+	title: "Tambah komitmen",
+	question: "Apakah jenis komitmen ini?",
+	groups: {
+		loans: {
+			heading: "Pinjaman dan kredit",
+			note: "Dikira dalam nisbah khidmat hutang (DSR) anda.",
+		},
+		payments: {
+			heading: "Bayaran bulanan lain",
+			note: "Tidak dikira dalam DSR.",
+		},
+	},
+	examples: {
+		house: "Pembiayaan perumahan",
+		car: "Sewa beli",
+		personal: "Pembiayaan peribadi, pinjaman tunai",
+		card: "Termasuk kad caj",
+		bnpl: "Bayar ansuran semasa membeli",
+		ptptn: "Pinjaman dan pembiayaan pendidikan",
+		otherLoan: "Koperasi, keluarga atau pinjaman lain",
+		rent: "Bilik, rumah atau kedai",
+		insurance: "Hayat, perubatan, kenderaan",
+		otherPayment: "Asuhan anak, sara keluarga, langganan",
+	},
+	cancel: "Batal",
+};
+
+export const FORM: Words<typeof en.FORM> = {
+	title: {
+		add: (kind) => `Tambah ${inSentence(KIND_NAMES[kind])}`,
+		edit: (kind) => `Edit ${inSentence(KIND_NAMES[kind])}`,
+	},
+	back: "Kembali ke jenis komitmen",
+	amount: {
+		house: "Ansuran bulanan",
+		car: "Ansuran bulanan",
+		personal: "Ansuran bulanan",
+		card: "Jumlah terhutang dalam penyata terkini",
+		bnpl: "Jumlah setiap bayaran",
+		ptptn: "Ansuran bulanan",
+		otherLoan: "Jumlah setiap bulan",
+		rent: "Jumlah setiap bulan",
+		insurance: "Jumlah",
+		otherPayment: "Jumlah",
+	},
+	hint: {
+		house: "Jumlah yang anda bayar setiap bulan, seperti dalam penyata.",
+		card: `Dikira sebagai bayaran minimum: 5% daripada jumlah terhutang atau ${formatRinggit(CARD_MINIMUM_FLOOR)}, mengikut mana yang lebih tinggi. Ini anggaran. Ansuran pelan bayaran mudah ditambah di atasnya.`,
+		ptptn:
+			"Bayaran balik bulanan anda, termasuk ujrah 1%. Jika dipotong daripada gaji, masukkan jumlah yang sama.",
+		otherPayment:
+			"Bayaran tetap yang anda setuju untuk terus dibuat. Perbelanjaan harian seperti makanan dan minyak tidak dikira di sini.",
+	},
+	name: "Nama (pilihan)",
+	nameHint: 'Untuk rujukan anda sahaja, contohnya "Myvi".',
+	saveAdd: "Simpan komitmen",
+	saveEdit: "Simpan perubahan",
+	cancel: "Batal",
+	remove: "Buang komitmen ini",
+	removeConfirm: (kind, name) => `Buang ${lineInSentence(kind, name)}?`,
+	removeYes: "Buang",
+	removeKeep: "Simpan",
+	kindFixed: "Untuk menukar jenis, buang yang ini dan tambah yang baharu.",
+	errors: {
+		empty: "Sila masukkan jumlahnya",
+		zero: `Sila masukkan jumlah melebihi ${formatRinggit(0)}`,
+		"too-large": `Sila masukkan jumlah sehingga ${formatRinggit(AMOUNT_MAX)}`,
+	},
+};
+
+export const LISTS: Words<typeof en.LISTS> = {
+	titles: {
+		loans: "Pinjaman dan kredit",
+		payments: "Bayaran bulanan lain",
+	},
+	total: "Jumlah sebulan",
+	edit: (kind, name) => `Edit ${lineInSentence(kind, name)}`,
+};
+
+export const DEVICE: Words<typeof en.DEVICE> = {
+	saved: "Disimpan pada peranti ini.",
+	blocked:
+		"Pelayar ini tidak menyimpan butiran, jadi komitmen anda kekal selagi tab ini dibuka sahaja.",
+};

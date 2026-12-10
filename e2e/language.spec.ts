@@ -294,11 +294,13 @@ test.describe("the switch", () => {
 test.describe("one header row at 320px", () => {
 	for (const path of [
 		"/salary",
+		"/commitments",
 		"/map",
 		"/epf",
 		"/about",
 		"/no-such-page",
 		"/ms/salary",
+		"/ms/commitments",
 		"/ms/map",
 		"/ms/pcb",
 		"/ms/about",

@@ -3,6 +3,7 @@ import {
 	type LucideIcon,
 	Map as MapIcon,
 	Menu,
+	WalletCards,
 } from "lucide-react";
 import { useId, useState } from "react";
 import { DialogTrigger, Link as RACLink } from "react-aria-components";
@@ -32,10 +33,11 @@ import { SITE_WORDS } from "./words";
  * the secondary ones the header has under More, Articles before About (#166).
  */
 const MAIN_PAGES: readonly {
-	page: "salary" | "map" | "articles" | "about";
+	page: "salary" | "commitments" | "map" | "articles" | "about";
 	icon: LucideIcon;
 }[] = [
 	{ page: "salary", icon: Calculator },
+	{ page: "commitments", icon: WalletCards },
 	{ page: "map", icon: MapIcon },
 	...SECONDARY_PAGES,
 ];
@@ -89,7 +91,7 @@ const groupHeading = "text-small font-semibold text-content-secondary";
 /**
  * The header's Menu below laptop width (#122, #119 E): an icon-only button, named "Menu", that
  * opens the `Drawer` from the right. In it:
- * - the pages (Salary, Your map, Articles, About) as tiles, each with one line, the page shown
+ * - the pages (Salary, Commitments, Your map, Articles, About) as tiles, each with one line, the page shown
  *   marked;
  * - a smaller "How deductions work" group: EPF, SOCSO, EIS and PCB, with the laptop dropdown's icons;
  * - the language link (#109), only in a build with the Malay pages (`MenuLanguage`);
@@ -156,7 +158,9 @@ export function SiteMenu({
 												className={tile({ isCurrent: mark !== undefined })}
 											>
 												<Icon icon={icon} className="mt-0.5" />
-												<span className="flex flex-col">
+												{/* "Commitments" alone is wider than the tile at 320px with 200% text: it
+												    hyphenates there rather than run past the drawer (#218). */}
+												<span className="flex min-w-0 flex-col hyphens-auto wrap-break-word">
 													<span className="text-body font-semibold">
 														{NAV[page]}
 													</span>

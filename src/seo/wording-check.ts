@@ -125,6 +125,11 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// The Guides group's name in the header's More sections, "Panduan: Potongan" (#191, #217): the
 	// group's, never one education page's (CONTEXT.md).
 	/\bPanduan:/gu,
+	// Commitments (#218, the approved copy): "Not sure what you owe?", the reader's own doubt, not
+	// a claim that a figure is exact; and "day-to-day spending", named as what isn't a commitment
+	// (CONTEXT.md, Commitment).
+	/\bTidak pasti apa yang anda berhutang\b/giu,
+	/\bPerbelanjaan harian\b/giu,
 ];
 
 /** Other forms of an avoided word that its endings don't reach: me-, di- and pe- forms. */

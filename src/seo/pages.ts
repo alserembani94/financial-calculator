@@ -404,6 +404,58 @@ function mapEntry(year: number, who: Who | null, graph: GraphLang): PageEntry {
 	};
 }
 
+const COMMITMENTS_PATH = "/commitments";
+
+/** The day Commitments' text last changed (#218): its `dateModified`. */
+const COMMITMENTS_UPDATED = "2026-12-10";
+
+/**
+ * Commitments' own words in each language (#218): the page's intro and drawer line
+ * (docs/research/commitments-copy.md, §1 and §2), as its description and card.
+ */
+const COMMITMENTS_TEXT: Record<
+	Lang,
+	Omit<CalculatorText, "description"> & { description: string }
+> = {
+	en: {
+		description:
+			"List your loans, cards and other monthly payments, with a total for each group. What you enter stays on your device.",
+		name: "Commitments",
+		line: "Loans and other monthly payments against your take-home.",
+		alt: "Petawang: Commitments. Loans and other monthly payments against your take-home.",
+		app: "Petawang commitments list",
+	},
+	ms: {
+		description:
+			"Senaraikan pinjaman, kad kredit dan bayaran bulanan lain anda, bersama jumlah bagi setiap kumpulan. Apa yang anda masukkan kekal pada peranti anda.",
+		name: "Komitmen",
+		line: "Pinjaman dan bayaran bulanan lain berbanding gaji bersih.",
+		alt: "Petawang: komitmen. Pinjaman dan bayaran bulanan lain berbanding gaji bersih.",
+		app: "Senarai komitmen Petawang",
+	},
+};
+
+/** Commitments' entry (#218). Indexed: the empty page explains itself, and nothing personal is sent. */
+function commitmentsEntry(who: Who | null, graph: GraphLang): PageEntry {
+	const { lang } = graph;
+	const text = COMMITMENTS_TEXT[lang];
+	return {
+		id: "commitments",
+		path: COMMITMENTS_PATH,
+		file: "commitments.html",
+		title: pageTitle("commitments", lang),
+		description: text.description,
+		og: {
+			title: ogTitle("commitments", lang),
+			name: text.name,
+			line: text.line,
+			alt: text.alt,
+		},
+		jsonLd: appJsonLd(COMMITMENTS_PATH, text.app, text.description, who, graph),
+		dateModified: COMMITMENTS_UPDATED,
+	};
+}
+
 /** The education pages (#38): one per statutory scheme, in the order the Salary screen lists them. */
 export const SCHEMES = ["epf", "socso", "eis", "pcb"] as const;
 export type SchemeId = (typeof SCHEMES)[number];
@@ -691,6 +743,7 @@ function entriesIn(
 	const { lang } = graph;
 	return [
 		salaryEntry(year, who, graph),
+		commitmentsEntry(who, graph),
 		mapEntry(year, who, graph),
 		...SCHEMES.map((scheme) => educationEntry(scheme, year, who, graph)),
 		articlesEntry(lang),

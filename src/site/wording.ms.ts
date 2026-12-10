@@ -48,6 +48,7 @@ export const NAV: Words<typeof en.NAV> = {
 	// "Menu" is the standard Malay word too (allowed in the identical-string test).
 	menu: "Menu",
 	salary: "Gaji",
+	commitments: "Komitmen",
 	map: "Peta anda",
 	articles: "Artikel",
 	about: "Tentang",
@@ -57,6 +58,7 @@ export const NAV: Words<typeof en.NAV> = {
 	deductionsHeading: "Cara potongan dikira",
 	lines: {
 		salary: "Gaji bersih anda dan setiap potongannya",
+		commitments: "Pinjaman dan bayaran bulanan lain berbanding gaji bersih",
 		map: "Simpanan KWSP anda menjelang umur 60",
 		articles: "Perubahan terkini dan kesannya pada angka anda",
 		about: "Cara Petawang mengira",

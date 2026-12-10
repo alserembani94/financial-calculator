@@ -37,7 +37,7 @@ const more = (page: Page) =>
 const salaryField = (page: Page, path = "/salary") =>
 	page.getByRole("textbox", { name: salaryLabels(path).salary });
 
-type MainPage = "salary" | "map";
+type MainPage = "salary" | "commitments" | "map";
 type SubPage = "epf" | "socso" | "eis" | "pcb";
 /** A page under More (#166): an article's own page marks Articles too. */
 type MorePage = "articles" | "about";
@@ -51,6 +51,7 @@ const PAGES: {
 	section?: true;
 }[] = [
 	{ path: "/salary", current: "salary" },
+	{ path: "/commitments", current: "commitments" },
 	{ path: "/map", current: "map" },
 	{ path: "/epf", current: null, sub: "epf" },
 	{ path: "/socso", current: null, sub: "socso" },
@@ -66,6 +67,7 @@ const PAGES: {
 	{ path: "/about", current: null, more: "about" },
 	{ path: "/no-such-page", current: null },
 	{ path: "/ms/salary", current: "salary" },
+	{ path: "/ms/commitments", current: "commitments" },
 	{ path: "/ms/map", current: "map" },
 	{ path: "/ms/epf", current: null, sub: "epf" },
 	{ path: "/ms/articles", current: null, more: "articles" },
@@ -174,6 +176,7 @@ const LAPTOP_ROW: Record<string, [string, number | null][]> = {
 		// The row's gap-x-3 on Salary, and the navigation's ms-6.
 		["Salary", 12 + 24],
 		// The navigation's gap-1.
+		["Commitments", 4],
 		["Your map", 4],
 		["More", 4],
 		// The language link's short name, then its full name for screen readers only (#217).
@@ -185,6 +188,7 @@ const LAPTOP_ROW: Record<string, [string, number | null][]> = {
 		["petawang", 0],
 		// The row's gap-x-4, and the navigation's ms-6.
 		["Salary", 16 + 24],
+		["Commitments", 4],
 		["Your map", 4],
 		["More", 4],
 		["Edit details", null],
@@ -391,13 +395,14 @@ test.describe("with the keyboard", () => {
 		await page.goto("/map");
 		await page.locator("body").focus();
 		const stops: string[] = [];
-		for (let i = 0; i < 7; i++) {
+		for (let i = 0; i < 8; i++) {
 			await page.keyboard.press("Tab");
 			stops.push(await focused(page));
 		}
 		expect(stops).toEqual([
 			"a: petawang",
 			"a: Salary",
+			"a: Commitments",
 			"a: Your map",
 			"button: More",
 			"a: Edit details",

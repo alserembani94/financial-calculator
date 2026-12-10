@@ -402,6 +402,8 @@ describe("sitemap.xml", () => {
 				"  <url>",
 				`    <loc>${ORIGIN}/salary</loc>`,
 				"  </url>",
+				// Commitments (#218), dated the day its text last changed.
+				...dated("commitments"),
 				// Your map (#88), dated the day its data last changed (#68).
 				...dated("map"),
 				...dated("epf"),
@@ -631,6 +633,7 @@ describe("the route check", () => {
 		);
 		expect(PATHS).toEqual([
 			"/salary",
+			"/commitments",
 			"/map",
 			"/epf",
 			"/socso",
@@ -685,9 +688,18 @@ describe("the plugin", () => {
 		// One card per page with its own strings, plus the site default, named by their bytes.
 		const cards = readdirSync(join(out(), "og")).sort();
 		expect(cards).toEqual(
-			["about", "default", "eis", "epf", "map", "pcb", "salary", "socso"].map(
-				(id) =>
-					expect.stringMatching(new RegExp(`^${id}\\.[0-9a-f]{8}\\.png$`)),
+			[
+				"about",
+				"commitments",
+				"default",
+				"eis",
+				"epf",
+				"map",
+				"pcb",
+				"salary",
+				"socso",
+			].map((id) =>
+				expect.stringMatching(new RegExp(`^${id}\\.[0-9a-f]{8}\\.png$`)),
 			),
 		);
 		for (const name of cards) {
@@ -889,6 +901,7 @@ describe("the plugin", () => {
 			await write(built, pages, out());
 			for (const slug of [
 				"salary",
+				"commitments",
 				"epf",
 				"socso",
 				"eis",

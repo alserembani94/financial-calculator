@@ -18,6 +18,9 @@ import {
 	type SourceId,
 	YEARS,
 } from "#/breakdown";
+import { KINDS } from "#/commitments";
+import * as commitmentsEn from "#/commitments/wording";
+import * as commitmentsMs from "#/commitments/wording.ms";
 import * as educationEn from "#/education/wording";
 import * as educationMs from "#/education/wording.ms";
 import * as mapEn from "#/map/wording";
@@ -46,6 +49,7 @@ export const MODULES = {
 	map: [mapEn, mapMs],
 	articles: [articlesEn, articlesMs],
 	prefill: [prefillEn, prefillMs],
+	commitments: [commitmentsEn, commitmentsMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -102,6 +106,14 @@ const TIER_AMOUNTS = {
 	thousands: [27_000_000],
 	edge: [99_995_000],
 	million: [130_000_000],
+};
+
+/** Every kind of commitment, for the functions that name one (#218). */
+const KIND_SAMPLES = Object.fromEntries(KINDS.map((kind) => [kind, [kind]]));
+/** Every kind with no name of its own, and one with the person's name. */
+const NAMED_SAMPLES = {
+	...Object.fromEntries(KINDS.map((kind) => [kind, [kind, ""]])),
+	named: ["car", "Myvi"],
 };
 
 export const SAMPLES: Record<string, Record<string, unknown[]>> = {
@@ -204,6 +216,14 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"education.headline": Object.fromEntries(SCHEMES.map((s) => [s, [s]])),
 	"about.ABOUT_TEXT.updated": { day: ["2026-12-07"] },
 	// Your map (#112): both sides of 55, 60 and 75, both records, and each Basic Savings wording.
+	"commitments.lineName": {
+		unnamed: ["car", ""],
+		named: ["car", "Myvi"],
+	},
+	"commitments.FORM.title.add": KIND_SAMPLES,
+	"commitments.FORM.title.edit": KIND_SAMPLES,
+	"commitments.FORM.removeConfirm": NAMED_SAMPLES,
+	"commitments.LISTS.edit": NAMED_SAMPLES,
 	"map.FIELD.label": { under55: [false], from55: [true] },
 	"map.FIELD.help": { under55: [false], from55: [true] },
 	"map.FIELD.entered": {

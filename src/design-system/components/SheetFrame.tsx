@@ -58,7 +58,10 @@ export function SheetFrame({
 			{({ close }) => (
 				<>
 					<div className="flex items-start justify-between gap-4 px-(--padding-card) pt-(--padding-card)">
-						<Heading slot="title" className="pt-2 text-title-sm">
+						<Heading
+							slot="title"
+							className="min-w-0 pt-2 text-title-sm wrap-break-word"
+						>
 							{title}
 						</Heading>
 						<RACButton
