@@ -151,7 +151,7 @@ The rules above apply to the Malay pages too. This section lists only what diffe
 
 **Examples**
 
-- **A measure, do:** "Nisbah khidmat hutang anda ialah 64%. Analisis Bank Negara Malaysia menganggap melebihi 60% sebagai berleveraj tinggi (Sumber: BNM, Laporan Kestabilan Kewangan)."
+- **A measure, do:** "Nisbah khidmat hutang anda ialah 64%. Analisis Bank Negara Malaysia menganggap melebihi 60% sebagai berleveraj tinggi (Sumber: BNM, Tinjauan Kestabilan Kewangan)."
 - **A measure, don't:** "Anda terlebih berhutang." "Kewangan anda tidak sihat."
 - **A signal, do:** "Melebihi penanda 60% leveraj tinggi BNM". "Di bawah Simpanan Asas KWSP untuk umur 30".
 - **A signal, don't:** "Teruk", "Lemah", "Bahaya", "Sihat", "Di landasan", "Syabas".
@@ -160,7 +160,7 @@ The rules above apply to the Malay pages too. This section lists only what diffe
 - **News that isn't good, don't:** "Anda ketinggalan." "Anda perlu menyimpan lebih." "Jangan risau!"
 - **Sources:** "Sumber: KWSP, Simpanan Asas 2026, disemak 6 November 2026." "Menggunakan peraturan tahun 2026." "Dicadangkan dalam Belanjawan 2027, belum menjadi undang-undang. Tidak digunakan dalam pecahan ini."
 
-KWSP's Malay names (Simpanan Asas, Simpanan Mencukupi, Simpanan Dipertingkat, Kecukupan Pendapatan Persaraan) were checked against kwsp.gov.my by the owner, 9 December 2026. Still unverified (publisher sites were blocked during research, #76): BNM's Malay title for the Financial Stability Review and its term for debt service ratio. Check them before they go on a page.
+KWSP's Malay names (Simpanan Asas, Simpanan Mencukupi, Simpanan Dipertingkat, Kecukupan Pendapatan Persaraan) were checked against kwsp.gov.my by the owner, 9 December 2026. BNM's Malay title for the Financial Stability Review (Tinjauan Kestabilan Kewangan) and its terms nisbah khidmat hutang and pendapatan boleh guna bersih were checked on bnm.gov.my, 10 December 2026.
 
 **Standard wording in Malay** (on the lawyer's list with the English)
 
