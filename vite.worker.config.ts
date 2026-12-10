@@ -20,6 +20,8 @@ export default defineConfig({
 		ssr: fileURLToPath(new URL("worker/index.ts", import.meta.url)),
 		outDir: "dist-worker",
 		target: "es2022",
+		// Smaller to upload and to start: the MCP SDK and zod are most of it.
+		minify: true,
 		rollupOptions: { output: { entryFileNames: "index.js" } },
 	},
 });
