@@ -171,3 +171,9 @@ A commitment that isn't a loan or credit, such as rent, insurance or takaful, or
 _Avoid_: expense, bill, regular payment
 _Malay_: bayaran bulanan lain
 _Avoid in Malay_: perbelanjaan, bil
+
+**Left after commitments**:
+Take-home less every commitment, counted a month: loans and credit and other monthly payments together. Unlike net disposable income, which takes off loans and credit only.
+_Avoid_: disposable income, spare cash, savings
+_Malay_: baki selepas komitmen
+_Avoid in Malay_: pendapatan boleh guna, wang lebihan
