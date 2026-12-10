@@ -140,7 +140,7 @@ describe("Your map in Malay (#112)", () => {
 			name: "Baki Akaun Persaraan sekarang",
 		});
 		expect(field).toHaveAccessibleDescription(
-			"Ada di skrin utama aplikasi KWSP dan di bahagian Simpanan.",
+			"Ada di skrin utama aplikasi KWSP dan di bahagian Simpanan, atau dalam i-Akaun.",
 		);
 		expect(
 			screen.getByText(

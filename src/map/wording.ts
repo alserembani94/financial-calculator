@@ -30,7 +30,7 @@ export const FIELD = {
 	help: (from55: boolean) =>
 		from55
 			? "Add the two together."
-			: "Shown on the KWSP app's home screen and under Simpanan.",
+			: "Shown on the KWSP app's home screen and under Simpanan, or in i-Akaun.",
 	overLimit: "Enter an amount up to RM5,000,000",
 	/**
 	 * W7: the date the saved figure was entered, as an ISO date. `stale` is whether that's more

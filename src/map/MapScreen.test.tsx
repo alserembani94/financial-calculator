@@ -661,7 +661,7 @@ describe("Your map: the field and its states", () => {
 			name: "Akaun Persaraan now",
 		});
 		expect(box).toHaveAccessibleDescription(
-			"Shown on the KWSP app's home screen and under Simpanan.",
+			"Shown on the KWSP app's home screen and under Simpanan, or in i-Akaun.",
 		);
 		expect(box).toHaveValue("");
 		expect(measure()).toBeNull();
