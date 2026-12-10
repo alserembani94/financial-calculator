@@ -4,9 +4,12 @@
 // What it promises, each part tested in tests/calculator-tool.test.ts:
 // - POST only (405 otherwise), so figures never travel in an address.
 // - A body over MAX_BODY bytes gets 413 before anything is read.
-// - A request that carries an Origin gets 403: no web page may call it (no CORS either), and a
-//   Host other than Petawang's (or a local one, for development) gets 403 too.
+// - A request that carries an Origin gets 403: no web page may call it (no CORS either), and one
+//   for a host other than Petawang's gets 403 too. (`wrangler dev` serves the route's host.)
+// - No subscription streams: the tool list never changes, and an open stream would hold the
+//   Worker for nothing.
 // - No logs: the SDK's logger and error callback are no-ops, and nothing here calls `console`.
+// - A failure inside the calculation gets a fixed message: a thrown message could hold a figure.
 // - Every response is `Cache-Control: no-store`.
 // - Errors name the field and its limits, never the value (src/tool/salary-breakdown.ts).
 
@@ -20,19 +23,20 @@ import {
 /** Bytes. A real call is well under 2 KB, envelope included. */
 export const MAX_BODY = 8192;
 
-/** Petawang's host, and local ones for `wrangler dev`. */
-const HOST =
-	/^(?:finance\.alserembani\.com|localhost(?::\d+)?|127\.0\.0\.1(?::\d+)?)$/;
+const HOST = "finance.alserembani.com";
 
 const DESCRIPTION =
 	"Works out a monthly salary breakdown for a private-sector employee in Malaysia, under the published rules for the latest year: EPF, SOCSO, EIS and PCB (monthly tax deduction), the take-home and the employer's cost. Returns each amount in whole sen and as ringgit text. It doesn't give advice or recommend products.";
+
+const CALCULATION_FAILED =
+	"The breakdown couldn't be worked out for these details. Nothing was kept.";
 
 const quiet = () => {};
 
 function server(): McpServer {
 	const mcp = new McpServer(
 		{ name: "petawang", title: "Petawang", version: "1.0.0" },
-		{ logger: {} },
+		{ logger: {}, capabilities: { tools: { listChanged: false } } },
 	);
 	mcp.registerTool(
 		"salary_breakdown",
@@ -49,19 +53,26 @@ function server(): McpServer {
 			},
 		},
 		async (input) => {
-			const result = salaryBreakdown(input);
-			return {
-				content: [{ type: "text", text: JSON.stringify(result) }],
-				structuredContent: result,
-			};
+			try {
+				const result = salaryBreakdown(input);
+				return {
+					content: [{ type: "text", text: JSON.stringify(result) }],
+					structuredContent: result,
+				};
+			} catch {
+				return {
+					isError: true,
+					content: [{ type: "text", text: CALCULATION_FAILED }],
+				};
+			}
 		},
 	);
 	return mcp;
 }
 
 const handler = createMcpHandler(server, {
-	responseMode: "json",
 	maxRequestBodySize: MAX_BODY,
+	maxSubscriptions: 0,
 	logger: {},
 	onerror: quiet,
 });
@@ -75,8 +86,6 @@ const answer = (status: number, text: string, headers: HeadersInit = {}) =>
 /** Sets the headers every /mcp response carries, whoever wrote it. */
 function finish(response: Response): Response {
 	const headers = new Headers(response.headers);
-	for (const name of [...headers.keys()])
-		if (name.startsWith("access-control-")) headers.delete(name);
 	headers.set("Cache-Control", "no-store");
 	headers.set("X-Content-Type-Options", "nosniff");
 	return new Response(response.body, {
@@ -89,13 +98,8 @@ function finish(response: Response): Response {
 export async function mcp(request: Request): Promise<Response> {
 	if (request.method !== "POST")
 		return finish(answer(405, "Method not allowed", { Allow: "POST" }));
-	if (
-		request.headers.has("Origin") ||
-		!HOST.test(request.headers.get("Host") ?? new URL(request.url).host)
-	)
+	if (request.headers.has("Origin") || new URL(request.url).host !== HOST)
 		return finish(answer(403, "Forbidden"));
-	const length = Number(request.headers.get("Content-Length") ?? 0);
-	if (!(length <= MAX_BODY)) return finish(answer(413, "Request too large"));
 	try {
 		return finish(await handler.fetch(request));
 	} catch {

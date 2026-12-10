@@ -27,7 +27,8 @@ const ringgit = (sen: Sen) => String(sen / 100);
 const GROSS = `the monthly gross salary in ringgit, from ${ringgit(SALARY_MIN)} to ${ringgit(SALARY_MAX)}, with at most two decimal places (8000 or 8000.50)`;
 const AGE = `whole years, from ${AGE_MIN} to ${AGE_MAX}`;
 const STATUS = "single, married or divorced-or-widowed";
-const SPOUSE = "working or not-working, required when status is married";
+const SPOUSE =
+	"working or not-working, required when status is married and only then";
 const KIDS = `the number of children, a whole number from 0 to ${CHILDREN_MAX}, for status married or divorced-or-widowed only`;
 
 /** Ringgit as a number or as text: "8000", "8000.5", "8000.50". */
@@ -41,6 +42,7 @@ export const salaryBreakdownInput = z
 	.object({
 		gross: z
 			.union([z.number(), z.string()], { error: GROSS })
+			.refine((value) => grossSen(value) !== null, { error: GROSS })
 			.describe(
 				"Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime or bonus.",
 			),
@@ -69,10 +71,12 @@ export const salaryBreakdownInput = z
 				"Children counted for income tax relief. Defaults to 0. Only for married or divorced-or-widowed.",
 			),
 	})
+	// Unknown keys are refused, not dropped: a call asking for zakat or a year this tool doesn't take
+	// yet must not get a breakdown without them. The error names the key, never its value.
+	.strict()
+	// Like a field that doesn't apply, which the assistant should ask about rather than send.
 	.superRefine((input, ctx) => {
-		if (grossSen(input.gross) === null)
-			ctx.addIssue({ code: "custom", path: ["gross"], message: GROSS });
-		if (input.status === "married" && input.spouse === undefined)
+		if ((input.status === "married") !== (input.spouse !== undefined))
 			ctx.addIssue({ code: "custom", path: ["spouse"], message: SPOUSE });
 		if (input.status === "single" && (input.kids ?? 0) > 0)
 			ctx.addIssue({ code: "custom", path: ["kids"], message: KIDS });
@@ -116,7 +120,8 @@ export function salaryBreakdown(
 	input: SalaryBreakdownInput,
 ): SalaryBreakdownOutput {
 	const salary = grossSen(input.gross);
-	if (salary === null) throw new Error(GROSS);
+	// The schema has checked it; this keeps the type honest without repeating the value.
+	if (salary === null) throw new Error("gross wasn't checked");
 	const b = breakdown(
 		{
 			salary,

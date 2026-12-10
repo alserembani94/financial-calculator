@@ -249,6 +249,7 @@ describe("the calculator tool's errors", () => {
 		[{ ...BASIC, status: "married" }, "spouse"],
 		[{ ...BASIC, status: "married", spouse: "sometimes" }, "spouse"],
 		[{ ...BASIC, kids: 3 }, "kids"],
+		[{ ...BASIC, spouse: "working" }, "spouse"],
 		[{ ...BASIC, status: "divorced-or-widowed", kids: 21 }, "kids"],
 		[{ age: 30, status: "single" }, "gross"],
 		[{ gross: 8000, status: "single" }, "age"],
@@ -271,6 +272,110 @@ describe("the calculator tool's errors", () => {
 				expect(text).not.toContain(String(value));
 		for (const value of ["complicated", "sometimes", "RM 7777"])
 			expect(text).not.toContain(value);
+	});
+});
+
+describe("the calculator tool's other refusals", () => {
+	it("refuse an argument it doesn't take, naming the key, never its value", async () => {
+		const client = await connect("modern");
+		const result = await client.callTool({
+			name: "salary_breakdown",
+			arguments: { ...BASIC, zakat: 98765, year: 2031 },
+		});
+		await client.close();
+		expect(result.isError).toBe(true);
+		const text = JSON.stringify(result);
+		expect(text).toMatch(/zakat/);
+		expect(text).not.toMatch(/98765|2031/);
+	});
+
+	it("report every field that is wrong at once", async () => {
+		const client = await connect("modern");
+		const result = await client.callTool({
+			name: "salary_breakdown",
+			arguments: { gross: "abc", status: "married", spouse: "working" },
+		});
+		await client.close();
+		const text = JSON.stringify(result);
+		expect(text).toContain("gross:");
+		expect(text).toContain("age:");
+	});
+
+	it("open no subscription stream: the tool list never changes", async () => {
+		const client = await connect("modern");
+		expect(client.getServerCapabilities()?.tools?.listChanged).toBeFalsy();
+		await expect(client.listen({ toolsListChanged: true })).rejects.toThrow();
+		await client.close();
+	});
+});
+
+describe("a failure inside the calculation", () => {
+	afterEach(() => {
+		vi.doUnmock("../src/breakdown");
+		vi.resetModules();
+	});
+
+	it("gets a fixed message that repeats nothing", async () => {
+		vi.resetModules();
+		vi.doMock("../src/breakdown", async (original) => ({
+			...(await original<typeof import("../src/breakdown")>()),
+			breakdown: () => {
+				throw new Error("No EPF row for 812345 sen");
+			},
+		}));
+		const fresh = (await import("../worker/index")).default;
+		const client = new Client({ name: "test", version: "1.0.0" });
+		await client.connect(
+			new StreamableHTTPClientTransport(new URL(URL_MCP), {
+				fetch: async (input, init) =>
+					fresh.fetch(new Request(input, init), env),
+			}),
+		);
+		const result = await client.callTool({
+			name: "salary_breakdown",
+			arguments: { ...BASIC, gross: 8123.45 },
+		});
+		await client.close();
+		expect(result.isError).toBe(true);
+		const text = JSON.stringify(result);
+		expect(text).toContain("couldn't be worked out");
+		expect(text).not.toMatch(/812345|8123/);
+	});
+});
+
+describe("the calculator tool prints nothing", () => {
+	afterEach(() => vi.resetModules());
+
+	it("when the Worker starts, or when the SDK refuses a request", async () => {
+		// Imported afresh under the console spy: a logger left at `console` would print here.
+		vi.resetModules();
+		const fresh = (await import("../worker/index")).default;
+		const send = (body: string, headers: Record<string, string>) =>
+			fresh.fetch(new Request(URL_MCP, { method: "POST", headers, body }), env);
+		const json = "application/json";
+		const both = "application/json, text/event-stream";
+		const list = JSON.stringify({
+			jsonrpc: "2.0",
+			id: 1,
+			method: "tools/list",
+		});
+		expect(
+			(await send(list, { "Content-Type": "text/plain", Accept: both })).status,
+		).toBe(415);
+		expect(
+			(await send(list, { "Content-Type": json, Accept: "text/html" })).status,
+		).toBe(406);
+		expect(
+			(await send("{not json", { "Content-Type": json, Accept: both })).status,
+		).toBe(400);
+		expect(
+			(
+				await send(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "nope" }), {
+					"Content-Type": json,
+					Accept: both,
+				})
+			).status,
+		).toBeLessThan(500);
 	});
 });
 

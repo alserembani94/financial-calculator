@@ -6,8 +6,8 @@
 // are served by Cloudflare without it (no `run_worker_first`). A script, style or share card the
 // page or a link preview asks for that isn't in this version is a 404 that nothing caches, not
 // 404.html with the one-year cache of /assets/* or /og/* (and, under /og/*, CORP cross-origin;
-// PM6-1). Anything else gets 404.html with a 404 and the headers in _headers (#31). It reads
-// nothing from the request but its path, and stores and sends nothing (ADR-0002).
+// PM6-1). Anything else gets 404.html with a 404 and the headers in _headers (#31). Outside /mcp
+// it reads nothing from the request but its path. It stores and sends nothing (ADR-0002, 0010).
 
 import { mcp } from "./mcp";
 
