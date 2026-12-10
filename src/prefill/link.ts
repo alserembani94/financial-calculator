@@ -10,8 +10,7 @@ import {
 	YEARS,
 	type Year,
 } from "#/breakdown";
-import type { Savings } from "#/projection";
-import { SAVINGS_NOW_MAX } from "#/salary/storage";
+import { SAVINGS_NOW_MAX, type Savings } from "#/projection";
 
 /** The newest format version this Petawang reads. A link without `v` is version 1. */
 export const LINK_VERSION = 1;

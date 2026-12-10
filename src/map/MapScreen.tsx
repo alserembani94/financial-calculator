@@ -36,6 +36,7 @@ import {
 	type Projected,
 	projection,
 	RETIREMENT_AGE,
+	SAVINGS_NOW_MAX,
 	type Savings,
 	type ScenarioName,
 	type Side,
@@ -45,7 +46,6 @@ import { type Shown, shownDetails } from "#/salary/shown";
 import {
 	clear,
 	isStale,
-	SAVINGS_NOW_MAX,
 	type SavingsNow,
 	saveMapParts,
 	savingsBandAt,

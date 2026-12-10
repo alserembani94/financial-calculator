@@ -4,7 +4,7 @@
 
 import { type ChildProcess, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { type APIRequestContext, request } from "@playwright/test";
 import { sitePages } from "../articles";
@@ -285,7 +285,21 @@ test("wrangler.jsonc keeps the hosting choices ADR-0006 and ADR-0002 rely on", (
 	expect(config.routes).toEqual([
 		{ pattern: "finance.alserembani.com", custom_domain: true },
 	]);
-	expect(config.main).toBe("worker/not-found.js");
+	expect(config.main).toBe("dist-worker/index.js");
+	expect(config.run_worker_first).toBeUndefined();
+	// No bindings beyond the assets (ADR-0010): nothing to store or log in.
+	for (const key of [
+		"kv_namespaces",
+		"d1_databases",
+		"r2_buckets",
+		"durable_objects",
+		"analytics_engine_datasets",
+		"services",
+		"queues",
+		"logpush",
+		"tail_consumers",
+	])
+		expect(config[key]).toBeUndefined();
 	expect(config.assets).toMatchObject({
 		directory: "./dist",
 		binding: "ASSETS",
@@ -411,6 +425,18 @@ test.describe("served by the Worker (wrangler dev)", () => {
 				).toBeNull();
 			}
 		}
+	});
+
+	test("the build has no file at /mcp, and the Worker is built outside dist/ (#237)", async () => {
+		// /mcp is the calculator tool's address (#238): no static file may answer it first, and the
+		// built Worker must never be served as an asset.
+		expect(existsSync(join(dist, "mcp"))).toBe(false);
+		expect(existsSync(join(dist, "mcp.html"))).toBe(false);
+		expect(existsSync(join(dist, "index.js"))).toBe(false);
+		expect(existsSync(join(dist, "../dist-worker/index.js"))).toBe(true);
+		const res = await get("/mcp", navigate);
+		expect(res.status).toBe(404);
+		expect(await res.text()).toContain(`<title>${notFound.title}</title>`);
 	});
 
 	test("a path with no file gets the 404 page with every security header, navigating or not", async () => {

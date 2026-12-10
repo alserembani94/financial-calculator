@@ -6,7 +6,7 @@ Petawang is a Cloudflare Worker named `financial-calculator` that serves the sta
 
 - The commit to deploy is on `main`, and its Checks run is green.
 - `main` is protected so Checks must pass (next section).
-- That commit has `wrangler.jsonc`, `worker/not-found.js` and `public/_headers`. Without `_headers` the site has no security headers.
+- That commit has `wrangler.jsonc`, `worker/index.ts` (built into `dist-worker/` by `bun run build`) and `public/_headers`. Without `_headers` the site has no security headers.
 
 ## Make Checks gate the deploy
 

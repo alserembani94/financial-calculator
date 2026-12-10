@@ -42,6 +42,12 @@ export {
 } from "./data";
 export type { BasicSavings, Savings, Scenarios };
 
+/**
+ * The most EPF retirement savings now that Petawang takes: RM5,000,000.00 (#61). Here, not in the
+ * salary storage module, so the calculator tool's core imports nothing browser-only (#237).
+ */
+export const SAVINGS_NOW_MAX: Sen = 500_000_000;
+
 /** Retirement age, fixed (ADR-0007). */
 export const RETIREMENT_AGE = 60;
 /** From this age every contribution is counted (Akaun 55 and Akaun Emas); before it, 75%. */
