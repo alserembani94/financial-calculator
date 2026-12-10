@@ -272,3 +272,132 @@ describe("saved details (#221)", () => {
 		]);
 	});
 });
+
+describe("saved interest and loan details (#222)", () => {
+	const read = (more: Record<string, unknown>) => {
+		put({ lines: [{ ...line(), name: "", ...more }] });
+		return loadCommitments().lines;
+	};
+	const bare = (kind: string) => ({
+		id: 1,
+		kind,
+		amount: 70_670,
+		name: "",
+		enteredIn: "2026-11",
+	});
+
+	it("read back as saved", () => {
+		const lines: Line[] = [
+			line({
+				id: 1,
+				interest: "flat",
+				flatRate: 300,
+				agreementMonths: 84,
+				monthsLeft: 40,
+				owed: 2_880_960,
+				contract: "islamic",
+			}),
+			line({ id: 2, kind: "personal", interest: "balance" }),
+			line({
+				id: 3,
+				kind: "otherLoan",
+				monthsLeft: 12,
+				contract: "notSure",
+				lender: "cooperative",
+			}),
+			line({
+				id: 4,
+				kind: "house",
+				owed: 35_000_000,
+				contract: "conventional",
+			}),
+			line({ id: 5, kind: "ptptn", monthsLeft: 420 }),
+		];
+		saveCommitments(lines);
+		expect(loadCommitments().lines).toEqual(lines);
+	});
+
+	it("read lines saved by #218 and #221 as they were: no interest, no details", () => {
+		for (const kind of ["house", "car", "personal", "ptptn", "otherLoan"])
+			expect(read({ kind }), kind).toEqual([bare(kind)]);
+		// #221's card and BNPL shapes keep their details, and gain none.
+		expect(read({ kind: "card", statement: "2026-11" })).toEqual([
+			{ ...bare("card"), statement: "2026-11" },
+		]);
+		expect(read({ kind: "bnpl", paymentsLeft: 4, often: "monthly" })).toEqual([
+			{ ...bare("bnpl"), paymentsLeft: 4, often: "monthly" },
+		]);
+	});
+
+	it.each([
+		["Flat", "a choice that isn't one"],
+		[null, "null"],
+		[1, "a number"],
+	])("drop an interest method of %j (%s), and keep the loan", (interest, _why) => {
+		expect(read({ kind: "car", interest })).toEqual([bare("car")]);
+	});
+
+	it("keep a flat rate and its months only with a flat rate, each within its bounds", () => {
+		expect(
+			read({ interest: "balance", flatRate: 300, agreementMonths: 84 }),
+		).toEqual([{ ...bare("car"), interest: "balance" }]);
+		for (const flatRate of [0, 3_001, 2.5, "300", null])
+			expect(read({ interest: "flat", flatRate })[0], String(flatRate)).toEqual(
+				{ ...bare("car"), interest: "flat" },
+			);
+		for (const flatRate of [1, 3_000])
+			expect(read({ interest: "flat", flatRate })[0].flatRate).toBe(flatRate);
+		for (const agreementMonths of [0, 421, 1.5, "84"])
+			expect(read({ interest: "flat", agreementMonths })[0]).not.toHaveProperty(
+				"agreementMonths",
+			);
+		for (const agreementMonths of [1, 420])
+			expect(
+				read({ interest: "flat", agreementMonths })[0].agreementMonths,
+			).toBe(agreementMonths);
+		// A flat rate with no method says nothing on its own.
+		expect(read({ flatRate: 300 })).toEqual([bare("car")]);
+	});
+
+	it("keep months left from 1 to 420, and an amount owed from RM 0.01 to RM 1,000,000.00", () => {
+		for (const monthsLeft of [0, 421, 2.5, "12", -1])
+			expect(read({ monthsLeft })[0], String(monthsLeft)).not.toHaveProperty(
+				"monthsLeft",
+			);
+		for (const monthsLeft of [1, 420])
+			expect(read({ monthsLeft })[0].monthsLeft).toBe(monthsLeft);
+		for (const owed of [0, 100_000_001, 1.5, "100"])
+			expect(read({ owed })[0], String(owed)).not.toHaveProperty("owed");
+		for (const owed of [1, 100_000_000])
+			expect(read({ owed })[0].owed).toBe(owed);
+	});
+
+	it("keep interest on car and personal loans, details on loans with an instalment, who lends on other loans", () => {
+		const details = {
+			interest: "flat",
+			flatRate: 300,
+			monthsLeft: 12,
+			owed: 100_000,
+			contract: "islamic",
+			lender: "family",
+		};
+		expect(read({ kind: "house", ...details })).toEqual([
+			{ ...bare("house"), monthsLeft: 12, owed: 100_000, contract: "islamic" },
+		]);
+		expect(read({ kind: "otherLoan", ...details })).toEqual([
+			{
+				...bare("otherLoan"),
+				monthsLeft: 12,
+				owed: 100_000,
+				contract: "islamic",
+				lender: "family",
+			},
+		]);
+		for (const kind of ["card", "bnpl", "rent", "insurance", "otherPayment"])
+			expect(read({ kind, ...details }), kind).toEqual([bare(kind)]);
+		expect(read({ kind: "otherLoan", lender: "bank" })).toEqual([
+			bare("otherLoan"),
+		]);
+		expect(read({ kind: "car", contract: "sure" })).toEqual([bare("car")]);
+	});
+});

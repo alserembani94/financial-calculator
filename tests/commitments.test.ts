@@ -5,17 +5,36 @@ import { describe, expect, it } from "vitest";
 import {
 	amountProblem,
 	basisPoints,
+	CONTRACTS,
 	cardMinimum,
 	commitments,
+	DETAIL_KINDS,
+	FLAT_EXAMPLE,
+	FLAT_RATE_MAX,
+	FLAT_RATE_MIN,
+	flatExample,
+	flatInstalment,
+	flatInterest,
+	flatRateProblem,
+	flatToBalanceRate,
 	fortnightlyToMonthly,
 	GROUP_OF,
+	INTEREST_KINDS,
+	INTEREST_METHODS,
+	isContract,
+	isInterest,
+	isLender,
 	isPurpose,
 	KINDS,
 	kindsIn,
+	LENDERS,
 	LINK_KEY,
 	type Line,
+	MONTHS_MAX,
+	MONTHS_MIN,
 	measures,
 	monthlyAmount,
+	monthsProblem,
 	OFTEN_CHOICES,
 	oftenFits,
 	PAYMENTS_LEFT_MAX,
@@ -600,5 +619,105 @@ describe("an amount's check (copy §5.3)", () => {
 		[100_000_001, "too-large"],
 	] as const)("%s gives %s", (amount, problem) => {
 		expect(amountProblem(amount)).toBe(problem);
+	});
+});
+
+describe("how interest is charged, and the flat-rate conversion (#222)", () => {
+	it("asks car and personal loans, on the balance first; details are for the loans with an instalment", () => {
+		expect(INTEREST_KINDS).toEqual(["car", "personal"]);
+		expect(INTEREST_METHODS).toEqual(["balance", "flat"]);
+		expect(DETAIL_KINDS).toEqual([
+			"house",
+			"car",
+			"personal",
+			"ptptn",
+			"otherLoan",
+		]);
+		expect(CONTRACTS).toEqual(["islamic", "conventional", "notSure"]);
+		expect(LENDERS).toEqual(["cooperative", "moneylender", "family", "other"]);
+		expect([isInterest("flat"), isInterest("Flat"), isInterest(null)]).toEqual([
+			true,
+			false,
+			false,
+		]);
+		expect([isContract("notSure"), isContract("sure")]).toEqual([true, false]);
+		expect([isLender("family"), isLender("bank")]).toEqual([true, false]);
+	});
+
+	it("works the guide's example out, never typed in: RM 50,000.00, 7 years, 3% flat", () => {
+		expect(FLAT_EXAMPLE).toEqual({
+			principal: 5_000_000,
+			years: 7,
+			flatRate: 300,
+		});
+		expect(flatExample()).toEqual({
+			principal: 5_000_000,
+			years: 7,
+			flatRate: 300,
+			// RM 50,000.00 × 3% × 7 years.
+			interest: 1_050_000,
+			// RM 60,500.00 over 84 months: RM 720.238…, to the sen.
+			instalment: 72_024,
+			// About 5.57% a year on the balance.
+			onBalance: 557,
+		});
+	});
+
+	it("gives a flat-rate loan's interest and instalment to the sen, halves up", () => {
+		// commitments-calculation.md §6: RM 20,000.00 at 6% flat over 5 years is RM 433.33 a month.
+		expect(flatInterest(2_000_000, 600, 60)).toBe(600_000);
+		expect(flatInstalment(2_000_000, 600, 60)).toBe(43_333);
+		// Half a sen of interest rounds up: RM 100.00 × 0.01% × 6 months is 0.5 sen.
+		expect(flatInterest(10_000, 1, 6)).toBe(1);
+		expect(flatInterest(10_000, 1, 5)).toBe(0);
+		// RM 1.00 at no interest over 3 months: 33.33… sen, to 33.
+		expect(flatInstalment(100, 1, 3)).toBe(33);
+	});
+
+	it("converts a flat rate to the yearly rate on the balance, whatever the amount", () => {
+		// The textbook case: 10% flat over a year is about 17.97% on the balance.
+		expect(flatToBalanceRate(1_000, 12)).toBe(1_797);
+		expect(flatToBalanceRate(600, 60)).toBe(1_085);
+		expect(flatToBalanceRate(300, 84)).toBe(557);
+		// The amount cancels out: the same rate and term give the same answer for any instalment.
+		expect(flatToBalanceRate(300, 84)).toBe(flatExample().onBalance);
+	});
+
+	it("at the bounds: one month is the flat rate itself; 0.01% to 30%, 1 to 420 months", () => {
+		expect(flatToBalanceRate(FLAT_RATE_MIN, 1)).toBe(1);
+		expect(flatToBalanceRate(FLAT_RATE_MAX, 1)).toBe(3_000);
+		expect(flatToBalanceRate(FLAT_RATE_MIN, MONTHS_MAX)).toBe(2);
+		expect(flatToBalanceRate(FLAT_RATE_MAX, MONTHS_MAX)).toBe(3_286);
+		// On the balance is never below the flat rate, and a higher flat rate never comes to less.
+		let last = 0;
+		for (let bp = FLAT_RATE_MIN; bp <= FLAT_RATE_MAX; bp += 37) {
+			const rate = flatToBalanceRate(bp, 84);
+			expect(rate).toBeGreaterThanOrEqual(bp);
+			expect(rate).toBeGreaterThanOrEqual(last);
+			last = rate;
+		}
+	});
+
+	it("checks a flat rate from 0.01% to 30%, and months from 1 to 420 (copy §5.3)", () => {
+		expect(
+			[null, 0, 1, 2.5, 3_000, 3_001, Number.NaN].map(flatRateProblem),
+		).toEqual(["range", "range", null, "range", null, "range", "range"]);
+		expect([MONTHS_MIN, MONTHS_MAX]).toEqual([1, 420]);
+		expect(
+			[null, 0, 1, 12.5, 420, 421, Number.POSITIVE_INFINITY].map(monthsProblem),
+		).toEqual(["range", "range", null, "range", null, "range", "range"]);
+	});
+
+	it("never changes what a line counts: the monthly amount entered is the one counted", () => {
+		const line = {
+			kind: "car" as const,
+			amount: 72_024,
+			interest: "flat" as const,
+			flatRate: 300,
+			agreementMonths: 84,
+			monthsLeft: 40,
+			owed: 2_880_960,
+		};
+		expect(monthlyAmount(line)).toBe(72_024);
 	});
 });

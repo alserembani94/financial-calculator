@@ -709,6 +709,8 @@ describe("Commitments: the lists", () => {
 					amount: 70_670,
 					name: "Myvi",
 					enteredIn: "2026-12",
+					// The interest choice as the form showed it (#222): On the balance, untouched.
+					interest: "balance",
 				},
 				{ id: 2, kind: "rent", amount: 90_000, name: "", enteredIn: "2026-12" },
 			],
@@ -848,6 +850,8 @@ describe("Commitments: editing", () => {
 			amount: 65_000,
 			name: "Myvi",
 			enteredIn: "2026-12",
+			// Saved before #222 with none: the form showed On the balance, and that's what's kept.
+			interest: "balance",
 		});
 		expect(stored()?.lines[1].enteredIn).toBe("2026-06");
 		// A line with no name of its own is named by its kind.

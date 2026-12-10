@@ -10,13 +10,21 @@ import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";
 import {
 	AMOUNT_MAX,
 	CARD_MINIMUM_FLOOR,
+	FLAT_RATE_MAX,
+	FLAT_RATE_MIN,
+	flatExample,
 	type Kind,
 	LINES_MAX,
+	MONTHS_MAX,
+	MONTHS_MIN,
 	PAYMENTS_LEFT_MAX,
 	PAYMENTS_LEFT_MIN,
 } from "./index";
 import { BENCHMARKS, FSR_2024_H1, PIDM_DSR } from "./sources";
 import type * as en from "./wording";
+
+/** A share in hundredths of a percent: 4951 is "49.51%". */
+const percent = formatBasisPoints;
 
 export const PAGE: Words<typeof en.PAGE> = {
 	heading: "Komitmen anda",
@@ -135,6 +143,60 @@ export const FORM: Words<typeof en.FORM> = {
 			other: "Lain-\u2060lain",
 		},
 	},
+	interest: {
+		label: "Bagaimana faedah dikira?",
+		names: { balance: "Atas baki", flat: "Kadar rata" },
+		lines: {
+			car: {
+				balance:
+					"Faedah dikira atas jumlah yang belum dibayar sahaja, jadi ia berkurang apabila anda membayar. Peraturan bagi pinjaman kereta baharu sejak Jun 2026.",
+				flat: "Faedah dikira sekali atas jumlah penuh, untuk seluruh tempoh pinjaman. Kebanyakan pinjaman kereta yang ditandatangani sebelum Jun 2026.",
+			},
+			personal: {
+				balance:
+					"Faedah dikira atas jumlah yang belum dibayar sahaja, jadi ia berkurang apabila anda membayar. Bank tidak boleh menawarkan pinjaman peribadi kadar rata mulai Januari 2027.",
+				flat: "Faedah dikira sekali atas jumlah penuh, untuk seluruh tempoh pinjaman. Biasa bagi pinjaman lama, serta pinjaman koperasi dan pemberi pinjam wang.",
+			},
+		},
+		olderCar:
+			"Pinjaman yang ditandatangani sebelum Jun 2026 biasanya berkadar rata. Perjanjian atau Lembaran Penjelasan Produk anda menyatakannya.",
+		difference: "Apa bezanya?",
+		example: (() => {
+			const { principal, years, flatRate, interest, onBalance } = flatExample();
+			return `Bagi ${formatRinggit(principal)} selama ${years} tahun, kadar rata ${percent(flatRate)} mengenakan faedah ${formatRinggit(interest)}, iaitu lebih kurang ${percent(onBalance)} setahun atas baki. Jika pinjaman dijelaskan awal, pinjaman kadar rata memberi rebat yang dikira dengan Peraturan 78, jadi jumlah yang dijimatkan lebih kecil berbanding pinjaman atas baki.`;
+		})(),
+		guide: "Baca cara faedah pinjaman dikira",
+		flatRate: "Kadar rata setahun (pilihan)",
+		// Not in the copy: from the meaning, as the English (owner question).
+		agreementMonths: "Tempoh perjanjian dalam bulan (pilihan)",
+		onBalance: (bp) => `Itu lebih kurang ${percent(bp)} setahun atas baki.`,
+	},
+	details: {
+		toggle: "Tambah butiran pinjaman (pilihan)",
+		note: "Dengan butiran ini, baris ini dikira hingga bulan terakhirnya.",
+		monthsLeft: "Baki bulan",
+		monthsLeftHint:
+			"Ada pada penyata terkini, atau tempoh dalam perjanjian tolak bulan yang sudah dibayar.",
+		owed: "Baki yang masih terhutang (pilihan)",
+		bothGiven: "Anda memasukkan jumlah bulanan, jadi jumlah itu yang dikira.",
+		contract: {
+			label: "Islam atau konvensional? (pilihan)",
+			names: {
+				islamic: "Islam",
+				conventional: "Konvensional",
+				notSure: "Tidak pasti",
+			},
+		},
+		lender: {
+			label: "Pemberi pinjaman (pilihan)",
+			names: {
+				cooperative: "Koperasi",
+				moneylender: "Pemberi pinjam wang berlesen",
+				family: "Keluarga atau kawan",
+				other: "Lain-\u2060lain",
+			},
+		},
+	},
 	name: "Nama (pilihan)",
 	nameHint: 'Untuk rujukan anda sahaja, contohnya "Myvi".',
 	saveAdd: "Simpan komitmen",
@@ -150,6 +212,10 @@ export const FORM: Words<typeof en.FORM> = {
 		zero: `Sila masukkan jumlah melebihi ${formatRinggit(0)}`,
 		"too-large": `Sila masukkan jumlah sehingga ${formatRinggit(AMOUNT_MAX)}`,
 		paymentsLeft: `Sila masukkan baki bayaran dari ${PAYMENTS_LEFT_MIN} hingga ${PAYMENTS_LEFT_MAX}`,
+		monthsLeft: `Sila masukkan baki bulan dari ${MONTHS_MIN} hingga ${MONTHS_MAX}`,
+		flatRate: `Sila masukkan kadar dari ${FLAT_RATE_MIN / 100}% hingga ${FLAT_RATE_MAX / 100}%`,
+		// Not in the copy: as months left's (owner question).
+		agreementMonths: `Sila masukkan tempoh perjanjian dari ${MONTHS_MIN} hingga ${MONTHS_MAX} bulan`,
 	},
 };
 
@@ -166,15 +232,13 @@ export const LISTS: Words<typeof en.LISTS> = {
 		bnpl: (left) => `Tinggal ${left} bayaran`,
 		yearly: (yearly, monthly) =>
 			`${formatRinggit(yearly)} setahun, dikira sebagai ${formatRinggit(monthly)} sebulan`,
+		flatRate: (bp) => `Kadar rata ${percent(bp)}`,
 	},
 	zakat: {
 		name: "Zakat, daripada pecahan gaji anda",
 		link: "Ubah di halaman Gaji",
 	},
 };
-
-/** A share in hundredths of a percent: 4951 is "49.51%". */
-const percent = formatBasisPoints;
 
 export const HERO: Words<typeof en.HERO> = {
 	label: "Baki selepas komitmen sebulan",

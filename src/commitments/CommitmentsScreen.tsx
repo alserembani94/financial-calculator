@@ -6,6 +6,7 @@ import {
 	buttonStyles,
 	Card,
 	Dialog,
+	Disclosure,
 	formatRinggit,
 	Link,
 	MoneyField,
@@ -28,17 +29,28 @@ import { SITE_WORDS } from "#/site/words";
 import {
 	AMOUNT_MAX,
 	amountProblem,
+	CONTRACTS,
+	type Contract,
 	type Counted,
 	commitments,
+	DETAIL_KINDS,
+	flatRateProblem,
+	flatToBalanceRate,
 	GROUPS,
 	type Group,
+	INTEREST_KINDS,
+	INTEREST_METHODS,
+	type Interest,
 	type Kind,
 	kindsIn,
+	LENDERS,
 	type LeftAfter,
+	type Lender,
 	LINES_MAX,
 	LINK_KEY,
 	type Line,
 	monthlyAmount,
+	monthsProblem,
 	OFTEN_CHOICES,
 	type Often,
 	PARTS,
@@ -67,10 +79,7 @@ type Sheet =
 	| { at: "form"; kind: Kind; line?: Line };
 
 /** What the form hands back on Save: the details its kind asks for, and no others. */
-type Entry = Pick<
-	Line,
-	"amount" | "name" | "often" | "statement" | "paymentsLeft" | "purpose"
->;
+type Entry = Omit<Line, "id" | "kind" | "enteredIn">;
 
 /**
  * The form's fields' fixed ids (#206): one form shows at a time, so they're never repeated. Only
@@ -82,6 +91,18 @@ const STATEMENT_ID = "commitment-statement";
 const PAYMENTS_LEFT_ID = "commitment-payments-left";
 const OFTEN_ID = "commitment-often";
 const PURPOSE_ID = "commitment-purpose";
+const INTEREST_ID = "commitment-interest";
+const FLAT_RATE_ID = "commitment-flat-rate";
+const AGREEMENT_MONTHS_ID = "commitment-agreement-months";
+const MONTHS_LEFT_ID = "commitment-months-left";
+const OWED_ID = "commitment-owed";
+const CONTRACT_ID = "commitment-contract";
+const LENDER_ID = "commitment-lender";
+/**
+ * "Read how loan interest works": the guide page is #225's. Until it's built there's no page to
+ * link to, so no link shows; #225 sets its path here.
+ */
+const INTEREST_GUIDE: string | null = null;
 /** How many months back a card's statement month goes, this one included. */
 const STATEMENT_MONTHS = 12;
 /**
@@ -139,9 +160,13 @@ export function CommitmentsScreen() {
 	};
 	const onSave = (kind: Kind, line: Line | undefined, entry: Entry) => {
 		const edited = { ...entry, enteredIn: thisMonth() };
+		// An edit replaces the line's details whole, so one taken out (a flat rate after On the
+		// balance is chosen) doesn't stay behind.
 		const next = line
 			? lines.map((each) =>
-					each.id === line.id ? { ...each, ...edited } : each,
+					each.id === line.id
+						? { id: each.id, kind: each.kind, ...edited }
+						: each,
 				)
 			: [...lines, { id: nextId(lines), kind, ...edited }];
 		keep(next);
@@ -435,7 +460,9 @@ function GroupList({
 				? LISTS.facts.bnpl(line.paymentsLeft)
 				: line.often === "yearly"
 					? LISTS.facts.yearly(line.amount, monthly)
-					: null;
+					: line.interest === "flat" && line.flatRate !== undefined
+						? LISTS.facts.flatRate(line.flatRate)
+						: null;
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>
@@ -707,6 +734,33 @@ function CommitmentForm({
 		line?.paymentsLeft ?? null,
 	);
 	const [purpose, setPurpose] = useState<Purpose | null>(line?.purpose ?? null);
+	// #222: how interest is charged, On the balance unless the person chose otherwise, and never
+	// switched for them; the loan details, closed unless the line has some.
+	const asksInterest = INTEREST_KINDS.includes(kind);
+	const hasDetails = DETAIL_KINDS.includes(kind);
+	const [interest, setInterest] = useState<Interest>(
+		line?.interest ?? "balance",
+	);
+	const [flatRate, setFlatRate] = useState<number | null>(
+		line?.flatRate ?? null,
+	);
+	const [agreementMonths, setAgreementMonths] = useState<number | null>(
+		line?.agreementMonths ?? null,
+	);
+	const [monthsLeft, setMonthsLeft] = useState<number | null>(
+		line?.monthsLeft ?? null,
+	);
+	const [owed, setOwed] = useState<Sen | null>(line?.owed ?? null);
+	const [contract, setContract] = useState<Contract | null>(
+		line?.contract ?? null,
+	);
+	const [lender, setLender] = useState<Lender | null>(line?.lender ?? null);
+	const [detailsOpen, setDetailsOpen] = useState(
+		line?.monthsLeft !== undefined ||
+			line?.owed !== undefined ||
+			line?.contract !== undefined ||
+			line?.lender !== undefined,
+	);
 	// Zakat paid directly is offered unless Salary's zakat is the line, but a line that's already
 	// zakat keeps its choice.
 	const purposes = PURPOSES.filter(
@@ -717,6 +771,27 @@ function CommitmentForm({
 	const problem = amountProblem(amount);
 	const leftProblem =
 		kind === "bnpl" ? paymentsLeftProblem(paymentsLeft) : null;
+	// The optional numbers are checked only once given; each kind checks only its own.
+	const flat = asksInterest && interest === "flat";
+	const rateProblem =
+		flat && flatRate !== null ? flatRateProblem(flatRate) : null;
+	const termProblem =
+		flat && agreementMonths !== null ? monthsProblem(agreementMonths) : null;
+	const monthsLeftProblem =
+		hasDetails && monthsLeft !== null ? monthsProblem(monthsLeft) : null;
+	const owedProblem = hasDetails && owed !== null ? amountProblem(owed) : null;
+	// About how much a flat rate is a year on the balance, once the rate and its months are given.
+	const onBalance =
+		flat &&
+		flatRate !== null &&
+		agreementMonths !== null &&
+		rateProblem === null &&
+		termProblem === null
+			? FORM.interest.onBalance(flatToBalanceRate(flatRate, agreementMonths))
+			: "";
+	// Both a monthly amount and an amount still owed: the monthly one is counted.
+	const bothGiven =
+		owed !== null && owedProblem === null ? FORM.details.bothGiven : "";
 	const hint = (FORM.hint as Partial<Record<Kind, string>>)[kind];
 	// What a payment that isn't monthly counts a month, as it's typed.
 	const countedAs =
@@ -734,7 +809,16 @@ function CommitmentForm({
 
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
-		if (problem === null && amount !== null && leftProblem === null)
+		// Each field that can't be saved, in the form's order.
+		const toFix = [
+			[problem, AMOUNT_ID],
+			[leftProblem, PAYMENTS_LEFT_ID],
+			[rateProblem, FLAT_RATE_ID],
+			[termProblem, AGREEMENT_MONTHS_ID],
+			[monthsLeftProblem, MONTHS_LEFT_ID],
+			[owedProblem, OWED_ID],
+		].flatMap(([wrong, id]) => (wrong === null ? [] : [id as string]));
+		if (toFix.length === 0 && amount !== null)
 			onSave({
 				amount,
 				name: cleanName(name),
@@ -742,13 +826,22 @@ function CommitmentForm({
 				...(kind === "card" ? { statement } : {}),
 				...(kind === "bnpl" && paymentsLeft !== null ? { paymentsLeft } : {}),
 				...(kind === "otherPayment" && purpose ? { purpose } : {}),
+				...(asksInterest ? { interest } : {}),
+				...(flat && flatRate !== null ? { flatRate } : {}),
+				...(flat && agreementMonths !== null ? { agreementMonths } : {}),
+				...(hasDetails && monthsLeft !== null ? { monthsLeft } : {}),
+				...(hasDetails && owed !== null ? { owed } : {}),
+				...(hasDetails && contract ? { contract } : {}),
+				...(kind === "otherLoan" && lender ? { lender } : {}),
 			});
 		else {
 			setTried(true);
-			// The first field to fix, in the form's order.
-			document
-				.getElementById(problem === null ? PAYMENTS_LEFT_ID : AMOUNT_ID)
-				?.focus();
+			const [first] = toFix;
+			// A detail to fix opens the details first, if they were closed: after they've opened.
+			if (first === MONTHS_LEFT_ID || first === OWED_ID) {
+				setDetailsOpen(true);
+				requestAnimationFrame(() => document.getElementById(first)?.focus());
+			} else document.getElementById(first)?.focus();
 		}
 	};
 	return (
@@ -866,6 +959,109 @@ function CommitmentForm({
 					))}
 				</Select>
 			) : null}
+			{asksInterest && (kind === "car" || kind === "personal") ? (
+				<InterestChoice
+					kind={kind}
+					interest={interest}
+					onInterest={setInterest}
+					flatRate={flatRate}
+					agreementMonths={agreementMonths}
+					tried={tried}
+					rateProblem={rateProblem}
+					termProblem={termProblem}
+					onFlatRate={setFlatRate}
+					onAgreementMonths={setAgreementMonths}
+					onBalance={onBalance}
+				/>
+			) : null}
+			{hasDetails ? (
+				<Disclosure
+					title={FORM.details.toggle}
+					isExpanded={detailsOpen}
+					onExpandedChange={setDetailsOpen}
+				>
+					{/* Only while open: a closed panel's fields would still be in the page, hidden but
+					    focusable to some browsers (axe's aria-hidden-focus). What's typed is kept here, so
+					    closing and opening again loses nothing. */}
+					{detailsOpen ? (
+						<div className="flex flex-col gap-4 pt-1 text-body text-content-primary">
+							<p className="text-small text-content-secondary">
+								{FORM.details.note}
+							</p>
+							<NumberField
+								id={MONTHS_LEFT_ID}
+								label={FORM.details.monthsLeft}
+								description={FORM.details.monthsLeftHint}
+								formatOptions={{ maximumFractionDigits: 0 }}
+								minValue={0}
+								defaultValue={monthsLeft ?? undefined}
+								onLiveChange={setMonthsLeft}
+								onChange={(n) => setMonthsLeft(Number.isNaN(n) ? null : n)}
+								isInvalid={tried && monthsLeftProblem !== null}
+								errorMessage={
+									monthsLeftProblem === null
+										? undefined
+										: FORM.errors.monthsLeft
+								}
+								className="max-w-sm"
+							/>
+							<div className="flex flex-col">
+								<MoneyField
+									id={OWED_ID}
+									label={FORM.details.owed}
+									defaultValue={owed ?? undefined}
+									maxValue={AMOUNT_MAX}
+									onLiveChange={setOwed}
+									onChange={setOwed}
+									isInvalid={tried && owedProblem !== null}
+									errorMessage={
+										owedProblem === null ? undefined : FORM.errors[owedProblem]
+									}
+									className="max-w-sm"
+								/>
+								{/* Heard as it fills, as the amount still owed is typed. */}
+								<p
+									aria-live="polite"
+									className="mt-2 text-small text-content-secondary empty:mt-0"
+									data-note="both-given"
+								>
+									{bothGiven}
+								</p>
+							</div>
+							<RadioGroup
+								id={CONTRACT_ID}
+								label={FORM.details.contract.label}
+								value={contract}
+								onChange={(value) => setContract(value as Contract)}
+							>
+								{CONTRACTS.map((each) => (
+									<Radio key={each} value={each}>
+										{FORM.details.contract.names[each]}
+									</Radio>
+								))}
+							</RadioGroup>
+							{kind === "otherLoan" ? (
+								<Select
+									id={LENDER_ID}
+									label={FORM.details.lender.label}
+									placeholder={CONTROLS.choose}
+									selectedKey={lender}
+									onSelectionChange={(key) => {
+										if (typeof key === "string") setLender(key as Lender);
+									}}
+									className="max-w-sm"
+								>
+									{LENDERS.map((each) => (
+										<SelectItem key={each} id={each}>
+											{FORM.details.lender.names[each]}
+										</SelectItem>
+									))}
+								</Select>
+							) : null}
+						</div>
+					) : null}
+				</Disclosure>
+			) : null}
 			<TextField
 				id={NAME_ID}
 				label={FORM.name}
@@ -883,6 +1079,143 @@ function CommitmentForm({
 			</div>
 			{line ? <RemoveLine line={line} onRemove={onRemove} /> : null}
 		</form>
+	);
+}
+
+/**
+ * "How is interest charged?" for car and personal loans (#222, copy §5.2): On the balance or Flat
+ * rate, each with its plain line, as the person chooses, never switched for them. A car loan on
+ * the balance carries the hint that older agreements were usually flat rate. A flat rate asks its
+ * rate and the months it's spread over, both optional, and says about how much that is a year on
+ * the balance. "What's the difference?" opens the worked example.
+ */
+function InterestChoice({
+	kind,
+	interest,
+	onInterest,
+	flatRate,
+	agreementMonths,
+	tried,
+	rateProblem,
+	termProblem,
+	onFlatRate,
+	onAgreementMonths,
+	onBalance,
+}: {
+	kind: "car" | "personal";
+	interest: Interest;
+	onInterest: (interest: Interest) => void;
+	/**
+	 * The flat rate and its months as last typed, or saved: the fields start from them when Flat
+	 * rate is chosen again.
+	 */
+	flatRate: number | null;
+	agreementMonths: number | null;
+	tried: boolean;
+	rateProblem: "range" | null;
+	termProblem: "range" | null;
+	onFlatRate: (bp: number | null) => void;
+	onAgreementMonths: (months: number | null) => void;
+	/** "That's about … a year on the balance.", or "" until it can be worked out. */
+	onBalance: string;
+}) {
+	const { FORM } = useWords(COMMITMENTS_WORDS);
+	const href = usePageHref();
+	const baseId = useId();
+	// A rate as typed, 0.03 for 3%, in hundredths of a percent.
+	const toBasisPoints = (n: number | null) =>
+		n === null || Number.isNaN(n) ? null : Math.round(n * 10_000);
+	return (
+		<>
+			<RadioGroup
+				id={INTEREST_ID}
+				label={FORM.interest.label}
+				description={
+					kind === "car" && interest === "balance"
+						? FORM.interest.olderCar
+						: undefined
+				}
+				value={interest}
+				onChange={(value) => onInterest(value as Interest)}
+			>
+				{INTEREST_METHODS.map((method) => (
+					<Radio
+						key={method}
+						value={method}
+						aria-labelledby={`${baseId}-${method}`}
+						aria-describedby={`${baseId}-${method}-line`}
+						// The circle stays by the option's name when its line wraps under it.
+						className="items-start py-2 [&>span:first-child]:mt-0.5"
+					>
+						<span className="flex min-w-0 flex-col">
+							<span id={`${baseId}-${method}`}>
+								{FORM.interest.names[method]}
+							</span>
+							<span
+								id={`${baseId}-${method}-line`}
+								className="text-small text-content-secondary"
+							>
+								{FORM.interest.lines[kind][method]}
+							</span>
+						</span>
+					</Radio>
+				))}
+			</RadioGroup>
+			{interest === "flat" ? (
+				<div className="flex flex-col gap-4">
+					<NumberField
+						id={FLAT_RATE_ID}
+						label={FORM.interest.flatRate}
+						formatOptions={{
+							style: "percent",
+							minimumFractionDigits: 2,
+							maximumFractionDigits: 2,
+						}}
+						minValue={0}
+						defaultValue={flatRate === null ? undefined : flatRate / 10_000}
+						onLiveChange={(n) => onFlatRate(toBasisPoints(n))}
+						onChange={(n) => onFlatRate(toBasisPoints(n))}
+						isInvalid={tried && rateProblem !== null}
+						errorMessage={
+							rateProblem === null ? undefined : FORM.errors.flatRate
+						}
+						className="max-w-sm"
+					/>
+					<div className="flex flex-col">
+						<NumberField
+							id={AGREEMENT_MONTHS_ID}
+							label={FORM.interest.agreementMonths}
+							formatOptions={{ maximumFractionDigits: 0 }}
+							minValue={0}
+							defaultValue={agreementMonths ?? undefined}
+							onLiveChange={onAgreementMonths}
+							onChange={(n) => onAgreementMonths(Number.isNaN(n) ? null : n)}
+							isInvalid={tried && termProblem !== null}
+							errorMessage={
+								termProblem === null ? undefined : FORM.errors.agreementMonths
+							}
+							className="max-w-sm"
+						/>
+						{/* Heard as it changes, while the rate and its months are typed. */}
+						<p
+							aria-live="polite"
+							className="mt-2 text-small text-content-secondary empty:mt-0"
+							data-figure="on-balance"
+						>
+							{onBalance}
+						</p>
+					</div>
+				</div>
+			) : null}
+			<Disclosure title={FORM.interest.difference}>
+				<div className="flex flex-col gap-2">
+					<p>{FORM.interest.example}</p>
+					{INTEREST_GUIDE ? (
+						<Link href={href(INTEREST_GUIDE)}>{FORM.interest.guide}</Link>
+					) : null}
+				</div>
+			</Disclosure>
+		</>
 	);
 }
 

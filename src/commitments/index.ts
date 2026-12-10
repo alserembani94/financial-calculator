@@ -6,8 +6,8 @@
 // them, with each part's share, and #220 DSR and NDI with their signals, against the benchmarks in
 // ./sources, and #221 the card's statement month, BNPL every two weeks, yearly insurance and other
 // payments, what an other payment is for, and Salary's zakat as one line. Later tickets add to
-// this module, not beside it: the flat-rate conversion (#222), and counting down by the calendar
-// (#223).
+// this module, not beside it: #222 adds how interest is charged, the loan details and the flat-rate
+// conversion, which never changes what a line counts; counting down by the calendar is #223.
 
 // Relative, not `#/breakdown`: the calculation tests (tests/) import this module directly.
 import type { Sen } from "../breakdown";
@@ -149,6 +149,145 @@ export function previousMonths(month: string, count: number): string[] {
 	});
 }
 
+/**
+ * How a loan's interest is charged (#222, copy §5.2): on the balance, the rule for new car loans
+ * since June 2026, or a flat rate, worked out once on the full amount. The first is the default;
+ * the person's choice is kept as made, never switched for them.
+ */
+export const INTEREST_METHODS = ["balance", "flat"] as const;
+export type Interest = (typeof INTEREST_METHODS)[number];
+
+/** The kinds that ask how interest is charged: car and personal loans (#190, #222). */
+export const INTEREST_KINDS: readonly Kind[] = ["car", "personal"];
+
+export const isInterest = (value: unknown): value is Interest =>
+	typeof value === "string" &&
+	(INTEREST_METHODS as readonly string[]).includes(value);
+
+/**
+ * The kinds with "Add loan details (optional)" (#222, copy §5.1): the loans with a fixed
+ * instalment. A card has its statement and BNPL its payments left instead (#221).
+ */
+export const DETAIL_KINDS: readonly Kind[] = [
+	"house",
+	"car",
+	"personal",
+	"ptptn",
+	"otherLoan",
+];
+
+/** Islamic or conventional, in the form's order (copy §5.1). */
+export const CONTRACTS = ["islamic", "conventional", "notSure"] as const;
+export type Contract = (typeof CONTRACTS)[number];
+
+export const isContract = (value: unknown): value is Contract =>
+	typeof value === "string" && (CONTRACTS as readonly string[]).includes(value);
+
+/** Who lends an other loan (#190, copy §5.2), in the form's order. */
+export const LENDERS = [
+	"cooperative",
+	"moneylender",
+	"family",
+	"other",
+] as const;
+export type Lender = (typeof LENDERS)[number];
+
+export const isLender = (value: unknown): value is Lender =>
+	typeof value === "string" && (LENDERS as readonly string[]).includes(value);
+
+/** A loan's months left, and the months in a flat-rate agreement: from 1 to 420, 35 years (copy §5.3). */
+export const MONTHS_MIN = 1;
+export const MONTHS_MAX = 420;
+
+/** Why a number of months can't be saved, or null when it can (copy §5.3). */
+export const monthsProblem = (n: number | null): "range" | null =>
+	n !== null && Number.isSafeInteger(n) && n >= MONTHS_MIN && n <= MONTHS_MAX
+		? null
+		: "range";
+
+/** A flat rate a year, in hundredths of a percent: from 0.01% to 30% (copy §5.3). */
+export const FLAT_RATE_MIN = 1;
+export const FLAT_RATE_MAX = 3_000;
+
+/** Why a flat rate can't be saved, or null when it can (copy §5.3). */
+export const flatRateProblem = (bp: number | null): "range" | null =>
+	bp !== null &&
+	Number.isSafeInteger(bp) &&
+	bp >= FLAT_RATE_MIN &&
+	bp <= FLAT_RATE_MAX
+		? null
+		: "range";
+
+/**
+ * A flat-rate loan's interest, to the sen, halves up: worked out once on the full amount, for the
+ * whole loan (copy §5.2). `flatRate` is a year, in hundredths of a percent.
+ */
+export const flatInterest = (
+	principal: Sen,
+	flatRate: number,
+	months: number,
+) => Math.floor((principal * flatRate * months + 60_000) / 120_000);
+
+/** A flat-rate loan's instalment: the amount and its interest, spread evenly, to the sen, halves up. */
+export const flatInstalment = (
+	principal: Sen,
+	flatRate: number,
+	months: number,
+): Sen =>
+	Math.floor(
+		(2 * (principal + flatInterest(principal, flatRate, months)) + months) /
+			(2 * months),
+	);
+
+/**
+ * The yearly rate on the balance that a flat rate comes to over `months` (spec #205, "Flat rate"),
+ * in hundredths of a percent, halves up: the monthly rate `i` whose annuity instalment on the same
+ * amount equals the flat-rate one, times 12, as hire purchase's EIR is stated (BNM's Consumer
+ * Guide on the Hire-Purchase (Amendment) Act 2026). It doesn't depend on the amount, which cancels
+ * out: the instalment is `(1 + flat × months / 12) / months` of it either way. Solved by halving
+ * the interval, which always closes in, so the same inputs give the same answer everywhere.
+ *
+ * RM 50,000.00 over 7 years at 3.00% flat comes to about 5.57% (the guide's worked example).
+ */
+export function flatToBalanceRate(flatRate: number, months: number): number {
+	const share = (1 + (flatRate / 10_000) * (months / 12)) / months;
+	// The instalment's share of the amount at monthly rate i: i / (1 − (1 + i)^−months).
+	const annuity = (i: number) =>
+		i === 0 ? 1 / months : i / (1 - (1 + i) ** -months);
+	let low = 0;
+	// A flat rate of at most 30% a year never comes to 10% a month on the balance.
+	let high = 0.1;
+	for (let step = 0; step < 100; step++) {
+		const middle = (low + high) / 2;
+		if (annuity(middle) < share) low = middle;
+		else high = middle;
+	}
+	return Math.round(((low + high) / 2) * 12 * 10_000);
+}
+
+/**
+ * The worked example in "What's the difference?" and the guide page (#225): RM 50,000.00 over 7
+ * years at a 3.00% flat rate. Its interest, instalment and rate on the balance come from the
+ * functions above, never typed in (copy, notes for the builder).
+ */
+export const FLAT_EXAMPLE = {
+	principal: 5_000_000,
+	years: 7,
+	flatRate: 300,
+} as const;
+
+/** The worked example's figures: RM 10,500.00 of interest, RM 720.24 a month, about 5.57%. */
+export function flatExample() {
+	const { principal, years, flatRate } = FLAT_EXAMPLE;
+	const months = years * 12;
+	return {
+		...FLAT_EXAMPLE,
+		interest: flatInterest(principal, flatRate, months),
+		instalment: flatInstalment(principal, flatRate, months),
+		onBalance: flatToBalanceRate(flatRate, months),
+	};
+}
+
 /** One commitment, as entered. */
 export interface Line {
 	/** Unique in the list, a whole number from 1: it names the line's row and fields. */
@@ -174,6 +313,26 @@ export interface Line {
 	paymentsLeft?: number;
 	/** What an other regular payment is for; none when it wasn't said. */
 	purpose?: Purpose;
+	/**
+	 * How a car or personal loan's interest is charged (#222), as the person chose; none on one
+	 * saved before #222 or from a link, which the form shows as on the balance.
+	 */
+	interest?: Interest;
+	/** A flat-rate loan's flat rate a year, in hundredths of a percent; only with `interest` flat. */
+	flatRate?: number;
+	/** The months in a flat-rate loan's agreement, from 1 to 420; only with `interest` flat. */
+	agreementMonths?: number;
+	/** A loan's months left (#222), from 1 to 420, for `DETAIL_KINDS`: #223 counts down from it. */
+	monthsLeft?: number;
+	/**
+	 * The amount still owed on a loan, for `DETAIL_KINDS`. Never counted: the monthly amount is
+	 * (copy §5.1, "You gave the monthly amount, so that's the one counted").
+	 */
+	owed?: Sen;
+	/** Islamic or conventional, for `DETAIL_KINDS`; none when it wasn't said. */
+	contract?: Contract;
+	/** Who lends an other loan; none when it wasn't said. */
+	lender?: Lender;
 }
 
 /** Why an amount can't be saved, or null when it can (copy §5.3). */

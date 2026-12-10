@@ -1,6 +1,6 @@
 // Commitments' words (#218, #219, #220, #221): every string from docs/research/commitments-copy.md
 // (#198), sections 1, 2, 3, 4, 5, 6, 8, 9 and 11, word for word, but for the few marked as not in
-// the copy. The module returns figures and codes only (src/commitments/index.ts); this file turns
+// the copy. #222 adds the interest choice and the loan details (§5.1, §5.2, §5.3, §6). The module returns figures and codes only (src/commitments/index.ts); this file turns
 // them into the lines people read. Every string is whole, for translation, and checked against
 // docs/brand.md. Later tickets add their sections here (interest #222, keeping it current #223,
 // CCRIS #226, learn more #227).
@@ -11,10 +11,18 @@ import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";
 import {
 	AMOUNT_MAX,
 	CARD_MINIMUM_FLOOR,
+	type Contract,
+	FLAT_RATE_MAX,
+	FLAT_RATE_MIN,
+	flatExample,
 	type Group,
+	type Interest,
 	type Kind,
 	type LeftAfter,
+	type Lender,
 	LINES_MAX,
+	MONTHS_MAX,
+	MONTHS_MIN,
 	PAYMENTS_LEFT_MAX,
 	PAYMENTS_LEFT_MIN,
 	type Part,
@@ -22,6 +30,9 @@ import {
 	type Sen,
 } from "./index";
 import { BENCHMARKS, FSR_2024_H1, PIDM_DSR } from "./sources";
+
+/** A share in hundredths of a percent: 4951 is "49.51%". */
+const percent = formatBasisPoints;
 
 /** The page's top (copy §2). */
 export const PAGE = {
@@ -158,6 +169,73 @@ export const FORM = {
 			other: "Something else",
 		} satisfies Record<Purpose, string>,
 	},
+	/** How a car or personal loan's interest is charged (#222, copy §5.2). */
+	interest: {
+		label: "How is interest charged?",
+		names: {
+			balance: "On the balance",
+			flat: "Flat rate",
+		} satisfies Record<Interest, string>,
+		/** Each option's plain line, by kind. */
+		lines: {
+			car: {
+				balance:
+					"Interest only on what you still owe, so it shrinks as you pay. The rule for new car loans since June 2026.",
+				flat: "Interest worked out once on the full amount, for the whole loan. Most car loans signed before June 2026.",
+			},
+			personal: {
+				balance:
+					"Interest only on what you still owe, so it shrinks as you pay. Banks can't offer flat-rate personal loans from January 2027.",
+				flat: "Interest worked out once on the full amount, for the whole loan. Common in older loans, and with cooperatives and moneylenders.",
+			},
+		} satisfies Record<"car" | "personal", Record<Interest, string>>,
+		/** A car loan on the balance: older agreements were usually flat rate. Never switched for them. */
+		olderCar:
+			"Loans signed before June 2026 were usually flat rate. Your agreement or Product Disclosure Sheet says which.",
+		difference: "What's the difference?",
+		/** The worked example, every figure from the module's `flatExample` (copy, notes). */
+		example: (() => {
+			const { principal, years, flatRate, interest, onBalance } = flatExample();
+			return `On ${formatRinggit(principal)} over ${years} years, a ${percent(flatRate)} flat rate charges ${formatRinggit(interest)} of interest. That's about ${percent(onBalance)} a year on the balance. If you pay off early, a flat-rate loan gives a rebate worked out by the Rule of 78, so you save less than on the balance.`;
+		})(),
+		guide: "Read how loan interest works",
+		flatRate: "Flat rate a year (optional)",
+		/**
+		 * The months a flat rate is spread over: the conversion needs the whole term. Not in the
+		 * copy: written from the months-left hint's "the months in the agreement" (owner question).
+		 */
+		agreementMonths: "Months in the agreement (optional)",
+		onBalance: (bp: number) =>
+			`That's about ${percent(bp)} a year on the balance.`,
+	},
+	/** "Add loan details (optional)" (#222, copy §5.1, §5.2). */
+	details: {
+		toggle: "Add loan details (optional)",
+		note: "With these, the line counts down to its last month.",
+		monthsLeft: "Months left",
+		monthsLeftHint:
+			"On your latest statement, or the months in the agreement minus the months paid.",
+		owed: "Amount still owed (optional)",
+		/** With an amount still owed: the monthly amount is the one counted. */
+		bothGiven: "You gave the monthly amount, so that's the one counted.",
+		contract: {
+			label: "Islamic or conventional? (optional)",
+			names: {
+				islamic: "Islamic",
+				conventional: "Conventional",
+				notSure: "Not sure",
+			} satisfies Record<Contract, string>,
+		},
+		lender: {
+			label: "Who lends (optional)",
+			names: {
+				cooperative: "A cooperative",
+				moneylender: "A licensed moneylender",
+				family: "Family or friends",
+				other: "Other",
+			} satisfies Record<Lender, string>,
+		},
+	},
 	name: "Name (optional)",
 	nameHint: 'Only for you, such as "Myvi".',
 	saveAdd: "Save commitment",
@@ -175,6 +253,10 @@ export const FORM = {
 		zero: `Please enter an amount above ${formatRinggit(0)}`,
 		"too-large": `Please enter an amount up to ${formatRinggit(AMOUNT_MAX)}`,
 		paymentsLeft: `Please enter payments left from ${PAYMENTS_LEFT_MIN} to ${PAYMENTS_LEFT_MAX}`,
+		monthsLeft: `Please enter months left from ${MONTHS_MIN} to ${MONTHS_MAX}`,
+		flatRate: `Please enter a rate from ${FLAT_RATE_MIN / 100}% to ${FLAT_RATE_MAX / 100}%`,
+		/** Not in the copy: as months left's, for the months in the agreement (owner question). */
+		agreementMonths: `Please enter the months in the agreement from ${MONTHS_MIN} to ${MONTHS_MAX}`,
 	},
 } as const;
 
@@ -201,6 +283,8 @@ export const LISTS = {
 		/** A payment made once a year. */
 		yearly: (yearly: Sen, monthly: Sen) =>
 			`${formatRinggit(yearly)} a year, counted as ${formatRinggit(monthly)} a month`,
+		/** A flat-rate loan's rate (#222). */
+		flatRate: (bp: number) => `Flat rate ${percent(bp)}`,
 	},
 	/** Salary's zakat, one line under other monthly payments, with a link to change it (#190). */
 	zakat: {
@@ -208,9 +292,6 @@ export const LISTS = {
 		link: "Change it on Salary",
 	},
 } as const;
-
-/** A share in hundredths of a percent: 4951 is "49.51%". */
-const percent = formatBasisPoints;
 
 /**
  * The hero: what's left of take-home after every commitment (copy §3), and, from the page's top,

@@ -7,10 +7,17 @@
 import {
 	AMOUNT_MAX,
 	AMOUNT_MIN,
+	DETAIL_KINDS,
+	flatRateProblem,
+	INTEREST_KINDS,
+	isContract,
+	isInterest,
 	isKind,
+	isLender,
 	isPurpose,
 	LINES_MAX,
 	type Line,
+	monthsProblem,
 	OFTEN_CHOICES,
 	oftenFits,
 	paymentsLeftProblem,
@@ -46,7 +53,7 @@ const pastMonth = (value: unknown): value is string =>
 	typeof value === "string" && MONTH.test(value) && value <= thisMonth();
 
 /**
- * A saved line, if it passes every check; otherwise null. The details #221 added are optional,
+ * A saved line, if it passes every check; otherwise null. The details #221 and #222 added are optional,
  * each checked on its own and kept only on the kind that has it, so a line saved before them (or
  * from a link) reads as it was. A bad detail costs that detail only, except how often: a yearly
  * amount read as monthly would count twelve times over, so a line with a frequency that doesn't
@@ -65,6 +72,13 @@ function lineFrom(value: unknown): Line | null {
 		statement,
 		paymentsLeft,
 		purpose,
+		interest,
+		flatRate,
+		agreementMonths,
+		monthsLeft,
+		owed,
+		contract,
+		lender,
 	} = value as Record<string, unknown>;
 	if (
 		typeof id !== "number" ||
@@ -95,8 +109,31 @@ function lineFrom(value: unknown): Line | null {
 	)
 		line.paymentsLeft = paymentsLeft;
 	if (kind === "otherPayment" && isPurpose(purpose)) line.purpose = purpose;
+	// #222: how interest is charged, as chosen; a flat rate and its months only with a flat rate.
+	if (INTEREST_KINDS.includes(kind) && isInterest(interest)) {
+		line.interest = interest;
+		if (interest === "flat" && isWhole(flatRate) && !flatRateProblem(flatRate))
+			line.flatRate = flatRate;
+		if (
+			interest === "flat" &&
+			isWhole(agreementMonths) &&
+			!monthsProblem(agreementMonths)
+		)
+			line.agreementMonths = agreementMonths;
+	}
+	if (DETAIL_KINDS.includes(kind)) {
+		if (isWhole(monthsLeft) && !monthsProblem(monthsLeft))
+			line.monthsLeft = monthsLeft;
+		if (isWhole(owed) && owed >= AMOUNT_MIN && owed <= AMOUNT_MAX)
+			line.owed = owed;
+		if (isContract(contract)) line.contract = contract;
+	}
+	if (kind === "otherLoan" && isLender(lender)) line.lender = lender;
 	return line;
 }
+
+const isWhole = (value: unknown): value is number =>
+	typeof value === "number" && Number.isSafeInteger(value);
 
 /** A name as kept: trimmed, then at most `NAME_MAX` characters, with no space left at the end. */
 export const cleanName = (name: string) =>
