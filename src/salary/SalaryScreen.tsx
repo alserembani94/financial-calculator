@@ -10,13 +10,6 @@ import {
 	Wordmark,
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
-import {
-	BannerBand,
-	BannerBar,
-	BannerCard,
-	PrefillSwitcher,
-	usePrefillPrototype,
-} from "#/prefill-prototype/PrefillBannerPrototype";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
@@ -86,7 +79,6 @@ export function SalaryScreen() {
 	const { DETAILS, EMPTY, outOfDate, SCREEN, summary } = useWords(SALARY_WORDS);
 	const href = usePageHref();
 	const s = useSalary();
-	const proto = usePrefillPrototype();
 	// Wide screens (`lg`): the card sits on the left, always open, with no summary or button (§3).
 	// The layout itself is CSS.
 	const wide = useMediaQuery(LG_QUERY);
@@ -207,7 +199,6 @@ export function SalaryScreen() {
 					) : null,
 				}}
 			/>
-			{proto.placement === "A" ? <BannerBand state={proto.state} /> : null}
 
 			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:max-w-6xl lg:flex-row lg:items-start lg:gap-8">
 				<VisuallyHidden>
@@ -216,11 +207,6 @@ export function SalaryScreen() {
 				<div
 					className={`flex flex-col lg:w-88 lg:shrink-0 ${wide && fits ? "lg:sticky lg:top-8" : ""}`}
 				>
-					{proto.placement === "B" ? (
-						<div className="mb-4">
-							<BannerCard state={proto.state} />
-						</div>
-					) : null}
 					<DetailsCard
 						wide={wide}
 						open={open}
@@ -355,8 +341,6 @@ export function SalaryScreen() {
 			</main>
 
 			<SiteFooter />
-			{proto.placement === "C" ? <BannerBar state={proto.state} /> : null}
-			{proto.placement ? <PrefillSwitcher current={proto.placement} /> : null}
 		</div>
 	);
 }

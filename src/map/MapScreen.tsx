@@ -21,13 +21,6 @@ import {
 	Wordmark,
 } from "#/design-system";
 import {
-	BannerBand,
-	BannerBar,
-	BannerCard,
-	PrefillSwitcher,
-	usePrefillPrototype,
-} from "#/prefill-prototype/PrefillBannerPrototype";
-import {
 	ALL_COUNTED_FROM_AGE,
 	DATA_SOURCES,
 	DIVIDEND_YEARS,
@@ -134,7 +127,6 @@ export function MapScreen() {
 	const { DEVICE, PRIVACY } = useWords(SHARED_SALARY_WORDS);
 	const { PAGE } = useWords(MAP_WORDS);
 	const href = usePageHref();
-	const proto = usePrefillPrototype();
 	const [loaded] = useState(load);
 	const [restored, setRestored] = useState(() => savedDetails(loaded));
 	const details = restored?.details ?? null;
@@ -153,7 +145,6 @@ export function MapScreen() {
 	return (
 		<div className="flex min-h-full flex-col">
 			<SiteHeader current="map" wordmark={<Wordmark href={href("/")} />} />
-			{proto.placement === "A" ? <BannerBand state={proto.state} /> : null}
 			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6">
 				<div className="flex flex-col items-start gap-2">
 					<Link
@@ -166,7 +157,6 @@ export function MapScreen() {
 					<h1 className="font-display text-title-lg">{PAGE.heading}</h1>
 					<p className="text-body text-content-secondary">{PAGE.intro}</p>
 				</div>
-				{proto.placement === "B" ? <BannerCard state={proto.state} /> : null}
 				{cleared ? (
 					<div id={CLEARED_ID} tabIndex={-1} className="outline-none">
 						<InlineAlert tone="positive" title={DEVICE.cleared} />
@@ -203,8 +193,6 @@ export function MapScreen() {
 				</div>
 			</main>
 			<SiteFooter />
-			{proto.placement === "C" ? <BannerBar state={proto.state} /> : null}
-			{proto.placement ? <PrefillSwitcher current={proto.placement} /> : null}
 		</div>
 	);
 }
