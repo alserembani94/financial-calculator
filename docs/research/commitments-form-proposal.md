@@ -110,6 +110,16 @@ The owner floated linking to reputable sources on managing commitments. The shap
 * Links carry nothing the person entered (ADR-0002). Malay pages link to each body's Malay page. URLs kept in one data file with a "checked on" date, like Salary's sources.
 * 50:30:20 is left out: no Malaysian public body publishes it, so it can't be a benchmark (owner, 2026-12-10).
 
+### 3.6 Telling people about CCRIS (option, 2026-12-10)
+
+The owner asked about informing people about CCRIS. Proposed, light to deep, all from [commitments.md §11.2](commitments.md#112-ccris-and-credit-reports):
+
+1. **A line where loans are listed** (empty page and under the picker): "Not sure what you owe? Your CCRIS report from Bank Negara Malaysia lists the loans banks have on record. It's free on eCCRIS. It may not show buy now, pay later, cooperative or family loans." / "Tidak pasti apa yang anda berhutang? Laporan CCRIS daripada Bank Negara Malaysia menyenaraikan pinjaman yang direkodkan oleh bank, dan boleh disemak secara percuma di eCCRIS. Ia mungkin tidak menunjukkan beli sekarang bayar kemudian, pinjaman koperasi atau pinjaman keluarga."
+2. **eCCRIS in the "Where to learn more" card** (§3.5).
+3. **An article, "What CCRIS is, and isn't"**, in both languages: BNM's record of loans and the last 12 months of repayments; not a blacklist (BNM gives no rating and blacklists no one); settled arrears show from that month but missed payments stay visible for 12 months; it lists loans the person has guaranteed; CTOS, Experian and others are separate private bureaus; checking is free.
+
+Not proposed: uploading or pasting a CCRIS report. It's sensitive personal data, and reading it for the person would drift into advice.
+
 ## 4. Prefilled links
 
 The link format (#181) ignores unknown keys, so commitment keys can be added later without changing `v`. A shape that maps one-to-one onto the form, one repeated key per group, the required number first and the optional details after:
