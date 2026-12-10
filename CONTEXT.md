@@ -155,7 +155,19 @@ _Malay_: penanda aras
 _Avoid in Malay_: piawai, petua, sasaran
 
 **Commitment**:
-A regular repayment the user owes, such as a loan or an instalment plan.
-_Avoid_: debt, expense, liability
+A regular payment the user has agreed to keep making: a loan or credit repayment, or another fixed payment such as rent or insurance. Day-to-day spending, such as food and petrol, isn't a commitment.
+_Avoid_: debt, expense, liability, bill
 _Malay_: komitmen
 _Avoid in Malay_: hutang, perbelanjaan, liabiliti
+
+**Loans and credit**:
+The commitments that repay borrowed money: house, car or motorbike, personal and study loans, credit cards, buy now pay later and other loans. Only these count toward the debt service ratio.
+_Avoid_: debts, borrowings
+_Malay_: pinjaman dan kredit
+_Avoid in Malay_: hutang-piutang
+
+**Other monthly payment**:
+A commitment that isn't a loan or credit, such as rent, insurance or takaful, or family support. Counted a month (a yearly payment ÷ 12), and never in the debt service ratio.
+_Avoid_: expense, bill, regular payment
+_Malay_: bayaran bulanan lain
+_Avoid in Malay_: perbelanjaan, bil
