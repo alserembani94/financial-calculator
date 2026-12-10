@@ -41,7 +41,7 @@ _Avoid in Malay_: draf, butiran sementara, butiran dikongsi
 **Calculator tool**:
 Petawang's breakdown offered to AI assistants as a tool they call with the figures a person gave them. Petawang works the breakdown out, sends it back and keeps nothing. It's the only way a person's figures reach Petawang; what anyone types on Petawang's own pages never leaves their device.
 _Avoid_: API, endpoint, MCP (in anything people read), AI feature, integration
-_Malay_: to be written from the meaning in the spec, for Atif's review
+_Malay_: alat pengiraan (a draft for Atif's review; not "kalkulator", which reads as Petawang's pages)
 
 **Breakdown**:
 The split of a gross salary into the employee's statutory deductions (EPF, SOCSO, EIS, PCB), take-home, and the employer's contributions.
