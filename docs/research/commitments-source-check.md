@@ -22,7 +22,7 @@ Checked 2026-12-10 against the primary sources, read directly (map #189, ticket 
 
 ## What this changes
 
-- **Credit card estimate (row 5).** Keep "5% of what's owed or RM50, whichever is higher" only as an estimate, said to come from BNM's illustrative example. The rule itself is "at least 5%", and easy payment plan instalments come on top. Open question for the owner.
+- **Credit card estimate (row 5).** Decided by the owner (2026-12-10): estimate 5% of what's owed or RM50, whichever is higher, shown as an estimate. The note says the RM50 comes from BNM's illustrative example, and that easy payment plan instalments come on top.
 - **PIDM in Malay (row 4).** There is no PIDM Malay wording to quote. The Malay copy has to say the word is PIDM's while writing it in Malay. Settle in the copy ticket (#198).
 - **CCRIS tags (rows 14–15).** "Other loan" can't carry a fixed CCRIS tag. Its tag should say it depends on the lender. The explainer's "banks and some other lenders" stays right.
 - Everything else in the proposal and the explainer stands as written.
