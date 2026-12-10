@@ -10,6 +10,8 @@ Mockups (phone and desktop in English, phone in Malay) are in the project files 
 
 The worked figures are the README's example: RM 5,000.00 gross, single, age 30, 2026 rules, take-home **RM 4,268.20**.
 
+> Planning continues on the Wayfinder map [#189](https://github.com/alserembani94/financial-calculator/issues/189) (2026-12-10). Open questions in §6 moved to its tickets.
+
 ## 1. Where it lives
 
 * A **Commitments** page at `/commitments` and `/ms/commitments`, in the header between Salary and Your map (as `docs/brand.md` lists the sections).
