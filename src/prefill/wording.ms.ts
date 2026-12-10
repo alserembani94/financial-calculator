@@ -20,6 +20,9 @@ export const BAND: Words<typeof en.BAND> = {
 		"Pautan ini dibuat untuk versi Petawang yang lebih baharu, jadi tiada apa-\u2060apa daripadanya digunakan.",
 	blocked:
 		"Pelayar ini tidak membenarkan Petawang menyimpan butiran, jadi butiran ini hilang apabila anda menutupnya.",
+	askSpouse:
+		"Untuk menyimpannya, pilih dahulu di halaman Gaji sama ada pasangan anda bekerja.",
+	toSalary: "Pilih di halaman Gaji",
 };
 
 export const DONE: Words<typeof en.DONE> = {

@@ -4,7 +4,14 @@
 // strict reader as the link did; in memory when sessionStorage is blocked, until the page reloads.
 // Never sent anywhere, and never written to the saved record without being asked (ADR-0002).
 
-import type { Loaded } from "#/salary/storage";
+import { DEFAULT_OPTIONS } from "#/breakdown";
+import {
+	type Loaded,
+	type Saved,
+	save,
+	savingsBandAt,
+	today,
+} from "#/salary/storage";
 import { type LinkNotes, type LinkValues, readLink, writeLink } from "./link";
 
 export interface Unsaved {
@@ -137,4 +144,48 @@ export function arrive(hash: string, loaded: Loaded): Arrival {
 	}
 	keepUnsaved({ values: link.values, notes: link.notes });
 	return { kind: "unsaved" };
+}
+
+/**
+ * The record Save writes from unsaved details (#184): the whole record for Salary and Your map, so
+ * Replace clears what the link didn't carry (story 17). What the link left out is written as Salary
+ * starts: no salary or age, single, no children, the default Options, no EPF savings,
+ * conventional. EPF savings are dated today, in the band for the link's age; without an age there's
+ * no band to say what they were, so they aren't saved (QA184-2). The year is never saved.
+ */
+export function recordFrom({ values }: Unsaved): Saved {
+	const { salary, age, status, children, savings } = values;
+	return {
+		salary,
+		age,
+		// A married link without the spouse is never saved (`saveUnsaved`); for Your map's
+		// projection, which doesn't use the status, it reads as Salary's default.
+		status: status === null || status === "married" ? "single" : status,
+		children: children ?? 0,
+		skbbk: values.skbbk ?? DEFAULT_OPTIONS.skbbk,
+		zakat: values.zakat ?? DEFAULT_OPTIONS.zakat,
+		wifeDeduction: values.wifeDeduction ?? DEFAULT_OPTIONS.wifeDeduction,
+		savedOn: today(),
+		savingsNow:
+			savings === null || age === null
+				? null
+				: {
+						amount: savings,
+						band: savingsBandAt(age),
+						enteredOn: today(),
+					},
+		savingsType: values.savingsType ?? "conventional",
+	};
+}
+
+/**
+ * Saves this tab's unsaved details, as they are now with the person's edits, as their details on
+ * this device, then drops them. Not a married link that doesn't say whether the spouse works: the
+ * tax category is chosen on Salary first (Atif, 2026-12-10), so nothing happens.
+ */
+export function saveUnsaved() {
+	const unsaved = readUnsaved();
+	if (unsaved?.values.status === "married") return;
+	if (unsaved) save(recordFrom(unsaved));
+	dropUnsaved();
 }

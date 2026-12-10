@@ -20,6 +20,9 @@ export const BAND = {
 		"This link was made for a newer version of Petawang, so nothing from it was used.",
 	blocked:
 		"This browser isn't letting Petawang keep details, so these go when you close it.",
+	/** A married link without the spouse: Salary asks before these can be saved (Atif, 2026-12-10). */
+	askSpouse: "To save these, first choose on Salary whether your spouse works.",
+	toSalary: "Choose on Salary",
 } as const;
 
 /** What takes the band's place after the person chooses (#179). */

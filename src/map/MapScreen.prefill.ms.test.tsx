@@ -49,7 +49,9 @@ const norm = (value: string) => value.replace(/\s+/g, " ").trim();
 const text = (node: Element | null) => {
 	if (!node) return "";
 	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll("p, li, div, h1, h2, h3"))
+	for (const block of copy.querySelectorAll(
+		"p, li, div, h1, h2, h3, button, a",
+	))
 		block.append(" ");
 	return norm(copy.textContent ?? "");
 };
@@ -89,7 +91,7 @@ describe("Your map from a prefilled link, in Malay (#183)", () => {
 	it("the band with the new line and Buang", async () => {
 		const { container } = await visit("/ms/map#gross=5000&age=30&epf=45000");
 		expect(text(band())).toBe(
-			`${TITLE} Butiran ini belum disimpan. Jika anda menyimpannya, ia kekal pada peranti ini. Tahun tidak disimpan. Buang`,
+			`${TITLE} Butiran ini belum disimpan. Jika anda menyimpannya, ia kekal pada peranti ini. Tahun tidak disimpan. Simpan sebagai butiran saya Buang`,
 		);
 		expect(englishIn(text(container))).toEqual([]);
 		expect(await axeOpen(container)).toHaveNoViolations();
@@ -104,7 +106,7 @@ describe("Your map from a prefilled link, in Malay (#183)", () => {
 				`Butiran ini belum disimpan. Jika anda menggantikan butiran yang disimpan, ${apa} yang tiada dalam pautan ini turut dikosongkan. Tahun tidak disimpan.`,
 				"Sebahagian nilai dalam pautan tidak dapat digunakan.",
 				"Pautan ini meminta peraturan tahun 2027, yang tiada dalam Petawang, jadi peraturan tahun 2026 digunakan.",
-				"Buang",
+				"Gantikan butiran saya Buang",
 			].join(" "),
 		);
 	});
@@ -158,5 +160,50 @@ describe("Your map from a prefilled link, in Malay (#183)", () => {
 		} finally {
 			vi.unstubAllGlobals();
 		}
+	});
+});
+
+describe("Save and Replace in Malay (#184)", () => {
+	it("Simpan sebagai butiran saya: the focused confirmation", async () => {
+		const { container } = await visit("/ms/map#gross=5000&age=30&epf=45000");
+		await userEvent
+			.setup()
+			.click(
+				screen.getByRole("button", { name: "Simpan sebagai butiran saya" }),
+			);
+		await waitFor(() =>
+			expect(text(document.activeElement)).toBe(
+				"Disimpan sebagai butiran anda pada peranti ini",
+			),
+		);
+		expect(englishIn(text(container))).toEqual([]);
+		expect(await axeOpen(container)).toHaveNoViolations();
+	});
+
+	it("a married link without the spouse: the line and the way to Gaji, no Simpan", async () => {
+		const { container } = await visit(
+			"/ms/map#gross=5000&age=30&status=married",
+		);
+		expect(text(band())).toBe(
+			`${TITLE} Butiran ini belum disimpan. Jika anda menyimpannya, ia kekal pada peranti ini. Tahun tidak disimpan. Untuk menyimpannya, pilih dahulu di halaman Gaji sama ada pasangan anda bekerja. Pilih di halaman Gaji Buang`,
+		);
+		expect(
+			screen.getByRole("link", { name: "Pilih di halaman Gaji" }),
+		).toHaveAttribute("href", "/ms/salary#edit");
+		expect(englishIn(text(container))).toEqual([]);
+		expect(await axeOpen(container)).toHaveNoViolations();
+	});
+
+	it("Gantikan butiran saya, with saved Details", async () => {
+		saved();
+		await visit("/ms/map#gross=8000&age=40");
+		await userEvent
+			.setup()
+			.click(screen.getByRole("button", { name: "Gantikan butiran saya" }));
+		await waitFor(() =>
+			expect(text(document.activeElement)).toBe(
+				"Disimpan sebagai butiran anda pada peranti ini",
+			),
+		);
 	});
 });

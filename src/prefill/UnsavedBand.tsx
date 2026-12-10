@@ -1,11 +1,13 @@
 import { useEffect, useId, useState } from "react";
+import { Link as RACLink } from "react-aria-components";
 import { LATEST_YEAR } from "#/breakdown";
-import { Button, InlineAlert } from "#/design-system";
-import { useWords } from "#/site/page-language";
+import { Button, buttonStyles, InlineAlert } from "#/design-system";
+import { usePageHref, useWords } from "#/site/page-language";
+import { EDIT_HASH } from "#/site/SiteHeader";
 import type { Arrival, Unsaved } from "./unsaved";
 import { PREFILL_WORDS } from "./words";
 
-/** The confirmation after Discard, which focus moves to. */
+/** The confirmation after Save, Replace or Discard, which focus moves to. */
 const DONE_ID = "unsaved-done";
 
 /** The band's width: the header's, as prototype A on #134 has it (PM183-5). */
@@ -15,11 +17,14 @@ const INNER =
 /**
  * The unsaved details band (spec #181; placement #134, focus #179, words #180): a full-width band
  * between the header and the page, saying the details shown came from a link and aren't saved, with
- * any note about the link, and Discard. Words left and buttons right from `lg`, stacked below. It
+ * any note about the link, then "Save as my details" (or "Replace my details" when saved Details
+ * exist) and Discard. With storage blocked there's no Save, only the line saying so (#184). A
+ * married link that doesn't say whether the spouse works can't be saved yet: the band says to
+ * choose on Salary, and links there. Words left and buttons right from `lg`, stacked below. It
  * scrolls with the page. No live announcement and no focus on arrival: the page's heading keeps
  * its focus (#44).
  *
- * After Discard, a focused confirmation takes its place until the person leaves the page, as
+ * After Save, Replace or Discard, a focused confirmation takes its place until the person leaves the page, as
  * "Cleared from this device" does. A link that brought nothing (made for a newer Petawang, or with
  * nothing usable in it) gets a band of its notes only, the first as its title: there's nothing from
  * it to keep or drop. Unsaved details from an earlier link stay, with the notes added.
@@ -30,6 +35,8 @@ export function UnsavedBand({
 	replacing,
 	blocked,
 	showingSaved,
+	cleared,
+	onSave,
 	onDiscard,
 }: {
 	/** This tab's unsaved details, if any. */
@@ -40,26 +47,36 @@ export function UnsavedBand({
 	replacing: boolean;
 	/** This browser isn't letting Petawang keep details on the device. */
 	blocked: boolean;
-	/** After Discard, the page shows saved Details. */
+	/** The page shows saved Details: said after Discard. */
 	showingSaved: boolean;
+	/** The page cleared the saved Details since: "Saved…" no longer holds (PM184-1). */
+	cleared: boolean;
+	/** Saves the unsaved details as the person's details; the page shows them as saved. */
+	onSave: () => void;
 	/** Drops the unsaved details; the page shows what's saved. */
 	onDiscard: () => void;
 }) {
 	const { BAND, DONE } = useWords(PREFILL_WORDS);
+	const href = usePageHref();
 	const titleId = useId();
-	const [discarded, setDiscarded] = useState(false);
+	const [done, setDone] = useState<"saved" | "discarded" | null>(null);
 	useEffect(() => {
-		if (discarded) document.getElementById(DONE_ID)?.focus();
-	}, [discarded]);
+		if (done) document.getElementById(DONE_ID)?.focus();
+	}, [done]);
 
-	if (discarded)
+	if (done === "saved" && cleared) return null;
+	if (done)
 		return (
 			<div className="border-b border-line-neutral bg-surface-neutral">
 				<div className={INNER}>
 					<div id={DONE_ID} tabIndex={-1} className="w-full outline-none">
-						<InlineAlert tone="positive" title={DONE.discarded}>
-							{showingSaved ? DONE.showingSaved : null}
-						</InlineAlert>
+						{done === "saved" ? (
+							<InlineAlert tone="positive" title={DONE.saved} />
+						) : (
+							<InlineAlert tone="positive" title={DONE.discarded}>
+								{showingSaved ? DONE.showingSaved : null}
+							</InlineAlert>
+						)}
 					</div>
 				</div>
 			</div>
@@ -79,6 +96,7 @@ export function UnsavedBand({
 	if (unsaved === null && notes.length === 0) return null;
 
 	const [title, ...rest] = unsaved ? [BAND.title, ...notes] : notes;
+	const askSpouse = unsaved?.values.status === "married";
 	return (
 		<section
 			aria-labelledby={titleId}
@@ -98,6 +116,11 @@ export function UnsavedBand({
 									: BAND.lineNew}
 						</p>
 					) : null}
+					{askSpouse && !blocked ? (
+						<p className="text-small text-content-secondary">
+							{BAND.askSpouse}
+						</p>
+					) : null}
 					{rest.map((note) => (
 						<p key={note} className="text-small font-semibold">
 							{note}
@@ -106,11 +129,31 @@ export function UnsavedBand({
 				</div>
 				{unsaved ? (
 					<div className="flex flex-wrap gap-2 lg:shrink-0">
+						{blocked ? null : askSpouse ? (
+							// A link that looks like the button it stands in for, as the header's Edit details.
+							<RACLink
+								href={href(`/salary${EDIT_HASH}`)}
+								className={buttonStyles({
+									class: "cursor-pointer text-center",
+								})}
+							>
+								{BAND.toSalary}
+							</RACLink>
+						) : (
+							<Button
+								onPress={() => {
+									onSave();
+									setDone("saved");
+								}}
+							>
+								{replacing ? BAND.replace : BAND.save}
+							</Button>
+						)}
 						<Button
 							variant="secondary"
 							onPress={() => {
 								onDiscard();
-								setDiscarded(true);
+								setDone("discarded");
 							}}
 						>
 							{BAND.discard}

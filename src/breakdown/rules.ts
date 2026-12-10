@@ -37,6 +37,11 @@ export const AGE_60 = 60;
 export const SOCSO_SECOND_CATEGORY_IF_JOINED_FROM_AGE = 55;
 /** EPF stops entirely at this age. */
 export const EPF_STOPS_AT_AGE = 75;
+/**
+ * From this age EPF holds retirement savings in Akaun 55 and Akaun Emas, and every contribution
+ * counts toward them; before it, Akaun Persaraan gets 75% (#61).
+ */
+export const EPF_ACCOUNTS_CHANGE_AT_AGE = 55;
 
 /** Whether a value (say, one restored from storage) is a known marital status. */
 export function isMaritalStatus(value: unknown): value is MaritalStatus {

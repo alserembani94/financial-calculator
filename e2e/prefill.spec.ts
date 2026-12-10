@@ -163,3 +163,28 @@ test("a link with nothing usable keeps the earlier unsaved details, with its not
 	await expect(field(page)).toHaveValue(/67,891\.00/);
 	await expect(page).toHaveURL(/\/map$/);
 });
+
+test("Save as my details keeps them on this device: a reload and another tab show them, with no band (#184)", async ({
+	page,
+	context,
+}) => {
+	await page.goto(`/map#${LINK}&year=2025`);
+	await page.getByRole("button", { name: "Save as my details" }).click();
+	await expect(page.locator(":focus")).toHaveText(
+		"Saved as your details on this device",
+	);
+	const saved = JSON.parse(
+		(await page.evaluate((key) => localStorage.getItem(key), SALARY_KEY)) ??
+			"null",
+	);
+	expect(saved).toMatchObject({ salary: 512345, age: 37 });
+	expect(saved).not.toHaveProperty("year");
+	await page.reload();
+	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+	await expect(band(page)).toHaveCount(0);
+	await expect(field(page)).toHaveValue(/67,891\.00/);
+	const other = await context.newPage();
+	await other.goto("/map");
+	await expect(field(other)).toHaveValue(/67,891\.00/);
+	await other.close();
+});

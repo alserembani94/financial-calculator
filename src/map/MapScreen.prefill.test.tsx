@@ -53,7 +53,9 @@ const norm = (value: string) => value.replace(/\s+/g, " ").trim();
 const text = (node: Element | null) => {
 	if (!node) return "";
 	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll("p, li, div, h1, h2, h3"))
+	for (const block of copy.querySelectorAll(
+		"p, li, div, h1, h2, h3, button, a",
+	))
 		block.append(" ");
 	return norm(copy.textContent ?? "");
 };
@@ -113,7 +115,9 @@ describe("Your map from a prefilled link: nothing saved", () => {
 	it("shows the link's projection with the band under the header, and saves nothing", async () => {
 		const { container } = await visit(EXAMPLE);
 		const region = band() as HTMLElement;
-		expect(text(region)).toBe(`${TITLE} ${LINE_NEW} Discard`);
+		expect(text(region)).toBe(
+			`${TITLE} ${LINE_NEW} Save as my details Discard`,
+		);
 		expect(
 			within(region).getByRole("heading", { level: 2, name: TITLE }),
 		).toBeInTheDocument();
@@ -206,7 +210,9 @@ describe("Your map from a prefilled link: saved Details", () => {
 		saved();
 		const before = localStorage.getItem(salaryStorageKey);
 		await visit("/map#gross=8000&age=40&epf=120000");
-		expect(text(band())).toBe(`${TITLE} ${LINE_REPLACE} Discard`);
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_REPLACE} Replace my details Discard`,
+		);
 		expect(norm(field().value)).toBe("RM 120,000.00");
 		expect(
 			screen.queryByRole("button", { name: "Clear saved details" }),
@@ -382,14 +388,16 @@ describe("Your map from a prefilled link: Discard with nothing saved", () => {
 describe("Your map from a prefilled link: the notes", () => {
 	it("notes values that couldn't be used, and uses the rest", async () => {
 		await visit("/map#gross=5000&age=thirty&epf=45000");
-		expect(text(band())).toBe(`${TITLE} ${LINE_NEW} ${UNUSABLE} Discard`);
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_NEW} ${UNUSABLE} Save as my details Discard`,
+		);
 		expect(screen.getByRole("heading", { name: EMPTY })).toBeInTheDocument();
 	});
 
 	it("notes a rules year Petawang doesn't have, and uses the latest", async () => {
 		await visit("/map#gross=5000&age=30&epf=45000&year=2027");
 		expect(text(band())).toBe(
-			`${TITLE} ${LINE_NEW} This link asked for 2027 rules, which Petawang doesn't have, so it uses 2026 rules. Discard`,
+			`${TITLE} ${LINE_NEW} This link asked for 2027 rules, which Petawang doesn't have, so it uses 2026 rules. Save as my details Discard`,
 		);
 	});
 
@@ -408,7 +416,9 @@ describe("Your map from a prefilled link: the notes", () => {
 		await waitFor(() => expect(first.router.history.location.hash).toBe(""));
 		first.unmount();
 		await visit("/map#gross=9000&age=50&v=2");
-		expect(text(band())).toBe(`${TITLE} ${LINE_NEW} ${NEWER} Discard`);
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_NEW} ${NEWER} Save as my details Discard`,
+		);
 		expect(norm(field().value)).toBe("RM 45,000.00");
 	});
 
@@ -440,11 +450,15 @@ describe("Your map from a prefilled link: the notes", () => {
 		await waitFor(() => expect(first.router.history.location.hash).toBe(""));
 		first.unmount();
 		const view = await visit("/map#gross=abc");
-		expect(text(band())).toBe(`${TITLE} ${LINE_NEW} ${UNUSABLE} Discard`);
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_NEW} ${UNUSABLE} Save as my details Discard`,
+		);
 		expect(norm(field().value)).toBe("RM 45,000.00");
 		// The note was about that link: a reload shows the earlier details as they were.
 		await again(view);
-		expect(text(band())).toBe(`${TITLE} ${LINE_NEW} Discard`);
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_NEW} Save as my details Discard`,
+		);
 		expect(norm(field().value)).toBe("RM 45,000.00");
 	});
 
@@ -574,5 +588,209 @@ describe("Your map from a prefilled link: storage blocked", () => {
 		await again(view);
 		expect(band()).toBeNull();
 		expect(screen.getByRole("heading", { name: EMPTY })).toBeInTheDocument();
+	});
+});
+
+const saveButton = () =>
+	screen.queryByRole("button", { name: "Save as my details" });
+const replaceButton = () =>
+	screen.queryByRole("button", { name: "Replace my details" });
+const record = () =>
+	JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null") as Record<
+		string,
+		unknown
+	> | null;
+const SAVED_DONE = "Saved as your details on this device";
+
+describe("Save and Replace (#184)", () => {
+	it("Save as my details: writes the link's details, today, and focuses the confirmation", async () => {
+		const { container } = await visit(
+			"/map#gross=5123.45&age=37&status=married&spouse=working&kids=2&skbbk=0&zakat=1&wife=1&epf=67891&epftype=syariah&year=2025",
+		);
+		expect(replaceButton()).toBeNull();
+		const user = userEvent.setup();
+		await user.click(saveButton() as HTMLElement);
+		await waitFor(() => expect(text(document.activeElement)).toBe(SAVED_DONE));
+		expect(document.activeElement).toHaveAttribute("tabindex", "-1");
+		expect(screen.getByRole("status").textContent).toBe(SAVED_DONE);
+		expect(record()).toEqual({
+			salary: 512345,
+			age: 37,
+			status: "married-spouse-working",
+			children: 2,
+			skbbk: false,
+			zakat: true,
+			wifeDeduction: true,
+			savedOn: "2026-12-07",
+			savingsNow: {
+				amount: 6789100,
+				band: "under-55",
+				enteredOn: "2026-12-07",
+			},
+			savingsType: "syariah",
+		});
+		expect(band()).toBeNull();
+		expect(
+			screen.getByRole("button", { name: "Clear saved details" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("link", { name: "Edit details" }),
+		).toBeInTheDocument();
+		expect(await axeOpen(container)).toHaveNoViolations();
+	});
+
+	it("after Save, a later visit shows the saved details, with no band and the latest rules", async () => {
+		const view = await visit("/map#gross=5000&age=30&epf=45000&year=2025");
+		await userEvent.setup().click(saveButton() as HTMLElement);
+		await again(view);
+		expect(band()).toBeNull();
+		expect(norm(field().value)).toBe("RM 45,000.00");
+		await userEvent
+			.setup()
+			.click(screen.getByRole("button", { name: "How this is worked out" }));
+		expect(
+			screen.getByText("EPF's 2026 contribution rates for every year."),
+		).toBeInTheDocument();
+	});
+
+	it("Replace my details: replaces the whole record, clearing what the link didn't carry", async () => {
+		saved({
+			status: "married-spouse-not-working",
+			children: 3,
+			zakat: true,
+			skbbk: false,
+			savingsType: "syariah",
+		});
+		await visit("/map#gross=8000&age=40");
+		expect(saveButton()).toBeNull();
+		await userEvent.setup().click(replaceButton() as HTMLElement);
+		await waitFor(() => expect(text(document.activeElement)).toBe(SAVED_DONE));
+		expect(record()).toEqual({
+			salary: 800000,
+			age: 40,
+			status: "single",
+			children: 0,
+			skbbk: true,
+			zakat: false,
+			wifeDeduction: false,
+			savedOn: "2026-12-07",
+			savingsNow: null,
+			savingsType: "conventional",
+		});
+		// The figure the link didn't carry is gone from the page too.
+		expect(norm(field().value)).toBe("");
+	});
+
+	it("saves the details as edited on the page", async () => {
+		await visit("/map#gross=5000&age=30&epf=45000");
+		const user = userEvent.setup();
+		await user.clear(field());
+		await user.type(field(), "50000");
+		await user.click(screen.getByRole("radio", { name: "Syariah savings" }));
+		// The field keeps an edit once it has held for the pause.
+		await new Promise((r) => setTimeout(r, 400));
+		await user.click(saveButton() as HTMLElement);
+		expect(record()).toMatchObject({
+			savingsNow: { amount: 5000000 },
+			savingsType: "syariah",
+		});
+	});
+
+	it("saves a figure typed just before Save, with no pause (CR184-1)", async () => {
+		await visit("/map#gross=5000&age=30&epf=45000");
+		const user = userEvent.setup();
+		await user.clear(field());
+		await user.type(field(), "50000");
+		await user.click(saveButton() as HTMLElement);
+		expect(record()).toMatchObject({ savingsNow: { amount: 5000000 } });
+		expect(norm(field().value)).toBe("RM 50,000.00");
+	});
+
+	it.each([
+		["pasted", "50000", { amount: 5000000 }],
+		["cleared", "", null],
+	])("saves a figure %s in one change just before Save (RE184-1)", async (_, typed, savingsNow) => {
+		await visit("/map#gross=5000&age=30&epf=45000");
+		const user = userEvent.setup();
+		await user.click(field());
+		await user.keyboard("{Control>}a{/Control}");
+		if (typed) await user.paste(typed);
+		else await user.keyboard("{Backspace}");
+		await user.click(saveButton() as HTMLElement);
+		if (savingsNow === null)
+			expect(record()).toMatchObject({ savingsNow: null });
+		else expect(record()).toMatchObject({ savingsNow });
+	});
+
+	it("an over-limit figure typed before Save leaves the last allowed one: RM600,000 on the way to RM6,000,000", async () => {
+		await visit("/map#gross=5000&age=30&epf=45000");
+		const user = userEvent.setup();
+		await user.clear(field());
+		await user.type(field(), "6000000");
+		await user.click(saveButton() as HTMLElement);
+		expect(record()).toMatchObject({
+			savingsNow: { amount: 60000000 },
+		});
+	});
+
+	it("a married link that doesn't say whether the spouse works: no Save, the line and a way to Salary (Atif, 2026-12-10)", async () => {
+		const { container } = await visit("/map#gross=5000&age=30&status=married");
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_NEW} To save these, first choose on Salary whether your spouse works. Choose on Salary Discard`,
+		);
+		expect(saveButton()).toBeNull();
+		expect(
+			screen.getByRole("link", { name: "Choose on Salary" }),
+		).toHaveAttribute("href", "/salary#edit");
+		expect(await axeOpen(container)).toHaveNoViolations();
+	});
+
+	it("after Save and then Clear, the band no longer says they're saved (PM184-1)", async () => {
+		await visit(EXAMPLE);
+		const user = userEvent.setup();
+		await user.click(saveButton() as HTMLElement);
+		await user.click(
+			screen.getByRole("button", { name: "Clear saved details" }),
+		);
+		await waitFor(() =>
+			expect(text(document.activeElement)).toBe("Cleared from this device"),
+		);
+		expect(screen.queryByText(SAVED_DONE)).toBeNull();
+	});
+
+	it("from 55, saves EPF savings in the 55 to 59 band", async () => {
+		await visit("/map#gross=5000&age=57&epf=300000");
+		await userEvent.setup().click(saveButton() as HTMLElement);
+		expect(record()).toMatchObject({
+			savingsNow: { amount: 30000000, band: "55-to-59" },
+		});
+	});
+
+	it("a link without salary or age can still be saved; Your map then asks for them", async () => {
+		await visit("/map#epf=45000");
+		await userEvent.setup().click(saveButton() as HTMLElement);
+		// Without an age there's no band to save EPF savings in (QA184-2).
+		expect(record()).toMatchObject({
+			salary: null,
+			age: null,
+			savingsNow: null,
+		});
+		expect(screen.getByRole("heading", { name: EMPTY })).toBeInTheDocument();
+		expect(
+			screen.getByRole("link", { name: "Add details" }),
+		).toBeInTheDocument();
+	});
+
+	it("storage blocked: no Save or Replace, only Discard", async () => {
+		blockStorage();
+		await visit(EXAMPLE);
+		expect(saveButton()).toBeNull();
+		expect(replaceButton()).toBeNull();
+		expect(discard()).not.toBeNull();
+		// Nothing can be saved here, so nothing points to Salary to save.
+		cleanup();
+		await visit("/map#gross=5000&age=30&status=married");
+		expect(screen.queryByText(/first choose on Salary/)).toBeNull();
+		expect(screen.queryByRole("link", { name: "Choose on Salary" })).toBeNull();
 	});
 });

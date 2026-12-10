@@ -21,7 +21,12 @@ import {
 	Wordmark,
 } from "#/design-system";
 import { UnsavedBand } from "#/prefill/UnsavedBand";
-import { type Arrival, dropUnsaved, editUnsaved } from "#/prefill/unsaved";
+import {
+	type Arrival,
+	dropUnsaved,
+	editUnsaved,
+	saveUnsaved,
+} from "#/prefill/unsaved";
 import { useLinkArrival } from "#/prefill/useLinkArrival";
 import {
 	ALL_COUNTED_FROM_AGE,
@@ -41,9 +46,9 @@ import {
 	clear,
 	isStale,
 	SAVINGS_NOW_MAX,
-	type SavingsBand,
 	type SavingsNow,
 	saveMapParts,
+	savingsBandAt,
 	today,
 } from "#/salary/storage";
 import { useErrorTiming, useSettled } from "#/salary/timing";
@@ -129,7 +134,11 @@ function mapDetails({ saved, unsaved }: Shown): MapDetails | null {
 			savingsNow:
 				savings === null
 					? null
-					: { amount: savings, band: bandAt(input.age), enteredOn: today() },
+					: {
+							amount: savings,
+							band: savingsBandAt(input.age),
+							enteredOn: today(),
+						},
 			savingsType: savingsType ?? "conventional",
 			rulesYear: year ?? undefined,
 		};
@@ -159,9 +168,6 @@ const keepInUnsaved: KeepSavings = ({ savingsNow, savingsType }) =>
 const okSavings = (value: Sen | null) =>
 	value === null || (value >= 0 && value <= SAVINGS_NOW_MAX);
 
-const bandAt = (age: number): SavingsBand =>
-	age >= ALL_COUNTED_FROM_AGE ? "55-to-59" : "under-55";
-
 /** "Cleared from this device", which focus moves to after Clear. */
 const CLEARED_ID = "cleared";
 
@@ -188,6 +194,12 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	// Saved Details exist, whole or not: a link's details would replace them.
 	const hasSaved = saved.kind !== "empty" && saved.saved !== null;
 	const [cleared, setCleared] = useState(false);
+	/** After Save or Discard: what's shown now, from the saved record. */
+	const showAgain = () => {
+		const next = shownDetails();
+		setShown(next);
+		setRestored(mapDetails(next));
+	};
 	// Clear is offered while there's a saved record, or this tab's copy of one (storage full), and
 	// it's what's showing. Never with storage blocked: there's nothing saved to clear, as on Salary.
 	// Not while unsaved details show: they would stay on the page after "Cleared from this device".
@@ -213,11 +225,14 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 				replacing={hasSaved}
 				blocked={blocked}
 				showingSaved={restored !== null}
+				cleared={cleared}
+				onSave={() => {
+					saveUnsaved();
+					showAgain();
+				}}
 				onDiscard={() => {
 					dropUnsaved();
-					const next = shownDetails();
-					setShown(next);
-					setRestored(mapDetails(next));
+					showAgain();
 				}}
 			/>
 			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6">
@@ -250,6 +265,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						rulesYear={restored?.rulesYear}
 						year={year}
 						keep={unsaved ? keepInUnsaved : saveMapParts}
+						keepAtOnce={unsaved !== null}
 					/>
 				)}
 				<div className="flex flex-col items-start gap-1 border-t border-line-neutral pt-(--gap-stack)">
@@ -317,6 +333,7 @@ function Projection({
 	rulesYear,
 	year,
 	keep,
+	keepAtOnce,
 }: {
 	details: Details;
 	/** The figure saved with the Details, if any (#89). */
@@ -328,9 +345,14 @@ function Projection({
 	year: number;
 	/** Keeps the figure and the Option: in the saved record, or in the unsaved details. */
 	keep: KeepSavings;
+	/**
+	 * Keep each allowed figure as it's typed, with no pause: for unsaved details, which carry no
+	 * date, so Save right after typing saves what's in the field (CR184-1).
+	 */
+	keepAtOnce: boolean;
 }) {
 	const { FIELD, STATES } = useWords(MAP_WORDS);
-	const band = bandAt(details.age);
+	const band = savingsBandAt(details.age);
 	const [savings, setSavings] = useState<Sen | null>(
 		savedSavings?.amount ?? null,
 	);
@@ -361,8 +383,9 @@ function Projection({
 	}
 	const edited = edits > 0;
 	useEffect(() => {
-		if (edited) keep({ savingsNow: entry });
-	}, [edited, entry, keep]);
+		// Unsaved details were kept as typed; the settled entry would write an older figure (RE184-1).
+		if (edited && !keepAtOnce) keep({ savingsNow: entry });
+	}, [edited, entry, keep, keepAtOnce]);
 
 	// The Option (#90): which dividend record the scenarios use. Saved as soon as it's chosen.
 	const [kind, setKind] = useState<Savings>(savedType);
@@ -400,6 +423,13 @@ function Projection({
 						value={savings}
 						maxValue={SAVINGS_NOW_MAX}
 						onLiveChange={(value) => {
+							if (keepAtOnce && okSavings(value))
+								keep({
+									savingsNow:
+										value === null
+											? null
+											: { amount: value, band, enteredOn: today() },
+								});
 							setSavings(value);
 							setEdits((n) => n + 1);
 							timing.onEdit();
