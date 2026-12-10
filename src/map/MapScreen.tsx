@@ -33,11 +33,11 @@ import {
 	type Side,
 } from "#/projection";
 import { SHARED_SALARY_WORDS } from "#/salary/shared/words";
+import { shownDetails } from "#/salary/shown";
 import {
 	clear,
 	isStale,
 	type Loaded,
-	load,
 	SAVINGS_NOW_MAX,
 	type SavingsBand,
 	type SavingsNow,
@@ -127,7 +127,7 @@ export function MapScreen() {
 	const { DEVICE, PRIVACY } = useWords(SHARED_SALARY_WORDS);
 	const { PAGE } = useWords(MAP_WORDS);
 	const href = usePageHref();
-	const [loaded] = useState(load);
+	const [loaded] = useState(shownDetails);
 	const [restored, setRestored] = useState(() => savedDetails(loaded));
 	const details = restored?.details ?? null;
 	const blocked = loaded.kind === "blocked";

@@ -188,6 +188,25 @@ export function saveMapParts(
 	if (saved) save({ ...saved, ...parts });
 }
 
+/**
+ * Saves Salary's parts: the Details, the Options and the day. Your map's parts (#89, #90) are
+ * kept as they are now, read at save time, since Your map in another tab may have saved either
+ * since Salary opened (QA89-2, CR90-1). Returns the record it saved.
+ */
+export function saveSalaryParts(
+	parts: Omit<Saved, "savingsNow" | "savingsType">,
+): Saved {
+	const loaded = load();
+	const saved = loaded.kind === "empty" ? null : loaded.saved;
+	const next: Saved = {
+		...parts,
+		savingsNow: saved?.savingsNow ?? null,
+		savingsType: saved?.savingsType ?? "conventional",
+	};
+	save(next);
+	return next;
+}
+
 /** Clears the Details and options only; the appearance and motion choices stay. */
 export function clear() {
 	session = null;

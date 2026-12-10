@@ -1468,6 +1468,41 @@ describe("Remembered on this device (#89): storage that won't keep it", () => {
 		expect(figureText()).toBe("About RM 691,000 to RM 952,000");
 	});
 
+	it("blocked: Salary saving again after Your map keeps the figure and its choice in this tab (RE182-3)", async () => {
+		blockStorage();
+		const choice = (name: string) =>
+			within(
+				screen.getByRole("radiogroup", { name: "Dividends for" }),
+			).getByRole("radio", { name });
+		const { router } = await visit("/salary");
+		const user = userEvent.setup();
+		await user.type(
+			screen.getByRole("textbox", { name: "Monthly salary" }),
+			"5000",
+		);
+		await user.type(screen.getByRole("textbox", { name: "Age" }), "30");
+		await user.click(await screen.findByRole("link", { name: "See Your map" }));
+		await screen.findByRole("heading", { level: 1, name: "Your map" });
+		await enter("Akaun Persaraan now", "45000");
+		await user.click(choice("Syariah savings"));
+		await user.click(screen.getByRole("link", { name: "Back to your salary" }));
+		await screen.findByRole("heading", { level: 1, name: "Salary breakdown" });
+		const edit = screen.queryAllByRole("button", { name: "Edit details" });
+		if (edit[0]) await user.click(edit[0]);
+		const age = screen.getByRole("textbox", { name: "Age" });
+		await user.clear(age);
+		await user.type(age, "31");
+		// Salary saves once the age has settled.
+		await act(() => new Promise((r) => setTimeout(r, 1500)));
+		await user.click(screen.getByRole("link", { name: "See Your map" }));
+		await screen.findByRole("heading", { level: 1, name: "Your map" });
+		expect(routeId(router)).toBe("/map");
+		expect(norm(field("Akaun Persaraan now").getAttribute("value") ?? "")).toBe(
+			"RM 45,000.00",
+		);
+		expect(choice("Syariah savings")).toBeChecked();
+	});
+
 	it("blocked with nothing entered: the empty state, the blocked note, no Clear", async () => {
 		blockStorage();
 		const { container } = await visit("/map");
