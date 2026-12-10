@@ -457,7 +457,7 @@ describe("the Malay avoid-word check (#110)", () => {
 			"Sumber: KWSP, Simpanan Asas 2026, disemak 6 November 2026.",
 			"Menggunakan peraturan tahun 2026.",
 			"Jika gaji dan caruman anda kekal seperti sekarang, simpanan persaraan KWSP anda pada umur 60 lebih kurang RM 310,000 hingga RM 420,000 dalam nilai wang hari ini.",
-			"Nisbah khidmat hutang anda ialah 64%. Analisis Bank Negara Malaysia menganggap melebihi 60% sebagai berleveraj tinggi (Sumber: BNM, Laporan Kestabilan Kewangan).",
+			"Nisbah khidmat hutang anda ialah 64%. Analisis Bank Negara Malaysia menganggap melebihi 60% sebagai berleveraj tinggi (Sumber: BNM, Tinjauan Kestabilan Kewangan).",
 		];
 		for (const text of approved) expect(BRAND).toContain(text);
 		expect(approved.flatMap(avoided)).toEqual([]);
