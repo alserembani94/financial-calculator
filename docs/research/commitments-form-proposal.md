@@ -6,7 +6,7 @@ Written 2026-12-10 for the owner to react to. **Proposal only: nothing here is d
 * [commitments-calculation.md](commitments-calculation.md): how commitments are counted against income (DSR, NDI, credit cards).
 * [commitment-types.md](commitment-types.md): the picker (§7), the inputs per choice (§7b), how commitments fit with What you own (§7a), and the data model sketch (§8).
 
-Mockups (phone and desktop in English, phone in Malay) are in the project files under `commitments-form/`: `phone-en.png` (page, picker, car loan form), `phone-ms.png`, `desktop-en.png`, and the throwaway `mock.html` they were drawn from. They use the app's tokens but aren't the design system's components.
+Mockups (phone and desktop in English, phone in Malay) are in the project files under `commitments-form/`: `phone-en.png` (page, picker, car loan form), `phone-ms.png`, `desktop-en.png`, `forms-en.png` (the form for each of the ten choices, details opened), and the throwaway `mock.html` they were drawn from. They use the app's tokens but aren't the design system's components.
 
 The worked figures are the README's example: RM 5,000.00 gross, single, age 30, 2026 rules, take-home **RM 4,268.20**.
 
@@ -90,7 +90,7 @@ Each measure names its source and date. Neither is combined into a score (`docs/
 * **Prefilled links** never merge with the saved list; saving a link's commitments replaces the whole list (#181's rule for details).
 * The owner kept "Net disposable income" as the card's label and the bar without an NDI marker (2026-12-10).
 
-### 3.5 Where to learn more (option, not confirmed; 2026-12-10)
+### 3.5 Where to learn more (owner: "that works", 2026-12-10)
 
 The owner floated linking to reputable sources on managing commitments. The shape discussed:
 
