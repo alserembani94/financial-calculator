@@ -27,7 +27,7 @@ export const FIELD: Words<typeof en.FIELD> = {
 	help: (from55) =>
 		from55
 			? "Jumlahkan baki kedua-\u2060dua akaun."
-			: "Lihat dalam aplikasi KWSP atau i-Akaun.",
+			: "Ada di skrin utama aplikasi KWSP dan di bahagian Simpanan, atau dalam i-Akaun.",
 	overLimit: "Sila masukkan jumlah sehingga RM5,000,000",
 	entered: (enteredOn, stale) =>
 		stale
