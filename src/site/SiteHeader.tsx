@@ -2,7 +2,7 @@ import { type ReactNode, type Ref, useState } from "react";
 import { Link as RACLink, RouterProvider } from "react-aria-components";
 import { isComplete } from "#/breakdown";
 import { buttonStyles, NavItem, NavMenu, SiteNav } from "#/design-system";
-import { load } from "#/salary/storage";
+import { shownDetails } from "#/salary/shown";
 import { SCHEMES } from "#/seo/pages";
 import { DisplaySettings } from "./DisplaySettings";
 import { HeaderSettings, LanguageSwitch } from "./LanguageSwitch";
@@ -99,7 +99,7 @@ function EditDetailsLink() {
 	const { NAV } = useWords(SITE_WORDS);
 	const href = usePageHref();
 	// Read as the page arrives: each page has its own header.
-	const [hasDetails] = useState(detailsSaved);
+	const [hasDetails] = useState(detailsShown);
 	return (
 		<RACLink
 			href={href(`${path("salary")}${EDIT_HASH}`)}
@@ -118,12 +118,12 @@ function EditDetailsLink() {
 }
 
 /**
- * Whether Salary's details are saved on this device (or, with storage blocked, in this tab), whole
- * and valid, as Salary checks them for a return visit: then the header's link edits them, and
+ * Whether the Details shown are whole and valid (saved on this device or, with storage blocked, in
+ * this tab), as Salary checks them for a return visit: then the header's link edits them, and
  * until then it asks for them (#121).
  */
-function detailsSaved(): boolean {
-	const loaded = load();
+function detailsShown(): boolean {
+	const loaded = shownDetails();
 	const saved = loaded.kind === "empty" ? null : loaded.saved;
 	return (
 		saved !== null &&
