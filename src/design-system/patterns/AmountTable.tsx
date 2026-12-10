@@ -134,7 +134,12 @@ export function AmountTable({
 									{row.label}
 								</th>
 								{columns.map((column) => (
-									<td key={column.id} className={s.cell()}>
+									<td
+										key={column.id}
+										data-figure={`${row.id}-${column.id}`}
+										data-sen={row.amounts[column.id] ?? 0}
+										className={s.cell()}
+									>
 										<Money sen={row.amounts[column.id] ?? 0} />
 									</td>
 								))}
@@ -153,7 +158,11 @@ export function AmountTable({
 							{columns.map((column) => (
 								<div key={column.id} className={s.pair()}>
 									<dt className={s.pairLabel()}>{column.label}</dt>
-									<dd className={s.pairAmount()}>
+									<dd
+										data-figure={`${row.id}-${column.id}`}
+										data-sen={row.amounts[column.id] ?? 0}
+										className={s.pairAmount()}
+									>
 										<Money sen={row.amounts[column.id] ?? 0} />
 									</dd>
 								</div>

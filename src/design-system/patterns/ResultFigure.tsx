@@ -73,6 +73,11 @@ export interface ResultFigureProps {
 	announceAfterMs?: number;
 	/** Adds to the card's styles. */
 	className?: string;
+	/**
+	 * A key for scripts and agents that read the page, such as "epf": the figure gets
+	 * `data-figure` with it and `data-sen` with the amount. Not shown, and not read out.
+	 */
+	figure?: string;
 }
 
 /**
@@ -118,6 +123,7 @@ export function ResultFigure({
 	announceFirst = false,
 	announceAfterMs = 600,
 	className,
+	figure: figureKey,
 }: ResultFigureProps) {
 	const s = figure();
 	const text = formatRinggit(amount);
@@ -145,6 +151,8 @@ export function ResultFigure({
 		<section
 			aria-labelledby={labelId}
 			data-slot="result-figure"
+			data-figure={figureKey}
+			data-sen={figureKey === undefined ? undefined : amount}
 			className={s.root({ class: className })}
 		>
 			<Label id={labelId} className={s.label()}>

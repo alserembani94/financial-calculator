@@ -1,0 +1,158 @@
+// Stable names, ids and figure data for agents and scripts (#233, decisions on #209): every field
+// on Salary and Your map has its prefilled-link key as its name and a fixed id, in English on the
+// Malay pages too, and every figure carries its key and its value in whole sen. Nothing shown or
+// read out changes, so these are checked on the DOM itself.
+
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { breakdown, DEFAULT_OPTIONS, YEARS } from "#/breakdown";
+import { formatRinggit } from "#/design-system/lib/money";
+import { dropUnsaved } from "#/prefill/unsaved";
+import { getRouter } from "#/router";
+import { clear } from "#/salary/storage";
+
+vi.mock("#/devtools", () => ({ default: () => null }));
+
+beforeEach(() => {
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(new Date("2026-12-07T09:00:00"));
+});
+afterEach(() => {
+	vi.useRealTimers();
+	clear();
+	dropUnsaved();
+	localStorage.clear();
+	sessionStorage.clear();
+});
+
+async function visit(path: string) {
+	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
+	await act(() => router.load());
+	const view = render(<RouterProvider router={router} />);
+	await screen.findByRole("heading", { level: 1 });
+	return view;
+}
+
+const input = (root: ParentNode, selector: string) =>
+	root.querySelector<HTMLInputElement>(selector);
+
+/** Opens the form and the year choice, so every field is on the page. */
+async function openAll(container: HTMLElement) {
+	const user = userEvent.setup();
+	const edit = screen
+		.queryAllByRole("button", { name: /^(Edit details|Edit butiran)$/ })
+		.at(-1);
+	if (edit) await user.click(edit);
+	const year = container.querySelector<HTMLElement>(
+		'button[aria-expanded="false"][aria-label*="20"]',
+	);
+	if (year) await user.click(year);
+	expect(container.querySelectorAll('input[name="year"]')).toHaveLength(
+		YEARS.length,
+	);
+}
+
+const noDuplicateIds = (root: ParentNode) => {
+	const ids = [...root.querySelectorAll("[id]")].map((el) => el.id);
+	expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+};
+
+const LINK =
+	"gross=8000&age=40&status=married&spouse=working&kids=2&zakat=1&wife=1";
+const expected = breakdown(
+	{
+		salary: 800000,
+		age: 40,
+		status: "married-spouse-working",
+		children: 2,
+	},
+	{ ...DEFAULT_OPTIONS, zakat: true, wifeDeduction: true },
+);
+
+describe.each(["/salary", "/ms/salary"])("Salary's fields at %s", (path) => {
+	it("carry the link keys as names and fixed ids", async () => {
+		const { container } = await visit(`${path}#${LINK}`);
+		await openAll(container);
+		expect(input(container, 'input[name="gross"]')?.id).toBe("salary");
+		expect(input(container, "#age")?.name).toBe("age");
+		const statuses = container.querySelectorAll<HTMLInputElement>(
+			'input[type="radio"][name="status"]',
+		);
+		expect([...statuses].map((radio) => radio.value)).toEqual([
+			"single",
+			"married-spouse-working",
+			"married-spouse-not-working",
+			"divorced-or-widowed",
+		]);
+		expect(input(container, 'input[name="status"]:checked')?.value).toBe(
+			"married-spouse-working",
+		);
+		// The stepper's visible box has the id; React Aria puts the name on a hidden input.
+		expect(input(container, "#kids")?.type).toBe("text");
+		expect(input(container, 'input[name="kids"]')?.value).toBe("2");
+		for (const key of ["skbbk", "zakat", "wife"]) {
+			const box = input(container, `#${key}`);
+			expect(box?.name).toBe(key);
+			expect(box?.getAttribute("role")).toBe("switch");
+			expect(box?.checked).toBe(true);
+		}
+		expect(input(container, 'input[name="year"]:checked')?.value).toBe("2026");
+		noDuplicateIds(container);
+	});
+
+	it("carry each figure's key and whole-sen value", async () => {
+		const { container } = await visit(`${path}#${LINK}`);
+		const sen = (key: string) =>
+			[...container.querySelectorAll(`[data-figure="${key}"]`)].map((el) =>
+				Number(el.getAttribute("data-sen")),
+			);
+		expect(sen("take-home")).toEqual([expected.takeHome]);
+		expect(sen("gross")).toEqual([expected.grossSalary]);
+		expect(sen("epf")).toEqual([expected.epf.employee]);
+		expect(sen("socso")).toEqual([expected.socso.employee]);
+		expect(sen("eis")).toEqual([expected.eis.employee]);
+		expect(sen("pcb")).toEqual([expected.pcb.amount]);
+		expect(sen("total-deductions")).toEqual([expected.totalDeductions]);
+		expect(sen("zakat-annual")).toEqual([expected.zakat?.annual]);
+		// The employer table, and its stacked form for narrow cards: both carry the figure.
+		expect(new Set(sen("epf-employer"))).toEqual(
+			new Set([expected.epf.employer]),
+		);
+		expect(new Set(sen("epf-you"))).toEqual(new Set([expected.epf.employee]));
+		// Every figure's data matches the amount it shows.
+		for (const el of container.querySelectorAll("[data-figure]")) {
+			const shown = formatRinggit(Number(el.getAttribute("data-sen")));
+			expect(el.textContent?.replace(/\s+/g, " ")).toContain(
+				shown.replace(/\s+/g, " "),
+			);
+		}
+	});
+});
+
+describe.each(["/map", "/ms/map"])("Your map's fields at %s", (path) => {
+	it("carry the link keys as names, a fixed id, and the scenarios' figures", async () => {
+		const { container } = await visit(
+			`${path}#gross=8000&age=40&epf=120000&epftype=syariah`,
+		);
+		expect(input(container, "#epf")?.name).toBe("epf");
+		expect(
+			[
+				...container.querySelectorAll<HTMLInputElement>(
+					'input[type="radio"][name="epftype"]',
+				),
+			].map((radio) => [radio.value, radio.checked]),
+		).toEqual([
+			["conventional", false],
+			["syariah", true],
+		]);
+		for (const key of ["low", "median", "high"]) {
+			const figure = container.querySelector(`[data-figure="${key}"]`);
+			expect(Number(figure?.getAttribute("data-sen"))).toBeGreaterThan(
+				12000000,
+			);
+		}
+		noDuplicateIds(container);
+	});
+});

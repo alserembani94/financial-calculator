@@ -25,6 +25,7 @@ import {
 } from "#/design-system";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
+import { FIELD_ID } from "./DetailsCard";
 import { EPF_ROUNDING_GAP, isMarried } from "./facts";
 import { SourcesSection } from "./SourcesSection";
 import type * as en from "./wording";
@@ -119,6 +120,7 @@ export function BreakdownView({
 					/>
 					<ResultFigure
 						label={BREAKDOWN.takeHome}
+						figure="take-home"
 						headingLevel={2}
 						amount={b.takeHome}
 						announceFirst={announceFirst}
@@ -143,6 +145,7 @@ export function BreakdownView({
 					{yearOpen ? (
 						<div className="px-(--padding-card) pb-(--padding-card)">
 							<RadioGroup
+								name="year"
 								label={BREAKDOWN.year}
 								description={yearHelp(calendarYear)}
 								variant="segmented"
@@ -201,12 +204,14 @@ export function BreakdownView({
 					<ul className="flex flex-col divide-y divide-line-neutral">
 						<AmountRow
 							as="li"
+							figure="gross"
 							title={BREAKDOWN.rows.gross}
 							basis={GROSS_BASIS}
 							amount={b.grossSalary}
 						/>
 						<AmountRow
 							as="li"
+							figure="epf"
 							title={BREAKDOWN.rows.epf}
 							basis={epfBasis(b, year)}
 							amount={b.epf.employee}
@@ -214,6 +219,7 @@ export function BreakdownView({
 						/>
 						<AmountRow
 							as="li"
+							figure="socso"
 							title={BREAKDOWN.rows.socso}
 							basis={socsoBasis(b, options)}
 							amount={b.socso.employee}
@@ -223,6 +229,8 @@ export function BreakdownView({
 									{facts.hasSkbbk ? (
 										<div className="flex flex-col items-start gap-1">
 											<Switch
+												id={FIELD_ID.skbbk}
+												name="skbbk"
 												isSelected={options.skbbk}
 												onChange={(on) => onOption("skbbk", on)}
 												description={OPTIONS_TEXT.skbbk.help}
@@ -237,6 +245,7 @@ export function BreakdownView({
 						/>
 						<AmountRow
 							as="li"
+							figure="eis"
 							title={BREAKDOWN.rows.eis}
 							basis={eisBasis(b, year)}
 							amount={b.eis.employee}
@@ -244,6 +253,7 @@ export function BreakdownView({
 						/>
 						<AmountRow
 							as="li"
+							figure="pcb"
 							title={BREAKDOWN.rows.pcb}
 							basis={pcbBasis(b)}
 							amount={b.pcb.amount}
@@ -251,6 +261,7 @@ export function BreakdownView({
 						/>
 						<AmountRow
 							as="li"
+							figure="total-deductions"
 							title={BREAKDOWN.rows.total}
 							amount={b.totalDeductions}
 							emphasis="total"
@@ -262,6 +273,8 @@ export function BreakdownView({
 					<h2 className="text-title-sm">{BREAKDOWN.zakat.heading}</h2>
 					<div className="flex flex-col items-start gap-1">
 						<Switch
+							id={FIELD_ID.zakat}
+							name="zakat"
 							isSelected={options.zakat}
 							onChange={(on) => onOption("zakat", on)}
 							description={OPTIONS_TEXT.zakat.help}
@@ -284,6 +297,7 @@ export function BreakdownView({
 								{z.reasons.includes("below-nisab") ? (
 									<AmountRow
 										as="li"
+										figure="zakat-monthly"
 										title={BREAKDOWN.zakat.monthly}
 										basis={zakatNoneBasis(z.counted, z.nisab, year)}
 										amount={0}
@@ -292,27 +306,32 @@ export function BreakdownView({
 									<>
 										<AmountRow
 											as="li"
+											figure="zakat-monthly"
 											title={BREAKDOWN.zakat.monthly}
 											amount={z.monthly}
 										/>
 										<AmountRow
 											as="li"
+											figure="zakat-left"
 											title={BREAKDOWN.zakat.left}
 											amount={z.leftAfterZakat}
 										/>
 										<AmountRow
 											as="li"
+											figure="zakat-annual"
 											title={BREAKDOWN.zakat.annual}
 											amount={z.annual}
 										/>
 										<AmountRow
 											as="li"
+											figure="zakat-rebate"
 											title={BREAKDOWN.zakat.rebate}
 											amount={z.rebate}
 										/>
 										{z.notRefunded > 0 ? (
 											<AmountRow
 												as="li"
+												figure="zakat-not-refunded"
 												title={BREAKDOWN.zakat.notRefunded}
 												amount={z.notRefunded}
 											/>
@@ -325,6 +344,8 @@ export function BreakdownView({
 							</p>
 							{isMarried(status) ? (
 								<Switch
+									id={FIELD_ID.wife}
+									name="wife"
 									isSelected={options.wifeDeduction}
 									onChange={(on) => onOption("wifeDeduction", on)}
 									description={OPTIONS_TEXT.wife.help}
