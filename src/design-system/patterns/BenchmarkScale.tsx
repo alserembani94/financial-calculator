@@ -9,10 +9,12 @@ const scale = tv({
 		],
 		track: "relative h-2 rounded-full bg-surface-neutral",
 		concern: "absolute inset-y-0 rounded-full bg-hatch-concern opacity-70",
-		band: "absolute inset-y-0 bg-chart-projection-band",
+		// 3:1 against the track in light and dark (WCAG 1.4.11, QA220-1): 4.8:1 and 3.3:1. A chart hue
+		// no signal uses, unlike the tick's grey and the concern side's amber, and not the projection's
+		// indigo, which Your map's lines use beside these cards (#228).
+		band: "absolute inset-y-0 bg-chart-eis",
 		key: "flex items-start gap-x-2 text-caption text-content-secondary",
-		swatch:
-			"inline-block h-2 w-4 shrink-0 rounded-full bg-chart-projection-band",
+		swatch: "inline-block h-2 w-4 shrink-0 rounded-full bg-chart-eis",
 		tick: "absolute -top-1.5 h-5 w-0.5 -translate-x-1/2 rounded-full bg-content-secondary",
 		marker: [
 			"absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface-elevated bg-content-primary",
@@ -44,9 +46,9 @@ export interface BenchmarkScaleProps {
 	benchmark: number;
 	/** Which side of the benchmark its publisher marks for care. */
 	concernSide: "above" | "below";
-	/** The person's figure as text, above the marker: "You: 26.9%". */
+	/** The person's figure as text, above the marker: "26.9%". */
 	valueLabel: string;
-	/** The benchmark as text, under its tick: "BNM marker: 60%". */
+	/** The benchmark as text, under its tick: "BNM 60%". */
 	benchmarkLabel: string;
 	/**
 	 * A published range to show beside the benchmark, shaded on the track and named in a key under
@@ -77,7 +79,7 @@ export interface BenchmarkScaleProps {
  * **Good:**
  * ```tsx
  * <BenchmarkScale min={0} max={100} value={26.9} benchmark={60} concernSide="above"
- *   valueLabel="You: 26.9%" benchmarkLabel="BNM marker: 60%" />
+ *   valueLabel="26.9%" benchmarkLabel="BNM 60%" />
  * ```
  *
  * **Bad:** a scale whose ends hide the gap (min and max should frame both figures with room to spare).
