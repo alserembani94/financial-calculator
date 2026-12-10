@@ -78,9 +78,10 @@ const rowId = (line: Line) => `commitment-${line.id}`;
  *
  * With a saved salary, the results lead with what's left of this year's take-home after them
  * (#219), then the DSR and NDI cards (#220); without one, a card asks for the salary, and there's
- * no DSR or NDI. On phones it's one column: the page's top, the hero, the lists, then DSR and NDI.
- * From laptop width (`lg`), the lists are on the left and the results on the right, the cards
- * under the hero (spec #205, layout variant A).
+ * no DSR or NDI. On phones it's one column, in the page's own order, so it reads as it shows: the
+ * page's top, the hero, the lists, then DSR and NDI (spec #205, layout A; PM220-3). From laptop
+ * width (`lg`), the lists are on the left and the results on the right, the cards under the hero
+ * (layout variant A).
  *
  * Seams for later tickets: the CCRIS tags (#226) go in each row.
  */
@@ -137,33 +138,27 @@ export function CommitmentsScreen() {
 				current="commitments"
 				wordmark={<Wordmark href={href("/")} />}
 			/>
-			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:grid lg:max-w-6xl lg:grid-cols-5 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
-				<div className="flex flex-col gap-2 lg:col-span-3">
+			{/* From `lg`, three rows: the top's, the hero's rest, and the cards'. The hero spans the first
+			    two and the lists the last two, so the top's row is as tall as the top alone and the lists
+			    stay right under it, however tall the hero (CR219-1); the cards start right under the
+			    hero, and the lists' row grows, not the top's, when the results are the taller (`1fr`
+			    takes what the lists need past the hero). */}
+			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:grid lg:max-w-6xl lg:grid-cols-5 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8">
+				<div className="flex flex-col gap-2 lg:col-span-3 lg:row-start-1">
 					<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
 						{PAGE.heading}
 					</h1>
 					<p className="text-body text-content-secondary">{PAGE.intro}</p>
 					<p className="text-small text-content-secondary">{PAGE.privacy}</p>
 				</div>
-				{/* Beside the page's top and the lists from `lg`, as tall as both rows need. The rows are
-				    `auto 1fr` (on <main>), so a taller results column grows the lists' row, not the top's,
-				    and the lists stay right under the top (CR219-1). */}
-				{/* On phones this column isn't a box of its own: the hero comes before the lists, and the
-				    DSR and NDI cards after them (spec #205, layout A: hero, lists, then DSR and NDI). */}
-				<div className="contents lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-6">
+				<div className="lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1">
 					{result.leftAfter && takeHome ? (
 						<Hero leftAfter={result.leftAfter} year={takeHome.year} />
 					) : (
 						<NoSalary />
 					)}
-					{result.measures ? (
-						<div className="order-last flex flex-col gap-6 lg:order-none">
-							<DsrCard measures={result.measures} />
-							<NdiCard measures={result.measures} />
-						</div>
-					) : null}
 				</div>
-				<div className="flex flex-col gap-6 lg:col-span-3">
+				<div className="flex flex-col gap-6 lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-2">
 					{lines.length === 0 ? (
 						<Card>
 							<p className="text-body">{PAGE.empty}</p>
@@ -207,6 +202,12 @@ export function CommitmentsScreen() {
 						</p>
 					) : null}
 				</div>
+				{result.measures ? (
+					<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-start-3">
+						<DsrCard measures={result.measures} />
+						<NdiCard measures={result.measures} />
+					</div>
+				) : null}
 			</main>
 			<SiteFooter />
 			<CommitmentSheet

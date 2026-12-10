@@ -4,8 +4,8 @@
 //
 // #218 covers the simple lines: one required amount each, #219 what's left of take-home after
 // them, with each part's share, and #220 DSR and NDI with their signals, against the benchmarks in
-// ./sources. Later tickets add to this module, not beside it: BNPL every two weeks and yearly insurance (#221), the flat-rate conversion
-// (#222), and counting down by the calendar (#223).
+// ./sources. Later tickets add to this module, not beside it: BNPL every two weeks and yearly
+// insurance (#221), the flat-rate conversion (#222), and counting down by the calendar (#223).
 
 // Relative, not `#/breakdown`: the calculation tests (tests/) import this module directly.
 import type { Sen } from "../breakdown";
@@ -253,7 +253,10 @@ export interface Measures {
 	 * DSR to show (copy §8, "Add a loan or card to see your DSR").
 	 */
 	dsr: { basisPoints: number; side: DsrSide } | null;
-	/** NDI, take-home less loans and credit, below zero when they're more; and its side. Null with no loans and credit, as DSR. */
+	/**
+	 * NDI, take-home less loans and credit, below zero when they're more; and its side. Null with no
+	 * loans and credit, as DSR.
+	 */
 	ndi: { sen: Sen; side: NdiSide } | null;
 }
 

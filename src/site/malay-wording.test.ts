@@ -69,9 +69,6 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"DOSM is the acronym the department uses in Malay too",
 	"commitments.DSR.marker":
 		"BNM is the bank's acronym in Malay too, with a figure: the scale's tick (copy §8)",
-	"commitments.NDI.amount(example)": "an amount, which has no language",
-	"commitments.NDI.amount(under)": "an amount, which has no language",
-	"commitments.NDI.amount(below)": "an amount, which has no language",
 	"commitments.lineName(named)":
 		"the person's own name for the line, as they typed it",
 	"commitments.LISTS.edit(named)":
@@ -100,7 +97,7 @@ const malayStrings = pairs.flatMap(([, , ms]) => [...ms]);
  */
 const ENGLISH_TITLES_IN_MALAY: Record<string, { title: string; why: string }> =
 	{
-		"commitments.DSR.sources": {
+		"commitments.DSR.sources.pidm": {
 			title: PIDM_DSR.title.en,
 			why: "PIDM's DSR page has no Malay text: its Malay link serves the English page (source check row 4)",
 		},
@@ -318,11 +315,14 @@ describe("the Malay copy (#110, #111)", () => {
 		const unneeded = (allowed: readonly RegExp[]) =>
 			allowed.filter((phrase) => {
 				const others = allowed.filter((other) => other !== phrase);
-				return pages.every(
-					(at) =>
-						avoidedMalayWords(at, AVOIDED, others).length ===
-						avoidedMalayWords(at, AVOIDED, allowed).length,
-				);
+				// Only the strings it's in can need it (`search` ignores a `g` phrase's lastIndex).
+				return pages
+					.filter((at) => at.search(phrase) >= 0)
+					.every(
+						(at) =>
+							avoidedMalayWords(at, AVOIDED, others).length ===
+							avoidedMalayWords(at, AVOIDED, allowed).length,
+					);
 			});
 		expect(unneeded(MALAY_ALLOWED_PHRASES).map(String)).toEqual([]);
 		// A phrase that lets nothing through is caught.

@@ -1,12 +1,12 @@
 // Commitments' words (#218, #219, #220): every string from docs/research/commitments-copy.md
-// (#198), sections 1, 2, 3, 4, 5, 6, 8, 9 and 11, word for word. The module returns figures and codes only
-// (src/commitments/index.ts); this file turns them into the lines people read. Every string is
-// whole, for translation, and checked against docs/brand.md. Later tickets add their sections
-// here (DSR and NDI #220, the other forms #221, interest #222, keeping it current
-// #223, CCRIS #226, learn more #227).
+// (#198), sections 1, 2, 3, 4, 5, 6, 8, 9 and 11, word for word. The module returns figures and
+// codes only (src/commitments/index.ts); this file turns them into the lines people read. Every
+// string is whole, for translation, and checked against docs/brand.md. Later tickets add their
+// sections here (the other forms #221, interest #222, keeping it current #223, CCRIS #226, learn
+// more #227).
 
 import { formatBasisPoints, formatRinggit } from "#/design-system";
-import { formatDate } from "#/site/language";
+import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";
 import {
 	AMOUNT_MAX,
 	CARD_MINIMUM_FLOOR,
@@ -200,21 +200,18 @@ export const DEVICE = {
 		"This browser isn't saving details, so your commitments last only while this tab is open.",
 } as const;
 
-/** A benchmark's whole percent, from hundredths: 6000 is "60%". */
-const wholePercent = (bp: number) => `${bp / 100}%`;
-/** A benchmark's whole ringgit: "RM 1,000". */
-const wholeRinggit = (sen: Sen) => formatRinggit(sen, { whole: true });
-
-const { dsrHigh, ndiLow, pidmAdvisable, belanjawanku } = BENCHMARKS;
-const HIGH = wholePercent(dsrHigh.basisPoints);
-const LOW = wholeRinggit(ndiLow.sen);
-const PIDM_FROM = wholePercent(pidmAdvisable.from);
-const PIDM_TO = wholePercent(pidmAdvisable.to);
-const FSR = `${FSR_2024_H1.publisher}, ${FSR_2024_H1.title.en}, ${FSR_2024_H1.issue.en}`;
-const checked = (iso: string) => `checked ${formatDate(iso, "en")}`;
+const { belanjawanku } = BENCHMARKS;
+/** The FSR issue, as its source notes name it after "BNM, ". */
+const FSR = `${FSR_2024_H1.title.en}, ${FSR_2024_H1.issue.en}`;
 
 /** "How this is worked out", the title over each card's working (copy §8). */
 const WORKING_TITLE = "How this is worked out";
+
+/** DSR's line under the figure, its scale's tick and its shaded band (copy §8). */
+const dsrFigure = (bp: number) =>
+	`${percent(bp)} of your take-home goes to loans and credit.`;
+const DSR_MARKER = `BNM ${HIGH}`;
+const DSR_BAND = `PIDM ${PIDM_FROM} to ${PIDM_TO}`;
 
 /** The debt service ratio card (copy §8). */
 export const DSR = {
@@ -222,8 +219,7 @@ export const DSR = {
 	/** DSR as the card's figure shows it: "27.06%". */
 	percent,
 	/** The line under the figure. */
-	figure: (bp: number) =>
-		`${percent(bp)} of your take-home goes to loans and credit.`,
+	figure: dsrFigure,
 	signal: {
 		below: `Below BNM's ${HIGH} high-DSR line`,
 		above: `Above BNM's ${HIGH} high-DSR line`,
@@ -231,17 +227,23 @@ export const DSR = {
 	/** What BNM means, under the signal, on the side it marks for care. */
 	above: `BNM's stress tests found borrowers with a DSR above ${HIGH} up to 5.5 times more likely to default in a severe downturn.`,
 	/** The scale's tick, and its shaded band. */
-	marker: `BNM ${HIGH}`,
-	band: `PIDM ${PIDM_FROM} to ${PIDM_TO}`,
-	/** The scale's text alternative: every figure on it. */
-	scale: (bp: number) =>
-		`${percent(bp)} of your take-home goes to loans and credit. BNM ${HIGH}. PIDM ${PIDM_FROM} to ${PIDM_TO}.`,
+	marker: DSR_MARKER,
+	band: DSR_BAND,
+	/** The scale's text alternative: every figure on it, from the lines above (CR220-4). */
+	scale: (bp: number) => `${dsrFigure(bp)} ${DSR_MARKER}. ${DSR_BAND}.`,
 	pidm: `PIDM, Malaysia's deposit insurer, calls a DSR of ${PIDM_FROM} to ${PIDM_TO} "advisable". It isn't a lending limit: lenders set their own.`,
 	ccris: "Lenders usually work this out from the loans in your CCRIS report.",
 	workingTitle: WORKING_TITLE,
 	working: (loans: Sen, takeHome: Sen) =>
 		`Loans and credit a month (${formatRinggit(loans)}) divided by take-home (${formatRinggit(takeHome)}). Take-home is your pay after EPF, SOCSO, EIS and PCB, as BNM and PIDM both use net income. Other monthly payments aren't counted.`,
-	sources: `Sources: ${FSR}, box "${FSR_2024_H1.box}", ${checked(FSR_2024_H1.checkedOn)}. ${PIDM_DSR.publisher}, "${PIDM_DSR.title.en}", ${checked(PIDM_DSR.checkedOn)}.`,
+	/**
+	 * The sources' titles, each in a source note after its publisher, linked, with its checked date
+	 * (`SourceNote`, PM220-2).
+	 */
+	sources: {
+		fsr: `${FSR}, box "${FSR_2024_H1.box}"`,
+		pidm: `"${PIDM_DSR.title.en}"`,
+	},
 	/** With no loans and credit. */
 	none: "Add a loan or card to see your DSR.",
 } as const;
@@ -249,10 +251,14 @@ export const DSR = {
 /** The net disposable income card (copy §9). */
 export const NDI = {
 	title: "Net disposable income (NDI)",
-	/** NDI as the card's figure shows it. */
-	amount: (ndi: Sen) => formatRinggit(ndi),
 	figure: (ndi: Sen) =>
 		`${formatRinggit(ndi)} a month left after loans and credit.`,
+	/**
+	 * In place of `figure` when loans and credit are more than take-home, by how much, as the hero
+	 * says it. Draft, awaiting Atif's approval (PM220-1).
+	 */
+	over: (over: Sen) =>
+		`Your loans and credit are ${formatRinggit(over)} a month more than your take-home.`,
 	signal: {
 		clear: "Outside the group BNM's analysis flags",
 		concern: `Under ${LOW} with a DSR above ${HIGH}, the pair BNM's analysis flags`,
@@ -268,5 +274,6 @@ export const NDI = {
 	belanjawanku: `BNM also notes that ${LOW} is well below what EPF's Belanjawanku (${belanjawanku.year}) guides a single person in a major city to spend: ${wholeRinggit(belanjawanku.low)} to ${wholeRinggit(belanjawanku.high)} a month.`,
 	lenders:
 		"Lenders set their own minimum NDI. That's their practice, not a benchmark.",
-	source: `Source: ${FSR}, ${checked(FSR_2024_H1.checkedOn)}.`,
+	/** The source's title, in a source note after its publisher (`SourceNote`, PM220-2). */
+	source: FSR,
 } as const;

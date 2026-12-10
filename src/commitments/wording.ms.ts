@@ -1,18 +1,13 @@
-// Malay words for Commitments (#218, #219): docs/research/commitments-copy.md (#198), word for word, as
-// approved by Atif on 2026-12-11. Written from the meaning, not line by line (docs/brand.md,
-// Malay voice), with CONTEXT.md's Malay terms (komitmen, pinjaman dan kredit, bayaran bulanan
-// lain, gaji bersih). Each export is typed as its English one with every string widened
-// (`Words`), so a Malay string that's missing fails `tsc`.
+// Malay words for Commitments (#218, #219, #220): docs/research/commitments-copy.md (#198), word
+// for word, as approved by Atif on 2026-12-11, but for the one line marked as a draft. Written from
+// the meaning, not line by line (docs/brand.md, Malay voice), with CONTEXT.md's Malay terms
+// (komitmen, pinjaman dan kredit, bayaran bulanan lain, gaji bersih). Each export is typed as its
+// English one with every string widened (`Words`), so a Malay string that's missing fails `tsc`.
 
 import { formatBasisPoints, formatRinggit } from "#/design-system";
-import { formatDate, type Words } from "#/site/language";
-import {
-	AMOUNT_MAX,
-	CARD_MINIMUM_FLOOR,
-	type Kind,
-	LINES_MAX,
-	type Sen,
-} from "./index";
+import type { Words } from "#/site/language";
+import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";
+import { AMOUNT_MAX, CARD_MINIMUM_FLOOR, type Kind, LINES_MAX } from "./index";
 import { BENCHMARKS, FSR_2024_H1, PIDM_DSR } from "./sources";
 import type * as en from "./wording";
 
@@ -169,50 +164,48 @@ export const DEVICE: Words<typeof en.DEVICE> = {
 		"Pelayar ini tidak menyimpan butiran, jadi komitmen anda kekal selagi tab ini dibuka sahaja.",
 };
 
-/** A benchmark's whole percent, from hundredths: 6000 is "60%". */
-const wholePercent = (bp: number) => `${bp / 100}%`;
-/** A benchmark's whole ringgit: "RM 1,000". */
-const wholeRinggit = (sen: Sen) => formatRinggit(sen, { whole: true });
-
-const { dsrHigh, ndiLow, pidmAdvisable, belanjawanku } = BENCHMARKS;
-const HIGH = wholePercent(dsrHigh.basisPoints);
-const LOW = wholeRinggit(ndiLow.sen);
-const PIDM_FROM = wholePercent(pidmAdvisable.from);
-const PIDM_TO = wholePercent(pidmAdvisable.to);
-const FSR = `${FSR_2024_H1.publisher}, ${FSR_2024_H1.title.ms}, ${FSR_2024_H1.issue.ms}`;
-const checked = (iso: string) => `disemak ${formatDate(iso, "ms")}`;
+const { belanjawanku } = BENCHMARKS;
+const FSR = `${FSR_2024_H1.title.ms}, ${FSR_2024_H1.issue.ms}`;
 
 const WORKING_TITLE = "Cara ia dikira";
+
+const dsrFigure = (bp: number) =>
+	`${percent(bp)} daripada gaji bersih anda digunakan untuk pinjaman dan kredit.`;
+const DSR_MARKER = `BNM ${HIGH}`;
+const DSR_BAND = `PIDM ${PIDM_FROM} hingga ${PIDM_TO}`;
 
 export const DSR: Words<typeof en.DSR> = {
 	title: "Nisbah khidmat hutang (DSR)",
 	percent,
-	figure: (bp) =>
-		`${percent(bp)} daripada gaji bersih anda digunakan untuk pinjaman dan kredit.`,
+	figure: dsrFigure,
 	signal: {
 		below: `Di bawah garis DSR tinggi ${HIGH} BNM`,
 		above: `Melebihi garis DSR tinggi ${HIGH} BNM`,
 	},
 	above: `Ujian tekanan BNM mendapati peminjam dengan DSR melebihi ${HIGH} sehingga 5.5 kali lebih berkemungkinan gagal membayar dalam kemelesetan yang teruk.`,
-	marker: `BNM ${HIGH}`,
-	band: `PIDM ${PIDM_FROM} hingga ${PIDM_TO}`,
-	scale: (bp) =>
-		`${percent(bp)} daripada gaji bersih anda digunakan untuk pinjaman dan kredit. BNM ${HIGH}. PIDM ${PIDM_FROM} hingga ${PIDM_TO}.`,
+	marker: DSR_MARKER,
+	band: DSR_BAND,
+	scale: (bp) => `${dsrFigure(bp)} ${DSR_MARKER}. ${DSR_BAND}.`,
 	pidm: `Menurut PIDM, perbadanan insurans deposit Malaysia, DSR antara ${PIDM_FROM} hingga ${PIDM_TO} adalah "wajar" (perkataan PIDM dalam bahasa Inggeris: advisable). Ini bukan had pinjaman: setiap pemberi pinjaman menetapkan hadnya sendiri.`,
 	ccris:
 		"Pemberi pinjaman biasanya mengiranya berdasarkan pinjaman dalam laporan CCRIS anda.",
 	workingTitle: WORKING_TITLE,
 	working: (loans, takeHome) =>
 		`Pinjaman dan kredit sebulan (${formatRinggit(loans)}) dibahagi dengan gaji bersih (${formatRinggit(takeHome)}). Gaji bersih ialah gaji selepas KWSP, PERKESO, SIP dan PCB, kerana BNM dan PIDM menggunakan pendapatan bersih. Bayaran bulanan lain tidak dikira.`,
-	sources: `Sumber: ${FSR}, rencana "${FSR_2024_H1.box}", ${checked(FSR_2024_H1.checkedOn)}. ${PIDM_DSR.publisher}, "${PIDM_DSR.title.ms}" (dalam bahasa Inggeris), ${checked(PIDM_DSR.checkedOn)}.`,
+	sources: {
+		fsr: `${FSR}, rencana "${FSR_2024_H1.box}"`,
+		pidm: `"${PIDM_DSR.title.ms}" (dalam bahasa Inggeris)`,
+	},
 	none: "Tambah pinjaman atau kad untuk melihat DSR anda.",
 };
 
 export const NDI: Words<typeof en.NDI> = {
 	title: "Pendapatan boleh guna bersih (NDI)",
-	amount: (ndi) => formatRinggit(ndi),
 	figure: (ndi) =>
 		`${formatRinggit(ndi)} sebulan berbaki selepas pinjaman dan kredit.`,
+	// Draft, awaiting Atif's approval (PM220-1).
+	over: (over) =>
+		`Pinjaman dan kredit anda ${formatRinggit(over)} sebulan lebih daripada gaji bersih.`,
 	signal: {
 		clear: "Di luar kumpulan yang ditandakan oleh analisis BNM",
 		concern: `Di bawah ${LOW} dengan DSR melebihi ${HIGH}, gandingan yang ditandakan oleh analisis BNM`,
@@ -226,5 +219,5 @@ export const NDI: Words<typeof en.NDI> = {
 	belanjawanku: `BNM juga menyatakan bahawa ${LOW} jauh lebih rendah daripada perbelanjaan yang digariskan oleh Belanjawanku KWSP (${belanjawanku.year}) bagi seorang bujang di bandar besar: ${wholeRinggit(belanjawanku.low)} hingga ${wholeRinggit(belanjawanku.high)} sebulan.`,
 	lenders:
 		"Pemberi pinjaman menetapkan NDI minimum masing-\u2060masing. Itu amalan mereka, bukan penanda aras.",
-	source: `Sumber: ${FSR}, ${checked(FSR_2024_H1.checkedOn)}.`,
+	source: FSR,
 };

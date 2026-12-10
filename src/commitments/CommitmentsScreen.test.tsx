@@ -928,8 +928,22 @@ describe("Commitments: DSR and NDI (#220)", () => {
 		card(name).querySelector(`[data-figure="${figure}"]`);
 	const DSR_WORKING =
 		"Take-home is your pay after EPF, SOCSO, EIS and PCB, as BNM and PIDM both use net income. Other monthly payments aren't counted.";
+	// Each source note as Salary's and Your map's read (PM220-2): `read` spaces out the link.
 	const SOURCES =
-		'Sources: BNM, Financial Stability Review, first half 2024, box "Looking Beyond DSR", checked 10 December 2026. PIDM, "What is debt service ratio?", checked 10 December 2026.';
+		'Source: BNM, Financial Stability Review, first half 2024, box "Looking Beyond DSR" (opens in a new tab) . Checked 10 December 2026. Source: PIDM, "What is debt service ratio?" (opens in a new tab) . Checked 10 December 2026.';
+	const FSR_BOX =
+		"https://www.bnm.gov.my/documents/20124/15829666/fsr24h1_en_box1.pdf";
+	const PIDM_PAGE =
+		"https://www.pidm.gov.my/finlit/manage-your-financial-commitments/what-is-debt-service-ratio";
+	/** A card's links: each source, opening in a new tab. */
+	const links = (region: HTMLElement) =>
+		within(region)
+			.queryAllByRole("link")
+			.map((link) => [
+				norm(link.textContent ?? ""),
+				link.getAttribute("href"),
+				link.getAttribute("target"),
+			]);
 
 	it("show the worked example: DSR below BNM's 60% line, NDI outside the group BNM's analysis flags", async () => {
 		savedSalary();
@@ -963,6 +977,18 @@ describe("Commitments: DSR and NDI (#220)", () => {
 			}),
 		).toBeInTheDocument();
 		expect(within(dsr).queryByText(/stress tests/)).toBeNull();
+		expect(links(dsr)).toEqual([
+			[
+				'BNM, Financial Stability Review, first half 2024, box "Looking Beyond DSR" (opens in a new tab)',
+				FSR_BOX,
+				"_blank",
+			],
+			[
+				'PIDM, "What is debt service ratio?" (opens in a new tab)',
+				PIDM_PAGE,
+				"_blank",
+			],
+		]);
 
 		const ndi = card(NDI);
 		expect(
@@ -978,19 +1004,26 @@ describe("Commitments: DSR and NDI (#220)", () => {
 				"Take-home (RM 4,268.20) minus loans and credit a month (RM 1,154.83). It's Bank Negara Malaysia's measure, so other monthly payments such as rent aren't taken off. That's what \"Left after commitments\" does.",
 				"BNM also notes that RM 1,000 is well below what EPF's Belanjawanku (2023) guides a single person in a major city to spend: RM 1,840 to RM 2,440 a month.",
 				"Lenders set their own minimum NDI. That's their practice, not a benchmark.",
-				"Source: BNM, Financial Stability Review, first half 2024, checked 10 December 2026.",
+				"Source: BNM, Financial Stability Review, first half 2024 (opens in a new tab) . Checked 10 December 2026.",
 			].join(" "),
 		);
+		expect(links(ndi)).toEqual([
+			[
+				"BNM, Financial Stability Review, first half 2024 (opens in a new tab)",
+				FSR_BOX,
+				"_blank",
+			],
+		]);
 		expect(
 			within(ndi).queryByText(/more likely to fall into arrears/),
 		).toBeNull();
-		// After the hero, DSR then NDI.
-		expect(
-			hero().compareDocumentPosition(dsr) & Node.DOCUMENT_POSITION_FOLLOWING,
-		).toBeTruthy();
-		expect(
-			dsr.compareDocumentPosition(ndi) & Node.DOCUMENT_POSITION_FOLLOWING,
-		).toBeTruthy();
+		// In the order a phone shows them, so it reads as it shows (PM220-3, CR220-3): the hero, the
+		// lists, then DSR and NDI, whose source links come after Add in the tab order.
+		const follows = (a: Element, b: Element) =>
+			Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+		expect(follows(hero(), list(LOANS))).toBe(true);
+		expect(follows(addButton(), dsr)).toBe(true);
+		expect(follows(dsr, ndi)).toBe(true);
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
@@ -1019,8 +1052,12 @@ describe("Commitments: DSR and NDI (#220)", () => {
 		).toBeInTheDocument();
 		const ndi = card(NDI);
 		expect(figureIn(NDI, "ndi")).toHaveAttribute("data-sen", "-1090");
+		expect(norm(figureIn(NDI, "ndi")?.textContent ?? "")).toBe("-RM 10.90");
+		// Below zero, by how much loans and credit are more than take-home, as the hero says it
+		// (PM220-1, draft): never "-RM 10.90 a month left".
+		expect(within(ndi).queryByText(/a month left after/)).toBeNull();
 		expect(read(ndi)).toContain(
-			"-RM 10.90 a month left after loans and credit. Under RM 1,000 with a DSR above 60%, the pair BNM's analysis flags In BNM's analysis, loans held by borrowers with both were more likely to fall into arrears or need repayment help within 12 months.",
+			"Your loans and credit are RM 10.90 a month more than your take-home. Under RM 1,000 with a DSR above 60%, the pair BNM's analysis flags In BNM's analysis, loans held by borrowers with both were more likely to fall into arrears or need repayment help within 12 months.",
 		);
 		expect(await axe(container)).toHaveNoViolations();
 	});

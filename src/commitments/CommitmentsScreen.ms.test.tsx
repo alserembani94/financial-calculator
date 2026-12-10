@@ -14,6 +14,7 @@ import { salaryStorageKey } from "#/salary/storage";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { pairs } from "#/site/test/wording-walk";
 import * as siteMs from "#/site/wording.ms";
+import { FSR_2024_H1, PIDM_DSR } from "./sources";
 import { clearCommitments, commitmentsStorageKey } from "./storage";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -50,12 +51,20 @@ async function visit(path = "/ms/commitments") {
 	return view;
 }
 
+/**
+ * PIDM's English title, which its Malay source note quotes as it is and says so: PIDM has no Malay
+ * page (malay-wording.test's ENGLISH_TITLES_IN_MALAY).
+ */
+const QUOTED_IN_ENGLISH = new Set(["commitments.DSR.sources.pidm"]);
+
 /** Every English string of two words or more that differs from its Malay one. */
 const ENGLISH = pairs.flatMap(([, en, ms]) =>
 	[...en]
 		.filter(
 			([path, words]) =>
-				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
+				ms.get(path) !== words &&
+				!QUOTED_IN_ENGLISH.has(path) &&
+				/\p{L}+\s+\p{L}+/u.test(words),
 		)
 		.map(([, words]) => norm(words)),
 );
@@ -451,7 +460,9 @@ describe("Commitments in Malay: DSR and NDI (#220)", () => {
 				"Pemberi pinjaman biasanya mengiranya berdasarkan pinjaman dalam laporan CCRIS anda.",
 				"Cara ia dikira",
 				"Pinjaman dan kredit sebulan (RM 1,154.83) dibahagi dengan gaji bersih (RM 4,268.20). Gaji bersih ialah gaji selepas KWSP, PERKESO, SIP dan PCB, kerana BNM dan PIDM menggunakan pendapatan bersih. Bayaran bulanan lain tidak dikira.",
-				'Sumber: BNM, Tinjauan Kestabilan Kewangan, separuh pertama 2024, rencana "Looking Beyond DSR", disemak 10 Disember 2026. PIDM, "What is debt service ratio?" (dalam bahasa Inggeris), disemak 10 Disember 2026.',
+				// Each source as Salary's and Your map's (PM220-2): `read` spaces out the link.
+				'Sumber: BNM, Tinjauan Kestabilan Kewangan, separuh pertama 2024, rencana "Looking Beyond DSR" (dibuka dalam tab baharu) . Disemak 10 Disember 2026.',
+				'Sumber: PIDM, "What is debt service ratio?" (dalam bahasa Inggeris) (dibuka dalam tab baharu) . Disemak 10 Disember 2026.',
 			].join(" "),
 		);
 		expect(
@@ -469,9 +480,22 @@ describe("Commitments in Malay: DSR and NDI (#220)", () => {
 				'Gaji bersih (RM 4,268.20) tolak pinjaman dan kredit sebulan (RM 1,154.83). Ini ukuran Bank Negara Malaysia, jadi bayaran bulanan lain seperti sewa tidak ditolak. Itu dikira dalam "Baki selepas komitmen".',
 				"BNM juga menyatakan bahawa RM 1,000 jauh lebih rendah daripada perbelanjaan yang digariskan oleh Belanjawanku KWSP (2023) bagi seorang bujang di bandar besar: RM 1,840 hingga RM 2,440 sebulan.",
 				"Pemberi pinjaman menetapkan NDI minimum masing-⁠masing. Itu amalan mereka, bukan penanda aras.",
-				"Sumber: BNM, Tinjauan Kestabilan Kewangan, separuh pertama 2024, disemak 10 Disember 2026.",
+				"Sumber: BNM, Tinjauan Kestabilan Kewangan, separuh pertama 2024 (dibuka dalam tab baharu) . Disemak 10 Disember 2026.",
 			].join(" "),
 		);
+		// Each links to its source, in a new tab: BNM's box and PIDM's page, which have no Malay text.
+		expect(
+			[card(DSR), card(NDI)]
+				.flatMap((region) => within(region).getAllByRole("link"))
+				.map((link) => [
+					link.getAttribute("href"),
+					link.getAttribute("target"),
+				]),
+		).toEqual([
+			[FSR_2024_H1.href.ms, "_blank"],
+			[PIDM_DSR.href.ms, "_blank"],
+			[FSR_2024_H1.href.ms, "_blank"],
+		]);
 		expect(englishIn(read(container))).toEqual([]);
 		expect(await axe(container)).toHaveNoViolations();
 	});
@@ -486,8 +510,10 @@ describe("Commitments in Malay: DSR and NDI (#220)", () => {
 		expect(read(card(DSR))).toContain(
 			"Melebihi garis DSR tinggi 60% BNM 100.73% BNM 60% PIDM 30% hingga 40% Ujian tekanan BNM mendapati peminjam dengan DSR melebihi 60% sehingga 5.5 kali lebih berkemungkinan gagal membayar dalam kemelesetan yang teruk.",
 		);
+		// Below zero, by how much, as the hero says it (PM220-1, draft): never "-RM 10.90 … berbaki".
+		expect(read(card(NDI))).not.toContain("berbaki");
 		expect(read(card(NDI))).toContain(
-			"-RM 10.90 sebulan berbaki selepas pinjaman dan kredit. Di bawah RM 1,000 dengan DSR melebihi 60%, gandingan yang ditandakan oleh analisis BNM Dalam analisis BNM, pinjaman milik peminjam yang mempunyai kedua-⁠duanya lebih berkemungkinan tertunggak atau memerlukan bantuan bayaran balik dalam tempoh 12 bulan.",
+			"Pinjaman dan kredit anda RM 10.90 sebulan lebih daripada gaji bersih. Di bawah RM 1,000 dengan DSR melebihi 60%, gandingan yang ditandakan oleh analisis BNM Dalam analisis BNM, pinjaman milik peminjam yang mempunyai kedua-⁠duanya lebih berkemungkinan tertunggak atau memerlukan bantuan bayaran balik dalam tempoh 12 bulan.",
 		);
 		expect(englishIn(read(container))).toEqual([]);
 		expect(await axe(container)).toHaveNoViolations();

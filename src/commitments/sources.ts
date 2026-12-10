@@ -42,9 +42,14 @@ export const FSR_2024_H1 = {
 	/** The box the figures are in, by the short name the copy gives it; BNM has it in English only. */
 	box: "Looking Beyond DSR",
 	checkedOn: "2026-12-10",
+	/**
+	 * The box itself, where every figure is (source check rows 1, 2, 3 and 16), in both languages:
+	 * it has no Malay version (CR220-8). The issue's Malay page, bnm.gov.my/bm/publications/fsr2024h1,
+	 * is only where its Malay title comes from (row 18).
+	 */
 	href: {
 		en: "https://www.bnm.gov.my/documents/20124/15829666/fsr24h1_en_box1.pdf",
-		ms: "https://www.bnm.gov.my/bm/publications/fsr2024h1",
+		ms: "https://www.bnm.gov.my/documents/20124/15829666/fsr24h1_en_box1.pdf",
 	},
 } as const satisfies CommitmentsSource & { issue: Titled; box: string };
 

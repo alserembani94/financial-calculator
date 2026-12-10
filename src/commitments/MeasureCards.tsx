@@ -7,12 +7,20 @@ import { type ReactNode, useId } from "react";
 import {
 	BenchmarkScale,
 	Card,
+	formatRinggit,
 	MeasureCard,
 	type SignalTone,
+	SourceNote,
 } from "#/design-system";
-import { useWords } from "#/site/page-language";
+import { useLang, useWords } from "#/site/page-language";
+import { SITE_WORDS } from "#/site/words";
 import type { DsrSide, Measures, NdiSide } from "./index";
-import { BENCHMARKS } from "./sources";
+import {
+	BENCHMARKS,
+	type CommitmentsSource,
+	FSR_2024_H1,
+	PIDM_DSR,
+} from "./sources";
 import { COMMITMENTS_WORDS } from "./words";
 
 /** The signal's tone on each side: BNM marks above 60% for care (CONTEXT.md, "Concern side"). */
@@ -40,6 +48,33 @@ interface CardProps {
 	measures: Measures;
 	/** The card title's level, to fit the page outline. @default 2 */
 	headingLevel?: 2 | 3;
+}
+
+/**
+ * A benchmark's source, as Salary and Your map show theirs (PM220-2): its publisher and title,
+ * linked to it in the page's language, opening in a new tab, and the day it was last checked.
+ */
+function Source({
+	source,
+	title,
+}: {
+	source: CommitmentsSource;
+	/** Its title as the page's wording gives it. */
+	title: string;
+}) {
+	const { CONTROLS } = useWords(SITE_WORDS);
+	const lang = useLang();
+	return (
+		<SourceNote
+			publisher={source.publisher}
+			title={title}
+			checkedOn={source.checkedOn}
+			href={source.href[lang]}
+			sourceLabel={CONTROLS.source}
+			checkedLabel={CONTROLS.checked}
+			newTabLabel={CONTROLS.newTab}
+		/>
+	);
 }
 
 /** A card's working: "How this is worked out", as a heading one level under the card's. */
@@ -118,7 +153,10 @@ export function DsrCard({ measures, headingLevel = 2 }: CardProps) {
 					/>
 				}
 				source={
-					<p className="text-small text-content-secondary">{DSR.sources}</p>
+					<div className="flex flex-col gap-1">
+						<Source source={FSR_2024_H1} title={DSR.sources.fsr} />
+						<Source source={PIDM_DSR} title={DSR.sources.pidm} />
+					</div>
 				}
 			>
 				{side === "above" ? (
@@ -138,7 +176,9 @@ export function DsrCard({ measures, headingLevel = 2 }: CardProps) {
  * The net disposable income card (copy §9): NDI, its signal (the concern side only when it's under
  * RM 1,000 with a DSR above 60%, a neutral line when only the first holds, the clear side
  * otherwise), how it's worked out with BNM's Belanjawanku remark and the lender-practice line, and
- * the source. With no loans and credit there's no NDI to show: the DSR card asks for one.
+ * the source. Below zero, the line under the figure says by how much loans and credit are more than
+ * take-home, as the hero does (PM220-1). With no loans and credit there's no NDI to show: the DSR
+ * card asks for one.
  */
 export function NdiCard({ measures, headingLevel = 2 }: CardProps) {
 	const { NDI } = useWords(COMMITMENTS_WORDS);
@@ -151,13 +191,11 @@ export function NdiCard({ measures, headingLevel = 2 }: CardProps) {
 				title={NDI.title}
 				headingLevel={headingLevel}
 				className={FIT}
-				value={NDI.amount(sen)}
+				value={formatRinggit(sen)}
 				valueData={{ "data-figure": "ndi", "data-sen": sen }}
-				context={NDI.figure(sen)}
+				context={sen < 0 ? NDI.over(-sen) : NDI.figure(sen)}
 				signal={{ tone: NDI_TONE[side], label: NDI.signal[side] }}
-				source={
-					<p className="text-small text-content-secondary">{NDI.source}</p>
-				}
+				source={<Source source={FSR_2024_H1} title={NDI.source} />}
 			>
 				{side === "concern" ? (
 					<p className="text-small text-content-primary">{NDI.concern}</p>

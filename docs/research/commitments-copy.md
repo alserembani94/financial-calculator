@@ -244,6 +244,7 @@ Approved 2026-12-10, and checked against BNM's pages on 2026-12-10 (source check
 |---|---|---|
 | Title | Net disposable income (NDI) | Pendapatan boleh guna bersih (NDI) |
 | Figure line | {ndi} a month left after loans and credit. | {ndi} sebulan berbaki selepas pinjaman dan kredit. |
+| Figure line, loans and credit above take-home (draft, PM220-1) | Your loans and credit are {over} a month more than your take-home. | Pinjaman dan kredit anda {over} sebulan lebih daripada gaji bersih. |
 | Signal, clear | Outside the group BNM's analysis flags | Di luar kumpulan yang ditandakan oleh analisis BNM |
 | Signal, concern | Under RM 1,000 with a DSR above 60%, the pair BNM's analysis flags | Di bawah RM 1,000 dengan DSR melebihi 60%, gandingan yang ditandakan oleh analisis BNM |
 | What BNM means (concern) | In BNM's analysis, loans held by borrowers with both were more likely to fall into arrears or need repayment help within 12 months. | Dalam analisis BNM, pinjaman milik peminjam yang mempunyai kedua-duanya lebih berkemungkinan tertunggak atau memerlukan bantuan bayaran balik dalam tempoh 12 bulan. |

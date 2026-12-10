@@ -492,8 +492,9 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 	test(`${path}: from laptop width, a taller results column leaves the lists right under the page's top`, async ({
 		page,
 	}) => {
-		// The results column made taller than the top and the lists together, as #220's cards will
-		// make it: the extra height goes to the lists' row, not the top's (CR219-1).
+		// The hero made taller than the top and the lists together: the extra height goes to the
+		// rows under the top's, not the top's (CR219-1). Since PM220-3 the hero is its own box
+		// (`main > div` 1), the lists the next, and DSR and NDI after them.
 		await page.setViewportSize({ width: 1160, height: 900 });
 		await seedSalary(page);
 		await page.goto(path);
@@ -689,6 +690,16 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 			expect(dsr.y).toBeGreaterThan(lists.y + lists.height);
 			expect(ndi.y).toBeGreaterThan(dsr.y + dsr.height);
 			expect(await sideways(page)).toBe(0);
+			// The page's order is the order it shows (PM220-3): a screen reader meets the lists before
+			// the cards, and Tab goes from Add to DSR's first source link, not back up the page.
+			await page.locator("#commitment-add").focus();
+			await page.keyboard.press("Tab");
+			await expect(
+				page
+					.getByRole("region", { name: MEASURES[path].dsr })
+					.getByRole("link")
+					.first(),
+			).toBeFocused();
 		}
 		for (const width of [1160, 1440]) {
 			await page.setViewportSize({ width, height: 900 });
@@ -724,6 +735,34 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 				gap + 0.5,
 			);
 			expect(await sideways(page), `${width}`).toBe(0);
+		}
+	});
+
+for (const path of ["/commitments", "/ms/commitments"] as const)
+	test(`${path}: from laptop width, with no salary, the lists stay right under the page's top`, async ({
+		page,
+	}) => {
+		// The card asking for a salary, the results column's shortest box, alone in its two rows: the
+		// lists still start one row gap under the top, not under an empty row (PM220-3's layout).
+		await seedLines(page, SOME);
+		for (const width of [1160, 1440]) {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(path);
+			await page.locator('[data-figure="loans-total"]').waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const top = await page.locator("main > div").first().boundingBox();
+			const loans = await page
+				.locator("section", {
+					has: page.locator('[data-figure="loans-total"]'),
+				})
+				.boundingBox();
+			const gap = await page
+				.locator("main")
+				.evaluate((main) => Number.parseFloat(getComputedStyle(main).rowGap));
+			if (!top || !loans) throw new Error("not on the page");
+			expect(loans.y - (top.y + top.height), `${width}`).toBeLessThanOrEqual(
+				gap + 0.5,
+			);
 		}
 	});
 
