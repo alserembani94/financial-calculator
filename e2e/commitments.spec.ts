@@ -636,3 +636,138 @@ for (const width of [314, 320, 375])
 		}
 		expect(wide).toEqual([]);
 	});
+
+// #220: the DSR and NDI cards.
+const MEASURES = {
+	"/commitments": {
+		dsr: "Debt service ratio (DSR)",
+		ndi: "Net disposable income (NDI)",
+	},
+	"/ms/commitments": {
+		dsr: "Nisbah khidmat hutang (DSR)",
+		ndi: "Pendapatan boleh guna bersih (NDI)",
+	},
+} as const;
+
+for (const path of ["/commitments", "/ms/commitments"] as const)
+	test(`${path}: DSR and NDI come after the lists on a phone, and under the hero from laptop width`, async ({
+		page,
+	}) => {
+		await seedSalary(page);
+		await seedLines(page, SOME);
+		const box = async (name: string) => {
+			const found = await page.getByRole("region", { name }).boundingBox();
+			if (!found) throw new Error(`${name} isn't on the page`);
+			return found;
+		};
+		const listsBox = async () => {
+			const found = await page
+				.locator("section", {
+					has: page.locator('[data-figure="payments-total"]'),
+				})
+				.boundingBox();
+			if (!found) throw new Error("no lists");
+			return found;
+		};
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(path);
+		// RM 706.70 and RM 150.00 of RM 4,268.20: 20.07%, and NDI RM 3,411.50. Wait for the figures.
+		await expect(page.locator('[data-figure="dsr"]')).toHaveAttribute(
+			"data-basis-points",
+			"2007",
+		);
+		await expect(page.locator('[data-figure="ndi"]')).toHaveAttribute(
+			"data-sen",
+			"341150",
+		);
+		{
+			const hero = await box(HERO[path]);
+			const lists = await listsBox();
+			const dsr = await box(MEASURES[path].dsr);
+			const ndi = await box(MEASURES[path].ndi);
+			expect(hero.y).toBeLessThan(lists.y);
+			expect(dsr.y).toBeGreaterThan(lists.y + lists.height);
+			expect(ndi.y).toBeGreaterThan(dsr.y + dsr.height);
+			expect(await sideways(page)).toBe(0);
+		}
+		for (const width of [1160, 1440]) {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(path);
+			await page.locator('[data-figure="dsr"]').waitFor();
+			const hero = await box(HERO[path]);
+			const lists = await listsBox();
+			const dsr = await box(MEASURES[path].dsr);
+			const ndi = await box(MEASURES[path].ndi);
+			const gap = await page
+				.locator("main")
+				.evaluate((main) => Number.parseFloat(getComputedStyle(main).rowGap));
+			// In the results column, right under the hero, then NDI.
+			expect(dsr.x, `${width}`).toBeGreaterThan(lists.x + lists.width);
+			expect(Math.abs(dsr.x - hero.x), `${width}`).toBeLessThan(0.5);
+			expect(dsr.y - (hero.y + hero.height), `${width}`).toBeLessThanOrEqual(
+				gap + 0.5,
+			);
+			expect(ndi.y, `${width}`).toBeGreaterThan(dsr.y + dsr.height);
+			// The cards make the results column taller than the lists: the lists stay under the top.
+			const h1 = await page.getByRole("heading", { level: 1 }).boundingBox();
+			const top = await page.locator("main > div").first().boundingBox();
+			const loans = await page
+				.locator("section", {
+					has: page.locator('[data-figure="loans-total"]'),
+				})
+				.boundingBox();
+			if (!h1 || !top || !loans) throw new Error("not on the page");
+			expect(ndi.y + ndi.height, `${width}`).toBeGreaterThan(
+				lists.y + lists.height,
+			);
+			expect(loans.y - (top.y + top.height), `${width}`).toBeLessThanOrEqual(
+				gap + 0.5,
+			);
+			expect(await sideways(page), `${width}`).toBe(0);
+		}
+	});
+
+for (const width of [314, 320, 375])
+	test(`no sideways scroll at ${width}px with 200% text: the DSR scale's labels stay in its card, in both languages`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedSalary(page);
+		const wide: string[] = [];
+		// DSR above 100%, at the scale's right end; then a small one, near its left end.
+		for (const lines of [FULL, [line(1, "personal", 1_000)]])
+			for (const path of ["/commitments", "/ms/commitments"] as const) {
+				await page.goto(path);
+				await page.evaluate(
+					([key, value]) => localStorage.setItem(key, value),
+					[KEY, JSON.stringify({ lines })],
+				);
+				await page.reload();
+				await page.locator('[data-figure="dsr"]').waitFor();
+				await page.evaluate(() => document.fonts.ready);
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${path} by ${by}px`);
+				const card = page.getByRole("region", { name: MEASURES[path].dsr });
+				const out = await card.evaluate((section) => {
+					const edge = section.getBoundingClientRect();
+					return [...section.querySelectorAll("[role=img] span, [role=img] p")]
+						.map((e) => e.getBoundingClientRect())
+						.filter(
+							(r) => r.left < edge.left - 0.5 || r.right > edge.right + 0.5,
+						)
+						.map(
+							(r) => `${r.left}-${r.right} outside ${edge.left}-${edge.right}`,
+						);
+				});
+				for (const each of out) wide.push(`${path}: ${each}`);
+				for (const name of [MEASURES[path].dsr, MEASURES[path].ndi]) {
+					const region = page.getByRole("region", { name });
+					const inner = await region.evaluate(
+						(e) => e.scrollWidth - e.clientWidth,
+					);
+					if (inner > 0) wide.push(`${path} ${name} scrolls by ${inner}px`);
+				}
+			}
+		expect(wide).toEqual([]);
+	});

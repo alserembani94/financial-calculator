@@ -27,6 +27,12 @@ const NDI_TONE: Record<NdiSide, SignalTone> = {
 	clear: "clear",
 };
 
+/**
+ * A figure wider than the card (millions, at 200% text on a phone) breaks inside itself, as the
+ * hero's and the lists' do, rather than run past the card.
+ */
+const FIT = "wrap-anywhere";
+
 /** The scale runs from 0% to 100%: a DSR above it sits at the end, and its text gives the figure. */
 const SCALE_MAX = 10_000;
 
@@ -89,6 +95,7 @@ export function DsrCard({ measures, headingLevel = 2 }: CardProps) {
 			<MeasureCard
 				title={DSR.title}
 				headingLevel={headingLevel}
+				className={FIT}
 				value={DSR.percent(basisPoints)}
 				valueData={{ "data-figure": "dsr", "data-basis-points": basisPoints }}
 				context={DSR.figure(basisPoints)}
@@ -143,6 +150,7 @@ export function NdiCard({ measures, headingLevel = 2 }: CardProps) {
 			<MeasureCard
 				title={NDI.title}
 				headingLevel={headingLevel}
+				className={FIT}
 				value={NDI.amount(sen)}
 				valueData={{ "data-figure": "ndi", "data-sen": sen }}
 				context={NDI.figure(sen)}
