@@ -1,5 +1,10 @@
 # Cloudflare redirects before serving assets, so these answer before the not-found
 # handling (#29, #31, ADR-0006).
+# Prefilled links (#186, spec #181): the addresses llms.txt gives assistants. Each goes to its
+# page, and the browser keeps the link after the # (it never reaches the host). One line per
+# page, so any other /go/ address is a 404. _headers stops anything keeping these answers.
+/go/salary /salary 302
+/go/map /map 302
 # English only: start (launch-switch.ts)
 # / goes to /salary while the site is English only. A 302, not a 301: a build with the
 # Malay pages leaves these lines out and writes a page at / instead, whose script sends
@@ -11,4 +16,7 @@
 # A build without the Malay pages leaves these lines out.
 /ms /ms/salary 302
 /ms/ /ms/salary 302
+# The Malay pages' prefilled links (#186).
+/go/ms/salary /ms/salary 302
+/go/ms/map /ms/map 302
 # Malay pages: end

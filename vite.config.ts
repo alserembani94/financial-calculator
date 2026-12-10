@@ -78,7 +78,8 @@ const config = defineConfig(({ command, isPreview }) => {
 			devTitle(),
 			previewNotFound(),
 			// /rules.json, its schema and /llms.txt (spec #27 §7).
-			answerFiles(),
+			// With the Malay pages, llms.txt gives the Malay prefilled links too (#186).
+			answerFiles(malay),
 			// No research data file that isn't law in any script the browser gets.
 			lawOnlyBundle(),
 		],

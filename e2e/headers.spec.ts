@@ -114,7 +114,14 @@ test.describe("dist/", () => {
 			.split("\n")
 			.filter((line) => line.trim() && !line.trim().startsWith("#"))
 			.map((line) => line.trim().split(/\s+/)[1]);
-		expect(targets).toEqual(["/ms/salary", "/ms/salary"]);
+		expect(targets).toEqual([
+			"/salary",
+			"/map",
+			"/ms/salary",
+			"/ms/salary",
+			"/ms/salary",
+			"/ms/map",
+		]);
 		// A path on this origin: never // or a scheme, which would send people elsewhere.
 		for (const target of targets) expect(target).toMatch(/^\/(?!\/)/);
 	});
@@ -473,13 +480,13 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		}
 	});
 
-	test("/robots.txt allows every crawler everything and names the sitemap at ORIGIN (#32)", async () => {
+	test("/robots.txt allows every crawler everything but /go/ and names the sitemap at ORIGIN (#32, #186)", async () => {
 		for (const headers of [navigate, {}]) {
 			const res = await get("/robots.txt", headers);
 			expect(res.status).toBe(200);
 			expect(res.headers.get("content-type")).toMatch(/^text\/plain/);
 			expect(await res.text()).toBe(
-				`User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`,
+				`User-agent: *\nAllow: /\nDisallow: /go/\n\nSitemap: ${ORIGIN}/sitemap.xml\n`,
 			);
 		}
 	});
@@ -876,6 +883,75 @@ test.describe("served by the Worker (wrangler dev)", () => {
 				expect(res.headers.get("location"), path).toBe("/ms/salary");
 				expect(security(res), path).toEqual(EXPECTED);
 			}
+	});
+
+	// The prefilled links' addresses (#186): the browser keeps the link after the # through the
+	// redirect, and a query before it stays too.
+	test("/go/salary, /go/map, /go/ms/salary and /go/ms/map answer 302 to their page, never kept", async () => {
+		for (const [path, to] of [
+			["/go/salary", "/salary"],
+			["/go/map", "/map"],
+			["/go/ms/salary", "/ms/salary"],
+			["/go/ms/map", "/ms/map"],
+			["/go/map?utm_source=chatgpt.com", "/map?utm_source=chatgpt.com"],
+		])
+			for (const headers of [navigate, {}]) {
+				const res = await get(path, headers);
+				expect(res.status, path).toBe(302);
+				expect(res.headers.get("location"), path).toBe(to);
+				expect(res.headers.get("cache-control"), path).toBe("no-store");
+				expect(security(res), path).toEqual(EXPECTED);
+			}
+	});
+
+	test("any other /go/ address goes nowhere off this site", async () => {
+		for (const path of [
+			"/go/MAP",
+			"/go/map/",
+			"/go/",
+			"/go/salary/x",
+			"/go/about",
+		])
+			for (const headers of [navigate, {}]) {
+				const res = await get(path, headers);
+				expect(res.status, path).toBe(404);
+				expect(res.headers.get("cache-control"), path).toBe("no-store");
+			}
+		// The host folds a double slash, plain or encoded, to an address on this site, a 404.
+		for (const path of [
+			"/go//example.com",
+			"/go/%2F%2Fexample.com",
+			"/go/%5Cexample.com",
+		])
+			for (const headers of [navigate, {}]) {
+				const res = await get(path, headers);
+				const location = res.headers.get("location");
+				if (location === null) {
+					expect(res.status, path).toBe(404);
+					continue;
+				}
+				// Never `//` or `/\`, which a browser reads as another host.
+				expect(location, path).toMatch(/^\/(?![/\\])/);
+				expect((await get(location, headers)).status, path).toBe(404);
+			}
+	});
+
+	test("a /go/ link opens its page with the link's values, a query before the # included", async ({
+		page,
+	}) => {
+		await page.goto(
+			`${base}/go/salary?utm_source=chatgpt.com#gross=5000&age=30&status=single`,
+		);
+		await expect(
+			page.getByRole("region", { name: "These details came from a link" }),
+		).toBeVisible();
+		await expect(page).toHaveURL(`${base}/salary?utm_source=chatgpt.com`);
+		await expect(page.getByText("RM 4,268.20").first()).toBeVisible();
+		await page.goto(`${base}/go/ms/map#gross=5000&age=30&epf=45000`);
+		await expect(
+			page.getByRole("region", { name: "Butiran ini daripada pautan" }),
+		).toBeVisible();
+		await expect(page).toHaveURL(`${base}/ms/map`);
 	});
 
 	test("/ms/<slug> answers 200 with its Malay shell, always checked, for every page", async () => {
