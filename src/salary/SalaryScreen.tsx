@@ -10,6 +10,9 @@ import {
 	Wordmark,
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
+import { UnsavedBand } from "#/prefill/UnsavedBand";
+import type { Arrival } from "#/prefill/unsaved";
+import { useLinkArrival } from "#/prefill/useLinkArrival";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
@@ -73,9 +76,16 @@ function watchFits(card: HTMLElement, onChange: (fits: boolean) => void) {
 
 /**
  * The Salary section (spec #13): the Details, then the breakdown worked out from them, saved on
- * this device. No Calculate button: it follows the fields.
+ * this device. No Calculate button: it follows the fields. Opened from a prefilled link, it shows
+ * the link's details as unsaved details, with the band (#185).
  */
 export function SalaryScreen() {
+	// A prefilled link read in this tab starts the page over, with what it brought.
+	const { arrival, count } = useLinkArrival();
+	return <SalaryPage key={count} arrival={arrival} />;
+}
+
+function SalaryPage({ arrival }: { arrival: Arrival }) {
 	const { DETAILS, EMPTY, outOfDate, SCREEN, summary } = useWords(SALARY_WORDS);
 	const href = usePageHref();
 	const s = useSalary();
@@ -199,6 +209,19 @@ export function SalaryScreen() {
 					) : null,
 				}}
 			/>
+			<UnsavedBand
+				unsaved={s.unsaved}
+				arrival={arrival}
+				replacing={s.hasSaved}
+				blocked={s.blocked}
+				showingSaved={s.result !== null}
+				cleared={cleared}
+				onSalary
+				// The card as on a return visit when the Details now shown are whole, open otherwise
+				// (PM185-1).
+				onSave={() => setOpen(!s.saveLinkDetails())}
+				onDiscard={() => setOpen(!s.discardLinkDetails())}
+			/>
 
 			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:max-w-6xl lg:flex-row lg:items-start lg:gap-8">
 				<VisuallyHidden>
@@ -277,6 +300,7 @@ export function SalaryScreen() {
 						}
 						// With storage blocked, a return visit is this tab's copy: nothing was saved.
 						returnVisit={s.returnVisit && !s.touched && !s.blocked}
+						fromLink={s.unsaved !== null}
 						ageNote={
 							ageNoteOpen && s.staleSince
 								? {
@@ -291,7 +315,8 @@ export function SalaryScreen() {
 						}
 						privacy={{
 							blocked: s.blocked,
-							canClear: s.hasSaved && !s.blocked,
+							// Not while unsaved details show: they'd stay after "Cleared from this device".
+							canClear: s.hasSaved && !s.blocked && s.unsaved === null,
 							onClear: () => {
 								s.clearAll();
 								salaryTiming.reset();

@@ -63,7 +63,7 @@ Afterwards, **Settings → Domains & Routes** should show only finance.alseremba
 - **HTTP Strict Transport Security (HSTS)** (SSL/TLS → Edge Certificates): leave it off. `_headers` sends the header; turning it on here too would send it twice.
 - **Web Analytics:** leave it off. It injects a script, which the policy blocks and ADR-0002 forbids.
 - Leave off Rocket Loader, Zaraz, Bot Management's JavaScript detections and any Transform Rule that touches these headers.
-- **`robots.txt`:** the build writes the site's own: `User-agent: *`, `Allow: /` and the sitemap's address. Cloudflare can add its own lines above these. It does so only when **Enable Bot Preference Sync** is on and at least one of the Search, Agent or Training policies blocks or disallows. The settings are under **Security → Settings**: filter by **Bot traffic**, then open **AI Crawler and Agent access policies**. Cloudflare's settings index still links to it under its old name, **Instruct AI bot traffic with robots.txt**. Cloudflare's added lines are its rules for AI crawlers and its Content Signals Policy. With every policy set to allow, the live file is the repo's lines only. Setting Training to **Disallow** also blocks AI-training crawlers at Cloudflare's edge, not only in `robots.txt`; mixed-use crawlers are left out of that block. Which policies to set is chosen there, not in the repo; #35 sets and checks them. Source: [Cloudflare, robots.txt setting](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/), last updated 2 November 2026.
+- **`robots.txt`:** the build writes the site's own: `User-agent: *`, `Allow: /`, `Disallow: /go/` (the prefilled links' redirects, #186) and the sitemap's address. Cloudflare can add its own lines above these. It does so only when **Enable Bot Preference Sync** is on and at least one of the Search, Agent or Training policies blocks or disallows. The settings are under **Security → Settings**: filter by **Bot traffic**, then open **AI Crawler and Agent access policies**. Cloudflare's settings index still links to it under its old name, **Instruct AI bot traffic with robots.txt**. Cloudflare's added lines are its rules for AI crawlers and its Content Signals Policy. With every policy set to allow, the live file is the repo's lines only. Setting Training to **Disallow** also blocks AI-training crawlers at Cloudflare's edge, not only in `robots.txt`; mixed-use crawlers are left out of that block. Which policies to set is chosen there, not in the repo; #35 sets and checks them. Source: [Cloudflare, robots.txt setting](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/), last updated 2 November 2026.
 
 ## 4. Check the live site
 
@@ -93,6 +93,20 @@ curl -sI https://finance.alserembani.com/og/nope.png
 
 ```bash
 curl -sI https://finance.alserembani.com/favicon.ico
+```
+
+The prefilled links' redirect (#186): a 302 to `/salary` with `Cache-Control: no-store`. The second and third must not send you off the site (a 404, or a redirect to a path on this site that is a 404).
+
+```bash
+curl -sI https://finance.alserembani.com/go/salary
+```
+
+```bash
+curl -sI https://finance.alserembani.com/go//example.com
+```
+
+```bash
+curl -sI https://finance.alserembani.com/go/%2F%2Fexample.com
 ```
 
 ```bash
@@ -136,7 +150,7 @@ The settings are under **Security → Settings**: filter by **Bot traffic**, the
 - [ ] Keep Cloudflare's block on AI-training crawlers: the **Training** policy.
 - [ ] Take PetalBot off the managed block, in `robots.txt` and at Cloudflare's edge. If the zone's settings can't exempt one crawler, say so on #35. The fallback (turning off the managed file and listing the training crawlers in our own `robots.txt`) would be a new issue, not done here.
 - [ ] Keep AI assistants (ChatGPT-User, OAI-SearchBot, PerplexityBot and similar) allowed: the **Agent** policy.
-- [ ] `curl -s https://finance.alserembani.com/robots.txt` shows Cloudflare's lines (its AI-crawler rules and its Content Signals Policy), then the repo's `User-agent: *`, `Allow: /` and `Sitemap:` lines, and no `Disallow` for PetalBot.
+- [ ] `curl -s https://finance.alserembani.com/robots.txt` shows Cloudflare's lines (its AI-crawler rules and its Content Signals Policy), then the repo's `User-agent: *`, `Allow: /`, `Disallow: /go/` and `Sitemap:` lines, and no `Disallow` for PetalBot.
 
 ### Headers and statuses
 

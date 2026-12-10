@@ -1,0 +1,38 @@
+// Malay for the unsaved details band (#180), written from the meaning (docs/brand.md, Malay voice),
+// typed as the English with every string widened.
+
+import type { Words } from "#/site/language";
+import type * as en from "./wording";
+
+export const BAND: Words<typeof en.BAND> = {
+	title: "Butiran ini daripada pautan",
+	lineNew:
+		"Butiran ini belum disimpan. Jika anda menyimpannya, ia kekal pada peranti ini. Tahun tidak disimpan.",
+	lineReplace:
+		"Butiran ini belum disimpan. Jika anda menggantikan butiran yang disimpan, apa-\u2060apa yang tiada dalam pautan ini turut dikosongkan. Tahun tidak disimpan.",
+	save: "Simpan sebagai butiran saya",
+	replace: "Gantikan butiran saya",
+	discard: "Buang",
+	unusable: "Sebahagian nilai dalam pautan tidak dapat digunakan.",
+	year: (asked: number, used: number) =>
+		`Pautan ini meminta peraturan tahun ${asked}, yang tiada dalam Petawang, jadi peraturan tahun ${used} digunakan.`,
+	newer:
+		"Pautan ini dibuat untuk versi Petawang yang lebih baharu, jadi tiada apa-\u2060apa daripadanya digunakan.",
+	blocked:
+		"Pelayar ini tidak membenarkan Petawang menyimpan butiran, jadi butiran ini hilang apabila anda menutupnya.",
+	askSpouse:
+		"Untuk menyimpannya, pilih dahulu di halaman Gaji sama ada pasangan anda bekerja.",
+	toSalary: "Pilih di halaman Gaji",
+	askSpouseHere:
+		"Untuk menyimpannya, pilih dahulu sama ada pasangan anda bekerja.",
+};
+
+export const DONE: Words<typeof en.DONE> = {
+	saved: "Disimpan sebagai butiran anda pada peranti ini",
+	discarded: "Butiran daripada pautan dibuang.",
+	showingSaved: "Butiran yang disimpan dipaparkan.",
+};
+
+export const CARD: Words<typeof en.CARD> = {
+	fromLink: "Menggunakan butiran daripada pautan. Belum disimpan.",
+};

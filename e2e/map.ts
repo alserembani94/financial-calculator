@@ -96,8 +96,13 @@ export interface MapMeasure {
 	tierRoom: { text: string; lines: number; room: number }[];
 	/** Amounts laid out over more than one line. */
 	split: string[];
-	/** The savings field's value when it's wider than the box showing it (PM88-4). */
+	/** The savings field's value when it's wider than the box showing it (PM88-4, #104). */
 	fieldClipped: string | null;
+	/**
+	 * The savings field's value with what it takes and has, in px: `text`, the value's own width;
+	 * `box`, the field's box inside its border, the room it would have with no padding (#104).
+	 */
+	field: { value: string; text: number; box: number } | null;
 }
 
 /**
@@ -237,6 +242,21 @@ export function measureMap(): MapMeasure {
 		field?.value && field.scrollWidth > field.clientWidth
 			? `"${field.value}" needs ${field.scrollWidth}px, shows ${field.clientWidth}px`
 			: null;
+	// The value's width, set in the field's own font and figures on one line.
+	const textWidth = (input: HTMLInputElement) => {
+		const style = getComputedStyle(input);
+		const span = document.createElement("span");
+		span.textContent = input.value;
+		span.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
+		span.style.font = style.font;
+		span.style.fontFeatureSettings = style.fontFeatureSettings;
+		span.style.fontVariantNumeric = style.fontVariantNumeric;
+		span.style.letterSpacing = style.letterSpacing;
+		document.body.append(span);
+		const width = span.getBoundingClientRect().width;
+		span.remove();
+		return Math.round(width * 10) / 10;
+	};
 
 	const scroller = document.scrollingElement as HTMLElement;
 	return {
@@ -248,5 +268,12 @@ export function measureMap(): MapMeasure {
 		tierRoom,
 		split,
 		fieldClipped,
+		field: field?.value
+			? {
+					value: field.value,
+					text: textWidth(field),
+					box: (field.parentElement as HTMLElement).clientWidth,
+				}
+			: null,
 	};
 }

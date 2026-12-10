@@ -22,6 +22,12 @@ export default defineConfig({
 		actionTimeout: 5_000,
 		navigationTimeout: 20_000,
 		trace: "off",
+		// Lay text out unhinted, as phones do. CI's stock headless shell hints fonts, so each glyph is a
+		// whole pixel wide; phones (2x scale and up) and this sandbox's shell use fractional widths.
+		// "RM 999,999.99" at 32px is 245px hinted against 241px unhinted, so the same check could pass
+		// here and fail in CI (#104, issue-104/ci-fix.md). Trade-off, the owner's call: CI no longer
+		// catches clips that only hinted 1x desktop renderers show.
+		launchOptions: { args: ["--font-render-hinting=none"] },
 	},
 	webServer: {
 		// With the Malay pages. Every production build has them since launch (#114), so `MALAY_PAGES=on`

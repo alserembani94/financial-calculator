@@ -21,6 +21,7 @@ import {
 	YEARS,
 	type Year,
 } from "../breakdown";
+import { EPF_ACCOUNTS_CHANGE_AT_AGE } from "../breakdown/rules";
 import {
 	ADEQUATE_AT_60,
 	BASIC_SAVINGS_AT_60,
@@ -44,7 +45,7 @@ export type { BasicSavings, Savings, Scenarios };
 /** Retirement age, fixed (ADR-0007). */
 export const RETIREMENT_AGE = 60;
 /** From this age every contribution is counted (Akaun 55 and Akaun Emas); before it, 75%. */
-export const ALL_COUNTED_FROM_AGE = 55;
+export const ALL_COUNTED_FROM_AGE = EPF_ACCOUNTS_CHANGE_AT_AGE;
 
 /** The first year EPF published Basic Savings at 60 for. A clock set earlier uses its figure. */
 const FIRST_BASIC_SAVINGS_YEAR = Math.min(

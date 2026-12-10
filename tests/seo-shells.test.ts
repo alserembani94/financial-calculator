@@ -370,12 +370,13 @@ describe("escaping", () => {
 });
 
 describe("robots.txt", () => {
-	it("allows everything and points to the sitemap at ORIGIN (spec #27 §6.4)", () => {
+	it("allows everything but /go/, and points to the sitemap at ORIGIN (spec #27 §6.4, #186)", () => {
 		expect(robotsTxt()).toBe(
-			`User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`,
+			`User-agent: *\nAllow: /\nDisallow: /go/\n\nSitemap: ${ORIGIN}/sitemap.xml\n`,
 		);
-		// Scripts and styles stay crawlable, so search engines can render the pages.
-		expect(robotsTxt()).not.toMatch(/Disallow/i);
+		// Scripts and styles stay crawlable, so search engines can render the pages: the one
+		// Disallow is the prefilled links' redirects.
+		expect(robotsTxt().match(/Disallow:.*/gi)).toEqual(["Disallow: /go/"]);
 	});
 });
 
@@ -1034,6 +1035,11 @@ describe("the plugin", () => {
 					() => write("sitemap.xml", ""),
 				],
 				[
+					"a Malay link in llms.txt",
+					() => write("llms.txt", `- \`${ORIGIN}/go/ms/salary#…\`: in Malay.`),
+					() => write("llms.txt", `- \`${ORIGIN}/go/salary#…\`: Salary.`),
+				],
+				[
 					"a rule for /ms in _redirects",
 					() => write("_redirects", "/ms /ms/salary 302\n"),
 					() => write("_redirects", REDIRECTS),
@@ -1253,10 +1259,15 @@ describe("the launch switch (launch-switch.ts, #108)", () => {
 			]);
 		}
 		// The rules the ticket asks for: /ms and /ms/ to /ms/salary, one /ms/* headers rule.
+		// The prefilled links' /go/ rules too (#186): the Malay pair inside the Malay block.
 		expect(redirectSources(root("public/_redirects"))).toEqual([
+			"/go/salary",
+			"/go/map",
 			"/",
 			"/ms",
 			"/ms/",
+			"/go/ms/salary",
+			"/go/ms/map",
 		]);
 		expect(root("public/_redirects")).toMatch(/^\/ms \/ms\/salary 302$/m);
 		expect(root("public/_redirects")).toMatch(/^\/ms\/ \/ms\/salary 302$/m);
@@ -1471,8 +1482,19 @@ describe("the page at / (#109, #82 R2)", () => {
 			"/",
 		]);
 		expect(lines.slice(start + 1, end)).toContain("/ /salary 302");
-		expect(redirectSources(hostRedirects(text, false))).toEqual(["/"]);
-		expect(redirectSources(hostRedirects(text, true))).toEqual(["/ms", "/ms/"]);
+		expect(redirectSources(hostRedirects(text, false))).toEqual([
+			"/go/salary",
+			"/go/map",
+			"/",
+		]);
+		expect(redirectSources(hostRedirects(text, true))).toEqual([
+			"/go/salary",
+			"/go/map",
+			"/ms",
+			"/ms/",
+			"/go/ms/salary",
+			"/go/ms/map",
+		]);
 		expect(withoutEnglishOnlyRules(text)).toBe(
 			withoutBlock(text, ENGLISH_ONLY_BLOCK),
 		);
