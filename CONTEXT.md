@@ -78,7 +78,7 @@ _Malay_: ukuran
 _Avoid in Malay_: metrik, KPI, penunjuk
 
 **Signal**:
-A short label saying where one measure sits against its benchmark, such as "Above BNM's 60% high-leverage marker". There is one signal per measure, never one for the whole person.
+A short label saying where one measure sits against its benchmark, such as "Above BNM's 60% high-DSR line". There is one signal per measure, never one for the whole person.
 _Avoid_: rating, score, grade, verdict, health score
 _Malay_: isyarat
 _Avoid in Malay_: penarafan, skor, gred, keputusan

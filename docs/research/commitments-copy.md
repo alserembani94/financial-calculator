@@ -4,7 +4,7 @@ Ticket: "What does Commitments say in English and Malay?" (#198), map #189. Draf
 
 The Malay is written from the meaning, not line by line (brand.md, Malay voice). It uses the glossary's Malay terms (`CONTEXT.md`) and the verbs already on the site ("Edit butiran", "Buang", "Kosongkan butiran yang disimpan", "Tutup", "Sila …").
 
-`{x}` marks a value filled in by the app. Money is shown as "RM 1,154.83", with a no-break space. Lines marked **Q** depend on a question in the review round.
+`{x}` marks a value filled in by the app. Money is shown as "RM 1,154.83", with a no-break space. Owner review 2026-12-11: all six questions answered as recommended (high-DSR line; "Depends on the lender" tag; no paid-in-full tick box; "Scheduled to end" / "Dijadual tamat"; PIDM's "wajar" with its English word; credit bureaus unnamed).
 
 ---
 
@@ -127,8 +127,6 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Credit card | Statement month | Statement month | Bulan penyata |
 | Credit card | Counted as | Counted as the minimum payment: 5% of what's owed or RM 50.00, whichever is higher. This is an estimate. Easy payment plan instalments come on top. | Dikira sebagai bayaran minimum: 5% daripada jumlah terhutang atau RM 50.00, mengikut mana yang lebih tinggi. Ini anggaran. Ansuran pelan bayaran mudah ditambah di atasnya. |
 | Credit card | Source | Source: BNM, Credit Card and Credit Card-i policy document, 19 December 2025. The RM 50.00 comes from its worked example. | Sumber: BNM, dokumen dasar Kad Kredit dan Kad Kredit-i, 19 Disember 2025. RM 50.00 diambil daripada contoh pengiraannya. |
-| Credit card | Paid in full (Q4) | I pay it in full each month | Saya bayar penuh setiap bulan |
-| Credit card | Paid in full note | Still counted at the minimum. Lenders count a card's minimum whether or not you pay it in full. **Q4** | Tetap dikira pada bayaran minimum. Pemberi pinjaman mengira bayaran minimum kad walaupun anda membayar penuh. **Q4** |
 | Credit card | Limit detail | Credit limit (optional) | Had kredit (pilihan) |
 | BNPL | Required | Amount per payment | Jumlah setiap bayaran |
 | BNPL | Second | Payments left | Baki bayaran |
@@ -174,7 +172,7 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Zakat line | Zakat, from your salary breakdown | Zakat, daripada pecahan gaji anda |
 | Zakat link | Change it on Salary | Ubah di halaman Gaji |
 | Edit (screen readers) | Edit {name} | Edit {name} |
-| Ended line | Should have ended in {Month Year} | Sepatutnya tamat pada {Bulan Tahun} **Q5** |
+| Ended line | Scheduled to end in {Month Year} | Dijadual tamat pada {Bulan Tahun} |
 | Ended note | Not counted in the totals since then. | Tidak dikira dalam jumlah sejak itu. |
 | Ended actions | Remove · Still paying | Buang · Masih membayar |
 | Six-month reminder | Entered in {Month Year}. Still the same? | Dimasukkan pada {Bulan Tahun}. Masih sama? |
@@ -190,7 +188,7 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Tag line | Lenders that take part in CCRIS report this kind of loan, with 12 months of repayments. | Pemberi pinjaman yang menyertai CCRIS melaporkan jenis pinjaman ini, bersama rekod bayaran 12 bulan. |
 | Tag: BNPL | May not show in CCRIS | Mungkin tiada dalam CCRIS |
 | Tag line, BNPL | Plans from banks are reported. Other providers may report to private credit bureaus only. | Pelan daripada bank dilaporkan. Penyedia lain mungkin melapor kepada biro kredit swasta sahaja. |
-| Tag: other loan (Q3) | Depends on the lender | Bergantung pada pemberi pinjaman |
+| Tag: other loan | Depends on the lender | Bergantung pada pemberi pinjaman |
 | Tag line, other loan | Some cooperative loans show in CCRIS, depending on who funds them. Loans from family don't. | Sesetengah pinjaman koperasi tersenarai dalam CCRIS, bergantung pada siapa yang membiayainya. Pinjaman daripada keluarga tidak tersenarai. |
 | Tag: other monthly payments | (no tag) | (tiada tag) |
 | Summary line (phones) | {n} of your {m} loans and credit are the kind lenders see in your CCRIS report, with the last 12 months of repayments. Check it free on eCCRIS. | {n} daripada {m} pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas. Semak secara percuma di eCCRIS. |
@@ -228,12 +226,12 @@ Approved 2026-12-10, and checked against BNM's pages on 2026-12-10 (source check
 |---|---|---|
 | Title | Debt service ratio (DSR) | Nisbah khidmat hutang (DSR) |
 | Figure line | {dsr} of your take-home goes to loans and credit. | {dsr} daripada gaji bersih anda digunakan untuk pinjaman dan kredit. |
-| Signal, below (Q1) | Below BNM's 60% high-DSR line | Di bawah garis DSR tinggi 60% BNM |
-| Signal, above (Q1) | Above BNM's 60% high-DSR line | Melebihi garis DSR tinggi 60% BNM |
+| Signal, below | Below BNM's 60% high-DSR line | Di bawah garis DSR tinggi 60% BNM |
+| Signal, above | Above BNM's 60% high-DSR line | Melebihi garis DSR tinggi 60% BNM |
 | What BNM means (above) | BNM's stress tests found borrowers with a DSR above 60% up to 5.5 times more likely to default in a severe downturn. | Ujian tekanan BNM mendapati peminjam dengan DSR melebihi 60% sehingga 5.5 kali lebih berkemungkinan gagal membayar dalam kemelesetan yang teruk. |
 | Scale marker | BNM 60% | BNM 60% |
 | Scale band | PIDM 30% to 40% | PIDM 30% hingga 40% |
-| PIDM line (Q6) | PIDM, Malaysia's deposit insurer, calls a DSR of 30% to 40% "advisable". It isn't a lending limit: lenders set their own. | Menurut PIDM, perbadanan insurans deposit Malaysia, DSR antara 30% hingga 40% adalah "wajar" (perkataan PIDM dalam bahasa Inggeris: advisable). Ini bukan had pinjaman: setiap pemberi pinjaman menetapkan hadnya sendiri. |
+| PIDM line | PIDM, Malaysia's deposit insurer, calls a DSR of 30% to 40% "advisable". It isn't a lending limit: lenders set their own. | Menurut PIDM, perbadanan insurans deposit Malaysia, DSR antara 30% hingga 40% adalah "wajar" (perkataan PIDM dalam bahasa Inggeris: advisable). Ini bukan had pinjaman: setiap pemberi pinjaman menetapkan hadnya sendiri. |
 | CCRIS line | Lenders usually work this out from the loans in your CCRIS report. | Pemberi pinjaman biasanya mengiranya berdasarkan pinjaman dalam laporan CCRIS anda. |
 | How it's worked out (title) | How this is worked out | Cara ia dikira |
 | How it's worked out | Loans and credit a month ({a}) divided by take-home ({b}). Take-home is your pay after EPF, SOCSO, EIS and PCB, as BNM and PIDM both use net income. Other monthly payments aren't counted. | Pinjaman dan kredit sebulan ({a}) dibahagi dengan gaji bersih ({b}). Gaji bersih ialah gaji selepas KWSP, PERKESO, SIP dan PCB, kerana BNM dan PIDM menggunakan pendapatan bersih. Bayaran bulanan lain tidak dikira. |

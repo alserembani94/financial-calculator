@@ -78,16 +78,16 @@ These carry over from the design-system draft and apply everywhere:
 
 Describe the measure and where it sits against a named, dated benchmark. The subject is the number, never the person.
 
-- **Do:** "Your debt service ratio is 64%. Bank Negara Malaysia's analysis treats above 60% as highly leveraged (Source: BNM, Financial Stability Review)."
+- **Do:** "Your debt service ratio is 64%. Bank Negara Malaysia treats borrowers with a DSR above 60% as high-DSR borrowers (Source: BNM, Financial Stability Review)."
 - **Don't:** "You're over-borrowed." "You have too much debt." "Your finances are unhealthy."
 
 A signal is a short label: the position and the benchmark, nothing more.
-- **Do:** "Above BNM's 60% high-leverage marker". "Below EPF's Basic Savings for age 30". "Covers the RM1,000 emergency level in FEN's national strategy".
+- **Do:** "Above BNM's 60% high-DSR line". "Below EPF's Basic Savings for age 30". "Covers the RM1,000 emergency level in FEN's national strategy".
 - **Don't:** "Bad", "Poor", "Danger", "Healthy", "On track", "Great job".
 
 Only a figure published by a named public institution counts as a benchmark (`CONTEXT.md`). Lender practice and popular rules of thumb, such as "3–6 months of expenses" or a bank's DSR ceiling, aren't benchmarks. They can be mentioned as common practice, but never used as a signal.
 
-The signal can be clear about which side is the concern, because the benchmark's publisher says so. Say what the publisher says it means ("BNM treats this as high leverage"), not what the person should feel or do.
+The signal can be clear about which side is the concern, because the benchmark's publisher says so. Say what the publisher says it means ("BNM's stress tests found these borrowers more likely to default"), not what the person should feel or do.
 
 ### Talking about a projection
 
@@ -151,9 +151,9 @@ The rules above apply to the Malay pages too. This section lists only what diffe
 
 **Examples**
 
-- **A measure, do:** "Nisbah khidmat hutang anda ialah 64%. Analisis Bank Negara Malaysia menganggap melebihi 60% sebagai berleveraj tinggi (Sumber: BNM, Tinjauan Kestabilan Kewangan)."
+- **A measure, do:** "Nisbah khidmat hutang anda ialah 64%. Bank Negara Malaysia menganggap peminjam dengan DSR melebihi 60% sebagai peminjam DSR tinggi (Sumber: BNM, Tinjauan Kestabilan Kewangan)."
 - **A measure, don't:** "Anda terlebih berhutang." "Kewangan anda tidak sihat."
-- **A signal, do:** "Melebihi penanda 60% leveraj tinggi BNM". "Di bawah Simpanan Asas KWSP untuk umur 30".
+- **A signal, do:** "Melebihi garis DSR tinggi 60% BNM". "Di bawah Simpanan Asas KWSP untuk umur 30".
 - **A signal, don't:** "Teruk", "Lemah", "Bahaya", "Sihat", "Di landasan", "Syabas".
 - **A projection:** "Jika gaji dan caruman anda kekal seperti sekarang, simpanan persaraan KWSP anda pada umur 60 lebih kurang RM 310,000 hingga RM 420,000 dalam nilai wang hari ini."
 - **News that isn't good, do:** "Unjuran simpanan persaraan KWSP anda pada umur 60 di bawah Simpanan Asas KWSP untuk umur itu. KWSP menggunakan Simpanan Asas sebagai jumlah yang menyokong persaraan asas. KWSP menerangkan cara ia ditetapkan di halaman kecukupan pendapatan persaraannya."
