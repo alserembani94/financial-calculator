@@ -45,7 +45,7 @@ function Switch({
 	short = false,
 }: {
 	className: string;
-	/** The short name ("BM", "EN") on screen, the full name for screen readers (#217). */
+	/** The short name ("BM", "EN") on screen, then the full name for screen readers (#217). */
 	short?: boolean;
 }) {
 	const lang = useLang();
@@ -82,8 +82,10 @@ function Switch({
 			<Icon icon={Languages} />
 			{short ? (
 				<>
-					<span aria-hidden="true">{LANGUAGE_NAMES[to].short}</span>
-					<span className="sr-only">{LANGUAGE_NAMES[to].name}</span>
+					{/* The name starts with the words shown, so voice control can say "click BM" (WCAG
+					    2.5.3, QA217-1): "BM Bahasa Melayu". */}
+					{LANGUAGE_NAMES[to].short}
+					<span className="sr-only"> {LANGUAGE_NAMES[to].name}</span>
 				</>
 			) : (
 				LANGUAGE_NAMES[to].name

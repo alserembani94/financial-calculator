@@ -46,7 +46,7 @@ export function DisplaySettings() {
 				aria-label={DISPLAY.button}
 				className="min-w-11 px-0 no-underline"
 			>
-				<Icon icon={SunMoon} size="large" />
+				<Icon icon={SunMoon} />
 			</Button>
 			{/* 20rem holds each compact choice on one row. React Aria places it, keeping 12px from the
 			    screen's edges, and caps its height to scroll inside. */}

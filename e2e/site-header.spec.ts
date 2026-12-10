@@ -176,10 +176,10 @@ const LAPTOP_ROW: Record<string, [string, number | null][]> = {
 		// The navigation's gap-1.
 		["Your map", 4],
 		["More", 4],
-		// The language link's short name (#217), its full name for screen readers only.
-		["BM", null],
-		// gap-2, as Salary's own row had them before #122. Change display is its icon (#217).
-		["", 8],
+		// The language link's short name, then its full name for screen readers only (#217).
+		["BM Bahasa Melayu", null],
+		// gap-2, as Salary's own row had them before #122. Change display is its icon, named (#217).
+		["Change display", 8],
 	],
 	"/epf": [
 		["petawang", 0],
@@ -189,9 +189,9 @@ const LAPTOP_ROW: Record<string, [string, number | null][]> = {
 		["More", 4],
 		["Edit details", null],
 		// gap-4, and Edit details' me-1.
-		["BM", 16 + 4],
+		["BM Bahasa Melayu", 16 + 4],
 		// HeaderSettings' gap-1.
-		["", 4],
+		["Change display", 4],
 	],
 };
 
@@ -223,7 +223,8 @@ test.describe("the laptop header as #121 placed it (CR122-3)", () => {
 							.map(({ e, r }) => {
 								words.selectNodeContents(e);
 								return {
-									text: e.textContent ?? "",
+									// Its name: a label, else its words (CR217-2).
+									text: e.getAttribute("aria-label") ?? e.textContent ?? "",
 									x: r.x,
 									y: r.y,
 									width: r.width,
@@ -374,12 +375,10 @@ const focused = (page: Page) =>
 	page.evaluate(() => {
 		const el = document.activeElement as HTMLElement | null;
 		if (!el || el === document.body) return "(body)";
-		// The name screen readers hear: a label, else words for them only (the language link's full
-		// name, #217), else the words shown.
+		// A label, else the words, screen readers' own included (the language link's, #217).
 		const name =
 			el.getAttribute("aria-label") ??
-			el.querySelector(".sr-only")?.textContent ??
-			el.innerText.trim();
+			(el.textContent ?? "").replace(/\s+/g, " ").trim();
 		return `${el.getAttribute("role") ?? el.tagName.toLowerCase()}: ${name}`;
 	});
 
@@ -402,7 +401,7 @@ test.describe("with the keyboard", () => {
 			"a: Your map",
 			"button: More",
 			"a: Edit details",
-			"a: Bahasa Melayu",
+			"a: BM Bahasa Melayu",
 			"button: Change display",
 		]);
 		// Back to the dropdown: Enter opens it on its first page, the arrows move, Escape closes it
@@ -970,7 +969,7 @@ test.describe("More with a mouse (#166)", () => {
 				1,
 			);
 			// Away, below the list's area: it closes.
-			await page.mouse.move(m.x, 760);
+			await page.mouse.move(m.x, 700);
 			await expect(menu).toBeHidden();
 			// Again, then Escape closes a list the mouse opened, with the mouse still on the button.
 			await page.mouse.move(m.x, m.y);

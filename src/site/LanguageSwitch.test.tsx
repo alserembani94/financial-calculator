@@ -132,7 +132,7 @@ describe("the language switch", () => {
 		expect(link).toHaveAttribute("href", `/ms${path}`);
 		expect(link).toHaveAttribute("hreflang", "ms");
 		expect(link).toHaveAttribute("lang", "ms");
-		expect(link).toHaveAccessibleName("Bahasa Melayu");
+		expect(link).toHaveAccessibleName("BM Bahasa Melayu");
 		// Just before Change display, in the header.
 		const display = within(screen.getByRole("banner")).getByRole("button", {
 			name: "Change display",
@@ -150,7 +150,7 @@ describe("the language switch", () => {
 		expect(link).toHaveAttribute("href", path);
 		expect(link).toHaveAttribute("hreflang", "en");
 		expect(link).toHaveAttribute("lang", "en");
-		expect(link).toHaveAccessibleName("English");
+		expect(link).toHaveAccessibleName("EN English");
 	});
 
 	it.each([
@@ -162,15 +162,14 @@ describe("the language switch", () => {
 		expect(theSwitch()).toHaveAttribute("hreflang", to);
 	});
 
-	it("shows the other language's short name, its full name for screen readers, its icon hidden (#217; the Menu drawer keeps the full name, #122)", () => {
+	it("shows the other language's short name, then its full name for screen readers, its icon hidden (#217, QA217-1; the Menu drawer keeps the full name, #122)", () => {
 		window.history.replaceState(null, "", "/salary");
 		renderInLang("en", <LanguageSwitch />);
 		const link = screen.getByRole("link");
-		expect(link.querySelector('span[aria-hidden="true"]')).toHaveTextContent(
-			/^BM$/,
-		);
 		expect(link.querySelector(".sr-only")).toHaveTextContent(/^Bahasa Melayu$/);
-		expect(link).toHaveAccessibleName("Bahasa Melayu");
+		expect(link.textContent?.replace("Bahasa Melayu", "").trim()).toBe("BM");
+		// The words shown start the name, for voice control (WCAG 2.5.3).
+		expect(link).toHaveAccessibleName("BM Bahasa Melayu");
 		expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
 		expect(link.className).not.toMatch(/40\.5rem/);
 	});
@@ -179,10 +178,7 @@ describe("the language switch", () => {
 		window.history.replaceState(null, "", "/ms/salary");
 		renderInLang("ms", <LanguageSwitch />);
 		const link = screen.getByRole("link");
-		expect(link.querySelector('span[aria-hidden="true"]')).toHaveTextContent(
-			/^EN$/,
-		);
-		expect(link).toHaveAccessibleName("English");
+		expect(link).toHaveAccessibleName("EN English");
 		expect(link).toHaveAttribute("href", "/salary");
 	});
 

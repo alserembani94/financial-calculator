@@ -173,7 +173,8 @@ for (const [from, to, name, h1] of [
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.goto(from);
 		const link = page.locator("header a[hreflang]");
-		await expect(link).toHaveAccessibleName(name);
+		// The short name, then the full one (#217).
+		await expect(link).toHaveAccessibleName(new RegExp(`^(BM|EN) ${name}$`));
 		await expect(link).toHaveAttribute("href", to);
 		const [res] = await Promise.all([
 			page.waitForResponse((r) => new URL(r.url()).pathname === to),

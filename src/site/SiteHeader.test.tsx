@@ -342,12 +342,13 @@ describe("the header's language link and Change display (#217)", () => {
 	] as const)
 		it(`${path}: the language link shows "${short}", is named "${name}", and Change display is its icon, named "${display}"`, async () => {
 			await visit(path);
-			const link = within(header()).getByRole("link", { name });
-			expect(link).toHaveTextContent(new RegExp(`^${short}${name}$`));
-			expect(link.querySelector('span[aria-hidden="true"]')).toHaveTextContent(
-				short,
-			);
+			const link = within(header()).getByRole("link", {
+				name: `${short} ${name}`,
+			});
+			// The words shown start the name, for voice control (WCAG 2.5.3, QA217-1).
+			expect(link).toHaveAccessibleName(`${short} ${name}`);
 			expect(link.querySelector(".sr-only")).toHaveTextContent(name);
+			expect(link.textContent?.replace(name, "").trim()).toBe(short);
 			const button = within(header()).getByRole("button", { name: display });
 			expect(button).toHaveTextContent("");
 			expect(button.querySelector("svg")).not.toBeNull();

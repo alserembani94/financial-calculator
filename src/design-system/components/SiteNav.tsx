@@ -128,7 +128,7 @@ export interface SiteNavProps {
  * ```tsx
  * <SiteNav aria-label={NAV.name}>
  *   <NavItem href="/salary" isCurrent>{NAV.salary}</NavItem>
- *   <NavMenu label="Deductions" currentLabel={NAV.thisPage} currentId="epf"
+ *   <NavMenu label={NAV.more} currentLabel={NAV.thisPage} currentId="epf"
  *     hasCurrentLabel={NAV.hasThisPage}
  *     items={[{ id: "epf", href: "/epf", label: "EPF", description: NAV.epfLine }]} />
  * </SiteNav>
@@ -349,15 +349,12 @@ function ShareMenuState({ onState }: { onState: (state: MenuState) => void }) {
  * fades.
  *
  * **Use it** for pages that belong together and are secondary to the main ones, such as the
- * explanations of each deduction, or a short group of secondary pages under "More" (Articles and
- * About, #166), each with its line. **Don't use it** for one page (use `NavItem`), for actions, or
- * for more than about six subpages.
+ * explanations of each deduction, or the header's More (#166, #217), each with its line. **Don't
+ * use it** for one page (use `NavItem`), for actions, or for more than about six subpages without
+ * sections.
  *
  * **Good:**
  * ```tsx
- * <NavMenu label="Deductions" currentLabel={NAV.thisPage} currentId={page}
- *   hasCurrentLabel={NAV.hasThisPage}
- *   items={[{ id: "epf", href: "/epf", label: "EPF", description: NAV.epfLine, icon: PiggyBank }]} />
  * <NavMenu label={NAV.more} currentLabel={NAV.thisPage} currentId={page}
  *   hasCurrentLabel={NAV.hasThisPage}
  *   items={[articles, about]} />  // a short group of secondary pages, each with its line
