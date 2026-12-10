@@ -72,7 +72,10 @@ type Entry = Pick<
 	"amount" | "name" | "often" | "statement" | "paymentsLeft" | "purpose"
 >;
 
-/** The form's fields' fixed ids (#206): one form shows at a time, so they're never repeated. */
+/**
+ * The form's fields' fixed ids (#206): one form shows at a time, so they're never repeated. Only
+ * the amount has a `name`, its link key (#193, #209); the details are no link's key, so no name.
+ */
 const AMOUNT_ID = "commitment-amount";
 const NAME_ID = "commitment-name";
 const STATEMENT_ID = "commitment-statement";
@@ -398,6 +401,12 @@ function NoSalary() {
 	);
 }
 
+/** A list's row, the same for a line and Salary's zakat so the two can't drift (CR221-6). */
+const ROW =
+	"flex flex-wrap items-start justify-between gap-x-3 border-t border-line-neutral py-2 first:border-t-0 first:pt-0";
+/** A row's figure: beside the name while it fits, under it at large text. */
+const FIGURE = "ms-auto min-w-0 py-2.5 tabular-nums wrap-anywhere";
+
 /**
  * One group's card: its lines, each opening its form with its short fact under its name, Salary's
  * zakat when it's shown (other monthly payments only), and its total a month.
@@ -435,63 +444,58 @@ function GroupList({
 				</h2>
 				{counted.length > 0 || zakat !== null ? (
 					<ul className="flex flex-col">
-						{counted.map(({ line, monthly }) => (
-							<li
-								key={line.id}
-								id={rowId(line)}
-								data-kind={line.kind}
-								className="flex flex-wrap items-start justify-between gap-x-3 border-t border-line-neutral py-2 first:border-t-0 first:pt-0"
-							>
-								<span className="flex min-w-0 flex-[1_1_12rem] flex-col items-start">
-									<Button
-										variant="tertiary"
-										aria-label={LISTS.edit(line.kind, line.name)}
-										className="min-w-0 px-0 text-start wrap-break-word"
-										onPress={() => onEdit(line)}
-									>
-										{lineName(line.kind, line.name)}
-									</Button>
-									{line.name ? (
-										<span className="text-small text-content-secondary">
-											{KIND_NAMES[line.kind]}
-										</span>
-									) : null}
-									{factOf({ line, monthly }) ? (
-										<span
-											className="text-small text-content-secondary"
-											data-fact={line.kind}
-										>
-											{factOf({ line, monthly })}
-										</span>
-									) : null}
-								</span>
-								<span
-									className="ms-auto min-w-0 py-2.5 tabular-nums wrap-anywhere"
-									data-figure="monthly"
-									data-sen={monthly}
+						{counted.map(({ line, monthly }) => {
+							const fact = factOf({ line, monthly });
+							return (
+								<li
+									key={line.id}
+									id={rowId(line)}
+									data-kind={line.kind}
+									className={ROW}
 								>
-									{formatRinggit(monthly)}
-								</span>
-							</li>
-						))}
+									<span className="flex min-w-0 flex-[1_1_12rem] flex-col items-start">
+										<Button
+											variant="tertiary"
+											aria-label={LISTS.edit(line.kind, line.name)}
+											className="min-w-0 px-0 text-start wrap-break-word"
+											onPress={() => onEdit(line)}
+										>
+											{lineName(line.kind, line.name)}
+										</Button>
+										{line.name ? (
+											<span className="text-small text-content-secondary">
+												{KIND_NAMES[line.kind]}
+											</span>
+										) : null}
+										{fact ? (
+											<span
+												className="text-small text-content-secondary"
+												data-fact={line.kind}
+											>
+												{fact}
+											</span>
+										) : null}
+									</span>
+									<span
+										className={FIGURE}
+										data-figure="monthly"
+										data-sen={monthly}
+									>
+										{formatRinggit(monthly)}
+									</span>
+								</li>
+							);
+						})}
 						{zakat !== null ? (
 							// Read only: it's Salary's, so it's changed there, never stored here (#190).
-							<li
-								id={ZAKAT_ROW_ID}
-								data-kind="zakat"
-								className="flex flex-wrap items-start justify-between gap-x-3 border-t border-line-neutral py-2 first:border-t-0 first:pt-0"
-							>
-								<span className="flex min-w-0 flex-[1_1_12rem] flex-col items-start gap-1 py-2.5">
+							<li id={ZAKAT_ROW_ID} data-kind="zakat" className={ROW}>
+								<span className="flex min-w-0 flex-[1_1_12rem] flex-col items-start gap-1 pt-2.5">
 									<span className="text-body">{LISTS.zakat.name}</span>
 									<Link href={href("/salary")} className="text-small">
 										{LISTS.zakat.link}
 									</Link>
 								</span>
-								<span
-									className="ms-auto min-w-0 py-2.5 tabular-nums wrap-anywhere"
-									data-figure="zakat"
-									data-sen={zakat}
-								>
+								<span className={FIGURE} data-figure="zakat" data-sen={zakat}>
 									{formatRinggit(zakat)}
 								</span>
 							</li>
@@ -786,7 +790,6 @@ function CommitmentForm({
 			{kind === "card" ? (
 				<Select
 					id={STATEMENT_ID}
-					name="statement"
 					label={FORM.statement}
 					placeholder={CONTROLS.choose}
 					selectedKey={statement}
@@ -805,7 +808,6 @@ function CommitmentForm({
 			{kind === "bnpl" ? (
 				<NumberField
 					id={PAYMENTS_LEFT_ID}
-					name="left"
 					label={FORM.paymentsLeft}
 					formatOptions={{ maximumFractionDigits: 0 }}
 					minValue={0}
@@ -820,10 +822,9 @@ function CommitmentForm({
 				/>
 			) : null}
 			{oftenChoices ? (
-				<div className="flex flex-col gap-2">
+				<div className="flex flex-col">
 					<RadioGroup
 						id={OFTEN_ID}
-						name="often"
 						label={FORM.often.label}
 						value={often}
 						onChange={(value) => setOften(value as Often)}
@@ -836,10 +837,11 @@ function CommitmentForm({
 							</Radio>
 						))}
 					</RadioGroup>
-					{/* Heard as it changes, while the amount is typed or how often is chosen. */}
+					{/* Heard as it changes, while the amount is typed or how often is chosen. Kept in the
+					    page while empty, so it's heard when it fills, but with no gap (PM221-3). */}
 					<p
 						aria-live="polite"
-						className="text-small text-content-secondary"
+						className="mt-2 text-small text-content-secondary empty:mt-0"
 						data-figure="counted-as"
 					>
 						{countedAs}
@@ -849,7 +851,6 @@ function CommitmentForm({
 			{kind === "otherPayment" ? (
 				<Select
 					id={PURPOSE_ID}
-					name="for"
 					label={FORM.purpose.label}
 					placeholder={CONTROLS.choose}
 					selectedKey={purpose}

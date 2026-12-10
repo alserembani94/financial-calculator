@@ -243,7 +243,11 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"commitments.FORM.removeConfirm": NAMED_SAMPLES,
 	"commitments.LISTS.edit": NAMED_SAMPLES,
 	// #221: a month on each side of a year's end, and Ogos, which isn't August in Malay.
-	"commitments.FORM.month": { december: ["2026-12"], august: ["2026-08"] },
+	"commitments.FORM.month": {
+		december: ["2026-12"],
+		january: ["2027-01"],
+		august: ["2026-08"],
+	},
 	"commitments.FORM.countedAs": { fortnightly: [26_000], yearly: [10_000] },
 	"commitments.LISTS.facts.card": {
 		statement: [300_000, "2026-11"],

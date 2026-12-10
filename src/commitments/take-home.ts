@@ -27,8 +27,8 @@ export interface TakeHome {
  * The take-home under the latest year's rules (the current year's: only years whose rules are law
  * can be picked), from the saved Details, with the saved SKBBK Option, which changes SOCSO. Zakat
  * never changes take-home; with the saved zakat Option on, its monthly figure comes too, worked out
- * with the saved wife's deduction, as Salary shows it. Null without whole, valid saved Details. With storage blocked, this
- * tab's copy of what's saved, as on Salary and Your map.
+ * with the saved wife's deduction, as Salary shows it. Null without whole, valid saved Details.
+ * With storage blocked, this tab's copy of what's saved, as on Salary and Your map.
  *
  * Unsaved details from a prefilled link aren't used: the copy says "from your saved salary", and
  * this page has no band yet to say the figures came from a link (#229 brings commitment links).

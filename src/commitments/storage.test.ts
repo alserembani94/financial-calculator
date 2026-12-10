@@ -2,7 +2,7 @@
 // back with every value checked, as Salary's storage tests do.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Line } from "./index";
+import { type Line, monthlyAmount } from "./index";
 import {
 	clearCommitments,
 	commitmentsStorageKey,
@@ -228,6 +228,19 @@ describe("saved details (#221)", () => {
 		["insurance", 12],
 	])("drop a %s line paid %j: read as monthly it would count the wrong amount", (kind, often) => {
 		expect(read({ kind, often })).toEqual([]);
+	});
+
+	it.each([
+		"bnpl",
+		"insurance",
+		"otherPayment",
+	])("read a %s line with a null or missing frequency as monthly, not drop it (QA221-3)", (kind) => {
+		for (const saved of [{ kind, often: null }, { kind }]) {
+			const [kept] = read({ ...saved, amount: 120_000 });
+			expect(kept).toMatchObject({ kind, amount: 120_000 });
+			expect(kept).not.toHaveProperty("often");
+			expect(monthlyAmount(kept)).toBe(120_000);
+		}
 	});
 
 	it("keep a frequency only on the kinds that ask, and monthly anywhere", () => {

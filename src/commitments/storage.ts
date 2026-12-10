@@ -13,8 +13,7 @@ import {
 	type Line,
 	OFTEN_CHOICES,
 	oftenFits,
-	PAYMENTS_LEFT_MAX,
-	PAYMENTS_LEFT_MIN,
+	paymentsLeftProblem,
 } from "./index";
 
 export const commitmentsStorageKey = "petawang-commitments";
@@ -50,8 +49,8 @@ const pastMonth = (value: unknown): value is string =>
  * A saved line, if it passes every check; otherwise null. The details #221 added are optional,
  * each checked on its own and kept only on the kind that has it, so a line saved before them (or
  * from a link) reads as it was. A bad detail costs that detail only, except how often: a yearly
- * amount read as monthly would count twelve times over, so a line with one that doesn't fit its
- * kind is dropped.
+ * amount read as monthly would count twelve times over, so a line with a frequency that doesn't
+ * fit its kind is dropped. A null one says nothing, so it reads as missing: monthly (QA221-3).
  */
 function lineFrom(value: unknown): Line | null {
 	if (value === null || typeof value !== "object" || Array.isArray(value))
@@ -76,7 +75,7 @@ function lineFrom(value: unknown): Line | null {
 		!Number.isSafeInteger(amount) ||
 		amount < AMOUNT_MIN ||
 		amount > AMOUNT_MAX ||
-		(often !== undefined && !oftenFits(kind, often))
+		(often != null && !oftenFits(kind, often))
 	)
 		return null;
 	const line: Line = {
@@ -92,9 +91,7 @@ function lineFrom(value: unknown): Line | null {
 	if (
 		kind === "bnpl" &&
 		typeof paymentsLeft === "number" &&
-		Number.isSafeInteger(paymentsLeft) &&
-		paymentsLeft >= PAYMENTS_LEFT_MIN &&
-		paymentsLeft <= PAYMENTS_LEFT_MAX
+		paymentsLeftProblem(paymentsLeft) === null
 	)
 		line.paymentsLeft = paymentsLeft;
 	if (kind === "otherPayment" && isPurpose(purpose)) line.purpose = purpose;

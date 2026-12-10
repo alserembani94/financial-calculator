@@ -173,7 +173,7 @@ describe("how often a payment is made (#221)", () => {
 		// RM 120.00 every two weeks is RM 3,120.00 a year, RM 260.00 a month.
 		expect(fortnightlyToMonthly(12_000)).toBe(26_000);
 		expect(monthlyAmount(often("bnpl", 12_000, "fortnightly"))).toBe(26_000);
-		// RM 100.00: RM 216.666… a month, rounded down; RM 100.01: RM 216.688…, up.
+		// RM 100.00: RM 216.666… a month, rounded up to RM 216.67; RM 100.01: RM 216.688…, up.
 		expect(fortnightlyToMonthly(10_000)).toBe(21_667);
 		expect(fortnightlyToMonthly(10_001)).toBe(21_669);
 		// Halves go up: 1 sen every two weeks is 26/12 = 2.1666… sen; 6 sen is exactly 13.
@@ -299,9 +299,13 @@ describe("what an other payment is for, and Salary's zakat (#190, #221)", () => 
 		);
 	});
 
-	it("counts Salary's zakat with no lines, and RM 0.00 when it's under the nisab", () => {
+	it("counts Salary's zakat with no lines, and none when it's under the nisab (PM221-1)", () => {
 		expect(commitments([], 426_820, 7_500).totals.payments).toBe(7_500);
-		expect(commitments([], 426_820, 0).zakat).toBe(0);
+		// RM 0.00: nothing is due, so no line, and zakat paid directly can be chosen.
+		expect(salaryZakatCounted([], 0)).toBeNull();
+		const under = commitments([line("rent", 90_000)], 426_820, 0);
+		expect(under.zakat).toBeNull();
+		expect(under.totals.payments).toBe(90_000);
 	});
 
 	it("doesn't count Salary's zakat when a line is zakat paid directly: never twice", () => {

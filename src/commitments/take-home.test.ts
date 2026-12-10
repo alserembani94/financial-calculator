@@ -33,3 +33,38 @@ describe("savedTakeHome with storage blocked (CR219-3)", () => {
 		).toBeNull();
 	});
 });
+
+describe("savedTakeHome's zakat (CR221-4)", () => {
+	const zakatOf = (saved: Partial<Saved>) =>
+		savedTakeHome({
+			saved: { kind: "saved", saved: { ...record, ...saved } },
+			unsaved: null,
+		})?.zakat;
+
+	it("is Salary's monthly zakat with the option on", () => {
+		// RM 60,000 − RM 6,600 EPF − RM 12,000 own allowance, at 2.5%: RM 1,035.00 a year (PPZ).
+		expect(zakatOf({ zakat: true })).toBe(8_625);
+	});
+
+	it("takes the saved wife's deduction when married", () => {
+		const married = {
+			zakat: true,
+			salary: 800_000,
+			status: "married-spouse-not-working",
+			children: 2,
+		} as const;
+		const without = zakatOf(married);
+		const withWife = zakatOf({ ...married, wifeDeduction: true });
+		// RM 96,000 − RM 10,560 − RM 12,000 − RM 5,000 − RM 4,000, at 2.5%, a twelfth: RM 134.25.
+		expect(withWife).toBe(13_425);
+		expect(without).toBeGreaterThan(13_425);
+	});
+
+	it("is 0 under the nisab, which Commitments doesn't show", () => {
+		expect(zakatOf({ zakat: true, salary: 250_000 })).toBe(0);
+	});
+
+	it("is null with the option off", () => {
+		expect(zakatOf({ zakat: false })).toBeNull();
+	});
+});

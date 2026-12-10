@@ -217,14 +217,17 @@ export function monthlyAmount(
 /**
  * Salary's zakat as Commitments counts it (#190): the monthly zakat from the saved Salary
  * breakdown, when its zakat option is on, as one line under other monthly payments; never stored
- * as a commitment. Null when there's none to show, or when a line already says it's zakat paid
- * directly: zakat is counted once, and the person's own line is the one kept.
+ * as a commitment. Null when there's none to show: the option is off, or the income is under the
+ * nisab, so nothing is due (PM221-1); or a line already says it's zakat paid directly: zakat is
+ * counted once, and the person's own line is the one kept.
  */
 export const salaryZakatCounted = (
 	lines: readonly Pick<Line, "purpose">[],
 	salaryZakat: Sen | null,
 ): Sen | null =>
-	salaryZakat === null || lines.some(({ purpose }) => purpose === "zakat")
+	salaryZakat === null ||
+	salaryZakat === 0 ||
+	lines.some(({ purpose }) => purpose === "zakat")
 		? null
 		: salaryZakat;
 

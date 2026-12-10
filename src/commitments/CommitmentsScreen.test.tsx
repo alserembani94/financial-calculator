@@ -1190,8 +1190,8 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		expect(within(form).queryByRole("checkbox")).toBeNull();
 		expect(within(form).queryByRole("switch")).toBeNull();
 		expect(within(form).queryByText(/in full/i)).toBeNull();
-		// Its fixed id and its name (#206).
-		expect(form.querySelector('select[name="statement"]')).not.toBeNull();
+		// Its fixed id (#206), and no name: it's no link's key (#209, CR221-1).
+		expect(form.querySelector("select[name]")).toBeNull();
 		expect(form.querySelector("#commitment-statement")).not.toBeNull();
 		expect(await axe(form)).toHaveNoViolations();
 		await user.type(amountIn(form), "3000");
@@ -1256,7 +1256,8 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		const form = await pick(user, "Buy now, pay later");
 		const left = within(form).getByRole("textbox", { name: "Payments left" });
 		expect(left).toHaveAttribute("id", "commitment-payments-left");
-		expect(left).toHaveAttribute("name", "left");
+		// No name: payments left is no link's key (#209, CR221-1).
+		expect(left).not.toHaveAttribute("name");
 		const often = within(form).getByRole("radiogroup", { name: "How often" });
 		expect(
 			within(often)
@@ -1418,7 +1419,7 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 			"Property charges",
 			"Something else",
 		]);
-		expect(form.querySelector('select[name="for"]')).not.toBeNull();
+		expect(form.querySelector("select[name]")).toBeNull();
 		expect(form.querySelector("#commitment-purpose")).not.toBeNull();
 		await user.type(amountIn(form), "90");
 		await user.click(within(form).getByRole("radio", { name: "Every year" }));
@@ -1517,6 +1518,24 @@ describe("Commitments: Salary's zakat (#190, #221)", () => {
 		savedSalary();
 		await visit();
 		expect(screen.queryByText("Zakat, from your salary breakdown")).toBeNull();
+		const user = userEvent.setup();
+		const form = await pick(user, "Other regular payment");
+		await user.click(
+			within(form).getByRole("button", { name: /What it's for$/ }),
+		);
+		expect(
+			screen.getByRole("option", { name: "Zakat paid directly" }),
+		).toBeInTheDocument();
+	});
+
+	it("under the nisab: no RM 0.00 line, and zakat paid directly offered (PM221-1)", async () => {
+		// RM 2,500.00 at 30, single, zakat on: Salary says none is due.
+		savedSalary({ zakat: true, salary: 250_000 });
+		savedLines([{ kind: "rent", amount: 90_000 }]);
+		const { container } = await visit();
+		expect(container.querySelector("#commitment-zakat")).toBeNull();
+		expect(rows(PAYMENTS)).toEqual(["Rent RM 900.00"]);
+		expect(total(PAYMENTS)).toBe("RM 900.00");
 		const user = userEvent.setup();
 		const form = await pick(user, "Other regular payment");
 		await user.click(
