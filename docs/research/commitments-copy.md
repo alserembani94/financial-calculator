@@ -195,6 +195,8 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Tag line, other loan | Some cooperative loans show in CCRIS, depending on who funds them. Loans from family don't. | Sesetengah pinjaman koperasi tersenarai dalam CCRIS, bergantung pada siapa yang membiayainya. Pinjaman daripada keluarga tidak tersenarai. |
 | Tag: other monthly payments | (no tag) | (tiada tag) |
 | Summary line (phones) | {n} of your {m} loans and credit are the kind lenders see in your CCRIS report, with the last 12 months of repayments. Check it free on eCCRIS. | {n} daripada {m} pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas. Semak secara percuma di eCCRIS. |
+| Summary line, one loan of a kind that shows (draft, #226) | Your 1 loan or credit line is the kind lenders see in your CCRIS report, with the last 12 months of repayments. Check it free on eCCRIS. | 1 daripada 1 pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas. Semak secara percuma di eCCRIS. |
+| Summary line, one loan of another kind (draft, #226) | Your 1 loan or credit line isn't a kind that always shows in your CCRIS report. Check it free on eCCRIS. | 0 daripada 1 pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas. Semak secara percuma di eCCRIS. |
 | Guarantor question | Have you guaranteed a loan for someone else? | Adakah anda penjamin pinjaman orang lain? |
 | Guarantor answers (draft, #226) | Yes · No | Ya · Tidak |
 | Guarantor yes | A loan you guarantee shows in your CCRIS report too, though you don't pay it. It isn't counted here. | Pinjaman yang anda jamin juga tersenarai dalam laporan CCRIS anda, walaupun anda tidak membayarnya. Ia tidak dikira di sini. |
@@ -204,11 +206,12 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Group | May not show | Mungkin tiada |
 | Group | Depends on the lender | Bergantung pada pemberi pinjaman |
 | Group | Not part of CCRIS | Bukan sebahagian daripada CCRIS |
+| Card line (draft, #226) | {kind} ({name}), or {kind} alone with no name: Car or motorbike loan (Myvi) | {jenis} ({nama}), atau {jenis} sahaja tanpa nama: Pinjaman kereta atau motosikal (Myvi) |
 | Group note, not part | Rent, insurance and other payments aren't loans. | Sewa, insurans dan bayaran lain bukan pinjaman. |
 | Link | Check your own report free on eCCRIS | Semak laporan anda secara percuma di eCCRIS |
 | Explainer link | What is CCRIS? | Apa itu CCRIS? |
 
-Built in #226: each loan's tag is a button that shows its line, then "What is CCRIS?". The summary line's "Check it free on eCCRIS." is the link to eCCRIS, as is the card's "Link" row; both go to the address BNM's CCRIS Report page links (https://eccris.bnm.gov.my/eccris/, the same in both languages). The card's "May not show" and "Depends on the lender" groups repeat their tag lines under the names; the card lists each line by its name as the lists show it. The guarantor's two answers are drafts for review.
+Built in #226: each loan's tag is a button that shows its line, then "What is CCRIS?". The summary line's "Check it free on eCCRIS." is the link to eCCRIS, as is the card's "Link" row; both go to the address BNM's CCRIS Report page links (https://eccris.bnm.gov.my/eccris/, the same in both languages). The card's "May not show" and "Depends on the lender" groups repeat their tag lines under the names; the card lists each line by its kind, with the person's own name in brackets when there is one (the "Card line" row, a draft). The one-loan summary lines are drafts for review: in Malay the one form still reads well, so their Malay is that form with 1. The guarantor's two answers are drafts for review.
 
 ### 7.1 "What is CCRIS?" sheet
 

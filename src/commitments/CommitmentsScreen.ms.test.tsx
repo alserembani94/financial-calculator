@@ -1130,7 +1130,7 @@ describe("Commitments in Malay: CCRIS (#226)", () => {
 				"Mengikut jenis pinjaman. Petawang tidak melihat laporan anda.",
 				"Apa itu CCRIS?",
 				"Tersenarai dalam CCRIS, bersama rekod bayaran 12 bulan",
-				"Myvi\u00a0· PTPTN atau pinjaman pendidikan\u00a0· Kad kredit",
+				"Pinjaman kereta atau motosikal (Myvi)\u00a0· PTPTN atau pinjaman pendidikan\u00a0· Kad kredit",
 				"Mungkin tiada",
 				"Beli sekarang, bayar kemudian",
 				"Pelan daripada bank dilaporkan. Penyedia lain mungkin melapor kepada biro kredit swasta sahaja.",

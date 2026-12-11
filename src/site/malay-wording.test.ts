@@ -90,6 +90,17 @@ const SAID_ONCE_IN_MALAY: Record<string, string> = {
 	"map.STATES.sixtyOrOver(from75)": '"umur 60" once, then "umur itu" (PM112-3)',
 };
 
+/**
+ * Strings whose English has a form of its own for one where the Malay keeps the copy's one form,
+ * which reads well with 1, so their figures differ by design, each with its reason.
+ */
+const ONE_FORM_IN_MALAY: Record<string, string> = {
+	"commitments.CCRIS.summary(one)":
+		'"1 daripada 1": the copy\'s Malay form, where the draft English says "Your 1 loan" (PM226-1)',
+	"commitments.CCRIS.summary(oneNotShown)":
+		'"0 daripada 1 … 12 bulan": the copy\'s Malay form, where the draft English says "Your 1 loan … isn\'t" (PM226-1)',
+};
+
 const malayStrings = pairs.flatMap(([, , ms]) => [...ms]);
 
 /**
@@ -179,12 +190,14 @@ describe("the Malay copy (#110, #111)", () => {
 
 	it("gives every Malay string its English one's figures (QA111-2)", () => {
 		const once = new Set(Object.keys(SAID_ONCE_IN_MALAY));
-		expect(pairs.flatMap(([, en, ms]) => figuresDiffer(en, ms, once))).toEqual(
-			[],
-		);
+		expect(
+			pairs
+				.flatMap(([, en, ms]) => figuresDiffer(en, ms, once))
+				.filter((path) => !(path in ONE_FORM_IN_MALAY)),
+		).toEqual([]);
 		// Each allowance is still needed, so none outlives its string.
 		expect(pairs.flatMap(([, en, ms]) => figuresDiffer(en, ms)).sort()).toEqual(
-			[...once].sort(),
+			[...once, ...Object.keys(ONE_FORM_IN_MALAY)].sort(),
 		);
 		// And a figure changed in one of them is still caught.
 		const [, en, ms] = pairs.find(([name]) => name === "map") ?? [];

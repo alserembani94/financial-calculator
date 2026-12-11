@@ -383,6 +383,9 @@ export const CCRIS: Words<typeof en.CCRIS> = {
 			notPart: "Bukan sebahagian daripada CCRIS",
 		},
 		notPartNote: "Sewa, insurans dan bayaran lain bukan pinjaman.",
+		// Draft (PM226-2): the kind, then the person's own name in brackets, as in English.
+		line: (kind, name) =>
+			name ? `${KIND_NAMES[kind]} (${name})` : KIND_NAMES[kind],
 		link: "Semak laporan anda secara percuma di eCCRIS",
 	},
 	explainer: {

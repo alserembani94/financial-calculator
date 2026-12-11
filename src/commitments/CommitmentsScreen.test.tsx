@@ -2875,7 +2875,7 @@ describe("Commitments: CCRIS (#226)", () => {
 					"By kind of loan. Petawang doesn't see your report.",
 					"What is CCRIS?",
 					"Shows in CCRIS, with 12 months of repayments",
-					"House loan\u00a0· Myvi\u00a0· Personal loan\u00a0· Credit card\u00a0· PTPTN or study loan",
+					"House loan\u00a0· Car or motorbike loan (Myvi)\u00a0· Personal loan\u00a0· Credit card\u00a0· PTPTN or study loan",
 					"May not show",
 					"Buy now, pay later",
 					MAY_NOT_LINE,
@@ -3042,6 +3042,28 @@ describe("Commitments: CCRIS (#226)", () => {
 			);
 			expect(screen.queryByRole("dialog")).toBeNull();
 		});
+	});
+
+	it('phones: one loan has a sentence of its own, not "1 of your 1 loans" (PM226-1, draft)', async () => {
+		savedLines([{ name: "Myvi" }]);
+		const { unmount } = await visit();
+		expect(
+			within(list(LOANS)).getByText(
+				"Your 1 loan or credit line is the kind lenders see in your CCRIS report, with the last 12 months of repayments.",
+				{ exact: false },
+			),
+		).toBeInTheDocument();
+		unmount();
+		localStorage.clear();
+		savedLines([{ kind: "bnpl", amount: 12_000, paymentsLeft: 4 }]);
+		await visit();
+		expect(
+			within(list(LOANS)).getByText(
+				"Your 1 loan or credit line isn't a kind that always shows in your CCRIS report.",
+				{ exact: false },
+			),
+		).toBeInTheDocument();
+		expect(within(list(LOANS)).queryByText(/of your 1/)).toBeNull();
 	});
 
 	it("nothing on the page implies the state of the person's record, asks for a report, or names a bureau or a lender", async () => {

@@ -300,7 +300,15 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"commitments.NDI.figure": NDI_SAMPLES,
 	"commitments.NDI.over": { over: [73_180] },
 	"commitments.NDI.working": { example: [426_820, 115_483] },
-	"commitments.CCRIS.summary": { example: [3, 4], one: [1, 1] },
+	"commitments.CCRIS.summary": {
+		example: [3, 4],
+		one: [1, 1],
+		oneNotShown: [0, 1],
+	},
+	"commitments.CCRIS.card.line": {
+		unnamed: ["car", ""],
+		named: ["car", "Myvi"],
+	},
 	// A source with no Malay version (#225): the policy document, by its English title.
 	"guides.GUIDE_TEXT.englishOnly": {
 		pd: ["Personal Financing policy document"],

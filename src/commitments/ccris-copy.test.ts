@@ -48,6 +48,15 @@ describe("CCRIS on Commitments says what the copy says (#226)", () => {
 		expect(`${CCRIS.summary(3, 4)} ${CCRIS.check}`).toBe(
 			SUMMARY[col - 1].replace("{n}", "3").replace("{m}", "4"),
 		);
+		expect(`${CCRIS.summary(1, 1)} ${CCRIS.check}`).toBe(
+			at("Summary line, one loan of a kind that shows (draft, #226)"),
+		);
+		expect(`${CCRIS.summary(0, 1)} ${CCRIS.check}`).toBe(
+			at("Summary line, one loan of another kind (draft, #226)"),
+		);
+		expect(at("Card line (draft, #226)")).toContain(
+			CCRIS.card.line("car", "Myvi"),
+		);
 		expect(CCRIS.guarantor.question).toBe(at("Guarantor question"));
 		expect(CCRIS.guarantor.yes).toBe(at("Guarantor yes"));
 		expect(CCRIS.card.title).toBe(at("Laptop card title"));
@@ -78,7 +87,11 @@ describe("CCRIS on Commitments says what the copy says (#226)", () => {
 
 	it("says nothing of the person's own record, asks for no report, and names no bureau or lender", () => {
 		const strings = [...stringsIn(en.CCRIS), ...stringsIn(ms.CCRIS)];
-		const summaries = [en.CCRIS.summary(3, 4), ms.CCRIS.summary(3, 4)];
+		const summaries = [en.CCRIS, ms.CCRIS].flatMap((CCRIS) => [
+			CCRIS.summary(3, 4),
+			CCRIS.summary(1, 1),
+			CCRIS.summary(0, 1),
+		]);
 		for (const text of [...strings, ...summaries]) {
 			expect(recordState(text)).toEqual([]);
 			expect(text).not.toMatch(NAMED_BUREAUS_AND_LENDERS);

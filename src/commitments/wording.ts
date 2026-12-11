@@ -472,9 +472,16 @@ export const CCRIS = {
 		depends:
 			"Some cooperative loans show in CCRIS, depending on who funds them. Loans from family don't.",
 	} satisfies Record<CcrisTag, string>,
-	/** Phones, under the loans list: how many of the person's loans are the kind that shows. */
+	/**
+	 * Phones, under the loans list: how many of the person's loans are the kind that shows. With one
+	 * loan, its own sentence (draft, awaiting Atif: PM226-1): "1 of your 1 loans" reads badly.
+	 */
 	summary: (kinds: number, loans: number) =>
-		`${kinds} of your ${loans} loans and credit are the kind lenders see in your CCRIS report, with the last 12 months of repayments.`,
+		loans === 1
+			? kinds === 1
+				? "Your 1 loan or credit line is the kind lenders see in your CCRIS report, with the last 12 months of repayments."
+				: "Your 1 loan or credit line isn't a kind that always shows in your CCRIS report."
+			: `${kinds} of your ${loans} loans and credit are the kind lenders see in your CCRIS report, with the last 12 months of repayments.`,
 	/** After the summary, linked to eCCRIS whole. */
 	check: "Check it free on eCCRIS.",
 	guarantor: {
@@ -494,6 +501,12 @@ export const CCRIS = {
 			notPart: "Not part of CCRIS",
 		} satisfies Record<CcrisGroup, string>,
 		notPartNote: "Rent, insurance and other payments aren't loans.",
+		/**
+		 * A line in a group: its kind, then the person's own name in brackets, or the kind alone
+		 * (mockup `ccris-desktop-en.png`; draft, awaiting Atif: PM226-2).
+		 */
+		line: (kind: Kind, name: string) =>
+			name ? `${KIND_NAMES[kind]} (${name})` : KIND_NAMES[kind],
 		link: "Check your own report free on eCCRIS",
 	},
 	/**

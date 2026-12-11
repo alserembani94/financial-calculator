@@ -172,7 +172,7 @@ const nameId = (line: Line) => `commitment-${line.id}-name`;
  * "Where to learn more" goes last in that column.
  */
 export function CommitmentsScreen() {
-	const { PAGE, DEVICE, LISTS, lineName } = useWords(COMMITMENTS_WORDS);
+	const { PAGE, DEVICE, LISTS, CCRIS } = useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();
 	const [stored] = useState(loadCommitments);
 	const [lines, setLines] = useState(stored.lines);
@@ -265,9 +265,10 @@ export function CommitmentsScreen() {
 	const full = lines.length >= LINES_MAX;
 	const listed = lines.length > 0 || result.zakat !== null;
 	const kinds = ccrisKinds([...result.groups.loans, ...result.groups.payments]);
-	// The laptop card's names, as the lists show them; Salary's zakat isn't a loan either.
+	// The laptop card's names: each line's kind, with its own name (PM226-2). Salary's zakat isn't
+	// a loan either.
 	const named = (inGroup: readonly Line[]) =>
-		inGroup.map((line) => lineName(line.kind, line.name));
+		inGroup.map((line) => CCRIS.card.line(line.kind, line.name));
 	const names: Record<CcrisGroup, string[]> = {
 		shows: named(kinds.groups.shows),
 		mayNot: named(kinds.groups.mayNot),
