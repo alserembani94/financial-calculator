@@ -27,11 +27,6 @@ const MAX_LENGTH = 1000;
 export interface LinkValues {
 	salary: Sen | null;
 	age: number | null;
-	/**
-	 * A link has no value for divorced or widowed, so the reader never gives it; the person can
-	 * choose it on Salary while the details are unsaved, and `writeLink` then leaves the status out
-	 * (the unsaved details keep it beside the link's text).
-	 */
 	status: MaritalStatus | "married" | null;
 	children: number | null;
 	skbbk: boolean | null;
@@ -167,16 +162,23 @@ export function readLink(hash: string): Link {
 	const age = check("age", (text) =>
 		WHOLE.test(text) && !ageErrors(Number(text)) ? Number(text) : null,
 	);
-	const married = check("status", (text) =>
-		text === "single" ? false : text === "married" ? true : null,
+	const said = check("status", (text) =>
+		text === "single" || text === "married" || text === "divorced-or-widowed"
+			? text
+			: null,
 	);
 	const spouseWorks = check("spouse", (text) =>
 		text === "working" ? true : text === "not-working" ? false : null,
 	);
-	// Children aren't asked of someone single, and PPZ's deduction for a wife only counts when
-	// married: those keys are ignored quietly otherwise, whatever they hold (#130).
+	// Children aren't asked of someone single, so they're dropped; children above 0 with single
+	// get the note, because a divorced or widowed parent written as single would otherwise lose
+	// them without a word (#208). PPZ's deduction for a wife only counts when married: that key is
+	// ignored quietly otherwise, whatever it holds (#130).
+	const kidsText = said === "single" ? raw("kids") : null;
+	if (kidsText !== null && !(WHOLE.test(kidsText) && Number(kidsText) === 0))
+		unusable = true;
 	const children =
-		married === false
+		said === "single"
 			? null
 			: check("kids", (text) =>
 					WHOLE.test(text) && Number(text) <= CHILDREN_MAX
@@ -192,7 +194,7 @@ export function readLink(hash: string): Link {
 	);
 	const skbbk = check("skbbk", flag);
 	const zakat = check("zakat", flag);
-	const wife = married === true ? check("wife", flag) : null;
+	const wife = said === "married" ? check("wife", flag) : null;
 
 	// A year Petawang hasn't published is a note, not an unusable value: the latest rules are used.
 	let askedYear: number | null = null;
@@ -206,15 +208,13 @@ export function readLink(hash: string): Link {
 	}
 
 	const status: LinkValues["status"] =
-		married === null
-			? null
-			: !married
-				? "single"
-				: spouseWorks === null
-					? "married"
-					: spouseWorks
-						? "married-spouse-working"
-						: "married-spouse-not-working";
+		said === null || said === "single" || said === "divorced-or-widowed"
+			? said
+			: spouseWorks === null
+				? "married"
+				: spouseWorks
+					? "married-spouse-working"
+					: "married-spouse-not-working";
 
 	const values: LinkValues = {
 		salary,
@@ -256,11 +256,9 @@ export function writeLink(values: LinkValues): string {
 		["age", values.age === null ? null : String(values.age)],
 		[
 			"status",
-			status === null || status === "divorced-or-widowed"
-				? null
-				: status === "single"
-					? "single"
-					: "married",
+			status === null || status === "single" || status === "divorced-or-widowed"
+				? status
+				: "married",
 		],
 		[
 			"spouse",

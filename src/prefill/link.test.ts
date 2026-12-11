@@ -164,15 +164,40 @@ describe("readLink (#130)", () => {
 		// Married without saying whether the spouse works: the page asks.
 		expect(value("status=married").status).toBe("married");
 		expect(unusable("status=married")).toBe(false);
-		// No link value for divorced or widowed.
-		expect(value("gross=8000&status=divorced").status).toBeNull();
-		expect(unusable("gross=8000&status=divorced")).toBe(true);
+		// Divorced or widowed has one value (#208); the words on their own aren't read.
+		expect(value("status=divorced-or-widowed").status).toBe(
+			"divorced-or-widowed",
+		);
+		expect(unusable("status=divorced-or-widowed")).toBe(false);
+		for (const word of ["divorced", "widowed", "Divorced-or-widowed"]) {
+			expect(value(`gross=8000&status=${word}`).status).toBeNull();
+			expect(unusable(`gross=8000&status=${word}`)).toBe(true);
+		}
 	});
 
-	it("ignores kids when single, and wife unless married, quietly, whatever they hold", () => {
+	it("reads kids with divorced or widowed, and ignores spouse and wife quietly", () => {
+		const link = "status=divorced-or-widowed&kids=2&spouse=working&wife=1";
+		expect(value(link).status).toBe("divorced-or-widowed");
+		expect(value(link).children).toBe(2);
+		expect(value(link).wifeDeduction).toBeNull();
+		expect(unusable(link)).toBe(false);
+		expect(value("status=divorced-or-widowed&kids=0").children).toBe(0);
+		expect(unusable("status=divorced-or-widowed&kids=21")).toBe(true);
+		// A malformed spouse still counts, whatever the status.
+		expect(unusable("status=divorced-or-widowed&spouse=yes")).toBe(true);
+	});
+
+	it("drops kids when single, with a note unless there are none (#208)", () => {
 		expect(value("status=single&kids=2").children).toBeNull();
-		expect(unusable("status=single&kids=2")).toBe(false);
-		expect(unusable("status=single&kids=abc")).toBe(false);
+		expect(value("status=single&kids=2").status).toBe("single");
+		expect(unusable("status=single&kids=2")).toBe(true);
+		expect(unusable("status=single&kids=abc")).toBe(true);
+		expect(unusable("status=single&kids=0")).toBe(false);
+		expect(unusable("status=single&kids=00")).toBe(false);
+		expect(value("status=single&kids=0").children).toBeNull();
+	});
+
+	it("ignores wife unless married, quietly, whatever it holds", () => {
 		expect(value("status=single&wife=1").wifeDeduction).toBeNull();
 		expect(value("gross=8000&wife=1").wifeDeduction).toBeNull();
 		expect(unusable("gross=8000&wife=2")).toBe(false);
@@ -272,8 +297,20 @@ describe("writeLink", () => {
 		"gross=1700",
 		"status=married",
 		"age=60&epf=5000000",
+		"gross=6000&age=38&status=divorced-or-widowed&kids=1",
+		"status=single",
 	])("reads back what it writes: %s", (hash) => {
 		const read = value(hash);
 		expect(value(writeLink(read))).toEqual(read);
+	});
+
+	it("writes divorced or widowed as its own value", () => {
+		expect(
+			writeLink({
+				...value("gross=6000"),
+				status: "divorced-or-widowed",
+				children: 1,
+			}),
+		).toBe("gross=6000&status=divorced-or-widowed&kids=1");
 	});
 });
