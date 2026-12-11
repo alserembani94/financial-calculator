@@ -2,8 +2,6 @@
 // copy (docs/research/commitments-copy.md §14 and §7.1), in both languages. The Malay page's own
 // checks are in CcrisPage.ms.test.tsx.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -27,7 +25,8 @@ import { ogTitle } from "#/seo/titles";
 import { formatDate } from "#/site/language";
 import * as siteEn from "#/site/wording";
 import * as siteMs from "#/site/wording.ms";
-import { NAMED_BUREAUS_AND_LENDERS } from "./test/names";
+import { copyPairs, copyRow, copyRows } from "./test/copy";
+import { NAMED_BUREAUS_AND_LENDERS, stringsIn } from "./test/names";
 import * as en from "./wording";
 import * as ms from "./wording.ms";
 
@@ -53,39 +52,10 @@ async function visit(path: string) {
 	return { router, ...view };
 }
 
-const COPY = readFileSync(
-	join(import.meta.dirname, "../../docs/research/commitments-copy.md"),
-	"utf8",
-);
-/** A section of the copy file, up to the next heading. */
-function copySection(heading: string): string {
-	const from = COPY.indexOf(heading);
-	expect(from, heading).toBeGreaterThanOrEqual(0);
-	return COPY.slice(from, COPY.indexOf("\n#", from + 1));
-}
-/** A three-column table's rows by their first cell: [English, Malay]. */
-function copyRows(heading: string): Map<string, [string, string]> {
-	return new Map(
-		[...copySection(heading).matchAll(/^\| (.+?) \| (.+?) \| (.+?) \|$/gm)]
-			.filter(([, first]) => !/^-+$/.test(first) && first !== "Section")
-			.map(([, first, english, malay]) => [first, [english, malay]]),
-	);
-}
-/** A two-column table's rows, in order: [English, Malay]. */
-function copyPairs(heading: string): [string, string][] {
-	return [...copySection(heading).matchAll(/^\| ([^|]+?) \| ([^|]+?) \|$/gm)]
-		.filter(([, first]) => !/^-+$/.test(first) && first !== "English")
-		.map(([, english, malay]) => [english, malay]);
-}
-
 describe("the copy (#224, copy §14 and §7.1)", () => {
 	const page = copyRows('## 14. Guide page: "What is CCRIS?"');
 	const sheet = copyPairs('### 7.1 "What is CCRIS?" sheet');
-	const row = (name: string) => {
-		const found = page.get(name);
-		if (!found) throw new Error(`no copy row ${name}`);
-		return found;
-	};
+	const row = (name: string) => copyRow(page, name);
 
 	it.each([
 		["en", en, 0],
@@ -144,18 +114,12 @@ describe("the copy (#224, copy §14 and §7.1)", () => {
 	});
 
 	it("names no credit bureau and no lender, in either language", () => {
-		const all = (value: unknown): string[] =>
-			typeof value === "string"
-				? [value]
-				: value !== null && typeof value === "object"
-					? Object.values(value).flatMap(all)
-					: [];
 		for (const [lang, words] of [
 			["en", en],
 			["ms", ms],
 		] as const) {
 			const strings = [
-				...all(words.CCRIS),
+				...stringsIn(words.CCRIS),
 				...GUIDE_SOURCES.ccris.map((s) => s.title[lang]),
 			];
 			expect(strings.length).toBeGreaterThan(15);

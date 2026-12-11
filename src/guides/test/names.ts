@@ -57,3 +57,11 @@ export const NAMED_BUREAUS_AND_LENDERS = new RegExp(
 	`(?<![\\p{L}\\p{N}])(?:${[...NAMES.map(anyCase), ...NAMES_AS_WRITTEN].join("|")})(?![\\p{L}\\p{N}])`,
 	"u",
 );
+
+/** Every string in a wording export, however deep: the strings the names check reads. */
+export const stringsIn = (value: unknown): string[] =>
+	typeof value === "string"
+		? [value]
+		: value !== null && typeof value === "object"
+			? Object.values(value).flatMap(stringsIn)
+			: [];
