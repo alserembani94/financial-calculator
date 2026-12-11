@@ -45,10 +45,12 @@ export interface AmountRowProps {
 	emphasis?: "normal" | "total" | "result";
 	/**
 	 * The element to render. Use `li` when the rows sit in a `ul` or `ol`, so screen readers say
-	 * how many there are.
+	 * how many there are. Use `dl` when the rows sit in a `dl`: each row is a `div` group, its title
+	 * the term (`dt`) and its amount, basis and hint the description (`dd`s), so screen readers
+	 * pair each name with its amount (#236). It looks the same.
 	 * @default "div"
 	 */
-	as?: "div" | "li";
+	as?: "div" | "li" | "dl";
 	/** Adds to the row's styles. */
 	className?: string;
 	/**
@@ -78,6 +80,7 @@ export interface AmountRowProps {
  * <AmountRow title="Employees Provident Fund (EPF)" basis="11% of RM 5,000.00" amount={55000} />
  * <AmountRow title="Total deductions" amount={73180} emphasis="total" />
  * <ul className="divide-y divide-line-neutral"><AmountRow as="li" title="EIS" amount={1000} /></ul>
+ * <dl className="divide-y divide-line-neutral"><AmountRow as="dl" title="EIS" amount={1000} /></dl>
  * ```
  *
  * **Bad:**
@@ -95,11 +98,14 @@ export function AmountRow({
 	basis,
 	hint,
 	emphasis,
-	as: Root = "div",
+	as = "div",
 	className,
 	figure,
 }: AmountRowProps) {
 	const s = row({ emphasis });
+	const Root = as === "li" ? "li" : "div";
+	const Term = as === "dl" ? "dt" : "div";
+	const Detail = as === "dl" ? "dd" : "div";
 	return (
 		<Root
 			data-slot="amount-row"
@@ -107,12 +113,12 @@ export function AmountRow({
 			data-sen={figure === undefined ? undefined : amount}
 			className={s.root({ class: className })}
 		>
-			<div className={s.title()}>{title}</div>
-			<div className={s.amount()}>
+			<Term className={s.title()}>{title}</Term>
+			<Detail className={s.amount()}>
 				<Money sen={amount} />
-			</div>
-			{basis ? <div className={s.basis()}>{basis}</div> : null}
-			{hint ? <div className={s.hint()}>{hint}</div> : null}
+			</Detail>
+			{basis ? <Detail className={s.basis()}>{basis}</Detail> : null}
+			{hint ? <Detail className={s.hint()}>{hint}</Detail> : null}
 		</Root>
 	);
 }

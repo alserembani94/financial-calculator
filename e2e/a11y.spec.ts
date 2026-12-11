@@ -1143,3 +1143,41 @@ test("the take-home is read once, and its figure data is there for scripts (#233
 	expect(tree.match(/6,582\.87/g)).toHaveLength(1);
 	expect(tree).not.toMatch(/R M|6 ,/);
 });
+
+test("each deduction reads as a term and its definition (#236)", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto(
+		"/salary#gross=8000&age=30&status=married&spouse=working&kids=2&zakat=1",
+	);
+	for (const [key, sen] of [
+		["epf", "880.00"],
+		["total-deductions", "1,417.13"],
+		["zakat-monthly", null],
+	] as const) {
+		const row = page.locator(`[data-figure="${key}"]`);
+		await expect(row).toHaveCount(1);
+		const tree = await row.ariaSnapshot();
+		expect(tree, key).toMatch(/^- term:/m);
+		expect(tree, key).toMatch(/^- definition:/m);
+		if (sen) expect(tree, key).toContain(sen);
+	}
+	// The rows sit in description lists, with nothing else between the list and each group.
+	const lists = page.locator(
+		'dl:has([data-figure="epf"]), dl:has([data-figure="zakat-monthly"])',
+	);
+	await expect(lists).toHaveCount(2);
+	for (const list of await lists.all())
+		expect(
+			await list.evaluate((dl) =>
+				[...dl.children].every(
+					(child) =>
+						child.tagName === "DIV" &&
+						[...child.children].every(
+							(c) => c.tagName === "DT" || c.tagName === "DD",
+						),
+				),
+			),
+		).toBe(true);
+});
