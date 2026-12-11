@@ -128,3 +128,28 @@ describe("Salary from a prefilled link, in Malay (#185)", () => {
 		expect(englishIn(text(container))).toEqual([]);
 	});
 });
+
+describe("Divorced or widowed in a link, in Malay (#208)", () => {
+	it("counts the children with the status chosen", async () => {
+		const { container } = await visit(
+			"/ms/salary#gross=8000&age=40&status=divorced-or-widowed&kids=1",
+		);
+		// One child counted: RM482.50 PCB, not single's RM514.17.
+		expect(text(container)).toContain("RM 6,551.20");
+		const edit = screen
+			.getAllByRole("button", { name: "Edit butiran" })
+			.at(-1) as HTMLElement;
+		await userEvent.setup().click(edit);
+		expect(
+			screen.getByRole("radio", { name: "Bercerai atau kematian pasangan" }),
+		).toBeChecked();
+		expect(englishIn(text(container))).toEqual([]);
+	});
+
+	it("single with children: the note in Malay", async () => {
+		await visit("/ms/salary#gross=8000&age=40&status=single&kids=2");
+		expect(text(band())).toContain(
+			"Sebahagian nilai dalam pautan tidak dapat digunakan.",
+		);
+	});
+});
