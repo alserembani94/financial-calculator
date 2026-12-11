@@ -7,9 +7,9 @@
 import {
 	CHILDREN_MAX,
 	checkDetails,
+	isYear,
 	type MaritalStatus,
 	type Sen,
-	YEARS,
 	type Year,
 } from "#/breakdown";
 import {
@@ -288,7 +288,7 @@ export function readLink(hash: string): Link {
 	if (yearText !== null) {
 		const asked = /^[1-9]\d{3}$/.test(yearText) ? Number(yearText) : null;
 		if (asked === null) unusable = true;
-		else if ((YEARS as readonly number[]).includes(asked)) year = asked as Year;
+		else if (isYear(asked)) year = asked;
 		else askedYear = asked;
 	}
 

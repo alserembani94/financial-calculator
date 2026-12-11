@@ -286,6 +286,7 @@ describe("the calculator tool's errors", () => {
 		[{ gross: 8000, age: 30 }, "status"],
 		[{ ...BASIC, year: 2026.5 }, "year"],
 		[{ ...BASIC, year: 20266 }, "year"],
+		[{ ...BASIC, year: 999 }, "year"],
 		[{ ...BASIC, year: "2026" }, "year"],
 		[{ ...BASIC, skbbk: "yes" }, "skbbk"],
 		[{ ...BASIC, zakat: 1 }, "zakat"],
@@ -540,7 +541,29 @@ const SINGLE: Details = {
 	status: "single",
 	children: 0,
 };
-const thisYear = () => new Date().getFullYear();
+/** The calendar year in Malaysia (UTC+8, no daylight saving), as the tool reads it. */
+const thisYear = () => new Date(Date.now() + 8 * 3_600_000).getUTCFullYear();
+
+type Zakat = NonNullable<ReturnType<typeof breakdown>["zakat"]>;
+const m = (sen: number) => ({ sen, text: formatRinggit(sen) });
+/** The zakat card's figures and words as a result gives them; `extra` is the basis or over-tax line. */
+const zakatCard = (
+	z: Zakat,
+	words: { heading: string; explanation: string },
+	extra: { basis?: string; overTax?: { title: string; body: string } },
+) => ({
+	heading: words.heading,
+	monthly: m(z.monthly),
+	leftAfterZakat: m(z.leftAfterZakat),
+	annual: m(z.annual),
+	rebate: m(z.rebate),
+	notRefunded: m(z.notRefunded),
+	counted: m(z.counted),
+	nisab: m(z.nisab),
+	reasons: [...z.reasons],
+	...extra,
+	explanation: words.explanation,
+});
 
 describe("the full breakdown (#239)", () => {
 	it("gives the employer's cost, and each figure's reasons and basis as the Salary page says them", async () => {
@@ -552,8 +575,8 @@ describe("the full breakdown (#239)", () => {
 				{ salary: 2500000, age: 62, status: "single", children: 0 },
 			],
 			[
-				{ gross: 1500.5, age: 16, status: "single" },
-				{ salary: 150050, age: 16, status: "single", children: 0 },
+				{ gross: 2000, age: 16, status: "single" },
+				{ salary: 200000, age: 16, status: "single", children: 0 },
 			],
 			[
 				{ gross: 30000, age: 40, status: "single" },
@@ -561,7 +584,6 @@ describe("the full breakdown (#239)", () => {
 			],
 		];
 		for (const [args, details] of cases) {
-			if (details.salary < SALARY_MIN) continue;
 			const out = await call(args);
 			const b = breakdown(details, DEFAULT_OPTIONS);
 			expect(out.employerCost).toEqual({
@@ -585,6 +607,9 @@ describe("the full breakdown (#239)", () => {
 		expect(older.socso.reasons).toEqual(["ceiling", "age-60"]);
 		expect(older.eis.reasons).toEqual(["age-60"]);
 		expect(older.notes.map((note) => note.id)).toContain("age-60");
+		const young = await call({ gross: 2000, age: 16, status: "single" });
+		expect(young.eis.reasons).toEqual(["under-18"]);
+		expect(young.notes.map((note) => note.id)).toContain("under-18");
 	});
 
 	it("gives the rules year, and each rule's publisher, source, checked date and link", async () => {
@@ -653,6 +678,46 @@ describe("the full breakdown (#239)", () => {
 		expect(YEARS).toContain(published.rulesYear);
 	});
 
+	it("takes any four-digit year, 1000 the first", async () => {
+		const out = await call({ ...BASIC, year: 1000 });
+		expect(out.rulesYear).toBe(LATEST_YEAR);
+		expect(out.notes[0]).toEqual({
+			id: "earlier-year",
+			title: toolEn.YEAR_NOTE.earlier(1000, LATEST_YEAR),
+		});
+	});
+
+	it("names the later year asked for, even once the calendar has passed it", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(`${LATEST_YEAR + 2}-03-01T00:00:00+08:00`));
+		try {
+			const out = await call({ ...BASIC, year: LATEST_YEAR + 1 });
+			expect(out.notes[0]).toEqual({
+				id: "calendar",
+				title: `${LATEST_YEAR + 1}'s rules aren't in Petawang yet`,
+				sentence: `This uses ${LATEST_YEAR}'s rules, so your ${LATEST_YEAR + 1} payslip may differ.`,
+			});
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("reads the calendar year in Malaysian time, not UTC", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		// 16:30 UTC on 31 December is 00:30 on 1 January in Malaysia.
+		vi.setSystemTime(new Date(`${LATEST_YEAR}-12-31T16:30:00Z`));
+		try {
+			const out = await call(BASIC);
+			expect(out.notes[0]).toEqual({
+				id: "calendar",
+				title: `${LATEST_YEAR + 1}'s rules aren't in Petawang yet`,
+				sentence: `This uses ${LATEST_YEAR}'s rules, so your ${LATEST_YEAR + 1} payslip may differ.`,
+			});
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it("notes, as the page does, when the calendar has passed the latest rules", async () => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date(`${LATEST_YEAR + 1}-03-01T00:00:00+08:00`));
@@ -694,15 +759,10 @@ describe("the full breakdown (#239)", () => {
 		const z = breakdown(SINGLE, { ...DEFAULT_OPTIONS, zakat: true }).zakat;
 		if (!z) throw new Error("no zakat");
 		expect(out.zakat?.heading).toBe("Zakat, for information");
-		expect(out.zakat?.explanation).toBe(salaryEn.BREAKDOWN.zakat.explanation);
-		expect(out.zakat?.monthly).toEqual({
-			sen: z.monthly,
-			text: formatRinggit(z.monthly),
-		});
-		expect(out.zakat?.annual.sen).toBe(z.annual);
-		expect(out.zakat?.leftAfterZakat.sen).toBe(z.leftAfterZakat);
-		expect(out.zakat?.rebate.sen).toBe(z.rebate);
-		expect(out.zakat?.reasons).toEqual([]);
+		// Above the nisab and under the tax: no "none" line and no over-the-tax line.
+		expect(z.reasons).toEqual([]);
+		expect(z.notRefunded).toBe(0);
+		expect(out.zakat).toEqual(zakatCard(z, salaryEn.BREAKDOWN.zakat, {}));
 		// Information only: the take-home is the same with it or without.
 		expect(out.takeHome).toEqual(without.takeHome);
 		expect(out.sources.at(-1)).toMatchObject({
@@ -723,8 +783,30 @@ describe("the full breakdown (#239)", () => {
 		).zakat;
 		if (!lowZ) throw new Error("no zakat");
 		expect(low.zakat?.reasons).toEqual(["below-nisab"]);
-		expect(low.zakat?.basis).toBe(
-			salaryEn.zakatNoneBasis(lowZ.counted, lowZ.nisab, LATEST_YEAR),
+		expect(low.zakat).toEqual(
+			zakatCard(lowZ, salaryEn.BREAKDOWN.zakat, {
+				basis: salaryEn.zakatNoneBasis(lowZ.counted, lowZ.nisab, LATEST_YEAR),
+			}),
+		);
+
+		// Over 60, so no EPF, and PCB is less than the zakat: the part above the tax isn't refunded.
+		const over = await call({
+			gross: 3900,
+			age: 61,
+			status: "single",
+			zakat: true,
+		});
+		const overZ = breakdown(
+			{ salary: 390000, age: 61, status: "single", children: 0 },
+			{ ...DEFAULT_OPTIONS, zakat: true },
+		).zakat;
+		if (!overZ) throw new Error("no zakat");
+		expect(overZ.reasons).toEqual([]);
+		expect(overZ.notRefunded).toBeGreaterThan(0);
+		expect(over.zakat).toEqual(
+			zakatCard(overZ, salaryEn.BREAKDOWN.zakat, {
+				overTax: salaryEn.BREAKDOWN.zakat.overTax,
+			}),
 		);
 	});
 
@@ -887,6 +969,30 @@ describe("the full breakdown in Malay (#239)", () => {
 			),
 		);
 		expect(out.link.replace("/go/ms/", "/go/")).toBe(english.link);
+	});
+
+	it("says why there's no zakat below the nisab in Malay", async () => {
+		const out = await call({
+			gross: 2000,
+			age: 30,
+			status: "single",
+			zakat: true,
+			language: "ms",
+		});
+		const z = breakdown(
+			{ salary: 200000, age: 30, status: "single", children: 0 },
+			{ ...DEFAULT_OPTIONS, zakat: true },
+		).zakat;
+		if (!z) throw new Error("no zakat");
+		expect(z.reasons).toEqual(["below-nisab"]);
+		expect(out.zakat?.basis).toBe(
+			salaryMs.zakatNoneBasis(z.counted, z.nisab, LATEST_YEAR),
+		);
+		expect(out.zakat).toEqual(
+			zakatCard(z, salaryMs.BREAKDOWN.zakat, {
+				basis: salaryMs.zakatNoneBasis(z.counted, z.nisab, LATEST_YEAR),
+			}),
+		);
 	});
 
 	it("notes a year Petawang doesn't have in Malay", async () => {

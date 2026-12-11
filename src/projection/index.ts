@@ -16,9 +16,9 @@ import {
 	breakdown,
 	DEFAULT_OPTIONS,
 	type Details,
+	isYear,
 	LATEST_YEAR,
 	type Sen,
-	YEARS,
 	type Year,
 } from "../breakdown";
 import { EPF_ACCOUNTS_CHANGE_AT_AGE } from "../breakdown/rules";
@@ -202,7 +202,7 @@ export function projection(
 	if (!Number.isInteger(options.year))
 		throw new RangeError("projection: the calendar year must be a whole year");
 	const rulesYear = options.rulesYear ?? LATEST_YEAR;
-	if (!(YEARS as readonly number[]).includes(rulesYear))
+	if (!isYear(rulesYear))
 		throw new RangeError(`projection: no rules for ${rulesYear}`);
 	if (details.age >= RETIREMENT_AGE) return { reason: "age-60-or-over" };
 	if (savingsNow === null) return { reason: "no-savings" };

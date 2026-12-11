@@ -9,6 +9,7 @@ import {
 	AGE_MIN,
 	breakdown,
 	CHILDREN_MAX,
+	isYear,
 	LATEST_YEAR,
 	type MaritalStatus,
 	type Options,
@@ -150,7 +151,7 @@ const deduction = <Reason extends string>(
 			reasons: z
 				.array(z.enum(reasons))
 				.describe(
-					"Why the figure isn't the usual rate, as codes, in the order the rules apply. Empty when it is.",
+					"Why the figure isn't the usual rate, as codes, in the order the rules apply. Empty when it is. The words for them are in `basis` and, where the Salary page has one, in the note whose `id` is the code.",
 				),
 			basis: z
 				.string()
@@ -271,16 +272,21 @@ const maritalStatus = (input: SalaryBreakdownInput): MaritalStatus =>
  * law is in YEARS, and only law is in the bundle (the law-only check), so a proposal can't be used.
  */
 function rulesYear(asked: number | undefined): Year {
-	return asked !== undefined && (YEARS as readonly number[]).includes(asked)
-		? (asked as Year)
-		: LATEST_YEAR;
+	return asked !== undefined && isYear(asked) ? asked : LATEST_YEAR;
 }
+
+/**
+ * The calendar year in Malaysia. The page reads the person's device clock; a Worker's clock is UTC,
+ * which is a year behind from 00:00 to 08:00 MYT on 1 January. Malaysia is UTC+8 with no daylight saving.
+ */
+const malaysianYear = (): number =>
+	new Date(Date.now() + 8 * 3_600_000).getUTCFullYear();
 
 /** The breakdown for input that passed `salaryBreakdownInput`. */
 export function salaryBreakdown(
 	input: SalaryBreakdownInput,
 	/** The calendar year now: the Salary page notes when it's past the latest rules. */
-	calendarYear: number = new Date().getFullYear(),
+	calendarYear: number = malaysianYear(),
 ): SalaryBreakdownOutput {
 	const salary = grossSalarySen(input.gross);
 	const language: Lang = input.language ?? "en";
@@ -306,11 +312,7 @@ export function salaryBreakdown(
 		...(earlier
 			? [{ id: "earlier-year", title: words.yearNote.earlier(asked, year) }]
 			: []),
-		...words.notes(
-			b,
-			options,
-			later ? Math.max(asked, calendarYear) : calendarYear,
-		),
+		...words.notes(b, options, later ? asked : calendarYear),
 	];
 
 	const zakat = b.zakat;
@@ -387,6 +389,8 @@ export function salaryBreakdown(
 			href: s.href,
 		})),
 		language,
+		// `/go/ms/` exists only while Malay is launched (MALAY_LAUNCHED in launch-switch.ts), and
+		// checkNoMalay reads the page build, not the Worker: turning Malay off must change this too.
 		link: `${ORIGIN}/go/${language === "ms" ? "ms/" : ""}salary#${link}`,
 	};
 }

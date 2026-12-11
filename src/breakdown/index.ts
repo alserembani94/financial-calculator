@@ -1,7 +1,7 @@
 // The app's one calculator (spec #13 §7). Amounts are whole sen. It returns figures and reason
 // codes; the screen supplies the words. Locked by tests/ to the research script.
 
-import { CONFIG, LATEST_YEAR, YEARS, type Year } from "./data";
+import { CONFIG, isYear, LATEST_YEAR, YEARS, type Year } from "./data";
 import type { Sen } from "./money";
 import { divHalfUp } from "./money";
 import {
@@ -21,7 +21,7 @@ import {
 	zakatCounted,
 } from "./rules";
 
-export { isMaritalStatus, LATEST_YEAR, YEARS, type Year };
+export { isMaritalStatus, isYear, LATEST_YEAR, YEARS, type Year };
 export {
 	PPZ_SOURCE,
 	type Source,
