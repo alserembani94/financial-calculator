@@ -30,6 +30,8 @@ Last updated: 2026-11-06. **Research only: the owner has asked not to start buil
 
 [commitments-tax-relief.md](commitments-tax-relief.md): whether each commitment line can say it counts toward tax relief (2026-12-11): which kinds can, why it can't be automatic, how it fits the Commitments and Salary code, and open questions. **Research only.**
 
+[tax-relief-page.md](tax-relief-page.md): the planned standalone Tax relief page (*Pelepasan cukai*), 2026-12-11: every YA2025 and YA2026 relief, gift deduction and rebate with its cap, legal reference, whether it can go on TP1 and which Petawang page feeds it; the order of the year's tax and the s.49 EPF and life-insurance rule; points people often get wrong; where double counting could creep in; open questions. YA2027 items are listed as proposals, not law. **Research only.**
+
 ## Retirement projection (researched 2026-12-07)
 
 For Your map's EPF retirement savings at 60 (spec #85, ADR-0007). None of it is law, so none of it is in `/rules.json`. Each data file carries `source`, `coversYears`, `checkedOn` and `nextExpected` for the yearly upkeep (#70); [src/projection/data.ts](../../src/projection/data.ts) works the scenarios and the inflation rate out from the yearly figures.
