@@ -25,6 +25,7 @@ import { focusRing } from "#/design-system/lib/styles";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
+import { sitePath } from "#/site/site-pages";
 import { SITE_WORDS } from "#/site/words";
 import {
 	AMOUNT_MAX,
@@ -113,6 +114,9 @@ const MONTHS_LEFT_ID = "commitment-months-left";
 const OWED_ID = "commitment-owed";
 const CONTRACT_ID = "commitment-contract";
 const LENDER_ID = "commitment-lender";
+/** "Read how loan interest works": the guide page (#225), linked from "What's the difference?". */
+const INTEREST_GUIDE = sitePath("interest");
+const INTEREST_GUIDE_ID = "commitment-interest-guide";
 /** How many months back a card's statement month goes, this one included. */
 const STATEMENT_MONTHS = 12;
 /**
@@ -1324,7 +1328,7 @@ function CommitmentForm({
  * rate, each with its plain line, as the person chooses, never switched for them. A car loan on
  * the balance carries the hint that older agreements were usually flat rate. A flat rate asks its
  * rate and the months it's spread over, both optional, and says about how much that is a year on
- * the balance. "What's the difference?" opens the worked example.
+ * the balance. "What's the difference?" opens the worked example and links the full guide (#225).
  */
 function InterestChoice({
 	kind,
@@ -1357,6 +1361,9 @@ function InterestChoice({
 	onBalance: string;
 }) {
 	const { FORM } = useWords(COMMITMENTS_WORDS);
+	const { CONTROLS } = useWords(SITE_WORDS);
+	const href = usePageHref();
+	const [differenceOpen, setDifferenceOpen] = useState(false);
 	const baseId = useId();
 	// A rate as typed, 0.03 for 3%, in hundredths of a percent.
 	const toBasisPoints = (n: number | null) =>
@@ -1443,11 +1450,28 @@ function InterestChoice({
 					</div>
 				</div>
 			) : null}
-			<Disclosure title={FORM.interest.difference}>
+			<Disclosure
+				title={FORM.interest.difference}
+				isExpanded={differenceOpen}
+				onExpandedChange={setDifferenceOpen}
+			>
 				<div className="flex flex-col gap-2">
 					<p>{FORM.interest.example}</p>
-					{/* "Read how loan interest works" (FORM.interest.guide) links here once #225 builds
-					    the guide page. */}
+					{/* The full guide (#225), in a new tab: the form stays as typed in this one. Only while
+					    open, as the details' fields: a closed panel's link would be hidden but focusable
+					    to some browsers (axe's aria-hidden-focus). */}
+					{differenceOpen ? (
+						<p>
+							<Link
+								id={INTEREST_GUIDE_ID}
+								href={href(INTEREST_GUIDE)}
+								target="_blank"
+								newTabLabel={CONTROLS.newTab}
+							>
+								{FORM.interest.guide}
+							</Link>
+						</p>
+					) : null}
 				</div>
 			</Disclosure>
 		</>

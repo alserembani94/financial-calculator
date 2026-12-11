@@ -729,6 +729,12 @@ describe("Commitments in Malay: how interest is charged and loan details (#222)"
 		expect(read(form)).toContain(
 			"Bagi RM 50,000.00 selama 7 tahun, kadar rata 3.00% mengenakan faedah RM 10,500.00, iaitu lebih kurang 5.57% setahun atas baki. Jika pinjaman dijelaskan awal, pinjaman kadar rata memberi rebat yang dikira dengan Peraturan 78, jadi jumlah yang dijimatkan lebih kecil berbanding pinjaman atas baki.",
 		);
+		// The Malay guide (#225), in a new tab.
+		const guide = within(form).getByRole("link", {
+			name: "Baca cara faedah pinjaman dikira (dibuka dalam tab baharu)",
+		});
+		expect(guide).toHaveAttribute("href", "/ms/interest");
+		expect(guide).toHaveAttribute("target", "_blank");
 		await user.click(flat);
 		expect(flat).toHaveAccessibleDescription(
 			"Faedah dikira sekali atas jumlah penuh, untuk seluruh tempoh pinjaman. Kebanyakan pinjaman kereta yang ditandatangani sebelum Jun 2026.",

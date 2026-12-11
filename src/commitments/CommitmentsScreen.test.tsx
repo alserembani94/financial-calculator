@@ -1676,7 +1676,7 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 		).toBeNull();
 	});
 
-	it("What's the difference? is closed, and opens on the worked example, worked out by the module", async () => {
+	it("What's the difference? is closed, and opens on the worked example, worked out by the module, and the full guide (#225)", async () => {
 		await visit();
 		const user = userEvent.setup();
 		const form = await pick(user, "Car or motorbike loan");
@@ -1684,13 +1684,26 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 			name: "What's the difference?",
 		});
 		expect(toggle).toHaveAttribute("aria-expanded", "false");
+		// The guide's link is only in the page while the panel is open.
+		expect(
+			within(form).queryByRole("link", {
+				name: /^Read how loan interest works/,
+			}),
+		).toBeNull();
 		await user.click(toggle);
 		expect(toggle).toHaveAttribute("aria-expanded", "true");
 		expect(within(form).getByText(EXAMPLE)).toBeVisible();
-		// The guide page is #225's: no link until it exists.
+		// The guide, in a new tab, so the form stays as typed.
+		const guide = within(form).getByRole("link", {
+			name: "Read how loan interest works (opens in a new tab)",
+		});
+		expect(guide).toHaveAttribute("href", "/interest");
+		expect(guide).toHaveAttribute("target", "_blank");
+		expect(guide).toHaveAttribute("id", "commitment-interest-guide");
+		await user.click(toggle);
 		expect(
 			within(form).queryByRole("link", {
-				name: "Read how loan interest works",
+				name: /^Read how loan interest works/,
 			}),
 		).toBeNull();
 	});
