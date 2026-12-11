@@ -1703,12 +1703,29 @@ for (const lang of ["en", "ms"] as const) {
 		await expect(remove).toBeFocused();
 		expect((await stored(page))?.lines).toHaveLength(4);
 
-		// Still paying opens the form, months left to give again; Escape gives focus back.
+		// Each of the ended line's actions is told apart by the line's name alone (QA223-3).
 		const still = page.getByRole("button", { name: W.stillPaying });
-		await still.focus();
+		await expect(remove).toHaveAccessibleDescription("Myvi");
+		await expect(still).toHaveAccessibleDescription("Myvi");
+
+		// Its own button opens it as Still paying does, at months left (CR223-3, QA223-4).
+		const editMyvi = page.getByRole("button", { name: W.editMyvi });
+		await editMyvi.focus();
 		await page.keyboard.press("Enter");
 		const dialog = page.getByRole("dialog");
-		await expect(dialog.locator("#commitment-amount")).toBeFocused();
+		await expect(
+			dialog.getByRole("textbox", { name: W.monthsLeft }),
+		).toBeFocused();
+		await page.keyboard.press("Escape");
+		await expect(dialog).toHaveCount(0);
+		await expect(editMyvi).toBeFocused();
+
+		// Still paying opens the form at months left, to give again; Escape gives focus back.
+		await still.focus();
+		await page.keyboard.press("Enter");
+		await expect(
+			dialog.getByRole("textbox", { name: W.monthsLeft }),
+		).toBeFocused();
 		await page.keyboard.press("Escape");
 		await expect(dialog).toHaveCount(0);
 		await expect(still).toBeFocused();
