@@ -167,6 +167,12 @@ describe("the copy (#224, copy §14 and §7.1)", () => {
 		expect(NAMED_BUREAUS_AND_LENDERS.test("Check your CTOS score")).toBe(true);
 		expect(NAMED_BUREAUS_AND_LENDERS.test("a ctos report")).toBe(true);
 		expect(NAMED_BUREAUS_AND_LENDERS.test("electoscope")).toBe(false);
+		// "Grab" and "Boost" only as the names are written, not the English words.
+		expect(NAMED_BUREAUS_AND_LENDERS.test("Pay with Grab")).toBe(true);
+		expect(NAMED_BUREAUS_AND_LENDERS.test("a Boost wallet")).toBe(true);
+		expect(NAMED_BUREAUS_AND_LENDERS.test("grab a coffee")).toBe(false);
+		expect(NAMED_BUREAUS_AND_LENDERS.test("a boost to savings")).toBe(false);
+		expect(NAMED_BUREAUS_AND_LENDERS.test("Grabbed")).toBe(false);
 	});
 });
 

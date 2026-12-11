@@ -1,7 +1,8 @@
 // Tests only (#224): names the guides must never show (spec #205, out of scope; the owner's rule
 // on #224): the private credit bureaus approved by BNM and the lenders and providers a page about
 // credit might be tempted to name. A guide says "credit reporting agencies approved by BNM" and
-// "lenders", never one of these. Case is ignored; each is a whole word.
+// "lenders", never one of these. Each is a whole word; case is ignored but for the names that are
+// also ordinary English words, which match only as the name is written.
 
 const NAMES = [
 	// Credit reporting agencies and their products.
@@ -35,13 +36,24 @@ const NAMES = [
 	"Atome",
 	"SPayLater",
 	"Shopee",
-	"Grab",
 	"PayLater",
-	"Boost",
 ];
 
-/** Any of the names, as a whole word, in any case. */
+/** Names that are also English words ("grab", "boost"): matched only as the name is written. */
+const NAMES_AS_WRITTEN = ["Grab", "Boost"];
+
+/** A name in any case, without the `i` flag: each letter as either case. */
+const anyCase = (name: string) =>
+	[...name]
+		.map((c) =>
+			c.toLowerCase() === c.toUpperCase()
+				? c
+				: `[${c.toLowerCase()}${c.toUpperCase()}]`,
+		)
+		.join("");
+
+/** Any of the names, as a whole word: in any case, but for `NAMES_AS_WRITTEN`. */
 export const NAMED_BUREAUS_AND_LENDERS = new RegExp(
-	`(?<![\\p{L}\\p{N}])(?:${NAMES.join("|")})(?![\\p{L}\\p{N}])`,
-	"iu",
+	`(?<![\\p{L}\\p{N}])(?:${[...NAMES.map(anyCase), ...NAMES_AS_WRITTEN].join("|")})(?![\\p{L}\\p{N}])`,
+	"u",
 );

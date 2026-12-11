@@ -89,6 +89,8 @@ describe("Apa itu CCRIS? (#224)", () => {
 			/\b(?:Checked|Source:|Page updated|What it|Guides|Deductions)\b/,
 		);
 		expect(page).not.toMatch(NAMED_BUREAUS_AND_LENDERS);
+		// Nothing to upload or paste, in Malay's words for them.
+		expect(main).not.toMatch(/\b(?:muat naik|tampal)\b/i);
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
