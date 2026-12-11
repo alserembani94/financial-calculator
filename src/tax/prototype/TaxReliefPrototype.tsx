@@ -51,7 +51,6 @@ const SALARY = {
 	status: "married-spouse-working" as MaritalStatus,
 	children: 1,
 };
-const YEAR = 2026 as const;
 
 // ————— reliefs —————
 
@@ -274,6 +273,7 @@ const QUESTION: Record<CLine["kind"], L> = {
 
 type Entry = { id: number; relief: ReliefId; amount: Sen; name: string };
 type State = {
+	year: 2025 | 2026;
 	hasSalary: boolean;
 	lines: CLine[];
 	answers: Record<number, Answer>;
@@ -284,6 +284,7 @@ type State = {
 
 function start(kase: string): State {
 	return {
+		year: 2026,
 		hasSalary: kase !== "nosalary",
 		lines: kase === "nocommitments" ? [] : LINES,
 		answers: { 1: null, 3: "life", 4: "none", 5: "childcare", 6: "sports" },
@@ -312,10 +313,10 @@ type Row = {
 
 function work(s: State, t: (x: L) => string) {
 	const { salary, age, status, children } = SALARY;
-	const employeeEpf = epf(salary, age, YEAR).employee;
-	const so = socso(salary, age, YEAR).employee;
+	const employeeEpf = epf(salary, age, s.year).employee;
+	const so = socso(salary, age, s.year).employee;
 	const ei = eis(salary, age).employee;
-	const base = { salary, employeeEpf, year: YEAR, status, children } as const;
+	const base = { salary, employeeEpf, year: s.year, status, children } as const;
 	const taxPayslip = annualTax(base);
 	const pcbYear = Math.floor((taxPayslip + 6) / 12) * 12;
 
@@ -456,8 +457,8 @@ function Hero({ w, s }: { w: Work; s: State }) {
 					<p>
 						{t(
 							l(
-								"An estimate for 2026 income, filed in 2027, with the 2026 rules.",
-								"Anggaran bagi pendapatan 2026, difailkan pada 2027, mengikut peraturan 2026.",
+								`An estimate for ${s.year} income, filed in ${s.year + 1}, with the ${s.year} rules.`,
+								`Anggaran bagi pendapatan ${s.year}, difailkan pada ${s.year + 1}, mengikut peraturan ${s.year}.`,
 							),
 						)}
 					</p>
@@ -784,7 +785,7 @@ function VariantA({ s, set, w }: V) {
 	return (
 		<div className="flex flex-col gap-6 lg:grid lg:grid-cols-5 lg:items-start lg:gap-x-8">
 			<div className="flex flex-col gap-6 lg:col-span-3">
-				<Top />
+				<Top s={s} set={set} />
 				<Card>
 					<Tp1 s={s} set={set} />
 				</Card>
@@ -800,7 +801,7 @@ function VariantA({ s, set, w }: V) {
 					<FromCommitments s={s} set={set} />
 				</Card>
 				<Card className="flex flex-col gap-3">
-					<H2>{t(l("Paid this year", "Dibayar tahun ini"))}</H2>
+					<H2>{t(l(`Paid in ${s.year}`, `Dibayar pada ${s.year}`))}</H2>
 					<p className="text-small text-content-secondary">
 						{t(
 							l(
@@ -825,7 +826,28 @@ function VariantA({ s, set, w }: V) {
 	);
 }
 
-function Top() {
+function YearChoice({ s, set }: { s: State; set: (s: State) => void }) {
+	const t = useT();
+	return (
+		<RadioGroup
+			label={t(l("Year of income", "Tahun pendapatan"))}
+			description={t(
+				l(
+					"Income from 2025 was filed by April 2026; 2026's is filed in 2027. 2027 is added once its rules are law.",
+					"Pendapatan 2025 difailkan sebelum April 2026; pendapatan 2026 difailkan pada 2027. 2027 ditambah setelah peraturannya menjadi undang-undang.",
+				),
+			)}
+			value={String(s.year)}
+			onChange={(v) => set({ ...s, year: Number(v) as State["year"] })}
+			orientation="horizontal"
+		>
+			<Radio value="2025">2025</Radio>
+			<Radio value="2026">2026</Radio>
+		</RadioGroup>
+	);
+}
+
+function Top({ s, set }: { s: State; set: (s: State) => void }) {
 	const t = useT();
 	return (
 		<div className="flex flex-col gap-2">
@@ -838,6 +860,7 @@ function Top() {
 					),
 				)}
 			</p>
+			<YearChoice s={s} set={set} />
 		</div>
 	);
 }
@@ -861,7 +884,7 @@ function VariantB({ s, set, w }: V) {
 	return (
 		<div className="flex flex-col gap-6 lg:grid lg:grid-cols-3 lg:items-start lg:gap-x-8">
 			<div className="flex flex-col gap-4 lg:col-span-2">
-				<Top />
+				<Top s={s} set={set} />
 				<Tp1 s={s} set={set} />
 				{asks.length ? (
 					<Card className="flex flex-col gap-3 border-2 border-content-primary">
@@ -958,7 +981,7 @@ function VariantC({ s, set, w }: V) {
 			),
 		},
 		{ title: l("Your commitments", "Komitmen anda"), body: <FromCommitments s={s} set={set} /> },
-		{ title: l("Paid this year", "Dibayar tahun ini"), body: <Entries s={s} set={set} /> },
+		{ title: l(`Paid in ${s.year}`, `Dibayar pada ${s.year}`), body: <Entries s={s} set={set} /> },
 		{
 			title: l("What might come back", "Anggaran bayaran balik"),
 			body: (
@@ -973,7 +996,7 @@ function VariantC({ s, set, w }: V) {
 	];
 	return (
 		<div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
-			<Top />
+			<Top s={s} set={set} />
 			<ol className="flex gap-1" aria-label={t(l("Steps", "Langkah"))}>
 				{steps.map((x, i) => (
 					<li key={x.title.en} className="flex-1">
