@@ -190,3 +190,41 @@ Take-home less every commitment, counted a month: loans and credit and other mon
 _Avoid_: disposable income, spare cash, savings
 _Malay_: baki selepas komitmen
 _Avoid in Malay_: pendapatan boleh guna, wang lebihan
+
+### What you own
+
+**What you own**:
+The section that lists the user's assets and works out their net worth. Owned things are entered here; what's owed is read from Commitments, never entered twice.
+_Avoid_: savings and investments, portfolio, wealth
+_Malay_: Harta anda
+_Avoid in Malay_: portfolio, kekayaan
+
+**Asset**:
+Something the user owns that has a value in ringgit at a date: money in an account or scheme, an investment, property, a vehicle or another thing. An instrument is named by its kind, never by the platform, app or firm that holds it.
+_Avoid_: holding, investment product, possession
+_Malay_: aset
+_Avoid in Malay_: pegangan, produk pelaburan
+
+**What you owe**:
+The amounts still owed on the user's commitments, read from Commitments. A commitment with no amount still owed given isn't counted, and the count of those is shown.
+_Avoid_: liability, debt, outstanding
+_Malay_: jumlah yang anda berhutang
+_Avoid in Malay_: liabiliti, tunggakan
+
+**Net worth**:
+Every asset's value less what the user owes, at the "as at" dates given. It can be negative, and it carries no signal.
+_Avoid_: wealth, financial health, balance sheet, equity
+_Malay_: nilai bersih
+_Avoid in Malay_: kekayaan, kesihatan kewangan
+
+**As at date**:
+The date an asset's value or an amount owed was true, entered with it.
+_Avoid_: last updated, valuation date
+_Malay_: pada (tarikh)
+_Avoid in Malay_: dikemas kini
+
+**Access group**:
+One of four groups that say when an asset's money can be used, as fact, never as a suggestion: available now, for set purposes or later, locked until 55 or 60, and property and things. Worked out from the kind of asset, never chosen by the user.
+_Avoid_: liquidity, risk level
+_Malay_: kumpulan akses (labels pending the owner's Malay review)
+_Avoid in Malay_: kecairan, tahap risiko
