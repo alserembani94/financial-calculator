@@ -19,7 +19,7 @@ import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { pairs } from "#/site/test/wording-walk";
 import * as siteMs from "#/site/wording.ms";
 import { NAMED_BUREAUS_AND_LENDERS } from "./test/names";
-import { CCRIS, GUIDE_TEXT } from "./wording.ms";
+import { CCRIS } from "./wording.ms";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -94,7 +94,9 @@ describe("Apa itu CCRIS? (#224)", () => {
 
 	it("links BNM's Malay pages, with Malay titles and dates", async () => {
 		await visit("/ms/ccris");
-		const sources = screen.getByRole("region", { name: GUIDE_TEXT.sources });
+		const sources = screen.getByRole("region", {
+			name: siteMs.READING.sources,
+		});
 		expect(
 			within(sources)
 				.getAllByRole("paragraph")

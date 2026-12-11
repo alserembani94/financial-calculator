@@ -162,7 +162,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		one: [[link("a")]],
 		two: [[link("a"), link("b")]],
 	},
-	"guides.GUIDE_TEXT.updated": { day: ["2026-12-11"], august: ["2027-08-01"] },
+	"site.READING.updated": { day: ["2026-12-11"], august: ["2027-08-01"] },
 	"site.CONTROLS.increase": { field: ["Field"] },
 	"site.CONTROLS.decrease": { field: ["Field"] },
 	"site.CONTROLS.underShare": { share: ["0.1%"] },
@@ -235,7 +235,6 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"education.rowLabel": {
 		row: [{ from: 498001, to: 500000, employee: 55000, employer: 65000 }],
 	},
-	"education.PAGE_TEXT.updated": { day: ["2026-06-01"] },
 	"education.epfText": byYear((r, y) => [r.epf, y]),
 	"education.socsoText": byYear((r, y) => [r.socso, y]),
 	"education.eisText": byYear((r, y) => [r.eis, y]),

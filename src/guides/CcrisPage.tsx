@@ -1,36 +1,15 @@
-import type { ReactNode } from "react";
 import type { CommitmentsSource } from "#/commitments/sources";
 import { Link, SourceNote, Wordmark } from "#/design-system";
-import { GUIDE_SOURCES, LICENSE, PAGES } from "#/seo/pages";
+import { GUIDE_SOURCES, PAGES } from "#/seo/pages";
 import { formatDate } from "#/site/language";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
+import { PageEnd, Section } from "#/site/ReadingPage";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
 import { SITE_WORDS } from "#/site/words";
 import { GUIDE_WORDS } from "./words";
 
 const sentence = "text-body";
-const quiet = "text-small text-content-secondary";
-
-/** A headed section, as the education pages have theirs: its h2 names it for screen readers. */
-function Section({
-	id,
-	title,
-	children,
-}: {
-	id: string;
-	title: string;
-	children: ReactNode;
-}) {
-	return (
-		<section aria-labelledby={id} className="flex flex-col gap-3">
-			<h2 id={id} className="text-title-sm">
-				{title}
-			</h2>
-			{children}
-		</section>
-	);
-}
 
 /**
  * A source, titled and linked in the page's language, opening in a new tab, with the day it was
@@ -68,10 +47,9 @@ function Source({
  */
 export function CcrisPage() {
 	const { CCRIS, GUIDE_TEXT } = useWords(GUIDE_WORDS);
-	const { CONTROLS } = useWords(SITE_WORDS);
+	const { READING } = useWords(SITE_WORDS);
 	const href = usePageHref();
 	const updated = PAGES.find((p) => p.id === "ccris")?.dateModified;
-	const [before, licence, after] = GUIDE_TEXT.licence;
 	return (
 		<div className="flex min-h-full flex-col">
 			<SiteHeader current="ccris" wordmark={<Wordmark href={href("/")} />} />
@@ -126,28 +104,13 @@ export function CcrisPage() {
 						</Link>
 					</p>
 
-					<Section id="sources" title={GUIDE_TEXT.sources}>
+					<Section id="sources" title={READING.sources}>
 						{GUIDE_SOURCES.ccris.map((source) => (
 							<Source key={source.href.en} source={source} />
 						))}
 					</Section>
 
-					<div className="flex flex-col gap-1">
-						<p className={quiet}>
-							{before}
-							<Link
-								href={LICENSE}
-								target="_blank"
-								newTabLabel={CONTROLS.newTab}
-							>
-								{licence}
-							</Link>
-							{after}
-						</p>
-						{updated ? (
-							<p className={quiet}>{GUIDE_TEXT.updated(updated)}</p>
-						) : null}
-					</div>
+					<PageEnd licence={GUIDE_TEXT.licence} updated={updated} />
 				</article>
 			</main>
 			<SiteFooter current="ccris" />

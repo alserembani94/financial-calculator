@@ -3,14 +3,12 @@
 // Malay voice) and listed in the copy file as drafts for Atif's review. Each export is typed as its
 // English one with every string widened (`Words`), so a missing string fails `tsc`.
 
-import { formatDate, type Words } from "#/site/language";
+import type { Words } from "#/site/language";
 import type * as en from "./wording";
 
 export const GUIDE_TEXT: Words<typeof en.GUIDE_TEXT> = {
-	sources: "Sumber",
 	// Draft (#224), as the education pages' line without "and the rules".
 	licence: ["Teks ini dikongsi di bawah ", "CC BY 4.0", "."],
-	updated: (iso) => `Halaman dikemas kini ${formatDate(iso, "ms")}.`,
 };
 
 export const CCRIS: Words<typeof en.CCRIS> = {

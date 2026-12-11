@@ -30,7 +30,7 @@ import * as ms from "./wording.ms";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
-const { CCRIS, GUIDE_TEXT } = en;
+const { CCRIS } = en;
 const entry = (id: string) => PAGES.find((p) => p.id === id) as PageEntry;
 const norm = (value: string) => value.replace(/\s+/g, " ").trim();
 /** A node's text as it reads, each block apart from the next. */
@@ -166,7 +166,7 @@ describe("the What is CCRIS? page (#224)", () => {
 			CCRIS.doesNotHold.heading,
 			CCRIS.whoCanSee.heading,
 			CCRIS.wrong.heading,
-			GUIDE_TEXT.sources,
+			siteEn.READING.sources,
 		]);
 		const section = (name: string) =>
 			text(screen.getByRole("region", { name }));
@@ -213,7 +213,9 @@ describe("the What is CCRIS? page (#224)", () => {
 
 	it("lists BNM's three sources, each linked in a new tab with the day it was checked", async () => {
 		await visit("/ccris");
-		const sources = screen.getByRole("region", { name: GUIDE_TEXT.sources });
+		const sources = screen.getByRole("region", {
+			name: siteEn.READING.sources,
+		});
 		expect(
 			within(sources)
 				.getAllByRole("paragraph")

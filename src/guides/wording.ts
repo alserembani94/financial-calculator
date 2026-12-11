@@ -5,19 +5,16 @@
 // translation (docs/brand.md). Never a lender or a credit bureau by name, never a word about the
 // state of anyone's own record (spec #205, out of scope).
 
-import { formatDate } from "#/site/language";
-
-/** What every guide page shares: its sources' heading, licence line and updated line. */
+/**
+ * What every guide page shares: its licence line. Its sources' heading and updated line are the
+ * site's `READING`, as the education pages' are.
+ */
 export const GUIDE_TEXT = {
-	/** The education pages' word (src/education/wording.ts). */
-	sources: "Sources",
 	/**
 	 * The licence line, as the education pages have theirs. Draft (#224): a guide has no rules, so
 	 * it names the text only (docs/licence.md).
 	 */
 	licence: ["This text is shared under ", "CC BY 4.0", "."],
-	/** The education pages' words (src/education/wording.ts). */
-	updated: (iso: string) => `Page updated ${formatDate(iso, "en")}.`,
 } as const;
 
 /** "What is CCRIS?" (copy §14). */

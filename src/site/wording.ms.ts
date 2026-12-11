@@ -6,7 +6,7 @@
 
 import type { ReactNode } from "react";
 import type { SourceId, Year } from "#/breakdown";
-import type { Words } from "#/site/language";
+import { formatDate, type Words } from "#/site/language";
 import type * as en from "./wording";
 
 /** "a, b, c dan d": names in a Malay list, with what goes between them. */
@@ -87,6 +87,11 @@ const midSentence = (name: string) =>
 	/^\p{Lu}\p{Ll}/u.test(name)
 		? name.charAt(0).toLocaleLowerCase("ms") + name.slice(1)
 		: name;
+
+export const READING: Words<typeof en.READING> = {
+	sources: "Sumber",
+	updated: (iso) => `Halaman dikemas kini ${formatDate(iso, "ms")}.`,
+};
 
 export const CONTROLS: Words<typeof en.CONTROLS> = {
 	close: "Tutup",

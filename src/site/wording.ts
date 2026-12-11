@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import type { SourceId, Year } from "#/breakdown";
 import type { SchemeId } from "#/seo/pages";
+import { formatDate } from "./language";
 
 /** "a, b, c and d": names in an English list, with what goes between them. */
 function andList(items: readonly ReactNode[]): ReactNode[] {
@@ -157,6 +158,16 @@ export const NAV = {
 	edit: "Edit details",
 	/** Off the Salary page, until complete details are saved on this device: goes to the same form. */
 	add: "Add details",
+} as const;
+
+/**
+ * What every reading page (the education pages and the Guides) shares around its own words
+ * (`ReadingPage.tsx`): its sources' heading and its updated line. Each page's licence line is its
+ * own, as it names what the page shares.
+ */
+export const READING = {
+	sources: "Sources",
+	updated: (iso: string) => `Page updated ${formatDate(iso, "en")}.`,
 } as const;
 
 /**
