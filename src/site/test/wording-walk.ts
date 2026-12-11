@@ -39,6 +39,8 @@ import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
 import { SCHEMES } from "#/seo/pages";
 import { rulesFile } from "#/seo/rules-file";
+import * as toolEn from "#/tool/wording";
+import * as toolMs from "#/tool/wording.ms";
 import * as siteEn from "../wording";
 import * as siteMs from "../wording.ms";
 
@@ -53,6 +55,7 @@ export const MODULES = {
 	prefill: [prefillEn, prefillMs],
 	commitments: [commitmentsEn, commitmentsMs],
 	guides: [guidesEn, guidesMs],
+	tool: [toolEn, toolMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -150,6 +153,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	"articles.ARTICLE.ai": { claude: ["Claude"] },
 	"prefill.BAND.year": { unpublished: [2027, 2026] },
+	"tool.YEAR_NOTE.earlier": { earlier: [2024, 2026] },
 	"articles.ARTICLE.published": { day: ["9 December 2026"] },
 	"articles.ARTICLE.updated": { day: ["2 January 2027"] },
 	"articles.ARTICLE.source": {
