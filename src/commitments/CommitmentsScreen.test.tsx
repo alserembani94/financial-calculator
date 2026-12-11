@@ -2335,6 +2335,18 @@ describe("Commitments: keeping the list current (#223)", () => {
 		]);
 	});
 
+	it("a page left open into a new month dates a new line to the month it's added in (RE223-1)", async () => {
+		await visit();
+		// The page counted to December; the clock passes into January before the add.
+		vi.setSystemTime(new Date("2027-01-02T09:00:00"));
+		const user = userEvent.setup();
+		await add(user, "Car or motorbike loan", "706.70", "Myvi");
+		expect(stored()?.lines[0]).toMatchObject({
+			name: "Myvi",
+			enteredIn: "2027-01",
+		});
+	});
+
 	it("Remove on an ended line asks first: Keep keeps it, Remove removes it and focus goes to Add", async () => {
 		savedLines([
 			{ name: "Myvi", monthsLeft: 2, enteredIn: "2026-10" },

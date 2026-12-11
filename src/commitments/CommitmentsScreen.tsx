@@ -192,8 +192,10 @@ export function CommitmentsScreen() {
 			stillPaying: countdown(line, month)?.ended ?? false,
 		});
 	const onSave = (kind: Kind, line: Line | undefined, entry: Entry) => {
-		// Dated to the month the page counts in, the one its form was counted down to (CR223-2).
-		const edited = { ...entry, enteredIn: month };
+		// An edit is dated to the month the page counts in, the one its form was counted down to
+		// (CR223-2); a new line to the month it's added in, so a tab left open across a month end
+		// doesn't end it a month early (RE223-1).
+		const edited = { ...entry, enteredIn: line ? month : thisMonth() };
 		// An edit replaces the line's details whole, so one taken out (a flat rate after On the
 		// balance is chosen) doesn't stay behind.
 		const next = line
