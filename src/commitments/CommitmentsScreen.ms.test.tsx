@@ -878,6 +878,11 @@ describe("Commitments in Malay: keeping the list current (#223)", () => {
 		]);
 		expect(englishIn(read(container))).toEqual([]);
 		expect(await axe(container)).toHaveNoViolations();
+		// Both actions are told apart by the line's name, in Malay, never "Edit …" (QA223-3).
+		for (const name of ["Buang", "Masih membayar"])
+			expect(button(name)).toHaveAccessibleDescription(
+				"PTPTN atau pinjaman pendidikan",
+			);
 		const user = userEvent.setup();
 		await user.click(button("Buang"));
 		const question = screen.getByRole("group", {
@@ -894,6 +899,12 @@ describe("Commitments in Malay: keeping the list current (#223)", () => {
 		expect(
 			within(form).getByRole("textbox", { name: "Baki bulan" }),
 		).toHaveValue("");
+		// Focus starts at months left (QA223-4).
+		await waitFor(() =>
+			expect(
+				within(form).getByRole("textbox", { name: "Baki bulan" }),
+			).toHaveFocus(),
+		);
 		expect(englishIn(read(form))).toEqual([]);
 		await user.type(
 			within(form).getByRole("textbox", { name: "Baki bulan" }),

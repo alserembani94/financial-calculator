@@ -33,6 +33,7 @@ import {
 	type Contract,
 	type Counted,
 	commitments,
+	countdown,
 	DETAIL_KINDS,
 	flatRateProblem,
 	flatToBalanceRate,
@@ -85,7 +86,10 @@ type Sheet =
 			kind: Kind;
 			/** The line being edited, as it stands this month (`lineAsOf`). */
 			line?: Line;
-			/** From an ended line's "Still paying": the loan details open, to give months left again. */
+			/**
+			 * An ended line, from "Still paying" or its own button alike: months or payments left to
+			 * give again, the loan details open and focus on them (CR223-3, QA223-4).
+			 */
 			stillPaying?: boolean;
 	  };
 
@@ -125,6 +129,8 @@ const ZAKAT_ROW_ID = "commitment-zakat";
 const rowId = (line: Line) => `commitment-${line.id}`;
 /** A line's edit button, which names it: focus goes back to it after its form is saved. */
 const editId = (line: Line) => `commitment-${line.id}-edit`;
+/** A line's name as shown in its edit button: it describes an ended line's actions (QA223-3). */
+const nameId = (line: Line) => `commitment-${line.id}-name`;
 
 /**
  * Commitments (spec #205, #218): the person's loans and other monthly payments, added through a
@@ -173,16 +179,21 @@ export function CommitmentsScreen() {
 		setLines(next);
 		setBlocked(!saveCommitments(next));
 	};
-	/** A line's form, from the line as it stands this month: what's left, counted down (#223). */
-	const edit = (line: Line, stillPaying = false) =>
+	/**
+	 * A line's form, from the line as it stands this month: what's left, counted down (#223). An
+	 * ended line opens as "Still paying" does, from either button, so a plain Save never brings it
+	 * back with no end unseen (CR223-3).
+	 */
+	const edit = (line: Line) =>
 		setSheet({
 			at: "form",
 			kind: line.kind,
 			line: lineAsOf(line, month),
-			stillPaying,
+			stillPaying: countdown(line, month)?.ended ?? false,
 		});
 	const onSave = (kind: Kind, line: Line | undefined, entry: Entry) => {
-		const edited = { ...entry, enteredIn: thisMonth() };
+		// Dated to the month the page counts in, the one its form was counted down to (CR223-2).
+		const edited = { ...entry, enteredIn: month };
 		// An edit replaces the line's details whole, so one taken out (a flat rate after On the
 		// balance is chosen) doesn't stay behind.
 		const next = line
@@ -258,8 +269,8 @@ export function CommitmentsScreen() {
 								counted={result.groups[group]}
 								zakat={group === "payments" ? result.zakat : null}
 								total={result.totals[group]}
-								onEdit={(line) => edit(line)}
-								onStillPaying={(line) => edit(line, true)}
+								onEdit={edit}
+								onStillPaying={edit}
 								onRemove={onRemove}
 							/>
 						))
@@ -590,7 +601,11 @@ function GroupList({
 											className="min-w-0 px-0 text-start wrap-break-word"
 											onPress={() => onEdit(line)}
 										>
-											{lineName(line.kind, line.name)}
+											{/* Its name alone, as shown: it describes an ended line's Remove and Still
+											    paying, where the button's own label, "Edit …", would read wrong (QA223-3). */}
+											<span id={nameId(line)}>
+												{lineName(line.kind, line.name)}
+											</span>
 										</Button>
 										{line.name ? (
 											<span className="text-small text-content-secondary">
@@ -724,7 +739,7 @@ function Ended({
 						autoFocus={kept}
 						variant="tertiary"
 						className="px-0"
-						aria-describedby={editId(line)}
+						aria-describedby={nameId(line)}
 						onPress={() => setAsking(true)}
 					>
 						{LISTS.ended.remove}
@@ -732,7 +747,7 @@ function Ended({
 					<Button
 						variant="tertiary"
 						className="px-0"
-						aria-describedby={editId(line)}
+						aria-describedby={nameId(line)}
 						onPress={() => onStillPaying(line)}
 					>
 						{LISTS.ended.stillPaying}
@@ -794,7 +809,7 @@ function CommitmentSheet({
 					key={`${sheet.kind}-${sheet.line?.id ?? "new"}`}
 					kind={sheet.kind}
 					line={sheet.line}
-					openDetails={sheet.stillPaying ?? false}
+					stillPaying={sheet.stillPaying ?? false}
 					zakatFromSalary={zakatFromSalary}
 					onBack={() => onSheet({ at: "pick", from: sheet.kind })}
 					onCancel={() => onSheet({ at: "closed" })}
@@ -900,7 +915,7 @@ function KindTile({
 function CommitmentForm({
 	kind,
 	line,
-	openDetails,
+	stillPaying,
 	zakatFromSalary,
 	onBack,
 	onCancel,
@@ -910,8 +925,11 @@ function CommitmentForm({
 	kind: Kind;
 	/** The line being edited; none when adding. */
 	line?: Line;
-	/** The loan details start open: from "Still paying", to give months left again (#223). */
-	openDetails: boolean;
+	/**
+	 * An ended line, to give months or payments left again (#223): the loan details start open, and
+	 * focus starts on months left, or payments left for a plan (QA223-4).
+	 */
+	stillPaying: boolean;
 	/** Salary's zakat is a line: "Zakat paid directly" isn't offered (#190). */
 	zakatFromSalary: boolean;
 	onBack: () => void;
@@ -959,7 +977,7 @@ function CommitmentForm({
 	);
 	const [lender, setLender] = useState<Lender | null>(line?.lender ?? null);
 	const [detailsOpen, setDetailsOpen] = useState(
-		openDetails ||
+		stillPaying ||
 			line?.monthsLeft !== undefined ||
 			line?.owed !== undefined ||
 			line?.contract !== undefined ||
@@ -1003,13 +1021,19 @@ function CommitmentForm({
 			? FORM.countedAs(monthlyAmount({ kind, amount, often }))
 			: "";
 	// Both ways into the form, from the picker and from a line, start at the number: after the
-	// sheet has placed its own focus, which it does as it opens.
+	// sheet has placed its own focus, which it does as it opens. An ended line's starts at what's
+	// asked again: months left, or a plan's payments left (QA223-4).
+	const firstId = !stillPaying
+		? AMOUNT_ID
+		: kind === "bnpl"
+			? PAYMENTS_LEFT_ID
+			: MONTHS_LEFT_ID;
 	useEffect(() => {
 		const frame = requestAnimationFrame(() =>
-			document.getElementById(AMOUNT_ID)?.focus(),
+			document.getElementById(firstId)?.focus(),
 		);
 		return () => cancelAnimationFrame(frame);
-	}, []);
+	}, [firstId]);
 
 	const submit = (event: FormEvent) => {
 		event.preventDefault();

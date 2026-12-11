@@ -2163,11 +2163,18 @@ describe("Commitments: keeping the list current (#223)", () => {
 		expect(
 			screen.getByText("Add a loan or card to see your DSR."),
 		).toBeInTheDocument();
-		// Each action is told apart by the line's name.
-		for (const name of ["Remove", "Still paying"])
-			expect(screen.getByRole("button", { name })).toHaveAccessibleDescription(
-				"Myvi",
+		// Each action is told apart by the line's name alone: the name as shown, never the edit
+		// button's own label, "Edit Myvi", which a browser would read in its place (QA223-3).
+		for (const name of ["Remove", "Still paying"]) {
+			const action = screen.getByRole("button", { name });
+			expect(action).toHaveAccessibleDescription("Myvi");
+			const by = document.getElementById(
+				action.getAttribute("aria-describedby") ?? "",
 			);
+			expect(by?.tagName).toBe("SPAN");
+			expect(by).not.toHaveAttribute("aria-label");
+			expect(by?.textContent).toBe("Myvi");
+		}
 		// Nothing is removed or rewritten for the person.
 		expect(localStorage.getItem(commitmentsStorageKey)).toBe(before);
 		expect(await axe(container)).toHaveNoViolations();
@@ -2199,6 +2206,8 @@ describe("Commitments: keeping the list current (#223)", () => {
 		).toHaveAttribute("aria-expanded", "true");
 		const left = within(form).getByRole("textbox", { name: "Months left" });
 		expect(left).toHaveValue("");
+		// Focus starts at what's asked again (QA223-4).
+		await waitFor(() => expect(left).toHaveFocus());
 		// Its other details are as saved.
 		expect(
 			norm(
@@ -2250,6 +2259,80 @@ describe("Commitments: keeping the list current (#223)", () => {
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(rows(LOANS)).toEqual(["Myvi Car or motorbike loan RM 706.70"]);
 		expect(stored()?.lines[0].monthsLeft).toBeUndefined();
+	});
+
+	it("an ended line's own button opens it as Still paying does, so a plain Save never brings it back unseen", async () => {
+		// No other details: before CR223-3, its form opened with the details closed.
+		savedLines([{ name: "Myvi", monthsLeft: 2, enteredIn: "2026-10" }]);
+		const before = localStorage.getItem(commitmentsStorageKey);
+		await visit();
+		const user = userEvent.setup();
+		await user.click(edit("Edit Myvi"));
+		const form = sheet();
+		expect(
+			within(form).getByRole("button", { name: "Add loan details (optional)" }),
+		).toHaveAttribute("aria-expanded", "true");
+		const left = within(form).getByRole("textbox", { name: "Months left" });
+		expect(left).toHaveValue("");
+		await waitFor(() => expect(left).toHaveFocus());
+		// Cancel changes nothing; focus goes back to the line's button.
+		await user.click(within(form).getByRole("button", { name: "Cancel" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await waitFor(() => expect(edit("Edit Myvi")).toHaveFocus());
+		expect(localStorage.getItem(commitmentsStorageKey)).toBe(before);
+		// Renamed, with months left given again in view: it counts down again.
+		await user.click(edit("Edit Myvi"));
+		const name = within(sheet()).getByRole("textbox", {
+			name: "Name (optional)",
+		});
+		await user.clear(name);
+		await user.type(name, "Axia");
+		await user.type(
+			within(sheet()).getByRole("textbox", { name: "Months left" }),
+			"4",
+		);
+		await user.click(
+			within(sheet()).getByRole("button", { name: "Save changes" }),
+		);
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(rows(LOANS)).toEqual([
+			"Axia Car or motorbike loan Ends March 2027 RM 706.70",
+		]);
+		expect(stored()?.lines[0]).toMatchObject({
+			name: "Axia",
+			monthsLeft: 4,
+			enteredIn: "2026-12",
+		});
+		// A line still counting opens as before, at the amount.
+		await user.click(edit("Edit Axia"));
+		await waitFor(() =>
+			expect(
+				within(sheet()).getByRole("textbox", { name: "Monthly instalment" }),
+			).toHaveFocus(),
+		);
+	});
+
+	it("a page left open into a new month dates an edit to the month it counted to, so the end stays (CR223-2)", async () => {
+		savedLines([{ name: "Myvi", monthsLeft: 3, enteredIn: "2026-11" }]);
+		await visit();
+		// The page counted to December; the clock passes into January before the edit.
+		vi.setSystemTime(new Date("2027-01-02T09:00:00"));
+		const user = userEvent.setup();
+		await user.click(edit("Edit Myvi"));
+		expect(
+			within(sheet()).getByRole("textbox", { name: "Months left" }),
+		).toHaveValue("2");
+		await user.click(
+			within(sheet()).getByRole("button", { name: "Save changes" }),
+		);
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(stored()?.lines[0]).toMatchObject({
+			monthsLeft: 2,
+			enteredIn: "2026-12",
+		});
+		expect(rows(LOANS)).toEqual([
+			"Myvi Car or motorbike loan Ends January 2027 RM 706.70",
+		]);
 	});
 
 	it("Remove on an ended line asks first: Keep keeps it, Remove removes it and focus goes to Add", async () => {
@@ -2326,6 +2409,7 @@ describe("Commitments: keeping the list current (#223)", () => {
 			name: "Payments left",
 		});
 		expect(left).toHaveValue("");
+		await waitFor(() => expect(left).toHaveFocus());
 		await user.click(
 			within(sheet()).getByRole("button", { name: "Save changes" }),
 		);
