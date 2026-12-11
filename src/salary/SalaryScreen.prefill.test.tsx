@@ -552,3 +552,79 @@ describe("Every page shows the same unsaved details (QA182-2)", () => {
 		).toBeInTheDocument();
 	});
 });
+
+describe("Divorced or widowed in a link (#208)", () => {
+	const UNUSABLE = "Some values in the link couldn't be used.";
+
+	it("counts the children, and saves the status with them", async () => {
+		await visit(
+			"/salary#gross=8000&age=40&status=divorced-or-widowed&kids=2&wife=1",
+		);
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_NEW} Save as my details Discard`,
+		);
+		// Two children counted: RM450.83 PCB, not single's RM514.17.
+		expect(breakdownText()).toContain("RM 6,582.87");
+		await openForm();
+		expect(
+			screen.getByRole("radio", { name: "Divorced or widowed" }),
+		).toBeChecked();
+		await userEvent.setup().click(button("Save as my details") as HTMLElement);
+		expect(record()).toMatchObject({
+			status: "divorced-or-widowed",
+			children: 2,
+			wifeDeduction: false,
+		});
+	});
+
+	it("keeps divorced or widowed in the link text, with no separate flag", async () => {
+		await visit("/salary#gross=8000&age=40&status=divorced-or-widowed&kids=2");
+		const kept = JSON.parse(sessionStorage.getItem("petawang-unsaved") ?? "{}");
+		expect(kept.link).toContain("status=divorced-or-widowed&kids=2");
+		expect(kept).not.toHaveProperty("divorced");
+	});
+
+	it("Replace saves the status with the children", async () => {
+		saved();
+		await visit("/salary#gross=8000&age=40&status=divorced-or-widowed&kids=1");
+		await userEvent.setup().click(button("Replace my details") as HTMLElement);
+		expect(record()).toMatchObject({
+			status: "divorced-or-widowed",
+			children: 1,
+		});
+	});
+
+	it("single with children: the children are dropped, with the note", async () => {
+		await visit("/salary#gross=8000&age=40&status=single&kids=2");
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_NEW} ${UNUSABLE} Save as my details Discard`,
+		);
+		expect(breakdownText()).toContain("RM 6,519.53");
+	});
+
+	it("single with no children: no note", async () => {
+		await visit("/salary#gross=8000&age=40&status=single&kids=0");
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_NEW} Save as my details Discard`,
+		);
+	});
+
+	it("reads unsaved details kept before #208, with divorced or widowed beside the link", async () => {
+		sessionStorage.setItem(
+			"petawang-unsaved",
+			JSON.stringify({
+				link: "gross=8000&age=40&kids=2",
+				unusable: false,
+				askedYear: null,
+				divorced: true,
+			}),
+		);
+		await visit("/salary");
+		expect(band()).not.toBeNull();
+		await openForm();
+		expect(
+			screen.getByRole("radio", { name: "Divorced or widowed" }),
+		).toBeChecked();
+		expect(breakdownText()).toContain("RM 6,582.87");
+	});
+});

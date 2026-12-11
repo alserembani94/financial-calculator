@@ -421,6 +421,8 @@ function Projection({
 						{FIELD.heading}
 					</h2>
 					<MoneyField
+						id="epf"
+						name="epf"
 						label={FIELD.label(from55)}
 						description={FIELD.help(from55)}
 						value={savings}
@@ -459,6 +461,7 @@ function Projection({
 						/>
 					) : null}
 					<RadioGroup
+						name="epftype"
 						label={FIELD.savings.label}
 						variant="segmented"
 						stackWhenNarrow
