@@ -13,15 +13,39 @@ test.describe.configure({ mode: "serial" });
 const port = Number(process.env.E2E_PORT ?? 4173) + 300;
 const showcase = `http://localhost:${port}/showcase`;
 
-/** The showcase, once vite dev has served every module it asked for. */
+/**
+ * The showcase, once it has rendered and settled. On CI's busy runner vite dev's modules arrived
+ * with gaps, so the page could still be starting after "networkidle": a debug run showed React
+ * rendering 2s after the page loaded and the router navigating 60ms later, which re-rendered the
+ * page and lost the focus a test had just put on a button. So: until the DOM has been still
+ * for 300ms.
+ */
 async function openShowcase(page: Page) {
 	await page.goto(showcase);
 	await page.waitForLoadState("networkidle");
+	await expect(
+		page.getByRole("heading", { level: 1, name: "Design system" }),
+	).toBeVisible();
+	await page.evaluate(
+		() =>
+			new Promise<void>((settled) => {
+				let timer = window.setTimeout(done, 300);
+				const watch = new MutationObserver(() => {
+					window.clearTimeout(timer);
+					timer = window.setTimeout(done, 300);
+				});
+				function done() {
+					watch.disconnect();
+					settled();
+				}
+				watch.observe(document.body, { childList: true, subtree: true });
+			}),
+	);
 }
 let server: ChildProcess | undefined;
 
-test.beforeAll(async ({ browser }) => {
-	test.setTimeout(120_000);
+test.beforeAll(async () => {
+	test.setTimeout(90_000);
 	server = spawn(
 		join(import.meta.dirname, "../node_modules/.bin/vite"),
 		["dev", "--port", String(port), "--strictPort"],
@@ -49,23 +73,6 @@ test.beforeAll(async ({ browser }) => {
 			fail(new Error(`vite dev exited (${code}):\n${output.slice(-2000)}`));
 		});
 	});
-	// On a fresh checkout (CI), vite dev bundles the showcase's dependencies after its first
-	// visit and then reloads the page, about 2s after it loaded: a test's first keys went to the
-	// page being replaced. Visit until a visit sees no reload for 4s.
-	const page = await browser.newPage();
-	for (let visit = 0; visit < 5; visit++) {
-		let reloaded = false;
-		const onNavigate = () => {
-			reloaded = true;
-		};
-		await page.goto(showcase);
-		await page.waitForLoadState("networkidle");
-		page.on("framenavigated", onNavigate);
-		await page.waitForTimeout(4_000);
-		page.off("framenavigated", onNavigate);
-		if (!reloaded) break;
-	}
-	await page.close();
 });
 test.afterAll(() => {
 	server?.kill();
