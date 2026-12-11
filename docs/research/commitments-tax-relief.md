@@ -77,12 +77,29 @@ Below the totals, a block that states facts and doesn't advise (ADR-0001):
 
 "You could save more by topping up" would be advice, and stays out. So does any insurer or fund name.
 
+## Update 2026-12-12: a section of its own
+
+Atif's direction: Salary stays as it is, because its figures should match the payslip. Tax relief would be a section of its own, since donations, voluntary EPF and several other reliefs aren't commitments. Commitments lines can feed into it, but don't have to.
+
+Things that are easy to get wrong, for the section's design and wording:
+
+1. **These are reliefs and deductions, not exemptions.** An exemption means the income is never taxed (some allowances). Insurance, EPF and the rest are reliefs (*pelepasan*). Zakat is a rebate (*rebat*).
+2. **A donation is a deduction, not a relief, and it works differently.** It comes off aggregate income before reliefs, capped at 10% of aggregate income, and only for gifts to LHDN-approved bodies with a receipt (s.44(6), (11B), (11C), (11D)). Gifts to government or local authorities have no cap. A donation can't be declared on TP1, so it never changes monthly PCB, and it only counts if a return is filed (`giftDeductions` in [data/tax-ya2026.json](data/tax-ya2026.json)).
+3. **Voluntary EPF often adds no relief.** It shares the RM4,000 EPF cap with mandatory EPF. Mandatory EPF at 11% fills that cap from about RM3,031 a month. Above that, voluntary EPF can only use life insurance's RM3,000, so someone who already pays RM3,000 of life insurance gets nothing extra from it. The section has to show this, or it will overstate the relief.
+4. **The payslip's PCB can differ from Salary's.** Salary uses only the reliefs everyone gets. A payslip also takes in whatever the person declared on TP1. That's the reason to keep this section separate from Salary.
+5. **The RM350 SOCSO and EIS relief belongs in this section, not Salary.** It's optional on TP1, so leaving it out of Salary matches most payslips (V3). But anyone with SOCSO can claim it on filing, so this section should count it, filled in from Salary.
+6. **Spending in the year, not balances.** SSPN and PRS count deposits made in the year, less SSPN withdrawals. The balances belong to What you own (PR 267); this section only asks what went in this year.
+7. **One person's claim.** A relief goes to the person who paid. A couple can't both claim the same child's childcare or SSPN in full.
+
+What the section could hold: one list per relief (insurance, medical, education, lifestyle, sports, parents, childcare, SSPN, PRS, voluntary EPF, first-home interest), a donations line, and zakat as a rebate. Each shows the amount entered against its limit, with an estimate of less tax for the year worked out from Salary's annual tax, and a note that only TP1 changes monthly PCB, and donations never do.
+
 ## Open questions for Atif
 
-1. Show the reliefs as a separate estimate and leave take-home as it is (recommended), or add an "I've declared these on TP1" choice that lowers PCB in take-home?
+1. ~~Separate estimate or lower PCB in take-home?~~ Decided 2026-12-12: separate section, Salary unchanged.
+1. Where the section lives: its own page (recommended, since most items aren't commitments) or inside Commitments?
 2. House loan interest: estimate it from the loan details, or ask for the year's figure?
 3. SSPN, PRS and voluntary EPF: new Commitments purposes, or part of What you own?
-4. Salary leaves out the RM350 SOCSO and EIS relief today (v1 decision V3). Should a tax relief feature add it to Salary at the same time, since everyone with SOCSO gets it?
+4. ~~Add the RM350 SOCSO and EIS relief to Salary?~~ No: Salary stays as the payslip. The section counts it instead.
 
 ## Sources
 
