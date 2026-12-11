@@ -10,8 +10,10 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
+	clippedIn,
 	forbidOffsite,
 	pick,
+	runsPast,
 	SALARY_KEY,
 	setTextSize,
 	sideways,
@@ -1269,6 +1271,8 @@ const FORMS_222 = {
 		lender: /Who lends \(optional\)$/,
 		cooperative: "A cooperative",
 		error: "Please enter months left from 1 to 420",
+		amountError: "Please enter the amount",
+		owedError: "Please enter an amount owed up to RM 10,000,000.00",
 		loans: "Loans and credit",
 		rows: [
 			"Car or motorbike loan Flat rate 3.00% RM 720.24",
@@ -1295,6 +1299,8 @@ const FORMS_222 = {
 		lender: /Pemberi pinjaman \(pilihan\)$/,
 		cooperative: "Koperasi",
 		error: "Sila masukkan baki bulan dari 1 hingga 420",
+		amountError: "Sila masukkan jumlahnya",
+		owedError: "Sila masukkan baki terhutang sehingga RM 10,000,000.00",
 		loans: "Pinjaman dan kredit",
 		rows: [
 			"Pinjaman kereta atau motosikal Kadar rata 3.00% RM 720.24",
@@ -1424,6 +1430,49 @@ for (const lang of ["en", "ms"] as const) {
 		);
 		expect(offsite).toEqual([]);
 	});
+
+	test(`${W.path}: errors in closed loan details and an earlier field at once: Save opens the details, focus on the first (QA222-1, PM222-3)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(W.path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		const dialog = page.getByRole("dialog");
+		await page.getByRole("button", { name: W.add }).click();
+		await dialog.getByRole("button", { name: W.car, exact: true }).click();
+		const amount = dialog.locator("#commitment-amount");
+		await expect(amount).toBeFocused();
+		// No monthly instalment; months left and the amount owed out of range; details closed.
+		const details = dialog.getByRole("button", { name: W.details });
+		await details.click();
+		await dialog.getByRole("textbox", { name: W.left }).fill("421");
+		const owed = dialog.getByRole("textbox", { name: W.owed });
+		await owed.fill("10000000.01");
+		await details.click();
+		await expect(details).toHaveAttribute("aria-expanded", "false");
+		await dialog.getByRole("button", { name: W.save }).click();
+		await expect(details).toHaveAttribute("aria-expanded", "true");
+		await expect(dialog.getByText(W.amountError)).toBeVisible();
+		await expect(dialog.getByText(W.error)).toBeVisible();
+		await expect(dialog.getByText(W.owedError)).toBeVisible();
+		await expect(amount).toBeFocused();
+		// The amount fixed, Save goes to the first detail to fix.
+		await amount.fill("1500");
+		await dialog.getByRole("button", { name: W.save }).click();
+		await expect(dialog.getByRole("textbox", { name: W.left })).toBeFocused();
+		await dialog.getByRole("textbox", { name: W.left }).fill("120");
+		// At the amount owed's own limit, RM 10,000,000.00, it saves (PM222-3).
+		await owed.fill("10000000");
+		await dialog.getByRole("button", { name: W.save }).click();
+		await expect(dialog).toHaveCount(0);
+		const lines = (await stored(page))?.lines as Record<string, unknown>[];
+		expect(lines[0]).toMatchObject({
+			kind: "car",
+			amount: 150_000,
+			monthsLeft: 120,
+			owed: 1_000_000_000,
+		});
+	});
 }
 
 /** Opens a kind's form with everything #222 adds open: Flat rate, the example and the details. */
@@ -1466,52 +1515,10 @@ for (const width of [314, 320, 375] as const)
 				const past = async (at: string) => {
 					const by = await sideways(page);
 					if (by > 0) wide.push(`${W.path} ${at} by ${by}px`);
-					const tags = await page.evaluate(() =>
-						[...document.querySelectorAll("[role=dialog] *, [role=listbox] *")]
-							.filter((el) => {
-								const box = el.getBoundingClientRect();
-								// Inside the dialog's own box, and not a visually hidden copy.
-								const dialog = document
-									.querySelector("[role=dialog]")
-									?.getBoundingClientRect();
-								let a: Element | null = el;
-								for (; a; a = a.parentElement)
-									if (getComputedStyle(a).clipPath === "inset(50%)")
-										return false;
-								return (
-									!el.closest("[data-react-aria-prevent-focus]") &&
-									box.width > 0 &&
-									(box.right > document.documentElement.clientWidth + 0.5 ||
-										(dialog !== undefined && box.right > dialog.right + 0.5))
-								);
-							})
-							.map(
-								(el) =>
-									`${el.tagName.toLowerCase()} "${(el.textContent ?? "").slice(0, 30)}"`,
-							),
-					);
-					for (const tag of tags)
+					for (const tag of await runsPast(page))
 						wide.push(`${W.path} ${at}: ${tag} runs past`);
 					// And nothing is cut off inside a box that clips, such as an open disclosure's panel.
-					const clipped = await page.evaluate(() =>
-						[...document.querySelectorAll("[role=dialog] *")]
-							.filter((el) => {
-								const style = getComputedStyle(el);
-								return (
-									// A text box scrolls its own text: a long amount isn't cut off.
-									el.tagName !== "INPUT" &&
-									["clip", "hidden"].includes(style.overflowX) &&
-									style.clipPath !== "inset(50%)" &&
-									el.clientWidth > 0 &&
-									el.scrollWidth > el.clientWidth + 1
-								);
-							})
-							.map(
-								(el) =>
-									`${el.tagName.toLowerCase()} "${(el.textContent ?? "").slice(0, 40)}"`,
-							),
-					);
-					for (const text of clipped)
+					for (const text of await clippedIn(page))
 						wide.push(`${W.path} ${at}: cut off in ${text}`);
 				};
 				await past(kind);

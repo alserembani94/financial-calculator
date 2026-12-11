@@ -50,6 +50,67 @@ export const sideways = (page: Page) =>
 		return s.scrollWidth - s.clientWidth;
 	});
 
+/**
+ * What runs past the page's width, or past the right edge of the `box` it sits in, among the
+ * elements `selector` finds: for 200% text checks. A visually hidden copy (`clip-path: inset(50%)`)
+ * and React Aria's hidden focus guards are left out. Each as `tag "its first 30 characters"`.
+ */
+export const runsPast = (
+	page: Page,
+	selector = "[role=dialog] *, [role=listbox] *",
+	box = "[role=dialog]",
+) =>
+	page.evaluate(
+		([selector, box]) =>
+			[...document.querySelectorAll(selector)]
+				.filter((el) => {
+					const at = el.getBoundingClientRect();
+					// Inside the box's own edge, and not a visually hidden copy.
+					const edge = document.querySelector(box)?.getBoundingClientRect();
+					let a: Element | null = el;
+					for (; a; a = a.parentElement)
+						if (getComputedStyle(a).clipPath === "inset(50%)") return false;
+					return (
+						!el.closest("[data-react-aria-prevent-focus]") &&
+						at.width > 0 &&
+						(at.right > document.documentElement.clientWidth + 0.5 ||
+							(edge !== undefined && at.right > edge.right + 0.5))
+					);
+				})
+				.map(
+					(el) =>
+						`${el.tagName.toLowerCase()} "${(el.textContent ?? "").slice(0, 30)}"`,
+				),
+		[selector, box] as const,
+	);
+
+/**
+ * What's cut off inside a box that clips sideways, such as an open disclosure's panel, under
+ * `root`: an edge check alone misses it. Text boxes are left out, as they scroll their own text.
+ * Each as `tag "its first 40 characters"`.
+ */
+export const clippedIn = (page: Page, root = "[role=dialog]") =>
+	page.evaluate(
+		(root) =>
+			[...document.querySelectorAll(`${root} *`)]
+				.filter((el) => {
+					const style = getComputedStyle(el);
+					return (
+						// A text box scrolls its own text: a long amount isn't cut off.
+						el.tagName !== "INPUT" &&
+						["clip", "hidden"].includes(style.overflowX) &&
+						style.clipPath !== "inset(50%)" &&
+						el.clientWidth > 0 &&
+						el.scrollWidth > el.clientWidth + 1
+					);
+				})
+				.map(
+					(el) =>
+						`${el.tagName.toLowerCase()} "${(el.textContent ?? "").slice(0, 40)}"`,
+				),
+		root,
+	);
+
 /** DejaVu, from fontconfig's fonts-dejavu-core (on Ubuntu, and so on CI's runner). */
 const DEJAVU = ["/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu"];
 
