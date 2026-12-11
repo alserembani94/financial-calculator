@@ -529,7 +529,12 @@ export function ProjectionChart({
 								/>
 								{lineLabels[key]}
 							</dt>
-							<dd data-slot="reading" className={s.readoutValue()}>
+							<dd
+								data-slot="reading"
+								data-figure={key}
+								data-sen={at[key]}
+								className={s.readoutValue()}
+							>
 								{money(at[key])}
 							</dd>
 						</div>

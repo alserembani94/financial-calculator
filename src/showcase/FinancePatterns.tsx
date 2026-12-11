@@ -382,7 +382,7 @@ function MapPatterns() {
 					context="RM 1,150.00 of commitments a month, out of RM 4,268.20 take-home"
 					signal={{
 						tone: "clear",
-						label: "Below BNM's 60% high-leverage marker",
+						label: "Below BNM's 60% high-DSR line",
 					}}
 					scale={
 						<BenchmarkScale
@@ -391,8 +391,9 @@ function MapPatterns() {
 							value={26.9}
 							benchmark={60}
 							concernSide="above"
-							valueLabel="You: 26.9%"
-							benchmarkLabel="BNM marker: 60%"
+							valueLabel="26.9%"
+							benchmarkLabel="BNM 60%"
+							band={{ from: 30, to: 40, label: "PIDM 30% to 40%" }}
 						/>
 					}
 					source={
@@ -442,7 +443,7 @@ function MapPatterns() {
 					<h4 className="text-title-sm">Signal tones</h4>
 					<div className="flex flex-col items-start gap-2">
 						<Signal tone="concern">Below EPF's Basic Savings for age 30</Signal>
-						<Signal tone="clear">Below BNM's 60% high-leverage marker</Signal>
+						<Signal tone="clear">Below BNM's 60% high-DSR line</Signal>
 						<Signal tone="none">No published benchmark to compare with</Signal>
 					</div>
 					<p className="text-small text-content-secondary">

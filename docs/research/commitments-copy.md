@@ -122,6 +122,7 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Car, personal | Disclosure text | On RM 50,000.00 over 7 years, a 3.00% flat rate charges RM 10,500.00 of interest. That's about 5.57% a year on the balance. If you pay off early, a flat-rate loan gives a rebate worked out by the Rule of 78, so you save less than on the balance. | Bagi RM 50,000.00 selama 7 tahun, kadar rata 3.00% mengenakan faedah RM 10,500.00, iaitu lebih kurang 5.57% setahun atas baki. Jika pinjaman dijelaskan awal, pinjaman kadar rata memberi rebat yang dikira dengan Peraturan 78, jadi jumlah yang dijimatkan lebih kecil berbanding pinjaman atas baki. |
 | Car, personal | Disclosure link | Read how loan interest works | Baca cara faedah pinjaman dikira |
 | Car, personal | Flat-rate detail | Flat rate a year (optional) | Kadar rata setahun (pilihan) |
+| Car, personal | Flat-rate months (draft, #222 owner question 1) | Months in the agreement (optional) | Tempoh perjanjian dalam bulan (pilihan) |
 | Car, personal | Flat-rate result | That's about {eir} a year on the balance. | Itu lebih kurang {eir} setahun atas baki. |
 | Credit card | Required | Amount owed on your latest statement | Jumlah terhutang dalam penyata terkini |
 | Credit card | Statement month | Statement month | Bulan penyata |
@@ -155,6 +156,8 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Months left | Please enter months left from 1 to 420 | Sila masukkan baki bulan dari 1 hingga 420 |
 | BNPL payments left | Please enter payments left from 1 to 60 | Sila masukkan baki bayaran dari 1 hingga 60 |
 | Flat rate | Please enter a rate from 0.01% to 30% | Sila masukkan kadar dari 0.01% hingga 30% |
+| Months in the agreement (draft, #222 owner question 1) | Please enter the months in the agreement from 1 to 420 | Sila masukkan tempoh perjanjian dari 1 hingga 420 bulan |
+| Amount still owed too large (draft, PM222-3) | Please enter an amount owed up to RM 10,000,000.00 | Sila masukkan baki terhutang sehingga RM 10,000,000.00 |
 | List full | You've added 20 lines, the most this list holds. Remove one to add another. | Anda sudah menambah 20 baris, had maksimum senarai ini. Buang satu untuk menambah yang lain. |
 
 ## 6. The lists
@@ -192,7 +195,10 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Tag line, other loan | Some cooperative loans show in CCRIS, depending on who funds them. Loans from family don't. | Sesetengah pinjaman koperasi tersenarai dalam CCRIS, bergantung pada siapa yang membiayainya. Pinjaman daripada keluarga tidak tersenarai. |
 | Tag: other monthly payments | (no tag) | (tiada tag) |
 | Summary line (phones) | {n} of your {m} loans and credit are the kind lenders see in your CCRIS report, with the last 12 months of repayments. Check it free on eCCRIS. | {n} daripada {m} pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas. Semak secara percuma di eCCRIS. |
+| Summary line, one loan of a kind that shows (draft, #226) | Your 1 loan or credit line is the kind lenders see in your CCRIS report, with the last 12 months of repayments. Check it free on eCCRIS. | 1 daripada 1 pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas. Semak secara percuma di eCCRIS. |
+| Summary line, one loan of another kind (draft, #226) | Your 1 loan or credit line isn't a kind that always shows in your CCRIS report. Check it free on eCCRIS. | 0 daripada 1 pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas. Semak secara percuma di eCCRIS. |
 | Guarantor question | Have you guaranteed a loan for someone else? | Adakah anda penjamin pinjaman orang lain? |
+| Guarantor answers (draft, #226) | Yes · No | Ya · Tidak |
 | Guarantor yes | A loan you guarantee shows in your CCRIS report too, though you don't pay it. It isn't counted here. | Pinjaman yang anda jamin juga tersenarai dalam laporan CCRIS anda, walaupun anda tidak membayarnya. Ia tidak dikira di sini. |
 | Laptop card title | What lenders can see in CCRIS | Apa yang pemberi pinjaman boleh lihat dalam CCRIS |
 | Laptop card subtitle | By kind of loan. Petawang doesn't see your report. | Mengikut jenis pinjaman. Petawang tidak melihat laporan anda. |
@@ -200,9 +206,12 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Group | May not show | Mungkin tiada |
 | Group | Depends on the lender | Bergantung pada pemberi pinjaman |
 | Group | Not part of CCRIS | Bukan sebahagian daripada CCRIS |
+| Card line (draft, #226) | {kind} ({name}), or {kind} alone with no name: Car or motorbike loan (Myvi) | {jenis} ({nama}), atau {jenis} sahaja tanpa nama: Pinjaman kereta atau motosikal (Myvi) |
 | Group note, not part | Rent, insurance and other payments aren't loans. | Sewa, insurans dan bayaran lain bukan pinjaman. |
 | Link | Check your own report free on eCCRIS | Semak laporan anda secara percuma di eCCRIS |
 | Explainer link | What is CCRIS? | Apa itu CCRIS? |
+
+Built in #226: each loan's tag is a button that shows its line, then "What is CCRIS?". The summary line's "Check it free on eCCRIS." is the link to eCCRIS, as is the card's "Link" row; both go to the address BNM's CCRIS Report page links (https://eccris.bnm.gov.my/eccris/, the same in both languages). The card's "May not show" and "Depends on the lender" groups repeat their tag lines under the names; the card lists each line by its kind, with the person's own name in brackets when there is one (the "Card line" row, a draft). The one-loan summary lines are drafts for review: in Malay the one form still reads well, so their Malay is that form with 1. The guarantor's two answers are drafts for review.
 
 ### 7.1 "What is CCRIS?" sheet
 
@@ -244,6 +253,7 @@ Approved 2026-12-10, and checked against BNM's pages on 2026-12-10 (source check
 |---|---|---|
 | Title | Net disposable income (NDI) | Pendapatan boleh guna bersih (NDI) |
 | Figure line | {ndi} a month left after loans and credit. | {ndi} sebulan berbaki selepas pinjaman dan kredit. |
+| Figure line, loans and credit above take-home (draft, PM220-1) | Your loans and credit are {over} a month more than your take-home. | Pinjaman dan kredit anda {over} sebulan lebih daripada gaji bersih. |
 | Signal, clear | Outside the group BNM's analysis flags | Di luar kumpulan yang ditandakan oleh analisis BNM |
 | Signal, concern | Under RM 1,000 with a DSR above 60%, the pair BNM's analysis flags | Di bawah RM 1,000 dengan DSR melebihi 60%, gandingan yang ditandakan oleh analisis BNM |
 | What BNM means (concern) | In BNM's analysis, loans held by borrowers with both were more likely to fall into arrears or need repayment help within 12 months. | Dalam analisis BNM, pinjaman milik peminjam yang mempunyai kedua-duanya lebih berkemungkinan tertunggak atau memerlukan bantuan bayaran balik dalam tempoh 12 bulan. |
@@ -262,8 +272,12 @@ Approved 2026-12-10, and checked against BNM's pages on 2026-12-10 (source check
 | eCCRIS | eCCRIS, from Bank Negara Malaysia, shows your own CCRIS report for free. | eCCRIS, daripada Bank Negara Malaysia, memaparkan laporan CCRIS anda secara percuma. |
 | PIDM | PIDM's financial literacy pages explain loans, cards and DSR. | Halaman celik kewangan PIDM menerangkan pinjaman, kad kredit dan DSR. |
 | BNM LINK | BNMLINK takes questions and complaints about banks and other financial service providers. | BNMLINK menerima pertanyaan dan aduan tentang bank dan penyedia perkhidmatan kewangan lain. |
-| OFS | The Ombudsman for Financial Services (OFS) settles disputes with banks and insurers, for free. | Ombudsman Perkhidmatan Kewangan (OFS) menyelesaikan pertikaian dengan bank dan syarikat insurans secara percuma. |
+| OFS (superseded, #227: see the FMOS row) | The Ombudsman for Financial Services (OFS) settles disputes with banks and insurers, for free. | Ombudsman Perkhidmatan Kewangan (OFS) menyelesaikan pertikaian dengan bank dan syarikat insurans secara percuma. |
+| FMOS (draft, #227) | The Financial Markets Ombudsman Service (FMOS) settles disputes with banks and insurers, for free. | Perkhidmatan Ombudsman Pasaran Kewangan (FMOS) menyelesaikan pertikaian dengan bank dan syarikat insurans secara percuma. |
+| PIDM, Malay page in English (draft, #227) | (none: the English line is the PIDM row's) | Halaman celik kewangan PIDM (dalam bahasa Inggeris) menerangkan pinjaman, kad kredit dan DSR. |
 | Checked | Links checked {date}. | Pautan disemak {tarikh}. |
+
+Build note (#227): the OFS became the Financial Markets Ombudsman Service (FMOS) on 1 January 2025 (research `commitments.md` §11.4, source S67, an SC media release; no BNM page reached gives the date). BNM names FMOS in both languages on its Complaints or Appeals subpage, `/contact-us/enquiries-or-complaints/complaints-or-appeals/` and `/bm/hubungi-kami/pertanyaan-atau-aduan/aduan-atau-rayuan/` ("Perkhidmatan Ombudsman Pasaran Kewangan (FMOS)", read 2026-12-11; the Malay name is BNM's, not yet checked on fmos.org.my), not on the Enquiries or Complaints page BNMLINK links. BNM links `http://www.fmos.org.my`; the card's `https://` is unverified, as the site is blocked from the sandbox. So the card names FMOS and only the name changes; Atif to confirm the name and the address. PIDM's FinLit "Manage Your Financial Commitments" has a Malay page (`/my/…`) with Malay menus, but its articles are in English, so the Malay line says so right after the pages it means, as the DSR card's PIDM source does. Each whole line is its link; the addresses and the checked date are `LEARN_MORE` in src/commitments/sources.ts.
 
 ## 11. Saving, clearing, storage
 
@@ -271,7 +285,9 @@ Approved 2026-12-10, and checked against BNM's pages on 2026-12-10 (source check
 |---|---|---|
 | Saved note | Saved on this device. | Disimpan pada peranti ini. |
 | Storage blocked | This browser isn't saving details, so your commitments last only while this tab is open. | Pelayar ini tidak menyimpan butiran, jadi komitmen anda kekal selagi tab ini dibuka sahaja. |
+| Storage blocked, second sentence (draft, #223, QA218-3) | Changing the language reloads the page, so they'd be lost. | Jika anda menukar bahasa, halaman ini dimuatkan semula dan komitmen anda akan hilang. |
 | Clear saved details confirm | This clears everything Petawang keeps about you on this device: your salary, savings and commitments. Language and display settings stay. | Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan dan komitmen. Tetapan bahasa dan paparan kekal. |
+| Clear saved details confirm, buttons (#223: Keep from §5.1) | Clear saved details · Keep | Kosongkan butiran yang disimpan · Simpan |
 
 ## 12. On Salary and Your map
 
@@ -285,6 +301,9 @@ Approved 2026-12-10, and checked against BNM's pages on 2026-12-10 (source check
 | Your map cards | (the DSR and NDI cards from sections 8 and 9, with the link below) | |
 | Your map link | See your commitments | Lihat komitmen anda |
 | Your map, none | Add your loans and credit to see your DSR and NDI. | Masukkan pinjaman dan kredit anda untuk melihat DSR dan NDI. |
+| Salary card, commitments above take-home (draft, #228) | {a} a month goes to loans and credit and {b} to other monthly payments. Your commitments are {over} a month more than your take-home. | {a} sebulan digunakan untuk pinjaman dan kredit dan {b} untuk bayaran bulanan lain. Komitmen anda {over} sebulan lebih daripada gaji bersih. |
+
+Build note (#228): the Salary card's "leaving {c}" would read "leaving -RM 372.80" above take-home, so there the sentence stops after other monthly payments and §3's approved "Commitments above take-home" line follows (the first sentence is the draft). The Salary card's link is "See your commitments" with commitments and "Add your commitments" (the "Salary card button") without. With commitments, the card ends with §2's approved rules line ("Take-home uses {year} rules, from your saved salary."), always, since the card uses this year's rules whatever year Salary shows (PM228-1). Your map's no-loans line sits in a card headed "Your commitments" (the Salary card's title), linking "See your commitments" when any line is saved (payments only, or only ended loans) and "Add your commitments" only when none is (PM228-2, CR228-3). Both work out from the saved salary, as Commitments does. Since #229 they also show while a link's unsaved details show: the lines shown (a link's, while they show) against the take-home of the Details shown, with the rules line naming the link's salary when it's a link's. NDI's "How it's worked out" still ends "That's what "Left after commitments" does." on Your map, where that figure isn't shown.
 
 ## 13. Prefilled links
 
@@ -293,7 +312,10 @@ Approved 2026-12-10, and checked against BNM's pages on 2026-12-10 (source check
 | Band, link with commitments | This page shows commitments from a link. They aren't saved yet. | Halaman ini menunjukkan komitmen daripada pautan. Komitmen ini belum disimpan. |
 | Band, Replace note | Saving replaces your whole commitments list. | Menyimpan akan menggantikan seluruh senarai komitmen anda. |
 | Band buttons | (unchanged from #181: Save / Replace / Discard) | (sama seperti #181: Simpan / Ganti / Buang) |
-| Too many lines | The link had more than 20 commitments. The first 20 are shown. | Pautan ini mempunyai lebih daripada 20 komitmen. 20 yang pertama ditunjukkan. |
+| Band, link to Commitments on Salary and Your map when nothing there shows the link's commitments (approved 2026-12-11, PM229-1) | See this link's commitments on Commitments. (links to /commitments) | Lihat komitmen ini di halaman Komitmen. (pautan ke /ms/commitments) |
+| Hero rules line, salary from a link (approved 2026-12-11, #229) | Take-home uses {year} rules, from the salary in the link. | Gaji bersih menggunakan peraturan tahun {year}, daripada gaji dalam pautan. |
+
+Build note (#229): "Band, link with commitments" is the band's line for a link of commitments only, in place of #181's details line; a link with details too keeps #181's line ("They aren't saved yet…"). "Band, Replace note" follows whenever saved commitments exist, and the button is then "Replace my details". A link past 20 lines shows the first 20 with the usual note, "Some values in the link couldn't be used." (owner confirmed 2026-12-11; the separate "Too many lines" row was struck). Lines from a link have no name of their own, so the lists show their kind's name. On Salary and Your map, when no card shows the link's commitments (no take-home to set them against: no saved salary, and none in the link), the band adds the link to Commitments under its line. The hero's and Salary card's rules line names the link's salary while a link's unsaved details show (the draft row above).
 
 ## 14. Guide page: "What is CCRIS?"
 
@@ -307,13 +329,18 @@ Same shape as the deduction pages: headed sections, sources, licence line. No ca
 | What it is | (the sheet's first two paragraphs, 7.1) | (dua perenggan pertama, 7.1) |
 | What it holds (heading) | What it holds | Apa yang direkodkan |
 | What it holds | Each loan and credit facility from a lender that takes part: the amount, the balance, and the last 12 months of repayments. Loans you've guaranteed for someone else show too. Settled arrears show from the month they're settled, but earlier missed payments stay visible for 12 months. | Setiap pinjaman dan kemudahan kredit daripada pemberi pinjaman yang menyertainya: jumlah, baki, dan bayaran 12 bulan lepas. Pinjaman yang anda jamin untuk orang lain juga tersenarai. Tunggakan yang dijelaskan dikemas kini mulai bulan ia dijelaskan, tetapi bayaran yang terlepas sebelum itu kekal kelihatan selama 12 bulan. |
+| What it doesn't hold (heading, draft #224) | What it doesn't hold | Apa yang tidak direkodkan |
 | What it doesn't hold | Not every lender takes part. Some buy now, pay later providers, many cooperatives and licensed moneylenders, and family loans don't appear. CCRIS holds no score: credit scores come from private credit reporting agencies approved by BNM, which may charge. | Bukan semua pemberi pinjaman menyertainya. Sesetengah penyedia beli sekarang bayar kemudian, kebanyakan koperasi dan pemberi pinjam wang berlesen, serta pinjaman keluarga tidak tersenarai. CCRIS tidak mempunyai skor: skor kredit datang daripada agensi pelaporan kredit swasta yang diluluskan BNM, yang mungkin mengenakan bayaran. |
 | Who can see it (heading) | Who can see it | Siapa yang boleh melihatnya |
 | Who can see it | You, for free on eCCRIS or at AKPK's kiosks. Lenders that take part, when you apply. Approved credit reporting agencies, only with your consent. | Anda sendiri, secara percuma di eCCRIS atau di kiosk AKPK. Pemberi pinjaman yang menyertainya, apabila anda memohon. Agensi pelaporan kredit yang diluluskan, hanya dengan izin anda. |
 | If something's wrong (heading) | If an entry is wrong | Jika maklumat salah |
 | If something's wrong | Only the lender that reported it can correct it. Contact its complaints unit. Changes show in CCRIS on the 10th of the next month. | Hanya pemberi pinjaman yang melaporkannya boleh membetulkannya. Hubungi unit aduannya. Perubahan dipaparkan dalam CCRIS pada 10 haribulan berikutnya. |
 | Link to Commitments | See which of your loans are the kind that show in CCRIS | Lihat pinjaman anda yang jenisnya tersenarai dalam CCRIS |
-| Sources | BNM, CCRIS Report page, checked 10 December 2026. BNM, eCCRIS User Guide and FAQ. BNM, participating financial institutions in CCRIS, 27 October 2026. | BNM, halaman Laporan CCRIS, disemak 10 Disember 2026. BNM, Panduan Pengguna dan Soalan Lazim eCCRIS. BNM, institusi kewangan yang menyertai CCRIS, 27 Oktober 2026. |
+| Sources | BNM, CCRIS Report page, checked 10 December 2026. BNM, CCRIS & eCCRIS FAQs (retitled to BNM's own label, CR224-1; owner to confirm). BNM, participating financial institutions in CCRIS, 27 October 2026. | BNM, halaman Laporan CCRIS, disemak 10 Disember 2026. BNM, Soalan Lazim CCRIS & eCCRIS (retitled to BNM's own label, CR224-1; owner to confirm). BNM, institusi kewangan yang menyertai CCRIS, 27 Oktober 2026. |
+| Licence line (draft #224) | This text is shared under CC BY 4.0. | Teks ini dikongsi di bawah CC BY 4.0. |
+| Footer, Guides lines (draft #224, words from §1's section names; #225 joins the two guides with " · ", see §15) | Guides / Deductions: EPF, SOCSO, EIS and PCB. / Loans and credit: What is CCRIS? | Panduan / Potongan: KWSP, PERKESO, SIP dan PCB. / Pinjaman dan kredit: Apa itu CCRIS? |
+
+Built in #224 at `/ccris` and `/ms/ccris`. "What it doesn't hold" and the licence line are drafts for review: the copy gave the section no heading, and a guide has no rules for the education pages' licence line ("This text and the rules on this page …") to name. The "Updated" line and the "Sources" heading reuse the education pages' words. The sources link BNM's CCRIS Report page, BNM's "CCRIS & eCCRIS FAQs" / "Soalan Lazim CCRIS & eCCRIS" (the copy's "eCCRIS User Guide and FAQ" was retitled to the label BNM's CCRIS Report page gives that link, CR224-1, owner to confirm) and the participants list, each in Malay from /ms, each "checked 10 December 2026" as in the source check.
 
 ## 15. Guide page: "How loan interest works"
 
@@ -321,6 +348,8 @@ Same shape as the deduction pages: headed sections, sources, licence line. No ca
 |---|---|---|
 | Title | How loan interest works | Cara faedah pinjaman dikira |
 | Description (meta) | On the balance or flat rate: how each charges interest, what changed for car loans in June 2026 and for personal loans in January 2027, and what paying off early saves. | Atas baki atau kadar rata: cara setiap satu mengenakan faedah, apa yang berubah bagi pinjaman kereta pada Jun 2026 dan pinjaman peribadi pada Januari 2027, dan berapa yang dijimatkan jika pinjaman dijelaskan awal. |
+| Description (meta, as built, draft #225) | On the balance or flat rate: how each charges interest, what changed for car and personal loans, and what paying off early saves. | Atas baki atau kadar rata: cara setiap satu mengenakan faedah, perubahan bagi pinjaman kereta dan peribadi, dan penjimatan jika pinjaman dijelaskan awal. |
+| Share card name (draft #225) | How loan interest works | Cara faedah dikira |
 | Two ways (heading) | Two ways to charge interest | Dua cara mengenakan faedah |
 | On the balance | On the balance: interest is worked out each month on what you still owe. As you pay, the interest part of each instalment shrinks. House loans work this way, and from January 2027 so must new personal loans from banks. | Atas baki: faedah dikira setiap bulan atas jumlah yang masih terhutang. Apabila anda membayar, bahagian faedah dalam setiap ansuran berkurang. Pinjaman rumah menggunakan cara ini, begitu juga pinjaman peribadi baharu daripada bank mulai Januari 2027. |
 | Flat rate | Flat rate: interest is worked out once on the full amount, for the whole loan, and spread evenly over the instalments. A flat rate looks lower than the same loan's yearly rate on the balance. | Kadar rata: faedah dikira sekali atas jumlah penuh, untuk seluruh tempoh pinjaman, dan dibahagi sama rata dalam setiap ansuran. Kadar rata kelihatan lebih rendah berbanding kadar tahunan atas baki bagi pinjaman yang sama. |
@@ -331,8 +360,14 @@ Same shape as the deduction pages: headed sections, sources, licence line. No ca
 | Personal loans | Personal loans: from 1 January 2027, banks and other lenders Bank Negara Malaysia regulates can't offer personal financing at a flat rate or with the Rule of 78. Cooperatives and moneylenders aren't covered by this rule. | Pinjaman peribadi: mulai 1 Januari 2027, bank dan pemberi pinjaman lain yang dikawal selia oleh Bank Negara Malaysia tidak boleh menawarkan pembiayaan peribadi berkadar rata atau dengan Peraturan 78. Koperasi dan pemberi pinjam wang tidak tertakluk kepada peraturan ini. |
 | Paying off early (heading) | Paying off early | Menjelaskan pinjaman lebih awal |
 | Paying off early | On the balance, paying off early stops the interest from that day. On a flat rate, the lender gives back part of the interest as a rebate, worked out by the Rule of 78, which gives back less than the months left suggest. Islamic financing gives a rebate called ibra'. | Bagi pinjaman atas baki, menjelaskan pinjaman awal menghentikan faedah mulai hari itu. Bagi kadar rata, pemberi pinjaman memulangkan sebahagian faedah sebagai rebat, yang dikira dengan Peraturan 78, dan jumlahnya kurang daripada yang disangka berdasarkan baki bulan. Pembiayaan Islam memberi rebat yang dipanggil ibra'. |
+| Where to find yours (heading, draft #225) | Where to find yours | Menyemak cara pinjaman anda dikira |
 | Where to find yours | Your agreement or Product Disclosure Sheet says which method your loan uses. | Perjanjian atau Lembaran Penjelasan Produk anda menyatakan cara yang digunakan bagi pinjaman anda. |
-| Sources | BNM, Consumer Guide on the Hire-Purchase (Amendment) Act 2026. BNM, Personal Financing policy document, 30 September 2025. Both checked 10 December 2026. | BNM, Panduan Pengguna Akta Sewa Beli (Pindaan) 2026. BNM, dokumen dasar Pembiayaan Peribadi, 30 September 2025. Kedua-duanya disemak 10 Disember 2026. |
+| Link to Commitments (draft #225) | See a flat rate as a yearly rate on the balance in Commitments | Lihat kadar rata sebagai kadar tahunan atas baki dalam Komitmen |
+| Sources | BNM, Consumer Guide on the Hire-Purchase (Amendment) Act 2026. BNM, Personal Financing policy document, 30 September 2025. Both checked 11 December 2026 (the links were confirmed on that day, #225). | BNM, Panduan Pengguna tentang Akta Sewa Beli (Pindaan) 2026 (retitled to the guide's own Malay title, #225; owner to confirm). BNM, dokumen dasar Pembiayaan Peribadi, 30 September 2025 (dalam bahasa Inggeris) (added #225, as §8's PIDM source: BNM issues it in English only). Kedua-duanya disemak 11 Disember 2026. |
+| Licence line | (as §14) | (as §14) |
+| Footer, Guides lines (draft #225, joined with " · ") | Guides / Deductions: EPF, SOCSO, EIS and PCB. / Loans and credit: What is CCRIS? · How loan interest works | Panduan / Potongan: KWSP, PERKESO, SIP dan PCB. / Pinjaman dan kredit: Apa itu CCRIS? · Cara faedah pinjaman dikira |
+
+Built in #225 at `/interest` and `/ms/interest` (the copy gave no address). Drafts for review: the "Where to find yours" heading (the copy gave the row no heading of its own), the link to Commitments (§14 has one for CCRIS, §15 had none), the shorter meta description (the copy's runs past the 155-character limit in both languages, and its "June 2026" and "January 2027" would be a calendar year where the build only lets the rules' year and "not law" stand), the Malay share card name (the headline's 27 characters are past the card's 24), and the footer's " · " between the guides' names. The example's RM 720.24 and 5.57% come from `flatExample()`, the form's own conversion. The sources link BNM's guide itself (the PDF in each language; its English title is the copy's, its Malay title adds "tentang") and the Personal Financing policy document (the PDF, in English only), each "checked 10 December 2026" as in the source check. Each source has a "check again by" date (31 March 2027 for the hire-purchase guide, 1 January 2027 for the policy document): a build after it warns.
 
 ---
 

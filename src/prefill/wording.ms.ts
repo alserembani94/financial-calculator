@@ -23,6 +23,11 @@ export const BAND: Words<typeof en.BAND> = {
 	askSpouse:
 		"Untuk menyimpannya, pilih dahulu di halaman Gaji sama ada pasangan anda bekerja.",
 	toSalary: "Pilih di halaman Gaji",
+	lineCommitments:
+		"Halaman ini menunjukkan komitmen daripada pautan. Komitmen ini belum disimpan.",
+	replaceCommitments:
+		"Menyimpan akan menggantikan seluruh senarai komitmen anda.",
+	seeCommitments: "Lihat komitmen ini di halaman Komitmen.",
 	askSpouseHere:
 		"Untuk menyimpannya, pilih dahulu sama ada pasangan anda bekerja.",
 };

@@ -87,13 +87,23 @@ describe("the page language", () => {
 		const { container, rerender } = render(inLang("en", <SiteFooter />));
 		const hrefs = () =>
 			[...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
-		expect(hrefs()).toEqual(["/epf", "/socso", "/eis", "/pcb", "/about"]);
+		expect(hrefs()).toEqual([
+			"/epf",
+			"/socso",
+			"/eis",
+			"/pcb",
+			"/ccris",
+			"/interest",
+			"/about",
+		]);
 		rerender(inLang("ms", <SiteFooter />));
 		expect(hrefs()).toEqual([
 			"/ms/epf",
 			"/ms/socso",
 			"/ms/eis",
 			"/ms/pcb",
+			"/ms/ccris",
+			"/ms/interest",
 			"/ms/about",
 		]);
 	});
@@ -225,7 +235,7 @@ describe("the Malay wording modules", () => {
 		expectTypeOf<Words<{ a?: "x" }>>().toEqualTypeOf<{ readonly a?: string }>();
 		// The English module fits its own Words, and the Malay one is typed to it.
 		expectTypeOf<typeof en.CONTROLS>().toExtend<Words<typeof en.CONTROLS>>();
-		expectTypeOf(SITE_WORDS.ms.FOOTER.line).toEqualTypeOf<
+		expectTypeOf(SITE_WORDS.ms.FOOTER.deductions).toEqualTypeOf<
 			(links: readonly ReactNode[]) => ReactNode[]
 		>();
 	});

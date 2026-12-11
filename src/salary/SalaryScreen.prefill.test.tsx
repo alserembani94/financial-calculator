@@ -552,3 +552,261 @@ describe("Every page shows the same unsaved details (QA182-2)", () => {
 		).toBeInTheDocument();
 	});
 });
+
+describe("Divorced or widowed in a link (#208)", () => {
+	const UNUSABLE = "Some values in the link couldn't be used.";
+
+	it("counts the children, and saves the status with them", async () => {
+		await visit(
+			"/salary#gross=8000&age=40&status=divorced-or-widowed&kids=2&wife=1",
+		);
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_NEW} Save as my details Discard`,
+		);
+		// Two children counted: RM450.83 PCB, not single's RM514.17.
+		expect(breakdownText()).toContain("RM 6,582.87");
+		await openForm();
+		expect(
+			screen.getByRole("radio", { name: "Divorced or widowed" }),
+		).toBeChecked();
+		await userEvent.setup().click(button("Save as my details") as HTMLElement);
+		expect(record()).toMatchObject({
+			status: "divorced-or-widowed",
+			children: 2,
+			wifeDeduction: false,
+		});
+	});
+
+	it("keeps divorced or widowed in the link text, with no separate flag", async () => {
+		await visit("/salary#gross=8000&age=40&status=divorced-or-widowed&kids=2");
+		const kept = JSON.parse(sessionStorage.getItem("petawang-unsaved") ?? "{}");
+		expect(kept.link).toContain("status=divorced-or-widowed&kids=2");
+		expect(kept).not.toHaveProperty("divorced");
+	});
+
+	it("Replace saves the status with the children", async () => {
+		saved();
+		await visit("/salary#gross=8000&age=40&status=divorced-or-widowed&kids=1");
+		await userEvent.setup().click(button("Replace my details") as HTMLElement);
+		expect(record()).toMatchObject({
+			status: "divorced-or-widowed",
+			children: 1,
+		});
+	});
+
+	it("single with children: the children are dropped, with the note", async () => {
+		await visit("/salary#gross=8000&age=40&status=single&kids=2");
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_NEW} ${UNUSABLE} Save as my details Discard`,
+		);
+		expect(breakdownText()).toContain("RM 6,519.53");
+	});
+
+	it("single with no children: no note", async () => {
+		await visit("/salary#gross=8000&age=40&status=single&kids=0");
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_NEW} Save as my details Discard`,
+		);
+	});
+
+	it("reads unsaved details kept before #208, with divorced or widowed beside the link", async () => {
+		sessionStorage.setItem(
+			"petawang-unsaved",
+			JSON.stringify({
+				link: "gross=8000&age=40&kids=2",
+				unusable: false,
+				askedYear: null,
+				divorced: true,
+			}),
+		);
+		await visit("/salary");
+		expect(band()).not.toBeNull();
+		await openForm();
+		expect(
+			screen.getByRole("radio", { name: "Divorced or widowed" }),
+		).toBeChecked();
+		expect(breakdownText()).toContain("RM 6,582.87");
+	});
+});
+
+describe("Salary from a prefilled link: the commitments card (#228)", () => {
+	const card = () =>
+		screen.queryByRole("heading", { name: "Your commitments", level: 2 });
+	const left = () =>
+		card()
+			?.parentElement?.querySelector('[data-figure="left-after"]')
+			?.getAttribute("data-sen");
+	const lines = () =>
+		localStorage.setItem(
+			"petawang-commitments",
+			JSON.stringify({
+				lines: [
+					{
+						id: 1,
+						kind: "car",
+						amount: 115_483,
+						name: "",
+						enteredIn: "2026-12",
+					},
+				],
+			}),
+		);
+
+	const rulesLine = () =>
+		card()?.parentElement?.textContent?.match(/Take-home uses [^.]*\./)?.[0];
+
+	it("while a link's details show, works out from their take-home and says so; Discard brings back the saved salary's (#229)", async () => {
+		saved();
+		lines();
+		await visit("/salary#gross=8000&age=40");
+		expect(takeHome()).toBeInTheDocument();
+		// RM 8,000 at 40, single: take-home RM 6,519.53, this year's rules.
+		expect(left()).toBe(String(651_953 - 115_483));
+		expect(rulesLine()).toBe(
+			"Take-home uses 2026 rules, from the salary in the link.",
+		);
+		await userEvent.setup().click(button("Discard") as HTMLElement);
+		// The saved RM 5,000's take-home, RM 4,268.20.
+		await waitFor(() => expect(left()).toBe(String(426_820 - 115_483)));
+		expect(rulesLine()).toBe(
+			"Take-home uses 2026 rules, from your saved salary.",
+		);
+	});
+
+	it("follows an edit to the link's details, which stay unsaved", async () => {
+		saved();
+		lines();
+		await visit("/salary#gross=8000&age=40");
+		await openForm();
+		const user = userEvent.setup();
+		await user.clear(salaryBox());
+		await user.type(salaryBox(), "3000");
+		// RM 3,000: take-home RM 2,627.20.
+		await waitFor(() => expect(left()).toBe(String(262_720 - 115_483)));
+		expect(
+			JSON.parse(localStorage.getItem("petawang-salary") ?? "{}"),
+		).toMatchObject({
+			salary: 500_000,
+		});
+	});
+
+	it("after Save, works out from the details just saved", async () => {
+		saved();
+		lines();
+		await visit("/salary#gross=3000&age=30");
+		// RM 3,000: take-home RM 2,627.20, from the link before Save and from what's saved after.
+		expect(left()).toBe(String(262_720 - 115_483));
+		await userEvent.setup().click(button("Replace my details") as HTMLElement);
+		await waitFor(() =>
+			expect(rulesLine()).toBe(
+				"Take-home uses 2026 rules, from your saved salary.",
+			),
+		);
+		expect(left()).toBe(String(262_720 - 115_483));
+	});
+});
+
+describe("Salary from a link with commitments (#229)", () => {
+	const card = () =>
+		screen.queryByRole("heading", { name: "Your commitments", level: 2 })
+			?.parentElement ?? null;
+	const figure = (name: string) =>
+		card()?.querySelector(`[data-figure="${name}"]`)?.getAttribute("data-sen");
+	const savedLines = () =>
+		localStorage.setItem(
+			"petawang-commitments",
+			JSON.stringify({
+				lines: [
+					{
+						id: 1,
+						kind: "rent",
+						amount: 90_000,
+						name: "",
+						enteredIn: "2026-12",
+					},
+				],
+			}),
+		);
+	const LINE_COMMITMENTS =
+		"This page shows commitments from a link. They aren't saved yet.";
+	const REPLACE_NOTE = "Saving replaces your whole commitments list.";
+
+	it("a link of commitments only: the card shows its lines against the saved take-home; the details stay saved ones", async () => {
+		saved();
+		savedLines();
+		const { container } = await visit("/salary#loan=car:1154.83&card=3000");
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_COMMITMENTS} ${REPLACE_NOTE} Replace my details Discard`,
+		);
+		// RM 1,154.83 and the card's RM 150.00 minimum, against the saved RM 4,268.20; no rent.
+		expect(figure("loans-total")).toBe(String(115_483 + 15_000));
+		expect(figure("payments-total")).toBe("0");
+		expect(figure("left-after")).toBe(String(426_820 - 115_483 - 15_000));
+		expect(text(card())).toContain(
+			"Take-home uses 2026 rules, from your saved salary.",
+		);
+		// The Details are the saved ones, not a link's: no "Using details from a link".
+		expect(screen.queryByText(FROM_LINK)).toBeNull();
+		// Nothing would stay after "Cleared from this device" but the link's lines: no Clear yet.
+		expect(button("Clear saved details")).toBeNull();
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("Replace swaps the saved list only; Salary's record stays as it was", async () => {
+		saved();
+		savedLines();
+		const before = localStorage.getItem(salaryStorageKey);
+		await visit("/salary#loan=car:1154.83");
+		await userEvent.setup().click(button("Replace my details") as HTMLElement);
+		await screen.findByText(SAVED_DONE);
+		expect(localStorage.getItem(salaryStorageKey)).toBe(before);
+		expect(
+			JSON.parse(localStorage.getItem("petawang-commitments") ?? "{}"),
+		).toEqual({
+			lines: [
+				{ id: 1, kind: "car", amount: 115_483, name: "", enteredIn: "2026-12" },
+			],
+		});
+		expect(figure("left-after")).toBe(String(426_820 - 115_483));
+		expect(button("Clear saved details")).not.toBeNull();
+	});
+
+	it("Discard: the saved list again", async () => {
+		saved();
+		savedLines();
+		await visit("/salary#loan=car:1154.83");
+		await userEvent.setup().click(button("Discard") as HTMLElement);
+		await screen.findByText("Link details discarded.");
+		expect(figure("loans-total")).toBe("0");
+		expect(figure("payments-total")).toBe("90000");
+	});
+
+	it("a link of commitments only with no saved salary: no card, so the band links to Commitments (PM229-1)", async () => {
+		const { container } = await visit("/salary#loan=car:500");
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_COMMITMENTS} See this link's commitments on Commitments. Save as my details Discard`,
+		);
+		expect(
+			screen
+				.getByRole("link", {
+					name: "See this link's commitments on Commitments.",
+				})
+				.getAttribute("href"),
+		).toBe("/commitments");
+		expect(figure("left-after")).toBeUndefined();
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("a link with details and commitments: the link's lines against the link's take-home", async () => {
+		saved();
+		savedLines();
+		await visit("/salary#gross=8000&age=40&loan=car:1154.83");
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_REPLACE} ${REPLACE_NOTE} Replace my details Discard`,
+		);
+		expect(figure("left-after")).toBe(String(651_953 - 115_483));
+		expect(text(card())).toContain(
+			"Take-home uses 2026 rules, from the salary in the link.",
+		);
+	});
+});

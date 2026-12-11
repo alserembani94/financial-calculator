@@ -22,7 +22,7 @@ describe("Signal", () => {
 		const { container } = renderInApp(
 			<>
 				<Signal tone="concern">Below EPF's Basic Savings for age 30</Signal>
-				<Signal tone="clear">Below BNM's 60% high-leverage marker</Signal>
+				<Signal tone="clear">Below BNM's 60% high-DSR line</Signal>
 				<Signal tone="none">No published benchmark to compare with</Signal>
 			</>,
 		);
@@ -66,6 +66,70 @@ describe("BenchmarkScale", () => {
 		const hatch = container.querySelector(".bg-hatch-concern") as HTMLElement;
 		expect(hatch.style.left).toBe("0px");
 		expect(hatch.style.right).toBe("34.25%");
+	});
+
+	it("shades a band with no concern side, names it in a key, and takes a whole text alternative", () => {
+		const { container } = renderInApp(
+			<BenchmarkScale
+				min={0}
+				max={10000}
+				value={2706}
+				benchmark={6000}
+				concernSide="above"
+				valueLabel="27.06%"
+				benchmarkLabel="BNM 60%"
+				band={{ from: 3000, to: 4000, label: "PIDM 30% to 40%" }}
+				label="27.06% of take-home. BNM 60%. PIDM 30% to 40%."
+			/>,
+		);
+		const scale = screen.getByRole("img", {
+			name: "27.06% of take-home. BNM 60%. PIDM 30% to 40%.",
+		});
+		const band = container.querySelector("[data-band]") as HTMLElement;
+		expect(band.style.left).toBe("30%");
+		expect(band.style.right).toBe("60%");
+		expect(band.className).not.toContain("hatch");
+		expect(scale.textContent).toContain("PIDM 30% to 40%");
+		// Without `label`, the band's label joins the other two.
+		renderInApp(
+			<BenchmarkScale
+				min={0}
+				max={100}
+				value={20}
+				benchmark={60}
+				concernSide="above"
+				valueLabel="20%"
+				benchmarkLabel="BNM 60%"
+				band={{ from: 30, to: 40, label: "PIDM 30% to 40%" }}
+			/>,
+		);
+		expect(
+			screen.getByRole("img", { name: "20%. BNM 60%. PIDM 30% to 40%." }),
+		).toBeInTheDocument();
+	});
+
+	it("keeps its labels inside its ends: each moves back by its own width as far as it sits along", () => {
+		const { container } = renderInApp(
+			<BenchmarkScale
+				min={0}
+				max={100}
+				value={150}
+				benchmark={60}
+				concernSide="above"
+				valueLabel="150%"
+				benchmarkLabel="BNM 60%"
+			/>,
+		);
+		const [value, benchmark] =
+			container.querySelectorAll<HTMLElement>("[role=img] span");
+		expect([value.style.left, value.style.translate]).toEqual([
+			"100%",
+			"-100% 0",
+		]);
+		expect([benchmark.style.left, benchmark.style.translate]).toEqual([
+			"60%",
+			"-60% 0",
+		]);
 	});
 });
 
@@ -174,7 +238,7 @@ describe("MeasureCard", () => {
 					value="26.9%"
 					signal={{
 						tone: "clear",
-						label: "Below BNM's 60% high-leverage marker",
+						label: "Below BNM's 60% high-DSR line",
 					}}
 					scale={
 						<BenchmarkScale

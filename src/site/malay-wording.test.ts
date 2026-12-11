@@ -8,13 +8,20 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { WHO } from "#/about/who";
 import * as aboutMs from "#/about/wording.ms";
+import { PIDM_DSR } from "#/commitments/sources";
 import * as educationEn from "#/education/wording";
 import * as educationMs from "#/education/wording.ms";
+import * as guidesMs from "#/guides/wording.ms";
 import * as mapEn from "#/map/wording";
 import * as mapMs from "#/map/wording.ms";
 import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
-import { avoidedMalayWords, documentedMalayAvoids } from "#/seo/wording-check";
+import { cardFor, malayTwins } from "#/seo/pages";
+import {
+	avoidedMalayWords,
+	documentedMalayAvoids,
+	MALAY_ALLOWED_PHRASES,
+} from "#/seo/wording-check";
 import { MALAY_HEADINGS, MAP_LABELS, SALARY_LABELS } from "../../e2e/words";
 import {
 	englishFunctionWords,
@@ -40,6 +47,11 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"site.NAV.menu": "Menu is the standard Malay word",
 	"site.LANGUAGE_NAMES.en.name": "each language's name, written in itself",
 	"site.LANGUAGE_NAMES.ms.name": "each language's name, written in itself",
+	"site.LANGUAGE_NAMES.en.short":
+		"each language's short name, as each writes it",
+	"site.LANGUAGE_NAMES.ms.short":
+		"each language's short name, as each writes it",
+	"site.NAV.petawang": "the site's own name",
 	"site.sourcePublisher(perkeso)": "PERKESO is the Malay acronym",
 	"site.sourcePublisher(lhdn)": "LHDN is the Malay acronym",
 	"site.sourcePublisher(ppz)": "PPZ is the Malay acronym",
@@ -47,6 +59,7 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"salary.TERMS.lindung.title":
 		"PERKESO's name for the scheme, and its acronym",
 	"education.PAGE_TEXT.licence[1]": "the licence's own name",
+	"guides.GUIDE_TEXT.licence[1]": "the licence's own name",
 	"about.ABOUT_TEXT.reuse.licence[1]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[3]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[5]": "the licence's own name",
@@ -56,6 +69,12 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"median is the standard Malay word, with the same rate",
 	"map.WORKING.sources.publisher(dosm)":
 		"DOSM is the acronym the department uses in Malay too",
+	"commitments.DSR.marker":
+		"BNM is the bank's acronym in Malay too, with a figure: the scale's tick (copy §8)",
+	"commitments.lineName(named)":
+		"the person's own name for the line, as they typed it",
+	"commitments.LISTS.edit(named)":
+		"\"Edit\" is the site's Malay verb (Kamus Dewan), with the person's own name for the line",
 	"articles.ARTICLE.ai(claude)": 'a name, and "AI" is the Malay acronym too',
 	"articles.ARTICLE.source(mof)[0]":
 		"the publisher's name as the article's shared part gives it in each language",
@@ -71,7 +90,37 @@ const SAID_ONCE_IN_MALAY: Record<string, string> = {
 	"map.STATES.sixtyOrOver(from75)": '"umur 60" once, then "umur itu" (PM112-3)',
 };
 
+/**
+ * Strings whose English has a form of its own for one where the Malay keeps the copy's one form,
+ * which reads well with 1, so their figures differ by design, each with its reason.
+ */
+const ONE_FORM_IN_MALAY: Record<string, string> = {
+	"commitments.CCRIS.summary(one)":
+		'"1 daripada 1": the copy\'s Malay form, where the draft English says "Your 1 loan" (PM226-1)',
+	"commitments.CCRIS.summary(oneNotShown)":
+		'"0 daripada 1 … 12 bulan": the copy\'s Malay form, where the draft English says "Your 1 loan … isn\'t" (PM226-1)',
+};
+
 const malayStrings = pairs.flatMap(([, , ms]) => [...ms]);
+
+/**
+ * A source's title quoted in English in a Malay string, by path, because its publisher has no
+ * Malay version, and the string says so ("(dalam bahasa Inggeris)"), each with its reason. Only
+ * the quoted title is let through; the rest of the string is still checked.
+ */
+const ENGLISH_TITLES_IN_MALAY: Record<string, { title: string; why: string }> =
+	{
+		"commitments.DSR.sources.pidm": {
+			title: PIDM_DSR.title.en,
+			why: "PIDM's DSR page has no Malay text: its Malay link serves the English page (source check row 4)",
+		},
+	};
+const withoutEnglishTitle = (path: string, text: string) => {
+	const allowed = ENGLISH_TITLES_IN_MALAY[path];
+	return allowed
+		? text.replace(`"${allowed.title}" (dalam bahasa Inggeris)`, " ")
+		: text;
+};
 
 /**
  * The pages join a doubled word with a plain hyphen and a word joiner (U+2060), so it never
@@ -120,7 +169,7 @@ describe("the Malay copy (#110, #111)", () => {
 		const paths = pairs.flatMap(([, en]) => [...en.keys()]);
 		expect(paths.length).toBeGreaterThan(400);
 		expect(paths).toContain("salary.notes(high-latest)[2].sentence");
-		expect(paths).toContain("site.FOOTER.line(four)[0]");
+		expect(paths).toContain("site.FOOTER.deductions(four)[0]");
 	});
 
 	it("leaves no string as its English one, but for names and acronyms", () => {
@@ -141,12 +190,14 @@ describe("the Malay copy (#110, #111)", () => {
 
 	it("gives every Malay string its English one's figures (QA111-2)", () => {
 		const once = new Set(Object.keys(SAID_ONCE_IN_MALAY));
-		expect(pairs.flatMap(([, en, ms]) => figuresDiffer(en, ms, once))).toEqual(
-			[],
-		);
+		expect(
+			pairs
+				.flatMap(([, en, ms]) => figuresDiffer(en, ms, once))
+				.filter((path) => !(path in ONE_FORM_IN_MALAY)),
+		).toEqual([]);
 		// Each allowance is still needed, so none outlives its string.
 		expect(pairs.flatMap(([, en, ms]) => figuresDiffer(en, ms)).sort()).toEqual(
-			[...once].sort(),
+			[...once, ...Object.keys(ONE_FORM_IN_MALAY)].sort(),
 		);
 		// And a figure changed in one of them is still caught.
 		const [, en, ms] = pairs.find(([name]) => name === "map") ?? [];
@@ -232,9 +283,17 @@ describe("the Malay copy (#110, #111)", () => {
 	it("leaves no English function word in a Malay string (QA111-3)", () => {
 		expect(
 			pairs.flatMap(([, , ms]) =>
-				[...ms].filter(([, text]) => englishFunctionWords(text).length > 0),
+				[...ms].filter(
+					([path, text]) =>
+						englishFunctionWords(withoutEnglishTitle(path, text)).length > 0,
+				),
 			),
 		).toEqual([]);
+		// Each allowance is still needed, so none outlives its string.
+		for (const [path, { title }] of Object.entries(ENGLISH_TITLES_IN_MALAY))
+			expect(malayStrings.find(([at]) => at === path)?.[1], path).toContain(
+				`"${title}" (dalam bahasa Inggeris)`,
+			);
 		// An English sentence with a Malay date in it, which the exact-match checks miss.
 		expect(
 			englishFunctionWords(
@@ -250,6 +309,43 @@ describe("the Malay copy (#110, #111)", () => {
 		expect(malayStrings.filter(([, text]) => avoided(text).length > 0)).toEqual(
 			[],
 		);
+	});
+
+	it("needs every allowed phrase: each lets through an avoided word in a real string (CR220-1)", () => {
+		// The pages' Malay: the wording modules, the Malay twins' search and card text, and the
+		// owner's text on /about.
+		const text = (value: unknown): string[] =>
+			typeof value === "string"
+				? [value]
+				: value !== null && typeof value === "object"
+					? Object.values(value).flatMap(text)
+					: [];
+		const pages = [
+			...malayStrings.map(([, at]) => at),
+			...malayTwins().flatMap((entry) =>
+				text({ ...entry, card: cardFor(entry) }),
+			),
+			...(WHO ? [...WHO.paragraphs.ms, WHO.profile?.text.ms ?? ""] : []),
+		];
+		const unneeded = (allowed: readonly RegExp[]) =>
+			allowed.filter((phrase) => {
+				const others = allowed.filter((other) => other !== phrase);
+				// Only the strings it's in can need it (`search` ignores a `g` phrase's lastIndex).
+				return pages
+					.filter((at) => at.search(phrase) >= 0)
+					.every(
+						(at) =>
+							avoidedMalayWords(at, AVOIDED, others).length ===
+							avoidedMalayWords(at, AVOIDED, allowed).length,
+					);
+			});
+		expect(unneeded(MALAY_ALLOWED_PHRASES).map(String)).toEqual([]);
+		// A phrase that lets nothing through is caught.
+		expect(
+			unneeded([...MALAY_ALLOWED_PHRASES, /\bkemelesetan yang teruk\b/giu]).map(
+				String,
+			),
+		).toEqual(["/\\bkemelesetan yang teruk\\b/giu"]);
 	});
 
 	it("matches brand.md's Malay privacy line on /about word for word (#111)", () => {
@@ -308,7 +404,7 @@ describe("the e2e suite's Your map words (e2e/words.ts)", () => {
 });
 
 describe("the e2e suite's Malay headings (e2e/words.ts)", () => {
-	it("are the education pages', About's (#111) and Your map's (#112)", () => {
+	it("are the education pages', About's (#111), Your map's (#112) and the guides' (#224, #225)", () => {
 		expect(MALAY_HEADINGS).toEqual({
 			epf: educationMs.headline("epf"),
 			socso: educationMs.headline("socso"),
@@ -316,6 +412,8 @@ describe("the e2e suite's Malay headings (e2e/words.ts)", () => {
 			pcb: educationMs.headline("pcb"),
 			about: aboutMs.OG_TITLES.about,
 			map: mapMs.PAGE.heading,
+			ccris: guidesMs.CCRIS.title,
+			interest: guidesMs.INTEREST.title,
 		});
 	});
 });

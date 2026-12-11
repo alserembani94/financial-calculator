@@ -1,20 +1,29 @@
 import {
 	Briefcase,
+	FileSearch,
 	HeartPulse,
 	Info,
 	type LucideIcon,
 	Newspaper,
+	Percent,
 	Receipt,
 	ShieldCheck,
 } from "lucide-react";
 import type { FileRoutesByTo } from "#/routeTree.gen";
-import type { SchemeId } from "#/seo/pages";
+import type { LoanGuideId, SchemeId } from "#/seo/pages";
 
 /**
  * A page the header's navigation lists, on laptop and in the phone's Menu drawer. Not-found isn't
  * one: it marks nothing.
  */
-export type SitePage = "salary" | "map" | "articles" | "about" | SchemeId;
+export type SitePage =
+	| "salary"
+	| "commitments"
+	| "map"
+	| "articles"
+	| "about"
+	| SchemeId
+	| LoanGuideId;
 
 /** An English page's address in the route tree (RE120-1): a page that doesn't exist won't compile. */
 type PagePath = Exclude<keyof FileRoutesByTo, `/ms${string}` | "/showcase">;
@@ -27,13 +36,22 @@ export const sitePath = (page: SitePage): PagePath => `/${page}`;
 
 /**
  * Each deduction page's icon, as in the #119 prototype (variant E): in the laptop dropdown and in
- * the drawer's "How deductions work" group alike.
+ * the drawer's "Guides: Deductions" group alike.
  */
 export const SCHEME_ICONS: Record<SchemeId, LucideIcon> = {
 	epf: ShieldCheck,
 	socso: HeartPulse,
 	eis: Briefcase,
 	pcb: Receipt,
+};
+
+/**
+ * Each Loans and credit guide's icon (#224, #225): in the More panel and the drawer's "Guides: Loans and
+ * credit" group alike, as the deduction pages have theirs.
+ */
+export const LOAN_GUIDE_ICONS: Record<LoanGuideId, LucideIcon> = {
+	ccris: FileSearch,
+	interest: Percent,
 };
 
 /**

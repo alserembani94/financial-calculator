@@ -46,7 +46,6 @@ export const PAGE_TEXT = {
 	ages: "Age rules",
 	examples: "Some bands of the table",
 	wage: "Wage",
-	sources: "Sources",
 	year: "Financial year",
 	you: "You",
 	employer: "Your employer",
@@ -56,7 +55,6 @@ export const PAGE_TEXT = {
 		"CC BY 4.0",
 		".",
 	],
-	updated: (iso: string) => `Page updated ${longDay(iso)}.`,
 	/** The line under each page's rates, linking /rules.json: the words fit what the page shows. */
 	rulesFile: {
 		epf: [

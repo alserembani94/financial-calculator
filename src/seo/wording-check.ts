@@ -100,7 +100,6 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	/\bnisbah khidmat hutang\b/giu,
 	// The person's own payslip, in Salary's notes; a breakdown is never a slip gaji.
 	/\bslip gaji (?:\d{4} )?anda\b/giu,
-	/\bslip gaji yang lebih lama\b/giu,
 	// The EPF account's name (CONTEXT.md), capitalised as a name.
 	/\bAkaun Persaraan\b/gu,
 	// "Make sure", not "pasti" with an ending.
@@ -122,6 +121,53 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	/\byang anda perlukan\b/giu,
 	// KWSP's framework, by its Malay name, in Your map's source note (#112): a title, capitalised.
 	/\bKecukupan Pendapatan Persaraan\b/gu,
+	// The Guides group's name in the header's More sections, "Panduan: Potongan" (#191, #217): the
+	// group's, never one education page's (CONTEXT.md).
+	/\bPanduan:/gu,
+	// The same name alone, as the footer's Guides line's label (#224, copy §1 "Footer line"): only
+	// as that whole string.
+	/^Panduan$/gu,
+	// "What is CCRIS?" (#224, the approved copy §7.1 and §14): CCRIS is "not a score" and has no
+	// score of its own, said of the record, never of the person; each lender "makes its own
+	// decision"; and whether each repayment was "on time", a fact the record holds.
+	/\bbukan senarai hitam dan bukan skor\b/gu,
+	/\bCCRIS tidak mempunyai skor: skor kredit\b/gu,
+	/\bpemberi pinjaman membuat keputusan sendiri\b/gu,
+	/\bdibuat tepat pada masanya\b/gu,
+	// BNM's own Malay title for its guide to the hire-purchase change, cited on "Cara faedah
+	// pinjaman dikira" (#225, copy §15's Sources, as the guide titles itself): a publication's name,
+	// not one of Petawang's pages.
+	/\bPanduan Pengguna tentang Akta Sewa Beli \(Pindaan\) 2026\b/gu,
+	// The CCRIS explainer's link to the "Apa itu CCRIS?" guide on Commitments (#226, the approved
+	// copy §7.1): "read the full guide", naming that one page, only as the link's whole text.
+	/^Baca panduan penuh$/gu,
+	// Commitments (#218, the approved copy): "Not sure what you owe?", the reader's own doubt, not
+	// a claim that a figure is exact; and "day-to-day spending", named as what isn't a commitment
+	// (CONTEXT.md, Commitment).
+	/\bTidak pasti apa yang anda berhutang\b/giu,
+	/\bPerbelanjaan harian\b/giu,
+	// Commitments (#222, the approved copy): "Not sure", the person's own answer to "Islamic or
+	// conventional?", only as that whole option, never a claim about a figure.
+	/^Tidak pasti$/gu,
+	// Clear saved details' question (#223, commitments copy §11, the approved copy): the site's own
+	// language and display settings, which stay, never the person's Details or Options.
+	/\bTetapan bahasa dan paparan\b/gu,
+	// The DSR and NDI cards (#220, the approved copy, copy §8 and §9). BNM's own Malay term for NDI
+	// in the FSR box (brand.md, checked on bnm.gov.my): the measure, never "Left after commitments".
+	/\bpendapatan boleh guna bersih\b/giu,
+	// The net income BNM and PIDM both use, named as theirs to say why take-home is the basis:
+	// Petawang's own figure is still "gaji bersih".
+	/\bBNM dan PIDM menggunakan pendapatan bersih\b/gu,
+	// BNM's stress test's "times more likely to default": a lending term for a group of borrowers,
+	// let through only as BNM's comparison, never about the person or the concern side (CR220-2).
+	/\bkali lebih berkemungkinan gagal membayar\b/gu,
+	// "Where to learn more" (#227, the approved copy §10): what AKPK, the Credit Counselling and
+	// Debt Management Agency, counsels on, by the subject of its own name; never the person's
+	// commitments.
+	/\bpengurusan wang dan hutang\b/gu,
+	// What EPF's Belanjawanku guides a person to spend, as BNM quotes it: the guide's figure, never
+	// one of the person's commitments.
+	/\bperbelanjaan yang digariskan oleh Belanjawanku KWSP\b/gu,
 ];
 
 /** Other forms of an avoided word that its endings don't reach: me-, di- and pe- forms. */
@@ -144,8 +190,9 @@ const literally = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function avoidedMalayWords(
 	text: string,
 	avoided: readonly string[],
+	allowed: readonly RegExp[] = MALAY_ALLOWED_PHRASES,
 ): string[] {
-	const rest = MALAY_ALLOWED_PHRASES.reduce(
+	const rest = allowed.reduce(
 		(left, phrase) => left.replace(phrase, " "),
 		text,
 	);

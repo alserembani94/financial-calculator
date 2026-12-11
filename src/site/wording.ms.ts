@@ -6,7 +6,7 @@
 
 import type { ReactNode } from "react";
 import type { SourceId, Year } from "#/breakdown";
-import type { Words } from "#/site/language";
+import { dotList, formatDate, type Words } from "#/site/language";
 import type * as en from "./wording";
 
 /** "a, b, c dan d": names in a Malay list, with what goes between them. */
@@ -17,9 +17,11 @@ function danList(items: readonly ReactNode[]): ReactNode[] {
 }
 
 export const FOOTER: Words<typeof en.FOOTER> = {
-	nav: "Cara potongan dikira",
+	// The Guides' name, "Panduan" (#191, copy §1): the group's, never one page's (CONTEXT.md).
+	nav: "Panduan",
 	links: { epf: "KWSP", socso: "PERKESO", eis: "SIP", pcb: "PCB" },
-	line: (links) => ["Cara potongan dikira: ", ...danList(links), "."],
+	deductions: (links) => ["Potongan: ", ...danList(links), "."],
+	loans: (links) => ["Pinjaman dan kredit: ", ...dotList(links)],
 	about: "Tentang Petawang dan cara pengiraannya",
 	/** The brand's Malay footer disclaimer, word for word (docs/brand.md, "Standard wording in Malay"). */
 	disclaimer:
@@ -48,17 +50,24 @@ export const NAV: Words<typeof en.NAV> = {
 	// "Menu" is the standard Malay word too (allowed in the identical-string test).
 	menu: "Menu",
 	salary: "Gaji",
+	commitments: "Komitmen",
 	map: "Peta anda",
 	articles: "Artikel",
 	about: "Tentang",
 	more: "Lagi",
-	deductions: "Potongan",
-	deductionsHeading: "Cara potongan dikira",
+	guidesDeductions: "Panduan: Potongan",
+	guidesLoans: "Panduan: Pinjaman dan kredit",
+	petawang: "Petawang",
+	ccris: "Apa itu CCRIS?",
+	interest: "Cara faedah pinjaman dikira",
 	lines: {
 		salary: "Gaji bersih anda dan setiap potongannya",
+		commitments: "Pinjaman dan bayaran bulanan lain berbanding gaji bersih",
 		map: "Simpanan KWSP anda menjelang umur 60",
 		articles: "Perubahan terkini dan kesannya pada angka anda",
 		about: "Cara Petawang mengira",
+		ccris: "Rekod pinjaman Bank Negara Malaysia",
+		interest: "Atas baki atau kadar rata",
 		epf: "Simpanan persaraan yang dicarum oleh anda dan majikan",
 		socso: "Perlindungan jika anda cedera semasa bekerja atau hilang upaya",
 		eis: "Perlindungan jika anda kehilangan pekerjaan",
@@ -80,6 +89,11 @@ const midSentence = (name: string) =>
 	/^\p{Lu}\p{Ll}/u.test(name)
 		? name.charAt(0).toLocaleLowerCase("ms") + name.slice(1)
 		: name;
+
+export const READING: Words<typeof en.READING> = {
+	sources: "Sumber",
+	updated: (iso) => `Halaman dikemas kini ${formatDate(iso, "ms")}.`,
+};
 
 export const CONTROLS: Words<typeof en.CONTROLS> = {
 	close: "Tutup",
@@ -103,8 +117,8 @@ export const HOME: Words<typeof en.HOME> = { link: NOT_FOUND.link };
 
 // The languages' own names, the same in every language (wording.ts).
 export const LANGUAGE_NAMES: Words<typeof en.LANGUAGE_NAMES> = {
-	en: { name: "English" },
-	ms: { name: "Bahasa Melayu" },
+	en: { name: "English", short: "EN" },
+	ms: { name: "Bahasa Melayu", short: "BM" },
 };
 
 const SOURCE_TITLES: Record<SourceId, (year: Year) => string> = {

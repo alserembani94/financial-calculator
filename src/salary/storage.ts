@@ -11,6 +11,7 @@ import {
 	type Sen,
 } from "#/breakdown";
 import { EPF_ACCOUNTS_CHANGE_AT_AGE } from "#/breakdown/rules";
+import { clearCommitments } from "#/commitments/storage";
 import { SAVINGS_NOW_MAX, type Savings } from "#/projection";
 
 export const salaryStorageKey = "petawang-salary";
@@ -52,10 +53,13 @@ export interface Saved {
 
 /**
  * What's saved. With storage blocked, `saved` is this tab's in-memory copy, so the Details reach
- * Your map and back until the page is closed (#89; QA88-1).
+ * Your map and back until the page is closed (#89; QA88-1). With storage full (it works, but
+ * refused the last save), it's this tab's copy too, and isn't what's kept: the page says so, as
+ * when blocked, but can still clear what's kept (QA89-3, CR218-2).
  */
 export type Loaded =
 	| { kind: "blocked"; saved: Saved | null }
+	| { kind: "full"; saved: Saved }
 	| { kind: "empty" }
 	| { kind: "saved"; saved: Saved };
 
@@ -114,7 +118,7 @@ function storageWorks(): boolean {
  */
 export function load(): Loaded {
 	if (!storageWorks()) return { kind: "blocked", saved: session };
-	if (session) return { kind: "saved", saved: session };
+	if (session) return { kind: "full", saved: session };
 	let raw: unknown;
 	try {
 		raw = JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null");
@@ -177,6 +181,9 @@ export function save(saved: Saved): boolean {
 	}
 }
 
+/** Whether this tab's copy is what shows: the last save was refused, so it isn't kept (CR218-2). */
+export const heldInTab = () => session !== null;
+
 /**
  * Saves Your map's parts into the saved record (#89, #90): EPF retirement savings now (`null`
  * takes it out) and the Option, keeping the Details and their date as they are. Nothing is saved
@@ -209,8 +216,12 @@ export function saveSalaryParts(
 	return next;
 }
 
-/** Clears the Details and options only; the appearance and motion choices stay. */
+/**
+ * "Clear saved details": clears everything personal kept on this device, the Details and options
+ * and the commitments list (spec #205); the appearance and motion choices stay.
+ */
 export function clear() {
+	clearCommitments();
 	session = null;
 	try {
 		localStorage.removeItem(salaryStorageKey);

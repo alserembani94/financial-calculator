@@ -51,6 +51,11 @@ export interface AmountRowProps {
 	as?: "div" | "li";
 	/** Adds to the row's styles. */
 	className?: string;
+	/**
+	 * A key for scripts and agents that read the page, such as "epf": the row gets
+	 * `data-figure` with it and `data-sen` with the amount. Not shown, and not read out.
+	 */
+	figure?: string;
 }
 
 /**
@@ -92,10 +97,16 @@ export function AmountRow({
 	emphasis,
 	as: Root = "div",
 	className,
+	figure,
 }: AmountRowProps) {
 	const s = row({ emphasis });
 	return (
-		<Root data-slot="amount-row" className={s.root({ class: className })}>
+		<Root
+			data-slot="amount-row"
+			data-figure={figure}
+			data-sen={figure === undefined ? undefined : amount}
+			className={s.root({ class: className })}
+		>
 			<div className={s.title()}>{title}</div>
 			<div className={s.amount()}>
 				<Money sen={amount} />
