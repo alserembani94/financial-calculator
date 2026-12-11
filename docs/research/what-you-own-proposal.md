@@ -8,7 +8,7 @@ Written 2026-12-11 for the owner to react to. **Research and proposal only: noth
 
 It also follows what was already agreed in [commitment-types §7a](commitment-types.md#7a-how-commitments-fit-with-the-other-sections-structure-agreed-in-discussion-2026-12-07): the section is **What you own** ("Harta anda"), assets live there and not in Commitments, and liabilities come from Commitments so nothing is entered twice.
 
-> **Source caveat.** This session could not open kwsp.gov.my, sc.com.my, asnb.com.my, lth.gov.my, ppa.my, bursamalaysia.com or (by time-out) bnm.gov.my. Facts from those bodies come from search-result snippets of their own pages and are marked as such in each note. Before any figure goes into code, it needs checking on the primary page (open question Q12).
+> **Source caveat.** On 2026-12-12 the SC, ASNB, PNB and PPA facts were checked on those bodies' own pages and corrected where needed (marked "Corrected 2026-12-12" in the notes). kwsp.gov.my and bursamalaysia.com refuse automated requests and lth.gov.my and bnm.gov.my timed out, so their facts still come from search-result snippets of their own pages, marked as such. Those need a check by hand before any figure goes into code (open question Q12).
 
 ## 1. The short answer
 
@@ -117,7 +117,7 @@ The rule: a signal needs a benchmark from a named public body with source and da
 | Saving and investing ÷ take-home | Monthly amounts ÷ take-home | None | **No signal** |
 | EPF at 60 vs Basic Savings | Existing | KWSP RIA framework | Existing (Your map) |
 
-**No allocation advice.** The access split and a "by kind" breakdown are arithmetic. Comparing the mix with a target, or labelling it ("too much in property"), is a recommendation about an asset class, which the SC treats as investment advice ([advice line](savings-market-and-real-assets.md#24-the-advice-line)). Declared rates (ASB, Tabung Haji hibah, SSPN) could be shown only on their own entry, with source and year, never side by side (Q9).
+**No allocation advice.** The access split and a "by kind" breakdown are arithmetic. Comparing the mix with a target, or labelling it ("too much in property"), is a recommendation about an asset class, which the SC's investment advice guidance note (revised 18 Jul 2024) counts as advice: a recommendation likely to make someone buy, sell or hold "a particular class, sector, or instrument" ([advice line](savings-market-and-real-assets.md#24-the-advice-line)). Declared rates (ASB, Tabung Haji hibah, SSPN) could be shown only on their own entry, with source and year, never side by side (Q9).
 
 ## 8. Where it touches what's live
 
@@ -168,5 +168,6 @@ type Asset = {
 9. **Declared rates** (ASB, hibah, SSPN dividend) on their own entry with source, or not at all? Recommended: own entry only, never compared.
 10. **Tax reliefs into PCB** (voluntary EPF, PRS, SSPN): a separate feature after this one?
 11. **Malay names:** "nilai bersih", the access-group labels, and each body's own Malay names (savings-instruments.md lists them, several unconfirmed).
-12. **Primary-source check.** Allow kwsp.gov.my, sc.com.my, asnb.com.my, lth.gov.my, ppa.my and bursamalaysia.com in the research environment (or check by hand) before figures go into code. Highest-risk items: i-Saraan and i-Suri caps, the i-Simpan rename, i-Invest's 30% rule, ASNB unit limits, BNM's liquid-assets ratio.
+12. **Hand check of KWSP, Tabung Haji and BNM facts.** These sites couldn't be read automatically even once allowed. Highest-risk items: i-Saraan and i-Suri caps, the i-Simpan rename, i-Invest's 30% rule, the Akaun Fleksibel RM50.00 minimum, the Tabung Haji 2025 hibah, and BNM's liquid-assets ratio. ASB's FY2026 distribution wasn't announced as at 12 Dec 2026 (last year's came on 19 Dec).
+14. **ASNB's Shariah wording.** ASNB never says "Shariah-compliant"; it says the fatwa councils rule its funds *harus* (permissible). Use that word with its source, or say nothing. Since 25 May 2026 Muslim holders can opt into Class B, paid after 2.57% zakat, so zakat on ASNB must not be counted twice.
 13. **Lawyer check:** add "net worth display and access split" to the questions for the Malaysian lawyer in the advice-line report.

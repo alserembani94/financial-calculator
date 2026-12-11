@@ -10,6 +10,8 @@ Rules this note follows: types and classes only, no product names or rankings be
 
 **Limit of this session:** `bnm.gov.my` timed out all day and `ptptn.gov.my` returned HTTP 403, so nothing from BNM or PTPTN was opened directly. `asnb`, `lth`, `sc`, `ppa` and `hasil` were reachable only through search snippets. The Acts on `lom.agc.gov.my` were downloaded as PDFs, but the reprints there are old (see Open questions).
 
+**Verification pass, 2026-12-12.** `asnb.com.my`, `pnb.com.my`, `ppa.my` and `sc.com.my` were opened directly. The ASNB (§3) and PRS (§6) facts were checked against those pages and are now marked P where the page said so. Corrections are marked "Corrected 2026-12-12". `lth.gov.my` still timed out and `kwsp.gov.my` still refused, so Tabung Haji facts are unchanged. ASNB's prospectuses sit on a separate file host (`cms.myasnb.com.my`) that this session could not open.
+
 ---
 
 ## 1. Bank accounts and fixed deposits
@@ -55,29 +57,36 @@ Rules this note follows: types and classes only, no product names or rankings be
 
 | Point | Finding | Conf. |
 |---|---|---|
-| Regulator | Securities Commission (as unit trusts) | S |
-| Fixed-price funds | Six: ASB, ASB 2, ASB 3 Didik, ASM, ASM 2 Wawasan, ASM 3, each at RM1.00 a unit | S (several) |
-| Eligibility | ASB, ASB 2, ASB 3 Didik: Bumiputera, plus some named groups. ASM, ASM 2 Wawasan, ASM 3: all Malaysian citizens, with a non-Bumiputera quota often used up | S |
-| Unit limits | Sources say RM300,000 (or 300,000 units) for ASB and ASB 2; others depend on units released. Not confirmed with ASNB | S, conflicting |
-| Protection | **Not capital-guaranteed and not PIDM-protected.** Disclosure text quoted by a bank: "unit trust scheme is not protected by PIDM". The RM1.00 is a management objective, not a legal guarantee | S (prospectus text via a bank page) |
-| How returns work | A yearly income distribution in sen per unit, split into dividend and bonus, declared once a year per fund, and credited as new units. It's worked out on the **average minimum monthly balance** over the financial year | PS (PNB press release via search), S |
-| Year-ends | ASB: 31 December (announced around 19 December). ASB 2 and ASM: 31 March. Transactions pause a few days before the year-end | S |
-| Variable-price funds | ASN-branded funds priced at daily NAV, so value = units × NAV | S |
-| Liquidity | Fixed-price units can usually be sold any working day (subject to ASNB rules); ASB 3 Didik is meant for education | S, check |
-| Shariah | Not checked fund by fund. Do not label any fund Islamic without ASNB's word | Open |
+| Regulator | Securities Commission (as unit trusts). ASNB's variable-price fund pages refer to the SC's Guidelines on Unit Trust Funds for redemption timing | P (ASNB fund pages) |
+| Fixed-price funds | Six, confirmed: ASB, ASB 2, ASB 3 Didik, ASM, ASM 2 Wawasan, ASM 3, each at RM1.00 a unit. ASNB's site lists 17 funds in all (6 fixed-price, 11 variable-price); PNB's 19 Dec 2025 release says ASNB manages 18 | P (ASNB fund pages and product list; PNB) |
+| Eligibility | **Corrected 2026-12-12.** ASB, ASB 2, ASB 3 Didik: Bumiputera aged 18 and over, and Malaysian citizens aged 18 and over of Siamese/Thai descent, of Portuguese/Eurasian descent, or non-Bumiputera Muslim converts. ASM, ASM 2 Wawasan, ASM 3: any Malaysian aged 18 and over. For all six, a guardian from the same group can hold units for a minor (Akaun Remaja or Akaun Bijak). ASNB's pages say nothing about a non-Bumiputera quota; ASM-family funds are "subject to availability of units" (ASNB released 1.18 billion units across ASM, ASM 2 Wawasan and ASM 3 in July 2025) | P (ASNB fund pages; notice list) |
+| Minimums | RM10.00 to open, RM1.00 to add (cash). Through EPF's investment scheme, RM1,000.00 | P |
+| Unit limits | **Corrected 2026-12-12.** ASB: 300,000 units in an adult account and 300,000 in a minor's account; can go higher through reinvested distributions or inheritance. ASB 2: 300,000 units each, subject to availability, and the manager may set other limits. ASB 3 Didik, ASM, ASM 2 Wawasan, ASM 3: "Unlimited, subject to availability of units". The ASB page also has an unexplained note that "the additional of 100,000 Units is only applicable for investment via cash"; ask ASNB what it means before using it | P (ASNB fund pages) |
+| Protection | **Not capital-guaranteed and not PIDM-protected.** PIDM's own list excludes unit trusts (§1, P). ASB's stated objective is "preservation of capital at minimal risk tolerance level": an aim, not a guarantee. The disclosure line "unit trust scheme is not protected by PIDM" was **not found on ASNB's site pages**; it would be in the prospectus, which was not reachable | P (PIDM; ASNB ASB page), S (prospectus line via a bank page) |
+| How returns work | A yearly income distribution in sen per unit (ASB shows it as net distribution plus bonus), declared once a year per fund and reinvested as new units (for ASB FY2025, credited 1 Jan 2026). It is worked out on the **average of the minimum monthly balances** over the financial year: ASNB's worked example adds the 12 monthly minimum balances, divides by 12 and multiplies by the rate | P (ASNB ASB income distribution guide; PNB releases 19 Dec 2025 and 27 Mar 2026) |
+| Classes A and B | New since **25 May 2026**. Every existing fixed-price holder is in Class A (distribution paid in full). Muslim holders may opt in to Class B, fund by fund, and then receive the distribution **net of zakat** at 2.57% (al-Mustaghallat method, paid collectively by ASNB to the state zakat centre). Class B cannot be reversed, and one fund cannot be held in both classes. Zakat applies only to the redeemable part (not to EPF-scheme units). Class B holders can claim a tax rebate with the zakat centre's receipt | P (ASNB Zakat Khultah page; notice 28 May 2026) |
+| Year-ends | ASB: 31 December. ASB 2 and ASM: 31 March. ASB 3 Didik: 30 June. ASM 2 Wawasan: 31 August. ASM 3: 30 September. Transactions pause for about five days before the year-end (ASB: 27 to 31 Dec 2025; ASB 2 and ASM: 27 to 31 Mar 2026) | P (ASNB fund pages; PNB releases) |
+| Variable-price funds | Priced at NAV, so value = units × NAV. All variable-price funds use forward pricing since 1 Feb 2024; redemption is paid within up to 7 business days | P (ASNB redemption page and fund pages) |
+| Liquidity | Fixed-price: no sales or repurchase charge; repurchase is paid "on-the-spot" over the counter, or online through myASNB. ASB 3 Didik's page shows no withdrawal limit despite its education aim. A minor's ASB account cannot redeem until the child is 12, and then at most 200 units a week. Units bought through EPF's investment scheme (allowed in ASB 2, ASB 3 Didik, ASM 2 Wawasan, ASM 3) are paid back to EPF, not to the person | P (ASNB fund pages; redemption page) |
+| Shariah | **ASNB does not call its funds "Shariah-compliant".** It says the national and state fatwa councils have ruled the unit trusts PNB manages, and their dividends and bonuses, **harus** (permissible). PNB says its investments are screened partly with the SC's Shariah screening method and partly with its own Maqasid al-Shariah method (latest split shown: 75% and 25%). Use ASNB's own word "harus" with its source, or say nothing | P (ASNB "Ruling on ASB/ASN Investments" and Islamic Wealth Solutions pages; PNB Pengurusan Syariah page) |
 | Tax | Distributions treated as tax-exempt for individuals by common sources; no primary text found | S, open |
 
 **Recent official figures (public body: ASNB/PNB, named, dated).**
 
 | Fund | Financial year | Distribution | Conf. |
 |---|---|---|---|
-| ASB | to 31 Dec 2025 | 5.75 sen a unit (5.20 dividend + 0.55 bonus), announced 19 Dec 2025 | S (The Star, Malay Mail) |
-| ASB 2 | to 31 Mar 2026 | 5.50 sen a unit | S |
-| ASM | to 31 Mar 2026 | 5.00 sen a unit | S |
+| ASB | to 31 Dec 2025 | 5.75 sen a unit (5.20 distribution + 0.55 bonus), PNB release 19 Dec 2025. RM10.4 billion to 11.4 million unit holders | P (PNB release; ASNB ASB page) |
+| ASB 2 | to 31 Mar 2026 | 5.50 sen a unit, ASNB/PNB release 27 Mar 2026 | P |
+| ASM | to 31 Mar 2026 | 5.00 sen a unit, same release | P |
+| ASB 3 Didik | to 30 Jun 2026 | Class A 5.50 sen; Class B 5.36 sen after zakat. Release 25 Jun 2026 | P |
+| ASM 2 Wawasan | to 31 Aug 2026 | Class A 5.00 sen; Class B 4.87 sen after zakat. Release 28 Aug 2026 | P |
+| ASM 3 | to 30 Sep 2026 | Class A 5.00 sen; Class B 4.87 sen after zakat. Release 28 Sep 2026 | P |
 
-ASB's FY2026 figure is due about a week after today (likely around 19 December 2026).
+**ASB FY2026: not announced as at 12 Dec 2026.** The newest item on PNB's press release list is dated 4 Dec 2026, ASNB's notice list has no ASB 2026 item, and ASNB's ASB page still shows FY2025. Last year the suspension notice came on 9 Dec and the figure on 19 Dec, so it is likely in the next week or two. The FY2026 ASB figure will be the first one with a Class B (after-zakat) rate.
 
-**Values.** Fixed-price: **units held** (equals ringgit balance at RM1.00) and statement date. Optional **monthly amount** if the person adds each month. Variable-price: **units held** and **NAV per unit** with its date. If the units were bought with ASB financing, the instalment belongs in Commitments; the units are still an asset here.
+Note for the build (A): PNB's releases compare each fund with one named bank's 12-month fixed deposit rate. Don't reproduce that comparison: it names a product (ADR-0001) and invites ranking. For zakat.md: a Class B holder's zakat on that distribution is already paid by ASNB, so it should not be counted again.
+
+**Values.** Fixed-price: **units held** (equals ringgit balance at RM1.00) and statement date. Optional **monthly amount** if the person adds each month, and optional **class** (A or B) so a declared rate can be shown with or without zakat. Variable-price: **units held** and **NAV per unit** with its date. If the units were bought with ASB financing, the instalment belongs in Commitments; the units are still an asset here.
 
 ## 4. Tabung Haji
 
@@ -119,14 +128,18 @@ ASB's FY2026 figure is due about a week after today (likely around 19 December 2
 
 | Point | Finding | Conf. |
 |---|---|---|
-| Split | Each contribution goes 70% to sub-account A (no withdrawal before the retirement age, 55) and 30% to sub-account B | S (provider FAQs and fund documents) |
-| Early withdrawal | From sub-account B, once a calendar year per provider, after at least a year in the scheme. 8% tax penalty deducted by the provider. A PPA fee may apply | S |
-| No penalty | Death, permanent departure, permanent total disablement, serious disease, mental disability, and withdrawals for healthcare or housing | S |
-| Protection | None (unit trust-type funds) | A |
+| Law and regulator | Set up under the Capital Markets and Services Act 2007, regulated by the SC. PPA keeps a lifetime central account and sends a yearly consolidated statement | P (PPA Regulatory Framework and Structure of PRS pages) |
+| Who | Anyone aged 18 and over, Malaysian or not. No fixed amount or interval | P (PPA Structure of PRS) |
+| Split | Each contribution goes 70% to sub-account A (no withdrawal before 55, the age "currently stipulated by" the SC) and 30% to sub-account B. Transfers between providers keep the 70:30 split | P (PPA Structure of PRS; Important Information) |
+| Early withdrawal | For general purposes: from sub-account B only, part or all, at least one year after enrolment, once per calendar year (PPA's worked example allows one from each provider in the same year). **8% tax penalty on the full amount withdrawn**, before fees. PPA's own RM25.00 pre-retirement withdrawal fee is "currently waived until further notice" | P (PPA PRS FAQs; Important Information) |
+| No penalty | **Corrected 2026-12-12 (more detail).** Retirement at 55 or over: A and B, part or all, no limit on how often. Death: A and B in full (to the nominees by their shares, if a nomination was made). Permanent departure from Malaysia: A and B, in full only. Permanent total disablement, serious disease, mental disability (as defined by the SC). Housing: sub-account B only, once a calendar year per provider, after one year, with at least RM500.00 in B. Healthcare (self and immediate family): sub-account B only, after one year; PPA's FAQ says both "once per calendar year from each PRS Provider" and that it can be made "anytime during the year", so the frequency needs a check | P (PPA PRS FAQs; Important Information) |
+| Protection | "PRS investments are not guaranteed and it does not have any statutory minimum dividend policy." Members cannot by law withdraw from EPF to put into PRS | P (PPA PRS FAQs) |
+| PPA fees | RM8.00 a year per provider (not charged in the year the account opened or in a year with no contribution); 0.04% a year of NAV, charged to the funds. Opening (RM10.00) and transfer (RM25.00) fees currently waived | P (PPA Important Information) |
 | Value | Units × NAV per fund, summed across A and B | A |
-| Tax relief | Up to **RM3,000** a year, shared with deferred annuity premiums (TP1 C12), to **YA2030**. Budget 2026 didn't change it | P (in [pcb.md §4.4](pcb.md), from the Act and LHDN), S |
-| Youth incentive | The old government youth incentive (RM500, later RM1,000) ended in 2018. In February 2026 PPA ran a "#ISaveInPRS Kickstart" campaign with a RM100 match for new members aged 30 and below; end date not found | S (The Star, 9 Feb 2026) |
-| Shariah | Islamic PRS funds exist | S |
+| Tax relief | Up to **RM3,000** a year, shared with deferred annuity premiums (TP1 C12), to **YA2030**. PPA: relief applies to contributions "from assessment year 2012 to 2030", on the gross amount including upfront charges. Budget 2026 didn't change it | P (PPA PRS Tax Relief page; [pcb.md §4.4](pcb.md)) |
+| Youth incentive | The old government youth incentive (RM500, later RM1,000) ended in 2018 (S). The February 2026 "#ISaveInPRS Kickstart" RM100 match for new members aged 30 and below is **not found on ppa.my** (promotion page and site search, 2026-12-12); news only. PPA's current campaign is the "#ISaveInPRS Year-End Treats Campaign 2026", 11 Aug to 31 Dec 2026: a prize draw for a share of RM138,000.00 in PRS units, for members below 54 who contribute at least RM1,000.00 in the period | S (The Star, 9 Feb 2026); P for the Year-End campaign (PPA flyer) |
+| Shariah | Funds are offered as conventional or Shariah-based, by the member's choice | P (PPA Structure of PRS) |
+| PPA's own rule of thumb | PPA's "I, Save in PRS" page says studies recommend two-thirds of last-drawn income in retirement, and "PPA suggests saving a minimum of a third (33%)" of monthly salary. This is a scheme promoter's rule of thumb, not a benchmark: it may be mentioned, never shown as a signal | P (PPA), A |
 
 **Values.** **Total value** (or units and NAV per fund), split into **sub-account A** and **sub-account B** if shown. **Contributions this year** (for the RM3,000 relief, and PCB through TP1). Optional **monthly amount**.
 
@@ -155,6 +168,7 @@ ASB's FY2026 figure is due about a week after today (likely around 19 December 2
 |---|---|---|
 | Sukuk Prihatin (2020) | MOF retail sukuk, target RM500 million, raised over RM666 million. 2 years from 22 Sep 2020, 2% a year paid quarterly, tax-exempt, minimum RM500. Not tradable. It has **matured** (Sept 2022; one source says 21 Sept, another 22 Sept) | S (MOF press release via search, SMBC terms) |
 | MGS and GII | Auctions are for principal dealers only. Individuals can sometimes buy in the secondary market through some banks or platforms | S |
+| SC retail bonds and sukuk framework | Retail bonds and sukuk may be issued and traded on Bursa or over the counter through appointed banks; the first phase was the Government and government-guaranteed issuers. A bond bought on one platform can only be sold on the same platform | P (SC FAQ on retail bonds and sukuk) |
 | Exchange-traded bonds and sukuk (Bursa) | Exists, but only one government-guaranteed issue (DanaInfra, RM300 million to retail) is reported, and guides call the segment largely dormant | S (The Edge) |
 | Tax | ITA Sch 6 para 35: interest or discount to an individual on securities "issued or guaranteed by the Government" is exempt | P (Act 53, 2006 reprint) |
 | 2025 to 2026 retail sukuk | None found. Budget 2027 (9 Oct 2026) **proposes** a tokenised retail savings sukuk. **Not law and not issued**: may be shown only as labelled information | S |
@@ -197,7 +211,7 @@ ASB's FY2026 figure is due about a week after today (likely around 19 December 2
 | Savings or current account | Balance, date | Bank (on device), Islamic or not | Variable rate | PIDM, RM250,000 per bank |
 | Fixed deposit (incl. FD-i) | Amount, rate %, maturity date | Placement date | Fixed rate upfront | PIDM, RM250,000 per bank |
 | BSN savings, SSP | Balance | | Interest, or prize draws (SSP) | Government guarantee (Act 146 s.20) |
-| ASNB fixed-price | Units (= RM) | Monthly amount | Declared yearly | None |
+| ASNB fixed-price | Units (= RM) | Monthly amount, class (A or B) | Declared yearly | None |
 | ASNB variable-price | Units, NAV | Monthly amount | Market | None |
 | Tabung Haji | Balance | Monthly amount | Declared yearly (after zakat) | Government (Act 535 s.24) |
 | Unit trust | Units, NAV, NAV date (or market value) | Monthly amount, type | Market | None |
@@ -213,7 +227,7 @@ All amounts in sen as integers, shown with `formatRinggit` (e.g. RM1,000.00). Ra
 
 | Figure | Public body | Where published | Status |
 |---|---|---|---|
-| ASB, ASB 2, ASM distributions | ASNB / PNB | Yearly press releases on pnb.com.my and asnb.com.my | Seen via news only |
+| ASB, ASB 2, ASM distributions (and the other fixed-price funds) | ASNB / PNB | Press releases on pnb.com.my (Kenyataan Akhbar) and each fund's page on asnb.com.my | Opened 2026-12-12. Since 2026 there are two rates per fund (Class A, Class B after zakat) |
 | TH hibah | Lembaga Tabung Haji | Yearly statement, about March | Seen via news only |
 | SSPN dividend | PTPTN | Yearly statement, about April or May | Seen via news only |
 | Average FD rates by tenure | BNM | Monthly Highlights & Statistics (data tables), latest listed issue October 2026 | **Not opened** (site timed out). The exact table name and series must be confirmed |
@@ -229,8 +243,9 @@ Each would be shown as "the rate X declared for year Y", with source and date, n
 | Fixed deposit, term deposit-i | deposit tetap, deposit berjangka-i | S (bank pages) |
 | PIDM deposit insurance | Perbadanan Insurans Deposit Malaysia, Sistem Insurans Deposit | S |
 | Premium savings certificate | Sijil Simpanan Premium | P (BSN, via search) |
-| Fixed-price / variable-price fund | dana harga tetap / dana harga berubah | S, check ASNB's own wording |
-| Income distribution | pengagihan pendapatan (dividen, bonus) | S (Malay news) |
+| Fixed-price / variable-price fund | dana harga tetap / dana harga berubah (ASNB menu: "Harga Tetap", "Harga Berubah") | P (ASNB Malay pages) |
+| Income distribution | pengagihan pendapatan (dividen, bonus) | P (ASNB and PNB Malay titles) |
+| Class A, Class B (fixed-price funds) | Kelas A, Kelas B; "Struktur Pelbagai Kelas bagi Dana Harga Tetap" | P (ASNB Malay pages) |
 | TH profit | hibah (TH also says "pengagihan keuntungan") | S |
 | Unit trust, NAV per unit, sales charge | unit amanah, nilai aset bersih (NAB) seunit, caj jualan | S |
 | PRS | Skim Persaraan Swasta (SPS) | S, check |
@@ -243,9 +258,9 @@ Each would be shown as "the rate X declared for year Y", with source and date, n
 1. **BNM FD-rate series.** Which MHS table gives the average FD rate of commercial banks by tenure, and how current is it? Needs someone to open bnm.gov.my.
 2. **Laws newer than the reprints.** The Act 535 PDF is the 2006 reprint, Act 146 is as at 2011, and Act 53 is 2006. Check for later amendments to TH's s.24 guarantee and the Schedule 6 paragraph for deposit interest.
 3. **SSPN guarantee.** Is it written in the PTPTN Act 1997 or only stated by PTPTN? ptptn.gov.my refused this session.
-4. **ASNB.** Unit limits per fund, the exact eligibility list, which funds are Shariah-compliant, and whether ASB 3 Didik has withdrawal limits. Needs asnb.com.my.
+4. **ASNB.** Answered 2026-12-12 from asnb.com.my (see §3): unit limits, eligibility, Shariah wording ("harus", not "Shariah-compliant") and ASB 3 Didik withdrawals. Still open: the PIDM line in the prospectus (prospectus host not reachable), the "additional 100,000 units ... via cash" note on the ASB page, and ASB's FY2026 figure (expected late December 2026).
 5. **Tax of unit trust and ASNB distributions** for individuals: primary text not found.
-6. **PRS Kickstart RM100** campaign: terms and end date (ppa.my).
+6. **PRS Kickstart RM100** campaign: not on ppa.my as at 2026-12-12 (only news). Probably over; don't mention it unless PPA confirms. The healthcare withdrawal frequency in PPA's FAQ is inconsistent (once a year per provider, or any time).
 7. **Cooperative share withdrawal**: confirm the Act and model bylaws.
 8. **Product question for the owner:** should What you own show any declared rate at all, or only the person's own figures with a link to the body's announcement? Showing one scheme's rate next to a bank average invites comparison (ADR-0001).
 9. **Budget 2027 retail sukuk:** watch for the Finance Act or MOF launch; until then, information only.
@@ -262,13 +277,33 @@ Primary, opened:
 - SKM home, FAQ and 3 Dec 2026 warning: https://www.skm.gov.my/ms/soalan-lazim ; https://www.skm.gov.my/ms/component/content/article/peringatan-kepada-orang-ramai-berwaspada-dengan-skim-kewangan-dan-pelaburan-atas-nama-koperasi?catid=116&Itemid=101
 - This repo: [pcb.md §3.12 and §4.4](pcb.md) (PRS and SSPN reliefs), [commitment-types.md §7a](commitment-types.md), [zakat.md](zakat.md)
 
+Primary, opened in the verification pass (all checked 2026-12-12):
+- ASNB fund pages, e.g. ASB: https://www.asnb.com.my/product/amanah-saham-bumiputera ; also `/product/amanah-saham-bumiputera-2`, `/product/amanah-saham-bumiputera-3-didik`, `/product/amanah-saham-malaysia`, `/product/amanah-saham-malaysia-2-wawasan`, `/product/amanah-saham-malaysia-3`
+- ASNB fund list (site data behind the product page): https://www.asnb.com.my/api/products (English) and `?locale=ms` (Malay)
+- ASNB, ASB Income Distribution Guide: https://www.asnb.com.my/asb-income-distribution-guide
+- ASNB, Zakat Khultah (Class A and B): https://www.asnb.com.my/zakat-khultah
+- ASNB, Ruling on ASB/ASN Investments: https://www.asnb.com.my/hukum-pelaburan ; Islamic Wealth Solutions: https://www.asnb.com.my/islamic-wealth-solutions
+- ASNB, Redemption / Withdrawal: https://www.asnb.com.my/redemption ; FAQ: https://www.asnb.com.my/faq
+- ASNB, News and announcements list (titles and dates): https://www.asnb.com.my/news-announcements
+- PNB, Kenyataan Akhbar list: https://www.pnb.com.my/ms/kenyataan-akhbar-ms
+- PNB, ASB FY2025 release (19 Dec 2025): https://www.pnb.com.my/sites/default/files/2025-12/Agihan%20Pendapatan%20ASB-website.pdf
+- PNB, ASB 2 and ASM FY2026 release (27 Mar 2026): https://www.pnb.com.my/sites/default/files/2026-03/Kenyataan%20Akhbar_ASNB%20Mengumumkan%20Pendapatan%20Sebanyak%205.50%20Sen%20Seunit%20Untuk%20ASB%202%20Dan%205.00%20Sen%20Seunit%20Untuk%20ASM%20TKB31032026%20for%20web%20usage%201.pdf
+- PNB, Pengurusan Syariah: https://www.pnb.com.my/ms/pengurusan-syariah-ms
+- PPA, Structure of PRS: https://www.ppa.my/about-prs/structure-of-prs/
+- PPA, Important Information (fees, withdrawal table): https://www.ppa.my/about-prs/important-information/
+- PPA, PRS FAQs: https://www.ppa.my/about-prs/prs-faqs/
+- PPA, Regulatory Framework: https://www.ppa.my/about-prs/regulatory-framework/
+- PPA, PRS Tax Relief: https://www.ppa.my/joining-prs/prs-tax-relief/
+- PPA, I, Save in PRS: https://www.ppa.my/joining-prs/i-save-in-prs/
+- PPA, PRS Promotion and Year-End Treats 2026 flyer: https://www.ppa.my/prs-resources/prs-promotion/ ; https://www.ppa.my/wp-content/uploads/2026/08/isaveprs4.pdf
+- SC, FAQ on retail bonds and sukuk: https://www.sc.com.my/regulation/regulatory-faqs/frequently-asked-questions-on-retail-bonds-and-sukuk
+
 Primary, via search snippets only:
 - BSN SSP product disclosure sheet: https://www.bsn.com.my/cms/upload/pdf/islamic/deposits/bsn-ssp/pds.pdf
 - PNB press release, ASB 2 and ASM, FY to 31 Mar 2025 (pnb.com.my, 2025-03)
 - MOF, Sukuk Prihatin oversubscribed: https://mof.gov.my/portal/en/news/press-release/sukuk-prihatin-from-rm500-million-to-more-than-rm666-million-proof-of-malaysians-solidarity-in-supporting-economic-recovery-efforts
 - FIMM IMS 6 (single pricing statements): https://www.fimm.com.my/wp-content/uploads/2022/05/ims_6.pdf
 - SKM dividend guideline GP03: https://skm.gov.my/images/01-utama/perundangan/garis-panduan/gp03-garis-panduan-01-09-2024.pdf
-- SC, FAQ on retail bonds and sukuk: https://www.sc.com.my/regulation/regulatory-faqs/frequently-asked-questions-on-retail-bonds-and-sukuk
 - BNM, Monthly Highlights & Statistics (not opened): https://www.bnm.gov.my/publications/mhs
 
 Secondary:

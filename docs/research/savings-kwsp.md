@@ -120,9 +120,9 @@ One KWSP overview page says dividends are on "savings as at 1 January". That con
 - Under 55: up to **30% of (Akaun Persaraan minus Basic Savings for your age)**, minimum RM1,000.00, into EPF-approved unit trust funds from appointed fund managers. Based on the 2026 Basic Savings table (RM270,000.00 at 60). **PS**
 - 55 and over: can use Akaun 55 or Akaun Emas, keeping at least RM1,000.00 in the account. **PS**
 - Sales charge capped at 3% (agent) or 0.5% (online via i-Invest). **S**
-- Not for PRS (Private Retirement Schemes). **S**
+- Not for PRS (Private Retirement Schemes). PPA's PRS FAQ: "Members are not permitted by law to withdraw from EPF to contribute to the PRS." **P** (ppa.my, read 2026-12-12)
 - Status: active in 2026. Current approved fund list and number of funds: **NC** (189 funds in April 2024, NST).
-- Money stays retirement money: redemptions go back to the EPF account (my understanding, **NC** this session).
+- Money stays retirement money: redemptions go back to the EPF account. Confirmed for ASNB funds: for units bought through the scheme, "redemption proceeds will be returned to EPF, not to the unitholder" (asnb.com.my/redemption, read 2026-12-12, **P**). ASNB fixed-price funds open to the scheme: ASB 2, ASB 3 Didik, ASM 2 Wawasan, ASM 3 (not ASB or ASM). Other fund managers: **NC**.
 - For "what you own": the units are held by the fund manager and **may not show in the i-Akaun balance** (**NC**). A person could count them twice or miss them.
 
 ### 5.2 i-Lindung (Member Protection Plan)
@@ -298,6 +298,10 @@ KWSP (primary, snippet only):
 - i-Saraan Plus: https://www.kwsp.gov.my/en/member/savings/i-saraan-plus
 - i-Suri: https://www.kwsp.gov.my/en/member/savings/i-suri
 - 2026 enhancements: https://www.kwsp.gov.my/en/w/featured-news-7
+
+Opened directly in the 2026-12-12 verification pass (not KWSP):
+- PPA, PRS FAQs: https://www.ppa.my/about-prs/prs-faqs/
+- ASNB, Redemption / Withdrawal: https://www.asnb.com.my/redemption ; fund pages such as https://www.asnb.com.my/product/amanah-saham-bumiputera-2
 - Simpanan Shariah: https://www.kwsp.gov.my/en/member/account-centre/simpanan-shariah
 - Dividend page: https://www.kwsp.gov.my/en/others/resource-centre/dividend
 - Member benefits: https://www.kwsp.gov.my/en/member/overview/benefits

@@ -10,6 +10,8 @@ Research for the future **What you own** section ("Harta anda", `docs/brand.md`)
 
 **Network note.** `www.bnm.gov.my` timed out every time in this session (page and PDFs). `api.bnm.gov.my` and `apikijangportal.bnm.gov.my` are blocked by this session's network settings. So every BNM fact here is PS or S. `www.akpk.org.my` and `www.pidm.gov.my` were reachable.
 
+**Verification pass, 2026-12-12.** `www.sc.com.my` was opened directly and the SC facts below were checked; they are marked P where the page said so, and corrections are marked "Corrected 2026-12-12". `www.bursamalaysia.com` still refused (HTTP 403), so Bursa facts are unchanged. SC's InvestSmart lives on a separate site (`investsmartsc.my`) that this session could not open.
+
 ## Summary
 
 * Every asset here can be valued in one of three ways: **units × a price the person types**, **an estimate the person types**, or **purchase price and date** kept as a hint. None needs a live price feed.
@@ -31,7 +33,7 @@ Research for the future **What you own** section ("Harta anda", `docs/brand.md`)
 | Regulator | SC (Capital Markets and Services Act 2007); Bursa runs the exchange | PS |
 | Accounts | A **CDS account** records holdings; a broker's **trading account** places orders. CDS opening fee RM10.00, age 18 and over (as reported). Direct CDS or **nominee** account (broker holds in its name) | S |
 | Protection | No deposit insurance. Shares in a direct CDS account are in the person's name | S |
-| Shariah | SC's Shariah Advisory Council publishes the **List of Shariah-compliant Securities** twice a year, last Friday of May and November. May 2025: 850 securities, about 80% of listed securities. The November 2026 list should exist but was not seen | PS (May 2025 via The Star, S) |
+| Shariah | SC's Shariah Advisory Council publishes the **List of Shariah-compliant Securities** twice a year, on the last Friday of May and November (since 2007), based on companies' latest audited accounts and a two-tier test of business activities and financial ratios. May 2025: 850 securities, about 80% of listed securities (news only). The SC list page loads each edition by a script from another host, so neither the May 2025 count nor the November 2026 list was seen on the primary site | P (timing and method: SC list page; SC releases 29 Mar 2007 and 28 Nov 2019); S (May 2025 count, The Star) |
 | Value | Market price × number of units. Bursa prices are public but not from a source this app can fetch (blocked here, and a fetch would be a third-party request) | |
 | Liquidity | High in normal markets (settles in about 2 market days, S); can fall in a crash | S |
 | Tax: dividends | Single-tier: the company pays tax first. **From 1 Jan 2025, an individual's Malaysian dividends above RM100,000.00 a year are taxed at 2%** (Finance Act 2024; ITA Sch 6 para 12B). The first RM100,000.00 stays exempt | S (several firms agree) |
@@ -73,10 +75,10 @@ Research for the future **What you own** section ("Harta anda", `docs/brand.md`)
 | Item | Finding | Conf. |
 |---|---|---|
 | Legal tender | **Not legal tender.** BNM 2014 (Bitcoin), BNM-SC joint statement 2018, joint response 2020: not a regulated payment instrument | PS |
-| Regulator | SC. Digital assets are prescribed as securities (Capital Markets and Services (Prescription of Securities) (Digital Currency and Digital Token) Order 2019). Exchanges must be registered as **Recognized Market Operators (DAX)** | PS |
-| Registered DAX | Five on the SC list updated 20 July 2026: HATA Digital, Luno Malaysia, MX Global, SINEGY DAX, Kinetic DAX | PS (SC page via snippet) |
-| Which tokens | Each DAX may only offer assets that meet SC criteria. No current official list of permitted tokens was found. Revised Guidelines on Recognized Markets (effective 20 May 2026) speed up product approval and tighten operator rules. DAX operators join the Financial Markets Ombudsman Service in 2026 | PS / S |
-| Protection | No deposit insurance; PIDM covers deposits only. Ombudsman membership (2026) handles disputes, not losses. Self-held wallets have no protection | S |
+| Regulator | SC. Digital currencies and tokens are prescribed as securities by the Capital Markets and Services (Prescription of Securities) (Digital Currency and Digital Token) Order 2019, in force 15 January 2019. Exchanges must be registered as **Recognized Market Operators (DAX)**; unregistered ones must stop and return investors' money and assets | P (SC list page) |
+| Registered DAX | **Five**, on the SC list "as of 20 July 2026": HATA Digital, Luno Malaysia, MX Global, SINEGY DAX, Kinetic DAX. The page's opening paragraph still says "three" (old text); the table is what counts. Link to the SC page; don't copy the list into the app | P (SC list page) |
+| Which tokens | Each DAX may only offer assets that meet SC criteria. No current official list of permitted tokens was found. Revised Guidelines on Recognized Markets, in effect 20 May 2026, speed up product approval and tighten client-asset and governance rules. DAX operators join the Financial Markets Ombudsman Service (FMOS) in 2026. Trading on registered DAX was RM17.14 billion in 2025 | P (SC release 20 May 2026; Guidelines R14-2026) |
+| Protection | No deposit insurance; PIDM covers deposits only. FMOS membership (2026) gives "a formal dispute resolution avenue", not cover for losses. Self-held wallets have no protection | P (SC release 20 May 2026), S |
 | Shariah | SC's SAC said in principle (7 July 2020) that investing in and trading digital currencies and tokens on registered DAX is permissible; tokens' uses and rights must be Shariah-compliant | S |
 | Tax | LHDN guideline on digital currency transactions, **2nd edition, 5 Dec 2025**: gains are taxable if "revenue in nature" (frequent trading, short holding, profit motive), not if capital. Swaps between tokens count as disposals. Mining, airdrops and pay in crypto are covered | PS (PDF found, not read) / S |
 | Value | Quantity × price in RM. Prices are public but come from exchanges or private aggregators, not a public body | |
@@ -86,8 +88,9 @@ Research for the future **What you own** section ("Harta anda", `docs/brand.md`)
 
 ### 1.4 Peer-to-peer financing and equity crowdfunding (brief)
 
-* **P2P financing** ("pembiayaan rakan ke rakan", S): the person lends to small businesses through an SC-registered platform. **Equity crowdfunding (ECF)** ("pendanaan ramai ekuiti", PS from SC BM pages): the person buys shares in an unlisted company. Both are SC **Recognized Market Operators** (PS).
-* SC "strongly advises" retail investors to keep P2P exposure at **RM50,000.00** at any one time (2016 framework; PS via snippet). Treat this as SC guidance, not a cap. Check that it is still current.
+* **P2P financing** ("pembiayaan antara rakan setara (P2P)", P, SC BM release): the person lends to small businesses through an SC-registered platform. **Equity crowdfunding (ECF)** ("pendanaan ramai berasaskan ekuiti (ECF)", P, same release): the person buys shares in an unlisted company. Both are SC **Recognized Market Operators** under the Guidelines on Recognized Markets (P). **Corrected 2026-12-12:** the Malay names were "pembiayaan rakan ke rakan" and "pendanaan ramai ekuiti".
+* **P2P limit, still current but per platform.** The 2016 release said retail investors are "strongly advised" to keep P2P exposure to RM50,000.00 "at any point of time". The current Guidelines (revised 20 May 2026, para 14.33) say P2P operators "must encourage retail investors to limit their investments on **any P2P platform** to a maximum of RM50,000 at any period of time". So it is guidance per platform, not a legal cap on the person (P). Sophisticated and angel investors have no limit.
+* **ECF limit, a hard rule (P, para 13.31).** Retail investors: at most **RM10,000.00 per issuer** and **RM50,000.00 in total within 12 months**. Angel investors: RM500,000.00 within 12 months. Sophisticated investors: no limit. The limits apply to local and foreign investors.
 * No deposit protection. Notes can default. ECF shares are illiquid, often for years.
 * Value: P2P, the principal still outstanding (the platform shows it). ECF, the person's own estimate or cost.
 * **Values to enter.** P2P: outstanding principal. ECF: amount invested, own estimate.
@@ -153,8 +156,8 @@ All three are liquid (lent money is not).
 | Gold account | Gold investment account / Akaun pelaburan emas | grams, price per gram | | grams × price | Bank's own rate | No |
 | Jewellery | Gold jewellery / Barang kemas emas | grams, price per gram | purity | grams × price | None | No |
 | Crypto | Digital assets / Aset digital | quantity, price in RM | cost | quantity × price | None | No |
-| P2P | P2P financing / Pembiayaan P2P | outstanding principal | | as entered | None | No |
-| ECF | Equity crowdfunding / Pendanaan ramai ekuiti | estimate | cost | as entered | None | No |
+| P2P | P2P financing / Pembiayaan antara rakan setara (P2P) | outstanding principal | | as entered | None | No |
+| ECF | Equity crowdfunding / Pendanaan ramai berasaskan ekuiti (ECF) | estimate | cost | as entered | None | No |
 | Property | Property / Hartanah | estimate, own share % | cost, year, loan link | estimate × share | MHPI (movement only) | No |
 | Vehicle | Vehicle / Kenderaan | estimate, date | cost, year, loan link | as entered | None (insurer's value is private) | No |
 | Other things | Other things you own / Harta lain | estimate | | as entered | None | No |
@@ -162,7 +165,7 @@ All three are liquid (lent money is not).
 | Money lent | Money lent / Wang dipinjamkan | amount owed to you | due date | as entered | | No |
 | E-wallet | E-wallet / E-dompet | balance | | as entered | | No |
 
-Malay names are working terms from SC Malay pages where seen ("aset digital", "pendanaan ramai ekuiti", "hartanah"); the rest should be checked against brand.md's Malay voice. All money stored as whole sen; prices per unit need more precision than sen (for example RM0.035 per penny share, or a gram price), so a unit price may need its own type. See Open questions.
+Malay names are working terms from SC Malay pages where seen ("aset digital", "pendanaan ramai berasaskan ekuiti", "pembiayaan antara rakan setara", checked 2026-12-12; "hartanah"); the rest should be checked against brand.md's Malay voice. All money stored as whole sen; prices per unit need more precision than sen (for example RM0.035 per penny share, or a gram price), so a unit price may need its own type. See Open questions.
 
 **One input pattern covers almost everything:** `quantity × unit price` (shares, ETFs, REITs, gold, crypto) or `amount` (everything else). Each value carries an **"as at" date** so the screen can say "your estimate from March 2026".
 
@@ -176,7 +179,7 @@ Malay names are working terms from SC Malay pages where seen ("aset digital", "p
 | **BNM FSR** | Measures **households in aggregate**: household financial assets, liquid financial assets, debt. 2H 2025 (published 31 Mar 2026): financial assets **2.1 times** household debt (June 2025: 2.1 times); financial assets grew 6.2% annualised; EPF savings and deposits are 68% of financial assets. End-2024: liquid financial assets **134.3%** of household debt (2023: 132.3%) | PS (FSR via snippet) / S (The Star) |
 | **BNM EMR 2025** | Refers to a "gradual decline in household liquid buffers"; 2025 liquid ratio not found | PS |
 | **DOSM** | Household Income Survey 2024 (8 Oct 2025) measures income and spending, **not wealth**. No DOSM household wealth survey found. Academic work using the 2007 survey found real estate about 96% of household wealth | PS / S |
-| **SC InvestSmart** | No net-worth definition or emergency-fund figure found (site not reachable) | Not found |
+| **SC InvestSmart** | No net-worth definition or emergency-fund figure found. InvestSmart is on `investsmartsc.my`, which was not reachable; SC's own Investor Empowerment pages on sc.com.my (checked 2026-12-12) give neither | Not found on primary site; check InvestSmart by hand |
 | **FEN / NS2.0** | National Strategy for Financial Literacy 2026-2030 (launched by BNM) has a Monitoring and Evaluation Framework. The known personal-level indicator is **share unable to raise RM1,000 in an emergency** (target 45% or less by 2030; 61% in 2024), per the earlier advice-line report. No net-worth target found | S |
 | **EPF** | No net-worth definition found. EPF's own benchmarks (Basic Savings, RIA) are covered elsewhere | Not found |
 
@@ -206,9 +209,15 @@ If BNM's household ratios are shown, show them as "Malaysian households overall"
 Detailed in [Malaysia personal finance and advice line.md](reports/Malaysia%20personal%20finance%20and%20advice%20line.md). The parts that matter here:
 
 * **Showing the person's own totals and percentages is arithmetic.** CMSA "financial planning" is "analysing the financial circumstances of another person **and providing a plan**". A total and a breakdown are not a plan.
-* **Risk rises with comparison to a target mix.** An allocation pie is fine. Labelling it "too much in property" or comparing it to an "ideal" mix is a recommendation about an asset class, which the SC treats as investment advice. The SC's 2017 **Digital Investment Management** framework and December 2022 Technical Note treat automated, algorithm-based allocation tools as licensed activity (S).
+* **Risk rises with comparison to a target mix.** An allocation pie is fine. Labelling it "too much in property" or comparing it to an "ideal" mix is a recommendation about an asset class, which the SC treats as investment advice (see the Guidance Note below).
+* **Corrected 2026-12-12: what the Digital Investment Management (DIM) framework covers.** The SC's 9 May 2017 release introduces DIM as licensing for "automated discretionary portfolio management services", a fund management business (P). It covers managing investors' money by algorithm. It does not, by itself, make a display or allocation tool a licensed activity; the earlier wording here said it did. The December 2022 Technical Note was not found on sc.com.my (the technical notes list loads by script), so it stays S.
+* **SC Guidance Note on Provision of Investment Advice** (issued 30 Dec 2020, revised 4 Apr 2022 and 18 Jul 2024; read 2026-12-12, P). The parts that matter:
+  * "Any communication involving providing recommendations or opinions which are likely to induce a person to take any action or position (e.g. buy, sell or hold) regarding a particular class, sector, or instrument" is likely to be advice. "Class" covers asset classes, so "too much in property" is on the wrong side.
+  * A licence is needed when this is a business: done "in a structured manner with regularity", or with pay-for-advice, paid subscriptions, or an expectation of benefits. Income from views and "referral rewards" and affiliate marketing count towards "business".
+  * "Talking or sharing factual information about an investment product or towards educating the followers (as opposed to advising) would not likely require a licence."
+  * "Having a disclaimer that states that you are not providing an investment advice, in itself, does not relieve you from the requirement of holding a licence." So a disclaimer is no substitute for keeping the content educational.
+  * The note is about securities and derivatives under the CMSA. It does not cover deposits, EPF or property, but ADR-0001 applies to all of them anyway.
 * **Per-asset facts must stay general.** No named shares, coins, platforms or "best" gold accounts. The list of registered DAX or RMOs can be linked as the SC's own page, not reproduced as a pick list.
-* The SC's 2024 Guidance Note on Provision of Investment Advice was not re-read for this note.
 
 ## Open questions
 
@@ -221,6 +230,7 @@ Detailed in [Malaysia personal finance and advice line.md](reports/Malaysia%20pe
 7. **REIT withholding.** If Budget 2027 restores a 10% rate, it is not law until the Finance Act passes. Show as information only.
 8. **Other personal property.** Include an "Other things" line, or leave it out to keep net worth to things with a sale value?
 9. **E-wallet protection.** PIDM says not protected; one issuer says the trust account is. Ask PIDM which wording is right.
+10. **SC items left for a hand check (2026-12-12).** The May 2025 count (850) and the November 2026 edition of the Shariah-compliant list; anything InvestSmart says on net worth or emergency funds (`investsmartsc.my`); the December 2022 Technical Note on digital investment management. Bursa facts (CDS fee, settlement) also need a hand check, as bursamalaysia.com refused.
 
 ## Sources
 
@@ -241,11 +251,16 @@ All read or searched 2026-12-11.
 * AKPK, Financial Education. https://www.akpk.org.my/financial-education (P)
 * AKPK, Money Sense booklet (Scribd copy). https://www.scribd.com/doc/41523025/Money-Sense (S)
 * Kosmo, AKPK on emergency funds. https://www.kosmo.com.my/?p=17348 ; Ipoh Echo (12 Apr 2020). https://www.ipohecho.com.my/2020/04/12/i-choose-to-manage/ (S)
-* SC, List of Registered Digital Asset Exchanges (updated 20 Jul 2026). https://www.sc.com.my/regulation/guidelines/recognizedmarkets/list-of-registered-digital-asset-exchanges (PS)
-* SC, Revised Guidelines on Recognized Markets for DAX (May 2026). https://www.sc.com.my/resources/media/media-release/sc-issues-revised-guidelines-on-recognized-markets-for-digital-asset-exchange (PS); The Star (20 May 2026) (S)
-* SC, List of Shariah-compliant Securities. https://www.sc.com.my/development/icm/icm-publications/list-of-shariah-compliant-securities (PS); The Star (30 May 2025) (S)
-* SC, P2P framework release (2016). https://www.sc.com.my/resources/media/media-release/sc-introduces-regulatory-framework-to-facilitate-peer-to-peer-financing (PS)
-* SC BM, Pasaran Pendanaan Ramai cecah RM1 bilion. https://www.sc.com.my/bm/sumber/siaran-akhbar-dan-pengumuman/siaran-akhbar/pasaran-pendanaan-ramai-yang-dikawal-selia-di-malaysia-cecah-paras-rm1-bilion (PS)
+* SC, List of Registered Digital Asset Exchanges (updated 20 Jul 2026). https://www.sc.com.my/regulation/guidelines/recognizedmarkets/list-of-registered-digital-asset-exchanges (P, checked 2026-12-12)
+* SC, Revised Guidelines on Recognized Markets for DAX (20 May 2026). https://www.sc.com.my/resources/media/media-release/sc-issues-revised-guidelines-on-recognized-markets-for-digital-asset-exchange (P, checked 2026-12-12); The Star (20 May 2026) (S)
+* SC, Guidelines on Recognized Markets, SC-GL/6-2015 (R14-2026), revised 20 May 2026, paras 13.31 (ECF limits) and 14.33 (P2P). Listed at https://www.sc.com.my/regulation/guidelines/recognizedmarkets ; PDF https://www.sc.com.my/api/documentms/download.ashx?id=9e4d86cb-889d-412d-94ec-a19b8ac5f7d7 (P, checked 2026-12-12)
+* SC, List of Shariah-compliant Securities. https://www.sc.com.my/development/icm/icm-publications/list-of-shariah-compliant-securities (P for method, checked 2026-12-12; editions load by script and were not seen); The Star (30 May 2025) (S)
+* SC, New release date for the Shariah-compliant list (29 Mar 2007). https://www.sc.com.my/resources/media/media-release/new-release-date-for-sc-list-of-shariah-compliant-securities ; updated list release (28 Nov 2019). https://www.sc.com.my/resources/media/media-release/sc-releases-updated-list-of-shariah-compliant-securities (P, checked 2026-12-12)
+* SC, P2P framework release (13 Apr 2016). https://www.sc.com.my/resources/media/media-release/sc-introduces-regulatory-framework-to-facilitate-peer-to-peer-financing (P, checked 2026-12-12)
+* SC BM, Pasaran Pendanaan Ramai cecah RM1 bilion. https://www.sc.com.my/bm/sumber/siaran-akhbar-dan-pengumuman/siaran-akhbar/pasaran-pendanaan-ramai-yang-dikawal-selia-di-malaysia-cecah-paras-rm1-bilion (P, checked 2026-12-12)
+* SC, Digital Investment Management framework release (9 May 2017). https://www.sc.com.my/resources/media/media-release/sc-introduces-regulatory-framework-to-facilitate-digital-investment-management-services (P, checked 2026-12-12)
+* SC, Guidance Note on Provision of Investment Advice, SC-GN/1-2020 (R2-2024). Listed at https://www.sc.com.my/regulation/guidance-notes-and-guiding-principles ; PDF https://www.sc.com.my/api/documentms/download.ashx?id=d22c8909-06e8-40bf-a8da-4fc31b4606c0 (P, checked 2026-12-12)
+* SC, Investor Empowerment. https://www.sc.com.my/investor-empowerment (P, checked 2026-12-12; links out to InvestSmart, not opened)
 * The Edge, SC SAC permits trading of digital assets (7 Jul 2020). https://theedgemalaysia.com/article/sc-shariah-advisory-council-permits-trading-digital-assets-says-chairman (S)
 * LHDN, Guidelines on tax treatment of digital currency transactions (2nd ed., 5 Dec 2025). https://www.hasil.gov.my/wp-content/uploads/guidelines-tax-treatment-on-digital-currency-transaction.pdf (PS); EY alert (S)
 * LHDN, RPGT rates. https://www.hasil.gov.my/en/ckht/kadar-cukai-keuntungan-harta-tanah/ (PS)

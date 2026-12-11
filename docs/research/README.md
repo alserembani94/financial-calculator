@@ -132,6 +132,8 @@ Replaced by [owner-questions.md](owner-questions.md). They stay here only becaus
 
 **Research and proposal only.** Sites of KWSP, SC, ASNB, Tabung Haji, PPA and Bursa couldn't be opened from the research session, so their facts come from search snippets of their own pages, marked in each note; check them on the primary page before any goes into code.
 
+**Verification pass, 2026-12-12.** The SC, ASNB/PNB and PPA facts in these notes were checked on asnb.com.my, pnb.com.my, ppa.my and sc.com.my, and marked P (with URLs) or corrected. KWSP, Bursa and Tabung Haji facts were not re-checked (sites still refused or timed out) and still need a hand check.
+
 - [savings-kwsp.md](savings-kwsp.md): EPF's accounts and access rules, the voluntary routes (i-Simpan, i-Topup, i-Saraan, i-Saraan Plus, i-Suri), i-Invest, past emergency withdrawals, tax relief, what i-Akaun shows, and Malay names.
 - [savings-instruments.md](savings-instruments.md): bank accounts and fixed deposits (PIDM), BSN, ASNB, Tabung Haji, unit trusts, PRS, SSPN, sukuk, cash-value policies and cooperative shares, with the values each needs.
 - [savings-market-and-real-assets.md](savings-market-and-real-assets.md): shares, ETFs, REITs, gold, crypto, P2P, property, vehicles, cash and e-wallets, plus net worth definitions and public ratios (AKPK, BNM FSR, FEN) and the advice line.
