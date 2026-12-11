@@ -39,6 +39,9 @@ export const PAGE: Words<typeof en.PAGE> = {
 	emptyCcris:
 		"Tidak pasti apa yang anda berhutang? Laporan CCRIS daripada Bank Negara Malaysia menyenaraikan pinjaman yang direkodkan oleh bank, dan boleh disemak secara percuma di eCCRIS.",
 	full: `Anda sudah menambah ${LINES_MAX} baris, had maksimum senarai ini. Buang satu untuk menambah yang lain.`,
+	removeAll: "Buang semua komitmen",
+	removeAllConfirm: (count) =>
+		`Buang kesemua ${count} komitmen? Tindakan ini tidak boleh dibatalkan.`,
 };
 
 export const KIND_NAMES: Words<typeof en.KIND_NAMES> = {
@@ -236,6 +239,19 @@ export const LISTS: Words<typeof en.LISTS> = {
 		yearly: (yearly, monthly) =>
 			`${formatRinggit(yearly)} setahun, dikira sebagai ${formatRinggit(monthly)} sebulan`,
 		flatRate: (bp) => `Kadar rata ${percent(bp)}`,
+		ends: (month) => `Tamat ${formatMonth(month, "ms")}`,
+	},
+	ended: {
+		line: (month) => `Dijadual tamat pada ${formatMonth(month, "ms")}`,
+		note: "Tidak dikira dalam jumlah sejak itu.",
+		remove: "Buang",
+		stillPaying: "Masih membayar",
+	},
+	reminders: {
+		stillSame: (month) =>
+			`Dimasukkan pada ${formatMonth(month, "ms")}. Masih sama?`,
+		statement: (month) =>
+			`Penyata ${formatMonth(month, "ms")}. Penyata yang lebih baharu mungkin menunjukkan jumlah berbeza.`,
 	},
 	zakat: {
 		name: "Zakat, daripada pecahan gaji anda",
@@ -271,6 +287,9 @@ export const DEVICE: Words<typeof en.DEVICE> = {
 	saved: "Disimpan pada peranti ini.",
 	blocked:
 		"Pelayar ini tidak menyimpan butiran, jadi komitmen anda kekal selagi tab ini dibuka sahaja.",
+	/** Draft (QA218-3), written from the meaning: not in the copy. */
+	blockedLanguage:
+		"Jika anda menukar bahasa, halaman ini dimuatkan semula dan komitmen anda akan hilang.",
 };
 
 const { belanjawanku } = BENCHMARKS;

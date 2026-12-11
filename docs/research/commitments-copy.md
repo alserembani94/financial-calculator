@@ -275,7 +275,9 @@ Approved 2026-12-10, and checked against BNM's pages on 2026-12-10 (source check
 |---|---|---|
 | Saved note | Saved on this device. | Disimpan pada peranti ini. |
 | Storage blocked | This browser isn't saving details, so your commitments last only while this tab is open. | Pelayar ini tidak menyimpan butiran, jadi komitmen anda kekal selagi tab ini dibuka sahaja. |
+| Storage blocked, second sentence (draft, #223, QA218-3) | Changing the language reloads the page, so they'd be lost. | Jika anda menukar bahasa, halaman ini dimuatkan semula dan komitmen anda akan hilang. |
 | Clear saved details confirm | This clears everything Petawang keeps about you on this device: your salary, savings and commitments. Language and display settings stay. | Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan dan komitmen. Tetapan bahasa dan paparan kekal. |
+| Clear saved details confirm, buttons (#223: Keep from §5.1) | Clear saved details · Keep | Kosongkan butiran yang disimpan · Simpan |
 
 ## 12. On Salary and Your map
 

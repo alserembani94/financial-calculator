@@ -6,6 +6,7 @@ import { LATEST_YEAR, PPZ_SOURCE, sources, YEARS } from "#/breakdown";
 import { renderInApp } from "#/design-system/test/render";
 import { rulesFile } from "#/seo/rules-file";
 import { SalaryScreen } from "./SalaryScreen";
+import { clearSaved } from "./shared/test/clear-saved";
 import { clear, salaryStorageKey } from "./storage";
 import { ASSUMPTIONS, EMPTY } from "./wording";
 
@@ -204,9 +205,30 @@ describe("Salary screen: on the device", () => {
 		);
 		const user = userEvent.setup();
 		renderInApp(<SalaryScreen />);
+		const record = localStorage.getItem(salaryStorageKey);
 		await user.click(
 			screen.getByRole("button", { name: "Clear saved details" }),
 		);
+		// First, the inline question names what goes and what stays (#223, copy §11), and Keep has
+		// focus: nothing is cleared yet.
+		const question = screen.getByRole("group", {
+			name: "This clears everything Petawang keeps about you on this device: your salary, savings and commitments. Language and display settings stay.",
+		});
+		const keep = within(question).getByRole("button", { name: "Keep" });
+		await waitFor(() => expect(keep).toHaveFocus());
+		expect(localStorage.getItem(salaryStorageKey)).toBe(record);
+		// Keep leaves everything, and focus goes back to Clear saved details.
+		await user.click(keep);
+		expect(screen.queryByRole("group", { name: /^This clears/ })).toBeNull();
+		await waitFor(() =>
+			expect(
+				screen.getByRole("button", { name: "Clear saved details" }),
+			).toHaveFocus(),
+		);
+		expect(localStorage.getItem(salaryStorageKey)).toBe(record);
+		expect(localStorage.getItem("petawang-commitments")).not.toBeNull();
+		// Asked again, Clear saved details clears.
+		await clearSaved(user);
 		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
 		// All personal data, the commitments list with it (spec #205, PM218-1).
 		expect(localStorage.getItem("petawang-commitments")).toBeNull();
@@ -317,9 +339,7 @@ describe("Salary screen: focus and timing (code review)", () => {
 		await wait(700);
 		expect(status()).toBe("");
 
-		await user.click(
-			screen.getByRole("button", { name: "Clear saved details" }),
-		);
+		await clearSaved(user);
 		await user.type(salaryBox(), "5000");
 		await user.type(ageBox(), "30");
 		// The announcement comes after the 300 ms debounce and ResultFigure's 600 ms delay, which
@@ -385,9 +405,7 @@ describe("Salary screen: what's saved (code review)", () => {
 		saved();
 		const user = userEvent.setup();
 		renderInApp(<SalaryScreen />);
-		await user.click(
-			screen.getByRole("button", { name: "Clear saved details" }),
-		);
+		await clearSaved(user);
 		await user.type(salaryBox(), "6");
 		expect(stored()?.salary ?? null).not.toBe(500000);
 		await wait(400);
@@ -418,6 +436,13 @@ describe("Salary screen: QA", () => {
 		await user.pointer({ keys: "[MouseLeft>]", target: clear });
 		expect(screen.queryByText("Enter your age")).toBeNull();
 		await user.pointer({ keys: "[/MouseLeft]", target: clear });
+		// The press asked first (#223); confirmed, it clears.
+		await user.click(
+			within(screen.getByRole("group", { name: /^This clears/ })).getByRole(
+				"button",
+				{ name: "Clear saved details" },
+			),
+		);
 		expect(salaryBox()).toHaveValue("");
 	});
 

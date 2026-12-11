@@ -3,11 +3,13 @@
 
 import { describe, expect, it } from "vitest";
 import {
+	addMonths,
 	amountProblem,
 	basisPoints,
 	CONTRACTS,
 	cardMinimum,
 	commitments,
+	countdown,
 	DETAIL_KINDS,
 	FLAT_EXAMPLE,
 	FLAT_RATE_MAX,
@@ -30,10 +32,12 @@ import {
 	LENDERS,
 	LINK_KEY,
 	type Line,
+	lineAsOf,
 	MONTHS_MAX,
 	MONTHS_MIN,
 	measures,
 	monthlyAmount,
+	monthsBetween,
 	monthsProblem,
 	OFTEN_CHOICES,
 	oftenFits,
@@ -42,6 +46,9 @@ import {
 	PURPOSES,
 	paymentsLeftProblem,
 	previousMonths,
+	reminder,
+	STATEMENT_OLD_MONTHS,
+	STILL_SAME_MONTHS,
 	salaryZakatCounted,
 	yearlyToMonthly,
 } from "../src/commitments";
@@ -748,5 +755,279 @@ describe("how interest is charged, and the flat-rate conversion (#222)", () => {
 			owed: 2_880_960,
 		};
 		expect(monthlyAmount(line)).toBe(72_024);
+	});
+});
+
+// #223: lines with an end count down by the calendar from the month they were entered, and stop
+// counting after their last month; lines with no end, and cards' statements, get a reminder.
+describe("counting down and ending (#223)", () => {
+	const loan = (
+		monthsLeft: number,
+		enteredIn: string,
+		more: Partial<Line> = {},
+	) => ({
+		...line("car", 70_670),
+		monthsLeft,
+		enteredIn,
+		...more,
+	});
+	const bnpl = (
+		paymentsLeft: number,
+		enteredIn: string,
+		often: "monthly" | "fortnightly" = "monthly",
+	): Line => ({
+		...line("bnpl", 12_000),
+		paymentsLeft,
+		often,
+		enteredIn,
+	});
+
+	it("count months by the calendar, across years, either way", () => {
+		expect(monthsBetween("2026-12", "2026-12")).toBe(0);
+		expect(monthsBetween("2026-12", "2027-01")).toBe(1);
+		expect(monthsBetween("2026-01", "2027-12")).toBe(23);
+		expect(monthsBetween("2027-01", "2026-12")).toBe(-1);
+		expect(addMonths("2026-12", 1)).toBe("2027-01");
+		expect(addMonths("2027-01", -1)).toBe("2026-12");
+		expect(addMonths("2026-11", 14)).toBe("2028-01");
+		expect(addMonths("2026-03", 0)).toBe("2026-03");
+	});
+
+	it("include the month entered: 3 months left in December end in February, and stop counting in March", () => {
+		const entered = loan(3, "2026-12");
+		expect(countdown(entered, "2026-12")).toEqual({
+			lastMonth: "2027-02",
+			left: 3,
+			ended: false,
+		});
+		expect(countdown(entered, "2027-01")).toEqual({
+			lastMonth: "2027-02",
+			left: 2,
+			ended: false,
+		});
+		// Exactly at the end: its last month still counts.
+		expect(countdown(entered, "2027-02")).toEqual({
+			lastMonth: "2027-02",
+			left: 1,
+			ended: false,
+		});
+		// One month past: it's ended, and nothing's left.
+		expect(countdown(entered, "2027-03")).toEqual({
+			lastMonth: "2027-02",
+			left: 0,
+			ended: true,
+		});
+		// Long past, it stays ended.
+		expect(countdown(entered, "2031-07")).toMatchObject({
+			left: 0,
+			ended: true,
+		});
+	});
+
+	it("end a single month left in the month entered", () => {
+		expect(countdown(loan(1, "2026-12"), "2026-12")).toEqual({
+			lastMonth: "2026-12",
+			left: 1,
+			ended: false,
+		});
+		expect(countdown(loan(1, "2026-12"), "2027-01")?.ended).toBe(true);
+	});
+
+	it("count the longest loan, 420 months, to its last month 35 years on", () => {
+		const longest = loan(420, "2026-12");
+		expect(countdown(longest, "2026-12")?.lastMonth).toBe("2061-11");
+		expect(countdown(longest, "2061-11")).toMatchObject({
+			left: 1,
+			ended: false,
+		});
+		expect(countdown(longest, "2061-12")?.ended).toBe(true);
+	});
+
+	it("count down every loan kind with details, and no line without an end", () => {
+		for (const kind of DETAIL_KINDS)
+			expect(
+				countdown({ ...line(kind, 10_000), monthsLeft: 2 }, "2026-12"),
+			).toMatchObject({ lastMonth: "2027-01" });
+		expect(countdown(line("car", 70_670), "2026-12")).toBeNull();
+		expect(countdown(line("bnpl", 12_000), "2026-12")).toBeNull();
+		// Months left on a kind without loan details count for nothing.
+		expect(
+			countdown({ ...line("rent", 90_000), monthsLeft: 2 }, "2026-12"),
+		).toBeNull();
+		expect(
+			countdown({ ...line("card", 90_000), monthsLeft: 2 }, "2026-12"),
+		).toBeNull();
+	});
+
+	it("never count up for a month before the one entered", () => {
+		expect(countdown(loan(3, "2026-12"), "2026-10")).toEqual({
+			lastMonth: "2027-02",
+			left: 3,
+			ended: false,
+		});
+	});
+
+	it("count a monthly BNPL plan's payments down a month at a time", () => {
+		const plan = bnpl(3, "2026-11");
+		expect(countdown(plan, "2026-11")).toEqual({
+			lastMonth: "2027-01",
+			left: 3,
+			ended: false,
+		});
+		expect(countdown(plan, "2026-12")?.left).toBe(2);
+		expect(countdown(plan, "2027-01")?.left).toBe(1);
+		expect(countdown(plan, "2027-02")).toEqual({
+			lastMonth: "2027-01",
+			left: 0,
+			ended: true,
+		});
+	});
+
+	it("count a plan paid every two weeks at 26 payments a year", () => {
+		// 6 payments every two weeks: 12 weeks, in 3 calendar months.
+		const plan = bnpl(6, "2026-12", "fortnightly");
+		expect(countdown(plan, "2026-12")).toEqual({
+			lastMonth: "2027-02",
+			left: 6,
+			ended: false,
+		});
+		// A month on: 26 ÷ 12 = 2.17 payments made, 2 whole ones.
+		expect(countdown(plan, "2027-01")?.left).toBe(4);
+		// Two months on: 4.33 made, so 2 left, in its last month.
+		expect(countdown(plan, "2027-02")).toEqual({
+			lastMonth: "2027-02",
+			left: 2,
+			ended: false,
+		});
+		expect(countdown(plan, "2027-03")?.ended).toBe(true);
+		// One payment left ends in the month entered; 13 take 6 months, 26 a whole year.
+		expect(
+			countdown(bnpl(1, "2026-12", "fortnightly"), "2026-12")?.lastMonth,
+		).toBe("2026-12");
+		expect(
+			countdown(bnpl(13, "2026-12", "fortnightly"), "2026-12")?.lastMonth,
+		).toBe("2027-05");
+		expect(
+			countdown(bnpl(26, "2026-12", "fortnightly"), "2026-12")?.lastMonth,
+		).toBe("2027-11");
+	});
+
+	it("never show a plan with none left before it's ended, for every count and month", () => {
+		for (const often of ["monthly", "fortnightly"] as const)
+			for (let left = 1; left <= 60; left++)
+				for (let since = 0; since <= 40; since++) {
+					const now = countdown(
+						bnpl(left, "2026-12", often),
+						addMonths("2026-12", since),
+					);
+					expect(now?.ended).toBe((now?.left ?? 0) === 0);
+				}
+	});
+
+	it("leave an ended line out of every total, and keep it in its list", () => {
+		const ended = loan(2, "2026-10");
+		const counting = { ...line("rent", 90_000), enteredIn: "2026-12" };
+		const result = commitments([ended, counting], 400_000, null, "2026-12");
+		expect(result.groups.loans).toEqual([
+			{
+				line: ended,
+				monthly: 70_670,
+				countdown: { lastMonth: "2026-11", left: 0, ended: true },
+				ended: true,
+				reminder: null,
+			},
+		]);
+		expect(result.totals).toEqual({ loans: 0, payments: 90_000 });
+		expect(result.total).toBe(90_000);
+		expect(result.leftAfter?.amounts.left).toBe(310_000);
+		// No loans and credit left counting: no DSR or NDI to show.
+		expect(result.measures?.dsr).toBeNull();
+		// A month before, in its last month, it counts.
+		const before = commitments([ended, counting], 400_000, null, "2026-11");
+		expect(before.totals.loans).toBe(70_670);
+		expect(before.measures?.dsr?.basisPoints).toBe(1767);
+	});
+
+	it("count every line, as entered, when no month is given", () => {
+		const result = commitments([loan(2, "2020-01")]);
+		expect(result.totals.loans).toBe(70_670);
+		expect(result.groups.loans[0]).toMatchObject({
+			countdown: null,
+			ended: false,
+			reminder: null,
+		});
+	});
+
+	it("bring a line to the month for its form, without changing the saved one", () => {
+		const saved = loan(3, "2026-12", { owed: 1_000_000 });
+		const copy = structuredClone(saved);
+		expect(lineAsOf(saved, "2027-01")).toEqual({ ...saved, monthsLeft: 2 });
+		// Ended: months left are asked again ("Still paying"); the other details stay.
+		const ended = lineAsOf(saved, "2027-03");
+		expect(ended).toEqual({ ...saved, monthsLeft: undefined });
+		expect("monthsLeft" in ended).toBe(false);
+		expect(saved).toEqual(copy);
+		const plan = bnpl(6, "2026-12", "fortnightly");
+		expect(lineAsOf(plan, "2027-01")).toEqual({ ...plan, paymentsLeft: 4 });
+		expect("paymentsLeft" in lineAsOf(plan, "2027-03")).toBe(false);
+		// No end: as it is.
+		const rent = line("rent", 90_000);
+		expect(lineAsOf(rent, "2030-01")).toBe(rent);
+	});
+
+	it("check on a line with no end from 6 months after it was entered, not before", () => {
+		const rent = { ...line("rent", 90_000), enteredIn: "2026-06" };
+		expect(STILL_SAME_MONTHS).toBe(6);
+		expect(reminder(rent, "2026-11")).toBeNull();
+		expect(reminder(rent, "2026-12")).toEqual({
+			kind: "stillSame",
+			enteredIn: "2026-06",
+		});
+		expect(reminder(rent, "2028-01")?.kind).toBe("stillSame");
+		// Across the year: entered in September, checked on from March.
+		const car = { ...line("car", 70_670), enteredIn: "2026-09" };
+		expect(reminder(car, "2027-02")).toBeNull();
+		expect(reminder(car, "2027-03")?.kind).toBe("stillSame");
+	});
+
+	it("never check on a line with an end, which counts down instead, ended or not", () => {
+		expect(reminder(loan(60, "2026-01"), "2026-12")).toBeNull();
+		expect(reminder(loan(2, "2026-01"), "2026-12")).toBeNull();
+		expect(reminder(bnpl(3, "2026-01"), "2026-12")).toBeNull();
+	});
+
+	it("flag a card's statement from 2 months old, in place of the 6-month check", () => {
+		expect(STATEMENT_OLD_MONTHS).toBe(2);
+		const card = (statement: string, enteredIn = "2026-12"): Line => ({
+			...line("card", 300_000),
+			statement,
+			enteredIn,
+		});
+		expect(reminder(card("2026-12"), "2026-12")).toBeNull();
+		expect(reminder(card("2026-11"), "2026-12")).toBeNull();
+		expect(reminder(card("2026-10"), "2026-12")).toEqual({
+			kind: "statement",
+			statement: "2026-10",
+		});
+		// Across the year.
+		expect(reminder(card("2026-12"), "2027-01")).toBeNull();
+		expect(reminder(card("2026-12"), "2027-02")?.kind).toBe("statement");
+		// Entered long ago with a recent statement: no 6-month check.
+		expect(reminder(card("2026-11", "2026-01"), "2026-12")).toBeNull();
+		// A card saved before #221 has no statement month: the 6-month check, as any line.
+		expect(
+			reminder({ ...line("card", 300_000), enteredIn: "2026-06" }, "2026-12"),
+		).toEqual({ kind: "stillSame", enteredIn: "2026-06" });
+	});
+
+	it("give each counted line its reminder", () => {
+		const rent = { ...line("rent", 90_000), enteredIn: "2026-01" };
+		const result = commitments([rent], null, null, "2026-12");
+		expect(result.groups.payments[0].reminder).toEqual({
+			kind: "stillSame",
+			enteredIn: "2026-01",
+		});
+		// A reminder never changes what's counted.
+		expect(result.totals.payments).toBe(90_000);
 	});
 });

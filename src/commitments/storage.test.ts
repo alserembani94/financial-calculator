@@ -145,6 +145,53 @@ describe("with storage blocked", () => {
 		clearCommitments();
 		expect(loadCommitments()).toEqual({ lines: [], blocked: true });
 	});
+
+	/** Storage that reads, and takes the probe, but refuses the record: full (CR218-2). */
+	const fill = () => {
+		const real = localStorage;
+		vi.stubGlobal("localStorage", {
+			getItem: (key: string) => real.getItem(key),
+			setItem: (key: string, value: string) => {
+				if (key === commitmentsStorageKey)
+					throw new DOMException("Full", "QuotaExceededError");
+				real.setItem(key, value);
+			},
+			removeItem: (key: string) => real.removeItem(key),
+		});
+		return real;
+	};
+
+	it("full: this tab's copy shows, and it's reported as not kept, not as saved (CR218-2)", () => {
+		saveCommitments([line()]);
+		const real = fill();
+		const more = [line(), line({ id: 2, kind: "rent", name: "" })];
+		expect(saveCommitments(more)).toBe(false);
+		// Read again, as the page does on the way back from Salary in the same tab.
+		expect(loadCommitments()).toEqual({ lines: more, blocked: true });
+		// What's kept is still the older list.
+		expect(JSON.parse(real.getItem(commitmentsStorageKey) ?? "").lines).toEqual(
+			[line()],
+		);
+	});
+
+	it("full: once a save works again, what's kept is read, not this tab's copy", () => {
+		fill();
+		expect(saveCommitments([line()])).toBe(false);
+		vi.unstubAllGlobals();
+		expect(saveCommitments([line({ name: "Axia" })])).toBe(true);
+		expect(loadCommitments()).toEqual({
+			lines: [line({ name: "Axia" })],
+			blocked: false,
+		});
+	});
+
+	it("full: clearing forgets this tab's copy and the kept list", () => {
+		saveCommitments([line()]);
+		fill();
+		saveCommitments([line(), line({ id: 2 })]);
+		clearCommitments();
+		expect(loadCommitments()).toEqual({ lines: [], blocked: false });
+	});
 });
 
 // #221: the details a card, a BNPL plan, insurance and other payments keep, each read on its own.
@@ -400,5 +447,42 @@ describe("saved interest and loan details (#222)", () => {
 			bare("otherLoan"),
 		]);
 		expect(read({ kind: "car", contract: "sure" })).toEqual([bare("car")]);
+	});
+});
+
+// #223: what counting down and the reminders read is kept as entered, however long ago, so an
+// ended line or an old statement still reads, and the person decides what goes.
+describe("what counts down (#223)", () => {
+	it("keep a line's month, months left and payments left as entered, across years", () => {
+		const lines: Line[] = [
+			line({ id: 1, kind: "car", monthsLeft: 3, enteredIn: "2024-01" }),
+			line({ id: 2, kind: "bnpl", paymentsLeft: 6, enteredIn: "2025-12" }),
+			line({ id: 3, kind: "card", statement: "2025-06", enteredIn: "2025-06" }),
+			line({ id: 4, kind: "rent", enteredIn: "2020-02" }),
+		];
+		saveCommitments(lines);
+		expect(loadCommitments().lines).toEqual(lines);
+	});
+
+	it("read a month that's missing, not a month, or after this one as this month", () => {
+		put({
+			lines: [
+				{ ...line({ id: 1, monthsLeft: 3 }), enteredIn: undefined },
+				{ ...line({ id: 2, monthsLeft: 3 }), enteredIn: "2026-1" },
+				{ ...line({ id: 3, monthsLeft: 3 }), enteredIn: 202611 },
+				line({ id: 4, monthsLeft: 3, enteredIn: "2027-01" }),
+			],
+		});
+		expect(loadCommitments().lines.map(({ enteredIn }) => enteredIn)).toEqual([
+			"2026-12",
+			"2026-12",
+			"2026-12",
+			"2026-12",
+		]);
+	});
+
+	it("drop a statement month after this one, keeping the card", () => {
+		put({ lines: [line({ kind: "card", statement: "2027-01" })] });
+		expect(loadCommitments().lines).toEqual([line({ kind: "card" })]);
 	});
 });

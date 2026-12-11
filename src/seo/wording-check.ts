@@ -132,6 +132,9 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// Commitments (#222, the approved copy): "Not sure", the person's own answer to "Islamic or
 	// conventional?", only as that whole option, never a claim about a figure.
 	/^Tidak pasti$/gu,
+	// Clear saved details' question (#223, commitments copy §11, the approved copy): the site's own
+	// language and display settings, which stay, never the person's Details or Options.
+	/\bTetapan bahasa dan paparan\b/gu,
 	// The DSR and NDI cards (#220, the approved copy, copy §8 and §9). BNM's own Malay term for NDI
 	// in the FSR box (brand.md, checked on bnm.gov.my): the measure, never "Left after commitments".
 	/\bpendapatan boleh guna bersih\b/giu,

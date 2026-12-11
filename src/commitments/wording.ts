@@ -1,6 +1,7 @@
 // Commitments' words (#218, #219, #220, #221): every string from docs/research/commitments-copy.md
 // (#198), sections 1, 2, 3, 4, 5, 6, 8, 9 and 11, word for word, but for the few marked draft or not in
-// the copy. #222 adds the interest choice and the loan details (§5.1, §5.2, §5.3, §6). The module returns figures and codes only (src/commitments/index.ts); this file turns
+// the copy. #222 adds the interest choice and the loan details (§5.1, §5.2, §5.3, §6), #223 the
+// countdown, ended lines, reminders and Remove all (§6) and the blocked note's draft (§11). The module returns figures and codes only (src/commitments/index.ts); this file turns
 // them into the lines people read. Every string is whole, for translation, and checked against
 // docs/brand.md. Later tickets add their sections here (interest #222, keeping it current #223,
 // CCRIS #226, learn more #227).
@@ -49,6 +50,10 @@ export const PAGE = {
 		"Not sure what you owe? Your CCRIS report from Bank Negara Malaysia lists the loans banks have on record. It's free on eCCRIS.",
 	/** In place of Add once the list is full (copy §5.3). */
 	full: `You've added ${LINES_MAX} lines, the most this list holds. Remove one to add another.`,
+	/** Under the lists, from 2 lines, with its inline question (#223, copy §6). */
+	removeAll: "Remove all commitments",
+	removeAllConfirm: (count: number) =>
+		`Remove all ${count} commitments? This can't be undone.`,
 } as const;
 
 /** Each kind's name, as the picker, the form's title and a line without a name give it (copy §4). */
@@ -288,6 +293,27 @@ export const LISTS = {
 			`${formatRinggit(yearly)} a year, counted as ${formatRinggit(monthly)} a month`,
 		/** A flat-rate loan's rate (#222). */
 		flatRate: (bp: number) => `Flat rate ${percent(bp)}`,
+		/** A loan with months left: its last month, as counted down (#223). */
+		ends: (month: string) => `Ends ${formatMonth(month, "en")}`,
+	},
+	/**
+	 * A line past its last month (#223, copy §6): left out of the totals, kept until the person
+	 * removes it, or says they're still paying, which opens its form.
+	 */
+	ended: {
+		line: (month: string) => `Scheduled to end in ${formatMonth(month, "en")}`,
+		note: "Not counted in the totals since then.",
+		remove: "Remove",
+		stillPaying: "Still paying",
+	},
+	/** Gentle notes, never advice (#223, copy §6). */
+	reminders: {
+		/** A line with no end, entered or last edited 6 months ago or more. */
+		stillSame: (month: string) =>
+			`Entered in ${formatMonth(month, "en")}. Still the same?`,
+		/** A card's statement, 2 months old or more. */
+		statement: (month: string) =>
+			`Statement from ${formatMonth(month, "en")}. A newer one may show a different amount.`,
 	},
 	/** Salary's zakat, one line under other monthly payments, with a link to change it (#190). */
 	zakat: {
@@ -337,6 +363,11 @@ export const DEVICE = {
 	saved: "Saved on this device.",
 	blocked:
 		"This browser isn't saving details, so your commitments last only while this tab is open.",
+	/**
+	 * After the blocked line: the language link loads the other page whole, so this tab's copy
+	 * doesn't go with it (QA218-3). Not in the copy: draft, written from the meaning.
+	 */
+	blockedLanguage: "Changing the language reloads the page, so they'd be lost.",
 } as const;
 
 const { belanjawanku } = BENCHMARKS;

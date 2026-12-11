@@ -256,6 +256,24 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"commitments.LISTS.facts.bnpl": { one: [1], four: [4] },
 	"commitments.LISTS.facts.yearly": { example: [120_000, 10_000] },
 	"commitments.LISTS.facts.flatRate": { example: [300], low: [1] },
+	// #223: months on each side of a year's end, and Ogos.
+	"commitments.LISTS.facts.ends": {
+		february: ["2027-02"],
+		august: ["2027-08"],
+	},
+	"commitments.LISTS.ended.line": {
+		november: ["2026-11"],
+		january: ["2027-01"],
+	},
+	"commitments.LISTS.reminders.stillSame": {
+		june: ["2026-06"],
+		august: ["2026-08"],
+	},
+	"commitments.LISTS.reminders.statement": {
+		october: ["2026-10"],
+		december: ["2025-12"],
+	},
+	"commitments.PAGE.removeAllConfirm": { two: [2], twenty: [20] },
 	"commitments.FORM.interest.onBalance": { example: [557], high: [3_286] },
 	"commitments.HERO.from": { figures: [426_820, 215_483] },
 	"commitments.HERO.over": { over: [30_000] },

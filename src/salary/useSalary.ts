@@ -22,7 +22,14 @@ import {
 	type Unsaved,
 } from "#/prefill/unsaved";
 import { shownDetails, shownStatus } from "./shown";
-import { clear, isStale, type Saved, saveSalaryParts, today } from "./storage";
+import {
+	clear,
+	heldInTab,
+	isStale,
+	type Saved,
+	saveSalaryParts,
+	today,
+} from "./storage";
 import { useSettled } from "./timing";
 
 const sameDetails = (a: Details | null, b: Details) =>
@@ -102,6 +109,11 @@ export function useSalary() {
 	// With storage blocked, this tab's copy: what was entered before going to Your map and back.
 	const saved = loaded.kind === "empty" ? null : loaded.saved;
 	const blocked = loaded.kind === "blocked";
+	/**
+	 * What shows isn't kept: storage is blocked, or refused the last save (full), so this tab's copy
+	 * is in use and the privacy line says so (CR218-2). Read again after each save.
+	 */
+	const [notKept, setNotKept] = useState(blocked || loaded.kind === "full");
 	/** This tab's unsaved details while they show: edits go to them, and nothing is saved. */
 	const [unsaved, setUnsaved] = useState(arrived);
 	const [start] = useState(() =>
@@ -190,6 +202,7 @@ export function useSalary() {
 			savedOn: today(),
 		});
 		setHasSaved(true);
+		setNotKept(blocked || heldInTab());
 	}, [
 		keepUnsaved,
 		touched,
@@ -202,6 +215,7 @@ export function useSalary() {
 		options.skbbk,
 		options.zakat,
 		options.wifeDeduction,
+		blocked,
 	]);
 
 	const edit =
@@ -234,6 +248,7 @@ export function useSalary() {
 		setShown(whole);
 		setTouched(false);
 		setHasSaved(record !== null);
+		setNotKept(blocked || heldInTab());
 		setEpoch((n) => n + 1);
 		return whole !== null;
 	};
@@ -287,6 +302,7 @@ export function useSalary() {
 		shown,
 		stale: result !== null && (salaryBad || ageBad),
 		blocked,
+		notKept,
 		hasSaved,
 		returnVisit,
 		touched,
@@ -314,6 +330,7 @@ export function useSalary() {
 		/** Clears the device and the form (§6). The appearance and motion choices stay. */
 		clearAll: () => {
 			clear();
+			setNotKept(blocked);
 			lastSaved.current = null;
 			setSalary(null);
 			setAge(null);

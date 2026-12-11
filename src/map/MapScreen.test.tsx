@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { getRouter } from "#/router";
+import { clearSaved } from "#/salary/shared/test/clear-saved";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { PAGES, type PageEntry } from "#/seo/pages";
 
@@ -1361,7 +1362,7 @@ describe("Remembered on this device (#89): the privacy note and Clear", () => {
 		const user = userEvent.setup();
 		const focus = recordFocus();
 		try {
-			await user.click(clearButton() as HTMLElement);
+			await clearSaved(user);
 			expect(localStorage.getItem(salaryStorageKey)).toBeNull();
 			// All personal data, the commitments list with it (spec #205, PM218-1).
 			expect(localStorage.getItem("petawang-commitments")).toBeNull();
@@ -1371,7 +1372,10 @@ describe("Remembered on this device (#89): the privacy note and Clear", () => {
 					"Cleared from this device",
 				),
 			);
+			// The question first, with focus on Keep, then its own Clear saved details (#223).
 			expect(focus.stops).toEqual([
+				"button: Clear saved details",
+				"button: Keep",
 				"button: Clear saved details",
 				"div: Cleared from this device",
 			]);
@@ -1399,7 +1403,7 @@ describe("Remembered on this device (#89): the privacy note and Clear", () => {
 		await visit("/map");
 		const user = userEvent.setup();
 		await user.type(field("Akaun Persaraan now"), "45000");
-		await user.click(clearButton() as HTMLElement);
+		await clearSaved(user);
 		await new Promise((r) => setTimeout(r, 400));
 		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
 	});
@@ -1414,7 +1418,7 @@ describe("Remembered on this device (#89): the privacy note and Clear", () => {
 		});
 		await visit("/salary");
 		const user = userEvent.setup();
-		await user.click(clearButton() as HTMLElement);
+		await clearSaved(user);
 		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
 		await user.type(
 			screen.getByRole("textbox", { name: "Monthly salary" }),
@@ -1543,15 +1547,21 @@ describe("Remembered on this device (#89): storage that won't keep it", () => {
 			clear: () => real.clear(),
 		});
 		const { unmount } = await visit("/map");
+		expect(screen.getByText(SAVED_NOTE)).toBeInTheDocument();
 		await enter("Akaun Persaraan now", "45000");
 		expect(figureText()).toBe("About RM 691,000 to RM 952,000");
 		await act(() => new Promise((r) => setTimeout(r, 400)));
 		expect(real.getItem(salaryStorageKey)).toBe(record);
+		// The save was refused: the note says so, not "kept in this browser" (CR218-2).
+		expect(screen.getByText(BLOCKED_NOTE)).toBeInTheDocument();
 		unmount();
 		await visit("/map");
 		expect(norm(field("Akaun Persaraan now").getAttribute("value") ?? "")).toBe(
 			"RM 45,000.00",
 		);
+		// Read again, it's this tab's copy, and still said so; Clear stays for what's kept (QA89-3).
+		expect(screen.getByText(BLOCKED_NOTE)).toBeInTheDocument();
+		expect(clearButton()).not.toBeNull();
 	});
 
 	it("full: Clear forgets this tab's copy too, so nothing comes back", async () => {
@@ -1570,7 +1580,7 @@ describe("Remembered on this device (#89): storage that won't keep it", () => {
 		const { unmount } = await visit("/map");
 		await enter("Akaun Persaraan now", "45000");
 		await act(() => new Promise((r) => setTimeout(r, 400)));
-		await userEvent.setup().click(clearButton() as HTMLElement);
+		await clearSaved(userEvent.setup());
 		unmount();
 		await visit("/map");
 		expect(
@@ -1598,9 +1608,12 @@ describe("Remembered on this device (#89): storage that won't keep it", () => {
 		);
 		await user.type(screen.getByRole("textbox", { name: "Age" }), "30");
 		await waitFor(() => expect(clearButton()).not.toBeNull());
+		// Salary's note says it isn't kept, once the save was refused (CR218-2).
+		expect(screen.getByText(BLOCKED_NOTE)).toBeInTheDocument();
 		await user.click(await screen.findByRole("link", { name: "See Your map" }));
 		await screen.findByRole("heading", { level: 1, name: "Your map" });
 		expect(clearButton()).not.toBeNull();
+		expect(screen.getByText(BLOCKED_NOTE)).toBeInTheDocument();
 		expect(real.getItem(salaryStorageKey)).toBeNull();
 	});
 
@@ -2018,7 +2031,7 @@ describe("Dividends for: conventional or Syariah savings (#90)", () => {
 	it("Clear on Your map clears the choice: Details entered again start from conventional", async () => {
 		saved({ savingsType: "syariah" });
 		const { unmount } = await visit("/map");
-		await userEvent.setup().click(clearButton() as HTMLElement);
+		await clearSaved(userEvent.setup());
 		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
 		unmount();
 		await visit("/salary");
@@ -2039,7 +2052,7 @@ describe("Dividends for: conventional or Syariah savings (#90)", () => {
 		saved({ savingsType: "syariah" });
 		await visit("/salary");
 		const user = userEvent.setup();
-		await user.click(clearButton() as HTMLElement);
+		await clearSaved(user);
 		await user.type(
 			screen.getByRole("textbox", { name: "Monthly salary" }),
 			"5000",

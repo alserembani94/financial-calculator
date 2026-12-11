@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { dropUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
+import { clearSaved } from "#/salary/shared/test/clear-saved";
 import { clear, salaryStorageKey } from "#/salary/storage";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -345,9 +346,7 @@ describe("Your map from a prefilled link: saved Details", () => {
 				"Link details discarded. Showing your saved details.",
 			),
 		);
-		await user.click(
-			screen.getByRole("button", { name: "Clear saved details" }),
-		);
+		await clearSaved(user);
 		await waitFor(() =>
 			expect(text(document.activeElement)).toBe("Cleared from this device"),
 		);
@@ -778,9 +777,7 @@ describe("Save and Replace (#184)", () => {
 		await visit(EXAMPLE);
 		const user = userEvent.setup();
 		await user.click(saveButton() as HTMLElement);
-		await user.click(
-			screen.getByRole("button", { name: "Clear saved details" }),
-		);
+		await clearSaved(user);
 		await waitFor(() =>
 			expect(text(document.activeElement)).toBe("Cleared from this device"),
 		);

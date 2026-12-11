@@ -29,10 +29,13 @@ export const commitmentsStorageKey = "petawang-commitments";
 /** The longest name a line keeps: a nickname such as "Myvi", not a description. */
 export const NAME_MAX = 40;
 
-/** What's saved, read back. With storage blocked, `lines` is this tab's copy (#223 shows why). */
+/** What's saved, read back. With storage blocked or full, `lines` is this tab's copy. */
 export interface Loaded {
 	lines: Line[];
-	/** The browser refuses to keep anything: the list lasts only while the tab is open. */
+	/**
+	 * The list isn't kept: the browser refuses to keep anything, or refused the last save (storage
+	 * full), so what shows is this tab's copy and lasts only while the page is open (CR218-2).
+	 */
 	blocked: boolean;
 }
 
@@ -157,7 +160,8 @@ function storageWorks(): boolean {
  */
 export function loadCommitments(): Loaded {
 	if (!storageWorks()) return { lines: session ?? [], blocked: true };
-	if (session) return { lines: session, blocked: false };
+	// Storage works, but refused the last save: what shows isn't what's kept (CR218-2).
+	if (session) return { lines: session, blocked: true };
 	let raw: unknown;
 	try {
 		raw = JSON.parse(localStorage.getItem(commitmentsStorageKey) ?? "null");

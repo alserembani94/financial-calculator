@@ -7,7 +7,8 @@
 // ./sources, and #221 the card's statement month, BNPL every two weeks, yearly insurance and other
 // payments, what an other payment is for, and Salary's zakat as one line. Later tickets add to
 // this module, not beside it: #222 adds how interest is charged, the loan details and the flat-rate
-// conversion, which never changes what a line counts; counting down by the calendar is #223.
+// conversion, which never changes what a line counts; #223 counts lines with an end down by the
+// calendar, leaves them out of the totals once they've ended, and gives the reminders.
 
 // Relative, not `#/breakdown`: the calculation tests (tests/) import this module directly.
 import type { Sen } from "../breakdown";
@@ -148,12 +149,24 @@ export const paymentsLeftProblem = (n: number | null): "range" | null =>
  * offers. Calendar arithmetic on the "YYYY-MM" text, so no time zone can move a month.
  */
 export function previousMonths(month: string, count: number): string[] {
-	const [year, monthOfYear] = month.split("-").map(Number);
-	return Array.from({ length: count }, (_, back) => {
-		const index = year * 12 + (monthOfYear - 1) - back;
-		return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
-	});
+	return Array.from({ length: count }, (_, back) => addMonths(month, -back));
 }
+
+/** A "YYYY-MM" month as a count of months, so months can be added and compared across years. */
+const monthIndex = (month: string) => {
+	const [year, monthOfYear] = month.split("-").map(Number);
+	return year * 12 + monthOfYear - 1;
+};
+
+/** `month` ("2026-12") moved by `count` months, back when below zero: "2027-01" for 1. */
+export function addMonths(month: string, count: number): string {
+	const index = monthIndex(month) + count;
+	return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+}
+
+/** The months from `from` to `to`, by the calendar: 1 from "2026-12" to "2027-01", below zero back. */
+export const monthsBetween = (from: string, to: string) =>
+	monthIndex(to) - monthIndex(from);
 
 /**
  * How a loan's interest is charged (#222, copy §5.2): on the balance, the rule for new car loans
@@ -396,6 +409,110 @@ export function monthlyAmount(
 }
 
 /**
+ * Where a line with an end stands in a month (#223, owner decision on #192): its last month, what's
+ * left, and whether it has ended.
+ */
+export interface Countdown {
+	/** The last month it's paid in, "2027-03". */
+	lastMonth: string;
+	/**
+	 * Months left for a loan, or payments left for a BNPL plan, this month included: the figure as
+	 * entered in the month it was entered, counted down by the calendar since. 0 once it's ended.
+	 */
+	left: number;
+	/** Past its last month: it stops counting in the totals, and nothing is removed (#192.3). */
+	ended: boolean;
+}
+
+/**
+ * A line's countdown in `month` ("2026-12"), or null for a line with no end: a loan with months
+ * left (`DETAIL_KINDS`), or a BNPL plan with payments left, counts down from the month it was
+ * entered or last edited (spec #205, "Counting down"). Pure calendar arithmetic on the months:
+ * the day of the month and the time zone never move it.
+ *
+ * What's left includes the month it was entered: 3 months left entered in December 2026 are
+ * December, January and February, so the line ends in February 2027 and stops counting from March.
+ * A BNPL plan paid every two weeks makes 26 payments a year: after `k` whole months it has made
+ * `k × 26 ÷ 12` of them, rounded down, and it ends in the month its last one falls in.
+ */
+export function countdown(
+	line: Pick<
+		Line,
+		"kind" | "enteredIn" | "monthsLeft" | "paymentsLeft" | "often"
+	>,
+	month: string,
+): Countdown | null {
+	const count =
+		line.kind === "bnpl"
+			? line.paymentsLeft
+			: DETAIL_KINDS.includes(line.kind)
+				? line.monthsLeft
+				: undefined;
+	if (count === undefined) return null;
+	const fortnightly = line.kind === "bnpl" && line.often === "fortnightly";
+	// The months it's paid in, the one entered included: 13 payments every two weeks take 6 months.
+	const months = fortnightly ? Math.ceil((count * 6) / 13) : count;
+	// Whole months since it was entered; never below 0, so a month ahead of today reads as today.
+	const since = Math.max(0, monthsBetween(line.enteredIn, month));
+	const made = fortnightly ? Math.floor((since * 13) / 6) : since;
+	return {
+		lastMonth: addMonths(line.enteredIn, months - 1),
+		left: Math.max(0, count - made),
+		ended: since >= months,
+	};
+}
+
+/**
+ * A line as it stands in `month`, for its edit form: months or payments left counted down to it, so
+ * saving it again, which dates it to `month`, carries the countdown on. Once it's ended they're
+ * left out: "Still paying" asks for them again, and the line counts again with no end until
+ * they're given. A line with no end comes back as it is. Never changes `line`.
+ */
+export function lineAsOf(line: Line, month: string): Line {
+	const now = countdown(line, month);
+	if (now === null) return line;
+	// A copy: `line` is the saved one, and stays as it is.
+	const asOf = { ...line };
+	const field = line.kind === "bnpl" ? "paymentsLeft" : "monthsLeft";
+	if (now.ended) delete asOf[field];
+	else asOf[field] = now.left;
+	return asOf;
+}
+
+/** A line with no end is checked on after this many months (#192.5, copy §6). */
+export const STILL_SAME_MONTHS = 6;
+/** A card's statement is flagged once it's this many months old (#192.5, copy §6). */
+export const STATEMENT_OLD_MONTHS = 2;
+
+/**
+ * A gentle note on a line, never advice (#192.5, copy §6): `stillSame` on a line with no end that
+ * was entered or last edited `STILL_SAME_MONTHS` or more months ago; `statement` on a card whose
+ * statement month is `STATEMENT_OLD_MONTHS` or more months old. A card with a statement month has
+ * that note instead of the first, and a line with an end has neither: it counts down instead.
+ */
+export type Reminder =
+	| { kind: "stillSame"; enteredIn: string }
+	| { kind: "statement"; statement: string };
+
+/** A line's reminder in `month`, or null for none. */
+export function reminder(
+	line: Pick<
+		Line,
+		"kind" | "enteredIn" | "monthsLeft" | "paymentsLeft" | "often" | "statement"
+	>,
+	month: string,
+): Reminder | null {
+	if (line.kind === "card" && line.statement !== undefined)
+		return monthsBetween(line.statement, month) >= STATEMENT_OLD_MONTHS
+			? { kind: "statement", statement: line.statement }
+			: null;
+	if (countdown(line, month) !== null) return null;
+	return monthsBetween(line.enteredIn, month) >= STILL_SAME_MONTHS
+		? { kind: "stillSame", enteredIn: line.enteredIn }
+		: null;
+}
+
+/**
  * Salary's zakat as Commitments counts it (#190): the monthly zakat from the saved Salary
  * breakdown, when its zakat option is on, as one line under other monthly payments; never stored
  * as a commitment. Null when there's none to show: the option is off, or the income is under the
@@ -412,10 +529,17 @@ export const salaryZakatCounted = (
 		? null
 		: salaryZakat;
 
-/** A line with what it counts a month. */
+/** A line with what it counts a month, where it stands in the month, and its reminder. */
 export interface Counted {
 	line: Line;
+	/** What it counts a month while it counts; an ended line's is shown, but not in the totals. */
 	monthly: Sen;
+	/** Its countdown (#223), or null for a line with no end, or with no month given. */
+	countdown: Countdown | null;
+	/** Past its last month: left out of every total, the hero's and DSR's and NDI's too. */
+	ended: boolean;
+	/** Its reminder, or null for none, or with no month given. */
+	reminder: Reminder | null;
 }
 
 /**
@@ -479,17 +603,32 @@ export function basisPoints(part: Sen, whole: Sen): number {
  * Each line's monthly amount, the lines in their groups, each group's total, and, given a
  * take-home a month, what's left after them with each part's share (#219). Given Salary's zakat a
  * month (#221), it's counted once with other monthly payments, unless a line is already zakat.
+ * Given this month, "2026-12" (#223), each line with an end counts down to it, a line past its
+ * last month is left out of every total, and each line gets its reminder; with none, every line
+ * counts, as entered.
  */
 export function commitments(
 	lines: readonly Line[],
 	takeHome: Sen | null = null,
 	salaryZakat: Sen | null = null,
+	month: string | null = null,
 ): Commitments {
 	const groups: Record<Group, Counted[]> = { loans: [], payments: [] };
-	for (const line of lines)
-		groups[GROUP_OF[line.kind]].push({ line, monthly: monthlyAmount(line) });
+	for (const line of lines) {
+		const now = month === null ? null : countdown(line, month);
+		groups[GROUP_OF[line.kind]].push({
+			line,
+			monthly: monthlyAmount(line),
+			countdown: now,
+			ended: now?.ended ?? false,
+			reminder: month === null ? null : reminder(line, month),
+		});
+	}
 	const sum = (counted: Counted[]) =>
-		counted.reduce((total, { monthly }) => total + monthly, 0);
+		counted.reduce(
+			(total, { monthly, ended }) => (ended ? total : total + monthly),
+			0,
+		);
 	const zakat = salaryZakatCounted(lines, salaryZakat);
 	const totals = {
 		loans: sum(groups.loans),

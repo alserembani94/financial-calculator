@@ -50,6 +50,7 @@ import {
 	LINES_MAX,
 	LINK_KEY,
 	type Line,
+	lineAsOf,
 	monthlyAmount,
 	monthsProblem,
 	OFTEN_CHOICES,
@@ -79,7 +80,14 @@ import { COMMITMENTS_WORDS } from "./words";
 type Sheet =
 	| { at: "closed" }
 	| { at: "pick"; from?: Kind }
-	| { at: "form"; kind: Kind; line?: Line };
+	| {
+			at: "form";
+			kind: Kind;
+			/** The line being edited, as it stands this month (`lineAsOf`). */
+			line?: Line;
+			/** From an ended line's "Still paying": the loan details open, to give months left again. */
+			stillPaying?: boolean;
+	  };
 
 /** What the form hands back on Save: the details its kind asks for, and no others. */
 type Entry = Omit<Line, "id" | "kind" | "enteredIn">;
@@ -109,10 +117,14 @@ const STATEMENT_MONTHS = 12;
  */
 const ADD_ID = "commitment-add";
 const FULL_ID = "commitment-full";
+/** Remove all commitments: it takes focus again after Keep. */
+const REMOVE_ALL_ID = "commitment-remove-all";
 /** Salary's zakat's row: there's one at most. */
 const ZAKAT_ROW_ID = "commitment-zakat";
 /** A line's row, by its id: unique in the list (#206). */
 const rowId = (line: Line) => `commitment-${line.id}`;
+/** A line's edit button, which names it: focus goes back to it after its form is saved. */
+const editId = (line: Line) => `commitment-${line.id}-edit`;
 
 /**
  * Commitments (spec #205, #218): the person's loans and other monthly payments, added through a
@@ -137,25 +149,38 @@ export function CommitmentsScreen() {
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
 	// Read as the page arrives, as Your map reads the saved Details.
 	const [takeHome] = useState(savedTakeHome);
-	// When the sheet's trigger is gone as it closes (a removed line's row, or Add once the 20th
-	// line fills the list), focus goes to Add or, in its place, the message.
-	const [focusAdd, setFocusAdd] = useState(false);
+	// This month, as the page arrives: lines count down to it, and their reminders are from it (#223).
+	const [month] = useState(() => thisMonth());
+	// Where focus goes once the sheet has closed, when what opened it is gone or has moved: a removed
+	// line's row, or Add once the 20th line fills the list (Add, or the message in its place); an
+	// ended line's "Still paying" once it counts again (its edit button); "Remove all" (Add).
+	const [focusTo, setFocusTo] = useState<string | null>(null);
 	useEffect(() => {
-		if (!focusAdd || sheet.at !== "closed") return;
+		if (focusTo === null || sheet.at !== "closed") return;
 		// After the sheet has given focus back, which it does as it closes.
 		const frame = requestAnimationFrame(() => {
 			(
-				document.getElementById(ADD_ID) ?? document.getElementById(FULL_ID)
+				document.getElementById(focusTo) ??
+				document.getElementById(ADD_ID) ??
+				document.getElementById(FULL_ID)
 			)?.focus();
-			setFocusAdd(false);
+			setFocusTo(null);
 		});
 		return () => cancelAnimationFrame(frame);
-	}, [focusAdd, sheet]);
+	}, [focusTo, sheet]);
 
 	const keep = (next: Line[]) => {
 		setLines(next);
 		setBlocked(!saveCommitments(next));
 	};
+	/** A line's form, from the line as it stands this month: what's left, counted down (#223). */
+	const edit = (line: Line, stillPaying = false) =>
+		setSheet({
+			at: "form",
+			kind: line.kind,
+			line: lineAsOf(line, month),
+			stillPaying,
+		});
 	const onSave = (kind: Kind, line: Line | undefined, entry: Entry) => {
 		const edited = { ...entry, enteredIn: thisMonth() };
 		// An edit replaces the line's details whole, so one taken out (a flat rate after On the
@@ -169,18 +194,26 @@ export function CommitmentsScreen() {
 			: [...lines, { id: nextId(lines), kind, ...edited }];
 		keep(next);
 		setSheet({ at: "closed" });
-		// The line that fills the list: Add, which opened the sheet, gives way to the message.
-		if (!line && next.length >= LINES_MAX) setFocusAdd(true);
+		// An edited line's button: "Still paying", which opened an ended line's form, is gone once it
+		// counts again. The line that fills the list: Add, which opened the sheet, gives way to the
+		// message.
+		if (line) setFocusTo(editId(line));
+		else if (next.length >= LINES_MAX) setFocusTo(FULL_ID);
 	};
 	const onRemove = (line: Line) => {
 		keep(lines.filter(({ id }) => id !== line.id));
 		setSheet({ at: "closed" });
-		setFocusAdd(true);
+		setFocusTo(ADD_ID);
+	};
+	const onRemoveAll = () => {
+		keep([]);
+		setFocusTo(ADD_ID);
 	};
 	const result = commitments(
 		lines,
 		takeHome?.amount ?? null,
 		takeHome?.zakat ?? null,
+		month,
 	);
 	const full = lines.length >= LINES_MAX;
 	return (
@@ -225,9 +258,9 @@ export function CommitmentsScreen() {
 								counted={result.groups[group]}
 								zakat={group === "payments" ? result.zakat : null}
 								total={result.totals[group]}
-								onEdit={(line) =>
-									setSheet({ at: "form", kind: line.kind, line })
-								}
+								onEdit={(line) => edit(line)}
+								onStillPaying={(line) => edit(line, true)}
+								onRemove={onRemove}
 							/>
 						))
 					)}
@@ -248,9 +281,14 @@ export function CommitmentsScreen() {
 							{PAGE.add}
 						</Button>
 					)}
+					{lines.length >= 2 ? (
+						<RemoveAll count={lines.length} onRemoveAll={onRemoveAll} />
+					) : null}
 					{blocked || lines.length > 0 ? (
 						<p className="border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary">
-							{blocked ? DEVICE.blocked : DEVICE.saved}
+							{blocked
+								? `${DEVICE.blocked} ${DEVICE.blockedLanguage}`
+								: DEVICE.saved}
 						</p>
 					) : null}
 				</div>
@@ -270,6 +308,55 @@ export function CommitmentsScreen() {
 				onRemove={onRemove}
 			/>
 		</div>
+	);
+}
+
+/**
+ * "Remove all commitments" (#223, copy §6), then the inline question with the count, Remove and
+ * Keep, as a line's own Remove asks (spec #205, story 45). Focus goes to Keep as it asks, back to
+ * Remove all after Keep, and to Add after Remove.
+ */
+function RemoveAll({
+	count,
+	onRemoveAll,
+}: {
+	count: number;
+	onRemoveAll: () => void;
+}) {
+	const { PAGE, FORM } = useWords(COMMITMENTS_WORDS);
+	const [asking, setAsking] = useState(false);
+	const [kept, setKept] = useState(false);
+	return asking ? (
+		<fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+			<legend className="mb-2 p-0 text-body font-semibold">
+				{PAGE.removeAllConfirm(count)}
+			</legend>
+			<div className="flex flex-wrap gap-2">
+				<Button variant="secondary" onPress={onRemoveAll}>
+					{FORM.removeYes}
+				</Button>
+				<Button
+					autoFocus
+					variant="secondary"
+					onPress={() => {
+						setAsking(false);
+						setKept(true);
+					}}
+				>
+					{FORM.removeKeep}
+				</Button>
+			</div>
+		</fieldset>
+	) : (
+		<Button
+			id={REMOVE_ALL_ID}
+			autoFocus={kept}
+			variant="tertiary"
+			className="self-start px-0"
+			onPress={() => setAsking(true)}
+		>
+			{PAGE.removeAll}
+		</Button>
 	);
 }
 
@@ -431,8 +518,10 @@ const ROW =
 const FIGURE = "ms-auto min-w-0 py-2.5 tabular-nums wrap-anywhere";
 
 /**
- * One group's card: its lines, each opening its form with its short fact under its name, Salary's
- * zakat when it's shown (other monthly payments only), and its total a month.
+ * One group's card: its lines, each opening its form with its short facts under its name, Salary's
+ * zakat when it's shown (other monthly payments only), and its total a month. A line past its last
+ * month says so, isn't in the total, and offers Remove and "Still paying" (#223); a line with no end
+ * entered 6 months ago or more, and a card with a statement 2 months old, carry a gentle note.
  */
 function GroupList({
 	group,
@@ -440,6 +529,8 @@ function GroupList({
 	zakat,
 	total,
 	onEdit,
+	onStillPaying,
+	onRemove,
 }: {
 	group: Group;
 	counted: readonly Counted[];
@@ -447,20 +538,31 @@ function GroupList({
 	zakat: Sen | null;
 	total: Sen;
 	onEdit: (line: Line) => void;
+	/** An ended line's "Still paying": its form, to give months or payments left again. */
+	onStillPaying: (line: Line) => void;
+	onRemove: (line: Line) => void;
 }) {
 	const { LISTS, KIND_NAMES, lineName } = useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();
 	const headingId = useId();
-	const factOf = ({ line, monthly }: Counted) =>
-		line.kind === "card"
-			? LISTS.facts.card(line.amount, line.statement)
-			: line.kind === "bnpl" && line.paymentsLeft !== undefined
-				? LISTS.facts.bnpl(line.paymentsLeft)
-				: line.often === "yearly"
-					? LISTS.facts.yearly(line.amount, monthly)
-					: line.interest === "flat" && line.flatRate !== undefined
-						? LISTS.facts.flatRate(line.flatRate)
-						: null;
+	// A line's short facts, joined into one line: the "·" stays on the line before it at any width.
+	const factOf = ({ line, monthly, countdown, ended }: Counted) => {
+		const counting = countdown !== null && !ended ? countdown : null;
+		const facts = [
+			line.kind === "card"
+				? LISTS.facts.card(line.amount, line.statement)
+				: null,
+			line.kind === "bnpl" && counting ? LISTS.facts.bnpl(counting.left) : null,
+			line.often === "yearly" ? LISTS.facts.yearly(line.amount, monthly) : null,
+			line.interest === "flat" && line.flatRate !== undefined
+				? LISTS.facts.flatRate(line.flatRate)
+				: null,
+			line.kind !== "bnpl" && counting
+				? LISTS.facts.ends(counting.lastMonth)
+				: null,
+		].filter((fact) => fact !== null);
+		return facts.length > 0 ? facts.join("\u00a0· ") : null;
+	};
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>
@@ -469,17 +571,20 @@ function GroupList({
 				</h2>
 				{counted.length > 0 || zakat !== null ? (
 					<ul className="flex flex-col">
-						{counted.map(({ line, monthly }) => {
-							const fact = factOf({ line, monthly });
+						{counted.map((each) => {
+							const { line, monthly, countdown, ended, reminder } = each;
+							const fact = factOf(each);
 							return (
 								<li
 									key={line.id}
 									id={rowId(line)}
 									data-kind={line.kind}
+									data-ended={ended || undefined}
 									className={ROW}
 								>
 									<span className="flex min-w-0 flex-[1_1_12rem] flex-col items-start">
 										<Button
+											id={editId(line)}
 											variant="tertiary"
 											aria-label={LISTS.edit(line.kind, line.name)}
 											className="min-w-0 px-0 text-start wrap-break-word"
@@ -500,11 +605,32 @@ function GroupList({
 												{fact}
 											</span>
 										) : null}
+										{reminder ? (
+											<span
+												className="text-small text-content-secondary"
+												data-reminder={reminder.kind}
+											>
+												{reminder.kind === "statement"
+													? LISTS.reminders.statement(reminder.statement)
+													: LISTS.reminders.stillSame(reminder.enteredIn)}
+											</span>
+										) : null}
+										{ended && countdown ? (
+											<Ended
+												line={line}
+												lastMonth={countdown.lastMonth}
+												onStillPaying={onStillPaying}
+												onRemove={onRemove}
+											/>
+										) : null}
 									</span>
+									{/* An ended line's amount is shown as it was, in the secondary colour: it isn't in
+									    the total under it, as its note says. */}
 									<span
-										className={FIGURE}
+										className={`${FIGURE} ${ended ? "text-content-secondary" : ""}`}
 										data-figure="monthly"
 										data-sen={monthly}
+										data-counted={!ended}
 									>
 										{formatRinggit(monthly)}
 									</span>
@@ -539,6 +665,81 @@ function GroupList({
 				</p>
 			</Card>
 		</section>
+	);
+}
+
+/**
+ * A line past its last month (#223, copy §6): when it was scheduled to end, that it isn't counted
+ * since, and Remove, which asks inline first, as the form's Remove does, and "Still paying", which
+ * opens its form. Nothing goes without the person (#192.3). Each button is described by the line's
+ * name, so a list of them can be told apart.
+ */
+function Ended({
+	line,
+	lastMonth,
+	onStillPaying,
+	onRemove,
+}: {
+	line: Line;
+	lastMonth: string;
+	onStillPaying: (line: Line) => void;
+	onRemove: (line: Line) => void;
+}) {
+	const { LISTS, FORM } = useWords(COMMITMENTS_WORDS);
+	const [asking, setAsking] = useState(false);
+	// Focus goes to Keep as the question opens, and back to Remove after Keep.
+	const [kept, setKept] = useState(false);
+	return (
+		<span className="flex flex-col items-start gap-1 pt-1">
+			<span className="text-small text-content-primary" data-note="ended">
+				{LISTS.ended.line(lastMonth)}
+			</span>
+			<span className="text-small text-content-secondary">
+				{LISTS.ended.note}
+			</span>
+			{asking ? (
+				<fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0 pt-1">
+					<legend className="mb-2 p-0 text-body font-semibold">
+						{FORM.removeConfirm(line.kind, line.name)}
+					</legend>
+					<span className="flex flex-wrap gap-2">
+						<Button variant="secondary" onPress={() => onRemove(line)}>
+							{FORM.removeYes}
+						</Button>
+						<Button
+							autoFocus
+							variant="secondary"
+							onPress={() => {
+								setAsking(false);
+								setKept(true);
+							}}
+						>
+							{FORM.removeKeep}
+						</Button>
+					</span>
+				</fieldset>
+			) : (
+				<span className="flex flex-wrap gap-x-4">
+					<Button
+						autoFocus={kept}
+						variant="tertiary"
+						className="px-0"
+						aria-describedby={editId(line)}
+						onPress={() => setAsking(true)}
+					>
+						{LISTS.ended.remove}
+					</Button>
+					<Button
+						variant="tertiary"
+						className="px-0"
+						aria-describedby={editId(line)}
+						onPress={() => onStillPaying(line)}
+					>
+						{LISTS.ended.stillPaying}
+					</Button>
+				</span>
+			)}
+		</span>
 	);
 }
 
@@ -593,6 +794,7 @@ function CommitmentSheet({
 					key={`${sheet.kind}-${sheet.line?.id ?? "new"}`}
 					kind={sheet.kind}
 					line={sheet.line}
+					openDetails={sheet.stillPaying ?? false}
 					zakatFromSalary={zakatFromSalary}
 					onBack={() => onSheet({ at: "pick", from: sheet.kind })}
 					onCancel={() => onSheet({ at: "closed" })}
@@ -698,6 +900,7 @@ function KindTile({
 function CommitmentForm({
 	kind,
 	line,
+	openDetails,
 	zakatFromSalary,
 	onBack,
 	onCancel,
@@ -707,6 +910,8 @@ function CommitmentForm({
 	kind: Kind;
 	/** The line being edited; none when adding. */
 	line?: Line;
+	/** The loan details start open: from "Still paying", to give months left again (#223). */
+	openDetails: boolean;
 	/** Salary's zakat is a line: "Zakat paid directly" isn't offered (#190). */
 	zakatFromSalary: boolean;
 	onBack: () => void;
@@ -754,7 +959,8 @@ function CommitmentForm({
 	);
 	const [lender, setLender] = useState<Lender | null>(line?.lender ?? null);
 	const [detailsOpen, setDetailsOpen] = useState(
-		line?.monthsLeft !== undefined ||
+		openDetails ||
+			line?.monthsLeft !== undefined ||
 			line?.owed !== undefined ||
 			line?.contract !== undefined ||
 			line?.lender !== undefined,

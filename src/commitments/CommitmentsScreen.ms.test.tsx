@@ -582,7 +582,8 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		await save(user, form);
 		await closed();
 		expect(read(list(LOANS))).toBe(
-			"Pinjaman dan kredit Kad kredit Minimum: 5% daripada RM 3,000.00 · Penyata Ogos 2026 RM 150.00 Jumlah sebulan RM 150.00",
+			// An August statement is 4 months old in December: its note, in Malay (#223).
+			"Pinjaman dan kredit Kad kredit Minimum: 5% daripada RM 3,000.00 · Penyata Ogos 2026 Penyata Ogos 2026. Penyata yang lebih baharu mungkin menunjukkan jumlah berbeza. RM 150.00 Jumlah sebulan RM 150.00",
 		);
 		expect(englishIn(read(container))).toEqual([]);
 	});
@@ -839,5 +840,130 @@ describe("Commitments in Malay: how interest is charged and loan details (#222)"
 		await user.type(owed, "10000000");
 		await save(user, form);
 		await closed();
+	});
+});
+
+// #223 in Malay: the countdown fact, an ended line with Buang and Masih membayar, the reminders,
+// Buang semua komitmen and the blocked note, every word from copy §6 and §11 (the note's second
+// sentence a draft), and no English.
+describe("Commitments in Malay: keeping the list current (#223)", () => {
+	const list = (name: string) => screen.getByRole("region", { name });
+	const rowsOf = (name: string) =>
+		within(list(name)).queryAllByRole("listitem").map(read);
+	const button = (name: string) => screen.getByRole("button", { name });
+
+	it("the countdown, an ended line, Masih membayar and Buang, in Malay", async () => {
+		savedLines([
+			{
+				kind: "car",
+				amount: 70_670,
+				name: "Myvi",
+				monthsLeft: 3,
+				enteredIn: "2026-11",
+			},
+			{ kind: "ptptn", amount: 17_813, monthsLeft: 2, enteredIn: "2026-07" },
+			{
+				kind: "bnpl",
+				amount: 12_000,
+				paymentsLeft: 6,
+				often: "fortnightly",
+				enteredIn: "2026-11",
+			},
+		]);
+		const { container } = await visit();
+		expect(rowsOf(LOANS)).toEqual([
+			"Myvi Pinjaman kereta atau motosikal Tamat Januari 2027 RM 706.70",
+			"PTPTN atau pinjaman pendidikan Dijadual tamat pada Ogos 2026 Tidak dikira dalam jumlah sejak itu. Buang Masih membayar RM 178.13",
+			"Beli sekarang, bayar kemudian Tinggal 4 bayaran RM 260.00",
+		]);
+		expect(englishIn(read(container))).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+		const user = userEvent.setup();
+		await user.click(button("Buang"));
+		const question = screen.getByRole("group", {
+			name: "Buang PTPTN atau pinjaman pendidikan?",
+		});
+		await waitFor(() =>
+			expect(
+				within(question).getByRole("button", { name: "Simpan" }),
+			).toHaveFocus(),
+		);
+		await user.click(within(question).getByRole("button", { name: "Simpan" }));
+		await user.click(button("Masih membayar"));
+		const form = sheet();
+		expect(
+			within(form).getByRole("textbox", { name: "Baki bulan" }),
+		).toHaveValue("");
+		expect(englishIn(read(form))).toEqual([]);
+		await user.type(
+			within(form).getByRole("textbox", { name: "Baki bulan" }),
+			"6",
+		);
+		await user.click(
+			within(form).getByRole("button", { name: "Simpan perubahan" }),
+		);
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(rowsOf(LOANS)[1]).toBe(
+			"PTPTN atau pinjaman pendidikan Tamat Mei 2027 RM 178.13",
+		);
+	});
+
+	it("the reminders: a line with no end after 6 months, and a card's statement 2 months old", async () => {
+		savedLines([
+			{ kind: "rent", amount: 90_000, enteredIn: "2026-06" },
+			{ kind: "card", amount: 300_000, statement: "2026-08" },
+		]);
+		const { container } = await visit();
+		expect(rowsOf(PAYMENTS)).toEqual([
+			"Sewa Dimasukkan pada Jun 2026. Masih sama? RM 900.00",
+		]);
+		expect(rowsOf(LOANS)).toEqual([
+			"Kad kredit Minimum: 5% daripada RM 3,000.00 · Penyata Ogos 2026 Penyata Ogos 2026. Penyata yang lebih baharu mungkin menunjukkan jumlah berbeza. RM 150.00",
+		]);
+		expect(englishIn(read(container))).toEqual([]);
+	});
+
+	it("Buang semua komitmen asks with the count, and clears the list", async () => {
+		savedLines([
+			{ kind: "rent", amount: 90_000 },
+			{ kind: "car", amount: 70_670 },
+		]);
+		const { container } = await visit();
+		const user = userEvent.setup();
+		await user.click(button("Buang semua komitmen"));
+		const question = screen.getByRole("group", {
+			name: "Buang kesemua 2 komitmen? Tindakan ini tidak boleh dibatalkan.",
+		});
+		const keep = within(question).getByRole("button", { name: "Simpan" });
+		await waitFor(() => expect(keep).toHaveFocus());
+		expect(englishIn(read(container))).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+		await user.click(within(question).getByRole("button", { name: "Buang" }));
+		expect(
+			JSON.parse(localStorage.getItem(commitmentsStorageKey) ?? "null"),
+		).toEqual({ lines: [] });
+		await waitFor(() => expect(button("Tambah komitmen")).toHaveFocus());
+	});
+
+	it("storage blocked: the note in Malay, with what changing the language does", async () => {
+		const blocked = () => {
+			throw new Error("blocked");
+		};
+		vi.stubGlobal("localStorage", {
+			getItem: blocked,
+			setItem: blocked,
+			removeItem: blocked,
+			clear: () => {},
+		});
+		try {
+			const { container } = await visit();
+			const page = read(container);
+			expect(page).toContain(
+				"Pelayar ini tidak menyimpan butiran, jadi komitmen anda kekal selagi tab ini dibuka sahaja. Jika anda menukar bahasa, halaman ini dimuatkan semula dan komitmen anda akan hilang.",
+			);
+			expect(englishIn(page)).toEqual([]);
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 });

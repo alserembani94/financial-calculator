@@ -226,4 +226,42 @@ describe("Salary screen in Malay (#110)", () => {
 			screen.queryAllByRole("button", { name: "Dismiss", hidden: true }),
 		).toEqual([]);
 	});
+
+	it("Kosongkan butiran yang disimpan asks first, in Malay, naming what goes and what stays (#223)", async () => {
+		saved();
+		localStorage.setItem(
+			"petawang-commitments",
+			JSON.stringify({ lines: [{ id: 1, kind: "rent", amount: 80000 }] }),
+		);
+		localStorage.setItem("petawang-theme", "dark");
+		const user = userEvent.setup();
+		const { container } = renderInLang("ms", <SalaryScreen />);
+		await user.click(
+			screen.getByRole("button", { name: "Kosongkan butiran yang disimpan" }),
+		);
+		const question = screen.getByRole("group", {
+			name: "Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan dan komitmen. Tetapan bahasa dan paparan kekal.",
+		});
+		const keep = within(question).getByRole("button", { name: "Simpan" });
+		await waitFor(() => expect(keep).toHaveFocus());
+		expect(await axe(container)).toHaveNoViolations();
+		await user.click(keep);
+		expect(localStorage.getItem(salaryStorageKey)).not.toBeNull();
+		await user.click(
+			screen.getByRole("button", { name: "Kosongkan butiran yang disimpan" }),
+		);
+		await user.click(
+			within(
+				screen.getByRole("group", { name: /^Ini mengosongkan/ }),
+			).getByRole("button", { name: "Kosongkan butiran yang disimpan" }),
+		);
+		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
+		expect(localStorage.getItem("petawang-commitments")).toBeNull();
+		expect(localStorage.getItem("petawang-theme")).toBe("dark");
+		await waitFor(() =>
+			expect(document.activeElement?.textContent).toMatch(
+				/Dikosongkan daripada peranti ini/,
+			),
+		);
+	});
 });

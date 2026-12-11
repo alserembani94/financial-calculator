@@ -298,8 +298,8 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 									}
 								: null
 						}
-						// With storage blocked, a return visit is this tab's copy: nothing was saved.
-						returnVisit={s.returnVisit && !s.touched && !s.blocked}
+						// With storage blocked or full, a return visit is this tab's copy: it isn't what's kept.
+						returnVisit={s.returnVisit && !s.touched && !s.notKept}
 						fromLink={s.unsaved !== null}
 						ageNote={
 							ageNoteOpen && s.staleSince
@@ -314,7 +314,8 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 								: null
 						}
 						privacy={{
-							blocked: s.blocked,
+							// This tab's copy is in use, blocked or full (CR218-2).
+							blocked: s.notKept,
 							// Not while unsaved details show: they'd stay after "Cleared from this device".
 							canClear: s.hasSaved && !s.blocked && s.unsaved === null,
 							onClear: () => {

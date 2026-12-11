@@ -3,7 +3,6 @@ import { useEffect, useId, useState } from "react";
 import { type Details, isComplete, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
 import {
-	Button,
 	Card,
 	Disclosure,
 	InlineAlert,
@@ -40,10 +39,12 @@ import {
 	type ScenarioName,
 	type Side,
 } from "#/projection";
+import { ClearSavedDetails } from "#/salary/shared/ClearSavedDetails";
 import { SHARED_SALARY_WORDS } from "#/salary/shared/words";
 import { type Shown, shownDetails } from "#/salary/shown";
 import {
 	clear,
+	heldInTab,
 	isStale,
 	SAVINGS_NOW_MAX,
 	type SavingsNow,
@@ -191,6 +192,14 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	const details = restored?.details ?? null;
 	const { saved, unsaved } = shown;
 	const blocked = saved.kind === "blocked";
+	// Whether the last save of the savings this visit was refused (storage full), so this tab's copy
+	// is what shows; null before one. Until then, it's as the record was read (CR218-2).
+	const [held, setHeld] = useState<boolean | null>(null);
+	const notKept = blocked || (held ?? saved.kind === "full");
+	const keepSaved: KeepSavings = (parts) => {
+		saveMapParts(parts);
+		setHeld(heldInTab());
+	};
 	// Saved Details exist, whole or not: a link's details would replace them.
 	const hasSaved = saved.kind !== "empty" && saved.saved !== null;
 	const [cleared, setCleared] = useState(false);
@@ -204,7 +213,10 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	// Clear is offered while there's a saved record, or this tab's copy of one (storage full), and
 	// it's what's showing. Never with storage blocked: there's nothing saved to clear, as on Salary.
 	// Not while unsaved details show: they would stay on the page after "Cleared from this device".
-	const canClear = saved.kind === "saved" && unsaved === null && !cleared;
+	const canClear =
+		(saved.kind === "saved" || saved.kind === "full") &&
+		unsaved === null &&
+		!cleared;
 
 	// Focus goes to "Cleared from this device" once it's on the page, as on Salary.
 	useEffect(() => {
@@ -267,25 +279,24 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						savedType={restored?.savingsType ?? "conventional"}
 						rulesYear={restored?.rulesYear}
 						year={year}
-						keep={unsaved ? keepInUnsaved : saveMapParts}
+						keep={unsaved ? keepInUnsaved : keepSaved}
 						keepAtOnce={unsaved !== null}
 					/>
 				)}
 				<div className="flex flex-col items-start gap-1 border-t border-line-neutral pt-(--gap-stack)">
 					<p className="text-small text-content-secondary">
-						{blocked ? PRIVACY.blocked : PRIVACY.saved}
+						{notKept ? PRIVACY.blocked : PRIVACY.saved}
 					</p>
 					{canClear ? (
-						<Button
-							variant="tertiary"
-							onPress={() => {
+						<ClearSavedDetails
+							onClear={() => {
 								clear();
+								setHeld(null);
+								setShown(shownDetails());
 								setRestored(null);
 								setCleared(true);
 							}}
-						>
-							{DEVICE.clear}
-						</Button>
+						/>
 					) : null}
 				</div>
 			</main>
