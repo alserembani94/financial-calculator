@@ -17,13 +17,16 @@ import {
 import { getRouter } from "#/router";
 import {
 	GUIDE_SOURCES,
+	guideHeadline,
 	LICENSE,
 	malayTwins,
 	PAGES,
 	type PageEntry,
 } from "#/seo/pages";
+import { ogTitle } from "#/seo/titles";
 import { formatDate } from "#/site/language";
 import * as siteEn from "#/site/wording";
+import * as siteMs from "#/site/wording.ms";
 import { NAMED_BUREAUS_AND_LENDERS } from "./test/names";
 import * as en from "./wording";
 import * as ms from "./wording.ms";
@@ -115,6 +118,21 @@ describe("the copy (#224, copy §14 and §7.1)", () => {
 		expect(row("Sources")[i]).toContain(
 			formatDate(CCRIS_PARTICIPANTS.dated, lang),
 		);
+	});
+
+	it.each([
+		["en", en, siteEn],
+		["ms", ms, siteMs],
+	] as const)("names the page alike everywhere, in %s (CR224-5)", (lang, words, site) => {
+		// The h1, the header's and drawer's link, the Article's headline and the share card.
+		expect(
+			new Set([
+				words.CCRIS.title,
+				site.NAV.ccris,
+				guideHeadline("ccris", lang),
+				ogTitle("ccris", lang),
+			]),
+		).toEqual(new Set([words.CCRIS.title]));
 	});
 
 	it("gives the page's description as the copy's, in both languages", () => {
