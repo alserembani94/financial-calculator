@@ -885,10 +885,14 @@ describe("Your map from a link with commitments (#229)", () => {
 		["/map#age=30&loan=car:500", "with no salary", "The year isn't saved."],
 	])("%s, a link %s and no saved salary: no DSR or NDI, so the band links to Commitments (PM229-1)", async (path, _, line) => {
 		const { container } = await visit(path);
-		expect(text(band())).toContain(`${line} See them on Commitments.`);
+		expect(text(band())).toContain(
+			`${line} See this link's commitments on Commitments.`,
+		);
 		expect(
 			screen
-				.getByRole("link", { name: "See them on Commitments." })
+				.getByRole("link", {
+					name: "See this link's commitments on Commitments.",
+				})
 				.getAttribute("href"),
 		).toBe("/commitments");
 		expect(dsr()).toBeUndefined();

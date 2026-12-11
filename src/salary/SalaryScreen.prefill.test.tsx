@@ -784,11 +784,13 @@ describe("Salary from a link with commitments (#229)", () => {
 	it("a link of commitments only with no saved salary: no card, so the band links to Commitments (PM229-1)", async () => {
 		const { container } = await visit("/salary#loan=car:500");
 		expect(text(band())).toBe(
-			`${TITLE} ${LINE_COMMITMENTS} See them on Commitments. Save as my details Discard`,
+			`${TITLE} ${LINE_COMMITMENTS} See this link's commitments on Commitments. Save as my details Discard`,
 		);
 		expect(
 			screen
-				.getByRole("link", { name: "See them on Commitments." })
+				.getByRole("link", {
+					name: "See this link's commitments on Commitments.",
+				})
 				.getAttribute("href"),
 		).toBe("/commitments");
 		expect(figure("left-after")).toBeUndefined();
