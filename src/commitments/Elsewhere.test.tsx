@@ -1,0 +1,218 @@
+// The same figures on every page (#228, "Figures and signals identical to Commitments"): with one
+// storage, Commitments, Salary's card and Your map's DSR and NDI cards are rendered through the
+// router, in both languages, and every amount in sen, every share in basis points and every signal
+// they show is compared. The cases reach each input Commitments counts with: Salary's zakat, an
+// ended line (the month), a card's minimum, a yearly payment, and commitments over take-home.
+
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getRouter } from "#/router";
+import { clear, salaryStorageKey } from "#/salary/storage";
+import type { Line } from "./index";
+import { clearCommitments, commitmentsStorageKey } from "./storage";
+
+vi.mock("#/devtools", () => ({ default: () => null }));
+
+beforeEach(() => {
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+});
+afterEach(() => {
+	vi.useRealTimers();
+	clear();
+	clearCommitments();
+	localStorage.clear();
+	sessionStorage.clear();
+});
+
+async function visit(path: string) {
+	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
+	await act(() => router.load());
+	const view = render(<RouterProvider router={router} />);
+	await screen.findByRole("heading", { level: 1 });
+	return view;
+}
+
+function save(salary: Record<string, unknown>, lines: Partial<Line>[]) {
+	localStorage.setItem(
+		salaryStorageKey,
+		JSON.stringify({
+			salary: 500_000,
+			age: 30,
+			status: "single",
+			children: 0,
+			skbbk: true,
+			zakat: false,
+			wifeDeduction: false,
+			savedOn: "2026-12-01",
+			...salary,
+		}),
+	);
+	localStorage.setItem(
+		commitmentsStorageKey,
+		JSON.stringify({
+			lines: lines.map((line, i) => ({
+				id: i + 1,
+				kind: "car",
+				amount: 115_483,
+				name: "",
+				enteredIn: "2026-12",
+				...line,
+			})),
+		}),
+	);
+}
+
+/** Every figure on the page, by its key: its sen, or its basis points. */
+const figures = (root: Element) =>
+	Object.fromEntries(
+		[...root.querySelectorAll("[data-figure]")].map((el) => [
+			el.getAttribute("data-figure"),
+			Number(
+				el.getAttribute("data-sen") ?? el.getAttribute("data-basis-points"),
+			),
+		]),
+	);
+/** A measure card's whole text: its figure, its signal, its lines and its sources. */
+const card = (root: Element, measure: string) => {
+	const text = root.querySelector(`[data-measure="${measure}"]`)?.textContent;
+	return text === undefined ? null : text.replace(/\s+/g, " ");
+};
+
+/** What Commitments shows, then Salary's card and Your map, each from the same storage. */
+async function pages(lang: "en" | "ms") {
+	const at = (path: string) => (lang === "ms" ? `/ms${path}` : path);
+	const commitments = (await visit(at("/commitments"))).container;
+	const shown = {
+		figures: figures(commitments),
+		dsr: card(commitments, "dsr"),
+		ndi: card(commitments, "ndi"),
+	};
+	cleanup();
+	const salary = (await visit(at("/salary"))).container;
+	const title = lang === "ms" ? "Komitmen anda" : "Your commitments";
+	const salaryCard = screen.getByRole("heading", { name: title, level: 2 })
+		.parentElement as HTMLElement;
+	const onSalary = figures(salaryCard);
+	expect(salary.querySelectorAll("[data-measure]")).toHaveLength(0);
+	cleanup();
+	const map = (await visit(at("/map"))).container;
+	const onMap = {
+		figures: figures(map),
+		dsr: card(map, "dsr"),
+		ndi: card(map, "ndi"),
+		none: (map.textContent ?? "").includes(
+			lang === "ms"
+				? "Masukkan pinjaman dan kredit anda untuk melihat DSR dan NDI."
+				: "Add your loans and credit to see your DSR and NDI.",
+		),
+	};
+	cleanup();
+	return { shown, onSalary, onMap };
+}
+
+const CASES: Record<
+	string,
+	{ salary: Record<string, unknown>; lines: Partial<Line>[] }
+> = {
+	"under take-home, with Salary's zakat, an ended loan, a card and yearly insurance":
+		{
+			salary: { zakat: true },
+			lines: [
+				{ kind: "car", amount: 115_483, monthsLeft: 24 },
+				// Its last month was November: listed, not counted.
+				{
+					kind: "personal",
+					amount: 50_000,
+					monthsLeft: 2,
+					enteredIn: "2026-10",
+				},
+				{ kind: "card", amount: 300_000, statement: "2026-12" },
+				{ kind: "insurance", amount: 120_000, often: "yearly" },
+				{ kind: "rent", amount: 100_000 },
+			],
+		},
+	"over take-home, above BNM's 60% and NDI under RM 1,000": {
+		salary: { salary: 300_000 },
+		lines: [
+			{ kind: "house", amount: 180_000 },
+			{ kind: "rent", amount: 120_000 },
+		],
+	},
+	"payments only: no DSR or NDI": {
+		salary: {},
+		lines: [{ kind: "rent", amount: 100_000 }],
+	},
+};
+
+describe.each(["en", "ms"] as const)("in %s", (lang) => {
+	it.each(
+		Object.entries(CASES),
+	)("%s: the same figures and signals on Commitments, Salary and Your map", async (_, {
+		salary,
+		lines,
+	}) => {
+		save(salary, lines);
+		const { shown, onSalary, onMap } = await pages(lang);
+
+		// Salary's card: each group's total and what's left, or by how much it's over, as Commitments'.
+		expect(onSalary["loans-total"]).toBe(shown.figures["loans-total"]);
+		expect(onSalary["payments-total"]).toBe(shown.figures["payments-total"]);
+		if (shown.figures.over !== undefined) {
+			expect(onSalary.over).toBe(shown.figures.over);
+			expect(onSalary["left-after"]).toBeUndefined();
+		} else {
+			expect(onSalary["left-after"]).toBe(shown.figures["left-after"]);
+			expect(onSalary.over).toBeUndefined();
+		}
+		// Your map: DSR's basis points, NDI's sen, and each card whole, signal and sources included.
+		expect(onMap.figures.dsr).toBe(shown.figures.dsr);
+		expect(onMap.figures.ndi).toBe(shown.figures.ndi);
+		if (shown.figures.dsr === undefined) {
+			// No loans and credit: Commitments' DSR card asks for one, and Your map shows no card at all,
+			// but its own line (copy §12).
+			expect(onMap.dsr).toBeNull();
+			expect(onMap.ndi).toBeNull();
+			expect(onMap.none).toBe(true);
+		} else {
+			expect(onMap.dsr).toBe(shown.dsr);
+			expect(onMap.ndi).toBe(shown.ndi);
+			expect(onMap.none).toBe(false);
+		}
+	});
+});
+
+describe("the figures compared", () => {
+	it("are the worked ones, so the comparison isn't of two empty pages", async () => {
+		const [name, { salary, lines }] = Object.entries(CASES)[0];
+		save(salary, lines);
+		const { shown, onSalary, onMap } = await pages("en");
+		// RM 5,000, single, age 30: take-home RM 4,268.20, Salary's zakat RM 86.25. Loans: the car
+		// and the card's 5% of RM 3,000; the ended personal loan isn't counted.
+		expect(onSalary, name).toEqual({
+			"loans-total": 130_483,
+			"payments-total": 100_000 + 10_000 + 8_625,
+			"left-after": 426_820 - 130_483 - 118_625,
+		});
+		expect(onMap.figures).toMatchObject({ dsr: 3057, ndi: 296_337 });
+		expect(shown.dsr).toContain("Below BNM's 60% high-DSR line");
+		expect(shown.ndi).toContain("Outside the group BNM's analysis flags");
+
+		cleanup();
+		save(Object.values(CASES)[1].salary, Object.values(CASES)[1].lines);
+		const over = await pages("en");
+		expect(over.onSalary.over).toBeGreaterThan(0);
+		expect(over.onMap.dsr).toContain("Above BNM's 60% high-DSR line");
+		expect(over.onMap.ndi).toContain(
+			"Under RM 1,000 with a DSR above 60%, the pair BNM's analysis flags",
+		);
+
+		cleanup();
+		save(Object.values(CASES)[2].salary, Object.values(CASES)[2].lines);
+		const payments = await pages("en");
+		expect(payments.onMap.dsr).toBeNull();
+		expect(payments.onMap.ndi).toBeNull();
+		expect(payments.onMap.figures.dsr).toBeUndefined();
+	});
+});

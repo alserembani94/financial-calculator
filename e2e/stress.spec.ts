@@ -710,7 +710,12 @@ for (const [width, textSize] of [
 				await page.locator('[data-chart="projection"]').waitFor();
 			} else
 				await page
-					.getByText(c.age >= 60 ? /^No projection from 60/ : /^Add your/)
+					// "Add your Akaun Persaraan": not #228's line under it, "Add your loans and credit".
+					.getByText(
+						c.age >= 60
+							? /^No projection from 60/
+							: /^Add your Akaun Persaraan/,
+					)
 					.waitFor();
 			await page.evaluate(() => document.fonts.ready);
 			const m = await page.evaluate(measureMap);

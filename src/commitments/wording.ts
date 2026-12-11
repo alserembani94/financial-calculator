@@ -4,8 +4,9 @@
 // countdown, ended lines, reminders and Remove all (§6) and the blocked note's draft (§11). The module returns figures and codes only (src/commitments/index.ts); this file turns
 // them into the lines people read. Every string is whole, for translation, and checked against
 // docs/brand.md. Later tickets add their sections here (interest #222, keeping it current #223,
-// CCRIS #226, learn more #227).
+// CCRIS #226, learn more #227, Salary and Your map #228, copy §12).
 
+import type { ReactNode } from "react";
 import { formatBasisPoints, formatRinggit } from "#/design-system";
 import { formatDate, formatMonth } from "#/site/language";
 import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";
@@ -554,3 +555,52 @@ export const LEARN_MORE = {
 	/** Under the links, with `LEARN_MORE.checkedOn`. */
 	checked: (iso: string) => `Links checked ${formatDate(iso, "en")}.`,
 };
+
+/**
+ * Salary's card (copy §12, #228), near "What this adds up to by 60": with saved commitments, where
+ * the take-home goes and what's left, with the way to Commitments; without, what Commitments adds.
+ * The sentences take their amounts in their places, so each figure can carry its data (#233). Typed,
+ * not generic, so every language's has the same type (`Words`, CR106-1).
+ */
+export const ON_SALARY = {
+	title: "Your commitments",
+	/** With commitments: loans and credit, other monthly payments and what's left, a month. */
+	figures: (
+		loans: ReactNode,
+		payments: ReactNode,
+		left: ReactNode,
+	): ReactNode[] => [
+		loans,
+		" a month goes to loans and credit and ",
+		payments,
+		" to other monthly payments, leaving ",
+		left,
+		".",
+	],
+	/**
+	 * The same, up to what's left: when the commitments are more than take-home, `HERO.over` follows
+	 * it in place of "leaving" a figure below zero. Not in the copy: draft, the copy's sentence cut
+	 * short (#228).
+	 */
+	totals: (loans: ReactNode, payments: ReactNode): ReactNode[] => [
+		loans,
+		" a month goes to loans and credit and ",
+		payments,
+		" to other monthly payments.",
+	],
+	link: "See your commitments",
+	/** With none saved. */
+	none: "Add your commitments to see what's left after them.",
+	/** With none saved: the way to Commitments. */
+	add: "Add your commitments",
+};
+
+/**
+ * Your map's DSR and NDI (copy §12, #228): the cards are `DSR` and `NDI`'s, with this link under
+ * them; with no loans and credit counted, a line in their place, and the way to Commitments as
+ * Salary's card has it (`ON_SALARY.add`).
+ */
+export const ON_MAP = {
+	link: "See your commitments",
+	none: "Add your loans and credit to see your DSR and NDI.",
+} as const;

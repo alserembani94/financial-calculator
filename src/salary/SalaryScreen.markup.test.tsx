@@ -183,3 +183,66 @@ describe.each(["/map", "/ms/map"])("Your map's fields at %s", (path) => {
 		noDuplicateIds(container);
 	});
 });
+
+describe.each([
+	["/salary", "/map"],
+	["/ms/salary", "/ms/map"],
+])("Commitments' figures on %s and %s (#228)", (salary, map) => {
+	it("carry their keys and whole-sen or basis-point values, as on Commitments", async () => {
+		localStorage.setItem(
+			"petawang-salary",
+			JSON.stringify({
+				salary: 500000,
+				age: 30,
+				status: "single",
+				children: 0,
+				skbbk: true,
+				zakat: false,
+				wifeDeduction: false,
+				savedOn: "2026-12-01",
+			}),
+		);
+		localStorage.setItem(
+			"petawang-commitments",
+			JSON.stringify({
+				lines: [
+					{
+						id: 1,
+						kind: "car",
+						amount: 115_483,
+						name: "",
+						enteredIn: "2026-12",
+					},
+					{
+						id: 2,
+						kind: "rent",
+						amount: 100_000,
+						name: "",
+						enteredIn: "2026-12",
+					},
+				],
+			}),
+		);
+		const onSalary = await visit(salary);
+		const figure = (key: string) =>
+			onSalary.container.querySelector(`[data-figure="${key}"]`);
+		expect(figure("loans-total")?.getAttribute("data-sen")).toBe("115483");
+		expect(figure("payments-total")?.getAttribute("data-sen")).toBe("100000");
+		expect(figure("left-after")?.getAttribute("data-sen")).toBe("211337");
+		for (const el of onSalary.container.querySelectorAll("[data-sen]"))
+			expect(el.textContent?.replace(/\s+/g, " ")).toContain(
+				formatRinggit(Number(el.getAttribute("data-sen"))).replace(/\s+/g, " "),
+			);
+		noDuplicateIds(onSalary.container);
+		onSalary.unmount();
+
+		const onMap = await visit(map);
+		const dsr = onMap.container.querySelector('[data-figure="dsr"]');
+		expect(dsr?.getAttribute("data-basis-points")).toBe("2706");
+		expect(dsr?.textContent).toContain("27.06%");
+		const ndi = onMap.container.querySelector('[data-figure="ndi"]');
+		expect(ndi?.getAttribute("data-sen")).toBe("311337");
+		expect(ndi?.textContent?.replace(/\s+/g, " ")).toContain("RM 3,113.37");
+		noDuplicateIds(onMap.container);
+	});
+});

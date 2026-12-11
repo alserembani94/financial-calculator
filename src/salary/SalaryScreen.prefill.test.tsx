@@ -628,3 +628,49 @@ describe("Divorced or widowed in a link (#208)", () => {
 		expect(breakdownText()).toContain("RM 6,582.87");
 	});
 });
+
+describe("Salary from a prefilled link: the commitments card (#228)", () => {
+	const card = () =>
+		screen.queryByRole("heading", { name: "Your commitments", level: 2 });
+	const left = () =>
+		card()
+			?.parentElement?.querySelector('[data-figure="left-after"]')
+			?.getAttribute("data-sen");
+	const lines = () =>
+		localStorage.setItem(
+			"petawang-commitments",
+			JSON.stringify({
+				lines: [
+					{
+						id: 1,
+						kind: "car",
+						amount: 115_483,
+						name: "",
+						enteredIn: "2026-12",
+					},
+				],
+			}),
+		);
+
+	it("isn't shown while a link's details show, whose take-home it isn't; Discard brings it back", async () => {
+		saved();
+		lines();
+		await visit("/salary#gross=8000&age=40");
+		expect(takeHome()).toBeInTheDocument();
+		expect(card()).toBeNull();
+		await userEvent.setup().click(button("Discard") as HTMLElement);
+		await waitFor(() => expect(card()).not.toBeNull());
+		// The saved RM 5,000's take-home, RM 4,268.20.
+		expect(left()).toBe(String(426_820 - 115_483));
+	});
+
+	it("after Save, works out from the details just saved", async () => {
+		saved();
+		lines();
+		await visit("/salary#gross=3000&age=30");
+		expect(card()).toBeNull();
+		await userEvent.setup().click(button("Replace my details") as HTMLElement);
+		// RM 3,000: take-home RM 2,627.20.
+		await waitFor(() => expect(left()).toBe(String(262_720 - 115_483)));
+	});
+});

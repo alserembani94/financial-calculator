@@ -1,6 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { LATEST_YEAR } from "#/breakdown";
+import { CommitmentsOnSalary } from "#/commitments/Elsewhere";
 import {
 	Button,
 	Card,
@@ -349,6 +350,13 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 							drawIn={firstAppearance}
 							calendarYear={new Date().getFullYear()}
 							age={s.shown.age}
+							// From the saved salary, as Commitments works it out (#228): not while a link's
+							// unsaved details show, whose take-home it isn't.
+							commitments={
+								s.unsaved === null ? (
+									<CommitmentsOnSalary takeHome={s.takeHome} />
+								) : null
+							}
 						/>
 					) : (
 						<>

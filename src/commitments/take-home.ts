@@ -11,6 +11,7 @@ import {
 	type Year,
 } from "#/breakdown";
 import { type Shown, shownDetails } from "#/salary/shown";
+import { type Commitments, commitments, type Line } from "./index";
 
 /** A take-home a month, and the year whose rules gave it: the rules line names the year. */
 export interface TakeHome {
@@ -54,3 +55,16 @@ export function savedTakeHome(shown: Shown = shownDetails()): TakeHome | null {
 		zakat: result.zakat?.monthly ?? null,
 	};
 }
+
+/**
+ * The lines against a take-home (#228, CR221-9): `commitments` with the take-home's amount and
+ * Salary's zakat from the same `TakeHome`, and the month the page counts in. Commitments, Salary's
+ * card and Your map's DSR and NDI all call this one, so no page can leave Salary's zakat or the
+ * month out and show other figures than the rest (PM223-7: without the month, ended lines count).
+ */
+export const commitmentsAgainst = (
+	lines: readonly Line[],
+	takeHome: TakeHome | null,
+	month: string,
+): Commitments =>
+	commitments(lines, takeHome?.amount ?? null, takeHome?.zakat ?? null, month);

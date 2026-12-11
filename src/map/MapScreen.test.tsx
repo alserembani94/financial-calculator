@@ -2128,3 +2128,169 @@ describe("Dividends for: conventional or Syariah savings (#90)", () => {
 		expect(choice("Syariah savings")).toBeChecked();
 	});
 });
+
+describe("Your map: DSR and NDI from Commitments (#228, copy §12)", () => {
+	const lines = (...each: Record<string, unknown>[]) =>
+		localStorage.setItem(
+			"petawang-commitments",
+			JSON.stringify({
+				lines: each.map((line, i) => ({
+					id: i + 1,
+					name: "",
+					enteredIn: "2026-12",
+					...line,
+				})),
+			}),
+		);
+	const dsr = () =>
+		screen.queryByRole("region", { name: "Debt service ratio (DSR)" });
+	const ndi = () =>
+		screen.queryByRole("region", { name: "Net disposable income (NDI)" });
+	const NONE = "Add your loans and credit to see your DSR and NDI.";
+	const follows = (a: Node, b: Node) =>
+		Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+	const SAVINGS = {
+		savingsNow: {
+			amount: 4_500_000,
+			band: "under-55",
+			enteredOn: "2026-12-01",
+		},
+	};
+
+	it("shows Commitments' DSR and NDI cards after the working, with the way to Commitments", async () => {
+		saved(SAVINGS);
+		lines({ kind: "car", amount: 115_483 }, { kind: "rent", amount: 100_000 });
+		const { container } = await visit("/map");
+		const dsrCard = dsr() as HTMLElement;
+		const ndiCard = ndi() as HTMLElement;
+		// RM 5,000, age 30: take-home RM 4,268.20; loans RM 1,154.83 (the rent isn't counted).
+		expect(
+			dsrCard
+				.querySelector('[data-figure="dsr"]')
+				?.getAttribute("data-basis-points"),
+		).toBe("2706");
+		expect(text(dsrCard)).toMatch(
+			/^Debt service ratio \(DSR\) 27\.06% 27\.06% of your take-home goes to loans and credit\. Below BNM's 60% high-DSR line /,
+		);
+		expect(
+			within(dsrCard).getByRole("heading", {
+				name: "Debt service ratio (DSR)",
+				level: 2,
+			}),
+		).toBeInTheDocument();
+		expect(
+			ndiCard.querySelector('[data-figure="ndi"]')?.getAttribute("data-sen"),
+		).toBe("311337");
+		expect(text(ndiCard)).toMatch(
+			/^Net disposable income \(NDI\) RM 3,113\.37 RM 3,113\.37 a month left after loans and credit\. Outside the group BNM's analysis flags /,
+		);
+		const link = screen.getByRole("link", { name: "See your commitments" });
+		expect(link).toHaveAttribute("href", "/commitments");
+		// After the measure and its working, before the privacy note; DSR, NDI, then the link.
+		const working = screen.getByRole("button", {
+			name: "How this is worked out",
+		});
+		expect(follows(measure() as HTMLElement, dsrCard)).toBe(true);
+		expect(follows(working, dsrCard)).toBe(true);
+		expect(follows(dsrCard, ndiCard)).toBe(true);
+		expect(follows(ndiCard, link)).toBe(true);
+		expect(follows(link, screen.getByText(SAVED_NOTE))).toBe(true);
+		// No "Left after commitments" figure on Your map (spec #205). NDI's working still names it,
+		// as on Commitments: the card is Commitments' own.
+		expect(container.querySelector('[data-figure="left-after"]')).toBeNull();
+		expect(document.body.textContent).not.toMatch(
+			/Left after commitments a month/,
+		);
+		expect(screen.queryByText(NONE)).toBeNull();
+		// With the working open: happy-dom doesn't hide a closed panel's links.
+		await openWorking();
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("above BNM's 60%: the concern sides, as on Commitments", async () => {
+		saved({ salary: 300_000 });
+		lines({ kind: "house", amount: 180_000 });
+		await visit("/map");
+		expect(text(dsr())).toContain("Above BNM's 60% high-DSR line");
+		expect(text(dsr())).toContain(
+			"BNM's stress tests found borrowers with a DSR above 60% up to 5.5 times more likely to default in a severe downturn.",
+		);
+		expect(text(ndi())).toContain(
+			"Under RM 1,000 with a DSR above 60%, the pair BNM's analysis flags",
+		);
+	});
+
+	it("with no loans and credit counted, no cards, but a line saying how to see them", async () => {
+		saved();
+		for (const each of [
+			[],
+			[{ kind: "rent", amount: 100_000 }],
+			// A loan whose last month was November isn't counted.
+			[{ kind: "car", amount: 115_483, monthsLeft: 2, enteredIn: "2026-10" }],
+		]) {
+			lines(...each);
+			const { container, unmount } = await visit("/map");
+			expect(dsr()).toBeNull();
+			expect(ndi()).toBeNull();
+			expect(container.querySelector("[data-figure='dsr']")).toBeNull();
+			const line = screen.getByText(NONE);
+			expect(
+				within(line.parentElement as HTMLElement).getByRole("link", {
+					name: "Add your commitments",
+				}),
+			).toHaveAttribute("href", "/commitments");
+			expect(
+				screen.queryByRole("link", { name: "See your commitments" }),
+			).toBeNull();
+			unmount();
+		}
+	});
+
+	it("at 60 and over too: DSR and NDI don't depend on age", async () => {
+		saved({ age: 62 });
+		lines({ kind: "car", amount: 115_483 });
+		await visit("/map");
+		expect(text(measure())).toMatch(/60/);
+		expect(
+			screen.queryByRole("button", { name: "How this is worked out" }),
+		).toBeNull();
+		expect(dsr()).not.toBeNull();
+		expect(ndi()).not.toBeNull();
+	});
+
+	it("nothing without a saved salary, and nothing once Clear saved details has cleared it", async () => {
+		lines({ kind: "car", amount: 115_483 });
+		const first = await visit("/map");
+		expect(dsr()).toBeNull();
+		expect(screen.queryByText(NONE)).toBeNull();
+		first.unmount();
+
+		saved();
+		lines({ kind: "car", amount: 115_483 });
+		await visit("/map");
+		expect(dsr()).not.toBeNull();
+		await clearSaved(userEvent.setup());
+		await waitFor(() => expect(dsr()).toBeNull());
+		expect(ndi()).toBeNull();
+		expect(screen.queryByText(NONE)).toBeNull();
+	});
+
+	it("not while a link's unsaved details show; back after Discard", async () => {
+		saved();
+		lines({ kind: "car", amount: 115_483 });
+		await visit("/map#gross=8000&age=40&epf=45000");
+		expect(measure()).not.toBeNull();
+		expect(dsr()).toBeNull();
+		expect(screen.queryByText(NONE)).toBeNull();
+		await userEvent
+			.setup()
+			.click(screen.getByRole("button", { name: "Discard" }));
+		await waitFor(() => expect(dsr()).not.toBeNull());
+		expect(
+			dsr()
+				?.querySelector('[data-figure="dsr"]')
+				?.getAttribute("data-basis-points"),
+		).toBe("2706");
+	});
+});

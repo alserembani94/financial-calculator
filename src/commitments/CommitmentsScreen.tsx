@@ -49,7 +49,6 @@ import {
 	type Contract,
 	type Counted,
 	ccrisKinds,
-	commitments,
 	countdown,
 	DETAIL_KINDS,
 	flatRateProblem,
@@ -93,7 +92,7 @@ import {
 	saveCommitments,
 	thisMonth,
 } from "./storage";
-import { savedTakeHome, type TakeHome } from "./take-home";
+import { commitmentsAgainst, savedTakeHome, type TakeHome } from "./take-home";
 import { COMMITMENTS_WORDS } from "./words";
 
 /** What the sheet shows: nothing, the picker (back from `from`'s form), or a kind's form. */
@@ -257,12 +256,7 @@ export function CommitmentsScreen() {
 		keep([]);
 		setFocusTo(ADD_ID);
 	};
-	const result = commitments(
-		lines,
-		takeHome?.amount ?? null,
-		takeHome?.zakat ?? null,
-		month,
-	);
+	const result = commitmentsAgainst(lines, takeHome, month);
 	const full = lines.length >= LINES_MAX;
 	const listed = lines.length > 0 || result.zakat !== null;
 	const kinds = ccrisKinds([...result.groups.loans, ...result.groups.payments]);

@@ -301,6 +301,9 @@ Build note (#227): the OFS became the Financial Markets Ombudsman Service (FMOS)
 | Your map cards | (the DSR and NDI cards from sections 8 and 9, with the link below) | |
 | Your map link | See your commitments | Lihat komitmen anda |
 | Your map, none | Add your loans and credit to see your DSR and NDI. | Masukkan pinjaman dan kredit anda untuk melihat DSR dan NDI. |
+| Salary card, commitments above take-home (draft, #228) | {a} a month goes to loans and credit and {b} to other monthly payments. Your commitments are {over} a month more than your take-home. | {a} sebulan digunakan untuk pinjaman dan kredit dan {b} untuk bayaran bulanan lain. Komitmen anda {over} sebulan lebih daripada gaji bersih. |
+
+Build note (#228): the Salary card's "leaving {c}" would read "leaving -RM 372.80" above take-home, so there the sentence stops after other monthly payments and §3's approved "Commitments above take-home" line follows (the first sentence is the draft). The Salary card's link is "See your commitments" with commitments and "Add your commitments" (the "Salary card button") without; Your map's no-loans line has the same "Add your commitments" link under it. Both work out from the saved salary, as Commitments does, and aren't shown while a link's unsaved details show. NDI's "How it's worked out" still ends "That's what "Left after commitments" does." on Your map, where that figure isn't shown.
 
 ## 13. Prefilled links
 

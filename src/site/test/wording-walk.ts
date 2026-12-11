@@ -91,6 +91,8 @@ const STATUSES = Object.keys(salaryEn.STATUS_LABEL) as Array<
 >;
 const SOURCE_IDS: SourceId[] = ["epf", "perkeso", "lhdn", "ppz"];
 const link = (text: string) => createElement("a", { href: "/x" }, text);
+/** An amount as a sentence's own element, with its figure's data (#228). */
+const amount = (text: string) => createElement("span", null, text);
 /** Every year /rules.json offers, by year: each education sentence for each year's rules. */
 const RULE_YEARS = Object.entries(rulesFile().years);
 const byYear = (
@@ -308,6 +310,17 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"commitments.CCRIS.card.line": {
 		unnamed: ["car", ""],
 		named: ["car", "Myvi"],
+	},
+	// #228: Salary's card, under and over take-home, its amounts elements, as the card gives them.
+	"commitments.ON_SALARY.figures": {
+		under: [
+			amount("RM 1,154.83"),
+			amount("RM 1,000.00"),
+			amount("RM 2,113.37"),
+		],
+	},
+	"commitments.ON_SALARY.totals": {
+		over: [amount("RM 1,154.83"), amount("RM 1,000.00")],
 	},
 	// #227: the day the links were checked.
 	"commitments.LEARN_MORE.checked": { day: ["2026-12-11"] },

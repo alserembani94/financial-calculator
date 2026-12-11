@@ -15,6 +15,7 @@ import {
 	type Sen,
 	type Year,
 } from "#/breakdown";
+import { savedTakeHome } from "#/commitments/take-home";
 import {
 	dropUnsaved,
 	editUnsaved,
@@ -128,6 +129,12 @@ export function useSalary() {
 	/** Whether the person has changed anything since the page loaded or they cleared. */
 	const [touched, setTouched] = useState(false);
 	const [hasSaved, setHasSaved] = useState(saved !== null);
+	/**
+	 * The take-home Commitments compares with, read from what's saved, this year's (#228, story 53):
+	 * read again after each save, so Salary's commitments card follows what's kept, never what's only
+	 * typed or what a link brought.
+	 */
+	const [takeHome, setTakeHome] = useState(() => savedTakeHome());
 	/** The breakdown shown on load came from saved Details: no motion, no announcement (§6). */
 	// Checked once: the breakdown shown on load, if the saved Details pass.
 	const [restored] = useState(() => restoredDetails(start));
@@ -203,6 +210,7 @@ export function useSalary() {
 		});
 		setHasSaved(true);
 		setNotKept(blocked || heldInTab());
+		setTakeHome(savedTakeHome());
 	}, [
 		keepUnsaved,
 		touched,
@@ -249,6 +257,7 @@ export function useSalary() {
 		setTouched(false);
 		setHasSaved(record !== null);
 		setNotKept(blocked || heldInTab());
+		setTakeHome(savedTakeHome());
 		setEpoch((n) => n + 1);
 		return whole !== null;
 	};
@@ -304,6 +313,8 @@ export function useSalary() {
 		blocked,
 		notKept,
 		hasSaved,
+		/** The saved salary's take-home this year, for the commitments card (#228); null with none. */
+		takeHome,
 		returnVisit,
 		touched,
 		/** The day the Details were saved, when that's more than 6 months ago (§6). */
@@ -340,6 +351,7 @@ export function useSalary() {
 			setShown(null);
 			setTouched(false);
 			setHasSaved(false);
+			setTakeHome(null);
 			setEpoch((n) => n + 1);
 		},
 	};

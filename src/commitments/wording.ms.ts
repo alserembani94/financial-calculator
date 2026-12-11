@@ -421,3 +421,30 @@ export const LEARN_MORE: Words<typeof en.LEARN_MORE> = {
 	lines: LEARN_MORE_LINES,
 	checked: (iso) => `Pautan disemak ${formatDate(iso, "ms")}.`,
 };
+
+export const ON_SALARY: Words<typeof en.ON_SALARY> = {
+	title: "Komitmen anda",
+	figures: (loans, payments, left) => [
+		loans,
+		" sebulan digunakan untuk pinjaman dan kredit dan ",
+		payments,
+		" untuk bayaran bulanan lain, dengan baki ",
+		left,
+		".",
+	],
+	// Draft (#228): the copy's sentence up to "dengan baki", for when HERO.over follows it.
+	totals: (loans, payments) => [
+		loans,
+		" sebulan digunakan untuk pinjaman dan kredit dan ",
+		payments,
+		" untuk bayaran bulanan lain.",
+	],
+	link: "Lihat komitmen anda",
+	none: "Masukkan komitmen anda untuk melihat baki selepas semuanya dibayar.",
+	add: "Masukkan komitmen",
+};
+
+export const ON_MAP: Words<typeof en.ON_MAP> = {
+	link: "Lihat komitmen anda",
+	none: "Masukkan pinjaman dan kredit anda untuk melihat DSR dan NDI.",
+};

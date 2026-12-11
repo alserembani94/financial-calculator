@@ -2,6 +2,8 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { type Details, isComplete, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
+import { CommitmentsOnMap } from "#/commitments/Elsewhere";
+import { savedTakeHome } from "#/commitments/take-home";
 import {
 	Card,
 	Disclosure,
@@ -222,6 +224,10 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	useEffect(() => {
 		if (cleared) document.getElementById(CLEARED_ID)?.focus();
 	}, [cleared]);
+	// DSR and NDI (#228): from the saved salary's take-home, as Commitments works them out; not while
+	// a link's unsaved details show, whose take-home it isn't. Read again with `shown`, after Save,
+	// Discard and Clear.
+	const takeHome = unsaved === null ? savedTakeHome(shown) : null;
 	// The calendar year picks Basic Savings at 60 and names the year of turning 60.
 	const year = new Date().getFullYear();
 	return (
@@ -283,6 +289,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						keepAtOnce={unsaved !== null}
 					/>
 				)}
+				{takeHome ? <CommitmentsOnMap takeHome={takeHome} /> : null}
 				<div className="flex flex-col items-start gap-1 border-t border-line-neutral pt-(--gap-stack)">
 					<p className="text-small text-content-secondary">
 						{notKept ? PRIVACY.blocked : PRIVACY.saved}
