@@ -1,7 +1,7 @@
 // Commitments in a real browser (#218, spec #205 "Testing Decisions", seam 6): add, edit and remove
 // a line through the sheet, reload and keep it, in English and Malay; the keyboard through the
 // sheet; axe in light and dark with the sheet open too; and no sideways scroll at 320px with 200%
-// text. The card, BNPL, insurance and other payment forms, and Salary's zakat (#221). With a saved
+// text. The card, BNPL, insurance and other payment forms, and Salary's zakat (#221). The interest choice and loan details (#222). With a saved
 // salary (#219): what's left after commitments, beside the lists from laptop
 // width, its legend and the totals stacking at 200% text, and the way to Salary without one. The header's one row with Commitments is site-header.spec.ts's.
 
@@ -1237,6 +1237,333 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 					await dialog.getByRole("button", { name: W.save }).click();
 					await expect(dialog.getByText(W.error)).toBeVisible();
 				}
+				await atRest(page);
+				expect(await axeViolations(page), `${theme} ${kind}`).toEqual([]);
+				await page.keyboard.press("Escape");
+				await expect(page.getByRole("dialog")).toHaveCount(0);
+			}
+			await context.close();
+		}
+	});
+
+// #222: how a car or personal loan's interest is charged, the flat rate's rate on the balance, and
+// "Add loan details (optional)".
+const FORMS_222 = {
+	en: {
+		path: "/commitments",
+		add: "Add a commitment",
+		save: "Save commitment",
+		car: "Car or motorbike loan",
+		otherLoan: "Other loan",
+		balance: "On the balance",
+		flat: "Flat rate",
+		difference: "What's the difference?",
+		rate: "Flat rate a year (optional)",
+		months: "Months in the agreement (optional)",
+		about: "That's about 5.57% a year on the balance.",
+		details: "Add loan details (optional)",
+		left: "Months left",
+		owed: "Amount still owed (optional)",
+		both: "You gave the monthly amount, so that's the one counted.",
+		islamic: "Islamic",
+		lender: /Who lends \(optional\)$/,
+		cooperative: "A cooperative",
+		error: "Please enter months left from 1 to 420",
+		loans: "Loans and credit",
+		rows: [
+			"Car or motorbike loan Flat rate 3.00% RM 720.24",
+			"Other loan RM 200.00",
+		],
+	},
+	ms: {
+		path: "/ms/commitments",
+		add: "Tambah komitmen",
+		save: "Simpan komitmen",
+		car: "Pinjaman kereta atau motosikal",
+		otherLoan: "Pinjaman lain",
+		balance: "Atas baki",
+		flat: "Kadar rata",
+		difference: "Apa bezanya?",
+		rate: "Kadar rata setahun (pilihan)",
+		months: "Tempoh perjanjian dalam bulan (pilihan)",
+		about: "Itu lebih kurang 5.57% setahun atas baki.",
+		details: "Tambah butiran pinjaman (pilihan)",
+		left: "Baki bulan",
+		owed: "Baki yang masih terhutang (pilihan)",
+		both: "Anda memasukkan jumlah bulanan, jadi jumlah itu yang dikira.",
+		islamic: "Islam",
+		lender: /Pemberi pinjaman \(pilihan\)$/,
+		cooperative: "Koperasi",
+		error: "Sila masukkan baki bulan dari 1 hingga 420",
+		loans: "Pinjaman dan kredit",
+		rows: [
+			"Pinjaman kereta atau motosikal Kadar rata 3.00% RM 720.24",
+			"Pinjaman lain RM 200.00",
+		],
+	},
+} as const;
+
+for (const lang of ["en", "ms"] as const) {
+	const W = FORMS_222[lang];
+	test(`${W.path}: a flat rate and its rate on the balance, loan details, and a reload keeps them (#222)`, async ({
+		page,
+	}) => {
+		const offsite = forbidOffsite(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(W.path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		const dialog = page.getByRole("dialog");
+		const open = async (kind: string) => {
+			await page.getByRole("button", { name: W.add }).click();
+			await dialog.getByRole("button", { name: kind, exact: true }).click();
+			await expect(dialog.locator("#commitment-amount")).toBeFocused();
+		};
+
+		// A car loan: On the balance until the person chooses; by keyboard, focus stays put.
+		await open(W.car);
+		await page.keyboard.type("720.24");
+		const balance = dialog.getByRole("radio", { name: W.balance });
+		await expect(balance).toBeChecked();
+		await balance.focus();
+		await page.keyboard.press("ArrowDown");
+		const flat = dialog.getByRole("radio", { name: W.flat });
+		await expect(flat).toBeChecked();
+		await expect(flat).toBeFocused();
+		await page.keyboard.press("Tab");
+		await expect(dialog.getByRole("textbox", { name: W.rate })).toBeFocused();
+		await page.keyboard.type("3");
+		await page.keyboard.press("Tab");
+		await expect(dialog.getByRole("textbox", { name: W.months })).toBeFocused();
+		await page.keyboard.type("84");
+		await expect(dialog.locator('[data-figure="on-balance"]')).toHaveText(
+			W.about,
+		);
+		// What's the difference? opens and closes by keyboard, keeping focus on itself.
+		await page.keyboard.press("Tab");
+		const difference = dialog.getByRole("button", { name: W.difference });
+		await expect(difference).toBeFocused();
+		await page.keyboard.press("Enter");
+		await expect(difference).toHaveAttribute("aria-expanded", "true");
+		await expect(difference).toBeFocused();
+		// Loan details: closed until opened.
+		const details = dialog.getByRole("button", { name: W.details });
+		await expect(details).toHaveAttribute("aria-expanded", "false");
+		await details.click();
+		await expect(details).toBeFocused();
+		await dialog.getByRole("textbox", { name: W.left }).fill("0");
+		await dialog.getByRole("textbox", { name: W.owed }).fill("28000");
+		await expect(dialog.getByText(W.both)).toBeVisible();
+		await pick(page, W.islamic, "radio");
+		// Closed again, Save opens them on the field to fix.
+		await details.click();
+		await expect(details).toHaveAttribute("aria-expanded", "false");
+		await dialog.getByRole("button", { name: W.save }).click();
+		const left = dialog.getByRole("textbox", { name: W.left });
+		await expect(left).toBeFocused();
+		await expect(dialog.getByText(W.error)).toBeVisible();
+		await left.fill("40");
+		await page.keyboard.press("Enter");
+		await expect(dialog).toHaveCount(0);
+		await expect(page.getByRole("button", { name: W.add })).toBeFocused();
+
+		// An other loan: who lends, by mouse; focus goes back to its button.
+		await open(W.otherLoan);
+		await page.keyboard.type("200");
+		await dialog.getByRole("button", { name: W.details }).click();
+		const who = dialog.getByRole("button", { name: W.lender });
+		await who.click();
+		await page.getByRole("option", { name: W.cooperative }).click();
+		await expect(page.getByRole("listbox")).toHaveCount(0);
+		await expect(who).toBeFocused();
+		await expect(who).toContainText(W.cooperative);
+		await dialog.getByRole("button", { name: W.save }).click();
+		await expect(dialog).toHaveCount(0);
+
+		expect(await rowsOf(page, W.loans)).toEqual(W.rows);
+		await page.reload();
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await expect.poll(() => rowsOf(page, W.loans)).toEqual(W.rows);
+		expect(
+			await page
+				.locator('main [data-figure="monthly"]')
+				.evaluateAll((els) => els.map((e) => e.getAttribute("data-sen"))),
+		).toEqual(["72024", "20000"]);
+		const lines = (await stored(page))?.lines as Record<string, unknown>[];
+		expect(lines.map(({ id: _, enteredIn: __, ...rest }) => rest)).toEqual([
+			{
+				kind: "car",
+				amount: 72_024,
+				name: "",
+				interest: "flat",
+				flatRate: 300,
+				agreementMonths: 84,
+				monthsLeft: 40,
+				owed: 2_800_000,
+				contract: "islamic",
+			},
+			{ kind: "otherLoan", amount: 20_000, name: "", lender: "cooperative" },
+		]);
+		// Editing the car loan: the choice and the details as saved, details open.
+		await page
+			.getByRole("button", {
+				name:
+					lang === "en"
+						? "Edit car or motorbike loan"
+						: "Edit pinjaman kereta atau motosikal",
+			})
+			.click();
+		await expect(dialog.getByRole("radio", { name: W.flat })).toBeChecked();
+		await expect(dialog.locator('[data-figure="on-balance"]')).toHaveText(
+			W.about,
+		);
+		await expect(
+			dialog.getByRole("button", { name: W.details }),
+		).toHaveAttribute("aria-expanded", "true");
+		await expect(dialog.getByRole("textbox", { name: W.left })).toHaveValue(
+			"40",
+		);
+		expect(offsite).toEqual([]);
+	});
+}
+
+/** Opens a kind's form with everything #222 adds open: Flat rate, the example and the details. */
+async function openAll222(
+	page: Page,
+	W: (typeof FORMS_222)["en" | "ms"],
+	kind: string,
+) {
+	await page.locator("#commitment-add").click();
+	const dialog = page.getByRole("dialog");
+	await dialog.getByRole("button", { name: kind, exact: true }).click();
+	await atRest(page);
+	if (kind === W.car) {
+		await pick(page, W.flat, "radio");
+		await dialog.getByRole("textbox", { name: W.rate }).fill("30");
+		await dialog.getByRole("textbox", { name: W.months }).fill("420");
+		await dialog.getByRole("textbox", { name: W.months }).press("Tab");
+		await dialog.getByRole("button", { name: W.difference }).click();
+	}
+	await dialog.getByRole("button", { name: W.details }).click();
+	await dialog.getByRole("textbox", { name: W.owed }).fill("999999.99");
+	await atRest(page);
+	return dialog;
+}
+
+for (const width of [314, 320, 375] as const)
+	test(`no sideways scroll at ${width}px with 200% text: the interest choice, its example and the loan details, with who lends open by mouse, in both languages (#222)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 700 });
+		await setTextSize(page, 200);
+		const wide: string[] = [];
+		for (const lang of ["en", "ms"] as const) {
+			const W = FORMS_222[lang];
+			await page.goto(W.path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			for (const kind of [W.car, W.otherLoan]) {
+				const dialog = await openAll222(page, W, kind);
+				const past = async (at: string) => {
+					const by = await sideways(page);
+					if (by > 0) wide.push(`${W.path} ${at} by ${by}px`);
+					const tags = await page.evaluate(() =>
+						[...document.querySelectorAll("[role=dialog] *, [role=listbox] *")]
+							.filter((el) => {
+								const box = el.getBoundingClientRect();
+								// Inside the dialog's own box, and not a visually hidden copy.
+								const dialog = document
+									.querySelector("[role=dialog]")
+									?.getBoundingClientRect();
+								let a: Element | null = el;
+								for (; a; a = a.parentElement)
+									if (getComputedStyle(a).clipPath === "inset(50%)")
+										return false;
+								return (
+									!el.closest("[data-react-aria-prevent-focus]") &&
+									box.width > 0 &&
+									(box.right > document.documentElement.clientWidth + 0.5 ||
+										(dialog !== undefined && box.right > dialog.right + 0.5))
+								);
+							})
+							.map(
+								(el) =>
+									`${el.tagName.toLowerCase()} "${(el.textContent ?? "").slice(0, 30)}"`,
+							),
+					);
+					for (const tag of tags)
+						wide.push(`${W.path} ${at}: ${tag} runs past`);
+					// And nothing is cut off inside a box that clips, such as an open disclosure's panel.
+					const clipped = await page.evaluate(() =>
+						[...document.querySelectorAll("[role=dialog] *")]
+							.filter((el) => {
+								const style = getComputedStyle(el);
+								return (
+									// A text box scrolls its own text: a long amount isn't cut off.
+									el.tagName !== "INPUT" &&
+									["clip", "hidden"].includes(style.overflowX) &&
+									style.clipPath !== "inset(50%)" &&
+									el.clientWidth > 0 &&
+									el.scrollWidth > el.clientWidth + 1
+								);
+							})
+							.map(
+								(el) =>
+									`${el.tagName.toLowerCase()} "${(el.textContent ?? "").slice(0, 40)}"`,
+							),
+					);
+					for (const text of clipped)
+						wide.push(`${W.path} ${at}: cut off in ${text}`);
+				};
+				await past(kind);
+				if (kind === W.otherLoan) {
+					const who = dialog.getByRole("button", { name: W.lender });
+					await who.scrollIntoViewIfNeeded();
+					const at = await who.boundingBox();
+					if (!at) throw new Error("no button");
+					const before = await who.textContent();
+					await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+					await page.getByRole("listbox").waitFor();
+					await atRest(page);
+					// Opened, not chosen.
+					await expect(who).toHaveText(before ?? "");
+					await past(`${kind} list`);
+					await page.getByRole("option").last().click();
+					await expect(page.getByRole("listbox")).toHaveCount(0);
+				}
+				await page.keyboard.press("Escape");
+				await expect(page.getByRole("dialog")).toHaveCount(0);
+			}
+		}
+		expect(wide).toEqual([]);
+	});
+
+for (const path of ["/commitments", "/ms/commitments"] as const)
+	test(`${path}: axe finds nothing in the interest choice and the loan details, in light and dark (#222)`, async ({
+		browser,
+	}) => {
+		const W = FORMS_222[path === "/commitments" ? "en" : "ms"];
+		for (const theme of ["light", "dark"] as const) {
+			const context = await browser.newContext({ bypassCSP: true });
+			const page = await context.newPage();
+			await page.setViewportSize({ width: 375, height: 740 });
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await seedLines(page, [
+				{ ...line(1, "car", 72_024), interest: "flat", flatRate: 300 },
+			]);
+			await page.goto(path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			await page.addScriptTag({ content: AXE });
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} lists`).toEqual([]);
+			for (const kind of [W.car, W.otherLoan]) {
+				const dialog = await openAll222(page, W, kind);
+				// With an error showing too.
+				await dialog.getByRole("textbox", { name: W.left }).fill("421");
+				await dialog.getByRole("button", { name: W.save }).click();
+				await expect(dialog.getByText(W.error)).toBeVisible();
 				await atRest(page);
 				expect(await axeViolations(page), `${theme} ${kind}`).toEqual([]);
 				await page.keyboard.press("Escape");
