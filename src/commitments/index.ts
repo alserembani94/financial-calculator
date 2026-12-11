@@ -432,8 +432,11 @@ export interface Countdown {
  *
  * What's left includes the month it was entered: 3 months left entered in December 2026 are
  * December, January and February, so the line ends in February 2027 and stops counting from March.
- * A BNPL plan paid every two weeks makes 26 payments a year: after `k` whole months it has made
- * `k × 26 ÷ 12` of them, rounded down, and it ends in the month its last one falls in.
+ * A BNPL plan paid every two weeks makes 26 payments a year, so `n` of them take `n × 6 ÷ 13`
+ * months, rounded up, and it ends in the month its last one falls in. What's left is counted from
+ * the months left, `r`: `r × 13 ÷ 6` payments, rounded down, and never more than entered. That
+ * many payments take exactly `r` months again, so saving the line, which dates it to this month
+ * with what's left, keeps its last month (#223, CR223-1).
  */
 export function countdown(
 	line: Pick<
@@ -454,11 +457,15 @@ export function countdown(
 	const months = fortnightly ? Math.ceil((count * 6) / 13) : count;
 	// Whole months since it was entered; never below 0, so a month ahead of today reads as today.
 	const since = Math.max(0, monthsBetween(line.enteredIn, month));
-	const made = fortnightly ? Math.floor((since * 13) / 6) : since;
+	const ended = since >= months;
 	return {
 		lastMonth: addMonths(line.enteredIn, months - 1),
-		left: Math.max(0, count - made),
-		ended: since >= months,
+		left: ended
+			? 0
+			: fortnightly
+				? Math.min(count, Math.floor(((months - since) * 13) / 6))
+				: count - since,
+		ended,
 	};
 }
 
@@ -536,7 +543,10 @@ export interface Counted {
 	monthly: Sen;
 	/** Its countdown (#223), or null for a line with no end, or with no month given. */
 	countdown: Countdown | null;
-	/** Past its last month: left out of every total, the hero's and DSR's and NDI's too. */
+	/**
+	 * Past its last month: left out of every total, the hero's and DSR's and NDI's too. The same as
+	 * `countdown?.ended`, kept here so a line with no countdown reads as counting without a check.
+	 */
 	ended: boolean;
 	/** Its reminder, or null for none, or with no month given. */
 	reminder: Reminder | null;

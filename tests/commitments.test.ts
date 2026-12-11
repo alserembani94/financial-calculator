@@ -924,6 +924,41 @@ describe("counting down and ending (#223)", () => {
 				}
 	});
 
+	it("keep a line's last month when it's saved again in any month, however often (CR223-1)", () => {
+		// Saving dates a line to the month with what `lineAsOf` shows left. Re-saved once in any
+		// month, or every month in turn, it must end in the same month as entered.
+		const lines = [
+			...(["monthly", "fortnightly"] as const).flatMap((often) =>
+				Array.from({ length: 60 }, (_, i) => bnpl(i + 1, "2026-12", often)),
+			),
+			...Array.from({ length: 420 }, (_, i) => loan(i + 1, "2026-12")),
+		];
+		// 4 years of months, more than 3, from the month entered.
+		const months = Array.from({ length: 48 }, (_, k) =>
+			addMonths("2026-12", k),
+		);
+		let checked = 0;
+		for (const saved of lines) {
+			const last = countdown(saved, "2026-12")?.lastMonth;
+			let chained = saved;
+			for (const month of months) {
+				const now = countdown(saved, month);
+				if (now?.ended) break;
+				// Saved once, now, from the line as entered.
+				const once = { ...lineAsOf(saved, month), enteredIn: month };
+				// Saved now after being saved every month before.
+				chained = { ...lineAsOf(chained, month), enteredIn: month };
+				if (countdown(once, month)?.lastMonth !== last)
+					throw new Error(`${JSON.stringify(saved)} saved in ${month}`);
+				if (countdown(chained, month)?.lastMonth !== last)
+					throw new Error(`${JSON.stringify(saved)} saved to ${month}`);
+				checked++;
+			}
+		}
+		// Every count of both plans and every loan was checked in at least its first month.
+		expect(checked).toBeGreaterThan(lines.length);
+	});
+
 	it("leave an ended line out of every total, and keep it in its list", () => {
 		const ended = loan(2, "2026-10");
 		const counting = { ...line("rent", 90_000), enteredIn: "2026-12" };
