@@ -1,12 +1,8 @@
 import type { ReactNode } from "react";
-import {
-	CCRIS_PARTICIPANTS,
-	CCRIS_REPORT,
-	type CommitmentsSource,
-	ECCRIS_FAQ,
-} from "#/commitments/sources";
+import type { CommitmentsSource } from "#/commitments/sources";
 import { Link, SourceNote, Wordmark } from "#/design-system";
-import { LICENSE, PAGES } from "#/seo/pages";
+import { GUIDE_SOURCES, LICENSE, PAGES } from "#/seo/pages";
+import { formatDate } from "#/site/language";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
@@ -36,16 +32,20 @@ function Section({
 	);
 }
 
-/** A source, linked in the page's language, opening in a new tab, with the day it was checked. */
+/**
+ * A source, titled and linked in the page's language, opening in a new tab, with the day it was
+ * checked. A source with its own date (BNM's participants list) gives it after its title.
+ */
 function Source({
 	source,
-	title,
 }: {
-	source: CommitmentsSource;
-	title: string;
+	source: CommitmentsSource & { dated?: string };
 }) {
 	const { CONTROLS } = useWords(SITE_WORDS);
 	const lang = useLang();
+	const title = source.dated
+		? `${source.title[lang]}, ${formatDate(source.dated, lang)}`
+		: source.title[lang];
 	return (
 		<SourceNote
 			publisher={source.publisher}
@@ -127,12 +127,9 @@ export function CcrisPage() {
 					</p>
 
 					<Section id="sources" title={GUIDE_TEXT.sources}>
-						<Source source={CCRIS_REPORT} title={CCRIS.sources.report} />
-						<Source source={ECCRIS_FAQ} title={CCRIS.sources.faq} />
-						<Source
-							source={CCRIS_PARTICIPANTS}
-							title={CCRIS.sources.participants}
-						/>
+						{GUIDE_SOURCES.ccris.map((source) => (
+							<Source key={source.href.en} source={source} />
+						))}
 					</Section>
 
 					<div className="flex flex-col gap-1">

@@ -5,11 +5,6 @@
 // translation (docs/brand.md). Never a lender or a credit bureau by name, never a word about the
 // state of anyone's own record (spec #205, out of scope).
 
-import {
-	CCRIS_PARTICIPANTS,
-	CCRIS_REPORT,
-	ECCRIS_FAQ,
-} from "#/commitments/sources";
 import { formatDate } from "#/site/language";
 
 /** What every guide page shares: its sources' heading, licence line and updated line. */
@@ -59,10 +54,4 @@ export const CCRIS = {
 		text: "Only the lender that reported it can correct it. Contact its complaints unit. Changes show in CCRIS on the 10th of the next month.",
 	},
 	toCommitments: "See which of your loans are the kind that show in CCRIS",
-	/** The sources' titles, each after its publisher in a source note, linked, with its checked date. */
-	sources: {
-		report: CCRIS_REPORT.title.en,
-		faq: ECCRIS_FAQ.title.en,
-		participants: `${CCRIS_PARTICIPANTS.title.en}, ${formatDate(CCRIS_PARTICIPANTS.dated, "en")}`,
-	},
 } as const;

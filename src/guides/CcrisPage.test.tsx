@@ -15,7 +15,14 @@ import {
 	ECCRIS_FAQ,
 } from "#/commitments/sources";
 import { getRouter } from "#/router";
-import { LICENSE, malayTwins, PAGES, type PageEntry } from "#/seo/pages";
+import {
+	GUIDE_SOURCES,
+	LICENSE,
+	malayTwins,
+	PAGES,
+	type PageEntry,
+} from "#/seo/pages";
+import { formatDate } from "#/site/language";
 import * as siteEn from "#/site/wording";
 import { NAMED_BUREAUS_AND_LENDERS } from "./test/names";
 import * as en from "./wording";
@@ -102,8 +109,12 @@ describe("the copy (#224, copy §14 and §7.1)", () => {
 		expect(C.toCommitments).toBe(row("Link to Commitments")[i]);
 		expect(G.licence.join("")).toBe(row("Licence line (draft #224)")[i]);
 		// Each source's title, and the participants list's date, as the copy gives them.
-		for (const title of Object.values(C.sources))
-			expect(row("Sources")[i]).toContain(title);
+		const lang = i === 0 ? "en" : "ms";
+		for (const source of GUIDE_SOURCES.ccris)
+			expect(row("Sources")[i]).toContain(source.title[lang]);
+		expect(row("Sources")[i]).toContain(
+			formatDate(CCRIS_PARTICIPANTS.dated, lang),
+		);
 	});
 
 	it("gives the page's description as the copy's, in both languages", () => {
@@ -121,8 +132,14 @@ describe("the copy (#224, copy §14 and §7.1)", () => {
 				: value !== null && typeof value === "object"
 					? Object.values(value).flatMap(all)
 					: [];
-		for (const words of [en, ms]) {
-			const strings = all(words.CCRIS);
+		for (const [lang, words] of [
+			["en", en],
+			["ms", ms],
+		] as const) {
+			const strings = [
+				...all(words.CCRIS),
+				...GUIDE_SOURCES.ccris.map((s) => s.title[lang]),
+			];
 			expect(strings.length).toBeGreaterThan(15);
 			expect(strings.filter((s) => NAMED_BUREAUS_AND_LENDERS.test(s))).toEqual(
 				[],

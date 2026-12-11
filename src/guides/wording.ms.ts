@@ -3,11 +3,6 @@
 // Malay voice) and listed in the copy file as drafts for Atif's review. Each export is typed as its
 // English one with every string widened (`Words`), so a missing string fails `tsc`.
 
-import {
-	CCRIS_PARTICIPANTS,
-	CCRIS_REPORT,
-	ECCRIS_FAQ,
-} from "#/commitments/sources";
 import { formatDate, type Words } from "#/site/language";
 import type * as en from "./wording";
 
@@ -49,9 +44,4 @@ export const CCRIS: Words<typeof en.CCRIS> = {
 		text: "Hanya pemberi pinjaman yang melaporkannya boleh membetulkannya. Hubungi unit aduannya. Perubahan dipaparkan dalam CCRIS pada 10 haribulan berikutnya.",
 	},
 	toCommitments: "Lihat pinjaman anda yang jenisnya tersenarai dalam CCRIS",
-	sources: {
-		report: CCRIS_REPORT.title.ms,
-		faq: ECCRIS_FAQ.title.ms,
-		participants: `${CCRIS_PARTICIPANTS.title.ms}, ${formatDate(CCRIS_PARTICIPANTS.dated, "ms")}`,
-	},
 };

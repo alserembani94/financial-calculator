@@ -654,8 +654,11 @@ const GUIDE_UPDATED: Record<LoanGuideId, string> = { ccris: "2026-12-11" };
 /** The day each guide was first published. */
 const GUIDE_PUBLISHED: Record<LoanGuideId, string> = { ccris: "2026-12-11" };
 
-/** Each guide's sources, in the order the page lists them. */
-const GUIDE_SOURCES: Record<
+/**
+ * Each guide's sources, in the order the page lists them: the one list behind both the page's
+ * source notes and its `Article`'s citations. A source with its own date shows it after its title.
+ */
+export const GUIDE_SOURCES: Record<
 	LoanGuideId,
 	readonly (CommitmentsSource & { dated?: string })[]
 > = {
