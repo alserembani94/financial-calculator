@@ -436,6 +436,8 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 		await page.locator("#commitment-add").click();
 		const dialog = page.getByRole("dialog");
 		await dialog.locator('[data-kind="house"]').click();
+		// Typed once the form has taken focus; on CI's slower runner keys sent earlier are lost.
+		await expect(dialog.locator("#commitment-amount")).toBeFocused();
 		await page.keyboard.type("1000");
 		await page.keyboard.press("Enter");
 		await expect(dialog).toHaveCount(0);
