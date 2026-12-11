@@ -708,6 +708,9 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 		await setTextSize(page, textSize);
 		await page.goto(path);
 		await page.getByRole("heading", { level: 1 }).waitFor();
+		// Measured in the page's own fonts: on CI's slower runner the fallback could still be
+		// showing, a few pixels wider (3px at 320px with 200% text on /commitments).
+		await page.evaluate(() => document.fonts.ready);
 	}
 
 	for (const path of PATHS) {
