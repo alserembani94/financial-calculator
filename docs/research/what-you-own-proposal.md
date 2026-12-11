@@ -156,6 +156,53 @@ The rule: a signal needs a benchmark from a named public body with source and da
 
 Each "Where to check" line names the body and links its page; it never says a platform is safe or good, and never names one.
 
+## 8b. Projections for each item, voluntary EPF, and an EPF simulator (owner asked, 2026-12-12)
+
+The owner asked for three things: a projection for each item, like Your map's EPF one; voluntary EPF contributions; and EPF simulations with the person's own retirement age, a yearly salary increase and their own target line. All three are possible. What limits them is where the rate comes from, because ADR-0003 allows projections only with a range, visible assumptions, today's money, and rates from published, dated history.
+
+### Where a projection's rate can come from
+
+| Item | Rate source | Projection |
+|---|---|---|
+| EPF (all accounts) | EPF's 10 declared dividends (already used) | **Yes**, low/median/high, as today |
+| ASNB fixed-price, Tabung Haji, SSPN | Each body's own declared yearly payouts (PNB, LTH, PTPTN) | **Yes, if allowed** (Q16): same method as EPF. Needs 10 years of each record researched |
+| Fixed deposit | The rate on the certificate, known to maturity | **To maturity only**, at the person's own rate. After that, unknown |
+| Bank savings | BNM's published average rates (MHS Table 2.1) | Possible as a range from BNM's history; small effect, maybe not worth showing |
+| Unit trusts, PRS, shares, ETFs, REITs, gold, crypto, robo portfolios | **No public body publishes an expected return** | **Only at a rate the person types**, labelled "your own figure", with a range around it and no signal (Q17). Petawang never suggests a rate. Crypto may be left out entirely |
+| Property, vehicle | None (MHPI shows past movement by area, not a forecast; no depreciation table) | **No projection**. What's owed on the loan can be projected downward from Commitments, since that's arithmetic |
+
+**Why not pick a return for unit trusts or shares ourselves?** Any number we choose, even an index's past return, would be Petawang saying what an asset class will earn. The SC's guidance counts an opinion likely to make someone buy or hold "a particular class" as advice, and ADR-0003 forbids rates tied to a product we chose. A rate the person types is their own assumption, shown back to them.
+
+**Monthly amounts count.** Each item's optional monthly amount is added every year in the projection, like EPF contributions now.
+
+### Voluntary EPF
+
+* An optional monthly amount on the EPF entry, with the route (i-Topup through payroll, or i-Simpan paid yourself). Government-matched routes (i-Saraan, i-Suri) are for the self-employed and housewives, not Petawang's salaried user, so they're information only.
+* Added to contributions in the projection. Whether it splits 75/15/10 like statutory money is **unconfirmed** (hand-check item 9); until confirmed, count 75% in Akaun Persaraan as statutory money does, and say so.
+* The RM100,000.00 yearly voluntary limit is shown as a fact; the form doesn't block above it, since whether i-Topup counts is unconfirmed (item 7).
+* What's paid in during the year feeds the tax relief page (Q15).
+
+### EPF simulator: retirement age, salary increase, your own line
+
+ADR-0007 already foresaw this: "A later section may let people try other ages and their own figures, but those figures are never benchmarks and get no signal." `docs/brand.md` keeps a header slot for a future **Simulator**. The recommendation is to build it there, not on Your map, so Your map keeps EPF's official assumptions and signals and the Simulator holds the person's own.
+
+| Control | Range | What the rules say | Limitation |
+|---|---|---|---|
+| Retirement age | 55 to 75 | Contributions stop when work stops. After 60 a Malaysian pays 0% and the employer 4% (to 75; epf.md). Akaun 55 can be withdrawn from 55, Akaun Emas from 60 | The projection assumes **no withdrawals** before the chosen age, and says so. EPF's benchmarks exist only at 60, so at other ages only the person's own line is shown |
+| Salary increase a year | 0% to 10%, default 0% | None: ADR-0007 holds salary flat in today's money on purpose | It's a prediction about the person's career, so it's their own figure only. Entered as a yearly rise in ringgit, the working subtracts inflation (DOSM average) to keep today's money. With real growth the salary can now cross EPF thresholds (such as RM5,000.00), and today's rules apply to each year. A public reference (DOSM's median wage growth) could be shown next to the control as a dated fact, never as a default (Q19) |
+| Your own line | Any amount, today's money | Not a benchmark; no signal colour | Shown as a dashed line with "Your line: RM X" and the age the middle scenario reaches it, or "not reached by 75". It never says what to change to reach it (Q20) |
+| Dividend scenario | Low, median, high, as now | EPF's 10-year record | Optionally the person's own rate, labelled as theirs |
+
+### The limits, stated once
+
+1. **Rates only from published history or the person's own figure.** For most market investments there is no public rate, so projections there are the person's own what-if.
+2. **No goal-seeking.** "To reach your line you need RM X a month" is close to a plan (CMSA "financial planning" is analysing someone's circumstances *and providing a plan*). The person moves the inputs and sees the result; Petawang never solves for what they should do (Q20).
+3. **No withdrawals modelled.** Real EPF balances drop with Fleksibel, housing and age-50 withdrawals; the projection says it assumes none.
+4. **Today's rules for every future year.** Rates, thresholds and Basic Savings are held at this year's figures, as ADR-0007 does.
+5. **Nominal and today's money both shown**, ranges never one number, assumptions next to the result (ADR-0003).
+6. **A combined "everything at 60" total** (the brief's "projected accumulated wealth") mixes official-history and own-figure items. If shown, each part's basis is labelled, and the own-figure parts can be switched off (Q21).
+7. **Lawyer check** of the Simulator's own-line and salary-increase controls, with the guardrails in ADR-0003 (Q22).
+
 ## 9. Data model sketch (proposal, not code)
 
 ```ts
@@ -201,3 +248,10 @@ type Asset = {
 14. **ASNB's Shariah wording.** ASNB never says "Shariah-compliant"; it says the fatwa councils rule its funds *harus* (permissible). Use that word with its source, or say nothing. Since 25 May 2026 Muslim holders can opt into Class B, paid after 2.57% zakat, so zakat on ASNB must not be counted twice.
 13. **Lawyer check:** add "net worth display and access split" to the questions for the Malaysian lawyer in the advice-line report.
 15. **Amount paid in this year, for the tax relief page.** The tax relief page (PR 273) wants to read SSPN, PRS and voluntary EPF from here. Reliefs are on what's paid in during the year (SSPN: net deposits, deposits less withdrawals), not on balances. Ask for "paid in so far this year" on those three entries (optional, with its own "as at" date), or work it out from the monthly amount × months so far, labelled as an estimate? Recommended: ask for it, and offer the estimate as a hint. The data model in §9 would gain `paidThisYear?: Sen` and, for SSPN, `withdrawnThisYear?: Sen`.
+16. **Each scheme's own payout history for its projection.** ADR-0003 says "never tie a rate to a named investment product". Is ASB's own declared record (or Tabung Haji's, SSPN's) for an ASB balance the same as EPF's record for EPF, and so allowed? Recommended: yes, it's the scheme's own published history applied to that scheme only, never compared across schemes. Needs an ADR-0003 note.
+17. **Market investments at the person's own rate:** offer it, with a range and no signal, or show no projection for them at all? Recommended: offer it, off by default. Crypto: none.
+18. **Where projections live:** each entry shows its own range on What you own; the what-if controls live on a separate Simulator page (recommended), or both on Your map?
+19. **DOSM wage growth** as a dated reference next to the salary-increase control, or nothing? Needs research on DOSM's Salaries and Wages Survey.
+20. **No goal-seeking:** confirm Petawang never computes "you'd need RM X a month to reach your line".
+21. **A combined total at retirement:** show it with each part's basis labelled, or keep projections per item only?
+22. **Lawyer check** of own-line, own-rate and salary-increase controls under ADR-0003.
