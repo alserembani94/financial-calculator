@@ -6,7 +6,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { settleKeys } from "./settle";
+import { settle, settleKeys } from "./settle";
 
 // One server for the file, so its tests share a worker process.
 test.describe.configure({ mode: "serial" });
@@ -530,6 +530,9 @@ async function openDrawer(page: Page) {
 	await trigger.click();
 	const drawer = page.getByRole("dialog", { name: "Menu" });
 	await expect(drawer).toBeVisible();
+	// Open as a person sees it: slid in, with focus where React Aria puts it at the end, so a
+	// test that records focus from here starts after that move, not under it.
+	await settle(page);
 	return { trigger, drawer };
 }
 
