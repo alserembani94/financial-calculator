@@ -61,6 +61,8 @@ export function readUnsaved(): Unsaved | null {
 			: readLink(link);
 	if (read.kind !== "values") return null;
 	return {
+		// Before #208 no link could say divorced or widowed, so it was kept beside the link's text.
+		// Read for one release, so a tab open across that deploy keeps it; delete after.
 		values:
 			divorced === true && read.values.status === null
 				? { ...read.values, status: "divorced-or-widowed" }
@@ -83,8 +85,6 @@ export function keepUnsaved(unsaved: Unsaved) {
 	const text = JSON.stringify({
 		link: writeLink(unsaved.values),
 		...unsaved.notes,
-		// No link says it, so it's kept beside the link's text (chosen on Salary, #185).
-		...(unsaved.values.status === "divorced-or-widowed" && { divorced: true }),
 	});
 	try {
 		sessionStorage.setItem(unsavedStorageKey, text);

@@ -1136,3 +1136,18 @@ test.describe("the articles' layout (#167)", () => {
 			}
 		});
 });
+
+test("the take-home is read once, and its figure data is there for scripts (#233)", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto(
+		"/salary#gross=8000&age=30&status=married&spouse=working&kids=2",
+	);
+	const figure = page.locator('[data-figure="take-home"]');
+	await expect(figure).toHaveAttribute("data-sen", "658287");
+	// The digits are hidden from the tree; only the hidden copy is read.
+	const tree = await figure.ariaSnapshot();
+	expect(tree.match(/6,582\.87/g)).toHaveLength(1);
+	expect(tree).not.toMatch(/R M|6 ,/);
+});
