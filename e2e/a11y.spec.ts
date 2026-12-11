@@ -956,6 +956,11 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 			reach: async (page) => {
 				await page.getByText(/^About RM/).waitFor();
 				await page.getByRole("button", { name: "Clear saved details" }).click();
+				// It asks first (#223), then clears.
+				await page
+					.getByRole("group", { name: /^This clears everything/ })
+					.getByRole("button", { name: "Clear saved details" })
+					.click();
 				await expect(page.getByText("Cleared from this device")).toBeVisible();
 				await page.getByText("Your map starts from your salary").waitFor();
 			},

@@ -1,7 +1,8 @@
 // Commitments in a real browser (#218, spec #205 "Testing Decisions", seam 6): add, edit and remove
 // a line through the sheet, reload and keep it, in English and Malay; the keyboard through the
 // sheet; axe in light and dark with the sheet open too; and no sideways scroll at 320px with 200%
-// text. The card, BNPL, insurance and other payment forms, and Salary's zakat (#221). The interest choice and loan details (#222). With a saved
+// text. The card, BNPL, insurance and other payment forms, and Salary's zakat (#221). The interest choice and loan details (#222).
+// Counting down, ended lines, reminders, Remove all and Clear saved details' question (#223). With a saved
 // salary (#219): what's left after commitments, beside the lists from laptop
 // width, its legend and the totals stacking at 200% text, and the way to Salary without one. The header's one row with Commitments is site-header.spec.ts's.
 
@@ -23,6 +24,15 @@ import { salaryLabels } from "./words";
 
 const KEY = "petawang-commitments";
 
+/**
+ * This month, as the page counts months: a seeded line entered now has no reminder and nothing
+ * counted down (#223). The tests of counting down fix the browser's clock instead (`fixClock`).
+ */
+const NOW = (() => {
+	const now = new Date();
+	return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+})();
+
 /** A line as the page stores it. */
 const line = (
 	id: number,
@@ -34,7 +44,7 @@ const line = (
 	kind,
 	amount,
 	name,
-	enteredIn: "2026-06",
+	enteredIn: NOW,
 });
 
 /** Saved lines, put in storage before the page reads them, on the first load only. */
@@ -1576,6 +1586,300 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 				await page.keyboard.press("Escape");
 				await expect(page.getByRole("dialog")).toHaveCount(0);
 			}
+			await context.close();
+		}
+	});
+
+// #223: keeping the list current. The browser's clock is fixed at 10 December 2026, so lines
+// entered in earlier months count down, end and remind as they would by then.
+const fixClock = (page: Page) =>
+	page.clock.setFixedTime(new Date("2026-12-10T09:00:00"));
+
+const WORDS_223 = {
+	en: {
+		path: "/commitments",
+		salaryPath: "/salary",
+		loans: "Loans and credit",
+		payments: "Other monthly payments",
+		add: "Add a commitment",
+		remove: "Remove",
+		keep: "Keep",
+		stillPaying: "Still paying",
+		removeAll: "Remove all commitments",
+		removeAllQuestion: "Remove all 4 commitments? This can't be undone.",
+		removeQuestion: "Remove Myvi?",
+		monthsLeft: "Months left",
+		saveEdit: "Save changes",
+		editMyvi: "Edit Myvi",
+		clear: "Clear saved details",
+		clearQuestion: /^This clears everything Petawang keeps about you/,
+		cleared: "Cleared from this device",
+		empty: /^Nothing added yet/,
+		rows: [
+			"Myvi Car or motorbike loan Scheduled to end in November 2026 Not counted in the totals since then. Remove Still paying RM 706.70",
+			"PTPTN or study loan Ends January 2027 RM 178.13",
+			"Credit card Minimum: 5% of RM 3,000.00 · Statement, September 2026 Statement from September 2026. A newer one may show a different amount. RM 150.00",
+		],
+		rent: "Room Rent Entered in June 2026. Still the same? RM 900.00",
+		myviAgain: "Myvi Car or motorbike loan Ends November 2027 RM 706.70",
+	},
+	ms: {
+		path: "/ms/commitments",
+		salaryPath: "/ms/salary",
+		loans: "Pinjaman dan kredit",
+		payments: "Bayaran bulanan lain",
+		add: "Tambah komitmen",
+		remove: "Buang",
+		keep: "Simpan",
+		stillPaying: "Masih membayar",
+		removeAll: "Buang semua komitmen",
+		removeAllQuestion:
+			"Buang kesemua 4 komitmen? Tindakan ini tidak boleh dibatalkan.",
+		removeQuestion: "Buang Myvi?",
+		monthsLeft: "Baki bulan",
+		saveEdit: "Simpan perubahan",
+		editMyvi: "Edit Myvi",
+		clear: "Kosongkan butiran yang disimpan",
+		clearQuestion: /^Ini mengosongkan semua yang Petawang simpan/,
+		cleared: "Dikosongkan daripada peranti ini",
+		empty: /^Belum ada apa/,
+		rows: [
+			"Myvi Pinjaman kereta atau motosikal Dijadual tamat pada November 2026 Tidak dikira dalam jumlah sejak itu. Buang Masih membayar RM 706.70",
+			"PTPTN atau pinjaman pendidikan Tamat Januari 2027 RM 178.13",
+			"Kad kredit Minimum: 5% daripada RM 3,000.00 · Penyata September 2026 Penyata September 2026. Penyata yang lebih baharu mungkin menunjukkan jumlah berbeza. RM 150.00",
+		],
+		rent: "Room Sewa Dimasukkan pada Jun 2026. Masih sama? RM 900.00",
+		myviAgain:
+			"Myvi Pinjaman kereta atau motosikal Tamat November 2027 RM 706.70",
+	},
+} as const;
+
+/** An ended loan, one counting down, an old statement, and a line unchanged for 6 months. */
+const LINES_223 = [
+	{ ...line(1, "car", 70_670, "Myvi"), monthsLeft: 2, enteredIn: "2026-10" },
+	{ ...line(2, "ptptn", 17_813), monthsLeft: 3, enteredIn: "2026-11" },
+	{ ...line(3, "card", 300_000), statement: "2026-09", enteredIn: "2026-09" },
+	{ ...line(4, "rent", 90_000, "Room"), enteredIn: "2026-06" },
+];
+
+for (const lang of ["en", "ms"] as const) {
+	const W = WORDS_223[lang];
+	test(`${W.path}: an ended line by keyboard, Remove asks, Still paying counts it again, Remove all, kept on reload (#223)`, async ({
+		page,
+	}) => {
+		const offsite = forbidOffsite(page);
+		await fixClock(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await seedLines(page, LINES_223);
+		await page.goto(W.path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		expect(await rowsOf(page, W.loans)).toEqual(W.rows);
+		expect(await rowsOf(page, W.payments)).toEqual([W.rent]);
+		// The ended line isn't in the total: the PTPTN and the card only.
+		await expect(
+			region(page, W.loans).locator('[data-figure="loans-total"]'),
+		).toHaveAttribute("data-sen", "32813");
+		await expect(
+			region(page, W.loans).locator('[data-counted="false"]'),
+		).toHaveAttribute("data-sen", "70670");
+
+		// Remove asks first; Keep, by keyboard, keeps the line and focus comes back.
+		const remove = page.getByRole("button", { name: W.remove, exact: true });
+		await remove.focus();
+		await page.keyboard.press("Enter");
+		const question = page.getByRole("group", { name: W.removeQuestion });
+		await expect(question.getByRole("button", { name: W.keep, exact: true })).toBeFocused();
+		await page.keyboard.press("Enter");
+		await expect(remove).toBeFocused();
+		expect((await stored(page))?.lines).toHaveLength(4);
+
+		// Still paying opens the form, months left to give again; Escape gives focus back.
+		const still = page.getByRole("button", { name: W.stillPaying });
+		await still.focus();
+		await page.keyboard.press("Enter");
+		const dialog = page.getByRole("dialog");
+		await expect(dialog.locator("#commitment-amount")).toBeFocused();
+		await page.keyboard.press("Escape");
+		await expect(dialog).toHaveCount(0);
+		await expect(still).toBeFocused();
+		await page.keyboard.press("Enter");
+		await dialog.getByRole("textbox", { name: W.monthsLeft }).fill("12");
+		await dialog.getByRole("button", { name: W.saveEdit }).click();
+		await expect(dialog).toHaveCount(0);
+		await expect(page.getByRole("button", { name: W.editMyvi })).toBeFocused();
+		expect((await rowsOf(page, W.loans))[0]).toBe(W.myviAgain);
+
+		// A reload keeps it, counted again.
+		await page.reload();
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await expect(region(page, W.loans).getByRole("listitem")).toHaveCount(3);
+		expect((await rowsOf(page, W.loans))[0]).toBe(W.myviAgain);
+
+		// Remove all asks with the count; Keep, then Remove; focus goes to Add.
+		await page.getByRole("button", { name: W.removeAll }).click();
+		const all = page.getByRole("group", { name: W.removeAllQuestion });
+		await expect(all.getByRole("button", { name: W.keep, exact: true })).toBeFocused();
+		await all.getByRole("button", { name: W.keep, exact: true }).click();
+		await expect(page.getByRole("button", { name: W.removeAll })).toBeFocused();
+		await page.getByRole("button", { name: W.removeAll }).click();
+		await page
+			.getByRole("group", { name: W.removeAllQuestion })
+			.getByRole("button", { name: W.remove, exact: true })
+			.click();
+		await expect(page.getByRole("button", { name: W.add })).toBeFocused();
+		expect(await stored(page)).toEqual({ lines: [] });
+		await page.reload();
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await expect(page.getByText(W.empty)).toBeVisible();
+		expect(offsite).toEqual([]);
+	});
+
+	test(`${W.salaryPath}: Clear saved details asks first, then clears the commitments too, and keeps the display (#223)`, async ({
+		page,
+	}) => {
+		await seedSalary(page);
+		await seedLines(page, LINES_223);
+		await page.addInitScript(
+			([key]) => {
+				if (!localStorage.getItem(key)) localStorage.setItem(key, "dark");
+			},
+			[THEME_KEY],
+		);
+		await page.goto(W.salaryPath);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await page.getByRole("button", { name: W.clear }).click();
+		const question = page.getByRole("group", { name: W.clearQuestion });
+		await expect(question.getByRole("button", { name: W.keep, exact: true })).toBeFocused();
+		await question.getByRole("button", { name: W.keep, exact: true }).click();
+		await expect(page.getByRole("button", { name: W.clear })).toBeFocused();
+		expect(await stored(page)).not.toBeNull();
+		await page.getByRole("button", { name: W.clear }).click();
+		await page
+			.getByRole("group", { name: W.clearQuestion })
+			.getByRole("button", { name: W.clear })
+			.click();
+		await expect(page.locator(":focus")).toContainText(W.cleared);
+		expect(await stored(page)).toBeNull();
+		expect(
+			await page.evaluate((key) => localStorage.getItem(key), SALARY_KEY),
+		).toBeNull();
+		expect(
+			await page.evaluate((key) => localStorage.getItem(key), THEME_KEY),
+		).toBe("dark");
+		await page.goto(W.path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await expect(page.getByText(W.empty)).toBeVisible();
+	});
+}
+
+for (const width of [314, 320, 375] as const)
+	test(`no sideways scroll at ${width}px with 200% text: ended lines, reminders and the questions, in both languages (#223)`, async ({
+		page,
+	}) => {
+		await fixClock(page);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedSalary(page);
+		await seedLines(page, [
+			...LINES_223,
+			{
+				...line(
+					5,
+					"otherLoan",
+					99_999_999,
+					"Pinjaman koperasi untuk ubah suai rumah",
+				),
+				monthsLeft: 1,
+				enteredIn: "2025-01",
+				interest: "flat",
+			},
+			{
+				...line(
+					6,
+					"personal",
+					99_999_999,
+					"Pinjaman peribadi untuk perniagaan",
+				),
+				monthsLeft: 420,
+				interest: "flat",
+				flatRate: 300,
+				enteredIn: "2026-12",
+			},
+		]);
+		const wide: string[] = [];
+		const orphans: string[] = [];
+		for (const lang of ["en", "ms"] as const) {
+			const W = WORDS_223[lang];
+			await page.goto(W.path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const check = async (at: string) => {
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${W.path} ${at} by ${by}px`);
+				for (const tag of await runsPast(page, "main *", "main"))
+					wide.push(`${W.path} ${at}: ${tag} runs past`);
+			};
+			await check("lists");
+			// No line of a fact starts with its "·", the joined facts' included.
+			orphans.push(
+				...(await page.locator("[data-fact]").evaluateAll((els) =>
+					els.flatMap((el) => {
+						const text = el.firstChild as Text;
+						const found: string[] = [];
+						for (
+							let at = text.data.indexOf("·");
+							at > 0;
+							at = text.data.indexOf("·", at + 1)
+						) {
+							const range = document.createRange();
+							range.setStart(text, at);
+							range.setEnd(text, at + 1);
+							const dot = range.getBoundingClientRect();
+							range.setStart(text, at - 1);
+							range.setEnd(text, at);
+							const before = range.getBoundingClientRect();
+							if (Math.abs(dot.top - before.top) > 2) found.push(text.data);
+						}
+						return found;
+					}),
+				)),
+			);
+			await page
+				.getByRole("button", { name: W.remove, exact: true })
+				.first()
+				.click();
+			await check("an ended line's question");
+			await page.getByRole("button", { name: W.removeAll }).click();
+			await check("Remove all's question");
+		}
+		expect(wide).toEqual([]);
+		expect(orphans).toEqual([]);
+	});
+
+for (const path of ["/commitments", "/ms/commitments"] as const)
+	test(`${path}: axe finds nothing with ended lines, reminders and the questions open, in light and dark (#223)`, async ({
+		browser,
+	}) => {
+		const W = WORDS_223[path === "/commitments" ? "en" : "ms"];
+		for (const theme of ["light", "dark"] as const) {
+			const context = await browser.newContext({ bypassCSP: true });
+			const page = await context.newPage();
+			await fixClock(page);
+			await page.setViewportSize({ width: 375, height: 740 });
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await seedLines(page, LINES_223);
+			await page.goto(path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			await page.addScriptTag({ content: AXE });
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} lists`).toEqual([]);
+			await page.getByRole("button", { name: W.remove, exact: true }).click();
+			await page.getByRole("button", { name: W.removeAll }).click();
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} questions`).toEqual([]);
 			await context.close();
 		}
 	});
