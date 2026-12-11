@@ -15,10 +15,12 @@ import {
 	type Sen,
 	type Year,
 } from "#/breakdown";
-import { savedTakeHome } from "#/commitments/take-home";
+import { loadCommitments } from "#/commitments/storage";
+import { savedTakeHome, takeHomeOf } from "#/commitments/take-home";
 import {
 	dropUnsaved,
 	editUnsaved,
+	readUnsaved,
 	saveUnsaved,
 	type Unsaved,
 } from "#/prefill/unsaved";
@@ -117,6 +119,22 @@ export function useSalary() {
 	const [notKept, setNotKept] = useState(blocked || loaded.kind === "full");
 	/** This tab's unsaved details while they show: edits go to them, and nothing is saved. */
 	const [unsaved, setUnsaved] = useState(arrived);
+	/**
+	 * Everything the link brought (#229): its details, its commitments, or both. Null once saved or
+	 * discarded.
+	 */
+	const [link, setLink] = useState(readUnsaved);
+	/**
+	 * The commitments the card shows (#229): the link's while they show, else what's saved. Read again
+	 * after Save, Discard and Clear.
+	 */
+	const [lines, setLines] = useState(
+		() => link?.commitments ?? loadCommitments().lines,
+	);
+	/** Saved commitments exist: saving the link's would replace them (#229). */
+	const [savedCommitments] = useState(
+		() => link?.commitments != null && loadCommitments().lines.length > 0,
+	);
 	const [start] = useState(() =>
 		arrived ? fromUnsaved(arrived) : fromSaved(saved),
 	);
@@ -253,6 +271,8 @@ export function useSalary() {
 			: fresh;
 		lastSaved.current = record;
 		setUnsaved(null);
+		setLink(null);
+		setLines(loadCommitments().lines);
 		setSalary(next.salary);
 		setAge(next.age);
 		setStatus(next.status);
@@ -268,21 +288,36 @@ export function useSalary() {
 		return whole !== null;
 	};
 
+	/** The unsaved details as edited so far: the status as chosen here, "married" until it is. */
+	const edited: Unsaved | null =
+		unsaved === null
+			? null
+			: {
+					...unsaved,
+					values: {
+						...unsaved.values,
+						status: status === "" ? ("married" as const) : status,
+					},
+				};
+	/** The link's commitments, kept with its edited details for the band. */
+	const linkLines =
+		link?.commitments != null ? { commitments: link.commitments } : {};
+
 	return {
 		/**
 		 * This tab's unsaved details while they show, as edited so far (#185): the status as chosen
 		 * here, "married" until it is.
 		 */
-		unsaved:
-			unsaved === null
-				? null
-				: {
-						...unsaved,
-						values: {
-							...unsaved.values,
-							status: status === "" ? ("married" as const) : status,
-						},
-					},
+		unsaved: edited,
+		/**
+		 * Everything this tab's link brought, for the band (#229): the details as edited here, and its
+		 * commitments. Null once saved or discarded.
+		 */
+		link: link === null ? null : edited ? { ...edited, ...linkLines } : link,
+		/** Saved commitments exist, which the link's would replace (#229). */
+		savedCommitments,
+		/** The commitments the card shows: the link's while they show, else what's saved (#229). */
+		lines,
 		/** Saves the unsaved details, with every edit, as the person's details on this device. */
 		saveLinkDetails: () => {
 			// What the fields hold now, where valid: an edit may not have settled yet (RE184-1).
@@ -319,8 +354,11 @@ export function useSalary() {
 		blocked,
 		notKept,
 		hasSaved,
-		/** The saved salary's take-home this year, for the commitments card (#228); null with none. */
-		takeHome,
+		/**
+		 * The take-home this year for the commitments card (#228): the saved salary's, or while a
+		 * link's unsaved details show, theirs as shown here, with their Options (#229). Null with none.
+		 */
+		takeHome: unsaved ? shown && takeHomeOf(shown, options, true) : takeHome,
 		returnVisit,
 		touched,
 		/** The day the Details were saved, when that's more than 6 months ago (§6). */
@@ -358,6 +396,7 @@ export function useSalary() {
 			setTouched(false);
 			setHasSaved(false);
 			setTakeHome(null);
+			setLines([]);
 			setEpoch((n) => n + 1);
 		},
 	};

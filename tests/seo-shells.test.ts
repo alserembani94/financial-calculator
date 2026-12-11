@@ -1286,11 +1286,13 @@ describe("the launch switch (launch-switch.ts, #108)", () => {
 		expect(redirectSources(root("public/_redirects"))).toEqual([
 			"/go/salary",
 			"/go/map",
+			"/go/commitments",
 			"/",
 			"/ms",
 			"/ms/",
 			"/go/ms/salary",
 			"/go/ms/map",
+			"/go/ms/commitments",
 		]);
 		expect(root("public/_redirects")).toMatch(/^\/ms \/ms\/salary 302$/m);
 		expect(root("public/_redirects")).toMatch(/^\/ms\/ \/ms\/salary 302$/m);
@@ -1508,15 +1510,18 @@ describe("the page at / (#109, #82 R2)", () => {
 		expect(redirectSources(hostRedirects(text, false))).toEqual([
 			"/go/salary",
 			"/go/map",
+			"/go/commitments",
 			"/",
 		]);
 		expect(redirectSources(hostRedirects(text, true))).toEqual([
 			"/go/salary",
 			"/go/map",
+			"/go/commitments",
 			"/ms",
 			"/ms/",
 			"/go/ms/salary",
 			"/go/ms/map",
+			"/go/ms/commitments",
 		]);
 		expect(withoutEnglishOnlyRules(text)).toBe(
 			withoutBlock(text, ENGLISH_ONLY_BLOCK),

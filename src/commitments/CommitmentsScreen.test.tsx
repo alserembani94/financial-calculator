@@ -369,12 +369,29 @@ describe("Commitments: what's left after them (#219)", () => {
 		).toBeInTheDocument();
 	});
 
-	it("uses only saved details, not unsaved ones from a prefilled link", async () => {
+	it("uses a prefilled link's unsaved details while they show, and says so (#229)", async () => {
 		savedSalary();
-		arrive("#gross=9000&age=41&status=single", load());
-		expect(readUnsaved()?.values.salary).toBe(900_000);
+		arrive("#gross=8000&age=40&status=single", load());
+		expect(readUnsaved()?.values.salary).toBe(800_000);
 		await visit();
-		expect(figureOf("left-after")).toHaveAttribute("data-sen", "426820");
+		// RM 8,000 at 40, single: take-home RM 6,519.53, this year's rules.
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "651953");
+		expect(
+			within(hero()).getByText(
+				"Take-home uses 2026 rules, from the salary in the link.",
+			),
+		).toBeInTheDocument();
+		await userEvent
+			.setup()
+			.click(screen.getByRole("button", { name: "Discard" }));
+		await waitFor(() =>
+			expect(figureOf("left-after")).toHaveAttribute("data-sen", "426820"),
+		);
+		expect(
+			within(hero()).getByText(
+				"Take-home uses 2026 rules, from your saved salary.",
+			),
+		).toBeInTheDocument();
 	});
 
 	it.each([

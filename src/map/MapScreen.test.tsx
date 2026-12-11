@@ -2283,32 +2283,37 @@ describe("Your map: DSR and NDI from Commitments (#228, copy §12)", () => {
 		expect(screen.queryByText(NONE)).toBeNull();
 	});
 
-	it("not while a link's unsaved details show; back after Discard", async () => {
+	it("while a link's unsaved details show, from their take-home; the saved salary's after Discard (#229)", async () => {
 		saved();
 		lines({ kind: "car", amount: 115_483 });
 		await visit("/map#gross=8000&age=40&epf=45000");
 		expect(measure()).not.toBeNull();
-		expect(dsr()).toBeNull();
-		expect(screen.queryByText(NONE)).toBeNull();
-		await userEvent
-			.setup()
-			.click(screen.getByRole("button", { name: "Discard" }));
-		await waitFor(() => expect(dsr()).not.toBeNull());
+		// RM 8,000 at 40, single: take-home RM 6,519.53.
 		expect(
 			dsr()
 				?.querySelector('[data-figure="dsr"]')
 				?.getAttribute("data-basis-points"),
-		).toBe("2706");
+		).toBe("1771");
+		expect(screen.queryByText(NONE)).toBeNull();
+		await userEvent
+			.setup()
+			.click(screen.getByRole("button", { name: "Discard" }));
+		await waitFor(() =>
+			expect(
+				dsr()
+					?.querySelector('[data-figure="dsr"]')
+					?.getAttribute("data-basis-points"),
+			).toBe("2706"),
+		);
 	});
 
 	it("after Save of a link's details: the cards, from the salary just saved (CR228-4)", async () => {
 		lines({ kind: "car", amount: 115_483 });
 		await visit("/map#gross=8000&age=40&epf=45000");
-		expect(dsr()).toBeNull();
 		await userEvent
 			.setup()
 			.click(screen.getByRole("button", { name: "Save as my details" }));
-		await waitFor(() => expect(dsr()).not.toBeNull());
+		await screen.findByText("Saved as your details on this device");
 		// RM 8,000, age 40, single: take-home RM 6,519.53, this year's rules.
 		expect(
 			dsr()

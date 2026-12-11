@@ -354,6 +354,12 @@ export const HERO = {
 	/** Which year's rules gave the take-home (copy §2). */
 	rules: (year: number) =>
 		`Take-home uses ${year} rules, from your saved salary.`,
+	/**
+	 * The same, when the salary is a prefilled link's, not saved yet (#229). Draft, written from the
+	 * meaning: not in the copy.
+	 */
+	rulesFromLink: (year: number) =>
+		`Take-home uses ${year} rules, from the salary in the link.`,
 	/** No salary saved (copy §2). */
 	noSalary: {
 		title: "Add your salary to compare",

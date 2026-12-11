@@ -3,7 +3,8 @@ import { useEffect, useId, useState } from "react";
 import { type Details, isComplete, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
 import { CommitmentsOnMap } from "#/commitments/Elsewhere";
-import { savedTakeHome } from "#/commitments/take-home";
+import { loadCommitments } from "#/commitments/storage";
+import { shownTakeHome } from "#/commitments/take-home";
 import {
 	Card,
 	Disclosure,
@@ -26,6 +27,7 @@ import {
 	type Arrival,
 	dropUnsaved,
 	editUnsaved,
+	readUnsaved,
 	saveUnsaved,
 } from "#/prefill/unsaved";
 import { useLinkArrival } from "#/prefill/useLinkArrival";
@@ -190,6 +192,15 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	const { PAGE } = useWords(MAP_WORDS);
 	const href = usePageHref();
 	const [shown, setShown] = useState(shownDetails);
+	// Everything the link brought, for the band: details, commitments or both (#229).
+	const [link, setLink] = useState(readUnsaved);
+	// The commitments shown: the link's while they show, else what's saved (#229).
+	const [lines, setLines] = useState(
+		() => link?.commitments ?? loadCommitments().lines,
+	);
+	const [savedCommitments] = useState(
+		() => link?.commitments != null && loadCommitments().lines.length > 0,
+	);
 	const [restored, setRestored] = useState(() => mapDetails(shown));
 	const details = restored?.details ?? null;
 	const { saved, unsaved } = shown;
@@ -210,6 +221,8 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 		const next = shownDetails();
 		const details = mapDetails(next);
 		setShown(next);
+		setLink(null);
+		setLines(loadCommitments().lines);
 		setRestored(details && rulesYear ? { ...details, rulesYear } : details);
 	};
 	// Clear is offered while there's a saved record, or this tab's copy of one (storage full), and
@@ -217,17 +230,17 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	// Not while unsaved details show: they would stay on the page after "Cleared from this device".
 	const canClear =
 		(saved.kind === "saved" || saved.kind === "full") &&
-		unsaved === null &&
+		link === null &&
 		!cleared;
 
 	// Focus goes to "Cleared from this device" once it's on the page, as on Salary.
 	useEffect(() => {
 		if (cleared) document.getElementById(CLEARED_ID)?.focus();
 	}, [cleared]);
-	// DSR and NDI (#228): from the saved salary's take-home, as Commitments works them out; not while
-	// a link's unsaved details show, whose take-home it isn't. Read again with `shown`, after Save,
+	// DSR and NDI (#228): the lines shown against the take-home of the Details shown, as Commitments
+	// works them out: a link's, unsaved, while they show (#229). Read again with `shown`, after Save,
 	// Discard and Clear.
-	const takeHome = unsaved === null ? savedTakeHome(shown) : null;
+	const takeHome = shownTakeHome(shown);
 	// The calendar year picks Basic Savings at 60 and names the year of turning 60.
 	const year = new Date().getFullYear();
 	return (
@@ -239,9 +252,10 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 				wordmark={<Wordmark href={href("/")} />}
 			/>
 			<UnsavedBand
-				unsaved={unsaved}
+				unsaved={link}
 				arrival={arrival}
 				replacing={hasSaved}
+				replacingCommitments={savedCommitments}
 				blocked={blocked}
 				showingSaved={restored !== null}
 				cleared={cleared}
@@ -289,7 +303,9 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						keepAtOnce={unsaved !== null}
 					/>
 				)}
-				{takeHome ? <CommitmentsOnMap takeHome={takeHome} /> : null}
+				{takeHome ? (
+					<CommitmentsOnMap takeHome={takeHome} lines={lines} />
+				) : null}
 				<div className="flex flex-col items-start gap-1 border-t border-line-neutral pt-(--gap-stack)">
 					<p className="text-small text-content-secondary">
 						{notKept ? PRIVACY.blocked : PRIVACY.saved}
@@ -298,6 +314,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						<ClearSavedDetails
 							onClear={() => {
 								clear();
+								setLines([]);
 								setHeld(null);
 								setShown(shownDetails());
 								setRestored(null);

@@ -834,3 +834,66 @@ describe("Divorced or widowed in a link, saved from Your map (#208)", () => {
 		).toMatchObject({ status: "divorced-or-widowed", children: 2 });
 	});
 });
+
+describe("Your map from a link with commitments (#229)", () => {
+	const dsr = () =>
+		document
+			.querySelector('[data-figure="dsr"]')
+			?.getAttribute("data-basis-points");
+	const ndi = () =>
+		document.querySelector('[data-figure="ndi"]')?.getAttribute("data-sen");
+	const savedLines = () =>
+		localStorage.setItem(
+			"petawang-commitments",
+			JSON.stringify({
+				lines: [
+					{
+						id: 1,
+						kind: "house",
+						amount: 200_000,
+						name: "",
+						enteredIn: "2026-12",
+					},
+				],
+			}),
+		);
+
+	it("a link of commitments only: DSR and NDI from its lines and the saved take-home; Discard brings back the saved list's", async () => {
+		saved();
+		savedLines();
+		const { container } = await visit("/map#loan=car:1154.83");
+		expect(text(band())).toBe(
+			`${TITLE} This page shows commitments from a link. They aren't saved yet. Saving replaces your whole commitments list. Replace my details Discard`,
+		);
+		// RM 1,154.83 of RM 4,268.20: 27.06%.
+		expect(dsr()).toBe("2706");
+		expect(ndi()).toBe(String(426_820 - 115_483));
+		// The projection is the saved Details', not a link's: no Clear while the link's lines show.
+		expect(measure()).not.toBeNull();
+		expect(
+			screen.queryByRole("button", { name: "Clear saved details" }),
+		).toBeNull();
+		expect(await axeOpen(container)).toHaveNoViolations();
+		await userEvent.setup().click(discard() as HTMLElement);
+		await screen.findByText("Link details discarded.");
+		// RM 2,000.00 of RM 4,268.20: 46.86%.
+		expect(dsr()).toBe("4686");
+	});
+
+	it("Save keeps the link's lines as the list, and leaves the salary record alone", async () => {
+		saved();
+		const before = localStorage.getItem(salaryStorageKey);
+		await visit("/map#bnpl=120");
+		await userEvent
+			.setup()
+			.click(screen.getByRole("button", { name: "Save as my details" }));
+		await screen.findByText("Saved as your details on this device");
+		expect(localStorage.getItem(salaryStorageKey)).toBe(before);
+		expect(
+			JSON.parse(localStorage.getItem("petawang-commitments") ?? "{}").lines,
+		).toEqual([
+			{ id: 1, kind: "bnpl", amount: 12_000, name: "", enteredIn: "2026-12" },
+		]);
+		expect(dsr()).toBe("281");
+	});
+});

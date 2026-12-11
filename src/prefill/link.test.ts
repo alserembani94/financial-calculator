@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { KINDS, LINK_KEY } from "#/commitments";
 import {
 	type Link,
+	LOAN_TYPES,
+	MAX_LENGTH,
 	NO_VALUES,
+	PAY_TYPES,
 	readLink,
 	ringgitToSen,
 	writeLink,
@@ -56,17 +60,18 @@ describe("readLink (#130)", () => {
 		"#foo=1&bar=2",
 		"#v=1",
 		"#%E0%A4%A",
-		`#${"x".repeat(1001)}`,
+		`#${"x".repeat(2001)}`,
 	])("%j is no link", (hash) => {
 		expect(readLink(hash)).toEqual({ kind: "none" } satisfies Link);
 	});
 
-	it("reads up to 1000 characters; a longer link can't be used, and brings nothing (SEC183-1)", () => {
+	it("reads up to 2000 characters; a longer link can't be used, and brings nothing (SEC183-1, #229)", () => {
 		const pad = (to: number, start: string) =>
 			`${start}&pad=${"x".repeat(to - start.length - 5)}`;
-		expect(pad(1000, "gross=8000")).toHaveLength(1000);
-		expect(value(pad(1000, "gross=8000")).salary).toBe(800000);
-		expect(readLink(pad(1001, "gross=8000"))).toEqual({
+		expect(MAX_LENGTH).toBe(2000);
+		expect(pad(2000, "gross=8000")).toHaveLength(2000);
+		expect(value(pad(2000, "gross=8000")).salary).toBe(800000);
+		expect(readLink(pad(2001, "gross=8000"))).toEqual({
 			kind: "empty",
 			notes: { unusable: true, askedYear: null },
 		} satisfies Link);
@@ -288,6 +293,208 @@ describe("readLink (#130)", () => {
 			kind: "empty",
 			notes: { unusable: true, askedYear: null },
 		} satisfies Link);
+	});
+});
+
+describe("readLink: commitment lines (#229, decided on #193)", () => {
+	/** The lines a link carried, and its notes. */
+	const lines = (hash: string) => {
+		const link = readLink(hash);
+		if (link.kind === "empty") return { lines: null, notes: link.notes };
+		if (link.kind !== "values") throw new Error(`${hash} read as ${link.kind}`);
+		return { lines: link.lines, notes: link.notes };
+	};
+	const clean = { unusable: false, askedYear: null };
+	const noted = { unusable: true, askedYear: null };
+
+	it("has a type for every loan and other payment kind, as llms.txt lists them", () => {
+		expect([...LOAN_TYPES.keys()]).toEqual([
+			"house",
+			"car",
+			"personal",
+			"ptptn",
+			"other",
+		]);
+		expect([...PAY_TYPES.keys()]).toEqual(["rent", "insurance", "other"]);
+		expect(
+			KINDS.filter(
+				(kind) => LINK_KEY[kind] === "loan" || LINK_KEY[kind] === "pay",
+			),
+		).toEqual(
+			[...LOAN_TYPES.values(), ...PAY_TYPES.values()].sort(
+				(a, b) => KINDS.indexOf(a) - KINDS.indexOf(b),
+			),
+		);
+	});
+
+	it("reads the four keys, each type, in the link's order", () => {
+		expect(
+			lines(
+				"loan=house:1819.40&loan=car:706.70&loan=personal:600&loan=ptptn:178.13&loan=other:250&card=3000&bnpl=120&pay=rent:900&pay=insurance:100&pay=other:300",
+			),
+		).toEqual({
+			lines: [
+				{ kind: "house", amount: 181940 },
+				{ kind: "car", amount: 70670 },
+				{ kind: "personal", amount: 60000 },
+				{ kind: "ptptn", amount: 17813 },
+				{ kind: "otherLoan", amount: 25000 },
+				{ kind: "card", amount: 300000 },
+				{ kind: "bnpl", amount: 12000 },
+				{ kind: "rent", amount: 90000 },
+				{ kind: "insurance", amount: 10000 },
+				{ kind: "otherPayment", amount: 30000 },
+			],
+			notes: clean,
+		});
+	});
+
+	it("keeps the order across keys, and repeats of one key are each a line", () => {
+		expect(
+			lines("loan=car:550&pay=rent:900&loan=car:820&card=10&loan=car:210")
+				.lines,
+		).toEqual([
+			{ kind: "car", amount: 55000 },
+			{ kind: "rent", amount: 90000 },
+			{ kind: "car", amount: 82000 },
+			{ kind: "card", amount: 1000 },
+			{ kind: "car", amount: 21000 },
+		]);
+	});
+
+	it("reads them beside every other key, which keeps first-one-wins", () => {
+		const read = readLink(
+			"#gross=5000&age=30&status=single&loan=car:706.70&gross=9000&age=50&loan=ptptn:178.13&card=3000&pay=rent:900&v=1",
+		);
+		expect(read).toEqual({
+			kind: "values",
+			values: { ...NO_VALUES, salary: 500000, age: 30, status: "single" },
+			notes: clean,
+			lines: [
+				{ kind: "car", amount: 70670 },
+				{ kind: "ptptn", amount: 17813 },
+				{ kind: "card", amount: 300000 },
+				{ kind: "rent", amount: 90000 },
+			],
+		} satisfies Link);
+	});
+
+	it("a link without commitment keys carries no lines, and one with only them no details", () => {
+		expect(readLink("gross=5000")).toMatchObject({ lines: null });
+		expect(readLink("bnpl=89")).toEqual({
+			kind: "values",
+			values: NO_VALUES,
+			notes: clean,
+			lines: [{ kind: "bnpl", amount: 8900 }],
+		} satisfies Link);
+	});
+
+	it("takes up to 20 lines, of every key together", () => {
+		const twenty = [
+			...Array.from({ length: 8 }, (_, i) => `loan=car:${i + 1}`),
+			...Array.from({ length: 4 }, (_, i) => `card=${i + 101}`),
+			...Array.from({ length: 4 }, (_, i) => `bnpl=${i + 201}`),
+			...Array.from({ length: 4 }, (_, i) => `pay=rent:${i + 301}`),
+		];
+		const read = lines(twenty.join("&"));
+		expect(read.notes).toEqual(clean);
+		expect(read.lines).toHaveLength(20);
+		expect(read.lines?.map((line) => line.amount / 100)).toEqual([
+			1, 2, 3, 4, 5, 6, 7, 8, 101, 102, 103, 104, 201, 202, 203, 204, 301, 302,
+			303, 304,
+		]);
+	});
+
+	it("past 20 lines: the first 20, with the usual note", () => {
+		const many = Array.from({ length: 25 }, (_, i) => `bnpl=${i + 1}`);
+		const read = lines(`gross=5000&${many.join("&")}`);
+		expect(read.notes).toEqual(noted);
+		expect(read.lines?.map((line) => line.amount)).toEqual(
+			Array.from({ length: 20 }, (_, i) => (i + 1) * 100),
+		);
+		// Lines that can't be used don't take a place among the 20.
+		const mixed = lines(
+			["loan=boat:5", ...many.slice(0, 20), "card=1"].join("&"),
+		);
+		expect(mixed.notes).toEqual(noted);
+		expect(mixed.lines).toHaveLength(20);
+		expect(mixed.lines?.[0]).toEqual({ kind: "bnpl", amount: 100 });
+		expect(mixed.lines?.at(-1)).toEqual({ kind: "bnpl", amount: 2000 });
+	});
+
+	it.each([
+		["loan=boat:500", "a loan type that isn't one"],
+		["loan=House:500", "a type in capitals"],
+		["loan=card:500", "a kind that has its own key"],
+		["loan=otherLoan:500", "the page's own name for the kind"],
+		["loan=toString:500", "a name every object has"],
+		["pay=zakat:200", "zakat, which isn't a pay type"],
+		["pay=car:500", "a loan type under pay"],
+		["loan=500", "no type"],
+		["loan=car", "no amount"],
+		["loan=car:", "an empty amount"],
+		["loan=:500", "an empty type"],
+		["loan=car:500:1", "a second colon"],
+		["card=car:500", "a type where none goes"],
+		["bnpl=60:6", "payments left, which a link doesn't carry"],
+		["card=0", "nothing owed"],
+		["bnpl=0.00", "zero"],
+		["pay=rent:1000000.01", "past RM1,000,000"],
+		["card=8000.505", "a third decimal"],
+		["bnpl=1,200", "a comma"],
+		["card=RM3000", '"RM"'],
+		["bnpl=-120", "a sign"],
+		["card=", "an empty value"],
+		["card", "no value"],
+		["loan=car%3A500%", "a value that doesn't decode"],
+	])("%s can't be used (%s): left out, with the note", (hash) => {
+		expect(lines(`${hash}&gross=5000`)).toEqual({
+			lines: null,
+			notes: noted,
+		});
+		expect(lines(`${hash}&bnpl=120`)).toEqual({
+			lines: [{ kind: "bnpl", amount: 12000 }],
+			notes: noted,
+		});
+		expect(readLink(hash)).toEqual({
+			kind: "empty",
+			notes: noted,
+		} satisfies Link);
+	});
+
+	it("takes the limits a line's form takes: RM0.01 to RM1,000,000", () => {
+		expect(lines("card=0.01&bnpl=1000000&loan=house:1000000.00").lines).toEqual(
+			[
+				{ kind: "card", amount: 1 },
+				{ kind: "bnpl", amount: 100000000 },
+				{ kind: "house", amount: 100000000 },
+			],
+		);
+		expect(lines("pay=insurance:8000.5").lines).toEqual([
+			{ kind: "insurance", amount: 800050 },
+		]);
+	});
+
+	it("decodes a line's value, as every value", () => {
+		expect(lines("loan=car%3A706.70").lines).toEqual([
+			{ kind: "car", amount: 70670 },
+		]);
+	});
+
+	it("v stays 1: v=1 reads the lines, a newer version none of them", () => {
+		expect(lines("v=1&loan=car:500").lines).toEqual([
+			{ kind: "car", amount: 50000 },
+		]);
+		expect(readLink("loan=car:500&v=2")).toEqual({ kind: "newer" });
+	});
+
+	it("reads 20 lines of the longest amounts and a salary, inside the length limit", () => {
+		const hash = [
+			"gross=100000.00&age=99&status=married&spouse=not-working&kids=20&epf=5000000.00&epftype=conventional&skbbk=1&zakat=1&wife=1&year=2026&v=1",
+			...Array.from({ length: 20 }, () => "loan=personal:1000000.00"),
+		].join("&");
+		expect(hash.length).toBeLessThan(MAX_LENGTH);
+		expect(lines(hash).lines).toHaveLength(20);
 	});
 });
 

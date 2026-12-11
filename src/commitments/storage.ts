@@ -185,13 +185,22 @@ export function loadCommitments(): Loaded {
 		: {};
 	if (!Array.isArray(record.lines))
 		return { lines: [], blocked: false, ...guarantor };
+	return { lines: linesFrom(record.lines), blocked: false, ...guarantor };
+}
+
+/**
+ * Lines as kept, each checked on its own: a line that fails is dropped, as is a second line with an
+ * id already read. At most `LINES_MAX`, the first ones. The saved record's lines, and a prefilled
+ * link's lines held in the tab as the person edits them (#229), are read back through this.
+ */
+export function linesFrom(values: readonly unknown[]): Line[] {
 	const lines: Line[] = [];
-	for (const value of record.lines) {
+	for (const value of values) {
 		const line = lineFrom(value);
 		if (line && !lines.some(({ id }) => id === line.id)) lines.push(line);
 		if (lines.length === LINES_MAX) break;
 	}
-	return { lines, blocked: false, ...guarantor };
+	return lines;
 }
 
 /**

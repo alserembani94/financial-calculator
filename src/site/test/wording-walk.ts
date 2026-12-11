@@ -294,6 +294,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		over: [commitments(SAMPLE_LINES, 150_000).leftAfter],
 	},
 	"commitments.HERO.rules": { year: [LATEST_YEAR] },
+	"commitments.HERO.rulesFromLink": { year: [LATEST_YEAR] },
 	// #220: a DSR under, at and over 60% and over 100%; an NDI over and under RM 1,000 and below zero.
 	"commitments.DSR.percent": DSR_SAMPLES,
 	"commitments.DSR.figure": DSR_SAMPLES,

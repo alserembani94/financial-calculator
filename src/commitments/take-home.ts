@@ -5,12 +5,14 @@
 import {
 	breakdown,
 	DEFAULT_OPTIONS,
+	type DetailsInput,
 	isComplete,
 	LATEST_YEAR,
+	type Options,
 	type Sen,
 	type Year,
 } from "#/breakdown";
-import { type Shown, shownDetails } from "#/salary/shown";
+import { type Shown, shownDetails, shownStatus } from "#/salary/shown";
 import {
 	type Commitments,
 	commitments,
@@ -27,6 +29,37 @@ export interface TakeHome {
 	 * null when it's off. Salary shows it as information only; Commitments counts it once.
 	 */
 	zakat: Sen | null;
+	/**
+	 * From a prefilled link's unsaved details, not the saved salary (#229): the rules line says so.
+	 * Absent from the saved salary.
+	 */
+	fromLink?: true;
+}
+
+/**
+ * The take-home of these Details under the latest year's rules, with these Options' SKBBK, zakat
+ * and wife's deduction; null unless the Details are whole and valid.
+ */
+export function takeHomeOf(
+	details: DetailsInput,
+	options: Pick<Options, "skbbk" | "zakat" | "wifeDeduction">,
+	fromLink = false,
+): TakeHome | null {
+	if (!isComplete(details)) return null;
+	const year = LATEST_YEAR;
+	const result = breakdown(details, {
+		...DEFAULT_OPTIONS,
+		year,
+		skbbk: options.skbbk,
+		zakat: options.zakat,
+		wifeDeduction: options.wifeDeduction,
+	});
+	return {
+		amount: result.takeHome,
+		year,
+		zakat: result.zakat?.monthly ?? null,
+		...(fromLink && { fromLink: true as const }),
+	};
 }
 
 /**
@@ -35,30 +68,36 @@ export interface TakeHome {
  * never changes take-home; with the saved zakat Option on, its monthly figure comes too, worked out
  * with the saved wife's deduction, as Salary shows it. Null without whole, valid saved Details.
  * With storage blocked, this tab's copy of what's saved, as on Salary and Your map.
- *
- * Unsaved details from a prefilled link aren't used: the copy says "from your saved salary", and
- * this page has no band yet to say the figures came from a link (#229 brings commitment links).
+ * Unsaved details from a prefilled link aren't used: `shownTakeHome` takes them first.
  */
 export function savedTakeHome(shown: Shown = shownDetails()): TakeHome | null {
 	const { saved } = shown;
 	if (saved.kind === "empty" || saved.saved === null) return null;
+	const { salary, age, status, children } = saved.saved;
+	return takeHomeOf({ salary, age, status, children }, saved.saved);
+}
+
+/**
+ * The take-home of the Details a page shows (#229): a prefilled link's unsaved details when the tab
+ * has them, as Salary shows them (a status left out is single, and married without the spouse
+ * isn't a status yet, so none), with their Options, under the latest year's rules whatever year
+ * the link asked for; otherwise the saved salary's (`savedTakeHome`). A link stands on its own:
+ * what it left out is never filled from what's saved.
+ */
+export function shownTakeHome(shown: Shown = shownDetails()): TakeHome | null {
+	const { unsaved } = shown;
+	if (unsaved === null) return savedTakeHome(shown);
 	const { salary, age, status, children, skbbk, zakat, wifeDeduction } =
-		saved.saved;
-	const details = { salary, age, status, children };
-	if (!isComplete(details)) return null;
-	const year = LATEST_YEAR;
-	const result = breakdown(details, {
-		...DEFAULT_OPTIONS,
-		year,
-		skbbk,
-		zakat,
-		wifeDeduction,
-	});
-	return {
-		amount: result.takeHome,
-		year,
-		zakat: result.zakat?.monthly ?? null,
-	};
+		unsaved.values;
+	return takeHomeOf(
+		{ salary, age, status: shownStatus(status), children: children ?? 0 },
+		{
+			skbbk: skbbk ?? DEFAULT_OPTIONS.skbbk,
+			zakat: zakat ?? DEFAULT_OPTIONS.zakat,
+			wifeDeduction: wifeDeduction ?? DEFAULT_OPTIONS.wifeDeduction,
+		},
+		true,
+	);
 }
 
 /**

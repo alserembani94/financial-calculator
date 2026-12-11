@@ -21,6 +21,7 @@ import { jsonPick } from "../json-pick.ts";
 import { yearFacts } from "../src/breakdown/index.ts";
 import { sources } from "../src/breakdown/sources.ts";
 import { LATEST_YEAR, YEARS } from "../src/breakdown/years.ts";
+import { LINES_MAX } from "../src/commitments/index.ts";
 import { readLink } from "../src/prefill/link.ts";
 import { TERMS } from "../src/salary/wording.ts";
 import { ONE_LINE } from "../src/seo/brand.ts";
@@ -827,8 +828,12 @@ describe("/llms.txt", () => {
 });
 
 describe("/llms.txt: prefilled links (#186)", () => {
+	// Up to Commitments' own part (#229), which its own tests below read.
 	const section = (text: string) =>
-		text.slice(text.indexOf("## Prefilled links"));
+		text.slice(
+			text.indexOf("## Prefilled links"),
+			text.indexOf("\n### Commitments"),
+		);
 
 	it("ends with the section as tested with four assistants (#131), word for word", () => {
 		expect(section(files["llms.txt"])).toBe(
@@ -940,6 +945,124 @@ describe("/llms.txt: prefilled links (#186)", () => {
 		expect(english).not.toMatch(/\/ms\b|Malay/);
 		expect(english).toContain(
 			`  \`${ORIGIN}/go/salary#gross=4500&age=26&status=single&year=${YEARS[0]}\``,
+		);
+	});
+});
+
+describe("/llms.txt: prefilled links for Commitments (#229)", () => {
+	const section = (text: string) => text.slice(text.indexOf("### Commitments"));
+	const SECTION = [
+		"### Commitments",
+		"",
+		"New start address:",
+		"",
+		`- \`${ORIGIN}/go/commitments#…\`: their loans and other monthly payments against take-home: what's left after them, the debt service ratio (DSR) and net disposable income (NDI). Add \`ms/\` for Malay, as for the other pages.`,
+		"",
+		"Commitment keys can repeat: one key per loan or payment, up to 20 in total. Give each amount **a month**. If the person gives a yearly amount, divide by 12; if every two weeks, multiply by 26 and divide by 12. Tell them you did. Only the type and amount go in a link: they add months left, rates and names on the page.",
+		"",
+		"| Key | Meaning | Values |",
+		"| --- | --- | --- |",
+		"| `loan` | A loan repayment a month | `<type>:<amount>`. Types: `house`, `car` (car or motorbike), `personal`, `ptptn` (PTPTN or another study loan), `other`. Amount in ringgit as for `gross`: `loan=car:825.30` |",
+		"| `card` | A credit card: the amount owed on the latest statement (Petawang works out the monthly figure) | Ringgit: `card=3000` |",
+		"| `bnpl` | A buy now, pay later plan: the amount a month | Ringgit: `bnpl=120` |",
+		"| `pay` | Another regular payment a month that isn't a loan | `<type>:<amount>`. Types: `rent`, `insurance` (insurance or takaful), `other`: `pay=rent:900` |",
+		"",
+		"Zakat paid through salary isn't a `pay` line: use `zakat=1`, and Commitments takes it from the salary breakdown. Salary's zakat is shown for information and doesn't change take-home.",
+		"",
+		"Don't add your own advice around the link: whether a DSR is too high, whether to consolidate, or which products to use. If asked, say Petawang shows the figures without advising.",
+		"",
+		"#### Examples",
+		"",
+		"- Salary RM5,000, age 30, single; car loan RM706.70, PTPTN RM178.13, credit card owing RM3,000, rent RM900:",
+		`  \`${ORIGIN}/go/commitments#gross=5000&age=30&status=single&loan=car:706.70&loan=ptptn:178.13&card=3000&pay=rent:900\``,
+		"- In Malay, house loan RM1,819.40 and medical card insurance of RM1,200 a year (RM100 a month), salary not given:",
+		`  \`${ORIGIN}/go/ms/commitments#loan=house:1819.40&pay=insurance:100\``,
+		"",
+	].join("\n");
+
+	it("ends the file with the approved section (project files commitments-form/llms-commitments-draft.md), word for word", () => {
+		expect(section(files["llms.txt"])).toBe(SECTION);
+		expect(files["llms.txt"].endsWith(SECTION)).toBe(true);
+		// After the Prefilled links section's own last part, so it reads as part of it.
+		expect(files["llms.txt"]).toContain("never advises.\n\n### Commitments\n");
+		// The approved wording changes from the assistants' test (#194): no "draft" in its heading.
+		expect(section(files["llms.txt"])).not.toMatch(/draft/i);
+	});
+
+	it("says the line limit the link reader keeps", () => {
+		expect(LINES_MAX).toBe(20);
+		const lines = (count: number) =>
+			readLink(Array.from({ length: count }, () => "bnpl=1").join("&"));
+		expect(lines(20)).toMatchObject({ notes: { unusable: false } });
+		expect(lines(21)).toMatchObject({ notes: { unusable: true } });
+	});
+
+	it("gives the types and the limits the link reader keeps", () => {
+		const usable = (hash: string) => {
+			const link = readLink(hash);
+			return (
+				link.kind === "values" &&
+				link.lines?.length === 1 &&
+				!link.notes.unusable
+			);
+		};
+		for (const type of ["house", "car", "personal", "ptptn", "other"])
+			expect([type, usable(`loan=${type}:500`)]).toEqual([type, true]);
+		for (const type of ["rent", "insurance", "other"])
+			expect([type, usable(`pay=${type}:500`)]).toEqual([type, true]);
+		for (const [inside, outside] of [
+			["loan=car:825.30", "loan=car:825.305"],
+			["card=3000", "card=RM3000"],
+			["bnpl=120", "bnpl=0"],
+			["pay=rent:900", "pay=zakat:900"],
+			["card=0.01", "card=0"],
+			["card=1000000", "card=1000000.01"],
+		])
+			expect([inside, usable(inside), outside, usable(outside)]).toEqual([
+				inside,
+				true,
+				outside,
+				false,
+			]);
+	});
+
+	it("examples the link reader reads whole, with the lines they say", () => {
+		const examples = [
+			...section(files["llms.txt"]).matchAll(/`https?:\/\/[^#`]+#([^`]+)`/g),
+		]
+			.map((m) => m[1])
+			.filter((hash) => hash !== "…");
+		expect(examples).toHaveLength(2);
+		const read = examples.map((hash) => readLink(hash));
+		for (const link of read)
+			expect(link).toMatchObject({
+				kind: "values",
+				notes: { unusable: false, askedYear: null },
+			});
+		expect(
+			read.map((link) => (link.kind === "values" ? link.lines : null)),
+		).toEqual([
+			[
+				{ kind: "car", amount: 70_670 },
+				{ kind: "ptptn", amount: 17_813 },
+				{ kind: "card", amount: 300_000 },
+				{ kind: "rent", amount: 90_000 },
+			],
+			[
+				{ kind: "house", amount: 181_940 },
+				{ kind: "insurance", amount: 10_000 },
+			],
+		]);
+	});
+
+	it("leaves out the Malay address and example in a build without the Malay pages", async () => {
+		const english = section((await emitted(PAGES, false))["llms.txt"]);
+		expect(english).not.toMatch(/\/ms\b|ms\/|Malay/);
+		expect(english).toContain(
+			`  \`${ORIGIN}/go/commitments#loan=house:1819.40&pay=insurance:100\``,
+		);
+		expect(english).toContain(
+			"- House loan RM1,819.40 and medical card insurance of RM1,200 a year (RM100 a month), salary not given:",
 		);
 	});
 });

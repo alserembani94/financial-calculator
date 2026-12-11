@@ -60,9 +60,10 @@ export const kindsIn = (group: Group): Kind[] =>
 	KINDS.filter((kind) => GROUP_OF[kind] === group);
 
 /**
- * Each kind's key in a prefilled link (#193, #206): `loan=<kind>:<monthly>`, `card=<owed>`,
- * `bnpl=<monthly>`, `pay=<kind>:<monthly>`. The form's amount field is named by it, so a field's
- * `name` is its link key. The link reader itself is #229.
+ * Each kind's key in a prefilled link (#193, #206): `loan=<type>:<monthly>`, `card=<owed>`,
+ * `bnpl=<monthly>`, `pay=<type>:<monthly>`. The form's amount field is named by it, so a field's
+ * `name` is its link key; the type, for `loan` and `pay`, is the form's kind (`LINK_TYPE`), never
+ * a field. The link reader is src/prefill/link.ts (#229).
  */
 export const LINK_KEY: Record<Kind, "loan" | "card" | "bnpl" | "pay"> = {
 	house: "loan",
@@ -75,6 +76,21 @@ export const LINK_KEY: Record<Kind, "loan" | "card" | "bnpl" | "pay"> = {
 	rent: "pay",
 	insurance: "pay",
 	otherPayment: "pay",
+};
+
+/**
+ * The type a `loan` or `pay` value starts with in a prefilled link (#193): `loan=car:706.70`. Card
+ * and BNPL have keys of their own, and no type.
+ */
+export const LINK_TYPE: Partial<Record<Kind, string>> = {
+	house: "house",
+	car: "car",
+	personal: "personal",
+	ptptn: "ptptn",
+	otherLoan: "other",
+	rent: "rent",
+	insurance: "insurance",
+	otherPayment: "other",
 };
 
 /** The most lines the list holds (spec #205, story 30). */

@@ -7,8 +7,9 @@
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { arrive, dropUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
-import { clear, salaryStorageKey } from "#/salary/storage";
+import { clear, load, salaryStorageKey } from "#/salary/storage";
 import type { Line } from "./index";
 import { clearCommitments, commitmentsStorageKey } from "./storage";
 
@@ -22,6 +23,7 @@ afterEach(() => {
 	vi.useRealTimers();
 	clear();
 	clearCommitments();
+	dropUnsaved();
 	localStorage.clear();
 	sessionStorage.clear();
 });
@@ -214,5 +216,58 @@ describe("the figures compared", () => {
 		expect(payments.onMap.dsr).toBeNull();
 		expect(payments.onMap.ndi).toBeNull();
 		expect(payments.onMap.figures.dsr).toBeUndefined();
+	});
+});
+
+describe("with a prefilled link in the tab (#229)", () => {
+	const LINKS = {
+		"commitments only, against the saved take-home":
+			"loan=car:1154.83&card=3000&pay=insurance:100",
+		"details and commitments, against the link's take-home":
+			"gross=8000&age=40&zakat=1&loan=house:2500&bnpl=120&pay=rent:900",
+		"details only, the saved lines against the link's take-home":
+			"gross=3000&age=25",
+	};
+	describe.each(["en", "ms"] as const)("in %s", (lang) => {
+		it.each(
+			Object.entries(LINKS),
+		)("%s: the same figures on Commitments, Salary and Your map", async (_, link) => {
+			save({}, [{ kind: "personal", amount: 70_000 }]);
+			arrive(`#${link}`, load());
+			const { shown, onSalary, onMap } = await pages(lang);
+			expect(shown.figures["left-after"]).toBeDefined();
+			expect(onSalary["loans-total"]).toBe(shown.figures["loans-total"]);
+			expect(onSalary["payments-total"]).toBe(shown.figures["payments-total"]);
+			expect(onSalary["left-after"]).toBe(shown.figures["left-after"]);
+			expect(onMap.figures.dsr).toBe(shown.figures.dsr);
+			expect(onMap.figures.ndi).toBe(shown.figures.ndi);
+			expect(onMap.dsr).toBe(shown.dsr);
+			expect(onMap.ndi).toBe(shown.ndi);
+		});
+	});
+
+	it("are the link's: its lines, and its take-home when it has one", async () => {
+		save({}, [{ kind: "personal", amount: 70_000 }]);
+		arrive(
+			`#${LINKS["commitments only, against the saved take-home"]}`,
+			load(),
+		);
+		const only = await pages("en");
+		// RM 1,154.83 + RM 150.00 of the saved RM 4,268.20, and RM 100.00 of insurance; the saved
+		// personal loan isn't among them.
+		expect(only.onSalary).toEqual({
+			"loans-total": 130_483,
+			"payments-total": 10_000,
+			"left-after": 426_820 - 130_483 - 10_000,
+		});
+		cleanup();
+		dropUnsaved();
+		arrive(
+			`#${LINKS["details only, the saved lines against the link's take-home"]}`,
+			load(),
+		);
+		const details = await pages("en");
+		// RM 3,000 at 25: RM 2,627.20 take-home, less the saved RM 700.00.
+		expect(details.onSalary["left-after"]).toBe(262_720 - 70_000);
 	});
 });

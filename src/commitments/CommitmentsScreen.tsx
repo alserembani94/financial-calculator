@@ -29,6 +29,16 @@ import {
 } from "#/design-system";
 import { focusRing } from "#/design-system/lib/styles";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
+import { UnsavedBand } from "#/prefill/UnsavedBand";
+import {
+	type Arrival,
+	dropUnsaved,
+	editUnsavedCommitments,
+	readUnsaved,
+	saveUnsaved,
+} from "#/prefill/unsaved";
+import { useLinkArrival } from "#/prefill/useLinkArrival";
+import { shownDetails } from "#/salary/shown";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
@@ -92,7 +102,7 @@ import {
 	saveCommitments,
 	thisMonth,
 } from "./storage";
-import { commitmentsAgainst, savedTakeHome, type TakeHome } from "./take-home";
+import { commitmentsAgainst, shownTakeHome, type TakeHome } from "./take-home";
 import { COMMITMENTS_WORDS } from "./words";
 
 /** What the sheet shows: nothing, the picker (back from `from`'s form), or a kind's form. */
@@ -170,12 +180,31 @@ const nameId = (line: Line) => `commitment-${line.id}-name`;
  * with the guarantor question at its end, follows DSR and NDI in the results column, so the DOM
  * order is still the top, the hero, the lists, then the results column (DSR, NDI, CCRIS). #227's
  * "Where to learn more" goes last in that column.
+ *
+ * From a prefilled link (#229, decided on #193): the band under the header, as on Salary and Your
+ * map. The link's commitments show in place of the saved list, unsaved: edits change them, never
+ * the saved list, until Save (or Replace) or Discard. The take-home is the Details shown: a link's
+ * unsaved details while they show, else the saved salary's. A link without commitments leaves the
+ * saved list showing.
  */
 export function CommitmentsScreen() {
+	// A prefilled link read in this tab starts the page over, with what it brought.
+	const { arrival, count } = useLinkArrival();
+	return <CommitmentsPage key={count} arrival={arrival} />;
+}
+
+function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	const { PAGE, DEVICE, LISTS, CCRIS } = useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();
-	const [stored] = useState(loadCommitments);
-	const [lines, setLines] = useState(stored.lines);
+	/** What's saved: the list a link's commitments would replace, and the guarantor's answer. */
+	const [stored, setStored] = useState(loadCommitments);
+	/** Everything the link brought (#229): details, commitments or both. Null once saved or dropped. */
+	const [link, setLink] = useState(readUnsaved);
+	/** The Details shown, saved or a link's: the take-home, and whether saving replaces them. */
+	const [shown, setShown] = useState(shownDetails);
+	// The lines shown: the link's while they show, unsaved, else the saved list.
+	const fromLink = link?.commitments != null;
+	const [lines, setLines] = useState(() => link?.commitments ?? stored.lines);
 	// "Have you guaranteed a loan for someone else?": yes or no, kept with the lines (#226).
 	const [guarantor, setGuarantor] = useState(stored.guarantor);
 	// Laptops get the CCRIS card in the results column; phones the summary line and the guarantor
@@ -183,8 +212,8 @@ export function CommitmentsScreen() {
 	const wide = useMediaQuery(LG_QUERY);
 	const [blocked, setBlocked] = useState(stored.blocked);
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
-	// Read as the page arrives, as Your map reads the saved Details.
-	const [takeHome] = useState(savedTakeHome);
+	// Read as the page arrives, as Your map reads the saved Details, and again after Save or Discard.
+	const [takeHome, setTakeHome] = useState(() => shownTakeHome(shown));
 	// This month, as the page arrives: lines count down to it, and their reminders are from it (#223).
 	const [month] = useState(() => thisMonth());
 	// Where focus goes once the sheet has closed, when what opened it is gone or has moved: a removed
@@ -205,14 +234,31 @@ export function CommitmentsScreen() {
 		return () => cancelAnimationFrame(frame);
 	}, [focusTo, sheet]);
 
+	/** A change to the list: kept with the link's while they show, else saved (#229). */
 	const keep = (next: Line[]) => {
 		setLines(next);
-		setBlocked(!saveCommitments(next, guarantor));
+		if (fromLink) editUnsavedCommitments(next);
+		else setBlocked(!saveCommitments(next, guarantor));
 	};
+	// The answer isn't a commitment: it's saved with the saved list, even while a link's show.
 	const onGuarantor = (answer: Guarantor) => {
 		setGuarantor(answer);
-		setBlocked(!saveCommitments(lines, answer));
+		setBlocked(!saveCommitments(fromLink ? stored.lines : lines, answer));
 	};
+	/** After Save or Discard: what's saved now shows, as on a return visit. */
+	const showSaved = () => {
+		const now = loadCommitments();
+		const details = shownDetails();
+		setStored(now);
+		setLines(now.lines);
+		setGuarantor(now.guarantor);
+		setBlocked(now.blocked);
+		setShown(details);
+		setTakeHome(shownTakeHome(details));
+		setLink(null);
+	};
+	const { saved } = shown;
+	const hasSavedDetails = saved.kind !== "empty" && saved.saved !== null;
 	/**
 	 * A line's form, from the line as it stands this month: what's left, counted down (#223). An
 	 * ended line opens as "Still paying" does, from either button, so a plain Save never brings it
@@ -275,9 +321,28 @@ export function CommitmentsScreen() {
 	};
 	return (
 		<div className="flex min-h-full flex-col">
+			{/* Read again after Discard, so its Add / Edit details follows the page (PM183-2). */}
 			<SiteHeader
+				key={shown.unsaved ? "unsaved" : "saved"}
 				current="commitments"
 				wordmark={<Wordmark href={href("/")} />}
+			/>
+			<UnsavedBand
+				unsaved={link}
+				arrival={arrival}
+				replacing={hasSavedDetails}
+				replacingCommitments={stored.lines.length > 0}
+				blocked={saved.kind === "blocked"}
+				showingSaved={hasSavedDetails || stored.lines.length > 0}
+				cleared={false}
+				onSave={() => {
+					saveUnsaved();
+					showSaved();
+				}}
+				onDiscard={() => {
+					dropUnsaved();
+					showSaved();
+				}}
 			/>
 			{/* From `lg`, three rows: the top's, the hero's rest, and the cards'. The hero spans the first
 			    two and the lists the last two, so the top's row is as tall as the top alone and the lists
@@ -294,7 +359,7 @@ export function CommitmentsScreen() {
 				</div>
 				<div className="lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1">
 					{result.leftAfter && takeHome ? (
-						<Hero leftAfter={result.leftAfter} year={takeHome.year} />
+						<Hero leftAfter={result.leftAfter} takeHome={takeHome} />
 					) : (
 						<NoSalary />
 					)}
@@ -355,7 +420,8 @@ export function CommitmentsScreen() {
 					{lines.length >= 2 ? (
 						<RemoveAll count={lines.length} onRemoveAll={onRemoveAll} />
 					) : null}
-					{blocked || lines.length > 0 ? (
+					{/* Not while a link's commitments show: they aren't saved, as the band says. */}
+					{blocked || (lines.length > 0 && !fromLink) ? (
 						<p className="border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary">
 							{blocked
 								? `${DEVICE.blocked} ${DEVICE.blockedLanguage}`
@@ -451,10 +517,11 @@ function RemoveAll({
  */
 function Hero({
 	leftAfter,
-	year,
+	takeHome: { year, fromLink },
 }: {
 	leftAfter: LeftAfter;
-	year: TakeHome["year"];
+	/** Its year names the rules; from a link, the line says so (#229). */
+	takeHome: TakeHome;
 }) {
 	const { HERO } = useWords(COMMITMENTS_WORDS);
 	const { takeHome, amounts, shares, over } = leftAfter;
@@ -545,7 +612,7 @@ function Hero({
 							</li>
 						))}
 					</ul>
-					<p>{HERO.rules(year)}</p>
+					<p>{fromLink ? HERO.rulesFromLink(year) : HERO.rules(year)}</p>
 				</div>
 			}
 		/>

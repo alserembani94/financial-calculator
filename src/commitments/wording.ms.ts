@@ -276,6 +276,9 @@ export const HERO: Words<typeof en.HERO> = {
 		`Daripada gaji bersih ${formatRinggit(takeHome)}: pinjaman dan kredit ${formatRinggit(amounts.loans)} (${percent(shares.loans)}), bayaran bulanan lain ${formatRinggit(amounts.payments)} (${percent(shares.payments)}), baki ${formatRinggit(amounts.left)} (${percent(shares.left)}).`,
 	rules: (year) =>
 		`Gaji bersih menggunakan peraturan tahun ${year}, daripada gaji yang anda simpan.`,
+	/** Draft (#229), written from the meaning: not in the copy. */
+	rulesFromLink: (year) =>
+		`Gaji bersih menggunakan peraturan tahun ${year}, daripada gaji dalam pautan.`,
 	noSalary: {
 		title: "Masukkan gaji untuk membandingkan",
 		line: "Komitmen anda disenaraikan bersama jumlahnya. Masukkan gaji untuk melihat baki selepas semuanya dibayar.",

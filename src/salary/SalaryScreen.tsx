@@ -211,9 +211,10 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 				}}
 			/>
 			<UnsavedBand
-				unsaved={s.unsaved}
+				unsaved={s.link}
 				arrival={arrival}
 				replacing={s.hasSaved}
+				replacingCommitments={s.savedCommitments}
 				blocked={s.blocked}
 				showingSaved={s.result !== null}
 				cleared={cleared}
@@ -318,7 +319,7 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 							// This tab's copy is in use, blocked or full (CR218-2).
 							blocked: s.notKept,
 							// Not while unsaved details show: they'd stay after "Cleared from this device".
-							canClear: s.hasSaved && !s.blocked && s.unsaved === null,
+							canClear: s.hasSaved && !s.blocked && s.link === null,
 							onClear: () => {
 								s.clearAll();
 								salaryTiming.reset();
@@ -350,11 +351,11 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 							drawIn={firstAppearance}
 							calendarYear={new Date().getFullYear()}
 							age={s.shown.age}
-							// From the saved salary, as Commitments works it out (#228): not while a link's
-							// unsaved details show, whose take-home it isn't, and only once that salary is saved.
+							// As Commitments works it out (#228): the lines shown, a link's while they show,
+							// against the take-home of the Details shown, a link's unsaved ones too (#229).
 							commitments={
-								s.unsaved === null && s.takeHome ? (
-									<CommitmentsOnSalary takeHome={s.takeHome} />
+								s.takeHome ? (
+									<CommitmentsOnSalary takeHome={s.takeHome} lines={s.lines} />
 								) : null
 							}
 						/>

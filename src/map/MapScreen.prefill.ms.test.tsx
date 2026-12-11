@@ -207,3 +207,26 @@ describe("Save and Replace in Malay (#184)", () => {
 		);
 	});
 });
+
+describe("Your map from a link with commitments, in Malay (#229)", () => {
+	it("DSR and NDI from the link's lines, the band in Malay, no English but PIDM's quoted title", async () => {
+		saved();
+		const { container } = await visit("/ms/map#loan=car:1154.83");
+		expect(text(band())).toBe(
+			`${TITLE} Halaman ini menunjukkan komitmen daripada pautan. Komitmen ini belum disimpan. Simpan sebagai butiran saya Buang`,
+		);
+		expect(
+			document
+				.querySelector('[data-figure="dsr"]')
+				?.getAttribute("data-basis-points"),
+		).toBe("2706");
+		const page = text(container);
+		// PIDM's English title, quoted on the Malay DSR card (MapScreen.ms.test).
+		expect(
+			englishIn(page).filter(
+				(words) => words !== '"What is debt service ratio?"',
+			),
+		).toEqual([]);
+		expect(await axeOpen(container)).toHaveNoViolations();
+	});
+});
