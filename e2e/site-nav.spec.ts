@@ -14,17 +14,24 @@ const port = Number(process.env.E2E_PORT ?? 4173) + 300;
 const showcase = `http://localhost:${port}/showcase`;
 
 /**
- * The showcase, once vite dev has served every module it asked for: on CI's slower runner the
- * page could still be loading, and remount what a test had focused, when the first key went.
+ * The showcase, once vite dev has served every module it asked for and its fonts have loaded. On
+ * CI's slower runner a font could still be swapping in when a test opened a list: the page's
+ * height changed, scroll anchoring scrolled it, and React Aria closes an open list on scroll.
  */
 async function openShowcase(page: Page) {
 	await page.goto(showcase);
 	await page.waitForLoadState("networkidle");
+	await page.evaluate(async () => {
+		await document.fonts.ready;
+		await new Promise((done) =>
+			requestAnimationFrame(() => requestAnimationFrame(done)),
+		);
+	});
 }
 let server: ChildProcess | undefined;
 
-test.beforeAll(async ({ browser }) => {
-	test.setTimeout(120_000);
+test.beforeAll(async () => {
+	test.setTimeout(90_000);
 	server = spawn(
 		join(import.meta.dirname, "../node_modules/.bin/vite"),
 		["dev", "--port", String(port), "--strictPort"],
@@ -52,16 +59,6 @@ test.beforeAll(async ({ browser }) => {
 			fail(new Error(`vite dev exited (${code}):\n${output.slice(-2000)}`));
 		});
 	});
-	// Warm up: on its first visit vite dev finds the showcase's dependencies, bundles them and
-	// reloads the page. On CI's slower runner that reload landed during the first tests, after
-	// their keys went to the page it replaced. Two visits leave nothing to bundle.
-	const page = await browser.newPage();
-	for (let visit = 0; visit < 2; visit++) {
-		await page.goto(showcase);
-		await page.waitForLoadState("networkidle");
-		await page.waitForTimeout(1_000);
-	}
-	await page.close();
 });
 test.afterAll(() => {
 	server?.kill();
