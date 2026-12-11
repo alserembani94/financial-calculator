@@ -96,9 +96,9 @@ What the section could hold: one list per relief (insurance, medical, education,
 ## Open questions for Atif
 
 1. ~~Separate estimate or lower PCB in take-home?~~ Decided 2026-12-12: separate section, Salary unchanged.
-1. Where the section lives: its own page (recommended, since most items aren't commitments) or inside Commitments?
+5. Where the section lives: its own page (recommended, since most items aren't commitments) or inside Commitments?
 2. House loan interest: estimate it from the loan details, or ask for the year's figure?
-3. SSPN, PRS and voluntary EPF: new Commitments purposes, or part of What you own?
+3. SSPN, PRS and voluntary EPF: the section asks for the year's deposits. Should it also read balances from What you own once that exists, or stay separate?
 4. ~~Add the RM350 SOCSO and EIS relief to Salary?~~ No: Salary stays as the payslip. The section counts it instead.
 
 ## Sources
