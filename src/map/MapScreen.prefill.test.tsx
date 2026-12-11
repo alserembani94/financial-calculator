@@ -820,3 +820,17 @@ describe("Save and Replace (#184)", () => {
 		expect(screen.queryByRole("link", { name: "Choose on Salary" })).toBeNull();
 	});
 });
+
+describe("Divorced or widowed in a link, saved from Your map (#208)", () => {
+	it("saves the status and the children", async () => {
+		await visit(
+			"/map#gross=8000&age=40&status=divorced-or-widowed&kids=2&epf=120000",
+		);
+		await userEvent
+			.setup()
+			.click(screen.getByRole("button", { name: "Save as my details" }));
+		expect(
+			JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null"),
+		).toMatchObject({ status: "divorced-or-widowed", children: 2 });
+	});
+});
