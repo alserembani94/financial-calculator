@@ -6,6 +6,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { settle, settleKeys } from "./settle";
 
 // One server for the file, so its tests share a worker process.
 test.describe.configure({ mode: "serial" });
@@ -73,6 +74,10 @@ test.beforeAll(async () => {
 			fail(new Error(`vite dev exited (${code}):\n${output.slice(-2000)}`));
 		});
 	});
+});
+// Every key waits for the page to settle first (settle.ts), as in the rest of the suite.
+test.beforeEach(({ page }) => {
+	settleKeys(page);
 });
 test.afterAll(() => {
 	server?.kill();
@@ -545,6 +550,9 @@ async function openDrawer(page: Page) {
 	await trigger.click();
 	const drawer = page.getByRole("dialog", { name: "Menu" });
 	await expect(drawer).toBeVisible();
+	// Open as a person sees it: slid in, with focus where React Aria puts it at the end, so a
+	// test that records focus from here starts after that move, not under it.
+	await settle(page);
 	return { trigger, drawer };
 }
 
