@@ -16,16 +16,22 @@ import {
 	pickNotLaw,
 	proposalsAmong,
 	RULES_MODULE,
+	SALARY_EXAMPLE,
 } from "../answer-files.ts";
 import { jsonPick } from "../json-pick.ts";
-import { yearFacts } from "../src/breakdown/index.ts";
+import {
+	breakdown,
+	DEFAULT_OPTIONS,
+	yearFacts,
+} from "../src/breakdown/index.ts";
 import { sources } from "../src/breakdown/sources.ts";
 import { LATEST_YEAR, YEARS } from "../src/breakdown/years.ts";
+import { formatRinggit } from "../src/design-system/lib/money.ts";
 import { readLink } from "../src/prefill/link.ts";
 import { TERMS } from "../src/salary/wording.ts";
 import { ONE_LINE } from "../src/seo/brand.ts";
 import { ORIGIN, PAGES, type PageEntry } from "../src/seo/pages.ts";
-import type { RulesFile } from "../src/seo/rules-file.ts";
+import { linkFigures, type RulesFile } from "../src/seo/rules-file.ts";
 import { avoidedWords, unlawfulYear } from "../src/seo/wording-check.ts";
 import { FOOTER } from "../src/site/wording.ts";
 import golden from "./fixtures/golden.json";
@@ -794,6 +800,7 @@ describe("/llms.txt", () => {
 				}),
 			],
 			true,
+			linkFigures(SALARY_EXAMPLE),
 		);
 		const section = text.split("## Pages\n\n")[1].split("\n\n")[0];
 		expect(section).toBe(
@@ -802,28 +809,57 @@ describe("/llms.txt", () => {
 	});
 
 	it("fails rather than list no page", () => {
-		expect(() => llmsTxt([page({ robots: "noindex" })], true)).toThrow(
-			/no page/,
-		);
+		expect(() =>
+			llmsTxt([page({ robots: "noindex" })], true, linkFigures(SALARY_EXAMPLE)),
+		).toThrow(/no page/);
 	});
 });
 
-describe("/llms.txt: prefilled links (#186)", () => {
+describe("/llms.txt: prefilled links (#186, #207, #208)", () => {
 	const section = (text: string) =>
 		text.slice(text.indexOf("## Prefilled links"));
 
-	it("ends with the section as tested with four assistants (#131), word for word", () => {
+	/** The first example's figures, worked out here from its link, as the page would (#207). */
+	const shown = () => {
+		const b = breakdown(
+			{
+				salary: 800000,
+				age: 30,
+				status: "married-spouse-working",
+				children: 2,
+			},
+			DEFAULT_OPTIONS,
+		);
+		return [
+			`- EPF: ${formatRinggit(b.epf.employee)}`,
+			`- SOCSO: ${formatRinggit(b.socso.employee)}`,
+			`- EIS: ${formatRinggit(b.eis.employee)}`,
+			`- PCB: ${formatRinggit(b.pcb.amount)}`,
+			`- Total deductions: ${formatRinggit(b.totalDeductions)}`,
+			`- Take-home: ${formatRinggit(b.takeHome)}`,
+		];
+	};
+
+	it("ends with the section as decided on #207 and #208, word for word", () => {
 		expect(section(files["llms.txt"])).toBe(
 			[
 				"## Prefilled links",
 				"",
 				"You can link someone straight to their own breakdown. Put what they told you after the `#` of a Petawang page address. Their browser fills in the page and works everything out on their device. Nothing after the `#` is sent to Petawang, and nothing is saved unless they choose to save it.",
 				"",
+				"A link looks like this, with the person's own values:",
+				"",
+				`\`${ORIGIN}/go/salary#gross=<monthly ringgit>&age=<years>\``,
+				"",
+				`Use \`#\`, not \`?\`. A link such as \`/go/salary?gross=8000\` opens an empty form, because the page reads only what comes after the \`#\`.`,
+				"",
+				"You can't check a link by fetching it: the page works everything out in the person's browser, so a fetch shows no figures. Give the link to the person to open.",
+				"",
 				"Start links with `/go/`:",
 				"",
-				`- \`${ORIGIN}/go/salary#…\`: the salary breakdown (EPF, SOCSO, EIS, PCB, take-home, the employer's cost).`,
-				`- \`${ORIGIN}/go/map#…\`: EPF retirement savings at 60, next to EPF's Basic Savings.`,
-				`- If the person writes in Malay, add \`ms/\`: \`${ORIGIN}/go/ms/salary#…\`. Keys stay in English.`,
+				`- \`${ORIGIN}/go/salary#gross=<monthly ringgit>&age=<years>\`: the salary breakdown (EPF, SOCSO, EIS, PCB, take-home, the employer's cost).`,
+				`- \`${ORIGIN}/go/map#gross=<monthly ringgit>&age=<years>\`: EPF retirement savings at 60, next to EPF's Basic Savings.`,
+				`- If the person writes in Malay, add \`ms/\`: \`${ORIGIN}/go/ms/salary#gross=<monthly ringgit>&age=<years>\`. Keys stay in English.`,
 				"",
 				"Join keys with `&`. Leave out anything the person didn't tell you; the page asks for it. Don't guess values.",
 				"",
@@ -831,9 +867,9 @@ describe("/llms.txt: prefilled links (#186)", () => {
 				"| --- | --- | --- |",
 				'| `gross` | Regular monthly salary before deductions, without allowances, overtime or bonus | Ringgit, up to 2 decimals, no "RM" or commas: `8000`, `8000.50`. RM1,700 to RM100,000 |',
 				"| `age` | Age in whole years | 15 to 99 |",
-				"| `status` | Marital status | `single` or `married` |",
+				"| `status` | Marital status | `single`, `married` or `divorced-or-widowed` |",
 				"| `spouse` | Whether the spouse works (only when married) | `working` or `not-working` |",
-				"| `kids` | Children under 18 (ignored when single) | 0 to 20 |",
+				"| `kids` | Children under 18 (not with `single`) | 0 to 20 |",
 				"| `epf` | EPF retirement savings now: Akaun Persaraan before 55, Akaun 55 plus Akaun Emas from 55 | Ringgit, as for `gross`, up to RM5,000,000 |",
 				"| `epftype` | Whether the EPF savings are conventional or Syariah | `conventional` or `syariah` |",
 				// The years row follows the rules: today `2025` or `2026`, as tested.
@@ -848,6 +884,8 @@ describe("/llms.txt: prefilled links (#186)", () => {
 				"| `wife` | Count PPZ's deduction for a wife in the zakat working (only when married) | `1` or `0` |",
 				"| `v` | Format version. Leave it out for this version | `1` |",
 				"",
+				"Use `divorced-or-widowed` for someone divorced or widowed, with or without children; `single` is for someone who has never married, and children aren't counted with it.",
+				"",
 				"Gross is always monthly. If the person gives a yearly figure, divide by 12 and tell them you did.",
 				"",
 				"### Examples",
@@ -858,6 +896,16 @@ describe("/llms.txt: prefilled links (#186)", () => {
 				`  \`${ORIGIN}/go/map#gross=8000&age=30&status=married&spouse=working&kids=2&epf=85000&epftype=syariah\``,
 				`- In Malay, salary RM4,500, age 26, single, ${YEARS[0]} rules:`,
 				`  \`${ORIGIN}/go/ms/salary#gross=4500&age=26&status=single&year=${YEARS[0]}\``,
+				"- Divorced, salary RM6,000, age 38, one child:",
+				`  \`${ORIGIN}/go/salary#gross=6000&age=38&status=divorced-or-widowed&kids=1\``,
+				"",
+				"### What the page shows for the first example",
+				"",
+				`With ${LATEST_YEAR} rules, Salary shows for the first link:`,
+				"",
+				...shown(),
+				"",
+				"Don't reuse these figures for anyone else; give them their own link.",
 				"",
 				"### What to tell the person",
 				"",
@@ -892,6 +940,12 @@ describe("/llms.txt: prefilled links (#186)", () => {
 			["age=15", "age=14"],
 			["age=99", "age=100"],
 			["status=married&kids=20", "status=married&kids=21"],
+			[
+				"status=divorced-or-widowed&kids=20",
+				"status=divorced-or-widowed&kids=21",
+			],
+			// Children aren't counted with single: a link that says so is a note (#208).
+			["status=single&kids=0", "status=single&kids=1"],
 			["epf=5000000", "epf=5000000.01"],
 			...YEARS.map((year) => [`year=${year}`, `year=${YEARS[0] - 1}`]),
 		])
@@ -908,13 +962,30 @@ describe("/llms.txt: prefilled links (#186)", () => {
 			...section(files["llms.txt"]).matchAll(/`https?:\/\/[^#`]+#([^`]+)`/g),
 		]
 			.map((m) => m[1])
-			.filter((hash) => hash !== "…");
-		expect(examples).toHaveLength(3);
+			.filter((hash) => !hash.includes("<"));
+		expect(examples).toHaveLength(4);
 		for (const hash of examples)
 			expect(readLink(hash), hash).toMatchObject({
 				kind: "values",
 				notes: { unusable: false, askedYear: null },
 			});
+	});
+
+	it("works out the first example's figures from its own link, as the page does (#207)", () => {
+		const text = section(files["llms.txt"]);
+		expect(text).toContain(`\`${ORIGIN}/go/salary#${SALARY_EXAMPLE}\``);
+		for (const line of shown()) expect(text).toContain(line);
+	});
+
+	it("works figures out only for a link with whole details in a published year", () => {
+		for (const hash of [
+			"gross=8000&age=30&status=married",
+			"gross=8000&age=30&status=single&kids=2",
+			"gross=8000&age=30&status=single&year=2030",
+			"gross=8000&status=single",
+		])
+			expect(() => linkFigures(hash), hash).toThrow(/linkFigures/);
+		expect(linkFigures(SALARY_EXAMPLE).year).toBe(LATEST_YEAR);
 	});
 
 	it("leaves out the Malay links in a build without the Malay pages", async () => {
