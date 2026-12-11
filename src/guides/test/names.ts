@@ -68,19 +68,25 @@ export const stringsIn = (value: unknown): string[] =>
 
 /**
  * Words that would imply the state of the person's own CCRIS record, or ask for their report
- * (#226, spec #205 story 59, the owner's rule): "your record shows …", "a clean CCRIS", "you're
- * blacklisted", and any upload or paste, in English and Malay. Petawang never sees a report, so it
- * only ever speaks of kinds of loan. Facts about a kind ("A loan you guarantee shows in your CCRIS
- * report too") don't match: the report is where the kind shows, never what it holds.
+ * (#226, spec #205 story 59, the owner's rule): "your record shows …", "your report will show …",
+ * "your report doesn't show any arrears", "you have no late payments", "a clean CCRIS", "you're
+ * blacklisted", a credit score, and any upload or paste, in English and Malay. Petawang never sees
+ * a report, so it only ever speaks of kinds of loan. Facts about a kind ("A loan you guarantee
+ * shows in your CCRIS report too") don't match: the report is where the kind shows, never what it
+ * holds. "Not a score" doesn't match either: only "credit score" does.
  */
 export const RECORD_STATE: readonly RegExp[] = [
-	/\byour (?:CCRIS(?: record| report)?|record|report|credit) (?:is|shows|has|looks|says)\b/i,
+	/\byour (?:CCRIS(?: record| report)?|record|report|credit(?: record| report| history)?) (?:is|isn't|is not|shows?|has|have|looks|says|will|won't|would|may|might|can|could|doesn't|does not|includes|lists|contains)\b/i,
 	/\b(?:clean|clear|good|bad|healthy|poor|perfect|spotless) (?:CCRIS|credit (?:record|report|history)|record|report)\b/i,
+	/\byou(?:'ve|’ve| have| had| don't have| don’t have| do not have)(?: got)? (?:(?:no|any|some|a few|\d+) )?(?:(?:late|missed|overdue) (?:re)?payments?|arrears)\b/i,
+	/\bcredit scores?\b/i,
 	/\bblacklisted\b/i,
 	/\byou(?:'re|’re| are) (?:on|in) (?:the )?(?:CCRIS|blacklist)\b/i,
 	/\b(?:upload|paste)\w*\b/i,
-	/\b(?:laporan|rekod) (?:CCRIS )?anda (?:menunjukkan|bersih|baik|buruk|ada)\b/i,
+	/\b(?:laporan|rekod) (?:CCRIS )?anda (?:menunjukkan|bersih|baik|buruk|ada|akan|tidak|tiada|mengandungi|menyenaraikan|mempunyai)\b/i,
 	/\bCCRIS anda (?:bersih|baik|buruk|menunjukkan)\b/i,
+	/\banda (?:tiada|tidak ada|tidak mempunyai|mempunyai|ada) (?:sebarang )?(?:tunggakan|bayaran (?:balik )?(?:lewat|tertunggak))\b/i,
+	/\bskor kredit\b/i,
 	/\bdisenarai ?hitam(?:kan)?\b/i,
 	/\b(?:muat naik|tampal)\w*\b/i,
 ];

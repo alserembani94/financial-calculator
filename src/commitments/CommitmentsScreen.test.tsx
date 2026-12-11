@@ -3001,22 +3001,29 @@ describe("Commitments: CCRIS (#226)", () => {
 			}))
 				await user.click(tag);
 			await user.click(screen.getAllByRole("radio", { name: "Yes" })[0]);
-			texts.push(container.textContent ?? "");
+			// Read with a space between parts, so no phrase hides across two elements.
+			texts.push(read(container));
 			if (wide) {
 				const card = screen.getByRole("region", { name: CARD });
 				await user.click(
 					within(card).getByRole("button", { name: "What is CCRIS?" }),
 				);
-				texts.push(container.textContent ?? "");
+				texts.push(read(container));
 			} else {
 				await user.click(
 					within(list(LOANS))
 						.getAllByRole("button", { name: "What is CCRIS?" })
 						.at(-1) as HTMLElement,
 				);
-				texts.push((await screen.findByRole("dialog")).textContent ?? "");
+				texts.push(read(await screen.findByRole("dialog")));
+				// No field, button or link asks for a file, with the sheet open too.
+				expect(document.querySelector('input[type="file"]')).toBeNull();
 				await user.keyboard("{Escape}");
 			}
+			// No field, button or link asks for a file: no file input anywhere, while the page is
+			// still there to look in.
+			expect(container.querySelectorAll("input")).not.toHaveLength(0);
+			expect(document.querySelector('input[type="file"]')).toBeNull();
 			unmount();
 		}
 		for (const text of texts) {
@@ -3024,8 +3031,6 @@ describe("Commitments: CCRIS (#226)", () => {
 			expect(recordState(text)).toEqual([]);
 			expect(text).not.toMatch(NAMED_BUREAUS_AND_LENDERS);
 		}
-		// No field, button or link asks for a file: no file input anywhere.
-		expect(document.querySelector('input[type="file"]')).toBeNull();
 	});
 
 	it("the record-state check catches what it's for, and lets the copy's facts about kinds through", () => {
@@ -3039,6 +3044,18 @@ describe("Commitments: CCRIS (#226)", () => {
 			"Laporan CCRIS anda menunjukkan tunggakan.",
 			"Rekod anda bersih.",
 			"Muat naik laporan anda",
+			// The ones the first version let through (CR226-3).
+			"Your CCRIS report will show these loans.",
+			"Your report doesn't show any arrears.",
+			"Your report includes 3 late payments.",
+			"Your report lists every loan you have.",
+			"You have no late payments.",
+			"You don't have any arrears.",
+			"Your credit score is good.",
+			"Check your credit score.",
+			"Laporan CCRIS anda tidak ada tunggakan.",
+			"Anda tiada tunggakan.",
+			"Skor kredit anda baik.",
 		])
 			expect(recordState(said)).not.toEqual([]);
 		for (const fact of [
@@ -3046,6 +3063,8 @@ describe("Commitments: CCRIS (#226)", () => {
 			"Lenders usually work this out from the loans in your CCRIS report.",
 			"3 of your 4 loans and credit are the kind lenders see in your CCRIS report, with the last 12 months of repayments.",
 			"It's a record, not a blacklist and not a score.",
+			"Not sure what you owe? Your CCRIS report from Bank Negara Malaysia lists the loans banks have on record. It's free on eCCRIS.",
+			"A loan you guarantee shows in your CCRIS report too, even if you don't pay it.",
 			"Pinjaman yang anda jamin juga tersenarai dalam laporan CCRIS anda, walaupun anda tidak membayarnya.",
 		])
 			expect(recordState(fact)).toEqual([]);
