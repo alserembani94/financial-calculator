@@ -21,6 +21,30 @@ const showcase = `http://localhost:${port}/showcase`;
  * for 300ms.
  */
 async function openShowcase(page: Page) {
+	await page.addInitScript(() => {
+		const w = window as unknown as { dbg: string[] };
+		w.dbg = [];
+		const t = () => Math.round(performance.now());
+		const name = (el: unknown) => {
+			const e = el as HTMLElement | null;
+			return e ? `${e.tagName}:${(e.getAttribute?.("aria-label") ?? e.textContent ?? "").slice(0, 16)}` : "null";
+		};
+		const say = (s: string) => w.dbg.push(`${t()} ${s} active=${name(document.activeElement)}`);
+		for (const type of ["keydown", "keyup", "focusin", "focusout", "pointerdown", "pointerover", "scroll", "pageshow", "visibilitychange"])
+			window.addEventListener(type, (e) => say(`${type} ${name(e.target)}${type.startsWith("focus") ? ` rel=${name((e as FocusEvent).relatedTarget)}` : ""}${type.startsWith("key") ? ` ${(e as KeyboardEvent).key} prevented=${e.defaultPrevented}` : ""}`), true);
+		const origPush = history.pushState.bind(history);
+		history.pushState = (...a) => { say(`pushState ${String(a[2])}`); origPush(...a); };
+		const origRep = history.replaceState.bind(history);
+		history.replaceState = (...a) => { say(`replaceState ${String(a[2])}`); origRep(...a); };
+		document.addEventListener("DOMContentLoaded", () => {
+			say("DOMContentLoaded");
+			new MutationObserver((m) => {
+				let added = 0, removed = 0;
+				for (const r of m) { added += r.addedNodes.length; removed += r.removedNodes.length; }
+				say(`mut +${added} -${removed}`);
+			}).observe(document.documentElement, { childList: true, subtree: true });
+		});
+	});
 	await page.goto(showcase);
 	await page.waitForLoadState("networkidle");
 	await expect(
@@ -43,6 +67,11 @@ async function openShowcase(page: Page) {
 	);
 }
 let server: ChildProcess | undefined;
+test.afterEach(async ({ page }, info) => {
+	if (info.status === info.expectedStatus) return;
+	const log = await page.evaluate(() => (window as unknown as { dbg: string[] }).dbg).catch((e) => [String(e)]);
+	console.log(`DBGFAIL ${info.title}\n${log.slice(-150).join("\n")}`);
+});
 
 test.beforeAll(async () => {
 	test.setTimeout(90_000);

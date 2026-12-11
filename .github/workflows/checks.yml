@@ -65,4 +65,4 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx playwright install --with-deps chromium
       # Builds, serves with the production headers, and fails on any CSP violation (ADR-0006).
-      - run: bunx playwright test
+      - run: bunx playwright test --repeat-each=2
