@@ -2265,3 +2265,210 @@ for (const lang of ["en", "ms"] as const) {
 		}
 	});
 }
+
+// #227: "Where to learn more", always the last card in the results column: on a phone after the
+// hero, the lists, the CCRIS summary, DSR and NDI; from laptop width under the CCRIS card. Shown with
+// no salary and no lines too. Its links open each body's page in a new tab, plain, and each is a
+// whole target; 200% text at 320 and 375px; axe in light and dark.
+const LEARN_227 = {
+	en: {
+		path: "/commitments",
+		title: "Where to learn more",
+		dsr: "Debt service ratio (DSR)",
+		ndi: "Net disposable income (NDI)",
+		hero: "Left after commitments a month",
+		noSalary: "Add your salary to compare",
+		loans: "Loans and credit",
+		payments: "Other monthly payments",
+		card: "What lenders can see in CCRIS",
+		hrefs: [
+			"https://www.akpk.org.my/",
+			"https://eccris.bnm.gov.my/eccris/",
+			"https://www.pidm.gov.my/finlit/manage-your-financial-commitments",
+			"https://www.bnm.gov.my/contact-us/enquiries-or-complaints/",
+			"https://www.fmos.org.my/",
+		],
+	},
+	ms: {
+		path: "/ms/commitments",
+		title: "Ketahui lebih lanjut",
+		dsr: "Nisbah khidmat hutang (DSR)",
+		ndi: "Pendapatan boleh guna bersih (NDI)",
+		hero: "Baki selepas komitmen sebulan",
+		noSalary: "Masukkan gaji untuk membandingkan",
+		loans: "Pinjaman dan kredit",
+		payments: "Bayaran bulanan lain",
+		card: "Apa yang pemberi pinjaman boleh lihat dalam CCRIS",
+		hrefs: [
+			"https://www.akpk.org.my/ms",
+			"https://eccris.bnm.gov.my/eccris/",
+			"https://www.pidm.gov.my/my/finlit/manage-your-financial-commitments",
+			"https://www.bnm.gov.my/bm/hubungi-kami/pertanyaan-atau-aduan/",
+			"https://www.fmos.org.my/",
+		],
+	},
+} as const;
+
+type Box = { x: number; y: number; width: number; height: number };
+const boxOf = async (page: Page, name: string): Promise<Box> => {
+	const found = await page.getByRole("region", { name }).boundingBox();
+	if (!found) throw new Error(`${name} isn't on the page`);
+	return found;
+};
+
+for (const lang of ["en", "ms"] as const) {
+	const W = LEARN_227[lang];
+
+	/** The card's links, as plain as the data file gives them, each a whole target in a new tab. */
+	const checkLinks = async (page: Page) => {
+		const links = page.getByRole("region", { name: W.title }).getByRole("link");
+		expect(
+			await links.evaluateAll((all) =>
+				all.map((a) => [
+					a.getAttribute("href"),
+					a.getAttribute("target"),
+					a.getAttribute("rel"),
+				]),
+			),
+		).toEqual(W.hrefs.map((href) => [href, "_blank", "noreferrer"]));
+		for (const box of await links.evaluateAll((all) =>
+			all.map((a) => a.getBoundingClientRect().toJSON() as Box),
+		))
+			expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+	};
+
+	test(`${W.path} on a phone: hero, lists, CCRIS summary, DSR, NDI, then ${W.title} last (#227)`, async ({
+		page,
+	}) => {
+		const offsite = forbidOffsite(page);
+		await page.setViewportSize({ width: 375, height: 740 });
+		await seedSalary(page);
+		await seedLines(page, LINES_226);
+		await page.goto(W.path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await expect(page.locator('[data-figure="dsr"]')).toBeVisible();
+		const order = [
+			await boxOf(page, W.hero),
+			await boxOf(page, W.loans),
+			(await page.locator("#commitment-ccris-summary").boundingBox()) as Box,
+			await boxOf(page, W.payments),
+			await boxOf(page, W.dsr),
+			await boxOf(page, W.ndi),
+			await boxOf(page, W.title),
+		];
+		for (let i = 1; i < order.length; i++)
+			expect(order[i].y, `${i}`).toBeGreaterThan(order[i - 1].y);
+		const learn = order.at(-1) as Box;
+		// Nothing in the page's main column under it.
+		const lowest = await page
+			.locator("main > *")
+			.evaluateAll((all) =>
+				Math.max(...all.map((e) => e.getBoundingClientRect().bottom)),
+			);
+		expect(Math.abs(lowest - (learn.y + learn.height))).toBeLessThan(1);
+		await checkLinks(page);
+		expect(offsite).toEqual([]);
+	});
+
+	for (const width of [1160, 1440])
+		test(`${W.path} at ${width}px: ${W.title} under the CCRIS card, lined up with NDI, in the results column (#227)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await seedSalary(page);
+			await seedLines(page, LINES_226);
+			await page.goto(W.path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			const ndi = await boxOf(page, W.ndi);
+			const card = await boxOf(page, W.card);
+			const learn = await boxOf(page, W.title);
+			const lists = await boxOf(page, W.loans);
+			expect(Math.abs(learn.x - ndi.x)).toBeLessThan(1);
+			expect(Math.abs(learn.width - ndi.width)).toBeLessThan(1);
+			expect(learn.x).toBeGreaterThan(lists.x + lists.width);
+			expect(learn.y).toBeGreaterThan(card.y + card.height - 1);
+			await checkLinks(page);
+		});
+
+	for (const width of [375, 1440])
+		test(`${W.path} at ${width}px with no salary and no lines: ${W.title} is still there (#227)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(W.path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			await expect(page.getByRole("region", { name: W.title })).toBeVisible();
+			const noSalary = await boxOf(page, W.noSalary);
+			const learn = await boxOf(page, W.title);
+			if (width === 1440) {
+				// In the results column, under "Add your salary to compare".
+				expect(Math.abs(learn.x - noSalary.x)).toBeLessThan(1);
+				expect(learn.y).toBeGreaterThan(noSalary.y + noSalary.height - 1);
+			} else expect(learn.y).toBeGreaterThan(noSalary.y);
+			await checkLinks(page);
+		});
+
+	for (const width of [320, 375])
+		test(`no sideways scroll at ${width}px with 200% text: ${W.path}'s ${W.title}, with lines and without (#227)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await setTextSize(page, 200);
+			await page.goto(W.path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const wide: string[] = [];
+			const check = async (at: string) => {
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${at} by ${by}px`);
+				for (const tag of await runsPast(
+					page,
+					"#commitment-learn-more *",
+					"#commitment-learn-more",
+				))
+					wide.push(`${at}: ${tag} runs past`);
+			};
+			await check("empty");
+			await seedSalary(page);
+			await seedLines(page, LINES_226);
+			await page.reload();
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			await expect(page.locator('[data-figure="dsr"]')).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			await check("with lines");
+			wide.push(...(await clippedIn(page)));
+			expect(wide).toEqual([]);
+		});
+
+	test(`${W.path}: axe finds nothing in ${W.title}, empty and with lines, in light and dark (#227)`, async ({
+		browser,
+	}) => {
+		for (const theme of ["light", "dark"] as const)
+			for (const width of [375, 1440])
+				for (const filled of [false, true]) {
+					const context = await browser.newContext({ bypassCSP: true });
+					const page = await context.newPage();
+					await page.setViewportSize({ width, height: 900 });
+					await page.addInitScript(
+						([key, value]) => localStorage.setItem(key, value),
+						[THEME_KEY, theme],
+					);
+					if (filled) {
+						await seedSalary(page);
+						await seedLines(page, LINES_226);
+					}
+					await page.goto(W.path);
+					await page.getByRole("heading", { level: 1 }).waitFor();
+					await expect(
+						page.getByRole("region", { name: W.title }),
+					).toBeVisible();
+					await page.addScriptTag({ content: AXE });
+					await atRest(page);
+					expect(
+						await axeViolations(page),
+						`${theme} ${width} ${filled ? "with lines" : "empty"}`,
+					).toEqual([]);
+					await context.close();
+				}
+	});
+}
