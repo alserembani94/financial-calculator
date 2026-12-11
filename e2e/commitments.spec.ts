@@ -24,15 +24,6 @@ import { salaryLabels } from "./words";
 
 const KEY = "petawang-commitments";
 
-/**
- * This month, as the page counts months: a seeded line entered now has no reminder and nothing
- * counted down (#223). The tests of counting down fix the browser's clock instead (`fixClock`).
- */
-const NOW = (() => {
-	const now = new Date();
-	return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-})();
-
 /** A line as the page stores it. */
 const line = (
 	id: number,
@@ -44,15 +35,27 @@ const line = (
 	kind,
 	amount,
 	name,
-	enteredIn: NOW,
 });
 
-/** Saved lines, put in storage before the page reads them, on the first load only. */
+/**
+ * Saved lines, put in storage before the page reads them, on the first load only. A line with no
+ * month entered is dated to this month by the browser's own clock as the page loads, so it has no
+ * reminder and nothing counted down (#223), even in a run that crosses a month's end (CR223-8).
+ * The tests of counting down give their months, and fix the browser's clock (`fixClock`).
+ */
 async function seedLines(page: Page, lines: Record<string, unknown>[]) {
 	await page.addInitScript(
 		([key, value]) => {
 			if (!sessionStorage.getItem("seeded")) {
-				localStorage.setItem(key, value);
+				const today = new Date();
+				const enteredIn = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+				const saved = JSON.parse(value) as { lines: object[] };
+				localStorage.setItem(
+					key,
+					JSON.stringify({
+						lines: saved.lines.map((each) => ({ enteredIn, ...each })),
+					}),
+				);
 				sessionStorage.setItem("seeded", "1");
 			}
 		},
