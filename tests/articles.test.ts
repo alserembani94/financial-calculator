@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	ARTICLES_DIR,
 	articlePages,
@@ -381,31 +381,34 @@ describe("the article loader", () => {
 });
 
 describe("the guides' check-again-by dates through the build (#225)", () => {
-	const start = (today: string) => {
+	// The thresholds themselves are tested once, beside `guideWarnings` (InterestPage.test).
+	const start = (plugin = guideChecks()) => {
 		const warned: string[] = [];
-		(guideChecks(() => today).buildStart as (this: unknown) => void).call({
+		(plugin.buildStart as (this: unknown) => void).call({
 			warn: (message: string) => warned.push(message),
 		});
 		return warned;
 	};
+	const PD_WARNING =
+		'guides: /interest: the "check again by" date of its source "Personal Financing policy document", 2027-01-01, has passed. Check the page against the law as it stands, then set a new date in src/commitments/sources.ts.';
 
-	it("warn once a guide's source date has passed, and never fail the build", () => {
-		expect(start("2026-12-11")).toEqual([]);
-		expect(start("2027-01-02")).toEqual([
-			expect.stringContaining(
-				'guides: /interest: the "check again by" date of its source "Personal Financing policy document", 2027-01-01, has passed.',
-			),
-		]);
-		expect(start("2027-04-01")).toHaveLength(2);
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it("warn through this.warn, and never fail the build", () => {
+		expect(() => start(guideChecks(() => "2027-04-01"))).not.toThrow();
+		expect(start(guideChecks(() => "2027-04-01"))).toHaveLength(2);
 	});
 
 	it("are checked on Malaysia's day by default", () => {
-		// Today's build: the dates are in 2027, so nothing warns yet unless a date has passed.
-		const warned: string[] = [];
-		(guideChecks().buildStart as (this: unknown) => void).call({
-			warn: (message: string) => warned.push(message),
-		});
-		expect(warned.every((w) => w.startsWith("guides: /interest:"))).toBe(true);
+		vi.useFakeTimers({ toFake: ["Date"] });
+		// 16:30 UTC on 1 January is 00:30 on 2 January in Malaysia: the PD's date has passed there.
+		vi.setSystemTime(new Date("2027-01-01T16:30:00Z"));
+		expect(start()).toEqual([PD_WARNING]);
+		// A minute before Malaysia's midnight (still 1 January there), nothing has passed yet.
+		vi.setSystemTime(new Date("2027-01-01T15:59:00Z"));
+		expect(start()).toEqual([]);
 	});
 });
 

@@ -681,11 +681,8 @@ export const GUIDE_SOURCES: Record<
  * guide and the source. A warning, never an error, as an article's passed date is (#144): the page
  * stays true as written, and Atif checks it against the law as it stands.
  */
-export function guideWarnings(
-	today: string,
-	sources: Record<string, readonly CommitmentsSource[]> = GUIDE_SOURCES,
-): string[] {
-	return Object.entries(sources).flatMap(([guide, list]) =>
+export function guideWarnings(today: string): string[] {
+	return Object.entries(GUIDE_SOURCES).flatMap(([guide, list]) =>
 		list
 			.filter(
 				(source) =>
