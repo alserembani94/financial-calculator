@@ -40,7 +40,7 @@ const salaryField = (page: Page, path = "/salary") =>
 type MainPage = "salary" | "commitments" | "map";
 type SubPage = "epf" | "socso" | "eis" | "pcb";
 /** A page under More (#166): an article's own page marks Articles too. */
-type MorePage = "articles" | "about";
+type MorePage = "articles" | "about" | "ccris";
 /** Every page, English and Malay, and what its navigation marks, by the page's key. */
 const PAGES: {
 	path: string;
@@ -65,6 +65,8 @@ const PAGES: {
 		section: true,
 	},
 	{ path: "/about", current: null, more: "about" },
+	// What is CCRIS? (#224), in More's Loans and credit section.
+	{ path: "/ccris", current: null, more: "ccris" },
 	{ path: "/no-such-page", current: null },
 	{ path: "/ms/salary", current: "salary" },
 	{ path: "/ms/commitments", current: "commitments" },
@@ -78,6 +80,7 @@ const PAGES: {
 		section: true,
 	},
 	{ path: "/ms/about", current: null, more: "about" },
+	{ path: "/ms/ccris", current: null, more: "ccris" },
 	{ path: "/ms/no-such-page", current: null },
 ];
 
@@ -448,11 +451,13 @@ test.describe("with the keyboard", () => {
 		const menu = page.getByRole("menu", { name: NAV.more });
 		await expect(menu).toBeVisible();
 		await expect(menu.getByRole("menuitem", { name: "KWSP" })).toBeFocused();
-		// Its sections, each a group named by its heading (#217).
+		// Its three sections, each a group named by its heading (#217, #224).
+		await expect(menu.getByRole("group")).toHaveCount(3);
+		for (const name of [NAV.guidesDeductions, NAV.guidesLoans, NAV.petawang])
+			await expect(menu.getByRole("group", { name })).toBeVisible();
 		await expect(
-			menu.getByRole("group", { name: NAV.guidesDeductions }),
-		).toBeVisible();
-		await expect(menu.getByRole("group", { name: NAV.petawang })).toBeVisible();
+			menu.getByRole("menuitem", { name: NAV.ccris }),
+		).toHaveAccessibleDescription(NAV.lines.ccris);
 		// Each with its line, as its description.
 		await expect(
 			menu.getByRole("menuitem", { name: NAV.articles }),
@@ -585,9 +590,14 @@ test.describe("with the keyboard", () => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.goto("/ms/about");
 		await more(page).focus();
-		// Up opens it on its last page, About, and goes back through Articles to the deductions.
+		// Up opens it on its last page, About, and goes back through Articles and the Loans and credit
+		// guide (#224) to the deductions.
 		await page.keyboard.press("ArrowUp");
 		await page.keyboard.press("ArrowUp");
+		await page.keyboard.press("ArrowUp");
+		await expect(
+			page.getByRole("menuitem", { name: "Apa itu CCRIS?" }),
+		).toBeFocused();
 		await page.keyboard.press("ArrowUp");
 		await expect(page.getByRole("menuitem", { name: "PCB" })).toBeFocused();
 		await page.keyboard.press("Enter");
@@ -597,11 +607,11 @@ test.describe("with the keyboard", () => {
 
 // The dropdown with a mouse (#164); every case in detail is in site-nav.spec.ts, on the showcase.
 test.describe("with a mouse", () => {
-	for (const [path, label, heading] of [
-		["/epf", "More", "How deductions work"],
-		["/ms/epf", "Lagi", "Cara potongan dikira"],
+	for (const [path, label, headings] of [
+		["/epf", "More", ["Guides: Deductions", "Guides: Loans and credit"]],
+		["/ms/epf", "Lagi", ["Panduan: Potongan", "Panduan: Pinjaman dan kredit"]],
 	] as const)
-		test(`${path}: "${label}" at 1160px, one row; the drawer keeps "${heading}"`, async ({
+		test(`${path}: "${label}" at 1160px, one row; the drawer heads its Guides as More's sections (#224)`, async ({
 			page,
 		}) => {
 			await seed(page);
@@ -609,14 +619,15 @@ test.describe("with a mouse", () => {
 			await page.goto(path);
 			await expect(more(page)).toHaveText(label);
 			await expectOneRow(page, path, `1160px, ${label}`);
-			// Below lg, the drawer's heading over the same pages keeps the longer words.
+			// Below lg, the drawer heads the same pages with More's section names.
 			await page.setViewportSize({ width: 1159, height: 800 });
 			await header(page)
 				.getByRole("button", { name: pageWords(page).NAV.menu })
 				.click();
-			await expect(
-				page.getByRole("dialog").getByRole("heading", { name: heading }),
-			).toBeVisible();
+			for (const name of headings)
+				await expect(
+					page.getByRole("dialog").getByRole("heading", { name }),
+				).toBeVisible();
 		});
 
 	test("resting on the dropdown opens it without moving focus; leaving or Escape closes it", async ({
@@ -968,8 +979,9 @@ test.describe("More with a mouse (#166)", () => {
 			await expect(menu).toBeVisible();
 			await expect(more(page)).toHaveAttribute("aria-expanded", "true");
 			expect(await focused(page)).toBe(before);
-			// Its pages, the deductions' and Petawang's, the current one ticked.
-			await expect(menu.getByRole("menuitem")).toHaveCount(6);
+			// Its pages, the deductions', the Loans and credit guide's and Petawang's, the current one
+			// ticked.
+			await expect(menu.getByRole("menuitem")).toHaveCount(7);
 			await expect(page.locator("[role=menuitem][data-current]")).toHaveCount(
 				1,
 			);

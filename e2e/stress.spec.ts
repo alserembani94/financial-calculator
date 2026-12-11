@@ -492,6 +492,8 @@ const MALAY_READING = [
 	"/ms/eis",
 	"/ms/pcb",
 	"/ms/about",
+	// What is CCRIS? (#224), the Guides' first Loans and credit page: no year switch.
+	"/ms/ccris",
 ];
 
 for (const width of [314, 320, 375] as const)
@@ -509,7 +511,8 @@ for (const width of [314, 320, 375] as const)
 			const years = page
 				.getByRole("radiogroup", { name: "Tahun" })
 				.getByRole("radio");
-			const count = path === "/ms/about" ? 0 : await years.count();
+			const count =
+				path === "/ms/about" || path === "/ms/ccris" ? 0 : await years.count();
 			for (let i = 0; i <= count; i++) {
 				if (i > 0) await years.nth(i - 1).check({ force: true });
 				const at = i > 0 ? `${path} (year ${i})` : path;

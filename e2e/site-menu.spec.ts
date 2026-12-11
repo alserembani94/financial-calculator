@@ -38,6 +38,7 @@ const PATHS = [
 	"/socso",
 	"/eis",
 	"/pcb",
+	"/ccris",
 	"/about",
 	"/no-such-page",
 	"/ms/salary",
@@ -47,6 +48,7 @@ const PATHS = [
 	"/ms/socso",
 	"/ms/eis",
 	"/ms/pcb",
+	"/ms/ccris",
 	"/ms/about",
 	"/ms/no-such-page",
 ];
@@ -329,10 +331,18 @@ test.describe("the drawer", () => {
 			"SOCSO",
 			"EIS",
 			"PCB",
+			// The Guides' Loans and credit group (#224).
+			"What is CCRIS?",
 		]);
+		// Each Guides group is a list named by its heading, More's section names (#224).
 		await expect(
-			nav.getByRole("list", { name: "How deductions work" }),
+			nav.getByRole("list", { name: "Guides: Deductions" }),
 		).toBeVisible();
+		await expect(
+			nav
+				.getByRole("list", { name: "Guides: Loans and credit" })
+				.getByRole("link"),
+		).toHaveText(["What is CCRIS?"]);
 		await expect(drawer(page).locator("a[hreflang]")).toHaveText(
 			"Bahasa Melayu",
 		);
@@ -419,6 +429,8 @@ test.describe("the drawer", () => {
 		["/about", "EPF", "/epf"],
 		["/epf", "SOCSO", "/socso"],
 		["/ms/eis", "PCB", "/ms/pcb"],
+		["/epf", "What is CCRIS?", "/ccris"],
+		["/ms/ccris", "KWSP", "/ms/epf"],
 	] as const)
 		test(`${from}: following ${link} closes the drawer and lands on ${to}, its h1 focused`, async ({
 			page,
@@ -593,6 +605,7 @@ test.describe("the drawer", () => {
 			"/ms/socso",
 			"/ms/eis",
 			"/ms/pcb",
+			"/ms/ccris",
 		]);
 		await expect(drawer(page).locator("a[hreflang]")).toHaveAttribute(
 			"href",
@@ -634,6 +647,8 @@ test.describe("axe at 375px", () => {
 		"/articles",
 		"/articles/belanjawan-2027",
 		"/about",
+		"/ccris",
+		"/ms/ccris",
 		"/ms/no-such-page",
 	])
 		test(`${path}: nothing, in light and dark, closed and with the drawer open`, async ({
