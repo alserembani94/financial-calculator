@@ -188,10 +188,19 @@ ADR-0007 already foresaw this: "A later section may let people try other ages an
 
 | Control | Range | What the rules say | Limitation |
 |---|---|---|---|
-| Retirement age | 55 to 75 | Contributions stop when work stops. After 60 a Malaysian pays 0% and the employer 4% (to 75; epf.md). Akaun 55 can be withdrawn from 55, Akaun Emas from 60 | The projection assumes **no withdrawals** before the chosen age, and says so. EPF's benchmarks exist only at 60, so at other ages only the person's own line is shown |
+| Retirement age | Open: above the person's age (owner, 2026-12-12) | Contributions stop when work stops. After 60 a Malaysian pays 0% and the employer 4% (to 75; epf.md). Akaun 55 can be withdrawn from 55, Akaun Emas from 60 | The projection assumes **no withdrawals** before the chosen age, and says so. EPF's benchmarks exist only at 60, so at other ages only the person's own line is shown |
 | Salary increase a year | 0% to 10%, default 0% | None: ADR-0007 holds salary flat in today's money on purpose | It's a prediction about the person's career, so it's their own figure only. Entered as a yearly rise in ringgit, the working subtracts inflation (DOSM average) to keep today's money. With real growth the salary can now cross EPF thresholds (such as RM5,000.00), and today's rules apply to each year. A public reference (DOSM's median wage growth) could be shown next to the control as a dated fact, never as a default (Q19) |
 | Your own line | Any amount, today's money | Not a benchmark; no signal colour | Shown as a dashed line with "Your line: RM X" and the age the middle scenario reaches it, or "not reached by 75". It never says what to change to reach it (Q20) |
 | Dividend scenario | Low, median, high, as now | EPF's 10-year record | Optionally the person's own rate, labelled as theirs |
+
+### Owner decisions, 2026-12-12
+
+* **Rates are the person's own to set.** Every projected item takes a rate the person can type, so they can play with the numbers. Where a published history exists (EPF, and ASB, Tabung Haji and SSPN if Q16 allows), it gives the starting range; for items with no public rate (unit trusts, PRS, shares, REITs, gold) the field starts empty and Petawang never fills in or suggests a figure. Answers Q17.
+* **Retirement age is open.** No 55 to 75 range: people outside the public sector may stop working much earlier. The only check is that it's above the age in the Salary details (whole years, so at least age + 1). A sensible upper limit for the field (say 100) only guards against typing errors.
+  * The rules still apply inside the working: EPF contributions stop at the chosen age or at 75, whichever comes first, and after 60 a Malaysian pays 0% and the employer 4%.
+  * Retiring before 55 doesn't unlock EPF. The projection shows the balance at that age plus one factual line: "EPF retirement savings can be withdrawn from 55 (Akaun 55) and 60 (Akaun Emas)." Dividends keep being credited until then; whether to project on to 55 and 60 for them is Q23.
+* **EPF's benchmark shows only at retirement age 60.** Basic Savings, Adequate and Enhanced exist only at 60, so at any other age there's no indicator, until the person adds their own line.
+* **One retirement age and one own line for everything that can be projected.** Set once, used by EPF and by every other item that supports a projection (with a rate), and by the combined total if Q21 allows it. Items with no projection (property, vehicles, crypto) simply don't show one.
 
 ### The limits, stated once
 
@@ -255,3 +264,4 @@ type Asset = {
 20. **No goal-seeking:** confirm Petawang never computes "you'd need RM X a month to reach your line".
 21. **A combined total at retirement:** show it with each part's basis labelled, or keep projections per item only?
 22. **Lawyer check** of own-line, own-rate and salary-increase controls under ADR-0003.
+23. **Retiring before 55:** show only the balance at the chosen age (with the withdrawal-age line), or also the balance it grows to by 55 and 60 with dividends and no contributions? Recommended: also show 55 and 60, since that's when the money can be used.
