@@ -202,6 +202,19 @@ ADR-0007 already foresaw this: "A later section may let people try other ages an
 * **EPF's benchmark shows only at retirement age 60.** Basic Savings, Adequate and Enhanced exist only at 60, so at any other age there's no indicator, until the person adds their own line.
 * **One retirement age and one own line for everything that can be projected.** Set once, used by EPF and by every other item that supports a projection (with a rate), and by the combined total if Q21 allows it. Items with no projection (property, vehicles, crypto) simply don't show one.
 
+### Compliance check of these decisions (2026-12-12)
+
+| Rule | Holds? | Why |
+|---|---|---|
+| ADR-0001, education not advice | Yes | Instruments only, no platform names, no rate suggested where there's no public history, no goal-seeking, own line has no signal |
+| ADR-0002, data on device | Yes | Every value and price is typed; nothing is fetched with user input |
+| ADR-0003, projection guardrails | Yes, with one note | ADR-0003 allows "let the user set the rate". Assumptions shown, today's money shown, range where history exists. Its consequence ("investment projections beyond EPF need a fresh check against ADR-0001") is this check. Using ASB's, Tabung Haji's or SSPN's own record (Q16) needs a line added to ADR-0003 |
+| ADR-0007, retirement at 60 | Yes, as it foresaw | Your map stays at 60 with EPF's benchmark. The open retirement age and own line belong to the later section ADR-0007 anticipated; a new ADR should record the Simulator's rules |
+| Benchmarks only from a named public body | Yes | EPF's tiers show only at 60, where they're defined; the own line is never called a benchmark |
+| Only gazetted law in calculations | Yes | Today's rules are held for every future year |
+
+Still owed before launch, as for every projection: the Malaysian lawyer's check (Q22).
+
 ### The limits, stated once
 
 1. **Rates only from published history or the person's own figure.** For most market investments there is no public rate, so projections there are the person's own what-if.
@@ -264,4 +277,4 @@ type Asset = {
 20. **No goal-seeking:** confirm Petawang never computes "you'd need RM X a month to reach your line".
 21. **A combined total at retirement:** show it with each part's basis labelled, or keep projections per item only?
 22. **Lawyer check** of own-line, own-rate and salary-increase controls under ADR-0003.
-23. **Retiring before 55:** show only the balance at the chosen age (with the withdrawal-age line), or also the balance it grows to by 55 and 60 with dividends and no contributions? Recommended: also show 55 and 60, since that's when the money can be used.
+23. **Retiring before 55:** show only the balance at the chosen age (with the withdrawal-age line), or also the balance it grows to by 55 and 60 with dividends and no contributions? Recommended: also show 55 and 60, since that's when the money can be used. **Owner: yes (2026-12-12).**
