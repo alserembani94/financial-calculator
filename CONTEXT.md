@@ -196,6 +196,12 @@ _Avoid_: disposable income, spare cash, savings
 _Malay_: baki selepas komitmen
 _Avoid in Malay_: pendapatan boleh guna, wang lebihan
 
+**Left after saving and investing**:
+Left after commitments less the monthly amounts the user puts into what they own. It can be negative. Not net disposable income, and not a spending allowance.
+_Avoid_: left to spend, spare cash, disposable income
+_Malay_: baki selepas simpanan dan pelaburan
+_Avoid in Malay_: wang lebihan
+
 ### What you own
 
 **What you own**:
