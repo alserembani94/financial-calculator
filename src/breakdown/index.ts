@@ -224,10 +224,10 @@ export type DetailsError =
  * RM100,000. Below the minimum wage EPF is still worked out on RM1,700, so the take-home could go
  * below zero; part-time pay isn't covered (spec #13 §2, decided 2026-12-06).
  */
-const SALARY_MIN: Sen = 170_000;
-const SALARY_MAX: Sen = 10_000_000;
-const AGE_MIN = 15;
-const AGE_MAX = 99;
+export const SALARY_MIN: Sen = 170_000;
+export const SALARY_MAX: Sen = 10_000_000;
+export const AGE_MIN = 15;
+export const AGE_MAX = 99;
 export const CHILDREN_MAX = 20;
 
 /**

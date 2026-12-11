@@ -6,6 +6,10 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import {
+	Client,
+	StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
 import { type APIRequestContext, request } from "@playwright/test";
 import { sitePages } from "../articles";
 import { readHeaders } from "../headers";
@@ -438,6 +442,35 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		const res = await get("/mcp", navigate);
 		expect(res.status).toBe(404);
 		expect(await res.text()).toContain(`<title>${notFound.title}</title>`);
+	});
+
+	test("/mcp answers the calculator tool in workerd, in both protocol eras (#238)", async () => {
+		// A browser navigation never runs the Worker: it gets the 404 page (above). An MCP client's
+		// POST does.
+		for (const pinned of [true, false]) {
+			const client = new Client(
+				{ name: "e2e", version: "1.0.0" },
+				pinned ? { versionNegotiation: { mode: { pin: "2026-07-28" } } } : {},
+			);
+			await client.connect(
+				new StreamableHTTPClientTransport(new URL(`${base}/mcp`)),
+			);
+			const result = await client.callTool({
+				name: "salary_breakdown",
+				arguments: { gross: 8000, age: 30, status: "single" },
+			});
+			await client.close();
+			expect(result.isError, JSON.stringify(result)).toBeFalsy();
+			const out = result.structuredContent as {
+				grossSalary: { sen: number };
+				takeHome: { sen: number };
+			};
+			expect(out.grossSalary.sen).toBe(800000);
+			expect(out.takeHome.sen).toBeGreaterThan(600000);
+		}
+		const get = await api.get(`${base}/mcp`);
+		expect(get.status()).toBe(405);
+		expect(get.headers()["cache-control"]).toBe("no-store");
 	});
 
 	test("a path with no file gets the 404 page with every security header, navigating or not", async () => {
