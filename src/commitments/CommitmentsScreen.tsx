@@ -83,6 +83,7 @@ import {
 	paymentsLeftProblem,
 	previousMonths,
 } from "./index";
+import { LearnMore } from "./LearnMore";
 import { DsrCard, NdiCard } from "./MeasureCards";
 import {
 	cleanName,
@@ -368,23 +369,24 @@ export function CommitmentsScreen() {
 						</p>
 					) : null}
 				</div>
-				{result.measures || (wide && listed) ? (
-					<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-start-3">
-						{result.measures ? (
-							<>
-								<DsrCard measures={result.measures} />
-								<NdiCard measures={result.measures} />
-							</>
-						) : null}
-						{wide && listed ? (
-							<CcrisCard
-								names={names}
-								guarantor={guarantor}
-								onGuarantor={onGuarantor}
-							/>
-						) : null}
-					</div>
-				) : null}
+				{/* Always rendered: "Where to learn more" ends it whatever the figures (#227). On phones it
+				    reads hero, lists, summary, DSR, NDI, learn more (spec #205, layout). */}
+				<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-start-3">
+					{result.measures ? (
+						<>
+							<DsrCard measures={result.measures} />
+							<NdiCard measures={result.measures} />
+						</>
+					) : null}
+					{wide && listed ? (
+						<CcrisCard
+							names={names}
+							guarantor={guarantor}
+							onGuarantor={onGuarantor}
+						/>
+					) : null}
+					<LearnMore />
+				</div>
 			</main>
 			<SiteFooter />
 			<CommitmentSheet

@@ -161,6 +161,10 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// BNM's stress test's "times more likely to default": a lending term for a group of borrowers,
 	// let through only as BNM's comparison, never about the person or the concern side (CR220-2).
 	/\bkali lebih berkemungkinan gagal membayar\b/gu,
+	// "Where to learn more" (#227, the approved copy §10): what AKPK, the Credit Counselling and
+	// Debt Management Agency, counsels on, by the subject of its own name; never the person's
+	// commitments.
+	/\bpengurusan wang dan hutang\b/gu,
 	// What EPF's Belanjawanku guides a person to spend, as BNM quotes it: the guide's figure, never
 	// one of the person's commitments.
 	/\bperbelanjaan yang digariskan oleh Belanjawanku KWSP\b/gu,

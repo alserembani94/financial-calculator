@@ -230,3 +230,79 @@ export const PERSONAL_FINANCING_PD = {
 	},
 	checkAgainBy: "2027-01-01",
 } as const satisfies CommitmentsSource & { dated: string };
+
+/** The bodies in "Where to learn more" (#227, copy §10), in the order the card lists them. */
+export const LEARN_MORE_IDS = [
+	"akpk",
+	"eccris",
+	"pidm",
+	"bnmlink",
+	"ombudsman",
+] as const;
+export type LearnMoreId = (typeof LEARN_MORE_IDS)[number];
+
+/** One body in "Where to learn more": where it is in each page language. */
+export interface LearnMoreLink {
+	/** Its page in each language: the Malay one is the body's own Malay page, where it has one. */
+	href: Titled;
+	/**
+	 * Whether what the Malay page opens is in English, so the Malay card says so, as the PIDM
+	 * source on the DSR card does. Set only where that was read; an address that couldn't be opened
+	 * from the build's sandbox (eCCRIS, FMOS) isn't marked either way.
+	 */
+	englishOnly: boolean;
+}
+
+/**
+ * "Where to learn more" (#227, spec #205 story 61 and 62): public bodies only, never a lender,
+ * a product or a credit bureau (ADR-0001). Every address is plain, with nothing from the page added
+ * to it. Read on 2026-12-11:
+ * - AKPK: its home page, and its own Malay one (`/ms`, `lang="ms"`).
+ * - eCCRIS: the address #226 links, as BNM's CCRIS Report page links it (`ECCRIS`). The site itself
+ *   is blocked from the sandbox.
+ * - PIDM: FinLit's "Manage Your Financial Commitments", whose articles are on credit card debt,
+ *   managing debt and DSR. Its Malay page (`/my/…`) has Malay menus, but lists the same English
+ *   articles, so the Malay card says they are in English.
+ * - BNMLINK: BNM's "Enquiries or Complaints" page, where www.bnm.gov.my/bnmlink leads, in English and
+ *   in Malay (`/bm/hubungi-kami/pertanyaan-atau-aduan/`).
+ * - The ombudsman: the Ombudsman for Financial Services became the Financial Markets Ombudsman
+ *   Service (FMOS) on 1 January 2025. BNM's complaints page, in both languages, sends readers to
+ *   www.fmos.org.my; the site itself is blocked from the sandbox, so it's linked as BNM gives it.
+ */
+export const LEARN_MORE = {
+	checkedOn: "2026-12-11",
+	links: {
+		akpk: {
+			href: {
+				en: "https://www.akpk.org.my/",
+				ms: "https://www.akpk.org.my/ms",
+			},
+			englishOnly: false,
+		},
+		eccris: { href: ECCRIS.href, englishOnly: false },
+		pidm: {
+			href: {
+				en: "https://www.pidm.gov.my/finlit/manage-your-financial-commitments",
+				ms: "https://www.pidm.gov.my/my/finlit/manage-your-financial-commitments",
+			},
+			englishOnly: true,
+		},
+		bnmlink: {
+			href: {
+				en: "https://www.bnm.gov.my/contact-us/enquiries-or-complaints/",
+				ms: "https://www.bnm.gov.my/bm/hubungi-kami/pertanyaan-atau-aduan/",
+			},
+			englishOnly: false,
+		},
+		ombudsman: {
+			href: {
+				en: "https://www.fmos.org.my/",
+				ms: "https://www.fmos.org.my/",
+			},
+			englishOnly: false,
+		},
+	},
+} as const satisfies {
+	checkedOn: string;
+	links: Record<LearnMoreId, LearnMoreLink>;
+};

@@ -5,7 +5,7 @@
 // English one with every string widened (`Words`), so a Malay string that's missing fails `tsc`.
 
 import { formatBasisPoints, formatRinggit } from "#/design-system";
-import { formatMonth, type Words } from "#/site/language";
+import { formatDate, formatMonth, type Words } from "#/site/language";
 import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";
 import {
 	AMOUNT_MAX,
@@ -399,4 +399,25 @@ export const CCRIS: Words<typeof en.CCRIS> = {
 		guide: "Baca panduan penuh",
 		close: "Tutup",
 	},
+};
+
+const LEARN_MORE_LINES: Words<typeof en.LEARN_MORE.lines> = {
+	akpk: "AKPK, yang ditubuhkan oleh Bank Negara Malaysia, menyediakan khidmat kaunseling percuma tentang pengurusan wang dan hutang.",
+	eccris:
+		"eCCRIS, daripada Bank Negara Malaysia, memaparkan laporan CCRIS anda secara percuma.",
+	pidm: "Halaman celik kewangan PIDM menerangkan pinjaman, kad kredit dan DSR.",
+	bnmlink:
+		"BNMLINK menerima pertanyaan dan aduan tentang bank dan penyedia perkhidmatan kewangan lain.",
+	// Draft, awaiting Atif (#227): FMOS by the Malay name BNM's complaints page gives it.
+	ombudsman:
+		"Perkhidmatan Ombudsman Pasaran Kewangan (FMOS) menyelesaikan pertikaian dengan bank dan syarikat insurans secara percuma.",
+};
+
+export const LEARN_MORE: Words<typeof en.LEARN_MORE> = {
+	title: "Ketahui lebih lanjut",
+	lines: LEARN_MORE_LINES,
+	// Draft (#227): the mark goes inside the sentence, before its full stop.
+	englishOnly: (id) =>
+		LEARN_MORE_LINES[id].replace(/\.$/u, " (dalam bahasa Inggeris)."),
+	checked: (iso) => `Pautan disemak ${formatDate(iso, "ms")}.`,
 };

@@ -272,8 +272,12 @@ Approved 2026-12-10, and checked against BNM's pages on 2026-12-10 (source check
 | eCCRIS | eCCRIS, from Bank Negara Malaysia, shows your own CCRIS report for free. | eCCRIS, daripada Bank Negara Malaysia, memaparkan laporan CCRIS anda secara percuma. |
 | PIDM | PIDM's financial literacy pages explain loans, cards and DSR. | Halaman celik kewangan PIDM menerangkan pinjaman, kad kredit dan DSR. |
 | BNM LINK | BNMLINK takes questions and complaints about banks and other financial service providers. | BNMLINK menerima pertanyaan dan aduan tentang bank dan penyedia perkhidmatan kewangan lain. |
-| OFS | The Ombudsman for Financial Services (OFS) settles disputes with banks and insurers, for free. | Ombudsman Perkhidmatan Kewangan (OFS) menyelesaikan pertikaian dengan bank dan syarikat insurans secara percuma. |
+| OFS (superseded, #227: see the FMOS row) | The Ombudsman for Financial Services (OFS) settles disputes with banks and insurers, for free. | Ombudsman Perkhidmatan Kewangan (OFS) menyelesaikan pertikaian dengan bank dan syarikat insurans secara percuma. |
+| FMOS (draft, #227) | The Financial Markets Ombudsman Service (FMOS) settles disputes with banks and insurers, for free. | Perkhidmatan Ombudsman Pasaran Kewangan (FMOS) menyelesaikan pertikaian dengan bank dan syarikat insurans secara percuma. |
+| English-only page, Malay (draft, #227) | (none: the English page reads the line as it is) | {line, before its full stop} (dalam bahasa Inggeris). |
 | Checked | Links checked {date}. | Pautan disemak {tarikh}. |
+
+Build note (#227): the OFS became the Financial Markets Ombudsman Service (FMOS) on 1 January 2025 (research `commitments.md` §11.4). BNM's complaints page names it so in both languages ("Perkhidmatan Ombudsman Pasaran Kewangan (FMOS)", read 2026-12-11) and links www.fmos.org.my, so the card names FMOS and only the name changes; Atif to confirm. PIDM's FinLit "Manage Your Financial Commitments" has a Malay page (`/my/…`) with Malay menus, but its articles are in English, so the Malay line says so, with the mark the DSR card's PIDM source uses. Each whole line is its link; the addresses and the checked date are `LEARN_MORE` in src/commitments/sources.ts.
 
 ## 11. Saving, clearing, storage
 

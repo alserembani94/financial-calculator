@@ -1171,3 +1171,158 @@ describe("Commitments in Malay: CCRIS (#226)", () => {
 		await waitFor(() => expect(document.activeElement).toBe(open));
 	});
 });
+
+describe("Commitments in Malay: where to learn more (#227)", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+	const TITLE = "Ketahui lebih lanjut";
+	const learnMore = () => screen.getByRole("region", { name: TITLE });
+	const NEW_TAB = "(dibuka dalam tab baharu)";
+	/**
+	 * Each body's Malay page where it has one (AKPK's /ms, PIDM's /my, BNM's /bm); PIDM's lists
+	 * English articles, so it says so. eCCRIS and FMOS as BNM links them, in both languages.
+	 */
+	const LINKS = [
+		[
+			"AKPK, yang ditubuhkan oleh Bank Negara Malaysia, menyediakan khidmat kaunseling percuma tentang pengurusan wang dan hutang.",
+			"https://www.akpk.org.my/ms",
+		],
+		[
+			"eCCRIS, daripada Bank Negara Malaysia, memaparkan laporan CCRIS anda secara percuma.",
+			"https://eccris.bnm.gov.my/eccris/",
+		],
+		[
+			"Halaman celik kewangan PIDM menerangkan pinjaman, kad kredit dan DSR (dalam bahasa Inggeris).",
+			"https://www.pidm.gov.my/my/finlit/manage-your-financial-commitments",
+		],
+		[
+			"BNMLINK menerima pertanyaan dan aduan tentang bank dan penyedia perkhidmatan kewangan lain.",
+			"https://www.bnm.gov.my/bm/hubungi-kami/pertanyaan-atau-aduan/",
+		],
+		[
+			"Perkhidmatan Ombudsman Pasaran Kewangan (FMOS) menyelesaikan pertikaian dengan bank dan syarikat insurans secara percuma.",
+			"https://www.fmos.org.my/",
+		],
+	];
+	const CHECKED = "Pautan disemak 11 Disember 2026.";
+	const expectCard = () => {
+		const card = learnMore();
+		expect(
+			within(card).getByRole("heading", { level: 2, name: TITLE }),
+		).toBeInTheDocument();
+		expect(
+			within(card)
+				.getAllByRole("link")
+				.map((link) => [
+					norm(link.textContent ?? ""),
+					link.getAttribute("href"),
+					link.getAttribute("target"),
+					link.getAttribute("rel"),
+				]),
+		).toEqual(
+			LINKS.map(([text, href]) => [
+				`${text} ${NEW_TAB}`,
+				href,
+				"_blank",
+				"noreferrer",
+			]),
+		);
+		expect(read(card)).toBe(
+			[TITLE, ...LINKS.map(([text]) => `${text} ${NEW_TAB}`), CHECKED].join(
+				" ",
+			),
+		);
+		// Never "anda patut", "anda perlu" or the like (brand.md, Malay voice).
+		expect(read(card)).not.toMatch(
+			/\b(patut|perlu|harus|sepatutnya|sebaiknya|disarankan|syorkan)\b/iu,
+		);
+		return card;
+	};
+	const follows = (a: Element, b: Element) =>
+		Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+	it.each([
+		["a phone", false],
+		["a laptop", true],
+	])("on %s: last in the results column, after DSR, NDI and (on a laptop) the CCRIS card, with no English left", async (_, wide) => {
+		if (wide) stubResizableWidth(true);
+		savedSalary();
+		savedLines([
+			{ kind: "car", amount: 70_670, name: "Myvi" },
+			{ kind: "ptptn", amount: 17_813 },
+			{ kind: "rent", amount: 90_000 },
+		]);
+		const { container } = await visit();
+		const card = expectCard();
+		const column = card.parentElement as HTMLElement;
+		expect(column.lastElementChild).toBe(card);
+		expect(screen.getByRole("main").lastElementChild).toBe(column);
+		const ndi = screen.getByRole("region", {
+			name: "Pendapatan boleh guna bersih (NDI)",
+		});
+		expect(ndi.parentElement).toBe(column);
+		expect(follows(ndi, card)).toBe(true);
+		const ccris = screen.queryByRole("region", {
+			name: "Apa yang pemberi pinjaman boleh lihat dalam CCRIS",
+		});
+		if (wide) expect(follows(ccris as HTMLElement, card)).toBe(true);
+		else expect(ccris).toBeNull();
+		expect(englishIn(read(container))).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it.each([
+		["a phone", false],
+		["a laptop", true],
+	])("on %s with no salary and no lines: still shown", async (_, wide) => {
+		if (wide) stubResizableWidth(true);
+		const { container } = await visit();
+		const card = expectCard();
+		expect(
+			follows(
+				screen.getByRole("region", {
+					name: "Masukkan gaji untuk membandingkan",
+				}),
+				card,
+			),
+		).toBe(true);
+		expect(englishIn(read(container))).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it.each([
+		[
+			"DSR above 60% and NDI under RM 1,000",
+			170_000,
+			[{ kind: "house", amount: 150_000 }],
+		],
+		[
+			"NDI under RM 1,000 alone",
+			170_000,
+			[{ kind: "personal", amount: 60_000 }],
+		],
+		["no loans", 500_000, [{ kind: "rent", amount: 90_000 }]],
+		["lines and no salary", null, [{ kind: "car", amount: 70_670 }]],
+	] as const)("is the same card whatever the signals: %s", async (_, salary, lines) => {
+		if (salary !== null) savedSalary(salary);
+		savedLines([...lines]);
+		await visit();
+		expectCard();
+	});
+
+	it("no link carries what the person entered", async () => {
+		savedSalary(612_345);
+		savedLines([
+			{ kind: "car", amount: 70_671, name: "Myvi Kuning" },
+			{ kind: "rent", amount: 91_234, name: "Bilik Setapak" },
+		]);
+		await visit();
+		for (const link of within(learnMore()).getAllByRole("link")) {
+			const href = link.getAttribute("href") ?? "";
+			const url = new URL(href);
+			expect([url.search, url.hash]).toEqual(["", ""]);
+			expect(href).not.toMatch(/Myvi|Kuning|Bilik|Setapak|6123|707|912/i);
+		}
+	});
+});

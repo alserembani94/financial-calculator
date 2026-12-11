@@ -7,7 +7,7 @@
 // CCRIS #226, learn more #227).
 
 import { formatBasisPoints, formatRinggit } from "#/design-system";
-import { formatMonth } from "#/site/language";
+import { formatDate, formatMonth } from "#/site/language";
 import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";
 import {
 	AMOUNT_MAX,
@@ -34,7 +34,7 @@ import {
 	type Purpose,
 	type Sen,
 } from "./index";
-import { BENCHMARKS, FSR_2024_H1, PIDM_DSR } from "./sources";
+import { BENCHMARKS, FSR_2024_H1, type LearnMoreId, PIDM_DSR } from "./sources";
 
 /** A share in hundredths of a percent: 4951 is "49.51%". */
 const percent = formatBasisPoints;
@@ -525,3 +525,37 @@ export const CCRIS = {
 		close: "Close",
 	},
 } as const;
+
+/** Each body's line in "Where to learn more" (copy §10, #227). */
+const LEARN_MORE_LINES = {
+	akpk: "AKPK, set up by Bank Negara Malaysia, offers free counselling on managing money and debt.",
+	eccris:
+		"eCCRIS, from Bank Negara Malaysia, shows your own CCRIS report for free.",
+	pidm: "PIDM's financial literacy pages explain loans, cards and DSR.",
+	bnmlink:
+		"BNMLINK takes questions and complaints about banks and other financial service providers.",
+	/**
+	 * Draft, awaiting Atif (#227): the copy's "Ombudsman for Financial Services (OFS)" became the
+	 * Financial Markets Ombudsman Service (FMOS) on 1 January 2025, as BNM's complaints page names
+	 * it. Only the name changes.
+	 */
+	ombudsman:
+		"The Financial Markets Ombudsman Service (FMOS) settles disputes with banks and insurers, for free.",
+} satisfies Record<LearnMoreId, string>;
+
+/**
+ * "Where to learn more" (copy §10, #227): always at the end of the results, whatever the figures,
+ * so it never reads as a reply to them. Each line says what a public body offers, never what anyone
+ * should do (ADR-0001). The whole line is its link (`LEARN_MORE` in ./sources.ts).
+ */
+export const LEARN_MORE = {
+	title: "Where to learn more",
+	lines: LEARN_MORE_LINES,
+	/**
+	 * A body's line when the page it links is in English. The English page reads it as it is; the
+	 * Malay page says so (draft, #227), as the DSR card's PIDM source does.
+	 */
+	englishOnly: (id: LearnMoreId): string => LEARN_MORE_LINES[id],
+	/** Under the links, with `LEARN_MORE.checkedOn`. */
+	checked: (iso: string) => `Links checked ${formatDate(iso, "en")}.`,
+};
