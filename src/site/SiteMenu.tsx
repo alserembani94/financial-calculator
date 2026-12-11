@@ -86,8 +86,60 @@ function marked(
 	return page === section ? "true" : undefined;
 }
 
-/** A smaller Guides group's heading: sentence case, as brand.md has every heading. */
-const groupHeading = "text-small font-semibold text-content-secondary";
+/**
+ * One of the drawer's smaller Guides groups: its heading (sentence case, as brand.md has every
+ * heading), then its pages as a list named by that heading, each link with its small icon. The
+ * groups differ only in their pages and how the list lays them out.
+ */
+function GuideGroup({
+	heading,
+	items,
+	listClass,
+	itemClass,
+	current,
+	section,
+	close,
+}: {
+	heading: string;
+	items: readonly { page: SitePage; label: string; icon: LucideIcon }[];
+	listClass: string;
+	itemClass?: string;
+	current: SitePage | undefined;
+	section: SitePage | undefined;
+	close: () => void;
+}) {
+	const href = usePageHref();
+	const id = useId();
+	return (
+		<div className="flex flex-col gap-1">
+			<h3 id={id} className="text-small font-semibold text-content-secondary">
+				{heading}
+			</h3>
+			<ul aria-labelledby={id} className={listClass}>
+				{items.map(({ page, label, icon }) => {
+					const mark = marked(page, current, section);
+					return (
+						<li key={page} className={itemClass}>
+							<RACLink
+								href={href(sitePath(page))}
+								aria-current={mark}
+								onPress={close}
+								className={subpage({ isCurrent: mark !== undefined })}
+							>
+								<Icon
+									icon={icon}
+									size="small"
+									className="text-content-secondary"
+								/>
+								{label}
+							</RACLink>
+						</li>
+					);
+				})}
+			</ul>
+		</div>
+	);
+}
 
 /**
  * The header's Menu below laptop width (#122, #119 E): an icon-only button, named "Menu", that
@@ -128,8 +180,6 @@ export function SiteMenu({
 	const isLaptop = useMediaQuery(LG_QUERY);
 	// Closed for good on reaching `lg`, so it doesn't open again on narrowing.
 	if (isOpen && isLaptop) setOpen(false);
-	const deductionsId = useId();
-	const loansId = useId();
 	return (
 		<DialogTrigger isOpen={isOpen && !isLaptop} onOpenChange={setOpen}>
 			{/* The icon's ink lines up with the column's end; its 44px target reaches into the gutter.
@@ -177,65 +227,33 @@ export function SiteMenu({
 									);
 								})}
 							</ul>
-							<div className="flex flex-col gap-1">
-								<h3 id={deductionsId} className={groupHeading}>
-									{NAV.guidesDeductions}
-								</h3>
-								{/* Two columns, as in the prototype; one when 8rem each doesn't fit, as with 200% text,
-						    where "SOCSO" alone is wider than half the drawer. */}
-								<ul
-									aria-labelledby={deductionsId}
-									className="flex flex-wrap gap-x-2"
-								>
-									{SCHEMES.map((scheme) => {
-										const mark = marked(scheme, current, section);
-										return (
-											<li key={scheme} className="grow basis-32">
-												<RACLink
-													href={href(sitePath(scheme))}
-													aria-current={mark}
-													onPress={close}
-													className={subpage({ isCurrent: mark !== undefined })}
-												>
-													<Icon
-														icon={SCHEME_ICONS[scheme]}
-														size="small"
-														className="text-content-secondary"
-													/>
-													{FOOTER.links[scheme]}
-												</RACLink>
-											</li>
-										);
-									})}
-								</ul>
-							</div>
-							<div className="flex flex-col gap-1">
-								<h3 id={loansId} className={groupHeading}>
-									{NAV.guidesLoans}
-								</h3>
-								<ul aria-labelledby={loansId} className="flex flex-col">
-									{LOAN_GUIDES.map((guide) => {
-										const mark = marked(guide, current, section);
-										return (
-											<li key={guide}>
-												<RACLink
-													href={href(sitePath(guide))}
-													aria-current={mark}
-													onPress={close}
-													className={subpage({ isCurrent: mark !== undefined })}
-												>
-													<Icon
-														icon={LOAN_GUIDE_ICONS[guide]}
-														size="small"
-														className="text-content-secondary"
-													/>
-													{NAV[guide]}
-												</RACLink>
-											</li>
-										);
-									})}
-								</ul>
-							</div>
+							{/* Two columns, as in the prototype; one when 8rem each doesn't fit, as with 200%
+							    text, where "SOCSO" alone is wider than half the drawer. */}
+							<GuideGroup
+								heading={NAV.guidesDeductions}
+								items={SCHEMES.map((scheme) => ({
+									page: scheme,
+									label: FOOTER.links[scheme],
+									icon: SCHEME_ICONS[scheme],
+								}))}
+								listClass="flex flex-wrap gap-x-2"
+								itemClass="grow basis-32"
+								current={current}
+								section={section}
+								close={close}
+							/>
+							<GuideGroup
+								heading={NAV.guidesLoans}
+								items={LOAN_GUIDES.map((guide) => ({
+									page: guide,
+									label: NAV[guide],
+									icon: LOAN_GUIDE_ICONS[guide],
+								}))}
+								listClass="flex flex-col"
+								current={current}
+								section={section}
+								close={close}
+							/>
 						</nav>
 						<div className="flex flex-col gap-4 border-t border-line-neutral pt-4">
 							<MenuLanguage />
