@@ -38,7 +38,6 @@ export const PAGE_TEXT: Words<typeof en.PAGE_TEXT> = {
 	ages: "Peraturan umur",
 	examples: "Contoh daripada jadual",
 	wage: "Gaji",
-	sources: "Sumber",
 	// CONTEXT.md: "tahun", never tahun kewangan or tahun taksiran.
 	year: "Tahun",
 	you: "Anda",
@@ -49,7 +48,6 @@ export const PAGE_TEXT: Words<typeof en.PAGE_TEXT> = {
 		"CC BY 4.0",
 		".",
 	],
-	updated: (iso) => `Halaman dikemas kini ${longDay(iso)}.`,
 	rulesFile: {
 		epf: [
 			"Setiap baris untuk semua tahun dalam Petawang ada dalam ",

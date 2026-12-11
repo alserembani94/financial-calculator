@@ -1,6 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { LATEST_YEAR } from "#/breakdown";
+import { CommitmentsOnSalary } from "#/commitments/Elsewhere";
 import {
 	Button,
 	Card,
@@ -210,9 +211,11 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 				}}
 			/>
 			<UnsavedBand
-				unsaved={s.unsaved}
+				unsaved={s.link}
 				arrival={arrival}
 				replacing={s.hasSaved}
+				replacingCommitments={s.savedCommitments}
+				linesElsewhere={!(s.result && s.shown && s.takeHome)}
 				blocked={s.blocked}
 				showingSaved={s.result !== null}
 				cleared={cleared}
@@ -298,8 +301,8 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 									}
 								: null
 						}
-						// With storage blocked, a return visit is this tab's copy: nothing was saved.
-						returnVisit={s.returnVisit && !s.touched && !s.blocked}
+						// With storage blocked or full, a return visit is this tab's copy: it isn't what's kept.
+						returnVisit={s.returnVisit && !s.touched && !s.notKept}
 						fromLink={s.unsaved !== null}
 						ageNote={
 							ageNoteOpen && s.staleSince
@@ -314,9 +317,10 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 								: null
 						}
 						privacy={{
-							blocked: s.blocked,
+							// This tab's copy is in use, blocked or full (CR218-2).
+							blocked: s.notKept,
 							// Not while unsaved details show: they'd stay after "Cleared from this device".
-							canClear: s.hasSaved && !s.blocked && s.unsaved === null,
+							canClear: s.hasSaved && !s.blocked && s.link === null,
 							onClear: () => {
 								s.clearAll();
 								salaryTiming.reset();
@@ -348,6 +352,13 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 							drawIn={firstAppearance}
 							calendarYear={new Date().getFullYear()}
 							age={s.shown.age}
+							// As Commitments works it out (#228): the lines shown, a link's while they show,
+							// against the take-home of the Details shown, a link's unsaved ones too (#229).
+							commitments={
+								s.takeHome ? (
+									<CommitmentsOnSalary takeHome={s.takeHome} lines={s.lines} />
+								) : null
+							}
 						/>
 					) : (
 						<>

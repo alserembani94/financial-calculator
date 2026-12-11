@@ -156,7 +156,7 @@ test.describe("the switch", () => {
 		await expect(savings("en")).toHaveValue(/^RM\s30,000\.00$/);
 		await mark(page);
 
-		await expect(theSwitch(page)).toHaveAccessibleName("Bahasa Melayu");
+		await expect(theSwitch(page)).toHaveAccessibleName("BM Bahasa Melayu");
 		await theSwitch(page).click();
 		await expect(page).toHaveURL(/\/ms\/map$/);
 		await expect(page.locator("html")).toHaveAttribute("lang", "ms-MY");
@@ -168,7 +168,7 @@ test.describe("the switch", () => {
 		).toBe("ms");
 		await mark(page);
 
-		await expect(theSwitch(page)).toHaveAccessibleName("English");
+		await expect(theSwitch(page)).toHaveAccessibleName("EN English");
 		await theSwitch(page).click();
 		await expect(page).toHaveURL(/\/map$/);
 		await expect(page.locator("html")).toHaveAttribute("lang", "en-MY");
@@ -269,8 +269,13 @@ test.describe("the switch", () => {
 				await expect(theSwitch(page), `${width}`).toBeHidden();
 				await menu.click();
 			}
-			await expect(link, `${width}`).toHaveAccessibleName("Bahasa Melayu");
-			await expect(link, `${width}`).toHaveText("Bahasa Melayu");
+			// The header shows the short name, which starts its name (#217, QA217-1); the drawer has
+			// room for the full one.
+			await expect(link, `${width}`).toHaveAccessibleName(
+				width >= 1160 ? "BM Bahasa Melayu" : "Bahasa Melayu",
+			);
+			if (width < 1160)
+				await expect(link, `${width}`).toHaveText("Bahasa Melayu");
 			// A 44px target, as Change display's button and the drawer's links are.
 			const box = await link.boundingBox();
 			expect(box?.height, `${width}`).toBeGreaterThanOrEqual(44);
@@ -289,13 +294,19 @@ test.describe("the switch", () => {
 test.describe("one header row at 320px", () => {
 	for (const path of [
 		"/salary",
+		"/commitments",
 		"/map",
 		"/epf",
+		"/ccris",
+		"/interest",
 		"/about",
 		"/no-such-page",
 		"/ms/salary",
+		"/ms/commitments",
 		"/ms/map",
 		"/ms/pcb",
+		"/ms/ccris",
+		"/ms/interest",
 		"/ms/about",
 		"/ms/no-such-page",
 	])

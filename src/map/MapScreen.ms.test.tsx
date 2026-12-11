@@ -85,12 +85,20 @@ async function openWorking() {
 	) as HTMLElement;
 }
 
+/**
+ * PIDM's English title, which the DSR card's Malay source note quotes as it is and says so (#228,
+ * as on Commitments): PIDM has no Malay page (malay-wording.test's ENGLISH_TITLES_IN_MALAY).
+ */
+const QUOTED_IN_ENGLISH = new Set(["commitments.DSR.sources.pidm"]);
+
 /** Every English string of two words or more that differs from its Malay one. */
 const ENGLISH = pairs.flatMap(([, en, ms]) =>
 	[...en]
 		.filter(
 			([path, words]) =>
-				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
+				ms.get(path) !== words &&
+				!QUOTED_IN_ENGLISH.has(path) &&
+				/\p{L}+\s+\p{L}+/u.test(words),
 		)
 		.map(([, words]) => norm(words)),
 );
@@ -377,5 +385,89 @@ describe("Your map in Malay (#112)", () => {
 		expect(
 			await screen.findByText("Sila masukkan jumlah sehingga RM5,000,000"),
 		).toBeInTheDocument();
+	});
+});
+
+describe("Your map in Malay: DSR and NDI from Commitments (#228, copy §12)", () => {
+	const lines = (...each: Record<string, unknown>[]) =>
+		localStorage.setItem(
+			"petawang-commitments",
+			JSON.stringify({
+				lines: each.map((line, i) => ({
+					id: i + 1,
+					name: "",
+					enteredIn: "2026-12",
+					...line,
+				})),
+			}),
+		);
+	const SAVINGS = {
+		savingsNow: {
+			amount: 4_500_000,
+			band: "under-55",
+			enteredOn: "2026-12-01",
+		},
+	};
+
+	it("Commitments' cards in Malay, with the way to /ms/commitments", async () => {
+		saved(SAVINGS);
+		lines({ kind: "car", amount: 115_483 }, { kind: "rent", amount: 100_000 });
+		const { container } = await visit("/ms/map");
+		const dsr = screen.getByRole("region", {
+			name: "Nisbah khidmat hutang (DSR)",
+		});
+		const ndi = screen.getByRole("region", {
+			name: "Pendapatan boleh guna bersih (NDI)",
+		});
+		expect(text(dsr)).toMatch(
+			/^Nisbah khidmat hutang \(DSR\) 27\.06% 27\.06% daripada gaji bersih anda digunakan untuk pinjaman dan kredit\. Di bawah garis DSR tinggi 60% BNM /,
+		);
+		expect(text(ndi)).toMatch(
+			/^Pendapatan boleh guna bersih \(NDI\) RM 3,113\.37 RM 3,113\.37 sebulan berbaki selepas pinjaman dan kredit\. Di luar kumpulan yang ditandakan oleh analisis BNM /,
+		);
+		expect(
+			screen.getByRole("link", { name: "Lihat komitmen anda" }),
+		).toHaveAttribute("href", "/ms/commitments");
+		await openWorking();
+		expect(englishIn(text(container))).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("with no loans and credit, the card in Malay and no DSR or NDI", async () => {
+		saved(SAVINGS);
+		lines({ kind: "rent", amount: 100_000 });
+		const { container, unmount } = await visit("/ms/map");
+		expect(
+			screen.queryByRole("region", { name: "Nisbah khidmat hutang (DSR)" }),
+		).toBeNull();
+		const card = () =>
+			screen.getByRole("heading", { name: "Komitmen anda", level: 2 })
+				.parentElement as HTMLElement;
+		expect(card()).toContainElement(
+			screen.getByText(
+				"Masukkan pinjaman dan kredit anda untuk melihat DSR dan NDI.",
+			),
+		);
+		// A payment is saved: the way to see it (PM228-2).
+		expect(
+			within(card()).getByRole("link", { name: "Lihat komitmen anda" }),
+		).toHaveAttribute("href", "/ms/commitments");
+		expect(
+			within(card()).queryByRole("link", { name: "Masukkan komitmen" }),
+		).toBeNull();
+		await openWorking();
+		expect(englishIn(text(container))).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+		unmount();
+
+		// Nothing saved: the way to add them.
+		lines();
+		await visit("/ms/map");
+		expect(
+			within(card()).getByRole("link", { name: "Masukkan komitmen" }),
+		).toHaveAttribute("href", "/ms/commitments");
+		expect(
+			within(card()).queryByRole("link", { name: "Lihat komitmen anda" }),
+		).toBeNull();
 	});
 });

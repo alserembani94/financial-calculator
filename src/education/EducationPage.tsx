@@ -13,9 +13,10 @@ import {
 	Wordmark,
 } from "#/design-system";
 import { SHARED_SALARY_WORDS } from "#/salary/shared/words";
-import { LICENSE, PAGES, type SchemeId, schemeSource } from "#/seo/pages";
+import { PAGES, type SchemeId, schemeSource } from "#/seo/pages";
 import { rulesFile } from "#/seo/rules-file";
 import { usePageHref, useWords } from "#/site/page-language";
+import { PageEnd, Section } from "#/site/ReadingPage";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
 import { SITE_WORDS } from "#/site/words";
@@ -52,25 +53,6 @@ function EducationLayout({
 			</main>
 			<SiteFooter current={scheme} />
 		</div>
-	);
-}
-
-function Section({
-	id,
-	title,
-	children,
-}: {
-	id: string;
-	title: string;
-	children: ReactNode;
-}) {
-	return (
-		<section aria-labelledby={id} className="flex flex-col gap-3">
-			<h2 id={id} className="text-title-sm">
-				{title}
-			</h2>
-			{children}
-		</section>
 	);
 }
 
@@ -326,7 +308,8 @@ function Proposal({ scheme }: { scheme: SchemeId }) {
  * latest year that is law, with a switch for the other offered years.
  */
 export function EducationPage({ scheme }: { scheme: SchemeId }) {
-	const { CONTROLS, sourcePublisher, sourceTitle } = useWords(SITE_WORDS);
+	const { CONTROLS, READING, sourcePublisher, sourceTitle } =
+		useWords(SITE_WORDS);
 	const { headline, PAGE_TEXT, WHAT_IT_IS } = useWords(EDUCATION_WORDS);
 	// The term hint opens "What it is"; its one home is the Salary screen's words.
 	const { TERMS } = useWords(SHARED_SALARY_WORDS);
@@ -338,7 +321,6 @@ export function EducationPage({ scheme }: { scheme: SchemeId }) {
 	const shownYear = Number(year) as Year;
 	const source = schemeSource(scheme, shownYear);
 	const updated = PAGES.find((p) => p.id === scheme)?.dateModified;
-	const [before, licence, after] = PAGE_TEXT.licence;
 	return (
 		<EducationLayout scheme={scheme}>
 			<article
@@ -386,7 +368,7 @@ export function EducationPage({ scheme }: { scheme: SchemeId }) {
 
 				<Proposal scheme={scheme} />
 
-				<Section id="sources" title={PAGE_TEXT.sources}>
+				<Section id="sources" title={READING.sources}>
 					<SourceNote
 						publisher={sourcePublisher(source.id)}
 						title={sourceTitle(source.id, shownYear)}
@@ -404,18 +386,7 @@ export function EducationPage({ scheme }: { scheme: SchemeId }) {
 					</Link>
 				</p>
 
-				<div className="flex flex-col gap-1">
-					<p className={quiet}>
-						{before}
-						<Link href={LICENSE} target="_blank" newTabLabel={CONTROLS.newTab}>
-							{licence}
-						</Link>
-						{after}
-					</p>
-					{updated ? (
-						<p className={quiet}>{PAGE_TEXT.updated(updated)}</p>
-					) : null}
-				</div>
+				<PageEnd licence={PAGE_TEXT.licence} updated={updated} />
 			</article>
 		</EducationLayout>
 	);

@@ -146,6 +146,19 @@ describe("NumberField", () => {
 		expect(onChange).toHaveBeenCalledTimes(1);
 	});
 
+	it("lets keys other than Enter reach what it's in, so Escape closes a dialog (#218)", async () => {
+		const user = userEvent.setup();
+		const onKeyDown = vi.fn();
+		renderInApp(
+			// biome-ignore lint/a11y/noStaticElementInteractions: listens for keys that bubble, as a dialog does
+			<div onKeyDown={(event) => onKeyDown(event.key)}>
+				<NumberField label="Age" />
+			</div>,
+		);
+		await user.type(screen.getByRole("textbox"), "3{Escape}");
+		expect(onKeyDown.mock.calls.map(([key]) => key)).toEqual(["3", "Escape"]);
+	});
+
 	it("shows a controlled value set from outside", () => {
 		const { rerender } = renderInApp(
 			<NumberField label="Age" value={30} onChange={() => {}} />,

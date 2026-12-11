@@ -79,7 +79,8 @@ export interface SelectProps<T extends object>
  * **States:**
  * - **Hovered** (`data-hovered`): the edge darkens.
  * - **Keyboard focus** (`data-focus-visible`): a 2px sea-teal ring around the trigger.
- * - **Open** (`data-open`): the list shows in a `Popover` at least as wide as the trigger; the chevron flips.
+ * - **Open** (`data-open`): the list shows in a `Popover` at least as wide as the trigger, below it or,
+ *   with more room there, above it, never over it; a long list scrolls inside. The chevron flips.
  * - **Option focused or hovered**: a quiet sea-teal fill. **Selected**: bold with a check.
  * - **Invalid** (`isInvalid`, `data-invalid`): the edge turns `negative` and `errorMessage` shows below, with an icon.
  * - **Disabled** (`isDisabled`, `data-disabled`): filled, muted and not focusable.
@@ -117,10 +118,14 @@ export function Select<T extends object>({
 			</RACButton>
 			{description ? <Description>{description}</Description> : null}
 			<FieldError>{errorMessage}</FieldError>
-			<Popover className="min-w-(--trigger-width)">
+			{/* The list scrolls inside the popover, which React Aria holds to the room above or below
+			    the button (it flips to the side with more), so at large text the list never runs past
+			    the popover over the page, or over its own button, where a mouse's release would pick an
+			    option (QA221-1). */}
+			<Popover className="flex min-w-(--trigger-width) flex-col">
 				<ListBox
 					items={items}
-					className="max-h-80 overflow-auto p-1 outline-none"
+					className="max-h-80 min-h-0 overflow-auto p-1 outline-none"
 				>
 					{children}
 				</ListBox>

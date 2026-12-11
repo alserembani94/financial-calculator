@@ -26,3 +26,22 @@ export function formatRinggit(
 	if (!Number.isInteger(sen)) throw new Error(`Expected whole sen, got ${sen}`);
 	return (options.whole ? wholeRinggit : withSen).format(sen / 100);
 }
+
+const twoDecimals = new Intl.NumberFormat("en-MY", {
+	minimumFractionDigits: 2,
+	maximumFractionDigits: 2,
+});
+
+/**
+ * Formats a rate or share in basis points (hundredths of a percent) for display, as amounts are:
+ * two decimals and thousands commas, the same in English and Malay. 520 is "5.20%", -1000 is
+ * "-10.00%", 23429080 is "234,290.80%".
+ *
+ * @throws if `bp` isn't a whole number, for the same reason as `formatRinggit`.
+ */
+export function formatBasisPoints(bp: number): string {
+	if (!Number.isInteger(bp))
+		throw new Error(`Expected whole basis points, got ${bp}`);
+	// `+ 0` turns -0 into 0, so it never reads "-0.00%" (RE219-N1).
+	return `${twoDecimals.format(bp / 100 + 0)}%`;
+}

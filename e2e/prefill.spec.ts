@@ -212,3 +212,181 @@ test("a link opened on Salary: the same unsaved details on Your map and in Malay
 	const carrying = requests.filter((r) => VALUES.some((v) => r.includes(v)));
 	expect(carrying).toEqual([]);
 });
+
+// Commitments from a prefilled link (#229, decided on #193): the link's lines show unsaved, the
+// address loses them, Replace swaps the whole saved list, and Discard leaves it as it was, in
+// English and Malay.
+const COMMITMENTS_KEY = "petawang-commitments";
+const COMMITMENT_LINK = "loan=car:706.71&card=3123.45&pay=rent:901.23";
+const COMMITMENT_VALUES = ["706.71", "3123", "901.23", "loan=", "pay="];
+const COMMITMENTS = {
+	"/commitments": {
+		title: TITLE,
+		line: "This page shows commitments from a link. They aren't saved yet.",
+		replaceNote: "Saving replaces your whole commitments list.",
+		replace: "Replace my details",
+		discard: "Discard",
+		saved: "Saved as your details on this device",
+		discarded: "Link details discarded.",
+		loans: "Loans and credit",
+		payments: "Other monthly payments",
+		rows: [
+			"Car or motorbike loan",
+			"RM 706.71",
+			"Credit card",
+			"RM 156.17",
+			"Rent",
+			"RM 901.23",
+		],
+	},
+	"/ms/commitments": {
+		title: MALAY_TITLE,
+		line: "Halaman ini menunjukkan komitmen daripada pautan. Komitmen ini belum disimpan.",
+		replaceNote: "Menyimpan akan menggantikan seluruh senarai komitmen anda.",
+		replace: "Gantikan butiran saya",
+		discard: "Buang",
+		saved: "Disimpan sebagai butiran anda pada peranti ini",
+		discarded: "Butiran daripada pautan dibuang.",
+		loans: "Pinjaman dan kredit",
+		payments: "Bayaran bulanan lain",
+		rows: [
+			"Pinjaman kereta atau motosikal",
+			"RM 706.71",
+			"Kad kredit",
+			"RM 156.17",
+			"Sewa",
+			"RM 901.23",
+		],
+	},
+} as const;
+/** A saved list the link would replace: one named loan, entered this month. */
+const SAVED_COMMITMENTS = () => {
+	const today = new Date();
+	const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+	return JSON.stringify({
+		lines: [
+			{
+				id: 1,
+				kind: "house",
+				amount: 150_000,
+				name: "Rumah",
+				enteredIn: month,
+			},
+		],
+		guarantor: "no",
+	});
+};
+const storedCommitments = (page: Page) =>
+	page.evaluate((key) => localStorage.getItem(key), COMMITMENTS_KEY);
+
+for (const path of ["/commitments", "/ms/commitments"] as const)
+	test(`${path}: a link's commitments show unsaved, leave the address, and Replace swaps the whole list (#229)`, async ({
+		page,
+	}) => {
+		const w = COMMITMENTS[path];
+		const requests = recordRequests(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(path);
+		await page.evaluate(
+			([key, value]) => localStorage.setItem(key, value),
+			[COMMITMENTS_KEY, SAVED_COMMITMENTS()],
+		);
+		const before = await storedCommitments(page);
+		await page.goto(`${path}?utm_source=chatgpt.com#${COMMITMENT_LINK}`);
+		const region = band(page, w.title);
+		await expect(region).toBeVisible();
+		await expect(region).toContainText(w.line);
+		await expect(region).toContainText(w.replaceNote);
+		await expect(page).toHaveURL(
+			new RegExp(`${path}\\?utm_source=chatgpt\\.com$`),
+		);
+		expect(await page.evaluate(() => location.hash)).toBe("");
+		// Only the link's lines, named by their kind: the saved house loan isn't among them.
+		const lists = page.getByRole("main");
+		for (const words of w.rows) await expect(lists).toContainText(words);
+		await expect(lists).not.toContainText("Rumah");
+		expect(await storedCommitments(page)).toBe(before);
+		// A reload keeps them in this tab, still unsaved.
+		await page.reload();
+		await expect(band(page, w.title)).toBeVisible();
+		await expect(page.getByRole("main")).toContainText(w.rows[0]);
+		expect(await storedCommitments(page)).toBe(before);
+
+		await page.getByRole("button", { name: w.replace }).click();
+		await expect(page.locator("#unsaved-done")).toBeFocused();
+		await expect(page.locator("#unsaved-done")).toContainText(w.saved);
+		expect(JSON.parse((await storedCommitments(page)) ?? "null")).toEqual({
+			lines: [
+				expect.objectContaining({
+					id: 1,
+					kind: "car",
+					amount: 70_671,
+					name: "",
+				}),
+				expect.objectContaining({
+					id: 2,
+					kind: "card",
+					amount: 312_345,
+					name: "",
+				}),
+				expect.objectContaining({
+					id: 3,
+					kind: "rent",
+					amount: 90_123,
+					name: "",
+				}),
+			],
+			guarantor: "no",
+		});
+		// No request carried a link value, to this site or any other.
+		const carrying = requests.filter((r) =>
+			COMMITMENT_VALUES.some((v) => r.includes(v)),
+		);
+		expect(carrying).toEqual([]);
+	});
+
+for (const path of ["/commitments", "/ms/commitments"] as const)
+	test(`${path}: Discard drops the link's lines and the saved list shows as it was (#229)`, async ({
+		page,
+	}) => {
+		const w = COMMITMENTS[path];
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto(path);
+		await page.evaluate(
+			([key, value]) => localStorage.setItem(key, value),
+			[COMMITMENTS_KEY, SAVED_COMMITMENTS()],
+		);
+		const before = await storedCommitments(page);
+		await page.goto(`${path}#${COMMITMENT_LINK}`);
+		await expect(band(page, w.title)).toBeVisible();
+		await band(page, w.title)
+			.getByRole("button", { name: w.discard, exact: true })
+			.click();
+		await expect(page.locator("#unsaved-done")).toBeFocused();
+		await expect(page.locator("#unsaved-done")).toContainText(w.discarded);
+		await expect(page.getByRole("region", { name: w.loans })).toContainText(
+			"Rumah",
+		);
+		await expect(page.getByRole("region", { name: w.payments })).toHaveCount(1);
+		await expect(page.getByRole("main")).not.toContainText(w.rows[0]);
+		expect(await storedCommitments(page)).toBe(before);
+	});
+
+for (const width of [320, 375] as const)
+	for (const path of ["/commitments", "/ms/commitments"] as const)
+		test(`the band with commitments at ${width}px with 200% text, ${path}: no sideways scroll (#229)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await setTextSize(page, 200);
+			await page.goto(path);
+			await page.evaluate(
+				([key, value]) => localStorage.setItem(key, value),
+				[COMMITMENTS_KEY, SAVED_COMMITMENTS()],
+			);
+			// Every line of the band: commitments only, Replace, and the unusable note.
+			await page.goto(`${path}#${COMMITMENT_LINK}&loan=boat:1`);
+			await expect(band(page, COMMITMENTS[path].title)).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			expect(await sideways(page)).toBe(0);
+		});

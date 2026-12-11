@@ -4,7 +4,8 @@
 
 import type { ReactNode } from "react";
 import type { SourceId, Year } from "#/breakdown";
-import type { SchemeId } from "#/seo/pages";
+import type { LoanGuideId, SchemeId } from "#/seo/pages";
+import { dotList, formatDate } from "./language";
 
 /** "a, b, c and d": names in an English list, with what goes between them. */
 function andList(items: readonly ReactNode[]): ReactNode[] {
@@ -14,11 +15,13 @@ function andList(items: readonly ReactNode[]): ReactNode[] {
 }
 
 /**
- * The footer's words. Each link names its scheme as the Salary screen's rows do. Its line has the
- * drawer's heading over the same pages (`NAV.deductionsHeading`, #122).
+ * The footer's words. Each deduction page's link names its scheme as the Salary screen's rows do.
+ * Its Guides line lists both groups of the Guides (#224, brand.md), as the header's More and the
+ * drawer do: "Guides", then a line for each group.
  */
 export const FOOTER = {
-	nav: "How deductions work",
+	/** The Guides line's label, and its navigation's name (copy §1, "Footer line"). */
+	nav: "Guides",
 	links: {
 		epf: "EPF",
 		socso: "SOCSO",
@@ -26,14 +29,23 @@ export const FOOTER = {
 		pcb: "PCB",
 	} satisfies Record<SchemeId, string>,
 	/**
-	 * The line linking each scheme's page, as words and the links in their places: "How
-	 * deductions work: EPF, SOCSO, EIS and PCB." `links` come in the footer's scheme order.
-	 * Typed, not generic, so every language's line has the same type (`Words`, CR106-1).
+	 * The Deductions group's line, as words and the links in their places: "Deductions: EPF, SOCSO,
+	 * EIS and PCB." `links` come in the footer's scheme order. Typed, not generic, so every
+	 * language's line has the same type (`Words`, CR106-1).
 	 */
-	line: (links: readonly ReactNode[]): ReactNode[] => [
-		"How deductions work: ",
+	deductions: (links: readonly ReactNode[]): ReactNode[] => [
+		"Deductions: ",
 		...andList(links),
 		".",
+	],
+	/**
+	 * The Loans and credit group's line: "Loans and credit: What is CCRIS? · How loan interest
+	 * works" (#224, #225). The guides' names are titles, one a question, so a middle dot keeps them
+	 * apart rather than "and" (draft, owner to confirm), and no full stop ends the line.
+	 */
+	loans: (links: readonly ReactNode[]): ReactNode[] => [
+		"Loans and credit: ",
+		...dotList(links),
 	],
 	/** The link to /about (#39), on every page with this footer. */
 	about: "About Petawang and how it works things out",
@@ -83,36 +95,50 @@ export const NAV = {
 	/** The icon-only button that opens the drawer (its name for screen readers), and the drawer's title. */
 	menu: "Menu",
 	salary: "Salary",
+	/** Between Salary and Your map (#218, map #189). */
+	commitments: "Commitments",
 	map: "Your map",
 	articles: "Articles",
 	about: "About",
 	/**
-	 * The laptop header's second dropdown button, over the secondary pages, Articles and About
-	 * (#142, #166): short, as the header is one row.
+	 * The laptop header's one dropdown button (#217, map #189), over the Guides and Petawang's own
+	 * pages: short, as the header is one row.
 	 */
 	more: "More",
 	/**
-	 * The laptop header's dropdown button, which also names its list: short, so the header stays one
-	 * row with another dropdown beside it (#164).
+	 * The More panel's section headings (#217): each names a column, and screen readers announce it
+	 * as the group's name. The drawer heads its groups with the same words (#224).
 	 */
-	deductions: "Deductions",
-	/** The drawer's heading over the same pages, with room for the longer wording (#164). */
-	deductionsHeading: "How deductions work",
+	guidesDeductions: "Guides: Deductions",
+	guidesLoans: "Guides: Loans and credit",
+	petawang: "Petawang",
+	/** The Loans and credit guides' names (#224, #225, copy §1). */
+	ccris: "What is CCRIS?",
+	interest: "How loan interest works",
 	/**
 	 * One line under each page's name: what it shows or explains. The main pages' lines are under
 	 * their names in the drawer; the deduction pages', Articles' and About's in the dropdowns.
 	 */
 	lines: {
 		salary: "Your take-home pay, line by line",
+		commitments: "Loans and other monthly payments against your take-home",
 		map: "Your EPF savings by 60",
 		articles: "What's changing, and how it affects your numbers",
 		about: "How Petawang works things out",
+		ccris: "Bank Negara Malaysia's record of loans",
+		interest: "On the balance or flat rate",
 		epf: "Retirement savings: your share and your employer's",
 		socso: "Cover for injury at work and for disability",
 		eis: "Cover if you lose your job",
 		pcb: "Income tax taken from each month's pay",
 	} satisfies Record<
-		"salary" | "map" | "articles" | "about" | SchemeId,
+		| "salary"
+		| "commitments"
+		| "map"
+		| "articles"
+		| "about"
+		| LoanGuideId
+		| SchemeId,
 		string
 	>,
 	/** The drawer's heading over the language link (#109), in a build with the Malay pages. */
@@ -135,6 +161,16 @@ export const NAV = {
 	edit: "Edit details",
 	/** Off the Salary page, until complete details are saved on this device: goes to the same form. */
 	add: "Add details",
+} as const;
+
+/**
+ * What every reading page (the education pages and the Guides) shares around its own words
+ * (`ReadingPage.tsx`): its sources' heading and its updated line. Each page's licence line is its
+ * own, as it names what the page shares.
+ */
+export const READING = {
+	sources: "Sources",
+	updated: (iso: string) => `Page updated ${formatDate(iso, "en")}.`,
 } as const;
 
 /**
@@ -212,11 +248,12 @@ export const HOME = {
  * Each language's name, written in that language, for the language switch (#78, #109): "Bahasa
  * Melayu" on an English page, "English" on a Malay one, so someone who can't read the page's
  * language can still find their own. These are names, not translations: the Malay module has the
- * same. (Phones showed a short "BM" or "EN" until the switch moved into their drawer, #122.)
+ * same. `short` is what the laptop header shows (#217), with `name` for screen readers; the
+ * drawer, with room, shows `name`.
  */
 export const LANGUAGE_NAMES = {
-	en: { name: "English" },
-	ms: { name: "Bahasa Melayu" },
+	en: { name: "English", short: "EN" },
+	ms: { name: "Bahasa Melayu", short: "BM" },
 } as const;
 
 /**

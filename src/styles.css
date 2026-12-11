@@ -386,12 +386,13 @@
 	--text-amount-hero--letter-spacing: -0.02em;
 	--text-amount-hero--font-weight: 600;
 	/* The dominant figure, shrunk to fit its card when the card is narrow (a 320px phone, 200% text):
-	   the hero size, but never more than 14% of the card's width. Needs an inline-size container. */
-	--text-amount-hero-fit-lg: min(var(--text-amount-hero-lg), 14cqi);
+	   the hero size, but never more than 14% of the card's width. Needs an inline-size container.
+	   ResultFigure sets `--amount-fit` to a smaller share for an amount over 12 characters. */
+	--text-amount-hero-fit-lg: min(var(--text-amount-hero-lg), var(--amount-fit, 14cqi));
 	--text-amount-hero-fit-lg--line-height: 1.1;
 	--text-amount-hero-fit-lg--letter-spacing: -0.02em;
 	--text-amount-hero-fit-lg--font-weight: 600;
-	--text-amount-hero-fit: min(var(--text-amount-hero), 14cqi);
+	--text-amount-hero-fit: min(var(--text-amount-hero), var(--amount-fit, 14cqi));
 	--text-amount-hero-fit--line-height: 1.1;
 	--text-amount-hero-fit--letter-spacing: -0.02em;
 	--text-amount-hero-fit--font-weight: 600;

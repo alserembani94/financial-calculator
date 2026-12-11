@@ -27,13 +27,13 @@ _Malay_: gaji kasar (as defined here: without allowances, overtime or bonus, tho
 _Avoid in Malay_: upah, saraan, pendapatan, gaji pokok
 
 **Prefilled link**:
-A link to a Petawang page that carries Details and Options after the `#`, so the page opens already filled in. Anyone can make one, an AI included; Petawang doesn't check where the values came from.
+A link to a Petawang page that carries Details, Options and commitments after the `#`, so the page opens already filled in. Anyone can make one, an AI included; Petawang doesn't check where the values came from. A link carries only the crucial part of each commitment, its kind and amount; the person adds the rest on the page.
 _Avoid_: share link, deep link, magic link, AI link
 _Malay_: pautan isi awal
 _Avoid in Malay_: pautan kongsi, pautan pintas
 
 **Unsaved details**:
-Details and Options that a prefilled link brought into this browser tab and the person hasn't saved. They're shown in place of saved Details until the person saves or discards them, and they're never saved without being asked.
+Details, Options and commitments that a prefilled link brought into this browser tab and the person hasn't saved. They're shown in place of saved Details (and of the saved commitments, when the link carried any) until the person saves or discards them, and they're never saved without being asked.
 _Avoid_: draft, preview session, temporary details, shared details
 _Malay_: butiran belum disimpan
 _Avoid in Malay_: draf, butiran sementara, butiran dikongsi
@@ -73,6 +73,7 @@ _Avoid_: guide, article, blog
 _Malay_: halaman penerangan
 _Avoid in Malay_: panduan, blog
 Not "artikel" either: that is an Article's Malay term (#166).
+The menus group these pages under **Guides** ("Panduan", #191): the group's name, never one page's.
 
 **Article**:
 A dated piece by one or more named authors on personal finance in Malaysia, written for people who use Petawang. It may explain a change, such as a budget, and how it affects Petawang's numbers, or any other topic that helps readers understand their money. It educates and never advises: quoted advice is attributed and never the article's own. An education page is not an article.
