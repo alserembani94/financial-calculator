@@ -244,6 +244,8 @@ for (const [path, add, rent, save, full] of [
 		const dialog = page.getByRole("dialog");
 		await page.getByRole("button", { name: add }).click();
 		await dialog.getByRole("button", { name: rent, exact: true }).click();
+		// Typed once the form has taken focus; on a slow runner (CI) keys sent earlier are lost.
+		await expect(dialog.locator("#commitment-amount")).toBeFocused();
 		await page.keyboard.type("100");
 		await dialog.getByRole("button", { name: save }).click();
 		await expect(dialog).toHaveCount(0);
@@ -938,6 +940,8 @@ for (const lang of ["en", "ms"] as const) {
 		await statement.focus();
 		await page.keyboard.press("Enter");
 		await expect(page.getByRole("listbox")).toBeVisible();
+		// Escape once the list has finished opening, as a person would see it.
+		await atRest(page);
 		await page.keyboard.press("Escape");
 		await expect(page.getByRole("listbox")).toHaveCount(0);
 		await expect(dialog).toBeVisible();
@@ -1122,6 +1126,9 @@ for (const width of [314, 320, 375])
 				await page.locator("#commitment-add").click();
 				const dialog = page.getByRole("dialog");
 				await dialog.getByRole("button", { name: kind, exact: true }).click();
+				// The form has taken focus before a key is pressed: on a slow runner (CI) a key sent
+				// while the picker gives way to the form is lost.
+				await expect(dialog.locator("#commitment-amount")).toBeFocused();
 				await atRest(page);
 				if (kind === W.bnpl) {
 					await page.keyboard.type("99999");
@@ -1143,6 +1150,7 @@ for (const width of [314, 320, 375])
 					await page.keyboard.press("Escape");
 					await expect(page.getByRole("listbox")).toHaveCount(0);
 				}
+				await atRest(page);
 				await page.keyboard.press("Escape");
 				await expect(page.getByRole("dialog")).toHaveCount(0);
 			}
@@ -1174,6 +1182,9 @@ for (const [width, height] of [
 			await page.locator("#commitment-add").click();
 			const dialog = page.getByRole("dialog");
 			await dialog.getByRole("button", { name: kind, exact: true }).click();
+			// The form has taken focus before a key is pressed: on a slow runner (CI) a key sent
+			// while the picker gives way to the form is lost.
+			await expect(dialog.locator("#commitment-amount")).toBeFocused();
 			await atRest(page);
 			const trigger = dialog.getByRole("button", { name });
 			await trigger.scrollIntoViewIfNeeded();
@@ -1249,6 +1260,9 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 				await page.locator("#commitment-add").click();
 				const dialog = page.getByRole("dialog");
 				await dialog.getByRole("button", { name: kind, exact: true }).click();
+				// The form has taken focus before a key is pressed: on a slow runner (CI) a key sent
+				// while the picker gives way to the form is lost.
+				await expect(dialog.locator("#commitment-amount")).toBeFocused();
 				if (kind === W.bnpl) {
 					await page.keyboard.type("120");
 					await pick(page, W.fortnightly, "radio");
