@@ -1987,3 +1987,219 @@ for (const lang of ["en", "ms"] as const) {
 		expect(offsite).toEqual([]);
 	});
 }
+
+// #226: CCRIS on Commitments in a real browser. On a phone, "What is CCRIS?" opens a sheet, focus
+// moves into it and comes back on Close and on Escape, by keyboard; on a laptop, the card sits in
+// the results column under DSR and NDI, and its explainer opens inline with focus in it. 200% text
+// at 320 and 375px with every tag and the sheet open, and axe in light and dark.
+const CCRIS_226 = {
+	en: {
+		path: "/commitments",
+		what: "What is CCRIS?",
+		close: "Close",
+		card: "What lenders can see in CCRIS",
+		yes: "Yes",
+		guide: "Read the full guide",
+		tags: /^(?:Shows in CCRIS|May not show in CCRIS|Depends on the lender)$/,
+	},
+	ms: {
+		path: "/ms/commitments",
+		what: "Apa itu CCRIS?",
+		close: "Tutup",
+		card: "Apa yang pemberi pinjaman boleh lihat dalam CCRIS",
+		yes: "Ya",
+		guide: "Baca panduan penuh",
+		tags: /^(?:Tersenarai dalam CCRIS|Mungkin tiada dalam CCRIS|Bergantung pada pemberi pinjaman)$/,
+	},
+} as const;
+const LINES_226 = [
+	line(1, "car", 70_670, "Myvi"),
+	line(2, "ptptn", 17_813),
+	line(3, "card", 300_000),
+	{ ...line(4, "bnpl", 12_000), paymentsLeft: 4 },
+	{ ...line(5, "otherLoan", 20_000), lender: "cooperative" },
+	line(6, "rent", 90_000),
+	line(7, "insurance", 10_000),
+];
+const focusedIn = (page: Page, selector: string) =>
+	page.evaluate(
+		(selector) =>
+			Boolean(
+				document.querySelector(selector)?.contains(document.activeElement),
+			),
+		selector,
+	);
+
+for (const lang of ["en", "ms"] as const) {
+	const W = CCRIS_226[lang];
+
+	test(`${W.path}: on a phone, ${W.what} opens a sheet by keyboard, focus moves in, and back on ${W.close} and Escape (#226)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 375, height: 740 });
+		await seedSalary(page);
+		await seedLines(page, LINES_226);
+		await page.goto(W.path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		// No card on a phone: the summary line closes the loans list.
+		await expect(page.getByRole("region", { name: W.card })).toHaveCount(0);
+		const summary = page.locator("#commitment-ccris-summary");
+		await expect(summary).toBeVisible();
+		const open = summary.getByRole("button", { name: W.what });
+		await open.focus();
+		await page.keyboard.press("Enter");
+		const dialog = page.getByRole("dialog", { name: W.what });
+		await expect(dialog).toBeVisible();
+		await expect.poll(() => focusedIn(page, "[role=dialog]")).toBe(true);
+		await expect(dialog.getByRole("link", { name: W.guide })).toHaveAttribute(
+			"href",
+			lang === "en" ? "/ccris" : "/ms/ccris",
+		);
+		// Its own Close, at the end, by keyboard.
+		await dialog.getByRole("button", { name: W.close }).last().focus();
+		await page.keyboard.press("Enter");
+		await expect(dialog).toHaveCount(0);
+		await expect(open).toBeFocused();
+		await page.keyboard.press("Enter");
+		await expect(page.getByRole("dialog")).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		await expect(open).toBeFocused();
+		// The guarantor card after the lists, kept on reload as yes only.
+		await page.getByRole("radio", { name: W.yes }).check({ force: true });
+		await page.reload();
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await expect(page.getByRole("radio", { name: W.yes })).toBeChecked();
+		expect(
+			await page.evaluate(
+				(key) => JSON.parse(localStorage.getItem(key) ?? "null").guarantor,
+				KEY,
+			),
+		).toBe("yes");
+	});
+
+	for (const width of [1160, 1440])
+		test(`${W.path} at ${width}px: the CCRIS card under DSR and NDI in the results column, its explainer inline with focus in it (#226)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await seedSalary(page);
+			await seedLines(page, LINES_226);
+			await page.goto(W.path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			const card = page.getByRole("region", { name: W.card });
+			await expect(card).toBeVisible();
+			await expect(page.locator("#commitment-ccris-summary")).toHaveCount(0);
+			await expect(page.getByRole("radiogroup")).toHaveCount(1);
+			const box = async (name: string) =>
+				(await page.getByRole("region", { name }).boundingBox()) as {
+					x: number;
+					y: number;
+					width: number;
+					height: number;
+				};
+			const ndiName =
+				lang === "en"
+					? "Net disposable income (NDI)"
+					: "Pendapatan boleh guna bersih (NDI)";
+			const ndi = await box(ndiName);
+			const at = await box(W.card);
+			const lists = (await page
+				.getByRole("region", {
+					name: lang === "en" ? "Loans and credit" : "Pinjaman dan kredit",
+				})
+				.boundingBox()) as { x: number; width: number };
+			// The results column: lined up with NDI, right of the lists, and under NDI.
+			expect(Math.abs(at.x - ndi.x)).toBeLessThan(1);
+			expect(Math.abs(at.width - ndi.width)).toBeLessThan(1);
+			expect(at.x).toBeGreaterThan(lists.x + lists.width);
+			expect(at.y).toBeGreaterThan(ndi.y + ndi.height - 1);
+			const open = card.getByRole("button", { name: W.what });
+			await open.focus();
+			await page.keyboard.press("Enter");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			const inline = card.getByRole("region", { name: W.what });
+			await expect(inline).toBeVisible();
+			await expect(inline.getByRole("heading", { name: W.what })).toBeFocused();
+			await inline.getByRole("button", { name: W.close }).click();
+			await expect(inline).toHaveCount(0);
+			await expect(open).toBeFocused();
+		});
+
+	for (const width of [320, 375])
+		test(`no sideways scroll at ${width}px with 200% text: ${W.path}'s tags, summary line, guarantor card and the sheet (#226)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await setTextSize(page, 200);
+			await seedSalary(page);
+			await seedLines(page, LINES_226);
+			await page.goto(W.path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const wide: string[] = [];
+			const check = async (at: string, selector = "main *", box = "main") => {
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${at} by ${by}px`);
+				for (const tag of await runsPast(page, selector, box))
+					wide.push(`${at}: ${tag} runs past`);
+			};
+			const tags = page.getByRole("button", { name: W.tags });
+			for (let i = 0; i < (await tags.count()); i++) await tags.nth(i).click();
+			await page.getByRole("radio", { name: W.yes }).check({ force: true });
+			await check("tags open");
+			await page
+				.locator("#commitment-ccris-summary")
+				.getByRole("button", { name: W.what })
+				.click();
+			await expect(page.getByRole("dialog")).toBeVisible();
+			await atRest(page);
+			await check("the sheet", "[role=dialog] *", "[role=dialog]");
+			wide.push(...(await clippedIn(page)));
+			expect(wide).toEqual([]);
+		});
+
+	test(`${W.path}: axe finds nothing with the tags open, the sheet and the inline explainer, in light and dark (#226)`, async ({
+		browser,
+	}) => {
+		for (const theme of ["light", "dark"] as const) {
+			for (const width of [375, 1440]) {
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.setViewportSize({ width, height: 900 });
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					[THEME_KEY, theme],
+				);
+				await seedSalary(page);
+				await seedLines(page, LINES_226);
+				await page.goto(W.path);
+				await page.getByRole("heading", { level: 1 }).waitFor();
+				await page.addScriptTag({ content: AXE });
+				const tags = page.getByRole("button", { name: W.tags });
+				for (let i = 0; i < (await tags.count()); i++)
+					await tags.nth(i).click();
+				await page.getByRole("radio", { name: W.yes }).check({ force: true });
+				await atRest(page);
+				expect(await axeViolations(page), `${theme} ${width} tags`).toEqual([]);
+				if (width === 375)
+					await page
+						.locator("#commitment-ccris-summary")
+						.getByRole("button", { name: W.what })
+						.click();
+				else
+					await page
+						.getByRole("region", { name: W.card })
+						.getByRole("button", { name: W.what })
+						.first()
+						.click();
+				await atRest(page);
+				expect(
+					await axeViolations(page),
+					`${theme} ${width} explainer`,
+				).toEqual([]);
+				await context.close();
+			}
+		}
+	});
+}
