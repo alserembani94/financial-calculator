@@ -12,7 +12,7 @@ import { shownDetails, shownInput } from "#/salary/shown";
 import { LOAN_GUIDES, SCHEMES } from "#/seo/pages";
 import { DisplaySettings } from "./DisplaySettings";
 import { HeaderSettings, LanguageSwitch } from "./LanguageSwitch";
-import { usePageHref, useWords } from "./page-language";
+import { useLang, usePageHref, useWords } from "./page-language";
 import { SiteMenu } from "./SiteMenu";
 import {
 	LOAN_GUIDE_ICONS,
@@ -48,6 +48,7 @@ function HeaderNav({
 }) {
 	const { NAV, FOOTER } = useWords(SITE_WORDS);
 	const href = usePageHref();
+	const lang = useLang();
 	// A dropdown marks the page shown as "(this page)", or the section it's in, on a page that
 	// isn't itself in the dropdown (an article, in Articles), as "(this section)" (#167, PM166-1).
 	const marks =
@@ -75,6 +76,16 @@ function HeaderNav({
 		>
 			{item("salary")}
 			{item("commitments")}
+			{/* PROTOTYPE (tax relief page): checks the laptop header still fits one row. */}
+			<NavItem
+				href={href("/tax-relief")}
+				isCurrent={
+					typeof window !== "undefined" &&
+					window.location.pathname.endsWith("/tax-relief")
+				}
+			>
+				{lang === "ms" ? "Pelepasan cukai" : "Tax relief"}
+			</NavItem>
 			{item("map")}
 			<NavMenu
 				label={NAV.more}
