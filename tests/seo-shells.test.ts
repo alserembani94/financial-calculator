@@ -410,8 +410,10 @@ describe("sitemap.xml", () => {
 				...dated("socso"),
 				...dated("eis"),
 				...dated("pcb"),
-				// What is CCRIS? (#224), dated the day its text last changed.
+				// What is CCRIS? (#224) and How loan interest works (#225), dated the day their text
+				// last changed.
 				...dated("ccris"),
+				...dated("interest"),
 				// The list of articles (#166), with no lastmod yet (#168).
 				"  <url>",
 				`    <loc>${ORIGIN}/articles</loc>`,
@@ -642,6 +644,7 @@ describe("the route check", () => {
 			"/eis",
 			"/pcb",
 			"/ccris",
+			"/interest",
 			"/articles",
 			"/about",
 		]);
@@ -698,6 +701,7 @@ describe("the plugin", () => {
 				"default",
 				"eis",
 				"epf",
+				"interest",
 				"map",
 				"pcb",
 				"salary",
@@ -911,6 +915,7 @@ describe("the plugin", () => {
 				"eis",
 				"pcb",
 				"ccris",
+				"interest",
 				"about",
 				"map",
 			]) {

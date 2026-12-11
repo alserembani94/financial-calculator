@@ -5,6 +5,7 @@ import {
 	Info,
 	type LucideIcon,
 	Newspaper,
+	Percent,
 	Receipt,
 	ShieldCheck,
 } from "lucide-react";
@@ -45,11 +46,12 @@ export const SCHEME_ICONS: Record<SchemeId, LucideIcon> = {
 };
 
 /**
- * Each Loans and credit guide's icon (#224): in the More panel and the drawer's "Guides: Loans and
+ * Each Loans and credit guide's icon (#224, #225): in the More panel and the drawer's "Guides: Loans and
  * credit" group alike, as the deduction pages have theirs.
  */
 export const LOAN_GUIDE_ICONS: Record<LoanGuideId, LucideIcon> = {
 	ccris: FileSearch,
+	interest: Percent,
 };
 
 /**

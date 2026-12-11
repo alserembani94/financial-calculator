@@ -731,9 +731,16 @@ describe("/llms.txt", () => {
 			`${ORIGIN}/salary`,
 			`${ORIGIN}/commitments`,
 			`${ORIGIN}/map`,
-			...["epf", "socso", "eis", "pcb", "ccris", "articles", "about"].map(
-				(id) => `${ORIGIN}/${id}`,
-			),
+			...[
+				"epf",
+				"socso",
+				"eis",
+				"pcb",
+				"ccris",
+				"interest",
+				"articles",
+				"about",
+			].map((id) => `${ORIGIN}/${id}`),
 			`${ORIGIN}/rules.json`,
 			`${ORIGIN}/rules.schema.json`,
 		]);
@@ -755,14 +762,15 @@ describe("/llms.txt", () => {
 			`${ORIGIN}/map`,
 			"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings. Three dividend scenarios, every assumption shown. Sources: EPF's dividend record, EPF's Retirement Income Adequacy figures and DOSM's consumer price index.",
 		]);
-		// The education pages (#38), What is CCRIS? (#224) and the About page (#39), each with its own
-		// title and description.
+		// The education pages (#38), What is CCRIS? (#224), How loan interest works (#225) and the
+		// About page (#39), each with its own title and description.
 		for (const [i, id] of [
 			"epf",
 			"socso",
 			"eis",
 			"pcb",
 			"ccris",
+			"interest",
 			"articles",
 			"about",
 		].entries()) {

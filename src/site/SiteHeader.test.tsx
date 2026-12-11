@@ -299,9 +299,16 @@ describe("the header's navigation (#121)", () => {
 					.getAllByRole("menuitem")
 					.map((i) => i.getAttribute("href")),
 			).toEqual(
-				["/epf", "/socso", "/eis", "/pcb", "/ccris", "/articles", "/about"].map(
-					(p) => `${path.startsWith("/ms") ? "/ms" : ""}${p}`,
-				),
+				[
+					"/epf",
+					"/socso",
+					"/eis",
+					"/pcb",
+					"/ccris",
+					"/interest",
+					"/articles",
+					"/about",
+				].map((p) => `${path.startsWith("/ms") ? "/ms" : ""}${p}`),
 			);
 		});
 
@@ -593,7 +600,7 @@ describe("the header's words", () => {
 	});
 });
 
-describe("the Loans and credit guides in More (#224)", () => {
+describe("the Loans and credit guides in More (#224, #225)", () => {
 	for (const prefix of ["", "/ms"])
 		it(`${prefix}/ccris: marks More, says so closed, and ticks ${NAV.ccris} in its own section`, async () => {
 			const user = userEvent.setup();
@@ -612,11 +619,35 @@ describe("the Loans and credit guides in More (#224)", () => {
 			).getAllByRole("menuitem");
 			expect(items.map((i) => i.getAttribute("href"))).toEqual([
 				`${prefix}/ccris`,
+				`${prefix}/interest`,
 			]);
-			const [ccris] = items;
+			const [ccris, interest] = items;
 			expect(ccris).toHaveAccessibleName(`${W.NAV.ccris} ${W.NAV.thisPage}`);
 			expect(ccris).toHaveAccessibleDescription(W.NAV.lines.ccris);
 			expect(ccris).toHaveAttribute("data-current", "true");
 			expect(ccris.querySelector("svg")).toHaveClass("lucide-file-search");
+			expect(interest).toHaveAccessibleName(W.NAV.interest);
+			expect(interest).toHaveAccessibleDescription(W.NAV.lines.interest);
+			expect(interest).not.toHaveAttribute("data-current");
+		});
+	for (const prefix of ["", "/ms"])
+		it(`${prefix}/interest: marks More, and ticks ${NAV.interest} after What is CCRIS?, with its icon`, async () => {
+			const user = userEvent.setup();
+			await visit(`${prefix}/interest`);
+			expect(more()).toHaveAttribute("data-current", "true");
+			expect(more()).toHaveAccessibleDescription(W.NAV.hasThisPage);
+			await user.click(more());
+			const menu = await screen.findByRole("menu", { name: W.NAV.more });
+			const [ccris, interest] = within(
+				within(menu).getByRole("group", { name: W.NAV.guidesLoans }),
+			).getAllByRole("menuitem");
+			expect(ccris).not.toHaveAttribute("data-current");
+			expect(interest).toHaveAttribute("href", `${prefix}/interest`);
+			expect(interest).toHaveAccessibleName(
+				`${W.NAV.interest} ${W.NAV.thisPage}`,
+			);
+			expect(interest).toHaveAccessibleDescription(W.NAV.lines.interest);
+			expect(interest).toHaveAttribute("data-current", "true");
+			expect(interest.querySelector("svg")).toHaveClass("lucide-percent");
 		});
 });

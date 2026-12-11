@@ -448,6 +448,87 @@ describe("the What is CCRIS? entry (#224)", () => {
 	});
 });
 
+describe("the How loan interest works entry (#225)", () => {
+	const interest = byId("interest");
+
+	it("holds copy §15's title, the drafted short description, and its card from the drawer's line (copy §1)", () => {
+		expect(interest).toMatchObject({
+			path: "/interest",
+			file: "interest.html",
+			title: "How loan interest works · Petawang",
+			description:
+				"On the balance or flat rate: how each charges interest, what changed for car and personal loans, and what paying off early saves.",
+			og: {
+				title: "How loan interest works",
+				name: "How loan interest works",
+				line: "On the balance or flat rate",
+				alt: "Petawang: How loan interest works. On the balance or flat rate.",
+			},
+			dateModified: "2026-12-11",
+		});
+		expect(interest.robots).toBeUndefined();
+		expect(canonical(interest)).toBe(`${ORIGIN}/interest`);
+		expect(cardFor(interest)).not.toBe(DEFAULT_CARD);
+		const twin = malayTwins().find((e) => e.id === "ms-interest") as PageEntry;
+		expect(twin).toMatchObject({
+			path: "/ms/interest",
+			title: "Cara faedah pinjaman dikira · Petawang",
+			og: { name: "Cara faedah dikira", line: "Atas baki atau kadar rata" },
+		});
+		expect(canonical(twin)).toBe(`${ORIGIN}/ms/interest`);
+	});
+
+	it("is an Article citing BNM's two sources, in the page's language, with the days they were checked", () => {
+		const article = (entry: PageEntry) => {
+			const graph = (entry.jsonLd as { "@graph": Record<string, unknown>[] })[
+				"@graph"
+			];
+			return graph[graph.length - 1];
+		};
+		expect(article(interest)).toMatchObject({
+			"@type": "Article",
+			"@id": `${ORIGIN}/interest#article`,
+			headline: "How loan interest works",
+			inLanguage: "en-MY",
+			datePublished: "2026-12-11",
+			dateModified: "2026-12-11",
+			license: "https://creativecommons.org/licenses/by/4.0/",
+		});
+		const cite = (name: string, url: string) => ({
+			"@type": "WebPage",
+			name,
+			url,
+			publisher: { "@type": "Organization", name: "BNM" },
+			lastReviewed: "2026-12-10",
+		});
+		const pd = "https://www.bnm.gov.my/media/k5xe1vh3/pd-pf-sep25.pdf";
+		expect(article(interest).citation).toEqual([
+			cite(
+				"Consumer Guide on the Hire-Purchase (Amendment) Act 2026",
+				"https://www.bnm.gov.my/media/pqxcntct/hp-consumer-guide_en_2026.pdf",
+			),
+			cite("Personal Financing policy document", pd),
+		]);
+		const twin = malayTwins().find((e) => e.id === "ms-interest") as PageEntry;
+		expect(article(twin).citation).toEqual([
+			cite(
+				"Panduan Pengguna tentang Akta Sewa Beli (Pindaan) 2026",
+				"https://www.bnm.gov.my/media/pcamr0bu/hp-consumer-guide_bm_2026.pdf",
+			),
+			cite("dokumen dasar Pembiayaan Peribadi", pd),
+		]);
+	});
+
+	it("names no credit bureau and no lender, in either language", () => {
+		const twins = malayTwins().filter((e) => e.id === "ms-interest");
+		expect(twins).toHaveLength(1);
+		for (const entry of [interest, ...twins])
+			expect(strings({ ...entry, card: cardFor(entry) }).join(" ")).not.toMatch(
+				NAMED_BUREAUS_AND_LENDERS,
+			);
+	});
+});
+
 describe("the publisher (#39)", () => {
 	type Node = Record<string, unknown>;
 	const graph = (entry: PageEntry) => entry.jsonLd?.["@graph"] as Node[];

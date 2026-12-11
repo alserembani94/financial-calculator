@@ -6,7 +6,7 @@
 
 import type { ReactNode } from "react";
 import type { SourceId, Year } from "#/breakdown";
-import { formatDate, type Words } from "#/site/language";
+import { dotList, formatDate, type Words } from "#/site/language";
 import type * as en from "./wording";
 
 /** "a, b, c dan d": names in a Malay list, with what goes between them. */
@@ -21,7 +21,7 @@ export const FOOTER: Words<typeof en.FOOTER> = {
 	nav: "Panduan",
 	links: { epf: "KWSP", socso: "PERKESO", eis: "SIP", pcb: "PCB" },
 	deductions: (links) => ["Potongan: ", ...danList(links), "."],
-	loans: (links) => ["Pinjaman dan kredit: ", ...danList(links)],
+	loans: (links) => ["Pinjaman dan kredit: ", ...dotList(links)],
 	about: "Tentang Petawang dan cara pengiraannya",
 	/** The brand's Malay footer disclaimer, word for word (docs/brand.md, "Standard wording in Malay"). */
 	disclaimer:
@@ -59,6 +59,7 @@ export const NAV: Words<typeof en.NAV> = {
 	guidesLoans: "Panduan: Pinjaman dan kredit",
 	petawang: "Petawang",
 	ccris: "Apa itu CCRIS?",
+	interest: "Cara faedah pinjaman dikira",
 	lines: {
 		salary: "Gaji bersih anda dan setiap potongannya",
 		commitments: "Pinjaman dan bayaran bulanan lain berbanding gaji bersih",
@@ -66,6 +67,7 @@ export const NAV: Words<typeof en.NAV> = {
 		articles: "Perubahan terkini dan kesannya pada angka anda",
 		about: "Cara Petawang mengira",
 		ccris: "Rekod pinjaman Bank Negara Malaysia",
+		interest: "Atas baki atau kadar rata",
 		epf: "Simpanan persaraan yang dicarum oleh anda dan majikan",
 		socso: "Perlindungan jika anda cedera semasa bekerja atau hilang upaya",
 		eis: "Perlindungan jika anda kehilangan pekerjaan",

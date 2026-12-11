@@ -138,7 +138,7 @@ describe("Apa itu CCRIS? (#224)", () => {
 		await visit("/ms/ccris");
 		const footer = screen.getByRole("navigation", { name: "Panduan" });
 		expect(text(footer)).toBe(
-			"Panduan Potongan: KWSP, PERKESO, SIP dan PCB. Pinjaman dan kredit: Apa itu CCRIS?",
+			"Panduan Potongan: KWSP, PERKESO, SIP dan PCB. Pinjaman dan kredit: Apa itu CCRIS? · Cara faedah pinjaman dikira",
 		);
 		expect(
 			within(footer)
@@ -150,6 +150,7 @@ describe("Apa itu CCRIS? (#224)", () => {
 			["/ms/eis", null],
 			["/ms/pcb", null],
 			["/ms/ccris", "page"],
+			["/ms/interest", null],
 		]);
 	});
 });

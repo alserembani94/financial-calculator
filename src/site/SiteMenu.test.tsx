@@ -64,6 +64,7 @@ const MARKED = [
 	["/eis", "EIS"],
 	["/pcb", "PCB"],
 	["/ccris", NAV.ccris],
+	["/interest", NAV.interest],
 	["/no-such-page", null],
 ] as const;
 
@@ -133,6 +134,7 @@ describe("the drawer", () => {
 					"/eis",
 					"/pcb",
 					"/ccris",
+					"/interest",
 				].map((p) => `${prefix}${p}`),
 			);
 			// Articles is a tile before About, with its line (#166).
@@ -146,12 +148,13 @@ describe("the drawer", () => {
 			expect(links.slice(5).map((a) => a.textContent)).toEqual([
 				...Object.values(W.FOOTER.links),
 				W.NAV.ccris,
+				W.NAV.interest,
 			]);
 			// The Guides' two smaller groups are lists named by their headings, the laptop More
 			// panel's section names (#224, copy §1).
 			for (const [name, count] of [
 				[W.NAV.guidesDeductions, 4],
-				[W.NAV.guidesLoans, 1],
+				[W.NAV.guidesLoans, 2],
 			] as const) {
 				expect(name).toMatch(lang === "en" ? /^Guides: / : /^Panduan: /);
 				const group = within(pages()).getByRole("list", { name });
@@ -179,6 +182,7 @@ describe("the drawer", () => {
 			"lucide-briefcase",
 			"lucide-receipt",
 			"lucide-file-search",
+			"lucide-percent",
 		]);
 	});
 

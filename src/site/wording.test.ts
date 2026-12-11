@@ -20,6 +20,10 @@ describe("the footer's Guides lines (#224)", () => {
 		expect(FOOTER.loans(["What is CCRIS?"]).join("")).toBe(
 			"Loans and credit: What is CCRIS?",
 		);
+		// The guides' names are titles, one a question: a middle dot keeps them apart (#225).
+		expect(
+			FOOTER.loans(["What is CCRIS?", "How loan interest works"]).join(""),
+		).toBe("Loans and credit: What is CCRIS? · How loan interest works");
 	});
 
 	it("keeps each value whole, as its own part, so it can be a link", () => {
@@ -35,7 +39,7 @@ describe("the footer's Guides lines (#224)", () => {
 			c,
 			".",
 		]);
-		expect(FOOTER.loans([a, b])).toEqual(["Loans and credit: ", a, " and ", b]);
+		expect(FOOTER.loans([a, b])).toEqual(["Loans and credit: ", a, " · ", b]);
 	});
 
 	it("joins two with 'and' and one with nothing", () => {
@@ -58,6 +62,11 @@ describe("the footer's Guides lines in Malay (#110, #224)", () => {
 		expect(ms.FOOTER.loans(["Apa itu CCRIS?"]).join("")).toBe(
 			"Pinjaman dan kredit: Apa itu CCRIS?",
 		);
+		expect(
+			ms.FOOTER.loans(["Apa itu CCRIS?", "Cara faedah pinjaman dikira"]).join(
+				"",
+			),
+		).toBe("Pinjaman dan kredit: Apa itu CCRIS? · Cara faedah pinjaman dikira");
 	});
 });
 

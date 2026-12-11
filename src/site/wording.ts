@@ -4,8 +4,8 @@
 
 import type { ReactNode } from "react";
 import type { SourceId, Year } from "#/breakdown";
-import type { SchemeId } from "#/seo/pages";
-import { formatDate } from "./language";
+import type { LoanGuideId, SchemeId } from "#/seo/pages";
+import { dotList, formatDate } from "./language";
 
 /** "a, b, c and d": names in an English list, with what goes between them. */
 function andList(items: readonly ReactNode[]): ReactNode[] {
@@ -39,12 +39,13 @@ export const FOOTER = {
 		".",
 	],
 	/**
-	 * The Loans and credit group's line: "Loans and credit: What is CCRIS?" (#224). No full stop:
-	 * the page's name ends with its own question mark.
+	 * The Loans and credit group's line: "Loans and credit: What is CCRIS? · How loan interest
+	 * works" (#224, #225). The guides' names are titles, one a question, so a middle dot keeps them
+	 * apart rather than "and" (draft, owner to confirm), and no full stop ends the line.
 	 */
 	loans: (links: readonly ReactNode[]): ReactNode[] => [
 		"Loans and credit: ",
-		...andList(links),
+		...dotList(links),
 	],
 	/** The link to /about (#39), on every page with this footer. */
 	about: "About Petawang and how it works things out",
@@ -111,8 +112,9 @@ export const NAV = {
 	guidesDeductions: "Guides: Deductions",
 	guidesLoans: "Guides: Loans and credit",
 	petawang: "Petawang",
-	/** The Loans and credit guides' names (#224, copy §1). */
+	/** The Loans and credit guides' names (#224, #225, copy §1). */
 	ccris: "What is CCRIS?",
+	interest: "How loan interest works",
 	/**
 	 * One line under each page's name: what it shows or explains. The main pages' lines are under
 	 * their names in the drawer; the deduction pages', Articles' and About's in the dropdowns.
@@ -124,6 +126,7 @@ export const NAV = {
 		articles: "What's changing, and how it affects your numbers",
 		about: "How Petawang works things out",
 		ccris: "Bank Negara Malaysia's record of loans",
+		interest: "On the balance or flat rate",
 		epf: "Retirement savings: your share and your employer's",
 		socso: "Cover for injury at work and for disability",
 		eis: "Cover if you lose your job",
@@ -134,7 +137,7 @@ export const NAV = {
 		| "map"
 		| "articles"
 		| "about"
-		| "ccris"
+		| LoanGuideId
 		| SchemeId,
 		string
 	>,

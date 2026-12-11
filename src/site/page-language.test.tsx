@@ -93,6 +93,7 @@ describe("the page language", () => {
 			"/eis",
 			"/pcb",
 			"/ccris",
+			"/interest",
 			"/about",
 		]);
 		rerender(inLang("ms", <SiteFooter />));
@@ -102,6 +103,7 @@ describe("the page language", () => {
 			"/ms/eis",
 			"/ms/pcb",
 			"/ms/ccris",
+			"/ms/interest",
 			"/ms/about",
 		]);
 	});

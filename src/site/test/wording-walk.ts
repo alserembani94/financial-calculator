@@ -157,7 +157,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		four: [[link("a"), link("b"), link("c"), link("d")]],
 		two: [[link("a"), link("b")]],
 	},
-	// The Loans and credit guides (#224): one now, two with #225.
+	// The Loans and credit guides: one (#224), and both (#225).
 	"site.FOOTER.loans": {
 		one: [[link("a")]],
 		two: [[link("a"), link("b")]],

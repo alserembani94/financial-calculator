@@ -29,6 +29,8 @@ import {
 	CCRIS_REPORT,
 	type CommitmentsSource,
 	ECCRIS_FAQ,
+	HP_CONSUMER_GUIDE,
+	PERSONAL_FINANCING_PD,
 } from "../commitments/sources";
 import { type Lang, LOCALE, pageHref } from "../site/language";
 // The source titles and publishers the pages show, in each language (#110), for citations (#113).
@@ -643,35 +645,77 @@ function educationEntry(
 
 /**
  * The Guides' "Loans and credit" pages (#224, spec #205 "Guides pages", brand.md): "What is
- * CCRIS?" now, and "How loan interest works" with #225. Each is a page at `/<id>`, shaped like the
- * education pages, with no calculator.
+ * CCRIS?" (#224) and "How loan interest works" (#225), in that order everywhere they're listed.
+ * Each is a page at `/<id>`, shaped like the education pages, with no calculator.
  */
-export const LOAN_GUIDES = ["ccris"] as const;
+export const LOAN_GUIDES = ["ccris", "interest"] as const;
 export type LoanGuideId = (typeof LOAN_GUIDES)[number];
 
 /** The day each guide's text or sources last changed: its `dateModified`. */
-const GUIDE_UPDATED: Record<LoanGuideId, string> = { ccris: "2026-12-11" };
+const GUIDE_UPDATED: Record<LoanGuideId, string> = {
+	ccris: "2026-12-11",
+	interest: "2026-12-11",
+};
 /** The day each guide was first published. */
-const GUIDE_PUBLISHED: Record<LoanGuideId, string> = { ccris: "2026-12-11" };
+const GUIDE_PUBLISHED: Record<LoanGuideId, string> = {
+	ccris: "2026-12-11",
+	interest: "2026-12-11",
+};
 
 /**
  * Each guide's sources, in the order the page lists them: the one list behind both the page's
  * source notes and its `Article`'s citations. A source with its own date shows it after its title.
+ * A source with a "check again by" date makes a build after that day warn (`guideWarnings`, #225).
  */
 export const GUIDE_SOURCES: Record<
 	LoanGuideId,
 	readonly (CommitmentsSource & { dated?: string })[]
 > = {
 	ccris: [CCRIS_REPORT, ECCRIS_FAQ, CCRIS_PARTICIPANTS],
+	interest: [HP_CONSUMER_GUIDE, PERSONAL_FINANCING_PD],
 };
 
 /**
- * One guide's own words (copy §14): its h1 (the `Article`'s headline), description, and card. The
- * card's line is the drawer's line for the page (copy §1).
+ * What a build warns about in the guides' sources (#225, spec #205 "Time-sensitive dates"): each
+ * source whose "check again by" date is before `today` (YYYY-MM-DD, Malaysia's day), naming the
+ * guide and the source. A warning, never an error, as an article's passed date is (#144): the page
+ * stays true as written, and Atif checks it against the law as it stands.
+ */
+export function guideWarnings(
+	today: string,
+	sources: Record<string, readonly CommitmentsSource[]> = GUIDE_SOURCES,
+): string[] {
+	return Object.entries(sources).flatMap(([guide, list]) =>
+		list
+			.filter(
+				(source) =>
+					source.checkAgainBy !== undefined && source.checkAgainBy < today,
+			)
+			.map(
+				(source) =>
+					`guides: /${guide}: the "check again by" date of its source "${source.title.en}", ${source.checkAgainBy}, has passed. Check the page against the law as it stands, then set a new date in src/commitments/sources.ts.`,
+			),
+	);
+}
+
+/**
+ * One guide's own words (copy §14 and §15): its h1 (the `Article`'s headline), description, and
+ * card. The card's line is the drawer's line for the page (copy §1). "How loan interest works"'s
+ * description is a shorter draft (#225): the copy's runs past the 155-character limit, and its
+ * dates would put a calendar "2026" and "2027" where only the rules' year and "not law" may be.
  */
 const GUIDES: Record<
 	Lang,
-	Record<LoanGuideId, { headline: string; description: string; line: string }>
+	Record<
+		LoanGuideId,
+		{
+			headline: string;
+			description: string;
+			line: string;
+			/** The card's name, when the headline is longer than a card's 24 characters (#225). */
+			card?: string;
+		}
+	>
 > = {
 	en: {
 		ccris: {
@@ -680,6 +724,12 @@ const GUIDES: Record<
 				"What Bank Negara Malaysia's credit record holds, who can see it, and how to check your own for free.",
 			line: "Bank Negara Malaysia's record of loans",
 		},
+		interest: {
+			headline: "How loan interest works",
+			description:
+				"On the balance or flat rate: how each charges interest, what changed for car and personal loans, and what paying off early saves.",
+			line: "On the balance or flat rate",
+		},
 	},
 	ms: {
 		ccris: {
@@ -687,6 +737,14 @@ const GUIDES: Record<
 			description:
 				"Apa yang terkandung dalam rekod kredit Bank Negara Malaysia, siapa yang boleh melihatnya, dan cara menyemak rekod sendiri secara percuma.",
 			line: "Rekod pinjaman Bank Negara Malaysia",
+		},
+		interest: {
+			headline: "Cara faedah pinjaman dikira",
+			// Draft (#225): the headline is 27 characters, past the card's 24.
+			card: "Cara faedah dikira",
+			description:
+				"Atas baki atau kadar rata: cara setiap satu mengenakan faedah, perubahan bagi pinjaman kereta dan peribadi, dan penjimatan jika pinjaman dijelaskan awal.",
+			line: "Atas baki atau kadar rata",
 		},
 	},
 };
@@ -757,9 +815,10 @@ function guideEntry(
 		description: text.description,
 		og: {
 			title,
-			name: text.headline,
+			name: text.card ?? text.headline,
 			line: text.line,
-			alt: `Petawang: ${inSentence(title, lang)} ${text.line}.`,
+			// A title that's a question ends its own sentence; any other takes a full stop.
+			alt: `Petawang: ${inSentence(title, lang)}${title.endsWith("?") ? "" : "."} ${text.line}.`,
 		},
 		jsonLd: guideJsonLd(guide, text.description, who, graph),
 		dateModified: GUIDE_UPDATED[guide],

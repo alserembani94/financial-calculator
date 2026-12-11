@@ -148,7 +148,7 @@ function GuideGroup({
  *   marked;
  * - the Guides in two smaller groups, headed as the laptop More panel's sections, with its icons:
  *   "Guides: Deductions" (EPF, SOCSO, EIS and PCB) and "Guides: Loans and credit" (What is CCRIS?,
- *   #224);
+ *   #224, and How loan interest works, #225);
  * - the language link (#109), only in a build with the Malay pages (`MenuLanguage`);
  * - the compact appearance and motion choices, which apply at once and persist as Change display's
  *   do (`public/preferences.js`, ADR-0006).

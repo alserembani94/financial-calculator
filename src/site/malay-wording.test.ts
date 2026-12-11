@@ -391,7 +391,7 @@ describe("the e2e suite's Your map words (e2e/words.ts)", () => {
 });
 
 describe("the e2e suite's Malay headings (e2e/words.ts)", () => {
-	it("are the education pages', About's (#111), Your map's (#112) and What is CCRIS?'s (#224)", () => {
+	it("are the education pages', About's (#111), Your map's (#112) and the guides' (#224, #225)", () => {
 		expect(MALAY_HEADINGS).toEqual({
 			epf: educationMs.headline("epf"),
 			socso: educationMs.headline("socso"),
@@ -400,6 +400,7 @@ describe("the e2e suite's Malay headings (e2e/words.ts)", () => {
 			about: aboutMs.OG_TITLES.about,
 			map: mapMs.PAGE.heading,
 			ccris: guidesMs.CCRIS.title,
+			interest: guidesMs.INTEREST.title,
 		});
 	});
 });

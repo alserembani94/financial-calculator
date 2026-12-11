@@ -492,13 +492,17 @@ describe("the Salary screen's footer", () => {
 		render(<RouterProvider router={router} />);
 		const nav = await screen.findByRole("navigation", { name: FOOTER.nav });
 		expect(text(nav)).toBe(
-			"Guides Deductions: EPF, SOCSO, EIS and PCB. Loans and credit: What is CCRIS?",
+			"Guides Deductions: EPF, SOCSO, EIS and PCB. Loans and credit: What is CCRIS? · How loan interest works",
 		);
 		expect(
 			within(nav)
 				.getAllByRole("link")
 				.map((a) => [a.getAttribute("href"), a.getAttribute("aria-current")]),
-		).toEqual([...SCHEMES.map((s) => [`/${s}`, null]), ["/ccris", null]]);
+		).toEqual([
+			...SCHEMES.map((s) => [`/${s}`, null]),
+			["/ccris", null],
+			["/interest", null],
+		]);
 		expect(nav.closest("footer")).not.toBeNull();
 	});
 });

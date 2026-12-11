@@ -32,9 +32,9 @@ export const EDIT_HASH = "#edit";
 /**
  * The main pages, then one More dropdown (#217, map #189): a panel as wide as the header row, a
  * column per section, "Guides: Deductions" (EPF, SOCSO, EIS, PCB), "Guides: Loans and credit"
- * (What is CCRIS?, #224) and "Petawang" (Articles, About), laptop and wider (#119 E). Below `lg`
- * the landmark itself is hidden, not only its links, so a phone has no empty navigation: it has
- * the same pages in the Menu drawer (`SiteMenu`, #122).
+ * (What is CCRIS?, #224; How loan interest works, #225) and "Petawang" (Articles, About), laptop
+ * and wider (#119 E). Below `lg` the landmark itself is hidden, not only its links, so a phone has
+ * no empty navigation: it has the same pages in the Menu drawer (`SiteMenu`, #122).
  */
 function HeaderNav({
 	current,

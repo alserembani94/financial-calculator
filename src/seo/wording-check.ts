@@ -134,6 +134,10 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	/\bCCRIS tidak mempunyai skor: skor kredit\b/gu,
 	/\bpemberi pinjaman membuat keputusan sendiri\b/gu,
 	/\bdibuat tepat pada masanya\b/gu,
+	// BNM's own Malay title for its guide to the hire-purchase change, cited on "Cara faedah
+	// pinjaman dikira" (#225, copy §15's Sources, as the guide titles itself): a publication's name,
+	// not one of Petawang's pages.
+	/\bPanduan Pengguna tentang Akta Sewa Beli \(Pindaan\) 2026\b/gu,
 	// Commitments (#218, the approved copy): "Not sure what you owe?", the reader's own doubt, not
 	// a claim that a figure is exact; and "day-to-day spending", named as what isn't a commitment
 	// (CONTEXT.md, Commitment).

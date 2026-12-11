@@ -23,6 +23,12 @@ export interface CommitmentsSource {
 	checkedOn: string;
 	/** Where it is, in each language: a source with no Malay version gives its English one twice. */
 	href: Titled;
+	/**
+	 * For a source whose rule changes on a coming date (#225): the day after which a page citing it
+	 * is checked again against the law as it stands, YYYY-MM-DD. A build after it warns, as an
+	 * article's "check again by" date does (articles.ts, #144); it never fails.
+	 */
+	checkAgainBy?: string;
 }
 
 /**
@@ -161,4 +167,50 @@ export const CCRIS_PARTICIPANTS = {
 		en: "https://www.bnm.gov.my/financial-consumers/ccris-report/participating-financial-institutions-in-ccris/",
 		ms: "https://www.bnm.gov.my/bm/pengguna-kewangan/laporan-ccris/institusi-kewangan-peserta-dalam-ccris/",
 	},
+} as const satisfies CommitmentsSource & { dated: string };
+
+/**
+ * BNM's Consumer Guide on the Hire-Purchase (Amendment) Act 2026 (source check row 6), the guide
+ * itself as BNM publishes it, in each language (checked 2026-12-11; its own title, as its pages
+ * name it): the Act took effect on 1 June 2026, new agreements charge interest on the balance,
+ * providers have until 31 March 2027 to switch, and agreements signed under the Hire-Purchase Act
+ * 1967 keep their terms. "How loan interest works" (#225) cites it. Checked again after the
+ * transition ends, when "Lenders have until 31 March 2027 to switch" is no longer news.
+ */
+export const HP_CONSUMER_GUIDE = {
+	publisher: "BNM",
+	title: {
+		en: "Consumer Guide on the Hire-Purchase (Amendment) Act 2026",
+		ms: "Panduan Pengguna tentang Akta Sewa Beli (Pindaan) 2026",
+	},
+	checkedOn: "2026-12-10",
+	href: {
+		en: "https://www.bnm.gov.my/media/pqxcntct/hp-consumer-guide_en_2026.pdf",
+		ms: "https://www.bnm.gov.my/media/pcamr0bu/hp-consumer-guide_bm_2026.pdf",
+	},
+	checkAgainBy: "2027-03-31",
+} as const satisfies CommitmentsSource;
+
+/**
+ * BNM's Policy Document on Personal Financing, issued 30 September 2025 (source check row 7): from
+ * 1 January 2027 (para 5.1) a lender BNM regulates can't offer personal financing at a flat rate or
+ * with the Rule of 78 (para 10.11); loans already signed carry on. Linked as the document itself,
+ * in both languages: BNM issues it in English only (its Malay news page only announces it, and its
+ * address holds "berita", a word the Malay pages avoid). "How loan interest works" (#225) cites it.
+ * Checked again once the rule is in force, so a delay or change is caught.
+ */
+export const PERSONAL_FINANCING_PD = {
+	publisher: "BNM",
+	title: {
+		en: "Personal Financing policy document",
+		ms: "dokumen dasar Pembiayaan Peribadi",
+	},
+	/** The day BNM issued it. */
+	dated: "2025-09-30",
+	checkedOn: "2026-12-10",
+	href: {
+		en: "https://www.bnm.gov.my/media/k5xe1vh3/pd-pf-sep25.pdf",
+		ms: "https://www.bnm.gov.my/media/k5xe1vh3/pd-pf-sep25.pdf",
+	},
+	checkAgainBy: "2027-01-01",
 } as const satisfies CommitmentsSource & { dated: string };
