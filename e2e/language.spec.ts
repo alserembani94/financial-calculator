@@ -298,6 +298,7 @@ test.describe("one header row at 320px", () => {
 		"/map",
 		"/epf",
 		"/ccris",
+		"/interest",
 		"/about",
 		"/no-such-page",
 		"/ms/salary",
@@ -305,6 +306,7 @@ test.describe("one header row at 320px", () => {
 		"/ms/map",
 		"/ms/pcb",
 		"/ms/ccris",
+		"/ms/interest",
 		"/ms/about",
 		"/ms/no-such-page",
 	])

@@ -40,7 +40,7 @@ const salaryField = (page: Page, path = "/salary") =>
 type MainPage = "salary" | "commitments" | "map";
 type SubPage = "epf" | "socso" | "eis" | "pcb";
 /** A page under More (#166): an article's own page marks Articles too. */
-type MorePage = "articles" | "about" | "ccris";
+type MorePage = "articles" | "about" | "ccris" | "interest";
 /** Every page, English and Malay, and what its navigation marks, by the page's key. */
 const PAGES: {
 	path: string;
@@ -67,6 +67,8 @@ const PAGES: {
 	{ path: "/about", current: null, more: "about" },
 	// What is CCRIS? (#224), in More's Loans and credit section.
 	{ path: "/ccris", current: null, more: "ccris" },
+	// How loan interest works (#225), after it.
+	{ path: "/interest", current: null, more: "interest" },
 	{ path: "/no-such-page", current: null },
 	{ path: "/ms/salary", current: "salary" },
 	{ path: "/ms/commitments", current: "commitments" },
@@ -81,6 +83,7 @@ const PAGES: {
 	},
 	{ path: "/ms/about", current: null, more: "about" },
 	{ path: "/ms/ccris", current: null, more: "ccris" },
+	{ path: "/ms/interest", current: null, more: "interest" },
 	{ path: "/ms/no-such-page", current: null },
 ];
 
@@ -458,6 +461,9 @@ test.describe("with the keyboard", () => {
 		await expect(
 			menu.getByRole("menuitem", { name: NAV.ccris }),
 		).toHaveAccessibleDescription(NAV.lines.ccris);
+		await expect(
+			menu.getByRole("menuitem", { name: NAV.interest }),
+		).toHaveAccessibleDescription(NAV.lines.interest);
 		// Each with its line, as its description.
 		await expect(
 			menu.getByRole("menuitem", { name: NAV.articles }),
@@ -591,9 +597,13 @@ test.describe("with the keyboard", () => {
 		await page.goto("/ms/about");
 		await more(page).focus();
 		// Up opens it on its last page, About, and goes back through Articles and the Loans and credit
-		// guide (#224) to the deductions.
+		// guides (#224, #225) to the deductions.
 		await page.keyboard.press("ArrowUp");
 		await page.keyboard.press("ArrowUp");
+		await page.keyboard.press("ArrowUp");
+		await expect(
+			page.getByRole("menuitem", { name: "Cara faedah pinjaman dikira" }),
+		).toBeFocused();
 		await page.keyboard.press("ArrowUp");
 		await expect(
 			page.getByRole("menuitem", { name: "Apa itu CCRIS?" }),
@@ -979,9 +989,9 @@ test.describe("More with a mouse (#166)", () => {
 			await expect(menu).toBeVisible();
 			await expect(more(page)).toHaveAttribute("aria-expanded", "true");
 			expect(await focused(page)).toBe(before);
-			// Its pages, the deductions', the Loans and credit guide's and Petawang's, the current one
+			// Its pages, the deductions', the Loans and credit guides' and Petawang's, the current one
 			// ticked.
-			await expect(menu.getByRole("menuitem")).toHaveCount(7);
+			await expect(menu.getByRole("menuitem")).toHaveCount(8);
 			await expect(page.locator("[role=menuitem][data-current]")).toHaveCount(
 				1,
 			);

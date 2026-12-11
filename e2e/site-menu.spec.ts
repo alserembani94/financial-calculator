@@ -39,6 +39,7 @@ const PATHS = [
 	"/eis",
 	"/pcb",
 	"/ccris",
+	"/interest",
 	"/about",
 	"/no-such-page",
 	"/ms/salary",
@@ -49,6 +50,7 @@ const PATHS = [
 	"/ms/eis",
 	"/ms/pcb",
 	"/ms/ccris",
+	"/ms/interest",
 	"/ms/about",
 	"/ms/no-such-page",
 ];
@@ -331,8 +333,9 @@ test.describe("the drawer", () => {
 			"SOCSO",
 			"EIS",
 			"PCB",
-			// The Guides' Loans and credit group (#224).
+			// The Guides' Loans and credit group (#224, #225).
 			"What is CCRIS?",
+			"How loan interest works",
 		]);
 		// Each Guides group is a list named by its heading, More's section names (#224).
 		await expect(
@@ -342,7 +345,7 @@ test.describe("the drawer", () => {
 			nav
 				.getByRole("list", { name: "Guides: Loans and credit" })
 				.getByRole("link"),
-		).toHaveText(["What is CCRIS?"]);
+		).toHaveText(["What is CCRIS?", "How loan interest works"]);
 		await expect(drawer(page).locator("a[hreflang]")).toHaveText(
 			"Bahasa Melayu",
 		);
@@ -431,6 +434,8 @@ test.describe("the drawer", () => {
 		["/ms/eis", "PCB", "/ms/pcb"],
 		["/epf", "What is CCRIS?", "/ccris"],
 		["/ms/ccris", "KWSP", "/ms/epf"],
+		["/ccris", "How loan interest works", "/interest"],
+		["/ms/interest", "Apa itu CCRIS?", "/ms/ccris"],
 	] as const)
 		test(`${from}: following ${link} closes the drawer and lands on ${to}, its h1 focused`, async ({
 			page,
@@ -456,7 +461,8 @@ test.describe("the drawer", () => {
 			// The click focuses the link, then the new page its h1, and nothing after (not Menu).
 			const log = await focusLog(page);
 			expect(log, log.join(" > ")).toHaveLength(2);
-			expect(log[0].startsWith(link), log[0]).toBe(true);
+			// The log keeps a link's first 20 characters.
+			expect(log[0].startsWith(link.slice(0, 20)), log[0]).toBe(true);
 			expect(log[1]).toBe("h1");
 			// In-app, not a whole page load.
 			expect(
@@ -606,6 +612,7 @@ test.describe("the drawer", () => {
 			"/ms/eis",
 			"/ms/pcb",
 			"/ms/ccris",
+			"/ms/interest",
 		]);
 		await expect(drawer(page).locator("a[hreflang]")).toHaveAttribute(
 			"href",
@@ -649,6 +656,8 @@ test.describe("axe at 375px", () => {
 		"/about",
 		"/ccris",
 		"/ms/ccris",
+		"/interest",
+		"/ms/interest",
 		"/ms/no-such-page",
 	])
 		test(`${path}: nothing, in light and dark, closed and with the drawer open`, async ({

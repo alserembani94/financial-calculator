@@ -467,6 +467,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			"/map",
 			"/commitments",
 			"/ccris",
+			"/interest",
 			"/articles",
 			"/articles/belanjawan-2027",
 			"/ms/articles",
@@ -575,6 +576,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			"eis",
 			"pcb",
 			"ccris",
+			"interest",
 			"articles",
 			"about",
 		];

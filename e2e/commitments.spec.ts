@@ -1914,3 +1914,61 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 			await context.close();
 		}
 	});
+
+// #225: "What's the difference?" links the full guide, How loan interest works, in a new tab, so
+// the form in this one stays as typed.
+for (const lang of ["en", "ms"] as const) {
+	const W = FORMS_222[lang];
+	const guide = {
+		en: [
+			"Read how loan interest works",
+			"How loan interest works",
+			"/interest",
+		],
+		ms: [
+			"Baca cara faedah pinjaman dikira",
+			"Cara faedah pinjaman dikira",
+			"/ms/interest",
+		],
+	}[lang];
+	test(`${W.path}: What's the difference? opens ${guide[2]} in a new tab, and the form stays as typed (#225)`, async ({
+		page,
+		context,
+	}) => {
+		const offsite = forbidOffsite(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(W.path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		const dialog = page.getByRole("dialog");
+		await page.getByRole("button", { name: W.add }).click();
+		await dialog.getByRole("button", { name: W.car, exact: true }).click();
+		await expect(dialog.locator("#commitment-amount")).toBeFocused();
+		await page.keyboard.type("720.24");
+		// No link until the panel is open.
+		await expect(dialog.locator("#commitment-interest-guide")).toHaveCount(0);
+		await dialog.getByRole("button", { name: W.difference }).click();
+		const link = dialog.getByRole("link", { name: new RegExp(`^${guide[0]}`) });
+		await expect(link).toHaveAttribute("target", "_blank");
+		const [tab] = await Promise.all([
+			context.waitForEvent("page"),
+			link.click(),
+		]);
+		await tab.waitForLoadState();
+		expect(new URL(tab.url()).pathname).toBe(guide[2]);
+		await expect(tab.getByRole("heading", { level: 1 })).toHaveText(guide[1]);
+		await expect(
+			tab.getByRole("region", {
+				name:
+					lang === "en"
+						? "The same loan, both ways"
+						: "Pinjaman yang sama, dua cara",
+			}),
+		).toContainText("RM 720.24");
+		await tab.close();
+		// The form, as typed (formatted once it lost focus).
+		await expect(dialog.locator("#commitment-amount")).toHaveValue(
+			/^RM\s720\.24$/,
+		);
+		expect(offsite).toEqual([]);
+	});
+}
