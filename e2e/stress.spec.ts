@@ -857,3 +857,148 @@ for (const width of [314, 320, 375, 384] as const)
 		if (fieldClipAcceptedAt(width, 200))
 			expect(accepted, FIELD_CLIP_UNUSED).toBeGreaterThan(0);
 	});
+
+// The Commitments section (#230, spec #205): Commitments and the Guides' two Loans and credit pages,
+// What is CCRIS? (#224) and How loan interest works (#225), in English and Malay, at 314px and 320px
+// with 200% text (314px as CI renders text a little wider than this machine), with a salary and
+// lines saved, the longest names and amounts included. Each page never scrolls sideways and nothing
+// in its main runs past it; on Commitments the results don't scroll inside themselves, the hero's
+// legend puts each figure under its name and each total its figure under its words, when they
+// don't fit beside them. Commitments' own files check the forms and the lists in more states.
+const COMMITMENTS_KEY = "petawang-commitments";
+const SECTION_LINES = [
+	["house", 99_999_999, "Pinjaman koperasi untuk ubah suai rumah"],
+	["car", 70_670, ""],
+	["card", 300_000, ""],
+	["ptptn", 25_000, "Pinjaman pendidikan untuk ijazah sarjana muda"],
+	["bnpl", 12_000, ""],
+	["rent", 99_999_999, "Bilik sewa berhampiran stesen LRT"],
+	["otherPayment", 10_000, ""],
+].map(([kind, amount, name], i) => ({ id: i + 1, kind, amount, name }));
+const SECTION_PAGES = [
+	"/commitments",
+	"/ms/commitments",
+	"/ccris",
+	"/ms/ccris",
+	"/interest",
+	"/ms/interest",
+] as const;
+
+for (const width of [314, 320] as const)
+	test(`stress, the Commitments section: ${width}px 200%, in both languages (#230)`, async ({
+		page,
+	}) => {
+		test.setTimeout(2 * 60_000);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await page.addInitScript(
+			([salaryKey, salary, key, lines]) => {
+				const today = new Date();
+				const enteredIn = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+				localStorage.setItem(salaryKey, salary);
+				localStorage.setItem(
+					key,
+					JSON.stringify({
+						lines: (JSON.parse(lines) as object[]).map((each) => ({
+							enteredIn,
+							...each,
+						})),
+					}),
+				);
+			},
+			[
+				SALARY_KEY,
+				savedRecord(),
+				COMMITMENTS_KEY,
+				JSON.stringify(SECTION_LINES),
+			] as const,
+		);
+		const problems: string[] = [];
+		for (const path of SECTION_PAGES) {
+			await page.goto(path);
+			await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+			const commitments = path.endsWith("/commitments");
+			if (commitments)
+				await page.locator('[data-figure="left-after"]').waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			await page.waitForFunction(() =>
+				document.getAnimations().every((a) => a.playState !== "running"),
+			);
+			const by = await sideways(page);
+			if (by > 0) problems.push(`${path}: scrolls sideways by ${by}px`);
+			const past = await page.evaluate(() => {
+				const view = document.documentElement.clientWidth;
+				return [...document.querySelectorAll("main *")]
+					.filter((el) => {
+						// Inside a box that scrolls sideways on its own (a wide table), only the box must fit.
+						for (
+							let a = el.parentElement;
+							a && a.tagName !== "MAIN";
+							a = a.parentElement
+						) {
+							const style = getComputedStyle(a);
+							if (style.clipPath === "inset(50%)") return false;
+							if (["auto", "scroll"].includes(style.overflowX)) return false;
+						}
+						const at = el.getBoundingClientRect();
+						return at.width > 0 && at.right > view + 0.5;
+					})
+					.map(
+						(el) =>
+							`${el.tagName.toLowerCase()} "${(el.textContent ?? "").slice(0, 30)}"`,
+					);
+			});
+			for (const each of past) problems.push(`${path}: runs past: ${each}`);
+			if (!commitments) continue;
+			const hero = page.getByRole("region", {
+				name: path.startsWith("/ms/")
+					? "Baki selepas komitmen sebulan"
+					: "Left after commitments a month",
+			});
+			const m = await hero.evaluate((hero) => {
+				const box = (e: Element) => e.getBoundingClientRect();
+				return {
+					heroScroll: hero.scrollWidth - hero.clientWidth,
+					// Each legend item: its name, then its figures.
+					legend: [...hero.querySelectorAll("li")].map((li) => {
+						const [named, figures] = li.children;
+						return {
+							text: (li.textContent ?? "").slice(0, 30),
+							name: box(named).bottom,
+							figures: box(figures).top,
+						};
+					}),
+					// Each total's figure, and the words before it.
+					totals: [...document.querySelectorAll("[data-figure$='-total']")].map(
+						(figure) => {
+							const words =
+								figure.previousElementSibling ??
+								figure.parentElement?.previousElementSibling;
+							return {
+								figure: figure.getAttribute("data-figure"),
+								fits:
+									box(figure).right <=
+									document.documentElement.clientWidth + 0.5,
+								words: words ? box(words).bottom : null,
+								top: box(figure).top,
+							};
+						},
+					),
+				};
+			});
+			if (m.heroScroll !== 0)
+				problems.push(`${path}: the results scroll by ${m.heroScroll}px`);
+			if (m.legend.length === 0) problems.push(`${path}: no legend`);
+			for (const l of m.legend)
+				if (l.figures < l.name - 0.5)
+					problems.push(`${path}: legend "${l.text}" not stacked`);
+			if (m.totals.length !== 2)
+				problems.push(`${path}: ${m.totals.length} totals`);
+			for (const t of m.totals) {
+				if (!t.fits) problems.push(`${path}: ${t.figure} runs past`);
+				if (t.words !== null && t.top < t.words - 0.5)
+					problems.push(`${path}: ${t.figure} beside its words`);
+			}
+		}
+		expect(problems).toEqual([]);
+	});
