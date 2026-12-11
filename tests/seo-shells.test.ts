@@ -410,6 +410,8 @@ describe("sitemap.xml", () => {
 				...dated("socso"),
 				...dated("eis"),
 				...dated("pcb"),
+				// What is CCRIS? (#224), dated the day its text last changed.
+				...dated("ccris"),
 				// The list of articles (#166), with no lastmod yet (#168).
 				"  <url>",
 				`    <loc>${ORIGIN}/articles</loc>`,
@@ -639,6 +641,7 @@ describe("the route check", () => {
 			"/socso",
 			"/eis",
 			"/pcb",
+			"/ccris",
 			"/articles",
 			"/about",
 		]);
@@ -690,6 +693,7 @@ describe("the plugin", () => {
 		expect(cards).toEqual(
 			[
 				"about",
+				"ccris",
 				"commitments",
 				"default",
 				"eis",
@@ -906,6 +910,7 @@ describe("the plugin", () => {
 				"socso",
 				"eis",
 				"pcb",
+				"ccris",
 				"about",
 				"map",
 			]) {

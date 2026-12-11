@@ -29,7 +29,7 @@ export const SALARY_LABELS = {
 } as const;
 
 /**
- * The Malay h1 of the education pages, About (#111) and Your map (#112), whose modules import the design system
+ * The Malay h1 of the education pages, About (#111), Your map (#112) and What is CCRIS? (#224), whose modules import the design system
  * too; src/site/malay-wording.test.ts checks they match those modules.
  */
 export const MALAY_HEADINGS = {
@@ -39,6 +39,7 @@ export const MALAY_HEADINGS = {
 	pcb: "Cukai pendapatan (PCB)",
 	about: "Tentang Petawang dan cara pengiraannya",
 	map: "Peta anda",
+	ccris: "Apa itu CCRIS?",
 } as const;
 
 /**

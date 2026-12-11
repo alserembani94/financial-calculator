@@ -11,6 +11,7 @@ import * as aboutMs from "#/about/wording.ms";
 import { PIDM_DSR } from "#/commitments/sources";
 import * as educationEn from "#/education/wording";
 import * as educationMs from "#/education/wording.ms";
+import * as guidesMs from "#/guides/wording.ms";
 import * as mapEn from "#/map/wording";
 import * as mapMs from "#/map/wording.ms";
 import * as salaryEn from "#/salary/wording";
@@ -58,6 +59,7 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"salary.TERMS.lindung.title":
 		"PERKESO's name for the scheme, and its acronym",
 	"education.PAGE_TEXT.licence[1]": "the licence's own name",
+	"guides.GUIDE_TEXT.licence[1]": "the licence's own name",
 	"about.ABOUT_TEXT.reuse.licence[1]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[3]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[5]": "the licence's own name",
@@ -156,7 +158,7 @@ describe("the Malay copy (#110, #111)", () => {
 		const paths = pairs.flatMap(([, en]) => [...en.keys()]);
 		expect(paths.length).toBeGreaterThan(400);
 		expect(paths).toContain("salary.notes(high-latest)[2].sentence");
-		expect(paths).toContain("site.FOOTER.line(four)[0]");
+		expect(paths).toContain("site.FOOTER.deductions(four)[0]");
 	});
 
 	it("leaves no string as its English one, but for names and acronyms", () => {
@@ -389,7 +391,7 @@ describe("the e2e suite's Your map words (e2e/words.ts)", () => {
 });
 
 describe("the e2e suite's Malay headings (e2e/words.ts)", () => {
-	it("are the education pages', About's (#111) and Your map's (#112)", () => {
+	it("are the education pages', About's (#111), Your map's (#112) and What is CCRIS?'s (#224)", () => {
 		expect(MALAY_HEADINGS).toEqual({
 			epf: educationMs.headline("epf"),
 			socso: educationMs.headline("socso"),
@@ -397,6 +399,7 @@ describe("the e2e suite's Malay headings (e2e/words.ts)", () => {
 			pcb: educationMs.headline("pcb"),
 			about: aboutMs.OG_TITLES.about,
 			map: mapMs.PAGE.heading,
+			ccris: guidesMs.CCRIS.title,
 		});
 	});
 });

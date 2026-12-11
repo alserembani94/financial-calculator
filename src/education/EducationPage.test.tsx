@@ -484,19 +484,21 @@ describe("titles on in-app navigation (spec #27 §6.2)", () => {
 });
 
 describe("the Salary screen's footer", () => {
-	it("links each education page in a sentence, not a navigation bar", async () => {
+	it("links each guide in a sentence per group under Guides, not a navigation bar (#224)", async () => {
 		const router = getRouter(
 			createMemoryHistory({ initialEntries: ["/salary"] }),
 		);
 		await act(() => router.load());
 		render(<RouterProvider router={router} />);
 		const nav = await screen.findByRole("navigation", { name: FOOTER.nav });
-		expect(text(nav)).toBe("How deductions work: EPF, SOCSO, EIS and PCB.");
+		expect(text(nav)).toBe(
+			"Guides Deductions: EPF, SOCSO, EIS and PCB. Loans and credit: What is CCRIS?",
+		);
 		expect(
 			within(nav)
 				.getAllByRole("link")
 				.map((a) => [a.getAttribute("href"), a.getAttribute("aria-current")]),
-		).toEqual(SCHEMES.map((s) => [`/${s}`, null]));
+		).toEqual([...SCHEMES.map((s) => [`/${s}`, null]), ["/ccris", null]]);
 		expect(nav.closest("footer")).not.toBeNull();
 	});
 });

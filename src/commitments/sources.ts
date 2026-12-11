@@ -108,3 +108,58 @@ export const BENCHMARKS = {
 		source: CommitmentsSource;
 	};
 };
+
+/**
+ * BNM's CCRIS Report page (source check rows 10 to 13): what CCRIS lists, who can see it (the
+ * borrower free on eCCRIS or at the CCRIS kiosks in AKPK's offices, lenders that take part, and
+ * approved credit reporting agencies with consent), and that only the reporting lender can change
+ * an entry. The "What is CCRIS?" guide (#224) cites it, and the explainer (#226) rests on it.
+ */
+export const CCRIS_REPORT = {
+	publisher: "BNM",
+	title: { en: "CCRIS Report page", ms: "halaman Laporan CCRIS" },
+	checkedOn: "2026-12-10",
+	href: {
+		en: "https://www.bnm.gov.my/financial-consumers/ccris-report/",
+		ms: "https://www.bnm.gov.my/bm/pengguna-kewangan/laporan-ccris/",
+	},
+} as const satisfies CommitmentsSource;
+
+/**
+ * BNM's answers on CCRIS and eCCRIS (source check rows 11 and 13): not a blacklist and no rating,
+ * and a corrected entry shows on the 10th of the next month. The copy calls it the "eCCRIS User
+ * Guide and FAQ"; the link is BNM's "CCRIS & eCCRIS FAQs", where the CCRIS Report page sends
+ * readers for them.
+ */
+export const ECCRIS_FAQ = {
+	publisher: "BNM",
+	title: {
+		en: "eCCRIS User Guide and FAQ",
+		ms: "Panduan Pengguna dan Soalan Lazim eCCRIS",
+	},
+	checkedOn: "2026-12-10",
+	href: {
+		en: "https://www.bnm.gov.my/contact-us/enquiries-or-complaints/enquiries-or-requests/frequently-asked-questions/?categoryId=538a7188-198d-4d19-bc57-51ff3732a25f",
+		ms: "https://www.bnm.gov.my/bm/hubungi-kami/pertanyaan-atau-aduan/pertanyaan-atau-permohonan/soalan-lazim/?categoryId=538a7188-198d-4d19-bc57-51ff3732a25f",
+	},
+} as const satisfies CommitmentsSource;
+
+/**
+ * BNM's list of the financial institutions that take part in CCRIS, dated 27 October 2026 (source
+ * check rows 10, 14 and 15): banks, development financial institutions, digital banks and some
+ * other lenders that join of their own accord. Not every lender is on it.
+ */
+export const CCRIS_PARTICIPANTS = {
+	publisher: "BNM",
+	title: {
+		en: "participating financial institutions in CCRIS",
+		ms: "institusi kewangan yang menyertai CCRIS",
+	},
+	/** The list's own date, as BNM gives it. */
+	dated: "2026-10-27",
+	checkedOn: "2026-12-10",
+	href: {
+		en: "https://www.bnm.gov.my/financial-consumers/ccris-report/participating-financial-institutions-in-ccris/",
+		ms: "https://www.bnm.gov.my/bm/pengguna-kewangan/laporan-ccris/institusi-kewangan-peserta-dalam-ccris/",
+	},
+} as const satisfies CommitmentsSource & { dated: string };

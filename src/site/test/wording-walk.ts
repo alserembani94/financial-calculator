@@ -2,7 +2,7 @@
 // every string, and what every function returns for sample values, by path. The Malay copy test
 // (src/site/malay-wording.test.ts) and a Malay screen's "no English" check read it. #111 and #112
 // added their modules to `MODULES` and their functions' samples to `SAMPLES` (#111 added the
-// education pages and About, #112 Your map, #183 the unsaved details band).
+// education pages and About, #112 Your map, #183 the unsaved details band, #224 the guides).
 
 import { createElement } from "react";
 import * as aboutEn from "#/about/wording";
@@ -23,6 +23,8 @@ import * as commitmentsEn from "#/commitments/wording";
 import * as commitmentsMs from "#/commitments/wording.ms";
 import * as educationEn from "#/education/wording";
 import * as educationMs from "#/education/wording.ms";
+import * as guidesEn from "#/guides/wording";
+import * as guidesMs from "#/guides/wording.ms";
 import * as mapEn from "#/map/wording";
 import * as mapMs from "#/map/wording.ms";
 import * as prefillEn from "#/prefill/wording";
@@ -50,6 +52,7 @@ export const MODULES = {
 	articles: [articlesEn, articlesMs],
 	prefill: [prefillEn, prefillMs],
 	commitments: [commitmentsEn, commitmentsMs],
+	guides: [guidesEn, guidesMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -150,10 +153,16 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"articles.ARTICLE.source": {
 		mof: ["MOF", link("Budget 2027 infographics"), "9 December 2026"],
 	},
-	"site.FOOTER.line": {
+	"site.FOOTER.deductions": {
 		four: [[link("a"), link("b"), link("c"), link("d")]],
 		two: [[link("a"), link("b")]],
 	},
+	// The Loans and credit guides (#224): one now, two with #225.
+	"site.FOOTER.loans": {
+		one: [[link("a")]],
+		two: [[link("a"), link("b")]],
+	},
+	"guides.GUIDE_TEXT.updated": { day: ["2026-12-11"], august: ["2027-08-01"] },
 	"site.CONTROLS.increase": { field: ["Field"] },
 	"site.CONTROLS.decrease": { field: ["Field"] },
 	"site.CONTROLS.underShare": { share: ["0.1%"] },

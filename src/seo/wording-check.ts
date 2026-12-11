@@ -124,6 +124,19 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// The Guides group's name in the header's More sections, "Panduan: Potongan" (#191, #217): the
 	// group's, never one education page's (CONTEXT.md).
 	/\bPanduan:/gu,
+	// The same name alone, as the footer's Guides line's label (#224, copy §1 "Footer line"): only
+	// as that whole string.
+	/^Panduan$/gu,
+	// BNM's own Malay title for its answers on eCCRIS, cited on "Apa itu CCRIS?" (#224, copy §14):
+	// a publication's name, not one of Petawang's pages.
+	/\bPanduan Pengguna dan Soalan Lazim eCCRIS\b/gu,
+	// "What is CCRIS?" (#224, the approved copy §7.1 and §14): CCRIS is "not a score" and has no
+	// score of its own, said of the record, never of the person; each lender "makes its own
+	// decision"; and whether each repayment was "on time", a fact the record holds.
+	/\bbukan senarai hitam dan bukan skor\b/gu,
+	/\bCCRIS tidak mempunyai skor: skor kredit\b/gu,
+	/\bpemberi pinjaman membuat keputusan sendiri\b/gu,
+	/\bdibuat tepat pada masanya\b/gu,
 	// Commitments (#218, the approved copy): "Not sure what you owe?", the reader's own doubt, not
 	// a claim that a figure is exact; and "day-to-day spending", named as what isn't a commitment
 	// (CONTEXT.md, Commitment).

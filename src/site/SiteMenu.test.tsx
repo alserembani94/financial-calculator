@@ -63,6 +63,7 @@ const MARKED = [
 	["/socso", "SOCSO"],
 	["/eis", "EIS"],
 	["/pcb", "PCB"],
+	["/ccris", NAV.ccris],
 	["/no-such-page", null],
 ] as const;
 
@@ -131,6 +132,7 @@ describe("the drawer", () => {
 					"/socso",
 					"/eis",
 					"/pcb",
+					"/ccris",
 				].map((p) => `${prefix}${p}`),
 			);
 			// Articles is a tile before About, with its line (#166).
@@ -141,24 +143,26 @@ describe("the drawer", () => {
 				`${W.NAV.articles}${W.NAV.lines.articles}`,
 				`${W.NAV.about}${W.NAV.lines.about}`,
 			]);
-			expect(links.slice(5).map((a) => a.textContent)).toEqual(
-				Object.values(W.FOOTER.links),
-			);
-			// The smaller group is a list named by its heading, which keeps the longer words the
-			// laptop dropdown's button no longer has (#164).
-			expect(W.NAV.deductionsHeading).toBe(
-				lang === "en" ? "How deductions work" : "Cara potongan dikira",
-			);
-			const group = within(pages()).getByRole("list", {
-				name: W.NAV.deductionsHeading,
-			});
-			expect(within(group).getAllByRole("link")).toHaveLength(4);
-			expect(
-				within(pages()).getByRole("heading", { name: W.NAV.deductionsHeading }),
-			).toBeInTheDocument();
+			expect(links.slice(5).map((a) => a.textContent)).toEqual([
+				...Object.values(W.FOOTER.links),
+				W.NAV.ccris,
+			]);
+			// The Guides' two smaller groups are lists named by their headings, the laptop More
+			// panel's section names (#224, copy §1).
+			for (const [name, count] of [
+				[W.NAV.guidesDeductions, 4],
+				[W.NAV.guidesLoans, 1],
+			] as const) {
+				expect(name).toMatch(lang === "en" ? /^Guides: / : /^Panduan: /);
+				const group = within(pages()).getByRole("list", { name });
+				expect(within(group).getAllByRole("link")).toHaveLength(count);
+				expect(
+					within(pages()).getByRole("heading", { name }),
+				).toBeInTheDocument();
+			}
 		});
 
-	it("gives each deduction page the laptop dropdown's icon, and each main page its own", async () => {
+	it("gives each guide the laptop More panel's icon, and each main page its own", async () => {
 		await visit("/salary");
 		await openMenu();
 		const icons = within(pages())
@@ -174,6 +178,7 @@ describe("the drawer", () => {
 			"lucide-heart-pulse",
 			"lucide-briefcase",
 			"lucide-receipt",
+			"lucide-file-search",
 		]);
 	});
 

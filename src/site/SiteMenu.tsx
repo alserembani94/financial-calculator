@@ -17,10 +17,11 @@ import {
 } from "#/design-system";
 import { focusRing } from "#/design-system/lib/styles";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
-import { SCHEMES } from "#/seo/pages";
+import { LOAN_GUIDES, SCHEMES } from "#/seo/pages";
 import { MenuLanguage } from "./LanguageSwitch";
 import { usePageHref, useWords } from "./page-language";
 import {
+	LOAN_GUIDE_ICONS,
 	SCHEME_ICONS,
 	SECONDARY_PAGES,
 	type SitePage,
@@ -85,7 +86,7 @@ function marked(
 	return page === section ? "true" : undefined;
 }
 
-/** The smaller "How deductions work" group's heading: sentence case, as brand.md has every heading. */
+/** A smaller Guides group's heading: sentence case, as brand.md has every heading. */
 const groupHeading = "text-small font-semibold text-content-secondary";
 
 /**
@@ -93,7 +94,9 @@ const groupHeading = "text-small font-semibold text-content-secondary";
  * opens the `Drawer` from the right. In it:
  * - the pages (Salary, Commitments, Your map, Articles, About) as tiles, each with one line, the page shown
  *   marked;
- * - a smaller "How deductions work" group: EPF, SOCSO, EIS and PCB, with the laptop dropdown's icons;
+ * - the Guides in two smaller groups, headed as the laptop More panel's sections, with its icons:
+ *   "Guides: Deductions" (EPF, SOCSO, EIS and PCB) and "Guides: Loans and credit" (What is CCRIS?,
+ *   #224);
  * - the language link (#109), only in a build with the Malay pages (`MenuLanguage`);
  * - the compact appearance and motion choices, which apply at once and persist as Change display's
  *   do (`public/preferences.js`, ADR-0006).
@@ -126,6 +129,7 @@ export function SiteMenu({
 	// Closed for good on reaching `lg`, so it doesn't open again on narrowing.
 	if (isOpen && isLaptop) setOpen(false);
 	const deductionsId = useId();
+	const loansId = useId();
 	return (
 		<DialogTrigger isOpen={isOpen && !isLaptop} onOpenChange={setOpen}>
 			{/* The icon's ink lines up with the column's end; its 44px target reaches into the gutter.
@@ -175,7 +179,7 @@ export function SiteMenu({
 							</ul>
 							<div className="flex flex-col gap-1">
 								<h3 id={deductionsId} className={groupHeading}>
-									{NAV.deductionsHeading}
+									{NAV.guidesDeductions}
 								</h3>
 								{/* Two columns, as in the prototype; one when 8rem each doesn't fit, as with 200% text,
 						    where "SOCSO" alone is wider than half the drawer. */}
@@ -199,6 +203,33 @@ export function SiteMenu({
 														className="text-content-secondary"
 													/>
 													{FOOTER.links[scheme]}
+												</RACLink>
+											</li>
+										);
+									})}
+								</ul>
+							</div>
+							<div className="flex flex-col gap-1">
+								<h3 id={loansId} className={groupHeading}>
+									{NAV.guidesLoans}
+								</h3>
+								<ul aria-labelledby={loansId} className="flex flex-col">
+									{LOAN_GUIDES.map((guide) => {
+										const mark = marked(guide, current, section);
+										return (
+											<li key={guide}>
+												<RACLink
+													href={href(sitePath(guide))}
+													aria-current={mark}
+													onPress={close}
+													className={subpage({ isCurrent: mark !== undefined })}
+												>
+													<Icon
+														icon={LOAN_GUIDE_ICONS[guide]}
+														size="small"
+														className="text-content-secondary"
+													/>
+													{NAV[guide]}
 												</RACLink>
 											</li>
 										);

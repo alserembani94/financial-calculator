@@ -108,11 +108,10 @@ describe("the Salary screen shows each sentence whole", () => {
 			}),
 		).toBeInTheDocument();
 		expect(
-			plain(
-				screen.getByRole("navigation", { name: "How deductions work" })
-					.textContent,
-			),
-		).toBe("How deductions work: EPF, SOCSO, EIS and PCB.");
+			plain(screen.getByRole("navigation", { name: "Guides" }).textContent),
+		).toBe(
+			"GuidesDeductions: EPF, SOCSO, EIS and PCB.Loans and credit: What is CCRIS?",
+		);
 	});
 	it("at RM 5,000, without the EPF rounding line", () => {
 		localStorage.setItem(

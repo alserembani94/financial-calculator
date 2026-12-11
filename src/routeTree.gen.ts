@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as CcrisRouteImport } from './routes/ccris'
 import { Route as CommitmentsRouteImport } from './routes/commitments'
 import { Route as EisRouteImport } from './routes/eis'
 import { Route as EpfRouteImport } from './routes/epf'
@@ -24,6 +25,7 @@ import { Route as ArticlesIndexRouteImport } from './routes/articles/index'
 import { Route as ArticlesSlugRouteImport } from './routes/articles/$slug'
 import { Route as MsIndexRouteImport } from './routes/ms/index'
 import { Route as MsAboutRouteImport } from './routes/ms/about'
+import { Route as MsCcrisRouteImport } from './routes/ms/ccris'
 import { Route as MsCommitmentsRouteImport } from './routes/ms/commitments'
 import { Route as MsEisRouteImport } from './routes/ms/eis'
 import { Route as MsEpfRouteImport } from './routes/ms/epf'
@@ -43,6 +45,11 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CcrisRoute = CcrisRouteImport.update({
+  id: '/ccris',
+  path: '/ccris',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CommitmentsRoute = CommitmentsRouteImport.update({
@@ -110,6 +117,11 @@ const MsAboutRoute = MsAboutRouteImport.update({
   path: '/about',
   getParentRoute: () => MsRouteRoute,
 } as any)
+const MsCcrisRoute = MsCcrisRouteImport.update({
+  id: '/ccris',
+  path: '/ccris',
+  getParentRoute: () => MsRouteRoute,
+} as any)
 const MsCommitmentsRoute = MsCommitmentsRouteImport.update({
   id: '/commitments',
   path: '/commitments',
@@ -166,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/ms': typeof MsRouteRouteWithChildren
   '/showcase': typeof ShowcaseRouteRouteWithChildren
   '/about': typeof AboutRoute
+  '/ccris': typeof CcrisRoute
   '/commitments': typeof CommitmentsRoute
   '/eis': typeof EisRoute
   '/epf': typeof EpfRoute
@@ -175,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/socso': typeof SocsoRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
+  '/ms/ccris': typeof MsCcrisRoute
   '/ms/commitments': typeof MsCommitmentsRoute
   '/ms/eis': typeof MsEisRoute
   '/ms/epf': typeof MsEpfRoute
@@ -191,6 +205,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/ccris': typeof CcrisRoute
   '/commitments': typeof CommitmentsRoute
   '/eis': typeof EisRoute
   '/epf': typeof EpfRoute
@@ -200,6 +215,7 @@ export interface FileRoutesByTo {
   '/socso': typeof SocsoRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
+  '/ms/ccris': typeof MsCcrisRoute
   '/ms/commitments': typeof MsCommitmentsRoute
   '/ms/eis': typeof MsEisRoute
   '/ms/epf': typeof MsEpfRoute
@@ -219,6 +235,7 @@ export interface FileRoutesById {
   '/ms': typeof MsRouteRouteWithChildren
   '/showcase': typeof ShowcaseRouteRouteWithChildren
   '/about': typeof AboutRoute
+  '/ccris': typeof CcrisRoute
   '/commitments': typeof CommitmentsRoute
   '/eis': typeof EisRoute
   '/epf': typeof EpfRoute
@@ -228,6 +245,7 @@ export interface FileRoutesById {
   '/socso': typeof SocsoRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
+  '/ms/ccris': typeof MsCcrisRoute
   '/ms/commitments': typeof MsCommitmentsRoute
   '/ms/eis': typeof MsEisRoute
   '/ms/epf': typeof MsEpfRoute
@@ -248,6 +266,7 @@ export interface FileRouteTypes {
     | '/ms'
     | '/showcase'
     | '/about'
+    | '/ccris'
     | '/commitments'
     | '/eis'
     | '/epf'
@@ -257,6 +276,7 @@ export interface FileRouteTypes {
     | '/socso'
     | '/articles/$slug'
     | '/ms/about'
+    | '/ms/ccris'
     | '/ms/commitments'
     | '/ms/eis'
     | '/ms/epf'
@@ -273,6 +293,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/ccris'
     | '/commitments'
     | '/eis'
     | '/epf'
@@ -282,6 +303,7 @@ export interface FileRouteTypes {
     | '/socso'
     | '/articles/$slug'
     | '/ms/about'
+    | '/ms/ccris'
     | '/ms/commitments'
     | '/ms/eis'
     | '/ms/epf'
@@ -300,6 +322,7 @@ export interface FileRouteTypes {
     | '/ms'
     | '/showcase'
     | '/about'
+    | '/ccris'
     | '/commitments'
     | '/eis'
     | '/epf'
@@ -309,6 +332,7 @@ export interface FileRouteTypes {
     | '/socso'
     | '/articles/$slug'
     | '/ms/about'
+    | '/ms/ccris'
     | '/ms/commitments'
     | '/ms/eis'
     | '/ms/epf'
@@ -328,6 +352,7 @@ export interface RootRouteChildren {
   MsRouteRoute: typeof MsRouteRouteWithChildren
   ShowcaseRouteRoute: typeof ShowcaseRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
+  CcrisRoute: typeof CcrisRoute
   CommitmentsRoute: typeof CommitmentsRoute
   EisRoute: typeof EisRoute
   EpfRoute: typeof EpfRoute
@@ -353,6 +378,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ccris': {
+      id: '/ccris'
+      path: '/ccris'
+      fullPath: '/ccris'
+      preLoaderRoute: typeof CcrisRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/commitments': {
@@ -446,6 +478,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MsAboutRouteImport
       parentRoute: typeof MsRouteRoute
     }
+    '/ms/ccris': {
+      id: '/ms/ccris'
+      path: '/ccris'
+      fullPath: '/ms/ccris'
+      preLoaderRoute: typeof MsCcrisRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
     '/ms/commitments': {
       id: '/ms/commitments'
       path: '/commitments'
@@ -521,6 +560,7 @@ declare module '@tanstack/react-router' {
 
 interface MsRouteRouteChildren {
   MsAboutRoute: typeof MsAboutRoute
+  MsCcrisRoute: typeof MsCcrisRoute
   MsCommitmentsRoute: typeof MsCommitmentsRoute
   MsEisRoute: typeof MsEisRoute
   MsEpfRoute: typeof MsEpfRoute
@@ -535,6 +575,7 @@ interface MsRouteRouteChildren {
 
 const MsRouteRouteChildren: MsRouteRouteChildren = {
   MsAboutRoute: MsAboutRoute,
+  MsCcrisRoute: MsCcrisRoute,
   MsCommitmentsRoute: MsCommitmentsRoute,
   MsEisRoute: MsEisRoute,
   MsEpfRoute: MsEpfRoute,
@@ -567,6 +608,7 @@ const rootRouteChildren: RootRouteChildren = {
   MsRouteRoute: MsRouteRouteWithChildren,
   ShowcaseRouteRoute: ShowcaseRouteRouteWithChildren,
   AboutRoute: AboutRoute,
+  CcrisRoute: CcrisRoute,
   CommitmentsRoute: CommitmentsRoute,
   EisRoute: EisRoute,
   EpfRoute: EpfRoute,

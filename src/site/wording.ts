@@ -14,11 +14,13 @@ function andList(items: readonly ReactNode[]): ReactNode[] {
 }
 
 /**
- * The footer's words. Each link names its scheme as the Salary screen's rows do. Its line has the
- * drawer's heading over the same pages (`NAV.deductionsHeading`, #122).
+ * The footer's words. Each deduction page's link names its scheme as the Salary screen's rows do.
+ * Its Guides line lists both groups of the Guides (#224, brand.md), as the header's More and the
+ * drawer do: "Guides", then a line for each group.
  */
 export const FOOTER = {
-	nav: "How deductions work",
+	/** The Guides line's label, and its navigation's name (copy §1, "Footer line"). */
+	nav: "Guides",
 	links: {
 		epf: "EPF",
 		socso: "SOCSO",
@@ -26,14 +28,22 @@ export const FOOTER = {
 		pcb: "PCB",
 	} satisfies Record<SchemeId, string>,
 	/**
-	 * The line linking each scheme's page, as words and the links in their places: "How
-	 * deductions work: EPF, SOCSO, EIS and PCB." `links` come in the footer's scheme order.
-	 * Typed, not generic, so every language's line has the same type (`Words`, CR106-1).
+	 * The Deductions group's line, as words and the links in their places: "Deductions: EPF, SOCSO,
+	 * EIS and PCB." `links` come in the footer's scheme order. Typed, not generic, so every
+	 * language's line has the same type (`Words`, CR106-1).
 	 */
-	line: (links: readonly ReactNode[]): ReactNode[] => [
-		"How deductions work: ",
+	deductions: (links: readonly ReactNode[]): ReactNode[] => [
+		"Deductions: ",
 		...andList(links),
 		".",
+	],
+	/**
+	 * The Loans and credit group's line: "Loans and credit: What is CCRIS?" (#224). No full stop:
+	 * the page's name ends with its own question mark.
+	 */
+	loans: (links: readonly ReactNode[]): ReactNode[] => [
+		"Loans and credit: ",
+		...andList(links),
 	],
 	/** The link to /about (#39), on every page with this footer. */
 	about: "About Petawang and how it works things out",
@@ -95,12 +105,13 @@ export const NAV = {
 	more: "More",
 	/**
 	 * The More panel's section headings (#217): each names a column, and screen readers announce it
-	 * as the group's name. "Guides: Loans and credit" joins them with its pages (#224).
+	 * as the group's name. The drawer heads its groups with the same words (#224).
 	 */
 	guidesDeductions: "Guides: Deductions",
+	guidesLoans: "Guides: Loans and credit",
 	petawang: "Petawang",
-	/** The drawer's heading over the same pages, with room for the longer wording (#164). */
-	deductionsHeading: "How deductions work",
+	/** The Loans and credit guides' names (#224, copy §1). */
+	ccris: "What is CCRIS?",
 	/**
 	 * One line under each page's name: what it shows or explains. The main pages' lines are under
 	 * their names in the drawer; the deduction pages', Articles' and About's in the dropdowns.
@@ -111,12 +122,19 @@ export const NAV = {
 		map: "Your EPF savings by 60",
 		articles: "What's changing, and how it affects your numbers",
 		about: "How Petawang works things out",
+		ccris: "Bank Negara Malaysia's record of loans",
 		epf: "Retirement savings: your share and your employer's",
 		socso: "Cover for injury at work and for disability",
 		eis: "Cover if you lose your job",
 		pcb: "Income tax taken from each month's pay",
 	} satisfies Record<
-		"salary" | "commitments" | "map" | "articles" | "about" | SchemeId,
+		| "salary"
+		| "commitments"
+		| "map"
+		| "articles"
+		| "about"
+		| "ccris"
+		| SchemeId,
 		string
 	>,
 	/** The drawer's heading over the language link (#109), in a build with the Malay pages. */

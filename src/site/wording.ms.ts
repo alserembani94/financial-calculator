@@ -17,9 +17,11 @@ function danList(items: readonly ReactNode[]): ReactNode[] {
 }
 
 export const FOOTER: Words<typeof en.FOOTER> = {
-	nav: "Cara potongan dikira",
+	// The Guides' name, "Panduan" (#191, copy §1): the group's, never one page's (CONTEXT.md).
+	nav: "Panduan",
 	links: { epf: "KWSP", socso: "PERKESO", eis: "SIP", pcb: "PCB" },
-	line: (links) => ["Cara potongan dikira: ", ...danList(links), "."],
+	deductions: (links) => ["Potongan: ", ...danList(links), "."],
+	loans: (links) => ["Pinjaman dan kredit: ", ...danList(links)],
 	about: "Tentang Petawang dan cara pengiraannya",
 	/** The brand's Malay footer disclaimer, word for word (docs/brand.md, "Standard wording in Malay"). */
 	disclaimer:
@@ -54,14 +56,16 @@ export const NAV: Words<typeof en.NAV> = {
 	about: "Tentang",
 	more: "Lagi",
 	guidesDeductions: "Panduan: Potongan",
+	guidesLoans: "Panduan: Pinjaman dan kredit",
 	petawang: "Petawang",
-	deductionsHeading: "Cara potongan dikira",
+	ccris: "Apa itu CCRIS?",
 	lines: {
 		salary: "Gaji bersih anda dan setiap potongannya",
 		commitments: "Pinjaman dan bayaran bulanan lain berbanding gaji bersih",
 		map: "Simpanan KWSP anda menjelang umur 60",
 		articles: "Perubahan terkini dan kesannya pada angka anda",
 		about: "Cara Petawang mengira",
+		ccris: "Rekod pinjaman Bank Negara Malaysia",
 		epf: "Simpanan persaraan yang dicarum oleh anda dan majikan",
 		socso: "Perlindungan jika anda cedera semasa bekerja atau hilang upaya",
 		eis: "Perlindungan jika anda kehilangan pekerjaan",

@@ -23,6 +23,13 @@ import {
 	type Source,
 } from "../breakdown/sources";
 import { LATEST_YEAR, type Year } from "../breakdown/years";
+// The guides' sources (#224), the same records the pages cite.
+import {
+	CCRIS_PARTICIPANTS,
+	CCRIS_REPORT,
+	type CommitmentsSource,
+	ECCRIS_FAQ,
+} from "../commitments/sources";
 import { type Lang, LOCALE, pageHref } from "../site/language";
 // The source titles and publishers the pages show, in each language (#110), for citations (#113).
 import { SITE_WORDS } from "../site/words";
@@ -634,6 +641,128 @@ function educationEntry(
 	};
 }
 
+/**
+ * The Guides' "Loans and credit" pages (#224, spec #205 "Guides pages", brand.md): "What is
+ * CCRIS?" now, and "How loan interest works" with #225. Each is a page at `/<id>`, shaped like the
+ * education pages, with no calculator.
+ */
+export const LOAN_GUIDES = ["ccris"] as const;
+export type LoanGuideId = (typeof LOAN_GUIDES)[number];
+
+/** The day each guide's text or sources last changed: its `dateModified`. */
+const GUIDE_UPDATED: Record<LoanGuideId, string> = { ccris: "2026-12-11" };
+/** The day each guide was first published. */
+const GUIDE_PUBLISHED: Record<LoanGuideId, string> = { ccris: "2026-12-11" };
+
+/** Each guide's sources, in the order the page lists them. */
+const GUIDE_SOURCES: Record<
+	LoanGuideId,
+	readonly (CommitmentsSource & { dated?: string })[]
+> = {
+	ccris: [CCRIS_REPORT, ECCRIS_FAQ, CCRIS_PARTICIPANTS],
+};
+
+/**
+ * One guide's own words (copy §14): its h1 (the `Article`'s headline), description, and card. The
+ * card's line is the drawer's line for the page (copy §1).
+ */
+const GUIDES: Record<
+	Lang,
+	Record<LoanGuideId, { headline: string; description: string; line: string }>
+> = {
+	en: {
+		ccris: {
+			headline: "What is CCRIS?",
+			description:
+				"What Bank Negara Malaysia's credit record holds, who can see it, and how to check your own for free.",
+			line: "Bank Negara Malaysia's record of loans",
+		},
+	},
+	ms: {
+		ccris: {
+			headline: "Apa itu CCRIS?",
+			description:
+				"Apa yang terkandung dalam rekod kredit Bank Negara Malaysia, siapa yang boleh melihatnya, dan cara menyemak rekod sendiri secara percuma.",
+			line: "Rekod pinjaman Bank Negara Malaysia",
+		},
+	},
+};
+
+/** A guide's h1, which its `Article`'s headline repeats. */
+export function guideHeadline(guide: LoanGuideId, lang: Lang = "en"): string {
+	return GUIDES[lang][guide].headline;
+}
+
+/**
+ * A guide's graph, as an education page's (`articleJsonLd`): the site, and the page as an
+ * `Article` with its h1, its sources with the days they were checked, its licence and its dates.
+ * Each source is named as the page names it, in the page's language.
+ */
+export function guideJsonLd(
+	guide: LoanGuideId,
+	description: string,
+	who: Who | null = WHO,
+	graph: GraphLang = ENGLISH_ONLY,
+): JsonLd {
+	const { lang } = graph;
+	const url = absolute(pageHref(lang, `/${guide}`));
+	return {
+		"@context": "https://schema.org",
+		"@graph": [
+			...siteNodes(who, graph),
+			{
+				"@type": "Article",
+				"@id": `${url}#article`,
+				url,
+				headline: guideHeadline(guide, lang),
+				description,
+				inLanguage: LOCALE[lang],
+				datePublished: GUIDE_PUBLISHED[guide],
+				dateModified: GUIDE_UPDATED[guide],
+				publisher: PUBLISHER,
+				citation: GUIDE_SOURCES[guide].map((source) => ({
+					"@type": "WebPage",
+					name: source.title[lang],
+					url: source.href[lang],
+					publisher: {
+						"@type": "Organization",
+						// As the page's source notes name it, in both languages.
+						name: source.publisher,
+					},
+					lastReviewed: source.checkedOn,
+				})),
+				license: LICENSE,
+				isPartOf: { "@id": WEBSITE_ID },
+			},
+		],
+	};
+}
+
+function guideEntry(
+	guide: LoanGuideId,
+	who: Who | null,
+	graph: GraphLang,
+): PageEntry {
+	const { lang } = graph;
+	const text = GUIDES[lang][guide];
+	const title = ogTitle(guide, lang);
+	return {
+		id: guide,
+		path: `/${guide}`,
+		file: `${guide}.html`,
+		title: pageTitle(guide, lang),
+		description: text.description,
+		og: {
+			title,
+			name: text.headline,
+			line: text.line,
+			alt: `Petawang: ${inSentence(title, lang)} ${text.line}.`,
+		},
+		jsonLd: guideJsonLd(guide, text.description, who, graph),
+		dateModified: GUIDE_UPDATED[guide],
+	};
+}
+
 /** The day /about's text last changed (#39): its `dateModified`. */
 const ABOUT_UPDATED = "2026-12-07";
 
@@ -746,6 +875,7 @@ function entriesIn(
 		commitmentsEntry(who, graph),
 		mapEntry(year, who, graph),
 		...SCHEMES.map((scheme) => educationEntry(scheme, year, who, graph)),
+		...LOAN_GUIDES.map((guide) => guideEntry(guide, who, graph)),
 		articlesEntry(lang),
 		aboutEntry(who, graph),
 		{

@@ -3,11 +3,13 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LATEST_YEAR } from "#/breakdown";
 import { DATA_SOURCES } from "#/projection";
+import { NAMED_BUREAUS_AND_LENDERS } from "../guides/test/names";
 import {
 	canonical,
 	cardFor,
 	DEFAULT_CARD,
 	isRealDay,
+	malayTwins,
 	ORIGIN,
 	PAGES,
 	type PageEntry,
@@ -367,6 +369,82 @@ describe("the About entry (#39)", () => {
 				},
 			],
 		});
+	});
+});
+
+describe("the What is CCRIS? entry (#224)", () => {
+	const ccris = byId("ccris");
+
+	it("holds copy §14's strings, its card from the drawer's line (copy §1) and its update date", () => {
+		expect(ccris).toMatchObject({
+			path: "/ccris",
+			file: "ccris.html",
+			title: "What is CCRIS? · Petawang",
+			description:
+				"What Bank Negara Malaysia's credit record holds, who can see it, and how to check your own for free.",
+			og: {
+				title: "What is CCRIS?",
+				name: "What is CCRIS?",
+				line: "Bank Negara Malaysia's record of loans",
+				alt: "Petawang: What is CCRIS? Bank Negara Malaysia's record of loans.",
+			},
+			dateModified: "2026-12-11",
+		});
+		expect(ccris.robots).toBeUndefined();
+		expect(canonical(ccris)).toBe(`${ORIGIN}/ccris`);
+		expect(cardFor(ccris)).not.toBe(DEFAULT_CARD);
+	});
+
+	it("is an Article like the education pages, citing BNM's three sources with the days they were checked", () => {
+		const graph = (ccris.jsonLd as { "@graph": Record<string, unknown>[] })[
+			"@graph"
+		];
+		const article = graph[graph.length - 1];
+		expect(article).toMatchObject({
+			"@type": "Article",
+			"@id": `${ORIGIN}/ccris#article`,
+			url: `${ORIGIN}/ccris`,
+			headline: "What is CCRIS?",
+			inLanguage: "en-MY",
+			datePublished: "2026-12-11",
+			dateModified: "2026-12-11",
+			license: "https://creativecommons.org/licenses/by/4.0/",
+			publisher: { "@id": `${ORIGIN}/about#publisher` },
+			isPartOf: { "@id": `${ORIGIN}/#website` },
+		});
+		expect(article.citation).toEqual(
+			[
+				[
+					"CCRIS Report page",
+					"https://www.bnm.gov.my/financial-consumers/ccris-report/",
+				],
+				[
+					"eCCRIS User Guide and FAQ",
+					expect.stringMatching(
+						/^https:\/\/www\.bnm\.gov\.my\/contact-us\/.*frequently-asked-questions/,
+					),
+				],
+				[
+					"participating financial institutions in CCRIS",
+					"https://www.bnm.gov.my/financial-consumers/ccris-report/participating-financial-institutions-in-ccris/",
+				],
+			].map(([name, url]) => ({
+				"@type": "WebPage",
+				name,
+				url,
+				publisher: { "@type": "Organization", name: "BNM" },
+				lastReviewed: "2026-12-10",
+			})),
+		);
+	});
+
+	it("names no credit bureau and no lender, in either language", () => {
+		const twins = malayTwins().filter((e) => e.id === "ms-ccris");
+		expect(twins).toHaveLength(1);
+		for (const entry of [ccris, ...twins])
+			expect(strings({ ...entry, card: cardFor(entry) }).join(" ")).not.toMatch(
+				NAMED_BUREAUS_AND_LENDERS,
+			);
 	});
 });
 

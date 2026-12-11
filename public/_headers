@@ -63,6 +63,9 @@
 # Commitments (#218).
 /commitments
   Cache-Control: no-cache
+# The Guides' Loans and credit pages (#224).
+/ccris
+  Cache-Control: no-cache
 # Your map (#88).
 /map
   Cache-Control: no-cache

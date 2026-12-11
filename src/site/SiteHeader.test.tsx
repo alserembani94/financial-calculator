@@ -267,25 +267,31 @@ describe("the header's navigation (#121)", () => {
 				).toEqual([current]);
 			});
 
-	// #217 (copy: docs/research/commitments-copy.md): More holds every page but Salary and Your
-	// map, in sections each named by its heading; the drawer's heading keeps its longer words.
-	for (const [path, more_, sections, heading] of [
-		["/epf", "More", ["Guides: Deductions", "Petawang"], "How deductions work"],
+	// #217, #224 (copy: docs/research/commitments-copy.md §1): More holds every page but Salary,
+	// Commitments and Your map, in three sections each named by its heading.
+	for (const [path, more_, sections] of [
+		[
+			"/epf",
+			"More",
+			["Guides: Deductions", "Guides: Loans and credit", "Petawang"],
+		],
 		[
 			"/ms/epf",
 			"Lagi",
-			["Panduan: Potongan", "Petawang"],
-			"Cara potongan dikira",
+			["Panduan: Potongan", "Panduan: Pinjaman dan kredit", "Petawang"],
 		],
 	] as const)
 		it(`${path}: More reads "${more_}" and holds the sections ${sections.join(", ")} (#217)`, async () => {
 			await visit(path);
 			expect(more()).toHaveTextContent(more_);
-			expect([W.NAV.guidesDeductions, W.NAV.petawang]).toEqual(sections);
-			expect(W.NAV.deductionsHeading).toBe(heading);
+			expect([
+				W.NAV.guidesDeductions,
+				W.NAV.guidesLoans,
+				W.NAV.petawang,
+			]).toEqual(sections);
 			await userEvent.setup().click(more());
 			const menu = await screen.findByRole("menu", { name: more_ });
-			expect(within(menu).getAllByRole("group")).toHaveLength(2);
+			expect(within(menu).getAllByRole("group")).toHaveLength(3);
 			for (const name of sections)
 				expect(within(menu).getByRole("group", { name })).toBeInTheDocument();
 			expect(
@@ -293,7 +299,7 @@ describe("the header's navigation (#121)", () => {
 					.getAllByRole("menuitem")
 					.map((i) => i.getAttribute("href")),
 			).toEqual(
-				["/epf", "/socso", "/eis", "/pcb", "/articles", "/about"].map(
+				["/epf", "/socso", "/eis", "/pcb", "/ccris", "/articles", "/about"].map(
 					(p) => `${path.startsWith("/ms") ? "/ms" : ""}${p}`,
 				),
 			);
@@ -585,4 +591,32 @@ describe("the header's words", () => {
 		expect(NAV.edit).toBe(DETAILS.edit);
 		expect(ms.NAV.edit).toBe(salaryMs.DETAILS.edit);
 	});
+});
+
+describe("the Loans and credit guides in More (#224)", () => {
+	for (const prefix of ["", "/ms"])
+		it(`${prefix}/ccris: marks More, says so closed, and ticks ${NAV.ccris} in its own section`, async () => {
+			const user = userEvent.setup();
+			await visit(`${prefix}/ccris`);
+			expect(
+				within(nav())
+					.getAllByRole("link")
+					.filter((a) => a.hasAttribute("aria-current")),
+			).toEqual([]);
+			expect(more()).toHaveAttribute("data-current", "true");
+			expect(more()).toHaveAccessibleDescription(W.NAV.hasThisPage);
+			await user.click(more());
+			const menu = await screen.findByRole("menu", { name: W.NAV.more });
+			const items = within(
+				within(menu).getByRole("group", { name: W.NAV.guidesLoans }),
+			).getAllByRole("menuitem");
+			expect(items.map((i) => i.getAttribute("href"))).toEqual([
+				`${prefix}/ccris`,
+			]);
+			const [ccris] = items;
+			expect(ccris).toHaveAccessibleName(`${W.NAV.ccris} ${W.NAV.thisPage}`);
+			expect(ccris).toHaveAccessibleDescription(W.NAV.lines.ccris);
+			expect(ccris).toHaveAttribute("data-current", "true");
+			expect(ccris.querySelector("svg")).toHaveClass("lucide-file-search");
+		});
 });
