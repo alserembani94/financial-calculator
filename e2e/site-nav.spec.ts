@@ -12,6 +12,15 @@ test.describe.configure({ mode: "serial" });
 // Clear of E2E_PORT, headers.spec.ts's wrangler (+100) and projection-chart.spec.ts (+200).
 const port = Number(process.env.E2E_PORT ?? 4173) + 300;
 const showcase = `http://localhost:${port}/showcase`;
+
+/**
+ * The showcase, once vite dev has served every module it asked for: on CI's slower runner the
+ * page could still be loading, and remount what a test had focused, when the first key went.
+ */
+async function openShowcase(page: Page) {
+	await page.goto(showcase);
+	await page.waitForLoadState("networkidle");
+}
 let server: ChildProcess | undefined;
 
 test.beforeAll(async () => {
@@ -75,7 +84,7 @@ const focusLog = (page: Page) =>
 test("NavMenu: focus goes into the list, arrows and typing move it, Escape returns it", async ({
 	page,
 }) => {
-	await page.goto(showcase);
+	await openShowcase(page);
 	const nav = page.getByRole("navigation", { name: "Pages (epf current)" });
 	const trigger = nav.getByRole("button", { name: "Deductions" });
 	await trigger.focus();
@@ -117,7 +126,7 @@ test("NavMenu: focus goes into the list, arrows and typing move it, Escape retur
 test("NavMenu, wide with sections: Down and Up go through every column in reading order, and the list spans the row (#216)", async ({
 	page,
 }) => {
-	await page.goto(showcase);
+	await openShowcase(page);
 	const nav = page.getByRole("navigation", {
 		name: "Pages (wide list with sections)",
 	});
@@ -206,7 +215,7 @@ type Point = { x: number; y: number };
 test("NavMenu with a mouse: opens after a rest, stays open on the way to a page, closes 300ms after leaving", async ({
 	page,
 }) => {
-	await page.goto(showcase);
+	await openShowcase(page);
 	// One group, with a link (About) after it: the diagonal path crosses the link.
 	const nav = page.getByRole("navigation", { name: "Pages (none current)" });
 	const trigger = nav.getByRole("button", { name: "Deductions" });
@@ -260,7 +269,7 @@ test("NavMenu with a mouse: opens after a rest, stays open on the way to a page,
 test("NavMenu with a mouse: with one group open, the next opens at once and the first closes", async ({
 	page,
 }) => {
-	await page.goto(showcase);
+	await openShowcase(page);
 	const nav = twoGroups(page);
 	const deductions = nav.getByRole("button", { name: "Deductions" });
 	const more = nav.getByRole("button", { name: "More" });
@@ -295,7 +304,7 @@ test("NavMenu with a mouse: with one group open, the next opens at once and the 
 test("NavMenu with a mouse: a click keeps a hovered list open; a second click or one outside closes it", async ({
 	page,
 }) => {
-	await page.goto(showcase);
+	await openShowcase(page);
 	const nav = twoGroups(page);
 	const trigger = nav.getByRole("button", { name: "Deductions" });
 	await trigger.scrollIntoViewIfNeeded();
@@ -333,7 +342,7 @@ test("NavMenu with a mouse: a click keeps a hovered list open; a second click or
 test("NavMenu with a mouse: Escape closes a hovered list and leaves focus where it was", async ({
 	page,
 }) => {
-	await page.goto(showcase);
+	await openShowcase(page);
 	const nav = twoGroups(page);
 	const trigger = nav.getByRole("button", { name: "Deductions" });
 	await trigger.scrollIntoViewIfNeeded();
@@ -372,7 +381,7 @@ test("NavMenu on a touch screen: a tap opens and closes it, and hover does nothi
 }) => {
 	const context = await browser.newContext({ hasTouch: true });
 	const page = await context.newPage();
-	await page.goto(showcase);
+	await openShowcase(page);
 	const trigger = twoGroups(page).getByRole("button", { name: "Deductions" });
 	await trigger.scrollIntoViewIfNeeded();
 	await trigger.tap();
@@ -426,7 +435,7 @@ async function dropdownFrames(page: Page, trigger: Locator) {
 test("NavMenu: slides down 8px and fades in; with less motion it only fades", async ({
 	page,
 }) => {
-	await page.goto(showcase);
+	await openShowcase(page);
 	const trigger = twoGroups(page).getByRole("button", { name: "Deductions" });
 	await trigger.scrollIntoViewIfNeeded();
 	const setMotion = (value: string | null) =>
@@ -522,7 +531,7 @@ test("Drawer: focus goes round both ways inside, Escape and the dimmed page clos
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 800 });
-	await page.goto(showcase);
+	await openShowcase(page);
 	const { trigger, drawer } = await openDrawer(page);
 	await expect(drawer).toBeFocused();
 	await recordFocus(page);
@@ -566,7 +575,7 @@ test("Drawer: slides in from the right, and only fades with less motion", async 
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 800 });
-	await page.goto(showcase);
+	await openShowcase(page);
 	await page.evaluate(() =>
 		document.documentElement.setAttribute("data-motion", "full"),
 	);
@@ -601,7 +610,7 @@ test("Drawer: a popover inside it closes first, then the drawer", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 800 });
-	await page.goto(showcase);
+	await openShowcase(page);
 	const { trigger, drawer } = await openDrawer(page);
 	const select = drawer.getByRole("button", { name: /Marital status/ });
 	await select.click();
@@ -642,7 +651,7 @@ for (const width of [320, 390]) {
 		page,
 	}) => {
 		await page.setViewportSize({ width, height: 800 });
-		await page.goto(showcase);
+		await openShowcase(page);
 		await page.evaluate(() => {
 			document.documentElement.style.fontSize = "200%";
 			// No slide, so positions are read with the sheet at rest.
