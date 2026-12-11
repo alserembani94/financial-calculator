@@ -19,10 +19,17 @@ import type { ErrorTiming } from "./timing";
 import type { StatusInput } from "./useSalary";
 import { SALARY_WORDS } from "./words";
 
-/** The ids the screen moves focus to (§8). */
+/**
+ * Fixed ids: the screen moves focus to some (§8), and agents and scripts find every field by them.
+ * Names are the prefilled-link keys (#209), in English on the Malay pages too.
+ */
 export const FIELD_ID = {
 	salary: "salary",
 	age: "age",
+	kids: "kids",
+	skbbk: "skbbk",
+	zakat: "zakat",
+	wife: "wife",
 	cleared: "cleared",
 } as const;
 
@@ -178,6 +185,7 @@ export function DetailsCard({
 					>
 						<MoneyField
 							id={FIELD_ID.salary}
+							name="gross"
 							label={FIELDS.salary.label}
 							description={FIELDS.salary.help}
 							value={salary.value}
@@ -189,6 +197,7 @@ export function DetailsCard({
 						/>
 						<NumberField
 							id={FIELD_ID.age}
+							name="age"
 							label={FIELDS.age.label}
 							description={FIELDS.age.help}
 							formatOptions={{ maximumFractionDigits: 0 }}
@@ -216,6 +225,7 @@ export function DetailsCard({
 							</div>
 						) : null}
 						<RadioGroup
+							name="status"
 							label={FIELDS.status.label}
 							value={status.value || null}
 							onChange={(v) => status.onChange(v as MaritalStatus)}
@@ -237,6 +247,8 @@ export function DetailsCard({
 						</RadioGroup>
 						{status.value !== "single" ? (
 							<NumberField
+								id={FIELD_ID.kids}
+								name="kids"
 								label={FIELDS.children.label}
 								description={FIELDS.children.help}
 								showStepper
