@@ -39,7 +39,7 @@ import {
 	CcrisExplainer,
 	CcrisSummary,
 	CcrisTagChip,
-	GuarantorCard,
+	GuarantorQuestion,
 } from "./Ccris";
 import {
 	AMOUNT_MAX,
@@ -266,17 +266,17 @@ export function CommitmentsScreen() {
 	const listed = lines.length > 0 || result.zakat !== null;
 	const kinds = ccrisKinds([...result.groups.loans, ...result.groups.payments]);
 	// The laptop card's names, as the lists show them; Salary's zakat isn't a loan either.
-	const names = Object.fromEntries(
-		Object.entries(kinds.groups).map(([group, inGroup]) => [
-			group,
-			[
-				...inGroup.map((line) => lineName(line.kind, line.name)),
-				...(group === "notPart" && result.zakat !== null
-					? [LISTS.zakat.name]
-					: []),
-			],
-		]),
-	) as Record<CcrisGroup, string[]>;
+	const named = (inGroup: readonly Line[]) =>
+		inGroup.map((line) => lineName(line.kind, line.name));
+	const names: Record<CcrisGroup, string[]> = {
+		shows: named(kinds.groups.shows),
+		mayNot: named(kinds.groups.mayNot),
+		depends: named(kinds.groups.depends),
+		notPart: [
+			...named(kinds.groups.notPart),
+			...(result.zakat !== null ? [LISTS.zakat.name] : []),
+		],
+	};
 	return (
 		<div className="flex min-h-full flex-col">
 			<SiteHeader
@@ -309,7 +309,7 @@ export function CommitmentsScreen() {
 							<p className="text-body">{PAGE.empty}</p>
 							<div className="flex flex-col items-start text-small text-content-secondary">
 								<p>{PAGE.emptyCcris}</p>
-								<CcrisExplainer />
+								<CcrisExplainer host="empty" />
 							</div>
 						</Card>
 					) : (
@@ -332,7 +332,12 @@ export function CommitmentsScreen() {
 						))
 					)}
 					{listed && !wide ? (
-						<GuarantorCard guarantor={guarantor} onGuarantor={onGuarantor} />
+						<Card>
+							<GuarantorQuestion
+								guarantor={guarantor}
+								onGuarantor={onGuarantor}
+							/>
+						</Card>
 					) : null}
 					{full ? (
 						<p

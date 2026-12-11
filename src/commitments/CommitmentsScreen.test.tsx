@@ -2984,6 +2984,64 @@ describe("Commitments: CCRIS (#226)", () => {
 			).toBeChecked();
 			expect(within(list(LOANS)).getByText(/^3 of your 4/)).toBeInTheDocument();
 		});
+
+		it("crossing the width with a tag's explainer open starts the other one closed, with focus on its button (CR226-4)", async () => {
+			const width = stubResizableWidth(true);
+			savedLines(EXAMPLE);
+			await visit();
+			const user = userEvent.setup();
+			const [tag] = within(list(LOANS)).getAllByRole("button", {
+				name: "Shows in CCRIS",
+			});
+			await user.click(tag);
+			const row = tag.closest("[data-ccris-tag]") as HTMLElement;
+			await user.click(
+				within(row).getByRole("button", { name: "What is CCRIS?" }),
+			);
+			const heading = within(row).getByRole("heading", {
+				name: "What is CCRIS?",
+			});
+			await waitFor(() => expect(document.activeElement).toBe(heading));
+			width.resize(false);
+			// Phones: the sheet isn't open by itself; focus is on the tag's own button, not <body>.
+			expect(screen.queryByRole("dialog")).toBeNull();
+			const phoneButton = within(row).getByRole("button", {
+				name: "What is CCRIS?",
+			});
+			await waitFor(() => expect(document.activeElement).toBe(phoneButton));
+			width.resize(true);
+			// And back: the inline panel doesn't come back by itself.
+			expect(
+				within(row).queryByRole("region", { name: "What is CCRIS?" }),
+			).toBeNull();
+			expect(
+				within(row).getByRole("button", { name: "What is CCRIS?" }),
+			).toHaveAttribute("aria-expanded", "false");
+		});
+
+		it("crossing to a phone with the card's explainer open puts focus on the summary's button (CR226-4)", async () => {
+			const width = stubResizableWidth(true);
+			savedLines(EXAMPLE);
+			await visit();
+			const user = userEvent.setup();
+			const card = screen.getByRole("region", { name: CARD });
+			await user.click(
+				within(card).getByRole("button", { name: "What is CCRIS?" }),
+			);
+			await waitFor(() =>
+				expect(document.activeElement).toHaveAccessibleName("What is CCRIS?"),
+			);
+			width.resize(false);
+			const summary = document.getElementById(
+				"commitment-ccris-summary",
+			) as HTMLElement;
+			await waitFor(() =>
+				expect(document.activeElement).toBe(
+					within(summary).getByRole("button", { name: "What is CCRIS?" }),
+				),
+			);
+			expect(screen.queryByRole("dialog")).toBeNull();
+		});
 	});
 
 	it("nothing on the page implies the state of the person's record, asks for a report, or names a bureau or a lender", async () => {

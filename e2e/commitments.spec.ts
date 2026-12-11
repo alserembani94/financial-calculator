@@ -2126,6 +2126,68 @@ for (const lang of ["en", "ms"] as const) {
 			await expect(open).toBeFocused();
 		});
 
+	test(`${W.path}: crossing 1160px with ${W.what} open, both ways, opens nothing by itself and keeps focus off <body> (#226, QA226-1)`, async ({
+		page,
+	}) => {
+		const PHONE = { width: 820, height: 1180 };
+		const LAPTOP = { width: 1180, height: 820 };
+		await seedSalary(page);
+		await seedLines(page, LINES_226);
+		await page.setViewportSize(LAPTOP);
+		await page.goto(W.path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		const onBody = () =>
+			page.evaluate(() => document.activeElement === document.body);
+		const card = page.getByRole("region", { name: W.card });
+		const summary = page.locator("#commitment-ccris-summary");
+		const inline = page.locator("[data-ccris-explainer=inline]");
+
+		// Laptop to phone with the card's explainer open: the card goes, so focus goes to the
+		// summary's button, and no sheet opens by itself.
+		await card.getByRole("button", { name: W.what }).click();
+		await expect(card.getByRole("heading", { name: W.what })).toBeFocused();
+		await page.setViewportSize(PHONE);
+		await expect(card).toHaveCount(0);
+		await expect(summary.getByRole("button", { name: W.what })).toBeFocused();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		expect(await onBody()).toBe(false);
+
+		// Phone to laptop with the summary's sheet open: the summary goes, so focus goes to the
+		// card's button, and the inline explainer stays closed.
+		await summary.getByRole("button", { name: W.what }).click();
+		await expect(page.getByRole("dialog", { name: W.what })).toBeVisible();
+		await page.setViewportSize(LAPTOP);
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		await expect(card.getByRole("button", { name: W.what })).toBeFocused();
+		await expect(inline).toHaveCount(0);
+		expect(await onBody()).toBe(false);
+
+		// A tag's explainer, inline on a laptop, then a phone, then a laptop again: focus stays on
+		// that tag's own button, and nothing comes back open.
+		const tag = page.getByRole("button", { name: W.tags }).first();
+		await tag.click();
+		const row = page.locator("[data-ccris-tag]").first();
+		await row.getByRole("button", { name: W.what }).click();
+		await expect(row.getByRole("heading", { name: W.what })).toBeFocused();
+		await page.setViewportSize(PHONE);
+		await expect(row.getByRole("button", { name: W.what })).toBeFocused();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		await row.getByRole("button", { name: W.what }).click();
+		await expect(page.getByRole("dialog", { name: W.what })).toBeVisible();
+		await page.setViewportSize(LAPTOP);
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		await expect(row.getByRole("button", { name: W.what })).toBeFocused();
+		await expect(inline).toHaveCount(0);
+		expect(await onBody()).toBe(false);
+		// No scroll lock or inert left behind by the sheet that went.
+		expect(
+			await page.evaluate(() => ({
+				inert: document.querySelectorAll("[inert]").length,
+				overflow: getComputedStyle(document.documentElement).overflow,
+			})),
+		).toEqual({ inert: 0, overflow: "visible" });
+	});
+
 	for (const width of [320, 375])
 		test(`no sideways scroll at ${width}px with 200% text: ${W.path}'s tags, summary line, guarantor card and the sheet (#226)`, async ({
 			page,

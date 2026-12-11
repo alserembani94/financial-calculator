@@ -4,7 +4,7 @@
 // is about kinds of loan, never about the person's own record, which Petawang never sees: nothing
 // asks for a report, and nothing names a credit bureau or a lender (spec #205, story 59).
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { DialogTrigger } from "react-aria-components";
 import { Button, Card, Dialog, Link, Radio, RadioGroup } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
@@ -17,7 +17,6 @@ import {
 	CCRIS_TAG_OF,
 	type CcrisGroup,
 	type CcrisKinds,
-	type CcrisTag,
 	GUARANTOR_ANSWERS,
 	type Guarantor,
 	type Kind,
@@ -34,13 +33,6 @@ export const CCRIS_SUMMARY_ID = "commitment-ccris-summary";
 
 /** "What is CCRIS?" as a full page: the guide (#224). */
 const GUIDE = sitePath("ccris");
-
-/** A tag's chip: solid for what shows, dashed for what may not or depends (mockup `ccris-en.png`). */
-const CHIP: Record<CcrisTag, string> = {
-	shows: "border-solid",
-	mayNot: "border-dashed",
-	depends: "border-dashed",
-};
 
 /**
  * A loan's tag, by its kind alone (copy §7): pressed, it shows its one line, then "What is CCRIS?".
@@ -71,7 +63,8 @@ export function CcrisTagChip({
 				onPress={() => setOpen(!open)}
 			>
 				<span
-					className={`rounded-chip border border-line-neutral px-2 py-0.5 text-small text-content-secondary wrap-anywhere ${CHIP[tag]}`}
+					// Solid for what shows, dashed for what may not or depends (mockup `ccris-en.png`).
+					className={`rounded-chip border border-line-neutral px-2 py-0.5 text-small text-content-secondary wrap-anywhere ${tag === "shows" ? "border-solid" : "border-dashed"}`}
 				>
 					{CCRIS.tags[tag]}
 				</span>
@@ -82,43 +75,136 @@ export function CcrisTagChip({
 					className="flex flex-col items-start text-small text-content-secondary"
 				>
 					<p>{CCRIS.tagLines[tag]}</p>
-					<CcrisExplainer />
+					<CcrisExplainer host="tag" />
 				</div>
 			) : null}
 		</div>
 	);
 }
 
+/** Where a "What is CCRIS?" sits: a tag's line, the phone summary, the laptop card, or the empty state. */
+export type ExplainerHost = "tag" | "summary" | "card" | "empty";
+
+/**
+ * Where focus goes when the page crosses the laptop width with an explainer open and its button
+ * has gone with the old layout: the same place's button in the new one, or the summary's and the
+ * card's for each other (one is on phones, the other on laptops), or else the guarantor question,
+ * which closes the card on laptops and follows the lists on phones (a phone with no loans has no
+ * summary).
+ */
+const RESCUE: Record<ExplainerHost, readonly ExplainerHost[]> = {
+	tag: ["tag"],
+	summary: ["card"],
+	card: ["summary"],
+	empty: ["empty"],
+};
+const TRIGGER = "data-ccris-explainer-trigger";
+
+/** Focus has nowhere to be: on `<body>`, or on an element the last layout took away. */
+const focusLost = () => {
+	const at = document.activeElement;
+	return at === null || at === document.body || !at.isConnected;
+};
+
 /**
  * "What is CCRIS?" (copy §7.1): a link-like button that opens the explainer, as a sheet on phones
  * and inline, right under it, from laptop width (`lg`). Either way focus moves into it, and goes
  * back to the button when it's closed. It ends with "Read the full guide", the /ccris page.
+ *
+ * The sheet and the inline panel are two components, so crossing the laptop width starts the new
+ * one closed (CR226-4, QA226-1): nothing opens by itself. If one was open as the width crossed,
+ * focus goes to the new layout's button for it, never to `<body>`.
  */
-export function CcrisExplainer() {
+export function CcrisExplainer({ host }: { host: ExplainerHost }) {
+	const wide = useMediaQuery(LG_QUERY);
+	const open = useRef(false);
+	const triggerId = useId();
+	const onOpenChange = (isOpen: boolean) => {
+		open.current = isOpen;
+	};
+	useEffect(
+		() => () => {
+			if (!open.current) return;
+			open.current = false;
+			// Only when the width crossed: a close or a page change places focus itself.
+			if (window.matchMedia(LG_QUERY).matches === wide) return;
+			// After the new layout is in, and after the sheet has tried to give focus back.
+			requestAnimationFrame(() => {
+				if (!focusLost()) return;
+				const target =
+					document.getElementById(triggerId) ??
+					RESCUE[host]
+						.map((at) =>
+							document.querySelector<HTMLElement>(`[${TRIGGER}="${at}"]`),
+						)
+						.find((found) => found !== null) ??
+					document.querySelector<HTMLElement>(
+						`#${GUARANTOR_ID} input:checked, #${GUARANTOR_ID} input`,
+					);
+				target?.focus();
+			});
+		},
+		[wide, host, triggerId],
+	);
+	return wide ? (
+		<InlineExplainer
+			host={host}
+			triggerId={triggerId}
+			onOpenChange={onOpenChange}
+		/>
+	) : (
+		<SheetExplainer
+			host={host}
+			triggerId={triggerId}
+			onOpenChange={onOpenChange}
+		/>
+	);
+}
+
+type VariantProps = {
+	host: ExplainerHost;
+	/** The button's id: the same for both, so focus can find the new one by it. */
+	triggerId: string;
+	onOpenChange: (open: boolean) => void;
+};
+
+/** Phones: the explainer as a design-system sheet; focus goes in, and back to the button on close. */
+function SheetExplainer({ host, triggerId, onOpenChange }: VariantProps) {
 	const { CCRIS } = useWords(COMMITMENTS_WORDS);
 	const { CONTROLS } = useWords(SITE_WORDS);
-	const wide = useMediaQuery(LG_QUERY);
+	return (
+		<DialogTrigger onOpenChange={onOpenChange}>
+			<Button
+				id={triggerId}
+				variant="tertiary"
+				className="min-h-11 px-0 text-start"
+				{...{ [TRIGGER]: host }}
+			>
+				{CCRIS.explainer.open}
+			</Button>
+			<Dialog title={CCRIS.explainer.open} closeLabel={CONTROLS.close}>
+				{({ close }) => (
+					<div className="flex flex-col gap-4">
+						<ExplainerText />
+						<Button variant="secondary" className="w-full" onPress={close}>
+							{CCRIS.explainer.close}
+						</Button>
+					</div>
+				)}
+			</Dialog>
+		</DialogTrigger>
+	);
+}
+
+/** Laptops: the explainer inline, right under its button, which it opens and closes. */
+function InlineExplainer({ host, triggerId, onOpenChange }: VariantProps) {
+	const { CCRIS } = useWords(COMMITMENTS_WORDS);
 	const [open, setOpen] = useState(false);
-	const triggerId = useId();
 	const panelId = useId();
-	if (!wide)
-		return (
-			<DialogTrigger>
-				<Button variant="tertiary" className="min-h-11 px-0 text-start">
-					{CCRIS.explainer.open}
-				</Button>
-				<Dialog title={CCRIS.explainer.open} closeLabel={CONTROLS.close}>
-					{({ close }) => (
-						<div className="flex flex-col gap-4">
-							<ExplainerText />
-							<Button variant="secondary" className="w-full" onPress={close}>
-								{CCRIS.explainer.close}
-							</Button>
-						</div>
-					)}
-				</Dialog>
-			</DialogTrigger>
-		);
+	const toggle = (isOpen: boolean) => {
+		setOpen(isOpen);
+		onOpenChange(isOpen);
+	};
 	return (
 		<>
 			<Button
@@ -127,15 +213,16 @@ export function CcrisExplainer() {
 				aria-expanded={open}
 				aria-controls={open ? panelId : undefined}
 				className="min-h-11 px-0 text-start"
-				onPress={() => setOpen(!open)}
+				onPress={() => toggle(!open)}
+				{...{ [TRIGGER]: host }}
 			>
 				{CCRIS.explainer.open}
 			</Button>
 			{open ? (
-				<InlineExplainer
+				<InlinePanel
 					id={panelId}
 					onClose={() => {
-						setOpen(false);
+						toggle(false);
 						// Back to the button that opened it, once the panel has gone.
 						requestAnimationFrame(() =>
 							document.getElementById(triggerId)?.focus(),
@@ -147,16 +234,15 @@ export function CcrisExplainer() {
 	);
 }
 
-/** The explainer inline, on laptops: focus moves to its heading as it opens. */
-function InlineExplainer({ id, onClose }: { id: string; onClose: () => void }) {
+/** The inline explainer's panel: focus moves to its heading as it opens. */
+function InlinePanel({ id, onClose }: { id: string; onClose: () => void }) {
 	const { CCRIS } = useWords(COMMITMENTS_WORDS);
-	const headingId = useId();
+	const heading = useRef<HTMLHeadingElement>(null);
 	useEffect(() => {
-		const frame = requestAnimationFrame(() =>
-			document.getElementById(headingId)?.focus(),
-		);
+		const frame = requestAnimationFrame(() => heading.current?.focus());
 		return () => cancelAnimationFrame(frame);
-	}, [headingId]);
+	}, []);
+	const headingId = useId();
 	return (
 		<section
 			id={id}
@@ -166,6 +252,7 @@ function InlineExplainer({ id, onClose }: { id: string; onClose: () => void }) {
 		>
 			<h3
 				id={headingId}
+				ref={heading}
 				tabIndex={-1}
 				className="font-display text-title-sm outline-none"
 			>
@@ -237,7 +324,7 @@ export function CcrisSummary({ kinds }: { kinds: CcrisKinds }) {
 				{CCRIS.summary(kinds.kinds, kinds.loans)}{" "}
 				<EccrisLink>{CCRIS.check}</EccrisLink>
 			</p>
-			<CcrisExplainer />
+			<CcrisExplainer host="summary" />
 		</div>
 	);
 }
@@ -259,7 +346,6 @@ export function GuarantorQuestion({
 			<RadioGroup
 				id={GUARANTOR_ID}
 				label={CCRIS.guarantor.question}
-				orientation="horizontal"
 				value={guarantor ?? null}
 				onChange={(value) => onGuarantor(value as Guarantor)}
 			>
@@ -278,18 +364,6 @@ export function GuarantorQuestion({
 				{guarantor === "yes" ? CCRIS.guarantor.yes : ""}
 			</p>
 		</div>
-	);
-}
-
-/** The guarantor question as its own card: on phones, at the end of the lists. */
-export function GuarantorCard(props: {
-	guarantor: Guarantor | undefined;
-	onGuarantor: (guarantor: Guarantor) => void;
-}) {
-	return (
-		<Card>
-			<GuarantorQuestion {...props} />
-		</Card>
 	);
 }
 
@@ -326,7 +400,7 @@ export function CcrisCard({
 					<p className="text-small text-content-secondary">
 						{CCRIS.card.subtitle}
 					</p>
-					<CcrisExplainer />
+					<CcrisExplainer host="card" />
 				</div>
 				{CCRIS_GROUPS.filter((group) => names[group].length > 0).map(
 					(group) => (
