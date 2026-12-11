@@ -127,9 +127,6 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// The same name alone, as the footer's Guides line's label (#224, copy §1 "Footer line"): only
 	// as that whole string.
 	/^Panduan$/gu,
-	// BNM's own Malay title for its answers on eCCRIS, cited on "Apa itu CCRIS?" (#224, copy §14):
-	// a publication's name, not one of Petawang's pages.
-	/\bPanduan Pengguna dan Soalan Lazim eCCRIS\b/gu,
 	// "What is CCRIS?" (#224, the approved copy §7.1 and §14): CCRIS is "not a score" and has no
 	// score of its own, said of the record, never of the person; each lender "makes its own
 	// decision"; and whether each repayment was "on time", a fact the record holds.

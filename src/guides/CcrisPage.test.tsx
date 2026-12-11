@@ -203,7 +203,7 @@ describe("the What is CCRIS? page (#224)", () => {
 				.map((p) => norm(p.textContent ?? "")),
 		).toEqual([
 			"Source: BNM, CCRIS Report page (opens in a new tab). Checked 10 December 2026.",
-			"Source: BNM, eCCRIS User Guide and FAQ (opens in a new tab). Checked 10 December 2026.",
+			"Source: BNM, CCRIS & eCCRIS FAQs (opens in a new tab). Checked 10 December 2026.",
 			"Source: BNM, participating financial institutions in CCRIS, 27 October 2026 (opens in a new tab). Checked 10 December 2026.",
 		]);
 		expect(

@@ -419,7 +419,7 @@ describe("the What is CCRIS? entry (#224)", () => {
 					"https://www.bnm.gov.my/financial-consumers/ccris-report/",
 				],
 				[
-					"eCCRIS User Guide and FAQ",
+					"CCRIS & eCCRIS FAQs",
 					expect.stringMatching(
 						/^https:\/\/www\.bnm\.gov\.my\/contact-us\/.*frequently-asked-questions/,
 					),

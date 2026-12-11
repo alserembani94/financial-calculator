@@ -127,15 +127,14 @@ export const CCRIS_REPORT = {
 
 /**
  * BNM's answers on CCRIS and eCCRIS (source check rows 11 and 13): not a blacklist and no rating,
- * and a corrected entry shows on the 10th of the next month. The copy calls it the "eCCRIS User
- * Guide and FAQ"; the link is BNM's "CCRIS & eCCRIS FAQs", where the CCRIS Report page sends
- * readers for them.
+ * and a corrected entry shows on the 10th of the next month. Titled as BNM's CCRIS Report page
+ * labels its link to them, in each language (CR224-1, checked 2026-12-11).
  */
 export const ECCRIS_FAQ = {
 	publisher: "BNM",
 	title: {
-		en: "eCCRIS User Guide and FAQ",
-		ms: "Panduan Pengguna dan Soalan Lazim eCCRIS",
+		en: "CCRIS & eCCRIS FAQs",
+		ms: "Soalan Lazim CCRIS & eCCRIS",
 	},
 	checkedOn: "2026-12-10",
 	href: {
