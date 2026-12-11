@@ -947,6 +947,10 @@ for (const lang of ["en", "ms"] as const) {
 		await expect(dialog).toBeVisible();
 		await expect(statement).toBeFocused();
 		await statement.click();
+		// Picked once the list has finished opening, as a person sees it: on CI's slower runner a
+		// click mid-opening could land before the list was ready to hand focus back.
+		await page.getByRole("listbox").waitFor();
+		await atRest(page);
 		await page.getByRole("option", { name: month }).click();
 		await expect(page.getByRole("listbox")).toHaveCount(0);
 		await expect(statement).toBeFocused();
@@ -977,6 +981,10 @@ for (const lang of ["en", "ms"] as const) {
 		await open(W.other);
 		await page.keyboard.type("90");
 		await dialog.getByRole("button", { name: W.purpose }).click();
+		// Picked once the list has finished opening, as a person sees it: on CI's slower runner a
+		// click mid-opening could land before the list was ready to hand focus back.
+		await page.getByRole("listbox").waitFor();
+		await atRest(page);
 		await page.getByRole("option", { name: W.roadTax }).click();
 		await expect(dialog.getByRole("button", { name: W.purpose })).toBeFocused();
 		await saved();
