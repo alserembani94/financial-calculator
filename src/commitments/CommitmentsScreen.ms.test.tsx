@@ -696,3 +696,137 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		).toBeNull();
 	});
 });
+
+describe("Commitments in Malay: how interest is charged and loan details (#222)", () => {
+	const save = (user: ReturnType<typeof userEvent.setup>, form: HTMLElement) =>
+		user.click(within(form).getByRole("button", { name: "Simpan komitmen" }));
+	const closed = () =>
+		waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	const noJoiner = (text: string) => text.replaceAll("⁠", "");
+	const field = (form: HTMLElement, name: string) =>
+		within(form).getByRole("textbox", { name });
+
+	it("a car loan: Bagaimana faedah dikira?, Atas baki first, the hint, Apa bezanya? and a flat rate", async () => {
+		const { container } = await visit();
+		const user = userEvent.setup();
+		const form = await pick(user, "Pinjaman kereta atau motosikal");
+		const group = within(form).getByRole("radiogroup", {
+			name: "Bagaimana faedah dikira?",
+		});
+		const [balance, flat] = within(group).getAllByRole("radio");
+		const HINT =
+			"Pinjaman yang ditandatangani sebelum Jun 2026 biasanya berkadar rata. Perjanjian atau Lembaran Penjelasan Produk anda menyatakannya.";
+		expect(balance).toHaveAccessibleName("Atas baki");
+		expect(balance).toBeChecked();
+		expect(balance).toHaveAccessibleDescription(
+			`Faedah dikira atas jumlah yang belum dibayar sahaja, jadi ia berkurang apabila anda membayar. Peraturan bagi pinjaman kereta baharu sejak Jun 2026. ${HINT}`,
+		);
+		expect(flat).toHaveAccessibleName("Kadar rata");
+		await user.click(
+			within(form).getByRole("button", { name: "Apa bezanya?" }),
+		);
+		expect(read(form)).toContain(
+			"Bagi RM 50,000.00 selama 7 tahun, kadar rata 3.00% mengenakan faedah RM 10,500.00, iaitu lebih kurang 5.57% setahun atas baki. Jika pinjaman dijelaskan awal, pinjaman kadar rata memberi rebat yang dikira dengan Peraturan 78, jadi jumlah yang dijimatkan lebih kecil berbanding pinjaman atas baki.",
+		);
+		await user.click(flat);
+		expect(flat).toHaveAccessibleDescription(
+			"Faedah dikira sekali atas jumlah penuh, untuk seluruh tempoh pinjaman. Kebanyakan pinjaman kereta yang ditandatangani sebelum Jun 2026.",
+		);
+		await user.type(within(form).getAllByRole("textbox")[0], "720.24");
+		const rate = field(form, "Kadar rata setahun (pilihan)");
+		const months = field(form, "Tempoh perjanjian dalam bulan (pilihan)");
+		await user.type(rate, "31");
+		await save(user, form);
+		expect(read(form)).toContain("Sila masukkan kadar dari 0.01% hingga 30%");
+		await user.clear(rate);
+		await user.type(rate, "3");
+		await user.type(months, "500");
+		await save(user, form);
+		expect(read(form)).toContain(
+			"Sila masukkan tempoh perjanjian dari 1 hingga 420 bulan",
+		);
+		await user.clear(months);
+		await user.type(months, "84");
+		expect(read(form)).toContain("Itu lebih kurang 5.57% setahun atas baki.");
+		expect(englishIn(read(form))).toEqual([]);
+		expect(await axe(form)).toHaveNoViolations();
+		await save(user, form);
+		await closed();
+		expect(read(screen.getByRole("region", { name: LOANS }))).toBe(
+			"Pinjaman dan kredit Pinjaman kereta atau motosikal Kadar rata 3.00% RM 720.24 Jumlah sebulan RM 720.24",
+		);
+		expect(englishIn(read(container))).toEqual([]);
+	});
+
+	it("a personal loan: its lines, with January 2027 for banks", async () => {
+		await visit();
+		const form = await pick(userEvent.setup(), "Pinjaman peribadi");
+		const [balance, flat] = within(
+			within(form).getByRole("radiogroup", {
+				name: "Bagaimana faedah dikira?",
+			}),
+		).getAllByRole("radio");
+		expect(balance).toHaveAccessibleDescription(
+			"Faedah dikira atas jumlah yang belum dibayar sahaja, jadi ia berkurang apabila anda membayar. Bank tidak boleh menawarkan pinjaman peribadi kadar rata mulai Januari 2027.",
+		);
+		expect(flat).toHaveAccessibleDescription(
+			"Faedah dikira sekali atas jumlah penuh, untuk seluruh tempoh pinjaman. Biasa bagi pinjaman lama, serta pinjaman koperasi dan pemberi pinjam wang.",
+		);
+	});
+
+	it("Tambah butiran pinjaman (pilihan): baki bulan, baki terhutang, Islam atau konvensional, and who lends", async () => {
+		await visit();
+		const user = userEvent.setup();
+		const form = await pick(user, "Pinjaman lain");
+		const toggle = within(form).getByRole("button", {
+			name: "Tambah butiran pinjaman (pilihan)",
+		});
+		expect(toggle).toHaveAttribute("aria-expanded", "false");
+		await user.click(toggle);
+		expect(read(form)).toContain(
+			"Dengan butiran ini, baris ini dikira hingga bulan terakhirnya.",
+		);
+		const left = field(form, "Baki bulan");
+		expect(left).toHaveAccessibleDescription(
+			"Ada pada penyata terkini, atau tempoh dalam perjanjian tolak bulan yang sudah dibayar.",
+		);
+		const contract = within(form).getByRole("radiogroup", {
+			name: "Islam atau konvensional? (pilihan)",
+		});
+		expect(
+			within(contract)
+				.getAllByRole("radio")
+				.map((r) => norm(r.closest("label")?.textContent ?? "")),
+		).toEqual(["Islam", "Konvensional", "Tidak pasti"]);
+		await user.click(
+			within(form).getByRole("button", {
+				name: /Pemberi pinjaman \(pilihan\)$/,
+			}),
+		);
+		expect(
+			screen
+				.getAllByRole("option")
+				.map((o) => noJoiner(norm(o.textContent ?? ""))),
+		).toEqual([
+			"Koperasi",
+			"Pemberi pinjam wang berlesen",
+			"Keluarga atau kawan",
+			"Lain-lain",
+		]);
+		await user.click(screen.getByRole("option", { name: "Koperasi" }));
+		await user.type(within(form).getAllByRole("textbox")[0], "200");
+		await user.type(field(form, "Baki yang masih terhutang (pilihan)"), "5000");
+		expect(read(form)).toContain(
+			"Anda memasukkan jumlah bulanan, jadi jumlah itu yang dikira.",
+		);
+		await user.type(left, "421");
+		await save(user, form);
+		expect(read(form)).toContain("Sila masukkan baki bulan dari 1 hingga 420");
+		expect(englishIn(read(form))).toEqual([]);
+		expect(await axe(form)).toHaveNoViolations();
+		await user.clear(left);
+		await user.type(left, "24");
+		await save(user, form);
+		await closed();
+	});
+});

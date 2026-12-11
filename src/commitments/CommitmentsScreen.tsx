@@ -1036,7 +1036,10 @@ function CommitmentForm({
 							>
 								{CONTRACTS.map((each) => (
 									<Radio key={each} value={each}>
-										{FORM.details.contract.names[each]}
+										{/* "Konvensional" is wider than a 320px phone's panel at 200% text. */}
+										<span className="wrap-anywhere">
+											{FORM.details.contract.names[each]}
+										</span>
 									</Radio>
 								))}
 							</RadioGroup>
@@ -1147,7 +1150,7 @@ function InterestChoice({
 						// The circle stays by the option's name when its line wraps under it.
 						className="items-start py-2 [&>span:first-child]:mt-0.5"
 					>
-						<span className="flex min-w-0 flex-col">
+						<span className="flex min-w-0 flex-col wrap-anywhere">
 							<span id={`${baseId}-${method}`}>
 								{FORM.interest.names[method]}
 							</span>
