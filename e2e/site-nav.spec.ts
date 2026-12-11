@@ -23,8 +23,8 @@ async function openShowcase(page: Page) {
 }
 let server: ChildProcess | undefined;
 
-test.beforeAll(async () => {
-	test.setTimeout(90_000);
+test.beforeAll(async ({ browser }) => {
+	test.setTimeout(120_000);
 	server = spawn(
 		join(import.meta.dirname, "../node_modules/.bin/vite"),
 		["dev", "--port", String(port), "--strictPort"],
@@ -52,6 +52,16 @@ test.beforeAll(async () => {
 			fail(new Error(`vite dev exited (${code}):\n${output.slice(-2000)}`));
 		});
 	});
+	// Warm up: on its first visit vite dev finds the showcase's dependencies, bundles them and
+	// reloads the page. On CI's slower runner that reload landed during the first tests, after
+	// their keys went to the page it replaced. Two visits leave nothing to bundle.
+	const page = await browser.newPage();
+	for (let visit = 0; visit < 2; visit++) {
+		await page.goto(showcase);
+		await page.waitForLoadState("networkidle");
+		await page.waitForTimeout(1_000);
+	}
+	await page.close();
 });
 test.afterAll(() => {
 	server?.kill();
