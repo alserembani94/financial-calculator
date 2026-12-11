@@ -19,7 +19,7 @@ import {
 import { rulesFile } from "#/seo/rules-file";
 import { titleFor } from "#/seo/titles";
 import { avoidedWords, unlawfulYear } from "#/seo/wording-check";
-import { FOOTER } from "#/site/wording";
+import { FOOTER, READING } from "#/site/wording";
 import eisData from "../../docs/research/data/eis-2025.json";
 import { employerStep, exampleBands, exampleRows } from "./examples";
 import { bandLabel, PAGE_TEXT, percent, rowLabel, WHAT_IT_IS } from "./wording";
@@ -96,7 +96,7 @@ describe.each(SCHEMES)("the %s page (#38)", (scheme) => {
 	it("names its publisher, source, checked date and link from the rules module", async () => {
 		await visit(`/${scheme}`);
 		const own = latest[scheme];
-		const sources = screen.getByRole("region", { name: PAGE_TEXT.sources });
+		const sources = screen.getByRole("region", { name: READING.sources });
 		const link = within(sources).getByRole("link");
 		expect(link.getAttribute("href")).toBe(own.source.url);
 		expect(text(link)).toContain(`${own.publisher}, ${own.source.title}`);
@@ -180,7 +180,7 @@ describe.each(SCHEMES)("the %s page (#38)", (scheme) => {
 		);
 		expect(a.dateModified).toBe(entry(scheme).dateModified);
 		expect(text(container)).toContain(
-			PAGE_TEXT.updated(entry(scheme).dateModified as string),
+			READING.updated(entry(scheme).dateModified as string),
 		);
 		// The site's publisher node (#39), in the same graph.
 		const graph = entry(scheme).jsonLd?.["@graph"] as Record<string, unknown>[];
@@ -190,7 +190,7 @@ describe.each(SCHEMES)("the %s page (#38)", (scheme) => {
 		// One citation per source shown, with the shown title, address, publisher and day.
 		const shown = [
 			...screen
-				.getByRole("region", { name: PAGE_TEXT.sources })
+				.getByRole("region", { name: READING.sources })
 				.querySelectorAll("a"),
 		];
 		expect(a.citation).toHaveLength(shown.length);
@@ -320,7 +320,7 @@ describe("the rates come from the rules module", () => {
 		);
 		await userEvent.click(screen.getByRole("radio", { name: "2025" }));
 		expect(
-			text(screen.getByRole("region", { name: PAGE_TEXT.sources })),
+			text(screen.getByRole("region", { name: READING.sources })),
 		).toContain("PCB specification for 2025");
 	});
 });
@@ -484,19 +484,25 @@ describe("titles on in-app navigation (spec #27 §6.2)", () => {
 });
 
 describe("the Salary screen's footer", () => {
-	it("links each education page in a sentence, not a navigation bar", async () => {
+	it("links each guide in a sentence per group under Guides, not a navigation bar (#224)", async () => {
 		const router = getRouter(
 			createMemoryHistory({ initialEntries: ["/salary"] }),
 		);
 		await act(() => router.load());
 		render(<RouterProvider router={router} />);
 		const nav = await screen.findByRole("navigation", { name: FOOTER.nav });
-		expect(text(nav)).toBe("How deductions work: EPF, SOCSO, EIS and PCB.");
+		expect(text(nav)).toBe(
+			"Guides Deductions: EPF, SOCSO, EIS and PCB. Loans and credit: What is CCRIS? · How loan interest works",
+		);
 		expect(
 			within(nav)
 				.getAllByRole("link")
 				.map((a) => [a.getAttribute("href"), a.getAttribute("aria-current")]),
-		).toEqual(SCHEMES.map((s) => [`/${s}`, null]));
+		).toEqual([
+			...SCHEMES.map((s) => [`/${s}`, null]),
+			["/ccris", null],
+			["/interest", null],
+		]);
 		expect(nav.closest("footer")).not.toBeNull();
 	});
 });

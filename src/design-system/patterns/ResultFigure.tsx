@@ -1,10 +1,24 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	type ReactNode,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { QUIET_RM } from "../lib/MoneyText";
 import { formatRinggit, type Sen } from "../lib/money";
 import { isMotionReduced } from "../lib/motion";
 import { tv } from "../lib/tv";
 
-const figure = tv({
+/**
+ * The characters `text-amount-hero-fit`'s 14% of the card fits: about 0.585em each in Inter with
+ * tabular figures, so 12 ("-RM 2,113.37"). A longer amount, such as what's left after commitments
+ * far above take-home ("-RM 19,995,731.60", #219), sets `--amount-fit` to a share cut by its length
+ * (14% × 12 ÷ length), which both fit sizes use in place of 14%.
+ */
+const FITS_CHARACTERS = 12;
+const styles = tv({
 	slots: {
 		root: "@container flex flex-col gap-1 rounded-card bg-surface-accent p-(--padding-card)",
 		label: "text-small font-medium text-content-secondary",
@@ -71,13 +85,13 @@ export interface ResultFigureProps {
 	 * @default 600
 	 */
 	announceAfterMs?: number;
-	/** Adds to the card's styles. */
-	className?: string;
 	/**
-	 * A key for scripts and agents that read the page, such as "epf": the figure gets
-	 * `data-figure` with it and `data-sen` with the amount. Not shown, and not read out.
+	 * A stable name for the amount, for assistants and tests (#206): set on the amount as
+	 * `data-figure`, with the amount in whole sen as `data-sen`. Without it, neither is set.
 	 */
 	figure?: string;
+	/** Adds to the card's styles. */
+	className?: string;
 }
 
 /**
@@ -95,7 +109,8 @@ export interface ResultFigureProps {
  * **Default variant:** there's one. The amount is Inter with tabular figures,
  * 40px on phones and 48px from 840px, with a quiet "RM". It never wraps:
  * in a narrow card (a 320px phone, large text) it shrinks to fit, to no more
- * than 14% of the card's width.
+ * than 14% of the card's width. An amount longer than 12 characters gets a
+ * smaller share, by its length, so it fits too.
  *
  * **Good:**
  * ```tsx
@@ -122,10 +137,10 @@ export function ResultFigure({
 	headingLevel,
 	announceFirst = false,
 	announceAfterMs = 600,
+	figure,
 	className,
-	figure: figureKey,
 }: ResultFigureProps) {
-	const s = figure();
+	const s = styles();
 	const text = formatRinggit(amount);
 	const rmAt = text.indexOf("RM"); // after a minus sign, when there is one
 	const digits = useRef<HTMLSpanElement>(null);
@@ -151,14 +166,24 @@ export function ResultFigure({
 		<section
 			aria-labelledby={labelId}
 			data-slot="result-figure"
-			data-figure={figureKey}
-			data-sen={figureKey === undefined ? undefined : amount}
 			className={s.root({ class: className })}
 		>
 			<Label id={labelId} className={s.label()}>
 				{label}
 			</Label>
-			<p data-slot="result-amount" className={s.amount()}>
+			<p
+				data-slot="result-amount"
+				data-figure={figure}
+				data-sen={figure === undefined ? undefined : amount}
+				className={s.amount()}
+				style={
+					text.length > FITS_CHARACTERS
+						? ({
+								"--amount-fit": `${(14 * FITS_CHARACTERS) / text.length}cqi`,
+							} as CSSProperties)
+						: undefined
+				}
+			>
 				<span ref={digits} aria-hidden="true">
 					{[...text].map((character, index) => {
 						const pos = text.length - 1 - index;

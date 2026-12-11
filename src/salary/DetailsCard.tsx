@@ -15,6 +15,7 @@ import { PREFILL_WORDS } from "#/prefill/words";
 import { useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { isRequiredError, STATUSES } from "./facts";
+import { ClearSavedDetails } from "./shared/ClearSavedDetails";
 import type { ErrorTiming } from "./timing";
 import type { StatusInput } from "./useSalary";
 import { SALARY_WORDS } from "./words";
@@ -271,9 +272,7 @@ export function DetailsCard({
 						{privacy.blocked ? PRIVACY.blocked : PRIVACY.saved}
 					</p>
 					{privacy.canClear ? (
-						<Button variant="tertiary" onPress={privacy.onClear}>
-							{DEVICE.clear}
-						</Button>
+						<ClearSavedDetails onClear={privacy.onClear} />
 					) : null}
 				</div>
 			</Card>

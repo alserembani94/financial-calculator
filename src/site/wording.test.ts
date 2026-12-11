@@ -12,19 +12,26 @@ import {
 } from "./wording";
 import * as ms from "./wording.ms";
 
-describe("the footer's line", () => {
+describe("the footer's Guides lines (#224)", () => {
 	it("lists the schemes as one English sentence, with each value in its place", () => {
-		expect(FOOTER.line(["EPF", "SOCSO", "EIS", "PCB"]).join("")).toBe(
-			"How deductions work: EPF, SOCSO, EIS and PCB.",
+		expect(FOOTER.deductions(["EPF", "SOCSO", "EIS", "PCB"]).join("")).toBe(
+			"Deductions: EPF, SOCSO, EIS and PCB.",
 		);
+		expect(FOOTER.loans(["What is CCRIS?"]).join("")).toBe(
+			"Loans and credit: What is CCRIS?",
+		);
+		// The guides' names are titles, one a question: a middle dot keeps them apart (#225).
+		expect(
+			FOOTER.loans(["What is CCRIS?", "How loan interest works"]).join(""),
+		).toBe("Loans and credit: What is CCRIS? · How loan interest works");
 	});
 
 	it("keeps each value whole, as its own part, so it can be a link", () => {
 		const a = createElement("a", { href: "/epf" }, "a");
 		const b = createElement("a", { href: "/socso" }, "b");
 		const c = createElement("a", { href: "/eis" }, "c");
-		expect(FOOTER.line([a, b, c])).toEqual([
-			"How deductions work: ",
+		expect(FOOTER.deductions([a, b, c])).toEqual([
+			"Deductions: ",
 			a,
 			", ",
 			b,
@@ -32,24 +39,34 @@ describe("the footer's line", () => {
 			c,
 			".",
 		]);
+		expect(FOOTER.loans([a, b])).toEqual(["Loans and credit: ", a, " · ", b]);
 	});
 
 	it("joins two with 'and' and one with nothing", () => {
-		expect(FOOTER.line(["EPF", "PCB"]).join("")).toBe(
-			"How deductions work: EPF and PCB.",
+		expect(FOOTER.deductions(["EPF", "PCB"]).join("")).toBe(
+			"Deductions: EPF and PCB.",
 		);
-		expect(FOOTER.line(["EPF"]).join("")).toBe("How deductions work: EPF.");
+		expect(FOOTER.deductions(["EPF"]).join("")).toBe("Deductions: EPF.");
 	});
 });
 
-describe("the footer's line in Malay (#110)", () => {
+describe("the footer's Guides lines in Malay (#110, #224)", () => {
 	it("lists the schemes by their Malay acronyms as one Malay sentence", () => {
-		expect(ms.FOOTER.line(Object.values(ms.FOOTER.links)).join("")).toBe(
-			"Cara potongan dikira: KWSP, PERKESO, SIP dan PCB.",
+		expect(ms.FOOTER.nav).toBe("Panduan");
+		expect(ms.FOOTER.deductions(Object.values(ms.FOOTER.links)).join("")).toBe(
+			"Potongan: KWSP, PERKESO, SIP dan PCB.",
 		);
-		expect(ms.FOOTER.line(["KWSP", "PCB"]).join("")).toBe(
-			"Cara potongan dikira: KWSP dan PCB.",
+		expect(ms.FOOTER.deductions(["KWSP", "PCB"]).join("")).toBe(
+			"Potongan: KWSP dan PCB.",
 		);
+		expect(ms.FOOTER.loans(["Apa itu CCRIS?"]).join("")).toBe(
+			"Pinjaman dan kredit: Apa itu CCRIS?",
+		);
+		expect(
+			ms.FOOTER.loans(["Apa itu CCRIS?", "Cara faedah pinjaman dikira"]).join(
+				"",
+			),
+		).toBe("Pinjaman dan kredit: Apa itu CCRIS? · Cara faedah pinjaman dikira");
 	});
 });
 

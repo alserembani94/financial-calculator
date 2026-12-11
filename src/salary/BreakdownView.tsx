@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
 	type Breakdown,
 	type MaritalStatus,
@@ -48,6 +48,11 @@ export interface BreakdownViewProps {
 	calendarYear: number;
 	/** The age the breakdown is for. Your map projects only before 60, so its card shows only then. */
 	age: number;
+	/**
+	 * Commitments' card (#228), near "What this adds up to by 60", just before it, as the header puts
+	 * Commitments before Your map; null for none.
+	 */
+	commitments?: ReactNode;
 }
 
 /** Everything under the Details: the take-home, the notes, each deduction and the working (§4.2). */
@@ -62,6 +67,7 @@ export function BreakdownView({
 	drawIn,
 	calendarYear,
 	age,
+	commitments = null,
 }: BreakdownViewProps) {
 	const { CONTROLS } = useWords(SITE_WORDS);
 	const {
@@ -411,6 +417,7 @@ export function BreakdownView({
 					</ul>
 				</Card>
 
+				{commitments}
 				{/* The way to Your map (#88, W8 on #64): the last card before the sources. */}
 				{age < AGE_60 ? (
 					<Card>

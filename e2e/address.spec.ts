@@ -88,7 +88,18 @@ test("from the breakdown, See Your map goes to /map in the app, and Back to your
 
 // The Malay pages (#108): each English page's twin under /ms is the same screen, in a page whose
 // language is Malay. Every page's words are Malay: Salary (#110), the education pages and About (#111), Your map (#112).
-const SLUGS = ["salary", "epf", "socso", "eis", "pcb", "about", "map"];
+const SLUGS = [
+	"salary",
+	"epf",
+	"socso",
+	"eis",
+	"pcb",
+	"about",
+	"map",
+	// What is CCRIS? (#224) and How loan interest works (#225).
+	"ccris",
+	"interest",
+];
 /** The Malay h1 of each page whose Malay copy is written. */
 const MALAY_H1: Record<string, string> = {
 	salary: salaryLabels("/ms/salary").heading,

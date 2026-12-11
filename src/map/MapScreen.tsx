@@ -2,8 +2,10 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { type Details, isComplete, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
+import { CommitmentsOnMap } from "#/commitments/Elsewhere";
+import { shownTakeHome } from "#/commitments/take-home";
+import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
-	Button,
 	Card,
 	Disclosure,
 	InlineAlert,
@@ -40,10 +42,12 @@ import {
 	type ScenarioName,
 	type Side,
 } from "#/projection";
+import { ClearSavedDetails } from "#/salary/shared/ClearSavedDetails";
 import { SHARED_SALARY_WORDS } from "#/salary/shared/words";
 import { type Shown, shownDetails } from "#/salary/shown";
 import {
 	clear,
+	heldInTab,
 	isStale,
 	SAVINGS_NOW_MAX,
 	type SavingsNow,
@@ -187,10 +191,22 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	const { PAGE } = useWords(MAP_WORDS);
 	const href = usePageHref();
 	const [shown, setShown] = useState(shownDetails);
+	// Everything the link brought, for the band, and the commitments shown: the link's while they
+	// show, else what's saved (#229).
+	const { link, lines, setLines, replacingCommitments, reload } =
+		useShownCommitments();
 	const [restored, setRestored] = useState(() => mapDetails(shown));
 	const details = restored?.details ?? null;
 	const { saved, unsaved } = shown;
 	const blocked = saved.kind === "blocked";
+	// Whether the last save of the savings this visit was refused (storage full), so this tab's copy
+	// is what shows; null before one. Until then, it's as the record was read (CR218-2).
+	const [held, setHeld] = useState<boolean | null>(null);
+	const notKept = blocked || (held ?? saved.kind === "full");
+	const keepSaved: KeepSavings = (parts) => {
+		saveMapParts(parts);
+		setHeld(heldInTab());
+	};
 	// Saved Details exist, whole or not: a link's details would replace them.
 	const hasSaved = saved.kind !== "empty" && saved.saved !== null;
 	const [cleared, setCleared] = useState(false);
@@ -199,17 +215,25 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 		const next = shownDetails();
 		const details = mapDetails(next);
 		setShown(next);
+		reload();
 		setRestored(details && rulesYear ? { ...details, rulesYear } : details);
 	};
 	// Clear is offered while there's a saved record, or this tab's copy of one (storage full), and
 	// it's what's showing. Never with storage blocked: there's nothing saved to clear, as on Salary.
 	// Not while unsaved details show: they would stay on the page after "Cleared from this device".
-	const canClear = saved.kind === "saved" && unsaved === null && !cleared;
+	const canClear =
+		(saved.kind === "saved" || saved.kind === "full") &&
+		link === null &&
+		!cleared;
 
 	// Focus goes to "Cleared from this device" once it's on the page, as on Salary.
 	useEffect(() => {
 		if (cleared) document.getElementById(CLEARED_ID)?.focus();
 	}, [cleared]);
+	// DSR and NDI (#228): the lines shown against the take-home of the Details shown, as Commitments
+	// works them out: a link's, unsaved, while they show (#229). Read again with `shown`, after Save,
+	// Discard and Clear.
+	const takeHome = shownTakeHome(shown);
 	// The calendar year picks Basic Savings at 60 and names the year of turning 60.
 	const year = new Date().getFullYear();
 	return (
@@ -221,9 +245,11 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 				wordmark={<Wordmark href={href("/")} />}
 			/>
 			<UnsavedBand
-				unsaved={unsaved}
+				unsaved={link}
 				arrival={arrival}
 				replacing={hasSaved}
+				replacingCommitments={replacingCommitments}
+				linesElsewhere={!takeHome}
 				blocked={blocked}
 				showingSaved={restored !== null}
 				cleared={cleared}
@@ -267,25 +293,28 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						savedType={restored?.savingsType ?? "conventional"}
 						rulesYear={restored?.rulesYear}
 						year={year}
-						keep={unsaved ? keepInUnsaved : saveMapParts}
+						keep={unsaved ? keepInUnsaved : keepSaved}
 						keepAtOnce={unsaved !== null}
 					/>
 				)}
+				{takeHome ? (
+					<CommitmentsOnMap takeHome={takeHome} lines={lines} />
+				) : null}
 				<div className="flex flex-col items-start gap-1 border-t border-line-neutral pt-(--gap-stack)">
 					<p className="text-small text-content-secondary">
-						{blocked ? PRIVACY.blocked : PRIVACY.saved}
+						{notKept ? PRIVACY.blocked : PRIVACY.saved}
 					</p>
 					{canClear ? (
-						<Button
-							variant="tertiary"
-							onPress={() => {
+						<ClearSavedDetails
+							onClear={() => {
 								clear();
+								setLines([]);
+								setHeld(null);
+								setShown(shownDetails());
 								setRestored(null);
 								setCleared(true);
 							}}
-						>
-							{DEVICE.clear}
-						</Button>
+						/>
 					) : null}
 				</div>
 			</main>

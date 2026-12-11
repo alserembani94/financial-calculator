@@ -117,10 +117,12 @@ test.describe("dist/", () => {
 		expect(targets).toEqual([
 			"/salary",
 			"/map",
+			"/commitments",
 			"/ms/salary",
 			"/ms/salary",
 			"/ms/salary",
 			"/ms/map",
+			"/ms/commitments",
 		]);
 		// A path on this origin: never // or a scheme, which would send people elsewhere.
 		for (const target of targets) expect(target).toMatch(/^\/(?!\/)/);
@@ -465,6 +467,9 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			"/pcb",
 			"/about",
 			"/map",
+			"/commitments",
+			"/ccris",
+			"/interest",
 			"/articles",
 			"/articles/belanjawan-2027",
 			"/ms/articles",
@@ -566,11 +571,14 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		// Both addresses of every page, as a build with the Malay pages has them (#108).
 		const slugs = [
 			"salary",
+			"commitments",
 			"map",
 			"epf",
 			"socso",
 			"eis",
 			"pcb",
+			"ccris",
+			"interest",
 			"articles",
 			"about",
 		];
@@ -639,6 +647,12 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		for (const page of PAGES.filter((p) => p.path && !p.robots))
 			expect(llms).toContain(`](${ORIGIN}${page.path}): `);
 		expect(llms).toContain(`](${ORIGIN}/rules.json): `);
+		// Commitments' part of the prefilled links (#229), last, with both start addresses.
+		expect(llms).toMatch(/\n### Commitments\n[\s\S]*\n#### Examples\n[\s\S]*$/);
+		expect(llms).toContain(`- \`${ORIGIN}/go/commitments#…\`: `);
+		expect(llms).toContain(
+			`  \`${ORIGIN}/go/ms/commitments#loan=house:1819.40&pay=insurance:100\``,
+		);
 	});
 
 	test("/ answers 200 with the page at / and every security header, navigating or not (#109)", async () => {
@@ -887,13 +901,19 @@ test.describe("served by the Worker (wrangler dev)", () => {
 
 	// The prefilled links' addresses (#186): the browser keeps the link after the # through the
 	// redirect, and a query before it stays too.
-	test("/go/salary, /go/map, /go/ms/salary and /go/ms/map answer 302 to their page, never kept", async () => {
+	test("/go/salary, /go/map, /go/commitments and their /go/ms/ twins answer 302 to their page, never kept (#186, #229)", async () => {
 		for (const [path, to] of [
 			["/go/salary", "/salary"],
 			["/go/map", "/map"],
+			["/go/commitments", "/commitments"],
 			["/go/ms/salary", "/ms/salary"],
 			["/go/ms/map", "/ms/map"],
+			["/go/ms/commitments", "/ms/commitments"],
 			["/go/map?utm_source=chatgpt.com", "/map?utm_source=chatgpt.com"],
+			[
+				"/go/commitments?utm_source=chatgpt.com",
+				"/commitments?utm_source=chatgpt.com",
+			],
 		])
 			for (const headers of [navigate, {}]) {
 				const res = await get(path, headers);
@@ -908,6 +928,10 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		for (const path of [
 			"/go/MAP",
 			"/go/map/",
+			"/go/commitments/",
+			"/go/COMMITMENTS",
+			"/go/commitment",
+			"/go/ms/commitments/",
 			"/go/",
 			"/go/salary/x",
 			"/go/about",
@@ -952,6 +976,19 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			page.getByRole("region", { name: "Butiran ini daripada pautan" }),
 		).toBeVisible();
 		await expect(page).toHaveURL(`${base}/ms/map`);
+		// Commitments' start addresses (#229).
+		await page.goto(`${base}/go/commitments#loan=car:706.70&card=3000`);
+		await expect(
+			page.getByRole("region", { name: "These details came from a link" }),
+		).toBeVisible();
+		await expect(page).toHaveURL(`${base}/commitments`);
+		await expect(page.getByText("RM 706.70").first()).toBeVisible();
+		await page.goto(`${base}/go/ms/commitments#bnpl=120`);
+		await expect(
+			page.getByRole("region", { name: "Butiran ini daripada pautan" }),
+		).toBeVisible();
+		await expect(page).toHaveURL(`${base}/ms/commitments`);
+		await expect(page.getByText("RM 120.00").first()).toBeVisible();
 	});
 
 	test("/ms/<slug> answers 200 with its Malay shell, always checked, for every page", async () => {

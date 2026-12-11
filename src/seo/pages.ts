@@ -23,6 +23,15 @@ import {
 	type Source,
 } from "../breakdown/sources";
 import { LATEST_YEAR, type Year } from "../breakdown/years";
+// The guides' sources (#224), the same records the pages cite.
+import {
+	CCRIS_PARTICIPANTS,
+	CCRIS_REPORT,
+	type CommitmentsSource,
+	ECCRIS_FAQ,
+	HP_CONSUMER_GUIDE,
+	PERSONAL_FINANCING_PD,
+} from "../commitments/sources";
 import { type Lang, LOCALE, pageHref } from "../site/language";
 // The source titles and publishers the pages show, in each language (#110), for citations (#113).
 import { SITE_WORDS } from "../site/words";
@@ -404,6 +413,58 @@ function mapEntry(year: number, who: Who | null, graph: GraphLang): PageEntry {
 	};
 }
 
+const COMMITMENTS_PATH = "/commitments";
+
+/** The day Commitments' text last changed (#218): its `dateModified`. */
+const COMMITMENTS_UPDATED = "2026-12-10";
+
+/**
+ * Commitments' own words in each language (#218): the page's intro and drawer line
+ * (docs/research/commitments-copy.md, §1 and §2), as its description and card.
+ */
+const COMMITMENTS_TEXT: Record<
+	Lang,
+	Omit<CalculatorText, "description"> & { description: string }
+> = {
+	en: {
+		description:
+			"List your loans, cards and other monthly payments, with a total for each group. What you enter stays on your device.",
+		name: "Commitments",
+		line: "Loans and other monthly payments against your take-home.",
+		alt: "Petawang: Commitments. Loans and other monthly payments against your take-home.",
+		app: "Petawang commitments list",
+	},
+	ms: {
+		description:
+			"Senaraikan pinjaman, kad kredit dan bayaran bulanan lain anda, bersama jumlah bagi setiap kumpulan. Apa yang anda masukkan kekal pada peranti anda.",
+		name: "Komitmen",
+		line: "Pinjaman dan bayaran bulanan lain berbanding gaji bersih.",
+		alt: "Petawang: komitmen. Pinjaman dan bayaran bulanan lain berbanding gaji bersih.",
+		app: "Senarai komitmen Petawang",
+	},
+};
+
+/** Commitments' entry (#218). Indexed: the empty page explains itself, and nothing personal is sent. */
+function commitmentsEntry(who: Who | null, graph: GraphLang): PageEntry {
+	const { lang } = graph;
+	const text = COMMITMENTS_TEXT[lang];
+	return {
+		id: "commitments",
+		path: COMMITMENTS_PATH,
+		file: "commitments.html",
+		title: pageTitle("commitments", lang),
+		description: text.description,
+		og: {
+			title: ogTitle("commitments", lang),
+			name: text.name,
+			line: text.line,
+			alt: text.alt,
+		},
+		jsonLd: appJsonLd(COMMITMENTS_PATH, text.app, text.description, who, graph),
+		dateModified: COMMITMENTS_UPDATED,
+	};
+}
+
 /** The education pages (#38): one per statutory scheme, in the order the Salary screen lists them. */
 export const SCHEMES = ["epf", "socso", "eis", "pcb"] as const;
 export type SchemeId = (typeof SCHEMES)[number];
@@ -582,6 +643,185 @@ function educationEntry(
 	};
 }
 
+/**
+ * The Guides' "Loans and credit" pages (#224, spec #205 "Guides pages", brand.md): "What is
+ * CCRIS?" (#224) and "How loan interest works" (#225), in that order everywhere they're listed.
+ * Each is a page at `/<id>`, shaped like the education pages, with no calculator.
+ */
+export const LOAN_GUIDES = ["ccris", "interest"] as const;
+export type LoanGuideId = (typeof LOAN_GUIDES)[number];
+
+/** The day each guide's text or sources last changed: its `dateModified`. */
+const GUIDE_UPDATED: Record<LoanGuideId, string> = {
+	ccris: "2026-12-11",
+	interest: "2026-12-11",
+};
+/** The day each guide was first published. */
+const GUIDE_PUBLISHED: Record<LoanGuideId, string> = {
+	ccris: "2026-12-11",
+	interest: "2026-12-11",
+};
+
+/**
+ * Each guide's sources, in the order the page lists them: the one list behind both the page's
+ * source notes and its `Article`'s citations. A source with its own date shows it after its title.
+ * A source with a "check again by" date makes a build after that day warn (`guideWarnings`, #225).
+ */
+export const GUIDE_SOURCES: Record<
+	LoanGuideId,
+	readonly (CommitmentsSource & { dated?: string })[]
+> = {
+	ccris: [CCRIS_REPORT, ECCRIS_FAQ, CCRIS_PARTICIPANTS],
+	interest: [HP_CONSUMER_GUIDE, PERSONAL_FINANCING_PD],
+};
+
+/**
+ * What a build warns about in the guides' sources (#225, spec #205 "Time-sensitive dates"): each
+ * source whose "check again by" date is before `today` (YYYY-MM-DD, Malaysia's day), naming the
+ * guide and the source. A warning, never an error, as an article's passed date is (#144): the page
+ * stays true as written, and Atif checks it against the law as it stands.
+ */
+export function guideWarnings(today: string): string[] {
+	return Object.entries(GUIDE_SOURCES).flatMap(([guide, list]) =>
+		list
+			.filter(
+				(source) =>
+					source.checkAgainBy !== undefined && source.checkAgainBy < today,
+			)
+			.map(
+				(source) =>
+					`guides: /${guide}: the "check again by" date of its source "${source.title.en}", ${source.checkAgainBy}, has passed. Check the page against the law as it stands, then set a new date in src/commitments/sources.ts.`,
+			),
+	);
+}
+
+/**
+ * One guide's own words (copy §14 and §15): its h1 (the `Article`'s headline), description, and
+ * card. The card's line is the drawer's line for the page (copy §1). "How loan interest works"'s
+ * description is a shorter draft (#225): the copy's runs past the 155-character limit, and its
+ * dates would put a calendar "2026" and "2027" where only the rules' year and "not law" may be.
+ */
+const GUIDES: Record<
+	Lang,
+	Record<
+		LoanGuideId,
+		{
+			headline: string;
+			description: string;
+			line: string;
+			/** The card's name, when the headline is longer than a card's 24 characters (#225). */
+			card?: string;
+		}
+	>
+> = {
+	en: {
+		ccris: {
+			headline: "What is CCRIS?",
+			description:
+				"What Bank Negara Malaysia's credit record holds, who can see it, and how to check your own for free.",
+			line: "Bank Negara Malaysia's record of loans",
+		},
+		interest: {
+			headline: "How loan interest works",
+			description:
+				"On the balance or flat rate: how each charges interest, what changed for car and personal loans, and what paying off early saves.",
+			line: "On the balance or flat rate",
+		},
+	},
+	ms: {
+		ccris: {
+			headline: "Apa itu CCRIS?",
+			description:
+				"Apa yang terkandung dalam rekod kredit Bank Negara Malaysia, siapa yang boleh melihatnya, dan cara menyemak rekod sendiri secara percuma.",
+			line: "Rekod pinjaman Bank Negara Malaysia",
+		},
+		interest: {
+			headline: "Cara faedah pinjaman dikira",
+			// Draft (#225): the headline is 27 characters, past the card's 24.
+			card: "Cara faedah dikira",
+			description:
+				"Atas baki atau kadar rata: cara setiap satu mengenakan faedah, perubahan bagi pinjaman kereta dan peribadi, dan penjimatan jika pinjaman dijelaskan awal.",
+			line: "Atas baki atau kadar rata",
+		},
+	},
+};
+
+/** A guide's h1, which its `Article`'s headline repeats. */
+export function guideHeadline(guide: LoanGuideId, lang: Lang = "en"): string {
+	return GUIDES[lang][guide].headline;
+}
+
+/**
+ * A guide's graph, as an education page's (`articleJsonLd`): the site, and the page as an
+ * `Article` with its h1, its sources with the days they were checked, its licence and its dates.
+ * Each source is named as the page names it, in the page's language.
+ */
+export function guideJsonLd(
+	guide: LoanGuideId,
+	description: string,
+	who: Who | null = WHO,
+	graph: GraphLang = ENGLISH_ONLY,
+): JsonLd {
+	const { lang } = graph;
+	const url = absolute(pageHref(lang, `/${guide}`));
+	return {
+		"@context": "https://schema.org",
+		"@graph": [
+			...siteNodes(who, graph),
+			{
+				"@type": "Article",
+				"@id": `${url}#article`,
+				url,
+				headline: guideHeadline(guide, lang),
+				description,
+				inLanguage: LOCALE[lang],
+				datePublished: GUIDE_PUBLISHED[guide],
+				dateModified: GUIDE_UPDATED[guide],
+				publisher: PUBLISHER,
+				citation: GUIDE_SOURCES[guide].map((source) => ({
+					"@type": "WebPage",
+					name: source.title[lang],
+					url: source.href[lang],
+					publisher: {
+						"@type": "Organization",
+						// As the page's source notes name it, in both languages.
+						name: source.publisher,
+					},
+					lastReviewed: source.checkedOn,
+				})),
+				license: LICENSE,
+				isPartOf: { "@id": WEBSITE_ID },
+			},
+		],
+	};
+}
+
+function guideEntry(
+	guide: LoanGuideId,
+	who: Who | null,
+	graph: GraphLang,
+): PageEntry {
+	const { lang } = graph;
+	const text = GUIDES[lang][guide];
+	const title = ogTitle(guide, lang);
+	return {
+		id: guide,
+		path: `/${guide}`,
+		file: `${guide}.html`,
+		title: pageTitle(guide, lang),
+		description: text.description,
+		og: {
+			title,
+			name: text.card ?? text.headline,
+			line: text.line,
+			// A title that's a question ends its own sentence; any other takes a full stop.
+			alt: `Petawang: ${inSentence(title, lang)}${title.endsWith("?") ? "" : "."} ${text.line}.`,
+		},
+		jsonLd: guideJsonLd(guide, text.description, who, graph),
+		dateModified: GUIDE_UPDATED[guide],
+	};
+}
+
 /** The day /about's text last changed (#39): its `dateModified`. */
 const ABOUT_UPDATED = "2026-12-07";
 
@@ -691,8 +931,10 @@ function entriesIn(
 	const { lang } = graph;
 	return [
 		salaryEntry(year, who, graph),
+		commitmentsEntry(who, graph),
 		mapEntry(year, who, graph),
 		...SCHEMES.map((scheme) => educationEntry(scheme, year, who, graph)),
+		...LOAN_GUIDES.map((guide) => guideEntry(guide, who, graph)),
 		articlesEntry(lang),
 		aboutEntry(who, graph),
 		{

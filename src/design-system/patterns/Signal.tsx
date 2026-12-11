@@ -69,7 +69,7 @@ export interface SignalProps {
  * **Good:**
  * ```tsx
  * <Signal tone="concern">Below EPF's Basic Savings for age 30</Signal>
- * <Signal tone="clear">Below BNM's 60% high-leverage marker</Signal>
+ * <Signal tone="clear">Below BNM's 60% high-DSR line</Signal>
  * ```
  *
  * **Bad:**

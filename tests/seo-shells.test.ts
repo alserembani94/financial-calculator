@@ -402,12 +402,18 @@ describe("sitemap.xml", () => {
 				"  <url>",
 				`    <loc>${ORIGIN}/salary</loc>`,
 				"  </url>",
+				// Commitments (#218), dated the day its text last changed.
+				...dated("commitments"),
 				// Your map (#88), dated the day its data last changed (#68).
 				...dated("map"),
 				...dated("epf"),
 				...dated("socso"),
 				...dated("eis"),
 				...dated("pcb"),
+				// What is CCRIS? (#224) and How loan interest works (#225), dated the day their text
+				// last changed.
+				...dated("ccris"),
+				...dated("interest"),
 				// The list of articles (#166), with no lastmod yet (#168).
 				"  <url>",
 				`    <loc>${ORIGIN}/articles</loc>`,
@@ -631,11 +637,14 @@ describe("the route check", () => {
 		);
 		expect(PATHS).toEqual([
 			"/salary",
+			"/commitments",
 			"/map",
 			"/epf",
 			"/socso",
 			"/eis",
 			"/pcb",
+			"/ccris",
+			"/interest",
 			"/articles",
 			"/about",
 		]);
@@ -685,9 +694,20 @@ describe("the plugin", () => {
 		// One card per page with its own strings, plus the site default, named by their bytes.
 		const cards = readdirSync(join(out(), "og")).sort();
 		expect(cards).toEqual(
-			["about", "default", "eis", "epf", "map", "pcb", "salary", "socso"].map(
-				(id) =>
-					expect.stringMatching(new RegExp(`^${id}\\.[0-9a-f]{8}\\.png$`)),
+			[
+				"about",
+				"ccris",
+				"commitments",
+				"default",
+				"eis",
+				"epf",
+				"interest",
+				"map",
+				"pcb",
+				"salary",
+				"socso",
+			].map((id) =>
+				expect.stringMatching(new RegExp(`^${id}\\.[0-9a-f]{8}\\.png$`)),
 			),
 		);
 		for (const name of cards) {
@@ -889,10 +909,13 @@ describe("the plugin", () => {
 			await write(built, pages, out());
 			for (const slug of [
 				"salary",
+				"commitments",
 				"epf",
 				"socso",
 				"eis",
 				"pcb",
+				"ccris",
+				"interest",
 				"about",
 				"map",
 			]) {
@@ -1263,11 +1286,13 @@ describe("the launch switch (launch-switch.ts, #108)", () => {
 		expect(redirectSources(root("public/_redirects"))).toEqual([
 			"/go/salary",
 			"/go/map",
+			"/go/commitments",
 			"/",
 			"/ms",
 			"/ms/",
 			"/go/ms/salary",
 			"/go/ms/map",
+			"/go/ms/commitments",
 		]);
 		expect(root("public/_redirects")).toMatch(/^\/ms \/ms\/salary 302$/m);
 		expect(root("public/_redirects")).toMatch(/^\/ms\/ \/ms\/salary 302$/m);
@@ -1485,15 +1510,18 @@ describe("the page at / (#109, #82 R2)", () => {
 		expect(redirectSources(hostRedirects(text, false))).toEqual([
 			"/go/salary",
 			"/go/map",
+			"/go/commitments",
 			"/",
 		]);
 		expect(redirectSources(hostRedirects(text, true))).toEqual([
 			"/go/salary",
 			"/go/map",
+			"/go/commitments",
 			"/ms",
 			"/ms/",
 			"/go/ms/salary",
 			"/go/ms/map",
+			"/go/ms/commitments",
 		]);
 		expect(withoutEnglishOnlyRules(text)).toBe(
 			withoutBlock(text, ENGLISH_ONLY_BLOCK),

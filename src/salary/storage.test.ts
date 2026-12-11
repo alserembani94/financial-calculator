@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clear, isStale, load, salaryStorageKey, save, today } from "./storage";
+import {
+	clear,
+	heldInTab,
+	isStale,
+	load,
+	salaryStorageKey,
+	save,
+	today,
+} from "./storage";
 
 const put = (value: unknown) =>
 	localStorage.setItem(salaryStorageKey, JSON.stringify(value));
@@ -122,20 +130,26 @@ describe("what's kept on the device (§6)", () => {
 			removeItem: (key: string) => real.removeItem(key),
 		});
 		expect(save(record)).toBe(false);
-		expect(load()).toEqual({ kind: "saved", saved: record });
+		// This tab's copy shows, reported as full, not as saved (CR218-2).
+		expect(load()).toEqual({ kind: "full", saved: record });
+		expect(heldInTab()).toBe(true);
 		vi.unstubAllGlobals();
 		expect(save(record)).toBe(true);
+		expect(heldInTab()).toBe(false);
 		// Another tab saves something else: it's what's read, not a copy held in memory.
 		put({ ...record, age: 31 });
 		expect(load()).toMatchObject({ kind: "saved", saved: { age: 31 } });
 	});
 
-	it("clears only its own key: appearance and motion stay", () => {
+	it("clears the personal records, Salary's and Commitments': appearance and motion stay", () => {
 		localStorage.setItem("petawang-theme", "dark");
 		localStorage.setItem("petawang-motion", "reduced");
+		localStorage.setItem("petawang-commitments", '{"lines":[]}');
 		put({ salary: 500000 });
 		clear();
 		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
+		// Spec #205: Clear saved details clears the commitments list too (PM218-1).
+		expect(localStorage.getItem("petawang-commitments")).toBeNull();
 		expect(localStorage.getItem("petawang-theme")).toBe("dark");
 		expect(localStorage.getItem("petawang-motion")).toBe("reduced");
 	});
