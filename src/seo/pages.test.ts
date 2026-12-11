@@ -499,7 +499,7 @@ describe("the How loan interest works entry (#225)", () => {
 			name,
 			url,
 			publisher: { "@type": "Organization", name: "BNM" },
-			lastReviewed: "2026-12-10",
+			lastReviewed: "2026-12-11",
 		});
 		const pd = "https://www.bnm.gov.my/media/k5xe1vh3/pd-pf-sep25.pdf";
 		expect(article(interest).citation).toEqual([

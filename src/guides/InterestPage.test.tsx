@@ -300,8 +300,8 @@ describe("the How loan interest works page (#225)", () => {
 				.getAllByRole("paragraph")
 				.map((p) => norm(p.textContent ?? "")),
 		).toEqual([
-			"Source: BNM, Consumer Guide on the Hire-Purchase (Amendment) Act 2026 (opens in a new tab). Checked 10 December 2026.",
-			"Source: BNM, Personal Financing policy document, 30 September 2025 (opens in a new tab). Checked 10 December 2026.",
+			"Source: BNM, Consumer Guide on the Hire-Purchase (Amendment) Act 2026 (opens in a new tab). Checked 11 December 2026.",
+			"Source: BNM, Personal Financing policy document, 30 September 2025 (opens in a new tab). Checked 11 December 2026.",
 		]);
 		expect(
 			within(sources)

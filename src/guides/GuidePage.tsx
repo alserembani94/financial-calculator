@@ -16,7 +16,8 @@ export const sentence = "text-body";
 /**
  * A source, titled and linked in the page's language, opening in a new tab, with the day it was
  * checked. A source with its own date (BNM's participants list, a policy document's issue date)
- * gives it after its title.
+ * gives it after its title. A source with no Malay version (its English address given twice) says
+ * so on the Malay page.
  */
 function Source({
 	source,
@@ -24,10 +25,13 @@ function Source({
 	source: CommitmentsSource & { dated?: string };
 }) {
 	const { CONTROLS } = useWords(SITE_WORDS);
+	const { GUIDE_TEXT } = useWords(GUIDE_WORDS);
 	const lang = useLang();
-	const title = source.dated
+	const dated = source.dated
 		? `${source.title[lang]}, ${formatDate(source.dated, lang)}`
 		: source.title[lang];
+	const title =
+		source.href.ms === source.href.en ? GUIDE_TEXT.englishOnly(dated) : dated;
 	return (
 		<SourceNote
 			publisher={source.publisher}

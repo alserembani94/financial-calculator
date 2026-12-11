@@ -109,8 +109,8 @@ describe("Cara faedah pinjaman dikira (#225)", () => {
 				.getAllByRole("paragraph")
 				.map((p) => norm(p.textContent ?? "")),
 		).toEqual([
-			"Sumber: BNM, Panduan Pengguna tentang Akta Sewa Beli (Pindaan) 2026 (dibuka dalam tab baharu). Disemak 10 Disember 2026.",
-			"Sumber: BNM, dokumen dasar Pembiayaan Peribadi, 30 September 2025 (dibuka dalam tab baharu). Disemak 10 Disember 2026.",
+			"Sumber: BNM, Panduan Pengguna tentang Akta Sewa Beli (Pindaan) 2026 (dibuka dalam tab baharu). Disemak 11 Disember 2026.",
+			"Sumber: BNM, dokumen dasar Pembiayaan Peribadi, 30 September 2025 (dalam bahasa Inggeris) (dibuka dalam tab baharu). Disemak 11 Disember 2026.",
 		]);
 		expect(
 			within(sources)

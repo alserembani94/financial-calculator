@@ -19,6 +19,11 @@ export const GUIDE_TEXT = {
 	 * it names the text only (docs/licence.md).
 	 */
 	licence: ["This text is shared under ", "CC BY 4.0", "."],
+	/**
+	 * A source with no Malay version, named in the page's language: the English page names it as
+	 * it is, and the Malay page says it is in English, as /ms/commitments does for PIDM (#225).
+	 */
+	englishOnly: (title: string): string => title,
 } as const;
 
 /** "What is CCRIS?" (copy §14). */

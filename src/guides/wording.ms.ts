@@ -12,6 +12,8 @@ import type * as en from "./wording";
 export const GUIDE_TEXT: Words<typeof en.GUIDE_TEXT> = {
 	// Draft (#224), as the education pages' line without "and the rules".
 	licence: ["Teks ini dikongsi di bawah ", "CC BY 4.0", "."],
+	// As the PIDM source on /ms/commitments (#225).
+	englishOnly: (title) => `${title} (dalam bahasa Inggeris)`,
 };
 
 export const CCRIS: Words<typeof en.CCRIS> = {

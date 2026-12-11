@@ -183,7 +183,7 @@ export const HP_CONSUMER_GUIDE = {
 		en: "Consumer Guide on the Hire-Purchase (Amendment) Act 2026",
 		ms: "Panduan Pengguna tentang Akta Sewa Beli (Pindaan) 2026",
 	},
-	checkedOn: "2026-12-10",
+	checkedOn: "2026-12-11",
 	href: {
 		en: "https://www.bnm.gov.my/media/pqxcntct/hp-consumer-guide_en_2026.pdf",
 		ms: "https://www.bnm.gov.my/media/pcamr0bu/hp-consumer-guide_bm_2026.pdf",
@@ -207,7 +207,7 @@ export const PERSONAL_FINANCING_PD = {
 	},
 	/** The day BNM issued it. */
 	dated: "2025-09-30",
-	checkedOn: "2026-12-10",
+	checkedOn: "2026-12-11",
 	href: {
 		en: "https://www.bnm.gov.my/media/k5xe1vh3/pd-pf-sep25.pdf",
 		ms: "https://www.bnm.gov.my/media/k5xe1vh3/pd-pf-sep25.pdf",
