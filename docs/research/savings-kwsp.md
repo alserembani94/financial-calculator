@@ -11,8 +11,12 @@ This file does not repeat what is already in the repo. Read these first:
 
 > **Access caveat.** `kwsp.gov.my` and `hasil.gov.my` could not be fetched from this session. Every KWSP fact below comes from search-engine extracts of KWSP's own pages, from press, or from earlier repo research. No KWSP page was read first-hand today.
 
+> **Round 2, checked 2026-12-12.** `kwsp.gov.my` still returns 403 and was not tried again. Malay Mail, Bernama and RinggitPlus could not be opened from this session either, so round 2 relied on search extracts of news, MOF and government portal pages. Items 1 to 20 of the owner's hand-check list are answered one by one in [`savings-round2-kwsp.md`](savings-round2-kwsp.md). Facts upgraded or corrected below say "checked 2026-12-12".
+
 **Confidence labels**
+- **P**: primary page read first-hand.
 - **PS**: primary page, seen only through a search snippet of a `kwsp.gov.my` URL.
+- **G**: another government body's page (MOF Manfaat portal, MyGOV portal, MOF press citation, RTM), seen through search extracts. Stronger than press, weaker than KWSP's own page.
 - **R**: already in the repo's earlier research (which read some KWSP pages through Wayback).
 - **S**: secondary (press, banks, blogs).
 - **NC**: not confirmed.
@@ -23,11 +27,11 @@ This file does not repeat what is already in the repo. Read these first:
 |---|---|---|
 | Accounts before 55 | Akaun Persaraan 75%, Akaun Sejahtera 15%, Akaun Fleksibel 10% of each contribution, since 11 May 2024 | R, PS |
 | Accounts from 55 | Persaraan, Sejahtera and Fleksibel merge into Akaun 55. New contributions go 100% to Akaun Emas | R, PS |
-| Fleksibel withdrawal | Any time, any purpose, minimum RM50.00, no maximum, under 55 | PS, S |
+| Fleksibel withdrawal | Any time, any purpose, minimum RM50.00, no maximum, under 55 | PS, S, G (minimum confirmed by MOF written reply, Jul 2026; checked 2026-12-12) |
 | Same dividend rate on every account? | Yes. Same rate and same method (daily balance) on all accounts | PS |
-| Rule changes in 2025-2026 | Haji withdrawal cap RM3,000.00 to RM10,000.00 (Jan 2026); i-Suri age 55 to 60; i-Simpan and i-Topup renamed; i-Saraan Plus; Shariah switch now monthly (from 1 Apr 2025); Basic Savings and RIA tiers from 1 Jan 2026 | PS, S |
+| Rule changes in 2025-2026 | Haji withdrawal cap RM3,000.00 to RM10,000.00 (Jan 2026); i-Suri age 55 to 60; i-Simpan and i-Topup renamed; i-Saraan Plus; Shariah switch now monthly (from 1 Apr 2025); Basic Savings and RIA tiers from 1 Jan 2026; Fleksibel and Sejahtera can move money to Persaraan (one-off or recurring) | PS, S (2026 package confirmed by Bernama 31 Dec 2025 and The Star 1 Jan 2026; checked 2026-12-12) |
 | Emergency withdrawal open now? | No. None active or announced for 2026-2027 found. The Prime Minister has said special withdrawals will no longer be allowed (date of statement NC) | S |
-| Voluntary cap | RM100,000.00 a year, shared across i-Simpan, i-Saraan, i-Saraan Plus, i-Suri, Akaun Persaraan Top-Up | PS, R |
+| Voluntary cap | RM100,000.00 a year, shared across i-Simpan, i-Saraan, i-Saraan Plus, i-Suri, Akaun Persaraan Top-Up. Whether i-Topup counts: still NC | PS, R, G (cap itself confirmed by MOF, from 1 Jun 2023; checked 2026-12-12) |
 
 ## 2. Account structure
 
@@ -37,18 +41,18 @@ This file does not repeat what is already in the repo. Read these first:
 |---|---|---|---|---|
 | Akaun Persaraan (was Akaun 1) | Under 55 | 75% | Not before 55, except full withdrawals: incapacity, death, leaving the country, pensionable employee. Up to 30% of the amount above Basic Savings can move to approved unit trusts (i-Invest, §5.1) | PS, R |
 | Akaun Sejahtera (was Akaun 2) | Under 55 | 15% | Housing (buy, build, reduce or redeem loan, monthly instalment), education, health (critical illness, also for family), i-Lindung insurance/takaful premiums, Haji, age 50 (once, at 50 to 54) | PS |
-| Akaun Fleksibel (new, "Akaun 3") | Under 55 | 10% | Anything, any time. Minimum RM50.00. Once approved it can't be cancelled | PS, S |
+| Akaun Fleksibel (new, "Akaun 3") | Under 55 | 10% | Anything, any time. Minimum RM50.00, no maximum. Once approved it can't be cancelled | PS, S, G (checked 2026-12-12: minimum RM50.00 in MOF's July 2026 written reply via Berita Harian; "no maximum" from a KWSP officer quoted by Utusan, May 2024, who called a RM250.00-a-day limit untrue) |
 | Akaun 55 | 55 and over | Receives the three balances at 55 | Any time from 55: full, partial (no minimum stated) or monthly (i-Emas) | PS |
 | Akaun Emas | 55 and over | 100% of contributions from 55 | From 60: full, partial or monthly (minimum RM100.00 a month for at least 12 months) | PS |
 
 Notes:
 - Full withdrawals that empty every account: incapacity (Pengeluaran Hilang Upaya), death (Pengeluaran Kematian), leaving the country (Pengeluaran Meninggalkan Negara) and pensionable employee (Pengeluaran Pekerja Berpencen). KWSP's BM terms page lists these as "Kesemua Akaun". **PS**
 - Monthly housing instalment withdrawals must end before 55, so the last application age is 54 years 6 months. Buying a house needs at least RM500.00 in Akaun Sejahtera. **PS**
-- Age 50 withdrawal: once only, ages 50 to 54, from Akaun Sejahtera. **PS**
-- Haji: from 2026, the lower of RM10,000.00 or the Akaun Sejahtera balance, for members who have a Tabung Haji offer. The Tabung Haji balance check was dropped. **S** (Berita Harian and SAYS quoting KWSP's December 2025 release).
+- Age 50 withdrawal: once only, ages 50 to 54, part or all of Akaun Sejahtera. **PS, G** (MyGOV portal "Persaraan pencarum KWSP": "Permohonan boleh dibuat sekali sahaja. Berumur antara 50-54 tahun", https://www.malaysia.gov.my/my/categories/persaraan/persaraan-pencarum-kwsp, checked 2026-12-12)
+- Haji: from 1 January 2026, the lower of RM10,000.00 (was RM3,000.00) or the Akaun Sejahtera balance, for members selected by Tabung Haji. The Tabung Haji balance statement is no longer needed. Budget 2026 measure (10 Oct 2025). **S, G**, upgraded checked 2026-12-12: Berita Harian (Dec 2025), Sinar Harian (https://www.sinarharian.com.my/article/762401/suara-sinar/analisis-sinar/kwsp-naikkan-had-pengeluaran-haji-permudah-persiapan-jemaah), RTM (https://berita.rtm.gov.my/?p=187390), Bernama 31 Dec 2025 (https://www.bernama.com/en/general/news.php?id=2507725).
 - Budget 2027 (proposal, not law): under-55s may pay MediAsas premiums from Akaun Sejahtera. Already recorded in `epf.md` §4. **R**
 - A KWSP page for non-Malaysian employees says age 50/55/60 withdrawals open to them "from 31 October 2026". **PS**, not checked further.
-- A minimum of RM1,000.00 must remain in Akaun 55 or Akaun Emas for some withdrawals. One snippet ties this to i-Invest, another to withdrawals in general. **NC**
+- A minimum of RM1,000.00 must remain in Akaun 55 or Akaun Emas when a member aged 55 or over invests through i-Invest. Round 2 found this rule only in i-Invest material (Eastspring https://www.eastspring.com/my/funds/i-invest , Kenanga https://kenangainvestors.com.my/epf-members-investment-scheme-investment-eligibility). No source ties it to ordinary age 55 or 60 withdrawals; those only mention the i-Emas minimum of RM100.00 a month. Treat it as an i-Invest rule. **S**, partly resolved, checked 2026-12-12. Whether it also applies to other withdrawals: **NC**.
 - Withdrawals of savings above RM1 million: threshold RM1.1 million in 2026, RM1.2 million in 2027, RM1.3 million in 2028. Already in `epf.md` §4. **R**
 
 ### 2.2 The one-time opening transfer to Akaun Fleksibel (closed)
@@ -67,8 +71,10 @@ Why it matters for a calculator: a member's Fleksibel balance today can include 
 
 ### 2.3 Moving money between accounts
 
-- From Fleksibel to Persaraan or Sejahtera: allowed, one direction only (Fleksibel out). KWSP has a 2025 FAQ on sub-account transfers (`faqs_pindahan_sub-akaun_external_en-1`, dated 30 Apr 2025). Whether it is a one-off or recurring feature: **NC**.
+- From Fleksibel to Persaraan or Sejahtera, and from Sejahtera to Persaraan: allowed. Nothing can move out of Persaraan. A moved amount can't be moved back. Done in the i-Akaun app, the i-Akaun web portal or a kiosk (SST). Dividend is not affected. **PS, S**, checked 2026-12-12.
+- **Both kinds exist** (Corrected 2026-12-12, was NC): a **one-off transfer** of any part of the current balance, and a **recurring transfer** of a chosen percentage of new contributions. Source: KWSP "Pindah Simpanan Antara Akaun KWSP Anda" page, search extract (https://www.kwsp.gov.my/en/member/account-centre/transfer-savings, **PS**); KWSP's official X account, 26 Jan 2026: "Kini anda boleh memindahkan sebahagian simpanan Akaun Fleksibel ke Akaun Persaraan atau Akaun Sejahtera" (https://x.com/KWSPMalaysia/status/2015664620539928972, **PS**); DuitMap guide gives a start date of 19 April 2025 (https://duitmap.my/artikel/panduan-gaji/kwsp-3-akaun, **S**). Start date: 2025 FAQ (30 Apr 2025) and DuitMap suggest April 2025; KWSP's X post suggests January 2026 promotion. Exact launch date **NC**, but it is live in 2026.
 - Nothing can move into Fleksibel from the other accounts any more. **PS**
+- For a calculator: a member's Persaraan and Sejahtera balances can grow above their 75% and 15% shares through these transfers. Another reason to ask for each balance, not derive it.
 
 ### 2.4 How much is in Fleksibel nationally (context only)
 
@@ -80,12 +86,20 @@ All are in `epf.md` §7 with more detail; this table is the "what you own" view.
 
 | Scheme (KWSP name) | For whom | Govt incentive | Cap | Goes into | Conf. |
 |---|---|---|---|---|---|
-| i-Simpan (was Self Contribution / Caruman Pilihan Sendiri, renamed 5 Dec 2025, effective 1 Jan 2026) | Citizens and PRs under 75 | None | Minimum RM1.00; shared RM100,000.00 a year | Under 55: 75/15/10 split (S, from KWSP's 2024 statement on Self Contribution). From 55: Akaun Emas (PS) | PS |
-| i-Topup (was Voluntary Excess) | Employees and/or employers, citizens and non-citizens under 75 | None | Rounded up to the next ringgit. Whether it shares the RM100,000.00 cap: KWSP conflicts (R) | Same split as mandatory contributions (inferred, NC) | PS, R |
-| i-Saraan | Self-employed and gig workers, citizens, under 60 | 20% of contributions | RM500.00 a year, RM5,000.00 lifetime or age 60 | NC | PS |
-| i-Saraan Plus (from 1 Jan 2026) | E-hailing and p-hailing drivers, via platform | 20% | RM600.00 a year, RM6,000.00 lifetime | NC | PS |
-| i-Suri | Women (housewives) registered in eKasih, citizens, up to 60 from 2026 | 50% | RM300.00 a year, RM3,000.00 lifetime | NC | PS, S |
-| Akaun Persaraan Top-Up (Simpanan Tambahan Akaun Persaraan, BM wording NC) | Paid by a member for a spouse, parent or child | None | Shared RM100,000.00 | Recipient's Akaun Persaraan. Recipient must be under 55 (S) | S |
+| i-Simpan (was Self Contribution / Caruman Pilihan Sendiri, effective 1 Jan 2026) | Citizens and PRs under 75 | None | Minimum RM1.00; shared RM100,000.00 a year | Under 55: 75/15/10 split (S, from KWSP's 2024 statement on Self Contribution). From 55: Akaun Emas (PS) | PS, S |
+| i-Topup (was Voluntary Excess, effective 1 Jan 2026) | Employees and/or employers, citizens and non-citizens under 75 | None | Rounded up to the next ringgit. Whether it shares the RM100,000.00 cap: KWSP conflicts (R); still NC after round 2 | Same split as mandatory contributions (inferred, NC) | PS, R, S |
+| i-Saraan | Self-employed and gig workers, citizens, under 60 | 20% of contributions (15% in 2024, 20% from 1 Jan 2025) | RM500.00 a year, RM5,000.00 lifetime (counted from 2024) or age 60 | Own payment: 75/15/10 under 55. Incentive: Akaun Persaraan under 55, Akaun Emas from 55, credited twice a year (S, 2024 explainer) | PS, S |
+| i-Saraan Plus (from 1 Jan 2026) | E-hailing and p-hailing drivers, citizens under 60, via platform | 20% | RM600.00 a year (reached at RM3,000.00 paid in), RM6,000.00 lifetime or age 60 | NC | PS, G |
+| i-Suri | Women (housewives) registered in eKasih by 30 Nov of the year before, citizens, up to 60 from 2026 | 50% | RM300.00 a year, RM3,000.00 lifetime | NC | PS, S |
+| Akaun Persaraan Top-Up (BM name NC; candidate "Caruman Penambahan Simpanan Akaun Persaraan") | Paid by anyone (member or not, registered with Borang KWSP 3B) for a spouse, parent or child | None | Shared RM100,000.00 | Recipient's Akaun Persaraan. Recipient must be under 55 (S). A different route, "Carum untuk ahli lain" in i-Akaun, is reported to split 75/15/10 (S, NC) | S |
+
+Round 2 sources for this table (checked 2026-12-12):
+- Renaming: Bernama, 31 Dec 2025, "EPF is also introducing i-Simpan for self-contribution and i-Topup for voluntary excess" (https://www.bernama.com/en/general/news.php?id=2507725); The Star, 1 Jan 2026 (https://www.thestar.com.my/news/nation/2026/01/01/new-epf-policy-changes-will-take-effect-from-today). **Corrected 2026-12-12**: the announcement found in press is dated 31 December 2025. The "5 Dec 2025" date came only from a KWSP URL snippet in round 1 and no press report of that date was found. Effective date 1 Jan 2026 is confirmed.
+- i-Saraan 20%: The Star, 14 Mar 2025 (https://www.thestar.com.my/news/nation/2025/03/14/epfs-i-saraan-sees-significant-growth); Malay Mail, 13 Mar 2025 (https://www.malaymail.com/news/malaysia/2025/03/13/amir-hamzah-i-saraan-contributions-surge-to-rm26b-in-2024-government-incentives-jump-to-rm1148m/169456). Both quote MOF: raised from 15% to 20%, effective 1 Jan 2025, under 60. Caps RM500.00 and RM5,000.00 repeated by Bernama 31 Dec 2025.
+- i-Saraan Plus: MOF Manfaat portal (https://manfaat.mof.gov.my/bantuan/KWSP-003): "insentif Kerajaan sebanyak 20% daripada caruman sukarela, sehingga RM600 setahun", lifetime RM6,000.00 or age 60. Bernama 31 Dec 2025 and RTM (https://berita.rtm.gov.my/nasional/senarai-berita-nasional/senarai-artikel/kenaikan-gaji-minimum-tingkatkan-simpanan-kwsp/) give the same caps. **G, S**.
+- i-Suri: Berita Harian, Dec 2025 (https://www.bharian.com.my/amp/berita/nasional/2025/12/1491277/bhplus): "50 peratus ... had RM300 setahun dan RM3,000 seumur hidup"; Bernama and The Edge, 31 Dec 2025: age 55 to 60. Conflict: MyGOV's i-Suri page (https://www.malaysia.gov.my/en/personas/women/bantuan-dan-kemudahan-khas-wanita/epf-i-suri), updated 13 Mar 2026, still says "under 55". Treat 60 as current (two news sources quoting KWSP), MyGOV as stale.
+- Shared cap: MOF press citation (https://mof.gov.my/portal/ms/berita/akhbar/872-000-ahli-kwsp-buat-caruman-sukarela-setakat-ogos-2024-lim): RM100,000.00 a year from 1 Jun 2023; The Star, 7 Jul 2026 (https://www.thestar.com.my/news/nation/2026/07/07/better-prepared-for-retirement). Scheme list from StashAway (S). i-Topup inclusion: no source either way.
+- Top-Up BM name and Borang 3B: search extract only, source page not identified. **NC**.
 
 Other points:
 - **Only one of i-Saraan and i-Saraan Plus pays in a year**; lifetime room counts incentives since 2024. **R**
@@ -97,8 +111,8 @@ Other points:
 ### 3.1 Conventional or Syariah savings
 
 - Two types: Simpanan Konvensional and Simpanan Shariah. The choice covers the whole account, not single sub-accounts (inferred from KWSP wording, NC).
-- Switching to Syariah is **one-way**: no return to Konvensional after the effective date. It can be cancelled before that date (online only once). **PS**
-- Since 1 April 2025 the switch takes effect on the first day of the next month (before: 1 January). **PS**
+- Switching to Syariah is **one-way**: no return to Konvensional after the effective date. It can be cancelled before that date (online only once). **PS, S** (one-way rule also reported since 2016, with KWSP's reason that Shariah-compliant money can't become conventional again: The Sun 2016, The Edge "Simpanan Shariah: switch or not switch"; checked 2026-12-12)
+- Since 1 April 2025 the switch takes effect on the first day of the next month (before: 1 January of the next year). A 7-day grace period applies: an opt-in on 15 April 2025 took effect 1 May 2025; one on 25 April 2025 took effect 1 June 2025. **PS, S**, checked 2026-12-12: The Star, 10 Jan 2025 (https://www.thestar.com.my/news/nation/2025/01/10/greater-flexibility-for-simpanan-shariah-holders-from-april-1-says-epf); Bernama (https://www.bernama.com/lite/news.php?id=2381033).
 - Konvensional has a legal minimum dividend of 2.50% a year (EPF Act 1991 s.27). Syariah has no minimum. **PS**
 - Budget 2027 (proposal): Syariah members may pay zakat straight from dividends. **R**
 
@@ -111,19 +125,19 @@ Other points:
 | When credited | Once a year, after declaration (Feb to early Mar), dated to the year just ended. 2025: 6.15% / 6.15%, declared 28 Feb 2026, credited by 1 Mar 2026 | PS, R |
 | Konvensional vs Syariah | Declared separately. Equal in 2024 and 2025, Syariah lower in 2017 to 2023 | R |
 
-One KWSP overview page says dividends are on "savings as at 1 January". That conflicts with the daily-balance method on the dividend page. Treat the daily-balance method as the rule (**PS**, conflict noted).
+One KWSP overview page says dividends are on "savings as at 1 January". That conflicts with the daily-balance method on the dividend page. Treat the daily-balance method as the rule (**PS**, conflict noted). Round 2 (checked 2026-12-12) found no news or KWSP extract repeating the "1 January" wording; secondary explainers describe a daily balance from 1 January to 31 December. Whether the overview page still says it: **NC**, owner to check.
 
 ## 5. Other KWSP products and features
 
 ### 5.1 i-Invest (Members Investment Scheme, Skim Pelaburan Ahli)
 
-- Under 55: up to **30% of (Akaun Persaraan minus Basic Savings for your age)**, minimum RM1,000.00, into EPF-approved unit trust funds from appointed fund managers. Based on the 2026 Basic Savings table (RM270,000.00 at 60). **PS**
-- 55 and over: can use Akaun 55 or Akaun Emas, keeping at least RM1,000.00 in the account. **PS**
+- Under 55: up to **30% of (Akaun Persaraan minus Basic Savings for your age)**, minimum RM1,000.00, into EPF-approved unit trust funds from appointed fund managers. Below Basic Savings, no investment allowed. Based on the 2026 Basic Savings table (RM270,000.00 at 60). **PS, S**, checked 2026-12-12: KWSP's own investment calculator states "(balance in Akaun Persaraan minus Basic Savings) x 30%", minimum RM1,000.00 (https://secure.kwsp.gov.my/member/calculator/withdrawal/investment?lang=en, search extract); Hong Leong Asset Management FAQ (https://hlam.com.my/faq/); Berita Harian Jan 2026 says scheme eligibility is aligned with Basic Savings from 2026.
+- 55 and over: can use Akaun 55 or Akaun Emas, keeping at least RM1,000.00 in the account. **PS, S** (Eastspring, Kenanga; checked 2026-12-12)
 - Sales charge capped at 3% (agent) or 0.5% (online via i-Invest). **S**
 - Not for PRS (Private Retirement Schemes). PPA's PRS FAQ: "Members are not permitted by law to withdraw from EPF to contribute to the PRS." **P** (ppa.my, read 2026-12-12)
 - Status: active in 2026. Current approved fund list and number of funds: **NC** (189 funds in April 2024, NST).
 - Money stays retirement money: redemptions go back to the EPF account. Confirmed for ASNB funds: for units bought through the scheme, "redemption proceeds will be returned to EPF, not to the unitholder" (asnb.com.my/redemption, read 2026-12-12, **P**). ASNB fixed-price funds open to the scheme: ASB 2, ASB 3 Didik, ASM 2 Wawasan, ASM 3 (not ASB or ASM). Other fund managers: **NC**.
-- For "what you own": the units are held by the fund manager and **may not show in the i-Akaun balance** (**NC**). A person could count them twice or miss them.
+- For "what you own": the units are held by the fund manager and **may not show in the i-Akaun balance** (**NC**). A person could count them twice or miss them. Round 2 (checked 2026-12-12): NST and Borneo Post (Oct 2021) report that the i-Invest platform inside the i-Akaun portal gives a consolidated view of the member's unit trust holdings, with cost and performance (https://www.nst.com.my/amp/business/home/2021/10/739526/epf-members-can-now-purchase-eight-unit-trust-funds-i-invest). So the holdings are visible in the i-Invest section. Whether they are added to the savings balance on the home screen: still **NC**.
 
 ### 5.2 i-Lindung (Member Protection Plan)
 
@@ -154,7 +168,7 @@ Already in `epf-account-rules-for-projection.md` §1 and §5. BM names:
 |---|---|---|---|
 | Basic Savings | Simpanan Asas | RM270,000.00 in 2026, rising RM30,000.00 a year to RM390,000.00 in 2030 | R |
 | Adequate Savings | Simpanan Mencukupi | RM650,000.00 | R, S |
-| Enhanced Savings | Simpanan Dipertingkatkan (some outlets write "Dipertingkat") | RM1,300,000.00 | S, spelling NC |
+| Enhanced Savings | Simpanan Dipertingkatkan (some outlets write "Dipertingkat") | RM1,300,000.00 | S, spelling NC. Round 2 (checked 2026-12-12): both spellings still appear in press. Utusan, Jan 2026, quotes "Simpanan Dipertingkatkan (RM1.3 juta)" (https://www.utusan.com.my/nasional/2026/01/rangka-kerja-ria-isyarat-amaran-kepada-system/); Berita Harian Jan 2026 and RTM use "Dipertingkat". No KWSP page seen. |
 | Retirement Income Adequacy framework | Rangka Kerja Kecukupan Pendapatan Persaraan (RIA) | | S |
 
 These are from KWSP, a named public body, with a date, so they can be benchmarks.
@@ -189,7 +203,7 @@ Full rules in `pcb.md` and `data/tax-ya2026.json` (`epf` and `lifeInsurance` row
 
 | Value | Where | Notes |
 |---|---|---|
-| Balance per account (Persaraan, Sejahtera, Fleksibel; or Akaun 55, Emas) | i-Akaun home and statement | Each account shown on its own line: likely, not confirmed from KWSP (see `epf-account-rules-for-projection.md` short answer 4) |
+| Balance per account (Persaraan, Sejahtera, Fleksibel; or Akaun 55, Emas) | i-Akaun home and statement | Each account shown on its own line: likely. Round 2 (checked 2026-12-12): SAYS's i-Akaun guide says the full view with all three account balances is in i-Akaun, and statements from May 2024 show the accounts (https://says.com/my/lifestyle/epf-i-akaun-online, S). No KWSP user guide or screenshot found. Owner to confirm (see `epf-account-rules-for-projection.md` short answer 4) |
 | Total savings | i-Akaun | Sum of the above |
 | Savings type (Konvensional or Shariah) | i-Akaun profile/statement | NC where exactly |
 | Contributions by month (employer and employee shares) | Statement | Mandatory and voluntary may be listed separately, NC |
@@ -231,7 +245,7 @@ Ask for per-account balances, not a total. The Fleksibel share can't be derived 
 | Akaun Fleksibel | Accessible now | Any time, minimum RM50.00 |
 | Akaun Sejahtera | Accessible for set purposes | Housing, education, health, Haji, age 50 |
 | Akaun Persaraan | Locked until 55 | Except incapacity, death, leaving the country |
-| Akaun 55 | Accessible now | From 55; RM1,000.00 floor for some uses NC |
+| Akaun 55 | Accessible now | From 55; RM1,000.00 floor applies to i-Invest (S); other uses NC |
 | Akaun Emas | Locked until 60 | |
 | i-Invest units | Locked (returns to EPF) | NC |
 
@@ -268,10 +282,10 @@ Product names (i-Simpan, i-Topup, i-Saraan, i-Saraan Plus, i-Suri, i-Invest, i-L
 
 1. Does i-Akaun show each account's balance on its own line on the home screen and statement? (Owner can check their own app.)
 2. Do i-Invest unit trust holdings appear in i-Akaun, or only in the fund manager's statement?
-3. Is the Fleksibel-to-Persaraan/Sejahtera transfer a one-off or repeatable, and is it live?
-4. How are i-Saraan, i-Suri incentives and i-Topup amounts split across accounts?
+3. ~~Is the Fleksibel-to-Persaraan/Sejahtera transfer a one-off or repeatable, and is it live?~~ Answered 2026-12-12: both one-off and recurring exist, and it is live (§2.3). Exact launch date still open.
+4. How are i-Saraan, i-Suri incentives and i-Topup amounts split across accounts? Round 2: i-Saraan incentive goes to Akaun Persaraan under 55 (S, 2024). i-Suri and i-Topup still open.
 5. Does i-Topup share the RM100,000.00 cap? (KWSP conflicts, `epf.md` §7.)
-6. Does the RM1,000.00 floor apply to all Akaun 55 and Akaun Emas withdrawals, or only i-Invest?
+6. Does the RM1,000.00 floor apply to all Akaun 55 and Akaun Emas withdrawals, or only i-Invest? Round 2: found only for i-Invest (§2.1 notes).
 7. Exact BM spelling: "Simpanan Dipertingkatkan" or "Dipertingkat"; BM name of Akaun Persaraan Top-Up.
 8. Total of all four 2020-2022 special withdrawals (the "RM145 billion" figure).
 9. Tax relief for the payer of a family Akaun Persaraan Top-Up.
@@ -310,6 +324,27 @@ Opened directly in the 2026-12-12 verification pass (not KWSP):
 - i-Lindung: https://www.kwsp.gov.my/en/member/healthcare/i-lindung
 - i-Akaun Secure: https://www.kwsp.gov.my/en/member/kwsp-i-akaun/secure
 - Non-Malaysian employees: https://www.kwsp.gov.my/en/employer/responsibilities/non-malaysian-citizen-employees
+
+Round 2, checked 2026-12-12 (search extracts unless marked; Malay Mail, Bernama and RinggitPlus could not be opened):
+- KWSP transfer-savings page: https://www.kwsp.gov.my/en/member/account-centre/transfer-savings
+- KWSP on X, 26 Jan 2026: https://x.com/KWSPMalaysia/status/2015664620539928972
+- KWSP i-Invest calculator: https://secure.kwsp.gov.my/member/calculator/withdrawal/investment?lang=en
+- MOF Manfaat, i-Saraan Plus: https://manfaat.mof.gov.my/bantuan/KWSP-003
+- MOF press citation, voluntary cap: https://mof.gov.my/portal/ms/berita/akhbar/872-000-ahli-kwsp-buat-caruman-sukarela-setakat-ogos-2024-lim
+- MyGOV, KWSP retirement and age 50: https://www.malaysia.gov.my/my/categories/persaraan/persaraan-pencarum-kwsp
+- MyGOV, i-Suri: https://www.malaysia.gov.my/en/personas/women/bantuan-dan-kemudahan-khas-wanita/epf-i-suri
+- Bernama, 2026 enhancements (31 Dec 2025): https://www.bernama.com/en/general/news.php?id=2507725
+- The Star, changes from 1 Jan 2026: https://www.thestar.com.my/news/nation/2026/01/01/new-epf-policy-changes-will-take-effect-from-today
+- The Star, i-Saraan 20% (Mar 2025): https://www.thestar.com.my/news/nation/2025/03/14/epfs-i-saraan-sees-significant-growth
+- The Star, Simpanan Shariah monthly (Jan 2025): https://www.thestar.com.my/news/nation/2025/01/10/greater-flexibility-for-simpanan-shariah-holders-from-april-1-says-epf
+- Berita Harian, MOF reply on Fleksibel (Jul 2026): https://www.bharian.com.my/amp/berita/nasional/2026/07/1585627/ahli-kwsp-keluarkan-rm1987-bilion-daripada-akaun-fleksibel-setakat
+- Sinar Harian, Haji RM10,000: https://www.sinarharian.com.my/article/762401/suara-sinar/analisis-sinar/kwsp-naikkan-had-pengeluaran-haji-permudah-persiapan-jemaah
+- RTM, Haji RM10,000: https://berita.rtm.gov.my/?p=187390
+- Utusan, RIA (Jan 2026): https://www.utusan.com.my/nasional/2026/01/rangka-kerja-ria-isyarat-amaran-kepada-system/
+- NST, i-Invest consolidated view (Oct 2021): https://www.nst.com.my/amp/business/home/2021/10/739526/epf-members-can-now-purchase-eight-unit-trust-funds-i-invest
+- Eastspring, i-Invest: https://www.eastspring.com/my/funds/i-invest ; Kenanga: https://kenangainvestors.com.my/epf-members-investment-scheme-investment-eligibility ; HLAM FAQ: https://hlam.com.my/faq/
+- DuitMap, transfers from 19 Apr 2025: https://duitmap.my/artikel/panduan-gaji/kwsp-3-akaun
+- SAYS, i-Akaun guide: https://says.com/my/lifestyle/epf-i-akaun-online
 
 Secondary:
 - Berita Harian, KWSP 2026 changes (Dec 2025): https://www.bharian.com.my/amp/berita/nasional/2025/12/1491277/bhplus

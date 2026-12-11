@@ -12,6 +12,8 @@ Rules this note follows: types and classes only, no product names or rankings be
 
 **Verification pass, 2026-12-12.** `asnb.com.my`, `pnb.com.my`, `ppa.my` and `sc.com.my` were opened directly. The ASNB (§3) and PRS (§6) facts were checked against those pages and are now marked P where the page said so. Corrections are marked "Corrected 2026-12-12". `lth.gov.my` still timed out and `kwsp.gov.my` still refused, so Tabung Haji facts are unchanged. ASNB's prospectuses sit on a separate file host (`cms.myasnb.com.my`) that this session could not open.
 
+**Second pass, 2026-12-12 (items 21 to 34 of the hand check).** `www.bnm.gov.my` opened this time, so the BNM table name below is now P. Tabung Haji's site has moved to `www.tabunghaji.gov.my`; `www.lth.gov.my` returns HTTP 503 and the new host is not allowed in this session, so TH facts come from search snippets of TH's own pages (PS) plus Bernama and Malay Mail. `cms.myasnb.com.my` is still not allowed. Results are summarised in [savings-round2-others.md](savings-round2-others.md).
+
 ---
 
 ## 1. Bank accounts and fixed deposits
@@ -62,7 +64,7 @@ Rules this note follows: types and classes only, no product names or rankings be
 | Eligibility | **Corrected 2026-12-12.** ASB, ASB 2, ASB 3 Didik: Bumiputera aged 18 and over, and Malaysian citizens aged 18 and over of Siamese/Thai descent, of Portuguese/Eurasian descent, or non-Bumiputera Muslim converts. ASM, ASM 2 Wawasan, ASM 3: any Malaysian aged 18 and over. For all six, a guardian from the same group can hold units for a minor (Akaun Remaja or Akaun Bijak). ASNB's pages say nothing about a non-Bumiputera quota; ASM-family funds are "subject to availability of units" (ASNB released 1.18 billion units across ASM, ASM 2 Wawasan and ASM 3 in July 2025) | P (ASNB fund pages; notice list) |
 | Minimums | RM10.00 to open, RM1.00 to add (cash). Through EPF's investment scheme, RM1,000.00 | P |
 | Unit limits | **Corrected 2026-12-12.** ASB: 300,000 units in an adult account and 300,000 in a minor's account; can go higher through reinvested distributions or inheritance. ASB 2: 300,000 units each, subject to availability, and the manager may set other limits. ASB 3 Didik, ASM, ASM 2 Wawasan, ASM 3: "Unlimited, subject to availability of units". The ASB page also has an unexplained note that "the additional of 100,000 Units is only applicable for investment via cash"; ask ASNB what it means before using it | P (ASNB fund pages) |
-| Protection | **Not capital-guaranteed and not PIDM-protected.** PIDM's own list excludes unit trusts (§1, P). ASB's stated objective is "preservation of capital at minimal risk tolerance level": an aim, not a guarantee. The disclosure line "unit trust scheme is not protected by PIDM" was **not found on ASNB's site pages**; it would be in the prospectus, which was not reachable | P (PIDM; ASNB ASB page), S (prospectus line via a bank page) |
+| Protection | **Not capital-guaranteed and not PIDM-protected.** PIDM's own list excludes unit trusts (§1, P). ASB's stated objective is "preservation of capital at minimal risk tolerance level": an aim, not a guarantee. The disclosure line "unit trust scheme is not protected by PIDM" was **not found on ASNB's site pages**; it would be in the prospectus, which was not reachable. Checked again 2026-12-12: ASB's Product Highlights Sheet (dated 25 May 2026, on `cms.myasnb.com.my`, seen only as a search snippet) says the fund "is not a capital guaranteed or capital protected fund under the Guidelines"; no PIDM sentence from ASNB's own documents was seen. Bank Islam's ASNB page (which links the Master Prospectus) and CIMB's FAQ both say ASNB funds are not PIDM-protected | P (PIDM; ASNB ASB page), PS (ASB PHS, https://cms.myasnb.com.my/uploads/PHS_ASB_dd_25052026_b127277df2.pdf, checked 2026-12-12), S (Bank Islam https://www.bankislam.com/personal-banking/services/asnb-via-ib/ ; CIMB FAQ) |
 | How returns work | A yearly income distribution in sen per unit (ASB shows it as net distribution plus bonus), declared once a year per fund and reinvested as new units (for ASB FY2025, credited 1 Jan 2026). It is worked out on the **average of the minimum monthly balances** over the financial year: ASNB's worked example adds the 12 monthly minimum balances, divides by 12 and multiplies by the rate | P (ASNB ASB income distribution guide; PNB releases 19 Dec 2025 and 27 Mar 2026) |
 | Classes A and B | New since **25 May 2026**. Every existing fixed-price holder is in Class A (distribution paid in full). Muslim holders may opt in to Class B, fund by fund, and then receive the distribution **net of zakat** at 2.57% (al-Mustaghallat method, paid collectively by ASNB to the state zakat centre). Class B cannot be reversed, and one fund cannot be held in both classes. Zakat applies only to the redeemable part (not to EPF-scheme units). Class B holders can claim a tax rebate with the zakat centre's receipt | P (ASNB Zakat Khultah page; notice 28 May 2026) |
 | Year-ends | ASB: 31 December. ASB 2 and ASM: 31 March. ASB 3 Didik: 30 June. ASM 2 Wawasan: 31 August. ASM 3: 30 September. Transactions pause for about five days before the year-end (ASB: 27 to 31 Dec 2025; ASB 2 and ASM: 27 to 31 Mar 2026) | P (ASNB fund pages; PNB releases) |
@@ -82,7 +84,7 @@ Rules this note follows: types and classes only, no product names or rankings be
 | ASM 2 Wawasan | to 31 Aug 2026 | Class A 5.00 sen; Class B 4.87 sen after zakat. Release 28 Aug 2026 | P |
 | ASM 3 | to 30 Sep 2026 | Class A 5.00 sen; Class B 4.87 sen after zakat. Release 28 Sep 2026 | P |
 
-**ASB FY2026: not announced as at 12 Dec 2026.** The newest item on PNB's press release list is dated 4 Dec 2026, ASNB's notice list has no ASB 2026 item, and ASNB's ASB page still shows FY2025. Last year the suspension notice came on 9 Dec and the figure on 19 Dec, so it is likely in the next week or two. The FY2026 ASB figure will be the first one with a Class B (after-zakat) rate.
+**ASB FY2026: not announced as at 12 Dec 2026.** The newest item on PNB's press release list is dated 4 Dec 2026, ASNB's notice list has no ASB 2026 item, and ASNB's ASB page still shows FY2025. Last year the suspension notice came on 9 Dec and the figure on 19 Dec, so it is likely in the next week or two. The FY2026 ASB figure will be the first one with a Class B (after-zakat) rate. Checked again 2026-12-12: still not announced. PNB's newest release is still dated 4 Dec 2026 (https://www.pnb.com.my/), ASNB's ASB page still shows FY2025, and a search of news found no FY2026 figure. ASNB's news list loads by script and its data service returned an error, so an ASNB notice could not be ruled out.
 
 Note for the build (A): PNB's releases compare each fund with one named bank's 12-month fixed deposit rate. Don't reproduce that comparison: it names a product (ADR-0001) and invites ranking. For zakat.md: a Class B holder's zakat on that distribution is already paid by ASNB, so it should not be counted again.
 
@@ -90,15 +92,16 @@ Note for the build (A): PNB's releases compare each fund with one named bank's 1
 
 ## 4. Tabung Haji
 
-**What it is.** Lembaga Tabung Haji takes savings from Muslims, mainly towards the hajj, invests them, and pays a yearly hibah.
+**What it is.** Lembaga Tabung Haji takes savings from Muslims, mainly towards the hajj, invests them, and pays a yearly profit distribution ("agihan keuntungan"; corrected 2026-12-12, earlier "hibah").
 
 | Point | Finding | Conf. |
 |---|---|---|
 | Law | Tabung Haji Act 1995 (Act 535) | P (reprint incorporating amendments up to 1 Jan 2006) |
-| Protection | s.24 "Government's guarantee of payments": if withdrawals "cannot be met out of the Fund or the Reserve Fund it shall be charged on and payable out of the Consolidated Fund". Not a PIDM member | P |
-| Hibah for 2025 | 3.50%, announced 18 March 2026, after zakat of 2.577% (RM95.3 million paid to state religious councils). 2024 was 3.25% | S (FMT, Sinar Daily, others) |
-| How value grows | Declared yearly after the audit, credited to the account. Zakat on savings is paid by TH on the depositor's behalf before the rate | S |
-| Liquidity | Withdrawals allowed, with rules for those registered for hajj. From September 2026 TH's "Seruan Istito'ah" plan uses a RM15,000 savings level for the hajj queue; existing registrants have until 31 Dec 2028 | S (news, Sept to Oct 2026) |
+| Protection | s.24 "Government's guarantee of payments": if withdrawals "cannot be met out of the Fund or the Reserve Fund it shall be charged on and payable out of the Consolidated Fund". Not a PIDM member. TH's own site says so too (checked 2026-12-12): a TH FAQ says that under s.24(1) depositors' savings are "fully guaranteed by the Government", and TH's 2024 financial statement notes describe s.24 as a payment guarantee repaid to the Consolidated Fund as a debt | P (Act); PS (TH FAQ and 2024 financial statements on tabunghaji.gov.my, via search, checked 2026-12-12) |
+| Profit for 2025 | **Corrected 2026-12-12 (name only).** TH calls it "agihan keuntungan" (profit distribution), not "hibah". 3.50% for the year to 31 Dec 2025, announced 18 March 2026, after zakat of 2.577% (RM95.3 million paid to the state religious councils on depositors' behalf). RM3.22 billion to more than 9.7 million depositors. 2024 was 3.25%, 2023 was 3.10%. Declared under Act 535 after the National Audit Department audited the accounts | PS (TH press release 18 Mar 2026, https://assets.tabunghaji.gov.my/uploads/SIMPANAN_18_MAC_2026_TABUNG_HAJI_CATAT_PRESTASI_TERBAIK_DALAM_LAPAN_TAHUN_UMUM_AGIHAN_KEUNTUNGAN_3_50_PERATUS_KEPADA_9_7_JUTA_PENDEPOSIT_223cb221b3.pdf , via search); S (Bernama https://bernama.com/en/general/news.php?id=2535795 ; Malay Mail 18 Mar 2026). Checked 2026-12-12 |
+| How value grows | Declared yearly after the audit, credited to the account. Zakat on savings is paid by TH on the depositor's behalf before the rate | PS (TH 2025 profit FAQ, via search, checked 2026-12-12) |
+| Liquidity | Withdrawals allowed. Cash withdrawals are capped at RM10,000.00 a day per depositor at TH counters and the Bank Islam and Bank Rakyat unitellers; above that, payment is by transfer to the depositor's own Malaysian bank account. Closing an account costs RM5.00. No general minimum balance for an ordinary account was found on TH's pages (guides quote RM10.00 or RM25.00; unconfirmed). Money in the separate "Tabung Istito'ah" must first move to the general account and takes 10 days (T+10) | PS (TH "Pengeluaran dan Penutupan Akaun" and "Simpanan" pages; Seruan Istito'ah FAQ; via search, checked 2026-12-12) |
+| Hajj queue savings level | "Seruan Istito'ah" (Pelan Persediaan Haji), from September 2026: a depositor needs at least RM15,000.00 in the TH account, and must keep it "at all times" to stay in the hajj queue. People already registered have until 31 Dec 2028 to reach it. From 1 Jan 2029 the queue is reordered by registration date and by when the RM15,000.00 was reached. TH said on 9 Dec 2026 that about one million depositors had reached it | PS (TH Seruan Istito'ah FAQ, 21 Sep 2026, https://assets.tabunghaji.gov.my/uploads/Final_FAQ_Website_BM_21092026_6f697954af.pdf , via search); S (Bernama BM https://www.bernama.com/bm/am/news.php?id=2605911 ; Utusan and Kosmo, 9 Dec 2026). Checked 2026-12-12 |
 | Shariah | Shariah-based by design | A |
 | Tax | Interest-type returns from TH are in the same exempt group as bank deposits for resident individuals | S |
 
@@ -228,9 +231,9 @@ All amounts in sen as integers, shown with `formatRinggit` (e.g. RM1,000.00). Ra
 | Figure | Public body | Where published | Status |
 |---|---|---|---|
 | ASB, ASB 2, ASM distributions (and the other fixed-price funds) | ASNB / PNB | Press releases on pnb.com.my (Kenyataan Akhbar) and each fund's page on asnb.com.my | Opened 2026-12-12. Since 2026 there are two rates per fund (Class A, Class B after zakat) |
-| TH hibah | Lembaga Tabung Haji | Yearly statement, about March | Seen via news only |
+| TH profit distribution (agihan keuntungan) | Lembaga Tabung Haji | Yearly press release, about March (2025: 3.50% after zakat, 18 Mar 2026) | TH release seen via search snippet; Bernama and Malay Mail agree (checked 2026-12-12) |
 | SSPN dividend | PTPTN | Yearly statement, about April or May | Seen via news only |
-| Average FD rates by tenure | BNM | Monthly Highlights & Statistics (data tables), latest listed issue October 2026 | **Not opened** (site timed out). The exact table name and series must be confirmed |
+| Average FD rates by tenure | BNM | Monthly Highlights & Statistics, **Table 2.1 "Interest Rates: Banking Institutions"** (Malay: "Kadar Faedah: Institusi Perbankan"). Commercial banks' columns: "Fixed deposit rates" (average rates during the period) and "Weighted average fixed deposit rates", each for 1, 3, 6, 9 and 12 months, plus savings deposit rate. Islamic banks are in Table 2.2 ("Profit Rate to Depositors") | P (Table 2.1 XLSX from the February 2025 MHS page, https://www.bnm.gov.my/-/monthly-highlights-statistics-in-february-2025 , checked 2026-12-12). The current issue (October 2026) now lives on `data.bnm.gov.my`, which this session may not open, so the latest figures were not read |
 | Overnight Policy Rate | BNM | Monetary policy statements: 2.75%, unchanged at 5 Nov 2026 | S |
 
 Each would be shown as "the rate X declared for year Y", with source and date, next to the person's own figure. These are not benchmarks for a signal: they describe a scheme, not how the person is doing (A). Comparing one scheme's rate with another's would drift towards ranking and should be avoided.
@@ -246,7 +249,7 @@ Each would be shown as "the rate X declared for year Y", with source and date, n
 | Fixed-price / variable-price fund | dana harga tetap / dana harga berubah (ASNB menu: "Harga Tetap", "Harga Berubah") | P (ASNB Malay pages) |
 | Income distribution | pengagihan pendapatan (dividen, bonus) | P (ASNB and PNB Malay titles) |
 | Class A, Class B (fixed-price funds) | Kelas A, Kelas B; "Struktur Pelbagai Kelas bagi Dana Harga Tetap" | P (ASNB Malay pages) |
-| TH profit | hibah (TH also says "pengagihan keuntungan") | S |
+| TH profit | **Corrected 2026-12-12.** "agihan keuntungan" (TH's own word in its 2025 release and FAQ). "Hibah" on TH's site now means the "Hibah Amanah" gift scheme, so avoid it for the yearly payout | PS (tabunghaji.gov.my via search, checked 2026-12-12) |
 | Unit trust, NAV per unit, sales charge | unit amanah, nilai aset bersih (NAB) seunit, caj jualan | S |
 | PRS | Skim Persaraan Swasta (SPS) | S, check |
 | SSPN | Skim Simpanan Pendidikan Nasional (Simpan SSPN) | S |
@@ -255,10 +258,10 @@ Each would be shown as "the rate X declared for year Y", with source and date, n
 
 ## Open questions
 
-1. **BNM FD-rate series.** Which MHS table gives the average FD rate of commercial banks by tenure, and how current is it? Needs someone to open bnm.gov.my.
+1. **BNM FD-rate series.** Answered 2026-12-12: MHS Table 2.1 "Interest Rates: Banking Institutions" (see the reference table above). Still open: the latest monthly figures, which sit on `data.bnm.gov.my` (not reachable here).
 2. **Laws newer than the reprints.** The Act 535 PDF is the 2006 reprint, Act 146 is as at 2011, and Act 53 is 2006. Check for later amendments to TH's s.24 guarantee and the Schedule 6 paragraph for deposit interest.
 3. **SSPN guarantee.** Is it written in the PTPTN Act 1997 or only stated by PTPTN? ptptn.gov.my refused this session.
-4. **ASNB.** Answered 2026-12-12 from asnb.com.my (see §3): unit limits, eligibility, Shariah wording ("harus", not "Shariah-compliant") and ASB 3 Didik withdrawals. Still open: the PIDM line in the prospectus (prospectus host not reachable), the "additional 100,000 units ... via cash" note on the ASB page, and ASB's FY2026 figure (expected late December 2026).
+4. **ASNB.** Answered 2026-12-12 from asnb.com.my (see §3): unit limits, eligibility, Shariah wording ("harus", not "Shariah-compliant") and ASB 3 Didik withdrawals. Still open: the PIDM line in the prospectus (prospectus host not reachable; checked again 2026-12-12, still only bank pages say it), the "additional 100,000 units ... via cash" note on the ASB page, and ASB's FY2026 figure (expected late December 2026).
 5. **Tax of unit trust and ASNB distributions** for individuals: primary text not found.
 6. **PRS Kickstart RM100** campaign: not on ppa.my as at 2026-12-12 (only news). Probably over; don't mention it unless PPA confirms. The healthcare withdrawal frequency in PPA's FAQ is inconsistent (once a year per provider, or any time).
 7. **Cooperative share withdrawal**: confirm the Act and model bylaws.
@@ -304,7 +307,7 @@ Primary, via search snippets only:
 - MOF, Sukuk Prihatin oversubscribed: https://mof.gov.my/portal/en/news/press-release/sukuk-prihatin-from-rm500-million-to-more-than-rm666-million-proof-of-malaysians-solidarity-in-supporting-economic-recovery-efforts
 - FIMM IMS 6 (single pricing statements): https://www.fimm.com.my/wp-content/uploads/2022/05/ims_6.pdf
 - SKM dividend guideline GP03: https://skm.gov.my/images/01-utama/perundangan/garis-panduan/gp03-garis-panduan-01-09-2024.pdf
-- BNM, Monthly Highlights & Statistics (not opened): https://www.bnm.gov.my/publications/mhs
+- BNM, Monthly Highlights & Statistics: https://www.bnm.gov.my/publications/mhs (opened 2026-12-12; current issue links to data.bnm.gov.my, not reachable). February 2025 issue with Table 2.1 "Interest Rates: Banking Institutions" (XLSX opened 2026-12-12): https://www.bnm.gov.my/-/monthly-highlights-statistics-in-february-2025
 
 Secondary:
 - The Star, ASB 5.75 sen (19 Dec 2025): https://www.thestar.com.my/business/business-news/2025/12/19/amanah-saham-nasional-declares-575-senunit-dividend-for-asb-fund
@@ -315,3 +318,12 @@ Secondary:
 - PwC tax summaries, Malaysia individual income: https://taxsummaries.pwc.com/malaysia/individual/income-determination
 - The Edge, retail bond market: https://theedgemalaysia.com/article/what%E2%80%99s-happened-retail-bond-market-part-1
 - The Star and NST, TH RM15,000 savings rule (Sept to Oct 2026): https://www.thestar.com.my/news/nation/2026/10/27/rm15000-savings-rule-prepares-haj-pilgrims
+
+Added in the second pass (checked 2026-12-12):
+- TH press release, 2025 profit distribution 3.50% (18 Mar 2026), seen via search snippet: https://assets.tabunghaji.gov.my/uploads/SIMPANAN_18_MAC_2026_TABUNG_HAJI_CATAT_PRESTASI_TERBAIK_DALAM_LAPAN_TAHUN_UMUM_AGIHAN_KEUNTUNGAN_3_50_PERATUS_KEPADA_9_7_JUTA_PENDEPOSIT_223cb221b3.pdf ; TH 2025 profit FAQ: https://www.tabunghaji.gov.my/bm/soalan-lazim/2025-keuntungan (PS)
+- TH Seruan Istito'ah FAQ (21 Sep 2026), via search snippet: https://assets.tabunghaji.gov.my/uploads/Final_FAQ_Website_BM_21092026_6f697954af.pdf (PS)
+- TH withdrawals and account closure: https://www.tabunghaji.gov.my/pengeluaran-dan-penutupan-akaun ; savings: https://www.tabunghaji.gov.my/ms/simpanan/maklumat-am/simpanan (PS)
+- Bernama, TH 3.50% (18 Mar 2026): https://bernama.com/en/general/news.php?id=2535795 ; Malay Mail (18 Mar 2026): https://www.malaymail.com/news/malaysia/2026/03/18/tabung-haji-posts-highest-profit-in-eight-years-35pc-payout-to-benefit-97-million-depositors/213055 (S)
+- Bernama BM, Seruan Istito'ah launch: https://www.bernama.com/bm/am/news.php?id=2605911 ; Kosmo, one million depositors at RM15,000 (9 Dec 2026): https://www.kosmo.com.my/2026/12/09/1-juta-pendeposit-th-capai-simpanan-minimum-rm15000/ (S)
+- ASNB, ASB Product Highlights Sheet (25 May 2026), via search snippet: https://cms.myasnb.com.my/uploads/PHS_ASB_dd_25052026_b127277df2.pdf (PS)
+- Bank Islam, ASNB via internet banking (PIDM line): https://www.bankislam.com/personal-banking/services/asnb-via-ib/ ; CIMB FAQ: https://www.cimb.com.my/en/personal/help-support/faq/cimb-clicks-online-banking/amanah-saham-nasional-berhad-asnb-funds/general/is-my-asnb-investment-protected-by-perbadanan-insurans-deposit-malaysia-pidm.html (S)

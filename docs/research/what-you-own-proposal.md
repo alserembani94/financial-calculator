@@ -8,6 +8,8 @@ Written 2026-12-11 for the owner to react to. **Research and proposal only: noth
 
 It also follows what was already agreed in [commitment-types §7a](commitment-types.md#7a-how-commitments-fit-with-the-other-sections-structure-agreed-in-discussion-2026-12-07): the section is **What you own** ("Harta anda"), assets live there and not in Commitments, and liabilities come from Commitments so nothing is entered twice.
 
+> **Second round, 2026-12-12:** the 34 unconfirmed items were researched again ([savings-round2-kwsp.md](savings-round2-kwsp.md), [savings-round2-others.md](savings-round2-others.md)). What still needs the owner is in the project files' `what-you-own/hand-check.md`.
+>
 > **Source caveat.** On 2026-12-12 the SC, ASNB, PNB and PPA facts were checked on those bodies' own pages and corrected where needed (marked "Corrected 2026-12-12" in the notes). kwsp.gov.my and bursamalaysia.com refuse automated requests and lth.gov.my and bnm.gov.my timed out, so their facts still come from search-result snippets of their own pages, marked as such. Those need a check by hand before any figure goes into code (open question Q12).
 
 ## 1. The short answer
@@ -111,9 +113,10 @@ The rule: a signal needs a benchmark from a named public body with source and da
 | Measure | Person's figure | Public reference | Signal? |
 |---|---|---|---|
 | Net worth | Owned − owed | None | **No signal.** No public body publishes a personal net-worth benchmark. |
-| Could you cover RM1,000 in an emergency? | "Available now" total ≥ RM1,000.00 | FEN National Strategy for Financial Literacy indicator (RM1,000 emergency) | **Possible.** The only personal-level public indicator found. Q8 |
+| Could you cover RM1,000 in an emergency? | "Available now" total ≥ RM1,000.00 | FEN National Strategy for Financial Literacy indicator: "% of Malaysians who find it difficult in getting emergency cash of RM1,000" (61% in 2024, BNM Annual Report 2024) | **No signal** (round 2): it counts how many people would struggle, not a balance a person should hold. A dated national fact only. Q8 |
 | Months covered | "Available now" ÷ monthly spending (commitments + other payments) | None official. "3 to 6 months" is quoted in news as AKPK's, but an older AKPK booklet says 6 to 12 | **No signal.** Arithmetic only; the rule of thumb may be mentioned in text |
 | Financial assets ÷ debt | Financial assets ÷ total owed | BNM FSR 2H 2025: Malaysian households 2.1 times | **Reference only**, labelled "Malaysian households overall", never pass or fail |
+| Liquid financial assets ÷ debt | "Available now" financial assets ÷ total owed | BNM FSR 2H 2025, Table A.1: 131.3% at end-2025 (preliminary). BNM counts deposits, unit trusts, shares and insurance surrender values as liquid, not EPF (FSR 2H 2019 charts) | **Reference only**, as above. The FSR is now yearly; next about March 2027 |
 | Saving and investing ÷ take-home | Monthly amounts ÷ take-home | None | **No signal** |
 | EPF at 60 vs Basic Savings | Existing | KWSP RIA framework | Existing (Your map) |
 
@@ -164,7 +167,7 @@ type Asset = {
 5. **Liabilities without an amount owed:** show the count and leave them out (recommended), or compute the balance from loan details?
 6. **"Without EPF" line** shown by default, or behind a disclosure?
 7. **Voluntary EPF and government incentives in the projection**, or information only at first? Recommended: information only.
-8. **The FEN RM1,000 indicator as a signal.** It's a national survey indicator, not a stated personal target. Signal, or reference only? Needs the primary FEN document.
+8. **The FEN RM1,000 indicator.** Round 2 found its wording: the share of Malaysians who find it hard to get RM1,000 in an emergency. It's a national survey result, not a personal target, so the recommendation is now a dated national fact, never a signal. That leaves **no personal signal** in this section; is that acceptable?
 9. **Declared rates** (ASB, hibah, SSPN dividend) on their own entry with source, or not at all? Recommended: own entry only, never compared.
 10. **Tax reliefs into PCB** (voluntary EPF, PRS, SSPN): the owner has since decided tax reliefs get their own page (PR 273). See Q15 for what that page needs from this section.
 11. **Malay names:** "nilai bersih", the access-group labels, and each body's own Malay names (savings-instruments.md lists them, several unconfirmed).
