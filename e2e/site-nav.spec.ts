@@ -148,12 +148,27 @@ test("NavMenu, wide with sections: Down and Up go through every column in readin
 	await expect(
 		menu.getByRole("group", { name: "Guides: Loans and credit" }),
 	).toBeVisible();
-	// The list lines up with the row's content box, inside its 16px padding.
-	const row = await nav.locator("..").boundingBox();
-	const panel = await page.locator("[data-trigger=MenuTrigger]").boundingBox();
-	if (!row || !panel) throw new Error("not shown");
-	expect(Math.abs(panel.x - (row.x + 16))).toBeLessThanOrEqual(1);
-	expect(Math.abs(panel.width - (row.width - 32))).toBeLessThanOrEqual(1);
+	// The list lines up with the row's content box, inside its 16px padding. Measured in one frame,
+	// once the panel has finished opening and placing itself: on CI's slower runner a first
+	// measure could catch it mid-placement (17px off).
+	await expect
+		.poll(() =>
+			nav.locator("..").evaluate((row) => {
+				const panel = document.querySelector("[data-trigger=MenuTrigger]");
+				if (
+					!panel ||
+					document.getAnimations().some((a) => a.playState === "running")
+				)
+					return null;
+				const r = row.getBoundingClientRect();
+				const p = panel.getBoundingClientRect();
+				return (
+					Math.abs(p.x - (r.x + 16)) <= 1 &&
+					Math.abs(p.width - (r.width - 32)) <= 1
+				);
+			}),
+		)
+		.toBe(true);
 	await page.keyboard.press("Escape");
 	await expect(trigger).toBeFocused();
 });
