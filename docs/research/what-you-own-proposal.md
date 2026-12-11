@@ -132,6 +132,30 @@ The rule: a signal needs a benchmark from a named public body with source and da
 * **Prefilled links:** new keys later (for example `own=asnb:12000` and `epf=p:85000,s:17000,f:8000`), documented in llms.txt like `loan=`. Not in the first release.
 * **Storage:** saved with the other details under the same "Clear saved details" (ADR-0002). Every value carries its "as at" date.
 
+## 8a. Teaching what each instrument is, and where to check a platform
+
+**Three layers, each from the research tables:**
+
+1. **In the picker:** each choice has a one-line example, and a "What is this?" disclosure with the same five facts every time: what it is, who oversees it, whether it's protected, how its value changes, when the money can be used.
+2. **Guides:** a third Guides group, "Savings and investments" / "Simpanan dan pelaburan" (Malay a draft), beside "Deductions" and "Loans and credit", with one short guide per instrument type (as `/ccris` and `/interest` are for loans). Each guide has the same headings, plus "What to enter in Petawang" and "Where to check".
+3. **Articles** for changes over time (a new scheme, a rule change), under the articles audience rule.
+
+**Check a platform: link to the regulator, never list firms ourselves** (owner, 2026-12-12: instruments only, no platform names). Copying the SC's lists into Petawang would turn them into a pick list and go out of date; linking to the body's own page is accurate on the day it's read. Pages checked 2026-12-12:
+
+| What it checks | Page | Body |
+|---|---|---|
+| Is this person or company allowed to offer investments? | [Investment Checker, "Semak Sebelum Labur"](https://www.sc.com.my/investment-checker) | SC |
+| Register of licence holders and registered persons | [Licensed and Registered Persons](https://www.sc.com.my/regulation/licensing/licensed-and-registered-persons) | SC |
+| Unauthorised websites, products, companies and people | [Investor Alert List](https://www.sc.com.my/investor-alert-list) | SC |
+| Rules and lists for crowdfunding, P2P, digital asset exchanges | [Recognized Markets](https://www.sc.com.my/regulation/guidelines/recognizedmarkets) | SC |
+| Shares that are Shariah-compliant (twice a year) | [List of Shariah-compliant securities](https://www.sc.com.my/development/icm/icm-publications/list-of-shariah-compliant-securities) | SC |
+| Companies not licensed or approved by BNM | [Financial Consumer Alert List](https://www.bnm.gov.my/financial-consumer-alert-list) | BNM |
+| Licensed banks, insurers and others | [Directories](https://www.bnm.gov.my/list-of-regulatees) | BNM |
+| PRS providers | [PRS Providers](https://www.ppa.my/prs-providers/) | PPA |
+| Banks whose deposits are protected | PIDM's member list (exact page to confirm) | PIDM |
+
+Each "Where to check" line names the body and links its page; it never says a platform is safe or good, and never names one.
+
 ## 9. Data model sketch (proposal, not code)
 
 ```ts
