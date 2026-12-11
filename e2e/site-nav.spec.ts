@@ -6,6 +6,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { settleKeys } from "./settle";
 
 // One server for the file, so its tests share a worker process.
 test.describe.configure({ mode: "serial" });
@@ -14,8 +15,8 @@ const port = Number(process.env.E2E_PORT ?? 4173) + 300;
 const showcase = `http://localhost:${port}/showcase`;
 let server: ChildProcess | undefined;
 
-test.beforeAll(async () => {
-	test.setTimeout(90_000);
+test.beforeAll(async ({ browser }) => {
+	test.setTimeout(150_000);
 	server = spawn(
 		join(import.meta.dirname, "../node_modules/.bin/vite"),
 		["dev", "--port", String(port), "--strictPort"],
@@ -43,6 +44,20 @@ test.beforeAll(async () => {
 			fail(new Error(`vite dev exited (${code}):\n${output.slice(-2000)}`));
 		});
 	});
+	// Warm the server before the first test: a cold dev server compiles the showcase on its first
+	// load and may find dependencies to optimise and reload the page, under the first tests' keys
+	// (on CI, the first NavMenu tests failed with the menu gone). Twice, so the second load is
+	// served from what the first one compiled.
+	const warm = await browser.newPage();
+	for (let i = 0; i < 2; i++) {
+		await warm.goto(showcase, { timeout: 60_000 });
+		await warm.waitForLoadState("networkidle", { timeout: 60_000 });
+	}
+	await warm.close();
+});
+// Every key waits for the page to settle first (settle.ts), as in the rest of the suite.
+test.beforeEach(({ page }) => {
+	settleKeys(page);
 });
 test.afterAll(() => {
 	server?.kill();

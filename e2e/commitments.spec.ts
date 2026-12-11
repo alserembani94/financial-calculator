@@ -20,6 +20,7 @@ import {
 	sideways,
 	THEME_KEY,
 } from "./page";
+import { settle } from "./settle";
 import { salaryLabels } from "./words";
 
 const KEY = "petawang-commitments";
@@ -292,10 +293,8 @@ const axeViolations = (page: Page) =>
 		});
 		return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
 	});
-const atRest = (page: Page) =>
-	page.waitForFunction(() =>
-		document.getAnimations().every((a) => a.playState !== "running"),
-	);
+/** Once nothing moves: settle.ts, which also waits out the gap before a transition starts. */
+const atRest = (page: Page) => settle(page);
 
 const SOME = [
 	line(1, "car", 70_670, "Myvi"),
