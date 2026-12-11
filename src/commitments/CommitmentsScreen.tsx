@@ -582,7 +582,7 @@ function GroupList({
 									data-ended={ended || undefined}
 									className={ROW}
 								>
-									<span className="flex min-w-0 flex-[1_1_12rem] flex-col items-start">
+									<div className="flex min-w-0 flex-[1_1_12rem] flex-col items-start">
 										<Button
 											id={editId(line)}
 											variant="tertiary"
@@ -623,7 +623,7 @@ function GroupList({
 												onRemove={onRemove}
 											/>
 										) : null}
-									</span>
+									</div>
 									{/* An ended line's amount is shown as it was, in the secondary colour: it isn't in
 									    the total under it, as its note says. */}
 									<span
@@ -690,7 +690,7 @@ function Ended({
 	// Focus goes to Keep as the question opens, and back to Remove after Keep.
 	const [kept, setKept] = useState(false);
 	return (
-		<span className="flex flex-col items-start gap-1 pt-1">
+		<div className="flex flex-col items-start gap-1 pt-1">
 			<span className="text-small text-content-primary" data-note="ended">
 				{LISTS.ended.line(lastMonth)}
 			</span>
@@ -702,7 +702,7 @@ function Ended({
 					<legend className="mb-2 p-0 text-body font-semibold">
 						{FORM.removeConfirm(line.kind, line.name)}
 					</legend>
-					<span className="flex flex-wrap gap-2">
+					<div className="flex flex-wrap gap-2">
 						<Button variant="secondary" onPress={() => onRemove(line)}>
 							{FORM.removeYes}
 						</Button>
@@ -716,10 +716,10 @@ function Ended({
 						>
 							{FORM.removeKeep}
 						</Button>
-					</span>
+					</div>
 				</fieldset>
 			) : (
-				<span className="flex flex-wrap gap-x-4">
+				<div className="flex flex-wrap gap-x-4">
 					<Button
 						autoFocus={kept}
 						variant="tertiary"
@@ -737,9 +737,9 @@ function Ended({
 					>
 						{LISTS.ended.stillPaying}
 					</Button>
-				</span>
+				</div>
 			)}
-		</span>
+		</div>
 	);
 }
 
