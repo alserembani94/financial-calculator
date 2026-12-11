@@ -209,6 +209,20 @@ describe("Save and Replace in Malay (#184)", () => {
 });
 
 describe("Your map from a link with commitments, in Malay (#229)", () => {
+	it("commitments only and no saved salary: the band links to Komitmen, in Malay (PM229-1)", async () => {
+		const { container } = await visit("/ms/map#loan=car:500");
+		expect(text(band())).toBe(
+			`${TITLE} Halaman ini menunjukkan komitmen daripada pautan. Komitmen ini belum disimpan. Lihat komitmen ini di halaman Komitmen. Simpan sebagai butiran saya Buang`,
+		);
+		expect(
+			screen
+				.getByRole("link", { name: "Lihat komitmen ini di halaman Komitmen." })
+				.getAttribute("href"),
+		).toBe("/ms/commitments");
+		expect(englishIn(text(container))).toEqual([]);
+		expect(await axeOpen(container)).toHaveNoViolations();
+	});
+
 	it("DSR and NDI from the link's lines, the band in Malay, no English but PIDM's quoted title", async () => {
 		saved();
 		const { container } = await visit("/ms/map#loan=car:1154.83");

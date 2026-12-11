@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { Link as RACLink } from "react-aria-components";
 import { LATEST_YEAR } from "#/breakdown";
-import { Button, buttonStyles, InlineAlert } from "#/design-system";
+import { Button, buttonStyles, InlineAlert, Link } from "#/design-system";
 import { usePageHref, useWords } from "#/site/page-language";
 import { EDIT_HASH } from "#/site/SiteHeader";
 import { type Arrival, carriesDetails, type Unsaved } from "./unsaved";
@@ -38,6 +38,7 @@ export function UnsavedBand({
 	arrival,
 	replacing,
 	replacingCommitments = false,
+	linesElsewhere = false,
 	blocked,
 	showingSaved,
 	cleared,
@@ -53,6 +54,11 @@ export function UnsavedBand({
 	replacing: boolean;
 	/** Saved commitments exist: saving a link's commitments would replace the list (#229). */
 	replacingCommitments?: boolean;
+	/**
+	 * Nothing on this page shows the link's commitments (Salary or Your map with no take-home to
+	 * set them against): the band points to Commitments, where they show (PM229-1).
+	 */
+	linesElsewhere?: boolean;
 	/** This browser isn't letting Petawang keep details on the device. */
 	blocked: boolean;
 	/** The page shows saved Details: said after Discard. */
@@ -130,6 +136,11 @@ export function UnsavedBand({
 									: replacing
 										? BAND.lineReplace
 										: BAND.lineNew}
+						</p>
+					) : null}
+					{unsaved?.commitments != null && linesElsewhere ? (
+						<p className="text-small">
+							<Link href={href("/commitments")}>{BAND.seeCommitments}</Link>
 						</p>
 					) : null}
 					{swapsList ? (

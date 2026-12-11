@@ -15,12 +15,11 @@ import {
 	type Sen,
 	type Year,
 } from "#/breakdown";
-import { loadCommitments } from "#/commitments/storage";
 import { savedTakeHome, takeHomeOf } from "#/commitments/take-home";
+import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
 	dropUnsaved,
 	editUnsaved,
-	readUnsaved,
 	saveUnsaved,
 	type Unsaved,
 } from "#/prefill/unsaved";
@@ -120,21 +119,11 @@ export function useSalary() {
 	/** This tab's unsaved details while they show: edits go to them, and nothing is saved. */
 	const [unsaved, setUnsaved] = useState(arrived);
 	/**
-	 * Everything the link brought (#229): its details, its commitments, or both. Null once saved or
-	 * discarded.
+	 * Everything the link brought (#229), and the commitments the card shows: the link's while they
+	 * show, else what's saved. Read again after Save, Discard and Clear.
 	 */
-	const [link, setLink] = useState(readUnsaved);
-	/**
-	 * The commitments the card shows (#229): the link's while they show, else what's saved. Read again
-	 * after Save, Discard and Clear.
-	 */
-	const [lines, setLines] = useState(
-		() => link?.commitments ?? loadCommitments().lines,
-	);
-	/** Saved commitments exist: saving the link's would replace them (#229). */
-	const [savedCommitments] = useState(
-		() => link?.commitments != null && loadCommitments().lines.length > 0,
-	);
+	const { link, lines, setLines, replacingCommitments, reload } =
+		useShownCommitments();
 	const [start] = useState(() =>
 		arrived ? fromUnsaved(arrived) : fromSaved(saved),
 	);
@@ -271,8 +260,7 @@ export function useSalary() {
 			: fresh;
 		lastSaved.current = record;
 		setUnsaved(null);
-		setLink(null);
-		setLines(loadCommitments().lines);
+		reload();
 		setSalary(next.salary);
 		setAge(next.age);
 		setStatus(next.status);
@@ -315,22 +303,24 @@ export function useSalary() {
 		 */
 		link: link === null ? null : edited ? { ...edited, ...linkLines } : link,
 		/** Saved commitments exist, which the link's would replace (#229). */
-		savedCommitments,
+		savedCommitments: replacingCommitments,
 		/** The commitments the card shows: the link's while they show, else what's saved (#229). */
 		lines,
 		/** Saves the unsaved details, with every edit, as the person's details on this device. */
 		saveLinkDetails: () => {
 			// What the fields hold now, where valid: an edit may not have settled yet (RE184-1).
+			// A link of commitments only has no details here to edit (CR229-4).
 			const valid = (field: "salary" | "age") => !fieldBad(live, field);
-			editUnsaved({
-				...(valid("salary") && { salary }),
-				...(valid("age") && { age }),
-				status: status === "" ? "married" : status,
-				children,
-				skbbk: options.skbbk,
-				zakat: options.zakat,
-				wifeDeduction: options.wifeDeduction,
-			});
+			if (unsaved)
+				editUnsaved({
+					...(valid("salary") && { salary }),
+					...(valid("age") && { age }),
+					status: status === "" ? "married" : status,
+					children,
+					skbbk: options.skbbk,
+					zakat: options.zakat,
+					wifeDeduction: options.wifeDeduction,
+				});
 			saveUnsaved();
 			return startFromSaved(options.year);
 		},

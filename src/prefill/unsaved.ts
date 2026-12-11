@@ -76,6 +76,17 @@ function readText(): string | null {
 	}
 }
 
+/**
+ * The lines held, or null for none. Lines held that all fail to read back (a corrupted entry, or a
+ * deploy that tightened the reader) are none, never an empty list: Replace would then empty the
+ * saved list (CR229-2). Held `[]` is the person's Remove all, and stays `[]`.
+ */
+function heldLines(commitments: unknown): Line[] | null {
+	if (!Array.isArray(commitments)) return null;
+	const lines = linesFrom(commitments);
+	return commitments.length > 0 && lines.length === 0 ? null : lines;
+}
+
 /** The unsaved details in this tab, if any. Anything stored that doesn't read back is ignored. */
 export function readUnsaved(): Unsaved | null {
 	const text = readText();
@@ -96,7 +107,7 @@ export function readUnsaved(): Unsaved | null {
 			? { kind: "values" as const, values: NO_VALUES }
 			: readLink(link);
 	if (read.kind !== "values") return null;
-	const carried = Array.isArray(commitments) ? linesFrom(commitments) : null;
+	const carried = heldLines(commitments);
 	// A link of commitments only, whose lines didn't read back, holds nothing.
 	if (details === false && carried === null) return null;
 	return {

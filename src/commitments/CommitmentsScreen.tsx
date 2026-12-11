@@ -34,7 +34,6 @@ import {
 	type Arrival,
 	dropUnsaved,
 	editUnsavedCommitments,
-	readUnsaved,
 	saveUnsaved,
 } from "#/prefill/unsaved";
 import { useLinkArrival } from "#/prefill/useLinkArrival";
@@ -96,13 +95,13 @@ import { LearnMore } from "./LearnMore";
 import { DsrCard, NdiCard } from "./MeasureCards";
 import {
 	cleanName,
-	loadCommitments,
 	NAME_MAX,
 	nextId,
 	saveCommitments,
 	thisMonth,
 } from "./storage";
 import { commitmentsAgainst, shownTakeHome, type TakeHome } from "./take-home";
+import { useShownCommitments } from "./useShownCommitments";
 import { COMMITMENTS_WORDS } from "./words";
 
 /** What the sheet shows: nothing, the picker (back from `from`'s form), or a kind's form. */
@@ -196,15 +195,22 @@ export function CommitmentsScreen() {
 function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	const { PAGE, DEVICE, LISTS, CCRIS } = useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();
-	/** What's saved: the list a link's commitments would replace, and the guarantor's answer. */
-	const [stored, setStored] = useState(loadCommitments);
-	/** Everything the link brought (#229): details, commitments or both. Null once saved or dropped. */
-	const [link, setLink] = useState(readUnsaved);
+	/**
+	 * Everything the link brought (#229), what's saved (the list a link's commitments would replace,
+	 * and the guarantor's answer), and the lines shown: the link's while they show, unsaved, else the
+	 * saved list.
+	 */
+	const {
+		link,
+		saved: stored,
+		lines,
+		setLines,
+		fromLink,
+		replacingCommitments,
+		reload,
+	} = useShownCommitments();
 	/** The Details shown, saved or a link's: the take-home, and whether saving replaces them. */
 	const [shown, setShown] = useState(shownDetails);
-	// The lines shown: the link's while they show, unsaved, else the saved list.
-	const fromLink = link?.commitments != null;
-	const [lines, setLines] = useState(() => link?.commitments ?? stored.lines);
 	// "Have you guaranteed a loan for someone else?": yes or no, kept with the lines (#226).
 	const [guarantor, setGuarantor] = useState(stored.guarantor);
 	// Laptops get the CCRIS card in the results column; phones the summary line and the guarantor
@@ -247,15 +253,12 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	};
 	/** After Save or Discard: what's saved now shows, as on a return visit. */
 	const showSaved = () => {
-		const now = loadCommitments();
+		const now = reload();
 		const details = shownDetails();
-		setStored(now);
-		setLines(now.lines);
 		setGuarantor(now.guarantor);
 		setBlocked(now.blocked);
 		setShown(details);
 		setTakeHome(shownTakeHome(details));
-		setLink(null);
 	};
 	const { saved } = shown;
 	const hasSavedDetails = saved.kind !== "empty" && saved.saved !== null;
@@ -331,7 +334,7 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 				unsaved={link}
 				arrival={arrival}
 				replacing={hasSavedDetails}
-				replacingCommitments={stored.lines.length > 0}
+				replacingCommitments={replacingCommitments}
 				blocked={saved.kind === "blocked"}
 				showingSaved={hasSavedDetails || stored.lines.length > 0}
 				cleared={false}

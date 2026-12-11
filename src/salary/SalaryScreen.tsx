@@ -215,6 +215,7 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 				arrival={arrival}
 				replacing={s.hasSaved}
 				replacingCommitments={s.savedCommitments}
+				linesElsewhere={!(s.result && s.shown && s.takeHome)}
 				blocked={s.blocked}
 				showingSaved={s.result !== null}
 				cleared={cleared}

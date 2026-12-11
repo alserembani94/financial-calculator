@@ -60,18 +60,17 @@ describe("readLink (#130)", () => {
 		"#foo=1&bar=2",
 		"#v=1",
 		"#%E0%A4%A",
-		`#${"x".repeat(2001)}`,
+		`#${"x".repeat(1001)}`,
 	])("%j is no link", (hash) => {
 		expect(readLink(hash)).toEqual({ kind: "none" } satisfies Link);
 	});
 
-	it("reads up to 2000 characters; a longer link can't be used, and brings nothing (SEC183-1, #229)", () => {
+	it("reads up to 1000 characters; a longer link can't be used, and brings nothing (SEC183-1)", () => {
 		const pad = (to: number, start: string) =>
 			`${start}&pad=${"x".repeat(to - start.length - 5)}`;
-		expect(MAX_LENGTH).toBe(2000);
-		expect(pad(2000, "gross=8000")).toHaveLength(2000);
-		expect(value(pad(2000, "gross=8000")).salary).toBe(800000);
-		expect(readLink(pad(2001, "gross=8000"))).toEqual({
+		expect(pad(1000, "gross=8000")).toHaveLength(1000);
+		expect(value(pad(1000, "gross=8000")).salary).toBe(800000);
+		expect(readLink(pad(1001, "gross=8000"))).toEqual({
 			kind: "empty",
 			notes: { unusable: true, askedYear: null },
 		} satisfies Link);
@@ -489,9 +488,10 @@ describe("readLink: commitment lines (#229, decided on #193)", () => {
 	});
 
 	it("reads 20 lines of the longest amounts and a salary, inside the length limit", () => {
+		// The colon percent-encoded, as some apps write it: the longest a real line gets.
 		const hash = [
 			"gross=100000.00&age=99&status=married&spouse=not-working&kids=20&epf=5000000.00&epftype=conventional&skbbk=1&zakat=1&wife=1&year=2026&v=1",
-			...Array.from({ length: 20 }, () => "loan=personal:1000000.00"),
+			...Array.from({ length: 20 }, () => "loan=personal%3A1000000.00"),
 		].join("&");
 		expect(hash.length).toBeLessThan(MAX_LENGTH);
 		expect(lines(hash).lines).toHaveLength(20);

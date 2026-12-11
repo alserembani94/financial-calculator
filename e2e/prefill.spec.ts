@@ -140,8 +140,7 @@ for (const width of [320, 375] as const)
 test("a link too long to be real is cleared from the address, with its note (SEC183-1)", async ({
 	page,
 }) => {
-	// Past the reader's 2000 characters (1000 before #229).
-	await page.goto(`/map#${LINK}&pad=${"x".repeat(2000)}`);
+	await page.goto(`/map#${LINK}&pad=${"x".repeat(1000)}`);
 	await expect(
 		page.getByRole("region", {
 			name: "Some values in the link couldn't be used.",

@@ -28,10 +28,11 @@ import { SAVINGS_NOW_MAX } from "#/salary/storage";
 export const LINK_VERSION = 1;
 
 /**
- * Longer than any real link, 20 commitment lines included (each at most 25 characters, as
- * `loan=personal:1000000.00&`): anything past it is ignored whole. 1000 before #229.
+ * Longer than any real link, 20 commitment lines included (each at most 27 characters, as
+ * `loan=personal%3A1000000.00&`; with every details key, under 700): anything past it is ignored
+ * whole.
  */
-export const MAX_LENGTH = 2000;
+export const MAX_LENGTH = 1000;
 
 /**
  * What a link carried, each value checked by the page's own limits. `null` is "not in the link, or

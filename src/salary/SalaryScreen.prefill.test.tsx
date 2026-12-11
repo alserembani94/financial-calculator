@@ -781,6 +781,20 @@ describe("Salary from a link with commitments (#229)", () => {
 		expect(figure("payments-total")).toBe("90000");
 	});
 
+	it("a link of commitments only with no saved salary: no card, so the band links to Commitments (PM229-1)", async () => {
+		const { container } = await visit("/salary#loan=car:500");
+		expect(text(band())).toBe(
+			`${TITLE} ${LINE_COMMITMENTS} See them on Commitments. Save as my details Discard`,
+		);
+		expect(
+			screen
+				.getByRole("link", { name: "See them on Commitments." })
+				.getAttribute("href"),
+		).toBe("/commitments");
+		expect(figure("left-after")).toBeUndefined();
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
 	it("a link with details and commitments: the link's lines against the link's take-home", async () => {
 		saved();
 		savedLines();

@@ -880,6 +880,21 @@ describe("Your map from a link with commitments (#229)", () => {
 		expect(dsr()).toBe("4686");
 	});
 
+	it.each([
+		["/map#loan=car:500", "of commitments only", "They aren't saved yet."],
+		["/map#age=30&loan=car:500", "with no salary", "The year isn't saved."],
+	])("%s, a link %s and no saved salary: no DSR or NDI, so the band links to Commitments (PM229-1)", async (path, _, line) => {
+		const { container } = await visit(path);
+		expect(text(band())).toContain(`${line} See them on Commitments.`);
+		expect(
+			screen
+				.getByRole("link", { name: "See them on Commitments." })
+				.getAttribute("href"),
+		).toBe("/commitments");
+		expect(dsr()).toBeUndefined();
+		expect(await axeOpen(container)).toHaveNoViolations();
+	});
+
 	it("Save keeps the link's lines as the list, and leaves the salary record alone", async () => {
 		saved();
 		const before = localStorage.getItem(salaryStorageKey);

@@ -135,6 +135,35 @@ describe("holding and saving them (#229)", () => {
 		expect(readUnsaved()).toBeNull();
 	});
 
+	it("held lines of which none read back are no lines, never an empty list: Save leaves the saved list (CR229-2)", () => {
+		savedLines([{ id: 3, ...car, name: "Myvi" }]);
+		const saved = localStorage.getItem(commitmentsStorageKey);
+		const held = (commitments: unknown[], details?: false) =>
+			sessionStorage.setItem(
+				unsavedStorageKey,
+				JSON.stringify({
+					link: "gross=8000&age=40",
+					...(details === false && { details }),
+					commitments,
+				}),
+			);
+		const bad = [
+			{ id: 1, kind: "boat", amount: 1, name: "", enteredIn: "2026-12" },
+		];
+		held(bad);
+		expect(readUnsaved()).toMatchObject({ values: { salary: 800_000 } });
+		expect(readUnsaved()?.commitments).toBeUndefined();
+		saveUnsaved();
+		expect(localStorage.getItem(commitmentsStorageKey)).toBe(saved);
+		held(bad, false);
+		expect(readUnsaved()).toBeNull();
+		// Remove all on the page holds [], and Replace then empties the list on purpose.
+		held([]);
+		expect(readUnsaved()?.commitments).toEqual([]);
+		saveUnsaved();
+		expect(loadCommitments().lines).toEqual([]);
+	});
+
 	it("edits to the details keep the lines, and edits to the lines keep the details", () => {
 		arrive("#gross=8000&age=40&loan=car:500", load());
 		editUnsaved({ salary: 900_000 });

@@ -3,8 +3,8 @@ import { useEffect, useId, useState } from "react";
 import { type Details, isComplete, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
 import { CommitmentsOnMap } from "#/commitments/Elsewhere";
-import { loadCommitments } from "#/commitments/storage";
 import { shownTakeHome } from "#/commitments/take-home";
+import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
 	Card,
 	Disclosure,
@@ -27,7 +27,6 @@ import {
 	type Arrival,
 	dropUnsaved,
 	editUnsaved,
-	readUnsaved,
 	saveUnsaved,
 } from "#/prefill/unsaved";
 import { useLinkArrival } from "#/prefill/useLinkArrival";
@@ -192,15 +191,10 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	const { PAGE } = useWords(MAP_WORDS);
 	const href = usePageHref();
 	const [shown, setShown] = useState(shownDetails);
-	// Everything the link brought, for the band: details, commitments or both (#229).
-	const [link, setLink] = useState(readUnsaved);
-	// The commitments shown: the link's while they show, else what's saved (#229).
-	const [lines, setLines] = useState(
-		() => link?.commitments ?? loadCommitments().lines,
-	);
-	const [savedCommitments] = useState(
-		() => link?.commitments != null && loadCommitments().lines.length > 0,
-	);
+	// Everything the link brought, for the band, and the commitments shown: the link's while they
+	// show, else what's saved (#229).
+	const { link, lines, setLines, replacingCommitments, reload } =
+		useShownCommitments();
 	const [restored, setRestored] = useState(() => mapDetails(shown));
 	const details = restored?.details ?? null;
 	const { saved, unsaved } = shown;
@@ -221,8 +215,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 		const next = shownDetails();
 		const details = mapDetails(next);
 		setShown(next);
-		setLink(null);
-		setLines(loadCommitments().lines);
+		reload();
 		setRestored(details && rulesYear ? { ...details, rulesYear } : details);
 	};
 	// Clear is offered while there's a saved record, or this tab's copy of one (storage full), and
@@ -255,7 +248,8 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 				unsaved={link}
 				arrival={arrival}
 				replacing={hasSaved}
-				replacingCommitments={savedCommitments}
+				replacingCommitments={replacingCommitments}
+				linesElsewhere={!takeHome}
 				blocked={blocked}
 				showingSaved={restored !== null}
 				cleared={cleared}

@@ -155,6 +155,20 @@ describe("Divorced or widowed in a link, in Malay (#208)", () => {
 });
 
 describe("Salary from a link with commitments, in Malay (#229)", () => {
+	it("commitments only and no saved salary: the band links to Komitmen, in Malay (PM229-1)", async () => {
+		const { container } = await visit("/ms/salary#loan=car:500");
+		expect(text(band())).toBe(
+			`${TITLE} Halaman ini menunjukkan komitmen daripada pautan. Komitmen ini belum disimpan. Lihat komitmen ini di halaman Komitmen. Simpan sebagai butiran saya Buang`,
+		);
+		expect(
+			screen
+				.getByRole("link", { name: "Lihat komitmen ini di halaman Komitmen." })
+				.getAttribute("href"),
+		).toBe("/ms/commitments");
+		expect(englishIn(text(container))).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
 	it("the card from the link's lines, the band's commitment lines in Malay, no English, axe", async () => {
 		saved();
 		localStorage.setItem(
