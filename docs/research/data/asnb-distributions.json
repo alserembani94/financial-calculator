@@ -1,0 +1,707 @@
+{
+  "scheme": "ASNB fixed-price funds",
+  "what": "Income distributions ASNB declared for its six fixed-price funds, in sen per unit (units are fixed at RM1.00, so sen per unit equals percent of the amount held), by each fund's own financial year. distribution and bonus apply to the whole holding; specialBonus applied to a limited number of units only and is kept apart. Full (Class A) rates. Past returns; any scenario (lowest, median, highest) is worked out from these figures in code, not stored here.",
+  "unit": "sen per unit",
+  "source": {
+    "publisher": "PNB",
+    "title": "PNB annual and integrated reports, Unit Trust Funds: Fund Performance; PNB press releases on each declaration",
+    "url": "https://www.pnb.com.my/en/reports-en"
+  },
+  "reports": {
+    "AR2017": "https://www.pnb.com.my/sites/default/files/2024-09/%5BEN%5D%20PNB%20AR17.pdf",
+    "AR2018": "https://www.pnb.com.my/sites/default/files/2024-09/%5BEN%5D%20%20PNB%20AR18.pdf",
+    "AR2019": "https://www.pnb.com.my/sites/default/files/2024-09/%5BEN%5D%20PNB%20AR19.pdf",
+    "AR2020": "https://www.pnb.com.my/sites/default/files/2024-09/%5BEN%5D%20PNB%20AR20.pdf",
+    "AR2021": "https://www.pnb.com.my/sites/default/files/2024-09/PNB%20AR%202021.pdf",
+    "AR2022": "https://www.pnb.com.my/sites/default/files/2024-09/2022.pdf",
+    "IAR2023": "https://www.pnb.com.my/sites/default/files/2024-09/2023%20%281%29.pdf",
+    "IR2024": "https://www.pnb.com.my/sites/default/files/2025-06/PNB%20IR2024%20%28English%29.pdf",
+    "IAR2025": "https://www.pnb.com.my/sites/default/files/2026-08/1_PNB%20IAR%2025_EN.pdf"
+  },
+  "coversYears": {
+    "from": 2015,
+    "to": 2026
+  },
+  "coversYearsNote": "Last 10 declared per fund: ASB FY2016-FY2025; the other five FY2017-FY2026. FY2015 kept as an extra year.",
+  "checkedOn": "2026-12-12",
+  "nextExpected": "2026-12-24",
+  "nextExpectedNote": "ASB FY2026 (year ending 31 Dec 2026). ASB declared on 24 Dec 2024 and 19 Dec 2025. Then ASB 2 and ASM (late Mar 2027), ASB 3 Didik (late Jun 2027), ASM 2 Wawasan (late Aug 2027), ASM 3 (late Sep 2027).",
+  "report": "../payout-histories.md",
+  "accessNote": "All figures read directly from PNB PDFs on pnb.com.my and ASNB product pages on asnb.com.my. Reports before 2024 print fund names as images; tables were matched to funds by financial year end and the reports' fixed fund order, confirmed by the 2017, 2024 and 2025 reports and by overlapping years.",
+  "funds": {
+    "ASB": {
+      "name": "Amanah Saham Bumiputera",
+      "financialYearEnds": "12-31",
+      "years": {
+        "2015": {
+          "distribution": 7.25,
+          "bonus": 0.5,
+          "source": [
+            "AR2017"
+          ]
+        },
+        "2016": {
+          "distribution": 6.75,
+          "bonus": 0.5,
+          "source": [
+            "AR2017",
+            "AR2018"
+          ]
+        },
+        "2017": {
+          "distribution": 7.0,
+          "bonus": 0.25,
+          "specialBonus": {
+            "sen": 1.0,
+            "limit": "first 10,000 units"
+          },
+          "source": [
+            "AR2017",
+            "AR2018",
+            "AR2019"
+          ]
+        },
+        "2018": {
+          "distribution": 6.5,
+          "bonus": 0.5,
+          "source": [
+            "AR2018",
+            "AR2019",
+            "AR2020"
+          ]
+        },
+        "2019": {
+          "distribution": 5.0,
+          "bonus": 0.5,
+          "source": [
+            "AR2019",
+            "AR2020",
+            "AR2021"
+          ]
+        },
+        "2020": {
+          "distribution": 3.5,
+          "bonus": 0.75,
+          "specialBonus": {
+            "sen": 0.75,
+            "limit": "first 30,000 units",
+            "note": "Special Ehsan payment"
+          },
+          "source": [
+            "AR2020",
+            "AR2021",
+            "AR2022"
+          ]
+        },
+        "2021": {
+          "distribution": 4.25,
+          "bonus": 0.75,
+          "source": [
+            "AR2021",
+            "AR2022",
+            "IAR2023"
+          ]
+        },
+        "2022": {
+          "distribution": 3.35,
+          "bonus": 1.25,
+          "specialBonus": {
+            "sen": 0.5,
+            "limit": "balances up to 30,000 units"
+          },
+          "source": [
+            "AR2022",
+            "IAR2023",
+            "IR2024"
+          ]
+        },
+        "2023": {
+          "distribution": 4.25,
+          "bonus": 1.0,
+          "source": [
+            "IAR2023",
+            "IR2024",
+            "IAR2025"
+          ]
+        },
+        "2024": {
+          "distribution": 5.5,
+          "bonus": 0.25,
+          "declared": "2024-12-24",
+          "source": [
+            "IR2024",
+            "IAR2025",
+            "https://www.pnb.com.my/sites/default/files/2024-12/ASB%20Dividend%20Press%20Release%202024.pdf"
+          ]
+        },
+        "2025": {
+          "distribution": 5.2,
+          "bonus": 0.55,
+          "declared": "2025-12-19",
+          "source": [
+            "IAR2025",
+            "https://www.pnb.com.my/sites/default/files/2025-12/Income%20Distribution%20ASB-website.pdf"
+          ]
+        }
+      }
+    },
+    "ASB 2": {
+      "name": "Amanah Saham Bumiputera 2",
+      "financialYearEnds": "03-31",
+      "years": {
+        "2015": {
+          "distribution": 7.5,
+          "bonus": 0.25,
+          "source": [
+            "AR2017"
+          ]
+        },
+        "2016": {
+          "distribution": 7.05,
+          "bonus": 0.0,
+          "source": [
+            "AR2017",
+            "AR2018"
+          ]
+        },
+        "2017": {
+          "distribution": 6.5,
+          "bonus": 0.0,
+          "source": [
+            "AR2017",
+            "AR2018",
+            "AR2019"
+          ]
+        },
+        "2018": {
+          "distribution": 6.75,
+          "bonus": 0.0,
+          "source": [
+            "AR2018",
+            "AR2019",
+            "AR2020"
+          ]
+        },
+        "2019": {
+          "distribution": 6.0,
+          "bonus": 0.0,
+          "source": [
+            "AR2019",
+            "AR2020",
+            "AR2021"
+          ]
+        },
+        "2020": {
+          "distribution": 4.75,
+          "bonus": 0.0,
+          "source": [
+            "AR2020",
+            "AR2021",
+            "AR2022"
+          ]
+        },
+        "2021": {
+          "distribution": 4.25,
+          "bonus": 0.0,
+          "source": [
+            "AR2021",
+            "AR2022",
+            "IAR2023"
+          ]
+        },
+        "2022": {
+          "distribution": 4.3,
+          "bonus": 0.0,
+          "source": [
+            "AR2022",
+            "IAR2023",
+            "IR2024"
+          ]
+        },
+        "2023": {
+          "distribution": 5.0,
+          "bonus": 0.0,
+          "source": [
+            "IAR2023",
+            "IR2024",
+            "IAR2025"
+          ]
+        },
+        "2024": {
+          "distribution": 5.25,
+          "bonus": 0.0,
+          "source": [
+            "IR2024",
+            "IAR2025"
+          ]
+        },
+        "2025": {
+          "distribution": 5.5,
+          "bonus": 0.0,
+          "declared": "2025-03-27",
+          "source": [
+            "IAR2025",
+            "https://www.pnb.com.my/sites/default/files/2025-03/PRESS%20RELEASE_INCOME%20DISTRIBUTION%20ANNOUNCEMENT%20ASB%202%20ASM%20FYE%20310325%20Website.pdf"
+          ]
+        },
+        "2026": {
+          "distribution": 5.5,
+          "bonus": 0.0,
+          "declared": "2026-03-27",
+          "source": [
+            "https://www.pnb.com.my/sites/default/files/2026-03/Press%20Release%20-%20Income%20Distribition%20ASB%202%20ASM%20FYE%2031032026%20for%20web%20usage%201.pdf",
+            "https://www.asnb.com.my/product/amanah-saham-bumiputera-2"
+          ]
+        }
+      }
+    },
+    "ASB 3 Didik": {
+      "name": "Amanah Saham Bumiputera 3 - Didik",
+      "formerName": "Amanah Saham Didik",
+      "financialYearEnds": "06-30",
+      "years": {
+        "2015": {
+          "distribution": 6.6,
+          "bonus": 0.0,
+          "source": [
+            "AR2017"
+          ]
+        },
+        "2016": {
+          "distribution": 6.3,
+          "bonus": 0.0,
+          "source": [
+            "AR2017",
+            "AR2018"
+          ]
+        },
+        "2017": {
+          "distribution": 6.0,
+          "bonus": 0.0,
+          "source": [
+            "AR2017",
+            "AR2018",
+            "AR2019"
+          ]
+        },
+        "2018": {
+          "distribution": 6.25,
+          "bonus": 0.0,
+          "source": [
+            "AR2018",
+            "AR2019",
+            "AR2020"
+          ]
+        },
+        "2019": {
+          "distribution": 4.85,
+          "bonus": 0.4,
+          "source": [
+            "AR2019",
+            "AR2020",
+            "AR2021"
+          ]
+        },
+        "2020": {
+          "distribution": 4.25,
+          "bonus": 0.0,
+          "source": [
+            "AR2020",
+            "AR2021",
+            "AR2022"
+          ]
+        },
+        "2021": {
+          "distribution": 4.25,
+          "bonus": 0.0,
+          "source": [
+            "AR2021",
+            "AR2022",
+            "IAR2023"
+          ]
+        },
+        "2022": {
+          "distribution": 4.25,
+          "bonus": 0.0,
+          "source": [
+            "AR2022",
+            "IAR2023",
+            "IR2024"
+          ]
+        },
+        "2023": {
+          "distribution": 5.0,
+          "bonus": 0.0,
+          "source": [
+            "IAR2023",
+            "IR2024",
+            "IAR2025"
+          ]
+        },
+        "2024": {
+          "distribution": 5.25,
+          "bonus": 0.0,
+          "source": [
+            "IR2024",
+            "IAR2025"
+          ]
+        },
+        "2025": {
+          "distribution": 5.25,
+          "bonus": 0.0,
+          "declared": "2025-06-30",
+          "source": [
+            "IAR2025",
+            "https://www.pnb.com.my/sites/default/files/2025-06/9f46b75b-88d6-475a-8b6b-b7277719aa0a_0_PRESS%20RELEASE_ASB%203%20DIDIK%20DECLARES%20INCOME%20DISTRIBUTIONS%20OF%205.25%20SEN%20PER%20UNIT_Web.pdf"
+          ]
+        },
+        "2026": {
+          "distribution": 5.5,
+          "bonus": 0.0,
+          "declared": "2026-06-25",
+          "source": [
+            "https://www.pnb.com.my/sites/default/files/2026-06/PR-ASB%203%20Didik%20Income%20Distribution%202026%20FYE30JUNE2026%20website.pdf",
+            "https://www.asnb.com.my/product/amanah-saham-bumiputera-3-didik"
+          ],
+          "note": "Class B (net of zakat, 2.57% deduction): 5.36."
+        }
+      }
+    },
+    "ASM": {
+      "name": "Amanah Saham Malaysia",
+      "financialYearEnds": "03-31",
+      "years": {
+        "2015": {
+          "distribution": 6.6,
+          "bonus": 0.0,
+          "source": [
+            "AR2017"
+          ]
+        },
+        "2016": {
+          "distribution": 6.3,
+          "bonus": 0.0,
+          "source": [
+            "AR2017",
+            "AR2018"
+          ]
+        },
+        "2017": {
+          "distribution": 6.0,
+          "bonus": 0.0,
+          "source": [
+            "AR2017",
+            "AR2018",
+            "AR2019"
+          ]
+        },
+        "2018": {
+          "distribution": 6.25,
+          "bonus": 0.0,
+          "source": [
+            "AR2018",
+            "AR2019",
+            "AR2020"
+          ]
+        },
+        "2019": {
+          "distribution": 5.5,
+          "bonus": 0.0,
+          "source": [
+            "AR2019",
+            "AR2020",
+            "AR2021"
+          ]
+        },
+        "2020": {
+          "distribution": 4.25,
+          "bonus": 0.0,
+          "source": [
+            "AR2020",
+            "AR2021",
+            "AR2022"
+          ]
+        },
+        "2021": {
+          "distribution": 4.0,
+          "bonus": 0.0,
+          "source": [
+            "AR2021",
+            "AR2022",
+            "IAR2023"
+          ]
+        },
+        "2022": {
+          "distribution": 4.0,
+          "bonus": 0.0,
+          "source": [
+            "AR2022",
+            "IAR2023",
+            "IR2024"
+          ]
+        },
+        "2023": {
+          "distribution": 4.5,
+          "bonus": 0.0,
+          "source": [
+            "IAR2023",
+            "IR2024",
+            "IAR2025"
+          ]
+        },
+        "2024": {
+          "distribution": 4.75,
+          "bonus": 0.0,
+          "source": [
+            "IR2024",
+            "IAR2025"
+          ]
+        },
+        "2025": {
+          "distribution": 5.0,
+          "bonus": 0.0,
+          "declared": "2025-03-27",
+          "source": [
+            "IAR2025",
+            "https://www.pnb.com.my/sites/default/files/2025-03/PRESS%20RELEASE_INCOME%20DISTRIBUTION%20ANNOUNCEMENT%20ASB%202%20ASM%20FYE%20310325%20Website.pdf"
+          ]
+        },
+        "2026": {
+          "distribution": 5.0,
+          "bonus": 0.0,
+          "declared": "2026-03-27",
+          "source": [
+            "https://www.pnb.com.my/sites/default/files/2026-03/Press%20Release%20-%20Income%20Distribition%20ASB%202%20ASM%20FYE%2031032026%20for%20web%20usage%201.pdf",
+            "https://www.asnb.com.my/product/amanah-saham-malaysia"
+          ]
+        }
+      }
+    },
+    "ASM 2 Wawasan": {
+      "name": "Amanah Saham Malaysia 2 - Wawasan",
+      "formerName": "Amanah Saham Wawasan 2020",
+      "financialYearEnds": "08-31",
+      "years": {
+        "2015": {
+          "distribution": 6.4,
+          "bonus": 0.0,
+          "source": [
+            "AR2017"
+          ]
+        },
+        "2016": {
+          "distribution": 6.3,
+          "bonus": 0.0,
+          "source": [
+            "AR2017",
+            "AR2018"
+          ]
+        },
+        "2017": {
+          "distribution": 6.0,
+          "bonus": 0.0,
+          "source": [
+            "AR2017",
+            "AR2018",
+            "AR2019"
+          ]
+        },
+        "2018": {
+          "distribution": 6.0,
+          "bonus": 0.0,
+          "source": [
+            "AR2018",
+            "AR2019",
+            "AR2020"
+          ]
+        },
+        "2019": {
+          "distribution": 5.0,
+          "bonus": 0.0,
+          "source": [
+            "AR2019",
+            "AR2020",
+            "AR2021"
+          ]
+        },
+        "2020": {
+          "distribution": 4.0,
+          "bonus": 0.0,
+          "source": [
+            "AR2020",
+            "AR2021",
+            "AR2022"
+          ]
+        },
+        "2021": {
+          "distribution": 4.0,
+          "bonus": 0.0,
+          "source": [
+            "AR2021",
+            "AR2022",
+            "IAR2023"
+          ]
+        },
+        "2022": {
+          "distribution": 3.75,
+          "bonus": 0.0,
+          "source": [
+            "AR2022",
+            "IAR2023",
+            "IR2024"
+          ]
+        },
+        "2023": {
+          "distribution": 4.5,
+          "bonus": 0.0,
+          "source": [
+            "IAR2023",
+            "IR2024",
+            "IAR2025"
+          ]
+        },
+        "2024": {
+          "distribution": 4.75,
+          "bonus": 0.0,
+          "source": [
+            "IR2024",
+            "IAR2025"
+          ]
+        },
+        "2025": {
+          "distribution": 4.75,
+          "bonus": 0.0,
+          "declared": "2025-08-28",
+          "source": [
+            "IAR2025",
+            "https://www.pnb.com.my/sites/default/files/2025-08/Press%20Release_ASM%202%20Wawasan%20Declares%20RM1.18%20Billion%20Income%20Distribution%20Payout.pdf"
+          ]
+        },
+        "2026": {
+          "distribution": 5.0,
+          "bonus": 0.0,
+          "declared": "2026-08-28",
+          "source": [
+            "https://www.pnb.com.my/sites/default/files/2026-08/ASM%202%20Wawasan%20Press%20Release%20%26%20Infographic_ENG.pdf",
+            "https://www.asnb.com.my/product/amanah-saham-malaysia-2-wawasan"
+          ],
+          "note": "Class B (net of zakat, 2.57% deduction): 4.87."
+        }
+      }
+    },
+    "ASM 3": {
+      "name": "Amanah Saham Malaysia 3",
+      "formerName": "Amanah Saham 1Malaysia",
+      "financialYearEnds": "09-30",
+      "years": {
+        "2015": {
+          "distribution": 6.4,
+          "bonus": 0.0,
+          "source": [
+            "AR2017"
+          ]
+        },
+        "2016": {
+          "distribution": 6.1,
+          "bonus": 0.0,
+          "source": [
+            "AR2017",
+            "AR2018"
+          ]
+        },
+        "2017": {
+          "distribution": 6.0,
+          "bonus": 0.0,
+          "source": [
+            "AR2017",
+            "AR2018",
+            "AR2019"
+          ]
+        },
+        "2018": {
+          "distribution": 6.0,
+          "bonus": 0.0,
+          "source": [
+            "AR2018",
+            "AR2019",
+            "AR2020"
+          ]
+        },
+        "2019": {
+          "distribution": 5.0,
+          "bonus": 0.0,
+          "source": [
+            "AR2019",
+            "AR2020",
+            "AR2021"
+          ]
+        },
+        "2020": {
+          "distribution": 4.0,
+          "bonus": 0.0,
+          "source": [
+            "AR2020",
+            "AR2021",
+            "AR2022"
+          ]
+        },
+        "2021": {
+          "distribution": 4.0,
+          "bonus": 0.0,
+          "source": [
+            "AR2021",
+            "AR2022",
+            "IAR2023"
+          ]
+        },
+        "2022": {
+          "distribution": 3.75,
+          "bonus": 0.0,
+          "source": [
+            "AR2022",
+            "IAR2023",
+            "IR2024"
+          ]
+        },
+        "2023": {
+          "distribution": 4.5,
+          "bonus": 0.0,
+          "source": [
+            "IAR2023",
+            "IR2024",
+            "IAR2025"
+          ]
+        },
+        "2024": {
+          "distribution": 4.75,
+          "bonus": 0.0,
+          "declared": "2024-09-30",
+          "source": [
+            "IR2024",
+            "IAR2025",
+            "https://www.pnb.com.my/sites/default/files/2024-09/Press%20Release_ASM%203%20Declares%20RM837.89%20Million%20Income%20Distribution_30%20September%202024.pdf"
+          ]
+        },
+        "2025": {
+          "distribution": 4.75,
+          "bonus": 0.0,
+          "declared": "2025-09-29",
+          "source": [
+            "IAR2025",
+            "https://www.pnb.com.my/sites/default/files/2025-09/9ffda5cf-4a9c-41e1-b147-9f70b2e46410_0_Press%20Release%20ASM%203%20Declared%20Income%20Distribution%20of%204.75%20sen%20per%20unit%20FYE%2030%20Sept%202025%20Web%20IC%20usage.pdf"
+          ]
+        },
+        "2026": {
+          "distribution": 5.0,
+          "bonus": 0.0,
+          "declared": "2026-09-28",
+          "source": [
+            "https://www.pnb.com.my/sites/default/files/2026-09/Press%20Release_ASM%203%20Income%20Distribution_30%20Sept%202026_280926%20for%20web%20usage.pdf",
+            "https://www.asnb.com.my/product/amanah-saham-malaysia-3"
+          ],
+          "note": "Class B (net of zakat, 2.57% deduction): 4.87."
+        }
+      }
+    }
+  }
+}

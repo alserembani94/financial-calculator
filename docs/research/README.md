@@ -40,6 +40,10 @@ Research data holds published figures only. Anything derived from them (the scen
 - [data/projection-golden.py](data/projection-golden.py): golden cases for the retirement projection (#87), written from spec #85 with exact integer arithmetic, its EPF from `verify-epf.py`'s generating rule. It writes `tests/fixtures/projection-golden.json` (`--write`) and checks it (`--check`).
 - Upkeep: each Monday, `.github/workflows/data-upkeep.yml` opens an issue for any of these three files whose `nextExpected` has come (`data-upkeep.ts`, #93).
 
+## Payout histories (researched 2026-12-12)
+
+[payout-histories.md](payout-histories.md) (#277): dated yearly records a projection could use. ASNB's six fixed-price funds (last 10 declared each, primary, [data/asnb-distributions.json](data/asnb-distributions.json)), BNM Tables 2.1 and 2.2 yearly deposit rates (primary, [data/bnm-deposit-rates.json](data/bnm-deposit-rates.json)), and Tabung Haji, SSPN and DOSM median wages 2016 to 2025 (search snippets and press only, so no data file yet). Both new files carry `nextExpected`, but they aren't in `data-upkeep.ts`'s `DATA_FILES`, so its "the real files" test fails until someone decides whether the upkeep should cover them.
+
 ## Reports
 
 | Scheme | Report | Facts confirmed | Facts disproved | Data in `data/` |
