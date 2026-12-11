@@ -9,7 +9,9 @@ import {
 	AMOUNT_MIN,
 	DETAIL_KINDS,
 	flatRateProblem,
+	type Guarantor,
 	isContract,
+	isGuarantor,
 	isInterest,
 	isInterestKind,
 	isKind,
@@ -37,13 +39,18 @@ export interface Loaded {
 	 * full), so what shows is this tab's copy and lasts only while the page is open (CR218-2).
 	 */
 	blocked: boolean;
+	/**
+	 * The answer to "Have you guaranteed a loan for someone else?" (#226): yes or no only, and absent
+	 * until it's answered. A record saved before #226 has none, and reads as unanswered.
+	 */
+	guarantor?: Guarantor;
 }
 
 /**
- * This tab's copy of the last list the browser refused to save (storage blocked or full), kept
+ * This tab's copy of the last record the browser refused to save (storage blocked or full), kept
  * in memory, so the list holds until the page is closed. Null once a save succeeds.
  */
-let session: Line[] | null = null;
+let session: { lines: Line[]; guarantor?: Guarantor } | null = null;
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -159,40 +166,49 @@ function storageWorks(): boolean {
  * line with an id already read. At most `LINES_MAX`, the first ones.
  */
 export function loadCommitments(): Loaded {
-	if (!storageWorks()) return { lines: session ?? [], blocked: true };
+	if (!storageWorks()) return { lines: [], ...session, blocked: true };
 	// Storage works, but refused the last save: what shows isn't what's kept (CR218-2).
-	if (session) return { lines: session, blocked: true };
+	if (session) return { ...session, blocked: true };
 	let raw: unknown;
 	try {
 		raw = JSON.parse(localStorage.getItem(commitmentsStorageKey) ?? "null");
 	} catch {
 		return { lines: [], blocked: false };
 	}
-	const saved =
+	const record =
 		raw !== null && typeof raw === "object" && !Array.isArray(raw)
-			? (raw as Record<string, unknown>).lines
-			: null;
-	if (!Array.isArray(saved)) return { lines: [], blocked: false };
+			? (raw as Record<string, unknown>)
+			: {};
+	// Yes or no, read on its own: anything else in its place reads as unanswered (#226).
+	const guarantor = isGuarantor(record.guarantor)
+		? { guarantor: record.guarantor }
+		: {};
+	if (!Array.isArray(record.lines))
+		return { lines: [], blocked: false, ...guarantor };
 	const lines: Line[] = [];
-	for (const value of saved) {
+	for (const value of record.lines) {
 		const line = lineFrom(value);
 		if (line && !lines.some(({ id }) => id === line.id)) lines.push(line);
 		if (lines.length === LINES_MAX) break;
 	}
-	return { lines, blocked: false };
+	return { lines, blocked: false, ...guarantor };
 }
 
 /**
- * Saves the list, quietly, at most `LINES_MAX` lines. Returns false when the browser refused; this
- * tab's copy still holds it until the page is closed.
+ * Saves the list, quietly, at most `LINES_MAX` lines, and the guarantor answer once given: yes or
+ * no, and nothing else about it (#226). Returns false when the browser refused; this tab's copy
+ * still holds it until the page is closed.
  */
-export function saveCommitments(lines: readonly Line[]): boolean {
-	const kept = lines.slice(0, LINES_MAX);
+export function saveCommitments(
+	lines: readonly Line[],
+	guarantor?: Guarantor,
+): boolean {
+	const kept = {
+		lines: lines.slice(0, LINES_MAX),
+		...(isGuarantor(guarantor) ? { guarantor } : {}),
+	};
 	try {
-		localStorage.setItem(
-			commitmentsStorageKey,
-			JSON.stringify({ lines: kept }),
-		);
+		localStorage.setItem(commitmentsStorageKey, JSON.stringify(kept));
 		session = null;
 		return true;
 	} catch {

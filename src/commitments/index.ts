@@ -731,3 +731,70 @@ export function measures(loans: Sen, takeHome: Sen): Measures | null {
 		},
 	};
 }
+
+/**
+ * Where a kind of loan stands with CCRIS (#226, copy §7; source check rows 9, 10, 14 and 15): set
+ * by the kind alone, never by anything about the person's own record, which Petawang never sees.
+ * House, car, personal, card and PTPTN loans are the kind that lenders taking part report; buy now,
+ * pay later may not be (bank plans are, other providers may report elsewhere); another loan depends
+ * on who lends it. Other monthly payments aren't loans, so they have no tag.
+ */
+export const CCRIS_TAGS = ["shows", "mayNot", "depends"] as const;
+export type CcrisTag = (typeof CCRIS_TAGS)[number];
+
+export const CCRIS_TAG_OF: Record<Kind, CcrisTag | null> = {
+	house: "shows",
+	car: "shows",
+	personal: "shows",
+	card: "shows",
+	bnpl: "mayNot",
+	ptptn: "shows",
+	otherLoan: "depends",
+	rent: null,
+	insurance: null,
+	otherPayment: null,
+};
+
+/** The laptop card's groups (#226, copy §7), in its order: the three tags, then not part of CCRIS. */
+export const CCRIS_GROUPS = [...CCRIS_TAGS, "notPart"] as const;
+export type CcrisGroup = (typeof CCRIS_GROUPS)[number];
+
+/**
+ * The person's own lines by where their kind stands with CCRIS (#226): the phone's summary line
+ * counts `kinds` of `loans`, and the laptop card lists `groups`. Only lines still counting: an
+ * ended line isn't one of the person's loans any more, as it isn't in the totals (#223). Salary's
+ * zakat isn't a line, so the screen adds it to "not part" itself.
+ */
+export interface CcrisKinds {
+	/** Loans and credit of a kind that shows in CCRIS. */
+	kinds: number;
+	/** Every loan and credit line. */
+	loans: number;
+	groups: Record<CcrisGroup, Line[]>;
+}
+
+export function ccrisKinds(counted: readonly Counted[]): CcrisKinds {
+	const groups: Record<CcrisGroup, Line[]> = {
+		shows: [],
+		mayNot: [],
+		depends: [],
+		notPart: [],
+	};
+	for (const { line, ended } of counted)
+		if (!ended) groups[CCRIS_TAG_OF[line.kind] ?? "notPart"].push(line);
+	return {
+		kinds: groups.shows.length,
+		loans: groups.shows.length + groups.mayNot.length + groups.depends.length,
+		groups,
+	};
+}
+
+/**
+ * The answer to "Have you guaranteed a loan for someone else?" (#226, spec #205 story 57): stored
+ * as yes or no only, never whose loan or how much; unanswered until the person answers.
+ */
+export const GUARANTOR_ANSWERS = ["yes", "no"] as const;
+export type Guarantor = (typeof GUARANTOR_ANSWERS)[number];
+
+export const isGuarantor = (value: unknown): value is Guarantor =>
+	value === "yes" || value === "no";

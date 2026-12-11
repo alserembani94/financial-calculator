@@ -196,6 +196,7 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Tag: other monthly payments | (no tag) | (tiada tag) |
 | Summary line (phones) | {n} of your {m} loans and credit are the kind lenders see in your CCRIS report, with the last 12 months of repayments. Check it free on eCCRIS. | {n} daripada {m} pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas. Semak secara percuma di eCCRIS. |
 | Guarantor question | Have you guaranteed a loan for someone else? | Adakah anda penjamin pinjaman orang lain? |
+| Guarantor answers (draft, #226) | Yes · No | Ya · Tidak |
 | Guarantor yes | A loan you guarantee shows in your CCRIS report too, though you don't pay it. It isn't counted here. | Pinjaman yang anda jamin juga tersenarai dalam laporan CCRIS anda, walaupun anda tidak membayarnya. Ia tidak dikira di sini. |
 | Laptop card title | What lenders can see in CCRIS | Apa yang pemberi pinjaman boleh lihat dalam CCRIS |
 | Laptop card subtitle | By kind of loan. Petawang doesn't see your report. | Mengikut jenis pinjaman. Petawang tidak melihat laporan anda. |
@@ -206,6 +207,8 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Group note, not part | Rent, insurance and other payments aren't loans. | Sewa, insurans dan bayaran lain bukan pinjaman. |
 | Link | Check your own report free on eCCRIS | Semak laporan anda secara percuma di eCCRIS |
 | Explainer link | What is CCRIS? | Apa itu CCRIS? |
+
+Built in #226: each loan's tag is a button that shows its line, then "What is CCRIS?". The summary line's "Check it free on eCCRIS." is the link to eCCRIS, as is the card's "Link" row; both go to the address BNM's CCRIS Report page links (https://eccris.bnm.gov.my/eccris/, the same in both languages). The card's "May not show" and "Depends on the lender" groups repeat their tag lines under the names; the card lists each line by its name as the lists show it. The guarantor's two answers are drafts for review.
 
 ### 7.1 "What is CCRIS?" sheet
 

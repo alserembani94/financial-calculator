@@ -138,6 +138,9 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// pinjaman dikira" (#225, copy §15's Sources, as the guide titles itself): a publication's name,
 	// not one of Petawang's pages.
 	/\bPanduan Pengguna tentang Akta Sewa Beli \(Pindaan\) 2026\b/gu,
+	// The CCRIS explainer's link to the "Apa itu CCRIS?" guide on Commitments (#226, the approved
+	// copy §7.1): "read the full guide", naming that one page, only as the link's whole text.
+	/^Baca panduan penuh$/gu,
 	// Commitments (#218, the approved copy): "Not sure what you owe?", the reader's own doubt, not
 	// a claim that a figure is exact; and "day-to-day spending", named as what isn't a commitment
 	// (CONTEXT.md, Commitment).

@@ -349,3 +349,51 @@ export const NDI: Words<typeof en.NDI> = {
 		"Pemberi pinjaman menetapkan NDI minimum masing-\u2060masing. Itu amalan mereka, bukan penanda aras.",
 	source: FSR,
 };
+
+export const CCRIS: Words<typeof en.CCRIS> = {
+	tags: {
+		shows: "Tersenarai dalam CCRIS",
+		mayNot: "Mungkin tiada dalam CCRIS",
+		depends: "Bergantung pada pemberi pinjaman",
+	},
+	tagLines: {
+		shows:
+			"Pemberi pinjaman yang menyertai CCRIS melaporkan jenis pinjaman ini, bersama rekod bayaran 12 bulan.",
+		mayNot:
+			"Pelan daripada bank dilaporkan. Penyedia lain mungkin melapor kepada biro kredit swasta sahaja.",
+		depends:
+			"Sesetengah pinjaman koperasi tersenarai dalam CCRIS, bergantung pada siapa yang membiayainya. Pinjaman daripada keluarga tidak tersenarai.",
+	},
+	summary: (kinds, loans) =>
+		`${kinds} daripada ${loans} pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas.`,
+	check: "Semak secara percuma di eCCRIS.",
+	guarantor: {
+		question: "Adakah anda penjamin pinjaman orang lain?",
+		/** Draft, awaiting Atif (#226): not in the copy. */
+		answers: { yes: "Ya", no: "Tidak" },
+		yes: "Pinjaman yang anda jamin juga tersenarai dalam laporan CCRIS anda, walaupun anda tidak membayarnya. Ia tidak dikira di sini.",
+	},
+	card: {
+		title: "Apa yang pemberi pinjaman boleh lihat dalam CCRIS",
+		subtitle: "Mengikut jenis pinjaman. Petawang tidak melihat laporan anda.",
+		groups: {
+			shows: "Tersenarai dalam CCRIS, bersama rekod bayaran 12 bulan",
+			mayNot: "Mungkin tiada",
+			depends: "Bergantung pada pemberi pinjaman",
+			notPart: "Bukan sebahagian daripada CCRIS",
+		},
+		notPartNote: "Sewa, insurans dan bayaran lain bukan pinjaman.",
+		link: "Semak laporan anda secara percuma di eCCRIS",
+	},
+	explainer: {
+		open: "Apa itu CCRIS?",
+		lines: [
+			"Pemberi pinjaman menyemaknya apabila seseorang memohon pinjaman atau kad kredit.",
+			"Sesiapa sahaja boleh melihat laporan sendiri secara percuma di eCCRIS, laman web Bank Negara Malaysia.",
+			"Maklumat yang salah dibetulkan oleh pemberi pinjaman yang melaporkannya.",
+			"Petawang tidak pernah melihat laporan anda. Petawang hanya menunjukkan jenis pinjaman yang biasanya tersenarai di situ.",
+		],
+		guide: "Baca panduan penuh",
+		close: "Tutup",
+	},
+};

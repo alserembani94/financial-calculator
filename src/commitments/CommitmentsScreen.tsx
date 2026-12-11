@@ -1,5 +1,11 @@
 import { ArrowLeft } from "lucide-react";
-import { type FormEvent, useEffect, useId, useState } from "react";
+import {
+	type FormEvent,
+	type ReactNode,
+	useEffect,
+	useId,
+	useState,
+} from "react";
 import { Button as RACButton, Link as RACLink } from "react-aria-components";
 import {
 	Button,
@@ -22,17 +28,27 @@ import {
 	Wordmark,
 } from "#/design-system";
 import { focusRing } from "#/design-system/lib/styles";
+import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
 import { sitePath } from "#/site/site-pages";
 import { SITE_WORDS } from "#/site/words";
 import {
+	CcrisCard,
+	CcrisExplainer,
+	CcrisSummary,
+	CcrisTagChip,
+	GuarantorCard,
+} from "./Ccris";
+import {
 	AMOUNT_MAX,
 	amountProblem,
+	type CcrisGroup,
 	CONTRACTS,
 	type Contract,
 	type Counted,
+	ccrisKinds,
 	commitments,
 	countdown,
 	DETAIL_KINDS,
@@ -40,6 +56,7 @@ import {
 	flatToBalanceRate,
 	GROUPS,
 	type Group,
+	type Guarantor,
 	INTEREST_METHODS,
 	type Interest,
 	type InterestKind,
@@ -148,13 +165,22 @@ const nameId = (line: Line) => `commitment-${line.id}-name`;
  * width (`lg`), the lists are on the left and the results on the right, the cards under the hero
  * (layout variant A).
  *
- * Seams for later tickets: the CCRIS tags (#226) go in each row.
+ * CCRIS (#226): each loan's tag in its row. On phones, the summary line closes the loans list and
+ * the guarantor question follows the lists; from `lg`, the "What lenders can see in CCRIS" card,
+ * with the guarantor question at its end, follows DSR and NDI in the results column, so the DOM
+ * order is still the top, the hero, the lists, then the results column (DSR, NDI, CCRIS). #227's
+ * "Where to learn more" goes last in that column.
  */
 export function CommitmentsScreen() {
-	const { PAGE, DEVICE } = useWords(COMMITMENTS_WORDS);
+	const { PAGE, DEVICE, LISTS, lineName } = useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();
 	const [stored] = useState(loadCommitments);
 	const [lines, setLines] = useState(stored.lines);
+	// "Have you guaranteed a loan for someone else?": yes or no, kept with the lines (#226).
+	const [guarantor, setGuarantor] = useState(stored.guarantor);
+	// Laptops get the CCRIS card in the results column; phones the summary line and the guarantor
+	// card under the lists (#226). One or the other is in the page, never both.
+	const wide = useMediaQuery(LG_QUERY);
 	const [blocked, setBlocked] = useState(stored.blocked);
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
 	// Read as the page arrives, as Your map reads the saved Details.
@@ -181,7 +207,11 @@ export function CommitmentsScreen() {
 
 	const keep = (next: Line[]) => {
 		setLines(next);
-		setBlocked(!saveCommitments(next));
+		setBlocked(!saveCommitments(next, guarantor));
+	};
+	const onGuarantor = (answer: Guarantor) => {
+		setGuarantor(answer);
+		setBlocked(!saveCommitments(lines, answer));
 	};
 	/**
 	 * A line's form, from the line as it stands this month: what's left, counted down (#223). An
@@ -233,6 +263,20 @@ export function CommitmentsScreen() {
 		month,
 	);
 	const full = lines.length >= LINES_MAX;
+	const listed = lines.length > 0 || result.zakat !== null;
+	const kinds = ccrisKinds([...result.groups.loans, ...result.groups.payments]);
+	// The laptop card's names, as the lists show them; Salary's zakat isn't a loan either.
+	const names = Object.fromEntries(
+		Object.entries(kinds.groups).map(([group, inGroup]) => [
+			group,
+			[
+				...inGroup.map((line) => lineName(line.kind, line.name)),
+				...(group === "notPart" && result.zakat !== null
+					? [LISTS.zakat.name]
+					: []),
+			],
+		]),
+	) as Record<CcrisGroup, string[]>;
 	return (
 		<div className="flex min-h-full flex-col">
 			<SiteHeader
@@ -260,12 +304,13 @@ export function CommitmentsScreen() {
 					)}
 				</div>
 				<div className="flex flex-col gap-6 lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-2">
-					{lines.length === 0 && result.zakat === null ? (
+					{!listed ? (
 						<Card>
 							<p className="text-body">{PAGE.empty}</p>
-							<p className="text-small text-content-secondary">
-								{PAGE.emptyCcris}
-							</p>
+							<div className="flex flex-col items-start text-small text-content-secondary">
+								<p>{PAGE.emptyCcris}</p>
+								<CcrisExplainer />
+							</div>
 						</Card>
 					) : (
 						GROUPS.map((group) => (
@@ -275,12 +320,20 @@ export function CommitmentsScreen() {
 								counted={result.groups[group]}
 								zakat={group === "payments" ? result.zakat : null}
 								total={result.totals[group]}
+								after={
+									group === "loans" && !wide && kinds.loans > 0 ? (
+										<CcrisSummary kinds={kinds} />
+									) : null
+								}
 								onEdit={edit}
 								onStillPaying={edit}
 								onRemove={onRemove}
 							/>
 						))
 					)}
+					{listed && !wide ? (
+						<GuarantorCard guarantor={guarantor} onGuarantor={onGuarantor} />
+					) : null}
 					{full ? (
 						<p
 							id={FULL_ID}
@@ -309,10 +362,21 @@ export function CommitmentsScreen() {
 						</p>
 					) : null}
 				</div>
-				{result.measures ? (
+				{result.measures || (wide && listed) ? (
 					<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-start-3">
-						<DsrCard measures={result.measures} />
-						<NdiCard measures={result.measures} />
+						{result.measures ? (
+							<>
+								<DsrCard measures={result.measures} />
+								<NdiCard measures={result.measures} />
+							</>
+						) : null}
+						{wide && listed ? (
+							<CcrisCard
+								names={names}
+								guarantor={guarantor}
+								onGuarantor={onGuarantor}
+							/>
+						) : null}
 					</div>
 				) : null}
 			</main>
@@ -545,6 +609,7 @@ function GroupList({
 	counted,
 	zakat,
 	total,
+	after,
 	onEdit,
 	onStillPaying,
 	onRemove,
@@ -554,6 +619,8 @@ function GroupList({
 	/** Salary's zakat a month, read only, or null for none (#190). */
 	zakat: Sen | null;
 	total: Sen;
+	/** Under the total: the CCRIS summary line, on phones, for loans and credit (#226). */
+	after?: ReactNode;
 	onEdit: (line: Line) => void;
 	/** An ended line's "Still paying": its form, to give months or payments left again. */
 	onStillPaying: (line: Line) => void;
@@ -626,6 +693,8 @@ function GroupList({
 												{fact}
 											</span>
 										) : null}
+										{/* By its kind alone (#226); other monthly payments have none. */}
+										<CcrisTagChip kind={line.kind} describedBy={nameId(line)} />
 										{reminder ? (
 											<span
 												className="text-small text-content-secondary"
@@ -684,6 +753,7 @@ function GroupList({
 						{formatRinggit(total)}
 					</span>
 				</p>
+				{after}
 			</Card>
 		</section>
 	);

@@ -72,10 +72,25 @@ const stored = (page: Page) =>
 	} | null>;
 
 const region = (page: Page, name: string) => page.getByRole("region", { name });
+/** A list's rows as they read, each without its CCRIS tag (#226), which its own tests read. */
 const rowsOf = async (page: Page, name: string) =>
-	(await region(page, name).getByRole("listitem").allInnerTexts()).map((t) =>
-		t.replace(/\s+/g, " ").trim(),
-	);
+	(
+		await region(page, name)
+			.getByRole("listitem")
+			.evaluateAll((rows) =>
+				rows.map((row) => {
+					const copy = row.cloneNode(true) as HTMLElement;
+					for (const tag of copy.querySelectorAll("[data-ccris-tag]"))
+						tag.remove();
+					// innerText needs the copy laid out: it reads as shown, as before.
+					copy.style.position = "absolute";
+					document.body.append(copy);
+					const text = copy.innerText;
+					copy.remove();
+					return text;
+				}),
+			)
+	).map((t) => t.replace(/\s+/g, " ").trim());
 
 const WORDS = {
 	en: {

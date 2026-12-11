@@ -486,3 +486,100 @@ describe("what counts down (#223)", () => {
 		expect(loadCommitments().lines).toEqual([line({ kind: "card" })]);
 	});
 });
+
+// #226: "Have you guaranteed a loan for someone else?", kept in the same record as yes or no only.
+describe("the guarantor answer (#226)", () => {
+	const kept = () =>
+		JSON.parse(localStorage.getItem(commitmentsStorageKey) ?? "null") as Record<
+			string,
+			unknown
+		>;
+
+	it("is unanswered in a record saved before #226, whose lines read as before", () => {
+		const lines = [line(), line({ id: 2, kind: "rent", amount: 90_000 })];
+		put({ lines });
+		const loaded = loadCommitments();
+		expect(loaded).toEqual({ lines, blocked: false });
+		expect("guarantor" in loaded).toBe(false);
+	});
+
+	it.each([
+		"yes",
+		"no",
+	] as const)("%s is kept beside the lines, and read back", (answer) => {
+		expect(saveCommitments([line()], answer)).toBe(true);
+		// The record holds the lines and the answer, and nothing else.
+		expect(kept()).toEqual({ lines: [line()], guarantor: answer });
+		expect(Object.keys(kept()).sort()).toEqual(["guarantor", "lines"]);
+		expect(loadCommitments()).toEqual({
+			lines: [line()],
+			blocked: false,
+			guarantor: answer,
+		});
+	});
+
+	it("isn't written at all until it's answered", () => {
+		saveCommitments([line()]);
+		expect(kept()).toEqual({ lines: [line()] });
+		saveCommitments([line()], undefined);
+		expect(Object.keys(kept())).toEqual(["lines"]);
+	});
+
+	it("is saved as yes or no only: anything else handed to it isn't written", () => {
+		for (const other of ["Yes", "maybe", true, 1, { who: "brother" }, null])
+			saveCommitments([line()], other as never);
+		expect(kept()).toEqual({ lines: [line()] });
+	});
+
+	it.each([
+		["Yes", "Yes"],
+		["true", true],
+		["1", 1],
+		["null", null],
+		["an object", { answer: "yes", amount: 5_000_000 }],
+		["a list", ["yes"]],
+		["empty", ""],
+	])("reads as unanswered when it's %s, and the lines still read", (_, value) => {
+		put({ lines: [line()], guarantor: value });
+		const loaded = loadCommitments();
+		expect(loaded).toEqual({ lines: [line()], blocked: false });
+		expect("guarantor" in loaded).toBe(false);
+	});
+
+	it("is read on its own, even when the lines aren't", () => {
+		put({ lines: "nonsense", guarantor: "yes" });
+		expect(loadCommitments()).toEqual({
+			lines: [],
+			blocked: false,
+			guarantor: "yes",
+		});
+	});
+
+	it("stays with the list when the lines change, and goes when the record is cleared", () => {
+		saveCommitments([line()], "yes");
+		saveCommitments([], "yes");
+		expect(kept()).toEqual({ lines: [], guarantor: "yes" });
+		clearCommitments();
+		expect(loadCommitments()).toEqual({ lines: [], blocked: false });
+	});
+
+	it("with storage blocked, lasts as this tab's copy, as the lines do", () => {
+		vi.stubGlobal("localStorage", {
+			getItem: () => null,
+			setItem: () => {
+				throw new Error("blocked");
+			},
+			removeItem: () => {
+				throw new Error("blocked");
+			},
+		});
+		expect(saveCommitments([line()], "no")).toBe(false);
+		expect(loadCommitments()).toEqual({
+			lines: [line()],
+			blocked: true,
+			guarantor: "no",
+		});
+		clearCommitments();
+		expect(loadCommitments()).toEqual({ lines: [], blocked: true });
+	});
+});

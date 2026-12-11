@@ -12,11 +12,14 @@ import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";
 import {
 	AMOUNT_MAX,
 	CARD_MINIMUM_FLOOR,
+	type CcrisGroup,
+	type CcrisTag,
 	type Contract,
 	FLAT_RATE_MAX,
 	FLAT_RATE_MIN,
 	flatExample,
 	type Group,
+	type Guarantor,
 	type Interest,
 	type Kind,
 	type LeftAfter,
@@ -446,4 +449,66 @@ export const NDI = {
 		"Lenders set their own minimum NDI. That's their practice, not a benchmark.",
 	/** The source's title, in a source note after its publisher (`SourceNote`, PM220-2). */
 	source: FSR,
+} as const;
+
+/**
+ * CCRIS in the list (#226, copy §7 and §7.1): each loan's tag by its kind, with its one line; the
+ * phone's summary line; the laptop's "What lenders can see in CCRIS" card; the guarantor question;
+ * and the "What is CCRIS?" explainer. Every line is about a kind of loan, never about the person's
+ * own record, which Petawang never sees (spec #205, story 59).
+ */
+export const CCRIS = {
+	tags: {
+		shows: "Shows in CCRIS",
+		mayNot: "May not show in CCRIS",
+		depends: "Depends on the lender",
+	} satisfies Record<CcrisTag, string>,
+	/** Each tag's one line, shown when the tag is pressed. */
+	tagLines: {
+		shows:
+			"Lenders that take part in CCRIS report this kind of loan, with 12 months of repayments.",
+		mayNot:
+			"Plans from banks are reported. Other providers may report to private credit bureaus only.",
+		depends:
+			"Some cooperative loans show in CCRIS, depending on who funds them. Loans from family don't.",
+	} satisfies Record<CcrisTag, string>,
+	/** Phones, under the loans list: how many of the person's loans are the kind that shows. */
+	summary: (kinds: number, loans: number) =>
+		`${kinds} of your ${loans} loans and credit are the kind lenders see in your CCRIS report, with the last 12 months of repayments.`,
+	/** After the summary, linked to eCCRIS whole. */
+	check: "Check it free on eCCRIS.",
+	guarantor: {
+		question: "Have you guaranteed a loan for someone else?",
+		/** The two answers. Not in the copy: draft, awaiting Atif (#226). */
+		answers: { yes: "Yes", no: "No" } satisfies Record<Guarantor, string>,
+		yes: "A loan you guarantee shows in your CCRIS report too, though you don't pay it. It isn't counted here.",
+	},
+	/** Laptops, in the results column. */
+	card: {
+		title: "What lenders can see in CCRIS",
+		subtitle: "By kind of loan. Petawang doesn't see your report.",
+		groups: {
+			shows: "Shows in CCRIS, with 12 months of repayments",
+			mayNot: "May not show",
+			depends: "Depends on the lender",
+			notPart: "Not part of CCRIS",
+		} satisfies Record<CcrisGroup, string>,
+		notPartNote: "Rent, insurance and other payments aren't loans.",
+		link: "Check your own report free on eCCRIS",
+	},
+	/**
+	 * "What is CCRIS?" (copy §7.1): the link that opens it, then, after the guide's own first two
+	 * paragraphs (`CCRIS.whatItIs.text` in src/guides/wording.ts), the rest of the explainer.
+	 */
+	explainer: {
+		open: "What is CCRIS?",
+		lines: [
+			"Lenders look at it when someone applies for a loan or a credit card.",
+			"Anyone can see their own report for free on eCCRIS, Bank Negara Malaysia's website.",
+			"A wrong entry is corrected by the lender that reported it.",
+			"Petawang never sees your report. It only shows which kinds of loan usually appear there.",
+		],
+		guide: "Read the full guide",
+		close: "Close",
+	},
 } as const;

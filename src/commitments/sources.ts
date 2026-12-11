@@ -150,6 +150,22 @@ export const ECCRIS_FAQ = {
 } as const satisfies CommitmentsSource;
 
 /**
+ * eCCRIS, BNM's site where anyone sees their own CCRIS report for free (source check row 12): the
+ * address BNM's CCRIS Report page links, in English and in Malay alike (read on 2026-12-11, its
+ * tracking parameters left off). The site itself isn't reachable from the build's sandbox, so it's
+ * linked as BNM links it. The Commitments page's summary line and CCRIS card link it (#226).
+ */
+export const ECCRIS = {
+	publisher: "BNM",
+	title: { en: "eCCRIS", ms: "eCCRIS" },
+	checkedOn: "2026-12-11",
+	href: {
+		en: "https://eccris.bnm.gov.my/eccris/",
+		ms: "https://eccris.bnm.gov.my/eccris/",
+	},
+} as const satisfies CommitmentsSource;
+
+/**
  * BNM's list of the financial institutions that take part in CCRIS, dated 27 October 2026 (source
  * check rows 10, 14 and 15): banks, development financial institutions, digital banks and some
  * other lenders that join of their own accord. Not every lender is on it.

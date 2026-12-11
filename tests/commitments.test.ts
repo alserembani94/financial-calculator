@@ -6,8 +6,12 @@ import {
 	addMonths,
 	amountProblem,
 	basisPoints,
+	CCRIS_GROUPS,
+	CCRIS_TAG_OF,
+	CCRIS_TAGS,
 	CONTRACTS,
 	cardMinimum,
+	ccrisKinds,
 	commitments,
 	countdown,
 	DETAIL_KINDS,
@@ -21,9 +25,11 @@ import {
 	flatToBalanceRate,
 	fortnightlyToMonthly,
 	GROUP_OF,
+	GUARANTOR_ANSWERS,
 	INTEREST_KINDS,
 	INTEREST_METHODS,
 	isContract,
+	isGuarantor,
 	isInterest,
 	isLender,
 	isPurpose,
@@ -1064,5 +1070,121 @@ describe("counting down and ending (#223)", () => {
 		});
 		// A reminder never changes what's counted.
 		expect(result.totals.payments).toBe(90_000);
+	});
+});
+
+// #226: where each kind of loan stands with CCRIS, set by its kind alone, and the person's own
+// lines grouped by it. Nothing here reads, or could read, the person's own report.
+describe("CCRIS by kind of loan (#226)", () => {
+	it("tags every loan and credit kind, and no other monthly payment", () => {
+		expect(CCRIS_TAG_OF).toEqual({
+			house: "shows",
+			car: "shows",
+			personal: "shows",
+			card: "shows",
+			bnpl: "mayNot",
+			ptptn: "shows",
+			otherLoan: "depends",
+			rent: null,
+			insurance: null,
+			otherPayment: null,
+		});
+		for (const kind of KINDS)
+			expect(CCRIS_TAG_OF[kind] === null).toBe(GROUP_OF[kind] === "payments");
+		expect(CCRIS_GROUPS).toEqual([...CCRIS_TAGS, "notPart"]);
+	});
+
+	it("groups by the kind alone: who lends, the contract or a name never moves a line", () => {
+		const other = (more: Partial<Line>) => ({
+			...line("otherLoan", 10_000),
+			...more,
+		});
+		const counted = commitments(
+			[
+				other({ lender: "family" }),
+				other({ lender: "cooperative" }),
+				other({ lender: "moneylender", contract: "islamic", name: "Pak Mat" }),
+				{ ...line("bnpl", 5_000), often: "fortnightly" as const },
+				{
+					...line("personal", 30_000),
+					lender: undefined,
+					contract: "conventional" as const,
+				},
+			],
+			null,
+			null,
+			"2026-12",
+		);
+		const { groups } = ccrisKinds([
+			...counted.groups.loans,
+			...counted.groups.payments,
+		]);
+		expect(groups.depends.map(({ lender }) => lender)).toEqual([
+			"family",
+			"cooperative",
+			"moneylender",
+		]);
+		expect(groups.mayNot.map(({ kind }) => kind)).toEqual(["bnpl"]);
+		expect(groups.shows.map(({ kind }) => kind)).toEqual(["personal"]);
+	});
+
+	it("counts the kinds that show of every loan and credit line, with other payments apart", () => {
+		const lines = [
+			line("car", 70_670, "Myvi"),
+			line("ptptn", 17_813),
+			line("card", 15_000),
+			line("bnpl", 12_000),
+			line("rent", 90_000),
+			line("insurance", 10_000),
+		];
+		const counted = commitments(lines, null, null, "2026-12");
+		const kinds = ccrisKinds([
+			...counted.groups.loans,
+			...counted.groups.payments,
+		]);
+		expect(kinds.kinds).toBe(3);
+		expect(kinds.loans).toBe(4);
+		expect(kinds.groups.shows.map(({ name, kind }) => name || kind)).toEqual([
+			"Myvi",
+			"ptptn",
+			"card",
+		]);
+		expect(kinds.groups.notPart.map(({ kind }) => kind)).toEqual([
+			"rent",
+			"insurance",
+		]);
+	});
+
+	it("leaves an ended line out, as the totals do (#223)", () => {
+		const ended = {
+			...line("car", 70_670),
+			monthsLeft: 1,
+			enteredIn: "2026-10",
+		};
+		const counted = commitments(
+			[ended, line("house", 150_000)],
+			null,
+			null,
+			"2026-12",
+		);
+		expect(counted.groups.loans[0].ended).toBe(true);
+		const kinds = ccrisKinds(counted.groups.loans);
+		expect(kinds).toMatchObject({ kinds: 1, loans: 1 });
+		expect(kinds.groups.shows.map(({ kind }) => kind)).toEqual(["house"]);
+	});
+
+	it("counts nothing with no lines", () => {
+		expect(ccrisKinds([])).toEqual({
+			kinds: 0,
+			loans: 0,
+			groups: { shows: [], mayNot: [], depends: [], notPart: [] },
+		});
+	});
+
+	it("keeps the guarantor answer to yes or no", () => {
+		expect(GUARANTOR_ANSWERS).toEqual(["yes", "no"]);
+		expect(["yes", "no"].every(isGuarantor)).toBe(true);
+		for (const other of ["Yes", "", true, false, 1, null, undefined, {}])
+			expect(isGuarantor(other)).toBe(false);
 	});
 });

@@ -65,3 +65,26 @@ export const stringsIn = (value: unknown): string[] =>
 		: value !== null && typeof value === "object"
 			? Object.values(value).flatMap(stringsIn)
 			: [];
+
+/**
+ * Words that would imply the state of the person's own CCRIS record, or ask for their report
+ * (#226, spec #205 story 59, the owner's rule): "your record shows …", "a clean CCRIS", "you're
+ * blacklisted", and any upload or paste, in English and Malay. Petawang never sees a report, so it
+ * only ever speaks of kinds of loan. Facts about a kind ("A loan you guarantee shows in your CCRIS
+ * report too") don't match: the report is where the kind shows, never what it holds.
+ */
+export const RECORD_STATE: readonly RegExp[] = [
+	/\byour (?:CCRIS(?: record| report)?|record|report|credit) (?:is|shows|has|looks|says)\b/i,
+	/\b(?:clean|clear|good|bad|healthy|poor|perfect|spotless) (?:CCRIS|credit (?:record|report|history)|record|report)\b/i,
+	/\bblacklisted\b/i,
+	/\byou(?:'re|’re| are) (?:on|in) (?:the )?(?:CCRIS|blacklist)\b/i,
+	/\b(?:upload|paste)\w*\b/i,
+	/\b(?:laporan|rekod) (?:CCRIS )?anda (?:menunjukkan|bersih|baik|buruk|ada)\b/i,
+	/\bCCRIS anda (?:bersih|baik|buruk|menunjukkan)\b/i,
+	/\bdisenarai ?hitam(?:kan)?\b/i,
+	/\b(?:muat naik|tampal)\w*\b/i,
+];
+
+/** The phrases of `RECORD_STATE` that `text` uses. */
+export const recordState = (text: string) =>
+	RECORD_STATE.filter((phrase) => phrase.test(text)).map(String);
