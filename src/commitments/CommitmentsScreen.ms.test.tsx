@@ -826,6 +826,17 @@ describe("Commitments in Malay: how interest is charged and loan details (#222)"
 		expect(await axe(form)).toHaveNoViolations();
 		await user.clear(left);
 		await user.type(left, "24");
+		// The amount still owed's own limit (PM222-3, draft).
+		const owed = field(form, "Baki yang masih terhutang (pilihan)");
+		await user.clear(owed);
+		await user.type(owed, "10000000.01");
+		await save(user, form);
+		expect(read(form)).toContain(
+			"Sila masukkan baki terhutang sehingga RM 10,000,000.00",
+		);
+		expect(englishIn(read(form))).toEqual([]);
+		await user.clear(owed);
+		await user.type(owed, "10000000");
 		await save(user, form);
 		await closed();
 	});

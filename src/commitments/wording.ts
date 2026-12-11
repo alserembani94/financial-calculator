@@ -1,5 +1,5 @@
 // Commitments' words (#218, #219, #220, #221): every string from docs/research/commitments-copy.md
-// (#198), sections 1, 2, 3, 4, 5, 6, 8, 9 and 11, word for word, but for the few marked as not in
+// (#198), sections 1, 2, 3, 4, 5, 6, 8, 9 and 11, word for word, but for the few marked draft or not in
 // the copy. #222 adds the interest choice and the loan details (§5.1, §5.2, §5.3, §6). The module returns figures and codes only (src/commitments/index.ts); this file turns
 // them into the lines people read. Every string is whole, for translation, and checked against
 // docs/brand.md. Later tickets add their sections here (interest #222, keeping it current #223,
@@ -23,6 +23,7 @@ import {
 	LINES_MAX,
 	MONTHS_MAX,
 	MONTHS_MIN,
+	OWED_MAX,
 	PAYMENTS_LEFT_MAX,
 	PAYMENTS_LEFT_MIN,
 	type Part,
@@ -201,8 +202,8 @@ export const FORM = {
 		guide: "Read how loan interest works",
 		flatRate: "Flat rate a year (optional)",
 		/**
-		 * The months a flat rate is spread over: the conversion needs the whole term. Not in the
-		 * copy: written from the months-left hint's "the months in the agreement" (owner question).
+		 * The months a flat rate is spread over: the conversion needs the whole term. Written from
+		 * the months-left hint's "the months in the agreement". Draft, #222 owner question 1 (copy §5.2).
 		 */
 		agreementMonths: "Months in the agreement (optional)",
 		onBalance: (bp: number) =>
@@ -255,8 +256,10 @@ export const FORM = {
 		paymentsLeft: `Please enter payments left from ${PAYMENTS_LEFT_MIN} to ${PAYMENTS_LEFT_MAX}`,
 		monthsLeft: `Please enter months left from ${MONTHS_MIN} to ${MONTHS_MAX}`,
 		flatRate: `Please enter a rate from ${FLAT_RATE_MIN / 100}% to ${FLAT_RATE_MAX / 100}%`,
-		/** Not in the copy: as months left's, for the months in the agreement (owner question). */
+		/** As months left's, for the months in the agreement. Draft, #222 owner question 1 (copy §5.3). */
 		agreementMonths: `Please enter the months in the agreement from ${MONTHS_MIN} to ${MONTHS_MAX}`,
+		/** The amount still owed's own limit, as the amount's (copy §5.3). Draft, awaiting Atif (PM222-3). */
+		owedTooLarge: `Please enter an amount owed up to ${formatRinggit(OWED_MAX)}`,
 	},
 } as const;
 

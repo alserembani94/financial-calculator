@@ -1,5 +1,5 @@
 // Malay words for Commitments (#218, #219, #220): docs/research/commitments-copy.md (#198), word
-// for word, as approved by Atif on 2026-12-11, but for the one line marked as a draft. Written from
+// for word, as approved by Atif on 2026-12-11, but for the lines marked as drafts. Written from
 // the meaning, not line by line (docs/brand.md, Malay voice), with CONTEXT.md's Malay terms
 // (komitmen, pinjaman dan kredit, bayaran bulanan lain, gaji bersih). Each export is typed as its
 // English one with every string widened (`Words`), so a Malay string that's missing fails `tsc`.
@@ -17,6 +17,7 @@ import {
 	LINES_MAX,
 	MONTHS_MAX,
 	MONTHS_MIN,
+	OWED_MAX,
 	PAYMENTS_LEFT_MAX,
 	PAYMENTS_LEFT_MIN,
 } from "./index";
@@ -167,7 +168,7 @@ export const FORM: Words<typeof en.FORM> = {
 		})(),
 		guide: "Baca cara faedah pinjaman dikira",
 		flatRate: "Kadar rata setahun (pilihan)",
-		// Not in the copy: from the meaning, as the English (owner question).
+		// From the meaning, as the English. Draft, #222 owner question 1 (copy §5.2).
 		agreementMonths: "Tempoh perjanjian dalam bulan (pilihan)",
 		onBalance: (bp) => `Itu lebih kurang ${percent(bp)} setahun atas baki.`,
 	},
@@ -214,8 +215,10 @@ export const FORM: Words<typeof en.FORM> = {
 		paymentsLeft: `Sila masukkan baki bayaran dari ${PAYMENTS_LEFT_MIN} hingga ${PAYMENTS_LEFT_MAX}`,
 		monthsLeft: `Sila masukkan baki bulan dari ${MONTHS_MIN} hingga ${MONTHS_MAX}`,
 		flatRate: `Sila masukkan kadar dari ${FLAT_RATE_MIN / 100}% hingga ${FLAT_RATE_MAX / 100}%`,
-		// Not in the copy: as months left's (owner question).
+		// As months left's. Draft, #222 owner question 1 (copy §5.3).
 		agreementMonths: `Sila masukkan tempoh perjanjian dari ${MONTHS_MIN} hingga ${MONTHS_MAX} bulan`,
+		// Draft, awaiting Atif (PM222-3).
+		owedTooLarge: `Sila masukkan baki terhutang sehingga ${formatRinggit(OWED_MAX)}`,
 	},
 };
 

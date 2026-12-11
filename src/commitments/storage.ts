@@ -9,9 +9,9 @@ import {
 	AMOUNT_MIN,
 	DETAIL_KINDS,
 	flatRateProblem,
-	INTEREST_KINDS,
 	isContract,
 	isInterest,
+	isInterestKind,
 	isKind,
 	isLender,
 	isPurpose,
@@ -20,6 +20,7 @@ import {
 	monthsProblem,
 	OFTEN_CHOICES,
 	oftenFits,
+	owedProblem,
 	paymentsLeftProblem,
 } from "./index";
 
@@ -110,7 +111,7 @@ function lineFrom(value: unknown): Line | null {
 		line.paymentsLeft = paymentsLeft;
 	if (kind === "otherPayment" && isPurpose(purpose)) line.purpose = purpose;
 	// #222: how interest is charged, as chosen; a flat rate and its months only with a flat rate.
-	if (INTEREST_KINDS.includes(kind) && isInterest(interest)) {
+	if (isInterestKind(kind) && isInterest(interest)) {
 		line.interest = interest;
 		if (interest === "flat" && isWhole(flatRate) && !flatRateProblem(flatRate))
 			line.flatRate = flatRate;
@@ -124,8 +125,7 @@ function lineFrom(value: unknown): Line | null {
 	if (DETAIL_KINDS.includes(kind)) {
 		if (isWhole(monthsLeft) && !monthsProblem(monthsLeft))
 			line.monthsLeft = monthsLeft;
-		if (isWhole(owed) && owed >= AMOUNT_MIN && owed <= AMOUNT_MAX)
-			line.owed = owed;
+		if (isWhole(owed) && owedProblem(owed) === null) line.owed = owed;
 		if (isContract(contract)) line.contract = contract;
 	}
 	if (kind === "otherLoan" && isLender(lender)) line.lender = lender;

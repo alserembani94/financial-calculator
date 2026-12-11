@@ -38,9 +38,10 @@ import {
 	flatToBalanceRate,
 	GROUPS,
 	type Group,
-	INTEREST_KINDS,
 	INTEREST_METHODS,
 	type Interest,
+	type InterestKind,
+	isInterestKind,
 	type Kind,
 	kindsIn,
 	LENDERS,
@@ -53,6 +54,8 @@ import {
 	monthsProblem,
 	OFTEN_CHOICES,
 	type Often,
+	OWED_MAX,
+	owedProblem,
 	PARTS,
 	type Part,
 	PURPOSES,
@@ -98,11 +101,6 @@ const MONTHS_LEFT_ID = "commitment-months-left";
 const OWED_ID = "commitment-owed";
 const CONTRACT_ID = "commitment-contract";
 const LENDER_ID = "commitment-lender";
-/**
- * "Read how loan interest works": the guide page is #225's. Until it's built there's no page to
- * link to, so no link shows; #225 sets its path here.
- */
-const INTEREST_GUIDE: string | null = null;
 /** How many months back a card's statement month goes, this one included. */
 const STATEMENT_MONTHS = 12;
 /**
@@ -736,7 +734,7 @@ function CommitmentForm({
 	const [purpose, setPurpose] = useState<Purpose | null>(line?.purpose ?? null);
 	// #222: how interest is charged, On the balance unless the person chose otherwise, and never
 	// switched for them; the loan details, closed unless the line has some.
-	const asksInterest = INTEREST_KINDS.includes(kind);
+	const asksInterest = isInterestKind(kind);
 	const hasDetails = DETAIL_KINDS.includes(kind);
 	const [interest, setInterest] = useState<Interest>(
 		line?.interest ?? "balance",
@@ -779,7 +777,7 @@ function CommitmentForm({
 		flat && agreementMonths !== null ? monthsProblem(agreementMonths) : null;
 	const monthsLeftProblem =
 		hasDetails && monthsLeft !== null ? monthsProblem(monthsLeft) : null;
-	const owedProblem = hasDetails && owed !== null ? amountProblem(owed) : null;
+	const owedWrong = hasDetails && owed !== null ? owedProblem(owed) : null;
 	// About how much a flat rate is a year on the balance, once the rate and its months are given.
 	const onBalance =
 		flat &&
@@ -791,7 +789,7 @@ function CommitmentForm({
 			: "";
 	// Both a monthly amount and an amount still owed: the monthly one is counted.
 	const bothGiven =
-		owed !== null && owedProblem === null ? FORM.details.bothGiven : "";
+		owed !== null && owedWrong === null ? FORM.details.bothGiven : "";
 	const hint = (FORM.hint as Partial<Record<Kind, string>>)[kind];
 	// What a payment that isn't monthly counts a month, as it's typed.
 	const countedAs =
@@ -810,14 +808,16 @@ function CommitmentForm({
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
 		// Each field that can't be saved, in the form's order.
-		const toFix = [
-			[problem, AMOUNT_ID],
-			[leftProblem, PAYMENTS_LEFT_ID],
-			[rateProblem, FLAT_RATE_ID],
-			[termProblem, AGREEMENT_MONTHS_ID],
-			[monthsLeftProblem, MONTHS_LEFT_ID],
-			[owedProblem, OWED_ID],
-		].flatMap(([wrong, id]) => (wrong === null ? [] : [id as string]));
+		const toFix = (
+			[
+				[problem, AMOUNT_ID],
+				[leftProblem, PAYMENTS_LEFT_ID],
+				[rateProblem, FLAT_RATE_ID],
+				[termProblem, AGREEMENT_MONTHS_ID],
+				[monthsLeftProblem, MONTHS_LEFT_ID],
+				[owedWrong, OWED_ID],
+			] satisfies [string | null, string][]
+		).flatMap(([wrong, id]) => (wrong === null ? [] : [id]));
 		if (toFix.length === 0 && amount !== null)
 			onSave({
 				amount,
@@ -837,11 +837,13 @@ function CommitmentForm({
 		else {
 			setTried(true);
 			const [first] = toFix;
-			// A detail to fix opens the details first, if they were closed: after they've opened.
-			if (first === MONTHS_LEFT_ID || first === OWED_ID) {
+			// A detail to fix opens the details, if they were closed, so its error shows even when an
+			// earlier field takes focus (QA222-1). Focus goes to the first, after they've opened.
+			if (monthsLeftProblem !== null || owedWrong !== null)
 				setDetailsOpen(true);
+			if (first === MONTHS_LEFT_ID || first === OWED_ID)
 				requestAnimationFrame(() => document.getElementById(first)?.focus());
-			} else document.getElementById(first)?.focus();
+			else document.getElementById(first)?.focus();
 		}
 	};
 	return (
@@ -959,7 +961,7 @@ function CommitmentForm({
 					))}
 				</Select>
 			) : null}
-			{asksInterest && (kind === "car" || kind === "personal") ? (
+			{isInterestKind(kind) ? (
 				<InterestChoice
 					kind={kind}
 					interest={interest}
@@ -1010,12 +1012,12 @@ function CommitmentForm({
 									id={OWED_ID}
 									label={FORM.details.owed}
 									defaultValue={owed ?? undefined}
-									maxValue={AMOUNT_MAX}
+									maxValue={OWED_MAX}
 									onLiveChange={setOwed}
 									onChange={setOwed}
-									isInvalid={tried && owedProblem !== null}
+									isInvalid={tried && owedWrong !== null}
 									errorMessage={
-										owedProblem === null ? undefined : FORM.errors[owedProblem]
+										owedWrong === null ? undefined : FORM.errors[owedWrong]
 									}
 									className="max-w-sm"
 								/>
@@ -1105,7 +1107,7 @@ function InterestChoice({
 	onAgreementMonths,
 	onBalance,
 }: {
-	kind: "car" | "personal";
+	kind: InterestKind;
 	interest: Interest;
 	onInterest: (interest: Interest) => void;
 	/**
@@ -1123,7 +1125,6 @@ function InterestChoice({
 	onBalance: string;
 }) {
 	const { FORM } = useWords(COMMITMENTS_WORDS);
-	const href = usePageHref();
 	const baseId = useId();
 	// A rate as typed, 0.03 for 3%, in hundredths of a percent.
 	const toBasisPoints = (n: number | null) =>
@@ -1213,9 +1214,8 @@ function InterestChoice({
 			<Disclosure title={FORM.interest.difference}>
 				<div className="flex flex-col gap-2">
 					<p>{FORM.interest.example}</p>
-					{INTEREST_GUIDE ? (
-						<Link href={href(INTEREST_GUIDE)}>{FORM.interest.guide}</Link>
-					) : null}
+					{/* "Read how loan interest works" (FORM.interest.guide) links here once #225 builds
+					    the guide page. */}
 				</div>
 			</Disclosure>
 		</>

@@ -674,13 +674,42 @@ describe("how interest is charged, and the flat-rate conversion (#222)", () => {
 		expect(flatInstalment(100, 1, 3)).toBe(33);
 	});
 
-	it("converts a flat rate to the yearly rate on the balance, whatever the amount", () => {
+	it("converts a flat rate to the yearly rate on the balance", () => {
 		// The textbook case: 10% flat over a year is about 17.97% on the balance.
 		expect(flatToBalanceRate(1_000, 12)).toBe(1_797);
 		expect(flatToBalanceRate(600, 60)).toBe(1_085);
 		expect(flatToBalanceRate(300, 84)).toBe(557);
-		// The amount cancels out: the same rate and term give the same answer for any instalment.
 		expect(flatToBalanceRate(300, 84)).toBe(flatExample().onBalance);
+	});
+
+	it("whatever the amount, a level instalment at the rate on the balance is the flat-rate instalment (CR222-3)", () => {
+		// Checked by the annuity formula, not the halving: at the converted rate, give or take its
+		// half a hundredth of a percent, a loan on the balance pays the flat-rate instalment, give
+		// or take that instalment's own half a sen.
+		const level = (principal: number, bp: number, months: number) => {
+			const i = bp / 120_000;
+			return (principal * i) / (1 - (1 + i) ** -months);
+		};
+		for (const principal of [100_000, 2_000_000, 5_000_000, 100_000_000])
+			for (const [flatRate, months] of [
+				[300, 84],
+				[1_000, 12],
+				[600, 60],
+				[250, 420],
+				[3_000, 2],
+			]) {
+				const rate = flatToBalanceRate(flatRate, months);
+				const flat = flatInstalment(principal, flatRate, months);
+				const label = `${principal} sen, ${flatRate} bp, ${months} months`;
+				expect(
+					level(principal, rate - 0.5, months) - 0.5,
+					label,
+				).toBeLessThanOrEqual(flat);
+				expect(
+					level(principal, rate + 0.5, months) + 0.5,
+					label,
+				).toBeGreaterThanOrEqual(flat);
+			}
 	});
 
 	it("at the bounds: one month is the flat rate itself; 0.01% to 30%, 1 to 420 months", () => {

@@ -2017,7 +2017,7 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 		}
 	});
 
-	it("an amount still owed of RM 0.00 or above RM 1,000,000.00 can't be saved", async () => {
+	it("an amount still owed of RM 0.00 or above RM 10,000,000.00 can't be saved", async () => {
 		await visit();
 		const user = userEvent.setup();
 		const form = await pick(user, "Personal loan");
@@ -2033,11 +2033,46 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 		// No note while it can't be counted.
 		expect(read(form)).not.toContain("so that's the one counted");
 		await user.clear(owed);
-		await user.type(owed, "1000000.01");
+		await user.type(owed, "10000000.01");
 		await save(user, form);
 		expect(
 			norm(within(form).getByText(/^Please enter/).textContent ?? ""),
-		).toBe("Please enter an amount up to RM 1,000,000.00");
+		).toBe("Please enter an amount owed up to RM 10,000,000.00");
+		expect(owed).toHaveFocus();
+		expect(stored()).toBeNull();
+		// Its own limit, not a monthly amount's (PM222-3): RM 10,000,000.00 saves.
+		await user.clear(owed);
+		await user.type(owed, "10000000");
+		expect(within(form).queryByText(/^Please enter/)).toBeNull();
+		await save(user, form);
+		await closed();
+		expect(stored()?.lines[0].owed).toBe(1_000_000_000);
+	});
+
+	it("a detail with an error opens the details even when an earlier field takes focus (QA222-1)", async () => {
+		await visit();
+		const user = userEvent.setup();
+		const form = await pick(user, "Car or motorbike loan");
+		// No monthly instalment, and months left out of range, with the details closed.
+		await user.click(detailsToggle(form));
+		await user.type(field(form, "Months left"), "0");
+		await user.click(detailsToggle(form));
+		expect(detailsToggle(form)).toHaveAttribute("aria-expanded", "false");
+		await save(user, form);
+		expect(amountIn(form)).toHaveFocus();
+		expect(detailsToggle(form)).toHaveAttribute("aria-expanded", "true");
+		expect(field(form, "Months left")).toHaveAttribute("aria-invalid", "true");
+		expect(
+			within(form)
+				.getAllByText(/^Please enter/)
+				.map((each) => norm(each.textContent ?? "")),
+		).toEqual([
+			"Please enter the amount",
+			"Please enter months left from 1 to 420",
+		]);
+		// Focus stays on the first to fix after the details have opened.
+		await new Promise((done) => requestAnimationFrame(() => done(null)));
+		expect(amountIn(form)).toHaveFocus();
 		expect(stored()).toBeNull();
 	});
 

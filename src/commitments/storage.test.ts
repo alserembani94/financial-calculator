@@ -359,16 +359,17 @@ describe("saved interest and loan details (#222)", () => {
 		expect(read({ flatRate: 300 })).toEqual([bare("car")]);
 	});
 
-	it("keep months left from 1 to 420, and an amount owed from RM 0.01 to RM 1,000,000.00", () => {
+	it("keep months left from 1 to 420, and an amount owed from RM 0.01 to RM 10,000,000.00", () => {
 		for (const monthsLeft of [0, 421, 2.5, "12", -1])
 			expect(read({ monthsLeft })[0], String(monthsLeft)).not.toHaveProperty(
 				"monthsLeft",
 			);
 		for (const monthsLeft of [1, 420])
 			expect(read({ monthsLeft })[0].monthsLeft).toBe(monthsLeft);
-		for (const owed of [0, 100_000_001, 1.5, "100"])
+		for (const owed of [0, 1_000_000_001, 1.5, "100"])
 			expect(read({ owed })[0], String(owed)).not.toHaveProperty("owed");
-		for (const owed of [1, 100_000_000])
+		// Above a monthly amount's RM 1,000,000.00 limit: the amount owed has its own (PM222-3).
+		for (const owed of [1, 100_000_001, 1_000_000_000])
 			expect(read({ owed })[0].owed).toBe(owed);
 	});
 

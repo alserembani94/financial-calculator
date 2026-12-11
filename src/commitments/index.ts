@@ -83,6 +83,12 @@ export const LINES_MAX = 20;
 export const AMOUNT_MIN: Sen = 1;
 /** The largest amount a line takes: RM 1,000,000.00 (copy §5.3). */
 export const AMOUNT_MAX: Sen = 100_000_000;
+/**
+ * The largest amount still owed a loan's details take: RM 10,000,000.00, above a monthly amount's
+ * limit, as a house loan can owe more than RM 1,000,000.00 (PM222-3; draft, awaiting Atif). It's
+ * never counted, so the limit only keeps what's typed sane.
+ */
+export const OWED_MAX: Sen = 1_000_000_000;
 
 /** A card's minimum payment (owner decision on #192, from BNM's worked example): 5% of what's owed… */
 export const CARD_MINIMUM_PERCENT = 5;
@@ -158,7 +164,14 @@ export const INTEREST_METHODS = ["balance", "flat"] as const;
 export type Interest = (typeof INTEREST_METHODS)[number];
 
 /** The kinds that ask how interest is charged: car and personal loans (#190, #222). */
-export const INTEREST_KINDS: readonly Kind[] = ["car", "personal"];
+export const INTEREST_KINDS = [
+	"car",
+	"personal",
+] as const satisfies readonly Kind[];
+export type InterestKind = (typeof INTEREST_KINDS)[number];
+
+export const isInterestKind = (kind: Kind): kind is InterestKind =>
+	(INTEREST_KINDS as readonly Kind[]).includes(kind);
 
 export const isInterest = (value: unknown): value is Interest =>
 	typeof value === "string" &&
@@ -243,17 +256,19 @@ export const flatInstalment = (
  * The yearly rate on the balance that a flat rate comes to over `months` (spec #205, "Flat rate"),
  * in hundredths of a percent, halves up: the monthly rate `i` whose annuity instalment on the same
  * amount equals the flat-rate one, times 12, as hire purchase's EIR is stated (BNM's Consumer
- * Guide on the Hire-Purchase (Amendment) Act 2026). It doesn't depend on the amount, which cancels
- * out: the instalment is `(1 + flat × months / 12) / months` of it either way. Solved by halving
- * the interval, which always closes in, so the same inputs give the same answer everywhere.
+ * Guide on the Hire-Purchase (Amendment) Act 2026, cited for how the rate is stated only). It
+ * doesn't depend on the amount, which cancels out: the instalment is
+ * `(1 + flat × months / 12) / months` of it either way. Solved by halving the interval, which
+ * always closes in, so the same inputs give the same answer everywhere.
  *
- * RM 50,000.00 over 7 years at 3.00% flat comes to about 5.57% (the guide's worked example).
+ * RM 50,000.00 over 7 years at 3.00% flat comes to about 5.57% (the copy's worked example, §5.2,
+ * and the #225 guide page, §15; not BNM's).
  */
 export function flatToBalanceRate(flatRate: number, months: number): number {
 	const share = (1 + (flatRate / 10_000) * (months / 12)) / months;
 	// The instalment's share of the amount at monthly rate i: i / (1 − (1 + i)^−months).
-	const annuity = (i: number) =>
-		i === 0 ? 1 / months : i / (1 - (1 + i) ** -months);
+	// Never at i = 0: the halving's middle is always above 0.
+	const annuity = (i: number) => i / (1 - (1 + i) ** -months);
 	let low = 0;
 	// A flat rate of at most 30% a year never comes to 10% a month on the balance.
 	let high = 0.1;
@@ -342,6 +357,13 @@ export function amountProblem(amount: Sen | null): AmountProblem | null {
 	if (amount === null) return "empty";
 	if (amount < AMOUNT_MIN) return "zero";
 	if (amount > AMOUNT_MAX) return "too-large";
+	return null;
+}
+
+/** Why an amount still owed can't be saved, or null when it can, once one is given (PM222-3). */
+export function owedProblem(owed: Sen): "zero" | "owedTooLarge" | null {
+	if (owed < AMOUNT_MIN) return "zero";
+	if (owed > OWED_MAX) return "owedTooLarge";
 	return null;
 }
 

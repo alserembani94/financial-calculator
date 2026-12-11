@@ -122,6 +122,7 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Car, personal | Disclosure text | On RM 50,000.00 over 7 years, a 3.00% flat rate charges RM 10,500.00 of interest. That's about 5.57% a year on the balance. If you pay off early, a flat-rate loan gives a rebate worked out by the Rule of 78, so you save less than on the balance. | Bagi RM 50,000.00 selama 7 tahun, kadar rata 3.00% mengenakan faedah RM 10,500.00, iaitu lebih kurang 5.57% setahun atas baki. Jika pinjaman dijelaskan awal, pinjaman kadar rata memberi rebat yang dikira dengan Peraturan 78, jadi jumlah yang dijimatkan lebih kecil berbanding pinjaman atas baki. |
 | Car, personal | Disclosure link | Read how loan interest works | Baca cara faedah pinjaman dikira |
 | Car, personal | Flat-rate detail | Flat rate a year (optional) | Kadar rata setahun (pilihan) |
+| Car, personal | Flat-rate months (draft, #222 owner question 1) | Months in the agreement (optional) | Tempoh perjanjian dalam bulan (pilihan) |
 | Car, personal | Flat-rate result | That's about {eir} a year on the balance. | Itu lebih kurang {eir} setahun atas baki. |
 | Credit card | Required | Amount owed on your latest statement | Jumlah terhutang dalam penyata terkini |
 | Credit card | Statement month | Statement month | Bulan penyata |
@@ -155,6 +156,8 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Months left | Please enter months left from 1 to 420 | Sila masukkan baki bulan dari 1 hingga 420 |
 | BNPL payments left | Please enter payments left from 1 to 60 | Sila masukkan baki bayaran dari 1 hingga 60 |
 | Flat rate | Please enter a rate from 0.01% to 30% | Sila masukkan kadar dari 0.01% hingga 30% |
+| Months in the agreement (draft, #222 owner question 1) | Please enter the months in the agreement from 1 to 420 | Sila masukkan tempoh perjanjian dari 1 hingga 420 bulan |
+| Amount still owed too large (draft, PM222-3) | Please enter an amount owed up to RM 10,000,000.00 | Sila masukkan baki terhutang sehingga RM 10,000,000.00 |
 | List full | You've added 20 lines, the most this list holds. Remove one to add another. | Anda sudah menambah 20 baris, had maksimum senarai ini. Buang satu untuk menambah yang lain. |
 
 ## 6. The lists
