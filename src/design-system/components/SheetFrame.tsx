@@ -26,8 +26,14 @@ const closeButton = /* @__PURE__ */ tv({
 	],
 });
 
+/**
+ * The scrolling content area. `relative`, so a radio's visually hidden input is placed inside it
+ * and Tab scrolls to it (QA122-1). Its scroll padding keeps a whole 44px control in view when the
+ * browser scrolls a focused input into view: React Aria's input is 1px at the top of its label, so
+ * without it the label could end below the window (#224, once the drawer grew past 667px).
+ */
 const body = /* @__PURE__ */ tv({
-	base: "relative min-h-0 overflow-y-auto px-(--padding-card) pt-2 pb-(--padding-sheet-bottom) text-body text-content-secondary",
+	base: "relative min-h-0 scroll-py-12 overflow-y-auto px-(--padding-card) pt-2 pb-(--padding-sheet-bottom) text-body text-content-secondary",
 	variants: { height: { fit: "", fill: "flex-1" } },
 });
 
