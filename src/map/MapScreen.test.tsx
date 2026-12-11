@@ -2221,28 +2221,35 @@ describe("Your map: DSR and NDI from Commitments (#228, copy §12)", () => {
 		);
 	});
 
-	it("with no loans and credit counted, no cards, but a line saying how to see them", async () => {
+	it("with no loans and credit counted, no cards, but a card saying how to see them", async () => {
 		saved();
-		for (const each of [
-			[],
-			[{ kind: "rent", amount: 100_000 }],
-			// A loan whose last month was November isn't counted.
-			[{ kind: "car", amount: 115_483, monthsLeft: 2, enteredIn: "2026-10" }],
-		]) {
+		for (const [each, link] of [
+			[[], "Add your commitments"],
+			// Payments only, and a loan whose last month was November, which isn't counted: there are
+			// commitments to see (PM228-2).
+			[[{ kind: "rent", amount: 100_000 }], "See your commitments"],
+			[
+				[{ kind: "car", amount: 115_483, monthsLeft: 2, enteredIn: "2026-10" }],
+				"See your commitments",
+			],
+		] as const) {
 			lines(...each);
 			const { container, unmount } = await visit("/map");
 			expect(dsr()).toBeNull();
 			expect(ndi()).toBeNull();
 			expect(container.querySelector("[data-figure='dsr']")).toBeNull();
-			const line = screen.getByText(NONE);
+			// An h2 like the cards it stands in for (CR228-3).
+			const card = screen.getByRole("heading", {
+				name: "Your commitments",
+				level: 2,
+			}).parentElement as HTMLElement;
+			expect(card).toContainElement(screen.getByText(NONE));
+			const links = within(card).getAllByRole("link");
+			expect(links.map((a) => a.textContent)).toEqual([link]);
+			expect(links[0]).toHaveAttribute("href", "/commitments");
 			expect(
-				within(line.parentElement as HTMLElement).getByRole("link", {
-					name: "Add your commitments",
-				}),
-			).toHaveAttribute("href", "/commitments");
-			expect(
-				screen.queryByRole("link", { name: "See your commitments" }),
-			).toBeNull();
+				screen.getAllByRole("link", { name: /your commitments$/ }),
+			).toEqual(links);
 			unmount();
 		}
 	});
@@ -2292,5 +2299,27 @@ describe("Your map: DSR and NDI from Commitments (#228, copy §12)", () => {
 				?.querySelector('[data-figure="dsr"]')
 				?.getAttribute("data-basis-points"),
 		).toBe("2706");
+	});
+
+	it("after Save of a link's details: the cards, from the salary just saved (CR228-4)", async () => {
+		lines({ kind: "car", amount: 115_483 });
+		await visit("/map#gross=8000&age=40&epf=45000");
+		expect(dsr()).toBeNull();
+		await userEvent
+			.setup()
+			.click(screen.getByRole("button", { name: "Save as my details" }));
+		await waitFor(() => expect(dsr()).not.toBeNull());
+		// RM 8,000, age 40, single: take-home RM 6,519.53, this year's rules.
+		expect(
+			dsr()
+				?.querySelector('[data-figure="dsr"]')
+				?.getAttribute("data-basis-points"),
+		).toBe("1771");
+		expect(
+			ndi()?.querySelector('[data-figure="ndi"]')?.getAttribute("data-sen"),
+		).toBe(String(651_953 - 115_483));
+		expect(
+			screen.getByRole("link", { name: "See your commitments" }),
+		).toHaveAttribute("href", "/commitments");
 	});
 });

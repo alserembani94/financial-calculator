@@ -327,7 +327,7 @@ describe("Salary screen in Malay: the commitments card (#228, copy §12)", () =>
 		lines({ kind: "car", amount: 115_483 }, { kind: "rent", amount: 100_000 });
 		const { container, unmount } = renderInLang("ms", <SalaryScreen />);
 		expect(read(card())).toBe(
-			"Komitmen anda RM 1,154.83 sebulan digunakan untuk pinjaman dan kredit dan RM 1,000.00 untuk bayaran bulanan lain, dengan baki RM 2,113.37. Lihat komitmen anda",
+			"Komitmen anda RM 1,154.83 sebulan digunakan untuk pinjaman dan kredit dan RM 1,000.00 untuk bayaran bulanan lain, dengan baki RM 2,113.37. Gaji bersih menggunakan peraturan tahun 2026, daripada gaji yang anda simpan. Lihat komitmen anda",
 		);
 		expect(
 			within(card()).getByRole("link", { name: "Lihat komitmen anda" }),
@@ -343,8 +343,30 @@ describe("Salary screen in Malay: the commitments card (#228, copy §12)", () =>
 		);
 		renderInLang("ms", <SalaryScreen />);
 		expect(read(card())).toBe(
-			"Komitmen anda RM 1,800.00 sebulan digunakan untuk pinjaman dan kredit dan RM 1,200.00 untuk bayaran bulanan lain. Komitmen anda RM 372.80 sebulan lebih daripada gaji bersih. Lihat komitmen anda",
+			"Komitmen anda RM 1,800.00 sebulan digunakan untuk pinjaman dan kredit dan RM 1,200.00 untuk bayaran bulanan lain. Komitmen anda RM 372.80 sebulan lebih daripada gaji bersih. Gaji bersih menggunakan peraturan tahun 2026, daripada gaji yang anda simpan. Lihat komitmen anda",
 		);
+		expect(english(card())).toEqual([]);
+	});
+
+	it("names this year's rules in Malay, with another year shown on Salary too (PM228-1)", async () => {
+		saved();
+		lines({ kind: "car", amount: 115_483 });
+		const user = userEvent.setup();
+		renderInLang("ms", <SalaryScreen />);
+		const rules =
+			"Gaji bersih menggunakan peraturan tahun 2026, daripada gaji yang anda simpan.";
+		expect(within(card()).getByText(rules)).toBeVisible();
+		await user.click(screen.getByRole("button", { name: /^Peraturan tahun/ }));
+		await user.click(screen.getByRole("radio", { name: "2025" }));
+		expect(
+			screen.getByRole("button", { name: /^Peraturan tahun 2025/ }),
+		).toBeVisible();
+		expect(within(card()).getByText(rules)).toBeVisible();
+		expect(
+			card()
+				.querySelector('[data-figure="left-after"]')
+				?.getAttribute("data-sen"),
+		).toBe(String(426_820 - 115_483));
 		expect(english(card())).toEqual([]);
 	});
 });

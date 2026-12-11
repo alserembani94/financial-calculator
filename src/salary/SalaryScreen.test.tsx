@@ -662,7 +662,7 @@ describe("Salary screen: the commitments card (#228, copy §12)", () => {
 		const { container } = renderInApp(<SalaryScreen />);
 		// RM 5,000, age 30, single: take-home RM 4,268.20.
 		expect(read(card())).toBe(
-			"Your commitments RM 1,154.83 a month goes to loans and credit and RM 1,000.00 to other monthly payments, leaving RM 2,113.37. See your commitments",
+			"Your commitments RM 1,154.83 a month goes to loans and credit and RM 1,000.00 to other monthly payments, leaving RM 2,113.37. Take-home uses 2026 rules, from your saved salary. See your commitments",
 		);
 		expect(figure("loans-total")).toBe("115483");
 		expect(figure("payments-total")).toBe("100000");
@@ -685,7 +685,7 @@ describe("Salary screen: the commitments card (#228, copy §12)", () => {
 		);
 		renderInApp(<SalaryScreen />);
 		expect(read(card())).toBe(
-			"Your commitments RM 150.00 a month goes to loans and credit and RM 186.25 to other monthly payments, leaving RM 3,931.95. See your commitments",
+			"Your commitments RM 150.00 a month goes to loans and credit and RM 186.25 to other monthly payments, leaving RM 3,931.95. Take-home uses 2026 rules, from your saved salary. See your commitments",
 		);
 	});
 
@@ -698,7 +698,7 @@ describe("Salary screen: the commitments card (#228, copy §12)", () => {
 		renderInApp(<SalaryScreen />);
 		// RM 3,000: take-home RM 2,627.20, so RM 372.80 over.
 		expect(read(card())).toBe(
-			"Your commitments RM 1,800.00 a month goes to loans and credit and RM 1,200.00 to other monthly payments. Your commitments are RM 372.80 a month more than your take-home. See your commitments",
+			"Your commitments RM 1,800.00 a month goes to loans and credit and RM 1,200.00 to other monthly payments. Your commitments are RM 372.80 a month more than your take-home. Take-home uses 2026 rules, from your saved salary. See your commitments",
 		);
 		expect(figure("over")).toBe("37280");
 		expect(figure("left-after")).toBeUndefined();
@@ -710,10 +710,15 @@ describe("Salary screen: the commitments card (#228, copy §12)", () => {
 		const user = userEvent.setup();
 		renderInApp(<SalaryScreen />);
 		expect(figure("left-after")).toBe(String(426_820 - 115_483));
-		// Another year's rules on Salary: the card stays on this year's, as Commitments does.
+		const rules = "Take-home uses 2026 rules, from your saved salary.";
+		expect(within(card() as HTMLElement).getByText(rules)).toBeVisible();
+		// Another year's rules on Salary: the card stays on this year's, as Commitments does, and
+		// says so (PM228-1).
 		await user.click(screen.getByRole("button", { name: /rules/ }));
 		await user.click(screen.getByRole("radio", { name: "2025" }));
 		expect(figure("left-after")).toBe(String(426_820 - 115_483));
+		expect(within(card() as HTMLElement).getByText(rules)).toBeVisible();
+		expect(within(card() as HTMLElement).queryByText(/2025/)).toBeNull();
 		await user.click(
 			screen.getAllByRole("button", { name: "Edit details" })[0],
 		);

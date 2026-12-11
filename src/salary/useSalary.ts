@@ -134,7 +134,9 @@ export function useSalary() {
 	 * read again after each save, so Salary's commitments card follows what's kept, never what's only
 	 * typed or what a link brought.
 	 */
-	const [takeHome, setTakeHome] = useState(() => savedTakeHome());
+	const [takeHome, setTakeHome] = useState(() =>
+		savedTakeHome({ saved: loaded, unsaved: null }),
+	);
 	/** The breakdown shown on load came from saved Details: no motion, no announcement (§6). */
 	// Checked once: the breakdown shown on load, if the saved Details pass.
 	const [restored] = useState(() => restoredDetails(start));
@@ -195,7 +197,7 @@ export function useSalary() {
 			});
 			return;
 		}
-		lastSaved.current = saveSalaryParts({
+		const record = saveSalaryParts({
 			salary: settledSalaryOk
 				? settledSalary
 				: (lastSaved.current?.salary ?? null),
@@ -208,9 +210,13 @@ export function useSalary() {
 			wifeDeduction: options.wifeDeduction,
 			savedOn: today(),
 		});
+		lastSaved.current = record;
 		setHasSaved(true);
 		setNotKept(blocked || heldInTab());
-		setTakeHome(savedTakeHome());
+		// The record just written: its take-home without reading storage again (CR228-2).
+		setTakeHome(
+			savedTakeHome({ saved: { kind: "saved", saved: record }, unsaved: null }),
+		);
 	}, [
 		keepUnsaved,
 		touched,

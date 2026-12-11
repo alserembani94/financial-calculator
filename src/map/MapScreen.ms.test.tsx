@@ -433,23 +433,41 @@ describe("Your map in Malay: DSR and NDI from Commitments (#228, copy §12)", ()
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
-	it("with no loans and credit, the line in Malay and no cards", async () => {
+	it("with no loans and credit, the card in Malay and no DSR or NDI", async () => {
 		saved(SAVINGS);
 		lines({ kind: "rent", amount: 100_000 });
-		const { container } = await visit("/ms/map");
+		const { container, unmount } = await visit("/ms/map");
 		expect(
 			screen.queryByRole("region", { name: "Nisbah khidmat hutang (DSR)" }),
 		).toBeNull();
-		const line = screen.getByText(
-			"Masukkan pinjaman dan kredit anda untuk melihat DSR dan NDI.",
+		const card = () =>
+			screen.getByRole("heading", { name: "Komitmen anda", level: 2 })
+				.parentElement as HTMLElement;
+		expect(card()).toContainElement(
+			screen.getByText(
+				"Masukkan pinjaman dan kredit anda untuk melihat DSR dan NDI.",
+			),
 		);
+		// A payment is saved: the way to see it (PM228-2).
 		expect(
-			within(line.parentElement as HTMLElement).getByRole("link", {
-				name: "Masukkan komitmen",
-			}),
+			within(card()).getByRole("link", { name: "Lihat komitmen anda" }),
 		).toHaveAttribute("href", "/ms/commitments");
+		expect(
+			within(card()).queryByRole("link", { name: "Masukkan komitmen" }),
+		).toBeNull();
 		await openWorking();
 		expect(englishIn(text(container))).toEqual([]);
 		expect(await axe(container)).toHaveNoViolations();
+		unmount();
+
+		// Nothing saved: the way to add them.
+		lines();
+		await visit("/ms/map");
+		expect(
+			within(card()).getByRole("link", { name: "Masukkan komitmen" }),
+		).toHaveAttribute("href", "/ms/commitments");
+		expect(
+			within(card()).queryByRole("link", { name: "Lihat komitmen anda" }),
+		).toBeNull();
 	});
 });

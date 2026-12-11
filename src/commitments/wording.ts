@@ -597,8 +597,8 @@ export const ON_SALARY = {
 
 /**
  * Your map's DSR and NDI (copy §12, #228): the cards are `DSR` and `NDI`'s, with this link under
- * them; with no loans and credit counted, a line in their place, and the way to Commitments as
- * Salary's card has it (`ON_SALARY.add`).
+ * them; with no loans and credit counted, a card in their place under Salary's card's title, with
+ * this link when any line is saved and Salary's `ON_SALARY.add` when none is.
  */
 export const ON_MAP = {
 	link: "See your commitments",

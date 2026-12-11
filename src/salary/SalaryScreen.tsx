@@ -351,9 +351,9 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 							calendarYear={new Date().getFullYear()}
 							age={s.shown.age}
 							// From the saved salary, as Commitments works it out (#228): not while a link's
-							// unsaved details show, whose take-home it isn't.
+							// unsaved details show, whose take-home it isn't, and only once that salary is saved.
 							commitments={
-								s.unsaved === null ? (
+								s.unsaved === null && s.takeHome ? (
 									<CommitmentsOnSalary takeHome={s.takeHome} />
 								) : null
 							}

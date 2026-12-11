@@ -34,19 +34,16 @@ function Amount({ figure, sen }: { figure: string; sen: number }) {
  * adds and the way there. A saved line that has ended still makes it the first: it's listed on
  * Commitments, though not counted. Salary's zakat alone isn't a commitment the person added.
  *
- * `takeHome` is the saved salary's, as on Commitments (story 53). Without one (not saved yet), the
- * sentence stops before what's left; above take-home, Commitments' own line says by how much.
+ * `takeHome` is the saved salary's, this year's, as on Commitments (story 53), whatever year Salary
+ * shows, so with commitments Commitments' rules line says so (copy §2, PM228-1). Above take-home,
+ * the sentence stops before what's left and Commitments' own line says by how much.
  */
-export function CommitmentsOnSalary({
-	takeHome,
-}: {
-	takeHome: TakeHome | null;
-}) {
+export function CommitmentsOnSalary({ takeHome }: { takeHome: TakeHome }) {
 	const { HERO, ON_SALARY } = useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();
 	const { lines, month } = useSavedLines();
 	const result = commitmentsAgainst(lines, takeHome, month);
-	const { leftAfter } = result;
+	const { over, amounts } = result.leftAfter;
 	const loans = (
 		<Amount key="loans" figure="loans-total" sen={result.totals.loans} />
 	);
@@ -59,34 +56,33 @@ export function CommitmentsOnSalary({
 	);
 	const any = lines.length > 0;
 	return (
-		<Card>
+		// A figure wider than the card (millions, at 200% text on a phone) breaks inside itself, as on
+		// Commitments, rather than run past the card (QA228-1).
+		<Card className="wrap-anywhere">
 			<h2 className="text-title-sm">{ON_SALARY.title}</h2>
 			{!any ? (
 				<p className="text-body">{ON_SALARY.none}</p>
-			) : leftAfter && leftAfter.over === 0 ? (
-				<p className="text-body">
-					{ON_SALARY.figures(
-						loans,
-						payments,
-						<Amount
-							key="left"
-							figure="left-after"
-							sen={leftAfter.amounts.left}
-						/>,
-					)}
-				</p>
 			) : (
 				<>
-					<p className="text-body">{ON_SALARY.totals(loans, payments)}</p>
-					{leftAfter ? (
-						<p
-							className="text-body"
-							data-figure="over"
-							data-sen={leftAfter.over}
-						>
-							{HERO.over(leftAfter.over)}
+					{over === 0 ? (
+						<p className="text-body">
+							{ON_SALARY.figures(
+								loans,
+								payments,
+								<Amount key="left" figure="left-after" sen={amounts.left} />,
+							)}
 						</p>
-					) : null}
+					) : (
+						<>
+							<p className="text-body">{ON_SALARY.totals(loans, payments)}</p>
+							<p className="text-body" data-figure="over" data-sen={over}>
+								{HERO.over(over)}
+							</p>
+						</>
+					)}
+					<p className="text-body text-content-secondary">
+						{HERO.rules(takeHome.year)}
+					</p>
 				</>
 			)}
 			<div>
@@ -101,7 +97,9 @@ export function CommitmentsOnSalary({
 /**
  * Your map's DSR and NDI (story 68, 69): Commitments' own cards from the same `Measures`, with the
  * way to Commitments under them. With no loans and credit counted there's no DSR or NDI, so neither
- * card shows: a line says how to see them. Nothing without a take-home above zero.
+ * card shows: a card in their place, an h2 like theirs (CR228-3), says how to see them, and links
+ * "See your commitments" when any line is saved, "Add your commitments" only when none is (PM228-2).
+ * Nothing without a take-home above zero.
  */
 export function CommitmentsOnMap({ takeHome }: { takeHome: TakeHome }) {
 	const { ON_MAP, ON_SALARY } = useWords(COMMITMENTS_WORDS);
@@ -112,10 +110,11 @@ export function CommitmentsOnMap({ takeHome }: { takeHome: TakeHome }) {
 	if (measures.dsr === null)
 		return (
 			<Card>
+				<h2 className="text-title-sm">{ON_SALARY.title}</h2>
 				<p className="text-body">{ON_MAP.none}</p>
 				<div>
 					<Link href={href("/commitments")} className="min-h-11 items-center">
-						{ON_SALARY.add}
+						{lines.length > 0 ? ON_MAP.link : ON_SALARY.add}
 					</Link>
 				</div>
 			</Card>
