@@ -309,7 +309,7 @@ for (const path of ["/commitments", "/ms/commitments"])
 			expect(await axeViolations(page), `${theme} form`).toEqual([]);
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("dialog")).toHaveCount(0);
-			await page.locator("main").getByRole("button").last().click();
+			await page.locator("#commitment-add").click();
 			await page.getByRole("dialog").waitFor();
 			await atRest(page);
 			expect(await axeViolations(page), `${theme} picker`).toEqual([]);
@@ -705,8 +705,11 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 			expect(ndi.y).toBeGreaterThan(dsr.y + dsr.height);
 			expect(await sideways(page)).toBe(0);
 			// The page's order is the order it shows (PM220-3): a screen reader meets the lists before
-			// the cards, and Tab goes from Add to DSR's first source link, not back up the page.
+			// the cards, and Tab goes from Add, through Remove all (#223), to DSR's first source link,
+			// not back up the page.
 			await page.locator("#commitment-add").focus();
+			await page.keyboard.press("Tab");
+			await expect(page.locator("#commitment-remove-all")).toBeFocused();
 			await page.keyboard.press("Tab");
 			await expect(
 				page
@@ -1285,7 +1288,8 @@ const FORMS_222 = {
 		owedError: "Please enter an amount owed up to RM 10,000,000.00",
 		loans: "Loans and credit",
 		rows: [
-			"Car or motorbike loan Flat rate 3.00% RM 720.24",
+			// 40 months left from December 2026 (#223, the clock fixed): to March 2030.
+			"Car or motorbike loan Flat rate 3.00% · Ends March 2030 RM 720.24",
 			"Other loan RM 200.00",
 		],
 	},
@@ -1313,7 +1317,7 @@ const FORMS_222 = {
 		owedError: "Sila masukkan baki terhutang sehingga RM 10,000,000.00",
 		loans: "Pinjaman dan kredit",
 		rows: [
-			"Pinjaman kereta atau motosikal Kadar rata 3.00% RM 720.24",
+			"Pinjaman kereta atau motosikal Kadar rata 3.00% · Tamat Mac 2030 RM 720.24",
 			"Pinjaman lain RM 200.00",
 		],
 	},
@@ -1325,6 +1329,7 @@ for (const lang of ["en", "ms"] as const) {
 		page,
 	}) => {
 		const offsite = forbidOffsite(page);
+		await fixClock(page);
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto(W.path);
 		await page.getByRole("heading", { level: 1 }).waitFor();
@@ -1688,7 +1693,9 @@ for (const lang of ["en", "ms"] as const) {
 		await remove.focus();
 		await page.keyboard.press("Enter");
 		const question = page.getByRole("group", { name: W.removeQuestion });
-		await expect(question.getByRole("button", { name: W.keep, exact: true })).toBeFocused();
+		await expect(
+			question.getByRole("button", { name: W.keep, exact: true }),
+		).toBeFocused();
 		await page.keyboard.press("Enter");
 		await expect(remove).toBeFocused();
 		expect((await stored(page))?.lines).toHaveLength(4);
@@ -1718,7 +1725,9 @@ for (const lang of ["en", "ms"] as const) {
 		// Remove all asks with the count; Keep, then Remove; focus goes to Add.
 		await page.getByRole("button", { name: W.removeAll }).click();
 		const all = page.getByRole("group", { name: W.removeAllQuestion });
-		await expect(all.getByRole("button", { name: W.keep, exact: true })).toBeFocused();
+		await expect(
+			all.getByRole("button", { name: W.keep, exact: true }),
+		).toBeFocused();
 		await all.getByRole("button", { name: W.keep, exact: true }).click();
 		await expect(page.getByRole("button", { name: W.removeAll })).toBeFocused();
 		await page.getByRole("button", { name: W.removeAll }).click();
@@ -1749,7 +1758,9 @@ for (const lang of ["en", "ms"] as const) {
 		await page.getByRole("heading", { level: 1 }).waitFor();
 		await page.getByRole("button", { name: W.clear }).click();
 		const question = page.getByRole("group", { name: W.clearQuestion });
-		await expect(question.getByRole("button", { name: W.keep, exact: true })).toBeFocused();
+		await expect(
+			question.getByRole("button", { name: W.keep, exact: true }),
+		).toBeFocused();
 		await question.getByRole("button", { name: W.keep, exact: true }).click();
 		await expect(page.getByRole("button", { name: W.clear })).toBeFocused();
 		expect(await stored(page)).not.toBeNull();
