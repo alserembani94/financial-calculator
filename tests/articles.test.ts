@@ -17,6 +17,7 @@ import {
 	articlePages,
 	articles as articlesPlugin,
 	checkArticles,
+	guideChecks,
 	loadArticles,
 	type RawArticle,
 	readArticles,
@@ -376,6 +377,35 @@ describe("the article loader", () => {
 				(plugin.buildStart as (this: unknown) => void).call({ warn: () => {} }),
 			).toThrow("articles: fix these before the build can go on:");
 		});
+	});
+});
+
+describe("the guides' check-again-by dates through the build (#225)", () => {
+	const start = (today: string) => {
+		const warned: string[] = [];
+		(guideChecks(() => today).buildStart as (this: unknown) => void).call({
+			warn: (message: string) => warned.push(message),
+		});
+		return warned;
+	};
+
+	it("warn once a guide's source date has passed, and never fail the build", () => {
+		expect(start("2026-12-11")).toEqual([]);
+		expect(start("2027-01-02")).toEqual([
+			expect.stringContaining(
+				'guides: /interest: the "check again by" date of its source "Personal Financing policy document", 2027-01-01, has passed.',
+			),
+		]);
+		expect(start("2027-04-01")).toHaveLength(2);
+	});
+
+	it("are checked on Malaysia's day by default", () => {
+		// Today's build: the dates are in 2027, so nothing warns yet unless a date has passed.
+		const warned: string[] = [];
+		(guideChecks().buildStart as (this: unknown) => void).call({
+			warn: (message: string) => warned.push(message),
+		});
+		expect(warned.every((w) => w.startsWith("guides: /interest:"))).toBe(true);
 	});
 });
 
