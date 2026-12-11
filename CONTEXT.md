@@ -144,6 +144,11 @@ _Avoid_: Account 1, retirement account
 _Malay_: Akaun Persaraan
 _Avoid in Malay_: Akaun 1
 
+**Voluntary contribution**:
+Money a person pays into EPF on top of the compulsory contribution, through their employer's payroll (i-Topup) or on their own (i-Simpan). Optional, and never part of take-home's deductions.
+_Avoid_: top-up savings, extra EPF, self contribution
+_Malay_: caruman sukarela
+
 **Akaun 55**:
 The account all three EPF accounts merge into at 55. It can be withdrawn at any time.
 _Avoid_: Account 55 savings, lump sum
