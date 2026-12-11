@@ -78,7 +78,7 @@ export const INTEREST: Words<typeof en.INTEREST> = {
 	},
 	yours: {
 		// Draft (#225), written from the meaning: where to check which method a loan uses.
-		heading: "Cara menyemak pinjaman anda",
+		heading: "Menyemak cara pinjaman anda dikira",
 		text: "Perjanjian atau Lembaran Penjelasan Produk anda menyatakan cara yang digunakan bagi pinjaman anda.",
 	},
 	// Draft (#225), as the English.

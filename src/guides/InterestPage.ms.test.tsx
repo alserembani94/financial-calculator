@@ -69,7 +69,7 @@ describe("Cara faedah pinjaman dikira (#225)", () => {
 			"Pinjaman yang sama, dua cara",
 			"Apa yang berubah",
 			"Menjelaskan pinjaman lebih awal",
-			"Cara menyemak pinjaman anda",
+			"Menyemak cara pinjaman anda dikira",
 			"Sumber",
 		]);
 		const main = text(container.querySelector("main"));
