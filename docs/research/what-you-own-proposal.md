@@ -86,6 +86,8 @@ Same pattern as Commitments ([commitments-form-proposal §2](commitments-form-pr
 | Property and things | **Property**, **Vehicle**, Other thing | Own estimate; property: own share % |
 | Owed to you | Money lent | Amount |
 
+**Instruments only, never platforms** (owner, 2026-12-12). The picker lists kinds of instrument, never apps, brokers or fund houses, because naming a private platform can read as a suggestion. A person picks by what they hold: shares bought through a broker app go under "Shares, ETFs or REITs", a money market fund under "Unit trust", a robo-advisor portfolio under "Unit trust" or "Other investment". Only official schemes run by public bodies (EPF, ASNB, Tabung Haji, PRS, SSPN) are named, since they are the instrument.
+
 Twelve v1 choices plus "Other" covers every instrument in the three notes. A cash-value insurance policy goes under "Other investment" with its surrender value; its premium stays in Commitments.
 
 **No live prices.** Every value is typed by the person, so nothing about their holdings leaves the device (ADR-0002). The one public price that could help, BNM's daily Kijang Emas price, could be fetched at build time and shipped with its date as a hint, which sends no user input (Q3).
