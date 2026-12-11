@@ -1,12 +1,24 @@
 // The e2e suite's `test`: Playwright's, plus a check that the page breaks no rule of the
 // Content Security Policy (public/_headers, served by `vite preview`). Every test that opens
-// the app also checks the policy on whatever it does (#18).
+// the app also checks the policy on whatever it does (#18). And every key the test sends waits
+// for the page to settle first (settle.ts), so CI's slower runner loses none.
 
 import { test as base, expect } from "@playwright/test";
+import { settleKeys } from "./settle";
 
 export { expect };
 
-export const test = base.extend<{ cspViolations: string[] }>({
+export const test = base.extend<{
+	cspViolations: string[];
+	settledKeys: undefined;
+}>({
+	settledKeys: [
+		async ({ page }, use) => {
+			settleKeys(page);
+			await use(undefined);
+		},
+		{ auto: true },
+	],
 	cspViolations: [
 		async ({ page }, use) => {
 			const violations: string[] = [];

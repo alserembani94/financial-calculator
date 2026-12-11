@@ -1,0 +1,1670 @@
+import { ArrowLeft } from "lucide-react";
+import {
+	type FormEvent,
+	type ReactNode,
+	useEffect,
+	useId,
+	useState,
+} from "react";
+import { Button as RACButton, Link as RACLink } from "react-aria-components";
+import {
+	Button,
+	buttonStyles,
+	Card,
+	Dialog,
+	Disclosure,
+	formatRinggit,
+	Link,
+	MoneyField,
+	NumberField,
+	Radio,
+	RadioGroup,
+	ResultFigure,
+	Select,
+	SelectItem,
+	type Sen,
+	TextField,
+	tv,
+	Wordmark,
+} from "#/design-system";
+import { focusRing } from "#/design-system/lib/styles";
+import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
+import { UnsavedBand } from "#/prefill/UnsavedBand";
+import {
+	type Arrival,
+	dropUnsaved,
+	editUnsavedCommitments,
+	saveUnsaved,
+} from "#/prefill/unsaved";
+import { useLinkArrival } from "#/prefill/useLinkArrival";
+import { shownDetails } from "#/salary/shown";
+import { usePageHref, useWords } from "#/site/page-language";
+import { SiteFooter } from "#/site/SiteFooter";
+import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
+import { sitePath } from "#/site/site-pages";
+import { SITE_WORDS } from "#/site/words";
+import {
+	CcrisCard,
+	CcrisExplainer,
+	CcrisSummary,
+	CcrisTagChip,
+	GuarantorQuestion,
+} from "./Ccris";
+import {
+	AMOUNT_MAX,
+	amountProblem,
+	type CcrisGroup,
+	CONTRACTS,
+	type Contract,
+	type Counted,
+	ccrisKinds,
+	countdown,
+	DETAIL_KINDS,
+	flatRateProblem,
+	flatToBalanceRate,
+	GROUPS,
+	type Group,
+	type Guarantor,
+	INTEREST_METHODS,
+	type Interest,
+	type InterestKind,
+	isInterestKind,
+	type Kind,
+	kindsIn,
+	LENDERS,
+	type LeftAfter,
+	type Lender,
+	LINES_MAX,
+	LINK_KEY,
+	type Line,
+	lineAsOf,
+	monthlyAmount,
+	monthsProblem,
+	OFTEN_CHOICES,
+	type Often,
+	OWED_MAX,
+	owedProblem,
+	PARTS,
+	type Part,
+	PURPOSES,
+	type Purpose,
+	paymentsLeftProblem,
+	previousMonths,
+} from "./index";
+import { LearnMore } from "./LearnMore";
+import { DsrCard, NdiCard } from "./MeasureCards";
+import {
+	cleanName,
+	NAME_MAX,
+	nextId,
+	saveCommitments,
+	thisMonth,
+} from "./storage";
+import { commitmentsAgainst, shownTakeHome, type TakeHome } from "./take-home";
+import { useShownCommitments } from "./useShownCommitments";
+import { COMMITMENTS_WORDS } from "./words";
+
+/** What the sheet shows: nothing, the picker (back from `from`'s form), or a kind's form. */
+type Sheet =
+	| { at: "closed" }
+	| { at: "pick"; from?: Kind }
+	| {
+			at: "form";
+			kind: Kind;
+			/** The line being edited, as it stands this month (`lineAsOf`). */
+			line?: Line;
+			/**
+			 * An ended line, from "Still paying" or its own button alike: months or payments left to
+			 * give again, the loan details open and focus on them (CR223-3, QA223-4).
+			 */
+			stillPaying?: boolean;
+	  };
+
+/** What the form hands back on Save: the details its kind asks for, and no others. */
+type Entry = Omit<Line, "id" | "kind" | "enteredIn">;
+
+/**
+ * The form's fields' fixed ids (#206): one form shows at a time, so they're never repeated. Only
+ * the amount has a `name`, its link key (#193, #209); the details are no link's key, so no name.
+ */
+const AMOUNT_ID = "commitment-amount";
+const NAME_ID = "commitment-name";
+const STATEMENT_ID = "commitment-statement";
+const PAYMENTS_LEFT_ID = "commitment-payments-left";
+const OFTEN_ID = "commitment-often";
+const PURPOSE_ID = "commitment-purpose";
+const INTEREST_ID = "commitment-interest";
+const FLAT_RATE_ID = "commitment-flat-rate";
+const AGREEMENT_MONTHS_ID = "commitment-agreement-months";
+const MONTHS_LEFT_ID = "commitment-months-left";
+const OWED_ID = "commitment-owed";
+const CONTRACT_ID = "commitment-contract";
+const LENDER_ID = "commitment-lender";
+/** "Read how loan interest works": the guide page (#225), linked from "What's the difference?". */
+const INTEREST_GUIDE = sitePath("interest");
+const INTEREST_GUIDE_ID = "commitment-interest-guide";
+/** How many months back a card's statement month goes, this one included. */
+const STATEMENT_MONTHS = 12;
+/**
+ * Add a commitment, or the message in its place once the list is full: whichever shows takes
+ * focus when the sheet closes and the button that opened it is gone.
+ */
+const ADD_ID = "commitment-add";
+const FULL_ID = "commitment-full";
+/** Remove all commitments: it takes focus again after Keep. */
+const REMOVE_ALL_ID = "commitment-remove-all";
+/** Salary's zakat's row: there's one at most. */
+const ZAKAT_ROW_ID = "commitment-zakat";
+/** A line's row, by its id: unique in the list (#206). */
+const rowId = (line: Line) => `commitment-${line.id}`;
+/** A line's edit button, which names it: focus goes back to it after its form is saved. */
+const editId = (line: Line) => `commitment-${line.id}-edit`;
+/** A line's name as shown in its edit button: it describes an ended line's actions (QA223-3). */
+const nameId = (line: Line) => `commitment-${line.id}-name`;
+
+/**
+ * Commitments (spec #205, #218): the person's loans and other monthly payments, added through a
+ * sheet (prototype variant A, #197), listed in their two groups with a total each, and saved in
+ * their own record on this device. It needs no salary: the lists and totals work without one.
+ *
+ * With a saved salary, the results lead with what's left of this year's take-home after them
+ * (#219), then the DSR and NDI cards (#220); without one, a card asks for the salary, and there's
+ * no DSR or NDI. On phones it's one column, in the page's own order, so it reads as it shows: the
+ * page's top, the hero, the lists, then DSR and NDI (spec #205, layout A; PM220-3). From laptop
+ * width (`lg`), the lists are on the left and the results on the right, the cards under the hero
+ * (layout variant A).
+ *
+ * CCRIS (#226): each loan's tag in its row. On phones, the summary line closes the loans list and
+ * the guarantor question follows the lists; from `lg`, the "What lenders can see in CCRIS" card,
+ * with the guarantor question at its end, follows DSR and NDI in the results column, so the DOM
+ * order is still the top, the hero, the lists, then the results column (DSR, NDI, CCRIS). #227's
+ * "Where to learn more" goes last in that column.
+ *
+ * From a prefilled link (#229, decided on #193): the band under the header, as on Salary and Your
+ * map. The link's commitments show in place of the saved list, unsaved: edits change them, never
+ * the saved list, until Save (or Replace) or Discard. The take-home is the Details shown: a link's
+ * unsaved details while they show, else the saved salary's. A link without commitments leaves the
+ * saved list showing.
+ */
+export function CommitmentsScreen() {
+	// A prefilled link read in this tab starts the page over, with what it brought.
+	const { arrival, count } = useLinkArrival();
+	return <CommitmentsPage key={count} arrival={arrival} />;
+}
+
+function CommitmentsPage({ arrival }: { arrival: Arrival }) {
+	const { PAGE, DEVICE, LISTS, CCRIS } = useWords(COMMITMENTS_WORDS);
+	const href = usePageHref();
+	/**
+	 * Everything the link brought (#229), what's saved (the list a link's commitments would replace,
+	 * and the guarantor's answer), and the lines shown: the link's while they show, unsaved, else the
+	 * saved list.
+	 */
+	const {
+		link,
+		saved: stored,
+		lines,
+		setLines,
+		fromLink,
+		replacingCommitments,
+		reload,
+	} = useShownCommitments();
+	/** The Details shown, saved or a link's: the take-home, and whether saving replaces them. */
+	const [shown, setShown] = useState(shownDetails);
+	// "Have you guaranteed a loan for someone else?": yes or no, kept with the lines (#226).
+	const [guarantor, setGuarantor] = useState(stored.guarantor);
+	// Laptops get the CCRIS card in the results column; phones the summary line and the guarantor
+	// card under the lists (#226). One or the other is in the page, never both.
+	const wide = useMediaQuery(LG_QUERY);
+	const [blocked, setBlocked] = useState(stored.blocked);
+	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
+	// Read as the page arrives, as Your map reads the saved Details, and again after Save or Discard.
+	const [takeHome, setTakeHome] = useState(() => shownTakeHome(shown));
+	// This month, as the page arrives: lines count down to it, and their reminders are from it (#223).
+	const [month] = useState(() => thisMonth());
+	// Where focus goes once the sheet has closed, when what opened it is gone or has moved: a removed
+	// line's row, or Add once the 20th line fills the list (Add, or the message in its place); an
+	// ended line's "Still paying" once it counts again (its edit button); "Remove all" (Add).
+	const [focusTo, setFocusTo] = useState<string | null>(null);
+	useEffect(() => {
+		if (focusTo === null || sheet.at !== "closed") return;
+		// After the sheet has given focus back, which it does as it closes.
+		const frame = requestAnimationFrame(() => {
+			(
+				document.getElementById(focusTo) ??
+				document.getElementById(ADD_ID) ??
+				document.getElementById(FULL_ID)
+			)?.focus();
+			setFocusTo(null);
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [focusTo, sheet]);
+
+	/** A change to the list: kept with the link's while they show, else saved (#229). */
+	const keep = (next: Line[]) => {
+		setLines(next);
+		if (fromLink) editUnsavedCommitments(next);
+		else setBlocked(!saveCommitments(next, guarantor));
+	};
+	// The answer isn't a commitment: it's saved with the saved list, even while a link's show.
+	const onGuarantor = (answer: Guarantor) => {
+		setGuarantor(answer);
+		setBlocked(!saveCommitments(fromLink ? stored.lines : lines, answer));
+	};
+	/** After Save or Discard: what's saved now shows, as on a return visit. */
+	const showSaved = () => {
+		const now = reload();
+		const details = shownDetails();
+		setGuarantor(now.guarantor);
+		setBlocked(now.blocked);
+		setShown(details);
+		setTakeHome(shownTakeHome(details));
+	};
+	const { saved } = shown;
+	const hasSavedDetails = saved.kind !== "empty" && saved.saved !== null;
+	/**
+	 * A line's form, from the line as it stands this month: what's left, counted down (#223). An
+	 * ended line opens as "Still paying" does, from either button, so a plain Save never brings it
+	 * back with no end unseen (CR223-3).
+	 */
+	const edit = (line: Line) =>
+		setSheet({
+			at: "form",
+			kind: line.kind,
+			line: lineAsOf(line, month),
+			stillPaying: countdown(line, month)?.ended ?? false,
+		});
+	const onSave = (kind: Kind, line: Line | undefined, entry: Entry) => {
+		// An edit is dated to the month the page counts in, the one its form was counted down to
+		// (CR223-2); a new line to the month it's added in, so a tab left open across a month end
+		// doesn't end it a month early (RE223-1).
+		const edited = { ...entry, enteredIn: line ? month : thisMonth() };
+		// An edit replaces the line's details whole, so one taken out (a flat rate after On the
+		// balance is chosen) doesn't stay behind.
+		const next = line
+			? lines.map((each) =>
+					each.id === line.id
+						? { id: each.id, kind: each.kind, ...edited }
+						: each,
+				)
+			: [...lines, { id: nextId(lines), kind, ...edited }];
+		keep(next);
+		setSheet({ at: "closed" });
+		// An edited line's button: "Still paying", which opened an ended line's form, is gone once it
+		// counts again. The line that fills the list: Add, which opened the sheet, gives way to the
+		// message.
+		if (line) setFocusTo(editId(line));
+		else if (next.length >= LINES_MAX) setFocusTo(FULL_ID);
+	};
+	const onRemove = (line: Line) => {
+		keep(lines.filter(({ id }) => id !== line.id));
+		setSheet({ at: "closed" });
+		setFocusTo(ADD_ID);
+	};
+	const onRemoveAll = () => {
+		keep([]);
+		setFocusTo(ADD_ID);
+	};
+	const result = commitmentsAgainst(lines, takeHome, month);
+	const full = lines.length >= LINES_MAX;
+	const listed = lines.length > 0 || result.zakat !== null;
+	const kinds = ccrisKinds([...result.groups.loans, ...result.groups.payments]);
+	// The laptop card's names: each line's kind, with its own name (PM226-2). Salary's zakat isn't
+	// a loan either.
+	const named = (inGroup: readonly Line[]) =>
+		inGroup.map((line) => CCRIS.card.line(line.kind, line.name));
+	const names: Record<CcrisGroup, string[]> = {
+		shows: named(kinds.groups.shows),
+		mayNot: named(kinds.groups.mayNot),
+		depends: named(kinds.groups.depends),
+		notPart: [
+			...named(kinds.groups.notPart),
+			...(result.zakat !== null ? [LISTS.zakat.name] : []),
+		],
+	};
+	return (
+		<div className="flex min-h-full flex-col">
+			{/* Read again after Discard, so its Add / Edit details follows the page (PM183-2). */}
+			<SiteHeader
+				key={shown.unsaved ? "unsaved" : "saved"}
+				current="commitments"
+				wordmark={<Wordmark href={href("/")} />}
+			/>
+			<UnsavedBand
+				unsaved={link}
+				arrival={arrival}
+				replacing={hasSavedDetails}
+				replacingCommitments={replacingCommitments}
+				blocked={saved.kind === "blocked"}
+				showingSaved={hasSavedDetails || stored.lines.length > 0}
+				cleared={false}
+				onSave={() => {
+					saveUnsaved();
+					showSaved();
+				}}
+				onDiscard={() => {
+					dropUnsaved();
+					showSaved();
+				}}
+			/>
+			{/* From `lg`, three rows: the top's, the hero's rest, and the cards'. The hero spans the first
+			    two and the lists the last two, so the top's row is as tall as the top alone and the lists
+			    stay right under it, however tall the hero (CR219-1); the cards start right under the
+			    hero, and the lists' row grows, not the top's, when the results are the taller (`1fr`
+			    takes what the lists need past the hero). */}
+			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:grid lg:max-w-6xl lg:grid-cols-5 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8">
+				<div className="flex flex-col gap-2 lg:col-span-3 lg:row-start-1">
+					<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
+						{PAGE.heading}
+					</h1>
+					<p className="text-body text-content-secondary">{PAGE.intro}</p>
+					<p className="text-small text-content-secondary">{PAGE.privacy}</p>
+				</div>
+				<div className="lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1">
+					{result.leftAfter && takeHome ? (
+						<Hero leftAfter={result.leftAfter} takeHome={takeHome} />
+					) : (
+						<NoSalary />
+					)}
+				</div>
+				<div className="flex flex-col gap-6 lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-2">
+					{!listed ? (
+						<Card>
+							<p className="text-body">{PAGE.empty}</p>
+							<div className="flex flex-col items-start text-small text-content-secondary">
+								<p>{PAGE.emptyCcris}</p>
+								<CcrisExplainer host="empty" />
+							</div>
+						</Card>
+					) : (
+						GROUPS.map((group) => (
+							<GroupList
+								key={group}
+								group={group}
+								counted={result.groups[group]}
+								zakat={group === "payments" ? result.zakat : null}
+								total={result.totals[group]}
+								after={
+									group === "loans" && !wide && kinds.loans > 0 ? (
+										<CcrisSummary kinds={kinds} />
+									) : null
+								}
+								onEdit={edit}
+								onStillPaying={edit}
+								onRemove={onRemove}
+							/>
+						))
+					)}
+					{listed && !wide ? (
+						<Card>
+							<GuarantorQuestion
+								guarantor={guarantor}
+								onGuarantor={onGuarantor}
+							/>
+						</Card>
+					) : null}
+					{full ? (
+						<p
+							id={FULL_ID}
+							tabIndex={-1}
+							className="text-body text-content-secondary outline-none"
+						>
+							{PAGE.full}
+						</p>
+					) : (
+						<Button
+							id={ADD_ID}
+							className="self-start"
+							onPress={() => setSheet({ at: "pick" })}
+						>
+							{PAGE.add}
+						</Button>
+					)}
+					{lines.length >= 2 ? (
+						<RemoveAll count={lines.length} onRemoveAll={onRemoveAll} />
+					) : null}
+					{/* Not while a link's commitments show: they aren't saved, as the band says. */}
+					{blocked || (lines.length > 0 && !fromLink) ? (
+						<p className="border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary">
+							{blocked
+								? `${DEVICE.blocked} ${DEVICE.blockedLanguage}`
+								: DEVICE.saved}
+						</p>
+					) : null}
+				</div>
+				{/* Always rendered: "Where to learn more" ends it whatever the figures (#227). On phones it
+				    reads hero, lists, summary, DSR, NDI, learn more (spec #205, layout). */}
+				<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-start-3">
+					{result.measures ? (
+						<>
+							<DsrCard measures={result.measures} />
+							<NdiCard measures={result.measures} />
+						</>
+					) : null}
+					{wide && listed ? (
+						<CcrisCard
+							names={names}
+							guarantor={guarantor}
+							onGuarantor={onGuarantor}
+						/>
+					) : null}
+					<LearnMore />
+				</div>
+			</main>
+			<SiteFooter />
+			<CommitmentSheet
+				sheet={sheet}
+				zakatFromSalary={result.zakat !== null}
+				onSheet={setSheet}
+				onSave={onSave}
+				onRemove={onRemove}
+			/>
+		</div>
+	);
+}
+
+/**
+ * "Remove all commitments" (#223, copy §6), then the inline question with the count, Remove and
+ * Keep, as a line's own Remove asks (spec #205, story 45). Focus goes to Keep as it asks, back to
+ * Remove all after Keep, and to Add after Remove.
+ */
+function RemoveAll({
+	count,
+	onRemoveAll,
+}: {
+	count: number;
+	onRemoveAll: () => void;
+}) {
+	const { PAGE, FORM } = useWords(COMMITMENTS_WORDS);
+	const [asking, setAsking] = useState(false);
+	const [kept, setKept] = useState(false);
+	return asking ? (
+		<fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+			<legend className="mb-2 p-0 text-body font-semibold">
+				{PAGE.removeAllConfirm(count)}
+			</legend>
+			<div className="flex flex-wrap gap-2">
+				<Button variant="secondary" onPress={onRemoveAll}>
+					{FORM.removeYes}
+				</Button>
+				<Button
+					autoFocus
+					variant="secondary"
+					onPress={() => {
+						setAsking(false);
+						setKept(true);
+					}}
+				>
+					{FORM.removeKeep}
+				</Button>
+			</div>
+		</fieldset>
+	) : (
+		<Button
+			id={REMOVE_ALL_ID}
+			autoFocus={kept}
+			variant="tertiary"
+			className="self-start px-0"
+			onPress={() => setAsking(true)}
+		>
+			{PAGE.removeAll}
+		</Button>
+	);
+}
+
+/**
+ * What's left after commitments a month (#219, copy §3): the figure, the line under it, by how much
+ * the commitments are above take-home when they are, a stacked bar of the three parts, and a legend
+ * of three lines with each amount and its share of take-home. The bar is one image whose name gives
+ * every figure; the legend repeats them as text. Then the rules line, naming the year (copy §2).
+ */
+function Hero({
+	leftAfter,
+	takeHome: { year, fromLink },
+}: {
+	leftAfter: LeftAfter;
+	/** Its year names the rules; from a link, the line says so (#229). */
+	takeHome: TakeHome;
+}) {
+	const { HERO } = useWords(COMMITMENTS_WORDS);
+	const { takeHome, amounts, shares, over } = leftAfter;
+	const total = amounts.loans + amounts.payments;
+	return (
+		<ResultFigure
+			label={HERO.label}
+			amount={amounts.left}
+			headingLevel={2}
+			figure="left-after"
+			context={
+				// A figure wider than the card (millions, at 200% text on a phone) breaks inside itself,
+				// as the lists' totals do, rather than run past the card.
+				<div className="flex flex-col gap-3 wrap-anywhere">
+					<div className="flex flex-col gap-1">
+						<p data-figure="take-home" data-sen={takeHome}>
+							{HERO.from(takeHome, total)}
+						</p>
+						{over > 0 ? (
+							<p
+								className="text-body text-content-primary"
+								data-figure="over"
+								data-sen={over}
+							>
+								{HERO.over(over)}
+							</p>
+						) : null}
+					</div>
+					<div
+						role="img"
+						aria-label={HERO.bar(leftAfter)}
+						className="flex h-4 gap-0.5"
+					>
+						{PARTS.filter((part) => amounts[part] > 0).map((part) => (
+							<div
+								key={part}
+								data-part={part}
+								className={`min-w-1 rounded-bar transition-[flex-grow] duration-(--motion-data) ease-standard motion-reduce:transition-none ${FILL[part]}`}
+								style={{ flexGrow: amounts[part], flexBasis: 0 }}
+							/>
+						))}
+					</div>
+					<ul className="flex flex-col gap-1.5">
+						{PARTS.map((part) => (
+							<li
+								key={part}
+								data-part={part}
+								// When the name and the figures don't fit on one line, the figures drop under it.
+								className="flex flex-wrap items-center gap-x-2"
+							>
+								{/* The dot stays beside its name, even when the name wraps (QA219-1). */}
+								<span className="flex min-w-0 flex-auto items-center gap-x-2">
+									<span
+										aria-hidden="true"
+										className={`size-2.5 shrink-0 rounded-full ${FILL[part]}`}
+									/>
+									<span
+										className={`text-content-primary ${part === "left" ? "font-semibold" : ""}`}
+									>
+										{HERO.parts[part]}
+									</span>
+								</span>
+								{/* The share is kept whole; the amount too, unless it's wider than the card. The "·"
+								    is a box beside the amount's last line, so when the share drops under the amount,
+								    no line starts with it (QA219-1). */}
+								<span className="ms-auto flex max-w-full min-w-0 flex-wrap justify-end gap-x-1 tabular-nums">
+									<span className="flex min-w-0 items-end">
+										<span
+											className="min-w-0 text-end text-content-primary"
+											data-figure={`hero-${part}`}
+											data-sen={amounts[part]}
+										>
+											{formatRinggit(amounts[part])}
+										</span>
+										<span aria-hidden="true" className="shrink-0">
+											{"\u00a0·"}
+										</span>
+									</span>{" "}
+									<span
+										className="whitespace-nowrap"
+										data-figure={`hero-${part}-share`}
+										data-basis-points={shares[part]}
+									>
+										<span aria-hidden="true">{HERO.percent(shares[part])}</span>
+										<span className="sr-only">{HERO.share(shares[part])}</span>
+									</span>
+								</span>
+							</li>
+						))}
+					</ul>
+					<p>{fromLink ? HERO.rulesFromLink(year) : HERO.rules(year)}</p>
+				</div>
+			}
+		/>
+	);
+}
+
+/**
+ * Each part's colour, in the bar and on its legend line. The chart colours Salary's breakdown bar
+ * uses, as prototype variant A (#197) has them: take-home's teal is what's left of it.
+ */
+const FILL: Record<Part, string> = {
+	loans: "bg-chart-epf",
+	payments: "bg-chart-socso",
+	left: "bg-chart-takehome",
+};
+
+/** No salary saved (copy §2): the lists still work, and this card links to Salary's details form. */
+function NoSalary() {
+	const { HERO } = useWords(COMMITMENTS_WORDS);
+	const href = usePageHref();
+	const headingId = useId();
+	return (
+		<section aria-labelledby={headingId}>
+			<Card>
+				{/* "membandingkan" is wider than a 314px phone's card at 200% text. */}
+				<h2
+					id={headingId}
+					className="hyphens-auto text-title-sm wrap-break-word"
+				>
+					{HERO.noSalary.title}
+				</h2>
+				<p className="text-body text-content-secondary">{HERO.noSalary.line}</p>
+				<div>
+					<RACLink
+						href={href(`/salary${EDIT_HASH}`)}
+						className={buttonStyles({
+							variant: "secondary",
+							class: "cursor-pointer",
+						})}
+					>
+						{HERO.noSalary.link}
+					</RACLink>
+				</div>
+			</Card>
+		</section>
+	);
+}
+
+/** A list's row, the same for a line and Salary's zakat so the two can't drift (CR221-6). */
+const ROW =
+	"flex flex-wrap items-start justify-between gap-x-3 border-t border-line-neutral py-2 first:border-t-0 first:pt-0";
+/** A row's figure: beside the name while it fits, under it at large text. */
+const FIGURE = "ms-auto min-w-0 py-2.5 tabular-nums wrap-anywhere";
+
+/**
+ * One group's card: its lines, each opening its form with its short facts under its name, Salary's
+ * zakat when it's shown (other monthly payments only), and its total a month. A line past its last
+ * month says so, isn't in the total, and offers Remove and "Still paying" (#223); a line with no end
+ * entered 6 months ago or more, and a card with a statement 2 months old, carry a gentle note.
+ */
+function GroupList({
+	group,
+	counted,
+	zakat,
+	total,
+	after,
+	onEdit,
+	onStillPaying,
+	onRemove,
+}: {
+	group: Group;
+	counted: readonly Counted[];
+	/** Salary's zakat a month, read only, or null for none (#190). */
+	zakat: Sen | null;
+	total: Sen;
+	/** Under the total: the CCRIS summary line, on phones, for loans and credit (#226). */
+	after?: ReactNode;
+	onEdit: (line: Line) => void;
+	/** An ended line's "Still paying": its form, to give months or payments left again. */
+	onStillPaying: (line: Line) => void;
+	onRemove: (line: Line) => void;
+}) {
+	const { LISTS, KIND_NAMES, lineName } = useWords(COMMITMENTS_WORDS);
+	const href = usePageHref();
+	const headingId = useId();
+	// A line's short facts, joined into one line: the "·" stays on the line before it at any width.
+	const factOf = ({ line, monthly, countdown, ended }: Counted) => {
+		const counting = countdown !== null && !ended ? countdown : null;
+		const facts = [
+			line.kind === "card"
+				? LISTS.facts.card(line.amount, line.statement)
+				: null,
+			line.kind === "bnpl" && counting ? LISTS.facts.bnpl(counting.left) : null,
+			line.often === "yearly" ? LISTS.facts.yearly(line.amount, monthly) : null,
+			line.interest === "flat" && line.flatRate !== undefined
+				? LISTS.facts.flatRate(line.flatRate)
+				: null,
+			line.kind !== "bnpl" && counting
+				? LISTS.facts.ends(counting.lastMonth)
+				: null,
+		].filter((fact) => fact !== null);
+		return facts.length > 0 ? facts.join("\u00a0· ") : null;
+	};
+	return (
+		<section aria-labelledby={headingId}>
+			<Card>
+				<h2 id={headingId} className="text-title-sm">
+					{LISTS.titles[group]}
+				</h2>
+				{counted.length > 0 || zakat !== null ? (
+					<ul className="flex flex-col">
+						{counted.map((each) => {
+							const { line, monthly, countdown, ended, reminder } = each;
+							const fact = factOf(each);
+							return (
+								<li
+									key={line.id}
+									id={rowId(line)}
+									data-kind={line.kind}
+									data-ended={ended || undefined}
+									className={ROW}
+								>
+									<div className="flex min-w-0 flex-[1_1_12rem] flex-col items-start">
+										<Button
+											id={editId(line)}
+											variant="tertiary"
+											aria-label={LISTS.edit(line.kind, line.name)}
+											className="min-w-0 px-0 text-start wrap-break-word"
+											onPress={() => onEdit(line)}
+										>
+											{/* Its name alone, as shown: it describes an ended line's Remove and Still
+											    paying, where the button's own label, "Edit …", would read wrong (QA223-3). */}
+											<span id={nameId(line)}>
+												{lineName(line.kind, line.name)}
+											</span>
+										</Button>
+										{line.name ? (
+											<span className="text-small text-content-secondary">
+												{KIND_NAMES[line.kind]}
+											</span>
+										) : null}
+										{fact ? (
+											<span
+												className="text-small text-content-secondary"
+												data-fact={line.kind}
+											>
+												{fact}
+											</span>
+										) : null}
+										{/* By its kind alone (#226); other monthly payments have none. */}
+										<CcrisTagChip kind={line.kind} describedBy={nameId(line)} />
+										{reminder ? (
+											<span
+												className="text-small text-content-secondary"
+												data-reminder={reminder.kind}
+											>
+												{reminder.kind === "statement"
+													? LISTS.reminders.statement(reminder.statement)
+													: LISTS.reminders.stillSame(reminder.enteredIn)}
+											</span>
+										) : null}
+										{ended && countdown ? (
+											<Ended
+												line={line}
+												lastMonth={countdown.lastMonth}
+												onStillPaying={onStillPaying}
+												onRemove={onRemove}
+											/>
+										) : null}
+									</div>
+									{/* An ended line's amount is shown as it was, in the secondary colour: it isn't in
+									    the total under it, as its note says. */}
+									<span
+										className={`${FIGURE} ${ended ? "text-content-secondary" : ""}`}
+										data-figure="monthly"
+										data-sen={monthly}
+										data-counted={!ended}
+									>
+										{formatRinggit(monthly)}
+									</span>
+								</li>
+							);
+						})}
+						{zakat !== null ? (
+							// Read only: it's Salary's, so it's changed there, never stored here (#190).
+							<li id={ZAKAT_ROW_ID} data-kind="zakat" className={ROW}>
+								<span className="flex min-w-0 flex-[1_1_12rem] flex-col items-start gap-1 pt-2.5">
+									<span className="text-body">{LISTS.zakat.name}</span>
+									<Link href={href("/salary")} className="text-small">
+										{LISTS.zakat.link}
+									</Link>
+								</span>
+								<span className={FIGURE} data-figure="zakat" data-sen={zakat}>
+									{formatRinggit(zakat)}
+								</span>
+							</li>
+						) : null}
+					</ul>
+				) : null}
+				<p className="flex flex-wrap justify-between gap-x-3 border-t border-line-neutral pt-(--gap-stack) font-semibold">
+					<span>{LISTS.total}</span>
+					<span
+						className="ms-auto min-w-0 tabular-nums wrap-anywhere"
+						data-figure={`${group}-total`}
+						data-sen={total}
+					>
+						{formatRinggit(total)}
+					</span>
+				</p>
+				{after}
+			</Card>
+		</section>
+	);
+}
+
+/**
+ * A line past its last month (#223, copy §6): when it was scheduled to end, that it isn't counted
+ * since, and Remove, which asks inline first, as the form's Remove does, and "Still paying", which
+ * opens its form. Nothing goes without the person (#192.3). Each button is described by the line's
+ * name, so a list of them can be told apart.
+ */
+function Ended({
+	line,
+	lastMonth,
+	onStillPaying,
+	onRemove,
+}: {
+	line: Line;
+	lastMonth: string;
+	onStillPaying: (line: Line) => void;
+	onRemove: (line: Line) => void;
+}) {
+	const { LISTS, FORM } = useWords(COMMITMENTS_WORDS);
+	const [asking, setAsking] = useState(false);
+	// Focus goes to Keep as the question opens, and back to Remove after Keep.
+	const [kept, setKept] = useState(false);
+	return (
+		<div className="flex flex-col items-start gap-1 pt-1">
+			<span className="text-small text-content-primary" data-note="ended">
+				{LISTS.ended.line(lastMonth)}
+			</span>
+			<span className="text-small text-content-secondary">
+				{LISTS.ended.note}
+			</span>
+			{asking ? (
+				<fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0 pt-1">
+					<legend className="mb-2 p-0 text-body font-semibold">
+						{FORM.removeConfirm(line.kind, line.name)}
+					</legend>
+					<div className="flex flex-wrap gap-2">
+						<Button variant="secondary" onPress={() => onRemove(line)}>
+							{FORM.removeYes}
+						</Button>
+						<Button
+							autoFocus
+							variant="secondary"
+							onPress={() => {
+								setAsking(false);
+								setKept(true);
+							}}
+						>
+							{FORM.removeKeep}
+						</Button>
+					</div>
+				</fieldset>
+			) : (
+				<div className="flex flex-wrap gap-x-4">
+					<Button
+						autoFocus={kept}
+						variant="tertiary"
+						className="px-0"
+						aria-describedby={nameId(line)}
+						onPress={() => setAsking(true)}
+					>
+						{LISTS.ended.remove}
+					</Button>
+					<Button
+						variant="tertiary"
+						className="px-0"
+						aria-describedby={nameId(line)}
+						onPress={() => onStillPaying(line)}
+					>
+						{LISTS.ended.stillPaying}
+					</Button>
+				</div>
+			)}
+		</div>
+	);
+}
+
+const tile = /* @__PURE__ */ tv({
+	extend: focusRing,
+	base: [
+		"flex w-full cursor-pointer flex-col items-start rounded-card border border-line-neutral p-3 text-start",
+		"transition-colors duration-(--motion-hover) ease-standard",
+		"data-hovered:bg-surface-neutral data-pressed:bg-surface-neutral",
+	],
+});
+
+/** The sheet: the picker, then the kind's form; or, from a line, its form to edit. */
+function CommitmentSheet({
+	sheet,
+	zakatFromSalary,
+	onSheet,
+	onSave,
+	onRemove,
+}: {
+	sheet: Sheet;
+	/** Salary's zakat is a line: "Zakat paid directly" isn't offered (#190). */
+	zakatFromSalary: boolean;
+	onSheet: (sheet: Sheet) => void;
+	onSave: (kind: Kind, line: Line | undefined, entry: Entry) => void;
+	onRemove: (line: Line) => void;
+}) {
+	const { PICKER, FORM } = useWords(COMMITMENTS_WORDS);
+	const { CONTROLS } = useWords(SITE_WORDS);
+	const title =
+		sheet.at === "form"
+			? FORM.title[sheet.line ? "edit" : "add"](sheet.kind)
+			: PICKER.title;
+	return (
+		<Dialog
+			isOpen={sheet.at !== "closed"}
+			onOpenChange={(open) => {
+				if (!open) onSheet({ at: "closed" });
+			}}
+			title={title}
+			closeLabel={CONTROLS.close}
+		>
+			{sheet.at === "pick" ? (
+				<Picker
+					from={sheet.from}
+					onPick={(kind) => onSheet({ at: "form", kind })}
+					onCancel={() => onSheet({ at: "closed" })}
+				/>
+			) : sheet.at === "form" ? (
+				<CommitmentForm
+					// A new form for each kind and line: its fields start from what's saved.
+					key={`${sheet.kind}-${sheet.line?.id ?? "new"}`}
+					kind={sheet.kind}
+					line={sheet.line}
+					stillPaying={sheet.stillPaying ?? false}
+					zakatFromSalary={zakatFromSalary}
+					onBack={() => onSheet({ at: "pick", from: sheet.kind })}
+					onCancel={() => onSheet({ at: "closed" })}
+					onSave={(entry) => onSave(sheet.kind, sheet.line, entry)}
+					onRemove={onRemove}
+				/>
+			) : null}
+		</Dialog>
+	);
+}
+
+/** "What kind of commitment?": the ten kinds in their two groups, each with its line. */
+function Picker({
+	from,
+	onPick,
+	onCancel,
+}: {
+	/** The kind whose form "Back" came from: it takes focus again. */
+	from?: Kind;
+	onPick: (kind: Kind) => void;
+	onCancel: () => void;
+}) {
+	const { PICKER } = useWords(COMMITMENTS_WORDS);
+	const baseId = useId();
+	return (
+		<div className="flex flex-col gap-4 text-content-primary">
+			<p className="text-body">{PICKER.question}</p>
+			{GROUPS.map((group) => {
+				const headingId = `${baseId}-${group}`;
+				return (
+					<section
+						key={group}
+						aria-labelledby={headingId}
+						className="flex flex-col gap-2"
+					>
+						<div>
+							<h3 id={headingId} className="text-body font-semibold">
+								{PICKER.groups[group].heading}
+							</h3>
+							<p className="text-small text-content-secondary">
+								{PICKER.groups[group].note}
+							</p>
+						</div>
+						<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+							{kindsIn(group).map((kind) => (
+								<li key={kind}>
+									<KindTile
+										kind={kind}
+										autoFocus={kind === from}
+										onPick={onPick}
+									/>
+								</li>
+							))}
+						</ul>
+					</section>
+				);
+			})}
+			<Button variant="secondary" className="self-start" onPress={onCancel}>
+				{PICKER.cancel}
+			</Button>
+		</div>
+	);
+}
+
+function KindTile({
+	kind,
+	autoFocus,
+	onPick,
+}: {
+	kind: Kind;
+	autoFocus: boolean;
+	onPick: (kind: Kind) => void;
+}) {
+	const { PICKER, KIND_NAMES } = useWords(COMMITMENTS_WORDS);
+	const nameId = useId();
+	const exampleId = useId();
+	return (
+		<RACButton
+			className={tile()}
+			autoFocus={autoFocus}
+			aria-labelledby={nameId}
+			aria-describedby={exampleId}
+			data-kind={kind}
+			onPress={() => onPick(kind)}
+		>
+			<span id={nameId} className="text-body font-semibold">
+				{KIND_NAMES[kind]}
+			</span>
+			<span id={exampleId} className="text-small text-content-secondary">
+				{PICKER.examples[kind]}
+			</span>
+		</RACButton>
+	);
+}
+
+/**
+ * A kind's form: its one required number first, then the details its kind asks for (#221: a
+ * card's statement month, a BNPL plan's payments left and how often, how often insurance and other
+ * regular payments are paid, and what an other payment is for), then an optional name. Editing,
+ * the kind is fixed, Save reads "Save changes", and Remove asks inline before it removes (spec
+ * #205, story 45: no pop-up, no timed undo).
+ */
+function CommitmentForm({
+	kind,
+	line,
+	stillPaying,
+	zakatFromSalary,
+	onBack,
+	onCancel,
+	onSave,
+	onRemove,
+}: {
+	kind: Kind;
+	/** The line being edited; none when adding. */
+	line?: Line;
+	/**
+	 * An ended line, to give months or payments left again (#223): the loan details start open, and
+	 * focus starts on months left, or payments left for a plan (QA223-4).
+	 */
+	stillPaying: boolean;
+	/** Salary's zakat is a line: "Zakat paid directly" isn't offered (#190). */
+	zakatFromSalary: boolean;
+	onBack: () => void;
+	onCancel: () => void;
+	onSave: (entry: Entry) => void;
+	onRemove: (line: Line) => void;
+}) {
+	const { FORM } = useWords(COMMITMENTS_WORDS);
+	const { CONTROLS } = useWords(SITE_WORDS);
+	const [amount, setAmount] = useState<Sen | null>(line?.amount ?? null);
+	const [name, setName] = useState(line?.name ?? "");
+	const oftenChoices = OFTEN_CHOICES[kind];
+	const [often, setOften] = useState<Often>(line?.often ?? "monthly");
+	// The months a statement can be from: the last year's, and an older one already saved.
+	const [months] = useState(() => {
+		const recent = previousMonths(thisMonth(), STATEMENT_MONTHS);
+		return line?.statement && !recent.includes(line.statement)
+			? [...recent, line.statement]
+			: recent;
+	});
+	const [statement, setStatement] = useState(line?.statement ?? months[0]);
+	const [paymentsLeft, setPaymentsLeft] = useState<number | null>(
+		line?.paymentsLeft ?? null,
+	);
+	const [purpose, setPurpose] = useState<Purpose | null>(line?.purpose ?? null);
+	// #222: how interest is charged, On the balance unless the person chose otherwise, and never
+	// switched for them; the loan details, closed unless the line has some.
+	const asksInterest = isInterestKind(kind);
+	const hasDetails = DETAIL_KINDS.includes(kind);
+	const [interest, setInterest] = useState<Interest>(
+		line?.interest ?? "balance",
+	);
+	const [flatRate, setFlatRate] = useState<number | null>(
+		line?.flatRate ?? null,
+	);
+	const [agreementMonths, setAgreementMonths] = useState<number | null>(
+		line?.agreementMonths ?? null,
+	);
+	const [monthsLeft, setMonthsLeft] = useState<number | null>(
+		line?.monthsLeft ?? null,
+	);
+	const [owed, setOwed] = useState<Sen | null>(line?.owed ?? null);
+	const [contract, setContract] = useState<Contract | null>(
+		line?.contract ?? null,
+	);
+	const [lender, setLender] = useState<Lender | null>(line?.lender ?? null);
+	const [detailsOpen, setDetailsOpen] = useState(
+		stillPaying ||
+			line?.monthsLeft !== undefined ||
+			line?.owed !== undefined ||
+			line?.contract !== undefined ||
+			line?.lender !== undefined,
+	);
+	// Zakat paid directly is offered unless Salary's zakat is the line, but a line that's already
+	// zakat keeps its choice.
+	const purposes = PURPOSES.filter(
+		(each) => each !== "zakat" || !zakatFromSalary || line?.purpose === "zakat",
+	);
+	// Errors show once Save is pressed, then follow the field as it's typed in.
+	const [tried, setTried] = useState(false);
+	const problem = amountProblem(amount);
+	const leftProblem =
+		kind === "bnpl" ? paymentsLeftProblem(paymentsLeft) : null;
+	// The optional numbers are checked only once given; each kind checks only its own.
+	const flat = asksInterest && interest === "flat";
+	const rateProblem =
+		flat && flatRate !== null ? flatRateProblem(flatRate) : null;
+	const termProblem =
+		flat && agreementMonths !== null ? monthsProblem(agreementMonths) : null;
+	const monthsLeftProblem =
+		hasDetails && monthsLeft !== null ? monthsProblem(monthsLeft) : null;
+	const owedWrong = hasDetails && owed !== null ? owedProblem(owed) : null;
+	// About how much a flat rate is a year on the balance, once the rate and its months are given.
+	const onBalance =
+		flat &&
+		flatRate !== null &&
+		agreementMonths !== null &&
+		rateProblem === null &&
+		termProblem === null
+			? FORM.interest.onBalance(flatToBalanceRate(flatRate, agreementMonths))
+			: "";
+	// Both a monthly amount and an amount still owed: the monthly one is counted.
+	const bothGiven =
+		owed !== null && owedWrong === null ? FORM.details.bothGiven : "";
+	const hint = (FORM.hint as Partial<Record<Kind, string>>)[kind];
+	// What a payment that isn't monthly counts a month, as it's typed.
+	const countedAs =
+		often !== "monthly" && problem === null && amount !== null
+			? FORM.countedAs(monthlyAmount({ kind, amount, often }))
+			: "";
+	// Both ways into the form, from the picker and from a line, start at the number: after the
+	// sheet has placed its own focus, which it does as it opens. An ended line's starts at what's
+	// asked again: months left, or a plan's payments left (QA223-4).
+	const firstId = !stillPaying
+		? AMOUNT_ID
+		: kind === "bnpl"
+			? PAYMENTS_LEFT_ID
+			: MONTHS_LEFT_ID;
+	useEffect(() => {
+		const frame = requestAnimationFrame(() =>
+			document.getElementById(firstId)?.focus(),
+		);
+		return () => cancelAnimationFrame(frame);
+	}, [firstId]);
+
+	const submit = (event: FormEvent) => {
+		event.preventDefault();
+		// Each field that can't be saved, in the form's order.
+		const toFix = (
+			[
+				[problem, AMOUNT_ID],
+				[leftProblem, PAYMENTS_LEFT_ID],
+				[rateProblem, FLAT_RATE_ID],
+				[termProblem, AGREEMENT_MONTHS_ID],
+				[monthsLeftProblem, MONTHS_LEFT_ID],
+				[owedWrong, OWED_ID],
+			] satisfies [string | null, string][]
+		).flatMap(([wrong, id]) => (wrong === null ? [] : [id]));
+		if (toFix.length === 0 && amount !== null)
+			onSave({
+				amount,
+				name: cleanName(name),
+				...(oftenChoices ? { often } : {}),
+				...(kind === "card" ? { statement } : {}),
+				...(kind === "bnpl" && paymentsLeft !== null ? { paymentsLeft } : {}),
+				...(kind === "otherPayment" && purpose ? { purpose } : {}),
+				...(asksInterest ? { interest } : {}),
+				...(flat && flatRate !== null ? { flatRate } : {}),
+				...(flat && agreementMonths !== null ? { agreementMonths } : {}),
+				...(hasDetails && monthsLeft !== null ? { monthsLeft } : {}),
+				...(hasDetails && owed !== null ? { owed } : {}),
+				...(hasDetails && contract ? { contract } : {}),
+				...(kind === "otherLoan" && lender ? { lender } : {}),
+			});
+		else {
+			setTried(true);
+			const [first] = toFix;
+			// A detail to fix opens the details, if they were closed, so its error shows even when an
+			// earlier field takes focus (QA222-1). Focus goes to the first, after they've opened.
+			if (monthsLeftProblem !== null || owedWrong !== null)
+				setDetailsOpen(true);
+			if (first === MONTHS_LEFT_ID || first === OWED_ID)
+				requestAnimationFrame(() => document.getElementById(first)?.focus());
+			else document.getElementById(first)?.focus();
+		}
+	};
+	return (
+		<form
+			noValidate
+			onSubmit={submit}
+			className="flex flex-col gap-4 text-content-primary"
+		>
+			{line ? (
+				<p className="text-small text-content-secondary">{FORM.kindFixed}</p>
+			) : (
+				<Button
+					variant="tertiary"
+					aria-label={FORM.back}
+					className="-ms-2 min-w-11 self-start px-0 no-underline"
+					onPress={onBack}
+				>
+					<ArrowLeft aria-hidden="true" />
+				</Button>
+			)}
+			<div className="flex flex-col gap-2">
+				<MoneyField
+					id={AMOUNT_ID}
+					name={LINK_KEY[kind]}
+					label={FORM.amount[kind]}
+					description={hint}
+					defaultValue={line?.amount}
+					maxValue={AMOUNT_MAX}
+					onLiveChange={setAmount}
+					onChange={setAmount}
+					isInvalid={tried && problem !== null}
+					errorMessage={problem === null ? undefined : FORM.errors[problem]}
+					className="max-w-sm"
+				/>
+				{kind === "card" ? (
+					<p className="text-small text-content-secondary">{FORM.cardSource}</p>
+				) : null}
+			</div>
+			{kind === "card" ? (
+				<Select
+					id={STATEMENT_ID}
+					label={FORM.statement}
+					placeholder={CONTROLS.choose}
+					selectedKey={statement}
+					onSelectionChange={(key) => {
+						if (typeof key === "string") setStatement(key);
+					}}
+					className="max-w-sm"
+				>
+					{months.map((month) => (
+						<SelectItem key={month} id={month}>
+							{FORM.month(month)}
+						</SelectItem>
+					))}
+				</Select>
+			) : null}
+			{kind === "bnpl" ? (
+				<NumberField
+					id={PAYMENTS_LEFT_ID}
+					label={FORM.paymentsLeft}
+					formatOptions={{ maximumFractionDigits: 0 }}
+					minValue={0}
+					defaultValue={line?.paymentsLeft}
+					onLiveChange={setPaymentsLeft}
+					onChange={(n) => setPaymentsLeft(Number.isNaN(n) ? null : n)}
+					isInvalid={tried && leftProblem !== null}
+					errorMessage={
+						leftProblem === null ? undefined : FORM.errors.paymentsLeft
+					}
+					className="max-w-sm"
+				/>
+			) : null}
+			{oftenChoices ? (
+				<div className="flex flex-col">
+					<RadioGroup
+						id={OFTEN_ID}
+						label={FORM.often.label}
+						value={often}
+						onChange={(value) => setOften(value as Often)}
+					>
+						{oftenChoices.map((choice) => (
+							<Radio key={choice} value={choice}>
+								{kind === "bnpl"
+									? FORM.often.bnpl[choice as "monthly" | "fortnightly"]
+									: FORM.often.yearly[choice as "monthly" | "yearly"]}
+							</Radio>
+						))}
+					</RadioGroup>
+					{/* Heard as it changes, while the amount is typed or how often is chosen. Kept in the
+					    page while empty, so it's heard when it fills, but with no gap (PM221-3). */}
+					<p
+						aria-live="polite"
+						className="mt-2 text-small text-content-secondary empty:mt-0"
+						data-figure="counted-as"
+					>
+						{countedAs}
+					</p>
+				</div>
+			) : null}
+			{kind === "otherPayment" ? (
+				<Select
+					id={PURPOSE_ID}
+					label={FORM.purpose.label}
+					placeholder={CONTROLS.choose}
+					selectedKey={purpose}
+					onSelectionChange={(key) => {
+						if (typeof key === "string") setPurpose(key as Purpose);
+					}}
+					className="max-w-sm"
+				>
+					{purposes.map((each) => (
+						<SelectItem key={each} id={each}>
+							{FORM.purpose.names[each]}
+						</SelectItem>
+					))}
+				</Select>
+			) : null}
+			{isInterestKind(kind) ? (
+				<InterestChoice
+					kind={kind}
+					interest={interest}
+					onInterest={setInterest}
+					flatRate={flatRate}
+					agreementMonths={agreementMonths}
+					tried={tried}
+					rateProblem={rateProblem}
+					termProblem={termProblem}
+					onFlatRate={setFlatRate}
+					onAgreementMonths={setAgreementMonths}
+					onBalance={onBalance}
+				/>
+			) : null}
+			{hasDetails ? (
+				<Disclosure
+					title={FORM.details.toggle}
+					isExpanded={detailsOpen}
+					onExpandedChange={setDetailsOpen}
+				>
+					{/* Only while open: a closed panel's fields would still be in the page, hidden but
+					    focusable to some browsers (axe's aria-hidden-focus). What's typed is kept here, so
+					    closing and opening again loses nothing. */}
+					{detailsOpen ? (
+						<div className="flex flex-col gap-4 pt-1 text-body text-content-primary">
+							<p className="text-small text-content-secondary">
+								{FORM.details.note}
+							</p>
+							<NumberField
+								id={MONTHS_LEFT_ID}
+								label={FORM.details.monthsLeft}
+								description={FORM.details.monthsLeftHint}
+								formatOptions={{ maximumFractionDigits: 0 }}
+								minValue={0}
+								defaultValue={monthsLeft ?? undefined}
+								onLiveChange={setMonthsLeft}
+								onChange={(n) => setMonthsLeft(Number.isNaN(n) ? null : n)}
+								isInvalid={tried && monthsLeftProblem !== null}
+								errorMessage={
+									monthsLeftProblem === null
+										? undefined
+										: FORM.errors.monthsLeft
+								}
+								className="max-w-sm"
+							/>
+							<div className="flex flex-col">
+								<MoneyField
+									id={OWED_ID}
+									label={FORM.details.owed}
+									defaultValue={owed ?? undefined}
+									maxValue={OWED_MAX}
+									onLiveChange={setOwed}
+									onChange={setOwed}
+									isInvalid={tried && owedWrong !== null}
+									errorMessage={
+										owedWrong === null ? undefined : FORM.errors[owedWrong]
+									}
+									className="max-w-sm"
+								/>
+								{/* Heard as it fills, as the amount still owed is typed. */}
+								<p
+									aria-live="polite"
+									className="mt-2 text-small text-content-secondary empty:mt-0"
+									data-note="both-given"
+								>
+									{bothGiven}
+								</p>
+							</div>
+							<RadioGroup
+								id={CONTRACT_ID}
+								label={FORM.details.contract.label}
+								value={contract}
+								onChange={(value) => setContract(value as Contract)}
+							>
+								{CONTRACTS.map((each) => (
+									<Radio key={each} value={each}>
+										{/* "Konvensional" is wider than a 320px phone's panel at 200% text. */}
+										<span className="wrap-anywhere">
+											{FORM.details.contract.names[each]}
+										</span>
+									</Radio>
+								))}
+							</RadioGroup>
+							{kind === "otherLoan" ? (
+								<Select
+									id={LENDER_ID}
+									label={FORM.details.lender.label}
+									placeholder={CONTROLS.choose}
+									selectedKey={lender}
+									onSelectionChange={(key) => {
+										if (typeof key === "string") setLender(key as Lender);
+									}}
+									className="max-w-sm"
+								>
+									{LENDERS.map((each) => (
+										<SelectItem key={each} id={each}>
+											{FORM.details.lender.names[each]}
+										</SelectItem>
+									))}
+								</Select>
+							) : null}
+						</div>
+					) : null}
+				</Disclosure>
+			) : null}
+			<TextField
+				id={NAME_ID}
+				label={FORM.name}
+				description={FORM.nameHint}
+				value={name}
+				// Leading spaces don't count towards the limit, typed or pasted (QA218-2).
+				onChange={(typed) => setName(typed.trimStart().slice(0, NAME_MAX))}
+				className="max-w-sm"
+			/>
+			<div className="flex flex-wrap gap-2">
+				<Button type="submit">{line ? FORM.saveEdit : FORM.saveAdd}</Button>
+				<Button variant="secondary" onPress={onCancel}>
+					{FORM.cancel}
+				</Button>
+			</div>
+			{line ? <RemoveLine line={line} onRemove={onRemove} /> : null}
+		</form>
+	);
+}
+
+/**
+ * "How is interest charged?" for car and personal loans (#222, copy §5.2): On the balance or Flat
+ * rate, each with its plain line, as the person chooses, never switched for them. A car loan on
+ * the balance carries the hint that older agreements were usually flat rate. A flat rate asks its
+ * rate and the months it's spread over, both optional, and says about how much that is a year on
+ * the balance. "What's the difference?" opens the worked example and links the full guide (#225).
+ */
+function InterestChoice({
+	kind,
+	interest,
+	onInterest,
+	flatRate,
+	agreementMonths,
+	tried,
+	rateProblem,
+	termProblem,
+	onFlatRate,
+	onAgreementMonths,
+	onBalance,
+}: {
+	kind: InterestKind;
+	interest: Interest;
+	onInterest: (interest: Interest) => void;
+	/**
+	 * The flat rate and its months as last typed, or saved: the fields start from them when Flat
+	 * rate is chosen again.
+	 */
+	flatRate: number | null;
+	agreementMonths: number | null;
+	tried: boolean;
+	rateProblem: "range" | null;
+	termProblem: "range" | null;
+	onFlatRate: (bp: number | null) => void;
+	onAgreementMonths: (months: number | null) => void;
+	/** "That's about … a year on the balance.", or "" until it can be worked out. */
+	onBalance: string;
+}) {
+	const { FORM } = useWords(COMMITMENTS_WORDS);
+	const { CONTROLS } = useWords(SITE_WORDS);
+	const href = usePageHref();
+	const [differenceOpen, setDifferenceOpen] = useState(false);
+	const baseId = useId();
+	// A rate as typed, 0.03 for 3%, in hundredths of a percent.
+	const toBasisPoints = (n: number | null) =>
+		n === null || Number.isNaN(n) ? null : Math.round(n * 10_000);
+	return (
+		<>
+			<RadioGroup
+				id={INTEREST_ID}
+				label={FORM.interest.label}
+				description={
+					kind === "car" && interest === "balance"
+						? FORM.interest.olderCar
+						: undefined
+				}
+				value={interest}
+				onChange={(value) => onInterest(value as Interest)}
+			>
+				{INTEREST_METHODS.map((method) => (
+					<Radio
+						key={method}
+						value={method}
+						aria-labelledby={`${baseId}-${method}`}
+						aria-describedby={`${baseId}-${method}-line`}
+						// The circle stays by the option's name when its line wraps under it.
+						className="items-start py-2 [&>span:first-child]:mt-0.5"
+					>
+						<span className="flex min-w-0 flex-col wrap-anywhere">
+							<span id={`${baseId}-${method}`}>
+								{FORM.interest.names[method]}
+							</span>
+							<span
+								id={`${baseId}-${method}-line`}
+								className="text-small text-content-secondary"
+							>
+								{FORM.interest.lines[kind][method]}
+							</span>
+						</span>
+					</Radio>
+				))}
+			</RadioGroup>
+			{interest === "flat" ? (
+				<div className="flex flex-col gap-4">
+					<NumberField
+						id={FLAT_RATE_ID}
+						label={FORM.interest.flatRate}
+						formatOptions={{
+							style: "percent",
+							minimumFractionDigits: 2,
+							maximumFractionDigits: 2,
+						}}
+						minValue={0}
+						defaultValue={flatRate === null ? undefined : flatRate / 10_000}
+						onLiveChange={(n) => onFlatRate(toBasisPoints(n))}
+						onChange={(n) => onFlatRate(toBasisPoints(n))}
+						isInvalid={tried && rateProblem !== null}
+						errorMessage={
+							rateProblem === null ? undefined : FORM.errors.flatRate
+						}
+						className="max-w-sm"
+					/>
+					<div className="flex flex-col">
+						<NumberField
+							id={AGREEMENT_MONTHS_ID}
+							label={FORM.interest.agreementMonths}
+							formatOptions={{ maximumFractionDigits: 0 }}
+							minValue={0}
+							defaultValue={agreementMonths ?? undefined}
+							onLiveChange={onAgreementMonths}
+							onChange={(n) => onAgreementMonths(Number.isNaN(n) ? null : n)}
+							isInvalid={tried && termProblem !== null}
+							errorMessage={
+								termProblem === null ? undefined : FORM.errors.agreementMonths
+							}
+							className="max-w-sm"
+						/>
+						{/* Heard as it changes, while the rate and its months are typed. */}
+						<p
+							aria-live="polite"
+							className="mt-2 text-small text-content-secondary empty:mt-0"
+							data-figure="on-balance"
+						>
+							{onBalance}
+						</p>
+					</div>
+				</div>
+			) : null}
+			<Disclosure
+				title={FORM.interest.difference}
+				isExpanded={differenceOpen}
+				onExpandedChange={setDifferenceOpen}
+			>
+				<div className="flex flex-col gap-2">
+					<p>{FORM.interest.example}</p>
+					{/* The full guide (#225), in a new tab: the form stays as typed in this one. Only while
+					    open, as the details' fields: a closed panel's link would be hidden but focusable
+					    to some browsers (axe's aria-hidden-focus). */}
+					{differenceOpen ? (
+						<p>
+							<Link
+								id={INTEREST_GUIDE_ID}
+								href={href(INTEREST_GUIDE)}
+								target="_blank"
+								newTabLabel={CONTROLS.newTab}
+							>
+								{FORM.interest.guide}
+							</Link>
+						</p>
+					) : null}
+				</div>
+			</Disclosure>
+		</>
+	);
+}
+
+/** "Remove this commitment", then the inline question with Remove and Keep. */
+function RemoveLine({
+	line,
+	onRemove,
+}: {
+	line: Line;
+	onRemove: (line: Line) => void;
+}) {
+	const { FORM } = useWords(COMMITMENTS_WORDS);
+	const [asking, setAsking] = useState(false);
+	// Focus goes to Keep as the question opens, and back to Remove this commitment after Keep.
+	const [kept, setKept] = useState(false);
+	return (
+		<div className="border-t border-line-neutral pt-4">
+			{asking ? (
+				<fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+					<legend className="mb-2 p-0 text-body font-semibold">
+						{FORM.removeConfirm(line.kind, line.name)}
+					</legend>
+					<div className="flex flex-wrap gap-2">
+						<Button variant="secondary" onPress={() => onRemove(line)}>
+							{FORM.removeYes}
+						</Button>
+						<Button
+							autoFocus
+							variant="secondary"
+							onPress={() => {
+								setAsking(false);
+								setKept(true);
+							}}
+						>
+							{FORM.removeKeep}
+						</Button>
+					</div>
+				</fieldset>
+			) : (
+				<Button
+					autoFocus={kept}
+					variant="tertiary"
+					className="px-0"
+					onPress={() => setAsking(true)}
+				>
+					{FORM.remove}
+				</Button>
+			)}
+		</div>
+	);
+}

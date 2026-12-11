@@ -163,6 +163,7 @@ export function llmsTxt(
 		`- [Statutory rules schema](${absolute("/rules.schema.json")}): The JSON Schema for the rules file.`,
 		"",
 		...prefilledLinks(malay, example),
+		...commitmentLinks(malay),
 	].join("\n");
 }
 
@@ -261,6 +262,53 @@ function prefilledLinks(malay: boolean, example: LinkFigures): string[] {
 		"### What to tell the person",
 		"",
 		'Say something like: "Open this to see the breakdown on Petawang. Nothing is saved unless you choose to." Don\'t add advice, plans or product suggestions to the link or around it: Petawang explains and compares, and never advises.',
+		"",
+	];
+}
+
+/**
+ * The "Commitments" part of the Prefilled links section (#229; settled on #193, tested with four
+ * assistants on #194 and kept as approved, with its three wording changes): Commitments' start
+ * address and its repeatable keys. A section of its own, after the rest, so the Prefilled links
+ * section above can change without touching it. The limits are the link reader's
+ * (`src/prefill/link.ts`): tests/answer-files.test.ts checks them against it. The Malay start
+ * address and example only in a build with the Malay pages, as above.
+ */
+function commitmentLinks(malay: boolean): string[] {
+	const go = (page: string) => absolute(`/go/${page}`);
+	return [
+		"### Commitments",
+		"",
+		"New start address:",
+		"",
+		`- \`${go("commitments")}#…\`: their loans and other monthly payments against take-home: what's left after them, the debt service ratio (DSR) and net disposable income (NDI).${malay ? " Add `ms/` for Malay, as for the other pages." : ""}`,
+		"",
+		"Commitment keys can repeat: one key per loan or payment, up to 20 in total. Give each amount **a month**. If the person gives a yearly amount, divide by 12; if every two weeks, multiply by 26 and divide by 12. Tell them you did. Only the type and amount go in a link: they add months left, rates and names on the page.",
+		"",
+		"| Key | Meaning | Values |",
+		"| --- | --- | --- |",
+		"| `loan` | A loan repayment a month | `<type>:<amount>`. Types: `house`, `car` (car or motorbike), `personal`, `ptptn` (PTPTN or another study loan), `other`. Amount in ringgit as for `gross`: `loan=car:825.30` |",
+		"| `card` | A credit card: the amount owed on the latest statement (Petawang works out the monthly figure) | Ringgit: `card=3000` |",
+		"| `bnpl` | A buy now, pay later plan: the amount a month | Ringgit: `bnpl=120` |",
+		"| `pay` | Another regular payment a month that isn't a loan | `<type>:<amount>`. Types: `rent`, `insurance` (insurance or takaful), `other`: `pay=rent:900` |",
+		"",
+		"Zakat paid through salary isn't a `pay` line: use `zakat=1`, and Commitments takes it from the salary breakdown. Salary's zakat is shown for information and doesn't change take-home.",
+		"",
+		"Don't add your own advice around the link: whether a DSR is too high, whether to consolidate, or which products to use. If asked, say Petawang shows the figures without advising.",
+		"",
+		"#### Examples",
+		"",
+		"- Salary RM5,000, age 30, single; car loan RM706.70, PTPTN RM178.13, credit card owing RM3,000, rent RM900:",
+		`  \`${go("commitments")}#gross=5000&age=30&status=single&loan=car:706.70&loan=ptptn:178.13&card=3000&pay=rent:900\``,
+		...(malay
+			? [
+					"- In Malay, house loan RM1,819.40 and medical card insurance of RM1,200 a year (RM100 a month), salary not given:",
+					`  \`${go("ms/commitments")}#loan=house:1819.40&pay=insurance:100\``,
+				]
+			: [
+					"- House loan RM1,819.40 and medical card insurance of RM1,200 a year (RM100 a month), salary not given:",
+					`  \`${go("commitments")}#loan=house:1819.40&pay=insurance:100\``,
+				]),
 		"",
 	];
 }

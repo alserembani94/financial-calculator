@@ -1,13 +1,16 @@
 import type { DetailsInput, MaritalStatus } from "#/breakdown";
 import type { LinkValues } from "#/prefill/link";
-import { readUnsaved, type Unsaved } from "#/prefill/unsaved";
+import { carriesDetails, readUnsaved, type Unsaved } from "#/prefill/unsaved";
 import { type Loaded, load } from "./storage";
 
 /** What a page shows: this tab's unsaved details from a prefilled link first, then what's saved. */
 export interface Shown {
 	/** What's saved on this device (or, with storage blocked, this tab's copy). */
 	saved: Loaded;
-	/** Unsaved details a prefilled link brought into this tab (#181), shown in place of `saved`. */
+	/**
+	 * Unsaved details a prefilled link brought into this tab (#181), shown in place of `saved`. Null
+	 * for a link of commitments only (#229): the saved Details show (`shownLink` has its lines).
+	 */
 	unsaved: Unsaved | null;
 }
 
@@ -18,7 +21,11 @@ export interface Shown {
  * Storage's own save functions read what's saved when they write, whatever is shown.
  */
 export function shownDetails(): Shown {
-	return { saved: load(), unsaved: readUnsaved() };
+	const unsaved = readUnsaved();
+	return {
+		saved: load(),
+		unsaved: unsaved && carriesDetails(unsaved) ? unsaved : null,
+	};
 }
 
 /**

@@ -4,6 +4,7 @@
 // Every string is whole, for translation, and checked against docs/brand.md.
 
 import {
+	formatBasisPoints,
 	formatRinggit,
 	type ProjectionReading,
 	type Sen,
@@ -87,7 +88,7 @@ export function basicSavingsLine(basic: BasicSavings, last: BasicSavings) {
 }
 
 /** A rate in basis points as a percentage with two decimals: 520 is "5.20%". */
-const twoDecimals = (bp: number) => `${(bp / 100).toFixed(2)}%`;
+const twoDecimals = formatBasisPoints;
 /** A rate in basis points to one decimal: 177 is "1.8%". */
 const oneDecimal = (bp: number) => `${(Math.round(bp / 10) / 10).toFixed(1)}%`;
 

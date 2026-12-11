@@ -3,8 +3,21 @@
 // in this tab's sessionStorage as the link's own text, so reading them back goes through the same
 // strict reader as the link did; in memory when sessionStorage is blocked, until the page reloads.
 // Never sent anywhere, and never written to the saved record without being asked (ADR-0002).
+//
+// Commitments (#229, decided on #193): a link can carry commitment lines too, kept here as lines
+// beside the link's text, read back through Commitments' own checked reader. The link's two parts
+// each cover their own record: details (Salary and Your map) when the link carried any, and the
+// whole commitments list when it carried any commitment key. A part the link didn't carry leaves
+// what's saved for it alone, and shows it.
 
 import { DEFAULT_OPTIONS } from "#/breakdown";
+import type { Line } from "#/commitments";
+import {
+	linesFrom,
+	loadCommitments,
+	saveCommitments,
+	thisMonth,
+} from "#/commitments/storage";
 import {
 	type Loaded,
 	type Saved,
@@ -13,6 +26,7 @@ import {
 	today,
 } from "#/salary/storage";
 import {
+	type LinkLine,
 	type LinkNotes,
 	type LinkValues,
 	NO_VALUES,
@@ -23,7 +37,31 @@ import {
 export interface Unsaved {
 	values: LinkValues;
 	notes: LinkNotes;
+	/**
+	 * Whether the link carried any details (#229). False for a link of commitments only: then
+	 * `values` are empty, the saved Details show and stay as they are, and Save leaves them alone.
+	 * Absent is true, as every link before #229.
+	 */
+	details?: boolean;
+	/**
+	 * The commitment lines the link carried, as edited on Commitments since; null or absent when it
+	 * carried none, and the saved list shows and stays as it is (#193).
+	 */
+	commitments?: Line[] | null;
 }
+
+/** Whether these unsaved details carry Details and Options, not only commitments (#229). */
+export const carriesDetails = (unsaved: Unsaved) => unsaved.details !== false;
+
+/** The commitments a link's lines are: named by their kind (no name of their own), entered now. */
+export const linesFromLink = (lines: readonly LinkLine[]): Line[] =>
+	lines.map(({ kind, amount }, i) => ({
+		id: i + 1,
+		kind,
+		amount,
+		name: "",
+		enteredIn: thisMonth(),
+	}));
 
 export const unsavedStorageKey = "petawang-unsaved";
 
@@ -38,6 +76,17 @@ function readText(): string | null {
 	}
 }
 
+/**
+ * The lines held, or null for none. Lines held that all fail to read back (a corrupted entry, or a
+ * deploy that tightened the reader) are none, never an empty list: Replace would then empty the
+ * saved list (CR229-2). Held `[]` is the person's Remove all, and stays `[]`.
+ */
+function heldLines(commitments: unknown): Line[] | null {
+	if (!Array.isArray(commitments)) return null;
+	const lines = linesFrom(commitments);
+	return commitments.length > 0 && lines.length === 0 ? null : lines;
+}
+
 /** The unsaved details in this tab, if any. Anything stored that doesn't read back is ignored. */
 export function readUnsaved(): Unsaved | null {
 	const text = readText();
@@ -49,10 +98,8 @@ export function readUnsaved(): Unsaved | null {
 		return null;
 	}
 	if (stored === null || typeof stored !== "object") return null;
-	const { link, unusable, askedYear, divorced } = stored as Record<
-		string,
-		unknown
-	>;
+	const { link, unusable, askedYear, divorced, details, commitments } =
+		stored as Record<string, unknown>;
 	if (typeof link !== "string") return null;
 	// Edits can empty every value (a cleared salary and age): still this tab's unsaved details.
 	const read =
@@ -60,7 +107,12 @@ export function readUnsaved(): Unsaved | null {
 			? { kind: "values" as const, values: NO_VALUES }
 			: readLink(link);
 	if (read.kind !== "values") return null;
+	const carried = heldLines(commitments);
+	// A link of commitments only, whose lines didn't read back, holds nothing.
+	if (details === false && carried === null) return null;
 	return {
+		...(details === false && { details: false }),
+		...(carried !== null && { commitments: carried }),
 		// Before #208 no link could say divorced or widowed, so it was kept beside the link's text.
 		// Read for one release, so a tab open across that deploy keeps it; delete after.
 		values:
@@ -85,6 +137,8 @@ export function keepUnsaved(unsaved: Unsaved) {
 	const text = JSON.stringify({
 		link: writeLink(unsaved.values),
 		...unsaved.notes,
+		...(unsaved.details === false && { details: false }),
+		...(unsaved.commitments && { commitments: unsaved.commitments }),
 	});
 	try {
 		sessionStorage.setItem(unsavedStorageKey, text);
@@ -101,6 +155,16 @@ export function editUnsaved(change: Partial<LinkValues>) {
 		keepUnsaved({ ...unsaved, values: { ...unsaved.values, ...change } });
 }
 
+/**
+ * Changes the unsaved commitment lines, as the person edits them on Commitments (#229): they stay
+ * unsaved, as edits to unsaved details do. Nothing if the tab has no commitments from a link.
+ */
+export function editUnsavedCommitments(lines: readonly Line[]) {
+	const unsaved = readUnsaved();
+	if (unsaved?.commitments)
+		keepUnsaved({ ...unsaved, commitments: [...lines] });
+}
+
 /** Drops this tab's unsaved details. */
 export function dropUnsaved() {
 	memory = null;
@@ -109,6 +173,26 @@ export function dropUnsaved() {
 	} catch {
 		// Nothing was kept there.
 	}
+}
+
+/**
+ * Whether the link's commitments are the saved list already: the lines Save would write, the same
+ * kinds and amounts in the same order, with no name or detail of their own (#229).
+ */
+export function sameCommitments(lines: readonly LinkLine[]): boolean {
+	const saved = loadCommitments().lines;
+	return (
+		saved.length === lines.length &&
+		saved.every(({ id, enteredIn, ...line }, i) => {
+			const keys = Object.keys(line).sort().join();
+			return (
+				keys === "amount,kind,name" &&
+				line.name === "" &&
+				line.kind === lines[i].kind &&
+				line.amount === lines[i].amount
+			);
+		})
+	);
 }
 
 /**
@@ -152,7 +236,13 @@ export function arrive(hash: string, loaded: Loaded): Arrival {
 	const link = readLink(hash);
 	if (link.kind === "none" || link.kind === "newer") return { kind: link.kind };
 	if (link.kind === "empty") return link;
-	if (sameAsSaved(link.values, loaded)) {
+	// Each part on its own (#229): details the same as what's saved, or none, leave the saved Details
+	// showing; commitments the same as the saved list, or none, leave the saved list showing.
+	const noDetails = Object.values(link.values).every((value) => value === null);
+	const details = !noDetails && !sameAsSaved(link.values, loaded);
+	const lines =
+		link.lines !== null && !sameCommitments(link.lines) ? link.lines : null;
+	if (!details && lines === null) {
 		dropUnsaved();
 		// Nothing to choose, but anything the link couldn't use is still said (RE183-1).
 		const { unusable, askedYear } = link.notes;
@@ -160,7 +250,12 @@ export function arrive(hash: string, loaded: Loaded): Arrival {
 			? { kind: "empty", notes: link.notes }
 			: { kind: "same" };
 	}
-	keepUnsaved({ values: link.values, notes: link.notes });
+	keepUnsaved({
+		values: details ? link.values : NO_VALUES,
+		notes: link.notes,
+		...(!details && { details: false }),
+		...(lines !== null && { commitments: linesFromLink(lines) }),
+	});
 	return { kind: "unsaved" };
 }
 
@@ -200,10 +295,17 @@ export function recordFrom({ values }: Unsaved): Saved {
  * Saves this tab's unsaved details, as they are now with the person's edits, as their details on
  * this device, then drops them. Not a married link that doesn't say whether the spouse works: the
  * tax category is chosen on Salary first (Atif, 2026-12-10), so nothing happens.
+ *
+ * Each part the link carried replaces its own record (#193): the details the Salary record, and
+ * commitments the whole saved list, which Save adds when none are saved and Replace swaps. The
+ * guarantor's answer isn't a commitment, and stays. A part the link didn't carry leaves its record
+ * alone.
  */
 export function saveUnsaved() {
 	const unsaved = readUnsaved();
 	if (unsaved?.values.status === "married") return;
-	if (unsaved) save(recordFrom(unsaved));
+	if (unsaved && carriesDetails(unsaved)) save(recordFrom(unsaved));
+	if (unsaved?.commitments)
+		saveCommitments(unsaved.commitments, loadCommitments().guarantor);
 	dropUnsaved();
 }

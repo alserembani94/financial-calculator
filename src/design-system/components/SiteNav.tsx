@@ -6,21 +6,25 @@ import {
 	type KeyboardEvent,
 	type PointerEvent,
 	type ReactNode,
+	type RefObject,
 	type SetStateAction,
 	useCallback,
 	useContext,
 	useEffect,
 	useId,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
 import {
 	Menu,
 	MenuItem,
+	MenuSection,
 	MenuStateContext,
 	MenuTrigger,
 	type PressEvent,
 	Button as RACButton,
+	Header as RACHeader,
 	Link as RACLink,
 	Text,
 } from "react-aria-components";
@@ -55,13 +59,25 @@ const navList = /* @__PURE__ */ tv({ base: "flex items-center gap-1" });
  */
 const dropdown = /* @__PURE__ */ tv({
 	base: [
-		"w-88 max-w-full",
+		"max-w-full",
 		"transition duration-(--motion-dropdown) ease-standard",
 		"data-exiting:duration-(--motion-dropdown-exit) data-exiting:ease-exit",
 		"motion-safe:data-entering:-translate-y-2 motion-safe:data-exiting:-translate-y-2",
 		"before:absolute before:-inset-x-4 before:-top-2 before:-bottom-4 before:-z-10",
 	],
+	variants: {
+		// A wide list takes its width from the row it spans, set as a style when it opens (#216).
+		wide: { true: "", false: "w-88" },
+	},
 });
+
+/** A wide list's columns, one per section (#216); four at most. */
+const sectionColumns = [
+	"grid-cols-1",
+	"grid-cols-2",
+	"grid-cols-3",
+	"grid-cols-4",
+] as const;
 
 const menuEntry = /* @__PURE__ */ tv({
 	base: [
@@ -85,6 +101,12 @@ export interface SiteNavProps {
 	 * (not just its links) where the `Drawer` takes over. The row's own layout stays on the list.
 	 */
 	className?: string;
+	/**
+	 * The element a `wide` `NavMenu`'s list spans: the header's row. The list takes the width of
+	 * its content box (inside its padding) and lines up with its left edge (#216). Without it, the
+	 * landmark itself.
+	 */
+	spanRef?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -106,7 +128,7 @@ export interface SiteNavProps {
  * ```tsx
  * <SiteNav aria-label={NAV.name}>
  *   <NavItem href="/salary" isCurrent>{NAV.salary}</NavItem>
- *   <NavMenu label={NAV.deductions} currentLabel={NAV.thisPage} currentId="epf"
+ *   <NavMenu label={NAV.more} currentLabel={NAV.thisPage} currentId="epf"
  *     hasCurrentLabel={NAV.hasThisPage}
  *     items={[{ id: "epf", href: "/epf", label: "EPF", description: NAV.epfLine }]} />
  * </SiteNav>
@@ -123,14 +145,18 @@ export function SiteNav({
 	"aria-label": ariaLabel,
 	children,
 	className,
+	spanRef,
 }: SiteNavProps) {
 	const openGroup = useState<OpenGroup>(null);
 	const [lists, setLists] = useState<HTMLDivElement | null>(null);
+	const navRef = useRef<HTMLElement>(null);
 	return (
-		<nav aria-label={ariaLabel} className={className}>
+		<nav ref={navRef} aria-label={ariaLabel} className={className}>
 			<OpenGroupContext value={openGroup}>
 				<ListsContext value={lists}>
-					<ul className={navList()}>{children}</ul>
+					<SpanContext value={spanRef ?? navRef}>
+						<ul className={navList()}>{children}</ul>
+					</SpanContext>
 				</ListsContext>
 			</OpenGroupContext>
 			{/* Where the open group's list is rendered: in the landmark, after every item, so Tab
@@ -139,6 +165,9 @@ export function SiteNav({
 		</nav>
 	);
 }
+
+/** What a `wide` `NavMenu`'s list spans (`SiteNav`'s `spanRef`, or the landmark); outside one, nothing. */
+const SpanContext = createContext<RefObject<HTMLElement | null> | null>(null);
 
 /** The element a `SiteNav`'s `NavMenu`s render their lists into; outside one, the page's end. */
 const ListsContext = createContext<HTMLDivElement | null>(null);
@@ -211,6 +240,11 @@ export interface NavMenuEntry {
 	description?: string;
 	/** A Lucide icon before the name. Decoration only: the name says what it is. */
 	icon?: LucideIcon;
+	/**
+	 * The heading of the section this page is listed under: "Guides: Deductions" (#216). Entries
+	 * with the same heading are listed together, in the order the first of them comes.
+	 */
+	section?: string;
 }
 
 export interface NavMenuProps {
@@ -231,6 +265,33 @@ export interface NavMenuProps {
 	 * says so only by its look.
 	 */
 	hasCurrentLabel: string;
+	/**
+	 * Lists the sections side by side, one column each, in a list as wide as the `SiteNav`'s
+	 * `spanRef` (the header's row) and lined up with it, rather than under the button (#216). Give
+	 * every entry a `section`; four sections at most. Without sections it stays an ordinary list.
+	 * @default false
+	 */
+	wide?: boolean;
+}
+
+/** The entries grouped by their `section`, in the order each section first comes (#216). */
+function bySection(items: readonly NavMenuEntry[]) {
+	const sections = new Map<string | undefined, NavMenuEntry[]>();
+	for (const entry of items) {
+		const list = sections.get(entry.section);
+		if (list) list.push(entry);
+		else sections.set(entry.section, [entry]);
+	}
+	return [...sections];
+}
+
+/** The width of an element's content box and where it starts, in the viewport. */
+function contentBox(element: HTMLElement) {
+	const box = element.getBoundingClientRect();
+	const style = getComputedStyle(element);
+	const left = Number.parseFloat(style.paddingLeft) || 0;
+	const right = Number.parseFloat(style.paddingRight) || 0;
+	return { left: box.left + left, width: box.width - left - right };
 }
 
 /** How long a mouse rests on a closed group's button before its list opens (#164). */
@@ -288,18 +349,29 @@ function ShareMenuState({ onState }: { onState: (state: MenuState) => void }) {
  * fades.
  *
  * **Use it** for pages that belong together and are secondary to the main ones, such as the
- * explanations of each deduction, or a short group of secondary pages under "More" (Articles and
- * About, #166), each with its line. **Don't use it** for one page (use `NavItem`), for actions, or
- * for more than about six subpages.
+ * explanations of each deduction, or the header's More (#166, #217), each with its line. **Don't
+ * use it** for one page (use `NavItem`), for actions, or for more than about six subpages without
+ * sections.
  *
  * **Good:**
  * ```tsx
- * <NavMenu label={NAV.deductions} currentLabel={NAV.thisPage} currentId={page}
- *   hasCurrentLabel={NAV.hasThisPage}
- *   items={[{ id: "epf", href: "/epf", label: "EPF", description: NAV.epfLine, icon: PiggyBank }]} />
  * <NavMenu label={NAV.more} currentLabel={NAV.thisPage} currentId={page}
  *   hasCurrentLabel={NAV.hasThisPage}
  *   items={[articles, about]} />  // a short group of secondary pages, each with its line
+ * ```
+ *
+ * **Sections and a wide list** (#216): give entries a `section` and the list shows each section
+ * under its heading, which screen readers announce as the group's name. With `wide`, the sections
+ * sit side by side, one column each, in a list as wide as the header's row (`SiteNav`'s
+ * `spanRef`) and lined up with it: the site's "More" holds the Guides and Petawang's own pages
+ * this way, so every secondary page shows at once. Arrow keys still move page by page in reading
+ * order, section after section.
+ *
+ * ```tsx
+ * <SiteNav aria-label={NAV.name} spanRef={row}>
+ *   <NavMenu label={NAV.more} wide currentLabel={NAV.thisPage} hasCurrentLabel={NAV.hasThisPage}
+ *     items={[{ ...epf, section: NAV.guidesDeductions }, { ...about, section: "Petawang" }]} />
+ * </SiteNav>
  * ```
  *
  * **Bad:** `<NavMenu label="More" items={[...everyPage]} />`: a long list of everything, main
@@ -322,7 +394,14 @@ export function NavMenu({
 	currentId,
 	currentLabel,
 	hasCurrentLabel,
+	wide = false,
 }: NavMenuProps) {
+	const sections = bySection(items);
+	const hasSections = items.some((entry) => entry.section !== undefined);
+	// Wide only lays out sections: without any, the list stays under its button.
+	const isWide = wide && hasSections;
+	// The pages in the order the list shows them, section by section.
+	const ordered = sections.flatMap(([, entries]) => entries);
 	const hasCurrent = items.some((entry) => entry.id === currentId);
 	const id = useId();
 	const noteId = `${id}-note`;
@@ -341,6 +420,30 @@ export function NavMenu({
 	const isOpen = open?.id === id;
 	const isHoverOpen = isOpen && open.byHover;
 	const isOtherOpen = open !== null && !isOpen;
+
+	// A wide list spans the row the `SiteNav` names: its width, and the gap between the row's left
+	// edge and the button's, measured as it opens and again when the window resizes (#216).
+	const span = useContext(SpanContext);
+	const [spanBox, setSpanBox] = useState<{
+		width: number;
+		offset: number;
+	} | null>(null);
+	useLayoutEffect(() => {
+		if (!isWide || !isOpen) return;
+		const measure = () => {
+			const row = span?.current;
+			const button = triggerRef.current;
+			if (!row || !button) return;
+			const box = contentBox(row);
+			setSpanBox({
+				width: box.width,
+				offset: box.left - button.getBoundingClientRect().left,
+			});
+		};
+		measure();
+		window.addEventListener("resize", measure);
+		return () => window.removeEventListener("resize", measure);
+	}, [isWide, isOpen, span]);
 
 	const stopTimers = () => {
 		window.clearTimeout(openTimer.current);
@@ -418,7 +521,7 @@ export function NavMenu({
 		e.preventDefault();
 		stopTimers();
 		setOpen({ id, byHover: false });
-		const key = first ? items[0]?.id : items.at(-1)?.id;
+		const key = first ? ordered[0]?.id : ordered.at(-1)?.id;
 		const manager = menuState.current?.selectionManager;
 		if (manager && key !== undefined) {
 			manager.setFocused(true);
@@ -461,6 +564,31 @@ export function NavMenu({
 	}, [isOpen, close]);
 
 	/**
+	 * Down and Up in a wide list move page by page in reading order, section after section, and
+	 * wrap round, as in a list under its button (QA216-1). React Aria's own keys judge the order by
+	 * where each page sits on screen, and the second column's first page sits above the first
+	 * column's last, so they'd stay in the first column.
+	 */
+	const stepInReadingOrder = (e: KeyboardEvent<HTMLDivElement>) => {
+		const manager = menuState.current?.selectionManager;
+		if (!manager || e.altKey || e.ctrlKey || e.metaKey) return;
+		e.preventDefault();
+		e.stopPropagation();
+		const at = ordered.findIndex((entry) => entry.id === manager.focusedKey);
+		const step = e.key === "ArrowDown" ? 1 : -1;
+		const next =
+			at === -1
+				? step === 1
+					? 0
+					: ordered.length - 1
+				: (at + step + ordered.length) % ordered.length;
+		const key = ordered[next]?.id;
+		if (key === undefined) return;
+		manager.setFocused(true);
+		manager.setFocusedKey(key);
+	};
+
+	/**
 	 * Tab and Shift+Tab in the open list close it and move on from its trigger, to the next stop or
 	 * the one before, as the menu button pattern has it (WAI-ARIA APG; QA121-1, RE121-1). Caught on
 	 * the way down, before React Aria's handlers, which would keep focus in the list. The list
@@ -468,12 +596,60 @@ export function NavMenu({
 	 * prevented, so the browser's Tab then moves on from there.
 	 */
 	const leaveOnTab = (e: KeyboardEvent<HTMLDivElement>) => {
+		if (isWide && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+			stepInReadingOrder(e);
+			return;
+		}
 		if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
 		e.stopPropagation();
 		stopTimers();
 		flushSync(() => close());
 		triggerRef.current?.focus();
 	};
+	/** One page in the list; the first shown also hands the menu's state over. */
+	const renderEntry = (entry: NavMenuEntry) => {
+		const isFirst = entry === ordered[0];
+		const isCurrent = entry.id === currentId;
+		return (
+			<MenuItem
+				key={entry.id}
+				id={entry.id}
+				href={entry.href}
+				textValue={entry.label}
+				data-current={isCurrent || undefined}
+				onHoverStart={keepFocusOnHover}
+				className={menuEntry({ isCurrent })}
+			>
+				{isFirst ? <ShareMenuState onState={onState} /> : null}
+				{entry.icon ? (
+					<Icon icon={entry.icon} className="mt-0.5 text-content-secondary" />
+				) : null}
+				<span className="flex min-w-0 flex-1 flex-col">
+					<Text
+						slot="label"
+						className="text-body font-semibold text-content-primary"
+					>
+						{entry.label}
+						{isCurrent ? (
+							<span className="sr-only">{` ${currentLabel}`}</span>
+						) : null}
+					</Text>
+					{entry.description ? (
+						<Text
+							slot="description"
+							className="text-small text-content-secondary"
+						>
+							{entry.description}
+						</Text>
+					) : null}
+				</span>
+				{isCurrent ? (
+					<Icon icon={Check} className="mt-0.5 text-interactive-primary" />
+				) : null}
+			</MenuItem>
+		);
+	};
+
 	return (
 		<li onKeyDownCapture={enterFromButton}>
 			{/* Hidden, yet still the trigger's description: `aria-describedby` reads hidden text. */}
@@ -502,66 +678,37 @@ export function NavMenu({
 				<Popover
 					ref={popoverRef}
 					placement="bottom start"
+					crossOffset={isWide ? (spanBox?.offset ?? 0) : 0}
+					style={isWide && spanBox ? { width: spanBox.width } : undefined}
 					isNonModal
 					UNSTABLE_portalContainer={lists ?? undefined}
 					onPointerEnter={onPointerEnter}
 					onPointerLeave={onPointerLeave}
-					className={dropdown()}
+					className={dropdown({ wide: isWide })}
 				>
-					{/* Only listens for Tab, which the list's own handlers would otherwise keep. */}
+					{/* Listens for Tab, and for Down and Up in a wide list, which the list's own handlers would otherwise keep. */}
 					<div onKeyDownCapture={leaveOnTab}>
 						<Menu
 							// Opened by the mouse, focus stays where it was.
 							autoFocus={isHoverOpen ? false : undefined}
-							className="flex flex-col p-2 outline-none"
+							className={
+								isWide
+									? `grid gap-x-4 p-3 outline-none ${sectionColumns[Math.min(sections.length, sectionColumns.length) - 1]}`
+									: "flex flex-col p-2 outline-none"
+							}
 						>
-							{items.map((entry, i) => {
-								const isCurrent = entry.id === currentId;
-								return (
-									<MenuItem
-										key={entry.id}
-										id={entry.id}
-										href={entry.href}
-										textValue={entry.label}
-										data-current={isCurrent || undefined}
-										onHoverStart={keepFocusOnHover}
-										className={menuEntry({ isCurrent })}
-									>
-										{i === 0 ? <ShareMenuState onState={onState} /> : null}
-										{entry.icon ? (
-											<Icon
-												icon={entry.icon}
-												className="mt-0.5 text-content-secondary"
-											/>
-										) : null}
-										<span className="flex min-w-0 flex-1 flex-col">
-											<Text
-												slot="label"
-												className="text-body font-semibold text-content-primary"
-											>
-												{entry.label}
-												{isCurrent ? (
-													<span className="sr-only">{` ${currentLabel}`}</span>
-												) : null}
-											</Text>
-											{entry.description ? (
-												<Text
-													slot="description"
-													className="text-small text-content-secondary"
-												>
-													{entry.description}
-												</Text>
+							{hasSections
+								? sections.map(([title, entries]) => (
+										<MenuSection key={title ?? ""} className="flex flex-col">
+											{title ? (
+												<RACHeader className="px-3 pt-1 pb-2 text-small font-semibold text-content-secondary">
+													{title}
+												</RACHeader>
 											) : null}
-										</span>
-										{isCurrent ? (
-											<Icon
-												icon={Check}
-												className="mt-0.5 text-interactive-primary"
-											/>
-										) : null}
-									</MenuItem>
-								);
-							})}
+											{entries.map(renderEntry)}
+										</MenuSection>
+									))
+								: ordered.map(renderEntry)}
 						</Menu>
 					</div>
 				</Popover>

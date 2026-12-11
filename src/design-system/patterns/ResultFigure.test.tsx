@@ -93,6 +93,40 @@ describe("ResultFigure", () => {
 		).toBeInTheDocument();
 	});
 
+	it("names its amount for assistants only when given a figure name (#206)", () => {
+		const { rerender, container } = renderInApp(
+			<ResultFigure label="Left a month" amount={-30000} />,
+		);
+		const amount = () =>
+			container.querySelector('[data-slot="result-amount"]') as HTMLElement;
+		expect(amount()).not.toHaveAttribute("data-figure");
+		expect(amount()).not.toHaveAttribute("data-sen");
+		rerender(
+			<ResultFigure label="Left a month" amount={-30000} figure="left-after" />,
+		);
+		expect(amount()).toHaveAttribute("data-figure", "left-after");
+		expect(amount()).toHaveAttribute("data-sen", "-30000");
+		expect(amount().querySelector(".sr-only")).toHaveTextContent(
+			/^-RM\s300\.00$/,
+		);
+	});
+
+	it("cuts the fit by length only for an amount over 12 characters", () => {
+		const { rerender, container } = renderInApp(
+			<ResultFigure label="Left a month" amount={-211337} />,
+		);
+		const amount = () =>
+			container.querySelector('[data-slot="result-amount"]') as HTMLElement;
+		// "-RM 2,113.37": the usual 14% of the card, from its class.
+		expect(amount()).not.toHaveAttribute("style");
+		// "-RM 19,995,731.60", 17 characters: 14% × 12 ÷ 17. Both fit sizes (40px, and 48px from
+		// 840px) take the smaller of their size and this; e2e/commitments.spec.ts measures it.
+		rerender(<ResultFigure label="Left a month" amount={-1999573160} />);
+		expect(amount().style.getPropertyValue("--amount-fit")).toBe(
+			`${168 / 17}cqi`,
+		);
+	});
+
 	it("takes content as its context, and shows a quiet RM", () => {
 		renderInApp(
 			<ResultFigure

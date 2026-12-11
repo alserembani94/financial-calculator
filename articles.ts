@@ -36,7 +36,12 @@ import { parseMarkdown } from "./src/articles/markdown.ts";
 import { isTag, NOT_IN_EFFECT_YET } from "./src/articles/tags.ts";
 import { articleShell } from "./src/articles/tree.ts";
 import { LATEST_YEAR } from "./src/breakdown/years.ts";
-import { builtPages, isRealDay, type PageEntry } from "./src/seo/pages.ts";
+import {
+	builtPages,
+	guideWarnings,
+	isRealDay,
+	type PageEntry,
+} from "./src/seo/pages.ts";
 import { type Lang, pageHref } from "./src/site/language.ts";
 
 /** Where the articles are. */
@@ -548,6 +553,23 @@ export function articles(dir: string = ARTICLES_DIR): Plugin {
 			const local = article && inLang(article, lang as Lang);
 			if (!local) return this.error(`articles: no article ${slug} in ${lang}`);
 			return `export default ${JSON.stringify(local)};\n`;
+		},
+	};
+}
+
+/**
+ * The guides' sources' "check again by" dates (#225, spec #205 "Time-sensitive dates"): at the
+ * start of each build or server, a warning for each date that has passed (`guideWarnings`), as an
+ * article's passed date warns. Never an error: the page stays true as written until Atif checks it.
+ * `today` is Malaysia's day, as the articles' check uses.
+ */
+export function guideChecks(
+	today: () => string = () => malaysiaToday(),
+): Plugin {
+	return {
+		name: "guide-checks",
+		buildStart() {
+			for (const warning of guideWarnings(today())) this.warn(warning);
 		},
 	};
 }

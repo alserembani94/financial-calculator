@@ -1,0 +1,453 @@
+// Malay words for Commitments (#218, #219, #220): docs/research/commitments-copy.md (#198), word
+// for word, as approved by Atif on 2026-12-11, but for the lines marked as drafts. Written from
+// the meaning, not line by line (docs/brand.md, Malay voice), with CONTEXT.md's Malay terms
+// (komitmen, pinjaman dan kredit, bayaran bulanan lain, gaji bersih). Each export is typed as its
+// English one with every string widened (`Words`), so a Malay string that's missing fails `tsc`.
+
+import { formatBasisPoints, formatRinggit } from "#/design-system";
+import { formatDate, formatMonth, type Words } from "#/site/language";
+import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";
+import {
+	AMOUNT_MAX,
+	CARD_MINIMUM_FLOOR,
+	FLAT_RATE_MAX,
+	FLAT_RATE_MIN,
+	flatExample,
+	type Kind,
+	LINES_MAX,
+	MONTHS_MAX,
+	MONTHS_MIN,
+	OWED_MAX,
+	PAYMENTS_LEFT_MAX,
+	PAYMENTS_LEFT_MIN,
+} from "./index";
+import { BENCHMARKS, FSR_2024_H1, PIDM_DSR } from "./sources";
+import type * as en from "./wording";
+
+/** A share in hundredths of a percent: 4951 is "49.51%". */
+const percent = formatBasisPoints;
+
+export const PAGE: Words<typeof en.PAGE> = {
+	heading: "Komitmen anda",
+	intro:
+		"Pinjaman dan bayaran bulanan lain anda, serta baki gaji bersih selepas semuanya dibayar.",
+	privacy:
+		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-\u2060mana.",
+	add: "Tambah komitmen",
+	empty:
+		"Belum ada apa-\u2060apa. Tambah pinjaman, kad kredit atau bayaran yang anda buat setiap bulan.",
+	emptyCcris:
+		"Tidak pasti apa yang anda berhutang? Laporan CCRIS daripada Bank Negara Malaysia menyenaraikan pinjaman yang direkodkan oleh bank, dan boleh disemak secara percuma di eCCRIS.",
+	full: `Anda sudah menambah ${LINES_MAX} baris, had maksimum senarai ini. Buang satu untuk menambah yang lain.`,
+	removeAll: "Buang semua komitmen",
+	removeAllConfirm: (count) =>
+		`Buang kesemua ${count} komitmen? Tindakan ini tidak boleh dibatalkan.`,
+};
+
+export const KIND_NAMES: Words<typeof en.KIND_NAMES> = {
+	house: "Pinjaman rumah",
+	car: "Pinjaman kereta atau motosikal",
+	personal: "Pinjaman peribadi",
+	card: "Kad kredit",
+	bnpl: "Beli sekarang, bayar kemudian",
+	ptptn: "PTPTN atau pinjaman pendidikan",
+	otherLoan: "Pinjaman lain",
+	rent: "Sewa",
+	insurance: "Insurans atau takaful",
+	otherPayment: "Bayaran tetap lain",
+};
+
+/** A kind's name inside a sentence: "Tambah pinjaman rumah", with an acronym kept ("PTPTN"). */
+const inSentence = (name: string) =>
+	/^\p{Lu}\p{Ll}/u.test(name)
+		? name.charAt(0).toLocaleLowerCase("ms") + name.slice(1)
+		: name;
+
+export const lineName: Words<typeof en.lineName> = (kind, name) =>
+	name || KIND_NAMES[kind];
+
+const lineInSentence = (kind: Kind, name: string) =>
+	name || inSentence(KIND_NAMES[kind]);
+
+export const PICKER: Words<typeof en.PICKER> = {
+	title: "Tambah komitmen",
+	question: "Apakah jenis komitmen ini?",
+	groups: {
+		loans: {
+			heading: "Pinjaman dan kredit",
+			note: "Dikira dalam nisbah khidmat hutang (DSR) anda.",
+		},
+		payments: {
+			heading: "Bayaran bulanan lain",
+			note: "Tidak dikira dalam DSR.",
+		},
+	},
+	examples: {
+		house: "Pembiayaan perumahan",
+		car: "Sewa beli",
+		personal: "Pembiayaan peribadi, pinjaman tunai",
+		card: "Termasuk kad caj",
+		bnpl: "Bayar ansuran semasa membeli",
+		ptptn: "Pinjaman dan pembiayaan pendidikan",
+		otherLoan: "Koperasi, keluarga atau pinjaman lain",
+		rent: "Bilik, rumah atau kedai",
+		insurance: "Hayat, perubatan, kenderaan",
+		otherPayment: "Asuhan anak, sara keluarga, langganan",
+	},
+	cancel: "Batal",
+};
+
+export const FORM: Words<typeof en.FORM> = {
+	title: {
+		add: (kind) => `Tambah ${inSentence(KIND_NAMES[kind])}`,
+		edit: (kind) => `Edit ${inSentence(KIND_NAMES[kind])}`,
+	},
+	back: "Kembali ke jenis komitmen",
+	amount: {
+		house: "Ansuran bulanan",
+		car: "Ansuran bulanan",
+		personal: "Ansuran bulanan",
+		card: "Jumlah terhutang dalam penyata terkini",
+		bnpl: "Jumlah setiap bayaran",
+		ptptn: "Ansuran bulanan",
+		otherLoan: "Jumlah setiap bulan",
+		rent: "Jumlah setiap bulan",
+		insurance: "Jumlah",
+		otherPayment: "Jumlah",
+	},
+	hint: {
+		house: "Jumlah yang anda bayar setiap bulan, seperti dalam penyata.",
+		card: `Dikira sebagai bayaran minimum: 5% daripada jumlah terhutang atau ${formatRinggit(CARD_MINIMUM_FLOOR)}, mengikut mana yang lebih tinggi. Ini anggaran. Ansuran pelan bayaran mudah ditambah di atasnya.`,
+		ptptn:
+			"Bayaran balik bulanan anda, termasuk ujrah 1%. Jika dipotong daripada gaji, masukkan jumlah yang sama.",
+		otherPayment:
+			"Bayaran tetap yang anda setuju untuk terus dibuat. Perbelanjaan harian seperti makanan dan minyak tidak dikira di sini.",
+	},
+	cardSource: `Sumber: BNM, dokumen dasar Kad Kredit dan Kad Kredit-i, 19 Disember 2025. ${formatRinggit(CARD_MINIMUM_FLOOR)} diambil daripada contoh pengiraannya.`,
+	statement: "Bulan penyata",
+	month: (month) => formatMonth(month, "ms"),
+	paymentsLeft: "Baki bayaran",
+	often: {
+		// Not in the copy's columns (its "Field" column names it): written from the meaning.
+		label: "Kekerapan",
+		bnpl: { monthly: "Bulanan", fortnightly: "Setiap dua minggu" },
+		yearly: { monthly: "Setiap bulan", yearly: "Setiap tahun" },
+	},
+	countedAs: (monthly) => `Dikira sebagai ${formatRinggit(monthly)} sebulan.`,
+	purpose: {
+		label: "Untuk apa",
+		names: {
+			zakat: "Zakat yang dibayar sendiri",
+			childcare: "Asuhan anak atau yuran sekolah",
+			family: "Sara keluarga",
+			utilities: "Utiliti dan telefon",
+			subscriptions: "Langganan",
+			roadTax: "Cukai jalan",
+			property: "Caj hartanah",
+			other: "Lain-\u2060lain",
+		},
+	},
+	interest: {
+		label: "Bagaimana faedah dikira?",
+		names: { balance: "Atas baki", flat: "Kadar rata" },
+		lines: {
+			car: {
+				balance:
+					"Faedah dikira atas jumlah yang belum dibayar sahaja, jadi ia berkurang apabila anda membayar. Peraturan bagi pinjaman kereta baharu sejak Jun 2026.",
+				flat: "Faedah dikira sekali atas jumlah penuh, untuk seluruh tempoh pinjaman. Kebanyakan pinjaman kereta yang ditandatangani sebelum Jun 2026.",
+			},
+			personal: {
+				balance:
+					"Faedah dikira atas jumlah yang belum dibayar sahaja, jadi ia berkurang apabila anda membayar. Bank tidak boleh menawarkan pinjaman peribadi kadar rata mulai Januari 2027.",
+				flat: "Faedah dikira sekali atas jumlah penuh, untuk seluruh tempoh pinjaman. Biasa bagi pinjaman lama, serta pinjaman koperasi dan pemberi pinjam wang.",
+			},
+		},
+		olderCar:
+			"Pinjaman yang ditandatangani sebelum Jun 2026 biasanya berkadar rata. Perjanjian atau Lembaran Penjelasan Produk anda menyatakannya.",
+		difference: "Apa bezanya?",
+		example: (() => {
+			const { principal, years, flatRate, interest, onBalance } = flatExample();
+			return `Bagi ${formatRinggit(principal)} selama ${years} tahun, kadar rata ${percent(flatRate)} mengenakan faedah ${formatRinggit(interest)}, iaitu lebih kurang ${percent(onBalance)} setahun atas baki. Jika pinjaman dijelaskan awal, pinjaman kadar rata memberi rebat yang dikira dengan Peraturan 78, jadi jumlah yang dijimatkan lebih kecil berbanding pinjaman atas baki.`;
+		})(),
+		guide: "Baca cara faedah pinjaman dikira",
+		flatRate: "Kadar rata setahun (pilihan)",
+		// From the meaning, as the English. Draft, #222 owner question 1 (copy §5.2).
+		agreementMonths: "Tempoh perjanjian dalam bulan (pilihan)",
+		onBalance: (bp) => `Itu lebih kurang ${percent(bp)} setahun atas baki.`,
+	},
+	details: {
+		toggle: "Tambah butiran pinjaman (pilihan)",
+		note: "Dengan butiran ini, baris ini dikira hingga bulan terakhirnya.",
+		monthsLeft: "Baki bulan",
+		monthsLeftHint:
+			"Ada pada penyata terkini, atau tempoh dalam perjanjian tolak bulan yang sudah dibayar.",
+		owed: "Baki yang masih terhutang (pilihan)",
+		bothGiven: "Anda memasukkan jumlah bulanan, jadi jumlah itu yang dikira.",
+		contract: {
+			label: "Islam atau konvensional? (pilihan)",
+			names: {
+				islamic: "Islam",
+				conventional: "Konvensional",
+				notSure: "Tidak pasti",
+			},
+		},
+		lender: {
+			label: "Pemberi pinjaman (pilihan)",
+			names: {
+				cooperative: "Koperasi",
+				moneylender: "Pemberi pinjam wang berlesen",
+				family: "Keluarga atau kawan",
+				other: "Lain-\u2060lain",
+			},
+		},
+	},
+	name: "Nama (pilihan)",
+	nameHint: 'Untuk rujukan anda sahaja, contohnya "Myvi".',
+	saveAdd: "Simpan komitmen",
+	saveEdit: "Simpan perubahan",
+	cancel: "Batal",
+	remove: "Buang komitmen ini",
+	removeConfirm: (kind, name) => `Buang ${lineInSentence(kind, name)}?`,
+	removeYes: "Buang",
+	removeKeep: "Simpan",
+	kindFixed: "Untuk menukar jenis, buang yang ini dan tambah yang baharu.",
+	errors: {
+		empty: "Sila masukkan jumlahnya",
+		zero: `Sila masukkan jumlah melebihi ${formatRinggit(0)}`,
+		"too-large": `Sila masukkan jumlah sehingga ${formatRinggit(AMOUNT_MAX)}`,
+		paymentsLeft: `Sila masukkan baki bayaran dari ${PAYMENTS_LEFT_MIN} hingga ${PAYMENTS_LEFT_MAX}`,
+		monthsLeft: `Sila masukkan baki bulan dari ${MONTHS_MIN} hingga ${MONTHS_MAX}`,
+		flatRate: `Sila masukkan kadar dari ${FLAT_RATE_MIN / 100}% hingga ${FLAT_RATE_MAX / 100}%`,
+		// As months left's. Draft, #222 owner question 1 (copy §5.3).
+		agreementMonths: `Sila masukkan tempoh perjanjian dari ${MONTHS_MIN} hingga ${MONTHS_MAX} bulan`,
+		// Draft, awaiting Atif (PM222-3).
+		owedTooLarge: `Sila masukkan baki terhutang sehingga ${formatRinggit(OWED_MAX)}`,
+	},
+};
+
+export const LISTS: Words<typeof en.LISTS> = {
+	titles: {
+		loans: "Pinjaman dan kredit",
+		payments: "Bayaran bulanan lain",
+	},
+	total: "Jumlah sebulan",
+	edit: (kind, name) => `Edit ${lineInSentence(kind, name)}`,
+	facts: {
+		card: (owed, statement) =>
+			`Minimum: 5% daripada ${formatRinggit(owed)}${statement ? `\u00a0· Penyata ${formatMonth(statement, "ms")}` : ""}`,
+		bnpl: (left) => `Tinggal ${left} bayaran`,
+		yearly: (yearly, monthly) =>
+			`${formatRinggit(yearly)} setahun, dikira sebagai ${formatRinggit(monthly)} sebulan`,
+		flatRate: (bp) => `Kadar rata ${percent(bp)}`,
+		ends: (month) => `Tamat ${formatMonth(month, "ms")}`,
+	},
+	ended: {
+		line: (month) => `Dijadual tamat pada ${formatMonth(month, "ms")}`,
+		note: "Tidak dikira dalam jumlah sejak itu.",
+		remove: "Buang",
+		stillPaying: "Masih membayar",
+	},
+	reminders: {
+		stillSame: (month) =>
+			`Dimasukkan pada ${formatMonth(month, "ms")}. Masih sama?`,
+		statement: (month) =>
+			`Penyata ${formatMonth(month, "ms")}. Penyata yang lebih baharu mungkin menunjukkan jumlah berbeza.`,
+	},
+	zakat: {
+		name: "Zakat, daripada pecahan gaji anda",
+		link: "Ubah di halaman Gaji",
+	},
+};
+
+export const HERO: Words<typeof en.HERO> = {
+	label: "Baki selepas komitmen sebulan",
+	from: (takeHome, total) =>
+		`Daripada gaji bersih ${formatRinggit(takeHome)}, selepas komitmen ${formatRinggit(total)}`,
+	over: (over) =>
+		`Komitmen anda ${formatRinggit(over)} sebulan lebih daripada gaji bersih.`,
+	parts: {
+		loans: "Pinjaman dan kredit",
+		payments: "Bayaran bulanan lain",
+		left: "Baki selepas semua ini",
+	},
+	percent,
+	share: (bp) => `${percent(bp)} daripada gaji bersih`,
+	bar: ({ takeHome, amounts, shares }) =>
+		`Daripada gaji bersih ${formatRinggit(takeHome)}: pinjaman dan kredit ${formatRinggit(amounts.loans)} (${percent(shares.loans)}), bayaran bulanan lain ${formatRinggit(amounts.payments)} (${percent(shares.payments)}), baki ${formatRinggit(amounts.left)} (${percent(shares.left)}).`,
+	rules: (year) =>
+		`Gaji bersih menggunakan peraturan tahun ${year}, daripada gaji yang anda simpan.`,
+	/** Draft (#229), written from the meaning: not in the copy. */
+	rulesFromLink: (year) =>
+		`Gaji bersih menggunakan peraturan tahun ${year}, daripada gaji dalam pautan.`,
+	noSalary: {
+		title: "Masukkan gaji untuk membandingkan",
+		line: "Komitmen anda disenaraikan bersama jumlahnya. Masukkan gaji untuk melihat baki selepas semuanya dibayar.",
+		link: "Masukkan gaji",
+	},
+};
+
+export const DEVICE: Words<typeof en.DEVICE> = {
+	saved: "Disimpan pada peranti ini.",
+	blocked:
+		"Pelayar ini tidak menyimpan butiran, jadi komitmen anda kekal selagi tab ini dibuka sahaja.",
+	/** Draft (QA218-3), written from the meaning: not in the copy. */
+	blockedLanguage:
+		"Jika anda menukar bahasa, halaman ini dimuatkan semula dan komitmen anda akan hilang.",
+};
+
+const { belanjawanku } = BENCHMARKS;
+const FSR = `${FSR_2024_H1.title.ms}, ${FSR_2024_H1.issue.ms}`;
+
+const WORKING_TITLE = "Cara ia dikira";
+
+const dsrFigure = (bp: number) =>
+	`${percent(bp)} daripada gaji bersih anda digunakan untuk pinjaman dan kredit.`;
+const DSR_MARKER = `BNM ${HIGH}`;
+const DSR_BAND = `PIDM ${PIDM_FROM} hingga ${PIDM_TO}`;
+
+export const DSR: Words<typeof en.DSR> = {
+	title: "Nisbah khidmat hutang (DSR)",
+	percent,
+	figure: dsrFigure,
+	signal: {
+		below: `Di bawah garis DSR tinggi ${HIGH} BNM`,
+		above: `Melebihi garis DSR tinggi ${HIGH} BNM`,
+	},
+	above: `Ujian tekanan BNM mendapati peminjam dengan DSR melebihi ${HIGH} sehingga 5.5 kali lebih berkemungkinan gagal membayar dalam kemelesetan yang teruk.`,
+	marker: DSR_MARKER,
+	band: DSR_BAND,
+	scale: (bp) => `${dsrFigure(bp)} ${DSR_MARKER}. ${DSR_BAND}.`,
+	pidm: `Menurut PIDM, perbadanan insurans deposit Malaysia, DSR antara ${PIDM_FROM} hingga ${PIDM_TO} adalah "wajar" (perkataan PIDM dalam bahasa Inggeris: advisable). Ini bukan had pinjaman: setiap pemberi pinjaman menetapkan hadnya sendiri.`,
+	ccris:
+		"Pemberi pinjaman biasanya mengiranya berdasarkan pinjaman dalam laporan CCRIS anda.",
+	workingTitle: WORKING_TITLE,
+	working: (loans, takeHome) =>
+		`Pinjaman dan kredit sebulan (${formatRinggit(loans)}) dibahagi dengan gaji bersih (${formatRinggit(takeHome)}). Gaji bersih ialah gaji selepas KWSP, PERKESO, SIP dan PCB, kerana BNM dan PIDM menggunakan pendapatan bersih. Bayaran bulanan lain tidak dikira.`,
+	sources: {
+		fsr: `${FSR}, rencana "${FSR_2024_H1.box}"`,
+		pidm: `"${PIDM_DSR.title.ms}" (dalam bahasa Inggeris)`,
+	},
+	none: "Tambah pinjaman atau kad untuk melihat DSR anda.",
+};
+
+export const NDI: Words<typeof en.NDI> = {
+	title: "Pendapatan boleh guna bersih (NDI)",
+	figure: (ndi) =>
+		`${formatRinggit(ndi)} sebulan berbaki selepas pinjaman dan kredit.`,
+	// Draft, awaiting Atif's approval (PM220-1).
+	over: (over) =>
+		`Pinjaman dan kredit anda ${formatRinggit(over)} sebulan lebih daripada gaji bersih.`,
+	signal: {
+		clear: "Di luar kumpulan yang ditandakan oleh analisis BNM",
+		concern: `Di bawah ${LOW} dengan DSR melebihi ${HIGH}, gandingan yang ditandakan oleh analisis BNM`,
+		neutral: `Analisis BNM melihat NDI di bawah ${LOW} bersama DSR melebihi ${HIGH}.`,
+	},
+	concern:
+		"Dalam analisis BNM, pinjaman milik peminjam yang mempunyai kedua-\u2060duanya lebih berkemungkinan tertunggak atau memerlukan bantuan bayaran balik dalam tempoh 12 bulan.",
+	workingTitle: WORKING_TITLE,
+	working: (takeHome, loans) =>
+		`Gaji bersih (${formatRinggit(takeHome)}) tolak pinjaman dan kredit sebulan (${formatRinggit(loans)}). Ini ukuran Bank Negara Malaysia, jadi bayaran bulanan lain seperti sewa tidak ditolak. Itu dikira dalam "Baki selepas komitmen".`,
+	belanjawanku: `BNM juga menyatakan bahawa ${LOW} jauh lebih rendah daripada perbelanjaan yang digariskan oleh Belanjawanku KWSP (${belanjawanku.year}) bagi seorang bujang di bandar besar: ${wholeRinggit(belanjawanku.low)} hingga ${wholeRinggit(belanjawanku.high)} sebulan.`,
+	lenders:
+		"Pemberi pinjaman menetapkan NDI minimum masing-\u2060masing. Itu amalan mereka, bukan penanda aras.",
+	source: FSR,
+};
+
+export const CCRIS: Words<typeof en.CCRIS> = {
+	tags: {
+		shows: "Tersenarai dalam CCRIS",
+		mayNot: "Mungkin tiada dalam CCRIS",
+		depends: "Bergantung pada pemberi pinjaman",
+	},
+	tagLines: {
+		shows:
+			"Pemberi pinjaman yang menyertai CCRIS melaporkan jenis pinjaman ini, bersama rekod bayaran 12 bulan.",
+		mayNot:
+			"Pelan daripada bank dilaporkan. Penyedia lain mungkin melapor kepada biro kredit swasta sahaja.",
+		depends:
+			"Sesetengah pinjaman koperasi tersenarai dalam CCRIS, bergantung pada siapa yang membiayainya. Pinjaman daripada keluarga tidak tersenarai.",
+	},
+	summary: (kinds, loans) =>
+		`${kinds} daripada ${loans} pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas.`,
+	check: "Semak secara percuma di eCCRIS.",
+	guarantor: {
+		question: "Adakah anda penjamin pinjaman orang lain?",
+		/** Draft, awaiting Atif (#226): not in the copy. */
+		answers: { yes: "Ya", no: "Tidak" },
+		yes: "Pinjaman yang anda jamin juga tersenarai dalam laporan CCRIS anda, walaupun anda tidak membayarnya. Ia tidak dikira di sini.",
+	},
+	card: {
+		title: "Apa yang pemberi pinjaman boleh lihat dalam CCRIS",
+		subtitle: "Mengikut jenis pinjaman. Petawang tidak melihat laporan anda.",
+		groups: {
+			shows: "Tersenarai dalam CCRIS, bersama rekod bayaran 12 bulan",
+			mayNot: "Mungkin tiada",
+			depends: "Bergantung pada pemberi pinjaman",
+			notPart: "Bukan sebahagian daripada CCRIS",
+		},
+		notPartNote: "Sewa, insurans dan bayaran lain bukan pinjaman.",
+		// Draft (PM226-2): the kind, then the person's own name in brackets, as in English.
+		line: (kind, name) =>
+			name ? `${KIND_NAMES[kind]} (${name})` : KIND_NAMES[kind],
+		link: "Semak laporan anda secara percuma di eCCRIS",
+	},
+	explainer: {
+		open: "Apa itu CCRIS?",
+		lines: [
+			"Pemberi pinjaman menyemaknya apabila seseorang memohon pinjaman atau kad kredit.",
+			"Sesiapa sahaja boleh melihat laporan sendiri secara percuma di eCCRIS, laman web Bank Negara Malaysia.",
+			"Maklumat yang salah dibetulkan oleh pemberi pinjaman yang melaporkannya.",
+			"Petawang tidak pernah melihat laporan anda. Petawang hanya menunjukkan jenis pinjaman yang biasanya tersenarai di situ.",
+		],
+		guide: "Baca panduan penuh",
+		close: "Tutup",
+	},
+};
+
+const LEARN_MORE_LINES: Words<typeof en.LEARN_MORE.lines> = {
+	akpk: "AKPK, yang ditubuhkan oleh Bank Negara Malaysia, menyediakan khidmat kaunseling percuma tentang pengurusan wang dan hutang.",
+	eccris:
+		"eCCRIS, daripada Bank Negara Malaysia, memaparkan laporan CCRIS anda secara percuma.",
+	// Draft (#227): PIDM's Malay page lists English articles, so the line says so, right after the
+	// thing that is in English, as the DSR card's PIDM source does.
+	pidm: "Halaman celik kewangan PIDM (dalam bahasa Inggeris) menerangkan pinjaman, kad kredit dan DSR.",
+	bnmlink:
+		"BNMLINK menerima pertanyaan dan aduan tentang bank dan penyedia perkhidmatan kewangan lain.",
+	// Draft, awaiting Atif (#227): FMOS by the Malay name BNM's Complaints or Appeals page
+	// (`/bm/hubungi-kami/pertanyaan-atau-aduan/aduan-atau-rayuan/`) gives it.
+	ombudsman:
+		"Perkhidmatan Ombudsman Pasaran Kewangan (FMOS) menyelesaikan pertikaian dengan bank dan syarikat insurans secara percuma.",
+};
+
+export const LEARN_MORE: Words<typeof en.LEARN_MORE> = {
+	title: "Ketahui lebih lanjut",
+	lines: LEARN_MORE_LINES,
+	checked: (iso) => `Pautan disemak ${formatDate(iso, "ms")}.`,
+};
+
+export const ON_SALARY: Words<typeof en.ON_SALARY> = {
+	title: "Komitmen anda",
+	figures: (loans, payments, left) => [
+		loans,
+		" sebulan digunakan untuk pinjaman dan kredit dan ",
+		payments,
+		" untuk bayaran bulanan lain, dengan baki ",
+		left,
+		".",
+	],
+	// Draft (#228): the copy's sentence up to "dengan baki", for when HERO.over follows it.
+	totals: (loans, payments) => [
+		loans,
+		" sebulan digunakan untuk pinjaman dan kredit dan ",
+		payments,
+		" untuk bayaran bulanan lain.",
+	],
+	link: "Lihat komitmen anda",
+	none: "Masukkan komitmen anda untuk melihat baki selepas semuanya dibayar.",
+	add: "Masukkan komitmen",
+};
+
+export const ON_MAP: Words<typeof en.ON_MAP> = {
+	link: "Lihat komitmen anda",
+	none: "Masukkan pinjaman dan kredit anda untuk melihat DSR dan NDI.",
+};

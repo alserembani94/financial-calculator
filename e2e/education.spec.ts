@@ -3,7 +3,9 @@
 // link to /salary and the footer's links navigate in the app, the tab's title following.
 
 import {
+	guideHeadline,
 	headline,
+	malayTwins,
 	PAGES,
 	type PageEntry,
 	type SchemeId,
@@ -107,14 +109,15 @@ test("from the Salary screen's footer to each page and back, the title follows",
 	page,
 }) => {
 	await page.goto("/salary");
-	const footer = page.getByRole("navigation", {
-		name: "How deductions work",
-	});
+	const footer = page.getByRole("navigation", { name: "Guides" });
 	for (const [id, name] of [
 		["epf", "EPF"],
 		["socso", "SOCSO"],
 		["eis", "EIS"],
 		["pcb", "PCB"],
+		// The Loans and credit guides (#224, #225), on the same line's second group.
+		["ccris", "What is CCRIS?"],
+		["interest", "How loan interest works"],
 	]) {
 		await footer.getByRole("link", { name, exact: true }).click();
 		await expect(page).toHaveURL(new RegExp(`/${id}$`));
@@ -129,7 +132,7 @@ test("from the Salary screen's footer to each page and back, the title follows",
 		);
 	}
 	await page.goBack();
-	await expect(page).toHaveTitle(entry("eis").title);
+	await expect(page).toHaveTitle(entry("ccris").title);
 });
 
 test("the year switch shows that year's SOCSO table, and only offered years", async ({
@@ -182,9 +185,7 @@ test("after an in-app navigation, focus is on the new page's h1, and never on th
 				getComputedStyle(document.querySelector("h1") as HTMLElement)
 					.outlineStyle,
 		);
-	const footer = page.getByRole("navigation", {
-		name: "How deductions work",
-	});
+	const footer = page.getByRole("navigation", { name: "Guides" });
 	const footerLink = (name: string) =>
 		footer.getByRole("link", { name, exact: true });
 
@@ -250,3 +251,159 @@ test("after an in-app navigation, focus is on the new page's h1, and never on th
 		"h1 Salary breakdown",
 	]);
 });
+
+// What is CCRIS? (#224), the Guides' first Loans and credit page: it loads under the policy with
+// nothing sent off the machine, its shell names its Malay twin, its sources open BNM's pages in a
+// new tab in the page's language, and its one link into the app goes to Commitments.
+for (const [path, lang, toCommitments, commitmentsH1] of [
+	[
+		"/ccris",
+		"en",
+		"See which of your loans are the kind that show in CCRIS",
+		"Your commitments",
+	],
+	[
+		"/ms/ccris",
+		"ms",
+		"Lihat pinjaman anda yang jenisnya tersenarai dalam CCRIS",
+		"Komitmen anda",
+	],
+] as const)
+	test(`${path} loads under the policy, links BNM's pages in a new tab, and goes to Commitments in the app`, async ({
+		page,
+	}) => {
+		const offsite = forbidOffsite(page);
+		const res = await page.goto(path);
+		expect(res?.status()).toBe(200);
+		const own =
+			lang === "en"
+				? entry("ccris")
+				: (malayTwins().find((p) => p.id === "ms-ccris") as PageEntry);
+		await expect(page).toHaveTitle(own.title);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			guideHeadline("ccris", lang),
+		);
+		// The shell's hreflang pair, as every page with a twin has (#113).
+		for (const [hreflang, href] of [
+			["en-MY", "/ccris"],
+			["ms-MY", "/ms/ccris"],
+		])
+			await expect(
+				page.locator(`link[rel="alternate"][hreflang="${hreflang}"]`),
+			).toHaveAttribute("href", new RegExp(`${href}$`));
+		// Three sources, each BNM's page in the page's language, in a new tab; none is fetched.
+		const sources = page
+			.getByRole("region", { name: lang === "en" ? "Sources" : "Sumber" })
+			.getByRole("link");
+		await expect(sources).toHaveCount(3);
+		for (const link of await sources.all()) {
+			await expect(link).toHaveAttribute("target", "_blank");
+			await expect(link).toHaveAttribute(
+				"href",
+				lang === "en"
+					? /^https:\/\/www\.bnm\.gov\.my\/(?!bm\/)/
+					: /^https:\/\/www\.bnm\.gov\.my\/bm\//,
+			);
+		}
+		// Nothing to fill in, upload or paste.
+		await expect(
+			page.locator("main").locator("input, textarea, select"),
+		).toHaveCount(0);
+		await page.evaluate(() => {
+			(window as unknown as { stayed: boolean }).stayed = true;
+		});
+		await page.getByRole("link", { name: toCommitments }).click();
+		await expect(page).toHaveURL(
+			new RegExp(`${lang === "en" ? "" : "/ms"}/commitments$`),
+		);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			commitmentsH1,
+		);
+		await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+		expect(
+			await page.evaluate(
+				() => (window as unknown as { stayed?: boolean }).stayed,
+			),
+		).toBe(true);
+		expect(offsite).toEqual([]);
+	});
+
+// How loan interest works (#225), the Guides' second Loans and credit page: it loads under the
+// policy with nothing sent off the machine, its shell names its Malay twin, its worked example is
+// the form's (RM 720.24, about 5.57%), its sources open BNM's documents in a new tab, and its one
+// link into the app goes to Commitments.
+for (const [path, lang, toCommitments, commitmentsH1, example] of [
+	[
+		"/interest",
+		"en",
+		"See a flat rate as a yearly rate on the balance in Commitments",
+		"Your commitments",
+		"an instalment of RM 720.24. The same instalment on the balance is a yearly rate of about 5.57%.",
+	],
+	[
+		"/ms/interest",
+		"ms",
+		"Lihat kadar rata sebagai kadar tahunan atas baki dalam Komitmen",
+		"Komitmen anda",
+		"ansuran RM 720.24. Ansuran yang sama atas baki bersamaan kadar tahunan lebih kurang 5.57%.",
+	],
+] as const)
+	test(`${path} loads under the policy, shows the form's worked example, links BNM's documents in a new tab, and goes to Commitments`, async ({
+		page,
+	}) => {
+		const offsite = forbidOffsite(page);
+		const res = await page.goto(path);
+		expect(res?.status()).toBe(200);
+		const own =
+			lang === "en"
+				? entry("interest")
+				: (malayTwins().find((p) => p.id === "ms-interest") as PageEntry);
+		await expect(page).toHaveTitle(own.title);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			guideHeadline("interest", lang),
+		);
+		for (const [hreflang, href] of [
+			["en-MY", "/interest"],
+			["ms-MY", "/ms/interest"],
+		])
+			await expect(
+				page.locator(`link[rel="alternate"][hreflang="${hreflang}"]`),
+			).toHaveAttribute("href", new RegExp(`${href}$`));
+		await expect(page.locator("main")).toContainText(example);
+		// Two sources, each BNM's document, in a new tab; none is fetched.
+		const sources = page
+			.getByRole("region", { name: lang === "en" ? "Sources" : "Sumber" })
+			.getByRole("link");
+		await expect(sources).toHaveCount(2);
+		for (const link of await sources.all()) {
+			await expect(link).toHaveAttribute("target", "_blank");
+			await expect(link).toHaveAttribute(
+				"href",
+				/^https:\/\/www\.bnm\.gov\.my\/media\/.+\.pdf$/,
+			);
+		}
+		await expect(sources.first()).toHaveAttribute(
+			"href",
+			lang === "en" ? /_en_2026\.pdf$/ : /_bm_2026\.pdf$/,
+		);
+		await expect(
+			page.locator("main").locator("input, textarea, select"),
+		).toHaveCount(0);
+		await page.evaluate(() => {
+			(window as unknown as { stayed: boolean }).stayed = true;
+		});
+		await page.getByRole("link", { name: toCommitments }).click();
+		await expect(page).toHaveURL(
+			new RegExp(`${lang === "en" ? "" : "/ms"}/commitments$`),
+		);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			commitmentsH1,
+		);
+		await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+		expect(
+			await page.evaluate(
+				() => (window as unknown as { stayed?: boolean }).stayed,
+			),
+		).toBe(true);
+		expect(offsite).toEqual([]);
+	});
