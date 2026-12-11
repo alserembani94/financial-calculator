@@ -82,6 +82,7 @@ const WORDS = {
 		title: "Your commitments",
 		withSome:
 			"RM 1,154.83 a month goes to loans and credit and RM 1,000.00 to other monthly payments, leaving RM 2,113.37.",
+		rules: "Take-home uses 2026 rules, from your saved salary.",
 		see: "See your commitments",
 		none: "Add your commitments to see what's left after them.",
 		add: "Add your commitments",
@@ -95,6 +96,8 @@ const WORDS = {
 		title: "Komitmen anda",
 		withSome:
 			"RM 1,154.83 sebulan digunakan untuk pinjaman dan kredit dan RM 1,000.00 untuk bayaran bulanan lain, dengan baki RM 2,113.37.",
+		rules:
+			"Gaji bersih menggunakan peraturan tahun 2026, daripada gaji yang anda simpan.",
 		see: "Lihat komitmen anda",
 		none: "Masukkan komitmen anda untuk melihat baki selepas semuanya dibayar.",
 		add: "Masukkan komitmen",
@@ -145,7 +148,7 @@ for (const lang of ["en", "ms"] as const)
 			const card = salaryCard(page, W.title);
 			await expect(card).toBeVisible();
 			expect(norm(await card.innerText())).toBe(
-				`${W.title} ${W.withSome} ${W.see}`,
+				`${W.title} ${W.withSome} ${W.rules} ${W.see}`,
 			);
 			for (const key of ["loans-total", "payments-total", "left-after"])
 				await expect(
@@ -192,10 +195,29 @@ for (const lang of ["en", "ms"] as const)
 				`${W.title} ${W.none} ${W.add}`,
 			);
 			await page.goto(`${W.prefix}/map`);
-			await expect(page.getByText(W.noLoans)).toBeVisible();
+			// In a card under Salary's card's title, an h2 like the DSR and NDI cards' (CR228-3).
+			const noLoans = salaryCard(page, W.title);
+			expect(norm(await noLoans.innerText())).toBe(
+				`${W.title} ${W.noLoans} ${W.add}`,
+			);
 			await expect(page.getByRole("region", { name: W.dsr })).toHaveCount(0);
 			await expect(page.getByRole("region", { name: W.ndi })).toHaveCount(0);
 			await page.getByRole("link", { name: W.add }).click();
+			await expect(page).toHaveURL(new RegExp(`${W.prefix}/commitments$`));
+		});
+
+		test(`${lang} ${size.name}: with payments only, Your map's card leads to the commitments saved`, async ({
+			page,
+		}) => {
+			await page.setViewportSize(size);
+			await seed(page, [{ kind: "rent", amount: 100_000 }]);
+			await page.goto(`${W.prefix}/map`);
+			const noLoans = salaryCard(page, W.title);
+			expect(norm(await noLoans.innerText())).toBe(
+				`${W.title} ${W.noLoans} ${W.see}`,
+			);
+			await expect(page.getByRole("link", { name: W.add })).toHaveCount(0);
+			await page.getByRole("link", { name: W.see }).click();
 			await expect(page).toHaveURL(new RegExp(`${W.prefix}/commitments$`));
 		});
 	}
@@ -218,6 +240,18 @@ for (const width of [320, 375])
 			await page.evaluate(() => document.fonts.ready);
 			const salary = await sideways(page);
 			if (salary > 0) wide.push(`${lang} Salary by ${salary}px`);
+			// The card's amounts break inside themselves rather than run into its padding (QA228-1).
+			for (const each of await salaryCard(page, W.title).evaluate((card) => {
+				const style = getComputedStyle(card);
+				const inside =
+					card.getBoundingClientRect().right -
+					Number.parseFloat(style.borderRightWidth) -
+					Number.parseFloat(style.paddingRight);
+				return [...card.querySelectorAll("[data-figure], p")]
+					.filter((el) => el.getBoundingClientRect().right > inside + 0.5)
+					.map((el) => `"${(el.textContent ?? "").slice(0, 30)}"`);
+			}))
+				wide.push(`${lang} Salary card: ${each}`);
 			for (const each of await runsPast(page, TEXT, "main"))
 				wide.push(`${lang} Salary: ${each}`);
 
