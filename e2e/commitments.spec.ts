@@ -2331,10 +2331,14 @@ for (const lang of ["en", "ms"] as const) {
 				]),
 			),
 		).toEqual(W.hrefs.map((href) => [href, "_blank", "noreferrer"]));
+		// Each link is a whole target at least 24px high (WCAG 2.5.8), however its sentence wraps:
+		// a one-line link counts as much as a two-line one.
 		for (const box of await links.evaluateAll((all) =>
 			all.map((a) => a.getBoundingClientRect().toJSON() as Box),
-		))
-			expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+		)) {
+			expect(box.height).toBeGreaterThanOrEqual(24);
+			expect(box.width).toBeGreaterThanOrEqual(24);
+		}
 	};
 
 	test(`${W.path} on a phone: hero, lists, CCRIS summary, DSR, NDI, then ${W.title} last (#227)`, async ({

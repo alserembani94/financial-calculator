@@ -11,16 +11,13 @@ import { SITE_WORDS } from "#/site/words";
 import { LEARN_MORE, LEARN_MORE_IDS } from "./sources";
 import { COMMITMENTS_WORDS } from "./words";
 
-/** The card's fixed id: the last thing in the results column (#226's decision for #227). */
-export const LEARN_MORE_ID = "commitment-learn-more";
-
 export function LearnMore() {
 	const { LEARN_MORE: WORDS } = useWords(COMMITMENTS_WORDS);
 	const { CONTROLS } = useWords(SITE_WORDS);
 	const lang = useLang();
 	const headingId = useId();
 	return (
-		<section id={LEARN_MORE_ID} aria-labelledby={headingId}>
+		<section id="commitment-learn-more" aria-labelledby={headingId}>
 			<Card>
 				<h2 id={headingId} className="text-title-sm">
 					{WORDS.title}
@@ -29,13 +26,13 @@ export function LearnMore() {
 					{LEARN_MORE_IDS.map((id) => {
 						const link = LEARN_MORE.links[id];
 						return (
-							<li key={id} data-learn-more={id} className="text-body">
+							<li key={id} className="text-body">
 								<Link
 									href={link.href[lang]}
 									target="_blank"
 									newTabLabel={CONTROLS.newTab}
 								>
-									{link.englishOnly ? WORDS.englishOnly(id) : WORDS.lines[id]}
+									{WORDS.lines[id]}
 								</Link>
 							</li>
 						);

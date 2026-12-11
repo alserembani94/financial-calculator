@@ -94,3 +94,11 @@ export const RECORD_STATE: readonly RegExp[] = [
 /** The phrases of `RECORD_STATE` that `text` uses. */
 export const recordState = (text: string) =>
 	RECORD_STATE.filter((phrase) => phrase.test(text)).map(String);
+
+/**
+ * Words that tell the person what to do, in English and Malay (ADR-0001; brand.md's Malay voice:
+ * never "anda patut" or "anda perlu"). A list of bodies says what each offers, so it never matches
+ * (#227).
+ */
+export const TELLS_THE_PERSON =
+	/\b(?:should|must|need to|recommend\w*|patut|perlu|harus|sepatutnya|sebaiknya|disarankan|syorkan|digalakkan)\b/iu;

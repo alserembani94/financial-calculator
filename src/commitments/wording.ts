@@ -536,8 +536,8 @@ const LEARN_MORE_LINES = {
 		"BNMLINK takes questions and complaints about banks and other financial service providers.",
 	/**
 	 * Draft, awaiting Atif (#227): the copy's "Ombudsman for Financial Services (OFS)" became the
-	 * Financial Markets Ombudsman Service (FMOS) on 1 January 2025, as BNM's complaints page names
-	 * it. Only the name changes.
+	 * Financial Markets Ombudsman Service (FMOS) on 1 January 2025 (research S67), as BNM's
+	 * Complaints or Appeals page names it. Only the name changes.
 	 */
 	ombudsman:
 		"The Financial Markets Ombudsman Service (FMOS) settles disputes with banks and insurers, for free.",
@@ -551,11 +551,6 @@ const LEARN_MORE_LINES = {
 export const LEARN_MORE = {
 	title: "Where to learn more",
 	lines: LEARN_MORE_LINES,
-	/**
-	 * A body's line when the page it links is in English. The English page reads it as it is; the
-	 * Malay page says so (draft, #227), as the DSR card's PIDM source does.
-	 */
-	englishOnly: (id: LearnMoreId): string => LEARN_MORE_LINES[id],
 	/** Under the links, with `LEARN_MORE.checkedOn`. */
 	checked: (iso: string) => `Links checked ${formatDate(iso, "en")}.`,
 };

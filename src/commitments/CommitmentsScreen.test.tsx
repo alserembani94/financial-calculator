@@ -9,7 +9,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { stubResizableWidth } from "#/design-system/test/width";
-import { NAMED_BUREAUS_AND_LENDERS, recordState } from "#/guides/test/names";
+import {
+	NAMED_BUREAUS_AND_LENDERS,
+	recordState,
+	TELLS_THE_PERSON,
+} from "#/guides/test/names";
 import { arrive, readUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clear, load, salaryStorageKey } from "#/salary/storage";
@@ -3199,7 +3203,7 @@ describe("Commitments: where to learn more (#227)", () => {
 			[TITLE, ...LINKS.map(([text]) => text), CHECKED].join(" "),
 		);
 		// Says what each body offers, never what the person should do (ADR-0001).
-		expect(read(card)).not.toMatch(/\b(should|need to|must|recommend)\b/i);
+		expect(read(card)).not.toMatch(TELLS_THE_PERSON);
 		return card;
 	};
 	/** The results column: the DSR card's parent, whatever it holds. */

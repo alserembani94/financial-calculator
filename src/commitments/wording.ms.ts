@@ -405,10 +405,13 @@ const LEARN_MORE_LINES: Words<typeof en.LEARN_MORE.lines> = {
 	akpk: "AKPK, yang ditubuhkan oleh Bank Negara Malaysia, menyediakan khidmat kaunseling percuma tentang pengurusan wang dan hutang.",
 	eccris:
 		"eCCRIS, daripada Bank Negara Malaysia, memaparkan laporan CCRIS anda secara percuma.",
-	pidm: "Halaman celik kewangan PIDM menerangkan pinjaman, kad kredit dan DSR.",
+	// Draft (#227): PIDM's Malay page lists English articles, so the line says so, right after the
+	// thing that is in English, as the DSR card's PIDM source does.
+	pidm: "Halaman celik kewangan PIDM (dalam bahasa Inggeris) menerangkan pinjaman, kad kredit dan DSR.",
 	bnmlink:
 		"BNMLINK menerima pertanyaan dan aduan tentang bank dan penyedia perkhidmatan kewangan lain.",
-	// Draft, awaiting Atif (#227): FMOS by the Malay name BNM's complaints page gives it.
+	// Draft, awaiting Atif (#227): FMOS by the Malay name BNM's Complaints or Appeals page
+	// (`/bm/hubungi-kami/pertanyaan-atau-aduan/aduan-atau-rayuan/`) gives it.
 	ombudsman:
 		"Perkhidmatan Ombudsman Pasaran Kewangan (FMOS) menyelesaikan pertikaian dengan bank dan syarikat insurans secara percuma.",
 };
@@ -416,8 +419,5 @@ const LEARN_MORE_LINES: Words<typeof en.LEARN_MORE.lines> = {
 export const LEARN_MORE: Words<typeof en.LEARN_MORE> = {
 	title: "Ketahui lebih lanjut",
 	lines: LEARN_MORE_LINES,
-	// Draft (#227): the mark goes inside the sentence, before its full stop.
-	englishOnly: (id) =>
-		LEARN_MORE_LINES[id].replace(/\.$/u, " (dalam bahasa Inggeris)."),
 	checked: (iso) => `Pautan disemak ${formatDate(iso, "ms")}.`,
 };

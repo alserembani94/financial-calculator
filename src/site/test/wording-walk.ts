@@ -309,10 +309,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		unnamed: ["car", ""],
 		named: ["car", "Myvi"],
 	},
-	// #227: the learn-more line whose page is in English, and the day the links were checked.
-	"commitments.LEARN_MORE.englishOnly": {
-		pidm: ["pidm"],
-	},
+	// #227: the day the links were checked.
 	"commitments.LEARN_MORE.checked": { day: ["2026-12-11"] },
 	// A source with no Malay version (#225): the policy document, by its English title.
 	"guides.GUIDE_TEXT.englishOnly": {

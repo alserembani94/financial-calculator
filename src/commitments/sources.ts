@@ -241,16 +241,9 @@ export const LEARN_MORE_IDS = [
 ] as const;
 export type LearnMoreId = (typeof LEARN_MORE_IDS)[number];
 
-/** One body in "Where to learn more": where it is in each page language. */
+/** One body in "Where to learn more": its page in each language, the body's own Malay page where it has one. */
 export interface LearnMoreLink {
-	/** Its page in each language: the Malay one is the body's own Malay page, where it has one. */
 	href: Titled;
-	/**
-	 * Whether what the Malay page opens is in English, so the Malay card says so, as the PIDM
-	 * source on the DSR card does. Set only where that was read; an address that couldn't be opened
-	 * from the build's sandbox (eCCRIS, FMOS) isn't marked either way.
-	 */
-	englishOnly: boolean;
 }
 
 /**
@@ -262,12 +255,16 @@ export interface LearnMoreLink {
  *   is blocked from the sandbox.
  * - PIDM: FinLit's "Manage Your Financial Commitments", whose articles are on credit card debt,
  *   managing debt and DSR. Its Malay page (`/my/…`) has Malay menus, but lists the same English
- *   articles, so the Malay card says they are in English.
+ *   articles, so the Malay line says "(dalam bahasa Inggeris)" (wording.ms.ts).
  * - BNMLINK: BNM's "Enquiries or Complaints" page, where www.bnm.gov.my/bnmlink leads, in English and
  *   in Malay (`/bm/hubungi-kami/pertanyaan-atau-aduan/`).
  * - The ombudsman: the Ombudsman for Financial Services became the Financial Markets Ombudsman
- *   Service (FMOS) on 1 January 2025. BNM's complaints page, in both languages, sends readers to
- *   www.fmos.org.my; the site itself is blocked from the sandbox, so it's linked as BNM gives it.
+ *   Service (FMOS) on 1 January 2025 (research `commitments.md` §11.4, source S67, an SC media
+ *   release; no BNM page reached gives the date). BNM names FMOS, in both languages, on its
+ *   Complaints or Appeals subpage, not on the Enquiries or Complaints page BNMLINK links:
+ *   `/contact-us/enquiries-or-complaints/complaints-or-appeals/` and
+ *   `/bm/hubungi-kami/pertanyaan-atau-aduan/aduan-atau-rayuan/`. BNM links `http://www.fmos.org.my`;
+ *   the site is blocked from the sandbox, so the `https://` used here is unverified (owner to check).
  */
 export const LEARN_MORE = {
 	checkedOn: "2026-12-11",
@@ -277,29 +274,25 @@ export const LEARN_MORE = {
 				en: "https://www.akpk.org.my/",
 				ms: "https://www.akpk.org.my/ms",
 			},
-			englishOnly: false,
 		},
-		eccris: { href: ECCRIS.href, englishOnly: false },
+		eccris: { href: ECCRIS.href },
 		pidm: {
 			href: {
 				en: "https://www.pidm.gov.my/finlit/manage-your-financial-commitments",
 				ms: "https://www.pidm.gov.my/my/finlit/manage-your-financial-commitments",
 			},
-			englishOnly: true,
 		},
 		bnmlink: {
 			href: {
 				en: "https://www.bnm.gov.my/contact-us/enquiries-or-complaints/",
 				ms: "https://www.bnm.gov.my/bm/hubungi-kami/pertanyaan-atau-aduan/",
 			},
-			englishOnly: false,
 		},
 		ombudsman: {
 			href: {
 				en: "https://www.fmos.org.my/",
 				ms: "https://www.fmos.org.my/",
 			},
-			englishOnly: false,
 		},
 	},
 } as const satisfies {

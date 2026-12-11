@@ -10,7 +10,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { stubResizableWidth } from "#/design-system/test/width";
-import { NAMED_BUREAUS_AND_LENDERS, recordState } from "#/guides/test/names";
+import {
+	NAMED_BUREAUS_AND_LENDERS,
+	recordState,
+	TELLS_THE_PERSON,
+} from "#/guides/test/names";
 import { getRouter } from "#/router";
 import { salaryStorageKey } from "#/salary/storage";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
@@ -1193,7 +1197,7 @@ describe("Commitments in Malay: where to learn more (#227)", () => {
 			"https://eccris.bnm.gov.my/eccris/",
 		],
 		[
-			"Halaman celik kewangan PIDM menerangkan pinjaman, kad kredit dan DSR (dalam bahasa Inggeris).",
+			"Halaman celik kewangan PIDM (dalam bahasa Inggeris) menerangkan pinjaman, kad kredit dan DSR.",
 			"https://www.pidm.gov.my/my/finlit/manage-your-financial-commitments",
 		],
 		[
@@ -1234,9 +1238,7 @@ describe("Commitments in Malay: where to learn more (#227)", () => {
 			),
 		);
 		// Never "anda patut", "anda perlu" or the like (brand.md, Malay voice).
-		expect(read(card)).not.toMatch(
-			/\b(patut|perlu|harus|sepatutnya|sebaiknya|disarankan|syorkan)\b/iu,
-		);
+		expect(read(card)).not.toMatch(TELLS_THE_PERSON);
 		return card;
 	};
 	const follows = (a: Element, b: Element) =>
@@ -1317,12 +1319,19 @@ describe("Commitments in Malay: where to learn more (#227)", () => {
 			{ kind: "car", amount: 70_671, name: "Myvi Kuning" },
 			{ kind: "rent", amount: 91_234, name: "Bilik Setapak" },
 		]);
-		await visit();
+		const { container } = await visit();
 		for (const link of within(learnMore()).getAllByRole("link")) {
 			const href = link.getAttribute("href") ?? "";
 			const url = new URL(href);
 			expect([url.search, url.hash]).toEqual(["", ""]);
 			expect(href).not.toMatch(/Myvi|Kuning|Bilik|Setapak|6123|707|912/i);
 		}
+		// Every link out of Petawang on the page is as plain.
+		const external = container.querySelectorAll("a[href^='http']");
+		expect(external.length).toBeGreaterThan(0);
+		for (const link of external)
+			expect(link.getAttribute("href")).not.toMatch(
+				/Myvi|Kuning|Bilik|Setapak|612345/i,
+			);
 	});
 });
