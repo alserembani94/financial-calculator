@@ -1151,7 +1151,7 @@ test("each deduction reads as a term and its definition (#236)", async ({
 	await page.goto(
 		"/salary#gross=8000&age=30&status=married&spouse=working&kids=2&zakat=1",
 	);
-	for (const [key, sen] of [
+	for (const [key, shown] of [
 		["epf", "880.00"],
 		["total-deductions", "1,417.13"],
 		["zakat-monthly", null],
@@ -1161,23 +1161,33 @@ test("each deduction reads as a term and its definition (#236)", async ({
 		const tree = await row.ariaSnapshot();
 		expect(tree, key).toMatch(/^- term:/m);
 		expect(tree, key).toMatch(/^- definition:/m);
-		if (sen) expect(tree, key).toContain(sen);
+		if (shown) expect(tree, key).toContain(shown);
 	}
-	// The rows sit in description lists, with nothing else between the list and each group.
+	// The rows sit in description lists, with nothing else between the list and each group: here,
+	// and below nisab, where the zakat card has its other row.
+	const wellFormed = (dl: Element) =>
+		[...dl.children].every(
+			(child) =>
+				child.tagName === "DIV" &&
+				[...child.children].every(
+					(c) => c.tagName === "DT" || c.tagName === "DD",
+				),
+		);
+	// The basis and hint keep the row's look: no browser indent on a dd.
+	expect(
+		await page
+			.locator('[data-figure="epf"] dd')
+			.last()
+			.evaluate((dd) => getComputedStyle(dd).marginInlineStart),
+	).toBe("0px");
 	const lists = page.locator(
 		'dl:has([data-figure="epf"]), dl:has([data-figure="zakat-monthly"])',
 	);
 	await expect(lists).toHaveCount(2);
 	for (const list of await lists.all())
-		expect(
-			await list.evaluate((dl) =>
-				[...dl.children].every(
-					(child) =>
-						child.tagName === "DIV" &&
-						[...child.children].every(
-							(c) => c.tagName === "DT" || c.tagName === "DD",
-						),
-				),
-			),
-		).toBe(true);
+		expect(await list.evaluate(wellFormed)).toBe(true);
+	await page.goto("/salary#gross=2000&age=30&status=single&zakat=1");
+	const below = page.locator('dl:has([data-figure="zakat-monthly"])');
+	await expect(below).toHaveCount(1);
+	expect(await below.evaluate(wellFormed)).toBe(true);
 });

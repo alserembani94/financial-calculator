@@ -44,10 +44,13 @@ export interface AmountRowProps {
 	 */
 	emphasis?: "normal" | "total" | "result";
 	/**
-	 * The element to render. Use `li` when the rows sit in a `ul` or `ol`, so screen readers say
-	 * how many there are. Use `dl` when the rows sit in a `dl`: each row is a `div` group, its title
-	 * the term (`dt`) and its amount, basis and hint the description (`dd`s), so screen readers
-	 * pair each name with its amount (#236). It looks the same.
+	 * The list the row sits in, which sets its elements:
+	 * - `div`: no list; the row is a `div`.
+	 * - `li`: a `ul` or `ol`; the row is an `li`, so screen readers say how many there are.
+	 * - `dl`: a `dl`; the row is a `div` group, its title the term (`dt`) and its amount, basis and
+	 *   hint the description (`dd`s), so screen readers pair each name with its amount (#236).
+	 *   Never outside a `dl`.
+	 * It looks the same in each.
 	 * @default "div"
 	 */
 	as?: "div" | "li" | "dl";
@@ -67,8 +70,8 @@ export interface AmountRowProps {
  * don't fit side by side, it drops under the title, still right-aligned.
  *
  * **Use it** for each line of a breakdown or list of amounts, inside a
- * container that divides rows (`divide-y divide-line-neutral`); in a list,
- * pass `as="li"`. A `total` row's bottom corners are rounded, to close the
+ * container that divides rows (`divide-y divide-line-neutral`); in a `ul`,
+ * pass `as="li"`, and in a `dl`, where each name is paired with its amount, `as="dl"`. A `total` row's bottom corners are rounded, to close the
  * group above it. **Don't use
  * it** for the one dominant figure (`ResultFigure`) or for amounts compared
  * across columns (`AmountTable`).
