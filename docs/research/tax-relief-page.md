@@ -177,10 +177,18 @@ SSPN (to YA2027), EV charging (to YA2027) and the first-home SPA window (to 2027
 
 Two limits on Salary's side carry over: aggregate income is salary × 12 without bonus or allowances (D4), so the 10% gift cap may be lower than the person's real cap; and every child counts as under 18 (V4).
 
+### Decided 2026-12-12 (Atif, "all as suggested")
+
+- **The result is PCB × 12 against the tax after reliefs,** shown as a possible refund when filing.
+- **One TP1 question for the page:** "Have you told your employer about these on Form TP1?" If yes, the reliefs are already in the payslip's PCB, so no refund is shown for them.
+- **Reliefs alone never make "pay more".** They only lower tax, so the page shows a possible refund or nothing. Copy explains that someone can owe more for reasons Petawang doesn't hold: a bonus, other income, or PCB deducted too low.
+- **Always an estimate.** Salary's PCB is the year's tax divided by 12. Payslips use LHDN's month-by-month formula and rounding, so a small gap remains.
+- **One EPF relief, not two.** Mandatory and voluntary EPF share RM4,000. Voluntary EPF can also use life insurance's RM3,000, which is the usual reason people think there are two.
+
 ## 6. Open questions for the Wayfinder map
 
 1. **Which year?** The YA2026 return is filed in March and April 2027, so YA2026 is the year most people would use the page for, and it is `LATEST_YEAR` today. When YA2027 is gazetted, does the page move to it on 1 January (tax for the year now running) or stay on YA2026 until the filing season ends?
-2. **"Declared on TP1?"** Ask per relief, so the page can say which part lowers monthly PCB and which comes back as a refund, or keep one sentence for all? Per relief is more accurate but adds a question to every line.
+2. ~~**"Declared on TP1?"**~~ Decided: one question for the page (above). Was: ask per relief, so the page can say which part lowers monthly PCB and which comes back as a refund, or keep one sentence for all? Per relief is more accurate but adds a question to every line.
 3. **House loan interest:** estimate from the #222 loan details, or ask for the year's figure from the bank statement? (Carried from the earlier note.)
 4. **What you own before it exists:** until PR 267 lands, should SSPN, PRS and voluntary EPF be page entries, moved later, or wait?
 5. **SOCSO and EIS RM350 with SKBBK:** count SKBBK toward the RM350 on the Act's reading, or leave it out until LHDN says? (Affects only salaries of RM4,200 or less.)
