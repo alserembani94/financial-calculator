@@ -7,3 +7,7 @@ export const YEARS = [2025, 2026] as const;
 export type Year = (typeof YEARS)[number];
 /** The default year: the latest whose rules are law. */
 export const LATEST_YEAR: Year = YEARS[YEARS.length - 1];
+
+/** Whether Petawang has the rules for this year. */
+export const isYear = (n: number): n is Year =>
+	(YEARS as readonly number[]).includes(n);

@@ -36,6 +36,19 @@ async function buildWorker(
 	return { file: join(outDir, "index.js"), modules };
 }
 
+/** The real entry, built once for the tests that read it. */
+let entryBuild: ReturnType<typeof buildWorker> | undefined;
+const builtEntry = () => {
+	entryBuild ??= buildWorker(join(root, "worker/index.ts"));
+	return entryBuild;
+};
+
+/** Page code the Worker must never carry: UI libraries, and components. */
+const PAGE_PACKAGE =
+	/\/node_modules\/(react|react-dom|lucide-react|react-aria[^/]*|@react-aria|gsap)\//;
+/** The only modules from the Salary screen the Worker may carry: its words (#239). */
+const SALARY_WORDING = /\/src\/salary\/wording(\.ms)?\.ts$/;
+
 describe("the Worker build", () => {
 	it("bundles the calculator's core, data included, into one file with no browser code", async () => {
 		const { file, modules } = await buildWorker(
@@ -58,8 +71,22 @@ describe("the Worker build", () => {
 		expect(core.isGross(800000)).toBe(true);
 	}, 60_000);
 
+	it("carries no React, UI library, component or Salary screen code but its words", async () => {
+		const { modules } = await builtEntry();
+		// A barrel import (such as `#/design-system` for `formatRinggit`) would pull these in.
+		expect(modules.filter((id) => PAGE_PACKAGE.test(id))).toEqual([]);
+		expect(modules.filter((id) => /\.tsx($|\?)/.test(id))).toEqual([]);
+		expect(
+			modules.filter(
+				(id) => id.includes("/src/salary/") && !SALARY_WORDING.test(id),
+			),
+		).toEqual([]);
+		// The ids are full paths, so the patterns above can match them.
+		expect(modules).toContain(join(root, "worker/index.ts"));
+	}, 60_000);
+
 	it("keeps the entry's not-found behaviour", async () => {
-		const { file } = await buildWorker(join(root, "worker/index.ts"));
+		const { file } = await builtEntry();
 		const worker = (await import(pathToFileURL(file).href)).default;
 		const handed: string[] = [];
 		const env = {

@@ -10,10 +10,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	breakdown,
 	DEFAULT_OPTIONS,
+	type Details,
 	LATEST_YEAR,
+	type Options,
+	PPZ_SOURCE,
 	SALARY_MIN,
+	sources,
+	YEARS,
+	type Year,
 } from "../src/breakdown";
 import { formatRinggit } from "../src/design-system/lib/money";
+import { readLink } from "../src/prefill/link";
+import * as salaryEn from "../src/salary/wording";
+import * as salaryMs from "../src/salary/wording.ms";
+import { ORIGIN } from "../src/seo/pages";
+import * as siteEn from "../src/site/wording";
+import * as siteMs from "../src/site/wording.ms";
+import type { SalaryBreakdownOutput } from "../src/tool/salary-breakdown";
+import * as toolEn from "../src/tool/wording";
+import * as toolMs from "../src/tool/wording.ms";
 import worker from "../worker/index";
 import { MAX_BODY } from "../worker/mcp";
 import golden from "./fixtures/golden.json";
@@ -109,6 +124,11 @@ describe.each<Era>([
 			"status",
 			"spouse",
 			"kids",
+			"year",
+			"skbbk",
+			"zakat",
+			"wife",
+			"language",
 		]);
 		expect(tool.outputSchema).toBeDefined();
 		await client.close();
@@ -125,6 +145,16 @@ describe.each<Era>([
 			string,
 			{ sen: number; text: string }
 		>;
+		const amounts = [
+			"grossSalary",
+			"epf",
+			"socso",
+			"eis",
+			"pcb",
+			"totalDeductions",
+			"takeHome",
+			"employerCost",
+		].map((key) => out[key]);
 		const expected = breakdown(
 			{ salary: 800000, age: 30, status: "single", children: 0 },
 			DEFAULT_OPTIONS,
@@ -133,7 +163,7 @@ describe.each<Era>([
 			sen: expected,
 			text: formatRinggit(expected),
 		});
-		for (const value of Object.values(out)) {
+		for (const value of amounts) {
 			expect(Number.isInteger(value.sen)).toBe(true);
 			expect(value.text).toBe(formatRinggit(value.sen));
 		}
@@ -254,6 +284,15 @@ describe("the calculator tool's errors", () => {
 		[{ age: 30, status: "single" }, "gross"],
 		[{ gross: 8000, status: "single" }, "age"],
 		[{ gross: 8000, age: 30 }, "status"],
+		[{ ...BASIC, year: 2026.5 }, "year"],
+		[{ ...BASIC, year: 20266 }, "year"],
+		[{ ...BASIC, year: 999 }, "year"],
+		[{ ...BASIC, year: "2026" }, "year"],
+		[{ ...BASIC, skbbk: "yes" }, "skbbk"],
+		[{ ...BASIC, zakat: 1 }, "zakat"],
+		[{ ...BASIC, zakat: true, wife: true }, "wife"],
+		[{ ...BASIC, status: "divorced-or-widowed", wife: true }, "wife"],
+		[{ ...BASIC, language: "tlh" }, "language"],
 	] as const;
 
 	it.each(
@@ -270,7 +309,14 @@ describe("the calculator tool's errors", () => {
 		for (const value of Object.values(args))
 			if (typeof value === "number" && value > 3)
 				expect(text).not.toContain(String(value));
-		for (const value of ["complicated", "sometimes", "RM 7777"])
+		for (const value of [
+			"complicated",
+			"sometimes",
+			"RM 7777",
+			"2026.5",
+			"yes",
+			"tlh",
+		])
 			expect(text).not.toContain(value);
 	});
 });
@@ -280,13 +326,13 @@ describe("the calculator tool's other refusals", () => {
 		const client = await connect("modern");
 		const result = await client.callTool({
 			name: "salary_breakdown",
-			arguments: { ...BASIC, zakat: 98765, year: 2031 },
+			arguments: { ...BASIC, epf: 98765, epftype: "syariah" },
 		});
 		await client.close();
 		expect(result.isError).toBe(true);
 		const text = JSON.stringify(result);
-		expect(text).toMatch(/zakat/);
-		expect(text).not.toMatch(/98765|2031/);
+		expect(text).toMatch(/epf/);
+		expect(text).not.toMatch(/98765|syariah/);
 	});
 
 	it("report every field that is wrong at once", async () => {
@@ -445,5 +491,534 @@ describe("the /mcp address", () => {
 			expect(name).not.toMatch(/^access-control-|^set-cookie$/);
 		}
 		expect(res.headers.get("cache-control")).toBe("no-store");
+	});
+});
+
+/** One call to the tool with a fresh client: its structured result, or its error text. */
+async function call(
+	args: Record<string, unknown>,
+): Promise<SalaryBreakdownOutput> {
+	const client = await connect("modern");
+	const result = await client.callTool({
+		name: "salary_breakdown",
+		arguments: args,
+	});
+	await client.close();
+	expect(result.isError, JSON.stringify(result)).toBeFalsy();
+	return result.structuredContent as SalaryBreakdownOutput;
+}
+
+/** The figures a result shows, in sen, to set beside the breakdown's. */
+const figuresOf = (out: SalaryBreakdownOutput) => ({
+	grossSalary: out.grossSalary.sen,
+	epf: out.epf.sen,
+	socso: out.socso.sen,
+	eis: out.eis.sen,
+	pcb: out.pcb.sen,
+	totalDeductions: out.totalDeductions.sen,
+	takeHome: out.takeHome.sen,
+	employerCost: out.employerCost.sen,
+	zakat: out.zakat?.monthly.sen,
+});
+const figuresFrom = (details: Details, options: Options) => {
+	const b = breakdown(details, options);
+	return {
+		grossSalary: b.grossSalary,
+		epf: b.epf.employee,
+		socso: b.socso.employee,
+		eis: b.eis.employee,
+		pcb: b.pcb.amount,
+		totalDeductions: b.totalDeductions,
+		takeHome: b.takeHome,
+		employerCost: b.employerCost,
+		zakat: b.zakat?.monthly,
+	};
+};
+
+const SINGLE: Details = {
+	salary: 800000,
+	age: 30,
+	status: "single",
+	children: 0,
+};
+/** The calendar year in Malaysia (UTC+8, no daylight saving), as the tool reads it. */
+const thisYear = () => new Date(Date.now() + 8 * 3_600_000).getUTCFullYear();
+
+type Zakat = NonNullable<ReturnType<typeof breakdown>["zakat"]>;
+const m = (sen: number) => ({ sen, text: formatRinggit(sen) });
+/** The zakat card's figures and words as a result gives them; `extra` is the basis or over-tax line. */
+const zakatCard = (
+	z: Zakat,
+	words: { heading: string; explanation: string },
+	extra: { basis?: string; overTax?: { title: string; body: string } },
+) => ({
+	heading: words.heading,
+	monthly: m(z.monthly),
+	leftAfterZakat: m(z.leftAfterZakat),
+	annual: m(z.annual),
+	rebate: m(z.rebate),
+	notRefunded: m(z.notRefunded),
+	counted: m(z.counted),
+	nisab: m(z.nisab),
+	reasons: [...z.reasons],
+	...extra,
+	explanation: words.explanation,
+});
+
+describe("the full breakdown (#239)", () => {
+	it("gives the employer's cost, and each figure's reasons and basis as the Salary page says them", async () => {
+		// Age 62 above the ceilings and RM20,000: EPF stops, SOCSO and EIS too, with their reasons.
+		const cases: [Record<string, unknown>, Details][] = [
+			[BASIC, SINGLE],
+			[
+				{ gross: 25000, age: 62, status: "single" },
+				{ salary: 2500000, age: 62, status: "single", children: 0 },
+			],
+			[
+				{ gross: 2000, age: 16, status: "single" },
+				{ salary: 200000, age: 16, status: "single", children: 0 },
+			],
+			[
+				{ gross: 30000, age: 40, status: "single" },
+				{ salary: 3000000, age: 40, status: "single", children: 0 },
+			],
+		];
+		for (const [args, details] of cases) {
+			const out = await call(args);
+			const b = breakdown(details, DEFAULT_OPTIONS);
+			expect(out.employerCost).toEqual({
+				sen: b.employerCost,
+				text: formatRinggit(b.employerCost),
+			});
+			expect(out.epf.reasons).toEqual(b.epf.reasons);
+			expect(out.socso.reasons).toEqual(b.socso.reasons);
+			expect(out.eis.reasons).toEqual(b.eis.reasons);
+			expect(out.pcb.reasons).toEqual(b.pcb.reasons);
+			expect(out.epf.basis).toBe(salaryEn.epfBasis(b, LATEST_YEAR));
+			expect(out.socso.basis).toBe(salaryEn.socsoBasis(b, DEFAULT_OPTIONS));
+			expect(out.eis.basis).toBe(salaryEn.eisBasis(b, LATEST_YEAR));
+			expect(out.pcb.basis).toBe(salaryEn.pcbBasis(b));
+			expect(out.notes).toEqual(salaryEn.notes(b, DEFAULT_OPTIONS, thisYear()));
+		}
+		const usual = await call(BASIC);
+		expect(usual.epf.reasons).toEqual([]);
+		const older = await call({ gross: 25000, age: 62, status: "single" });
+		expect(older.epf.reasons).toEqual(["age-60", "above-20000"]);
+		expect(older.socso.reasons).toEqual(["ceiling", "age-60"]);
+		expect(older.eis.reasons).toEqual(["age-60"]);
+		expect(older.notes.map((note) => note.id)).toContain("age-60");
+		const young = await call({ gross: 2000, age: 16, status: "single" });
+		expect(young.eis.reasons).toEqual(["under-18"]);
+		expect(young.notes.map((note) => note.id)).toContain("under-18");
+	});
+
+	it("gives the rules year, and each rule's publisher, source, checked date and link", async () => {
+		const out = await call(BASIC);
+		expect(out.rulesYear).toBe(LATEST_YEAR);
+		expect(out.sources).toEqual(
+			sources(LATEST_YEAR).map((source) => ({
+				id: source.id,
+				publisher: source.publisher,
+				title: source.title,
+				checkedOn: source.checkedOn,
+				href: source.href,
+			})),
+		);
+		expect(out.sources.map((source) => source.publisher)).toEqual([
+			"EPF",
+			"PERKESO",
+			"LHDN",
+		]);
+		for (const source of out.sources) {
+			expect(source.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+			expect(source.href).toMatch(/^https:\/\//);
+		}
+	});
+
+	it("uses a published year asked for, with that year's rules and sources", async () => {
+		const out = await call({ ...BASIC, year: 2025 });
+		expect(out.rulesYear).toBe(2025);
+		expect(figuresOf(out)).toEqual(
+			figuresFrom(SINGLE, { ...DEFAULT_OPTIONS, year: 2025 }),
+		);
+		expect(out.sources.find((source) => source.id === "lhdn")?.title).toBe(
+			"PCB specification for 2025",
+		);
+	});
+
+	it("uses the latest rules for a year Petawang doesn't have, with a note, and never a proposal", async () => {
+		const latest = figuresFrom(SINGLE, DEFAULT_OPTIONS);
+		// Budget 2027 is proposed, not law: 2027 gets the latest law's rules.
+		for (const year of [2019, 2024, LATEST_YEAR + 1, LATEST_YEAR + 2, 9999]) {
+			const out = await call({ ...BASIC, year });
+			expect(out.rulesYear, String(year)).toBe(LATEST_YEAR);
+			expect(figuresOf(out), String(year)).toEqual(latest);
+			expect(out.link).toContain(`year=${LATEST_YEAR}`);
+		}
+		const later = await call({ ...BASIC, year: LATEST_YEAR + 1 });
+		expect(later.notes[0]).toEqual({
+			id: "calendar",
+			title: `${LATEST_YEAR + 1}'s rules aren't in Petawang yet`,
+			sentence: `This uses ${LATEST_YEAR}'s rules, so your ${LATEST_YEAR + 1} payslip may differ.`,
+		});
+		const earlier = await call({ ...BASIC, year: 2019 });
+		expect(earlier.notes[0]).toEqual({
+			id: "earlier-year",
+			title: toolEn.YEAR_NOTE.earlier(2019, LATEST_YEAR),
+		});
+		expect(earlier.notes[0].title).toBe(
+			`2019's rules aren't in Petawang, so this uses ${LATEST_YEAR}'s rules.`,
+		);
+		// A year it has gets no such note.
+		const published = await call({ ...BASIC, year: LATEST_YEAR });
+		expect(
+			published.notes.filter((note) => /year|calendar/.test(note.id)),
+		).toEqual(thisYear() > LATEST_YEAR ? [expect.anything()] : []);
+		// Every year the tool can use is law: only YEARS, which the law-only bundle check guards.
+		expect(YEARS).toContain(published.rulesYear);
+	});
+
+	it("takes any four-digit year, 1000 the first", async () => {
+		const out = await call({ ...BASIC, year: 1000 });
+		expect(out.rulesYear).toBe(LATEST_YEAR);
+		expect(out.notes[0]).toEqual({
+			id: "earlier-year",
+			title: toolEn.YEAR_NOTE.earlier(1000, LATEST_YEAR),
+		});
+	});
+
+	it("names the later year asked for, even once the calendar has passed it", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(`${LATEST_YEAR + 2}-03-01T00:00:00+08:00`));
+		try {
+			const out = await call({ ...BASIC, year: LATEST_YEAR + 1 });
+			expect(out.notes[0]).toEqual({
+				id: "calendar",
+				title: `${LATEST_YEAR + 1}'s rules aren't in Petawang yet`,
+				sentence: `This uses ${LATEST_YEAR}'s rules, so your ${LATEST_YEAR + 1} payslip may differ.`,
+			});
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("reads the calendar year in Malaysian time, not UTC", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		// 16:30 UTC on 31 December is 00:30 on 1 January in Malaysia.
+		vi.setSystemTime(new Date(`${LATEST_YEAR}-12-31T16:30:00Z`));
+		try {
+			const out = await call(BASIC);
+			expect(out.notes[0]).toEqual({
+				id: "calendar",
+				title: `${LATEST_YEAR + 1}'s rules aren't in Petawang yet`,
+				sentence: `This uses ${LATEST_YEAR}'s rules, so your ${LATEST_YEAR + 1} payslip may differ.`,
+			});
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("notes, as the page does, when the calendar has passed the latest rules", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(`${LATEST_YEAR + 1}-03-01T00:00:00+08:00`));
+		try {
+			const out = await call(BASIC);
+			expect(out.rulesYear).toBe(LATEST_YEAR);
+			expect(out.notes[0].id).toBe("calendar");
+			expect(out.notes[0].title).toBe(
+				`${LATEST_YEAR + 1}'s rules aren't in Petawang yet`,
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("leaves SKBBK in by default, and out when asked", async () => {
+		// Under SOCSO's ceiling, so the basis line is about LINDUNG 24 Jam.
+		const args = { ...BASIC, gross: 5000 };
+		const details = { ...SINGLE, salary: 500000 };
+		const on = await call(args);
+		expect(on.options).toEqual({ skbbk: true, zakat: false, wife: false });
+		expect(on.notes.map((note) => note.id)).toContain("skbbk");
+		const off = await call({ ...args, skbbk: false });
+		expect(off.options.skbbk).toBe(false);
+		expect(figuresOf(off)).toEqual(
+			figuresFrom(details, { ...DEFAULT_OPTIONS, skbbk: false }),
+		);
+		expect(off.socso.sen).toBeLessThan(on.socso.sen);
+		expect(off.socso.basis).toBe("LINDUNG 24 Jam not included");
+		expect(off.notes.map((note) => note.id)).not.toContain("skbbk");
+	});
+
+	it("works out zakat only when asked, labelled as information, with PPZ as its source", async () => {
+		const without = await call(BASIC);
+		expect("zakat" in without).toBe(false);
+		expect(without.sources.map((source) => source.id)).not.toContain("ppz");
+
+		const out = await call({ ...BASIC, zakat: true });
+		const z = breakdown(SINGLE, { ...DEFAULT_OPTIONS, zakat: true }).zakat;
+		if (!z) throw new Error("no zakat");
+		expect(out.zakat?.heading).toBe("Zakat, for information");
+		// Above the nisab and under the tax: no "none" line and no over-the-tax line.
+		expect(z.reasons).toEqual([]);
+		expect(z.notRefunded).toBe(0);
+		expect(out.zakat).toEqual(zakatCard(z, salaryEn.BREAKDOWN.zakat, {}));
+		// Information only: the take-home is the same with it or without.
+		expect(out.takeHome).toEqual(without.takeHome);
+		expect(out.sources.at(-1)).toMatchObject({
+			id: "ppz",
+			publisher: PPZ_SOURCE.publisher,
+			href: PPZ_SOURCE.href,
+		});
+
+		const low = await call({
+			gross: 2000,
+			age: 30,
+			status: "single",
+			zakat: true,
+		});
+		const lowZ = breakdown(
+			{ salary: 200000, age: 30, status: "single", children: 0 },
+			{ ...DEFAULT_OPTIONS, zakat: true },
+		).zakat;
+		if (!lowZ) throw new Error("no zakat");
+		expect(low.zakat?.reasons).toEqual(["below-nisab"]);
+		expect(low.zakat).toEqual(
+			zakatCard(lowZ, salaryEn.BREAKDOWN.zakat, {
+				basis: salaryEn.zakatNoneBasis(lowZ.counted, lowZ.nisab, LATEST_YEAR),
+			}),
+		);
+
+		// Over 60, so no EPF, and PCB is less than the zakat: the part above the tax isn't refunded.
+		const over = await call({
+			gross: 3900,
+			age: 61,
+			status: "single",
+			zakat: true,
+		});
+		const overZ = breakdown(
+			{ salary: 390000, age: 61, status: "single", children: 0 },
+			{ ...DEFAULT_OPTIONS, zakat: true },
+		).zakat;
+		if (!overZ) throw new Error("no zakat");
+		expect(overZ.reasons).toEqual([]);
+		expect(overZ.notRefunded).toBeGreaterThan(0);
+		expect(over.zakat).toEqual(
+			zakatCard(overZ, salaryEn.BREAKDOWN.zakat, {
+				overTax: salaryEn.BREAKDOWN.zakat.overTax,
+			}),
+		);
+	});
+
+	it("counts PPZ's deduction for a wife only when asked, and only for someone married", async () => {
+		const married = {
+			gross: 9000,
+			age: 35,
+			status: "married",
+			spouse: "not-working",
+			kids: 2,
+			zakat: true,
+		};
+		const details: Details = {
+			salary: 900000,
+			age: 35,
+			status: "married-spouse-not-working",
+			children: 2,
+		};
+		const without = await call(married);
+		const withWife = await call({ ...married, wife: true });
+		expect(withWife.options.wife).toBe(true);
+		expect(figuresOf(withWife)).toEqual(
+			figuresFrom(details, {
+				...DEFAULT_OPTIONS,
+				zakat: true,
+				wifeDeduction: true,
+			}),
+		);
+		expect(withWife.zakat?.annual.sen).toBeLessThan(
+			without.zakat?.annual.sen ?? 0,
+		);
+		// false is allowed for anyone: it changes nothing.
+		const single = await call({ ...BASIC, zakat: true, wife: false });
+		expect(single.options.wife).toBe(false);
+	});
+});
+
+describe("the link in every result (#239)", () => {
+	/** What the Salary page opens from a link: its values, with the page's defaults for the rest. */
+	function opened(link: string): { details: Details; options: Options } {
+		const hash = link.slice(link.indexOf("#"));
+		const read = readLink(hash);
+		if (read.kind !== "values") throw new Error(`no values: ${read.kind}`);
+		expect(read.notes).toEqual({ unusable: false, askedYear: null });
+		const { values } = read;
+		if (
+			values.salary === null ||
+			values.age === null ||
+			values.status === null ||
+			values.status === "married"
+		)
+			throw new Error("a required value is missing");
+		return {
+			details: {
+				salary: values.salary,
+				age: values.age,
+				status: values.status,
+				children: values.children ?? 0,
+			},
+			options: {
+				year: (values.year ?? LATEST_YEAR) as Year,
+				skbbk: values.skbbk ?? true,
+				zakat: values.zakat ?? false,
+				wifeDeduction: values.wifeDeduction ?? false,
+			},
+		};
+	}
+
+	it.each<[string, Record<string, unknown>]>([
+		["the basic case", BASIC],
+		[
+			"sen, a published year and SKBBK out",
+			{
+				gross: "8123.45",
+				age: 47,
+				status: "divorced-or-widowed",
+				kids: 3,
+				year: 2025,
+				skbbk: false,
+			},
+		],
+		[
+			"married with zakat and the wife's deduction",
+			{
+				gross: 12000,
+				age: 41,
+				status: "married",
+				spouse: "not-working",
+				kids: 1,
+				zakat: true,
+				wife: true,
+			},
+		],
+		["a year Petawang doesn't have", { ...BASIC, year: LATEST_YEAR + 1 }],
+		[
+			"Malay",
+			{ ...BASIC, status: "married", spouse: "working", language: "ms" },
+		],
+	])("opens the same figures on the page: %s", async (_, args) => {
+		const out = await call(args);
+		const page = args.language === "ms" ? "/go/ms/salary#" : "/go/salary#";
+		expect(out.link.startsWith(`${ORIGIN}${page}`)).toBe(true);
+		const { details, options } = opened(out.link);
+		expect(options.year).toBe(out.rulesYear);
+		expect(options.skbbk).toBe(out.options.skbbk);
+		expect(options.zakat).toBe(out.options.zakat);
+		expect(options.wifeDeduction).toBe(out.options.wife);
+		expect(figuresFrom(details, options)).toEqual(figuresOf(out));
+	});
+});
+
+describe("the full breakdown in Malay (#239)", () => {
+	it("gives notes, reasons, the zakat working and sources from the Malay wording", async () => {
+		const args = {
+			gross: 25000,
+			age: 62,
+			status: "single",
+			zakat: true,
+			language: "ms",
+		};
+		const details: Details = {
+			salary: 2500000,
+			age: 62,
+			status: "single",
+			children: 0,
+		};
+		const options = { ...DEFAULT_OPTIONS, zakat: true };
+		const out = await call(args);
+		const b = breakdown(details, options);
+		expect(out.language).toBe("ms");
+		expect(out.epf.basis).toBe(salaryMs.epfBasis(b, LATEST_YEAR));
+		expect(out.socso.basis).toBe(salaryMs.socsoBasis(b, options));
+		expect(out.eis.basis).toBe(salaryMs.eisBasis(b, LATEST_YEAR));
+		expect(out.pcb.basis).toBe(salaryMs.pcbBasis(b));
+		expect(out.notes).toEqual(salaryMs.notes(b, options, thisYear()));
+		expect(out.zakat?.heading).toBe("Zakat, untuk makluman");
+		expect(out.zakat?.explanation).toBe(salaryMs.BREAKDOWN.zakat.explanation);
+		expect(out.sources.map((source) => source.publisher)).toEqual(
+			["epf", "perkeso", "lhdn", "ppz"].map((id) =>
+				siteMs.sourcePublisher(id as "epf"),
+			),
+		);
+		expect(out.sources[0].publisher).toBe("KWSP");
+		expect(out.sources.map((source) => source.title)).toEqual(
+			out.sources.map((source) => siteMs.sourceTitle(source.id, LATEST_YEAR)),
+		);
+		// The figures, codes and links don't change with the language.
+		const english = await call({ ...args, language: "en" });
+		expect(figuresOf(out)).toEqual(figuresOf(english));
+		expect(out.epf.reasons).toEqual(english.epf.reasons);
+		expect(out.notes.map((note) => note.id)).toEqual(
+			english.notes.map((note) => note.id),
+		);
+		expect(out.sources.map((source) => source.href)).toEqual(
+			english.sources.map((source) => source.href),
+		);
+		expect(english.sources.map((source) => source.title)).toEqual(
+			english.sources.map((source) =>
+				siteEn.sourceTitle(source.id, LATEST_YEAR),
+			),
+		);
+		expect(out.link.replace("/go/ms/", "/go/")).toBe(english.link);
+	});
+
+	it("says why there's no zakat below the nisab in Malay", async () => {
+		const out = await call({
+			gross: 2000,
+			age: 30,
+			status: "single",
+			zakat: true,
+			language: "ms",
+		});
+		const z = breakdown(
+			{ salary: 200000, age: 30, status: "single", children: 0 },
+			{ ...DEFAULT_OPTIONS, zakat: true },
+		).zakat;
+		if (!z) throw new Error("no zakat");
+		expect(z.reasons).toEqual(["below-nisab"]);
+		expect(out.zakat?.basis).toBe(
+			salaryMs.zakatNoneBasis(z.counted, z.nisab, LATEST_YEAR),
+		);
+		expect(out.zakat).toEqual(
+			zakatCard(z, salaryMs.BREAKDOWN.zakat, {
+				basis: salaryMs.zakatNoneBasis(z.counted, z.nisab, LATEST_YEAR),
+			}),
+		);
+	});
+
+	it("notes a year Petawang doesn't have in Malay", async () => {
+		const later = await call({
+			...BASIC,
+			year: LATEST_YEAR + 1,
+			language: "ms",
+		});
+		expect(later.notes[0]).toEqual({
+			id: "calendar",
+			title: `Peraturan tahun ${LATEST_YEAR + 1} belum ada dalam Petawang`,
+			sentence: `Pecahan ini menggunakan peraturan tahun ${LATEST_YEAR}, jadi slip gaji anda bagi ${LATEST_YEAR + 1} mungkin berbeza.`,
+		});
+		const earlier = await call({ ...BASIC, year: 2019, language: "ms" });
+		expect(earlier.notes[0]).toEqual({
+			id: "earlier-year",
+			title: toolMs.YEAR_NOTE.earlier(2019, LATEST_YEAR),
+		});
+	});
+
+	it("answers in English when no language is asked", async () => {
+		const out = await call(BASIC);
+		expect(out.language).toBe("en");
+		expect(out.link.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
+		expect(out.epf.basis).toBe(
+			salaryEn.epfBasis(breakdown(SINGLE, DEFAULT_OPTIONS), LATEST_YEAR),
+		);
 	});
 });

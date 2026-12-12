@@ -11,7 +11,7 @@ import {
 	type Year,
 	yearFacts,
 } from "#/breakdown";
-import { formatRinggit, type Sen } from "#/design-system";
+import { formatRinggit, type Sen } from "#/design-system/lib/money";
 import { formatDate } from "#/site/language";
 import { EPF_ROUNDING_GAP } from "./facts";
 

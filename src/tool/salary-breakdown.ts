@@ -9,14 +9,23 @@ import {
 	AGE_MIN,
 	breakdown,
 	CHILDREN_MAX,
-	DEFAULT_OPTIONS,
+	isYear,
+	LATEST_YEAR,
 	type MaritalStatus,
+	type Options,
+	PPZ_SOURCE,
 	SALARY_MAX,
 	SALARY_MIN,
 	type Sen,
+	sources,
+	YEARS,
+	type Year,
 } from "#/breakdown";
 import { formatRinggit } from "#/design-system/lib/money";
-import { ringgitToSen } from "#/prefill/link";
+import { ringgitToSen, writeLink } from "#/prefill/link";
+import { ORIGIN } from "#/seo/origin";
+import type { Lang } from "#/site/language";
+import { TOOL_WORDS } from "./words";
 
 const ringgit = (sen: Sen) => String(sen / 100);
 
@@ -30,6 +39,11 @@ const STATUS = "single, married or divorced-or-widowed";
 const SPOUSE =
 	"working or not-working, required when status is married and only then";
 const KIDS = `the number of children, a whole number from 0 to ${CHILDREN_MAX}, for status married or divorced-or-widowed only`;
+const YEAR = `a four-digit year. Petawang has the rules for ${YEARS.join(" and ")}; another year gets the ${LATEST_YEAR} rules, with a note`;
+const SKBBK = "true or false";
+const ZAKAT = "true or false";
+const WIFE = "true or false, and true only when status is married";
+const LANGUAGE = "en (English) or ms (Malay)";
 
 /** Ringgit as a number or as text: "8000", "8000.5", "8000.50". */
 const grossSen = (value: number | string): Sen | null => {
@@ -70,9 +84,42 @@ export const salaryBreakdownInput = z
 			.describe(
 				"Children counted for income tax relief. Defaults to 0. Only for married or divorced-or-widowed.",
 			),
+		year: z
+			.number({ error: YEAR })
+			.int({ error: YEAR })
+			.min(1000, { error: YEAR })
+			.max(9999, { error: YEAR })
+			.optional()
+			.describe(
+				`The year whose rules are used. Defaults to the latest Petawang has (${LATEST_YEAR}). A year it doesn't have gets the latest rules, with a note. Proposed rules that aren't law are never used.`,
+			),
+		skbbk: z
+			.boolean({ error: SKBBK })
+			.optional()
+			.describe(
+				"Whether SOCSO includes LINDUNG 24 Jam (SKBBK). Defaults to true. No effect before 2026.",
+			),
+		zakat: z
+			.boolean({ error: ZAKAT })
+			.optional()
+			.describe(
+				"Whether to add the zakat working on the salary, for information: it never changes the take-home. Defaults to false.",
+			),
+		wife: z
+			.boolean({ error: WIFE })
+			.optional()
+			.describe(
+				"Whether the zakat working includes PPZ's deduction for a wife. Defaults to false. Only when married.",
+			),
+		language: z
+			.enum(["en", "ms"], { error: LANGUAGE })
+			.optional()
+			.describe(
+				"The language of the notes, reasons and link: en (English, the default) or ms (Malay).",
+			),
 	})
-	// Unknown keys are refused, not dropped: a call asking for zakat or a year this tool doesn't take
-	// yet must not get a breakdown without them. The error names the key, never its value.
+	// Unknown keys are refused, not dropped: a call asking for something this tool doesn't take
+	// (EPF savings, say) must not get a breakdown without it. The error names the key, never its value.
 	.strict()
 	// Like a field that doesn't apply, which the assistant should ask about rather than send.
 	.superRefine((input, ctx) => {
@@ -80,6 +127,8 @@ export const salaryBreakdownInput = z
 			ctx.addIssue({ code: "custom", path: ["spouse"], message: SPOUSE });
 		if (input.status === "single" && (input.kids ?? 0) > 0)
 			ctx.addIssue({ code: "custom", path: ["kids"], message: KIDS });
+		if (input.status !== "married" && input.wife === true)
+			ctx.addIssue({ code: "custom", path: ["wife"], message: WIFE });
 	});
 
 export type SalaryBreakdownInput = z.infer<typeof salaryBreakdownInput>;
@@ -92,21 +141,124 @@ const amount = z.object({
 });
 export type Amount = z.infer<typeof amount>;
 
+/** A deduction: its amount, why it isn't the usual rate (if it isn't), and the line that says how. */
+const deduction = <Reason extends string>(
+	reasons: readonly [Reason, ...Reason[]],
+	what: string,
+) =>
+	amount
+		.extend({
+			reasons: z
+				.array(z.enum(reasons))
+				.describe(
+					"Why the figure isn't the usual rate, as codes, in the order the rules apply. Empty when it is. The words for them are in `basis` and, where the Salary page has one, in the note whose `id` is the code.",
+				),
+			basis: z
+				.string()
+				.describe(
+					"How the figure is worked out, as Petawang's Salary page says it, in the result's language.",
+				),
+		})
+		.describe(what);
+
+const note = z.object({
+	id: z.string().describe("Which note it is: the same in every language."),
+	title: z.string(),
+	sentence: z.string().optional(),
+});
+
+const source = z.object({
+	id: z.enum(["epf", "perkeso", "lhdn", "ppz"]),
+	publisher: z.string(),
+	title: z.string(),
+	checkedOn: z
+		.string()
+		.describe("The day Petawang last checked it, YYYY-MM-DD."),
+	href: z.string(),
+});
+
 export const salaryBreakdownOutput = z.object({
 	grossSalary: amount,
-	epf: amount.describe("EPF, the employee's share."),
-	socso: amount.describe("SOCSO, the employee's share."),
-	eis: amount.describe("EIS, the employee's share."),
-	pcb: amount.describe("PCB, monthly tax deduction."),
+	epf: deduction(
+		["wage-floor", "above-20000", "age-60", "age-75"],
+		"EPF, the employee's share.",
+	),
+	socso: deduction(["ceiling", "age-60"], "SOCSO, the employee's share."),
+	eis: deduction(
+		["ceiling", "under-18", "age-60"],
+		"EIS, the employee's share.",
+	),
+	pcb: deduction(["none"], "PCB, monthly tax deduction."),
 	totalDeductions: amount,
 	takeHome: amount.describe("Take-home: gross less EPF, SOCSO, EIS and PCB."),
 	employerCost: amount.describe(
 		"The employer's cost: gross plus the employer's EPF, SOCSO and EIS.",
 	),
+	zakat: z
+		.object({
+			heading: z
+				.string()
+				.describe("Says the zakat working is for information."),
+			monthly: amount,
+			leftAfterZakat: amount.describe(
+				"Take-home less the monthly zakat, for someone paying it themselves.",
+			),
+			annual: amount,
+			rebate: amount.describe(
+				"Claimable as a tax rebate, for the year: up to the year's tax.",
+			),
+			notRefunded: amount.describe(
+				"Zakat above the year's tax, for the year: not refunded.",
+			),
+			counted: amount.describe("What PPZ counts of the year's salary."),
+			nisab: amount.describe("The year's nisab, the least zakat is due on."),
+			reasons: z.array(z.enum(["below-nisab"])),
+			basis: z
+				.string()
+				.optional()
+				.describe("Why there's no zakat, when there's none."),
+			overTax: z
+				.object({ title: z.string(), body: z.string() })
+				.optional()
+				.describe("When the zakat is more than the year's tax."),
+			explanation: z.string(),
+		})
+		.optional()
+		.describe(
+			"The zakat working, for information, only when zakat is true. It never changes the take-home.",
+		),
+	rulesYear: z.number().int().describe("The year whose rules were used."),
+	options: z.object({
+		skbbk: z.boolean(),
+		zakat: z.boolean(),
+		wife: z.boolean(),
+	}),
+	notes: z
+		.array(note)
+		.describe("What changes this result, as Petawang's Salary page notes it."),
+	sources: z
+		.array(source)
+		.describe(
+			"Where the rules come from: the publisher, the document and the day it was checked.",
+		),
+	language: z.enum(["en", "ms"]),
+	link: z
+		.string()
+		.describe(
+			"Opens the same breakdown on Petawang's Salary page, on the person's own device. The details are after the #, which a browser doesn't send.",
+		),
 });
 export type SalaryBreakdownOutput = z.infer<typeof salaryBreakdownOutput>;
 
 const money = (sen: Sen): Amount => ({ sen, text: formatRinggit(sen) });
+
+/** The salary in sen, for input the schema has checked. */
+function grossSalarySen(gross: number | string): Sen {
+	const salary = grossSen(gross);
+	// The schema has checked it; this keeps the type honest without repeating the value.
+	if (salary === null) throw new Error("gross wasn't checked");
+	return salary;
+}
 
 const maritalStatus = (input: SalaryBreakdownInput): MaritalStatus =>
 	input.status === "married"
@@ -115,30 +267,130 @@ const maritalStatus = (input: SalaryBreakdownInput): MaritalStatus =>
 			: "married-spouse-working"
 		: input.status;
 
+/**
+ * The year whose rules are used: the one asked for if Petawang has it, otherwise the latest. Only
+ * law is in YEARS, and only law is in the bundle (the law-only check), so a proposal can't be used.
+ */
+function rulesYear(asked: number | undefined): Year {
+	return asked !== undefined && isYear(asked) ? asked : LATEST_YEAR;
+}
+
+/**
+ * The calendar year in Malaysia. The page reads the person's device clock; a Worker's clock is UTC,
+ * which is a year behind from 00:00 to 08:00 MYT on 1 January. Malaysia is UTC+8 with no daylight saving.
+ */
+const malaysianYear = (): number =>
+	new Date(Date.now() + 8 * 3_600_000).getUTCFullYear();
+
 /** The breakdown for input that passed `salaryBreakdownInput`. */
 export function salaryBreakdown(
 	input: SalaryBreakdownInput,
+	/** The calendar year now: the Salary page notes when it's past the latest rules. */
+	calendarYear: number = malaysianYear(),
 ): SalaryBreakdownOutput {
-	const salary = grossSen(input.gross);
-	// The schema has checked it; this keeps the type honest without repeating the value.
-	if (salary === null) throw new Error("gross wasn't checked");
-	const b = breakdown(
-		{
-			salary,
-			age: input.age,
-			status: maritalStatus(input),
-			children: input.status === "single" ? 0 : (input.kids ?? 0),
-		},
-		DEFAULT_OPTIONS,
-	);
+	const salary = grossSalarySen(input.gross);
+	const language: Lang = input.language ?? "en";
+	const words = TOOL_WORDS[language];
+	const status = maritalStatus(input);
+	const married = input.status === "married";
+	const year = rulesYear(input.year);
+	const options: Options = {
+		year,
+		skbbk: input.skbbk ?? true,
+		zakat: input.zakat ?? false,
+		wifeDeduction: married && (input.wife ?? false),
+	};
+	const children = input.status === "single" ? 0 : (input.kids ?? 0);
+	const b = breakdown({ salary, age: input.age, status, children }, options);
+
+	// A year it doesn't have gets a note: a later one, the Salary page's own note for a year that
+	// isn't in Petawang yet (as when the calendar passes the latest rules); an earlier one, the tool's.
+	const asked = input.year;
+	const earlier = asked !== undefined && asked < YEARS[0];
+	const later = asked !== undefined && asked > LATEST_YEAR;
+	const notes = [
+		...(earlier
+			? [{ id: "earlier-year", title: words.yearNote.earlier(asked, year) }]
+			: []),
+		...words.notes(b, options, later ? asked : calendarYear),
+	];
+
+	const zakat = b.zakat;
+	const link = writeLink({
+		salary,
+		age: input.age,
+		status,
+		children: input.status === "single" ? null : children,
+		skbbk: options.skbbk,
+		zakat: options.zakat,
+		wifeDeduction: married ? options.wifeDeduction : null,
+		savings: null,
+		savingsType: null,
+		year,
+	});
+
 	return {
 		grossSalary: money(b.grossSalary),
-		epf: money(b.epf.employee),
-		socso: money(b.socso.employee),
-		eis: money(b.eis.employee),
-		pcb: money(b.pcb.amount),
+		epf: {
+			...money(b.epf.employee),
+			reasons: [...b.epf.reasons],
+			basis: words.epfBasis(b, year),
+		},
+		socso: {
+			...money(b.socso.employee),
+			reasons: [...b.socso.reasons],
+			basis: words.socsoBasis(b, options),
+		},
+		eis: {
+			...money(b.eis.employee),
+			reasons: [...b.eis.reasons],
+			basis: words.eisBasis(b, year),
+		},
+		pcb: {
+			...money(b.pcb.amount),
+			reasons: [...b.pcb.reasons],
+			basis: words.pcbBasis(b),
+		},
 		totalDeductions: money(b.totalDeductions),
 		takeHome: money(b.takeHome),
 		employerCost: money(b.employerCost),
+		...(zakat && {
+			zakat: {
+				heading: words.zakat.heading,
+				monthly: money(zakat.monthly),
+				leftAfterZakat: money(zakat.leftAfterZakat),
+				annual: money(zakat.annual),
+				rebate: money(zakat.rebate),
+				notRefunded: money(zakat.notRefunded),
+				counted: money(zakat.counted),
+				nisab: money(zakat.nisab),
+				reasons: [...zakat.reasons],
+				...(zakat.reasons.includes("below-nisab") && {
+					basis: words.zakatNoneBasis(zakat.counted, zakat.nisab, year),
+				}),
+				...(zakat.notRefunded > 0 && {
+					overTax: { ...words.zakat.overTax },
+				}),
+				explanation: words.zakat.explanation,
+			},
+		}),
+		rulesYear: year,
+		options: {
+			skbbk: options.skbbk,
+			zakat: options.zakat,
+			wife: options.wifeDeduction,
+		},
+		notes,
+		sources: [...sources(year), ...(zakat ? [PPZ_SOURCE] : [])].map((s) => ({
+			id: s.id,
+			publisher: words.sourcePublisher(s.id),
+			title: words.sourceTitle(s.id, year),
+			checkedOn: s.checkedOn,
+			href: s.href,
+		})),
+		language,
+		// `/go/ms/` exists only while Malay is launched (MALAY_LAUNCHED in launch-switch.ts), and
+		// checkNoMalay reads the page build, not the Worker: turning Malay off must change this too.
+		link: `${ORIGIN}/go/${language === "ms" ? "ms/" : ""}salary#${link}`,
 	};
 }

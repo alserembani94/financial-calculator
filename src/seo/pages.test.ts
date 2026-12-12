@@ -678,7 +678,7 @@ describe("the origin", () => {
 			}
 		};
 		walk(SRC);
-		expect(found).toEqual(["seo/pages.ts"]);
+		expect(found).toEqual(["seo/origin.ts"]);
 	});
 });
 
