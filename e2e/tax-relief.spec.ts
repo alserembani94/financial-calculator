@@ -11,7 +11,8 @@
 // fixes add focus back after Save, and a row's amount never broken inside its number. #331 adds a
 // house loan: first home and its price band by keyboard, the estimate, the statement's figure kept on
 // reload, and their stress pair. #332 adds a prefilled link: its salary and commitments with the
-// band, an answer to its line kept in the tab only, dropped on Discard and kept on Replace.
+// band, an answer to its line kept in the tab only, dropped on Discard and kept on Replace. #335
+// adds the whole page in one go by keyboard: an entry, a line answered, TP1, the year and a link.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -1976,4 +1977,138 @@ for (const width of [320, 375] as const)
 			await pick(page, "2026", "radio");
 		}
 		expect(wide).toEqual([]);
+	});
+
+// --- The whole page in one go (#335) -------------------------------------------------------------
+
+/**
+ * Every part of the page together, each by the keyboard where it has one: an entry added, a
+ * Commitments line answered, TP1 Yes, a year changed and back (each year its own), kept on reload,
+ * then a prefilled link with its band, discarded, leaving what's saved as it was. The figures are
+ * worked by hand: RM6,000 a month, single, in 2026.
+ */
+for (const path of PATHS)
+	test(`${path}: add an entry, answer a Commitments line, TP1 Yes, change the year and back, then a link's band, all by keyboard (#335)`, async ({
+		page,
+	}) => {
+		const offsite = forbidOffsite(page);
+		const P = PAID[path];
+		const A = ANSWERS[path];
+		const L = LINES_WORDS[path];
+		const K = LINK_WORDS[path];
+		await fixClock(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await seedSalary(page);
+		await seedCommitments(page, [
+			{
+				id: 1,
+				kind: "insurance",
+				amount: 25_000,
+				name: "Life policy",
+				enteredIn: "2026-11",
+			},
+		]);
+		await page.goto(path);
+		const dialog = page.getByRole("dialog");
+		const refundIs = (sen: string) =>
+			expect(page.locator('[data-figure="refund"]')).toHaveAttribute(
+				"data-sen",
+				sen,
+			);
+		// Salary's own: PCB RM2,490.00, less RM350.00 of SOCSO and EIS at 11%: RM38.50 back.
+		await refundIs("3850");
+
+		// An entry: sports, RM500.00.
+		const add = page.getByRole("button", { name: P.add });
+		await add.focus();
+		await page.keyboard.press("Enter");
+		await dialog.getByRole("button", { name: P.sports, exact: true }).focus();
+		await page.keyboard.press("Enter");
+		await expect(
+			dialog.getByRole("textbox", { name: P.amount(2026) }),
+		).toBeFocused();
+		await page.keyboard.type("500");
+		await page.keyboard.press("Enter");
+		await expect(dialog).toHaveCount(0);
+		await expect(add).toBeFocused();
+		// RM850.00 more relief at 11%: RM93.50.
+		await refundIs("9350");
+
+		// The Commitments line: RM250.00 a month, RM3,000.00 for the year, as life insurance.
+		const countsAs = lineRow(page, 1).getByRole("button", {
+			name: new RegExp(L.countsAs),
+		});
+		await countsAs.focus();
+		await page.keyboard.press("Enter");
+		await page.getByRole("option", { name: L.life }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page.getByRole("listbox")).toHaveCount(0);
+		await expect(
+			page.locator('[data-list="checked"] [data-line="1"]'),
+		).toHaveCount(1);
+		// RM55,150.00 chargeable: RM1,500 + 11% of RM5,150.00 = RM2,066.50, so RM423.50 back.
+		await refundIs("42350");
+
+		// TP1 Yes, by keyboard: PCB counts every relief, RM2,066.50 ÷ 12 = RM172.21 a month, so
+		// only the 2 sen of rounding is left.
+		const tp1Yes = page
+			.getByRole("radiogroup", { name: A.tp1 })
+			.getByRole("radio", { name: A.yes, exact: true });
+		await tp1Yes.focus();
+		await page.keyboard.press("Space");
+		await expect(tp1Yes).toBeChecked();
+		await expect(page.getByText(A.tp1Yes)).toBeVisible();
+		await refundIs("2");
+
+		// The year by keyboard: 2025 has nothing of 2026's own, but the line's answer is the line's.
+		const years = page.getByRole("radiogroup", { name: WORDS[path].year });
+		await years.getByRole("radio", { name: "2026" }).focus();
+		await page.keyboard.press("ArrowLeft");
+		await expect(years.getByRole("radio", { name: "2025" })).toBeChecked();
+		await expect(
+			page.getByRole("heading", { name: P.heading(2025) }),
+		).toBeVisible();
+		expect(await paidRows(page, P.heading(2025))).toEqual([]);
+		await expect(tp1Yes).not.toBeChecked();
+		await expect(
+			page.locator('[data-list="checked"] [data-line="1"]'),
+		).toHaveCount(1);
+		await page.keyboard.press("ArrowRight");
+		await expect(years.getByRole("radio", { name: "2026" })).toBeChecked();
+		expect(await paidRows(page, P.heading(2026))).toEqual([
+			`${P.sports} RM 500.00`,
+		]);
+		await expect(tp1Yes).toBeChecked();
+		await refundIs("2");
+
+		// Kept on reload, on the default year.
+		await page.reload();
+		await expect(tp1Yes).toBeChecked();
+		await refundIs("2");
+		const saved = await stored(page);
+		expect(saved.lines).toEqual([
+			{ line: 1, kind: "insurance", countsAs: "lifeInsurance" },
+		]);
+		expect(saved.years["2026"]).toMatchObject({
+			tp1: "yes",
+			entries: [{ id: 1, relief: "sports", amount: 50_000, name: "" }],
+		});
+
+		// A link: its band, its own unanswered line, and nothing saved changes; Discard by keyboard.
+		await page.goto(`${path}#gross=6000&age=30&pay=insurance:250`);
+		const band = page.getByRole("region", { name: K.band });
+		await expect(band).toBeVisible();
+		await expect(
+			page.locator('[data-list="checked"] [data-line="1"]'),
+		).toHaveCount(0);
+		expect(await stored(page)).toEqual(saved);
+		await band.getByRole("button", { name: K.discard }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page.getByText(K.discarded)).toBeVisible();
+		await expect(band).toHaveCount(0);
+		await expect(
+			page.locator('[data-list="checked"] [data-line="1"]'),
+		).toHaveCount(1);
+		await refundIs("2");
+		expect(offsite).toEqual([]);
 	});
