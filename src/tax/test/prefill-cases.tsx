@@ -1,0 +1,317 @@
+// Tests only (#332): the whole Tax relief page opened from a prefilled link, in one language. The
+// link's unsaved salary and commitments show with the band (spec #305 stories 73 and 75); answers
+// to the link's lines stay in the tab until Save, which keeps them under the lines' saved ids, and
+// Discard drops them (story 74, #295.5); the page's own entries and answers for the year are saved
+// as ever; zakat from the link's lines counts. TaxReliefScreen.prefill.test.tsx runs it in English
+// and TaxReliefScreen.prefill.ms.test.tsx in Malay, each with every expected word typed from the
+// band's words (#180, copy §13) and docs/research/tax-relief-copy.md in its language.
+
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
+import type { Line } from "#/commitments";
+import {
+	clearCommitments,
+	commitmentsStorageKey,
+	loadCommitments,
+} from "#/commitments/storage";
+import { NO_VALUES } from "#/prefill/link";
+import { dropUnsaved, keepUnsaved, unsavedStorageKey } from "#/prefill/unsaved";
+import { getRouter } from "#/router";
+import { clear, salaryStorageKey } from "#/salary/storage";
+import { clearTax, taxStorageKey } from "../storage";
+
+/** The words a language's run expects, typed from the copy. */
+export interface PrefillWords {
+	path: string;
+	commitmentsPath: string;
+	bandTitle: string;
+	lineNew: string;
+	lineReplace: string;
+	lineCommitments: string;
+	replaceCommitments: string;
+	seeCommitments: string;
+	save: string;
+	replace: string;
+	discard: string;
+	saved: string;
+	discarded: string;
+	showingSaved: string;
+	heading: string;
+	countsAs: string;
+	lifeAnswer: string;
+	medicalAnswer: string;
+	toCheck: (n: number) => string;
+	tp1Yes: string;
+	zakatQuestion: string;
+	englishIn?: (text: string) => string[];
+}
+
+const norm = (value: string) => value.replace(/\s+/g, " ").trim();
+/** A node's text as it reads, each part apart from the next, without the word joiners. */
+const read = (node: Element | null) => {
+	if (!node) return "";
+	const copy = node.cloneNode(true) as Element;
+	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
+		hidden.remove();
+	for (const part of copy.querySelectorAll(
+		"span, p, li, div, h1, h2, h3, label, button, a, legend, th, td",
+	))
+		part.append(" ");
+	return norm(copy.textContent ?? "").replaceAll("⁠", "");
+};
+
+/** Saved Salary details: RM5,000 a month, single. */
+const savedSalary = () =>
+	localStorage.setItem(
+		salaryStorageKey,
+		JSON.stringify({
+			salary: 500_000,
+			age: 30,
+			status: "single",
+			children: 0,
+			skbbk: true,
+			zakat: false,
+			wifeDeduction: false,
+			savedOn: "2026-06-05",
+		}),
+	);
+/** Saved: a life policy (1), answered as life insurance, the last id given. */
+const SAVED_LINE: Line = {
+	id: 1,
+	kind: "insurance",
+	amount: 25_000,
+	name: "Life policy",
+	enteredIn: "2026-11",
+};
+const SAVED_ANSWER = { line: 1, kind: "insurance", countsAs: "lifeInsurance" };
+const savedLines = () =>
+	localStorage.setItem(
+		commitmentsStorageKey,
+		JSON.stringify({ lines: [SAVED_LINE] }),
+	);
+const savedTax = () =>
+	localStorage.setItem(
+		taxStorageKey,
+		JSON.stringify({ version: 1, years: {}, lines: [SAVED_ANSWER] }),
+	);
+const kept = () => JSON.parse(localStorage.getItem(taxStorageKey) ?? "null");
+
+/** RM6,000 a month, single, with an insurance (1) and a house loan (2): spec #305's golden case. */
+const LINK =
+	"gross=6000&age=30&status=single&pay=insurance:250&loan=house:1850";
+
+const sen = (name: string) =>
+	document.querySelector(`[data-figure="${name}"]`)?.getAttribute("data-sen");
+
+export function prefillCases(W: PrefillWords) {
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		clear();
+		clearTax();
+		clearCommitments();
+		dropUnsaved();
+		localStorage.clear();
+		sessionStorage.clear();
+	});
+
+	async function visit(path: string) {
+		const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
+		await act(() => router.load());
+		const view = render(<RouterProvider router={router} />);
+		await screen.findByRole("heading", { level: 1 });
+		await act(async () => {});
+		return { router, ...view };
+	}
+
+	const band = () =>
+		screen
+			.getByRole("heading", { level: 2, name: W.bandTitle })
+			.closest("section") as HTMLElement;
+	const group = () =>
+		screen
+			.getByRole("heading", { level: 2, name: W.heading })
+			.closest("section") as HTMLElement;
+	const row = (id: number) =>
+		document.querySelector(`[data-line="${id}"]`) as HTMLElement | null;
+	const rowsIn = (list: string) =>
+		[...document.querySelectorAll(`[data-list="${list}"] [data-line]`)].map(
+			(el) => Number(el.getAttribute("data-line")),
+		);
+	const countsAs = (id: number) =>
+		within(row(id) as HTMLElement).getByRole("button", {
+			name: new RegExp(W.countsAs),
+		});
+	const option = (name: string) => {
+		const found = screen.getAllByRole("option").find((o) => read(o) === name);
+		if (!found) throw new Error(`No option ${name}`);
+		return found;
+	};
+
+	describe(`${W.path}: from a prefilled link (#332)`, () => {
+		it("a link with salary and commitments keys shows their figures and the band, and writes nothing", async () => {
+			savedSalary();
+			savedLines();
+			savedTax();
+			const before = localStorage.getItem(taxStorageKey);
+			const { router, container } = await visit(`${W.path}#${LINK}`);
+			// The band, as on Commitments: Replace, since saved details and lines exist.
+			expect(read(band())).toBe(
+				norm(
+					`${W.bandTitle} ${W.lineReplace} ${W.replaceCommitments} ${W.replace} ${W.discard}`,
+				),
+			);
+			// The link's salary: RM6,000 single, spec #305's golden case (../calculate.test.ts): PCB
+			// RM2,490 for the year, RM2,451.50 after reliefs.
+			expect(sen("pcb-year")).toBe("249000");
+			expect(sen("tax-after")).toBe("245150");
+			// The link's lines, not the saved one, all to check: the saved answer about the saved line
+			// 1 isn't the link's line 1's, though both are insurance (#295.5).
+			expect(rowsIn("to-check")).toEqual([1, 2]);
+			expect(read(group())).not.toContain("Life policy");
+			// Nothing written: the saved answer isn't dropped because the link's lines show.
+			expect(localStorage.getItem(taxStorageKey)).toBe(before);
+			// The link is cleared from the address.
+			await waitFor(() => expect(router.state.location.hash).toBe(""));
+			const page = read(container);
+			if (W.englishIn) expect(W.englishIn(page)).toEqual([]);
+			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("an answer to a link's line stays in this tab; Discard drops it, and the saved line and answer show again", async () => {
+			savedSalary();
+			savedLines();
+			savedTax();
+			const before = localStorage.getItem(taxStorageKey);
+			await visit(`${W.path}#${LINK}`);
+			const user = userEvent.setup();
+			const refund = Number(sen("refund"));
+			await user.click(countsAs(1));
+			await user.click(option(W.medicalAnswer));
+			await waitFor(() => expect(rowsIn("checked")).toEqual([1]));
+			expect(read(countsAs(1))).toContain(W.medicalAnswer);
+			// It counts: RM3,000 of medical insurance at 11% (chargeable RM58,650) is RM330.
+			expect(Number(sen("refund"))).toBe(refund + 33_000);
+			expect(localStorage.getItem(taxStorageKey)).toBe(before);
+			expect(sessionStorage.getItem(unsavedStorageKey)).toContain(
+				"educationMedicalInsurance",
+			);
+			await user.click(within(band()).getByRole("button", { name: W.discard }));
+			expect(
+				await screen.findByText(W.discarded, { exact: false }),
+			).toBeTruthy();
+			expect(screen.getByText(W.showingSaved)).toBeTruthy();
+			expect(sessionStorage.getItem(unsavedStorageKey)).toBeNull();
+			expect(localStorage.getItem(taxStorageKey)).toBe(before);
+			// The saved line, with its own answer.
+			expect(rowsIn("checked")).toEqual([1]);
+			expect(read(row(1))).toContain("Life policy");
+			expect(read(countsAs(1))).toContain(W.lifeAnswer);
+			expect(sen("pcb-year")).not.toBe("249000");
+		});
+
+		it("Replace keeps an answer under its line's saved id, above every id given", async () => {
+			savedSalary();
+			savedLines();
+			savedTax();
+			const { container } = await visit(`${W.path}#${LINK}`);
+			const user = userEvent.setup();
+			await user.click(countsAs(1));
+			await user.click(option(W.medicalAnswer));
+			await waitFor(() => expect(rowsIn("checked")).toEqual([1]));
+			await user.click(within(band()).getByRole("button", { name: W.replace }));
+			expect(await screen.findByText(W.saved)).toBeTruthy();
+			// The link's lines are saved as 2 and 3: 1 was given.
+			expect(loadCommitments().lines.map(({ id, kind }) => [id, kind])).toEqual(
+				[
+					[2, "insurance"],
+					[3, "house"],
+				],
+			);
+			// The answer is kept under 2; the replaced line's answer is dropped, as on opening.
+			await waitFor(() =>
+				expect(kept().lines).toEqual([
+					{ line: 2, kind: "insurance", countsAs: "educationMedicalInsurance" },
+				]),
+			);
+			expect(rowsIn("checked")).toEqual([2]);
+			expect(rowsIn("to-check")).toEqual([3]);
+			expect(read(countsAs(2))).toContain(W.medicalAnswer);
+			expect(sen("tax-after")).not.toBeNull();
+			expect(sessionStorage.getItem(unsavedStorageKey)).toBeNull();
+			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("with nothing saved: Save, and the page's own TP1 answer was saved all along", async () => {
+			await visit(`${W.path}#${LINK}`);
+			expect(read(band())).toBe(
+				norm(`${W.bandTitle} ${W.lineNew} ${W.save} ${W.discard}`),
+			);
+			const user = userEvent.setup();
+			// TP1 is the page's own, not the link's: saved as on any visit.
+			await user.click(screen.getByRole("radio", { name: W.tp1Yes }));
+			await waitFor(() => expect(kept().years[2026].tp1).toBe("yes"));
+			await user.click(countsAs(2));
+			const first = screen.getAllByRole("option")[0];
+			await user.click(first);
+			await waitFor(() => expect(rowsIn("checked")).toEqual([2]));
+			expect(kept().lines).toBeUndefined();
+			const figures = [sen("pcb-year"), sen("tax-after"), sen("refund")];
+			await user.click(within(band()).getByRole("button", { name: W.save }));
+			expect(await screen.findByText(W.saved)).toBeTruthy();
+			expect(loadCommitments().lines.map(({ id }) => id)).toEqual([1, 2]);
+			expect(kept().lines).toEqual([
+				{ line: 2, kind: "house", countsAs: "firstHomeLoanInterest" },
+			]);
+			expect(kept().years[2026].tp1).toBe("yes");
+			// Saved, the same figures: the salary, the lines and the answer are all kept.
+			expect([sen("pcb-year"), sen("tax-after"), sen("refund")]).toEqual(
+				figures,
+			);
+		});
+
+		it("a link of commitments only: the saved salary's figures; with nothing asked here, the band points to Commitments", async () => {
+			savedSalary();
+			await visit(`${W.path}#loan=car:700`);
+			expect(read(band())).toBe(
+				norm(
+					`${W.bandTitle} ${W.lineCommitments} ${W.seeCommitments} ${W.save} ${W.discard}`,
+				),
+			);
+			expect(
+				within(band()).getByRole("link", { name: W.seeCommitments }),
+			).toHaveAttribute("href", W.commitmentsPath);
+			expect(sen("refund")).not.toBeNull();
+		});
+
+		it("zakat from the link's lines counts, once", async () => {
+			// A link's lines as edited on Commitments in this tab: a zakat payment of RM100 a month.
+			keepUnsaved({
+				values: { ...NO_VALUES, salary: 600_000, age: 30, status: "single" },
+				notes: { unusable: false, askedYear: null },
+				commitments: [
+					{
+						id: 1,
+						kind: "otherPayment",
+						purpose: "zakat",
+						amount: 10_000,
+						name: "",
+						enteredIn: "2026-01",
+					},
+				],
+			});
+			await visit(W.path);
+			expect(
+				screen.getByRole("heading", { level: 3, name: W.zakatQuestion }),
+			).toBeTruthy();
+			expect(sen("zakat")).toBe("120000");
+			expect(band()).toBeTruthy();
+		});
+	});
+}

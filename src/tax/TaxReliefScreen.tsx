@@ -1,12 +1,14 @@
 import { useEffect, useId, useState } from "react";
 import {
+	DEFAULT_OPTIONS,
 	type Details,
 	isComplete,
 	type Sen,
 	YEARS,
 	type Year,
 } from "#/breakdown";
-import { loadCommitments } from "#/commitments/storage";
+import type { Loaded as LoadedCommitments } from "#/commitments/storage";
+import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
 	Card,
 	Disclosure,
@@ -18,7 +20,15 @@ import {
 	Wordmark,
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
-import { type Shown, shownDetails } from "#/salary/shown";
+import { UnsavedBand } from "#/prefill/UnsavedBand";
+import {
+	type Arrival,
+	dropUnsaved,
+	editUnsavedTax,
+	saveUnsaved,
+} from "#/prefill/unsaved";
+import { useLinkArrival } from "#/prefill/useLinkArrival";
+import { type Shown, shownDetails, shownStatus } from "#/salary/shown";
 import { SALARY_WORDS } from "#/salary/words";
 import { NoSalaryCard } from "#/site/NoSalaryCard";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
@@ -61,14 +71,18 @@ import {
 	ENTRIES_MAX,
 	entriesIn,
 	keepMatching,
+	linePartsOf,
 	loadTax,
+	NO_LINE_PARTS,
 	nextEntryId,
 	type PaidEntry,
 	saveTax,
+	type TaxRecord,
 	TP1_ANSWERS,
 	type Tp1Answer,
 	withAnswer,
 	withEntries,
+	withLineParts,
 	withOverride,
 	withStatement,
 	withYear,
@@ -89,12 +103,31 @@ interface SalaryShown {
 }
 
 /**
- * The salary the page works from: the saved one, read the way every page reads it
- * (`shownDetails`), whole and valid; null without one. A prefilled link's unsaved details aren't
- * read yet: the link band and its Save and Discard come with the ticket that adds links here, and
- * this is the one place that changes.
+ * The salary the page works from, read the way every page reads it (`shownDetails`), whole and
+ * valid; null without one. A prefilled link's unsaved details first (#332), as Commitments reads
+ * them (`shownTakeHome`): a status left out is single, married without the spouse isn't a status
+ * yet (so no salary), and what the link left out is never filled from what's saved.
  */
-function salaryFrom({ saved }: Shown): SalaryShown | null {
+function salaryFrom({ saved, unsaved }: Shown): SalaryShown | null {
+	if (unsaved) {
+		const { salary, age, status, children, skbbk, zakat, wifeDeduction } =
+			unsaved.values;
+		const details = {
+			salary,
+			age,
+			status: shownStatus(status),
+			children: children ?? 0,
+		};
+		if (!isComplete(details)) return null;
+		return {
+			details,
+			options: {
+				skbbk: skbbk ?? DEFAULT_OPTIONS.skbbk,
+				zakat: zakat ?? DEFAULT_OPTIONS.zakat,
+				wifeDeduction: wifeDeduction ?? DEFAULT_OPTIONS.wifeDeduction,
+			},
+		};
+	}
 	if (saved.kind === "empty" || saved.saved === null) return null;
 	const { salary, age, status, children, skbbk, zakat, wifeDeduction } =
 		saved.saved;
@@ -118,31 +151,55 @@ function salaryFrom({ saved }: Shown): SalaryShown | null {
  * puts its cards under the hero (one or the other is in the page, never both). Without a saved
  * salary, the result card asks for it, no row from Salary shows (#295), and the entries and Limits
  * used still work.
+ *
+ * From a prefilled link (#332): the band under the header, as on Salary, Commitments and Your map,
+ * and the link's unsaved salary and commitments in place of the saved ones. Answers about the
+ * link's lines stay in this tab until Save, which keeps them under the ids the lines are saved
+ * with, or Discard, which drops them. The entries and the year's TP1 and zakat answers are the
+ * page's own, not the link's: saved as on any visit.
  */
 export function TaxReliefScreen() {
+	// A prefilled link read in this tab starts the page over, with what it brought (#332).
+	const { arrival, count } = useLinkArrival();
+	return <TaxReliefPage key={count} arrival={arrival} />;
+}
+
+/**
+ * The page's own record as it opens, and as it's read again after Save or Discard: each year's
+ * entries, kept apart (#327), and the answers about Commitments lines, with only those that still
+ * name a saved line (#330). Matched against the saved list, never a link's lines showing in its
+ * place (#332). Only when Commitments was read whole from what's kept: blocked, its list is this
+ * tab's copy, and unreadable, a line can be missing that isn't gone, so nothing is dropped
+ * (CR330-2). The rows still show only the answers that name a line (`askedLines`).
+ */
+function openRecord(saved: LoadedCommitments) {
+	const read = loadTax();
+	if (saved.blocked || saved.unreadable) return { ...read, dropped: false };
+	const record = keepMatching(read.record, saved.lines);
+	return { ...read, record, dropped: record !== read.record };
+}
+
+function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	const { PAGE, ZAKAT } = useWords(TAX_WORDS);
 	const href = usePageHref();
-	const [salary] = useState(() => salaryFrom(shownDetails()));
-	// The saved commitments: their zakat lines (#329), and the lines asked about (#330). A prefilled
-	// link's unsaved lines come with the ticket that adds links here (#332).
-	const [commitments] = useState(loadCommitments);
-	const { lines } = commitments;
+	/** The Details shown, a link's unsaved ones or the saved salary's (#332). */
+	const [shown, setShown] = useState(shownDetails);
+	const salary = salaryFrom(shown);
+	// The commitments shown: their zakat lines (#329), and the lines asked about (#330). A prefilled
+	// link's unsaved lines while they show, else the saved list (#332).
+	const {
+		link,
+		saved: commitments,
+		lines,
+		fromLink,
+		replacingCommitments,
+		reload,
+	} = useShownCommitments();
 	// Read once as the page arrives: the year isn't saved, so every visit opens on the default (#290).
 	const [today] = useState(() => new Date());
 	const [opening] = useState(() => openingYear(today));
 	const [year, setYear] = useState<Year>(opening.year);
-	// The page's own record: each year's entries, kept apart (#327), and the answers about
-	// Commitments lines, with only those that still name a saved line (#330). Only when Commitments
-	// was read whole from what's kept: blocked, its list is this tab's copy, and unreadable, a line
-	// can be missing that isn't gone, so nothing is dropped (CR330-2). The rows still show only the
-	// answers that name a line (`askedLines`).
-	const [loaded] = useState(() => {
-		const read = loadTax();
-		if (commitments.blocked || commitments.unreadable)
-			return { ...read, dropped: false };
-		const record = keepMatching(read.record, lines);
-		return { ...read, record, dropped: record !== read.record };
-	});
+	const [loaded, setLoaded] = useState(() => openRecord(commitments));
 	const [record, setRecord] = useState(loaded.record);
 	const [blocked, setBlocked] = useState(loaded.blocked);
 	// An answer whose line has gone, or whose id is now another kind's, is dropped from what's kept
@@ -150,6 +207,10 @@ export function TaxReliefScreen() {
 	useEffect(() => {
 		if (loaded.dropped) setBlocked(!saveTax(loaded.record));
 	}, [loaded]);
+	// The answers about a link's lines (#332): this tab's only, with the link, until Save or Discard.
+	const [linkParts, setLinkParts] = useState(() => link?.tax ?? NO_LINE_PARTS);
+	/** The record the lines are read from: with a link's lines, their own answers, not the saved. */
+	const lineRecord = fromLink ? withLineParts(record, linkParts) : record;
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
 	// Limits used: under the result from `lg`, after the list on phones.
 	const wide = useMediaQuery(LG_QUERY);
@@ -161,7 +222,7 @@ export function TaxReliefScreen() {
 	const answers = answersIn(record, year);
 	// The lines asked about, and the answered ones' figures for the year, counted beside the entries.
 	const earlier = year < today.getFullYear();
-	const asked = askedLines(record, year, lines, earlier);
+	const asked = askedLines(lineRecord, year, lines, earlier);
 	const sources = commitmentSources(asked);
 	const counting = [...entries, ...sources];
 	const from = salary ? fromSalary(salary.details, salary.options, year) : null;
@@ -184,6 +245,28 @@ export function TaxReliefScreen() {
 		setRecord(changed);
 		setBlocked(!saveTax(changed));
 	};
+	/**
+	 * A change to what's said about a line: kept with the link while its lines show, never on the
+	 * device (#332); else saved.
+	 */
+	const storeLines = (changed: TaxRecord) => {
+		if (!fromLink) return store(changed);
+		const parts = linePartsOf(changed);
+		setLinkParts(parts);
+		editUnsavedTax(parts);
+	};
+	/** After Save or Discard: what's saved now shows, as on a return visit. */
+	const showSaved = () => {
+		const now = reload();
+		const next = openRecord(now);
+		setShown(shownDetails());
+		setLinkParts(NO_LINE_PARTS);
+		setLoaded(next);
+		setRecord(next.record);
+		setBlocked(next.blocked);
+	};
+	const hasSavedDetails =
+		shown.saved.kind !== "empty" && shown.saved.saved !== null;
 	/** An answer for the year (#329), saved with the rest as it was. */
 	const answer = (change: Pick<YearRecord, "tp1" | "zakat">) =>
 		store(withYear(record, year, change));
@@ -220,9 +303,31 @@ export function TaxReliefScreen() {
 	);
 	return (
 		<div className="flex min-h-full flex-col">
+			{/* Read again after Discard, so its Add / Edit details follows the page (PM183-2). */}
 			<SiteHeader
+				key={shown.unsaved ? "unsaved" : "saved"}
 				current="tax-relief"
 				wordmark={<Wordmark href={href("/")} />}
+			/>
+			<UnsavedBand
+				unsaved={link}
+				arrival={arrival}
+				replacing={hasSavedDetails}
+				replacingCommitments={replacingCommitments}
+				// Nothing here shows the link's lines (none of them asked about, no zakat): the band
+				// points to Commitments, where they show (PM229-1).
+				linesElsewhere={asked.length === 0 && zakat === null}
+				blocked={shown.saved.kind === "blocked"}
+				showingSaved={hasSavedDetails || commitments.lines.length > 0}
+				cleared={false}
+				onSave={() => {
+					saveUnsaved();
+					showSaved();
+				}}
+				onDiscard={() => {
+					dropUnsaved();
+					showSaved();
+				}}
 			/>
 			{/* From `lg`, the top and the result share the first rows and the left column runs under
 			    the top, as on Commitments, so the left column stays right under the top however tall
@@ -268,9 +373,9 @@ export function TaxReliefScreen() {
 						asked={asked}
 						zakatQuestion={figures?.zakat ? ZAKAT.question : null}
 						onAnswer={(line, choice, price) =>
-							store(
+							storeLines(
 								withAnswer(
-									record,
+									lineRecord,
 									line,
 									choice.relief ?? "none",
 									choice.donation,
@@ -279,10 +384,10 @@ export function TaxReliefScreen() {
 							)
 						}
 						onOverride={(line, amount) =>
-							store(withOverride(record, year, line, amount))
+							storeLines(withOverride(lineRecord, year, line, amount))
 						}
 						onStatement={(line, amount) =>
-							store(withStatement(record, year, line, amount))
+							storeLines(withStatement(lineRecord, year, line, amount))
 						}
 					/>
 					<PaidInYear

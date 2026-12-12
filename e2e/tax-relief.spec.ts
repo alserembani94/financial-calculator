@@ -10,7 +10,8 @@
 // changing a year's figure, kept on reload, Limits used's sources, and their stress pair; its review
 // fixes add focus back after Save, and a row's amount never broken inside its number. #331 adds a
 // house loan: first home and its price band by keyboard, the estimate, the statement's figure kept on
-// reload, and their stress pair.
+// reload, and their stress pair. #332 adds a prefilled link: its salary and commitments with the
+// band, an answer to its line kept in the tab only, dropped on Discard and kept on Replace.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -1504,4 +1505,129 @@ for (const width of [320, 375] as const)
 			await page.keyboard.press("Escape");
 		}
 		expect(wide).toEqual([]);
+	});
+
+// --- #332: prefilled links -----------------------------------------------------------------------
+
+const LINK_WORDS = {
+	"/tax-relief": {
+		band: "These details came from a link",
+		countsAs: "Counts as",
+		medical: "Medical or education insurance",
+		life: "Life insurance or family takaful",
+		discard: "Discard",
+		replace: "Replace my details",
+		discarded: "Link details discarded.",
+		saved: "Saved as your details on this device",
+	},
+	"/ms/tax-relief": {
+		band: "Butiran ini daripada pautan",
+		countsAs: "Dikira sebagai",
+		medical: "Insurans perubatan atau pendidikan",
+		life: "Insurans hayat atau takaful keluarga",
+		discard: "Buang",
+		replace: "Gantikan butiran saya",
+		discarded: "Butiran daripada pautan dibuang.",
+		saved: "Disimpan sebagai butiran anda pada peranti ini",
+	},
+} satisfies Record<Path, unknown>;
+
+/** RM5,000 a month, with an insurance (1) and a house loan (2): not what's saved. */
+const LINK_332 = "gross=5000&age=30&pay=insurance:250&loan=house:1850";
+/** Saved: a life policy (1), answered as life insurance. */
+const SAVED_ANSWER_332 = {
+	line: 1,
+	kind: "insurance",
+	countsAs: "lifeInsurance",
+};
+
+async function seedTax(page: Page, record: Record<string, unknown>) {
+	await page.addInitScript(
+		([key, value]) => {
+			if (!sessionStorage.getItem("tax-seeded")) {
+				localStorage.setItem(key, value);
+				sessionStorage.setItem("tax-seeded", "1");
+			}
+		},
+		[TAX_KEY, JSON.stringify({ version: 1, years: {}, ...record })],
+	);
+}
+
+for (const path of PATHS)
+	test(`${path}: a link's salary and commitments show with the band; an answer to its line stays in the tab, gone on Discard, kept under the saved id on Replace (#332)`, async ({
+		page,
+	}) => {
+		const W = LINK_WORDS[path];
+		const offsite = forbidOffsite(page);
+		await fixClock(page);
+		await seedSalary(page);
+		await seedCommitments(page, [
+			{
+				id: 1,
+				kind: "insurance",
+				amount: 25_000,
+				name: "Life policy",
+				enteredIn: "2026-11",
+			},
+		]);
+		await seedTax(page, { lines: [SAVED_ANSWER_332] });
+		const band = page.getByRole("region", { name: W.band });
+		const countsAs = (id: number) =>
+			lineRow(page, id).getByRole("button", { name: new RegExp(W.countsAs) });
+		const checked = (id: number) =>
+			page.locator(`[data-list="checked"] [data-line="${id}"]`);
+		/** Answers the link's insurance (1) as medical insurance. */
+		const answerLinkLine = async () => {
+			await expect(band).toBeVisible();
+			await expect(checked(1)).toHaveCount(0);
+			await countsAs(1).click();
+			await page.getByRole("option", { name: W.medical }).click();
+			await expect(checked(1)).toHaveCount(1);
+			await expect(countsAs(1)).toContainText(W.medical);
+		};
+
+		await page.goto(`${path}#${LINK_332}`);
+		await expect(page).toHaveURL(new RegExp(`${path}$`));
+		// The link's salary, not the saved RM6,000: the saved one's PCB is RM2,490 for the year.
+		await expect(page.locator('[data-figure="pcb-year"]')).not.toHaveAttribute(
+			"data-sen",
+			"249000",
+		);
+		await answerLinkLine();
+		// Only in the tab: the device keeps the saved answer alone.
+		expect((await stored(page)).lines).toEqual([SAVED_ANSWER_332]);
+		await band.getByRole("button", { name: W.discard }).click();
+		await expect(page.getByText(W.discarded)).toBeVisible();
+		// The saved line with its own answer, and the saved salary.
+		await expect(checked(1)).toContainText("Life policy");
+		await expect(countsAs(1)).toContainText(W.life);
+		await expect(page.locator('[data-figure="pcb-year"]')).toHaveAttribute(
+			"data-sen",
+			"249000",
+		);
+		expect((await stored(page)).lines).toEqual([SAVED_ANSWER_332]);
+
+		// The same link again: the answer was dropped with it.
+		await page.goto(`${path}#${LINK_332}`);
+		await answerLinkLine();
+		await band.getByRole("button", { name: W.replace }).click();
+		await expect(page.getByText(W.saved)).toBeVisible();
+		// Saved as lines 2 and 3 (1 was given), the answer under 2; the replaced line's is dropped.
+		await expect
+			.poll(async () => (await stored(page)).lines)
+			.toEqual([
+				{ line: 2, kind: "insurance", countsAs: "educationMedicalInsurance" },
+			]);
+		const pcb = await page
+			.locator('[data-figure="pcb-year"]')
+			.getAttribute("data-sen");
+		await page.reload();
+		await expect(band).toHaveCount(0);
+		await expect(checked(2)).toHaveCount(1);
+		await expect(countsAs(2)).toContainText(W.medical);
+		await expect(page.locator('[data-figure="pcb-year"]')).toHaveAttribute(
+			"data-sen",
+			pcb ?? "",
+		);
+		expect(offsite).toEqual([]);
 	});

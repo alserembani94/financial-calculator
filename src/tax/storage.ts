@@ -648,3 +648,109 @@ export function keepMatching(
 		...(gone.length > 0 && { changed: [...(record.changed ?? []), ...gone] }),
 	};
 }
+
+// --- A prefilled link's lines (#332) -----------------------------------------------------------
+
+/**
+ * What the record says about Commitments lines: the "Counts as" answers, and each year's figures
+ * and statement interest. A prefilled link's unsaved lines have their own, held in the tab with the
+ * link's details (`#/prefill/unsaved`) and never in `petawang-tax` until Save (spec #305 story 74,
+ * decided on #295.5): numbered from 1 in the tab, a link's line would otherwise take a saved
+ * line's answer whose id it shares.
+ */
+export interface LineParts {
+	lines?: LineAnswer[];
+	years: Partial<
+		Record<Year, Pick<YearRecord, "overrides" | "statementInterest">>
+	>;
+}
+
+export const NO_LINE_PARTS: LineParts = { years: {} };
+
+/** The record's parts about Commitments lines, without its entries and answers for the year. */
+export function linePartsOf(record: TaxRecord): LineParts {
+	const years: LineParts["years"] = {};
+	for (const year of YEARS) {
+		const part = record.years[year];
+		if (!part?.overrides?.length && !part?.statementInterest?.length) continue;
+		years[year] = {
+			...(part.overrides?.length ? { overrides: part.overrides } : {}),
+			...(part.statementInterest?.length
+				? { statementInterest: part.statementInterest }
+				: {}),
+		};
+	}
+	return { ...(record.lines?.length ? { lines: record.lines } : {}), years };
+}
+
+/** Line parts as kept in the tab, each checked as the saved record's are. */
+export const linePartsFrom = (raw: unknown): LineParts =>
+	linePartsOf(recordFrom(raw));
+
+/**
+ * The record with these parts about Commitments lines in place of its own: its entries, TP1 and
+ * zakat answers as they were. What the page reads while a link's lines show.
+ */
+export function withLineParts(record: TaxRecord, parts: LineParts): TaxRecord {
+	const years: TaxRecord["years"] = {};
+	for (const year of YEARS) {
+		const { overrides, statementInterest, ...own } = record.years[year] ?? {
+			entries: [],
+		};
+		const theirs = parts.years[year];
+		if (!record.years[year] && !theirs) continue;
+		years[year] = {
+			...own,
+			entries: own.entries ?? [],
+			...(theirs?.overrides && { overrides: theirs.overrides }),
+			...(theirs?.statementInterest && {
+				statementInterest: theirs.statementInterest,
+			}),
+		};
+	}
+	const { lines, changed, ...rest } = record;
+	return { ...rest, years, ...(parts.lines && { lines: parts.lines }) };
+}
+
+/**
+ * Writes a link's line parts to the saved record as its lines are saved (#332): each part about a
+ * link line (`from`, as numbered in the tab) is kept under the id that line is saved with (`to`,
+ * the same kind and purpose). Parts about lines the person removed since are left out. Returns
+ * false when the browser refused, as `saveTax`.
+ */
+export function saveLineParts(
+	parts: LineParts,
+	saved: readonly (readonly [from: Line, to: Line])[],
+): boolean {
+	let record = loadTax().record;
+	let any = false;
+	for (const [from, to] of saved) {
+		const answer = parts.lines?.find((a) => keyMatches(a, from));
+		if (answer) {
+			record = withAnswer(
+				record,
+				to,
+				answer.countsAs,
+				answer.donation,
+				answer.price,
+			);
+			any = true;
+		}
+		for (const year of YEARS) {
+			const part = parts.years[year];
+			const override = part?.overrides?.find((o) => keyMatches(o, from));
+			if (override) {
+				record = withOverride(record, year, to, override.amount);
+				any = true;
+			}
+			const statement = part?.statementInterest?.find((s) =>
+				keyMatches(s, from),
+			);
+			if (statement) {
+				record = withStatement(record, year, to, statement.amount);
+				any = true;
+			}
+		}
+	}
+	return any ? saveTax(record) : true;
+}

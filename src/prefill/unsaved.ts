@@ -26,6 +26,7 @@ import {
 	savingsBandAt,
 	today,
 } from "#/salary/storage";
+import { type LineParts, linePartsFrom, saveLineParts } from "#/tax/storage";
 import {
 	type LinkLine,
 	type LinkNotes,
@@ -49,6 +50,12 @@ export interface Unsaved {
 	 * carried none, and the saved list shows and stays as it is (#193).
 	 */
 	commitments?: Line[] | null;
+	/**
+	 * Tax relief's answers about the link's lines (#332): "Counts as", and each year's figure and
+	 * statement interest, keyed to the lines as numbered in the tab. Held only with the lines, kept
+	 * on Save under the ids the lines are saved with, dropped on Discard (spec #305 story 74).
+	 */
+	tax?: LineParts;
 }
 
 /** Whether these unsaved details carry Details and Options, not only commitments (#229). */
@@ -99,7 +106,7 @@ export function readUnsaved(): Unsaved | null {
 		return null;
 	}
 	if (stored === null || typeof stored !== "object") return null;
-	const { link, unusable, askedYear, divorced, details, commitments } =
+	const { link, unusable, askedYear, divorced, details, commitments, tax } =
 		stored as Record<string, unknown>;
 	if (typeof link !== "string") return null;
 	// Edits can empty every value (a cleared salary and age): still this tab's unsaved details.
@@ -114,6 +121,7 @@ export function readUnsaved(): Unsaved | null {
 	return {
 		...(details === false && { details: false }),
 		...(carried !== null && { commitments: carried }),
+		...(carried !== null && tax !== undefined && { tax: linePartsFrom(tax) }),
 		// Before #208 no link could say divorced or widowed, so it was kept beside the link's text.
 		// Read for one release, so a tab open across that deploy keeps it; delete after.
 		values:
@@ -140,6 +148,7 @@ export function keepUnsaved(unsaved: Unsaved) {
 		...unsaved.notes,
 		...(unsaved.details === false && { details: false }),
 		...(unsaved.commitments && { commitments: unsaved.commitments }),
+		...(unsaved.commitments && unsaved.tax && { tax: unsaved.tax }),
 	});
 	try {
 		sessionStorage.setItem(unsavedStorageKey, text);
@@ -164,6 +173,15 @@ export function editUnsavedCommitments(lines: readonly Line[]) {
 	const unsaved = readUnsaved();
 	if (unsaved?.commitments)
 		keepUnsaved({ ...unsaved, commitments: [...lines] });
+}
+
+/**
+ * Changes Tax relief's answers about the link's lines (#332): they stay in the tab, with the lines,
+ * until Save or Discard. Nothing if the tab has no commitments from a link.
+ */
+export function editUnsavedTax(parts: LineParts) {
+	const unsaved = readUnsaved();
+	if (unsaved?.commitments) keepUnsaved({ ...unsaved, tax: parts });
 }
 
 /** Drops this tab's unsaved details. */
@@ -300,7 +318,7 @@ export function recordFrom({ values }: Unsaved): Saved {
  * Each part the link carried replaces its own record (#193): the details the Salary record, and
  * commitments the whole saved list, which Save adds when none are saved and Replace swaps. The
  * guarantor's answer isn't a commitment, and stays. A part the link didn't carry leaves its record
- * alone.
+ * alone. Tax relief's answers about the link's lines go with them (#332).
  */
 export function saveUnsaved() {
 	const unsaved = readUnsaved();
@@ -311,10 +329,17 @@ export function saveUnsaved() {
 		// device, so an answer kept about a replaced line (Tax relief's "Counts as") never passes
 		// to one of them (QA330-1).
 		const last = lastIdKept();
-		saveCommitments(
-			unsaved.commitments.map((line, i) => ({ ...line, id: last + i + 1 })),
-			loadCommitments().guarantor,
-		);
+		const lines = unsaved.commitments.map((line, i) => ({
+			...line,
+			id: last + i + 1,
+		}));
+		saveCommitments(lines, loadCommitments().guarantor);
+		// Tax relief's answers about them, under the ids they're saved with (#332).
+		if (unsaved.tax)
+			saveLineParts(
+				unsaved.tax,
+				unsaved.commitments.map((line, i) => [line, lines[i]] as const),
+			);
 	}
 	dropUnsaved();
 }
