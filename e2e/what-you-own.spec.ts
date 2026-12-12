@@ -13,6 +13,7 @@ import {
 	clippedIn,
 	forbidOffsite,
 	runsPast,
+	SALARY_KEY,
 	setTextSize,
 	sideways,
 	THEME_KEY,
@@ -44,7 +45,7 @@ const WORDS = {
 		edit: (name: string) => `Edit ${name}`,
 		remove: (name: string) => `Remove ${name}`,
 		yes: "Remove",
-		errorEmpty: "Please enter the value, or remove this item.",
+		errorEmpty: "Please enter the value.",
 		asAt: "As at December 2026",
 	},
 	ms: {
@@ -70,12 +71,19 @@ const WORDS = {
 		edit: (name: string) => `Ubah ${name}`,
 		remove: (name: string) => `Buang ${name}`,
 		yes: "Buang",
-		errorEmpty: "Sila masukkan nilai, atau buang item ini.",
+		errorEmpty: "Sila masukkan nilai.",
 		asAt: "Pada Disember 2026",
 	},
 } as const;
 type Lang = keyof typeof WORDS;
 const LANGS = Object.keys(WORDS) as Lang[];
+
+/**
+ * A picker tile, by its kind's name: its name for screen readers is the kind's name, then its
+ * line (QA307-4).
+ */
+const tileName = (kind: string) =>
+	new RegExp(`^${kind.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} `);
 
 /** The browser's clock, fixed: "as at" starts on this month. */
 const fixClock = (page: Page) =>
@@ -112,7 +120,11 @@ const AXE = readFileSync(
 	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
 	"utf8",
 );
-/** axe's WCAG A and AA violations on the page as it stands, as "rule (count)". */
+/**
+ * axe's WCAG A and AA violations on the page as it stands, and its best practices, as "rule
+ * (count)". The label-and-content rule is axe's experimental one, so it's turned on by name: a
+ * control's name holds the text it shows (QA307-4).
+ */
 const axeViolations = (page: Page) =>
 	page.evaluate(async () => {
 		const result = await (
@@ -126,8 +138,9 @@ const axeViolations = (page: Page) =>
 		).axe.run({
 			runOnly: {
 				type: "tag",
-				values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+				values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"],
 			},
+			rules: { "label-content-name-mismatch": { enabled: true } },
 		});
 		return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
 	});
@@ -137,6 +150,45 @@ const atRest = async (page: Page) => {
 		document.getAnimations().every((a) => a.playState !== "running"),
 	);
 };
+
+/**
+ * Where the text of each element matching `selector` wraps onto a new line: "before|after", four
+ * characters each side. An amount should wrap only after a thousands comma, never between two of
+ * its digits (QA307-5).
+ */
+const wrapsIn = (page: Page, selector: string) =>
+	page.locator(selector).evaluateAll((elements) =>
+		elements.flatMap((element) => {
+			const chars: { ch: string; top: number }[] = [];
+			const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+			for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+				const text = node.textContent ?? "";
+				for (let i = 0; i < text.length; i++) {
+					const range = document.createRange();
+					range.setStart(node, i);
+					range.setEnd(node, i + 1);
+					const rect = range.getClientRects()[0];
+					if (rect && rect.width > 0)
+						chars.push({ ch: text[i], top: rect.top });
+				}
+			}
+			const wraps: string[] = [];
+			for (let i = 1; i < chars.length; i++)
+				if (chars[i].top > chars[i - 1].top + 2)
+					wraps.push(
+						`${chars
+							.slice(Math.max(0, i - 4), i)
+							.map(({ ch }) => ch)
+							.join("")}|${chars
+							.slice(i, i + 4)
+							.map(({ ch }) => ch)
+							.join("")}`,
+					);
+			return wraps;
+		}),
+	);
+/** A wrap between two of an amount's digits, or a digit and its decimal point. */
+const midAmount = (wrap: string) => /[\d.]\|[\d.]/.test(wrap);
 
 /** Adds an item through the picker: its tile, a name if given, and its value. */
 async function add(
@@ -149,7 +201,7 @@ async function add(
 	await page.getByRole("button", { name: W.add }).click();
 	const sheet = page.getByRole("dialog");
 	await expect(sheet).toHaveAccessibleName(W.picker);
-	await sheet.getByRole("button", { name: tile, exact: true }).click();
+	await sheet.getByRole("button", { name: tileName(tile) }).click();
 	await expect(sheet).toHaveAccessibleName(tile);
 	await expect(sheet.getByRole("textbox", { name: W.name })).toBeFocused();
 	if (name) await page.keyboard.type(name);
@@ -208,7 +260,9 @@ for (const lang of LANGS)
 			// A unit kind can't be picked yet (#310).
 			await page.getByRole("button", { name: W.add }).click();
 			await expect(
-				page.getByRole("dialog").getByRole("button", { name: W.gold }),
+				page
+					.getByRole("dialog")
+					.getByRole("button", { name: tileName(W.gold) }),
 			).toBeDisabled();
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -328,7 +382,7 @@ for (const lang of LANGS)
 			expect(await axeViolations(page), `${theme} picker`).toEqual([]);
 			await page
 				.getByRole("dialog")
-				.getByRole("button", { name: W.bank, exact: true })
+				.getByRole("button", { name: tileName(W.bank) })
 				.click();
 			await page
 				.getByRole("dialog")
@@ -370,6 +424,7 @@ for (const width of [320, 375] as const)
 		await setTextSize(page, 200);
 		await seedItems(page, LONG);
 		const wide: string[] = [];
+		const amountWraps: string[] = [];
 		for (const lang of LANGS) {
 			const W = WORDS[lang];
 			await page.goto(W.path);
@@ -390,13 +445,19 @@ for (const width of [320, 375] as const)
 			// The total of both: RM 199,999,999.99.
 			expect(await total(page)).toBe("19999999999");
 			await check("list");
+			const rowWraps = await wrapsIn(page, '[data-figure="value"]');
+			amountWraps.push(...rowWraps);
+			for (const wrap of rowWraps.filter(midAmount))
+				wide.push(
+					`${W.path} list: an amount wraps inside a digit group, ${wrap}`,
+				);
 			await page.getByRole("button", { name: W.add }).click();
 			await page.getByRole("dialog").waitFor();
 			await atRest(page);
 			await check("picker");
 			await page
 				.getByRole("dialog")
-				.getByRole("button", { name: W.property, exact: true })
+				.getByRole("button", { name: tileName(W.property) })
 				.click();
 			await atRest(page);
 			await page
@@ -409,6 +470,12 @@ for (const width of [320, 375] as const)
 				.click();
 			await atRest(page);
 			await check("form, too large");
+			const errorWraps = await wrapsIn(page, '[role="dialog"] .text-negative');
+			amountWraps.push(...errorWraps);
+			for (const wrap of errorWraps.filter(midAmount))
+				wide.push(
+					`${W.path} form: the amount wraps inside a digit group, ${wrap}`,
+				);
 			// The month's list open.
 			await page
 				.getByRole("dialog")
@@ -432,4 +499,68 @@ for (const width of [320, 375] as const)
 			await expect(page.getByRole("dialog")).toHaveCount(0);
 		}
 		expect(wide).toEqual([]);
+		// The check reached amounts that wrap: some wrap at this width, after a comma.
+		expect(
+			amountWraps.filter((wrap) => wrap.includes(",|")).length,
+		).toBeGreaterThan(0);
 	});
+
+test("two tabs: what each adds is kept, and what Clear saved details cleared in one stays gone in the other (CR307-2, QA307-2)", async ({
+	context,
+}) => {
+	const W = WORDS.en;
+	const [a, b] = [await context.newPage(), await context.newPage()];
+	for (const page of [a, b]) {
+		await fixClock(page);
+		await page.goto(W.path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+	}
+	// Tab B adds while tab A is open: A shows it, and what A adds keeps it.
+	await add(b, W, W.bank, "100", { name: "From B" });
+	await expect(
+		a.getByRole("region", { name: W.list, exact: true }),
+	).toContainText("From B");
+	await add(a, W, W.bank, "200", { name: "From A" });
+	expect(
+		(await stored(b)).items.map(
+			({ id, name }: { id: number; name: string }) => [id, name],
+		),
+	).toEqual([
+		[1, "From B"],
+		[2, "From A"],
+	]);
+	await expect(
+		b.getByRole("region", { name: W.list, exact: true }),
+	).toContainText("From A");
+	// Tab B clears everything from Salary: tab A's list empties, and its next save adds only itself.
+	await b.evaluate(
+		([key, value]) => localStorage.setItem(key, value),
+		[
+			SALARY_KEY,
+			JSON.stringify({
+				salary: 500_000,
+				age: 30,
+				status: "single",
+				children: 0,
+				skbbk: true,
+				zakat: false,
+				wifeDeduction: false,
+				savedOn: "2026-12-01",
+			}),
+		],
+	);
+	await b.goto(W.from);
+	await b.getByRole("button", { name: "Clear saved details" }).click();
+	await b
+		.getByRole("group", {
+			name: /^This clears everything Petawang keeps about you/,
+		})
+		.getByRole("button", { name: "Clear saved details" })
+		.click();
+	expect(await stored(b)).toBeNull();
+	await expect(a.getByText(/^Nothing added yet/)).toBeVisible();
+	await add(a, W, W.property, "300", { name: "After", label: W.valueThing });
+	expect(
+		(await stored(a)).items.map(({ name }: { name: string }) => name),
+	).toEqual(["After"]);
+});

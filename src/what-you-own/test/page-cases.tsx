@@ -283,7 +283,9 @@ export function pageCases(W: PageWords) {
 				for (const [i, [name, line]] of kinds.entries()) {
 					// Its name holds everything it shows, name then line (QA307-4), and nothing more.
 					expect(tiles[i]).toHaveAccessibleName(`${name} ${line}`);
-					expect(norm(tiles[i].textContent ?? "")).toBe(norm(`${name}${line}`));
+					expect(norm(tiles[i].textContent ?? "")).toBe(
+						norm(`${name} ${line}`),
+					);
 					expect(tiles[i]).toHaveAccessibleDescription("");
 					if (W.later.includes(name)) expect(tiles[i]).toBeDisabled();
 					else expect(tiles[i]).toBeEnabled();

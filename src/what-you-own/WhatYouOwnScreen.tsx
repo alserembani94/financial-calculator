@@ -468,6 +468,7 @@ function KindTile({
 			<span id={nameId} className="text-body font-semibold">
 				{KINDS[kind].name}
 			</span>
+			{/* A space between, which the column doesn't show: the text reads as two parts. */}{" "}
 			<span id={lineId} className="text-small text-content-secondary">
 				{KINDS[kind].line}
 			</span>
