@@ -327,7 +327,8 @@ export function person(kase: string): Person {
 		otherMonthly: rm(700),
 	};
 	if (kase === "nosalary") return { ...base, salary: null, takeHome: null };
-	if (kase === "empty") return { ...base, items: [] };
+	if (kase === "empty")
+		return { ...base, items: [{ id: 1, kind: "epf", name: "", asAt: "2026-12", epf: { p: 0, s: 0, f: 0 } }] };
 	if (kase === "negative")
 		return {
 			...base,

@@ -79,7 +79,7 @@ function Top() {
 	);
 }
 
-function Hero({ w }: { w: Totals }) {
+function Hero({ w, p }: { w: Totals; p?: Person }) {
 	const t = useT();
 	return (
 		<ResultFigure
@@ -100,6 +100,12 @@ function Hero({ w }: { w: Totals }) {
 						<span>{t(l("Without EPF", "Tanpa KWSP"))}</span>
 						<span className="tabular-nums">{money(w.withoutEpf)}</span>
 					</p>
+					{p?.takeHome ? (
+						<p className="flex justify-between gap-2 border-t border-line-neutral pt-1">
+							<span>{t(l("Left this month after commitments and saving", "Baki bulan ini selepas komitmen dan simpanan"))}</span>
+							<span className="tabular-nums">{money(p.takeHome - w.commitments - w.saving)}</span>
+						</p>
+					) : null}
 					{w.net < 0 ? (
 						<p>
 							{t(
@@ -158,7 +164,14 @@ function ItemRow({ item, p, edit, compact }: { item: Item; p: Person; edit: V["e
 					<span className="text-body font-medium">{item.name || t(k.name)}</span>
 					{item.name ? <span className="block text-small text-content-secondary">{t(k.name)}</span> : null}
 				</button>
-				<span className="text-body tabular-nums">{money(valueOf(item))}</span>
+				<span className="flex items-baseline gap-3">
+					<span className="text-body tabular-nums">
+						{item.kind === "epf" && valueOf(item) === 0 ? t(l("Not entered yet", "Belum dimasukkan")) : money(valueOf(item))}
+					</span>
+					<button type="button" onClick={() => edit(item)} className="text-small underline">
+						{t(l("Edit", "Ubah"))}
+					</button>
+				</span>
 			</div>
 			{compact ? null : (
 				<div className="flex flex-col gap-0.5 text-small text-content-secondary">
@@ -385,7 +398,9 @@ function VariantA({ p, w, edit }: V) {
 				<Top />
 			</div>
 			<div className="flex flex-col gap-4 lg:order-2 lg:col-span-2">
-				<Hero w={w} />
+				<div className="lg:sticky lg:top-4 lg:z-10">
+					<Hero w={w} p={p} />
+				</div>
 				<Card className="flex flex-col gap-3">
 					<H2>{t(l("By when you can use it", "Mengikut bila boleh digunakan"))}</H2>
 					<SplitBar w={w} />
@@ -498,7 +513,7 @@ function VariantC({ p, w, edit }: V) {
 	return (
 		<div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
 			<Top />
-			<Hero w={w} />
+			<Hero w={w} p={p} />
 			<Card className="flex flex-col gap-3">
 				<H2>{t(l("By when you can use it", "Mengikut bila boleh digunakan"))}</H2>
 				<SplitBar w={w} tall />
@@ -563,7 +578,7 @@ const PICK_ORDER: { title: L; kinds: Kind[] }[] = [
 	{ title: l("Things", "Barang"), kinds: ["property", "vehicle", "other"] },
 ];
 
-function Picker({ onPick }: { onPick: (k: Kind) => void }) {
+function Picker({ onPick, hasEpf }: { onPick: (k: Kind) => void; hasEpf: boolean }) {
 	const t = useT();
 	const [about, setAbout] = useState<Kind | null>(null);
 	return (
@@ -572,7 +587,7 @@ function Picker({ onPick }: { onPick: (k: Kind) => void }) {
 				<section key={sec.title.en} className="flex flex-col gap-1">
 					<h3 className="text-small font-medium text-content-secondary">{t(sec.title)}</h3>
 					<ul className="flex flex-col">
-						{sec.kinds.map((k) => (
+						{sec.kinds.filter((k) => !(k === "epf" && hasEpf)).map((k) => (
 							<li key={k} className="flex flex-col border-b border-line-neutral py-2 last:border-b-0">
 								<div className="flex items-start justify-between gap-2">
 									<button type="button" className="text-start" onClick={() => onPick(k)}>
@@ -669,6 +684,9 @@ function Form({ item, p, onSave, onRemove }: { item: Item; p: Person; onSave: (i
 							onChange={(v) => set({ ...d, epf: { p: 0, s: 0, f: 0, ...d.epf, [acc]: v ?? 0 } })}
 						/>
 					))}
+					<p className="text-small text-content-secondary">
+						{t(l("EPF always stays on the list. If an account is empty, leave it at 0.00.", "KWSP sentiasa kekal dalam senarai. Jika akaun kosong, biarkan pada 0.00."))}
+					</p>
 					<p className="flex justify-between text-body">
 						<span>{t(l("Total", "Jumlah"))}</span>
 						<span className="tabular-nums">{money(total)}</span>
@@ -742,7 +760,7 @@ function Form({ item, p, onSave, onRemove }: { item: Item; p: Person; onSave: (i
 			/>
 			<div className="flex flex-wrap gap-2">
 				<Button onPress={() => onSave(d)}>{t(l("Save", "Simpan"))}</Button>
-				{onRemove ? (
+				{onRemove && d.kind !== "epf" ? (
 					<Button variant="secondary" onPress={onRemove}>
 						{t(l("Remove", "Buang"))}
 					</Button>
@@ -821,7 +839,7 @@ export function WhatYouOwnPrototype({ embed }: { embed?: { variant: string; kase
 						}
 					/>
 				) : (
-					<Picker onPick={(k) => { setEditing(null); setPicked(k); }} />
+					<Picker hasEpf={p.items.some((i) => i.kind === "epf")} onPick={(k) => { setEditing(null); setPicked(k); }} />
 				)}
 			</Dialog>
 			{embed ? null : <Switcher
