@@ -36,6 +36,8 @@ Last updated: 2026-11-06. **Research only: the owner has asked not to start buil
 
 [tax-relief-lhdn-check.md](tax-relief-lhdn-check.md): the YA2025 and YA2026 relief, gift and rebate data checked against the Act, Act 874, TP1 2026 and PR 7/2025 (2026-12-12): every cap confirmed, six notes to correct, Islamic financing and co-borrowers answered, SKBBK still open. **Research only.**
 
+[tax-relief-copy.md](tax-relief-copy.md): every string for the Tax relief page, the Tools menu, the link lines on Salary, Commitments and the PCB guide, and the "How tax relief works" guide, in English and Malay (2026-12-12, #298): ids, drafts marked, notes for the builder and owner questions. **Draft for review.**
+
 ## Retirement projection (researched 2026-12-07)
 
 For Your map's EPF retirement savings at 60 (spec #85, ADR-0007). None of it is law, so none of it is in `/rules.json`. Each data file carries `source`, `coversYears`, `checkedOn` and `nextExpected` for the yearly upkeep (#70); [src/projection/data.ts](../../src/projection/data.ts) works the scenarios and the inflation rate out from the yearly figures.
