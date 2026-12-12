@@ -451,6 +451,12 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	"tax.LIMITS.subReached": { dental: ["Dental", 100_000] },
 	"tax.LIMITS.spouseFromSalary": { spouse: [400_000, 400_000] },
+	"tax.SHEET.spouseFromSalary": {
+		whole: [400_000, 400_000],
+		part: [300_000, 400_000],
+	},
+	"tax.SHEET.fixed": { oku: [700_000] },
+	"tax.RESULT.alimonyRebate": { rebate: [40_000, 3_500_000] },
 	"tax.SHEET.amount": Object.fromEntries(YEARS.map((y) => [y, [y]])),
 	"tax.SHEET.limit": { cap: [250_000] },
 	"tax.SHEET.epfLimit": { epf: [400_000, 300_000] },

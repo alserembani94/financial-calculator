@@ -1802,6 +1802,34 @@ for (const path of PATHS)
 		await fixClock(page);
 		await seedSalary(page);
 		await seedYears(page, { 2025: YEAR_CHANGE[2025] });
+		// Every element that takes focus, in order (qc-checklist: focus moves checked at every step).
+		await page.addInitScript(() => {
+			const log: string[] = [];
+			(window as unknown as { focusLog: string[] }).focusLog = log;
+			document.addEventListener(
+				"focusin",
+				(e) => {
+					const el = e.target as HTMLElement;
+					const name =
+						el.getAttribute("aria-label") ??
+						(el.getAttribute("role") === "dialog"
+							? ""
+							: (el.textContent?.trim() ?? ""));
+					log.push(
+						`${el.getAttribute("role") ?? el.tagName.toLowerCase()} ${name}`.trim(),
+					);
+				},
+				true,
+			);
+		});
+		const moves = () =>
+			page.evaluate(() =>
+				(window as unknown as { focusLog: string[] }).focusLog.slice(),
+			);
+		const clearMoves = () =>
+			page.evaluate(() => {
+				(window as unknown as { focusLog: string[] }).focusLog.length = 0;
+			});
 		await page.goto(path);
 		const dialog = page.getByRole("dialog");
 		const add = page.getByRole("button", { name: P.add });
@@ -1809,8 +1837,14 @@ for (const path of PATHS)
 		await page.keyboard.press("Enter");
 		const other = dialog.getByRole("button", { name: O.other });
 		await other.focus();
+		await expect(other).toBeFocused();
+		await clearMoves();
 		await page.keyboard.press("Enter");
 		await expect(dialog.getByRole("button", { name: O.tourism })).toBeVisible();
+		await expect(dialog).toHaveAccessibleName(O.other);
+		// The button pressed is gone: the sheet takes focus, as on opening, never Close (CR328-5).
+		await expect(dialog).toBeFocused();
+		await expect.poll(moves).toEqual(["dialog"]);
 		await dialog.getByRole("button", { name: P.back }).click();
 		await expect(other).toBeFocused();
 		await page.keyboard.press("Escape");

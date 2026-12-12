@@ -45,7 +45,7 @@ export const RESULT: Words<typeof en.RESULT> = {
 	taxAfterNote: "Selepas pelepasan, derma dan rebat anda",
 	taxAfterNoteZakat: "Selepas pelepasan, derma dan rebat anda, termasuk zakat",
 	disabledInPcb:
-		"PCB di sini mengambil kira pelepasan orang kurang upaya, seperti yang dilakukan oleh potongan gaji setelah majikan anda mengetahuinya. Jika majikan tidak mengetahuinya, PCB dalam slip gaji anda lebih tinggi, dan lebih banyak mungkin dibayar balik semasa anda mengisi borang cukai.",
+		"PCB di sini mengambil kira pelepasan orang kurang upaya, seperti dalam potongan gaji setelah majikan anda dimaklumkan. Jika majikan tidak dimaklumkan, PCB dalam slip gaji anda lebih tinggi, dan lebih banyak mungkin dikembalikan semasa anda mengisi borang cukai.",
 	estimate:
 		"Ini anggaran. LHDN yang menentukan apa yang diterima semasa menilai borang cukai anda.",
 	payslipGap:
@@ -53,6 +53,10 @@ export const RESULT: Words<typeof en.RESULT> = {
 	none: "Tiada bayaran balik daripada apa yang dimasukkan di sini.",
 	tp1Yes:
 		"Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma dan zakat yang dibayar di luar potongan gaji.",
+	tp1YesAlimonyRebate:
+		"Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma, zakat yang dibayar di luar potongan gaji, dan rebat pasangan yang diperoleh melalui alimoni.",
+	alimonyRebate: (rebate, threshold) =>
+		`Cukai selepas pelepasan termasuk rebat pasangan ${formatRinggit(rebate)}, yang diperoleh melalui alimoni apabila pendapatan bercukai ${formatRinggit(threshold)} atau kurang. PCB tidak mengambil kira rebat ini, jadi ia boleh dikembalikan semasa anda mengisi borang cukai.`,
 	mayOwe:
 		"Cukai tambahan masih boleh dikenakan semasa anda mengisi borang cukai, atas sebab yang Petawang tidak tahu, seperti bonus, elaun, sewa yang diterima, atau PCB yang dipotong terlalu rendah.",
 	takeHome:
@@ -167,6 +171,13 @@ export const SHEET: Words<typeof en.SHEET> = {
 	name: "Nama (pilihan)",
 	nameHint: 'Untuk rujukan anda sahaja, contohnya "Klinik gigi".',
 	limit: (cap) => `Had ${ringgit(cap)} setahun`,
+	fixed: (amount) => `Jumlah tetap ${ringgit(amount)} setahun`,
+	spouseNotApplied:
+		"Pelepasan pasangan tidak terpakai bagi status yang disimpan dalam Gaji, jadi jawapan ya di sini tidak dikira.",
+	spouseFromSalary: (used, cap) =>
+		used >= cap
+			? `Pelepasan pasangan anda daripada Gaji sudah menggunakan keseluruhan ${ringgit(cap)}, jadi alimoni tidak menambah pelepasan anda.`
+			: `Pelepasan pasangan anda daripada Gaji sudah menggunakan ${formatRinggit(used)} daripada ${ringgit(cap)}.`,
 	epfLimit: (cap, overflowCap) =>
 		`Berkongsi ${ringgit(cap)} dengan KWSP anda, kemudian ${ringgit(overflowCap)} dengan insurans hayat`,
 	epfNoSalary:

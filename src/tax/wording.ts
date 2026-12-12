@@ -85,6 +85,12 @@ export const RESULT = {
 	/** Under the figure whenever TP1 is Yes, whatever the figure (copy §3). */
 	tp1Yes:
 		"Your reliefs are already in your monthly PCB through Form TP1, so a refund here comes only from donations and from zakat paid outside payroll.",
+	/** TP1 Yes, with alimony's spouse rebate counted, which PCB leaves out (draft, CR328-3). */
+	tp1YesAlimonyRebate:
+		"Your reliefs are already in your monthly PCB through Form TP1, so a refund here comes only from donations, from zakat paid outside payroll, and from the spouse rebate that alimony earns.",
+	/** Under tax after reliefs, once alimony earns the spouse rebate (draft, CR328-3, s.6A(2)(c)). */
+	alimonyRebate: (rebate: Sen, threshold: Sen) =>
+		`Tax after reliefs includes the ${formatRinggit(rebate)} spouse rebate, which alimony earns when chargeable income is ${formatRinggit(threshold)} or less. PCB doesn't count it, so it can come back when you file.`,
 	mayOwe:
 		"You could still owe tax when you file, for reasons Petawang doesn't know about, such as a bonus, allowances, rent you receive, or PCB taken too low.",
 	takeHome: "Salary's take-home doesn't change: it matches your payslip.",
@@ -218,6 +224,22 @@ export const SHEET = {
 	name: "Name (optional)",
 	nameHint: 'Only for you, such as "Klinik gigi".',
 	limit: (cap: Sen) => `Limit ${ringgit(cap)} a year`,
+	/** A yes or no relief's amount, in place of `limit`: fixed, not a limit to fill (draft, CR328-6). */
+	fixed: (amount: Sen) => `Fixed amount ${ringgit(amount)} a year`,
+	/**
+	 * A disabled spouse's form, with a salary saved whose status has no spouse relief (draft,
+	 * CR328-1): a yes there counts nothing, as Limits used says.
+	 */
+	spouseNotApplied:
+		"Spouse relief doesn't apply to the status saved on Salary, so a yes here counts nothing.",
+	/**
+	 * Alimony's form, with a spouse at home on Salary (draft, PM328-4, s.47(3)): the spouse relief
+	 * Salary counts uses the limit alimony shares.
+	 */
+	spouseFromSalary: (used: Sen, cap: Sen) =>
+		used >= cap
+			? `Your spouse relief from Salary already uses the whole ${ringgit(cap)}, so alimony adds nothing to your reliefs.`
+			: `Your spouse relief from Salary already uses ${formatRinggit(used)} of the ${ringgit(cap)}.`,
 	/** Voluntary EPF's limit line, in place of `limit` (copy §8). */
 	epfLimit: (cap: Sen, overflowCap: Sen) =>
 		`Shares ${ringgit(cap)} with your EPF, then ${ringgit(overflowCap)} with life insurance`,

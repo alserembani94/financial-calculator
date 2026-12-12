@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react";
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { YEARS, type Year } from "#/breakdown";
 import { AMOUNT_MAX, amountProblem } from "#/commitments";
@@ -45,6 +45,8 @@ const NAME_ID = "relief-name";
 /** The form's lines above the amount, which the amount field is described by too. */
 const LIMIT_NOTE_ID = "relief-limit";
 const EPF_NOTE_ID = "relief-epf-note";
+/** Alimony's or a disabled spouse's line on Salary's spouse relief (CR328-1, PM328-4). */
+const SPOUSE_NOTE_ID = "relief-spouse-note";
 /** A donation's limit line, under its choice (#329). */
 const DONATION_NOTE_ID = "relief-donation-note";
 /** "Add a relief", where focus goes once a removed entry's row is gone. */
@@ -125,6 +127,17 @@ export function useEntryName() {
 		entry.name || reliefName(year, entry.relief);
 }
 
+/**
+ * An entry as Limits used names it under its relief's row (PM328-2): its own name, or its kind's
+ * short name, as the row already names the relief; or the relief's, with neither.
+ */
+export function useSourceName() {
+	const entryName = useEntryName();
+	const kindName = useKindName();
+	return (year: Year, entry: PaidEntry) =>
+		entry.name || kindName(year, entry) || entryName(year, entry);
+}
+
 /** A list's row, as Commitments' rows. */
 const ROW =
 	"flex flex-wrap items-start justify-between gap-x-3 border-t border-line-neutral py-2 first:border-t-0 first:pt-0";
@@ -139,16 +152,19 @@ export function PaidInYear({
 	year,
 	entries,
 	blocked,
+	notApplied,
 	onAdd,
 	onEdit,
 }: {
 	year: Year;
 	entries: readonly PaidEntry[];
 	blocked: boolean;
+	/** Yes answers that count nothing with the status saved on Salary (a disabled spouse's, CR328-1). */
+	notApplied: readonly ReliefId[];
 	onAdd: () => void;
 	onEdit: (entry: PaidEntry) => void;
 }) {
-	const { ENTRIES } = useWords(TAX_WORDS);
+	const { ENTRIES, LIMITS } = useWords(TAX_WORDS);
 	const headingId = useId();
 	const lang = useLang();
 	const reliefName = useReliefName();
@@ -175,6 +191,9 @@ export function PaidInYear({
 							const own = reliefFor(year, entry.relief);
 							// A yes (#328): its answer, and the year's fixed amount.
 							const fixed = counts && own?.input === "yesNo" ? own : null;
+							// A yes that counts nothing with Salary's status shows RM 0, as Limits used does.
+							const zero = fixed !== null && notApplied.includes(entry.relief);
+							const figure = zero ? 0 : (fixed?.cap ?? entry.amount);
 							return (
 								<li
 									key={entry.id}
@@ -207,6 +226,14 @@ export function PaidInYear({
 												{fixed.answer[lang]}
 											</span>
 										) : null}
+										{zero ? (
+											<span
+												className="text-small text-content-primary"
+												data-note="not-applied"
+											>
+												{LIMITS.notApplied}
+											</span>
+										) : null}
 										{counts ? null : (
 											<span
 												className="text-small text-content-primary"
@@ -219,12 +246,8 @@ export function PaidInYear({
 											</span>
 										)}
 									</div>
-									<span
-										className={FIGURE}
-										data-figure="paid"
-										data-sen={fixed?.cap ?? entry.amount}
-									>
-										{formatRinggit(fixed?.cap ?? entry.amount)}
+									<span className={FIGURE} data-figure="paid" data-sen={figure}>
+										{formatRinggit(figure)}
 									</span>
 								</li>
 							);
@@ -254,15 +277,20 @@ export function PaidInYear({
 	);
 }
 
-/** A relief's limit as a fact (copy §8): voluntary EPF's says what it shares. */
+/**
+ * A relief's limit as a fact (copy §8): voluntary EPF's says what it shares; a yes or no relief's
+ * is a fixed amount, not a limit to fill (CR328-6).
+ */
 function useLimitLine() {
 	const { SHEET } = useWords(TAX_WORDS);
 	return (relief: Relief) =>
 		relief.overflow && relief.cap !== null
 			? SHEET.epfLimit(relief.cap, relief.overflow.cap)
-			: relief.cap !== null
-				? SHEET.limit(relief.cap)
-				: null;
+			: relief.cap === null
+				? null
+				: relief.input === "yesNo"
+					? SHEET.fixed(relief.cap)
+					: SHEET.limit(relief.cap);
 }
 
 /**
@@ -273,6 +301,7 @@ export function ReliefSheet({
 	sheet,
 	year,
 	epfFromSalary,
+	spouseFromSalary,
 	salaryYear,
 	fromCommitments,
 	entries,
@@ -286,6 +315,11 @@ export function ReliefSheet({
 	entries: readonly PaidEntry[];
 	/** The EPF relief Salary already counts for the year, or null without a salary. */
 	epfFromSalary: Sen | null;
+	/**
+	 * The spouse relief Salary counts for the year (0 where its status has none), or null without a
+	 * salary: alimony shares its limit, and a disabled spouse's counts only with it (CR328-1, PM328-4).
+	 */
+	spouseFromSalary: Sen | null;
 	/** The salary for the year, for the donations' 10% limit, or null without a salary. */
 	salaryYear: Sen | null;
 	/** The answered Commitments lines counted for the year (#330), each under its relief. */
@@ -324,7 +358,8 @@ export function ReliefSheet({
 		>
 			{sheet.at === "pick" || sheet.at === "other" ? (
 				<Picker
-					// A new list for each tier: its tile, or Other reliefs, takes focus as it opens.
+					// A new list for each tier. Back from a form or from Other reliefs, the tile it came
+					// from takes focus; entering Other reliefs, the sheet does, as it does on opening.
 					key={sheet.at}
 					year={year}
 					tier={sheet.at === "other" ? "other" : "main"}
@@ -349,6 +384,7 @@ export function ReliefSheet({
 					relief={relief}
 					entry={sheet.entry}
 					epfFromSalary={epfFromSalary}
+					spouseFromSalary={spouseFromSalary}
 					salaryYear={salaryYear}
 					fromCommitments={fromCommitments.filter(
 						(source) => source.relief === sheet.relief,
@@ -393,8 +429,16 @@ function Picker({
 }) {
 	const { SHEET } = useWords(TAX_WORDS);
 	const other = tilesFor(year, "other");
+	const ref = useRef<HTMLDivElement>(null);
+	// Entering Other reliefs, the button pressed is gone: the sheet takes focus, as it does when it
+	// opens, so its new title is read (CR328-5). Back from a form, that relief's tile does instead.
+	// At once, not a frame later: by then the sheet has put the lost focus on its Close button.
+	useEffect(() => {
+		if (tier !== "other" || from !== undefined) return;
+		ref.current?.closest<HTMLElement>('[role="dialog"]')?.focus();
+	}, [tier, from]);
 	return (
-		<div className="flex flex-col gap-4 text-content-primary">
+		<div ref={ref} className="flex flex-col gap-4 text-content-primary">
 			{tier === "other" ? (
 				<Button
 					variant="tertiary"
@@ -487,6 +531,7 @@ function ReliefForm({
 	relief,
 	entry,
 	epfFromSalary,
+	spouseFromSalary,
 	salaryYear,
 	fromCommitments,
 	onBack,
@@ -499,6 +544,7 @@ function ReliefForm({
 	/** The entry being edited; none when adding. */
 	entry?: PaidEntry;
 	epfFromSalary: Sen | null;
+	spouseFromSalary: Sen | null;
 	salaryYear: Sen | null;
 	/** The Commitments lines already counted under this relief (#291.7). */
 	fromCommitments: readonly Source[];
@@ -558,6 +604,16 @@ function ReliefForm({
 				? SHEET.epfNoSalary
 				: SHEET.epfFromSalary(epfFromSalary, relief.cap)
 			: null;
+	// What Salary's spouse relief means here (s.47(3), s.47(1)(b)): alimony shares its limit, and a
+	// disabled spouse's counts only with it (PM328-4, CR328-1). Without a salary, nothing to say.
+	const spouseNote =
+		spouseFromSalary === null
+			? null
+			: relief.id === "alimony" && spouseFromSalary > 0 && relief.cap !== null
+				? SHEET.spouseFromSalary(spouseFromSalary, relief.cap)
+				: relief.id === "disabledSpouse" && spouseFromSalary === 0
+					? SHEET.spouseNotApplied
+					: null;
 	// Both ways into the form start at its first field, after the sheet has placed its own focus:
 	// the amount, or a donation's choice.
 	// A yes has no field: the sheet's own focus stays.
@@ -630,6 +686,17 @@ function ReliefForm({
 				) : null}
 				{isYes ? <p>{relief.hint[lang]}</p> : null}
 				{relief.note ? <p>{relief.note[lang]}</p> : null}
+				{spouseNote ? (
+					<p
+						id={SPOUSE_NOTE_ID}
+						className="text-content-primary"
+						data-note={
+							relief.id === "alimony" ? "spouse-from-salary" : "not-applied"
+						}
+					>
+						{spouseNote}
+					</p>
+				) : null}
 				{fromCommitments.map(({ line, donation }) => {
 					// A donation line counts under its own choice's limit: noted only once this
 					// form's choice is the same one (CR330-5).
@@ -712,6 +779,7 @@ function ReliefForm({
 							[
 								limit ? LIMIT_NOTE_ID : null,
 								epfNote ? EPF_NOTE_ID : null,
+								spouseNote ? SPOUSE_NOTE_ID : null,
 								donationNote ? DONATION_NOTE_ID : null,
 								subLimitNote ? SUB_LIMIT_NOTE_ID : null,
 							]

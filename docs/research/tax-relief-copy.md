@@ -64,6 +64,9 @@ The header row becomes Salary, Tools, Your map, More (#289). The Tools panel and
 | result.payslipGap | Your payslip's PCB uses LHDN's month-by-month method and rounding, so the year's real PCB can differ a little. | PCB dalam slip gaji anda dikira bulan demi bulan dengan kaedah dan pembundaran LHDN, jadi PCB sebenar bagi setahun mungkin berbeza sedikit. |
 | result.none | No refund from what's entered here. | Tiada bayaran balik daripada apa yang dimasukkan di sini. |
 | result.tp1Yes | Your reliefs are already in your monthly PCB through Form TP1, so a refund here comes only from donations and from zakat paid outside payroll. | Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma dan zakat yang dibayar di luar potongan gaji. |
+| result.tp1Yes.alimonyRebate (draft, CR328-3: in place of result.tp1Yes once alimony earns the spouse rebate, which PCB leaves out) | Your reliefs are already in your monthly PCB through Form TP1, so a refund here comes only from donations, from zakat paid outside payroll, and from the spouse rebate that alimony earns. | Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma, zakat yang dibayar di luar potongan gaji, dan rebat pasangan yang diperoleh melalui alimoni. |
+| result.disabledInPcb (draft, #328: under PCB for the year whenever a disabled person's relief counts, TP1 Yes or not, as it has no TP1 item, CR328-2; Malay reworded, PM328) | PCB here counts the disabled person's relief, as payroll does once your employer knows. If your employer doesn't, your payslip's PCB is higher, and more could come back when you file. | PCB di sini mengambil kira pelepasan orang kurang upaya, seperti dalam potongan gaji setelah majikan anda dimaklumkan. Jika majikan tidak dimaklumkan, PCB dalam slip gaji anda lebih tinggi, dan lebih banyak mungkin dikembalikan semasa anda mengisi borang cukai. |
+| result.alimonyRebate (draft, CR328-3: under tax after reliefs once alimony earns the spouse rebate, s.6A(2)(c), outside a spouse at home) | Tax after reliefs includes the {rebate} spouse rebate, which alimony earns when chargeable income is {threshold} or less. PCB doesn't count it, so it can come back when you file. | Cukai selepas pelepasan termasuk rebat pasangan {rebate}, yang diperoleh melalui alimoni apabila pendapatan bercukai {threshold} atau kurang. PCB tidak mengambil kira rebat ini, jadi ia boleh dikembalikan semasa anda mengisi borang cukai. |
 | result.mayOwe | You could still owe tax when you file, for reasons Petawang doesn't know about, such as a bonus, allowances, rent you receive, or PCB taken too low. | Cukai tambahan masih boleh dikenakan semasa anda mengisi borang cukai, atas sebab yang Petawang tidak tahu, seperti bonus, elaun, sewa yang diterima, atau PCB yang dipotong terlalu rendah. |
 | result.takeHome (draft) | Salary's take-home doesn't change: it matches your payslip. | Gaji bersih di halaman Gaji tidak berubah: ia sama dengan slip gaji anda. |
 | result.noSalary.title (#295) | Add your salary to see the tax | Masukkan gaji untuk melihat cukainya |
@@ -216,6 +219,10 @@ The answer files the line's yearly figure under that relief, so it shows in "Lim
 | sheet.name | Name (optional) | Nama (pilihan) |
 | sheet.name.hint | Only for you, such as "Klinik gigi". | Untuk rujukan anda sahaja, contohnya "Klinik gigi". |
 | sheet.limit | Limit {cap} a year | Had {cap} setahun |
+| sheet.fixed (draft, CR328-6, PM328-3: in place of sheet.limit on a yes or no relief's tile and form) | Fixed amount {amount} a year | Jumlah tetap {amount} setahun |
+| sheet.spouseNotApplied (draft, CR328-1: the disabled spouse's form, with a salary saved whose status has no spouse relief) | Spouse relief doesn't apply to the status saved on Salary, so a yes here counts nothing. | Pelepasan pasangan tidak terpakai bagi status yang disimpan dalam Gaji, jadi jawapan ya di sini tidak dikira. |
+| sheet.spouseFromSalary (draft, PM328-4: alimony's form, with a spouse at home on Salary; s.47(3)) | Your spouse relief from Salary already uses the whole {cap}, so alimony adds nothing to your reliefs. | Pelepasan pasangan anda daripada Gaji sudah menggunakan keseluruhan {cap}, jadi alimoni tidak menambah pelepasan anda. |
+| sheet.spouseFromSalary.part (draft, PM328-4: the same, should spouse relief ever use only part of the limit) | Your spouse relief from Salary already uses {used} of the {cap}. | Pelepasan pasangan anda daripada Gaji sudah menggunakan {used} daripada {cap}. |
 | sheet.subLimit | Within it, {kind} up to {cap} | Dalam had itu, {kind} sehingga {cap} |
 | sheet.fromCommitments (#291) | Your {name} from Commitments already counts here. | {name} anda daripada Komitmen sudah dikira di sini. |
 | sheet.save | Save | Simpan |
@@ -230,11 +237,13 @@ The answer files the line's yearly figure under that relief, so it shows in "Lim
 | error.kind | Please choose what kind | Sila pilih jenisnya |
 | error.full (draft) | You've added 50 entries, the most this list holds. Remove one to add another. | Anda sudah menambah 50 catatan, had maksimum senarai ini. Buang satu untuk menambah yang lain. |
 
-The list's limit (50) is a guess; the build sets it. Each entry's line in the list is its name, or its relief's name with no name given, then the amount and kind.
+The list's limit (50) is a guess; the build sets it. Each entry's line in the list is its name, or its relief's name with no name given, then the amount and kind. A disabled spouse answered yes where Salary's status has no spouse relief shows RM 0.00 in the list, with `limits.notApplied` under it, as Limits used does (CR328-1).
+
+Each year keeps its own entries (spec story 64, owner decision on #328): what's added for 2026 is listed and counted for 2026 only, and switching to 2025 shows 2025's own list. `entries.notThisYear` is for an entry saved under a year whose relief list no longer has its relief or kind (after a data update, or a kind moved): it stays in that year's list, counting nothing, and can be removed.
 
 ## 8. The reliefs (12 main tiles, 7 under "Other reliefs")
 
-From #293. Each tile: name, one-line hint, and the cap as a fact (`sheet.limit`). The names and hints live in the year's relief list, so a year can change one without code. Where 2025 and 2026 differ, both are given. Legal references are for the builder, not shown.
+From #293. Each tile: name, one-line hint, and the cap as a fact (`sheet.limit`; on a yes or no relief, `sheet.fixed`, draft). The names and hints live in the year's relief list, so a year can change one without code. Where 2025 and 2026 differ, both are given. Legal references are for the builder, not shown.
 
 ### 8.1 Main tiles
 
@@ -326,9 +335,6 @@ Every amount in the card, a limit too, shows with its sen (RM 7,000.00), so no r
 | limits.subReached (#293: only once reached) | {kind}: its {cap} limit reached | {kind}: had {cap} dicapai |
 | limits.spouseFromSalary (draft, #328: alimony's row, s.47(3)) | Your spouse relief from Salary already uses {used} of the {cap}. | Pelepasan pasangan anda daripada Gaji sudah menggunakan {used} daripada {cap}. |
 | limits.notApplied (draft, #328: a disabled spouse where spouse relief doesn't apply) | Not counted: spouse relief doesn't apply to the status saved on Salary. | Tidak dikira: pelepasan pasangan tidak terpakai bagi status yang disimpan dalam Gaji. |
-| result.disabledInPcb (draft, #328: under PCB for the year, with a disabled person's relief and no TP1) | PCB here counts the disabled person's relief, as payroll does once your employer knows. If your employer doesn't, your payslip's PCB is higher, and more could come back when you file. | PCB di sini mengambil kira pelepasan orang kurang upaya, seperti yang dilakukan oleh potongan gaji setelah majikan anda mengetahuinya. Jika majikan tidak mengetahuinya, PCB dalam slip gaji anda lebih tinggi, dan lebih banyak mungkin dibayar balik semasa anda mengisi borang cukai. |
-
-A yes or no relief shows in the card as its fixed amount alone, with no bar and no "Limit reached" (#328).
 | limits.source.commitments | From Commitments: {name}, {amount} | Daripada Komitmen: {name}, {amount} |
 | limits.source.commitments.estimate (draft, #331, PM331-2: a house loan's estimated interest) | From Commitments: {name}, about {amount} (estimate) | Daripada Komitmen: {name}, anggaran {amount} |
 | limits.source.here | Added here: {name}, {amount} | Ditambah di sini: {name}, {amount} |
@@ -340,6 +346,10 @@ A yes or no relief shows in the card as its fixed amount alone, with no bar and 
 | limits.donations | Donations to approved bodies: {used} of {cap} (10% of salary for the year) | Derma kepada badan yang diluluskan: {used} daripada {cap} (10% daripada gaji setahun) |
 | limits.donations.gov (PM329-4: named as its choice is) | Donations to the government or a local council: {amount}, no limit | Derma kepada kerajaan atau pihak berkuasa tempatan: {amount}, tiada had |
 | limits.donations.noSalary (draft, #329: without a salary, under it the §8 "Limit line, no salary") | Donations to approved bodies: {amount} | Derma kepada badan yang diluluskan: {amount} |
+
+A yes or no relief shows in the card as its fixed amount alone, with no bar and no "Limit reached" (#328).
+
+On a relief with kinds, a kind's `limits.subReached` comes before `limits.over`, so what's above reads as above that sub-limit; and `limits.source.here` names an entry by its kind's short name when it has no name of its own ("Added here: Vaccination, RM 1,500.00"), not by the relief the row already names (draft, PM328-2).
 
 ## 10. How this is worked out (folded; decided)
 

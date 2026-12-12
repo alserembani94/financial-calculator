@@ -49,6 +49,13 @@ otherCases({
 	subReached: "Dental: its RM 1,000.00 limit reached",
 	disabledSelf: "You're a registered disabled person (OKU)",
 	yes: "Yes, I'm registered",
+	fixed: "Fixed amount RM 7,000 a year",
+	disabledSpouse: "Your spouse is a registered disabled person (OKU)",
+	yesSpouse: "Yes, registered",
+	spouseNotApplied:
+		"Spouse relief doesn't apply to the status saved on Salary, so a yes here counts nothing.",
+	notApplied:
+		"Not counted: spouse relief doesn't apply to the status saved on Salary.",
 	disabledInPcb:
 		"PCB here counts the disabled person's relief, as payroll does once your employer knows. If your employer doesn't, your payslip's PCB is higher, and more could come back when you file.",
 	tourism: "Tourist attractions and cultural events",
@@ -57,6 +64,8 @@ otherCases({
 	alimony: "Alimony to a former wife",
 	spouseFromSalary:
 		"Your spouse relief from Salary already uses RM 4,000.00 of the RM 4,000.00.",
+	sheetSpouseFromSalary:
+		"Your spouse relief from Salary already uses the whole RM 4,000, so alimony adds nothing to your reliefs.",
 	limitsTitle: "Limits used",
 	limitsEmpty:
 		"Nothing added yet. Each relief shows here with its limit once you add it.",

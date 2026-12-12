@@ -45,6 +45,7 @@ import {
 	RELIEF_LISTS,
 	reliefFor,
 	reliefsFor,
+	spouseRebate,
 	taxBrackets,
 	type YearReliefs,
 } from "./reliefs";
@@ -547,6 +548,11 @@ export interface TaxYear {
 	 * worked out with the reliefs PCB counts without TP1 (a disabled person's), so not Salary's.
 	 */
 	pcbFrom: "salary" | "tp1" | "withoutTp1";
+	/**
+	 * A registered disabled person's relief counts (CR328-2): payroll counts it in PCB only once the
+	 * employer knows, TP1 or not (it has no TP1 item), so the result says so either way.
+	 */
+	disabledInPcb: boolean;
 	/** PCB for the year: `pcb`, less zakat taken through payroll, never below 0, × 12. */
 	pcbYear: Sen;
 	/** The year's tax with every relief, donation and rebate counted, never below 0. */
@@ -567,6 +573,12 @@ export interface TaxYear {
 	zakatInPcb: Sen;
 	/** Zakat taken off the tax as a rebate, before the tax's floor at 0. */
 	zakatRebate: Sen;
+	/**
+	 * The spouse rebate alimony earns (s.6A(2)(c), CR328-3) outside category 2, at chargeable income
+	 * of RM35,000 or less, as far as the tax goes; 0 otherwise. Not in PCB: Salary's table has it for
+	 * a spouse at home only.
+	 */
+	alimonyRebate: Sen;
 	working: Working;
 }
 
@@ -639,6 +651,10 @@ export function workOut(
 			? from.pcb
 			: divHalfUp(annualTax({ ...input, extraRelief: pcbRelief }), 12);
 	const pcbFrom = tp1 ? "tp1" : pcbRelief === 0 ? "salary" : "withoutTp1";
+	const disabledInPcb = limits.some(
+		(l) =>
+			reliefFor(year, l.relief)?.inPcbWithoutTp1 && l.used - l.fromSalary > 0,
+	);
 
 	const zakat = answers.zakat ?? null;
 	const paid = zakat ? (answers.zakatPaid ?? null) : null;
@@ -649,18 +665,31 @@ export function workOut(
 	const pcbYear = payroll
 		? zakat.byMonth.reduce((total, z) => total + Math.max(0, pcb - z), 0)
 		: pcb * 12;
-	const taxAfter = Math.max(0, tax - zakatRebate);
 
 	const allReliefs = reliefs({ ...input, extraRelief: socsoEis + added });
 	const salaryYear = salary * 12;
 	const totalIncome = salaryYear - donations.counted;
 	const chargeable = Math.max(0, totalIncome - allReliefs);
 	const atRates = taxAtRates(year, totalIncome - allReliefs);
-	// The RM400 (RM800) is inside `tax`, Salary's; zakat is what comes off it after.
+	// The RM400 (RM800) is inside `tax`, Salary's: its table takes it off only up to RM35,000 of
+	// chargeable income, so the tax being below the tax at rates says the rebate band applies.
 	const personal = atRates - tax > 0;
+	// Alimony allowed under s.47 earns the spouse rebate too (s.6A(2)(c); the year file's
+	// `rebates.spouse`). Category 2 has it in Salary's table already; one spouse rebate only.
+	const alimony = limits.find((l) => l.relief === "alimony");
+	const alimonyRebate =
+		personal &&
+		CATEGORY[status] !== 2 &&
+		alimony !== undefined &&
+		alimony.used - alimony.fromSalary > 0
+			? Math.min(spouseRebate(year), tax)
+			: 0;
+	// The rebates are pooled, never above the tax (s.6A(4)).
+	const taxAfter = Math.max(0, tax - alimonyRebate - zakatRebate);
 	return {
 		pcb,
 		pcbFrom,
+		disabledInPcb,
 		pcbYear,
 		taxAfter,
 		refund: Math.max(0, pcbYear - taxAfter),
@@ -686,6 +715,7 @@ export function workOut(
 		zakat: zakat ? { ...zakat, paid } : null,
 		zakatInPcb,
 		zakatRebate,
+		alimonyRebate,
 		working: {
 			salaryYear,
 			donations: donations.counted,
@@ -696,11 +726,11 @@ export function workOut(
 			rebates: atRates - taxAfter,
 			rebateParts: {
 				personal: personal
-					? CATEGORY[status] === 2
+					? CATEGORY[status] === 2 || alimonyRebate > 0
 						? "withSpouse"
 						: "self"
 					: null,
-				zakat: tax - taxAfter > 0,
+				zakat: tax - alimonyRebate - taxAfter > 0,
 			},
 		},
 	};

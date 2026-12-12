@@ -1106,6 +1106,65 @@ describe("other reliefs, sub-limits and year changes (#328)", () => {
 		expect(both.taxAfter).toBe(workOut(married).taxAfter);
 	});
 
+	it("alimony earns the spouse rebate at RM35,000 of chargeable income or less, outside category 2 (s.6A(2)(c), CR328-3)", () => {
+		const at = (status: Details["status"], alimony: number, year = 2026) =>
+			workOut(
+				{
+					...fromSalary(
+						{ ...single(425_000), status },
+						OPTIONS,
+						year as (typeof YEARS)[number],
+					),
+					socsoEis: 0,
+				},
+				[paid("alimony", alimony)],
+			);
+		for (const year of YEARS) {
+			// RM51,000 less RM9,000 yourself, RM4,000 EPF and RM3,000 alimony: RM35,000 exactly.
+			// RM600 at rates, less the RM400 (yourself), less alimony's RM400, as far as the tax goes.
+			const edge = at("single", 300_000, year);
+			expect(edge.working.chargeable, String(year)).toBe(3_500_000);
+			expect(edge.working.taxAtRates).toBe(60_000);
+			expect(edge.alimonyRebate).toBe(20_000);
+			expect(edge.taxAfter).toBe(0);
+			expect(edge.working.rebates).toBe(60_000);
+			expect(edge.working.rebateParts.personal).toBe("withSpouse");
+			// Not in PCB: Salary's table has it for a spouse at home only.
+			expect(edge.refund).toBe(edge.pcbYear);
+			expect(at("divorced-or-widowed", 300_000, year).alimonyRebate).toBe(
+				20_000,
+			);
+			// RM1 above RM35,000: no rebate at all.
+			const above = at("single", 299_900, year);
+			expect(above.working.chargeable).toBe(3_500_100);
+			expect(above.alimonyRebate).toBe(0);
+			expect(above.working.rebateParts.personal).toBeNull();
+			// A spouse at home: one spouse rebate, already in Salary's table; alimony adds nothing.
+			const home = at("married-spouse-not-working", 300_000, year);
+			expect(home.alimonyRebate).toBe(0);
+		}
+		// Without alimony, nothing changes.
+		const none = workOut({
+			...fromSalary(single(425_000), OPTIONS, 2026),
+			socsoEis: 0,
+		});
+		expect(none.alimonyRebate).toBe(0);
+	});
+
+	it("the OKU note follows the relief, not TP1: it has no TP1 item, so it's in PCB only once the employer knows (CR328-2)", () => {
+		const from = plain2026();
+		const oku = [paid("disabledSelf", 700_000)];
+		expect(workOut(from, oku).disabledInPcb).toBe(true);
+		const tp1 = workOut(from, oku, { tp1: "yes" });
+		expect(tp1.pcbFrom).toBe("tp1");
+		expect(tp1.disabledInPcb).toBe(true);
+		expect(workOut(from, [], { tp1: "yes" }).disabledInPcb).toBe(false);
+		// A disabled spouse that counts nothing (single) isn't in PCB either.
+		expect(workOut(from, [paid("disabledSpouse", 600_000)]).disabledInPcb).toBe(
+			false,
+		);
+	});
+
 	it("tourist attractions are a relief in 2026 only: under 2025 they count nothing", () => {
 		const tourism = paid("tourismAdmission", 50_000);
 		expect(countsIn(2025, tourism)).toBe(false);

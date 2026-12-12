@@ -66,8 +66,15 @@ otherCases({
 	subReached: "Pergigian: had RM 1,000.00 dicapai",
 	disabledSelf: "Anda orang kurang upaya (OKU) berdaftar",
 	yes: "Ya, saya berdaftar",
+	fixed: "Jumlah tetap RM 7,000 setahun",
+	disabledSpouse: "Pasangan anda orang kurang upaya (OKU) berdaftar",
+	yesSpouse: "Ya, berdaftar",
+	spouseNotApplied:
+		"Pelepasan pasangan tidak terpakai bagi status yang disimpan dalam Gaji, jadi jawapan ya di sini tidak dikira.",
+	notApplied:
+		"Tidak dikira: pelepasan pasangan tidak terpakai bagi status yang disimpan dalam Gaji.",
 	disabledInPcb:
-		"PCB di sini mengambil kira pelepasan orang kurang upaya, seperti yang dilakukan oleh potongan gaji setelah majikan anda mengetahuinya. Jika majikan tidak mengetahuinya, PCB dalam slip gaji anda lebih tinggi, dan lebih banyak mungkin dibayar balik semasa anda mengisi borang cukai.",
+		"PCB di sini mengambil kira pelepasan orang kurang upaya, seperti dalam potongan gaji setelah majikan anda dimaklumkan. Jika majikan tidak dimaklumkan, PCB dalam slip gaji anda lebih tinggi, dan lebih banyak mungkin dikembalikan semasa anda mengisi borang cukai.",
 	tourism: "Tarikan pelancongan dan acara kebudayaan",
 	notThisYear: (year) => `Bukan pelepasan bagi tahun ${year}`,
 	notThisYearNote: (year) =>
@@ -75,6 +82,8 @@ otherCases({
 	alimony: "Alimoni kepada bekas isteri",
 	spouseFromSalary:
 		"Pelepasan pasangan anda daripada Gaji sudah menggunakan RM 4,000.00 daripada RM 4,000.00.",
+	sheetSpouseFromSalary:
+		"Pelepasan pasangan anda daripada Gaji sudah menggunakan keseluruhan RM 4,000, jadi alimoni tidak menambah pelepasan anda.",
 	limitsTitle: "Had yang digunakan",
 	limitsEmpty:
 		"Belum ada apa-apa. Setiap pelepasan dipaparkan di sini bersama hadnya setelah anda menambahnya.",

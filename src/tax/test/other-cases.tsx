@@ -43,12 +43,22 @@ export interface OtherWords {
 	subReached: string;
 	disabledSelf: string;
 	yes: string;
+	/** A yes or no relief's amount on its tile and form (CR328-6). */
+	fixed: string;
 	disabledInPcb: string;
+	disabledSpouse: string;
+	yesSpouse: string;
+	/** The disabled spouse's form, with a status that has no spouse relief (CR328-1). */
+	spouseNotApplied: string;
+	/** Limits used's line, and now the list's, for the same answer. */
+	notApplied: string;
 	tourism: string;
 	notThisYear: (year: number) => string;
 	notThisYearNote: (year: number) => string;
 	alimony: string;
 	spouseFromSalary: string;
+	/** Alimony's form, with a spouse at home on Salary (PM328-4). */
+	sheetSpouseFromSalary: string;
 	limitsTitle: string;
 	limitsEmpty: string;
 	row: (used: string, cap: string) => string;
@@ -156,6 +166,8 @@ export function otherCases(W: OtherWords) {
 			const other = within(sheet()).getByRole("button", { name: W.other });
 			await user.click(other);
 			expect(sheet()).toHaveAccessibleName(W.other);
+			// The button pressed is gone: the sheet takes focus, as on opening, not Close (CR328-5).
+			await waitFor(() => expect(sheet()).toHaveFocus());
 			expect(
 				tiles().map((t) => t.getAttribute("aria-labelledby")),
 			).toHaveLength(W.otherTiles[2026].length);
@@ -222,15 +234,21 @@ export function otherCases(W: OtherWords) {
 					kind: "dental",
 				},
 			]);
-			// RM1,000 of it counts: the sub-limit, reached; RM500 above it isn't counted.
+			// RM1,000 of it counts: the sub-limit, reached, then the RM500 above it that isn't counted;
+			// the entry is named by its kind (PM328-2).
 			expect(limitRows()).toEqual([
 				norm(
-					`${W.medical} ${W.row("RM 1,000.00", "RM 10,000.00")} ${W.over("RM 500.00")} ${W.subReached} ${W.here(W.medical, "RM 1,500.00")}`,
+					`${W.medical} ${W.row("RM 1,000.00", "RM 10,000.00")} ${W.subReached} ${W.over("RM 500.00")} ${W.here(W.dentalShort, "RM 1,500.00")}`,
 				),
 			]);
 			// A vaccination under its own RM1,000: its sub-limit isn't shown.
 			await addMedical(user, W.vaccination, "300");
-			expect(read(limitsCard())).not.toContain(W.vaccinationShort);
+			expect(
+				limitsCard().querySelector('[data-sub-limit="vaccination"]'),
+			).toBeNull();
+			expect(read(limitsCard())).toContain(
+				W.here(W.vaccinationShort, "RM 300.00"),
+			);
 			// RM59,000 less RM1,300 and the RM350 SOCSO and EIS: RM57,350, so RM1,500 + 11% of RM7,350.
 			expect(figure("tax-after")).toHaveAttribute("data-sen", "230850");
 			const page = read(container);
@@ -244,10 +262,15 @@ export function otherCases(W: OtherWords) {
 			const user = userEvent.setup();
 			await user.click(addButton());
 			await user.click(within(sheet()).getByRole("button", { name: W.other }));
+			// A fixed amount, not a limit (CR328-6).
+			expect(
+				read(within(sheet()).getByRole("button", { name: W.disabledSelf })),
+			).toContain(W.fixed);
 			await user.click(
 				within(sheet()).getByRole("button", { name: W.disabledSelf }),
 			);
 			const form = sheet();
+			expect(read(form)).toContain(W.fixed);
 			expect(within(form).queryByRole("textbox")).toBeNull();
 			await user.click(within(form).getByRole("button", { name: W.yes }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -270,6 +293,51 @@ export function otherCases(W: OtherWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
+		it("OKU with TP1 Yes: still in PCB only as payroll counts it, so the note shows (CR328-2)", async () => {
+			savedSalary();
+			localStorage.setItem(
+				taxStorageKey,
+				JSON.stringify({
+					version: 1,
+					years: {
+						2026: {
+							entries: [
+								{ id: 1, relief: "disabledSelf", amount: 700_000, name: "" },
+							],
+							tp1: "yes",
+						},
+					},
+				}),
+			);
+			const { container } = await visit();
+			expect(read(container)).toContain(W.disabledInPcb);
+		});
+
+		it("a disabled spouse answered yes where Salary's status has no spouse relief: the form says so, and the list and Limits used both count RM 0.00 (CR328-1)", async () => {
+			savedSalary();
+			const { container } = await visit();
+			const user = userEvent.setup();
+			await user.click(addButton());
+			await user.click(within(sheet()).getByRole("button", { name: W.other }));
+			await user.click(
+				within(sheet()).getByRole("button", { name: W.disabledSpouse }),
+			);
+			expect(read(sheet())).toContain(W.spouseNotApplied);
+			if (W.englishIn) expect(W.englishIn(read(sheet()))).toEqual([]);
+			await user.click(
+				within(sheet()).getByRole("button", { name: W.yesSpouse }),
+			);
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(rows()).toEqual([
+				norm(`${W.disabledSpouse} ${W.yesSpouse} ${W.notApplied} RM 0.00`),
+			]);
+			expect(limitRows()).toEqual([
+				norm(`${W.disabledSpouse} RM 0.00 ${W.notApplied}`),
+			]);
+			if (W.englishIn) expect(W.englishIn(read(container))).toEqual([]);
+			expect(await axe(container)).toHaveNoViolations();
+		});
+
 		it("alimony shares the spouse relief's limit: with a spouse at home, Salary's spouse relief already uses it", async () => {
 			savedSalary("married-spouse-not-working");
 			await visit();
@@ -279,6 +347,9 @@ export function otherCases(W: OtherWords) {
 			await user.click(
 				within(sheet()).getByRole("button", { name: W.alimony }),
 			);
+			// The form says so before anything is typed (PM328-4).
+			expect(read(sheet())).toContain(W.sheetSpouseFromSalary);
+			if (W.englishIn) expect(W.englishIn(read(sheet()))).toEqual([]);
 			await user.type(
 				within(sheet()).getByRole("textbox", { name: W.amount(2026) }),
 				"3000",
