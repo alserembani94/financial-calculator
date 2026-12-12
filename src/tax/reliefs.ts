@@ -146,9 +146,16 @@ interface RawBracket {
 	taxAtLowerBound: number;
 }
 
+/** The year file's own rebate (s.6A(2)(a)): its amount, and the chargeable income it applies up to. */
+interface RawRebates {
+	individual: { amountRm: number };
+	chargeableIncomeThresholdRm: number;
+}
+
 interface YearFile {
 	reliefs: RawRelief[];
 	brackets: RawBracket[];
+	rebates: RawRebates;
 	gifts: RawGifts;
 	/** The spouse rebate's amount, in ringgit (s.6A(2)(b), (c)). */
 	spouseRebateRm: number;
@@ -164,6 +171,7 @@ const FILES: Record<Year, YearFile> = {
 	2025: {
 		reliefs: reliefs2025,
 		brackets: brackets2025,
+		rebates: rebates2025,
 		gifts: gifts2025,
 		spouseRebateRm: rebates2025.spouse.amountRm,
 		rebateThresholdRm: rebates2025.chargeableIncomeThresholdRm,
@@ -173,6 +181,7 @@ const FILES: Record<Year, YearFile> = {
 	2026: {
 		reliefs: reliefs2026,
 		brackets: brackets2026,
+		rebates: rebates2026,
 		gifts: gifts2026,
 		spouseRebateRm: rebates2026.spouse.amountRm,
 		rebateThresholdRm: rebates2026.chargeableIncomeThresholdRm,
@@ -217,6 +226,16 @@ export const spouseRebate = (year: Year): Sen => rm(FILES[year].spouseRebateRm);
 /** The chargeable income the RM400 rebates stop above (s.6A(2)): RM35,000 in each year. */
 export const rebateThreshold = (year: Year): Sen =>
 	rm(FILES[year].rebateThresholdRm);
+
+/**
+ * A year's own rebate (ITA s.6A(2)(a)), from the year file: its amount, and the chargeable income
+ * it applies up to, inclusive. "How tax relief works" (#334) names both, and works its example near
+ * that line out from them. The tax itself is Salary's `annualTax()`, whose PCB table has it inside.
+ */
+export const selfRebate = (year: Year): { amount: Sen; upTo: Sen } => ({
+	amount: rm(FILES[year].rebates.individual.amountRm),
+	upTo: rm(FILES[year].rebates.chargeableIncomeThresholdRm),
+});
 
 // --- Each year's list -----------------------------------------------------------------------
 

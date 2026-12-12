@@ -1,6 +1,6 @@
 import { useWords } from "#/site/page-language";
 import { Section } from "#/site/ReadingPage";
-import { GuidePage, sentence, ToCommitments } from "./GuidePage";
+import { GuidePage, sentence, ToTool } from "./GuidePage";
 import { GUIDE_WORDS } from "./words";
 
 /**
@@ -39,9 +39,9 @@ export function InterestPage() {
 				<p className={sentence}>{INTEREST.yours.text}</p>
 			</Section>
 
-			<ToCommitments id="interest-to-commitments">
+			<ToTool id="interest-to-commitments" to="/commitments">
 				{INTEREST.toCommitments}
-			</ToCommitments>
+			</ToTool>
 		</GuidePage>
 	);
 }

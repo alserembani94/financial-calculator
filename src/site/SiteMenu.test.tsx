@@ -64,6 +64,7 @@ const MARKED = [
 	["/socso", "SOCSO"],
 	["/eis", "EIS"],
 	["/pcb", "PCB"],
+	["/reliefs", NAV.reliefs],
 	["/ccris", NAV.ccris],
 	["/interest", NAV.interest],
 	["/no-such-page", null],
@@ -133,6 +134,7 @@ describe("the drawer", () => {
 					"/socso",
 					"/eis",
 					"/pcb",
+					"/reliefs",
 					"/ccris",
 					"/interest",
 					"/articles",
@@ -141,7 +143,7 @@ describe("the drawer", () => {
 			);
 			// Tiles with their lines: the main pages, the tools (#324, #326), and Articles before About
 			// (#166).
-			const tiles = [...links.slice(0, 4), ...links.slice(10)];
+			const tiles = [...links.slice(0, 4), ...links.slice(11)];
 			expect(tiles.map((a) => a.textContent)).toEqual([
 				`${W.NAV.salary}${W.NAV.lines.salary}`,
 				`${W.NAV.map}${W.NAV.lines.map}`,
@@ -151,8 +153,13 @@ describe("the drawer", () => {
 				`${W.NAV.about}${W.NAV.lines.about}`,
 			]);
 			for (const a of tiles) expect(a.className).toMatch(/rounded-card/);
-			expect(links.slice(4, 10).map((a) => a.textContent)).toEqual([
-				...Object.values(W.FOOTER.links),
+			// The deduction pages by their schemes, then How tax relief works by its title (#334).
+			expect(links.slice(4, 11).map((a) => a.textContent)).toEqual([
+				W.FOOTER.links.epf,
+				W.FOOTER.links.socso,
+				W.FOOTER.links.eis,
+				W.FOOTER.links.pcb,
+				W.NAV.reliefs,
 				W.NAV.ccris,
 				W.NAV.interest,
 			]);
@@ -171,7 +178,7 @@ describe("the drawer", () => {
 			// The Guides' two smaller groups are lists named by their headings, the laptop More
 			// panel's section names (#224, copy §1).
 			for (const [name, count] of [
-				[W.NAV.guidesDeductions, 4],
+				[W.NAV.guidesDeductions, 5],
 				[W.NAV.guidesLoans, 2],
 			] as const) {
 				expect(name).toMatch(lang === "en" ? /^Guides: / : /^Panduan: /);
@@ -219,6 +226,8 @@ describe("the drawer", () => {
 			"lucide-heart-pulse",
 			"lucide-briefcase",
 			"lucide-receipt",
+			// How tax relief works (#334): coins in a hand, apart from PCB's and Tax relief's receipts.
+			"lucide-hand-coins",
 			"lucide-file-search",
 			"lucide-percent",
 			"lucide-newspaper",

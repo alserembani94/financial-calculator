@@ -398,7 +398,8 @@ describe("the guides' check-again-by dates through the build (#225)", () => {
 
 	it("warn through this.warn, and never fail the build", () => {
 		expect(() => start(guideChecks(() => "2027-04-01"))).not.toThrow();
-		expect(start(guideChecks(() => "2027-04-01"))).toHaveLength(2);
+		// /interest's two and /reliefs' three (#334).
+		expect(start(guideChecks(() => "2027-04-01"))).toHaveLength(5);
 	});
 
 	it("are checked on Malaysia's day by default", () => {

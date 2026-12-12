@@ -578,8 +578,14 @@ export function figuresDiffer(
 const ENGLISH_FUNCTION_WORDS =
 	/\b(?:the|and|of|you|your|until|with|from|is|are|for|to|in|on|or|at|an|this|that|it|be|not|can|if|will|would|was|has|have)\b/giu;
 
+/**
+ * LHDN's forms named by their letters, as LHDN names them in Malay too: "Borang BE" isn't the
+ * English "be" ("Memahami pelepasan cukai", #334). Only after "Borang", in capitals.
+ */
+const LHDN_FORM_NAMES = /\bBorang BE\b/gu;
+
 /** The English function words in a Malay string, lower case. */
 export const englishFunctionWords = (text: string) =>
-	[...text.matchAll(ENGLISH_FUNCTION_WORDS)].map(([word]) =>
-		word.toLowerCase(),
-	);
+	[
+		...text.replace(LHDN_FORM_NAMES, "Borang").matchAll(ENGLISH_FUNCTION_WORDS),
+	].map(([word]) => word.toLowerCase());

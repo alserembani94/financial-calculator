@@ -35,6 +35,7 @@ import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
 import { useFocusAfterClose } from "#/site/sheet/sheet";
+import { sitePath } from "#/site/site-pages";
 import { SITE_WORDS } from "#/site/words";
 import { AmountText } from "./AmountText";
 import {
@@ -96,6 +97,9 @@ import { isOffered, openingYear } from "./year";
 
 /** Where focus goes after the sheet when its element is gone: Add, or the message in its place. */
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
+/** "How tax relief works" (#334), linked from the page's top (copy §2 `page.toGuide`, PM334-4). */
+const GUIDE = sitePath("reliefs");
+const GUIDE_LINK_ID = "tax-relief-to-guide";
 
 /** The saved salary the page reads: whole Details with the options its figures depend on. */
 interface SalaryShown {
@@ -350,6 +354,15 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 					<p className="text-body text-content-secondary">{PAGE.intro}</p>
 					<p className="text-body text-content-secondary">{PAGE.onlyWorking}</p>
 					<p className="text-small text-content-secondary">{PAGE.privacy}</p>
+					<p>
+						<Link
+							id={GUIDE_LINK_ID}
+							href={href(GUIDE)}
+							className="min-h-11 items-center"
+						>
+							{PAGE.toGuide}
+						</Link>
+					</p>
 				</div>
 				<div className="lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1">
 					{figures ? (

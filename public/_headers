@@ -66,6 +66,9 @@
 # Tax relief (#326).
 /tax-relief
   Cache-Control: no-cache
+# The Guides' Deductions guide, How tax relief works (#334).
+/reliefs
+  Cache-Control: no-cache
 # The Guides' Loans and credit pages (#224, #225).
 /ccris
   Cache-Control: no-cache

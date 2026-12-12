@@ -358,6 +358,31 @@ describe("Tax relief, with a saved salary (#326)", () => {
 	});
 });
 
+describe("Tax relief's link to its guide (#334, PM334-4)", () => {
+	it("the top links to How tax relief works, with or without a saved salary", async () => {
+		savedSalary();
+		const { unmount } = await visit();
+		const link = within(screen.getByRole("main")).getByRole("link", {
+			name: "How tax relief works",
+		});
+		expect(link).toHaveAttribute("href", "/reliefs");
+		expect(link).toHaveAttribute("id", "tax-relief-to-guide");
+		// At the top, before the result card.
+		expect(
+			link.compareDocumentPosition(resultCard()) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+		unmount();
+		clear();
+		await visit();
+		expect(
+			within(screen.getByRole("main")).getByRole("link", {
+				name: "How tax relief works",
+			}),
+		).toHaveAttribute("href", "/reliefs");
+	});
+});
+
 describe("Tax relief, without a saved salary (#295)", () => {
 	it("asks for the salary, links to Salary's form, and shows no row from Salary", async () => {
 		const { container } = await visit();
