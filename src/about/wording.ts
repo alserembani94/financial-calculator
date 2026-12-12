@@ -23,6 +23,7 @@ export const ABOUT_TEXT = {
 		isNot: "What it isn't",
 		how: "How the figures are worked out",
 		data: "Your data",
+		tool: "Calculator tool",
 		reuse: "Reusing the rules and the text",
 		pages: "Petawang's pages",
 	},
@@ -55,6 +56,27 @@ export const ABOUT_TEXT = {
 		"The Salary screen keeps your details in this browser, so they're there when you come back, until you clear them.",
 		"There are no accounts and no analytics, and the pages load nothing from other sites: even the fonts are Petawang's own.",
 	],
+	/**
+	 * The calculator tool (#242, ADR-0010): #210's agreed meaning, ADR-0010's residual about the
+	 * assistant's provider, and the steps for Claude (#215). The address follows the last step, from
+	 * `CALCULATOR_TOOL`. "MCP" is never on the page (CONTEXT.md); only /llms.txt says it.
+	 */
+	tool: {
+		what: "An AI assistant can use Petawang's calculator tool to work out a salary breakdown, with the same rules as the Salary screen.",
+		sends:
+			"If you ask an assistant to use it, the assistant sends Petawang the figures you gave it. Petawang works out the breakdown, sends it back and keeps nothing: no record of the figures, no logs, no account.",
+		provider:
+			"The assistant's provider keeps your conversation, figures included, under its own terms. Petawang can't change that.",
+		pages:
+			"What you type into Petawang's own pages still never leaves your device.",
+		addHeading: "Adding it to Claude",
+		addIntro: "It needs no sign-in. In Claude:",
+		steps: [
+			'Open "Settings", then "Connectors".',
+			'Choose "Add custom connector".',
+			"Give it a name, such as Petawang, and enter this address: ",
+		],
+	},
 	reuse: {
 		licence: [
 			"The rules file, ",

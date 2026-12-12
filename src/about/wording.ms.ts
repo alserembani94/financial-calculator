@@ -23,6 +23,7 @@ export const ABOUT_TEXT: Words<typeof en.ABOUT_TEXT> = {
 		isNot: "Batasan Petawang",
 		how: "Cara angka dikira",
 		data: "Data anda",
+		tool: "Alat pengiraan",
 		reuse: "Menggunakan semula peraturan dan teks",
 		pages: "Halaman Petawang",
 	},
@@ -57,6 +58,22 @@ export const ABOUT_TEXT: Words<typeof en.ABOUT_TEXT> = {
 		"Halaman Gaji menyimpan butiran anda dalam pelayar ini, supaya ia masih ada apabila anda kembali, sehingga anda mengosongkannya.",
 		"Tiada akaun dan tiada analitik, dan halaman ini tidak memuatkan apa-\u2060apa daripada laman lain: fon pun milik Petawang sendiri.",
 	],
+	tool: {
+		what: "Pembantu AI boleh menggunakan alat pengiraan Petawang untuk mengira pecahan gaji, dengan peraturan yang sama seperti halaman Gaji.",
+		sends:
+			"Jika anda meminta pembantu AI menggunakannya, pembantu itu menghantar kepada Petawang angka yang anda berikan. Petawang mengira pecahan gaji, menghantarnya semula dan tidak menyimpan apa-\u2060apa: tiada rekod angka itu, tiada log, tiada akaun.",
+		provider:
+			"Penyedia pembantu AI menyimpan perbualan anda, termasuk angka itu, mengikut terma penyedia itu sendiri. Petawang tidak dapat mengubahnya.",
+		pages:
+			"Apa yang anda taip di halaman Petawang sendiri tetap kekal pada peranti anda.",
+		addHeading: "Cara menambahkannya pada Claude",
+		addIntro: "Ia tidak memerlukan log masuk. Dalam Claude:",
+		steps: [
+			'Buka "Settings", kemudian "Connectors".',
+			'Pilih "Add custom connector".',
+			"Beri nama, contohnya Petawang, dan masukkan alamat ini: ",
+		],
+	},
 	reuse: {
 		licence: [
 			"Fail peraturan, ",

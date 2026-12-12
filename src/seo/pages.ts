@@ -49,6 +49,11 @@ export { SITE_NAME };
 export const LICENSE = "https://creativecommons.org/licenses/by/4.0/";
 /** The attribution CC BY 4.0 asks for: the site name and its host. */
 export const ATTRIBUTION = `${SITE_NAME}, ${new URL(ORIGIN).host}`;
+/**
+ * The calculator tool's address (ADR-0010): the Worker answers it (worker/index.ts). /about and
+ * /llms.txt give it, the only two places it's published (#215).
+ */
+export const CALCULATOR_TOOL = `${ORIGIN}/mcp`;
 
 /** The English pages' language, matching `I18nProvider locale="en-MY"`. A Malay page's is `ms-MY`. */
 export const LANGUAGE = "en-MY";

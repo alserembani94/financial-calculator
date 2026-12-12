@@ -3,7 +3,7 @@ import { LATEST_YEAR, sources } from "#/breakdown";
 import { InlineAlert, Link, SourceNote, Wordmark } from "#/design-system";
 import { EDUCATION_WORDS } from "#/education/words";
 import { SHARED_SALARY_WORDS } from "#/salary/shared/words";
-import { LICENSE, PAGES, SCHEMES } from "#/seo/pages";
+import { CALCULATOR_TOOL, LICENSE, PAGES, SCHEMES } from "#/seo/pages";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
@@ -114,8 +114,8 @@ function PageLink({ href, children }: { href: string; children: ReactNode }) {
 
 /**
  * About and methodology (#39): what Petawang is, who's behind it, what it isn't, how its figures
- * are worked out and checked, what happens to what you enter, how to reuse its rules and text,
- * and its pages, in that order.
+ * are worked out and checked, what happens to what you enter, the calculator tool (#242), how to
+ * reuse its rules and text, and its pages, in that order.
  */
 export function AboutPage() {
 	const { CONTROLS, FOOTER, sourcePublisher, sourceTitle } =
@@ -218,6 +218,29 @@ export function AboutPage() {
 								{line}
 							</p>
 						))}
+					</Section>
+
+					{/* After "Your data": the tool's promise sits beside the pages' own (ADR-0010). */}
+					<Section id="tool" title={T.sections.tool}>
+						<p className={sentence}>{T.tool.what}</p>
+						<p className={sentence}>{T.tool.sends}</p>
+						<p className={sentence}>{T.tool.provider}</p>
+						<p className={sentence}>{T.tool.pages}</p>
+						<h3 className={subheading}>{T.tool.addHeading}</h3>
+						<p className={sentence}>{T.tool.addIntro}</p>
+						<ol className="flex list-decimal flex-col gap-1 ps-5 text-body wrap-break-word">
+							{T.tool.steps.map((step, i) => (
+								<li key={step}>
+									{step}
+									{/* The address after the last step. Not a link: it answers only an assistant. */}
+									{i === T.tool.steps.length - 1 ? (
+										<code className={`font-numeric ${breakable}`}>
+											{CALCULATOR_TOOL}
+										</code>
+									) : null}
+								</li>
+							))}
+						</ol>
 					</Section>
 
 					<Section id="reuse" title={T.sections.reuse}>

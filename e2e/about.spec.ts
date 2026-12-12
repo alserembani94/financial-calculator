@@ -30,12 +30,18 @@ test("/about loads under the policy, with every section and the fixture's count"
 		"What it isn't",
 		"How the figures are worked out",
 		"Your data",
+		"Calculator tool",
 		"Reusing the rules and the text",
 		"Petawang's pages",
 	]);
 	await expect(page.locator("main")).toContainText(
 		`checked against ${new Intl.NumberFormat("en-MY").format(golden.cases.length)} worked cases`,
 	);
+	// The calculator tool's address is on the page, and "MCP" isn't (#242).
+	await expect(
+		page.getByRole("region", { name: "Calculator tool" }),
+	).toContainText("https://finance.alserembani.com/mcp");
+	expect(await page.locator("body").innerText()).not.toMatch(/\bMCP\b/);
 	expect(offsite).toEqual([]);
 });
 

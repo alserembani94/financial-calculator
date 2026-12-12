@@ -797,7 +797,32 @@ describe("/llms.txt", () => {
 		);
 		expect(files["llms.txt"]).toContain("## Pages\n");
 		expect(files["llms.txt"]).toContain("## Data\n");
-		expect(files["llms.txt"]).toContain("no calculation endpoint");
+		expect(files["llms.txt"]).not.toContain("no calculation endpoint");
+	});
+
+	it("says what the pages send, then gives the calculator tool's paragraph, word for word (#242)", () => {
+		const intro = files["llms.txt"].slice(
+			files["llms.txt"].indexOf("What someone enters"),
+			files["llms.txt"].indexOf("## Pages"),
+		);
+		expect(intro).toBe(
+			[
+				"What someone enters on Petawang's pages stays on their device. The pages work out every figure in the browser and send nothing anywhere. The rules they use are in the data files below.",
+				"",
+				`Petawang also has a calculator tool for assistants: a remote MCP server at \`${ORIGIN}/mcp\`, with no sign-in. Its one tool, \`salary_breakdown\`, takes the figures a person gave you and returns their monthly salary breakdown (EPF, SOCSO, EIS, PCB, take-home, the employer's cost) in whole sen and as ringgit text, with the reasons, the rules year, the sources and a \`/go/\` link that opens the same breakdown on Petawang. Petawang works the breakdown out, sends it back and keeps nothing: no record of the figures and no logs. To add it to Claude: Settings, then Connectors, then "Add custom connector", with that address. It covers Salary only; for Your map and Commitments, use a prefilled link (below). As with a link, give the person the \`/go/\` link and don't add advice around the figures.`,
+				"",
+				"",
+			].join("\n"),
+		);
+	});
+
+	it("gives the address the Worker answers and the tool it registers (#242)", () => {
+		const read = (file: string) => readFileSync(join(repo, file), "utf8");
+		expect(read("worker/index.ts")).toContain('pathname === "/mcp"');
+		expect(read("worker/mcp.ts")).toContain('"salary_breakdown"');
+		expect(files["llms.txt"]).toContain(`\`${ORIGIN}/mcp\``);
+		// "MCP" is said once, in this paragraph only (CONTEXT.md, "Calculator tool").
+		expect(files["llms.txt"].match(/\bMCP\b/g)).toEqual(["MCP"]);
 	});
 
 	it("from a registry fixture: leaves out pages with no address or with noindex", () => {

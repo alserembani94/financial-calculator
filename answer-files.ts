@@ -9,6 +9,7 @@ import { ONE_LINE } from "./src/seo/brand.ts";
 import {
 	ATTRIBUTION,
 	absolute,
+	CALCULATOR_TOOL,
 	canonical,
 	LICENSE,
 	PAGES,
@@ -125,7 +126,7 @@ export function pickNotLaw(
 
 /**
  * `llms.txt` (spec #27 §7, #37), in the llms.txt format: the name, the brand's one line, what
- * Petawang does and doesn't do, then links. Every indexable page in the registry, with its title
+ * Petawang does and doesn't do, and the calculator tool (#242), then links. Every indexable page in the registry, with its title
  * (without the site name) and description, then the rules file and its schema, then how to
  * build a prefilled link (#186). `malay`: whether the build has the Malay pages.
  */
@@ -151,8 +152,9 @@ export function llmsTxt(
 		"",
 		"Petawang explains and compares. It doesn't give advice, and it never names or ranks a financial product. Each figure comes with the public rule behind it, who published it and when it was checked.",
 		"",
-		"What someone enters stays on their device. Petawang works out every figure in the browser and sends nothing anywhere, so there is no calculation endpoint to call. The rules it uses are in the data files below.",
+		"What someone enters on Petawang's pages stays on their device. The pages work out every figure in the browser and send nothing anywhere. The rules they use are in the data files below.",
 		"",
+		...calculatorTool(),
 		"## Pages",
 		"",
 		...indexable,
@@ -165,6 +167,19 @@ export function llmsTxt(
 		...prefilledLinks(malay, example),
 		...commitmentLinks(malay),
 	].join("\n");
+}
+
+/**
+ * The calculator tool's paragraph in `llms.txt` (#242, ADR-0010; decided on #210 and #215): its
+ * address, its one tool and what it returns, what Petawang keeps (nothing), and how to add it to
+ * Claude, as /about says. It replaced "there is no calculation endpoint to call". The only place
+ * besides developer docs that says "MCP" (CONTEXT.md, "Calculator tool").
+ */
+function calculatorTool(): string[] {
+	return [
+		`Petawang also has a calculator tool for assistants: a remote MCP server at \`${CALCULATOR_TOOL}\`, with no sign-in. Its one tool, \`salary_breakdown\`, takes the figures a person gave you and returns their monthly salary breakdown (EPF, SOCSO, EIS, PCB, take-home, the employer's cost) in whole sen and as ringgit text, with the reasons, the rules year, the sources and a \`/go/\` link that opens the same breakdown on Petawang. Petawang works the breakdown out, sends it back and keeps nothing: no record of the figures and no logs. To add it to Claude: Settings, then Connectors, then "Add custom connector", with that address. It covers Salary only; for Your map and Commitments, use a prefilled link (below). As with a link, give the person the \`/go/\` link and don't add advice around the figures.`,
+		"",
+	];
 }
 
 /**

@@ -13,8 +13,10 @@ import { ASSUMPTIONS } from "#/salary/wording";
 import { IS_NOT, LONG_ABOUT, ONE_LINE, PRIVACY_LINE } from "#/seo/brand";
 import {
 	ATTRIBUTION,
+	CALCULATOR_TOOL,
 	headline,
 	LICENSE,
+	ORIGIN,
 	PAGES,
 	type PageEntry,
 	publisherNode,
@@ -118,7 +120,16 @@ describe("/about (#39)", () => {
 		const s = ABOUT_TEXT.sections;
 		expect(
 			screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-		).toEqual([s.what, s.who, s.isNot, s.how, s.data, s.reuse, s.pages]);
+		).toEqual([
+			s.what,
+			s.who,
+			s.isNot,
+			s.how,
+			s.data,
+			s.tool,
+			s.reuse,
+			s.pages,
+		]);
 		for (const name of Object.values(s))
 			expect(region(name).querySelector("h2")?.textContent).toBe(name);
 	});
@@ -269,6 +280,41 @@ describe("/about (#39)", () => {
 		const data = text(region(ABOUT_TEXT.sections.data));
 		expect(data).toContain(PRIVACY_LINE);
 		expect(data).toContain("no accounts and no analytics");
+	});
+
+	it("says what the calculator tool does with an assistant's figures, and how to add it to Claude, without saying MCP (#242)", async () => {
+		await visit("/about");
+		const tool = region("Calculator tool");
+		const t = ABOUT_TEXT.tool;
+		expect(text(tool)).toBe(
+			`Calculator tool ${t.what} ${t.sends} ${t.provider} ${t.pages} ${t.addHeading} ${t.addIntro} ${t.steps[0]} ${t.steps[1]} ${t.steps[2]}${CALCULATOR_TOOL}`,
+		);
+		// #210's agreed meaning, and the pages' promise beside it (ADR-0010).
+		expect(text(tool)).toContain(
+			"Petawang works out the breakdown, sends it back and keeps nothing: no record of the figures, no logs, no account.",
+		);
+		expect(text(tool)).toContain("never leaves your device");
+		expect(within(tool).getByRole("heading", { level: 3 }).textContent).toBe(
+			"Adding it to Claude",
+		);
+		expect([...tool.querySelectorAll("ol li")].map((li) => text(li))).toEqual([
+			'Open "Settings", then "Connectors".',
+			'Choose "Add custom connector".',
+			`Give it a name, such as Petawang, and enter this address: ${ORIGIN}/mcp`,
+		]);
+		expect(CALCULATOR_TOOL).toBe(`${ORIGIN}/mcp`);
+		// The address is text to copy, not a link: it answers only an assistant.
+		expect(within(tool).queryByRole("link")).toBeNull();
+		// "MCP" only in /llms.txt (CONTEXT.md, "Calculator tool"), nowhere a person reads.
+		expect(document.body.textContent).not.toMatch(/\bMCP\b/);
+		expect(document.title).not.toMatch(/\bMCP\b/);
+	});
+
+	it("leaves the Salary screen without the calculator tool, its privacy line as it was (#215)", async () => {
+		await visit("/salary");
+		const page = document.body.textContent ?? "";
+		expect(page).not.toMatch(/calculator tool|\/mcp|\bMCP\b/i);
+		expect(page).toContain(PRIVACY_LINE);
 	});
 
 	it("says how to reuse the rules and text, from the licence and attribution constants", async () => {

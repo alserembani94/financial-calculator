@@ -10,7 +10,7 @@ import { LATEST_YEAR, sources } from "#/breakdown";
 import { renderInLang } from "#/design-system/test/render";
 import * as educationMs from "#/education/wording.ms";
 import { getRouter } from "#/router";
-import { SCHEMES } from "#/seo/pages";
+import { CALCULATOR_TOOL, ORIGIN, SCHEMES } from "#/seo/pages";
 import type { Lang } from "#/site/language";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { pairs } from "#/site/test/wording-walk";
@@ -84,6 +84,29 @@ describe("/ms/about (#111)", () => {
 		expect(ENGLISH.filter((words) => page.includes(words))).toEqual([]);
 		expect(page).not.toMatch(/\b(?:Checked|Source:|Page updated)\b/);
 		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("says what the calculator tool does, and how to add it to Claude, in Malay and without saying MCP (#242)", async () => {
+		const { container } = await visit("/ms/about");
+		const tool = region("Alat pengiraan");
+		const t = ABOUT_TEXT.tool;
+		expect(ABOUT_TEXT.sections.tool).toBe("Alat pengiraan");
+		expect(text(tool)).toBe(
+			`Alat pengiraan ${t.what} ${t.sends} ${t.provider} ${t.pages} ${t.addHeading} ${t.addIntro} ${t.steps[0]} ${t.steps[1]} ${t.steps[2]}${CALCULATOR_TOOL}`,
+		);
+		expect(text(tool)).toContain("tidak menyimpan apa-\u2060apa");
+		expect(within(tool).getByRole("heading", { level: 3 }).textContent).toBe(
+			t.addHeading,
+		);
+		expect(
+			within(tool)
+				.getAllByRole("listitem")
+				.at(-1)
+				?.textContent?.endsWith(`${ORIGIN}/mcp`),
+		).toBe(true);
+		expect(within(tool).queryByRole("link")).toBeNull();
+		expect(container.textContent).not.toMatch(/\bMCP\b/);
+		expect(document.title).not.toMatch(/\bMCP\b/);
 	});
 
 	it("lists the sources with their Malay publishers and titles", async () => {
