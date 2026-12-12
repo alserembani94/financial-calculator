@@ -324,6 +324,11 @@ Every amount in the card, a limit too, shows with its sen (RM 7,000.00), so no r
 | limits.reached | Limit reached | Had dicapai |
 | limits.over | {over} above the limit isn't counted | {over} yang melebihi had tidak dikira |
 | limits.subReached (#293: only once reached) | {kind}: its {cap} limit reached | {kind}: had {cap} dicapai |
+| limits.spouseFromSalary (draft, #328: alimony's row, s.47(3)) | Your spouse relief from Salary already uses {used} of the {cap}. | Pelepasan pasangan anda daripada Gaji sudah menggunakan {used} daripada {cap}. |
+| limits.notApplied (draft, #328: a disabled spouse where spouse relief doesn't apply) | Not counted: spouse relief doesn't apply to the status saved on Salary. | Tidak dikira: pelepasan pasangan tidak terpakai bagi status yang disimpan dalam Gaji. |
+| result.disabledInPcb (draft, #328: under PCB for the year, with a disabled person's relief and no TP1) | PCB here counts the disabled person's relief, as payroll does once your employer knows. If your employer doesn't, your payslip's PCB is higher, and more could come back when you file. | PCB di sini mengambil kira pelepasan orang kurang upaya, seperti yang dilakukan oleh potongan gaji setelah majikan anda mengetahuinya. Jika majikan tidak mengetahuinya, PCB dalam slip gaji anda lebih tinggi, dan lebih banyak mungkin dibayar balik semasa anda mengisi borang cukai. |
+
+A yes or no relief shows in the card as its fixed amount alone, with no bar and no "Limit reached" (#328).
 | limits.source.commitments | From Commitments: {name}, {amount} | Daripada Komitmen: {name}, {amount} |
 | limits.source.commitments.estimate (draft, #331, PM331-2: a house loan's estimated interest) | From Commitments: {name}, about {amount} (estimate) | Daripada Komitmen: {name}, anggaran {amount} |
 | limits.source.here | Added here: {name}, {amount} | Ditambah di sini: {name}, {amount} |

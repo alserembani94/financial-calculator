@@ -433,6 +433,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				epfFromSalary={figures ? figures.counted.epf.used : null}
 				salaryYear={salary ? salary.details.salary * 12 : null}
 				fromCommitments={sources}
+				entries={entries}
 				onSheet={setSheet}
 				onSave={onSave}
 				onRemove={onRemove}
@@ -553,6 +554,9 @@ function Result({
 							})}
 							figure="pcb-year"
 						/>
+						{figures.pcbFrom === "withoutTp1" ? (
+							<p data-note="disabled-in-pcb">{RESULT.disabledInPcb}</p>
+						) : null}
 						<ResultRow
 							name={RESULT.taxAfter}
 							amount={taxAfter}

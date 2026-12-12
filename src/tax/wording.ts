@@ -73,6 +73,12 @@ export const RESULT = {
 		"After your reliefs, donations and rebates, including zakat",
 	estimate:
 		"This is an estimate. LHDN decides what counts when it assesses your return.",
+	/**
+	 * With a registered disabled person's relief in PCB (draft, #328): Salary doesn't ask, so the
+	 * page counts it in PCB as payroll does once the employer knows, which never overstates the refund.
+	 */
+	disabledInPcb:
+		"PCB here counts the disabled person's relief, as payroll does once your employer knows. If your employer doesn't, your payslip's PCB is higher, and more could come back when you file.",
 	payslipGap:
 		"Your payslip's PCB uses LHDN's month-by-month method and rounding, so the year's real PCB can differ a little.",
 	none: "No refund from what's entered here.",
@@ -195,12 +201,17 @@ export const ENTRIES = {
 	saved: "Saved on this device.",
 	blocked:
 		"This browser isn't saving details, so what you add here lasts only while this tab is open.",
+	/** An entry whose relief, or kind, isn't one in the chosen year (#293.5, copy §7). */
+	notThisYear: (year: number) => `Not a relief in ${year}`,
+	notThisYearNote: (year: number) => `Kept, but not counted for ${year}.`,
 } as const;
 
 /** The add sheet: the tiles, then the relief's form (copy §7, §8). */
 export const SHEET = {
 	title: "Add a relief",
 	question: "What did you pay for?",
+	/** The button that opens the rarer reliefs, and their list's heading (copy §7, #293.2). */
+	other: "Other reliefs",
 	/** The form's back arrow, for screen readers. */
 	back: "Back to the reliefs",
 	amount: (year: number) => `Paid in ${year}`,
@@ -216,8 +227,11 @@ export const SHEET = {
 	/** Under voluntary EPF's limit, with a saved salary: what the salary's EPF uses of it. */
 	epfFromSalary: (used: Sen, cap: Sen) =>
 		`Your EPF from Salary already uses ${formatRinggit(used)} of the ${ringgit(cap)}.`,
-	/** The donation tile's question: which of its two choices (copy §7, §8). */
+	/** The question for a relief's kinds, and the donation tile's two choices (copy §7, §8). */
 	kind: "What kind?",
+	/** Under the limit, once a kind with a sub-limit is chosen (copy §7, #328). */
+	subLimit: (kind: string, cap: Sen) =>
+		`Within it, ${inSentence(kind)} up to ${ringgit(cap)}`,
 	/** An approved body's limit, with a saved salary (copy §8). */
 	donationLimit: (salaryYear: Sen, cap: Sen) =>
 		`10% of ${formatRinggit(salaryYear)} is ${formatRinggit(cap)}`,
@@ -376,6 +390,9 @@ export const LIMITS = {
 	row: (used: Sen, cap: Sen) =>
 		`${formatRinggit(used)} of ${formatRinggit(cap)}`,
 	reached: "Limit reached",
+	/** A kind's sub-limit, shown only once reached (#293.3, copy §9), by the kind's short name. */
+	subReached: (kind: string, cap: Sen) =>
+		`${kind}: its ${formatRinggit(cap)} limit reached`,
 	over: (over: Sen) => `${formatRinggit(over)} above the limit isn't counted`,
 	/** s.49: where voluntary EPF reaches into life insurance's limit. */
 	shared: (cap: Sen) =>
@@ -383,6 +400,12 @@ export const LIMITS = {
 	/** The salary's EPF in the EPF relief's row, in the card's one format for amounts. */
 	fromSalary: (used: Sen, cap: Sen) =>
 		`Your EPF from Salary already uses ${formatRinggit(used)} of the ${formatRinggit(cap)}.`,
+	/** Alimony's row (s.47(3), draft, #328): the spouse relief Salary counts shares its limit. */
+	spouseFromSalary: (used: Sen, cap: Sen) =>
+		`Your spouse relief from Salary already uses ${formatRinggit(used)} of the ${formatRinggit(cap)}.`,
+	/** A disabled spouse answered yes, where spouse relief doesn't apply (draft, #328). */
+	notApplied:
+		"Not counted: spouse relief doesn't apply to the status saved on Salary.",
 	here: (name: string, amount: Sen) =>
 		`Added here: ${name}, ${formatRinggit(amount)}`,
 	/** An answered Commitments line counted under the relief (#330). */

@@ -6,7 +6,15 @@
 // (#327), each relief up to its limit, joining through `extraRelief` the same way; and (#329)
 // donations, the TP1 answer, and zakat as a rebate, counted once by Commitments' rule; and (#330)
 // the Commitments lines answered on the page, each under its relief beside what's added there; and
-// (#331) a first home's loan interest from a house loan's row, up to its price band's limit.
+// (#331) a first home's loan interest from a house loan's row, up to its price band's limit; and
+// (#328) Other reliefs, a kind's sub-limit, a registered disabled person's yes, alimony sharing the
+// spouse relief's limit, and an entry that isn't a relief in the chosen year, counting nothing.
+//
+// A registered disabled person's relief and PCB (#328): payroll counts it in PCB without Form TP1
+// (Du, Su) once the employer knows. Salary doesn't ask, so Salary's PCB leaves it out. The page
+// counts it in PCB (`inPcbWithoutTp1`, "withoutTp1"), as payroll does, and says so on the result:
+// that never overstates the refund. Were the employer not told, PCB was higher and more comes back,
+// which the line says as a fact.
 
 import {
 	breakdown,
@@ -32,8 +40,16 @@ import {
 } from "#/commitments";
 import type { ReliefId } from "./ids";
 import type { Source } from "./lines";
-import { fileRelief, reliefFor, reliefsFor, taxBrackets } from "./reliefs";
+import {
+	fileRelief,
+	RELIEF_LISTS,
+	reliefFor,
+	reliefsFor,
+	taxBrackets,
+	type YearReliefs,
+} from "./reliefs";
 import type { Tp1Answer, ZakatPaid } from "./storage";
+import type { KindId } from "./wording";
 
 /** The SOCSO and EIS relief's limit for the year (ITA s.46(1)(n)), from the year file (#325). */
 export function socsoEisCap(year: Year): Sen {
@@ -121,6 +137,60 @@ export interface AlreadyCounted {
 	total: Sen;
 }
 
+// --- Where an entry counts in a year (#328) ----------------------------------------------------
+
+/**
+ * Where an entry counts in a year's list (#293.5): under its relief, or, for a kind that moved
+ * that year (`kindMoves`), under the relief it moved to; null where it isn't a relief that year
+ * ("Not a relief in {year}"): its relief isn't in the list, or its kind isn't one the relief has.
+ * An entry without a kind (one saved before kinds were asked) counts against its relief's own
+ * limit only. Takes the year's list, so a move can be tested with a list of its own.
+ */
+export function placeIn(
+	list: YearReliefs,
+	entry: Pick<Source, "relief" | "kind">,
+): ReliefId | null {
+	const moved = entry.kind ? list.kindMoves[entry.kind] : undefined;
+	const id = moved ?? entry.relief;
+	const relief = list.reliefs.find((r) => r.id === id);
+	if (!relief) return null;
+	if (entry.kind && !relief.kinds.some((k) => k.id === entry.kind)) return null;
+	return id;
+}
+
+/** Whether an entry counts in the year: false shows "Not a relief in {year}". */
+export const countsIn = (
+	year: Year,
+	entry: Pick<Source, "relief" | "kind">,
+): boolean => placeIn(RELIEF_LISTS[year], entry) !== null;
+
+/**
+ * What counts in the year, each where it counts: an entry that isn't a relief that year is left
+ * out, and one whose kind moved is filed under its new relief. The entry itself is kept as it is
+ * (a copy, never a change to the one given), so it still shows under the name it was added with.
+ */
+export function inYear(
+	year: Year,
+	sources: readonly Source[],
+	list: YearReliefs = RELIEF_LISTS[year],
+): Source[] {
+	return sources.flatMap((source) => {
+		const relief = placeIn(list, source);
+		if (relief === null) return [];
+		return [relief === source.relief ? source : { ...source, relief }];
+	});
+}
+
+/** A kind's sub-limit as its entries use it (#328, copy §9). */
+export interface SubLimitUsed {
+	kind: KindId;
+	cap: Sen;
+	/** What counts of the kind's entries: never above its sub-limit. */
+	used: Sen;
+	/** What was entered for the kind above its sub-limit, which isn't counted. */
+	over: Sen;
+}
+
 /**
  * One relief's limit as what's entered uses it ("Limits used", copy §9): facts only, never what's
  * left to spend. Every amount is whole sen for the year.
@@ -131,13 +201,15 @@ export interface LimitUsed {
 	cap: Sen;
 	/** What counts against the limit, from every source: never above it. */
 	used: Sen;
-	/** What was entered above the limit, which isn't counted; 0 for none. */
+	/** What was entered above the limit, or above a kind's sub-limit, which isn't counted; 0 for none. */
 	over: Sen;
 	/**
 	 * Within `used`, what Salary already counts: the EPF from the salary, on the EPF relief that
-	 * voluntary EPF shares (s.49); 0 on every other relief.
+	 * voluntary EPF shares (s.49); the spouse relief, on alimony's, which shares its limit
+	 * (s.47(3)); 0 on every other relief. `fromSalaryOf` says which.
 	 */
 	fromSalary: Sen;
+	fromSalaryOf: "epf" | "spouse" | null;
 	/**
 	 * What counts toward it, as entered: the entries added on the page, then the answered
 	 * Commitments lines' figures (#330), each listed under its relief.
@@ -147,28 +219,60 @@ export interface LimitUsed {
 	spilled: Sen;
 	/** Where voluntary EPF reaches into life insurance's limit, the two limits together; else null. */
 	sharedCap: Sen | null;
+	/** Each kind with a sub-limit that its entries use (#328): shown once reached (#293.3). */
+	subLimits: readonly SubLimitUsed[];
+	/** A relief answered yes or no (a registered disabled person's): a fixed amount, not a limit. */
+	fixed: boolean;
+	/**
+	 * A disabled spouse's relief answered yes where spouse relief doesn't apply to the status saved
+	 * on Salary (s.47(1)(b): no spouse at home, or a spouse assessed separately): it counts nothing.
+	 */
+	notApplied: boolean;
+}
+
+/** What Salary's saved details tell the limits (none without a salary). */
+export interface SalaryFacts {
+	/** The EPF relief Salary already counts for the year. */
+	epf: Sen;
+	/** The spouse relief Salary already counts: a spouse at home (category 2); else 0. */
+	spouse: Sen;
 }
 
 /**
  * Each relief that what's entered uses, in the year's list order, against its limit. An entry for
- * a relief that isn't in the year's list, or that isn't entered as an amount (a yes or no, a
- * donation), counts nothing here. `epfFromSalary` is the EPF relief Salary already counts for the
- * year (0 without a salary).
+ * a relief that isn't in the year's list counts nothing here (`inYear`); donations count apart
+ * (`donationsIn`). `epfFromSalary` is the EPF relief Salary already counts for the year (0 without
+ * a salary); `salary` is what else Salary's details say, null without a salary.
  *
  * s.49 (#297.1): voluntary EPF shares the one EPF relief with the EPF from the salary; what's
  * above that relief's limit goes into the limit it overflows into (life insurance's), alongside
  * the life insurance entered there, and above both isn't counted.
+ *
+ * Sub-limits (#328): a kind with its own sub-limit (dental, up-skilling courses) counts up to it,
+ * and the relief's kinds together up to the relief's limit.
+ *
+ * Yes or no (#328): a registered disabled person's relief is its fixed amount, once however often
+ * it's answered. A disabled spouse's counts only where spouse relief applies (s.47(1)(b)): with a
+ * salary, a spouse at home (category 2); without one, the page can't tell, so it's listed as
+ * answered, and nothing is worked out without a salary anyway.
+ *
+ * Alimony (s.47(3)): shares the spouse relief's limit, so the spouse relief Salary counts uses it
+ * first.
  */
 export function limitsUsed(
 	year: Year,
-	entries: readonly Source[],
+	all: readonly Source[],
 	epfFromSalary: Sen,
+	salary: { spouse: Sen } | null = null,
 ): LimitUsed[] {
+	const entries = inYear(year, all);
 	// A relief counted from a Commitments line only (a first home's loan interest, #331) has its
 	// line's limit: the price band's. With two such lines, the lower one (never overstate).
 	const list = reliefsFor(year)
 		.filter(
-			(r) => (r.input === "amount" || r.input === "line") && r.cap !== null,
+			(r) =>
+				(r.input === "amount" || r.input === "line" || r.input === "yesNo") &&
+				r.cap !== null,
 		)
 		.map((r) => {
 			if (r.input !== "line") return r;
@@ -180,6 +284,16 @@ export function limitsUsed(
 	const paid = (id: ReliefId) => entries.filter((e) => e.relief === id);
 	const sum = (each: readonly Source[]) =>
 		each.reduce((total, e) => total + e.amount, 0);
+	const blank = {
+		over: 0,
+		fromSalary: 0,
+		fromSalaryOf: null,
+		spilled: 0,
+		sharedCap: null,
+		subLimits: [],
+		fixed: false,
+		notApplied: false,
+	} as const;
 	// What spills into each relief from one that overflows into it.
 	const spills = new Map<ReliefId, { spilled: Sen; sharedCap: Sen }>();
 	const rows = new Map<ReliefId, LimitUsed>();
@@ -198,13 +312,13 @@ export function limitsUsed(
 			spills.set(relief.overflow.into, { spilled, sharedCap });
 		const fromSalary = Math.min(epfFromSalary, relief.cap);
 		rows.set(relief.id, {
+			...blank,
 			relief: relief.id,
 			cap: relief.cap,
 			used: fromSalary + inOwn,
-			over: 0,
 			fromSalary,
+			fromSalaryOf: "epf",
 			entries: own,
-			spilled: 0,
 			sharedCap,
 		});
 	}
@@ -213,17 +327,52 @@ export function limitsUsed(
 		const own = paid(relief.id);
 		const spill = spills.get(relief.id);
 		if (own.length === 0 && !spill) continue;
-		const entered = sum(own) + (spill?.spilled ?? 0);
-		const used = Math.min(entered, relief.cap);
+		if (relief.input === "yesNo") {
+			const notApplied =
+				relief.id === "disabledSpouse" &&
+				salary !== null &&
+				salary.spouse === 0;
+			rows.set(relief.id, {
+				...blank,
+				relief: relief.id,
+				cap: relief.cap,
+				used: notApplied ? 0 : relief.cap,
+				entries: own,
+				fixed: true,
+				notApplied,
+			});
+			continue;
+		}
+		// Each kind with a sub-limit counts up to it; the rest as entered.
+		const subLimits = relief.kinds.flatMap((kind): SubLimitUsed[] => {
+			if (kind.cap === null) return [];
+			const ofKind = own.filter((e) => e.kind === kind.id);
+			if (ofKind.length === 0) return [];
+			const entered = sum(ofKind);
+			const used = Math.min(entered, kind.cap);
+			return [{ kind: kind.id, cap: kind.cap, used, over: entered - used }];
+		});
+		const subOver = subLimits.reduce((total, k) => total + k.over, 0);
+		const typed = sum(own) + (spill?.spilled ?? 0);
+		// Alimony shares the spouse relief's limit (s.47(3)): what Salary counts of it comes first.
+		const fromSalary =
+			relief.id === "alimony" && salary !== null
+				? Math.min(salary.spouse, relief.cap)
+				: 0;
+		const room = relief.cap - fromSalary;
+		const inOwn = Math.min(typed - subOver, room);
 		rows.set(relief.id, {
+			...blank,
 			relief: relief.id,
 			cap: relief.cap,
-			used,
-			over: entered - used,
-			fromSalary: 0,
+			used: fromSalary + inOwn,
+			over: typed - inOwn,
+			fromSalary,
+			fromSalaryOf: fromSalary > 0 ? "spouse" : null,
 			entries: own,
 			spilled: spill?.spilled ?? 0,
 			sharedCap: spill?.sharedCap ?? null,
+			subLimits,
 		});
 	}
 	return list.flatMap((relief) => {
@@ -466,9 +615,9 @@ export function workOut(
 		children,
 		extraRelief: socsoEis,
 	};
-	const limits = limitsUsed(year, entries, epf);
+	const limits = limitsUsed(year, entries, epf, { spouse: spouse ?? 0 });
 	const added = addedRelief(limits);
-	const donations = donationsIn(year, entries, salary);
+	const donations = donationsIn(year, inYear(year, entries), salary);
 	const extraRelief = socsoEis + added + donations.counted;
 	const tax = annualTax({ ...input, extraRelief });
 

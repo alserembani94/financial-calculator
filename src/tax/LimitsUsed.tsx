@@ -1,6 +1,6 @@
 import { type ReactNode, useId } from "react";
 import type { Sen, Year } from "#/breakdown";
-import { Card } from "#/design-system";
+import { Card, formatRinggit } from "#/design-system";
 import { useLang, useWords } from "#/site/page-language";
 import type { Donations, LimitUsed } from "./calculate";
 import { useLineName } from "./FromCommitments";
@@ -67,21 +67,43 @@ export function LimitsUsed({
 												data-figure="limit-used"
 												data-sen={limit.used}
 											>
-												{LIMITS.row(limit.used, limit.cap)}
+												{/* A yes is a fixed amount, not a limit to fill (#328). */}
+												{limit.fixed
+													? formatRinggit(limit.used)
+													: LIMITS.row(limit.used, limit.cap)}
 											</span>
 										</div>
 									}
-									share={Math.min(1, limit.used / limit.cap)}
-									reached={limit.used >= limit.cap}
+									share={
+										limit.fixed ? null : Math.min(1, limit.used / limit.cap)
+									}
+									reached={!limit.fixed && limit.used >= limit.cap}
 									over={limit.over}
 									notes={
 										<>
+											{limit.notApplied ? (
+												<span data-note="not-applied">{LIMITS.notApplied}</span>
+											) : null}
+											{/* A kind's sub-limit, only once reached (#293.3). */}
+											{limit.subLimits.map((sub) =>
+												sub.used >= sub.cap ? (
+													<span key={sub.kind} data-sub-limit={sub.kind}>
+														{LIMITS.subReached(
+															relief?.kinds.find((k) => k.id === sub.kind)
+																?.short[lang] ?? sub.kind,
+															sub.cap,
+														)}
+													</span>
+												) : null,
+											)}
 											{limit.sharedCap !== null ? (
 												<span>{LIMITS.shared(limit.sharedCap)}</span>
 											) : null}
 											{limit.fromSalary > 0 ? (
 												<span>
-													{LIMITS.fromSalary(limit.fromSalary, limit.cap)}
+													{(limit.fromSalaryOf === "spouse"
+														? LIMITS.spouseFromSalary
+														: LIMITS.fromSalary)(limit.fromSalary, limit.cap)}
 												</span>
 											) : null}
 											{relief?.overflow && !hasSalary ? (
@@ -91,7 +113,7 @@ export function LimitsUsed({
 											) : null}
 										</>
 									}
-									entries={limit.entries}
+									entries={limit.fixed ? [] : limit.entries}
 									after={
 										limit.spilled > 0 ? (
 											<span>{LIMITS.spilled(limit.spilled)}</span>

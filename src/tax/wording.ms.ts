@@ -44,6 +44,8 @@ export const RESULT: Words<typeof en.RESULT> = {
 	taxAfter: "Cukai selepas pelepasan",
 	taxAfterNote: "Selepas pelepasan, derma dan rebat anda",
 	taxAfterNoteZakat: "Selepas pelepasan, derma dan rebat anda, termasuk zakat",
+	disabledInPcb:
+		"PCB di sini mengambil kira pelepasan orang kurang upaya, seperti yang dilakukan oleh potongan gaji setelah majikan anda mengetahuinya. Jika majikan tidak mengetahuinya, PCB dalam slip gaji anda lebih tinggi, dan lebih banyak mungkin dibayar balik semasa anda mengisi borang cukai.",
 	estimate:
 		"Ini anggaran. LHDN yang menentukan apa yang diterima semasa menilai borang cukai anda.",
 	payslipGap:
@@ -151,11 +153,15 @@ export const ENTRIES: Words<typeof en.ENTRIES> = {
 	saved: "Disimpan pada peranti ini.",
 	blocked:
 		"Pelayar ini tidak menyimpan butiran, jadi apa yang anda tambah di sini kekal selagi tab ini dibuka sahaja.",
+	notThisYear: (year) => `Bukan pelepasan bagi tahun ${year}`,
+	notThisYearNote: (year) =>
+		`Disimpan, tetapi tidak dikira bagi tahun ${year}.`,
 };
 
 export const SHEET: Words<typeof en.SHEET> = {
 	title: "Tambah pelepasan",
 	question: "Apa yang anda bayar?",
+	other: "Pelepasan lain",
 	back: "Kembali ke senarai pelepasan",
 	amount: (year) => `Dibayar pada tahun ${year}`,
 	name: "Nama (pilihan)",
@@ -168,6 +174,8 @@ export const SHEET: Words<typeof en.SHEET> = {
 	epfFromSalary: (used, cap) =>
 		`Caruman KWSP anda daripada Gaji sudah menggunakan ${formatRinggit(used)} daripada ${ringgit(cap)}.`,
 	kind: "Jenis apa?",
+	subLimit: (kind, cap) =>
+		`Dalam had itu, ${inSentence(kind)} sehingga ${ringgit(cap)}`,
 	donationLimit: (salaryYear, cap) =>
 		`10% daripada ${formatRinggit(salaryYear)} ialah ${formatRinggit(cap)}`,
 	fromCommitments: (name) =>
@@ -281,11 +289,16 @@ export const LIMITS: Words<typeof en.LIMITS> = {
 	epfRow: "KWSP (gaji dan sukarela)",
 	row: (used, cap) => `${formatRinggit(used)} daripada ${formatRinggit(cap)}`,
 	reached: "Had dicapai",
+	subReached: (kind, cap) => `${kind}: had ${formatRinggit(cap)} dicapai`,
 	over: (over) => `${formatRinggit(over)} yang melebihi had tidak dikira`,
 	shared: (cap) =>
 		`KWSP dan insurans hayat berkongsi ${formatRinggit(cap)} kesemuanya`,
 	fromSalary: (used, cap) =>
 		`Caruman KWSP anda daripada Gaji sudah menggunakan ${formatRinggit(used)} daripada ${formatRinggit(cap)}.`,
+	spouseFromSalary: (used, cap) =>
+		`Pelepasan pasangan anda daripada Gaji sudah menggunakan ${formatRinggit(used)} daripada ${formatRinggit(cap)}.`,
+	notApplied:
+		"Tidak dikira: pelepasan pasangan tidak terpakai bagi status yang disimpan dalam Gaji.",
 	here: (name, amount) => `Ditambah di sini: ${name}, ${formatRinggit(amount)}`,
 	commitments: (name, amount) =>
 		`Daripada Komitmen: ${name}, ${formatRinggit(amount)}`,
@@ -328,6 +341,12 @@ export const SOURCES: Words<typeof en.SOURCES> = {
 // --- Setiap pelepasan: nama, petunjuk dan jenisnya (#325), daripada salinan §8.
 
 const ringgit = (sen: Sen) => formatRinggit(sen, { whole: true });
+
+/** A kind's name inside a sentence, as the English has it: "Pergigian" reads "pergigian". */
+const inSentence = (name: string) =>
+	/^\p{Lu}\p{Ll}/u.test(name)
+		? name.charAt(0).toLowerCase() + name.slice(1)
+		: name;
 
 export const RELIEFS: Words<typeof en.RELIEFS> = {
 	medical: {

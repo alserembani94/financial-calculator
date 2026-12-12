@@ -442,6 +442,15 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tax.ENTRIES.empty": Object.fromEntries(YEARS.map((y) => [y, [y]])),
 	"tax.ENTRIES.edit": { named: ["Klinik gigi"] },
 	"tax.ENTRIES.full": { max: [50] },
+	// Other reliefs, kinds and year changes (#328).
+	"tax.ENTRIES.notThisYear": { y2025: [2025] },
+	"tax.ENTRIES.notThisYearNote": { y2025: [2025] },
+	"tax.SHEET.subLimit": {
+		dental: ["Dental", 100_000],
+		upskilling: ["Up-skilling courses", 200_000],
+	},
+	"tax.LIMITS.subReached": { dental: ["Dental", 100_000] },
+	"tax.LIMITS.spouseFromSalary": { spouse: [400_000, 400_000] },
 	"tax.SHEET.amount": Object.fromEntries(YEARS.map((y) => [y, [y]])),
 	"tax.SHEET.limit": { cap: [250_000] },
 	"tax.SHEET.epfLimit": { epf: [400_000, 300_000] },
