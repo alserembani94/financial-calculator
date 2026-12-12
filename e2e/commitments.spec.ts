@@ -1794,7 +1794,8 @@ for (const lang of ["en", "ms"] as const) {
 			.getByRole("button", { name: W.remove, exact: true })
 			.click();
 		await expect(page.getByRole("button", { name: W.add })).toBeFocused();
-		expect(await stored(page)).toEqual({ lines: [] });
+		// The largest id given stays, so none is given again (QA330-1).
+		expect(await stored(page)).toEqual({ lines: [], lastId: 4 });
 		await page.reload();
 		await page.getByRole("heading", { level: 1 }).waitFor();
 		await expect(page.getByText(W.empty)).toBeVisible();

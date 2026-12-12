@@ -219,7 +219,7 @@ describe("Salary screen: on the device", () => {
 		// First, the inline question names what goes and what stays (#223, copy §11), and Keep has
 		// focus: nothing is cleared yet.
 		const question = screen.getByRole("group", {
-			name: "This clears everything Petawang keeps about you on this device: your salary, savings and commitments. Language and display settings stay.",
+			name: "This clears everything Petawang keeps about you on this device: your salary, savings, commitments and tax reliefs. Language and display settings stay.",
 		});
 		const keep = within(question).getByRole("button", { name: "Keep" });
 		await waitFor(() => expect(keep).toHaveFocus());

@@ -1,0 +1,615 @@
+// Tests only (#329): the whole Tax relief page with donations, the TP1 question and zakat, in one
+// language: the donation tile's two choices and its 10% limit, Limits used's donation rows, TP1 Yes,
+// No and Not sure, zakat counted once and how it's paid, "How this is worked out", each answer kept
+// per year, and the page without a salary. TaxReliefScreen.answers.test.tsx runs it in English and
+// TaxReliefScreen.answers.ms.test.tsx in Malay, each with every expected word typed from
+// docs/research/tax-relief-copy.md (§3, §4, §5, §8, §9, §10) in its language. Every figure is
+// worked by hand (../calculate.test.ts has the working).
+
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
+import { saveCommitments } from "#/commitments/storage";
+import { recordState, TELLS_THE_PERSON } from "#/guides/test/names";
+import { getRouter } from "#/router";
+import { clear, salaryStorageKey } from "#/salary/storage";
+import { clearTax, taxStorageKey } from "../storage";
+
+/** The words a language's run expects, typed from the copy. */
+export interface AnswersWords {
+	path: string;
+	add: string;
+	save: string;
+	saveChanges: string;
+	amount: (year: number) => string;
+	edit: (name: string) => string;
+	year: string;
+	limitsTitle: string;
+	donations: string;
+	donationsHint: string;
+	donationsNote: string;
+	kind: string;
+	approved: string;
+	government: string;
+	errorKind: string;
+	errorEmpty: string;
+	/** "10% of {salaryYear} is {cap}". */
+	donationLimit: (salaryYear: string, cap: string) => string;
+	donationNoSalary: string;
+	limitsDonations: (used: string, cap: string) => string;
+	limitsDonationsNoSalary: (amount: string) => string;
+	limitsDonationsGov: (amount: string) => string;
+	reached: string;
+	over: (over: string) => string;
+	here: (name: string, amount: string) => string;
+	tp1Question: string;
+	tp1Yes: string;
+	tp1No: string;
+	tp1NotSure: string;
+	tp1What: string;
+	tp1NotSureNote: string;
+	tp1Donations: string;
+	resultTp1Yes: string;
+	resultNone: string;
+	pcbYear: string;
+	pcbSalary: (pcb: string) => string;
+	pcbTp1: (pcb: string) => string;
+	pcbZakat: (pcb: string, zakat: string) => string;
+	zakatAmount: (zakat: string) => string;
+	zakatQuestion: string;
+	zakatPayroll: string;
+	zakatSelf: string;
+	zakatOnce: string;
+	/** The card's first line while unanswered: the zakat, not counted yet. */
+	zakatAmountUnanswered: (zakat: string) => string;
+	zakatPayrollNote: string;
+	zakatSelfNote: string;
+	taxAfterNote: string;
+	taxAfterNoteZakat: string;
+	sourcesChecked: string;
+	ppzSource: string;
+	ppzChecked: string;
+	working: string;
+	/** The rebates row's label, by the rebates in it (CR329-4). */
+	rebates: {
+		none: string;
+		self: string;
+		withSpouse: string;
+		zakat: string;
+	};
+	/** Each row of "How this is worked out" with its amount, in order, then the salary-only line. */
+	workingRows: (amounts: string[], rebates: string) => string;
+	advice: RegExp;
+	/** On a Malay page, the English strings of the wording modules found in its text. */
+	englishIn?: (text: string) => string[];
+}
+
+const norm = (value: string) => value.replace(/\s+/g, " ").trim();
+/** A node's text as it reads, each part apart from the next, without the word joiners. */
+const read = (node: Element | null) => {
+	if (!node) return "";
+	const copy = node.cloneNode(true) as Element;
+	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
+		hidden.remove();
+	for (const part of copy.querySelectorAll(
+		"span, p, li, div, h1, h2, h3, label, button, a, legend, th, td",
+	))
+		part.append(" ");
+	return norm(copy.textContent ?? "").replaceAll("⁠", "");
+};
+
+const savedSalary = (record: Record<string, unknown> = {}) =>
+	localStorage.setItem(
+		salaryStorageKey,
+		JSON.stringify({
+			salary: 600_000,
+			age: 30,
+			status: "single",
+			children: 0,
+			skbbk: true,
+			zakat: false,
+			wifeDeduction: false,
+			savedOn: "2026-06-05",
+			...record,
+		}),
+	);
+const savedTax = (years: Record<string, unknown>) =>
+	localStorage.setItem(taxStorageKey, JSON.stringify({ version: 1, years }));
+
+/** The golden's entries: RM3,000 of life insurance and RM1,000 to an approved body. */
+const GOLDEN = [
+	{ id: 1, relief: "lifeInsurance", amount: 300_000, name: "" },
+	{
+		id: 2,
+		relief: "donations",
+		amount: 100_000,
+		name: "",
+		donation: "approvedBody",
+	},
+];
+
+const kept = () => JSON.parse(localStorage.getItem(taxStorageKey) ?? "null");
+const figure = (name: string) =>
+	document.querySelector(`[data-figure="${name}"]`);
+const sen = (name: string) => figure(name)?.getAttribute("data-sen");
+/** A field's accessible description, with the money's no-break space read as a space. */
+const description = (field: HTMLElement) =>
+	norm(
+		(field.getAttribute("aria-describedby") ?? "")
+			.split(" ")
+			.map((id) => document.getElementById(id)?.textContent ?? "")
+			.join(" "),
+	).replaceAll("⁠", "");
+
+export function answersCases(W: AnswersWords) {
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		clear();
+		clearTax();
+		localStorage.clear();
+	});
+
+	async function visit() {
+		const router = getRouter(createMemoryHistory({ initialEntries: [W.path] }));
+		await act(() => router.load());
+		const view = render(<RouterProvider router={router} />);
+		await screen.findByRole("heading", { level: 1 });
+		await act(async () => {});
+		return view;
+	}
+
+	const tp1Group = () =>
+		screen.getByRole("radiogroup", { name: W.tp1Question });
+	const zakatGroup = () =>
+		screen.queryByRole("radiogroup", { name: W.zakatQuestion });
+	/** A radio group's card: the group and the lines beside it. */
+	const cardOf = (group: HTMLElement) =>
+		group.parentElement?.closest("div") as HTMLElement;
+	const sheet = () => screen.getByRole("dialog");
+	const pcbNote = () =>
+		read(figure("pcb-year")?.parentElement ?? null).replace(
+			/^.*?RM\s\S+\s/,
+			"",
+		);
+	const pageText = () => read(document.body);
+	const taxAfterNote = () =>
+		read(figure("tax-after")?.parentElement ?? null).replace(
+			/^.*?RM\s\S+\s/,
+			"",
+		);
+	const working = () => document.querySelector("[data-working]");
+	const label = (id: string) => read(figure(id)?.firstElementChild ?? null);
+
+	async function openDonation(user: ReturnType<typeof userEvent.setup>) {
+		await user.click(screen.getByRole("button", { name: W.add }));
+		await user.click(
+			within(sheet()).getByRole("button", { name: W.donations }),
+		);
+	}
+
+	describe(`${W.path}: donations, TP1 and zakat (#329)`, () => {
+		it("golden: RM6,000 single, SOCSO and EIS, RM3,000 life insurance and RM1,000 donated: RM2,011.50, and How this is worked out", async () => {
+			savedSalary();
+			savedTax({ 2026: { entries: GOLDEN } });
+			const { container } = await visit();
+			expect(sen("tax-after")).toBe("201150");
+			expect(sen("pcb-year")).toBe("249000");
+			expect(sen("refund")).toBe("47850");
+			expect(pcbNote()).toBe(W.pcbSalary("RM 207.50"));
+			const user = userEvent.setup();
+			await user.click(screen.getByRole("button", { name: W.working }));
+			expect(read(working()?.parentElement ?? null)).toBe(
+				norm(
+					W.workingRows(
+						[
+							"RM 72,000.00",
+							"RM 1,000.00",
+							"RM 71,000.00",
+							"RM 16,350.00",
+							"RM 54,650.00",
+							"RM 2,011.50",
+							"RM 0.00",
+							"RM 2,011.50",
+							"RM 2,490.00",
+							"RM 478.50",
+						],
+						W.rebates.none,
+					),
+				),
+			);
+			// Each number is kept whole: it never breaks inside (QA329-1).
+			const numbers = [...(working()?.querySelectorAll("[data-number]") ?? [])];
+			expect(numbers).toHaveLength(10);
+			for (const number of numbers)
+				expect(number.className).toContain("whitespace-nowrap");
+			const page = read(container);
+			expect(page).not.toMatch(TELLS_THE_PERSON);
+			expect(page).not.toMatch(W.advice);
+			expect(recordState(page)).toEqual([]);
+			if (W.englishIn) expect(W.englishIn(page)).toEqual([]);
+			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("the RM35,000 edge in How this is worked out: RM660 becomes RM200, the RM400 rebate shown apart", async () => {
+			savedSalary({ salary: 375_000, age: 62 });
+			savedTax({
+				2026: {
+					entries: [
+						{
+							id: 1,
+							relief: "donations",
+							amount: 100_000,
+							name: "",
+							donation: "government",
+						},
+					],
+				},
+			});
+			await visit();
+			expect(sen("chargeable")).toBe("3500000");
+			expect(sen("tax-at-rates")).toBe("60000");
+			expect(sen("rebates")).toBe("40000");
+			expect(sen("tax-after")).toBe("20000");
+			// PCB RM55.00 a month on RM36,000 chargeable: RM660 a year, so RM460 back.
+			expect(sen("refund")).toBe("46000");
+			expect(label("rebates")).toBe(W.rebates.self);
+		});
+
+		it("the donation tile: its choice is asked first and needed, the 10% limit shows, and both kinds go to Limits used", async () => {
+			savedSalary();
+			const { container } = await visit();
+			const user = userEvent.setup();
+			await openDonation(user);
+			const form = sheet();
+			expect(form).toHaveAccessibleName(W.donations);
+			const choices = within(form).getByRole("radiogroup", { name: W.kind });
+			expect(
+				within(choices)
+					.getAllByRole("radio")
+					.map((r) => r.closest("label")?.textContent),
+			).toEqual([W.approved, W.government]);
+			// Focus starts on the choice; the note says donations only count at filing.
+			await waitFor(() =>
+				expect(
+					within(choices).getByRole("radio", { name: W.approved }),
+				).toHaveFocus(),
+			);
+			expect(read(form)).toContain(W.donationsNote);
+			const amount = within(form).getByRole("textbox", {
+				name: W.amount(2026),
+			});
+			expect(description(amount)).toContain(W.donationsHint);
+			// Save with nothing: the choice is asked for first, then the amount.
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			expect(read(choices)).toContain(W.errorKind);
+			expect(
+				within(choices).getByRole("radio", { name: W.approved }),
+			).toHaveFocus();
+			expect(localStorage.getItem(taxStorageKey)).toBeNull();
+			await user.click(
+				within(choices).getByRole("radio", { name: W.approved }),
+			);
+			expect(read(choices)).not.toContain(W.errorKind);
+			expect(read(form)).toContain(
+				W.donationLimit("RM 72,000.00", "RM 7,200.00"),
+			);
+			expect(description(amount)).toContain(
+				W.donationLimit("RM 72,000.00", "RM 7,200.00"),
+			);
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			expect(description(amount)).toContain(W.errorEmpty);
+			await user.type(amount, "8000");
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			// To the government: no limit line.
+			await openDonation(user);
+			const second = sheet();
+			await user.click(
+				within(second).getByRole("radio", { name: W.government }),
+			);
+			expect(second.querySelector('[data-note^="donation"]')).toBeNull();
+			await user.type(
+				within(second).getByRole("textbox", { name: W.amount(2026) }),
+				"500",
+			);
+			await user.click(within(second).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+			const list = screen
+				.getAllByRole("listitem")
+				.filter((li) => li.hasAttribute("data-relief"))
+				.map(read);
+			expect(list).toEqual([
+				`${W.donations} ${W.approved} RM 8,000.00`,
+				`${W.donations} ${W.government} RM 500.00`,
+			]);
+			const limits = screen.getByRole("region", { name: W.limitsTitle });
+			expect(within(limits).getAllByRole("listitem").map(read)).toEqual([
+				norm(
+					`${W.limitsDonations("RM 7,200.00", "RM 7,200.00")} ${W.reached} ${W.over("RM 800.00")} ${W.here(W.donations, "RM 8,000.00")}`,
+				),
+				norm(
+					`${W.limitsDonationsGov("RM 500.00")} ${W.here(W.donations, "RM 500.00")}`,
+				),
+			]);
+			// RM72,000 less RM7,700 donated and RM13,350 of reliefs: RM50,950, so RM1,604.50.
+			expect(sen("tax-after")).toBe("160450");
+			expect(kept().years[2026].entries).toEqual([
+				{
+					id: 1,
+					relief: "donations",
+					amount: 800_000,
+					name: "",
+					donation: "approvedBody",
+				},
+				{
+					id: 2,
+					relief: "donations",
+					amount: 50_000,
+					name: "",
+					donation: "government",
+				},
+			]);
+			// Edit: the choice comes back as saved, and can change.
+			await user.click(
+				screen.getAllByRole("button", { name: W.edit(W.donations) })[1],
+			);
+			const edit = sheet();
+			expect(
+				within(edit).getByRole("radio", { name: W.government }),
+			).toBeChecked();
+			await waitFor(() =>
+				expect(
+					within(edit).getByRole("radio", { name: W.government }),
+				).toHaveFocus(),
+			);
+			await user.click(within(edit).getByRole("radio", { name: W.approved }));
+			await user.click(
+				within(edit).getByRole("button", { name: W.saveChanges }),
+			);
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(kept().years[2026].entries[1].donation).toBe("approvedBody");
+			const page = read(container);
+			expect(page).not.toMatch(W.advice);
+			if (W.englishIn) expect(W.englishIn(page)).toEqual([]);
+			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("TP1: the question; Yes puts every relief but donations in PCB, so only the donation comes back; Not sure is No; kept per year", async () => {
+			savedSalary();
+			savedTax({ 2026: { entries: GOLDEN } });
+			const { container } = await visit();
+			const group = tp1Group();
+			expect(
+				within(group)
+					.getAllByRole("radio")
+					.map((r) => [
+						r.closest("label")?.textContent,
+						(r as HTMLInputElement).checked,
+					]),
+			).toEqual([
+				[W.tp1Yes, false],
+				[W.tp1No, false],
+				[W.tp1NotSure, false],
+			]);
+			expect(description(group)).toBe(W.tp1What);
+			expect(read(cardOf(group))).toBe(
+				norm(
+					`${W.tp1Question} ${W.tp1Yes} ${W.tp1No} ${W.tp1NotSure} ${W.tp1What} ${W.tp1Donations}`,
+				),
+			);
+			// The question is the card's heading (QA329-3), and names the group.
+			expect(
+				screen.getByRole("heading", { level: 3, name: W.tp1Question }),
+			).toBeInTheDocument();
+			const user = userEvent.setup();
+			await user.click(within(group).getByRole("radio", { name: W.tp1Yes }));
+			// PCB RM2,121.50 ÷ 12 = RM176.79 a month, × 12: RM2,121.48; tax RM2,011.50.
+			expect(sen("pcb-year")).toBe("212148");
+			expect(sen("tax-after")).toBe("201150");
+			expect(sen("refund")).toBe("10998");
+			expect(pcbNote()).toBe(W.pcbTp1("RM 176.79"));
+			expect(pageText()).toContain(W.resultTp1Yes);
+			expect(kept().years[2026].tp1).toBe("yes");
+			expect(await axe(container)).toHaveNoViolations();
+
+			await user.click(
+				within(group).getByRole("radio", { name: W.tp1NotSure }),
+			);
+			expect(read(cardOf(group))).toContain(W.tp1NotSureNote);
+			expect(sen("pcb-year")).toBe("249000");
+			expect(pageText()).not.toContain(W.resultTp1Yes);
+			expect(kept().years[2026].tp1).toBe("notSure");
+
+			// 2025 is its own year: unanswered, so worked out as No.
+			await user.click(
+				within(screen.getByRole("radiogroup", { name: W.year })).getByRole(
+					"radio",
+					{ name: "2025" },
+				),
+			);
+			expect(
+				within(tp1Group())
+					.getAllByRole("radio")
+					.some((r) => (r as HTMLInputElement).checked),
+			).toBe(false);
+			expect(read(cardOf(tp1Group()))).not.toContain(W.tp1NotSureNote);
+			await user.click(
+				within(tp1Group()).getByRole("radio", { name: W.tp1Yes }),
+			);
+			expect(kept().years[2025]).toEqual({ entries: [], tp1: "yes" });
+			expect(kept().years[2026].tp1).toBe("notSure");
+			if (W.englishIn) expect(W.englishIn(read(container))).toEqual([]);
+		});
+
+		it("TP1 Yes with nothing to file for: the TP1 line, not 'No refund'", async () => {
+			savedSalary();
+			savedTax({
+				2026: {
+					tp1: "yes",
+					entries: [
+						{ id: 1, relief: "lifeInsurance", amount: 300_000, name: "" },
+					],
+				},
+			});
+			await visit();
+			expect(sen("refund")).toBe("0");
+			expect(pageText()).toContain(W.resultTp1Yes);
+			expect(pageText()).not.toContain(W.resultNone);
+		});
+
+		it("zakat from Salary: shown once, asked how it's paid; unanswered counts nothing, payroll adds nothing, paid myself comes back", async () => {
+			savedSalary({ zakat: true });
+			const { container } = await visit();
+			const group = zakatGroup();
+			if (!group) throw new Error("no zakat question");
+			expect(description(group)).toBe(W.zakatOnce);
+			expect(read(cardOf(group))).toBe(
+				norm(
+					`${W.zakatQuestion} ${W.zakatAmountUnanswered("RM 1,302.00")} ${W.zakatPayroll} ${W.zakatSelf} ${W.zakatOnce}`,
+				),
+			);
+			expect(
+				screen.getByRole("heading", { level: 3, name: W.zakatQuestion }),
+			).toBeInTheDocument();
+			expect(sen("refund")).toBe("3850");
+			expect(sen("pcb-year")).toBe("249000");
+			// Unanswered, zakat counts nothing, so the note doesn't name it (PM329-1).
+			expect(taxAfterNote()).toBe(W.taxAfterNote);
+			// With zakat, PPZ's source shows, with its own checked day (PM329-3).
+			expect(pageText()).toContain(
+				`${W.sourcesChecked} ${W.ppzSource} ${W.ppzChecked}`,
+			);
+			const user = userEvent.setup();
+			await user.click(
+				within(group).getByRole("radio", { name: W.zakatPayroll }),
+			);
+			// (RM207.50 − RM108.50) × 12 = RM1,188; RM2,451.50 − RM1,302 = RM1,149.50.
+			expect(sen("pcb-year")).toBe("118800");
+			expect(sen("tax-after")).toBe("114950");
+			expect(sen("refund")).toBe("3850");
+			expect(pcbNote()).toBe(W.pcbZakat("RM 207.50", "RM 108.50"));
+			expect(taxAfterNote()).toBe(W.taxAfterNoteZakat);
+			expect(read(cardOf(group))).toContain(W.zakatAmount("RM 1,302.00"));
+			expect(read(cardOf(group))).toContain(W.zakatPayrollNote);
+			expect(kept().years[2026].zakat).toBe("payroll");
+			expect(await axe(container)).toHaveNoViolations();
+			await user.click(within(group).getByRole("radio", { name: W.zakatSelf }));
+			expect(sen("pcb-year")).toBe("249000");
+			expect(sen("tax-after")).toBe("114950");
+			expect(sen("refund")).toBe("134050");
+			expect(read(cardOf(group))).toContain(W.zakatSelfNote);
+			expect(kept().years[2026]).toEqual({ entries: [], zakat: "self" });
+			// How this is worked out: the rebates are the zakat, and the row says so.
+			expect(sen("rebates")).toBe("130200");
+			expect(label("rebates")).toBe(W.rebates.zakat);
+			// The same figure both ways (QA329-2).
+			expect(sen("zakat")).toBe("130200");
+			const page = read(container);
+			expect(page).not.toMatch(TELLS_THE_PERSON);
+			if (W.englishIn) expect(W.englishIn(page)).toEqual([]);
+		});
+
+		it("zakat counted once: a Commitments zakat line is counted, not Salary's as well", async () => {
+			savedSalary({ zakat: true });
+			saveCommitments([
+				{
+					id: 1,
+					kind: "otherPayment",
+					amount: 12_000,
+					name: "",
+					enteredIn: "2026-01",
+					purpose: "zakat",
+				},
+			]);
+			savedTax({ 2026: { entries: [], zakat: "self" } });
+			await visit();
+			expect(
+				screen.getAllByRole("radiogroup", { name: W.zakatQuestion }),
+			).toHaveLength(1);
+			expect(sen("zakat")).toBe("144000");
+			expect(sen("tax-after")).toBe(String(245_150 - 144_000));
+		});
+
+		it("zakat put on Form TP1: the employer's answer, so with TP1 Yes it adds nothing to the refund (CR329-1)", async () => {
+			savedSalary();
+			// Paid straight to the zakat body, RM108.50 a month, and declared on Form TP1.
+			saveCommitments([
+				{
+					id: 1,
+					kind: "otherPayment",
+					amount: 10_850,
+					name: "",
+					enteredIn: "2026-01",
+					purpose: "zakat",
+				},
+			]);
+			savedTax({ 2026: { entries: [], tp1: "yes" } });
+			await visit();
+			const before = sen("refund");
+			const group = zakatGroup();
+			if (!group) throw new Error("no zakat question");
+			const user = userEvent.setup();
+			await user.click(
+				within(group).getByRole("radio", { name: W.zakatPayroll }),
+			);
+			expect(sen("refund")).toBe(before);
+			expect(kept().years[2026]).toEqual({
+				entries: [],
+				tp1: "yes",
+				zakat: "payroll",
+			});
+		});
+
+		it("no zakat, no question, and no PPZ source", async () => {
+			savedSalary();
+			await visit();
+			expect(zakatGroup()).toBeNull();
+			expect(figure("zakat")).toBeNull();
+			expect(pageText()).not.toContain(W.ppzSource);
+			expect(pageText()).toContain(W.sourcesChecked);
+			expect(taxAfterNote()).toBe(W.taxAfterNote);
+		});
+
+		it("a spouse at home under RM35,000 chargeable: the rebates row names the RM800 (CR329-4)", async () => {
+			savedSalary({ salary: 350_000, status: "married-spouse-not-working" });
+			await visit();
+			expect(label("rebates")).toBe(W.rebates.withSpouse);
+			expect(Number(sen("rebates"))).toBeGreaterThan(0);
+		});
+
+		it("without a salary: no TP1 or zakat question, and the donation's limit waits for the salary", async () => {
+			const { container } = await visit();
+			expect(
+				screen.queryByRole("radiogroup", { name: W.tp1Question }),
+			).toBeNull();
+			expect(zakatGroup()).toBeNull();
+			const user = userEvent.setup();
+			await openDonation(user);
+			const form = sheet();
+			await user.click(within(form).getByRole("radio", { name: W.approved }));
+			expect(read(form)).toContain(W.donationNoSalary);
+			await user.type(
+				within(form).getByRole("textbox", { name: W.amount(2026) }),
+				"1000",
+			);
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			const limits = screen.getByRole("region", { name: W.limitsTitle });
+			expect(within(limits).getAllByRole("listitem").map(read)).toEqual([
+				norm(
+					`${W.limitsDonationsNoSalary("RM 1,000.00")} ${W.donationNoSalary} ${W.here(W.donations, "RM 1,000.00")}`,
+				),
+			]);
+			expect(figure("refund")).toBeNull();
+			if (W.englishIn) expect(W.englishIn(read(container))).toEqual([]);
+			expect(await axe(container)).toHaveNoViolations();
+		});
+	});
+}

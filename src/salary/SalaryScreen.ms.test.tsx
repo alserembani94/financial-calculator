@@ -240,7 +240,7 @@ describe("Salary screen in Malay (#110)", () => {
 			screen.getByRole("button", { name: "Kosongkan butiran yang disimpan" }),
 		);
 		const question = screen.getByRole("group", {
-			name: "Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan dan komitmen. Tetapan bahasa dan paparan kekal.",
+			name: "Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan, komitmen dan pelepasan cukai. Tetapan bahasa dan paparan kekal.",
 		});
 		const keep = within(question).getByRole("button", { name: "Simpan" });
 		await waitFor(() => expect(keep).toHaveFocus());

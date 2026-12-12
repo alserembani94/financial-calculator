@@ -7,7 +7,9 @@ import {
 	Newspaper,
 	Percent,
 	Receipt,
+	ReceiptText,
 	ShieldCheck,
+	Wallet,
 } from "lucide-react";
 import type { FileRoutesByTo } from "#/routeTree.gen";
 import type { LoanGuideId, SchemeId } from "#/seo/pages";
@@ -19,6 +21,7 @@ import type { LoanGuideId, SchemeId } from "#/seo/pages";
 export type SitePage =
 	| "salary"
 	| "commitments"
+	| "tax-relief"
 	| "map"
 	| "articles"
 	| "about"
@@ -65,3 +68,19 @@ export const SECONDARY_PAGES: readonly {
 	{ page: "articles", icon: Newspaper },
 	{ page: "about", icon: Info },
 ];
+
+/**
+ * The tools (#289, #324): the pages that work from your Salary, under the header's Tools menu, as
+ * one row of cards on laptop and as the drawer's "Tools" group, each with its icon (lucide, #289).
+ * A tool's card is its line here, with its name and line in `NAV` and `NAV.lines`: Tax relief,
+ * What you own and the Simulator join as they ship, four at most (the panel's row has four places).
+ */
+export const TOOL_PAGES = [
+	{ page: "commitments", icon: Wallet },
+	// Lucide has no receipt with a percent sign (#289's wish): a receipt with lines of text, which the
+	// PCB guide's plain receipt doesn't use (#326).
+	{ page: "tax-relief", icon: ReceiptText },
+] as const satisfies readonly { page: SitePage; icon: LucideIcon }[];
+
+/** A page under Tools. */
+export type ToolPage = (typeof TOOL_PAGES)[number]["page"];

@@ -33,6 +33,7 @@ const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 const PATHS = [
 	"/salary",
 	"/commitments",
+	"/tax-relief",
 	"/map",
 	"/epf",
 	"/socso",
@@ -44,6 +45,7 @@ const PATHS = [
 	"/no-such-page",
 	"/ms/salary",
 	"/ms/commitments",
+	"/ms/tax-relief",
 	"/ms/map",
 	"/ms/epf",
 	"/ms/socso",
@@ -244,6 +246,9 @@ test.describe("200% text", () => {
 					DISPLAY.short.themes.dark,
 					DISPLAY.short.motions.full,
 					"PCB",
+					// The Tools group's heading and its tile's name (#324).
+					NAV.tools,
+					NAV.commitments,
 				]) {
 					const target = drawer(page).getByText(name, { exact: true });
 					await target.scrollIntoViewIfNeeded();
@@ -324,11 +329,10 @@ test.describe("the drawer", () => {
 		const nav = drawer(page).getByRole("navigation", { name: "Pages" });
 		await expect(nav.getByRole("link")).toHaveText([
 			/^Salary/,
-			"CommitmentsLoans and other monthly payments against your take-home",
 			/^Your map/,
-			// Articles before About, with its line (#166).
-			"ArticlesWhat's changing, and how it affects your numbers",
-			/^About/,
+			// The Tools group (#324), Commitments' tile with its line, then Tax relief's (#326).
+			"CommitmentsLoans and other monthly payments against your take-home",
+			"Tax reliefYour tax reliefs against each limit, and a possible refund",
 			"EPF",
 			"SOCSO",
 			"EIS",
@@ -336,7 +340,15 @@ test.describe("the drawer", () => {
 			// The Guides' Loans and credit group (#224, #225).
 			"What is CCRIS?",
 			"How loan interest works",
+			// Articles before About, with its line (#166), after the Guides as in More.
+			"ArticlesWhat's changing, and how it affects your numbers",
+			/^About/,
 		]);
+		// Tools is a group headed as the laptop header's menu (#324).
+		await expect(nav.getByRole("heading", { name: "Tools" })).toBeVisible();
+		await expect(
+			nav.getByRole("list", { name: "Tools" }).getByRole("link"),
+		).toHaveText([/^Commitments/, /^Tax relief/]);
 		// Each Guides group is a list named by its heading, More's section names (#224).
 		await expect(
 			nav.getByRole("list", { name: "Guides: Deductions" }),
@@ -346,6 +358,16 @@ test.describe("the drawer", () => {
 				.getByRole("list", { name: "Guides: Loans and credit" })
 				.getByRole("link"),
 		).toHaveText(["What is CCRIS?", "How loan interest works"]);
+		// Articles and About headed "Petawang", as in More (PM324-1).
+		await expect(
+			nav.getByRole("list", { name: "Petawang" }).getByRole("link"),
+		).toHaveText([/^Articles/, /^About/]);
+		await expect(nav.getByRole("heading")).toHaveText([
+			"Tools",
+			"Guides: Deductions",
+			"Guides: Loans and credit",
+			"Petawang",
+		]);
 		await expect(drawer(page).locator("a[hreflang]")).toHaveText(
 			"Bahasa Melayu",
 		);
@@ -426,6 +448,10 @@ test.describe("the drawer", () => {
 	for (const [from, link, to] of [
 		["/salary", "Your map", "/map"],
 		["/map", "Commitments", "/commitments"],
+		["/ms/salary", "Komitmen", "/ms/commitments"],
+		// Tax relief (#326), the second tool.
+		["/commitments", "Tax relief", "/tax-relief"],
+		["/ms/map", "Pelepasan cukai", "/ms/tax-relief"],
 		["/map", "About", "/about"],
 		["/about", "Articles", "/articles"],
 		["/ms/articles", "Tentang", "/ms/about"],
@@ -603,17 +629,26 @@ test.describe("the drawer", () => {
 			.evaluateAll((as) => as.map((a) => a.getAttribute("href")));
 		expect(hrefs).toEqual([
 			"/ms/salary",
-			"/ms/commitments",
 			"/ms/map",
-			"/ms/articles",
-			"/ms/about",
+			"/ms/commitments",
+			"/ms/tax-relief",
 			"/ms/epf",
 			"/ms/socso",
 			"/ms/eis",
 			"/ms/pcb",
 			"/ms/ccris",
 			"/ms/interest",
+			"/ms/articles",
+			"/ms/about",
 		]);
+		// The Tools group, headed "Alatan" (#324).
+		await expect(
+			drawer(page).getByRole("list", { name: "Alatan" }).getByRole("link"),
+		).toHaveText([/^Komitmen/, /^Pelepasan cukai/]);
+		// Artikel and Tentang headed "Petawang", as in Lagi (PM324-1).
+		await expect(
+			drawer(page).getByRole("list", { name: "Petawang" }).getByRole("link"),
+		).toHaveText([/^Artikel/, /^Tentang/]);
 		await expect(drawer(page).locator("a[hreflang]")).toHaveAttribute(
 			"href",
 			"/salary",

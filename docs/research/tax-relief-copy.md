@@ -52,8 +52,14 @@ The header row becomes Salary, Tools, Your map, More (#289). The Tools panel and
 | result.figure | About {refund} | Lebih kurang {refund} |
 | result.pcbYear | PCB for the year | PCB setahun |
 | result.pcbYear.note | From Salary: {pcb} a month × 12 | Daripada Gaji: {pcb} sebulan × 12 |
+| result.pcbYear.note.link (draft, PM332-4: while a prefilled link's salary shows) | From the link's salary: {pcb} a month × 12 | Daripada gaji dalam pautan: {pcb} sebulan × 12 |
+| result.pcbYear.note.tp1 (draft, #329: TP1 Yes) | {pcb} a month with the reliefs on your Form TP1, × 12 | {pcb} sebulan dengan pelepasan dalam Borang TP1 anda, × 12 |
+| result.pcbYear.note.zakat (draft, #329: zakat taken through payroll) | {pcb} a month, less {zakat} of zakat your employer takes, × 12 | {pcb} sebulan, tolak zakat {zakat} yang dipotong oleh majikan, × 12 |
+| result.pcbYear.note.both (draft, #329) | {pcb} a month with the reliefs on your Form TP1, less {zakat} of zakat your employer takes, × 12 | {pcb} sebulan dengan pelepasan dalam Borang TP1 anda, tolak zakat {zakat} yang dipotong oleh majikan, × 12 |
+| result.pcbYear.note.withoutTp1 (draft, CR329-3: TP1 not Yes, and PCB worked out with a relief it counts without TP1, a disabled person's, so not Salary's figure; with payroll zakat, "less {zakat} of zakat your employer takes" before ", × 12" as above) | {pcb} a month with the reliefs PCB counts without Form TP1, × 12 | {pcb} sebulan dengan pelepasan yang dikira dalam PCB tanpa Borang TP1, × 12 |
 | result.taxAfter | Tax after reliefs | Cukai selepas pelepasan |
-| result.taxAfter.note (draft) | After your reliefs, donations and rebates, including zakat | Selepas pelepasan, derma dan rebat anda, termasuk zakat |
+| result.taxAfter.note (draft, PM329-1: while zakat counts nothing) | After your reliefs, donations and rebates | Selepas pelepasan, derma dan rebat anda |
+| result.taxAfter.note.zakat (draft, PM329-1: once it's answered how zakat is paid) | After your reliefs, donations and rebates, including zakat | Selepas pelepasan, derma dan rebat anda, termasuk zakat |
 | result.estimate | This is an estimate. LHDN decides what counts when it assesses your return. | Ini anggaran. LHDN yang menentukan apa yang diterima semasa menilai borang cukai anda. |
 | result.payslipGap | Your payslip's PCB uses LHDN's month-by-month method and rounding, so the year's real PCB can differ a little. | PCB dalam slip gaji anda dikira bulan demi bulan dengan kaedah dan pembundaran LHDN, jadi PCB sebenar bagi setahun mungkin berbeza sedikit. |
 | result.none | No refund from what's entered here. | Tiada bayaran balik daripada apa yang dimasukkan di sini. |
@@ -64,13 +70,13 @@ The header row becomes Salary, Tools, Your map, More (#289). The Tools panel and
 | result.noSalary.line | Your reliefs and their limits are listed below. The tax and a possible refund need your salary. | Pelepasan anda dan hadnya disenaraikan di bawah. Cukai dan anggaran bayaran balik memerlukan gaji anda. |
 | result.noSalary.button (Commitments') | Add your salary | Masukkan gaji |
 | result.rules (draft, as Commitments' rules line) | Uses {year} rules, from your saved salary. | Menggunakan peraturan tahun {year}, daripada gaji yang anda simpan. |
-| result.rulesFromLink (draft, as copy §13) | Uses {year} rules, from the salary in the link. | Menggunakan peraturan tahun {year}, daripada gaji dalam pautan. |
+| result.rulesFromLink (draft, as copy §13; PM332-1: in place of result.rules while a prefilled link's salary shows) | Uses {year} rules, from the salary in the link. | Menggunakan peraturan tahun {year}, daripada gaji dalam pautan. |
 
 The refund is floored at 0 and never says "pay more" (#297). `result.none` shows when it's 0 with TP1 No or Not sure; `result.tp1Yes` shows under the figure whenever TP1 is Yes, whatever the figure. `result.mayOwe` and `result.estimate` always show with a figure. The button goes to `/salary#edit`.
 
 ## 4. The TP1 question
 
-One question for the page (#297).
+One question for the page (#297). As built (#329, QA329-3), the question is its card's heading (h3), which names the choices.
 
 | id | English | Malay |
 |---|---|---|
@@ -81,6 +87,19 @@ One question for the page (#297).
 | tp1.donations | Donations can't go on Form TP1, so they only count when you file. | Derma tidak boleh dimasukkan dalam Borang TP1, jadi ia hanya dikira semasa anda mengisi borang cukai. |
 
 "Tidak pasti" stays a whole option string, as `MALAY_ALLOWED_PHRASES` allows it.
+
+### 4.1 How zakat is paid (#329)
+
+Asked only when there's zakat (Salary's zakat option, or a Commitments zakat line, counted once), in its own card after the TP1 question. The question is the card's heading (h3, QA329-3), then `counted.zakat` (or `zakat.amountUnanswered` while unanswered, PM329-2), then the choices with `counted.zakat.note` as their description (#326 QA, PM326-1). Unanswered, zakat counts nothing to the refund, so it's never overstated. Taken off PCB by the employer, through payroll or declared on Form TP1 (D1(a), CR329-1), PCB for the year is already lower by it (each month's PCB less that month's zakat, never below 0), and the tax after reliefs is lower by the year's zakat, so it adds nothing; paid by the person and not declared to the employer, the tax after reliefs is lower by the year's zakat, never below 0. The year's zakat is one figure both ways (QA329-2): what Commitments counts a month, in each month of the year a line hasn't ended in (a yearly RM1,000 is RM83.33 a month, RM999.96).
+
+| id | English | Malay |
+|---|---|---|
+| zakat.question (draft) | How is your zakat paid? | Bagaimana zakat anda dibayar? |
+| zakat.payroll (draft, CR329-1: covers zakat declared on Form TP1) | My employer takes it off my PCB (through payroll or Form TP1) | Majikan menolaknya daripada PCB saya (melalui potongan gaji atau Borang TP1) |
+| zakat.self (draft: zakat not declared to the employer) | I pay it myself | Saya bayar sendiri |
+| zakat.amountUnanswered (draft, PM329-2: the card's first line while unanswered, in place of `counted.zakat` and the old `zakat.unanswered` line) | Zakat: {zakat}, not counted until you choose how it's paid | Zakat: {zakat}, tidak dikira sehingga anda memilih cara ia dibayar |
+| zakat.payrollNote (draft) | Your employer takes it with PCB, so your PCB is already lower by it, and it doesn't add to a refund. | Majikan anda memotongnya bersama PCB, jadi PCB anda sudah berkurang sebanyak itu, dan ia tidak menambah bayaran balik. |
+| zakat.selfNote (draft) | It comes off the tax itself when you file, up to your tax for the year. | Ia ditolak terus daripada cukai semasa anda mengisi borang cukai, tetapi tidak melebihi cukai anda bagi tahun itu. |
 
 ## 5. Already counted from Salary
 
@@ -96,7 +115,7 @@ Folded into one line (#288). Every row is hidden without a salary (#295), never 
 | counted.epf | EPF: {used} of {cap} | KWSP: {used} daripada {cap} |
 | counted.socsoEis (#294) | SOCSO and EIS: {used} of {cap} | PERKESO dan SIP: {used} daripada {cap} |
 | counted.socsoEis.note | Your SOCSO and EIS for the year, without LINDUNG 24 Jam. Most employers leave this relief out of PCB, so it's counted here unless you gave Form TP1. | Caruman PERKESO dan SIP anda bagi setahun, tanpa LINDUNG 24 Jam. Kebanyakan majikan tidak memasukkan pelepasan ini dalam PCB, jadi ia dikira di sini kecuali anda menyerahkan Borang TP1. |
-| counted.zakat | Zakat, as a rebate: {zakat} | Zakat, sebagai rebat: {zakat} |
+| counted.zakat (#329: heads the zakat card, §4.1, not a row of the folded list) | Zakat, as a rebate: {zakat} | Zakat, sebagai rebat: {zakat} |
 | counted.zakat.note | Zakat comes off the tax itself, once: from Salary or from Commitments, not both. | Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-duanya. |
 | counted.inPcb (draft) | Yourself, your spouse, your children and EPF are already in Salary's PCB. | Diri sendiri, pasangan, anak dan KWSP sudah diambil kira dalam PCB di halaman Gaji. |
 | counted.edit | Change these on Salary | Ubah di halaman Gaji |
@@ -114,21 +133,24 @@ Asked on this page only; unanswered lines count nothing (#291).
 | commitments.toCheck(one) | 1 line to check | 1 baris untuk disemak |
 | commitments.checked | Checked | Sudah disemak |
 | commitments.unanswered | Not counted until you choose. | Tidak dikira sehingga anda memilih. |
-| commitments.countsAs (select label) | Counts as | Dikira sebagai |
+| commitments.countsAs (select label; read "{line}: Counts as", the line's name unseen before it, QA330-4) | Counts as | Dikira sebagai |
 | commitments.yearFigure | {amount} in {year} | {amount} pada tahun {year} |
 | commitments.yearFigure.monthly | {monthly} a month × 12 | {monthly} sebulan × 12 |
+| commitments.yearFigure.yearly (draft, owner Q2) | {amount} a year | {amount} setahun |
 | commitments.change | Change the figure for {year} | Tukar angka bagi tahun {year} |
 | commitments.change.field | Paid in {year} | Dibayar pada tahun {year} |
 | commitments.change.done | Changed here. Commitments still shows {monthly} a month. | Ditukar di sini. Komitmen masih menunjukkan {monthly} sebulan. |
+| commitments.change.done.yearly (draft, owner Q2) | Changed here. Commitments still shows {amount} a year. | Ditukar di sini. Komitmen masih menunjukkan {amount} setahun. |
 | commitments.change.reset | Use the Commitments figure | Guna angka Komitmen |
-| commitments.today (earlier year, #290) | These are your commitments today. If {year} was different, change the figure for {year}. | Ini komitmen anda hari ini. Jika tahun {year} berbeza, tukar angka bagi tahun {year}. |
+| commitments.today (earlier year, #290; shown whenever lines are listed, house loans included, CR331-1) | These are your commitments today. If {year} was different, change the figure for {year}. | Ini komitmen anda hari ini. Jika tahun {year} berbeza, tukar angka bagi tahun {year}. |
 | commitments.noRelief | Car, personal and study loans, cards, buy now pay later, other loans, rent, road tax and property charges have no tax relief. | Pinjaman kereta, peribadi dan pendidikan, kad kredit, beli sekarang bayar kemudian, pinjaman lain, sewa, cukai jalan dan caj hartanah tidak mempunyai pelepasan cukai. |
-| commitments.zakat | Zakat lines are counted once, as a rebate, under "Already counted". | Baris zakat dikira sekali, sebagai rebat, di bawah "Sudah dikira". |
+| commitments.zakat (draft: names the zakat card's question, #329; not shown without a saved salary, when that card isn't, PM330-2) | Zakat lines are counted once, as a rebate, under "{zakat.question}". | Baris zakat dikira sekali, sebagai rebat, di bawah "{zakat.question}". |
+| commitments.fromLink (draft, PM332-2: under the heading while a prefilled link's lines are asked about; the entries and the TP1 and zakat answers are saved as made, so the line names only these answers) | Answers here are kept with the link's details until you save them. | Jawapan di sini kekal bersama butiran pautan sehingga anda menyimpannya. |
 | commitments.empty (#295) | Nothing saved in Commitments yet. | Belum ada apa-apa disimpan dalam Komitmen. |
 | commitments.empty.link | Add your commitments | Masukkan komitmen |
-| commitments.dropped (draft) | This line changed on Commitments, so it's back to check. | Baris ini berubah di halaman Komitmen, jadi ia perlu disemak semula. |
+| commitments.dropped (not used: an answer whose line is gone is dropped silently, owner Q4) | This line changed on Commitments, so it's back to check. | Baris ini berubah di halaman Komitmen, jadi ia perlu disemak semula. |
 
-`commitments.zakat` refers to `counted.line`'s heading in the open list; if that list has no heading of its own, it becomes "…as a rebate, with Salary's reliefs" / "…sebagai rebat, bersama pelepasan daripada Gaji" (draft).
+`commitments.zakat` names the zakat card's question ("How is your zakat paid?" / "Bagaimana zakat anda dibayar?"), where zakat is counted (#329). Without a saved salary that card isn't shown, so neither is this line.
 
 ### 6.2 "Counts as" choices, by line
 
@@ -137,7 +159,7 @@ Asked on this page only; unanswered lines count nothing (#291).
 | answer.insurance.life | Insurance or takaful | Life insurance or family takaful | Insurans hayat atau takaful keluarga |
 | answer.insurance.medical | Insurance or takaful | Medical or education insurance | Insurans perubatan atau pendidikan |
 | answer.insurance.none | Insurance or takaful | Doesn't count: car, home, travel or other | Tidak dikira: kenderaan, rumah, perjalanan atau lain-lain |
-| answer.insurance.rider (draft) | Insurance or takaful | A life policy with a medical rider: the rider's premium counts as medical insurance. Your insurer's yearly statement shows the split. | Polisi hayat dengan rider perubatan: premium rider dikira sebagai insurans perubatan. Penyata tahunan syarikat insurans menunjukkan pecahannya. |
+| answer.insurance.rider (draft; shown once in the group with the notes, not under each insurance line, owner Q3) | Insurance or takaful | A life policy with a medical rider: the rider's premium counts as medical insurance. Your insurer's yearly statement shows the split. | Polisi hayat dengan rider perubatan: premium rider dikira sebagai insurans perubatan. Penyata tahunan syarikat insurans menunjukkan pecahannya. |
 | answer.childcare.yes | Childcare or school fees | Childcare at a registered TASKA, TADIKA or care centre | Asuhan anak di TASKA, TADIKA atau pusat jagaan berdaftar |
 | answer.childcare.none | Childcare or school fees | Doesn't count: school fees, a babysitter or an unregistered centre | Tidak dikira: yuran sekolah, pengasuh atau pusat yang tidak berdaftar |
 | answer.family.parents | Family support | Parents' or grandparents' medical care, special needs or carer | Rawatan perubatan, keperluan khas atau penjaga untuk ibu bapa atau datuk nenek |
@@ -165,13 +187,15 @@ The answer files the line's yearly figure under that relief, so it shows in "Lim
 | house.interest.field | Interest paid in {year} | Faedah yang dibayar pada tahun {year} |
 | house.interest.hint | From your bank's yearly statement. Only the interest counts, not the whole instalment. | Daripada penyata tahunan bank anda. Hanya faedah yang dikira, bukan seluruh ansuran. |
 | house.islamic | For Islamic home financing, the profit counts the same way. | Bagi pembiayaan perumahan Islam, keuntungan yang dibayar dikira dengan cara yang sama. |
+| house.figure.estimate (draft, CR331-4, PM331-2: the row's figure when it's the estimate) | About {amount} (estimate) | Anggaran {amount} |
 | house.estimate | Estimate: about {interest} of interest in {year}, from the amount owed, instalment and months left on Commitments. Your bank's yearly statement gives the real figure. | Anggaran: faedah lebih kurang {interest} pada tahun {year}, daripada baki terhutang, ansuran dan baki bulan dalam Komitmen. Penyata tahunan bank anda menunjukkan angka sebenar. |
 | house.needed | To count this, enter the interest from your bank's yearly statement, or add the amount owed and months left on Commitments. | Untuk mengira pelepasan ini, masukkan faedah daripada penyata tahunan bank anda, atau tambah baki terhutang dan baki bulan dalam Komitmen. |
+| house.needed.earlier (draft, CR331-1, PM331-1: a year before this one has no estimate) | To count this for {year}, enter the interest from your bank's statement for {year}. The estimate is only for {thisYear}, from your commitments today. | Untuk mengira pelepasan ini bagi tahun {year}, masukkan faedah daripada penyata bank anda bagi tahun {year}. Anggaran hanya dibuat bagi tahun {thisYear}, daripada komitmen anda hari ini. |
 | house.shared | On a shared loan, the borrowers split the limit, each by their share of the interest paid. | Bagi pinjaman bersama, had dibahagi antara peminjam mengikut bahagian faedah yang dibayar oleh setiap orang. |
 | house.before (draft) | A house loan whose agreement was signed before {from} has no relief. | Pinjaman rumah yang perjanjiannya ditandatangani sebelum {from} tidak mempunyai pelepasan. |
 | house.link (draft) | Add the loan's details on Commitments | Tambah butiran pinjaman dalam Komitmen |
 
-`{from}` is "1 January 2025" / "1 Januari 2025" from the year file. The window's end date isn't shown: for 2025 and 2026 an agreement signed in the year is inside it, and the date would put "2027" in a string (the build's not-law check). The three-year limit isn't asked (#292).
+`{from}` is "1 January 2025" / "1 Januari 2025", a constant in the code checked against s.46B(1) (the year file has the date only in its free-text note, CR331-3). `house.who` (or `house.before` after "Doesn't count") is the "Counts as" field's description, read with it (CR331-5). The estimate is made for the current year only; for an earlier year only the statement's figure counts (`house.needed.earlier`). `house.islamic` and `house.shared` show only with a band that has a relief (QA331-3). The window's end date isn't shown: for 2025 and 2026 an agreement signed in the year is inside it, and the date would put "2027" in a string (the build's not-law check). The three-year limit isn't asked (#292).
 
 ## 7. Paid in the year: the list and the add sheet
 
@@ -254,6 +278,7 @@ From #293. Each tile: name, one-line hint, and the cap as a fact (`sheet.limit`)
 | | Hint | Shares the EPF relief's RM4,000 with the EPF from your salary. Above that, it can use life insurance's RM3,000. | Berkongsi had RM4,000 pelepasan KWSP dengan caruman KWSP daripada gaji anda. Selebihnya boleh menggunakan had RM3,000 insurans hayat. |
 | | Limit line (replaces `sheet.limit`) | Shares RM4,000 with your EPF, then RM3,000 with life insurance | Berkongsi RM4,000 dengan KWSP anda, kemudian RM3,000 dengan insurans hayat |
 | | With salary | Your EPF from Salary already uses {used} of the RM4,000. | Caruman KWSP anda daripada Gaji sudah menggunakan {used} daripada RM4,000. |
+| | No salary (draft, #327) | Worked out as if no EPF comes from a salary. Save your salary to see the full split. | Dikira seolah-olah tiada KWSP daripada gaji. Simpan gaji anda untuk melihat pembahagian penuh. |
 | donations (s.44(6)) | Name | Donations | Derma |
 | | Hint | Money given to a body LHDN has approved, or to the government. Only counted when you file. | Wang yang diberi kepada badan yang diluluskan LHDN, atau kepada kerajaan. Hanya dikira semasa anda mengisi borang cukai. |
 | | Choice 1 | To an LHDN-approved body (up to 10% of your salary for the year) | Kepada badan yang diluluskan LHDN (sehingga 10% daripada gaji setahun) |
@@ -290,6 +315,8 @@ From #293. Each tile: name, one-line hint, and the cap as a fact (`sheet.limit`)
 
 One card beside the result (#288). Facts only: what's used against each limit, never what's left to spend.
 
+Every amount in the card, a limit too, shows with its sen (RM 7,000.00), so no row mixes two formats (#327, PM327-2).
+
 | id | English | Malay |
 |---|---|---|
 | limits.title | Limits used | Had yang digunakan |
@@ -298,11 +325,16 @@ One card beside the result (#288). Facts only: what's used against each limit, n
 | limits.over | {over} above the limit isn't counted | {over} yang melebihi had tidak dikira |
 | limits.subReached (#293: only once reached) | {kind}: its {cap} limit reached | {kind}: had {cap} dicapai |
 | limits.source.commitments | From Commitments: {name}, {amount} | Daripada Komitmen: {name}, {amount} |
+| limits.source.commitments.estimate (draft, #331, PM331-2: a house loan's estimated interest) | From Commitments: {name}, about {amount} (estimate) | Daripada Komitmen: {name}, anggaran {amount} |
 | limits.source.here | Added here: {name}, {amount} | Ditambah di sini: {name}, {amount} |
 | limits.shared (s.49) | EPF and life insurance share {cap} in all | KWSP dan insurans hayat berkongsi {cap} kesemuanya |
+| limits.epfRow (draft, #327: the EPF relief's row, which voluntary EPF shares with the salary's EPF) | EPF (salary and voluntary) | KWSP (gaji dan sukarela) |
+| limits.spilled (draft, #327: on life insurance's row) | From voluntary EPF, above the EPF relief's limit: {amount} | Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: {amount} |
+| limits.epfNoSalary (draft, #327: on the EPF relief's row without a saved salary; the same line as voluntaryEpf's "No salary" in §8) | Worked out as if no EPF comes from a salary. Save your salary to see the full split. | Dikira seolah-olah tiada KWSP daripada gaji. Simpan gaji anda untuk melihat pembahagian penuh. |
 | limits.empty | Nothing added yet. Each relief shows here with its limit once you add it. | Belum ada apa-apa. Setiap pelepasan dipaparkan di sini bersama hadnya setelah anda menambahnya. |
 | limits.donations | Donations to approved bodies: {used} of {cap} (10% of salary for the year) | Derma kepada badan yang diluluskan: {used} daripada {cap} (10% daripada gaji setahun) |
-| limits.donations.gov | Donations to the government: {amount}, no limit | Derma kepada kerajaan: {amount}, tiada had |
+| limits.donations.gov (PM329-4: named as its choice is) | Donations to the government or a local council: {amount}, no limit | Derma kepada kerajaan atau pihak berkuasa tempatan: {amount}, tiada had |
+| limits.donations.noSalary (draft, #329: without a salary, under it the §8 "Limit line, no salary") | Donations to approved bodies: {amount} | Derma kepada badan yang diluluskan: {amount} |
 
 ## 10. How this is worked out (folded; decided)
 
@@ -313,14 +345,22 @@ Not in the decisions as its own part; it's the DSR card's "How this is worked ou
 | working.title | How this is worked out | Cara ia dikira |
 | working.salary | Salary for the year ({gross} × 12) | Gaji setahun ({gross} × 12) |
 | working.donations | Less donations | Tolak derma |
+| working.totalIncome (draft, #329) | Total income | Jumlah pendapatan |
 | working.reliefs | Less tax reliefs | Tolak pelepasan cukai |
 | working.chargeable | Chargeable income | Pendapatan bercukai |
 | working.tax | Tax at {year} rates | Cukai mengikut kadar tahun {year} |
-| working.rebates | Less rebates (RM400 and zakat) | Tolak rebat (RM400 dan zakat) |
+| working.rebates (draft, CR329-4: the rebates in brackets only when they take something off) | Less rebates | Tolak rebat |
+| working.rebates.self (draft) | Less rebates (RM400) | Tolak rebat (RM400) |
+| working.rebates.withSpouse (draft: a spouse at home) | Less rebates (RM800) | Tolak rebat (RM800) |
+| working.rebates.zakat (draft) | Less rebates (zakat) | Tolak rebat (zakat) |
+| working.rebates.selfZakat (draft) | Less rebates (RM400 and zakat) | Tolak rebat (RM400 dan zakat) |
+| working.rebates.withSpouseZakat (draft) | Less rebates (RM800 and zakat) | Tolak rebat (RM800 dan zakat) |
 | working.taxAfter | Tax after reliefs | Cukai selepas pelepasan |
 | working.pcb | PCB for the year | PCB setahun |
 | working.refund | Possible refund | Anggaran bayaran balik |
 | working.salaryOnly | Salary only: no bonus, allowances or other income. | Gaji sahaja: tanpa bonus, elaun atau penerimaan lain. |
+
+As built (#329): the tax row is at the year's rates, before rebates, and `working.rebates` is the RM400 (RM800 with a spouse at home, up to RM35,000 chargeable) and zakat together, as far as the tax goes, so the tax after reliefs is the one less the other. Every row always shows, RM 0.00 included. Each row is an amount row (QA329-1): the amount never breaks inside, and drops under its label when the two don't fit side by side.
 
 ## 11. Good to know
 
@@ -344,6 +384,7 @@ Not in the decisions as its own part; it's the DSR card's "How this is worked ou
 | sources.pr | LHDN, Public Ruling No. 7/2025, Taxation of a Resident Individual Part I, 5 December 2025 | LHDN, Ketetapan Umum No. 7/2025, Pencukaian Individu Bermastautin Bahagian I, 5 Disember 2025 |
 | sources.reliefs | LHDN, Tax reliefs page | LHDN, halaman Pelepasan Cukai |
 | sources.checked | Checked 12 December 2026. | Disemak 12 Disember 2026. |
+| sources.ppz (draft, #329: Salary's PPZ source; PM329-3: only with zakat, after the line above, then `sources.checked` with PPZ's own day, 5 November 2026) | PPZ, Zakat on income, and the nisab for each year | PPZ, Zakat pendapatan dan nisab tahunan |
 
 Source titles in Malay where LHDN publishes one; the Malay titles of PR 7/2025 and the Act's language need checking against hasil.gov.my (draft). "(dalam bahasa Inggeris)" follows `GUIDE_TEXT.englishOnly`.
 
@@ -355,7 +396,7 @@ Source titles in Malay where LHDN publishes one; the Malay titles of PR 7/2025 a
 | storage.blocked | This browser isn't saving details, so what you add here lasts only while this tab is open. | Pelayar ini tidak menyimpan butiran, jadi apa yang anda tambah di sini kekal selagi tab ini dibuka sahaja. |
 | clear.confirm (replaces copy §11's) | This clears everything Petawang keeps about you on this device: your salary, savings, commitments and tax reliefs. Language and display settings stay. | Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan, komitmen dan pelepasan cukai. Tetapan bahasa dan paparan kekal. |
 | band (#295) | (the existing UnsavedBand: `BAND` in src/prefill/wording.ts, unchanged) | (sama: `BAND` dalam src/prefill/wording.ms.ts) |
-| band.answersNote (draft) | Your answers for this link's commitments are kept until you save or discard them. | Jawapan anda bagi komitmen daripada pautan ini disimpan sehingga anda menyimpan atau membuangnya. |
+| band.answersNote (not used, PM332-2: the band is shared and its "They" is the link's details; `commitments.fromLink` says it on the From Commitments card instead, so the band never reads as covering the entries or TP1) | Your answers for this link's commitments are kept until you save or discard them. | Jawapan anda bagi komitmen daripada pautan ini disimpan sehingga anda menyimpan atau membuangnya. |
 
 ## 14. Link lines on other pages (#303)
 

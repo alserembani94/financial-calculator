@@ -1002,3 +1002,77 @@ for (const width of [314, 320] as const)
 		}
 		expect(problems).toEqual([]);
 	});
+
+// The header's Tools panel (#324) where the laptop header has least room: 1160px at 100%, and
+// 2320px with 200% text, where it starts then. In both languages, open: the panel spans the
+// header's row inside the window, the card's words stay inside it (none clipped), and nothing
+// scrolls sideways.
+for (const [width, textSize] of [
+	[1160, 100],
+	[2320, 200],
+] as const)
+	test(`stress, the header's Tools panel: ${width}px ${textSize}%, in both languages (#324)`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await setTextSize(page, textSize);
+		await page.setViewportSize({ width, height: 900 });
+		for (const path of ["/commitments", "/ms/commitments", "/ms/salary"]) {
+			await page.goto(path);
+			const { NAV } = siteWords(path);
+			await page
+				.locator("header nav")
+				.getByRole("button", { name: NAV.tools })
+				.click();
+			const menu = page.getByRole("menu", { name: NAV.tools });
+			await expect(menu).toBeVisible();
+			await page.waitForFunction(() =>
+				document.getAnimations().every((a) => a.playState !== "running"),
+			);
+			const measured = await menu.evaluate((m) => {
+				const panel = m.closest("[data-trigger]") as HTMLElement;
+				const row = document.querySelector("header > div") as HTMLElement;
+				const p = panel.getBoundingClientRect();
+				const r = row.getBoundingClientRect();
+				const style = getComputedStyle(row);
+				// Words for screen readers only (sr-only) are clipped on purpose.
+				const clipped = [
+					...m.querySelectorAll<HTMLElement>("[role=menuitem] *:not(.sr-only)"),
+				]
+					.filter(
+						(el) =>
+							el.scrollWidth > el.clientWidth + 1 ||
+							el.getBoundingClientRect().right >
+								(
+									el.closest("[role=menuitem]") as HTMLElement
+								).getBoundingClientRect().right +
+									0.5,
+					)
+					.map((el) => el.textContent?.slice(0, 30));
+				return {
+					left: p.left,
+					right: p.right,
+					rowLeft: r.left + Number.parseFloat(style.paddingLeft),
+					rowRight: r.right - Number.parseFloat(style.paddingRight),
+					clipped,
+				};
+			});
+			const key = `${path} ${width}px ${textSize}%`;
+			// Lined up with the row's content box; within a pixel, as text renders differently.
+			expect(
+				Math.abs(measured.left - measured.rowLeft),
+				key,
+			).toBeLessThanOrEqual(2);
+			expect(
+				Math.abs(measured.right - measured.rowRight),
+				key,
+			).toBeLessThanOrEqual(2);
+			expect(measured.right, key).toBeLessThanOrEqual(width);
+			expect(measured.clipped, key).toEqual([]);
+			await expect(
+				menu.getByRole("menuitem", { name: new RegExp(`^${NAV.commitments}`) }),
+			).toHaveAccessibleDescription(NAV.lines.commitments);
+			expect(await sideways(page), key).toBe(0);
+			await page.keyboard.press("Escape");
+		}
+	});

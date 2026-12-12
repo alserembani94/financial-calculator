@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import {
 	type ReactNode,
 	type Ref,
@@ -20,6 +21,8 @@ import {
 	SCHEME_ICONS,
 	SECONDARY_PAGES,
 	type SitePage,
+	TOOL_PAGES,
+	type ToolPage,
 } from "./site-pages";
 import { SITE_WORDS } from "./words";
 
@@ -30,8 +33,9 @@ import { SITE_WORDS } from "./words";
 export const EDIT_HASH = "#edit";
 
 /**
- * The main pages, then one More dropdown (#217, map #189): a panel as wide as the header row, a
- * column per section, "Guides: Deductions" (EPF, SOCSO, EIS, PCB), "Guides: Loans and credit"
+ * Salary, Tools, Your map and More (#289, #324). Tools opens a panel as wide as the header row
+ * with the tools as one row of cards (`TOOL_PAGES`: Commitments, and the tools to come). More
+ * (#217, map #189) opens a panel as wide, a column per section, "Guides: Deductions" (EPF, SOCSO, EIS, PCB), "Guides: Loans and credit"
  * (What is CCRIS?, #224; How loan interest works, #225) and "Petawang" (Articles, About), laptop
  * and wider (#119 E). Below `lg` the landmark itself is hidden, not only its links, so a phone has
  * no empty navigation: it has the same pages in the Menu drawer (`SiteMenu`, #122).
@@ -43,7 +47,7 @@ function HeaderNav({
 }: {
 	current?: SitePage;
 	section?: SitePage;
-	/** The header row, whose content box the More panel spans. */
+	/** The header row, whose content box the Tools and More panels span. */
 	row: RefObject<HTMLElement | null>;
 }) {
 	const { NAV, FOOTER } = useWords(SITE_WORDS);
@@ -62,7 +66,18 @@ function HeaderNav({
 					currentLabel: NAV.thisPage,
 					hasCurrentLabel: NAV.hasThisPage,
 				};
-	const item = (page: "salary" | "commitments" | "map") => (
+	// A page as an entry in a menu: its name, its line and its icon.
+	const pageEntry = (
+		page: ToolPage | (typeof SECONDARY_PAGES)[number]["page"],
+		icon: LucideIcon,
+	) => ({
+		id: page,
+		href: href(path(page)),
+		label: NAV[page],
+		description: NAV.lines[page],
+		icon,
+	});
+	const item = (page: "salary" | "map") => (
 		<NavItem href={href(path(page))} isCurrent={current === page}>
 			{NAV[page]}
 		</NavItem>
@@ -74,7 +89,12 @@ function HeaderNav({
 			spanRef={row}
 		>
 			{item("salary")}
-			{item("commitments")}
+			<NavMenu
+				label={NAV.tools}
+				cards
+				{...marks}
+				items={TOOL_PAGES.map(({ page, icon }) => pageEntry(page, icon))}
+			/>
 			{item("map")}
 			<NavMenu
 				label={NAV.more}
@@ -98,11 +118,7 @@ function HeaderNav({
 						section: NAV.guidesLoans,
 					})),
 					...SECONDARY_PAGES.map(({ page, icon }) => ({
-						id: page,
-						href: href(path(page)),
-						label: NAV[page],
-						description: NAV.lines[page],
-						icon,
+						...pageEntry(page, icon),
 						section: NAV.petawang,
 					})),
 				]}

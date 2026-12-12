@@ -11,6 +11,7 @@ import {
 	Receipt,
 	ShieldCheck,
 	Table2,
+	Wallet,
 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { Dialog as AriaDialog, DialogTrigger } from "react-aria-components";
@@ -1091,6 +1092,59 @@ function WideNav() {
 	);
 }
 
+/** The header's "Tools" (#324): a row of cards, each a tool. Three here, to move along. */
+const toolPages: NavMenuEntry[] = [
+	{
+		id: "commitments",
+		href: "/commitments",
+		label: "Commitments",
+		description: "Loans and other monthly payments against your take-home",
+		icon: Wallet,
+	},
+	{
+		id: "taxes",
+		href: "/taxes",
+		label: "Another tool",
+		description: "A second card, for the arrow keys",
+		icon: Receipt,
+	},
+	{
+		id: "savings",
+		href: "/savings",
+		label: "A third tool",
+		description: "A third card",
+		icon: PiggyBank,
+	},
+];
+
+/** A header row with a row of cards and a wide list, as the site's Tools and More (#324). */
+function CardsNav() {
+	const row = useRef<HTMLDivElement>(null);
+	return (
+		<div ref={row} className="px-4">
+			<SiteNav aria-label="Pages (a row of cards)" spanRef={row}>
+				<NavItem href="/salary">Salary</NavItem>
+				<NavMenu
+					label="Tools"
+					cards
+					currentLabel="(this page)"
+					hasCurrentLabel="This page is in this list"
+					currentId="commitments"
+					items={toolPages}
+				/>
+				<NavItem href="/map">Your map</NavItem>
+				<NavMenu
+					label="More"
+					wide
+					currentLabel="(this page)"
+					hasCurrentLabel="This page is in this list"
+					items={sectionedPages}
+				/>
+			</SiteNav>
+		</div>
+	);
+}
+
 function ShowcaseNav({
 	page,
 	subpage,
@@ -1172,6 +1226,10 @@ function NavigationShowcase() {
 							[
 								"Sections in a wide list, as the header's More (current: What is CCRIS?)",
 								<WideNav key="e" />,
+							],
+							[
+								"A row of cards, as the header's Tools, then More (current: Commitments)",
+								<CardsNav key="f" />,
 							],
 						] as const
 					).map(([name, nav]) => (

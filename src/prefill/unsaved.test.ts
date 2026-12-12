@@ -188,10 +188,11 @@ describe("holding and saving them (#229)", () => {
 		arrive("#pay=insurance:100", load());
 		saveUnsaved();
 		expect(localStorage.getItem(salaryStorageKey)).toBe(salary);
+		// Numbered past the replaced list's ids, so none is given again (QA330-1).
 		expect(loadCommitments()).toEqual({
 			lines: [
 				{
-					id: 1,
+					id: 4,
 					kind: "insurance",
 					amount: 10_000,
 					name: "",

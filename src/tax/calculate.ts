@@ -1,0 +1,558 @@
+// The Tax relief page's working-out (spec #305, decided on #297): pure, in whole sen. It reads
+// Salary's figures for the year and never changes them: the year's tax comes from Salary's own
+// `annualTax()`, given through its `extraRelief` only what Salary's `reliefs()` doesn't already
+// count. It counts what Salary already knows (#326): yourself, your spouse, your children, EPF,
+// and the SOCSO and EIS relief Salary's PCB leaves out; and what the person paid in the year
+// (#327), each relief up to its limit, joining through `extraRelief` the same way; and (#329)
+// donations, the TP1 answer, and zakat as a rebate, counted once by Commitments' rule; and (#330)
+// the Commitments lines answered on the page, each under its relief beside what's added there; and
+// (#331) a first home's loan interest from a house loan's row, up to its price band's limit.
+
+import {
+	breakdown,
+	type Details,
+	type Options,
+	type Sen,
+	type Year,
+} from "#/breakdown";
+import { CONFIG } from "#/breakdown/data";
+import { divHalfUp, rm } from "#/breakdown/money";
+import {
+	annualTax,
+	CATEGORY,
+	type MaritalStatus,
+	reliefs,
+	taxRow,
+} from "#/breakdown/rules";
+import {
+	countdown,
+	type Line,
+	monthlyAmount,
+	salaryZakatCounted,
+} from "#/commitments";
+import type { ReliefId } from "./ids";
+import type { Source } from "./lines";
+import { fileRelief, reliefFor, reliefsFor, taxBrackets } from "./reliefs";
+import type { Tp1Answer, ZakatPaid } from "./storage";
+
+/** The SOCSO and EIS relief's limit for the year (ITA s.46(1)(n)), from the year file (#325). */
+export function socsoEisCap(year: Year): Sen {
+	const capRm = fileRelief(year, "socsoEis")?.capRm;
+	if (capRm == null) throw new Error(`socsoEis has no cap in ${year}'s file`);
+	return rm(capRm);
+}
+
+/**
+ * The Salary options the year's figures depend on: SKBBK, and Salary's zakat option with its
+ * wife's deduction (#329), both off when not given.
+ */
+export type SalaryOptions = Pick<Options, "skbbk"> &
+	Partial<Pick<Options, "zakat" | "wifeDeduction">>;
+
+/**
+ * What Salary works out for the year, the part the page needs: its own figures, never a copy of
+ * its rules. Every amount is whole sen.
+ */
+export interface FromSalary {
+	year: Year;
+	/** Gross salary a month. */
+	salary: Sen;
+	status: MaritalStatus;
+	/** Children under 18, as Salary counts them: 0 for a single person. */
+	children: number;
+	/** The employee's EPF a month. */
+	employeeEpf: Sen;
+	/**
+	 * The employee's SOCSO (Act 4) without the LINDUNG 24 Jam (SKBBK) part, plus EIS, a month
+	 * (#294: SKBBK stays out of the RM350 until LHDN confirms it counts).
+	 */
+	socsoEis: Sen;
+	/** Salary's PCB a month. */
+	pcb: Sen;
+	/**
+	 * Salary's zakat a month, when its zakat option is on and zakat is due (#329): what Commitments
+	 * counts as Salary's zakat line; null otherwise.
+	 */
+	zakat: Sen | null;
+}
+
+/** Salary's figures for these Details under `year`'s rules, with the saved options. */
+export function fromSalary(
+	details: Details,
+	options: SalaryOptions,
+	year: Year,
+): FromSalary {
+	const b = breakdown(details, {
+		skbbk: options.skbbk,
+		year,
+		zakat: options.zakat ?? false,
+		wifeDeduction: options.wifeDeduction ?? false,
+	});
+	return {
+		year,
+		salary: details.salary,
+		status: details.status,
+		children: CATEGORY[details.status] === 1 ? 0 : details.children,
+		employeeEpf: b.epf.employee,
+		socsoEis: b.socso.employee - b.socso.skbbk + b.eis.employee,
+		pcb: b.pcb.amount,
+		zakat: b.zakat && b.zakat.monthly > 0 ? b.zakat.monthly : null,
+	};
+}
+
+/** A relief used against its limit. */
+export interface Used {
+	used: Sen;
+	cap: Sen;
+}
+
+/** What Salary already counts, row by row ("Already counted from Salary", copy §5). */
+export interface AlreadyCounted {
+	self: Sen;
+	/** The spouse relief, only for a spouse with no income (category 2); null otherwise. */
+	spouse: Sen | null;
+	/** Each child's relief and how many; null without children. */
+	children: { count: number; each: Sen; total: Sen } | null;
+	/** EPF from the salary for the year, against the EPF relief's limit. */
+	epf: Used;
+	/** SOCSO and EIS for the year, against the RM350: the one row Salary's PCB leaves out. */
+	socsoEis: Used;
+	/** The reliefs above together, as Salary's `reliefs()` counts them with the SOCSO and EIS. */
+	total: Sen;
+}
+
+/**
+ * One relief's limit as what's entered uses it ("Limits used", copy §9): facts only, never what's
+ * left to spend. Every amount is whole sen for the year.
+ */
+export interface LimitUsed {
+	relief: ReliefId;
+	/** The relief's limit for the year. */
+	cap: Sen;
+	/** What counts against the limit, from every source: never above it. */
+	used: Sen;
+	/** What was entered above the limit, which isn't counted; 0 for none. */
+	over: Sen;
+	/**
+	 * Within `used`, what Salary already counts: the EPF from the salary, on the EPF relief that
+	 * voluntary EPF shares (s.49); 0 on every other relief.
+	 */
+	fromSalary: Sen;
+	/**
+	 * What counts toward it, as entered: the entries added on the page, then the answered
+	 * Commitments lines' figures (#330), each listed under its relief.
+	 */
+	entries: readonly Source[];
+	/** Voluntary EPF above the EPF relief's limit, counted in this one: life insurance's (s.49). */
+	spilled: Sen;
+	/** Where voluntary EPF reaches into life insurance's limit, the two limits together; else null. */
+	sharedCap: Sen | null;
+}
+
+/**
+ * Each relief that what's entered uses, in the year's list order, against its limit. An entry for
+ * a relief that isn't in the year's list, or that isn't entered as an amount (a yes or no, a
+ * donation), counts nothing here. `epfFromSalary` is the EPF relief Salary already counts for the
+ * year (0 without a salary).
+ *
+ * s.49 (#297.1): voluntary EPF shares the one EPF relief with the EPF from the salary; what's
+ * above that relief's limit goes into the limit it overflows into (life insurance's), alongside
+ * the life insurance entered there, and above both isn't counted.
+ */
+export function limitsUsed(
+	year: Year,
+	entries: readonly Source[],
+	epfFromSalary: Sen,
+): LimitUsed[] {
+	// A relief counted from a Commitments line only (a first home's loan interest, #331) has its
+	// line's limit: the price band's. With two such lines, the lower one (never overstate).
+	const list = reliefsFor(year)
+		.filter(
+			(r) => (r.input === "amount" || r.input === "line") && r.cap !== null,
+		)
+		.map((r) => {
+			if (r.input !== "line") return r;
+			const caps = entries.flatMap((e) =>
+				e.relief === r.id && e.cap !== undefined ? [e.cap] : [],
+			);
+			return caps.length > 0 ? { ...r, cap: Math.min(...caps) } : r;
+		});
+	const paid = (id: ReliefId) => entries.filter((e) => e.relief === id);
+	const sum = (each: readonly Source[]) =>
+		each.reduce((total, e) => total + e.amount, 0);
+	// What spills into each relief from one that overflows into it.
+	const spills = new Map<ReliefId, { spilled: Sen; sharedCap: Sen }>();
+	const rows = new Map<ReliefId, LimitUsed>();
+	// The one relief that overflows is voluntary EPF (./reliefs.ts), whose own limit is the EPF
+	// relief's, shared with the EPF from the salary.
+	for (const relief of list) {
+		if (!relief.overflow || relief.cap === null) continue;
+		const own = paid(relief.id);
+		if (own.length === 0) continue;
+		const room = Math.max(0, relief.cap - epfFromSalary);
+		const entered = sum(own);
+		const inOwn = Math.min(entered, room);
+		const spilled = entered - inOwn;
+		const sharedCap = spilled > 0 ? relief.cap + relief.overflow.cap : null;
+		if (spilled > 0 && sharedCap !== null)
+			spills.set(relief.overflow.into, { spilled, sharedCap });
+		const fromSalary = Math.min(epfFromSalary, relief.cap);
+		rows.set(relief.id, {
+			relief: relief.id,
+			cap: relief.cap,
+			used: fromSalary + inOwn,
+			over: 0,
+			fromSalary,
+			entries: own,
+			spilled: 0,
+			sharedCap,
+		});
+	}
+	for (const relief of list) {
+		if (relief.overflow || relief.cap === null) continue;
+		const own = paid(relief.id);
+		const spill = spills.get(relief.id);
+		if (own.length === 0 && !spill) continue;
+		const entered = sum(own) + (spill?.spilled ?? 0);
+		const used = Math.min(entered, relief.cap);
+		rows.set(relief.id, {
+			relief: relief.id,
+			cap: relief.cap,
+			used,
+			over: entered - used,
+			fromSalary: 0,
+			entries: own,
+			spilled: spill?.spilled ?? 0,
+			sharedCap: spill?.sharedCap ?? null,
+		});
+	}
+	return list.flatMap((relief) => {
+		const row = rows.get(relief.id);
+		return row ? [row] : [];
+	});
+}
+
+/** What the limits used add to Salary's reliefs: each one's use, less what Salary counts already. */
+export const addedRelief = (limits: readonly LimitUsed[]): Sen =>
+	limits.reduce((total, l) => total + l.used - l.fromSalary, 0);
+
+// --- Donations (#329) -------------------------------------------------------------------------
+
+/**
+ * The year's donations (#293): to an LHDN-approved body, up to 10% of the salary for the year (the
+ * page has no other income), and to the government or a local council, with no limit. Taken off
+ * the year's income before reliefs; they only count when the person files, never in PCB.
+ */
+export interface Donations {
+	/** Entered to approved bodies, as typed. */
+	approved: Sen;
+	/** Their limit, 10% of the salary for the year; null without a salary. */
+	approvedCap: Sen | null;
+	/** What counts of them: up to the limit; 0 without a salary, when there's no tax to show. */
+	approvedUsed: Sen;
+	/** Entered to the government or a local council: it all counts. */
+	government: Sen;
+	/** What comes off the year's income: both together. */
+	counted: Sen;
+	/** The entries to approved bodies, as entered, with Commitments lines answered so (#330). */
+	approvedEntries: readonly Source[];
+	/** The entries to the government or a local council, as entered, with Commitments lines. */
+	governmentEntries: readonly Source[];
+}
+
+/**
+ * The donations entered for a year. `salary` is the salary a month, or null without one. An entry
+ * without a choice (none can be saved without one) counts nothing.
+ */
+export function donationsIn(
+	year: Year,
+	entries: readonly Source[],
+	salary: Sen | null,
+): Donations {
+	const own = (choice: string) =>
+		entries.filter((e) => e.relief === "donations" && e.donation === choice);
+	const sum = (each: readonly Source[]) =>
+		each.reduce((total, e) => total + e.amount, 0);
+	const approvedEntries = own("approvedBody");
+	const governmentEntries = own("government");
+	const approved = sum(approvedEntries);
+	const government = sum(governmentEntries);
+	const bp = reliefFor(year, "donations")?.choices.find(
+		(c) => c.id === "approvedBody",
+	)?.shareOfIncomeBp;
+	if (bp == null) throw new Error(`No limit for approved donations in ${year}`);
+	const approvedCap =
+		salary === null ? null : Math.floor((salary * 12 * bp) / 10_000);
+	const approvedUsed =
+		approvedCap === null ? 0 : Math.min(approved, approvedCap);
+	return {
+		approved,
+		approvedCap,
+		approvedUsed,
+		government,
+		counted: approvedUsed + government,
+		approvedEntries,
+		governmentEntries,
+	};
+}
+
+// --- Zakat (#329) -----------------------------------------------------------------------------
+
+/** Zakat for the year, counted once (#297.3): a rebate, taken off the tax itself. */
+export interface ZakatYear {
+	/** Where it comes from: Salary's zakat option, or the person's own Commitments zakat lines. */
+	from: "salary" | "commitments";
+	/** A month while it's paid: what payroll takes, when the employer takes it. */
+	monthly: Sen;
+	/** Each month of the year, January first: what's paid in it, 0 once a line has ended. */
+	byMonth: readonly Sen[];
+	/** For the year: the months together, the same figure however it's paid. */
+	year: Sen;
+}
+
+const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
+
+/**
+ * The year's zakat, counted once by Commitments' rule (`salaryZakatCounted`): the person's own
+ * zakat lines when there are any, else Salary's zakat a month; null with neither.
+ *
+ * Each line counts what Commitments counts a month (`monthlyAmount`), in each month of the year it
+ * hasn't ended in (`countdown`'s `ended`, Commitments' rule for its totals): a line with no end
+ * counts every month. So the year is a month's figure × 12 for a line paid all year, a yearly line
+ * included (RM1,000 a year is RM83.33 a month, RM999.96): payroll takes it a month, and "I pay it
+ * myself" uses the same figure, so switching between them never moves the refund by a sen (QA329-2).
+ */
+export function zakatFor(
+	year: Year,
+	salaryZakat: Sen | null,
+	lines: readonly Line[],
+): ZakatYear | null {
+	const fromSalary = salaryZakatCounted(lines, salaryZakat);
+	if (fromSalary !== null)
+		return {
+			from: "salary",
+			monthly: fromSalary,
+			byMonth: MONTHS.map(() => fromSalary),
+			year: fromSalary * 12,
+		};
+	const own = lines.filter((line) => line.purpose === "zakat");
+	const paidIn = (line: Line, month: number) =>
+		!countdown(line, `${year}-${String(month).padStart(2, "0")}`)?.ended;
+	const byMonth = MONTHS.map((month) =>
+		own.reduce(
+			(total, line) =>
+				paidIn(line, month) ? total + monthlyAmount(line) : total,
+			0,
+		),
+	);
+	const total = byMonth.reduce((sum, each) => sum + each, 0);
+	if (total === 0) return null;
+	return {
+		from: "commitments",
+		monthly: Math.max(...byMonth),
+		byMonth,
+		year: total,
+	};
+}
+
+// --- The year's figures -----------------------------------------------------------------------
+
+/** What the person answered for the year (#329), and the zakat the page found. */
+export interface Answers {
+	/** None, No and Not sure all count as No. */
+	tp1?: Tp1Answer;
+	zakat?: ZakatYear | null;
+	/** How zakat is paid; none while unanswered, when zakat counts nothing to a refund. */
+	zakatPaid?: ZakatPaid;
+}
+
+/** "How this is worked out" (copy §10): each step, in whole sen. */
+export interface Working {
+	/** Salary for the year: a month × 12. */
+	salaryYear: Sen;
+	/** Less donations. */
+	donations: Sen;
+	/** Total income: the salary for the year less donations. */
+	totalIncome: Sen;
+	/** Less tax reliefs: Salary's, SOCSO and EIS, and what was paid in the year. */
+	reliefs: Sen;
+	/** Chargeable income, never below 0. */
+	chargeable: Sen;
+	/** Tax at the year's rates, before rebates. */
+	taxAtRates: Sen;
+	/** Less rebates: the RM400 (RM800 with a spouse at home) and zakat, as far as the tax goes. */
+	rebates: Sen;
+	/**
+	 * Which rebates are in `rebates`, for its label: the RM400 ("self") or RM800 ("withSpouse")
+	 * when it takes anything off, null when not; and whether zakat does.
+	 */
+	rebateParts: { personal: "self" | "withSpouse" | null; zakat: boolean };
+}
+
+/** The year's figures. */
+export interface TaxYear {
+	/** PCB a month: Salary's, or with every TP1 relief when TP1 is Yes; before payroll zakat. */
+	pcb: Sen;
+	/**
+	 * Where `pcb` comes from: Salary's own; worked out with the reliefs on Form TP1 (TP1 Yes); or
+	 * worked out with the reliefs PCB counts without TP1 (a disabled person's), so not Salary's.
+	 */
+	pcbFrom: "salary" | "tp1" | "withoutTp1";
+	/** PCB for the year: `pcb`, less zakat taken through payroll, never below 0, × 12. */
+	pcbYear: Sen;
+	/** The year's tax with every relief, donation and rebate counted, never below 0. */
+	taxAfter: Sen;
+	/** PCB for the year less tax after reliefs, never below 0: never "pay more". */
+	refund: Sen;
+	counted: AlreadyCounted;
+	/** Each relief what's entered uses, against its limit (Limits used). */
+	limits: LimitUsed[];
+	/** What the entries add to Salary's reliefs, each up to its limit: through `extraRelief`. */
+	added: Sen;
+	donations: Donations;
+	/** TP1 answered Yes. */
+	tp1: boolean;
+	/** The year's zakat, counted once, and how it's paid; null without any. */
+	zakat: (ZakatYear & { paid: ZakatPaid | null }) | null;
+	/** Zakat payroll took off PCB for the year: the year's zakat; 0 unless paid through payroll. */
+	zakatInPcb: Sen;
+	/** Zakat taken off the tax as a rebate, before the tax's floor at 0. */
+	zakatRebate: Sen;
+	working: Working;
+}
+
+/** Tax at the year's rates on chargeable income `P`, before rebates: the row as `annualTax()` picks it. */
+export function taxAtRates(year: Year, P: Sen): Sen {
+	const row = taxRow(taxBrackets(year), P, (b) => b.above);
+	if (!row) return 0;
+	return (
+		Math.floor(((P - row.above) * row.rateBp) / 10_000) + row.taxAtLowerBound
+	);
+}
+
+/**
+ * The year's figures from Salary's, with what was paid in the year (that year's entries only, and
+ * the answered Commitments lines' figures for it, ./lines.ts `commitmentSources`) and the year's
+ * answers. With nothing entered or answered, the tax is Salary's own, but for the SOCSO
+ * and EIS relief.
+ *
+ * - Donations come off the income before reliefs (`donationsIn`), through the same `extraRelief`.
+ * - TP1 Yes (#297.4): PCB a month is worked out as Salary works it (`annualTax()` ÷ 12, halves up)
+ *   with every relief TP1 can carry (all but donations) and SOCSO and EIS, so a refund comes only
+ *   from donations and zakat paid outside payroll. A relief PCB counts without TP1
+ *   (`inPcbWithoutTp1`) is in PCB either way.
+ * - Zakat is a rebate, counted once. Taken off PCB by the employer (through payroll, or declared
+ *   on Form TP1, CR329-1), each month's PCB is lower by that month's zakat, never below 0, as
+ *   payroll does, and the tax after reliefs is lower by the year's zakat, so it adds nothing to the
+ *   refund. Paid by the person, the tax after reliefs is lower by the same year's zakat. Not yet
+ *   answered, it counts nothing: never overstate the refund.
+ */
+export function workOut(
+	from: FromSalary,
+	entries: readonly Source[] = [],
+	answers: Answers = {},
+): TaxYear {
+	const { year, salary, status, children, employeeEpf } = from;
+	const cfg = CONFIG[year];
+	const cap = socsoEisCap(year);
+	const socsoEis = Math.min(from.socsoEis * 12, cap);
+	const epf = Math.min(employeeEpf * 12, cfg.epfRelief);
+	const spouse = CATEGORY[status] === 2 ? cfg.spouseRelief : null;
+	const input = {
+		salary,
+		employeeEpf,
+		year,
+		status,
+		children,
+		extraRelief: socsoEis,
+	};
+	const limits = limitsUsed(year, entries, epf);
+	const added = addedRelief(limits);
+	const donations = donationsIn(year, entries, salary);
+	const extraRelief = socsoEis + added + donations.counted;
+	const tax = annualTax({ ...input, extraRelief });
+
+	const tp1 = answers.tp1 === "yes";
+	// What PCB counts of what's entered: with TP1, every relief (each one the page takes, but
+	// donations, has a TP1 item: reliefs.test.ts checks it), and SOCSO and EIS; without, only a
+	// relief PCB counts anyway.
+	const inPcb = (all: boolean) =>
+		limits.reduce(
+			(total, l) =>
+				all || reliefFor(year, l.relief)?.inPcbWithoutTp1
+					? total + l.used - l.fromSalary
+					: total,
+			0,
+		) + (all ? socsoEis : 0);
+	const pcbRelief = inPcb(tp1);
+	const pcb =
+		pcbRelief === 0
+			? from.pcb
+			: divHalfUp(annualTax({ ...input, extraRelief: pcbRelief }), 12);
+	const pcbFrom = tp1 ? "tp1" : pcbRelief === 0 ? "salary" : "withoutTp1";
+
+	const zakat = answers.zakat ?? null;
+	const paid = zakat ? (answers.zakatPaid ?? null) : null;
+	const payroll = zakat !== null && paid === "payroll";
+	const zakatInPcb = payroll ? zakat.year : 0;
+	const zakatRebate = zakat !== null && paid !== null ? zakat.year : 0;
+	// Through payroll, each month's PCB is lower by that month's zakat, never below 0.
+	const pcbYear = payroll
+		? zakat.byMonth.reduce((total, z) => total + Math.max(0, pcb - z), 0)
+		: pcb * 12;
+	const taxAfter = Math.max(0, tax - zakatRebate);
+
+	const allReliefs = reliefs({ ...input, extraRelief: socsoEis + added });
+	const salaryYear = salary * 12;
+	const totalIncome = salaryYear - donations.counted;
+	const chargeable = Math.max(0, totalIncome - allReliefs);
+	const atRates = taxAtRates(year, totalIncome - allReliefs);
+	// The RM400 (RM800) is inside `tax`, Salary's; zakat is what comes off it after.
+	const personal = atRates - tax > 0;
+	return {
+		pcb,
+		pcbFrom,
+		pcbYear,
+		taxAfter,
+		refund: Math.max(0, pcbYear - taxAfter),
+		counted: {
+			self: cfg.selfRelief,
+			spouse,
+			children:
+				children > 0
+					? {
+							count: children,
+							each: cfg.childRelief,
+							total: cfg.childRelief * children,
+						}
+					: null,
+			epf: { used: epf, cap: cfg.epfRelief },
+			socsoEis: { used: socsoEis, cap },
+			total: reliefs(input),
+		},
+		limits,
+		added,
+		donations,
+		tp1,
+		zakat: zakat ? { ...zakat, paid } : null,
+		zakatInPcb,
+		zakatRebate,
+		working: {
+			salaryYear,
+			donations: donations.counted,
+			totalIncome,
+			reliefs: allReliefs,
+			chargeable,
+			taxAtRates: atRates,
+			rebates: atRates - taxAfter,
+			rebateParts: {
+				personal: personal
+					? CATEGORY[status] === 2
+						? "withSpouse"
+						: "self"
+					: null,
+				zakat: tax - taxAfter > 0,
+			},
+		},
+	};
+}

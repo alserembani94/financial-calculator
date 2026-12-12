@@ -731,6 +731,7 @@ describe("/llms.txt", () => {
 		expect(links.map((m) => m[2])).toEqual([
 			`${ORIGIN}/salary`,
 			`${ORIGIN}/commitments`,
+			`${ORIGIN}/tax-relief`,
 			`${ORIGIN}/map`,
 			...[
 				"epf",
@@ -757,8 +758,14 @@ describe("/llms.txt", () => {
 			`${ORIGIN}/commitments`,
 			commitments.description,
 		]);
-		// Your map (#68): its description, then the sources it rests on.
+		// Tax relief (#326, copy §16): its description for the latest year, then its sources.
 		expect(links[2].slice(1)).toEqual([
+			"Tax relief",
+			`${ORIGIN}/tax-relief`,
+			`Add up your tax reliefs for ${LATEST_YEAR} against each limit, and see an estimate of what could come back when you file. What you enter stays on your device. Sources: the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025.`,
+		]);
+		// Your map (#68): its description, then the sources it rests on.
+		expect(links[3].slice(1)).toEqual([
 			"Your map: EPF retirement savings at 60",
 			`${ORIGIN}/map`,
 			"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings. Three dividend scenarios, every assumption shown. Sources: EPF's dividend record, EPF's Retirement Income Adequacy figures and DOSM's consumer price index.",
@@ -776,7 +783,7 @@ describe("/llms.txt", () => {
 			"about",
 		].entries()) {
 			const entry = PAGES.find((p) => p.id === id) as PageEntry;
-			expect(links[i + 3].slice(1)).toEqual([
+			expect(links[i + 4].slice(1)).toEqual([
 				entry.og.title,
 				`${ORIGIN}/${id}`,
 				entry.description,

@@ -56,6 +56,7 @@ async function openMenu() {
 const MARKED = [
 	["/salary", NAV.salary],
 	["/commitments", NAV.commitments],
+	["/tax-relief", NAV["tax-relief"]],
 	["/map", NAV.map],
 	["/articles", NAV.articles],
 	["/about", NAV.about],
@@ -118,38 +119,55 @@ describe("the drawer", () => {
 		["", "en"],
 		["/ms", "ms"],
 	] as const)
-		it(`lists the pages as tiles with one line, then the deduction pages, in the page's language: ${lang}`, async () => {
+		it(`lists Salary and Your map as tiles, then the Tools group, then the Guides, then Articles and About, in the page's language: ${lang}`, async () => {
 			await visit(`${prefix}/about`);
 			await openMenu();
 			const links = within(pages()).getAllByRole("link");
 			expect(links.map((a) => a.getAttribute("href"))).toEqual(
 				[
 					"/salary",
-					"/commitments",
 					"/map",
-					"/articles",
-					"/about",
+					"/commitments",
+					"/tax-relief",
 					"/epf",
 					"/socso",
 					"/eis",
 					"/pcb",
 					"/ccris",
 					"/interest",
+					"/articles",
+					"/about",
 				].map((p) => `${prefix}${p}`),
 			);
-			// Articles is a tile before About, with its line (#166).
-			expect(links.slice(0, 5).map((a) => a.textContent)).toEqual([
+			// Tiles with their lines: the main pages, the tools (#324, #326), and Articles before About
+			// (#166).
+			const tiles = [...links.slice(0, 4), ...links.slice(10)];
+			expect(tiles.map((a) => a.textContent)).toEqual([
 				`${W.NAV.salary}${W.NAV.lines.salary}`,
-				`${W.NAV.commitments}${W.NAV.lines.commitments}`,
 				`${W.NAV.map}${W.NAV.lines.map}`,
+				`${W.NAV.commitments}${W.NAV.lines.commitments}`,
+				`${W.NAV["tax-relief"]}${W.NAV.lines["tax-relief"]}`,
 				`${W.NAV.articles}${W.NAV.lines.articles}`,
 				`${W.NAV.about}${W.NAV.lines.about}`,
 			]);
-			expect(links.slice(5).map((a) => a.textContent)).toEqual([
+			for (const a of tiles) expect(a.className).toMatch(/rounded-card/);
+			expect(links.slice(4, 10).map((a) => a.textContent)).toEqual([
 				...Object.values(W.FOOTER.links),
 				W.NAV.ccris,
 				W.NAV.interest,
 			]);
+			// The tools are a list named by its heading, the laptop header's menu's name (#324).
+			const toolsList = within(pages()).getByRole("list", {
+				name: W.NAV.tools,
+			});
+			expect(
+				within(toolsList)
+					.getAllByRole("link")
+					.map((a) => a.getAttribute("href")),
+			).toEqual([`${prefix}/commitments`, `${prefix}/tax-relief`]);
+			expect(
+				within(pages()).getByRole("heading", { name: W.NAV.tools }),
+			).toBeInTheDocument();
 			// The Guides' two smaller groups are lists named by their headings, the laptop More
 			// panel's section names (#224, copy §1).
 			for (const [name, count] of [
@@ -163,6 +181,25 @@ describe("the drawer", () => {
 					within(pages()).getByRole("heading", { name }),
 				).toBeInTheDocument();
 			}
+			// Articles and About are headed "Petawang", as More's last section (PM324-1).
+			const petawang = within(pages()).getByRole("list", {
+				name: W.NAV.petawang,
+			});
+			expect(
+				within(petawang)
+					.getAllByRole("link")
+					.map((a) => a.getAttribute("href")),
+			).toEqual([`${prefix}/articles`, `${prefix}/about`]);
+			expect(
+				within(pages())
+					.getAllByRole("heading")
+					.map((h) => h.textContent),
+			).toEqual([
+				W.NAV.tools,
+				W.NAV.guidesDeductions,
+				W.NAV.guidesLoans,
+				W.NAV.petawang,
+			]);
 		});
 
 	it("gives each guide the laptop More panel's icon, and each main page its own", async () => {
@@ -173,16 +210,19 @@ describe("the drawer", () => {
 			.map((a) => a.querySelector("svg")?.getAttribute("class")?.split(" ")[1]);
 		expect(icons).toEqual([
 			"lucide-calculator",
-			"lucide-wallet-cards",
 			"lucide-map",
-			"lucide-newspaper",
-			"lucide-info",
+			// Commitments' wallet, as on its card in the laptop header's Tools (#289).
+			"lucide-wallet",
+			// Tax relief's receipt with lines (#326): lucide has no receipt with a percent sign.
+			"lucide-receipt-text",
 			"lucide-shield-check",
 			"lucide-heart-pulse",
 			"lucide-briefcase",
 			"lucide-receipt",
 			"lucide-file-search",
 			"lucide-percent",
+			"lucide-newspaper",
+			"lucide-info",
 		]);
 	});
 
@@ -279,6 +319,8 @@ describe("the drawer", () => {
 
 	for (const [from, name, to] of [
 		["/salary", NAV.map, "/map"],
+		["/map", NAV.commitments, "/commitments"],
+		["/ms/salary", ms.NAV.commitments, "/ms/commitments"],
 		["/epf", "SOCSO", "/socso"],
 		["/ms/map", ms.NAV.about, "/ms/about"],
 	] as const)
@@ -294,7 +336,7 @@ describe("the drawer", () => {
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		});
 
-	for (const path of ["/about", "/epf"])
+	for (const path of ["/about", "/epf", "/commitments"])
 		it(`${path}: the page shown's own link closes the drawer too, and stays`, async () => {
 			const { router } = await visit(path);
 			const user = await openMenu();

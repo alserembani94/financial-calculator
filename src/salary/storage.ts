@@ -13,6 +13,7 @@ import {
 import { EPF_ACCOUNTS_CHANGE_AT_AGE } from "#/breakdown/rules";
 import { clearCommitments } from "#/commitments/storage";
 import { SAVINGS_NOW_MAX, type Savings } from "#/projection";
+import { clearTax } from "#/tax/storage";
 
 export const salaryStorageKey = "petawang-salary";
 
@@ -218,10 +219,12 @@ export function saveSalaryParts(
 
 /**
  * "Clear saved details": clears everything personal kept on this device, the Details and options
- * and the commitments list (spec #205); the appearance and motion choices stay.
+ * the commitments list (spec #205) and the Tax relief page's record (#327); the appearance and
+ * motion choices stay.
  */
 export function clear() {
 	clearCommitments();
+	clearTax();
 	session = null;
 	try {
 		localStorage.removeItem(salaryStorageKey);

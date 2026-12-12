@@ -467,6 +467,67 @@ function commitmentsEntry(who: Who | null, graph: GraphLang): PageEntry {
 	};
 }
 
+const TAX_RELIEF_PATH = "/tax-relief";
+
+/** The day Tax relief's text last changed (#326): its `dateModified`. */
+const TAX_RELIEF_UPDATED = "2026-12-12";
+
+/**
+ * Tax relief's own words in each language (#326, docs/research/tax-relief-copy.md §16): its
+ * description names the year whose rules are law, and its card the Tools card's line.
+ */
+const TAX_RELIEF_TEXT: Record<Lang, CalculatorText> = {
+	en: {
+		description: (year) =>
+			`Add up your tax reliefs for ${year} against each limit, and see an estimate of what could come back when you file. What you enter stays on your device.`,
+		name: "Tax relief",
+		line: "Your tax reliefs against each limit, and a possible refund.",
+		alt: "Petawang: Tax relief. Your tax reliefs against each limit, and a possible refund.",
+		app: "Petawang tax relief estimate",
+	},
+	ms: {
+		description: (year) =>
+			`Pelepasan cukai anda bagi tahun ${year} berbanding setiap had, dan anggaran bayaran balik semasa mengisi borang cukai. Semuanya kekal pada peranti anda.`,
+		name: "Pelepasan cukai",
+		// Copy §16's line is 71 characters, past a card's 60: "anda" and "setiap" are left out.
+		line: "Pelepasan cukai berbanding had, dan anggaran bayaran balik.",
+		alt: "Petawang: pelepasan cukai. Pelepasan cukai anda berbanding setiap had, dan anggaran bayaran balik.",
+		app: "Anggaran pelepasan cukai Petawang",
+	},
+};
+
+/** Tax relief's entry (#326). Indexed: the page explains itself without a salary, and sends nothing. */
+function taxReliefEntry(
+	year: number,
+	who: Who | null,
+	graph: GraphLang,
+): PageEntry {
+	const { lang } = graph;
+	const text = TAX_RELIEF_TEXT[lang];
+	const description = text.description(year);
+	return {
+		id: "tax-relief",
+		path: TAX_RELIEF_PATH,
+		file: "tax-relief.html",
+		title: pageTitle("tax-relief", lang),
+		description,
+		og: {
+			title: ogTitle("tax-relief", lang),
+			name: text.name,
+			line: text.line,
+			alt: text.alt,
+		},
+		jsonLd: appJsonLd(TAX_RELIEF_PATH, text.app, description, who, graph),
+		dateModified: TAX_RELIEF_UPDATED,
+		// llms.txt lists the English pages only, so its text stays English (#113).
+		...(lang === "en"
+			? {
+					llms: "Sources: the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025.",
+				}
+			: {}),
+	};
+}
+
 /** The education pages (#38): one per statutory scheme, in the order the Salary screen lists them. */
 export const SCHEMES = ["epf", "socso", "eis", "pcb"] as const;
 export type SchemeId = (typeof SCHEMES)[number];
@@ -934,6 +995,7 @@ function entriesIn(
 	return [
 		salaryEntry(year, who, graph),
 		commitmentsEntry(who, graph),
+		taxReliefEntry(year, who, graph),
 		mapEntry(year, who, graph),
 		...SCHEMES.map((scheme) => educationEntry(scheme, year, who, graph)),
 		...LOAN_GUIDES.map((guide) => guideEntry(guide, who, graph)),
