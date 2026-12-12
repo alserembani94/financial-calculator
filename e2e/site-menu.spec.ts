@@ -40,6 +40,7 @@ const PATHS = [
 	"/pcb",
 	"/ccris",
 	"/interest",
+	"/savings-and-investments",
 	"/about",
 	"/no-such-page",
 	"/ms/salary",
@@ -51,6 +52,7 @@ const PATHS = [
 	"/ms/pcb",
 	"/ms/ccris",
 	"/ms/interest",
+	"/ms/savings-and-investments",
 	"/ms/about",
 	"/ms/no-such-page",
 ];
@@ -336,8 +338,10 @@ test.describe("the drawer", () => {
 			// The Guides' Loans and credit group (#224, #225).
 			"What is CCRIS?",
 			"How loan interest works",
+			// The Guides' Savings and investments group (#308).
+			"Kinds of savings and investments",
 		]);
-		// Each Guides group is a list named by its heading, More's section names (#224).
+		// Each Guides group is a list named by its heading, More's section names (#224, #308).
 		await expect(
 			nav.getByRole("list", { name: "Guides: Deductions" }),
 		).toBeVisible();
@@ -346,6 +350,11 @@ test.describe("the drawer", () => {
 				.getByRole("list", { name: "Guides: Loans and credit" })
 				.getByRole("link"),
 		).toHaveText(["What is CCRIS?", "How loan interest works"]);
+		await expect(
+			nav
+				.getByRole("list", { name: "Guides: Savings and investments" })
+				.getByRole("link"),
+		).toHaveText(["Kinds of savings and investments"]);
 		await expect(drawer(page).locator("a[hreflang]")).toHaveText(
 			"Bahasa Melayu",
 		);
@@ -436,6 +445,16 @@ test.describe("the drawer", () => {
 		["/ms/ccris", "KWSP", "/ms/epf"],
 		["/ccris", "How loan interest works", "/interest"],
 		["/ms/interest", "Apa itu CCRIS?", "/ms/ccris"],
+		[
+			"/interest",
+			"Kinds of savings and investments",
+			"/savings-and-investments",
+		],
+		[
+			"/ms/savings-and-investments",
+			"Cara faedah pinjaman dikira",
+			"/ms/interest",
+		],
 	] as const)
 		test(`${from}: following ${link} closes the drawer and lands on ${to}, its h1 focused`, async ({
 			page,
@@ -613,6 +632,7 @@ test.describe("the drawer", () => {
 			"/ms/pcb",
 			"/ms/ccris",
 			"/ms/interest",
+			"/ms/savings-and-investments",
 		]);
 		await expect(drawer(page).locator("a[hreflang]")).toHaveAttribute(
 			"href",
@@ -658,6 +678,8 @@ test.describe("axe at 375px", () => {
 		"/ms/ccris",
 		"/interest",
 		"/ms/interest",
+		"/savings-and-investments",
+		"/ms/savings-and-investments",
 		"/ms/no-such-page",
 	])
 		test(`${path}: nothing, in light and dark, closed and with the drawer open`, async ({

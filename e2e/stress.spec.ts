@@ -22,6 +22,7 @@ import {
 	savedRecord,
 } from "./map";
 import {
+	runsPast,
 	SALARY_KEY,
 	setTextSize,
 	sideways,
@@ -496,6 +497,8 @@ const MALAY_READING = [
 	// (#225): no year switch.
 	"/ms/ccris",
 	"/ms/interest",
+	// Kinds of savings and investments (#308): no year switch.
+	"/ms/savings-and-investments",
 ];
 
 for (const width of [314, 320, 375] as const)
@@ -513,10 +516,14 @@ for (const width of [314, 320, 375] as const)
 			const years = page
 				.getByRole("radiogroup", { name: "Tahun" })
 				.getByRole("radio");
-			const count =
-				path === "/ms/about" || path === "/ms/ccris" || path === "/ms/interest"
-					? 0
-					: await years.count();
+			const count = [
+				"/ms/about",
+				"/ms/ccris",
+				"/ms/interest",
+				"/ms/savings-and-investments",
+			].includes(path)
+				? 0
+				: await years.count();
 			for (let i = 0; i <= count; i++) {
 				if (i > 0) await years.nth(i - 1).check({ force: true });
 				const at = i > 0 ? `${path} (year ${i})` : path;
@@ -1002,3 +1009,36 @@ for (const width of [314, 320] as const)
 		}
 		expect(problems).toEqual([]);
 	});
+
+// Kinds of savings and investments (#308): fourteen kinds, each a list of facts with long names
+// ("Who oversees or protects it", "Siapa yang mengawal selia atau melindunginya"), long source titles
+// and long words such as "Perbadanan Tabung Pendidikan Tinggi Nasional", in English and Malay, light
+// and dark, at 314px and 320px with 200% text (314px as CI renders text a little wider than this
+// machine): the page never scrolls sideways and nothing in its main runs past it.
+for (const width of [314, 320] as const)
+	for (const theme of THEMES)
+		test(`stress, Kinds of savings and investments: ${width}px 200%, ${theme}, in both languages (#308)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await setTextSize(page, 200);
+			const wide: string[] = [];
+			for (const path of [
+				"/savings-and-investments",
+				"/ms/savings-and-investments",
+			]) {
+				await page.goto(path);
+				await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+				await page.evaluate(() => document.fonts.ready);
+				await expect(page.locator("main [data-kind]")).toHaveCount(14);
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${path} by ${by}px`);
+				for (const what of await runsPast(page, "main *", "main"))
+					wide.push(`${path}: ${what}`);
+			}
+			expect(wide).toEqual([]);
+		});
