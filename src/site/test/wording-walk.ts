@@ -43,6 +43,8 @@ import * as taxEn from "#/tax/wording";
 import * as taxMs from "#/tax/wording.ms";
 import * as toolEn from "#/tool/wording";
 import * as toolMs from "#/tool/wording.ms";
+import * as whatYouOwnEn from "#/what-you-own/wording";
+import * as whatYouOwnMs from "#/what-you-own/wording.ms";
 import * as siteEn from "../wording";
 import * as siteMs from "../wording.ms";
 
@@ -59,6 +61,7 @@ export const MODULES = {
 	guides: [guidesEn, guidesMs],
 	tool: [toolEn, toolMs],
 	tax: [taxEn, taxMs],
+	whatYouOwn: [whatYouOwnEn, whatYouOwnMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -369,6 +372,15 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tax.COUNTED.children": { one: [1, 200_000], three: [3, 200_000] },
 	"tax.COUNTED.usedOf": { full: [400_000, 400_000], part: [16_380, 35_000] },
 	"tax.SOURCES.checked": { day: ["2026-12-12"] },
+	// #307: What you own's names, months and the largest value.
+	// A name the person typed is theirs in both languages: only the kind's name is wording.
+	"whatYouOwn.itemName": { kind: ["bank", ""] },
+	"whatYouOwn.LIST.editLabel": { name: ["Bank account"] },
+	"whatYouOwn.LIST.asAt": { month: ["2026-11"] },
+	"whatYouOwn.FORM.monthName": { january: [1], december: [12] },
+	"whatYouOwn.FORM.removeLabel": { name: ["Bank account"] },
+	"whatYouOwn.FORM.removeConfirm": { name: ["Bank account"] },
+	"whatYouOwn.FORM.errors.too-large": { typed: [10_000_000_001] },
 	// #227: the day the links were checked.
 	"commitments.LEARN_MORE.checked": { day: ["2026-12-11"] },
 	// A source with no Malay version (#225): the policy document, by its English title.

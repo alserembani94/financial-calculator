@@ -1,5 +1,6 @@
 import {
 	Briefcase,
+	Coins,
 	FileSearch,
 	HeartPulse,
 	Info,
@@ -28,6 +29,7 @@ export type SitePage =
 	| "salary"
 	| "commitments"
 	| "tax-relief"
+	| "what-you-own"
 	| "map"
 	| "articles"
 	| "about"
@@ -89,14 +91,17 @@ export const SECONDARY_PAGES: readonly {
 /**
  * The tools (#289, #324): the pages that work from your Salary, under the header's Tools menu, as
  * one row of cards on laptop and as the drawer's "Tools" group, each with its icon (lucide, #289).
- * A tool's card is its line here, with its name and line in `NAV` and `NAV.lines`: Tax relief,
- * What you own and the Simulator join as they ship, four at most (the panel's row has four places).
+ * A tool's card is its line here, with its name and line in `NAV` and `NAV.lines`: the Simulator
+ * joins as it ships, four at most (the panel's row has four places).
  */
 export const TOOL_PAGES = [
 	{ page: "commitments", icon: Wallet },
 	// Lucide has no receipt with a percent sign (#289's wish): a receipt with lines of text, which the
 	// PCB guide's plain receipt doesn't use (#326).
 	{ page: "tax-relief", icon: ReceiptText },
+	// Coins for What you own (#307): the money and things a person has. Lucide's piggy bank is the
+	// savings guide's.
+	{ page: "what-you-own", icon: Coins },
 ] as const satisfies readonly { page: SitePage; icon: LucideIcon }[];
 
 /** A page under Tools. */

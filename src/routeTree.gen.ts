@@ -24,6 +24,7 @@ import { Route as SavingsAndInvestmentsRouteImport } from './routes/savings-and-
 import { Route as ShowcaseRouteRouteImport } from './routes/showcase/route'
 import { Route as SocsoRouteImport } from './routes/socso'
 import { Route as TaxReliefRouteImport } from './routes/tax-relief'
+import { Route as WhatYouOwnRouteImport } from './routes/what-you-own'
 import { Route as ArticlesIndexRouteImport } from './routes/articles/index'
 import { Route as ArticlesSlugRouteImport } from './routes/articles/$slug'
 import { Route as MsIndexRouteImport } from './routes/ms/index'
@@ -39,6 +40,7 @@ import { Route as MsSalaryRouteImport } from './routes/ms/salary'
 import { Route as MsSavingsAndInvestmentsRouteImport } from './routes/ms/savings-and-investments'
 import { Route as MsSocsoRouteImport } from './routes/ms/socso'
 import { Route as MsTaxReliefRouteImport } from './routes/ms/tax-relief'
+import { Route as MsWhatYouOwnRouteImport } from './routes/ms/what-you-own'
 import { Route as ShowcaseIndexRouteImport } from './routes/showcase/index'
 import { Route as MsArticlesIndexRouteImport } from './routes/ms/articles/index'
 import { Route as MsArticlesSlugRouteImport } from './routes/ms/articles/$slug'
@@ -118,6 +120,11 @@ const TaxReliefRoute = TaxReliefRouteImport.update({
   path: '/tax-relief',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WhatYouOwnRoute = WhatYouOwnRouteImport.update({
+  id: '/what-you-own',
+  path: '/what-you-own',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ArticlesIndexRoute = ArticlesIndexRouteImport.update({
   id: '/articles/',
   path: '/articles/',
@@ -193,6 +200,11 @@ const MsTaxReliefRoute = MsTaxReliefRouteImport.update({
   path: '/tax-relief',
   getParentRoute: () => MsRouteRoute,
 } as any)
+const MsWhatYouOwnRoute = MsWhatYouOwnRouteImport.update({
+  id: '/what-you-own',
+  path: '/what-you-own',
+  getParentRoute: () => MsRouteRoute,
+} as any)
 const ShowcaseIndexRoute = ShowcaseIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -225,6 +237,7 @@ export interface FileRoutesByFullPath {
   '/savings-and-investments': typeof SavingsAndInvestmentsRoute
   '/socso': typeof SocsoRoute
   '/tax-relief': typeof TaxReliefRoute
+  '/what-you-own': typeof WhatYouOwnRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
   '/ms/ccris': typeof MsCcrisRoute
@@ -238,6 +251,7 @@ export interface FileRoutesByFullPath {
   '/ms/savings-and-investments': typeof MsSavingsAndInvestmentsRoute
   '/ms/socso': typeof MsSocsoRoute
   '/ms/tax-relief': typeof MsTaxReliefRoute
+  '/ms/what-you-own': typeof MsWhatYouOwnRoute
   '/articles/': typeof ArticlesIndexRoute
   '/ms/': typeof MsIndexRoute
   '/showcase/': typeof ShowcaseIndexRoute
@@ -258,6 +272,7 @@ export interface FileRoutesByTo {
   '/savings-and-investments': typeof SavingsAndInvestmentsRoute
   '/socso': typeof SocsoRoute
   '/tax-relief': typeof TaxReliefRoute
+  '/what-you-own': typeof WhatYouOwnRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
   '/ms/ccris': typeof MsCcrisRoute
@@ -271,6 +286,7 @@ export interface FileRoutesByTo {
   '/ms/savings-and-investments': typeof MsSavingsAndInvestmentsRoute
   '/ms/socso': typeof MsSocsoRoute
   '/ms/tax-relief': typeof MsTaxReliefRoute
+  '/ms/what-you-own': typeof MsWhatYouOwnRoute
   '/articles': typeof ArticlesIndexRoute
   '/ms': typeof MsIndexRoute
   '/showcase': typeof ShowcaseIndexRoute
@@ -294,6 +310,7 @@ export interface FileRoutesById {
   '/savings-and-investments': typeof SavingsAndInvestmentsRoute
   '/socso': typeof SocsoRoute
   '/tax-relief': typeof TaxReliefRoute
+  '/what-you-own': typeof WhatYouOwnRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
   '/ms/ccris': typeof MsCcrisRoute
@@ -307,6 +324,7 @@ export interface FileRoutesById {
   '/ms/savings-and-investments': typeof MsSavingsAndInvestmentsRoute
   '/ms/socso': typeof MsSocsoRoute
   '/ms/tax-relief': typeof MsTaxReliefRoute
+  '/ms/what-you-own': typeof MsWhatYouOwnRoute
   '/articles/': typeof ArticlesIndexRoute
   '/ms/': typeof MsIndexRoute
   '/showcase/': typeof ShowcaseIndexRoute
@@ -331,6 +349,7 @@ export interface FileRouteTypes {
     | '/savings-and-investments'
     | '/socso'
     | '/tax-relief'
+    | '/what-you-own'
     | '/articles/$slug'
     | '/ms/about'
     | '/ms/ccris'
@@ -344,6 +363,7 @@ export interface FileRouteTypes {
     | '/ms/savings-and-investments'
     | '/ms/socso'
     | '/ms/tax-relief'
+    | '/ms/what-you-own'
     | '/articles/'
     | '/ms/'
     | '/showcase/'
@@ -364,6 +384,7 @@ export interface FileRouteTypes {
     | '/savings-and-investments'
     | '/socso'
     | '/tax-relief'
+    | '/what-you-own'
     | '/articles/$slug'
     | '/ms/about'
     | '/ms/ccris'
@@ -377,6 +398,7 @@ export interface FileRouteTypes {
     | '/ms/savings-and-investments'
     | '/ms/socso'
     | '/ms/tax-relief'
+    | '/ms/what-you-own'
     | '/articles'
     | '/ms'
     | '/showcase'
@@ -399,6 +421,7 @@ export interface FileRouteTypes {
     | '/savings-and-investments'
     | '/socso'
     | '/tax-relief'
+    | '/what-you-own'
     | '/articles/$slug'
     | '/ms/about'
     | '/ms/ccris'
@@ -412,6 +435,7 @@ export interface FileRouteTypes {
     | '/ms/savings-and-investments'
     | '/ms/socso'
     | '/ms/tax-relief'
+    | '/ms/what-you-own'
     | '/articles/'
     | '/ms/'
     | '/showcase/'
@@ -435,6 +459,7 @@ export interface RootRouteChildren {
   SavingsAndInvestmentsRoute: typeof SavingsAndInvestmentsRoute
   SocsoRoute: typeof SocsoRoute
   TaxReliefRoute: typeof TaxReliefRoute
+  WhatYouOwnRoute: typeof WhatYouOwnRoute
   ArticlesSlugRoute: typeof ArticlesSlugRoute
   ArticlesIndexRoute: typeof ArticlesIndexRoute
 }
@@ -546,6 +571,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TaxReliefRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/what-you-own': {
+      id: '/what-you-own'
+      path: '/what-you-own'
+      fullPath: '/what-you-own'
+      preLoaderRoute: typeof WhatYouOwnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/articles/': {
       id: '/articles/'
       path: '/articles'
@@ -651,6 +683,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MsTaxReliefRouteImport
       parentRoute: typeof MsRouteRoute
     }
+    '/ms/what-you-own': {
+      id: '/ms/what-you-own'
+      path: '/what-you-own'
+      fullPath: '/ms/what-you-own'
+      preLoaderRoute: typeof MsWhatYouOwnRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
     '/showcase/': {
       id: '/showcase/'
       path: '/'
@@ -688,6 +727,7 @@ interface MsRouteRouteChildren {
   MsSavingsAndInvestmentsRoute: typeof MsSavingsAndInvestmentsRoute
   MsSocsoRoute: typeof MsSocsoRoute
   MsTaxReliefRoute: typeof MsTaxReliefRoute
+  MsWhatYouOwnRoute: typeof MsWhatYouOwnRoute
   MsIndexRoute: typeof MsIndexRoute
   MsArticlesSlugRoute: typeof MsArticlesSlugRoute
   MsArticlesIndexRoute: typeof MsArticlesIndexRoute
@@ -706,6 +746,7 @@ const MsRouteRouteChildren: MsRouteRouteChildren = {
   MsSavingsAndInvestmentsRoute: MsSavingsAndInvestmentsRoute,
   MsSocsoRoute: MsSocsoRoute,
   MsTaxReliefRoute: MsTaxReliefRoute,
+  MsWhatYouOwnRoute: MsWhatYouOwnRoute,
   MsIndexRoute: MsIndexRoute,
   MsArticlesSlugRoute: MsArticlesSlugRoute,
   MsArticlesIndexRoute: MsArticlesIndexRoute,
@@ -742,6 +783,7 @@ const rootRouteChildren: RootRouteChildren = {
   SavingsAndInvestmentsRoute: SavingsAndInvestmentsRoute,
   SocsoRoute: SocsoRoute,
   TaxReliefRoute: TaxReliefRoute,
+  WhatYouOwnRoute: WhatYouOwnRoute,
   ArticlesSlugRoute: ArticlesSlugRoute,
   ArticlesIndexRoute: ArticlesIndexRoute,
 }

@@ -112,6 +112,8 @@ export const NAV = {
 	commitments: "Commitments",
 	/** A tool, under Tools (#326, copy §1). */
 	"tax-relief": "Tax relief",
+	/** A tool, under Tools (#307, what-you-own copy §1). */
+	"what-you-own": "What you own",
 	map: "Your map",
 	articles: "Articles",
 	about: "About",
@@ -143,6 +145,8 @@ export const NAV = {
 		salary: "Your take-home pay, line by line",
 		commitments: "Loans and other monthly payments against your take-home",
 		"tax-relief": "Your tax reliefs against each limit, and a possible refund",
+		"what-you-own":
+			"Savings, investments and things you own, against what you owe",
 		map: "Your EPF savings by 60",
 		articles: "What's changing, and how it affects your numbers",
 		about: "How Petawang works things out",
@@ -158,6 +162,7 @@ export const NAV = {
 		| "salary"
 		| "commitments"
 		| "tax-relief"
+		| "what-you-own"
 		| "map"
 		| "articles"
 		| "about"

@@ -409,6 +409,8 @@ describe("sitemap.xml", () => {
 				...dated("commitments"),
 				// Tax relief (#326), dated the day its text last changed.
 				...dated("tax-relief"),
+				// What you own (#307), dated the day its text last changed.
+				...dated("what-you-own"),
 				// Your map (#88), dated the day its data last changed (#68).
 				...dated("map"),
 				...dated("epf"),
@@ -646,6 +648,7 @@ describe("the route check", () => {
 			"/salary",
 			"/commitments",
 			"/tax-relief",
+			"/what-you-own",
 			"/map",
 			"/epf",
 			"/socso",
@@ -717,6 +720,7 @@ describe("the plugin", () => {
 				"savings-and-investments",
 				"socso",
 				"tax-relief",
+				"what-you-own",
 			].map((id) =>
 				expect.stringMatching(new RegExp(`^${id}\\.[0-9a-f]{8}\\.png$`)),
 			),

@@ -178,6 +178,11 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// The SC's Shariah Advisory Council by its Malay name, on the same page (#308): the body that
 	// publishes the list of Shariah-compliant securities, never anyone advising the reader.
 	/\bMajlis Penasihat Syariah SC\b/gu,
+	// What you own (#307, the approved copy §1 and §2): what's owed, set against what's owned, in
+	// the Tools card's line and the page's intro, both "…barang milik anda, berbanding hutang anda";
+	// never one of the person's commitments, which stay "komitmen". Owner question on #307: the
+	// glossary's Malay for "What you owe" is "jumlah yang anda berhutang".
+	/\bbarang milik anda, berbanding hutang anda\b/gu,
 ];
 
 /** Other forms of an avoided word that its endings don't reach: me-, di- and pe- forms. */

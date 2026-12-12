@@ -1,0 +1,584 @@
+// Tests only (#307): the whole What you own page in one language: the top, the total, the list
+// under the picker's groups, the picker's 14 kinds, adding, editing and removing a single-value item
+// with its errors and "as at" month, the full list, reload, and storage blocked or full.
+// WhatYouOwnScreen.test.tsx runs it in English and WhatYouOwnScreen.ms.test.tsx in Malay, each with
+// every expected word typed from docs/research/what-you-own-copy.md in its language, never imported
+// from the wording modules, so a change of words fails here first.
+
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
+import { getRouter } from "#/router";
+import { clear } from "#/salary/storage";
+import type { Item } from "../index";
+import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
+
+/** The words a language's run expects, typed from the copy (and §17's drafts). */
+export interface PageWords {
+	path: string;
+	title: string;
+	heading: string;
+	intro: string;
+	privacy: string;
+	hero: string;
+	listHeading: string;
+	empty: string;
+	add: string;
+	full: string;
+	blocked: string;
+	pickerTitle: string;
+	/** The picker's groups in order, each with its kinds' names and lines (copy §9). */
+	groups: [string, [string, string][]][];
+	/** The kinds that can't be picked yet: EPF (#311), and units × price (#310). */
+	later: string[];
+	cancel: string;
+	back: string;
+	name: string;
+	nameHelp: string;
+	value: string;
+	valueThing: string;
+	valueThingHelp: string;
+	asAt: string;
+	asAtHelp: string;
+	month: string;
+	year: string;
+	/** A month's name alone: 1 is January. */
+	monthName: (month: number) => string;
+	save: string;
+	edit: string;
+	editLabel: (name: string) => string;
+	remove: string;
+	removeLabel: (name: string) => string;
+	removeConfirm: (name: string) => string;
+	keep: string;
+	/** "As at December 2026". */
+	asAtLine: (monthYear: string) => string;
+	/** "December 2026", as the list names a month. */
+	monthYear: (month: number, year: number) => string;
+	errorEmpty: string;
+	errorZero: string;
+	errorTooLarge: (typed: string) => string;
+	errorFuture: string;
+	/** On a Malay page, the English strings of the wording modules found in its text. */
+	englishIn?: (text: string) => string[];
+}
+
+const norm = (value: string) =>
+	value.replace(/\s+/g, " ").replaceAll("⁠", "").trim();
+/** A node's text as it reads, each part apart from the next, without the word joiners. */
+const read = (node: Element | null) => {
+	if (!node) return "";
+	const copy = node.cloneNode(true) as Element;
+	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
+		hidden.remove();
+	for (const part of copy.querySelectorAll(
+		"span, p, li, div, h1, h2, h3, label, button, a, legend",
+	))
+		part.append(" ");
+	return norm(copy.textContent ?? "");
+};
+
+const kept = () =>
+	JSON.parse(localStorage.getItem(whatYouOwnStorageKey) ?? "null") as {
+		items: Item[];
+	} | null;
+const savedItems = (items: Partial<Item>[]) =>
+	localStorage.setItem(
+		whatYouOwnStorageKey,
+		JSON.stringify({
+			version: 1,
+			items: items.map((each, i) => ({
+				id: i + 1,
+				kind: "bank",
+				name: "",
+				asAt: "2026-12",
+				value: 100_000,
+				...each,
+			})),
+		}),
+	);
+const figure = (name: string) =>
+	document.querySelector(`[data-figure="${name}"]`);
+/** A field's accessible description, as read. */
+const description = (field: HTMLElement) =>
+	norm(
+		(field.getAttribute("aria-describedby") ?? "")
+			.split(" ")
+			.map((id) => document.getElementById(id)?.textContent ?? "")
+			.join(" "),
+	);
+
+export function pageCases(W: PageWords) {
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+		clear();
+		clearWhatYouOwn();
+		localStorage.clear();
+	});
+
+	async function visit() {
+		const router = getRouter(createMemoryHistory({ initialEntries: [W.path] }));
+		await act(() => router.load());
+		const view = render(<RouterProvider router={router} />);
+		await screen.findByRole("heading", { level: 1 });
+		await act(async () => {});
+		return { router, ...view };
+	}
+
+	const list = () => screen.getByRole("region", { name: W.listHeading });
+	const hero = () => screen.getByRole("region", { name: W.hero });
+	const addButton = () => screen.getByRole("button", { name: W.add });
+	const sheet = () => screen.getByRole("dialog");
+	const rows = () => within(list()).queryAllByRole("listitem").map(read);
+	const valueIn = (form: HTMLElement, label = W.value) =>
+		within(form).getByRole("textbox", { name: label });
+	const nameIn = (form: HTMLElement) =>
+		within(form).getByRole("textbox", { name: W.name });
+	/** The "as at" month's or year's button: its name ends with its label. */
+	const trigger = (form: HTMLElement, label: string) =>
+		within(form).getByRole("button", { name: new RegExp(`${label}$`) });
+	async function choose(
+		user: ReturnType<typeof userEvent.setup>,
+		form: HTMLElement,
+		label: string,
+		option: string,
+	) {
+		await user.click(trigger(form, label));
+		await user.click(screen.getByRole("option", { name: option }));
+	}
+	const options = async (
+		user: ReturnType<typeof userEvent.setup>,
+		form: HTMLElement,
+		label: string,
+	) => {
+		await user.click(trigger(form, label));
+		const names = screen
+			.getAllByRole("option")
+			.map((o) => norm(o.textContent ?? ""));
+		await user.keyboard("{Escape}");
+		return names;
+	};
+
+	/** Adds an item through the sheet: its tile, its value, and a name if given. */
+	async function add(
+		user: ReturnType<typeof userEvent.setup>,
+		tile: string,
+		value: string,
+		name?: string,
+		label = W.value,
+	) {
+		await user.click(addButton());
+		await user.click(within(sheet()).getByRole("button", { name: tile }));
+		const form = sheet();
+		await waitFor(() => expect(nameIn(form)).toHaveFocus());
+		if (name) await user.type(nameIn(form), name);
+		await user.type(valueIn(form, label), value);
+		await user.click(within(form).getByRole("button", { name: W.save }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	}
+
+	const [bank, fd] = W.groups[0][1].map(([name]) => name);
+	const property = W.groups[2][1][0][0];
+
+	describe(`${W.path}: What you own with single-value items (#307)`, () => {
+		it("starts empty: the top, the total at RM 0.00, the list's line and Add, in the page's title", async () => {
+			await visit();
+			expect(document.title).toBe(W.title);
+			expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+				W.heading,
+			);
+			expect(screen.getByText(W.intro)).toBeInTheDocument();
+			expect(screen.getByText(W.privacy)).toBeInTheDocument();
+			expect(read(hero())).toBe(norm(`${W.hero} RM 0.00`));
+			expect(figure("own")).toHaveAttribute("data-sen", "0");
+			expect(read(list())).toBe(norm(`${W.listHeading} ${W.empty}`));
+			expect(addButton()).toBeInTheDocument();
+			expect(screen.queryByText(W.blocked)).toBeNull();
+			// Nothing is written until something is added.
+			expect(kept()).toBeNull();
+		});
+
+		it("the picker: all 14 kinds in their three groups, each with its line; EPF and the units kinds can't be picked yet", async () => {
+			const user = userEvent.setup();
+			await visit();
+			await user.click(addButton());
+			const dialog = sheet();
+			expect(dialog).toHaveAccessibleName(W.pickerTitle);
+			expect(
+				within(dialog)
+					.getAllByRole("heading", { level: 3 })
+					.map((h) => h.textContent),
+			).toEqual(W.groups.map(([group]) => group));
+			for (const [group, kinds] of W.groups) {
+				const section = within(dialog).getByRole("region", { name: group });
+				const tiles = within(section).getAllByRole("button");
+				expect(
+					tiles.map((t) => t.getAttribute("aria-labelledby") !== null),
+				).toEqual(kinds.map(() => true));
+				for (const [i, [name, line]] of kinds.entries()) {
+					expect(tiles[i]).toHaveAccessibleName(name);
+					expect(tiles[i]).toHaveAccessibleDescription(line);
+					if (W.later.includes(name)) expect(tiles[i]).toBeDisabled();
+					else expect(tiles[i]).toBeEnabled();
+				}
+			}
+			expect(
+				within(dialog)
+					.getAllByRole("button")
+					.filter((b) => b.hasAttribute("data-kind")),
+			).toHaveLength(14);
+			// A kind that comes later does nothing when pressed.
+			await user.click(
+				within(dialog).getByRole("button", { name: W.later[0] }),
+			);
+			expect(sheet()).toHaveAccessibleName(W.pickerTitle);
+			// Cancel closes it, and focus goes back to Add.
+			await user.click(within(dialog).getByRole("button", { name: W.cancel }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			await waitFor(() => expect(addButton()).toHaveFocus());
+		});
+
+		it("adds a bank account: named, its value, as at this month by default, under its group, with the total, kept on reload", async () => {
+			const user = userEvent.setup();
+			const { unmount } = await visit();
+			await user.click(addButton());
+			await user.click(within(sheet()).getByRole("button", { name: bank }));
+			const form = sheet();
+			expect(form).toHaveAccessibleName(bank);
+			await waitFor(() => expect(nameIn(form)).toHaveFocus());
+			expect(description(nameIn(form))).toBe(W.nameHelp);
+			// The value has no help line: only a thing's has.
+			expect(description(valueIn(form))).toBe("");
+			// As at: this month, its help, and its two choices.
+			const asAt = within(form).getByRole("group", { name: W.asAt });
+			expect(within(asAt).getByText(W.asAtHelp)).toBeInTheDocument();
+			expect(trigger(form, W.month)).toHaveTextContent(W.monthName(12));
+			expect(trigger(form, W.year)).toHaveTextContent("2026");
+			expect(await options(user, form, W.month)).toEqual(
+				Array.from({ length: 12 }, (_, i) => W.monthName(i + 1)),
+			);
+			// This year and nine before it.
+			expect(await options(user, form, W.year)).toEqual(
+				Array.from({ length: 10 }, (_, i) => String(2026 - i)),
+			);
+			await user.type(nameIn(form), "Salary account");
+			await user.type(valueIn(form), "12500.50");
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			// Focus back on Add, which opened the sheet.
+			await waitFor(() => expect(addButton()).toHaveFocus());
+			expect(read(list())).toBe(
+				norm(
+					`${W.listHeading} ${W.groups[0][0]} Salary account ${bank} ${W.asAtLine(W.monthYear(12, 2026))} RM 12,500.50 ${W.edit}`,
+				),
+			);
+			expect(figure("own")).toHaveAttribute("data-sen", "1250050");
+			expect(read(hero())).toBe(norm(`${W.hero} RM 12,500.50`));
+			expect(kept()).toEqual({
+				version: 1,
+				items: [
+					{
+						id: 1,
+						kind: "bank",
+						name: "Salary account",
+						asAt: "2026-12",
+						value: 1_250_050,
+					},
+				],
+			});
+			unmount();
+			await visit();
+			expect(rows()).toEqual([
+				norm(
+					`Salary account ${bank} ${W.asAtLine(W.monthYear(12, 2026))} RM 12,500.50 ${W.edit}`,
+				),
+			]);
+			expect(figure("own")).toHaveAttribute("data-sen", "1250050");
+		});
+
+		it("a thing: its value is what it would sell for today, at your estimate, listed under Things; the total adds both", async () => {
+			const user = userEvent.setup();
+			await visit();
+			await add(user, fd, "10000");
+			await user.click(addButton());
+			await user.click(within(sheet()).getByRole("button", { name: property }));
+			const form = sheet();
+			const value = valueIn(form, W.valueThing);
+			expect(description(value)).toBe(W.valueThingHelp);
+			await user.type(value, "450000");
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(
+				within(list())
+					.getAllByRole("heading", { level: 3 })
+					.map((h) => h.textContent),
+			).toEqual([W.groups[0][0], W.groups[2][0]]);
+			expect(
+				within(within(list()).getByRole("region", { name: W.groups[2][0] }))
+					.getAllByRole("listitem")
+					.map(read),
+			).toEqual([
+				norm(
+					`${property} ${W.asAtLine(W.monthYear(12, 2026))} RM 450,000.00 ${W.edit}`,
+				),
+			]);
+			// RM 10,000.00 + RM 450,000.00.
+			expect(figure("own")).toHaveAttribute("data-sen", "46000000");
+		});
+
+		it("Save with no value, 0.00 or over RM 100,000,000.00 says what to do, focus on the value; and nothing is kept until it's right", async () => {
+			const user = userEvent.setup();
+			await visit();
+			await user.click(addButton());
+			await user.click(within(sheet()).getByRole("button", { name: bank }));
+			const form = sheet();
+			const value = valueIn(form);
+			const save = within(form).getByRole("button", { name: W.save });
+			await user.click(save);
+			expect(value).toHaveFocus();
+			expect(value).toHaveAttribute("aria-invalid", "true");
+			expect(within(form).getByText(W.errorEmpty)).toBeInTheDocument();
+			await user.type(value, "0");
+			await user.click(save);
+			expect(within(form).getByText(W.errorZero)).toBeInTheDocument();
+			await user.clear(value);
+			await user.type(value, "100000000.01");
+			await user.click(save);
+			expect(
+				within(form).getByText(W.errorTooLarge("RM 100,000,000.01")),
+			).toBeInTheDocument();
+			expect(kept()).toBeNull();
+			// The most it takes is fine.
+			await user.clear(value);
+			await user.type(value, "100000000");
+			await user.click(save);
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(kept()?.items[0]).toMatchObject({
+				value: 10_000_000_000,
+				asAt: "2026-12",
+			});
+		});
+
+		it("a month after this one says to choose this month or earlier, with focus on the month, and isn't saved", async () => {
+			vi.setSystemTime(new Date("2026-06-15T09:00:00"));
+			const user = userEvent.setup();
+			await visit();
+			await user.click(addButton());
+			await user.click(within(sheet()).getByRole("button", { name: bank }));
+			const form = sheet();
+			expect(trigger(form, W.month)).toHaveTextContent(W.monthName(6));
+			await user.type(valueIn(form), "500");
+			await choose(user, form, W.month, W.monthName(7));
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			expect(within(form).getByText(W.errorFuture)).toBeInTheDocument();
+			expect(trigger(form, W.month)).toHaveFocus();
+			expect(kept()).toBeNull();
+			// An earlier year makes July fine.
+			await choose(user, form, W.year, "2025");
+			expect(within(form).queryByText(W.errorFuture)).toBeNull();
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(rows()).toEqual([
+				norm(`${bank} ${W.asAtLine(W.monthYear(7, 2025))} RM 500.00 ${W.edit}`),
+			]);
+		});
+
+		it("Edit opens the item's form with what's saved; a change is saved, and focus goes back to its Edit", async () => {
+			savedItems([
+				{ name: "Joint", value: 300_000, asAt: "2026-03" },
+				{ kind: "vehicle", value: 4_500_000, asAt: "2025-11" },
+			]);
+			const user = userEvent.setup();
+			await visit();
+			const edit = screen.getByRole("button", { name: W.editLabel("Joint") });
+			expect(edit).toHaveTextContent(W.edit);
+			// An unnamed item's Edit names its kind.
+			const vehicle = W.groups[2][1][1][0];
+			expect(
+				screen.getByRole("button", { name: W.editLabel(vehicle) }),
+			).toBeInTheDocument();
+			await user.click(edit);
+			const form = sheet();
+			expect(form).toHaveAccessibleName(bank);
+			// No Back to the kinds: the kind is fixed.
+			expect(within(form).queryByRole("button", { name: W.back })).toBeNull();
+			expect(nameIn(form)).toHaveValue("Joint");
+			expect(valueIn(form)).toHaveValue("RM\u00a03,000.00");
+			expect(trigger(form, W.month)).toHaveTextContent(W.monthName(3));
+			expect(trigger(form, W.year)).toHaveTextContent("2026");
+			await user.clear(valueIn(form));
+			await user.type(valueIn(form), "3200");
+			await choose(user, form, W.month, W.monthName(11));
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			await waitFor(() =>
+				expect(
+					screen.getByRole("button", { name: W.editLabel("Joint") }),
+				).toHaveFocus(),
+			);
+			expect(kept()?.items).toEqual([
+				{ id: 1, kind: "bank", name: "Joint", asAt: "2026-11", value: 320_000 },
+				{ id: 2, kind: "vehicle", name: "", asAt: "2025-11", value: 4_500_000 },
+			]);
+			// RM 3,200.00 + RM 45,000.00.
+			expect(figure("own")).toHaveAttribute("data-sen", "4820000");
+		});
+
+		it("an item saved more than ten years back still offers its year", async () => {
+			savedItems([{ asAt: "2012-05" }]);
+			const user = userEvent.setup();
+			await visit();
+			await user.click(screen.getByRole("button", { name: W.editLabel(bank) }));
+			const form = sheet();
+			expect(trigger(form, W.year)).toHaveTextContent("2012");
+			expect((await options(user, form, W.year)).at(-1)).toBe("2012");
+		});
+
+		it("Remove asks first: Keep leaves it, Remove takes it off the list and the total, focus on Add", async () => {
+			savedItems([
+				{ name: "Joint", value: 300_000 },
+				{ kind: "fd", value: 1_000_000 },
+			]);
+			const user = userEvent.setup();
+			await visit();
+			await user.click(
+				screen.getByRole("button", { name: W.editLabel("Joint") }),
+			);
+			const form = sheet();
+			const remove = within(form).getByRole("button", {
+				name: W.removeLabel("Joint"),
+			});
+			expect(remove).toHaveTextContent(W.remove);
+			await user.click(remove);
+			const question = within(form).getByRole("group", {
+				name: W.removeConfirm("Joint"),
+			});
+			await waitFor(() =>
+				expect(
+					within(question).getByRole("button", { name: W.keep }),
+				).toHaveFocus(),
+			);
+			await user.click(within(question).getByRole("button", { name: W.keep }));
+			expect(kept()?.items).toHaveLength(2);
+			await user.click(
+				within(form).getByRole("button", { name: W.removeLabel("Joint") }),
+			);
+			await user.click(
+				within(
+					within(form).getByRole("group", { name: W.removeConfirm("Joint") }),
+				).getByRole("button", { name: W.remove }),
+			);
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			await waitFor(() => expect(addButton()).toHaveFocus());
+			expect(rows()).toEqual([
+				norm(
+					`${fd} ${W.asAtLine(W.monthYear(12, 2026))} RM 10,000.00 ${W.edit}`,
+				),
+			]);
+			expect(figure("own")).toHaveAttribute("data-sen", "1000000");
+			expect(kept()?.items.map(({ id }) => id)).toEqual([2]);
+		});
+
+		it("Back from a form goes to the kinds, with its kind's tile focused; nothing is added", async () => {
+			const user = userEvent.setup();
+			await visit();
+			await user.click(addButton());
+			await user.click(within(sheet()).getByRole("button", { name: fd }));
+			await user.click(within(sheet()).getByRole("button", { name: W.back }));
+			expect(sheet()).toHaveAccessibleName(W.pickerTitle);
+			await waitFor(() =>
+				expect(within(sheet()).getByRole("button", { name: fd })).toHaveFocus(),
+			);
+			await user.keyboard("{Escape}");
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(kept()).toBeNull();
+		});
+
+		it("holds 50 items: the 50th puts the message in Add's place, with focus on it", async () => {
+			savedItems(Array.from({ length: 49 }, () => ({})));
+			const user = userEvent.setup();
+			await visit();
+			await add(user, bank, "1");
+			await waitFor(() => expect(screen.getByText(W.full)).toHaveFocus());
+			expect(screen.queryByRole("button", { name: W.add })).toBeNull();
+			expect(kept()?.items).toHaveLength(50);
+		});
+
+		it("with storage blocked, what's added stays for this tab, and the page says so", async () => {
+			vi.stubGlobal("localStorage", {
+				getItem: () => {
+					throw new Error("blocked");
+				},
+				setItem: () => {
+					throw new Error("blocked");
+				},
+				removeItem: () => {
+					throw new Error("blocked");
+				},
+			});
+			const user = userEvent.setup();
+			await visit();
+			expect(screen.getByText(W.blocked)).toBeInTheDocument();
+			await add(user, bank, "250");
+			expect(figure("own")).toHaveAttribute("data-sen", "25000");
+		});
+
+		it("with storage full, the page says what's added isn't kept", async () => {
+			const real = localStorage;
+			vi.stubGlobal("localStorage", {
+				getItem: (key: string) => real.getItem(key),
+				setItem: (key: string, value: string) => {
+					if (key === whatYouOwnStorageKey)
+						throw new DOMException("Full", "QuotaExceededError");
+					real.setItem(key, value);
+				},
+				removeItem: (key: string) => real.removeItem(key),
+				key: (i: number) => real.key(i),
+				get length() {
+					return real.length;
+				},
+			});
+			const user = userEvent.setup();
+			await visit();
+			expect(screen.queryByText(W.blocked)).toBeNull();
+			await add(user, bank, "250");
+			expect(screen.getByText(W.blocked)).toBeInTheDocument();
+			expect(figure("own")).toHaveAttribute("data-sen", "25000");
+		});
+
+		it("has no axe violations with items, the picker and a form open", async () => {
+			savedItems([{ name: "Joint" }, { kind: "property", value: 50_000_000 }]);
+			const user = userEvent.setup();
+			const { container } = await visit();
+			expect(await axe(container)).toHaveNoViolations();
+			await user.click(addButton());
+			expect(await axe(document.body)).toHaveNoViolations();
+			await user.click(within(sheet()).getByRole("button", { name: bank }));
+			await user.click(within(sheet()).getByRole("button", { name: W.save }));
+			expect(await axe(document.body)).toHaveNoViolations();
+		});
+
+		if (W.englishIn)
+			it("leaves no English from the wording modules on the page, the picker or a form", async () => {
+				const englishIn = W.englishIn as (text: string) => string[];
+				savedItems([{ name: "Joint" }]);
+				const user = userEvent.setup();
+				await visit();
+				expect(englishIn(read(document.body))).toEqual([]);
+				await user.click(addButton());
+				expect(englishIn(read(document.body))).toEqual([]);
+				await user.click(
+					within(sheet()).getByRole("button", { name: property }),
+				);
+				await user.click(within(sheet()).getByRole("button", { name: W.save }));
+				expect(englishIn(read(document.body))).toEqual([]);
+			});
+	});
+}

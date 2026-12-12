@@ -57,6 +57,7 @@ const MARKED = [
 	["/salary", NAV.salary],
 	["/commitments", NAV.commitments],
 	["/tax-relief", NAV["tax-relief"]],
+	["/what-you-own", NAV["what-you-own"]],
 	["/map", NAV.map],
 	["/articles", NAV.articles],
 	["/about", NAV.about],
@@ -130,6 +131,7 @@ describe("the drawer", () => {
 					"/map",
 					"/commitments",
 					"/tax-relief",
+					"/what-you-own",
 					"/epf",
 					"/socso",
 					"/eis",
@@ -141,19 +143,20 @@ describe("the drawer", () => {
 					"/about",
 				].map((p) => `${prefix}${p}`),
 			);
-			// Tiles with their lines: the main pages, the tools (#324, #326), and Articles before About
-			// (#166).
-			const tiles = [...links.slice(0, 4), ...links.slice(11)];
+			// Tiles with their lines: the main pages, the tools (#324, #326, #307), and Articles before
+			// About (#166).
+			const tiles = [...links.slice(0, 5), ...links.slice(12)];
 			expect(tiles.map((a) => a.textContent)).toEqual([
 				`${W.NAV.salary}${W.NAV.lines.salary}`,
 				`${W.NAV.map}${W.NAV.lines.map}`,
 				`${W.NAV.commitments}${W.NAV.lines.commitments}`,
 				`${W.NAV["tax-relief"]}${W.NAV.lines["tax-relief"]}`,
+				`${W.NAV["what-you-own"]}${W.NAV.lines["what-you-own"]}`,
 				`${W.NAV.articles}${W.NAV.lines.articles}`,
 				`${W.NAV.about}${W.NAV.lines.about}`,
 			]);
 			for (const a of tiles) expect(a.className).toMatch(/rounded-card/);
-			expect(links.slice(4, 11).map((a) => a.textContent)).toEqual([
+			expect(links.slice(5, 12).map((a) => a.textContent)).toEqual([
 				...Object.values(W.FOOTER.links),
 				W.NAV.ccris,
 				W.NAV.interest,
@@ -167,7 +170,11 @@ describe("the drawer", () => {
 				within(toolsList)
 					.getAllByRole("link")
 					.map((a) => a.getAttribute("href")),
-			).toEqual([`${prefix}/commitments`, `${prefix}/tax-relief`]);
+			).toEqual([
+				`${prefix}/commitments`,
+				`${prefix}/tax-relief`,
+				`${prefix}/what-you-own`,
+			]);
 			expect(
 				within(pages()).getByRole("heading", { name: W.NAV.tools }),
 			).toBeInTheDocument();
@@ -220,6 +227,8 @@ describe("the drawer", () => {
 			"lucide-wallet",
 			// Tax relief's receipt with lines (#326): lucide has no receipt with a percent sign.
 			"lucide-receipt-text",
+			// What you own's coins (#307).
+			"lucide-coins",
 			"lucide-shield-check",
 			"lucide-heart-pulse",
 			"lucide-briefcase",

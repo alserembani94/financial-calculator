@@ -145,11 +145,14 @@ describe("what's kept on the device (§6)", () => {
 		localStorage.setItem("petawang-theme", "dark");
 		localStorage.setItem("petawang-motion", "reduced");
 		localStorage.setItem("petawang-commitments", '{"lines":[]}');
+		localStorage.setItem("petawang-what-you-own", '{"version":1,"items":[]}');
 		put({ salary: 500000 });
 		clear();
 		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
 		// Spec #205: Clear saved details clears the commitments list too (PM218-1).
 		expect(localStorage.getItem("petawang-commitments")).toBeNull();
+		// Spec #306: What you own's list too (#307).
+		expect(localStorage.getItem("petawang-what-you-own")).toBeNull();
 		expect(localStorage.getItem("petawang-theme")).toBe("dark");
 		expect(localStorage.getItem("petawang-motion")).toBe("reduced");
 	});

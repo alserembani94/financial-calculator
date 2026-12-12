@@ -66,6 +66,13 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"SSPN is PTPTN's own acronym, in both languages (copy §9)",
 	"guides.SAVINGS.kinds.prs.name":
 		"PRS is the acronym the copy keeps in Malay (copy §9)",
+	// What you own's picker (#307, copy §9): the same names as the guide's.
+	"whatYouOwn.KINDS.th.name":
+		"Tabung Haji is the scheme's own Malay name, in both languages (copy §9)",
+	"whatYouOwn.KINDS.sspn.name":
+		"SSPN is PTPTN's own acronym, in both languages (copy §9)",
+	"whatYouOwn.KINDS.prs.name":
+		"PRS is the acronym the copy keeps in Malay (copy §9)",
 	"about.ABOUT_TEXT.reuse.licence[1]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[3]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[5]": "the licence's own name",

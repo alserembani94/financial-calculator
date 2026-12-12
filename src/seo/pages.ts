@@ -530,6 +530,64 @@ function taxReliefEntry(
 	};
 }
 
+const WHAT_YOU_OWN_PATH = "/what-you-own";
+
+/** The day What you own's text last changed (#307): its `dateModified`. */
+const WHAT_YOU_OWN_UPDATED = "2026-12-12";
+
+/**
+ * What you own's own words in each language (#307): its name is copy §1's, its description, card
+ * line, alt text and app name drafts (what-you-own-copy.md §17).
+ */
+const WHAT_YOU_OWN_TEXT: Record<
+	Lang,
+	Omit<CalculatorText, "description"> & { description: string }
+> = {
+	en: {
+		description:
+			"List what you have in accounts, schemes and investments, and the things you own, each as at its own month. What you enter stays on your device.",
+		name: "What you own",
+		line: "Savings, investments and things you own.",
+		alt: "Petawang: What you own. Savings, investments and things you own.",
+		app: "Petawang what you own list",
+	},
+	ms: {
+		description:
+			"Senaraikan apa yang anda ada dalam akaun, skim dan pelaburan, serta barang milik anda, bersama bulan nilainya. Semuanya kekal pada peranti anda.",
+		name: "Harta anda",
+		line: "Simpanan, pelaburan dan barang milik anda.",
+		alt: "Petawang: harta anda. Simpanan, pelaburan dan barang milik anda.",
+		app: "Senarai harta Petawang",
+	},
+};
+
+/** What you own's entry (#307). Indexed: the page explains itself with nothing added, and sends nothing. */
+function whatYouOwnEntry(who: Who | null, graph: GraphLang): PageEntry {
+	const { lang } = graph;
+	const text = WHAT_YOU_OWN_TEXT[lang];
+	return {
+		id: "what-you-own",
+		path: WHAT_YOU_OWN_PATH,
+		file: "what-you-own.html",
+		title: pageTitle("what-you-own", lang),
+		description: text.description,
+		og: {
+			title: ogTitle("what-you-own", lang),
+			name: text.name,
+			line: text.line,
+			alt: text.alt,
+		},
+		jsonLd: appJsonLd(
+			WHAT_YOU_OWN_PATH,
+			text.app,
+			text.description,
+			who,
+			graph,
+		),
+		dateModified: WHAT_YOU_OWN_UPDATED,
+	};
+}
+
 /** The education pages (#38): one per statutory scheme, in the order the Salary screen lists them. */
 export const SCHEMES = ["epf", "socso", "eis", "pcb"] as const;
 export type SchemeId = (typeof SCHEMES)[number];
@@ -1051,6 +1109,7 @@ function entriesIn(
 		salaryEntry(year, who, graph),
 		commitmentsEntry(who, graph),
 		taxReliefEntry(year, who, graph),
+		whatYouOwnEntry(who, graph),
 		mapEntry(year, who, graph),
 		...SCHEMES.map((scheme) => educationEntry(scheme, year, who, graph)),
 		...GUIDE_IDS.map((guide) => guideEntry(guide, who, graph)),

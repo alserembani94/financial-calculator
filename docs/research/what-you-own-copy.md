@@ -517,3 +517,22 @@ After the intro, "On this page" lists the four access groups (owner approved, 13
 | SC | List of Registered Digital Asset Exchanges | List of Registered Digital Asset Exchanges |
 | BNM | BNM and SC’s Joint Response on "Policy confusion over cryptocurrencies" | BNM and SC’s Joint Response on "Policy confusion over cryptocurrencies" |
 | SC | Investor Alert List | Investor Alert List |
+
+## 17. What you own page drafts (#307)
+
+Strings the first build of the page (#307) needed that §1 to §14 don't give. **Drafts, for the owner's review.** Each is replaced or confirmed by a later ticket where noted. Malay written from the meaning, in the register of §2 and §10.
+
+| Where | English | Malay |
+|---|---|---|
+| Empty list (#307 only: EPF can't be added until #311, when §2's empty state takes its place) | Nothing added yet. Add a bank account or anything else you own. | Belum ada apa-apa. Tambah akaun bank atau apa-apa lagi milik anda. |
+| Figure at the top of the results (until #312's net worth hero, §3) | Total of what you own | Jumlah harta anda |
+| As at: the month's choice | Month | Bulan |
+| As at: the year's choice | Year | Tahun |
+| Form: back arrow (screen readers) | Back to the choices | Kembali ke senarai pilihan |
+| Remove's inline question (as Commitments and Tax relief ask) | Remove {name}? | Buang {name}? |
+| Remove's question: keep it | Keep | Simpan |
+| Clear saved details' question, on Salary and Your map (§14's "Also clears What you own", until the Simulator's settings join it) | This clears everything Petawang keeps about you on this device: your salary, savings, commitments, tax reliefs and what you own. Language and display settings stay. | Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan, komitmen, pelepasan cukai dan harta anda. Tetapan bahasa dan paparan kekal. |
+| Search and share card: description | List what you have in accounts, schemes and investments, and the things you own, each as at its own month. What you enter stays on your device. | Senaraikan apa yang anda ada dalam akaun, skim dan pelaburan, serta barang milik anda, bersama bulan nilainya. Semuanya kekal pada peranti anda. |
+| Share card: line | Savings, investments and things you own. | Simpanan, pelaburan dan barang milik anda. |
+| Share card: image description | Petawang: What you own. Savings, investments and things you own. | Petawang: harta anda. Simpanan, pelaburan dan barang milik anda. |
+| Page title (`<title>`, without " · Petawang") | What you own | Harta anda |

@@ -55,6 +55,7 @@ export const NAV: Words<typeof en.NAV> = {
 	tools: "Alatan",
 	commitments: "Komitmen",
 	"tax-relief": "Pelepasan cukai",
+	"what-you-own": "Harta anda",
 	map: "Peta anda",
 	articles: "Artikel",
 	about: "Tentang",
@@ -72,6 +73,8 @@ export const NAV: Words<typeof en.NAV> = {
 		commitments: "Pinjaman dan bayaran bulanan lain berbanding gaji bersih",
 		"tax-relief":
 			"Pelepasan cukai anda berbanding setiap had, dan anggaran bayaran balik",
+		"what-you-own":
+			"Simpanan, pelaburan dan barang milik anda, berbanding hutang anda",
 		map: "Simpanan KWSP anda menjelang umur 60",
 		articles: "Perubahan terkini dan kesannya pada angka anda",
 		about: "Cara Petawang mengira",
