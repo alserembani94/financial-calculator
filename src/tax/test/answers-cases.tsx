@@ -62,12 +62,25 @@ export interface AnswersWords {
 	zakatPayroll: string;
 	zakatSelf: string;
 	zakatOnce: string;
-	zakatUnanswered: string;
+	/** The card's first line while unanswered: the zakat, not counted yet. */
+	zakatAmountUnanswered: (zakat: string) => string;
 	zakatPayrollNote: string;
 	zakatSelfNote: string;
+	taxAfterNote: string;
+	taxAfterNoteZakat: string;
+	sourcesChecked: string;
+	ppzSource: string;
+	ppzChecked: string;
 	working: string;
+	/** The rebates row's label, by the rebates in it (CR329-4). */
+	rebates: {
+		none: string;
+		self: string;
+		withSpouse: string;
+		zakat: string;
+	};
 	/** Each row of "How this is worked out" with its amount, in order, then the salary-only line. */
-	workingRows: (amounts: string[]) => string;
+	workingRows: (amounts: string[], rebates: string) => string;
 	advice: RegExp;
 	/** On a Malay page, the English strings of the wording modules found in its text. */
 	englishIn?: (text: string) => string[];
@@ -165,6 +178,13 @@ export function answersCases(W: AnswersWords) {
 			"",
 		);
 	const pageText = () => read(document.body);
+	const taxAfterNote = () =>
+		read(figure("tax-after")?.parentElement ?? null).replace(
+			/^.*?RM\s\S+\s/,
+			"",
+		);
+	const working = () => document.querySelector("[data-working]");
+	const label = (id: string) => read(figure(id)?.firstElementChild ?? null);
 
 	async function openDonation(user: ReturnType<typeof userEvent.setup>) {
 		await user.click(screen.getByRole("button", { name: W.add }));
@@ -184,23 +204,30 @@ export function answersCases(W: AnswersWords) {
 			expect(pcbNote()).toBe(W.pcbSalary("RM 207.50"));
 			const user = userEvent.setup();
 			await user.click(screen.getByRole("button", { name: W.working }));
-			const table = screen.getByRole("table");
-			expect(read(table.parentElement)).toBe(
+			expect(read(working()?.parentElement ?? null)).toBe(
 				norm(
-					W.workingRows([
-						"RM 72,000.00",
-						"RM 1,000.00",
-						"RM 71,000.00",
-						"RM 16,350.00",
-						"RM 54,650.00",
-						"RM 2,011.50",
-						"RM 0.00",
-						"RM 2,011.50",
-						"RM 2,490.00",
-						"RM 478.50",
-					]),
+					W.workingRows(
+						[
+							"RM 72,000.00",
+							"RM 1,000.00",
+							"RM 71,000.00",
+							"RM 16,350.00",
+							"RM 54,650.00",
+							"RM 2,011.50",
+							"RM 0.00",
+							"RM 2,011.50",
+							"RM 2,490.00",
+							"RM 478.50",
+						],
+						W.rebates.none,
+					),
 				),
 			);
+			// Each number is kept whole: it never breaks inside (QA329-1).
+			const numbers = [...(working()?.querySelectorAll("[data-number]") ?? [])];
+			expect(numbers).toHaveLength(10);
+			for (const number of numbers)
+				expect(number.className).toContain("whitespace-nowrap");
 			const page = read(container);
 			expect(page).not.toMatch(TELLS_THE_PERSON);
 			expect(page).not.toMatch(W.advice);
@@ -231,6 +258,7 @@ export function answersCases(W: AnswersWords) {
 			expect(sen("tax-after")).toBe("20000");
 			// PCB RM55.00 a month on RM36,000 chargeable: RM660 a year, so RM460 back.
 			expect(sen("refund")).toBe("46000");
+			expect(label("rebates")).toBe(W.rebates.self);
 		});
 
 		it("the donation tile: its choice is asked first and needed, the 10% limit shows, and both kinds go to Limits used", async () => {
@@ -376,6 +404,10 @@ export function answersCases(W: AnswersWords) {
 					`${W.tp1Question} ${W.tp1Yes} ${W.tp1No} ${W.tp1NotSure} ${W.tp1What} ${W.tp1Donations}`,
 				),
 			);
+			// The question is the card's heading (QA329-3), and names the group.
+			expect(
+				screen.getByRole("heading", { level: 3, name: W.tp1Question }),
+			).toBeInTheDocument();
 			const user = userEvent.setup();
 			await user.click(within(group).getByRole("radio", { name: W.tp1Yes }));
 			// PCB RM2,121.50 ÷ 12 = RM176.79 a month, × 12: RM2,121.48; tax RM2,011.50.
@@ -440,11 +472,20 @@ export function answersCases(W: AnswersWords) {
 			expect(description(group)).toBe(W.zakatOnce);
 			expect(read(cardOf(group))).toBe(
 				norm(
-					`${W.zakatAmount("RM 1,302.00")} ${W.zakatQuestion} ${W.zakatPayroll} ${W.zakatSelf} ${W.zakatOnce} ${W.zakatUnanswered}`,
+					`${W.zakatQuestion} ${W.zakatAmountUnanswered("RM 1,302.00")} ${W.zakatPayroll} ${W.zakatSelf} ${W.zakatOnce}`,
 				),
 			);
+			expect(
+				screen.getByRole("heading", { level: 3, name: W.zakatQuestion }),
+			).toBeInTheDocument();
 			expect(sen("refund")).toBe("3850");
 			expect(sen("pcb-year")).toBe("249000");
+			// Unanswered, zakat counts nothing, so the note doesn't name it (PM329-1).
+			expect(taxAfterNote()).toBe(W.taxAfterNote);
+			// With zakat, PPZ's source shows, with its own checked day (PM329-3).
+			expect(pageText()).toContain(
+				`${W.sourcesChecked} ${W.ppzSource} ${W.ppzChecked}`,
+			);
 			const user = userEvent.setup();
 			await user.click(
 				within(group).getByRole("radio", { name: W.zakatPayroll }),
@@ -454,6 +495,8 @@ export function answersCases(W: AnswersWords) {
 			expect(sen("tax-after")).toBe("114950");
 			expect(sen("refund")).toBe("3850");
 			expect(pcbNote()).toBe(W.pcbZakat("RM 207.50", "RM 108.50"));
+			expect(taxAfterNote()).toBe(W.taxAfterNoteZakat);
+			expect(read(cardOf(group))).toContain(W.zakatAmount("RM 1,302.00"));
 			expect(read(cardOf(group))).toContain(W.zakatPayrollNote);
 			expect(kept().years[2026].zakat).toBe("payroll");
 			expect(await axe(container)).toHaveNoViolations();
@@ -463,8 +506,11 @@ export function answersCases(W: AnswersWords) {
 			expect(sen("refund")).toBe("134050");
 			expect(read(cardOf(group))).toContain(W.zakatSelfNote);
 			expect(kept().years[2026]).toEqual({ entries: [], zakat: "self" });
-			// How this is worked out: the rebates are the zakat.
+			// How this is worked out: the rebates are the zakat, and the row says so.
 			expect(sen("rebates")).toBe("130200");
+			expect(label("rebates")).toBe(W.rebates.zakat);
+			// The same figure both ways (QA329-2).
+			expect(sen("zakat")).toBe("130200");
 			const page = read(container);
 			expect(page).not.toMatch(TELLS_THE_PERSON);
 			if (W.englishIn) expect(W.englishIn(page)).toEqual([]);
@@ -491,11 +537,51 @@ export function answersCases(W: AnswersWords) {
 			expect(sen("tax-after")).toBe(String(245_150 - 144_000));
 		});
 
-		it("no zakat, no question", async () => {
+		it("zakat put on Form TP1: the employer's answer, so with TP1 Yes it adds nothing to the refund (CR329-1)", async () => {
+			savedSalary();
+			// Paid straight to the zakat body, RM108.50 a month, and declared on Form TP1.
+			saveCommitments([
+				{
+					id: 1,
+					kind: "otherPayment",
+					amount: 10_850,
+					name: "",
+					enteredIn: "2026-01",
+					purpose: "zakat",
+				},
+			]);
+			savedTax({ 2026: { entries: [], tp1: "yes" } });
+			await visit();
+			const before = sen("refund");
+			const group = zakatGroup();
+			if (!group) throw new Error("no zakat question");
+			const user = userEvent.setup();
+			await user.click(
+				within(group).getByRole("radio", { name: W.zakatPayroll }),
+			);
+			expect(sen("refund")).toBe(before);
+			expect(kept().years[2026]).toEqual({
+				entries: [],
+				tp1: "yes",
+				zakat: "payroll",
+			});
+		});
+
+		it("no zakat, no question, and no PPZ source", async () => {
 			savedSalary();
 			await visit();
 			expect(zakatGroup()).toBeNull();
 			expect(figure("zakat")).toBeNull();
+			expect(pageText()).not.toContain(W.ppzSource);
+			expect(pageText()).toContain(W.sourcesChecked);
+			expect(taxAfterNote()).toBe(W.taxAfterNote);
+		});
+
+		it("a spouse at home under RM35,000 chargeable: the rebates row names the RM800 (CR329-4)", async () => {
+			savedSalary({ salary: 350_000, status: "married-spouse-not-working" });
+			await visit();
+			expect(label("rebates")).toBe(W.rebates.withSpouse);
+			expect(Number(sen("rebates"))).toBeGreaterThan(0);
 		});
 
 		it("without a salary: no TP1 or zakat question, and the donation's limit waits for the salary", async () => {

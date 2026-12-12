@@ -268,6 +268,19 @@ describe("the relief list's shared limits and donations", () => {
 				);
 	});
 
+	// The working-out puts every relief in PCB under TP1 Yes without checking for a TP1 item
+	// (CR329-2): a relief that can't go on TP1 and that PCB doesn't count anyway would need that
+	// check back, so this fails as soon as one arrives.
+	it("every relief but donations goes on Form TP1, or is counted by PCB without it", () => {
+		for (const year of YEARS)
+			for (const relief of reliefsFor(year))
+				if (relief.id !== "donations")
+					expect(
+						relief.tp1Item !== null || relief.inPcbWithoutTp1,
+						`${year} ${relief.id}`,
+					).toBe(true);
+	});
+
 	it("has disabled self and spouse as yes or no, at the file's figures", () => {
 		expect(reliefFor(2026, "disabledSelf")).toMatchObject({
 			input: "yesNo",

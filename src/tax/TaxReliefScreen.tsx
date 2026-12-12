@@ -51,6 +51,7 @@ import {
 	TAX_SOURCE_IDS,
 	TAX_SOURCE_LINKS,
 	TAX_SOURCES_CHECKED,
+	ZAKAT_SOURCE,
 } from "./sources";
 import {
 	answersIn,
@@ -135,7 +136,7 @@ export function TaxReliefScreen() {
 	const entries = entriesIn(record, year);
 	const answers = answersIn(record, year);
 	const from = salary ? fromSalary(salary.details, salary.options, year) : null;
-	const zakat = from ? zakatFor(from.zakat, lines) : null;
+	const zakat = from ? zakatFor(year, from.zakat, lines) : null;
 	const figures = from
 		? workOut(from, entries, {
 				tp1: answers.tp1,
@@ -243,7 +244,7 @@ export function TaxReliefScreen() {
 					/>
 					{wide ? null : limitsCard}
 					<GoodToKnow />
-					<Sources />
+					<Sources zakat={figures?.zakat != null} />
 				</div>
 				{wide ? (
 					<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-start-3">
@@ -362,7 +363,7 @@ function Result({ figures, year }: { figures: TaxYear; year: Year }) {
 							name={RESULT.pcbYear}
 							amount={pcbYear}
 							note={RESULT.pcbYearNote(figures.pcb, {
-								tp1,
+								from: figures.pcbFrom,
 								payrollZakat: zakat?.paid === "payroll" ? zakat.monthly : null,
 							})}
 							figure="pcb-year"
@@ -370,7 +371,11 @@ function Result({ figures, year }: { figures: TaxYear; year: Year }) {
 						<ResultRow
 							name={RESULT.taxAfter}
 							amount={taxAfter}
-							note={RESULT.taxAfterNote}
+							note={
+								figures.zakatRebate > 0
+									? RESULT.taxAfterNoteZakat
+									: RESULT.taxAfterNote
+							}
 							figure="tax-after"
 						/>
 					</div>
@@ -389,6 +394,10 @@ function Result({ figures, year }: { figures: TaxYear; year: Year }) {
  * "How this is worked out", folded (copy §10): the steps from the salary for the year to the
  * possible refund, every figure from the working-out. The RM400 rebate is inside Salary's tax, so
  * the tax shows at the year's rates and the rebates (it and zakat, as far as the tax goes) apart.
+ * Each step is laid out as an `AmountRow` is (QA329-1): the name wraps, and the amount drops under
+ * it when the two don't fit side by side. The number never breaks; only "RM" can go on a line
+ * above it, when even the amount alone is wider than the card (a large salary at 200% text on a
+ * 320px phone). `AmountRow` itself isn't used: its quiet "RM" is too faint on the result card.
  */
 function Working({ figures, year }: { figures: TaxYear; year: Year }) {
 	const { WORKING } = useWords(TAX_WORDS);
@@ -400,38 +409,53 @@ function Working({ figures, year }: { figures: TaxYear; year: Year }) {
 		[WORKING.reliefs, w.reliefs, "reliefs"],
 		[WORKING.chargeable, w.chargeable, "chargeable"],
 		[WORKING.tax(year), w.taxAtRates, "tax-at-rates"],
-		[WORKING.rebates, w.rebates, "rebates"],
+		[WORKING.rebates(w.rebateParts), w.rebates, "rebates"],
 		[WORKING.taxAfter, figures.taxAfter, "working-tax-after"],
 		[WORKING.pcb, figures.pcbYear, "working-pcb-year"],
 		[WORKING.refund, figures.refund, "working-refund"],
 	];
 	return (
 		<Disclosure title={WORKING.title} level={3}>
-			<table className="w-full text-body text-content-primary">
-				<tbody>
-					{rows.map(([name, amount, id]) => (
-						<tr
-							key={id}
-							className="border-t border-line-neutral first:border-t-0"
-						>
-							<th scope="row" className="py-1.5 pe-3 text-start font-normal">
-								{name}
-							</th>
-							<td
-								className="py-1.5 text-end tabular-nums wrap-anywhere"
-								data-figure={id}
-								data-sen={amount}
-							>
-								{formatRinggit(amount)}
-							</td>
-						</tr>
-					))}
-				</tbody>
-			</table>
+			<ul
+				className="divide-y divide-line-neutral text-content-primary"
+				data-working=""
+			>
+				{rows.map(([name, amount, id]) => (
+					<li
+						key={id}
+						className="flex flex-wrap items-baseline gap-x-4 py-1.5"
+						data-figure={id}
+						data-sen={amount}
+					>
+						<span className="min-w-0 flex-1 basis-48 wrap-break-word hyphens-auto">
+							{name}
+						</span>
+						<WorkingAmount sen={amount} />
+					</li>
+				))}
+			</ul>
 			<p className="mt-2 text-small text-content-secondary">
 				{WORKING.salaryOnly}
 			</p>
 		</Disclosure>
+	);
+}
+
+/**
+ * An amount in "How this is worked out": "RM" and the number, each kept whole, the number in
+ * tabular figures, with a break allowed only between the two (QA329-1).
+ */
+function WorkingAmount({ sen }: { sen: Sen }) {
+	const text = formatRinggit(sen);
+	// "RM 1,200.00", or "-RM 1,200.00" below zero: the space after "RM" is the only break.
+	const at = text.indexOf("RM") + 2;
+	return (
+		<span className="ms-auto text-end tabular-nums">
+			<span className="whitespace-nowrap">{text.slice(0, at)}</span>{" "}
+			<span className="whitespace-nowrap" data-number="">
+				{text.slice(at).trim()}
+			</span>
+		</span>
 	);
 }
 
@@ -447,11 +471,16 @@ function Tp1Choice({
 	onTp1: (tp1: Tp1Answer) => void;
 }) {
 	const { TP1 } = useWords(TAX_WORDS);
+	const headingId = useId();
 	return (
 		<Card>
+			{/* The question is the card's heading, so moving by headings finds it (QA329-3). */}
+			<h3 id={headingId} className="text-body font-semibold">
+				{TP1.question}
+			</h3>
 			<RadioGroup
 				name="tp1"
-				label={TP1.question}
+				aria-labelledby={headingId}
 				description={TP1.what}
 				variant="segmented"
 				stackWhenNarrow
@@ -490,21 +519,28 @@ function ZakatChoice({
 	onPaid: (paid: ZakatPaid) => void;
 }) {
 	const { ZAKAT } = useWords(TAX_WORDS);
+	const headingId = useId();
 	const zakat = figures.zakat;
 	if (!zakat) return null;
-	const amount = zakat.paid === "payroll" ? figures.zakatInPcb : zakat.year;
+	// The same figure however it's paid (QA329-2), and said not to count while unanswered (PM329-2).
 	return (
 		<Card>
+			<h3 id={headingId} className="text-body font-semibold">
+				{ZAKAT.question}
+			</h3>
 			<p
 				className="text-body text-content-primary"
 				data-figure="zakat"
-				data-sen={amount}
+				data-sen={zakat.year}
+				data-note={zakat.paid === null ? "zakat-unanswered" : undefined}
 			>
-				{ZAKAT.amount(amount)}
+				{zakat.paid === null
+					? ZAKAT.amountUnanswered(zakat.year)
+					: ZAKAT.amount(zakat.year)}
 			</p>
 			<RadioGroup
 				name="zakat-paid"
-				label={ZAKAT.question}
+				aria-labelledby={headingId}
 				description={ZAKAT.once}
 				value={zakat.paid}
 				onChange={(value) => {
@@ -518,16 +554,14 @@ function ZakatChoice({
 					</Radio>
 				))}
 			</RadioGroup>
-			<p
-				className="text-small text-content-secondary"
-				data-note={`zakat-${zakat.paid ?? "unanswered"}`}
-			>
-				{zakat.paid === "payroll"
-					? ZAKAT.payrollNote
-					: zakat.paid === "self"
-						? ZAKAT.selfNote
-						: ZAKAT.unanswered}
-			</p>
+			{zakat.paid !== null ? (
+				<p
+					className="text-small text-content-secondary"
+					data-note={`zakat-${zakat.paid}`}
+				>
+					{zakat.paid === "payroll" ? ZAKAT.payrollNote : ZAKAT.selfNote}
+				</p>
+			) : null}
 		</Card>
 	);
 }
@@ -656,12 +690,20 @@ function GoodToKnow() {
 	);
 }
 
-/** The sources (copy §12): each linked in the page's language, then the day they were checked. */
-function Sources() {
+/**
+ * The sources (copy §12): each linked in the page's language, then the day they were checked. With
+ * zakat, PPZ's too, apart, with the day it was checked (PM329-3).
+ */
+function Sources({ zakat }: { zakat: boolean }) {
 	const { SOURCES } = useWords(TAX_WORDS);
 	const { READING, CONTROLS } = useWords(SITE_WORDS);
 	const lang = useLang();
 	const headingId = useId();
+	const link = (href: string, title: string) => (
+		<Link href={href} target="_blank" newTabLabel={CONTROLS.newTab}>
+			{title}
+		</Link>
+	);
 	return (
 		<section aria-labelledby={headingId} className="flex flex-col gap-3">
 			<h2 id={headingId} className="text-title-sm">
@@ -670,19 +712,23 @@ function Sources() {
 			<ul className="flex flex-col gap-2 text-small">
 				{TAX_SOURCE_IDS.map((id) => (
 					<li key={id}>
-						<Link
-							href={TAX_SOURCE_LINKS[id][lang]}
-							target="_blank"
-							newTabLabel={CONTROLS.newTab}
-						>
-							{SOURCES.titles[id]}
-						</Link>
+						{link(TAX_SOURCE_LINKS[id][lang], SOURCES.titles[id])}
 					</li>
 				))}
 			</ul>
 			<p className="text-small text-content-secondary">
 				{SOURCES.checked(TAX_SOURCES_CHECKED)}
 			</p>
+			{zakat ? (
+				<>
+					<ul className="flex flex-col gap-2 text-small">
+						<li data-source="ppz">{link(ZAKAT_SOURCE.href, SOURCES.ppz)}</li>
+					</ul>
+					<p className="text-small text-content-secondary">
+						{SOURCES.checked(ZAKAT_SOURCE.checkedOn)}
+					</p>
+				</>
+			) : null}
 		</section>
 	);
 }

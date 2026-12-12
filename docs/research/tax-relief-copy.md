@@ -55,8 +55,10 @@ The header row becomes Salary, Tools, Your map, More (#289). The Tools panel and
 | result.pcbYear.note.tp1 (draft, #329: TP1 Yes) | {pcb} a month with the reliefs on your Form TP1, × 12 | {pcb} sebulan dengan pelepasan dalam Borang TP1 anda, × 12 |
 | result.pcbYear.note.zakat (draft, #329: zakat taken through payroll) | {pcb} a month, less {zakat} of zakat your employer takes, × 12 | {pcb} sebulan, tolak zakat {zakat} yang dipotong oleh majikan, × 12 |
 | result.pcbYear.note.both (draft, #329) | {pcb} a month with the reliefs on your Form TP1, less {zakat} of zakat your employer takes, × 12 | {pcb} sebulan dengan pelepasan dalam Borang TP1 anda, tolak zakat {zakat} yang dipotong oleh majikan, × 12 |
+| result.pcbYear.note.withoutTp1 (draft, CR329-3: TP1 not Yes, and PCB worked out with a relief it counts without TP1, a disabled person's, so not Salary's figure; with payroll zakat, "less {zakat} of zakat your employer takes" before ", × 12" as above) | {pcb} a month with the reliefs PCB counts without Form TP1, × 12 | {pcb} sebulan dengan pelepasan yang dikira dalam PCB tanpa Borang TP1, × 12 |
 | result.taxAfter | Tax after reliefs | Cukai selepas pelepasan |
-| result.taxAfter.note (draft) | After your reliefs, donations and rebates, including zakat | Selepas pelepasan, derma dan rebat anda, termasuk zakat |
+| result.taxAfter.note (draft, PM329-1: while zakat counts nothing) | After your reliefs, donations and rebates | Selepas pelepasan, derma dan rebat anda |
+| result.taxAfter.note.zakat (draft, PM329-1: once it's answered how zakat is paid) | After your reliefs, donations and rebates, including zakat | Selepas pelepasan, derma dan rebat anda, termasuk zakat |
 | result.estimate | This is an estimate. LHDN decides what counts when it assesses your return. | Ini anggaran. LHDN yang menentukan apa yang diterima semasa menilai borang cukai anda. |
 | result.payslipGap | Your payslip's PCB uses LHDN's month-by-month method and rounding, so the year's real PCB can differ a little. | PCB dalam slip gaji anda dikira bulan demi bulan dengan kaedah dan pembundaran LHDN, jadi PCB sebenar bagi setahun mungkin berbeza sedikit. |
 | result.none | No refund from what's entered here. | Tiada bayaran balik daripada apa yang dimasukkan di sini. |
@@ -73,7 +75,7 @@ The refund is floored at 0 and never says "pay more" (#297). `result.none` shows
 
 ## 4. The TP1 question
 
-One question for the page (#297).
+One question for the page (#297). As built (#329, QA329-3), the question is its card's heading (h3), which names the choices.
 
 | id | English | Malay |
 |---|---|---|
@@ -87,14 +89,14 @@ One question for the page (#297).
 
 ### 4.1 How zakat is paid (#329)
 
-Asked only when there's zakat (Salary's zakat option, or a Commitments zakat line, counted once), in its own card after the TP1 question, under `counted.zakat` and with `counted.zakat.note` as its description (#326 QA, PM326-1). Unanswered, zakat counts nothing to the refund, so it's never overstated. Through payroll, PCB for the year is already lower by it (PCB a month less zakat a month, never below 0, × 12), and the tax after reliefs is lower by the same, so it adds nothing; paid by the person, the tax after reliefs is lower by the year's zakat, never below 0.
+Asked only when there's zakat (Salary's zakat option, or a Commitments zakat line, counted once), in its own card after the TP1 question. The question is the card's heading (h3, QA329-3), then `counted.zakat` (or `zakat.amountUnanswered` while unanswered, PM329-2), then the choices with `counted.zakat.note` as their description (#326 QA, PM326-1). Unanswered, zakat counts nothing to the refund, so it's never overstated. Taken off PCB by the employer, through payroll or declared on Form TP1 (D1(a), CR329-1), PCB for the year is already lower by it (each month's PCB less that month's zakat, never below 0), and the tax after reliefs is lower by the year's zakat, so it adds nothing; paid by the person and not declared to the employer, the tax after reliefs is lower by the year's zakat, never below 0. The year's zakat is one figure both ways (QA329-2): what Commitments counts a month, in each month of the year a line hasn't ended in (a yearly RM1,000 is RM83.33 a month, RM999.96).
 
 | id | English | Malay |
 |---|---|---|
 | zakat.question (draft) | How is your zakat paid? | Bagaimana zakat anda dibayar? |
-| zakat.payroll (draft) | Taken from my salary by my employer | Dipotong daripada gaji oleh majikan |
-| zakat.self (draft) | I pay it myself | Saya bayar sendiri |
-| zakat.unanswered (as `commitments.unanswered`) | Not counted until you choose. | Tidak dikira sehingga anda memilih. |
+| zakat.payroll (draft, CR329-1: covers zakat declared on Form TP1) | My employer takes it off my PCB (through payroll or Form TP1) | Majikan menolaknya daripada PCB saya (melalui potongan gaji atau Borang TP1) |
+| zakat.self (draft: zakat not declared to the employer) | I pay it myself | Saya bayar sendiri |
+| zakat.amountUnanswered (draft, PM329-2: the card's first line while unanswered, in place of `counted.zakat` and the old `zakat.unanswered` line) | Zakat: {zakat}, not counted until you choose how it's paid | Zakat: {zakat}, tidak dikira sehingga anda memilih cara ia dibayar |
 | zakat.payrollNote (draft) | Your employer takes it with PCB, so your PCB is already lower by it, and it doesn't add to a refund. | Majikan anda memotongnya bersama PCB, jadi PCB anda sudah berkurang sebanyak itu, dan ia tidak menambah bayaran balik. |
 | zakat.selfNote (draft) | It comes off the tax itself when you file, up to your tax for the year. | Ia ditolak terus daripada cukai semasa anda mengisi borang cukai, tetapi tidak melebihi cukai anda bagi tahun itu. |
 
@@ -324,7 +326,7 @@ Every amount in the card, a limit too, shows with its sen (RM 7,000.00), so no r
 | limits.epfNoSalary (draft, #327: on the EPF relief's row without a saved salary; the same line as voluntaryEpf's "No salary" in §8) | Worked out as if no EPF comes from a salary. Save your salary to see the full split. | Dikira seolah-olah tiada KWSP daripada gaji. Simpan gaji anda untuk melihat pembahagian penuh. |
 | limits.empty | Nothing added yet. Each relief shows here with its limit once you add it. | Belum ada apa-apa. Setiap pelepasan dipaparkan di sini bersama hadnya setelah anda menambahnya. |
 | limits.donations | Donations to approved bodies: {used} of {cap} (10% of salary for the year) | Derma kepada badan yang diluluskan: {used} daripada {cap} (10% daripada gaji setahun) |
-| limits.donations.gov | Donations to the government: {amount}, no limit | Derma kepada kerajaan: {amount}, tiada had |
+| limits.donations.gov (PM329-4: named as its choice is) | Donations to the government or a local council: {amount}, no limit | Derma kepada kerajaan atau pihak berkuasa tempatan: {amount}, tiada had |
 | limits.donations.noSalary (draft, #329: without a salary, under it the §8 "Limit line, no salary") | Donations to approved bodies: {amount} | Derma kepada badan yang diluluskan: {amount} |
 
 ## 10. How this is worked out (folded; decided)
@@ -340,13 +342,18 @@ Not in the decisions as its own part; it's the DSR card's "How this is worked ou
 | working.reliefs | Less tax reliefs | Tolak pelepasan cukai |
 | working.chargeable | Chargeable income | Pendapatan bercukai |
 | working.tax | Tax at {year} rates | Cukai mengikut kadar tahun {year} |
-| working.rebates | Less rebates (RM400 and zakat) | Tolak rebat (RM400 dan zakat) |
+| working.rebates (draft, CR329-4: the rebates in brackets only when they take something off) | Less rebates | Tolak rebat |
+| working.rebates.self (draft) | Less rebates (RM400) | Tolak rebat (RM400) |
+| working.rebates.withSpouse (draft: a spouse at home) | Less rebates (RM800) | Tolak rebat (RM800) |
+| working.rebates.zakat (draft) | Less rebates (zakat) | Tolak rebat (zakat) |
+| working.rebates.selfZakat (draft) | Less rebates (RM400 and zakat) | Tolak rebat (RM400 dan zakat) |
+| working.rebates.withSpouseZakat (draft) | Less rebates (RM800 and zakat) | Tolak rebat (RM800 dan zakat) |
 | working.taxAfter | Tax after reliefs | Cukai selepas pelepasan |
 | working.pcb | PCB for the year | PCB setahun |
 | working.refund | Possible refund | Anggaran bayaran balik |
 | working.salaryOnly | Salary only: no bonus, allowances or other income. | Gaji sahaja: tanpa bonus, elaun atau penerimaan lain. |
 
-As built (#329): the tax row is at the year's rates, before rebates, and `working.rebates` is the RM400 (RM800 with a spouse at home, up to RM35,000 chargeable) and zakat together, as far as the tax goes, so the tax after reliefs is the one less the other. Every row always shows, RM 0.00 included.
+As built (#329): the tax row is at the year's rates, before rebates, and `working.rebates` is the RM400 (RM800 with a spouse at home, up to RM35,000 chargeable) and zakat together, as far as the tax goes, so the tax after reliefs is the one less the other. Every row always shows, RM 0.00 included. Each row is an amount row (QA329-1): the amount never breaks inside, and drops under its label when the two don't fit side by side.
 
 ## 11. Good to know
 
@@ -369,8 +376,8 @@ As built (#329): the tax row is at the year's rates, before rebates, and `workin
 | sources.tp1 | LHDN, Explanatory notes for Form TP1, 2026 | LHDN, Nota Penerangan Borang TP1, 2026 |
 | sources.pr | LHDN, Public Ruling No. 7/2025, Taxation of a Resident Individual Part I, 5 December 2025 | LHDN, Ketetapan Umum No. 7/2025, Pencukaian Individu Bermastautin Bahagian I, 5 Disember 2025 |
 | sources.reliefs | LHDN, Tax reliefs page | LHDN, halaman Pelepasan Cukai |
-| sources.ppz (draft, #329: Salary's PPZ source) | PPZ, Zakat on income, and the nisab for each year | PPZ, Zakat pendapatan dan nisab tahunan |
 | sources.checked | Checked 12 December 2026. | Disemak 12 Disember 2026. |
+| sources.ppz (draft, #329: Salary's PPZ source; PM329-3: only with zakat, after the line above, then `sources.checked` with PPZ's own day, 5 November 2026) | PPZ, Zakat on income, and the nisab for each year | PPZ, Zakat pendapatan dan nisab tahunan |
 
 Source titles in Malay where LHDN publishes one; the Malay titles of PR 7/2025 and the Act's language need checking against hasil.gov.my (draft). "(dalam bahasa Inggeris)" follows `GUIDE_TEXT.englishOnly`.
 

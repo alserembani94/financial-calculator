@@ -279,6 +279,38 @@ describe("two tabs (QC: storage shared by two screens)", () => {
 	});
 });
 
+describe("two tabs: the year's answers (CR329-8)", () => {
+	it("tab B answers TP1 and zakat, then tab A, which never answered, saves an entry: tab B's answers stay", () => {
+		// Tab A reads the record as its page arrives: nothing answered.
+		const { record: tabA } = loadTax();
+		// Tab B answers both for 2026.
+		const { record: tabB } = loadTax();
+		saveTax(withYear(tabB, 2026, { tp1: "yes", zakat: "self" }));
+		// Tab A adds an entry to 2026.
+		saveTax(withEntries(tabA, 2026, [entry()]));
+		expect(kept().years[2026]).toEqual({
+			tp1: "yes",
+			zakat: "self",
+			entries: [entry()],
+		});
+		expect(answersIn(loadTax().record, 2026)).toEqual({
+			tp1: "yes",
+			zakat: "self",
+		});
+	});
+
+	it("each answer on its own: tab A's own answer wins for its field, tab B's stays for the other", () => {
+		const { record: tabA } = loadTax();
+		const { record: tabB } = loadTax();
+		saveTax(withYear(tabB, 2026, { tp1: "yes" }));
+		saveTax(withYear(tabA, 2026, { zakat: "payroll" }));
+		expect(answersIn(loadTax().record, 2026)).toEqual({
+			tp1: "yes",
+			zakat: "payroll",
+		});
+	});
+});
+
 describe("Clear saved details", () => {
 	it("clears the record with the salary and the commitments", () => {
 		localStorage.setItem(salaryStorageKey, "{}");

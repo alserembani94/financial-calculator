@@ -125,10 +125,6 @@ const SOURCES: [string, string][] = [
 		"LHDN, halaman Pelepasan Cukai",
 		"https://www.hasil.gov.my/individu/pelepasan-cukai/",
 	],
-	[
-		"PPZ, Zakat pendapatan dan nisab tahunan",
-		"https://www.zakat.com.my/info-zakat/arkib-nisab-tahunan/",
-	],
 ];
 
 describe("Tax relief in Malay, with a saved salary (#326)", () => {
@@ -149,7 +145,7 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 					"Lebih kurang RM 38.50",
 					"Ini anggaran. LHDN yang menentukan apa yang diterima semasa menilai borang cukai anda.",
 					"PCB setahun RM 2,490.00 Daripada Gaji: RM 207.50 sebulan × 12",
-					"Cukai selepas pelepasan RM 2,451.50 Selepas pelepasan, derma dan rebat anda, termasuk zakat",
+					"Cukai selepas pelepasan RM 2,451.50 Selepas pelepasan, derma dan rebat anda",
 					"Cara ia dikira",
 					"PCB dalam slip gaji anda dikira bulan demi bulan dengan kaedah dan pembundaran LHDN, jadi PCB sebenar bagi setahun mungkin berbeza sedikit.",
 					"Cukai tambahan masih boleh dikenakan semasa anda mengisi borang cukai, atas sebab yang Petawang tidak tahu, seperti bonus, elaun, sewa yang diterima, atau PCB yang dipotong terlalu rendah.",
@@ -236,7 +232,10 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 		])
 			expect(text).toContain(line);
 		expect(text).toContain(
-			"Zakat, sebagai rebat: RM 1,736.04 Bagaimana zakat anda dibayar? Dipotong daripada gaji oleh majikan Saya bayar sendiri Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-duanya. Tidak dikira sehingga anda memilih.",
+			"Bagaimana zakat anda dibayar? Zakat: RM 1,736.04, tidak dikira sehingga anda memilih cara ia dibayar Majikan menolaknya daripada PCB saya (melalui potongan gaji atau Borang TP1) Saya bayar sendiri Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-duanya.",
+		);
+		expect(text).toContain(
+			"Disemak 12 Disember 2026. PPZ, Zakat pendapatan dan nisab tahunan (dibuka dalam tab baharu) Disemak 5 November 2026.",
 		);
 		expect(englishIn(text)).toEqual([]);
 	});

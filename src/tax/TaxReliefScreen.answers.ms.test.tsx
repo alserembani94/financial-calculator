@@ -50,7 +50,8 @@ answersCases({
 		`Derma kepada badan yang diluluskan: ${used} daripada ${cap} (10% daripada gaji setahun)`,
 	limitsDonationsNoSalary: (amount) =>
 		`Derma kepada badan yang diluluskan: ${amount}`,
-	limitsDonationsGov: (amount) => `Derma kepada kerajaan: ${amount}, tiada had`,
+	limitsDonationsGov: (amount) =>
+		`Derma kepada kerajaan atau pihak berkuasa tempatan: ${amount}, tiada had`,
 	reached: "Had dicapai",
 	over: (over) => `${over} yang melebihi had tidak dikira`,
 	here: (name, amount) => `Ditambah di sini: ${name}, ${amount}`,
@@ -76,28 +77,45 @@ answersCases({
 		`${pcb} sebulan, tolak zakat ${zakat} yang dipotong oleh majikan, × 12`,
 	zakatAmount: (zakat) => `Zakat, sebagai rebat: ${zakat}`,
 	zakatQuestion: "Bagaimana zakat anda dibayar?",
-	zakatPayroll: "Dipotong daripada gaji oleh majikan",
+	zakatPayroll:
+		"Majikan menolaknya daripada PCB saya (melalui potongan gaji atau Borang TP1)",
 	zakatSelf: "Saya bayar sendiri",
 	zakatOnce:
 		"Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-duanya.",
-	zakatUnanswered: "Tidak dikira sehingga anda memilih.",
+	zakatAmountUnanswered: (zakat) =>
+		`Zakat: ${zakat}, tidak dikira sehingga anda memilih cara ia dibayar`,
 	zakatPayrollNote:
 		"Majikan anda memotongnya bersama PCB, jadi PCB anda sudah berkurang sebanyak itu, dan ia tidak menambah bayaran balik.",
 	zakatSelfNote:
 		"Ia ditolak terus daripada cukai semasa anda mengisi borang cukai, tetapi tidak melebihi cukai anda bagi tahun itu.",
+	taxAfterNote: "Selepas pelepasan, derma dan rebat anda",
+	taxAfterNoteZakat: "Selepas pelepasan, derma dan rebat anda, termasuk zakat",
+	sourcesChecked: "Disemak 12 Disember 2026.",
+	ppzSource:
+		"PPZ, Zakat pendapatan dan nisab tahunan (dibuka dalam tab baharu)",
+	ppzChecked: "Disemak 5 November 2026.",
 	working: "Cara ia dikira",
-	workingRows: ([
-		salary,
-		donations,
-		total,
-		reliefs,
-		chargeable,
-		tax,
-		rebates,
-		after,
-		pcb,
-		refund,
-	]) =>
+	rebates: {
+		none: "Tolak rebat",
+		self: "Tolak rebat (RM400)",
+		withSpouse: "Tolak rebat (RM800)",
+		zakat: "Tolak rebat (zakat)",
+	},
+	workingRows: (
+		[
+			salary,
+			donations,
+			total,
+			reliefs,
+			chargeable,
+			tax,
+			rebates,
+			after,
+			pcb,
+			refund,
+		],
+		rebatesLabel,
+	) =>
 		[
 			`Gaji setahun (RM 6,000.00 × 12) ${salary}`,
 			`Tolak derma ${donations}`,
@@ -105,7 +123,7 @@ answersCases({
 			`Tolak pelepasan cukai ${reliefs}`,
 			`Pendapatan bercukai ${chargeable}`,
 			`Cukai mengikut kadar tahun 2026 ${tax}`,
-			`Tolak rebat (RM400 dan zakat) ${rebates}`,
+			`${rebatesLabel} ${rebates}`,
 			`Cukai selepas pelepasan ${after}`,
 			`PCB setahun ${pcb}`,
 			`Anggaran bayaran balik ${refund}`,

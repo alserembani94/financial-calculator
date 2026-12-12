@@ -626,7 +626,7 @@ const ANSWERS = {
 		tp1Yes:
 			"Your reliefs are already in your monthly PCB through Form TP1, so a refund here comes only from donations and from zakat paid outside payroll.",
 		zakat: "How is your zakat paid?",
-		payroll: "Taken from my salary by my employer",
+		payroll: "My employer takes it off my PCB (through payroll or Form TP1)",
 		self: "I pay it myself",
 		working: "How this is worked out",
 	},
@@ -641,7 +641,8 @@ const ANSWERS = {
 		tp1Yes:
 			"Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma dan zakat yang dibayar di luar potongan gaji.",
 		zakat: "Bagaimana zakat anda dibayar?",
-		payroll: "Dipotong daripada gaji oleh majikan",
+		payroll:
+			"Majikan menolaknya daripada PCB saya (melalui potongan gaji atau Borang TP1)",
 		self: "Saya bayar sendiri",
 		working: "Cara ia dikira",
 	},
@@ -657,6 +658,17 @@ const choose = (page: Page, group: string, name: string) =>
 
 const sen = (page: Page, name: string) =>
 	page.locator(`[data-figure="${name}"]`).first().getAttribute("data-sen");
+
+/**
+ * Each number in "How this is worked out" that breaks across lines, by its text: none should
+ * (QA329-1). A number on one line has one box; one broken inside has one per line.
+ */
+const brokenAmounts = (page: Page) =>
+	page.evaluate(() =>
+		[...document.querySelectorAll("[data-working] [data-number]")]
+			.filter((amount) => amount.getClientRects().length !== 1)
+			.map((amount) => amount.textContent ?? ""),
+	);
 
 for (const path of PATHS)
 	test(`${path}: a donation by keyboard, TP1 Yes and zakat paid myself: the figures follow, and the answers are kept on reload (#329)`, async ({
@@ -770,6 +782,14 @@ for (const path of PATHS)
 			"118800",
 		);
 		expect(await sen(page, "refund")).toBe("3850");
+		// Zakat put on Form TP1 is this same answer (CR329-1): with TP1 Yes, PCB already takes both
+		// the reliefs and the zakat, so nothing comes back.
+		await choose(page, A.tp1, A.yes);
+		await expect(page.locator('[data-figure="pcb-year"]')).toHaveAttribute(
+			"data-sen",
+			String((20_429 - 10_850) * 12),
+		);
+		expect(await sen(page, "refund")).toBe("0");
 	});
 
 /** Saved answers and long entries for 2026, on the first load only, for the stress pair. */
@@ -880,6 +900,8 @@ for (const width of [320, 375] as const)
 					wide.push(`${path} ${at}: clipped ${el}`);
 			};
 			await check("page");
+			for (const amount of await brokenAmounts(page))
+				wide.push(`${path}: ${amount} breaks inside`);
 			await page.getByRole("button", { name: P.add }).click();
 			await page
 				.getByRole("dialog")
@@ -897,3 +919,24 @@ for (const width of [320, 375] as const)
 		}
 		expect(wide).toEqual([]);
 	});
+
+test("at 1280px: How this is worked out keeps every amount on one line, in both languages (#329, QA329-1)", async ({
+	page,
+}) => {
+	await fixClock(page);
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await seedSalary(page, 10_000_000, { zakat: true });
+	await seedAnswers(page);
+	const broken: string[] = [];
+	for (const path of PATHS) {
+		await page.goto(path);
+		await page.getByRole("button", { name: ANSWERS[path].working }).click();
+		await atRest(page);
+		await page.evaluate(() => document.fonts.ready);
+		await expect(page.locator('[data-figure="salary-year"]')).toBeVisible();
+		await expect(page.locator("[data-working] [data-number]")).toHaveCount(10);
+		for (const amount of await brokenAmounts(page))
+			broken.push(`${path}: ${amount}`);
+	}
+	expect(broken).toEqual([]);
+});

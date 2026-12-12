@@ -31,14 +31,17 @@ export const RESULT: Words<typeof en.RESULT> = {
 			how.payrollZakat === null
 				? ""
 				: `, tolak zakat ${formatRinggit(how.payrollZakat)} yang dipotong oleh majikan`;
-		return how.tp1
+		return how.from === "tp1"
 			? `${formatRinggit(pcb)} sebulan dengan pelepasan dalam Borang TP1 anda${zakat}, × 12`
-			: how.payrollZakat !== null
-				? `${formatRinggit(pcb)} sebulan${zakat}, × 12`
-				: `Daripada Gaji: ${formatRinggit(pcb)} sebulan × 12`;
+			: how.from === "withoutTp1"
+				? `${formatRinggit(pcb)} sebulan dengan pelepasan yang dikira dalam PCB tanpa Borang TP1${zakat}, × 12`
+				: how.payrollZakat !== null
+					? `${formatRinggit(pcb)} sebulan${zakat}, × 12`
+					: `Daripada Gaji: ${formatRinggit(pcb)} sebulan × 12`;
 	},
 	taxAfter: "Cukai selepas pelepasan",
-	taxAfterNote: "Selepas pelepasan, derma dan rebat anda, termasuk zakat",
+	taxAfterNote: "Selepas pelepasan, derma dan rebat anda",
+	taxAfterNoteZakat: "Selepas pelepasan, derma dan rebat anda, termasuk zakat",
 	estimate:
 		"Ini anggaran. LHDN yang menentukan apa yang diterima semasa menilai borang cukai anda.",
 	payslipGap:
@@ -74,11 +77,13 @@ export const TP1: Words<typeof en.TP1> = {
 
 export const ZAKAT: Words<typeof en.ZAKAT> = {
 	question: "Bagaimana zakat anda dibayar?",
-	payroll: "Dipotong daripada gaji oleh majikan",
+	payroll:
+		"Majikan menolaknya daripada PCB saya (melalui potongan gaji atau Borang TP1)",
 	self: "Saya bayar sendiri",
 	amount: (zakat) => `Zakat, sebagai rebat: ${formatRinggit(zakat)}`,
+	amountUnanswered: (zakat) =>
+		`Zakat: ${formatRinggit(zakat)}, tidak dikira sehingga anda memilih cara ia dibayar`,
 	once: "Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-\u2060duanya.",
-	unanswered: "Tidak dikira sehingga anda memilih.",
 	payrollNote:
 		"Majikan anda memotongnya bersama PCB, jadi PCB anda sudah berkurang sebanyak itu, dan ia tidak menambah bayaran balik.",
 	selfNote:
@@ -93,7 +98,18 @@ export const WORKING: Words<typeof en.WORKING> = {
 	reliefs: "Tolak pelepasan cukai",
 	chargeable: "Pendapatan bercukai",
 	tax: (year) => `Cukai mengikut kadar tahun ${year}`,
-	rebates: "Tolak rebat (RM400 dan zakat)",
+	rebates: (parts) =>
+		parts.personal === null
+			? parts.zakat
+				? "Tolak rebat (zakat)"
+				: "Tolak rebat"
+			: parts.personal === "self"
+				? parts.zakat
+					? "Tolak rebat (RM400 dan zakat)"
+					: "Tolak rebat (RM400)"
+				: parts.zakat
+					? "Tolak rebat (RM800 dan zakat)"
+					: "Tolak rebat (RM800)",
 	taxAfter: "Cukai selepas pelepasan",
 	pcb: "PCB setahun",
 	refund: "Anggaran bayaran balik",
@@ -186,7 +202,7 @@ export const LIMITS: Words<typeof en.LIMITS> = {
 	donationsNoSalary: (amount) =>
 		`Derma kepada badan yang diluluskan: ${formatRinggit(amount)}`,
 	donationsGov: (amount) =>
-		`Derma kepada kerajaan: ${formatRinggit(amount)}, tiada had`,
+		`Derma kepada kerajaan atau pihak berkuasa tempatan: ${formatRinggit(amount)}, tiada had`,
 };
 
 export const KNOW: Words<typeof en.KNOW> = {
@@ -206,8 +222,8 @@ export const SOURCES: Words<typeof en.SOURCES> = {
 		tp1: "LHDN, Nota Penerangan Borang TP1, 2026",
 		pr: "LHDN, Ketetapan Umum No. 7/2025, Pencukaian Individu Bermastautin Bahagian I, 5 Disember 2025",
 		reliefs: "LHDN, halaman Pelepasan Cukai",
-		ppz: "PPZ, Zakat pendapatan dan nisab tahunan",
 	},
+	ppz: "PPZ, Zakat pendapatan dan nisab tahunan",
 	checked: (iso) => `Disemak ${formatDate(iso, "ms")}.`,
 };
 

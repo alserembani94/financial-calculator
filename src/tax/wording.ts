@@ -40,22 +40,31 @@ export const RESULT = {
 	pcbYear: "PCB for the year",
 	/**
 	 * How PCB for the year is worked out: Salary's a month × 12; with TP1 Yes, a month with the
-	 * reliefs on Form TP1; with zakat taken through payroll, less it a month (#329, draft but the
-	 * first).
+	 * reliefs on Form TP1; with a relief PCB counts without TP1 (a disabled person's), a month with
+	 * it, so not Salary's figure (CR329-3); with zakat the employer takes off PCB, less it a month
+	 * (#329, draft but the first).
 	 */
-	pcbYearNote: (pcb: Sen, how: { tp1: boolean; payrollZakat: Sen | null }) => {
+	pcbYearNote: (
+		pcb: Sen,
+		how: { from: "salary" | "tp1" | "withoutTp1"; payrollZakat: Sen | null },
+	) => {
 		const zakat =
 			how.payrollZakat === null
 				? ""
 				: `, less ${formatRinggit(how.payrollZakat)} of zakat your employer takes`;
-		return how.tp1
+		return how.from === "tp1"
 			? `${formatRinggit(pcb)} a month with the reliefs on your Form TP1${zakat}, × 12`
-			: how.payrollZakat !== null
-				? `${formatRinggit(pcb)} a month${zakat}, × 12`
-				: `From Salary: ${formatRinggit(pcb)} a month × 12`;
+			: how.from === "withoutTp1"
+				? `${formatRinggit(pcb)} a month with the reliefs PCB counts without Form TP1${zakat}, × 12`
+				: how.payrollZakat !== null
+					? `${formatRinggit(pcb)} a month${zakat}, × 12`
+					: `From Salary: ${formatRinggit(pcb)} a month × 12`;
 	},
 	taxAfter: "Tax after reliefs",
-	taxAfterNote: "After your reliefs, donations and rebates, including zakat",
+	taxAfterNote: "After your reliefs, donations and rebates",
+	/** Once zakat counts: it's answered how it's paid (PM329-1). */
+	taxAfterNoteZakat:
+		"After your reliefs, donations and rebates, including zakat",
 	estimate:
 		"This is an estimate. LHDN decides what counts when it assesses your return.",
 	payslipGap:
@@ -89,15 +98,19 @@ export const TP1 = {
 
 /**
  * Zakat, a rebate counted once (copy §5), and how it's paid (#329, PM326-1): shown only with
- * zakat. Unanswered, it counts nothing to a refund. Draft but `amount`, `once` and `unanswered`.
+ * zakat. Unanswered, it counts nothing to a refund, and its first line says so (PM329-2). Draft
+ * but `amount` and `once`.
  */
 export const ZAKAT = {
 	question: "How is your zakat paid?",
-	payroll: "Taken from my salary by my employer",
+	/** Taken off PCB by the employer: through payroll, or declared on Form TP1 (CR329-1). */
+	payroll: "My employer takes it off my PCB (through payroll or Form TP1)",
+	/** Paid straight to the zakat body, not declared to the employer. */
 	self: "I pay it myself",
 	amount: (zakat: Sen) => `Zakat, as a rebate: ${formatRinggit(zakat)}`,
+	amountUnanswered: (zakat: Sen) =>
+		`Zakat: ${formatRinggit(zakat)}, not counted until you choose how it's paid`,
 	once: "Zakat comes off the tax itself, once: from Salary or from Commitments, not both.",
-	unanswered: "Not counted until you choose.",
 	payrollNote:
 		"Your employer takes it with PCB, so your PCB is already lower by it, and it doesn't add to a refund.",
 	selfNote:
@@ -114,7 +127,22 @@ export const WORKING = {
 	reliefs: "Less tax reliefs",
 	chargeable: "Chargeable income",
 	tax: (year: number) => `Tax at ${year} rates`,
-	rebates: "Less rebates (RM400 and zakat)",
+	/** Generic, with the rebates in it named only when they take something off (CR329-4). */
+	rebates: (parts: {
+		personal: "self" | "withSpouse" | null;
+		zakat: boolean;
+	}) =>
+		parts.personal === null
+			? parts.zakat
+				? "Less rebates (zakat)"
+				: "Less rebates"
+			: parts.personal === "self"
+				? parts.zakat
+					? "Less rebates (RM400 and zakat)"
+					: "Less rebates (RM400)"
+				: parts.zakat
+					? "Less rebates (RM800 and zakat)"
+					: "Less rebates (RM800)",
 	taxAfter: "Tax after reliefs",
 	pcb: "PCB for the year",
 	refund: "Possible refund",
@@ -231,8 +259,9 @@ export const LIMITS = {
 	// Draft (#329): without a salary there's no limit to show, so only what's entered.
 	donationsNoSalary: (amount: Sen) =>
 		`Donations to approved bodies: ${formatRinggit(amount)}`,
+	/** Named as the choice it comes from is (PM329-4). */
 	donationsGov: (amount: Sen) =>
-		`Donations to the government: ${formatRinggit(amount)}, no limit`,
+		`Donations to the government or a local council: ${formatRinggit(amount)}, no limit`,
 } as const;
 
 /** "Good to know" (copy §11). */
@@ -254,8 +283,9 @@ export const SOURCES = {
 		tp1: "LHDN, Explanatory notes for Form TP1, 2026",
 		pr: "LHDN, Public Ruling No. 7/2025, Taxation of a Resident Individual Part I, 5 December 2025",
 		reliefs: "LHDN, Tax reliefs page",
-		ppz: "PPZ, Zakat on income, and the nisab for each year",
 	} satisfies Record<TaxSourceId, string>,
+	/** Salary's zakat source, listed only with zakat, under its own checked day (PM329-3). */
+	ppz: "PPZ, Zakat on income, and the nisab for each year",
 	checked: (iso: string) => `Checked ${formatDate(iso, "en")}.`,
 } as const;
 

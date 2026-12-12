@@ -33,7 +33,7 @@ answersCases({
 	limitsDonationsNoSalary: (amount) =>
 		`Donations to approved bodies: ${amount}`,
 	limitsDonationsGov: (amount) =>
-		`Donations to the government: ${amount}, no limit`,
+		`Donations to the government or a local council: ${amount}, no limit`,
 	reached: "Limit reached",
 	over: (over) => `${over} above the limit isn't counted`,
 	here: (name, amount) => `Added here: ${name}, ${amount}`,
@@ -57,28 +57,45 @@ answersCases({
 		`${pcb} a month, less ${zakat} of zakat your employer takes, × 12`,
 	zakatAmount: (zakat) => `Zakat, as a rebate: ${zakat}`,
 	zakatQuestion: "How is your zakat paid?",
-	zakatPayroll: "Taken from my salary by my employer",
+	zakatPayroll: "My employer takes it off my PCB (through payroll or Form TP1)",
 	zakatSelf: "I pay it myself",
 	zakatOnce:
 		"Zakat comes off the tax itself, once: from Salary or from Commitments, not both.",
-	zakatUnanswered: "Not counted until you choose.",
+	zakatAmountUnanswered: (zakat) =>
+		`Zakat: ${zakat}, not counted until you choose how it's paid`,
 	zakatPayrollNote:
 		"Your employer takes it with PCB, so your PCB is already lower by it, and it doesn't add to a refund.",
 	zakatSelfNote:
 		"It comes off the tax itself when you file, up to your tax for the year.",
+	taxAfterNote: "After your reliefs, donations and rebates",
+	taxAfterNoteZakat:
+		"After your reliefs, donations and rebates, including zakat",
+	sourcesChecked: "Checked 12 December 2026.",
+	ppzSource:
+		"PPZ, Zakat on income, and the nisab for each year (opens in a new tab)",
+	ppzChecked: "Checked 5 November 2026.",
 	working: "How this is worked out",
-	workingRows: ([
-		salary,
-		donations,
-		total,
-		reliefs,
-		chargeable,
-		tax,
-		rebates,
-		after,
-		pcb,
-		refund,
-	]) =>
+	rebates: {
+		none: "Less rebates",
+		self: "Less rebates (RM400)",
+		withSpouse: "Less rebates (RM800)",
+		zakat: "Less rebates (zakat)",
+	},
+	workingRows: (
+		[
+			salary,
+			donations,
+			total,
+			reliefs,
+			chargeable,
+			tax,
+			rebates,
+			after,
+			pcb,
+			refund,
+		],
+		rebatesLabel,
+	) =>
 		[
 			`Salary for the year (RM 6,000.00 × 12) ${salary}`,
 			`Less donations ${donations}`,
@@ -86,7 +103,7 @@ answersCases({
 			`Less tax reliefs ${reliefs}`,
 			`Chargeable income ${chargeable}`,
 			`Tax at 2026 rates ${tax}`,
-			`Less rebates (RM400 and zakat) ${rebates}`,
+			`${rebatesLabel} ${rebates}`,
 			`Tax after reliefs ${after}`,
 			`PCB for the year ${pcb}`,
 			`Possible refund ${refund}`,

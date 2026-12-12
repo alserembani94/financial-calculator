@@ -1,7 +1,8 @@
 // The Tax relief page's sources (copy §12), with their links in each page language and the day they
 // were checked against docs/research/tax-relief-lhdn-check.md. A source with no Malay version gives
 // its one link twice; its Malay title says it's in English. PPZ's (#329) is Salary's zakat source
-// (`PPZ_SOURCE`), for zakat and its nisab.
+// (`PPZ_SOURCE`), for zakat and its nisab: listed only with zakat, with its own checked day
+// (PM329-3).
 
 import { PPZ_SOURCE } from "#/breakdown/sources";
 
@@ -12,7 +13,6 @@ export const TAX_SOURCE_IDS = [
 	"tp1",
 	"pr",
 	"reliefs",
-	"ppz",
 ] as const;
 export type TaxSourceId = (typeof TAX_SOURCE_IDS)[number];
 
@@ -39,8 +39,13 @@ export const TAX_SOURCE_LINKS: Record<TaxSourceId, { en: string; ms: string }> =
 			en: "https://www.hasil.gov.my/en/individu/pelepasan-cukai/",
 			ms: "https://www.hasil.gov.my/individu/pelepasan-cukai/",
 		},
-		ppz: { en: PPZ_SOURCE.href, ms: PPZ_SOURCE.href },
 	};
 
 /** The day the sources were last checked (copy §12). */
 export const TAX_SOURCES_CHECKED = "2026-12-12";
+
+/** PPZ's zakat source (#329), Salary's: its one link, and the day Salary checked it. */
+export const ZAKAT_SOURCE = {
+	href: PPZ_SOURCE.href,
+	checkedOn: PPZ_SOURCE.checkedOn,
+} as const;

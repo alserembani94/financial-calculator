@@ -152,13 +152,27 @@ export function reliefs({
 	);
 }
 
+/**
+ * The tax row chargeable income `P` falls in: the last whose lower bound (`M`, exclusive) the
+ * whole-ringgit part of P is above; none below the first. Tax relief's tax at the year's rates
+ * (#329) picks its row the same way.
+ */
+export function taxRow<Row>(
+	rows: readonly Row[],
+	P: Sen,
+	lowerBound: (row: Row) => Sen,
+): Row | undefined {
+	const whole = Math.trunc(P / 100) * 100;
+	let row: Row | undefined;
+	for (const r of rows) if (whole > lowerBound(r)) row = r;
+	return row;
+}
+
 /** Annual tax for a resident: (P - M) x R + B, row chosen on the whole-ringgit part of P. */
 export function annualTax(input: TaxInput): Sen {
 	const { salary, year, status = "single" } = input;
 	const P = salary * 12 - reliefs(input);
-	const whole = Math.trunc(P / 100) * 100;
-	let row: (typeof CONFIG)[Year]["taxTable"][number] | undefined;
-	for (const r of CONFIG[year].taxTable) if (whole > r.M) row = r;
+	const row = taxRow(CONFIG[year].taxTable, P, (r) => r.M);
 	if (!row) return 0;
 	const onTop = Math.floor(((P - row.M) * row.rateBp) / 10000);
 	return Math.max(0, onTop + row.B[CATEGORY[status]]);

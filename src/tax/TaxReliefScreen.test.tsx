@@ -116,10 +116,6 @@ const SOURCES: [string, string][] = [
 		"LHDN, Tax reliefs page",
 		"https://www.hasil.gov.my/en/individu/pelepasan-cukai/",
 	],
-	[
-		"PPZ, Zakat on income, and the nisab for each year",
-		"https://www.zakat.com.my/info-zakat/arkib-nisab-tahunan/",
-	],
 ];
 
 describe("Tax relief, with a saved salary (#326)", () => {
@@ -146,7 +142,7 @@ describe("Tax relief, with a saved salary (#326)", () => {
 					"About RM 38.50",
 					"This is an estimate. LHDN decides what counts when it assesses your return.",
 					"PCB for the year RM 2,490.00 From Salary: RM 207.50 a month × 12",
-					"Tax after reliefs RM 2,451.50 After your reliefs, donations and rebates, including zakat",
+					"Tax after reliefs RM 2,451.50 After your reliefs, donations and rebates",
 					"How this is worked out",
 					"Your payslip's PCB uses LHDN's month-by-month method and rounding, so the year's real PCB can differ a little.",
 					"You could still owe tax when you file, for reasons Petawang doesn't know about, such as a bonus, allowances, rent you receive, or PCB taken too low.",
@@ -233,11 +229,28 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		expect(text).not.toMatch(/zakat/i);
 		expect(figure("zakat")).toHaveAttribute("data-sen", "173604");
 		expect(read(document.body)).toContain(
-			"Zakat, as a rebate: RM 1,736.04 How is your zakat paid?",
+			"How is your zakat paid? Zakat: RM 1,736.04, not counted until you choose how it's paid",
 		);
 		expect(
-			document.querySelector('[data-note="zakat-unanswered"]'),
-		).toHaveTextContent("Not counted until you choose.");
+			screen.getByRole("heading", {
+				level: 3,
+				name: "How is your zakat paid?",
+			}),
+		).toBeInTheDocument();
+		expect(read(document.querySelector('[data-note="zakat-unanswered"]'))).toBe(
+			"Zakat: RM 1,736.04, not counted until you choose how it's paid",
+		);
+		// Unanswered, zakat isn't in the tax after reliefs' note (PM329-1).
+		expect(read(figure("tax-after")?.parentElement ?? null)).not.toMatch(
+			/zakat/i,
+		);
+		// With zakat, PPZ's source is listed, apart, with the day it was checked (PM329-3).
+		const sources = screen
+			.getByRole("heading", { name: "Sources" })
+			.closest("section") as HTMLElement;
+		expect(read(sources)).toContain(
+			"Checked 12 December 2026. PPZ, Zakat on income, and the nisab for each year (opens in a new tab) Checked 5 November 2026.",
+		);
 		// Not yet answered, nothing changes. PCB RM 387.50 × 12 = RM 4,650.00; the tax after reliefs is RM 4,583.50.
 		expect(figure("pcb-year")).toHaveAttribute("data-sen", "465000");
 		expect(figure("tax-after")).toHaveAttribute("data-sen", "458350");
