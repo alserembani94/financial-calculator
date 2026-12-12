@@ -17,12 +17,16 @@ export const YEAR_NOTE = {
  * refuses but the tool still works out. Each says what is so, never what to do.
  */
 export const WARNINGS = {
-	/** `minimumWage` is the Minimum Wages Order 2025's monthly rate; `epfOn`, the wage EPF uses. */
-	belowMinimumWage: (minimumWage: Sen, epfOn: Sen) =>
-		`This salary is below the national minimum wage for full-time work, ${formatRinggit(minimumWage)} a month (Minimum Wages Order 2025). EPF is still worked out on ${formatRinggit(epfOn)}, and Petawang doesn't cover part-time pay, so these figures may not match your payslip.`,
+	/**
+	 * `minimumWage` is the Minimum Wages Order 2024's monthly rate (P.U.(A) 376/2024, in force from
+	 * 1 February 2025). `epfOn` is the wage EPF is worked out on, given only when EPF really is worked
+	 * out on the minimum wage (the `wage-floor` reason): not from age 75, where there's no EPF.
+	 */
+	belowMinimumWage: (minimumWage: Sen, epfOn: Sen | null) =>
+		`This salary is below the national minimum wage for full-time work, ${formatRinggit(minimumWage, { whole: true })} a month (Minimum Wages Order 2024).${epfOn === null ? "" : ` EPF is still worked out on ${formatRinggit(epfOn, { whole: true })}.`} Petawang doesn't cover part-time pay, so these figures may not match your payslip.`,
 	takeHomeBelowZero:
 		"The deductions are more than the salary, so the take-home is below zero.",
 	/** `from` is the lowest salary the Salary page takes. */
 	noPageLink: (from: Sen) =>
-		`Petawang's Salary page takes a salary from ${formatRinggit(from)}, so there's no link to this breakdown.`,
+		`Petawang's Salary page takes a salary from ${formatRinggit(from, { whole: true })}, so there's no link to this breakdown.`,
 } as const;

@@ -288,7 +288,7 @@ export const salaryBreakdownOutput = z.object({
 			}),
 		)
 		.describe(
-			`What to know before relying on these figures: when the year asked for isn't in Petawang, and when the salary is below ${MINIMUM_WAGE}, the minimum wage. Otherwise empty.`,
+			`What to know before relying on these figures: when the year asked for isn't in Petawang, or no year was asked and the calendar has passed the latest rules (year-not-available, the same words as the note with id calendar or earlier-year, so say it once), and when the salary is below ${MINIMUM_WAGE}, the minimum wage. Otherwise empty.`,
 		),
 	link: z
 		.string()
@@ -357,13 +357,14 @@ export function salaryBreakdown(
 
 	// A year it doesn't have gets a note: a later one, the Salary page's own note for a year that
 	// isn't in Petawang yet (as when the calendar passes the latest rules); an earlier one, the tool's.
+	// With no year asked, the page's note once the calendar has passed the latest rules.
 	const asked = input.year;
 	const earlier = asked !== undefined && asked < YEARS[0];
 	const later = asked !== undefined && asked > LATEST_YEAR;
 	const pageNotes = words.notes(b, options, later ? asked : calendarYear);
 	const yearNote: z.infer<typeof note> | undefined = earlier
 		? { id: "earlier-year", title: words.yearNote.earlier(asked, year) }
-		: later
+		: later || asked === undefined
 			? pageNotes.find((n) => n.id === "calendar")
 			: undefined;
 	const notes = [...(earlier && yearNote ? [yearNote] : []), ...pageNotes];
@@ -373,7 +374,8 @@ export function salaryBreakdown(
 	// EPF is still worked out on the minimum wage there, so the take-home can go below zero.
 	const belowMinimum = salary < SALARY_MIN;
 	const warnings: SalaryBreakdownOutput["warnings"] = [];
-	// The year's note again, as a warning a model can't miss: the same words, not new ones.
+	// The year's note again, as a warning a model can't miss: the same words, not new ones. One id,
+	// "year-not-available", whether the year was asked for or the calendar has passed the latest rules.
 	if (yearNote)
 		warnings.push({
 			id: "year-not-available",
@@ -381,14 +383,18 @@ export function salaryBreakdown(
 				? `${yearNote.title}. ${yearNote.sentence}`
 				: yearNote.title,
 		});
-	if (belowMinimum)
+	// The minimum wage is the year's legal rate; SALARY_MIN, the page's limit, decides only the link.
+	// The EPF sentence only when EPF really is worked out on it (not from age 75, where there's none).
+	if (belowMinimum) {
+		const minimumWage = yearFacts(year).minimumWage;
 		warnings.push({
 			id: "below-minimum-wage",
 			text: words.warnings.belowMinimumWage(
-				SALARY_MIN,
-				yearFacts(year).minimumWage,
+				minimumWage,
+				b.epf.reasons.includes("wage-floor") ? minimumWage : null,
 			),
 		});
+	}
 	if (b.takeHome < 0)
 		warnings.push({
 			id: "take-home-below-zero",

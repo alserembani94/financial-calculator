@@ -725,10 +725,16 @@ describe("the full breakdown (#239)", () => {
 				text: `${LATEST_YEAR + 1}'s rules aren't in Petawang yet. This uses ${LATEST_YEAR}'s rules, so your ${LATEST_YEAR + 1} payslip may differ.`,
 			},
 		]);
-		// No year asked: null, and no warning, even once the calendar passes the latest rules.
-		const none = await call(BASIC);
-		expect(none.requestedYear).toBeNull();
-		expect(none.warnings).toEqual([]);
+		// No year asked: null, and no warning while the calendar is in the latest rules' year.
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(`${LATEST_YEAR}-06-01T00:00:00+08:00`));
+		try {
+			const none = await call(BASIC);
+			expect(none.requestedYear).toBeNull();
+			expect(none.warnings).toEqual([]);
+		} finally {
+			vi.useRealTimers();
+		}
 		const published = await call({ ...BASIC, year: 2025 });
 		expect(published.requestedYear).toBe(2025);
 		expect(published.warnings).toEqual([]);
@@ -741,6 +747,33 @@ describe("the full breakdown (#239)", () => {
 			id: "earlier-year",
 			title: toolEn.YEAR_NOTE.earlier(1000, LATEST_YEAR),
 		});
+	});
+
+	it("warns when no year is asked and the calendar has passed the latest rules, in the note's words", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(`${LATEST_YEAR + 1}-03-01T00:00:00+08:00`));
+		try {
+			for (const language of ["en", "ms"] as const) {
+				const out = await call({ ...BASIC, language });
+				expect(out.requestedYear).toBeNull();
+				expect(out.rulesYear).toBe(LATEST_YEAR);
+				const calendar = out.notes.find((n) => n.id === "calendar");
+				if (!calendar?.sentence) throw new Error("no calendar note");
+				expect(calendar.title).toContain(String(LATEST_YEAR + 1));
+				expect(out.warnings).toEqual([
+					{
+						id: "year-not-available",
+						text: `${calendar.title}. ${calendar.sentence}`,
+					},
+				]);
+			}
+			// A published year asked for gets the note but no warning: the person chose it.
+			const published = await call({ ...BASIC, year: LATEST_YEAR });
+			expect(published.notes.map((n) => n.id)).toContain("calendar");
+			expect(published.warnings).toEqual([]);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it("names the later year asked for, even once the calendar has passed it", async () => {
@@ -825,9 +858,17 @@ describe("the full breakdown (#239)", () => {
 		const out = await call({ ...BASIC, year: 2025 });
 		expect(out.options.skbbk).toBe(false);
 		expect(out.socso.skbbk.sen).toBe(0);
-		expect(
-			(await call({ ...BASIC, year: 2025, skbbk: false })).options,
-		).toEqual(out.options);
+		const off = await call({ ...BASIC, year: 2025, skbbk: false });
+		expect(off.options).toEqual(out.options);
+		// The link keeps the person's choice, as the page does, though 2025 doesn't apply it.
+		const choice = (link: string | null) => {
+			if (link === null) throw new Error("no link");
+			const read = readLink(new URL(link).hash);
+			if (read.kind !== "values") throw new Error(`no values: ${read.kind}`);
+			return read.values.skbbk;
+		};
+		expect(choice(out.link)).toBe(true);
+		expect(choice(off.link)).toBe(false);
 	});
 
 	it("works out zakat only when asked, labelled as information, with PPZ as its source", async () => {
@@ -1149,8 +1190,14 @@ describe("a salary below the minimum wage", () => {
 			},
 			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink(SALARY_MIN) },
 		]);
-		expect(out.warnings[0].text).toContain("RM\u00a01,700.00");
-		expect(out.warnings[0].text).toContain("Minimum Wages Order 2025");
+		expect(out.warnings[0].text).toContain(
+			`, ${formatRinggit(yearFacts(LATEST_YEAR).minimumWage, { whole: true })} a month`,
+		);
+		expect(out.warnings[0].text).toContain("RM\u00a01,700 a month");
+		expect(out.warnings[0].text).toContain("Minimum Wages Order 2024");
+		expect(out.warnings[0].text).toContain(
+			"EPF is still worked out on RM\u00a01,700.",
+		);
 		expect(out.link).toBeNull();
 	});
 
@@ -1170,6 +1217,86 @@ describe("a salary below the minimum wage", () => {
 		]);
 		expect(out.warnings[1].text).toBe(toolEn.WARNINGS.takeHomeBelowZero);
 		expect(out.link).toBeNull();
+	});
+
+	it("from age 60, says the employer's EPF is still worked out on the minimum wage", async () => {
+		const out = await call({ gross: 1500, age: 60, status: "single" });
+		expect(figuresOf(out)).toEqual(
+			figuresFrom(details(150000, 60), DEFAULT_OPTIONS),
+		);
+		expect(out.epf.reasons).toEqual(["age-60", "wage-floor"]);
+		expect(out.epf.sen).toBe(0);
+		expect(out.employer.epf.sen).toBe(6800);
+		expect(out.warnings).toEqual([
+			{
+				id: "below-minimum-wage",
+				text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, SALARY_MIN),
+			},
+			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink(SALARY_MIN) },
+		]);
+	});
+
+	it("from age 75, where there's no EPF, leaves out the EPF sentence in both languages", async () => {
+		const args = { gross: 1500, age: 75, status: "single" };
+		const out = await call(args);
+		expect(out.epf.reasons).toEqual(["age-75"]);
+		expect(out.epf.sen).toBe(0);
+		expect(out.employer.epf.sen).toBe(0);
+		expect(out.warnings).toEqual([
+			{
+				id: "below-minimum-wage",
+				text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, null),
+			},
+			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink(SALARY_MIN) },
+		]);
+		expect(out.warnings[0].text).not.toContain("EPF");
+		const ms = await call({ ...args, language: "ms" });
+		expect(ms.warnings[0]).toEqual({
+			id: "below-minimum-wage",
+			text: toolMs.WARNINGS.belowMinimumWage(SALARY_MIN, null),
+		});
+		expect(ms.warnings[0].text).not.toContain("KWSP");
+	});
+
+	it("at RM10 or less there's no EPF, so no minimum-wage EPF in the reasons, notes or warning", async () => {
+		for (const gross of ["5", "10", "10.00"]) {
+			const out = await call({ gross, age: 30, status: "single" });
+			expect(out.epf.sen).toBe(0);
+			expect(out.employer.epf.sen).toBe(0);
+			expect(out.epf.reasons).toEqual([]);
+			expect(out.notes.map((note) => note.id)).not.toContain("wage-floor");
+			expect(out.warnings[0]).toEqual({
+				id: "below-minimum-wage",
+				text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, null),
+			});
+		}
+		const above = await call({ gross: "10.01", age: 30, status: "single" });
+		const b = breakdown(details(1001, 30), DEFAULT_OPTIONS);
+		expect(above.epf.sen).toBe(b.epf.employee);
+		expect(above.epf.sen).toBeGreaterThan(0);
+		expect(above.epf.reasons).toEqual(["wage-floor"]);
+		expect(above.notes.map((note) => note.id)).toContain("wage-floor");
+		expect(above.warnings[0]).toEqual({
+			id: "below-minimum-wage",
+			text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, SALARY_MIN),
+		});
+	});
+
+	it("gives no below-zero warning when the take-home is exactly zero", async () => {
+		const options: Options = { ...DEFAULT_OPTIONS, year: 2025 };
+		const b = breakdown(details(18820, 30), options);
+		expect(b.takeHome).toBe(0);
+		const out = await call({
+			gross: "188.20",
+			age: 30,
+			status: "single",
+			year: 2025,
+		});
+		expect(out.takeHome).toEqual({ sen: 0, text: formatRinggit(0) });
+		expect(out.warnings.map((warning) => warning.id)).toEqual([
+			"below-minimum-wage",
+			"no-page-link",
+		]);
 	});
 
 	it("starts at RM1.00; RM1,700 itself has no warning and a link", async () => {
@@ -1202,7 +1329,10 @@ describe("a salary below the minimum wage", () => {
 			{ id: "take-home-below-zero", text: toolMs.WARNINGS.takeHomeBelowZero },
 			{ id: "no-page-link", text: toolMs.WARNINGS.noPageLink(SALARY_MIN) },
 		]);
-		expect(out.warnings[0].text).toContain("Perintah Gaji Minimum 2025");
+		expect(out.warnings[0].text).toContain("Perintah Gaji Minimum 2024");
+		expect(out.warnings[0].text).toContain(
+			"KWSP tetap dikira atas RM\u00a01,700.",
+		);
 		expect(figuresOf(out)).toEqual(figuresOf(english));
 		expect(out.link).toBeNull();
 	});

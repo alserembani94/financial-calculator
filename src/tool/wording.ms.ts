@@ -12,9 +12,9 @@ export const YEAR_NOTE: Words<typeof en.YEAR_NOTE> = {
 
 export const WARNINGS: Words<typeof en.WARNINGS> = {
 	belowMinimumWage: (minimumWage, epfOn) =>
-		`Gaji ini di bawah gaji minimum kebangsaan bagi kerja sepenuh masa, iaitu ${formatRinggit(minimumWage)} sebulan (Perintah Gaji Minimum 2025). KWSP tetap dikira atas ${formatRinggit(epfOn)}, dan Petawang tidak mengira gaji kerja separuh masa, jadi angka ini mungkin berbeza daripada slip gaji anda.`,
+		`Gaji ini di bawah gaji minimum kebangsaan bagi kerja sepenuh masa, iaitu ${formatRinggit(minimumWage, { whole: true })} sebulan (Perintah Gaji Minimum 2024).${epfOn === null ? "" : ` KWSP tetap dikira atas ${formatRinggit(epfOn, { whole: true })}.`} Petawang tidak meliputi gaji kerja separuh masa, jadi angka ini mungkin berbeza daripada slip gaji anda.`,
 	takeHomeBelowZero:
 		"Jumlah potongan melebihi gaji, jadi gaji bersih di bawah sifar.",
 	noPageLink: (from) =>
-		`Halaman Gaji Petawang menerima gaji mulai ${formatRinggit(from)}, jadi tiada pautan ke pecahan ini.`,
+		`Halaman Gaji Petawang menerima gaji mulai ${formatRinggit(from, { whole: true })}, jadi tiada pautan ke pecahan ini.`,
 };
