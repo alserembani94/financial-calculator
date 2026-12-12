@@ -1,0 +1,286 @@
+// The Tax relief page's own record, `petawang-tax` (#327, test seam 3 of #297): what's saved reads
+// back the same, each year apart; what can't be trusted is dropped piece by piece; Clear saved
+// details clears it; and with storage blocked or full, this tab's copy holds, as Commitments' does.
+// Prior art: src/commitments/storage.test.ts.
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clear, salaryStorageKey } from "#/salary/storage";
+import {
+	clearTax,
+	ENTRIES_MAX,
+	emptyRecord,
+	entriesIn,
+	loadTax,
+	nextEntryId,
+	type PaidEntry,
+	saveTax,
+	type TaxRecord,
+	taxStorageKey,
+	withEntries,
+} from "./storage";
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	clearTax();
+	localStorage.clear();
+});
+
+const entry = (part: Partial<PaidEntry> = {}): PaidEntry => ({
+	id: 1,
+	relief: "lifeInsurance",
+	amount: 300_000,
+	name: "",
+	...part,
+});
+const record = (years: TaxRecord["years"]): TaxRecord => ({
+	version: 1,
+	years,
+});
+const kept = () => JSON.parse(localStorage.getItem(taxStorageKey) ?? "null");
+
+describe("the saved record", () => {
+	it("reads as empty when nothing is saved", () => {
+		expect(loadTax()).toEqual({ record: emptyRecord(), blocked: false });
+	});
+
+	it("reads back what was saved, under its own key, with its version", () => {
+		const saved = record({
+			2026: {
+				entries: [
+					entry(),
+					entry({ id: 2, relief: "medical", amount: 120_050, name: "Dental" }),
+				],
+			},
+		});
+		expect(saveTax(saved)).toBe(true);
+		expect(kept()).toEqual(saved);
+		expect(kept().version).toBe(1);
+		expect(loadTax()).toEqual({ record: saved, blocked: false });
+	});
+
+	it("keeps each year apart: 2025's entries never show in 2026, and changing one leaves the other", () => {
+		let saved = withEntries(emptyRecord(), 2025, [entry({ amount: 100_000 })]);
+		saved = withEntries(saved, 2026, [
+			entry({ relief: "sports", amount: 50_000 }),
+		]);
+		saveTax(saved);
+		const { record: read } = loadTax();
+		expect(entriesIn(read, 2025)).toEqual([entry({ amount: 100_000 })]);
+		expect(entriesIn(read, 2026)).toEqual([
+			entry({ relief: "sports", amount: 50_000 }),
+		]);
+		saveTax(withEntries(read, 2026, []));
+		expect(entriesIn(loadTax().record, 2025)).toEqual([
+			entry({ amount: 100_000 }),
+		]);
+		expect(entriesIn(loadTax().record, 2026)).toEqual([]);
+	});
+
+	it("a year with nothing saved starts empty: no backfill from another year", () => {
+		saveTax(withEntries(emptyRecord(), 2025, [entry()]));
+		expect(entriesIn(loadTax().record, 2026)).toEqual([]);
+		expect(loadTax().record.years[2026]).toBeUndefined();
+	});
+
+	it("drops each entry that fails its check, on its own, and keeps the rest", () => {
+		localStorage.setItem(
+			taxStorageKey,
+			JSON.stringify({
+				version: 1,
+				years: {
+					2026: {
+						entries: [
+							entry(),
+							entry({ id: 1, relief: "sports" }), // a second id 1
+							{ ...entry({ id: 3 }), relief: "holiday" },
+							{ ...entry({ id: 4 }), amount: 12.5 },
+							{ ...entry({ id: 5 }), amount: 0 },
+							{ ...entry({ id: 6 }), amount: 100_000_001 },
+							{ ...entry({ id: 0 }) },
+							"not an entry",
+							null,
+							// A bad name and kind cost only themselves.
+							{ ...entry({ id: 7 }), name: 42, kind: "nothing" },
+							entry({ id: 8, name: `  ${"x".repeat(60)}  `, kind: "dental" }),
+							// A donation's choice only on a donation.
+							{ ...entry({ id: 9 }), donation: "government" },
+							entry({
+								id: 10,
+								relief: "donations",
+								donation: "approvedBody",
+							}),
+						],
+					},
+					// Not a year Petawang offers, and not years at all.
+					2024: { entries: [entry()] },
+					2027: { entries: [entry()] },
+				},
+			}),
+		);
+		expect(entriesIn(loadTax().record, 2026)).toEqual([
+			entry(),
+			entry({ id: 7 }),
+			entry({ id: 8, name: "x".repeat(40), kind: "dental" }),
+			entry({ id: 9 }),
+			entry({ id: 10, relief: "donations", donation: "approvedBody" }),
+		]);
+		expect(Object.keys(loadTax().record.years)).toEqual(["2026"]);
+	});
+
+	it("reads anything else as empty", () => {
+		for (const raw of [
+			"{not json",
+			"null",
+			"[]",
+			'"text"',
+			'{"years":[]}',
+			'{"years":{"2026":[]}}',
+			'{"years":{"2026":{"entries":{}}}}',
+		]) {
+			localStorage.setItem(taxStorageKey, raw);
+			expect(entriesIn(loadTax().record, 2026), raw).toEqual([]);
+			expect(loadTax().blocked, raw).toBe(false);
+		}
+	});
+
+	it(`holds at most ${ENTRIES_MAX} entries a year, the first ones`, () => {
+		const many = Array.from({ length: ENTRIES_MAX + 3 }, (_, i) =>
+			entry({ id: i + 1 }),
+		);
+		saveTax(withEntries(emptyRecord(), 2026, many));
+		expect(kept().years[2026].entries).toHaveLength(ENTRIES_MAX);
+		expect(entriesIn(loadTax().record, 2026)).toEqual(
+			many.slice(0, ENTRIES_MAX),
+		);
+	});
+
+	it("numbers a new entry one more than the largest in its year", () => {
+		expect(nextEntryId([])).toBe(1);
+		expect(nextEntryId([entry({ id: 4 }), entry({ id: 2 })])).toBe(5);
+	});
+});
+
+describe("a newer build's fields (CR327-6)", () => {
+	it("an older tab's save keeps them: the version, the record's and each year's fields, an entry's own and a year it never read", () => {
+		localStorage.setItem(
+			taxStorageKey,
+			JSON.stringify({
+				version: 2,
+				lines: { "7": { countsAs: "firstHome" } },
+				years: {
+					2024: { entries: [{ id: 1, relief: "sports", amount: 100 }] },
+					2026: {
+						tp1: true,
+						overrides: { "7": 120_000 },
+						entries: [
+							{ ...entry(), future: "kept" },
+							{ ...entry({ id: 2, relief: "sports" }), future: "gone" },
+						],
+					},
+				},
+			}),
+		);
+		const { record: read } = loadTax();
+		// This tab edits the first entry and removes the second.
+		saveTax(withEntries(read, 2026, [entry({ amount: 200_000 })]));
+		expect(kept()).toEqual({
+			version: 2,
+			lines: { "7": { countsAs: "firstHome" } },
+			years: {
+				2024: { entries: [{ id: 1, relief: "sports", amount: 100 }] },
+				2026: {
+					tp1: true,
+					overrides: { "7": 120_000 },
+					entries: [{ ...entry({ amount: 200_000 }), future: "kept" }],
+				},
+			},
+		});
+	});
+});
+
+describe("two tabs (QC: storage shared by two screens)", () => {
+	it("Clear saved details in tab B, then an edit in tab A: tab A saves every year it holds again, as Commitments does", () => {
+		saveTax(
+			withEntries(withEntries(emptyRecord(), 2025, [entry()]), 2026, [
+				entry({ relief: "sports", amount: 50_000 }),
+			]),
+		);
+		// Tab A reads the record as its page arrives.
+		const { record: tabA } = loadTax();
+		// Tab B clears everything: its own module, so only what's stored is shared.
+		localStorage.removeItem(taxStorageKey);
+		localStorage.removeItem(salaryStorageKey);
+		// Tab A edits 2026: its copy of both years is saved again.
+		saveTax(
+			withEntries(tabA, 2026, [entry({ relief: "sports", amount: 60_000 })]),
+		);
+		expect(kept()).toEqual(
+			record({
+				2025: { entries: [entry()] },
+				2026: { entries: [entry({ relief: "sports", amount: 60_000 })] },
+			}),
+		);
+	});
+});
+
+describe("Clear saved details", () => {
+	it("clears the record with the salary and the commitments", () => {
+		localStorage.setItem(salaryStorageKey, "{}");
+		saveTax(withEntries(emptyRecord(), 2026, [entry()]));
+		expect(localStorage.getItem(taxStorageKey)).not.toBeNull();
+		clear();
+		expect(localStorage.getItem(taxStorageKey)).toBeNull();
+		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
+		expect(loadTax()).toEqual({ record: emptyRecord(), blocked: false });
+	});
+});
+
+describe("with storage blocked", () => {
+	it("keeps the record for this tab, and says so", () => {
+		vi.stubGlobal("localStorage", {
+			getItem: () => {
+				throw new Error("blocked");
+			},
+			setItem: () => {
+				throw new Error("blocked");
+			},
+			removeItem: () => {
+				throw new Error("blocked");
+			},
+		});
+		expect(loadTax()).toEqual({ record: emptyRecord(), blocked: true });
+		const saved = withEntries(emptyRecord(), 2026, [entry()]);
+		expect(saveTax(saved)).toBe(false);
+		expect(loadTax()).toEqual({ record: saved, blocked: true });
+		clear();
+		expect(loadTax()).toEqual({ record: emptyRecord(), blocked: true });
+	});
+
+	/** Storage that reads, and takes the probe, but refuses the record: full. */
+	const fill = () => {
+		const real = localStorage;
+		vi.stubGlobal("localStorage", {
+			getItem: (key: string) => real.getItem(key),
+			setItem: (key: string, value: string) => {
+				if (key === taxStorageKey)
+					throw new DOMException("Full", "QuotaExceededError");
+				real.setItem(key, value);
+			},
+			removeItem: (key: string) => real.removeItem(key),
+		});
+		return real;
+	};
+
+	it("full: this tab's copy shows, reported as not kept; once a save works, what's kept is read", () => {
+		const first = withEntries(emptyRecord(), 2026, [entry()]);
+		saveTax(first);
+		const real = fill();
+		const more = withEntries(first, 2026, [entry(), entry({ id: 2 })]);
+		expect(saveTax(more)).toBe(false);
+		expect(loadTax()).toEqual({ record: more, blocked: true });
+		expect(JSON.parse(real.getItem(taxStorageKey) ?? "")).toEqual(first);
+		vi.unstubAllGlobals();
+		expect(saveTax(first)).toBe(true);
+		expect(loadTax()).toEqual({ record: first, blocked: false });
+	});
+});

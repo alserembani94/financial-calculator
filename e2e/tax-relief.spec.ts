@@ -2,13 +2,16 @@
 // first on a phone and beside the year and Already counted from laptop width; the year option, its
 // filing-season default and that it isn't saved; "See what's included"; the card without a salary
 // and its way to Salary's form; axe in light and dark; and nothing clipped or sideways at 320px with
-// 200% text. The Tools menu's cards are site-header.spec.ts's.
+// 200% text. The Tools menu's cards are site-header.spec.ts's. #327 adds what was paid in the year:
+// the sheet's tiles, add, edit and remove, Limits used, each year apart and kept on reload, and the
+// stress pair for the sheet (axe with the tiles and a form open; 320px at 200% text).
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
+	clippedIn,
 	forbidOffsite,
 	pick,
 	runsPast,
@@ -278,4 +281,325 @@ for (const path of PATHS)
 		await atRest(page);
 		expect(await sideways(page)).toBe(0);
 		expect(await runsPast(page, "main *", "main")).toEqual([]);
+	});
+
+// --- Paid in the year (#327) -----------------------------------------------------------------
+
+const TAX_KEY = "petawang-tax";
+
+/** The words the #327 tests read, from copy §7 to §9. */
+const PAID = {
+	"/tax-relief": {
+		add: "Add a relief",
+		heading: (year: number) => `Paid in ${year}`,
+		sports: "Sports",
+		life: "Life insurance or family takaful",
+		voluntaryEpf: "Voluntary EPF",
+		amount: (year: number) => `Paid in ${year}`,
+		name: "Name (optional)",
+		save: "Save",
+		saveChanges: "Save changes",
+		remove: "Remove this entry",
+		yes: "Remove",
+		back: "Back to the reliefs",
+		edit: (name: string) => `Edit ${name}`,
+		limits: "Limits used",
+		reached: "Limit reached",
+		over: /RM.800\.00 above the limit isn't counted/,
+		shared: "EPF and life insurance share RM 7,000.00 in all",
+	},
+	"/ms/tax-relief": {
+		add: "Tambah pelepasan",
+		heading: (year: number) => `Dibayar pada tahun ${year}`,
+		sports: "Sukan",
+		life: "Insurans hayat atau takaful keluarga",
+		voluntaryEpf: "Caruman sukarela KWSP",
+		amount: (year: number) => `Dibayar pada tahun ${year}`,
+		name: "Nama (pilihan)",
+		save: "Simpan",
+		saveChanges: "Simpan perubahan",
+		remove: "Buang catatan ini",
+		yes: "Buang",
+		back: "Kembali ke senarai pelepasan",
+		edit: (name: string) => `Edit ${name}`,
+		limits: "Had yang digunakan",
+		reached: "Had dicapai",
+		over: /RM.800\.00 yang melebihi had tidak dikira/,
+		shared: "KWSP dan insurans hayat berkongsi RM 7,000.00 kesemuanya",
+	},
+} satisfies Record<Path, unknown>;
+
+/** The year's entries as their rows read: name (and relief), then the amount. */
+const paidRows = (page: Page, heading: string) =>
+	page
+		.getByRole("region", { name: heading })
+		.getByRole("listitem")
+		.evaluateAll((items) =>
+			items.map((li) =>
+				(li as HTMLElement).innerText.replace(/\s+/g, " ").trim(),
+			),
+		);
+const stored = (page: Page) =>
+	page.evaluate(
+		(key) => JSON.parse(localStorage.getItem(key) ?? "null"),
+		TAX_KEY,
+	);
+
+for (const path of PATHS)
+	test(`${path}: add, edit and remove what was paid, Limits used follows, each year apart and kept on reload (#327)`, async ({
+		page,
+	}) => {
+		const offsite = forbidOffsite(page);
+		const W = WORDS[path];
+		const P = PAID[path];
+		await fixClock(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await seedSalary(page);
+		await page.goto(path);
+		const dialog = page.getByRole("dialog");
+		const limits = page.getByRole("region", { name: P.limits });
+
+		// Add sports by the keyboard: Add, the tile, the amount, Enter.
+		const add = page.getByRole("button", { name: P.add });
+		await add.focus();
+		await page.keyboard.press("Enter");
+		const sports = dialog.getByRole("button", { name: P.sports, exact: true });
+		await sports.focus();
+		await page.keyboard.press("Enter");
+		const amount = dialog.getByRole("textbox", { name: P.amount(2026) });
+		await expect(amount).toBeFocused();
+		await page.keyboard.type("1800");
+		await dialog.getByRole("textbox", { name: P.name }).fill("Gym");
+		await page.keyboard.press("Enter");
+		await expect(dialog).toHaveCount(0);
+		await expect(add).toBeFocused();
+		expect(await paidRows(page, P.heading(2026))).toEqual([
+			`Gym ${P.sports} RM 1,800.00`,
+		]);
+		// Above the limit is kept; only the RM 1,000.00 counts.
+		await expect(limits).toContainText(P.reached);
+		await expect(limits).toContainText(P.over);
+		// RM 58,000.00 less RM 350.00: RM 2,341.50 tax, so RM 148.50 back.
+		await expect(page.locator('[data-figure="refund"]')).toHaveAttribute(
+			"data-sen",
+			"14850",
+		);
+
+		// Voluntary EPF: the salary's EPF fills the RM 4,000, so it goes into life insurance's.
+		await add.click();
+		await dialog.getByRole("button", { name: P.voluntaryEpf }).click();
+		await expect(
+			dialog.getByRole("textbox", { name: P.amount(2026) }),
+		).toBeFocused();
+		await page.keyboard.type("2000");
+		await dialog.getByRole("button", { name: P.save, exact: true }).click();
+		await expect(dialog).toHaveCount(0);
+		await expect(limits.locator('[data-limit="lifeInsurance"]')).toContainText(
+			P.shared,
+		);
+
+		// Reload: both are still there.
+		await page.reload();
+		await expect
+			.poll(() => paidRows(page, P.heading(2026)))
+			.toEqual([
+				`Gym ${P.sports} RM 1,800.00`,
+				`${P.voluntaryEpf} RM 2,000.00`,
+			]);
+
+		// Edit: Save changes, and focus back on the entry.
+		await page.getByRole("button", { name: P.edit("Gym") }).click();
+		const field = dialog.getByRole("textbox", { name: P.amount(2026) });
+		await expect(field).toBeFocused();
+		await field.fill("600");
+		await dialog.getByRole("button", { name: P.saveChanges }).click();
+		await expect(dialog).toHaveCount(0);
+		await expect(
+			page.getByRole("button", { name: P.edit("Gym") }),
+		).toBeFocused();
+		await expect(
+			limits.locator('[data-limit="sports"] [data-figure="limit-used"]'),
+		).toHaveAttribute("data-sen", "60000");
+
+		// 2025 is its own year: empty, then its own entry.
+		await pick(page, "2025", "radio");
+		await expect(
+			page.getByRole("heading", { name: P.heading(2025) }),
+		).toBeVisible();
+		expect(await paidRows(page, P.heading(2025))).toEqual([]);
+		await expect(limits.locator("[data-limit]")).toHaveCount(0);
+		await pick(page, "2026", "radio");
+		expect(await paidRows(page, P.heading(2026))).toHaveLength(2);
+
+		// Remove: asked inline first.
+		await page.getByRole("button", { name: P.edit("Gym") }).click();
+		await dialog.getByRole("button", { name: P.remove }).click();
+		await dialog
+			.getByRole("group")
+			.getByRole("button", { name: P.yes, exact: true })
+			.click();
+		await expect(dialog).toHaveCount(0);
+		await expect(add).toBeFocused();
+		expect(await paidRows(page, P.heading(2026))).toEqual([
+			`${P.voluntaryEpf} RM 2,000.00`,
+		]);
+		expect((await stored(page)).years["2026"].entries).toEqual([
+			{ id: 2, relief: "voluntaryEpf", amount: 200_000, name: "" },
+		]);
+		await expect(resultCard(page, path)).toContainText(W.rules(2026));
+		expect(offsite).toEqual([]);
+	});
+
+for (const path of PATHS)
+	test(`${path}: the sheet by keyboard: Back to the tiles with the tile focused, Escape back to Add (#327)`, async ({
+		page,
+	}) => {
+		const P = PAID[path];
+		await fixClock(page);
+		await page.goto(path);
+		const add = page.getByRole("button", { name: P.add });
+		await add.focus();
+		await page.keyboard.press("Enter");
+		const dialog = page.getByRole("dialog");
+		const sports = dialog.getByRole("button", { name: P.sports, exact: true });
+		await sports.focus();
+		await page.keyboard.press("Enter");
+		await expect(
+			dialog.getByRole("textbox", { name: P.amount(2026) }),
+		).toBeFocused();
+		await dialog.getByRole("button", { name: P.back }).click();
+		await expect(sports).toBeFocused();
+		await page.keyboard.press("Escape");
+		await expect(dialog).toHaveCount(0);
+		await expect(add).toBeFocused();
+	});
+
+/** Saved entries for 2026, on the first load only. */
+async function seedPaid(page: Page, entries: object[]) {
+	await page.addInitScript(
+		([key, value]) => {
+			if (!sessionStorage.getItem("paid-seeded")) {
+				localStorage.setItem(key, value);
+				sessionStorage.setItem("paid-seeded", "1");
+			}
+		},
+		[TAX_KEY, JSON.stringify({ version: 1, years: { 2026: { entries } } })],
+	);
+}
+
+/** Entries with long names and large amounts, over and under their limits, and voluntary EPF's spill. */
+const LONG = [
+	{
+		id: 1,
+		relief: "medical",
+		amount: 99_999_999,
+		name: "Rawatan pergigian keluarga di klinik",
+	},
+	{ id: 2, relief: "lifestyle", amount: 120_000, name: "" },
+	{ id: 3, relief: "voluntaryEpf", amount: 99_999_999, name: "" },
+	{
+		id: 4,
+		relief: "lifeInsurance",
+		amount: 250_000,
+		name: "Pelan perlindungan keluarga utama",
+	},
+	{ id: 5, relief: "prsDeferredAnnuity", amount: 99_999_999, name: "" },
+];
+
+for (const path of PATHS)
+	test(`${path}: no axe violations in light and dark with entries, Limits used, the tiles and a form open (#327)`, async ({
+		browser,
+	}) => {
+		const P = PAID[path];
+		for (const theme of ["light", "dark"] as const) {
+			const context = await browser.newContext({ bypassCSP: true });
+			const page = await context.newPage();
+			await page.setViewportSize({ width: 375, height: 740 });
+			await fixClock(page);
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await seedSalary(page);
+			await seedPaid(page, LONG);
+			await page.goto(path);
+			await page.getByRole("region", { name: P.limits }).waitFor();
+			await page.addScriptTag({ content: AXE });
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} page`).toEqual([]);
+			await page.getByRole("button", { name: P.add }).click();
+			await page.getByRole("dialog").waitFor();
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} tiles`).toEqual([]);
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await page
+				.getByRole("button", {
+					name: P.edit("Pelan perlindungan keluarga utama"),
+				})
+				.click();
+			await page
+				.getByRole("dialog")
+				.getByRole("button", { name: P.remove })
+				.click();
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} form`).toEqual([]);
+			await context.close();
+		}
+	});
+
+for (const width of [320, 375] as const)
+	test(`at ${width}px with 200% text: entries, Limits used, the tiles and a form stay in view, in both languages (#327)`, async ({
+		page,
+	}) => {
+		await fixClock(page);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedSalary(page, 10_000_000);
+		await seedPaid(page, LONG);
+		const wide: string[] = [];
+		for (const path of PATHS) {
+			const P = PAID[path];
+			await page.goto(path);
+			await page.getByRole("region", { name: P.limits }).waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const check = async (at: string) => {
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${path} ${at}: sideways by ${by}px`);
+				for (const el of await runsPast(page, "main *", "main"))
+					wide.push(`${path} ${at}: ${el}`);
+				for (const el of await runsPast(page))
+					wide.push(`${path} ${at}: ${el}`);
+				for (const el of await clippedIn(page))
+					wide.push(`${path} ${at}: clipped ${el}`);
+			};
+			await check("list");
+			await page.getByRole("button", { name: P.add }).click();
+			await page.getByRole("dialog").waitFor();
+			await atRest(page);
+			await check("tiles");
+			await page
+				.getByRole("dialog")
+				.getByRole("button", { name: P.voluntaryEpf })
+				.click();
+			await atRest(page);
+			await page.keyboard.type("999999.99");
+			await check("form");
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await page
+				.getByRole("button", {
+					name: P.edit("Rawatan pergigian keluarga di klinik"),
+				})
+				.click();
+			await page
+				.getByRole("dialog")
+				.getByRole("button", { name: P.remove })
+				.click();
+			await atRest(page);
+			await check("remove");
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+		}
+		expect(wide).toEqual([]);
 	});

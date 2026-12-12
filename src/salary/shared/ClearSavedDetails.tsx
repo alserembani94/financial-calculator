@@ -5,8 +5,8 @@ import { SHARED_SALARY_WORDS } from "./words";
 
 /**
  * "Clear saved details" on Salary and Your map, with its inline question (spec #205, story 51;
- * commitments copy §11): it names what goes, the salary, savings and commitments, and what stays,
- * the language and display settings. "Clear saved details" again clears; Keep leaves everything as
+ * tax relief copy §13): it names what goes, the salary, savings, commitments and tax reliefs
+ * (#327), and what stays, the language and display settings. "Clear saved details" again clears; Keep leaves everything as
  * it was. Inline, as Commitments' Remove asks, not a pop-up (spec #205, story 45). Focus goes to Keep
  * as it asks, and back to Clear saved details after Keep; after clearing, the page moves it to
  * "Cleared from this device".

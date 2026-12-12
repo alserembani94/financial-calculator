@@ -75,6 +75,8 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"the person's own name for the line, as they typed it",
 	"commitments.LISTS.edit(named)":
 		"\"Edit\" is the site's Malay verb (Kamus Dewan), with the person's own name for the line",
+	"tax.ENTRIES.edit(named)":
+		"\"Edit\" is the site's Malay verb (Kamus Dewan), with the person's own name for the entry",
 	"articles.ARTICLE.ai(claude)": 'a name, and "AI" is the Malay acronym too',
 	"articles.ARTICLE.source(mof)[0]":
 		"the publisher's name as the article's shared part gives it in each language",

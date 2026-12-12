@@ -1,16 +1,9 @@
 import { ArrowLeft } from "lucide-react";
-import {
-	type FormEvent,
-	type ReactNode,
-	useEffect,
-	useId,
-	useState,
-} from "react";
+import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { Button as RACButton } from "react-aria-components";
 import {
 	Button,
 	Card,
-	Dialog,
 	Disclosure,
 	formatRinggit,
 	Link,
@@ -23,10 +16,8 @@ import {
 	SelectItem,
 	type Sen,
 	TextField,
-	tv,
 	Wordmark,
 } from "#/design-system";
-import { focusRing } from "#/design-system/lib/styles";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { UnsavedBand } from "#/prefill/UnsavedBand";
 import {
@@ -41,6 +32,13 @@ import { NoSalaryCard } from "#/site/NoSalaryCard";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
+import { InlineConfirm } from "#/site/sheet/InlineConfirm";
+import {
+	AddSheet,
+	pickTile,
+	useFocusAfterClose,
+	useFocusOnOpen,
+} from "#/site/sheet/sheet";
 import { sitePath } from "#/site/site-pages";
 import { SITE_WORDS } from "#/site/words";
 import {
@@ -151,6 +149,8 @@ const STATEMENT_MONTHS = 12;
  */
 const ADD_ID = "commitment-add";
 const FULL_ID = "commitment-full";
+/** Where focus goes after the sheet when its element is gone: Add, or the message in its place. */
+const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
 /** Remove all commitments: it takes focus again after Keep. */
 const REMOVE_ALL_ID = "commitment-remove-all";
 /** Salary's zakat's row: there's one at most. */
@@ -225,20 +225,7 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	// Where focus goes once the sheet has closed, when what opened it is gone or has moved: a removed
 	// line's row, or Add once the 20th line fills the list (Add, or the message in its place); an
 	// ended line's "Still paying" once it counts again (its edit button); "Remove all" (Add).
-	const [focusTo, setFocusTo] = useState<string | null>(null);
-	useEffect(() => {
-		if (focusTo === null || sheet.at !== "closed") return;
-		// After the sheet has given focus back, which it does as it closes.
-		const frame = requestAnimationFrame(() => {
-			(
-				document.getElementById(focusTo) ??
-				document.getElementById(ADD_ID) ??
-				document.getElementById(FULL_ID)
-			)?.focus();
-			setFocusTo(null);
-		});
-		return () => cancelAnimationFrame(frame);
-	}, [focusTo, sheet]);
+	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
 
 	/** A change to the list: kept with the link's while they show, else saved (#229). */
 	const keep = (next: Line[]) => {
@@ -476,39 +463,23 @@ function RemoveAll({
 	onRemoveAll: () => void;
 }) {
 	const { PAGE, FORM } = useWords(COMMITMENTS_WORDS);
-	const [asking, setAsking] = useState(false);
-	const [kept, setKept] = useState(false);
-	return asking ? (
-		<fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-			<legend className="mb-2 p-0 text-body font-semibold">
-				{PAGE.removeAllConfirm(count)}
-			</legend>
-			<div className="flex flex-wrap gap-2">
-				<Button variant="secondary" onPress={onRemoveAll}>
-					{FORM.removeYes}
-				</Button>
+	return (
+		<InlineConfirm
+			question={PAGE.removeAllConfirm(count)}
+			yes={FORM.removeYes}
+			keep={FORM.removeKeep}
+			onYes={onRemoveAll}
+			trigger={(ask) => (
 				<Button
-					autoFocus
-					variant="secondary"
-					onPress={() => {
-						setAsking(false);
-						setKept(true);
-					}}
+					id={REMOVE_ALL_ID}
+					variant="tertiary"
+					className="self-start px-0"
+					{...ask}
 				>
-					{FORM.removeKeep}
+					{PAGE.removeAll}
 				</Button>
-			</div>
-		</fieldset>
-	) : (
-		<Button
-			id={REMOVE_ALL_ID}
-			autoFocus={kept}
-			variant="tertiary"
-			className="self-start px-0"
-			onPress={() => setAsking(true)}
-		>
-			{PAGE.removeAll}
-		</Button>
+			)}
+		/>
 	);
 }
 
@@ -829,9 +800,6 @@ function Ended({
 	onRemove: (line: Line) => void;
 }) {
 	const { LISTS, FORM } = useWords(COMMITMENTS_WORDS);
-	const [asking, setAsking] = useState(false);
-	// Focus goes to Keep as the question opens, and back to Remove after Keep.
-	const [kept, setKept] = useState(false);
 	return (
 		<div className="flex flex-col items-start gap-1 pt-1">
 			<span className="text-small text-content-primary" data-note="ended">
@@ -840,60 +808,36 @@ function Ended({
 			<span className="text-small text-content-secondary">
 				{LISTS.ended.note}
 			</span>
-			{asking ? (
-				<fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0 pt-1">
-					<legend className="mb-2 p-0 text-body font-semibold">
-						{FORM.removeConfirm(line.kind, line.name)}
-					</legend>
-					<div className="flex flex-wrap gap-2">
-						<Button variant="secondary" onPress={() => onRemove(line)}>
-							{FORM.removeYes}
+			<InlineConfirm
+				question={FORM.removeConfirm(line.kind, line.name)}
+				yes={FORM.removeYes}
+				keep={FORM.removeKeep}
+				onYes={() => onRemove(line)}
+				className="pt-1"
+				trigger={(ask) => (
+					<div className="flex flex-wrap gap-x-4">
+						<Button
+							variant="tertiary"
+							className="px-0"
+							aria-describedby={nameId(line)}
+							{...ask}
+						>
+							{LISTS.ended.remove}
 						</Button>
 						<Button
-							autoFocus
-							variant="secondary"
-							onPress={() => {
-								setAsking(false);
-								setKept(true);
-							}}
+							variant="tertiary"
+							className="px-0"
+							aria-describedby={nameId(line)}
+							onPress={() => onStillPaying(line)}
 						>
-							{FORM.removeKeep}
+							{LISTS.ended.stillPaying}
 						</Button>
 					</div>
-				</fieldset>
-			) : (
-				<div className="flex flex-wrap gap-x-4">
-					<Button
-						autoFocus={kept}
-						variant="tertiary"
-						className="px-0"
-						aria-describedby={nameId(line)}
-						onPress={() => setAsking(true)}
-					>
-						{LISTS.ended.remove}
-					</Button>
-					<Button
-						variant="tertiary"
-						className="px-0"
-						aria-describedby={nameId(line)}
-						onPress={() => onStillPaying(line)}
-					>
-						{LISTS.ended.stillPaying}
-					</Button>
-				</div>
-			)}
+				)}
+			/>
 		</div>
 	);
 }
-
-const tile = /* @__PURE__ */ tv({
-	extend: focusRing,
-	base: [
-		"flex w-full cursor-pointer flex-col items-start rounded-card border border-line-neutral p-3 text-start",
-		"transition-colors duration-(--motion-hover) ease-standard",
-		"data-hovered:bg-surface-neutral data-pressed:bg-surface-neutral",
-	],
-});
 
 /** The sheet: the picker, then the kind's form; or, from a line, its form to edit. */
 function CommitmentSheet({
@@ -911,19 +855,15 @@ function CommitmentSheet({
 	onRemove: (line: Line) => void;
 }) {
 	const { PICKER, FORM } = useWords(COMMITMENTS_WORDS);
-	const { CONTROLS } = useWords(SITE_WORDS);
 	const title =
 		sheet.at === "form"
 			? FORM.title[sheet.line ? "edit" : "add"](sheet.kind)
 			: PICKER.title;
 	return (
-		<Dialog
+		<AddSheet
 			isOpen={sheet.at !== "closed"}
-			onOpenChange={(open) => {
-				if (!open) onSheet({ at: "closed" });
-			}}
 			title={title}
-			closeLabel={CONTROLS.close}
+			onClose={() => onSheet({ at: "closed" })}
 		>
 			{sheet.at === "pick" ? (
 				<Picker
@@ -945,7 +885,7 @@ function CommitmentSheet({
 					onRemove={onRemove}
 				/>
 			) : null}
-		</Dialog>
+		</AddSheet>
 	);
 }
 
@@ -1016,7 +956,7 @@ function KindTile({
 	const exampleId = useId();
 	return (
 		<RACButton
-			className={tile()}
+			className={pickTile()}
 			autoFocus={autoFocus}
 			aria-labelledby={nameId}
 			aria-describedby={exampleId}
@@ -1156,12 +1096,7 @@ function CommitmentForm({
 		: kind === "bnpl"
 			? PAYMENTS_LEFT_ID
 			: MONTHS_LEFT_ID;
-	useEffect(() => {
-		const frame = requestAnimationFrame(() =>
-			document.getElementById(firstId)?.focus(),
-		);
-		return () => cancelAnimationFrame(frame);
-	}, [firstId]);
+	useFocusOnOpen(firstId);
 
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
@@ -1609,42 +1544,19 @@ function RemoveLine({
 	onRemove: (line: Line) => void;
 }) {
 	const { FORM } = useWords(COMMITMENTS_WORDS);
-	const [asking, setAsking] = useState(false);
-	// Focus goes to Keep as the question opens, and back to Remove this commitment after Keep.
-	const [kept, setKept] = useState(false);
 	return (
 		<div className="border-t border-line-neutral pt-4">
-			{asking ? (
-				<fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-					<legend className="mb-2 p-0 text-body font-semibold">
-						{FORM.removeConfirm(line.kind, line.name)}
-					</legend>
-					<div className="flex flex-wrap gap-2">
-						<Button variant="secondary" onPress={() => onRemove(line)}>
-							{FORM.removeYes}
-						</Button>
-						<Button
-							autoFocus
-							variant="secondary"
-							onPress={() => {
-								setAsking(false);
-								setKept(true);
-							}}
-						>
-							{FORM.removeKeep}
-						</Button>
-					</div>
-				</fieldset>
-			) : (
-				<Button
-					autoFocus={kept}
-					variant="tertiary"
-					className="px-0"
-					onPress={() => setAsking(true)}
-				>
-					{FORM.remove}
-				</Button>
-			)}
+			<InlineConfirm
+				question={FORM.removeConfirm(line.kind, line.name)}
+				yes={FORM.removeYes}
+				keep={FORM.removeKeep}
+				onYes={() => onRemove(line)}
+				trigger={(ask) => (
+					<Button variant="tertiary" className="px-0" {...ask}>
+						{FORM.remove}
+					</Button>
+				)}
+			/>
 		</div>
 	);
 }

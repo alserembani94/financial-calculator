@@ -1,6 +1,7 @@
 // Halaman Pelepasan cukai dalam bahasa Melayu (#326): setiap rentetan daripada
 // docs/research/tax-relief-copy.md, ditulis daripada maksudnya (brand.md, suara Melayu).
 
+import { AMOUNT_MAX } from "#/commitments";
 import { formatRinggit, type Sen } from "#/design-system";
 import { formatDate, type Words } from "#/site/language";
 import type * as en from "./wording";
@@ -41,7 +42,7 @@ export const RESULT: Words<typeof en.RESULT> = {
 		`Menggunakan peraturan tahun ${year}, daripada gaji yang anda simpan.`,
 	noSalary: {
 		title: "Masukkan gaji untuk melihat cukainya",
-		line: "Cukai dan anggaran bayaran balik memerlukan gaji anda.",
+		line: "Pelepasan anda dan hadnya disenaraikan di bawah. Cukai dan anggaran bayaran balik memerlukan gaji anda.",
 		button: "Masukkan gaji",
 	},
 };
@@ -64,6 +65,64 @@ export const COUNTED: Words<typeof en.COUNTED> = {
 	inPcb:
 		"Diri sendiri, pasangan, anak dan KWSP sudah diambil kira dalam PCB di halaman Gaji.",
 	edit: "Ubah di halaman Gaji",
+};
+
+export const ENTRIES: Words<typeof en.ENTRIES> = {
+	heading: (year) => `Dibayar pada tahun ${year}`,
+	empty: (year) =>
+		`Belum ada apa-⁠apa. Tambah bayaran pada tahun ${year} untuk rawatan perubatan, kursus, buku dan gajet, derma dan lain-⁠lain.`,
+	add: "Tambah pelepasan",
+	edit: (name) => `Edit ${name}`,
+	full: (max) =>
+		`Anda sudah menambah ${max} catatan, had maksimum senarai ini. Buang satu untuk menambah yang lain.`,
+	saved: "Disimpan pada peranti ini.",
+	blocked:
+		"Pelayar ini tidak menyimpan butiran, jadi apa yang anda tambah di sini kekal selagi tab ini dibuka sahaja.",
+};
+
+export const SHEET: Words<typeof en.SHEET> = {
+	title: "Tambah pelepasan",
+	question: "Apa yang anda bayar?",
+	back: "Kembali ke senarai pelepasan",
+	amount: (year) => `Dibayar pada tahun ${year}`,
+	name: "Nama (pilihan)",
+	nameHint: 'Untuk rujukan anda sahaja, contohnya "Klinik gigi".',
+	limit: (cap) => `Had ${ringgit(cap)} setahun`,
+	epfLimit: (cap, overflowCap) =>
+		`Berkongsi ${ringgit(cap)} dengan KWSP anda, kemudian ${ringgit(overflowCap)} dengan insurans hayat`,
+	epfNoSalary:
+		"Dikira seolah-⁠olah tiada KWSP daripada gaji. Simpan gaji anda untuk melihat pembahagian penuh.",
+	epfFromSalary: (used, cap) =>
+		`Caruman KWSP anda daripada Gaji sudah menggunakan ${formatRinggit(used)} daripada ${ringgit(cap)}.`,
+	save: "Simpan",
+	saveChanges: "Simpan perubahan",
+	cancel: "Batal",
+	remove: "Buang catatan ini",
+	removeConfirm: (name) => `Buang ${name}?`,
+	removeYes: "Buang",
+	removeKeep: "Simpan",
+	errors: {
+		empty: "Sila masukkan jumlahnya",
+		zero: `Sila masukkan jumlah melebihi ${formatRinggit(0)}`,
+		"too-large": `Sila masukkan jumlah sehingga ${formatRinggit(AMOUNT_MAX)}`,
+	},
+};
+
+export const LIMITS: Words<typeof en.LIMITS> = {
+	title: "Had yang digunakan",
+	epfRow: "KWSP (gaji dan sukarela)",
+	row: (used, cap) => `${formatRinggit(used)} daripada ${formatRinggit(cap)}`,
+	reached: "Had dicapai",
+	over: (over) => `${formatRinggit(over)} yang melebihi had tidak dikira`,
+	shared: (cap) =>
+		`KWSP dan insurans hayat berkongsi ${formatRinggit(cap)} kesemuanya`,
+	fromSalary: (used, cap) =>
+		`Caruman KWSP anda daripada Gaji sudah menggunakan ${formatRinggit(used)} daripada ${formatRinggit(cap)}.`,
+	here: (name, amount) => `Ditambah di sini: ${name}, ${formatRinggit(amount)}`,
+	spilled: (amount) =>
+		`Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: ${formatRinggit(amount)}`,
+	empty:
+		"Belum ada apa-⁠apa. Setiap pelepasan dipaparkan di sini bersama hadnya setelah anda menambahnya.",
 };
 
 export const KNOW: Words<typeof en.KNOW> = {

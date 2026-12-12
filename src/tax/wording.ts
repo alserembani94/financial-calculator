@@ -1,9 +1,10 @@
 // The Tax relief page's English text (#326): every string from docs/research/tax-relief-copy.md
-// (§2 the top, §3 the result card, §5 Already counted, §8 each relief (#325), §11 Good to know,
-// §12 sources). The figures come from the working-out (./calculate.ts) and the year files; these
+// (§2 the top, §3 the result card, §5 Already counted, §7 the list and the add sheet and §9 Limits
+// used (#327), §8 each relief (#325), §11 Good to know, §12 sources, §13 saving). The figures come from the working-out (./calculate.ts) and the year files; these
 // only turn them into the lines people read. Every string is whole, for translation, with its
 // Malay twin in ./wording.ms.ts.
 
+import { AMOUNT_MAX } from "#/commitments";
 import { formatRinggit, type Sen } from "#/design-system";
 import { formatDate } from "#/site/language";
 import type { TaxSourceId } from "./sources";
@@ -51,8 +52,7 @@ export const RESULT = {
 	rules: (year: number) => `Uses ${year} rules, from your saved salary.`,
 	noSalary: {
 		title: "Add your salary to see the tax",
-		// Copy §3's line first says the reliefs are listed below; it comes back with them (#327).
-		line: "The tax and a possible refund need your salary.",
+		line: "Your reliefs and their limits are listed below. The tax and a possible refund need your salary.",
 		button: "Add your salary",
 	},
 } as const;
@@ -78,6 +78,82 @@ export const COUNTED = {
 	inPcb:
 		"Yourself, your spouse, your children and EPF are already in Salary's PCB.",
 	edit: "Change these on Salary",
+} as const;
+
+/** "Paid in {year}": what the person paid in the year, as a plain list (copy §7, §13). */
+export const ENTRIES = {
+	heading: (year: number) => `Paid in ${year}`,
+	empty: (year: number) =>
+		`Nothing added yet. Add what you paid in ${year} for medical bills, courses, books and gadgets, donations and more.`,
+	add: "Add a relief",
+	/** An entry's button, for screen readers: its name as the list shows it. */
+	edit: (name: string) => `Edit ${name}`,
+	// Draft in the copy, with the list's limit, which the build sets (./storage.ts).
+	full: (max: number) =>
+		`You've added ${max} entries, the most this list holds. Remove one to add another.`,
+	saved: "Saved on this device.",
+	blocked:
+		"This browser isn't saving details, so what you add here lasts only while this tab is open.",
+} as const;
+
+/** The add sheet: the tiles, then the relief's form (copy §7, §8). */
+export const SHEET = {
+	title: "Add a relief",
+	question: "What did you pay for?",
+	/** The form's back arrow, for screen readers. */
+	back: "Back to the reliefs",
+	amount: (year: number) => `Paid in ${year}`,
+	name: "Name (optional)",
+	nameHint: 'Only for you, such as "Klinik gigi".',
+	limit: (cap: Sen) => `Limit ${ringgit(cap)} a year`,
+	/** Voluntary EPF's limit line, in place of `limit` (copy §8). */
+	epfLimit: (cap: Sen, overflowCap: Sen) =>
+		`Shares ${ringgit(cap)} with your EPF, then ${ringgit(overflowCap)} with life insurance`,
+	/** Under voluntary EPF's limit, without a saved salary: what the split assumes (draft, copy §9). */
+	epfNoSalary:
+		"Worked out as if no EPF comes from a salary. Save your salary to see the full split.",
+	/** Under voluntary EPF's limit, with a saved salary: what the salary's EPF uses of it. */
+	epfFromSalary: (used: Sen, cap: Sen) =>
+		`Your EPF from Salary already uses ${formatRinggit(used)} of the ${ringgit(cap)}.`,
+	save: "Save",
+	saveChanges: "Save changes",
+	cancel: "Cancel",
+	remove: "Remove this entry",
+	removeConfirm: (name: string) => `Remove ${name}?`,
+	removeYes: "Remove",
+	removeKeep: "Keep",
+	errors: {
+		empty: "Please enter the amount",
+		zero: `Please enter an amount above ${formatRinggit(0)}`,
+		"too-large": `Please enter an amount up to ${formatRinggit(AMOUNT_MAX)}`,
+	},
+} as const;
+
+/** "Limits used" (copy §9): what's used against each limit, as facts, never what's left to spend. */
+export const LIMITS = {
+	title: "Limits used",
+	/**
+	 * The EPF relief's row, which voluntary EPF shares with the salary's EPF (s.49): named for both,
+	 * so its figure doesn't read as voluntary EPF counted (draft, copy §9).
+	 */
+	epfRow: "EPF (salary and voluntary)",
+	row: (used: Sen, cap: Sen) =>
+		`${formatRinggit(used)} of ${formatRinggit(cap)}`,
+	reached: "Limit reached",
+	over: (over: Sen) => `${formatRinggit(over)} above the limit isn't counted`,
+	/** s.49: where voluntary EPF reaches into life insurance's limit. */
+	shared: (cap: Sen) =>
+		`EPF and life insurance share ${formatRinggit(cap)} in all`,
+	/** The salary's EPF in the EPF relief's row, in the card's one format for amounts. */
+	fromSalary: (used: Sen, cap: Sen) =>
+		`Your EPF from Salary already uses ${formatRinggit(used)} of the ${formatRinggit(cap)}.`,
+	here: (name: string, amount: Sen) =>
+		`Added here: ${name}, ${formatRinggit(amount)}`,
+	// Draft in the copy (#327): voluntary EPF counted under life insurance's limit.
+	spilled: (amount: Sen) =>
+		`From voluntary EPF, above the EPF relief's limit: ${formatRinggit(amount)}`,
+	empty:
+		"Nothing added yet. Each relief shows here with its limit once you add it.",
 } as const;
 
 /** "Good to know" (copy §11). */

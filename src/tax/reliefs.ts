@@ -21,6 +21,7 @@ import {
 import { rm, type Sen } from "../breakdown/money";
 import { YEARS, type Year } from "../breakdown/years";
 import type { Lang } from "../site/language";
+import type { ReliefId } from "./ids";
 import type {
 	DonationChoiceId,
 	HintFacts,
@@ -36,29 +37,7 @@ export type Tier = "main" | "other";
 /** How a relief is entered: an amount, a yes or no (a fixed relief), or a donation's choice. */
 export type Input = "amount" | "yesNo" | "donation";
 
-/** The reliefs the page lists, in any year. */
-export const RELIEF_IDS = [
-	"medical",
-	"parentsMedical",
-	"educationSelf",
-	"lifestyle",
-	"sports",
-	"childcare",
-	"lifeInsurance",
-	"educationMedicalInsurance",
-	"sspn",
-	"prsDeferredAnnuity",
-	"voluntaryEpf",
-	"donations",
-	"disabledSelf",
-	"disabledSpouse",
-	"supportingEquipment",
-	"breastfeeding",
-	"evChargingCompost",
-	"tourismAdmission",
-	"alimony",
-] as const;
-export type ReliefId = (typeof RELIEF_IDS)[number];
+export { RELIEF_IDS, type ReliefId } from "./ids";
 
 /** A string in each page language. */
 export type Text = { readonly [L in Lang]: string };

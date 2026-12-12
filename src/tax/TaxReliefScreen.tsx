@@ -16,27 +16,53 @@ import {
 	ResultFigure,
 	Wordmark,
 } from "#/design-system";
+import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { type Shown, shownDetails } from "#/salary/shown";
 import { SALARY_WORDS } from "#/salary/words";
 import { NoSalaryCard } from "#/site/NoSalaryCard";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
+import { useFocusAfterClose } from "#/site/sheet/sheet";
 import { SITE_WORDS } from "#/site/words";
 import {
 	type AlreadyCounted,
 	fromSalary,
+	limitsUsed,
 	type SalaryOptions,
 	type TaxYear,
 	workOut,
 } from "./calculate";
+import type { ReliefId } from "./ids";
+import { LimitsUsed } from "./LimitsUsed";
+import {
+	ADD_ID,
+	editId,
+	FULL_ID,
+	PaidInYear,
+	ReliefSheet,
+	type Sheet,
+	type Typed,
+} from "./PaidInYear";
 import {
 	TAX_SOURCE_IDS,
 	TAX_SOURCE_LINKS,
 	TAX_SOURCES_CHECKED,
 } from "./sources";
+import {
+	ENTRIES_MAX,
+	entriesIn,
+	loadTax,
+	nextEntryId,
+	type PaidEntry,
+	saveTax,
+	withEntries,
+} from "./storage";
 import { TAX_WORDS } from "./words";
 import { openingYear } from "./year";
+
+/** Where focus goes after the sheet when its element is gone: Add, or the message in its place. */
+const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
 
 /** The saved salary the page reads: whole Details with the options its figures depend on. */
 interface SalaryShown {
@@ -59,15 +85,18 @@ function salaryFrom({ saved }: Shown): SalaryShown | null {
 }
 
 /**
- * Tax relief (spec #305, #326): the possible refund when the person files, from their saved salary
- * for the financial year chosen. This first part counts what Salary already knows (yourself, your
- * spouse, your children, EPF, and SOCSO and EIS); the reliefs the person adds, and zakat (#329),
- * come later. Salary's figures never change.
+ * Tax relief (spec #305, #326, #327): the possible refund when the person files, from their saved
+ * salary for the financial year chosen. It counts what Salary already knows (yourself, your
+ * spouse, your children, EPF, and SOCSO and EIS) and what the person paid in the year, added from
+ * the sheet's tiles and kept per year in the page's own record (`petawang-tax`), each relief up to
+ * its limit. Zakat and donations come with #329. Salary's figures never change.
  *
  * Commitments' frame (#288): on phones one column in the page's order, the top, the result, then
- * the year, Already counted, Good to know and the sources; from `lg`, those on the left and the
- * result on the right, beside them. Without a saved salary, the result card asks for it, and no row
- * from Salary shows (#295).
+ * the year, Already counted, Paid in the year, Limits used, Good to know and the sources; from
+ * `lg`, those on the left and the result on the right, with Limits used under it, as Commitments
+ * puts its cards under the hero (one or the other is in the page, never both). Without a saved
+ * salary, the result card asks for it, no row from Salary shows (#295), and the entries and Limits
+ * used still work.
  */
 export function TaxReliefScreen() {
 	const { PAGE } = useWords(TAX_WORDS);
@@ -77,9 +106,52 @@ export function TaxReliefScreen() {
 	const [today] = useState(() => new Date());
 	const [opening] = useState(() => openingYear(today));
 	const [year, setYear] = useState<Year>(opening.year);
-	const figures = salary
-		? workOut(fromSalary(salary.details, salary.options, year))
-		: null;
+	// The page's own record: each year's entries, kept apart (#327).
+	const [loaded] = useState(loadTax);
+	const [record, setRecord] = useState(loaded.record);
+	const [blocked, setBlocked] = useState(loaded.blocked);
+	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
+	// Limits used: under the result from `lg`, after the list on phones.
+	const wide = useMediaQuery(LG_QUERY);
+	// Where focus goes once the sheet has closed, when what opened it is gone or has moved: a
+	// removed entry's row (Add), an edited entry's button, or the message once the list is full.
+	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
+
+	const entries = entriesIn(record, year);
+	const from = salary ? fromSalary(salary.details, salary.options, year) : null;
+	const figures = from ? workOut(from, entries) : null;
+	// Without a salary, the limits still show, with no EPF from a salary in the EPF relief.
+	const limits = figures ? figures.limits : limitsUsed(year, entries, 0);
+
+	/** A change to the year's entries, saved with the other years as they were. */
+	const keep = (next: PaidEntry[]) => {
+		const changed = withEntries(record, year, next);
+		setRecord(changed);
+		setBlocked(!saveTax(changed));
+	};
+	const onSave = (
+		relief: ReliefId,
+		entry: PaidEntry | undefined,
+		typed: Typed,
+	) => {
+		const next = entry
+			? entries.map((each) =>
+					each.id === entry.id ? { ...each, ...typed } : each,
+				)
+			: [...entries, { id: nextEntryId(entries), relief, ...typed }];
+		keep(next);
+		setSheet({ at: "closed" });
+		if (entry) setFocusTo(editId(entry));
+		else if (next.length >= ENTRIES_MAX) setFocusTo(FULL_ID);
+	};
+	const onRemove = (entry: PaidEntry) => {
+		keep(entries.filter(({ id }) => id !== entry.id));
+		setSheet({ at: "closed" });
+		setFocusTo(ADD_ID);
+	};
+	const limitsCard = (
+		<LimitsUsed year={year} limits={limits} hasSalary={salary !== null} />
+	);
 	return (
 		<div className="flex min-h-full flex-col">
 			<SiteHeader
@@ -88,7 +160,8 @@ export function TaxReliefScreen() {
 			/>
 			{/* From `lg`, the top and the result share the first rows and the left column runs under
 			    the top, as on Commitments, so the left column stays right under the top however tall
-			    the result card. */}
+			    the result card; Limits used starts right under the result, and the left column's row
+			    grows, not the top's. */}
 			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:grid lg:max-w-6xl lg:grid-cols-5 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8">
 				<div className="flex flex-col gap-2 lg:col-span-3 lg:row-start-1">
 					<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
@@ -109,11 +182,34 @@ export function TaxReliefScreen() {
 						calendarYear={today.getFullYear()}
 					/>
 					{figures ? <Counted counted={figures.counted} /> : null}
+					<PaidInYear
+						year={year}
+						entries={entries}
+						blocked={blocked}
+						onAdd={() => setSheet({ at: "pick" })}
+						onEdit={(entry) =>
+							setSheet({ at: "form", relief: entry.relief, entry })
+						}
+					/>
+					{wide ? null : limitsCard}
 					<GoodToKnow />
 					<Sources />
 				</div>
+				{wide ? (
+					<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-start-3">
+						{limitsCard}
+					</div>
+				) : null}
 			</main>
 			<SiteFooter />
+			<ReliefSheet
+				sheet={sheet}
+				year={year}
+				epfFromSalary={figures ? figures.counted.epf.used : null}
+				onSheet={setSheet}
+				onSave={onSave}
+				onRemove={onRemove}
+			/>
 		</div>
 	);
 }
