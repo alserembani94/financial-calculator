@@ -15,6 +15,12 @@ export const WARNINGS: Words<typeof en.WARNINGS> = {
 		`Gaji ini di bawah gaji minimum kebangsaan bagi kerja sepenuh masa, iaitu ${formatRinggit(minimumWage, { whole: true })} sebulan (Perintah Gaji Minimum 2024).${epfOn === null ? "" : ` KWSP tetap dikira atas ${formatRinggit(epfOn, { whole: true })}.`} Petawang tidak meliputi gaji kerja separuh masa, jadi angka ini mungkin berbeza daripada slip gaji anda.`,
 	takeHomeBelowZero:
 		"Jumlah potongan melebihi gaji, jadi gaji bersih di bawah sifar.",
-	noPageLink: (from) =>
-		`Halaman Gaji Petawang menerima gaji mulai ${formatRinggit(from, { whole: true })}, jadi tiada pautan ke pecahan ini.`,
+	noPageLink: {
+		from: (from) =>
+			`Halaman Gaji Petawang menerima gaji mulai ${formatRinggit(from, { whole: true })}, jadi tiada pautan ke pecahan ini.`,
+		upTo: (upTo) =>
+			`Halaman Gaji Petawang menerima gaji sehingga ${formatRinggit(upTo, { whole: true })}, jadi tiada pautan ke pecahan ini.`,
+	},
+	spouseIgnored:
+		"Sama ada pasangan bekerja hanya diambil kira bagi orang yang berkahwin, jadi butiran itu tidak digunakan.",
 };
