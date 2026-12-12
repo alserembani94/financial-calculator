@@ -138,7 +138,8 @@ describe("Commitments: the page", () => {
 			"Not sure what you owe? Your CCRIS report from Bank Negara Malaysia lists the loans banks have on record. It's free on eCCRIS.",
 		])
 			expect(screen.getByText(line)).toBeInTheDocument();
-		// Between Salary and Your map in the header, marked as this page.
+		// Under Tools, between Salary and Your map in the header (#324): Tools is marked, as this page
+		// is one of its tools.
 		const nav = within(screen.getByRole("banner")).getByRole("navigation", {
 			name: "Pages",
 		});
@@ -148,13 +149,11 @@ describe("Commitments: the page", () => {
 				.map((a) => [a.textContent, a.getAttribute("href")]),
 		).toEqual([
 			["Salary", "/salary"],
-			["Commitments", "/commitments"],
 			["Your map", "/map"],
 		]);
-		expect(within(nav).getByRole("link", { current: "page" })).toHaveAttribute(
-			"href",
-			"/commitments",
-		);
+		const tools = within(nav).getByRole("button", { name: "Tools" });
+		expect(tools).toHaveAttribute("data-current", "true");
+		expect(tools).toHaveAccessibleDescription("This page is in this list");
 		// No lists and no saved note before anything is added.
 		expect(screen.queryByRole("region", { name: LOANS })).toBeNull();
 		expect(screen.queryByText("Saved on this device.")).toBeNull();

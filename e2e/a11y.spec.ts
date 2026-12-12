@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
+import { TOOL_PAGES } from "../src/site/site-pages";
 import { expect, test } from "./fixtures";
 import { blockStorage, type MapCase, savedRecord, seed } from "./map";
 import {
@@ -446,11 +447,11 @@ test.describe("Change display in the header (#22)", () => {
 		}) => {
 			await open(page, { width, height, details: savedRecord() });
 			const button = page.getByRole("button", { name: "Change display" });
-			// The header's only buttons: the navigation's More (#121, #166, #217), then this, its icon
-			// only (#217), named for screen readers, in a 44px square target.
+			// The header's only buttons: the navigation's Tools (#324) and More (#121, #166, #217), then
+			// this, its icon only (#217), named for screen readers, in a 44px square target.
 			await expect(
 				page.locator("header").getByRole("button").filter({ visible: true }),
-			).toHaveText(["More", ""]);
+			).toHaveText(["Tools", "More", ""]);
 			const target = (await button.boundingBox()) ?? { width: 0, height: 0 };
 			expect(target.width).toBeGreaterThanOrEqual(44);
 			expect(target.height).toBeGreaterThanOrEqual(44);
@@ -1166,4 +1167,62 @@ test("the take-home is read once, and its figure data is there for scripts (#233
 	const tree = await figure.ariaSnapshot();
 	expect(tree.match(/6,582\.87/g)).toHaveLength(1);
 	expect(tree).not.toMatch(/R M|6 ,/);
+});
+
+// The header's Tools (#324): its panel of cards open, in English and Malay, light and dark, at
+// 1160px and at 2320px with 200% text (where the laptop header starts then): axe finds nothing,
+// each card is a 44px target, and the current card's mark isn't colour alone (its tick).
+test.describe("the header's Tools panel (#324)", () => {
+	for (const path of ["/commitments", "/ms/commitments", "/salary", "/ms/map"])
+		test(`${path}: axe finds nothing with Tools open, light and dark, 1160px and 2320px at 200%`, async ({
+			browser,
+		}) => {
+			const ms = path.startsWith("/ms");
+			for (const theme of ["light", "dark"] as const) {
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					[THEME_KEY, theme],
+				);
+				for (const [width, textSize] of [
+					[1160, 100],
+					[2320, 200],
+				] as const) {
+					await page.setViewportSize({ width, height: 900 });
+					await setTextSize(page, textSize);
+					await page.goto(path);
+					await page.getByRole("contentinfo").waitFor();
+					await page.addScriptTag({ content: AXE });
+					const at = `${theme} ${width}px ${textSize}%`;
+					await page
+						.locator("header nav")
+						.getByRole("button", { name: ms ? "Alatan" : "Tools" })
+						.click();
+					const menu = page.getByRole("menu", {
+						name: ms ? "Alatan" : "Tools",
+					});
+					await menu.waitFor();
+					await atRest(page);
+					expect(await axeViolations(page), at).toEqual([]);
+					// Every tool's card, however many there are (CR324-2), is a 44px target.
+					const cards = menu.getByRole("menuitem");
+					await expect(cards).toHaveCount(TOOL_PAGES.length);
+					for (const card of await cards.all()) {
+						const box = await card.boundingBox();
+						expect(box && box.width >= 44 && box.height >= 44, at).toBe(true);
+					}
+					// Ticked only on its own page.
+					const card = menu.getByRole("menuitem", {
+						name: ms ? "Komitmen" : "Commitments",
+					});
+					await expect(card.locator(".lucide-check")).toHaveCount(
+						path.endsWith("/commitments") ? 1 : 0,
+					);
+					await page.keyboard.press("Escape");
+					await expect(menu).toBeHidden();
+				}
+				await context.close();
+			}
+		});
 });
