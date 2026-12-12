@@ -721,6 +721,47 @@ test.describe("with a mouse", () => {
 				).toBeVisible();
 		});
 
+	// In Malay, "Panduan: Simpanan dan pelaburan" wraps at both widths; its column's first page
+	// still starts on the others' line.
+	for (const path of ["/epf", "/ms/epf"])
+		test(`${path}: More's columns start their first pages on one line at 1160px and 1280px (PM308-5)`, async ({
+			page,
+		}) => {
+			await seed(page);
+			for (const width of [1160, 1280]) {
+				await page.setViewportSize({ width, height: 800 });
+				await page.goto(path);
+				await more(page).click();
+				const menu = page.getByRole("menu", {
+					name: pageWords(page).NAV.more,
+				});
+				await expect(menu).toBeVisible();
+				const groups = menu.getByRole("group");
+				await expect(groups).toHaveCount(4);
+				// Each heading's hidden copies of the other titles stay out of its section's name.
+				for (const group of await groups.all())
+					await expect(group).toHaveAccessibleName(
+						exactly(await group.locator("header").innerText()),
+					);
+				// All in one frame, as the list may still be sliding in.
+				const tops = await groups.evaluateAll((all) =>
+					all.map(
+						(group) =>
+							group.querySelector('[role="menuitem"]')?.getBoundingClientRect()
+								.top ?? Number.NaN,
+					),
+				);
+				const [first = 0] = tops;
+				for (const top of tops)
+					expect(
+						Math.abs(top - first),
+						`${path} ${width}px: ${tops.join(", ")}`,
+					).toBeLessThanOrEqual(1);
+				await page.keyboard.press("Escape");
+				await expect(menu).toBeHidden();
+			}
+		});
+
 	test("resting on the dropdown opens it without moving focus; leaving or Escape closes it", async ({
 		page,
 	}) => {

@@ -736,8 +736,24 @@ export function NavMenu({
 								? sections.map(([title, entries]) => (
 										<MenuSection key={title ?? ""} className="flex flex-col">
 											{title ? (
-												<RACHeader className="px-3 pt-1 pb-2 text-small font-semibold text-content-secondary">
-													{title}
+												<RACHeader className="grid px-3 pt-1 pb-2 text-small font-semibold text-content-secondary">
+													{/* In a wide list every heading takes the tallest one's height, so each column's first page starts on the same line when a heading wraps (PM308-5). The other titles sit hidden in the same cell; the columns are equal, so the cell grows to the tallest at any width and text size. A subgrid row would need a wrapper round a section's pages, which React Aria's sections can't hold. */}
+													<span className="col-start-1 row-start-1">
+														{title}
+													</span>
+													{isWide
+														? sections.map(([other]) =>
+																other && other !== title ? (
+																	<span
+																		key={other}
+																		aria-hidden="true"
+																		className="invisible col-start-1 row-start-1"
+																	>
+																		{other}
+																	</span>
+																) : null,
+															)
+														: null}
 												</RACHeader>
 											) : null}
 											{entries.map(renderEntry)}
