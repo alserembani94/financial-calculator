@@ -34,6 +34,8 @@ Last updated: 2026-11-06. **Research only: the owner has asked not to start buil
 
 [tax-relief-page-proposal.md](tax-relief-page-proposal.md): a quick structure proposal for the Tax relief page (2026-12-12): page order, data, calculation and a small first version. **Draft for the Wayfinder.**
 
+[tax-relief-lhdn-check.md](tax-relief-lhdn-check.md): the YA2025 and YA2026 relief, gift and rebate data checked against the Act, Act 874, TP1 2026 and PR 7/2025 (2026-12-12): every cap confirmed, six notes to correct, Islamic financing and co-borrowers answered, SKBBK still open. **Research only.**
+
 ## Retirement projection (researched 2026-12-07)
 
 For Your map's EPF retirement savings at 60 (spec #85, ADR-0007). None of it is law, so none of it is in `/rules.json`. Each data file carries `source`, `coversYears`, `checkedOn` and `nextExpected` for the yearly upkeep (#70); [src/projection/data.ts](../../src/projection/data.ts) works the scenarios and the inflation rate out from the yearly figures.
