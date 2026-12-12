@@ -6,6 +6,7 @@ import {
 	YEARS,
 	type Year,
 } from "#/breakdown";
+import { loadCommitments } from "#/commitments/storage";
 import {
 	Card,
 	Disclosure,
@@ -27,11 +28,13 @@ import { useFocusAfterClose } from "#/site/sheet/sheet";
 import { SITE_WORDS } from "#/site/words";
 import {
 	type AlreadyCounted,
+	donationsIn,
 	fromSalary,
 	limitsUsed,
 	type SalaryOptions,
 	type TaxYear,
 	workOut,
+	zakatFor,
 } from "./calculate";
 import type { ReliefId } from "./ids";
 import { LimitsUsed } from "./LimitsUsed";
@@ -50,13 +53,20 @@ import {
 	TAX_SOURCES_CHECKED,
 } from "./sources";
 import {
+	answersIn,
 	ENTRIES_MAX,
 	entriesIn,
 	loadTax,
 	nextEntryId,
 	type PaidEntry,
 	saveTax,
+	TP1_ANSWERS,
+	type Tp1Answer,
 	withEntries,
+	withYear,
+	type YearRecord,
+	ZAKAT_PAID,
+	type ZakatPaid,
 } from "./storage";
 import { TAX_WORDS } from "./words";
 import { openingYear } from "./year";
@@ -78,10 +88,11 @@ interface SalaryShown {
  */
 function salaryFrom({ saved }: Shown): SalaryShown | null {
 	if (saved.kind === "empty" || saved.saved === null) return null;
-	const { salary, age, status, children, skbbk } = saved.saved;
+	const { salary, age, status, children, skbbk, zakat, wifeDeduction } =
+		saved.saved;
 	const details = { salary, age, status, children };
 	if (!isComplete(details)) return null;
-	return { details, options: { skbbk } };
+	return { details, options: { skbbk, zakat, wifeDeduction } };
 }
 
 /**
@@ -89,7 +100,9 @@ function salaryFrom({ saved }: Shown): SalaryShown | null {
  * salary for the financial year chosen. It counts what Salary already knows (yourself, your
  * spouse, your children, EPF, and SOCSO and EIS) and what the person paid in the year, added from
  * the sheet's tiles and kept per year in the page's own record (`petawang-tax`), each relief up to
- * its limit. Zakat and donations come with #329. Salary's figures never change.
+ * its limit. #329 adds donations, the TP1 question, zakat counted once as a rebate (Salary's zakat
+ * option or a Commitments zakat line, by Commitments' rule) with how it's paid, and the folded
+ * "How this is worked out". Salary's figures never change.
  *
  * Commitments' frame (#288): on phones one column in the page's order, the top, the result, then
  * the year, Already counted, Paid in the year, Limits used, Good to know and the sources; from
@@ -102,6 +115,8 @@ export function TaxReliefScreen() {
 	const { PAGE } = useWords(TAX_WORDS);
 	const href = usePageHref();
 	const [salary] = useState(() => salaryFrom(shownDetails()));
+	// The saved commitments, for their zakat lines (#329); the lines' own questions come with #330.
+	const [lines] = useState(() => loadCommitments().lines);
 	// Read once as the page arrives: the year isn't saved, so every visit opens on the default (#290).
 	const [today] = useState(() => new Date());
 	const [opening] = useState(() => openingYear(today));
@@ -118,10 +133,28 @@ export function TaxReliefScreen() {
 	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
 
 	const entries = entriesIn(record, year);
+	const answers = answersIn(record, year);
 	const from = salary ? fromSalary(salary.details, salary.options, year) : null;
-	const figures = from ? workOut(from, entries) : null;
+	const zakat = from ? zakatFor(from.zakat, lines) : null;
+	const figures = from
+		? workOut(from, entries, {
+				tp1: answers.tp1,
+				zakat,
+				zakatPaid: answers.zakat,
+			})
+		: null;
 	// Without a salary, the limits still show, with no EPF from a salary in the EPF relief.
 	const limits = figures ? figures.limits : limitsUsed(year, entries, 0);
+	const donations = figures
+		? figures.donations
+		: donationsIn(year, entries, null);
+
+	/** An answer for the year (#329), saved with the rest as it was. */
+	const answer = (change: Pick<YearRecord, "tp1" | "zakat">) => {
+		const changed = withYear(record, year, change);
+		setRecord(changed);
+		setBlocked(!saveTax(changed));
+	};
 
 	/** A change to the year's entries, saved with the other years as they were. */
 	const keep = (next: PaidEntry[]) => {
@@ -150,7 +183,12 @@ export function TaxReliefScreen() {
 		setFocusTo(ADD_ID);
 	};
 	const limitsCard = (
-		<LimitsUsed year={year} limits={limits} hasSalary={salary !== null} />
+		<LimitsUsed
+			year={year}
+			limits={limits}
+			donations={donations}
+			hasSalary={salary !== null}
+		/>
 	);
 	return (
 		<div className="flex min-h-full flex-col">
@@ -182,6 +220,18 @@ export function TaxReliefScreen() {
 						calendarYear={today.getFullYear()}
 					/>
 					{figures ? <Counted counted={figures.counted} /> : null}
+					{figures ? (
+						<Tp1Choice
+							tp1={answers.tp1 ?? null}
+							onTp1={(tp1) => answer({ tp1 })}
+						/>
+					) : null}
+					{figures?.zakat ? (
+						<ZakatChoice
+							figures={figures}
+							onPaid={(paid) => answer({ zakat: paid })}
+						/>
+					) : null}
 					<PaidInYear
 						year={year}
 						entries={entries}
@@ -206,6 +256,7 @@ export function TaxReliefScreen() {
 				sheet={sheet}
 				year={year}
 				epfFromSalary={figures ? figures.counted.epf.used : null}
+				salaryYear={salary ? salary.details.salary * 12 : null}
 				onSheet={setSheet}
 				onSave={onSave}
 				onRemove={onRemove}
@@ -290,7 +341,7 @@ function ResultRow({
  */
 function Result({ figures, year }: { figures: TaxYear; year: Year }) {
 	const { RESULT } = useWords(TAX_WORDS);
-	const { pcbYear, taxAfter, refund } = figures;
+	const { pcbYear, taxAfter, refund, tp1, zakat } = figures;
 	return (
 		<ResultFigure
 			label={RESULT.title}
@@ -301,12 +352,19 @@ function Result({ figures, year }: { figures: TaxYear; year: Year }) {
 			context={
 				<div className="flex flex-col gap-3 wrap-anywhere">
 					<p className="text-content-primary">{RESULT.estimate}</p>
-					{refund === 0 ? <p>{RESULT.none}</p> : null}
+					{tp1 ? (
+						<p data-note="tp1-yes">{RESULT.tp1Yes}</p>
+					) : refund === 0 ? (
+						<p>{RESULT.none}</p>
+					) : null}
 					<div className="flex flex-col gap-2">
 						<ResultRow
 							name={RESULT.pcbYear}
 							amount={pcbYear}
-							note={RESULT.pcbYearNote(figures.pcb)}
+							note={RESULT.pcbYearNote(figures.pcb, {
+								tp1,
+								payrollZakat: zakat?.paid === "payroll" ? zakat.monthly : null,
+							})}
 							figure="pcb-year"
 						/>
 						<ResultRow
@@ -316,6 +374,7 @@ function Result({ figures, year }: { figures: TaxYear; year: Year }) {
 							figure="tax-after"
 						/>
 					</div>
+					<Working figures={figures} year={year} />
 					<p>{RESULT.payslipGap}</p>
 					<p>{RESULT.mayOwe}</p>
 					<p>{RESULT.takeHome}</p>
@@ -323,6 +382,153 @@ function Result({ figures, year }: { figures: TaxYear; year: Year }) {
 				</div>
 			}
 		/>
+	);
+}
+
+/**
+ * "How this is worked out", folded (copy §10): the steps from the salary for the year to the
+ * possible refund, every figure from the working-out. The RM400 rebate is inside Salary's tax, so
+ * the tax shows at the year's rates and the rebates (it and zakat, as far as the tax goes) apart.
+ */
+function Working({ figures, year }: { figures: TaxYear; year: Year }) {
+	const { WORKING } = useWords(TAX_WORDS);
+	const w = figures.working;
+	const rows: [string, Sen, string][] = [
+		[WORKING.salary(w.salaryYear / 12), w.salaryYear, "salary-year"],
+		[WORKING.donations, w.donations, "donations"],
+		[WORKING.totalIncome, w.totalIncome, "total-income"],
+		[WORKING.reliefs, w.reliefs, "reliefs"],
+		[WORKING.chargeable, w.chargeable, "chargeable"],
+		[WORKING.tax(year), w.taxAtRates, "tax-at-rates"],
+		[WORKING.rebates, w.rebates, "rebates"],
+		[WORKING.taxAfter, figures.taxAfter, "working-tax-after"],
+		[WORKING.pcb, figures.pcbYear, "working-pcb-year"],
+		[WORKING.refund, figures.refund, "working-refund"],
+	];
+	return (
+		<Disclosure title={WORKING.title} level={3}>
+			<table className="w-full text-body text-content-primary">
+				<tbody>
+					{rows.map(([name, amount, id]) => (
+						<tr
+							key={id}
+							className="border-t border-line-neutral first:border-t-0"
+						>
+							<th scope="row" className="py-1.5 pe-3 text-start font-normal">
+								{name}
+							</th>
+							<td
+								className="py-1.5 text-end tabular-nums wrap-anywhere"
+								data-figure={id}
+								data-sen={amount}
+							>
+								{formatRinggit(amount)}
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+			<p className="mt-2 text-small text-content-secondary">
+				{WORKING.salaryOnly}
+			</p>
+		</Disclosure>
+	);
+}
+
+/**
+ * The one TP1 question (copy §4, #297): Yes, No or Not sure, kept per year. Unanswered and Not
+ * sure are worked out as No. Donations can't go on TP1, which the card says.
+ */
+function Tp1Choice({
+	tp1,
+	onTp1,
+}: {
+	tp1: Tp1Answer | null;
+	onTp1: (tp1: Tp1Answer) => void;
+}) {
+	const { TP1 } = useWords(TAX_WORDS);
+	return (
+		<Card>
+			<RadioGroup
+				name="tp1"
+				label={TP1.question}
+				description={TP1.what}
+				variant="segmented"
+				stackWhenNarrow
+				value={tp1}
+				onChange={(value) => {
+					const picked = TP1_ANSWERS.find((each) => each === value);
+					if (picked) onTp1(picked);
+				}}
+			>
+				{TP1_ANSWERS.map((each) => (
+					<Radio key={each} value={each}>
+						{TP1[each]}
+					</Radio>
+				))}
+			</RadioGroup>
+			<div className="flex flex-col gap-1 text-small text-content-secondary">
+				{tp1 === "notSure" ? (
+					<p data-note="tp1-not-sure">{TP1.notSureNote}</p>
+				) : null}
+				<p>{TP1.donations}</p>
+			</div>
+		</Card>
+	);
+}
+
+/**
+ * Zakat, a rebate counted once (#329): from Salary's zakat option or the person's Commitments zakat
+ * lines, by Commitments' rule, and "How is your zakat paid?", kept per year. Shown only with zakat.
+ * Unanswered, it counts nothing to a refund; through payroll, PCB is already lower by it.
+ */
+function ZakatChoice({
+	figures,
+	onPaid,
+}: {
+	figures: TaxYear;
+	onPaid: (paid: ZakatPaid) => void;
+}) {
+	const { ZAKAT } = useWords(TAX_WORDS);
+	const zakat = figures.zakat;
+	if (!zakat) return null;
+	const amount = zakat.paid === "payroll" ? figures.zakatInPcb : zakat.year;
+	return (
+		<Card>
+			<p
+				className="text-body text-content-primary"
+				data-figure="zakat"
+				data-sen={amount}
+			>
+				{ZAKAT.amount(amount)}
+			</p>
+			<RadioGroup
+				name="zakat-paid"
+				label={ZAKAT.question}
+				description={ZAKAT.once}
+				value={zakat.paid}
+				onChange={(value) => {
+					const picked = ZAKAT_PAID.find((each) => each === value);
+					if (picked) onPaid(picked);
+				}}
+			>
+				{ZAKAT_PAID.map((each) => (
+					<Radio key={each} value={each}>
+						{ZAKAT[each]}
+					</Radio>
+				))}
+			</RadioGroup>
+			<p
+				className="text-small text-content-secondary"
+				data-note={`zakat-${zakat.paid ?? "unanswered"}`}
+			>
+				{zakat.paid === "payroll"
+					? ZAKAT.payrollNote
+					: zakat.paid === "self"
+						? ZAKAT.selfNote
+						: ZAKAT.unanswered}
+			</p>
+		</Card>
 	);
 }
 

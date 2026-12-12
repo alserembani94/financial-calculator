@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import {
+	answersIn,
 	clearTax,
 	ENTRIES_MAX,
 	emptyRecord,
@@ -17,6 +18,7 @@ import {
 	type TaxRecord,
 	taxStorageKey,
 	withEntries,
+	withYear,
 } from "./storage";
 
 afterEach(() => {
@@ -157,6 +159,60 @@ describe("the saved record", () => {
 	it("numbers a new entry one more than the largest in its year", () => {
 		expect(nextEntryId([])).toBe(1);
 		expect(nextEntryId([entry({ id: 4 }), entry({ id: 2 })])).toBe(5);
+	});
+});
+
+describe("the year's answers: TP1 and how zakat is paid (#329)", () => {
+	it("are saved per year beside the entries, and read back", () => {
+		let r = withEntries(emptyRecord(), 2026, [entry()]);
+		r = withYear(r, 2026, { tp1: "yes" });
+		r = withYear(r, 2026, { zakat: "payroll" });
+		r = withYear(r, 2025, { tp1: "notSure" });
+		expect(saveTax(r)).toBe(true);
+		expect(kept()).toEqual({
+			version: 1,
+			years: {
+				2025: { entries: [], tp1: "notSure" },
+				2026: { entries: [entry()], tp1: "yes", zakat: "payroll" },
+			},
+		});
+		const { record: read } = loadTax();
+		expect(answersIn(read, 2026)).toEqual({ tp1: "yes", zakat: "payroll" });
+		expect(answersIn(read, 2025)).toEqual({ tp1: "notSure" });
+		expect(entriesIn(read, 2026)).toEqual([entry()]);
+	});
+
+	it("a year with nothing answered has no answers: no backfill from another year", () => {
+		const r = withYear(emptyRecord(), 2025, { tp1: "yes", zakat: "self" });
+		expect(answersIn(r, 2026)).toEqual({});
+		// Changing the entries keeps the year's answers.
+		expect(answersIn(withEntries(r, 2025, [entry()]), 2025)).toEqual({
+			tp1: "yes",
+			zakat: "self",
+		});
+	});
+
+	it("an answer that isn't one is dropped on its own; the entries stay", () => {
+		localStorage.setItem(
+			taxStorageKey,
+			JSON.stringify({
+				version: 1,
+				years: {
+					2025: { tp1: "maybe", zakat: "self" },
+					2026: { tp1: true, zakat: "employer", entries: [entry()] },
+				},
+			}),
+		);
+		const { record: read } = loadTax();
+		expect(read.years[2025]).toEqual({ entries: [], zakat: "self" });
+		expect(read.years[2026]).toEqual({ entries: [entry()] });
+	});
+
+	it("Clear saved details clears them with the rest", () => {
+		saveTax(withYear(emptyRecord(), 2026, { tp1: "yes" }));
+		clear();
+		expect(localStorage.getItem(taxStorageKey)).toBeNull();
+		expect(answersIn(loadTax().record, 2026)).toEqual({});
 	});
 });
 

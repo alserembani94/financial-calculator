@@ -60,6 +60,10 @@ paidCases({
 			"Voluntary EPF",
 			"Shares the EPF relief's RM 4,000 with the EPF from your salary. Above that, it can use life insurance's RM 3,000. Shares RM 4,000 with your EPF, then RM 3,000 with life insurance",
 		],
+		[
+			"Donations",
+			"Money given to a body LHDN has approved, or to the government. Only counted when you file.",
+		],
 	],
 	amount: (year) => `Paid in ${year}`,
 	name: "Name (optional)",

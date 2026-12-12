@@ -26,14 +26,26 @@ export const RESULT: Words<typeof en.RESULT> = {
 	title: "Anggaran bayaran balik semasa mengisi borang cukai",
 	about: "Lebih kurang",
 	pcbYear: "PCB setahun",
-	pcbYearNote: (pcb) => `Daripada Gaji: ${formatRinggit(pcb)} sebulan × 12`,
+	pcbYearNote: (pcb, how) => {
+		const zakat =
+			how.payrollZakat === null
+				? ""
+				: `, tolak zakat ${formatRinggit(how.payrollZakat)} yang dipotong oleh majikan`;
+		return how.tp1
+			? `${formatRinggit(pcb)} sebulan dengan pelepasan dalam Borang TP1 anda${zakat}, × 12`
+			: how.payrollZakat !== null
+				? `${formatRinggit(pcb)} sebulan${zakat}, × 12`
+				: `Daripada Gaji: ${formatRinggit(pcb)} sebulan × 12`;
+	},
 	taxAfter: "Cukai selepas pelepasan",
-	taxAfterNote: "Selepas pelepasan dan rebat anda",
+	taxAfterNote: "Selepas pelepasan, derma dan rebat anda, termasuk zakat",
 	estimate:
 		"Ini anggaran. LHDN yang menentukan apa yang diterima semasa menilai borang cukai anda.",
 	payslipGap:
 		"PCB dalam slip gaji anda dikira bulan demi bulan dengan kaedah dan pembundaran LHDN, jadi PCB sebenar bagi setahun mungkin berbeza sedikit.",
 	none: "Tiada bayaran balik daripada apa yang dimasukkan di sini.",
+	tp1Yes:
+		"Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma dan zakat yang dibayar di luar potongan gaji.",
 	mayOwe:
 		"Cukai tambahan masih boleh dikenakan semasa anda mengisi borang cukai, atas sebab yang Petawang tidak tahu, seperti bonus, elaun, sewa yang diterima, atau PCB yang dipotong terlalu rendah.",
 	takeHome:
@@ -45,6 +57,47 @@ export const RESULT: Words<typeof en.RESULT> = {
 		line: "Pelepasan anda dan hadnya disenaraikan di bawah. Cukai dan anggaran bayaran balik memerlukan gaji anda.",
 		button: "Masukkan gaji",
 	},
+};
+
+export const TP1: Words<typeof en.TP1> = {
+	question:
+		"Adakah anda menyerahkan Borang TP1 kepada majikan untuk pelepasan ini?",
+	yes: "Ya",
+	no: "Tidak",
+	notSure: "Tidak pasti",
+	what: "Borang TP1 ialah borang yang diserahkan kepada majikan supaya PCB bulanan mengambil kira pelepasan seperti insurans, kos perubatan atau asuhan anak.",
+	notSureNote:
+		"Dikira sebagai Tidak. Bahagian gaji majikan anda boleh memberitahunya.",
+	donations:
+		"Derma tidak boleh dimasukkan dalam Borang TP1, jadi ia hanya dikira semasa anda mengisi borang cukai.",
+};
+
+export const ZAKAT: Words<typeof en.ZAKAT> = {
+	question: "Bagaimana zakat anda dibayar?",
+	payroll: "Dipotong daripada gaji oleh majikan",
+	self: "Saya bayar sendiri",
+	amount: (zakat) => `Zakat, sebagai rebat: ${formatRinggit(zakat)}`,
+	once: "Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-\u2060duanya.",
+	unanswered: "Tidak dikira sehingga anda memilih.",
+	payrollNote:
+		"Majikan anda memotongnya bersama PCB, jadi PCB anda sudah berkurang sebanyak itu, dan ia tidak menambah bayaran balik.",
+	selfNote:
+		"Ia ditolak terus daripada cukai semasa anda mengisi borang cukai, tetapi tidak melebihi cukai anda bagi tahun itu.",
+};
+
+export const WORKING: Words<typeof en.WORKING> = {
+	title: "Cara ia dikira",
+	salary: (gross) => `Gaji setahun (${formatRinggit(gross)} × 12)`,
+	donations: "Tolak derma",
+	totalIncome: "Jumlah pendapatan",
+	reliefs: "Tolak pelepasan cukai",
+	chargeable: "Pendapatan bercukai",
+	tax: (year) => `Cukai mengikut kadar tahun ${year}`,
+	rebates: "Tolak rebat (RM400 dan zakat)",
+	taxAfter: "Cukai selepas pelepasan",
+	pcb: "PCB setahun",
+	refund: "Anggaran bayaran balik",
+	salaryOnly: "Gaji sahaja: tanpa bonus, elaun atau penerimaan lain.",
 };
 
 export const COUNTED: Words<typeof en.COUNTED> = {
@@ -94,6 +147,10 @@ export const SHEET: Words<typeof en.SHEET> = {
 		"Dikira seolah-⁠olah tiada KWSP daripada gaji. Simpan gaji anda untuk melihat pembahagian penuh.",
 	epfFromSalary: (used, cap) =>
 		`Caruman KWSP anda daripada Gaji sudah menggunakan ${formatRinggit(used)} daripada ${ringgit(cap)}.`,
+	kind: "Jenis apa?",
+	donationLimit: (salaryYear, cap) =>
+		`10% daripada ${formatRinggit(salaryYear)} ialah ${formatRinggit(cap)}`,
+	donationNoSalary: "Had 10% dikira setelah gaji anda disimpan.",
 	save: "Simpan",
 	saveChanges: "Simpan perubahan",
 	cancel: "Batal",
@@ -105,6 +162,7 @@ export const SHEET: Words<typeof en.SHEET> = {
 		empty: "Sila masukkan jumlahnya",
 		zero: `Sila masukkan jumlah melebihi ${formatRinggit(0)}`,
 		"too-large": `Sila masukkan jumlah sehingga ${formatRinggit(AMOUNT_MAX)}`,
+		kind: "Sila pilih jenisnya",
 	},
 };
 
@@ -123,6 +181,12 @@ export const LIMITS: Words<typeof en.LIMITS> = {
 		`Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: ${formatRinggit(amount)}`,
 	empty:
 		"Belum ada apa-⁠apa. Setiap pelepasan dipaparkan di sini bersama hadnya setelah anda menambahnya.",
+	donations: (used, cap) =>
+		`Derma kepada badan yang diluluskan: ${formatRinggit(used)} daripada ${formatRinggit(cap)} (10% daripada gaji setahun)`,
+	donationsNoSalary: (amount) =>
+		`Derma kepada badan yang diluluskan: ${formatRinggit(amount)}`,
+	donationsGov: (amount) =>
+		`Derma kepada kerajaan: ${formatRinggit(amount)}, tiada had`,
 };
 
 export const KNOW: Words<typeof en.KNOW> = {
@@ -142,6 +206,7 @@ export const SOURCES: Words<typeof en.SOURCES> = {
 		tp1: "LHDN, Nota Penerangan Borang TP1, 2026",
 		pr: "LHDN, Ketetapan Umum No. 7/2025, Pencukaian Individu Bermastautin Bahagian I, 5 Disember 2025",
 		reliefs: "LHDN, halaman Pelepasan Cukai",
+		ppz: "PPZ, Zakat pendapatan dan nisab tahunan",
 	},
 	checked: (iso) => `Disemak ${formatDate(iso, "ms")}.`,
 };

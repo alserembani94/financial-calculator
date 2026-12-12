@@ -106,6 +106,9 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	/\bpastikan\b/giu,
 	// LHDN's term for chargeable income (#111): a tax term, not gross salary.
 	/\bpendapatan bercukai\b/giu,
+	// LHDN's term for total income, the step after donations in "Cara ia dikira" (#329): a tax
+	// term, only as that row's whole label.
+	/^Jumlah pendapatan$/gu,
 	// brand.md's Malay label for what isn't law yet, and only the label: "Dicadangkan dalam
 	// Belanjawan 2027, belum menjadi undang-undang" (brand.md, "Sources").
 	/\bDicadangkan dalam Belanjawan \d{4}\b/u,

@@ -1,6 +1,7 @@
 // The Tax relief page's English text (#326): every string from docs/research/tax-relief-copy.md
-// (§2 the top, §3 the result card, §5 Already counted, §7 the list and the add sheet and §9 Limits
-// used (#327), §8 each relief (#325), §11 Good to know, §12 sources, §13 saving). The figures come from the working-out (./calculate.ts) and the year files; these
+// (§2 the top, §3 the result card, §4 TP1 and §5's zakat (#329), §5 Already counted, §7 the list
+// and the add sheet and §9 Limits used (#327), §8 each relief (#325), §10 How this is worked out
+// (#329), §11 Good to know, §12 sources, §13 saving). The figures come from the working-out (./calculate.ts) and the year files; these
 // only turn them into the lines people read. Every string is whole, for translation, with its
 // Malay twin in ./wording.ms.ts.
 
@@ -37,15 +38,32 @@ export const RESULT = {
 	/** Before the refund on the figure, while there is one: it's an estimate (brand.md, Precise). */
 	about: "About",
 	pcbYear: "PCB for the year",
-	pcbYearNote: (pcb: Sen) => `From Salary: ${formatRinggit(pcb)} a month × 12`,
+	/**
+	 * How PCB for the year is worked out: Salary's a month × 12; with TP1 Yes, a month with the
+	 * reliefs on Form TP1; with zakat taken through payroll, less it a month (#329, draft but the
+	 * first).
+	 */
+	pcbYearNote: (pcb: Sen, how: { tp1: boolean; payrollZakat: Sen | null }) => {
+		const zakat =
+			how.payrollZakat === null
+				? ""
+				: `, less ${formatRinggit(how.payrollZakat)} of zakat your employer takes`;
+		return how.tp1
+			? `${formatRinggit(pcb)} a month with the reliefs on your Form TP1${zakat}, × 12`
+			: how.payrollZakat !== null
+				? `${formatRinggit(pcb)} a month${zakat}, × 12`
+				: `From Salary: ${formatRinggit(pcb)} a month × 12`;
+	},
 	taxAfter: "Tax after reliefs",
-	// Copy §3's line names donations and zakat too; they join with their tickets (#327, #329).
-	taxAfterNote: "After your reliefs and rebates",
+	taxAfterNote: "After your reliefs, donations and rebates, including zakat",
 	estimate:
 		"This is an estimate. LHDN decides what counts when it assesses your return.",
 	payslipGap:
 		"Your payslip's PCB uses LHDN's month-by-month method and rounding, so the year's real PCB can differ a little.",
 	none: "No refund from what's entered here.",
+	/** Under the figure whenever TP1 is Yes, whatever the figure (copy §3). */
+	tp1Yes:
+		"Your reliefs are already in your monthly PCB through Form TP1, so a refund here comes only from donations and from zakat paid outside payroll.",
 	mayOwe:
 		"You could still owe tax when you file, for reasons Petawang doesn't know about, such as a bonus, allowances, rent you receive, or PCB taken too low.",
 	takeHome: "Salary's take-home doesn't change: it matches your payslip.",
@@ -55,6 +73,52 @@ export const RESULT = {
 		line: "Your reliefs and their limits are listed below. The tax and a possible refund need your salary.",
 		button: "Add your salary",
 	},
+} as const;
+
+/** The one TP1 question (copy §4, #297). Not sure is worked out as No. */
+export const TP1 = {
+	question: "Did you give your employer Form TP1 for these?",
+	yes: "Yes",
+	no: "No",
+	notSure: "Not sure",
+	what: "Form TP1 is the form you give your employer so that monthly PCB counts reliefs such as insurance, medical costs or childcare.",
+	notSureNote: "Worked out as No. Your employer's payroll team can tell you.",
+	donations:
+		"Donations can't go on Form TP1, so they only count when you file.",
+} as const;
+
+/**
+ * Zakat, a rebate counted once (copy §5), and how it's paid (#329, PM326-1): shown only with
+ * zakat. Unanswered, it counts nothing to a refund. Draft but `amount`, `once` and `unanswered`.
+ */
+export const ZAKAT = {
+	question: "How is your zakat paid?",
+	payroll: "Taken from my salary by my employer",
+	self: "I pay it myself",
+	amount: (zakat: Sen) => `Zakat, as a rebate: ${formatRinggit(zakat)}`,
+	once: "Zakat comes off the tax itself, once: from Salary or from Commitments, not both.",
+	unanswered: "Not counted until you choose.",
+	payrollNote:
+		"Your employer takes it with PCB, so your PCB is already lower by it, and it doesn't add to a refund.",
+	selfNote:
+		"It comes off the tax itself when you file, up to your tax for the year.",
+} as const;
+
+/** "How this is worked out", folded (copy §10): every figure from the working-out. */
+export const WORKING = {
+	title: "How this is worked out",
+	salary: (gross: Sen) => `Salary for the year (${formatRinggit(gross)} × 12)`,
+	donations: "Less donations",
+	// Draft (#329): the step the guide names between donations and reliefs.
+	totalIncome: "Total income",
+	reliefs: "Less tax reliefs",
+	chargeable: "Chargeable income",
+	tax: (year: number) => `Tax at ${year} rates`,
+	rebates: "Less rebates (RM400 and zakat)",
+	taxAfter: "Tax after reliefs",
+	pcb: "PCB for the year",
+	refund: "Possible refund",
+	salaryOnly: "Salary only: no bonus, allowances or other income.",
 } as const;
 
 /** "Already counted from Salary", folded into one line (copy §5, #288). */
@@ -115,6 +179,12 @@ export const SHEET = {
 	/** Under voluntary EPF's limit, with a saved salary: what the salary's EPF uses of it. */
 	epfFromSalary: (used: Sen, cap: Sen) =>
 		`Your EPF from Salary already uses ${formatRinggit(used)} of the ${ringgit(cap)}.`,
+	/** The donation tile's question: which of its two choices (copy §7, §8). */
+	kind: "What kind?",
+	/** An approved body's limit, with a saved salary (copy §8). */
+	donationLimit: (salaryYear: Sen, cap: Sen) =>
+		`10% of ${formatRinggit(salaryYear)} is ${formatRinggit(cap)}`,
+	donationNoSalary: "The 10% limit is worked out once your salary is saved.",
 	save: "Save",
 	saveChanges: "Save changes",
 	cancel: "Cancel",
@@ -126,6 +196,7 @@ export const SHEET = {
 		empty: "Please enter the amount",
 		zero: `Please enter an amount above ${formatRinggit(0)}`,
 		"too-large": `Please enter an amount up to ${formatRinggit(AMOUNT_MAX)}`,
+		kind: "Please choose what kind",
 	},
 } as const;
 
@@ -154,6 +225,14 @@ export const LIMITS = {
 		`From voluntary EPF, above the EPF relief's limit: ${formatRinggit(amount)}`,
 	empty:
 		"Nothing added yet. Each relief shows here with its limit once you add it.",
+	/** Donations to approved bodies against 10% of the salary for the year (copy §9). */
+	donations: (used: Sen, cap: Sen) =>
+		`Donations to approved bodies: ${formatRinggit(used)} of ${formatRinggit(cap)} (10% of salary for the year)`,
+	// Draft (#329): without a salary there's no limit to show, so only what's entered.
+	donationsNoSalary: (amount: Sen) =>
+		`Donations to approved bodies: ${formatRinggit(amount)}`,
+	donationsGov: (amount: Sen) =>
+		`Donations to the government: ${formatRinggit(amount)}, no limit`,
 } as const;
 
 /** "Good to know" (copy §11). */
@@ -175,6 +254,7 @@ export const SOURCES = {
 		tp1: "LHDN, Explanatory notes for Form TP1, 2026",
 		pr: "LHDN, Public Ruling No. 7/2025, Taxation of a Resident Individual Part I, 5 December 2025",
 		reliefs: "LHDN, Tax reliefs page",
+		ppz: "PPZ, Zakat on income, and the nisab for each year",
 	} satisfies Record<TaxSourceId, string>,
 	checked: (iso: string) => `Checked ${formatDate(iso, "en")}.`,
 } as const;

@@ -1,0 +1,120 @@
+// Tax relief with donations, the TP1 question and zakat (#329), the whole page on its Malay address:
+// the twin of TaxReliefScreen.answers.test.tsx, every expected word typed from
+// docs/research/tax-relief-copy.md's Malay, and no English from the wording modules left on the
+// page. React Aria keeps the table it first reads for the page's life, so this file gives it the
+// Malay one first, as src/main.tsx does.
+
+import { expect, vi } from "vitest";
+import { supplyReactAriaStrings } from "#/site/react-aria-strings";
+import { pairs } from "#/site/test/wording-walk";
+import * as siteMs from "#/site/wording.ms";
+import { answersCases } from "./test/answers-cases";
+
+vi.mock("#/devtools", () => ({ default: () => null }));
+
+supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
+
+const norm = (value: string) => value.replace(/\s+/g, " ").trim();
+const ENGLISH = pairs.flatMap(([, en, ms]) =>
+	[...en]
+		.filter(
+			([path, words]) =>
+				ms.get(path) !== words && /\p{L}+\s+\p{L}+/u.test(words),
+		)
+		.map(([, words]) => norm(words)),
+);
+
+answersCases({
+	path: "/ms/tax-relief",
+	add: "Tambah pelepasan",
+	save: "Simpan",
+	saveChanges: "Simpan perubahan",
+	amount: (year) => `Dibayar pada tahun ${year}`,
+	edit: (name) => `Edit ${name}`,
+	year: "Tahun",
+	limitsTitle: "Had yang digunakan",
+	donations: "Derma",
+	donationsHint:
+		"Wang yang diberi kepada badan yang diluluskan LHDN, atau kepada kerajaan. Hanya dikira semasa anda mengisi borang cukai.",
+	donationsNote:
+		"Wang yang diberi kepada individu, atau kepada tabung yang tidak diluluskan LHDN, tidak dikira. Simpan resit rasmi.",
+	kind: "Jenis apa?",
+	approved:
+		"Kepada badan yang diluluskan LHDN (sehingga 10% daripada gaji setahun)",
+	government: "Kepada kerajaan atau pihak berkuasa tempatan (tiada had)",
+	errorKind: "Sila pilih jenisnya",
+	errorEmpty: "Sila masukkan jumlahnya",
+	donationLimit: (salaryYear, cap) => `10% daripada ${salaryYear} ialah ${cap}`,
+	donationNoSalary: "Had 10% dikira setelah gaji anda disimpan.",
+	limitsDonations: (used, cap) =>
+		`Derma kepada badan yang diluluskan: ${used} daripada ${cap} (10% daripada gaji setahun)`,
+	limitsDonationsNoSalary: (amount) =>
+		`Derma kepada badan yang diluluskan: ${amount}`,
+	limitsDonationsGov: (amount) => `Derma kepada kerajaan: ${amount}, tiada had`,
+	reached: "Had dicapai",
+	over: (over) => `${over} yang melebihi had tidak dikira`,
+	here: (name, amount) => `Ditambah di sini: ${name}, ${amount}`,
+	tp1Question:
+		"Adakah anda menyerahkan Borang TP1 kepada majikan untuk pelepasan ini?",
+	tp1Yes: "Ya",
+	tp1No: "Tidak",
+	tp1NotSure: "Tidak pasti",
+	tp1What:
+		"Borang TP1 ialah borang yang diserahkan kepada majikan supaya PCB bulanan mengambil kira pelepasan seperti insurans, kos perubatan atau asuhan anak.",
+	tp1NotSureNote:
+		"Dikira sebagai Tidak. Bahagian gaji majikan anda boleh memberitahunya.",
+	tp1Donations:
+		"Derma tidak boleh dimasukkan dalam Borang TP1, jadi ia hanya dikira semasa anda mengisi borang cukai.",
+	resultTp1Yes:
+		"Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma dan zakat yang dibayar di luar potongan gaji.",
+	resultNone: "Tiada bayaran balik daripada apa yang dimasukkan di sini.",
+	pcbYear: "PCB setahun",
+	pcbSalary: (pcb) => `Daripada Gaji: ${pcb} sebulan × 12`,
+	pcbTp1: (pcb) =>
+		`${pcb} sebulan dengan pelepasan dalam Borang TP1 anda, × 12`,
+	pcbZakat: (pcb, zakat) =>
+		`${pcb} sebulan, tolak zakat ${zakat} yang dipotong oleh majikan, × 12`,
+	zakatAmount: (zakat) => `Zakat, sebagai rebat: ${zakat}`,
+	zakatQuestion: "Bagaimana zakat anda dibayar?",
+	zakatPayroll: "Dipotong daripada gaji oleh majikan",
+	zakatSelf: "Saya bayar sendiri",
+	zakatOnce:
+		"Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-duanya.",
+	zakatUnanswered: "Tidak dikira sehingga anda memilih.",
+	zakatPayrollNote:
+		"Majikan anda memotongnya bersama PCB, jadi PCB anda sudah berkurang sebanyak itu, dan ia tidak menambah bayaran balik.",
+	zakatSelfNote:
+		"Ia ditolak terus daripada cukai semasa anda mengisi borang cukai, tetapi tidak melebihi cukai anda bagi tahun itu.",
+	working: "Cara ia dikira",
+	workingRows: ([
+		salary,
+		donations,
+		total,
+		reliefs,
+		chargeable,
+		tax,
+		rebates,
+		after,
+		pcb,
+		refund,
+	]) =>
+		[
+			`Gaji setahun (RM 6,000.00 × 12) ${salary}`,
+			`Tolak derma ${donations}`,
+			`Jumlah pendapatan ${total}`,
+			`Tolak pelepasan cukai ${reliefs}`,
+			`Pendapatan bercukai ${chargeable}`,
+			`Cukai mengikut kadar tahun 2026 ${tax}`,
+			`Tolak rebat (RM400 dan zakat) ${rebates}`,
+			`Cukai selepas pelepasan ${after}`,
+			`PCB setahun ${pcb}`,
+			`Anggaran bayaran balik ${refund}`,
+			"Gaji sahaja: tanpa bonus, elaun atau penerimaan lain.",
+		].join(" "),
+	advice:
+		/\b(?:tambah lagi|baki had|gunakan baki|masih boleh dituntut|top up|anda patut)\b/i,
+	englishIn: (text) => {
+		expect(ENGLISH.length).toBeGreaterThan(500);
+		return ENGLISH.filter((words) => text.includes(words));
+	},
+});

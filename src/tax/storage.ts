@@ -36,19 +36,38 @@ export interface PaidEntry {
 	donation?: DonationChoiceId;
 }
 
+/** The answer to "Did you give your employer Form TP1 for these?" (#329): Not sure counts as No. */
+export const TP1_ANSWERS = ["yes", "no", "notSure"] as const;
+export type Tp1Answer = (typeof TP1_ANSWERS)[number];
+
+/**
+ * The answer to "How is your zakat paid?" (#329): taken from the salary by the employer, through
+ * payroll, so PCB is already lower by it; or paid by the person, so it can add to a refund.
+ */
+export const ZAKAT_PAID = ["payroll", "self"] as const;
+export type ZakatPaid = (typeof ZAKAT_PAID)[number];
+
+const isTp1Answer = (value: unknown): value is Tp1Answer =>
+	(TP1_ANSWERS as readonly unknown[]).includes(value);
+const isZakatPaid = (value: unknown): value is ZakatPaid =>
+	(ZAKAT_PAID as readonly unknown[]).includes(value);
+
 /**
  * One financial year's part of the record. Each year is apart: an entry for 2025 never counts in
  * 2026 (spec story 64), and a year with nothing saved starts empty (no backfill, #297.5).
  *
  * The fields later tickets add here, per year, are listed so the shape is planned once; this
  * version doesn't read them, so none is declared yet, but a save keeps them as stored (`written`):
- * - `tp1`: the answer to "Did you give your employer Form TP1 for these?" (#329);
  * - `statementInterest`: a first-home loan's interest from the bank's yearly statement, by
  *   Commitments line (#331);
  * - `overrides`: "Change the figure for {year}" on an answered Commitments line, by line (#330).
  */
 export interface YearRecord {
 	entries: PaidEntry[];
+	/** The TP1 answer (#329); none until it's answered, which counts as No. */
+	tp1?: Tp1Answer;
+	/** How zakat is paid (#329); none until it's answered, when zakat counts nothing to a refund. */
+	zakat?: ZakatPaid;
 }
 
 /**
@@ -138,9 +157,14 @@ export function recordFrom(raw: unknown): TaxRecord {
 		const part = (years as Record<string, unknown>)[String(year)];
 		if (part === null || typeof part !== "object" || Array.isArray(part))
 			continue;
-		const entries = (part as Record<string, unknown>).entries;
-		if (Array.isArray(entries))
-			record.years[year] = { entries: entriesFrom(entries) };
+		const { entries, tp1, zakat } = part as Record<string, unknown>;
+		const read: YearRecord = {
+			entries: Array.isArray(entries) ? entriesFrom(entries) : [],
+		};
+		if (isTp1Answer(tp1)) read.tp1 = tp1;
+		if (isZakatPaid(zakat)) read.zakat = zakat;
+		if (Array.isArray(entries) || read.tp1 || read.zakat)
+			record.years[year] = read;
 	}
 	return record;
 }
@@ -188,11 +212,11 @@ function storedRaw(): Record<string, unknown> {
 }
 
 /**
- * The record as it's written: this tab's entries over what's kept now, so the fields a newer build
- * saved (a year's `tp1`, `statementInterest` and `overrides`, the record's `lines`, an entry's own
- * new fields, a year this tab never read, a higher `version`) aren't dropped by an older tab's save
- * (CR327-6). Only each year's `entries` is this tab's; an entry keeps the stored fields of the
- * entry with its id and relief.
+ * The record as it's written: this tab's entries and answers over what's kept now, so the fields a
+ * newer build saved (a year's `statementInterest` and `overrides`, the record's `lines`, an entry's
+ * own new fields, a year this tab never read, a higher `version`) aren't dropped by an older tab's
+ * save (CR327-6). Each year's `entries`, and its `tp1` and `zakat` once answered here, are this
+ * tab's; an entry keeps the stored fields of the entry with its id and relief.
  */
 function written(record: TaxRecord): Record<string, unknown> {
 	const stored = storedRaw();
@@ -208,6 +232,8 @@ function written(record: TaxRecord): Record<string, unknown> {
 			: [];
 		years[String(year)] = {
 			...before,
+			...(part.tp1 && { tp1: part.tp1 }),
+			...(part.zakat && { zakat: part.zakat }),
 			entries: part.entries.slice(0, ENTRIES_MAX).map((entry) => ({
 				...storedEntries.find(
 					(e) => e.id === entry.id && e.relief === entry.relief,
@@ -234,7 +260,7 @@ export function saveTax(record: TaxRecord): boolean {
 			YEARS.flatMap((year) => {
 				const part = record.years[year];
 				return part
-					? [[year, { entries: part.entries.slice(0, ENTRIES_MAX) }]]
+					? [[year, { ...part, entries: part.entries.slice(0, ENTRIES_MAX) }]]
 					: [];
 			}),
 		),
@@ -263,14 +289,36 @@ export function clearTax() {
 export const entriesIn = (record: TaxRecord, year: Year): PaidEntry[] =>
 	record.years[year]?.entries ?? [];
 
-/** The record with one year's entries replaced, the other years as they were. */
+/** The record with one year's entries replaced, its answers and the other years as they were. */
 export const withEntries = (
 	record: TaxRecord,
 	year: Year,
 	entries: PaidEntry[],
+): TaxRecord => withYear(record, year, { entries });
+
+/** A year's answers (#329): TP1, and how zakat is paid; none while unanswered. */
+export const answersIn = (
+	record: TaxRecord,
+	year: Year,
+): Pick<YearRecord, "tp1" | "zakat"> => {
+	const part = record.years[year];
+	return {
+		...(part?.tp1 && { tp1: part.tp1 }),
+		...(part?.zakat && { zakat: part.zakat }),
+	};
+};
+
+/** The record with part of one year changed: its entries, or an answer; the rest as it was. */
+export const withYear = (
+	record: TaxRecord,
+	year: Year,
+	change: Partial<YearRecord>,
 ): TaxRecord => ({
 	...record,
-	years: { ...record.years, [year]: { entries } },
+	years: {
+		...record.years,
+		[year]: { entries: [], ...record.years[year], ...change },
+	},
 });
 
 /** The id for a new entry: one more than the largest in its year's list. */

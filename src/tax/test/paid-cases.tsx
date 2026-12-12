@@ -169,7 +169,7 @@ export function paidCases(W: PaidWords) {
 	}
 
 	describe(`${W.path}: paid in the year (#327)`, () => {
-		it("starts empty: the list, Limits used, and the sheet's twelve main tiles but donations (#329)", async () => {
+		it("starts empty: the list, Limits used, and the sheet's twelve main tiles, donations last (#329)", async () => {
 			savedSalary();
 			const { container } = await visit();
 			expect(read(paidList())).toBe(
@@ -201,7 +201,7 @@ export function paidCases(W: PaidWords) {
 					),
 				).toBe(norm(description));
 			}
-			expect(tiles.map((t) => t.getAttribute("data-relief"))).not.toContain(
+			expect(tiles.map((t) => t.getAttribute("data-relief")).at(-1)).toBe(
 				"donations",
 			);
 			if (W.englishIn) expect(W.englishIn(read(document.body))).toEqual([]);

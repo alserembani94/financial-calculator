@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { YEARS, type Year } from "#/breakdown";
 import { AMOUNT_MAX, amountProblem } from "#/commitments";
@@ -9,15 +9,18 @@ import {
 	Card,
 	formatRinggit,
 	MoneyField,
+	Radio,
+	RadioGroup,
 	type Sen,
 	TextField,
 } from "#/design-system";
 import { useLang, useWords } from "#/site/page-language";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";
-import { AddSheet, pickTile, useFocusOnOpen } from "#/site/sheet/sheet";
+import { AddSheet, pickTile } from "#/site/sheet/sheet";
 import type { ReliefId } from "./ids";
 import { type Relief, reliefFor, reliefsFor } from "./reliefs";
 import { ENTRIES_MAX, type PaidEntry } from "./storage";
+import type { DonationChoiceId } from "./wording";
 import { TAX_WORDS } from "./words";
 
 /** What the sheet shows: nothing, the tiles (back from `from`'s form), or a relief's form. */
@@ -26,8 +29,8 @@ export type Sheet =
 	| { at: "pick"; from?: ReliefId }
 	| { at: "form"; relief: ReliefId; entry?: PaidEntry };
 
-/** What the form hands back on Save. */
-export type Typed = Pick<PaidEntry, "amount" | "name">;
+/** What the form hands back on Save: a donation's choice too (#329). */
+export type Typed = Pick<PaidEntry, "amount" | "name" | "donation">;
 
 /** The form's fields' fixed ids: one form shows at a time, so they're never repeated. */
 const AMOUNT_ID = "relief-amount";
@@ -35,20 +38,35 @@ const NAME_ID = "relief-name";
 /** The form's lines above the amount, which the amount field is described by too. */
 const LIMIT_NOTE_ID = "relief-limit";
 const EPF_NOTE_ID = "relief-epf-note";
+/** A donation's limit line, under its choice (#329). */
+const DONATION_NOTE_ID = "relief-donation-note";
 /** "Add a relief", where focus goes once a removed entry's row is gone. */
 export const ADD_ID = "relief-add";
 /** The message that takes Add's place once the list is full. */
 export const FULL_ID = "relief-full";
+/** A donation's choice field's name (#329). */
+const CHOICE_NAME = "relief-donation";
+/** Focuses a donation's choice: the chosen one, or the first, as arrow keys move between them. */
+const focusChoice = () =>
+	(
+		document.querySelector<HTMLInputElement>(
+			`input[name="${CHOICE_NAME}"]:checked`,
+		) ??
+		document.querySelector<HTMLInputElement>(`input[name="${CHOICE_NAME}"]`)
+	)?.focus();
 const rowId = (entry: PaidEntry) => `relief-entry-${entry.id}`;
 /** An entry's edit button, which names it: focus goes back to it after its form is saved. */
 export const editId = (entry: PaidEntry) => `relief-entry-${entry.id}-edit`;
 
 /**
- * The tiles the sheet offers (#327): the year's main tiles entered as an amount. Donations, whose
- * tile asks which kind first, come with #329; "Other reliefs" and a relief's kinds with #328.
+ * The tiles the sheet offers (#327): the year's twelve main tiles, entered as an amount, donations
+ * (#329) with its choice too. "Other reliefs" and a relief's kinds come with #328.
  */
 export const tilesFor = (year: Year): readonly Relief[] =>
-	reliefsFor(year).filter((r) => r.tier === "main" && r.input === "amount");
+	reliefsFor(year).filter(
+		(r) =>
+			r.tier === "main" && (r.input === "amount" || r.input === "donation"),
+	);
 
 /** A relief's name in the page's language: from the year's list, or another year's if it's gone. */
 function useReliefName() {
@@ -58,6 +76,18 @@ function useReliefName() {
 			reliefFor(year, id) ??
 			YEARS.map((y) => reliefFor(y, id)).find((r) => r !== undefined)
 		)?.name[lang] ?? id;
+}
+
+/** A donation's choice in the page's language (#329), or null for any other entry. */
+function useChoiceName() {
+	const lang = useLang();
+	return (year: Year, entry: PaidEntry) => {
+		if (entry.relief !== "donations" || !entry.donation) return null;
+		const choices =
+			reliefFor(year, "donations")?.choices ??
+			YEARS.flatMap((y) => reliefFor(y, "donations")?.choices ?? []);
+		return choices.find((c) => c.id === entry.donation)?.name[lang] ?? null;
+	};
 }
 
 /** An entry as the list shows it: its own name, or its relief's with none given. */
@@ -93,6 +123,7 @@ export function PaidInYear({
 	const { ENTRIES } = useWords(TAX_WORDS);
 	const headingId = useId();
 	const reliefName = useReliefName();
+	const choiceName = useChoiceName();
 	const full = entries.length >= ENTRIES_MAX;
 	return (
 		<section aria-labelledby={headingId}>
@@ -107,6 +138,8 @@ export function PaidInYear({
 						{entries.map((entry) => {
 							const relief = reliefName(year, entry.relief);
 							const name = entry.name || relief;
+							// A donation says which kind under its name (#329).
+							const choice = choiceName(year, entry);
 							return (
 								<li
 									key={entry.id}
@@ -127,6 +160,11 @@ export function PaidInYear({
 										{entry.name ? (
 											<span className="text-small text-content-secondary">
 												{relief}
+											</span>
+										) : null}
+										{choice ? (
+											<span className="text-small text-content-secondary">
+												{choice}
 											</span>
 										) : null}
 									</div>
@@ -184,6 +222,7 @@ export function ReliefSheet({
 	sheet,
 	year,
 	epfFromSalary,
+	salaryYear,
 	onSheet,
 	onSave,
 	onRemove,
@@ -192,6 +231,8 @@ export function ReliefSheet({
 	year: Year;
 	/** The EPF relief Salary already counts for the year, or null without a salary. */
 	epfFromSalary: Sen | null;
+	/** The salary for the year, for the donations' 10% limit, or null without a salary. */
+	salaryYear: Sen | null;
 	onSheet: (sheet: Sheet) => void;
 	onSave: (
 		relief: ReliefId,
@@ -227,6 +268,7 @@ export function ReliefSheet({
 					relief={relief}
 					entry={sheet.entry}
 					epfFromSalary={epfFromSalary}
+					salaryYear={salaryYear}
 					onBack={() => onSheet({ at: "pick", from: sheet.relief })}
 					onCancel={() => onSheet({ at: "closed" })}
 					onSave={(typed) => onSave(sheet.relief, sheet.entry, typed)}
@@ -321,6 +363,7 @@ function ReliefForm({
 	relief,
 	entry,
 	epfFromSalary,
+	salaryYear,
 	onBack,
 	onCancel,
 	onSave,
@@ -331,6 +374,7 @@ function ReliefForm({
 	/** The entry being edited; none when adding. */
 	entry?: PaidEntry;
 	epfFromSalary: Sen | null;
+	salaryYear: Sen | null;
 	onBack: () => void;
 	onCancel: () => void;
 	onSave: (typed: Typed) => void;
@@ -341,9 +385,26 @@ function ReliefForm({
 	const limitLine = useLimitLine();
 	const [amount, setAmount] = useState<Sen | null>(entry?.amount ?? null);
 	const [name, setName] = useState(entry?.name ?? "");
+	// A donation's choice (#329): asked first, and needed before Save.
+	const [choice, setChoice] = useState<DonationChoiceId | null>(
+		entry?.donation ?? null,
+	);
 	// Errors show once Save is pressed, then follow the field as it's typed in.
 	const [tried, setTried] = useState(false);
 	const problem = amountProblem(amount);
+	const isDonation = relief.input === "donation";
+	const choiceMissing = isDonation && choice === null;
+	const picked = relief.choices.find((c) => c.id === choice);
+	// An approved body's limit: 10% of the salary for the year, or, without one, that it needs it.
+	const donationNote =
+		picked?.shareOfIncomeBp == null
+			? null
+			: salaryYear === null
+				? SHEET.donationNoSalary
+				: SHEET.donationLimit(
+						salaryYear,
+						Math.floor((salaryYear * picked.shareOfIncomeBp) / 10_000),
+					);
 	const limit = limitLine(relief);
 	// Voluntary EPF's line: what the salary's EPF uses of the relief, or, without a saved salary,
 	// that the split assumes none.
@@ -353,15 +414,26 @@ function ReliefForm({
 				? SHEET.epfNoSalary
 				: SHEET.epfFromSalary(epfFromSalary, relief.cap)
 			: null;
-	// Both ways into the form start at the amount, after the sheet has placed its own focus.
-	useFocusOnOpen(AMOUNT_ID);
+	// Both ways into the form start at its first field, after the sheet has placed its own focus:
+	// the amount, or a donation's choice.
+	useEffect(() => {
+		const frame = requestAnimationFrame(() =>
+			isDonation ? focusChoice() : document.getElementById(AMOUNT_ID)?.focus(),
+		);
+		return () => cancelAnimationFrame(frame);
+	}, [isDonation]);
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
-		if (problem === null && amount !== null)
-			onSave({ amount, name: cleanName(name) });
+		if (problem === null && amount !== null && !choiceMissing)
+			onSave({
+				amount,
+				name: cleanName(name),
+				...(isDonation && choice !== null && { donation: choice }),
+			});
 		else {
 			setTried(true);
-			document.getElementById(AMOUNT_ID)?.focus();
+			if (choiceMissing) focusChoice();
+			else document.getElementById(AMOUNT_ID)?.focus();
 		}
 	};
 	return (
@@ -402,12 +474,45 @@ function ReliefForm({
 				) : null}
 				{relief.note ? <p>{relief.note[lang]}</p> : null}
 			</div>
+			{isDonation ? (
+				<RadioGroup
+					name={CHOICE_NAME}
+					label={SHEET.kind}
+					value={choice}
+					onChange={(value) =>
+						setChoice(relief.choices.find((c) => c.id === value)?.id ?? null)
+					}
+					isInvalid={tried && choiceMissing}
+					errorMessage={SHEET.errors.kind}
+				>
+					{relief.choices.map((c) => (
+						<Radio key={c.id} value={c.id}>
+							{c.name[lang]}
+						</Radio>
+					))}
+				</RadioGroup>
+			) : null}
+			{donationNote ? (
+				<p
+					id={DONATION_NOTE_ID}
+					className="text-small text-content-primary"
+					data-note={
+						salaryYear === null ? "donation-no-salary" : "donation-limit"
+					}
+				>
+					{donationNote}
+				</p>
+			) : null}
 			<MoneyField
 				id={AMOUNT_ID}
 				label={SHEET.amount(year)}
 				description={relief.hint[lang]}
 				aria-describedby={
-					[limit ? LIMIT_NOTE_ID : null, epfNote ? EPF_NOTE_ID : null]
+					[
+						limit ? LIMIT_NOTE_ID : null,
+						epfNote ? EPF_NOTE_ID : null,
+						donationNote ? DONATION_NOTE_ID : null,
+					]
 						.filter((id) => id !== null)
 						.join(" ") || undefined
 				}

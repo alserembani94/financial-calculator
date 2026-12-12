@@ -76,6 +76,10 @@ paidCases({
 			"Caruman sukarela KWSP",
 			"Berkongsi had RM 4,000 pelepasan KWSP dengan caruman KWSP daripada gaji anda. Selebihnya boleh menggunakan had RM 3,000 insurans hayat. Berkongsi RM 4,000 dengan KWSP anda, kemudian RM 3,000 dengan insurans hayat",
 		],
+		[
+			"Derma",
+			"Wang yang diberi kepada badan yang diluluskan LHDN, atau kepada kerajaan. Hanya dikira semasa anda mengisi borang cukai.",
+		],
 	],
 	amount: (year) => `Dibayar pada tahun ${year}`,
 	name: "Nama (pilihan)",

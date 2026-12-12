@@ -116,6 +116,10 @@ const SOURCES: [string, string][] = [
 		"LHDN, Tax reliefs page",
 		"https://www.hasil.gov.my/en/individu/pelepasan-cukai/",
 	],
+	[
+		"PPZ, Zakat on income, and the nisab for each year",
+		"https://www.zakat.com.my/info-zakat/arkib-nisab-tahunan/",
+	],
 ];
 
 describe("Tax relief, with a saved salary (#326)", () => {
@@ -142,7 +146,8 @@ describe("Tax relief, with a saved salary (#326)", () => {
 					"About RM 38.50",
 					"This is an estimate. LHDN decides what counts when it assesses your return.",
 					"PCB for the year RM 2,490.00 From Salary: RM 207.50 a month × 12",
-					"Tax after reliefs RM 2,451.50 After your reliefs and rebates",
+					"Tax after reliefs RM 2,451.50 After your reliefs, donations and rebates, including zakat",
+					"How this is worked out",
 					"Your payslip's PCB uses LHDN's month-by-month method and rounding, so the year's real PCB can differ a little.",
 					"You could still owe tax when you file, for reasons Petawang doesn't know about, such as a bonus, allowances, rent you receive, or PCB taken too low.",
 					"Salary's take-home doesn't change: it matches your payslip.",
@@ -199,7 +204,7 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
-	it("a spouse at home and two children: their rows; Salary's zakat isn't counted here (#329)", async () => {
+	it("a spouse at home and two children: their rows; Salary's zakat shows once, and counts nothing until asked how it's paid (#329)", async () => {
 		savedSalary({
 			salary: 800_000,
 			age: 40,
@@ -224,8 +229,16 @@ describe("Tax relief, with a saved salary (#326)", () => {
 			"SOCSO and EIS RM 350.00 of RM 350.00",
 		])
 			expect(text).toContain(line);
-		expect(document.body.textContent).not.toMatch(/zakat/i);
-		// PCB RM 387.50 × 12 = RM 4,650.00; the tax after reliefs is RM 4,583.50.
+		// Salary's zakat, RM 144.67 a month × 12, shown once, outside "Already counted".
+		expect(text).not.toMatch(/zakat/i);
+		expect(figure("zakat")).toHaveAttribute("data-sen", "173604");
+		expect(read(document.body)).toContain(
+			"Zakat, as a rebate: RM 1,736.04 How is your zakat paid?",
+		);
+		expect(
+			document.querySelector('[data-note="zakat-unanswered"]'),
+		).toHaveTextContent("Not counted until you choose.");
+		// Not yet answered, nothing changes. PCB RM 387.50 × 12 = RM 4,650.00; the tax after reliefs is RM 4,583.50.
 		expect(figure("pcb-year")).toHaveAttribute("data-sen", "465000");
 		expect(figure("tax-after")).toHaveAttribute("data-sen", "458350");
 		expect(refund()).toBe("About RM 66.50");

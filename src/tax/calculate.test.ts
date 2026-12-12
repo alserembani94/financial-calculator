@@ -4,12 +4,17 @@
 import { describe, expect, it } from "vitest";
 import { breakdown, DEFAULT_OPTIONS, type Details, YEARS } from "#/breakdown";
 import { CONFIG } from "#/breakdown/data";
+import { CATEGORY } from "#/breakdown/rules";
+import type { Line } from "#/commitments";
 import {
+	donationsIn,
 	fromSalary,
 	limitsUsed,
 	type SalaryOptions,
 	socsoEisCap,
+	taxAtRates,
 	workOut,
+	zakatFor,
 } from "./calculate";
 import { reliefFor } from "./reliefs";
 import type { PaidEntry } from "./storage";
@@ -274,16 +279,20 @@ describe("what was paid in the year (#327)", () => {
 		}
 	});
 
-	it("an entry that isn't an amount relief that year counts nothing (donations come with #329)", () => {
+	it("an entry that isn't an amount relief that year counts nothing in the limits (donations count apart, #329)", () => {
 		const from = fromSalary(single(600_000), OPTIONS, 2025);
 		const year = workOut(from, [
 			paid("tourismAdmission", 100_000, 1), // 2026 only
-			{ ...paid("donations", 100_000, 2), donation: "approvedBody" },
 			paid("disabledSelf", 100_000, 3), // a yes or no
 		]);
 		expect(year.limits).toEqual([]);
 		expect(year.added).toBe(0);
 		expect(year.taxAfter).toBe(workOut(from).taxAfter);
+		const withDonation = workOut(from, [
+			{ ...paid("donations", 100_000, 2), donation: "approvedBody" },
+		]);
+		expect(withDonation.limits).toEqual([]);
+		expect(withDonation.added).toBe(0);
 	});
 });
 
@@ -403,4 +412,395 @@ describe("the EPF relief's limit, one figure in each year", () => {
 			expect(epf?.overflow?.into).toBe("lifeInsurance");
 			expect(epf?.overflow?.cap).toBe(reliefFor(year, "lifeInsurance")?.cap);
 		});
+});
+
+// --- #329: donations, TP1 and zakat ------------------------------------------------------------
+
+const donation = (
+	amount: number,
+	choice: "approvedBody" | "government",
+	id = 1,
+): PaidEntry => ({
+	id,
+	relief: "donations",
+	amount,
+	name: "",
+	donation: choice,
+});
+
+/** A Commitments line with a purpose, as Commitments saves it. */
+const line = (
+	amount: number,
+	purpose: Line["purpose"],
+	often?: Line["often"],
+	id = 1,
+): Line => ({
+	id,
+	kind: "otherPayment",
+	amount,
+	name: "",
+	enteredIn: "2026-01",
+	purpose,
+	...(often && { often }),
+});
+
+describe("donations (#329)", () => {
+	it("golden: RM6,000 single, 2026, SOCSO and EIS, RM3,000 life insurance and RM1,000 to an approved body: RM2,011.50", () => {
+		const from = fromSalary(single(600_000), OPTIONS, 2026);
+		const year = workOut(from, [
+			paid("lifeInsurance", 300_000, 1),
+			donation(100_000, "approvedBody", 2),
+		]);
+		// RM72,000 less RM1,000 donated: RM71,000. Less RM9,000 + RM4,000 + RM350 + RM3,000 of
+		// reliefs: RM54,650. RM1,500 + 11% of RM4,650 = RM2,011.50.
+		expect(year.taxAfter).toBe(201_150);
+		expect(year.refund).toBe(249_000 - 201_150);
+		expect(year.working).toEqual({
+			salaryYear: 7_200_000,
+			donations: 100_000,
+			totalIncome: 7_100_000,
+			reliefs: 1_635_000,
+			chargeable: 5_465_000,
+			taxAtRates: 201_150,
+			rebates: 0,
+		});
+		// A donation is never a relief: it isn't in Limits used's reliefs, and adds nothing to them.
+		expect(year.limits.map((l) => l.relief)).toEqual(["lifeInsurance"]);
+		expect(year.added).toBe(300_000);
+	});
+
+	it("the RM35,000 edge: RM36,000 chargeable is RM660; RM1,000 donated brings it to RM35,000 and RM200", () => {
+		// At 62 there's no employee EPF, SOCSO or EIS: RM3,750 × 12 less RM9,000 is RM36,000.
+		const from = fromSalary(single(375_000, 62), OPTIONS, 2026);
+		expect(from.employeeEpf + from.socsoEis).toBe(0);
+		const before = workOut(from);
+		expect(before.working.chargeable).toBe(3_600_000);
+		expect(before.taxAfter).toBe(66_000);
+		expect(before.working.rebates).toBe(0);
+		for (const choice of ["approvedBody", "government"] as const) {
+			const after = workOut(from, [donation(100_000, choice)]);
+			expect(after.working.chargeable, choice).toBe(3_500_000);
+			// RM150 + 3% of RM15,000 = RM600 at the year's rates, less the RM400 rebate: RM200.
+			expect(after.working.taxAtRates, choice).toBe(60_000);
+			expect(after.working.rebates, choice).toBe(40_000);
+			expect(after.taxAfter, choice).toBe(20_000);
+			expect(after.refund, choice).toBe(66_000 - 20_000);
+		}
+	});
+
+	it("to approved bodies: up to 10% of the salary for the year; above it isn't counted", () => {
+		const from = fromSalary(single(600_000), OPTIONS, 2026);
+		const d = donationsIn(2026, [donation(800_000, "approvedBody")], 600_000);
+		expect(d).toMatchObject({
+			approved: 800_000,
+			approvedCap: 720_000,
+			approvedUsed: 720_000,
+			government: 0,
+			counted: 720_000,
+		});
+		// The same tax as RM7,200 given: the RM800 above the limit counts nothing.
+		expect(workOut(from, [donation(800_000, "approvedBody")]).taxAfter).toBe(
+			workOut(from, [donation(720_000, "approvedBody")]).taxAfter,
+		);
+		expect(
+			workOut(from, [donation(720_000, "approvedBody")]).taxAfter,
+		).toBeLessThan(workOut(from, [donation(719_000, "approvedBody")]).taxAfter);
+		// Two entries share the one limit.
+		expect(
+			donationsIn(
+				2025,
+				[
+					donation(500_000, "approvedBody", 1),
+					donation(500_000, "approvedBody", 2),
+				],
+				600_000,
+			).approvedUsed,
+		).toBe(720_000);
+	});
+
+	it("to the government: no limit, all of it counts, beside the approved bodies' 10%", () => {
+		const d = donationsIn(
+			2026,
+			[
+				donation(900_000, "approvedBody", 1),
+				donation(5_000_000, "government", 2),
+			],
+			600_000,
+		);
+		expect(d.approvedUsed).toBe(720_000);
+		expect(d.government).toBe(5_000_000);
+		expect(d.counted).toBe(5_720_000);
+		const from = fromSalary(single(600_000), OPTIONS, 2026);
+		// RM72,000 less RM57,200 donated, less RM13,350 of reliefs: RM1,450 chargeable, no tax.
+		const year = workOut(from, d.entries);
+		expect(year.working.chargeable).toBe(145_000);
+		expect(year.taxAfter).toBe(0);
+		expect(year.refund).toBe(249_000);
+	});
+
+	it("chargeable income never shows below 0, and the tax is 0 there", () => {
+		const from = fromSalary(single(600_000), OPTIONS, 2026);
+		const year = workOut(from, [donation(10_000_000, "government")]);
+		expect(year.working.totalIncome).toBe(-2_800_000);
+		expect(year.working.chargeable).toBe(0);
+		expect(year.working.taxAtRates).toBe(0);
+		expect(year.taxAfter).toBe(0);
+	});
+
+	it("without a salary: what's entered shows, its limit is unknown, and nothing counts", () => {
+		const d = donationsIn(
+			2026,
+			[donation(100_000, "approvedBody", 1), donation(50_000, "government", 2)],
+			null,
+		);
+		expect(d).toMatchObject({
+			approved: 100_000,
+			approvedCap: null,
+			approvedUsed: 0,
+			government: 50_000,
+		});
+	});
+
+	it("an entry with no choice counts nothing", () => {
+		const from = fromSalary(single(600_000), OPTIONS, 2026);
+		expect(workOut(from, [paid("donations", 100_000)]).taxAfter).toBe(
+			workOut(from).taxAfter,
+		);
+	});
+});
+
+describe("tax at the year's rates and the RM400 rebate, in How this is worked out (#329)", () => {
+	it("less the rebate is Salary's tax exactly, for every status, year and salary; the rebate is RM400, RM800 with a spouse at home, only up to RM35,000", () => {
+		for (const year of YEARS)
+			for (let salary = 100_000; salary <= 2_000_000; salary += 7_919)
+				for (const status of [
+					"single",
+					"married-spouse-not-working",
+					"married-spouse-working",
+					"divorced-or-widowed",
+				] as const) {
+					const from = fromSalary(
+						{ salary, age: 30, status, children: 1 },
+						OPTIONS,
+						year,
+					);
+					const { working, taxAfter } = workOut(from);
+					const label = `${year} ${status} ${salary}`;
+					expect(working.taxAtRates - working.rebates, label).toBe(taxAfter);
+					const full = CATEGORY[status] === 2 ? 80_000 : 40_000;
+					expect(working.rebates, label).toBe(
+						working.chargeable <= 3_500_000
+							? Math.min(full, working.taxAtRates)
+							: 0,
+					);
+				}
+	});
+
+	it("reads the year file's brackets: RM5,000 is free, RM20,000 is RM150, RM50,000 is RM1,500", () => {
+		for (const year of YEARS) {
+			expect(taxAtRates(year, 500_000)).toBe(0);
+			expect(taxAtRates(year, 2_000_000)).toBe(15_000);
+			expect(taxAtRates(year, 5_000_000)).toBe(150_000);
+			expect(taxAtRates(year, 5_100_000)).toBe(161_000);
+			expect(taxAtRates(year, -100)).toBe(0);
+		}
+	});
+});
+
+describe("Form TP1 (#329, #297.4)", () => {
+	const from = fromSalary(single(600_000), OPTIONS, 2026);
+	const entries = [
+		paid("lifeInsurance", 300_000, 1),
+		donation(100_000, "approvedBody", 2),
+	];
+
+	it("golden: TP1 Yes puts every relief but donations, and SOCSO and EIS, in PCB, so the refund is the donation's RM110 (less PCB's monthly rounding)", () => {
+		const year = workOut(from, entries, { tp1: "yes" });
+		// RM72,000 less RM16,350: RM55,650, RM2,121.50 a year; ÷ 12 halves up: RM176.79.
+		expect(year.pcb).toBe(17_679);
+		expect(year.pcbYear).toBe(212_148);
+		expect(year.taxAfter).toBe(201_150);
+		expect(year.refund).toBe(10_998);
+		expect(year.tp1).toBe(true);
+	});
+
+	it("TP1 Yes with nothing but donations entered: PCB counts SOCSO and EIS, so only the donation is left", () => {
+		const year = workOut(from, [donation(100_000, "approvedBody")], {
+			tp1: "yes",
+		});
+		// RM2,451.50 ÷ 12 = RM204.29 (halves up), × 12 = RM2,451.48; tax RM2,341.50.
+		expect(year.pcbYear).toBe(245_148);
+		expect(year.taxAfter).toBe(234_150);
+		expect(year.refund).toBe(245_148 - 234_150);
+	});
+
+	it("TP1 Yes with nothing to file for: no refund, but for PCB's rounding", () => {
+		const year = workOut(from, [paid("lifeInsurance", 300_000)], {
+			tp1: "yes",
+		});
+		expect(year.refund).toBe(0);
+	});
+
+	it("No, Not sure and unanswered are all PCB as Salary works it", () => {
+		const none = workOut(from, entries);
+		expect(none.pcbYear).toBe(249_000);
+		expect(none.tp1).toBe(false);
+		for (const tp1 of ["no", "notSure"] as const)
+			expect(workOut(from, entries, { tp1 })).toEqual(none);
+	});
+
+	it("PCB is worked out as Salary's: its tax ÷ 12, halves up, × 12", () => {
+		// With nothing entered and TP1 Yes, PCB counts SOCSO and EIS: RM2,451.50 ÷ 12 = RM204.29.
+		expect(workOut(from, [], { tp1: "yes" }).pcb).toBe(20_429);
+	});
+});
+
+describe("zakat, a rebate counted once (#329, #297.3)", () => {
+	const withZakat = fromSalary(
+		single(600_000),
+		{ ...OPTIONS, zakat: true },
+		2026,
+	);
+
+	it("Salary's zakat a month comes from its zakat option, as Commitments counts it", () => {
+		expect(withZakat.zakat).toBe(10_850);
+		expect(fromSalary(single(600_000), OPTIONS, 2026).zakat).toBeNull();
+		// Under the nisab, there's none.
+		expect(
+			fromSalary(single(200_000), { ...OPTIONS, zakat: true }, 2026).zakat,
+		).toBeNull();
+	});
+
+	it("counted once: a Commitments zakat line replaces Salary's, never both", () => {
+		expect(zakatFor(10_850, [])).toEqual({
+			from: "salary",
+			monthly: 10_850,
+			year: 130_200,
+		});
+		const own = [line(12_000, "zakat")];
+		expect(zakatFor(10_850, own)).toEqual({
+			from: "commitments",
+			monthly: 12_000,
+			year: 144_000,
+		});
+		expect(zakatFor(null, own)).toEqual(zakatFor(10_850, own));
+		// Other lines aren't zakat.
+		expect(zakatFor(null, [line(12_000, "family")])).toBeNull();
+		expect(zakatFor(null, [])).toBeNull();
+		// A yearly line counts its amount as entered; two lines add up.
+		expect(
+			zakatFor(null, [
+				line(150_000, "zakat", "yearly", 1),
+				line(5_000, "zakat", undefined, 2),
+			]),
+		).toEqual({ from: "commitments", monthly: 12_500 + 5_000, year: 210_000 });
+		// And with both, the tax counts the line's, never Salary's too.
+		const year = workOut(withZakat, [], {
+			zakat: zakatFor(withZakat.zakat, own),
+			zakatPaid: "self",
+		});
+		expect(year.zakatRebate).toBe(144_000);
+		expect(year.taxAfter).toBe(245_150 - 144_000);
+	});
+
+	it("not answered: it counts nothing, so the refund isn't overstated", () => {
+		const year = workOut(withZakat, [], {
+			zakat: zakatFor(withZakat.zakat, []),
+		});
+		expect(year.zakat).toEqual({
+			from: "salary",
+			monthly: 10_850,
+			year: 130_200,
+			paid: null,
+		});
+		expect(year.zakatRebate).toBe(0);
+		expect(year.pcbYear).toBe(249_000);
+		expect(year.taxAfter).toBe(245_150);
+		expect(year.refund).toBe(3_850);
+	});
+
+	it("through payroll: PCB is already lower by it, so the refund is SOCSO and EIS's RM38.50 alone (PM326-1)", () => {
+		const year = workOut(withZakat, [], {
+			zakat: zakatFor(withZakat.zakat, []),
+			zakatPaid: "payroll",
+		});
+		// (RM207.50 − RM108.50) × 12 = RM1,188; RM2,451.50 − RM1,302 = RM1,149.50.
+		expect(year.pcbYear).toBe(118_800);
+		expect(year.zakatInPcb).toBe(130_200);
+		expect(year.taxAfter).toBe(114_950);
+		expect(year.refund).toBe(3_850);
+		expect(year.working.rebates).toBe(130_200);
+	});
+
+	it("paid myself: the tax after reliefs is lower by it, so it comes back: RM1,340.50", () => {
+		const year = workOut(withZakat, [], {
+			zakat: zakatFor(withZakat.zakat, []),
+			zakatPaid: "self",
+		});
+		expect(year.pcbYear).toBe(249_000);
+		expect(year.zakatInPcb).toBe(0);
+		expect(year.taxAfter).toBe(114_950);
+		expect(year.refund).toBe(134_050);
+	});
+
+	it("with TP1 Yes: payroll zakat still adds nothing; zakat paid myself still comes back", () => {
+		const zakat = zakatFor(withZakat.zakat, []);
+		const tp1 = workOut(withZakat, [], { tp1: "yes" });
+		const payroll = workOut(withZakat, [], {
+			tp1: "yes",
+			zakat,
+			zakatPaid: "payroll",
+		});
+		expect(payroll.pcbYear).toBe((20_429 - 10_850) * 12);
+		expect(payroll.refund).toBe(tp1.refund);
+		const self = workOut(withZakat, [], {
+			tp1: "yes",
+			zakat,
+			zakatPaid: "self",
+		});
+		// TP1's PCB, RM204.29 × 12, is 2 sen under the tax, so no refund without zakat; with it,
+		// the year's zakat less those 2 sen.
+		expect(tp1.refund).toBe(0);
+		expect(self.refund).toBe(tp1.pcbYear - (tp1.taxAfter - 130_200));
+	});
+
+	it("floors: zakat above the tax brings it to 0, not below; zakat above PCB brings PCB to 0; the refund is never negative", () => {
+		// RM3,000 single: PCB RM13.33 a month. A RM500 zakat line a month is far above both.
+		const low = fromSalary(single(300_000), OPTIONS, 2026);
+		const zakat = zakatFor(null, [line(50_000, "zakat")]);
+		for (const zakatPaid of ["payroll", "self"] as const) {
+			const year = workOut(low, [], { zakat, zakatPaid });
+			expect(year.taxAfter, zakatPaid).toBe(0);
+			expect(year.refund, zakatPaid).toBeGreaterThanOrEqual(0);
+			expect(year.working.rebates, zakatPaid).toBe(year.working.taxAtRates);
+		}
+		const payroll = workOut(low, [], { zakat, zakatPaid: "payroll" });
+		expect(payroll.pcbYear).toBe(0);
+		expect(payroll.refund).toBe(0);
+		// Paid myself, the refund is at most the PCB taken: never the zakat above the tax.
+		const self = workOut(low, [], { zakat, zakatPaid: "self" });
+		expect(self.refund).toBe(self.pcbYear);
+	});
+
+	it("the refund is never below 0, whatever is answered", () => {
+		for (let salary = 170_000; salary <= 3_000_000; salary += 53_117) {
+			const from = fromSalary(
+				single(salary),
+				{ ...OPTIONS, zakat: true },
+				2026,
+			);
+			const zakat = zakatFor(from.zakat, []);
+			for (const tp1 of ["yes", "no"] as const)
+				for (const zakatPaid of ["payroll", "self", undefined] as const) {
+					const year = workOut(from, [paid("lifeInsurance", 300_000)], {
+						tp1,
+						zakat,
+						zakatPaid,
+					});
+					expect(year.refund).toBeGreaterThanOrEqual(0);
+					expect(year.taxAfter).toBeGreaterThanOrEqual(0);
+					expect(year.pcbYear).toBeGreaterThanOrEqual(0);
+				}
+		}
+	});
 });

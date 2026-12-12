@@ -4,7 +4,9 @@
 // and its way to Salary's form; axe in light and dark; and nothing clipped or sideways at 320px with
 // 200% text. The Tools menu's cards are site-header.spec.ts's. #327 adds what was paid in the year:
 // the sheet's tiles, add, edit and remove, Limits used, each year apart and kept on reload, and the
-// stress pair for the sheet (axe with the tiles and a form open; 320px at 200% text).
+// stress pair for the sheet (axe with the tiles and a form open; 320px at 200% text). #329 adds the
+// donation tile, the TP1 and zakat questions, kept on reload, "How this is worked out", and their
+// stress pair.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -55,7 +57,11 @@ const WORDS = {
 } satisfies Record<Path, unknown>;
 
 /** Saved Salary details, on the first load only: RM 6,000.00 at 30, single. */
-async function seedSalary(page: Page, salary = 600_000) {
+async function seedSalary(
+	page: Page,
+	salary = 600_000,
+	extra: Record<string, unknown> = {},
+) {
 	await page.addInitScript(
 		([key, value]) => {
 			if (!sessionStorage.getItem("salary-seeded")) {
@@ -74,6 +80,7 @@ async function seedSalary(page: Page, salary = 600_000) {
 				zakat: false,
 				wifeDeduction: false,
 				savedOn: "2026-06-05",
+				...extra,
 			}),
 		],
 	);
@@ -598,6 +605,293 @@ for (const width of [320, 375] as const)
 				.click();
 			await atRest(page);
 			await check("remove");
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+		}
+		expect(wide).toEqual([]);
+	});
+
+// --- Donations, TP1 and zakat (#329) ---------------------------------------------------------
+
+/** The words the #329 tests read, from copy §3, §4, §4.1, §8 and §10. */
+const ANSWERS = {
+	"/tax-relief": {
+		donations: "Donations",
+		approved:
+			"To an LHDN-approved body (up to 10% of your salary for the year)",
+		government: "To the government or a local council (no limit)",
+		limit: "10% of RM 72,000.00 is RM 7,200.00",
+		tp1: "Did you give your employer Form TP1 for these?",
+		yes: "Yes",
+		tp1Yes:
+			"Your reliefs are already in your monthly PCB through Form TP1, so a refund here comes only from donations and from zakat paid outside payroll.",
+		zakat: "How is your zakat paid?",
+		payroll: "Taken from my salary by my employer",
+		self: "I pay it myself",
+		working: "How this is worked out",
+	},
+	"/ms/tax-relief": {
+		donations: "Derma",
+		approved:
+			"Kepada badan yang diluluskan LHDN (sehingga 10% daripada gaji setahun)",
+		government: "Kepada kerajaan atau pihak berkuasa tempatan (tiada had)",
+		limit: "10% daripada RM 72,000.00 ialah RM 7,200.00",
+		tp1: "Adakah anda menyerahkan Borang TP1 kepada majikan untuk pelepasan ini?",
+		yes: "Ya",
+		tp1Yes:
+			"Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma dan zakat yang dibayar di luar potongan gaji.",
+		zakat: "Bagaimana zakat anda dibayar?",
+		payroll: "Dipotong daripada gaji oleh majikan",
+		self: "Saya bayar sendiri",
+		working: "Cara ia dikira",
+	},
+} satisfies Record<Path, unknown>;
+
+/** Picks an option in one radio group by its whole name, clicking its label as `pick` does. */
+const choose = (page: Page, group: string, name: string) =>
+	page
+		.getByRole("radiogroup", { name: group })
+		.getByRole("radio", { name, exact: true })
+		.locator("xpath=ancestor::label[1]")
+		.click();
+
+const sen = (page: Page, name: string) =>
+	page.locator(`[data-figure="${name}"]`).first().getAttribute("data-sen");
+
+for (const path of PATHS)
+	test(`${path}: a donation by keyboard, TP1 Yes and zakat paid myself: the figures follow, and the answers are kept on reload (#329)`, async ({
+		page,
+	}) => {
+		const offsite = forbidOffsite(page);
+		const P = PAID[path];
+		const A = ANSWERS[path];
+		await fixClock(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await seedSalary(page, 600_000, { zakat: true });
+		await seedPaid(page, [
+			{ id: 1, relief: "lifeInsurance", amount: 300_000, name: "" },
+		]);
+		await page.goto(path);
+		const dialog = page.getByRole("dialog");
+
+		// The donation tile by keyboard: the choice first, then the amount.
+		const add = page.getByRole("button", { name: P.add });
+		await add.focus();
+		await page.keyboard.press("Enter");
+		await dialog
+			.getByRole("button", { name: A.donations, exact: true })
+			.focus();
+		await page.keyboard.press("Enter");
+		const approved = dialog.getByRole("radio", { name: A.approved });
+		await expect(approved).toBeFocused();
+		await page.keyboard.press("Space");
+		await expect(approved).toBeChecked();
+		await expect(dialog.getByText(A.limit)).toBeVisible();
+		await dialog.getByRole("textbox", { name: P.amount(2026) }).fill("1000");
+		await page.keyboard.press("Enter");
+		await expect(dialog).toHaveCount(0);
+		await expect(add).toBeFocused();
+		// The golden: RM2,011.50 after reliefs; PCB RM2,490.00; zakat not yet asked about.
+		await expect(page.locator('[data-figure="tax-after"]')).toHaveAttribute(
+			"data-sen",
+			"201150",
+		);
+		expect(await sen(page, "refund")).toBe("47850");
+
+		// TP1 Yes: the refund is the donation's alone.
+		await choose(page, A.tp1, A.yes);
+		await expect(page.locator('[data-figure="refund"]')).toHaveAttribute(
+			"data-sen",
+			"10998",
+		);
+		await expect(page.getByText(A.tp1Yes)).toBeVisible();
+
+		// Zakat paid myself: RM1,302.00 off the tax.
+		await choose(page, A.zakat, A.self);
+		await expect(page.locator('[data-figure="tax-after"]')).toHaveAttribute(
+			"data-sen",
+			String(201_150 - 130_200),
+		);
+
+		// How this is worked out opens on the keyboard.
+		const working = page.getByRole("button", { name: A.working });
+		await working.focus();
+		await page.keyboard.press("Enter");
+		await expect(working).toHaveAttribute("aria-expanded", "true");
+		await expect(page.locator('[data-figure="rebates"]')).toBeVisible();
+		await expect(page.locator('[data-figure="rebates"]')).toHaveAttribute(
+			"data-sen",
+			"130200",
+		);
+
+		await page.reload();
+		await expect(
+			page
+				.getByRole("radiogroup", { name: A.tp1 })
+				.getByRole("radio", { name: A.yes }),
+		).toBeChecked();
+		await expect(
+			page
+				.getByRole("radiogroup", { name: A.zakat })
+				.getByRole("radio", { name: A.self }),
+		).toBeChecked();
+		await expect(page.locator('[data-figure="refund"]')).toHaveAttribute(
+			"data-sen",
+			String(212_148 - (201_150 - 130_200)),
+		);
+		const kept = (await stored(page)).years["2026"];
+		expect(kept.tp1).toBe("yes");
+		expect(kept.zakat).toBe("self");
+		expect(kept.entries[1]).toEqual({
+			id: 2,
+			relief: "donations",
+			amount: 100_000,
+			name: "",
+			donation: "approvedBody",
+		});
+		expect(offsite).toEqual([]);
+	});
+
+for (const path of PATHS)
+	test(`${path}: zakat through payroll: PCB is lower by it, and the refund stays SOCSO and EIS's (#329)`, async ({
+		page,
+	}) => {
+		const A = ANSWERS[path];
+		await fixClock(page);
+		await seedSalary(page, 600_000, { zakat: true });
+		await page.goto(path);
+		await expect(page.locator('[data-figure="refund"]')).toHaveAttribute(
+			"data-sen",
+			"3850",
+		);
+		await choose(page, A.zakat, A.payroll);
+		await expect(page.locator('[data-figure="pcb-year"]')).toHaveAttribute(
+			"data-sen",
+			"118800",
+		);
+		expect(await sen(page, "refund")).toBe("3850");
+	});
+
+/** Saved answers and long entries for 2026, on the first load only, for the stress pair. */
+async function seedAnswers(page: Page) {
+	await page.addInitScript(
+		([key, value]) => {
+			if (!sessionStorage.getItem("answers-seeded")) {
+				localStorage.setItem(key, value);
+				sessionStorage.setItem("answers-seeded", "1");
+			}
+		},
+		[
+			TAX_KEY,
+			JSON.stringify({
+				version: 1,
+				years: {
+					2026: {
+						tp1: "notSure",
+						zakat: "payroll",
+						entries: [
+							...LONG,
+							{
+								id: 6,
+								relief: "donations",
+								amount: 99_999_999,
+								name: "Tabung pembinaan masjid dan sekolah agama",
+								donation: "approvedBody",
+							},
+							{
+								id: 7,
+								relief: "donations",
+								amount: 99_999_999,
+								name: "",
+								donation: "government",
+							},
+						],
+					},
+				},
+			}),
+		],
+	);
+}
+
+for (const path of PATHS)
+	test(`${path}: no axe violations in light and dark with TP1, zakat, donations, How this is worked out open and the donation form (#329)`, async ({
+		browser,
+	}) => {
+		const P = PAID[path];
+		const A = ANSWERS[path];
+		for (const theme of ["light", "dark"] as const) {
+			const context = await browser.newContext({ bypassCSP: true });
+			const page = await context.newPage();
+			await page.setViewportSize({ width: 375, height: 740 });
+			await fixClock(page);
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await seedSalary(page, 600_000, { zakat: true });
+			await seedAnswers(page);
+			await page.goto(path);
+			await page.getByRole("radiogroup", { name: A.zakat }).waitFor();
+			await page.getByRole("button", { name: A.working }).click();
+			await page.addScriptTag({ content: AXE });
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} page`).toEqual([]);
+			await page.getByRole("button", { name: P.add }).click();
+			await page
+				.getByRole("dialog")
+				.getByRole("button", { name: A.donations, exact: true })
+				.click();
+			await page
+				.getByRole("dialog")
+				.getByRole("button", { name: P.save, exact: true })
+				.click();
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} donation form`).toEqual([]);
+			await context.close();
+		}
+	});
+
+for (const width of [320, 375] as const)
+	test(`at ${width}px with 200% text: TP1, zakat, donations, How this is worked out and the donation form stay in view, in both languages (#329)`, async ({
+		page,
+	}) => {
+		await fixClock(page);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedSalary(page, 10_000_000, { zakat: true });
+		await seedAnswers(page);
+		const wide: string[] = [];
+		for (const path of PATHS) {
+			const P = PAID[path];
+			const A = ANSWERS[path];
+			await page.goto(path);
+			await page.getByRole("radiogroup", { name: A.zakat }).waitFor();
+			await page.getByRole("button", { name: A.working }).click();
+			await atRest(page);
+			await page.evaluate(() => document.fonts.ready);
+			const check = async (at: string) => {
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${path} ${at}: sideways by ${by}px`);
+				for (const el of await runsPast(page, "main *", "main"))
+					wide.push(`${path} ${at}: ${el}`);
+				for (const el of await runsPast(page))
+					wide.push(`${path} ${at}: ${el}`);
+				for (const el of await clippedIn(page))
+					wide.push(`${path} ${at}: clipped ${el}`);
+			};
+			await check("page");
+			await page.getByRole("button", { name: P.add }).click();
+			await page
+				.getByRole("dialog")
+				.getByRole("button", { name: A.donations, exact: true })
+				.click();
+			await pick(page, A.approved, "radio");
+			await page
+				.getByRole("dialog")
+				.getByRole("textbox", { name: P.amount(2026) })
+				.fill("999999.99");
+			await atRest(page);
+			await check("form");
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("dialog")).toHaveCount(0);
 		}

@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { Year } from "#/breakdown";
 import { Card } from "#/design-system";
 import { useLang, useWords } from "#/site/page-language";
-import type { LimitUsed } from "./calculate";
+import type { Donations, LimitUsed } from "./calculate";
 import { useEntryName } from "./PaidInYear";
 import { reliefFor } from "./reliefs";
 import { TAX_WORDS } from "./words";
@@ -11,15 +11,19 @@ import { TAX_WORDS } from "./words";
  * "Limits used" (copy §9, #288.5): each relief what's entered uses, against its limit, as facts:
  * what's used, the limit reached, what's above it and isn't counted, and where it comes from.
  * Never what's left to spend (spec story 70). The bar shows the same share the words say, so it's
- * hidden from screen readers.
+ * hidden from screen readers. Donations (#329) follow the reliefs: to approved bodies against 10% of
+ * the salary for the year (without a salary, what's entered and that the limit needs it), and to
+ * the government, with no limit.
  */
 export function LimitsUsed({
 	year,
 	limits,
+	donations,
 	hasSalary,
 }: {
 	year: Year;
 	limits: readonly LimitUsed[];
+	donations: Donations;
 	/** Without a saved salary, the EPF relief's split assumes no EPF from a salary, and says so. */
 	hasSalary: boolean;
 }) {
@@ -27,13 +31,21 @@ export function LimitsUsed({
 	const lang = useLang();
 	const entryName = useEntryName();
 	const headingId = useId();
+	const approved = donations.entries.filter(
+		(e) => e.donation === "approvedBody",
+	);
+	const government = donations.entries.filter(
+		(e) => e.donation === "government",
+	);
+	const empty =
+		limits.length === 0 && approved.length === 0 && government.length === 0;
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>
 				<h2 id={headingId} className="text-title-sm">
 					{LIMITS.title}
 				</h2>
-				{limits.length === 0 ? (
+				{empty ? (
 					<p className="text-body">{LIMITS.empty}</p>
 				) : (
 					<ul className="flex flex-col">
@@ -103,6 +115,84 @@ export function LimitsUsed({
 								</li>
 							);
 						})}
+						{approved.length > 0 ? (
+							<li
+								data-limit="donations-approved"
+								className="flex flex-col gap-1 border-t border-line-neutral py-3 first:border-t-0 first:pt-0 last:pb-0"
+							>
+								<span
+									className="min-w-0 wrap-anywhere"
+									data-figure="limit-used"
+									data-sen={donations.approvedUsed}
+								>
+									{donations.approvedCap === null
+										? LIMITS.donationsNoSalary(donations.approved)
+										: LIMITS.donations(
+												donations.approvedUsed,
+												donations.approvedCap,
+											)}
+								</span>
+								{donations.approvedCap !== null ? (
+									<div
+										aria-hidden="true"
+										className="h-1.5 w-full rounded-full bg-surface-neutral"
+									>
+										<div
+											className="h-1.5 rounded-full bg-chart-takehome"
+											style={{
+												width: `${donations.approvedCap === 0 ? 100 : Math.min(1, donations.approvedUsed / donations.approvedCap) * 100}%`,
+											}}
+										/>
+									</div>
+								) : null}
+								<div className="flex flex-col gap-0.5 text-small text-content-secondary wrap-anywhere">
+									{donations.approvedCap === null ? (
+										<span data-note="donation-no-salary">
+											{SHEET.donationNoSalary}
+										</span>
+									) : donations.approved >= donations.approvedCap ? (
+										<span className="text-content-primary">
+											{LIMITS.reached}
+										</span>
+									) : null}
+									{donations.approvedCap !== null &&
+									donations.approved > donations.approvedCap ? (
+										<span
+											data-figure="limit-over"
+											data-sen={donations.approved - donations.approvedCap}
+										>
+											{LIMITS.over(donations.approved - donations.approvedCap)}
+										</span>
+									) : null}
+									{approved.map((entry) => (
+										<span key={entry.id}>
+											{LIMITS.here(entryName(year, entry), entry.amount)}
+										</span>
+									))}
+								</div>
+							</li>
+						) : null}
+						{government.length > 0 ? (
+							<li
+								data-limit="donations-government"
+								className="flex flex-col gap-1 border-t border-line-neutral py-3 first:border-t-0 first:pt-0 last:pb-0"
+							>
+								<span
+									className="min-w-0 wrap-anywhere"
+									data-figure="limit-used"
+									data-sen={donations.government}
+								>
+									{LIMITS.donationsGov(donations.government)}
+								</span>
+								<div className="flex flex-col gap-0.5 text-small text-content-secondary wrap-anywhere">
+									{government.map((entry) => (
+										<span key={entry.id}>
+											{LIMITS.here(entryName(year, entry), entry.amount)}
+										</span>
+									))}
+								</div>
+							</li>
+						) : null}
 					</ul>
 				)}
 			</Card>

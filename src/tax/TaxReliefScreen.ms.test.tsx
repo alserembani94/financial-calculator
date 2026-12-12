@@ -125,6 +125,10 @@ const SOURCES: [string, string][] = [
 		"LHDN, halaman Pelepasan Cukai",
 		"https://www.hasil.gov.my/individu/pelepasan-cukai/",
 	],
+	[
+		"PPZ, Zakat pendapatan dan nisab tahunan",
+		"https://www.zakat.com.my/info-zakat/arkib-nisab-tahunan/",
+	],
 ];
 
 describe("Tax relief in Malay, with a saved salary (#326)", () => {
@@ -145,7 +149,8 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 					"Lebih kurang RM 38.50",
 					"Ini anggaran. LHDN yang menentukan apa yang diterima semasa menilai borang cukai anda.",
 					"PCB setahun RM 2,490.00 Daripada Gaji: RM 207.50 sebulan × 12",
-					"Cukai selepas pelepasan RM 2,451.50 Selepas pelepasan dan rebat anda",
+					"Cukai selepas pelepasan RM 2,451.50 Selepas pelepasan, derma dan rebat anda, termasuk zakat",
+					"Cara ia dikira",
 					"PCB dalam slip gaji anda dikira bulan demi bulan dengan kaedah dan pembundaran LHDN, jadi PCB sebenar bagi setahun mungkin berbeza sedikit.",
 					"Cukai tambahan masih boleh dikenakan semasa anda mengisi borang cukai, atas sebab yang Petawang tidak tahu, seperti bonus, elaun, sewa yang diterima, atau PCB yang dipotong terlalu rendah.",
 					"Gaji bersih di halaman Gaji tidak berubah: ia sama dengan slip gaji anda.",
@@ -211,7 +216,7 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
-	it("a spouse at home and two children: their rows in Malay, with no zakat (#329)", async () => {
+	it("a spouse at home and two children: their rows in Malay, and Salary's zakat once, not counted until asked (#329)", async () => {
 		savedSalary({
 			salary: 800_000,
 			age: 40,
@@ -230,7 +235,9 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 			"2 anak bawah 18 tahun, RM 2,000.00 setiap seorang RM 4,000.00",
 		])
 			expect(text).toContain(line);
-		expect(text).not.toMatch(/zakat/i);
+		expect(text).toContain(
+			"Zakat, sebagai rebat: RM 1,736.04 Bagaimana zakat anda dibayar? Dipotong daripada gaji oleh majikan Saya bayar sendiri Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-duanya. Tidak dikira sehingga anda memilih.",
+		);
 		expect(englishIn(text)).toEqual([]);
 	});
 

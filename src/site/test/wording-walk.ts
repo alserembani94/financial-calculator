@@ -338,7 +338,15 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	// #326: Tax relief's figures, each year, and the day its sources were checked.
 	"tax.YEAR.filingSeason": { y2025: [2025], y2026: [2026] },
-	"tax.RESULT.pcbYearNote": { pcb: [20_750] },
+	"tax.RESULT.pcbYearNote": {
+		pcb: [20_750, { tp1: false, payrollZakat: null }],
+		tp1: [17_679, { tp1: true, payrollZakat: null }],
+		zakat: [20_750, { tp1: false, payrollZakat: 10_850 }],
+		both: [17_679, { tp1: true, payrollZakat: 10_850 }],
+	},
+	"tax.ZAKAT.amount": { year: [130_200] },
+	"tax.WORKING.salary": { gross: [600_000] },
+	"tax.WORKING.tax": Object.fromEntries(YEARS.map((y) => [y, [y]])),
 	"tax.RESULT.rules": Object.fromEntries(YEARS.map((y) => [y, [y]])),
 	"tax.COUNTED.line": { total: [1_335_000] },
 	"tax.COUNTED.children": { one: [1, 200_000], three: [3, 200_000] },
@@ -426,12 +434,16 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tax.SHEET.epfLimit": { epf: [400_000, 300_000] },
 	"tax.SHEET.epfFromSalary": { epf: [400_000, 400_000] },
 	"tax.SHEET.removeConfirm": { named: ["Klinik gigi"] },
+	"tax.SHEET.donationLimit": { tenth: [7_200_000, 720_000] },
 	"tax.LIMITS.row": { part: [150_000, 250_000] },
 	"tax.LIMITS.over": { over: [50_000] },
 	"tax.LIMITS.shared": { s49: [700_000] },
 	"tax.LIMITS.fromSalary": { epf: [264_000, 400_000] },
 	"tax.LIMITS.here": { named: ["Klinik gigi", 30_000] },
 	"tax.LIMITS.spilled": { spill: [100_000] },
+	"tax.LIMITS.donations": { part: [100_000, 720_000] },
+	"tax.LIMITS.donationsNoSalary": { entered: [100_000] },
+	"tax.LIMITS.donationsGov": { gov: [50_000] },
 };
 
 const isElement = (value: object) => "$$typeof" in value;
