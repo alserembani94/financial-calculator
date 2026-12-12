@@ -4,7 +4,7 @@ Ticket: "What do What you own and the Simulator say, in English and Malay?" (#30
 
 The Malay is written from the meaning, not line by line (brand.md, Malay voice). It uses the glossary's Malay terms (`CONTEXT.md`) and the site's existing verbs ("Simpan", "Buang", "Batal", "Tutup", "Kosongkan butiran yang disimpan"). It avoids brand.md's avoid words (sepatutnya, sebaiknya, digalakkan, disarankan, anda perlu, anda harus) and the glossary's _Avoid in Malay_ words (portfolio, kekayaan, pegangan, produk pelaburan, kecairan, tahap risiko, wang lebihan, matlamat).
 
-`{x}` marks a value filled in by the app. Money is shown as "RM 1,154.83" with a no-break space. Rows marked **(Q)** wait on a question in §15.
+`{x}` marks a value filled in by the app. Money is shown as "RM 1,154.83" with a no-break space. Rows marked **(Q)** were questions in §15. Owner review 2026-12-12: all six answered as recommended.
 
 No string names a platform, app, broker or fund house (owner's rule, 2026-12-12). Only official public schemes are named: EPF, ASNB, Tabung Haji, PRS, SSPN.
 
@@ -16,7 +16,7 @@ No string names a platform, app, broker or fund house (owner's rule, 2026-12-12)
 |---|---|---|
 | Tools card | What you own | Harta anda |
 | Tools card line | Savings, investments and things you own, against what you owe | Simpanan, pelaburan dan barang milik anda, berbanding hutang anda |
-| Tools card | Simulator | Simulator **(Q5)** |
+| Tools card | Simulator | Simulator |
 | Tools card line | Try a retirement age and your own figures | Cuba umur persaraan dan angka anda sendiri |
 | More: new guides section | Guides: Savings and investments | Panduan: Simpanan dan pelaburan |
 | Footer line | Savings and investments: {guide links} | Simpanan dan pelaburan: {guide links} |
@@ -35,10 +35,10 @@ No string names a platform, app, broker or fund house (owner's rule, 2026-12-12)
 
 | Where | English | Malay |
 |---|---|---|
-| Label | Net worth | Nilai bersih **(Q2)** |
+| Label | Net worth | Nilai bersih |
 | Under the figure | What you own {own}, minus what you owe {owe} | Harta anda {own}, tolak hutang anda {owe} |
 | Second line | Without EPF | Tanpa KWSP |
-| Monthly line | Left after saving and investing, this month **(Q6)** | Baki selepas simpanan dan pelaburan, bulan ini |
+| Monthly line | Left after saving and investing, this month | Baki selepas simpanan dan pelaburan, bulan ini |
 | Negative net worth | You owe more than you've listed as owned. | Hutang anda lebih daripada harta yang anda senaraikan. |
 | Loans not counted | {n} loan without an amount owed isn't counted. / {n} loans without an amount owed aren't counted. | {n} pinjaman tanpa baki hutang tidak dikira. |
 | Link | Add it on Commitments / Add them on Commitments | Tambah di Komitmen |
@@ -48,10 +48,10 @@ No string names a platform, app, broker or fund house (owner's rule, 2026-12-12)
 | Where | English | Malay |
 |---|---|---|
 | Card heading | By when you can use it | Mengikut bila boleh digunakan |
-| Group | Available now | Boleh guna sekarang **(Q1)** |
-| Group | Set purposes or later | Untuk tujuan tertentu atau kemudian **(Q1)** |
-| Group | Locked until 55 or 60 | Terkunci hingga umur 55 atau 60 **(Q1)** |
-| Group | Property and things | Hartanah dan barang **(Q1)** |
+| Group | Available now | Boleh guna sekarang |
+| Group | Set purposes or later | Untuk tujuan tertentu atau kemudian |
+| Group | Locked until 55 or 60 | Terkunci hingga umur 55 atau 60 |
+| Group | Property and things | Hartanah dan barang |
 | Bar text alternative | Of {own} you own: available now {a} ({pa}), set purposes or later {b} ({pb}), locked until 55 or 60 {c} ({pc}), property and things {d} ({pd}). | Daripada harta {own}: boleh guna sekarang {a} ({pa}), untuk tujuan tertentu atau kemudian {b} ({pb}), terkunci hingga umur 55 atau 60 {c} ({pc}), hartanah dan barang {d} ({pd}). |
 | Group note: available now | Money you could take out or sell within days. | Wang yang boleh dikeluarkan atau dijual dalam beberapa hari. |
 | Group note: set purposes | Can be used for set purposes, such as housing or education, or after a wait. | Boleh digunakan untuk tujuan tertentu seperti perumahan atau pendidikan, atau selepas tempoh tertentu. |
@@ -151,7 +151,7 @@ Each choice: name · line, then its "What is this?" note.
 | EPF | EPF · Persaraan, Sejahtera and Fleksibel | KWSP · Persaraan, Sejahtera dan Fleksibel |
 | note | Your EPF savings, by account, as the KWSP app shows them. Your salary's contributions are worked out from Salary. | Simpanan KWSP anda, mengikut akaun, seperti dalam aplikasi KWSP. Caruman daripada gaji dikira daripada Gaji. |
 | ASNB | ASNB unit trust · ASB, ASM and other ASNB funds | Unit amanah ASNB · ASB, ASM dan dana ASNB lain |
-| note | Units in a fund run by Amanah Saham Nasional Berhad. Fixed-price funds stay at RM 1 a unit and pay a yearly distribution. **(Q4)** | Unit dalam dana Amanah Saham Nasional Berhad. Dana harga tetap kekal RM 1 seunit dan membayar agihan tahunan. |
+| note | Units in a fund run by Amanah Saham Nasional Berhad. Fixed-price funds stay at RM 1 a unit and pay a yearly distribution. | Unit dalam dana Amanah Saham Nasional Berhad. Dana harga tetap kekal RM 1 seunit dan membayar agihan tahunan. |
 | Tabung Haji | Tabung Haji · Savings with Lembaga Tabung Haji | Tabung Haji · Simpanan dengan Lembaga Tabung Haji |
 | note | Savings with Lembaga Tabung Haji, which pays a yearly profit. Part may be kept for the hajj. | Simpanan dengan Lembaga Tabung Haji, yang membayar keuntungan tahunan. Sebahagiannya mungkin dikhaskan untuk haji. |
 | SSPN | SSPN · Education savings with PTPTN | SSPN · Simpanan pendidikan dengan PTPTN |
@@ -256,14 +256,14 @@ Each choice: name · line, then its "What is this?" note.
 
 | Where | English | Malay |
 |---|---|---|
-| Page title (h1) | Simulator | Simulator **(Q5)** |
+| Page title (h1) | Simulator | Simulator |
 | Intro | Try a retirement age, a salary increase and an amount to compare with, using what you've added on What you own. Everything is in today's money. Your map keeps EPF's own assumptions. | Cuba umur persaraan, kenaikan gaji dan jumlah untuk dibandingkan, menggunakan apa yang anda tambah di Harta anda. Semuanya dalam nilai wang hari ini. Peta anda kekal dengan andaian KWSP sendiri. |
 | Settings heading | Your settings | Tetapan anda |
 | Retirement age | Retirement age | Umur persaraan |
 | Retirement age help | Above your age ({age}), up to 100. | Melebihi umur anda ({age}), sehingga 100. |
 | Salary increase | Salary increase a year | Kenaikan gaji setahun |
 | Salary increase help | For reference: Malaysia's median monthly wage rose from {a} in {y1} to {b} in {y2}, about {r} a year (DOSM). Not a forecast. | Sebagai rujukan: gaji bulanan median Malaysia naik daripada {a} pada {y1} kepada {b} pada {y2}, kira-kira {r} setahun (DOSM). Bukan ramalan. |
-| Amount to compare | Amount to compare with (optional) | Jumlah untuk dibandingkan (pilihan) **(Q3)** |
+| Amount to compare | Amount to compare with (optional) | Jumlah untuk dibandingkan (pilihan) |
 | Amount to compare help | Any amount you have in mind, such as what you'd like to have by then, in today's money. The chart marks it and shows the age it's reached. Petawang doesn't say whether it's enough. | Apa-apa jumlah yang anda fikirkan, contohnya jumlah yang anda harap ada pada masa itu, dalam nilai wang hari ini. Carta menandakannya dan menunjukkan umur ia dicapai. Petawang tidak menilai sama ada ia mencukupi. |
 | Remove amount | Remove the amount | Buang jumlah |
 | Inflation | Inflation a year | Inflasi setahun |
@@ -333,7 +333,7 @@ Each choice: name · line, then its "What is this?" note.
 | January prompt | It's a new year: add what you've paid in for {year}. | Tahun baharu: tambah jumlah yang anda bayar untuk {year}. |
 | Prefilled link band | From a link: {n} items. Save to replace what you've added on What you own. | Daripada pautan: {n} item. Simpan untuk menggantikan apa yang anda tambah di Harta anda. |
 
-## 15. Questions for the owner
+## 15. Questions for the owner (answered 2026-12-12: all as recommended)
 
 1. **(Q1) Access-group labels in Malay.** Drafts: "Boleh guna sekarang", "Untuk tujuan tertentu atau kemudian", "Terkunci hingga umur 55 atau 60", "Hartanah dan barang". Recommended: keep. The second is long; a shorter "Bertujuan atau kemudian" reads unnaturally.
 2. **(Q2) "Net worth" in Malay.** "Nilai bersih" is in the glossary but unconfirmed. "Kekayaan bersih" is common in news but "kekayaan" is on the avoid list. Recommended: "Nilai bersih".

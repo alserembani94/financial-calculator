@@ -236,7 +236,7 @@ _Malay_: pada (tarikh)
 **Access group**:
 One of four groups that say when an asset's money can be used, as fact, never as a suggestion: available now, for set purposes or later, locked until 55 or 60, and property and things. Worked out from the kind of asset, never chosen by the user.
 _Avoid_: liquidity, risk level
-_Malay_: kumpulan akses (labels pending the owner's Malay review)
+_Malay_: kumpulan akses (labels: boleh guna sekarang; untuk tujuan tertentu atau kemudian; terkunci hingga umur 55 atau 60; hartanah dan barang; owner-approved 2026-12-12)
 _Avoid in Malay_: kecairan, tahap risiko
 
 **Amount to compare with**:
