@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest";
 import { rm } from "../breakdown/money";
 import { YEARS, type Year } from "../breakdown/years";
 import {
+	FIRST_HOME_SIGNED_FROM,
 	fileRelief,
+	firstHomeCap,
 	RELIEF_IDS,
 	RELIEF_LISTS,
 	type Relief,
@@ -85,7 +87,7 @@ function unmappedKinds(from: YearReliefs, to: YearReliefs): string[] {
 describe.each(YEARS)("the relief list for %i (#325)", (year) => {
 	const list = reliefsFor(year);
 
-	it("has the 12 main tiles, and the 7 other reliefs that the year file has (#293)", () => {
+	it("has the 12 main tiles, the 7 other reliefs that the year file has (#293), and a first home's loan interest from a house loan only (#331)", () => {
 		const tier = (t: string) => list.filter((r) => r.tier === t);
 		expect(tier("main").map((r) => r.id)).toEqual(MAIN);
 		expect(tier("other").map((r) => r.id)).toEqual(
@@ -94,9 +96,14 @@ describe.each(YEARS)("the relief list for %i (#325)", (year) => {
 				.map(([id]) => id),
 		);
 		expect(tier("other")).toHaveLength(year === 2025 ? 6 : 7);
-		expect(tier("main").length + tier("other").length).toBe(list.length);
+		expect(tier("line").map((r) => [r.id, r.input])).toEqual([
+			["firstHomeLoanInterest", "line"],
+		]);
+		expect(
+			tier("main").length + tier("other").length + tier("line").length,
+		).toBe(list.length);
 		// Each tier in order, from 1.
-		for (const t of ["main", "other"])
+		for (const t of ["main", "other", "line"])
 			expect(tier(t).map((r) => r.order)).toEqual(tier(t).map((_, i) => i + 1));
 	});
 
@@ -110,7 +117,7 @@ describe.each(YEARS)("the relief list for %i (#325)", (year) => {
 
 	it("gives every relief both languages, a tier and a legal reference", () => {
 		for (const relief of list) {
-			expect(["main", "other"], relief.id).toContain(relief.tier);
+			expect(["main", "other", "line"], relief.id).toContain(relief.tier);
 			expect(relief.legalRef, relief.id).toMatch(/^ITA s\.\d/);
 			for (const [what, text] of texts(relief))
 				for (const lang of LANGS) {
@@ -143,7 +150,9 @@ describe.each(YEARS)("the relief list for %i (#325)", (year) => {
 				raw.mtd.treatment === "mandatoryAdditional",
 			);
 			expect(relief.legalRef, relief.id).toBe(raw.legalRef);
-			// Every sub-limit in the file is a kind the page asks for, with the file's figure.
+			// Every sub-limit in the file is a kind the page asks for, with the file's figure; a
+			// first home's are its price bands' limits instead (#331).
+			if (relief.input === "line") continue;
 			for (const sub of raw.subCaps)
 				expect(
 					relief.kinds.find((k) => k.id === sub.id)?.cap,
@@ -360,5 +369,26 @@ describe("the carried-over kinds check", () => {
 				reliefs: to.reliefs.filter((r) => r.id !== "medical"),
 			}),
 		).toEqual([]);
+	});
+});
+
+describe.each(YEARS)("a first home's loan interest in %i (#331)", (year) => {
+	it("limits each price band from the year file: RM7,000 up to RM500,000, RM5,000 to RM750,000, none above", () => {
+		const raw = fileRelief(year, "firstHomeLoanInterest");
+		const sub = (id: string) =>
+			rm(raw?.subCaps.find((s) => s.id === id)?.capRm ?? Number.NaN);
+		expect(firstHomeCap(year, "low")).toBe(sub("homeUpTo500k"));
+		expect(firstHomeCap(year, "low")).toBe(700_000);
+		expect(firstHomeCap(year, "mid")).toBe(sub("home500kTo750k"));
+		expect(firstHomeCap(year, "mid")).toBe(500_000);
+		expect(firstHomeCap(year, "high")).toBeNull();
+		expect(reliefFor(year, "firstHomeLoanInterest")?.cap).toBe(700_000);
+	});
+
+	it("dates the agreement window from 1 January 2025, as the year file's note does (s.46B(1))", () => {
+		expect(FIRST_HOME_SIGNED_FROM[year]).toBe("2025-01-01");
+		expect(fileRelief(year, "firstHomeLoanInterest")).toMatchObject({
+			note: expect.stringContaining("SPA executed 1 Jan 2025"),
+		});
 	});
 });

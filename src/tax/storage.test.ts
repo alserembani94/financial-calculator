@@ -19,11 +19,13 @@ import {
 	overrideFor,
 	type PaidEntry,
 	saveTax,
+	statementFor,
 	type TaxRecord,
 	taxStorageKey,
 	withAnswer,
 	withEntries,
 	withOverride,
+	withStatement,
 	withYear,
 } from "./storage";
 
@@ -507,10 +509,11 @@ describe("the Commitments lines' answers and figures (#330)", () => {
 	});
 
 	it("a newer build's answer this build can't read is kept on any save, as are new fields of one it can (CR330-1)", () => {
+		// A later relief on a house loan, which this build doesn't know.
 		const firstHome = {
 			line: 4,
 			kind: "house",
-			countsAs: "firstHomeLoanInterest",
+			countsAs: "homeRenovation",
 			price: "low",
 		};
 		localStorage.setItem(
@@ -660,5 +663,140 @@ describe("the Commitments lines' answers and figures (#330)", () => {
 		);
 		clearTax();
 		expect(loadTax().record).toEqual(emptyRecord());
+	});
+});
+
+describe("a first-home loan's answers and statement interest (#331)", () => {
+	const house: Line = {
+		id: 1,
+		kind: "house",
+		amount: 200_000,
+		name: "Rumah Kajang",
+		enteredIn: "2026-12",
+		owed: 40_000_000,
+		monthsLeft: 300,
+	};
+	const car: Line = {
+		id: 2,
+		kind: "car",
+		amount: 65_000,
+		name: "Myvi",
+		enteredIn: "2026-12",
+	};
+
+	it("round trip: the answer with its price band once, the statement interest per year", () => {
+		let saved = withAnswer(
+			emptyRecord(),
+			house,
+			"firstHomeLoanInterest",
+			undefined,
+			"mid",
+		);
+		saved = withStatement(saved, 2026, house, 1_250_000);
+		saved = withStatement(saved, 2025, house, 300_000);
+		expect(saveTax(saved)).toBe(true);
+		expect(kept().lines).toEqual([
+			{
+				line: 1,
+				kind: "house",
+				countsAs: "firstHomeLoanInterest",
+				price: "mid",
+			},
+		]);
+		expect(kept().years["2026"].statementInterest).toEqual([
+			{ line: 1, kind: "house", amount: 1_250_000 },
+		]);
+		expect(kept().years["2025"].statementInterest).toEqual([
+			{ line: 1, kind: "house", amount: 300_000 },
+		]);
+		const { record: read } = loadTax();
+		const { changed, ...rest } = saved;
+		expect(changed).toEqual([1]);
+		expect(read).toEqual(rest);
+		expect(answerFor(read, house)?.price).toBe("mid");
+		expect(statementFor(read, 2026, house)?.amount).toBe(1_250_000);
+		expect(statementFor(read, 2025, house)?.amount).toBe(300_000);
+		// Cleared for one year: the other stays.
+		saveTax(withStatement(read, 2026, house, null));
+		expect(statementFor(loadTax().record, 2026, house)).toBeUndefined();
+		expect(statementFor(loadTax().record, 2025, house)?.amount).toBe(300_000);
+	});
+
+	it("reads only what fits: a house loan answers first-home or none, a price only with first-home, a statement only for a house loan", () => {
+		localStorage.setItem(
+			taxStorageKey,
+			JSON.stringify({
+				version: 1,
+				lines: [
+					// A house loan answered as another relief: asked again.
+					{ line: 1, kind: "house", countsAs: "lifeInsurance" },
+					// First-home on another kind: asked again.
+					{ line: 2, kind: "car", countsAs: "firstHomeLoanInterest" },
+					// An unknown price is left out: the band is asked again.
+					{
+						line: 3,
+						kind: "house",
+						countsAs: "firstHomeLoanInterest",
+						price: "cheap",
+					},
+					{ line: 4, kind: "house", countsAs: "none", price: "low" },
+				],
+				years: {
+					2026: {
+						entries: [
+							// Never added on the page: only from a house loan.
+							{
+								id: 1,
+								relief: "firstHomeLoanInterest",
+								amount: 700_000,
+								name: "",
+							},
+						],
+						statementInterest: [
+							{ line: 3, kind: "house", amount: 500_000 },
+							{ line: 2, kind: "car", amount: 100 },
+							{ line: 3, kind: "house", amount: 1 },
+							{ line: 5, kind: "house", amount: 0 },
+						],
+					},
+				},
+			}),
+		);
+		const { record } = loadTax();
+		expect(record.lines).toEqual([
+			{ line: 3, kind: "house", countsAs: "firstHomeLoanInterest" },
+			{ line: 4, kind: "house", countsAs: "none" },
+		]);
+		expect(record.years[2026]?.entries).toEqual([]);
+		expect(record.years[2026]?.statementInterest).toEqual([
+			{ line: 3, kind: "house", amount: 500_000 },
+		]);
+	});
+
+	it("drops a statement whose line is gone or another kind, and keeps a newer build's fields on it", () => {
+		let saved = withAnswer(
+			emptyRecord(),
+			house,
+			"firstHomeLoanInterest",
+			undefined,
+			"low",
+		);
+		saved = withStatement(saved, 2026, house, 900_000);
+		saveTax(saved);
+		// A newer build's field on the stored statement stays through this tab's save.
+		const raw = kept();
+		raw.years["2026"].statementInterest[0].source = "bank";
+		localStorage.setItem(taxStorageKey, JSON.stringify(raw));
+		saveTax(withEntries(loadTax().record, 2026, [entry()]));
+		expect(kept().years["2026"].statementInterest).toEqual([
+			{ line: 1, kind: "house", amount: 900_000, source: "bank" },
+		]);
+		// Line 1 is now a car loan: the answer and the statement go.
+		const kept1 = keepMatching(loadTax().record, [{ ...car, id: 1 }]);
+		expect(kept1.lines).toEqual([]);
+		expect(kept1.years[2026]?.statementInterest).toEqual([]);
+		// Still the house loan: nothing dropped, the same record back.
+		const same = loadTax().record;
+		expect(keepMatching(same, [house, car])).toBe(same);
 	});
 });

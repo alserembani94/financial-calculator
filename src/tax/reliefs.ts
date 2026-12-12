@@ -23,7 +23,7 @@ import {
 import { rm, type Sen } from "../breakdown/money";
 import { YEARS, type Year } from "../breakdown/years";
 import type { Lang } from "../site/language";
-import type { ReliefId } from "./ids";
+import type { HousePrice, ReliefId } from "./ids";
 import type {
 	DonationChoiceId,
 	HintFacts,
@@ -33,11 +33,17 @@ import type {
 } from "./wording";
 import { TAX_WORDS } from "./words";
 
-/** Where the page lists a relief (#293): a main tile, or under "Other reliefs". */
-export type Tier = "main" | "other";
+/**
+ * Where the page lists a relief (#293): a main tile, under "Other reliefs", or only on a
+ * Commitments line's row (a first home's loan interest, #331), never in the add sheet.
+ */
+export type Tier = "main" | "other" | "line";
 
-/** How a relief is entered: an amount, a yes or no (a fixed relief), or a donation's choice. */
-export type Input = "amount" | "yesNo" | "donation";
+/**
+ * How a relief is entered: an amount, a yes or no (a fixed relief), a donation's choice, or from a
+ * Commitments line only (#331), with that line's own limit (`firstHomeCap`).
+ */
+export type Input = "amount" | "yesNo" | "donation" | "line";
 
 export { RELIEF_IDS, type ReliefId } from "./ids";
 
@@ -222,8 +228,22 @@ const COURSE_KINDS: readonly KindId[] = [
 	"upskilling",
 ];
 
-/** Each year's main tiles (12) and "Other reliefs", in the page's order (#293). */
-const ROWS: Record<Year, { main: readonly Row[]; other: readonly Row[] }> = {
+/** A first home's loan interest (#331): asked on a house loan's row, never in the add sheet. */
+const FIRST_HOME: Row = {
+	id: "firstHomeLoanInterest",
+	from: "firstHomeLoanInterest",
+	text: "firstHomeLoanInterest",
+	input: "line",
+};
+
+/**
+ * Each year's main tiles (12), "Other reliefs", in the page's order (#293), and the reliefs asked
+ * only on a Commitments line (#331).
+ */
+const ROWS: Record<
+	Year,
+	{ main: readonly Row[]; other: readonly Row[]; line: readonly Row[] }
+> = {
 	2025: {
 		main: [
 			{ id: "medical", from: "medical", text: "medical", kinds: MEDICAL_KINDS },
@@ -288,6 +308,7 @@ const ROWS: Record<Year, { main: readonly Row[]; other: readonly Row[] }> = {
 			{ id: "evChargingCompost", from: "evChargingCompost", text: "evCompost" },
 			{ id: "alimony", from: "spouse", text: "alimony" },
 		],
+		line: [FIRST_HOME],
 	},
 	2026: {
 		main: [
@@ -362,6 +383,7 @@ const ROWS: Record<Year, { main: readonly Row[]; other: readonly Row[] }> = {
 			},
 			{ id: "alimony", from: "spouse", text: "alimony" },
 		],
+		line: [FIRST_HOME],
 	},
 };
 
@@ -494,6 +516,7 @@ function build(year: Year): YearReliefs {
 		reliefs: [
 			...rows.main.map((row, i) => relief(row, "main", i + 1)),
 			...rows.other.map((row, i) => relief(row, "other", i + 1)),
+			...rows.line.map((row, i) => relief(row, "line", i + 1)),
 		],
 		sources: [...file.legalSources, ...file.reliefSources],
 		kindMoves: KIND_MOVES[year],
@@ -519,3 +542,34 @@ export const reliefFor = (year: Year, id: ReliefId): Relief | undefined =>
 /** Where a year's figures come from (the year file's sources, the law first), for the page's sources. */
 export const sourcesFor = (year: Year): readonly string[] =>
 	RELIEF_LISTS[year].sources;
+
+// --- A first home's loan interest (#331) -----------------------------------------------------
+
+/** The year file's sub-limit for each price band with a relief (s.46B(2)(a)). */
+const PRICE_SUB_CAPS: Record<Exclude<HousePrice, "high">, string> = {
+	low: "homeUpTo500k",
+	mid: "home500kTo750k",
+};
+
+/**
+ * A first home's loan interest limit for a year by the price in the sale and purchase agreement,
+ * from the year file: RM7,000 up to RM500,000, RM5,000 for RM500,001 to RM750,000; null above
+ * RM750,000, which has no relief, or in a year with no such relief.
+ */
+export function firstHomeCap(year: Year, price: HousePrice): Sen | null {
+	if (price === "high" || !reliefFor(year, "firstHomeLoanInterest"))
+		return null;
+	const sub = fileRelief(year, "firstHomeLoanInterest")?.subCaps.find(
+		(s) => s.id === PRICE_SUB_CAPS[price],
+	);
+	return sub?.capRm == null ? null : rm(sub.capRm);
+}
+
+/**
+ * The first day a first home's sale and purchase agreement can be signed for the relief, by year:
+ * 1 January 2025 (s.46B(1); the year file's note). The window's end isn't shown (copy §6.3).
+ */
+export const FIRST_HOME_SIGNED_FROM: Record<Year, string> = {
+	2025: "2025-01-01",
+	2026: "2025-01-01",
+};

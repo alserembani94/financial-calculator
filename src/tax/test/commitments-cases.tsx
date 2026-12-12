@@ -138,6 +138,7 @@ const LINES: Line[] = [
 	line({ id: 7, kind: "ptptn", amount: 20_000 }),
 ];
 const ANSWERS = [
+	{ line: 1, kind: "house", countsAs: "none" },
 	{ line: 3, kind: "insurance", countsAs: "lifeInsurance" },
 	{ line: 4, kind: "insurance", countsAs: "none" },
 	{
@@ -236,11 +237,11 @@ export function commitmentsCases(W: CommitmentsWords) {
 			expect(sen("refund")).toBe("100704");
 			expect(sen("tax-after")).toBe("126300");
 			expect(sen("pcb-year")).toBe("227004");
-			// Every asked line is answered: no "to check", and the house loan, car and PTPTN aren't
-			// asked (the house loan comes with #331).
+			// Every asked line is answered: no "to check"; the house loan doesn't count (#331), and
+			// the car and PTPTN aren't asked.
 			expect(rowsIn("to-check")).toEqual([]);
-			expect(rowsIn("checked")).toEqual([3, 4, 5, 6]);
-			expect(row(1)).toBeNull();
+			expect(rowsIn("checked")).toEqual([1, 3, 4, 5, 6]);
+			expect(row(1)?.querySelector('[data-figure="line-year"]')).toBeNull();
 			expect(row(2)).toBeNull();
 			expect(row(7)).toBeNull();
 			const text = read(group());
@@ -276,10 +277,10 @@ export function commitmentsCases(W: CommitmentsWords) {
 			saveCommitments(LINES);
 			const { container } = await visit();
 			expect(
-				within(group()).getByRole("heading", { level: 3, name: W.toCheck(4) }),
+				within(group()).getByRole("heading", { level: 3, name: W.toCheck(5) }),
 			).toBeTruthy();
 			expect(read(group())).toContain(W.unanswered);
-			expect(rowsIn("to-check")).toEqual([3, 4, 5, 6]);
+			expect(rowsIn("to-check")).toEqual([1, 3, 4, 5, 6]);
 			const before = Number(sen("refund"));
 			const user = userEvent.setup();
 			await user.click(countsAs(3));
@@ -288,7 +289,7 @@ export function commitmentsCases(W: CommitmentsWords) {
 			await user.click(option(W.lifeAnswer));
 			await waitFor(() => expect(rowsIn("checked")).toEqual([3]));
 			expect(
-				within(group()).getByRole("heading", { level: 3, name: W.toCheck(3) }),
+				within(group()).getByRole("heading", { level: 3, name: W.toCheck(4) }),
 			).toBeTruthy();
 			// Its "Counts as" keeps focus in the row's new place.
 			await waitFor(() => expect(document.activeElement).toBe(countsAs(3)));
@@ -297,17 +298,21 @@ export function commitmentsCases(W: CommitmentsWords) {
 			]);
 			// RM3,000 of life insurance: chargeable RM56,650 to RM53,650, at 11%: RM330 less tax.
 			expect(Number(sen("refund"))).toBe(before + 33_000);
-			// The last ones: "1 line to check", then none.
+			// The last ones: "2 lines to check", then the house loan alone.
 			await user.click(countsAs(4));
 			await user.click(option(W.insuranceNone));
 			await user.click(countsAs(5));
 			await user.click(option(W.childcareAnswer));
 			expect(
-				within(group()).getByRole("heading", { level: 3, name: W.toCheck(1) }),
+				within(group()).getByRole("heading", { level: 3, name: W.toCheck(2) }),
 			).toBeTruthy();
 			await user.click(countsAs(6));
 			await user.click(option(W.sportsAnswer));
-			await waitFor(() => expect(rowsIn("to-check")).toEqual([]));
+			// The house loan is left: "1 line to check" (#331).
+			await waitFor(() => expect(rowsIn("to-check")).toEqual([1]));
+			expect(
+				within(group()).getByRole("heading", { level: 3, name: W.toCheck(1) }),
+			).toBeTruthy();
 			expect(await axe(container)).toHaveNoViolations();
 		});
 

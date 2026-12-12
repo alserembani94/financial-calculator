@@ -11,9 +11,11 @@ import {
 	SelectItem,
 	VisuallyHidden,
 } from "#/design-system";
+import { formatDate } from "#/site/language";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { WithAmount } from "./AmountText";
+import { HOUSE_PRICES, type HousePrice } from "./ids";
 import {
 	type AskedLine,
 	type Choice,
@@ -21,7 +23,7 @@ import {
 	choicesFor,
 	groupOf,
 } from "./lines";
-import { reliefFor } from "./reliefs";
+import { FIRST_HOME_SIGNED_FROM, firstHomeCap, reliefFor } from "./reliefs";
 import { TAX_WORDS } from "./words";
 
 /** A line's name as the page shows it: its own, else its purpose's or its kind's. */
@@ -50,6 +52,8 @@ function useChoiceLabel() {
 				? W.none[asked]
 				: W.none.plain;
 		if (label.from === "answer") {
+			if (label.asked === "house")
+				return W.house.yes(formatDate(FIRST_HOME_SIGNED_FROM[year], lang));
 			const words: Record<string, string> = W.answers[label.asked];
 			return words[label.id] ?? label.id;
 		}
@@ -69,7 +73,8 @@ const rowId = (id: number) => `commitment-line-${id}`;
  * check", then the checked ones. The lines that can't count are named once, and zakat lines are
  * pointed to the zakat card while it shows. The medical rider's note shows once, with an insurance
  * line (owner, #330 Q3). An answer is saved once, for every year; a year's figure can be
- * changed here, which is kept for that year only.
+ * changed here, which is kept for that year only. A house loan's row asks it as a first home's
+ * loan interest, its price band, and the year's interest from the bank's statement (#331).
  */
 export function FromCommitments({
 	year,
@@ -79,6 +84,7 @@ export function FromCommitments({
 	zakatQuestion,
 	onAnswer,
 	onOverride,
+	onStatement,
 }: {
 	year: Year;
 	/** The year chosen is before this one: the lines are today's (#290.5). */
@@ -91,8 +97,11 @@ export function FromCommitments({
 	 * shown (no salary saved), when the note isn't either (PM330-2).
 	 */
 	zakatQuestion: string | null;
-	onAnswer: (line: Line, choice: Choice) => void;
+	/** A line's answer; with a first home's loan interest, its price band once chosen (#331). */
+	onAnswer: (line: Line, choice: Choice, price?: HousePrice) => void;
 	onOverride: (line: Line, amount: Sen | null) => void;
+	/** A house loan's interest for the year from the bank's statement, or null for blank (#331). */
+	onStatement: (line: Line, amount: Sen | null) => void;
 }) {
 	const { FROM_COMMITMENTS: W } = useWords(TAX_WORDS);
 	const href = usePageHref();
@@ -116,23 +125,31 @@ export function FromCommitments({
 	const zakat = zakatQuestion !== null && groups.includes("zakat");
 	const noRelief = groups.includes("noRelief");
 	const rider = asked.some((a) => a.asked === "insurance");
-	// A house loan is asked as first-home loan interest with #331; until then the group shows
-	// without it, and with only house loans saved there's nothing to show.
-	if (lines.length > 0 && asked.length === 0 && !zakat && !noRelief)
-		return null;
-	const row = (each: AskedLine) => (
-		<CommitmentRow
-			key={each.line.id}
-			year={year}
-			each={each}
-			onAnswer={(choice) => {
-				// A first answer moves the row from "to check" to "Checked".
-				if (!each.answer) setMoved(each.line.id);
-				onAnswer(each.line, choice);
-			}}
-			onOverride={(amount) => onOverride(each.line, amount)}
-		/>
-	);
+	const row = (each: AskedLine) =>
+		each.house ? (
+			<HouseRow
+				key={each.line.id}
+				year={year}
+				each={each}
+				onAnswer={(choice, price) => {
+					if (!each.answer) setMoved(each.line.id);
+					onAnswer(each.line, choice, price);
+				}}
+				onStatement={(amount) => onStatement(each.line, amount)}
+			/>
+		) : (
+			<CommitmentRow
+				key={each.line.id}
+				year={year}
+				each={each}
+				onAnswer={(choice) => {
+					// A first answer moves the row from "to check" to "Checked".
+					if (!each.answer) setMoved(each.line.id);
+					onAnswer(each.line, choice);
+				}}
+				onOverride={(amount) => onOverride(each.line, amount)}
+			/>
+		);
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>
@@ -148,7 +165,7 @@ export function FromCommitments({
 					</div>
 				) : (
 					<>
-						{earlier && asked.length > 0 ? (
+						{earlier && asked.some((a) => a.house === null) ? (
 							<p
 								className="text-small text-content-secondary"
 								data-note="commitments-today"
@@ -310,6 +327,197 @@ function CommitmentRow({
 				/>
 			) : null}
 		</li>
+	);
+}
+
+/**
+ * A house loan's choices break anywhere once nothing else fits: the Malay answer's
+ * "ditandatangani", and a price band's "RM 500,000:" beside the list's tick, at 200% text on a
+ * 320px screen, would otherwise run past it (the #331 stress pair). At other sizes nothing breaks.
+ */
+const ANYWHERE = "wrap-anywhere";
+
+/**
+ * A house loan's row (copy §6.3, #292, #331): "Counts as" a first home's loan interest, then the
+ * price in the sale and purchase agreement, then "Interest paid in {year}" from the bank's yearly
+ * statement. Blank, the year's interest is estimated from Commitments' details (./first-home.ts)
+ * and said to be an estimate; with neither, the row says what's needed and nothing counts. The
+ * figure counts up to the band's limit (Limits used); above RM750,000 nothing does.
+ */
+function HouseRow({
+	year,
+	each,
+	onAnswer,
+	onStatement,
+}: {
+	year: Year;
+	each: AskedLine;
+	onAnswer: (choice: Choice, price?: HousePrice) => void;
+	onStatement: (amount: Sen | null) => void;
+}) {
+	const { FROM_COMMITMENTS: W } = useWords(TAX_WORDS);
+	const { CONTROLS } = useWords(SITE_WORDS);
+	const href = usePageHref();
+	const lang = useLang();
+	const lineName = useLineName();
+	const choiceLabel = useChoiceLabel();
+	const { line, asked, answer, house, figure, notThisYear } = each;
+	const { name } = lineName(line);
+	const choices = choicesFor(asked, year);
+	const firstHome = answer?.countsAs === "firstHomeLoanInterest";
+	const selected = answer ? (firstHome ? choices[0]?.key : "none") : null;
+	const price = house?.price ?? null;
+	const withRelief = firstHome && price !== null && price !== "high";
+	const from = formatDate(FIRST_HOME_SIGNED_FROM[year], lang);
+	const counts =
+		withRelief && !notThisYear && house?.from != null && figure > 0;
+	return (
+		<li id={rowId(line.id)} data-line={line.id} className={ROW}>
+			<div className="flex flex-wrap items-baseline justify-between gap-x-3">
+				<span className="min-w-0 font-semibold wrap-break-word hyphens-auto">
+					{name}
+				</span>
+				{counts ? (
+					<span
+						className="ms-auto min-w-0 text-end tabular-nums"
+						data-figure="line-year"
+						data-sen={figure}
+					>
+						<WithAmount text={W.yearFigure(figure, year)} sen={figure} />
+					</span>
+				) : null}
+			</div>
+			<Select
+				label={
+					<>
+						<VisuallyHidden>{`${name}: `}</VisuallyHidden>
+						{W.countsAs}
+					</>
+				}
+				placeholder={CONTROLS.choose}
+				selectedKey={selected}
+				onSelectionChange={(key) => {
+					const choice = choices.find((c) => c.key === key);
+					if (choice && choice.key !== selected)
+						onAnswer(choice, price ?? undefined);
+				}}
+				className="max-w-md wrap-anywhere"
+			>
+				{choices.map((choice) => (
+					<SelectItem key={choice.key} id={choice.key} className={ANYWHERE}>
+						{choiceLabel(choice, year, asked)}
+					</SelectItem>
+				))}
+			</Select>
+			<p className="text-small text-content-secondary" data-note="house-who">
+				{answer?.countsAs === "none" ? W.house.before(from) : W.house.who}
+			</p>
+			{notThisYear ? (
+				<p
+					className="text-small text-content-primary"
+					data-note="not-this-year"
+				>
+					{W.notThisYear(year)}
+				</p>
+			) : null}
+			{firstHome && !notThisYear ? (
+				<>
+					<Select
+						label={
+							<>
+								<VisuallyHidden>{`${name}: `}</VisuallyHidden>
+								{W.house.priceQuestion}
+							</>
+						}
+						placeholder={CONTROLS.choose}
+						selectedKey={price}
+						onSelectionChange={(key) => {
+							const band = HOUSE_PRICES.find((p) => p === key);
+							const choice = choices[0];
+							if (band && band !== price && choice) onAnswer(choice, band);
+						}}
+						className="max-w-md wrap-anywhere"
+					>
+						{HOUSE_PRICES.map((band) => {
+							const cap = firstHomeCap(year, band);
+							return (
+								<SelectItem key={band} id={band} className={ANYWHERE}>
+									{band === "high" || cap === null
+										? W.house.price.high
+										: W.house.price[band](cap)}
+								</SelectItem>
+							);
+						})}
+					</Select>
+					{withRelief ? (
+						<StatementField
+							// A year's own field: the figure is that year's.
+							key={year}
+							year={year}
+							statement={house?.statement ?? null}
+							onStatement={onStatement}
+						/>
+					) : null}
+					{withRelief &&
+					house?.from === "estimate" &&
+					house.estimate !== null ? (
+						<p
+							className="text-small text-content-primary"
+							data-note="house-estimate"
+						>
+							<WithAmount
+								text={W.house.estimate(house.estimate, year)}
+								sen={house.estimate}
+							/>
+						</p>
+					) : null}
+					{withRelief && house?.from === null ? (
+						<div
+							className="flex flex-col gap-1 text-small"
+							data-note="house-needed"
+						>
+							<p className="text-content-primary">{W.house.needed}</p>
+							<p>
+								<Link href={href("/commitments")}>{W.house.link}</Link>
+							</p>
+						</div>
+					) : null}
+					<div className="flex flex-col gap-1 text-small text-content-secondary">
+						<p data-note="house-islamic">{W.house.islamic}</p>
+						<p data-note="house-shared">{W.house.shared}</p>
+					</div>
+				</>
+			) : null}
+		</li>
+	);
+}
+
+/**
+ * "Interest paid in {year}" (#292.2): typed from the bank's yearly statement, kept for that year
+ * once the field is left. Blank (or nothing) clears it, and the estimate shows again.
+ */
+function StatementField({
+	year,
+	statement,
+	onStatement,
+}: {
+	year: Year;
+	statement: Sen | null;
+	onStatement: (amount: Sen | null) => void;
+}) {
+	const { FROM_COMMITMENTS: W } = useWords(TAX_WORDS);
+	return (
+		<MoneyField
+			label={W.house.interestField(year)}
+			description={W.house.interestHint}
+			defaultValue={statement ?? undefined}
+			maxValue={AMOUNT_MAX}
+			onChange={(amount) => {
+				const next = amount === null || amount < 1 ? null : amount;
+				if (next !== statement) onStatement(next);
+			}}
+			className="max-w-sm"
+		/>
 	);
 }
 

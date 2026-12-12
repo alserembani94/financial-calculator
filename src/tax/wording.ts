@@ -306,6 +306,38 @@ export const FROM_COMMITMENTS = {
 		"A life policy with a medical rider: the rider's premium counts as medical insurance. Your insurer's yearly statement shows the split.",
 	/** "Something else" counted as a donation: the relief's name, then which donation. */
 	donation: (relief: string, choice: string) => `${relief}: ${choice}`,
+	/**
+	 * A house loan's row (copy §6.3, #292, #331): asked as a first home's loan interest. `from` is
+	 * the first day the agreement can be signed, from the year's list; the window's end isn't said.
+	 */
+	house: {
+		yes: (from: string) =>
+			`First-home loan interest: my first home, which I live in and don't rent out, with the sale and purchase agreement signed on or after ${from}`,
+		who: "For a Malaysian citizen, one home only.",
+		/** Draft in the copy. */
+		before: (from: string) =>
+			`A house loan whose agreement was signed before ${from} has no relief.`,
+		priceQuestion: "Price in the sale and purchase agreement",
+		/** The price bands (s.46B(2)(a)); each limit is the year file's (`firstHomeCap`). */
+		price: {
+			low: (cap: Sen) => `Up to ${ringgit(50_000_000)}: limit ${ringgit(cap)}`,
+			mid: (cap: Sen) =>
+				`${ringgit(50_000_100)} to ${ringgit(75_000_000)}: limit ${ringgit(cap)}`,
+			high: `Above ${formatRinggit(75_000_000, { whole: true })}: no relief`,
+		},
+		interestField: (year: number) => `Interest paid in ${year}`,
+		interestHint:
+			"From your bank's yearly statement. Only the interest counts, not the whole instalment.",
+		islamic: "For Islamic home financing, the profit counts the same way.",
+		estimate: (interest: Sen, year: number) =>
+			`Estimate: about ${formatRinggit(interest)} of interest in ${year}, from the amount owed, instalment and months left on Commitments. Your bank's yearly statement gives the real figure.`,
+		needed:
+			"To count this, enter the interest from your bank's yearly statement, or add the amount owed and months left on Commitments.",
+		shared:
+			"On a shared loan, the borrowers split the limit, each by their share of the interest paid.",
+		/** Draft in the copy. */
+		link: "Add the loan's details on Commitments",
+	},
 } as const;
 
 /** "Limits used" (copy §9): what's used against each limit, as facts, never what's left to spend. */
@@ -331,6 +363,9 @@ export const LIMITS = {
 	/** An answered Commitments line counted under the relief (#330). */
 	commitments: (name: string, amount: Sen) =>
 		`From Commitments: ${name}, ${formatRinggit(amount)}`,
+	/** A house loan's estimated interest (#331; draft, not in the copy). */
+	commitmentsEstimate: (name: string, amount: Sen) =>
+		`From Commitments: ${name}, about ${formatRinggit(amount)}, an estimate`,
 	// Draft in the copy (#327): voluntary EPF counted under life insurance's limit.
 	spilled: (amount: Sen) =>
 		`From voluntary EPF, above the EPF relief's limit: ${formatRinggit(amount)}`,
@@ -511,6 +546,14 @@ export const RELIEFS = {
 		name: "Alimony to a former wife",
 		hint: (f: HintFacts) =>
 			`Shares the ${ringgit(f.cap)} limit with spouse relief.`,
+	},
+	/**
+	 * A first home's loan interest (#331), counted from a house loan's row only. The name is the
+	 * start of the copy's "Counts as" answer (§6.3), the hint its field's hint.
+	 */
+	firstHomeLoanInterest: {
+		name: "First-home loan interest",
+		hint: "From your bank's yearly statement. Only the interest counts, not the whole instalment.",
 	},
 } as const satisfies Record<string, ReliefWords>;
 

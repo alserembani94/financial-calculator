@@ -26,8 +26,31 @@ export const RELIEF_IDS = [
 	"evChargingCompost",
 	"tourismAdmission",
 	"alimony",
+	"firstHomeLoanInterest",
 ] as const;
 export type ReliefId = (typeof RELIEF_IDS)[number];
+
+/**
+ * The reliefs counted only through a Commitments line, never added on the page: a first home's
+ * loan interest, from a house loan's row (#331).
+ */
+export const LINE_ONLY_RELIEFS = [
+	"firstHomeLoanInterest",
+] as const satisfies readonly ReliefId[];
+
+export const isLineOnly = (id: ReliefId): boolean =>
+	(LINE_ONLY_RELIEFS as readonly ReliefId[]).includes(id);
+
+/**
+ * A first home's price in the sale and purchase agreement (#292.1), as the house loan's row asks
+ * it: up to RM500,000 ("low"), RM500,001 to RM750,000 ("mid"), or above RM750,000 ("high"), which
+ * has no relief.
+ */
+export const HOUSE_PRICES = ["low", "mid", "high"] as const;
+export type HousePrice = (typeof HOUSE_PRICES)[number];
+
+export const isHousePrice = (value: unknown): value is HousePrice =>
+	(HOUSE_PRICES as readonly unknown[]).includes(value);
 
 /** Every kind a relief asks for (./wording.ts `KINDS`), each once. */
 export const KIND_IDS = [

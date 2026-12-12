@@ -477,6 +477,16 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tax.FROM_COMMITMENTS.donation": {
 		named: ["Derma", "LHDN"],
 	},
+	// A first home's loan interest (#331).
+	"tax.LIMITS.commitmentsEstimate": { named: ["Rumah Kajang", 700_000] },
+	"tax.FROM_COMMITMENTS.house.yes": { from: ["1.1.2025"] },
+	"tax.FROM_COMMITMENTS.house.before": { from: ["1.1.2025"] },
+	"tax.FROM_COMMITMENTS.house.price.low": { cap: [700_000] },
+	"tax.FROM_COMMITMENTS.house.price.mid": { cap: [500_000] },
+	"tax.FROM_COMMITMENTS.house.interestField": Object.fromEntries(
+		YEARS.map((y) => [y, [y]]),
+	),
+	"tax.FROM_COMMITMENTS.house.estimate": { y2026: [1_379_128, 2026] },
 };
 
 const isElement = (value: object) => "$$typeof" in value;

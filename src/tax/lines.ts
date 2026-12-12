@@ -4,26 +4,33 @@
 // page. Money is whole sen. The screen supplies every word.
 //
 // Asked here (#291.3): insurance, and other payments for childcare, family, subscriptions,
-// utilities or something else. A house loan is asked too, as first-home loan interest, which comes
-// with #331; until then it isn't shown. Never asked, as no relief exists for them: the other loans,
-// cards, BNPL, rent, road tax and property charges. Zakat lines aren't asked: zakat is a rebate,
-// counted once (./calculate.ts `zakatFor`).
+// utilities or something else; and a house loan, as a first home's loan interest (#331), with the
+// price band and the year's interest from the bank's statement, or an estimate (./first-home.ts).
+// Never asked, as no relief exists for them: the other loans, cards, BNPL, rent, road tax and
+// property charges. Zakat lines aren't asked: zakat is a rebate, counted once (./calculate.ts
+// `zakatFor`).
 
 import type { Sen, Year } from "#/breakdown";
 import type { Line } from "#/commitments";
-import type { ReliefId } from "./ids";
-import { reliefFor, reliefsFor } from "./reliefs";
+import { estimateFor } from "./first-home";
+import type { HousePrice, ReliefId } from "./ids";
+import { firstHomeCap, reliefFor, reliefsFor } from "./reliefs";
 import {
 	answerFor,
 	type LineAnswer,
 	overrideFor,
 	type PaidEntry,
+	statementFor,
 	type TaxRecord,
 } from "./storage";
 import type { DonationChoiceId } from "./wording";
 
-/** What a line's "Counts as" asks, by what it is: an insurance line, or an other payment's purpose. */
+/**
+ * What a line's "Counts as" asks, by what it is: an insurance line, a house loan (#331), or an
+ * other payment's purpose.
+ */
 export type Asked =
+	| "house"
 	| "insurance"
 	| "childcare"
 	| "family"
@@ -31,8 +38,8 @@ export type Asked =
 	| "utilities"
 	| "other";
 
-/** Where a line belongs on the page: asked, never a relief, zakat, or a house loan (#331). */
-export type LineGroup = Asked | "noRelief" | "zakat" | "house";
+/** Where a line belongs on the page: asked, never a relief, or zakat. */
+export type LineGroup = Asked | "noRelief" | "zakat";
 
 /** Where a line belongs. An other payment with no purpose said is asked as "Something else". */
 export function groupOf(line: Pick<Line, "kind" | "purpose">): LineGroup {
@@ -62,7 +69,7 @@ export function groupOf(line: Pick<Line, "kind" | "purpose">): LineGroup {
 }
 
 const isAsked = (group: LineGroup): group is Asked =>
-	group !== "noRelief" && group !== "zakat" && group !== "house";
+	group !== "noRelief" && group !== "zakat";
 
 /** A line's asked group, or null for a line the page doesn't ask about. */
 export function askedAs(line: Pick<Line, "kind" | "purpose">): Asked | null {
@@ -99,6 +106,7 @@ const FIXED: Record<
 	Exclude<Asked, "other">,
 	readonly { id: string; relief: ReliefId }[]
 > = {
+	house: [{ id: "yes", relief: "firstHomeLoanInterest" }],
 	insurance: [
 		{ id: "life", relief: "lifeInsurance" },
 		{ id: "medical", relief: "educationMedicalInsurance" },
@@ -164,6 +172,23 @@ export function choicesFor(asked: Asked, year: Year): Choice[] {
 export const commitmentsYear = (line: Pick<Line, "amount" | "often">): Sen =>
 	line.often === "yearly" ? line.amount : line.amount * 12;
 
+/**
+ * A house loan's first-home figures for a year (#331): the price band and its limit, the interest
+ * from the bank's statement as typed, and the estimate from Commitments' details.
+ */
+export interface HouseFigures {
+	/** The price band; null until it's answered. */
+	price: HousePrice | null;
+	/** The band's limit for the year; null above RM750,000, or with no band yet. */
+	cap: Sen | null;
+	/** "Interest paid in {year}", typed from the bank's yearly statement; null when blank. */
+	statement: Sen | null;
+	/** The estimate from the amount owed, instalment and months left; null without them. */
+	estimate: Sen | null;
+	/** What the year's figure is: the statement's, else the estimate; null with neither. */
+	from: "statement" | "estimate" | null;
+}
+
 /** One asked line as the page shows it for a year. */
 export interface AskedLine {
 	line: Line;
@@ -178,6 +203,28 @@ export interface AskedLine {
 	figure: Sen;
 	/** Answered with a relief that isn't one in this year: kept, and counts nothing. */
 	notThisYear: boolean;
+	/** A house loan's first-home figures (#331); null for every other line. */
+	house: HouseFigures | null;
+}
+
+/** A house loan's figures for the year (#331). */
+function houseFigures(
+	record: TaxRecord,
+	year: Year,
+	line: Line,
+	answer: LineAnswer | undefined,
+): HouseFigures {
+	const price = answer?.price ?? null;
+	const statement = statementFor(record, year, line)?.amount ?? null;
+	const estimate = estimateFor(line);
+	return {
+		price,
+		cap: price === null ? null : firstHomeCap(year, price),
+		statement,
+		estimate,
+		from:
+			statement !== null ? "statement" : estimate !== null ? "estimate" : null,
+	};
 }
 
 /** The lines asked about, in Commitments' order, each with its answer and the year's figure. */
@@ -190,6 +237,29 @@ export function askedLines(
 		const asked = askedAs(line);
 		if (asked === null) return [];
 		const answer = answerFor(record, line);
+		if (asked === "house") {
+			const house = houseFigures(record, year, line, answer);
+			const figure =
+				house.from === "statement"
+					? (house.statement ?? 0)
+					: house.from === "estimate"
+						? (house.estimate ?? 0)
+						: 0;
+			return [
+				{
+					line,
+					asked,
+					answer,
+					fromCommitments: figure,
+					override: null,
+					figure,
+					notThisYear:
+						answer?.countsAs === "firstHomeLoanInterest" &&
+						!reliefFor(year, "firstHomeLoanInterest"),
+					house,
+				},
+			];
+		}
 		const fromCommitments = commitmentsYear(line);
 		const override = overrideFor(record, year, line)?.amount ?? null;
 		const counted =
@@ -209,6 +279,7 @@ export function askedLines(
 							c.relief === counted &&
 							(c.donation ?? null) === (answer?.donation ?? null),
 					),
+				house: null,
 			},
 		];
 	});
@@ -222,27 +293,45 @@ export function askedLines(
 export type Source = PaidEntry & {
 	/** The Commitments line it comes from; none for an entry added on the page. */
 	line?: Line;
+	/**
+	 * The line's own limit, for a relief whose limit depends on the line: a first home's, by its
+	 * price band (#331). The relief's limit is the lowest of its lines'.
+	 */
+	cap?: Sen;
+	/** The figure is an estimate, not the bank statement's (#331). */
+	estimate?: true;
 };
+
+/** Whether an answered line counts for the year: a relief this year, and a house loan complete. */
+const counts = ({ answer, notThisYear, house, figure }: AskedLine) =>
+	answer !== undefined &&
+	answer.countsAs !== "none" &&
+	!notThisYear &&
+	(house === null || (house.cap !== null && house.from !== null && figure > 0));
 
 /**
  * The answered lines' figures for the year as sources: each under its relief, in the line's order.
- * Unanswered, "Doesn't count", and not a relief in the year count nothing (#291.4).
+ * Unanswered, "Doesn't count", and not a relief in the year count nothing (#291.4); so does a
+ * house loan without its price band, above RM750,000, or with neither the statement's interest
+ * nor an estimate (#331).
  */
 export const commitmentSources = (asked: readonly AskedLine[]): Source[] =>
-	asked.flatMap(({ line, answer, figure, notThisYear }): Source[] =>
-		answer && answer.countsAs !== "none" && !notThisYear
-			? [
-					{
-						id: line.id,
-						relief: answer.countsAs,
-						amount: figure,
-						name: line.name,
-						...(answer.donation && { donation: answer.donation }),
-						line,
-					},
-				]
-			: [],
-	);
+	asked.flatMap((each): Source[] => {
+		const { line, answer, figure, house } = each;
+		if (!answer || answer.countsAs === "none" || !counts(each)) return [];
+		return [
+			{
+				id: line.id,
+				relief: answer.countsAs,
+				amount: figure,
+				name: line.name,
+				...(answer.donation && { donation: answer.donation }),
+				...(house?.cap != null && { cap: house.cap }),
+				...(house?.from === "estimate" && { estimate: true as const }),
+				line,
+			},
+		];
+	});
 
 /** A source's key among a relief's sources: an entry's id, or its Commitments line's. */
 export const sourceKey = (source: Source) =>

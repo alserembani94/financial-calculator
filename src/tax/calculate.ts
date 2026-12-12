@@ -5,7 +5,8 @@
 // and the SOCSO and EIS relief Salary's PCB leaves out; and what the person paid in the year
 // (#327), each relief up to its limit, joining through `extraRelief` the same way; and (#329)
 // donations, the TP1 answer, and zakat as a rebate, counted once by Commitments' rule; and (#330)
-// the Commitments lines answered on the page, each under its relief beside what's added there.
+// the Commitments lines answered on the page, each under its relief beside what's added there; and
+// (#331) a first home's loan interest from a house loan's row, up to its price band's limit.
 
 import {
 	breakdown,
@@ -163,9 +164,19 @@ export function limitsUsed(
 	entries: readonly Source[],
 	epfFromSalary: Sen,
 ): LimitUsed[] {
-	const list = reliefsFor(year).filter(
-		(r) => r.input === "amount" && r.cap !== null,
-	);
+	// A relief counted from a Commitments line only (a first home's loan interest, #331) has its
+	// line's limit: the price band's. With two such lines, the lower one (never overstate).
+	const list = reliefsFor(year)
+		.filter(
+			(r) => (r.input === "amount" || r.input === "line") && r.cap !== null,
+		)
+		.map((r) => {
+			if (r.input !== "line") return r;
+			const caps = entries.flatMap((e) =>
+				e.relief === r.id && e.cap !== undefined ? [e.cap] : [],
+			);
+			return caps.length > 0 ? { ...r, cap: Math.min(...caps) } : r;
+		});
 	const paid = (id: ReliefId) => entries.filter((e) => e.relief === id);
 	const sum = (each: readonly Source[]) =>
 		each.reduce((total, e) => total + e.amount, 0);

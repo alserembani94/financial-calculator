@@ -239,6 +239,32 @@ export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
 	rider:
 		"Polisi hayat dengan rider perubatan: premium rider dikira sebagai insurans perubatan. Penyata tahunan syarikat insurans menunjukkan pecahannya.",
 	donation: (relief, choice) => `${relief}: ${choice}`,
+	house: {
+		yes: (from) =>
+			`Faedah pinjaman rumah pertama: rumah pertama saya, yang saya diami dan tidak disewakan, dengan perjanjian jual beli ditandatangani pada atau selepas ${from}`,
+		who: "Untuk warganegara Malaysia, bagi satu rumah sahaja.",
+		before: (from) =>
+			`Pinjaman rumah yang perjanjiannya ditandatangani sebelum ${from} tidak mempunyai pelepasan.`,
+		priceQuestion: "Harga dalam perjanjian jual beli",
+		price: {
+			low: (cap) => `Sehingga ${ringgit(50_000_000)}: had ${ringgit(cap)}`,
+			mid: (cap) =>
+				`${ringgit(50_000_100)} hingga ${ringgit(75_000_000)}: had ${ringgit(cap)}`,
+			high: `Melebihi ${formatRinggit(75_000_000, { whole: true })}: tiada pelepasan`,
+		},
+		interestField: (year) => `Faedah yang dibayar pada tahun ${year}`,
+		interestHint:
+			"Daripada penyata tahunan bank anda. Hanya faedah yang dikira, bukan seluruh ansuran.",
+		islamic:
+			"Bagi pembiayaan perumahan Islam, keuntungan yang dibayar dikira dengan cara yang sama.",
+		estimate: (interest, year) =>
+			`Anggaran: faedah lebih kurang ${formatRinggit(interest)} pada tahun ${year}, daripada baki terhutang, ansuran dan baki bulan dalam Komitmen. Penyata tahunan bank anda menunjukkan angka sebenar.`,
+		needed:
+			"Untuk mengira pelepasan ini, masukkan faedah daripada penyata tahunan bank anda, atau tambah baki terhutang dan baki bulan dalam Komitmen.",
+		shared:
+			"Bagi pinjaman bersama, had dibahagi antara peminjam mengikut bahagian faedah yang dibayar oleh setiap orang.",
+		link: "Tambah butiran pinjaman dalam Komitmen",
+	},
 };
 
 export const LIMITS: Words<typeof en.LIMITS> = {
@@ -254,6 +280,8 @@ export const LIMITS: Words<typeof en.LIMITS> = {
 	here: (name, amount) => `Ditambah di sini: ${name}, ${formatRinggit(amount)}`,
 	commitments: (name, amount) =>
 		`Daripada Komitmen: ${name}, ${formatRinggit(amount)}`,
+	commitmentsEstimate: (name, amount) =>
+		`Daripada Komitmen: ${name}, anggaran lebih kurang ${formatRinggit(amount)}`,
 	spilled: (amount) =>
 		`Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: ${formatRinggit(amount)}`,
 	empty:
@@ -388,6 +416,10 @@ export const RELIEFS: Words<typeof en.RELIEFS> = {
 	alimony: {
 		name: "Alimoni kepada bekas isteri",
 		hint: (f) => `Berkongsi had ${ringgit(f.cap)} dengan pelepasan pasangan.`,
+	},
+	firstHomeLoanInterest: {
+		name: "Faedah pinjaman rumah pertama",
+		hint: "Daripada penyata tahunan bank anda. Hanya faedah yang dikira, bukan seluruh ansuran.",
 	},
 };
 

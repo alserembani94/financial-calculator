@@ -8,7 +8,9 @@
 // donation tile, the TP1 and zakat questions, kept on reload, "How this is worked out", and their
 // stress pair. #330 adds "From Commitments": "Counts as" by keyboard, the row moving to Checked,
 // changing a year's figure, kept on reload, Limits used's sources, and their stress pair; its review
-// fixes add focus back after Save, and a row's amount never broken inside its number.
+// fixes add focus back after Save, and a row's amount never broken inside its number. #331 adds a
+// house loan: first home and its price band by keyboard, the estimate, the statement's figure kept on
+// reload, and their stress pair.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -1240,6 +1242,252 @@ for (const width of [320, 375] as const)
 			await page.getByRole("listbox").waitFor();
 			await atRest(page);
 			await check("list open");
+			await page.keyboard.press("Escape");
+		}
+		expect(wide).toEqual([]);
+	});
+
+// --- A first home's loan interest (#331) ------------------------------------------------------
+
+/** RM400,000 owed, RM2,000 a month, 300 months left: about RM13,791.28 of interest a year. */
+const HOUSE_331 = {
+	id: 1,
+	kind: "house",
+	amount: 200_000,
+	name: "Rumah Kajang",
+	enteredIn: "2026-12",
+	owed: 40_000_000,
+	monthsLeft: 300,
+};
+/** For the stress pair: a long name and the largest figures Commitments takes. */
+const LONG_HOUSE = {
+	id: 1,
+	kind: "house",
+	amount: 100_000_000,
+	name: "Rumah teres dua tingkat Taman Seri Kembangan",
+	enteredIn: "2026-12",
+	owed: 1_000_000_000,
+	monthsLeft: 420,
+};
+
+const HOUSE_WORDS = {
+	"/tax-relief": {
+		heading: "From Commitments",
+		countsAs: "Counts as",
+		yes: /^First-home loan interest: my first home/,
+		price: "Price in the sale and purchase agreement",
+		low: /^Up to RM.500,000: limit RM.7,000$/,
+		field: "Interest paid in 2026",
+		estimate:
+			"Estimate: about RM 13,791.28 of interest in 2026, from the amount owed, instalment and months left on Commitments. Your bank's yearly statement gives the real figure.",
+		figure: "RM 4,000.00 in 2026",
+		source: "From Commitments: Rumah Kajang, RM 4,000.00",
+	},
+	"/ms/tax-relief": {
+		heading: "Daripada Komitmen",
+		countsAs: "Dikira sebagai",
+		yes: /^Faedah pinjaman rumah pertama: rumah pertama saya/,
+		price: "Harga dalam perjanjian jual beli",
+		low: /^Sehingga RM.500,000: had RM.7,000$/,
+		field: "Faedah yang dibayar pada tahun 2026",
+		estimate:
+			"Anggaran: faedah lebih kurang RM 13,791.28 pada tahun 2026, daripada baki terhutang, ansuran dan baki bulan dalam Komitmen. Penyata tahunan bank anda menunjukkan angka sebenar.",
+		figure: "RM 4,000.00 pada tahun 2026",
+		source: "Daripada Komitmen: Rumah Kajang, RM 4,000.00",
+	},
+} satisfies Record<Path, unknown>;
+
+const flat331 = (text: string) => norm330(text.replaceAll(" ", " "));
+
+for (const path of PATHS)
+	test(`${path}: a house loan by keyboard: first home, its price band, the estimate, then the statement's figure, kept on reload (#331)`, async ({
+		page,
+	}) => {
+		const W = HOUSE_WORDS[path];
+		await fixClock(page);
+		await seedSalary(page);
+		await seedCommitments(page, [HOUSE_331]);
+		await page.goto(path);
+		await page.getByRole("region", { name: W.heading }).waitFor();
+		const before = Number(await refund(page));
+		const row = lineRow(page, 1);
+		await row.getByRole("button", { name: new RegExp(W.countsAs) }).focus();
+		await page.keyboard.press("Enter");
+		await page.getByRole("option", { name: W.yes }).waitFor();
+		await page.keyboard.press("Enter");
+		await expect(page.getByRole("listbox")).toHaveCount(0);
+		await expect(
+			page.locator('[data-list="checked"] [data-line="1"]'),
+		).toHaveCount(1);
+		// No band yet: nothing counts.
+		expect(Number(await refund(page))).toBe(before);
+		await row.getByRole("button", { name: new RegExp(W.price) }).focus();
+		await page.keyboard.press("Enter");
+		await page.getByRole("option", { name: W.low }).waitFor();
+		await page.keyboard.press("Enter");
+		// The estimate counts up to RM7,000: RM58,650 chargeable to RM51,650, at 11%: RM770.
+		await expect
+			.poll(async () => Number(await refund(page)))
+			.toBe(before + 77_000);
+		await expect
+			.poll(async () =>
+				flat331(await row.locator('[data-note="house-estimate"]').innerText()),
+			)
+			.toBe(W.estimate);
+		const field = row.getByRole("textbox", { name: W.field });
+		await field.focus();
+		await page.keyboard.type("4000");
+		await page.keyboard.press("Tab");
+		await expect
+			.poll(async () =>
+				flat331(await row.locator('[data-figure="line-year"]').innerText()),
+			)
+			.toBe(W.figure);
+		await expect(row.locator('[data-note="house-estimate"]')).toHaveCount(0);
+		// RM4,000 of interest at 11%: RM440.
+		expect(Number(await refund(page))).toBe(before + 44_000);
+		expect(
+			flat331(
+				await page.locator('[data-limit="firstHomeLoanInterest"]').innerText(),
+			),
+		).toContain(W.source);
+		await page.reload();
+		await expect(
+			page.locator('[data-list="checked"] [data-line="1"]'),
+		).toHaveCount(1);
+		await expect(
+			lineRow(page, 1).getByRole("textbox", { name: W.field }),
+		).toHaveValue(/4,000/);
+		expect(Number(await refund(page))).toBe(before + 44_000);
+		expect((await stored(page)).lines).toEqual([
+			{
+				line: 1,
+				kind: "house",
+				countsAs: "firstHomeLoanInterest",
+				price: "low",
+			},
+		]);
+		expect((await stored(page)).years["2026"].statementInterest).toEqual([
+			{ line: 1, kind: "house", amount: 400_000 },
+		]);
+	});
+
+/** A house loan answered as a first home up to RM500,000, on the first load only. */
+async function seedFirstHome(page: Page, statement: number | null) {
+	await page.addInitScript(
+		([key, value]) => {
+			if (!sessionStorage.getItem("house-seeded")) {
+				localStorage.setItem(key, value);
+				sessionStorage.setItem("house-seeded", "1");
+			}
+		},
+		[
+			TAX_KEY,
+			JSON.stringify({
+				version: 1,
+				lines: [
+					{
+						line: 1,
+						kind: "house",
+						countsAs: "firstHomeLoanInterest",
+						price: "low",
+					},
+				],
+				years:
+					statement === null
+						? {}
+						: {
+								2026: {
+									entries: [],
+									statementInterest: [
+										{ line: 1, kind: "house", amount: statement },
+									],
+								},
+							},
+			}),
+		],
+	);
+}
+
+for (const path of PATHS)
+	test(`${path}: no axe violations in light and dark with a house loan's row, its estimate and the price list open (#331)`, async ({
+		browser,
+	}) => {
+		const W = HOUSE_WORDS[path];
+		for (const theme of ["light", "dark"] as const) {
+			const context = await browser.newContext({ bypassCSP: true });
+			const page = await context.newPage();
+			await page.setViewportSize({ width: 375, height: 740 });
+			await fixClock(page);
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await seedSalary(page);
+			await seedCommitments(page, [HOUSE_331]);
+			await seedFirstHome(page, null);
+			await page.goto(path);
+			await page.getByRole("region", { name: W.heading }).waitFor();
+			await lineRow(page, 1).locator('[data-note="house-estimate"]').waitFor();
+			await page.addScriptTag({ content: AXE });
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} estimate`).toEqual([]);
+			await lineRow(page, 1)
+				.getByRole("button", { name: new RegExp(W.price) })
+				.click();
+			await page.getByRole("listbox").waitFor();
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} list open`).toEqual([]);
+			await context.close();
+		}
+	});
+
+for (const width of [320, 375] as const)
+	test(`at ${width}px with 200% text: a house loan's row, its price band, the largest interest and its estimate stay in view, in both languages (#331)`, async ({
+		page,
+	}) => {
+		await fixClock(page);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedSalary(page, 10_000_000);
+		await seedCommitments(page, [LONG_HOUSE]);
+		await seedFirstHome(page, 99_999_999);
+		const wide: string[] = [];
+		for (const path of PATHS) {
+			const W = HOUSE_WORDS[path];
+			for (const year of [2026, 2025] as const) {
+				await page.goto(path);
+				await page.getByRole("region", { name: W.heading }).waitFor();
+				if (year === 2025) await pick(page, "2025", "radio");
+				// 2026 has the statement's figure; 2025, the estimate.
+				await lineRow(page, 1)
+					.locator(
+						year === 2025
+							? '[data-note="house-estimate"]'
+							: '[data-figure="line-year"]',
+					)
+					.waitFor();
+				await atRest(page);
+				await page.evaluate(() => document.fonts.ready);
+				const at = `${path} ${year}`;
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${at}: sideways by ${by}px`);
+				for (const el of await runsPast(page, "main *", "main"))
+					wide.push(`${at}: ${el}`);
+				for (const el of await runsPast(page)) wide.push(`${at}: ${el}`);
+				for (const el of await clippedIn(page, "main"))
+					wide.push(`${at}: clipped ${el}`);
+				for (const lines of await page
+					.locator('[data-figure="line-year"] [data-number]')
+					.evaluateAll((els) => els.map((el) => el.getClientRects().length)))
+					if (lines !== 1) wide.push(`${at}: a row's number on ${lines} lines`);
+			}
+			await lineRow(page, 1)
+				.getByRole("button", { name: new RegExp(W.price) })
+				.click();
+			await page.getByRole("listbox").waitFor();
+			await atRest(page);
+			for (const el of await runsPast(page)) wide.push(`${path} list: ${el}`);
 			await page.keyboard.press("Escape");
 		}
 		expect(wide).toEqual([]);

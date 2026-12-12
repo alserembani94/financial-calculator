@@ -70,6 +70,7 @@ import {
 	withAnswer,
 	withEntries,
 	withOverride,
+	withStatement,
 	withYear,
 	type YearRecord,
 	ZAKAT_PAID,
@@ -264,18 +265,22 @@ export function TaxReliefScreen() {
 						lines={lines}
 						asked={asked}
 						zakatQuestion={figures?.zakat ? ZAKAT.question : null}
-						onAnswer={(line, choice) =>
+						onAnswer={(line, choice, price) =>
 							store(
 								withAnswer(
 									record,
 									line,
 									choice.relief ?? "none",
 									choice.donation,
+									price,
 								),
 							)
 						}
 						onOverride={(line, amount) =>
 							store(withOverride(record, year, line, amount))
+						}
+						onStatement={(line, amount) =>
+							store(withStatement(record, year, line, amount))
 						}
 					/>
 					<PaidInYear

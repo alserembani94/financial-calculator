@@ -47,7 +47,12 @@ describe("which lines are asked (#291.3)", () => {
 		expect(askedAs({ kind: "otherPayment" })).toBe("other");
 	});
 
-	it("never asks the lines with no relief, zakat, or (until #331) a house loan", () => {
+	it("asks a house loan as a first home's loan interest (#331)", () => {
+		expect(groupOf({ kind: "house" })).toBe("house");
+		expect(askedAs({ kind: "house" })).toBe("house");
+	});
+
+	it("never asks the lines with no relief, or zakat", () => {
 		for (const kind of [
 			"car",
 			"personal",
@@ -64,8 +69,6 @@ describe("which lines are asked (#291.3)", () => {
 			expect(groupOf({ kind: "otherPayment", purpose })).toBe("noRelief");
 		expect(groupOf({ kind: "otherPayment", purpose: "zakat" })).toBe("zakat");
 		expect(askedAs({ kind: "otherPayment", purpose: "zakat" })).toBeNull();
-		expect(groupOf({ kind: "house" })).toBe("house");
-		expect(askedAs({ kind: "house" })).toBeNull();
 	});
 });
 
@@ -315,8 +318,9 @@ describe("the married example (#297): refund RM1,007.04", () => {
 			2026,
 		);
 		const asked = askedLines(answered(), 2026, LINES);
-		// Asked: the two insurance lines, Taska and Gym; never the house loan (#331), car or PTPTN.
-		expect(asked.map((a) => a.line.id)).toEqual([3, 4, 5, 6]);
+		// Asked: the house loan (#331, unanswered, so it counts nothing), the two insurance lines,
+		// Taska and Gym; never the car or PTPTN.
+		expect(asked.map((a) => a.line.id)).toEqual([1, 3, 4, 5, 6]);
 		const sources = commitmentSources(asked);
 		expect(sources.map((s) => [s.relief, s.amount])).toEqual([
 			["lifeInsurance", 300_000],

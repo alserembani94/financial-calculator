@@ -229,7 +229,9 @@ function LimitRow({
 						data-source={entry.line ? "commitments" : "here"}
 					>
 						{entry.line
-							? LIMITS.commitments(lineName(entry.line).name, entry.amount)
+							? (entry.estimate
+									? LIMITS.commitmentsEstimate
+									: LIMITS.commitments)(lineName(entry.line).name, entry.amount)
 							: LIMITS.here(entryName(year, entry), entry.amount)}
 					</span>
 				))}
