@@ -446,7 +446,7 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 					<ToolLinkLine
 						page="tax-relief"
 						sentence={TO_TAX_RELIEF}
-						className="text-body text-content-secondary lg:col-span-5 lg:row-start-4"
+						className="lg:col-span-5 lg:row-start-4"
 					/>
 				) : null}
 			</main>

@@ -17,19 +17,26 @@ export type LinkSentence = readonly [
 export function ToolLinkLine({
 	page,
 	sentence,
-	className = "text-body text-content-secondary",
+	className,
 }: {
 	page: ToolPage;
 	sentence: LinkSentence;
+	/** Classes added to the line's own (layout, such as a grid row). */
 	className?: string;
 }) {
 	const href = usePageHref();
 	const [before, link, after] = sentence;
 	return (
-		<p className={className}>
+		<p
+			className={`text-body text-content-secondary${className ? ` ${className}` : ""}`}
+		>
 			{before}
-			<Link href={href(sitePath(page))}>{link}</Link>
-			{after}
+			{/* Link and what follows kept together: `Link` is inline-flex, so a full stop could
+			    otherwise wrap onto a line of its own (QC333-1, Malay at 320px, 200% text). */}
+			<span className="whitespace-nowrap">
+				<Link href={href(sitePath(page))}>{link}</Link>
+				{after}
+			</span>
 		</p>
 	);
 }
