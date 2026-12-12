@@ -115,6 +115,7 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 		"Halaman ini menerangkan empat belas jenis simpanan, pelaburan dan barang milik seseorang, yang disusun mengikut bila wangnya boleh digunakan. Bagi setiap jenis, anda boleh lihat apakah ia, apa yang mempengaruhi nilainya, siapa yang mengawal selia atau melindunginya, bila wang boleh dikeluarkan, sama ada ia layak untuk pelepasan cukai, dan di mana rekodnya diterbitkan.",
 		"Petawang tidak membandingkan jenis ini antara satu sama lain, tidak memaparkan kadarnya dan tidak mengajak sesiapa memilih salah satu daripadanya. Setiap daftar dan rekod dipautkan terus ke laman web badan yang menerbitkannya.",
 	],
+	contents: "Dalam halaman ini",
 	labels: {
 		whatItIs: "Apa itu",
 		value: "Apa yang mempengaruhi nilainya",
@@ -285,7 +286,7 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 			oversight:
 				"Dikendalikan oleh KWSP di bawah Akta Kumpulan Wang Simpanan Pekerja 1991.",
 			takingOut:
-				"Akaun Fleksibel: bila-\u2060bila masa. Akaun Sejahtera: untuk tujuan tertentu seperti perumahan, pendidikan, kesihatan dan haji, serta sekali ketika berumur 50 hingga 54 tahun. Akaun Persaraan: mulai umur 55 tahun, atau lebih awal hanya dalam keadaan yang ditetapkan KWSP, seperti hilang upaya atau meninggalkan negara. Pada umur 55 tahun, simpanan dalam akaun ini digabungkan ke dalam Akaun 55, yang boleh dikeluarkan pada bila-\u2060bila masa; caruman baharu pula dikreditkan ke Akaun Emas, yang boleh dikeluarkan mulai umur 60 tahun.",
+				"Akaun Fleksibel: bila-\u2060bila masa, mengikut syarat KWSP. Akaun Sejahtera: untuk tujuan tertentu seperti perumahan, pendidikan, kesihatan, perlindungan insurans dan haji, serta apabila mencapai umur 50 tahun. Akaun Persaraan: mulai umur 55 tahun. Sebelum umur 55 tahun, simpanan dalam ketiga-\u2060tiga akaun juga boleh dikeluarkan dalam keadaan yang ditetapkan KWSP, seperti hilang upaya, kematian atau meninggalkan negara. Pada umur 55 tahun, simpanan dalam ketiga-\u2060tiga akaun dipindahkan ke Akaun 55, yang boleh dikeluarkan mulai ketika itu; caruman baharu pula dikreditkan ke Akaun Emas, yang boleh dikeluarkan mulai umur 60 tahun.",
 			shariah:
 				"Ahli boleh memilih untuk menyimpan dalam Simpanan Konvensional atau Simpanan Shariah, dan KWSP mengisytiharkan dividen yang berasingan bagi setiap satu.",
 			taxRelief:

@@ -412,14 +412,15 @@ for (const [path, lang, toCommitments, commitmentsH1, example] of [
 
 // Kinds of savings and investments (#308), the Guides' first Savings and investments page: at a
 // phone's width and a laptop's, in English and Malay, it loads under the policy with nothing sent
-// off the machine, its shell names its Malay twin, it has the four access groups and the fourteen
-// kinds, every source and register opens its publisher's page in a new tab, and it has nothing to
+// off the machine, its shell names its Malay twin, it has "On this page", the four access groups and
+// the fourteen kinds, every source and register opens its publisher's page in a new tab, and it has nothing to
 // fill in and no link into the app.
 for (const [path, lang, groups] of [
 	[
 		"/savings-and-investments",
 		"en",
 		[
+			"On this page",
 			"Available now",
 			"Set purposes or later",
 			"Locked until 55 or 60",
@@ -431,6 +432,7 @@ for (const [path, lang, groups] of [
 		"/ms/savings-and-investments",
 		"ms",
 		[
+			"Dalam halaman ini",
 			"Boleh guna sekarang",
 			"Untuk tujuan tertentu atau kemudian",
 			"Terkunci hingga umur 55 atau 60",
@@ -471,8 +473,14 @@ for (const [path, lang, groups] of [
 			await expect(
 				page.locator("main [data-fact=emergency-cash]"),
 			).toContainText("61%");
-			// Every link in main opens a public body's page in a new tab, but the licence's.
-			const links = page.locator("main a");
+			// Every link in main opens a public body's page in a new tab (the licence's too), but
+			// "On this page"'s four, which go to the access groups on this page (#308).
+			await expect(page.locator("main nav a")).toHaveCount(4);
+			for (const link of await page.locator("main nav a").all()) {
+				await expect(link).not.toHaveAttribute("target");
+				await expect(link).toHaveAttribute("href", /^#group-/);
+			}
+			const links = page.locator("main a:not(nav a)");
 			expect(await links.count()).toBeGreaterThan(25);
 			for (const link of await links.all()) {
 				await expect(link).toHaveAttribute("target", "_blank");

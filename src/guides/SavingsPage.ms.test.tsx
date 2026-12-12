@@ -25,6 +25,7 @@ import {
 	BNM_DIRECTORIES,
 	BNM_MHS,
 	KWSP_ACCOUNTS,
+	KWSP_DIVIDEND,
 	LHDN_RELIEFS,
 	LHDN_RPGT,
 	PIDM_DEPOSITS,
@@ -90,6 +91,7 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 		expect(
 			screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
 		).toEqual([
+			"Dalam halaman ini",
 			"Boleh guna sekarang",
 			"Untuk tujuan tertentu atau kemudian",
 			"Terkunci hingga umur 55 atau 60",
@@ -112,7 +114,7 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 		expect(main).toContain(
 			"PIDM melindungi deposit sehingga RM 250,000.00 bagi setiap pendeposit",
 		);
-		expect(main).toContain("Halaman dikemas kini 12 Disember 2026.");
+		expect(main).toContain("Halaman dikemas kini 13 Disember 2026.");
 		expect(main).toContain("Teks ini dikongsi di bawah CC BY 4.0");
 		// No English from the wording modules is left on the page. The exceptions are the SC's
 		// lists, whose English titles are their titles in the Malay page's Sources too (the SC has no
@@ -226,10 +228,18 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 		expect(line(LHDN_RPGT.title.ms)).toBe(
 			"Sumber: LHDN, Kadar Cukai Keuntungan Harta Tanah (dibuka dalam tab baharu). Disemak 12 Disember 2026.",
 		);
-		// Tabung Haji's and PTPTN's pages are in Malay only: no note on the Malay page. TH's page no
-		// one could open has no "Disemak" day (CR308-4).
+		// Tabung Haji's and PTPTN's pages are in Malay only: no note on the Malay page. TH's page was
+		// opened by the owner on 13 December 2026, and says so.
 		expect(line(TH_SAVINGS.title.ms)).toBe(
-			`Sumber: TH, ${TH_SAVINGS.title.ms} (dibuka dalam tab baharu).`,
+			`Sumber: TH, ${TH_SAVINGS.title.ms} (dibuka dalam tab baharu). Disemak 13 Disember 2026.`,
+		);
+		// KWSP's Dividend page has its own Malay page, "Dividen" (the owner, 13 December 2026): no
+		// note, and no "Disemak" day, as no one has opened it yet (CR308-4).
+		expect(line(KWSP_DIVIDEND.title.ms)).toBe(
+			"Sumber: KWSP, Dividen (dibuka dalam tab baharu).",
+		);
+		expect(KWSP_DIVIDEND.href.ms).toBe(
+			"https://www.kwsp.gov.my/ms/lain-lain/sumber-maklumat/dividen",
 		);
 		expect(line(PTPTN.title.ms)).toBe(
 			`Sumber: PTPTN, ${PTPTN.title.ms} (dibuka dalam tab baharu). Disemak 12 Disember 2026.`,

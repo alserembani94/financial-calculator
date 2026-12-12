@@ -670,7 +670,8 @@ export type GuideId = (typeof GUIDE_IDS)[number];
 const GUIDE_UPDATED: Record<GuideId, string> = {
 	ccris: "2026-12-11",
 	interest: "2026-12-11",
-	"savings-and-investments": "2026-12-12",
+	// Its sources opened by the owner, the EPF line corrected and "On this page" (#308, 13 Dec).
+	"savings-and-investments": "2026-12-13",
 };
 /** The day each guide was first published. */
 const GUIDE_PUBLISHED: Record<GuideId, string> = {
@@ -795,7 +796,7 @@ const GUIDES: Record<
 			card: "Simpanan dan pelaburan",
 			// Draft (#308), written from the meaning.
 			description:
-				"Penerangan setiap jenis simpanan dan pelaburan: apa yang mempengaruhi nilainya, siapa yang mengawal selianya dan bila wang boleh dikeluarkan. Disusun mengikut bila wang boleh digunakan.",
+				"Penerangan setiap jenis simpanan dan pelaburan: apa yang mempengaruhi nilainya, siapa yang mengawal selianya dan bila wang boleh dikeluarkan.",
 			line: "Apa itu setiap jenis dan siapa yang mengawal selianya",
 		},
 	},

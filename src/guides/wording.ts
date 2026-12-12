@@ -171,6 +171,8 @@ export const SAVINGS = {
 		"Fourteen kinds of savings, investments and things people own, grouped by when the money can be used. For each: what it is, what moves its value, who oversees or protects it, when money can be taken out, whether it counts for tax relief, and where its own record is published.",
 		"Petawang doesn't compare the kinds, show their rates or suggest any of them. Each register and record is linked on its publisher's own site.",
 	],
+	/** The heading of the list of links to the access groups, after the intro (copy §16.1). */
+	contents: "On this page",
 	/** The facts' names, the same for every kind. */
 	labels: {
 		whatItIs: "What it is",
@@ -339,7 +341,7 @@ export const SAVINGS = {
 				"Contributions, and the dividend EPF declares once a year, at the same rate on every account.",
 			oversight: "EPF runs it under the Employees Provident Fund Act 1991.",
 			takingOut:
-				"Akaun Fleksibel: any time. Akaun Sejahtera: for set purposes such as housing, education, health and the hajj, and once between 50 and 54. Akaun Persaraan: from 55, or earlier only in cases EPF sets, such as incapacity or leaving the country. At 55 the accounts become Akaun 55, which can be taken out any time; new contributions go to Akaun Emas, which can be taken out from 60.",
+				"Akaun Fleksibel: any time, on EPF's terms. Akaun Sejahtera: for set purposes such as housing, education, health, insurance protection and the hajj, and at 50. Akaun Persaraan: from 55. Before 55, all three can also be taken out in cases EPF sets, such as disability, death or leaving the country. At 55 the savings in all three move to Akaun 55, which can then be taken out; new contributions go to Akaun Emas, which can be taken out from 60.",
 			shariah:
 				"Savings are kept as Simpanan Konvensional or Simpanan Shariah, as the member chooses, and EPF declares a dividend for each.",
 			taxRelief:

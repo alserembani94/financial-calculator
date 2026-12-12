@@ -199,7 +199,7 @@ export function withoutAsnbHarus(text: string) {
 
 /**
  * Every figure the page may show, as it shows it (QA308-1): PIDM's limit, ASNB's fixed price and
- * the survey's emergency-cash amount; the ages and ages' ranges (18, 50, 54, 55, 60); the sections
+ * the survey's emergency-cash amount; the ages (18, 50, 55, 60); the sections
  * of the Tabung Haji Act (22, 24); the Acts' and the facts' years; PRS's rules and the survey's
  * shares; the licence's version; and the "2" of ASNB's fund Amanah Saham Bumiputera 2, a source's
  * name. Any other number is a rate, a dividend or a figure no one approved. Dates are read apart
@@ -214,7 +214,6 @@ export const ALLOWED_FIGURES: readonly string[] = [
 	"22",
 	"24",
 	"50",
-	"54",
 	"55",
 	"60",
 	"1991",
@@ -337,7 +336,6 @@ export const SAVINGS_PROPER_NAMES: Record<"en" | "ms", readonly string[]> = {
 		"KWSP",
 		"Konvensional",
 		"LHDN",
-		"Lazim",
 		"Lembaga",
 		"List",
 		"Malay",
@@ -356,12 +354,14 @@ export const SAVINGS_PROPER_NAMES: Record<"en" | "ms", readonly string[]> = {
 		"PPA",
 		"PRS",
 		"PTPTN",
+		"Pelan",
 		"Pendidikan",
 		"Pengeluaran",
 		"Pension",
 		"Penutupan",
 		"Perbadanan",
 		"Persaraan",
+		"Persediaan",
 		"Policy",
 		"Private",
 		"Provident",
@@ -390,7 +390,6 @@ export const SAVINGS_PROPER_NAMES: Record<"en" | "ms", readonly string[]> = {
 		"Shariah-compliant",
 		"Side",
 		"Simpanan",
-		"Soalan",
 		"Statistics",
 		"Structure",
 		"Survey",
@@ -435,10 +434,11 @@ export const SAVINGS_PROPER_NAMES: Record<"en" | "ms", readonly string[]> = {
 		"Directories",
 		"Disatukan",
 		"Disember",
-		"Dividend",
+		"Dividen",
 		"ETF",
 		"Emas",
 		"Exchanges",
+		"FAQ",
 		"FAQs",
 		"Fleksibel",
 		"Haji",
@@ -486,6 +486,7 @@ export const SAVINGS_PROPER_NAMES: Record<"en" | "ms", readonly string[]> = {
 		"Pekerja",
 		"Pelabur",
 		"Pelaburan",
+		"Pelan",
 		"Pelepasan",
 		"Penanggung",
 		"Penasihat",
@@ -500,6 +501,7 @@ export const SAVINGS_PROPER_NAMES: Record<"en" | "ms", readonly string[]> = {
 		"Perbadanan",
 		"Permintaan",
 		"Persaraan",
+		"Persediaan",
 		"Policy",
 		"Providers",
 		"REIT",

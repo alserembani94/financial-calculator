@@ -1,3 +1,4 @@
+import { RouterProvider } from "react-aria-components";
 import { Link } from "#/design-system";
 import { useLang, useWords } from "#/site/page-language";
 import { Section } from "#/site/ReadingPage";
@@ -5,6 +6,7 @@ import { SITE_WORDS } from "#/site/words";
 import { GuidePage, languageNoted, sentence } from "./GuidePage";
 import {
 	ACCESS_GROUPS,
+	type AccessGroup,
 	GROUP_ORDER,
 	KIND_SOURCES,
 	type SavingsKind,
@@ -35,6 +37,52 @@ function SourceLink({
 		>
 			{languageNoted(source, children, GUIDE_TEXT)}
 		</Link>
+	);
+}
+
+/** The id of an access group's h2, which "On this page" links to. */
+const groupId = (group: AccessGroup) => `group-${group}`;
+
+/** The id of the "On this page" heading, which names its navigation (as an article's, #167). */
+const CONTENTS_ID = "on-this-page";
+
+/**
+ * Follows a link to a part of this page as the browser does without the app, as an article's "On
+ * this page" does (src/articles/ArticleElements.tsx): a fragment navigation, which scrolls to the
+ * heading and starts the next Tab there. The app's router would read "#…" as an address; the
+ * address's path doesn't change, so the title and the h1's focus (`useHeadingFocus`) stay.
+ */
+function toFragment(href: string) {
+	window.location.hash = href;
+}
+
+/**
+ * "On this page" (#308, owner approved): after the intro, a link to each access group's section,
+ * named by its heading, so a long page can be crossed in one step. A named navigation, each link
+ * a 44px target, as it stands alone on its line.
+ */
+function Contents() {
+	const { SAVINGS } = useWords(GUIDE_WORDS);
+	return (
+		<nav aria-labelledby={CONTENTS_ID} className="flex flex-col gap-1">
+			<h2 id={CONTENTS_ID} className="text-body font-semibold">
+				{SAVINGS.contents}
+			</h2>
+			<RouterProvider navigate={toFragment}>
+				<ol className="flex flex-col text-body">
+					{GROUP_ORDER.map((group) => (
+						<li key={group}>
+							<Link
+								href={`#${groupId(group)}`}
+								className="min-h-11 items-center"
+							>
+								{SAVINGS.groups[group].heading}
+							</Link>
+						</li>
+					))}
+				</ol>
+			</RouterProvider>
+		</nav>
 	);
 }
 
@@ -112,6 +160,7 @@ function Kind({ kind }: { kind: SavingsKind }) {
  * "Kinds of savings and investments" (#308, #301's resolution, spec #306 story 90 and 91), the
  * first page of the Guides' "Savings and investments" group: the 14 kinds What you own lists,
  * grouped by access group, each with the same facts in the same order, then the guide's sources.
+ * "On this page", after the intro, links to each group.
  * "Available now" also gives BNM's 2024 survey figure on emergency cash, as a dated national fact
  * (story 91). It shows no rate, never names a platform, app or firm, and never labels anything
  * Shariah itself: a scheme's status is in its own words, with its source. Registers are linked,
@@ -128,10 +177,11 @@ export function SavingsPage() {
 					</p>
 				))}
 			</div>
+			<Contents />
 			{GROUP_ORDER.map((group) => (
 				<Section
 					key={group}
-					id={`group-${group}`}
+					id={groupId(group)}
 					title={SAVINGS.groups[group].heading}
 				>
 					<p className={sentence}>{SAVINGS.groups[group].note}</p>

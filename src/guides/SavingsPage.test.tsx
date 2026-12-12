@@ -36,6 +36,7 @@ import {
 	KWSP_ACCOUNTS,
 	KWSP_DIVIDEND,
 	PTPTN,
+	type SavingsSource,
 	TH_ISTITOAH,
 	TH_SAVINGS,
 } from "./savings-sources";
@@ -128,6 +129,7 @@ describe("the copy (#308, copy §16, with §1, §4 and §9)", () => {
 		expect(S.title).toBe(row("Title")[i]);
 		for (const [n, line] of S.intro.entries())
 			expect(line).toBe(row(`Intro ${n + 1}`)[i]);
+		expect(S.contents).toBe(row("Jump links heading")[i]);
 		for (const [key, label] of Object.entries(S.labels))
 			expect(label, key).toBe(row(`Label: ${key}`)[i]);
 		expect(norm(S.emergencyCash)).toBe(
@@ -192,6 +194,7 @@ describe("the copy (#308, copy §16, with §1, §4 and §9)", () => {
 			"Title",
 			"Intro 1",
 			"Intro 2",
+			"Jump links heading",
 			"Emergency cash (draft wording; figures from BNM)",
 			"Card name (share card, draft)",
 			"Description (meta)",
@@ -289,6 +292,7 @@ describe("the Kinds of savings and investments page (#308)", () => {
 		expect(
 			screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
 		).toEqual([
+			SAVINGS.contents,
 			...GROUP_ORDER.map((group) => SAVINGS.groups[group].heading),
 			siteEn.READING.sources,
 		]);
@@ -381,6 +385,63 @@ describe("the Kinds of savings and investments page (#308)", () => {
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
+	it.each([
+		["en", en, `/${GUIDE}`],
+		["ms", ms, `/ms/${GUIDE}`],
+	] as const)('links each access group from "On this page", after the intro, in %s', async (_, words, path) => {
+		const { container } = await visit(path);
+		const S = words.SAVINGS;
+		const nav = screen.getByRole("navigation", { name: S.contents });
+		// After the intro, before the first group.
+		const main = container.querySelector("main") as HTMLElement;
+		const intro = within(main).getByText(S.intro[1]);
+		const first = screen.getByRole("region", {
+			name: S.groups[GROUP_ORDER[0]].heading,
+		});
+		expect(
+			intro.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+		expect(
+			nav.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+		const links = within(nav).getAllByRole("link");
+		expect(links.map((a) => a.textContent)).toEqual(
+			GROUP_ORDER.map((group) => S.groups[group].heading),
+		);
+		// Each link goes to its group's heading on this page, by an id the page has once.
+		for (const [i, group] of GROUP_ORDER.entries()) {
+			const region = screen.getByRole("region", {
+				name: S.groups[group].heading,
+			});
+			const heading = within(region).getByRole("heading", { level: 2 });
+			expect(heading.id).toMatch(/^group-/);
+			expect(links[i]).toHaveAttribute("href", `#${heading.id}`);
+			expect(links[i]).not.toHaveAttribute("target");
+			expect(container.querySelectorAll(`[id="${heading.id}"]`)).toHaveLength(
+				1,
+			);
+		}
+	});
+
+	it('follows "On this page" within the page: no route change, the same title, the h1 not focused', async () => {
+		const { router } = await visit(`/${GUIDE}`);
+		const title = document.title;
+		const nav = screen.getByRole("navigation", { name: SAVINGS.contents });
+		const link = within(nav).getByRole("link", {
+			name: SAVINGS.groups.locked.heading,
+		});
+		const user = userEvent.setup();
+		await user.click(link);
+		expect(window.location.hash).toBe("#group-locked");
+		expect(router.state.location.pathname).toBe(`/${GUIDE}`);
+		expect(router.state.status).toBe("idle");
+		expect(document.title).toBe(title);
+		expect(
+			screen.getByRole("heading", { level: 1, name: SAVINGS.title }),
+		).not.toHaveFocus();
+		window.location.hash = "";
+	});
+
 	it("lists every source, linked in a new tab with the day it was checked", async () => {
 		await visit(`/${GUIDE}`);
 		const region = screen.getByRole("region", { name: siteEn.READING.sources });
@@ -393,7 +454,10 @@ describe("the Kinds of savings and investments page (#308)", () => {
 		);
 		// Tabung Haji's and PTPTN's pages are in Malay only, and say so on the English page.
 		expect(lines).toContain(
-			`Source: TH, ${TH_SAVINGS.title.en} (in Malay) (opens in a new tab).`,
+			`Source: TH, ${TH_SAVINGS.title.en} (in Malay) (opens in a new tab). Checked 13 December 2026.`,
+		);
+		expect(lines).toContain(
+			"Source: TH, FAQ Seruan Istito'ah - Pelan Persediaan Haji, 21 September 2026 (in Malay) (opens in a new tab). Checked 13 December 2026.",
 		);
 		expect(lines).toContain(
 			`Source: PTPTN, ${PTPTN.title.en} (in Malay) (opens in a new tab). Checked 12 December 2026.`,
@@ -407,13 +471,26 @@ describe("the Kinds of savings and investments page (#308)", () => {
 			PTPTN,
 		]);
 		// A page no one could open says when it was checked only once someone has (CR308-4): the
-		// page gives no day for it, and its citation no lastReviewed.
+		// page gives no day for it, and its citation no lastReviewed. The owner opened KWSP's
+		// account FAQ and TH's two pages on 13 December 2026; KWSP's Dividend page is still unopened.
 		expect(
 			SAVINGS_GUIDE_SOURCES.filter((source) => "unopened" in source),
-		).toEqual([TH_SAVINGS, TH_ISTITOAH, KWSP_ACCOUNTS, KWSP_DIVIDEND]);
+		).toEqual([KWSP_DIVIDEND]);
+		const openedByOwner: readonly SavingsSource[] = [
+			TH_SAVINGS,
+			TH_ISTITOAH,
+			KWSP_ACCOUNTS,
+		];
+		for (const source of openedByOwner)
+			expect(source.checkedOn, source.title.en).toBe("2026-12-13");
 		for (const [i, source] of SAVINGS_GUIDE_SOURCES.entries())
-			expect(lines[i].endsWith("Checked 12 December 2026."), lines[i]).toBe(
-				!("unopened" in source),
+			expect(
+				lines[i].match(/Checked \d+ December 2026\.$/)?.[0],
+				lines[i],
+			).toBe(
+				"unopened" in source
+					? undefined
+					: `Checked ${openedByOwner.includes(source) ? 13 : 12} December 2026.`,
 			);
 		const article = (
 			entry(GUIDE).jsonLd as {
@@ -439,8 +516,8 @@ describe("the Kinds of savings and investments page (#308)", () => {
 		await visit(`/${GUIDE}`);
 		const licence = screen.getByRole("link", { name: /^CC BY 4\.0/ });
 		expect(licence).toHaveAttribute("href", LICENSE);
-		expect(screen.getByText("Page updated 12 December 2026.")).toBeVisible();
-		expect(entry(GUIDE).dateModified).toBe("2026-12-12");
+		expect(screen.getByText("Page updated 13 December 2026.")).toBeVisible();
+		expect(entry(GUIDE).dateModified).toBe("2026-12-13");
 	});
 
 	it("sets its title, and is marked in the header's More and the footer's own line", async () => {

@@ -211,10 +211,11 @@ export const TH_ACT = {
 
 /**
  * Tabung Haji's page on taking savings out and closing an account (savings-round2-others row 22):
- * withdrawals allowed, paid in cash up to a daily cap or by transfer. tabunghaji.gov.my is refused
- * by the build's sandbox and the reviewers' (CR308-4): the address is the research's, `unopened`,
- * and its facts rest on the source check's reputable indirect sources (row 6). Malay only, in both
- * languages. The research's other TH page sits under /ms/, which the Malay launch switch's check
+ * withdrawals allowed, paid in cash up to RM10,000 a day per depositor at TH's counters or
+ * Uniteller, and above that by telegraphic transfer at TH's branches. tabunghaji.gov.my is refused
+ * by the build's sandbox and the reviewers' (CR308-4); the owner opened the page by hand on 13 Dec
+ * 2026 and quoted those lines, which back the guide's "savings can be taken out" (the guide gives
+ * no amount). Malay only, in both languages. The research's other TH page sits under /ms/, which the Malay launch switch's check
  * (`checkNoMalay`) reads as one of our own Malay addresses in the English head, so this one is used.
  */
 export const TH_SAVINGS = {
@@ -224,8 +225,7 @@ export const TH_SAVINGS = {
 		ms: "Pengeluaran dan Penutupan Akaun",
 	},
 	onlyIn: "ms",
-	unopened: true,
-	checkedOn: "2026-12-12",
+	checkedOn: "2026-12-13",
 	href: {
 		en: "https://www.tabunghaji.gov.my/pengeluaran-dan-penutupan-akaun",
 		ms: "https://www.tabunghaji.gov.my/pengeluaran-dan-penutupan-akaun",
@@ -235,21 +235,22 @@ export const TH_SAVINGS = {
 
 /**
  * Tabung Haji's answers on "Seruan Istito'ah" (savings-instruments §4, "Hajj queue savings level";
- * savings-round2-others row 23), dated 21 September 2026: a depositor keeps a balance TH sets in
- * the account at all times to stay in the hajj queue (CR308-6). The guide gives no amount. Seen
- * only as a search result: assets.tabunghaji.gov.my is refused here too, so it's `unopened`. The
- * title is the research's name for it, as no one has seen the PDF's own. Malay only.
+ * savings-round2-others row 23), dated 21 September 2026 (its file name and the PDF's creation
+ * date; its text has none): a depositor keeps a minimum balance in the account at all times to
+ * stay in the hajj queue, RM15,000 by 31 December 2028 (CR308-6). The guide gives no amount. assets.tabunghaji.gov.my is refused by the sandbox; the owner supplied the
+ * PDF on 13 Dec 2026 and its text was read (what-you-own/sources/th-faq.txt). The title is the
+ * PDF's own, "FAQ SERUAN ISTITO'AH - PELAN PERSEDIAAN HAJI", in title case, with the straight
+ * apostrophe the guide uses for Istito'ah elsewhere (the PDF itself mixes both). Malay only.
  */
 export const TH_ISTITOAH = {
 	publisher: "TH",
 	title: {
-		en: "Soalan Lazim Seruan Istito'ah",
-		ms: "Soalan Lazim Seruan Istito'ah",
+		en: "FAQ Seruan Istito'ah - Pelan Persediaan Haji",
+		ms: "FAQ Seruan Istito'ah - Pelan Persediaan Haji",
 	},
 	onlyIn: "ms",
-	unopened: true,
 	dated: "2026-09-21",
-	checkedOn: "2026-12-12",
+	checkedOn: "2026-12-13",
 	href: {
 		en: "https://assets.tabunghaji.gov.my/uploads/Final_FAQ_Website_BM_21092026_6f697954af.pdf",
 		ms: "https://assets.tabunghaji.gov.my/uploads/Final_FAQ_Website_BM_21092026_6f697954af.pdf",
@@ -260,9 +261,13 @@ export const TH_ISTITOAH = {
 /**
  * KWSP's answers on the 2024 account restructuring (savings-kwsp §2; source check rows 9 and 10):
  * Akaun Persaraan, Sejahtera and Fleksibel under 55, what each can be taken out for, and Akaun 55
- * and Akaun Emas from 55. kwsp.gov.my answers 403 to the build's sandbox and the reviewers'
- * (CR308-4): the addresses are the research's, in English and Malay, `unopened`. The owner's hand
- * check (savings-round2-kwsp.md, 12 Dec 2026) was in his i-Akaun app, not on these pages.
+ * and Akaun Emas from 55. kwsp.gov.my still answers 403 to the sandbox (CR308-4), so the owner
+ * opened the English FAQ by hand and supplied it as a PDF on 13 Dec 2026 ("Final Version V1.1
+ * (29042024)"; text in what-you-own/sources/kwsp-faq.txt). The guide's EPF lines follow it: Q3
+ * (Persaraan not before 55), Q4 (Sejahtera's purposes, with insurance protection and age 50), Q5
+ * (Fleksibel any time, on terms), Q8 (all three to Akaun 55 at 55; new contributions to Akaun
+ * Emas for retirement at 60), Q20 (disability, death and leaving the country from all accounts)
+ * and Q30 (the same dividend rate on all three). The Malay address is the research's twin of it.
  */
 export const KWSP_ACCOUNTS = {
 	publisher: "KWSP",
@@ -270,8 +275,7 @@ export const KWSP_ACCOUNTS = {
 		en: "Account Restructuring FAQ",
 		ms: "Soalan Lazim Penstrukturan Semula Akaun",
 	},
-	unopened: true,
-	checkedOn: "2026-12-12",
+	checkedOn: "2026-12-13",
 	href: {
 		en: "https://www.kwsp.gov.my/documents/d/guest/account-restructuring-faq-en",
 		ms: "https://www.kwsp.gov.my/documents/d/guest/account-restructuring-faq-bm",
@@ -282,18 +286,21 @@ export const KWSP_ACCOUNTS = {
 /**
  * KWSP's dividend page (epf-dividend-record.md; savings-kwsp §4): one dividend declared a year, the
  * same rate on every account, for Simpanan Konvensional and Simpanan Shariah apart. The guide only
- * says where it's published: it shows no rate. `unopened`, as `KWSP_ACCOUNTS`. English only as far
- * as anyone knows: KWSP's /ms/ address for it answers 403 too (PM308-1), so it's left for the
- * owner's hand check.
+ * says where it's published: it shows no rate. Still `unopened`: kwsp.gov.my answers 403 to the
+ * sandbox, and the owner hasn't confirmed its facts. He did confirm, on 13 Dec 2026, that it has a
+ * Malay page, "Dividen", at /ms/ (PM308-1), so the Malay page links that. An address under /ms/ on
+ * KWSP's own host doesn't trip the launch switch's check (`checkNoMalay`): the English page's head
+ * cites only `href.en`, and the check reads the bundle (`assets/`) only for the language switch's
+ * code. TH's /ms/ page did, as it was Malay only, so its English page cited it too.
  */
 export const KWSP_DIVIDEND = {
 	publisher: "KWSP",
-	title: { en: "Dividend", ms: "Dividend" },
+	title: { en: "Dividend", ms: "Dividen" },
 	unopened: true,
 	checkedOn: "2026-12-12",
 	href: {
 		en: "https://www.kwsp.gov.my/en/others/resource-centre/dividend",
-		ms: "https://www.kwsp.gov.my/en/others/resource-centre/dividend",
+		ms: "https://www.kwsp.gov.my/ms/lain-lain/sumber-maklumat/dividen",
 	},
 	checkAgainBy: "2027-03-31",
 } as const satisfies SavingsSource;

@@ -354,21 +354,24 @@ Drafted 2026-12-12 for the first page of the Guides' "Savings and investments" g
 
 Each kind gives the same facts in the same order: what it is, what moves its value, who oversees or protects it, taking money out, its Shariah status (only where the scheme or the SC's list states one, in its own words), tax relief, its own record, and where to check a firm (where §9 gives a "check" line). A row ending "(link)" is the linked text that follows the row above it. No rate, dividend figure, ranking or platform name appears; the only percentages are PRS's own rules and BNM's survey figure. Tax relief is named as text: the link to the Tax relief page comes when that page ships (#326).
 
-Each fact's source, address and check-again-by date is in `src/guides/savings-sources.ts`, listed under its kind (`KIND_SOURCES`). A link to a page only in the other language says so, as the Sources list does: "(dalam bahasa Inggeris)" on the Malay page (`GUIDE_TEXT.englishOnly`), "(in Malay)" on the English one. A source no one could open (KWSP's two pages and Tabung Haji's two, `unopened`) shows no "Checked" date until the owner opens it by hand. The builder notes (`what-you-own/build/308/builder.md`) list which addresses could not be opened.
+Each fact's source, address and check-again-by date is in `src/guides/savings-sources.ts`, listed under its kind (`KIND_SOURCES`). A link to a page only in the other language says so, as the Sources list does: "(dalam bahasa Inggeris)" on the Malay page (`GUIDE_TEXT.englishOnly`), "(in Malay)" on the English one. A source no one could open (`unopened`) shows no "Checked" date until the owner opens it by hand: since the owner's answers of 13 December 2026, only KWSP's Dividend page (KWSP's Account Restructuring FAQ and Tabung Haji's two pages were opened by the owner, and show that day). The builder notes (`what-you-own/build/308/builder.md`) list which addresses could not be opened.
 
 Some lines are plain explanation, with no public body's page behind them, for the owner to accept or cut (fix round, CR308-6): property's "usually takes months and has costs such as legal fees and stamp duty", "Ownership is registered on its title at the land office", "No public body values a single property" and its record line; vehicle's "less any loan still owed on it", its value line and "No public body publishes vehicle values or protects them"; gold's value, taking out and record lines; "other" (money lent, jewellery) throughout; and the general lines on unit trusts' and shares' prices and trading days.
 
 ### 16.1 Page
 
+After the intro, "On this page" lists the four access groups (owner approved, 13 December 2026), each linked by its group heading from §4, word for word; only the list's heading is its own row.
+
 | Where | English | Malay |
 |---|---|---|
 | Card name (share card, draft) | Savings and investments | Simpanan dan pelaburan |
-| Description (meta) | What each kind of savings and investment is, what moves its value, who oversees it, and when money can be taken out, grouped by access. | Penerangan setiap jenis simpanan dan pelaburan: apa yang mempengaruhi nilainya, siapa yang mengawal selianya dan bila wang boleh dikeluarkan. Disusun mengikut bila wang boleh digunakan. |
+| Description (meta) | What each kind of savings and investment is, what moves its value, who oversees it, and when money can be taken out, grouped by access. | Penerangan setiap jenis simpanan dan pelaburan: apa yang mempengaruhi nilainya, siapa yang mengawal selianya dan bila wang boleh dikeluarkan. |
 | Drawer line | What each kind is, and who oversees it | Apa itu setiap jenis dan siapa yang mengawal selianya |
 | Source with only a Malay page | {title} (in Malay) | {title} |
 | Title | Kinds of savings and investments | Jenis simpanan dan pelaburan |
 | Intro 1 | Fourteen kinds of savings, investments and things people own, grouped by when the money can be used. For each: what it is, what moves its value, who oversees or protects it, when money can be taken out, whether it counts for tax relief, and where its own record is published. | Halaman ini menerangkan empat belas jenis simpanan, pelaburan dan barang milik seseorang, yang disusun mengikut bila wangnya boleh digunakan. Bagi setiap jenis, anda boleh lihat apakah ia, apa yang mempengaruhi nilainya, siapa yang mengawal selia atau melindunginya, bila wang boleh dikeluarkan, sama ada ia layak untuk pelepasan cukai, dan di mana rekodnya diterbitkan. |
 | Intro 2 | Petawang doesn't compare the kinds, show their rates or suggest any of them. Each register and record is linked on its publisher's own site. | Petawang tidak membandingkan jenis ini antara satu sama lain, tidak memaparkan kadarnya dan tidak mengajak sesiapa memilih salah satu daripadanya. Setiap daftar dan rekod dipautkan terus ke laman web badan yang menerbitkannya. |
+| Jump links heading | On this page | Dalam halaman ini |
 | Label: whatItIs | What it is | Apa itu |
 | Label: value | What moves its value | Apa yang mempengaruhi nilainya |
 | Label: oversight | Who oversees or protects it | Siapa yang mengawal selia atau melindunginya |
@@ -443,7 +446,7 @@ Some lines are plain explanation, with no public body's page behind them, for th
 | epf: whatItIs | Retirement savings with the Employees Provident Fund (EPF), from the employee's and the employer's contributions and any voluntary ones. Under 55 they're kept in three accounts: Akaun Persaraan, Akaun Sejahtera and Akaun Fleksibel. | Simpanan persaraan di Kumpulan Wang Simpanan Pekerja (KWSP), daripada caruman pekerja dan majikan serta caruman sukarela, jika ada. Bagi ahli di bawah umur 55 tahun, simpanan ini dibahagikan kepada tiga akaun: Akaun Persaraan, Akaun Sejahtera dan Akaun Fleksibel. |
 | epf: value | Contributions, and the dividend EPF declares once a year, at the same rate on every account. | Caruman yang masuk, dan dividen yang diisytiharkan KWSP setahun sekali pada kadar yang sama bagi semua akaun. |
 | epf: oversight | EPF runs it under the Employees Provident Fund Act 1991. | Dikendalikan oleh KWSP di bawah Akta Kumpulan Wang Simpanan Pekerja 1991. |
-| epf: takingOut | Akaun Fleksibel: any time. Akaun Sejahtera: for set purposes such as housing, education, health and the hajj, and once between 50 and 54. Akaun Persaraan: from 55, or earlier only in cases EPF sets, such as incapacity or leaving the country. At 55 the accounts become Akaun 55, which can be taken out any time; new contributions go to Akaun Emas, which can be taken out from 60. | Akaun Fleksibel: bila-bila masa. Akaun Sejahtera: untuk tujuan tertentu seperti perumahan, pendidikan, kesihatan dan haji, serta sekali ketika berumur 50 hingga 54 tahun. Akaun Persaraan: mulai umur 55 tahun, atau lebih awal hanya dalam keadaan yang ditetapkan KWSP, seperti hilang upaya atau meninggalkan negara. Pada umur 55 tahun, simpanan dalam akaun ini digabungkan ke dalam Akaun 55, yang boleh dikeluarkan pada bila-bila masa; caruman baharu pula dikreditkan ke Akaun Emas, yang boleh dikeluarkan mulai umur 60 tahun. |
+| epf: takingOut | Akaun Fleksibel: any time, on EPF's terms. Akaun Sejahtera: for set purposes such as housing, education, health, insurance protection and the hajj, and at 50. Akaun Persaraan: from 55. Before 55, all three can also be taken out in cases EPF sets, such as disability, death or leaving the country. At 55 the savings in all three move to Akaun 55, which can then be taken out; new contributions go to Akaun Emas, which can be taken out from 60. | Akaun Fleksibel: bila-bila masa, mengikut syarat KWSP. Akaun Sejahtera: untuk tujuan tertentu seperti perumahan, pendidikan, kesihatan, perlindungan insurans dan haji, serta apabila mencapai umur 50 tahun. Akaun Persaraan: mulai umur 55 tahun. Sebelum umur 55 tahun, simpanan dalam ketiga-tiga akaun juga boleh dikeluarkan dalam keadaan yang ditetapkan KWSP, seperti hilang upaya, kematian atau meninggalkan negara. Pada umur 55 tahun, simpanan dalam ketiga-tiga akaun dipindahkan ke Akaun 55, yang boleh dikeluarkan mulai ketika itu; caruman baharu pula dikreditkan ke Akaun Emas, yang boleh dikeluarkan mulai umur 60 tahun. |
 | epf: shariah | Savings are kept as Simpanan Konvensional or Simpanan Shariah, as the member chooses, and EPF declares a dividend for each. | Ahli boleh memilih untuk menyimpan dalam Simpanan Konvensional atau Simpanan Shariah, dan KWSP mengisytiharkan dividen yang berasingan bagi setiap satu. |
 | epf: taxRelief | What the employee contributes counts for tax relief, up to the limit LHDN sets. | Caruman pekerja layak untuk pelepasan cukai, sehingga had yang ditetapkan LHDN. |
 | epf: record | EPF publishes each year's dividend on its site. | KWSP menerbitkan dividen bagi setiap tahun di laman webnya. |
@@ -498,13 +501,13 @@ Some lines are plain explanation, with no public body's page behind them, for th
 | ASNB | Ruling on ASB/ASN Investments | Ruling on ASB/ASN Investments |
 | SC | About the SC | Mengenai SC |
 | TH | Pengeluaran dan Penutupan Akaun | Pengeluaran dan Penutupan Akaun |
-| TH | Soalan Lazim Seruan Istito'ah | Soalan Lazim Seruan Istito'ah |
+| TH | FAQ Seruan Istito'ah - Pelan Persediaan Haji | FAQ Seruan Istito'ah - Pelan Persediaan Haji |
 | AGC | Tabung Haji Act 1995 | Akta Tabung Haji 1995 |
 | SC | Investment Checker | Investment Checker |
 | SC | List of Shariah-Compliant Securities | List of Shariah-Compliant Securities |
 | PTPTN | Perbadanan Tabung Pendidikan Tinggi Nasional | Perbadanan Tabung Pendidikan Tinggi Nasional |
 | KWSP | Account Restructuring FAQ | Soalan Lazim Penstrukturan Semula Akaun |
-| KWSP | Dividend | Dividend |
+| KWSP | Dividend | Dividen |
 | PPA | Structure of PRS | Structure of PRS |
 | PPA | PRS FAQs | PRS FAQs |
 | PPA | PRS Tax Relief | PRS Tax Relief |
@@ -514,11 +517,3 @@ Some lines are plain explanation, with no public body's page behind them, for th
 | SC | List of Registered Digital Asset Exchanges | List of Registered Digital Asset Exchanges |
 | BNM | BNM and SC’s Joint Response on "Policy confusion over cryptocurrencies" | BNM and SC’s Joint Response on "Policy confusion over cryptocurrencies" |
 | SC | Investor Alert List | Investor Alert List |
-
-### 16.3 Jump links (new, not in code yet)
-
-Added 2026-12-12 (owner approved): a list of links at the top of the page, one per access group. Each link's text is its group's heading from §4, word for word; only the list's heading is new. The builder moves this row into §16.1 when the list is wired, so §16.1's test, which fails on a row the page doesn't use, keeps passing until then.
-
-| Where | English | Malay |
-|---|---|---|
-| Jump links heading | On this page | Dalam halaman ini |
