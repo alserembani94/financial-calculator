@@ -79,16 +79,32 @@ const sectionColumns = [
 	"grid-cols-4",
 ] as const;
 
+/**
+ * A list of cards' row (#324): four places, so a card keeps its width as more join it, up to the
+ * four a row holds.
+ */
+const cardRow = "grid grid-cols-4 gap-3 p-3 outline-none";
+
 const menuEntry = /* @__PURE__ */ tv({
 	base: [
-		"flex cursor-pointer items-start gap-3 rounded-control px-3 py-2.5 outline-none",
+		"flex cursor-pointer items-start gap-3 px-3 py-2.5 outline-none",
 		"transition-colors duration-(--motion-hover) ease-standard",
 		"data-hovered:bg-surface-neutral data-focused:bg-surface-neutral",
 		"data-focus-visible:outline-2 data-focus-visible:outline-solid data-focus-visible:-outline-offset-2 data-focus-visible:outline-focus-ring",
 	],
 	variants: {
 		isCurrent: { true: "bg-interactive-subtle", false: "" },
+		// A card (#324): bordered, as the drawer's tiles, its border sea-teal when it's current.
+		isCard: { true: "rounded-card border p-3", false: "rounded-control" },
 	},
+	compoundVariants: [
+		{
+			isCard: true,
+			isCurrent: true,
+			class: "border-interactive-primary",
+		},
+		{ isCard: true, isCurrent: false, class: "border-line-neutral" },
+	],
 });
 
 export interface SiteNavProps {
@@ -272,6 +288,14 @@ export interface NavMenuProps {
 	 * @default false
 	 */
 	wide?: boolean;
+	/**
+	 * Lists the pages as one row of cards (icon, name and line, bordered), in a list as wide as
+	 * the `SiteNav`'s `spanRef`, as `wide` spans it (#324): for a few pages of equal weight, such as
+	 * the header's Tools. Four at most, and no sections. Down and Right move to the next card, Up
+	 * and Left to the one before.
+	 * @default false
+	 */
+	cards?: boolean;
 }
 
 /** The entries grouped by their `section`, in the order each section first comes (#216). */
@@ -395,13 +419,17 @@ export function NavMenu({
 	currentLabel,
 	hasCurrentLabel,
 	wide = false,
+	cards = false,
 }: NavMenuProps) {
 	const sections = bySection(items);
-	const hasSections = items.some((entry) => entry.section !== undefined);
-	// Wide only lays out sections: without any, the list stays under its button.
-	const isWide = wide && hasSections;
-	// The pages in the order the list shows them, section by section.
-	const ordered = sections.flatMap(([, entries]) => entries);
+	const hasSections =
+		!cards && items.some((entry) => entry.section !== undefined);
+	// Wide only lays out sections: without any, the list stays under its button. A row of cards
+	// spans the row as a wide list does.
+	const isWide = (wide && hasSections) || cards;
+	// The pages in the order the list shows them: section by section, or as given for cards, which
+	// have no sections.
+	const ordered = cards ? items : sections.flatMap(([, entries]) => entries);
 	const hasCurrent = items.some((entry) => entry.id === currentId);
 	const id = useId();
 	const noteId = `${id}-note`;
@@ -575,7 +603,7 @@ export function NavMenu({
 		e.preventDefault();
 		e.stopPropagation();
 		const at = ordered.findIndex((entry) => entry.id === manager.focusedKey);
-		const step = e.key === "ArrowDown" ? 1 : -1;
+		const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1;
 		const next =
 			at === -1
 				? step === 1
@@ -600,6 +628,11 @@ export function NavMenu({
 			stepInReadingOrder(e);
 			return;
 		}
+		// In a row of cards, Right and Left move along it too.
+		if (cards && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+			stepInReadingOrder(e);
+			return;
+		}
 		if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
 		e.stopPropagation();
 		stopTimers();
@@ -618,7 +651,7 @@ export function NavMenu({
 				textValue={entry.label}
 				data-current={isCurrent || undefined}
 				onHoverStart={keepFocusOnHover}
-				className={menuEntry({ isCurrent })}
+				className={menuEntry({ isCurrent, isCard: cards })}
 			>
 				{isFirst ? <ShareMenuState onState={onState} /> : null}
 				{entry.icon ? (
@@ -686,15 +719,17 @@ export function NavMenu({
 					onPointerLeave={onPointerLeave}
 					className={dropdown({ wide: isWide })}
 				>
-					{/* Listens for Tab, and for Down and Up in a wide list, which the list's own handlers would otherwise keep. */}
+					{/* Listens for Tab, for Down and Up in a wide list, and for Right and Left in a row of cards, which the list's own handlers would otherwise keep. */}
 					<div onKeyDownCapture={leaveOnTab}>
 						<Menu
 							// Opened by the mouse, focus stays where it was.
 							autoFocus={isHoverOpen ? false : undefined}
 							className={
-								isWide
-									? `grid gap-x-4 p-3 outline-none ${sectionColumns[Math.min(sections.length, sectionColumns.length) - 1]}`
-									: "flex flex-col p-2 outline-none"
+								cards
+									? cardRow
+									: isWide
+										? `grid gap-x-4 p-3 outline-none ${sectionColumns[Math.min(sections.length, sectionColumns.length) - 1]}`
+										: "flex flex-col p-2 outline-none"
 							}
 						>
 							{hasSections

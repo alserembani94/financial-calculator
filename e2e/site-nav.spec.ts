@@ -208,6 +208,83 @@ test("NavMenu, wide with sections: Down and Up go through every column in readin
 	await expect(trigger).toBeFocused();
 });
 
+test("NavMenu as a row of cards (#324): one row spanning the row, arrows along it both ways, the next group at once with a mouse", async ({
+	page,
+}) => {
+	await openShowcase(page);
+	const nav = page.getByRole("navigation", { name: "Pages (a row of cards)" });
+	const trigger = nav.getByRole("button", { name: "Tools" });
+	await expect(trigger).toHaveAccessibleDescription(
+		"This page is in this list",
+	);
+	await trigger.focus();
+	await recordFocus(page);
+	await page.keyboard.press("Enter");
+	const menu = page.getByRole("menu", { name: "Tools" });
+	const cards = menu.getByRole("menuitem");
+	await expect(cards.first()).toBeFocused();
+	for (const key of [
+		"ArrowRight",
+		"ArrowRight",
+		"ArrowRight",
+		"ArrowLeft",
+		"ArrowDown",
+		"ArrowUp",
+		"ArrowUp",
+	])
+		await page.keyboard.press(key);
+	const log = await focusLog(page);
+	expect(log.slice(log.indexOf("/commitments"))).toEqual([
+		"/commitments",
+		"/taxes",
+		"/savings",
+		"/commitments",
+		"/savings",
+		"/commitments",
+		"/savings",
+		"/taxes",
+	]);
+	await expect(
+		menu.getByRole("menuitem", { name: "Commitments (this page)" }),
+	).toBeVisible();
+	// Once settled: the cards side by side on one row, the panel the row's content box wide.
+	await settle(page);
+	const layout = await nav.locator("..").evaluate((row) => {
+		const panel = document.querySelector("[data-trigger=MenuTrigger]");
+		if (!panel) return null;
+		const r = row.getBoundingClientRect();
+		const p = panel.getBoundingClientRect();
+		const boxes = [...panel.querySelectorAll("[role=menuitem]")].map((c) =>
+			c.getBoundingClientRect(),
+		);
+		return {
+			spans:
+				Math.abs(p.x - (r.x + 16)) <= 1 &&
+				Math.abs(p.width - (r.width - 32)) <= 1,
+			tops: boxes.map((b) => Math.round(b.top)),
+			inOrder: boxes.every((b, i) => i === 0 || b.left > boxes[i - 1].right),
+		};
+	});
+	expect(layout?.spans).toBe(true);
+	expect(new Set(layout?.tops).size).toBe(1);
+	expect(layout?.inOrder).toBe(true);
+	await page.keyboard.press("Escape");
+	await expect(menu).toBeHidden();
+	await expect(trigger).toBeFocused();
+	// With a mouse: resting opens it; with it open, More opens at once and Tools closes.
+	await page.mouse.move(0, 0);
+	const t = await trigger.boundingBox();
+	const m = await nav.getByRole("button", { name: "More" }).boundingBox();
+	if (!t || !m) throw new Error("not shown");
+	await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2);
+	await expect(menu).toBeVisible();
+	await page.mouse.move(m.x + m.width / 2, m.y + m.height / 2, { steps: 4 });
+	await expect(page.getByRole("menu", { name: "More" })).toBeVisible();
+	await expect(menu).toBeHidden();
+	await page.mouse.move(0, 0);
+	await expect(page.getByRole("menu", { name: "More" })).toBeHidden();
+});
+
 // Hover (#164): only for a mouse on a fine pointer that can hover, as Playwright's desktop Chromium
 // is. Times are checked from below only (a list never opens or closes early), with a loose upper
 // bound, so a slow runner can't fail them.

@@ -122,9 +122,14 @@ describe("Commitments in Malay (#218)", () => {
 				.map((a) => [a.textContent, a.getAttribute("href")]),
 		).toEqual([
 			["Gaji", "/ms/salary"],
-			["Komitmen", "/ms/commitments"],
 			["Peta anda", "/ms/map"],
 		]);
+		// Komitmen is under Alatan (#324), which is marked, as this page is one of its tools.
+		const tools = within(nav).getByRole("button", { name: "Alatan" });
+		expect(tools).toHaveAttribute("data-current", "true");
+		expect(tools).toHaveAccessibleDescription(
+			"Halaman ini ada dalam senarai ini",
+		);
 		expect(englishIn(page)).toEqual([]);
 		expect(await axe(container)).toHaveNoViolations();
 	});

@@ -50,6 +50,7 @@ export const NAV: Words<typeof en.NAV> = {
 	// "Menu" is the standard Malay word too (allowed in the identical-string test).
 	menu: "Menu",
 	salary: "Gaji",
+	tools: "Alatan",
 	commitments: "Komitmen",
 	map: "Peta anda",
 	articles: "Artikel",
