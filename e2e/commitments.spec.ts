@@ -2387,13 +2387,20 @@ for (const lang of ["en", "ms"] as const) {
 		for (let i = 1; i < order.length; i++)
 			expect(order[i].y, `${i}`).toBeGreaterThan(order[i - 1].y);
 		const learn = order.at(-1) as Box;
-		// Nothing in the page's main column under it.
+		// Nothing in the page's main column under it but the page's foot: the one line to Tax relief
+		// (#333), linking to the page in this language.
 		const lowest = await page
-			.locator("main > *")
+			.locator("main > :not(:last-child)")
 			.evaluateAll((all) =>
 				Math.max(...all.map((e) => e.getBoundingClientRect().bottom)),
 			);
 		expect(Math.abs(lowest - (learn.y + learn.height))).toBeLessThan(1);
+		const foot = page.locator("main > :last-child");
+		const footBox = (await foot.boundingBox()) as Box;
+		expect(footBox.y).toBeGreaterThan(learn.y + learn.height - 1);
+		expect(await foot.getByRole("link").getAttribute("href")).toBe(
+			lang === "ms" ? "/ms/tax-relief" : "/tax-relief",
+		);
 		await checkLinks(page);
 		expect(offsite).toEqual([]);
 	});

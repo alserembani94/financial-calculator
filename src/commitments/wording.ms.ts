@@ -419,6 +419,12 @@ const LEARN_MORE_LINES: Words<typeof en.LEARN_MORE.lines> = {
 		"Perkhidmatan Ombudsman Pasaran Kewangan (FMOS) menyelesaikan pertikaian dengan bank dan syarikat insurans secara percuma.",
 };
 
+export const TO_TAX_RELIEF: Words<typeof en.TO_TAX_RELIEF> = [
+	"Sesetengah komitmen ini mungkin dikira untuk pelepasan cukai. Lihat ",
+	"Pelepasan cukai",
+	".",
+];
+
 export const LEARN_MORE: Words<typeof en.LEARN_MORE> = {
 	title: "Ketahui lebih lanjut",
 	lines: LEARN_MORE_LINES,
