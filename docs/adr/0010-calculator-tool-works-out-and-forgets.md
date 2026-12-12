@@ -22,6 +22,15 @@ Each guarantee is backed by a test that fails if it changes.
 - **Read-only and without sign-in.** The tool changes nothing, and Petawang has no accounts to sign in to.
 - **Any later change that stores or logs anything needs a new decision**, including counting by input or "anonymised" samples.
 
+## Warn or reject
+
+Decided by Atif on 2026-12-12, for this tool and every calculator tool Petawang adds later. When the input has one sensible reading and the figures stay right, the tool **warns and still works it out**. When working it out would mean guessing something about the person, it **rejects**: missing or contradictory details, impossible values and unknown keys.
+
+- **Warns:** a salary below the RM1,700 minimum wage is worked out, with warnings and no link. A salary above RM100,000 a month, the Salary page's limit, is still worked out, up to RM10,000,000, with a warning and no link. `spouse: working` sent with a status other than married is left out: a married person whose spouse works gets no spouse relief and is taxed as someone without a spouse, so either reading gives the same figures.
+- **Rejects:** married without `spouse`, since it sets the tax category. `spouse: not-working` with a status other than married, since the person may be married, and then the spouse relief changes the tax (RM514.17 against RM450.83 PCB a month at RM8,000 in 2026). Children with single, since the person may not be single. `wife` with a status other than married, since the person may be married.
+
+A refusal returns no figures. It names every field that's wrong and what each accepts, and it never repeats the value sent.
+
 ## What it can't promise
 
 - An account member running a live tail on the Worker sees request addresses and headers, but never the POST body.
