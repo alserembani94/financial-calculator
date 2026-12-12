@@ -138,4 +138,5 @@ Replaced by [owner-questions.md](owner-questions.md). They stay here only becaus
 - [savings-instruments.md](savings-instruments.md): bank accounts and fixed deposits (PIDM), BSN, ASNB, Tabung Haji, unit trusts, PRS, SSPN, sukuk, cash-value policies and cooperative shares, with the values each needs.
 - [savings-market-and-real-assets.md](savings-market-and-real-assets.md): shares, ETFs, REITs, gold, crypto, P2P, property, vehicles, cash and e-wallets, plus net worth definitions and public ratios (AKPK, BNM FSR, FEN) and the advice line.
 - [what-you-own-proposal.md](what-you-own-proposal.md): how What you own fits with Salary and Commitments (net worth, access groups, EPF reuse, measures) and the open questions for a Wayfinder map.
+- [what-you-own-copy.md](what-you-own-copy.md): every What you own and Simulator string in English and Malay (draft, #300), with six questions for the owner.
 - [savings-round2-kwsp.md](savings-round2-kwsp.md), [savings-round2-others.md](savings-round2-others.md): second round (2026-12-12) on the 34 unconfirmed items, item by item with sources.
