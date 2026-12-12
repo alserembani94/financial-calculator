@@ -18,6 +18,7 @@ import {
 	sources,
 	YEARS,
 	type Year,
+	yearFacts,
 } from "../src/breakdown";
 import { formatRinggit } from "../src/design-system/lib/money";
 import { readLink } from "../src/prefill/link";
@@ -231,8 +232,19 @@ describe("the calculator tool's results", () => {
 				},
 			});
 			expect(result.isError, JSON.stringify(result)).toBeFalsy();
-			const out = result.structuredContent as Record<string, { sen: number }>;
-			const [epf, , socso, , eis, , , pcb, takeHome, employerCost] = expected;
+			const out = result.structuredContent as SalaryBreakdownOutput;
+			const [
+				epf,
+				epfEmployer,
+				socso,
+				socsoEmployer,
+				eis,
+				eisEmployer,
+				,
+				pcb,
+				takeHome,
+				employerCost,
+			] = expected;
 			expect(
 				[
 					out.epf.sen,
@@ -245,6 +257,20 @@ describe("the calculator tool's results", () => {
 				JSON.stringify([salary, age, name, children]),
 			).toEqual([epf, socso, eis, pcb, takeHome, employerCost]);
 			expect(out.grossSalary.sen).toBe(salary);
+			// The employer's shares, which with the gross make the employer's cost.
+			const { employer } = out;
+			expect([employer.epf.sen, employer.socso.sen, employer.eis.sen]).toEqual([
+				epfEmployer,
+				socsoEmployer,
+				eisEmployer,
+			]);
+			expect(
+				out.grossSalary.sen +
+					employer.epf.sen +
+					employer.socso.sen +
+					employer.eis.sen,
+			).toBe(out.employerCost.sen);
+			expect(employer.epf.text).toBe(formatRinggit(employer.epf.sen));
 		}
 		await client.close();
 	}, 60_000);
@@ -270,7 +296,9 @@ describe("the calculator tool's results", () => {
 describe("the calculator tool's errors", () => {
 	const wrong = [
 		[{ ...BASIC, gross: 98765432 }, "gross"],
-		[{ ...BASIC, gross: 1234.5 }, "gross"],
+		[{ ...BASIC, gross: 0.99 }, "gross"],
+		[{ ...BASIC, gross: "0.99" }, "gross"],
+		[{ ...BASIC, gross: 0 }, "gross"],
 		[{ ...BASIC, gross: 7777.777 }, "gross"],
 		[{ ...BASIC, gross: "RM 7777" }, "gross"],
 		[{ ...BASIC, age: 101 }, "age"],
@@ -310,6 +338,7 @@ describe("the calculator tool's errors", () => {
 			if (typeof value === "number" && value > 3)
 				expect(text).not.toContain(String(value));
 		for (const value of [
+			"0.99",
 			"complicated",
 			"sometimes",
 			"RM 7777",
@@ -678,6 +707,39 @@ describe("the full breakdown (#239)", () => {
 		expect(YEARS).toContain(published.rulesYear);
 	});
 
+	it("warns, as well as notes, when the year asked for isn't in Petawang", async () => {
+		const earlier = await call({ ...BASIC, year: 2023 });
+		expect(earlier.requestedYear).toBe(2023);
+		expect(earlier.rulesYear).toBe(LATEST_YEAR);
+		expect(earlier.warnings).toEqual([
+			{
+				id: "year-not-available",
+				text: toolEn.YEAR_NOTE.earlier(2023, LATEST_YEAR),
+			},
+		]);
+		const later = await call({ ...BASIC, year: LATEST_YEAR + 1 });
+		expect(later.requestedYear).toBe(LATEST_YEAR + 1);
+		expect(later.warnings).toEqual([
+			{
+				id: "year-not-available",
+				text: `${LATEST_YEAR + 1}'s rules aren't in Petawang yet. This uses ${LATEST_YEAR}'s rules, so your ${LATEST_YEAR + 1} payslip may differ.`,
+			},
+		]);
+		// No year asked: null, and no warning while the calendar is in the latest rules' year.
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(`${LATEST_YEAR}-06-01T00:00:00+08:00`));
+		try {
+			const none = await call(BASIC);
+			expect(none.requestedYear).toBeNull();
+			expect(none.warnings).toEqual([]);
+		} finally {
+			vi.useRealTimers();
+		}
+		const published = await call({ ...BASIC, year: 2025 });
+		expect(published.requestedYear).toBe(2025);
+		expect(published.warnings).toEqual([]);
+	});
+
 	it("takes any four-digit year, 1000 the first", async () => {
 		const out = await call({ ...BASIC, year: 1000 });
 		expect(out.rulesYear).toBe(LATEST_YEAR);
@@ -685,6 +747,33 @@ describe("the full breakdown (#239)", () => {
 			id: "earlier-year",
 			title: toolEn.YEAR_NOTE.earlier(1000, LATEST_YEAR),
 		});
+	});
+
+	it("warns when no year is asked and the calendar has passed the latest rules, in the note's words", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date(`${LATEST_YEAR + 1}-03-01T00:00:00+08:00`));
+		try {
+			for (const language of ["en", "ms"] as const) {
+				const out = await call({ ...BASIC, language });
+				expect(out.requestedYear).toBeNull();
+				expect(out.rulesYear).toBe(LATEST_YEAR);
+				const calendar = out.notes.find((n) => n.id === "calendar");
+				if (!calendar?.sentence) throw new Error("no calendar note");
+				expect(calendar.title).toContain(String(LATEST_YEAR + 1));
+				expect(out.warnings).toEqual([
+					{
+						id: "year-not-available",
+						text: `${calendar.title}. ${calendar.sentence}`,
+					},
+				]);
+			}
+			// A published year asked for gets the note but no warning: the person chose it.
+			const published = await call({ ...BASIC, year: LATEST_YEAR });
+			expect(published.notes.map((n) => n.id)).toContain("calendar");
+			expect(published.warnings).toEqual([]);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it("names the later year asked for, even once the calendar has passed it", async () => {
@@ -748,6 +837,38 @@ describe("the full breakdown (#239)", () => {
 		expect(off.socso.sen).toBeLessThan(on.socso.sen);
 		expect(off.socso.basis).toBe("LINDUNG 24 Jam not included");
 		expect(off.notes.map((note) => note.id)).not.toContain("skbbk");
+	});
+
+	it("gives the LINDUNG 24 Jam part of SOCSO, 0 when it's out", async () => {
+		const args = {
+			gross: 7500,
+			age: 30,
+			status: "married",
+			spouse: "working",
+			kids: 1,
+		};
+		const on = await call(args);
+		const off = await call({ ...args, skbbk: false });
+		expect(on.socso.skbbk.sen).toBe(on.socso.sen - off.socso.sen);
+		expect(on.socso.skbbk).toEqual({ sen: 4465, text: formatRinggit(4465) });
+		expect(off.socso.skbbk).toEqual({ sen: 0, text: formatRinggit(0) });
+	});
+
+	it("reports SKBBK as not applied for a year without it", async () => {
+		const out = await call({ ...BASIC, year: 2025 });
+		expect(out.options.skbbk).toBe(false);
+		expect(out.socso.skbbk.sen).toBe(0);
+		const off = await call({ ...BASIC, year: 2025, skbbk: false });
+		expect(off.options).toEqual(out.options);
+		// The link keeps the person's choice, as the page does, though 2025 doesn't apply it.
+		const choice = (link: string | null) => {
+			if (link === null) throw new Error("no link");
+			const read = readLink(new URL(link).hash);
+			if (read.kind !== "values") throw new Error(`no values: ${read.kind}`);
+			return read.values.skbbk;
+		};
+		expect(choice(out.link)).toBe(true);
+		expect(choice(off.link)).toBe(false);
 	});
 
 	it("works out zakat only when asked, labelled as information, with PPZ as its source", async () => {
@@ -900,6 +1021,7 @@ describe("the link in every result (#239)", () => {
 				wife: true,
 			},
 		],
+		["a published year without SKBBK", { ...BASIC, year: 2025 }],
 		["a year Petawang doesn't have", { ...BASIC, year: LATEST_YEAR + 1 }],
 		[
 			"Malay",
@@ -908,10 +1030,17 @@ describe("the link in every result (#239)", () => {
 	])("opens the same figures on the page: %s", async (_, args) => {
 		const out = await call(args);
 		const page = args.language === "ms" ? "/go/ms/salary#" : "/go/salary#";
+		expect(out.warnings.filter((w) => w.id !== "year-not-available")).toEqual(
+			[],
+		);
+		if (out.link === null) throw new Error("no link");
 		expect(out.link.startsWith(`${ORIGIN}${page}`)).toBe(true);
 		const { details, options } = opened(out.link);
 		expect(options.year).toBe(out.rulesYear);
-		expect(options.skbbk).toBe(out.options.skbbk);
+		// The page keeps the choice for a year without SKBBK, but doesn't apply it.
+		expect(options.skbbk && yearFacts(options.year).hasSkbbk).toBe(
+			out.options.skbbk,
+		);
 		expect(options.zakat).toBe(out.options.zakat);
 		expect(options.wifeDeduction).toBe(out.options.wife);
 		expect(figuresFrom(details, options)).toEqual(figuresOf(out));
@@ -968,7 +1097,7 @@ describe("the full breakdown in Malay (#239)", () => {
 				siteEn.sourceTitle(source.id, LATEST_YEAR),
 			),
 		);
-		expect(out.link.replace("/go/ms/", "/go/")).toBe(english.link);
+		expect(out.link?.replace("/go/ms/", "/go/")).toBe(english.link);
 	});
 
 	it("says why there's no zakat below the nisab in Malay", async () => {
@@ -1011,14 +1140,200 @@ describe("the full breakdown in Malay (#239)", () => {
 			id: "earlier-year",
 			title: toolMs.YEAR_NOTE.earlier(2019, LATEST_YEAR),
 		});
+		expect(earlier.warnings).toEqual([
+			{
+				id: "year-not-available",
+				text: toolMs.YEAR_NOTE.earlier(2019, LATEST_YEAR),
+			},
+		]);
+		expect(later.warnings).toEqual([
+			{
+				id: "year-not-available",
+				text: `Peraturan tahun ${LATEST_YEAR + 1} belum ada dalam Petawang. Pecahan ini menggunakan peraturan tahun ${LATEST_YEAR}, jadi slip gaji anda bagi ${LATEST_YEAR + 1} mungkin berbeza.`,
+			},
+		]);
 	});
 
 	it("answers in English when no language is asked", async () => {
 		const out = await call(BASIC);
 		expect(out.language).toBe("en");
-		expect(out.link.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
+		expect(out.link?.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
 		expect(out.epf.basis).toBe(
 			salaryEn.epfBasis(breakdown(SINGLE, DEFAULT_OPTIONS), LATEST_YEAR),
 		);
+	});
+});
+
+describe("a salary below the minimum wage", () => {
+	const minimum = SALARY_MIN / 100;
+	const details = (salary: number, age = 19): Details => ({
+		salary,
+		age,
+		status: "single",
+		children: 0,
+	});
+
+	it("is worked out as the breakdown does, with warnings and no link", async () => {
+		const out = await call({ gross: 1500, age: 19, status: "single" });
+		const b = breakdown(details(150000), DEFAULT_OPTIONS);
+		expect(figuresOf(out)).toEqual(
+			figuresFrom(details(150000), DEFAULT_OPTIONS),
+		);
+		expect(out.epf.reasons).toEqual(["wage-floor"]);
+		expect(out.epf.basis).toBe(salaryEn.epfBasis(b, LATEST_YEAR));
+		expect(out.notes.map((note) => note.id)).toContain("wage-floor");
+		expect(b.takeHome).toBeGreaterThan(0);
+		expect(out.warnings).toEqual([
+			{
+				id: "below-minimum-wage",
+				text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, SALARY_MIN),
+			},
+			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink(SALARY_MIN) },
+		]);
+		expect(out.warnings[0].text).toContain(
+			`, ${formatRinggit(yearFacts(LATEST_YEAR).minimumWage, { whole: true })} a month`,
+		);
+		expect(out.warnings[0].text).toContain("RM\u00a01,700 a month");
+		expect(out.warnings[0].text).toContain("Minimum Wages Order 2024");
+		expect(out.warnings[0].text).toContain(
+			"EPF is still worked out on RM\u00a01,700.",
+		);
+		expect(out.link).toBeNull();
+	});
+
+	it("says when the deductions are more than the salary, with the take-home below zero", async () => {
+		const out = await call({ gross: 100, age: 30, status: "single" });
+		const b = breakdown(details(10000, 30), DEFAULT_OPTIONS);
+		expect(b.takeHome).toBeLessThan(0);
+		expect(out.takeHome).toEqual({
+			sen: b.takeHome,
+			text: formatRinggit(b.takeHome),
+		});
+		expect(out.takeHome.text).toMatch(/^-RM\u00a0\d/);
+		expect(out.warnings.map((warning) => warning.id)).toEqual([
+			"below-minimum-wage",
+			"take-home-below-zero",
+			"no-page-link",
+		]);
+		expect(out.warnings[1].text).toBe(toolEn.WARNINGS.takeHomeBelowZero);
+		expect(out.link).toBeNull();
+	});
+
+	it("from age 60, says the employer's EPF is still worked out on the minimum wage", async () => {
+		const out = await call({ gross: 1500, age: 60, status: "single" });
+		expect(figuresOf(out)).toEqual(
+			figuresFrom(details(150000, 60), DEFAULT_OPTIONS),
+		);
+		expect(out.epf.reasons).toEqual(["age-60", "wage-floor"]);
+		expect(out.epf.sen).toBe(0);
+		expect(out.employer.epf.sen).toBe(6800);
+		expect(out.warnings).toEqual([
+			{
+				id: "below-minimum-wage",
+				text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, SALARY_MIN),
+			},
+			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink(SALARY_MIN) },
+		]);
+	});
+
+	it("from age 75, where there's no EPF, leaves out the EPF sentence in both languages", async () => {
+		const args = { gross: 1500, age: 75, status: "single" };
+		const out = await call(args);
+		expect(out.epf.reasons).toEqual(["age-75"]);
+		expect(out.epf.sen).toBe(0);
+		expect(out.employer.epf.sen).toBe(0);
+		expect(out.warnings).toEqual([
+			{
+				id: "below-minimum-wage",
+				text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, null),
+			},
+			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink(SALARY_MIN) },
+		]);
+		expect(out.warnings[0].text).not.toContain("EPF");
+		const ms = await call({ ...args, language: "ms" });
+		expect(ms.warnings[0]).toEqual({
+			id: "below-minimum-wage",
+			text: toolMs.WARNINGS.belowMinimumWage(SALARY_MIN, null),
+		});
+		expect(ms.warnings[0].text).not.toContain("KWSP");
+	});
+
+	it("at RM10 or less there's no EPF, so no minimum-wage EPF in the reasons, notes or warning", async () => {
+		for (const gross of ["5", "10", "10.00"]) {
+			const out = await call({ gross, age: 30, status: "single" });
+			expect(out.epf.sen).toBe(0);
+			expect(out.employer.epf.sen).toBe(0);
+			expect(out.epf.reasons).toEqual([]);
+			expect(out.notes.map((note) => note.id)).not.toContain("wage-floor");
+			expect(out.warnings[0]).toEqual({
+				id: "below-minimum-wage",
+				text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, null),
+			});
+		}
+		const above = await call({ gross: "10.01", age: 30, status: "single" });
+		const b = breakdown(details(1001, 30), DEFAULT_OPTIONS);
+		expect(above.epf.sen).toBe(b.epf.employee);
+		expect(above.epf.sen).toBeGreaterThan(0);
+		expect(above.epf.reasons).toEqual(["wage-floor"]);
+		expect(above.notes.map((note) => note.id)).toContain("wage-floor");
+		expect(above.warnings[0]).toEqual({
+			id: "below-minimum-wage",
+			text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, SALARY_MIN),
+		});
+	});
+
+	it("gives no below-zero warning when the take-home is exactly zero", async () => {
+		const options: Options = { ...DEFAULT_OPTIONS, year: 2025 };
+		const b = breakdown(details(18820, 30), options);
+		expect(b.takeHome).toBe(0);
+		const out = await call({
+			gross: "188.20",
+			age: 30,
+			status: "single",
+			year: 2025,
+		});
+		expect(out.takeHome).toEqual({ sen: 0, text: formatRinggit(0) });
+		expect(out.warnings.map((warning) => warning.id)).toEqual([
+			"below-minimum-wage",
+			"no-page-link",
+		]);
+	});
+
+	it("starts at RM1.00; RM1,700 itself has no warning and a link", async () => {
+		const one = await call({ gross: "1.00", age: 30, status: "single" });
+		expect(one.grossSalary.sen).toBe(100);
+		expect(one.link).toBeNull();
+		const at = await call({ gross: minimum, age: 30, status: "single" });
+		expect(at.warnings).toEqual([]);
+		expect(at.epf.reasons).toEqual([]);
+		expect(at.link?.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
+		const below = await call({
+			gross: (SALARY_MIN - 1) / 100,
+			age: 30,
+			status: "single",
+		});
+		expect(below.warnings.map((warning) => warning.id)).toContain(
+			"below-minimum-wage",
+		);
+	});
+
+	it("gives the warnings in Malay, with the same ids and figures", async () => {
+		const args = { gross: 100, age: 30, status: "single" };
+		const out = await call({ ...args, language: "ms" });
+		const english = await call(args);
+		expect(out.warnings).toEqual([
+			{
+				id: "below-minimum-wage",
+				text: toolMs.WARNINGS.belowMinimumWage(SALARY_MIN, SALARY_MIN),
+			},
+			{ id: "take-home-below-zero", text: toolMs.WARNINGS.takeHomeBelowZero },
+			{ id: "no-page-link", text: toolMs.WARNINGS.noPageLink(SALARY_MIN) },
+		]);
+		expect(out.warnings[0].text).toContain("Perintah Gaji Minimum 2024");
+		expect(out.warnings[0].text).toContain(
+			"KWSP tetap dikira atas RM\u00a01,700.",
+		);
+		expect(figuresOf(out)).toEqual(figuresOf(english));
+		expect(out.link).toBeNull();
 	});
 });

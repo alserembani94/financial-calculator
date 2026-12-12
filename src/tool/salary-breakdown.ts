@@ -20,6 +20,7 @@ import {
 	sources,
 	YEARS,
 	type Year,
+	yearFacts,
 } from "#/breakdown";
 import { formatRinggit } from "#/design-system/lib/money";
 import { ringgitToSen, writeLink } from "#/prefill/link";
@@ -30,10 +31,17 @@ import { TOOL_WORDS } from "./words";
 const ringgit = (sen: Sen) => String(sen / 100);
 
 /**
+ * The least `gross` the tool takes: RM1. Below SALARY_MIN, the minimum wage, it still works the
+ * breakdown out, with warnings, and gives no link, since the Salary page refuses such a salary.
+ */
+const GROSS_MIN: Sen = 100;
+const MINIMUM_WAGE = formatRinggit(SALARY_MIN, { whole: true });
+
+/**
  * Every message gives the field's limits, never the value sent (ADR-0010): an error must not echo a
  * person's figures anywhere. The SDK puts the field's name in front: "age: whole years, ...".
  */
-const GROSS = `the monthly gross salary in ringgit, from ${ringgit(SALARY_MIN)} to ${ringgit(SALARY_MAX)}, with at most two decimal places (8000 or 8000.50)`;
+const GROSS = `the monthly gross salary in ringgit, from ${ringgit(GROSS_MIN)} to ${ringgit(SALARY_MAX)}, with at most two decimal places (8000 or 8000.50)`;
 const AGE = `whole years, from ${AGE_MIN} to ${AGE_MAX}`;
 const STATUS = "single, married or divorced-or-widowed";
 const SPOUSE =
@@ -49,7 +57,7 @@ const LANGUAGE = "en (English) or ms (Malay)";
 const grossSen = (value: number | string): Sen | null => {
 	const text = typeof value === "number" ? String(value) : value;
 	const sen = ringgitToSen(text);
-	return sen !== null && sen >= SALARY_MIN && sen <= SALARY_MAX ? sen : null;
+	return sen !== null && sen >= GROSS_MIN && sen <= SALARY_MAX ? sen : null;
 };
 
 export const salaryBreakdownInput = z
@@ -58,7 +66,7 @@ export const salaryBreakdownInput = z
 			.union([z.number(), z.string()], { error: GROSS })
 			.refine((value) => grossSen(value) !== null, { error: GROSS })
 			.describe(
-				"Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime or bonus.",
+				`Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime or bonus. Below ${MINIMUM_WAGE}, the minimum wage, it's still worked out, with warnings.`,
 			),
 		age: z
 			.number({ error: AGE })
@@ -183,7 +191,14 @@ export const salaryBreakdownOutput = z.object({
 		["wage-floor", "above-20000", "age-60", "age-75"],
 		"EPF, the employee's share.",
 	),
-	socso: deduction(["ceiling", "age-60"], "SOCSO, the employee's share."),
+	socso: deduction(
+		["ceiling", "age-60"],
+		"SOCSO, the employee's share.",
+	).extend({
+		skbbk: amount.describe(
+			"The LINDUNG 24 Jam (SKBBK) part of it: 0 when it's left out or the year has none.",
+		),
+	}),
 	eis: deduction(
 		["ceiling", "under-18", "age-60"],
 		"EIS, the employee's share.",
@@ -194,6 +209,11 @@ export const salaryBreakdownOutput = z.object({
 	employerCost: amount.describe(
 		"The employer's cost: gross plus the employer's EPF, SOCSO and EIS.",
 	),
+	employer: z
+		.object({ epf: amount, socso: amount, eis: amount })
+		.describe(
+			"The employer's shares. With the gross, they add up to employerCost.",
+		),
 	zakat: z
 		.object({
 			heading: z
@@ -228,8 +248,19 @@ export const salaryBreakdownOutput = z.object({
 			"The zakat working, for information, only when zakat is true. It never changes the take-home.",
 		),
 	rulesYear: z.number().int().describe("The year whose rules were used."),
+	requestedYear: z
+		.number()
+		.int()
+		.nullable()
+		.describe(
+			"The year asked for, or null when none was. When Petawang doesn't have it, rulesYear differs and there's a year-not-available warning.",
+		),
 	options: z.object({
-		skbbk: z.boolean(),
+		skbbk: z
+			.boolean()
+			.describe(
+				"Whether SOCSO includes LINDUNG 24 Jam: false for a year without it.",
+			),
 		zakat: z.boolean(),
 		wife: z.boolean(),
 	}),
@@ -242,10 +273,28 @@ export const salaryBreakdownOutput = z.object({
 			"Where the rules come from: the publisher, the document and the day it was checked.",
 		),
 	language: z.enum(["en", "ms"]),
+	warnings: z
+		.array(
+			z.object({
+				id: z
+					.enum([
+						"year-not-available",
+						"below-minimum-wage",
+						"take-home-below-zero",
+						"no-page-link",
+					])
+					.describe("Which warning it is: the same in every language."),
+				text: z.string().describe("The warning, in the result's language."),
+			}),
+		)
+		.describe(
+			`What to know before relying on these figures: when the year asked for isn't in Petawang, or no year was asked and the calendar has passed the latest rules (year-not-available, the same words as the note with id calendar or earlier-year, so say it once), and when the salary is below ${MINIMUM_WAGE}, the minimum wage. Otherwise empty.`,
+		),
 	link: z
 		.string()
+		.nullable()
 		.describe(
-			"Opens the same breakdown on Petawang's Salary page, on the person's own device. The details are after the #, which a browser doesn't send.",
+			`Opens the same breakdown on Petawang's Salary page, on the person's own device. The details are after the #, which a browser doesn't send. Null when the salary is below ${MINIMUM_WAGE}: the page doesn't take it.`,
 		),
 });
 export type SalaryBreakdownOutput = z.infer<typeof salaryBreakdownOutput>;
@@ -294,9 +343,12 @@ export function salaryBreakdown(
 	const status = maritalStatus(input);
 	const married = input.status === "married";
 	const year = rulesYear(input.year);
+	// What the person chose, which the link keeps as the page does: the page holds the choice, and
+	// hides it, for a year without SKBBK. The result reports what was applied.
+	const skbbkAsked = input.skbbk ?? true;
 	const options: Options = {
 		year,
-		skbbk: input.skbbk ?? true,
+		skbbk: skbbkAsked,
 		zakat: input.zakat ?? false,
 		wifeDeduction: married && (input.wife ?? false),
 	};
@@ -305,23 +357,60 @@ export function salaryBreakdown(
 
 	// A year it doesn't have gets a note: a later one, the Salary page's own note for a year that
 	// isn't in Petawang yet (as when the calendar passes the latest rules); an earlier one, the tool's.
+	// With no year asked, the page's note once the calendar has passed the latest rules.
 	const asked = input.year;
 	const earlier = asked !== undefined && asked < YEARS[0];
 	const later = asked !== undefined && asked > LATEST_YEAR;
-	const notes = [
-		...(earlier
-			? [{ id: "earlier-year", title: words.yearNote.earlier(asked, year) }]
-			: []),
-		...words.notes(b, options, later ? asked : calendarYear),
-	];
+	const pageNotes = words.notes(b, options, later ? asked : calendarYear);
+	const yearNote: z.infer<typeof note> | undefined = earlier
+		? { id: "earlier-year", title: words.yearNote.earlier(asked, year) }
+		: later || asked === undefined
+			? pageNotes.find((n) => n.id === "calendar")
+			: undefined;
+	const notes = [...(earlier && yearNote ? [yearNote] : []), ...pageNotes];
 
 	const zakat = b.zakat;
+	// The Salary page refuses a salary below the minimum wage, so a link would open an error.
+	// EPF is still worked out on the minimum wage there, so the take-home can go below zero.
+	const belowMinimum = salary < SALARY_MIN;
+	const warnings: SalaryBreakdownOutput["warnings"] = [];
+	// The year's note again, as a warning a model can't miss: the same words, not new ones. One id,
+	// "year-not-available", whether the year was asked for or the calendar has passed the latest rules.
+	if (yearNote)
+		warnings.push({
+			id: "year-not-available",
+			text: yearNote.sentence
+				? `${yearNote.title}. ${yearNote.sentence}`
+				: yearNote.title,
+		});
+	// The minimum wage is the year's legal rate; SALARY_MIN, the page's limit, decides only the link.
+	// The EPF sentence only when EPF really is worked out on it (not from age 75, where there's none).
+	if (belowMinimum) {
+		const minimumWage = yearFacts(year).minimumWage;
+		warnings.push({
+			id: "below-minimum-wage",
+			text: words.warnings.belowMinimumWage(
+				minimumWage,
+				b.epf.reasons.includes("wage-floor") ? minimumWage : null,
+			),
+		});
+	}
+	if (b.takeHome < 0)
+		warnings.push({
+			id: "take-home-below-zero",
+			text: words.warnings.takeHomeBelowZero,
+		});
+	if (belowMinimum)
+		warnings.push({
+			id: "no-page-link",
+			text: words.warnings.noPageLink(SALARY_MIN),
+		});
 	const link = writeLink({
 		salary,
 		age: input.age,
 		status,
 		children: input.status === "single" ? null : children,
-		skbbk: options.skbbk,
+		skbbk: skbbkAsked,
 		zakat: options.zakat,
 		wifeDeduction: married ? options.wifeDeduction : null,
 		savings: null,
@@ -340,6 +429,7 @@ export function salaryBreakdown(
 			...money(b.socso.employee),
 			reasons: [...b.socso.reasons],
 			basis: words.socsoBasis(b, options),
+			skbbk: money(b.socso.skbbk),
 		},
 		eis: {
 			...money(b.eis.employee),
@@ -354,6 +444,11 @@ export function salaryBreakdown(
 		totalDeductions: money(b.totalDeductions),
 		takeHome: money(b.takeHome),
 		employerCost: money(b.employerCost),
+		employer: {
+			epf: money(b.epf.employer),
+			socso: money(b.socso.employer),
+			eis: money(b.eis.employer),
+		},
 		...(zakat && {
 			zakat: {
 				heading: words.zakat.heading,
@@ -375,8 +470,9 @@ export function salaryBreakdown(
 			},
 		}),
 		rulesYear: year,
+		requestedYear: asked ?? null,
 		options: {
-			skbbk: options.skbbk,
+			skbbk: options.skbbk && yearFacts(year).hasSkbbk,
 			zakat: options.zakat,
 			wife: options.wifeDeduction,
 		},
@@ -389,8 +485,11 @@ export function salaryBreakdown(
 			href: s.href,
 		})),
 		language,
+		warnings,
 		// `/go/ms/` exists only while Malay is launched (MALAY_LAUNCHED in launch-switch.ts), and
 		// checkNoMalay reads the page build, not the Worker: turning Malay off must change this too.
-		link: `${ORIGIN}/go/${language === "ms" ? "ms/" : ""}salary#${link}`,
+		link: belowMinimum
+			? null
+			: `${ORIGIN}/go/${language === "ms" ? "ms/" : ""}salary#${link}`,
 	};
 }

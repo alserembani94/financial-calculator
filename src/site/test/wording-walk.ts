@@ -154,6 +154,11 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"articles.ARTICLE.ai": { claude: ["Claude"] },
 	"prefill.BAND.year": { unpublished: [2027, 2026] },
 	"tool.YEAR_NOTE.earlier": { earlier: [2024, 2026] },
+	"tool.WARNINGS.belowMinimumWage": {
+		epf: [170000, 170000],
+		noEpf: [170000, null],
+	},
+	"tool.WARNINGS.noPageLink": { minimum: [170000] },
 	"articles.ARTICLE.published": { day: ["9 December 2026"] },
 	"articles.ARTICLE.updated": { day: ["2 January 2027"] },
 	"articles.ARTICLE.source": {

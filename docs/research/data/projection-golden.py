@@ -43,7 +43,7 @@ spec.loader.exec_module(verify_epf)
 # rules in the app don't change the cases; the app's test passes both.
 YEAR = 2026
 RULES_YEAR = 2026
-WAGE_FLOOR_RM = 1700  # Minimum Wages Order 2025, in force through 2026 (epf.md; v1-baseline.py)
+WAGE_FLOOR_RM = 1700  # Minimum Wages Order 2024 (P.U.(A) 376/2024), in force through 2026 (epf.md; v1-baseline.py)
 RETIREMENT_AGE = 60
 ALL_COUNTED_FROM = 55
 
