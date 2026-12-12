@@ -20,6 +20,8 @@ export const PAGE = {
 		"Petawang only does the working-out. It isn't e-Filing and doesn't keep your receipts or records for LHDN, and nothing here is sent to LHDN. You file your return yourself on MyTax, and keep your own receipts.",
 	privacy:
 		"What you enter stays on this device. Petawang doesn't send it anywhere.",
+	/** The link to the guide, "How tax relief works" (`/reliefs`, #334, PM334-4). */
+	toGuide: "How tax relief works",
 } as const;
 
 /**

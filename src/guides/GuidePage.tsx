@@ -7,6 +7,7 @@ import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { PageEnd, Section } from "#/site/ReadingPage";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
+import type { PagePath } from "#/site/site-pages";
 import { SITE_WORDS } from "#/site/words";
 import { GUIDE_WORDS } from "./words";
 
@@ -56,7 +57,7 @@ export function ToTool({
 	children,
 }: {
 	id: string;
-	to: "/commitments" | "/tax-relief";
+	to: PagePath;
 	children: string;
 }) {
 	const href = usePageHref();
@@ -66,21 +67,6 @@ export function ToTool({
 				{children}
 			</Link>
 		</p>
-	);
-}
-
-/** A Loans and credit guide's link to Commitments (`ToTool`). */
-export function ToCommitments({
-	id,
-	children,
-}: {
-	id: string;
-	children: string;
-}) {
-	return (
-		<ToTool id={id} to="/commitments">
-			{children}
-		</ToTool>
 	);
 }
 

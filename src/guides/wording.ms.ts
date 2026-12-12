@@ -103,14 +103,14 @@ export const RELIEFS: Words<typeof en.RELIEFS> = (() => {
 		ways: {
 			heading: "Tiga cara cukai berkurang",
 			relief: `Pelepasan cukai ditolak sebelum cukai dikira, jadi pendapatan bercukai anda lebih rendah. Setiap jenis mempunyai hadnya sendiri, contohnya ${rm(f.lifeInsuranceCap)} untuk insurans hayat.`,
-			rebate: `Rebat ditolak terus daripada cukai, ringgit demi ringgit. Yang biasa ialah ${rm(f.rebate)} jika pendapatan bercukai ${rm(f.rebateUpTo)} atau kurang, dan zakat. Rebat boleh mengurangkan cukai hingga sifar, tetapi tidak lebih: bakinya tidak dipulangkan.`,
+			rebate: `Rebat ditolak terus daripada cukai, ringgit demi ringgit. Yang biasa ialah ${rm(f.rebate)} jika pendapatan bercukai ${rm(f.rebateUpTo)} atau kurang, dan zakat. Rebat boleh mengurangkan cukai hingga sifar, tetapi tidak kurang daripada itu: bakinya tidak dipulangkan.`,
 			donation: `Derma kepada badan yang diluluskan LHDN ditolak lebih awal lagi, sebelum pelepasan, sehingga ${guideRate(f.donationShareBp)} daripada pendapatan agregat anda. Derma kepada kerajaan tiada had. Derma hanya dikira semasa anda mengisi borang cukai.`,
 		},
 		example: {
 			heading: `${rm(f.amount)} yang sama, tiga cara`,
-			base: `Dengan peraturan tahun ${f.year}, seorang bujang bergaji ${rm(f.salary)} sebulan mempunyai pendapatan bercukai ${rm(f.chargeable)} dan cukai ${rm(f.tax)} setahun.`,
+			base: `Dengan peraturan tahun ${f.year} dan hanya pelepasan yang sudah dikira oleh PCB, seorang bujang bergaji ${rm(f.salary)} sebulan mempunyai pendapatan bercukai ${rm(f.chargeable)} dan cukai ${rm(f.tax)} setahun.`,
 			relief: `Pelepasan cukai tambahan ${rm(f.amount)} mengurangkan cukai sebanyak ${rm(f.lessByRelief)}, kerana kadar bagi bahagian teratas pendapatan bercukai itu ialah ${guideRate(f.rateBp)}.`,
-			donation: `Derma ${rm(f.amount)} kepada badan yang diluluskan mengurangkannya sebanyak ${rm(f.lessByDonation)} juga.`,
+			donation: `Derma ${rm(f.amount)} kepada badan yang diluluskan juga mengurangkannya sebanyak ${rm(f.lessByDonation)}.`,
 			rebate: `Zakat ${rm(f.amount)} mengurangkannya sebanyak ${rm(f.lessByZakat)}.`,
 			edge: `Berhampiran ${rm(f.rebateUpTo)}, kesannya berbeza. Bagi pendapatan bercukai ${rm(f.edge.from)}, cukainya ${rm(f.edge.taxFrom)}. Pelepasan ${rm(f.amount)} menurunkannya kepada ${rm(f.edge.to)}, iaitu had rebat ${rm(f.rebate)}, jadi cukai turun kepada ${rm(f.edge.taxTo)}: kurang ${rm(f.edge.less)}.`,
 		},
@@ -118,19 +118,19 @@ export const RELIEFS: Words<typeof en.RELIEFS> = (() => {
 			heading: "Urutan pengiraannya",
 			steps: [
 				"Pendapatan agregat bagi tahun itu: gaji, bonus, elaun dan lain-\u2060lain.",
-				`Tolak derma: kepada badan yang diluluskan, sehingga ${guideRate(f.donationShareBp)}, dan kepada kerajaan.`,
+				`Tolak derma: kepada badan yang diluluskan, sehingga ${guideRate(f.donationShareBp)} daripada pendapatan agregat, dan kepada kerajaan.`,
 				"Tolak pelepasan cukai, setiap satu hingga hadnya. Bakinya ialah pendapatan bercukai.",
 				"Cukai dikira mengikut kadar tahun itu.",
 				`Tolak rebat, seperti ${rm(f.rebate)} dan zakat.`,
 				"Dibandingkan dengan PCB yang dipotong sepanjang tahun: perbezaannya dipulangkan, atau dibayar sebagai baki cukai.",
 			],
 			petawang:
-				"Halaman Pelepasan cukai Petawang bermula daripada gaji anda sahaja, tanpa bonus, elaun atau penerimaan lain.",
+				"Halaman Pelepasan cukai Petawang bermula daripada gaji anda sahaja, tanpa bonus, elaun atau wang lain yang diterima.",
 		},
 		pcb: {
 			heading: "Apa yang sudah dikira oleh PCB, dan Borang TP1",
 			counts: `PCB bulanan sudah mengambil kira pelepasan untuk diri sendiri, pasangan yang tiada pendapatan, setiap anak, dan KWSP sehingga ${rm(f.epfCap)}.`,
-			tp1: "Kebanyakan pelepasan lain, serta zakat yang dibayar di luar potongan gaji, boleh dimaklumkan kepada majikan melalui Borang TP1. PCB kemudian mengambil kiranya setiap bulan, jadi cukai yang dipotong sepanjang tahun lebih rendah, dan bukan dipulangkan selepas itu.",
+			tp1: "Kebanyakan pelepasan lain, serta zakat yang dibayar di luar potongan gaji, boleh dimaklumkan kepada majikan melalui Borang TP1. PCB kemudian mengambil kiranya setiap bulan, jadi cukai yang dipotong sepanjang tahun lebih rendah, dan bukannya dipulangkan selepas tahun berakhir.",
 			same: "Borang TP1 ialah pilihan. Cukai bagi setahun tetap sama. Derma tidak boleh dimasukkan dalamnya.",
 		},
 		when: {
@@ -140,14 +140,14 @@ export const RELIEFS: Words<typeof en.RELIEFS> = (() => {
 			dates:
 				"LHDN membuka e-Filing bagi borang nyata setiap tahun pada awal tahun berikutnya, biasanya sekitar Mac, dan mengumumkan tarikhnya. Bagi pekerja, borang nyata biasanya perlu dihantar sebelum 30 April, seperti yang diumumkan LHDN setiap tahun.",
 			finalTax:
-				"Jika gaji daripada seorang majikan ialah satu-\u2060satunya sumber anda, dengan PCB dipotong setiap bulan, anda boleh memilih untuk tidak mengisi borang cukai. PCB kemudiannya menjadi cukai muktamad, dan pelepasan yang tiada dalam Borang TP1, derma serta apa-\u2060apa bayaran balik tidak dikira.",
+				"Jika anda hanya menerima gaji daripada seorang majikan, dengan PCB dipotong setiap bulan, anda boleh memilih untuk tidak mengisi borang cukai. PCB kemudiannya menjadi cukai muktamad, dan pelepasan yang tiada dalam Borang TP1, derma serta apa-\u2060apa bayaran balik tidak dikira.",
 		},
 		receipts: {
 			heading: "Menyimpan resit",
 			text: "Simpan resit dan bukti lain selama 7 tahun selepas tamat tahun yang berkenaan. LHDN boleh meminta untuk melihatnya, dan pelepasan tanpa bukti boleh tidak dibenarkan (Akta Cukai Pendapatan 1967, seksyen 82A(1)).",
 		},
 		petawang: {
-			heading: "Apa yang Petawang buat",
+			heading: "Apa yang Petawang lakukan",
 			text: TAX_PAGE.onlyWorking,
 		},
 		toTool:

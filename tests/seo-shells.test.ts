@@ -908,8 +908,8 @@ describe("the plugin", () => {
 			copyHostFiles();
 		});
 
-		// It renders a card for every page in both languages (about 26 since #334): past the default
-		// 5 s on a loaded machine, so it has longer.
+		// It renders a card for every page in both languages: past the default 5 s on a loaded
+		// machine, so it has longer.
 		it("on: writes each Malay shell to ms/<slug>.html in ms-MY, ms/404.html, their cards and sitemap lines, and drops only the English-only rules from the host files", async () => {
 			writeFileSync(
 				sources.routeTree,
@@ -968,7 +968,7 @@ describe("the plugin", () => {
 			} finally {
 				rmSync(cards, { recursive: true, force: true });
 			}
-		}, 20_000);
+		}, 10_000);
 
 		it("off: writes no Malay shell, card or sitemap line, and drops the Malay rules from the copied host files", async () => {
 			const off = { ...sources, malay: false };

@@ -731,6 +731,8 @@ export type GuideId = DeductionGuideId | LoanGuideId;
 const GUIDE_UPDATED: Record<GuideId, string> = {
 	ccris: "2026-12-11",
 	interest: "2026-12-11",
+	// Its figures follow LATEST_YEAR (`reliefsGuideFigures`), so its text changes with each new
+	// year file: bump this date when a new tax year is added (CR334-9).
 	reliefs: "2026-12-12",
 };
 /** The day each guide was first published. */

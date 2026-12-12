@@ -14,6 +14,7 @@ export const PAGE: Words<typeof en.PAGE> = {
 		"Petawang hanya membuat kiraan. Ia bukan e-Filing dan tidak menyimpan resit atau rekod anda untuk LHDN, dan tiada apa-⁠apa di sini dihantar kepada LHDN. Anda mengisi borang cukai sendiri di MyTax, dan menyimpan resit anda sendiri.",
 	privacy:
 		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-⁠mana.",
+	toGuide: "Memahami pelepasan cukai",
 };
 
 export const YEAR: Words<typeof en.YEAR> = {

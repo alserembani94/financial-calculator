@@ -127,7 +127,7 @@ export const RELIEFS = (() => {
 		},
 		example: {
 			heading: `The same ${rm(f.amount)}, three ways`,
-			base: `With ${f.year} rules, someone single earning ${rm(f.salary)} a month has chargeable income of ${rm(f.chargeable)} and tax of ${rm(f.tax)} for the year.`,
+			base: `With ${f.year} rules, and counting only the reliefs PCB already counts, someone single earning ${rm(f.salary)} a month has chargeable income of ${rm(f.chargeable)} and tax of ${rm(f.tax)} for the year.`,
 			relief: `${rm(f.amount)} more of tax relief lowers the tax by ${rm(f.lessByRelief)}, because the rate on the top part of their chargeable income is ${guideRate(f.rateBp)}.`,
 			donation: `${rm(f.amount)} to an approved body lowers it by the same ${rm(f.lessByDonation)}.`,
 			rebate: `${rm(f.amount)} of zakat lowers it by ${rm(f.lessByZakat)}.`,

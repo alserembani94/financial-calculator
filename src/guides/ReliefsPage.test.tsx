@@ -134,7 +134,7 @@ describe("the copy (#334, tax-relief-copy.md §15)", () => {
 				expect(R.example.edge).toContain(guideMoney(figure));
 		}
 		expect(RELIEFS.example.base).toBe(
-			"With 2026 rules, someone single earning RM 6,000 a month has chargeable income of RM 59,000 and tax of RM 2,490 for the year.",
+			"With 2026 rules, and counting only the reliefs PCB already counts, someone single earning RM 6,000 a month has chargeable income of RM 59,000 and tax of RM 2,490 for the year.",
 		);
 		expect(RELIEFS.example.edge).toBe(
 			"Near RM 35,000 it's different. On chargeable income of RM 36,000 the tax is RM 660. RM 1,000 of relief brings it to RM 35,000, where the RM 400 rebate applies, so the tax falls to RM 200: RM 460 less.",
@@ -241,7 +241,7 @@ describe("the How tax relief works page (#334)", () => {
 		);
 		expect(section(RELIEFS.example.heading)).toBe(
 			norm(
-				"The same RM 1,000, three ways With 2026 rules, someone single earning RM 6,000 a month has chargeable income of RM 59,000 and tax of RM 2,490 for the year. RM 1,000 more of tax relief lowers the tax by RM 110, because the rate on the top part of their chargeable income is 11%. RM 1,000 to an approved body lowers it by the same RM 110. RM 1,000 of zakat lowers it by RM 1,000. Near RM 35,000 it's different. On chargeable income of RM 36,000 the tax is RM 660. RM 1,000 of relief brings it to RM 35,000, where the RM 400 rebate applies, so the tax falls to RM 200: RM 460 less.",
+				"The same RM 1,000, three ways With 2026 rules, and counting only the reliefs PCB already counts, someone single earning RM 6,000 a month has chargeable income of RM 59,000 and tax of RM 2,490 for the year. RM 1,000 more of tax relief lowers the tax by RM 110, because the rate on the top part of their chargeable income is 11%. RM 1,000 to an approved body lowers it by the same RM 110. RM 1,000 of zakat lowers it by RM 1,000. Near RM 35,000 it's different. On chargeable income of RM 36,000 the tax is RM 660. RM 1,000 of relief brings it to RM 35,000, where the RM 400 rebate applies, so the tax falls to RM 200: RM 460 less.",
 			),
 		);
 		reads(

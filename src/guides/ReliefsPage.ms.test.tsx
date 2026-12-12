@@ -69,7 +69,7 @@ describe("Memahami pelepasan cukai (#334)", () => {
 			"Apa yang sudah dikira oleh PCB, dan Borang TP1",
 			"Bila pelepasan dituntut",
 			"Menyimpan resit",
-			"Apa yang Petawang buat",
+			"Apa yang Petawang lakukan",
 			"Sumber",
 		]);
 		const main = text(container.querySelector("main"));
@@ -95,7 +95,7 @@ describe("Memahami pelepasan cukai (#334)", () => {
 			),
 		).toBe(
 			norm(
-				"RM 1,000 yang sama, tiga cara Dengan peraturan tahun 2026, seorang bujang bergaji RM 6,000 sebulan mempunyai pendapatan bercukai RM 59,000 dan cukai RM 2,490 setahun. Pelepasan cukai tambahan RM 1,000 mengurangkan cukai sebanyak RM 110, kerana kadar bagi bahagian teratas pendapatan bercukai itu ialah 11%. Derma RM 1,000 kepada badan yang diluluskan mengurangkannya sebanyak RM 110 juga. Zakat RM 1,000 mengurangkannya sebanyak RM 1,000. Berhampiran RM 35,000, kesannya berbeza. Bagi pendapatan bercukai RM 36,000, cukainya RM 660. Pelepasan RM 1,000 menurunkannya kepada RM 35,000, iaitu had rebat RM 400, jadi cukai turun kepada RM 200: kurang RM 460.",
+				"RM 1,000 yang sama, tiga cara Dengan peraturan tahun 2026 dan hanya pelepasan yang sudah dikira oleh PCB, seorang bujang bergaji RM 6,000 sebulan mempunyai pendapatan bercukai RM 59,000 dan cukai RM 2,490 setahun. Pelepasan cukai tambahan RM 1,000 mengurangkan cukai sebanyak RM 110, kerana kadar bagi bahagian teratas pendapatan bercukai itu ialah 11%. Derma RM 1,000 kepada badan yang diluluskan juga mengurangkannya sebanyak RM 110. Zakat RM 1,000 mengurangkannya sebanyak RM 1,000. Berhampiran RM 35,000, kesannya berbeza. Bagi pendapatan bercukai RM 36,000, cukainya RM 660. Pelepasan RM 1,000 menurunkannya kepada RM 35,000, iaitu had rebat RM 400, jadi cukai turun kepada RM 200: kurang RM 460.",
 			),
 		);
 		expect(main).toContain("sebelum 30 April, seperti yang diumumkan LHDN");

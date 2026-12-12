@@ -31,7 +31,10 @@ export type SitePage =
 	| LoanGuideId;
 
 /** An English page's address in the route tree (RE120-1): a page that doesn't exist won't compile. */
-type PagePath = Exclude<keyof FileRoutesByTo, `/ms${string}` | "/showcase">;
+export type PagePath = Exclude<
+	keyof FileRoutesByTo,
+	`/ms${string}` | "/showcase"
+>;
 
 /**
  * Each page's English address; `usePageHref` gives it in the page's language. "articles" is the
