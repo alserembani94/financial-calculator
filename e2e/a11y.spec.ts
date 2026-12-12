@@ -672,7 +672,7 @@ const atRest = async (page: Page) => {
 	);
 };
 
-test.describe("the education pages (#38), /about (#39), the empty /salary (#36), the empty /map (#88), the empty /commitments (#218), /ccris (#224) and /interest (#225)", () => {
+test.describe("the education pages (#38), /about (#39), the empty /salary (#36), the empty /map (#88), the empty /commitments (#218), /ccris (#224), /interest (#225) and /savings-and-investments (#308)", () => {
 	const PATHS = [
 		"/epf",
 		"/socso",
@@ -680,6 +680,7 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 		"/pcb",
 		"/ccris",
 		"/interest",
+		"/savings-and-investments",
 		"/about",
 		"/salary",
 		"/map",
@@ -690,6 +691,7 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 		"/about",
 		"/ccris",
 		"/interest",
+		"/savings-and-investments",
 		"/salary",
 		"/map",
 		"/commitments",
@@ -763,6 +765,8 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 					// The empty /commitments: Add details, Add a commitment, the footer and Menu.
 					// /ccris: Add details, Menu, Commitments, three sources, the licence, the footer.
 					// /interest: Add details, Menu, Commitments, two sources, the licence, the footer.
+					// /savings-and-investments: Add details, Menu, the kinds' links, its sources,
+					// the licence, the footer.
 					expect(stops, key).toBeGreaterThanOrEqual(
 						path === "/map" || path === "/commitments" ? 8 : 11,
 					);
@@ -1056,6 +1060,7 @@ test.describe("the Malay pages (#114)", () => {
 		{ path: "/ms/pcb", ready: /./ },
 		{ path: "/ms/ccris", ready: /./ },
 		{ path: "/ms/interest", ready: /./ },
+		{ path: "/ms/savings-and-investments", ready: /./ },
 		{ path: "/ms/about", ready: /./ },
 		// The articles (#166): the list and the article.
 		{ path: "/ms/articles", ready: /./ },

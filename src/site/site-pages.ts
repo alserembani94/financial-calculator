@@ -6,11 +6,12 @@ import {
 	type LucideIcon,
 	Newspaper,
 	Percent,
+	PiggyBank,
 	Receipt,
 	ShieldCheck,
 } from "lucide-react";
 import type { FileRoutesByTo } from "#/routeTree.gen";
-import type { LoanGuideId, SchemeId } from "#/seo/pages";
+import type { GuideId, SchemeId } from "#/seo/pages";
 
 /**
  * A page the header's navigation lists, on laptop and in the phone's Menu drawer. Not-found isn't
@@ -23,7 +24,7 @@ export type SitePage =
 	| "articles"
 	| "about"
 	| SchemeId
-	| LoanGuideId;
+	| GuideId;
 
 /** An English page's address in the route tree (RE120-1): a page that doesn't exist won't compile. */
 type PagePath = Exclude<keyof FileRoutesByTo, `/ms${string}` | "/showcase">;
@@ -46,12 +47,13 @@ export const SCHEME_ICONS: Record<SchemeId, LucideIcon> = {
 };
 
 /**
- * Each Loans and credit guide's icon (#224, #225): in the More panel and the drawer's "Guides: Loans and
- * credit" group alike, as the deduction pages have theirs.
+ * Each guide's icon (#224, #225, #308): in the More panel and the drawer's Guides groups alike, as
+ * the deduction pages have theirs.
  */
-export const LOAN_GUIDE_ICONS: Record<LoanGuideId, LucideIcon> = {
+export const GUIDE_ICONS: Record<GuideId, LucideIcon> = {
 	ccris: FileSearch,
 	interest: Percent,
+	"savings-and-investments": PiggyBank,
 };
 
 /**

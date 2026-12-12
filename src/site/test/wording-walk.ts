@@ -174,6 +174,10 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		one: [[link("a")]],
 		two: [[link("a"), link("b")]],
 	},
+	"site.FOOTER.savings": {
+		one: [[link("a")]],
+		two: [[link("a"), link("b")]],
+	},
 	"site.READING.updated": { day: ["2026-12-11"], august: ["2027-08-01"] },
 	"site.CONTROLS.increase": { field: ["Field"] },
 	"site.CONTROLS.decrease": { field: ["Field"] },
@@ -339,6 +343,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"guides.GUIDE_TEXT.englishOnly": {
 		pd: ["Personal Financing policy document"],
 	},
+	// A source with only a Malay page (#308): Tabung Haji's savings page, by its Malay title.
+	"guides.GUIDE_TEXT.malayOnly": { th: ["Simpanan"] },
 	"map.FIELD.label": { under55: [false], from55: [true] },
 	"map.FIELD.help": { under55: [false], from55: [true] },
 	"map.FIELD.entered": {

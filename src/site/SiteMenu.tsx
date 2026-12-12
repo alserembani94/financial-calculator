@@ -17,11 +17,11 @@ import {
 } from "#/design-system";
 import { focusRing } from "#/design-system/lib/styles";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
-import { LOAN_GUIDES, SCHEMES } from "#/seo/pages";
+import { LOAN_GUIDES, SAVINGS_GUIDES, SCHEMES } from "#/seo/pages";
 import { MenuLanguage } from "./LanguageSwitch";
 import { usePageHref, useWords } from "./page-language";
 import {
-	LOAN_GUIDE_ICONS,
+	GUIDE_ICONS,
 	SCHEME_ICONS,
 	SECONDARY_PAGES,
 	type SitePage,
@@ -146,9 +146,10 @@ function GuideGroup({
  * opens the `Drawer` from the right. In it:
  * - the pages (Salary, Commitments, Your map, Articles, About) as tiles, each with one line, the page shown
  *   marked;
- * - the Guides in two smaller groups, headed as the laptop More panel's sections, with its icons:
- *   "Guides: Deductions" (EPF, SOCSO, EIS and PCB) and "Guides: Loans and credit" (What is CCRIS?,
- *   #224, and How loan interest works, #225);
+ * - the Guides in three smaller groups, headed as the laptop More panel's sections, with its icons:
+ *   "Guides: Deductions" (EPF, SOCSO, EIS and PCB), "Guides: Loans and credit" (What is CCRIS?,
+ *   #224, and How loan interest works, #225) and "Guides: Savings and investments" (Kinds of
+ *   savings and investments, #308);
  * - the language link (#109), only in a build with the Malay pages (`MenuLanguage`);
  * - the compact appearance and motion choices, which apply at once and persist as Change display's
  *   do (`public/preferences.js`, ADR-0006).
@@ -247,7 +248,19 @@ export function SiteMenu({
 								items={LOAN_GUIDES.map((guide) => ({
 									page: guide,
 									label: NAV[guide],
-									icon: LOAN_GUIDE_ICONS[guide],
+									icon: GUIDE_ICONS[guide],
+								}))}
+								listClass="flex flex-col"
+								current={current}
+								section={section}
+								close={close}
+							/>
+							<GuideGroup
+								heading={NAV.guidesSavings}
+								items={SAVINGS_GUIDES.map((guide) => ({
+									page: guide,
+									label: NAV[guide],
+									icon: GUIDE_ICONS[guide],
 								}))}
 								listClass="flex flex-col"
 								current={current}

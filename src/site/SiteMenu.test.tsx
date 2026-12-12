@@ -65,6 +65,7 @@ const MARKED = [
 	["/pcb", "PCB"],
 	["/ccris", NAV.ccris],
 	["/interest", NAV.interest],
+	["/savings-and-investments", NAV["savings-and-investments"]],
 	["/no-such-page", null],
 ] as const;
 
@@ -135,6 +136,7 @@ describe("the drawer", () => {
 					"/pcb",
 					"/ccris",
 					"/interest",
+					"/savings-and-investments",
 				].map((p) => `${prefix}${p}`),
 			);
 			// Articles is a tile before About, with its line (#166).
@@ -149,12 +151,14 @@ describe("the drawer", () => {
 				...Object.values(W.FOOTER.links),
 				W.NAV.ccris,
 				W.NAV.interest,
+				W.NAV["savings-and-investments"],
 			]);
-			// The Guides' two smaller groups are lists named by their headings, the laptop More
-			// panel's section names (#224, copy §1).
+			// The Guides' three smaller groups are lists named by their headings, the laptop More
+			// panel's section names (#224, #308, copy §1).
 			for (const [name, count] of [
 				[W.NAV.guidesDeductions, 4],
 				[W.NAV.guidesLoans, 2],
+				[W.NAV.guidesSavings, 1],
 			] as const) {
 				expect(name).toMatch(lang === "en" ? /^Guides: / : /^Panduan: /);
 				const group = within(pages()).getByRole("list", { name });
@@ -183,6 +187,7 @@ describe("the drawer", () => {
 			"lucide-receipt",
 			"lucide-file-search",
 			"lucide-percent",
+			"lucide-piggy-bank",
 		]);
 	});
 

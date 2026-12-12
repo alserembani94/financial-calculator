@@ -168,6 +168,13 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// What EPF's Belanjawanku guides a person to spend, as BNM quotes it: the guide's figure, never
 	// one of the person's commitments.
 	/\bperbelanjaan yang digariskan oleh Belanjawanku KWSP\b/gu,
+	// BNM's own Malay title for its 2011 release on the market value of motor vehicles, cited on
+	// "Jenis simpanan dan pelaburan" (#308): a publication's name, where insurers give a value,
+	// never Petawang advising anyone.
+	/\bMemberikan Nasihat Mengenai Nilai Pasaran Kenderaan Bermotor\b/gu,
+	// The SC's Shariah Advisory Council by its Malay name, on the same page (#308): the body that
+	// publishes the list of Shariah-compliant securities, never anyone advising the reader.
+	/\bMajlis Penasihat Syariah SC\b/gu,
 ];
 
 /** Other forms of an avoided word that its endings don't reach: me-, di- and pe- forms. */

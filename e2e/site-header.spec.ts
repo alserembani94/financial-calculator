@@ -40,7 +40,12 @@ const salaryField = (page: Page, path = "/salary") =>
 type MainPage = "salary" | "commitments" | "map";
 type SubPage = "epf" | "socso" | "eis" | "pcb";
 /** A page under More (#166): an article's own page marks Articles too. */
-type MorePage = "articles" | "about" | "ccris" | "interest";
+type MorePage =
+	| "articles"
+	| "about"
+	| "ccris"
+	| "interest"
+	| "savings-and-investments";
 /** Every page, English and Malay, and what its navigation marks, by the page's key. */
 const PAGES: {
 	path: string;
@@ -69,6 +74,12 @@ const PAGES: {
 	{ path: "/ccris", current: null, more: "ccris" },
 	// How loan interest works (#225), after it.
 	{ path: "/interest", current: null, more: "interest" },
+	// Kinds of savings and investments (#308), in More's Savings and investments section.
+	{
+		path: "/savings-and-investments",
+		current: null,
+		more: "savings-and-investments",
+	},
 	{ path: "/no-such-page", current: null },
 	{ path: "/ms/salary", current: "salary" },
 	{ path: "/ms/commitments", current: "commitments" },
@@ -84,6 +95,11 @@ const PAGES: {
 	{ path: "/ms/about", current: null, more: "about" },
 	{ path: "/ms/ccris", current: null, more: "ccris" },
 	{ path: "/ms/interest", current: null, more: "interest" },
+	{
+		path: "/ms/savings-and-investments",
+		current: null,
+		more: "savings-and-investments",
+	},
 	{ path: "/ms/no-such-page", current: null },
 ];
 
@@ -454,9 +470,14 @@ test.describe("with the keyboard", () => {
 		const menu = page.getByRole("menu", { name: NAV.more });
 		await expect(menu).toBeVisible();
 		await expect(menu.getByRole("menuitem", { name: "KWSP" })).toBeFocused();
-		// Its three sections, each a group named by its heading (#217, #224).
-		await expect(menu.getByRole("group")).toHaveCount(3);
-		for (const name of [NAV.guidesDeductions, NAV.guidesLoans, NAV.petawang])
+		// Its four sections, each a group named by its heading (#217, #224, #308).
+		await expect(menu.getByRole("group")).toHaveCount(4);
+		for (const name of [
+			NAV.guidesDeductions,
+			NAV.guidesLoans,
+			NAV.guidesSavings,
+			NAV.petawang,
+		])
 			await expect(menu.getByRole("group", { name })).toBeVisible();
 		await expect(
 			menu.getByRole("menuitem", { name: NAV.ccris }),
@@ -464,6 +485,9 @@ test.describe("with the keyboard", () => {
 		await expect(
 			menu.getByRole("menuitem", { name: NAV.interest }),
 		).toHaveAccessibleDescription(NAV.lines.interest);
+		await expect(
+			menu.getByRole("menuitem", { name: NAV["savings-and-investments"] }),
+		).toHaveAccessibleDescription(NAV.lines["savings-and-investments"]);
 		// Each with its line, as its description.
 		await expect(
 			menu.getByRole("menuitem", { name: NAV.articles }),
@@ -596,10 +620,14 @@ test.describe("with the keyboard", () => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.goto("/ms/about");
 		await more(page).focus();
-		// Up opens it on its last page, About, and goes back through Articles and the Loans and credit
-		// guides (#224, #225) to the deductions.
+		// Up opens it on its last page, About, and goes back through Articles, the Savings and
+		// investments guide (#308) and the Loans and credit guides (#224, #225) to the deductions.
 		await page.keyboard.press("ArrowUp");
 		await page.keyboard.press("ArrowUp");
+		await page.keyboard.press("ArrowUp");
+		await expect(
+			page.getByRole("menuitem", { name: "Jenis simpanan dan pelaburan" }),
+		).toBeFocused();
 		await page.keyboard.press("ArrowUp");
 		await expect(
 			page.getByRole("menuitem", { name: "Cara faedah pinjaman dikira" }),
@@ -618,8 +646,24 @@ test.describe("with the keyboard", () => {
 // The dropdown with a mouse (#164); every case in detail is in site-nav.spec.ts, on the showcase.
 test.describe("with a mouse", () => {
 	for (const [path, label, headings] of [
-		["/epf", "More", ["Guides: Deductions", "Guides: Loans and credit"]],
-		["/ms/epf", "Lagi", ["Panduan: Potongan", "Panduan: Pinjaman dan kredit"]],
+		[
+			"/epf",
+			"More",
+			[
+				"Guides: Deductions",
+				"Guides: Loans and credit",
+				"Guides: Savings and investments",
+			],
+		],
+		[
+			"/ms/epf",
+			"Lagi",
+			[
+				"Panduan: Potongan",
+				"Panduan: Pinjaman dan kredit",
+				"Panduan: Simpanan dan pelaburan",
+			],
+		],
 	] as const)
 		test(`${path}: "${label}" at 1160px, one row; the drawer heads its Guides as More's sections (#224)`, async ({
 			page,
@@ -989,9 +1033,9 @@ test.describe("More with a mouse (#166)", () => {
 			await expect(menu).toBeVisible();
 			await expect(more(page)).toHaveAttribute("aria-expanded", "true");
 			expect(await focused(page)).toBe(before);
-			// Its pages, the deductions', the Loans and credit guides' and Petawang's, the current one
-			// ticked.
-			await expect(menu.getByRole("menuitem")).toHaveCount(8);
+			// Its pages, the deductions', the Loans and credit guides', the Savings and investments
+			// guide's and Petawang's, the current one ticked.
+			await expect(menu.getByRole("menuitem")).toHaveCount(9);
 			await expect(page.locator("[role=menuitem][data-current]")).toHaveCount(
 				1,
 			);
@@ -1004,5 +1048,87 @@ test.describe("More with a mouse (#166)", () => {
 			await page.keyboard.press("Escape");
 			await expect(menu).toBeHidden();
 			expect(await focused(page)).toBe(before);
+		});
+});
+
+// The Savings and investments section (#308) makes More four columns: at the narrowest laptop
+// width and the widest, in both languages and at 200% text where the header is still one row, the
+// four sit side by side in reading order, inside the window, with no item cut short, and the arrow
+// keys reach the new page after the Loans and credit guides.
+test.describe("More's four sections (#308)", () => {
+	for (const [path, width, textSize] of [
+		["/savings-and-investments", 1160, 100],
+		["/ms/savings-and-investments", 1160, 100],
+		["/epf", 2560, 100],
+		["/ms/epf", 2560, 200],
+	] as const)
+		test(`${path} at ${width}px, ${textSize}% text: four columns side by side, nothing cut`, async ({
+			page,
+		}) => {
+			await seed(page);
+			if (textSize !== 100) await setTextSize(page, textSize);
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(path);
+			const { NAV } = pageWords(page);
+			await more(page).focus();
+			await page.keyboard.press("Enter");
+			const menu = page.getByRole("menu", { name: NAV.more });
+			await expect(menu).toBeVisible();
+			await page.waitForFunction(() =>
+				document.getAnimations().every((a) => a.playState !== "running"),
+			);
+			const names = [
+				NAV.guidesDeductions,
+				NAV.guidesLoans,
+				NAV.guidesSavings,
+				NAV.petawang,
+			];
+			const boxes = [];
+			for (const name of names) {
+				const box = await menu.getByRole("group", { name }).boundingBox();
+				if (!box) throw new Error(`${name} not shown`);
+				boxes.push(box);
+			}
+			for (const [i, box] of boxes.entries()) {
+				expect(Math.abs(box.y - boxes[0].y), names[i]).toBeLessThanOrEqual(1);
+				expect(box.x, names[i]).toBeGreaterThanOrEqual(0);
+				expect(box.x + box.width, names[i]).toBeLessThanOrEqual(width);
+				if (i > 0)
+					expect(box.x, names[i]).toBeGreaterThanOrEqual(
+						boxes[i - 1].x + boxes[i - 1].width,
+					);
+			}
+			// No item's name or line cut short, and nothing scrolls sideways. A visually hidden
+			// "(this page)" is clipped on purpose, so it's left out.
+			const cut = await menu.evaluate((list) =>
+				[...list.querySelectorAll<HTMLElement>("[role=menuitem] *")]
+					.filter((el) => {
+						const style = getComputedStyle(el);
+						const hidden =
+							style.clipPath === "inset(50%)" ||
+							(style.clip !== "auto" && style.clip !== "") ||
+							el.getBoundingClientRect().width <= 1;
+						return !hidden && el.scrollWidth > el.clientWidth + 1;
+					})
+					.map((el) => el.textContent),
+			);
+			expect(cut).toEqual([]);
+			expect(await sideways(page)).toBe(0);
+			// The new page comes after the Loans and credit guides, by the keys.
+			const item = menu.getByRole("menuitem", {
+				name: new RegExp(`^${NAV["savings-and-investments"]}`),
+			});
+			await expect(item).toHaveAttribute(
+				"href",
+				path.startsWith("/ms/")
+					? "/ms/savings-and-investments"
+					: "/savings-and-investments",
+			);
+			const interest = menu.getByRole("menuitem", {
+				name: new RegExp(`^${NAV.interest}`),
+			});
+			await interest.focus();
+			await page.keyboard.press("ArrowDown");
+			await expect(item).toBeFocused();
 		});
 });

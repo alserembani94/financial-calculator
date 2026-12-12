@@ -22,6 +22,8 @@ export const FOOTER: Words<typeof en.FOOTER> = {
 	links: { epf: "KWSP", socso: "PERKESO", eis: "SIP", pcb: "PCB" },
 	deductions: (links) => ["Potongan: ", ...danList(links), "."],
 	loans: (links) => ["Pinjaman dan kredit: ", ...dotList(links)],
+	// Copy §1 "Footer line" (#308).
+	savings: (links) => ["Simpanan dan pelaburan: ", ...dotList(links)],
 	about: "Tentang Petawang dan cara pengiraannya",
 	/** The brand's Malay footer disclaimer, word for word (docs/brand.md, "Standard wording in Malay"). */
 	disclaimer:
@@ -57,9 +59,12 @@ export const NAV: Words<typeof en.NAV> = {
 	more: "Lagi",
 	guidesDeductions: "Panduan: Potongan",
 	guidesLoans: "Panduan: Pinjaman dan kredit",
+	// Copy §1 "More: new guides section" (#308).
+	guidesSavings: "Panduan: Simpanan dan pelaburan",
 	petawang: "Petawang",
 	ccris: "Apa itu CCRIS?",
 	interest: "Cara faedah pinjaman dikira",
+	"savings-and-investments": "Jenis simpanan dan pelaburan",
 	lines: {
 		salary: "Gaji bersih anda dan setiap potongannya",
 		commitments: "Pinjaman dan bayaran bulanan lain berbanding gaji bersih",
@@ -68,6 +73,9 @@ export const NAV: Words<typeof en.NAV> = {
 		about: "Cara Petawang mengira",
 		ccris: "Rekod pinjaman Bank Negara Malaysia",
 		interest: "Atas baki atau kadar rata",
+		// Draft (#308), written from the meaning.
+		"savings-and-investments":
+			"Apa setiap jenis, dan siapa yang mengawal selianya",
 		epf: "Simpanan persaraan yang dicarum oleh anda dan majikan",
 		socso: "Perlindungan jika anda cedera semasa bekerja atau hilang upaya",
 		eis: "Perlindungan jika anda kehilangan pekerjaan",
