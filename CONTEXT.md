@@ -149,6 +149,11 @@ _Avoid_: Account 1, retirement account
 _Malay_: Akaun Persaraan
 _Avoid in Malay_: Akaun 1
 
+**Voluntary contribution**:
+Money a person pays into EPF on top of the compulsory contribution, through their employer's payroll (i-Topup) or on their own (i-Simpan). Optional, and never part of take-home's deductions.
+_Avoid_: top-up savings, extra EPF, self contribution
+_Malay_: caruman sukarela
+
 **Akaun 55**:
 The account all three EPF accounts merge into at 55. It can be withdrawn at any time.
 _Avoid_: Account 55 savings, lump sum
@@ -195,3 +200,83 @@ Take-home less every commitment, counted a month: loans and credit and other mon
 _Avoid_: disposable income, spare cash, savings
 _Malay_: baki selepas komitmen
 _Avoid in Malay_: pendapatan boleh guna, wang lebihan
+
+**Left after saving and investing**:
+Left after commitments less the monthly amounts the user puts into what they own. It can be negative. Not net disposable income, and not a spending allowance.
+_Avoid_: left to spend, spare cash, disposable income
+_Malay_: baki selepas simpanan dan pelaburan
+_Avoid in Malay_: wang lebihan
+
+### What you own
+
+**What you own**:
+The section that lists the user's assets and works out their net worth. Owned things are entered here; what's owed is read from Commitments, never entered twice.
+_Avoid_: savings and investments, portfolio, wealth
+_Malay_: Harta anda
+_Avoid in Malay_: portfolio, kekayaan
+
+**Asset**:
+Something the user owns that has a value in ringgit at a date: money in an account or scheme, an investment, property, a vehicle or another thing. An instrument is named by its kind, never by the platform, app or firm that holds it.
+_Avoid_: holding, investment product, possession
+_Malay_: aset
+_Avoid in Malay_: pegangan, produk pelaburan
+
+**What you owe**:
+The amounts still owed on the user's commitments, read from Commitments. A commitment with no amount still owed given isn't counted, and the count of those is shown.
+_Avoid_: liability, debt, outstanding
+_Malay_: jumlah yang anda berhutang
+_Avoid in Malay_: liabiliti
+
+**Net worth**:
+Every asset's value less what the user owes, at the "as at" dates given. It can be negative, and it carries no signal.
+_Avoid_: wealth, financial health, balance sheet, equity
+_Malay_: nilai bersih
+_Avoid in Malay_: kekayaan, kesihatan kewangan
+
+**As at date**:
+The date an asset's value or an amount owed was true, entered with it.
+_Avoid_: last updated, valuation date
+_Malay_: pada (tarikh)
+
+**Access group**:
+One of four groups that say when an asset's money can be used, as fact, never as a suggestion: available now, for set purposes or later, locked until 55 or 60, and property and things. Worked out from the kind of asset, never chosen by the user.
+_Avoid_: liquidity, risk level
+_Malay_: kumpulan akses (labels: boleh guna sekarang; untuk tujuan tertentu atau kemudian; terkunci hingga umur 55 atau 60; hartanah dan barang; owner-approved 2026-12-12)
+_Avoid in Malay_: kecairan, tahap risiko
+
+**Amount to compare with**:
+One amount in today's money that the user types on the Simulator, shown on the chart with the age it's reached. It's the user's own figure, never a benchmark, and Petawang never says whether it's enough or what would reach it.
+_Avoid_: own line, target, goal
+_Malay_: jumlah untuk dibandingkan
+_Avoid in Malay_: matlamat
+
+**What-if figure**:
+A figure the user changes on the Simulator only (an extra amount a month, a rate, inflation) to see its effect. It is never saved back to What you own.
+_Avoid_: scenario, plan
+_Malay_: angka andaian
+
+### Tax relief
+
+**Tax relief**:
+An amount taken off a year's income before income tax is worked out, each kind up to its own limit, such as life insurance or childcare fees. Also the name of the page that adds them up.
+_Avoid_: exemption, tax deduction, rebate, claimable
+_Malay_: pelepasan cukai
+_Avoid in Malay_: pengecualian cukai
+
+**Rebate**:
+An amount taken off the tax itself, ringgit for ringgit: the RM400 for chargeable income of RM35,000 or less, and zakat. Unlike a tax relief, which lowers the income the tax is worked out on.
+_Avoid_: relief, refund, offset
+_Malay_: rebat
+_Avoid in Malay_: diskaun cukai
+
+**Donation**:
+A gift of money to a body LHDN has approved, taken off the year's income before tax reliefs, up to 10% of it, and only counted when the person files. The law calls it a gift.
+_Avoid_: charity, sedekah, tax relief
+_Malay_: derma
+_Avoid in Malay_: sedekah
+
+**Possible refund**:
+PCB for the year less the tax after the person's tax reliefs, donations and rebates, never below zero: an estimate of what could come back when they file. It never changes take-home, which matches the payslip.
+_Avoid_: tax saving, rebate, money back guaranteed
+_Malay_: anggaran bayaran balik
+_Avoid in Malay_: penjimatan cukai

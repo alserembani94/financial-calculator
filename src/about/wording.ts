@@ -7,7 +7,7 @@
 
 import { LATEST_YEAR, yearFacts } from "#/breakdown";
 import { formatRinggit } from "#/design-system";
-import { ATTRIBUTION } from "#/seo/pages";
+import { ATTRIBUTION, CLAUDE_LABELS as CLAUDE } from "#/seo/pages";
 import { formatDate } from "#/site/language";
 import { GOLDEN_CASES } from "./golden";
 
@@ -23,6 +23,7 @@ export const ABOUT_TEXT = {
 		isNot: "What it isn't",
 		how: "How the figures are worked out",
 		data: "Your data",
+		tool: "Calculator tool",
 		reuse: "Reusing the rules and the text",
 		pages: "Petawang's pages",
 	},
@@ -55,6 +56,30 @@ export const ABOUT_TEXT = {
 		"The Salary screen keeps your details in this browser, so they're there when you come back, until you clear them.",
 		"There are no accounts and no analytics, and the pages load nothing from other sites: even the fonts are Petawang's own.",
 	],
+	/**
+	 * The calculator tool (#242, ADR-0010): #210's agreed meaning, the host and ADR-0010's residual
+	 * about the assistant's provider (both for the lawyer, #210 questions 13 and 14), and the steps
+	 * for Claude (#215), with Claude's own labels (`CLAUDE_LABELS`). The address follows the last
+	 * step, from `CALCULATOR_TOOL`. "MCP" is never on the page (CONTEXT.md); only /llms.txt says it.
+	 */
+	tool: {
+		what: "An AI assistant can use Petawang's calculator tool to work out a salary breakdown, with the same rules as the Salary screen.",
+		sends:
+			"If you ask an assistant to use it, the assistant sends Petawang the figures you gave it. Petawang works out the breakdown, sends it back and keeps nothing: no record of the figures, no logs, no account.",
+		host: "Petawang runs on Cloudflare, so each request passes through Cloudflare on the way, as every page does.",
+		provider:
+			"The assistant's provider can keep your conversation, figures included, under its own terms. Petawang can't change that.",
+		pages:
+			"What you type into Petawang's own pages still never leaves your device.",
+		addHeading: "Adding it to Claude",
+		addIntro: "There's nothing to sign in to at Petawang. In Claude:",
+		steps: [
+			`Open "${CLAUDE.settings}", then "${CLAUDE.connectors}".`,
+			`Choose "${CLAUDE.addConnector}".`,
+			"Give it a name, such as Petawang, and enter this address: ",
+		],
+		plans: "On a Team or Enterprise plan, an owner may need to add it.",
+	},
 	reuse: {
 		licence: [
 			"The rules file, ",

@@ -158,7 +158,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		epf: [170000, 170000],
 		noEpf: [170000, null],
 	},
-	"tool.WARNINGS.noPageLink": { minimum: [170000] },
+	"tool.WARNINGS.noPageLink.from": { minimum: [170000] },
+	"tool.WARNINGS.noPageLink.upTo": { maximum: [10000000] },
 	"articles.ARTICLE.published": { day: ["9 December 2026"] },
 	"articles.ARTICLE.updated": { day: ["2 January 2027"] },
 	"articles.ARTICLE.source": {

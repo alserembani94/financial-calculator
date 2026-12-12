@@ -22,6 +22,7 @@ import { jsonPick } from "../json-pick.ts";
 import {
 	breakdown,
 	DEFAULT_OPTIONS,
+	SALARY_MIN,
 	yearFacts,
 } from "../src/breakdown/index.ts";
 import { sources } from "../src/breakdown/sources.ts";
@@ -35,6 +36,7 @@ import { ORIGIN, PAGES, type PageEntry } from "../src/seo/pages.ts";
 import { linkFigures, type RulesFile } from "../src/seo/rules-file.ts";
 import { avoidedWords, unlawfulYear } from "../src/seo/wording-check.ts";
 import { FOOTER } from "../src/site/wording.ts";
+import worker from "../worker/index.ts";
 import golden from "./fixtures/golden.json";
 
 const repo = join(import.meta.dirname, "..");
@@ -797,7 +799,52 @@ describe("/llms.txt", () => {
 		);
 		expect(files["llms.txt"]).toContain("## Pages\n");
 		expect(files["llms.txt"]).toContain("## Data\n");
-		expect(files["llms.txt"]).toContain("no calculation endpoint");
+		expect(files["llms.txt"]).not.toContain("no calculation endpoint");
+	});
+
+	it("says what the pages send, then gives the calculator tool's section, word for word (#242)", () => {
+		const intro = files["llms.txt"].slice(
+			files["llms.txt"].indexOf("What someone enters"),
+			files["llms.txt"].indexOf("## Pages"),
+		);
+		const salaryMin = formatRinggit(SALARY_MIN, { whole: true });
+		expect(salaryMin).toBe("RM\u00a01,700");
+		expect(intro).toBe(
+			[
+				"What someone enters on Petawang's pages stays on their device. The pages work out every figure in the browser and send nothing anywhere. The rules they use are in the data files below.",
+				"",
+				"## Calculator tool",
+				"",
+				`Petawang also has a calculator tool for assistants: a remote MCP server at \`${ORIGIN}/mcp\`, with no sign-in. Its one tool, \`salary_breakdown\`, takes the figures a person gave you: their monthly gross salary, age and marital status (and, when married, whether the spouse works), and optionally the number of children, the year, SKBBK, zakat and the language (\`en\` or \`ms\`). If the person hasn't told you their salary, age or marital status, ask them; don't guess. Details that are missing or contradict each other, and anything the tool doesn't take, are refused with an error. It returns the monthly breakdown (EPF, SOCSO, EIS, PCB, take-home, and the employer's shares and cost) in whole sen and as ringgit text, the reason for any figure that isn't the usual rate, notes, the rules year and the sources, the zakat working when it's asked for, any warnings, and a \`link\` that opens the same breakdown on Petawang. Petawang works the breakdown out, sends it back and keeps nothing: no record of the figures and no logs. To add it to Claude: Settings, then Connectors, then "Add custom connector", with that address. It covers Salary only; for Your map and Commitments, use a prefilled link (below).`,
+				"",
+				`When you use it, pass every warning on to the person: a warning says, for example, that the year asked for isn't in Petawang, or that the salary is below the ${salaryMin} minimum wage. Give the person the \`link\`. When \`link\` is null, for example for a salary below ${salaryMin}, which the Salary page doesn't take, give no \`/go/\` link and don't build one. Don't add advice around the figures.`,
+				"",
+				"",
+			].join("\n"),
+		);
+	});
+
+	it("gives an address the Worker answers with the tool it registers (#242)", async () => {
+		const address = files["llms.txt"].match(
+			/a remote MCP server at `([^`]+)`/,
+		)?.[1];
+		expect(address).toBe(`${ORIGIN}/mcp`);
+		// The Worker's own fetch handler, as Cloudflare calls it: the address lists salary_breakdown.
+		const res = await worker.fetch(
+			new Request(address as string, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Accept: "application/json, text/event-stream",
+				},
+				body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+			}),
+			{ ASSETS: { fetch: async () => new Response("asset", { status: 404 }) } },
+		);
+		expect(res.status).toBe(200);
+		expect(await res.text()).toContain('"name":"salary_breakdown"');
+		// "MCP" is said once, in this section only (CONTEXT.md, "Calculator tool").
+		expect(files["llms.txt"].match(/\bMCP\b/g)).toEqual(["MCP"]);
 	});
 
 	it("from a registry fixture: leaves out pages with no address or with noindex", () => {

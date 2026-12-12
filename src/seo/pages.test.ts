@@ -343,7 +343,7 @@ describe("the About entry (#39)", () => {
 			dateModified: "2026-12-07",
 		});
 		expect(about.description).toBe(
-			"What Petawang is and isn't, where its rules come from, how its figures are worked out and checked, and what happens to what you enter.",
+			"What Petawang is and isn't, where its rules come from, how its figures are worked out and checked, what happens to what you enter, and the calculator tool.",
 		);
 		expect(about.robots).toBeUndefined();
 		expect(canonical(about)).toBe(`${ORIGIN}/about`);

@@ -26,7 +26,7 @@ export const MAX_BODY = 8192;
 const HOST = "finance.alserembani.com";
 
 const DESCRIPTION =
-	"Works out a monthly salary breakdown for a private-sector employee in Malaysia, under the published rules for a year (the latest by default): EPF, SOCSO, EIS and PCB (monthly tax deduction), the take-home, and the employer's shares and cost, and zakat for information when asked. Returns each amount in whole sen and as ringgit text, the reason for any figure that isn't the usual rate, the rules year and sources, and a link that opens the same breakdown on Petawang, in English or Malay. A year Petawang doesn't have gets the latest rules, with a warning. A salary below the RM1,700 minimum wage is still worked out, with warnings and no link. It doesn't give advice or recommend products.";
+	"Works out a monthly salary breakdown for a private-sector employee in Malaysia, under the published rules for a year (the latest by default): EPF, SOCSO, EIS and PCB (monthly tax deduction), the take-home, and the employer's shares and cost, and zakat for information when asked. Returns each amount in whole sen and as ringgit text, the reason for any figure that isn't the usual rate, the rules year and sources, and a link that opens the same breakdown on Petawang, in English or Malay. A year Petawang doesn't have gets the latest rules, with a warning. A salary below the RM1,700 minimum wage, or above RM100,000 (the Salary page's limit), is still worked out, with warnings and no link. Missing details, and contradictory ones that would change the figures, are refused rather than guessed. It doesn't give advice or recommend products.";
 
 const CALCULATION_FAILED =
 	"The breakdown couldn't be worked out for these details. Nothing was kept.";

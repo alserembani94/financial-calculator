@@ -49,6 +49,21 @@ export { SITE_NAME };
 export const LICENSE = "https://creativecommons.org/licenses/by/4.0/";
 /** The attribution CC BY 4.0 asks for: the site name and its host. */
 export const ATTRIBUTION = `${SITE_NAME}, ${new URL(ORIGIN).host}`;
+/**
+ * The calculator tool's address (ADR-0010): the Worker answers it (worker/index.ts). /about and
+ * /llms.txt give it, the only two places it's published (#215).
+ */
+export const CALCULATOR_TOOL = `${ORIGIN}/mcp`;
+/**
+ * Claude's menu labels for adding the calculator tool (#215), as Claude shows them, in English on
+ * the Malay page too. /about's steps in both languages and /llms.txt build from them, so a change
+ * to Claude's menus is one edit.
+ */
+export const CLAUDE_LABELS = {
+	settings: "Settings",
+	connectors: "Connectors",
+	addConnector: "Add custom connector",
+} as const;
 
 /** The English pages' language, matching `I18nProvider locale="en-MY"`. A Malay page's is `ms-MY`. */
 export const LANGUAGE = "en-MY";
@@ -864,14 +879,14 @@ const ABOUT_TEXT: Record<
 > = {
 	en: {
 		description:
-			"What Petawang is and isn't, where its rules come from, how its figures are worked out and checked, and what happens to what you enter.",
+			"What Petawang is and isn't, where its rules come from, how its figures are worked out and checked, what happens to what you enter, and the calculator tool.",
 		name: "About",
 		line: "What Petawang is, and how its figures are worked out.",
 		alt: "Petawang: about Petawang and how it works things out.",
 	},
 	ms: {
 		description:
-			"Apa itu Petawang dan batasannya, dari mana peraturannya datang, cara angkanya dikira dan disemak, dan apa yang berlaku kepada maklumat yang anda masukkan.",
+			"Apa itu Petawang dan batasannya, sumber peraturannya, cara angkanya dikira dan disemak, apa yang berlaku kepada data anda, dan alat pengiraan.",
 		name: "Tentang",
 		line: "Apa itu Petawang, dan cara angkanya dikira.",
 		alt: "Petawang: tentang Petawang dan cara pengiraannya.",
