@@ -195,3 +195,29 @@ Take-home less every commitment, counted a month: loans and credit and other mon
 _Avoid_: disposable income, spare cash, savings
 _Malay_: baki selepas komitmen
 _Avoid in Malay_: pendapatan boleh guna, wang lebihan
+
+### Tax relief
+
+**Tax relief**:
+An amount taken off a year's income before income tax is worked out, each kind up to its own limit, such as life insurance or childcare fees. Also the name of the page that adds them up.
+_Avoid_: exemption, tax deduction, rebate, claimable
+_Malay_: pelepasan cukai
+_Avoid in Malay_: pengecualian cukai
+
+**Rebate**:
+An amount taken off the tax itself, ringgit for ringgit: the RM400 for chargeable income of RM35,000 or less, and zakat. Unlike a tax relief, which lowers the income the tax is worked out on.
+_Avoid_: relief, refund, offset
+_Malay_: rebat
+_Avoid in Malay_: diskaun cukai
+
+**Donation**:
+A gift of money to a body LHDN has approved, taken off the year's income before tax reliefs, up to 10% of it, and only counted when the person files. The law calls it a gift.
+_Avoid_: charity, sedekah, tax relief
+_Malay_: derma
+_Avoid in Malay_: sedekah
+
+**Possible refund**:
+PCB for the year less the tax after the person's tax reliefs, donations and rebates, never below zero: an estimate of what could come back when they file. It never changes take-home, which matches the payslip.
+_Avoid_: tax saving, rebate, money back guaranteed
+_Malay_: anggaran bayaran balik
+_Avoid in Malay_: penjimatan cukai
