@@ -116,6 +116,10 @@ describe("the product, rounded to the sen once, half up (#310)", () => {
 		// 0.1 * 3 in floating point is 0.30000000000000004.
 		expect(productSen(num("3"), num("0.1"))).toBe(30n);
 		expect(productSen(num("0.1"), num("0.3"))).toBe(3n);
+		// Half a sen exactly, where floating point falls just under it: 1.005 * 100 is
+		// 100.49999999999999, and 0.285 * 100 is 28.499999999999996. Both round up here.
+		expect(productSen(num("1"), num("1.005"))).toBe(101n);
+		expect(productSen(num("0.285"), num("1"))).toBe(29n);
 	});
 
 	it("rounds half a sen up, and anything below it down", () => {

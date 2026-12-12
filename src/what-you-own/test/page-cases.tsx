@@ -1335,6 +1335,22 @@ export function pageCases(W: PageWords) {
 				]);
 			});
 
+			it("lists less than one unit, or one, as the copy words it", async () => {
+				savedUnits([
+					{ units: "0.5", price: "2" },
+					{ units: "1", price: "2" },
+				]);
+				await visit();
+				expect(rows()).toEqual([
+					norm(
+						`${unitTrust} ${W.unitsLine("0.5", "RM 2.00")} ${W.asAtLine(W.monthYear(12, 2026))} RM 1.00 ${W.edit}`,
+					),
+					norm(
+						`${unitTrust} ${W.unitsLine("1", "RM 2.00")} ${W.asAtLine(W.monthYear(12, 2026))} RM 2.00 ${W.edit}`,
+					),
+				]);
+			});
+
 			it("editing, a product under RM 0.01 offers Remove", async () => {
 				savedUnits([{ name: "Fund" }]);
 				const user = userEvent.setup();

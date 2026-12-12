@@ -325,11 +325,9 @@ function OwnList({
 															data-units={item.units}
 															data-price={item.price}
 														>
-															{breakAfterCommas(
-																item.kind === "gold"
-																	? LIST.grams(item.units, item.price)
-																	: LIST.units(item.units, item.price),
-															)}
+															{item.kind === "gold"
+																? LIST.grams(item.units, item.price)
+																: LIST.units(item.units, item.price)}
 														</span>
 													) : null}
 													<span
@@ -567,10 +565,9 @@ function OwnForm({
 			units: isDecimal(reading.units) ? reading.units.text : null,
 			price: isDecimal(reading.price) ? reading.price.text : null,
 		});
+		// `entry` is null while units or a price don't read, so their problems stop a save there.
 		if (
 			problem === null &&
-			unitsProblem === null &&
-			priceProblem === null &&
 			reading.total === null &&
 			dateProblem === null &&
 			entry
