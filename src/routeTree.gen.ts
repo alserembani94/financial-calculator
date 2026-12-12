@@ -21,7 +21,9 @@ import { Route as MsRouteRouteImport } from './routes/ms/route'
 import { Route as PcbRouteImport } from './routes/pcb'
 import { Route as SalaryRouteImport } from './routes/salary'
 import { Route as ShowcaseRouteRouteImport } from './routes/showcase/route'
+import { Route as SimulatorRouteImport } from './routes/simulator'
 import { Route as SocsoRouteImport } from './routes/socso'
+import { Route as WhatYouOwnRouteImport } from './routes/what-you-own'
 import { Route as ArticlesIndexRouteImport } from './routes/articles/index'
 import { Route as ArticlesSlugRouteImport } from './routes/articles/$slug'
 import { Route as MsIndexRouteImport } from './routes/ms/index'
@@ -34,7 +36,9 @@ import { Route as MsInterestRouteImport } from './routes/ms/interest'
 import { Route as MsMapRouteImport } from './routes/ms/map'
 import { Route as MsPcbRouteImport } from './routes/ms/pcb'
 import { Route as MsSalaryRouteImport } from './routes/ms/salary'
+import { Route as MsSimulatorRouteImport } from './routes/ms/simulator'
 import { Route as MsSocsoRouteImport } from './routes/ms/socso'
+import { Route as MsWhatYouOwnRouteImport } from './routes/ms/what-you-own'
 import { Route as ShowcaseIndexRouteImport } from './routes/showcase/index'
 import { Route as MsArticlesIndexRouteImport } from './routes/ms/articles/index'
 import { Route as MsArticlesSlugRouteImport } from './routes/ms/articles/$slug'
@@ -99,9 +103,19 @@ const ShowcaseRouteRoute = ShowcaseRouteRouteImport.update({
   path: '/showcase',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SimulatorRoute = SimulatorRouteImport.update({
+  id: '/simulator',
+  path: '/simulator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SocsoRoute = SocsoRouteImport.update({
   id: '/socso',
   path: '/socso',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WhatYouOwnRoute = WhatYouOwnRouteImport.update({
+  id: '/what-you-own',
+  path: '/what-you-own',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArticlesIndexRoute = ArticlesIndexRouteImport.update({
@@ -164,9 +178,19 @@ const MsSalaryRoute = MsSalaryRouteImport.update({
   path: '/salary',
   getParentRoute: () => MsRouteRoute,
 } as any)
+const MsSimulatorRoute = MsSimulatorRouteImport.update({
+  id: '/simulator',
+  path: '/simulator',
+  getParentRoute: () => MsRouteRoute,
+} as any)
 const MsSocsoRoute = MsSocsoRouteImport.update({
   id: '/socso',
   path: '/socso',
+  getParentRoute: () => MsRouteRoute,
+} as any)
+const MsWhatYouOwnRoute = MsWhatYouOwnRouteImport.update({
+  id: '/what-you-own',
+  path: '/what-you-own',
   getParentRoute: () => MsRouteRoute,
 } as any)
 const ShowcaseIndexRoute = ShowcaseIndexRouteImport.update({
@@ -198,7 +222,9 @@ export interface FileRoutesByFullPath {
   '/map': typeof MapRoute
   '/pcb': typeof PcbRoute
   '/salary': typeof SalaryRoute
+  '/simulator': typeof SimulatorRoute
   '/socso': typeof SocsoRoute
+  '/what-you-own': typeof WhatYouOwnRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
   '/ms/ccris': typeof MsCcrisRoute
@@ -209,7 +235,9 @@ export interface FileRoutesByFullPath {
   '/ms/map': typeof MsMapRoute
   '/ms/pcb': typeof MsPcbRoute
   '/ms/salary': typeof MsSalaryRoute
+  '/ms/simulator': typeof MsSimulatorRoute
   '/ms/socso': typeof MsSocsoRoute
+  '/ms/what-you-own': typeof MsWhatYouOwnRoute
   '/articles/': typeof ArticlesIndexRoute
   '/ms/': typeof MsIndexRoute
   '/showcase/': typeof ShowcaseIndexRoute
@@ -227,7 +255,9 @@ export interface FileRoutesByTo {
   '/map': typeof MapRoute
   '/pcb': typeof PcbRoute
   '/salary': typeof SalaryRoute
+  '/simulator': typeof SimulatorRoute
   '/socso': typeof SocsoRoute
+  '/what-you-own': typeof WhatYouOwnRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
   '/ms/ccris': typeof MsCcrisRoute
@@ -238,7 +268,9 @@ export interface FileRoutesByTo {
   '/ms/map': typeof MsMapRoute
   '/ms/pcb': typeof MsPcbRoute
   '/ms/salary': typeof MsSalaryRoute
+  '/ms/simulator': typeof MsSimulatorRoute
   '/ms/socso': typeof MsSocsoRoute
+  '/ms/what-you-own': typeof MsWhatYouOwnRoute
   '/articles': typeof ArticlesIndexRoute
   '/ms': typeof MsIndexRoute
   '/showcase': typeof ShowcaseIndexRoute
@@ -259,7 +291,9 @@ export interface FileRoutesById {
   '/map': typeof MapRoute
   '/pcb': typeof PcbRoute
   '/salary': typeof SalaryRoute
+  '/simulator': typeof SimulatorRoute
   '/socso': typeof SocsoRoute
+  '/what-you-own': typeof WhatYouOwnRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
   '/ms/ccris': typeof MsCcrisRoute
@@ -270,7 +304,9 @@ export interface FileRoutesById {
   '/ms/map': typeof MsMapRoute
   '/ms/pcb': typeof MsPcbRoute
   '/ms/salary': typeof MsSalaryRoute
+  '/ms/simulator': typeof MsSimulatorRoute
   '/ms/socso': typeof MsSocsoRoute
+  '/ms/what-you-own': typeof MsWhatYouOwnRoute
   '/articles/': typeof ArticlesIndexRoute
   '/ms/': typeof MsIndexRoute
   '/showcase/': typeof ShowcaseIndexRoute
@@ -292,7 +328,9 @@ export interface FileRouteTypes {
     | '/map'
     | '/pcb'
     | '/salary'
+    | '/simulator'
     | '/socso'
+    | '/what-you-own'
     | '/articles/$slug'
     | '/ms/about'
     | '/ms/ccris'
@@ -303,7 +341,9 @@ export interface FileRouteTypes {
     | '/ms/map'
     | '/ms/pcb'
     | '/ms/salary'
+    | '/ms/simulator'
     | '/ms/socso'
+    | '/ms/what-you-own'
     | '/articles/'
     | '/ms/'
     | '/showcase/'
@@ -321,7 +361,9 @@ export interface FileRouteTypes {
     | '/map'
     | '/pcb'
     | '/salary'
+    | '/simulator'
     | '/socso'
+    | '/what-you-own'
     | '/articles/$slug'
     | '/ms/about'
     | '/ms/ccris'
@@ -332,7 +374,9 @@ export interface FileRouteTypes {
     | '/ms/map'
     | '/ms/pcb'
     | '/ms/salary'
+    | '/ms/simulator'
     | '/ms/socso'
+    | '/ms/what-you-own'
     | '/articles'
     | '/ms'
     | '/showcase'
@@ -352,7 +396,9 @@ export interface FileRouteTypes {
     | '/map'
     | '/pcb'
     | '/salary'
+    | '/simulator'
     | '/socso'
+    | '/what-you-own'
     | '/articles/$slug'
     | '/ms/about'
     | '/ms/ccris'
@@ -363,7 +409,9 @@ export interface FileRouteTypes {
     | '/ms/map'
     | '/ms/pcb'
     | '/ms/salary'
+    | '/ms/simulator'
     | '/ms/socso'
+    | '/ms/what-you-own'
     | '/articles/'
     | '/ms/'
     | '/showcase/'
@@ -384,7 +432,9 @@ export interface RootRouteChildren {
   MapRoute: typeof MapRoute
   PcbRoute: typeof PcbRoute
   SalaryRoute: typeof SalaryRoute
+  SimulatorRoute: typeof SimulatorRoute
   SocsoRoute: typeof SocsoRoute
+  WhatYouOwnRoute: typeof WhatYouOwnRoute
   ArticlesSlugRoute: typeof ArticlesSlugRoute
   ArticlesIndexRoute: typeof ArticlesIndexRoute
 }
@@ -475,11 +525,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShowcaseRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/simulator': {
+      id: '/simulator'
+      path: '/simulator'
+      fullPath: '/simulator'
+      preLoaderRoute: typeof SimulatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/socso': {
       id: '/socso'
       path: '/socso'
       fullPath: '/socso'
       preLoaderRoute: typeof SocsoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/what-you-own': {
+      id: '/what-you-own'
+      path: '/what-you-own'
+      fullPath: '/what-you-own'
+      preLoaderRoute: typeof WhatYouOwnRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/articles/': {
@@ -566,11 +630,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MsSalaryRouteImport
       parentRoute: typeof MsRouteRoute
     }
+    '/ms/simulator': {
+      id: '/ms/simulator'
+      path: '/simulator'
+      fullPath: '/ms/simulator'
+      preLoaderRoute: typeof MsSimulatorRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
     '/ms/socso': {
       id: '/ms/socso'
       path: '/socso'
       fullPath: '/ms/socso'
       preLoaderRoute: typeof MsSocsoRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
+    '/ms/what-you-own': {
+      id: '/ms/what-you-own'
+      path: '/what-you-own'
+      fullPath: '/ms/what-you-own'
+      preLoaderRoute: typeof MsWhatYouOwnRouteImport
       parentRoute: typeof MsRouteRoute
     }
     '/showcase/': {
@@ -607,7 +685,9 @@ interface MsRouteRouteChildren {
   MsMapRoute: typeof MsMapRoute
   MsPcbRoute: typeof MsPcbRoute
   MsSalaryRoute: typeof MsSalaryRoute
+  MsSimulatorRoute: typeof MsSimulatorRoute
   MsSocsoRoute: typeof MsSocsoRoute
+  MsWhatYouOwnRoute: typeof MsWhatYouOwnRoute
   MsIndexRoute: typeof MsIndexRoute
   MsArticlesSlugRoute: typeof MsArticlesSlugRoute
   MsArticlesIndexRoute: typeof MsArticlesIndexRoute
@@ -623,7 +703,9 @@ const MsRouteRouteChildren: MsRouteRouteChildren = {
   MsMapRoute: MsMapRoute,
   MsPcbRoute: MsPcbRoute,
   MsSalaryRoute: MsSalaryRoute,
+  MsSimulatorRoute: MsSimulatorRoute,
   MsSocsoRoute: MsSocsoRoute,
+  MsWhatYouOwnRoute: MsWhatYouOwnRoute,
   MsIndexRoute: MsIndexRoute,
   MsArticlesSlugRoute: MsArticlesSlugRoute,
   MsArticlesIndexRoute: MsArticlesIndexRoute,
@@ -657,7 +739,9 @@ const rootRouteChildren: RootRouteChildren = {
   MapRoute: MapRoute,
   PcbRoute: PcbRoute,
   SalaryRoute: SalaryRoute,
+  SimulatorRoute: SimulatorRoute,
   SocsoRoute: SocsoRoute,
+  WhatYouOwnRoute: WhatYouOwnRoute,
   ArticlesSlugRoute: ArticlesSlugRoute,
   ArticlesIndexRoute: ArticlesIndexRoute,
 }
