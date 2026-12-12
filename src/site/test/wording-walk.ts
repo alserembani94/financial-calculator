@@ -487,6 +487,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		YEARS.map((y) => [y, [y]]),
 	),
 	"tax.FROM_COMMITMENTS.house.estimate": { y2026: [1_379_128, 2026] },
+	"tax.FROM_COMMITMENTS.house.neededEarlier": { y2025: [2025, 2026] },
+	"tax.FROM_COMMITMENTS.house.figureEstimate": { amount: [1_379_128] },
 };
 
 const isElement = (value: object) => "$$typeof" in value;

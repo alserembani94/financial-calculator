@@ -53,8 +53,13 @@ firstHomeCases({
 	shared:
 		"Bagi pinjaman bersama, had dibahagi antara peminjam mengikut bahagian faedah yang dibayar oleh setiap orang.",
 	link: "Tambah butiran pinjaman dalam Komitmen",
+	figureEstimate: (amount) => `Anggaran ${amount}`,
+	neededEarlier: (year, thisYear) =>
+		`Untuk mengira pelepasan ini bagi tahun ${year}, masukkan faedah daripada penyata bank anda bagi tahun ${year}. Anggaran hanya dibuat bagi tahun ${thisYear}, daripada komitmen anda hari ini.`,
+	today: (year) =>
+		`Ini komitmen anda hari ini. Jika tahun ${year} berbeza, tukar angka bagi tahun ${year}.`,
 	limitsEstimate: (name, amount) =>
-		`Daripada Komitmen: ${name}, anggaran lebih kurang ${amount}`,
+		`Daripada Komitmen: ${name}, anggaran ${amount}`,
 	limitsCommitments: (name, amount) => `Daripada Komitmen: ${name}, ${amount}`,
 	advice:
 		/\b(?:tambah lagi|baki had|gunakan baki|masih boleh dituntut|top up|anda patut)\b/i,

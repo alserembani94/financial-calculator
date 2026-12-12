@@ -567,7 +567,9 @@ export function firstHomeCap(year: Year, price: HousePrice): Sen | null {
 
 /**
  * The first day a first home's sale and purchase agreement can be signed for the relief, by year:
- * 1 January 2025 (s.46B(1); the year file's note). The window's end isn't shown (copy §6.3).
+ * 1 January 2025. A constant here, checked against ITA s.46B(1): the year file has the date only
+ * in the relief's free-text `note`, with nothing structured to read (CR331-3). The window's end
+ * isn't shown (copy §6.3).
  */
 export const FIRST_HOME_SIGNED_FROM: Record<Year, string> = {
 	2025: "2025-01-01",

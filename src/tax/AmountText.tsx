@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { formatRinggit, type Sen } from "#/design-system";
 
 /**
@@ -34,4 +35,34 @@ export function WithAmount({ text, sen }: { text: string; sen: Sen }) {
 			{text.slice(at + amount.length)}
 		</>
 	);
+}
+
+/** An amount as `formatRinggit` writes it: "RM", a no-break space, the number. */
+const AMOUNT = /-?RM [\d,]+(?:\.\d+)?/g;
+
+/**
+ * Text with any number of amounts in it, such as a price band's "Up to RM 500,000: limit
+ * RM 7,000", each amount kept whole as `AmountText` keeps it (QA331-1): only the break between
+ * "RM" and its number is allowed, never one inside the number.
+ */
+export function WithAmounts({ text }: { text: string }) {
+	const parts: ReactNode[] = [];
+	let at = 0;
+	for (const match of text.matchAll(AMOUNT)) {
+		const start = match.index;
+		parts.push(text.slice(at, start));
+		const amount = match[0];
+		const split = amount.indexOf("RM") + 2;
+		parts.push(
+			<span key={start}>
+				<span className="whitespace-nowrap">{amount.slice(0, split)}</span>{" "}
+				<span className="whitespace-nowrap" data-number="">
+					{amount.slice(split + 1)}
+				</span>
+			</span>,
+		);
+		at = start + amount.length;
+	}
+	parts.push(text.slice(at));
+	return <>{parts}</>;
 }

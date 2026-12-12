@@ -141,7 +141,7 @@ Asked on this page only; unanswered lines count nothing (#291).
 | commitments.change.done | Changed here. Commitments still shows {monthly} a month. | Ditukar di sini. Komitmen masih menunjukkan {monthly} sebulan. |
 | commitments.change.done.yearly (draft, owner Q2) | Changed here. Commitments still shows {amount} a year. | Ditukar di sini. Komitmen masih menunjukkan {amount} setahun. |
 | commitments.change.reset | Use the Commitments figure | Guna angka Komitmen |
-| commitments.today (earlier year, #290) | These are your commitments today. If {year} was different, change the figure for {year}. | Ini komitmen anda hari ini. Jika tahun {year} berbeza, tukar angka bagi tahun {year}. |
+| commitments.today (earlier year, #290; shown whenever lines are listed, house loans included, CR331-1) | These are your commitments today. If {year} was different, change the figure for {year}. | Ini komitmen anda hari ini. Jika tahun {year} berbeza, tukar angka bagi tahun {year}. |
 | commitments.noRelief | Car, personal and study loans, cards, buy now pay later, other loans, rent, road tax and property charges have no tax relief. | Pinjaman kereta, peribadi dan pendidikan, kad kredit, beli sekarang bayar kemudian, pinjaman lain, sewa, cukai jalan dan caj hartanah tidak mempunyai pelepasan cukai. |
 | commitments.zakat (draft: names the zakat card's question, #329; not shown without a saved salary, when that card isn't, PM330-2) | Zakat lines are counted once, as a rebate, under "{zakat.question}". | Baris zakat dikira sekali, sebagai rebat, di bawah "{zakat.question}". |
 | commitments.empty (#295) | Nothing saved in Commitments yet. | Belum ada apa-apa disimpan dalam Komitmen. |
@@ -185,13 +185,15 @@ The answer files the line's yearly figure under that relief, so it shows in "Lim
 | house.interest.field | Interest paid in {year} | Faedah yang dibayar pada tahun {year} |
 | house.interest.hint | From your bank's yearly statement. Only the interest counts, not the whole instalment. | Daripada penyata tahunan bank anda. Hanya faedah yang dikira, bukan seluruh ansuran. |
 | house.islamic | For Islamic home financing, the profit counts the same way. | Bagi pembiayaan perumahan Islam, keuntungan yang dibayar dikira dengan cara yang sama. |
+| house.figure.estimate (draft, CR331-4, PM331-2: the row's figure when it's the estimate) | About {amount} (estimate) | Anggaran {amount} |
 | house.estimate | Estimate: about {interest} of interest in {year}, from the amount owed, instalment and months left on Commitments. Your bank's yearly statement gives the real figure. | Anggaran: faedah lebih kurang {interest} pada tahun {year}, daripada baki terhutang, ansuran dan baki bulan dalam Komitmen. Penyata tahunan bank anda menunjukkan angka sebenar. |
 | house.needed | To count this, enter the interest from your bank's yearly statement, or add the amount owed and months left on Commitments. | Untuk mengira pelepasan ini, masukkan faedah daripada penyata tahunan bank anda, atau tambah baki terhutang dan baki bulan dalam Komitmen. |
+| house.needed.earlier (draft, CR331-1, PM331-1: a year before this one has no estimate) | To count this for {year}, enter the interest from your bank's statement for {year}. The estimate is only for {thisYear}, from your commitments today. | Untuk mengira pelepasan ini bagi tahun {year}, masukkan faedah daripada penyata bank anda bagi tahun {year}. Anggaran hanya dibuat bagi tahun {thisYear}, daripada komitmen anda hari ini. |
 | house.shared | On a shared loan, the borrowers split the limit, each by their share of the interest paid. | Bagi pinjaman bersama, had dibahagi antara peminjam mengikut bahagian faedah yang dibayar oleh setiap orang. |
 | house.before (draft) | A house loan whose agreement was signed before {from} has no relief. | Pinjaman rumah yang perjanjiannya ditandatangani sebelum {from} tidak mempunyai pelepasan. |
 | house.link (draft) | Add the loan's details on Commitments | Tambah butiran pinjaman dalam Komitmen |
 
-`{from}` is "1 January 2025" / "1 Januari 2025" from the year file. The window's end date isn't shown: for 2025 and 2026 an agreement signed in the year is inside it, and the date would put "2027" in a string (the build's not-law check). The three-year limit isn't asked (#292).
+`{from}` is "1 January 2025" / "1 Januari 2025", a constant in the code checked against s.46B(1) (the year file has the date only in its free-text note, CR331-3). `house.who` (or `house.before` after "Doesn't count") is the "Counts as" field's description, read with it (CR331-5). The estimate is made for the current year only; for an earlier year only the statement's figure counts (`house.needed.earlier`). `house.islamic` and `house.shared` show only with a band that has a relief (QA331-3). The window's end date isn't shown: for 2025 and 2026 an agreement signed in the year is inside it, and the date would put "2027" in a string (the build's not-law check). The three-year limit isn't asked (#292).
 
 ## 7. Paid in the year: the list and the add sheet
 
@@ -321,6 +323,7 @@ Every amount in the card, a limit too, shows with its sen (RM 7,000.00), so no r
 | limits.over | {over} above the limit isn't counted | {over} yang melebihi had tidak dikira |
 | limits.subReached (#293: only once reached) | {kind}: its {cap} limit reached | {kind}: had {cap} dicapai |
 | limits.source.commitments | From Commitments: {name}, {amount} | Daripada Komitmen: {name}, {amount} |
+| limits.source.commitments.estimate (draft, #331, PM331-2: a house loan's estimated interest) | From Commitments: {name}, about {amount} (estimate) | Daripada Komitmen: {name}, anggaran {amount} |
 | limits.source.here | Added here: {name}, {amount} | Ditambah di sini: {name}, {amount} |
 | limits.shared (s.49) | EPF and life insurance share {cap} in all | KWSP dan insurans hayat berkongsi {cap} kesemuanya |
 | limits.epfRow (draft, #327: the EPF relief's row, which voluntary EPF shares with the salary's EPF) | EPF (salary and voluntary) | KWSP (gaji dan sukarela) |

@@ -261,6 +261,9 @@ export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
 			`Anggaran: faedah lebih kurang ${formatRinggit(interest)} pada tahun ${year}, daripada baki terhutang, ansuran dan baki bulan dalam Komitmen. Penyata tahunan bank anda menunjukkan angka sebenar.`,
 		needed:
 			"Untuk mengira pelepasan ini, masukkan faedah daripada penyata tahunan bank anda, atau tambah baki terhutang dan baki bulan dalam Komitmen.",
+		neededEarlier: (year, thisYear) =>
+			`Untuk mengira pelepasan ini bagi tahun ${year}, masukkan faedah daripada penyata bank anda bagi tahun ${year}. Anggaran hanya dibuat bagi tahun ${thisYear}, daripada komitmen anda hari ini.`,
+		figureEstimate: (amount) => `Anggaran ${formatRinggit(amount)}`,
 		shared:
 			"Bagi pinjaman bersama, had dibahagi antara peminjam mengikut bahagian faedah yang dibayar oleh setiap orang.",
 		link: "Tambah butiran pinjaman dalam Komitmen",
@@ -281,7 +284,7 @@ export const LIMITS: Words<typeof en.LIMITS> = {
 	commitments: (name, amount) =>
 		`Daripada Komitmen: ${name}, ${formatRinggit(amount)}`,
 	commitmentsEstimate: (name, amount) =>
-		`Daripada Komitmen: ${name}, anggaran lebih kurang ${formatRinggit(amount)}`,
+		`Daripada Komitmen: ${name}, anggaran ${formatRinggit(amount)}`,
 	spilled: (amount) =>
 		`Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: ${formatRinggit(amount)}`,
 	empty:

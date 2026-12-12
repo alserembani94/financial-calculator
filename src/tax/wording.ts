@@ -308,7 +308,8 @@ export const FROM_COMMITMENTS = {
 	donation: (relief: string, choice: string) => `${relief}: ${choice}`,
 	/**
 	 * A house loan's row (copy §6.3, #292, #331): asked as a first home's loan interest. `from` is
-	 * the first day the agreement can be signed, from the year's list; the window's end isn't said.
+	 * the first day the agreement can be signed (`FIRST_HOME_SIGNED_FROM`, a constant checked against
+	 * s.46B(1)); the window's end isn't said.
 	 */
 	house: {
 		yes: (from: string) =>
@@ -333,6 +334,15 @@ export const FROM_COMMITMENTS = {
 			`Estimate: about ${formatRinggit(interest)} of interest in ${year}, from the amount owed, instalment and months left on Commitments. Your bank's yearly statement gives the real figure.`,
 		needed:
 			"To count this, enter the interest from your bank's yearly statement, or add the amount owed and months left on Commitments.",
+		/**
+		 * Draft (CR331-1, PM331-1): a year before this one has no estimate, as Commitments' details
+		 * are today's; only the statement's figure counts.
+		 */
+		neededEarlier: (year: number, thisYear: number) =>
+			`To count this for ${year}, enter the interest from your bank's statement for ${year}. The estimate is only for ${thisYear}, from your commitments today.`,
+		/** Draft (CR331-4, PM331-2): the row's figure when it's the estimate. */
+		figureEstimate: (amount: Sen) =>
+			`About ${formatRinggit(amount)} (estimate)`,
 		shared:
 			"On a shared loan, the borrowers split the limit, each by their share of the interest paid.",
 		/** Draft in the copy. */
@@ -363,9 +373,9 @@ export const LIMITS = {
 	/** An answered Commitments line counted under the relief (#330). */
 	commitments: (name: string, amount: Sen) =>
 		`From Commitments: ${name}, ${formatRinggit(amount)}`,
-	/** A house loan's estimated interest (#331; draft, not in the copy). */
+	/** A house loan's estimated interest (#331, PM331-2; draft). */
 	commitmentsEstimate: (name: string, amount: Sen) =>
-		`From Commitments: ${name}, about ${formatRinggit(amount)}, an estimate`,
+		`From Commitments: ${name}, about ${formatRinggit(amount)} (estimate)`,
 	// Draft in the copy (#327): voluntary EPF counted under life insurance's limit.
 	spilled: (amount: Sen) =>
 		`From voluntary EPF, above the EPF relief's limit: ${formatRinggit(amount)}`,

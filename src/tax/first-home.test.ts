@@ -201,9 +201,23 @@ describe("a house loan's row (#331)", () => {
 		const [source] = commitmentSources([in2026 as never]);
 		expect(source?.amount).toBe(400_000);
 		expect(source?.estimate).toBeUndefined();
-		// 2025 has no statement: the estimate.
+		// 2025 has no statement: the estimate, while 2025 is this year.
 		const [in2025] = askedLines(record, 2025, [HOUSE]);
 		expect(in2025?.house?.from).toBe("estimate");
+	});
+
+	it("a year before this one has no estimate: only the statement's figure counts (CR331-1)", () => {
+		const record = firstHome("low");
+		const [earlier] = askedLines(record, 2025, [HOUSE], true);
+		expect(earlier?.house).toMatchObject({ estimate: null, from: null });
+		expect(earlier?.figure).toBe(0);
+		expect(commitmentSources([earlier as never])).toEqual([]);
+		const typed = withStatement(record, 2025, HOUSE, 300_000);
+		const [fromStatement] = askedLines(typed, 2025, [HOUSE], true);
+		expect(fromStatement?.house?.from).toBe("statement");
+		expect(commitmentSources([fromStatement as never])[0]?.amount).toBe(
+			300_000,
+		);
 	});
 
 	it("with neither the statement nor the details: it says what's needed, and nothing counts", () => {

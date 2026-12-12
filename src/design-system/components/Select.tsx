@@ -113,7 +113,7 @@ export function Select<T extends object>({
 		>
 			<Label>{label}</Label>
 			<RACButton className={trigger()}>
-				<SelectValue className="flex-1 data-placeholder:text-content-tertiary" />
+				<SelectValue className="min-w-0 flex-1 data-placeholder:text-content-tertiary" />
 				<ChevronDown
 					aria-hidden="true"
 					className="size-5 shrink-0 text-content-secondary transition-transform duration-(--motion-micro) group-data-open:rotate-180 motion-reduce:transition-none"
@@ -160,7 +160,7 @@ export function SelectItem({ className, children, ...props }: SelectItemProps) {
 		>
 			{composeRenderProps(children, (children, { isSelected }) => (
 				<>
-					<span className="flex-1">{children}</span>
+					<span className="min-w-0 flex-1">{children}</span>
 					{isSelected ? (
 						<Check
 							aria-hidden="true"

@@ -1443,7 +1443,7 @@ for (const path of PATHS)
 	});
 
 for (const width of [320, 375] as const)
-	test(`at ${width}px with 200% text: a house loan's row, its price band, the largest interest and its estimate stay in view, in both languages (#331)`, async ({
+	test(`at ${width}px with 200% text: a house loan's row, its price band, the largest interest and an earlier year's note stay in view, no amount breaks inside its number, in both languages (#331)`, async ({
 		page,
 	}) => {
 		await fixClock(page);
@@ -1459,11 +1459,11 @@ for (const width of [320, 375] as const)
 				await page.goto(path);
 				await page.getByRole("region", { name: W.heading }).waitFor();
 				if (year === 2025) await pick(page, "2025", "radio");
-				// 2026 has the statement's figure; 2025, the estimate.
+				// 2026 has the statement's figure; 2025, an earlier year, asks for its own (CR331-1).
 				await lineRow(page, 1)
 					.locator(
 						year === 2025
-							? '[data-note="house-estimate"]'
+							? '[data-note="house-needed"]'
 							: '[data-figure="line-year"]',
 					)
 					.waitFor();
@@ -1481,6 +1481,12 @@ for (const width of [320, 375] as const)
 					.locator('[data-figure="line-year"] [data-number]')
 					.evaluateAll((els) => els.map((el) => el.getClientRects().length)))
 					if (lines !== 1) wide.push(`${at}: a row's number on ${lines} lines`);
+				// The price band's trigger: each number on one line (QA331-1).
+				for (const lines of await lineRow(page, 1)
+					.locator("button[aria-haspopup] [data-number]")
+					.evaluateAll((els) => els.map((el) => el.getClientRects().length)))
+					if (lines !== 1)
+						wide.push(`${at}: a price band's number on ${lines} lines`);
 			}
 			await lineRow(page, 1)
 				.getByRole("button", { name: new RegExp(W.price) })
@@ -1488,6 +1494,13 @@ for (const width of [320, 375] as const)
 			await page.getByRole("listbox").waitFor();
 			await atRest(page);
 			for (const el of await runsPast(page)) wide.push(`${path} list: ${el}`);
+			const options = await page
+				.locator('[role="option"] [data-number]')
+				.evaluateAll((els) => els.map((el) => el.getClientRects().length));
+			if (options.length < 5) wide.push(`${path} list: amounts not found`);
+			for (const lines of options)
+				if (lines !== 1)
+					wide.push(`${path} list: an option's number on ${lines} lines`);
 			await page.keyboard.press("Escape");
 		}
 		expect(wide).toEqual([]);

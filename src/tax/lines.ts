@@ -183,7 +183,10 @@ export interface HouseFigures {
 	cap: Sen | null;
 	/** "Interest paid in {year}", typed from the bank's yearly statement; null when blank. */
 	statement: Sen | null;
-	/** The estimate from the amount owed, instalment and months left; null without them. */
+	/**
+	 * The estimate from the amount owed, instalment and months left; null without them, and for a
+	 * year before this one, as Commitments' details are today's (CR331-1).
+	 */
 	estimate: Sen | null;
 	/** What the year's figure is: the statement's, else the estimate; null with neither. */
 	from: "statement" | "estimate" | null;
@@ -213,10 +216,11 @@ function houseFigures(
 	year: Year,
 	line: Line,
 	answer: LineAnswer | undefined,
+	earlier: boolean,
 ): HouseFigures {
 	const price = answer?.price ?? null;
 	const statement = statementFor(record, year, line)?.amount ?? null;
-	const estimate = estimateFor(line);
+	const estimate = earlier ? null : estimateFor(line);
 	return {
 		price,
 		cap: price === null ? null : firstHomeCap(year, price),
@@ -227,18 +231,23 @@ function houseFigures(
 	};
 }
 
-/** The lines asked about, in Commitments' order, each with its answer and the year's figure. */
+/**
+ * The lines asked about, in Commitments' order, each with its answer and the year's figure.
+ * `earlier`: the year is before this one, so a house loan's interest isn't estimated from today's
+ * details; only the statement's figure counts (CR331-1).
+ */
 export function askedLines(
 	record: TaxRecord,
 	year: Year,
 	lines: readonly Line[],
+	earlier = false,
 ): AskedLine[] {
 	return lines.flatMap((line): AskedLine[] => {
 		const asked = askedAs(line);
 		if (asked === null) return [];
 		const answer = answerFor(record, line);
 		if (asked === "house") {
-			const house = houseFigures(record, year, line, answer);
+			const house = houseFigures(record, year, line, answer, earlier);
 			const figure =
 				house.from === "statement"
 					? (house.statement ?? 0)

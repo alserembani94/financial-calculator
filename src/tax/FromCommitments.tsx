@@ -14,7 +14,7 @@ import {
 import { formatDate } from "#/site/language";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
-import { WithAmount } from "./AmountText";
+import { WithAmount, WithAmounts } from "./AmountText";
 import { HOUSE_PRICES, type HousePrice } from "./ids";
 import {
 	type AskedLine,
@@ -79,6 +79,7 @@ const rowId = (id: number) => `commitment-line-${id}`;
 export function FromCommitments({
 	year,
 	earlier,
+	thisYear,
 	lines,
 	asked,
 	zakatQuestion,
@@ -89,6 +90,8 @@ export function FromCommitments({
 	year: Year;
 	/** The year chosen is before this one: the lines are today's (#290.5). */
 	earlier: boolean;
+	/** The year it is today: an estimate is made for it only (CR331-1). */
+	thisYear: number;
 	/** Every saved line. */
 	lines: readonly Line[];
 	asked: readonly AskedLine[];
@@ -130,6 +133,8 @@ export function FromCommitments({
 			<HouseRow
 				key={each.line.id}
 				year={year}
+				earlier={earlier}
+				thisYear={thisYear}
 				each={each}
 				onAnswer={(choice, price) => {
 					if (!each.answer) setMoved(each.line.id);
@@ -165,7 +170,8 @@ export function FromCommitments({
 					</div>
 				) : (
 					<>
-						{earlier && asked.some((a) => a.house === null) ? (
+						{/* Every listed line, a house loan's too, is as it is today (CR331-1). */}
+						{earlier && asked.length > 0 ? (
 							<p
 								className="text-small text-content-secondary"
 								data-note="commitments-today"
@@ -331,11 +337,11 @@ function CommitmentRow({
 }
 
 /**
- * A house loan's choices break anywhere once nothing else fits: the Malay answer's
- * "ditandatangani", and a price band's "RM 500,000:" beside the list's tick, at 200% text on a
- * 320px screen, would otherwise run past it (the #331 stress pair). At other sizes nothing breaks.
+ * A house loan's choices wrap at words, and a word breaks only when it can't fit on a line by
+ * itself: the Malay answer's "ditandatangani" at 200% text on a 320px screen (QA331-1). An
+ * amount never breaks inside its number (`WithAmounts`).
  */
-const ANYWHERE = "wrap-anywhere";
+const WRAP = "wrap-break-word";
 
 /**
  * A house loan's row (copy §6.3, #292, #331): "Counts as" a first home's loan interest, then the
@@ -346,11 +352,16 @@ const ANYWHERE = "wrap-anywhere";
  */
 function HouseRow({
 	year,
+	earlier,
+	thisYear,
 	each,
 	onAnswer,
 	onStatement,
 }: {
 	year: Year;
+	/** The year is before this one: no estimate, only the statement's figure (CR331-1). */
+	earlier: boolean;
+	thisYear: number;
 	each: AskedLine;
 	onAnswer: (choice: Choice, price?: HousePrice) => void;
 	onStatement: (amount: Sen | null) => void;
@@ -383,7 +394,14 @@ function HouseRow({
 						data-figure="line-year"
 						data-sen={figure}
 					>
-						<WithAmount text={W.yearFigure(figure, year)} sen={figure} />
+						<WithAmount
+							text={
+								house?.from === "estimate"
+									? W.house.figureEstimate(figure)
+									: W.yearFigure(figure, year)
+							}
+							sen={figure}
+						/>
 					</span>
 				) : null}
 			</div>
@@ -394,6 +412,10 @@ function HouseRow({
 						{W.countsAs}
 					</>
 				}
+				// Who it's for, read with the choice (CR331-5).
+				description={
+					answer?.countsAs === "none" ? W.house.before(from) : W.house.who
+				}
 				placeholder={CONTROLS.choose}
 				selectedKey={selected}
 				onSelectionChange={(key) => {
@@ -401,17 +423,14 @@ function HouseRow({
 					if (choice && choice.key !== selected)
 						onAnswer(choice, price ?? undefined);
 				}}
-				className="max-w-md wrap-anywhere"
+				className={`max-w-md ${WRAP}`}
 			>
 				{choices.map((choice) => (
-					<SelectItem key={choice.key} id={choice.key} className={ANYWHERE}>
+					<SelectItem key={choice.key} id={choice.key} className={WRAP}>
 						{choiceLabel(choice, year, asked)}
 					</SelectItem>
 				))}
 			</Select>
-			<p className="text-small text-content-secondary" data-note="house-who">
-				{answer?.countsAs === "none" ? W.house.before(from) : W.house.who}
-			</p>
 			{notThisYear ? (
 				<p
 					className="text-small text-content-primary"
@@ -436,15 +455,22 @@ function HouseRow({
 							const choice = choices[0];
 							if (band && band !== price && choice) onAnswer(choice, band);
 						}}
-						className="max-w-md wrap-anywhere"
+						className={`max-w-md ${WRAP}`}
 					>
 						{HOUSE_PRICES.map((band) => {
 							const cap = firstHomeCap(year, band);
+							const text =
+								band === "high" || cap === null
+									? W.house.price.high
+									: W.house.price[band](cap);
 							return (
-								<SelectItem key={band} id={band} className={ANYWHERE}>
-									{band === "high" || cap === null
-										? W.house.price.high
-										: W.house.price[band](cap)}
+								<SelectItem
+									key={band}
+									id={band}
+									textValue={text}
+									className={WRAP}
+								>
+									<WithAmounts text={text} />
 								</SelectItem>
 							);
 						})}
@@ -454,6 +480,7 @@ function HouseRow({
 							// A year's own field: the figure is that year's.
 							key={year}
 							year={year}
+							name={name}
 							statement={house?.statement ?? null}
 							onStatement={onStatement}
 						/>
@@ -471,7 +498,15 @@ function HouseRow({
 							/>
 						</p>
 					) : null}
-					{withRelief && house?.from === null ? (
+					{withRelief && house?.from === null && earlier ? (
+						<p
+							className="text-small text-content-primary"
+							data-note="house-needed"
+						>
+							{W.house.neededEarlier(year, thisYear)}
+						</p>
+					) : null}
+					{withRelief && house?.from === null && !earlier ? (
 						<div
 							className="flex flex-col gap-1 text-small"
 							data-note="house-needed"
@@ -482,10 +517,13 @@ function HouseRow({
 							</p>
 						</div>
 					) : null}
-					<div className="flex flex-col gap-1 text-small text-content-secondary">
-						<p data-note="house-islamic">{W.house.islamic}</p>
-						<p data-note="house-shared">{W.house.shared}</p>
-					</div>
+					{/* Only beside a relief that applies: not above RM750,000 (QA331-3). */}
+					{withRelief ? (
+						<div className="flex flex-col gap-1 text-small text-content-secondary">
+							<p data-note="house-islamic">{W.house.islamic}</p>
+							<p data-note="house-shared">{W.house.shared}</p>
+						</div>
+					) : null}
 				</>
 			) : null}
 		</li>
@@ -498,17 +536,25 @@ function HouseRow({
  */
 function StatementField({
 	year,
+	name,
 	statement,
 	onStatement,
 }: {
 	year: Year;
+	/** The loan's name, read first, as the row's selects are (QA331-2). */
+	name: string;
 	statement: Sen | null;
 	onStatement: (amount: Sen | null) => void;
 }) {
 	const { FROM_COMMITMENTS: W } = useWords(TAX_WORDS);
 	return (
 		<MoneyField
-			label={W.house.interestField(year)}
+			label={
+				<>
+					<VisuallyHidden>{`${name}: `}</VisuallyHidden>
+					{W.house.interestField(year)}
+				</>
+			}
 			description={W.house.interestHint}
 			defaultValue={statement ?? undefined}
 			maxValue={AMOUNT_MAX}

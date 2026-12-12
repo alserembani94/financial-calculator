@@ -160,7 +160,8 @@ export function TaxReliefScreen() {
 	const entries = entriesIn(record, year);
 	const answers = answersIn(record, year);
 	// The lines asked about, and the answered ones' figures for the year, counted beside the entries.
-	const asked = askedLines(record, year, lines);
+	const earlier = year < today.getFullYear();
+	const asked = askedLines(record, year, lines, earlier);
 	const sources = commitmentSources(asked);
 	const counting = [...entries, ...sources];
 	const from = salary ? fromSalary(salary.details, salary.options, year) : null;
@@ -261,7 +262,8 @@ export function TaxReliefScreen() {
 					) : null}
 					<FromCommitments
 						year={year}
-						earlier={year < today.getFullYear()}
+						earlier={earlier}
+						thisYear={today.getFullYear()}
 						lines={lines}
 						asked={asked}
 						zakatQuestion={figures?.zakat ? ZAKAT.question : null}

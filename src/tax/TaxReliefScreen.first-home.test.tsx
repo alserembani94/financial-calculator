@@ -35,8 +35,13 @@ firstHomeCases({
 	shared:
 		"On a shared loan, the borrowers split the limit, each by their share of the interest paid.",
 	link: "Add the loan's details on Commitments",
+	figureEstimate: (amount) => `About ${amount} (estimate)`,
+	neededEarlier: (year, thisYear) =>
+		`To count this for ${year}, enter the interest from your bank's statement for ${year}. The estimate is only for ${thisYear}, from your commitments today.`,
+	today: (year) =>
+		`These are your commitments today. If ${year} was different, change the figure for ${year}.`,
 	limitsEstimate: (name, amount) =>
-		`From Commitments: ${name}, about ${amount}, an estimate`,
+		`From Commitments: ${name}, about ${amount} (estimate)`,
 	limitsCommitments: (name, amount) => `From Commitments: ${name}, ${amount}`,
 	advice:
 		/\b(?:top up|remaining|left to|use your|more to claim|unused|you should)\b/i,

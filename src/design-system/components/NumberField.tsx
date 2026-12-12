@@ -1,6 +1,6 @@
 import { NumberFormatter, NumberParser } from "@internationalized/number";
 import { Minus, Plus } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
 	Button as RACButton,
 	Input as RACInput,
@@ -37,8 +37,11 @@ export interface NumberFieldBaseProps
 	> {
 	/** Adds to the outer wrapper's styles. */
 	className?: string;
-	/** The visible label. Name the number: "Age", "Children under 18". */
-	label: string;
+	/**
+	 * The visible label. Name the number: "Age", "Children under 18". In a list of rows that each
+	 * have one, a `VisuallyHidden` part can name the row first, as `Select`'s label can.
+	 */
+	label: ReactNode;
 	/** One sentence of guidance under the field, read with it by screen readers. */
 	description?: string;
 	/**
