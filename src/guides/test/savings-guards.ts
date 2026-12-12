@@ -142,11 +142,11 @@ export const RANKS =
 /**
  * Petawang's own Shariah label, in English and Malay, in KWSP's spelling and the SC's (QA308-2):
  * "Shariah-compliant", "Shariah compliant", "patuh Syariah", "patuh Shariah", "halal", "lulus
- * Syariah". ASNB's word for its funds is "harus", and EPF's and PPA's are their own names for a
+ * Syariah", "diluluskan/disahkan/mematuhi/menepati Syariah", "compliant with Shariah" (RE308-3). ASNB's word for its funds is "harus", and EPF's and PPA's are their own names for a
  * choice ("Simpanan Shariah", "Shariah-based"), none of which is a label.
  */
 export const SHARIAH_LABEL =
-	/\b(?:Shariah|Syariah|Sharia|Syariat)[- ]?compliant\b|\bpatuh[- ]?(?:Shariah|Syariah|Sharia|Syariat)\b|\bhalal\b|\blulus[- ]?(?:Shariah|Syariah|Sharia|Syariat)\b/iu;
+	/\b(?:Shariah|Syariah|Sharia|Syariat)[- ]?compliant\b|\bpatuh[- ]?(?:Shariah|Syariah|Sharia|Syariat)\b|\bhalal\b|\b(?:lulus|diluluskan|disahkan|mematuhi|menepati)[- ]?(?:Shariah|Syariah|Sharia|Syariat)\b|\bcompliant with (?:the )?(?:Shariah|Syariah|Sharia|Syariat)\b/iu;
 
 /**
  * The only places a Shariah label may stand (CR308-5, QA308-3): the SC's own list, by its title, and
@@ -345,6 +345,7 @@ export const SAVINGS_PROPER_NAMES: Record<"en" | "ms", readonly string[]> = {
 		"Malaysians",
 		"Market",
 		"Members",
+		"Minister",
 		"Monthly",
 		"Motor",
 		"Muslims",
@@ -470,6 +471,7 @@ export const SAVINGS_PROPER_NAMES: Record<"en" | "ms", readonly string[]> = {
 		"Malaysia",
 		"Memberikan",
 		"Mengenai",
+		"Menteri",
 		"Nasihat",
 		"Nasional",
 		"Negara",

@@ -193,7 +193,7 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 				"Simpanan boleh dikeluarkan. Untuk kekal dalam giliran haji, pendeposit mengekalkan baki yang ditetapkan TH.",
 			taxRelief: NO_RELIEF,
 			record:
-				"TH mengisytiharkan agihan keuntungan setiap tahun selepas tahun itu berakhir, di bawah seksyen 22 Akta Tabung Haji 1995.",
+				"Di bawah seksyen 22 Akta Tabung Haji 1995, TH boleh mengisytiharkan agihan keuntungan bagi sesuatu tahun selepas tahun itu berakhir, dengan kelulusan Menteri.",
 		},
 		unittrust: {
 			name: "Unit amanah",
@@ -323,7 +323,7 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 			takingOut:
 				"Dengan menjualnya, yang biasanya mengambil masa berbulan dan melibatkan kos seperti fi guaman dan duti setem.",
 			taxRelief:
-				"Nilainya tidak dikira untuk pelepasan cukai. Faedah pinjaman bagi rumah pertama yang perjanjian jual belinya dimeterai antara 2025 dan 2027 boleh dikira, sehingga had yang ditetapkan LHDN. Keuntungan daripada menjualnya boleh dikenakan cukai keuntungan harta tanah (CKHT).",
+				"Nilainya tidak dikira untuk pelepasan cukai. Faedah pinjaman bagi rumah pertama yang perjanjian jual belinya dimeterai antara 2025 dan 2027 boleh dikira, bagi rumah dalam had harga LHDN dan sehingga jumlah yang ditetapkan LHDN. Keuntungan daripada menjualnya boleh dikenakan cukai keuntungan harta tanah (CKHT).",
 			record: "Hak miliknya, di pejabat tanah.",
 		},
 		vehicle: {

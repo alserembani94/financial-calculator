@@ -649,6 +649,12 @@ describe("what the page never shows (#308, the owner's rules on #301)", () => {
 			"Simpanan patuh Shariah",
 			"dana halal",
 			"lulus Syariah",
+			"diluluskan Syariah",
+			"disahkan Syariah",
+			"mematuhi Syariah",
+			"menepati Syariah",
+			"compliant with Shariah",
+			"Compliant With The Sharia",
 		])
 			expect(SHARIAH_LABEL.test(label), label).toBe(true);
 		expect(SHARIAH_LABEL.test("Simpanan Shariah")).toBe(false);

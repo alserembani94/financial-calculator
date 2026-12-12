@@ -253,7 +253,7 @@ export const SAVINGS = {
 				"Savings can be taken out. To keep a place in the hajj queue, a depositor keeps the balance TH sets.",
 			taxRelief: NO_RELIEF,
 			record:
-				"TH declares each year's profit distribution after the year ends, under section 22 of the Tabung Haji Act 1995.",
+				"Under section 22 of the Tabung Haji Act 1995, TH may declare a profit distribution for a year once it has ended, with the Minister's approval.",
 		},
 		unittrust: {
 			name: "Unit trust",
@@ -380,7 +380,7 @@ export const SAVINGS = {
 			// LHDN's relief for first-home loan interest (`LHDN_RELIEFS`, s.46B; CR308-1): sale and
 			// purchase agreements from 1 January 2025 to 31 December 2027, so checked again by YA2027.
 			taxRelief:
-				"Its value doesn't count for tax relief. Interest on a loan for a first home whose sale and purchase agreement was signed from 2025 to 2027 can count, up to the limit LHDN sets. A gain on selling it can be taxed, as real property gains tax (RPGT).",
+				"Its value doesn't count for tax relief. Interest on a loan for a first home whose sale and purchase agreement was signed from 2025 to 2027 can count, for a home within LHDN's price limits and up to the amount LHDN sets. A gain on selling it can be taxed, as real property gains tax (RPGT).",
 			record: "Its title, at the land office.",
 		},
 		vehicle: {
