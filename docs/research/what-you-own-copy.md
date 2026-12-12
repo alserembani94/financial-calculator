@@ -99,7 +99,6 @@ No string names a platform, app, broker or fund house (owner's rule, 2026-12-12)
 | Months covered | Months of commitments covered | Bulan komitmen yang boleh ditampung |
 | Months value | {n} months | {n} bulan |
 | Months working | Available now {a} ÷ commitments {c} a month. | Boleh guna sekarang {a} ÷ komitmen {c} sebulan. |
-| AKPK note (explainer) | AKPK's guidance is to keep 3 to 6 months of all your spending aside ({source}, {date}). This figure counts commitments only. | Panduan AKPK ialah menyimpan 3 hingga 6 bulan perbelanjaan ({source}, {date}). Angka ini mengira komitmen sahaja. |
 | Households heading | Beside Malaysian households overall | Berbanding isi rumah Malaysia keseluruhan |
 | Column | Yours | Anda |
 | Column | Households | Isi rumah |
@@ -347,4 +346,4 @@ Each choice: name · line, then its "What is this?" note.
 - Every string ships in both languages together; add the new modules to `malay-wording.test.ts` MODULES/SAMPLES.
 - The PIDM figure (RM 250,000), PRS 8% penalty and 70/30 split, DOSM figures and BNM ratios are checked again in "Check the figures the build will use against their sources" (#302) before code.
 - Link targets for "check" lines are in what-you-own-proposal.md §8a; use the final addresses from what-you-own-source-check.md (BNM's list of regulatees now redirects to /directories/; PPA's providers page to /prs-fund/list-of-schemes-funds/prs-providers/).
-- Source check (#302) changes: the 61% emergency-cash figure is BNM's Financial Capability and Inclusion Demand Side Survey 2024 (in BNM's Annual Report 2024), credit BNM, not FEN; the inflation start figure is Petawang's average of DOSM's yearly rates, never called a DOSM figure; the wage range needs both years in the same scope (citizens) before it ships; the AKPK "3 to 6 months" line is pending the owner (see #302).
+- Source check (#302) changes: the 61% emergency-cash figure is BNM's Financial Capability and Inclusion Demand Side Survey 2024 (in BNM's Annual Report 2024), credit BNM, not FEN; the inflation start figure is Petawang's average of DOSM's yearly rates, never called a DOSM figure; the wage range needs both years in the same scope (citizens) before it ships; the AKPK "3 to 6 months" line is dropped (owner, 2026-12-12): the explainer shows only the arithmetic.
