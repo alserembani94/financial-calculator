@@ -21,7 +21,8 @@ import {
 	LINK_KEY,
 	LINK_TYPE,
 } from "#/commitments";
-import { SAVINGS_NOW_MAX, type Savings } from "#/projection";
+import type { Savings } from "#/projection";
+import { SAVINGS_NOW_MAX } from "#/projection/limits";
 
 /** The newest format version this Petawang reads. A link without `v` is version 1. */
 export const LINK_VERSION = 1;
