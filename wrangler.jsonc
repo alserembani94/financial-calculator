@@ -1,12 +1,12 @@
-// Petawang on Cloudflare Workers: the build in dist/ as static assets, plus one small script for
-// missing files (ADR-0006). Workers Builds deploys it with `bun run deploy` after the build (docs/deploy.md).
+// Petawang on Cloudflare Workers: the build in dist/ as static assets, plus the Worker built from
+// worker/index.ts into dist-worker/ by `bun run build` (ADR-0006, ADR-0010). Workers Builds deploys it with `bun run deploy` after the build (docs/deploy.md).
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	// Must match the Worker in the dashboard.
 	"name": "financial-calculator",
 	// 2025-04-01 or later: a page navigation to a missing file gets 404.html without running the script.
 	"compatibility_date": "2026-12-01",
-	"main": "worker/not-found.js",
+	"main": "dist-worker/index.js",
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS",

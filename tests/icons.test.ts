@@ -142,20 +142,23 @@ describe("the build's icons", () => {
 		const tile = [10, 107, 108, 255]; // LIGHT["interactive-primary"], opaque
 		const safe = 0.4 * 512;
 		let outside = 0;
+		/** Pixels outside the circle that aren't the tile: one expect for all 262,144, not one each (that alone took ~4 s on CI). */
+		const offTile: string[] = [];
 		/** How far the rings reach from the centre: anything not the tile colour. */
 		let reach = 0;
 		for (let y = 0; y < 512; y++)
 			for (let x = 0; x < 512; x++) {
 				const at = (y * 512 + x) * 4;
-				const pixel = [...rgba.subarray(at, at + 4)];
+				const isTile = tile.every((v, i) => rgba[at + i] === v);
 				// Each pixel's centre, from the canvas's centre.
 				const r = Math.hypot(x + 0.5 - 256, y + 0.5 - 256);
 				if (r > safe) {
 					outside++;
-					expect(pixel, `${x},${y}`).toEqual(tile);
-				} else if (pixel.join() !== tile.join()) reach = Math.max(reach, r);
+					if (!isTile) offTile.push(`${x},${y}`);
+				} else if (!isTile) reach = Math.max(reach, r);
 			}
 		expect(outside).toBeGreaterThan(0);
+		expect(offTile).toEqual([]);
 		// The mark is there and fills the circle well: the outer ring reaches past 3/4 of it.
 		expect(reach).toBeGreaterThan(0.75 * safe);
 		expect(reach).toBeLessThan(safe);

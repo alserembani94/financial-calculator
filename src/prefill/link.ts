@@ -7,9 +7,9 @@
 import {
 	CHILDREN_MAX,
 	checkDetails,
+	isYear,
 	type MaritalStatus,
 	type Sen,
-	YEARS,
 	type Year,
 } from "#/breakdown";
 import {
@@ -21,8 +21,7 @@ import {
 	LINK_KEY,
 	LINK_TYPE,
 } from "#/commitments";
-import type { Savings } from "#/projection";
-import { SAVINGS_NOW_MAX } from "#/salary/storage";
+import { SAVINGS_NOW_MAX, type Savings } from "#/projection";
 
 /** The newest format version this Petawang reads. A link without `v` is version 1. */
 export const LINK_VERSION = 1;
@@ -289,7 +288,7 @@ export function readLink(hash: string): Link {
 	if (yearText !== null) {
 		const asked = /^[1-9]\d{3}$/.test(yearText) ? Number(yearText) : null;
 		if (asked === null) unusable = true;
-		else if ((YEARS as readonly number[]).includes(asked)) year = asked as Year;
+		else if (isYear(asked)) year = asked;
 		else askedYear = asked;
 	}
 

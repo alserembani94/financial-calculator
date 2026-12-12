@@ -28,7 +28,7 @@ import { rm, type Sen } from "./money";
 
 import type { Year } from "./years";
 
-export { LATEST_YEAR, YEARS, type Year } from "./years";
+export { isYear, LATEST_YEAR, YEARS, type Year } from "./years";
 
 /** One EPF Third Schedule row, in sen: [from, to, employer, employee]. */
 export interface EpfRow {
