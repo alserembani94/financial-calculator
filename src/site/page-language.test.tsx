@@ -94,6 +94,7 @@ describe("the page language", () => {
 			"/pcb",
 			"/ccris",
 			"/interest",
+			"/savings-and-investments",
 			"/about",
 		]);
 		rerender(inLang("ms", <SiteFooter />));
@@ -104,6 +105,7 @@ describe("the page language", () => {
 			"/ms/pcb",
 			"/ms/ccris",
 			"/ms/interest",
+			"/ms/savings-and-investments",
 			"/ms/about",
 		]);
 	});

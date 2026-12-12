@@ -398,7 +398,15 @@ describe("the guides' check-again-by dates through the build (#225)", () => {
 
 	it("warn through this.warn, and never fail the build", () => {
 		expect(() => start(guideChecks(() => "2027-04-01"))).not.toThrow();
-		expect(start(guideChecks(() => "2027-04-01"))).toHaveLength(2);
+		const warned = start(guideChecks(() => "2027-04-01"));
+		expect(
+			warned.filter((w) => w.startsWith("guides: /interest:")),
+		).toHaveLength(2);
+		// Kinds of savings and investments (#308): fourteen of its sources are due by then.
+		expect(
+			warned.filter((w) => w.startsWith("guides: /savings-and-investments:")),
+		).toHaveLength(14);
+		expect(warned).toHaveLength(16);
 	});
 
 	it("are checked on Malaysia's day by default", () => {

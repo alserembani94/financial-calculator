@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { CommitmentsSource } from "#/commitments/sources";
 import { Link, SourceNote, Wordmark } from "#/design-system";
-import { GUIDE_SOURCES, type LoanGuideId, PAGES } from "#/seo/pages";
+import { GUIDE_SOURCES, type GuideId, PAGES } from "#/seo/pages";
 import { formatDate } from "#/site/language";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { PageEnd, Section } from "#/site/ReadingPage";
@@ -17,12 +17,13 @@ export const sentence = "text-body";
  * A source, titled and linked in the page's language, opening in a new tab, with the day it was
  * checked. A source with its own date (BNM's participants list, a policy document's issue date)
  * gives it after its title. A source with no Malay version (its English address given twice) says
- * so on the Malay page.
+ * so on the Malay page, and one with only a Malay page (`onlyIn: "ms"`, #308) says so on the English
+ * one.
  */
-function Source({
+export function Source({
 	source,
 }: {
-	source: CommitmentsSource & { dated?: string };
+	source: CommitmentsSource & { dated?: string; onlyIn?: "ms" };
 }) {
 	const { CONTROLS } = useWords(SITE_WORDS);
 	const { GUIDE_TEXT } = useWords(GUIDE_WORDS);
@@ -30,8 +31,12 @@ function Source({
 	const dated = source.dated
 		? `${source.title[lang]}, ${formatDate(source.dated, lang)}`
 		: source.title[lang];
-	const title =
-		source.href.ms === source.href.en ? GUIDE_TEXT.englishOnly(dated) : dated;
+	const single = source.href.ms === source.href.en;
+	const title = !single
+		? dated
+		: source.onlyIn === "ms"
+			? GUIDE_TEXT.malayOnly(dated)
+			: GUIDE_TEXT.englishOnly(dated);
 	return (
 		<SourceNote
 			publisher={source.publisher}
@@ -71,17 +76,18 @@ export function ToCommitments({
 }
 
 /**
- * A Loans and credit guide (#224, #225; spec #205 "Guides pages"), shaped like the education pages:
+ * A guide (#224, #225, #308; spec #205 "Guides pages"), shaped like the education pages:
  * the site's header, the h1, the guide's own headed sections (`children`), then its sources from
  * `GUIDE_SOURCES` (the same list its `Article`'s citations come from), the licence line and the day
- * it was updated, and the site's footer. No calculator: a guide explains, and links to Commitments.
+ * it was updated, and the site's footer. No calculator: a guide explains. A Loans and credit guide links
+ * to Commitments.
  */
 export function GuidePage({
 	guide,
 	title,
 	children,
 }: {
-	guide: LoanGuideId;
+	guide: GuideId;
 	title: string;
 	children: ReactNode;
 }) {

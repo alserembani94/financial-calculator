@@ -267,18 +267,29 @@ describe("the header's navigation (#121)", () => {
 				).toEqual([current]);
 			});
 
-	// #217, #224 (copy: docs/research/commitments-copy.md §1): More holds every page but Salary,
-	// Commitments and Your map, in three sections each named by its heading.
+	// #217, #224, #308 (copy: docs/research/commitments-copy.md §1, what-you-own-copy.md §1): More
+	// holds every page but Salary, Commitments and Your map, in four sections each named by its
+	// heading.
 	for (const [path, more_, sections] of [
 		[
 			"/epf",
 			"More",
-			["Guides: Deductions", "Guides: Loans and credit", "Petawang"],
+			[
+				"Guides: Deductions",
+				"Guides: Loans and credit",
+				"Guides: Savings and investments",
+				"Petawang",
+			],
 		],
 		[
 			"/ms/epf",
 			"Lagi",
-			["Panduan: Potongan", "Panduan: Pinjaman dan kredit", "Petawang"],
+			[
+				"Panduan: Potongan",
+				"Panduan: Pinjaman dan kredit",
+				"Panduan: Simpanan dan pelaburan",
+				"Petawang",
+			],
 		],
 	] as const)
 		it(`${path}: More reads "${more_}" and holds the sections ${sections.join(", ")} (#217)`, async () => {
@@ -287,11 +298,12 @@ describe("the header's navigation (#121)", () => {
 			expect([
 				W.NAV.guidesDeductions,
 				W.NAV.guidesLoans,
+				W.NAV.guidesSavings,
 				W.NAV.petawang,
 			]).toEqual(sections);
 			await userEvent.setup().click(more());
 			const menu = await screen.findByRole("menu", { name: more_ });
-			expect(within(menu).getAllByRole("group")).toHaveLength(3);
+			expect(within(menu).getAllByRole("group")).toHaveLength(4);
 			for (const name of sections)
 				expect(within(menu).getByRole("group", { name })).toBeInTheDocument();
 			expect(
@@ -306,6 +318,7 @@ describe("the header's navigation (#121)", () => {
 					"/pcb",
 					"/ccris",
 					"/interest",
+					"/savings-and-investments",
 					"/articles",
 					"/about",
 				].map((p) => `${path.startsWith("/ms") ? "/ms" : ""}${p}`),

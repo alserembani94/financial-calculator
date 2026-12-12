@@ -414,6 +414,8 @@ describe("sitemap.xml", () => {
 				// last changed.
 				...dated("ccris"),
 				...dated("interest"),
+				// Kinds of savings and investments (#308), dated the day its text last changed.
+				...dated("savings-and-investments"),
 				// The list of articles (#166), with no lastmod yet (#168).
 				"  <url>",
 				`    <loc>${ORIGIN}/articles</loc>`,
@@ -645,6 +647,7 @@ describe("the route check", () => {
 			"/pcb",
 			"/ccris",
 			"/interest",
+			"/savings-and-investments",
 			"/articles",
 			"/about",
 		]);
@@ -705,6 +708,7 @@ describe("the plugin", () => {
 				"map",
 				"pcb",
 				"salary",
+				"savings-and-investments",
 				"socso",
 			].map((id) =>
 				expect.stringMatching(new RegExp(`^${id}\\.[0-9a-f]{8}\\.png$`)),
@@ -916,6 +920,7 @@ describe("the plugin", () => {
 				"pcb",
 				"ccris",
 				"interest",
+				"savings-and-investments",
 				"about",
 				"map",
 			]) {

@@ -33,6 +33,8 @@ import {
 	HP_CONSUMER_GUIDE,
 	PERSONAL_FINANCING_PD,
 } from "../commitments/sources";
+// "Kinds of savings and investments" (#308): its sources, in the order the page cites them.
+import { SAVINGS_GUIDE_SOURCES } from "../guides/savings-kinds";
 import { type Lang, LOCALE, pageHref } from "../site/language";
 // The source titles and publishers the pages show, in each language (#110), for citations (#113).
 import { SITE_WORDS } from "../site/words";
@@ -653,15 +655,28 @@ function educationEntry(
 export const LOAN_GUIDES = ["ccris", "interest"] as const;
 export type LoanGuideId = (typeof LOAN_GUIDES)[number];
 
+/**
+ * The Guides' "Savings and investments" pages (#301, #308): "Kinds of savings and investments"
+ * first. Listed after the Loans and credit group everywhere the groups are.
+ */
+export const SAVINGS_GUIDES = ["savings-and-investments"] as const;
+export type SavingsGuideId = (typeof SAVINGS_GUIDES)[number];
+
+/** Every guide, group by group. */
+export const GUIDE_IDS = [...LOAN_GUIDES, ...SAVINGS_GUIDES] as const;
+export type GuideId = (typeof GUIDE_IDS)[number];
+
 /** The day each guide's text or sources last changed: its `dateModified`. */
-const GUIDE_UPDATED: Record<LoanGuideId, string> = {
+const GUIDE_UPDATED: Record<GuideId, string> = {
 	ccris: "2026-12-11",
 	interest: "2026-12-11",
+	"savings-and-investments": "2026-12-12",
 };
 /** The day each guide was first published. */
-const GUIDE_PUBLISHED: Record<LoanGuideId, string> = {
+const GUIDE_PUBLISHED: Record<GuideId, string> = {
 	ccris: "2026-12-11",
 	interest: "2026-12-11",
+	"savings-and-investments": "2026-12-12",
 };
 
 /**
@@ -670,11 +685,19 @@ const GUIDE_PUBLISHED: Record<LoanGuideId, string> = {
  * A source with a "check again by" date makes a build after that day warn (`guideWarnings`, #225).
  */
 export const GUIDE_SOURCES: Record<
-	LoanGuideId,
-	readonly (CommitmentsSource & { dated?: string })[]
+	GuideId,
+	readonly (CommitmentsSource & { dated?: string; onlyIn?: "ms" })[]
 > = {
 	ccris: [CCRIS_REPORT, ECCRIS_FAQ, CCRIS_PARTICIPANTS],
 	interest: [HP_CONSUMER_GUIDE, PERSONAL_FINANCING_PD],
+	"savings-and-investments": SAVINGS_GUIDE_SOURCES,
+};
+
+/** Where each guide's sources are kept, for the warning that names the file to change. */
+const GUIDE_SOURCE_FILES: Record<GuideId, string> = {
+	ccris: "src/commitments/sources.ts",
+	interest: "src/commitments/sources.ts",
+	"savings-and-investments": "src/guides/savings-sources.ts",
 };
 
 /**
@@ -684,7 +707,12 @@ export const GUIDE_SOURCES: Record<
  * stays true as written, and Atif checks it against the law as it stands.
  */
 export function guideWarnings(today: string): string[] {
-	return Object.entries(GUIDE_SOURCES).flatMap(([guide, list]) =>
+	return (
+		Object.entries(GUIDE_SOURCES) as [
+			GuideId,
+			(typeof GUIDE_SOURCES)[GuideId],
+		][]
+	).flatMap(([guide, list]) =>
 		list
 			.filter(
 				(source) =>
@@ -692,7 +720,7 @@ export function guideWarnings(today: string): string[] {
 			)
 			.map(
 				(source) =>
-					`guides: /${guide}: the "check again by" date of its source "${source.title.en}", ${source.checkAgainBy}, has passed. Check the page against the law as it stands, then set a new date in src/commitments/sources.ts.`,
+					`guides: /${guide}: the "check again by" date of its source "${source.title.en}", ${source.checkAgainBy}, has passed. Check the page against the law as it stands, then set a new date in ${GUIDE_SOURCE_FILES[guide]}.`,
 			),
 	);
 }
@@ -706,7 +734,7 @@ export function guideWarnings(today: string): string[] {
 const GUIDES: Record<
 	Lang,
 	Record<
-		LoanGuideId,
+		GuideId,
 		{
 			headline: string;
 			description: string;
@@ -729,6 +757,15 @@ const GUIDES: Record<
 				"On the balance or flat rate: how each charges interest, what changed for car and personal loans, and what paying off early saves.",
 			line: "On the balance or flat rate",
 		},
+		"savings-and-investments": {
+			headline: "Kinds of savings and investments",
+			// Draft (#308): the headline is 32 characters, past the card's 24.
+			card: "Savings and investments",
+			// Draft (#308).
+			description:
+				"What each kind of savings and investment is, what moves its value, who oversees it, and when money can be taken out, grouped by access.",
+			line: "What each kind is, and who oversees it",
+		},
 	},
 	ms: {
 		ccris: {
@@ -745,11 +782,20 @@ const GUIDES: Record<
 				"Atas baki atau kadar rata: cara setiap satu mengenakan faedah, perubahan bagi pinjaman kereta dan peribadi, dan penjimatan jika pinjaman dijelaskan awal.",
 			line: "Atas baki atau kadar rata",
 		},
+		"savings-and-investments": {
+			headline: "Jenis simpanan dan pelaburan",
+			// Draft (#308): the headline is 28 characters, past the card's 24.
+			card: "Simpanan dan pelaburan",
+			// Draft (#308), written from the meaning.
+			description:
+				"Apa setiap jenis simpanan dan pelaburan, apa yang mengubah nilainya, siapa yang mengawal selianya, dan bila wang boleh dikeluarkan.",
+			line: "Apa setiap jenis, dan siapa yang mengawal selianya",
+		},
 	},
 };
 
 /** A guide's h1, which its `Article`'s headline repeats. */
-export function guideHeadline(guide: LoanGuideId, lang: Lang = "en"): string {
+export function guideHeadline(guide: GuideId, lang: Lang = "en"): string {
 	return GUIDES[lang][guide].headline;
 }
 
@@ -759,7 +805,7 @@ export function guideHeadline(guide: LoanGuideId, lang: Lang = "en"): string {
  * Each source is named as the page names it, in the page's language.
  */
 export function guideJsonLd(
-	guide: LoanGuideId,
+	guide: GuideId,
 	description: string,
 	who: Who | null = WHO,
 	graph: GraphLang = ENGLISH_ONLY,
@@ -799,7 +845,7 @@ export function guideJsonLd(
 }
 
 function guideEntry(
-	guide: LoanGuideId,
+	guide: GuideId,
 	who: Who | null,
 	graph: GraphLang,
 ): PageEntry {
@@ -936,7 +982,7 @@ function entriesIn(
 		commitmentsEntry(who, graph),
 		mapEntry(year, who, graph),
 		...SCHEMES.map((scheme) => educationEntry(scheme, year, who, graph)),
-		...LOAN_GUIDES.map((guide) => guideEntry(guide, who, graph)),
+		...GUIDE_IDS.map((guide) => guideEntry(guide, who, graph)),
 		articlesEntry(lang),
 		aboutEntry(who, graph),
 		{

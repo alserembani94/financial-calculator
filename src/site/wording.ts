@@ -4,7 +4,7 @@
 
 import type { ReactNode } from "react";
 import type { SourceId, Year } from "#/breakdown";
-import type { LoanGuideId, SchemeId } from "#/seo/pages";
+import type { GuideId, SchemeId } from "#/seo/pages";
 import { dotList, formatDate } from "./language";
 
 /** "a, b, c and d": names in an English list, with what goes between them. */
@@ -45,6 +45,14 @@ export const FOOTER = {
 	 */
 	loans: (links: readonly ReactNode[]): ReactNode[] => [
 		"Loans and credit: ",
+		...dotList(links),
+	],
+	/**
+	 * The Savings and investments group's line (#308, copy §1 "Footer line"): "Savings and
+	 * investments: Kinds of savings and investments", its guides kept apart as the loans line's are.
+	 */
+	savings: (links: readonly ReactNode[]): ReactNode[] => [
+		"Savings and investments: ",
 		...dotList(links),
 	],
 	/** The link to /about (#39), on every page with this footer. */
@@ -111,10 +119,14 @@ export const NAV = {
 	 */
 	guidesDeductions: "Guides: Deductions",
 	guidesLoans: "Guides: Loans and credit",
+	/** The Savings and investments guides' section (#308, copy §1 "More: new guides section"). */
+	guidesSavings: "Guides: Savings and investments",
 	petawang: "Petawang",
 	/** The Loans and credit guides' names (#224, #225, copy §1). */
 	ccris: "What is CCRIS?",
 	interest: "How loan interest works",
+	/** The Savings and investments guide's name (#308, #301). */
+	"savings-and-investments": "Kinds of savings and investments",
 	/**
 	 * One line under each page's name: what it shows or explains. The main pages' lines are under
 	 * their names in the drawer; the deduction pages', Articles' and About's in the dropdowns.
@@ -127,6 +139,8 @@ export const NAV = {
 		about: "How Petawang works things out",
 		ccris: "Bank Negara Malaysia's record of loans",
 		interest: "On the balance or flat rate",
+		/** Draft (#308). */
+		"savings-and-investments": "What each kind is, and who oversees it",
 		epf: "Retirement savings: your share and your employer's",
 		socso: "Cover for injury at work and for disability",
 		eis: "Cover if you lose your job",
@@ -137,7 +151,7 @@ export const NAV = {
 		| "map"
 		| "articles"
 		| "about"
-		| LoanGuideId
+		| GuideId
 		| SchemeId,
 		string
 	>,

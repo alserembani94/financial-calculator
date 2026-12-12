@@ -60,6 +60,12 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"PERKESO's name for the scheme, and its acronym",
 	"education.PAGE_TEXT.licence[1]": "the licence's own name",
 	"guides.GUIDE_TEXT.licence[1]": "the licence's own name",
+	"guides.SAVINGS.kinds.th.name":
+		"Tabung Haji is the scheme's own Malay name, in both languages (copy §9)",
+	"guides.SAVINGS.kinds.sspn.name":
+		"SSPN is PTPTN's own acronym, in both languages (copy §9)",
+	"guides.SAVINGS.kinds.prs.name":
+		"PRS is the acronym the copy keeps in Malay (copy §9)",
 	"about.ABOUT_TEXT.reuse.licence[1]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[3]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[5]": "the licence's own name",
@@ -414,6 +420,7 @@ describe("the e2e suite's Malay headings (e2e/words.ts)", () => {
 			map: mapMs.PAGE.heading,
 			ccris: guidesMs.CCRIS.title,
 			interest: guidesMs.INTEREST.title,
+			"savings-and-investments": guidesMs.SAVINGS.title,
 		});
 	});
 });

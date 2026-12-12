@@ -68,6 +68,9 @@
   Cache-Control: no-cache
 /interest
   Cache-Control: no-cache
+# The Guides' Savings and investments pages (#308).
+/savings-and-investments
+  Cache-Control: no-cache
 # Your map (#88).
 /map
   Cache-Control: no-cache
