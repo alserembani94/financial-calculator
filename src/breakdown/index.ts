@@ -1,7 +1,7 @@
 // The app's one calculator (spec #13 §7). Amounts are whole sen. It returns figures and reason
 // codes; the screen supplies the words. Locked by tests/ to the research script.
 
-import { CONFIG, LATEST_YEAR, YEARS, type Year } from "./data";
+import { CONFIG, isYear, LATEST_YEAR, YEARS, type Year } from "./data";
 import type { Sen } from "./money";
 import { divHalfUp } from "./money";
 import {
@@ -11,6 +11,7 @@ import {
 	type Contribution,
 	EIS_FROM_AGE,
 	EPF_FORMULA_ABOVE,
+	EPF_NONE_UP_TO,
 	EPF_STOPS_AT_AGE,
 	eis,
 	epf,
@@ -21,7 +22,7 @@ import {
 	zakatCounted,
 } from "./rules";
 
-export { isMaritalStatus, LATEST_YEAR, YEARS, type Year };
+export { isMaritalStatus, isYear, LATEST_YEAR, YEARS, type Year };
 export {
 	PPZ_SOURCE,
 	type Source,
@@ -127,7 +128,10 @@ export function breakdown(details: Details, options: Options): Breakdown {
 	if (age >= EPF_STOPS_AT_AGE) epfReasons.push("age-75");
 	else {
 		if (age >= AGE_60) epfReasons.push("age-60");
-		if (salary < cfg.epfWageFloor) epfReasons.push("wage-floor");
+		// Only when EPF really is worked out on the floor: at RM10 or less there's no EPF at all,
+		// before the floor (rules.ts, epf.md §3.2).
+		if (salary > EPF_NONE_UP_TO && salary < cfg.epfWageFloor)
+			epfReasons.push("wage-floor");
 		if (salary > EPF_FORMULA_ABOVE) epfReasons.push("above-20000");
 	}
 	const socsoReasons: SocsoReason[] = [];
@@ -220,14 +224,15 @@ export type DetailsError =
 	| "children-out-of-range";
 
 /**
- * Salary limits, in sen: from RM1,700, the national minimum wage (Minimum Wages Order 2025), up to
+ * Salary limits, in sen: from RM1,700, the national minimum wage (Minimum Wages Order 2024,
+ * P.U.(A) 376/2024, in force from 1 February 2025), up to
  * RM100,000. Below the minimum wage EPF is still worked out on RM1,700, so the take-home could go
  * below zero; part-time pay isn't covered (spec #13 §2, decided 2026-12-06).
  */
-const SALARY_MIN: Sen = 170_000;
-const SALARY_MAX: Sen = 10_000_000;
-const AGE_MIN = 15;
-const AGE_MAX = 99;
+export const SALARY_MIN: Sen = 170_000;
+export const SALARY_MAX: Sen = 10_000_000;
+export const AGE_MIN = 15;
+export const AGE_MAX = 99;
 export const CHILDREN_MAX = 20;
 
 /**

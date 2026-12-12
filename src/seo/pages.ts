@@ -5,7 +5,8 @@
  * and does the rest: the page's head shell, its sitemap line, its share card and its `llms.txt`
  * line (spec #27 §6). Once it does, nothing else writes a title, a description or a meta tag.
  *
- * - The site origin is written once, in `ORIGIN`. A move to another domain changes that line.
+ * - The site origin is written once, in `ORIGIN` (origin.ts). A move to another domain changes
+ *   that line.
  * - A year in any string comes from `LATEST_YEAR`, never typed, so a new year of rules updates
  *   the text with it. Each string is still one whole sentence, for translation (`docs/brand.md`).
  * - The unit tests hold every entry to the limits: title and description length, the card's
@@ -35,10 +36,11 @@ import {
 import { type Lang, LOCALE, pageHref } from "../site/language";
 // The source titles and publishers the pages show, in each language (#110), for citations (#113).
 import { SITE_WORDS } from "../site/words";
+import { ORIGIN } from "./origin";
 import { ogTitle, pageTitle, SITE_NAME } from "./titles";
 
-/** The site's origin, the only place it is written. */
-export const ORIGIN = "https://finance.alserembani.com";
+/** The site's origin (origin.ts). */
+export { ORIGIN };
 
 /** The site's name, as `og:site_name` and the end of every title (titles.ts). */
 export { SITE_NAME };
