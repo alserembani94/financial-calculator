@@ -766,12 +766,12 @@ const go = (k: string, v: string) => {
 	window.history.replaceState(null, "", u);
 };
 
-export function WhatYouOwnPrototype() {
+export function WhatYouOwnPrototype({ embed }: { embed?: { variant: string; kase: string } } = {}) {
 	const href = usePageHref();
 	const t = useT();
-	const [variant, setVariant] = useState(() => param("variant", "A"));
-	const [kase, setKase] = useState(() => param("case", "example"));
-	const [p, setP] = useState<Person>(() => person(param("case", "example")));
+	const [variant, setVariant] = useState(() => embed?.variant ?? param("variant", "A"));
+	const [kase, setKase] = useState(() => embed?.kase ?? param("case", "example"));
+	const [p, setP] = useState<Person>(() => person(embed?.kase ?? param("case", "example")));
 	const [editing, setEditing] = useState<Item | "new" | null>(() => (param("open", "") === "picker" ? "new" : null));
 	const [picked, setPicked] = useState<Kind | null>(() => (KINDS.includes(param("open", "") as Kind) ? (param("open", "") as Kind) : null));
 	const w = totals(p);
@@ -794,11 +794,11 @@ export function WhatYouOwnPrototype() {
 	};
 	return (
 		<div className="flex min-h-full flex-col">
-			<SiteHeader wordmark={<Wordmark href={href("/")} />} />
+			{embed ? null : <SiteHeader wordmark={<Wordmark href={href("/")} />} />}
 			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 pb-24 lg:max-w-6xl">
 				<Variant p={p} w={w} edit={(i) => (i === "new" ? setEditing("new") : setEditing(i))} />
 			</main>
-			<SiteFooter />
+			{embed ? null : <SiteFooter />}
 			<Dialog
 				isOpen={open}
 				onOpenChange={(o) => (o ? null : close())}
@@ -824,7 +824,7 @@ export function WhatYouOwnPrototype() {
 					<Picker onPick={(k) => { setEditing(null); setPicked(k); }} />
 				)}
 			</Dialog>
-			<Switcher
+			{embed ? null : <Switcher
 				variants={VARIANTS}
 				variant={variant}
 				onVariant={(k) => {
@@ -838,7 +838,7 @@ export function WhatYouOwnPrototype() {
 					setP(person(k));
 					go("case", k);
 				}}
-			/>
+			/>}
 		</div>
 	);
 }

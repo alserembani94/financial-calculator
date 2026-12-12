@@ -381,22 +381,22 @@ const go = (k: string, v: string) => {
 	window.history.replaceState(null, "", u);
 };
 
-export function SimulatorPrototype() {
+export function SimulatorPrototype({ embed }: { embed?: { variant: string; kase: string } } = {}) {
 	const href = usePageHref();
-	const [variant, setVariant] = useState(() => param("variant", "A"));
-	const [kase, setKase] = useState(() => param("case", "example"));
-	const [s, set] = useState<Settings>(() => settingsFor(param("case", "example")));
+	const [variant, setVariant] = useState(() => embed?.variant ?? param("variant", "A"));
+	const [kase, setKase] = useState(() => embed?.kase ?? param("case", "example"));
+	const [s, set] = useState<Settings>(() => settingsFor(embed?.kase ?? param("case", "example")));
 	const p = person(kase === "nosalary" ? "nosalary" : "example");
 	const w = work(p, s);
 	const Variant = variant === "B" ? VariantB : VariantA;
 	return (
 		<div className="flex min-h-full flex-col">
-			<SiteHeader wordmark={<Wordmark href={href("/")} />} />
+			{embed ? null : <SiteHeader wordmark={<Wordmark href={href("/")} />} />}
 			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 pb-24 lg:max-w-6xl">
 				<Variant p={p} s={s} set={set} w={w} />
 			</main>
-			<SiteFooter />
-			<Switcher
+			{embed ? null : <SiteFooter />}
+			{embed ? null : <Switcher
 				variants={VARIANTS}
 				variant={variant}
 				onVariant={(k) => {
@@ -410,7 +410,7 @@ export function SimulatorPrototype() {
 					set(settingsFor(k));
 					go("case", k);
 				}}
-			/>
+			/>}
 		</div>
 	);
 }
