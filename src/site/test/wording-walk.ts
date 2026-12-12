@@ -398,12 +398,15 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tax.RELIEFS.alimony.hint": {
 		spouse: [{ year: 2025, cap: 400_000, overflowCap: 0 }],
 	},
-	"tax.KINDS.vaccination": { cap: [100_000] },
-	"tax.KINDS.dental": { cap: [100_000] },
-	"tax.KINDS.checkupMentalHealthTests": { cap: [100_000] },
-	"tax.KINDS.learningDisabilityChild": { y2025: [600_000], y2026: [1_000_000] },
-	"tax.KINDS.parentsFullCheckupVaccination": { cap: [100_000] },
-	"tax.KINDS.upskilling": { cap: [200_000] },
+	"tax.KINDS.vaccination.name": { cap: [100_000] },
+	"tax.KINDS.dental.name": { cap: [100_000] },
+	"tax.KINDS.checkupMentalHealthTests.name": { cap: [100_000] },
+	"tax.KINDS.learningDisabilityChild.name": {
+		y2025: [600_000],
+		y2026: [1_000_000],
+	},
+	"tax.KINDS.parentsFullCheckupVaccination.name": { cap: [100_000] },
+	"tax.KINDS.upskilling.name": { cap: [200_000] },
 	"tax.DONATION_CHOICES.approvedBody": { tenth: [10] },
 };
 

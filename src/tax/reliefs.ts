@@ -21,7 +21,13 @@ import {
 import { rm, type Sen } from "../breakdown/money";
 import { YEARS, type Year } from "../breakdown/years";
 import type { Lang } from "../site/language";
-import type { DonationChoiceId, HintFacts, KindId, TextId } from "./wording";
+import type {
+	DonationChoiceId,
+	HintFacts,
+	KindId,
+	ReliefWords,
+	TextId,
+} from "./wording";
 import { TAX_WORDS } from "./words";
 
 /** Where the page lists a relief (#293): a main tile, or under "Other reliefs". */
@@ -62,7 +68,10 @@ export interface Kind {
 	id: KindId;
 	/** Its sub-limit within the relief's, or null where only the relief's limit applies. */
 	cap: Sen | null;
+	/** Its full name for the add sheet, with its limit where it has one. */
 	name: Text;
+	/** A short name, with no limit, for lines that say the limit themselves (Limits used). */
+	short: Text;
 }
 
 /** One of the donation tile's choices (#293). */
@@ -89,11 +98,19 @@ export interface Relief {
 	overflow: { into: ReliefId; cap: Sen } | null;
 	kinds: readonly Kind[];
 	choices: readonly DonationChoice[];
-	/** Form TP1's item for it, or null where it can't go on TP1. */
+	/**
+	 * Form TP1's item for it, or null where TP1 has none: donations, which only count when you
+	 * file, and a disabled person's relief, which PCB counts without TP1 (`inPcbWithoutTp1`).
+	 * Don't read null as "PCB never counts it".
+	 */
 	tp1Item: string | null;
+	/**
+	 * True where PCB counts it whether or not TP1 is given: the disabled self and spouse reliefs,
+	 * which the employer adds as Du and Su (the year file's `mtd.treatment` "mandatoryAdditional").
+	 * A calculation keyed on TP1 mustn't turn these into a refund.
+	 */
+	inPcbWithoutTp1: boolean;
 	legalRef: string;
-	/** Where its figures come from: the year file's sources, the law first. */
-	sources: readonly string[];
 	name: Text;
 	hint: Text;
 	note: Text | null;
@@ -105,6 +122,8 @@ export interface Relief {
 export interface YearReliefs {
 	year: Year;
 	reliefs: readonly Relief[];
+	/** Where the year's figures come from, from the year file: the law first, then LHDN's and MOF's documents. */
+	sources: readonly string[];
 	/**
 	 * A kind that moved to another relief in this year (e.g. a course moving from lifestyle to
 	 * education), by kind id: an entry made under the old relief counts under the new one.
@@ -118,7 +137,7 @@ interface RawRelief {
 	id: string;
 	capRm: number | null;
 	subCaps: { id: string; capRm: number | null }[];
-	mtd: { tp1Item: string | null };
+	mtd: { treatment: string; tp1Item: string | null };
 	legalRef: string;
 	validUntilYa?: number;
 }
@@ -143,13 +162,13 @@ interface YearFile {
 
 const FILES: Record<Year, YearFile> = {
 	2025: {
-		reliefs: reliefs2025 as RawRelief[],
+		reliefs: reliefs2025,
 		gifts: gifts2025,
 		legalSources: legalSources2025,
 		reliefSources: reliefSources2025,
 	},
 	2026: {
-		reliefs: reliefs2026 as RawRelief[],
+		reliefs: reliefs2026,
 		gifts: gifts2026,
 		legalSources: legalSources2026,
 		reliefSources: reliefSources2026,
@@ -425,21 +444,16 @@ function build(year: Year): YearReliefs {
 				id,
 				cap: kindCap,
 				name: inEach((lang) => {
-					const words = TAX_WORDS[lang].KINDS[id];
+					const words = TAX_WORDS[lang].KINDS[id].name;
 					return typeof words === "function"
 						? words(need(kindCap, `${id} says a limit but has none in ${year}`))
 						: words;
 				}),
+				short: inEach((lang) => TAX_WORDS[lang].KINDS[id].short),
 			};
 		});
 		const gifts = row.from === null ? file.gifts : null;
-		const text = (lang: Lang) =>
-			TAX_WORDS[lang].RELIEFS[row.text] as {
-				name: string;
-				hint: string | ((f: HintFacts) => string);
-				note?: string;
-				answer?: string;
-			};
+		const text = (lang: Lang): ReliefWords => TAX_WORDS[lang].RELIEFS[row.text];
 		return {
 			id: row.id,
 			dataId: row.from,
@@ -451,13 +465,10 @@ function build(year: Year): YearReliefs {
 			kinds,
 			choices: gifts ? donationChoices(gifts) : [],
 			tp1Item: raw?.mtd.tp1Item ?? null,
+			inPcbWithoutTp1: raw?.mtd.treatment === "mandatoryAdditional",
 			legalRef: raw
 				? raw.legalRef
 				: `ITA ${section(need(gifts?.sharedCap.appliesTo[0], "No gift section"))}`,
-			// A donation is in the Act alone: LHDN's relief documents don't cover it.
-			sources: raw
-				? [...file.legalSources, ...file.reliefSources]
-				: file.legalSources,
 			name: inEach((lang) => text(lang).name),
 			hint: need(
 				say((lang) => text(lang).hint, facts),
@@ -474,6 +485,7 @@ function build(year: Year): YearReliefs {
 			...rows.main.map((row, i) => relief(row, "main", i + 1)),
 			...rows.other.map((row, i) => relief(row, "other", i + 1)),
 		],
+		sources: [...file.legalSources, ...file.reliefSources],
 		kindMoves: KIND_MOVES[year],
 	};
 }
@@ -493,3 +505,7 @@ export const reliefsFor = (year: Year): readonly Relief[] =>
 /** A year's relief by id, or undefined where it isn't a relief that year. */
 export const reliefFor = (year: Year, id: ReliefId): Relief | undefined =>
 	RELIEF_LISTS[year].reliefs.find((r) => r.id === id);
+
+/** Where a year's figures come from (the year file's sources, the law first), for the page's sources. */
+export const sourcesFor = (year: Year): readonly string[] =>
+	RELIEF_LISTS[year].sources;

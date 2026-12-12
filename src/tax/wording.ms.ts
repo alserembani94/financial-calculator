@@ -110,23 +110,51 @@ export const RELIEFS: Words<typeof en.RELIEFS> = {
 };
 
 export const KINDS: Words<typeof en.KINDS> = {
-	seriousDisease: "Penyakit serius",
-	fertility: "Rawatan kesuburan, bagi pasangan berkahwin",
-	vaccination: (cap) => `Vaksinasi, sehingga ${ringgit(cap)}`,
-	dental: (cap) =>
-		`Pemeriksaan dan rawatan pergigian, sehingga ${ringgit(cap)}`,
-	checkupMentalHealthTests: (cap) =>
-		`Pemeriksaan penuh, kesihatan mental, ujian pengesanan penyakit dan kit ujian kendiri, sehingga ${ringgit(cap)}`,
-	learningDisabilityChild: (cap) =>
-		`Masalah pembelajaran anak berumur 18 tahun dan ke bawah: diagnosis, intervensi awal atau terapi, sehingga ${ringgit(cap)}`,
-	parentsCare: "Rawatan, keperluan khas atau penjaga",
-	parentsFullCheckupVaccination: (cap) =>
-		`Pemeriksaan penuh atau vaksinasi, sehingga ${ringgit(cap)}`,
-	courseLawTechnical:
-		"Kursus hingga peringkat ijazah dalam bidang undang-\u2060undang, perakaunan, kewangan Islam, teknikal, vokasional, industri, sains atau teknologi",
-	coursePostgraduate: "Ijazah sarjana atau doktor falsafah, apa-\u2060apa bidang",
-	upskilling: (cap) =>
-		`Kursus peningkatan kemahiran yang diiktiraf oleh Jabatan Pembangunan Kemahiran, sehingga ${ringgit(cap)}`,
+	seriousDisease: { name: "Penyakit serius", short: "Penyakit serius" },
+	fertility: {
+		name: "Rawatan kesuburan, bagi pasangan berkahwin",
+		short: "Rawatan kesuburan",
+	},
+	vaccination: {
+		name: (cap) => `Vaksinasi, sehingga ${ringgit(cap)}`,
+		short: "Vaksinasi",
+	},
+	dental: {
+		name: (cap) =>
+			`Pemeriksaan dan rawatan pergigian, sehingga ${ringgit(cap)}`,
+		short: "Pergigian",
+	},
+	checkupMentalHealthTests: {
+		name: (cap) =>
+			`Pemeriksaan penuh, kesihatan mental, ujian pengesanan penyakit dan kit ujian kendiri, sehingga ${ringgit(cap)}`,
+		short: "Pemeriksaan dan ujian",
+	},
+	learningDisabilityChild: {
+		name: (cap) =>
+			`Masalah pembelajaran anak berumur 18 tahun dan ke bawah: diagnosis, intervensi awal atau terapi, sehingga ${ringgit(cap)}`,
+		short: "Masalah pembelajaran anak",
+	},
+	parentsCare: {
+		name: "Rawatan, keperluan khas atau penjaga",
+		short: "Rawatan, keperluan khas atau penjaga",
+	},
+	parentsFullCheckupVaccination: {
+		name: (cap) => `Pemeriksaan penuh atau vaksinasi, sehingga ${ringgit(cap)}`,
+		short: "Pemeriksaan atau vaksinasi",
+	},
+	courseLawTechnical: {
+		name: "Kursus hingga peringkat ijazah dalam bidang undang-\u2060undang, perakaunan, kewangan Islam, teknikal, vokasional, industri, sains atau teknologi",
+		short: "Kursus hingga peringkat ijazah",
+	},
+	coursePostgraduate: {
+		name: "Ijazah sarjana atau doktor falsafah, apa-\u2060apa bidang",
+		short: "Ijazah sarjana atau doktor falsafah",
+	},
+	upskilling: {
+		name: (cap) =>
+			`Kursus peningkatan kemahiran yang diiktiraf oleh Jabatan Pembangunan Kemahiran, sehingga ${ringgit(cap)}`,
+		short: "Kursus peningkatan kemahiran",
+	},
 };
 
 export const DONATION_CHOICES: Words<typeof en.DONATION_CHOICES> = {

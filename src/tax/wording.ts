@@ -18,6 +18,14 @@ export interface HintFacts {
 
 const ringgit = (sen: Sen) => formatRinggit(sen, { whole: true });
 
+/** One relief's words: what each entry of `RELIEFS` has. */
+export interface ReliefWords {
+	readonly name: string;
+	readonly hint: string | ((f: HintFacts) => string);
+	readonly note?: string;
+	readonly answer?: string;
+}
+
 /**
  * Each relief's words, by text id. `hint` is a function where it says a figure. `note` and
  * `answer` are only where the copy has them: a fact under the tile, and the yes answer of a
@@ -129,31 +137,61 @@ export const RELIEFS = {
 		hint: (f: HintFacts) =>
 			`Shares the ${ringgit(f.cap)} limit with spouse relief.`,
 	},
-} as const;
+} as const satisfies Record<string, ReliefWords>;
 
 export type TextId = keyof typeof RELIEFS;
 
 /**
  * The kinds a relief asks for (#293), by kind id: the year file's sub-limit ids, and the kinds
- * the copy adds with no sub-limit of their own. A kind with a sub-limit says it, from the file.
+ * the copy adds with no sub-limit of their own. `name` is the add sheet's (copy §8): a kind with a
+ * sub-limit says it, from the file. `short` has no limit, for a line that says the limit itself,
+ * such as Limits used's "{kind}: its {cap} limit reached" (copy §9).
  */
 export const KINDS = {
-	seriousDisease: "Serious illness",
-	fertility: "Fertility treatment, for a married couple",
-	vaccination: (cap: Sen) => `Vaccination, up to ${ringgit(cap)}`,
-	dental: (cap: Sen) => `Dental check-ups and treatment, up to ${ringgit(cap)}`,
-	checkupMentalHealthTests: (cap: Sen) =>
-		`Full check-ups, mental health, disease-detection tests and self-test kits, up to ${ringgit(cap)}`,
-	learningDisabilityChild: (cap: Sen) =>
-		`A child's learning disability, 18 or under: diagnosis, early intervention or therapy, up to ${ringgit(cap)}`,
-	parentsCare: "Treatment, special needs or a carer",
-	parentsFullCheckupVaccination: (cap: Sen) =>
-		`Full check-up or vaccination, up to ${ringgit(cap)}`,
-	courseLawTechnical:
-		"A course up to degree level in law, accounting, Islamic finance, or a technical, vocational, industrial, scientific or technology field",
-	coursePostgraduate: "A master's degree or doctorate, any field",
-	upskilling: (cap: Sen) =>
-		`An up-skilling course recognised by the Department of Skills Development, up to ${ringgit(cap)}`,
+	seriousDisease: { name: "Serious illness", short: "Serious illness" },
+	fertility: {
+		name: "Fertility treatment, for a married couple",
+		short: "Fertility treatment",
+	},
+	vaccination: {
+		name: (cap: Sen) => `Vaccination, up to ${ringgit(cap)}`,
+		short: "Vaccination",
+	},
+	dental: {
+		name: (cap: Sen) => `Dental check-ups and treatment, up to ${ringgit(cap)}`,
+		short: "Dental",
+	},
+	checkupMentalHealthTests: {
+		name: (cap: Sen) =>
+			`Full check-ups, mental health, disease-detection tests and self-test kits, up to ${ringgit(cap)}`,
+		short: "Check-ups and tests",
+	},
+	learningDisabilityChild: {
+		name: (cap: Sen) =>
+			`A child's learning disability, 18 or under: diagnosis, early intervention or therapy, up to ${ringgit(cap)}`,
+		short: "A child's learning disability",
+	},
+	parentsCare: {
+		name: "Treatment, special needs or a carer",
+		short: "Treatment, special needs or a carer",
+	},
+	parentsFullCheckupVaccination: {
+		name: (cap: Sen) => `Full check-up or vaccination, up to ${ringgit(cap)}`,
+		short: "Check-up or vaccination",
+	},
+	courseLawTechnical: {
+		name: "A course up to degree level in law, accounting, Islamic finance, or a technical, vocational, industrial, scientific or technology field",
+		short: "A course up to degree level",
+	},
+	coursePostgraduate: {
+		name: "A master's degree or doctorate, any field",
+		short: "A master's degree or doctorate",
+	},
+	upskilling: {
+		name: (cap: Sen) =>
+			`An up-skilling course recognised by the Department of Skills Development, up to ${ringgit(cap)}`,
+		short: "Up-skilling courses",
+	},
 } as const;
 
 export type KindId = keyof typeof KINDS;

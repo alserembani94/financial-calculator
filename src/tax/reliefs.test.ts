@@ -1,5 +1,5 @@
 // The relief list's build test (#325, spec #305): every offered year's list is whole, in both
-// languages, with a tier and a source for every relief, and every kind entered in one year
+// languages, with a tier for every relief and sources for the year, and every kind entered in one year
 // still counts somewhere in another. A new year can't ship half-done.
 
 import { describe, expect, it } from "vitest";
@@ -12,6 +12,7 @@ import {
 	type Relief,
 	reliefFor,
 	reliefsFor,
+	sourcesFor,
 	type Text,
 	type YearReliefs,
 } from "./reliefs";
@@ -53,6 +54,7 @@ function texts(relief: Relief): [string, Text][] {
 		...(relief.note ? [["note", relief.note] as [string, Text]] : []),
 		...(relief.answer ? [["answer", relief.answer] as [string, Text]] : []),
 		...relief.kinds.map((k): [string, Text] => [`kind ${k.id}`, k.name]),
+		...relief.kinds.map((k): [string, Text] => [`kind ${k.id} short`, k.short]),
 		...relief.choices.map((c): [string, Text] => [`choice ${c.id}`, c.name]),
 	];
 	return all.map(([what, text]) => [`${relief.id} ${what}`, text]);
@@ -98,15 +100,18 @@ describe.each(YEARS)("the relief list for %i (#325)", (year) => {
 			expect(tier(t).map((r) => r.order)).toEqual(tier(t).map((_, i) => i + 1));
 	});
 
-	it("gives every relief both languages, a tier, a legal reference and a source", () => {
+	it("gives the year its sources once, the law first", () => {
+		const sources = sourcesFor(year);
+		expect(sources.length).toBeGreaterThan(0);
+		for (const source of sources) expect(source).toMatch(/^https:\/\//);
+		expect(sources[0]).toContain("Income-Tax-Act-1967");
+		expect(new Set(sources).size).toBe(sources.length);
+	});
+
+	it("gives every relief both languages, a tier and a legal reference", () => {
 		for (const relief of list) {
 			expect(["main", "other"], relief.id).toContain(relief.tier);
 			expect(relief.legalRef, relief.id).toMatch(/^ITA s\.\d/);
-			expect(relief.sources.length, relief.id).toBeGreaterThan(0);
-			for (const source of relief.sources)
-				expect(source, relief.id).toMatch(/^https:\/\//);
-			// The law first: the Act.
-			expect(relief.sources[0], relief.id).toContain("Income-Tax-Act-1967");
 			for (const [what, text] of texts(relief))
 				for (const lang of LANGS) {
 					expect(text[lang].trim(), `${what} (${lang})`).not.toBe("");
@@ -134,6 +139,9 @@ describe.each(YEARS)("the relief list for %i (#325)", (year) => {
 				raw.capRm === null ? null : rm(raw.capRm),
 			);
 			expect(relief.tp1Item, relief.id).toBe(raw.mtd.tp1Item);
+			expect(relief.inPcbWithoutTp1, relief.id).toBe(
+				raw.mtd.treatment === "mandatoryAdditional",
+			);
 			expect(relief.legalRef, relief.id).toBe(raw.legalRef);
 			// Every sub-limit in the file is a kind the page asks for, with the file's figure.
 			for (const sub of raw.subCaps)
@@ -210,6 +218,11 @@ describe("the relief lists' year differences (#293)", () => {
 			"A child's learning disability, 18 or under: diagnosis, early intervention or therapy, up to RM 6,000",
 		);
 		expect(kind(2026)?.name.ms).toMatch(/sehingga RM\s10,000$/u);
+		// The short name says no limit, for a line that says it itself (copy §9).
+		expect(kind(2026)?.short).toEqual({
+			en: "A child's learning disability",
+			ms: "Masalah pembelajaran anak",
+		});
 	});
 
 	it("adds care centres to childcare, and the grinder and CCTV to the EV relief, from 2026", () => {
@@ -245,6 +258,14 @@ describe("the relief list's shared limits and donations", () => {
 			tier: "other",
 			tp1Item: "C10 (alimony only)",
 		});
+	});
+
+	it("marks disabled self and spouse as counted by PCB without TP1, and nothing else", () => {
+		for (const year of YEARS)
+			for (const relief of reliefsFor(year))
+				expect(relief.inPcbWithoutTp1, `${year} ${relief.id}`).toBe(
+					relief.id === "disabledSelf" || relief.id === "disabledSpouse",
+				);
 	});
 
 	it("has disabled self and spouse as yes or no, at the file's figures", () => {
