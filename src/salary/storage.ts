@@ -12,12 +12,9 @@ import {
 } from "#/breakdown";
 import { EPF_ACCOUNTS_CHANGE_AT_AGE } from "#/breakdown/rules";
 import { clearCommitments } from "#/commitments/storage";
-import type { Savings } from "#/projection";
+import { SAVINGS_NOW_MAX, type Savings } from "#/projection";
 
 export const salaryStorageKey = "petawang-salary";
-
-/** The most EPF retirement savings now the field takes: RM5,000,000.00 (#61). */
-export const SAVINGS_NOW_MAX: Sen = 500_000_000;
 
 /** The age band a savings figure was entered for: its accounts change at 55 (#61). */
 export type SavingsBand = "under-55" | "55-to-59";

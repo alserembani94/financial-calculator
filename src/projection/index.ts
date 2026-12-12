@@ -16,9 +16,9 @@ import {
 	breakdown,
 	DEFAULT_OPTIONS,
 	type Details,
+	isYear,
 	LATEST_YEAR,
 	type Sen,
-	YEARS,
 	type Year,
 } from "../breakdown";
 import { EPF_ACCOUNTS_CHANGE_AT_AGE } from "../breakdown/rules";
@@ -41,6 +41,12 @@ export {
 	type Publisher,
 } from "./data";
 export type { BasicSavings, Savings, Scenarios };
+
+/**
+ * The most EPF retirement savings now that Petawang takes: RM5,000,000.00 (#61). Here, not in the
+ * salary storage module, so the calculator tool's core imports nothing browser-only (#237).
+ */
+export const SAVINGS_NOW_MAX: Sen = 500_000_000;
 
 /** Retirement age, fixed (ADR-0007). */
 export const RETIREMENT_AGE = 60;
@@ -196,7 +202,7 @@ export function projection(
 	if (!Number.isInteger(options.year))
 		throw new RangeError("projection: the calendar year must be a whole year");
 	const rulesYear = options.rulesYear ?? LATEST_YEAR;
-	if (!(YEARS as readonly number[]).includes(rulesYear))
+	if (!isYear(rulesYear))
 		throw new RangeError(`projection: no rules for ${rulesYear}`);
 	if (details.age >= RETIREMENT_AGE) return { reason: "age-60-or-over" };
 	if (savingsNow === null) return { reason: "no-savings" };

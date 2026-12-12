@@ -4,8 +4,12 @@
 
 import { type ChildProcess, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import {
+	Client,
+	StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
 import { type APIRequestContext, request } from "@playwright/test";
 import { sitePages } from "../articles";
 import { readHeaders } from "../headers";
@@ -287,8 +291,23 @@ test("wrangler.jsonc keeps the hosting choices ADR-0006 and ADR-0002 rely on", (
 	expect(config.routes).toEqual([
 		{ pattern: "finance.alserembani.com", custom_domain: true },
 	]);
-	expect(config.main).toBe("worker/not-found.js");
-	expect(config.assets).toMatchObject({
+	expect(config.main).toBe("dist-worker/index.js");
+	// Only these keys: no binding to store or log in (KV, D1, R2, Durable Objects, Analytics
+	// Engine, rate limits, services, queues, Logpush, tail consumers; ADR-0010), and nothing else
+	// added without this test changing.
+	expect(Object.keys(config).sort()).toEqual([
+		"$schema",
+		"assets",
+		"compatibility_date",
+		"main",
+		"name",
+		"observability",
+		"preview_urls",
+		"routes",
+		"workers_dev",
+	]);
+	// No `run_worker_first`: pages and assets never run the Worker (ADR-0006, SEC-1).
+	expect(config.assets).toEqual({
 		directory: "./dist",
 		binding: "ASSETS",
 		not_found_handling: "404-page",
@@ -413,6 +432,47 @@ test.describe("served by the Worker (wrangler dev)", () => {
 				).toBeNull();
 			}
 		}
+	});
+
+	test("the build has no file at /mcp, and the Worker is built outside dist/ (#237)", async () => {
+		// /mcp is the calculator tool's address (#238): no static file may answer it first, and the
+		// built Worker must never be served as an asset.
+		expect(existsSync(join(dist, "mcp"))).toBe(false);
+		expect(existsSync(join(dist, "mcp.html"))).toBe(false);
+		expect(existsSync(join(dist, "index.js"))).toBe(false);
+		expect(existsSync(join(dist, "../dist-worker/index.js"))).toBe(true);
+		const res = await get("/mcp", navigate);
+		expect(res.status).toBe(404);
+		expect(await res.text()).toContain(`<title>${notFound.title}</title>`);
+	});
+
+	test("/mcp answers the calculator tool in workerd, in both protocol eras (#238)", async () => {
+		// A browser navigation never runs the Worker: it gets the 404 page (above). An MCP client's
+		// POST does.
+		for (const pinned of [true, false]) {
+			const client = new Client(
+				{ name: "e2e", version: "1.0.0" },
+				pinned ? { versionNegotiation: { mode: { pin: "2026-07-28" } } } : {},
+			);
+			await client.connect(
+				new StreamableHTTPClientTransport(new URL(`${base}/mcp`)),
+			);
+			const result = await client.callTool({
+				name: "salary_breakdown",
+				arguments: { gross: 8000, age: 30, status: "single" },
+			});
+			await client.close();
+			expect(result.isError, JSON.stringify(result)).toBeFalsy();
+			const out = result.structuredContent as {
+				grossSalary: { sen: number };
+				takeHome: { sen: number };
+			};
+			expect(out.grossSalary.sen).toBe(800000);
+			expect(out.takeHome.sen).toBeGreaterThan(600000);
+		}
+		const get = await api.get(`${base}/mcp`);
+		expect(get.status()).toBe(405);
+		expect(get.headers()["cache-control"]).toBe("no-store");
 	});
 
 	test("a path with no file gets the 404 page with every security header, navigating or not", async () => {

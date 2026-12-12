@@ -38,6 +38,11 @@ _Avoid_: draft, preview session, temporary details, shared details
 _Malay_: butiran belum disimpan
 _Avoid in Malay_: draf, butiran sementara, butiran dikongsi
 
+**Calculator tool**:
+Petawang's breakdown offered to AI assistants as a tool they call with the figures a person gave them. Petawang works the breakdown out, sends it back and keeps nothing. It's the only way a person's figures reach Petawang; what anyone types on Petawang's own pages never leaves their device.
+_Avoid_: API, endpoint, MCP (in anything people read), AI feature, integration
+_Malay_: alat pengiraan (a draft for Atif's review; not "kalkulator", which reads as Petawang's pages)
+
 **Breakdown**:
 The split of a gross salary into the employee's statutory deductions (EPF, SOCSO, EIS, PCB), take-home, and the employer's contributions.
 _Avoid_: payslip, summary
@@ -249,3 +254,29 @@ _Avoid in Malay_: matlamat
 A figure the user changes on the Simulator only (an extra amount a month, a rate, inflation) to see its effect. It is never saved back to What you own.
 _Avoid_: scenario, plan
 _Malay_: angka andaian
+
+### Tax relief
+
+**Tax relief**:
+An amount taken off a year's income before income tax is worked out, each kind up to its own limit, such as life insurance or childcare fees. Also the name of the page that adds them up.
+_Avoid_: exemption, tax deduction, rebate, claimable
+_Malay_: pelepasan cukai
+_Avoid in Malay_: pengecualian cukai
+
+**Rebate**:
+An amount taken off the tax itself, ringgit for ringgit: the RM400 for chargeable income of RM35,000 or less, and zakat. Unlike a tax relief, which lowers the income the tax is worked out on.
+_Avoid_: relief, refund, offset
+_Malay_: rebat
+_Avoid in Malay_: diskaun cukai
+
+**Donation**:
+A gift of money to a body LHDN has approved, taken off the year's income before tax reliefs, up to 10% of it, and only counted when the person files. The law calls it a gift.
+_Avoid_: charity, sedekah, tax relief
+_Malay_: derma
+_Avoid in Malay_: sedekah
+
+**Possible refund**:
+PCB for the year less the tax after the person's tax reliefs, donations and rebates, never below zero: an estimate of what could come back when they file. It never changes take-home, which matches the payslip.
+_Avoid_: tax saving, rebate, money back guaranteed
+_Malay_: anggaran bayaran balik
+_Avoid in Malay_: penjimatan cukai
