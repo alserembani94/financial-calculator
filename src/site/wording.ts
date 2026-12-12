@@ -84,10 +84,10 @@ export const DISPLAY = {
 } as const;
 
 /**
- * The header's navigation (#119 E): on laptop and wider the main pages, the deduction pages in a
- * "Deductions" dropdown (#164), and Edit details (or Add details) off the Salary page
- * (#121); below that, the same link and a Menu button opening a drawer with the same pages, the
- * language link and the display choices (#122).
+ * The header's navigation (#119 E): on laptop and wider Salary, Tools, Your map and More (#289,
+ * #324), and Edit details (or Add details) off the Salary page (#121); below that, the same link
+ * and a Menu button opening a drawer with the same pages, the language link and the display
+ * choices (#122).
  */
 export const NAV = {
 	/** The navigation landmark's name for screen readers, in the header and in the drawer. */
@@ -95,7 +95,12 @@ export const NAV = {
 	/** The icon-only button that opens the drawer (its name for screen readers), and the drawer's title. */
 	menu: "Menu",
 	salary: "Salary",
-	/** Between Salary and Your map (#218, map #189). */
+	/**
+	 * The laptop header's menu of tools (#289, #324), between Salary and Your map, and the drawer's
+	 * heading over them: the pages that work from your Salary, such as Commitments.
+	 */
+	tools: "Tools",
+	/** A tool, under Tools (#218, then #324): its card's name. */
 	commitments: "Commitments",
 	map: "Your map",
 	articles: "Articles",
@@ -116,8 +121,9 @@ export const NAV = {
 	ccris: "What is CCRIS?",
 	interest: "How loan interest works",
 	/**
-	 * One line under each page's name: what it shows or explains. The main pages' lines are under
-	 * their names in the drawer; the deduction pages', Articles' and About's in the dropdowns.
+	 * One line under each page's name: what it shows or explains. The pages' lines are under their
+	 * names in the drawer's tiles; the tools' on their cards in Tools (#324); the Guides', Articles'
+	 * and About's in More.
 	 */
 	lines: {
 		salary: "Your take-home pay, line by line",

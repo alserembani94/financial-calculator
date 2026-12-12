@@ -684,3 +684,158 @@ describe("NavMenu, wide with sections, with a mouse (#216)", () => {
 		expect(document.activeElement).toHaveAttribute("href", "/ccris");
 	});
 });
+
+/** Three tools, made up, one with a section that a row of cards ignores. */
+const tools: NavMenuEntry[] = [
+	{
+		id: "commitments",
+		href: "/commitments",
+		label: "Komitmen",
+		description: "Pinjaman dan bayaran bulanan",
+		icon: Landmark,
+	},
+	{ id: "tax", href: "/tax", label: "Cukai", description: "Pelepasan" },
+	{ id: "own", href: "/own", label: "Milik", section: "Ignored" },
+];
+
+function Cards({ currentId }: { currentId?: string }) {
+	const row = useRef<HTMLDivElement>(null);
+	return (
+		<div
+			ref={row}
+			data-testid="row"
+			style={{ paddingLeft: 24, paddingRight: 24 }}
+		>
+			<SiteNav aria-label="Pages" spanRef={row}>
+				<NavItem href="/salary">Salary</NavItem>
+				<NavMenu
+					label="Alatan"
+					cards
+					items={tools}
+					currentId={currentId}
+					currentLabel={thisPage}
+					hasCurrentLabel={inList}
+				/>
+				<NavMenu
+					label="More"
+					wide
+					items={sectioned}
+					currentLabel={thisPage}
+					hasCurrentLabel={inList}
+				/>
+			</SiteNav>
+		</div>
+	);
+}
+
+const toolsButton = () => screen.getByRole("button", { name: "Alatan" });
+
+describe("NavMenu as a row of cards (#324)", () => {
+	it("spans the row's content, as a wide list, with the pages as one row of four places, no sections", async () => {
+		renderInApp(<Cards />);
+		place(screen.getByTestId("row"), 100, 1136);
+		place(toolsButton(), 300, 80);
+		await userEvent.setup().click(toolsButton());
+		const menu = await screen.findByRole("menu", { name: "Alatan" });
+		const panel = menu.closest("[data-trigger]") as HTMLElement;
+		expect(panel.style.width).toBe("1088px");
+		expect(panel).not.toHaveClass("w-88");
+		expect(menu).toHaveClass("grid", "grid-cols-4");
+		expect(within(menu).queryAllByRole("group")).toEqual([]);
+		const items = within(menu).getAllByRole("menuitem");
+		expect(items.map((i) => i.getAttribute("href"))).toEqual([
+			"/commitments",
+			"/tax",
+			"/own",
+		]);
+		// Each a bordered card, with its icon and its line.
+		for (const item of items)
+			expect(item).toHaveClass("rounded-card", "border", "border-line-neutral");
+		expect(items[0]).toHaveAccessibleDescription(
+			"Pinjaman dan bayaran bulanan",
+		);
+		expect(items[0].querySelector("svg")).toHaveClass("lucide-landmark");
+	});
+
+	it("marks the current card as More marks its page: the trigger, a tint, a sea-teal border and a tick", async () => {
+		renderInApp(<Cards currentId="tax" />);
+		expect(toolsButton()).toHaveAttribute("data-current", "true");
+		expect(toolsButton()).toHaveAccessibleDescription(inList);
+		expect(more()).not.toHaveAttribute("data-current");
+		await userEvent.setup().click(toolsButton());
+		const menu = await screen.findByRole("menu", { name: "Alatan" });
+		const current = within(menu).getByRole("menuitem", {
+			name: `Cukai ${thisPage}`,
+		});
+		expect(current).toHaveClass(
+			"bg-interactive-subtle",
+			"border-interactive-primary",
+		);
+		expect(current.querySelector(".lucide-check")).not.toBeNull();
+		expect(
+			within(menu)
+				.getAllByRole("menuitem")
+				.filter((i) => i.hasAttribute("data-current")),
+		).toEqual([current]);
+	});
+
+	it("moves along the row with Down and Right, back with Up and Left, wrapping round", async () => {
+		const user = userEvent.setup();
+		renderInApp(<Cards />);
+		act(() => toolsButton().focus());
+		await user.keyboard("{Enter}");
+		const menu = await screen.findByRole("menu", { name: "Alatan" });
+		await waitFor(() =>
+			expect(within(menu).getAllByRole("menuitem")[0]).toHaveFocus(),
+		);
+		const order: (string | null)[] = [];
+		const record = (e: FocusEvent) =>
+			order.push((e.target as HTMLElement).getAttribute("href"));
+		document.addEventListener("focusin", record);
+		await user.keyboard(
+			"{ArrowRight}{ArrowRight}{ArrowRight}{ArrowLeft}{ArrowDown}{ArrowUp}{ArrowUp}",
+		);
+		document.removeEventListener("focusin", record);
+		expect(order).toEqual([
+			"/tax",
+			"/own",
+			"/commitments",
+			"/own",
+			"/commitments",
+			"/own",
+			"/tax",
+		]);
+		await user.keyboard("{Escape}");
+		await waitFor(() => expect(toolsButton()).toHaveFocus());
+	});
+
+	it("shares the open list with More: opening one closes the other", async () => {
+		const user = userEvent.setup();
+		renderInApp(<Cards />);
+		await user.click(toolsButton());
+		await screen.findByRole("menu", { name: "Alatan" });
+		await user.click(more());
+		await screen.findByRole("menu", { name: "More" });
+		await waitFor(() =>
+			expect(screen.queryByRole("menu", { name: "Alatan" })).toBeNull(),
+		);
+	});
+
+	it("closes on Tab and moves on from its trigger", async () => {
+		const user = userEvent.setup();
+		renderInApp(<Cards />);
+		act(() => toolsButton().focus());
+		await user.keyboard("{Enter}");
+		await screen.findByRole("menu", { name: "Alatan" });
+		await user.tab();
+		await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+		expect(more()).toHaveFocus();
+	});
+
+	it("has no accessibility violations open, with a current card", async () => {
+		renderInApp(<Cards currentId="commitments" />);
+		await userEvent.setup().click(toolsButton());
+		const menu = await screen.findByRole("menu");
+		expect(await axe(menu)).toHaveNoViolations();
+	});
+});

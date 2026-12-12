@@ -33,11 +33,15 @@ const nav = (page: Page) =>
 	header(page).getByRole("navigation", { name: pageWords(page).NAV.name });
 const more = (page: Page) =>
 	nav(page).getByRole("button", { name: pageWords(page).NAV.more });
+const tools = (page: Page) =>
+	nav(page).getByRole("button", { name: pageWords(page).NAV.tools });
 /** Salary's first field, on the Salary page in the language of `path` (default English). */
 const salaryField = (page: Page, path = "/salary") =>
 	page.getByRole("textbox", { name: salaryLabels(path).salary });
 
-type MainPage = "salary" | "commitments" | "map";
+type MainPage = "salary" | "map";
+/** A page under Tools (#324). */
+type ToolPage = "commitments";
 type SubPage = "epf" | "socso" | "eis" | "pcb";
 /** A page under More (#166): an article's own page marks Articles too. */
 type MorePage = "articles" | "about" | "ccris" | "interest";
@@ -45,13 +49,15 @@ type MorePage = "articles" | "about" | "ccris" | "interest";
 const PAGES: {
 	path: string;
 	current: MainPage | null;
+	tool?: ToolPage;
 	sub?: SubPage;
 	more?: MorePage;
 	/** The page is in `more`'s section, not that page: an article, under Articles (#167). */
 	section?: true;
 }[] = [
 	{ path: "/salary", current: "salary" },
-	{ path: "/commitments", current: "commitments" },
+	// Under Tools (#324), at its old address.
+	{ path: "/commitments", current: null, tool: "commitments" },
 	{ path: "/map", current: "map" },
 	{ path: "/epf", current: null, sub: "epf" },
 	{ path: "/socso", current: null, sub: "socso" },
@@ -71,7 +77,7 @@ const PAGES: {
 	{ path: "/interest", current: null, more: "interest" },
 	{ path: "/no-such-page", current: null },
 	{ path: "/ms/salary", current: "salary" },
-	{ path: "/ms/commitments", current: "commitments" },
+	{ path: "/ms/commitments", current: null, tool: "commitments" },
 	{ path: "/ms/map", current: "map" },
 	{ path: "/ms/epf", current: null, sub: "epf" },
 	{ path: "/ms/articles", current: null, more: "articles" },
@@ -181,8 +187,8 @@ const LAPTOP_ROW: Record<string, [string, number | null][]> = {
 		["petawang", 0],
 		// The row's gap-x-3 on Salary, and the navigation's ms-6.
 		["Salary", 12 + 24],
-		// The navigation's gap-1.
-		["Commitments", 4],
+		// The navigation's gap-1. Tools (#324) is a button, as More is.
+		["Tools", 4],
 		["Your map", 4],
 		["More", 4],
 		// The language link's short name, then its full name for screen readers only (#217).
@@ -194,7 +200,7 @@ const LAPTOP_ROW: Record<string, [string, number | null][]> = {
 		["petawang", 0],
 		// The row's gap-x-4, and the navigation's ms-6.
 		["Salary", 16 + 24],
-		["Commitments", 4],
+		["Tools", 4],
 		["Your map", 4],
 		["More", 4],
 		["Edit details", null],
@@ -324,8 +330,8 @@ test.describe("below lg, and with 200% text", () => {
 });
 
 test.describe("the page shown is marked", () => {
-	for (const { path, current, sub, more: under, section } of PAGES)
-		test(`${path}: ${current ?? sub ?? under ?? "nothing"}, to the eye and for screen readers`, async ({
+	for (const { path, current, tool, sub, more: under, section } of PAGES)
+		test(`${path}: ${current ?? tool ?? sub ?? under ?? "nothing"}, to the eye and for screen readers`, async ({
 			page,
 		}) => {
 			await seed(page);
@@ -350,6 +356,28 @@ test.describe("the page shown is marked", () => {
 					await other.first().evaluate((a) => getComputedStyle(a).color),
 				);
 			} else await expect(marked).toHaveCount(0);
+			// Tools (#324): a tool's page marks it, and ticks the tool's card.
+			if (tool) {
+				await expect(tools(page)).toHaveCSS(
+					"text-decoration-line",
+					"underline",
+				);
+				await expect(tools(page)).toHaveAccessibleDescription(NAV.hasThisPage);
+				await tools(page).click();
+				await expect(
+					page.getByRole("menuitem", {
+						name: `${NAV[tool]} ${NAV.thisPage}`,
+					}),
+				).toBeVisible();
+				await expect(page.locator("[role=menuitem][data-current]")).toHaveCount(
+					1,
+				);
+				await page.keyboard.press("Escape");
+				await expect(page.getByRole("menu")).toBeHidden();
+			} else {
+				await expect(tools(page)).toHaveCSS("text-decoration-line", "none");
+				await expect(tools(page)).not.toHaveAttribute("aria-describedby");
+			}
 			// More (#166, #217): a deduction page on its own page, Articles on the list, About on
 			// About, and on an article Articles as this page's section, never "(this page)" (#167,
 			// PM166-1).
@@ -408,7 +436,7 @@ test.describe("with the keyboard", () => {
 		expect(stops).toEqual([
 			"a: petawang",
 			"a: Salary",
-			"a: Commitments",
+			"button: Tools",
 			"a: Your map",
 			"button: More",
 			"a: Edit details",
@@ -923,8 +951,16 @@ const axeViolations = (page: Page) =>
 	});
 
 test.describe("axe at 1280px", () => {
-	for (const path of ["/salary", "/map", "/epf", "/about", "/ms/no-such-page"])
-		test(`${path}: nothing, in light and dark, with the dropdown and Change display open`, async ({
+	for (const path of [
+		"/salary",
+		"/commitments",
+		"/ms/commitments",
+		"/map",
+		"/epf",
+		"/about",
+		"/ms/no-such-page",
+	])
+		test(`${path}: nothing, in light and dark, with More, Tools and Change display open`, async ({
 			browser,
 		}) => {
 			for (const theme of ["light", "dark"] as const) {
@@ -953,6 +989,17 @@ test.describe("axe at 1280px", () => {
 				await atRest();
 				expect(await axeViolations(page), `${theme} dropdown`).toEqual([]);
 				await page.keyboard.press("Escape");
+				await expect(page.getByRole("menu")).toHaveCount(0);
+				// Tools' row of cards (#324).
+				await tools(page).click();
+				await page
+					.getByRole("menu", { name: pageWords(page).NAV.tools })
+					.waitFor();
+				await page.mouse.move(0, 0);
+				await atRest();
+				expect(await axeViolations(page), `${theme} Tools`).toEqual([]);
+				await page.keyboard.press("Escape");
+				await expect(page.getByRole("menu")).toHaveCount(0);
 				const { DISPLAY } = pageWords(page);
 				await header(page)
 					.getByRole("button", { name: DISPLAY.button })
@@ -1004,5 +1051,210 @@ test.describe("More with a mouse (#166)", () => {
 			await page.keyboard.press("Escape");
 			await expect(menu).toBeHidden();
 			expect(await focused(page)).toBe(before);
+		});
+});
+
+// Tools (#324, decision #289): Salary, Tools, Your map, More; Tools opens the same full-width panel
+// as More, with the tools as one row of cards, and works as More does (hover, click, keyboard,
+// Escape, less motion). Commitments is its first card, at its old address.
+test.describe("Tools (#324)", () => {
+	for (const path of [
+		"/salary",
+		"/ms/salary",
+		"/commitments",
+		"/ms/commitments",
+	])
+		test(`${path}: reads Salary, Tools, Your map, More in the page's language, one row at 1160px`, async ({
+			page,
+		}) => {
+			await seed(page);
+			await page.setViewportSize({ width: 1160, height: 800 });
+			await page.goto(path);
+			const { NAV } = pageWords(page);
+			await expect(
+				nav(page).locator(":scope > ul > li > :is(a, button)"),
+			).toHaveText([NAV.salary, NAV.tools, NAV.map, NAV.more]);
+			expect(NAV.tools).toBe(path.startsWith("/ms") ? "Alatan" : "Tools");
+			// No top-level link to Commitments: its one way in is Tools (and the drawer's group).
+			await expect(
+				nav(page).getByRole("link", { name: NAV.commitments }),
+			).toHaveCount(0);
+			await expectOneRow(page, path, "1160px with Tools");
+		});
+
+	test("the panel spans the header row as More's does, its cards in one row inside the window", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1160, height: 800 });
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await page.goto("/ms/map");
+		const { NAV } = pageWords(page);
+		const box = async (name: string) => {
+			const menu = page.getByRole("menu", { name });
+			await expect(menu).toBeVisible();
+			await expect
+				.poll(() =>
+					page.evaluate(() =>
+						document.getAnimations().some((a) => a.playState === "running"),
+					),
+				)
+				.toBe(false);
+			const b = await page
+				.locator("header [data-trigger=MenuTrigger]")
+				.boundingBox();
+			if (!b) throw new Error(`no ${name} panel`);
+			return b;
+		};
+		await more(page).click();
+		const morePanel = await box(NAV.more);
+		await page.keyboard.press("Escape");
+		await tools(page).click();
+		const toolsPanel = await box(NAV.tools);
+		// The same left edge and width, whichever button opened it.
+		expect(Math.abs(toolsPanel.x - morePanel.x)).toBeLessThanOrEqual(1);
+		expect(Math.abs(toolsPanel.width - morePanel.width)).toBeLessThanOrEqual(1);
+		const card = page.getByRole("menuitem", { name: NAV.commitments });
+		await expect(card).toHaveAccessibleDescription(NAV.lines.commitments);
+		const c = await card.boundingBox();
+		if (!c) throw new Error("no card");
+		expect(c.x).toBeGreaterThanOrEqual(toolsPanel.x);
+		expect(c.x + c.width).toBeLessThanOrEqual(toolsPanel.x + toolsPanel.width);
+		// A quarter of the row, less its gaps: room for three more cards beside it.
+		expect(c.width).toBeLessThan(toolsPanel.width / 4);
+		expect(c.width).toBeGreaterThan(toolsPanel.width / 4 - 40);
+		expect(await sideways(page)).toBe(0);
+	});
+
+	test("with the keyboard: Enter opens it on Commitments, Escape back, Enter follows, then Tools is marked", async ({
+		page,
+	}) => {
+		await seed(page);
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("/salary");
+		await tools(page).focus();
+		// Focus alone opens nothing.
+		await expect(tools(page)).toHaveAttribute("aria-expanded", "false");
+		await page.keyboard.press("Enter");
+		const menu = page.getByRole("menu", { name: "Tools" });
+		await expect(menu).toBeVisible();
+		const card = menu.getByRole("menuitem", { name: "Commitments" });
+		await expect(card).toBeFocused();
+		// One card: Down and Right wrap round to it.
+		await page.keyboard.press("ArrowDown");
+		await page.keyboard.press("ArrowRight");
+		await expect(card).toBeFocused();
+		await page.keyboard.press("Escape");
+		await expect(menu).toBeHidden();
+		await expect(tools(page)).toBeFocused();
+		// Tab in the open list closes it and moves on from Tools, to Your map (the menu button pattern).
+		await page.keyboard.press("ArrowUp");
+		await expect(card).toBeFocused();
+		await page.keyboard.press("Tab");
+		await expect(menu).toBeHidden();
+		expect(await focused(page)).toBe("a: Your map");
+		await page.keyboard.press("Shift+Tab");
+		expect(await focused(page)).toBe("button: Tools");
+		await page.keyboard.press("Enter");
+		await expect(card).toBeFocused();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/commitments$/);
+		await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+		await expect(tools(page)).toHaveAccessibleDescription(
+			"This page is in this list",
+		);
+	});
+
+	test("with a mouse: resting opens it without moving focus, More opens at once from it, leaving closes", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("/ms/about");
+		const { NAV } = pageWords(page);
+		const centre = async (l: Locator) => {
+			const b = await l.boundingBox();
+			if (!b) throw new Error("not shown");
+			return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+		};
+		await page.locator("body").focus();
+		const before = await focused(page);
+		const t = await centre(tools(page));
+		const start = Date.now();
+		await page.mouse.move(t.x, t.y);
+		const toolsMenu = page.getByRole("menu", { name: NAV.tools });
+		await expect(toolsMenu).toBeVisible();
+		expect(Date.now() - start).toBeGreaterThanOrEqual(100);
+		expect(await focused(page)).toBe(before);
+		// Down onto the card: still open, and focus hasn't moved.
+		const card = await centre(
+			toolsMenu.getByRole("menuitem", { name: NAV.commitments }),
+		);
+		await page.mouse.move(card.x, card.y, { steps: 6 });
+		await page.waitForTimeout(450);
+		await expect(toolsMenu).toBeVisible();
+		expect(await focused(page)).toBe(before);
+		// Back up and across to More: it opens at once, and Tools closes.
+		const m = await centre(more(page));
+		await page.mouse.move(t.x, t.y, { steps: 4 });
+		await page.mouse.move(m.x, m.y, { steps: 4 });
+		await expect(page.getByRole("menu", { name: NAV.more })).toBeVisible();
+		await expect(toolsMenu).toBeHidden();
+		await expect(tools(page)).toHaveAttribute("aria-expanded", "false");
+		// Back to Tools, then away: closed after 300ms.
+		await page.mouse.move(t.x, t.y, { steps: 2 });
+		await expect(toolsMenu).toBeVisible();
+		const left = Date.now();
+		await page.mouse.move(t.x, 760);
+		await expect(toolsMenu).toBeHidden();
+		expect(Date.now() - left).toBeGreaterThanOrEqual(300);
+		// Again, then Escape with the mouse on the button.
+		await page.mouse.move(t.x, t.y);
+		await expect(toolsMenu).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(toolsMenu).toBeHidden();
+		expect(await focused(page)).toBe(before);
+		// A click keeps it open, a second click closes it.
+		await page.mouse.click(t.x, t.y);
+		await expect(toolsMenu).toBeVisible();
+		await page.waitForTimeout(450);
+		await expect(toolsMenu).toBeVisible();
+		await page.mouse.click(t.x, t.y);
+		await expect(toolsMenu).toBeHidden();
+	});
+
+	for (const motion of ["no-preference", "reduce"] as const)
+		test(`opens with a fade${motion === "reduce" ? " only, with Less motion" : " and an 8px slide down"}, as More does`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width: 1280, height: 800 });
+			await page.emulateMedia({ reducedMotion: motion });
+			await page.goto("/map");
+			const frames = page.evaluate(async () => {
+				const seen: { y: number; opacity: number }[] = [];
+				for (let i = 0; i < 400 && seen.length < 30; i++) {
+					const panel = document.querySelector<HTMLElement>(
+						'header [data-trigger="MenuTrigger"]',
+					);
+					if (panel) {
+						const style = getComputedStyle(panel);
+						const y = Number.parseFloat(style.translate.split(" ")[1] ?? "0");
+						seen.push({
+							y: Number.isNaN(y) ? 0 : y,
+							opacity: Number(style.opacity),
+						});
+					}
+					await new Promise(requestAnimationFrame);
+				}
+				return seen;
+			});
+			await tools(page).focus();
+			await page.keyboard.press("Enter");
+			const seen = await frames;
+			expect(seen).toHaveLength(30);
+			expect(seen.some((f) => f.opacity > 0 && f.opacity < 1)).toBe(true);
+			if (motion === "reduce") expect(seen.every((f) => f.y === 0)).toBe(true);
+			else {
+				expect(seen.some((f) => f.y < 0 && f.y >= -8)).toBe(true);
+				expect(seen.every((f) => f.y <= 0 && f.y >= -8)).toBe(true);
+			}
 		});
 });
