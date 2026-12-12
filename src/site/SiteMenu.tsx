@@ -4,7 +4,7 @@ import {
 	Map as MapIcon,
 	Menu,
 } from "lucide-react";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { DialogTrigger, Link as RACLink } from "react-aria-components";
 import {
 	Button,
@@ -129,10 +129,62 @@ function PageTile({
 	);
 }
 
+/** The tiles of some pages, in order: the items of a drawer list. */
+function Tiles({
+	pages,
+	current,
+	section,
+	close,
+}: {
+	pages: readonly TilePage[];
+	current: SitePage | undefined;
+	section: SitePage | undefined;
+	close: () => void;
+}) {
+	return pages.map((tilePage) => (
+		<PageTile
+			key={tilePage.page}
+			{...tilePage}
+			current={current}
+			section={section}
+			close={close}
+		/>
+	));
+}
+
 /**
- * One of the drawer's smaller Guides groups: its heading (sentence case, as brand.md has every
- * heading), then its pages as a list named by that heading, each link with its small icon. The
- * groups differ only in their pages and how the list lays them out.
+ * A group in the drawer: its heading (sentence case, as brand.md has every heading), then its items
+ * as a list named by that heading. The gap under the heading differs on purpose: tiles have a
+ * border, so their list sits `gap-2` below it; the smaller link rows have room inside their 44px
+ * height, so `gap-1` (`tight`) leaves about the same space to their text.
+ */
+function DrawerGroup({
+	heading,
+	listClass,
+	tight = false,
+	children,
+}: {
+	heading: string;
+	listClass: string;
+	tight?: boolean;
+	children: ReactNode;
+}) {
+	const id = useId();
+	return (
+		<div className={`flex flex-col ${tight ? "gap-1" : "gap-2"}`}>
+			<h3 id={id} className="text-small font-semibold text-content-secondary">
+				{heading}
+			</h3>
+			<ul aria-labelledby={id} className={listClass}>
+				{children}
+			</ul>
+		</div>
+	);
+}
+
+/**
+ * One of the drawer's smaller Guides groups: a `DrawerGroup` of its pages, each link with its
+ * small icon. The groups differ only in their pages and how the list lays them out.
  */
 function GuideGroup({
 	heading,
@@ -152,35 +204,29 @@ function GuideGroup({
 	close: () => void;
 }) {
 	const href = usePageHref();
-	const id = useId();
 	return (
-		<div className="flex flex-col gap-1">
-			<h3 id={id} className="text-small font-semibold text-content-secondary">
-				{heading}
-			</h3>
-			<ul aria-labelledby={id} className={listClass}>
-				{items.map(({ page, label, icon }) => {
-					const mark = marked(page, current, section);
-					return (
-						<li key={page} className={itemClass}>
-							<RACLink
-								href={href(sitePath(page))}
-								aria-current={mark}
-								onPress={close}
-								className={subpage({ isCurrent: mark !== undefined })}
-							>
-								<Icon
-									icon={icon}
-									size="small"
-									className="text-content-secondary"
-								/>
-								{label}
-							</RACLink>
-						</li>
-					);
-				})}
-			</ul>
-		</div>
+		<DrawerGroup heading={heading} listClass={listClass} tight>
+			{items.map(({ page, label, icon }) => {
+				const mark = marked(page, current, section);
+				return (
+					<li key={page} className={itemClass}>
+						<RACLink
+							href={href(sitePath(page))}
+							aria-current={mark}
+							onPress={close}
+							className={subpage({ isCurrent: mark !== undefined })}
+						>
+							<Icon
+								icon={icon}
+								size="small"
+								className="text-content-secondary"
+							/>
+							{label}
+						</RACLink>
+					</li>
+				);
+			})}
+		</DrawerGroup>
 	);
 }
 
@@ -193,7 +239,7 @@ function GuideGroup({
  * - the Guides in two smaller groups, headed as the laptop More panel's sections, with its icons:
  *   "Guides: Deductions" (EPF, SOCSO, EIS and PCB) and "Guides: Loans and credit" (What is CCRIS?,
  *   #224, and How loan interest works, #225);
- * - Articles and About as tiles, More's "Petawang" pages (#166), after the Guides as in More;
+ * - Articles and About as tiles, under "Petawang" as in More (#166, PM324-1), after the Guides;
  * - the language link (#109), only in a build with the Malay pages (`MenuLanguage`);
  * - the compact appearance and motion choices, which apply at once and persist as Change display's
  *   do (`public/preferences.js`, ADR-0006).
@@ -220,7 +266,6 @@ export function SiteMenu({
 	className?: string;
 }) {
 	const { NAV, CONTROLS, DISPLAY, FOOTER } = useWords(SITE_WORDS);
-	const toolsId = useId();
 	const [isOpen, setOpen] = useState(false);
 	const isLaptop = useMediaQuery(LG_QUERY);
 	// Closed for good on reaching `lg`, so it doesn't open again on narrowing.
@@ -246,35 +291,21 @@ export function SiteMenu({
 					<>
 						<nav aria-label={NAV.name} className="flex flex-col gap-6">
 							<ul className="flex flex-col gap-2">
-								{MAIN_PAGES.map((tilePage) => (
-									<PageTile
-										key={tilePage.page}
-										{...tilePage}
-										current={current}
-										section={section}
-										close={close}
-									/>
-								))}
+								<Tiles
+									pages={MAIN_PAGES}
+									current={current}
+									section={section}
+									close={close}
+								/>
 							</ul>
-							<div className="flex flex-col gap-2">
-								<h3
-									id={toolsId}
-									className="text-small font-semibold text-content-secondary"
-								>
-									{NAV.tools}
-								</h3>
-								<ul aria-labelledby={toolsId} className="flex flex-col gap-2">
-									{TOOL_PAGES.map((tilePage) => (
-										<PageTile
-											key={tilePage.page}
-											{...tilePage}
-											current={current}
-											section={section}
-											close={close}
-										/>
-									))}
-								</ul>
-							</div>
+							<DrawerGroup heading={NAV.tools} listClass="flex flex-col gap-2">
+								<Tiles
+									pages={TOOL_PAGES}
+									current={current}
+									section={section}
+									close={close}
+								/>
+							</DrawerGroup>
 							{/* Two columns, as in the prototype; one when 8rem each doesn't fit, as with 200%
 							    text, where "SOCSO" alone is wider than half the drawer. */}
 							<GuideGroup
@@ -302,17 +333,17 @@ export function SiteMenu({
 								section={section}
 								close={close}
 							/>
-							<ul className="flex flex-col gap-2">
-								{SECONDARY_PAGES.map((tilePage) => (
-									<PageTile
-										key={tilePage.page}
-										{...tilePage}
-										current={current}
-										section={section}
-										close={close}
-									/>
-								))}
-							</ul>
+							<DrawerGroup
+								heading={NAV.petawang}
+								listClass="flex flex-col gap-2"
+							>
+								<Tiles
+									pages={SECONDARY_PAGES}
+									current={current}
+									section={section}
+									close={close}
+								/>
+							</DrawerGroup>
 						</nav>
 						<div className="flex flex-col gap-4 border-t border-line-neutral pt-4">
 							<MenuLanguage />

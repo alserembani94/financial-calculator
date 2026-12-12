@@ -698,7 +698,13 @@ const tools: NavMenuEntry[] = [
 	{ id: "own", href: "/own", label: "Milik", section: "Ignored" },
 ];
 
-function Cards({ currentId }: { currentId?: string }) {
+function Cards({
+	currentId,
+	items = tools,
+}: {
+	currentId?: string;
+	items?: NavMenuEntry[];
+}) {
 	const row = useRef<HTMLDivElement>(null);
 	return (
 		<div
@@ -711,7 +717,7 @@ function Cards({ currentId }: { currentId?: string }) {
 				<NavMenu
 					label="Alatan"
 					cards
-					items={tools}
+					items={items}
 					currentId={currentId}
 					currentLabel={thisPage}
 					hasCurrentLabel={inList}
@@ -807,6 +813,30 @@ describe("NavMenu as a row of cards (#324)", () => {
 		]);
 		await user.keyboard("{Escape}");
 		await waitFor(() => expect(toolsButton()).toHaveFocus());
+	});
+
+	it("keeps the cards in the order given, a card with a section included, on screen and along the arrows (CR324-7)", async () => {
+		const user = userEvent.setup();
+		// The card with a section in the middle: grouping by section would move it to the end.
+		renderInApp(<Cards items={[tools[0], tools[2], tools[1]]} />);
+		act(() => toolsButton().focus());
+		await user.keyboard("{Enter}");
+		const menu = await screen.findByRole("menu", { name: "Alatan" });
+		const items = within(menu).getAllByRole("menuitem");
+		expect(items.map((i) => i.getAttribute("href"))).toEqual([
+			"/commitments",
+			"/own",
+			"/tax",
+		]);
+		await waitFor(() => expect(items[0]).toHaveFocus());
+		await user.keyboard("{ArrowRight}");
+		expect(items[1]).toHaveFocus();
+		await user.keyboard("{ArrowRight}");
+		expect(items[2]).toHaveFocus();
+		await user.keyboard("{End}");
+		expect(items[2]).toHaveFocus();
+		await user.keyboard("{Home}");
+		expect(items[0]).toHaveFocus();
 	});
 
 	it("shares the open list with More: opening one closes the other", async () => {

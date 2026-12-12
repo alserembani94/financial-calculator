@@ -177,6 +177,25 @@ describe("the drawer", () => {
 					within(pages()).getByRole("heading", { name }),
 				).toBeInTheDocument();
 			}
+			// Articles and About are headed "Petawang", as More's last section (PM324-1).
+			const petawang = within(pages()).getByRole("list", {
+				name: W.NAV.petawang,
+			});
+			expect(
+				within(petawang)
+					.getAllByRole("link")
+					.map((a) => a.getAttribute("href")),
+			).toEqual([`${prefix}/articles`, `${prefix}/about`]);
+			expect(
+				within(pages())
+					.getAllByRole("heading")
+					.map((h) => h.textContent),
+			).toEqual([
+				W.NAV.tools,
+				W.NAV.guidesDeductions,
+				W.NAV.guidesLoans,
+				W.NAV.petawang,
+			]);
 		});
 
 	it("gives each guide the laptop More panel's icon, and each main page its own", async () => {

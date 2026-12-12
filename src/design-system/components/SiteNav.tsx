@@ -427,8 +427,9 @@ export function NavMenu({
 	// Wide only lays out sections: without any, the list stays under its button. A row of cards
 	// spans the row as a wide list does.
 	const isWide = (wide && hasSections) || cards;
-	// The pages in the order the list shows them, section by section.
-	const ordered = sections.flatMap(([, entries]) => entries);
+	// The pages in the order the list shows them: section by section, or as given for cards, which
+	// have no sections.
+	const ordered = cards ? items : sections.flatMap(([, entries]) => entries);
 	const hasCurrent = items.some((entry) => entry.id === currentId);
 	const id = useId();
 	const noteId = `${id}-note`;

@@ -13,6 +13,7 @@ import { clear, salaryStorageKey } from "#/salary/storage";
 import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
 import type { Words } from "./language";
+import { TOOL_PAGES } from "./site-pages";
 import * as en from "./wording";
 import * as ms from "./wording.ms";
 
@@ -657,6 +658,12 @@ describe("the Loans and credit guides in More (#224, #225)", () => {
 // #324 (decision #289, copy docs/research/tax-relief-copy.md §1): Commitments leaves the top row for
 // Tools, a menu of the tools as one row of cards; its address stays.
 describe("Tools (#324)", () => {
+	// The Tools panel lays its cards out as one row of four places (`cardRow` in SiteNav): a fifth
+	// tool would wrap to a second row, which #289 doesn't want. More tools need a new layout first.
+	it("has four tools at most, the one row's places (CR324-6)", () => {
+		expect(TOOL_PAGES.length).toBeLessThanOrEqual(4);
+	});
+
 	it('reads "Tools" and "Alatan"; Commitments\' card is copy §1\'s', () => {
 		expect([en.NAV.tools, ms.NAV.tools]).toEqual(["Tools", "Alatan"]);
 		expect([en.NAV.commitments, ms.NAV.commitments]).toEqual([
@@ -695,10 +702,10 @@ describe("Tools (#324)", () => {
 			expect(items.map((i) => i.getAttribute("href"))).toEqual([
 				`${prefix}/commitments`,
 			]);
-			const [card] = items;
-			expect(card).toHaveAccessibleName(
-				`${W.NAV.commitments} ${W.NAV.thisPage}`,
-			);
+			// Found by its name, so a second tool doesn't move it (CR324-2).
+			const card = within(menu).getByRole("menuitem", {
+				name: `${W.NAV.commitments} ${W.NAV.thisPage}`,
+			});
 			expect(card).toHaveAccessibleDescription(W.NAV.lines.commitments);
 			expect(card).toHaveAttribute("data-current", "true");
 			// The wallet (#289), then the tick that marks it, as in More.
@@ -722,8 +729,12 @@ describe("Tools (#324)", () => {
 			expect(tools()).not.toHaveAttribute("aria-describedby");
 			await user.click(tools());
 			const menu = await screen.findByRole("menu", { name: W.NAV.tools });
-			const [card] = within(menu).getAllByRole("menuitem");
-			expect(card).toHaveAccessibleName(W.NAV.commitments);
+			expect(within(menu).getAllByRole("menuitem")).toHaveLength(
+				TOOL_PAGES.length,
+			);
+			const card = within(menu).getByRole("menuitem", {
+				name: W.NAV.commitments,
+			});
 			expect(card).not.toHaveAttribute("data-current");
 			expect(card).toHaveClass("rounded-card", "border-line-neutral");
 			expect(card.querySelector(".lucide-check")).toBeNull();

@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import {
 	type ReactNode,
 	type Ref,
@@ -21,6 +22,7 @@ import {
 	SECONDARY_PAGES,
 	type SitePage,
 	TOOL_PAGES,
+	type ToolPage,
 } from "./site-pages";
 import { SITE_WORDS } from "./words";
 
@@ -64,6 +66,17 @@ function HeaderNav({
 					currentLabel: NAV.thisPage,
 					hasCurrentLabel: NAV.hasThisPage,
 				};
+	// A page as an entry in a menu: its name, its line and its icon.
+	const pageEntry = (
+		page: ToolPage | (typeof SECONDARY_PAGES)[number]["page"],
+		icon: LucideIcon,
+	) => ({
+		id: page,
+		href: href(path(page)),
+		label: NAV[page],
+		description: NAV.lines[page],
+		icon,
+	});
 	const item = (page: "salary" | "map") => (
 		<NavItem href={href(path(page))} isCurrent={current === page}>
 			{NAV[page]}
@@ -80,13 +93,7 @@ function HeaderNav({
 				label={NAV.tools}
 				cards
 				{...marks}
-				items={TOOL_PAGES.map(({ page, icon }) => ({
-					id: page,
-					href: href(path(page)),
-					label: NAV[page],
-					description: NAV.lines[page],
-					icon,
-				}))}
+				items={TOOL_PAGES.map(({ page, icon }) => pageEntry(page, icon))}
 			/>
 			{item("map")}
 			<NavMenu
@@ -111,11 +118,7 @@ function HeaderNav({
 						section: NAV.guidesLoans,
 					})),
 					...SECONDARY_PAGES.map(({ page, icon }) => ({
-						id: page,
-						href: href(path(page)),
-						label: NAV[page],
-						description: NAV.lines[page],
-						icon,
+						...pageEntry(page, icon),
 						section: NAV.petawang,
 					})),
 				]}

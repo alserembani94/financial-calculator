@@ -355,6 +355,16 @@ test.describe("the drawer", () => {
 				.getByRole("list", { name: "Guides: Loans and credit" })
 				.getByRole("link"),
 		).toHaveText(["What is CCRIS?", "How loan interest works"]);
+		// Articles and About headed "Petawang", as in More (PM324-1).
+		await expect(
+			nav.getByRole("list", { name: "Petawang" }).getByRole("link"),
+		).toHaveText([/^Articles/, /^About/]);
+		await expect(nav.getByRole("heading")).toHaveText([
+			"Tools",
+			"Guides: Deductions",
+			"Guides: Loans and credit",
+			"Petawang",
+		]);
 		await expect(drawer(page).locator("a[hreflang]")).toHaveText(
 			"Bahasa Melayu",
 		);
@@ -628,6 +638,10 @@ test.describe("the drawer", () => {
 		await expect(
 			drawer(page).getByRole("list", { name: "Alatan" }).getByRole("link"),
 		).toHaveText([/^Komitmen/]);
+		// Artikel and Tentang headed "Petawang", as in Lagi (PM324-1).
+		await expect(
+			drawer(page).getByRole("list", { name: "Petawang" }).getByRole("link"),
+		).toHaveText([/^Artikel/, /^Tentang/]);
 		await expect(drawer(page).locator("a[hreflang]")).toHaveAttribute(
 			"href",
 			"/salary",

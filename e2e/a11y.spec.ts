@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
+import { TOOL_PAGES } from "../src/site/site-pages";
 import { expect, test } from "./fixtures";
 import { blockStorage, type MapCase, savedRecord, seed } from "./map";
 import {
@@ -1204,10 +1205,17 @@ test.describe("the header's Tools panel (#324)", () => {
 					await menu.waitFor();
 					await atRest(page);
 					expect(await axeViolations(page), at).toEqual([]);
-					const card = menu.getByRole("menuitem");
-					await expect(card).toHaveCount(1);
-					const box = await card.boundingBox();
-					expect(box && box.width >= 44 && box.height >= 44, at).toBe(true);
+					// Every tool's card, however many there are (CR324-2), is a 44px target.
+					const cards = menu.getByRole("menuitem");
+					await expect(cards).toHaveCount(TOOL_PAGES.length);
+					for (const card of await cards.all()) {
+						const box = await card.boundingBox();
+						expect(box && box.width >= 44 && box.height >= 44, at).toBe(true);
+					}
+					// Ticked only on its own page.
+					const card = menu.getByRole("menuitem", {
+						name: ms ? "Komitmen" : "Commitments",
+					});
 					await expect(card.locator(".lucide-check")).toHaveCount(
 						path.endsWith("/commitments") ? 1 : 0,
 					);

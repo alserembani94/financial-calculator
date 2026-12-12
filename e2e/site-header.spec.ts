@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
+import { TOOL_PAGES } from "../src/site/site-pages";
 import { expect, test } from "./fixtures";
 import { savedRecord } from "./map";
 import { forbidOffsite, SALARY_KEY, setTextSize, sideways } from "./page";
@@ -1139,16 +1140,20 @@ test.describe("Tools (#324)", () => {
 		await expect(menu).toBeVisible();
 		const card = menu.getByRole("menuitem", { name: "Commitments" });
 		await expect(card).toBeFocused();
-		// One card: Down and Right wrap round to it.
-		await page.keyboard.press("ArrowDown");
-		await page.keyboard.press("ArrowRight");
-		await expect(card).toBeFocused();
+		// Down and Right move along the row and wrap round, back to it after one press per card
+		// (CR324-2: however many tools there are).
+		for (const key of ["ArrowDown", "ArrowRight"]) {
+			for (let i = 0; i < TOOL_PAGES.length; i++)
+				await page.keyboard.press(key);
+			await expect(card).toBeFocused();
+		}
 		await page.keyboard.press("Escape");
 		await expect(menu).toBeHidden();
 		await expect(tools(page)).toBeFocused();
 		// Tab in the open list closes it and moves on from Tools, to Your map (the menu button pattern).
+		// Up opens it on the last card.
 		await page.keyboard.press("ArrowUp");
-		await expect(card).toBeFocused();
+		await expect(menu.getByRole("menuitem").last()).toBeFocused();
 		await page.keyboard.press("Tab");
 		await expect(menu).toBeHidden();
 		expect(await focused(page)).toBe("a: Your map");
