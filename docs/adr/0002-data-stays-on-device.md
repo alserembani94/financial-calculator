@@ -6,3 +6,4 @@ Everything a user enters (salary, commitments, savings, investments) is kept onl
 
 - Any future feature that sends a user's figures off the device (analytics with figures, AI calls, error reports with inputs) needs a new decision first.
 - Whether the PDPA applies at all to purely on-device data should still be confirmed by a lawyer.
+- **Amended 2026-12-11 (#210):** the calculator tool, which AI assistants call with the figures a person gave them, is the one place figures reach Petawang. They come from the assistant's provider, not the person's device, and are worked out and forgotten under [ADR-0010](0010-calculator-tool-works-out-and-forgets.md). What people type on Petawang's pages still never leaves their device.

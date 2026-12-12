@@ -23,6 +23,19 @@ export const BAND = {
 	/** A married link without the spouse: Salary asks before these can be saved (Atif, 2026-12-10). */
 	askSpouse: "To save these, first choose on Salary whether your spouse works.",
 	toSalary: "Choose on Salary",
+	/**
+	 * A link of commitments only (copy §13, #229): the saved Details show, and only the commitments
+	 * would be saved.
+	 */
+	lineCommitments:
+		"This page shows commitments from a link. They aren't saved yet.",
+	/** A link with commitments, when commitments are saved already: Replace swaps the whole list. */
+	replaceCommitments: "Saving replaces your whole commitments list.",
+	/**
+	 * Under the line above, on Salary or Your map when nothing there shows the link's commitments
+	 * (no take-home to set them against): a link to Commitments (draft, PM229-1).
+	 */
+	seeCommitments: "See this link's commitments on Commitments.",
 	/** The same, on Salary, where the question is. */
 	askSpouseHere: "To save these, first choose whether your spouse works.",
 } as const;

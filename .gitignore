@@ -1,6 +1,7 @@
 node_modules
 .DS_Store
 dist
+dist-worker
 dist-ssr
 *.local
 .env

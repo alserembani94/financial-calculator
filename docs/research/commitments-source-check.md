@@ -2,6 +2,8 @@
 
 Checked 2026-12-10 against the primary sources, read directly (map #189, ticket #196). Earlier research read some of these from search extracts because the cloud proxy blocked bnm.gov.my. Each figure is listed with its source and date, as the benchmark rule asks.
 
+The links to the documents in rows 6–7 (BNM's hire-purchase consumer guide PDFs in English and Malay, and the Personal Financing policy document PDF) and the guide's Malay title were checked on 2026-12-11 for #225: each returns 200, and that is the "Checked" date /interest shows.
+
 | # | Claim in the research or proposal | Result | Source (date) |
 |---|---|---|---|
 | 1 | BNM: borrowers with DSR above 60% are a vulnerable group | **Confirmed.** "Household borrowers with DSR exceeding 60% (hereafter referred to as high-DSR borrowers)" are "up to 5.5 times more likely to default" under BNM's stress test. | BNM Financial Stability Review 1H 2024, box "Looking Beyond DSR to Assess Households' Debt-Servicing Capacity" (`/documents/20124/15829666/fsr24h1_en_box1.pdf`) |

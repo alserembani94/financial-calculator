@@ -55,6 +55,7 @@ async function openMenu() {
 /** Each page, and the drawer link marked on it. */
 const MARKED = [
 	["/salary", NAV.salary],
+	["/commitments", NAV.commitments],
 	["/map", NAV.map],
 	["/articles", NAV.articles],
 	["/about", NAV.about],
@@ -62,6 +63,8 @@ const MARKED = [
 	["/socso", "SOCSO"],
 	["/eis", "EIS"],
 	["/pcb", "PCB"],
+	["/ccris", NAV.ccris],
+	["/interest", NAV.interest],
 	["/no-such-page", null],
 ] as const;
 
@@ -122,6 +125,7 @@ describe("the drawer", () => {
 			expect(links.map((a) => a.getAttribute("href"))).toEqual(
 				[
 					"/salary",
+					"/commitments",
 					"/map",
 					"/articles",
 					"/about",
@@ -129,34 +133,39 @@ describe("the drawer", () => {
 					"/socso",
 					"/eis",
 					"/pcb",
+					"/ccris",
+					"/interest",
 				].map((p) => `${prefix}${p}`),
 			);
 			// Articles is a tile before About, with its line (#166).
-			expect(links.slice(0, 4).map((a) => a.textContent)).toEqual([
+			expect(links.slice(0, 5).map((a) => a.textContent)).toEqual([
 				`${W.NAV.salary}${W.NAV.lines.salary}`,
+				`${W.NAV.commitments}${W.NAV.lines.commitments}`,
 				`${W.NAV.map}${W.NAV.lines.map}`,
 				`${W.NAV.articles}${W.NAV.lines.articles}`,
 				`${W.NAV.about}${W.NAV.lines.about}`,
 			]);
-			expect(links.slice(4).map((a) => a.textContent)).toEqual(
-				Object.values(W.FOOTER.links),
-			);
-			// The smaller group is a list named by its heading, which keeps the longer words the
-			// laptop dropdown's button no longer has (#164).
-			expect(W.NAV.deductionsHeading).toBe(
-				lang === "en" ? "How deductions work" : "Cara potongan dikira",
-			);
-			expect(W.NAV.deductionsHeading).not.toBe(W.NAV.deductions);
-			const group = within(pages()).getByRole("list", {
-				name: W.NAV.deductionsHeading,
-			});
-			expect(within(group).getAllByRole("link")).toHaveLength(4);
-			expect(
-				within(pages()).getByRole("heading", { name: W.NAV.deductionsHeading }),
-			).toBeInTheDocument();
+			expect(links.slice(5).map((a) => a.textContent)).toEqual([
+				...Object.values(W.FOOTER.links),
+				W.NAV.ccris,
+				W.NAV.interest,
+			]);
+			// The Guides' two smaller groups are lists named by their headings, the laptop More
+			// panel's section names (#224, copy §1).
+			for (const [name, count] of [
+				[W.NAV.guidesDeductions, 4],
+				[W.NAV.guidesLoans, 2],
+			] as const) {
+				expect(name).toMatch(lang === "en" ? /^Guides: / : /^Panduan: /);
+				const group = within(pages()).getByRole("list", { name });
+				expect(within(group).getAllByRole("link")).toHaveLength(count);
+				expect(
+					within(pages()).getByRole("heading", { name }),
+				).toBeInTheDocument();
+			}
 		});
 
-	it("gives each deduction page the laptop dropdown's icon, and each main page its own", async () => {
+	it("gives each guide the laptop More panel's icon, and each main page its own", async () => {
 		await visit("/salary");
 		await openMenu();
 		const icons = within(pages())
@@ -164,6 +173,7 @@ describe("the drawer", () => {
 			.map((a) => a.querySelector("svg")?.getAttribute("class")?.split(" ")[1]);
 		expect(icons).toEqual([
 			"lucide-calculator",
+			"lucide-wallet-cards",
 			"lucide-map",
 			"lucide-newspaper",
 			"lucide-info",
@@ -171,6 +181,8 @@ describe("the drawer", () => {
 			"lucide-heart-pulse",
 			"lucide-briefcase",
 			"lucide-receipt",
+			"lucide-file-search",
+			"lucide-percent",
 		]);
 	});
 

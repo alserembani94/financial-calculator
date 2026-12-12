@@ -7,7 +7,7 @@
 // "1 anak" and "2 anak" need no second wording.
 
 import { LATEST_YEAR, yearFacts } from "#/breakdown";
-import { formatRinggit } from "#/design-system";
+import { formatRinggit } from "#/design-system/lib/money";
 import { formatDate, type Words } from "#/site/language";
 import { EPF_ROUNDING_GAP } from "./facts";
 import type * as en from "./wording";

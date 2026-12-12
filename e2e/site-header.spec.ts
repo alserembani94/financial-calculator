@@ -31,18 +31,16 @@ const header = (page: Page) => page.getByRole("banner");
 // Names in the language of the page shown when the locator is made (e2e/words.ts).
 const nav = (page: Page) =>
 	header(page).getByRole("navigation", { name: pageWords(page).NAV.name });
-const deductions = (page: Page) =>
-	nav(page).getByRole("button", { name: pageWords(page).NAV.deductions });
 const more = (page: Page) =>
 	nav(page).getByRole("button", { name: pageWords(page).NAV.more });
 /** Salary's first field, on the Salary page in the language of `path` (default English). */
 const salaryField = (page: Page, path = "/salary") =>
 	page.getByRole("textbox", { name: salaryLabels(path).salary });
 
-type MainPage = "salary" | "map";
+type MainPage = "salary" | "commitments" | "map";
 type SubPage = "epf" | "socso" | "eis" | "pcb";
 /** A page under More (#166): an article's own page marks Articles too. */
-type MorePage = "articles" | "about";
+type MorePage = "articles" | "about" | "ccris" | "interest";
 /** Every page, English and Malay, and what its navigation marks, by the page's key. */
 const PAGES: {
 	path: string;
@@ -53,6 +51,7 @@ const PAGES: {
 	section?: true;
 }[] = [
 	{ path: "/salary", current: "salary" },
+	{ path: "/commitments", current: "commitments" },
 	{ path: "/map", current: "map" },
 	{ path: "/epf", current: null, sub: "epf" },
 	{ path: "/socso", current: null, sub: "socso" },
@@ -66,8 +65,13 @@ const PAGES: {
 		section: true,
 	},
 	{ path: "/about", current: null, more: "about" },
+	// What is CCRIS? (#224), in More's Loans and credit section.
+	{ path: "/ccris", current: null, more: "ccris" },
+	// How loan interest works (#225), after it.
+	{ path: "/interest", current: null, more: "interest" },
 	{ path: "/no-such-page", current: null },
 	{ path: "/ms/salary", current: "salary" },
+	{ path: "/ms/commitments", current: "commitments" },
 	{ path: "/ms/map", current: "map" },
 	{ path: "/ms/epf", current: null, sub: "epf" },
 	{ path: "/ms/articles", current: null, more: "articles" },
@@ -78,6 +82,8 @@ const PAGES: {
 		section: true,
 	},
 	{ path: "/ms/about", current: null, more: "about" },
+	{ path: "/ms/ccris", current: null, more: "ccris" },
+	{ path: "/ms/interest", current: null, more: "interest" },
 	{ path: "/ms/no-such-page", current: null },
 ];
 
@@ -176,23 +182,24 @@ const LAPTOP_ROW: Record<string, [string, number | null][]> = {
 		// The row's gap-x-3 on Salary, and the navigation's ms-6.
 		["Salary", 12 + 24],
 		// The navigation's gap-1.
+		["Commitments", 4],
 		["Your map", 4],
-		["Deductions", 4],
 		["More", 4],
-		["Bahasa Melayu", null],
-		// gap-2, as Salary's own row had them before #122.
+		// The language link's short name, then its full name for screen readers only (#217).
+		["BM Bahasa Melayu", null],
+		// gap-2, as Salary's own row had them before #122. Change display is its icon, named (#217).
 		["Change display", 8],
 	],
 	"/epf": [
 		["petawang", 0],
 		// The row's gap-x-4, and the navigation's ms-6.
 		["Salary", 16 + 24],
+		["Commitments", 4],
 		["Your map", 4],
-		["Deductions", 4],
 		["More", 4],
 		["Edit details", null],
 		// gap-4, and Edit details' me-1.
-		["Bahasa Melayu", 16 + 4],
+		["BM Bahasa Melayu", 16 + 4],
 		// HeaderSettings' gap-1.
 		["Change display", 4],
 	],
@@ -226,7 +233,8 @@ test.describe("the laptop header as #121 placed it (CR122-3)", () => {
 							.map(({ e, r }) => {
 								words.selectNodeContents(e);
 								return {
-									text: e.textContent ?? "",
+									// Its name: a label, else its words (CR217-2).
+									text: e.getAttribute("aria-label") ?? e.textContent ?? "",
 									x: r.x,
 									y: r.y,
 									width: r.width,
@@ -342,26 +350,11 @@ test.describe("the page shown is marked", () => {
 					await other.first().evaluate((a) => getComputedStyle(a).color),
 				);
 			} else await expect(marked).toHaveCount(0);
-			const trigger = deductions(page);
-			if (sub) {
-				await expect(trigger).toHaveCSS("text-decoration-line", "underline");
-				await expect(trigger).toHaveAccessibleDescription(NAV.hasThisPage);
-				await trigger.click();
-				const item = page.getByRole("menuitem", {
-					name: `${FOOTER.links[sub]} ${NAV.thisPage}`,
-				});
-				await expect(item).toBeVisible();
-				await expect(page.locator("[role=menuitem][data-current]")).toHaveCount(
-					1,
-				);
-			} else {
-				await expect(trigger).toHaveCSS("text-decoration-line", "none");
-				await expect(trigger).not.toHaveAttribute("aria-describedby");
-			}
-			// More (#166): Articles on the list, About on About, and on an article Articles as this
-			// page's section, never "(this page)" (#167, PM166-1).
+			// More (#166, #217): a deduction page on its own page, Articles on the list, About on
+			// About, and on an article Articles as this page's section, never "(this page)" (#167,
+			// PM166-1).
 			const moreTrigger = more(page);
-			if (under) {
+			if (sub || under) {
 				await expect(moreTrigger).toHaveCSS(
 					"text-decoration-line",
 					"underline",
@@ -372,7 +365,9 @@ test.describe("the page shown is marked", () => {
 				await moreTrigger.click();
 				await expect(
 					page.getByRole("menuitem", {
-						name: `${NAV[under]} ${section ? NAV.thisSection : NAV.thisPage}`,
+						name: sub
+							? `${FOOTER.links[sub]} ${NAV.thisPage}`
+							: `${under && NAV[under]} ${section ? NAV.thisSection : NAV.thisPage}`,
 					}),
 				).toBeVisible();
 				await expect(page.locator("[role=menuitem][data-current]")).toHaveCount(
@@ -390,7 +385,10 @@ const focused = (page: Page) =>
 	page.evaluate(() => {
 		const el = document.activeElement as HTMLElement | null;
 		if (!el || el === document.body) return "(body)";
-		const name = el.getAttribute("aria-label") ?? el.innerText.trim();
+		// A label, else the words, screen readers' own included (the language link's, #217).
+		const name =
+			el.getAttribute("aria-label") ??
+			(el.textContent ?? "").replace(/\s+/g, " ").trim();
 		return `${el.getAttribute("role") ?? el.tagName.toLowerCase()}: ${name}`;
 	});
 
@@ -410,26 +408,26 @@ test.describe("with the keyboard", () => {
 		expect(stops).toEqual([
 			"a: petawang",
 			"a: Salary",
+			"a: Commitments",
 			"a: Your map",
-			"button: Deductions",
 			"button: More",
 			"a: Edit details",
-			"a: Bahasa Melayu",
+			"a: BM Bahasa Melayu",
 			"button: Change display",
 		]);
 		// Back to the dropdown: Enter opens it on its first page, the arrows move, Escape closes it
 		// and gives focus back.
-		for (let i = 0; i < 4; i++) await page.keyboard.press("Shift+Tab");
-		expect(await focused(page)).toBe("button: Deductions");
+		for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+Tab");
+		expect(await focused(page)).toBe("button: More");
 		await page.keyboard.press("Enter");
-		const menu = page.getByRole("menu", { name: "Deductions" });
+		const menu = page.getByRole("menu", { name: "More" });
 		await expect(menu).toBeVisible();
 		await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
 		await page.keyboard.press("ArrowDown");
 		await expect(page.getByRole("menuitem", { name: "SOCSO" })).toBeFocused();
 		await page.keyboard.press("Escape");
 		await expect(menu).toBeHidden();
-		await expect(deductions(page)).toBeFocused();
+		await expect(more(page)).toBeFocused();
 		// ArrowDown opens it too; typing a name jumps there; Enter follows it.
 		await page.keyboard.press("ArrowDown");
 		await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
@@ -438,12 +436,12 @@ test.describe("with the keyboard", () => {
 		await page.keyboard.press("Enter");
 		await expect(page).toHaveURL(/\/pcb$/);
 		await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
-		await expect(
-			nav(page).getByRole("button", { name: "Deductions" }),
-		).toHaveAccessibleDescription("This page is in this list");
+		await expect(more(page)).toHaveAccessibleDescription(
+			"This page is in this list",
+		);
 	});
 
-	test("More opens as Deductions does: Enter on Articles, Up on About, Escape back, Enter follows (#166)", async ({
+	test("More, on a Malay page: Enter on EPF, Up on About, Escape back, Enter follows (#166, #217)", async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 1280, height: 800 });
@@ -455,9 +453,17 @@ test.describe("with the keyboard", () => {
 		await page.keyboard.press("Enter");
 		const menu = page.getByRole("menu", { name: NAV.more });
 		await expect(menu).toBeVisible();
+		await expect(menu.getByRole("menuitem", { name: "KWSP" })).toBeFocused();
+		// Its three sections, each a group named by its heading (#217, #224).
+		await expect(menu.getByRole("group")).toHaveCount(3);
+		for (const name of [NAV.guidesDeductions, NAV.guidesLoans, NAV.petawang])
+			await expect(menu.getByRole("group", { name })).toBeVisible();
 		await expect(
-			menu.getByRole("menuitem", { name: NAV.articles }),
-		).toBeFocused();
+			menu.getByRole("menuitem", { name: NAV.ccris }),
+		).toHaveAccessibleDescription(NAV.lines.ccris);
+		await expect(
+			menu.getByRole("menuitem", { name: NAV.interest }),
+		).toHaveAccessibleDescription(NAV.lines.interest);
 		// Each with its line, as its description.
 		await expect(
 			menu.getByRole("menuitem", { name: NAV.articles }),
@@ -484,23 +490,24 @@ test.describe("with the keyboard", () => {
 	// The menu button pattern (WAI-ARIA APG; QA121-1): Tab and Shift+Tab leave the open list,
 	// closing it, and move on from its trigger as if it had been closed.
 	for (const [key, to] of [
-		["Tab", "button: More"],
+		["Tab", "a: Edit details"],
 		["Shift+Tab", "a: Your map"],
 	] as const)
 		test(`${key} in the open dropdown closes it and moves on from the trigger`, async ({
 			page,
 		}) => {
 			await page.setViewportSize({ width: 1280, height: 800 });
+			await seed(page);
 			await page.goto("/map");
-			await deductions(page).focus();
+			await more(page).focus();
 			await page.keyboard.press("Enter");
-			const menu = page.getByRole("menu", { name: "Deductions" });
+			const menu = page.getByRole("menu", { name: "More" });
 			await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
 			await page.keyboard.press("ArrowDown");
 			await expect(page.getByRole("menuitem", { name: "SOCSO" })).toBeFocused();
 			await page.keyboard.press(key);
 			await expect(menu).toBeHidden();
-			await expect(deductions(page)).toHaveAttribute("aria-expanded", "false");
+			await expect(more(page)).toHaveAttribute("aria-expanded", "false");
 			expect(await focused(page)).toBe(to);
 			// And it stays there once the list has gone.
 			await page.waitForTimeout(500);
@@ -514,7 +521,7 @@ test.describe("with the keyboard", () => {
 		page.locator("main").evaluate((el) => el.closest("[inert]") !== null);
 	const outside: [string, (page: Page) => Promise<{ x: number; y: number }>][] =
 		[
-			// Blank page to the right of the h1, well clear of the list (left, under the trigger).
+			// Blank page to the right of the h1, clear of the list, which spans the header's content.
 			[
 				"blank space",
 				async (page) => {
@@ -523,12 +530,14 @@ test.describe("with the keyboard", () => {
 					return { x: 1260, y: b.y + b.height / 2 };
 				},
 			],
+			// The page under the list: the list covers the h1 now that it's as wide as the header row
+			// (#217), so the first line of text below it.
 			[
-				"the h1",
+				"the page below the list",
 				async (page) => {
 					const b = await page.getByRole("heading", { level: 1 }).boundingBox();
 					if (!b) throw new Error("no h1");
-					return { x: b.x + 4, y: b.y + b.height / 2 };
+					return { x: b.x + 4, y: 700 };
 				},
 			],
 		];
@@ -539,9 +548,9 @@ test.describe("with the keyboard", () => {
 			await page.setViewportSize({ width: 1280, height: 800 });
 			await page.goto("/map");
 			const at = await point(page);
-			await deductions(page).focus();
+			await more(page).focus();
 			await page.keyboard.press("Enter");
-			const menu = page.getByRole("menu", { name: "Deductions" });
+			const menu = page.getByRole("menu", { name: "More" });
 			await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
 			// Not on the list itself.
 			const box = await menu.boundingBox();
@@ -555,8 +564,8 @@ test.describe("with the keyboard", () => {
 			expect(await isInert(page)).toBe(false);
 			await page.mouse.click(at.x, at.y);
 			await expect(menu).toBeHidden();
-			await expect(deductions(page)).toBeFocused();
-			await expect(deductions(page)).toHaveAttribute("aria-expanded", "false");
+			await expect(more(page)).toBeFocused();
+			await expect(more(page)).toHaveAttribute("aria-expanded", "false");
 			expect(await isInert(page)).toBe(false);
 			await expect(page).toHaveURL(/\/map$/);
 		});
@@ -567,8 +576,8 @@ test.describe("with the keyboard", () => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.goto("/map");
 		expect(await isInert(page)).toBe(false);
-		await deductions(page).click();
-		const menu = page.getByRole("menu", { name: "Deductions" });
+		await more(page).click();
+		const menu = page.getByRole("menu", { name: "More" });
 		await expect(menu).toBeVisible();
 		// Non-modal (#164): nothing is inert or hidden from screen readers.
 		expect(await isInert(page)).toBe(false);
@@ -577,7 +586,7 @@ test.describe("with the keyboard", () => {
 		await expect(page.getByRole("menuitem", { name: "SOCSO" })).toBeFocused();
 		await page.keyboard.press("Escape");
 		await expect(menu).toBeHidden();
-		await expect(deductions(page)).toBeFocused();
+		await expect(more(page)).toBeFocused();
 		expect(await isInert(page)).toBe(false);
 	});
 
@@ -586,8 +595,19 @@ test.describe("with the keyboard", () => {
 	}) => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.goto("/ms/about");
-		await deductions(page).focus();
-		await page.keyboard.press("Enter");
+		await more(page).focus();
+		// Up opens it on its last page, About, and goes back through Articles and the Loans and credit
+		// guides (#224, #225) to the deductions.
+		await page.keyboard.press("ArrowUp");
+		await page.keyboard.press("ArrowUp");
+		await page.keyboard.press("ArrowUp");
+		await expect(
+			page.getByRole("menuitem", { name: "Cara faedah pinjaman dikira" }),
+		).toBeFocused();
+		await page.keyboard.press("ArrowUp");
+		await expect(
+			page.getByRole("menuitem", { name: "Apa itu CCRIS?" }),
+		).toBeFocused();
 		await page.keyboard.press("ArrowUp");
 		await expect(page.getByRole("menuitem", { name: "PCB" })).toBeFocused();
 		await page.keyboard.press("Enter");
@@ -597,26 +617,27 @@ test.describe("with the keyboard", () => {
 
 // The dropdown with a mouse (#164); every case in detail is in site-nav.spec.ts, on the showcase.
 test.describe("with a mouse", () => {
-	for (const [path, label, heading] of [
-		["/epf", "Deductions", "How deductions work"],
-		["/ms/epf", "Potongan", "Cara potongan dikira"],
+	for (const [path, label, headings] of [
+		["/epf", "More", ["Guides: Deductions", "Guides: Loans and credit"]],
+		["/ms/epf", "Lagi", ["Panduan: Potongan", "Panduan: Pinjaman dan kredit"]],
 	] as const)
-		test(`${path}: "${label}" at 1160px, one row; the drawer keeps "${heading}"`, async ({
+		test(`${path}: "${label}" at 1160px, one row; the drawer heads its Guides as More's sections (#224)`, async ({
 			page,
 		}) => {
 			await seed(page);
 			await page.setViewportSize({ width: 1160, height: 800 });
 			await page.goto(path);
-			await expect(deductions(page)).toHaveText(label);
+			await expect(more(page)).toHaveText(label);
 			await expectOneRow(page, path, `1160px, ${label}`);
-			// Below lg, the drawer's heading over the same pages keeps the longer words.
+			// Below lg, the drawer heads the same pages with More's section names.
 			await page.setViewportSize({ width: 1159, height: 800 });
 			await header(page)
 				.getByRole("button", { name: pageWords(page).NAV.menu })
 				.click();
-			await expect(
-				page.getByRole("dialog").getByRole("heading", { name: heading }),
-			).toBeVisible();
+			for (const name of headings)
+				await expect(
+					page.getByRole("dialog").getByRole("heading", { name }),
+				).toBeVisible();
 		});
 
 	test("resting on the dropdown opens it without moving focus; leaving or Escape closes it", async ({
@@ -624,7 +645,7 @@ test.describe("with a mouse", () => {
 	}) => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.goto("/map");
-		const trigger = deductions(page);
+		const trigger = more(page);
 		const box = await trigger.boundingBox();
 		if (!box) throw new Error("no dropdown");
 		const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -633,7 +654,7 @@ test.describe("with a mouse", () => {
 		await page.mouse.move(at.x, at.y);
 		await expect(trigger).toHaveAttribute("aria-expanded", "true");
 		expect(Date.now() - start).toBeGreaterThanOrEqual(100);
-		const menu = page.getByRole("menu", { name: "Deductions" });
+		const menu = page.getByRole("menu", { name: "More" });
 		await expect(menu).toBeVisible();
 		// Onto a page in the list, diagonally: still open, and focus hasn't moved.
 		const socso = await menu
@@ -685,7 +706,7 @@ test.describe("with a mouse", () => {
 			}
 			return seen;
 		});
-		await deductions(page).focus();
+		await more(page).focus();
 		await page.keyboard.press("Enter");
 		const seen = await frames;
 		expect(seen).toHaveLength(30);
@@ -926,7 +947,7 @@ test.describe("axe at 1280px", () => {
 					);
 				await atRest();
 				expect(await axeViolations(page), `${theme} closed`).toEqual([]);
-				await deductions(page).click();
+				await more(page).click();
 				await page.getByRole("menu").waitFor();
 				await page.mouse.move(0, 0);
 				await atRest();
@@ -944,12 +965,12 @@ test.describe("axe at 1280px", () => {
 		});
 });
 
-// The header's More with a mouse (#166), as #164 made both dropdowns: resting opens it, from an
-// open Deductions it opens at once, it closes 300ms after leaving, Escape closes it, and hover never
-// moves focus. The timings themselves are site-nav.spec.ts's, on the showcase.
+// The header's More with a mouse (#166, #217), as #164 made the dropdowns: resting opens it, it
+// closes 300ms after leaving, Escape closes it, and hover never moves focus. The timings themselves
+// are site-nav.spec.ts's, on the showcase.
 test.describe("More with a mouse (#166)", () => {
 	for (const path of ["/articles", "/ms/about"])
-		test(`${path}: opens on a rest, from Deductions at once, closes on leaving and on Escape`, async ({
+		test(`${path}: opens on a rest, closes on leaving and on Escape`, async ({
 			page,
 		}) => {
 			await page.setViewportSize({ width: 1280, height: 800 });
@@ -968,31 +989,18 @@ test.describe("More with a mouse (#166)", () => {
 			await expect(menu).toBeVisible();
 			await expect(more(page)).toHaveAttribute("aria-expanded", "true");
 			expect(await focused(page)).toBe(before);
-			// Its pages, the current one ticked.
-			await expect(menu.getByRole("menuitem")).toHaveCount(2);
+			// Its pages, the deductions', the Loans and credit guides' and Petawang's, the current one
+			// ticked.
+			await expect(menu.getByRole("menuitem")).toHaveCount(8);
 			await expect(page.locator("[role=menuitem][data-current]")).toHaveCount(
 				1,
 			);
 			// Away, below the list's area: it closes.
 			await page.mouse.move(m.x, 700);
 			await expect(menu).toBeHidden();
-			// From an open Deductions, More opens at once, with the page's 100ms rest held back.
-			const d = await at(deductions(page));
-			await page.mouse.move(d.x, d.y);
-			await expect(deductions(page)).toHaveAttribute("aria-expanded", "true");
-			await page.evaluate(() => {
-				const later = window.setTimeout;
-				window.setTimeout = ((
-					run: TimerHandler,
-					ms?: number,
-					...rest: unknown[]
-				) =>
-					ms === 100 ? 0 : later(run, ms, ...rest)) as typeof window.setTimeout;
-			});
-			await page.mouse.move(m.x, m.y, { steps: 4 });
+			// Again, then Escape closes a list the mouse opened, with the mouse still on the button.
+			await page.mouse.move(m.x, m.y);
 			await expect(menu).toBeVisible();
-			await expect(deductions(page)).toHaveAttribute("aria-expanded", "false");
-			// Escape closes a list the mouse opened, with the mouse still on the button.
 			await page.keyboard.press("Escape");
 			await expect(menu).toBeHidden();
 			expect(await focused(page)).toBe(before);

@@ -5,7 +5,7 @@
 
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { renderInLang } from "#/design-system/test/render";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
@@ -225,5 +225,148 @@ describe("Salary screen in Malay (#110)", () => {
 		expect(
 			screen.queryAllByRole("button", { name: "Dismiss", hidden: true }),
 		).toEqual([]);
+	});
+
+	it("Kosongkan butiran yang disimpan asks first, in Malay, naming what goes and what stays (#223)", async () => {
+		saved();
+		localStorage.setItem(
+			"petawang-commitments",
+			JSON.stringify({ lines: [{ id: 1, kind: "rent", amount: 80000 }] }),
+		);
+		localStorage.setItem("petawang-theme", "dark");
+		const user = userEvent.setup();
+		const { container } = renderInLang("ms", <SalaryScreen />);
+		await user.click(
+			screen.getByRole("button", { name: "Kosongkan butiran yang disimpan" }),
+		);
+		const question = screen.getByRole("group", {
+			name: "Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan dan komitmen. Tetapan bahasa dan paparan kekal.",
+		});
+		const keep = within(question).getByRole("button", { name: "Simpan" });
+		await waitFor(() => expect(keep).toHaveFocus());
+		expect(await axe(container)).toHaveNoViolations();
+		await user.click(keep);
+		expect(localStorage.getItem(salaryStorageKey)).not.toBeNull();
+		await user.click(
+			screen.getByRole("button", { name: "Kosongkan butiran yang disimpan" }),
+		);
+		await user.click(
+			within(
+				screen.getByRole("group", { name: /^Ini mengosongkan/ }),
+			).getByRole("button", { name: "Kosongkan butiran yang disimpan" }),
+		);
+		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
+		expect(localStorage.getItem("petawang-commitments")).toBeNull();
+		expect(localStorage.getItem("petawang-theme")).toBe("dark");
+		await waitFor(() =>
+			expect(document.activeElement?.textContent).toMatch(
+				/Dikosongkan daripada peranti ini/,
+			),
+		);
+	});
+});
+
+describe("Salary screen in Malay: the commitments card (#228, copy §12)", () => {
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+	});
+	afterEach(() => vi.useRealTimers());
+
+	const lines = (...each: Record<string, unknown>[]) =>
+		localStorage.setItem(
+			"petawang-commitments",
+			JSON.stringify({
+				lines: each.map((line, i) => ({
+					id: i + 1,
+					name: "",
+					enteredIn: "2026-12",
+					...line,
+				})),
+			}),
+		);
+	const card = () =>
+		screen.getByRole("heading", { name: "Komitmen anda", level: 2 })
+			.parentElement as HTMLElement;
+	const read = (node: Element) => {
+		const copy = node.cloneNode(true) as Element;
+		for (const block of copy.querySelectorAll("p, h2, div, a"))
+			block.append(" ");
+		return text(copy).replace(/\s+/g, " ").trim();
+	};
+	/** English from the wording modules left in the card: none. */
+	const english = (node: Element) => {
+		const shown = text(node);
+		return pairs.flatMap(([, en, ms]) =>
+			[...en]
+				.filter(
+					([path, words]) =>
+						ms.get(path) !== words &&
+						/\p{L}+\s+\p{L}+/u.test(words) &&
+						shown.includes(words.replace(nbsp, " ")),
+				)
+				.map(([path]) => path),
+		);
+	};
+
+	it("with none saved, in Malay, with the way to /ms/commitments", async () => {
+		saved();
+		const { container } = renderInLang("ms", <SalaryScreen />);
+		expect(read(card())).toBe(
+			"Komitmen anda Masukkan komitmen anda untuk melihat baki selepas semuanya dibayar. Masukkan komitmen",
+		);
+		expect(
+			within(card()).getByRole("link", { name: "Masukkan komitmen" }),
+		).toHaveAttribute("href", "/ms/commitments");
+		expect(english(card())).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("with commitments, under and over take-home, in Malay", async () => {
+		saved();
+		lines({ kind: "car", amount: 115_483 }, { kind: "rent", amount: 100_000 });
+		const { container, unmount } = renderInLang("ms", <SalaryScreen />);
+		expect(read(card())).toBe(
+			"Komitmen anda RM 1,154.83 sebulan digunakan untuk pinjaman dan kredit dan RM 1,000.00 untuk bayaran bulanan lain, dengan baki RM 2,113.37. Gaji bersih menggunakan peraturan tahun 2026, daripada gaji yang anda simpan. Lihat komitmen anda",
+		);
+		expect(
+			within(card()).getByRole("link", { name: "Lihat komitmen anda" }),
+		).toHaveAttribute("href", "/ms/commitments");
+		expect(english(card())).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+		unmount();
+
+		saved({ salary: 300_000 });
+		lines(
+			{ kind: "house", amount: 180_000 },
+			{ kind: "rent", amount: 120_000 },
+		);
+		renderInLang("ms", <SalaryScreen />);
+		expect(read(card())).toBe(
+			"Komitmen anda RM 1,800.00 sebulan digunakan untuk pinjaman dan kredit dan RM 1,200.00 untuk bayaran bulanan lain. Komitmen anda RM 372.80 sebulan lebih daripada gaji bersih. Gaji bersih menggunakan peraturan tahun 2026, daripada gaji yang anda simpan. Lihat komitmen anda",
+		);
+		expect(english(card())).toEqual([]);
+	});
+
+	it("names this year's rules in Malay, with another year shown on Salary too (PM228-1)", async () => {
+		saved();
+		lines({ kind: "car", amount: 115_483 });
+		const user = userEvent.setup();
+		renderInLang("ms", <SalaryScreen />);
+		const rules =
+			"Gaji bersih menggunakan peraturan tahun 2026, daripada gaji yang anda simpan.";
+		expect(within(card()).getByText(rules)).toBeVisible();
+		await user.click(screen.getByRole("button", { name: /^Peraturan tahun/ }));
+		await user.click(screen.getByRole("radio", { name: "2025" }));
+		expect(
+			screen.getByRole("button", { name: /^Peraturan tahun 2025/ }),
+		).toBeVisible();
+		expect(within(card()).getByText(rules)).toBeVisible();
+		expect(
+			card()
+				.querySelector('[data-figure="left-after"]')
+				?.getAttribute("data-sen"),
+		).toBe(String(426_820 - 115_483));
+		expect(english(card())).toEqual([]);
 	});
 });

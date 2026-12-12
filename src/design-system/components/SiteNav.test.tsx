@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Landmark } from "lucide-react";
+import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { renderInApp } from "../test/render";
@@ -270,6 +271,229 @@ describe("NavMenu", () => {
 	});
 });
 
+/** Pages in three sections, given out of order: a section's pages are listed together (#216). */
+const sectioned: NavMenuEntry[] = [
+	{ id: "epf", href: "/epf", label: "EPF", section: "Panduan: Potongan" },
+	{ id: "about", href: "/about", label: "About", section: "Petawang" },
+	{ id: "pcb", href: "/pcb", label: "PCB", section: "Panduan: Potongan" },
+	{ id: "ccris", href: "/ccris", label: "CCRIS", section: "Panduan: Pinjaman" },
+	{ id: "articles", href: "/articles", label: "Articles", section: "Petawang" },
+];
+
+function Sectioned({
+	wide,
+	withSpan = true,
+	currentId,
+}: {
+	wide?: boolean;
+	withSpan?: boolean;
+	currentId?: string;
+}) {
+	const row = useRef<HTMLDivElement>(null);
+	return (
+		<div
+			ref={row}
+			data-testid="row"
+			style={{ paddingLeft: 24, paddingRight: 24 }}
+		>
+			<SiteNav aria-label="Pages" spanRef={withSpan ? row : undefined}>
+				<NavItem href="/salary">Salary</NavItem>
+				<NavMenu
+					label="More"
+					items={sectioned}
+					wide={wide}
+					currentId={currentId}
+					currentLabel={thisPage}
+					hasCurrentLabel={inList}
+				/>
+			</SiteNav>
+		</div>
+	);
+}
+
+/** Puts an element at `left`, `width` wide, for the layout happy-dom doesn't do. */
+function place(element: Element, left: number, width: number) {
+	vi.spyOn(element, "getBoundingClientRect").mockReturnValue(
+		DOMRect.fromRect({ x: left, y: 0, width, height: 44 }),
+	);
+}
+
+const more = () => screen.getByRole("button", { name: "More" });
+
+describe("NavMenu with sections (#216)", () => {
+	it("lists each section's pages together under its heading, in the order each section first comes", async () => {
+		renderInApp(<Sectioned />);
+		await userEvent.setup().click(more());
+		const menu = await screen.findByRole("menu", { name: "More" });
+		const sections = ["Panduan: Potongan", "Petawang", "Panduan: Pinjaman"];
+		// In this order on the page, each named by its heading.
+		expect(within(menu).getAllByRole("group")).toEqual(
+			sections.map((name) => within(menu).getByRole("group", { name })),
+		);
+		expect(
+			sections.map((name) =>
+				within(within(menu).getByRole("group", { name }))
+					.getAllByRole("menuitem")
+					.map((i) => i.textContent),
+			),
+		).toEqual([["EPF", "PCB"], ["About", "Articles"], ["CCRIS"]]);
+	});
+
+	it("moves page by page through the sections with Down and Up, wrapping round", async () => {
+		const user = userEvent.setup();
+		renderInApp(<Sectioned wide />);
+		await user.tab();
+		await user.tab();
+		expect(more()).toHaveFocus();
+		await user.keyboard("{ArrowDown}");
+		const menu = await screen.findByRole("menu");
+		act(() => within(menu).getAllByRole("menuitem")[0]?.focus());
+		const order: (string | null)[] = [
+			document.activeElement?.getAttribute("href") ?? null,
+		];
+		const record = (e: FocusEvent) =>
+			order.push((e.target as HTMLElement).getAttribute("href"));
+		document.addEventListener("focusin", record);
+		await user.keyboard(
+			"{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowUp}{ArrowUp}",
+		);
+		document.removeEventListener("focusin", record);
+		expect(order).toEqual([
+			"/epf",
+			"/pcb",
+			"/about",
+			"/articles",
+			"/ccris",
+			"/epf",
+			"/ccris",
+			"/articles",
+		]);
+	});
+
+	it("keeps one list under the button, without sections, when no page has one", async () => {
+		renderInApp(<Nav />);
+		await userEvent.setup().click(trigger());
+		const menu = await screen.findByRole("menu");
+		expect(within(menu).queryAllByRole("group")).toEqual([]);
+	});
+
+	it("makes a wide list as wide as the row's content and one column per section", async () => {
+		renderInApp(<Sectioned wide />);
+		place(screen.getByTestId("row"), 100, 1136);
+		place(more(), 700, 80);
+		await userEvent.setup().click(more());
+		const menu = await screen.findByRole("menu");
+		const panel = menu.closest("[data-trigger]") as HTMLElement;
+		// 1136 wide less the row's 24px padding on each side.
+		expect(panel.style.width).toBe("1088px");
+		expect(menu).toHaveClass("grid-cols-3");
+	});
+
+	it("lines a wide list up with the row's content", async () => {
+		// happy-dom lays nothing out: the list is as wide as its style says, so React Aria can place it.
+		const size = vi
+			.spyOn(HTMLElement.prototype, "offsetWidth", "get")
+			.mockImplementation(function (this: HTMLElement) {
+				return Number.parseFloat(this.style.width) || 0;
+			});
+		renderInApp(<Sectioned wide />);
+		place(screen.getByTestId("row"), 100, 800);
+		place(more(), 600, 80);
+		await userEvent.setup().click(more());
+		const panel = (await screen.findByRole("menu")).closest(
+			"[data-trigger]",
+		) as HTMLElement;
+		// The row's left edge, 100, plus its 24px padding.
+		expect(panel.style.left).toBe("124px");
+		size.mockRestore();
+	});
+
+	it("has as many columns as sections", async () => {
+		renderInApp(
+			<SiteNav aria-label="Pages">
+				<NavMenu
+					label="More"
+					wide
+					items={sectioned.filter((entry) => entry.id !== "ccris")}
+					currentLabel={thisPage}
+					hasCurrentLabel={inList}
+				/>
+			</SiteNav>,
+		);
+		await userEvent.setup().click(more());
+		expect(await screen.findByRole("menu")).toHaveClass("grid-cols-2");
+	});
+
+	it("stays an ordinary list under its button when wide has no sections to lay out", async () => {
+		renderInApp(
+			<SiteNav aria-label="Pages">
+				<NavMenu
+					label="Deductions"
+					wide
+					items={subpages}
+					currentLabel={thisPage}
+					hasCurrentLabel={inList}
+				/>
+			</SiteNav>,
+		);
+		place(screen.getByRole("navigation"), 0, 900);
+		await userEvent.setup().click(trigger());
+		const menu = await screen.findByRole("menu");
+		const panel = menu.closest("[data-trigger]") as HTMLElement;
+		expect(panel).toHaveClass("w-88");
+		expect(panel.style.width).toBe("");
+		expect(menu).not.toHaveClass("grid");
+	});
+
+	it("measures the row again when the window is resized while it's open", async () => {
+		renderInApp(<Sectioned wide />);
+		const row = screen.getByTestId("row");
+		place(row, 0, 1000);
+		place(more(), 600, 80);
+		await userEvent.setup().click(more());
+		const panel = (await screen.findByRole("menu")).closest(
+			"[data-trigger]",
+		) as HTMLElement;
+		expect(panel.style.width).toBe("952px");
+		place(row, 0, 1400);
+		act(() => {
+			window.dispatchEvent(new Event("resize"));
+		});
+		expect(panel.style.width).toBe("1352px");
+	});
+
+	it("spans the landmark when the SiteNav names no row", async () => {
+		renderInApp(<Sectioned wide withSpan={false} />);
+		place(screen.getByRole("navigation"), 50, 640);
+		place(more(), 300, 80);
+		await userEvent.setup().click(more());
+		const panel = (await screen.findByRole("menu")).closest(
+			"[data-trigger]",
+		) as HTMLElement;
+		expect(panel.style.width).toBe("640px");
+	});
+
+	it("leaves a list that isn't wide at its own width", async () => {
+		renderInApp(<Sectioned />);
+		await userEvent.setup().click(more());
+		const panel = (await screen.findByRole("menu")).closest(
+			"[data-trigger]",
+		) as HTMLElement;
+		expect(panel.style.width).toBe("");
+		expect(panel).toHaveClass("w-88");
+	});
+
+	it("has no accessibility violations open, with the current page in a section", async () => {
+		renderInApp(<Sectioned wide currentId="ccris" />);
+		await userEvent.setup().click(more());
+		const menu = await screen.findByRole("menu");
+		expect(
+			within(menu).getByRole("menuitem", { name: `CCRIS ${thisPage}` }),
+		).toBeInTheDocument();
+		expect(await axe(menu)).toHaveNoViolations();
+	});
+});
+
 /** A device whose pointer is fine and can hover (a laptop's mouse), or one that can't (touch). */
 function stubPointer(canHover: boolean) {
 	vi.stubGlobal(
@@ -436,5 +660,27 @@ describe("NavMenu with a mouse (#164)", () => {
 		expect(button("Deductions")).toHaveFocus();
 		await wait(500);
 		expect(button("Deductions")).toHaveAttribute("aria-expanded", "false");
+	});
+});
+
+describe("NavMenu, wide with sections, with a mouse (#216)", () => {
+	beforeEach(() => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		stubPointer(true);
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	});
+
+	it("Up on the button of a hovered list goes to the last page shown", async () => {
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		renderInApp(<Sectioned wide />);
+		await user.hover(more());
+		await act(() => vi.advanceTimersByTime(150));
+		expect(more()).toHaveAttribute("aria-expanded", "true");
+		act(() => more().focus());
+		await user.keyboard("{ArrowUp}");
+		expect(document.activeElement).toHaveAttribute("href", "/ccris");
 	});
 });

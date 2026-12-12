@@ -6,7 +6,7 @@ Petawang is a Cloudflare Worker named `financial-calculator` that serves the sta
 
 - The commit to deploy is on `main`, and its Checks run is green.
 - `main` is protected so Checks must pass (next section).
-- That commit has `wrangler.jsonc`, `worker/not-found.js` and `public/_headers`. Without `_headers` the site has no security headers.
+- That commit has `wrangler.jsonc`, `worker/index.ts` (built into `dist-worker/` by `bun run build`) and `public/_headers`. Without `_headers` the site has no security headers.
 
 ## Make Checks gate the deploy
 
@@ -44,7 +44,7 @@ In the Cloudflare dashboard, open **Workers & Pages → financial-calculator →
 
   If the first deploy then fails to attach the custom domain, the build log says which permission is missing; add only that one.
 
-The next push to `main` builds and deploys. The build log should show `bun install --frozen-lockfile`, then `vite build`, then `wrangler deploy` reading 50 or so files from `dist`.
+The next push to `main` builds and deploys. The build log should show `bun install --frozen-lockfile`, then `vite build` twice (the pages into `dist`, then the Worker into `dist-worker`), then `wrangler deploy` reading the files in `dist` and uploading `dist-worker/index.js`.
 
 ## 2. What the first deploy changes by itself
 
@@ -196,7 +196,7 @@ curl -sI https://finance.alserembani.com/manifest.webmanifest
 - [ ] `/manifest.webmanifest` gives 200, `application/manifest+json` and `Cache-Control: no-cache`.
 - [ ] `/llms.txt` gives 200, `text/plain` and `Cache-Control: no-cache`.
 - [ ] `/sitemap.xml` gives 200, an XML type and `Cache-Control: no-cache`.
-- [ ] The first deploy's build log has no `og-cards` error, and `wrangler deploy` reads 50 or so files from `dist`. The cards are drawn by resvg's native build, which must load on Cloudflare's builder. If it can't, the build fails there.
+- [ ] The first deploy's build log has no `og-cards` error, and `wrangler deploy` reads the files in `dist`. The cards are drawn by resvg's native build, which must load on Cloudflare's builder. If it can't, the build fails there.
 
 Known and accepted, so not a failure:
 

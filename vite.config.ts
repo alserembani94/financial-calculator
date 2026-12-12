@@ -7,7 +7,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { answerFiles, lawOnlyBundle } from "./answer-files.ts";
-import { articles, sitePages } from "./articles.ts";
+import { articles, guideChecks, sitePages } from "./articles.ts";
 import { goldenDefine } from "./golden-count.ts";
 import { readHeaders } from "./headers.ts";
 import { jsonPick } from "./json-pick.ts";
@@ -61,6 +61,8 @@ const config = defineConfig(({ command, isPreview }) => {
 			viteReact({ compiler: reactCompiler }),
 			// The articles, checked, for the app (articles.ts, #165). A bad article fails the build.
 			articles(),
+			// The guides' sources' "check again by" dates (#225): a passed one warns, as an article's does.
+			guideChecks(),
 			// One HTML shell per page, with its head tags (spec #27 §6.2).
 			seoShells(
 				{

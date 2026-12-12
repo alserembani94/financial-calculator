@@ -3,11 +3,13 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LATEST_YEAR } from "#/breakdown";
 import { DATA_SOURCES } from "#/projection";
+import { NAMED_BUREAUS_AND_LENDERS } from "../guides/test/names";
 import {
 	canonical,
 	cardFor,
 	DEFAULT_CARD,
 	isRealDay,
+	malayTwins,
 	ORIGIN,
 	PAGES,
 	type PageEntry,
@@ -370,6 +372,163 @@ describe("the About entry (#39)", () => {
 	});
 });
 
+describe("the What is CCRIS? entry (#224)", () => {
+	const ccris = byId("ccris");
+
+	it("holds copy §14's strings, its card from the drawer's line (copy §1) and its update date", () => {
+		expect(ccris).toMatchObject({
+			path: "/ccris",
+			file: "ccris.html",
+			title: "What is CCRIS? · Petawang",
+			description:
+				"What Bank Negara Malaysia's credit record holds, who can see it, and how to check your own for free.",
+			og: {
+				title: "What is CCRIS?",
+				name: "What is CCRIS?",
+				line: "Bank Negara Malaysia's record of loans",
+				alt: "Petawang: What is CCRIS? Bank Negara Malaysia's record of loans.",
+			},
+			dateModified: "2026-12-11",
+		});
+		expect(ccris.robots).toBeUndefined();
+		expect(canonical(ccris)).toBe(`${ORIGIN}/ccris`);
+		expect(cardFor(ccris)).not.toBe(DEFAULT_CARD);
+	});
+
+	it("is an Article like the education pages, citing BNM's three sources with the days they were checked", () => {
+		const graph = (ccris.jsonLd as { "@graph": Record<string, unknown>[] })[
+			"@graph"
+		];
+		const article = graph[graph.length - 1];
+		expect(article).toMatchObject({
+			"@type": "Article",
+			"@id": `${ORIGIN}/ccris#article`,
+			url: `${ORIGIN}/ccris`,
+			headline: "What is CCRIS?",
+			inLanguage: "en-MY",
+			datePublished: "2026-12-11",
+			dateModified: "2026-12-11",
+			license: "https://creativecommons.org/licenses/by/4.0/",
+			publisher: { "@id": `${ORIGIN}/about#publisher` },
+			isPartOf: { "@id": `${ORIGIN}/#website` },
+		});
+		expect(article.citation).toEqual(
+			[
+				[
+					"CCRIS Report page",
+					"https://www.bnm.gov.my/financial-consumers/ccris-report/",
+				],
+				[
+					"CCRIS & eCCRIS FAQs",
+					expect.stringMatching(
+						/^https:\/\/www\.bnm\.gov\.my\/contact-us\/.*frequently-asked-questions/,
+					),
+				],
+				[
+					"participating financial institutions in CCRIS",
+					"https://www.bnm.gov.my/financial-consumers/ccris-report/participating-financial-institutions-in-ccris/",
+				],
+			].map(([name, url]) => ({
+				"@type": "WebPage",
+				name,
+				url,
+				publisher: { "@type": "Organization", name: "BNM" },
+				lastReviewed: "2026-12-10",
+			})),
+		);
+	});
+
+	it("names no credit bureau and no lender, in either language", () => {
+		const twins = malayTwins().filter((e) => e.id === "ms-ccris");
+		expect(twins).toHaveLength(1);
+		for (const entry of [ccris, ...twins])
+			expect(strings({ ...entry, card: cardFor(entry) }).join(" ")).not.toMatch(
+				NAMED_BUREAUS_AND_LENDERS,
+			);
+	});
+});
+
+describe("the How loan interest works entry (#225)", () => {
+	const interest = byId("interest");
+
+	it("holds copy §15's title, the drafted short description, and its card from the drawer's line (copy §1)", () => {
+		expect(interest).toMatchObject({
+			path: "/interest",
+			file: "interest.html",
+			title: "How loan interest works · Petawang",
+			description:
+				"On the balance or flat rate: how each charges interest, what changed for car and personal loans, and what paying off early saves.",
+			og: {
+				title: "How loan interest works",
+				name: "How loan interest works",
+				line: "On the balance or flat rate",
+				alt: "Petawang: How loan interest works. On the balance or flat rate.",
+			},
+			dateModified: "2026-12-11",
+		});
+		expect(interest.robots).toBeUndefined();
+		expect(canonical(interest)).toBe(`${ORIGIN}/interest`);
+		expect(cardFor(interest)).not.toBe(DEFAULT_CARD);
+		const twin = malayTwins().find((e) => e.id === "ms-interest") as PageEntry;
+		expect(twin).toMatchObject({
+			path: "/ms/interest",
+			title: "Cara faedah pinjaman dikira · Petawang",
+			og: { name: "Cara faedah dikira", line: "Atas baki atau kadar rata" },
+		});
+		expect(canonical(twin)).toBe(`${ORIGIN}/ms/interest`);
+	});
+
+	it("is an Article citing BNM's two sources, in the page's language, with the days they were checked", () => {
+		const article = (entry: PageEntry) => {
+			const graph = (entry.jsonLd as { "@graph": Record<string, unknown>[] })[
+				"@graph"
+			];
+			return graph[graph.length - 1];
+		};
+		expect(article(interest)).toMatchObject({
+			"@type": "Article",
+			"@id": `${ORIGIN}/interest#article`,
+			headline: "How loan interest works",
+			inLanguage: "en-MY",
+			datePublished: "2026-12-11",
+			dateModified: "2026-12-11",
+			license: "https://creativecommons.org/licenses/by/4.0/",
+		});
+		const cite = (name: string, url: string) => ({
+			"@type": "WebPage",
+			name,
+			url,
+			publisher: { "@type": "Organization", name: "BNM" },
+			lastReviewed: "2026-12-11",
+		});
+		const pd = "https://www.bnm.gov.my/media/k5xe1vh3/pd-pf-sep25.pdf";
+		expect(article(interest).citation).toEqual([
+			cite(
+				"Consumer Guide on the Hire-Purchase (Amendment) Act 2026",
+				"https://www.bnm.gov.my/media/pqxcntct/hp-consumer-guide_en_2026.pdf",
+			),
+			cite("Personal Financing policy document", pd),
+		]);
+		const twin = malayTwins().find((e) => e.id === "ms-interest") as PageEntry;
+		expect(article(twin).citation).toEqual([
+			cite(
+				"Panduan Pengguna tentang Akta Sewa Beli (Pindaan) 2026",
+				"https://www.bnm.gov.my/media/pcamr0bu/hp-consumer-guide_bm_2026.pdf",
+			),
+			cite("dokumen dasar Pembiayaan Peribadi", pd),
+		]);
+	});
+
+	it("names no credit bureau and no lender, in either language", () => {
+		const twins = malayTwins().filter((e) => e.id === "ms-interest");
+		expect(twins).toHaveLength(1);
+		for (const entry of [interest, ...twins])
+			expect(strings({ ...entry, card: cardFor(entry) }).join(" ")).not.toMatch(
+				NAMED_BUREAUS_AND_LENDERS,
+			);
+	});
+});
+
 describe("the publisher (#39)", () => {
 	type Node = Record<string, unknown>;
 	const graph = (entry: PageEntry) => entry.jsonLd?.["@graph"] as Node[];
@@ -519,7 +678,7 @@ describe("the origin", () => {
 			}
 		};
 		walk(SRC);
-		expect(found).toEqual(["seo/pages.ts"]);
+		expect(found).toEqual(["seo/origin.ts"]);
 	});
 });
 

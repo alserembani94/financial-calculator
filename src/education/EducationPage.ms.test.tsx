@@ -70,7 +70,7 @@ describe("the education pages in Malay (#111)", () => {
 		for (const heading of [
 			PAGE_TEXT.whatItIs,
 			PAGE_TEXT.whoPays,
-			PAGE_TEXT.sources,
+			siteMs.READING.sources,
 		])
 			expect(
 				screen.getByRole("heading", { level: 2, name: heading }),

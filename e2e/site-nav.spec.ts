@@ -6,12 +6,43 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { settle, settleKeys } from "./settle";
 
 // One server for the file, so its tests share a worker process.
 test.describe.configure({ mode: "serial" });
 // Clear of E2E_PORT, headers.spec.ts's wrangler (+100) and projection-chart.spec.ts (+200).
 const port = Number(process.env.E2E_PORT ?? 4173) + 300;
 const showcase = `http://localhost:${port}/showcase`;
+
+/**
+ * The showcase, once it has rendered and settled. On CI's busy runner vite dev's modules arrived
+ * with gaps, so the page could still be starting after "networkidle": a debug run showed React
+ * rendering 2s after the page loaded and the router navigating 60ms later, which re-rendered the
+ * page and lost the focus a test had just put on a button. So: until the DOM has been still
+ * for 300ms.
+ */
+async function openShowcase(page: Page) {
+	await page.goto(showcase);
+	await page.waitForLoadState("networkidle");
+	await expect(
+		page.getByRole("heading", { level: 1, name: "Design system" }),
+	).toBeVisible();
+	await page.evaluate(
+		() =>
+			new Promise<void>((settled) => {
+				let timer = window.setTimeout(done, 300);
+				const watch = new MutationObserver(() => {
+					window.clearTimeout(timer);
+					timer = window.setTimeout(done, 300);
+				});
+				function done() {
+					watch.disconnect();
+					settled();
+				}
+				watch.observe(document.body, { childList: true, subtree: true });
+			}),
+	);
+}
 let server: ChildProcess | undefined;
 
 test.beforeAll(async () => {
@@ -44,6 +75,10 @@ test.beforeAll(async () => {
 		});
 	});
 });
+// Every key waits for the page to settle first (settle.ts), as in the rest of the suite.
+test.beforeEach(({ page }) => {
+	settleKeys(page);
+});
 test.afterAll(() => {
 	server?.kill();
 });
@@ -75,7 +110,7 @@ const focusLog = (page: Page) =>
 test("NavMenu: focus goes into the list, arrows and typing move it, Escape returns it", async ({
 	page,
 }) => {
-	await page.goto(showcase);
+	await openShowcase(page);
 	const nav = page.getByRole("navigation", { name: "Pages (epf current)" });
 	const trigger = nav.getByRole("button", { name: "Deductions" });
 	await trigger.focus();
@@ -114,6 +149,65 @@ test("NavMenu: focus goes into the list, arrows and typing move it, Escape retur
 	).toBeVisible();
 });
 
+test("NavMenu, wide with sections: Down and Up go through every column in reading order, and the list spans the row (#216)", async ({
+	page,
+}) => {
+	await openShowcase(page);
+	const nav = page.getByRole("navigation", {
+		name: "Pages (wide list with sections)",
+	});
+	const trigger = nav.getByRole("button", { name: "More" });
+	await trigger.focus();
+	await recordFocus(page);
+	await page.keyboard.press("ArrowDown");
+	const menu = page.getByRole("menu", { name: "More" });
+	await expect(menu.getByRole("menuitem").first()).toBeFocused();
+	for (let i = 0; i < 9; i++) await page.keyboard.press("ArrowDown");
+	await page.keyboard.press("ArrowUp");
+	await page.keyboard.press("ArrowUp");
+	const log = await focusLog(page);
+	expect(log.slice(log.indexOf("/epf"))).toEqual([
+		"/epf",
+		"/socso",
+		"/eis",
+		"/pcb",
+		"/ccris",
+		"/loan-interest",
+		"/articles",
+		"/about",
+		"/epf",
+		"/socso",
+		"/epf",
+		"/about",
+	]);
+	await expect(
+		menu.getByRole("group", { name: "Guides: Loans and credit" }),
+	).toBeVisible();
+	// The list lines up with the row's content box, inside its 16px padding. Measured in one frame,
+	// once the panel has finished opening and placing itself: on CI's slower runner a first
+	// measure could catch it mid-placement (17px off).
+	await expect
+		.poll(() =>
+			nav.locator("..").evaluate((row) => {
+				const panel = document.querySelector("[data-trigger=MenuTrigger]");
+				if (
+					!panel ||
+					document.getAnimations().some((a) => a.playState === "running")
+				)
+					return null;
+				const r = row.getBoundingClientRect();
+				const p = panel.getBoundingClientRect();
+				return (
+					Math.abs(p.x - (r.x + 16)) <= 1 &&
+					Math.abs(p.width - (r.width - 32)) <= 1
+				);
+			}),
+		)
+		.toBe(true);
+	await page.keyboard.press("Escape");
+	await expect(trigger).toBeFocused();
+});
+
 // Hover (#164): only for a mouse on a fine pointer that can hover, as Playwright's desktop Chromium
 // is. Times are checked from below only (a list never opens or closes early), with a loose upper
 // bound, so a slow runner can't fail them.
@@ -147,7 +241,7 @@ type Point = { x: number; y: number };
 test("NavMenu with a mouse: opens after a rest, stays open on the way to a page, closes 300ms after leaving", async ({
 	page,
 }) => {
-	await page.goto(showcase);
+	await openShowcase(page);
 	// One group, with a link (About) after it: the diagonal path crosses the link.
 	const nav = page.getByRole("navigation", { name: "Pages (none current)" });
 	const trigger = nav.getByRole("button", { name: "Deductions" });
@@ -201,7 +295,7 @@ test("NavMenu with a mouse: opens after a rest, stays open on the way to a page,
 test("NavMenu with a mouse: with one group open, the next opens at once and the first closes", async ({
 	page,
 }) => {
-	await page.goto(showcase);
+	await openShowcase(page);
 	const nav = twoGroups(page);
 	const deductions = nav.getByRole("button", { name: "Deductions" });
 	const more = nav.getByRole("button", { name: "More" });
@@ -236,7 +330,7 @@ test("NavMenu with a mouse: with one group open, the next opens at once and the 
 test("NavMenu with a mouse: a click keeps a hovered list open; a second click or one outside closes it", async ({
 	page,
 }) => {
-	await page.goto(showcase);
+	await openShowcase(page);
 	const nav = twoGroups(page);
 	const trigger = nav.getByRole("button", { name: "Deductions" });
 	await trigger.scrollIntoViewIfNeeded();
@@ -274,7 +368,7 @@ test("NavMenu with a mouse: a click keeps a hovered list open; a second click or
 test("NavMenu with a mouse: Escape closes a hovered list and leaves focus where it was", async ({
 	page,
 }) => {
-	await page.goto(showcase);
+	await openShowcase(page);
 	const nav = twoGroups(page);
 	const trigger = nav.getByRole("button", { name: "Deductions" });
 	await trigger.scrollIntoViewIfNeeded();
@@ -313,7 +407,7 @@ test("NavMenu on a touch screen: a tap opens and closes it, and hover does nothi
 }) => {
 	const context = await browser.newContext({ hasTouch: true });
 	const page = await context.newPage();
-	await page.goto(showcase);
+	await openShowcase(page);
 	const trigger = twoGroups(page).getByRole("button", { name: "Deductions" });
 	await trigger.scrollIntoViewIfNeeded();
 	await trigger.tap();
@@ -367,7 +461,7 @@ async function dropdownFrames(page: Page, trigger: Locator) {
 test("NavMenu: slides down 8px and fades in; with less motion it only fades", async ({
 	page,
 }) => {
-	await page.goto(showcase);
+	await openShowcase(page);
 	const trigger = twoGroups(page).getByRole("button", { name: "Deductions" });
 	await trigger.scrollIntoViewIfNeeded();
 	const setMotion = (value: string | null) =>
@@ -456,6 +550,9 @@ async function openDrawer(page: Page) {
 	await trigger.click();
 	const drawer = page.getByRole("dialog", { name: "Menu" });
 	await expect(drawer).toBeVisible();
+	// Open as a person sees it: slid in, with focus where React Aria puts it at the end, so a
+	// test that records focus from here starts after that move, not under it.
+	await settle(page);
 	return { trigger, drawer };
 }
 
@@ -463,7 +560,7 @@ test("Drawer: focus goes round both ways inside, Escape and the dimmed page clos
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 800 });
-	await page.goto(showcase);
+	await openShowcase(page);
 	const { trigger, drawer } = await openDrawer(page);
 	await expect(drawer).toBeFocused();
 	await recordFocus(page);
@@ -507,7 +604,7 @@ test("Drawer: slides in from the right, and only fades with less motion", async 
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 800 });
-	await page.goto(showcase);
+	await openShowcase(page);
 	await page.evaluate(() =>
 		document.documentElement.setAttribute("data-motion", "full"),
 	);
@@ -542,7 +639,7 @@ test("Drawer: a popover inside it closes first, then the drawer", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 800 });
-	await page.goto(showcase);
+	await openShowcase(page);
 	const { trigger, drawer } = await openDrawer(page);
 	const select = drawer.getByRole("button", { name: /Marital status/ });
 	await select.click();
@@ -583,7 +680,7 @@ for (const width of [320, 390]) {
 		page,
 	}) => {
 		await page.setViewportSize({ width, height: 800 });
-		await page.goto(showcase);
+		await openShowcase(page);
 		await page.evaluate(() => {
 			document.documentElement.style.fontSize = "200%";
 			// No slide, so positions are read with the sheet at rest.

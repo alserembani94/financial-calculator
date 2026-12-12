@@ -4,8 +4,12 @@
 
 import { type ChildProcess, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import {
+	Client,
+	StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
 import { type APIRequestContext, request } from "@playwright/test";
 import { sitePages } from "../articles";
 import { readHeaders } from "../headers";
@@ -117,10 +121,12 @@ test.describe("dist/", () => {
 		expect(targets).toEqual([
 			"/salary",
 			"/map",
+			"/commitments",
 			"/ms/salary",
 			"/ms/salary",
 			"/ms/salary",
 			"/ms/map",
+			"/ms/commitments",
 		]);
 		// A path on this origin: never // or a scheme, which would send people elsewhere.
 		for (const target of targets) expect(target).toMatch(/^\/(?!\/)/);
@@ -285,8 +291,23 @@ test("wrangler.jsonc keeps the hosting choices ADR-0006 and ADR-0002 rely on", (
 	expect(config.routes).toEqual([
 		{ pattern: "finance.alserembani.com", custom_domain: true },
 	]);
-	expect(config.main).toBe("worker/not-found.js");
-	expect(config.assets).toMatchObject({
+	expect(config.main).toBe("dist-worker/index.js");
+	// Only these keys: no binding to store or log in (KV, D1, R2, Durable Objects, Analytics
+	// Engine, rate limits, services, queues, Logpush, tail consumers; ADR-0010), and nothing else
+	// added without this test changing.
+	expect(Object.keys(config).sort()).toEqual([
+		"$schema",
+		"assets",
+		"compatibility_date",
+		"main",
+		"name",
+		"observability",
+		"preview_urls",
+		"routes",
+		"workers_dev",
+	]);
+	// No `run_worker_first`: pages and assets never run the Worker (ADR-0006, SEC-1).
+	expect(config.assets).toEqual({
 		directory: "./dist",
 		binding: "ASSETS",
 		not_found_handling: "404-page",
@@ -413,6 +434,47 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		}
 	});
 
+	test("the build has no file at /mcp, and the Worker is built outside dist/ (#237)", async () => {
+		// /mcp is the calculator tool's address (#238): no static file may answer it first, and the
+		// built Worker must never be served as an asset.
+		expect(existsSync(join(dist, "mcp"))).toBe(false);
+		expect(existsSync(join(dist, "mcp.html"))).toBe(false);
+		expect(existsSync(join(dist, "index.js"))).toBe(false);
+		expect(existsSync(join(dist, "../dist-worker/index.js"))).toBe(true);
+		const res = await get("/mcp", navigate);
+		expect(res.status).toBe(404);
+		expect(await res.text()).toContain(`<title>${notFound.title}</title>`);
+	});
+
+	test("/mcp answers the calculator tool in workerd, in both protocol eras (#238)", async () => {
+		// A browser navigation never runs the Worker: it gets the 404 page (above). An MCP client's
+		// POST does.
+		for (const pinned of [true, false]) {
+			const client = new Client(
+				{ name: "e2e", version: "1.0.0" },
+				pinned ? { versionNegotiation: { mode: { pin: "2026-07-28" } } } : {},
+			);
+			await client.connect(
+				new StreamableHTTPClientTransport(new URL(`${base}/mcp`)),
+			);
+			const result = await client.callTool({
+				name: "salary_breakdown",
+				arguments: { gross: 8000, age: 30, status: "single" },
+			});
+			await client.close();
+			expect(result.isError, JSON.stringify(result)).toBeFalsy();
+			const out = result.structuredContent as {
+				grossSalary: { sen: number };
+				takeHome: { sen: number };
+			};
+			expect(out.grossSalary.sen).toBe(800000);
+			expect(out.takeHome.sen).toBeGreaterThan(600000);
+		}
+		const get = await api.get(`${base}/mcp`);
+		expect(get.status()).toBe(405);
+		expect(get.headers()["cache-control"]).toBe("no-store");
+	});
+
 	test("a path with no file gets the 404 page with every security header, navigating or not", async () => {
 		// Near misses of robots.txt and the sitemap, which only answer at their exact address
 		// (#32); and icon addresses the build doesn't write, one of which iOS asks for unasked (#34).
@@ -465,6 +527,9 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			"/pcb",
 			"/about",
 			"/map",
+			"/commitments",
+			"/ccris",
+			"/interest",
 			"/articles",
 			"/articles/belanjawan-2027",
 			"/ms/articles",
@@ -566,11 +631,14 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		// Both addresses of every page, as a build with the Malay pages has them (#108).
 		const slugs = [
 			"salary",
+			"commitments",
 			"map",
 			"epf",
 			"socso",
 			"eis",
 			"pcb",
+			"ccris",
+			"interest",
 			"articles",
 			"about",
 		];
@@ -639,6 +707,12 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		for (const page of PAGES.filter((p) => p.path && !p.robots))
 			expect(llms).toContain(`](${ORIGIN}${page.path}): `);
 		expect(llms).toContain(`](${ORIGIN}/rules.json): `);
+		// Commitments' part of the prefilled links (#229), last, with both start addresses.
+		expect(llms).toMatch(/\n### Commitments\n[\s\S]*\n#### Examples\n[\s\S]*$/);
+		expect(llms).toContain(`- \`${ORIGIN}/go/commitments#…\`: `);
+		expect(llms).toContain(
+			`  \`${ORIGIN}/go/ms/commitments#loan=house:1819.40&pay=insurance:100\``,
+		);
 	});
 
 	test("/ answers 200 with the page at / and every security header, navigating or not (#109)", async () => {
@@ -887,13 +961,19 @@ test.describe("served by the Worker (wrangler dev)", () => {
 
 	// The prefilled links' addresses (#186): the browser keeps the link after the # through the
 	// redirect, and a query before it stays too.
-	test("/go/salary, /go/map, /go/ms/salary and /go/ms/map answer 302 to their page, never kept", async () => {
+	test("/go/salary, /go/map, /go/commitments and their /go/ms/ twins answer 302 to their page, never kept (#186, #229)", async () => {
 		for (const [path, to] of [
 			["/go/salary", "/salary"],
 			["/go/map", "/map"],
+			["/go/commitments", "/commitments"],
 			["/go/ms/salary", "/ms/salary"],
 			["/go/ms/map", "/ms/map"],
+			["/go/ms/commitments", "/ms/commitments"],
 			["/go/map?utm_source=chatgpt.com", "/map?utm_source=chatgpt.com"],
+			[
+				"/go/commitments?utm_source=chatgpt.com",
+				"/commitments?utm_source=chatgpt.com",
+			],
 		])
 			for (const headers of [navigate, {}]) {
 				const res = await get(path, headers);
@@ -908,6 +988,10 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		for (const path of [
 			"/go/MAP",
 			"/go/map/",
+			"/go/commitments/",
+			"/go/COMMITMENTS",
+			"/go/commitment",
+			"/go/ms/commitments/",
 			"/go/",
 			"/go/salary/x",
 			"/go/about",
@@ -952,6 +1036,19 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			page.getByRole("region", { name: "Butiran ini daripada pautan" }),
 		).toBeVisible();
 		await expect(page).toHaveURL(`${base}/ms/map`);
+		// Commitments' start addresses (#229).
+		await page.goto(`${base}/go/commitments#loan=car:706.70&card=3000`);
+		await expect(
+			page.getByRole("region", { name: "These details came from a link" }),
+		).toBeVisible();
+		await expect(page).toHaveURL(`${base}/commitments`);
+		await expect(page.getByText("RM 706.70").first()).toBeVisible();
+		await page.goto(`${base}/go/ms/commitments#bnpl=120`);
+		await expect(
+			page.getByRole("region", { name: "Butiran ini daripada pautan" }),
+		).toBeVisible();
+		await expect(page).toHaveURL(`${base}/ms/commitments`);
+		await expect(page.getByText("RM 120.00").first()).toBeVisible();
 	});
 
 	test("/ms/<slug> answers 200 with its Malay shell, always checked, for every page", async () => {

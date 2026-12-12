@@ -1,10 +1,10 @@
 import { useEffect, useId, useState } from "react";
 import { Link as RACLink } from "react-aria-components";
 import { LATEST_YEAR } from "#/breakdown";
-import { Button, buttonStyles, InlineAlert } from "#/design-system";
+import { Button, buttonStyles, InlineAlert, Link } from "#/design-system";
 import { usePageHref, useWords } from "#/site/page-language";
 import { EDIT_HASH } from "#/site/SiteHeader";
-import type { Arrival, Unsaved } from "./unsaved";
+import { type Arrival, carriesDetails, type Unsaved } from "./unsaved";
 import { PREFILL_WORDS } from "./words";
 
 /** The confirmation after Save, Replace or Discard, which focus moves to. */
@@ -28,11 +28,17 @@ const INNER =
  * "Cleared from this device" does. A link that brought nothing (made for a newer Petawang, or with
  * nothing usable in it) gets a band of its notes only, the first as its title: there's nothing from
  * it to keep or drop. Unsaved details from an earlier link stay, with the notes added.
+ *
+ * A link with commitments (#229, copy §13): a link of commitments only says the page shows
+ * commitments from a link, in place of the details line; when commitments are saved already, a
+ * line says saving replaces the whole list, and the button is Replace.
  */
 export function UnsavedBand({
 	unsaved,
 	arrival,
 	replacing,
+	replacingCommitments = false,
+	linesElsewhere = false,
 	blocked,
 	showingSaved,
 	cleared,
@@ -40,12 +46,19 @@ export function UnsavedBand({
 	onSave,
 	onDiscard,
 }: {
-	/** This tab's unsaved details, if any. */
+	/** This tab's unsaved details, if any: details, commitments, or both (#229). */
 	unsaved: Unsaved | null;
 	/** What the last link opened on this page did, for its notes. */
 	arrival: Arrival;
-	/** Saved Details exist: saving would replace them. */
+	/** Saved Details exist: saving a link's details would replace them. */
 	replacing: boolean;
+	/** Saved commitments exist: saving a link's commitments would replace the list (#229). */
+	replacingCommitments?: boolean;
+	/**
+	 * Nothing on this page shows the link's commitments (Salary or Your map with no take-home to
+	 * set them against): the band points to Commitments, where they show (PM229-1).
+	 */
+	linesElsewhere?: boolean;
 	/** This browser isn't letting Petawang keep details on the device. */
 	blocked: boolean;
 	/** The page shows saved Details: said after Discard. */
@@ -100,6 +113,10 @@ export function UnsavedBand({
 
 	const [title, ...rest] = unsaved ? [BAND.title, ...notes] : notes;
 	const askSpouse = unsaved?.values.status === "married";
+	const details = unsaved !== null && carriesDetails(unsaved);
+	const swapsList =
+		unsaved?.commitments != null && replacingCommitments && !blocked;
+	const replaces = (details && replacing) || swapsList;
 	return (
 		<section
 			aria-labelledby={titleId}
@@ -114,9 +131,21 @@ export function UnsavedBand({
 						<p className="text-small text-content-secondary">
 							{blocked
 								? BAND.blocked
-								: replacing
-									? BAND.lineReplace
-									: BAND.lineNew}
+								: !details
+									? BAND.lineCommitments
+									: replacing
+										? BAND.lineReplace
+										: BAND.lineNew}
+						</p>
+					) : null}
+					{unsaved?.commitments != null && linesElsewhere ? (
+						<p className="text-small">
+							<Link href={href("/commitments")}>{BAND.seeCommitments}</Link>
+						</p>
+					) : null}
+					{swapsList ? (
+						<p className="text-small text-content-secondary">
+							{BAND.replaceCommitments}
 						</p>
 					) : null}
 					{askSpouse && !blocked ? (
@@ -149,7 +178,7 @@ export function UnsavedBand({
 									setDone("saved");
 								}}
 							>
-								{replacing ? BAND.replace : BAND.save}
+								{replaces ? BAND.replace : BAND.save}
 							</Button>
 						)}
 						<Button

@@ -446,15 +446,14 @@ test.describe("Change display in the header (#22)", () => {
 		}) => {
 			await open(page, { width, height, details: savedRecord() });
 			const button = page.getByRole("button", { name: "Change display" });
-			// The header's only buttons: the navigation's dropdowns (#121, #166), then this, with its
-			// words.
+			// The header's only buttons: the navigation's More (#121, #166, #217), then this, its icon
+			// only (#217), named for screen readers, in a 44px square target.
 			await expect(
 				page.locator("header").getByRole("button").filter({ visible: true }),
-			).toHaveText(["Deductions", "More", "Change display"]);
-			const { width: buttonWidth } = (await button.boundingBox()) ?? {
-				width: 0,
-			};
-			expect(buttonWidth).toBeGreaterThan(44);
+			).toHaveText(["More", ""]);
+			const target = (await button.boundingBox()) ?? { width: 0, height: 0 };
+			expect(target.width).toBeGreaterThanOrEqual(44);
+			expect(target.height).toBeGreaterThanOrEqual(44);
 			await button.click();
 			const panel = page.getByRole("dialog", { name: "Display" });
 			await expect(panel).toBeVisible();
@@ -673,21 +672,30 @@ const atRest = async (page: Page) => {
 	);
 };
 
-test.describe("the education pages (#38), /about (#39), the empty /salary (#36) and the empty /map (#88)", () => {
+test.describe("the education pages (#38), /about (#39), the empty /salary (#36), the empty /map (#88), the empty /commitments (#218), /ccris (#224) and /interest (#225)", () => {
 	const PATHS = [
 		"/epf",
 		"/socso",
 		"/eis",
 		"/pcb",
+		"/ccris",
+		"/interest",
 		"/about",
 		"/salary",
 		"/map",
+		"/commitments",
 	] as const;
-	/** The years a page switches through: /about and the empty /salary and /map have no year switch. */
+	/** The pages with no year switch: /about, the guides, and the empty /salary, /map and /commitments. */
+	const NO_YEARS: readonly string[] = [
+		"/about",
+		"/ccris",
+		"/interest",
+		"/salary",
+		"/map",
+		"/commitments",
+	];
 	const yearsOf = (path: string) =>
-		path === "/about" || path === "/salary" || path === "/map"
-			? [undefined]
-			: ["2025", "2026"];
+		NO_YEARS.includes(path) ? [undefined] : ["2025", "2026"];
 	/** Opens a page at a size and text size, with every year switched through and back. */
 	async function openPage(
 		page: Page,
@@ -702,6 +710,9 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36) 
 		await setTextSize(page, textSize);
 		await page.goto(path);
 		await page.getByRole("heading", { level: 1 }).waitFor();
+		// Measured in the page's own fonts: on CI's slower runner the fallback could still be
+		// showing, a few pixels wider (3px at 320px with 200% text on /commitments).
+		await page.evaluate(() => document.fonts.ready);
 	}
 
 	for (const path of PATHS) {
@@ -749,7 +760,12 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36) 
 					// /about has more: three sources, three in the text, five pages, the footer.
 					// The empty /salary: salary, age, four statuses, three sources, the footer.
 					// The empty /map: the back link, Add your salary, the footer and Menu.
-					expect(stops, key).toBeGreaterThanOrEqual(path === "/map" ? 8 : 11);
+					// The empty /commitments: Add details, Add a commitment, the footer and Menu.
+					// /ccris: Add details, Menu, Commitments, three sources, the licence, the footer.
+					// /interest: Add details, Menu, Commitments, two sources, the licence, the footer.
+					expect(stops, key).toBeGreaterThanOrEqual(
+						path === "/map" || path === "/commitments" ? 8 : 11,
+					);
 					expect(problems, key).toEqual([]);
 				}
 				expect(await smallTargets(page), `${width}`).toEqual([]);
@@ -949,6 +965,11 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 			reach: async (page) => {
 				await page.getByText(/^About RM/).waitFor();
 				await page.getByRole("button", { name: "Clear saved details" }).click();
+				// It asks first (#223), then clears.
+				await page
+					.getByRole("group", { name: /^This clears everything/ })
+					.getByRole("button", { name: "Clear saved details" })
+					.click();
 				await expect(page.getByText("Cleared from this device")).toBeVisible();
 				await page.getByText("Your map starts from your salary").waitFor();
 			},
@@ -1028,10 +1049,13 @@ test.describe("the Malay pages (#114)", () => {
 			saved: { salary: 5000, age: 30, savings: 45000 },
 			ready: /^Lebih kurang RM/,
 		},
+		{ path: "/ms/commitments", ready: /./ },
 		{ path: "/ms/epf", ready: /./ },
 		{ path: "/ms/socso", ready: /./ },
 		{ path: "/ms/eis", ready: /./ },
 		{ path: "/ms/pcb", ready: /./ },
+		{ path: "/ms/ccris", ready: /./ },
+		{ path: "/ms/interest", ready: /./ },
 		{ path: "/ms/about", ready: /./ },
 		// The articles (#166): the list and the article.
 		{ path: "/ms/articles", ready: /./ },

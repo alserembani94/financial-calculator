@@ -1,23 +1,37 @@
 // Prefilled links (spec #181): the text after a page address's `#` read as Details and Options.
 // One reader for every page; each page uses what it needs. The format and its limits are decided on
 // "Which keys and values does a prefilled link use?" (#130) and published in llms.txt (#186).
+// Commitments (#229, decided on "Which commitment values go in a prefilled link?", #193) are the
+// only keys that repeat: one `loan`, `card`, `bnpl` or `pay` per line, up to `LINES_MAX` lines.
 
 import {
 	CHILDREN_MAX,
 	checkDetails,
+	isYear,
 	type MaritalStatus,
 	type Sen,
-	YEARS,
 	type Year,
 } from "#/breakdown";
-import type { Savings } from "#/projection";
-import { SAVINGS_NOW_MAX } from "#/salary/storage";
+import {
+	AMOUNT_MAX,
+	AMOUNT_MIN,
+	KINDS,
+	type Kind,
+	LINES_MAX,
+	LINK_KEY,
+	LINK_TYPE,
+} from "#/commitments";
+import { SAVINGS_NOW_MAX, type Savings } from "#/projection";
 
 /** The newest format version this Petawang reads. A link without `v` is version 1. */
 export const LINK_VERSION = 1;
 
-/** Longer than any real link: anything past it is ignored whole. */
-const MAX_LENGTH = 1000;
+/**
+ * Longer than any real link, 20 commitment lines included (each at most 27 characters, as
+ * `loan=personal%3A1000000.00&`; with every details key, under 700): anything past it is ignored
+ * whole.
+ */
+export const MAX_LENGTH = 1000;
 
 /**
  * What a link carried, each value checked by the page's own limits. `null` is "not in the link, or
@@ -46,6 +60,35 @@ export interface LinkNotes {
 	askedYear: number | null;
 }
 
+/**
+ * One commitment a link carried (#193): its kind and the one number its form asks first, in whole
+ * sen: what's paid a month, or for a credit card the amount owed on the latest statement. Only
+ * the crucial part: the person adds the rest on the page.
+ */
+export interface LinkLine {
+	kind: Kind;
+	amount: Sen;
+}
+
+/** The keys that repeat, one per commitment line (#193). */
+export const LINE_KEYS = ["loan", "card", "bnpl", "pay"] as const;
+type LineKey = (typeof LINE_KEYS)[number];
+const isLineKey = (key: string): key is LineKey =>
+	(LINE_KEYS as readonly string[]).includes(key);
+
+/** The types a `loan` or `pay` value can start with, and the kinds they are (`LINK_TYPE`). */
+const typesOf = (key: "loan" | "pay"): ReadonlyMap<string, Kind> =>
+	new Map(
+		KINDS.filter((kind) => LINK_KEY[kind] === key).map((kind) => [
+			LINK_TYPE[kind] as string,
+			kind,
+		]),
+	);
+/** `loan=<type>:<monthly>`: `house`, `car`, `personal`, `ptptn`, `other`. */
+export const LOAN_TYPES = typesOf("loan");
+/** `pay=<type>:<monthly>`: `rent`, `insurance`, `other`. */
+export const PAY_TYPES = typesOf("pay");
+
 export type Link =
 	/** No link: an empty hash, `#edit`, or nothing Petawang knows. Ignored quietly. */
 	| { kind: "none" }
@@ -53,7 +96,16 @@ export type Link =
 	| { kind: "newer" }
 	/** A link with nothing usable in it: only its notes count. */
 	| { kind: "empty"; notes: LinkNotes }
-	| { kind: "values"; values: LinkValues; notes: LinkNotes };
+	| {
+			kind: "values";
+			values: LinkValues;
+			notes: LinkNotes;
+			/**
+			 * The commitment lines the link carried, in its order, at most `LINES_MAX`; null when it
+			 * carried no usable one. A link with any covers the whole commitments record (#193).
+			 */
+			lines: LinkLine[] | null;
+	  };
 
 export const NO_VALUES: Readonly<LinkValues> = Object.freeze({
 	salary: null,
@@ -106,16 +158,47 @@ function decode(text: string): string | null {
 	}
 }
 
-/** The first value of each known key; a later duplicate is ignored. */
-function pairs(text: string): Map<Key, string | null> {
+interface Pairs {
+	/** The first value of each known key; a later duplicate is ignored. */
+	found: Map<Key, string | null>;
+	/** Every commitment key's value, in the link's order: these repeat (#193). */
+	lines: { key: LineKey; value: string | null }[];
+}
+
+function pairs(text: string): Pairs {
 	const found = new Map<Key, string | null>();
+	const lines: Pairs["lines"] = [];
 	for (const part of text.split("&")) {
 		const at = part.indexOf("=");
 		const key = decode(at < 0 ? part : part.slice(0, at));
-		if (key === null || !isKey(key) || found.has(key)) continue;
-		found.set(key, at < 0 ? null : decode(part.slice(at + 1)));
+		if (key === null) continue;
+		const value = at < 0 ? null : decode(part.slice(at + 1));
+		if (isLineKey(key)) lines.push({ key, value });
+		else if (isKey(key) && !found.has(key)) found.set(key, value);
 	}
-	return found;
+	return { found, lines };
+}
+
+/** A commitment's amount as the link writes it, in whole sen, if a line's form would take it. */
+function lineAmount(text: string): Sen | null {
+	const sen = ringgitToSen(text);
+	return sen !== null && sen >= AMOUNT_MIN && sen <= AMOUNT_MAX ? sen : null;
+}
+
+/** One commitment key's value as a line, or null when it can't be used. */
+function lineFrom(key: LineKey, value: string | null): LinkLine | null {
+	if (value === null) return null;
+	if (key === "card" || key === "bnpl") {
+		const amount = lineAmount(value);
+		return amount === null ? null : { kind: key, amount };
+	}
+	const at = value.indexOf(":");
+	if (at < 0) return null;
+	const kind = (key === "loan" ? LOAN_TYPES : PAY_TYPES).get(
+		value.slice(0, at),
+	);
+	const amount = lineAmount(value.slice(at + 1));
+	return kind === undefined || amount === null ? null : { kind, amount };
 }
 
 /** Reads a page address's hash (with or without its `#`). Never throws. */
@@ -124,12 +207,14 @@ export function readLink(hash: string): Link {
 	if (text.length === 0) return { kind: "none" };
 	// Too long to be a real link. If it starts like one, it's one that can't be used, so the page
 	// still clears it from the address (SEC183-1); otherwise it's no link at all.
-	if (text.length > MAX_LENGTH)
-		return pairs(text.slice(0, MAX_LENGTH)).size === 0
+	if (text.length > MAX_LENGTH) {
+		const start = pairs(text.slice(0, MAX_LENGTH));
+		return start.found.size === 0 && start.lines.length === 0
 			? { kind: "none" }
 			: { kind: "empty", notes: { unusable: true, askedYear: null } };
-	const found = pairs(text);
-	if (found.size === 0) return { kind: "none" };
+	}
+	const { found, lines: given } = pairs(text);
+	if (found.size === 0 && given.length === 0) return { kind: "none" };
 
 	let unusable = false;
 	/** A value's text, or null; a key given with no usable text counts as unusable. */
@@ -203,8 +288,17 @@ export function readLink(hash: string): Link {
 	if (yearText !== null) {
 		const asked = /^[1-9]\d{3}$/.test(yearText) ? Number(yearText) : null;
 		if (asked === null) unusable = true;
-		else if ((YEARS as readonly number[]).includes(asked)) year = asked as Year;
+		else if (isYear(asked)) year = asked;
 		else askedYear = asked;
+	}
+
+	// Commitment lines (#193): each usable one in the link's order, up to `LINES_MAX`. One that can't
+	// be used, and every one past the limit, is left out with the usual note.
+	const lines: LinkLine[] = [];
+	for (const { key, value } of given) {
+		const line = lineFrom(key, value);
+		if (line === null || lines.length === LINES_MAX) unusable = true;
+		else lines.push(line);
 	}
 
 	const status: LinkValues["status"] =
@@ -230,11 +324,19 @@ export function readLink(hash: string): Link {
 	};
 	// Nothing usable: only a version is no link; anything else is a link to note, which brings no
 	// values (CR183-1).
-	if (Object.values(values).every((value) => value === null))
+	if (
+		Object.values(values).every((value) => value === null) &&
+		lines.length === 0
+	)
 		return !unusable && askedYear === null
 			? { kind: "none" }
 			: { kind: "empty", notes: { unusable, askedYear } };
-	return { kind: "values", values, notes: { unusable, askedYear } };
+	return {
+		kind: "values",
+		values,
+		notes: { unusable, askedYear },
+		lines: lines.length > 0 ? lines : null,
+	};
 }
 
 const salaryErrors = (salary: Sen) =>

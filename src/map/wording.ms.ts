@@ -6,7 +6,7 @@
 // widened (`Words`), so a Malay string that's missing, or a function with other arguments, fails
 // `tsc`. Every amount, rate, age and year still comes from the projection, as in English.
 
-import { formatRinggit, type Sen } from "#/design-system";
+import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
 import type { Publisher } from "#/projection";
 import { formatDate, type Words } from "#/site/language";
 import type * as en from "./wording";
@@ -81,7 +81,7 @@ export const basicSavingsLine: Words<typeof en.basicSavingsLine> = (
 };
 
 /** A rate in basis points with two decimals: 520 is "5.20%", the same as English. */
-const twoDecimals = (bp: number) => `${(bp / 100).toFixed(2)}%`;
+const twoDecimals = formatBasisPoints;
 /** A rate in basis points to one decimal: 177 is "1.8%". */
 const oneDecimal = (bp: number) => `${(Math.round(bp / 10) / 10).toFixed(1)}%`;
 

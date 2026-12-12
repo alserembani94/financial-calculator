@@ -2,7 +2,7 @@
 // every string, and what every function returns for sample values, by path. The Malay copy test
 // (src/site/malay-wording.test.ts) and a Malay screen's "no English" check read it. #111 and #112
 // added their modules to `MODULES` and their functions' samples to `SAMPLES` (#111 added the
-// education pages and About, #112 Your map, #183 the unsaved details band).
+// education pages and About, #112 Your map, #183 the unsaved details band, #224 the guides).
 
 import { createElement } from "react";
 import * as aboutEn from "#/about/wording";
@@ -18,8 +18,13 @@ import {
 	type SourceId,
 	YEARS,
 } from "#/breakdown";
+import { commitments, KINDS, type Line } from "#/commitments";
+import * as commitmentsEn from "#/commitments/wording";
+import * as commitmentsMs from "#/commitments/wording.ms";
 import * as educationEn from "#/education/wording";
 import * as educationMs from "#/education/wording.ms";
+import * as guidesEn from "#/guides/wording";
+import * as guidesMs from "#/guides/wording.ms";
 import * as mapEn from "#/map/wording";
 import * as mapMs from "#/map/wording.ms";
 import * as prefillEn from "#/prefill/wording";
@@ -34,6 +39,8 @@ import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
 import { SCHEMES } from "#/seo/pages";
 import { rulesFile } from "#/seo/rules-file";
+import * as toolEn from "#/tool/wording";
+import * as toolMs from "#/tool/wording.ms";
 import * as siteEn from "../wording";
 import * as siteMs from "../wording.ms";
 
@@ -46,6 +53,9 @@ export const MODULES = {
 	map: [mapEn, mapMs],
 	articles: [articlesEn, articlesMs],
 	prefill: [prefillEn, prefillMs],
+	commitments: [commitmentsEn, commitmentsMs],
+	guides: [guidesEn, guidesMs],
+	tool: [toolEn, toolMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -84,6 +94,8 @@ const STATUSES = Object.keys(salaryEn.STATUS_LABEL) as Array<
 >;
 const SOURCE_IDS: SourceId[] = ["epf", "perkeso", "lhdn", "ppz"];
 const link = (text: string) => createElement("a", { href: "/x" }, text);
+/** An amount as a sentence's own element, with its figure's data (#228). */
+const amount = (text: string) => createElement("span", null, text);
 /** Every year /rules.json offers, by year: each education sentence for each year's rules. */
 const RULE_YEARS = Object.entries(rulesFile().years);
 const byYear = (
@@ -104,6 +116,32 @@ const TIER_AMOUNTS = {
 	million: [130_000_000],
 };
 
+/** Every kind of commitment, for the functions that name one (#218). */
+const KIND_SAMPLES = Object.fromEntries(KINDS.map((kind) => [kind, [kind]]));
+/** Every kind with no name of its own, and one with the person's name. */
+const NAMED_SAMPLES = {
+	...Object.fromEntries(KINDS.map((kind) => [kind, [kind, ""]])),
+	named: ["car", "Myvi"],
+};
+/** Lines for the hero (#219): RM 2,154.83 of commitments, under and over a take-home. */
+const SAMPLE_LINES: Line[] = [
+	{ id: 1, kind: "car", amount: 115_483, name: "", enteredIn: "2026-12" },
+	{ id: 2, kind: "rent", amount: 100_000, name: "", enteredIn: "2026-12" },
+];
+
+/** DSRs in hundredths of a percent (#220): the worked example, BNM's 60%, and above take-home. */
+const DSR_SAMPLES = {
+	example: [2706],
+	sixty: [6000],
+	over: [15_000],
+};
+/** NDIs in sen (#220): the worked example, under RM 1,000, and below zero. */
+const NDI_SAMPLES = {
+	example: [311_337],
+	under: [89_999],
+	below: [-50_000],
+};
+
 export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	// The articles' words (#166): one author, then two people and a co-author.
 	"articles.ARTICLE.byline": {
@@ -115,15 +153,27 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	"articles.ARTICLE.ai": { claude: ["Claude"] },
 	"prefill.BAND.year": { unpublished: [2027, 2026] },
+	"tool.YEAR_NOTE.earlier": { earlier: [2024, 2026] },
+	"tool.WARNINGS.belowMinimumWage": {
+		epf: [170000, 170000],
+		noEpf: [170000, null],
+	},
+	"tool.WARNINGS.noPageLink": { minimum: [170000] },
 	"articles.ARTICLE.published": { day: ["9 December 2026"] },
 	"articles.ARTICLE.updated": { day: ["2 January 2027"] },
 	"articles.ARTICLE.source": {
 		mof: ["MOF", link("Budget 2027 infographics"), "9 December 2026"],
 	},
-	"site.FOOTER.line": {
+	"site.FOOTER.deductions": {
 		four: [[link("a"), link("b"), link("c"), link("d")]],
 		two: [[link("a"), link("b")]],
 	},
+	// The Loans and credit guides: one (#224), and both (#225).
+	"site.FOOTER.loans": {
+		one: [[link("a")]],
+		two: [[link("a"), link("b")]],
+	},
+	"site.READING.updated": { day: ["2026-12-11"], august: ["2027-08-01"] },
 	"site.CONTROLS.increase": { field: ["Field"] },
 	"site.CONTROLS.decrease": { field: ["Field"] },
 	"site.CONTROLS.underShare": { share: ["0.1%"] },
@@ -196,7 +246,6 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"education.rowLabel": {
 		row: [{ from: 498001, to: 500000, employee: 55000, employer: 65000 }],
 	},
-	"education.PAGE_TEXT.updated": { day: ["2026-06-01"] },
 	"education.epfText": byYear((r, y) => [r.epf, y]),
 	"education.socsoText": byYear((r, y) => [r.socso, y]),
 	"education.eisText": byYear((r, y) => [r.eis, y]),
@@ -204,6 +253,91 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"education.headline": Object.fromEntries(SCHEMES.map((s) => [s, [s]])),
 	"about.ABOUT_TEXT.updated": { day: ["2026-12-07"] },
 	// Your map (#112): both sides of 55, 60 and 75, both records, and each Basic Savings wording.
+	"commitments.lineName": {
+		unnamed: ["car", ""],
+		named: ["car", "Myvi"],
+	},
+	"commitments.FORM.title.add": KIND_SAMPLES,
+	"commitments.FORM.title.edit": KIND_SAMPLES,
+	"commitments.FORM.removeConfirm": NAMED_SAMPLES,
+	"commitments.LISTS.edit": NAMED_SAMPLES,
+	// #221: a month on each side of a year's end, and Ogos, which isn't August in Malay.
+	"commitments.FORM.month": {
+		december: ["2026-12"],
+		january: ["2027-01"],
+		august: ["2026-08"],
+	},
+	"commitments.FORM.countedAs": { fortnightly: [26_000], yearly: [10_000] },
+	"commitments.LISTS.facts.card": {
+		statement: [300_000, "2026-11"],
+		saved218: [300_000, undefined],
+	},
+	"commitments.LISTS.facts.bnpl": { one: [1], four: [4] },
+	"commitments.LISTS.facts.yearly": { example: [120_000, 10_000] },
+	"commitments.LISTS.facts.flatRate": { example: [300], low: [1] },
+	// #223: months on each side of a year's end, and Ogos.
+	"commitments.LISTS.facts.ends": {
+		february: ["2027-02"],
+		august: ["2027-08"],
+	},
+	"commitments.LISTS.ended.line": {
+		november: ["2026-11"],
+		january: ["2027-01"],
+	},
+	"commitments.LISTS.reminders.stillSame": {
+		june: ["2026-06"],
+		august: ["2026-08"],
+	},
+	"commitments.LISTS.reminders.statement": {
+		october: ["2026-10"],
+		december: ["2025-12"],
+	},
+	"commitments.PAGE.removeAllConfirm": { two: [2], twenty: [20] },
+	"commitments.FORM.interest.onBalance": { example: [557], high: [3_286] },
+	"commitments.HERO.from": { figures: [426_820, 215_483] },
+	"commitments.HERO.over": { over: [30_000] },
+	"commitments.HERO.percent": { share: [4951], below: [-1000] },
+	"commitments.HERO.share": { share: [2706], below: [-1000] },
+	"commitments.HERO.bar": {
+		under: [commitments(SAMPLE_LINES, 426_820).leftAfter],
+		over: [commitments(SAMPLE_LINES, 150_000).leftAfter],
+	},
+	"commitments.HERO.rules": { year: [LATEST_YEAR] },
+	"commitments.HERO.rulesFromLink": { year: [LATEST_YEAR] },
+	// #220: a DSR under, at and over 60% and over 100%; an NDI over and under RM 1,000 and below zero.
+	"commitments.DSR.percent": DSR_SAMPLES,
+	"commitments.DSR.figure": DSR_SAMPLES,
+	"commitments.DSR.scale": DSR_SAMPLES,
+	"commitments.DSR.working": { example: [115_483, 426_820] },
+	"commitments.NDI.figure": NDI_SAMPLES,
+	"commitments.NDI.over": { over: [73_180] },
+	"commitments.NDI.working": { example: [426_820, 115_483] },
+	"commitments.CCRIS.summary": {
+		example: [3, 4],
+		one: [1, 1],
+		oneNotShown: [0, 1],
+	},
+	"commitments.CCRIS.card.line": {
+		unnamed: ["car", ""],
+		named: ["car", "Myvi"],
+	},
+	// #228: Salary's card, under and over take-home, its amounts elements, as the card gives them.
+	"commitments.ON_SALARY.figures": {
+		under: [
+			amount("RM 1,154.83"),
+			amount("RM 1,000.00"),
+			amount("RM 2,113.37"),
+		],
+	},
+	"commitments.ON_SALARY.totals": {
+		over: [amount("RM 1,154.83"), amount("RM 1,000.00")],
+	},
+	// #227: the day the links were checked.
+	"commitments.LEARN_MORE.checked": { day: ["2026-12-11"] },
+	// A source with no Malay version (#225): the policy document, by its English title.
+	"guides.GUIDE_TEXT.englishOnly": {
+		pd: ["Personal Financing policy document"],
+	},
 	"map.FIELD.label": { under55: [false], from55: [true] },
 	"map.FIELD.help": { under55: [false], from55: [true] },
 	"map.FIELD.entered": {
