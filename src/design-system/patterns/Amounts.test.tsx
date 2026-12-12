@@ -62,6 +62,27 @@ describe("AmountRow", () => {
 			"amount-row",
 		);
 	});
+
+	it("in a dl, pairs its title as the term with its amount, basis and hint (#236)", async () => {
+		const { container } = renderInApp(
+			<dl>
+				<AmountRow
+					as="dl"
+					title="EPF"
+					basis="11% of RM 5,000.00"
+					hint={<span>What is EPF?</span>}
+					amount={55000}
+				/>
+			</dl>,
+		);
+		const row = container.querySelector('[data-slot="amount-row"]');
+		expect(row?.tagName).toBe("DIV");
+		expect(screen.getByRole("term")).toHaveTextContent("EPF");
+		expect(
+			screen.getAllByRole("definition").map((dd) => dd.textContent),
+		).toEqual([`RM${nbsp}550.00`, "11% of RM 5,000.00", "What is EPF?"]);
+		expect(await axe(container)).toHaveNoViolations();
+	});
 });
 
 describe("AmountTable", () => {

@@ -96,7 +96,7 @@ function NarrowPatterns() {
 	return (
 		<Block
 			title="Narrow and edge states"
-			note="A 20rem column, as on a 320px phone: the take-home shrinks to fit, a long row's amount drops under its title, the legend wraps at the ·, the table stacks, and segmented options stack. Also a RM 0.00 part (no segment, still in the legend), a share under 0.1%, content as context, the label as a heading, a figure announced when it first appears (announceFirst), and a row as a list item (as li)."
+			note="A 20rem column, as on a 320px phone: the take-home shrinks to fit, a long row's amount drops under its title, the legend wraps at the ·, the table stacks, and segmented options stack. Also a RM 0.00 part (no segment, still in the legend), a share under 0.1%, content as context, the label as a heading, a figure announced when it first appears (announceFirst), a row as a list item (as li), and a row in a description list (as dl), its name the term."
 		>
 			<div className="flex flex-wrap gap-6">
 				<div className="flex w-80 flex-col gap-6 rounded-card border border-line-neutral bg-surface-elevated p-(--padding-card)">
@@ -122,6 +122,15 @@ function NarrowPatterns() {
 							amount={10_000_000}
 						/>
 					</ul>
+					<dl className="divide-y divide-line-neutral">
+						<AmountRow
+							as="dl"
+							title="Employees Provident Fund (EPF)"
+							basis="11% of RM 5,000.00"
+							hint={<span className="text-small">What is EPF?</span>}
+							amount={55_000}
+						/>
+					</dl>
 					<BreakdownBar
 						segments={[
 							{ series: "takehome", label: "Take-home", amount: 7_021_953 },

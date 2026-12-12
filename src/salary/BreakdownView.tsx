@@ -207,16 +207,16 @@ export function BreakdownView({
 						]}
 						underShare={CONTROLS.underShare}
 					/>
-					<ul className="flex flex-col divide-y divide-line-neutral">
+					<dl className="flex flex-col divide-y divide-line-neutral">
 						<AmountRow
-							as="li"
+							as="dl"
 							figure="gross"
 							title={BREAKDOWN.rows.gross}
 							basis={GROSS_BASIS}
 							amount={b.grossSalary}
 						/>
 						<AmountRow
-							as="li"
+							as="dl"
 							figure="epf"
 							title={BREAKDOWN.rows.epf}
 							basis={epfBasis(b, year)}
@@ -224,7 +224,7 @@ export function BreakdownView({
 							hint={term("epf")}
 						/>
 						<AmountRow
-							as="li"
+							as="dl"
 							figure="socso"
 							title={BREAKDOWN.rows.socso}
 							basis={socsoBasis(b, options)}
@@ -250,7 +250,7 @@ export function BreakdownView({
 							}
 						/>
 						<AmountRow
-							as="li"
+							as="dl"
 							figure="eis"
 							title={BREAKDOWN.rows.eis}
 							basis={eisBasis(b, year)}
@@ -258,7 +258,7 @@ export function BreakdownView({
 							hint={term("eis")}
 						/>
 						<AmountRow
-							as="li"
+							as="dl"
 							figure="pcb"
 							title={BREAKDOWN.rows.pcb}
 							basis={pcbBasis(b)}
@@ -266,13 +266,13 @@ export function BreakdownView({
 							hint={term("pcb")}
 						/>
 						<AmountRow
-							as="li"
+							as="dl"
 							figure="total-deductions"
 							title={BREAKDOWN.rows.total}
 							amount={b.totalDeductions}
 							emphasis="total"
 						/>
-					</ul>
+					</dl>
 				</Card>
 
 				<Card>
@@ -299,10 +299,10 @@ export function BreakdownView({
 									{BREAKDOWN.zakat.overTax.body}
 								</InlineAlert>
 							) : null}
-							<ul className="flex flex-col divide-y divide-line-neutral">
+							<dl className="flex flex-col divide-y divide-line-neutral">
 								{z.reasons.includes("below-nisab") ? (
 									<AmountRow
-										as="li"
+										as="dl"
 										figure="zakat-monthly"
 										title={BREAKDOWN.zakat.monthly}
 										basis={zakatNoneBasis(z.counted, z.nisab, year)}
@@ -311,32 +311,32 @@ export function BreakdownView({
 								) : (
 									<>
 										<AmountRow
-											as="li"
+											as="dl"
 											figure="zakat-monthly"
 											title={BREAKDOWN.zakat.monthly}
 											amount={z.monthly}
 										/>
 										<AmountRow
-											as="li"
+											as="dl"
 											figure="zakat-left"
 											title={BREAKDOWN.zakat.left}
 											amount={z.leftAfterZakat}
 										/>
 										<AmountRow
-											as="li"
+											as="dl"
 											figure="zakat-annual"
 											title={BREAKDOWN.zakat.annual}
 											amount={z.annual}
 										/>
 										<AmountRow
-											as="li"
+											as="dl"
 											figure="zakat-rebate"
 											title={BREAKDOWN.zakat.rebate}
 											amount={z.rebate}
 										/>
 										{z.notRefunded > 0 ? (
 											<AmountRow
-												as="li"
+												as="dl"
 												figure="zakat-not-refunded"
 												title={BREAKDOWN.zakat.notRefunded}
 												amount={z.notRefunded}
@@ -344,7 +344,7 @@ export function BreakdownView({
 										) : null}
 									</>
 								)}
-							</ul>
+							</dl>
 							<p className="text-small text-content-secondary">
 								{BREAKDOWN.zakat.explanation}
 							</p>
