@@ -45,3 +45,23 @@ Confidence:
 9. Item 16: the Malay name of the family top-up.
 10. Item 18: whether the member benefits page still says "savings as at 1 January".
 11. Item 20: the spelling on KWSP's RIA page.
+
+## Owner's hand check, 12 Dec 2026 (#285)
+
+Atif's answers to the 11 open items. Items 1 to 3 are from his own i-Akaun app (first-hand). The others came without a page address; they are recorded as the owner's report and get a source link in "Check the figures the build will use against their sources" (#302) before any code relies on them.
+
+| # | Question | Answer | Basis |
+|---|---|---|---|
+| 1 | Does i-Akaun show Persaraan, Sejahtera and Fleksibel on their own lines? | Yes. | Owner's app, first-hand |
+| 2 | Where does the savings type show? | Above the total-savings pie chart, top left: "Simpanan Shariah". Konvensional assumed to show the same way (not seen). | Owner's app, first-hand (Shariah only) |
+| 3 | Are voluntary payments listed apart? | Yes. Salary contributions: "Caruman - IWS". i-Simpan: "Bayaran Caruman i-Simpan". i-Topup label not seen. | Owner's app, first-hand |
+| 4 | i-Invest units in the savings total? | No. Money invested through i-Invest leaves Akaun Persaraan, is tracked in the i-Invest section, and earns no EPF dividend while invested. | Owner's report, no page given |
+| 5 | Fleksibel-to-Persaraan/Sejahtera transfer start | 19 April 2025. | Owner's report, no page given |
+| 6 | RM1,000.00 that must stay in Akaun 55 or Akaun Emas | Applies only to investment withdrawals (i-Invest, age 55 or 60 investment withdrawal), not to all withdrawals. | Owner's report, no page given |
+| 7 | Does i-Topup count toward the RM100,000.00 voluntary limit? | No. | Owner's report, no page given |
+| 8 | i-Suri age limit | Below 60, per KWSP's i-Suri page; raised from 55 under Budget 2026, so older pages still say 55. | Owner's report, no page given |
+| 9 | Where the i-Suri incentive and i-Topup go | Under 55: both split 75% Persaraan, 15% Sejahtera, 10% Fleksibel (i-Topup credited as a contribution). | Owner's report, no page given |
+| 10 | Malay name of the family top-up | "Caruman Penambahan Simpanan Akaun Persaraan" confirmed. | Owner's report |
+| 11 | Tabung Haji minimum balance | RM5.00 must stay in the main savings account ("Tabung Am") at all times; RM10 and RM25 in older guides reflect earlier rules. | Owner's report, no page given |
+
+Effect on the design: item 4 means i-Invest units are entered as their own "Locked" line (proposal §5) and are not part of the EPF total; item 6 means no RM1,000.00 floor is modelled except for an investment line; items 7 and 9 keep the voluntary split as decided in #279.
