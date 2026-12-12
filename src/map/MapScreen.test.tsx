@@ -103,19 +103,12 @@ describe("Your map: the page", () => {
 			),
 		).toBeInTheDocument();
 		// The header's links (#121; spec #85 had none but the wordmark): the wordmark, the site's
-		// navigation with this page marked, and the language switch, to this page in Malay (#109).
+		// navigation with this page marked (Commitments is under Tools, a menu, #324), and the language switch, to this page in Malay (#109).
 		// Then Add details, to Salary's form: nothing is saved yet (#121).
 		const banner = within(screen.getByRole("banner"));
 		expect(
 			banner.queryAllByRole("link").map((a) => a.getAttribute("href")),
-		).toEqual([
-			"/",
-			"/salary",
-			"/commitments",
-			"/map",
-			"/salary#edit",
-			"/ms/map",
-		]);
+		).toEqual(["/", "/salary", "/map", "/salary#edit", "/ms/map"]);
 		expect(banner.getByRole("link", { current: "page" })).toHaveAttribute(
 			"href",
 			"/map",

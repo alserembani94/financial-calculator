@@ -35,17 +35,28 @@ const ringgit = (sen: Sen) => String(sen / 100);
  * breakdown out, with warnings, and gives no link, since the Salary page refuses such a salary.
  */
 const GROSS_MIN: Sen = 100;
+/**
+ * The most `gross` the tool takes: RM10,000,000 a month. Above SALARY_MAX (RM100,000), the Salary
+ * page's limit, it still works the breakdown out: every rule has a top band or a formula with no
+ * end (EPF's 11% rounded up above RM20,000, SOCSO and EIS at their ceilings, PCB's last tax band
+ * open above RM2,000,000 a year), so the figures stay right. It gives a warning and no link. This
+ * cap only keeps every step a safe integer with room to spare: the largest product in sen, the tax
+ * band's (P - M) x R in basis points, stays under 4 x 10^13, far below 2^53.
+ */
+const GROSS_MAX: Sen = 1_000_000_000;
 const MINIMUM_WAGE = formatRinggit(SALARY_MIN, { whole: true });
+const PAGE_MAXIMUM = formatRinggit(SALARY_MAX, { whole: true });
+const GROSS_LIMIT = formatRinggit(GROSS_MAX, { whole: true });
 
 /**
  * Every message gives the field's limits, never the value sent (ADR-0010): an error must not echo a
  * person's figures anywhere. The SDK puts the field's name in front: "age: whole years, ...".
  */
-const GROSS = `the monthly gross salary in ringgit, from ${ringgit(GROSS_MIN)} to ${ringgit(SALARY_MAX)}, with at most two decimal places (8000 or 8000.50)`;
+const GROSS = `the monthly gross salary in ringgit, from ${ringgit(GROSS_MIN)} to ${ringgit(GROSS_MAX)}, with at most two decimal places (8000 or 8000.50)`;
 const AGE = `whole years, from ${AGE_MIN} to ${AGE_MAX}`;
 const STATUS = "single, married or divorced-or-widowed";
 const SPOUSE =
-	"working or not-working, required when status is married and only then";
+	"working or not-working, required when status is married, and not-working only when status is married";
 const KIDS = `the number of children, a whole number from 0 to ${CHILDREN_MAX}, for status married or divorced-or-widowed only`;
 const YEAR = `a four-digit year. Petawang has the rules for ${YEARS.join(" and ")}; another year gets the ${LATEST_YEAR} rules, with a note`;
 const SKBBK = "true or false";
@@ -57,7 +68,7 @@ const LANGUAGE = "en (English) or ms (Malay)";
 const grossSen = (value: number | string): Sen | null => {
 	const text = typeof value === "number" ? String(value) : value;
 	const sen = ringgitToSen(text);
-	return sen !== null && sen >= GROSS_MIN && sen <= SALARY_MAX ? sen : null;
+	return sen !== null && sen >= GROSS_MIN && sen <= GROSS_MAX ? sen : null;
 };
 
 export const salaryBreakdownInput = z
@@ -66,7 +77,7 @@ export const salaryBreakdownInput = z
 			.union([z.number(), z.string()], { error: GROSS })
 			.refine((value) => grossSen(value) !== null, { error: GROSS })
 			.describe(
-				`Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime or bonus. Below ${MINIMUM_WAGE}, the minimum wage, it's still worked out, with warnings.`,
+				`Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime or bonus. Below ${MINIMUM_WAGE}, the minimum wage, it's still worked out, with warnings and no link. Above ${PAGE_MAXIMUM}, the Salary page's limit, up to ${GROSS_LIMIT}, it's still worked out, with a warning and no link.`,
 			),
 		age: z
 			.number({ error: AGE })
@@ -81,7 +92,7 @@ export const salaryBreakdownInput = z
 			.enum(["working", "not-working"], { error: SPOUSE })
 			.optional()
 			.describe(
-				"Whether the spouse works (has income of their own). Required when status is married.",
+				"Whether the spouse works (has income of their own). Required when status is married. not-working only when married: it would change the tax category. working with another status is left out, with a warning.",
 			),
 		kids: z
 			.number({ error: KIDS })
@@ -126,12 +137,29 @@ export const salaryBreakdownInput = z
 				"The language of the notes, reasons and link: en (English, the default) or ms (Malay).",
 			),
 	})
-	// Unknown keys are refused, not dropped: a call asking for something this tool doesn't take
-	// (EPF savings, say) must not get a breakdown without it. The error names the key, never its value.
+	// Warn or reject (ADR-0010): a refusal is for input that would make the tool guess something
+	// about the person. Each one below, with the rule it follows:
+	// - an unknown key (`.strict()`): it asks for something this tool doesn't take, such as EPF
+	//   savings, so a breakdown without it would guess that it doesn't matter;
+	// - a value out of range or of the wrong kind (each field's limits; gross below RM1 or above
+	//   GROSS_MAX, age, kids, year): impossible, or not a figure the rules can be worked on;
+	// - married without `spouse`: missing, and it changes the tax category;
+	// - `spouse: "not-working"` when not married: contradictory, as the person may be married, and
+	//   a married person whose spouse doesn't work is taxed in another category (spouse relief);
+	// - `kids` above 0 when single: contradictory, as the person may not be single;
+	// - `wife: true` when not married: contradictory, as the person may be married.
+	// Worked out with a warning instead, since there's one sensible reading and the figures stay
+	// right: a salary below the minimum wage or above the Salary page's limit, and
+	// `spouse: "working"` with a status other than married (spouse-ignored): a married person whose
+	// spouse works gets no spouse relief and the same tax as without one, so either reading gives
+	// the same figures.
+	// The error names the key or field and what it accepts, never the value.
 	.strict()
-	// Like a field that doesn't apply, which the assistant should ask about rather than send.
 	.superRefine((input, ctx) => {
-		if ((input.status === "married") !== (input.spouse !== undefined))
+		if (
+			(input.status === "married" && input.spouse === undefined) ||
+			(input.status !== "married" && input.spouse === "not-working")
+		)
 			ctx.addIssue({ code: "custom", path: ["spouse"], message: SPOUSE });
 		if (input.status === "single" && (input.kids ?? 0) > 0)
 			ctx.addIssue({ code: "custom", path: ["kids"], message: KIDS });
@@ -282,19 +310,20 @@ export const salaryBreakdownOutput = z.object({
 						"below-minimum-wage",
 						"take-home-below-zero",
 						"no-page-link",
+						"spouse-ignored",
 					])
 					.describe("Which warning it is: the same in every language."),
 				text: z.string().describe("The warning, in the result's language."),
 			}),
 		)
 		.describe(
-			`What to know before relying on these figures: when the year asked for isn't in Petawang, or no year was asked and the calendar has passed the latest rules (year-not-available, the same words as the note with id calendar or earlier-year, so say it once), and when the salary is below ${MINIMUM_WAGE}, the minimum wage. Otherwise empty.`,
+			`What to know before relying on these figures: when the year asked for isn't in Petawang, or no year was asked and the calendar has passed the latest rules (year-not-available, the same words as the note with id calendar or earlier-year, so say it once), when the salary is below ${MINIMUM_WAGE}, the minimum wage, or above ${PAGE_MAXIMUM}, the Salary page's limit (no-page-link), and when spouse working was sent with a status other than married and left out (spouse-ignored). Otherwise empty.`,
 		),
 	link: z
 		.string()
 		.nullable()
 		.describe(
-			`Opens the same breakdown on Petawang's Salary page, on the person's own device. The details are after the #, which a browser doesn't send. Null when the salary is below ${MINIMUM_WAGE}: the page doesn't take it.`,
+			`Opens the same breakdown on Petawang's Salary page, on the person's own device. The details are after the #, which a browser doesn't send. Null when the salary is below ${MINIMUM_WAGE} or above ${PAGE_MAXIMUM}: the page doesn't take it.`,
 		),
 });
 export type SalaryBreakdownOutput = z.infer<typeof salaryBreakdownOutput>;
@@ -373,6 +402,8 @@ export function salaryBreakdown(
 	// The Salary page refuses a salary below the minimum wage, so a link would open an error.
 	// EPF is still worked out on the minimum wage there, so the take-home can go below zero.
 	const belowMinimum = salary < SALARY_MIN;
+	// Above the page's limit the rules still hold (GROSS_MAX), but the page would refuse the link.
+	const abovePage = salary > SALARY_MAX;
 	const warnings: SalaryBreakdownOutput["warnings"] = [];
 	// The year's note again, as a warning a model can't miss: the same words, not new ones. One id,
 	// "year-not-available", whether the year was asked for or the calendar has passed the latest rules.
@@ -403,8 +434,18 @@ export function salaryBreakdown(
 	if (belowMinimum)
 		warnings.push({
 			id: "no-page-link",
-			text: words.warnings.noPageLink(SALARY_MIN),
+			text: words.warnings.noPageLink.from(SALARY_MIN),
 		});
+	if (abovePage)
+		warnings.push({
+			id: "no-page-link",
+			text: words.warnings.noPageLink.upTo(SALARY_MAX),
+		});
+	// Whether the spouse works only sets a married person's tax category; for anyone else it
+	// changes nothing (maritalStatus reads it only when married), and the link doesn't carry it.
+	// Only "working" gets here: "not-working" outside marriage is refused (superRefine).
+	if (input.status !== "married" && input.spouse !== undefined)
+		warnings.push({ id: "spouse-ignored", text: words.warnings.spouseIgnored });
 	const link = writeLink({
 		salary,
 		age: input.age,
@@ -488,8 +529,9 @@ export function salaryBreakdown(
 		warnings,
 		// `/go/ms/` exists only while Malay is launched (MALAY_LAUNCHED in launch-switch.ts), and
 		// checkNoMalay reads the page build, not the Worker: turning Malay off must change this too.
-		link: belowMinimum
-			? null
-			: `${ORIGIN}/go/${language === "ms" ? "ms/" : ""}salary#${link}`,
+		link:
+			belowMinimum || abovePage
+				? null
+				: `${ORIGIN}/go/${language === "ms" ? "ms/" : ""}salary#${link}`,
 	};
 }

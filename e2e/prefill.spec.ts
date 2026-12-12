@@ -315,22 +315,23 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 		await page.getByRole("button", { name: w.replace }).click();
 		await expect(page.locator("#unsaved-done")).toBeFocused();
 		await expect(page.locator("#unsaved-done")).toContainText(w.saved);
+		// Numbered past the replaced list's id, so none is given again (QA330-1).
 		expect(JSON.parse((await storedCommitments(page)) ?? "null")).toEqual({
 			lines: [
 				expect.objectContaining({
-					id: 1,
+					id: 2,
 					kind: "car",
 					amount: 70_671,
 					name: "",
 				}),
 				expect.objectContaining({
-					id: 2,
+					id: 3,
 					kind: "card",
 					amount: 312_345,
 					name: "",
 				}),
 				expect.objectContaining({
-					id: 3,
+					id: 4,
 					kind: "rent",
 					amount: 90_123,
 					name: "",

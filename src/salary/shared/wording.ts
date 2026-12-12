@@ -52,11 +52,11 @@ export const DEVICE = {
 	cleared: "Cleared from this device",
 	returnVisit: "Using the details saved on this device.",
 	/**
-	 * Clear saved details' inline question (spec #205, story 51; commitments copy §11), naming what
+	 * Clear saved details' inline question (spec #205, story 51; tax relief copy §13, which replaced commitments copy §11's), naming what
 	 * goes and what stays, then Clear saved details again to confirm, or Keep (copy §5.1's Keep).
 	 */
 	clearConfirm:
-		"This clears everything Petawang keeps about you on this device: your salary, savings and commitments. Language and display settings stay.",
+		"This clears everything Petawang keeps about you on this device: your salary, savings, commitments and tax reliefs. Language and display settings stay.",
 	keep: "Keep",
 } as const;
 

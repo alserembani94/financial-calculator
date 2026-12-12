@@ -6,6 +6,7 @@ import { type Line, monthlyAmount } from "./index";
 import {
 	clearCommitments,
 	commitmentsStorageKey,
+	lastIdKept,
 	loadCommitments,
 	nextId,
 	saveCommitments,
@@ -14,6 +15,12 @@ import {
 
 const put = (value: unknown) =>
 	localStorage.setItem(commitmentsStorageKey, JSON.stringify(value));
+
+const kept = () =>
+	JSON.parse(localStorage.getItem(commitmentsStorageKey) ?? "null") as Record<
+		string,
+		unknown
+	>;
 
 const line = (more: Partial<Line> = {}): Line => ({
 	id: 1,
@@ -54,14 +61,24 @@ describe("saved commitments", () => {
 	});
 
 	it.each([
-		["not JSON", "{lines"],
 		["null", "null"],
-		["an array", "[]"],
 		["no lines", "{}"],
-		["lines not a list", '{"lines":{"0":{}}}'],
 	])("read as empty when the record is %s", (_, raw) => {
 		localStorage.setItem(commitmentsStorageKey, raw);
 		expect(loadCommitments()).toEqual({ lines: [], blocked: false });
+	});
+
+	it.each([
+		["not JSON", "{lines"],
+		["an array", "[]"],
+		["lines not a list", '{"lines":{"0":{}}}'],
+	])("read as empty, and as not read cleanly, when the record is %s (CR330-2)", (_, raw) => {
+		localStorage.setItem(commitmentsStorageKey, raw);
+		expect(loadCommitments()).toEqual({
+			lines: [],
+			blocked: false,
+			unreadable: true,
+		});
 	});
 
 	it("drop each line that fails its check, keeping the rest", () => {
@@ -85,6 +102,8 @@ describe("saved commitments", () => {
 			],
 		});
 		expect(loadCommitments().lines).toEqual([good]);
+		// Some kept lines didn't read: a page acting on a line being gone waits (CR330-2).
+		expect(loadCommitments().unreadable).toBe(true);
 	});
 
 	it("keep a line whose optional parts are bad, without them", () => {
@@ -118,6 +137,69 @@ describe("saved commitments", () => {
 	it("give a new line the next id", () => {
 		expect(nextId([])).toBe(1);
 		expect(nextId([line({ id: 4 }), line({ id: 2 })])).toBe(5);
+	});
+
+	describe("never give a removed line's id again (QA330-1)", () => {
+		it("remove the last line, then add: the new line takes the next id, not the removed one's", () => {
+			const six = Array.from({ length: 6 }, (_, i) => line({ id: i + 1 }));
+			saveCommitments(six);
+			// Ids follow the list while nothing larger was removed: no extra field.
+			expect(kept()).toEqual({ lines: six });
+			const five = six.slice(0, 5);
+			saveCommitments(five);
+			expect(kept()).toEqual({ lines: five, lastId: 6 });
+			expect(nextId(loadCommitments().lines)).toBe(7);
+			// Added and removed again, over and over: never back down.
+			saveCommitments([...five, line({ id: 7 })]);
+			saveCommitments(five);
+			expect(nextId(five)).toBe(8);
+			saveCommitments([]);
+			expect(kept()).toEqual({ lines: [], lastId: 7 });
+			expect(nextId([])).toBe(8);
+		});
+
+		it("a record saved before lastId reads its largest line's id; a bad lastId is ignored", () => {
+			put({ lines: [line({ id: 2 }), line({ id: 5 })] });
+			expect(lastIdKept()).toBe(5);
+			expect(nextId([line({ id: 2 })])).toBe(6);
+			put({ lines: [line({ id: 2 })], lastId: "9" });
+			expect(lastIdKept()).toBe(2);
+			put({ lines: [line({ id: 2 })], lastId: -4 });
+			expect(lastIdKept()).toBe(2);
+			put({ lines: [line({ id: 2 })], lastId: 9 });
+			expect(lastIdKept()).toBe(9);
+			// Read as any record is: the field takes nothing from the list.
+			expect(loadCommitments()).toEqual({
+				lines: [line({ id: 2 })],
+				blocked: false,
+			});
+		});
+
+		it("an older build's save drops lastId: the largest line's id stands in", () => {
+			saveCommitments([line({ id: 1 }), line({ id: 2 })]);
+			saveCommitments([line({ id: 1 })]);
+			expect(kept().lastId).toBe(2);
+			// An older build writes only lines and the guarantor.
+			put({ lines: [line({ id: 1 })] });
+			expect(nextId([line({ id: 1 })])).toBe(2);
+		});
+
+		it("with storage full, this tab's copy keeps it", () => {
+			saveCommitments([line({ id: 1 }), line({ id: 2 })]);
+			const real = localStorage;
+			vi.stubGlobal("localStorage", {
+				getItem: (key: string) => real.getItem(key),
+				setItem: (key: string, value: string) => {
+					if (key === commitmentsStorageKey)
+						throw new DOMException("Full", "QuotaExceededError");
+					real.setItem(key, value);
+				},
+				removeItem: (key: string) => real.removeItem(key),
+			});
+			expect(saveCommitments([line({ id: 1 })])).toBe(false);
+			expect(lastIdKept()).toBe(2);
+			expect(nextId([line({ id: 1 })])).toBe(3);
+		});
 	});
 
 	it("name this month as the device's calendar does", () => {
@@ -489,12 +571,6 @@ describe("what counts down (#223)", () => {
 
 // #226: "Have you guaranteed a loan for someone else?", kept in the same record as yes or no only.
 describe("the guarantor answer (#226)", () => {
-	const kept = () =>
-		JSON.parse(localStorage.getItem(commitmentsStorageKey) ?? "null") as Record<
-			string,
-			unknown
-		>;
-
 	it("is unanswered in a record saved before #226, whose lines read as before", () => {
 		const lines = [line(), line({ id: 2, kind: "rent", amount: 90_000 })];
 		put({ lines });
@@ -552,13 +628,14 @@ describe("the guarantor answer (#226)", () => {
 			lines: [],
 			blocked: false,
 			guarantor: "yes",
+			unreadable: true,
 		});
 	});
 
 	it("stays with the list when the lines change, and goes when the record is cleared", () => {
 		saveCommitments([line()], "yes");
 		saveCommitments([], "yes");
-		expect(kept()).toEqual({ lines: [], guarantor: "yes" });
+		expect(kept()).toEqual({ lines: [], guarantor: "yes", lastId: 1 });
 		clearCommitments();
 		expect(loadCommitments()).toEqual({ lines: [], blocked: false });
 	});

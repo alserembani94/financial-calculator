@@ -763,8 +763,9 @@ describe("Salary from a link with commitments (#229)", () => {
 		expect(
 			JSON.parse(localStorage.getItem("petawang-commitments") ?? "{}"),
 		).toEqual({
+			// Numbered past the replaced list's ids, so none is given again (QA330-1).
 			lines: [
-				{ id: 1, kind: "car", amount: 115_483, name: "", enteredIn: "2026-12" },
+				{ id: 2, kind: "car", amount: 115_483, name: "", enteredIn: "2026-12" },
 			],
 		});
 		expect(figure("left-after")).toBe(String(426_820 - 115_483));

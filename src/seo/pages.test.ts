@@ -722,3 +722,58 @@ describe("the titles the client sets (titles.ts, CR11-5)", () => {
 		expect(language).not.toMatch(/^\s*import\b/m);
 	});
 });
+
+describe("the Tax relief entry (#326)", () => {
+	const taxRelief = byId("tax-relief");
+
+	it("holds copy §16's title, description for the latest year, and card, in both languages", () => {
+		expect(taxRelief).toMatchObject({
+			path: "/tax-relief",
+			file: "tax-relief.html",
+			title: "Tax relief · Petawang",
+			description: `Add up your tax reliefs for ${LATEST_YEAR} against each limit, and see an estimate of what could come back when you file. What you enter stays on your device.`,
+			og: {
+				title: "Tax relief",
+				name: "Tax relief",
+				line: "Your tax reliefs against each limit, and a possible refund.",
+				alt: "Petawang: Tax relief. Your tax reliefs against each limit, and a possible refund.",
+			},
+			dateModified: "2026-12-12",
+			llms: "Sources: the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025.",
+		});
+		expect(taxRelief.robots).toBeUndefined();
+		expect(canonical(taxRelief)).toBe(`${ORIGIN}/tax-relief`);
+		expect(cardFor(taxRelief)).not.toBe(DEFAULT_CARD);
+		const twin = malayTwins().find(
+			(e) => e.id === "ms-tax-relief",
+		) as PageEntry;
+		expect(twin).toMatchObject({
+			path: "/ms/tax-relief",
+			file: "ms/tax-relief.html",
+			lang: "ms",
+			title: "Pelepasan cukai · Petawang",
+			description: `Pelepasan cukai anda bagi tahun ${LATEST_YEAR} berbanding setiap had, dan anggaran bayaran balik semasa mengisi borang cukai. Semuanya kekal pada peranti anda.`,
+			og: {
+				title: "Pelepasan cukai",
+				name: "Pelepasan cukai",
+				// Copy §16's line, shortened to a card's 60 characters.
+				line: "Pelepasan cukai berbanding had, dan anggaran bayaran balik.",
+				alt: "Petawang: pelepasan cukai. Pelepasan cukai anda berbanding setiap had, dan anggaran bayaran balik.",
+			},
+		});
+		expect(twin.llms).toBeUndefined();
+		expect(canonical(twin)).toBe(`${ORIGIN}/ms/tax-relief`);
+	});
+
+	it("names only the year whose rules are law: another year changes the description alone", () => {
+		const other = pagesFor(2025).find(
+			(e) => e.id === "tax-relief",
+		) as PageEntry;
+		expect(other.description).toContain("for 2025 against");
+		expect({ ...other, description: "", jsonLd: null }).toEqual({
+			...taxRelief,
+			description: "",
+			jsonLd: null,
+		});
+	});
+});

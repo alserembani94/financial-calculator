@@ -1,5 +1,6 @@
 // The commitments a page shows (#229): a prefilled link's while they show, unsaved, else what's
-// saved. One rule for Commitments, Salary's card and Your map, so the three show the same lines.
+// saved. One rule for Commitments, Salary's card, Your map and Tax relief (#332), so they all show
+// the same lines.
 
 import { useState } from "react";
 import { readUnsaved } from "#/prefill/unsaved";

@@ -39,6 +39,8 @@ import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
 import { SCHEMES } from "#/seo/pages";
 import { rulesFile } from "#/seo/rules-file";
+import * as taxEn from "#/tax/wording";
+import * as taxMs from "#/tax/wording.ms";
 import * as toolEn from "#/tool/wording";
 import * as toolMs from "#/tool/wording.ms";
 import * as siteEn from "../wording";
@@ -56,6 +58,7 @@ export const MODULES = {
 	commitments: [commitmentsEn, commitmentsMs],
 	guides: [guidesEn, guidesMs],
 	tool: [toolEn, toolMs],
+	tax: [taxEn, taxMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -158,7 +161,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		epf: [170000, 170000],
 		noEpf: [170000, null],
 	},
-	"tool.WARNINGS.noPageLink": { minimum: [170000] },
+	"tool.WARNINGS.noPageLink.from": { minimum: [170000] },
+	"tool.WARNINGS.noPageLink.upTo": { maximum: [10000000] },
 	"articles.ARTICLE.published": { day: ["9 December 2026"] },
 	"articles.ARTICLE.updated": { day: ["2 January 2027"] },
 	"articles.ARTICLE.source": {
@@ -336,6 +340,35 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"commitments.ON_SALARY.totals": {
 		over: [amount("RM 1,154.83"), amount("RM 1,000.00")],
 	},
+	// #326: Tax relief's figures, each year, and the day its sources were checked.
+	"tax.YEAR.filingSeason": { y2025: [2025], y2026: [2026] },
+	"tax.RESULT.pcbYearNote": {
+		pcb: [20_750, { from: "salary", payrollZakat: null }],
+		tp1: [17_679, { from: "tp1", payrollZakat: null }],
+		zakat: [20_750, { from: "salary", payrollZakat: 10_850 }],
+		both: [17_679, { from: "tp1", payrollZakat: 10_850 }],
+		withoutTp1: [19_100, { from: "withoutTp1", payrollZakat: null }],
+		withoutTp1Zakat: [19_100, { from: "withoutTp1", payrollZakat: 10_850 }],
+		link: [20_750, { from: "salary", payrollZakat: null, link: true }],
+	},
+	"tax.ZAKAT.amount": { year: [130_200] },
+	"tax.ZAKAT.amountUnanswered": { year: [130_200] },
+	"tax.WORKING.rebates": {
+		none: [{ personal: null, zakat: false }],
+		zakat: [{ personal: null, zakat: true }],
+		self: [{ personal: "self", zakat: false }],
+		selfZakat: [{ personal: "self", zakat: true }],
+		withSpouse: [{ personal: "withSpouse", zakat: false }],
+		withSpouseZakat: [{ personal: "withSpouse", zakat: true }],
+	},
+	"tax.WORKING.salary": { gross: [600_000] },
+	"tax.WORKING.tax": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.RESULT.rules": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.RESULT.rulesFromLink": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.COUNTED.line": { total: [1_335_000] },
+	"tax.COUNTED.children": { one: [1, 200_000], three: [3, 200_000] },
+	"tax.COUNTED.usedOf": { full: [400_000, 400_000], part: [16_380, 35_000] },
+	"tax.SOURCES.checked": { day: ["2026-12-12"] },
 	// #227: the day the links were checked.
 	"commitments.LEARN_MORE.checked": { day: ["2026-12-11"] },
 	// A source with no Malay version (#225): the policy document, by its English title.
@@ -390,6 +423,80 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"map.WORKING.sources.prices": { years: [{ from: 2016, to: 2025 }] },
 	"map.STATES.noSavings": { under55: [false], from55: [true] },
 	"map.STATES.sixtyOrOver": { from60: [false], from75: [true] },
+	// Tax relief's tiles (#325): each relief's figures in both years, and each sub-limit.
+	"tax.RELIEFS.voluntaryEpf.hint": {
+		epf: [{ year: 2026, cap: 400_000, overflowCap: 300_000 }],
+	},
+	"tax.RELIEFS.tourismAdmission.hint": {
+		y2026: [{ year: 2026, cap: 100_000, overflowCap: 0 }],
+	},
+	"tax.RELIEFS.alimony.hint": {
+		spouse: [{ year: 2025, cap: 400_000, overflowCap: 0 }],
+	},
+	"tax.KINDS.vaccination.name": { cap: [100_000] },
+	"tax.KINDS.dental.name": { cap: [100_000] },
+	"tax.KINDS.checkupMentalHealthTests.name": { cap: [100_000] },
+	"tax.KINDS.learningDisabilityChild.name": {
+		y2025: [600_000],
+		y2026: [1_000_000],
+	},
+	"tax.KINDS.parentsFullCheckupVaccination.name": { cap: [100_000] },
+	"tax.KINDS.upskilling.name": { cap: [200_000] },
+	"tax.DONATION_CHOICES.approvedBody": { tenth: [10] },
+	// The list, the add sheet and Limits used (#327).
+	"tax.ENTRIES.heading": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.ENTRIES.empty": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.ENTRIES.edit": { named: ["Klinik gigi"] },
+	"tax.ENTRIES.full": { max: [50] },
+	"tax.SHEET.amount": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.SHEET.limit": { cap: [250_000] },
+	"tax.SHEET.epfLimit": { epf: [400_000, 300_000] },
+	"tax.SHEET.epfFromSalary": { epf: [400_000, 400_000] },
+	"tax.SHEET.removeConfirm": { named: ["Klinik gigi"] },
+	"tax.SHEET.donationLimit": { tenth: [7_200_000, 720_000] },
+	"tax.LIMITS.row": { part: [150_000, 250_000] },
+	"tax.LIMITS.over": { over: [50_000] },
+	"tax.LIMITS.shared": { s49: [700_000] },
+	"tax.LIMITS.fromSalary": { epf: [264_000, 400_000] },
+	"tax.LIMITS.here": { named: ["Klinik gigi", 30_000] },
+	"tax.LIMITS.spilled": { spill: [100_000] },
+	"tax.LIMITS.donations": { part: [100_000, 720_000] },
+	"tax.LIMITS.donationsNoSalary": { entered: [100_000] },
+	"tax.LIMITS.donationsGov": { gov: [50_000] },
+	// From Commitments (#330).
+	"tax.LIMITS.commitments": { named: ["Taska", 300_000] },
+	"tax.SHEET.fromCommitments": {
+		named: ["Takaful Ibu", true],
+		kind: ["Takaful", false],
+	},
+	"tax.FROM_COMMITMENTS.toCheck": { one: [1], three: [3] },
+	"tax.FROM_COMMITMENTS.yearFigure": { year: [540_000, 2026] },
+	"tax.FROM_COMMITMENTS.monthly": { monthly: [45_000] },
+	"tax.FROM_COMMITMENTS.yearly": { yearly: [120_000] },
+	"tax.FROM_COMMITMENTS.change": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.FROM_COMMITMENTS.changeField": Object.fromEntries(
+		YEARS.map((y) => [y, [y]]),
+	),
+	"tax.FROM_COMMITMENTS.changeDone": { monthly: [45_000] },
+	"tax.FROM_COMMITMENTS.changeDoneYearly": { yearly: [120_000] },
+	"tax.FROM_COMMITMENTS.today": { y2025: [2025] },
+	"tax.FROM_COMMITMENTS.zakat": { question: ["Zakat?"] },
+	"tax.FROM_COMMITMENTS.notThisYear": { y2025: [2025] },
+	"tax.FROM_COMMITMENTS.donation": {
+		named: ["Derma", "LHDN"],
+	},
+	// A first home's loan interest (#331).
+	"tax.LIMITS.commitmentsEstimate": { named: ["Rumah Kajang", 700_000] },
+	"tax.FROM_COMMITMENTS.house.yes": { from: ["1.1.2025"] },
+	"tax.FROM_COMMITMENTS.house.before": { from: ["1.1.2025"] },
+	"tax.FROM_COMMITMENTS.house.price.low": { cap: [700_000] },
+	"tax.FROM_COMMITMENTS.house.price.mid": { cap: [500_000] },
+	"tax.FROM_COMMITMENTS.house.interestField": Object.fromEntries(
+		YEARS.map((y) => [y, [y]]),
+	),
+	"tax.FROM_COMMITMENTS.house.estimate": { y2026: [1_379_128, 2026] },
+	"tax.FROM_COMMITMENTS.house.neededEarlier": { y2025: [2025, 2026] },
+	"tax.FROM_COMMITMENTS.house.figureEstimate": { amount: [1_379_128] },
 };
 
 const isElement = (value: object) => "$$typeof" in value;

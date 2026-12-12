@@ -1,20 +1,15 @@
 import { useId } from "react";
 import { Link } from "#/design-system";
-import {
-	type GuideId,
-	LOAN_GUIDES,
-	SAVINGS_GUIDES,
-	SCHEMES,
-	type SchemeId,
-} from "#/seo/pages";
+import { type GuideId, SCHEMES, type SchemeId } from "#/seo/pages";
 import { usePageHref, useWords } from "./page-language";
+import { GUIDE_GROUPS } from "./site-pages";
 import { SITE_WORDS } from "./words";
 
 /**
  * The footer on the Salary screen, the education pages, the guides and /about (spec #13 §3, #38,
  * #39): the Guides line, a link to /about, and the brand's disclaimer word for word. The Guides
  * line lists every group (#224, #308, brand.md), each on its own line under "Guides": the deduction
- * pages, the Loans and credit guides, then the Savings and investments guides.
+ * pages, then each of `GUIDE_GROUPS` (Loans and credit, then Savings and investments).
  * Appearance and motion are in the header, behind `DisplaySettings` (#22).
  * The Guides aren't sections: the header lists them too, as secondary pages in its More panel on
  * laptop and wider (#217) and in the Menu drawer below that (#122). The line stays: it's where a
@@ -52,32 +47,21 @@ export function SiteFooter({
 						)),
 					)}
 				</p>
-				<p>
-					{FOOTER.loans(
-						LOAN_GUIDES.map((guide) => (
-							<Link
-								key={guide}
-								href={href(`/${guide}`)}
-								aria-current={guide === current ? "page" : undefined}
-							>
-								{NAV[guide]}
-							</Link>
-						)),
-					)}
-				</p>
-				<p>
-					{FOOTER.savings(
-						SAVINGS_GUIDES.map((guide) => (
-							<Link
-								key={guide}
-								href={href(`/${guide}`)}
-								aria-current={guide === current ? "page" : undefined}
-							>
-								{NAV[guide]}
-							</Link>
-						)),
-					)}
-				</p>
+				{GUIDE_GROUPS.map(({ guides, footer }) => (
+					<p key={footer}>
+						{FOOTER[footer](
+							guides.map((guide) => (
+								<Link
+									key={guide}
+									href={href(`/${guide}`)}
+									aria-current={guide === current ? "page" : undefined}
+								>
+									{NAV[guide]}
+								</Link>
+							)),
+						)}
+					</p>
+				))}
 			</nav>
 			<p className="text-small">
 				<Link

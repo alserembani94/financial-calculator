@@ -157,7 +157,7 @@ SSPN (to YA2027), EV charging (to YA2027) and the first-home SPA window (to 2027
 9. **SSPN is the net deposit.** Deposits in the year less withdrawals in the year, up to RM8,000, until YA2027 (s.46(1)(k)). The balance doesn't count.
 10. **Who may claim.** A relief goes to the person who paid. Children: a husband and wife choose who claims each child; where two people are each entitled (for example divorced parents) each gets half (s.48(4)). For childcare the sources conflict on whether both parents can claim for the same child ([pcb.md §4.4](pcb.md#44-relief-list-with-caps-and-tp1-eligibility)). Spouse relief needs the spouse to have no income or a joint assessment (s.45A, s.47; joint assessment under s.45).
 11. **Residency.** A non-resident pays 30% flat, with no reliefs and no rebates (Sch.1 para 1A; s.6A(1)). Resident generally means 182 days or more in Malaysia in the year (s.7). Petawang assumes a resident (the v1 baseline).
-12. **Keep receipts for 7 years.** LHDN can ask for them; a relief without evidence can be disallowed (ITA s.82; [pcb.md §3.13](pcb.md#313-annual-tax-be-for-reconciliation)).
+12. **Keep receipts for 7 years.** LHDN can ask for them; a relief without evidence can be disallowed (ITA s.82A(1); [pcb.md §3.13](pcb.md#313-annual-tax-be-for-reconciliation)).
 13. **Filing is how reliefs not on TP1 are claimed.** Reliefs not declared on TP1 lower tax only through the BE.
 14. **PCB as final tax.** An employee with only employment income, one employer and no joint assessment may choose not to file, and PCB then becomes the final tax (s.77C; Practice Note 1/2021). Doing that gives up every relief not on TP1, every donation and any refund. The page should say so plainly, without telling anyone to file.
 
@@ -205,12 +205,12 @@ Two limits on Salary's side carry over: aggregate income is salary × 12 without
 - **Medical rider split** and **internet in own name**: from the earlier doc's reading of LHDN's reliefs page and notes, not rechecked.
 - **Lifestyle purchases on instalment or BNPL:** whether the full price counts in the year of purchase. Not found.
 - **First-home relief with a joint loan:** how co-borrowers split it. Not found.
-- **ITA s.82 subsection** for the 7-year record rule was not checked.
+- **ITA s.82 subsection** for the 7-year record rule was not checked here. The LHDN check found it is s.82A(1) ([tax-relief-lhdn-check.md](tax-relief-lhdn-check.md)).
 - **The worked examples** are my arithmetic on the 2026 brackets, not run through `annualTax()` (the code imports data through Vite, which a quick script can't load).
 
 ## Sources
 
-- Income Tax Act 1967 as at 1 Jan 2026 (LHDN online text): s.5, s.6A, s.7, s.44, s.45, s.45A, s.46, s.46B, s.47, s.48, s.49, s.77C, s.82, Sch.1. [hasil.gov.my](https://www.hasil.gov.my/wp-content/uploads/Income-Tax-Act-1967-online-version-as-at-1-January-2026.pdf)
+- Income Tax Act 1967 as at 1 Jan 2026 (LHDN online text): s.5, s.6A, s.7, s.44, s.45, s.45A, s.46, s.46B, s.47, s.48, s.49, s.77C, s.82A(1), Sch.1. [hasil.gov.my](https://www.hasil.gov.my/wp-content/uploads/Income-Tax-Act-1967-online-version-as-at-1-January-2026.pdf)
 - Finance Act 2025 (Act 874). [lom.agc.gov.my](https://lom.agc.gov.my/ilims/upload/portal/akta/outputaktap/3276537_BI/Act%20874%20-%20FINANCE%20ACT%202025.pdf)
 - LHDN: [2026 PCB specification](https://www.hasil.gov.my/wp-content/uploads/spesifikasi-kaedah-pengiraan-berkomputer-pcb-2026.pdf), [2026 TP1 notes](https://www.hasil.gov.my/wp-content/uploads/nota-penerangan-tp1-2026.pdf), [Public Ruling 7/2025](https://www.hasil.gov.my/wp-content/uploads/pr-7-2025.pdf), [Public Ruling 3/2023](https://www.hasil.gov.my/wp-content/uploads/ku-3-2023-pencukaian-individu-bermastatutin-bahagian-iii-pengiraan-cukai-pendapatan-dan-cukai-kena-dibayar.pdf), [tax reliefs page](https://www.hasil.gov.my/en/individual/individual-life-cycle/income-declaration/tax-reliefs/). All through the repo's data files.
 - MOF: [Budget 2026 speech](https://belanjawan.mof.gov.my/pdf/belanjawan2026/ucapan/ub26.pdf), [Budget 2027 tax measures](https://belanjawan.mof.gov.my/pdf/belanjawan2027/ucapan/langkah-cukai.pdf).

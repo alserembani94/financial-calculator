@@ -8,10 +8,17 @@ import {
 	Percent,
 	PiggyBank,
 	Receipt,
+	ReceiptText,
 	ShieldCheck,
+	Wallet,
 } from "lucide-react";
 import type { FileRoutesByTo } from "#/routeTree.gen";
-import type { GuideId, SchemeId } from "#/seo/pages";
+import {
+	type GuideId,
+	LOAN_GUIDES,
+	SAVINGS_GUIDES,
+	type SchemeId,
+} from "#/seo/pages";
 
 /**
  * A page the header's navigation lists, on laptop and in the phone's Menu drawer. Not-found isn't
@@ -20,6 +27,7 @@ import type { GuideId, SchemeId } from "#/seo/pages";
 export type SitePage =
 	| "salary"
 	| "commitments"
+	| "tax-relief"
 	| "map"
 	| "articles"
 	| "about"
@@ -57,6 +65,16 @@ export const GUIDE_ICONS: Record<GuideId, LucideIcon> = {
 };
 
 /**
+ * The guides' groups (#224, #308), in order: each is a column of the laptop More panel and a group
+ * of the drawer, under its heading (`NAV[heading]`), and a line of the footer's Guides
+ * (`FOOTER[footer]`). A new group of guides is one entry here, with its words in both wording files.
+ */
+export const GUIDE_GROUPS = [
+	{ guides: LOAN_GUIDES, heading: "guidesLoans", footer: "loans" },
+	{ guides: SAVINGS_GUIDES, heading: "guidesSavings", footer: "savings" },
+] as const;
+
+/**
  * The secondary pages, with their icons: in the laptop header's More dropdown, and as the last
  * tiles in the drawer (#142, #166).
  */
@@ -67,3 +85,19 @@ export const SECONDARY_PAGES: readonly {
 	{ page: "articles", icon: Newspaper },
 	{ page: "about", icon: Info },
 ];
+
+/**
+ * The tools (#289, #324): the pages that work from your Salary, under the header's Tools menu, as
+ * one row of cards on laptop and as the drawer's "Tools" group, each with its icon (lucide, #289).
+ * A tool's card is its line here, with its name and line in `NAV` and `NAV.lines`: Tax relief,
+ * What you own and the Simulator join as they ship, four at most (the panel's row has four places).
+ */
+export const TOOL_PAGES = [
+	{ page: "commitments", icon: Wallet },
+	// Lucide has no receipt with a percent sign (#289's wish): a receipt with lines of text, which the
+	// PCB guide's plain receipt doesn't use (#326).
+	{ page: "tax-relief", icon: ReceiptText },
+] as const satisfies readonly { page: SitePage; icon: LucideIcon }[];
+
+/** A page under Tools. */
+export type ToolPage = (typeof TOOL_PAGES)[number]["page"];
