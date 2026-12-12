@@ -1631,3 +1631,28 @@ for (const path of PATHS)
 		);
 		expect(offsite).toEqual([]);
 	});
+
+for (const path of PATHS)
+	test(`${path}: a link's year opens the Financial year on it, never saved; Discard goes back to the default (#332, CR332-2)`, async ({
+		page,
+	}) => {
+		const W = LINK_WORDS[path];
+		const offsite = forbidOffsite(page);
+		await fixClock(page);
+		const band = page.getByRole("region", { name: W.band });
+		await page.goto(`${path}#gross=6000&age=30&year=2025&pay=insurance:250`);
+		await expect(band).toBeVisible();
+		await expect(page.getByRole("radio", { name: "2025" })).toBeChecked();
+		// The answers here stay with the link (PM332-2), and the rules line names it (PM332-1).
+		await expect(
+			page.locator('[data-note="commitments-from-link"]'),
+		).toBeVisible();
+		await expect(page.locator('[data-note="rules"]')).toContainText("2025");
+		await band.getByRole("button", { name: W.discard }).click();
+		await expect(page.getByText(W.discarded)).toBeVisible();
+		await expect(page.getByRole("radio", { name: "2026" })).toBeChecked();
+		await expect(
+			page.locator('[data-note="commitments-from-link"]'),
+		).toHaveCount(0);
+		expect(offsite).toEqual([]);
+	});

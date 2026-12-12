@@ -42,11 +42,15 @@ export const RESULT = {
 	 * How PCB for the year is worked out: Salary's a month × 12; with TP1 Yes, a month with the
 	 * reliefs on Form TP1; with a relief PCB counts without TP1 (a disabled person's), a month with
 	 * it, so not Salary's figure (CR329-3); with zakat the employer takes off PCB, less it a month
-	 * (#329, draft but the first).
+	 * (#329, draft but the first). From a prefilled link's salary, it says so (PM332-4, draft).
 	 */
 	pcbYearNote: (
 		pcb: Sen,
-		how: { from: "salary" | "tp1" | "withoutTp1"; payrollZakat: Sen | null },
+		how: {
+			from: "salary" | "tp1" | "withoutTp1";
+			payrollZakat: Sen | null;
+			link?: boolean;
+		},
 	) => {
 		const zakat =
 			how.payrollZakat === null
@@ -58,7 +62,9 @@ export const RESULT = {
 				? `${formatRinggit(pcb)} a month with the reliefs PCB counts without Form TP1${zakat}, × 12`
 				: how.payrollZakat !== null
 					? `${formatRinggit(pcb)} a month${zakat}, × 12`
-					: `From Salary: ${formatRinggit(pcb)} a month × 12`;
+					: how.link
+						? `From the link's salary: ${formatRinggit(pcb)} a month × 12`
+						: `From Salary: ${formatRinggit(pcb)} a month × 12`;
 	},
 	taxAfter: "Tax after reliefs",
 	taxAfterNote: "After your reliefs, donations and rebates",
@@ -77,6 +83,9 @@ export const RESULT = {
 		"You could still owe tax when you file, for reasons Petawang doesn't know about, such as a bonus, allowances, rent you receive, or PCB taken too low.",
 	takeHome: "Salary's take-home doesn't change: it matches your payslip.",
 	rules: (year: number) => `Uses ${year} rules, from your saved salary.`,
+	/** While a prefilled link's salary shows (PM332-1; draft, as Commitments' rules line). */
+	rulesFromLink: (year: number) =>
+		`Uses ${year} rules, from the salary in the link.`,
 	noSalary: {
 		title: "Add your salary to see the tax",
 		line: "Your reliefs and their limits are listed below. The tax and a possible refund need your salary.",
@@ -270,6 +279,12 @@ export const FROM_COMMITMENTS = {
 	 */
 	zakat: (question: string) =>
 		`Zakat lines are counted once, as a rebate, under "${question}".`,
+	/**
+	 * While a prefilled link's lines show (PM332-2, draft): answers here stay with the link, unlike
+	 * the entries and the TP1 and zakat answers, which are saved as they are made.
+	 */
+	fromLink:
+		"Answers here are kept with the link's details until you save them.",
 	empty: "Nothing saved in Commitments yet.",
 	emptyLink: "Add your commitments",
 	/** Answered with a relief that isn't one in the chosen year. */

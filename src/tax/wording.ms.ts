@@ -37,7 +37,9 @@ export const RESULT: Words<typeof en.RESULT> = {
 				? `${formatRinggit(pcb)} sebulan dengan pelepasan yang dikira dalam PCB tanpa Borang TP1${zakat}, × 12`
 				: how.payrollZakat !== null
 					? `${formatRinggit(pcb)} sebulan${zakat}, × 12`
-					: `Daripada Gaji: ${formatRinggit(pcb)} sebulan × 12`;
+					: how.link
+						? `Daripada gaji dalam pautan: ${formatRinggit(pcb)} sebulan × 12`
+						: `Daripada Gaji: ${formatRinggit(pcb)} sebulan × 12`;
 	},
 	taxAfter: "Cukai selepas pelepasan",
 	taxAfterNote: "Selepas pelepasan, derma dan rebat anda",
@@ -55,6 +57,8 @@ export const RESULT: Words<typeof en.RESULT> = {
 		"Gaji bersih di halaman Gaji tidak berubah: ia sama dengan slip gaji anda.",
 	rules: (year) =>
 		`Menggunakan peraturan tahun ${year}, daripada gaji yang anda simpan.`,
+	rulesFromLink: (year) =>
+		`Menggunakan peraturan tahun ${year}, daripada gaji dalam pautan.`,
 	noSalary: {
 		title: "Masukkan gaji untuk melihat cukainya",
 		line: "Pelepasan anda dan hadnya disenaraikan di bawah. Cukai dan anggaran bayaran balik memerlukan gaji anda.",
@@ -206,6 +210,8 @@ export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
 		"Pinjaman kereta, peribadi dan pendidikan, kad kredit, beli sekarang bayar kemudian, pinjaman lain, sewa, cukai jalan dan caj hartanah tidak mempunyai pelepasan cukai.",
 	zakat: (question) =>
 		`Baris zakat dikira sekali, sebagai rebat, di bawah "${question}".`,
+	fromLink:
+		"Jawapan di sini kekal bersama butiran pautan sehingga anda menyimpannya.",
 	empty: "Belum ada apa-\u2060apa disimpan dalam Komitmen.",
 	emptyLink: "Masukkan komitmen",
 	notThisYear: (year) => `Bukan pelepasan bagi tahun ${year}`,

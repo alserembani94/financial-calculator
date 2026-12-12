@@ -32,4 +32,9 @@ prefillCases({
 	toCheck: (n) => (n === 1 ? "1 line to check" : `${n} lines to check`),
 	tp1Yes: "Yes",
 	zakatQuestion: "How is your zakat paid?",
+	rules: (year) => `Uses ${year} rules, from your saved salary.`,
+	rulesFromLink: (year) => `Uses ${year} rules, from the salary in the link.`,
+	pcbFromLink: "From the link's salary:",
+	answersFromLink:
+		"Answers here are kept with the link's details until you save them.",
 });

@@ -191,7 +191,7 @@ describe("answers about a link's lines, held in the tab (#332)", () => {
 		expect(readUnsaved()?.tax).toBeUndefined();
 	});
 
-	it("Save keeps each under the id its line is saved with, above every id given; the saved lines' answers stay theirs", () => {
+	it("Save keeps each under the id its line is saved with, above every id given; the replaced lines' answers go with them", () => {
 		savedEverything();
 		openLink();
 		answerLinkLines();
@@ -203,9 +203,8 @@ describe("answers about a link's lines, held in the tab (#332)", () => {
 			[7, "house"],
 		]);
 		const record = kept();
+		// Lines 1 and 2 were replaced: nothing about them stays on the device (CR332-3).
 		expect(record.lines).toEqual([
-			{ line: 1, kind: "house", countsAs: "none" },
-			{ line: 2, kind: "insurance", countsAs: "lifeInsurance" },
 			{ line: 6, kind: "insurance", countsAs: "educationMedicalInsurance" },
 			{
 				line: 7,
@@ -244,6 +243,59 @@ describe("answers about a link's lines, held in the tab (#332)", () => {
 		expect(kept().lines).toEqual([
 			{ line: 3, kind: "house", countsAs: "none" },
 		]);
+	});
+
+	it("an answer goes with its line removed on Commitments: a line added there with its id is asked again (CR332-1)", () => {
+		openLink();
+		answerLinkLines();
+		const [insurance, house] = linkLines();
+		// On Commitments: the house loan (2) removed, then a new house loan added. Nothing is saved
+		// on the device, so it takes id 2 again.
+		editUnsavedCommitments([insurance]);
+		expect(readUnsaved()?.tax).toEqual({
+			lines: [
+				{ line: 1, kind: "insurance", countsAs: "educationMedicalInsurance" },
+			],
+			years: {
+				2026: { overrides: [{ line: 1, kind: "insurance", amount: 120_000 }] },
+			},
+		});
+		const added = { ...house, amount: 210_000 };
+		editUnsavedCommitments([insurance, added]);
+		const tax = readUnsaved()?.tax;
+		expect(tax?.lines?.some((a) => a.line === added.id)).toBe(false);
+		expect(tax?.years[2025]).toBeUndefined();
+		saveUnsaved();
+		expect(loadCommitments().lines.map(({ id, kind }) => [id, kind])).toEqual([
+			[1, "insurance"],
+			[2, "house"],
+		]);
+		expect(kept().lines).toEqual([
+			{ line: 1, kind: "insurance", countsAs: "educationMedicalInsurance" },
+		]);
+		expect(kept().years[2025]).toBeUndefined();
+	});
+
+	it("Save with Commitments blocked keeps the saved answers: the list on the device is the one before (CR332-3)", () => {
+		savedEverything();
+		const before = kept().lines;
+		openLink();
+		const real = localStorage;
+		vi.stubGlobal("localStorage", {
+			getItem: (key: string) => real.getItem(key),
+			setItem: (key: string, value: string) => {
+				if (key === commitmentsStorageKey)
+					throw new DOMException("Full", "QuotaExceededError");
+				real.setItem(key, value);
+			},
+			removeItem: (key: string) => real.removeItem(key),
+		});
+		try {
+			saveUnsaved();
+		} finally {
+			vi.unstubAllGlobals();
+		}
+		expect(kept().lines).toEqual(before);
 	});
 
 	it("Save with no answers about the link's lines writes no record", () => {

@@ -688,6 +688,17 @@ export const linePartsFrom = (raw: unknown): LineParts =>
 	linePartsOf(recordFrom(raw));
 
 /**
+ * Only the parts that still name one of these lines (CR332-1): a link's lines held in the tab can
+ * give a removed line's id to a new one (Commitments' `nextId` counts only the ids saved on the
+ * device), so an answer about a line removed there is dropped with it.
+ */
+export const keepLinePartsMatching = (
+	parts: LineParts,
+	lines: readonly Line[],
+): LineParts =>
+	linePartsOf(keepMatching(withLineParts(emptyRecord(), parts), lines));
+
+/**
  * The record with these parts about Commitments lines in place of its own: its entries, TP1 and
  * zakat answers as they were. What the page reads while a link's lines show.
  */
@@ -715,15 +726,21 @@ export function withLineParts(record: TaxRecord, parts: LineParts): TaxRecord {
 /**
  * Writes a link's line parts to the saved record as its lines are saved (#332): each part about a
  * link line (`from`, as numbered in the tab) is kept under the id that line is saved with (`to`,
- * the same kind and purpose). Parts about lines the person removed since are left out. Returns
- * false when the browser refused, as `saveTax`.
+ * the same kind and purpose). Parts about lines the person removed since are left out. With
+ * `kept`, the whole list now saved, what the record said about lines no longer in it is dropped
+ * too, so nothing about a replaced line stays on the device (CR332-3). Returns false when the
+ * browser refused, as `saveTax`.
  */
 export function saveLineParts(
 	parts: LineParts,
 	saved: readonly (readonly [from: Line, to: Line])[],
+	kept?: readonly Line[],
 ): boolean {
-	let record = loadTax().record;
-	let any = false;
+	const loaded = loadTax().record;
+	// What's said about the lines the save replaced goes with them (CR332-3), once the whole list
+	// kept is known: never from a blocked or unreadable list (CR330-2).
+	let record = kept ? keepMatching(loaded, kept) : loaded;
+	let any = record !== loaded;
 	for (const [from, to] of saved) {
 		const answer = parts.lines?.find((a) => keyMatches(a, from));
 		if (answer) {

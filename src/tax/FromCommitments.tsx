@@ -83,6 +83,7 @@ export function FromCommitments({
 	lines,
 	asked,
 	zakatQuestion,
+	fromLink,
 	onAnswer,
 	onOverride,
 	onStatement,
@@ -100,6 +101,11 @@ export function FromCommitments({
 	 * shown (no salary saved), when the note isn't either (PM330-2).
 	 */
 	zakatQuestion: string | null;
+	/**
+	 * The lines are a prefilled link's, unsaved: answers to them stay with the link until it's
+	 * saved, which the card says (PM332-2).
+	 */
+	fromLink: boolean;
 	/** A line's answer; with a first home's loan interest, its price band once chosen (#331). */
 	onAnswer: (line: Line, choice: Choice, price?: HousePrice) => void;
 	onOverride: (line: Line, amount: Sen | null) => void;
@@ -170,6 +176,14 @@ export function FromCommitments({
 					</div>
 				) : (
 					<>
+						{fromLink && asked.length > 0 ? (
+							<p
+								className="text-small text-content-secondary"
+								data-note="commitments-from-link"
+							>
+								{W.fromLink}
+							</p>
+						) : null}
 						{/* Every listed line, a house loan's too, is as it is today (CR331-1). */}
 						{earlier && asked.length > 0 ? (
 							<p

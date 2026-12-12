@@ -91,7 +91,7 @@ import {
 	type ZakatPaid,
 } from "./storage";
 import { TAX_WORDS } from "./words";
-import { openingYear } from "./year";
+import { isOffered, openingYear } from "./year";
 
 /** Where focus goes after the sheet when its element is gone: Add, or the message in its place. */
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
@@ -195,10 +195,17 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		replacingCommitments,
 		reload,
 	} = useShownCommitments();
-	// Read once as the page arrives: the year isn't saved, so every visit opens on the default (#290).
+	// Read once as the page arrives: the year isn't saved, so every visit opens on the default (#290),
+	// or on a prefilled link's year while its details show and the page offers it, as Salary and
+	// Your map use it (CR332-2). Never saved; Save keeps it for the visit, Discard goes back to the
+	// default unless the person chose another year since.
 	const [today] = useState(() => new Date());
 	const [opening] = useState(() => openingYear(today));
-	const [year, setYear] = useState<Year>(opening.year);
+	const [linkYear] = useState(() => {
+		const asked = shown.unsaved?.values.year ?? null;
+		return asked !== null && isOffered(asked) ? asked : null;
+	});
+	const [year, setYear] = useState<Year>(linkYear ?? opening.year);
 	const [loaded, setLoaded] = useState(() => openRecord(commitments));
 	const [record, setRecord] = useState(loaded.record);
 	const [blocked, setBlocked] = useState(loaded.blocked);
@@ -327,6 +334,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				onDiscard={() => {
 					dropUnsaved();
 					showSaved();
+					if (year === linkYear) setYear(opening.year);
 				}}
 			/>
 			{/* From `lg`, the top and the result share the first rows and the left column runs under
@@ -343,7 +351,15 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 					<p className="text-small text-content-secondary">{PAGE.privacy}</p>
 				</div>
 				<div className="lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1">
-					{figures ? <Result figures={figures} year={year} /> : <NoSalary />}
+					{figures ? (
+						<Result
+							figures={figures}
+							year={year}
+							fromLink={shown.unsaved !== null}
+						/>
+					) : (
+						<NoSalary />
+					)}
 				</div>
 				<div className="flex flex-col gap-6 lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-2">
 					<YearChoice
@@ -372,6 +388,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 						lines={lines}
 						asked={asked}
 						zakatQuestion={figures?.zakat ? ZAKAT.question : null}
+						fromLink={fromLink}
 						onAnswer={(line, choice, price) =>
 							storeLines(
 								withAnswer(
@@ -498,7 +515,16 @@ function ResultRow({
  * reliefs, which it's the difference of, and the lines that keep it honest. Never "pay more": the
  * refund is never below 0 (#297).
  */
-function Result({ figures, year }: { figures: TaxYear; year: Year }) {
+function Result({
+	figures,
+	year,
+	fromLink,
+}: {
+	figures: TaxYear;
+	year: Year;
+	/** The salary is a prefilled link's, unsaved (#332): the lines naming it say so (PM332-1). */
+	fromLink: boolean;
+}) {
 	const { RESULT } = useWords(TAX_WORDS);
 	const { pcbYear, taxAfter, refund, tp1, zakat } = figures;
 	return (
@@ -523,6 +549,7 @@ function Result({ figures, year }: { figures: TaxYear; year: Year }) {
 							note={RESULT.pcbYearNote(figures.pcb, {
 								from: figures.pcbFrom,
 								payrollZakat: zakat?.paid === "payroll" ? zakat.monthly : null,
+								link: fromLink,
 							})}
 							figure="pcb-year"
 						/>
@@ -541,7 +568,9 @@ function Result({ figures, year }: { figures: TaxYear; year: Year }) {
 					<p>{RESULT.payslipGap}</p>
 					<p>{RESULT.mayOwe}</p>
 					<p>{RESULT.takeHome}</p>
-					<p>{RESULT.rules(year)}</p>
+					<p data-note="rules">
+						{fromLink ? RESULT.rulesFromLink(year) : RESULT.rules(year)}
+					</p>
 				</div>
 			}
 		/>

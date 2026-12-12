@@ -50,6 +50,13 @@ prefillCases({
 	toCheck: (n) => `${n} baris untuk disemak`,
 	tp1Yes: "Ya",
 	zakatQuestion: "Bagaimana zakat anda dibayar?",
+	rules: (year) =>
+		`Menggunakan peraturan tahun ${year}, daripada gaji yang anda simpan.`,
+	rulesFromLink: (year) =>
+		`Menggunakan peraturan tahun ${year}, daripada gaji dalam pautan.`,
+	pcbFromLink: "Daripada gaji dalam pautan:",
+	answersFromLink:
+		"Jawapan di sini kekal bersama butiran pautan sehingga anda menyimpannya.",
 	englishIn: (text) => {
 		expect(ENGLISH.length).toBeGreaterThan(500);
 		return ENGLISH.filter((words) => text.includes(words));

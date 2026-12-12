@@ -52,6 +52,7 @@ The header row becomes Salary, Tools, Your map, More (#289). The Tools panel and
 | result.figure | About {refund} | Lebih kurang {refund} |
 | result.pcbYear | PCB for the year | PCB setahun |
 | result.pcbYear.note | From Salary: {pcb} a month × 12 | Daripada Gaji: {pcb} sebulan × 12 |
+| result.pcbYear.note.link (draft, PM332-4: while a prefilled link's salary shows) | From the link's salary: {pcb} a month × 12 | Daripada gaji dalam pautan: {pcb} sebulan × 12 |
 | result.pcbYear.note.tp1 (draft, #329: TP1 Yes) | {pcb} a month with the reliefs on your Form TP1, × 12 | {pcb} sebulan dengan pelepasan dalam Borang TP1 anda, × 12 |
 | result.pcbYear.note.zakat (draft, #329: zakat taken through payroll) | {pcb} a month, less {zakat} of zakat your employer takes, × 12 | {pcb} sebulan, tolak zakat {zakat} yang dipotong oleh majikan, × 12 |
 | result.pcbYear.note.both (draft, #329) | {pcb} a month with the reliefs on your Form TP1, less {zakat} of zakat your employer takes, × 12 | {pcb} sebulan dengan pelepasan dalam Borang TP1 anda, tolak zakat {zakat} yang dipotong oleh majikan, × 12 |
@@ -69,7 +70,7 @@ The header row becomes Salary, Tools, Your map, More (#289). The Tools panel and
 | result.noSalary.line | Your reliefs and their limits are listed below. The tax and a possible refund need your salary. | Pelepasan anda dan hadnya disenaraikan di bawah. Cukai dan anggaran bayaran balik memerlukan gaji anda. |
 | result.noSalary.button (Commitments') | Add your salary | Masukkan gaji |
 | result.rules (draft, as Commitments' rules line) | Uses {year} rules, from your saved salary. | Menggunakan peraturan tahun {year}, daripada gaji yang anda simpan. |
-| result.rulesFromLink (draft, as copy §13) | Uses {year} rules, from the salary in the link. | Menggunakan peraturan tahun {year}, daripada gaji dalam pautan. |
+| result.rulesFromLink (draft, as copy §13; PM332-1: in place of result.rules while a prefilled link's salary shows) | Uses {year} rules, from the salary in the link. | Menggunakan peraturan tahun {year}, daripada gaji dalam pautan. |
 
 The refund is floored at 0 and never says "pay more" (#297). `result.none` shows when it's 0 with TP1 No or Not sure; `result.tp1Yes` shows under the figure whenever TP1 is Yes, whatever the figure. `result.mayOwe` and `result.estimate` always show with a figure. The button goes to `/salary#edit`.
 
@@ -144,6 +145,7 @@ Asked on this page only; unanswered lines count nothing (#291).
 | commitments.today (earlier year, #290; shown whenever lines are listed, house loans included, CR331-1) | These are your commitments today. If {year} was different, change the figure for {year}. | Ini komitmen anda hari ini. Jika tahun {year} berbeza, tukar angka bagi tahun {year}. |
 | commitments.noRelief | Car, personal and study loans, cards, buy now pay later, other loans, rent, road tax and property charges have no tax relief. | Pinjaman kereta, peribadi dan pendidikan, kad kredit, beli sekarang bayar kemudian, pinjaman lain, sewa, cukai jalan dan caj hartanah tidak mempunyai pelepasan cukai. |
 | commitments.zakat (draft: names the zakat card's question, #329; not shown without a saved salary, when that card isn't, PM330-2) | Zakat lines are counted once, as a rebate, under "{zakat.question}". | Baris zakat dikira sekali, sebagai rebat, di bawah "{zakat.question}". |
+| commitments.fromLink (draft, PM332-2: under the heading while a prefilled link's lines are asked about; the entries and the TP1 and zakat answers are saved as made, so the line names only these answers) | Answers here are kept with the link's details until you save them. | Jawapan di sini kekal bersama butiran pautan sehingga anda menyimpannya. |
 | commitments.empty (#295) | Nothing saved in Commitments yet. | Belum ada apa-apa disimpan dalam Komitmen. |
 | commitments.empty.link | Add your commitments | Masukkan komitmen |
 | commitments.dropped (not used: an answer whose line is gone is dropped silently, owner Q4) | This line changed on Commitments, so it's back to check. | Baris ini berubah di halaman Komitmen, jadi ia perlu disemak semula. |
@@ -394,7 +396,7 @@ Source titles in Malay where LHDN publishes one; the Malay titles of PR 7/2025 a
 | storage.blocked | This browser isn't saving details, so what you add here lasts only while this tab is open. | Pelayar ini tidak menyimpan butiran, jadi apa yang anda tambah di sini kekal selagi tab ini dibuka sahaja. |
 | clear.confirm (replaces copy §11's) | This clears everything Petawang keeps about you on this device: your salary, savings, commitments and tax reliefs. Language and display settings stay. | Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan, komitmen dan pelepasan cukai. Tetapan bahasa dan paparan kekal. |
 | band (#295) | (the existing UnsavedBand: `BAND` in src/prefill/wording.ts, unchanged) | (sama: `BAND` dalam src/prefill/wording.ms.ts) |
-| band.answersNote (draft) | Your answers for this link's commitments are kept until you save or discard them. | Jawapan anda bagi komitmen daripada pautan ini disimpan sehingga anda menyimpan atau membuangnya. |
+| band.answersNote (not used, PM332-2: the band is shared and its "They" is the link's details; `commitments.fromLink` says it on the From Commitments card instead, so the band never reads as covering the entries or TP1) | Your answers for this link's commitments are kept until you save or discard them. | Jawapan anda bagi komitmen daripada pautan ini disimpan sehingga anda menyimpan atau membuangnya. |
 
 ## 14. Link lines on other pages (#303)
 

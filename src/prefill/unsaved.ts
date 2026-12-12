@@ -26,7 +26,13 @@ import {
 	savingsBandAt,
 	today,
 } from "#/salary/storage";
-import { type LineParts, linePartsFrom, saveLineParts } from "#/tax/storage";
+import {
+	keepLinePartsMatching,
+	type LineParts,
+	linePartsFrom,
+	NO_LINE_PARTS,
+	saveLineParts,
+} from "#/tax/storage";
 import {
 	type LinkLine,
 	type LinkNotes,
@@ -168,11 +174,17 @@ export function editUnsaved(change: Partial<LinkValues>) {
 /**
  * Changes the unsaved commitment lines, as the person edits them on Commitments (#229): they stay
  * unsaved, as edits to unsaved details do. Nothing if the tab has no commitments from a link.
+ * Tax relief's answers keep only those that still name a line (CR332-1): a line added in the tab
+ * can take the id of one removed there, and must be asked again, not given its answer.
  */
 export function editUnsavedCommitments(lines: readonly Line[]) {
 	const unsaved = readUnsaved();
 	if (unsaved?.commitments)
-		keepUnsaved({ ...unsaved, commitments: [...lines] });
+		keepUnsaved({
+			...unsaved,
+			commitments: [...lines],
+			...(unsaved.tax && { tax: keepLinePartsMatching(unsaved.tax, lines) }),
+		});
 }
 
 /**
@@ -333,13 +345,15 @@ export function saveUnsaved() {
 			...line,
 			id: last + i + 1,
 		}));
-		saveCommitments(lines, loadCommitments().guarantor);
-		// Tax relief's answers about them, under the ids they're saved with (#332).
-		if (unsaved.tax)
-			saveLineParts(
-				unsaved.tax,
-				unsaved.commitments.map((line, i) => [line, lines[i]] as const),
-			);
+		const kept = saveCommitments(lines, loadCommitments().guarantor);
+		// Tax relief's answers about them, under the ids they're saved with (#332). Once the list is
+		// kept, what was said about the lines it replaced goes with them (CR332-3); not when the
+		// browser refused it, and the saved list is still the one before.
+		saveLineParts(
+			unsaved.tax ?? NO_LINE_PARTS,
+			unsaved.commitments.map((line, i) => [line, lines[i]] as const),
+			kept ? lines : undefined,
+		);
 	}
 	dropUnsaved();
 }

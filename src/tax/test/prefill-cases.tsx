@@ -46,6 +46,13 @@ export interface PrefillWords {
 	toCheck: (n: number) => string;
 	tp1Yes: string;
 	zakatQuestion: string;
+	/** The result card's rules line, from the saved salary and from a link's (PM332-1). */
+	rules: (year: number) => string;
+	rulesFromLink: (year: number) => string;
+	/** How PCB for the year starts while a link's salary shows (PM332-4). */
+	pcbFromLink: string;
+	/** From Commitments' line while a link's lines show (PM332-2). */
+	answersFromLink: string;
 	englishIn?: (text: string) => string[];
 }
 
@@ -105,6 +112,13 @@ const LINK =
 
 const sen = (name: string) =>
 	document.querySelector(`[data-figure="${name}"]`)?.getAttribute("data-sen");
+const note = (name: string) =>
+	read(document.querySelector(`[data-note="${name}"]`));
+/** PCB for the year's row, its name, amount and how it's worked out. */
+const pcbRow = () =>
+	read(
+		document.querySelector('[data-figure="pcb-year"]')?.parentElement ?? null,
+	);
 
 export function prefillCases(W: PrefillWords) {
 	beforeEach(() => {
@@ -175,6 +189,10 @@ export function prefillCases(W: PrefillWords) {
 			// 1 isn't the link's line 1's, though both are insurance (#295.5).
 			expect(rowsIn("to-check")).toEqual([1, 2]);
 			expect(read(group())).not.toContain("Life policy");
+			// Said to be the link's salary, and the answers here to stay with the link (PM332-1, -2, -4).
+			expect(note("rules")).toBe(W.rulesFromLink(2026));
+			expect(pcbRow()).toContain(W.pcbFromLink);
+			expect(note("commitments-from-link")).toBe(W.answersFromLink);
 			// Nothing written: the saved answer isn't dropped because the link's lines show.
 			expect(localStorage.getItem(taxStorageKey)).toBe(before);
 			// The link is cleared from the address.
@@ -214,6 +232,11 @@ export function prefillCases(W: PrefillWords) {
 			expect(read(row(1))).toContain("Life policy");
 			expect(read(countsAs(1))).toContain(W.lifeAnswer);
 			expect(sen("pcb-year")).not.toBe("249000");
+			expect(note("rules")).toBe(W.rules(2026));
+			expect(pcbRow()).not.toContain(W.pcbFromLink);
+			expect(
+				document.querySelector('[data-note="commitments-from-link"]'),
+			).toBeNull();
 		});
 
 		it("Replace keeps an answer under its line's saved id, above every id given", async () => {
@@ -288,6 +311,38 @@ export function prefillCases(W: PrefillWords) {
 				within(band()).getByRole("link", { name: W.seeCommitments }),
 			).toHaveAttribute("href", W.commitmentsPath);
 			expect(sen("refund")).not.toBeNull();
+		});
+
+		it("opens on the link's year when the page offers it, never saved; Discard goes back to the default (CR332-2)", async () => {
+			const { container } = await visit(
+				`${W.path}#gross=6000&age=30&status=single&year=2025&loan=car:500`,
+			);
+			expect(screen.getByRole("radio", { name: "2025" })).toBeChecked();
+			expect(note("rules")).toBe(W.rulesFromLink(2025));
+			await userEvent
+				.setup()
+				.click(within(band()).getByRole("button", { name: W.discard }));
+			expect(
+				await screen.findByText(W.discarded, { exact: false }),
+			).toBeTruthy();
+			expect(screen.getByRole("radio", { name: "2026" })).toBeChecked();
+			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("Save keeps the link's year for the visit, and writes no year", async () => {
+			await visit(`${W.path}#gross=6000&age=30&status=single&year=2025`);
+			await userEvent
+				.setup()
+				.click(within(band()).getByRole("button", { name: W.save }));
+			expect(await screen.findByText(W.saved)).toBeTruthy();
+			expect(screen.getByRole("radio", { name: "2025" })).toBeChecked();
+			expect(note("rules")).toBe(W.rules(2025));
+			expect(localStorage.getItem(salaryStorageKey)).not.toContain("2025");
+		});
+
+		it("a year the page doesn't offer opens on the default", async () => {
+			await visit(`${W.path}#gross=6000&age=30&status=single&year=2027`);
+			expect(screen.getByRole("radio", { name: "2026" })).toBeChecked();
 		});
 
 		it("zakat from the link's lines counts, once", async () => {

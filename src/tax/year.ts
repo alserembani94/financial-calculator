@@ -15,7 +15,8 @@ export interface OpeningYear {
 	filing: Year | null;
 }
 
-const isOffered = (year: number): year is Year =>
+/** Whether the page offers this year (a link's `year=` opens on it only then, CR332-2). */
+export const isOffered = (year: number): year is Year =>
 	(YEARS as readonly number[]).includes(year);
 
 /** The filing season ends with April: months 0 to 3, on the device's own calendar. */
