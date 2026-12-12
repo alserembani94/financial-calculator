@@ -419,7 +419,18 @@ export const monthName = (asAt: string, lang: "en" | "ms") => {
 /** Inflation used to show today's money (the build uses DOSM's average; this is a stand-in). */
 export const INFLATION = 0.02;
 
-export type Settings = { retire: number; raise: number; line: Sen | null; off: number[] };
+export type Settings = {
+	retire: number;
+	raise: number;
+	line: Sen | null;
+	off: number[];
+	/** What-if extra a month per item id (Simulator only, never saved back). */
+	extra?: Record<number, Sen>;
+	/** What-if rate per item id, basis points (Simulator only). */
+	rates?: Record<number, number>;
+	/** Inflation, basis points; default 200. */
+	inflation?: number;
+};
 
 /** One item's yearly path in today's money, ages age..until, low/mid/high; null when it can't project. */
 export function itemPath(
@@ -431,19 +442,19 @@ export function itemPath(
 ): { age: number; low: Sen; mid: Sen; high: Sen }[] | null {
 	const k = KIND[item.kind];
 	if (!k.projects) return null;
-	const rates =
-		item.rate !== undefined
-			? { low: item.rate, mid: item.rate, high: item.rate }
-			: k.record;
+	const what = s.rates?.[item.id];
+	const own = what ?? item.rate;
+	const rates = own !== undefined ? { low: own, mid: own, high: own } : k.record;
+	const inflation = (s.inflation ?? 200) / 10000;
 	if (!rates) return null;
-	const real = (bp: number) => (1 + bp / 10000) / (1 + INFLATION) - 1;
-	const raise = (1 + s.raise / 10000) / (1 + INFLATION);
+	const real = (bp: number) => (1 + bp / 10000) / (1 + inflation) - 1;
+	const raise = (1 + s.raise / 10000) / (1 + inflation);
 	const out: { age: number; low: Sen; mid: Sen; high: Sen }[] = [];
 	let v = { low: valueOf(item), mid: valueOf(item), high: valueOf(item) };
 	let pay = salary ?? 0;
 	for (let a = age; a <= until; a++) {
 		out.push({ age: a, low: Math.round(v.low), mid: Math.round(v.mid), high: Math.round(v.high) });
-		let add = (item.monthly ?? 0) * 12;
+		let add = ((item.monthly ?? 0) + (s.extra?.[item.id] ?? 0)) * 12;
 		if (item.kind === "epf" && a < s.retire && a < 75) {
 			const share = pay > rm(5000) ? 0.23 : 0.24;
 			add += a < 60 ? pay * 12 * share : pay * 12 * 0.04;

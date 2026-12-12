@@ -9,11 +9,13 @@ import { useState } from "react";
 import {
 	Button,
 	Card,
+	Checkbox,
+	Disclosure,
 	Link,
 	MoneyField,
 	NumberField,
 	type Sen,
-	Switch,
+	TextField,
 	Wordmark,
 } from "#/design-system";
 import { usePageHref } from "#/site/page-language";
@@ -31,6 +33,7 @@ import {
 	rm,
 	type Settings,
 	useT,
+	valueOf,
 } from "./shared";
 import { Switcher } from "./Switcher";
 
@@ -42,7 +45,7 @@ function work(p: Person, s: Settings) {
 	const parts: Part[] = p.items.map((item) => ({
 		item,
 		path: s.retire > p.age ? itemPath(item, p.age, until, s, p.salary) : null,
-		own: item.rate !== undefined,
+		own: item.rate !== undefined || s.rates?.[item.id] !== undefined,
 	}));
 	const on = parts.filter((x) => x.path && !s.off.includes(x.item.id));
 	const total: Path = [];
@@ -93,7 +96,7 @@ function Chart({ w, s, p }: { w: Work; s: Settings; p: Person }) {
 					<g>
 						<line x1={0} x2={W} y1={y(s.line)} y2={y(s.line)} stroke="currentColor" strokeDasharray="6 4" />
 						<text x={W + 6} y={y(s.line) + 4} fontSize={12} fill="currentColor">
-							{t(l("Your line", "Garisan anda"))}
+							{t(l("Your amount", "Jumlah anda"))}
 						</text>
 					</g>
 				) : null}
@@ -143,7 +146,7 @@ function Headline({ w, s, p }: { w: Work; s: Settings; p: Person }) {
 			</p>
 			{s.line ? (
 				<p className="text-body">
-					{t(l(`Your line: ${money(s.line)}`, `Garisan anda: ${money(s.line)}`))}
+					{t(l(`Amount to compare: ${money(s.line)}`, `Jumlah untuk dibandingkan: ${money(s.line)}`))}
 					{w.reached && w.reached < s.retire
 						? t(l(`; reached at ${w.reached} in the middle scenario`, `; dicapai pada umur ${w.reached} dalam senario pertengahan`))
 						: ""}
@@ -202,14 +205,33 @@ function Controls({ s, set, p }: { s: Settings; set: (s: Settings) => void; p: P
 				</p>
 			)}
 			<MoneyField
-				label={t(l("Your own line (optional)", "Garisan anda sendiri (pilihan)"))}
-				description={t(l("An amount in today's money to compare with. Nothing more.", "Jumlah dalam nilai wang hari ini untuk dibandingkan. Itu sahaja."))}
+				label={t(l("Amount to compare with (optional)", "Jumlah untuk dibandingkan (pilihan)"))}
+				description={t(
+					l(
+						"Any amount you have in mind, such as what you'd like to have by then, in today's money. The chart marks it and shows the age it's reached. Petawang doesn't say whether it's enough.",
+						"Apa-apa jumlah yang anda fikirkan, contohnya jumlah yang anda harap ada pada masa itu, dalam nilai wang hari ini. Carta menandakannya dan menunjukkan umur ia dicapai. Petawang tidak menilai sama ada ia mencukupi.",
+					),
+				)}
 				value={s.line}
 				onChange={(v) => set({ ...s, line: v })}
 			/>
 			{s.line ? (
 				<Button variant="secondary" onPress={() => set({ ...s, line: null })}>
-					{t(l("Remove the line", "Buang garisan"))}
+					{t(l("Remove the amount", "Buang jumlah"))}
+				</Button>
+			) : null}
+			<NumberField
+				label={t(l("Inflation a year (%)", "Inflasi setahun (%)"))}
+				description={t(l("Used to show everything in today's money. Starts at Malaysia's average (DOSM; placeholder figure here).", "Digunakan untuk menunjukkan semuanya dalam nilai wang hari ini. Bermula dengan purata Malaysia (DOSM; angka sementara di sini)."))}
+				value={(s.inflation ?? 200) / 100}
+				minValue={0}
+				maxValue={20}
+				step={0.01}
+				onChange={(v) => set({ ...s, inflation: Number.isNaN(v) ? 200 : Math.round(v * 100) })}
+			/>
+			{s.extra && Object.keys(s.extra).length + Object.keys(s.rates ?? {}).length ? (
+				<Button variant="secondary" onPress={() => set({ ...s, extra: {}, rates: {} })}>
+					{t(l("Go back to What you own's figures", "Kembali kepada angka Harta anda"))}
 				</Button>
 			) : null}
 			<p className="text-small text-content-secondary">
@@ -226,32 +248,64 @@ function Parts({ w, s, set }: { w: Work; s: Settings; set: (s: Settings) => void
 			{w.parts.map(({ item, path, own }) => {
 				const k = KIND[item.kind];
 				const at = path?.find((q) => q.age === s.retire);
+				const included = path !== null && !s.off.includes(item.id);
+				const extra = s.extra?.[item.id];
+				const rate = s.rates?.[item.id];
 				return (
-					<li key={item.id} className="flex flex-col gap-1 border-b border-line-neutral py-2 last:border-b-0">
+					<li key={item.id} className="flex flex-col gap-2 border-b border-line-neutral py-3 last:border-b-0">
 						<div className="flex items-start justify-between gap-3">
-							<span className="text-body">
-								{item.name || t(k.name)}
-								<span className="block text-small text-content-secondary">
-									{!k.projects
-										? t(l("Not projected: a thing you own", "Tidak diunjurkan: barang milik anda"))
-										: !path
-											? t(l("No public record: add your rate on What you own", "Tiada rekod awam: masukkan kadar anda di Harta anda"))
-											: own
-												? t(l(`At your rate of ${((item.rate ?? 0) / 100).toFixed(2)}% a year`, `Pada kadar anda ${((item.rate ?? 0) / 100).toFixed(2)}% setahun`))
-												: item.kind === "epf"
-													? t(l("EPF's last 10 years of dividends", "Dividen KWSP 10 tahun lepas"))
-													: t(l("This scheme's own last 10 years", "Rekod 10 tahun skim ini sendiri"))}
-								</span>
-							</span>
-							<span className="text-body tabular-nums">{at ? money(at.mid) : "—"}</span>
+							{path ? (
+								<Checkbox
+									isSelected={included}
+									onChange={(on) => set({ ...s, off: on ? s.off.filter((x) => x !== item.id) : [...s.off, item.id] })}
+								>
+									{item.name || t(k.name)}
+								</Checkbox>
+							) : (
+								<span className="text-body">{item.name || t(k.name)}</span>
+							)}
+							<span className={`text-body tabular-nums ${included ? "" : "text-content-secondary"}`}>{at ? money(at.mid) : "—"}</span>
 						</div>
-						{own && path ? (
-							<Switch
-								isSelected={!s.off.includes(item.id)}
-								onChange={(on) => set({ ...s, off: on ? s.off.filter((x) => x !== item.id) : [...s.off, item.id] })}
-							>
-								{t(l("Count it in the total", "Kira dalam jumlah"))}
-							</Switch>
+						<p className="text-small text-content-secondary">
+							{t(l(`Now ${money(valueOf(item))}`, `Kini ${money(valueOf(item))}`))}
+							{item.monthly ? t(l(`, adding ${money(item.monthly)} a month`, `, menambah ${money(item.monthly)} sebulan`)) : ""}
+							{" · "}
+							{!k.projects
+								? t(l("Not projected: a thing you own", "Tidak diunjurkan: barang milik anda"))
+								: !path
+									? t(l("No public record: add a rate below or on What you own", "Tiada rekod awam: masukkan kadar di bawah atau di Harta anda"))
+									: own
+										? t(l(`At ${rate !== undefined ? "a what-if" : "your"} rate of ${(((rate ?? item.rate) ?? 0) / 100).toFixed(2)}% a year`, `Pada kadar ${rate !== undefined ? "andaian" : "anda"} ${(((rate ?? item.rate) ?? 0) / 100).toFixed(2)}% setahun`))
+										: item.kind === "epf"
+											? t(l("EPF's last 10 years of dividends", "Dividen KWSP 10 tahun lepas"))
+											: t(l("This scheme's own last 10 years", "Rekod 10 tahun skim ini sendiri"))}
+							{" · "}
+							<Link href="#">{t(l("Edit on What you own", "Ubah di Harta anda"))}</Link>
+						</p>
+						{k.projects ? (
+							<Disclosure title={t(l("Try other numbers here", "Cuba angka lain di sini"))}>
+								<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+									<MoneyField
+										label={t(l("Extra a month", "Tambahan sebulan"))}
+										value={extra ?? null}
+										onChange={(v) => set({ ...s, extra: { ...s.extra, [item.id]: v ?? 0 } })}
+									/>
+									<TextField
+										label={t(l("Rate a year (%)", "Kadar setahun (%)"))}
+										inputMode="decimal"
+										value={rate !== undefined ? String(rate / 100) : ""}
+										onChange={(v) => {
+											const next = { ...s.rates };
+											if (v === "" || Number.isNaN(Number(v))) delete next[item.id];
+											else next[item.id] = Math.round(Number(v) * 100);
+											set({ ...s, rates: next });
+										}}
+									/>
+								</div>
+								<p className="pt-2 text-small text-content-secondary">
+									{t(l("Only for trying out here: What you own keeps its own figures.", "Hanya untuk dicuba di sini: Harta anda kekal dengan angkanya sendiri."))}
+								</p>
+							</Disclosure>
 						) : null}
 					</li>
 				);
@@ -298,8 +352,8 @@ function Top() {
 			<p className="text-body text-content-secondary">
 				{t(
 					l(
-						"Try your own figures: a retirement age, a salary increase and a line of your own. It uses what you've added on What you own, in today's money. Your map keeps EPF's own assumptions.",
-						"Cuba angka anda sendiri: umur persaraan, kenaikan gaji dan garisan anda sendiri. Ia menggunakan apa yang anda tambah di Harta anda, dalam nilai wang hari ini. Peta anda kekal dengan andaian KWSP sendiri.",
+						"Try your own figures: a retirement age, a salary increase and an amount to compare with. It uses what you've added on What you own, in today's money. Your map keeps EPF's own assumptions.",
+						"Cuba angka anda sendiri: umur persaraan, kenaikan gaji dan jumlah untuk dibandingkan. Ia menggunakan apa yang anda tambah di Harta anda, dalam nilai wang hari ini. Peta anda kekal dengan andaian KWSP sendiri.",
 					),
 				)}
 			</p>
@@ -365,10 +419,12 @@ const VARIANTS = [
 const SIM_CASES = [
 	{ key: "example", name: "Retire at 60" },
 	{ key: "early", name: "Retire at 50" },
-	{ key: "line", name: "Own line" },
+	{ key: "line", name: "Amount to compare" },
 	{ key: "nosalary", name: "No salary" },
 ];
 const settingsFor = (k: string): Settings => ({
+	extra: {},
+	rates: {},
 	retire: k === "early" ? 50 : 60,
 	raise: k === "line" ? 300 : 0,
 	line: k === "line" ? rm(1500000) : null,

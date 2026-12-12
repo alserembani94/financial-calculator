@@ -35,7 +35,7 @@ const PAGES = {
 		cases: [
 			["example", "Retire at 60"],
 			["early", "Retire at 50"],
-			["line", "Own line"],
+			["line", "Amount to compare"],
 			["nosalary", "No salary"],
 		],
 	},
@@ -89,7 +89,7 @@ function Shell() {
 							value={page}
 							onPick={(v) => {
 								setPage(v as Page);
-								setVariant("A");
+								setVariant(v === "sim" ? "B" : "A");
 								setKase("example");
 							}}
 						/>
