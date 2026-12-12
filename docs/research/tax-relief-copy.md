@@ -22,7 +22,7 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | tools.taxRelief.name | Tax relief | Pelepasan cukai |
 | tools.taxRelief.line (#289) | Your tax reliefs against each limit, and a possible refund | Pelepasan cukai anda berbanding setiap had, dan anggaran bayaran balik |
 | drawer.tools (group heading) | Tools | Alatan |
-| more.guide.reliefs (draft, owner question 2) | How tax relief works | Memahami pelepasan cukai |
+| more.guide.reliefs  | How tax relief works | Memahami pelepasan cukai |
 | drawer.line.reliefs | Relief, rebate and donation, and when each is claimed | Pelepasan, rebat dan derma, dan bila setiap satu dituntut |
 | footer.deductions (draft) | Deductions: EPF, SOCSO, EIS, PCB and tax relief. | Potongan: KWSP, PERKESO, SIP, PCB dan pelepasan cukai. |
 
@@ -147,7 +147,7 @@ Asked on this page only; unanswered lines count nothing (#291).
 | answer.subscriptions.none | Subscriptions | Doesn't count | Tidak dikira |
 | answer.utilities.internet | Utilities and phone | Internet in your own name | Internet atas nama anda sendiri |
 | answer.utilities.none | Utilities and phone | Doesn't count | Tidak dikira |
-| answer.other (draft, owner question 6) | Something else | (each main tile's name, from §8, then) Doesn't count | (nama setiap pelepasan utama, dari §8, kemudian) Tidak dikira |
+| answer.other  | Something else | (each main tile's name, from §8, then) Doesn't count | (nama setiap pelepasan utama, dari §8, kemudian) Tidak dikira |
 
 The answer files the line's yearly figure under that relief, so it shows in "Limits used" with its source (§9).
 
@@ -304,7 +304,7 @@ One card beside the result (#288). Facts only: what's used against each limit, n
 | limits.donations | Donations to approved bodies: {used} of {cap} (10% of salary for the year) | Derma kepada badan yang diluluskan: {used} daripada {cap} (10% daripada gaji setahun) |
 | limits.donations.gov | Donations to the government: {amount}, no limit | Derma kepada kerajaan: {amount}, tiada had |
 
-## 10. How this is worked out (folded; draft, owner question 3)
+## 10. How this is worked out (folded; decided)
 
 Not in the decisions as its own part; it's the DSR card's "How this is worked out" pattern, so the working is shown (brand.md, Open). Every figure from the calculation module.
 
@@ -330,7 +330,6 @@ Not in the decisions as its own part; it's the DSR card's "How this is worked ou
 | know.receipts | Keep receipts for 7 years after the end of the year they're for. LHDN can ask to see them, and a relief without them can be disallowed. | Simpan resit selama 7 tahun selepas tamat tahun yang berkenaan. LHDN boleh meminta untuk melihatnya, dan pelepasan tanpa resit boleh tidak dibenarkan. |
 | know.donations | Donations only count when you file. They can't go on Form TP1. | Derma hanya dikira semasa anda mengisi borang cukai. Ia tidak boleh dimasukkan dalam Borang TP1. |
 | know.whoClaims | A relief goes to the person who paid. A couple can't both claim the same child's relief in full. | Pelepasan diberi kepada orang yang membayar. Pasangan suami isteri tidak boleh kedua-duanya menuntut pelepasan anak yang sama sepenuhnya. |
-| know.finalTax (draft, owner question 4) | If your only income is your salary from one employer, with PCB taken every month, you can choose not to file. PCB is then your final tax, and reliefs not on Form TP1, donations and any refund aren't counted. | Jika gaji daripada seorang majikan ialah satu-satunya sumber anda, dengan PCB dipotong setiap bulan, anda boleh memilih untuk tidak mengisi borang cukai. PCB kemudiannya menjadi cukai muktamad, dan pelepasan yang tiada dalam Borang TP1, derma serta apa-apa bayaran balik tidak dikira. |
 | know.resident | Petawang works this out for a tax resident of Malaysia. A non-resident has no reliefs. | Petawang mengiranya bagi pemastautin cukai Malaysia. Bukan pemastautin tidak mendapat pelepasan. |
 
 `page.onlyWorking` (§2) repeats at the head of this card on laptop if the layout drops it from the top (draft).
@@ -404,8 +403,8 @@ The shared guide frame (as `/ccris` and `/interest`): headed sections, sources, 
 | **When** | | |
 | guide.when.heading | When reliefs are claimed | Bila pelepasan dituntut |
 | guide.when.filing | Reliefs not given on Form TP1 are claimed when you file your return for the year: Form BE for most employees, on LHDN's MyTax portal. | Pelepasan yang tidak dimaklumkan melalui Borang TP1 dituntut semasa anda menghantar borang nyata cukai pendapatan bagi tahun itu: Borang BE bagi kebanyakan pekerja, di portal MyTax LHDN. |
-| guide.when.dates | LHDN opens e-Filing for each year's return early in the next year, usually around March, and announces the dates. For employees, the return is due by 30 April. | LHDN membuka e-Filing bagi borang nyata setiap tahun pada awal tahun berikutnya, biasanya sekitar Mac, dan mengumumkan tarikhnya. Bagi pekerja, borang nyata perlu dihantar sebelum 30 April. |
-| guide.when.finalTax (draft, owner question 4) | If your only income is your salary from one employer, with PCB taken every month, you can choose not to file. PCB is then your final tax, and reliefs not on Form TP1, donations and any refund aren't counted. | (as §11 `know.finalTax`) |
+| guide.when.dates | LHDN opens e-Filing for each year's return early in the next year, usually around March, and announces the dates. For employees, the return is usually due by 30 April, as LHDN announces each year. | LHDN membuka e-Filing bagi borang nyata setiap tahun pada awal tahun berikutnya, biasanya sekitar Mac, dan mengumumkan tarikhnya. Bagi pekerja, borang nyata biasanya perlu dihantar sebelum 30 April, seperti yang diumumkan LHDN setiap tahun. |
+| guide.when.finalTax (Atif: guide only, not the page) | If your only income is your salary from one employer, with PCB taken every month, you can choose not to file. PCB is then your final tax, and reliefs not on Form TP1, donations and any refund aren't counted. | Jika gaji daripada seorang majikan ialah satu-satunya sumber anda, dengan PCB dipotong setiap bulan, anda boleh memilih untuk tidak mengisi borang cukai. PCB kemudiannya menjadi cukai muktamad, dan pelepasan yang tiada dalam Borang TP1, derma serta apa-apa bayaran balik tidak dikira. |
 | **Receipts** | | |
 | guide.receipts.heading | Keeping receipts | Menyimpan resit |
 | guide.receipts.text | Keep receipts and other proof for 7 years after the end of the year they're for. LHDN can ask to see them, and a relief without proof can be disallowed (Income Tax Act 1967, s.82A(1)). | Simpan resit dan bukti lain selama 7 tahun selepas tamat tahun yang berkenaan. LHDN boleh meminta untuk melihatnya, dan pelepasan tanpa bukti boleh tidak dibenarkan (Akta Cukai Pendapatan 1967, seksyen 82A(1)). |
@@ -417,7 +416,7 @@ The shared guide frame (as `/ccris` and `/interest`): headed sections, sources, 
 | guide.sources | LHDN, Income Tax Act 1967, online version as at 1 January 2026. LHDN, Public Ruling No. 7/2025. LHDN, Tax reliefs page. Each checked 12 December 2026. | LHDN, Akta Cukai Pendapatan 1967, versi dalam talian setakat 1 Januari 2026 (dalam bahasa Inggeris). LHDN, Ketetapan Umum No. 7/2025. LHDN, halaman Pelepasan Cukai. Setiap satu disemak 12 Disember 2026. |
 | guide.licence | (as copy §14: "This text is shared under CC BY 4.0.") | (sama: "Teks ini dikongsi di bawah CC BY 4.0.") |
 
-`guide.when.dates`'s 30 April is the date LHDN gives for Form BE (draft, owner question 5). The worked example's figures come from `annualTax()` with the year's rules, as the interest guide's come from `flatExample()`, never typed in (RM2,490, RM2,380, RM660 and RM200 were confirmed in [tax-relief-lhdn-check.md](tax-relief-lhdn-check.md) for 2026; the RM2,380 is RM2,490 less RM110).
+`guide.when.dates`'s 30 April is the date LHDN gives for Form BE . The worked example's figures come from `annualTax()` with the year's rules, as the interest guide's come from `flatExample()`, never typed in (RM2,490, RM2,380, RM660 and RM200 were confirmed in [tax-relief-lhdn-check.md](tax-relief-lhdn-check.md) for 2026; the RM2,380 is RM2,490 less RM110).
 
 ## 16. Search and share text (src/seo/pages.ts)
 
@@ -449,13 +448,13 @@ The Malay headline is exactly 24 characters, so it fits a card without a short n
 - **English avoid words** (`avoidedWords`): none used ("should", "best", "exact" and the rest).
 - **Names:** no insurer, bank, PRS provider or charity is named (ADR-0001). MyTax, e-Filing, TASKA, TADIKA, JKM, OKU, SSPN, PRS, EV and CCTV are names or acronyms as their publishers write them; if the identical-string check flags one, it goes in `SAME_IN_MALAY` with its reason.
 
-## Owner questions
+## Decisions (Atif, 2026-12-12: all as recommended)
 
-1. Malay guide title: "Memahami pelepasan cukai" (24 characters), or the closer "Cara pelepasan cukai berfungsi"?
-2. In the More menu, label the guide "How tax relief works" rather than "Tax relief", so it isn't the same as the Tools card?
-3. Keep the folded "How this is worked out" table on the page?
-4. Say the "PCB as final tax" fact (s.77C) on the page and the guide?
-5. State the 30 April due date in the guide, or only "LHDN announces the dates"?
-6. A Commitments "Something else" line: offer every main relief as its "Counts as", or only "Doesn't count"?
-7. Allow *pendapatan agregat* (LHDN's term) in the guide's Malay?
-8. "File your return" in Malay: *mengisi borang cukai* (as Salary says), or *memfailkan*?
+1. Malay guide title: "Memahami pelepasan cukai".
+2. The More menu labels the guide "How tax relief works", not "Tax relief" (the Tools card's name).
+3. The folded "How this is worked out" table stays on the page.
+4. The "PCB as final tax" fact (s.77C) is in the guide only, not on the page (on the page it could read as "no need to file").
+5. The guide names 30 April, hedged: "usually ..., as LHDN announces each year".
+6. A Commitments "Something else" line offers every main relief as its "Counts as", then "Doesn't count".
+7. *pendapatan agregat* (LHDN's term) is allowed in the guide's Malay: one new allowed phrase in the wording test.
+8. "File your return" in Malay is *mengisi borang cukai*, as Salary says.
