@@ -20,6 +20,7 @@ import {
 	type PageEntry,
 } from "#/seo/pages";
 import { ogTitle } from "#/seo/titles";
+import { formatDate } from "#/site/language";
 import * as siteEn from "#/site/wording";
 import * as siteMs from "#/site/wording.ms";
 import {
@@ -29,15 +30,29 @@ import {
 	SAVINGS_GUIDE_SOURCES,
 	SAVINGS_KINDS,
 } from "./savings-kinds";
-import { BNM_FCI_SURVEY, EMERGENCY_CASH, TH_SAVINGS } from "./savings-sources";
+import {
+	BNM_FCI_SURVEY,
+	EMERGENCY_CASH,
+	KWSP_ACCOUNTS,
+	KWSP_DIVIDEND,
+	PTPTN,
+	TH_ISTITOAH,
+	TH_SAVINGS,
+} from "./savings-sources";
 import { copyRow, copyRows, copySection } from "./test/copy";
 import { RECORD_STATE, recordState, TELLS_THE_PERSON } from "./test/names";
 import {
+	ALLOWED_FIGURES,
+	capitalisedIn,
+	figuresIn,
 	namesAFirm,
 	RANKS,
 	ratesIn,
+	SAVINGS_PROPER_NAMES,
 	SHARIAH_LABEL,
+	shariahLabelsIn,
 	withoutAllowedPercent,
+	withoutAsnbHarus,
 } from "./test/savings-guards";
 import * as en from "./wording";
 import * as ms from "./wording.ms";
@@ -295,12 +310,25 @@ describe("the Kinds of savings and investments page (#308)", () => {
 				name: SAVINGS.groups[group].heading,
 			});
 			expect(text(region)).toContain(SAVINGS.groups[group].note);
+			// Each kind is a plain section under its group, headed by its name: not a named region,
+			// so a screen reader's list of landmarks keeps to the groups (CR308-13).
+			expect(
+				[...region.querySelectorAll("[data-kind]")].map((k) =>
+					k.getAttribute("data-kind"),
+				),
+			).toEqual([...ACCESS_GROUPS[group]]);
 			for (const kind of ACCESS_GROUPS[group]) {
 				const words: en.KindWords = SAVINGS.kinds[kind];
-				const section = within(region).getByRole("region", {
-					name: words.name,
-				});
-				expect(section).toHaveAttribute("data-kind", kind);
+				const section = region.querySelector(
+					`[data-kind="${kind}"]`,
+				) as HTMLElement;
+				expect(section.tagName).toBe("SECTION");
+				expect(
+					screen.queryByRole("region", { name: words.name }),
+				).not.toBeInTheDocument();
+				expect(
+					within(section).getByRole("heading", { level: 3 }),
+				).toHaveTextContent(words.name);
 				expect(text(section.querySelector("p"))).toBe(words.line);
 				const terms = [...section.querySelectorAll("dt")].map(
 					(dt) => dt.textContent,
@@ -363,11 +391,43 @@ describe("the Kinds of savings and investments page (#308)", () => {
 		expect(lines[0]).toBe(
 			"Source: BNM, Financial Capability and Inclusion Demand Side Survey 2024 (opens in a new tab). Checked 12 December 2026.",
 		);
-		// Tabung Haji's page is in Malay only, and says so on the English page.
+		// Tabung Haji's and PTPTN's pages are in Malay only, and say so on the English page.
 		expect(lines).toContain(
-			`Source: TH, ${TH_SAVINGS.title.en} (in Malay) (opens in a new tab). Checked 12 December 2026.`,
+			`Source: TH, ${TH_SAVINGS.title.en} (in Malay) (opens in a new tab).`,
 		);
-		expect(lines.filter((line) => line.includes("(in Malay)"))).toHaveLength(1);
+		expect(lines).toContain(
+			`Source: PTPTN, ${PTPTN.title.en} (in Malay) (opens in a new tab). Checked 12 December 2026.`,
+		);
+		expect(lines.filter((line) => line.includes("(in Malay)"))).toHaveLength(
+			SAVINGS_GUIDE_SOURCES.filter((source) => "onlyIn" in source).length,
+		);
+		expect(SAVINGS_GUIDE_SOURCES.filter((s) => "onlyIn" in s)).toEqual([
+			TH_SAVINGS,
+			TH_ISTITOAH,
+			PTPTN,
+		]);
+		// A page no one could open says when it was checked only once someone has (CR308-4): the
+		// page gives no day for it, and its citation no lastReviewed.
+		expect(
+			SAVINGS_GUIDE_SOURCES.filter((source) => "unopened" in source),
+		).toEqual([TH_SAVINGS, TH_ISTITOAH, KWSP_ACCOUNTS, KWSP_DIVIDEND]);
+		for (const [i, source] of SAVINGS_GUIDE_SOURCES.entries())
+			expect(lines[i].endsWith("Checked 12 December 2026."), lines[i]).toBe(
+				!("unopened" in source),
+			);
+		const article = (
+			entry(GUIDE).jsonLd as {
+				"@graph": { citation?: { url: string; lastReviewed?: string }[] }[];
+			}
+		)["@graph"].find((node) => node.citation);
+		expect(
+			article?.citation?.map((c) => [c.url, c.lastReviewed ?? null]),
+		).toEqual(
+			SAVINGS_GUIDE_SOURCES.map((source) => [
+				source.href.en,
+				"unopened" in source ? null : source.checkedOn,
+			]),
+		);
 		expect(
 			within(region)
 				.getAllByRole("link")
@@ -409,12 +469,13 @@ describe("the Kinds of savings and investments page (#308)", () => {
 		await user.click(within(footer).getByRole("link", { name: SAVINGS.title }));
 		await screen.findByRole("heading", { level: 1, name: SAVINGS.title });
 		expect(router.state.location.pathname).toBe(`/${GUIDE}`);
+		expect(router.state.matches.at(-1)?.routeId).toBe(`/${GUIDE}`);
 		expect(document.title).toBe(entry(GUIDE).title);
 	});
 });
 
 describe("what the page never shows (#308, the owner's rules on #301)", () => {
-	/** The page's text in a language, rendered, with its sources' titles. */
+	/** The page's whole text in a language, rendered: intros, notes, facts and its sources' titles. */
 	async function pageText(lang: "en" | "ms") {
 		const { container, unmount } = await visit(
 			lang === "en" ? `/${GUIDE}` : `/ms/${GUIDE}`,
@@ -423,10 +484,31 @@ describe("what the page never shows (#308, the owner's rules on #301)", () => {
 		unmount();
 		return main;
 	}
-	const ASNB_RULING = {
-		en: SAVINGS.kinds.asnb.shariah,
-		ms: ms.SAVINGS.kinds.asnb.shariah,
-	};
+	/** The page's text with each block on its own line, so a block's first word starts a line. */
+	async function pageLines(lang: "en" | "ms") {
+		const { container, unmount } = await visit(
+			lang === "en" ? `/${GUIDE}` : `/ms/${GUIDE}`,
+		);
+		const copy = container.querySelector("main")?.cloneNode(true) as Element;
+		for (const block of copy.querySelectorAll("p, li, div, dt, dd, h1, h2, h3"))
+			block.prepend("\n");
+		unmount();
+		return (copy.textContent ?? "")
+			.replace(/\u2060/g, "")
+			.replace(/[^\S\n]+/g, " ");
+	}
+	/** Every day the page shows, as it writes it: its sources' and its own. */
+	const datesOn = (lang: "en" | "ms") => [
+		...new Set(
+			[
+				...SAVINGS_GUIDE_SOURCES.flatMap((source) => [
+					...("unopened" in source ? [] : [source.checkedOn]),
+					...("dated" in source && source.dated ? [source.dated] : []),
+				]),
+				entry(GUIDE).dateModified as string,
+			].map((day) => norm(formatDate(day, lang))),
+		),
+	];
 
 	it.each([
 		"en",
@@ -441,6 +523,14 @@ describe("what the page never shows (#308, the owner's rules on #301)", () => {
 		const { rest, used } = withoutAllowedPercent(main);
 		expect(used.size).toBe(5);
 		expect(rest).not.toMatch(/%/);
+		// No figure but the allowed ones (QA308-1), and every one of them used, so none can linger.
+		const figures = figuresIn(main, datesOn(lang));
+		expect(figures.unknown).toEqual([]);
+		expect([...figures.used].sort()).toEqual([...ALLOWED_FIGURES].sort());
+		// No name but the public bodies', the schemes', the Acts' and the sources' own (QA308-4).
+		expect([...capitalisedIn(await pageLines(lang))].sort()).toEqual(
+			[...SAVINGS_PROPER_NAMES[lang]].sort(),
+		);
 	});
 
 	it.each([
@@ -449,11 +539,11 @@ describe("what the page never shows (#308, the owner's rules on #301)", () => {
 	] as const)("never states the reader's own record, or tells them what to do, in %s", async (lang) => {
 		const main = await pageText(lang);
 		expect(recordState(main)).toEqual([]);
-		// ASNB's own ruling says "harus" (permissible): its sentence, and only it, is ASNB's word.
-		const ruling = norm(ASNB_RULING[lang] as string);
-		expect(main).toContain(ruling);
-		expect(main.replace(ruling, "")).not.toMatch(TELLS_THE_PERSON);
-		// The check reads "harus" in either language, so the ruling is taken out on purpose.
+		// ASNB's own ruling says "harus" (permissible): that word, once, and only it, is taken out.
+		const { rest, taken } = withoutAsnbHarus(main);
+		expect(taken).toBe(1);
+		expect(rest).not.toMatch(TELLS_THE_PERSON);
+		// The check reads "harus" in either language, so the word is taken out on purpose.
 		expect(main).toMatch(TELLS_THE_PERSON);
 	});
 
@@ -462,33 +552,35 @@ describe("what the page never shows (#308, the owner's rules on #301)", () => {
 		["ms", ms],
 	] as const)("labels nothing Shariah itself, and never ASNB, in %s", async (lang, words) => {
 		const kinds = words.SAVINGS.kinds;
-		// ASNB's status is ASNB's word, "harus", with ASNB's page as the source.
-		expect(norm(String(kinds.asnb.shariah))).toMatch(/\bharus\b/);
-		expect(SHARIAH_LABEL.test(fact(kinds.asnb.shariah as en.Fact))).toBe(false);
-		expect(KIND_SOURCES.asnb.sources.map((s) => s.publisher)).toContain("ASNB");
-		// The SC's list is the only place "Shariah-compliant" appears, and it's linked.
-		for (const kind of SAVINGS_KINDS) {
-			const all = FACTS.map((name) => (kinds[kind] as en.KindWords)[name])
-				.filter((v) => v !== undefined)
-				.map((v) => fact(v as en.Fact));
-			const labelled = all.filter((v) => SHARIAH_LABEL.test(v));
-			if (labelled.length > 0) {
-				expect(["unittrust", "shares"], kind).toContain(kind);
-				expect(KIND_SOURCES[kind].shariah?.publisher).toBe("SC");
-			}
-		}
+		// ASNB's status is ASNB's word, "harus", linked to ASNB's ruling (CR308-8).
+		expect(fact(kinds.asnb.shariah)).toMatch(/\bharus\b/);
+		expect(KIND_SOURCES.asnb.shariah?.publisher).toBe("ASNB");
+		// The whole page, intros and notes and facts and sources (CR308-5): a label stands only in
+		// the SC's own phrases for its list, and each of them is used.
 		const main = await pageText(lang);
-		const asnb = norm(String(kinds.asnb.shariah));
-		expect(main).toContain(asnb);
+		expect(main).toContain(fact(kinds.asnb.shariah));
+		const { labels, used } = shariahLabelsIn(main);
+		expect(labels).toEqual([]);
+		// English: the list's title (its link and its source), and the SC's two sentences. Malay: the
+		// same in Malay, and the list's English title in the Sources.
+		expect(used.size).toBe(lang === "en" ? 3 : 4);
 	});
 
-	it("links nowhere on Petawang but its own page, and never to a firm checker of its own", async () => {
-		const { container } = await visit(`/${GUIDE}`);
+	it.each([
+		"en",
+		"ms",
+	] as const)("links no firm checker of Petawang's own (no /check-a-firm), in %s", async (lang) => {
+		const { container } = await visit(
+			lang === "en" ? `/${GUIDE}` : `/ms/${GUIDE}`,
+		);
 		const hrefs = [...container.querySelectorAll("a")].map(
 			(a) => a.getAttribute("href") ?? "",
 		);
+		expect(hrefs.length).toBeGreaterThan(30);
 		expect(hrefs.filter((href) => /check-a-firm/.test(href))).toEqual([]);
-		expect(text(container)).not.toMatch(/check a firm on Petawang/i);
+		expect(text(container)).not.toMatch(
+			/check a firm on Petawang|semak syarikat di Petawang/i,
+		);
 	});
 
 	it("catches what it looks for (positive controls)", () => {
@@ -499,6 +591,11 @@ describe("what the page never shows (#308, the owner's rules on #301)", () => {
 		expect(namesAFirm("Buy on Luno")).toBe(true);
 		expect(namesAFirm("PNB runs ASNB")).toBe(true);
 		expect(namesAFirm("Principal Asset Management")).toBe(true);
+		// Gold dealers, fund platforms and brokers (QA308-4, G3 and G4).
+		expect(namesAFirm("in an account at Poh Kong")).toBe(true);
+		expect(namesAFirm("bought through FSMOne")).toBe(true);
+		expect(namesAFirm("on Fundsupermart")).toBe(true);
+		expect(namesAFirm("with UOB Kay Hian")).toBe(true);
 		expect(namesAFirm("the principal of a loan")).toBe(false);
 		expect(namesAFirm("vice versa")).toBe(false);
 		expect(namesAFirm("Tabung Haji and ASNB, regulated by the SC")).toBe(false);
@@ -511,20 +608,84 @@ describe("what the page never shows (#308, the owner's rules on #301)", () => {
 		expect(ratesIn("a rate of 3.5 a year")).not.toEqual([]);
 		expect(ratesIn("6 per cent")).not.toEqual([]);
 		expect(ratesIn("6 peratus")).not.toEqual([]);
-		// The allowed percentages only as their whole phrases.
+		// The allowed percentages only as their whole phrases, the year's too (QA308-4, R4).
 		expect(ratesIn("with an 8% tax penalty")).toEqual([]);
 		expect(ratesIn("with a 9% tax penalty")).not.toEqual([]);
 		expect(ratesIn("62% of Malaysians reported")).not.toEqual([]);
+		expect(ratesIn("(2025: 6.3%)")).not.toEqual([]);
+		// Figures with no % and no keyword near them (QA308-1, R1b and R2b), in both languages.
+		expect(figuresIn("ASB paid out RM 0.05 a unit for 2025.").unknown).toEqual([
+			"RM 0.05",
+		]);
+		expect(figuresIn("ASB membayar RM 0.05 seunit bagi 2025.").unknown).toEqual(
+			["RM 0.05"],
+		);
+		expect(
+			figuresIn("For 2025 it was 6.15 for Simpanan Konvensional.").unknown,
+		).toEqual(["6.15"]);
+		expect(figuresIn("Akaun Emas, from 61").unknown).toEqual(["61"]);
+		// A day is taken out only whole, and only a day the page shows.
+		expect(
+			figuresIn("Checked 12 December 2026.", ["12 December 2026"]),
+		).toEqual({ unknown: [], used: new Set() });
+		expect(
+			figuresIn("Checked 13 December 2026.", ["12 December 2026"]).unknown,
+		).toEqual(["13", "2026"]);
+		// Names: a capitalised word the allow-list doesn't have is caught.
+		expect(capitalisedIn("bought at Kedai Emas Sinar")).toEqual(
+			new Set(["Kedai", "Emas", "Sinar"]),
+		);
 		// Rankings and labels.
 		expect(RANKS.test("the best fund")).toBe(true);
 		expect(RANKS.test("dana terbaik")).toBe(true);
 		expect(RANKS.test("bestari")).toBe(false);
-		expect(SHARIAH_LABEL.test("ASB is Shariah-compliant")).toBe(true);
-		expect(SHARIAH_LABEL.test("ASB patuh Syariah")).toBe(true);
-		// The person-told check catches "harus", so ASNB's sentence must be taken out to pass.
-		expect(TELLS_THE_PERSON.test(String(ms.SAVINGS.kinds.asnb.shariah))).toBe(
+		// Every spelling of a label (QA308-2, S2 and S6).
+		for (const label of [
+			"ASB is Shariah-compliant",
+			"shariah compliant",
+			"Shariahcompliant",
+			"ASB patuh Syariah",
+			"Patuh Syariah",
+			"Simpanan patuh Shariah",
+			"dana halal",
+			"lulus Syariah",
+		])
+			expect(SHARIAH_LABEL.test(label), label).toBe(true);
+		expect(SHARIAH_LABEL.test("Simpanan Shariah")).toBe(false);
+		expect(SHARIAH_LABEL.test("conventional or Shariah-based")).toBe(false);
+		expect(SHARIAH_LABEL.test("berasaskan Syariah")).toBe(false);
+		// Only the SC's own phrases are let through: a label in an intro or on a kind is caught
+		// (QA308-2, S3; QA308-3, S4), and so is one next to the SC's list.
+		expect(
+			shariahLabelsIn("All of them are Shariah-compliant.").labels,
+		).toEqual(["Shariah-compliant"]);
+		expect(
+			shariahLabelsIn(
+				"The SC's Shariah Advisory Council lists the Shariah-compliant securities on Bursa Malaysia: List of Shariah-Compliant Securities. Most funds are Shariah-compliant.",
+			),
+		).toEqual({
+			labels: ["Shariah-compliant"],
+			used: new Set([
+				String(/\bList of Shariah-Compliant Securities\b/gu),
+				String(
+					/\blists the Shariah-compliant securities on Bursa Malaysia\b/gu,
+				),
+			]),
+		});
+		// The person-told check catches "harus", so ASNB's word must be taken out to pass; only the
+		// word, so anything added to ASNB's sentence is still caught (CR308-5, M-c).
+		expect(TELLS_THE_PERSON.test(fact(ms.SAVINGS.kinds.asnb.shariah))).toBe(
 			true,
 		);
+		expect(
+			withoutAsnbHarus(fact(ms.SAVINGS.kinds.asnb.shariah)).rest,
+		).not.toMatch(TELLS_THE_PERSON);
+		expect(
+			withoutAsnbHarus(
+				`${fact(SAVINGS.kinds.asnb.shariah)}, so you should buy them.`,
+			).rest,
+		).toMatch(TELLS_THE_PERSON);
+		expect(withoutAsnbHarus("Anda harus membeli ASB.").taken).toBe(0);
 		expect(recordState("your record shows arrears")).not.toEqual([]);
 		expect(RECORD_STATE.length).toBeGreaterThan(5);
 	});

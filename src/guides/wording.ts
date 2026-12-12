@@ -137,7 +137,10 @@ export interface KindWords {
 	check?: Linked;
 }
 
-/** "Doesn't count for tax relief.": LHDN's reliefs name none of these kinds (data/tax-ya2026.json). */
+/**
+ * "Doesn't count for tax relief.": LHDN's list of reliefs names none of these kinds (`LHDN_RELIEFS`;
+ * docs/research/data/tax-ya2026.json). Property's line says what of it can (CR308-1).
+ */
 const NO_RELIEF = "Doesn't count for tax relief.";
 
 /** "Is the bank licensed? Bank Negara Malaysia's list" (copy §9, bank's check line). */
@@ -160,7 +163,7 @@ const pidmLimit = formatRinggit(PIDM_LIMIT.amount);
  * copy §9 and §4 word for word. No rate, dividend or distribution figure, never two schemes side by
  * side, no "best", and no platform, app or firm named (#301; the guide's tests hold all three).
  * Shariah status only in a scheme's own words, with its source. Tax relief is named as a fact.
- * TODO(#289): link "tax relief" to the Tax relief page (/tax-relief) once it's on main.
+ * TODO(#326): link "tax relief" to the Tax relief page (/tax-relief) once #326 ships it.
  */
 export const SAVINGS = {
 	title: "Kinds of savings and investments",
@@ -229,9 +232,11 @@ export const SAVINGS = {
 			oversight:
 				"The Securities Commission Malaysia (SC) regulates unit trusts. PIDM doesn't protect unit trusts.",
 			takingOut:
-				"Units in a fixed-price fund are bought back on the spot, with no charge. Units bought through EPF's Members Investment Scheme are paid back to EPF.",
-			shariah:
-				"ASNB says the national and state fatwa councils have ruled its unit trust funds, and their dividends and bonuses, harus (permissible).",
+				"Units in a fixed-price fund are bought back on the spot, with no charge. In funds that take EPF's Members Investment Scheme, units bought through it are paid back to EPF.",
+			shariah: {
+				text: "ASNB says the national and state fatwa councils have ruled its unit trust funds, and their dividends and bonuses, harus (permissible):",
+				link: "Ruling on ASB/ASN Investments",
+			},
 			taxRelief: NO_RELIEF,
 			record: "Each fund's page on ASNB's site lists its recent distributions.",
 		},
@@ -248,7 +253,7 @@ export const SAVINGS = {
 				"Savings can be taken out. To keep a place in the hajj queue, a depositor keeps the balance TH sets.",
 			taxRelief: NO_RELIEF,
 			record:
-				"TH announces each year's profit distribution, usually early in the following year.",
+				"TH declares each year's profit distribution after the year ends, under section 22 of the Tabung Haji Act 1995.",
 		},
 		unittrust: {
 			name: "Unit trust",
@@ -276,10 +281,10 @@ export const SAVINGS = {
 			value:
 				"The price, which changes every trading day, and any dividends or distributions paid.",
 			oversight:
-				"The SC regulates the capital market, and Bursa Malaysia runs Malaysia's stock exchange. PIDM doesn't protect stocks and shares.",
+				"The SC regulates the capital market and supervises its exchanges. Malaysian shares are listed on Bursa Malaysia. PIDM doesn't protect stocks and shares.",
 			takingOut: "Sold on the exchange, on a trading day.",
 			shariah: {
-				text: "The SC's Shariah Advisory Council lists the Shariah-compliant securities on Bursa Malaysia twice a year:",
+				text: "The SC's Shariah Advisory Council lists the Shariah-compliant securities on Bursa Malaysia:",
 				link: "List of Shariah-Compliant Securities",
 			},
 			taxRelief: NO_RELIEF,
@@ -291,8 +296,7 @@ export const SAVINGS = {
 			line: "Bars, coins or a gold account",
 			whatItIs: "Gold you hold, or gold kept for you in an account.",
 			value: "The price of gold, for the grams held.",
-			oversight:
-				"PIDM doesn't protect gold-related investments or accounts, including gold accounts at a bank.",
+			oversight: "PIDM doesn't protect gold-related investments or accounts.",
 			takingOut: "Sold at the price a buyer offers.",
 			taxRelief: NO_RELIEF,
 			record:
@@ -373,8 +377,10 @@ export const SAVINGS = {
 				"Ownership is registered on its title at the land office. No scheme protects its value.",
 			takingOut:
 				"By selling it, which usually takes months and has costs such as legal fees and stamp duty.",
+			// LHDN's relief for first-home loan interest (`LHDN_RELIEFS`, s.46B; CR308-1): sale and
+			// purchase agreements from 1 January 2025 to 31 December 2027, so checked again by YA2027.
 			taxRelief:
-				"Doesn't count for tax relief. A gain on selling it can be taxed, as real property gains tax (RPGT).",
+				"Its value doesn't count for tax relief. Interest on a loan for a first home whose sale and purchase agreement was signed from 2025 to 2027 can count, up to the limit LHDN sets. A gain on selling it can be taxed, as real property gains tax (RPGT).",
 			record: "Its title, at the land office.",
 		},
 		vehicle: {
@@ -385,7 +391,7 @@ export const SAVINGS = {
 			value:
 				"Its age, its condition and the market for used vehicles. It usually loses value over time.",
 			oversight: "No public body publishes vehicle values or protects them.",
-			takingOut: "By selling it. A loan on it is settled first.",
+			takingOut: "By selling it, less any loan still owed on it.",
 			taxRelief: NO_RELIEF,
 			record:
 				"For a private car, the market value on its insurance or takaful renewal notice: BNM has required insurers and takaful operators to give it since 2011.",

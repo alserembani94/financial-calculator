@@ -1,7 +1,10 @@
 // Tests only (#308): what "Kinds of savings and investments" must never show, in English and Malay
 // (the owner's rules on #301 and #308): a platform, app or firm by name, a rate or a dividend
-// figure, a ranking, or a Shariah label of Petawang's own. Each check is a pattern with its own
-// positive controls in SavingsPage.test.tsx, so a check that stops catching fails too.
+// figure, a ranking, or a Shariah label of Petawang's own. Each check reads the whole rendered page
+// (CR308-5), and each has its own positive controls in SavingsPage.test.tsx, so a check that stops
+// catching fails too. The strongest are allow-lists: the only figures the page may show
+// (`figuresIn`), the only proper names (`SAVINGS_PROPER_NAMES`), and the only places a Shariah label
+// may stand (`shariahLabelsIn`); each also fails when one of its allowances goes unused.
 
 import { NAMED_BUREAUS_AND_LENDERS } from "./names";
 
@@ -52,10 +55,20 @@ const FIRMS = [
 	"MX Global",
 	"Hata",
 	"Binance",
-	// Gold dealers.
+	// Gold dealers (QA308-4).
 	"Public Gold",
 	"Quantum Metal",
 	"HelloGold",
+	"Poh Kong",
+	"Habib",
+	"Tomei",
+	"Wah Chan",
+	// Fund platforms and brokers (QA308-4); UOB Kay Hian and Hong Leong Investment are names.ts's.
+	"FSMOne",
+	"Fundsupermart",
+	"iFAST",
+	"Phillip",
+	"KAF",
 ];
 
 /** Names that are also ordinary words: matched only as the name is written. */
@@ -126,5 +139,403 @@ export const ratesIn = (text: string) => {
 export const RANKS =
 	/\b(?:best|top|highest|lowest|safest|better|worse|winner|terbaik|tertinggi|terendah|paling selamat|lebih baik)\b/iu;
 
-/** Petawang's own Shariah label, which ASNB's kind never carries: ASNB's word is "harus". */
-export const SHARIAH_LABEL = /\bShariah[- ]compliant\b|\bpatuh Syariah\b/iu;
+/**
+ * Petawang's own Shariah label, in English and Malay, in KWSP's spelling and the SC's (QA308-2):
+ * "Shariah-compliant", "Shariah compliant", "patuh Syariah", "patuh Shariah", "halal", "lulus
+ * Syariah". ASNB's word for its funds is "harus", and EPF's and PPA's are their own names for a
+ * choice ("Simpanan Shariah", "Shariah-based"), none of which is a label.
+ */
+export const SHARIAH_LABEL =
+	/\b(?:Shariah|Syariah|Sharia|Syariat)[- ]?compliant\b|\bpatuh[- ]?(?:Shariah|Syariah|Sharia|Syariat)\b|\bhalal\b|\blulus[- ]?(?:Shariah|Syariah|Sharia|Syariat)\b/iu;
+
+/**
+ * The only places a Shariah label may stand (CR308-5, QA308-3): the SC's own list, by its title, and
+ * the SC council's listing of it, each as a whole phrase and as written. Anything else that labels,
+ * in an intro, a note or a kind's own facts, is Petawang's.
+ */
+const ALLOWED_SHARIAH: readonly RegExp[] = [
+	/\bList of Shariah-Compliant Securities\b/gu,
+	/\bSenarai Sekuriti Patuh Syariah\b/gu,
+	/\bShariah-compliant securities are listed by the SC's Shariah Advisory Council\b/gu,
+	/\blists the Shariah-compliant securities on Bursa Malaysia\b/gu,
+	/\bSekuriti patuh Syariah disenaraikan oleh Majlis Penasihat Syariah SC\b/gu,
+	/\bmenyenaraikan sekuriti patuh Syariah di Bursa Malaysia\b/gu,
+];
+
+/** The Shariah labels in `text` once the SC's own phrases are taken out, and the phrases used. */
+export function shariahLabelsIn(text: string) {
+	const used = new Set<string>();
+	let rest = text;
+	for (const phrase of ALLOWED_SHARIAH)
+		rest = rest.replace(phrase, () => {
+			used.add(String(phrase));
+			return "";
+		});
+	const all = new RegExp(SHARIAH_LABEL.source, "giu");
+	return { labels: [...rest.matchAll(all)].map(([label]) => label), used };
+}
+
+/**
+ * ASNB's own word for its funds, "harus" (permissible), which `TELLS_THE_PERSON` reads as "should"
+ * in Malay. Only the word in its ruling is taken out, never ASNB's whole sentence, so "so you should
+ * buy them" added to that sentence is still caught (CR308-5, M-c).
+ */
+const ASNB_HARUS: readonly RegExp[] = [
+	/\bharus \(permissible\)/gu,
+	/\badalah harus\b/gu,
+];
+
+/** `text` without ASNB's "harus", and how many times it was taken out. */
+export function withoutAsnbHarus(text: string) {
+	let taken = 0;
+	let rest = text;
+	for (const word of ASNB_HARUS)
+		rest = rest.replace(word, () => {
+			taken += 1;
+			return "";
+		});
+	return { rest, taken };
+}
+
+/**
+ * Every figure the page may show, as it shows it (QA308-1): PIDM's limit, ASNB's fixed price and
+ * the survey's emergency-cash amount; the ages and ages' ranges (18, 50, 54, 55, 60); the sections
+ * of the Tabung Haji Act (22, 24); the Acts' and the facts' years; PRS's rules and the survey's
+ * shares; the licence's version; and the "2" of ASNB's fund Amanah Saham Bumiputera 2, a source's
+ * name. Any other number is a rate, a dividend or a figure no one approved. Dates are read apart
+ * (`figuresIn`'s `dates`).
+ */
+export const ALLOWED_FIGURES: readonly string[] = [
+	"RM 250,000.00",
+	"RM 1.00",
+	"RM 1,000.00",
+	"2",
+	"18",
+	"22",
+	"24",
+	"50",
+	"54",
+	"55",
+	"60",
+	"1991",
+	"1995",
+	"2011",
+	"2021",
+	"2024",
+	"2025",
+	"2027",
+	"61%",
+	"47%",
+	"70%",
+	"30%",
+	"8%",
+	"4.0",
+];
+
+/**
+ * The figures in `text` that aren't allowed, and the allowed ones it uses. Each of `dates` (the
+ * days the page shows: its sources' checked days and own dates, and the day it was updated, as the
+ * page writes them) is taken out first, whole; then every amount in ringgit and every other number
+ * is read, with its % sign.
+ */
+export function figuresIn(text: string, dates: readonly string[] = []) {
+	let rest = text;
+	for (const date of dates) rest = rest.split(date).join(" ");
+	const found = [
+		...rest.matchAll(
+			/RM\s?\d+(?:,\d{3})*(?:\.\d+)?|\d+(?:,\d{3})*(?:\.\d+)?%?/gu,
+		),
+	].map(([figure]) => figure.replace(/^RM\s?/u, "RM "));
+	return {
+		unknown: found.filter((figure) => !ALLOWED_FIGURES.includes(figure)),
+		used: new Set(found.filter((figure) => ALLOWED_FIGURES.includes(figure))),
+	};
+}
+
+/**
+ * A word that starts with a capital letter, or a run of capitals, inside a sentence: a name, an
+ * acronym or a title's word. A word that starts a sentence or a block (after ".", "?", "!" or a
+ * new line) is left out, as any sentence's first word is capitalised; a firm's name there is still
+ * `namesAFirm`'s.
+ */
+const CAPITALISED =
+	/(?<![.?!\n]\s*)(?<![\p{L}\p{N}'’-])\p{Lu}[\p{L}\p{N}'’&+-]*/gu;
+
+/** Every capitalised word inside a sentence of `text` (blocks apart by new lines), once each. */
+export const capitalisedIn = (text: string) =>
+	new Set(
+		[...`\n${text}`.matchAll(CAPITALISED)].map(([word]) =>
+			word.replace(/['’]s$/u, ""),
+		),
+	);
+
+/**
+ * Every capitalised word inside a sentence on the page, in each language (QA308-4): the public
+ * bodies, the schemes and their accounts, the Acts, the sources' own titles, the months of the
+ * dates and the licence. A firm, platform or app named anywhere else on the page isn't here, so a
+ * name no list of firms has yet is still caught. A new source or copy edit adds its words here,
+ * once read: the test also fails on a word here the page no longer uses.
+ */
+export const SAVINGS_PROPER_NAMES: Record<"en" | "ms", readonly string[]> = {
+	en: [
+		"AGC",
+		"ASB",
+		"ASM",
+		"ASN",
+		"ASNB",
+		"About",
+		"Account",
+		"Act",
+		"Administrator",
+		"Advice",
+		"Advisory",
+		"Akaun",
+		"Alert",
+		"Amanah",
+		"Asset",
+		"August",
+		"BNM",
+		"BY",
+		"Bank",
+		"Berhad",
+		"Bumiputera",
+		"Bursa",
+		"CC",
+		"Capability",
+		"Checker",
+		"Commission",
+		"Consolidated",
+		"Council",
+		"December",
+		"Demand",
+		"Deposit",
+		"Digital",
+		"Directories",
+		"Dividend",
+		"EPF",
+		"ETFs",
+		"Emas",
+		"Employees",
+		"Exchanges",
+		"FAQ",
+		"FAQs",
+		"Financial",
+		"Fleksibel",
+		"Fund",
+		"Government",
+		"Haji",
+		"Highlights",
+		"Inclusion",
+		"Insurance",
+		"Insurers",
+		"Investment",
+		"Investments",
+		"Investor",
+		"Islamic",
+		"Istito'ah",
+		"Joint",
+		"KWSP",
+		"Konvensional",
+		"LHDN",
+		"Lazim",
+		"Lembaga",
+		"List",
+		"Malay",
+		"Malaysia",
+		"Malaysians",
+		"Market",
+		"Members",
+		"Monthly",
+		"Motor",
+		"Muslims",
+		"Nasional",
+		"Negara",
+		"Operators",
+		"PIDM",
+		"PPA",
+		"PRS",
+		"PTPTN",
+		"Pendidikan",
+		"Pengeluaran",
+		"Pension",
+		"Penutupan",
+		"Perbadanan",
+		"Persaraan",
+		"Policy",
+		"Private",
+		"Provident",
+		"Providers",
+		"Provision",
+		"REITs",
+		"RM",
+		"RPGT",
+		"Real",
+		"Registered",
+		"Relief",
+		"Response",
+		"Restructuring",
+		"Retirement",
+		"Ruling",
+		"SC",
+		"Saham",
+		"Scheme",
+		"Securities",
+		"Sejahtera",
+		"September",
+		"Seruan",
+		"Shariah",
+		"Shariah-Compliant",
+		"Shariah-based",
+		"Shariah-compliant",
+		"Side",
+		"Simpanan",
+		"Soalan",
+		"Statistics",
+		"Structure",
+		"Survey",
+		"System",
+		"TH",
+		"Tabung",
+		"Takaful",
+		"Tax",
+		"Tinggi",
+		"Value",
+		"Vehicles",
+	],
+	ms: [
+		"AGC",
+		"ASB",
+		"ASM",
+		"ASN",
+		"ASNB",
+		"Ahli",
+		"Akaun",
+		"Akta",
+		"Alert",
+		"Amanah",
+		"Amaran",
+		"Aset",
+		"Asset",
+		"BNM",
+		"BY",
+		"Bank",
+		"Berdaftar",
+		"Berhad",
+		"Bermotor",
+		"Bulanan",
+		"Bumiputera",
+		"Bursa",
+		"CC",
+		"CKHT",
+		"Checker",
+		"Cukai",
+		"Deposit",
+		"Digital",
+		"Directories",
+		"Disatukan",
+		"Disember",
+		"Dividend",
+		"ETF",
+		"Emas",
+		"Exchanges",
+		"FAQs",
+		"Fleksibel",
+		"Haji",
+		"Harta",
+		"Hukum",
+		"Inggeris",
+		"Insurans",
+		"Investment",
+		"Investments",
+		"Investor",
+		"Islam",
+		"Istito'ah",
+		"Joint",
+		"KWSP",
+		"Kadar",
+		"Kaji",
+		"Kenderaan",
+		"Keperluan",
+		"Kerajaan",
+		"Keuntungan",
+		"Keupayaan",
+		"Kewangan",
+		"Konvensional",
+		"Kumpulan",
+		"LHDN",
+		"Lazim",
+		"Lembaga",
+		"List",
+		"Majlis",
+		"Malaysia",
+		"Memberikan",
+		"Mengenai",
+		"Nasihat",
+		"Nasional",
+		"Negara",
+		"Nilai",
+		"Ogos",
+		"PIDM",
+		"PPA",
+		"PRS",
+		"PTPTN",
+		"Pasaran",
+		"Patuh",
+		"Pekerja",
+		"Pelabur",
+		"Pelaburan",
+		"Pelepasan",
+		"Penanggung",
+		"Penasihat",
+		"Pencen",
+		"Pendidikan",
+		"Pengeluaran",
+		"Pengendali",
+		"Penstrukturan",
+		"Pentadbir",
+		"Penutupan",
+		"Perangkaan",
+		"Perbadanan",
+		"Permintaan",
+		"Persaraan",
+		"Policy",
+		"Providers",
+		"REIT",
+		"RM",
+		"Rangkuman",
+		"Registered",
+		"Relief",
+		"Response",
+		"Ruling",
+		"SC",
+		"Saham",
+		"Securities",
+		"Segi",
+		"Sejahtera",
+		"Sekuriti",
+		"Selidik",
+		"Semula",
+		"Senarai",
+		"September",
+		"Seruan",
+		"Shariah",
+		"Shariah-Compliant",
+		"Simpanan",
+		"Sistem",
+		"Skim",
+		"Soalan",
+		"Sorotan",
+		"Structure",
+		"Suruhanjaya",
+		"Swasta",
+		"Syariah",
+		"TH",
+		"Tabung",
+		"Tahun",
+		"Takaful",
+		"Tanah",
+		"Tax",
+		"Tinggi",
+		"Wang",
+	],
+};

@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
-import type { CommitmentsSource } from "#/commitments/sources";
 import { Link, SourceNote, Wordmark } from "#/design-system";
-import { GUIDE_SOURCES, type GuideId, PAGES } from "#/seo/pages";
+import {
+	GUIDE_SOURCES,
+	type GuideId,
+	type GuideSource,
+	PAGES,
+} from "#/seo/pages";
 import { formatDate } from "#/site/language";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { PageEnd, Section } from "#/site/ReadingPage";
@@ -14,34 +18,42 @@ import { GUIDE_WORDS } from "./words";
 export const sentence = "text-body";
 
 /**
- * A source, titled and linked in the page's language, opening in a new tab, with the day it was
- * checked. A source with its own date (BNM's participants list, a policy document's issue date)
- * gives it after its title. A source with no Malay version (its English address given twice) says
- * so on the Malay page, and one with only a Malay page (`onlyIn: "ms"`, #308) says so on the English
- * one.
+ * A source's words, as a page in `GUIDE_TEXT`'s language names it: a source with no Malay version
+ * (its English address given twice) says so on the Malay page, and one with only a Malay page
+ * (`onlyIn: "ms"`, #308) says so on the English one. Its title in the Sources, and a link to it in
+ * a guide's text (#308, PM308-7), both read this way.
  */
-export function Source({
-	source,
-}: {
-	source: CommitmentsSource & { dated?: string; onlyIn?: "ms" };
-}) {
+export function languageNoted(
+	source: GuideSource,
+	words: string,
+	text: {
+		englishOnly: (title: string) => string;
+		malayOnly: (title: string) => string;
+	},
+): string {
+	if (source.href.ms !== source.href.en) return words;
+	return source.onlyIn === "ms"
+		? text.malayOnly(words)
+		: text.englishOnly(words);
+}
+
+/**
+ * A source, titled and linked in the page's language, opening in a new tab, with the day it was
+ * checked: none for a page no one could open (`unopened`, #308). A source with its own date (BNM's
+ * participants list, a policy document's issue date) gives it after its title.
+ */
+function Source({ source }: { source: GuideSource }) {
 	const { CONTROLS } = useWords(SITE_WORDS);
 	const { GUIDE_TEXT } = useWords(GUIDE_WORDS);
 	const lang = useLang();
 	const dated = source.dated
 		? `${source.title[lang]}, ${formatDate(source.dated, lang)}`
 		: source.title[lang];
-	const single = source.href.ms === source.href.en;
-	const title = !single
-		? dated
-		: source.onlyIn === "ms"
-			? GUIDE_TEXT.malayOnly(dated)
-			: GUIDE_TEXT.englishOnly(dated);
 	return (
 		<SourceNote
 			publisher={source.publisher}
-			title={title}
-			checkedOn={source.checkedOn}
+			title={languageNoted(source, dated, GUIDE_TEXT)}
+			checkedOn={source.unopened ? undefined : source.checkedOn}
 			href={source.href[lang]}
 			sourceLabel={CONTROLS.source}
 			checkedLabel={CONTROLS.checked}

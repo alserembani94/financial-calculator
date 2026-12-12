@@ -680,14 +680,21 @@ const GUIDE_PUBLISHED: Record<GuideId, string> = {
 };
 
 /**
+ * A guide's source: with its own date (`dated`), the one language of a source with a single Malay
+ * page (`onlyIn`), and whether no one could open it (`unopened`, #308), as `SavingsSource` says.
+ */
+export type GuideSource = CommitmentsSource & {
+	dated?: string;
+	onlyIn?: "ms";
+	unopened?: true;
+};
+
+/**
  * Each guide's sources, in the order the page lists them: the one list behind both the page's
  * source notes and its `Article`'s citations. A source with its own date shows it after its title.
  * A source with a "check again by" date makes a build after that day warn (`guideWarnings`, #225).
  */
-export const GUIDE_SOURCES: Record<
-	GuideId,
-	readonly (CommitmentsSource & { dated?: string; onlyIn?: "ms" })[]
-> = {
+export const GUIDE_SOURCES: Record<GuideId, readonly GuideSource[]> = {
 	ccris: [CCRIS_REPORT, ECCRIS_FAQ, CCRIS_PARTICIPANTS],
 	interest: [HP_CONSUMER_GUIDE, PERSONAL_FINANCING_PD],
 	"savings-and-investments": SAVINGS_GUIDE_SOURCES,
@@ -788,7 +795,7 @@ const GUIDES: Record<
 			card: "Simpanan dan pelaburan",
 			// Draft (#308), written from the meaning.
 			description:
-				"Apa setiap jenis simpanan dan pelaburan, apa yang mengubah nilainya, siapa yang mengawal selianya, dan bila wang boleh dikeluarkan.",
+				"Apa setiap jenis simpanan dan pelaburan, apa yang mengubah nilainya, siapa yang mengawal selianya dan bila wang boleh dikeluarkan, mengikut kumpulan akses.",
 			line: "Apa setiap jenis, dan siapa yang mengawal selianya",
 		},
 	},
@@ -835,7 +842,8 @@ export function guideJsonLd(
 						// As the page's source notes name it, in both languages.
 						name: source.publisher,
 					},
-					lastReviewed: source.checkedOn,
+					// A page no one could open (`unopened`, #308) has no day it was reviewed.
+					...(source.unopened ? {} : { lastReviewed: source.checkedOn }),
 				})),
 				license: LICENSE,
 				isPartOf: { "@id": WEBSITE_ID },

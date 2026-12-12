@@ -395,6 +395,9 @@ describe("sitemap.xml", () => {
 		];
 		expect(byId("epf").dateModified).toBe("2026-12-06");
 		expect(byId("map").dateModified).toBe("2026-12-07");
+		// Kinds of savings and investments (#308), as its own literal (QA308-6): `dated` reads the
+		// same registry value it checks.
+		expect(byId("savings-and-investments").dateModified).toBe("2026-12-12");
 		expect(sitemapXml(PAGES)).toBe(
 			[
 				'<?xml version="1.0" encoding="UTF-8"?>',

@@ -352,43 +352,46 @@ Each choice: name · line, then its "What is this?" note.
 
 Drafted 2026-12-12 for the first page of the Guides' "Savings and investments" group (#301's resolution, #308), at `/savings-and-investments` and `/ms/savings-and-investments`. **Draft: for the owner's review.** The kinds' names and lines are §9's, word for word; the access groups and their notes are §4's; the More menu section and footer line are §1's. Everything else on the page is below.
 
-Each kind gives the same facts in the same order: what it is, what moves its value, who oversees or protects it, taking money out, its Shariah status (only where the scheme or the SC's list states one, in its own words), tax relief, its own record, and where to check a firm (where §9 gives a "check" line). A row ending "(link)" is the linked text that follows the row above it. No rate, dividend figure, ranking or platform name appears; the only percentages are PRS's own rules and BNM's survey figure. Tax relief is named as text: the link to the Tax relief page comes when that page ships (#289).
+Each kind gives the same facts in the same order: what it is, what moves its value, who oversees or protects it, taking money out, its Shariah status (only where the scheme or the SC's list states one, in its own words), tax relief, its own record, and where to check a firm (where §9 gives a "check" line). A row ending "(link)" is the linked text that follows the row above it. No rate, dividend figure, ranking or platform name appears; the only percentages are PRS's own rules and BNM's survey figure. Tax relief is named as text: the link to the Tax relief page comes when that page ships (#326).
 
-Each fact's source, address and check-again-by date is in `src/guides/savings-sources.ts`; the builder notes (`what-you-own/build/308/builder.md`) list which addresses could not be opened from the build's sandbox.
+Each fact's source, address and check-again-by date is in `src/guides/savings-sources.ts`, listed under its kind (`KIND_SOURCES`). A link to a page only in the other language says so, as the Sources list does: "(dalam bahasa Inggeris)" on the Malay page (`GUIDE_TEXT.englishOnly`), "(in Malay)" on the English one. A source no one could open (KWSP's two pages and Tabung Haji's two, `unopened`) shows no "Checked" date until the owner opens it by hand. The builder notes (`what-you-own/build/308/builder.md`) list which addresses could not be opened.
+
+Some lines are plain explanation, with no public body's page behind them, for the owner to accept or cut (fix round, CR308-6): property's "usually takes months and has costs such as legal fees and stamp duty", "Ownership is registered on its title at the land office", "No public body values a single property" and its record line; vehicle's "less any loan still owed on it", its value line and "No public body publishes vehicle values or protects them"; gold's value, taking out and record lines; "other" (money lent, jewellery) throughout; and the general lines on unit trusts' and shares' prices and trading days.
 
 ### 16.1 Page
 
 | Where | English | Malay |
 |---|---|---|
 | Card name (share card, draft) | Savings and investments | Simpanan dan pelaburan |
-| Description (meta) | What each kind of savings and investment is, what moves its value, who oversees it, and when money can be taken out, grouped by access. | Apa setiap jenis simpanan dan pelaburan, apa yang mengubah nilainya, siapa yang mengawal selianya, dan bila wang boleh dikeluarkan. |
+| Description (meta) | What each kind of savings and investment is, what moves its value, who oversees it, and when money can be taken out, grouped by access. | Apa setiap jenis simpanan dan pelaburan, apa yang mengubah nilainya, siapa yang mengawal selianya dan bila wang boleh dikeluarkan, mengikut kumpulan akses. |
 | Drawer line | What each kind is, and who oversees it | Apa setiap jenis, dan siapa yang mengawal selianya |
 | Source with only a Malay page | {title} (in Malay) | {title} |
 | Title | Kinds of savings and investments | Jenis simpanan dan pelaburan |
-| Intro 1 | Fourteen kinds of savings, investments and things people own, grouped by when the money can be used. For each: what it is, what moves its value, who oversees or protects it, when money can be taken out, whether it counts for tax relief, and where its own record is published. | Empat belas jenis simpanan, pelaburan dan barang milik orang ramai, dikumpulkan mengikut bila wangnya boleh digunakan. Bagi setiap satu: apa itu, apa yang mengubah nilainya, siapa yang mengawal selia atau melindunginya, bila wang boleh dikeluarkan, sama ada ia dikira untuk pelepasan cukai, dan di mana rekodnya sendiri diterbitkan. |
+| Intro 1 | Fourteen kinds of savings, investments and things people own, grouped by when the money can be used. For each: what it is, what moves its value, who oversees or protects it, when money can be taken out, whether it counts for tax relief, and where its own record is published. | Empat belas jenis simpanan, pelaburan dan barang yang dimiliki seseorang, dikumpulkan mengikut bila wangnya boleh digunakan. Bagi setiap satu: apakah ia, apa yang mengubah nilainya, siapa yang mengawal selia atau melindunginya, bila wang boleh dikeluarkan, sama ada ia dikira untuk pelepasan cukai, dan di mana rekodnya diterbitkan. |
 | Intro 2 | Petawang doesn't compare the kinds, show their rates or suggest any of them. Each register and record is linked on its publisher's own site. | Petawang tidak membandingkan jenis ini, tidak memaparkan kadarnya dan tidak mengajak sesiapa memilihnya. Setiap daftar dan rekod dipautkan ke laman penerbitnya sendiri. |
-| Label: whatItIs | What it is | Apa itu |
+| Label: whatItIs | What it is | Apakah ia |
 | Label: value | What moves its value | Apa yang mengubah nilainya |
 | Label: oversight | Who oversees or protects it | Siapa yang mengawal selia atau melindunginya |
 | Label: takingOut | Taking money out | Mengeluarkan wang |
 | Label: shariah | Shariah status | Status Syariah |
 | Label: taxRelief | Tax relief | Pelepasan cukai |
-| Label: record | Its own record | Rekodnya sendiri |
+| Label: record | Its own record | Di mana rekodnya diterbitkan |
 | Label: check | Where to check | Tempat menyemak |
-| Emergency cash (draft wording; figures from BNM) | In Bank Negara Malaysia's Financial Capability and Inclusion Demand Side Survey 2024, 61% of Malaysians reported difficulty getting RM 1,000.00 in emergency cash (2021: 47%). A national figure, not a measure of anyone's own savings. | Dalam Kaji Selidik Keupayaan dan Rangkuman Kewangan dari Segi Permintaan 2024 oleh Bank Negara Malaysia, 61% rakyat Malaysia melaporkan kesukaran untuk mendapatkan RM 1,000.00 wang tunai kecemasan (2021: 47%). Ini angka nasional, bukan ukuran simpanan sesiapa. |
+| Emergency cash (draft wording; figures from BNM) | In Bank Negara Malaysia's Financial Capability and Inclusion Demand Side Survey 2024, 61% of Malaysians reported difficulty getting RM 1,000.00 in emergency cash (2021: 47%). A national figure, not a measure of anyone's own savings. | Dalam Kaji Selidik Keupayaan dan Rangkuman Kewangan dari Segi Permintaan bagi Tahun 2024 oleh Bank Negara Malaysia, 61% rakyat Malaysia melaporkan kesukaran untuk mendapatkan RM 1,000.00 wang tunai kecemasan (2021: 47%). Ini angka nasional, bukan ukuran simpanan sesiapa. |
 | bank: whatItIs | Money in a savings or current account at a bank. | Wang dalam akaun simpanan atau semasa di bank. |
 | bank: value | The interest or profit the bank pays, at a rate it sets and can change. | Faedah atau keuntungan yang dibayar bank, pada kadar yang ditetapkan dan boleh diubah oleh bank itu. |
 | bank: oversight | Banks are licensed by Bank Negara Malaysia (BNM). PIDM protects deposits up to RM 250,000.00 per depositor at each member bank, with Islamic and conventional deposits protected separately. | Bank dilesenkan oleh Bank Negara Malaysia (BNM). PIDM melindungi deposit sehingga RM 250,000.00 bagi setiap pendeposit di setiap bank ahli, dan deposit Islam serta konvensional dilindungi secara berasingan. |
-| bank: takingOut | Any day. | Boleh dikeluarkan setiap hari. |
+| bank: takingOut | Any day. | Boleh dikeluarkan bila-bila masa. |
 | bank: taxRelief | Doesn't count for tax relief. | Tidak dikira untuk pelepasan cukai. |
 | bank: record | BNM publishes the average savings deposit rates of banks each month, in its Monthly Highlights and Statistics. Each bank states its own rates. | BNM menerbitkan purata kadar deposit simpanan bank setiap bulan dalam Sorotan & Perangkaan Bulanan. Setiap bank menyatakan kadarnya sendiri. |
 | bank: check | Is the bank licensed? | Adakah bank ini berlesen? |
 | bank: check (link) | Bank Negara Malaysia's list | Senarai Bank Negara Malaysia |
-| asnb: whatItIs | Units in a fund run by Amanah Saham Nasional Berhad (ASNB). Fixed-price funds stay at RM 1.00 a unit and pay a yearly distribution. Variable-price funds are priced at their net asset value, which moves with what the fund holds. | Unit dalam dana Amanah Saham Nasional Berhad (ASNB). Dana harga tetap kekal RM 1.00 seunit dan membayar agihan tahunan. Harga dana harga berubah ialah nilai aset bersihnya, yang naik turun mengikut aset dana. |
+| asnb: whatItIs | Units in a fund run by Amanah Saham Nasional Berhad (ASNB). Fixed-price funds stay at RM 1.00 a unit and pay a yearly distribution. Variable-price funds are priced at their net asset value, which moves with what the fund holds. | Unit dalam dana Amanah Saham Nasional Berhad (ASNB). Dana harga tetap kekal RM 1.00 seunit dan membayar agihan tahunan. Dana harga berubah pula dinilai pada nilai aset bersihnya, yang naik turun mengikut aset dana. |
 | asnb: value | For a fixed-price fund, the distribution ASNB declares once a year, added to the account as new units. For a variable-price fund, the price of its units. | Bagi dana harga tetap, agihan yang diisytiharkan ASNB setahun sekali, dikreditkan ke akaun sebagai unit baharu. Bagi dana harga berubah, harga unitnya. |
 | asnb: oversight | The Securities Commission Malaysia (SC) regulates unit trusts. PIDM doesn't protect unit trusts. | Suruhanjaya Sekuriti Malaysia (SC) mengawal selia unit amanah. PIDM tidak melindungi unit amanah. |
-| asnb: takingOut | Units in a fixed-price fund are bought back on the spot, with no charge. Units bought through EPF's Members Investment Scheme are paid back to EPF. | Unit dana harga tetap dibeli balik serta-merta, tanpa caj. Unit yang dibeli melalui Skim Pelaburan Ahli KWSP dibayar balik kepada KWSP. |
-| asnb: shariah | ASNB says the national and state fatwa councils have ruled its unit trust funds, and their dividends and bonuses, harus (permissible). | Menurut ASNB, majlis fatwa kebangsaan dan negeri telah memutuskan bahawa dana unit amanahnya, serta dividen dan bonusnya, adalah harus. |
+| asnb: takingOut | Units in a fixed-price fund are bought back on the spot, with no charge. In funds that take EPF's Members Investment Scheme, units bought through it are paid back to EPF. | Unit dana harga tetap dibeli balik serta-merta, tanpa caj. Bagi dana yang menerima Skim Pelaburan Ahli KWSP, unit yang dibeli melaluinya dibayar balik kepada KWSP. |
+| asnb: shariah | ASNB says the national and state fatwa councils have ruled its unit trust funds, and their dividends and bonuses, harus (permissible): | Menurut ASNB, majlis fatwa kebangsaan dan negeri telah memutuskan bahawa dana unit amanahnya, serta dividen dan bonusnya, adalah harus: |
+| asnb: shariah (link) | Ruling on ASB/ASN Investments | Hukum pelaburan ASB/ASN |
 | asnb: taxRelief | Doesn't count for tax relief. | Tidak dikira untuk pelepasan cukai. |
 | asnb: record | Each fund's page on ASNB's site lists its recent distributions. | Halaman setiap dana di laman ASNB menyenaraikan agihan terkininya. |
 | th: whatItIs | Savings by Muslims with Lembaga Tabung Haji (TH), mainly towards the hajj. | Simpanan orang Islam dengan Lembaga Tabung Haji (TH), terutamanya untuk menunaikan haji. |
@@ -396,7 +399,7 @@ Each fact's source, address and check-again-by date is in `src/guides/savings-so
 | th: oversight | Section 24 of the Tabung Haji Act 1995 gives a Government guarantee of payments: withdrawals the fund can't meet are paid from the Consolidated Fund. | Seksyen 24 Akta Tabung Haji 1995 memberikan jaminan Kerajaan ke atas pembayaran: pengeluaran yang tidak dapat ditampung oleh dana dibayar daripada Kumpulan Wang Disatukan. |
 | th: takingOut | Savings can be taken out. To keep a place in the hajj queue, a depositor keeps the balance TH sets. | Simpanan boleh dikeluarkan. Untuk kekal dalam giliran haji, pendeposit mengekalkan baki yang ditetapkan TH. |
 | th: taxRelief | Doesn't count for tax relief. | Tidak dikira untuk pelepasan cukai. |
-| th: record | TH announces each year's profit distribution, usually early in the following year. | TH mengumumkan agihan keuntungan setiap tahun, biasanya pada awal tahun berikutnya. |
+| th: record | TH declares each year's profit distribution after the year ends, under section 22 of the Tabung Haji Act 1995. | TH mengisytiharkan agihan keuntungan setiap tahun selepas tahun itu berakhir, di bawah seksyen 22 Akta Tabung Haji 1995. |
 | unittrust: whatItIs | Units in a fund that pools many people's money to buy shares, bonds, sukuk or money market instruments. | Unit dalam dana yang menghimpunkan wang ramai orang untuk membeli saham, bon, sukuk atau instrumen pasaran wang. |
 | unittrust: value | The fund's price per unit, its net asset value, which goes up and down with what the fund holds. | Harga seunit dana, iaitu nilai aset bersihnya, yang naik turun mengikut aset dana. |
 | unittrust: oversight | The SC regulates unit trust funds and the firms that offer them. PIDM doesn't protect unit trusts. | SC mengawal selia dana unit amanah dan syarikat yang menawarkannya. PIDM tidak melindungi unit amanah. |
@@ -409,9 +412,9 @@ Each fact's source, address and check-again-by date is in `src/guides/savings-so
 | unittrust: check (link) | the Securities Commission's Investment Checker | Investment Checker Suruhanjaya Sekuriti |
 | shares: whatItIs | A part of a company, a fund or a property trust, bought and sold on a stock exchange. | Sebahagian syarikat, dana atau amanah hartanah, yang dibeli dan dijual di bursa saham. |
 | shares: value | The price, which changes every trading day, and any dividends or distributions paid. | Harganya, yang berubah setiap hari dagangan, serta dividen atau agihan yang dibayar. |
-| shares: oversight | The SC regulates the capital market, and Bursa Malaysia runs Malaysia's stock exchange. PIDM doesn't protect stocks and shares. | SC mengawal selia pasaran modal, dan Bursa Malaysia mengendalikan bursa saham Malaysia. PIDM tidak melindungi saham. |
+| shares: oversight | The SC regulates the capital market and supervises its exchanges. Malaysian shares are listed on Bursa Malaysia. PIDM doesn't protect stocks and shares. | SC mengawal selia pasaran modal dan menyelia bursanya. Saham Malaysia disenaraikan di Bursa Malaysia. PIDM tidak melindungi saham. |
 | shares: takingOut | Sold on the exchange, on a trading day. | Dijual di bursa, pada hari dagangan. |
-| shares: shariah | The SC's Shariah Advisory Council lists the Shariah-compliant securities on Bursa Malaysia twice a year: | Majlis Penasihat Syariah SC menyenaraikan sekuriti patuh Syariah di Bursa Malaysia dua kali setahun: |
+| shares: shariah | The SC's Shariah Advisory Council lists the Shariah-compliant securities on Bursa Malaysia: | Majlis Penasihat Syariah SC menyenaraikan sekuriti patuh Syariah di Bursa Malaysia: |
 | shares: shariah (link) | List of Shariah-Compliant Securities | Senarai Sekuriti Patuh Syariah |
 | shares: taxRelief | Doesn't count for tax relief. | Tidak dikira untuk pelepasan cukai. |
 | shares: record | The exchange publishes prices every trading day. | Bursa menerbitkan harga setiap hari dagangan. |
@@ -419,7 +422,7 @@ Each fact's source, address and check-again-by date is in `src/guides/savings-so
 | shares: check (link) | the Securities Commission's Investment Checker | Investment Checker Suruhanjaya Sekuriti |
 | gold: whatItIs | Gold you hold, or gold kept for you in an account. | Emas dalam simpanan anda, atau emas yang disimpan untuk anda dalam akaun. |
 | gold: value | The price of gold, for the grams held. | Harga emas, bagi jumlah gram yang dimiliki. |
-| gold: oversight | PIDM doesn't protect gold-related investments or accounts, including gold accounts at a bank. | PIDM tidak melindungi pelaburan atau akaun berkaitan emas, termasuk akaun emas di bank. |
+| gold: oversight | PIDM doesn't protect gold-related investments or accounts. | PIDM tidak melindungi pelaburan atau akaun berkaitan emas. |
 | gold: takingOut | Sold at the price a buyer offers. | Dijual pada harga yang ditawarkan pembeli. |
 | gold: taxRelief | Doesn't count for tax relief. | Tidak dikira untuk pelepasan cukai. |
 | gold: record | No public body publishes the value of gold you hold: the price is the buyer's or the account's own. | Tiada badan awam yang menerbitkan nilai emas milik anda: harganya ialah harga pembeli atau akaun itu sendiri. |
@@ -437,7 +440,7 @@ Each fact's source, address and check-again-by date is in `src/guides/savings-so
 | sspn: takingOut | Savings can be taken out. What's taken out in a year lowers what counts for that year's tax relief. | Simpanan boleh dikeluarkan. Jumlah yang dikeluarkan dalam setahun mengurangkan jumlah yang dikira untuk pelepasan cukai tahun itu. |
 | sspn: taxRelief | What's put in, less what's taken out in the year, counts for tax relief, up to the limit LHDN sets. | Simpanan, tolak pengeluaran dalam tahun itu, dikira untuk pelepasan cukai, sehingga had yang ditetapkan LHDN. |
 | sspn: record | PTPTN announces each year's dividend, usually in the first half of the following year. | PTPTN mengumumkan dividen setiap tahun, biasanya pada separuh pertama tahun berikutnya. |
-| epf: whatItIs | Retirement savings with the Employees Provident Fund (EPF), from the employee's and the employer's contributions and any voluntary ones. Under 55 they're kept in three accounts: Akaun Persaraan, Akaun Sejahtera and Akaun Fleksibel. | Simpanan persaraan dengan Kumpulan Wang Simpanan Pekerja (KWSP), daripada caruman pekerja dan majikan serta caruman sukarela. Sebelum umur 55, simpanan disimpan dalam tiga akaun: Akaun Persaraan, Akaun Sejahtera dan Akaun Fleksibel. |
+| epf: whatItIs | Retirement savings with the Employees Provident Fund (EPF), from the employee's and the employer's contributions and any voluntary ones. Under 55 they're kept in three accounts: Akaun Persaraan, Akaun Sejahtera and Akaun Fleksibel. | Simpanan persaraan dengan Kumpulan Wang Simpanan Pekerja (KWSP), daripada caruman pekerja dan majikan serta caruman sukarela. Sebelum umur 55, simpanan ini dibahagikan kepada tiga akaun: Akaun Persaraan, Akaun Sejahtera dan Akaun Fleksibel. |
 | epf: value | Contributions, and the dividend EPF declares once a year, at the same rate on every account. | Caruman, dan dividen yang diisytiharkan KWSP setahun sekali, pada kadar yang sama bagi setiap akaun. |
 | epf: oversight | EPF runs it under the Employees Provident Fund Act 1991. | KWSP mengendalikannya di bawah Akta Kumpulan Wang Simpanan Pekerja 1991. |
 | epf: takingOut | Akaun Fleksibel: any time. Akaun Sejahtera: for set purposes such as housing, education, health and the hajj, and once between 50 and 54. Akaun Persaraan: from 55, or earlier only in cases EPF sets, such as incapacity or leaving the country. At 55 the accounts become Akaun 55, which can be taken out any time; new contributions go to Akaun Emas, which can be taken out from 60. | Akaun Fleksibel: bila-bila masa. Akaun Sejahtera: untuk tujuan tertentu seperti perumahan, pendidikan, kesihatan dan haji, serta sekali antara umur 50 dan 54. Akaun Persaraan: mulai umur 55, atau lebih awal hanya dalam keadaan yang ditetapkan KWSP, seperti hilang upaya atau meninggalkan negara. Pada umur 55, akaun ini digabungkan menjadi Akaun 55, yang boleh dikeluarkan bila-bila masa; caruman baharu masuk ke Akaun Emas, yang boleh dikeluarkan mulai umur 60. |
@@ -455,14 +458,14 @@ Each fact's source, address and check-again-by date is in `src/guides/savings-so
 | prs: check (link) | the Private Pension Administrator's list | senarai Pentadbir Pencen Swasta |
 | property: whatItIs | A home or land you own, at your own estimate of what it would sell for today. | Rumah atau tanah milik anda, mengikut anggaran anda sendiri harga jualannya hari ini. |
 | property: value | What a buyer would pay. No public body values a single property. | Harga yang sanggup dibayar pembeli. Tiada badan awam yang menilai sesebuah hartanah. |
-| property: oversight | Ownership is registered on its title at the land office. No scheme protects its value. | Pemilikan didaftarkan pada hakmilik di pejabat tanah. Tiada skim yang melindungi nilainya. |
+| property: oversight | Ownership is registered on its title at the land office. No scheme protects its value. | Pemilikan didaftarkan pada hak milik di pejabat tanah. Tiada skim yang melindungi nilainya. |
 | property: takingOut | By selling it, which usually takes months and has costs such as legal fees and stamp duty. | Dengan menjualnya, yang biasanya mengambil masa berbulan dan melibatkan kos seperti fi guaman dan duti setem. |
-| property: taxRelief | Doesn't count for tax relief. A gain on selling it can be taxed, as real property gains tax (RPGT). | Tidak dikira untuk pelepasan cukai. Keuntungan daripada menjualnya boleh dikenakan cukai keuntungan harta tanah (CKHT). |
-| property: record | Its title, at the land office. | Hakmiliknya, di pejabat tanah. |
+| property: taxRelief | Its value doesn't count for tax relief. Interest on a loan for a first home whose sale and purchase agreement was signed from 2025 to 2027 can count, up to the limit LHDN sets. A gain on selling it can be taxed, as real property gains tax (RPGT). | Nilainya tidak dikira untuk pelepasan cukai. Faedah pinjaman bagi rumah pertama yang perjanjian jual belinya dimeterai antara 2025 dan 2027 boleh dikira, sehingga had yang ditetapkan LHDN. Keuntungan daripada menjualnya boleh dikenakan cukai keuntungan harta tanah (CKHT). |
+| property: record | Its title, at the land office. | Hak miliknya, di pejabat tanah. |
 | vehicle: whatItIs | A car or motorbike you own, at your own estimate of what it would sell for today. | Kereta atau motosikal milik anda, mengikut anggaran anda sendiri harga jualannya hari ini. |
 | vehicle: value | Its age, its condition and the market for used vehicles. It usually loses value over time. | Usia, keadaan dan pasaran kenderaan terpakai. Nilainya biasanya menurun dari semasa ke semasa. |
 | vehicle: oversight | No public body publishes vehicle values or protects them. | Tiada badan awam yang menerbitkan atau melindungi nilai kenderaan. |
-| vehicle: takingOut | By selling it. A loan on it is settled first. | Dengan menjualnya. Pinjaman ke atasnya dijelaskan dahulu. |
+| vehicle: takingOut | By selling it, less any loan still owed on it. | Dengan menjualnya, tolak baki pinjaman ke atasnya, jika ada. |
 | vehicle: taxRelief | Doesn't count for tax relief. | Tidak dikira untuk pelepasan cukai. |
 | vehicle: record | For a private car, the market value on its insurance or takaful renewal notice: BNM has required insurers and takaful operators to give it since 2011. | Bagi kereta persendirian, nilai pasaran pada notis pembaharuan insurans atau takafulnya: BNM mewajibkan penanggung insurans dan pengendali takaful memaklumkan nilai ini sejak 2011. |
 | otherinvest: whatItIs | An investment not in this list, such as crypto or a share in a private business. | Pelaburan yang tiada dalam senarai ini, seperti kripto atau saham syarikat persendirian. |
@@ -485,14 +488,17 @@ Each fact's source, address and check-again-by date is in `src/guides/savings-so
 
 | Publisher | English | Malay |
 |---|---|---|
-| BNM | Financial Capability and Inclusion Demand Side Survey 2024 | Kaji Selidik Keupayaan dan Rangkuman Kewangan dari Segi Permintaan 2024 |
+| BNM | Financial Capability and Inclusion Demand Side Survey 2024 | Kaji Selidik Keupayaan dan Rangkuman Kewangan dari Segi Permintaan bagi Tahun 2024 |
 | PIDM | Deposit Insurance System | Sistem Insurans Deposit |
 | BNM | Directories | Directories |
 | BNM | Monthly Highlights & Statistics | Sorotan & Perangkaan Bulanan |
 | LHDN | Tax relief | Pelepasan cukai |
 | ASNB | Amanah Saham Bumiputera | Amanah Saham Bumiputera |
+| ASNB | Amanah Saham Bumiputera 2 | Amanah Saham Bumiputera 2 |
 | ASNB | Ruling on ASB/ASN Investments | Ruling on ASB/ASN Investments |
+| SC | About the SC | Mengenai SC |
 | TH | Pengeluaran dan Penutupan Akaun | Pengeluaran dan Penutupan Akaun |
+| TH | Soalan Lazim Seruan Istito'ah | Soalan Lazim Seruan Istito'ah |
 | AGC | Tabung Haji Act 1995 | Akta Tabung Haji 1995 |
 | SC | Investment Checker | Investment Checker |
 | SC | List of Shariah-Compliant Securities | List of Shariah-Compliant Securities |
@@ -503,7 +509,8 @@ Each fact's source, address and check-again-by date is in `src/guides/savings-so
 | PPA | PRS FAQs | PRS FAQs |
 | PPA | PRS Tax Relief | PRS Tax Relief |
 | PPA | PRS Providers | PRS Providers |
-| LHDN | Real property gains tax rates | Real property gains tax rates |
+| LHDN | Real property gains tax rates | Kadar Cukai Keuntungan Harta Tanah |
 | BNM | Provision of Advice on Market Value of Motor Vehicles by Insurers and Takaful Operators | Keperluan untuk Penanggung Insurans dan Pengendali Takaful Memberikan Nasihat Mengenai Nilai Pasaran Kenderaan Bermotor |
 | SC | List of Registered Digital Asset Exchanges | List of Registered Digital Asset Exchanges |
+| BNM | BNM and SC’s Joint Response on "Policy confusion over cryptocurrencies" | BNM and SC’s Joint Response on "Policy confusion over cryptocurrencies" |
 | SC | Investor Alert List | Investor Alert List |

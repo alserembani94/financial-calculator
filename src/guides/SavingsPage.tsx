@@ -2,7 +2,7 @@ import { Link } from "#/design-system";
 import { useLang, useWords } from "#/site/page-language";
 import { Section } from "#/site/ReadingPage";
 import { SITE_WORDS } from "#/site/words";
-import { GuidePage, sentence } from "./GuidePage";
+import { GuidePage, languageNoted, sentence } from "./GuidePage";
 import {
 	ACCESS_GROUPS,
 	GROUP_ORDER,
@@ -13,7 +13,10 @@ import type { SavingsSource } from "./savings-sources";
 import type { Fact, KindWords } from "./wording";
 import { GUIDE_WORDS } from "./words";
 
-/** A register or record, linked on its publisher's site in the page's language, in a new tab. */
+/**
+ * A register or record, linked on its publisher's site in the page's language, in a new tab. A page
+ * only in the other language says so in the link, as the Sources do (PM308-7).
+ */
 function SourceLink({
 	source,
 	children,
@@ -22,6 +25,7 @@ function SourceLink({
 	children: string;
 }) {
 	const { CONTROLS } = useWords(SITE_WORDS);
+	const { GUIDE_TEXT } = useWords(GUIDE_WORDS);
 	const lang = useLang();
 	return (
 		<Link
@@ -29,7 +33,7 @@ function SourceLink({
 			target="_blank"
 			newTabLabel={CONTROLS.newTab}
 		>
-			{children}
+			{languageNoted(source, children, GUIDE_TEXT)}
 		</Link>
 	);
 }
@@ -55,7 +59,8 @@ function FactText({
  * One kind (#308): its name as an h3 with its picker line under it, then its facts as a list of
  * terms, each named the same for every kind, in the same order: what it is, what moves its value,
  * who oversees or protects it, taking money out, its Shariah status where the scheme states one,
- * tax relief, its own record, and where to check a firm, where there's a register for it.
+ * tax relief, its own record, and where to check a firm, where there's a register for it. A plain
+ * section, not a named region: fourteen more landmarks would crowd a screen reader's list (CR308-13).
  */
 function Kind({ kind }: { kind: SavingsKind }) {
 	const { SAVINGS } = useWords(GUIDE_WORDS);
@@ -76,15 +81,10 @@ function Kind({ kind }: { kind: SavingsKind }) {
 			? []
 			: [[labels.check, words.check, links.check] as const]),
 	];
-	const id = `kind-${kind}`;
 	return (
-		<section
-			aria-labelledby={id}
-			className="flex flex-col gap-2"
-			data-kind={kind}
-		>
+		<section className="flex flex-col gap-2" data-kind={kind}>
 			<div className="flex flex-col">
-				<h3 id={id} className="text-body font-semibold">
+				<h3 id={`kind-${kind}`} className="text-body font-semibold">
 					{words.name}
 				</h3>
 				<p className="text-small text-content-secondary">{words.line}</p>

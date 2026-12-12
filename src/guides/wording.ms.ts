@@ -112,17 +112,17 @@ const pidmLimit = formatRinggit(PIDM_LIMIT.amount);
 export const SAVINGS: Words<typeof en.SAVINGS> = {
 	title: "Jenis simpanan dan pelaburan",
 	intro: [
-		"Empat belas jenis simpanan, pelaburan dan barang milik orang ramai, dikumpulkan mengikut bila wangnya boleh digunakan. Bagi setiap satu: apa itu, apa yang mengubah nilainya, siapa yang mengawal selia atau melindunginya, bila wang boleh dikeluarkan, sama ada ia dikira untuk pelepasan cukai, dan di mana rekodnya sendiri diterbitkan.",
+		"Empat belas jenis simpanan, pelaburan dan barang yang dimiliki seseorang, dikumpulkan mengikut bila wangnya boleh digunakan. Bagi setiap satu: apakah ia, apa yang mengubah nilainya, siapa yang mengawal selia atau melindunginya, bila wang boleh dikeluarkan, sama ada ia dikira untuk pelepasan cukai, dan di mana rekodnya diterbitkan.",
 		"Petawang tidak membandingkan jenis ini, tidak memaparkan kadarnya dan tidak mengajak sesiapa memilihnya. Setiap daftar dan rekod dipautkan ke laman penerbitnya sendiri.",
 	],
 	labels: {
-		whatItIs: "Apa itu",
+		whatItIs: "Apakah ia",
 		value: "Apa yang mengubah nilainya",
 		oversight: "Siapa yang mengawal selia atau melindunginya",
 		takingOut: "Mengeluarkan wang",
 		shariah: "Status Syariah",
 		taxRelief: "Pelepasan cukai",
-		record: "Rekodnya sendiri",
+		record: "Di mana rekodnya diterbitkan",
 		check: "Tempat menyemak",
 	},
 	groups: {
@@ -156,7 +156,7 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 			value:
 				"Faedah atau keuntungan yang dibayar bank, pada kadar yang ditetapkan dan boleh diubah oleh bank itu.",
 			oversight: `Bank dilesenkan oleh Bank Negara Malaysia (BNM). PIDM melindungi deposit sehingga ${pidmLimit} bagi setiap pendeposit di setiap bank ahli, dan deposit Islam serta konvensional dilindungi secara berasingan.`,
-			takingOut: "Boleh dikeluarkan setiap hari.",
+			takingOut: "Boleh dikeluarkan bila-\u2060bila masa.",
 			taxRelief: NO_RELIEF,
 			record:
 				"BNM menerbitkan purata kadar deposit simpanan bank setiap bulan dalam Sorotan & Perangkaan Bulanan. Setiap bank menyatakan kadarnya sendiri.",
@@ -165,15 +165,17 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 		asnb: {
 			name: "Unit amanah ASNB",
 			line: "ASB, ASM dan dana ASNB lain",
-			whatItIs: `Unit dalam dana Amanah Saham Nasional Berhad (ASNB). Dana harga tetap kekal ${formatRinggit(ASNB_FIXED_PRICE.amount)} seunit dan membayar agihan tahunan. Harga dana harga berubah ialah nilai aset bersihnya, yang naik turun mengikut aset dana.`,
+			whatItIs: `Unit dalam dana Amanah Saham Nasional Berhad (ASNB). Dana harga tetap kekal ${formatRinggit(ASNB_FIXED_PRICE.amount)} seunit dan membayar agihan tahunan. Dana harga berubah pula dinilai pada nilai aset bersihnya, yang naik turun mengikut aset dana.`,
 			value:
 				"Bagi dana harga tetap, agihan yang diisytiharkan ASNB setahun sekali, dikreditkan ke akaun sebagai unit baharu. Bagi dana harga berubah, harga unitnya.",
 			oversight:
 				"Suruhanjaya Sekuriti Malaysia (SC) mengawal selia unit amanah. PIDM tidak melindungi unit amanah.",
 			takingOut:
-				"Unit dana harga tetap dibeli balik serta-merta, tanpa caj. Unit yang dibeli melalui Skim Pelaburan Ahli KWSP dibayar balik kepada KWSP.",
-			shariah:
-				"Menurut ASNB, majlis fatwa kebangsaan dan negeri telah memutuskan bahawa dana unit amanahnya, serta dividen dan bonusnya, adalah harus.",
+				"Unit dana harga tetap dibeli balik serta-merta, tanpa caj. Bagi dana yang menerima Skim Pelaburan Ahli KWSP, unit yang dibeli melaluinya dibayar balik kepada KWSP.",
+			shariah: {
+				text: "Menurut ASNB, majlis fatwa kebangsaan dan negeri telah memutuskan bahawa dana unit amanahnya, serta dividen dan bonusnya, adalah harus:",
+				link: "Hukum pelaburan ASB/ASN",
+			},
 			taxRelief: NO_RELIEF,
 			record:
 				"Halaman setiap dana di laman ASNB menyenaraikan agihan terkininya.",
@@ -191,7 +193,7 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 				"Simpanan boleh dikeluarkan. Untuk kekal dalam giliran haji, pendeposit mengekalkan baki yang ditetapkan TH.",
 			taxRelief: NO_RELIEF,
 			record:
-				"TH mengumumkan agihan keuntungan setiap tahun, biasanya pada awal tahun berikutnya.",
+				"TH mengisytiharkan agihan keuntungan setiap tahun selepas tahun itu berakhir, di bawah seksyen 22 Akta Tabung Haji 1995.",
 		},
 		unittrust: {
 			name: "Unit amanah",
@@ -219,10 +221,10 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 			value:
 				"Harganya, yang berubah setiap hari dagangan, serta dividen atau agihan yang dibayar.",
 			oversight:
-				"SC mengawal selia pasaran modal, dan Bursa Malaysia mengendalikan bursa saham Malaysia. PIDM tidak melindungi saham.",
+				"SC mengawal selia pasaran modal dan menyelia bursanya. Saham Malaysia disenaraikan di Bursa Malaysia. PIDM tidak melindungi saham.",
 			takingOut: "Dijual di bursa, pada hari dagangan.",
 			shariah: {
-				text: "Majlis Penasihat Syariah SC menyenaraikan sekuriti patuh Syariah di Bursa Malaysia dua kali setahun:",
+				text: "Majlis Penasihat Syariah SC menyenaraikan sekuriti patuh Syariah di Bursa Malaysia:",
 				link: "Senarai Sekuriti Patuh Syariah",
 			},
 			taxRelief: NO_RELIEF,
@@ -235,8 +237,7 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 			whatItIs:
 				"Emas dalam simpanan anda, atau emas yang disimpan untuk anda dalam akaun.",
 			value: "Harga emas, bagi jumlah gram yang dimiliki.",
-			oversight:
-				"PIDM tidak melindungi pelaburan atau akaun berkaitan emas, termasuk akaun emas di bank.",
+			oversight: "PIDM tidak melindungi pelaburan atau akaun berkaitan emas.",
 			takingOut: "Dijual pada harga yang ditawarkan pembeli.",
 			taxRelief: NO_RELIEF,
 			record:
@@ -275,7 +276,7 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 			name: "KWSP",
 			line: "Persaraan, Sejahtera dan Fleksibel",
 			whatItIs:
-				"Simpanan persaraan dengan Kumpulan Wang Simpanan Pekerja (KWSP), daripada caruman pekerja dan majikan serta caruman sukarela. Sebelum umur 55, simpanan disimpan dalam tiga akaun: Akaun Persaraan, Akaun Sejahtera dan Akaun Fleksibel.",
+				"Simpanan persaraan dengan Kumpulan Wang Simpanan Pekerja (KWSP), daripada caruman pekerja dan majikan serta caruman sukarela. Sebelum umur 55, simpanan ini dibahagikan kepada tiga akaun: Akaun Persaraan, Akaun Sejahtera dan Akaun Fleksibel.",
 			value:
 				"Caruman, dan dividen yang diisytiharkan KWSP setahun sekali, pada kadar yang sama bagi setiap akaun.",
 			oversight:
@@ -318,12 +319,12 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 			value:
 				"Harga yang sanggup dibayar pembeli. Tiada badan awam yang menilai sesebuah hartanah.",
 			oversight:
-				"Pemilikan didaftarkan pada hakmilik di pejabat tanah. Tiada skim yang melindungi nilainya.",
+				"Pemilikan didaftarkan pada hak milik di pejabat tanah. Tiada skim yang melindungi nilainya.",
 			takingOut:
 				"Dengan menjualnya, yang biasanya mengambil masa berbulan dan melibatkan kos seperti fi guaman dan duti setem.",
 			taxRelief:
-				"Tidak dikira untuk pelepasan cukai. Keuntungan daripada menjualnya boleh dikenakan cukai keuntungan harta tanah (CKHT).",
-			record: "Hakmiliknya, di pejabat tanah.",
+				"Nilainya tidak dikira untuk pelepasan cukai. Faedah pinjaman bagi rumah pertama yang perjanjian jual belinya dimeterai antara 2025 dan 2027 boleh dikira, sehingga had yang ditetapkan LHDN. Keuntungan daripada menjualnya boleh dikenakan cukai keuntungan harta tanah (CKHT).",
+			record: "Hak miliknya, di pejabat tanah.",
 		},
 		vehicle: {
 			name: "Kenderaan",
@@ -334,7 +335,7 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 				"Usia, keadaan dan pasaran kenderaan terpakai. Nilainya biasanya menurun dari semasa ke semasa.",
 			oversight:
 				"Tiada badan awam yang menerbitkan atau melindungi nilai kenderaan.",
-			takingOut: "Dengan menjualnya. Pinjaman ke atasnya dijelaskan dahulu.",
+			takingOut: "Dengan menjualnya, tolak baki pinjaman ke atasnya, jika ada.",
 			taxRelief: NO_RELIEF,
 			record:
 				"Bagi kereta persendirian, nilai pasaran pada notis pembaharuan insurans atau takafulnya: BNM mewajibkan penanggung insurans dan pengendali takaful memaklumkan nilai ini sejak 2011.",

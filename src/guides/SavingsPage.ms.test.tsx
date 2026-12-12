@@ -14,6 +14,7 @@ import { malayTwins } from "#/seo/pages";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { pairs } from "#/site/test/wording-walk";
 import * as siteMs from "#/site/wording.ms";
+import { languageNoted } from "./GuidePage";
 import {
 	ACCESS_GROUPS,
 	GROUP_ORDER,
@@ -25,12 +26,16 @@ import {
 	BNM_MHS,
 	KWSP_ACCOUNTS,
 	LHDN_RELIEFS,
+	LHDN_RPGT,
 	PIDM_DEPOSITS,
+	PTPTN,
+	type SavingsSource,
+	SC_ABOUT,
 	TH_SAVINGS,
 } from "./savings-sources";
 import { namesAFirm, ratesIn } from "./test/savings-guards";
 import type { Fact, KindWords } from "./wording";
-import { SAVINGS } from "./wording.ms";
+import { GUIDE_TEXT, SAVINGS } from "./wording.ms";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -47,11 +52,12 @@ const text = (node: Element | null) => {
 		block.append(" ");
 	return norm(copy.textContent ?? "");
 };
-const fact = (value: Fact) =>
+/** A fact as the Malay page reads it: a link to an English-only page says so (PM308-7). */
+const fact = (value: Fact, source?: SavingsSource) =>
 	norm(
 		typeof value === "string"
 			? value
-			: `${value.text} ${value.link} ${siteMs.CONTROLS.newTab}`,
+			: `${value.text} ${languageNoted(source as SavingsSource, value.link, GUIDE_TEXT)} ${siteMs.CONTROLS.newTab}`,
 	);
 
 async function visit(path: string) {
@@ -121,6 +127,7 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 				.map(([path]) => path),
 		).toEqual([]);
 		expect(left.map(([path]) => path).sort()).toEqual([
+			"guides.SAVINGS.kinds.asnb.shariah.link",
 			"guides.SAVINGS.kinds.otherinvest.record.link",
 			"guides.SAVINGS.kinds.shares.shariah.link",
 			"guides.SAVINGS.kinds.unittrust.shariah.link",
@@ -138,7 +145,13 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 		for (const group of GROUP_ORDER)
 			for (const kind of ACCESS_GROUPS[group]) {
 				const words: KindWords = SAVINGS.kinds[kind];
-				const section = screen.getByRole("region", { name: words.name });
+				const section = document.querySelector(
+					`[data-kind="${kind}"]`,
+				) as HTMLElement;
+				expect(
+					within(section).getByRole("heading", { level: 3 }),
+				).toHaveTextContent(words.name);
+				const links = KIND_SOURCES[kind];
 				const shown = (
 					[
 						"whatItIs",
@@ -155,7 +168,14 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 					[...section.querySelectorAll("dt")].map((dt) => dt.textContent),
 				).toEqual(shown.map((name) => SAVINGS.labels[name]));
 				expect([...section.querySelectorAll("dd")].map(text)).toEqual(
-					shown.map((name) => fact(words[name] as Fact)),
+					shown.map((name) =>
+						fact(
+							words[name] as Fact,
+							name === "check" || name === "shariah" || name === "record"
+								? links[name]
+								: undefined,
+						),
+					),
 				);
 				const { check, shariah, record } = KIND_SOURCES[kind];
 				expect(
@@ -168,8 +188,13 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 						.map((s) => s.href.ms),
 				);
 			}
-		// BNM's list in Malay, under /bm/.
-		expect(BNM_DIRECTORIES.href.ms).toMatch(/\/bm\/directories\/$/);
+		// BNM's Malay address for its list leads to the English page (CR308-9), so the link says so.
+		expect(BNM_DIRECTORIES.href.ms).toBe(BNM_DIRECTORIES.href.en);
+		expect(
+			screen.getAllByRole("link", {
+				name: /^Senarai Bank Negara Malaysia \(dalam bahasa Inggeris\)/,
+			}),
+		).toHaveLength(2);
 	});
 
 	it("links the sources, with Malay titles, and says which have only an English page", async () => {
@@ -181,18 +206,33 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 			.getAllByRole("paragraph")
 			.map((p) => norm(p.textContent ?? ""));
 		expect(lines[0]).toBe(
-			"Sumber: BNM, Kaji Selidik Keupayaan dan Rangkuman Kewangan dari Segi Permintaan 2024 (dibuka dalam tab baharu). Disemak 12 Disember 2026.",
+			"Sumber: BNM, Kaji Selidik Keupayaan dan Rangkuman Kewangan dari Segi Permintaan bagi Tahun 2024 (dibuka dalam tab baharu). Disemak 12 Disember 2026.",
 		);
 		const line = (title: string) =>
 			lines.find((l) => l.includes(`, ${title}`)) ?? "";
 		// With a Malay page: no note.
-		for (const source of [PIDM_DEPOSITS, BNM_MHS, KWSP_ACCOUNTS, LHDN_RELIEFS])
+		for (const source of [
+			PIDM_DEPOSITS,
+			BNM_MHS,
+			KWSP_ACCOUNTS,
+			LHDN_RELIEFS,
+			LHDN_RPGT,
+			SC_ABOUT,
+		])
 			expect(line(source.title.ms), source.title.en).not.toContain(
 				"bahasa Inggeris",
 			);
-		// Tabung Haji's page is in Malay only: no note on the Malay page.
+		// LHDN's own Malay page for RPGT, with its Malay title (PM308-1).
+		expect(line(LHDN_RPGT.title.ms)).toBe(
+			"Sumber: LHDN, Kadar Cukai Keuntungan Harta Tanah (dibuka dalam tab baharu). Disemak 12 Disember 2026.",
+		);
+		// Tabung Haji's and PTPTN's pages are in Malay only: no note on the Malay page. TH's page no
+		// one could open has no "Disemak" day (CR308-4).
 		expect(line(TH_SAVINGS.title.ms)).toBe(
-			`Sumber: TH, ${TH_SAVINGS.title.ms} (dibuka dalam tab baharu). Disemak 12 Disember 2026.`,
+			`Sumber: TH, ${TH_SAVINGS.title.ms} (dibuka dalam tab baharu).`,
+		);
+		expect(line(PTPTN.title.ms)).toBe(
+			`Sumber: PTPTN, ${PTPTN.title.ms} (dibuka dalam tab baharu). Disemak 12 Disember 2026.`,
 		);
 		// With only an English page: it says so.
 		const englishOnly = SAVINGS_GUIDE_SOURCES.filter(
@@ -234,5 +274,6 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 		await user.click(within(footer).getByRole("link", { name: SAVINGS.title }));
 		await screen.findByRole("heading", { level: 1, name: SAVINGS.title });
 		expect(router.state.location.pathname).toBe(`/ms/${GUIDE}`);
+		expect(router.state.matches.at(-1)?.routeId).toBe(`/ms/${GUIDE}`);
 	});
 });

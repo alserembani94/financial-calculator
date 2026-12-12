@@ -7,7 +7,9 @@
 
 import {
 	ASNB_ASB,
+	ASNB_ASB2,
 	ASNB_RULING,
+	BNM_CRYPTO,
 	BNM_DIRECTORIES,
 	BNM_FCI_SURVEY,
 	BNM_MHS,
@@ -23,11 +25,13 @@ import {
 	PPA_TAX_RELIEF,
 	PTPTN,
 	type SavingsSource,
+	SC_ABOUT,
 	SC_ALERT_LIST,
 	SC_DAX_LIST,
 	SC_INVESTMENT_CHECKER,
 	SC_SHARIAH_LIST,
 	TH_ACT,
+	TH_ISTITOAH,
 	TH_SAVINGS,
 } from "./savings-sources";
 
@@ -81,10 +85,21 @@ export const KIND_SOURCES: Record<
 		sources: [PIDM_DEPOSITS, BNM_DIRECTORIES, BNM_MHS, LHDN_RELIEFS],
 		check: BNM_DIRECTORIES,
 	},
-	asnb: { sources: [ASNB_ASB, ASNB_RULING, PIDM_DEPOSITS, LHDN_RELIEFS] },
-	th: { sources: [TH_SAVINGS, TH_ACT, LHDN_RELIEFS] },
+	asnb: {
+		sources: [
+			ASNB_ASB,
+			ASNB_ASB2,
+			ASNB_RULING,
+			SC_ABOUT,
+			PIDM_DEPOSITS,
+			LHDN_RELIEFS,
+		],
+		shariah: ASNB_RULING,
+	},
+	th: { sources: [TH_SAVINGS, TH_ISTITOAH, TH_ACT, LHDN_RELIEFS] },
 	unittrust: {
 		sources: [
+			SC_ABOUT,
 			PIDM_DEPOSITS,
 			SC_INVESTMENT_CHECKER,
 			SC_SHARIAH_LIST,
@@ -95,6 +110,7 @@ export const KIND_SOURCES: Record<
 	},
 	shares: {
 		sources: [
+			SC_ABOUT,
 			PIDM_DEPOSITS,
 			SC_INVESTMENT_CHECKER,
 			SC_SHARIAH_LIST,
@@ -111,13 +127,13 @@ export const KIND_SOURCES: Record<
 	sspn: { sources: [PTPTN, LHDN_RELIEFS] },
 	epf: { sources: [KWSP_ACCOUNTS, KWSP_DIVIDEND, LHDN_RELIEFS] },
 	prs: {
-		sources: [PPA_STRUCTURE, PPA_FAQ, PPA_TAX_RELIEF, PPA_PROVIDERS],
+		sources: [PPA_STRUCTURE, PPA_FAQ, SC_ABOUT, PPA_TAX_RELIEF, PPA_PROVIDERS],
 		check: PPA_PROVIDERS,
 	},
 	property: { sources: [LHDN_RELIEFS, LHDN_RPGT] },
 	vehicle: { sources: [BNM_MOTOR_VALUE, LHDN_RELIEFS] },
 	otherinvest: {
-		sources: [SC_DAX_LIST, SC_ALERT_LIST, LHDN_RELIEFS],
+		sources: [SC_DAX_LIST, BNM_CRYPTO, SC_ALERT_LIST, LHDN_RELIEFS],
 		check: SC_ALERT_LIST,
 		record: SC_DAX_LIST,
 	},

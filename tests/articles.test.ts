@@ -396,17 +396,33 @@ describe("the guides' check-again-by dates through the build (#225)", () => {
 		vi.useRealTimers();
 	});
 
+	it("are checked by every build: the config has the plugin (QA308-5)", async () => {
+		const { default: config } = await import("../vite.config.ts");
+		const resolved = await (
+			config as (env: {
+				command: "build" | "serve";
+				mode: string;
+				isPreview: boolean;
+			}) => { plugins: unknown[] } | Promise<{ plugins: unknown[] }>
+		)({ command: "build", mode: "production", isPreview: false });
+		const names = (resolved.plugins as unknown[])
+			.flat(Number.POSITIVE_INFINITY)
+			.map((plugin) => (plugin as { name?: string } | null)?.name);
+		expect(names.filter((name) => name === "guide-checks")).toHaveLength(1);
+		expect(names).toContain("articles");
+	});
+
 	it("warn through this.warn, and never fail the build", () => {
 		expect(() => start(guideChecks(() => "2027-04-01"))).not.toThrow();
 		const warned = start(guideChecks(() => "2027-04-01"));
 		expect(
 			warned.filter((w) => w.startsWith("guides: /interest:")),
 		).toHaveLength(2);
-		// Kinds of savings and investments (#308): fourteen of its sources are due by then.
+		// Kinds of savings and investments (#308): sixteen of its sources are due by then.
 		expect(
 			warned.filter((w) => w.startsWith("guides: /savings-and-investments:")),
-		).toHaveLength(14);
-		expect(warned).toHaveLength(16);
+		).toHaveLength(16);
+		expect(warned).toHaveLength(18);
 	});
 
 	it("are checked on Malaysia's day by default", () => {
