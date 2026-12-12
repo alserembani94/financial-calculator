@@ -7,6 +7,7 @@ import {
 	Newspaper,
 	Percent,
 	Receipt,
+	ReceiptText,
 	ShieldCheck,
 	Wallet,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import type { LoanGuideId, SchemeId } from "#/seo/pages";
 export type SitePage =
 	| "salary"
 	| "commitments"
+	| "tax-relief"
 	| "map"
 	| "articles"
 	| "about"
@@ -75,6 +77,9 @@ export const SECONDARY_PAGES: readonly {
  */
 export const TOOL_PAGES = [
 	{ page: "commitments", icon: Wallet },
+	// Lucide has no receipt with a percent sign (#289's wish): a receipt with lines of text, which the
+	// PCB guide's plain receipt doesn't use (#326).
+	{ page: "tax-relief", icon: ReceiptText },
 ] as const satisfies readonly { page: SitePage; icon: LucideIcon }[];
 
 /** A page under Tools. */

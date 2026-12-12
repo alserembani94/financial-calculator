@@ -42,7 +42,7 @@ const salaryField = (page: Page, path = "/salary") =>
 
 type MainPage = "salary" | "map";
 /** A page under Tools (#324). */
-type ToolPage = "commitments";
+type ToolPage = "commitments" | "tax-relief";
 type SubPage = "epf" | "socso" | "eis" | "pcb";
 /** A page under More (#166): an article's own page marks Articles too. */
 type MorePage = "articles" | "about" | "ccris" | "interest";
@@ -59,6 +59,8 @@ const PAGES: {
 	{ path: "/salary", current: "salary" },
 	// Under Tools (#324), at its old address.
 	{ path: "/commitments", current: null, tool: "commitments" },
+	// Tax relief (#326), the second card.
+	{ path: "/tax-relief", current: null, tool: "tax-relief" },
 	{ path: "/map", current: "map" },
 	{ path: "/epf", current: null, sub: "epf" },
 	{ path: "/socso", current: null, sub: "socso" },
@@ -79,6 +81,7 @@ const PAGES: {
 	{ path: "/no-such-page", current: null },
 	{ path: "/ms/salary", current: "salary" },
 	{ path: "/ms/commitments", current: null, tool: "commitments" },
+	{ path: "/ms/tax-relief", current: null, tool: "tax-relief" },
 	{ path: "/ms/map", current: "map" },
 	{ path: "/ms/epf", current: null, sub: "epf" },
 	{ path: "/ms/articles", current: null, more: "articles" },
@@ -956,6 +959,7 @@ test.describe("axe at 1280px", () => {
 		"/salary",
 		"/commitments",
 		"/ms/commitments",
+		"/tax-relief",
 		"/map",
 		"/epf",
 		"/about",
@@ -1147,6 +1151,16 @@ test.describe("Tools (#324)", () => {
 				await page.keyboard.press(key);
 			await expect(card).toBeFocused();
 		}
+		// Right to Tax relief's card beside it (#326), Left back, and Left again wraps to the last.
+		const taxRelief = menu.getByRole("menuitem", { name: "Tax relief" });
+		await page.keyboard.press("ArrowRight");
+		await expect(taxRelief).toBeFocused();
+		await page.keyboard.press("ArrowLeft");
+		await expect(card).toBeFocused();
+		await page.keyboard.press("ArrowLeft");
+		await expect(menu.getByRole("menuitem").last()).toBeFocused();
+		await page.keyboard.press("ArrowRight");
+		await expect(card).toBeFocused();
 		await page.keyboard.press("Escape");
 		await expect(menu).toBeHidden();
 		await expect(tools(page)).toBeFocused();

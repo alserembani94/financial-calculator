@@ -404,6 +404,8 @@ describe("sitemap.xml", () => {
 				"  </url>",
 				// Commitments (#218), dated the day its text last changed.
 				...dated("commitments"),
+				// Tax relief (#326), dated the day its text last changed.
+				...dated("tax-relief"),
 				// Your map (#88), dated the day its data last changed (#68).
 				...dated("map"),
 				...dated("epf"),
@@ -638,6 +640,7 @@ describe("the route check", () => {
 		expect(PATHS).toEqual([
 			"/salary",
 			"/commitments",
+			"/tax-relief",
 			"/map",
 			"/epf",
 			"/socso",
@@ -706,6 +709,7 @@ describe("the plugin", () => {
 				"pcb",
 				"salary",
 				"socso",
+				"tax-relief",
 			].map((id) =>
 				expect.stringMatching(new RegExp(`^${id}\\.[0-9a-f]{8}\\.png$`)),
 			),

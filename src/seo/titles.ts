@@ -14,6 +14,7 @@ export const SITE_NAME = "Petawang";
 export const OG_TITLES = {
 	salary: "Salary take-home calculator for Malaysia",
 	commitments: "Your commitments: loans and monthly payments",
+	"tax-relief": "Tax relief",
 	map: "Your map: EPF retirement savings at 60",
 	epf: "Employees Provident Fund (EPF) rates in Malaysia",
 	socso: "Social Security (SOCSO) rates in Malaysia",
@@ -36,6 +37,7 @@ export type TitledPage = keyof typeof OG_TITLES;
 export const OG_TITLES_MS: { readonly [K in TitledPage]: string } = {
 	salary: "Kalkulator gaji bersih untuk Malaysia",
 	commitments: "Komitmen anda: pinjaman dan bayaran bulanan",
+	"tax-relief": "Pelepasan cukai",
 	map: "Peta anda: simpanan persaraan KWSP pada umur 60",
 	epf: "Kadar caruman KWSP di Malaysia",
 	socso: "Kadar caruman PERKESO di Malaysia",

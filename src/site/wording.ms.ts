@@ -52,6 +52,7 @@ export const NAV: Words<typeof en.NAV> = {
 	salary: "Gaji",
 	tools: "Alatan",
 	commitments: "Komitmen",
+	"tax-relief": "Pelepasan cukai",
 	map: "Peta anda",
 	articles: "Artikel",
 	about: "Tentang",
@@ -64,6 +65,8 @@ export const NAV: Words<typeof en.NAV> = {
 	lines: {
 		salary: "Gaji bersih anda dan setiap potongannya",
 		commitments: "Pinjaman dan bayaran bulanan lain berbanding gaji bersih",
+		"tax-relief":
+			"Pelepasan cukai anda berbanding setiap had, dan anggaran bayaran balik",
 		map: "Simpanan KWSP anda menjelang umur 60",
 		articles: "Perubahan terkini dan kesannya pada angka anda",
 		about: "Cara Petawang mengira",

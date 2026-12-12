@@ -33,6 +33,7 @@ const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 const PATHS = [
 	"/salary",
 	"/commitments",
+	"/tax-relief",
 	"/map",
 	"/epf",
 	"/socso",
@@ -44,6 +45,7 @@ const PATHS = [
 	"/no-such-page",
 	"/ms/salary",
 	"/ms/commitments",
+	"/ms/tax-relief",
 	"/ms/map",
 	"/ms/epf",
 	"/ms/socso",
@@ -328,8 +330,9 @@ test.describe("the drawer", () => {
 		await expect(nav.getByRole("link")).toHaveText([
 			/^Salary/,
 			/^Your map/,
-			// The Tools group (#324), Commitments' tile with its line.
+			// The Tools group (#324), Commitments' tile with its line, then Tax relief's (#326).
 			"CommitmentsLoans and other monthly payments against your take-home",
+			"Tax reliefYour tax reliefs against each limit, and a possible refund",
 			"EPF",
 			"SOCSO",
 			"EIS",
@@ -345,7 +348,7 @@ test.describe("the drawer", () => {
 		await expect(nav.getByRole("heading", { name: "Tools" })).toBeVisible();
 		await expect(
 			nav.getByRole("list", { name: "Tools" }).getByRole("link"),
-		).toHaveText([/^Commitments/]);
+		).toHaveText([/^Commitments/, /^Tax relief/]);
 		// Each Guides group is a list named by its heading, More's section names (#224).
 		await expect(
 			nav.getByRole("list", { name: "Guides: Deductions" }),
@@ -446,6 +449,9 @@ test.describe("the drawer", () => {
 		["/salary", "Your map", "/map"],
 		["/map", "Commitments", "/commitments"],
 		["/ms/salary", "Komitmen", "/ms/commitments"],
+		// Tax relief (#326), the second tool.
+		["/commitments", "Tax relief", "/tax-relief"],
+		["/ms/map", "Pelepasan cukai", "/ms/tax-relief"],
 		["/map", "About", "/about"],
 		["/about", "Articles", "/articles"],
 		["/ms/articles", "Tentang", "/ms/about"],
@@ -625,6 +631,7 @@ test.describe("the drawer", () => {
 			"/ms/salary",
 			"/ms/map",
 			"/ms/commitments",
+			"/ms/tax-relief",
 			"/ms/epf",
 			"/ms/socso",
 			"/ms/eis",
@@ -637,7 +644,7 @@ test.describe("the drawer", () => {
 		// The Tools group, headed "Alatan" (#324).
 		await expect(
 			drawer(page).getByRole("list", { name: "Alatan" }).getByRole("link"),
-		).toHaveText([/^Komitmen/]);
+		).toHaveText([/^Komitmen/, /^Pelepasan cukai/]);
 		// Artikel and Tentang headed "Petawang", as in Lagi (PM324-1).
 		await expect(
 			drawer(page).getByRole("list", { name: "Petawang" }).getByRole("link"),

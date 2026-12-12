@@ -56,6 +56,7 @@ async function openMenu() {
 const MARKED = [
 	["/salary", NAV.salary],
 	["/commitments", NAV.commitments],
+	["/tax-relief", NAV["tax-relief"]],
 	["/map", NAV.map],
 	["/articles", NAV.articles],
 	["/about", NAV.about],
@@ -127,6 +128,7 @@ describe("the drawer", () => {
 					"/salary",
 					"/map",
 					"/commitments",
+					"/tax-relief",
 					"/epf",
 					"/socso",
 					"/eis",
@@ -137,17 +139,19 @@ describe("the drawer", () => {
 					"/about",
 				].map((p) => `${prefix}${p}`),
 			);
-			// Tiles with their lines: the main pages, the tools (#324), and Articles before About (#166).
-			const tiles = [...links.slice(0, 3), ...links.slice(9)];
+			// Tiles with their lines: the main pages, the tools (#324, #326), and Articles before About
+			// (#166).
+			const tiles = [...links.slice(0, 4), ...links.slice(10)];
 			expect(tiles.map((a) => a.textContent)).toEqual([
 				`${W.NAV.salary}${W.NAV.lines.salary}`,
 				`${W.NAV.map}${W.NAV.lines.map}`,
 				`${W.NAV.commitments}${W.NAV.lines.commitments}`,
+				`${W.NAV["tax-relief"]}${W.NAV.lines["tax-relief"]}`,
 				`${W.NAV.articles}${W.NAV.lines.articles}`,
 				`${W.NAV.about}${W.NAV.lines.about}`,
 			]);
 			for (const a of tiles) expect(a.className).toMatch(/rounded-card/);
-			expect(links.slice(3, 9).map((a) => a.textContent)).toEqual([
+			expect(links.slice(4, 10).map((a) => a.textContent)).toEqual([
 				...Object.values(W.FOOTER.links),
 				W.NAV.ccris,
 				W.NAV.interest,
@@ -160,7 +164,7 @@ describe("the drawer", () => {
 				within(toolsList)
 					.getAllByRole("link")
 					.map((a) => a.getAttribute("href")),
-			).toEqual([`${prefix}/commitments`]);
+			).toEqual([`${prefix}/commitments`, `${prefix}/tax-relief`]);
 			expect(
 				within(pages()).getByRole("heading", { name: W.NAV.tools }),
 			).toBeInTheDocument();
@@ -209,6 +213,8 @@ describe("the drawer", () => {
 			"lucide-map",
 			// Commitments' wallet, as on its card in the laptop header's Tools (#289).
 			"lucide-wallet",
+			// Tax relief's receipt with lines (#326): lucide has no receipt with a percent sign.
+			"lucide-receipt-text",
 			"lucide-shield-check",
 			"lucide-heart-pulse",
 			"lucide-briefcase",
