@@ -536,3 +536,9 @@ Strings the first build of the page (#307) needed that §1 to §14 don't give. *
 | Share card: line | Savings, investments and things you own. | Simpanan, pelaburan dan barang milik anda. |
 | Share card: image description | Petawang: What you own. Savings, investments and things you own. | Petawang: harta anda. Simpanan, pelaburan dan barang milik anda. |
 | Page title (`<title>`, without " · Petawang") | What you own | Harta anda |
+| Search: the app's name (JSON-LD `WebApplication.name`) | Petawang what you own list | Senarai harta Petawang |
+| Search: the day the page's text last changed (JSON-LD `dateModified`, sitemap `lastmod`; not shown) | 2026-12-13 | 2026-12-13 |
+| Edit's name for screen readers: the item's name, or its kind's, then its value, so two unnamed items of a kind are told apart (PM307-7) | Edit {name}, {value} | Ubah {name}, {value} |
+| Remove's name for screen readers, as Edit's | Remove {name}, {value} | Buang {name}, {value} |
+| Error while adding, no value (§10.3's offers Remove, which only an item being edited has; CR307-14) | Please enter the value. | Sila masukkan nilai. |
+| Error while adding, 0.00 (as above) | Please enter an amount above RM 0.00. | Sila masukkan jumlah melebihi RM 0.00. |

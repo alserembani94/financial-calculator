@@ -3,7 +3,6 @@ import { type FormEvent, useEffect, useId, useState } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { YEARS, type Year } from "#/breakdown";
 import { AMOUNT_MAX, amountProblem } from "#/commitments";
-import { cleanName, NAME_MAX } from "#/commitments/storage";
 import {
 	Button,
 	Card,
@@ -14,6 +13,7 @@ import {
 	type Sen,
 	TextField,
 } from "#/design-system";
+import { cleanName, NAME_MAX } from "#/site/device-list";
 import { useLang, useWords } from "#/site/page-language";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";
 import { AddSheet, pickTile } from "#/site/sheet/sheet";

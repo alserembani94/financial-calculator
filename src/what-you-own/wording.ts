@@ -5,7 +5,7 @@
 // translation, with its Malay twin in ./wording.ms.ts.
 
 import { formatRinggit, type Sen } from "#/design-system";
-import { formatMonth, LOCALE } from "#/site/language";
+import { formatMonth, formatMonthName } from "#/site/language";
 import { ITEMS_MAX, type Kind, type PickerGroup, VALUE_MAX } from "./index";
 
 /** The page's top (copy §2). */
@@ -77,8 +77,12 @@ export const GROUPS: Record<PickerGroup, string> = {
 export const LIST = {
 	heading: "What you own",
 	edit: "Edit",
-	/** The Edit button's name for screen readers. */
-	editLabel: (name: string) => `Edit ${name}`,
+	/**
+	 * The Edit button's name for screen readers, with the item's value, so two unnamed items of a
+	 * kind are told apart (PM307-7). Draft (§17).
+	 */
+	editLabel: (name: string, value: Sen) =>
+		`Edit ${name}, ${formatRinggit(value)}`,
 	asAt: (month: string) => `As at ${formatMonth(month, "en")}`,
 } as const;
 
@@ -87,13 +91,6 @@ export const PICKER = {
 	title: "What do you want to add?",
 	cancel: "Cancel",
 } as const;
-
-/** A month's name alone, "December", for the "as at" month's choice. */
-const monthName = (month: number) =>
-	new Intl.DateTimeFormat(LOCALE.en, {
-		month: "long",
-		timeZone: "UTC",
-	}).format(new Date(Date.UTC(2026, month - 1, 1)));
 
 /** The form (copy §10.1 and §10.3). */
 export const FORM = {
@@ -110,12 +107,14 @@ export const FORM = {
 	/** The "as at" month's two choices. Draft (§17): the copy names only the whole field. */
 	month: "Month",
 	year: "Year",
-	monthName,
+	/** A month's name alone, "December", for the "as at" month's choice. */
+	monthName: (month: number) => formatMonthName(month, "en"),
 	save: "Save",
 	cancel: "Cancel",
 	remove: "Remove",
-	/** Remove's name for screen readers. */
-	removeLabel: (name: string) => `Remove ${name}`,
+	/** Remove's name for screen readers, with the item's value, as Edit's. Draft (§17). */
+	removeLabel: (name: string, value: Sen) =>
+		`Remove ${name}, ${formatRinggit(value)}`,
 	/** Remove asks inline first, as Commitments' and Tax relief's do. Draft (§17). */
 	removeConfirm: (name: string) => `Remove ${name}?`,
 	removeKeep: "Keep",
@@ -125,5 +124,13 @@ export const FORM = {
 		"too-large": (typed: Sen) =>
 			`${formatRinggit(typed)} is more than this page can keep (${formatRinggit(VALUE_MAX)} an item).`,
 		future: "Please choose this month or earlier.",
+	},
+	/**
+	 * While adding there's no Remove, so the errors that offer it say what to do alone (CR307-14).
+	 * Draft (§17).
+	 */
+	errorsAdding: {
+		empty: "Please enter the value.",
+		zero: `Please enter an amount above ${formatRinggit(0)}.`,
 	},
 } as const;

@@ -3,7 +3,7 @@
 // bertanda draf ada dalam §17 salinan itu, untuk semakan pemilik.
 
 import { formatRinggit } from "#/design-system";
-import { formatMonth, LOCALE, type Words } from "#/site/language";
+import { formatMonth, formatMonthName, type Words } from "#/site/language";
 import { ITEMS_MAX, VALUE_MAX } from "./index";
 import type * as en from "./wording";
 
@@ -64,7 +64,8 @@ export const GROUPS: Words<typeof en.GROUPS> = {
 export const LIST: Words<typeof en.LIST> = {
 	heading: "Harta anda",
 	edit: "Ubah",
-	editLabel: (name) => `Ubah ${name}`,
+	// Draf (§17).
+	editLabel: (name, value) => `Ubah ${name}, ${formatRinggit(value)}`,
 	asAt: (month) => `Pada ${formatMonth(month, "ms")}`,
 };
 
@@ -86,15 +87,12 @@ export const FORM: Words<typeof en.FORM> = {
 	// Draf (§17).
 	month: "Bulan",
 	year: "Tahun",
-	monthName: (month) =>
-		new Intl.DateTimeFormat(LOCALE.ms, {
-			month: "long",
-			timeZone: "UTC",
-		}).format(new Date(Date.UTC(2026, month - 1, 1))),
+	monthName: (month) => formatMonthName(month, "ms"),
 	save: "Simpan",
 	cancel: "Batal",
 	remove: "Buang",
-	removeLabel: (name) => `Buang ${name}`,
+	// Draf (§17).
+	removeLabel: (name, value) => `Buang ${name}, ${formatRinggit(value)}`,
 	// Draf (§17), seperti soalan Komitmen dan Pelepasan cukai.
 	removeConfirm: (name) => `Buang ${name}?`,
 	removeKeep: "Simpan",
@@ -104,5 +102,10 @@ export const FORM: Words<typeof en.FORM> = {
 		"too-large": (typed) =>
 			`${formatRinggit(typed)} melebihi had halaman ini (${formatRinggit(VALUE_MAX)} setiap item).`,
 		future: "Sila pilih bulan ini atau lebih awal.",
+	},
+	// Draf (§17).
+	errorsAdding: {
+		empty: "Sila masukkan nilai.",
+		zero: `Sila masukkan jumlah melebihi ${formatRinggit(0)}.`,
 	},
 };

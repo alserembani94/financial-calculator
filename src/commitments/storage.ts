@@ -4,6 +4,7 @@
 // hand edit, or another site's script on a shared origin. A line that fails its check is dropped
 // on its own, so one bad line doesn't cost the rest, and a field added later needs no migration.
 
+import { cleanName, isMonth, NAME_MAX, thisMonth } from "#/site/device-list";
 import {
 	AMOUNT_MAX,
 	AMOUNT_MIN,
@@ -26,10 +27,11 @@ import {
 	paymentsLeftProblem,
 } from "./index";
 
-export const commitmentsStorageKey = "petawang-commitments";
+// The name and month helpers are shared with What you own (src/site/device-list.ts, CR307-4);
+// they're exported from here too, for this page's own modules.
+export { cleanName, NAME_MAX, thisMonth };
 
-/** The longest name a line keeps: a nickname such as "Myvi", not a description. */
-export const NAME_MAX = 40;
+export const commitmentsStorageKey = "petawang-commitments";
 
 /** What's saved, read back. With storage blocked or full, `lines` is this tab's copy. */
 export interface Loaded {
@@ -60,16 +62,9 @@ export interface Loaded {
 let session: { lines: Line[]; guarantor?: Guarantor; lastId?: number } | null =
 	null;
 
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-
-/** This month as "2026-12", in the device's time zone. */
-export function thisMonth(now = new Date()): string {
-	return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-}
-
 /** A month as saved, "2026-11", if it's a real month and not after this one. */
 const pastMonth = (value: unknown): value is string =>
-	typeof value === "string" && MONTH.test(value) && value <= thisMonth();
+	isMonth(value) && value <= thisMonth();
 
 /**
  * A saved line, if it passes every check; otherwise null. The details #221 and #222 added are optional,
@@ -152,10 +147,6 @@ function lineFrom(value: unknown): Line | null {
 
 const isWhole = (value: unknown): value is number =>
 	typeof value === "number" && Number.isSafeInteger(value);
-
-/** A name as kept: trimmed, then at most `NAME_MAX` characters, with no space left at the end. */
-export const cleanName = (name: string) =>
-	name.trim().slice(0, NAME_MAX).trimEnd();
 
 /** Whether this browser lets the page keep anything. */
 function storageWorks(): boolean {

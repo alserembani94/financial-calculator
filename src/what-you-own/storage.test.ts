@@ -86,6 +86,8 @@ describe("What you own's saved list", () => {
 				item({ id: 10, value: 1 }),
 			],
 			blocked: false,
+			// Ids 2 to 8 look like items, so a save keeps them (CR307-1); the rest don't.
+			unread: 7,
 			unreadable: true,
 		});
 	});
@@ -167,6 +169,108 @@ describe("What you own's saved list", () => {
 		expect(lastIdKept()).toBe(0);
 	});
 
+	describe("what this build can't read (CR307-1, CR307-3, QA307-1)", () => {
+		/** A record a later build might save: an EPF item by account (#311) between two bank ones. */
+		const epf = {
+			id: 2,
+			kind: "epf",
+			epf: { persaraan: 100 },
+			asAt: "2026-11",
+		};
+
+		it("keeps an item it can't read on a save, as it was and in its place, and never gives its id again", () => {
+			put({ version: 1, items: [item({ id: 1 }), epf, item({ id: 3 })] });
+			const { items, unread, unreadable } = loadWhatYouOwn();
+			expect(items.map(({ id }) => id)).toEqual([1, 3]);
+			expect(unread).toBe(1);
+			expect(unreadable).toBe(true);
+			expect(nextId(items)).toBe(4);
+			const added = item({ id: 4, name: "New" });
+			expect(saveWhatYouOwn([...items, added])).toBe(true);
+			expect(kept()).toEqual({
+				version: 1,
+				items: [item({ id: 1 }), epf, item({ id: 3 }), added],
+			});
+			// Removing what it reads leaves the rest as it was.
+			saveWhatYouOwn([added]);
+			expect(kept()).toEqual({ version: 1, items: [epf, added] });
+		});
+
+		it("gives the next id after every whole id kept, read or not", () => {
+			put({
+				items: [
+					item({ id: 1 }),
+					{ ...epf, id: 7 },
+					// Not ids: they don't count.
+					{ ...epf, id: 9.5 },
+					{ ...epf, id: "12" },
+				],
+			});
+			expect(lastIdKept()).toBe(7);
+			expect(nextId([item({ id: 1 })])).toBe(8);
+			// Once it's gone from the record, its id is still never given again.
+			saveWhatYouOwn([item({ id: 1 }), item({ id: 8 })]);
+			expect(nextId([item({ id: 1 }), item({ id: 8 })])).toBe(9);
+		});
+
+		it("an item of this tab's with a kept item's id takes its place, so no id is kept twice", () => {
+			put({ items: [item({ id: 1 }), epf] });
+			saveWhatYouOwn([item({ id: 1 }), item({ id: 2, name: "Here" })]);
+			expect(kept().items).toEqual([
+				item({ id: 1 }),
+				item({ id: 2, name: "Here" }),
+			]);
+		});
+
+		it("counts what it can't read towards the 50: a save never takes the total past it", () => {
+			const many = Array.from({ length: 49 }, (_, i) => item({ id: i + 1 }));
+			put({ items: [...many, { ...epf, id: 50 }] });
+			expect(loadWhatYouOwn()).toMatchObject({ unread: 1 });
+			saveWhatYouOwn([...many, item({ id: 51 })]);
+			const saved = kept().items as { id: number }[];
+			expect(saved).toHaveLength(50);
+			expect(saved.at(-1)).toEqual({ ...epf, id: 50 });
+		});
+
+		it("treats a record a newer build saved as read-only: what it reads shows, a save keeps it for this tab only", () => {
+			const newer = JSON.stringify({
+				version: 2,
+				items: [item({ id: 1 }), epf],
+			});
+			localStorage.setItem(whatYouOwnStorageKey, newer);
+			expect(loadWhatYouOwn()).toEqual({
+				items: [item({ id: 1 })],
+				blocked: true,
+				unread: 1,
+				unreadable: true,
+			});
+			const added = item({ id: nextId([item({ id: 1 })]), name: "New" });
+			expect(added.id).toBe(3);
+			expect(saveWhatYouOwn([item({ id: 1 }), added])).toBe(false);
+			expect(localStorage.getItem(whatYouOwnStorageKey)).toBe(newer);
+			expect(loadWhatYouOwn()).toMatchObject({
+				items: [item({ id: 1 }), added],
+				blocked: true,
+			});
+			expect(nextId([item({ id: 1 }), added])).toBe(4);
+			// Clear saved details still clears it.
+			clearWhatYouOwn();
+			expect(loadWhatYouOwn()).toEqual({ items: [], blocked: false });
+		});
+
+		it("reads and writes a record of this version, an older one, or one without a version", () => {
+			for (const version of [1, 0, undefined, "2"]) {
+				put({ version, items: [item()] });
+				expect(loadWhatYouOwn(), String(version)).toEqual({
+					items: [item()],
+					blocked: false,
+				});
+				expect(saveWhatYouOwn([item({ name: "Joint" })])).toBe(true);
+				expect(kept().version).toBe(1);
+			}
+		});
+	});
+
 	it("is cleared by Clear saved details, with Salary's and the others' records", () => {
 		saveWhatYouOwn([item()]);
 		localStorage.setItem("petawang-theme", "dark");
@@ -230,6 +334,14 @@ describe("with storage blocked or full", () => {
 	it("full: a removed item's id is still never given again", () => {
 		saveWhatYouOwn([item({ id: 1 }), item({ id: 2 })]);
 		fill();
+		expect(saveWhatYouOwn([item({ id: 1 })])).toBe(false);
+		expect(lastIdKept()).toBe(2);
+		expect(nextId([item({ id: 1 })])).toBe(3);
+	});
+
+	it("full: an id given only in this tab's copy is still never given again", () => {
+		fill();
+		expect(saveWhatYouOwn([item({ id: 1 }), item({ id: 2 })])).toBe(false);
 		expect(saveWhatYouOwn([item({ id: 1 })])).toBe(false);
 		expect(lastIdKept()).toBe(2);
 		expect(nextId([item({ id: 1 })])).toBe(3);

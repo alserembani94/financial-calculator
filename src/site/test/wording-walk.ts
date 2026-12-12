@@ -375,10 +375,10 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	// #307: What you own's names, months and the largest value.
 	// A name the person typed is theirs in both languages: only the kind's name is wording.
 	"whatYouOwn.itemName": { kind: ["bank", ""] },
-	"whatYouOwn.LIST.editLabel": { name: ["Bank account"] },
+	"whatYouOwn.LIST.editLabel": { name: ["Bank account", 100_000] },
 	"whatYouOwn.LIST.asAt": { month: ["2026-11"] },
 	"whatYouOwn.FORM.monthName": { january: [1], december: [12] },
-	"whatYouOwn.FORM.removeLabel": { name: ["Bank account"] },
+	"whatYouOwn.FORM.removeLabel": { name: ["Bank account", 100_000] },
 	"whatYouOwn.FORM.removeConfirm": { name: ["Bank account"] },
 	"whatYouOwn.FORM.errors.too-large": { typed: [10_000_000_001] },
 	// #227: the day the links were checked.

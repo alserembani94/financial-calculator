@@ -41,6 +41,14 @@ export function formatMonth(month: string, lang: Lang): string {
 	}).format(new Date(`${month}-01T00:00:00Z`));
 }
 
+/** A month's name alone, 1 for January, in the page's language: "December", or "Disember". */
+export function formatMonthName(month: number, lang: Lang): string {
+	return new Intl.DateTimeFormat(LOCALE[lang], {
+		month: "long",
+		timeZone: "UTC",
+	}).format(new Date(Date.UTC(2026, month - 1, 1)));
+}
+
 /** Each language's address prefix: English pages sit at the root, Malay ones under `/ms` (#105). */
 export const PREFIX: Record<Lang, string> = { en: "", ms: "/ms" };
 

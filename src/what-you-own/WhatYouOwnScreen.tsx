@@ -1,7 +1,13 @@
 import { ArrowLeft } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import {
+	type FormEvent,
+	Fragment,
+	type ReactNode,
+	useEffect,
+	useId,
+	useState,
+} from "react";
 import { Button as RACButton } from "react-aria-components";
-import { cleanName, NAME_MAX, thisMonth } from "#/commitments/storage";
 import {
 	Button,
 	Card,
@@ -14,6 +20,7 @@ import {
 	TextField,
 	Wordmark,
 } from "#/design-system";
+import { cleanName, NAME_MAX, thisMonth } from "#/site/device-list";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
@@ -40,7 +47,13 @@ import {
 	type ValueKind,
 	valueProblem,
 } from "./index";
-import { loadWhatYouOwn, nextId, saveWhatYouOwn } from "./storage";
+import {
+	type Loaded,
+	loadWhatYouOwn,
+	nextId,
+	saveWhatYouOwn,
+	whatYouOwnStorageKey,
+} from "./storage";
 import { WHAT_YOU_OWN_WORDS } from "./words";
 
 /** What the sheet shows: nothing, the picker (back from `from`'s form), or a kind's form. */
@@ -66,6 +79,9 @@ const YEARS_BACK = 10;
 const ADD_ID = "own-add";
 const FULL_ID = "own-full";
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
+/** Whether the list holds the most it keeps, counting kept items this build can't read. */
+const isFull = ({ items, unread = 0 }: Loaded) =>
+	items.length + unread >= ITEMS_MAX;
 /** An item's row, by its id: unique in the list (#206). */
 const rowId = (item: Item) => `own-${item.id}`;
 /** An item's Edit button. */
@@ -87,36 +103,64 @@ const editId = (item: Item) => `own-${item.id}-edit`;
 export function WhatYouOwnScreen() {
 	const { PAGE, HERO } = useWords(WHAT_YOU_OWN_WORDS);
 	const href = usePageHref();
-	const [loaded] = useState(loadWhatYouOwn);
-	const [items, setItems] = useState(loaded.items);
-	const [blocked, setBlocked] = useState(loaded.blocked);
+	const [loaded, setLoaded] = useState(loadWhatYouOwn);
+	const { items, blocked } = loaded;
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
 	// Where focus goes once the sheet has closed, when what opened it is gone: Add once a removed
 	// item's row is gone, or the message once the list fills and Add is gone.
 	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
 
-	const keep = (next: Item[]) => {
-		setItems(next);
-		setBlocked(!saveWhatYouOwn(next));
+	// Another tab changed the list, or Clear saved details cleared it (CR307-2, QA307-2): show
+	// what's kept now. An item's open form closes if the item is gone, with focus on Add; a new
+	// item's form stays open, with what's typed, and Save adds it to the list as it is then.
+	useEffect(() => {
+		const onStorage = (event: StorageEvent) => {
+			if (event.key !== null && event.key !== whatYouOwnStorageKey) return;
+			const now = loadWhatYouOwn();
+			setLoaded(now);
+			const open = sheet.at === "form" ? sheet.item : undefined;
+			if (open && !now.items.some(({ id }) => id === open.id)) {
+				setSheet({ at: "closed" });
+				setFocusTo(ADD_ID);
+			}
+		};
+		window.addEventListener("storage", onStorage);
+		return () => window.removeEventListener("storage", onStorage);
+	}, [sheet, setFocusTo]);
+
+	/**
+	 * Saves a change to the list as it's kept now, read again first, so a save never brings back
+	 * what another tab removed or Clear saved details cleared, nor loses what another tab added.
+	 */
+	const change = (edit: (now: Loaded) => Item[]) => {
+		const now = loadWhatYouOwn();
+		const next = edit(now);
+		const after = { ...now, items: next, blocked: !saveWhatYouOwn(next) };
+		setLoaded(after);
+		return after;
 	};
 	const onSave = (kind: ValueKind, item: Item | undefined, entry: Entry) => {
-		const next = item
-			? items.map((each) =>
-					each.id === item.id ? { ...each, ...entry } : each,
-				)
-			: [...items, { id: nextId(items), kind, ...entry }];
-		keep(next);
+		const after = change((now) =>
+			item
+				? now.items.map((each) =>
+						each.id === item.id ? { ...each, ...entry } : each,
+					)
+				: // Filled in another tab meanwhile: the message in Add's place says so.
+					isFull(now)
+					? now.items
+					: [...now.items, { id: nextId(now.items), kind, ...entry }],
+		);
 		setSheet({ at: "closed" });
 		// An edited item's Edit stays in place, so the sheet gives it focus back itself.
-		if (!item && next.length >= ITEMS_MAX) setFocusTo(FULL_ID);
+		if (!item && isFull(after)) setFocusTo(FULL_ID);
 	};
 	const onRemove = (item: Item) => {
-		keep(items.filter(({ id }) => id !== item.id));
+		change((now) => now.items.filter(({ id }) => id !== item.id));
 		setSheet({ at: "closed" });
 		setFocusTo(ADD_ID);
 	};
 	const { own } = whatYouOwn(items);
-	const full = items.length >= ITEMS_MAX;
+	const full = isFull(loaded);
 	return (
 		<div className="flex min-h-full flex-col">
 			<SiteHeader
@@ -179,6 +223,25 @@ export function WhatYouOwnScreen() {
 			/>
 		</div>
 	);
+}
+
+/**
+ * Text with a line break offered after each comma, so an amount at a narrow width with large text
+ * breaks only between its digit groups, "RM 100,000,/000.00", never inside one (QA307-5).
+ */
+function breakAfterCommas(text: string): ReactNode {
+	const parts = text.split(",");
+	return parts.map((part, i) => (
+		// biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed text, never reordered.
+		<Fragment key={i}>
+			{part}
+			{i < parts.length - 1 ? (
+				<>
+					,<wbr />
+				</>
+			) : null}
+		</Fragment>
+	));
 }
 
 /** A list's row, as Commitments' rows. */
@@ -258,12 +321,12 @@ function OwnList({
 														data-figure="value"
 														data-sen={item.value}
 													>
-														{formatRinggit(item.value)}
+														{breakAfterCommas(formatRinggit(item.value))}
 													</span>
 													<Button
 														id={editId(item)}
 														variant="tertiary"
-														aria-label={LIST.editLabel(name)}
+														aria-label={LIST.editLabel(name, item.value)}
 														className="px-0"
 														onPress={() =>
 															onEdit({ at: "form", kind: item.kind, item })
@@ -313,8 +376,6 @@ function OwnSheet({
 				/>
 			) : sheet.at === "form" ? (
 				<OwnForm
-					// A new form for each kind and item: its fields start from what's saved.
-					key={`${sheet.kind}-${sheet.item?.id ?? "new"}`}
 					kind={sheet.kind}
 					item={sheet.item}
 					onBack={() => onSheet({ at: "pick", from: sheet.kind })}
@@ -375,8 +436,9 @@ function Picker({
 }
 
 /**
- * A kind's tile: its name, then its line. A kind whose own form comes later (EPF, #311; units ×
- * price, #310) is shown, and can't be picked yet.
+ * A kind's tile: its name, then its line, both its name for screen readers, so what it's called
+ * holds what it shows (QA307-4). A kind whose own form comes later (EPF, #311; units × price,
+ * #310) is shown, and can't be picked yet.
  */
 function KindTile({
 	kind,
@@ -396,8 +458,7 @@ function KindTile({
 				className: "data-disabled:cursor-default data-disabled:opacity-60",
 			})}
 			autoFocus={autoFocus}
-			aria-labelledby={nameId}
-			aria-describedby={lineId}
+			aria-labelledby={`${nameId} ${lineId}`}
 			data-kind={kind}
 			isDisabled={!isValueKind(kind)}
 			onPress={() => {
@@ -447,6 +508,8 @@ function OwnForm({
 	onRemove: (item: Item) => void;
 }) {
 	const { FORM, itemName } = useWords(WHAT_YOU_OWN_WORDS);
+	// While adding there's no Remove to offer (CR307-14).
+	const errors = item ? FORM.errors : { ...FORM.errors, ...FORM.errorsAdding };
 	const { CONTROLS } = useWords(SITE_WORDS);
 	// This month, as the form opens: the default "as at", and the latest it takes.
 	const [now] = useState(() => thisMonth());
@@ -474,8 +537,8 @@ function OwnForm({
 		wrong === null
 			? undefined
 			: wrong === "too-large"
-				? FORM.errors["too-large"](value ?? VALUE_MAX)
-				: FORM.errors[wrong];
+				? breakAfterCommas(errors["too-large"](value ?? VALUE_MAX))
+				: errors[wrong];
 	return (
 		<form
 			noValidate
@@ -575,7 +638,10 @@ function OwnForm({
 							<Button
 								variant="tertiary"
 								className="px-0"
-								aria-label={FORM.removeLabel(itemName(item.kind, item.name))}
+								aria-label={FORM.removeLabel(
+									itemName(item.kind, item.name),
+									item.value,
+								)}
 								{...ask}
 							>
 								{FORM.remove}

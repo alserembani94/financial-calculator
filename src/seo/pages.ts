@@ -532,8 +532,8 @@ function taxReliefEntry(
 
 const WHAT_YOU_OWN_PATH = "/what-you-own";
 
-/** The day What you own's text last changed (#307): its `dateModified`. */
-const WHAT_YOU_OWN_UPDATED = "2026-12-12";
+/** The day What you own's text last changed (#307): its `dateModified` (copy §17). */
+const WHAT_YOU_OWN_UPDATED = "2026-12-13";
 
 /**
  * What you own's own words in each language (#307): its name is copy §1's, its description, card

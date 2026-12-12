@@ -777,3 +777,60 @@ describe("the Tax relief entry (#326)", () => {
 		});
 	});
 });
+
+describe("the What you own entry (#307)", () => {
+	const own = byId("what-you-own");
+	const twin = malayTwins().find(
+		(e) => e.id === "ms-what-you-own",
+	) as PageEntry;
+	/** The page's WebApplication node in its JSON-LD graph. */
+	const app = (entry: PageEntry) =>
+		(entry.jsonLd as { "@graph": Record<string, unknown>[] })["@graph"].find(
+			(node) => node["@type"] === "WebApplication",
+		);
+
+	it("holds copy §1's name and §17's drafts: description, card, app name and the day its text last changed, in both languages (QA307-6, CR307-12)", () => {
+		expect(own).toMatchObject({
+			path: "/what-you-own",
+			file: "what-you-own.html",
+			title: "What you own · Petawang",
+			description:
+				"List what you have in accounts, schemes and investments, and the things you own, each as at its own month. What you enter stays on your device.",
+			og: {
+				title: "What you own",
+				name: "What you own",
+				line: "Savings, investments and things you own.",
+				alt: "Petawang: What you own. Savings, investments and things you own.",
+			},
+			dateModified: "2026-12-13",
+		});
+		expect(app(own)).toMatchObject({
+			"@id": `${ORIGIN}/what-you-own#app`,
+			name: "Petawang what you own list",
+			description: own.description,
+			inLanguage: "en-MY",
+		});
+		expect(own.robots).toBeUndefined();
+		expect(cardFor(own)).not.toBe(DEFAULT_CARD);
+		expect(twin).toMatchObject({
+			path: "/ms/what-you-own",
+			file: "ms/what-you-own.html",
+			lang: "ms",
+			title: "Harta anda · Petawang",
+			description:
+				"Senaraikan apa yang anda ada dalam akaun, skim dan pelaburan, serta barang milik anda, bersama bulan nilainya. Semuanya kekal pada peranti anda.",
+			og: {
+				title: "Harta anda",
+				name: "Harta anda",
+				line: "Simpanan, pelaburan dan barang milik anda.",
+				alt: "Petawang: harta anda. Simpanan, pelaburan dan barang milik anda.",
+			},
+			dateModified: "2026-12-13",
+		});
+		expect(app(twin)).toMatchObject({
+			name: "Senarai harta Petawang",
+			description: twin.description,
+			inLanguage: "ms-MY",
+		});
+	});
+});

@@ -99,12 +99,6 @@ export function valueProblem(value: Sen | null): ValueProblem | null {
 	return null;
 }
 
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-
-/** Whether a value is a month as saved, "2026-12". */
-export const isMonth = (value: unknown): value is string =>
-	typeof value === "string" && MONTH.test(value);
-
 /** Why an "as at" month can't be saved (copy §10.3): after `now`, this month. Null when it can. */
 export const asAtProblem = (asAt: string, now: string): "future" | null =>
 	asAt > now ? "future" : null;

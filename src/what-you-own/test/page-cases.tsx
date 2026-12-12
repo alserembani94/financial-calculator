@@ -48,9 +48,10 @@ export interface PageWords {
 	monthName: (month: number) => string;
 	save: string;
 	edit: string;
-	editLabel: (name: string) => string;
+	/** Edit's name for screen readers: the item's name and its value, "RM 1,000.00" (PM307-7). */
+	editLabel: (name: string, value: string) => string;
 	remove: string;
-	removeLabel: (name: string) => string;
+	removeLabel: (name: string, value: string) => string;
 	removeConfirm: (name: string) => string;
 	keep: string;
 	/** "As at December 2026". */
@@ -59,12 +60,17 @@ export interface PageWords {
 	monthYear: (month: number, year: number) => string;
 	errorEmpty: string;
 	errorZero: string;
+	/** The same two while adding, with no Remove to offer (CR307-14). */
+	errorEmptyAdding: string;
+	errorZeroAdding: string;
 	errorTooLarge: (typed: string) => string;
 	errorFuture: string;
 	/** On a Malay page, the English strings of the wording modules found in its text. */
 	englishIn?: (text: string) => string[];
 }
 
+/** A name matcher that reads a no-break space as a space: amounts have one after "RM". */
+const named = (text: string) => (name: string) => norm(name) === norm(text);
 const norm = (value: string) =>
 	value.replace(/\s+/g, " ").replaceAll("⁠", "").trim();
 /** A node's text as it reads, each part apart from the next, without the word joiners. */
@@ -109,6 +115,28 @@ const description = (field: HTMLElement) =>
 			.map((id) => document.getElementById(id)?.textContent ?? "")
 			.join(" "),
 	);
+
+/** Every focus stop from now on, as "tag: its text", until `stop` (prior art: MapScreen.test.tsx). */
+function focusStops() {
+	const stops: string[] = [];
+	const on = (event: FocusEvent) => {
+		const el = event.target as HTMLElement;
+		const labelledBy = el
+			.getAttribute("aria-labelledby")
+			?.split(" ")
+			.map((id) => document.getElementById(id)?.textContent ?? "")
+			.join(" ");
+		const name =
+			el.tagName === "INPUT"
+				? `#${el.id}`
+				: (el.getAttribute("aria-label") ?? labelledBy ?? el.textContent ?? "");
+		stops.push(
+			`${el.getAttribute("role") ?? el.tagName.toLowerCase()}: ${norm(name)}`,
+		);
+	};
+	document.addEventListener("focusin", on);
+	return { stops, stop: () => document.removeEventListener("focusin", on) };
+}
 
 export function pageCases(W: PageWords) {
 	beforeEach(() => {
@@ -175,7 +203,9 @@ export function pageCases(W: PageWords) {
 		label = W.value,
 	) {
 		await user.click(addButton());
-		await user.click(within(sheet()).getByRole("button", { name: tile }));
+		await user.click(
+			within(sheet()).getByRole("button", { name: tileName(tile) }),
+		);
 		const form = sheet();
 		await waitFor(() => expect(nameIn(form)).toHaveFocus());
 		if (name) await user.type(nameIn(form), name);
@@ -184,7 +214,38 @@ export function pageCases(W: PageWords) {
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	}
 
+	/** A picker tile's name for screen readers: its kind's name, then its line (QA307-4). */
+	const tileName = (kind: string) => {
+		const line = W.groups
+			.flatMap(([, kinds]) => kinds)
+			.find(([name]) => name === kind)?.[1];
+		if (!line) throw new Error(`no tile ${kind}`);
+		return `${kind} ${line}`;
+	};
 	const [bank, fd] = W.groups[0][1].map(([name]) => name);
+	/** Add, its picker and the bank account's form, its fields, then Save. */
+	const FOCUS_FORM = [
+		`button: ${W.add}`,
+		`dialog: ${W.pickerTitle}`,
+		`button: ${tileName(bank)}`,
+		`dialog: ${bank}`,
+		"input: #own-name",
+		"input: #own-value",
+		`button: ${W.save}`,
+	];
+	const FOCUS_ADD = [...FOCUS_FORM, `button: ${W.add}`];
+	const FOCUS_FULL = [...FOCUS_FORM, `p: ${W.full}`];
+	const FOCUS_REMOVE = [
+		`button: ${norm(W.editLabel("Joint", "RM 3,000.00"))}`,
+		`dialog: ${bank}`,
+		"input: #own-name",
+		`button: ${norm(W.removeLabel("Joint", "RM 3,000.00"))}`,
+		`button: ${W.keep}`,
+		`button: ${norm(W.removeLabel("Joint", "RM 3,000.00"))}`,
+		`button: ${W.keep}`,
+		`button: ${W.remove}`,
+		`button: ${W.add}`,
+	];
 	const property = W.groups[2][1][0][0];
 
 	describe(`${W.path}: What you own with single-value items (#307)`, () => {
@@ -219,12 +280,11 @@ export function pageCases(W: PageWords) {
 			for (const [group, kinds] of W.groups) {
 				const section = within(dialog).getByRole("region", { name: group });
 				const tiles = within(section).getAllByRole("button");
-				expect(
-					tiles.map((t) => t.getAttribute("aria-labelledby") !== null),
-				).toEqual(kinds.map(() => true));
 				for (const [i, [name, line]] of kinds.entries()) {
-					expect(tiles[i]).toHaveAccessibleName(name);
-					expect(tiles[i]).toHaveAccessibleDescription(line);
+					// Its name holds everything it shows, name then line (QA307-4), and nothing more.
+					expect(tiles[i]).toHaveAccessibleName(`${name} ${line}`);
+					expect(norm(tiles[i].textContent ?? "")).toBe(norm(`${name}${line}`));
+					expect(tiles[i]).toHaveAccessibleDescription("");
 					if (W.later.includes(name)) expect(tiles[i]).toBeDisabled();
 					else expect(tiles[i]).toBeEnabled();
 				}
@@ -236,7 +296,7 @@ export function pageCases(W: PageWords) {
 			).toHaveLength(14);
 			// A kind that comes later does nothing when pressed.
 			await user.click(
-				within(dialog).getByRole("button", { name: W.later[0] }),
+				within(dialog).getByRole("button", { name: tileName(W.later[0]) }),
 			);
 			expect(sheet()).toHaveAccessibleName(W.pickerTitle);
 			// Cancel closes it, and focus goes back to Add.
@@ -249,7 +309,9 @@ export function pageCases(W: PageWords) {
 			const user = userEvent.setup();
 			const { unmount } = await visit();
 			await user.click(addButton());
-			await user.click(within(sheet()).getByRole("button", { name: bank }));
+			await user.click(
+				within(sheet()).getByRole("button", { name: tileName(bank) }),
+			);
 			const form = sheet();
 			expect(form).toHaveAccessibleName(bank);
 			await waitFor(() => expect(nameIn(form)).toHaveFocus());
@@ -308,7 +370,9 @@ export function pageCases(W: PageWords) {
 			await visit();
 			await add(user, fd, "10000");
 			await user.click(addButton());
-			await user.click(within(sheet()).getByRole("button", { name: property }));
+			await user.click(
+				within(sheet()).getByRole("button", { name: tileName(property) }),
+			);
 			const form = sheet();
 			const value = valueIn(form, W.valueThing);
 			expect(description(value)).toBe(W.valueThingHelp);
@@ -337,23 +401,29 @@ export function pageCases(W: PageWords) {
 			const user = userEvent.setup();
 			await visit();
 			await user.click(addButton());
-			await user.click(within(sheet()).getByRole("button", { name: bank }));
+			await user.click(
+				within(sheet()).getByRole("button", { name: tileName(bank) }),
+			);
 			const form = sheet();
 			const value = valueIn(form);
 			const save = within(form).getByRole("button", { name: W.save });
 			await user.click(save);
 			expect(value).toHaveFocus();
 			expect(value).toHaveAttribute("aria-invalid", "true");
-			expect(within(form).getByText(W.errorEmpty)).toBeInTheDocument();
+			// Adding, there's no Remove to offer (CR307-14).
+			expect(within(form).getByText(W.errorEmptyAdding)).toBeInTheDocument();
 			await user.type(value, "0");
 			await user.click(save);
-			expect(within(form).getByText(W.errorZero)).toBeInTheDocument();
+			expect(within(form).getByText(W.errorZeroAdding)).toBeInTheDocument();
 			await user.clear(value);
 			await user.type(value, "100000000.01");
 			await user.click(save);
-			expect(
-				within(form).getByText(W.errorTooLarge("RM 100,000,000.01")),
-			).toBeInTheDocument();
+			const tooLarge = within(form).getByText(
+				W.errorTooLarge("RM 100,000,000.01"),
+			);
+			// Both amounts break only after a thousands comma (QA307-5).
+			expect(tooLarge.innerHTML).toContain("100,<wbr>000,<wbr>000.01");
+			expect(tooLarge.innerHTML).toContain("100,<wbr>000,<wbr>000.00");
 			expect(kept()).toBeNull();
 			// The most it takes is fine.
 			await user.clear(value);
@@ -370,7 +440,9 @@ export function pageCases(W: PageWords) {
 			const user = userEvent.setup();
 			await visit();
 			await user.click(addButton());
-			await user.click(within(sheet()).getByRole("button", { name: bank }));
+			await user.click(
+				within(sheet()).getByRole("button", { name: tileName(bank) }),
+			);
 			const form = sheet();
 			await user.type(nameIn(form), `   ${"A".repeat(39)} B`);
 			expect(nameIn(form)).toHaveValue(`${"A".repeat(39)} `);
@@ -385,7 +457,9 @@ export function pageCases(W: PageWords) {
 			const user = userEvent.setup();
 			await visit();
 			await user.click(addButton());
-			await user.click(within(sheet()).getByRole("button", { name: bank }));
+			await user.click(
+				within(sheet()).getByRole("button", { name: tileName(bank) }),
+			);
 			const form = sheet();
 			expect(trigger(form, W.month)).toHaveTextContent(W.monthName(6));
 			await user.type(valueIn(form), "500");
@@ -413,12 +487,16 @@ export function pageCases(W: PageWords) {
 			]);
 			const user = userEvent.setup();
 			await visit();
-			const edit = screen.getByRole("button", { name: W.editLabel("Joint") });
+			const edit = screen.getByRole("button", {
+				name: named(W.editLabel("Joint", "RM 3,000.00")),
+			});
 			expect(edit).toHaveTextContent(W.edit);
 			// An unnamed item's Edit names its kind.
 			const vehicle = W.groups[2][1][1][0];
 			expect(
-				screen.getByRole("button", { name: W.editLabel(vehicle) }),
+				screen.getByRole("button", {
+					name: named(W.editLabel(vehicle, "RM 45,000.00")),
+				}),
 			).toBeInTheDocument();
 			await user.click(edit);
 			const form = sheet();
@@ -436,7 +514,9 @@ export function pageCases(W: PageWords) {
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			await waitFor(() =>
 				expect(
-					screen.getByRole("button", { name: W.editLabel("Joint") }),
+					screen.getByRole("button", {
+						name: named(W.editLabel("Joint", "RM 3,200.00")),
+					}),
 				).toHaveFocus(),
 			);
 			expect(kept()?.items).toEqual([
@@ -451,7 +531,11 @@ export function pageCases(W: PageWords) {
 			savedItems([{ asAt: "2012-05" }]);
 			const user = userEvent.setup();
 			await visit();
-			await user.click(screen.getByRole("button", { name: W.editLabel(bank) }));
+			await user.click(
+				screen.getByRole("button", {
+					name: named(W.editLabel(bank, "RM 1,000.00")),
+				}),
+			);
 			const form = sheet();
 			expect(trigger(form, W.year)).toHaveTextContent("2012");
 			expect((await options(user, form, W.year)).at(-1)).toBe("2012");
@@ -465,11 +549,13 @@ export function pageCases(W: PageWords) {
 			const user = userEvent.setup();
 			await visit();
 			await user.click(
-				screen.getByRole("button", { name: W.editLabel("Joint") }),
+				screen.getByRole("button", {
+					name: named(W.editLabel("Joint", "RM 3,000.00")),
+				}),
 			);
 			const form = sheet();
 			const remove = within(form).getByRole("button", {
-				name: W.removeLabel("Joint"),
+				name: named(W.removeLabel("Joint", "RM 3,000.00")),
 			});
 			expect(remove).toHaveTextContent(W.remove);
 			await user.click(remove);
@@ -484,7 +570,9 @@ export function pageCases(W: PageWords) {
 			await user.click(within(question).getByRole("button", { name: W.keep }));
 			expect(kept()?.items).toHaveLength(2);
 			await user.click(
-				within(form).getByRole("button", { name: W.removeLabel("Joint") }),
+				within(form).getByRole("button", {
+					name: named(W.removeLabel("Joint", "RM 3,000.00")),
+				}),
 			);
 			await user.click(
 				within(
@@ -506,11 +594,15 @@ export function pageCases(W: PageWords) {
 			const user = userEvent.setup();
 			await visit();
 			await user.click(addButton());
-			await user.click(within(sheet()).getByRole("button", { name: fd }));
+			await user.click(
+				within(sheet()).getByRole("button", { name: tileName(fd) }),
+			);
 			await user.click(within(sheet()).getByRole("button", { name: W.back }));
 			expect(sheet()).toHaveAccessibleName(W.pickerTitle);
 			await waitFor(() =>
-				expect(within(sheet()).getByRole("button", { name: fd })).toHaveFocus(),
+				expect(
+					within(sheet()).getByRole("button", { name: tileName(fd) }),
+				).toHaveFocus(),
 			);
 			await user.keyboard("{Escape}");
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -525,6 +617,356 @@ export function pageCases(W: PageWords) {
 			await waitFor(() => expect(screen.getByText(W.full)).toHaveFocus());
 			expect(screen.queryByRole("button", { name: W.add })).toBeNull();
 			expect(kept()?.items).toHaveLength(50);
+		});
+
+		it("after a failed Save, the error follows the value as it's typed, before it leaves the field (QA307-3)", async () => {
+			const user = userEvent.setup();
+			await visit();
+			await user.click(addButton());
+			await user.click(
+				within(sheet()).getByRole("button", { name: tileName(bank) }),
+			);
+			const form = sheet();
+			const value = valueIn(form);
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			expect(within(form).getByText(W.errorEmptyAdding)).toBeInTheDocument();
+			await user.type(value, "0");
+			expect(value).toHaveFocus();
+			expect(within(form).getByText(W.errorZeroAdding)).toBeInTheDocument();
+			expect(within(form).queryByText(W.errorEmptyAdding)).toBeNull();
+			await user.type(value, ".5");
+			expect(value).toHaveFocus();
+			expect(within(form).queryByText(W.errorZeroAdding)).toBeNull();
+			expect(value).not.toHaveAttribute("aria-invalid");
+		});
+
+		it("editing, the empty and zero errors offer Remove; adding, they don't (CR307-14)", async () => {
+			savedItems([{ name: "Joint", value: 300_000 }]);
+			const user = userEvent.setup();
+			await visit();
+			await user.click(
+				screen.getByRole("button", {
+					name: named(W.editLabel("Joint", "RM 3,000.00")),
+				}),
+			);
+			const form = sheet();
+			await user.clear(valueIn(form));
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			expect(within(form).getByText(W.errorEmpty)).toBeInTheDocument();
+			await user.type(valueIn(form), "0");
+			expect(within(form).getByText(W.errorZero)).toBeInTheDocument();
+		});
+
+		it("two unnamed items of a kind have Edit buttons told apart by their values (PM307-7)", async () => {
+			savedItems([{ value: 100_000 }, { value: 250_000 }]);
+			await visit();
+			expect(
+				within(list())
+					.getAllByRole("button")
+					.map((b) => norm(b.getAttribute("aria-label") ?? "")),
+			).toEqual([
+				norm(W.editLabel(bank, "RM 1,000.00")),
+				norm(W.editLabel(bank, "RM 2,500.00")),
+			]);
+		});
+
+		it("an amount in the list breaks only after a thousands comma (QA307-5)", async () => {
+			savedItems([{ value: 10_000_000_000 }]);
+			await visit();
+			const value = within(list()).getByText(
+				(_, el) => el?.getAttribute("data-figure") === "value",
+			);
+			expect(value.innerHTML).toBe("RM&nbsp;100,<wbr>000,<wbr>000.00");
+		});
+
+		it("records every focus stop: Add, the picker, the form, Save, and Add again (CR307-11)", async () => {
+			const user = userEvent.setup();
+			await visit();
+			const focus = focusStops();
+			await user.click(addButton());
+			await user.click(
+				within(sheet()).getByRole("button", { name: tileName(bank) }),
+			);
+			await waitFor(() => expect(nameIn(sheet())).toHaveFocus());
+			await user.click(valueIn(sheet()));
+			await user.keyboard("10");
+			await user.click(within(sheet()).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			await waitFor(() => expect(addButton()).toHaveFocus());
+			await act(() => new Promise((done) => setTimeout(done, 50)));
+			focus.stop();
+			expect(focus.stops).toEqual(FOCUS_ADD);
+		});
+
+		it("records every focus stop for the 50th item: it ends on the message, once (CR307-11)", async () => {
+			savedItems(Array.from({ length: 49 }, () => ({})));
+			const user = userEvent.setup();
+			await visit();
+			const focus = focusStops();
+			await add(user, bank, "1");
+			await waitFor(() => expect(screen.getByText(W.full)).toHaveFocus());
+			await act(() => new Promise((done) => setTimeout(done, 50)));
+			focus.stop();
+			expect(focus.stops.at(-1)).toBe(`p: ${W.full}`);
+			expect(
+				focus.stops.filter((stop) => stop === `p: ${W.full}`),
+			).toHaveLength(1);
+			expect(focus.stops).toEqual(FOCUS_FULL);
+		});
+
+		it("records every focus stop for Remove: Keep, Remove again, then Add (CR307-11)", async () => {
+			savedItems([{ name: "Joint", value: 300_000 }, { kind: "fd" }]);
+			const user = userEvent.setup();
+			await visit();
+			const focus = focusStops();
+			await user.click(
+				screen.getByRole("button", {
+					name: named(W.editLabel("Joint", "RM 3,000.00")),
+				}),
+			);
+			await waitFor(() => expect(nameIn(sheet())).toHaveFocus());
+			const removeName = named(W.removeLabel("Joint", "RM 3,000.00"));
+			await user.click(
+				within(sheet()).getByRole("button", { name: removeName }),
+			);
+			// Keep inside the question: in Malay, Save and Keep share a word (PM307-2).
+			const keepIn = () =>
+				within(
+					within(sheet()).getByRole("group", {
+						name: W.removeConfirm("Joint"),
+					}),
+				).getByRole("button", { name: W.keep });
+			await waitFor(() => expect(keepIn()).toHaveFocus());
+			await user.click(keepIn());
+			await waitFor(() =>
+				expect(
+					within(sheet()).getByRole("button", { name: removeName }),
+				).toHaveFocus(),
+			);
+			await user.click(
+				within(sheet()).getByRole("button", { name: removeName }),
+			);
+			await user.click(
+				within(
+					within(sheet()).getByRole("group", {
+						name: W.removeConfirm("Joint"),
+					}),
+				).getByRole("button", { name: W.remove }),
+			);
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			await waitFor(() => expect(addButton()).toHaveFocus());
+			await act(() => new Promise((done) => setTimeout(done, 50)));
+			focus.stop();
+			expect(focus.stops).toEqual(FOCUS_REMOVE);
+		});
+
+		describe("another tab, and what this build can't read (CR307-1, CR307-2, CR307-3)", () => {
+			/** Another tab's change: the record written, then the event this tab gets for it. */
+			const elsewhere = (record: unknown) =>
+				act(() => {
+					const value = record === null ? null : JSON.stringify(record);
+					if (value === null) localStorage.removeItem(whatYouOwnStorageKey);
+					else localStorage.setItem(whatYouOwnStorageKey, value);
+					window.dispatchEvent(
+						new StorageEvent("storage", {
+							key: whatYouOwnStorageKey,
+							newValue: value,
+							storageArea: localStorage,
+						}),
+					);
+				});
+			const bankItem = (id: number, name: string): Item => ({
+				id,
+				kind: "bank",
+				name,
+				asAt: "2026-12",
+				value: 100_000,
+			});
+			const epf = {
+				id: 2,
+				kind: "epf",
+				epf: { persaraan: 100 },
+				asAt: "2026-11",
+			};
+
+			it("shows what another tab added, and adding here keeps both", async () => {
+				savedItems([{ name: "Here" }]);
+				const user = userEvent.setup();
+				await visit();
+				await elsewhere({
+					version: 1,
+					items: [bankItem(1, "Here"), bankItem(2, "There")],
+				});
+				expect(rows().map((row) => row.split(" ")[0])).toEqual([
+					"Here",
+					"There",
+				]);
+				await add(user, bank, "5", "New");
+				expect(kept()?.items.map(({ id, name }) => [id, name])).toEqual([
+					[1, "Here"],
+					[2, "There"],
+					[3, "New"],
+				]);
+			});
+
+			it("after Clear saved details elsewhere, the list empties; a half-typed new item stays in its form, and saving it brings nothing back", async () => {
+				savedItems([{ name: "Gone" }]);
+				const user = userEvent.setup();
+				await visit();
+				await user.click(addButton());
+				await user.click(
+					within(sheet()).getByRole("button", { name: tileName(bank) }),
+				);
+				await user.type(nameIn(sheet()), "Typed");
+				await elsewhere(null);
+				expect(read(list())).toBe(norm(`${W.listHeading} ${W.empty}`));
+				expect(nameIn(sheet())).toHaveValue("Typed");
+				await user.type(valueIn(sheet()), "7");
+				await user.click(within(sheet()).getByRole("button", { name: W.save }));
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				expect(kept()?.items.map(({ name }) => name)).toEqual(["Typed"]);
+			});
+
+			it("reads the list again before a save, so a save without word from the other tab brings back nothing removed and loses nothing added", async () => {
+				savedItems([{ name: "Removed" }]);
+				const user = userEvent.setup();
+				await visit();
+				// Changed with no event, as a tab that missed it would see.
+				localStorage.setItem(
+					whatYouOwnStorageKey,
+					JSON.stringify({
+						version: 1,
+						items: [bankItem(2, "Added")],
+						lastId: 2,
+					}),
+				);
+				await add(user, bank, "5", "New");
+				expect(kept()?.items.map(({ id, name }) => [id, name])).toEqual([
+					[2, "Added"],
+					[3, "New"],
+				]);
+				expect(rows().map((row) => row.split(" ")[0])).toEqual([
+					"Added",
+					"New",
+				]);
+			});
+
+			it("closes an item's form when another tab removed the item, with focus on Add", async () => {
+				savedItems([{ name: "Joint" }, { name: "Other" }]);
+				const user = userEvent.setup();
+				await visit();
+				await user.click(
+					screen.getByRole("button", {
+						name: named(W.editLabel("Joint", "RM 1,000.00")),
+					}),
+				);
+				// A change to another item leaves the form open.
+				await elsewhere({
+					version: 1,
+					items: [bankItem(1, "Joint"), bankItem(2, "Renamed")],
+				});
+				expect(sheet()).toHaveAccessibleName(bank);
+				await elsewhere({
+					version: 1,
+					items: [bankItem(2, "Renamed")],
+					lastId: 2,
+				});
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				await waitFor(() => expect(addButton()).toHaveFocus());
+				expect(rows().map((row) => row.split(" ")[0])).toEqual(["Renamed"]);
+			});
+
+			it("ignores another record's change, and reads every record's at once when all storage is cleared", async () => {
+				savedItems([{ name: "Kept" }]);
+				await visit();
+				await act(() => {
+					localStorage.removeItem(whatYouOwnStorageKey);
+					window.dispatchEvent(
+						new StorageEvent("storage", {
+							key: "petawang-commitments",
+							storageArea: localStorage,
+						}),
+					);
+				});
+				expect(rows().map((row) => row.split(" ")[0])).toEqual(["Kept"]);
+				await act(() => {
+					window.dispatchEvent(
+						new StorageEvent("storage", {
+							key: null,
+							storageArea: localStorage,
+						}),
+					);
+				});
+				expect(read(list())).toBe(norm(`${W.listHeading} ${W.empty}`));
+			});
+
+			it("a new item's form open when another tab fills the list: Save adds nothing past 50, and focus goes to the message", async () => {
+				savedItems(Array.from({ length: 48 }, () => ({})));
+				const user = userEvent.setup();
+				await visit();
+				await user.click(addButton());
+				await user.click(
+					within(sheet()).getByRole("button", { name: tileName(bank) }),
+				);
+				await user.type(valueIn(sheet()), "5");
+				await elsewhere({
+					version: 1,
+					items: Array.from({ length: 50 }, (_, i) => bankItem(i + 1, "")),
+				});
+				await user.click(within(sheet()).getByRole("button", { name: W.save }));
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				await waitFor(() => expect(screen.getByText(W.full)).toHaveFocus());
+				expect(rows()).toHaveLength(50);
+				expect(kept()?.items).toHaveLength(50);
+			});
+
+			it("keeps a saved item this build can't read through a save, and doesn't give its id again", async () => {
+				localStorage.setItem(
+					whatYouOwnStorageKey,
+					JSON.stringify({ version: 1, items: [bankItem(1, "Mine"), epf] }),
+				);
+				const user = userEvent.setup();
+				await visit();
+				expect(rows().map((row) => row.split(" ")[0])).toEqual(["Mine"]);
+				expect(screen.queryByText(W.blocked)).toBeNull();
+				await add(user, bank, "5", "New");
+				expect(kept()?.items).toEqual([
+					bankItem(1, "Mine"),
+					epf,
+					{ ...bankItem(3, "New"), value: 500 },
+				]);
+			});
+
+			it("counts a saved item this build can't read towards the 50", async () => {
+				localStorage.setItem(
+					whatYouOwnStorageKey,
+					JSON.stringify({
+						version: 1,
+						items: [
+							...Array.from({ length: 49 }, (_, i) => bankItem(i + 1, "")),
+							{ ...epf, id: 50 },
+						],
+					}),
+				);
+				await visit();
+				expect(screen.getByText(W.full)).toBeInTheDocument();
+				expect(screen.queryByRole("button", { name: W.add })).toBeNull();
+			});
+
+			it("treats a record a newer build saved as read-only: the note shows, and adding keeps it for this tab only", async () => {
+				const newer = JSON.stringify({
+					version: 2,
+					items: [bankItem(1, "Mine"), epf],
+				});
+				localStorage.setItem(whatYouOwnStorageKey, newer);
+				const user = userEvent.setup();
+				await visit();
+				expect(screen.getByText(W.blocked)).toBeInTheDocument();
+				await add(user, bank, "5", "New");
+				expect(rows().map((row) => row.split(" ")[0])).toEqual(["Mine", "New"]);
+				expect(localStorage.getItem(whatYouOwnStorageKey)).toBe(newer);
+				expect(screen.getByText(W.blocked)).toBeInTheDocument();
+			});
 		});
 
 		it("with storage blocked, what's added stays for this tab, and the page says so", async () => {
@@ -576,7 +1018,9 @@ export function pageCases(W: PageWords) {
 			expect(await axe(container)).toHaveNoViolations();
 			await user.click(addButton());
 			expect(await axe(document.body)).toHaveNoViolations();
-			await user.click(within(sheet()).getByRole("button", { name: bank }));
+			await user.click(
+				within(sheet()).getByRole("button", { name: tileName(bank) }),
+			);
 			await user.click(within(sheet()).getByRole("button", { name: W.save }));
 			expect(await axe(document.body)).toHaveNoViolations();
 		});
@@ -591,7 +1035,7 @@ export function pageCases(W: PageWords) {
 				await user.click(addButton());
 				expect(englishIn(read(document.body))).toEqual([]);
 				await user.click(
-					within(sheet()).getByRole("button", { name: property }),
+					within(sheet()).getByRole("button", { name: tileName(property) }),
 				);
 				await user.click(within(sheet()).getByRole("button", { name: W.save }));
 				expect(englishIn(read(document.body))).toEqual([]);

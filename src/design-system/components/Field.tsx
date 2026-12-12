@@ -74,9 +74,10 @@ export function Description({ className, ...props }: TextProps) {
  *
  * **States:** hidden while the field is valid; shown, with a cross icon in
  * `negative`, while it's invalid. Without children it shows the browser's or
- * React Aria's validation message. A message that quotes a long amount (What
- * you own's "RM 100,000,000.01 is more than…") may break inside the amount
- * rather than run past a narrow sheet at 200% text.
+ * React Aria's validation message. A message that quotes a long amount may
+ * break inside it rather than run past a narrow sheet at 200% text; offer
+ * breaks after the amount's thousands commas (`<wbr>`) so it breaks between
+ * digit groups.
  */
 export function FieldError({
 	className,
