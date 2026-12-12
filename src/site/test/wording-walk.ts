@@ -39,6 +39,8 @@ import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
 import { SCHEMES } from "#/seo/pages";
 import { rulesFile } from "#/seo/rules-file";
+import * as taxEn from "#/tax/wording";
+import * as taxMs from "#/tax/wording.ms";
 import * as toolEn from "#/tool/wording";
 import * as toolMs from "#/tool/wording.ms";
 import * as siteEn from "../wording";
@@ -56,6 +58,7 @@ export const MODULES = {
 	commitments: [commitmentsEn, commitmentsMs],
 	guides: [guidesEn, guidesMs],
 	tool: [toolEn, toolMs],
+	tax: [taxEn, taxMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -385,6 +388,23 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"map.WORKING.sources.prices": { years: [{ from: 2016, to: 2025 }] },
 	"map.STATES.noSavings": { under55: [false], from55: [true] },
 	"map.STATES.sixtyOrOver": { from60: [false], from75: [true] },
+	// Tax relief's tiles (#325): each relief's figures in both years, and each sub-limit.
+	"tax.RELIEFS.voluntaryEpf.hint": {
+		epf: [{ year: 2026, cap: 400_000, overflowCap: 300_000 }],
+	},
+	"tax.RELIEFS.tourismAdmission.hint": {
+		y2026: [{ year: 2026, cap: 100_000, overflowCap: 0 }],
+	},
+	"tax.RELIEFS.alimony.hint": {
+		spouse: [{ year: 2025, cap: 400_000, overflowCap: 0 }],
+	},
+	"tax.KINDS.vaccination": { cap: [100_000] },
+	"tax.KINDS.dental": { cap: [100_000] },
+	"tax.KINDS.checkupMentalHealthTests": { cap: [100_000] },
+	"tax.KINDS.learningDisabilityChild": { y2025: [600_000], y2026: [1_000_000] },
+	"tax.KINDS.parentsFullCheckupVaccination": { cap: [100_000] },
+	"tax.KINDS.upskilling": { cap: [200_000] },
+	"tax.DONATION_CHOICES.approvedBody": { tenth: [10] },
 };
 
 const isElement = (value: object) => "$$typeof" in value;

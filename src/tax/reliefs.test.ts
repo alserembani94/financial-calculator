@@ -1,0 +1,330 @@
+// The relief list's build test (#325, spec #305): every offered year's list is whole, in both
+// languages, with a tier and a source for every relief, and every kind entered in one year
+// still counts somewhere in another. A new year can't ship half-done.
+
+import { describe, expect, it } from "vitest";
+import { rm } from "../breakdown/money";
+import { YEARS, type Year } from "../breakdown/years";
+import {
+	fileRelief,
+	RELIEF_IDS,
+	RELIEF_LISTS,
+	type Relief,
+	reliefFor,
+	reliefsFor,
+	type Text,
+	type YearReliefs,
+} from "./reliefs";
+
+const LANGS = ["en", "ms"] as const;
+
+/** The main tiles, in order (#293). */
+const MAIN = [
+	"medical",
+	"parentsMedical",
+	"educationSelf",
+	"lifestyle",
+	"sports",
+	"childcare",
+	"lifeInsurance",
+	"educationMedicalInsurance",
+	"sspn",
+	"prsDeferredAnnuity",
+	"voluntaryEpf",
+	"donations",
+];
+
+/** "Other reliefs", in order, each with the year file's relief it needs (#293). */
+const OTHER: Record<string, string> = {
+	disabledSelf: "disabledSelf",
+	disabledSpouse: "disabledSpouse",
+	supportingEquipment: "supportingEquipment",
+	breastfeeding: "breastfeeding",
+	evChargingCompost: "evChargingCompost",
+	tourismAdmission: "tourismAdmission",
+	alimony: "spouse",
+};
+
+/** Every string a relief shows, by what it is. */
+function texts(relief: Relief): [string, Text][] {
+	const all: [string, Text][] = [
+		["name", relief.name],
+		["hint", relief.hint],
+		...(relief.note ? [["note", relief.note] as [string, Text]] : []),
+		...(relief.answer ? [["answer", relief.answer] as [string, Text]] : []),
+		...relief.kinds.map((k): [string, Text] => [`kind ${k.id}`, k.name]),
+		...relief.choices.map((c): [string, Text] => [`choice ${c.id}`, c.name]),
+	];
+	return all.map(([what, text]) => [`${relief.id} ${what}`, text]);
+}
+
+/**
+ * Kinds entered under `from`'s list that don't count anywhere in `to`'s: a kind counts where `to`
+ * moves it (to a relief that has that kind), or else under its own relief, if `to` has that
+ * relief and the kind. A kind whose relief `to` doesn't have shows "Not a relief" there, so it
+ * isn't missing.
+ */
+function unmappedKinds(from: YearReliefs, to: YearReliefs): string[] {
+	return from.reliefs.flatMap((relief) =>
+		relief.kinds
+			.filter((kind) => {
+				const movedTo = to.kindMoves[kind.id];
+				if (movedTo)
+					return !to.reliefs
+						.find((r) => r.id === movedTo)
+						?.kinds.some((k) => k.id === kind.id);
+				const same = to.reliefs.find((r) => r.id === relief.id);
+				return same !== undefined && !same.kinds.some((k) => k.id === kind.id);
+			})
+			.map((kind) => `${relief.id}.${kind.id}`),
+	);
+}
+
+describe.each(YEARS)("the relief list for %i (#325)", (year) => {
+	const list = reliefsFor(year);
+
+	it("has the 12 main tiles, and the 7 other reliefs that the year file has (#293)", () => {
+		const tier = (t: string) => list.filter((r) => r.tier === t);
+		expect(tier("main").map((r) => r.id)).toEqual(MAIN);
+		expect(tier("other").map((r) => r.id)).toEqual(
+			Object.entries(OTHER)
+				.filter(([, dataId]) => fileRelief(year, dataId) !== undefined)
+				.map(([id]) => id),
+		);
+		expect(tier("other")).toHaveLength(year === 2025 ? 6 : 7);
+		expect(tier("main").length + tier("other").length).toBe(list.length);
+		// Each tier in order, from 1.
+		for (const t of ["main", "other"])
+			expect(tier(t).map((r) => r.order)).toEqual(tier(t).map((_, i) => i + 1));
+	});
+
+	it("gives every relief both languages, a tier, a legal reference and a source", () => {
+		for (const relief of list) {
+			expect(["main", "other"], relief.id).toContain(relief.tier);
+			expect(relief.legalRef, relief.id).toMatch(/^ITA s\.\d/);
+			expect(relief.sources.length, relief.id).toBeGreaterThan(0);
+			for (const source of relief.sources)
+				expect(source, relief.id).toMatch(/^https:\/\//);
+			// The law first: the Act.
+			expect(relief.sources[0], relief.id).toContain("Income-Tax-Act-1967");
+			for (const [what, text] of texts(relief))
+				for (const lang of LANGS) {
+					expect(text[lang].trim(), `${what} (${lang})`).not.toBe("");
+					expect(text[lang], `${what} (${lang})`).not.toMatch(
+						/undefined|NaN|\{/,
+					);
+				}
+		}
+	});
+
+	it("has unique relief and kind ids", () => {
+		const ids = list.map((r) => r.id);
+		expect(new Set(ids).size).toBe(ids.length);
+		for (const id of ids) expect(RELIEF_IDS).toContain(id);
+		const kinds = list.flatMap((r) => r.kinds.map((k) => k.id));
+		expect(new Set(kinds).size).toBe(kinds.length);
+	});
+
+	it("takes each figure from the year file, in sen", () => {
+		for (const relief of list) {
+			if (relief.dataId === null) continue;
+			const raw = fileRelief(year, relief.dataId);
+			if (!raw) throw new Error(`${relief.dataId} isn't in ${year}'s file`);
+			expect(relief.cap, relief.id).toBe(
+				raw.capRm === null ? null : rm(raw.capRm),
+			);
+			expect(relief.tp1Item, relief.id).toBe(raw.mtd.tp1Item);
+			expect(relief.legalRef, relief.id).toBe(raw.legalRef);
+			// Every sub-limit in the file is a kind the page asks for, with the file's figure.
+			for (const sub of raw.subCaps)
+				expect(
+					relief.kinds.find((k) => k.id === sub.id)?.cap,
+					`${relief.id}.${sub.id}`,
+				).toBe(sub.capRm === null ? null : rm(sub.capRm));
+			// A relief the file ends is never listed after its last year.
+			if (raw.validUntilYa !== undefined)
+				expect(year, relief.id).toBeLessThanOrEqual(raw.validUntilYa);
+		}
+	});
+
+	it("worded as it's entered: kinds, a yes answer, or the donation's two choices", () => {
+		for (const relief of list) {
+			expect(relief.answer !== null, relief.id).toBe(relief.input === "yesNo");
+			expect(relief.choices.length > 0, relief.id).toBe(
+				relief.input === "donation",
+			);
+			expect(relief.cap === null, relief.id).toBe(relief.input === "donation");
+		}
+	});
+
+	it("every carried-over kind maps somewhere, in each direction", () => {
+		for (const other of YEARS)
+			if (other !== year)
+				expect(
+					unmappedKinds(RELIEF_LISTS[year], RELIEF_LISTS[other]),
+					`${year} -> ${other}`,
+				).toEqual([]);
+		// Each move names a relief and a kind the year has.
+		for (const [kind, to] of Object.entries(RELIEF_LISTS[year].kindMoves))
+			expect(
+				reliefFor(year, to as Relief["id"])?.kinds.map((k) => k.id),
+				kind,
+			).toContain(kind);
+	});
+});
+
+describe("the relief lists' year differences (#293)", () => {
+	const get = (year: Year, id: Relief["id"]) => {
+		const relief = reliefFor(year, id);
+		if (!relief) throw new Error(`${id} isn't in ${year}`);
+		return relief;
+	};
+
+	it("lists tourist attractions in 2026 only", () => {
+		expect(reliefFor(2025, "tourismAdmission")).toBeUndefined();
+		expect(get(2026, "tourismAdmission")).toMatchObject({
+			tier: "other",
+			cap: rm(1000),
+			tp1Item: "C17",
+		});
+		expect(get(2026, "tourismAdmission").hint.en).toContain("Only in 2026.");
+		expect(get(2026, "tourismAdmission").hint.ms).toContain(
+			"Bagi tahun 2026 sahaja.",
+		);
+	});
+
+	it("covers a child's life insurance from 2026", () => {
+		expect(get(2025, "lifeInsurance").hint.en).not.toContain("child");
+		expect(get(2026, "lifeInsurance").hint.en).toContain("your child");
+		expect(get(2026, "lifeInsurance").hint.ms).toContain("anak");
+	});
+
+	it("limits a child's learning-disability therapy to RM6,000 in 2025 and RM10,000 in 2026", () => {
+		const kind = (year: Year) =>
+			get(year, "medical").kinds.find(
+				(k) => k.id === "learningDisabilityChild",
+			);
+		expect(kind(2025)?.cap).toBe(rm(6000));
+		expect(kind(2026)?.cap).toBe(rm(10000));
+		expect(kind(2025)?.name.en).toBe(
+			"A child's learning disability, 18 or under: diagnosis, early intervention or therapy, up to RM 6,000",
+		);
+		expect(kind(2026)?.name.ms).toMatch(/sehingga RM\s10,000$/u);
+	});
+
+	it("adds care centres to childcare, and the grinder and CCTV to the EV relief, from 2026", () => {
+		expect(get(2025, "childcare").hint.en).not.toContain("care centre");
+		expect(get(2026, "childcare").hint.en).toContain("care centre");
+		expect(get(2025, "evChargingCompost").name.en).toBe(
+			"EV charger or composter",
+		);
+		expect(get(2026, "evChargingCompost").name.ms).toBe(
+			"Pengecas EV, mesin kompos, pengisar sisa makanan atau CCTV rumah",
+		);
+	});
+});
+
+describe("the relief list's shared limits and donations", () => {
+	it("has voluntary EPF share the EPF relief, then use life insurance's (s.49)", () => {
+		const epf = reliefFor(2026, "voluntaryEpf");
+		expect(epf).toMatchObject({
+			dataId: "epf",
+			cap: rm(4000),
+			overflow: { into: "lifeInsurance", cap: rm(3000) },
+			tp1Item: "C11(a)",
+		});
+		expect(epf?.hint.en).toBe(
+			"Shares the EPF relief's RM 4,000 with the EPF from your salary. Above that, it can use life insurance's RM 3,000.",
+		);
+	});
+
+	it("has alimony use spouse relief's limit", () => {
+		expect(reliefFor(2025, "alimony")).toMatchObject({
+			dataId: "spouse",
+			cap: rm(4000),
+			tier: "other",
+			tp1Item: "C10 (alimony only)",
+		});
+	});
+
+	it("has disabled self and spouse as yes or no, at the file's figures", () => {
+		expect(reliefFor(2026, "disabledSelf")).toMatchObject({
+			input: "yesNo",
+			cap: rm(7000),
+		});
+		expect(reliefFor(2026, "disabledSpouse")).toMatchObject({
+			input: "yesNo",
+			cap: rm(6000),
+		});
+	});
+
+	it("gives donations one tile with two choices: approved bodies at 10%, the government with no limit", () => {
+		for (const year of YEARS) {
+			const donations = reliefFor(year, "donations");
+			expect(donations).toMatchObject({
+				tier: "main",
+				order: 12,
+				dataId: null,
+				cap: null,
+				tp1Item: null,
+				legalRef: "ITA s.44(6)",
+			});
+			expect(donations?.choices.map((c) => c.shareOfIncomeBp)).toEqual([
+				1000,
+				null,
+			]);
+			expect(donations?.choices[0].name.en).toBe(
+				"To an LHDN-approved body (up to 10% of your salary for the year)",
+			);
+			expect(donations?.choices[0].legalRef).toMatch(
+				/^ITA s\.44\(6\), s\.44\(11B\)/,
+			);
+			expect(donations?.choices[1].name.ms).toBe(
+				"Kepada kerajaan atau pihak berkuasa tempatan (tiada had)",
+			);
+		}
+	});
+});
+
+describe("the carried-over kinds check", () => {
+	it("catches a kind dropped from a relief the next year still has, and a move to nowhere", () => {
+		const [from, to] = [RELIEF_LISTS[2025], RELIEF_LISTS[2026]];
+		const medicalWithout = (list: YearReliefs): YearReliefs => ({
+			...list,
+			reliefs: list.reliefs.map((r) =>
+				r.id === "medical"
+					? { ...r, kinds: r.kinds.filter((k) => k.id !== "dental") }
+					: r,
+			),
+		});
+		expect(unmappedKinds(from, medicalWithout(to))).toEqual(["medical.dental"]);
+		// Mapped to a relief that has it: counts there.
+		const moved: YearReliefs = {
+			...medicalWithout(to),
+			reliefs: medicalWithout(to).reliefs.map((r) =>
+				r.id === "parentsMedical"
+					? {
+							...r,
+							kinds: [...r.kinds, from.reliefs[0].kinds[3]],
+						}
+					: r,
+			),
+			kindMoves: { dental: "parentsMedical" },
+		};
+		expect(unmappedKinds(from, moved)).toEqual([]);
+		// Mapped to a relief without it: still caught.
+		expect(
+			unmappedKinds(from, {
+				...medicalWithout(to),
+				kindMoves: { dental: "sports" },
+			}),
+		).toEqual(["medical.dental"]);
+		// A relief that ends takes its kinds with it: "Not a relief in {year}", not missing.
+		expect(
+			unmappedKinds(from, {
+				...to,
+				reliefs: to.reliefs.filter((r) => r.id !== "medical"),
+			}),
+		).toEqual([]);
+	});
+});
