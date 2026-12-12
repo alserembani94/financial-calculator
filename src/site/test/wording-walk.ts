@@ -455,6 +455,28 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tax.LIMITS.donations": { part: [100_000, 720_000] },
 	"tax.LIMITS.donationsNoSalary": { entered: [100_000] },
 	"tax.LIMITS.donationsGov": { gov: [50_000] },
+	// From Commitments (#330).
+	"tax.LIMITS.commitments": { named: ["Taska", 300_000] },
+	"tax.SHEET.fromCommitments": {
+		named: ["Takaful Ibu", true],
+		kind: ["Takaful", false],
+	},
+	"tax.FROM_COMMITMENTS.toCheck": { one: [1], three: [3] },
+	"tax.FROM_COMMITMENTS.yearFigure": { year: [540_000, 2026] },
+	"tax.FROM_COMMITMENTS.monthly": { monthly: [45_000] },
+	"tax.FROM_COMMITMENTS.yearly": { yearly: [120_000] },
+	"tax.FROM_COMMITMENTS.change": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.FROM_COMMITMENTS.changeField": Object.fromEntries(
+		YEARS.map((y) => [y, [y]]),
+	),
+	"tax.FROM_COMMITMENTS.changeDone": { monthly: [45_000] },
+	"tax.FROM_COMMITMENTS.changeDoneYearly": { yearly: [120_000] },
+	"tax.FROM_COMMITMENTS.today": { y2025: [2025] },
+	"tax.FROM_COMMITMENTS.zakat": { question: ["Zakat?"] },
+	"tax.FROM_COMMITMENTS.notThisYear": { y2025: [2025] },
+	"tax.FROM_COMMITMENTS.donation": {
+		named: ["Derma", "LHDN"],
+	},
 };
 
 const isElement = (value: object) => "$$typeof" in value;

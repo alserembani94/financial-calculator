@@ -6,7 +6,8 @@
 // the sheet's tiles, add, edit and remove, Limits used, each year apart and kept on reload, and the
 // stress pair for the sheet (axe with the tiles and a form open; 320px at 200% text). #329 adds the
 // donation tile, the TP1 and zakat questions, kept on reload, "How this is worked out", and their
-// stress pair.
+// stress pair. #330 adds "From Commitments": "Counts as" by keyboard, the row moving to Checked,
+// changing a year's figure, kept on reload, Limits used's sources, and their stress pair.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -940,3 +941,295 @@ test("at 1280px: How this is worked out keeps every amount on one line, in both 
 	}
 	expect(broken).toEqual([]);
 });
+
+// --- From Commitments (#330) ----------------------------------------------------------------
+
+const COMMITMENTS_KEY = "petawang-commitments";
+
+/** Saved commitments, on the first load only: long names and the largest amounts. */
+async function seedCommitments(page: Page, lines: unknown[]) {
+	await page.addInitScript(
+		([key, value]) => {
+			if (!sessionStorage.getItem("commitments-seeded")) {
+				localStorage.setItem(key, value);
+				sessionStorage.setItem("commitments-seeded", "1");
+			}
+		},
+		[COMMITMENTS_KEY, JSON.stringify({ lines })],
+	);
+}
+
+const LINES_330 = [
+	{ id: 1, kind: "car", amount: 65_000, name: "Myvi", enteredIn: "2026-12" },
+	{
+		id: 2,
+		kind: "insurance",
+		amount: 25_000,
+		name: "Life policy",
+		enteredIn: "2026-12",
+	},
+	{
+		id: 3,
+		kind: "otherPayment",
+		purpose: "childcare",
+		amount: 45_000,
+		name: "Taska",
+		enteredIn: "2026-12",
+	},
+];
+/** For the stress pair: long names and the largest amounts. */
+const LONG_LINES = [
+	{
+		id: 1,
+		kind: "insurance",
+		amount: 100_000_000,
+		name: "Takaful keluarga Mak Ayah dan adik",
+		enteredIn: "2026-12",
+	},
+	{
+		id: 2,
+		kind: "otherPayment",
+		purpose: "other",
+		amount: 100_000_000,
+		often: "yearly",
+		name: "Yuran kelas renang anak-anak",
+		enteredIn: "2026-12",
+	},
+	{
+		id: 3,
+		kind: "otherPayment",
+		purpose: "subscriptions",
+		amount: 99_999_999,
+		name: "Langganan gimnasium dan internet",
+		enteredIn: "2026-12",
+	},
+	{
+		id: 4,
+		kind: "otherPayment",
+		purpose: "zakat",
+		amount: 10_000,
+		name: "",
+		enteredIn: "2026-12",
+	},
+	{ id: 5, kind: "ptptn", amount: 20_000, name: "", enteredIn: "2026-12" },
+];
+
+const LINES_WORDS = {
+	"/tax-relief": {
+		heading: "From Commitments",
+		toCheck: "2 lines to check",
+		countsAs: "Counts as",
+		life: "Life insurance or family takaful",
+		change: "Change the figure for 2026",
+		field: "Paid in 2026",
+		save: "Save",
+		figure: "RM 2,800.00 in 2026",
+		done: "Changed here. Commitments still shows RM 250.00 a month.",
+		source: "From Commitments: Life policy, RM 2,800.00",
+	},
+	"/ms/tax-relief": {
+		heading: "Daripada Komitmen",
+		toCheck: "2 baris untuk disemak",
+		countsAs: "Dikira sebagai",
+		life: "Insurans hayat atau takaful keluarga",
+		change: "Tukar angka bagi tahun 2026",
+		field: "Dibayar pada tahun 2026",
+		save: "Simpan",
+		figure: "RM 2,800.00 pada tahun 2026",
+		done: "Ditukar di sini. Komitmen masih menunjukkan RM 250.00 sebulan.",
+		source: "Daripada Komitmen: Life policy, RM 2,800.00",
+	},
+} satisfies Record<Path, unknown>;
+
+const lineRow = (page: Page, id: number) => page.locator(`[data-line="${id}"]`);
+const norm330 = (text: string) =>
+	text.replace(/\s+/g, " ").replaceAll("\u2060", "").trim();
+
+for (const path of PATHS)
+	test(`${path}: Counts as by keyboard, the row moves to Checked, the year's figure changed, Limits used lists it, kept on reload (#330)`, async ({
+		page,
+	}) => {
+		const W = LINES_WORDS[path];
+		await fixClock(page);
+		await seedSalary(page);
+		await seedCommitments(page, LINES_330);
+		await page.goto(path);
+		const group = page.getByRole("region", { name: W.heading });
+		await expect(group.getByRole("heading", { name: W.toCheck })).toBeVisible();
+		// The car loan isn't asked.
+		await expect(lineRow(page, 1)).toHaveCount(0);
+		const before = Number(await refund(page));
+		const select = lineRow(page, 2).getByRole("button", {
+			name: new RegExp(W.countsAs),
+		});
+		await select.focus();
+		await page.keyboard.press("Enter");
+		await page.getByRole("option", { name: W.life }).waitFor();
+		await page.keyboard.press("Enter");
+		await expect(page.getByRole("listbox")).toHaveCount(0);
+		await expect(
+			page.locator('[data-list="checked"] [data-line="2"]'),
+		).toHaveCount(1);
+		// Focus follows the row to its new place.
+		await expect(
+			lineRow(page, 2).getByRole("button", { name: new RegExp(W.countsAs) }),
+		).toBeFocused();
+		await expect
+			.poll(async () => Number(await refund(page)))
+			.toBeGreaterThan(before);
+		await lineRow(page, 2).getByRole("button", { name: W.change }).click();
+		const field = lineRow(page, 2).getByRole("textbox", { name: W.field });
+		await expect(field).toBeFocused();
+		await field.fill("2800");
+		await page.keyboard.press("Enter");
+		await expect
+			.poll(async () =>
+				norm330(
+					(
+						await lineRow(page, 2)
+							.locator('[data-figure="line-year"]')
+							.innerText()
+					).replaceAll("\u00a0", " "),
+				),
+			)
+			.toBe(W.figure);
+		expect(
+			norm330((await lineRow(page, 2).innerText()).replaceAll("\u00a0", " ")),
+		).toContain(W.done);
+		const limits = norm330(
+			(
+				await page.locator('[data-limit="lifeInsurance"]').innerText()
+			).replaceAll("\u00a0", " "),
+		);
+		expect(limits).toContain(W.source);
+		const after = await refund(page);
+		await page.reload();
+		await expect(
+			page.locator('[data-list="checked"] [data-line="2"]'),
+		).toHaveCount(1);
+		expect(await refund(page)).toBe(after);
+		expect((await stored(page)).lines).toEqual([
+			{ line: 2, kind: "insurance", countsAs: "lifeInsurance" },
+		]);
+		expect((await stored(page)).years["2026"].overrides).toEqual([
+			{ line: 2, kind: "insurance", amount: 280_000 },
+		]);
+	});
+
+for (const path of PATHS)
+	test(`${path}: no axe violations in light and dark with Commitments lines, a Counts as list open and a figure being changed (#330)`, async ({
+		browser,
+	}) => {
+		const W = LINES_WORDS[path];
+		for (const theme of ["light", "dark"] as const) {
+			const context = await browser.newContext({ bypassCSP: true });
+			const page = await context.newPage();
+			await page.setViewportSize({ width: 375, height: 740 });
+			await fixClock(page);
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await seedSalary(page);
+			await seedCommitments(page, LONG_LINES);
+			await page.addInitScript(
+				([key, value]) => {
+					if (!sessionStorage.getItem("lines-seeded")) {
+						localStorage.setItem(key, value);
+						sessionStorage.setItem("lines-seeded", "1");
+					}
+				},
+				[
+					TAX_KEY,
+					JSON.stringify({
+						version: 1,
+						years: {},
+						lines: [{ line: 1, kind: "insurance", countsAs: "lifeInsurance" }],
+					}),
+				],
+			);
+			await page.goto(path);
+			await page.getByRole("region", { name: W.heading }).waitFor();
+			await page.addScriptTag({ content: AXE });
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} page`).toEqual([]);
+			await lineRow(page, 1).getByRole("button", { name: W.change }).click();
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} changing`).toEqual([]);
+			await lineRow(page, 2)
+				.getByRole("button", { name: new RegExp(W.countsAs) })
+				.click();
+			await page.getByRole("listbox").waitFor();
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} list open`).toEqual([]);
+			await context.close();
+		}
+	});
+
+for (const width of [320, 375] as const)
+	test(`at ${width}px with 200% text: Commitments lines, their Counts as and a changed figure stay in view, in both languages (#330)`, async ({
+		page,
+	}) => {
+		await fixClock(page);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedSalary(page, 10_000_000);
+		await seedCommitments(page, LONG_LINES);
+		await page.addInitScript(
+			([key, value]) => {
+				if (!sessionStorage.getItem("lines-seeded")) {
+					localStorage.setItem(key, value);
+					sessionStorage.setItem("lines-seeded", "1");
+				}
+			},
+			[
+				TAX_KEY,
+				JSON.stringify({
+					version: 1,
+					lines: [
+						{
+							line: 1,
+							kind: "insurance",
+							countsAs: "educationMedicalInsurance",
+						},
+					],
+					years: {
+						2026: {
+							entries: [],
+							overrides: [{ line: 1, kind: "insurance", amount: 99_999_999 }],
+						},
+					},
+				}),
+			],
+		);
+		const wide: string[] = [];
+		for (const path of PATHS) {
+			const W = LINES_WORDS[path];
+			await page.goto(path);
+			await page.getByRole("region", { name: W.heading }).waitFor();
+			await atRest(page);
+			await page.evaluate(() => document.fonts.ready);
+			const check = async (at: string) => {
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${path} ${at}: sideways by ${by}px`);
+				for (const el of await runsPast(page, "main *", "main"))
+					wide.push(`${path} ${at}: ${el}`);
+				for (const el of await runsPast(page))
+					wide.push(`${path} ${at}: ${el}`);
+				for (const el of await clippedIn(page, "main"))
+					wide.push(`${path} ${at}: clipped ${el}`);
+			};
+			await check("page");
+			await lineRow(page, 1).getByRole("button", { name: W.change }).click();
+			await atRest(page);
+			await check("changing");
+			await lineRow(page, 2)
+				.getByRole("button", { name: new RegExp(W.countsAs) })
+				.click();
+			await page.getByRole("listbox").waitFor();
+			await atRest(page);
+			await check("list open");
+			await page.keyboard.press("Escape");
+		}
+		expect(wide).toEqual([]);
+	});

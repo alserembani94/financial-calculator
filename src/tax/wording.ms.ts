@@ -166,6 +166,8 @@ export const SHEET: Words<typeof en.SHEET> = {
 	kind: "Jenis apa?",
 	donationLimit: (salaryYear, cap) =>
 		`10% daripada ${formatRinggit(salaryYear)} ialah ${formatRinggit(cap)}`,
+	fromCommitments: (name) =>
+		`${name} anda daripada Komitmen sudah dikira di sini.`,
 	donationNoSalary: "Had 10% dikira setelah gaji anda disimpan.",
 	save: "Simpan",
 	saveChanges: "Simpan perubahan",
@@ -182,6 +184,63 @@ export const SHEET: Words<typeof en.SHEET> = {
 	},
 };
 
+export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
+	heading: "Daripada Komitmen",
+	toCheck: (n) => `${n} baris untuk disemak`,
+	checked: "Sudah disemak",
+	unanswered: "Tidak dikira sehingga anda memilih.",
+	countsAs: "Dikira sebagai",
+	yearFigure: (amount, year) => `${formatRinggit(amount)} pada tahun ${year}`,
+	monthly: (monthly) => `${formatRinggit(monthly)} sebulan × 12`,
+	yearly: (amount) => `${formatRinggit(amount)} setahun`,
+	change: (year) => `Tukar angka bagi tahun ${year}`,
+	changeField: (year) => `Dibayar pada tahun ${year}`,
+	changeDone: (monthly) =>
+		`Ditukar di sini. Komitmen masih menunjukkan ${formatRinggit(monthly)} sebulan.`,
+	changeDoneYearly: (amount) =>
+		`Ditukar di sini. Komitmen masih menunjukkan ${formatRinggit(amount)} setahun.`,
+	reset: "Guna angka Komitmen",
+	today: (year) =>
+		`Ini komitmen anda hari ini. Jika tahun ${year} berbeza, tukar angka bagi tahun ${year}.`,
+	noRelief:
+		"Pinjaman kereta, peribadi dan pendidikan, kad kredit, beli sekarang bayar kemudian, pinjaman lain, sewa, cukai jalan dan caj hartanah tidak mempunyai pelepasan cukai.",
+	zakat: (question) =>
+		`Baris zakat dikira sekali, sebagai rebat, di bawah "${question}".`,
+	empty: "Belum ada apa-\u2060apa disimpan dalam Komitmen.",
+	emptyLink: "Masukkan komitmen",
+	notThisYear: (year) => `Bukan pelepasan bagi tahun ${year}`,
+	answers: {
+		insurance: {
+			life: "Insurans hayat atau takaful keluarga",
+			medical: "Insurans perubatan atau pendidikan",
+		},
+		childcare: {
+			yes: "Asuhan anak di TASKA, TADIKA atau pusat jagaan berdaftar",
+		},
+		family: {
+			parents:
+				"Rawatan perubatan, keperluan khas atau penjaga untuk ibu bapa atau datuk nenek",
+		},
+		subscriptions: {
+			sports: "Sukan: yuran gimnasium atau latihan",
+			lifestyle:
+				"Buku, gajet dan internet: internet atas nama anda, buku, majalah atau akhbar",
+		},
+		utilities: { internet: "Internet atas nama anda sendiri" },
+	},
+	none: {
+		insurance:
+			"Tidak dikira: kenderaan, rumah, perjalanan atau lain-\u2060lain",
+		childcare:
+			"Tidak dikira: yuran sekolah, pengasuh atau pusat yang tidak berdaftar",
+		family: "Tidak dikira: wang sara hidup",
+		plain: "Tidak dikira",
+	},
+	rider:
+		"Polisi hayat dengan rider perubatan: premium rider dikira sebagai insurans perubatan. Penyata tahunan syarikat insurans menunjukkan pecahannya.",
+	donation: (relief, choice) => `${relief}: ${choice}`,
+};
+
 export const LIMITS: Words<typeof en.LIMITS> = {
 	title: "Had yang digunakan",
 	epfRow: "KWSP (gaji dan sukarela)",
@@ -193,6 +252,8 @@ export const LIMITS: Words<typeof en.LIMITS> = {
 	fromSalary: (used, cap) =>
 		`Caruman KWSP anda daripada Gaji sudah menggunakan ${formatRinggit(used)} daripada ${formatRinggit(cap)}.`,
 	here: (name, amount) => `Ditambah di sini: ${name}, ${formatRinggit(amount)}`,
+	commitments: (name, amount) =>
+		`Daripada Komitmen: ${name}, ${formatRinggit(amount)}`,
 	spilled: (amount) =>
 		`Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: ${formatRinggit(amount)}`,
 	empty:

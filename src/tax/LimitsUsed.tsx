@@ -3,16 +3,18 @@ import type { Sen, Year } from "#/breakdown";
 import { Card } from "#/design-system";
 import { useLang, useWords } from "#/site/page-language";
 import type { Donations, LimitUsed } from "./calculate";
+import { useLineName } from "./FromCommitments";
+import { type Source, sourceKey } from "./lines";
 import { useEntryName } from "./PaidInYear";
 import { reliefFor } from "./reliefs";
-import type { PaidEntry } from "./storage";
 import { TAX_WORDS } from "./words";
 
 /**
  * "Limits used" (copy §9, #288.5): each relief what's entered uses, against its limit, as facts:
  * what's used, the limit reached, what's above it and isn't counted, and where it comes from.
  * Never what's left to spend (spec story 70). The bar shows the same share the words say, so it's
- * hidden from screen readers. Donations (#329) follow the reliefs: to approved bodies against 10% of
+ * hidden from screen readers. Each relief lists where it comes from: added here, or an answered
+ * Commitments line (#330), both when the same spending is in both places (#291.7). Donations (#329) follow the reliefs: to approved bodies against 10% of
  * the salary for the year (without a salary, what's entered and that the limit needs it), and to
  * the government, with no limit.
  */
@@ -188,11 +190,12 @@ function LimitRow({
 	reached: boolean;
 	over: Sen;
 	notes?: ReactNode;
-	entries: readonly PaidEntry[];
+	entries: readonly Source[];
 	after?: ReactNode;
 }) {
 	const { LIMITS } = useWords(TAX_WORDS);
 	const entryName = useEntryName();
+	const lineName = useLineName();
 	return (
 		<li
 			data-limit={id}
@@ -221,8 +224,13 @@ function LimitRow({
 				) : null}
 				{notes}
 				{entries.map((entry) => (
-					<span key={entry.id}>
-						{LIMITS.here(entryName(year, entry), entry.amount)}
+					<span
+						key={sourceKey(entry)}
+						data-source={entry.line ? "commitments" : "here"}
+					>
+						{entry.line
+							? LIMITS.commitments(lineName(entry.line).name, entry.amount)
+							: LIMITS.here(entryName(year, entry), entry.amount)}
 					</span>
 				))}
 				{after}

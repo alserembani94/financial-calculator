@@ -4,7 +4,8 @@
 // count. It counts what Salary already knows (#326): yourself, your spouse, your children, EPF,
 // and the SOCSO and EIS relief Salary's PCB leaves out; and what the person paid in the year
 // (#327), each relief up to its limit, joining through `extraRelief` the same way; and (#329)
-// donations, the TP1 answer, and zakat as a rebate, counted once by Commitments' rule.
+// donations, the TP1 answer, and zakat as a rebate, counted once by Commitments' rule; and (#330)
+// the Commitments lines answered on the page, each under its relief beside what's added there.
 
 import {
 	breakdown,
@@ -29,8 +30,9 @@ import {
 	salaryZakatCounted,
 } from "#/commitments";
 import type { ReliefId } from "./ids";
+import type { Source } from "./lines";
 import { fileRelief, reliefFor, reliefsFor, taxBrackets } from "./reliefs";
-import type { PaidEntry, Tp1Answer, ZakatPaid } from "./storage";
+import type { Tp1Answer, ZakatPaid } from "./storage";
 
 /** The SOCSO and EIS relief's limit for the year (ITA s.46(1)(n)), from the year file (#325). */
 export function socsoEisCap(year: Year): Sen {
@@ -135,8 +137,11 @@ export interface LimitUsed {
 	 * voluntary EPF shares (s.49); 0 on every other relief.
 	 */
 	fromSalary: Sen;
-	/** The entries added on the page for this relief, as entered. */
-	entries: readonly PaidEntry[];
+	/**
+	 * What counts toward it, as entered: the entries added on the page, then the answered
+	 * Commitments lines' figures (#330), each listed under its relief.
+	 */
+	entries: readonly Source[];
 	/** Voluntary EPF above the EPF relief's limit, counted in this one: life insurance's (s.49). */
 	spilled: Sen;
 	/** Where voluntary EPF reaches into life insurance's limit, the two limits together; else null. */
@@ -155,14 +160,14 @@ export interface LimitUsed {
  */
 export function limitsUsed(
 	year: Year,
-	entries: readonly PaidEntry[],
+	entries: readonly Source[],
 	epfFromSalary: Sen,
 ): LimitUsed[] {
 	const list = reliefsFor(year).filter(
 		(r) => r.input === "amount" && r.cap !== null,
 	);
 	const paid = (id: ReliefId) => entries.filter((e) => e.relief === id);
-	const sum = (each: readonly PaidEntry[]) =>
+	const sum = (each: readonly Source[]) =>
 		each.reduce((total, e) => total + e.amount, 0);
 	// What spills into each relief from one that overflows into it.
 	const spills = new Map<ReliefId, { spilled: Sen; sharedCap: Sen }>();
@@ -238,10 +243,10 @@ export interface Donations {
 	government: Sen;
 	/** What comes off the year's income: both together. */
 	counted: Sen;
-	/** The entries to approved bodies, as entered. */
-	approvedEntries: readonly PaidEntry[];
-	/** The entries to the government or a local council, as entered. */
-	governmentEntries: readonly PaidEntry[];
+	/** The entries to approved bodies, as entered, with Commitments lines answered so (#330). */
+	approvedEntries: readonly Source[];
+	/** The entries to the government or a local council, as entered, with Commitments lines. */
+	governmentEntries: readonly Source[];
 }
 
 /**
@@ -250,12 +255,12 @@ export interface Donations {
  */
 export function donationsIn(
 	year: Year,
-	entries: readonly PaidEntry[],
+	entries: readonly Source[],
 	salary: Sen | null,
 ): Donations {
 	const own = (choice: string) =>
 		entries.filter((e) => e.relief === "donations" && e.donation === choice);
-	const sum = (each: readonly PaidEntry[]) =>
+	const sum = (each: readonly Source[]) =>
 		each.reduce((total, e) => total + e.amount, 0);
 	const approvedEntries = own("approvedBody");
 	const governmentEntries = own("government");
@@ -415,8 +420,9 @@ export function taxAtRates(year: Year, P: Sen): Sen {
 }
 
 /**
- * The year's figures from Salary's, with what was paid in the year (that year's entries only) and
- * the year's answers. With nothing entered or answered, the tax is Salary's own, but for the SOCSO
+ * The year's figures from Salary's, with what was paid in the year (that year's entries only, and
+ * the answered Commitments lines' figures for it, ./lines.ts `commitmentSources`) and the year's
+ * answers. With nothing entered or answered, the tax is Salary's own, but for the SOCSO
  * and EIS relief.
  *
  * - Donations come off the income before reliefs (`donationsIn`), through the same `extraRelief`.
@@ -432,7 +438,7 @@ export function taxAtRates(year: Year, P: Sen): Sen {
  */
 export function workOut(
 	from: FromSalary,
-	entries: readonly PaidEntry[] = [],
+	entries: readonly Source[] = [],
 	answers: Answers = {},
 ): TaxYear {
 	const { year, salary, status, children, employeeEpf } = from;

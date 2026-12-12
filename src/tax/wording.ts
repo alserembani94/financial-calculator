@@ -213,6 +213,12 @@ export const SHEET = {
 	donationLimit: (salaryYear: Sen, cap: Sen) =>
 		`10% of ${formatRinggit(salaryYear)} is ${formatRinggit(cap)}`,
 	donationNoSalary: "The 10% limit is worked out once your salary is saved.",
+	/**
+	 * When the relief picked is one an answered Commitments line counts under (#291.7): `own` is
+	 * the line's own name, kept as typed; a kind's name reads in small letters in the sentence.
+	 */
+	fromCommitments: (name: string, own: boolean) =>
+		`Your ${own ? name : inSentence(name)} from Commitments already counts here.`,
 	save: "Save",
 	saveChanges: "Save changes",
 	cancel: "Cancel",
@@ -226,6 +232,80 @@ export const SHEET = {
 		"too-large": `Please enter an amount up to ${formatRinggit(AMOUNT_MAX)}`,
 		kind: "Please choose what kind",
 	},
+} as const;
+
+/**
+ * "From Commitments" (copy §6, #330): the lines that could count, each with its "Counts as", and
+ * the lines that can't, listed once. Unanswered lines count nothing (#291.4).
+ */
+export const FROM_COMMITMENTS = {
+	heading: "From Commitments",
+	toCheck: (n: number) => (n === 1 ? "1 line to check" : `${n} lines to check`),
+	checked: "Checked",
+	unanswered: "Not counted until you choose.",
+	countsAs: "Counts as",
+	/** A line's figure for the year, the row's amount. */
+	yearFigure: (amount: Sen, year: number) =>
+		`${formatRinggit(amount)} in ${year}`,
+	/** Under a monthly line's name: how its figure is worked out. */
+	monthly: (monthly: Sen) => `${formatRinggit(monthly)} a month × 12`,
+	/** Under a yearly line's name (draft: the copy has only the monthly line). */
+	yearly: (amount: Sen) => `${formatRinggit(amount)} a year`,
+	change: (year: number) => `Change the figure for ${year}`,
+	changeField: (year: number) => `Paid in ${year}`,
+	changeDone: (monthly: Sen) =>
+		`Changed here. Commitments still shows ${formatRinggit(monthly)} a month.`,
+	/** For a yearly line (draft: the copy has only the monthly line). */
+	changeDoneYearly: (amount: Sen) =>
+		`Changed here. Commitments still shows ${formatRinggit(amount)} a year.`,
+	reset: "Use the Commitments figure",
+	/** For an earlier year than this one (#290.5). */
+	today: (year: number) =>
+		`These are your commitments today. If ${year} was different, change the figure for ${year}.`,
+	noRelief:
+		"Car, personal and study loans, cards, buy now pay later, other loans, rent, road tax and property charges have no tax relief.",
+	/**
+	 * Zakat lines (#291.3). Draft: the copy points to "Already counted", but zakat shows in its own
+	 * card (#329), so this names that card's question.
+	 */
+	zakat: (question: string) =>
+		`Zakat lines are counted once, as a rebate, under "${question}".`,
+	empty: "Nothing saved in Commitments yet.",
+	emptyLink: "Add your commitments",
+	/** Answered with a relief that isn't one in the chosen year. */
+	notThisYear: (year: number) => `Not a relief in ${year}`,
+	/** "Counts as" choices (copy §6.2), by what the line is. */
+	answers: {
+		insurance: {
+			life: "Life insurance or family takaful",
+			medical: "Medical or education insurance",
+		},
+		childcare: {
+			yes: "Childcare at a registered TASKA, TADIKA or care centre",
+		},
+		family: {
+			parents: "Parents' or grandparents' medical care, special needs or carer",
+		},
+		subscriptions: {
+			sports: "Sports: gym or training fees",
+			lifestyle:
+				"Books, gadgets and internet: internet in your name, books, magazines or newspapers",
+		},
+		utilities: { internet: "Internet in your own name" },
+	} satisfies Record<string, Record<string, string>>,
+	/** "Doesn't count", by what the line is; "Something else" and the rest say it plainly. */
+	none: {
+		insurance: "Doesn't count: car, home, travel or other",
+		childcare:
+			"Doesn't count: school fees, a babysitter or an unregistered centre",
+		family: "Doesn't count: money for living costs",
+		plain: "Doesn't count",
+	},
+	/** Under an insurance line's "Counts as" (draft in the copy). */
+	rider:
+		"A life policy with a medical rider: the rider's premium counts as medical insurance. Your insurer's yearly statement shows the split.",
+	/** "Something else" counted as a donation: the relief's name, then which donation. */
+	donation: (relief: string, choice: string) => `${relief}: ${choice}`,
 } as const;
 
 /** "Limits used" (copy §9): what's used against each limit, as facts, never what's left to spend. */
@@ -248,6 +328,9 @@ export const LIMITS = {
 		`Your EPF from Salary already uses ${formatRinggit(used)} of the ${formatRinggit(cap)}.`,
 	here: (name: string, amount: Sen) =>
 		`Added here: ${name}, ${formatRinggit(amount)}`,
+	/** An answered Commitments line counted under the relief (#330). */
+	commitments: (name: string, amount: Sen) =>
+		`From Commitments: ${name}, ${formatRinggit(amount)}`,
 	// Draft in the copy (#327): voluntary EPF counted under life insurance's limit.
 	spilled: (amount: Sen) =>
 		`From voluntary EPF, above the EPF relief's limit: ${formatRinggit(amount)}`,
@@ -303,6 +386,12 @@ export interface HintFacts {
 }
 
 const ringgit = (sen: Sen) => formatRinggit(sen, { whole: true });
+
+/** A name inside a sentence: "your insurance or takaful", with an acronym kept ("PTPTN"). */
+const inSentence = (name: string) =>
+	/^\p{Lu}\p{Ll}/u.test(name)
+		? name.charAt(0).toLowerCase() + name.slice(1)
+		: name;
 
 /** One relief's words: what each entry of `RELIEFS` has. */
 export interface ReliefWords {

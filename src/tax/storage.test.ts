@@ -4,8 +4,10 @@
 // Prior art: src/commitments/storage.test.ts.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Line } from "#/commitments";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import {
+	answerFor,
 	answersIn,
 	clearTax,
 	ENTRIES_MAX,
@@ -13,11 +15,14 @@ import {
 	entriesIn,
 	loadTax,
 	nextEntryId,
+	overrideFor,
 	type PaidEntry,
 	saveTax,
 	type TaxRecord,
 	taxStorageKey,
+	withAnswer,
 	withEntries,
+	withOverride,
 	withYear,
 } from "./storage";
 
@@ -370,5 +375,138 @@ describe("with storage blocked", () => {
 		vi.unstubAllGlobals();
 		expect(saveTax(first)).toBe(true);
 		expect(loadTax()).toEqual({ record: first, blocked: false });
+	});
+});
+
+describe("the Commitments lines' answers and figures (#330)", () => {
+	const life: Line = {
+		id: 3,
+		kind: "insurance",
+		amount: 25_000,
+		name: "Life policy",
+		enteredIn: "2026-12",
+	};
+	const gym: Line = {
+		id: 6,
+		kind: "otherPayment",
+		purpose: "subscriptions",
+		amount: 15_000,
+		name: "Gym",
+		enteredIn: "2026-12",
+	};
+
+	it("saves each answer once, keyed by line id and kind (and purpose), and each year's figure apart", () => {
+		let saved = withAnswer(emptyRecord(), life, "lifeInsurance");
+		saved = withAnswer(saved, gym, "sports");
+		saved = withOverride(saved, 2025, life, 280_000);
+		expect(saveTax(saved)).toBe(true);
+		expect(kept().lines).toEqual([
+			{ line: 3, kind: "insurance", countsAs: "lifeInsurance" },
+			{
+				line: 6,
+				kind: "otherPayment",
+				purpose: "subscriptions",
+				countsAs: "sports",
+			},
+		]);
+		expect(kept().years["2025"].overrides).toEqual([
+			{ line: 3, kind: "insurance", amount: 280_000 },
+		]);
+		const { record: read } = loadTax();
+		expect(read).toEqual(saved);
+		expect(answerFor(read, life)?.countsAs).toBe("lifeInsurance");
+		expect(overrideFor(read, 2025, life)?.amount).toBe(280_000);
+		expect(overrideFor(read, 2026, life)).toBeUndefined();
+	});
+
+	it("a changed answer replaces the line's answer; a figure put back is gone", () => {
+		let saved = withAnswer(emptyRecord(), life, "lifeInsurance");
+		saved = withAnswer(saved, life, "educationMedicalInsurance");
+		expect(saved.lines).toEqual([
+			{ line: 3, kind: "insurance", countsAs: "educationMedicalInsurance" },
+		]);
+		saved = withOverride(saved, 2026, life, 100_000);
+		saved = withOverride(saved, 2026, life, null);
+		expect(saved.years[2026]?.overrides).toEqual([]);
+	});
+
+	it("a donation keeps its choice; one saved without a choice is asked again", () => {
+		const gift: Line = { ...gym, id: 9, purpose: "other" };
+		const saved = withAnswer(emptyRecord(), gift, "donations", "government");
+		saveTax(saved);
+		expect(loadTax().record.lines).toEqual([
+			{
+				line: 9,
+				kind: "otherPayment",
+				purpose: "other",
+				countsAs: "donations",
+				donation: "government",
+			},
+		]);
+		localStorage.setItem(
+			taxStorageKey,
+			JSON.stringify({
+				version: 1,
+				years: {},
+				lines: [{ line: 9, kind: "otherPayment", countsAs: "donations" }],
+			}),
+		);
+		expect(loadTax().record.lines).toEqual([]);
+	});
+
+	it("drops each answer or figure that fails its check, on its own", () => {
+		localStorage.setItem(
+			taxStorageKey,
+			JSON.stringify({
+				version: 1,
+				lines: [
+					{ line: 3, kind: "insurance", countsAs: "lifeInsurance" },
+					{ line: 3, kind: "insurance", countsAs: "none" },
+					{ line: 0, kind: "insurance", countsAs: "none" },
+					{ line: 4, kind: "boat", countsAs: "none" },
+					{ line: 5, kind: "insurance", countsAs: "yacht" },
+					// A purpose on a kind that has none isn't kept.
+					{ line: 8, kind: "insurance", purpose: "family", countsAs: "none" },
+					"nonsense",
+				],
+				years: {
+					2026: {
+						entries: [],
+						overrides: [
+							{ line: 3, kind: "insurance", amount: 280_000 },
+							{ line: 3, kind: "insurance", amount: 1 },
+							{ line: 4, kind: "insurance", amount: 0 },
+							{ line: 5, kind: "insurance", amount: 1.5 },
+							{ line: 6, kind: "insurance", amount: 100_000_001 },
+						],
+					},
+				},
+			}),
+		);
+		const { record: read } = loadTax();
+		expect(read.lines).toEqual([
+			{ line: 3, kind: "insurance", countsAs: "lifeInsurance" },
+			{ line: 8, kind: "insurance", countsAs: "none" },
+		]);
+		expect(read.years[2026]?.overrides).toEqual([
+			{ line: 3, kind: "insurance", amount: 280_000 },
+		]);
+	});
+
+	it("an older tab, which never read the answers, keeps them on its save", () => {
+		saveTax(withAnswer(emptyRecord(), life, "lifeInsurance"));
+		// A record without `lines`, as a tab from before #330 holds it.
+		saveTax(withEntries({ version: 1, years: {} }, 2026, [entry()]));
+		expect(kept().lines).toEqual([
+			{ line: 3, kind: "insurance", countsAs: "lifeInsurance" },
+		]);
+	});
+
+	it("Clear saved details clears them with the rest", () => {
+		saveTax(
+			withOverride(withAnswer(emptyRecord(), life, "none"), 2026, life, 1_000),
+		);
+		clearTax();
+		expect(loadTax().record).toEqual(emptyRecord());
 	});
 });

@@ -17,7 +17,9 @@ import {
 import { useLang, useWords } from "#/site/page-language";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";
 import { AddSheet, pickTile } from "#/site/sheet/sheet";
+import { useLineName } from "./FromCommitments";
 import type { ReliefId } from "./ids";
+import type { Source } from "./lines";
 import { type Relief, reliefFor, reliefsFor } from "./reliefs";
 import { ENTRIES_MAX, type PaidEntry } from "./storage";
 import type { DonationChoiceId } from "./wording";
@@ -223,6 +225,7 @@ export function ReliefSheet({
 	year,
 	epfFromSalary,
 	salaryYear,
+	fromCommitments,
 	onSheet,
 	onSave,
 	onRemove,
@@ -233,6 +236,8 @@ export function ReliefSheet({
 	epfFromSalary: Sen | null;
 	/** The salary for the year, for the donations' 10% limit, or null without a salary. */
 	salaryYear: Sen | null;
+	/** The answered Commitments lines counted for the year (#330), each under its relief. */
+	fromCommitments: readonly Source[];
 	onSheet: (sheet: Sheet) => void;
 	onSave: (
 		relief: ReliefId,
@@ -269,6 +274,9 @@ export function ReliefSheet({
 					entry={sheet.entry}
 					epfFromSalary={epfFromSalary}
 					salaryYear={salaryYear}
+					fromCommitments={fromCommitments.filter(
+						(source) => source.relief === sheet.relief,
+					)}
 					onBack={() => onSheet({ at: "pick", from: sheet.relief })}
 					onCancel={() => onSheet({ at: "closed" })}
 					onSave={(typed) => onSave(sheet.relief, sheet.entry, typed)}
@@ -364,6 +372,7 @@ function ReliefForm({
 	entry,
 	epfFromSalary,
 	salaryYear,
+	fromCommitments,
 	onBack,
 	onCancel,
 	onSave,
@@ -375,6 +384,8 @@ function ReliefForm({
 	entry?: PaidEntry;
 	epfFromSalary: Sen | null;
 	salaryYear: Sen | null;
+	/** The Commitments lines already counted under this relief (#291.7). */
+	fromCommitments: readonly Source[];
 	onBack: () => void;
 	onCancel: () => void;
 	onSave: (typed: Typed) => void;
@@ -383,6 +394,7 @@ function ReliefForm({
 	const { SHEET } = useWords(TAX_WORDS);
 	const lang = useLang();
 	const limitLine = useLimitLine();
+	const lineName = useLineName();
 	const [amount, setAmount] = useState<Sen | null>(entry?.amount ?? null);
 	const [name, setName] = useState(entry?.name ?? "");
 	// A donation's choice (#329): asked first, and needed before Save.
@@ -473,6 +485,19 @@ function ReliefForm({
 					</p>
 				) : null}
 				{relief.note ? <p>{relief.note[lang]}</p> : null}
+				{fromCommitments.map(({ line }) => {
+					if (!line) return null;
+					const { name, own } = lineName(line);
+					return (
+						<p
+							key={line.id}
+							className="text-content-primary"
+							data-note="from-commitments"
+						>
+							{SHEET.fromCommitments(name, own)}
+						</p>
+					);
+				})}
 			</div>
 			{isDonation ? (
 				<RadioGroup

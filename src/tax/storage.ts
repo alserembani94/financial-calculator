@@ -8,7 +8,15 @@
 
 import type { Sen, Year } from "#/breakdown";
 import { YEARS } from "#/breakdown/years";
-import { AMOUNT_MAX, AMOUNT_MIN } from "#/commitments";
+import {
+	AMOUNT_MAX,
+	AMOUNT_MIN,
+	isKind,
+	isPurpose,
+	type Kind,
+	type Line,
+	type Purpose,
+} from "#/commitments";
 import { cleanName } from "#/commitments/storage";
 import { isDonationChoiceId, isKindId, isReliefId, type ReliefId } from "./ids";
 import type { DonationChoiceId, KindId } from "./wording";
@@ -53,14 +61,39 @@ const isZakatPaid = (value: unknown): value is ZakatPaid =>
 	(ZAKAT_PAID as readonly unknown[]).includes(value);
 
 /**
+ * Which Commitments line something is about (#291.2): its id and kind, and for an other payment
+ * what it's for. Commitments numbers a new line one above the largest (`nextId`), so an id can come
+ * back for another line; an answer or figure whose line no longer matches all three is dropped.
+ */
+export interface LineKey {
+	line: number;
+	kind: Kind;
+	/** An other payment's purpose; none for any other kind, or one saved without a purpose. */
+	purpose?: Purpose;
+}
+
+/**
+ * The answer to a Commitments line's "Counts as" (#330), saved once, not per year: the relief its
+ * figure counts toward, with a donation's choice, or "none" for "Doesn't count".
+ */
+export interface LineAnswer extends LineKey {
+	countsAs: ReliefId | "none";
+	/** With `countsAs` donations: which donation it is. */
+	donation?: DonationChoiceId;
+}
+
+/** "Change the figure for {year}" on an answered Commitments line (#291.5): this year's figure. */
+export interface LineOverride extends LineKey {
+	amount: Sen;
+}
+
+/**
  * One financial year's part of the record. Each year is apart: an entry for 2025 never counts in
  * 2026 (spec story 64), and a year with nothing saved starts empty (no backfill, #297.5).
  *
- * The fields later tickets add here, per year, are listed so the shape is planned once; this
- * version doesn't read them, so none is declared yet, but a save keeps them as stored (`written`):
- * - `statementInterest`: a first-home loan's interest from the bank's yearly statement, by
- *   Commitments line (#331);
- * - `overrides`: "Change the figure for {year}" on an answered Commitments line, by line (#330).
+ * A field a later ticket adds here is listed so the shape is planned once; this version doesn't
+ * read it, but a save keeps it as stored (`written`): `statementInterest`, a first-home loan's
+ * interest from the bank's yearly statement, by Commitments line (#331).
  */
 export interface YearRecord {
 	entries: PaidEntry[];
@@ -68,16 +101,20 @@ export interface YearRecord {
 	tp1?: Tp1Answer;
 	/** How zakat is paid (#329); none until it's answered, when zakat counts nothing to a refund. */
 	zakat?: ZakatPaid;
+	/** The year's own figures for answered Commitments lines (#330), one per line at most. */
+	overrides?: LineOverride[];
 }
 
 /**
- * The whole record. Besides the years, a later ticket adds, once and not per year, `lines`: the
- * answers about Commitments lines ("Counts as", the first-home conditions), keyed by the line's id
- * and kind, plus purpose for other payments (#291, #330).
+ * The whole record: the years, and, once and not per year, `lines`, the answers about Commitments
+ * lines (#291, #330), keyed by the line's id and kind, plus purpose for other payments. #331 adds
+ * the first-home conditions to the same answers.
  */
 export interface TaxRecord {
 	version: typeof TAX_RECORD_VERSION;
 	years: Partial<Record<Year, YearRecord>>;
+	/** The "Counts as" answers, one per line at most; none or empty while none is answered. */
+	lines?: LineAnswer[];
 }
 
 /** What's saved, read back. With storage blocked or full, `record` is this tab's copy. */
@@ -145,11 +182,77 @@ export function entriesFrom(values: readonly unknown[]): PaidEntry[] {
 	return entries;
 }
 
+/** A saved line key, if it passes every check; otherwise null. */
+function keyFrom(value: Record<string, unknown>): LineKey | null {
+	const { line, kind, purpose } = value;
+	if (!isWhole(line) || line < 1 || !isKind(kind)) return null;
+	const key: LineKey = { line, kind };
+	if (kind === "otherPayment" && isPurpose(purpose)) key.purpose = purpose;
+	return key;
+}
+
+/** Whether a key names this line: its id, its kind and, for an other payment, its purpose. */
+export const keyMatches = (key: LineKey, line: Line) =>
+	key.line === line.id &&
+	key.kind === line.kind &&
+	(key.purpose ?? null) ===
+		(line.kind === "otherPayment" ? (line.purpose ?? null) : null);
+
+/** The key for a line, as it's saved. */
+export const keyOf = (line: Line): LineKey => ({
+	line: line.id,
+	kind: line.kind,
+	...(line.kind === "otherPayment" &&
+		line.purpose && { purpose: line.purpose }),
+});
+
+/** The "Counts as" answers as kept, each checked on its own; a second one for a line is dropped. */
+export function lineAnswersFrom(values: readonly unknown[]): LineAnswer[] {
+	const answers: LineAnswer[] = [];
+	for (const value of values) {
+		if (!isObject(value)) continue;
+		const key = keyFrom(value);
+		const { countsAs, donation } = value;
+		if (!key || (countsAs !== "none" && !isReliefId(countsAs))) continue;
+		if (answers.some((a) => a.line === key.line)) continue;
+		const answer: LineAnswer = { ...key, countsAs };
+		if (countsAs === "donations") {
+			// A donation needs its choice: without one it can't count, so it's asked again.
+			if (!isDonationChoiceId(donation)) continue;
+			answer.donation = donation;
+		}
+		answers.push(answer);
+	}
+	return answers;
+}
+
+/** A year's figure changes as kept, each checked on its own; a second one for a line is dropped. */
+export function overridesFrom(values: readonly unknown[]): LineOverride[] {
+	const overrides: LineOverride[] = [];
+	for (const value of values) {
+		if (!isObject(value)) continue;
+		const key = keyFrom(value);
+		const { amount } = value;
+		if (
+			!key ||
+			!isWhole(amount) ||
+			amount < AMOUNT_MIN ||
+			amount > AMOUNT_MAX ||
+			overrides.some((o) => o.line === key.line)
+		)
+			continue;
+		overrides.push({ ...key, amount });
+	}
+	return overrides;
+}
+
 /** The record as read: only the years Petawang offers, each with its entries checked. */
 export function recordFrom(raw: unknown): TaxRecord {
 	const record = emptyRecord();
 	if (raw === null || typeof raw !== "object" || Array.isArray(raw))
 		return record;
+	const lines = (raw as Record<string, unknown>).lines;
+	if (Array.isArray(lines)) record.lines = lineAnswersFrom(lines);
 	const years = (raw as Record<string, unknown>).years;
 	if (years === null || typeof years !== "object" || Array.isArray(years))
 		return record;
@@ -157,13 +260,14 @@ export function recordFrom(raw: unknown): TaxRecord {
 		const part = (years as Record<string, unknown>)[String(year)];
 		if (part === null || typeof part !== "object" || Array.isArray(part))
 			continue;
-		const { entries, tp1, zakat } = part as Record<string, unknown>;
+		const { entries, tp1, zakat, overrides } = part as Record<string, unknown>;
 		const read: YearRecord = {
 			entries: Array.isArray(entries) ? entriesFrom(entries) : [],
 		};
 		if (isTp1Answer(tp1)) read.tp1 = tp1;
 		if (isZakatPaid(zakat)) read.zakat = zakat;
-		if (Array.isArray(entries) || read.tp1 || read.zakat)
+		if (Array.isArray(overrides)) read.overrides = overridesFrom(overrides);
+		if (Array.isArray(entries) || read.tp1 || read.zakat || read.overrides)
 			record.years[year] = read;
 	}
 	return record;
@@ -213,10 +317,10 @@ function storedRaw(): Record<string, unknown> {
 
 /**
  * The record as it's written: this tab's entries and answers over what's kept now, so the fields a
- * newer build saved (a year's `statementInterest` and `overrides`, the record's `lines`, an entry's
- * own new fields, a year this tab never read, a higher `version`) aren't dropped by an older tab's
- * save (CR327-6). Each year's `entries`, and its `tp1` and `zakat` once answered here, are this
- * tab's; an entry keeps the stored fields of the entry with its id and relief.
+ * newer build saved (a year's `statementInterest`, an entry's own new fields, a year this tab never
+ * read, a higher `version`) aren't dropped by an older tab's save (CR327-6). Each year's `entries`,
+ * and its `tp1`, `zakat` and `overrides` once set here, are this tab's, as are the record's `lines`
+ * once read; an entry keeps the stored fields of the entry with its id and relief.
  */
 function written(record: TaxRecord): Record<string, unknown> {
 	const stored = storedRaw();
@@ -234,6 +338,7 @@ function written(record: TaxRecord): Record<string, unknown> {
 			...before,
 			...(part.tp1 && { tp1: part.tp1 }),
 			...(part.zakat && { zakat: part.zakat }),
+			...(part.overrides && { overrides: part.overrides }),
 			entries: part.entries.slice(0, ENTRIES_MAX).map((entry) => ({
 				...storedEntries.find(
 					(e) => e.id === entry.id && e.relief === entry.relief,
@@ -246,7 +351,12 @@ function written(record: TaxRecord): Record<string, unknown> {
 		isWhole(stored.version) && stored.version > TAX_RECORD_VERSION
 			? stored.version
 			: TAX_RECORD_VERSION;
-	return { ...stored, version, years };
+	return {
+		...stored,
+		version,
+		years,
+		...(record.lines && { lines: record.lines }),
+	};
 }
 
 /**
@@ -256,6 +366,7 @@ function written(record: TaxRecord): Record<string, unknown> {
 export function saveTax(record: TaxRecord): boolean {
 	const kept: TaxRecord = {
 		version: TAX_RECORD_VERSION,
+		...(record.lines && { lines: record.lines }),
 		years: Object.fromEntries(
 			YEARS.flatMap((year) => {
 				const part = record.years[year];
@@ -324,3 +435,78 @@ export const withYear = (
 /** The id for a new entry: one more than the largest in its year's list. */
 export const nextEntryId = (entries: readonly PaidEntry[]) =>
 	entries.reduce((largest, { id }) => Math.max(largest, id), 0) + 1;
+
+// --- Commitments lines (#330) ------------------------------------------------------------------
+
+/** The saved answer for a line, if one names it (id, kind and purpose); else undefined. */
+export const answerFor = (record: TaxRecord, line: Line) =>
+	record.lines?.find((answer) => keyMatches(answer, line));
+
+/** The record with a line's answer set, in place of any it had. */
+export const withAnswer = (
+	record: TaxRecord,
+	line: Line,
+	countsAs: LineAnswer["countsAs"],
+	donation?: DonationChoiceId,
+): TaxRecord => ({
+	...record,
+	lines: [
+		...(record.lines ?? []).filter((answer) => answer.line !== line.id),
+		{
+			...keyOf(line),
+			countsAs,
+			...(countsAs === "donations" && donation && { donation }),
+		},
+	],
+});
+
+/** A year's figure for a line, if it was changed here and still names the line. */
+export const overrideFor = (record: TaxRecord, year: Year, line: Line) =>
+	record.years[year]?.overrides?.find((o) => keyMatches(o, line));
+
+/** The record with a line's figure for a year changed, or put back to Commitments' (null). */
+export const withOverride = (
+	record: TaxRecord,
+	year: Year,
+	line: Line,
+	amount: Sen | null,
+): TaxRecord => {
+	const others = (record.years[year]?.overrides ?? []).filter(
+		(o) => o.line !== line.id,
+	);
+	return withYear(record, year, {
+		overrides:
+			amount === null ? others : [...others, { ...keyOf(line), amount }],
+	});
+};
+
+/**
+ * The record with only what still names a saved line (#291.2, #291.6): an answer or a year's figure
+ * whose line is gone, or whose id now belongs to a line of another kind or purpose, is dropped, so
+ * the line comes back to "lines to check". Returns the same record when nothing is dropped.
+ */
+export function keepMatching(
+	record: TaxRecord,
+	lines: readonly Line[],
+): TaxRecord {
+	const named = (key: LineKey) => lines.some((line) => keyMatches(key, line));
+	let dropped = false;
+	const answers = record.lines?.filter((answer) => {
+		const keep = named(answer);
+		if (!keep) dropped = true;
+		return keep;
+	});
+	const years: TaxRecord["years"] = {};
+	for (const year of YEARS) {
+		const part = record.years[year];
+		if (!part) continue;
+		const overrides = part.overrides?.filter((o) => {
+			const keep = named(o);
+			if (!keep) dropped = true;
+			return keep;
+		});
+		years[year] = overrides ? { ...part, overrides } : part;
+	}
+	if (!dropped) return record;
+	return { ...record, years, ...(answers && { lines: answers }) };
+}

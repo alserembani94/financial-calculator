@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
 	type Details,
 	isComplete,
@@ -36,8 +36,10 @@ import {
 	workOut,
 	zakatFor,
 } from "./calculate";
+import { FromCommitments } from "./FromCommitments";
 import type { ReliefId } from "./ids";
 import { LimitsUsed } from "./LimitsUsed";
+import { askedLines, commitmentSources } from "./lines";
 import {
 	ADD_ID,
 	editId,
@@ -57,13 +59,16 @@ import {
 	answersIn,
 	ENTRIES_MAX,
 	entriesIn,
+	keepMatching,
 	loadTax,
 	nextEntryId,
 	type PaidEntry,
 	saveTax,
 	TP1_ANSWERS,
 	type Tp1Answer,
+	withAnswer,
 	withEntries,
+	withOverride,
 	withYear,
 	type YearRecord,
 	ZAKAT_PAID,
@@ -106,26 +111,37 @@ function salaryFrom({ saved }: Shown): SalaryShown | null {
  * "How this is worked out". Salary's figures never change.
  *
  * Commitments' frame (#288): on phones one column in the page's order, the top, the result, then
- * the year, Already counted, Paid in the year, Limits used, Good to know and the sources; from
+ * the year, Already counted, TP1 and zakat, From Commitments, Paid in the year, Limits used, Good to know and the sources; from
  * `lg`, those on the left and the result on the right, with Limits used under it, as Commitments
  * puts its cards under the hero (one or the other is in the page, never both). Without a saved
  * salary, the result card asks for it, no row from Salary shows (#295), and the entries and Limits
  * used still work.
  */
 export function TaxReliefScreen() {
-	const { PAGE } = useWords(TAX_WORDS);
+	const { PAGE, ZAKAT } = useWords(TAX_WORDS);
 	const href = usePageHref();
 	const [salary] = useState(() => salaryFrom(shownDetails()));
-	// The saved commitments, for their zakat lines (#329); the lines' own questions come with #330.
+	// The saved commitments: their zakat lines (#329), and the lines asked about (#330). A prefilled
+	// link's unsaved lines come with the ticket that adds links here (#332).
 	const [lines] = useState(() => loadCommitments().lines);
 	// Read once as the page arrives: the year isn't saved, so every visit opens on the default (#290).
 	const [today] = useState(() => new Date());
 	const [opening] = useState(() => openingYear(today));
 	const [year, setYear] = useState<Year>(opening.year);
-	// The page's own record: each year's entries, kept apart (#327).
-	const [loaded] = useState(loadTax);
+	// The page's own record: each year's entries, kept apart (#327), and the answers about
+	// Commitments lines, with only those that still name a saved line (#330).
+	const [loaded] = useState(() => {
+		const read = loadTax();
+		const record = keepMatching(read.record, lines);
+		return { ...read, record, dropped: record !== read.record };
+	});
 	const [record, setRecord] = useState(loaded.record);
 	const [blocked, setBlocked] = useState(loaded.blocked);
+	// An answer whose line has gone, or whose id is now another kind's, is dropped from what's kept
+	// as the page opens, so a line added later with the same id is asked again (#291.2).
+	useEffect(() => {
+		if (loaded.dropped) setBlocked(!saveTax(loaded.record));
+	}, [loaded]);
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
 	// Limits used: under the result from `lg`, after the list on phones.
 	const wide = useMediaQuery(LG_QUERY);
@@ -135,34 +151,36 @@ export function TaxReliefScreen() {
 
 	const entries = entriesIn(record, year);
 	const answers = answersIn(record, year);
+	// The lines asked about, and the answered ones' figures for the year, counted beside the entries.
+	const asked = askedLines(record, year, lines);
+	const sources = commitmentSources(asked);
+	const counting = [...entries, ...sources];
 	const from = salary ? fromSalary(salary.details, salary.options, year) : null;
 	const zakat = from ? zakatFor(year, from.zakat, lines) : null;
 	const figures = from
-		? workOut(from, entries, {
+		? workOut(from, counting, {
 				tp1: answers.tp1,
 				zakat,
 				zakatPaid: answers.zakat,
 			})
 		: null;
 	// Without a salary, the limits still show, with no EPF from a salary in the EPF relief.
-	const limits = figures ? figures.limits : limitsUsed(year, entries, 0);
+	const limits = figures ? figures.limits : limitsUsed(year, counting, 0);
 	const donations = figures
 		? figures.donations
-		: donationsIn(year, entries, null);
+		: donationsIn(year, counting, null);
 
-	/** An answer for the year (#329), saved with the rest as it was. */
-	const answer = (change: Pick<YearRecord, "tp1" | "zakat">) => {
-		const changed = withYear(record, year, change);
+	/** A changed record, kept. */
+	const store = (changed: typeof record) => {
 		setRecord(changed);
 		setBlocked(!saveTax(changed));
 	};
+	/** An answer for the year (#329), saved with the rest as it was. */
+	const answer = (change: Pick<YearRecord, "tp1" | "zakat">) =>
+		store(withYear(record, year, change));
 
 	/** A change to the year's entries, saved with the other years as they were. */
-	const keep = (next: PaidEntry[]) => {
-		const changed = withEntries(record, year, next);
-		setRecord(changed);
-		setBlocked(!saveTax(changed));
-	};
+	const keep = (next: PaidEntry[]) => store(withEntries(record, year, next));
 	const onSave = (
 		relief: ReliefId,
 		entry: PaidEntry | undefined,
@@ -233,6 +251,26 @@ export function TaxReliefScreen() {
 							onPaid={(paid) => answer({ zakat: paid })}
 						/>
 					) : null}
+					<FromCommitments
+						year={year}
+						earlier={year < today.getFullYear()}
+						lines={lines}
+						asked={asked}
+						zakatQuestion={ZAKAT.question}
+						onAnswer={(line, choice) =>
+							store(
+								withAnswer(
+									record,
+									line,
+									choice.relief ?? "none",
+									choice.donation,
+								),
+							)
+						}
+						onOverride={(line, amount) =>
+							store(withOverride(record, year, line, amount))
+						}
+					/>
 					<PaidInYear
 						year={year}
 						entries={entries}
@@ -258,6 +296,7 @@ export function TaxReliefScreen() {
 				year={year}
 				epfFromSalary={figures ? figures.counted.epf.used : null}
 				salaryYear={salary ? salary.details.salary * 12 : null}
+				fromCommitments={sources}
 				onSheet={setSheet}
 				onSave={onSave}
 				onRemove={onRemove}
