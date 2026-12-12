@@ -36,6 +36,8 @@ import {
 import { type Lang, LOCALE, pageHref } from "../site/language";
 // The source titles and publishers the pages show, in each language (#110), for citations (#113).
 import { SITE_WORDS } from "../site/words";
+// "How tax relief works"'s sources (#334), LHDN's, as the Tax relief page links them.
+import { TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE } from "../tax/sources";
 import { ORIGIN } from "./origin";
 import { ogTitle, pageTitle, SITE_NAME } from "./titles";
 
@@ -714,15 +716,28 @@ function educationEntry(
 export const LOAN_GUIDES = ["ccris", "interest"] as const;
 export type LoanGuideId = (typeof LOAN_GUIDES)[number];
 
+/**
+ * The Guides' pages under "Deductions" that aren't a scheme's education page (#334): "How tax
+ * relief works", listed right after PCB everywhere the deduction pages are. A page at `/<id>` on
+ * the same guide frame as the Loans and credit guides, with no calculator.
+ */
+export const DEDUCTION_GUIDES = ["reliefs"] as const;
+export type DeductionGuideId = (typeof DEDUCTION_GUIDES)[number];
+
+/** Every guide on the guide frame: the Deductions one (#334), then Loans and credit's. */
+export type GuideId = DeductionGuideId | LoanGuideId;
+
 /** The day each guide's text or sources last changed: its `dateModified`. */
-const GUIDE_UPDATED: Record<LoanGuideId, string> = {
+const GUIDE_UPDATED: Record<GuideId, string> = {
 	ccris: "2026-12-11",
 	interest: "2026-12-11",
+	reliefs: "2026-12-12",
 };
 /** The day each guide was first published. */
-const GUIDE_PUBLISHED: Record<LoanGuideId, string> = {
+const GUIDE_PUBLISHED: Record<GuideId, string> = {
 	ccris: "2026-12-11",
 	interest: "2026-12-11",
+	reliefs: "2026-12-12",
 };
 
 /**
@@ -731,11 +746,12 @@ const GUIDE_PUBLISHED: Record<LoanGuideId, string> = {
  * A source with a "check again by" date makes a build after that day warn (`guideWarnings`, #225).
  */
 export const GUIDE_SOURCES: Record<
-	LoanGuideId,
+	GuideId,
 	readonly (CommitmentsSource & { dated?: string })[]
 > = {
 	ccris: [CCRIS_REPORT, ECCRIS_FAQ, CCRIS_PARTICIPANTS],
 	interest: [HP_CONSUMER_GUIDE, PERSONAL_FINANCING_PD],
+	reliefs: [TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE],
 };
 
 /**
@@ -753,21 +769,29 @@ export function guideWarnings(today: string): string[] {
 			)
 			.map(
 				(source) =>
-					`guides: /${guide}: the "check again by" date of its source "${source.title.en}", ${source.checkAgainBy}, has passed. Check the page against the law as it stands, then set a new date in src/commitments/sources.ts.`,
+					`guides: /${guide}: the "check again by" date of its source "${source.title.en}", ${source.checkAgainBy}, has passed. Check the page against the law as it stands, then set a new date in ${GUIDE_SOURCES_FILE[guide as GuideId]}.`,
 			),
 	);
 }
+
+/** Where each guide's sources are kept, for `guideWarnings`: the Loans and credit guides' are Commitments'. */
+const GUIDE_SOURCES_FILE: Record<GuideId, string> = {
+	ccris: "src/commitments/sources.ts",
+	interest: "src/commitments/sources.ts",
+	reliefs: "src/tax/sources.ts",
+};
 
 /**
  * One guide's own words (copy §14 and §15): its h1 (the `Article`'s headline), description, and
  * card. The card's line is the drawer's line for the page (copy §1). "How loan interest works"'s
  * description is a shorter draft (#225): the copy's runs past the 155-character limit, and its
  * dates would put a calendar "2026" and "2027" where only the rules' year and "not law" may be.
+ * "How tax relief works"' words are docs/research/tax-relief-copy.md §16's (#334).
  */
 const GUIDES: Record<
 	Lang,
 	Record<
-		LoanGuideId,
+		GuideId,
 		{
 			headline: string;
 			description: string;
@@ -790,6 +814,12 @@ const GUIDES: Record<
 				"On the balance or flat rate: how each charges interest, what changed for car and personal loans, and what paying off early saves.",
 			line: "On the balance or flat rate",
 		},
+		reliefs: {
+			headline: "How tax relief works",
+			description:
+				"Relief, rebate and donation: how each lowers income tax, what PCB already counts, what Form TP1 is, and when reliefs are claimed.",
+			line: "Relief, rebate and donation",
+		},
 	},
 	ms: {
 		ccris: {
@@ -806,11 +836,18 @@ const GUIDES: Record<
 				"Atas baki atau kadar rata: cara setiap satu mengenakan faedah, perubahan bagi pinjaman kereta dan peribadi, dan penjimatan jika pinjaman dijelaskan awal.",
 			line: "Atas baki atau kadar rata",
 		},
+		// Exactly 24 characters, so the card needs no shorter name (copy §16).
+		reliefs: {
+			headline: "Memahami pelepasan cukai",
+			description:
+				"Pelepasan, rebat dan derma: cara setiap satu mengurangkan cukai, apa yang sudah dikira oleh PCB, apa itu Borang TP1, dan bila pelepasan dituntut.",
+			line: "Pelepasan, rebat dan derma",
+		},
 	},
 };
 
 /** A guide's h1, which its `Article`'s headline repeats. */
-export function guideHeadline(guide: LoanGuideId, lang: Lang = "en"): string {
+export function guideHeadline(guide: GuideId, lang: Lang = "en"): string {
 	return GUIDES[lang][guide].headline;
 }
 
@@ -820,7 +857,7 @@ export function guideHeadline(guide: LoanGuideId, lang: Lang = "en"): string {
  * Each source is named as the page names it, in the page's language.
  */
 export function guideJsonLd(
-	guide: LoanGuideId,
+	guide: GuideId,
 	description: string,
 	who: Who | null = WHO,
 	graph: GraphLang = ENGLISH_ONLY,
@@ -860,7 +897,7 @@ export function guideJsonLd(
 }
 
 function guideEntry(
-	guide: LoanGuideId,
+	guide: GuideId,
 	who: Who | null,
 	graph: GraphLang,
 ): PageEntry {
@@ -998,6 +1035,7 @@ function entriesIn(
 		taxReliefEntry(year, who, graph),
 		mapEntry(year, who, graph),
 		...SCHEMES.map((scheme) => educationEntry(scheme, year, who, graph)),
+		...DEDUCTION_GUIDES.map((guide) => guideEntry(guide, who, graph)),
 		...LOAN_GUIDES.map((guide) => guideEntry(guide, who, graph)),
 		articlesEntry(lang),
 		aboutEntry(who, graph),

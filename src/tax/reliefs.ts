@@ -10,6 +10,7 @@ import {
 	residentBrackets as brackets2025,
 	giftDeductions as gifts2025,
 	legalSources as legalSources2025,
+	rebates as rebates2025,
 	reliefSources as reliefSources2025,
 	reliefs as reliefs2025,
 } from "../../docs/research/data/tax-ya2025.json";
@@ -17,6 +18,7 @@ import {
 	residentBrackets as brackets2026,
 	giftDeductions as gifts2026,
 	legalSources as legalSources2026,
+	rebates as rebates2026,
 	reliefSources as reliefSources2026,
 	reliefs as reliefs2026,
 } from "../../docs/research/data/tax-ya2026.json";
@@ -144,9 +146,16 @@ interface RawBracket {
 	taxAtLowerBound: number;
 }
 
+/** The year file's own rebate (s.6A(2)(a)): its amount, and the chargeable income it applies up to. */
+interface RawRebates {
+	individual: { amountRm: number };
+	chargeableIncomeThresholdRm: number;
+}
+
 interface YearFile {
 	reliefs: RawRelief[];
 	brackets: RawBracket[];
+	rebates: RawRebates;
 	gifts: RawGifts;
 	/** The law: the Act, and the Finance Act that changed it. */
 	legalSources: string[];
@@ -158,6 +167,7 @@ const FILES: Record<Year, YearFile> = {
 	2025: {
 		reliefs: reliefs2025,
 		brackets: brackets2025,
+		rebates: rebates2025,
 		gifts: gifts2025,
 		legalSources: legalSources2025,
 		reliefSources: reliefSources2025,
@@ -165,6 +175,7 @@ const FILES: Record<Year, YearFile> = {
 	2026: {
 		reliefs: reliefs2026,
 		brackets: brackets2026,
+		rebates: rebates2026,
 		gifts: gifts2026,
 		legalSources: legalSources2026,
 		reliefSources: reliefSources2026,
@@ -195,6 +206,16 @@ export const taxBrackets = (year: Year): TaxBracket[] =>
 		rateBp: Math.round(b.rate * 10_000),
 		taxAtLowerBound: rm(b.taxAtLowerBound),
 	}));
+
+/**
+ * A year's own rebate (ITA s.6A(2)(a)), from the year file: its amount, and the chargeable income
+ * it applies up to, inclusive. "How tax relief works" (#334) names both, and works its example near
+ * that line out from them. The tax itself is Salary's `annualTax()`, whose PCB table has it inside.
+ */
+export const selfRebate = (year: Year): { amount: Sen; upTo: Sen } => ({
+	amount: rm(FILES[year].rebates.individual.amountRm),
+	upTo: rm(FILES[year].rebates.chargeableIncomeThresholdRm),
+});
 
 // --- Each year's list -----------------------------------------------------------------------
 

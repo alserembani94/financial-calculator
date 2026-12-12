@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { CommitmentsSource } from "#/commitments/sources";
 import { Link, SourceNote, Wordmark } from "#/design-system";
-import { GUIDE_SOURCES, type LoanGuideId, PAGES } from "#/seo/pages";
+import { GUIDE_SOURCES, type GuideId, PAGES } from "#/seo/pages";
 import { formatDate } from "#/site/language";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { PageEnd, Section } from "#/site/ReadingPage";
@@ -46,9 +46,30 @@ function Source({
 }
 
 /**
- * A guide's one link into the app, to Commitments (spec #205 "Guides pages"), with a fixed id so
- * a test or a reader's bookmark can find it.
+ * A guide's one link into the app (spec #205 "Guides pages"): to Commitments from the Loans and
+ * credit guides, to Tax relief from "How tax relief works" (#334), with a fixed id so a test or a
+ * reader's bookmark can find it.
  */
+export function ToTool({
+	id,
+	to,
+	children,
+}: {
+	id: string;
+	to: "/commitments" | "/tax-relief";
+	children: string;
+}) {
+	const href = usePageHref();
+	return (
+		<p>
+			<Link id={id} href={href(to)} className="min-h-11 items-center">
+				{children}
+			</Link>
+		</p>
+	);
+}
+
+/** A Loans and credit guide's link to Commitments (`ToTool`). */
 export function ToCommitments({
 	id,
 	children,
@@ -56,32 +77,25 @@ export function ToCommitments({
 	id: string;
 	children: string;
 }) {
-	const href = usePageHref();
 	return (
-		<p>
-			<Link
-				id={id}
-				href={href("/commitments")}
-				className="min-h-11 items-center"
-			>
-				{children}
-			</Link>
-		</p>
+		<ToTool id={id} to="/commitments">
+			{children}
+		</ToTool>
 	);
 }
 
 /**
- * A Loans and credit guide (#224, #225; spec #205 "Guides pages"), shaped like the education pages:
+ * A guide (#224, #225, #334; spec #205 "Guides pages"), shaped like the education pages:
  * the site's header, the h1, the guide's own headed sections (`children`), then its sources from
  * `GUIDE_SOURCES` (the same list its `Article`'s citations come from), the licence line and the day
- * it was updated, and the site's footer. No calculator: a guide explains, and links to Commitments.
+ * it was updated, and the site's footer. No calculator: a guide explains, and links to its tool.
  */
 export function GuidePage({
 	guide,
 	title,
 	children,
 }: {
-	guide: LoanGuideId;
+	guide: GuideId;
 	title: string;
 	children: ReactNode;
 }) {

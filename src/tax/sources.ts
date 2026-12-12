@@ -4,7 +4,10 @@
 // (`PPZ_SOURCE`), for zakat and its nisab: listed only with zakat, with its own checked day
 // (PM329-3).
 
-import { PPZ_SOURCE } from "#/breakdown/sources";
+// A relative path, not `#/breakdown`: the build config reads this file through src/seo/pages.ts
+// ("How tax relief works"'s sources, #334).
+import { PPZ_SOURCE } from "../breakdown/sources";
+import type { CommitmentsSource } from "../commitments/sources";
 
 /** Each source the page lists, in its order. */
 export const TAX_SOURCE_IDS = [
@@ -49,3 +52,40 @@ export const ZAKAT_SOURCE = {
 	href: PPZ_SOURCE.href,
 	checkedOn: PPZ_SOURCE.checkedOn,
 } as const;
+
+/**
+ * "How tax relief works"' sources (#334, copy §15 "Sources"), as the guide frame lists them: LHDN's
+ * copy of the Act, Public Ruling No. 7/2025 and LHDN's tax reliefs page, each at the address this
+ * page links and checked the same day. Each is checked again by 31 March 2027: by then LHDN has
+ * opened e-Filing for the 2026 return with its notes and dates (spec #305 "Sources": YA2026 is
+ * rechecked against the BE 2026 notes when e-Filing opens, about March 2027), and may have put out
+ * a newer online version of the Act; the guide's "usually due by 30 April" is checked then too.
+ */
+export const TAX_ACT = {
+	publisher: "LHDN",
+	title: {
+		en: "Income Tax Act 1967, online version as at 1 January 2026",
+		ms: "Akta Cukai Pendapatan 1967, versi dalam talian setakat 1 Januari 2026",
+	},
+	checkedOn: TAX_SOURCES_CHECKED,
+	href: TAX_SOURCE_LINKS.act,
+	checkAgainBy: "2027-03-31",
+} as const satisfies CommitmentsSource;
+
+/** LHDN's Public Ruling No. 7/2025, on the reliefs a resident individual claims (#334). */
+export const TAX_PUBLIC_RULING = {
+	publisher: "LHDN",
+	title: { en: "Public Ruling No. 7/2025", ms: "Ketetapan Umum No. 7/2025" },
+	checkedOn: TAX_SOURCES_CHECKED,
+	href: TAX_SOURCE_LINKS.pr,
+	checkAgainBy: "2027-03-31",
+} as const satisfies CommitmentsSource;
+
+/** LHDN's tax reliefs page, in each language (#334). */
+export const TAX_RELIEFS_PAGE = {
+	publisher: "LHDN",
+	title: { en: "Tax reliefs page", ms: "halaman Pelepasan Cukai" },
+	checkedOn: TAX_SOURCES_CHECKED,
+	href: TAX_SOURCE_LINKS.reliefs,
+	checkAgainBy: "2027-03-31",
+} as const satisfies CommitmentsSource;

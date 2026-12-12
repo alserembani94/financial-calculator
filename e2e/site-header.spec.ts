@@ -45,7 +45,7 @@ type MainPage = "salary" | "map";
 type ToolPage = "commitments" | "tax-relief";
 type SubPage = "epf" | "socso" | "eis" | "pcb";
 /** A page under More (#166): an article's own page marks Articles too. */
-type MorePage = "articles" | "about" | "ccris" | "interest";
+type MorePage = "articles" | "about" | "ccris" | "interest" | "reliefs";
 /** Every page, English and Malay, and what its navigation marks, by the page's key. */
 const PAGES: {
 	path: string;
@@ -66,6 +66,8 @@ const PAGES: {
 	{ path: "/socso", current: null, sub: "socso" },
 	{ path: "/eis", current: null, sub: "eis" },
 	{ path: "/pcb", current: null, sub: "pcb" },
+	// How tax relief works (#334), in More's Deductions section after PCB, by its title.
+	{ path: "/reliefs", current: null, more: "reliefs" },
 	{ path: "/articles", current: null, more: "articles" },
 	{
 		path: "/articles/belanjawan-2027",
@@ -84,6 +86,7 @@ const PAGES: {
 	{ path: "/ms/tax-relief", current: null, tool: "tax-relief" },
 	{ path: "/ms/map", current: "map" },
 	{ path: "/ms/epf", current: null, sub: "epf" },
+	{ path: "/ms/reliefs", current: null, more: "reliefs" },
 	{ path: "/ms/articles", current: null, more: "articles" },
 	{
 		path: "/ms/articles/belanjawan-2027",
@@ -496,6 +499,9 @@ test.describe("with the keyboard", () => {
 		await expect(
 			menu.getByRole("menuitem", { name: NAV.interest }),
 		).toHaveAccessibleDescription(NAV.lines.interest);
+		await expect(
+			menu.getByRole("menuitem", { name: NAV.reliefs }),
+		).toHaveAccessibleDescription(NAV.lines.reliefs);
 		// Each with its line, as its description.
 		await expect(
 			menu.getByRole("menuitem", { name: NAV.articles }),
@@ -639,6 +645,11 @@ test.describe("with the keyboard", () => {
 		await page.keyboard.press("ArrowUp");
 		await expect(
 			page.getByRole("menuitem", { name: "Apa itu CCRIS?" }),
+		).toBeFocused();
+		// How tax relief works (#334), the last of the deductions.
+		await page.keyboard.press("ArrowUp");
+		await expect(
+			page.getByRole("menuitem", { name: "Memahami pelepasan cukai" }),
 		).toBeFocused();
 		await page.keyboard.press("ArrowUp");
 		await expect(page.getByRole("menuitem", { name: "PCB" })).toBeFocused();
@@ -1041,9 +1052,9 @@ test.describe("More with a mouse (#166)", () => {
 			await expect(menu).toBeVisible();
 			await expect(more(page)).toHaveAttribute("aria-expanded", "true");
 			expect(await focused(page)).toBe(before);
-			// Its pages, the deductions', the Loans and credit guides' and Petawang's, the current one
-			// ticked.
-			await expect(menu.getByRole("menuitem")).toHaveCount(8);
+			// Its pages, the deductions' with How tax relief works (#334), the Loans and credit guides'
+			// and Petawang's, the current one ticked.
+			await expect(menu.getByRole("menuitem")).toHaveCount(9);
 			await expect(page.locator("[role=menuitem][data-current]")).toHaveCount(
 				1,
 			);

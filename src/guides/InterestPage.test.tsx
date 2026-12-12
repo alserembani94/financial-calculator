@@ -215,7 +215,11 @@ describe("the sources' check-again-by dates (#225)", () => {
 		expect(guideWarnings("2027-01-02")).toEqual([
 			'guides: /interest: the "check again by" date of its source "Personal Financing policy document", 2027-01-01, has passed. Check the page against the law as it stands, then set a new date in src/commitments/sources.ts.',
 		]);
-		expect(guideWarnings("2027-04-01")).toHaveLength(2);
+		// Both of this guide's, and How tax relief works' three (#334), due by 31 March 2027.
+		expect(guideWarnings("2027-04-01")).toHaveLength(5);
+		expect(
+			guideWarnings("2027-04-01").filter((w) => w.includes("/interest:")),
+		).toHaveLength(2);
 		expect(guideWarnings("2027-04-01")[0]).toContain(
 			'"Consumer Guide on the Hire-Purchase (Amendment) Act 2026", 2027-03-31',
 		);
@@ -338,7 +342,7 @@ describe("the How loan interest works page (#225)", () => {
 			name: siteEn.FOOTER.nav,
 		});
 		expect(text(footer)).toBe(
-			"Guides Deductions: EPF, SOCSO, EIS and PCB. Loans and credit: What is CCRIS? · How loan interest works",
+			"Guides Deductions: EPF, SOCSO, EIS, PCB and tax relief. Loans and credit: What is CCRIS? · How loan interest works",
 		);
 		expect(
 			within(footer)

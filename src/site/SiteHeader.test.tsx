@@ -254,7 +254,9 @@ describe("the header's navigation (#121)", () => {
 					within(menu).getByRole("group", { name: W.NAV.guidesDeductions }),
 				).getAllByRole("menuitem");
 				expect(items.map((i) => i.getAttribute("href"))).toEqual(
-					["/epf", "/socso", "/eis", "/pcb"].map((p) => `${prefix}${p}`),
+					["/epf", "/socso", "/eis", "/pcb", "/reliefs"].map(
+						(p) => `${prefix}${p}`,
+					),
 				);
 				const current = within(menu).getByRole("menuitem", {
 					name: `${W.FOOTER.links[scheme]} ${W.NAV.thisPage}`,
@@ -306,6 +308,7 @@ describe("the header's navigation (#121)", () => {
 					"/socso",
 					"/eis",
 					"/pcb",
+					"/reliefs",
 					"/ccris",
 					"/interest",
 					"/articles",
@@ -314,17 +317,61 @@ describe("the header's navigation (#121)", () => {
 			);
 		});
 
-	it("names each deduction page as the footer does", async () => {
+	it("names each deduction page as the footer does, then How tax relief works by its title (#334)", async () => {
 		const user = userEvent.setup();
 		await visit("/map");
 		await user.click(more());
 		const menu = await screen.findByRole("menu");
+		const group = within(menu).getByRole("group", {
+			name: NAV.guidesDeductions,
+		});
 		expect(
-			within(within(menu).getByRole("group", { name: NAV.guidesDeductions }))
+			within(group)
 				.getAllByRole("menuitem")
 				.map((i) => i.querySelector("[slot=label]")?.textContent),
-		).toEqual(Object.values(FOOTER.links));
+		).toEqual([
+			FOOTER.links.epf,
+			FOOTER.links.socso,
+			FOOTER.links.eis,
+			FOOTER.links.pcb,
+			"How tax relief works",
+		]);
+		// Right after PCB, with its line as its description.
+		expect(
+			within(group).getByRole("menuitem", { name: "How tax relief works" }),
+		).toHaveAccessibleDescription(
+			"Relief, rebate and donation, and when each is claimed",
+		);
 	});
+
+	for (const [prefix, more_, name, line] of [
+		[
+			"",
+			"More",
+			"How tax relief works",
+			"Relief, rebate and donation, and when each is claimed",
+		],
+		[
+			"/ms",
+			"Lagi",
+			"Memahami pelepasan cukai",
+			"Pelepasan, rebat dan derma, dan bila setiap satu dituntut",
+		],
+	] as const)
+		it(`${prefix}/reliefs: marks More, and ticks ${name} under Deductions (#334)`, async () => {
+			const user = userEvent.setup();
+			await visit(`${prefix}/reliefs`);
+			expect(more()).toHaveAttribute("data-current", "true");
+			await user.click(more());
+			const menu = await screen.findByRole("menu", { name: more_ });
+			const W_ = prefix ? ms : en;
+			const current = within(
+				within(menu).getByRole("group", { name: W_.NAV.guidesDeductions }),
+			).getByRole("menuitem", { name: `${name} ${W_.NAV.thisPage}` });
+			expect(current).toHaveAttribute("href", `${prefix}/reliefs`);
+			expect(current).toHaveAttribute("data-current", "true");
+			expect(current).toHaveAccessibleDescription(line);
+		});
 
 	it("marks nothing on the not-found page, English and Malay", async () => {
 		for (const path of ["/no-such-page", "/ms/no-such-page"]) {

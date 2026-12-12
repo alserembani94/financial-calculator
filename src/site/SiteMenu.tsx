@@ -16,10 +16,11 @@ import {
 } from "#/design-system";
 import { focusRing } from "#/design-system/lib/styles";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
-import { LOAN_GUIDES, SCHEMES } from "#/seo/pages";
+import { DEDUCTION_GUIDES, LOAN_GUIDES, SCHEMES } from "#/seo/pages";
 import { MenuLanguage } from "./LanguageSwitch";
 import { usePageHref, useWords } from "./page-language";
 import {
+	DEDUCTION_GUIDE_ICONS,
 	LOAN_GUIDE_ICONS,
 	SCHEME_ICONS,
 	SECONDARY_PAGES,
@@ -237,7 +238,7 @@ function GuideGroup({
  * - a "Tools" group (#289, #324): the tools (`TOOL_PAGES`, Commitments first) as tiles under their
  *   heading, the laptop header's Tools menu's name;
  * - the Guides in two smaller groups, headed as the laptop More panel's sections, with its icons:
- *   "Guides: Deductions" (EPF, SOCSO, EIS and PCB) and "Guides: Loans and credit" (What is CCRIS?,
+ *   "Guides: Deductions" (EPF, SOCSO, EIS and PCB, then How tax relief works, #334) and "Guides: Loans and credit" (What is CCRIS?,
  *   #224, and How loan interest works, #225);
  * - Articles and About as tiles, under "Petawang" as in More (#166, PM324-1), after the Guides;
  * - the language link (#109), only in a build with the Malay pages (`MenuLanguage`);
@@ -310,11 +311,18 @@ export function SiteMenu({
 							    text, where "SOCSO" alone is wider than half the drawer. */}
 							<GuideGroup
 								heading={NAV.guidesDeductions}
-								items={SCHEMES.map((scheme) => ({
-									page: scheme,
-									label: FOOTER.links[scheme],
-									icon: SCHEME_ICONS[scheme],
-								}))}
+								items={[
+									...SCHEMES.map((scheme) => ({
+										page: scheme,
+										label: FOOTER.links[scheme],
+										icon: SCHEME_ICONS[scheme],
+									})),
+									...DEDUCTION_GUIDES.map((guide) => ({
+										page: guide,
+										label: NAV[guide],
+										icon: DEDUCTION_GUIDE_ICONS[guide],
+									})),
+								]}
 								listClass="flex flex-wrap gap-x-2"
 								itemClass="grow basis-32"
 								current={current}

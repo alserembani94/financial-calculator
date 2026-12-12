@@ -496,6 +496,8 @@ const MALAY_READING = [
 	// (#225): no year switch.
 	"/ms/ccris",
 	"/ms/interest",
+	// How tax relief works (#334): no year switch.
+	"/ms/reliefs",
 ];
 
 for (const width of [314, 320, 375] as const)
@@ -514,7 +516,10 @@ for (const width of [314, 320, 375] as const)
 				.getByRole("radiogroup", { name: "Tahun" })
 				.getByRole("radio");
 			const count =
-				path === "/ms/about" || path === "/ms/ccris" || path === "/ms/interest"
+				path === "/ms/about" ||
+				path === "/ms/ccris" ||
+				path === "/ms/interest" ||
+				path === "/ms/reliefs"
 					? 0
 					: await years.count();
 			for (let i = 0; i <= count; i++) {
