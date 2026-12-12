@@ -8,7 +8,7 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 
 `{x}` marks a value filled in by the app. Money shows as "RM 1,154.83", with a no-break space; the round caps below ("RM10,000") come from the year file and are shown in the app's format. Every relief's cap is a fact, shown beside it; nothing on the page says how much more to spend or claim (ADR-0001).
 
-**Draft** marks a line I'm unsure of, beyond the whole file being a draft. The owner questions are at the end.
+**Draft** marks a line I'm unsure of, beyond the whole file being a draft. Atif's answers to the owner questions are at the end.
 
 ---
 
