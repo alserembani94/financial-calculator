@@ -529,7 +529,7 @@ function OwnForm({
 						}}
 						isInvalid={tried && dateProblem !== null}
 						errorMessage={FORM.errors.future}
-						className="min-w-40 flex-1"
+						className="min-w-0 flex-1 basis-40"
 					>
 						{Array.from({ length: 12 }, (_, i) => {
 							const id = String(i + 1).padStart(2, "0");
@@ -548,7 +548,7 @@ function OwnForm({
 						onSelectionChange={(key) => {
 							if (typeof key === "string") setYear(key);
 						}}
-						className="min-w-28 flex-1"
+						className="min-w-0 flex-1 basis-28"
 					>
 						{years.map((each) => (
 							<SelectItem key={each} id={String(each)}>

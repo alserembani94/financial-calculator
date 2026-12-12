@@ -42,7 +42,7 @@ const salaryField = (page: Page, path = "/salary") =>
 
 type MainPage = "salary" | "map";
 /** A page under Tools (#324). */
-type ToolPage = "commitments" | "tax-relief";
+type ToolPage = "commitments" | "tax-relief" | "what-you-own";
 type SubPage = "epf" | "socso" | "eis" | "pcb";
 /** A page under More (#166): an article's own page marks Articles too. */
 type MorePage =
@@ -66,6 +66,8 @@ const PAGES: {
 	{ path: "/commitments", current: null, tool: "commitments" },
 	// Tax relief (#326), the second card.
 	{ path: "/tax-relief", current: null, tool: "tax-relief" },
+	// What you own (#307), the third card.
+	{ path: "/what-you-own", current: null, tool: "what-you-own" },
 	{ path: "/map", current: "map" },
 	{ path: "/epf", current: null, sub: "epf" },
 	{ path: "/socso", current: null, sub: "socso" },
@@ -93,6 +95,7 @@ const PAGES: {
 	{ path: "/ms/salary", current: "salary" },
 	{ path: "/ms/commitments", current: null, tool: "commitments" },
 	{ path: "/ms/tax-relief", current: null, tool: "tax-relief" },
+	{ path: "/ms/what-you-own", current: null, tool: "what-you-own" },
 	{ path: "/ms/map", current: "map" },
 	{ path: "/ms/epf", current: null, sub: "epf" },
 	{ path: "/ms/articles", current: null, more: "articles" },
@@ -1009,6 +1012,8 @@ test.describe("axe at 1280px", () => {
 		"/commitments",
 		"/ms/commitments",
 		"/tax-relief",
+		"/what-you-own",
+		"/ms/what-you-own",
 		"/map",
 		"/epf",
 		"/about",

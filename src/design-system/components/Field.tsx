@@ -74,7 +74,9 @@ export function Description({ className, ...props }: TextProps) {
  *
  * **States:** hidden while the field is valid; shown, with a cross icon in
  * `negative`, while it's invalid. Without children it shows the browser's or
- * React Aria's validation message.
+ * React Aria's validation message. A message that quotes a long amount (What
+ * you own's "RM 100,000,000.01 is more than…") may break inside the amount
+ * rather than run past a narrow sheet at 200% text.
  */
 export function FieldError({
 	className,
@@ -92,7 +94,9 @@ export function FieldError({
 			{composeRenderProps(children, (children, { validationErrors }) => (
 				<>
 					<CircleX aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-					<span>{children ?? validationErrors.join(" ")}</span>
+					<span className="min-w-0 wrap-anywhere">
+						{children ?? validationErrors.join(" ")}
+					</span>
 				</>
 			))}
 		</RACFieldError>
