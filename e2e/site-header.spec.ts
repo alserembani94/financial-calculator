@@ -415,6 +415,11 @@ test.describe("with the keyboard", () => {
 		await seed(page);
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.goto("/map");
+		// Your map's page and chart load in their own chunks. On CI (run 49004063174) the first Tab
+		// left focus on the body, most likely sent while they were still mounting. Start once the
+		// page is whole.
+		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+		await page.waitForLoadState("networkidle");
 		await page.locator("body").focus();
 		const stops: string[] = [];
 		for (let i = 0; i < 8; i++) {
