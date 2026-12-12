@@ -33,10 +33,13 @@ export const YEAR = {
 /** The result card (copy §3). */
 export const RESULT = {
 	title: "Possible refund when you file",
+	/** Before the refund on the figure, while there is one: it's an estimate (brand.md, Precise). */
+	about: "About",
 	pcbYear: "PCB for the year",
 	pcbYearNote: (pcb: Sen) => `From Salary: ${formatRinggit(pcb)} a month × 12`,
 	taxAfter: "Tax after reliefs",
-	taxAfterNote: "After your reliefs, donations and rebates, including zakat",
+	// Copy §3's line names donations and zakat too; they join with their tickets (#327, #329).
+	taxAfterNote: "After your reliefs and rebates",
 	estimate:
 		"This is an estimate. LHDN decides what counts when it assesses your return.",
 	payslipGap:
@@ -48,7 +51,8 @@ export const RESULT = {
 	rules: (year: number) => `Uses ${year} rules, from your saved salary.`,
 	noSalary: {
 		title: "Add your salary to see the tax",
-		line: "Your reliefs and their limits are listed below. The tax and a possible refund need your salary.",
+		// Copy §3's line first says the reliefs are listed below; it comes back with them (#327).
+		line: "The tax and a possible refund need your salary.",
 		button: "Add your salary",
 	},
 } as const;
@@ -59,19 +63,18 @@ export const COUNTED = {
 	open: "See what's included",
 	self: "Yourself",
 	spouse: "Your spouse, who has no income",
+	/** One child's row says no amount: the row's own amount is it (#326 owner answer). */
 	children: (count: number, perChild: Sen) =>
 		count === 1
-			? `1 child under 18, ${formatRinggit(perChild)}`
+			? "1 child under 18"
 			: `${count} children under 18, ${formatRinggit(perChild)} each`,
-	epf: (used: Sen, cap: Sen) =>
-		`EPF: ${formatRinggit(used)} of ${formatRinggit(cap)}`,
-	socsoEis: (used: Sen, cap: Sen) =>
-		`SOCSO and EIS: ${formatRinggit(used)} of ${formatRinggit(cap)}`,
+	epf: "EPF",
+	socsoEis: "SOCSO and EIS",
+	/** A relief's amount used against its limit, in the rows' amount column. */
+	usedOf: (used: Sen, cap: Sen) =>
+		`${formatRinggit(used)} of ${formatRinggit(cap)}`,
 	socsoEisNote:
 		"Your SOCSO and EIS for the year, without LINDUNG 24 Jam. Most employers leave this relief out of PCB, so it's counted here unless you gave Form TP1.",
-	zakat: (zakat: Sen) => `Zakat, as a rebate: ${formatRinggit(zakat)}`,
-	zakatNote:
-		"Zakat comes off the tax itself, once: from Salary or from Commitments, not both.",
 	inPcb:
 		"Yourself, your spouse, your children and EPF are already in Salary's PCB.",
 	edit: "Change these on Salary",

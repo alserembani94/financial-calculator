@@ -6,10 +6,9 @@ import {
 	useId,
 	useState,
 } from "react";
-import { Button as RACButton, Link as RACLink } from "react-aria-components";
+import { Button as RACButton } from "react-aria-components";
 import {
 	Button,
-	buttonStyles,
 	Card,
 	Dialog,
 	Disclosure,
@@ -38,9 +37,10 @@ import {
 } from "#/prefill/unsaved";
 import { useLinkArrival } from "#/prefill/useLinkArrival";
 import { shownDetails } from "#/salary/shown";
+import { NoSalaryCard } from "#/site/NoSalaryCard";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
-import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
+import { SiteHeader } from "#/site/SiteHeader";
 import { sitePath } from "#/site/site-pages";
 import { SITE_WORDS } from "#/site/words";
 import {
@@ -635,32 +635,12 @@ const FILL: Record<Part, string> = {
 /** No salary saved (copy §2): the lists still work, and this card links to Salary's details form. */
 function NoSalary() {
 	const { HERO } = useWords(COMMITMENTS_WORDS);
-	const href = usePageHref();
-	const headingId = useId();
 	return (
-		<section aria-labelledby={headingId}>
-			<Card>
-				{/* "membandingkan" is wider than a 314px phone's card at 200% text. */}
-				<h2
-					id={headingId}
-					className="hyphens-auto text-title-sm wrap-break-word"
-				>
-					{HERO.noSalary.title}
-				</h2>
-				<p className="text-body text-content-secondary">{HERO.noSalary.line}</p>
-				<div>
-					<RACLink
-						href={href(`/salary${EDIT_HASH}`)}
-						className={buttonStyles({
-							variant: "secondary",
-							class: "cursor-pointer",
-						})}
-					>
-						{HERO.noSalary.link}
-					</RACLink>
-				</div>
-			</Card>
-		</section>
+		<NoSalaryCard
+			title={HERO.noSalary.title}
+			line={HERO.noSalary.line}
+			button={HERO.noSalary.link}
+		/>
 	);
 }
 

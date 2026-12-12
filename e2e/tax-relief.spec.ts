@@ -31,7 +31,8 @@ const WORDS = {
 		year: "Financial year",
 		open: "See what's included",
 		counted: /^RM.13,350\.00 already counted from Salary$/,
-		socsoEis: "SOCSO and EIS: RM 350.00 of RM 350.00",
+		// The SOCSO and EIS row's amount column.
+		socsoEis: "RM 350.00 of RM 350.00",
 		rules: (year: number) => `Uses ${year} rules, from your saved salary.`,
 		filing: "Most people file their 2025 return by 30 April.",
 	},
@@ -42,7 +43,7 @@ const WORDS = {
 		year: "Tahun",
 		open: "Lihat apa yang termasuk",
 		counted: /^RM.13,350\.00 sudah dikira daripada Gaji$/,
-		socsoEis: "PERKESO dan SIP: RM 350.00 daripada RM 350.00",
+		socsoEis: "RM 350.00 daripada RM 350.00",
 		rules: (year: number) =>
 			`Menggunakan peraturan tahun ${year}, daripada gaji yang anda simpan.`,
 		filing:

@@ -342,9 +342,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tax.RESULT.rules": Object.fromEntries(YEARS.map((y) => [y, [y]])),
 	"tax.COUNTED.line": { total: [1_335_000] },
 	"tax.COUNTED.children": { one: [1, 200_000], three: [3, 200_000] },
-	"tax.COUNTED.epf": { full: [400_000, 400_000], part: [237_600, 400_000] },
-	"tax.COUNTED.socsoEis": { full: [35_000, 35_000], part: [16_380, 35_000] },
-	"tax.COUNTED.zakat": { zakat: [137_000] },
+	"tax.COUNTED.usedOf": { full: [400_000, 400_000], part: [16_380, 35_000] },
 	"tax.SOURCES.checked": { day: ["2026-12-12"] },
 	// #227: the day the links were checked.
 	"commitments.LEARN_MORE.checked": { day: ["2026-12-11"] },

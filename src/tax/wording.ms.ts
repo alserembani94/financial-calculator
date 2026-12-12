@@ -23,10 +23,11 @@ export const YEAR: Words<typeof en.YEAR> = {
 
 export const RESULT: Words<typeof en.RESULT> = {
 	title: "Anggaran bayaran balik semasa mengisi borang cukai",
+	about: "Lebih kurang",
 	pcbYear: "PCB setahun",
 	pcbYearNote: (pcb) => `Daripada Gaji: ${formatRinggit(pcb)} sebulan × 12`,
 	taxAfter: "Cukai selepas pelepasan",
-	taxAfterNote: "Selepas pelepasan, derma dan rebat anda, termasuk zakat",
+	taxAfterNote: "Selepas pelepasan dan rebat anda",
 	estimate:
 		"Ini anggaran. LHDN yang menentukan apa yang diterima semasa menilai borang cukai anda.",
 	payslipGap:
@@ -40,7 +41,7 @@ export const RESULT: Words<typeof en.RESULT> = {
 		`Menggunakan peraturan tahun ${year}, daripada gaji yang anda simpan.`,
 	noSalary: {
 		title: "Masukkan gaji untuk melihat cukainya",
-		line: "Pelepasan anda dan hadnya disenaraikan di bawah. Cukai dan anggaran bayaran balik memerlukan gaji anda.",
+		line: "Cukai dan anggaran bayaran balik memerlukan gaji anda.",
 		button: "Masukkan gaji",
 	},
 };
@@ -52,17 +53,14 @@ export const COUNTED: Words<typeof en.COUNTED> = {
 	spouse: "Pasangan yang tiada pendapatan",
 	children: (count, perChild) =>
 		count === 1
-			? `1 anak bawah 18 tahun, ${formatRinggit(perChild)}`
+			? "1 anak bawah 18 tahun"
 			: `${count} anak bawah 18 tahun, ${formatRinggit(perChild)} setiap seorang`,
-	epf: (used, cap) =>
-		`KWSP: ${formatRinggit(used)} daripada ${formatRinggit(cap)}`,
-	socsoEis: (used, cap) =>
-		`PERKESO dan SIP: ${formatRinggit(used)} daripada ${formatRinggit(cap)}`,
+	epf: "KWSP",
+	socsoEis: "PERKESO dan SIP",
+	usedOf: (used, cap) =>
+		`${formatRinggit(used)} daripada ${formatRinggit(cap)}`,
 	socsoEisNote:
 		"Caruman PERKESO dan SIP anda bagi setahun, tanpa LINDUNG 24 Jam. Kebanyakan majikan tidak memasukkan pelepasan ini dalam PCB, jadi ia dikira di sini kecuali anda menyerahkan Borang TP1.",
-	zakat: (zakat) => `Zakat, sebagai rebat: ${formatRinggit(zakat)}`,
-	zakatNote:
-		"Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-⁠duanya.",
 	inPcb:
 		"Diri sendiri, pasangan, anak dan KWSP sudah diambil kira dalam PCB di halaman Gaji.",
 	edit: "Ubah di halaman Gaji",

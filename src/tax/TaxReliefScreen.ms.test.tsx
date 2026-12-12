@@ -142,10 +142,10 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 			norm(
 				[
 					"Anggaran bayaran balik semasa mengisi borang cukai",
-					"RM 38.50",
+					"Lebih kurang RM 38.50",
 					"Ini anggaran. LHDN yang menentukan apa yang diterima semasa menilai borang cukai anda.",
 					"PCB setahun RM 2,490.00 Daripada Gaji: RM 207.50 sebulan × 12",
-					"Cukai selepas pelepasan RM 2,451.50 Selepas pelepasan, derma dan rebat anda, termasuk zakat",
+					"Cukai selepas pelepasan RM 2,451.50 Selepas pelepasan dan rebat anda",
 					"PCB dalam slip gaji anda dikira bulan demi bulan dengan kaedah dan pembundaran LHDN, jadi PCB sebenar bagi setahun mungkin berbeza sedikit.",
 					"Cukai tambahan masih boleh dikenakan semasa anda mengisi borang cukai, atas sebab yang Petawang tidak tahu, seperti bonus, elaun, sewa yang diterima, atau PCB yang dipotong terlalu rendah.",
 					"Gaji bersih di halaman Gaji tidak berubah: ia sama dengan slip gaji anda.",
@@ -171,8 +171,8 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 					"RM 13,350.00 sudah dikira daripada Gaji",
 					"Lihat apa yang termasuk",
 					"Diri sendiri RM 9,000.00",
-					"KWSP: RM 4,000.00 daripada RM 4,000.00",
-					"PERKESO dan SIP: RM 350.00 daripada RM 350.00",
+					"KWSP RM 4,000.00 daripada RM 4,000.00",
+					"PERKESO dan SIP RM 350.00 daripada RM 350.00",
 					"Caruman PERKESO dan SIP anda bagi setahun, tanpa LINDUNG 24 Jam. Kebanyakan majikan tidak memasukkan pelepasan ini dalam PCB, jadi ia dikira di sini kecuali anda menyerahkan Borang TP1.",
 					"Diri sendiri, pasangan, anak dan KWSP sudah diambil kira dalam PCB di halaman Gaji.",
 					"Ubah di halaman Gaji",
@@ -211,7 +211,7 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
-	it("a spouse at home, two children and zakat: their rows in Malay", async () => {
+	it("a spouse at home and two children: their rows in Malay, with no zakat (#329)", async () => {
 		savedSalary({
 			salary: 800_000,
 			age: 40,
@@ -228,10 +228,9 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 			"RM 21,350.00 sudah dikira daripada Gaji",
 			"Pasangan yang tiada pendapatan RM 4,000.00",
 			"2 anak bawah 18 tahun, RM 2,000.00 setiap seorang RM 4,000.00",
-			"Zakat, sebagai rebat: RM 1,736.00",
-			"Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-duanya.",
 		])
 			expect(text).toContain(line);
+		expect(text).not.toMatch(/zakat/i);
 		expect(englishIn(text)).toEqual([]);
 	});
 
@@ -267,7 +266,7 @@ describe("Tax relief in Malay, without a saved salary (#295)", () => {
 			.closest("section") as HTMLElement;
 		expect(read(card)).toBe(
 			norm(
-				"Masukkan gaji untuk melihat cukainya Pelepasan anda dan hadnya disenaraikan di bawah. Cukai dan anggaran bayaran balik memerlukan gaji anda. Masukkan gaji",
+				"Masukkan gaji untuk melihat cukainya Cukai dan anggaran bayaran balik memerlukan gaji anda. Masukkan gaji",
 			),
 		);
 		expect(

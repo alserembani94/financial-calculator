@@ -1,22 +1,16 @@
 // The Tax relief working-out, from Salary only (#326, test seam 1 of #297): golden cases worked by
 // hand, and the rules the page stands on. Prior art: Salary's breakdown tests.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { breakdown, DEFAULT_OPTIONS, type Details, YEARS } from "#/breakdown";
 import {
 	fromSalary,
 	type SalaryOptions,
-	SOCSO_EIS_CAP,
+	socsoEisCap,
 	workOut,
 } from "./calculate";
 
-const OPTIONS: SalaryOptions = {
-	skbbk: true,
-	zakat: false,
-	wifeDeduction: false,
-};
+const OPTIONS: SalaryOptions = { skbbk: true };
 const single = (salary: number, age = 30): Details => ({
 	salary,
 	age,
@@ -25,21 +19,9 @@ const single = (salary: number, age = 30): Details => ({
 });
 
 describe("the SOCSO and EIS relief's limit", () => {
-	it("is RM350 in each year, as each year's data file has it", () => {
-		expect(SOCSO_EIS_CAP).toEqual({ 2025: 35_000, 2026: 35_000 });
-		for (const year of YEARS) {
-			const file = JSON.parse(
-				readFileSync(
-					join(
-						import.meta.dirname,
-						`../../docs/research/data/tax-ya${year}.json`,
-					),
-					"utf8",
-				),
-			) as { reliefs: { id: string; capRm: number | null }[] };
-			const relief = file.reliefs.find(({ id }) => id === "socsoEis");
-			expect(relief?.capRm, String(year)).toBe(SOCSO_EIS_CAP[year] / 100);
-		}
+	it("is RM350 in each year, read from the year file (#325)", () => {
+		for (const year of YEARS)
+			expect(socsoEisCap(year), String(year)).toBe(35_000);
 	});
 });
 
@@ -104,7 +86,6 @@ describe("golden cases, worked by hand (#297)", () => {
 			socsoEis: { used: 35_000, cap: 35_000 },
 			total: 1_335_000,
 		});
-		expect(year.zakat).toBeNull();
 	});
 
 	it("a married couple with a spouse at home and two children: every row Salary counts", () => {
@@ -162,34 +143,6 @@ describe("SOCSO and EIS (#294)", () => {
 		expect(without - workOut(from).taxAfter).toBe(
 			Math.floor((relief * 600) / 10_000),
 		);
-	});
-});
-
-describe("zakat", () => {
-	it("comes off the tax once, from Salary's zakat option, and never below 0", () => {
-		const details = single(600_000);
-		const on = fromSalary(details, { ...OPTIONS, zakat: true }, 2026);
-		const salary = breakdown(details, {
-			...DEFAULT_OPTIONS,
-			zakat: true,
-			year: 2026,
-		});
-		expect(on.zakat).toBe(salary.zakat?.annual);
-		const off = workOut(fromSalary(details, OPTIONS, 2026));
-		const year = workOut(on);
-		expect(year.zakat).toBe(on.zakat);
-		expect(year.taxAfter).toBe(Math.max(0, off.taxAfter - (on.zakat ?? 0)));
-		// Zakat above the tax: no tax, and the refund is all of PCB.
-		const big = workOut({ ...on, zakat: 10_000_000 });
-		expect(big.taxAfter).toBe(0);
-		expect(big.refund).toBe(big.pcbYear);
-	});
-
-	it("is none below the nisab, or with Salary's option off", () => {
-		expect(
-			fromSalary(single(170_000), { ...OPTIONS, zakat: true }, 2026).zakat,
-		).toBeNull();
-		expect(fromSalary(single(600_000), OPTIONS, 2026).zakat).toBeNull();
 	});
 });
 

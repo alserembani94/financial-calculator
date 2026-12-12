@@ -131,7 +131,7 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		// RM 6,000.00 a month, single, 2026: PCB RM 207.50 a month, RM 2,490.00 a year; with the
 		// SOCSO and EIS relief (RM 350.00 at 11%), the tax is RM 2,451.50, so about RM 38.50 back.
 		const card = resultCard();
-		expect(refund()).toBe("RM 38.50");
+		expect(refund()).toBe("About RM 38.50");
 		expect(figure("refund")).toHaveAttribute("data-sen", "3850");
 		expect(figure("pcb-year")).toHaveAttribute("data-sen", "249000");
 		expect(figure("tax-after")).toHaveAttribute("data-sen", "245150");
@@ -139,10 +139,10 @@ describe("Tax relief, with a saved salary (#326)", () => {
 			norm(
 				[
 					"Possible refund when you file",
-					"RM 38.50",
+					"About RM 38.50",
 					"This is an estimate. LHDN decides what counts when it assesses your return.",
 					"PCB for the year RM 2,490.00 From Salary: RM 207.50 a month × 12",
-					"Tax after reliefs RM 2,451.50 After your reliefs, donations and rebates, including zakat",
+					"Tax after reliefs RM 2,451.50 After your reliefs and rebates",
 					"Your payslip's PCB uses LHDN's month-by-month method and rounding, so the year's real PCB can differ a little.",
 					"You could still owe tax when you file, for reasons Petawang doesn't know about, such as a bonus, allowances, rent you receive, or PCB taken too low.",
 					"Salary's take-home doesn't change: it matches your payslip.",
@@ -184,8 +184,8 @@ describe("Tax relief, with a saved salary (#326)", () => {
 					"RM 13,350.00 already counted from Salary",
 					"See what's included",
 					"Yourself RM 9,000.00",
-					"EPF: RM 4,000.00 of RM 4,000.00",
-					"SOCSO and EIS: RM 350.00 of RM 350.00",
+					"EPF RM 4,000.00 of RM 4,000.00",
+					"SOCSO and EIS RM 350.00 of RM 350.00",
 					"Your SOCSO and EIS for the year, without LINDUNG 24 Jam. Most employers leave this relief out of PCB, so it's counted here unless you gave Form TP1.",
 					"Yourself, your spouse, your children and EPF are already in Salary's PCB.",
 					"Change these on Salary",
@@ -199,7 +199,7 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
-	it("a spouse at home, two children and Salary's zakat: their rows, and zakat off the tax", async () => {
+	it("a spouse at home and two children: their rows; Salary's zakat isn't counted here (#329)", async () => {
 		savedSalary({
 			salary: 800_000,
 			age: 40,
@@ -220,16 +220,22 @@ describe("Tax relief, with a saved salary (#326)", () => {
 			"Yourself RM 9,000.00",
 			"Your spouse, who has no income RM 4,000.00",
 			"2 children under 18, RM 2,000.00 each RM 4,000.00",
-			"EPF: RM 4,000.00 of RM 4,000.00",
-			"SOCSO and EIS: RM 350.00 of RM 350.00",
-			"Zakat, as a rebate: RM 1,736.00",
-			"Zakat comes off the tax itself, once: from Salary or from Commitments, not both.",
+			"EPF RM 4,000.00 of RM 4,000.00",
+			"SOCSO and EIS RM 350.00 of RM 350.00",
 		])
 			expect(text).toContain(line);
-		// PCB RM 387.50 × 12 = RM 4,650.00; the tax after reliefs is RM 4,583.50 less RM 1,736.00 zakat.
+		expect(document.body.textContent).not.toMatch(/zakat/i);
+		// PCB RM 387.50 × 12 = RM 4,650.00; the tax after reliefs is RM 4,583.50.
 		expect(figure("pcb-year")).toHaveAttribute("data-sen", "465000");
-		expect(figure("tax-after")).toHaveAttribute("data-sen", "284750");
-		expect(refund()).toBe("RM 1,802.50");
+		expect(figure("tax-after")).toHaveAttribute("data-sen", "458350");
+		expect(refund()).toBe("About RM 66.50");
+	});
+
+	it("one child: the row says no amount in its words, only in its amount", async () => {
+		savedSalary({ status: "married-spouse-working", children: 1 });
+		await visit();
+		await openIncluded(userEvent.setup());
+		expect(read(document.body)).toContain("1 child under 18 RM 2,000.00");
 	});
 
 	it("no tax to refund: says so, with RM 0.00", async () => {
@@ -334,7 +340,7 @@ describe("Tax relief, without a saved salary (#295)", () => {
 			.closest("section") as HTMLElement;
 		expect(read(card)).toBe(
 			norm(
-				"Add your salary to see the tax Your reliefs and their limits are listed below. The tax and a possible refund need your salary. Add your salary",
+				"Add your salary to see the tax The tax and a possible refund need your salary. Add your salary",
 			),
 		);
 		expect(

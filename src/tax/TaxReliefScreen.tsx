@@ -1,5 +1,4 @@
 import { useId, useState } from "react";
-import { Link as RACLink } from "react-aria-components";
 import {
 	type Details,
 	isComplete,
@@ -8,7 +7,6 @@ import {
 	type Year,
 } from "#/breakdown";
 import {
-	buttonStyles,
 	Card,
 	Disclosure,
 	formatRinggit,
@@ -20,6 +18,7 @@ import {
 } from "#/design-system";
 import { type Shown, shownDetails } from "#/salary/shown";
 import { SALARY_WORDS } from "#/salary/words";
+import { NoSalaryCard } from "#/site/NoSalaryCard";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
@@ -53,18 +52,17 @@ interface SalaryShown {
  */
 function salaryFrom({ saved }: Shown): SalaryShown | null {
 	if (saved.kind === "empty" || saved.saved === null) return null;
-	const { salary, age, status, children, skbbk, zakat, wifeDeduction } =
-		saved.saved;
+	const { salary, age, status, children, skbbk } = saved.saved;
 	const details = { salary, age, status, children };
 	if (!isComplete(details)) return null;
-	return { details, options: { skbbk, zakat, wifeDeduction } };
+	return { details, options: { skbbk } };
 }
 
 /**
  * Tax relief (spec #305, #326): the possible refund when the person files, from their saved salary
  * for the financial year chosen. This first part counts what Salary already knows (yourself, your
- * spouse, your children, EPF, SOCSO and EIS, and Salary's zakat); the reliefs the person adds come
- * later. Salary's figures never change.
+ * spouse, your children, EPF, and SOCSO and EIS); the reliefs the person adds, and zakat (#329),
+ * come later. Salary's figures never change.
  *
  * Commitments' frame (#288): on phones one column in the page's order, the top, the result, then
  * the year, Already counted, Good to know and the sources; from `lg`, those on the left and the
@@ -110,9 +108,7 @@ export function TaxReliefScreen() {
 						filing={opening.filing}
 						calendarYear={today.getFullYear()}
 					/>
-					{figures ? (
-						<Counted counted={figures.counted} zakat={figures.zakat} />
-					) : null}
+					{figures ? <Counted counted={figures.counted} /> : null}
 					<GoodToKnow />
 					<Sources />
 				</div>
@@ -202,6 +198,7 @@ function Result({ figures, year }: { figures: TaxYear; year: Year }) {
 	return (
 		<ResultFigure
 			label={RESULT.title}
+			prefix={refund > 0 ? RESULT.about : undefined}
 			amount={refund}
 			headingLevel={2}
 			figure="refund"
@@ -236,33 +233,12 @@ function Result({ figures, year }: { figures: TaxYear; year: Year }) {
 /** No salary saved (#295): the card asks for it and links to Salary's form, as Commitments' does. */
 function NoSalary() {
 	const { RESULT } = useWords(TAX_WORDS);
-	const href = usePageHref();
-	const headingId = useId();
 	return (
-		<section aria-labelledby={headingId}>
-			<Card>
-				<h2
-					id={headingId}
-					className="hyphens-auto text-title-sm wrap-break-word"
-				>
-					{RESULT.noSalary.title}
-				</h2>
-				<p className="text-body text-content-secondary">
-					{RESULT.noSalary.line}
-				</p>
-				<div>
-					<RACLink
-						href={href(`/salary${EDIT_HASH}`)}
-						className={buttonStyles({
-							variant: "secondary",
-							class: "cursor-pointer",
-						})}
-					>
-						{RESULT.noSalary.button}
-					</RACLink>
-				</div>
-			</Card>
-		</section>
+		<NoSalaryCard
+			title={RESULT.noSalary.title}
+			line={RESULT.noSalary.line}
+			button={RESULT.noSalary.button}
+		/>
 	);
 }
 
@@ -272,24 +248,18 @@ const ROW =
 
 /**
  * "Already counted from Salary" (copy §5, #288): one line with the total, and "See what's included"
- * opening the rows: yourself, your spouse, your children, EPF and SOCSO and EIS, then Salary's
- * zakat, a rebate, when there is some. Shown only with a saved salary (#295).
+ * opening the rows: yourself, your spouse, your children, EPF and SOCSO and EIS, each with its
+ * amount on the right. Shown only with a saved salary (#295).
  */
-function Counted({
-	counted,
-	zakat,
-}: {
-	counted: AlreadyCounted;
-	zakat: Sen | null;
-}) {
+function Counted({ counted }: { counted: AlreadyCounted }) {
 	const { COUNTED } = useWords(TAX_WORDS);
 	const href = usePageHref();
 	const headingId = useId();
 	const [open, setOpen] = useState(false);
 	const { self, spouse, children, epf, socsoEis, total } = counted;
-	const amount = (sen: Sen) => (
-		<span className="ms-auto tabular-nums text-content-primary">
-			{formatRinggit(sen)}
+	const amount = (text: string) => (
+		<span className="ms-auto text-end tabular-nums text-content-primary">
+			{text}
 		</span>
 	);
 	return (
@@ -312,7 +282,7 @@ function Counted({
 					<ul className="flex flex-col text-body text-content-primary">
 						<li className={ROW} data-figure="counted-self" data-sen={self}>
 							<span>{COUNTED.self}</span>
-							{amount(self)}
+							{amount(formatRinggit(self))}
 						</li>
 						{spouse !== null ? (
 							<li
@@ -321,7 +291,7 @@ function Counted({
 								data-sen={spouse}
 							>
 								<span>{COUNTED.spouse}</span>
-								{amount(spouse)}
+								{amount(formatRinggit(spouse))}
 							</li>
 						) : null}
 						{children ? (
@@ -331,30 +301,24 @@ function Counted({
 								data-sen={children.total}
 							>
 								<span>{COUNTED.children(children.count, children.each)}</span>
-								{amount(children.total)}
+								{amount(formatRinggit(children.total))}
 							</li>
 						) : null}
 						<li className={ROW} data-figure="counted-epf" data-sen={epf.used}>
-							{COUNTED.epf(epf.used, epf.cap)}
+							<span>{COUNTED.epf}</span>
+							{amount(COUNTED.usedOf(epf.used, epf.cap))}
 						</li>
 						<li
 							className={ROW}
 							data-figure="counted-socso-eis"
 							data-sen={socsoEis.used}
 						>
-							<span>{COUNTED.socsoEis(socsoEis.used, socsoEis.cap)}</span>
+							<span>{COUNTED.socsoEis}</span>
+							{amount(COUNTED.usedOf(socsoEis.used, socsoEis.cap))}
 							<span className="basis-full text-small text-content-secondary">
 								{COUNTED.socsoEisNote}
 							</span>
 						</li>
-						{zakat !== null ? (
-							<li className={ROW} data-figure="counted-zakat" data-sen={zakat}>
-								<span>{COUNTED.zakat(zakat)}</span>
-								<span className="basis-full text-small text-content-secondary">
-									{COUNTED.zakatNote}
-								</span>
-							</li>
-						) : null}
 					</ul>
 					<p className="mt-3">{COUNTED.inPcb}</p>
 					{/* Only while open, as Commitments' links in a panel: a closed panel's link would be

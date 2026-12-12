@@ -2,8 +2,9 @@
 // Salary's figures for the year and never changes them: the year's tax comes from Salary's own
 // `annualTax()`, given through its `extraRelief` only what Salary's `reliefs()` doesn't already
 // count. This first part (#326) counts what Salary already knows: yourself, your spouse, your
-// children, EPF, and the SOCSO and EIS relief Salary's PCB leaves out; and Salary's zakat as a
-// rebate. The reliefs the page adds later join through `extraRelief` the same way.
+// children, EPF, and the SOCSO and EIS relief Salary's PCB leaves out. The reliefs the page adds
+// later join through `extraRelief` the same way. Zakat isn't counted here yet: it comes with
+// Commitments' zakat rule and the payroll question (#329).
 
 import {
 	breakdown,
@@ -14,21 +15,23 @@ import {
 } from "#/breakdown";
 import { CONFIG } from "#/breakdown/data";
 import { rm } from "#/breakdown/money";
-import { annualTax, CATEGORY, type MaritalStatus } from "#/breakdown/rules";
+import {
+	annualTax,
+	CATEGORY,
+	type MaritalStatus,
+	reliefs,
+} from "#/breakdown/rules";
+import { fileRelief } from "./reliefs";
 
-/**
- * The SOCSO and EIS relief's limit a year (ITA s.46(1)(n)), as Salary's own relief figures are
- * kept (`CONFIG`). Not read from the year's data file: its entry for this relief carries an open
- * question (SKBBK, #294), and the build keeps anything that isn't law out of the app's scripts.
- * A test holds it to each year file's `capRm`.
- */
-export const SOCSO_EIS_CAP: Readonly<Record<Year, Sen>> = Object.freeze({
-	2025: rm(350),
-	2026: rm(350),
-});
+/** The SOCSO and EIS relief's limit for the year (ITA s.46(1)(n)), from the year file (#325). */
+export function socsoEisCap(year: Year): Sen {
+	const capRm = fileRelief(year, "socsoEis")?.capRm;
+	if (capRm == null) throw new Error(`socsoEis has no cap in ${year}'s file`);
+	return rm(capRm);
+}
 
-/** The Salary options the year's figures depend on: SKBBK, and zakat with the wife's deduction. */
-export type SalaryOptions = Pick<Options, "skbbk" | "zakat" | "wifeDeduction">;
+/** The Salary options the year's figures depend on: SKBBK. */
+export type SalaryOptions = Pick<Options, "skbbk">;
 
 /**
  * What Salary works out for the year, the part the page needs: its own figures, never a copy of
@@ -50,11 +53,6 @@ export interface FromSalary {
 	socsoEis: Sen;
 	/** Salary's PCB a month. */
 	pcb: Sen;
-	/**
-	 * Salary's zakat for the year when its zakat option is on and the income reaches the nisab;
-	 * null otherwise, as nothing is due.
-	 */
-	zakat: Sen | null;
 }
 
 /** Salary's figures for these Details under `year`'s rules, with the saved options. */
@@ -63,7 +61,12 @@ export function fromSalary(
 	options: SalaryOptions,
 	year: Year,
 ): FromSalary {
-	const b = breakdown(details, { ...options, year });
+	const b = breakdown(details, {
+		...options,
+		year,
+		zakat: false,
+		wifeDeduction: false,
+	});
 	return {
 		year,
 		salary: details.salary,
@@ -72,7 +75,6 @@ export function fromSalary(
 		employeeEpf: b.epf.employee,
 		socsoEis: b.socso.employee - b.socso.skbbk + b.eis.employee,
 		pcb: b.pcb.amount,
-		zakat: b.zakat && b.zakat.annual > 0 ? b.zakat.annual : null,
 	};
 }
 
@@ -93,7 +95,7 @@ export interface AlreadyCounted {
 	epf: Used;
 	/** SOCSO and EIS for the year, against the RM350: the one row Salary's PCB leaves out. */
 	socsoEis: Used;
-	/** The reliefs above together. Zakat isn't one: it comes off the tax, not the income. */
+	/** The reliefs above together, as Salary's `reliefs()` counts them with the SOCSO and EIS. */
 	total: Sen;
 }
 
@@ -103,32 +105,30 @@ export interface TaxYear {
 	pcb: Sen;
 	/** Salary's PCB a month × 12. */
 	pcbYear: Sen;
-	/** The year's tax with every relief counted, less zakat, never below 0. */
+	/** The year's tax with every relief counted, never below 0. */
 	taxAfter: Sen;
 	/** PCB for the year less tax after reliefs, never below 0: never "pay more". */
 	refund: Sen;
 	counted: AlreadyCounted;
-	/** Salary's zakat for the year, taken off the tax as a rebate; null when Salary's option is off. */
-	zakat: Sen | null;
 }
 
 /** The year's figures from Salary's, with nothing else entered. */
 export function workOut(from: FromSalary): TaxYear {
 	const { year, salary, status, children, employeeEpf } = from;
 	const cfg = CONFIG[year];
-	const cap = SOCSO_EIS_CAP[year];
+	const cap = socsoEisCap(year);
 	const socsoEis = Math.min(from.socsoEis * 12, cap);
 	const epf = Math.min(employeeEpf * 12, cfg.epfRelief);
 	const spouse = CATEGORY[status] === 2 ? cfg.spouseRelief : null;
-	const tax = annualTax({
+	const input = {
 		salary,
 		employeeEpf,
 		year,
 		status,
 		children,
 		extraRelief: socsoEis,
-	});
-	const taxAfter = Math.max(0, tax - (from.zakat ?? 0));
+	};
+	const taxAfter = annualTax(input);
 	const pcbYear = from.pcb * 12;
 	return {
 		pcb: from.pcb,
@@ -148,13 +148,7 @@ export function workOut(from: FromSalary): TaxYear {
 					: null,
 			epf: { used: epf, cap: cfg.epfRelief },
 			socsoEis: { used: socsoEis, cap },
-			total:
-				cfg.selfRelief +
-				(spouse ?? 0) +
-				cfg.childRelief * children +
-				epf +
-				socsoEis,
+			total: reliefs(input),
 		},
-		zakat: from.zakat,
 	};
 }
