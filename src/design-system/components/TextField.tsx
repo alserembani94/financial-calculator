@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
 	TextField as RACTextField,
 	type TextFieldProps as RACTextFieldProps,
@@ -15,8 +16,10 @@ export interface TextFieldProps extends RACTextFieldProps {
 	 * Shown while the field is invalid (set `isInvalid`, or use `validate` or
 	 * native constraints such as `isRequired`). Say what to do: "Please enter
 	 * your employer's name." Without it, the built-in validation message shows.
+	 * Text, or text with line breaks offered in it (`<wbr>`), such as after an
+	 * amount's thousands commas, as `NumberField`'s.
 	 */
-	errorMessage?: string | ((validation: ValidationResult) => string);
+	errorMessage?: ReactNode | ((validation: ValidationResult) => string);
 	/** An example of the expected text. Never a replacement for the label. */
 	placeholder?: string;
 }

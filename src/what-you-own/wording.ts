@@ -7,6 +7,7 @@
 import { formatRinggit, type Sen } from "#/design-system";
 import { formatMonth, formatMonthName } from "#/site/language";
 import { ITEMS_MAX, type Kind, type PickerGroup, VALUE_MAX } from "./index";
+import { DECIMALS_MAX, formatPrice, formatQuantity } from "./units";
 
 /** The page's top (copy §2). */
 export const PAGE = {
@@ -84,6 +85,16 @@ export const LIST = {
 	editLabel: (name: string, value: Sen) =>
 		`Edit ${name}, ${formatRinggit(value)}`,
 	asAt: (month: string) => `As at ${formatMonth(month, "en")}`,
+	/**
+	 * A units item's line (copy §5): "1,250.5 units at RM 1.2345". One unit is "1 unit": draft (§18).
+	 */
+	units: (units: string, price: string) =>
+		units === "1"
+			? `1 unit at ${formatPrice(price)}`
+			: `${formatQuantity(units)} units at ${formatPrice(price)}`,
+	/** Gold's line (copy §5): "20 g at RM 512.40 a gram". */
+	grams: (grams: string, price: string) =>
+		`${formatQuantity(grams)} g at ${formatPrice(price)} a gram`,
 } as const;
 
 /** The picker (copy §9). */
@@ -102,6 +113,14 @@ export const FORM = {
 	/** A thing's value (copy §10.1, "Value, things"), with its help. */
 	valueThing: "What it would sell for today",
 	valueThingHelp: "Your own estimate.",
+	/** Units × price (copy §10.2, #310): gold's are grams and a price a gram. */
+	units: "Units",
+	grams: "Grams",
+	priceUnit: "Price a unit",
+	priceGram: "Price a gram",
+	unitsHelp: `Up to ${DECIMALS_MAX} decimal places. Type the price you see today: Petawang doesn't look prices up.`,
+	/** Units × price, as worked out while typing (copy §10.2). */
+	total: "Total",
 	asAt: "As at",
 	asAtHelp: "The month this value was true. This month unless you change it.",
 	/** The "as at" month's two choices. Draft (§17): the copy names only the whole field. */
@@ -121,9 +140,15 @@ export const FORM = {
 	errors: {
 		empty: "Please enter the value, or remove this item.",
 		zero: `Please enter an amount above ${formatRinggit(0)}, or remove this item.`,
-		"too-large": (typed: Sen) =>
-			`${formatRinggit(typed)} is more than this page can keep (${formatRinggit(VALUE_MAX)} an item).`,
+		/** The amount typed, or units × price, as shown ("RM 100,000,000.01"). */
+		"too-large": (typed: string) =>
+			`${typed} is more than this page can keep (${formatRinggit(VALUE_MAX)} an item).`,
 		future: "Please choose this month or earlier.",
+		/** Units or a price that isn't a number, empty included (copy §10.3). */
+		"not-number": "Please enter a number, such as 20 or 12.5.",
+		decimals: `Please use up to ${DECIMALS_MAX} decimal places.`,
+		/** Units or a price of 0 or below. Draft (§18): the copy names no error for it. */
+		"not-above-zero": "Please enter a number above 0.",
 	},
 	/**
 	 * While adding there's no Remove, so the errors that offer it say what to do alone (CR307-14).

@@ -89,7 +89,7 @@ pageCases({
 			],
 		],
 	],
-	later: ["KWSP", "Unit amanah", "Saham, ETF atau REIT", "Emas"],
+	later: ["KWSP"],
 	cancel: "Batal",
 	back: "Kembali ke senarai jenis harta",
 	name: "Nama (pilihan)",
@@ -118,6 +118,18 @@ pageCases({
 	errorTooLarge: (typed) =>
 		`${typed} melebihi had halaman ini (RM 100,000,000.00 setiap item).`,
 	errorFuture: "Sila pilih bulan ini atau lebih awal.",
+	units: "Unit",
+	grams: "Gram",
+	priceUnit: "Harga seunit",
+	priceGram: "Harga segram",
+	unitsHelp:
+		"Sehingga 4 tempat perpuluhan. Taip harga yang anda lihat hari ini: Petawang tidak mencari harga.",
+	total: "Jumlah",
+	unitsLine: (units, price) => `${units} unit pada harga ${price}`,
+	gramsLine: (grams, price) => `${grams} g pada harga ${price} segram`,
+	errorNotNumber: "Sila masukkan nombor, contohnya 20 atau 12.5.",
+	errorDecimals: "Sila gunakan sehingga 4 tempat perpuluhan.",
+	errorNotAboveZero: "Sila masukkan nombor melebihi 0.",
 	englishIn: (text) => {
 		expect(ENGLISH.length).toBeGreaterThan(500);
 		return ENGLISH.filter((words) => text.includes(words));

@@ -19,16 +19,23 @@ import {
 import {
 	ITEMS_MAX,
 	type Item,
+	isUnitsKind,
 	isValueKind,
 	VALUE_MAX,
 	VALUE_MIN,
 } from "./index";
+import { isDecimal, productProblem, productSen, readDecimal } from "./units";
 
 export const whatYouOwnStorageKey = "petawang-what-you-own";
 
 /**
  * The record's shape, saved with it. A record with a larger one was saved by a newer build, and is
  * read-only here (CR307-3): a later build that changes what an item holds raises it.
+ *
+ * Still 1 with units × price (#310): it adds kinds, not fields to a kind #307 reads. #307's build
+ * reads a unit trust, shares or gold item as one it can't read, and keeps it as it is on a save
+ * (src/site/device-list.ts), so no item of these kinds is lost or rewritten by it; and no build
+ * before this one ever saved these kinds in another shape (#307's picker had them disabled).
  */
 export const WHAT_YOU_OWN_VERSION = 1;
 
@@ -38,7 +45,8 @@ export type Loaded = ListLoaded<Item>;
 /**
  * A saved item, if it passes every check; otherwise null. A bad name costs the name only; an "as
  * at" month that isn't a month, or is after this one, reads as this month, as Commitments reads a
- * line's month.
+ * line's month. A units item (#310) needs its units and price as decimal strings that read as the
+ * form reads them (./units.ts), and their product within an item's value; they're kept as read.
  */
 function itemFrom(value: unknown): Item | null {
 	if (value === null || typeof value !== "object" || Array.isArray(value))
@@ -49,24 +57,32 @@ function itemFrom(value: unknown): Item | null {
 		name,
 		asAt,
 		value: amount,
+		units,
+		price,
 	} = value as Record<string, unknown>;
+	if (!isWhole(id) || id < 1) return null;
+	const now = thisMonth();
+	const base = {
+		id,
+		name: typeof name === "string" ? cleanName(name) : "",
+		asAt: isMonth(asAt) && asAt <= now ? asAt : now,
+	};
+	if (isUnitsKind(kind)) {
+		if (typeof units !== "string" || typeof price !== "string") return null;
+		const u = readDecimal(units);
+		const p = readDecimal(price);
+		if (!isDecimal(u) || !isDecimal(p) || productProblem(productSen(u, p)))
+			return null;
+		return { ...base, kind, units: u.text, price: p.text };
+	}
 	if (
-		!isWhole(id) ||
-		id < 1 ||
 		!isValueKind(kind) ||
 		!isWhole(amount) ||
 		amount < VALUE_MIN ||
 		amount > VALUE_MAX
 	)
 		return null;
-	const now = thisMonth();
-	return {
-		id,
-		kind,
-		name: typeof name === "string" ? cleanName(name) : "",
-		asAt: isMonth(asAt) && asAt <= now ? asAt : now,
-		value: amount,
-	};
+	return { ...base, kind, value: amount };
 }
 
 const record = listRecord({

@@ -1,6 +1,6 @@
 // Tests only (#307): the whole What you own page in one language: the top, the total, the list
 // under the picker's groups, the picker's 14 kinds, adding, editing and removing a single-value item
-// with its errors and "as at" month, the full list, reload, and storage blocked or full.
+// or units × price (#310) with its errors and "as at" month, the full list, reload, and storage blocked or full.
 // WhatYouOwnScreen.test.tsx runs it in English and WhatYouOwnScreen.ms.test.tsx in Malay, each with
 // every expected word typed from docs/research/what-you-own-copy.md in its language, never imported
 // from the wording modules, so a change of words fails here first.
@@ -31,7 +31,7 @@ export interface PageWords {
 	pickerTitle: string;
 	/** The picker's groups in order, each with its kinds' names and lines (copy §9). */
 	groups: [string, [string, string][]][];
-	/** The kinds that can't be picked yet: EPF (#311), and units × price (#310). */
+	/** The kinds that can't be picked yet: EPF (#311). */
 	later: string[];
 	cancel: string;
 	back: string;
@@ -65,6 +65,20 @@ export interface PageWords {
 	errorZeroAdding: string;
 	errorTooLarge: (typed: string) => string;
 	errorFuture: string;
+	/** Units × price (copy §10.2, #310). */
+	units: string;
+	grams: string;
+	priceUnit: string;
+	priceGram: string;
+	unitsHelp: string;
+	total: string;
+	/** The list's lines (copy §5): "1,250.5 units at RM 0.7321", "20 g at RM 512.40 a gram". */
+	unitsLine: (units: string, price: string) => string;
+	gramsLine: (grams: string, price: string) => string;
+	/** Copy §10.3, and §18's draft for a number of 0 or below. */
+	errorNotNumber: string;
+	errorDecimals: string;
+	errorNotAboveZero: string;
 	/** On a Malay page, the English strings of the wording modules found in its text. */
 	englishIn?: (text: string) => string[];
 }
@@ -266,7 +280,7 @@ export function pageCases(W: PageWords) {
 			expect(kept()).toBeNull();
 		});
 
-		it("the picker: all 14 kinds in their three groups, each with its line; EPF and the units kinds can't be picked yet", async () => {
+		it("the picker: all 14 kinds in their three groups, each with its line; only EPF can't be picked yet", async () => {
 			const user = userEvent.setup();
 			await visit();
 			await user.click(addButton());
@@ -296,6 +310,12 @@ export function pageCases(W: PageWords) {
 					.getAllByRole("button")
 					.filter((b) => b.hasAttribute("data-kind")),
 			).toHaveLength(14);
+			expect(
+				within(dialog)
+					.getAllByRole("button")
+					.filter((b) => b.hasAttribute("disabled"))
+					.map((b) => b.getAttribute("data-kind")),
+			).toEqual(["epf"]);
 			// A kind that comes later does nothing when pressed.
 			await user.click(
 				within(dialog).getByRole("button", { name: tileName(W.later[0]) }),
@@ -1051,6 +1071,326 @@ export function pageCases(W: PageWords) {
 			expect(figure("own")).toHaveAttribute("data-sen", "25000");
 		});
 
+		describe("units × price: unit trusts, shares and gold (#310)", () => {
+			const [unitTrust, shares, gold] = W.groups[1][1].map(([name]) => name);
+			const unitsIn = (form: HTMLElement, label = W.units) =>
+				within(form).getByRole("textbox", { name: label });
+			const priceIn = (form: HTMLElement, label = W.priceUnit) =>
+				within(form).getByRole("textbox", { name: label });
+			const totalIn = (form: HTMLElement) =>
+				form.querySelector('[data-figure="total"]');
+			async function open(
+				user: ReturnType<typeof userEvent.setup>,
+				tile: string,
+			) {
+				await user.click(addButton());
+				await user.click(
+					within(sheet()).getByRole("button", { name: tileName(tile) }),
+				);
+				const form = sheet();
+				await waitFor(() => expect(nameIn(form)).toHaveFocus());
+				return form;
+			}
+			const savedUnits = (items: Record<string, unknown>[]) =>
+				localStorage.setItem(
+					whatYouOwnStorageKey,
+					JSON.stringify({
+						version: 1,
+						items: items.map((each, i) => ({
+							id: i + 1,
+							kind: "unittrust",
+							name: "",
+							asAt: "2026-12",
+							units: "1250.5",
+							price: "0.7321",
+							...each,
+						})),
+					}),
+				);
+
+			it("adds a unit trust: units and a price a unit, the total as it's typed, the line in the list, and the units kept as text", async () => {
+				const user = userEvent.setup();
+				const { unmount } = await visit();
+				const form = await open(user, unitTrust);
+				expect(form).toHaveAccessibleName(unitTrust);
+				// No value field: units and the price take its place, both with the help line.
+				expect(
+					within(form).queryByRole("textbox", { name: W.value }),
+				).toBeNull();
+				expect(description(unitsIn(form))).toBe(W.unitsHelp);
+				expect(description(priceIn(form))).toBe(W.unitsHelp);
+				expect(unitsIn(form)).toHaveAttribute("inputmode", "decimal");
+				expect(priceIn(form)).toHaveAttribute("inputmode", "decimal");
+				expect(totalIn(form)).toBeNull();
+				await user.type(nameIn(form), "Index fund");
+				await user.type(unitsIn(form), "1,250.5");
+				expect(totalIn(form)).toBeNull();
+				await user.type(priceIn(form), "0.7321");
+				// 1,250.5 × RM 0.7321 = RM 915.49105, rounded once to RM 915.49.
+				expect(read(totalIn(form))).toBe(norm(`${W.total} RM 915.49`));
+				expect(totalIn(form)).toHaveAttribute("data-sen", "91549");
+				await user.click(within(form).getByRole("button", { name: W.save }));
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				await waitFor(() => expect(addButton()).toHaveFocus());
+				const row = norm(
+					`Index fund ${unitTrust} ${W.unitsLine("1,250.5", "RM 0.7321")} ${W.asAtLine(W.monthYear(12, 2026))} RM 915.49 ${W.edit}`,
+				);
+				expect(read(list())).toBe(
+					norm(`${W.listHeading} ${W.groups[1][0]} ${row}`),
+				);
+				expect(figure("own")).toHaveAttribute("data-sen", "91549");
+				expect(
+					screen.getByRole("button", {
+						name: named(W.editLabel("Index fund", "RM 915.49")),
+					}),
+				).toBeInTheDocument();
+				// Kept as the decimal strings read, never a number in ringgit, and no value.
+				expect(kept()).toEqual({
+					version: 1,
+					items: [
+						{
+							id: 1,
+							kind: "unittrust",
+							name: "Index fund",
+							asAt: "2026-12",
+							units: "1250.5",
+							price: "0.7321",
+						},
+					],
+				});
+				unmount();
+				await visit();
+				expect(rows()).toEqual([row]);
+			});
+
+			it("gold takes grams and a price a gram; one share is one unit; the total adds them, each rounded once", async () => {
+				const user = userEvent.setup();
+				await visit();
+				let form = await open(user, gold);
+				expect(form).toHaveAccessibleName(gold);
+				await user.type(unitsIn(form, W.grams), "20");
+				await user.type(priceIn(form, W.priceGram), "RM 512.40");
+				expect(read(totalIn(form))).toBe(norm(`${W.total} RM 10,248.00`));
+				await user.click(within(form).getByRole("button", { name: W.save }));
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				form = await open(user, shares);
+				await user.type(unitsIn(form), "1");
+				// Half a sen goes up: 1 × RM 0.005 is RM 0.01.
+				await user.type(priceIn(form), "0.005");
+				expect(read(totalIn(form))).toBe(norm(`${W.total} RM 0.01`));
+				await user.click(within(form).getByRole("button", { name: W.save }));
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				expect(rows()).toEqual([
+					norm(
+						`${gold} ${W.gramsLine("20", "RM 512.40")} ${W.asAtLine(W.monthYear(12, 2026))} RM 10,248.00 ${W.edit}`,
+					),
+					norm(
+						`${shares} ${W.unitsLine("1", "RM 0.005")} ${W.asAtLine(W.monthYear(12, 2026))} RM 0.01 ${W.edit}`,
+					),
+				]);
+				expect(figure("own")).toHaveAttribute("data-sen", "1024801");
+				expect(kept()?.items).toEqual([
+					{
+						id: 1,
+						kind: "gold",
+						name: "",
+						asAt: "2026-12",
+						units: "20",
+						price: "512.4",
+					},
+					{
+						id: 2,
+						kind: "shares",
+						name: "",
+						asAt: "2026-12",
+						units: "1",
+						price: "0.005",
+					},
+				]);
+			});
+
+			it("says what to do: not a number, more than 4 decimals, 0 or below; focus on the first field that's wrong; nothing kept", async () => {
+				const user = userEvent.setup();
+				await visit();
+				const form = await open(user, unitTrust);
+				const save = within(form).getByRole("button", { name: W.save });
+				// Nothing said until Save.
+				expect(within(form).queryByText(W.errorNotNumber)).toBeNull();
+				await user.click(save);
+				expect(unitsIn(form)).toHaveFocus();
+				expect(unitsIn(form)).toHaveAttribute("aria-invalid", "true");
+				expect(priceIn(form)).toHaveAttribute("aria-invalid", "true");
+				expect(within(form).getAllByText(W.errorNotNumber)).toHaveLength(2);
+				// The errors follow what's typed.
+				await user.type(unitsIn(form), "12.34567");
+				expect(within(form).getByText(W.errorDecimals)).toBeInTheDocument();
+				await user.clear(unitsIn(form));
+				await user.type(unitsIn(form), "abc");
+				expect(within(form).getAllByText(W.errorNotNumber)).toHaveLength(2);
+				await user.clear(unitsIn(form));
+				await user.type(unitsIn(form), "0");
+				expect(within(form).getByText(W.errorNotAboveZero)).toBeInTheDocument();
+				await user.clear(unitsIn(form));
+				await user.type(unitsIn(form), "10");
+				expect(unitsIn(form)).not.toHaveAttribute("aria-invalid");
+				await user.type(priceIn(form), "-1");
+				expect(within(form).getByText(W.errorNotAboveZero)).toBeInTheDocument();
+				await user.click(save);
+				expect(priceIn(form)).toHaveFocus();
+				await user.clear(priceIn(form));
+				await user.type(priceIn(form), "1.00001");
+				expect(within(form).getByText(W.errorDecimals)).toBeInTheDocument();
+				// Zeros after the 4th place are fine.
+				await user.clear(priceIn(form));
+				await user.type(priceIn(form), "1.230000");
+				expect(within(form).queryByText(W.errorDecimals)).toBeNull();
+				expect(priceIn(form)).not.toHaveAttribute("aria-invalid");
+				expect(kept()).toBeNull();
+			});
+
+			it("units × price over RM 100,000,000.00 quotes the product on the price, which takes focus; under RM 0.01 says so too", async () => {
+				const user = userEvent.setup();
+				await visit();
+				const form = await open(user, shares);
+				await user.type(unitsIn(form), "9999999.9999");
+				await user.type(priceIn(form), "10.0001");
+				// 9,999,999.9999 × RM 10.0001 = RM 100,000,999.99899999: up to RM 100,001,000.00.
+				const total = "RM 100,001,000.00";
+				expect(read(totalIn(form))).toBe(norm(`${W.total} ${total}`));
+				await user.click(within(form).getByRole("button", { name: W.save }));
+				expect(priceIn(form)).toHaveFocus();
+				const tooLarge = within(form).getByText(W.errorTooLarge(total));
+				expect(tooLarge.innerHTML).toContain("100,<wbr>000,<wbr>000.00");
+				expect(unitsIn(form)).not.toHaveAttribute("aria-invalid");
+				// The most an item takes: 9,999,999.9999 × RM 10 rounds up to RM 100,000,000.00.
+				await user.clear(priceIn(form));
+				await user.type(priceIn(form), "10");
+				expect(read(totalIn(form))).toBe(norm(`${W.total} RM 100,000,000.00`));
+				expect(within(form).queryByText(W.errorTooLarge(total))).toBeNull();
+				// A product under half a sen is nothing: RM 0.00.
+				await user.clear(unitsIn(form));
+				await user.type(unitsIn(form), "1");
+				await user.clear(priceIn(form));
+				await user.type(priceIn(form), "0.0049");
+				expect(read(totalIn(form))).toBe(norm(`${W.total} RM 0.00`));
+				await user.click(within(form).getByRole("button", { name: W.save }));
+				expect(within(form).getByText(W.errorZeroAdding)).toBeInTheDocument();
+				expect(priceIn(form)).toHaveFocus();
+				expect(kept()).toBeNull();
+				// Back to the most, which saves.
+				await user.clear(unitsIn(form));
+				await user.type(unitsIn(form), "9999999.9999");
+				await user.clear(priceIn(form));
+				await user.type(priceIn(form), "10");
+				await user.click(within(form).getByRole("button", { name: W.save }));
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				expect(kept()?.items[0]).toMatchObject({
+					units: "9999999.9999",
+					price: "10",
+				});
+				expect(figure("own")).toHaveAttribute("data-sen", "10000000000");
+			});
+
+			it("Edit opens the units and price as kept; a change is saved as text, and Remove names the value", async () => {
+				savedUnits([{ name: "Fund" }]);
+				const user = userEvent.setup();
+				await visit();
+				await user.click(
+					screen.getByRole("button", {
+						name: named(W.editLabel("Fund", "RM 915.49")),
+					}),
+				);
+				const form = sheet();
+				expect(unitsIn(form)).toHaveValue("1250.5");
+				expect(priceIn(form)).toHaveValue("0.7321");
+				expect(read(totalIn(form))).toBe(norm(`${W.total} RM 915.49`));
+				expect(
+					within(form).getByRole("button", {
+						name: named(W.removeLabel("Fund", "RM 915.49")),
+					}),
+				).toBeInTheDocument();
+				await user.clear(priceIn(form));
+				await user.type(priceIn(form), "0.000001");
+				await user.click(within(form).getByRole("button", { name: W.save }));
+				expect(within(form).getByText(W.errorDecimals)).toBeInTheDocument();
+				await user.clear(priceIn(form));
+				await user.type(priceIn(form), "0.75");
+				await user.click(within(form).getByRole("button", { name: W.save }));
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				// 1,250.5 × RM 0.75 = RM 937.875: up to RM 937.88.
+				expect(kept()?.items).toEqual([
+					{
+						id: 1,
+						kind: "unittrust",
+						name: "Fund",
+						asAt: "2026-12",
+						units: "1250.5",
+						price: "0.75",
+					},
+				]);
+				expect(rows()).toEqual([
+					norm(
+						`Fund ${unitTrust} ${W.unitsLine("1,250.5", "RM 0.75")} ${W.asAtLine(W.monthYear(12, 2026))} RM 937.88 ${W.edit}`,
+					),
+				]);
+			});
+
+			it("editing, a product under RM 0.01 offers Remove", async () => {
+				savedUnits([{ name: "Fund" }]);
+				const user = userEvent.setup();
+				await visit();
+				await user.click(
+					screen.getByRole("button", {
+						name: named(W.editLabel("Fund", "RM 915.49")),
+					}),
+				);
+				const form = sheet();
+				await user.clear(priceIn(form));
+				await user.type(priceIn(form), "0.0001");
+				await user.clear(unitsIn(form));
+				await user.type(unitsIn(form), "1");
+				await user.click(within(form).getByRole("button", { name: W.save }));
+				expect(within(form).getByText(W.errorZero)).toBeInTheDocument();
+			});
+
+			it("reads a saved units item only if its units and price read, and keeps one it can't as it is", async () => {
+				savedUnits([
+					{ name: "Good" },
+					{ name: "Float", units: 1250.5 },
+					{ name: "Five places", price: "0.73215" },
+					{ name: "Too much", units: "100000000", price: "1.01" },
+				]);
+				const user = userEvent.setup();
+				await visit();
+				expect(rows().map((row) => row.split(" ")[0])).toEqual(["Good"]);
+				await add(user, bank, "5", "New");
+				expect(kept()?.items.map(({ id, name }) => [id, name])).toEqual([
+					[1, "Good"],
+					[2, "Float"],
+					[3, "Five places"],
+					[4, "Too much"],
+					[5, "New"],
+				]);
+			});
+
+			it("has no axe violations with units items listed and a units form showing its errors", async () => {
+				savedUnits([
+					{ name: "Fund" },
+					{ kind: "gold", units: "20", price: "512.4" },
+				]);
+				const user = userEvent.setup();
+				const { container } = await visit();
+				expect(await axe(container)).toHaveNoViolations();
+				const form = await open(user, gold);
+				await user.type(unitsIn(form, W.grams), "20");
+				await user.type(priceIn(form, W.priceGram), "512.4");
+				expect(await axe(document.body)).toHaveNoViolations();
+				await user.clear(priceIn(form, W.priceGram));
+				await user.click(within(form).getByRole("button", { name: W.save }));
+				expect(await axe(document.body)).toHaveNoViolations();
+			});
+		});
+
 		it("has no axe violations with items, the picker and a form open", async () => {
 			savedItems([{ name: "Joint" }, { kind: "property", value: 50_000_000 }]);
 			const user = userEvent.setup();
@@ -1079,6 +1419,58 @@ export function pageCases(W: PageWords) {
 				);
 				await user.click(within(sheet()).getByRole("button", { name: W.save }));
 				expect(englishIn(read(document.body))).toEqual([]);
+			});
+
+		if (W.englishIn)
+			it("leaves no English on a units item's line, or in its form with every error (#310)", async () => {
+				const englishIn = W.englishIn as (text: string) => string[];
+				localStorage.setItem(
+					whatYouOwnStorageKey,
+					JSON.stringify({
+						version: 1,
+						items: [
+							{
+								id: 1,
+								kind: "gold",
+								name: "",
+								asAt: "2026-12",
+								units: "20",
+								price: "512.4",
+							},
+							{
+								id: 2,
+								kind: "shares",
+								name: "",
+								asAt: "2026-12",
+								units: "1",
+								price: "3",
+							},
+						],
+					}),
+				);
+				const user = userEvent.setup();
+				await visit();
+				expect(englishIn(read(document.body))).toEqual([]);
+				await user.click(
+					screen.getByRole("button", {
+						name: named(W.editLabel(W.groups[1][1][2][0], "RM 10,248.00")),
+					}),
+				);
+				const form = sheet();
+				const [grams, price] = within(form).getAllByRole("textbox").slice(1);
+				for (const [g, p] of [
+					["abc", "1.23456"],
+					["0", "-1"],
+					["9999999", "9999999"],
+					["1", "0.001"],
+				]) {
+					await user.clear(grams);
+					await user.type(grams, g);
+					await user.clear(price);
+					await user.type(price, p);
+					await user.click(within(form).getByRole("button", { name: W.save }));
+					expect(englishIn(read(document.body))).toEqual([]);
+				}
 			});
 	});
 }

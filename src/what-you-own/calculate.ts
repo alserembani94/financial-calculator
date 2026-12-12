@@ -4,6 +4,7 @@
 
 import type { Sen } from "#/design-system";
 import type { Item } from "./index";
+import { unitsValue } from "./units";
 
 /** What the list adds up to. */
 export interface WhatYouOwn {
@@ -11,6 +12,14 @@ export interface WhatYouOwn {
 	own: Sen;
 }
 
+/**
+ * An item's value in whole sen: as typed, or units × price rounded to the sen once (#310). A
+ * saved units item always has a value (its storage check is the same reading), so the 0 is never
+ * reached from what's kept.
+ */
+export const itemValue = (item: Item): Sen =>
+	"value" in item ? item.value : (unitsValue(item.units, item.price) ?? 0);
+
 export function whatYouOwn(items: readonly Item[]): WhatYouOwn {
-	return { own: items.reduce((sum, { value }) => sum + value, 0) };
+	return { own: items.reduce((sum, item) => sum + itemValue(item), 0) };
 }

@@ -69,7 +69,7 @@ pageCases({
 			],
 		],
 	],
-	later: ["EPF", "Unit trust", "Shares, ETFs or REITs", "Gold"],
+	later: ["EPF"],
 	cancel: "Cancel",
 	back: "Back to the choices",
 	name: "Name (optional)",
@@ -98,4 +98,17 @@ pageCases({
 	errorTooLarge: (typed) =>
 		`${typed} is more than this page can keep (RM 100,000,000.00 an item).`,
 	errorFuture: "Please choose this month or earlier.",
+	units: "Units",
+	grams: "Grams",
+	priceUnit: "Price a unit",
+	priceGram: "Price a gram",
+	unitsHelp:
+		"Up to 4 decimal places. Type the price you see today: Petawang doesn't look prices up.",
+	total: "Total",
+	unitsLine: (units, price) =>
+		units === "1" ? `1 unit at ${price}` : `${units} units at ${price}`,
+	gramsLine: (grams, price) => `${grams} g at ${price} a gram`,
+	errorNotNumber: "Please enter a number, such as 20 or 12.5.",
+	errorDecimals: "Please use up to 4 decimal places.",
+	errorNotAboveZero: "Please enter a number above 0.",
 });

@@ -6,23 +6,26 @@ import { ACCESS_GROUPS } from "#/guides/savings-kinds";
 import { whatYouOwn } from "./calculate";
 import {
 	asAtProblem,
-	type Item,
+	isFormKind,
 	isThing,
+	isUnitsKind,
 	isValueKind,
 	KINDS,
 	PICKER_GROUPS,
 	pickerGroupOf,
+	UNITS_KINDS,
 	VALUE_KINDS,
 	VALUE_MAX,
 	VALUE_MIN,
+	type ValueItem,
 	valueProblem,
 } from "./index";
 
 const item = (
 	id: number,
 	value: number,
-	kind: Item["kind"] = "bank",
-): Item => ({
+	kind: ValueItem["kind"] = "bank",
+): ValueItem => ({
 	id,
 	kind,
 	name: "",
@@ -92,6 +95,14 @@ describe("the kinds (#307, copy §9)", () => {
 		expect(VALUE_KINDS).toHaveLength(10);
 		expect(isValueKind("car")).toBe(false);
 		expect(isValueKind(undefined)).toBe(false);
+	});
+
+	it("are added as units × price for unit trusts, shares and gold (#310); every kind but EPF can be added (#311)", () => {
+		expect(UNITS_KINDS).toEqual(["unittrust", "shares", "gold"]);
+		expect(KINDS.filter(isUnitsKind)).toEqual(["unittrust", "shares", "gold"]);
+		expect(KINDS.filter((kind) => !isFormKind(kind))).toEqual(["epf"]);
+		expect(isUnitsKind("asnb")).toBe(false);
+		expect(isFormKind("car")).toBe(false);
 	});
 
 	it("are things in the Things group only: their value is what they'd sell for", () => {

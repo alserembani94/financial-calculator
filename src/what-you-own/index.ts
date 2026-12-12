@@ -44,8 +44,8 @@ export const pickerGroupOf = (kind: Kind): PickerGroup =>
 
 /**
  * The kinds added as one value (#307): a name, a value and its "as at" month. The others have a
- * form of their own, built with their tickets, and can't be added until then: EPF by account,
- * shared with Your map (#311), and unit trusts, shares and gold as units × price (#310).
+ * form of their own: unit trusts, shares and gold as units × price (#310), and EPF by account,
+ * shared with Your map (#311), which can't be added until its ticket is built.
  */
 export const VALUE_KINDS = [
 	"bank",
@@ -65,6 +65,27 @@ export type ValueKind = (typeof VALUE_KINDS)[number];
 export const isValueKind = (value: unknown): value is ValueKind =>
 	(VALUE_KINDS as readonly unknown[]).includes(value);
 
+/**
+ * The kinds added as units (grams for gold) and a price a unit, each up to 4 decimal places; only
+ * their product is rounded to the sen (#310, ./units.ts).
+ */
+export const UNITS_KINDS = [
+	"unittrust",
+	"shares",
+	"gold",
+] as const satisfies readonly Kind[];
+
+export type UnitsKind = (typeof UNITS_KINDS)[number];
+
+export const isUnitsKind = (value: unknown): value is UnitsKind =>
+	(UNITS_KINDS as readonly unknown[]).includes(value);
+
+/** The kinds that can be added now: all but EPF, whose form is #311's. */
+export type FormKind = ValueKind | UnitsKind;
+
+export const isFormKind = (value: unknown): value is FormKind =>
+	isValueKind(value) || isUnitsKind(value);
+
 /** A "thing" (copy §10.1): its value is what it would sell for today, at the person's estimate. */
 export const isThing = (kind: Kind) => pickerGroupOf(kind) === "things";
 
@@ -76,18 +97,37 @@ export const VALUE_MIN: Sen = 1;
 /** The largest value an item takes: RM 100,000,000.00 (spec #306, "Limits"; copy §10.3). */
 export const VALUE_MAX: Sen = 10_000_000_000;
 
-/** One thing the person owns, as saved (spec #306, "Item shape"). Money is whole sen. */
-export interface Item {
+/** What every item has, whatever its kind (spec #306, "Item shape"). */
+interface ItemBase {
 	/** Unique in the list, from 1, never given again once removed (`nextId`). */
 	id: number;
-	kind: ValueKind;
 	/** The person's own name for it, such as "Salary account"; "" for none (the kind's name shows). */
 	name: string;
 	/** The month the value was true, "2026-12": this month or earlier. */
 	asAt: string;
+}
+
+/** One thing the person owns as one value, as saved. Money is whole sen. */
+export interface ValueItem extends ItemBase {
+	kind: ValueKind;
 	/** Its value at `asAt`, as typed: from `VALUE_MIN` to `VALUE_MAX`. Never grown to today. */
 	value: Sen;
 }
+
+/**
+ * Units (grams for gold) at a price a unit, as saved (#310): both decimal strings as kept by
+ * `readDecimal` ("1250.5", "0.035"), never floating-point numbers. Their value is their product,
+ * rounded to the sen once (`unitsValue`), from `VALUE_MIN` to `VALUE_MAX`; it isn't saved.
+ */
+export interface UnitsItem extends ItemBase {
+	kind: UnitsKind;
+	units: string;
+	/** The price a unit (a gram, for gold) in ringgit, up to 4 decimal places. */
+	price: string;
+}
+
+/** One thing the person owns, as saved (spec #306, "Item shape"). */
+export type Item = ValueItem | UnitsItem;
 
 /** Why a value can't be saved (copy §10.3), or null when it can. */
 export type ValueProblem = "empty" | "zero" | "too-large";

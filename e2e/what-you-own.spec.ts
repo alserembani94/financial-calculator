@@ -1,6 +1,7 @@
 // What you own in a real browser (#307), in English and Malay: reached from the Tools card on
-// laptop and from the Menu drawer's Tools tile on a phone; adding a bank account and a property
-// through the picker, editing one, removing the other, and a reload keeping the list; the total on
+// laptop and from the Menu drawer's Tools tile on a phone; adding a bank account, a property and
+// gold as grams × a price a gram (#310) through the picker, editing one, removing another, and a
+// reload keeping the list; the total on
 // the right from laptop width; axe in light and dark with items, the picker and a form showing its
 // errors; and nothing running sideways or clipped at 320px and 375px with 200% text. The header's
 // one row and the Tools menu's cards are site-header.spec.ts's and site-menu.spec.ts's.
@@ -37,6 +38,15 @@ const WORDS = {
 		bank: "Bank account",
 		property: "Property",
 		gold: "Gold",
+		epf: "EPF",
+		grams: "Grams",
+		priceGram: "Price a gram",
+		unitsTotal: "Total",
+		goldLine: "20 g at RM 512.40 a gram",
+		shares: "Shares, ETFs or REITs",
+		units: "Units",
+		priceUnit: "Price a unit",
+		errorNotNumber: "Please enter a number, such as 20 or 12.5.",
 		name: "Name (optional)",
 		value: "Value",
 		valueThing: "What it would sell for today",
@@ -63,6 +73,15 @@ const WORDS = {
 		bank: "Akaun bank",
 		property: "Hartanah",
 		gold: "Emas",
+		epf: "KWSP",
+		grams: "Gram",
+		priceGram: "Harga segram",
+		unitsTotal: "Jumlah",
+		goldLine: "20 g pada harga RM 512.40 segram",
+		shares: "Saham, ETF atau REIT",
+		units: "Unit",
+		priceUnit: "Harga seunit",
+		errorNotNumber: "Sila masukkan nombor, contohnya 20 atau 12.5.",
 		name: "Nama (pilihan)",
 		value: "Nilai",
 		valueThing: "Harga jualannya hari ini",
@@ -190,6 +209,28 @@ const wrapsIn = (page: Page, selector: string) =>
 /** A wrap between two of an amount's digits, or a digit and its decimal point. */
 const midAmount = (wrap: string) => /[\d.]\|[\d.]/.test(wrap);
 
+/** Adds gold through the picker: grams and a price a gram, with the total shown as they're typed. */
+async function addGold(
+	page: Page,
+	W: (typeof WORDS)[Lang],
+	grams: string,
+	price: string,
+	total: string,
+) {
+	await page.getByRole("button", { name: W.add }).click();
+	const sheet = page.getByRole("dialog");
+	await sheet.getByRole("button", { name: tileName(W.gold) }).click();
+	await expect(sheet).toHaveAccessibleName(W.gold);
+	await expect(sheet.getByRole("textbox", { name: W.name })).toBeFocused();
+	await sheet.getByRole("textbox", { name: W.grams, exact: true }).fill(grams);
+	await sheet.getByRole("textbox", { name: W.priceGram }).fill(price);
+	await expect(sheet.locator('[data-figure="total"]')).toHaveText(
+		`${W.unitsTotal}${total}`,
+	);
+	await sheet.getByRole("button", { name: W.save }).click();
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
 /** Adds an item through the picker: its tile, a name if given, and its value. */
 async function add(
 	page: Page,
@@ -253,17 +294,25 @@ for (const lang of LANGS)
 			await add(page, W, W.bank, "12500.50", { name: "Maybank" });
 			await add(page, W, W.property, "450000", { label: W.valueThing });
 			expect(await total(page)).toBe("46250050");
+			// Gold as grams × a price a gram (#310): 20 × RM 512.40 = RM 10,248.00.
+			await addGold(page, W, "20", "512.40", "RM\u00a010,248.00");
+			await expect(page.getByRole("button", { name: W.add })).toBeFocused();
+			expect(await total(page)).toBe("47274850");
 			expect(await rows(page, W.list)).toEqual([
 				`Maybank ${W.bank} ${W.asAt} RM 12,500.50 ${W.edit("").trim()}`,
+				`${W.gold} ${W.goldLine} ${W.asAt} RM 10,248.00 ${W.edit("").trim()}`,
 				`${W.property} ${W.asAt} RM 450,000.00 ${W.edit("").trim()}`,
 			]);
-			// A unit kind can't be picked yet (#310).
+			// Only EPF can't be picked yet (#311).
 			await page.getByRole("button", { name: W.add }).click();
+			await expect(
+				page.getByRole("dialog").getByRole("button", { name: tileName(W.epf) }),
+			).toBeDisabled();
 			await expect(
 				page
 					.getByRole("dialog")
 					.getByRole("button", { name: tileName(W.gold) }),
-			).toBeDisabled();
+			).toBeEnabled();
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("dialog")).toHaveCount(0);
 			await expect(page.getByRole("button", { name: W.add })).toBeFocused();
@@ -277,7 +326,7 @@ for (const lang of LANGS)
 			await expect(
 				page.getByRole("button", { name: W.edit("Maybank") }),
 			).toBeFocused();
-			expect(await total(page)).toBe("46300000");
+			expect(await total(page)).toBe("47324800");
 
 			// Remove the property: asked first, then gone, focus on Add.
 			await page.getByRole("button", { name: W.edit(W.property) }).click();
@@ -291,14 +340,15 @@ for (const lang of LANGS)
 				.click();
 			await expect(page.getByRole("dialog")).toHaveCount(0);
 			await expect(page.getByRole("button", { name: W.add })).toBeFocused();
-			expect(await total(page)).toBe("1300000");
+			expect(await total(page)).toBe("2324800");
 
 			await page.reload();
 			await page.getByRole("heading", { level: 1 }).waitFor();
 			expect(await rows(page, W.list)).toEqual([
 				`Maybank ${W.bank} ${W.asAt} RM 13,000.00 ${W.edit("").trim()}`,
+				`${W.gold} ${W.goldLine} ${W.asAt} RM 10,248.00 ${W.edit("").trim()}`,
 			]);
-			expect(await total(page)).toBe("1300000");
+			expect(await total(page)).toBe("2324800");
 			expect(await stored(page)).toEqual({
 				version: 1,
 				items: [
@@ -309,8 +359,16 @@ for (const lang of LANGS)
 						asAt: "2026-12",
 						value: 1_300_000,
 					},
+					// Kept as decimal strings, as read: no value of its own.
+					{
+						id: 3,
+						kind: "gold",
+						name: "",
+						asAt: "2026-12",
+						units: "20",
+						price: "512.4",
+					},
 				],
-				lastId: 2,
 			});
 			expect(await sideways(page)).toBe(0);
 			expect(offsite).toEqual([]);
@@ -375,6 +433,7 @@ for (const lang of LANGS)
 			expect(await axeViolations(page), `${theme} empty`).toEqual([]);
 			await add(page, W, W.bank, "500", { name: "Maybank" });
 			await add(page, W, W.property, "450000", { label: W.valueThing });
+			await addGold(page, W, "20", "512.40", "RM\u00a010,248.00");
 			await atRest(page);
 			expect(await axeViolations(page), `${theme} items`).toEqual([]);
 			await page.getByRole("button", { name: W.add }).click();
@@ -393,6 +452,23 @@ for (const lang of LANGS)
 			).toBeVisible();
 			await atRest(page);
 			expect(await axeViolations(page), `${theme} form`).toEqual([]);
+			// Gold's form, with its errors (#310).
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await page.getByRole("button", { name: W.add }).click();
+			await page
+				.getByRole("dialog")
+				.getByRole("button", { name: tileName(W.gold) })
+				.click();
+			await page
+				.getByRole("dialog")
+				.getByRole("button", { name: W.save })
+				.click();
+			await expect(
+				page.getByRole("dialog").getByText(W.errorNotNumber),
+			).toHaveCount(2);
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} gold form`).toEqual([]);
 			await context.close();
 		}
 	});
@@ -412,6 +488,23 @@ const LONG = [
 		name: "Barang kemas pusaka keluarga",
 		asAt: "2016-01",
 		value: 9_999_999_999,
+	},
+	// The longest units and price lines (#310), each at the most an item takes.
+	{
+		id: 3,
+		kind: "shares",
+		name: "",
+		asAt: "2026-12",
+		units: "9999999.9999",
+		price: "10",
+	},
+	{
+		id: 4,
+		kind: "gold",
+		name: "",
+		asAt: "2026-12",
+		units: "1",
+		price: "99999999.9999",
 	},
 ];
 
@@ -442,10 +535,13 @@ for (const width of [320, 375] as const)
 				for (const el of await clippedIn(page, "main"))
 					wide.push(`${W.path} ${at}: clipped ${el}`);
 			};
-			// The total of both: RM 199,999,999.99.
-			expect(await total(page)).toBe("19999999999");
+			// The total of all four: RM 399,999,999.99.
+			expect(await total(page)).toBe("39999999999");
 			await check("list");
-			const rowWraps = await wrapsIn(page, '[data-figure="value"]');
+			const rowWraps = await wrapsIn(
+				page,
+				'[data-figure="value"], [data-units]',
+			);
 			amountWraps.push(...rowWraps);
 			for (const wrap of rowWraps.filter(midAmount))
 				wide.push(
@@ -475,6 +571,38 @@ for (const width of [320, 375] as const)
 			for (const wrap of errorWraps.filter(midAmount))
 				wide.push(
 					`${W.path} form: the amount wraps inside a digit group, ${wrap}`,
+				);
+			// Shares' form, with units × price over the most, quoted under the price (#310).
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await page.getByRole("button", { name: W.add }).click();
+			await page
+				.getByRole("dialog")
+				.getByRole("button", { name: tileName(W.shares) })
+				.click();
+			await atRest(page);
+			await page
+				.getByRole("dialog")
+				.getByRole("textbox", { name: W.units, exact: true })
+				.fill("9999999.9999");
+			await page
+				.getByRole("dialog")
+				.getByRole("textbox", { name: W.priceUnit })
+				.fill("99999999.9999");
+			await page
+				.getByRole("dialog")
+				.getByRole("button", { name: W.save })
+				.click();
+			await atRest(page);
+			await check("units form, too large");
+			const unitsWraps = await wrapsIn(
+				page,
+				'[role="dialog"] .text-negative, [role="dialog"] [data-figure="total"]',
+			);
+			amountWraps.push(...unitsWraps);
+			for (const wrap of unitsWraps.filter(midAmount))
+				wide.push(
+					`${W.path} units form: an amount wraps inside a digit group, ${wrap}`,
 				);
 			// The month's list open.
 			await page

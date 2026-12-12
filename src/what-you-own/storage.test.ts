@@ -3,8 +3,13 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clear } from "#/salary/storage";
-import { ID_MAX } from "#/site/device-list";
-import type { Item } from "./index";
+import { ID_MAX, isWhole, listRecord } from "#/site/device-list";
+import {
+	type Item,
+	isValueKind,
+	type UnitsItem,
+	type ValueItem,
+} from "./index";
 import {
 	clearWhatYouOwn,
 	itemsFrom,
@@ -12,6 +17,7 @@ import {
 	loadWhatYouOwn,
 	nextId,
 	saveWhatYouOwn,
+	WHAT_YOU_OWN_VERSION,
 	whatYouOwnStorageKey,
 } from "./storage";
 
@@ -23,7 +29,7 @@ const kept = () =>
 		unknown
 	>;
 
-const item = (more: Partial<Item> = {}): Item => ({
+const item = (more: Partial<ValueItem> = {}): ValueItem => ({
 	id: 1,
 	kind: "bank",
 	name: "Salary account",
@@ -61,9 +67,10 @@ describe("What you own's saved list", () => {
 			version: 1,
 			items: [
 				item({ id: 1 }),
-				// A kind this build can't add yet (#310, #311), or none at all.
-				item({ id: 2, kind: "epf" as Item["kind"] }),
-				item({ id: 3, kind: "unittrust" as Item["kind"] }),
+				// A kind this build can't add yet (#311), a units kind with a value in place of its units
+				// and price (#310), or none at all.
+				item({ id: 2, kind: "epf" as ValueItem["kind"] }),
+				item({ id: 3, kind: "unittrust" as ValueItem["kind"] }),
 				{ ...item({ id: 4 }), kind: "car" },
 				// Values out of bounds, or not whole sen.
 				item({ id: 5, value: 0 }),
@@ -511,5 +518,110 @@ describe("with storage blocked or full", () => {
 		saveWhatYouOwn([item(), item({ id: 2 })]);
 		clearWhatYouOwn();
 		expect(loadWhatYouOwn()).toEqual({ items: [], blocked: false });
+	});
+});
+
+describe("units × price items in the saved list (#310)", () => {
+	const units = (more: Partial<UnitsItem> = {}): UnitsItem => ({
+		id: 1,
+		kind: "unittrust",
+		name: "Fund",
+		asAt: "2026-11",
+		units: "1250.5",
+		price: "0.7321",
+		...more,
+	});
+
+	it("reads back units and a price as decimal strings, beside single values, in the same record (version 1)", () => {
+		const items: Item[] = [
+			item(),
+			units({ id: 2 }),
+			units({ id: 3, kind: "gold", units: "20", price: "512.4" }),
+			units({ id: 4, kind: "shares", units: "1", price: "0.005" }),
+		];
+		expect(saveWhatYouOwn(items)).toBe(true);
+		expect(kept()).toEqual({ version: 1, items });
+		expect(loadWhatYouOwn()).toEqual({ items, blocked: false });
+	});
+
+	it("keeps units and a price as the form keeps them: no commas, leading zeros or trailing zeros", () => {
+		put({
+			version: 1,
+			items: [units({ units: "1,250.50", price: "000.73210" })],
+		});
+		expect(loadWhatYouOwn().items).toEqual([units()]);
+	});
+
+	it("can't read a units item whose units or price don't read, or whose product isn't an item's value, and keeps it as it is", () => {
+		const bad = [
+			// Floating-point numbers, not decimal strings; or missing.
+			{ ...units({ id: 2 }), units: 1250.5 },
+			{ ...units({ id: 3 }), price: 0.7321 },
+			{ ...units({ id: 4 }), price: undefined },
+			// More than 4 decimal places, 0, below 0, not a number, "RM" on a kept price.
+			units({ id: 5, units: "1.00001" }),
+			units({ id: 6, price: "0" }),
+			units({ id: 7, units: "-5" }),
+			units({ id: 8, units: "lots" }),
+			units({ id: 9, price: "RM 0.73" }),
+			// A product over RM 100,000,000.00, or under half a sen.
+			units({ id: 10, units: "100000000", price: "1.01" }),
+			units({ id: 11, units: "1", price: "0.0049" }),
+			// A value in place of units and a price.
+			{ ...item({ id: 12 }), kind: "gold" },
+		];
+		put({ version: 1, items: [units(), ...bad] });
+		expect(loadWhatYouOwn()).toEqual({
+			items: [units()],
+			blocked: false,
+			unread: bad.length,
+			unreadable: true,
+		});
+		expect(saveWhatYouOwn([units({ name: "Renamed" })])).toBe(true);
+		expect(kept().items).toEqual([units({ name: "Renamed" }), ...bad]);
+	});
+
+	it("takes the most and the least an item can be: RM 100,000,000.00 and RM 0.01, rounded once", () => {
+		const most = units({ units: "9999999.9999", price: "10" });
+		const least = units({ id: 2, units: "1", price: "0.005" });
+		put({ version: 1, items: [most, least] });
+		expect(loadWhatYouOwn()).toEqual({ items: [most, least], blocked: false });
+	});
+
+	it("survives #307's build: it can't read these kinds, keeps them as they are, in their place, through its save", () => {
+		// #307's reader: one value, of a kind it knows (its VALUE_KINDS), at the same version.
+		const old = listRecord<ValueItem>({
+			key: whatYouOwnStorageKey,
+			version: WHAT_YOU_OWN_VERSION,
+			max: 50,
+			read: (value) => {
+				const v = value as ValueItem;
+				return isValueKind(v.kind) && isWhole(v.value) && v.value >= 1
+					? v
+					: null;
+			},
+		});
+		const saved: Item[] = [
+			item(),
+			units({ id: 2 }),
+			units({ id: 3, kind: "gold", units: "20", price: "512.4" }),
+		];
+		saveWhatYouOwn(saved);
+		expect(WHAT_YOU_OWN_VERSION).toBe(1);
+		const there = old.load();
+		expect(there).toEqual({
+			items: [item()],
+			blocked: false,
+			unread: 2,
+			unreadable: true,
+		});
+		expect(old.nextId(there.items)).toBe(4);
+		expect(old.save([item({ name: "Edited there" })])).toBe(true);
+		// Back here, every units item is as this build saved it.
+		expect(loadWhatYouOwn().items).toEqual([
+			item({ name: "Edited there" }),
+			saved[1],
+			saved[2],
+		]);
 	});
 });

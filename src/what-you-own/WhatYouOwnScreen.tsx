@@ -32,18 +32,23 @@ import {
 	useFocusOnOpen,
 } from "#/site/sheet/sheet";
 import { SITE_WORDS } from "#/site/words";
-import { whatYouOwn } from "./calculate";
+import { itemValue, whatYouOwn } from "./calculate";
 import {
 	asAtProblem,
+	type FormKind,
 	ITEMS_MAX,
 	type Item,
+	isFormKind,
 	isThing,
-	isValueKind,
+	isUnitsKind,
 	type Kind,
 	PICKER_GROUPS,
 	PICKER_ORDER,
 	pickerGroupOf,
+	type UnitsItem,
+	type UnitsKind,
 	VALUE_MAX,
+	type ValueItem,
 	type ValueKind,
 	valueProblem,
 } from "./index";
@@ -54,20 +59,25 @@ import {
 	saveWhatYouOwn,
 	whatYouOwnStorageKey,
 } from "./storage";
+import { type DecimalProblem, formatSen, isDecimal, readUnits } from "./units";
 import { WHAT_YOU_OWN_WORDS } from "./words";
 
 /** What the sheet shows: nothing, the picker (back from `from`'s form), or a kind's form. */
 type Sheet =
 	| { at: "closed" }
 	| { at: "pick"; from?: Kind }
-	| { at: "form"; kind: ValueKind; item?: Item };
+	| { at: "form"; kind: FormKind; item?: Item };
 
-/** What the form hands back on Save. */
-type Entry = Pick<Item, "name" | "asAt" | "value">;
+/** What the form hands back on Save: the item as it's saved, but for its id. */
+type Entry = Omit<ValueItem, "id"> | Omit<UnitsItem, "id">;
 
 /** The form's fields' fixed ids: one form shows at a time, so they're never repeated. */
 const NAME_ID = "own-name";
 const VALUE_ID = "own-value";
+/** A units item's fields, and their help (#310). */
+const UNITS_ID = "own-units";
+const PRICE_ID = "own-price";
+const UNITS_HELP_ID = "own-units-help";
 const MONTH_ID = "own-as-at-month";
 const YEAR_ID = "own-as-at-year";
 /** How many years back the "as at" year goes, this one included. */
@@ -97,8 +107,8 @@ const editId = (item: Item) => `own-${item.id}-edit`;
  * puts its hero. #307 shows what the person owns in total; net worth with what's owed, the split by
  * when money can be used, and the measures join that column with #312 and #313.
  *
- * The picker shows all 14 kinds; EPF (#311) and the units × price kinds (#310) can be picked once
- * their own forms are built, and show as not available until then.
+ * The picker shows all 14 kinds. Unit trusts, shares and gold take units and a price a unit (#310);
+ * EPF (#311) can be picked once its own form is built, and shows as not available until then.
  */
 export function WhatYouOwnScreen() {
 	const { PAGE, HERO } = useWords(WHAT_YOU_OWN_WORDS);
@@ -139,16 +149,16 @@ export function WhatYouOwnScreen() {
 		setLoaded(after);
 		return after;
 	};
-	const onSave = (kind: ValueKind, item: Item | undefined, entry: Entry) => {
+	const onSave = (item: Item | undefined, entry: Entry) => {
 		const after = change((now) =>
 			item
 				? now.items.map((each) =>
-						each.id === item.id ? { ...each, ...entry } : each,
+						each.id === item.id ? { ...entry, id: item.id } : each,
 					)
 				: // Filled in another tab meanwhile: the message in Add's place says so.
 					isFull(now)
 					? now.items
-					: [...now.items, { id: nextId(now.items), kind, ...entry }],
+					: [...now.items, { ...entry, id: nextId(now.items) }],
 		);
 		setSheet({ at: "closed" });
 		// An edited item's Edit stays in place, so the sheet gives it focus back itself.
@@ -292,6 +302,7 @@ function OwnList({
 								<ul className="flex flex-col">
 									{inGroup.map((item) => {
 										const name = itemName(item.kind, item.name);
+										const value = itemValue(item);
 										return (
 											<li
 												key={item.id}
@@ -308,6 +319,19 @@ function OwnList({
 															{KINDS[item.kind].name}
 														</span>
 													) : null}
+													{"units" in item ? (
+														<span
+															className="text-small text-content-secondary"
+															data-units={item.units}
+															data-price={item.price}
+														>
+															{breakAfterCommas(
+																item.kind === "gold"
+																	? LIST.grams(item.units, item.price)
+																	: LIST.units(item.units, item.price),
+															)}
+														</span>
+													) : null}
 													<span
 														className="text-small text-content-secondary"
 														data-as-at={item.asAt}
@@ -319,14 +343,14 @@ function OwnList({
 													<span
 														className="min-w-0 py-2.5 tabular-nums wrap-anywhere"
 														data-figure="value"
-														data-sen={item.value}
+														data-sen={value}
 													>
-														{breakAfterCommas(formatRinggit(item.value))}
+														{breakAfterCommas(formatRinggit(value))}
 													</span>
 													<Button
 														id={editId(item)}
 														variant="tertiary"
-														aria-label={LIST.editLabel(name, item.value)}
+														aria-label={LIST.editLabel(name, value)}
 														className="px-0"
 														onPress={() =>
 															onEdit({ at: "form", kind: item.kind, item })
@@ -357,7 +381,7 @@ function OwnSheet({
 }: {
 	sheet: Sheet;
 	onSheet: (sheet: Sheet) => void;
-	onSave: (kind: ValueKind, item: Item | undefined, entry: Entry) => void;
+	onSave: (item: Item | undefined, entry: Entry) => void;
 	onRemove: (item: Item) => void;
 }) {
 	const { PICKER, KINDS } = useWords(WHAT_YOU_OWN_WORDS);
@@ -380,7 +404,7 @@ function OwnSheet({
 					item={sheet.item}
 					onBack={() => onSheet({ at: "pick", from: sheet.kind })}
 					onCancel={() => onSheet({ at: "closed" })}
-					onSave={(entry) => onSave(sheet.kind, sheet.item, entry)}
+					onSave={(entry) => onSave(sheet.item, entry)}
 					onRemove={onRemove}
 				/>
 			) : null}
@@ -396,7 +420,7 @@ function Picker({
 }: {
 	/** The kind whose form "Back" came from: it takes focus again. */
 	from?: Kind;
-	onPick: (kind: ValueKind) => void;
+	onPick: (kind: FormKind) => void;
 	onCancel: () => void;
 }) {
 	const { PICKER, GROUPS } = useWords(WHAT_YOU_OWN_WORDS);
@@ -437,8 +461,8 @@ function Picker({
 
 /**
  * A kind's tile: its name, then its line, both its name for screen readers, so what it's called
- * holds what it shows (QA307-4). A kind whose own form comes later (EPF, #311; units × price,
- * #310) is shown, and can't be picked yet.
+ * holds what it shows (QA307-4). EPF, whose own form comes later (#311), is shown, and can't be
+ * picked yet.
  */
 function KindTile({
 	kind,
@@ -447,7 +471,7 @@ function KindTile({
 }: {
 	kind: Kind;
 	autoFocus: boolean;
-	onPick: (kind: ValueKind) => void;
+	onPick: (kind: FormKind) => void;
 }) {
 	const { KINDS } = useWords(WHAT_YOU_OWN_WORDS);
 	const nameId = useId();
@@ -460,9 +484,9 @@ function KindTile({
 			autoFocus={autoFocus}
 			aria-labelledby={`${nameId} ${lineId}`}
 			data-kind={kind}
-			isDisabled={!isValueKind(kind)}
+			isDisabled={!isFormKind(kind)}
 			onPress={() => {
-				if (isValueKind(kind)) onPick(kind);
+				if (isFormKind(kind)) onPick(kind);
 			}}
 		>
 			<span id={nameId} className="text-body font-semibold">
@@ -489,8 +513,9 @@ function yearsFor(now: string, saved?: string): number[] {
 /**
  * A kind's form (copy §10.1): an optional name, the value (a thing's is what it would sell for
  * today, at the person's estimate), and the month the value was true, this month unless changed.
- * Errors show once Save is pressed, then follow the field (copy §10.3). Editing, Remove asks inline
- * before it removes, as Commitments' does.
+ * A unit trust, shares or gold take units (grams) and a price a unit in place of the value, with
+ * their total as it's typed (copy §10.2, #310). Errors show once Save is pressed, then follow the
+ * field (copy §10.3). Editing, Remove asks inline before it removes, as Commitments' does.
  */
 function OwnForm({
 	kind,
@@ -500,7 +525,7 @@ function OwnForm({
 	onSave,
 	onRemove,
 }: {
-	kind: ValueKind;
+	kind: FormKind;
 	/** The item being edited; none when adding. */
 	item?: Item;
 	onBack: () => void;
@@ -515,31 +540,73 @@ function OwnForm({
 	// This month, as the form opens: the default "as at", and the latest it takes.
 	const [now] = useState(() => thisMonth());
 	const [name, setName] = useState(item?.name ?? "");
-	const [value, setValue] = useState<Sen | null>(item?.value ?? null);
+	const [value, setValue] = useState<Sen | null>(
+		item && "value" in item ? item.value : null,
+	);
+	const [units, setUnits] = useState(item && "units" in item ? item.units : "");
+	const [price, setPrice] = useState(item && "price" in item ? item.price : "");
 	const [year, setYear] = useState((item?.asAt ?? now).slice(0, 4));
 	const [month, setMonth] = useState((item?.asAt ?? now).slice(5, 7));
 	const [years] = useState(() => yearsFor(now, item?.asAt));
 	const asAt = `${year}-${month}`;
 	const [tried, setTried] = useState(false);
-	const problem = valueProblem(value);
+	const byUnits = isUnitsKind(kind);
+	const problem = byUnits ? null : valueProblem(value);
+	const reading = readUnits(units, price);
+	const unitsProblem = byUnits ? problemOf(reading.units) : null;
+	const priceProblem = byUnits ? problemOf(reading.price) : null;
 	const dateProblem = asAtProblem(asAt, thisMonth());
 	const thing = isThing(kind);
 	useFocusOnOpen(NAME_ID);
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
-		if (problem === null && dateProblem === null && value !== null)
-			onSave({ name: cleanName(name), value, asAt });
+		const entry = entryFor(kind, {
+			name: cleanName(name),
+			asAt,
+			value,
+			units: isDecimal(reading.units) ? reading.units.text : null,
+			price: isDecimal(reading.price) ? reading.price.text : null,
+		});
+		if (
+			problem === null &&
+			unitsProblem === null &&
+			priceProblem === null &&
+			reading.total === null &&
+			dateProblem === null &&
+			entry
+		)
+			onSave(entry);
 		else {
 			setTried(true);
-			document.getElementById(problem !== null ? VALUE_ID : MONTH_ID)?.focus();
+			const first =
+				problem !== null
+					? VALUE_ID
+					: unitsProblem !== null
+						? UNITS_ID
+						: priceProblem !== null || (byUnits && reading.total !== null)
+							? PRICE_ID
+							: MONTH_ID;
+			document.getElementById(first)?.focus();
 		}
 	};
 	const errorFor = (wrong: typeof problem) =>
 		wrong === null
 			? undefined
 			: wrong === "too-large"
-				? breakAfterCommas(errors["too-large"](value ?? VALUE_MAX))
+				? breakAfterCommas(
+						errors["too-large"](formatRinggit(value ?? VALUE_MAX)),
+					)
 				: errors[wrong];
+	// The price carries what's wrong with units × price, once both are numbers above zero.
+	const priceError =
+		priceProblem !== null
+			? errors[priceProblem]
+			: reading.total === "too-large" && reading.sen !== null
+				? breakAfterCommas(errors["too-large"](formatSen(reading.sen)))
+				: reading.total === "zero"
+					? errors.zero
+					: undefined;
+	const gold = kind === "gold";
 	return (
 		<form
 			noValidate
@@ -565,18 +632,66 @@ function OwnForm({
 				onChange={(typed) => setName(typed.trimStart().slice(0, NAME_MAX))}
 				className="max-w-sm"
 			/>
-			<MoneyField
-				id={VALUE_ID}
-				label={thing ? FORM.valueThing : FORM.value}
-				description={thing ? FORM.valueThingHelp : undefined}
-				defaultValue={item?.value}
-				maxValue={VALUE_MAX}
-				onLiveChange={setValue}
-				onChange={setValue}
-				isInvalid={tried && problem !== null}
-				errorMessage={errorFor(problem)}
-				className="max-w-sm"
-			/>
+			{byUnits ? (
+				<div className="flex flex-col gap-3">
+					<div className="flex flex-wrap gap-3">
+						<TextField
+							id={UNITS_ID}
+							label={gold ? FORM.grams : FORM.units}
+							inputMode="decimal"
+							autoComplete="off"
+							value={units}
+							onChange={setUnits}
+							aria-describedby={UNITS_HELP_ID}
+							isInvalid={tried && unitsProblem !== null}
+							errorMessage={
+								unitsProblem === null ? undefined : errors[unitsProblem]
+							}
+							className="min-w-0 flex-1 basis-40"
+						/>
+						<TextField
+							id={PRICE_ID}
+							label={gold ? FORM.priceGram : FORM.priceUnit}
+							inputMode="decimal"
+							autoComplete="off"
+							value={price}
+							onChange={setPrice}
+							aria-describedby={UNITS_HELP_ID}
+							isInvalid={tried && priceError !== undefined}
+							errorMessage={priceError}
+							className="min-w-0 flex-1 basis-40"
+						/>
+					</div>
+					<p id={UNITS_HELP_ID} className="text-small text-content-secondary">
+						{FORM.unitsHelp}
+					</p>
+					{reading.sen === null ? null : (
+						<p
+							className="flex flex-wrap justify-between gap-x-3 text-body"
+							data-figure="total"
+							data-sen={String(reading.sen)}
+						>
+							<span>{FORM.total}</span>
+							<span className="min-w-0 tabular-nums wrap-anywhere">
+								{breakAfterCommas(formatSen(reading.sen))}
+							</span>
+						</p>
+					)}
+				</div>
+			) : (
+				<MoneyField
+					id={VALUE_ID}
+					label={thing ? FORM.valueThing : FORM.value}
+					description={thing ? FORM.valueThingHelp : undefined}
+					defaultValue={item && "value" in item ? item.value : undefined}
+					maxValue={VALUE_MAX}
+					onLiveChange={setValue}
+					onChange={setValue}
+					isInvalid={tried && problem !== null}
+					errorMessage={errorFor(problem)}
+					className="max-w-sm"
+				/>
+			)}
 			<fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
 				<legend className="mb-1 p-0 text-body font-semibold">
 					{FORM.asAt}
@@ -641,7 +756,7 @@ function OwnForm({
 								className="px-0"
 								aria-label={FORM.removeLabel(
 									itemName(item.kind, item.name),
-									item.value,
+									itemValue(item),
 								)}
 								{...ask}
 							>
@@ -653,4 +768,32 @@ function OwnForm({
 			) : null}
 		</form>
 	);
+}
+
+/** What's wrong with a typed number, if anything. */
+const problemOf = (read: ReturnType<typeof readUnits>["units"]) =>
+	isDecimal(read) ? null : (read.problem as DecimalProblem);
+
+/**
+ * The item a form saves, but for its id: its kind's own fields, once they read; null while they
+ * don't.
+ */
+function entryFor(
+	kind: FormKind,
+	fields: {
+		name: string;
+		asAt: string;
+		value: Sen | null;
+		units: string | null;
+		price: string | null;
+	},
+): Entry | null {
+	const { name, asAt, value, units, price } = fields;
+	if (isUnitsKind(kind))
+		return units === null || price === null
+			? null
+			: { kind: kind satisfies UnitsKind, name, asAt, units, price };
+	return value === null
+		? null
+		: { kind: kind satisfies ValueKind, name, asAt, value };
 }

@@ -5,6 +5,7 @@
 import { formatRinggit } from "#/design-system";
 import { formatMonth, formatMonthName, type Words } from "#/site/language";
 import { ITEMS_MAX, VALUE_MAX } from "./index";
+import { DECIMALS_MAX, formatPrice, formatQuantity } from "./units";
 import type * as en from "./wording";
 
 export const PAGE: Words<typeof en.PAGE> = {
@@ -68,6 +69,11 @@ export const LIST: Words<typeof en.LIST> = {
 	// Draf (§17).
 	editLabel: (name, value) => `Ubah ${name}, ${formatRinggit(value)}`,
 	asAt: (month) => `Pada ${formatMonth(month, "ms")}`,
+	// "unit" tidak berubah bagi satu unit.
+	units: (units, price) =>
+		`${formatQuantity(units)} unit pada harga ${formatPrice(price)}`,
+	grams: (grams, price) =>
+		`${formatQuantity(grams)} g pada harga ${formatPrice(price)} segram`,
 };
 
 export const PICKER: Words<typeof en.PICKER> = {
@@ -83,6 +89,12 @@ export const FORM: Words<typeof en.FORM> = {
 	value: "Nilai",
 	valueThing: "Harga jualannya hari ini",
 	valueThingHelp: "Anggaran anda sendiri.",
+	units: "Unit",
+	grams: "Gram",
+	priceUnit: "Harga seunit",
+	priceGram: "Harga segram",
+	unitsHelp: `Sehingga ${DECIMALS_MAX} tempat perpuluhan. Taip harga yang anda lihat hari ini: Petawang tidak mencari harga.`,
+	total: "Jumlah",
 	asAt: "Pada",
 	asAtHelp: "Bulan nilai ini betul. Bulan ini, kecuali anda mengubahnya.",
 	// Draf (§17).
@@ -101,8 +113,12 @@ export const FORM: Words<typeof en.FORM> = {
 		empty: "Sila masukkan nilai, atau buang item ini.",
 		zero: `Sila masukkan jumlah melebihi ${formatRinggit(0)}, atau buang item ini.`,
 		"too-large": (typed) =>
-			`${formatRinggit(typed)} melebihi had halaman ini (${formatRinggit(VALUE_MAX)} setiap item).`,
+			`${typed} melebihi had halaman ini (${formatRinggit(VALUE_MAX)} setiap item).`,
 		future: "Sila pilih bulan ini atau lebih awal.",
+		"not-number": "Sila masukkan nombor, contohnya 20 atau 12.5.",
+		decimals: `Sila gunakan sehingga ${DECIMALS_MAX} tempat perpuluhan.`,
+		// Draf (§18).
+		"not-above-zero": "Sila masukkan nombor melebihi 0.",
 	},
 	// Draf (§17).
 	errorsAdding: {

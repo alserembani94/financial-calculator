@@ -542,3 +542,20 @@ Strings the first build of the page (#307) needed that §1 to §14 don't give. *
 | Remove's name for screen readers, as Edit's | Remove {name}, {value} | Buang {name}, {value} |
 | Error while adding, no value (§10.3's offers Remove, which only an item being edited has; CR307-14) | Please enter the value. | Sila masukkan nilai. |
 | Error while adding, 0.00 (as above) | Please enter an amount above RM 0.00. | Sila masukkan jumlah melebihi RM 0.00. |
+
+## 18. Units × price drafts (#310)
+
+Strings the units × price build (#310) needed that §1 to §17 don't give. **Drafts, for the owner's review, and the Malay for the Malay specialist's.** Malay written from the meaning, in the register of §10.3's errors.
+
+| Where | English | Malay |
+|---|---|---|
+| Units line, exactly one unit (§5's "{units} units at {price}" reads "1 units"; Malay "unit" doesn't change) | 1 unit at {price} | 1 unit pada harga {price} |
+| Units, grams or a price of 0 or below (§10.3 names none) | Please enter a number above 0. | Sila masukkan nombor melebihi 0. |
+
+How the approved strings are used, for the review (no new words):
+
+- §10.3 "Units not a number" also shows for empty units, grams or price.
+- §10.3 "Value too high" quotes units × price as `{typed}`, under the price, when the product is over RM 100,000,000.00: "RM 100,001,000.00 is more than this page can keep (RM 100,000,000.00 an item)."
+- §10.3 "Value 0" (and §17's adding variant) shows under the price when units × price rounds to RM 0.00 (under half a sen).
+- §10.2 "Units help" is the description of both fields (units or grams, and the price).
+- §10.2 "Total" labels units × price as it's typed, shown once both are numbers above 0.
