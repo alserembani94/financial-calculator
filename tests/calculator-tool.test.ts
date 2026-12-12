@@ -306,6 +306,11 @@ describe("the calculator tool's errors", () => {
 		[{ ...BASIC, status: "complicated" }, "status"],
 		[{ ...BASIC, status: "married" }, "spouse"],
 		[{ ...BASIC, status: "married", spouse: "sometimes" }, "spouse"],
+		[{ ...BASIC, spouse: "not-working" }, "spouse"],
+		[
+			{ ...BASIC, status: "divorced-or-widowed", spouse: "not-working" },
+			"spouse",
+		],
 		[{ ...BASIC, kids: 3 }, "kids"],
 		[{ ...BASIC, gross: 10000001 }, "gross"],
 		[{ ...BASIC, gross: "10000000.01" }, "gross"],
@@ -337,6 +342,8 @@ describe("the calculator tool's errors", () => {
 		expect(result.isError).toBe(true);
 		const text = JSON.stringify(result);
 		expect(text).toContain(`${field}:`);
+		// The limit named is the tool's own, not the Salary page's RM100,000.
+		if (field === "gross") expect(text).toContain("from 1 to 10000000");
 		for (const value of Object.values(args))
 			if (typeof value === "number" && value > 3)
 				expect(text).not.toContain(String(value));
@@ -1426,9 +1433,7 @@ describe("a salary above the Salary page's limit (warn or reject, ADR-0010)", ()
 describe("a spouse sent with a status other than married (warn or reject, ADR-0010)", () => {
 	it.each([
 		["single", "working"],
-		["single", "not-working"],
 		["divorced-or-widowed", "working"],
-		["divorced-or-widowed", "not-working"],
 	] as const)("%s with spouse %s: left out, with a warning, the same figures and link", async (status, spouse) => {
 		const args = {
 			gross: 8000,
@@ -1454,6 +1459,59 @@ describe("a spouse sent with a status other than married (warn or reject, ADR-00
 		]);
 		expect(figuresOf(out)).toEqual(figuresOf(await call(BASIC)));
 		expect(out.link).not.toContain("spouse");
+	});
+
+	it.each([
+		"single",
+		"divorced-or-widowed",
+	] as const)("%s with spouse not-working: refused at spouse, without echoing a value", async (status) => {
+		const client = await connect("modern");
+		const result = await client.callTool({
+			name: "salary_breakdown",
+			arguments: {
+				gross: 8123.45,
+				age: 30,
+				status,
+				spouse: "not-working",
+			},
+		});
+		await client.close();
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toBeUndefined();
+		const text = JSON.stringify(result);
+		expect(text).toContain(
+			"spouse: working or not-working, required when status is married, and not-working only when status is married",
+		);
+		for (const value of ["8123", status]) expect(text).not.toContain(value);
+	});
+
+	it("refuses not-working because a married reading would change the tax", async () => {
+		// RM8,000 in 2026: single (Category 1) against married with a spouse who doesn't work
+		// (Category 2, with the RM4,000 spouse relief). Guessing either would be wrong for someone.
+		const single = await call({ ...BASIC, year: 2026 });
+		const married = await call({
+			...BASIC,
+			status: "married",
+			spouse: "not-working",
+			year: 2026,
+		});
+		expect(single.pcb.sen).toBe(51_417);
+		expect(married.pcb.sen).toBe(45_083);
+	});
+
+	it("puts the warnings in a fixed order when several apply", async () => {
+		const out = await call({
+			gross: 150000,
+			age: 30,
+			status: "single",
+			spouse: "working",
+			year: 2030,
+		});
+		expect(out.warnings.map((w) => w.id)).toEqual([
+			"year-not-available",
+			"no-page-link",
+			"spouse-ignored",
+		]);
 	});
 
 	it("still refuses a value it doesn't know, even when it would be left out", async () => {

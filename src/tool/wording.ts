@@ -36,7 +36,7 @@ export const WARNINGS = {
 		upTo: (upTo: Sen) =>
 			`Petawang's Salary page takes a salary up to ${formatRinggit(upTo, { whole: true })}, so there's no link to this breakdown.`,
 	},
-	/** `spouse` sent with a status other than married: the breakdown is the same without it. */
+	/** `spouse: "working"` with a status other than married: the breakdown is the same without it. */
 	spouseIgnored:
-		"The spouse's work only counts for a married person, so it was left out.",
+		"Whether a spouse works only counts for someone who's married, so it was left out.",
 } as const;
