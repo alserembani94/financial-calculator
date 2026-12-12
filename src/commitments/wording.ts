@@ -9,7 +9,7 @@
 import type { ReactNode } from "react";
 import { formatBasisPoints, formatRinggit } from "#/design-system";
 import { formatDate, formatMonth } from "#/site/language";
-import type { LinkSentence } from "#/site/ToolLinkLine";
+import type { LinkSentence } from "#/site/link-sentence";
 import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";
 import {
 	AMOUNT_MAX,
