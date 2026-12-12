@@ -307,7 +307,10 @@ describe("the calculator tool's errors", () => {
 		[{ ...BASIC, status: "married" }, "spouse"],
 		[{ ...BASIC, status: "married", spouse: "sometimes" }, "spouse"],
 		[{ ...BASIC, kids: 3 }, "kids"],
-		[{ ...BASIC, spouse: "working" }, "spouse"],
+		[{ ...BASIC, gross: 10000001 }, "gross"],
+		[{ ...BASIC, gross: "10000000.01" }, "gross"],
+		[{ ...BASIC, gross: 1e21 }, "gross"],
+		[{ ...BASIC, status: "married", kids: 2 }, "spouse"],
 		[{ ...BASIC, status: "divorced-or-widowed", kids: 21 }, "kids"],
 		[{ age: 30, status: "single" }, "gross"],
 		[{ gross: 8000, status: "single" }, "age"],
@@ -343,6 +346,8 @@ describe("the calculator tool's errors", () => {
 			"sometimes",
 			"RM 7777",
 			"2026.5",
+			"10000000.01",
+			"1e+21",
 			"yes",
 			"tlh",
 		])
@@ -1188,7 +1193,7 @@ describe("a salary below the minimum wage", () => {
 				id: "below-minimum-wage",
 				text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, SALARY_MIN),
 			},
-			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink(SALARY_MIN) },
+			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink.from(SALARY_MIN) },
 		]);
 		expect(out.warnings[0].text).toContain(
 			`, ${formatRinggit(yearFacts(LATEST_YEAR).minimumWage, { whole: true })} a month`,
@@ -1232,7 +1237,7 @@ describe("a salary below the minimum wage", () => {
 				id: "below-minimum-wage",
 				text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, SALARY_MIN),
 			},
-			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink(SALARY_MIN) },
+			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink.from(SALARY_MIN) },
 		]);
 	});
 
@@ -1247,7 +1252,7 @@ describe("a salary below the minimum wage", () => {
 				id: "below-minimum-wage",
 				text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, null),
 			},
-			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink(SALARY_MIN) },
+			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink.from(SALARY_MIN) },
 		]);
 		expect(out.warnings[0].text).not.toContain("EPF");
 		const ms = await call({ ...args, language: "ms" });
@@ -1327,7 +1332,7 @@ describe("a salary below the minimum wage", () => {
 				text: toolMs.WARNINGS.belowMinimumWage(SALARY_MIN, SALARY_MIN),
 			},
 			{ id: "take-home-below-zero", text: toolMs.WARNINGS.takeHomeBelowZero },
-			{ id: "no-page-link", text: toolMs.WARNINGS.noPageLink(SALARY_MIN) },
+			{ id: "no-page-link", text: toolMs.WARNINGS.noPageLink.from(SALARY_MIN) },
 		]);
 		expect(out.warnings[0].text).toContain("Perintah Gaji Minimum 2024");
 		expect(out.warnings[0].text).toContain(
@@ -1335,5 +1340,132 @@ describe("a salary below the minimum wage", () => {
 		);
 		expect(figuresOf(out)).toEqual(figuresOf(english));
 		expect(out.link).toBeNull();
+	});
+});
+
+describe("a salary above the Salary page's limit (warn or reject, ADR-0010)", () => {
+	const details = (salary: number): Details => ({
+		salary,
+		age: 30,
+		status: "single",
+		children: 0,
+	});
+
+	it("is worked out as the breakdown does, with a no-page-link warning and no link", async () => {
+		const out = await call({ gross: 150000, age: 30, status: "single" });
+		expect(figuresOf(out)).toEqual(
+			figuresFrom(details(15_000_000), DEFAULT_OPTIONS),
+		);
+		const b = breakdown(details(15_000_000), DEFAULT_OPTIONS);
+		expect([
+			out.employer.epf.sen,
+			out.employer.socso.sen,
+			out.employer.eis.sen,
+		]).toEqual([b.epf.employer, b.socso.employer, b.eis.employer]);
+		// By hand, from the rules: EPF 11% and 23% rounded up to the ringgit, SOCSO and EIS at their
+		// ceilings, and PCB on the 28% band: (1,800,000 - 13,000 - 600,000) x 28% + 136,400, over 12.
+		expect(out.epf.sen).toBe(1_650_000);
+		expect(out.employer.epf.sen).toBe(1_800_000);
+		expect(out.socso.sen).toBe(7440);
+		expect(out.eis.sen).toBe(1190);
+		expect(out.pcb.sen).toBe(3_906_333);
+		expect(out.epf.reasons).toEqual(["above-20000"]);
+		expect(out.socso.reasons).toEqual(["ceiling"]);
+		expect(out.eis.reasons).toEqual(["ceiling"]);
+		expect(out.warnings).toEqual([
+			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink.upTo(10_000_000) },
+		]);
+		expect(out.warnings[0].text).toContain("up to RM\u00a0100,000");
+		expect(out.link).toBeNull();
+	});
+
+	it("uses the last tax band, open above RM2,000,000 a year, up to RM10,000,000 a month", async () => {
+		// RM200,000: (2,400,000 - 13,000 - 2,000,000) x 30% + 528,400, over 12.
+		const at = await call({ gross: 200000, age: 30, status: "single" });
+		expect(at.pcb.sen).toBe(5_370_833);
+		for (const gross of [100000.01, 200000, "10000000", 10000000]) {
+			const out = await call({
+				gross,
+				age: 45,
+				status: "married",
+				spouse: "not-working",
+				kids: 2,
+			});
+			const salary = Math.round(Number(gross) * 100);
+			const d: Details = {
+				salary,
+				age: 45,
+				status: "married-spouse-not-working",
+				children: 2,
+			};
+			expect(figuresOf(out)).toEqual(figuresFrom(d, DEFAULT_OPTIONS));
+			expect(Number.isSafeInteger(out.pcb.sen)).toBe(true);
+			expect(out.warnings.map((w) => w.id)).toEqual(["no-page-link"]);
+			expect(out.link).toBeNull();
+		}
+	});
+
+	it("at RM100,000 exactly has no warning and a link", async () => {
+		const out = await call({ gross: 100000, age: 30, status: "single" });
+		expect(out.warnings).toEqual([]);
+		expect(out.link?.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
+	});
+
+	it("gives the warning in Malay, with the same id and figures", async () => {
+		const args = { gross: 150000, age: 30, status: "single" };
+		const out = await call({ ...args, language: "ms" });
+		expect(out.warnings).toEqual([
+			{ id: "no-page-link", text: toolMs.WARNINGS.noPageLink.upTo(10_000_000) },
+		]);
+		expect(out.warnings[0].text).toContain("sehingga RM\u00a0100,000");
+		expect(figuresOf(out)).toEqual(figuresOf(await call(args)));
+		expect(out.link).toBeNull();
+	});
+});
+
+describe("a spouse sent with a status other than married (warn or reject, ADR-0010)", () => {
+	it.each([
+		["single", "working"],
+		["single", "not-working"],
+		["divorced-or-widowed", "working"],
+		["divorced-or-widowed", "not-working"],
+	] as const)("%s with spouse %s: left out, with a warning, the same figures and link", async (status, spouse) => {
+		const args = {
+			gross: 8000,
+			age: 30,
+			status,
+			...(status !== "single" && { kids: 2 }),
+		};
+		const without = await call(args);
+		const out = await call({ ...args, spouse });
+		expect(figuresOf(out)).toEqual(figuresOf(without));
+		expect(out.notes).toEqual(without.notes);
+		expect(out.warnings).toEqual([
+			{ id: "spouse-ignored", text: toolEn.WARNINGS.spouseIgnored },
+		]);
+		expect(out.link).toBe(without.link);
+		expect(out.link).not.toContain("spouse");
+	});
+
+	it("gives the warning in Malay", async () => {
+		const out = await call({ ...BASIC, spouse: "working", language: "ms" });
+		expect(out.warnings).toEqual([
+			{ id: "spouse-ignored", text: toolMs.WARNINGS.spouseIgnored },
+		]);
+		expect(figuresOf(out)).toEqual(figuresOf(await call(BASIC)));
+		expect(out.link).not.toContain("spouse");
+	});
+
+	it("still refuses a value it doesn't know, even when it would be left out", async () => {
+		const client = await connect("modern");
+		const result = await client.callTool({
+			name: "salary_breakdown",
+			arguments: { ...BASIC, spouse: "sometimes" },
+		});
+		await client.close();
+		expect(result.isError).toBe(true);
+		const text = JSON.stringify(result);
+		expect(text).toContain("spouse:");
+		expect(text).not.toContain("sometimes");
 	});
 });

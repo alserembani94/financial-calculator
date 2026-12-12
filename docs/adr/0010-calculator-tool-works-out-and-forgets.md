@@ -22,6 +22,15 @@ Each guarantee is backed by a test that fails if it changes.
 - **Read-only and without sign-in.** The tool changes nothing, and Petawang has no accounts to sign in to.
 - **Any later change that stores or logs anything needs a new decision**, including counting by input or "anonymised" samples.
 
+## Warn or reject
+
+Decided by Atif on 2026-12-12, for this tool and every calculator tool Petawang adds later. When the input has one sensible reading and the figures stay right, the tool **warns and still works it out**. When working it out would mean guessing something about the person, it **rejects**: missing or contradictory details, impossible values and unknown keys.
+
+- **Warns:** a salary above RM100,000, the Salary page's limit, is worked out to RM10,000,000 with no link. A `spouse` sent with a status other than married is left out, and the figures are the same as without it.
+- **Rejects:** married without `spouse`, since it sets the tax category. Children with single, since the person may not be single.
+
+A refusal returns no figures. It names every field that's wrong and what each accepts, and it never repeats the value sent.
+
 ## What it can't promise
 
 - An account member running a live tail on the Worker sees request addresses and headers, but never the POST body.
