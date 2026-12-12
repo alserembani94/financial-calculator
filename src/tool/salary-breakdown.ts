@@ -20,6 +20,7 @@ import {
 	sources,
 	YEARS,
 	type Year,
+	yearFacts,
 } from "#/breakdown";
 import { formatRinggit } from "#/design-system/lib/money";
 import { ringgitToSen, writeLink } from "#/prefill/link";
@@ -30,10 +31,17 @@ import { TOOL_WORDS } from "./words";
 const ringgit = (sen: Sen) => String(sen / 100);
 
 /**
+ * The least `gross` the tool takes: RM1. Below SALARY_MIN, the minimum wage, it still works the
+ * breakdown out, with warnings, and gives no link, since the Salary page refuses such a salary.
+ */
+const GROSS_MIN: Sen = 100;
+const MINIMUM_WAGE = formatRinggit(SALARY_MIN, { whole: true });
+
+/**
  * Every message gives the field's limits, never the value sent (ADR-0010): an error must not echo a
  * person's figures anywhere. The SDK puts the field's name in front: "age: whole years, ...".
  */
-const GROSS = `the monthly gross salary in ringgit, from ${ringgit(SALARY_MIN)} to ${ringgit(SALARY_MAX)}, with at most two decimal places (8000 or 8000.50)`;
+const GROSS = `the monthly gross salary in ringgit, from ${ringgit(GROSS_MIN)} to ${ringgit(SALARY_MAX)}, with at most two decimal places (8000 or 8000.50)`;
 const AGE = `whole years, from ${AGE_MIN} to ${AGE_MAX}`;
 const STATUS = "single, married or divorced-or-widowed";
 const SPOUSE =
@@ -49,7 +57,7 @@ const LANGUAGE = "en (English) or ms (Malay)";
 const grossSen = (value: number | string): Sen | null => {
 	const text = typeof value === "number" ? String(value) : value;
 	const sen = ringgitToSen(text);
-	return sen !== null && sen >= SALARY_MIN && sen <= SALARY_MAX ? sen : null;
+	return sen !== null && sen >= GROSS_MIN && sen <= SALARY_MAX ? sen : null;
 };
 
 export const salaryBreakdownInput = z
@@ -58,7 +66,7 @@ export const salaryBreakdownInput = z
 			.union([z.number(), z.string()], { error: GROSS })
 			.refine((value) => grossSen(value) !== null, { error: GROSS })
 			.describe(
-				"Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime or bonus.",
+				`Monthly gross salary in ringgit, before any deduction: basic pay without allowances, overtime or bonus. Below ${MINIMUM_WAGE}, the minimum wage, it's still worked out, with warnings.`,
 			),
 		age: z
 			.number({ error: AGE })
@@ -242,10 +250,23 @@ export const salaryBreakdownOutput = z.object({
 			"Where the rules come from: the publisher, the document and the day it was checked.",
 		),
 	language: z.enum(["en", "ms"]),
+	warnings: z
+		.array(
+			z.object({
+				id: z
+					.enum(["below-minimum-wage", "take-home-below-zero", "no-page-link"])
+					.describe("Which warning it is: the same in every language."),
+				text: z.string().describe("The warning, in the result's language."),
+			}),
+		)
+		.describe(
+			`What to know before relying on these figures. Empty unless the salary is below ${MINIMUM_WAGE}, the minimum wage.`,
+		),
 	link: z
 		.string()
+		.nullable()
 		.describe(
-			"Opens the same breakdown on Petawang's Salary page, on the person's own device. The details are after the #, which a browser doesn't send.",
+			`Opens the same breakdown on Petawang's Salary page, on the person's own device. The details are after the #, which a browser doesn't send. Null when the salary is below ${MINIMUM_WAGE}: the page doesn't take it.`,
 		),
 });
 export type SalaryBreakdownOutput = z.infer<typeof salaryBreakdownOutput>;
@@ -316,6 +337,28 @@ export function salaryBreakdown(
 	];
 
 	const zakat = b.zakat;
+	// The Salary page refuses a salary below the minimum wage, so a link would open an error.
+	// EPF is still worked out on the minimum wage there, so the take-home can go below zero.
+	const belowMinimum = salary < SALARY_MIN;
+	const warnings: SalaryBreakdownOutput["warnings"] = [];
+	if (belowMinimum)
+		warnings.push({
+			id: "below-minimum-wage",
+			text: words.warnings.belowMinimumWage(
+				SALARY_MIN,
+				yearFacts(year).minimumWage,
+			),
+		});
+	if (b.takeHome < 0)
+		warnings.push({
+			id: "take-home-below-zero",
+			text: words.warnings.takeHomeBelowZero,
+		});
+	if (belowMinimum)
+		warnings.push({
+			id: "no-page-link",
+			text: words.warnings.noPageLink(SALARY_MIN),
+		});
 	const link = writeLink({
 		salary,
 		age: input.age,
@@ -389,8 +432,11 @@ export function salaryBreakdown(
 			href: s.href,
 		})),
 		language,
+		warnings,
 		// `/go/ms/` exists only while Malay is launched (MALAY_LAUNCHED in launch-switch.ts), and
 		// checkNoMalay reads the page build, not the Worker: turning Malay off must change this too.
-		link: `${ORIGIN}/go/${language === "ms" ? "ms/" : ""}salary#${link}`,
+		link: belowMinimum
+			? null
+			: `${ORIGIN}/go/${language === "ms" ? "ms/" : ""}salary#${link}`,
 	};
 }

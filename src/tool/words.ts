@@ -29,8 +29,8 @@ import {
 	sourcePublisher as sourcePublisherMs,
 	sourceTitle as sourceTitleMs,
 } from "#/site/wording.ms";
-import { YEAR_NOTE as yearNoteEn } from "./wording";
-import { YEAR_NOTE as yearNoteMs } from "./wording.ms";
+import { WARNINGS as warningsEn, YEAR_NOTE as yearNoteEn } from "./wording";
+import { WARNINGS as warningsMs, YEAR_NOTE as yearNoteMs } from "./wording.ms";
 
 const en = {
 	notes: notesEn,
@@ -43,6 +43,7 @@ const en = {
 	sourcePublisher: sourcePublisherEn,
 	sourceTitle: sourceTitleEn,
 	yearNote: yearNoteEn,
+	warnings: warningsEn,
 };
 
 export const TOOL_WORDS: ByLang<Words<typeof en>> = {
@@ -58,5 +59,6 @@ export const TOOL_WORDS: ByLang<Words<typeof en>> = {
 		sourcePublisher: sourcePublisherMs,
 		sourceTitle: sourceTitleMs,
 		yearNote: yearNoteMs,
+		warnings: warningsMs,
 	},
 };

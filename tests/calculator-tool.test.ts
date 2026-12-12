@@ -270,7 +270,9 @@ describe("the calculator tool's results", () => {
 describe("the calculator tool's errors", () => {
 	const wrong = [
 		[{ ...BASIC, gross: 98765432 }, "gross"],
-		[{ ...BASIC, gross: 1234.5 }, "gross"],
+		[{ ...BASIC, gross: 0.99 }, "gross"],
+		[{ ...BASIC, gross: "0.99" }, "gross"],
+		[{ ...BASIC, gross: 0 }, "gross"],
 		[{ ...BASIC, gross: 7777.777 }, "gross"],
 		[{ ...BASIC, gross: "RM 7777" }, "gross"],
 		[{ ...BASIC, age: 101 }, "age"],
@@ -310,6 +312,7 @@ describe("the calculator tool's errors", () => {
 			if (typeof value === "number" && value > 3)
 				expect(text).not.toContain(String(value));
 		for (const value of [
+			"0.99",
 			"complicated",
 			"sometimes",
 			"RM 7777",
@@ -908,6 +911,8 @@ describe("the link in every result (#239)", () => {
 	])("opens the same figures on the page: %s", async (_, args) => {
 		const out = await call(args);
 		const page = args.language === "ms" ? "/go/ms/salary#" : "/go/salary#";
+		expect(out.warnings).toEqual([]);
+		if (out.link === null) throw new Error("no link");
 		expect(out.link.startsWith(`${ORIGIN}${page}`)).toBe(true);
 		const { details, options } = opened(out.link);
 		expect(options.year).toBe(out.rulesYear);
@@ -968,7 +973,7 @@ describe("the full breakdown in Malay (#239)", () => {
 				siteEn.sourceTitle(source.id, LATEST_YEAR),
 			),
 		);
-		expect(out.link.replace("/go/ms/", "/go/")).toBe(english.link);
+		expect(out.link?.replace("/go/ms/", "/go/")).toBe(english.link);
 	});
 
 	it("says why there's no zakat below the nisab in Malay", async () => {
@@ -1016,9 +1021,94 @@ describe("the full breakdown in Malay (#239)", () => {
 	it("answers in English when no language is asked", async () => {
 		const out = await call(BASIC);
 		expect(out.language).toBe("en");
-		expect(out.link.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
+		expect(out.link?.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
 		expect(out.epf.basis).toBe(
 			salaryEn.epfBasis(breakdown(SINGLE, DEFAULT_OPTIONS), LATEST_YEAR),
 		);
+	});
+});
+
+describe("a salary below the minimum wage", () => {
+	const minimum = SALARY_MIN / 100;
+	const details = (salary: number, age = 19): Details => ({
+		salary,
+		age,
+		status: "single",
+		children: 0,
+	});
+
+	it("is worked out as the breakdown does, with warnings and no link", async () => {
+		const out = await call({ gross: 1500, age: 19, status: "single" });
+		const b = breakdown(details(150000), DEFAULT_OPTIONS);
+		expect(figuresOf(out)).toEqual(
+			figuresFrom(details(150000), DEFAULT_OPTIONS),
+		);
+		expect(out.epf.reasons).toEqual(["wage-floor"]);
+		expect(out.epf.basis).toBe(salaryEn.epfBasis(b, LATEST_YEAR));
+		expect(out.notes.map((note) => note.id)).toContain("wage-floor");
+		expect(b.takeHome).toBeGreaterThan(0);
+		expect(out.warnings).toEqual([
+			{
+				id: "below-minimum-wage",
+				text: toolEn.WARNINGS.belowMinimumWage(SALARY_MIN, SALARY_MIN),
+			},
+			{ id: "no-page-link", text: toolEn.WARNINGS.noPageLink(SALARY_MIN) },
+		]);
+		expect(out.warnings[0].text).toContain("RM\u00a01,700.00");
+		expect(out.warnings[0].text).toContain("Minimum Wages Order 2025");
+		expect(out.link).toBeNull();
+	});
+
+	it("says when the deductions are more than the salary, with the take-home below zero", async () => {
+		const out = await call({ gross: 100, age: 30, status: "single" });
+		const b = breakdown(details(10000, 30), DEFAULT_OPTIONS);
+		expect(b.takeHome).toBeLessThan(0);
+		expect(out.takeHome).toEqual({
+			sen: b.takeHome,
+			text: formatRinggit(b.takeHome),
+		});
+		expect(out.takeHome.text).toMatch(/^-RM\u00a0\d/);
+		expect(out.warnings.map((warning) => warning.id)).toEqual([
+			"below-minimum-wage",
+			"take-home-below-zero",
+			"no-page-link",
+		]);
+		expect(out.warnings[1].text).toBe(toolEn.WARNINGS.takeHomeBelowZero);
+		expect(out.link).toBeNull();
+	});
+
+	it("starts at RM1.00; RM1,700 itself has no warning and a link", async () => {
+		const one = await call({ gross: "1.00", age: 30, status: "single" });
+		expect(one.grossSalary.sen).toBe(100);
+		expect(one.link).toBeNull();
+		const at = await call({ gross: minimum, age: 30, status: "single" });
+		expect(at.warnings).toEqual([]);
+		expect(at.epf.reasons).toEqual([]);
+		expect(at.link?.startsWith(`${ORIGIN}/go/salary#`)).toBe(true);
+		const below = await call({
+			gross: (SALARY_MIN - 1) / 100,
+			age: 30,
+			status: "single",
+		});
+		expect(below.warnings.map((warning) => warning.id)).toContain(
+			"below-minimum-wage",
+		);
+	});
+
+	it("gives the warnings in Malay, with the same ids and figures", async () => {
+		const args = { gross: 100, age: 30, status: "single" };
+		const out = await call({ ...args, language: "ms" });
+		const english = await call(args);
+		expect(out.warnings).toEqual([
+			{
+				id: "below-minimum-wage",
+				text: toolMs.WARNINGS.belowMinimumWage(SALARY_MIN, SALARY_MIN),
+			},
+			{ id: "take-home-below-zero", text: toolMs.WARNINGS.takeHomeBelowZero },
+			{ id: "no-page-link", text: toolMs.WARNINGS.noPageLink(SALARY_MIN) },
+		]);
+		expect(out.warnings[0].text).toContain("Perintah Gaji Minimum 2025");
+		expect(figuresOf(out)).toEqual(figuresOf(english));
+		expect(out.link).toBeNull();
 	});
 });
