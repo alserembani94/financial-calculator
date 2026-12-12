@@ -68,7 +68,7 @@ const FULL_ID = "own-full";
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
 /** An item's row, by its id: unique in the list (#206). */
 const rowId = (item: Item) => `own-${item.id}`;
-/** An item's Edit button: focus goes back to it after its form is saved. */
+/** An item's Edit button. */
 const editId = (item: Item) => `own-${item.id}-edit`;
 
 /**
@@ -91,8 +91,8 @@ export function WhatYouOwnScreen() {
 	const [items, setItems] = useState(loaded.items);
 	const [blocked, setBlocked] = useState(loaded.blocked);
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
-	// Where focus goes once the sheet has closed, when what opened it is gone or has moved: an
-	// edited item's Edit, Add once a removed item's row is gone, or the message once the list fills.
+	// Where focus goes once the sheet has closed, when what opened it is gone: Add once a removed
+	// item's row is gone, or the message once the list fills and Add is gone.
 	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
 
 	const keep = (next: Item[]) => {
@@ -107,8 +107,8 @@ export function WhatYouOwnScreen() {
 			: [...items, { id: nextId(items), kind, ...entry }];
 		keep(next);
 		setSheet({ at: "closed" });
-		if (item) setFocusTo(editId(item));
-		else if (next.length >= ITEMS_MAX) setFocusTo(FULL_ID);
+		// An edited item's Edit stays in place, so the sheet gives it focus back itself.
+		if (!item && next.length >= ITEMS_MAX) setFocusTo(FULL_ID);
 	};
 	const onRemove = (item: Item) => {
 		keep(items.filter(({ id }) => id !== item.id));

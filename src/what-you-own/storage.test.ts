@@ -99,6 +99,8 @@ describe("What you own's saved list", () => {
 				item({ id: 4, asAt: "2026-13" }),
 				{ ...item({ id: 5 }), asAt: undefined },
 				item({ id: 6, asAt: "2016-01" }),
+				item({ id: 7, asAt: "2025-13" }),
+				item({ id: 8, asAt: "2025-00" }),
 			],
 		});
 		const { items, unreadable } = loadWhatYouOwn();
@@ -110,6 +112,8 @@ describe("What you own's saved list", () => {
 			[14, "2026-12"],
 			[14, "2026-12"],
 			[14, "2016-01"],
+			[14, "2026-12"],
+			[14, "2026-12"],
 		]);
 	});
 

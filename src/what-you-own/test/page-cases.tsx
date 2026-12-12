@@ -366,6 +366,20 @@ export function pageCases(W: PageWords) {
 			});
 		});
 
+		it("a name is kept trimmed, at most 40 characters: spaces typed first don't count", async () => {
+			const user = userEvent.setup();
+			await visit();
+			await user.click(addButton());
+			await user.click(within(sheet()).getByRole("button", { name: bank }));
+			const form = sheet();
+			await user.type(nameIn(form), `   ${"A".repeat(39)} B`);
+			expect(nameIn(form)).toHaveValue(`${"A".repeat(39)} `);
+			await user.type(valueIn(form), "10");
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(kept()?.items.map(({ name }) => name)).toEqual(["A".repeat(39)]);
+		});
+
 		it("a month after this one says to choose this month or earlier, with focus on the month, and isn't saved", async () => {
 			vi.setSystemTime(new Date("2026-06-15T09:00:00"));
 			const user = userEvent.setup();
@@ -376,6 +390,8 @@ export function pageCases(W: PageWords) {
 			expect(trigger(form, W.month)).toHaveTextContent(W.monthName(6));
 			await user.type(valueIn(form), "500");
 			await choose(user, form, W.month, W.monthName(7));
+			// Nothing said until Save is pressed.
+			expect(within(form).queryByText(W.errorFuture)).toBeNull();
 			await user.click(within(form).getByRole("button", { name: W.save }));
 			expect(within(form).getByText(W.errorFuture)).toBeInTheDocument();
 			expect(trigger(form, W.month)).toHaveFocus();
