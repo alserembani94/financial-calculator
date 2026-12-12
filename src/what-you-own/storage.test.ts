@@ -3,6 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clear } from "#/salary/storage";
+import { ID_MAX } from "#/site/device-list";
 import type { Item } from "./index";
 import {
 	clearWhatYouOwn,
@@ -258,8 +259,8 @@ describe("What you own's saved list", () => {
 			expect(loadWhatYouOwn()).toEqual({ items: [], blocked: false });
 		});
 
-		it("reads and writes a record of this version, an older one, or one without a version", () => {
-			for (const version of [1, 0, undefined, "2"]) {
+		it("reads and writes a record of this version, or one without a version", () => {
+			for (const version of [1, undefined]) {
 				put({ version, items: [item()] });
 				expect(loadWhatYouOwn(), String(version)).toEqual({
 					items: [item()],
@@ -268,6 +269,81 @@ describe("What you own's saved list", () => {
 				expect(saveWhatYouOwn([item({ name: "Joint" })])).toBe(true);
 				expect(kept().version).toBe(1);
 			}
+		});
+	});
+
+	describe("a version this build doesn't know (RE307-3)", () => {
+		it("treats any version but a whole number from 1 to this build's as newer: read-only", () => {
+			for (const version of [0, -1, "1", "2", 1.5, 2 ** 53 + 2, null, {}]) {
+				const text = JSON.stringify({ version, items: [item()] });
+				localStorage.setItem(whatYouOwnStorageKey, text);
+				expect(loadWhatYouOwn(), String(version)).toEqual({
+					items: [item()],
+					blocked: true,
+					unreadable: true,
+				});
+				expect(saveWhatYouOwn([item({ name: "Joint" })])).toBe(false);
+				expect(localStorage.getItem(whatYouOwnStorageKey)).toBe(text);
+				clearWhatYouOwn();
+			}
+		});
+
+		it("says a newer record is read-only at once, even when its list can't be read", () => {
+			const text = JSON.stringify({ version: 2, items: "nope" });
+			localStorage.setItem(whatYouOwnStorageKey, text);
+			expect(loadWhatYouOwn()).toEqual({
+				items: [],
+				blocked: true,
+				unreadable: true,
+			});
+			expect(saveWhatYouOwn([item()])).toBe(false);
+			expect(localStorage.getItem(whatYouOwnStorageKey)).toBe(text);
+		});
+	});
+
+	describe("ids past the largest (RE307-2)", () => {
+		it("ignores a lastId past ID_MAX, so the next id is a whole number that reads back", () => {
+			put({
+				version: 1,
+				items: [item({ id: 1 })],
+				lastId: Number.MAX_SAFE_INTEGER,
+			});
+			expect(lastIdKept()).toBe(1);
+			expect(nextId([item({ id: 1 })])).toBe(2);
+			put({ version: 1, items: [item({ id: 1 })], lastId: ID_MAX + 1 });
+			expect(lastIdKept()).toBe(1);
+		});
+
+		it("drops an entry whose id is past ID_MAX, and doesn't count its id", () => {
+			put({
+				version: 1,
+				items: [item({ id: 1 }), item({ id: ID_MAX + 1, name: "Far" })],
+			});
+			expect(loadWhatYouOwn()).toEqual({
+				items: [item({ id: 1 })],
+				blocked: false,
+				unreadable: true,
+			});
+			expect(nextId([item({ id: 1 })])).toBe(2);
+		});
+
+		it("at ID_MAX, a new item takes the smallest id nothing holds: unique, and it reads back", () => {
+			const epf = { id: 2, kind: "epf", asAt: "2026-11" };
+			put({ version: 1, items: [item({ id: 1 }), epf], lastId: ID_MAX });
+			const first = item({ id: nextId([item({ id: 1 })]), name: "First" });
+			expect(first.id).toBe(3);
+			expect(saveWhatYouOwn([item({ id: 1 }), first])).toBe(true);
+			const second = item({
+				id: nextId([item({ id: 1 }), first]),
+				name: "Second",
+			});
+			expect(second.id).toBe(4);
+			saveWhatYouOwn([item({ id: 1 }), first, second]);
+			expect(loadWhatYouOwn().items).toEqual([item({ id: 1 }), first, second]);
+			// An item at ID_MAX itself is read, and the next is still one nothing holds.
+			put({ version: 1, items: [item({ id: ID_MAX })] });
+			expect(loadWhatYouOwn().items).toEqual([item({ id: ID_MAX })]);
+			expect(nextId([item({ id: ID_MAX })])).toBe(1);
 		});
 	});
 
@@ -355,6 +431,77 @@ describe("with storage blocked or full", () => {
 		expect(loadWhatYouOwn()).toEqual({
 			items: [item({ name: "Joint" })],
 			blocked: false,
+		});
+	});
+
+	describe("this tab's copy, once the record changes elsewhere (RE307-1)", () => {
+		it("full, then Clear saved details in another tab: the list is empty, and a save brings nothing back", () => {
+			saveWhatYouOwn([item({ name: "Private" })]);
+			const real = fill();
+			expect(saveWhatYouOwn([item({ name: "Private" }), item({ id: 2 })])).toBe(
+				false,
+			);
+			real.removeItem(whatYouOwnStorageKey);
+			expect(loadWhatYouOwn()).toEqual({ items: [], blocked: false });
+			vi.unstubAllGlobals();
+			expect(saveWhatYouOwn([item({ id: 3, name: "New" })])).toBe(true);
+			expect(kept().items).toEqual([item({ id: 3, name: "New" })]);
+		});
+
+		it("full, then all of storage cleared: the same", () => {
+			saveWhatYouOwn([item({ name: "Private" })]);
+			const real = fill();
+			saveWhatYouOwn([item({ name: "Private" }), item({ id: 2 })]);
+			real.clear();
+			expect(loadWhatYouOwn()).toEqual({ items: [], blocked: false });
+			expect(lastIdKept()).toBe(0);
+		});
+
+		it("a newer build's record, then Clear saved details in another tab: the list is empty, and a save brings nothing back", () => {
+			put({ version: 2, items: [item({ name: "Private" })] });
+			expect(saveWhatYouOwn([item({ name: "Private" }), item({ id: 2 })])).toBe(
+				false,
+			);
+			expect(loadWhatYouOwn()).toMatchObject({ blocked: true });
+			localStorage.removeItem(whatYouOwnStorageKey);
+			expect(loadWhatYouOwn()).toEqual({ items: [], blocked: false });
+			expect(saveWhatYouOwn([item({ id: 3, name: "New" })])).toBe(true);
+			expect(kept()).toEqual({
+				version: 1,
+				items: [item({ id: 3, name: "New" })],
+			});
+		});
+
+		it("full, then another tab saves: what it saved shows, and the next save here keeps it", () => {
+			const real = fill();
+			expect(saveWhatYouOwn([item({ id: 1 }), item({ id: 2 })])).toBe(false);
+			// Storage frees up, and another tab saves its item 3.
+			real.setItem(
+				whatYouOwnStorageKey,
+				JSON.stringify({ version: 1, items: [item({ id: 3, name: "There" })] }),
+			);
+			vi.unstubAllGlobals();
+			const now = loadWhatYouOwn();
+			expect(now).toEqual({
+				items: [item({ id: 3, name: "There" })],
+				blocked: false,
+			});
+			const added = item({ id: nextId(now.items), name: "Here" });
+			expect(added.id).toBe(4);
+			expect(saveWhatYouOwn([...now.items, added])).toBe(true);
+			expect(kept().items).toEqual([item({ id: 3, name: "There" }), added]);
+		});
+
+		it("while the record is as it was, this tab's copy stands", () => {
+			saveWhatYouOwn([item()]);
+			const real = fill();
+			saveWhatYouOwn([item(), item({ id: 2 })]);
+			// Another record's change isn't this one's.
+			real.setItem("petawang-commitments", "{}");
+			expect(loadWhatYouOwn()).toEqual({
+				items: [item(), item({ id: 2 })],
+				blocked: true,
+			});
 		});
 	});
 

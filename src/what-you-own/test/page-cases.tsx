@@ -922,6 +922,44 @@ export function pageCases(W: PageWords) {
 				expect(kept()?.items).toHaveLength(50);
 			});
 
+			it("full, then Clear saved details elsewhere: the list empties, and a save brings nothing back (RE307-1)", async () => {
+				savedItems([{ name: "Private" }]);
+				const real = localStorage;
+				vi.stubGlobal("localStorage", {
+					getItem: (key: string) => real.getItem(key),
+					setItem: (key: string, value: string) => {
+						if (key === whatYouOwnStorageKey)
+							throw new DOMException("Full", "QuotaExceededError");
+						real.setItem(key, value);
+					},
+					removeItem: (key: string) => real.removeItem(key),
+					key: (i: number) => real.key(i),
+					get length() {
+						return real.length;
+					},
+				});
+				const user = userEvent.setup();
+				await visit();
+				await add(user, bank, "5", "Unsaved");
+				expect(screen.getByText(W.blocked)).toBeInTheDocument();
+				await act(() => {
+					real.removeItem(whatYouOwnStorageKey);
+					window.dispatchEvent(
+						new StorageEvent("storage", {
+							key: whatYouOwnStorageKey,
+							newValue: null,
+							storageArea: real,
+						}),
+					);
+				});
+				expect(read(list())).toBe(norm(`${W.listHeading} ${W.empty}`));
+				expect(screen.queryByText(W.blocked)).toBeNull();
+				vi.unstubAllGlobals();
+				await add(user, bank, "7", "New");
+				expect(kept()?.items.map(({ name }) => name)).toEqual(["New"]);
+				expect(rows().map((row) => row.split(" ")[0])).toEqual(["New"]);
+			});
+
 			it("keeps a saved item this build can't read through a save, and doesn't give its id again", async () => {
 				localStorage.setItem(
 					whatYouOwnStorageKey,

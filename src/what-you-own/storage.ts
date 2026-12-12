@@ -3,7 +3,8 @@
 // never sent anywhere. The record's handling is the shared list's (src/site/device-list.ts): every
 // item read back is checked on its own, an item this build can't read is kept as it is on a save,
 // an id is never given twice, and a newer build's record is read-only here. Blocked or full storage
-// keeps this tab's copy until the page is closed.
+// keeps this tab's copy until the page is closed, or until another tab or Clear saved details
+// changes the record: then what's kept wins (RE307-1).
 //
 // Kept light: Salary's "Clear saved details" imports `clearWhatYouOwn`.
 
@@ -89,7 +90,8 @@ export const lastIdKept = record.lastIdKept;
 
 /**
  * Saves the list, keeping what this build can't read, at most `ITEMS_MAX` in all. Returns false
- * when it isn't kept; this tab's copy still holds it until the page is closed.
+ * when it isn't kept; this tab's copy still holds it until the page is closed, or until the record
+ * changes elsewhere.
  */
 export const saveWhatYouOwn = record.save;
 
