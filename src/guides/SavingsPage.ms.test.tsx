@@ -107,7 +107,7 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 		for (const line of [...SAVINGS.intro, SAVINGS.emergencyCash])
 			expect(main).toContain(norm(line));
 		expect(main).toContain(
-			"61% rakyat Malaysia melaporkan kesukaran untuk mendapatkan RM 1,000.00 wang tunai kecemasan (2021: 47%)",
+			"61% rakyat Malaysia melaporkan bahawa mereka sukar mendapatkan RM 1,000.00 sebagai wang tunai kecemasan (2021: 47%)",
 		);
 		expect(main).toContain(
 			"PIDM melindungi deposit sehingga RM 250,000.00 bagi setiap pendeposit",

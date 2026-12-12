@@ -75,7 +75,7 @@ export const NAV: Words<typeof en.NAV> = {
 		interest: "Atas baki atau kadar rata",
 		// Draft (#308), written from the meaning.
 		"savings-and-investments":
-			"Apa setiap jenis, dan siapa yang mengawal selianya",
+			"Apa itu setiap jenis dan siapa yang mengawal selianya",
 		epf: "Simpanan persaraan yang dicarum oleh anda dan majikan",
 		socso: "Perlindungan jika anda cedera semasa bekerja atau hilang upaya",
 		eis: "Perlindungan jika anda kehilangan pekerjaan",

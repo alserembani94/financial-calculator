@@ -98,7 +98,7 @@ export const INTEREST: Words<typeof en.INTEREST> = {
 // their notes and the "check" lines, which are copy §9 and §4 word for word. No rate, no "terbaik",
 // no platform, app or firm named. ASNB's word for its funds' status, "harus", is ASNB's own.
 
-const NO_RELIEF = "Tidak dikira untuk pelepasan cukai.";
+const NO_RELIEF = "Tidak layak untuk pelepasan cukai.";
 const BANK_CHECK = {
 	text: "Adakah bank ini berlesen?",
 	link: "Senarai Bank Negara Malaysia",
@@ -112,18 +112,18 @@ const pidmLimit = formatRinggit(PIDM_LIMIT.amount);
 export const SAVINGS: Words<typeof en.SAVINGS> = {
 	title: "Jenis simpanan dan pelaburan",
 	intro: [
-		"Empat belas jenis simpanan, pelaburan dan barang yang dimiliki seseorang, dikumpulkan mengikut bila wangnya boleh digunakan. Bagi setiap satu: apakah ia, apa yang mengubah nilainya, siapa yang mengawal selia atau melindunginya, bila wang boleh dikeluarkan, sama ada ia dikira untuk pelepasan cukai, dan di mana rekodnya diterbitkan.",
-		"Petawang tidak membandingkan jenis ini, tidak memaparkan kadarnya dan tidak mengajak sesiapa memilihnya. Setiap daftar dan rekod dipautkan ke laman penerbitnya sendiri.",
+		"Halaman ini menerangkan empat belas jenis simpanan, pelaburan dan barang milik seseorang, yang disusun mengikut bila wangnya boleh digunakan. Bagi setiap jenis, anda boleh lihat apakah ia, apa yang mempengaruhi nilainya, siapa yang mengawal selia atau melindunginya, bila wang boleh dikeluarkan, sama ada ia layak untuk pelepasan cukai, dan di mana rekodnya diterbitkan.",
+		"Petawang tidak membandingkan jenis ini antara satu sama lain, tidak memaparkan kadarnya dan tidak mengajak sesiapa memilih salah satu daripadanya. Setiap daftar dan rekod dipautkan terus ke laman web badan yang menerbitkannya.",
 	],
 	labels: {
-		whatItIs: "Apakah ia",
-		value: "Apa yang mengubah nilainya",
+		whatItIs: "Apa itu",
+		value: "Apa yang mempengaruhi nilainya",
 		oversight: "Siapa yang mengawal selia atau melindunginya",
-		takingOut: "Mengeluarkan wang",
+		takingOut: "Pengeluaran wang",
 		shariah: "Status Syariah",
 		taxRelief: "Pelepasan cukai",
 		record: "Di mana rekodnya diterbitkan",
-		check: "Tempat menyemak",
+		check: "Untuk semakan",
 	},
 	groups: {
 		now: {
@@ -146,82 +146,84 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 	// Every figure from `EMERGENCY_CASH`, as the English; BNM's own Malay title for its survey.
 	emergencyCash: (() => {
 		const { amount, share, earlierYear, earlierShare, source } = EMERGENCY_CASH;
-		return `Dalam ${source.title.ms} oleh Bank Negara Malaysia, ${share}% rakyat Malaysia melaporkan kesukaran untuk mendapatkan ${formatRinggit(amount)} wang tunai kecemasan (${earlierYear}: ${earlierShare}%). Ini angka nasional, bukan ukuran simpanan sesiapa.`;
+		return `Dalam ${source.title.ms} terbitan Bank Negara Malaysia, ${share}% rakyat Malaysia melaporkan bahawa mereka sukar mendapatkan ${formatRinggit(amount)} sebagai wang tunai kecemasan (${earlierYear}: ${earlierShare}%). Ini angka peringkat nasional, bukan ukuran simpanan seseorang.`;
 	})(),
 	kinds: {
 		bank: {
 			name: "Akaun bank",
 			line: "Akaun simpanan atau semasa",
-			whatItIs: "Wang dalam akaun simpanan atau semasa di bank.",
+			whatItIs:
+				"Wang yang disimpan dalam akaun simpanan atau akaun semasa di bank.",
 			value:
-				"Faedah atau keuntungan yang dibayar bank, pada kadar yang ditetapkan dan boleh diubah oleh bank itu.",
-			oversight: `Bank dilesenkan oleh Bank Negara Malaysia (BNM). PIDM melindungi deposit sehingga ${pidmLimit} bagi setiap pendeposit di setiap bank ahli, dan deposit Islam serta konvensional dilindungi secara berasingan.`,
+				"Faedah atau keuntungan yang dibayar oleh bank. Kadarnya ditetapkan oleh bank, dan bank boleh mengubahnya.",
+			oversight: `Bank dilesenkan oleh Bank Negara Malaysia (BNM). PIDM melindungi deposit sehingga ${pidmLimit} bagi setiap pendeposit di setiap bank ahli. Deposit Islam dan deposit konvensional mendapat had perlindungan yang berasingan.`,
 			takingOut: "Boleh dikeluarkan bila-\u2060bila masa.",
 			taxRelief: NO_RELIEF,
 			record:
-				"BNM menerbitkan purata kadar deposit simpanan bank setiap bulan dalam Sorotan & Perangkaan Bulanan. Setiap bank menyatakan kadarnya sendiri.",
+				"Setiap bulan, BNM menerbitkan purata kadar deposit simpanan bank dalam Sorotan & Perangkaan Bulanan. Setiap bank menyatakan kadarnya sendiri.",
 			check: BANK_CHECK,
 		},
 		asnb: {
 			name: "Unit amanah ASNB",
 			line: "ASB, ASM dan dana ASNB lain",
-			whatItIs: `Unit dalam dana Amanah Saham Nasional Berhad (ASNB). Dana harga tetap kekal ${formatRinggit(ASNB_FIXED_PRICE.amount)} seunit dan membayar agihan tahunan. Dana harga berubah pula dinilai pada nilai aset bersihnya, yang naik turun mengikut aset dana.`,
+			whatItIs: `Unit dalam dana yang diuruskan oleh Amanah Saham Nasional Berhad (ASNB). Dana harga tetap kekal pada harga ${formatRinggit(ASNB_FIXED_PRICE.amount)} seunit dan membayar agihan setiap tahun. Bagi dana harga berubah, harga unitnya ialah nilai aset bersih dana, yang naik turun mengikut nilai pelaburan dana itu.`,
 			value:
-				"Bagi dana harga tetap, agihan yang diisytiharkan ASNB setahun sekali, dikreditkan ke akaun sebagai unit baharu. Bagi dana harga berubah, harga unitnya.",
+				"Bagi dana harga tetap, agihan yang diisytiharkan ASNB setahun sekali dan dimasukkan ke akaun sebagai unit tambahan. Bagi dana harga berubah, harga unitnya.",
 			oversight:
-				"Suruhanjaya Sekuriti Malaysia (SC) mengawal selia unit amanah. PIDM tidak melindungi unit amanah.",
+				"Unit amanah dikawal selia oleh Suruhanjaya Sekuriti Malaysia (SC) dan tidak dilindungi oleh PIDM.",
 			takingOut:
-				"Unit dana harga tetap dibeli balik serta-merta, tanpa caj. Bagi dana yang menerima Skim Pelaburan Ahli KWSP, unit yang dibeli melaluinya dibayar balik kepada KWSP.",
+				"Unit dana harga tetap dibeli balik serta-merta, tanpa sebarang caj. Bagi dana yang menerima pelaburan melalui Skim Pelaburan Ahli KWSP, nilai unit yang dibeli melalui skim itu dibayar balik kepada KWSP.",
 			shariah: {
 				text: "Menurut ASNB, majlis fatwa kebangsaan dan negeri telah memutuskan bahawa dana unit amanahnya, serta dividen dan bonusnya, adalah harus:",
 				link: "Hukum pelaburan ASB/ASN",
 			},
 			taxRelief: NO_RELIEF,
 			record:
-				"Halaman setiap dana di laman ASNB menyenaraikan agihan terkininya.",
+				"Agihan terkini setiap dana disenaraikan di halaman dana itu dalam laman web ASNB.",
 		},
 		th: {
 			name: "Tabung Haji",
 			line: "Simpanan dengan Lembaga Tabung Haji",
 			whatItIs:
-				"Simpanan orang Islam dengan Lembaga Tabung Haji (TH), terutamanya untuk menunaikan haji.",
+				"Simpanan orang Islam di Lembaga Tabung Haji (TH), terutamanya sebagai persediaan untuk menunaikan haji.",
 			value:
 				"Agihan keuntungan yang diisytiharkan TH setahun sekali, selepas akaunnya diaudit dan zakat dibayar bagi pihak pendeposit.",
 			oversight:
-				"Seksyen 24 Akta Tabung Haji 1995 memberikan jaminan Kerajaan ke atas pembayaran: pengeluaran yang tidak dapat ditampung oleh dana dibayar daripada Kumpulan Wang Disatukan.",
+				"Seksyen 24 Akta Tabung Haji 1995 memperuntukkan jaminan Kerajaan bagi pembayaran: jika dana tidak dapat menampung pengeluaran, bayarannya dibuat daripada Kumpulan Wang Disatukan.",
 			takingOut:
-				"Simpanan boleh dikeluarkan. Untuk kekal dalam giliran haji, pendeposit mengekalkan baki yang ditetapkan TH.",
+				"Simpanan boleh dikeluarkan, tetapi giliran haji hanya kekal jika pendeposit mengekalkan baki yang ditetapkan TH.",
 			taxRelief: NO_RELIEF,
 			record:
-				"Di bawah seksyen 22 Akta Tabung Haji 1995, TH boleh mengisytiharkan agihan keuntungan bagi sesuatu tahun selepas tahun itu berakhir, dengan kelulusan Menteri.",
+				"Seksyen 22 Akta Tabung Haji 1995 membenarkan TH mengisytiharkan agihan keuntungan bagi sesuatu tahun selepas tahun itu berakhir, dengan kelulusan Menteri.",
 		},
 		unittrust: {
 			name: "Unit amanah",
 			line: "Dana unit amanah lain",
 			whatItIs:
-				"Unit dalam dana yang menghimpunkan wang ramai orang untuk membeli saham, bon, sukuk atau instrumen pasaran wang.",
+				"Unit dalam dana yang mengumpulkan wang ramai pelabur untuk dilaburkan dalam saham, bon, sukuk atau instrumen pasaran wang.",
 			value:
-				"Harga seunit dana, iaitu nilai aset bersihnya, yang naik turun mengikut aset dana.",
+				"Harga seunit dana, iaitu nilai aset bersihnya, yang naik turun mengikut nilai pelaburan dana itu.",
 			oversight:
-				"SC mengawal selia dana unit amanah dan syarikat yang menawarkannya. PIDM tidak melindungi unit amanah.",
+				"Dana unit amanah dan syarikat yang menawarkannya dikawal selia oleh SC. Unit amanah tidak dilindungi oleh PIDM.",
 			takingOut: "Unit dijual balik kepada dana pada harga seunitnya.",
 			shariah: {
-				text: "Petawang tidak melabel dana. Sekuriti patuh Syariah disenaraikan oleh Majlis Penasihat Syariah SC:",
+				text: "Petawang tidak menyatakan status Syariah sesuatu dana. Sekuriti patuh Syariah disenaraikan oleh Majlis Penasihat Syariah SC:",
 				link: "Senarai Sekuriti Patuh Syariah",
 			},
 			taxRelief: NO_RELIEF,
-			record: "Setiap dana menerbitkan harga seunit dan laporannya sendiri.",
+			record:
+				"Harga seunit dan laporan setiap dana diterbitkan oleh dana itu sendiri.",
 			check: FIRM_CHECK,
 		},
 		shares: {
 			name: "Saham, ETF atau REIT",
 			line: "Di Bursa Malaysia atau luar negara",
 			whatItIs:
-				"Sebahagian syarikat, dana atau amanah hartanah, yang dibeli dan dijual di bursa saham.",
+				"Bahagian pemilikan dalam syarikat, dana atau amanah pelaburan hartanah, yang dibeli dan dijual di bursa saham.",
 			value:
-				"Harganya, yang berubah setiap hari dagangan, serta dividen atau agihan yang dibayar.",
+				"Harga pasarannya, yang berubah setiap hari dagangan, serta sebarang dividen atau agihan yang dibayar.",
 			oversight:
-				"SC mengawal selia pasaran modal dan menyelia bursanya. Saham Malaysia disenaraikan di Bursa Malaysia. PIDM tidak melindungi saham.",
+				"SC mengawal selia pasaran modal, termasuk menyelia bursanya. Saham Malaysia disenaraikan di Bursa Malaysia. Saham tidak dilindungi oleh PIDM.",
 			takingOut: "Dijual di bursa, pada hari dagangan.",
 			shariah: {
 				text: "Majlis Penasihat Syariah SC menyenaraikan sekuriti patuh Syariah di Bursa Malaysia:",
@@ -236,25 +238,26 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 			line: "Jongkong, syiling atau akaun emas",
 			whatItIs:
 				"Emas dalam simpanan anda, atau emas yang disimpan untuk anda dalam akaun.",
-			value: "Harga emas, bagi jumlah gram yang dimiliki.",
-			oversight: "PIDM tidak melindungi pelaburan atau akaun berkaitan emas.",
-			takingOut: "Dijual pada harga yang ditawarkan pembeli.",
+			value: "Harga emas, mengikut jumlah gram yang dimiliki.",
+			oversight:
+				"Pelaburan dan akaun berkaitan emas tidak dilindungi oleh PIDM.",
+			takingOut: "Dengan menjualnya pada harga yang ditawarkan oleh pembeli.",
 			taxRelief: NO_RELIEF,
 			record:
-				"Tiada badan awam yang menerbitkan nilai emas milik anda: harganya ialah harga pembeli atau akaun itu sendiri.",
+				"Tiada badan awam yang menerbitkan nilai emas milik anda. Harganya ialah harga yang ditawarkan pembeli atau harga yang ditetapkan oleh akaun itu sendiri.",
 		},
 		fd: {
 			name: "Deposit tetap",
 			line: "Wang disimpan untuk tempoh tetap",
 			whatItIs: "Wang disimpan di bank untuk tempoh dan kadar yang tetap.",
 			value:
-				"Faedah atau keuntungan yang dipersetujui semasa wang disimpan, dibayar ketika matang atau secara berkala.",
-			oversight: `Sama seperti akaun bank: bank dilesenkan oleh BNM, dan PIDM melindungi deposit sehingga ${pidmLimit} bagi setiap pendeposit di setiap bank ahli, termasuk faedah atau keuntungan.`,
+				"Faedah atau keuntungan yang dipersetujui semasa wang didepositkan, dibayar apabila deposit matang atau secara berkala sepanjang tempohnya.",
+			oversight: `Sama seperti akaun bank: bank dilesenkan oleh BNM, dan PIDM melindungi deposit sehingga ${pidmLimit} bagi setiap pendeposit di setiap bank ahli. Had ini termasuk faedah atau keuntungan.`,
 			takingOut:
-				"Ketika matang. Mengeluarkannya lebih awal boleh mengurangkan faedah atau keuntungan.",
+				"Apabila deposit matang. Mengeluarkannya lebih awal boleh mengurangkan faedah atau keuntungan.",
 			taxRelief: NO_RELIEF,
 			record:
-				"BNM menerbitkan purata kadar deposit tetap bank bagi setiap tempoh setiap bulan dalam Sorotan & Perangkaan Bulanan.",
+				"Setiap bulan, BNM menerbitkan purata kadar deposit tetap bank mengikut tempoh dalam Sorotan & Perangkaan Bulanan.",
 			check: BANK_CHECK,
 		},
 		sspn: {
@@ -264,46 +267,46 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 				"Simpanan untuk pengajian tinggi anak, dikendalikan oleh PTPTN.",
 			value: "Dividen yang diisytiharkan PTPTN setahun sekali.",
 			oversight:
-				"PTPTN (Perbadanan Tabung Pendidikan Tinggi Nasional) mengendalikannya.",
+				"Dikendalikan oleh Perbadanan Tabung Pendidikan Tinggi Nasional (PTPTN).",
 			takingOut:
-				"Simpanan boleh dikeluarkan. Jumlah yang dikeluarkan dalam setahun mengurangkan jumlah yang dikira untuk pelepasan cukai tahun itu.",
+				"Simpanan boleh dikeluarkan. Jumlah yang dikeluarkan dalam sesuatu tahun mengurangkan jumlah yang layak untuk pelepasan cukai bagi tahun itu.",
 			taxRelief:
-				"Simpanan, tolak pengeluaran dalam tahun itu, dikira untuk pelepasan cukai, sehingga had yang ditetapkan LHDN.",
+				"Simpanan bersih, iaitu jumlah yang disimpan dalam tahun itu tolak jumlah yang dikeluarkan, layak untuk pelepasan cukai sehingga had yang ditetapkan LHDN.",
 			record:
-				"PTPTN mengumumkan dividen setiap tahun, biasanya pada separuh pertama tahun berikutnya.",
+				"PTPTN mengumumkan dividen bagi sesuatu tahun, biasanya dalam separuh pertama tahun berikutnya.",
 		},
 		epf: {
 			name: "KWSP",
 			line: "Persaraan, Sejahtera dan Fleksibel",
 			whatItIs:
-				"Simpanan persaraan dengan Kumpulan Wang Simpanan Pekerja (KWSP), daripada caruman pekerja dan majikan serta caruman sukarela. Sebelum umur 55, simpanan ini dibahagikan kepada tiga akaun: Akaun Persaraan, Akaun Sejahtera dan Akaun Fleksibel.",
+				"Simpanan persaraan di Kumpulan Wang Simpanan Pekerja (KWSP), daripada caruman pekerja dan majikan serta caruman sukarela, jika ada. Bagi ahli di bawah umur 55 tahun, simpanan ini dibahagikan kepada tiga akaun: Akaun Persaraan, Akaun Sejahtera dan Akaun Fleksibel.",
 			value:
-				"Caruman, dan dividen yang diisytiharkan KWSP setahun sekali, pada kadar yang sama bagi setiap akaun.",
+				"Caruman yang masuk, dan dividen yang diisytiharkan KWSP setahun sekali pada kadar yang sama bagi semua akaun.",
 			oversight:
-				"KWSP mengendalikannya di bawah Akta Kumpulan Wang Simpanan Pekerja 1991.",
+				"Dikendalikan oleh KWSP di bawah Akta Kumpulan Wang Simpanan Pekerja 1991.",
 			takingOut:
-				"Akaun Fleksibel: bila-\u2060bila masa. Akaun Sejahtera: untuk tujuan tertentu seperti perumahan, pendidikan, kesihatan dan haji, serta sekali antara umur 50 dan 54. Akaun Persaraan: mulai umur 55, atau lebih awal hanya dalam keadaan yang ditetapkan KWSP, seperti hilang upaya atau meninggalkan negara. Pada umur 55, akaun ini digabungkan menjadi Akaun 55, yang boleh dikeluarkan bila-\u2060bila masa; caruman baharu masuk ke Akaun Emas, yang boleh dikeluarkan mulai umur 60.",
+				"Akaun Fleksibel: bila-\u2060bila masa. Akaun Sejahtera: untuk tujuan tertentu seperti perumahan, pendidikan, kesihatan dan haji, serta sekali ketika berumur 50 hingga 54 tahun. Akaun Persaraan: mulai umur 55 tahun, atau lebih awal hanya dalam keadaan yang ditetapkan KWSP, seperti hilang upaya atau meninggalkan negara. Pada umur 55 tahun, simpanan dalam akaun ini digabungkan ke dalam Akaun 55, yang boleh dikeluarkan pada bila-\u2060bila masa; caruman baharu pula dikreditkan ke Akaun Emas, yang boleh dikeluarkan mulai umur 60 tahun.",
 			shariah:
-				"Simpanan disimpan sebagai Simpanan Konvensional atau Simpanan Shariah, mengikut pilihan ahli, dan KWSP mengisytiharkan dividen bagi setiap satu.",
+				"Ahli boleh memilih untuk menyimpan dalam Simpanan Konvensional atau Simpanan Shariah, dan KWSP mengisytiharkan dividen yang berasingan bagi setiap satu.",
 			taxRelief:
-				"Caruman pekerja dikira untuk pelepasan cukai, sehingga had yang ditetapkan LHDN.",
-			record: "KWSP menerbitkan dividen setiap tahun di lamannya.",
+				"Caruman pekerja layak untuk pelepasan cukai, sehingga had yang ditetapkan LHDN.",
+			record: "KWSP menerbitkan dividen bagi setiap tahun di laman webnya.",
 		},
 		prs: {
 			name: "PRS",
 			line: "Skim Persaraan Swasta",
 			whatItIs:
-				"Dana persaraan sukarela, terbuka kepada sesiapa yang berumur 18 tahun dan ke atas.",
+				"Dana persaraan sukarela yang terbuka kepada sesiapa yang berumur 18 tahun ke atas.",
 			value:
-				"Harga dana yang dipilih. Dana PRS tiada jaminan dan tiada dividen minimum.",
+				"Harga dana yang dipilih. Dana PRS tidak mempunyai jaminan atau dividen minimum.",
 			oversight:
-				"SC mengawal selia PRS. Pentadbir Pencen Swasta (PPA) menyimpan rekod pusat setiap ahli.",
+				"PRS dikawal selia oleh SC. Rekod pusat setiap ahli disimpan oleh Pentadbir Pencen Swasta (PPA).",
 			takingOut:
-				"70% daripada setiap caruman disimpan hingga umur 55. Baki 30% boleh dikeluarkan setahun sekali, mulai setahun selepas menyertai, dengan penalti cukai 8%, atau tanpa penalti untuk perumahan atau kesihatan.",
+				"70% daripada setiap caruman disimpan hingga umur 55. Baki 30% boleh dikeluarkan setahun sekali, mulai setahun selepas menjadi ahli, dengan penalti cukai 8%, atau tanpa penalti jika untuk perumahan atau penjagaan kesihatan.",
 			shariah:
-				"Dana ditawarkan sebagai konvensional atau berasaskan Syariah, mengikut pilihan ahli.",
+				"Ahli boleh memilih dana konvensional atau dana berasaskan Syariah.",
 			taxRelief:
-				"Caruman dikira untuk pelepasan cukai, sehingga had yang ditetapkan LHDN.",
+				"Caruman layak untuk pelepasan cukai, sehingga had yang ditetapkan LHDN.",
 			record:
 				"Harga setiap dana diterbitkan oleh penyedianya, dan PPA menghantar penyata tahunan kepada setiap ahli.",
 			check: {
@@ -321,10 +324,10 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 			oversight:
 				"Pemilikan didaftarkan pada hak milik di pejabat tanah. Tiada skim yang melindungi nilainya.",
 			takingOut:
-				"Dengan menjualnya, yang biasanya mengambil masa berbulan dan melibatkan kos seperti fi guaman dan duti setem.",
+				"Dengan menjualnya. Proses ini biasanya mengambil masa beberapa bulan dan melibatkan kos seperti fi guaman dan duti setem.",
 			taxRelief:
-				"Nilainya tidak dikira untuk pelepasan cukai. Faedah pinjaman bagi rumah pertama yang perjanjian jual belinya dimeterai antara 2025 dan 2027 boleh dikira, bagi rumah dalam had harga LHDN dan sehingga jumlah yang ditetapkan LHDN. Keuntungan daripada menjualnya boleh dikenakan cukai keuntungan harta tanah (CKHT).",
-			record: "Hak miliknya, di pejabat tanah.",
+				"Nilainya tidak layak untuk pelepasan cukai. Bagi rumah pertama yang perjanjian jual belinya ditandatangani dari tahun 2025 hingga 2027, faedah pinjamannya boleh layak untuk pelepasan cukai jika harga rumah itu dalam had harga LHDN, sehingga jumlah yang ditetapkan LHDN. Keuntungan daripada penjualan hartanah boleh dikenakan cukai keuntungan harta tanah (CKHT).",
+			record: "Rekod hak miliknya di pejabat tanah.",
 		},
 		vehicle: {
 			name: "Kenderaan",
@@ -332,13 +335,14 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 			whatItIs:
 				"Kereta atau motosikal milik anda, mengikut anggaran anda sendiri harga jualannya hari ini.",
 			value:
-				"Usia, keadaan dan pasaran kenderaan terpakai. Nilainya biasanya menurun dari semasa ke semasa.",
+				"Usia dan keadaan kenderaan itu, serta pasaran kenderaan terpakai. Nilainya biasanya susut dari semasa ke semasa.",
 			oversight:
 				"Tiada badan awam yang menerbitkan atau melindungi nilai kenderaan.",
-			takingOut: "Dengan menjualnya, tolak baki pinjaman ke atasnya, jika ada.",
+			takingOut:
+				"Dengan menjualnya. Jika masih ada pinjaman, bakinya ditolak daripada hasil jualan.",
 			taxRelief: NO_RELIEF,
 			record:
-				"Bagi kereta persendirian, nilai pasaran pada notis pembaharuan insurans atau takafulnya: BNM mewajibkan penanggung insurans dan pengendali takaful memaklumkan nilai ini sejak 2011.",
+				"Bagi kereta persendirian, nilai pasaran yang dinyatakan dalam notis pembaharuan insurans atau takaful. Sejak 2011, BNM mewajibkan penanggung insurans dan pengendali takaful memberikan maklumat ini.",
 		},
 		otherinvest: {
 			name: "Pelaburan lain",
@@ -346,13 +350,13 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 			whatItIs:
 				"Pelaburan yang tiada dalam senarai ini, seperti kripto atau saham syarikat persendirian.",
 			value:
-				"Apa sahaja yang ditetapkan oleh pasarannya sendiri atau pembeli, mengikut anggaran anda sendiri.",
+				"Harga yang ditentukan oleh pasarannya sendiri atau oleh pembeli, mengikut anggaran anda sendiri.",
 			oversight:
-				"Bergantung pada jenisnya. SC mengawal selia bursa aset digital dan menyenaraikan bursa yang berdaftar dengannya. Kripto bukan tender sah, dan tiada perlindungan deposit untuknya.",
+				"Bergantung pada jenis pelaburan. SC mengawal selia bursa aset digital dan menyenaraikan bursa yang berdaftar dengannya. Kripto bukan tender sah, dan tidak dilindungi oleh insurans deposit.",
 			takingOut:
-				"Bergantung pada jenisnya: ada yang boleh dijual dalam beberapa hari, ada yang mengambil masa bertahun.",
+				"Bergantung pada jenis pelaburan: ada yang boleh dijual dalam beberapa hari, ada yang mengambil masa bertahun-\u2060tahun.",
 			taxRelief:
-				"Bergantung pada jenisnya: senarai pelepasan LHDN menamakan setiap jenis yang layak.",
+				"Bergantung pada jenis pelaburan: senarai pelepasan cukai LHDN menyatakan setiap jenis yang layak.",
 			record: {
 				text: "Bursa aset digital yang berdaftar disenaraikan oleh SC:",
 				link: "Senarai Bursa Aset Digital Berdaftar",

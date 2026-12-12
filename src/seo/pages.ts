@@ -795,8 +795,8 @@ const GUIDES: Record<
 			card: "Simpanan dan pelaburan",
 			// Draft (#308), written from the meaning.
 			description:
-				"Apa setiap jenis simpanan dan pelaburan, apa yang mengubah nilainya, siapa yang mengawal selianya dan bila wang boleh dikeluarkan, mengikut kumpulan akses.",
-			line: "Apa setiap jenis, dan siapa yang mengawal selianya",
+				"Penerangan setiap jenis simpanan dan pelaburan: apa yang mempengaruhi nilainya, siapa yang mengawal selianya dan bila wang boleh dikeluarkan. Disusun mengikut bila wang boleh digunakan.",
+			line: "Apa itu setiap jenis dan siapa yang mengawal selianya",
 		},
 	},
 };
