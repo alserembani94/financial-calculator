@@ -262,12 +262,12 @@ Each choice: name · line, then its "What is this?" note.
 | Retirement age | Retirement age | Umur persaraan |
 | Retirement age help | Above your age ({age}), up to 100. | Melebihi umur anda ({age}), sehingga 100. |
 | Salary increase | Salary increase a year | Kenaikan gaji setahun |
-| Salary increase help | For reference: Malaysia's median monthly wage rose from {a} in {y1} to {b} in {y2}, about {r} a year (DOSM). Not a forecast. | Sebagai rujukan: gaji bulanan median Malaysia naik daripada {a} pada {y1} kepada {b} pada {y2}, kira-kira {r} setahun (DOSM). Bukan ramalan. |
+| Salary increase help | For reference: the median monthly wage of Malaysian citizens rose from {a} in {y1} to {b} in {y2}, about {r} a year (DOSM). Not a forecast. | Sebagai rujukan: gaji bulanan median warganegara Malaysia naik daripada {a} pada {y1} kepada {b} pada {y2}, kira-kira {r} setahun (DOSM). Bukan ramalan. |
 | Amount to compare | Amount to compare with (optional) | Jumlah untuk dibandingkan (pilihan) |
 | Amount to compare help | Any amount you have in mind, such as what you'd like to have by then, in today's money. The chart marks it and shows the age it's reached. Petawang doesn't say whether it's enough. | Apa-apa jumlah yang anda fikirkan, contohnya jumlah yang anda harap ada pada masa itu, dalam nilai wang hari ini. Carta menandakannya dan menunjukkan umur ia dicapai. Petawang tidak menilai sama ada ia mencukupi. |
 | Remove amount | Remove the amount | Buang jumlah |
 | Inflation | Inflation a year | Inflasi setahun |
-| Inflation help | Used to show everything in today's money. Starts at {rate}, Malaysia's average from {y1} to {y2} (DOSM). | Digunakan untuk menunjukkan semuanya dalam nilai wang hari ini. Bermula pada {rate}, purata Malaysia dari {y1} hingga {y2} (DOSM). |
+| Inflation help | Used to show everything in today's money. Starts at {rate}: the average of DOSM's yearly inflation rates from {y1} to {y2}. | Digunakan untuk menunjukkan semuanya dalam nilai wang hari ini. Bermula pada {rate}: purata kadar inflasi tahunan DOSM dari {y1} hingga {y2}. |
 | Reset what-ifs | Go back to What you own's figures | Kembali kepada angka Harta anda |
 | Rules line | Assumes today's EPF rules for every year. Nothing is taken out before the retirement age. | Menganggap peraturan KWSP hari ini untuk setiap tahun. Tiada pengeluaran sebelum umur persaraan. |
 | No salary | Add your salary to include EPF contributions. Items that don't depend on salary still show. | Masukkan gaji untuk mengira caruman KWSP. Item yang tidak bergantung pada gaji masih dipaparkan. |
@@ -346,4 +346,5 @@ Each choice: name · line, then its "What is this?" note.
 
 - Every string ships in both languages together; add the new modules to `malay-wording.test.ts` MODULES/SAMPLES.
 - The PIDM figure (RM 250,000), PRS 8% penalty and 70/30 split, DOSM figures and BNM ratios are checked again in "Check the figures the build will use against their sources" (#302) before code.
-- Link targets for "check" lines are in what-you-own-proposal.md §8a.
+- Link targets for "check" lines are in what-you-own-proposal.md §8a; use the final addresses from what-you-own-source-check.md (BNM's list of regulatees now redirects to /directories/; PPA's providers page to /prs-fund/list-of-schemes-funds/prs-providers/).
+- Source check (#302) changes: the 61% emergency-cash figure is BNM's Financial Capability and Inclusion Demand Side Survey 2024 (in BNM's Annual Report 2024), credit BNM, not FEN; the inflation start figure is Petawang's average of DOSM's yearly rates, never called a DOSM figure; the wage range needs both years in the same scope (citizens) before it ships; the AKPK "3 to 6 months" line is pending the owner (see #302).
