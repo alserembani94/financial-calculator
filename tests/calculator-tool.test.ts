@@ -18,6 +18,7 @@ import {
 	sources,
 	YEARS,
 	type Year,
+	yearFacts,
 } from "../src/breakdown";
 import { formatRinggit } from "../src/design-system/lib/money";
 import { readLink } from "../src/prefill/link";
@@ -231,8 +232,19 @@ describe("the calculator tool's results", () => {
 				},
 			});
 			expect(result.isError, JSON.stringify(result)).toBeFalsy();
-			const out = result.structuredContent as Record<string, { sen: number }>;
-			const [epf, , socso, , eis, , , pcb, takeHome, employerCost] = expected;
+			const out = result.structuredContent as SalaryBreakdownOutput;
+			const [
+				epf,
+				epfEmployer,
+				socso,
+				socsoEmployer,
+				eis,
+				eisEmployer,
+				,
+				pcb,
+				takeHome,
+				employerCost,
+			] = expected;
 			expect(
 				[
 					out.epf.sen,
@@ -245,6 +257,20 @@ describe("the calculator tool's results", () => {
 				JSON.stringify([salary, age, name, children]),
 			).toEqual([epf, socso, eis, pcb, takeHome, employerCost]);
 			expect(out.grossSalary.sen).toBe(salary);
+			// The employer's shares, which with the gross make the employer's cost.
+			const { employer } = out;
+			expect([employer.epf.sen, employer.socso.sen, employer.eis.sen]).toEqual([
+				epfEmployer,
+				socsoEmployer,
+				eisEmployer,
+			]);
+			expect(
+				out.grossSalary.sen +
+					employer.epf.sen +
+					employer.socso.sen +
+					employer.eis.sen,
+			).toBe(out.employerCost.sen);
+			expect(employer.epf.text).toBe(formatRinggit(employer.epf.sen));
 		}
 		await client.close();
 	}, 60_000);
@@ -681,6 +707,33 @@ describe("the full breakdown (#239)", () => {
 		expect(YEARS).toContain(published.rulesYear);
 	});
 
+	it("warns, as well as notes, when the year asked for isn't in Petawang", async () => {
+		const earlier = await call({ ...BASIC, year: 2023 });
+		expect(earlier.requestedYear).toBe(2023);
+		expect(earlier.rulesYear).toBe(LATEST_YEAR);
+		expect(earlier.warnings).toEqual([
+			{
+				id: "year-not-available",
+				text: toolEn.YEAR_NOTE.earlier(2023, LATEST_YEAR),
+			},
+		]);
+		const later = await call({ ...BASIC, year: LATEST_YEAR + 1 });
+		expect(later.requestedYear).toBe(LATEST_YEAR + 1);
+		expect(later.warnings).toEqual([
+			{
+				id: "year-not-available",
+				text: `${LATEST_YEAR + 1}'s rules aren't in Petawang yet. This uses ${LATEST_YEAR}'s rules, so your ${LATEST_YEAR + 1} payslip may differ.`,
+			},
+		]);
+		// No year asked: null, and no warning, even once the calendar passes the latest rules.
+		const none = await call(BASIC);
+		expect(none.requestedYear).toBeNull();
+		expect(none.warnings).toEqual([]);
+		const published = await call({ ...BASIC, year: 2025 });
+		expect(published.requestedYear).toBe(2025);
+		expect(published.warnings).toEqual([]);
+	});
+
 	it("takes any four-digit year, 1000 the first", async () => {
 		const out = await call({ ...BASIC, year: 1000 });
 		expect(out.rulesYear).toBe(LATEST_YEAR);
@@ -751,6 +804,30 @@ describe("the full breakdown (#239)", () => {
 		expect(off.socso.sen).toBeLessThan(on.socso.sen);
 		expect(off.socso.basis).toBe("LINDUNG 24 Jam not included");
 		expect(off.notes.map((note) => note.id)).not.toContain("skbbk");
+	});
+
+	it("gives the LINDUNG 24 Jam part of SOCSO, 0 when it's out", async () => {
+		const args = {
+			gross: 7500,
+			age: 30,
+			status: "married",
+			spouse: "working",
+			kids: 1,
+		};
+		const on = await call(args);
+		const off = await call({ ...args, skbbk: false });
+		expect(on.socso.skbbk.sen).toBe(on.socso.sen - off.socso.sen);
+		expect(on.socso.skbbk).toEqual({ sen: 4465, text: formatRinggit(4465) });
+		expect(off.socso.skbbk).toEqual({ sen: 0, text: formatRinggit(0) });
+	});
+
+	it("reports SKBBK as not applied for a year without it", async () => {
+		const out = await call({ ...BASIC, year: 2025 });
+		expect(out.options.skbbk).toBe(false);
+		expect(out.socso.skbbk.sen).toBe(0);
+		expect(
+			(await call({ ...BASIC, year: 2025, skbbk: false })).options,
+		).toEqual(out.options);
 	});
 
 	it("works out zakat only when asked, labelled as information, with PPZ as its source", async () => {
@@ -903,6 +980,7 @@ describe("the link in every result (#239)", () => {
 				wife: true,
 			},
 		],
+		["a published year without SKBBK", { ...BASIC, year: 2025 }],
 		["a year Petawang doesn't have", { ...BASIC, year: LATEST_YEAR + 1 }],
 		[
 			"Malay",
@@ -911,12 +989,17 @@ describe("the link in every result (#239)", () => {
 	])("opens the same figures on the page: %s", async (_, args) => {
 		const out = await call(args);
 		const page = args.language === "ms" ? "/go/ms/salary#" : "/go/salary#";
-		expect(out.warnings).toEqual([]);
+		expect(out.warnings.filter((w) => w.id !== "year-not-available")).toEqual(
+			[],
+		);
 		if (out.link === null) throw new Error("no link");
 		expect(out.link.startsWith(`${ORIGIN}${page}`)).toBe(true);
 		const { details, options } = opened(out.link);
 		expect(options.year).toBe(out.rulesYear);
-		expect(options.skbbk).toBe(out.options.skbbk);
+		// The page keeps the choice for a year without SKBBK, but doesn't apply it.
+		expect(options.skbbk && yearFacts(options.year).hasSkbbk).toBe(
+			out.options.skbbk,
+		);
 		expect(options.zakat).toBe(out.options.zakat);
 		expect(options.wifeDeduction).toBe(out.options.wife);
 		expect(figuresFrom(details, options)).toEqual(figuresOf(out));
@@ -1016,6 +1099,18 @@ describe("the full breakdown in Malay (#239)", () => {
 			id: "earlier-year",
 			title: toolMs.YEAR_NOTE.earlier(2019, LATEST_YEAR),
 		});
+		expect(earlier.warnings).toEqual([
+			{
+				id: "year-not-available",
+				text: toolMs.YEAR_NOTE.earlier(2019, LATEST_YEAR),
+			},
+		]);
+		expect(later.warnings).toEqual([
+			{
+				id: "year-not-available",
+				text: `Peraturan tahun ${LATEST_YEAR + 1} belum ada dalam Petawang. Pecahan ini menggunakan peraturan tahun ${LATEST_YEAR}, jadi slip gaji anda bagi ${LATEST_YEAR + 1} mungkin berbeza.`,
+			},
+		]);
 	});
 
 	it("answers in English when no language is asked", async () => {

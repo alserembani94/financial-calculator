@@ -191,7 +191,14 @@ export const salaryBreakdownOutput = z.object({
 		["wage-floor", "above-20000", "age-60", "age-75"],
 		"EPF, the employee's share.",
 	),
-	socso: deduction(["ceiling", "age-60"], "SOCSO, the employee's share."),
+	socso: deduction(
+		["ceiling", "age-60"],
+		"SOCSO, the employee's share.",
+	).extend({
+		skbbk: amount.describe(
+			"The LINDUNG 24 Jam (SKBBK) part of it: 0 when it's left out or the year has none.",
+		),
+	}),
 	eis: deduction(
 		["ceiling", "under-18", "age-60"],
 		"EIS, the employee's share.",
@@ -202,6 +209,11 @@ export const salaryBreakdownOutput = z.object({
 	employerCost: amount.describe(
 		"The employer's cost: gross plus the employer's EPF, SOCSO and EIS.",
 	),
+	employer: z
+		.object({ epf: amount, socso: amount, eis: amount })
+		.describe(
+			"The employer's shares. With the gross, they add up to employerCost.",
+		),
 	zakat: z
 		.object({
 			heading: z
@@ -236,8 +248,19 @@ export const salaryBreakdownOutput = z.object({
 			"The zakat working, for information, only when zakat is true. It never changes the take-home.",
 		),
 	rulesYear: z.number().int().describe("The year whose rules were used."),
+	requestedYear: z
+		.number()
+		.int()
+		.nullable()
+		.describe(
+			"The year asked for, or null when none was. When Petawang doesn't have it, rulesYear differs and there's a year-not-available warning.",
+		),
 	options: z.object({
-		skbbk: z.boolean(),
+		skbbk: z
+			.boolean()
+			.describe(
+				"Whether SOCSO includes LINDUNG 24 Jam: false for a year without it.",
+			),
 		zakat: z.boolean(),
 		wife: z.boolean(),
 	}),
@@ -254,13 +277,18 @@ export const salaryBreakdownOutput = z.object({
 		.array(
 			z.object({
 				id: z
-					.enum(["below-minimum-wage", "take-home-below-zero", "no-page-link"])
+					.enum([
+						"year-not-available",
+						"below-minimum-wage",
+						"take-home-below-zero",
+						"no-page-link",
+					])
 					.describe("Which warning it is: the same in every language."),
 				text: z.string().describe("The warning, in the result's language."),
 			}),
 		)
 		.describe(
-			`What to know before relying on these figures. Empty unless the salary is below ${MINIMUM_WAGE}, the minimum wage.`,
+			`What to know before relying on these figures: when the year asked for isn't in Petawang, and when the salary is below ${MINIMUM_WAGE}, the minimum wage. Otherwise empty.`,
 		),
 	link: z
 		.string()
@@ -315,9 +343,12 @@ export function salaryBreakdown(
 	const status = maritalStatus(input);
 	const married = input.status === "married";
 	const year = rulesYear(input.year);
+	// What the person chose, which the link keeps as the page does: the page holds the choice, and
+	// hides it, for a year without SKBBK. The result reports what was applied.
+	const skbbkAsked = input.skbbk ?? true;
 	const options: Options = {
 		year,
-		skbbk: input.skbbk ?? true,
+		skbbk: skbbkAsked,
 		zakat: input.zakat ?? false,
 		wifeDeduction: married && (input.wife ?? false),
 	};
@@ -329,18 +360,27 @@ export function salaryBreakdown(
 	const asked = input.year;
 	const earlier = asked !== undefined && asked < YEARS[0];
 	const later = asked !== undefined && asked > LATEST_YEAR;
-	const notes = [
-		...(earlier
-			? [{ id: "earlier-year", title: words.yearNote.earlier(asked, year) }]
-			: []),
-		...words.notes(b, options, later ? asked : calendarYear),
-	];
+	const pageNotes = words.notes(b, options, later ? asked : calendarYear);
+	const yearNote: z.infer<typeof note> | undefined = earlier
+		? { id: "earlier-year", title: words.yearNote.earlier(asked, year) }
+		: later
+			? pageNotes.find((n) => n.id === "calendar")
+			: undefined;
+	const notes = [...(earlier && yearNote ? [yearNote] : []), ...pageNotes];
 
 	const zakat = b.zakat;
 	// The Salary page refuses a salary below the minimum wage, so a link would open an error.
 	// EPF is still worked out on the minimum wage there, so the take-home can go below zero.
 	const belowMinimum = salary < SALARY_MIN;
 	const warnings: SalaryBreakdownOutput["warnings"] = [];
+	// The year's note again, as a warning a model can't miss: the same words, not new ones.
+	if (yearNote)
+		warnings.push({
+			id: "year-not-available",
+			text: yearNote.sentence
+				? `${yearNote.title}. ${yearNote.sentence}`
+				: yearNote.title,
+		});
 	if (belowMinimum)
 		warnings.push({
 			id: "below-minimum-wage",
@@ -364,7 +404,7 @@ export function salaryBreakdown(
 		age: input.age,
 		status,
 		children: input.status === "single" ? null : children,
-		skbbk: options.skbbk,
+		skbbk: skbbkAsked,
 		zakat: options.zakat,
 		wifeDeduction: married ? options.wifeDeduction : null,
 		savings: null,
@@ -383,6 +423,7 @@ export function salaryBreakdown(
 			...money(b.socso.employee),
 			reasons: [...b.socso.reasons],
 			basis: words.socsoBasis(b, options),
+			skbbk: money(b.socso.skbbk),
 		},
 		eis: {
 			...money(b.eis.employee),
@@ -397,6 +438,11 @@ export function salaryBreakdown(
 		totalDeductions: money(b.totalDeductions),
 		takeHome: money(b.takeHome),
 		employerCost: money(b.employerCost),
+		employer: {
+			epf: money(b.epf.employer),
+			socso: money(b.socso.employer),
+			eis: money(b.eis.employer),
+		},
 		...(zakat && {
 			zakat: {
 				heading: words.zakat.heading,
@@ -418,8 +464,9 @@ export function salaryBreakdown(
 			},
 		}),
 		rulesYear: year,
+		requestedYear: asked ?? null,
 		options: {
-			skbbk: options.skbbk,
+			skbbk: options.skbbk && yearFacts(year).hasSkbbk,
 			zakat: options.zakat,
 			wife: options.wifeDeduction,
 		},
