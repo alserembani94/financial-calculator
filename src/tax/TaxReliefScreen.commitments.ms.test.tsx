@@ -48,6 +48,7 @@ commitmentsCases({
 	empty: "Belum ada apa-apa disimpan dalam Komitmen.",
 	emptyLink: "Masukkan komitmen",
 	save: "Simpan",
+	cancel: "Batal",
 	lifeAnswer: "Insurans hayat atau takaful keluarga",
 	medicalAnswer: "Insurans perubatan atau pendidikan",
 	insuranceNone: "Tidak dikira: kenderaan, rumah, perjalanan atau lain-lain",
@@ -74,6 +75,9 @@ commitmentsCases({
 	limitsCommitments: (name, amount) => `Daripada Komitmen: ${name}, ${amount}`,
 	limitsHere: (name, amount) => `Ditambah di sini: ${name}, ${amount}`,
 	add: "Tambah pelepasan",
+	donationsTile: "Derma",
+	rider:
+		"Polisi hayat dengan rider perubatan: premium rider dikira sebagai insurans perubatan. Penyata tahunan syarikat insurans menunjukkan pecahannya.",
 	lifeTile: "Insurans hayat atau takaful keluarga",
 	sheetNote: (name) => `${name} anda daripada Komitmen sudah dikira di sini.`,
 	year: "Tahun",

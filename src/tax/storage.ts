@@ -62,8 +62,9 @@ const isZakatPaid = (value: unknown): value is ZakatPaid =>
 
 /**
  * Which Commitments line something is about (#291.2): its id and kind, and for an other payment
- * what it's for. Commitments numbers a new line one above the largest (`nextId`), so an id can come
- * back for another line; an answer or figure whose line no longer matches all three is dropped.
+ * what it's for. Commitments never gives a removed line's id again (`nextId`, QA330-1), but a
+ * record kept before that, or saved by an older build, can; an answer or figure whose line no
+ * longer matches all three is dropped.
  */
 export interface LineKey {
 	line: number;
@@ -115,6 +116,13 @@ export interface TaxRecord {
 	years: Partial<Record<Year, YearRecord>>;
 	/** The "Counts as" answers, one per line at most; none or empty while none is answered. */
 	lines?: LineAnswer[];
+	/**
+	 * This tab's own, never saved: the line ids whose answer this tab set or dropped since it read
+	 * the record. A save writes these lines' answers from this tab, and keeps every other answer as
+	 * it's stored now: another tab's, or one a newer build saved that this build can't read
+	 * (CR330-1, CR330-2).
+	 */
+	changed?: number[];
 }
 
 /** What's saved, read back. With storage blocked or full, `record` is this tab's copy. */
@@ -321,6 +329,12 @@ function storedRaw(): Record<string, unknown> {
  * read, a higher `version`) aren't dropped by an older tab's save (CR327-6). Each year's `entries`,
  * and its `tp1`, `zakat` and `overrides` once set here, are this tab's, as are the record's `lines`
  * once read; an entry keeps the stored fields of the entry with its id and relief.
+ *
+ * The record's `lines` are merged answer by answer (CR330-1): an answer this tab set or dropped
+ * (`changed`) is this tab's, over the stored fields of the answer with the same key; every other
+ * stored answer is kept as it's stored, so another tab's answer, or a newer build's (a first-home
+ * loan's, #331) that this build can't read, isn't lost. A year's figure keeps the stored fields of
+ * the one with the same key.
  */
 function written(record: TaxRecord): Record<string, unknown> {
 	const stored = storedRaw();
@@ -334,11 +348,19 @@ function written(record: TaxRecord): Record<string, unknown> {
 		const storedEntries = Array.isArray(before.entries)
 			? before.entries.filter(isObject)
 			: [];
+		const storedOverrides = Array.isArray(before.overrides)
+			? before.overrides.filter(isObject)
+			: [];
 		years[String(year)] = {
 			...before,
 			...(part.tp1 && { tp1: part.tp1 }),
 			...(part.zakat && { zakat: part.zakat }),
-			...(part.overrides && { overrides: part.overrides }),
+			...(part.overrides && {
+				overrides: part.overrides.map((o) => ({
+					...storedOverrides.find((s) => sameKey(s, o)),
+					...o,
+				})),
+			}),
 			entries: part.entries.slice(0, ENTRIES_MAX).map((entry) => ({
 				...storedEntries.find(
 					(e) => e.id === entry.id && e.relief === entry.relief,
@@ -351,13 +373,42 @@ function written(record: TaxRecord): Record<string, unknown> {
 		isWhole(stored.version) && stored.version > TAX_RECORD_VERSION
 			? stored.version
 			: TAX_RECORD_VERSION;
+	const storedLines = Array.isArray(stored.lines)
+		? stored.lines.filter(isObject)
+		: [];
+	const changed = new Set(record.changed);
+	const mine = (record.lines ?? []).filter((a) => changed.has(a.line));
+	const over = (answer: LineAnswer) => ({
+		...storedLines.find((s) => sameKey(s, answer)),
+		...answer,
+	});
+	// In the stored order: each changed line's answer in its place (or gone), new ones after.
+	const placed = new Set<unknown>();
+	const lines = [
+		...storedLines.flatMap((stored) => {
+			if (!changed.has(stored.line as number)) return [stored];
+			const answer = mine.find((a) => a.line === stored.line);
+			if (!answer || placed.has(answer.line)) return [];
+			placed.add(answer.line);
+			return [over(answer)];
+		}),
+		...mine
+			.filter((a) => !storedLines.some((s) => s.line === a.line))
+			.map(over),
+	];
 	return {
 		...stored,
 		version,
 		years,
-		...(record.lines && { lines: record.lines }),
+		...((changed.size > 0 || Array.isArray(stored.lines)) && { lines }),
 	};
 }
+
+/** Whether a stored item has this key: the same line id, kind and purpose. */
+const sameKey = (stored: Record<string, unknown>, key: LineKey) =>
+	stored.line === key.line &&
+	stored.kind === key.kind &&
+	(stored.purpose ?? null) === (key.purpose ?? null);
 
 /**
  * Saves the record, quietly, keeping what a newer build saved beside it (`written`). Returns false
@@ -367,6 +418,7 @@ export function saveTax(record: TaxRecord): boolean {
 	const kept: TaxRecord = {
 		version: TAX_RECORD_VERSION,
 		...(record.lines && { lines: record.lines }),
+		...(record.changed && { changed: record.changed }),
 		years: Object.fromEntries(
 			YEARS.flatMap((year) => {
 				const part = record.years[year];
@@ -450,6 +502,7 @@ export const withAnswer = (
 	donation?: DonationChoiceId,
 ): TaxRecord => ({
 	...record,
+	changed: [...(record.changed ?? []), line.id],
 	lines: [
 		...(record.lines ?? []).filter((answer) => answer.line !== line.id),
 		{
@@ -491,11 +544,13 @@ export function keepMatching(
 ): TaxRecord {
 	const named = (key: LineKey) => lines.some((line) => keyMatches(key, line));
 	let dropped = false;
+	const gone: number[] = [];
 	const answers = record.lines?.filter((answer) => {
 		const keep = named(answer);
-		if (!keep) dropped = true;
+		if (!keep) gone.push(answer.line);
 		return keep;
 	});
+	if (gone.length > 0) dropped = true;
 	const years: TaxRecord["years"] = {};
 	for (const year of YEARS) {
 		const part = record.years[year];
@@ -508,5 +563,10 @@ export function keepMatching(
 		years[year] = overrides ? { ...part, overrides } : part;
 	}
 	if (!dropped) return record;
-	return { ...record, years, ...(answers && { lines: answers }) };
+	return {
+		...record,
+		years,
+		...(answers && { lines: answers }),
+		...(gone.length > 0 && { changed: [...(record.changed ?? []), ...gone] }),
+	};
 }

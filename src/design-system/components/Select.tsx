@@ -38,8 +38,11 @@ const item = tv({
 
 export interface SelectProps<T extends object>
 	extends Omit<RACSelectProps<T>, "children"> {
-	/** The visible label. Name the choice: "Marital status". */
-	label: string;
+	/**
+	 * The visible label. Name the choice: "Marital status". In a list of rows that each have one,
+	 * a `VisuallyHidden` part can name the row first, so it reads "Taska: Counts as".
+	 */
+	label: ReactNode;
 	/** One sentence of guidance under the field, read with it by screen readers. */
 	description?: string;
 	/** Shown while the field is invalid. Say what to do: "Please choose your marital status." */

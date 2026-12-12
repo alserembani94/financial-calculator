@@ -13,6 +13,7 @@
 import { DEFAULT_OPTIONS } from "#/breakdown";
 import type { Line } from "#/commitments";
 import {
+	lastIdKept,
 	linesFrom,
 	loadCommitments,
 	saveCommitments,
@@ -305,7 +306,15 @@ export function saveUnsaved() {
 	const unsaved = readUnsaved();
 	if (unsaved?.values.status === "married") return;
 	if (unsaved && carriesDetails(unsaved)) save(recordFrom(unsaved));
-	if (unsaved?.commitments)
-		saveCommitments(unsaved.commitments, loadCommitments().guarantor);
+	if (unsaved?.commitments) {
+		// The link's lines are numbered from 1 in the tab; saved, they take ids never given on this
+		// device, so an answer kept about a replaced line (Tax relief's "Counts as") never passes
+		// to one of them (QA330-1).
+		const last = lastIdKept();
+		saveCommitments(
+			unsaved.commitments.map((line, i) => ({ ...line, id: last + i + 1 })),
+			loadCommitments().guarantor,
+		);
+	}
 	dropUnsaved();
 }

@@ -13,6 +13,7 @@ import {
 	ENTRIES_MAX,
 	emptyRecord,
 	entriesIn,
+	keepMatching,
 	loadTax,
 	nextEntryId,
 	overrideFor,
@@ -413,7 +414,10 @@ describe("the Commitments lines' answers and figures (#330)", () => {
 			{ line: 3, kind: "insurance", amount: 280_000 },
 		]);
 		const { record: read } = loadTax();
-		expect(read).toEqual(saved);
+		// What this tab changed isn't saved; the rest reads back as it was.
+		const { changed, ...rest } = saved;
+		expect(changed).toEqual([3, 6]);
+		expect(read).toEqual(rest);
 		expect(answerFor(read, life)?.countsAs).toBe("lifeInsurance");
 		expect(overrideFor(read, 2025, life)?.amount).toBe(280_000);
 		expect(overrideFor(read, 2026, life)).toBeUndefined();
@@ -499,6 +503,154 @@ describe("the Commitments lines' answers and figures (#330)", () => {
 		saveTax(withEntries({ version: 1, years: {} }, 2026, [entry()]));
 		expect(kept().lines).toEqual([
 			{ line: 3, kind: "insurance", countsAs: "lifeInsurance" },
+		]);
+	});
+
+	it("a newer build's answer this build can't read is kept on any save, as are new fields of one it can (CR330-1)", () => {
+		const firstHome = {
+			line: 4,
+			kind: "house",
+			countsAs: "firstHomeLoanInterest",
+			price: "low",
+		};
+		localStorage.setItem(
+			taxStorageKey,
+			JSON.stringify({
+				version: 1,
+				years: {},
+				lines: [
+					firstHome,
+					{ line: 3, kind: "insurance", countsAs: "life", future: 1 },
+					{
+						line: 6,
+						kind: "otherPayment",
+						purpose: "subscriptions",
+						countsAs: "sports",
+						since: "2026-01",
+					},
+				],
+			}),
+		);
+		const { record } = loadTax();
+		// Only the gym answer reads here (the insurance one's relief isn't one this build knows).
+		expect(record.lines).toEqual([
+			{
+				line: 6,
+				kind: "otherPayment",
+				purpose: "subscriptions",
+				countsAs: "sports",
+			},
+		]);
+		// An entry added: every answer stays as stored.
+		saveTax(withEntries(record, 2026, [entry()]));
+		expect(kept().lines).toEqual([
+			firstHome,
+			{ line: 3, kind: "insurance", countsAs: "life", future: 1 },
+			{
+				line: 6,
+				kind: "otherPayment",
+				purpose: "subscriptions",
+				countsAs: "sports",
+				since: "2026-01",
+			},
+		]);
+		// The gym answer changed here: this tab's, over its stored fields; the rest as stored.
+		saveTax(withAnswer(loadTax().record, gym, "lifestyle"));
+		expect(kept().lines).toEqual([
+			firstHome,
+			{ line: 3, kind: "insurance", countsAs: "life", future: 1 },
+			{
+				line: 6,
+				kind: "otherPayment",
+				purpose: "subscriptions",
+				countsAs: "lifestyle",
+				since: "2026-01",
+			},
+		]);
+		// Answered here for line 3: this tab's answer replaces the unreadable one.
+		saveTax(withAnswer(loadTax().record, life, "lifeInsurance"));
+		expect(kept().lines).toContainEqual({
+			line: 3,
+			kind: "insurance",
+			countsAs: "lifeInsurance",
+			future: 1,
+		});
+		expect(kept().lines).toContainEqual(firstHome);
+	});
+
+	it("a year's figure keeps the fields a newer build saved on it", () => {
+		localStorage.setItem(
+			taxStorageKey,
+			JSON.stringify({
+				version: 1,
+				years: {
+					2026: {
+						entries: [],
+						overrides: [
+							{ line: 3, kind: "insurance", amount: 1_000, from: "statement" },
+						],
+					},
+				},
+			}),
+		);
+		saveTax(withYear(loadTax().record, 2026, { tp1: "yes" }));
+		expect(kept().years["2026"].overrides).toEqual([
+			{ line: 3, kind: "insurance", amount: 1_000, from: "statement" },
+		]);
+	});
+
+	it("two tabs: an answer one tab gives isn't undone by the other's save (CR330-2)", () => {
+		saveTax(withAnswer(emptyRecord(), life, "lifeInsurance"));
+		// Both tabs open on the same record.
+		const tabA = loadTax().record;
+		const tabB = loadTax().record;
+		// Tab B answers the gym line and changes the life policy's answer.
+		saveTax(
+			withAnswer(
+				withAnswer(tabB, gym, "sports"),
+				life,
+				"educationMedicalInsurance",
+			),
+		);
+		// Tab A, still on what it read, adds an entry.
+		saveTax(withEntries(tabA, 2026, [entry()]));
+		expect(kept().lines).toEqual([
+			{ line: 3, kind: "insurance", countsAs: "educationMedicalInsurance" },
+			{
+				line: 6,
+				kind: "otherPayment",
+				purpose: "subscriptions",
+				countsAs: "sports",
+			},
+		]);
+		expect(kept().years["2026"].entries).toEqual([entry()]);
+		// Tab A then answers the life policy itself: its own answer is the one kept.
+		saveTax(withAnswer(tabA, life, "none"));
+		expect(kept().lines).toContainEqual({
+			line: 3,
+			kind: "insurance",
+			countsAs: "none",
+		});
+		expect(kept().lines).toHaveLength(2);
+	});
+
+	it("an answer dropped because its line is gone is gone from what's kept, and only that one", () => {
+		saveTax(
+			withAnswer(
+				withAnswer(emptyRecord(), life, "lifeInsurance"),
+				gym,
+				"sports",
+			),
+		);
+		const dropped = keepMatching(loadTax().record, [gym]);
+		saveTax(dropped);
+		expect(kept().lines).toEqual([
+			{
+				line: 6,
+				kind: "otherPayment",
+				purpose: "subscriptions",
+				countsAs: "sports",
+			},
 		]);
 	});
 

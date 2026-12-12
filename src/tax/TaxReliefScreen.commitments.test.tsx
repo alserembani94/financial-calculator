@@ -31,6 +31,7 @@ commitmentsCases({
 	empty: "Nothing saved in Commitments yet.",
 	emptyLink: "Add your commitments",
 	save: "Save",
+	cancel: "Cancel",
 	lifeAnswer: "Life insurance or family takaful",
 	medicalAnswer: "Medical or education insurance",
 	insuranceNone: "Doesn't count: car, home, travel or other",
@@ -58,6 +59,9 @@ commitmentsCases({
 	limitsHere: (name, amount) => `Added here: ${name}, ${amount}`,
 	add: "Add a relief",
 	lifeTile: "Life insurance or family takaful",
+	donationsTile: "Donations",
+	rider:
+		"A life policy with a medical rider: the rider's premium counts as medical insurance. Your insurer's yearly statement shows the split.",
 	sheetNote: (name) => `Your ${name} from Commitments already counts here.`,
 	year: "Financial year",
 	advice:

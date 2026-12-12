@@ -7,7 +7,8 @@
 // stress pair for the sheet (axe with the tiles and a form open; 320px at 200% text). #329 adds the
 // donation tile, the TP1 and zakat questions, kept on reload, "How this is worked out", and their
 // stress pair. #330 adds "From Commitments": "Counts as" by keyboard, the row moving to Checked,
-// changing a year's figure, kept on reload, Limits used's sources, and their stress pair.
+// changing a year's figure, kept on reload, Limits used's sources, and their stress pair; its review
+// fixes add focus back after Save, and a row's amount never broken inside its number.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -1082,6 +1083,10 @@ for (const path of PATHS)
 		await expect(field).toBeFocused();
 		await field.fill("2800");
 		await page.keyboard.press("Enter");
+		// Focus comes back to "Change the figure", not to the page (CR330-3).
+		await expect(
+			lineRow(page, 2).getByRole("button", { name: W.change }),
+		).toBeFocused();
 		await expect
 			.poll(async () =>
 				norm330(
@@ -1218,6 +1223,12 @@ for (const width of [320, 375] as const)
 					wide.push(`${path} ${at}: ${el}`);
 				for (const el of await clippedIn(page, "main"))
 					wide.push(`${path} ${at}: clipped ${el}`);
+				// A row's amount never breaks inside its number (QA330-5).
+				for (const lines of await page
+					.locator('[data-figure="line-year"] [data-number]')
+					.evaluateAll((els) => els.map((el) => el.getClientRects().length)))
+					if (lines !== 1)
+						wide.push(`${path} ${at}: a row's number on ${lines} lines`);
 			};
 			await check("page");
 			await lineRow(page, 1).getByRole("button", { name: W.change }).click();

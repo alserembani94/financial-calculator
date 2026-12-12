@@ -132,21 +132,23 @@ Asked on this page only; unanswered lines count nothing (#291).
 | commitments.toCheck(one) | 1 line to check | 1 baris untuk disemak |
 | commitments.checked | Checked | Sudah disemak |
 | commitments.unanswered | Not counted until you choose. | Tidak dikira sehingga anda memilih. |
-| commitments.countsAs (select label) | Counts as | Dikira sebagai |
+| commitments.countsAs (select label; read "{line}: Counts as", the line's name unseen before it, QA330-4) | Counts as | Dikira sebagai |
 | commitments.yearFigure | {amount} in {year} | {amount} pada tahun {year} |
 | commitments.yearFigure.monthly | {monthly} a month × 12 | {monthly} sebulan × 12 |
+| commitments.yearFigure.yearly (draft, owner Q2) | {amount} a year | {amount} setahun |
 | commitments.change | Change the figure for {year} | Tukar angka bagi tahun {year} |
 | commitments.change.field | Paid in {year} | Dibayar pada tahun {year} |
 | commitments.change.done | Changed here. Commitments still shows {monthly} a month. | Ditukar di sini. Komitmen masih menunjukkan {monthly} sebulan. |
+| commitments.change.done.yearly (draft, owner Q2) | Changed here. Commitments still shows {amount} a year. | Ditukar di sini. Komitmen masih menunjukkan {amount} setahun. |
 | commitments.change.reset | Use the Commitments figure | Guna angka Komitmen |
 | commitments.today (earlier year, #290) | These are your commitments today. If {year} was different, change the figure for {year}. | Ini komitmen anda hari ini. Jika tahun {year} berbeza, tukar angka bagi tahun {year}. |
 | commitments.noRelief | Car, personal and study loans, cards, buy now pay later, other loans, rent, road tax and property charges have no tax relief. | Pinjaman kereta, peribadi dan pendidikan, kad kredit, beli sekarang bayar kemudian, pinjaman lain, sewa, cukai jalan dan caj hartanah tidak mempunyai pelepasan cukai. |
-| commitments.zakat | Zakat lines are counted once, as a rebate, under "Already counted". | Baris zakat dikira sekali, sebagai rebat, di bawah "Sudah dikira". |
+| commitments.zakat (draft: names the zakat card's question, #329; not shown without a saved salary, when that card isn't, PM330-2) | Zakat lines are counted once, as a rebate, under "{zakat.question}". | Baris zakat dikira sekali, sebagai rebat, di bawah "{zakat.question}". |
 | commitments.empty (#295) | Nothing saved in Commitments yet. | Belum ada apa-apa disimpan dalam Komitmen. |
 | commitments.empty.link | Add your commitments | Masukkan komitmen |
-| commitments.dropped (draft) | This line changed on Commitments, so it's back to check. | Baris ini berubah di halaman Komitmen, jadi ia perlu disemak semula. |
+| commitments.dropped (not used: an answer whose line is gone is dropped silently, owner Q4) | This line changed on Commitments, so it's back to check. | Baris ini berubah di halaman Komitmen, jadi ia perlu disemak semula. |
 
-`commitments.zakat` refers to `counted.line`'s heading in the open list; if that list has no heading of its own, it becomes "…as a rebate, with Salary's reliefs" / "…sebagai rebat, bersama pelepasan daripada Gaji" (draft).
+`commitments.zakat` names the zakat card's question ("How is your zakat paid?" / "Bagaimana zakat anda dibayar?"), where zakat is counted (#329). Without a saved salary that card isn't shown, so neither is this line.
 
 ### 6.2 "Counts as" choices, by line
 
@@ -155,7 +157,7 @@ Asked on this page only; unanswered lines count nothing (#291).
 | answer.insurance.life | Insurance or takaful | Life insurance or family takaful | Insurans hayat atau takaful keluarga |
 | answer.insurance.medical | Insurance or takaful | Medical or education insurance | Insurans perubatan atau pendidikan |
 | answer.insurance.none | Insurance or takaful | Doesn't count: car, home, travel or other | Tidak dikira: kenderaan, rumah, perjalanan atau lain-lain |
-| answer.insurance.rider (draft) | Insurance or takaful | A life policy with a medical rider: the rider's premium counts as medical insurance. Your insurer's yearly statement shows the split. | Polisi hayat dengan rider perubatan: premium rider dikira sebagai insurans perubatan. Penyata tahunan syarikat insurans menunjukkan pecahannya. |
+| answer.insurance.rider (draft; shown once in the group with the notes, not under each insurance line, owner Q3) | Insurance or takaful | A life policy with a medical rider: the rider's premium counts as medical insurance. Your insurer's yearly statement shows the split. | Polisi hayat dengan rider perubatan: premium rider dikira sebagai insurans perubatan. Penyata tahunan syarikat insurans menunjukkan pecahannya. |
 | answer.childcare.yes | Childcare or school fees | Childcare at a registered TASKA, TADIKA or care centre | Asuhan anak di TASKA, TADIKA atau pusat jagaan berdaftar |
 | answer.childcare.none | Childcare or school fees | Doesn't count: school fees, a babysitter or an unregistered centre | Tidak dikira: yuran sekolah, pengasuh atau pusat yang tidak berdaftar |
 | answer.family.parents | Family support | Parents' or grandparents' medical care, special needs or carer | Rawatan perubatan, keperluan khas atau penjaga untuk ibu bapa atau datuk nenek |

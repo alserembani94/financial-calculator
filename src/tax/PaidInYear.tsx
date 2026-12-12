@@ -485,8 +485,10 @@ function ReliefForm({
 					</p>
 				) : null}
 				{relief.note ? <p>{relief.note[lang]}</p> : null}
-				{fromCommitments.map(({ line }) => {
-					if (!line) return null;
+				{fromCommitments.map(({ line, donation }) => {
+					// A donation line counts under its own choice's limit: noted only once this
+					// form's choice is the same one (CR330-5).
+					if (!line || (isDonation && donation !== choice)) return null;
 					const { name, own } = lineName(line);
 					return (
 						<p

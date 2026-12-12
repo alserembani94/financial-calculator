@@ -2565,7 +2565,8 @@ describe("Commitments: keeping the list current (#223)", () => {
 				{ name: "Remove" },
 			),
 		);
-		expect(stored()).toEqual({ lines: [] });
+		// The largest id given stays, so none is given again (QA330-1).
+		expect(stored()).toEqual({ lines: [], lastId: 3 });
 		expect(rows(LOANS)).toEqual([]);
 		// Salary's zakat isn't a commitment saved here: it stays, from Salary.
 		expect(rows(PAYMENTS)).toEqual([

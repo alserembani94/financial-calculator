@@ -9,10 +9,18 @@ import {
 	MoneyField,
 	Select,
 	SelectItem,
+	VisuallyHidden,
 } from "#/design-system";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
-import { type AskedLine, type Choice, choiceKey, choicesFor } from "./lines";
+import { WithAmount } from "./AmountText";
+import {
+	type AskedLine,
+	type Choice,
+	choiceKey,
+	choicesFor,
+	groupOf,
+} from "./lines";
 import { reliefFor } from "./reliefs";
 import { TAX_WORDS } from "./words";
 
@@ -59,7 +67,8 @@ const rowId = (id: number) => `commitment-line-${id}`;
  * "From Commitments" (copy §6, #330, #288.3): each saved line that could count as a compact row,
  * its name, its figure for the year and its "Counts as", unanswered ones first under "N lines to
  * check", then the checked ones. The lines that can't count are named once, and zakat lines are
- * pointed to the zakat card. An answer is saved once, for every year; a year's figure can be
+ * pointed to the zakat card while it shows. The medical rider's note shows once, with an insurance
+ * line (owner, #330 Q3). An answer is saved once, for every year; a year's figure can be
  * changed here, which is kept for that year only.
  */
 export function FromCommitments({
@@ -77,8 +86,11 @@ export function FromCommitments({
 	/** Every saved line. */
 	lines: readonly Line[];
 	asked: readonly AskedLine[];
-	/** The zakat card's question, which zakat lines are counted under. */
-	zakatQuestion: string;
+	/**
+	 * The zakat card's question, which zakat lines are counted under; null while that card isn't
+	 * shown (no salary saved), when the note isn't either (PM330-2).
+	 */
+	zakatQuestion: string | null;
 	onAnswer: (line: Line, choice: Choice) => void;
 	onOverride: (line: Line, amount: Sen | null) => void;
 }) {
@@ -100,17 +112,10 @@ export function FromCommitments({
 	}, [moved]);
 	const toCheck = asked.filter((a) => !a.answer);
 	const checked = asked.filter((a) => a.answer);
-	const zakat = lines.some(
-		(l) => l.kind === "otherPayment" && l.purpose === "zakat",
-	);
-	const noRelief = lines.some(
-		(l) =>
-			l.kind !== "insurance" &&
-			l.kind !== "house" &&
-			(l.kind !== "otherPayment" ||
-				l.purpose === "roadTax" ||
-				l.purpose === "property"),
-	);
+	const groups = lines.map(groupOf);
+	const zakat = zakatQuestion !== null && groups.includes("zakat");
+	const noRelief = groups.includes("noRelief");
+	const rider = asked.some((a) => a.asked === "insurance");
 	// A house loan is asked as first-home loan interest with #331; until then the group shows
 	// without it, and with only house loans saved there's nothing to show.
 	if (lines.length > 0 && asked.length === 0 && !zakat && !noRelief)
@@ -168,8 +173,9 @@ export function FromCommitments({
 								<ul className="flex flex-col">{checked.map(row)}</ul>
 							</div>
 						) : null}
-						{noRelief || zakat ? (
+						{noRelief || zakat || rider ? (
 							<div className="flex flex-col gap-1 border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary">
+								{rider ? <p data-note="rider">{W.rider}</p> : null}
 								{noRelief ? <p data-note="no-relief">{W.noRelief}</p> : null}
 								{zakat ? (
 									<p data-note="commitments-zakat">{W.zakat(zakatQuestion)}</p>
@@ -202,8 +208,7 @@ function CommitmentRow({
 	const { CONTROLS } = useWords(SITE_WORDS);
 	const lineName = useLineName();
 	const choiceLabel = useChoiceLabel();
-	const nameId = useId();
-	const { line, asked, answer, override, figure, notThisYear } = each;
+	const { line, asked, answer, notThisYear } = each;
 	const { name } = lineName(line);
 	const choices = choicesFor(asked, year);
 	const selected = answer
@@ -233,22 +238,25 @@ function CommitmentRow({
 				]
 			: choices;
 	const monthly = line.often !== "yearly";
-	const counts = answer !== undefined && answer.countsAs !== "none";
+	// The figure can be changed only while the line counts; while it doesn't, Commitments' shows,
+	// with no "Changed here" it couldn't be put back from (PM330-1). A change kept stays for when
+	// it counts again.
+	const counts =
+		answer !== undefined && answer.countsAs !== "none" && !notThisYear;
+	const override = counts ? each.override : null;
+	const figure = counts ? each.figure : each.fromCommitments;
 	return (
 		<li id={rowId(line.id)} data-line={line.id} className={ROW}>
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3">
-				<span
-					id={nameId}
-					className="min-w-0 font-semibold wrap-break-word hyphens-auto"
-				>
+				<span className="min-w-0 font-semibold wrap-break-word hyphens-auto">
 					{name}
 				</span>
 				<span
-					className="ms-auto min-w-0 text-end tabular-nums wrap-anywhere"
+					className="ms-auto min-w-0 text-end tabular-nums"
 					data-figure="line-year"
 					data-sen={figure}
 				>
-					{W.yearFigure(figure, year)}
+					<WithAmount text={W.yearFigure(figure, year)} sen={figure} />
 				</span>
 				<span className="basis-full text-small text-content-secondary">
 					{override !== null
@@ -261,10 +269,14 @@ function CommitmentRow({
 				</span>
 			</div>
 			<Select
-				label={W.countsAs}
-				aria-labelledby={nameId}
+				label={
+					// Read "{line}: Counts as", the line first, as a list of rows needs (QA330-4).
+					<>
+						<VisuallyHidden>{`${name}: `}</VisuallyHidden>
+						{W.countsAs}
+					</>
+				}
 				placeholder={CONTROLS.choose}
-				description={asked === "insurance" ? W.rider : undefined}
 				selectedKey={selected}
 				onSelectionChange={(key) => {
 					const choice = shown.find((c) => c.key === key);
@@ -286,8 +298,10 @@ function CommitmentRow({
 					{W.notThisYear(year)}
 				</p>
 			) : null}
-			{counts && !notThisYear ? (
+			{counts ? (
 				<ChangeFigure
+					// A year's own form: it closes when the year changes (CR330-4).
+					key={year}
 					year={year}
 					figure={figure}
 					fromCommitments={each.fromCommitments}
@@ -318,21 +332,38 @@ function ChangeFigure({
 }) {
 	const { FROM_COMMITMENTS: W, SHEET } = useWords(TAX_WORDS);
 	const fieldId = useId();
+	const changeId = useId();
 	const [open, setOpen] = useState(false);
 	const [amount, setAmount] = useState<Sen | null>(figure);
 	const [tried, setTried] = useState(false);
+	// Where focus goes once the form closes or the figure is put back: "Change the figure", which
+	// stays in the row, so focus isn't left on the page (CR330-3). Not on the first render.
+	const [returning, setReturning] = useState(false);
 	const problem = amountProblem(amount);
 	useEffect(() => {
-		if (!open) return;
-		const frame = requestAnimationFrame(() =>
-			document.getElementById(fieldId)?.focus(),
-		);
+		if (!open && !returning) return;
+		const frame = requestAnimationFrame(() => {
+			if (open) {
+				// The figure is selected, so typing replaces it (QA330-3).
+				const field = document.getElementById(fieldId);
+				field?.focus();
+				if (field instanceof HTMLInputElement) field.select();
+			} else {
+				document.getElementById(changeId)?.focus();
+				setReturning(false);
+			}
+		});
 		return () => cancelAnimationFrame(frame);
-	}, [open, fieldId]);
+	}, [open, returning, fieldId, changeId]);
+	const close = () => {
+		setOpen(false);
+		setReturning(true);
+	};
 	if (!open)
 		return (
 			<div className="flex flex-wrap gap-x-4">
 				<Button
+					id={changeId}
 					variant="tertiary"
 					className="px-0"
 					onPress={() => {
@@ -347,7 +378,10 @@ function ChangeFigure({
 					<Button
 						variant="tertiary"
 						className="px-0"
-						onPress={() => onOverride(null)}
+						onPress={() => {
+							onOverride(null);
+							setReturning(true);
+						}}
 					>
 						{W.reset}
 					</Button>
@@ -362,10 +396,18 @@ function ChangeFigure({
 			return;
 		}
 		onOverride(amount === fromCommitments ? null : amount);
-		setOpen(false);
+		close();
 	};
 	return (
-		<form noValidate onSubmit={submit} className="flex flex-col gap-3">
+		<form
+			noValidate
+			onSubmit={submit}
+			// Escape closes it, as Cancel does (QA330-6).
+			onKeyDown={(event) => {
+				if (event.key === "Escape") close();
+			}}
+			className="flex flex-col gap-3"
+		>
 			<MoneyField
 				id={fieldId}
 				label={W.changeField(year)}
@@ -379,7 +421,7 @@ function ChangeFigure({
 			/>
 			<div className="flex flex-wrap gap-2">
 				<Button type="submit">{SHEET.save}</Button>
-				<Button variant="secondary" onPress={() => setOpen(false)}>
+				<Button variant="secondary" onPress={close}>
 					{SHEET.cancel}
 				</Button>
 			</div>

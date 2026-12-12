@@ -26,6 +26,7 @@ import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
 import { useFocusAfterClose } from "#/site/sheet/sheet";
 import { SITE_WORDS } from "#/site/words";
+import { AmountText } from "./AmountText";
 import {
 	type AlreadyCounted,
 	donationsIn,
@@ -123,15 +124,21 @@ export function TaxReliefScreen() {
 	const [salary] = useState(() => salaryFrom(shownDetails()));
 	// The saved commitments: their zakat lines (#329), and the lines asked about (#330). A prefilled
 	// link's unsaved lines come with the ticket that adds links here (#332).
-	const [lines] = useState(() => loadCommitments().lines);
+	const [commitments] = useState(loadCommitments);
+	const { lines } = commitments;
 	// Read once as the page arrives: the year isn't saved, so every visit opens on the default (#290).
 	const [today] = useState(() => new Date());
 	const [opening] = useState(() => openingYear(today));
 	const [year, setYear] = useState<Year>(opening.year);
 	// The page's own record: each year's entries, kept apart (#327), and the answers about
-	// Commitments lines, with only those that still name a saved line (#330).
+	// Commitments lines, with only those that still name a saved line (#330). Only when Commitments
+	// was read whole from what's kept: blocked, its list is this tab's copy, and unreadable, a line
+	// can be missing that isn't gone, so nothing is dropped (CR330-2). The rows still show only the
+	// answers that name a line (`askedLines`).
 	const [loaded] = useState(() => {
 		const read = loadTax();
+		if (commitments.blocked || commitments.unreadable)
+			return { ...read, dropped: false };
 		const record = keepMatching(read.record, lines);
 		return { ...read, record, dropped: record !== read.record };
 	});
@@ -256,7 +263,7 @@ export function TaxReliefScreen() {
 						earlier={year < today.getFullYear()}
 						lines={lines}
 						asked={asked}
-						zakatQuestion={ZAKAT.question}
+						zakatQuestion={figures?.zakat ? ZAKAT.question : null}
 						onAnswer={(line, choice) =>
 							store(
 								withAnswer(
@@ -485,15 +492,9 @@ function Working({ figures, year }: { figures: TaxYear; year: Year }) {
  * tabular figures, with a break allowed only between the two (QA329-1).
  */
 function WorkingAmount({ sen }: { sen: Sen }) {
-	const text = formatRinggit(sen);
-	// "RM 1,200.00", or "-RM 1,200.00" below zero: the space after "RM" is the only break.
-	const at = text.indexOf("RM") + 2;
 	return (
 		<span className="ms-auto text-end tabular-nums">
-			<span className="whitespace-nowrap">{text.slice(0, at)}</span>{" "}
-			<span className="whitespace-nowrap" data-number="">
-				{text.slice(at).trim()}
-			</span>
+			<AmountText sen={sen} />
 		</span>
 	);
 }

@@ -976,7 +976,7 @@ describe("Commitments in Malay: keeping the list current (#223)", () => {
 		await user.click(within(question).getByRole("button", { name: "Buang" }));
 		expect(
 			JSON.parse(localStorage.getItem(commitmentsStorageKey) ?? "null"),
-		).toEqual({ lines: [] });
+		).toEqual({ lines: [], lastId: 2 });
 		await waitFor(() => expect(button("Tambah komitmen")).toHaveFocus());
 	});
 
