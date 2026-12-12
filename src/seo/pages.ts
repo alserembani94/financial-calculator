@@ -553,7 +553,7 @@ const WHAT_YOU_OWN_TEXT: Record<
 	},
 	ms: {
 		description:
-			"Senaraikan apa yang anda ada dalam akaun, skim dan pelaburan, serta barang milik anda, bersama bulan nilainya. Semuanya kekal pada peranti anda.",
+			"Senaraikan nilai akaun, skim, pelaburan dan barang milik anda, setiap satu pada bulannya sendiri. Apa yang anda masukkan kekal pada peranti anda.",
 		name: "Harta anda",
 		line: "Simpanan, pelaburan dan barang milik anda.",
 		alt: "Petawang: harta anda. Simpanan, pelaburan dan barang milik anda.",

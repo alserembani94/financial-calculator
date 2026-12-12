@@ -91,7 +91,7 @@ paidCases({
 	remove: "Buang catatan ini",
 	removeConfirm: (name) => `Buang ${name}?`,
 	removeYes: "Buang",
-	removeKeep: "Simpan",
+	removeKeep: "Kekalkan",
 	errorEmpty: "Sila masukkan jumlahnya",
 	errorZero: "Sila masukkan jumlah melebihi RM 0.00",
 	saved: "Disimpan pada peranti ini.",

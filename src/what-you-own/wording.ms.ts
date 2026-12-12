@@ -15,7 +15,8 @@ export const PAGE: Words<typeof en.PAGE> = {
 		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-⁠mana.",
 	add: "Tambah harta",
 	// Draf (§17).
-	empty: "Belum ada apa-⁠apa. Tambah akaun bank atau apa-⁠apa lagi milik anda.",
+	empty:
+		"Belum ada apa-⁠apa. Tambah akaun bank atau harta lain yang anda miliki.",
 	full: `Anda telah menambah ${ITEMS_MAX} item, had maksimum halaman ini. Buang satu untuk menambah yang lain.`,
 	blocked:
 		"Pelayar ini tidak menyimpan butiran, jadi apa yang anda tambah di sini kekal hanya selagi tab ini dibuka.",
@@ -76,7 +77,7 @@ export const PICKER: Words<typeof en.PICKER> = {
 
 export const FORM: Words<typeof en.FORM> = {
 	// Draf (§17).
-	back: "Kembali ke senarai pilihan",
+	back: "Kembali ke senarai jenis harta",
 	name: "Nama (pilihan)",
 	nameHelp: "Apa-⁠apa yang membantu anda mengenalinya.",
 	value: "Nilai",
@@ -95,7 +96,7 @@ export const FORM: Words<typeof en.FORM> = {
 	removeLabel: (name, value) => `Buang ${name}, ${formatRinggit(value)}`,
 	// Draf (§17), seperti soalan Komitmen dan Pelepasan cukai.
 	removeConfirm: (name) => `Buang ${name}?`,
-	removeKeep: "Simpan",
+	removeKeep: "Kekalkan",
 	errors: {
 		empty: "Sila masukkan nilai, atau buang item ini.",
 		zero: `Sila masukkan jumlah melebihi ${formatRinggit(0)}, atau buang item ini.`,

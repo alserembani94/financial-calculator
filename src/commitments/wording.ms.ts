@@ -209,7 +209,7 @@ export const FORM: Words<typeof en.FORM> = {
 	remove: "Buang komitmen ini",
 	removeConfirm: (kind, name) => `Buang ${lineInSentence(kind, name)}?`,
 	removeYes: "Buang",
-	removeKeep: "Simpan",
+	removeKeep: "Kekalkan",
 	kindFixed: "Untuk menukar jenis, buang yang ini dan tambah yang baharu.",
 	errors: {
 		empty: "Sila masukkan jumlahnya",

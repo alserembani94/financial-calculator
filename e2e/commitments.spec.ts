@@ -1676,7 +1676,7 @@ const WORDS_223 = {
 		payments: "Bayaran bulanan lain",
 		add: "Tambah komitmen",
 		remove: "Buang",
-		keep: "Simpan",
+		keep: "Kekalkan",
 		stillPaying: "Masih membayar",
 		removeAll: "Buang semua komitmen",
 		removeAllQuestion:

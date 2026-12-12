@@ -223,7 +223,7 @@ The answer files the line's yearly figure under that relief, so it shows in "Lim
 | sheet.cancel | Cancel | Batal |
 | sheet.remove | Remove this entry | Buang catatan ini |
 | sheet.remove.confirm | Remove {name}? | Buang {name}? |
-| sheet.remove.buttons | Remove · Keep | Buang · Simpan |
+| sheet.remove.buttons | Remove · Keep | Buang · Kekalkan |
 | error.empty | Please enter the amount | Sila masukkan jumlahnya |
 | error.zero | Please enter an amount above RM 0.00 | Sila masukkan jumlah melebihi RM 0.00 |
 | error.tooLarge | Please enter an amount up to RM 1,000,000.00 | Sila masukkan jumlah sehingga RM 1,000,000.00 |

@@ -179,7 +179,7 @@ export const SHEET: Words<typeof en.SHEET> = {
 	remove: "Buang catatan ini",
 	removeConfirm: (name) => `Buang ${name}?`,
 	removeYes: "Buang",
-	removeKeep: "Simpan",
+	removeKeep: "Kekalkan",
 	errors: {
 		empty: "Sila masukkan jumlahnya",
 		zero: `Sila masukkan jumlah melebihi ${formatRinggit(0)}`,

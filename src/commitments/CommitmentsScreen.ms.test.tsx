@@ -302,7 +302,7 @@ describe("Commitments in Malay (#218)", () => {
 			within(question)
 				.getAllByRole("button")
 				.map((b) => b.textContent),
-		).toEqual(["Buang", "Simpan"]);
+		).toEqual(["Buang", "Kekalkan"]);
 		expect(englishIn(read(form))).toEqual([]);
 		expect(await axe(container)).toHaveNoViolations();
 		await user.click(within(question).getByRole("button", { name: "Buang" }));
@@ -914,10 +914,12 @@ describe("Commitments in Malay: keeping the list current (#223)", () => {
 		});
 		await waitFor(() =>
 			expect(
-				within(question).getByRole("button", { name: "Simpan" }),
+				within(question).getByRole("button", { name: "Kekalkan" }),
 			).toHaveFocus(),
 		);
-		await user.click(within(question).getByRole("button", { name: "Simpan" }));
+		await user.click(
+			within(question).getByRole("button", { name: "Kekalkan" }),
+		);
 		await user.click(button("Masih membayar"));
 		const form = sheet();
 		expect(
@@ -969,7 +971,7 @@ describe("Commitments in Malay: keeping the list current (#223)", () => {
 		const question = screen.getByRole("group", {
 			name: "Buang kesemua 2 komitmen? Tindakan ini tidak boleh dibatalkan.",
 		});
-		const keep = within(question).getByRole("button", { name: "Simpan" });
+		const keep = within(question).getByRole("button", { name: "Kekalkan" });
 		await waitFor(() => expect(keep).toHaveFocus());
 		expect(englishIn(read(container))).toEqual([]);
 		expect(await axe(container)).toHaveNoViolations();

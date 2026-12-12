@@ -48,7 +48,8 @@ pageCases({
 		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-⁠mana.",
 	hero: "Jumlah harta anda",
 	listHeading: "Harta anda",
-	empty: "Belum ada apa-apa. Tambah akaun bank atau apa-apa lagi milik anda.",
+	empty:
+		"Belum ada apa-apa. Tambah akaun bank atau harta lain yang anda miliki.",
 	add: "Tambah harta",
 	full: "Anda telah menambah 50 item, had maksimum halaman ini. Buang satu untuk menambah yang lain.",
 	blocked:
@@ -90,7 +91,7 @@ pageCases({
 	],
 	later: ["KWSP", "Unit amanah", "Saham, ETF atau REIT", "Emas"],
 	cancel: "Batal",
-	back: "Kembali ke senarai pilihan",
+	back: "Kembali ke senarai jenis harta",
 	name: "Nama (pilihan)",
 	nameHelp: "Apa-apa yang membantu anda mengenalinya.",
 	value: "Nilai",
@@ -107,7 +108,7 @@ pageCases({
 	remove: "Buang",
 	removeLabel: (name, value) => `Buang ${name}, ${value}`,
 	removeConfirm: (name) => `Buang ${name}?`,
-	keep: "Simpan",
+	keep: "Kekalkan",
 	asAtLine: (monthYear) => `Pada ${monthYear}`,
 	monthYear: (month, year) => `${MONTHS[month - 1]} ${year}`,
 	errorEmpty: "Sila masukkan nilai, atau buang item ini.",

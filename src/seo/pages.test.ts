@@ -818,7 +818,7 @@ describe("the What you own entry (#307)", () => {
 			lang: "ms",
 			title: "Harta anda · Petawang",
 			description:
-				"Senaraikan apa yang anda ada dalam akaun, skim dan pelaburan, serta barang milik anda, bersama bulan nilainya. Semuanya kekal pada peranti anda.",
+				"Senaraikan nilai akaun, skim, pelaburan dan barang milik anda, setiap satu pada bulannya sendiri. Apa yang anda masukkan kekal pada peranti anda.",
 			og: {
 				title: "Harta anda",
 				name: "Harta anda",
