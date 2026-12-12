@@ -266,7 +266,7 @@ describe("Tax relief in Malay, without a saved salary (#295)", () => {
 			.closest("section") as HTMLElement;
 		expect(read(card)).toBe(
 			norm(
-				"Masukkan gaji untuk melihat cukainya Cukai dan anggaran bayaran balik memerlukan gaji anda. Masukkan gaji",
+				"Masukkan gaji untuk melihat cukainya Pelepasan anda dan hadnya disenaraikan di bawah. Cukai dan anggaran bayaran balik memerlukan gaji anda. Masukkan gaji",
 			),
 		);
 		expect(

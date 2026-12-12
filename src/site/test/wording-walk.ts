@@ -416,6 +416,21 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tax.KINDS.parentsFullCheckupVaccination.name": { cap: [100_000] },
 	"tax.KINDS.upskilling.name": { cap: [200_000] },
 	"tax.DONATION_CHOICES.approvedBody": { tenth: [10] },
+	// The list, the add sheet and Limits used (#327).
+	"tax.ENTRIES.heading": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.ENTRIES.empty": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.ENTRIES.edit": { named: ["Klinik gigi"] },
+	"tax.ENTRIES.full": { max: [50] },
+	"tax.SHEET.amount": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.SHEET.limit": { cap: [250_000] },
+	"tax.SHEET.epfLimit": { epf: [400_000, 300_000] },
+	"tax.SHEET.epfFromSalary": { epf: [400_000, 400_000] },
+	"tax.SHEET.removeConfirm": { named: ["Klinik gigi"] },
+	"tax.LIMITS.row": { part: [150_000, 250_000] },
+	"tax.LIMITS.over": { over: [50_000] },
+	"tax.LIMITS.shared": { s49: [700_000] },
+	"tax.LIMITS.here": { named: ["Klinik gigi", 30_000] },
+	"tax.LIMITS.spilled": { spill: [100_000] },
 };
 
 const isElement = (value: object) => "$$typeof" in value;

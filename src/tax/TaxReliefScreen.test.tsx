@@ -340,7 +340,7 @@ describe("Tax relief, without a saved salary (#295)", () => {
 			.closest("section") as HTMLElement;
 		expect(read(card)).toBe(
 			norm(
-				"Add your salary to see the tax The tax and a possible refund need your salary. Add your salary",
+				"Add your salary to see the tax Your reliefs and their limits are listed below. The tax and a possible refund need your salary. Add your salary",
 			),
 		);
 		expect(
