@@ -83,11 +83,18 @@ paidCases({
 	row: (used, cap) => `${used} of ${cap}`,
 	reached: "Limit reached",
 	over: (over) => `${over} above the limit isn't counted`,
-	shared: "EPF and life insurance share RM 7,000 in all",
+	shared: "EPF and life insurance share RM 7,000.00 in all",
 	here: (name, amount) => `Added here: ${name}, ${amount}`,
-	spilled: (amount) => `Voluntary EPF above the EPF relief's limit: ${amount}`,
+	spilled: (amount) =>
+		`From voluntary EPF, above the EPF relief's limit: ${amount}`,
 	epfFromSalary:
 		"Your EPF from Salary already uses RM 4,000.00 of the RM 4,000.",
+	limitsFromSalary:
+		"Your EPF from Salary already uses RM 4,000.00 of the RM 4,000.00.",
+	epfNoSalary:
+		"Worked out as if no EPF comes from a salary. Save your salary to see the full split.",
+	epfRow: "EPF (salary and voluntary)",
+	epfLimit: "Shares RM 4,000 with your EPF, then RM 3,000 with life insurance",
 	life: "Life insurance or family takaful",
 	medicalInsurance: "Medical or education insurance",
 	sports: "Sports",

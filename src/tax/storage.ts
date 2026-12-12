@@ -41,7 +41,7 @@ export interface PaidEntry {
  * 2026 (spec story 64), and a year with nothing saved starts empty (no backfill, #297.5).
  *
  * The fields later tickets add here, per year, are listed so the shape is planned once; this
- * version neither reads nor writes them, so none is declared yet:
+ * version doesn't read them, so none is declared yet, but a save keeps them as stored (`written`):
  * - `tp1`: the answer to "Did you give your employer Form TP1 for these?" (#329);
  * - `statementInterest`: a first-home loan's interest from the bank's yearly statement, by
  *   Commitments line (#331);
@@ -172,9 +172,60 @@ export function loadTax(): LoadedTax {
 	return { record: recordFrom(raw), blocked: false };
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> =>
+	value !== null && typeof value === "object" && !Array.isArray(value);
+
+/** What's kept now, as stored, for the fields this build doesn't read; {} for nothing usable. */
+function storedRaw(): Record<string, unknown> {
+	try {
+		const raw: unknown = JSON.parse(
+			localStorage.getItem(taxStorageKey) ?? "null",
+		);
+		return isObject(raw) ? raw : {};
+	} catch {
+		return {};
+	}
+}
+
 /**
- * Saves the record, quietly. Returns false when the browser refused; this tab's copy still holds
- * it until the page is closed.
+ * The record as it's written: this tab's entries over what's kept now, so the fields a newer build
+ * saved (a year's `tp1`, `statementInterest` and `overrides`, the record's `lines`, an entry's own
+ * new fields, a year this tab never read, a higher `version`) aren't dropped by an older tab's save
+ * (CR327-6). Only each year's `entries` is this tab's; an entry keeps the stored fields of the
+ * entry with its id and relief.
+ */
+function written(record: TaxRecord): Record<string, unknown> {
+	const stored = storedRaw();
+	const storedYears = isObject(stored.years) ? stored.years : {};
+	const years: Record<string, unknown> = { ...storedYears };
+	for (const year of YEARS) {
+		const part = record.years[year];
+		if (!part) continue;
+		const was = storedYears[String(year)];
+		const before = isObject(was) ? was : {};
+		const storedEntries = Array.isArray(before.entries)
+			? before.entries.filter(isObject)
+			: [];
+		years[String(year)] = {
+			...before,
+			entries: part.entries.slice(0, ENTRIES_MAX).map((entry) => ({
+				...storedEntries.find(
+					(e) => e.id === entry.id && e.relief === entry.relief,
+				),
+				...entry,
+			})),
+		};
+	}
+	const version =
+		isWhole(stored.version) && stored.version > TAX_RECORD_VERSION
+			? stored.version
+			: TAX_RECORD_VERSION;
+	return { ...stored, version, years };
+}
+
+/**
+ * Saves the record, quietly, keeping what a newer build saved beside it (`written`). Returns false
+ * when the browser refused; this tab's copy still holds it until the page is closed.
  */
 export function saveTax(record: TaxRecord): boolean {
 	const kept: TaxRecord = {
@@ -189,7 +240,7 @@ export function saveTax(record: TaxRecord): boolean {
 		),
 	};
 	try {
-		localStorage.setItem(taxStorageKey, JSON.stringify(kept));
+		localStorage.setItem(taxStorageKey, JSON.stringify(written(kept)));
 		session = null;
 		return true;
 	} catch {

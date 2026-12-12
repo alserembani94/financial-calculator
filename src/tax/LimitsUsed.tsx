@@ -16,9 +16,12 @@ import { TAX_WORDS } from "./words";
 export function LimitsUsed({
 	year,
 	limits,
+	hasSalary,
 }: {
 	year: Year;
 	limits: readonly LimitUsed[];
+	/** Without a saved salary, the EPF relief's split assumes no EPF from a salary, and says so. */
+	hasSalary: boolean;
 }) {
 	const { LIMITS, SHEET } = useWords(TAX_WORDS);
 	const lang = useLang();
@@ -45,7 +48,9 @@ export function LimitsUsed({
 								>
 									<div className="flex flex-wrap items-baseline justify-between gap-x-3">
 										<span className="min-w-0 wrap-break-word font-semibold">
-											{relief?.name[lang] ?? limit.relief}
+											{relief?.overflow
+												? LIMITS.epfRow
+												: (relief?.name[lang] ?? limit.relief)}
 										</span>
 										<span
 											className="ms-auto min-w-0 text-end tabular-nums wrap-anywhere"
@@ -80,8 +85,11 @@ export function LimitsUsed({
 										) : null}
 										{limit.fromSalary > 0 ? (
 											<span>
-												{SHEET.epfFromSalary(limit.fromSalary, limit.cap)}
+												{LIMITS.fromSalary(limit.fromSalary, limit.cap)}
 											</span>
+										) : null}
+										{relief?.overflow && !hasSalary ? (
+											<span data-note="epf-no-salary">{SHEET.epfNoSalary}</span>
 										) : null}
 										{limit.entries.map((entry) => (
 											<span key={entry.id}>

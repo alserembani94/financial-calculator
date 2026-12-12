@@ -306,7 +306,7 @@ const PAID = {
 		limits: "Limits used",
 		reached: "Limit reached",
 		over: /RM.800\.00 above the limit isn't counted/,
-		shared: "EPF and life insurance share RM 7,000 in all",
+		shared: "EPF and life insurance share RM 7,000.00 in all",
 	},
 	"/ms/tax-relief": {
 		add: "Tambah pelepasan",
@@ -325,7 +325,7 @@ const PAID = {
 		limits: "Had yang digunakan",
 		reached: "Had dicapai",
 		over: /RM.800\.00 yang melebihi had tidak dikira/,
-		shared: "KWSP dan insurans hayat berkongsi RM 7,000 kesemuanya",
+		shared: "KWSP dan insurans hayat berkongsi RM 7,000.00 kesemuanya",
 	},
 } satisfies Record<Path, unknown>;
 

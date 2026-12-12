@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react";
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import { Button as RACButton } from "react-aria-components";
 import { YEARS, type Year } from "#/breakdown";
 import { AMOUNT_MAX, amountProblem } from "#/commitments";
@@ -7,16 +7,14 @@ import { cleanName, NAME_MAX } from "#/commitments/storage";
 import {
 	Button,
 	Card,
-	Dialog,
 	formatRinggit,
 	MoneyField,
 	type Sen,
 	TextField,
-	tv,
 } from "#/design-system";
-import { focusRing } from "#/design-system/lib/styles";
 import { useLang, useWords } from "#/site/page-language";
-import { SITE_WORDS } from "#/site/words";
+import { InlineConfirm } from "#/site/sheet/InlineConfirm";
+import { AddSheet, pickTile, useFocusOnOpen } from "#/site/sheet/sheet";
 import type { ReliefId } from "./ids";
 import { type Relief, reliefFor, reliefsFor } from "./reliefs";
 import { ENTRIES_MAX, type PaidEntry } from "./storage";
@@ -34,6 +32,9 @@ export type Typed = Pick<PaidEntry, "amount" | "name">;
 /** The form's fields' fixed ids: one form shows at a time, so they're never repeated. */
 const AMOUNT_ID = "relief-amount";
 const NAME_ID = "relief-name";
+/** The form's lines above the amount, which the amount field is described by too. */
+const LIMIT_NOTE_ID = "relief-limit";
+const EPF_NOTE_ID = "relief-epf-note";
 /** "Add a relief", where focus goes once a removed entry's row is gone. */
 export const ADD_ID = "relief-add";
 /** The message that takes Add's place once the list is full. */
@@ -164,15 +165,6 @@ export function PaidInYear({
 	);
 }
 
-const tile = /* @__PURE__ */ tv({
-	extend: focusRing,
-	base: [
-		"flex w-full cursor-pointer flex-col items-start gap-1 rounded-card border border-line-neutral p-3 text-start",
-		"transition-colors duration-(--motion-hover) ease-standard",
-		"data-hovered:bg-surface-neutral data-pressed:bg-surface-neutral",
-	],
-});
-
 /** A relief's limit as a fact (copy §8): voluntary EPF's says what it shares. */
 function useLimitLine() {
 	const { SHEET } = useWords(TAX_WORDS);
@@ -209,20 +201,16 @@ export function ReliefSheet({
 	onRemove: (entry: PaidEntry) => void;
 }) {
 	const { SHEET } = useWords(TAX_WORDS);
-	const { CONTROLS } = useWords(SITE_WORDS);
 	const reliefName = useReliefName();
 	const relief =
 		sheet.at === "form" ? reliefFor(year, sheet.relief) : undefined;
 	const title =
 		sheet.at === "form" ? reliefName(year, sheet.relief) : SHEET.title;
 	return (
-		<Dialog
+		<AddSheet
 			isOpen={sheet.at !== "closed"}
-			onOpenChange={(open) => {
-				if (!open) onSheet({ at: "closed" });
-			}}
 			title={title}
-			closeLabel={CONTROLS.close}
+			onClose={() => onSheet({ at: "closed" })}
 		>
 			{sheet.at === "pick" ? (
 				<Picker
@@ -245,7 +233,7 @@ export function ReliefSheet({
 					onRemove={onRemove}
 				/>
 			) : null}
-		</Dialog>
+		</AddSheet>
 	);
 }
 
@@ -301,7 +289,7 @@ function ReliefTile({
 	const limit = limitLine(relief);
 	return (
 		<RACButton
-			className={tile()}
+			className={pickTile({ className: "gap-1" })}
 			autoFocus={autoFocus}
 			aria-labelledby={nameId}
 			aria-describedby={limit ? `${hintId} ${limitId}` : hintId}
@@ -357,13 +345,16 @@ function ReliefForm({
 	const [tried, setTried] = useState(false);
 	const problem = amountProblem(amount);
 	const limit = limitLine(relief);
+	// Voluntary EPF's line: what the salary's EPF uses of the relief, or, without a saved salary,
+	// that the split assumes none.
+	const epfNote =
+		relief.overflow && relief.cap !== null
+			? epfFromSalary === null
+				? SHEET.epfNoSalary
+				: SHEET.epfFromSalary(epfFromSalary, relief.cap)
+			: null;
 	// Both ways into the form start at the amount, after the sheet has placed its own focus.
-	useEffect(() => {
-		const frame = requestAnimationFrame(() =>
-			document.getElementById(AMOUNT_ID)?.focus(),
-		);
-		return () => cancelAnimationFrame(frame);
-	}, []);
+	useFocusOnOpen(AMOUNT_ID);
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
 		if (problem === null && amount !== null)
@@ -391,13 +382,22 @@ function ReliefForm({
 			)}
 			<div className="flex flex-col gap-1 text-small text-content-secondary">
 				{limit ? (
-					<p className="text-content-primary" data-note="limit">
+					<p
+						id={LIMIT_NOTE_ID}
+						className="text-content-primary"
+						data-note="limit"
+					>
 						{limit}
 					</p>
 				) : null}
-				{relief.overflow && relief.cap !== null && epfFromSalary !== null ? (
-					<p data-note="epf-from-salary">
-						{SHEET.epfFromSalary(epfFromSalary, relief.cap)}
+				{epfNote ? (
+					<p
+						id={EPF_NOTE_ID}
+						data-note={
+							epfFromSalary === null ? "epf-no-salary" : "epf-from-salary"
+						}
+					>
+						{epfNote}
 					</p>
 				) : null}
 				{relief.note ? <p>{relief.note[lang]}</p> : null}
@@ -406,6 +406,11 @@ function ReliefForm({
 				id={AMOUNT_ID}
 				label={SHEET.amount(year)}
 				description={relief.hint[lang]}
+				aria-describedby={
+					[limit ? LIMIT_NOTE_ID : null, epfNote ? EPF_NOTE_ID : null]
+						.filter((id) => id !== null)
+						.join(" ") || undefined
+				}
 				defaultValue={entry?.amount}
 				maxValue={AMOUNT_MAX}
 				onLiveChange={setAmount}
@@ -448,42 +453,19 @@ function RemoveEntry({
 }) {
 	const { SHEET } = useWords(TAX_WORDS);
 	const entryName = useEntryName();
-	const [asking, setAsking] = useState(false);
-	// Focus goes to Keep as the question opens, and back to Remove this entry after Keep.
-	const [kept, setKept] = useState(false);
 	return (
 		<div className="border-t border-line-neutral pt-4">
-			{asking ? (
-				<fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-					<legend className="mb-2 p-0 text-body font-semibold wrap-break-word">
-						{SHEET.removeConfirm(entryName(year, entry))}
-					</legend>
-					<div className="flex flex-wrap gap-2">
-						<Button variant="secondary" onPress={() => onRemove(entry)}>
-							{SHEET.removeYes}
-						</Button>
-						<Button
-							autoFocus
-							variant="secondary"
-							onPress={() => {
-								setAsking(false);
-								setKept(true);
-							}}
-						>
-							{SHEET.removeKeep}
-						</Button>
-					</div>
-				</fieldset>
-			) : (
-				<Button
-					autoFocus={kept}
-					variant="tertiary"
-					className="px-0"
-					onPress={() => setAsking(true)}
-				>
-					{SHEET.remove}
-				</Button>
-			)}
+			<InlineConfirm
+				question={SHEET.removeConfirm(entryName(year, entry))}
+				yes={SHEET.removeYes}
+				keep={SHEET.removeKeep}
+				onYes={() => onRemove(entry)}
+				trigger={(ask) => (
+					<Button variant="tertiary" className="px-0" {...ask}>
+						{SHEET.remove}
+					</Button>
+				)}
+			/>
 		</div>
 	);
 }

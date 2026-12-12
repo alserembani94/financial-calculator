@@ -49,7 +49,16 @@ export interface PaidWords {
 	shared: string;
 	here: (name: string, amount: string) => string;
 	spilled: (amount: string) => string;
+	/** The sheet's line: what the salary's EPF uses, the limit in whole ringgit. */
 	epfFromSalary: string;
+	/** Limits used's line: the same, in the card's one format. */
+	limitsFromSalary: string;
+	/** Without a salary: what voluntary EPF's split assumes. */
+	epfNoSalary: string;
+	/** The EPF relief's row in Limits used. */
+	epfRow: string;
+	/** Voluntary EPF's limit line in the sheet. */
+	epfLimit: string;
 	life: string;
 	medicalInsurance: string;
 	sports: string;
@@ -98,7 +107,7 @@ const description = (field: HTMLElement) =>
 			.split(" ")
 			.map((id) => document.getElementById(id)?.textContent ?? "")
 			.join(" "),
-	);
+	).replaceAll("⁠", "");
 const kept = () => JSON.parse(localStorage.getItem(taxStorageKey) ?? "null");
 const figure = (name: string) =>
 	document.querySelector(`[data-figure="${name}"]`);
@@ -380,6 +389,11 @@ export function paidCases(W: PaidWords) {
 				within(sheet()).getByRole("button", { name: W.voluntaryEpf }),
 			);
 			expect(read(sheet())).toContain(W.epfFromSalary);
+			// QA327-1: the amount field is read with its limit and the salary's EPF.
+			expect(description(amountIn(sheet()))).toContain(
+				`${W.epfLimit} ${W.epfFromSalary}`,
+			);
+			expect(read(sheet())).not.toContain(W.epfNoSalary);
 			await user.click(within(sheet()).getByRole("button", { name: W.cancel }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			await add(user, W.voluntaryEpf, "2000");
@@ -388,7 +402,7 @@ export function paidCases(W: PaidWords) {
 					`${W.life} ${W.row("RM 2,000.00", "RM 3,000.00")} ${W.shared} ${W.spilled("RM 2,000.00")}`,
 				),
 				norm(
-					`${W.voluntaryEpf} ${W.row("RM 4,000.00", "RM 4,000.00")} ${W.reached} ${W.shared} ${W.epfFromSalary} ${W.here(W.voluntaryEpf, "RM 2,000.00")}`,
+					`${W.epfRow} ${W.row("RM 4,000.00", "RM 4,000.00")} ${W.reached} ${W.shared} ${W.limitsFromSalary} ${W.here(W.voluntaryEpf, "RM 2,000.00")}`,
 				),
 			]);
 			// RM57,000 less RM350: RM1,500 + 11% of RM6,650 is RM2,231.50.
@@ -444,19 +458,65 @@ export function paidCases(W: PaidWords) {
 			expect(rows()).toEqual([]);
 		});
 
+		it("two tabs: Clear saved details in tab B, then an edit in tab A saves tab A's years again, as Commitments does (CR327-4)", async () => {
+			savedSalary();
+			localStorage.setItem(
+				taxStorageKey,
+				JSON.stringify({
+					version: 1,
+					years: {
+						2025: {
+							entries: [{ id: 1, relief: "sports", amount: 20_000, name: "" }],
+						},
+						2026: {
+							entries: [{ id: 1, relief: "sports", amount: 30_000, name: "" }],
+						},
+					},
+				}),
+			);
+			await visit();
+			// Tab B, with its own copy of the page's modules, clears what's stored.
+			localStorage.removeItem(taxStorageKey);
+			localStorage.removeItem(salaryStorageKey);
+			const user = userEvent.setup();
+			await add(user, W.life, "1000");
+			expect(kept().years).toEqual({
+				2025: {
+					entries: [{ id: 1, relief: "sports", amount: 20_000, name: "" }],
+				},
+				2026: {
+					entries: [
+						{ id: 1, relief: "sports", amount: 30_000, name: "" },
+						{ id: 2, relief: "lifeInsurance", amount: 100_000, name: "" },
+					],
+				},
+			});
+		});
+
 		it("without a salary, the list and Limits used still work, with no figure from Salary", async () => {
 			await visit();
 			expect(
 				screen.getByRole("heading", { name: W.noSalary }),
 			).toBeInTheDocument();
 			const user = userEvent.setup();
+			// CR327-1: the sheet says the split assumes no EPF from a salary, and the field reads it.
+			await user.click(addButton());
+			await user.click(
+				within(sheet()).getByRole("button", { name: W.voluntaryEpf }),
+			);
+			expect(read(sheet())).toContain(W.epfNoSalary);
+			expect(description(amountIn(sheet()))).toContain(
+				`${W.epfLimit} ${W.epfNoSalary}`,
+			);
+			await user.click(within(sheet()).getByRole("button", { name: W.cancel }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			await add(user, W.voluntaryEpf, "5000");
 			expect(limitRows()).toEqual([
 				norm(
 					`${W.life} ${W.row("RM 1,000.00", "RM 3,000.00")} ${W.shared} ${W.spilled("RM 1,000.00")}`,
 				),
 				norm(
-					`${W.voluntaryEpf} ${W.row("RM 4,000.00", "RM 4,000.00")} ${W.reached} ${W.shared} ${W.here(W.voluntaryEpf, "RM 5,000.00")}`,
+					`${W.epfRow} ${W.row("RM 4,000.00", "RM 4,000.00")} ${W.reached} ${W.shared} ${W.epfNoSalary} ${W.here(W.voluntaryEpf, "RM 5,000.00")}`,
 				),
 			]);
 			expect(figure("refund")).toBeNull();

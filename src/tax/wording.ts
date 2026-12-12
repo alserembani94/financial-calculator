@@ -109,6 +109,9 @@ export const SHEET = {
 	/** Voluntary EPF's limit line, in place of `limit` (copy §8). */
 	epfLimit: (cap: Sen, overflowCap: Sen) =>
 		`Shares ${ringgit(cap)} with your EPF, then ${ringgit(overflowCap)} with life insurance`,
+	/** Under voluntary EPF's limit, without a saved salary: what the split assumes (draft, copy §9). */
+	epfNoSalary:
+		"Worked out as if no EPF comes from a salary. Save your salary to see the full split.",
 	/** Under voluntary EPF's limit, with a saved salary: what the salary's EPF uses of it. */
 	epfFromSalary: (used: Sen, cap: Sen) =>
 		`Your EPF from Salary already uses ${formatRinggit(used)} of the ${ringgit(cap)}.`,
@@ -129,17 +132,26 @@ export const SHEET = {
 /** "Limits used" (copy §9): what's used against each limit, as facts, never what's left to spend. */
 export const LIMITS = {
 	title: "Limits used",
+	/**
+	 * The EPF relief's row, which voluntary EPF shares with the salary's EPF (s.49): named for both,
+	 * so its figure doesn't read as voluntary EPF counted (draft, copy §9).
+	 */
+	epfRow: "EPF (salary and voluntary)",
 	row: (used: Sen, cap: Sen) =>
 		`${formatRinggit(used)} of ${formatRinggit(cap)}`,
 	reached: "Limit reached",
 	over: (over: Sen) => `${formatRinggit(over)} above the limit isn't counted`,
 	/** s.49: where voluntary EPF reaches into life insurance's limit. */
-	shared: (cap: Sen) => `EPF and life insurance share ${ringgit(cap)} in all`,
+	shared: (cap: Sen) =>
+		`EPF and life insurance share ${formatRinggit(cap)} in all`,
+	/** The salary's EPF in the EPF relief's row, in the card's one format for amounts. */
+	fromSalary: (used: Sen, cap: Sen) =>
+		`Your EPF from Salary already uses ${formatRinggit(used)} of the ${formatRinggit(cap)}.`,
 	here: (name: string, amount: Sen) =>
 		`Added here: ${name}, ${formatRinggit(amount)}`,
-	// Draft (#327): the copy has no line for voluntary EPF counted under life insurance's limit.
+	// Draft in the copy (#327): voluntary EPF counted under life insurance's limit.
 	spilled: (amount: Sen) =>
-		`Voluntary EPF above the EPF relief's limit: ${formatRinggit(amount)}`,
+		`From voluntary EPF, above the EPF relief's limit: ${formatRinggit(amount)}`,
 	empty:
 		"Nothing added yet. Each relief shows here with its limit once you add it.",
 } as const;

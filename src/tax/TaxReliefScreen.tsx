@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import {
 	type Details,
 	isComplete,
@@ -23,6 +23,7 @@ import { NoSalaryCard } from "#/site/NoSalaryCard";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
+import { useFocusAfterClose } from "#/site/sheet/sheet";
 import { SITE_WORDS } from "#/site/words";
 import {
 	type AlreadyCounted,
@@ -59,6 +60,9 @@ import {
 } from "./storage";
 import { TAX_WORDS } from "./words";
 import { openingYear } from "./year";
+
+/** Where focus goes after the sheet when its element is gone: Add, or the message in its place. */
+const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
 
 /** The saved salary the page reads: whole Details with the options its figures depend on. */
 interface SalaryShown {
@@ -111,20 +115,7 @@ export function TaxReliefScreen() {
 	const wide = useMediaQuery(LG_QUERY);
 	// Where focus goes once the sheet has closed, when what opened it is gone or has moved: a
 	// removed entry's row (Add), an edited entry's button, or the message once the list is full.
-	const [focusTo, setFocusTo] = useState<string | null>(null);
-	useEffect(() => {
-		if (focusTo === null || sheet.at !== "closed") return;
-		// After the sheet has given focus back, which it does as it closes.
-		const frame = requestAnimationFrame(() => {
-			(
-				document.getElementById(focusTo) ??
-				document.getElementById(ADD_ID) ??
-				document.getElementById(FULL_ID)
-			)?.focus();
-			setFocusTo(null);
-		});
-		return () => cancelAnimationFrame(frame);
-	}, [focusTo, sheet]);
+	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
 
 	const entries = entriesIn(record, year);
 	const from = salary ? fromSalary(salary.details, salary.options, year) : null;
@@ -158,7 +149,9 @@ export function TaxReliefScreen() {
 		setSheet({ at: "closed" });
 		setFocusTo(ADD_ID);
 	};
-	const limitsCard = <LimitsUsed year={year} limits={limits} />;
+	const limitsCard = (
+		<LimitsUsed year={year} limits={limits} hasSalary={salary !== null} />
+	);
 	return (
 		<div className="flex min-h-full flex-col">
 			<SiteHeader

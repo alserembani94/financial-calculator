@@ -99,12 +99,19 @@ paidCases({
 	row: (used, cap) => `${used} daripada ${cap}`,
 	reached: "Had dicapai",
 	over: (over) => `${over} yang melebihi had tidak dikira`,
-	shared: "KWSP dan insurans hayat berkongsi RM 7,000 kesemuanya",
+	shared: "KWSP dan insurans hayat berkongsi RM 7,000.00 kesemuanya",
 	here: (name, amount) => `Ditambah di sini: ${name}, ${amount}`,
 	spilled: (amount) =>
-		`Caruman sukarela KWSP yang melebihi had pelepasan KWSP: ${amount}`,
+		`Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: ${amount}`,
 	epfFromSalary:
 		"Caruman KWSP anda daripada Gaji sudah menggunakan RM 4,000.00 daripada RM 4,000.",
+	limitsFromSalary:
+		"Caruman KWSP anda daripada Gaji sudah menggunakan RM 4,000.00 daripada RM 4,000.00.",
+	epfNoSalary:
+		"Dikira seolah-olah tiada KWSP daripada gaji. Simpan gaji anda untuk melihat pembahagian penuh.",
+	epfRow: "KWSP (gaji dan sukarela)",
+	epfLimit:
+		"Berkongsi RM 4,000 dengan KWSP anda, kemudian RM 3,000 dengan insurans hayat",
 	life: "Insurans hayat atau takaful keluarga",
 	medicalInsurance: "Insurans perubatan atau pendidikan",
 	sports: "Sukan",

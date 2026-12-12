@@ -254,6 +254,7 @@ From #293. Each tile: name, one-line hint, and the cap as a fact (`sheet.limit`)
 | | Hint | Shares the EPF relief's RM4,000 with the EPF from your salary. Above that, it can use life insurance's RM3,000. | Berkongsi had RM4,000 pelepasan KWSP dengan caruman KWSP daripada gaji anda. Selebihnya boleh menggunakan had RM3,000 insurans hayat. |
 | | Limit line (replaces `sheet.limit`) | Shares RM4,000 with your EPF, then RM3,000 with life insurance | Berkongsi RM4,000 dengan KWSP anda, kemudian RM3,000 dengan insurans hayat |
 | | With salary | Your EPF from Salary already uses {used} of the RM4,000. | Caruman KWSP anda daripada Gaji sudah menggunakan {used} daripada RM4,000. |
+| | No salary (draft, #327) | Worked out as if no EPF comes from a salary. Save your salary to see the full split. | Dikira seolah-olah tiada KWSP daripada gaji. Simpan gaji anda untuk melihat pembahagian penuh. |
 | donations (s.44(6)) | Name | Donations | Derma |
 | | Hint | Money given to a body LHDN has approved, or to the government. Only counted when you file. | Wang yang diberi kepada badan yang diluluskan LHDN, atau kepada kerajaan. Hanya dikira semasa anda mengisi borang cukai. |
 | | Choice 1 | To an LHDN-approved body (up to 10% of your salary for the year) | Kepada badan yang diluluskan LHDN (sehingga 10% daripada gaji setahun) |
@@ -290,6 +291,8 @@ From #293. Each tile: name, one-line hint, and the cap as a fact (`sheet.limit`)
 
 One card beside the result (#288). Facts only: what's used against each limit, never what's left to spend.
 
+Every amount in the card, a limit too, shows with its sen (RM 7,000.00), so no row mixes two formats (#327, PM327-2).
+
 | id | English | Malay |
 |---|---|---|
 | limits.title | Limits used | Had yang digunakan |
@@ -300,6 +303,9 @@ One card beside the result (#288). Facts only: what's used against each limit, n
 | limits.source.commitments | From Commitments: {name}, {amount} | Daripada Komitmen: {name}, {amount} |
 | limits.source.here | Added here: {name}, {amount} | Ditambah di sini: {name}, {amount} |
 | limits.shared (s.49) | EPF and life insurance share {cap} in all | KWSP dan insurans hayat berkongsi {cap} kesemuanya |
+| limits.epfRow (draft, #327: the EPF relief's row, which voluntary EPF shares with the salary's EPF) | EPF (salary and voluntary) | KWSP (gaji dan sukarela) |
+| limits.spilled (draft, #327: on life insurance's row) | From voluntary EPF, above the EPF relief's limit: {amount} | Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: {amount} |
+| limits.epfNoSalary (draft, #327: on the EPF relief's row without a saved salary; the same line as voluntaryEpf's "No salary" in §8) | Worked out as if no EPF comes from a salary. Save your salary to see the full split. | Dikira seolah-olah tiada KWSP daripada gaji. Simpan gaji anda untuk melihat pembahagian penuh. |
 | limits.empty | Nothing added yet. Each relief shows here with its limit once you add it. | Belum ada apa-apa. Setiap pelepasan dipaparkan di sini bersama hadnya setelah anda menambahnya. |
 | limits.donations | Donations to approved bodies: {used} of {cap} (10% of salary for the year) | Derma kepada badan yang diluluskan: {used} daripada {cap} (10% daripada gaji setahun) |
 | limits.donations.gov | Donations to the government: {amount}, no limit | Derma kepada kerajaan: {amount}, tiada had |

@@ -90,6 +90,8 @@ export const SHEET: Words<typeof en.SHEET> = {
 	limit: (cap) => `Had ${ringgit(cap)} setahun`,
 	epfLimit: (cap, overflowCap) =>
 		`Berkongsi ${ringgit(cap)} dengan KWSP anda, kemudian ${ringgit(overflowCap)} dengan insurans hayat`,
+	epfNoSalary:
+		"Dikira seolah-⁠olah tiada KWSP daripada gaji. Simpan gaji anda untuk melihat pembahagian penuh.",
 	epfFromSalary: (used, cap) =>
 		`Caruman KWSP anda daripada Gaji sudah menggunakan ${formatRinggit(used)} daripada ${ringgit(cap)}.`,
 	save: "Simpan",
@@ -108,14 +110,17 @@ export const SHEET: Words<typeof en.SHEET> = {
 
 export const LIMITS: Words<typeof en.LIMITS> = {
 	title: "Had yang digunakan",
+	epfRow: "KWSP (gaji dan sukarela)",
 	row: (used, cap) => `${formatRinggit(used)} daripada ${formatRinggit(cap)}`,
 	reached: "Had dicapai",
 	over: (over) => `${formatRinggit(over)} yang melebihi had tidak dikira`,
 	shared: (cap) =>
-		`KWSP dan insurans hayat berkongsi ${ringgit(cap)} kesemuanya`,
+		`KWSP dan insurans hayat berkongsi ${formatRinggit(cap)} kesemuanya`,
+	fromSalary: (used, cap) =>
+		`Caruman KWSP anda daripada Gaji sudah menggunakan ${formatRinggit(used)} daripada ${formatRinggit(cap)}.`,
 	here: (name, amount) => `Ditambah di sini: ${name}, ${formatRinggit(amount)}`,
 	spilled: (amount) =>
-		`Caruman sukarela KWSP yang melebihi had pelepasan KWSP: ${formatRinggit(amount)}`,
+		`Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: ${formatRinggit(amount)}`,
 	empty:
 		"Belum ada apa-⁠apa. Setiap pelepasan dipaparkan di sini bersama hadnya setelah anda menambahnya.",
 };

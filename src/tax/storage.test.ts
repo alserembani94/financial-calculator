@@ -160,6 +160,69 @@ describe("the saved record", () => {
 	});
 });
 
+describe("a newer build's fields (CR327-6)", () => {
+	it("an older tab's save keeps them: the version, the record's and each year's fields, an entry's own and a year it never read", () => {
+		localStorage.setItem(
+			taxStorageKey,
+			JSON.stringify({
+				version: 2,
+				lines: { "7": { countsAs: "firstHome" } },
+				years: {
+					2024: { entries: [{ id: 1, relief: "sports", amount: 100 }] },
+					2026: {
+						tp1: true,
+						overrides: { "7": 120_000 },
+						entries: [
+							{ ...entry(), future: "kept" },
+							{ ...entry({ id: 2, relief: "sports" }), future: "gone" },
+						],
+					},
+				},
+			}),
+		);
+		const { record: read } = loadTax();
+		// This tab edits the first entry and removes the second.
+		saveTax(withEntries(read, 2026, [entry({ amount: 200_000 })]));
+		expect(kept()).toEqual({
+			version: 2,
+			lines: { "7": { countsAs: "firstHome" } },
+			years: {
+				2024: { entries: [{ id: 1, relief: "sports", amount: 100 }] },
+				2026: {
+					tp1: true,
+					overrides: { "7": 120_000 },
+					entries: [{ ...entry({ amount: 200_000 }), future: "kept" }],
+				},
+			},
+		});
+	});
+});
+
+describe("two tabs (QC: storage shared by two screens)", () => {
+	it("Clear saved details in tab B, then an edit in tab A: tab A saves every year it holds again, as Commitments does", () => {
+		saveTax(
+			withEntries(withEntries(emptyRecord(), 2025, [entry()]), 2026, [
+				entry({ relief: "sports", amount: 50_000 }),
+			]),
+		);
+		// Tab A reads the record as its page arrives.
+		const { record: tabA } = loadTax();
+		// Tab B clears everything: its own module, so only what's stored is shared.
+		localStorage.removeItem(taxStorageKey);
+		localStorage.removeItem(salaryStorageKey);
+		// Tab A edits 2026: its copy of both years is saved again.
+		saveTax(
+			withEntries(tabA, 2026, [entry({ relief: "sports", amount: 60_000 })]),
+		);
+		expect(kept()).toEqual(
+			record({
+				2025: { entries: [entry()] },
+				2026: { entries: [entry({ relief: "sports", amount: 60_000 })] },
+			}),
+		);
+	});
+});
+
 describe("Clear saved details", () => {
 	it("clears the record with the salary and the commitments", () => {
 		localStorage.setItem(salaryStorageKey, "{}");

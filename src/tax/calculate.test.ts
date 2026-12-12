@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { breakdown, DEFAULT_OPTIONS, type Details, YEARS } from "#/breakdown";
+import { CONFIG } from "#/breakdown/data";
 import {
 	fromSalary,
 	limitsUsed,
@@ -10,6 +11,7 @@ import {
 	socsoEisCap,
 	workOut,
 } from "./calculate";
+import { reliefFor } from "./reliefs";
 import type { PaidEntry } from "./storage";
 
 const OPTIONS: SalaryOptions = { skbbk: true };
@@ -388,4 +390,17 @@ describe("s.49: voluntary EPF shares the EPF relief, then life insurance's (#297
 			}),
 		]);
 	});
+});
+
+// CR327-3: the EPF relief's limit is read twice, by Salary (CONFIG's `epfRelief`, for the salary's
+// EPF) and by the year file's `epf` row (voluntary EPF's room). A data update to one alone would
+// count EPF twice or lose it, so each year ties the two.
+describe("the EPF relief's limit, one figure in each year", () => {
+	for (const year of YEARS)
+		it(`${year}: voluntary EPF's limit is Salary's EPF relief, and it overflows into life insurance's`, () => {
+			const epf = reliefFor(year, "voluntaryEpf");
+			expect(epf?.cap).toBe(CONFIG[year].epfRelief);
+			expect(epf?.overflow?.into).toBe("lifeInsurance");
+			expect(epf?.overflow?.cap).toBe(reliefFor(year, "lifeInsurance")?.cap);
+		});
 });

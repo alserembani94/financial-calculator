@@ -429,6 +429,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tax.LIMITS.row": { part: [150_000, 250_000] },
 	"tax.LIMITS.over": { over: [50_000] },
 	"tax.LIMITS.shared": { s49: [700_000] },
+	"tax.LIMITS.fromSalary": { epf: [264_000, 400_000] },
 	"tax.LIMITS.here": { named: ["Klinik gigi", 30_000] },
 	"tax.LIMITS.spilled": { spill: [100_000] },
 };
