@@ -1,4 +1,4 @@
-// Tax relief: the words in every page language, for `useWords(TAX_WORDS)` (#326).
+// Tax relief: the words in every page language, for `useWords(TAX_WORDS)` (#325, #326).
 
 import type { ByLang, Words } from "#/site/language";
 import * as en from "./wording";

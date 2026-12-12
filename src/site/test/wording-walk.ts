@@ -398,6 +398,26 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"map.WORKING.sources.prices": { years: [{ from: 2016, to: 2025 }] },
 	"map.STATES.noSavings": { under55: [false], from55: [true] },
 	"map.STATES.sixtyOrOver": { from60: [false], from75: [true] },
+	// Tax relief's tiles (#325): each relief's figures in both years, and each sub-limit.
+	"tax.RELIEFS.voluntaryEpf.hint": {
+		epf: [{ year: 2026, cap: 400_000, overflowCap: 300_000 }],
+	},
+	"tax.RELIEFS.tourismAdmission.hint": {
+		y2026: [{ year: 2026, cap: 100_000, overflowCap: 0 }],
+	},
+	"tax.RELIEFS.alimony.hint": {
+		spouse: [{ year: 2025, cap: 400_000, overflowCap: 0 }],
+	},
+	"tax.KINDS.vaccination.name": { cap: [100_000] },
+	"tax.KINDS.dental.name": { cap: [100_000] },
+	"tax.KINDS.checkupMentalHealthTests.name": { cap: [100_000] },
+	"tax.KINDS.learningDisabilityChild.name": {
+		y2025: [600_000],
+		y2026: [1_000_000],
+	},
+	"tax.KINDS.parentsFullCheckupVaccination.name": { cap: [100_000] },
+	"tax.KINDS.upskilling.name": { cap: [200_000] },
+	"tax.DONATION_CHOICES.approvedBody": { tenth: [10] },
 };
 
 const isElement = (value: object) => "$$typeof" in value;
