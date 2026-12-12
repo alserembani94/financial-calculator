@@ -25,6 +25,23 @@ describe("ResultFigure", () => {
 		).toBeInTheDocument();
 	});
 
+	it("reads and announces a prefix with the amount", () => {
+		vi.useFakeTimers();
+		const { rerender } = renderInApp(
+			<ResultFigure label="Possible refund" amount={3850} prefix="About" />,
+		);
+		expect(
+			screen.getByText(/^About RM\s38\.50$/, { selector: ".sr-only" }),
+		).toBeInTheDocument();
+		rerender(
+			<ResultFigure label="Possible refund" amount={6650} prefix="About" />,
+		);
+		act(() => vi.advanceTimersByTime(600));
+		expect(screen.getByRole("status")).toHaveTextContent(
+			/Possible refund: About RM\s66\.50/,
+		);
+	});
+
 	it("doesn't announce the first value, then announces the settled new one once", () => {
 		vi.useFakeTimers();
 		const { rerender } = renderInApp(

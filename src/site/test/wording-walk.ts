@@ -336,6 +336,14 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"commitments.ON_SALARY.totals": {
 		over: [amount("RM 1,154.83"), amount("RM 1,000.00")],
 	},
+	// #326: Tax relief's figures, each year, and the day its sources were checked.
+	"tax.YEAR.filingSeason": { y2025: [2025], y2026: [2026] },
+	"tax.RESULT.pcbYearNote": { pcb: [20_750] },
+	"tax.RESULT.rules": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.COUNTED.line": { total: [1_335_000] },
+	"tax.COUNTED.children": { one: [1, 200_000], three: [3, 200_000] },
+	"tax.COUNTED.usedOf": { full: [400_000, 400_000], part: [16_380, 35_000] },
+	"tax.SOURCES.checked": { day: ["2026-12-12"] },
 	// #227: the day the links were checked.
 	"commitments.LEARN_MORE.checked": { day: ["2026-12-11"] },
 	// A source with no Malay version (#225): the policy document, by its English title.

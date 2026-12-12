@@ -676,6 +676,89 @@ describe("Tools (#324)", () => {
 		]);
 	});
 
+	it("has Tax relief's card from copy §1 (#326)", () => {
+		expect([en.NAV["tax-relief"], ms.NAV["tax-relief"]]).toEqual([
+			"Tax relief",
+			"Pelepasan cukai",
+		]);
+		expect([en.NAV.lines["tax-relief"], ms.NAV.lines["tax-relief"]]).toEqual([
+			"Your tax reliefs against each limit, and a possible refund",
+			"Pelepasan cukai anda berbanding setiap had, dan anggaran bayaran balik",
+		]);
+	});
+
+	for (const prefix of ["", "/ms"])
+		it(`${prefix}/tax-relief: marks Tools, and ticks Tax relief's card, after Commitments' (#326)`, async () => {
+			const user = userEvent.setup();
+			await visit(`${prefix}/tax-relief`);
+			expect(
+				within(nav())
+					.getAllByRole("link")
+					.filter((a) => a.hasAttribute("aria-current")),
+			).toEqual([]);
+			expect(tools()).toHaveAttribute("data-current", "true");
+			expect(tools()).toHaveAccessibleDescription(W.NAV.hasThisPage);
+			expect(more()).not.toHaveAttribute("data-current");
+			await user.click(tools());
+			const menu = await screen.findByRole("menu", { name: W.NAV.tools });
+			const card = within(menu).getByRole("menuitem", {
+				name: `${W.NAV["tax-relief"]} ${W.NAV.thisPage}`,
+			});
+			expect(card).toHaveAttribute("href", `${prefix}/tax-relief`);
+			expect(card).toHaveAccessibleDescription(W.NAV.lines["tax-relief"]);
+			expect(card).toHaveAttribute("data-current", "true");
+			// A receipt with lines (lucide has no receipt with a percent sign), then the tick.
+			const icons = [...card.querySelectorAll("svg")].map(
+				(svg) => svg.getAttribute("class")?.split(" ")[1],
+			);
+			expect(icons).toEqual(["lucide-receipt-text", "lucide-check"]);
+			// Commitments' card isn't ticked.
+			const commitments = within(menu).getByRole("menuitem", {
+				name: W.NAV.commitments,
+			});
+			expect(commitments).not.toHaveAttribute("data-current");
+			expect(commitments.querySelector(".lucide-check")).toBeNull();
+		});
+
+	it("moves along the row with Right and Left, and wraps round (#326: two cards)", async () => {
+		const user = userEvent.setup();
+		await visit("/salary");
+		tools().focus();
+		await user.keyboard("{Enter}");
+		const menu = await screen.findByRole("menu", { name: NAV.tools });
+		const commitments = within(menu).getByRole("menuitem", {
+			name: NAV.commitments,
+		});
+		const taxRelief = within(menu).getByRole("menuitem", {
+			name: NAV["tax-relief"],
+		});
+		await waitFor(() => expect(commitments).toHaveFocus());
+		await user.keyboard("{ArrowRight}");
+		expect(taxRelief).toHaveFocus();
+		await user.keyboard("{ArrowRight}");
+		expect(commitments).toHaveFocus();
+		await user.keyboard("{ArrowLeft}");
+		expect(taxRelief).toHaveFocus();
+		await user.keyboard("{ArrowLeft}");
+		expect(commitments).toHaveFocus();
+	});
+
+	it("follows Tax relief's card to /tax-relief, in-app", async () => {
+		const user = userEvent.setup();
+		const { router } = await visit("/salary");
+		await user.click(tools());
+		const menu = await screen.findByRole("menu", { name: NAV.tools });
+		await user.click(
+			within(menu).getByRole("menuitem", { name: NAV["tax-relief"] }),
+		);
+		await waitFor(() =>
+			expect(router.state.location.pathname).toBe("/tax-relief"),
+		);
+		await waitFor(() =>
+			expect(tools()).toHaveAttribute("data-current", "true"),
+		);
+	});
+
 	for (const prefix of ["", "/ms"])
 		it(`${prefix}/commitments: marks Tools, says so closed, and ticks Commitments' card in it`, async () => {
 			const user = userEvent.setup();
@@ -701,6 +784,7 @@ describe("Tools (#324)", () => {
 			const items = within(menu).getAllByRole("menuitem");
 			expect(items.map((i) => i.getAttribute("href"))).toEqual([
 				`${prefix}/commitments`,
+				`${prefix}/tax-relief`,
 			]);
 			// Found by its name, so a second tool doesn't move it (CR324-2).
 			const card = within(menu).getByRole("menuitem", {
@@ -732,12 +816,12 @@ describe("Tools (#324)", () => {
 			expect(within(menu).getAllByRole("menuitem")).toHaveLength(
 				TOOL_PAGES.length,
 			);
-			const card = within(menu).getByRole("menuitem", {
-				name: W.NAV.commitments,
-			});
-			expect(card).not.toHaveAttribute("data-current");
-			expect(card).toHaveClass("rounded-card", "border-line-neutral");
-			expect(card.querySelector(".lucide-check")).toBeNull();
+			// Commitments and Tax relief (#326) alike.
+			for (const card of within(menu).getAllByRole("menuitem")) {
+				expect(card).not.toHaveAttribute("data-current");
+				expect(card).toHaveClass("rounded-card", "border-line-neutral");
+				expect(card.querySelector(".lucide-check")).toBeNull();
+			}
 		});
 
 	it("opens from the keyboard on Commitments, Escape back to the button; opening it closes More", async () => {

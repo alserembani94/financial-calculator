@@ -528,6 +528,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			"/about",
 			"/map",
 			"/commitments",
+			"/tax-relief",
 			"/ccris",
 			"/interest",
 			"/articles",
@@ -632,6 +633,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		const slugs = [
 			"salary",
 			"commitments",
+			"tax-relief",
 			"map",
 			"epf",
 			"socso",

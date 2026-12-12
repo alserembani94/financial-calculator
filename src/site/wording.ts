@@ -102,6 +102,8 @@ export const NAV = {
 	tools: "Tools",
 	/** A tool, under Tools (#218, then #324): its card's name. */
 	commitments: "Commitments",
+	/** A tool, under Tools (#326, copy §1). */
+	"tax-relief": "Tax relief",
 	map: "Your map",
 	articles: "Articles",
 	about: "About",
@@ -128,6 +130,7 @@ export const NAV = {
 	lines: {
 		salary: "Your take-home pay, line by line",
 		commitments: "Loans and other monthly payments against your take-home",
+		"tax-relief": "Your tax reliefs against each limit, and a possible refund",
 		map: "Your EPF savings by 60",
 		articles: "What's changing, and how it affects your numbers",
 		about: "How Petawang works things out",
@@ -140,6 +143,7 @@ export const NAV = {
 	} satisfies Record<
 		| "salary"
 		| "commitments"
+		| "tax-relief"
 		| "map"
 		| "articles"
 		| "about"
