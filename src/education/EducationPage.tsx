@@ -19,6 +19,7 @@ import { usePageHref, useWords } from "#/site/page-language";
 import { PageEnd, Section } from "#/site/ReadingPage";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
+import { ToolLinkLine } from "#/site/ToolLinkLine";
 import { SITE_WORDS } from "#/site/words";
 import { exampleBands, exampleRows } from "./examples";
 import type { YearRules } from "./wording";
@@ -209,6 +210,11 @@ function PcbRates({ rules }: { rules: YearRules }) {
 					/>
 				))}
 			</ul>
+			<ToolLinkLine
+				page="tax-relief"
+				sentence={text.toTaxRelief}
+				className={sentence}
+			/>
 			<h3 className="text-body font-semibold">{text.ratesHeading}</h3>
 			<p className={sentence}>
 				{text.none} {text.bands}

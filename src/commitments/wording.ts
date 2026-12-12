@@ -9,6 +9,7 @@
 import type { ReactNode } from "react";
 import { formatBasisPoints, formatRinggit } from "#/design-system";
 import { formatDate, formatMonth } from "#/site/language";
+import type { LinkSentence } from "#/site/ToolLinkLine";
 import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";
 import {
 	AMOUNT_MAX,
@@ -561,6 +562,16 @@ export const LEARN_MORE = {
 	/** Under the links, with `LEARN_MORE.checkedOn`. */
 	checked: (iso: string) => `Links checked ${formatDate(iso, "en")}.`,
 };
+
+/**
+ * The way to Tax relief (#333, copy §14 `commitments.toTaxRelief`): one line at the page's foot, not
+ * one on each line, so no line reads as a hint to claim (ADR-0001).
+ */
+export const TO_TAX_RELIEF: LinkSentence = [
+	"Some of these may count for tax relief. See ",
+	"Tax relief",
+	".",
+];
 
 /**
  * Salary's card (copy §12, #228), near "What this adds up to by 60": with saved commitments, where

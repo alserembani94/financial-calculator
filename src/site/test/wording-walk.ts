@@ -241,6 +241,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"salary.BREAKDOWN.working.rules": { year: [2025] },
 	"salary.BREAKDOWN.working.epfRounding": { gap: [100] },
 	"salary.EMPTY.explanation": { year: [2026] },
+	"salary.TO_TAX_RELIEF": Object.fromEntries(YEARS.map((y) => [y, [y]])),
 	"salary.SALARY_CARD.body": { epf: [110000] },
 	"education.percent": { whole: [0.11], part: [0.0175] },
 	"education.bandLabel": {
