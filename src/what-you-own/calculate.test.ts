@@ -6,6 +6,7 @@ import { ACCESS_GROUPS } from "#/guides/savings-kinds";
 import { whatYouOwn } from "./calculate";
 import {
 	asAtProblem,
+	edited,
 	isFormKind,
 	isThing,
 	isUnitsKind,
@@ -129,5 +130,46 @@ describe("the checks (#307, copy §10.3)", () => {
 		expect(asAtProblem("2027-01", "2026-12")).toBe("future");
 		// Months compare as months, not as numbers: October is after September.
 		expect(asAtProblem("2026-10", "2026-09")).toBe("future");
+	});
+});
+
+describe("an edit (#310, CR310-3)", () => {
+	it("takes the form's fields over the item's, and keeps a field set elsewhere", () => {
+		// A field the form doesn't show, as a later ticket sets one (spec #306's loan link).
+		const kept = {
+			id: 7,
+			kind: "unittrust",
+			name: "Fund",
+			asAt: "2026-01",
+			units: "10",
+			price: "1",
+			loanId: 3,
+		} as const;
+		const after = edited(kept, {
+			kind: "unittrust",
+			name: "",
+			asAt: "2026-12",
+			units: "12.5",
+			price: "0.7321",
+		});
+		expect(after).toEqual({
+			id: 7,
+			kind: "unittrust",
+			name: "",
+			asAt: "2026-12",
+			units: "12.5",
+			price: "0.7321",
+			loanId: 3,
+		});
+		// The item it was given is left as it was.
+		expect(kept.units).toBe("10");
+		expect(
+			edited(item(2, 500, "property"), {
+				kind: "property",
+				name: "Flat",
+				asAt: "2026-11",
+				value: 900,
+			}),
+		).toEqual({ ...item(2, 900, "property"), name: "Flat", asAt: "2026-11" });
 	});
 });

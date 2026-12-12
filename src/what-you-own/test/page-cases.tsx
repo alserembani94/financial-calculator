@@ -79,14 +79,31 @@ export interface PageWords {
 	errorNotNumber: string;
 	errorDecimals: string;
 	errorNotAboveZero: string;
+	/** Units × price under half a sen, editing (with Remove) and adding (§18, PM310-2). */
+	errorTotalZero: string;
+	errorTotalZeroAdding: string;
 	/** On a Malay page, the English strings of the wording modules found in its text. */
 	englishIn?: (text: string) => string[];
 }
 
 /** A name matcher that reads a no-break space as a space: amounts have one after "RM". */
 const named = (text: string) => (name: string) => norm(name) === norm(text);
+/** A figure kept whole on a line where it fits, broken after a comma where it can't (PM310-1). */
+const WHOLE = '<span class="inline-block max-w-full">';
 const norm = (value: string) =>
 	value.replace(/\s+/g, " ").replaceAll("⁠", "").trim();
+/**
+ * A text matcher for a message whose figures are in their own spans: the innermost element whose
+ * whole text is the message.
+ */
+const message =
+	(text: string) =>
+	(_: string, element: Element | null): boolean =>
+		element !== null &&
+		norm(element.textContent ?? "") === norm(text) &&
+		![...element.children].some(
+			(child) => norm(child.textContent ?? "") === norm(text),
+		);
 /** A node's text as it reads, each part apart from the next, without the word joiners. */
 const read = (node: Element | null) => {
 	if (!node) return "";
@@ -441,11 +458,16 @@ export function pageCases(W: PageWords) {
 			await user.type(value, "100000000.01");
 			await user.click(save);
 			const tooLarge = within(form).getByText(
-				W.errorTooLarge("RM 100,000,000.01"),
+				message(W.errorTooLarge("RM 100,000,000.01")),
 			);
-			// Both amounts break only after a thousands comma (QA307-5).
-			expect(tooLarge.innerHTML).toContain("100,<wbr>000,<wbr>000.01");
-			expect(tooLarge.innerHTML).toContain("100,<wbr>000,<wbr>000.00");
+			// Both amounts break only after a thousands comma (QA307-5), and each is kept whole on a
+			// line wherever it fits, so a wrap never makes one read as two numbers (PM310-1).
+			expect(tooLarge.innerHTML).toContain(
+				`${WHOLE}RM&nbsp;100,<wbr>000,<wbr>000.01</span>`,
+			);
+			expect(tooLarge.innerHTML).toContain(
+				`${WHOLE}(RM&nbsp;100,<wbr>000,<wbr>000.00</span>`,
+			);
 			expect(kept()).toBeNull();
 			// The most it takes is fine.
 			await user.clear(value);
@@ -1259,14 +1281,28 @@ export function pageCases(W: PageWords) {
 				expect(read(totalIn(form))).toBe(norm(`${W.total} ${total}`));
 				await user.click(within(form).getByRole("button", { name: W.save }));
 				expect(priceIn(form)).toHaveFocus();
-				const tooLarge = within(form).getByText(W.errorTooLarge(total));
-				expect(tooLarge.innerHTML).toContain("100,<wbr>000,<wbr>000.00");
+				const tooLarge = within(form).getByText(
+					message(W.errorTooLarge(total)),
+				);
+				// Each amount is kept whole where it fits, else breaks after a comma (PM310-1).
+				expect(tooLarge.innerHTML).toContain(
+					`${WHOLE}RM&nbsp;100,<wbr>001,<wbr>000.00</span>`,
+				);
+				expect(tooLarge.innerHTML).toContain(
+					`${WHOLE}(RM&nbsp;100,<wbr>000,<wbr>000.00</span>`,
+				);
+				// The Total, an amount alone, breaks only after a comma too (CR310-5).
+				expect(totalIn(form)?.innerHTML).toBe(
+					`<span>${W.total}</span><span class="min-w-0 tabular-nums wrap-anywhere">RM&nbsp;100,<wbr>001,<wbr>000.00</span>`,
+				);
 				expect(unitsIn(form)).not.toHaveAttribute("aria-invalid");
 				// The most an item takes: 9,999,999.9999 × RM 10 rounds up to RM 100,000,000.00.
 				await user.clear(priceIn(form));
 				await user.type(priceIn(form), "10");
 				expect(read(totalIn(form))).toBe(norm(`${W.total} RM 100,000,000.00`));
-				expect(within(form).queryByText(W.errorTooLarge(total))).toBeNull();
+				expect(
+					within(form).queryByText(message(W.errorTooLarge(total))),
+				).toBeNull();
 				// A product under half a sen is nothing: RM 0.00.
 				await user.clear(unitsIn(form));
 				await user.type(unitsIn(form), "1");
@@ -1274,7 +1310,11 @@ export function pageCases(W: PageWords) {
 				await user.type(priceIn(form), "0.0049");
 				expect(read(totalIn(form))).toBe(norm(`${W.total} RM 0.00`));
 				await user.click(within(form).getByRole("button", { name: W.save }));
-				expect(within(form).getByText(W.errorZeroAdding)).toBeInTheDocument();
+				// Each number is above 0, so the error says it's their total (PM310-2).
+				expect(
+					within(form).getByText(W.errorTotalZeroAdding),
+				).toBeInTheDocument();
+				expect(within(form).queryByText(W.errorZeroAdding)).toBeNull();
 				expect(priceIn(form)).toHaveFocus();
 				expect(kept()).toBeNull();
 				// Back to the most, which saves.
@@ -1351,7 +1391,7 @@ export function pageCases(W: PageWords) {
 				]);
 			});
 
-			it("editing, a product under RM 0.01 offers Remove", async () => {
+			it("editing, a product under RM 0.01 says so and offers Remove", async () => {
 				savedUnits([{ name: "Fund" }]);
 				const user = userEvent.setup();
 				await visit();
@@ -1366,7 +1406,41 @@ export function pageCases(W: PageWords) {
 				await user.clear(unitsIn(form));
 				await user.type(unitsIn(form), "1");
 				await user.click(within(form).getByRole("button", { name: W.save }));
-				expect(within(form).getByText(W.errorZero)).toBeInTheDocument();
+				expect(within(form).getByText(W.errorTotalZero)).toBeInTheDocument();
+				expect(priceIn(form)).toHaveFocus();
+			});
+
+			it("takes at most 24 characters of units or a price, typed or pasted (CR310-4)", async () => {
+				const user = userEvent.setup();
+				await visit();
+				const form = await open(user, shares);
+				const thirty = "1".repeat(30);
+				await user.type(unitsIn(form), thirty);
+				expect(unitsIn(form)).toHaveValue("1".repeat(24));
+				await user.click(priceIn(form));
+				await user.paste(`RM ${thirty}`);
+				expect(priceIn(form)).toHaveValue(`RM ${"1".repeat(21)}`);
+			});
+
+			it("a units line's figures break only after a thousands comma (QA310-1)", async () => {
+				savedUnits([
+					{ kind: "shares", units: "9999999.9999", price: "10" },
+					{ kind: "gold", units: "1", price: "99999999.9999" },
+				]);
+				await visit();
+				const lines = [...document.querySelectorAll("[data-units]")];
+				expect(lines.map(read)).toEqual([
+					norm(W.unitsLine("9,999,999.9999", "RM 10.00")),
+					norm(W.gramsLine("1", "RM 99,999,999.9999")),
+				]);
+				// Each figure with a comma is kept whole where it fits, else breaks after a comma.
+				expect(lines[0].innerHTML).toContain(
+					`${WHOLE}9,<wbr>999,<wbr>999.9999</span>`,
+				);
+				expect(lines[0].innerHTML).toContain(" RM&nbsp;10.00");
+				expect(lines[1].innerHTML).toContain(
+					`${WHOLE}RM&nbsp;99,<wbr>999,<wbr>999.9999</span>`,
+				);
 			});
 
 			it("reads a saved units item only if its units and price read, and keeps one it can't as it is", async () => {

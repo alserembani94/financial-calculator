@@ -129,6 +129,19 @@ export interface UnitsItem extends ItemBase {
 /** One thing the person owns, as saved (spec #306, "Item shape"). */
 export type Item = ValueItem | UnitsItem;
 
+/** What a kind's form hands back on Save: the item as it's saved, but for its id. */
+export type Entry = Omit<ValueItem, "id"> | Omit<UnitsItem, "id">;
+
+/**
+ * An item after its form's Save: what the form holds, over what the item held. Fields the form
+ * doesn't show, set elsewhere (spec #306: a loan linked from Commitments, what Tax relief counts),
+ * stay as they were (CR310-3). A kind is fixed while editing, so no field of another shape is left.
+ */
+export const edited = (item: Item, entry: Entry): Item => ({
+	...item,
+	...entry,
+});
+
 /** Why a value can't be saved (copy §10.3), or null when it can. */
 export type ValueProblem = "empty" | "zero" | "too-large";
 

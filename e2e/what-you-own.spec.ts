@@ -206,6 +206,41 @@ const wrapsIn = (page: Page, selector: string) =>
 			return wraps;
 		}),
 	);
+/**
+ * Text that runs past the box it sits in (QA310-1): each line of each text node under `root`, by
+ * its own range's rectangles, against the nearest `box` it's in. An element's own box doesn't
+ * show this: a figure that can't wrap overflows its span while the span stays inside its row, so
+ * `runsPast` and `clippedIn` miss it. Each as `"its first 30 characters" past by Npx`.
+ */
+const textPast = (page: Page, root: string, box: string) =>
+	page.evaluate(
+		([root, box]) => {
+			const past: string[] = [];
+			for (const scope of document.querySelectorAll(root)) {
+				const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+				for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+					const edge = node.parentElement
+						?.closest(box)
+						?.getBoundingClientRect();
+					if (!edge) continue;
+					const range = document.createRange();
+					range.selectNodeContents(node);
+					for (const line of range.getClientRects()) {
+						const by = Math.max(line.right - edge.right, edge.left - line.left);
+						if (line.width > 0 && by > 0.5)
+							past.push(
+								`"${(node.textContent ?? "").slice(0, 30)}" past by ${Math.round(by)}px`,
+							);
+					}
+				}
+			}
+			return past;
+		},
+		[root, box] as const,
+	);
+/** The boxes a form's text sits in: a field, the Total's line, else the form. */
+const FORM_BOXES = ':has(> input), [data-figure="total"], form';
+
 /** A wrap between two of an amount's digits, or a digit and its decimal point. */
 const midAmount = (wrap: string) => /[\d.]\|[\d.]/.test(wrap);
 
@@ -495,8 +530,9 @@ const LONG = [
 		kind: "shares",
 		name: "",
 		asAt: "2026-12",
-		units: "9999999.9999",
-		price: "10",
+		// The longest units a line shows within the most: 9,999,999,999.9999 × RM 0.01 (QA310-1).
+		units: "9999999999.9999",
+		price: "0.01",
 	},
 	{
 		id: 4,
@@ -538,6 +574,25 @@ for (const width of [320, 375] as const)
 			// The total of all four: RM 399,999,999.99.
 			expect(await total(page)).toBe("39999999999");
 			await check("list");
+			for (const run of await textPast(page, "main li", "li"))
+				wide.push(`${W.path} list: ${run}`);
+			// Positive control: the units lines as they were, with no break offered after a comma,
+			// run out of their row at 320px, and this check sees it (QA310-1). Reloaded below.
+			if (width === 320) {
+				await page.locator("[data-units]").evaluateAll((lines) => {
+					for (const line of lines) {
+						const text = line.textContent;
+						line.textContent = text;
+					}
+				});
+				expect(
+					await textPast(page, "main li", "li"),
+					"the check sees a units line that can't wrap",
+				).not.toEqual([]);
+				await page.reload();
+				await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+				await page.evaluate(() => document.fonts.ready);
+			}
 			const rowWraps = await wrapsIn(
 				page,
 				'[data-figure="value"], [data-units]',
@@ -566,6 +621,8 @@ for (const width of [320, 375] as const)
 				.click();
 			await atRest(page);
 			await check("form, too large");
+			for (const run of await textPast(page, "[role=dialog] form", FORM_BOXES))
+				wide.push(`${W.path} form, too large: ${run}`);
 			const errorWraps = await wrapsIn(page, '[role="dialog"] .text-negative');
 			amountWraps.push(...errorWraps);
 			for (const wrap of errorWraps.filter(midAmount))
@@ -595,6 +652,8 @@ for (const width of [320, 375] as const)
 				.click();
 			await atRest(page);
 			await check("units form, too large");
+			for (const run of await textPast(page, "[role=dialog] form", FORM_BOXES))
+				wide.push(`${W.path} units form, too large: ${run}`);
 			const unitsWraps = await wrapsIn(
 				page,
 				'[role="dialog"] .text-negative, [role="dialog"] [data-figure="total"]',
@@ -632,6 +691,48 @@ for (const width of [320, 375] as const)
 			amountWraps.filter((wrap) => wrap.includes(",|")).length,
 		).toBeGreaterThan(0);
 	});
+
+test("at 390px, a units × price error keeps each amount whole on a line where it fits, in both languages (PM310-1)", async ({
+	page,
+}) => {
+	await fixClock(page);
+	await page.setViewportSize({ width: 390, height: 900 });
+	await seedItems(page, []);
+	for (const lang of LANGS) {
+		const W = WORDS[lang];
+		await page.goto(W.path);
+		await page.evaluate(() => document.fonts.ready);
+		await page.getByRole("button", { name: W.add }).click();
+		const sheet = page.getByRole("dialog");
+		await sheet.getByRole("button", { name: tileName(W.shares) }).click();
+		await atRest(page);
+		await sheet
+			.getByRole("textbox", { name: W.units, exact: true })
+			.fill("10000000");
+		await sheet.getByRole("textbox", { name: W.priceUnit }).fill("10.0001");
+		await sheet.getByRole("button", { name: W.save }).click();
+		await atRest(page);
+		const error = '[role="dialog"] .text-negative';
+		// The message wraps, at a space: the price's column is half the form's width.
+		const wraps = await wrapsIn(page, error);
+		expect(wraps.length, `${lang}: the message wraps`).toBeGreaterThan(0);
+		expect(
+			wraps.filter((wrap) => wrap.includes(",|") || midAmount(wrap)),
+			`${lang}: no amount is broken`,
+		).toEqual([]);
+		// Positive control: without the amounts kept whole, the line breaks inside one, after a
+		// comma, as before this fix.
+		await page.locator(`${error} .inline-block`).evaluateAll((spans) => {
+			for (const span of spans) span.classList.remove("inline-block");
+		});
+		expect(
+			(await wrapsIn(page, error)).filter((wrap) => wrap.includes(",|")),
+			`${lang}: the check sees an amount broken in two`,
+		).not.toEqual([]);
+		await page.keyboard.press("Escape");
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+	}
+});
 
 test("two tabs: what each adds is kept, and what Clear saved details cleared in one stays gone in the other (CR307-2, QA307-2)", async ({
 	context,

@@ -29,7 +29,9 @@ export interface TextFieldProps extends RACTextFieldProps {
  *
  * **Use it** for short text that has no fixed set of answers. **Don't use it**
  * for numbers or money (use `NumberField`, which formats and validates them) or
- * for a choice from a known list (use `Select` or `RadioGroup`).
+ * for a choice from a known list (use `Select` or `RadioGroup`). The exception
+ * is a number kept as the exact decimal text typed, such as What you own's
+ * units and price, which `NumberField` would turn into floating point.
  *
  * **Default variant:** there's one.
  *

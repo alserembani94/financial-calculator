@@ -123,13 +123,17 @@ pageCases({
 	priceUnit: "Harga seunit",
 	priceGram: "Harga segram",
 	unitsHelp:
-		"Sehingga 4 tempat perpuluhan. Taip harga yang anda lihat hari ini: Petawang tidak mencari harga.",
+		"Sehingga 4 tempat perpuluhan. Taip harga yang anda lihat hari ini, dalam ringgit: Petawang tidak mencari harga.",
 	total: "Jumlah",
 	unitsLine: (units, price) => `${units} unit pada harga ${price}`,
 	gramsLine: (grams, price) => `${grams} g pada harga ${price} segram`,
 	errorNotNumber: "Sila masukkan nombor, contohnya 20 atau 12.5.",
 	errorDecimals: "Sila gunakan sehingga 4 tempat perpuluhan.",
 	errorNotAboveZero: "Sila masukkan nombor melebihi 0.",
+	errorTotalZero:
+		"Jumlahnya kurang daripada RM 0.01. Sila semak kedua-⁠dua nombor, atau buang item ini.",
+	errorTotalZeroAdding:
+		"Jumlahnya kurang daripada RM 0.01. Sila semak kedua-⁠dua nombor.",
 	englishIn: (text) => {
 		expect(ENGLISH.length).toBeGreaterThan(500);
 		return ENGLISH.filter((words) => text.includes(words));

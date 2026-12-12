@@ -93,7 +93,8 @@ export const FORM: Words<typeof en.FORM> = {
 	grams: "Gram",
 	priceUnit: "Harga seunit",
 	priceGram: "Harga segram",
-	unitsHelp: `Sehingga ${DECIMALS_MAX} tempat perpuluhan. Taip harga yang anda lihat hari ini: Petawang tidak mencari harga.`,
+	// Draf (§18): cadangan perubahan pada §10.2 yang diluluskan, "dalam ringgit" (CR310-2).
+	unitsHelp: `Sehingga ${DECIMALS_MAX} tempat perpuluhan. Taip harga yang anda lihat hari ini, dalam ringgit: Petawang tidak mencari harga.`,
 	total: "Jumlah",
 	asAt: "Pada",
 	asAtHelp: "Bulan nilai ini betul. Bulan ini, kecuali anda mengubahnya.",
@@ -119,10 +120,14 @@ export const FORM: Words<typeof en.FORM> = {
 		decimals: `Sila gunakan sehingga ${DECIMALS_MAX} tempat perpuluhan.`,
 		// Draf (§18).
 		"not-above-zero": "Sila masukkan nombor melebihi 0.",
+		// Draf (§18).
+		"total-zero": `Jumlahnya kurang daripada ${formatRinggit(1)}. Sila semak kedua-⁠dua nombor, atau buang item ini.`,
 	},
 	// Draf (§17).
 	errorsAdding: {
 		empty: "Sila masukkan nilai.",
 		zero: `Sila masukkan jumlah melebihi ${formatRinggit(0)}.`,
+		// Draf (§18).
+		"total-zero": `Jumlahnya kurang daripada ${formatRinggit(1)}. Sila semak kedua-⁠dua nombor.`,
 	},
 };

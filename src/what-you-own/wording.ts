@@ -118,7 +118,11 @@ export const FORM = {
 	grams: "Grams",
 	priceUnit: "Price a unit",
 	priceGram: "Price a gram",
-	unitsHelp: `Up to ${DECIMALS_MAX} decimal places. Type the price you see today: Petawang doesn't look prices up.`,
+	/**
+	 * Draft (§18): a proposed change to approved §10.2, adding "in ringgit" (CR310-2), since shares
+	 * can be bought abroad and a price in another currency would be read as ringgit.
+	 */
+	unitsHelp: `Up to ${DECIMALS_MAX} decimal places. Type the price you see today, in ringgit: Petawang doesn't look prices up.`,
 	/** Units × price, as worked out while typing (copy §10.2). */
 	total: "Total",
 	asAt: "As at",
@@ -149,6 +153,11 @@ export const FORM = {
 		decimals: `Please use up to ${DECIMALS_MAX} decimal places.`,
 		/** Units or a price of 0 or below. Draft (§18): the copy names no error for it. */
 		"not-above-zero": "Please enter a number above 0.",
+		/**
+		 * Units × price under half a sen, so RM 0.00 (PM310-2), under the price. Draft (§18): each
+		 * number is above 0, so "an amount above RM 0.00" wouldn't say what's wrong.
+		 */
+		"total-zero": `The total is less than ${formatRinggit(1)}. Please check both numbers, or remove this item.`,
 	},
 	/**
 	 * While adding there's no Remove, so the errors that offer it say what to do alone (CR307-14).
@@ -157,5 +166,7 @@ export const FORM = {
 	errorsAdding: {
 		empty: "Please enter the value.",
 		zero: `Please enter an amount above ${formatRinggit(0)}.`,
+		/** Draft (§18). */
+		"total-zero": `The total is less than ${formatRinggit(1)}. Please check both numbers.`,
 	},
 } as const;

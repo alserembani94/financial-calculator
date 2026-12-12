@@ -545,17 +545,28 @@ Strings the first build of the page (#307) needed that §1 to §14 don't give. *
 
 ## 18. Units × price drafts (#310)
 
-Strings the units × price build (#310) needed that §1 to §17 don't give. **Drafts, for the owner's review, and the Malay for the Malay specialist's.** Malay written from the meaning, in the register of §10.3's errors.
+Strings the units × price build (#310) needed that §1 to §17 don't give. **Drafts, for the owner's review.** The Malay was written from the meaning by the Malay specialist pass (fix round, `what-you-own/build/310/malay-rewrite.md`), in the register of §10.3's errors.
 
 | Where | English | Malay |
 |---|---|---|
 | Units line, exactly one unit (§5's "{units} units at {price}" reads "1 units"; Malay "unit" doesn't change) | 1 unit at {price} | 1 unit pada harga {price} |
 | Units, grams or a price of 0 or below (§10.3 names none) | Please enter a number above 0. | Sila masukkan nombor melebihi 0. |
+| Units × price under half a sen, so RM 0.00, while editing (PM310-2: each number is above 0, so §10.3's "an amount above RM 0.00" doesn't say what's wrong) | The total is less than RM 0.01. Please check both numbers, or remove this item. | Jumlahnya kurang daripada RM 0.01. Sila semak kedua-dua nombor, atau buang item ini. |
+| The same, while adding (no Remove to offer, as §17's adding errors) | The total is less than RM 0.01. Please check both numbers. | Jumlahnya kurang daripada RM 0.01. Sila semak kedua-dua nombor. |
+
+**Proposed change to approved §10.2** (CR310-2; applied in code as a draft, for the owner to accept or undo). The picker offers shares "On Bursa Malaysia or abroad", but nothing says the price is in ringgit, so a price typed in US dollars is silently read as ringgit and the value is about 4 times too low. The help is the description of both fields, so screen readers hear it with each. Only "in ringgit" is added; the rest stays as approved.
+
+| Where | Approved | Proposed (in code) |
+|---|---|---|
+| §10.2 Units help, English | Up to 4 decimal places. Type the price you see today: Petawang doesn't look prices up. | Up to 4 decimal places. Type the price you see today, in ringgit: Petawang doesn't look prices up. |
+| §10.2 Units help, Malay | Sehingga 4 tempat perpuluhan. Taip harga yang anda lihat hari ini: Petawang tidak mencari harga. | Sehingga 4 tempat perpuluhan. Taip harga yang anda lihat hari ini, dalam ringgit: Petawang tidak mencari harga. |
+
+The Malay specialist also proposes rewording the approved Malay line as a whole (PM310-3; not applied): see `what-you-own/build/310/malay-rewrite.md`.
 
 How the approved strings are used, for the review (no new words):
 
 - §10.3 "Units not a number" also shows for empty units, grams or price.
-- §10.3 "Value too high" quotes units × price as `{typed}`, under the price, when the product is over RM 100,000,000.00: "RM 100,001,000.00 is more than this page can keep (RM 100,000,000.00 an item)."
-- §10.3 "Value 0" (and §17's adding variant) shows under the price when units × price rounds to RM 0.00 (under half a sen).
+- §10.3 "Value too high" quotes units × price as `{typed}`, under the price, when the product is over RM 100,000,000.00: "RM 100,001,000.00 is more than this page can keep (RM 100,000,000.00 an item)." Each amount in it is kept whole on a line wherever it fits, and breaks only after a thousands comma where it can't (PM310-1).
+- Errors on units × price show under the price: it's a field, so the message is announced with it and Save can move focus to it; the Total line isn't a field.
 - §10.2 "Units help" is the description of both fields (units or grams, and the price).
 - §10.2 "Total" labels units × price as it's typed, shown once both are numbers above 0.

@@ -35,6 +35,8 @@ import { SITE_WORDS } from "#/site/words";
 import { itemValue, whatYouOwn } from "./calculate";
 import {
 	asAtProblem,
+	type Entry,
+	edited,
 	type FormKind,
 	ITEMS_MAX,
 	type Item,
@@ -45,10 +47,8 @@ import {
 	PICKER_GROUPS,
 	PICKER_ORDER,
 	pickerGroupOf,
-	type UnitsItem,
 	type UnitsKind,
 	VALUE_MAX,
-	type ValueItem,
 	type ValueKind,
 	valueProblem,
 } from "./index";
@@ -59,7 +59,7 @@ import {
 	saveWhatYouOwn,
 	whatYouOwnStorageKey,
 } from "./storage";
-import { type DecimalProblem, formatSen, isDecimal, readUnits } from "./units";
+import { formatSen, isDecimal, readUnits } from "./units";
 import { WHAT_YOU_OWN_WORDS } from "./words";
 
 /** What the sheet shows: nothing, the picker (back from `from`'s form), or a kind's form. */
@@ -68,9 +68,6 @@ type Sheet =
 	| { at: "pick"; from?: Kind }
 	| { at: "form"; kind: FormKind; item?: Item };
 
-/** What the form hands back on Save: the item as it's saved, but for its id. */
-type Entry = Omit<ValueItem, "id"> | Omit<UnitsItem, "id">;
-
 /** The form's fields' fixed ids: one form shows at a time, so they're never repeated. */
 const NAME_ID = "own-name";
 const VALUE_ID = "own-value";
@@ -78,6 +75,11 @@ const VALUE_ID = "own-value";
 const UNITS_ID = "own-units";
 const PRICE_ID = "own-price";
 const UNITS_HELP_ID = "own-units-help";
+/**
+ * The most characters units or a price take, typed or pasted (CR310-4): "RM 99,999,999,999.9999"
+ * with room for spaces. Any product of two numbers that long is past an item's most already.
+ */
+const DECIMAL_TYPED_MAX = 24;
 const MONTH_ID = "own-as-at-month";
 const YEAR_ID = "own-as-at-year";
 /** How many years back the "as at" year goes, this one included. */
@@ -153,7 +155,7 @@ export function WhatYouOwnScreen() {
 		const after = change((now) =>
 			item
 				? now.items.map((each) =>
-						each.id === item.id ? { ...entry, id: item.id } : each,
+						each.id === item.id ? edited(each, entry) : each,
 					)
 				: // Filled in another tab meanwhile: the message in Add's place says so.
 					isFull(now)
@@ -237,7 +239,8 @@ export function WhatYouOwnScreen() {
 
 /**
  * Text with a line break offered after each comma, so an amount at a narrow width with large text
- * breaks only between its digit groups, "RM 100,000,/000.00", never inside one (QA307-5).
+ * breaks only between its digit groups, "RM 100,000,/000.00", never inside one (QA307-5). For an
+ * amount alone; a line or a message with figures among its words goes through `withFigures`.
  */
 function breakAfterCommas(text: string): ReactNode {
 	const parts = text.split(",");
@@ -252,6 +255,27 @@ function breakAfterCommas(text: string): ReactNode {
 			) : null}
 		</Fragment>
 	));
+}
+
+/**
+ * A line or message with figures among its words ("9,999,999.9999 units at RM 10.00", "RM
+ * 100,001,000.00 is more than this page can keep (RM 100,000,000.00 an item)."): each figure with
+ * a thousands comma, with what's joined to it ("RM", a bracket), is kept whole on a line wherever
+ * it fits, and only where it can't fit the width does it break, after a comma (PM310-1, QA310-1).
+ * An inline block does both: the line breaks round it as round one word, and it's never wider than
+ * the line, so inside it the breaks after its commas take over.
+ */
+function withFigures(text: string): ReactNode {
+	return text.split(/( )/).map((part, i) =>
+		/\d,\d/.test(part) ? (
+			// biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed text, never reordered.
+			<span key={i} className="inline-block max-w-full">
+				{breakAfterCommas(part)}
+			</span>
+		) : (
+			part
+		),
+	);
 }
 
 /** A list's row, as Commitments' rows. */
@@ -325,9 +349,13 @@ function OwnList({
 															data-units={item.units}
 															data-price={item.price}
 														>
-															{item.kind === "gold"
-																? LIST.grams(item.units, item.price)
-																: LIST.units(item.units, item.price)}
+															{/* A long figure stays in its row at 320px with 200%
+															    text, breaking only after a comma (QA310-1). */}
+															{withFigures(
+																item.kind === "gold"
+																	? LIST.grams(item.units, item.price)
+																	: LIST.units(item.units, item.price),
+															)}
 														</span>
 													) : null}
 													<span
@@ -590,18 +618,17 @@ function OwnForm({
 		wrong === null
 			? undefined
 			: wrong === "too-large"
-				? breakAfterCommas(
-						errors["too-large"](formatRinggit(value ?? VALUE_MAX)),
-					)
+				? withFigures(errors["too-large"](formatRinggit(value ?? VALUE_MAX)))
 				: errors[wrong];
-	// The price carries what's wrong with units × price, once both are numbers above zero.
+	// The price carries what's wrong with units × price, once both are numbers above zero: it's a
+	// field, so the message is announced with it and Save can focus it; the Total isn't (CR310 Q6).
 	const priceError =
 		priceProblem !== null
 			? errors[priceProblem]
 			: reading.total === "too-large" && reading.sen !== null
-				? breakAfterCommas(errors["too-large"](formatSen(reading.sen)))
+				? withFigures(errors["too-large"](formatSen(reading.sen)))
 				: reading.total === "zero"
-					? errors.zero
+					? errors["total-zero"]
 					: undefined;
 	const gold = kind === "gold";
 	return (
@@ -631,12 +658,15 @@ function OwnForm({
 			/>
 			{byUnits ? (
 				<div className="flex flex-col gap-3">
+					{/* TextField, not NumberField: units and a price are kept as the exact decimal text
+					    typed (spec #306), which NumberField would turn into a floating-point number. */}
 					<div className="flex flex-wrap gap-3">
 						<TextField
 							id={UNITS_ID}
 							label={gold ? FORM.grams : FORM.units}
 							inputMode="decimal"
 							autoComplete="off"
+							maxLength={DECIMAL_TYPED_MAX}
 							value={units}
 							onChange={setUnits}
 							aria-describedby={UNITS_HELP_ID}
@@ -651,6 +681,7 @@ function OwnForm({
 							label={gold ? FORM.priceGram : FORM.priceUnit}
 							inputMode="decimal"
 							autoComplete="off"
+							maxLength={DECIMAL_TYPED_MAX}
 							value={price}
 							onChange={setPrice}
 							aria-describedby={UNITS_HELP_ID}
@@ -769,7 +800,7 @@ function OwnForm({
 
 /** What's wrong with a typed number, if anything. */
 const problemOf = (read: ReturnType<typeof readUnits>["units"]) =>
-	isDecimal(read) ? null : (read.problem as DecimalProblem);
+	isDecimal(read) ? null : read.problem;
 
 /**
  * The item a form saves, but for its id: its kind's own fields, once they read; null while they

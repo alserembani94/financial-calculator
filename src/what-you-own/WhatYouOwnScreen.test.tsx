@@ -103,7 +103,7 @@ pageCases({
 	priceUnit: "Price a unit",
 	priceGram: "Price a gram",
 	unitsHelp:
-		"Up to 4 decimal places. Type the price you see today: Petawang doesn't look prices up.",
+		"Up to 4 decimal places. Type the price you see today, in ringgit: Petawang doesn't look prices up.",
 	total: "Total",
 	unitsLine: (units, price) =>
 		units === "1" ? `1 unit at ${price}` : `${units} units at ${price}`,
@@ -111,4 +111,8 @@ pageCases({
 	errorNotNumber: "Please enter a number, such as 20 or 12.5.",
 	errorDecimals: "Please use up to 4 decimal places.",
 	errorNotAboveZero: "Please enter a number above 0.",
+	errorTotalZero:
+		"The total is less than RM 0.01. Please check both numbers, or remove this item.",
+	errorTotalZeroAdding:
+		"The total is less than RM 0.01. Please check both numbers.",
 });
