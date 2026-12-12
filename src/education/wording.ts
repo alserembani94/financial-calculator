@@ -7,7 +7,7 @@ import { formatRinggit, type Sen } from "#/design-system";
 import type { SchemeId } from "#/seo/pages";
 import type { RulesFile } from "#/seo/rules-file";
 import { formatDate } from "#/site/language";
-import type { LinkSentence } from "#/site/ToolLinkLine";
+import type { LinkSentence } from "#/site/link-sentence";
 import { employerStep, rowPercent } from "./examples";
 
 /** One year's rules, as /rules.json holds them. */

@@ -3,15 +3,11 @@
 // three parts, as the language writes it, the link text in the middle (the rules file line's way).
 
 import { Link } from "#/design-system";
+import type { LinkSentence } from "./link-sentence";
 import { usePageHref } from "./page-language";
 import { sitePath, type ToolPage } from "./site-pages";
 
-/** A sentence with a link inside it: the words before, the link's own words, and the words after. */
-export type LinkSentence = readonly [
-	before: string,
-	link: string,
-	after: string,
-];
+export type { LinkSentence };
 
 /** The line, linking the tool's page in the page's language (`/tax-relief`, `/ms/tax-relief`). */
 export function ToolLinkLine({

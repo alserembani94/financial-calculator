@@ -13,7 +13,7 @@ import {
 } from "#/breakdown";
 import { formatRinggit, type Sen } from "#/design-system/lib/money";
 import { formatDate } from "#/site/language";
-import type { LinkSentence } from "#/site/ToolLinkLine";
+import type { LinkSentence } from "#/site/link-sentence";
 import { EPF_ROUNDING_GAP } from "./facts";
 
 // The words other pages read too, in their own module so those pages don't load the rest.
