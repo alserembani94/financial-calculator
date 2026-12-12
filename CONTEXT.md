@@ -238,3 +238,14 @@ One of four groups that say when an asset's money can be used, as fact, never as
 _Avoid_: liquidity, risk level
 _Malay_: kumpulan akses (labels pending the owner's Malay review)
 _Avoid in Malay_: kecairan, tahap risiko
+
+**Amount to compare with**:
+One amount in today's money that the user types on the Simulator, shown on the chart with the age it's reached. It's the user's own figure, never a benchmark, and Petawang never says whether it's enough or what would reach it.
+_Avoid_: own line, target, goal
+_Malay_: jumlah untuk dibandingkan
+_Avoid in Malay_: matlamat
+
+**What-if figure**:
+A figure the user changes on the Simulator only (an extra amount a month, a rate, inflation) to see its effect. It is never saved back to What you own.
+_Avoid_: scenario, plan
+_Malay_: angka andaian
