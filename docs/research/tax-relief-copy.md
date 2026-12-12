@@ -358,7 +358,7 @@ Not in the decisions as its own part; it's the DSR card's "How this is worked ou
 | working.taxAfter | Tax after reliefs | Cukai selepas pelepasan |
 | working.pcb | PCB for the year | PCB setahun |
 | working.refund | Possible refund | Anggaran bayaran balik |
-| working.salaryOnly | Salary only: no bonus, allowances or other income. | Gaji sahaja: tanpa bonus, elaun atau penerimaan lain. |
+| working.salaryOnly (draft, matches guide.order.petawang) | Salary only: no bonus, allowances or other income. | Gaji sahaja: tanpa bonus, elaun atau wang lain yang diterima. |
 
 As built (#329): the tax row is at the year's rates, before rebates, and `working.rebates` is the RM400 (RM800 with a spouse at home, up to RM35,000 chargeable) and zakat together, as far as the tax goes, so the tax after reliefs is the one less the other. Every row always shows, RM 0.00 included. Each row is an amount row (QA329-1): the amount never breaks inside, and drops under its label when the two don't fit side by side.
 

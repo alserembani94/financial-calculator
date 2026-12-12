@@ -118,7 +118,7 @@ export const WORKING: Words<typeof en.WORKING> = {
 	taxAfter: "Cukai selepas pelepasan",
 	pcb: "PCB setahun",
 	refund: "Anggaran bayaran balik",
-	salaryOnly: "Gaji sahaja: tanpa bonus, elaun atau penerimaan lain.",
+	salaryOnly: "Gaji sahaja: tanpa bonus, elaun atau wang lain yang diterima.",
 };
 
 export const COUNTED: Words<typeof en.COUNTED> = {
