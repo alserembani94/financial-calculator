@@ -140,3 +140,4 @@ Replaced by [owner-questions.md](owner-questions.md). They stay here only becaus
 - [what-you-own-proposal.md](what-you-own-proposal.md): how What you own fits with Salary and Commitments (net worth, access groups, EPF reuse, measures) and the open questions for a Wayfinder map.
 - [what-you-own-copy.md](what-you-own-copy.md): every What you own and Simulator string in English and Malay (draft, #300), with six questions for the owner.
 - [savings-round2-kwsp.md](savings-round2-kwsp.md), [savings-round2-others.md](savings-round2-others.md): second round (2026-12-12) on the 34 unconfirmed items, item by item with sources.
+- [what-you-own-source-check.md](what-you-own-source-check.md): source check (2026-12-12, #302) of every figure the What you own build will use, each marked Direct, Reputable indirect or Not confirmed, with a date to check it again.
