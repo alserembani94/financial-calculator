@@ -6,7 +6,7 @@
 
 import { LATEST_YEAR, yearFacts } from "#/breakdown";
 import { formatRinggit } from "#/design-system";
-import { ATTRIBUTION } from "#/seo/pages";
+import { ATTRIBUTION, CLAUDE_LABELS as CLAUDE } from "#/seo/pages";
 import { OG_TITLES_MS } from "#/seo/titles";
 import { formatDate, type Words } from "#/site/language";
 import { GOLDEN_CASES } from "./golden";
@@ -61,18 +61,21 @@ export const ABOUT_TEXT: Words<typeof en.ABOUT_TEXT> = {
 	tool: {
 		what: "Pembantu AI boleh menggunakan alat pengiraan Petawang untuk mengira pecahan gaji, dengan peraturan yang sama seperti halaman Gaji.",
 		sends:
-			"Jika anda meminta pembantu AI menggunakannya, pembantu itu menghantar kepada Petawang angka yang anda berikan. Petawang mengira pecahan gaji, menghantarnya semula dan tidak menyimpan apa-\u2060apa: tiada rekod angka itu, tiada log, tiada akaun.",
+			"Jika anda meminta pembantu AI menggunakannya, angka yang anda berikan kepada pembantu itu akan dihantar kepada Petawang. Petawang mengira pecahan gaji, menghantarnya kembali dan tidak menyimpan apa-\u2060apa: tiada rekod angka itu, tiada log, tiada akaun.",
+		host: "Petawang dihoskan di Cloudflare, jadi setiap permintaan melalui Cloudflare, sama seperti setiap halaman Petawang.",
 		provider:
-			"Penyedia pembantu AI menyimpan perbualan anda, termasuk angka itu, mengikut terma penyedia itu sendiri. Petawang tidak dapat mengubahnya.",
+			"Syarikat yang menyediakan pembantu AI itu boleh menyimpan perbualan anda, termasuk angka itu, mengikut termanya sendiri. Petawang tidak dapat mengubahnya.",
 		pages:
-			"Apa yang anda taip di halaman Petawang sendiri tetap kekal pada peranti anda.",
+			"Apa yang anda masukkan di halaman Petawang sendiri pula kekal pada peranti anda dan tidak dihantar ke mana-\u2060mana.",
 		addHeading: "Cara menambahkannya pada Claude",
-		addIntro: "Ia tidak memerlukan log masuk. Dalam Claude:",
+		addIntro: "Alat ini tidak memerlukan log masuk ke Petawang. Dalam Claude:",
 		steps: [
-			'Buka "Settings", kemudian "Connectors".',
-			'Pilih "Add custom connector".',
-			"Beri nama, contohnya Petawang, dan masukkan alamat ini: ",
+			`Buka "${CLAUDE.settings}", kemudian "${CLAUDE.connectors}".`,
+			`Pilih "${CLAUDE.addConnector}".`,
+			"Berikan nama, contohnya Petawang, dan masukkan alamat ini: ",
 		],
+		plans:
+			"Bagi pelan Team atau Enterprise, mungkin pemilik organisasi yang perlu menambahkannya.",
 	},
 	reuse: {
 		licence: [

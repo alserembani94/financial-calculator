@@ -92,21 +92,45 @@ describe("/ms/about (#111)", () => {
 		const t = ABOUT_TEXT.tool;
 		expect(ABOUT_TEXT.sections.tool).toBe("Alat pengiraan");
 		expect(text(tool)).toBe(
-			`Alat pengiraan ${t.what} ${t.sends} ${t.provider} ${t.pages} ${t.addHeading} ${t.addIntro} ${t.steps[0]} ${t.steps[1]} ${t.steps[2]}${CALCULATOR_TOOL}`,
+			`Alat pengiraan ${t.what} ${t.sends} ${t.host} ${t.provider} ${t.pages} ${t.addHeading} ${t.addIntro} ${t.steps[0]} ${t.steps[1]} ${t.steps[2]}${CALCULATOR_TOOL} ${t.plans}`,
 		);
-		expect(text(tool)).toContain("tidak menyimpan apa-\u2060apa");
+		// The promises in full, as the English test pins them: built from t.*, the check above
+		// would pass with any wording (#242 QC, CR242-1).
+		expect(t.sends).toBe(
+			"Jika anda meminta pembantu AI menggunakannya, angka yang anda berikan kepada pembantu itu akan dihantar kepada Petawang. Petawang mengira pecahan gaji, menghantarnya kembali dan tidak menyimpan apa-\u2060apa: tiada rekod angka itu, tiada log, tiada akaun.",
+		);
+		expect(t.host).toBe(
+			"Petawang dihoskan di Cloudflare, jadi setiap permintaan melalui Cloudflare, sama seperti setiap halaman Petawang.",
+		);
+		expect(t.provider).toBe(
+			"Syarikat yang menyediakan pembantu AI itu boleh menyimpan perbualan anda, termasuk angka itu, mengikut termanya sendiri. Petawang tidak dapat mengubahnya.",
+		);
+		expect(t.pages).toBe(
+			"Apa yang anda masukkan di halaman Petawang sendiri pula kekal pada peranti anda dan tidak dihantar ke mana-\u2060mana.",
+		);
 		expect(within(tool).getByRole("heading", { level: 3 }).textContent).toBe(
 			t.addHeading,
 		);
-		expect(
-			within(tool)
-				.getAllByRole("listitem")
-				.at(-1)
-				?.textContent?.endsWith(`${ORIGIN}/mcp`),
-		).toBe(true);
+		// Claude's labels as Claude shows them, quoted in English (brand.md: names as published).
+		expect([...tool.querySelectorAll("ol li")].map((li) => text(li))).toEqual([
+			'Buka "Settings", kemudian "Connectors".',
+			'Pilih "Add custom connector".',
+			`Berikan nama, contohnya Petawang, dan masukkan alamat ini: ${ORIGIN}/mcp`,
+		]);
 		expect(within(tool).queryByRole("link")).toBeNull();
 		expect(container.textContent).not.toMatch(/\bMCP\b/);
 		expect(document.title).not.toMatch(/\bMCP\b/);
+	});
+
+	it.each([
+		"/ms/salary",
+		"/ms/commitments",
+		"/ms/map",
+	])("leaves %s without the calculator tool, its privacy line as it was (#215)", async (path) => {
+		await visit(path);
+		const page = document.body.textContent ?? "";
+		expect(page).not.toMatch(/calculator tool|alat pengiraan|\/mcp|\bMCP\b/i);
+		expect(page).toContain(PRIVACY_LINE);
 	});
 
 	it("lists the sources with their Malay publishers and titles", async () => {

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { LATEST_YEAR, sources } from "#/breakdown";
 import { InlineAlert, Link, SourceNote, Wordmark } from "#/design-system";
 import { EDUCATION_WORDS } from "#/education/words";
@@ -32,6 +32,25 @@ function address(text: string): ReactNode {
 			{text.slice(at + 1)}
 		</>
 	);
+}
+
+/**
+ * A web address with preferred breaks after "//" and before each ".", so a narrow screen breaks it
+ * at those points before it breaks inside a word (320px, 200% text). `<wbr>` adds no text, so the
+ * text, and a copy of it, is still exactly the address.
+ */
+function webAddress(url: string): ReactNode {
+	const parts = url.split(/(?<=\/\/)|(?=\.)/);
+	return parts.map((part, i) => {
+		// Where the part starts in the address: unique, and the same on every render.
+		const at = parts.slice(0, i).join("").length;
+		return (
+			<Fragment key={at}>
+				{i > 0 ? <wbr /> : null}
+				{part}
+			</Fragment>
+		);
+	});
 }
 
 function Section({
@@ -224,6 +243,7 @@ export function AboutPage() {
 					<Section id="tool" title={T.sections.tool}>
 						<p className={sentence}>{T.tool.what}</p>
 						<p className={sentence}>{T.tool.sends}</p>
+						<p className={sentence}>{T.tool.host}</p>
 						<p className={sentence}>{T.tool.provider}</p>
 						<p className={sentence}>{T.tool.pages}</p>
 						<h3 className={subheading}>{T.tool.addHeading}</h3>
@@ -235,12 +255,13 @@ export function AboutPage() {
 									{/* The address after the last step. Not a link: it answers only an assistant. */}
 									{i === T.tool.steps.length - 1 ? (
 										<code className={`font-numeric ${breakable}`}>
-											{CALCULATOR_TOOL}
+											{webAddress(CALCULATOR_TOOL)}
 										</code>
 									) : null}
 								</li>
 							))}
 						</ol>
+						<p className={sentence}>{T.tool.plans}</p>
 					</Section>
 
 					<Section id="reuse" title={T.sections.reuse}>
