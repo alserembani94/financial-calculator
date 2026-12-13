@@ -19,7 +19,14 @@ function danList(items: readonly ReactNode[]): ReactNode[] {
 export const FOOTER: Words<typeof en.FOOTER> = {
 	// The Guides' name, "Panduan" (#191, copy §1): the group's, never one page's (CONTEXT.md).
 	nav: "Panduan",
-	links: { epf: "KWSP", socso: "PERKESO", eis: "SIP", pcb: "PCB" },
+	links: {
+		epf: "KWSP",
+		socso: "PERKESO",
+		eis: "SIP",
+		pcb: "PCB",
+		// Copy §1 `footer.deductions` (draft, #334).
+		reliefs: "pelepasan cukai",
+	},
 	deductions: (links) => ["Potongan: ", ...danList(links), "."],
 	loans: (links) => ["Pinjaman dan kredit: ", ...dotList(links)],
 	// Copy §1 "Footer line" (#308).
@@ -65,6 +72,7 @@ export const NAV: Words<typeof en.NAV> = {
 	// Copy §1 "More: new guides section" (#308).
 	guidesSavings: "Panduan: Simpanan dan pelaburan",
 	petawang: "Petawang",
+	reliefs: "Memahami pelepasan cukai",
 	ccris: "Apa itu CCRIS?",
 	interest: "Cara faedah pinjaman dikira",
 	"savings-and-investments": "Jenis simpanan dan pelaburan",
@@ -87,6 +95,7 @@ export const NAV: Words<typeof en.NAV> = {
 		socso: "Perlindungan jika anda cedera semasa bekerja atau hilang upaya",
 		eis: "Perlindungan jika anda kehilangan pekerjaan",
 		pcb: "Cukai pendapatan yang dipotong daripada gaji setiap bulan",
+		reliefs: "Pelepasan, rebat dan derma, dan bila setiap satu dituntut",
 	},
 	language: "Bahasa",
 	thisPage: "(halaman ini)",

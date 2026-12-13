@@ -267,7 +267,7 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 		);
 		const footer = screen.getByRole("navigation", { name: "Panduan" });
 		expect(text(footer)).toBe(
-			"Panduan Potongan: KWSP, PERKESO, SIP dan PCB. Pinjaman dan kredit: Apa itu CCRIS? · Cara faedah pinjaman dikira Simpanan dan pelaburan: Jenis simpanan dan pelaburan",
+			"Panduan Potongan: KWSP, PERKESO, SIP, PCB dan pelepasan cukai. Pinjaman dan kredit: Apa itu CCRIS? · Cara faedah pinjaman dikira Simpanan dan pelaburan: Jenis simpanan dan pelaburan",
 		);
 		expect(
 			within(footer)

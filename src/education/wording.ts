@@ -7,6 +7,7 @@ import { formatRinggit, type Sen } from "#/design-system";
 import type { SchemeId } from "#/seo/pages";
 import type { RulesFile } from "#/seo/rules-file";
 import { formatDate } from "#/site/language";
+import type { LinkSentence } from "#/site/link-sentence";
 import { employerStep, rowPercent } from "./examples";
 
 /** One year's rules, as /rules.json holds them. */
@@ -216,6 +217,15 @@ export function pcbText(r: YearRules["pcb"]) {
 				amount: r.reliefs.epfUpTo,
 			},
 		],
+		/**
+		 * Under the reliefs (#333, copy §14 `pcb.toTaxRelief`): the reliefs PCB leaves out, and the way
+		 * to Tax relief.
+		 */
+		toTaxRelief: [
+			"Other reliefs are claimed when you file, or on Form TP1. See ",
+			"Tax relief",
+			".",
+		] satisfies LinkSentence,
 		ratesHeading: "Tax rates for the year",
 		none: `No tax on the first ${formatRinggit(r.table[0].M)} of chargeable income.`,
 		bands:

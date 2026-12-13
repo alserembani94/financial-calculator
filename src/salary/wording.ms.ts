@@ -310,6 +310,12 @@ export const EMPTY: Words<typeof en.EMPTY> = {
 	],
 };
 
+export const TO_TAX_RELIEF: Words<typeof en.TO_TAX_RELIEF> = (year) => [
+	`PCB hanya mengambil kira sebahagian pelepasan. Lihat pelepasan lain bagi tahun ${year} di halaman `,
+	"Pelepasan cukai",
+	".",
+];
+
 export const SALARY_CARD: Words<typeof en.SALARY_CARD> = {
 	title: "Simpanan anda pada umur 60",
 	body: (intoEpf) =>

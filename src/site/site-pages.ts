@@ -2,6 +2,7 @@ import {
 	Briefcase,
 	Coins,
 	FileSearch,
+	HandCoins,
 	HeartPulse,
 	Info,
 	type LucideIcon,
@@ -37,7 +38,10 @@ export type SitePage =
 	| GuideId;
 
 /** An English page's address in the route tree (RE120-1): a page that doesn't exist won't compile. */
-type PagePath = Exclude<keyof FileRoutesByTo, `/ms${string}` | "/showcase">;
+export type PagePath = Exclude<
+	keyof FileRoutesByTo,
+	`/ms${string}` | "/showcase"
+>;
 
 /**
  * Each page's English address; `usePageHref` gives it in the page's language. "articles" is the
@@ -57,10 +61,13 @@ export const SCHEME_ICONS: Record<SchemeId, LucideIcon> = {
 };
 
 /**
- * Each guide's icon (#224, #225, #308): in the More panel and the drawer's Guides groups alike, as
- * the deduction pages have theirs.
+ * Each guide's icon (#224, #225, #308, #334): in the More panel and the drawer's Guides groups alike, as
+ * the deduction pages have theirs. How tax relief works (#334), after the deduction pages under
+ * "Guides: Deductions", has coins in a hand, for what comes off the tax, apart from PCB's receipt
+ * and the Tax relief tool's receipt with lines.
  */
 export const GUIDE_ICONS: Record<GuideId, LucideIcon> = {
+	reliefs: HandCoins,
 	ccris: FileSearch,
 	interest: Percent,
 	"savings-and-investments": PiggyBank,
