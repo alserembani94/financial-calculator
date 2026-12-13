@@ -1,5 +1,6 @@
+import type { LucideIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { Dialog, tv } from "#/design-system";
+import { Dialog, Icon, tv } from "#/design-system";
 import { focusRing } from "#/design-system/lib/styles";
 import { useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
@@ -34,15 +35,50 @@ export function AddSheet({
 	);
 }
 
-/** A tile in the sheet's picker: a whole-width button with its name, then its lines. */
+/**
+ * The sheet's picker list, as Commitments and Tax relief use it: one tile under another, each as
+ * tall as its own lines, read top to bottom in the order given. Two columns left gaps beside the
+ * shorter tile in each row and squeezed the hints into a half-width column; a masonry flow would
+ * read down one column, then the next, and lose the order. Give it `<li>`s holding `pickTile`s.
+ */
+export function PickList({ children }: { children: ReactNode }) {
+	return <ul className="flex flex-col gap-2">{children}</ul>;
+}
+
+/**
+ * A tile in the sheet's picker: a whole-width button with its icon, then its name and lines in
+ * `PickTileBody`.
+ */
 export const pickTile = /* @__PURE__ */ tv({
 	extend: focusRing,
 	base: [
-		"flex w-full cursor-pointer flex-col items-start rounded-card border border-line-neutral p-3 text-start",
+		"flex w-full cursor-pointer items-start gap-3 rounded-card border border-line-neutral p-3 text-start",
 		"transition-colors duration-(--motion-hover) ease-standard",
 		"data-hovered:bg-surface-neutral data-pressed:bg-surface-neutral",
 	],
 });
+
+/**
+ * A picker tile's inside: its icon, decorative beside the name the tile is labelled by, then the
+ * name and its lines stacked. The icon helps a person find a kind in the list; the words still say
+ * what it is.
+ */
+export function PickTileBody({
+	icon,
+	children,
+}: {
+	/** The kind's Lucide icon, as `PICK_ICONS`-style maps beside each picker give it. */
+	icon: LucideIcon;
+	/** The name, then its lines, each a `<span>`. */
+	children: ReactNode;
+}) {
+	return (
+		<>
+			<Icon icon={icon} className="mt-0.5 text-content-secondary" />
+			<span className="flex min-w-0 flex-col gap-1">{children}</span>
+		</>
+	);
+}
 
 /**
  * Where focus goes once the sheet has closed, when what opened it is gone or has moved: call the
