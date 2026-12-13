@@ -195,6 +195,23 @@ async function seedSalary(page: Page, age: number) {
 		[SALARY_KEY, JSON.stringify(salaryAt(age))],
 	);
 }
+/**
+ * Salary's saved age changed, the rest of its record kept, as Salary's own save keeps it: its
+ * savingsNow is EPF's figure written through (CR311-2), and a record without it reads as the
+ * figure emptied.
+ */
+const ageTo = (page: Page, age: number) =>
+	page.evaluate(
+		([key, to]) =>
+			localStorage.setItem(
+				key,
+				JSON.stringify({
+					...JSON.parse(localStorage.getItem(key) ?? "{}"),
+					age: to,
+				}),
+			),
+		[SALARY_KEY, age] as const,
+	);
 const salaryAt = (age: number) => ({
 	salary: 500_000,
 	age,
@@ -210,6 +227,8 @@ const total = (page: Page) =>
 	page.locator('[data-figure="own"]').getAttribute("data-sen");
 const stored = (page: Page) =>
 	page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), KEY);
+/** Text as `rows` reads it: word joiners (PM311-2) out. */
+const plain = (text: string) => text.replaceAll("\u2060", "");
 const rows = (page: Page, list: string) =>
 	page
 		.getByRole("region", { name: list })
@@ -824,20 +843,14 @@ for (const width of [320, 375] as const)
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("dialog")).toHaveCount(0);
 			// From 55: the list's EPF row in Akaun 55, with the note that KWSP moved the accounts.
-			await page.evaluate(
-				([key, value]) => localStorage.setItem(key, value),
-				[SALARY_KEY, JSON.stringify(salaryAt(56))],
-			);
+			await ageTo(page, 56);
 			await page.reload();
 			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
 			await expect(page.locator('[data-note="moved"]')).toBeVisible();
 			await check("list from 55");
 			for (const run of await textPast(page, "main li", "li"))
 				wide.push(`${W.path} list from 55: ${run}`);
-			await page.evaluate(
-				([key, value]) => localStorage.setItem(key, value),
-				[SALARY_KEY, JSON.stringify(salaryAt(30))],
-			);
+			await ageTo(page, 30);
 			await page.reload();
 			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
 			// An item's form, with Remove asking.
@@ -994,7 +1007,9 @@ for (const lang of LANGS)
 			await expect(page.getByRole("dialog")).toHaveCount(0);
 			await expect(page.getByRole("button", { name: W.epfEdit })).toBeFocused();
 			expect(await rows(page, W.list)).toEqual([
-				`${W.epf} ${W.accounts} ${W.voluntary} ${W.asAt} RM 54,000.00 ${W.edit("").trim()}`,
+				plain(
+					`${W.epf} ${W.accounts} ${W.voluntary} ${W.asAt} RM 54,000.00 ${W.edit("").trim()}`,
+				),
 			]);
 			expect(await total(page)).toBe("5400000");
 			// Your map shows Akaun Persaraan, and says where the rest is.
@@ -1010,13 +1025,12 @@ for (const lang of LANGS)
 			await page.goto(W.path);
 			await page.getByRole("heading", { level: 1 }).waitFor();
 			expect(await rows(page, W.list)).toEqual([
-				`${W.epf} ${W.accountsAfterMap} ${W.voluntary} ${W.asAt} RM 59,000.00 ${W.edit("").trim()}`,
+				plain(
+					`${W.epf} ${W.accountsAfterMap} ${W.voluntary} ${W.asAt} RM 59,000.00 ${W.edit("").trim()}`,
+				),
 			]);
 			// From 55: Your map shows the figure, and its link opens EPF's form on What you own.
-			await page.evaluate(
-				([key, value]) => localStorage.setItem(key, value),
-				[SALARY_KEY, JSON.stringify(salaryAt(56))],
-			);
+			await ageTo(page, 56);
 			await page.goto(W.map);
 			await expect(page.getByRole("textbox", { name: W.mapField })).toHaveCount(
 				0,
