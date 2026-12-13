@@ -16,11 +16,12 @@ import {
 import { cleanName, NAME_MAX } from "#/site/device-list";
 import { useLang, useWords } from "#/site/page-language";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";
-import { AddSheet, pickTile } from "#/site/sheet/sheet";
+import { AddSheet, PickList, PickTileBody, pickTile } from "#/site/sheet/sheet";
 import { countsIn } from "./calculate";
 import { useLineName } from "./FromCommitments";
 import type { ReliefId } from "./ids";
 import type { Source } from "./lines";
+import { OTHER_RELIEFS_ICON, RELIEF_ICONS } from "./relief-icons";
 import { type Relief, reliefFor, reliefsFor } from "./reliefs";
 import { ENTRIES_MAX, type PaidEntry } from "./storage";
 import type { DonationChoiceId, KindId } from "./wording";
@@ -451,7 +452,7 @@ function Picker({
 			) : (
 				<p className="text-body">{SHEET.question}</p>
 			)}
-			<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+			<PickList>
 				{tilesFor(year, tier).map((relief) => (
 					<li key={relief.id}>
 						<ReliefTile
@@ -465,16 +466,18 @@ function Picker({
 					<li>
 						<RACButton
 							id={OTHER_ID}
-							className={pickTile({ className: "gap-1" })}
+							className={pickTile()}
 							autoFocus={from === "other"}
 							data-tile="other"
 							onPress={onOther}
 						>
-							<span className="text-body font-semibold">{SHEET.other}</span>
+							<PickTileBody icon={OTHER_RELIEFS_ICON}>
+								<span className="text-body font-semibold">{SHEET.other}</span>
+							</PickTileBody>
 						</RACButton>
 					</li>
 				) : null}
-			</ul>
+			</PickList>
 			<Button variant="secondary" className="self-start" onPress={onCancel}>
 				{SHEET.cancel}
 			</Button>
@@ -499,24 +502,26 @@ function ReliefTile({
 	const limit = limitLine(relief);
 	return (
 		<RACButton
-			className={pickTile({ className: "gap-1" })}
+			className={pickTile()}
 			autoFocus={autoFocus}
 			aria-labelledby={nameId}
 			aria-describedby={limit ? `${hintId} ${limitId}` : hintId}
 			data-relief={relief.id}
 			onPress={() => onPick(relief.id)}
 		>
-			<span id={nameId} className="text-body font-semibold">
-				{relief.name[lang]}
-			</span>
-			<span id={hintId} className="text-small text-content-secondary">
-				{relief.hint[lang]}
-			</span>
-			{limit ? (
-				<span id={limitId} className="text-small text-content-primary">
-					{limit}
+			<PickTileBody icon={RELIEF_ICONS[relief.id]}>
+				<span id={nameId} className="text-body font-semibold">
+					{relief.name[lang]}
 				</span>
-			) : null}
+				<span id={hintId} className="text-small text-content-secondary">
+					{relief.hint[lang]}
+				</span>
+				{limit ? (
+					<span id={limitId} className="text-small text-content-primary">
+						{limit}
+					</span>
+				) : null}
+			</PickTileBody>
 		</RACButton>
 	);
 }
