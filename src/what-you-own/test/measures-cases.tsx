@@ -10,10 +10,17 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import type { Line } from "#/commitments";
-import { commitmentsStorageKey } from "#/commitments/storage";
-import { dropUnsaved } from "#/prefill/unsaved";
+import { commitmentsStorageKey, loadCommitments } from "#/commitments/storage";
+import {
+	commitmentsAgainst,
+	savedTakeHome,
+	shownTakeHome,
+} from "#/commitments/take-home";
+import { arrive, dropUnsaved, readUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
+import { shownDetails } from "#/salary/shown";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { tenths } from "../measures";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -40,13 +47,17 @@ export interface MeasuresWords {
 	takeHome: string;
 	commitments: string;
 	saving: (share: string) => string;
+	/** Commitments' own line for a take-home from a link's salary, 2026's rules (#229). */
+	rulesFromLink: string;
 	left: string;
 	negative: string;
 	noSalary: string;
 	noSalaryLink: string;
 	working: string;
-	/** "How it's worked out"'s lines, in order. */
+	/** "How it's worked out"'s lines, in order, with a saved salary. */
 	workingLines: string[];
+	/** Its take-home line in place of the saved salary's, with a link's salary showing. */
+	workingTakeHomeFromLink: string;
 }
 
 const norm = (value: string) =>
@@ -318,14 +329,138 @@ export function measuresCases(W: MeasuresWords) {
 			expect(read(figure("left"))).toBe(norm("RM 108.20"));
 		});
 
+		/** Commitments' hero total, worked out here from what's stored, as Commitments works it. */
+		const commitmentsTotal = () =>
+			commitmentsAgainst(loadCommitments().lines, savedTakeHome(), "2026-12")
+				.total;
+		const commitmentsShown = () =>
+			Number(figure("commitments")?.getAttribute("data-sen"));
+
 		it("counts Salary's zakat as Commitments does, once", async () => {
 			saveSalary({ zakat: true });
 			own(ITEMS);
 			commitments(LINES);
 			await visit();
-			const total = Number(figure("commitments")?.getAttribute("data-sen"));
-			expect(total).toBeGreaterThan(366_000);
-			expect(figure("months")?.getAttribute("data-tenths")).not.toBe("59");
+			// RM 3,660.00 a month and zakat on RM 5,000.00 at 30, single: RM 86.25.
+			const total = commitmentsTotal();
+			expect(total).toBe(366_000 + 8_625);
+			expect(commitmentsShown()).toBe(total);
+			expect(read(figure("commitments"))).toBe(norm("RM 3,746.25"));
+			// RM 21,500.50 ÷ RM 3,746.25 = 5.739… → 5.7.
+			expect(figure("months")?.getAttribute("data-tenths")).toBe(
+				String(tenths(2_150_050, total)),
+			);
+			expect(figure("months")?.getAttribute("data-tenths")).toBe("57");
+			expect(read(card())).toContain(
+				norm(W.monthsWorking("RM 21,500.50", "RM 3,746.25")),
+			);
+			// RM 4,268.20 − RM 3,746.25 − RM 500.00.
+			expect(figure("left")?.getAttribute("data-sen")).toBe("2195");
+		});
+
+		it("counts zakat once when a line is already zakat paid directly", async () => {
+			saveSalary({ zakat: true });
+			own(ITEMS);
+			commitments([
+				...LINES,
+				{ kind: "otherPayment", amount: 10_000, purpose: "zakat" },
+			]);
+			await visit();
+			// The person's own RM 100.00 zakat line, and not Salary's RM 86.25 too.
+			const total = commitmentsTotal();
+			expect(total).toBe(366_000 + 10_000);
+			expect(commitmentsShown()).toBe(total);
+			expect(figure("months")?.getAttribute("data-tenths")).toBe(
+				String(tenths(2_150_050, total)),
+			);
+		});
+
+		it("leaves out a line that has ended, as Commitments does", async () => {
+			saveSalary();
+			own(ITEMS);
+			// Two months left from June 2026: its last month is July, so it counts nothing in December.
+			commitments([
+				...LINES,
+				{
+					kind: "personal",
+					amount: 80_000,
+					owed: 160_000,
+					monthsLeft: 2,
+					enteredIn: "2026-06",
+				},
+			]);
+			await visit();
+			expect(commitmentsTotal()).toBe(366_000);
+			expect(commitmentsShown()).toBe(366_000);
+			expect(figure("months")?.getAttribute("data-tenths")).toBe("59");
+			expect(figure("left")?.getAttribute("data-sen")).toBe("10820");
+		});
+
+		it("says there are no commitments this month when every listed line has ended", async () => {
+			saveSalary();
+			own(ITEMS);
+			commitments([
+				{
+					kind: "personal",
+					amount: 80_000,
+					owed: 160_000,
+					monthsLeft: 2,
+					enteredIn: "2026-06",
+				},
+			]);
+			await visit();
+			expect(figure("months")).toBeNull();
+			expect(within(card()).getByText(W.noCommitments)).toBeInTheDocument();
+			expect(read(figure("commitments"))).toBe(norm("RM 0.00"));
+		});
+
+		it("works from a link's salary and zakat, as Commitments does, while the link's details show", async () => {
+			const user = userEvent.setup({
+				advanceTimers: vi.advanceTimersByTime,
+			});
+			// Saved: RM 5,000.00, zakat off. The link: RM 8,000.00 at 30, zakat on, a car loan and a card.
+			saveSalary();
+			own(ITEMS);
+			commitments(LINES);
+			arrive(
+				"#gross=8000&age=30&zakat=1&loan=car:706.71&card=3123.45",
+				shownDetails().saved,
+			);
+			await visit();
+			const shown = shownTakeHome();
+			expect(shown?.fromLink).toBe(true);
+			const against = commitmentsAgainst(
+				readUnsaved()?.commitments ?? [],
+				shown,
+				"2026-12",
+			);
+			// RM 706.71 + the card's minimum RM 156.17 + the link's zakat RM 153.00: Commitments' hero.
+			expect(against.total).toBe(101_588);
+			expect(commitmentsShown()).toBe(against.total);
+			expect(read(figure("commitments"))).toBe(norm("RM 1,015.88"));
+			// The link's take-home, not the saved RM 4,268.20.
+			expect(shown?.amount).not.toBe(savedTakeHome()?.amount);
+			expect(figure("take-home")?.getAttribute("data-sen")).toBe(
+				String(shown?.amount),
+			);
+			expect(read(figure("take-home"))).toBe(norm("RM 6,519.53"));
+			expect(figure("months")?.getAttribute("data-tenths")).toBe(
+				String(tenths(2_150_050, against.total)),
+			);
+			// RM 6,519.53 − RM 1,015.88 − RM 500.00 = RM 5,003.65, in the card and the hero.
+			expect(figure("left")?.getAttribute("data-sen")).toBe("500365");
+			expect(figure("hero-left")?.getAttribute("data-sen")).toBe("500365");
+			expect(within(card()).getByText(W.rulesFromLink)).toBeInTheDocument();
+			const toggle = screen.getByRole("button", { name: W.working });
+			await user.click(toggle);
+			const panel = document.getElementById(
+				toggle.getAttribute("aria-controls") ?? "",
+			);
+			const lines = [...(panel?.querySelectorAll("li") ?? [])].map((li) =>
+				read(li),
+			);
+			expect(lines).toContain(norm(W.workingTakeHomeFromLink));
+			expect(lines).not.toContain(norm(W.workingLines[11]));
 		});
 
 		it("opens How it's worked out by keyboard, with every line", async () => {

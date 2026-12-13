@@ -22,7 +22,7 @@ measuresCases({
 	months: (n) => `${n} bulan`,
 	monthsWorking: (a, c) => `Boleh guna sekarang ${a} ÷ komitmen ${c} sebulan.`,
 	noCommitments:
-		"Tiada komitmen disenaraikan di Komitmen, jadi tiada bulan untuk dikira.",
+		"Tiada komitmen dikira bulan ini di Komitmen, jadi tiada bulan untuk dikira.",
 	householdsHeading: "Berbanding isi rumah Malaysia keseluruhan",
 	yours: "Anda",
 	households: "Isi rumah",
@@ -30,14 +30,16 @@ measuresCases({
 	liquid: "Aset kewangan cair berbanding hutang",
 	times: (n) => `${n} kali`,
 	householdsSource:
-		"Isi rumah: Bank Negara Malaysia, Tinjauan Kestabilan Kewangan, separuh kedua 2025 (31 Mac 2026). Sebagai rujukan sahaja.",
+		"Isi rumah: Bank Negara Malaysia, Tinjauan Kestabilan Kewangan, separuh kedua 2025 (31 Mac 2026). Sebagai rujukan, bukan sasaran.",
 	householdsAsAt:
-		"Angka isi rumah adalah bagi akhir 2025, dan masih data permulaan.",
+		"Angka isi rumah setakat akhir 2025. Ini angka awal yang mungkin disemak semula oleh BNM.",
 	sourceNote:
 		"Sumber: BNM, Tinjauan Kestabilan Kewangan, separuh kedua 2025, Lampiran, Jadual A.1 (dibuka dalam tab baharu) . Disemak 12 Disember 2026.",
 	takeHome: "Gaji bersih",
 	commitments: "Komitmen",
 	saving: (share) => `Simpanan dan pelaburan (${share} daripada gaji bersih)`,
+	rulesFromLink:
+		"Gaji bersih menggunakan peraturan tahun 2026, daripada gaji dalam pautan.",
 	left: "Baki selepas simpanan dan pelaburan",
 	negative: "Komitmen dan simpanan anda melebihi gaji bersih.",
 	noSalary: "Masukkan gaji untuk melihatnya berbanding gaji bersih.",
@@ -52,8 +54,12 @@ measuresCases({
 		"Bulan komitmen yang boleh ditampung ialah jumlah boleh guna sekarang dibahagi dengan komitmen anda sebulan, seperti yang dijumlahkan di Komitmen. Ia hanya kiraan.",
 		"Aset kewangan ialah semua yang anda senaraikan kecuali hartanah, kenderaan dan barang lain, termasuk KWSP. Setiap nisbah ialah aset itu dibahagi dengan jumlah yang anda berhutang.",
 		'"Cair", seperti dikira Bank Negara Malaysia: deposit, unit amanah dan saham. Bukan KWSP.',
-		"Simpanan dan pelaburan ialah jumlah bulanan yang anda masukkan pada harta anda, seperti caruman sukarela KWSP.",
-		"Gaji bersih ialah gaji bersih tahun ini, daripada gaji yang anda simpan di halaman Gaji. Komitmen ialah jumlah sebulan di Komitmen.",
-		"Bulan dan nisbah dibundarkan kepada satu tempat perpuluhan, separuh ke atas. Bahagian simpanan daripada gaji bersih dibundarkan kepada dua tempat perpuluhan.",
+		'"Cair" tidak sama dengan "Boleh guna sekarang": deposit tetap dikira sebagai cair, manakala Tabung Haji, SSPN, PRS, emas dan pelaburan lain dikira sebagai aset kewangan tetapi bukan aset cair.',
+		"Angka isi rumah menjumlahkan semua isi rumah di Malaysia, termasuk yang tiada pinjaman. Ia bukan angka bagi satu isi rumah biasa.",
+		"Simpanan dan pelaburan ialah semua jumlah bulanan yang anda masukkan pada harta anda, dicampurkan. Buat masa ini, hanya caruman sukarela KWSP yang ada jumlah bulanan.",
+		"Gaji bersih dikira dengan peraturan tahun ini, daripada gaji yang anda simpan di halaman Gaji. Komitmen ialah jumlah sebulan di Komitmen.",
+		"Bulan dan nisbah dibundarkan kepada persepuluh terdekat, dan 0.05 dibundarkan naik. Bahagian simpanan daripada gaji bersih dibundarkan kepada dua tempat perpuluhan.",
 	],
+	workingTakeHomeFromLink:
+		"Gaji bersih dikira dengan peraturan tahun ini, daripada gaji dalam pautan yang anda buka. Komitmen ialah jumlah sebulan di Komitmen.",
 });

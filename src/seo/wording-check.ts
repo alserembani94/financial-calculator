@@ -208,6 +208,10 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// "hutang anda" and "baki hutang" as §3 and §6 (the owner question above), only as the whole
 	// line.
 	/^Hutang anda diambil daripada Komitmen: baki hutang setiap pinjaman dan kad\.$/gu,
+	// The households' figures are "a reference, not a target" (#313, copy §7 as changed in the
+	// review, PM313-5): "sasaran" only where it's denied, as "bukan ramalan" is, and only as the
+	// line's last sentence.
+	/\bSebagai rujukan, bukan sasaran\.$/gu,
 ];
 
 /** Other forms of an avoided word that its endings don't reach: me-, di- and pe- forms. */

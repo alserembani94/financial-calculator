@@ -195,6 +195,20 @@ describe("ratios beside Malaysian households (#281, 2)", () => {
 		expect(house?.liquidTenths).toBe(0);
 	});
 
+	it("stay exact at their largest: a full list in the bank against RM 0.01 owed", () => {
+		const items = Array.from({ length: 50 }, (_, i) =>
+			item(i + 1, 10_000_000_000),
+		);
+		const { ratios } = of(items, {
+			lines: [line({ kind: "card", amount: 1 })],
+		});
+		// RM 5,000,000,000.00 ÷ RM 0.01: 500,000,000,000 times, and that × 100 as a percentage. The
+		// liquid figure's `part × 20` is 1e15, under 2^53 (about 9e15).
+		expect(ratios?.financialTenths).toBe(5_000_000_000_000);
+		expect(ratios?.liquidTenths).toBe(500_000_000_000_000);
+		expect(Number.isSafeInteger(ratios?.liquidTenths)).toBe(true);
+	});
+
 	it("leave EPF out of liquid, and in financial", () => {
 		const { ratios } = of([EPF], {
 			lines: [line({ kind: "card", amount: 6_000_000 })],

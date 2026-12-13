@@ -119,9 +119,12 @@ export const MEASURES = {
 	/** Only the arithmetic (#281, 4; no AKPK line, owner 2026-12-12). */
 	monthsWorking: (available: Sen, commitments: Sen) =>
 		`Available now ${formatRinggit(available)} ÷ commitments ${formatRinggit(commitments)} a month.`,
-	/** With no commitments a month: no figure. Draft (§22). */
+	/**
+	 * With no commitments a month: none listed, or every listed line ended. No figure. Draft (§22,
+	 * CR313-5).
+	 */
 	noCommitments:
-		"No commitments are listed on Commitments, so there are no months to count.",
+		"No commitments count this month on Commitments, so there are no months to count.",
 	householdsHeading: "Beside Malaysian households overall",
 	yours: "Yours",
 	households: "Households",
@@ -132,16 +135,19 @@ export const MEASURES = {
 	/** Liquid financial assets to debt, as BNM's table gives it: "131.3%". */
 	percent: (tenths: number) => `${formatTenths(tenths)}%`,
 	householdsSource: `Households: Bank Negara Malaysia, ${FSR} (${formatDate(FSR_2025_H2.dated, "en")}). A reference, not a target.`,
-	/** When the households' figures are at. Draft (§22). */
+	/** When the households' figures are at, and that BNM may revise them. Draft (§22, PM313-4). */
 	householdsAsAt:
-		"Households' figures are at the end of 2025, and preliminary.",
+		"Households' figures are for the end of 2025. They're early figures, which BNM may revise.",
 	/** The source note's title after "BNM, ", linked: the table both figures are in. Draft (§22). */
 	sourceTitle: `${FSR}, Annex Table A.1`,
 	takeHome: "Take-home pay",
 	commitments: "Commitments",
-	/** Saving and investing, with its share of take-home: "(11.71% of take-home)". */
+	/**
+	 * Saving and investing, with its share of take-home: "(11.71% of take-home)". A word joiner
+	 * after the hyphen keeps "take-home" whole on one line (QA313-6), as the Malay's doubled words.
+	 */
 	saving: (share: number) =>
-		`Saving and investing (${formatBasisPoints(share)} of take-home)`,
+		`Saving and investing (${formatBasisPoints(share)} of take-\u2060home)`,
 	left: "Left after saving and investing",
 	/** Below zero, said plainly, with no colour (#281, 10). */
 	negative: "Your commitments and saving add up to more than your take-home.",
@@ -169,15 +175,24 @@ export const WORKING = {
 		"Financial assets are everything you've listed except property, vehicles and other things, EPF included. Each ratio is those assets divided by what you owe.",
 	liquid:
 		'"Liquid", as Bank Negara Malaysia counts it: deposits, unit trusts and shares. Not EPF.',
-	/** Draft (§22). */
+	/** Why "Liquid" isn't "Available now" (CR313-3, PM313-2). Draft (§22). */
+	liquidNotNow:
+		'"Liquid" isn\'t the same as "Available now": fixed deposits count as liquid, and Tabung Haji, SSPN, PRS, gold and other investments count as financial assets but not as liquid ones.',
+	/** What the households' figures are (PM313-1). Draft (§22). */
+	households:
+		"Households' figures are for all Malaysian households added together, including those with no loans. They aren't a typical household.",
+	/** Only EPF takes a monthly amount for now (PM313-3, CR313-7). Draft (§22). */
 	saving:
-		"Saving and investing is the monthly amounts you've given on what you own, such as a voluntary EPF contribution.",
+		"Saving and investing is the total of the monthly amounts you've given on what you own. For now, only EPF's voluntary contribution has a monthly amount.",
 	/** Draft (§22). */
 	takeHome:
 		"Take-home is this year's, from the salary you saved on Salary. Commitments are the total a month on Commitments.",
-	/** Draft (§22). */
+	/** From a prefilled link's unsaved salary (#229, CR313-1). Draft (§22). */
+	takeHomeFromLink:
+		"Take-home is this year's, from the salary in the link you opened. Commitments are the total a month on Commitments.",
+	/** Draft (§22, PM313-4). */
 	rounding:
-		"Months and ratios are rounded to one decimal place, halves up. Saving's share of take-home is rounded to two.",
+		"Months and ratios are rounded to the nearest tenth, with 0.05 rounding up. Saving's share of take-home is rounded to two decimal places.",
 } as const;
 
 /** Each kind's name and line, as the picker shows them (copy §9). */

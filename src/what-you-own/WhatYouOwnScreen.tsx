@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Button as RACButton, Link as RACLink } from "react-aria-components";
 import { commitmentsStorageKey } from "#/commitments/storage";
-import { commitmentsAgainst, savedTakeHome } from "#/commitments/take-home";
+import { commitmentsAgainst, shownTakeHome } from "#/commitments/take-home";
 import { useShownCommitments } from "#/commitments/useShownCommitments";
 import { COMMITMENTS_WORDS } from "#/commitments/words";
 import {
@@ -164,9 +164,11 @@ export function WhatYouOwnScreen() {
 	const { items, blocked } = loaded;
 	// The age saved with Salary's details picks EPF's accounts; without one, EPF's form asks (#311).
 	const [age, setAge] = useState(savedAge);
-	// This year's take-home from the saved salary, for the measures (#313; spec #306 stories 41, 49
-	// and 51: "with saved salary"): none without one. Read again when Salary's record changes.
-	const [takeHome, setTakeHome] = useState(() => savedTakeHome());
+	// This year's take-home for the measures (#313), as Commitments and Your map read it
+	// (`shownTakeHome`, #229): a prefilled link's unsaved details while this tab has them, else the
+	// saved salary; none without either. So commitments a month, Salary's zakat among them, are the
+	// figure Commitments shows (CR313-1, QA313-1). Read again when Salary's record changes.
+	const [takeHome, setTakeHome] = useState(() => shownTakeHome());
 	// From Your map's "Edit on What you own" (`#edit-epf`): EPF's form open. Read once, as the page
 	// arrives, then the hash goes, as Salary's `#edit` does (CR121-2). `warn: false` and the
 	// window's address are only for unit tests with no router.
@@ -221,7 +223,7 @@ export function WhatYouOwnScreen() {
 			const now = loadWhatYouOwn();
 			setLoaded(now);
 			setAge(savedAge());
-			setTakeHome(savedTakeHome());
+			setTakeHome(shownTakeHome());
 			const open = sheet.at === "form" ? sheet.item : undefined;
 			if (open && !now.items.some(({ id }) => id === open.id)) {
 				setSheet({ at: "closed" });
@@ -311,8 +313,11 @@ export function WhatYouOwnScreen() {
 				<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:self-stretch">
 					<NetWorth result={result} left={measured.waterfall?.left ?? null} />
 					{result.own > 0 ? <Split result={result} /> : null}
-					<AgainstCommitments measures={measured} />
-					<HowWorkedOut />
+					<AgainstCommitments
+						measures={measured}
+						linkYear={takeHome?.fromLink ? takeHome.year : null}
+					/>
+					<HowWorkedOut fromLink={takeHome?.fromLink === true} />
 				</div>
 				<div className="flex flex-col gap-6 lg:col-span-3 lg:col-start-1 lg:row-start-2">
 					<OwnList items={items} age={age} onEdit={setSheet} />
@@ -536,6 +541,12 @@ function Split({ result }: { result: WhatYouOwn }) {
 
 /** A waterfall row: its name, and its amount at the end of the line, breaking after a comma. */
 const WATER_ROW = "flex flex-wrap items-baseline justify-between gap-x-3";
+/**
+ * A ratio's "Yours" or "Households" line: as a waterfall row, but in a list narrower than a name
+ * and a figure side by side need (12rem, at 200% text on a phone), each figure under its name, in
+ * both lines alike (QA313-5).
+ */
+const RATIO_ROW = "text-content-secondary @max-[12rem]:flex-col";
 
 /**
  * "Against your commitments" (copy §7, #313): months of commitments covered, with only the
@@ -544,8 +555,19 @@ const WATER_ROW = "flex flex-wrap items-baseline justify-between gap-x-3";
  * "Left after saving and investing", or, with no salary saved, the way to add it. Figures and dated
  * references only: no colour, size or word says whether one is good or bad (#281, 1).
  */
-function AgainstCommitments({ measures }: { measures: Measures }) {
+function AgainstCommitments({
+	measures,
+	linkYear,
+}: {
+	measures: Measures;
+	/**
+	 * The rules' year when the take-home is a prefilled link's unsaved salary, else null: then the
+	 * card says so, in Commitments' own words (#229, QA313-1).
+	 */
+	linkYear: number | null;
+}) {
 	const { MEASURES } = useWords(WHAT_YOU_OWN_WORDS);
+	const { HERO: COMMITMENTS_HERO } = useWords(COMMITMENTS_WORDS);
 	const { CONTROLS } = useWords(SITE_WORDS);
 	const lang = useLang();
 	const href = usePageHref();
@@ -592,8 +614,13 @@ function AgainstCommitments({ measures }: { measures: Measures }) {
 							{MEASURES.householdsHeading}
 						</h3>
 						{/* Each ratio, then the person's figure and households', each on its own line with
-						    its name, so the two stay readable at any width and text size. */}
-						<dl className="flex flex-col text-body" data-figure="ratios">
+						    its name, so the two stay readable at any width and text size. Where a name and its
+						    figure can't share a line (large text on a phone), every figure goes under its name,
+						    so a pair never wraps one way and the other another (QA313-5). */}
+						<dl
+							className="@container flex flex-col text-body"
+							data-figure="ratios"
+						>
 							{(
 								[
 									[
@@ -616,19 +643,20 @@ function AgainstCommitments({ measures }: { measures: Measures }) {
 									className="flex flex-col border-t border-line-neutral py-1.5 first:border-t-0 first:pt-0"
 								>
 									<dt className="wrap-break-word">{name}</dt>
-									<dd className={`${WATER_ROW} text-content-secondary`}>
+									<dd className={`${WATER_ROW} ${RATIO_ROW}`}>
 										<span>{MEASURES.yours}</span>
 										<span
 											className="ms-auto min-w-0 text-end text-content-primary tabular-nums"
 											data-figure={`${ratio}-ratio`}
 										>
-											{breakAfterCommas(yours)}
+											{/* The figure keeps its unit beside it ("0.3 times"), breaking only after a comma. */}
+											{breakAfterCommas(yours.replace(" ", "\u00a0"))}
 										</span>
 									</dd>
-									<dd className={`${WATER_ROW} text-content-secondary`}>
+									<dd className={`${WATER_ROW} ${RATIO_ROW}`}>
 										<span>{MEASURES.households}</span>
 										<span
-											className="ms-auto min-w-0 text-end text-content-primary tabular-nums"
+											className="ms-auto min-w-0 text-end whitespace-nowrap text-content-primary tabular-nums"
 											data-figure={`households-${ratio}`}
 										>
 											{households}
@@ -699,8 +727,10 @@ function AgainstCommitments({ measures }: { measures: Measures }) {
 										data-figure="commitments"
 										data-sen={waterfall.commitments}
 									>
-										{/* Taken off take-home: the minus is for the eye; the row's name says it. */}
-										<span aria-hidden="true">{"\u2212\u00a0"}</span>
+										{/* Taken off take-home: the minus is for the eye; the row's name says it. The
+										    same hyphen-minus, with no space, as formatRinggit's below zero, on the last
+										    line and in the hero, as Commitments shows its amounts (QA313-3). */}
+										<span aria-hidden="true">-</span>
 										{breakAfterCommas(formatRinggit(waterfall.commitments))}
 									</dd>
 								</div>
@@ -714,7 +744,7 @@ function AgainstCommitments({ measures }: { measures: Measures }) {
 										data-sen={waterfall.saving}
 										data-basis-points={waterfall.savingShare}
 									>
-										<span aria-hidden="true">{"\u2212\u00a0"}</span>
+										<span aria-hidden="true">-</span>
 										{breakAfterCommas(formatRinggit(waterfall.saving))}
 									</dd>
 								</div>
@@ -740,6 +770,15 @@ function AgainstCommitments({ measures }: { measures: Measures }) {
 									{MEASURES.negative}
 								</p>
 							) : null}
+							{/* From a link's unsaved salary, Commitments' own line says so (#229, QA313-1). */}
+							{linkYear === null ? null : (
+								<p
+									className="text-small text-content-secondary"
+									data-note="from-link"
+								>
+									{COMMITMENTS_HERO.rulesFromLink(linkYear)}
+								</p>
+							)}
 						</>
 					)}
 				</div>
@@ -753,7 +792,12 @@ function AgainstCommitments({ measures }: { measures: Measures }) {
  * opened. The households' source stays in its card, never in here (`Disclosure`: sources stay
  * visible).
  */
-function HowWorkedOut() {
+function HowWorkedOut({
+	fromLink,
+}: {
+	/** The take-home is a prefilled link's unsaved salary (#229): its line says so. */
+	fromLink: boolean;
+}) {
 	const { WORKING } = useWords(WHAT_YOU_OWN_WORDS);
 	return (
 		<Disclosure title={WORKING.heading} level={2}>
@@ -766,8 +810,10 @@ function HowWorkedOut() {
 				<li>{WORKING.months}</li>
 				<li>{WORKING.financial}</li>
 				<li>{WORKING.liquid}</li>
+				<li>{WORKING.liquidNotNow}</li>
+				<li>{WORKING.households}</li>
 				<li>{WORKING.saving}</li>
-				<li>{WORKING.takeHome}</li>
+				<li>{fromLink ? WORKING.takeHomeFromLink : WORKING.takeHome}</li>
 				<li>{WORKING.rounding}</li>
 			</ul>
 		</Disclosure>

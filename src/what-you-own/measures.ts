@@ -44,7 +44,9 @@ export const LIQUID_KINDS: readonly Kind[] = [
 
 /**
  * `part` ÷ `whole` in tenths, rounded halves up, in whole-number maths: 10 ÷ 4 is 25 (2.5). Both
- * at or above zero, and `whole` above it.
+ * at or above zero, and `whole` above it. Exact while `part × 20 + whole` stays under 2^53
+ * (`Number.MAX_SAFE_INTEGER`, about 9e15): the largest today is the liquid ratio of a full list
+ * against RM 0.01 owed, 50 × RM 100,000,000.00 × 100 × 20, about 1e15 (CR313-6).
  */
 export const tenths = (part: number, whole: number): number =>
 	Math.floor((part * 20 + whole) / (2 * whole));
@@ -107,7 +109,7 @@ export interface Measures {
 	months: MonthsCovered | null;
 	/** Null unless something is owed (#281, 2). */
 	ratios: Ratios | null;
-	/** Null with no take-home: no salary saved (#281, 11). */
+	/** Null with no take-home: no salary saved, nor one in a link showing (#281, 11). */
 	waterfall: Waterfall | null;
 }
 
@@ -135,7 +137,8 @@ const households = {
 /**
  * The measures, from the list as `whatYouOwn` added it up (`result`), the items themselves, the
  * commitments a month (Commitments' total, its zakat line included, with ended lines left out) and
- * the take-home a month, or null with no salary saved. `age` reads EPF's accounts as the list does.
+ * the take-home a month as Commitments takes it (a prefilled link's salary while it shows, else the
+ * saved one), or null with neither. `age` reads EPF's accounts as the list does.
  */
 export function measures(
 	result: WhatYouOwn,

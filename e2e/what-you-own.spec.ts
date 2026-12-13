@@ -1670,8 +1670,8 @@ const MW = {
 			"Households: Bank Negara Malaysia, Financial Stability Review, second half 2025 (31 March 2026). A reference, not a target.",
 			"Checked 12 December 2026.",
 			"Take-home pay RM 4,268.20",
-			"Commitments − RM 4,080.00",
-			"Saving and investing (11.71% of take-home) − RM 500.00",
+			"Commitments -RM 4,080.00",
+			"Saving and investing (11.71% of take-home) -RM 500.00",
 			"Left after saving and investing -RM 311.80",
 			"Your commitments and saving add up to more than your take-home.",
 		],
@@ -1681,6 +1681,8 @@ const MW = {
 		firstWorking:
 			"Each value is the one you typed, at its own date. Petawang doesn't grow it to today or look up prices.",
 		salaryEdit: "/salary#edit",
+		commitments: "/commitments",
+		fromLink: "Take-home uses 2026 rules, from the salary in the link.",
 	},
 	ms: {
 		heading: "Berbanding komitmen anda",
@@ -1691,11 +1693,11 @@ const MW = {
 			"Berbanding isi rumah Malaysia keseluruhan",
 			"Aset kewangan berbanding hutang Anda 0.2 kali Isi rumah 2.1 kali",
 			"Aset kewangan cair berbanding hutang Anda 3.2% Isi rumah 131.3%",
-			"Isi rumah: Bank Negara Malaysia, Tinjauan Kestabilan Kewangan, separuh kedua 2025 (31 Mac 2026). Sebagai rujukan sahaja.",
+			"Isi rumah: Bank Negara Malaysia, Tinjauan Kestabilan Kewangan, separuh kedua 2025 (31 Mac 2026). Sebagai rujukan, bukan sasaran.",
 			"Disemak 12 Disember 2026.",
 			"Gaji bersih RM 4,268.20",
-			"Komitmen − RM 4,080.00",
-			"Simpanan dan pelaburan (11.71% daripada gaji bersih) − RM 500.00",
+			"Komitmen -RM 4,080.00",
+			"Simpanan dan pelaburan (11.71% daripada gaji bersih) -RM 500.00",
 			"Baki selepas simpanan dan pelaburan -RM 311.80",
 			"Komitmen dan simpanan anda melebihi gaji bersih.",
 		],
@@ -1705,6 +1707,9 @@ const MW = {
 		firstWorking:
 			"Setiap nilai ialah yang anda taip, pada tarikhnya sendiri. Petawang tidak menaikkannya ke hari ini atau mencari harga.",
 		salaryEdit: "/ms/salary#edit",
+		commitments: "/ms/commitments",
+		fromLink:
+			"Gaji bersih menggunakan peraturan tahun 2026, daripada gaji dalam pautan.",
 	},
 } as const;
 
@@ -1836,6 +1841,44 @@ for (const lang of LANGS)
 			}
 	});
 
+/**
+ * What runs past or is clipped in the page, in both languages, with "How it's worked out" open,
+ * and any amount or ratio that wraps inside a digit group (#313).
+ */
+async function measuresPast(page: Page) {
+	const wide: string[] = [];
+	for (const lang of LANGS) {
+		const W = WORDS[lang];
+		const M = MW[lang];
+		await page.goto(W.path);
+		await page.getByRole("region", { name: M.heading }).waitFor();
+		await page.getByRole("button", { name: M.working }).click();
+		await page.evaluate(() => document.fonts.ready);
+		const by = await sideways(page);
+		if (by > 0) wide.push(`${W.path}: sideways by ${by}px`);
+		for (const el of await runsPast(page, "main *", "main"))
+			wide.push(`${W.path}: ${el}`);
+		for (const el of await clippedIn(page, "main"))
+			wide.push(`${W.path}: clipped ${el}`);
+		for (const run of await textPast(
+			page,
+			"main section:not([data-slot])",
+			"section",
+		))
+			wide.push(`${W.path}: ${run}`);
+		for (const run of await textPast(page, "main", "main"))
+			wide.push(`${W.path}: ${run}`);
+		for (const wrap of (
+			await wrapsIn(
+				page,
+				'[data-figure="months"], [data-figure="take-home"], [data-figure="commitments"], [data-figure="saving"], [data-figure="left"], [data-figure="hero-left"], [data-figure="financial-ratio"], [data-figure="liquid-ratio"]',
+			)
+		).filter(midAmount))
+			wide.push(`${W.path}: an amount wraps inside a digit group, ${wrap}`);
+	}
+	return wide;
+}
+
 for (const width of [320, 375] as const)
 	test(`at ${width}px with 200% text: against your commitments and How it's worked out stay in view at their longest, amounts breaking only after a comma, in both languages (#313)`, async ({
 		page,
@@ -1859,35 +1902,111 @@ for (const width of [320, 375] as const)
 		await seedCommitments(page, [
 			{ id: 1, kind: "card", amount: 1, name: "", enteredIn: "2026-12" },
 		]);
-		const wide: string[] = [];
+		expect(await measuresPast(page)).toEqual([]);
+	});
+
+for (const width of [320, 375] as const)
+	test(`at ${width}px with 200% text: the month at its longest below zero, in the card and the hero, stays in view, in both languages (#313, CR313-4)`, async ({
+		page,
+	}) => {
+		await fixClock(page);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		// The smallest salary Salary takes: RM 1,700.00, the minimum wage.
+		await page.addInitScript(
+			([key, value]) => {
+				if (!sessionStorage.getItem("salary-seeded")) {
+					localStorage.setItem(key, value);
+					sessionStorage.setItem("salary-seeded", "1");
+				}
+			},
+			[SALARY_KEY, JSON.stringify({ ...salaryAt(30), salary: 170_000 })],
+		);
+		// EPF's voluntary contribution at its most, RM 100,000.00 a month: saving's share at its longest.
+		await seedItems(page, [{ ...MW_ITEMS[0], monthly: 10_000_000 }]);
+		// The most lines Commitments keeps, each at the most a month: RM 20,000,000.00 a month.
+		await seedCommitments(
+			page,
+			Array.from({ length: 20 }, (_, i) => ({
+				id: i + 1,
+				kind: "house",
+				amount: 100_000_000,
+				name: "",
+				enteredIn: "2026-12",
+				owed: 1_000_000_000,
+			})),
+		);
+		const wide = await measuresPast(page);
 		for (const lang of LANGS) {
-			const W = WORDS[lang];
-			const M = MW[lang];
-			await page.goto(W.path);
-			await page.getByRole("region", { name: M.heading }).waitFor();
-			await page.getByRole("button", { name: M.working }).click();
-			await page.evaluate(() => document.fonts.ready);
-			const by = await sideways(page);
-			if (by > 0) wide.push(`${W.path}: sideways by ${by}px`);
-			for (const el of await runsPast(page, "main *", "main"))
-				wide.push(`${W.path}: ${el}`);
-			for (const el of await clippedIn(page, "main"))
-				wide.push(`${W.path}: clipped ${el}`);
-			for (const run of await textPast(
-				page,
-				"main section:not([data-slot])",
-				"section",
-			))
-				wide.push(`${W.path}: ${run}`);
-			for (const run of await textPast(page, "main", "main"))
-				wide.push(`${W.path}: ${run}`);
-			for (const wrap of (
-				await wrapsIn(
-					page,
-					'[data-figure="months"], [data-figure="take-home"], [data-figure="commitments"], [data-figure="saving"], [data-figure="left"], [data-figure="hero-left"]',
-				)
-			).filter(midAmount))
-				wide.push(`${W.path}: an amount wraps inside a digit group, ${wrap}`);
+			await page.goto(WORDS[lang].path);
+			const left = Number(
+				await page.locator('[data-figure="left"]').getAttribute("data-sen"),
+			);
+			expect(left).toBeLessThan(-2_000_000_000);
+			await expect(page.locator('[data-figure="hero-left"]')).toHaveAttribute(
+				"data-sen",
+				String(left),
+			);
+			await expect(page.locator('[data-note="over"]')).toBeVisible();
 		}
 		expect(wide).toEqual([]);
+	});
+
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: with a link's salary and zakat showing, commitments a month are Commitments' own total, from the same take-home (#313, QA313-1)`, async ({
+		page,
+	}) => {
+		const W = WORDS[lang];
+		const M = MW[lang];
+		await fixClock(page);
+		await page.setViewportSize({ width: 390, height: 900 });
+		// Saved: RM 5,000.00 at 30, zakat off, and a different list.
+		await seedSalary(page, 30);
+		await seedItems(page, MW_ITEMS);
+		await seedCommitments(page, NW_LINES);
+		// The link: RM 8,000.00 at 30, zakat on, a car loan and a card. Its details stay unsaved in
+		// this tab (sessionStorage) as the person goes on to What you own.
+		await page.goto(
+			`${M.commitments}#gross=8000&age=30&zakat=1&loan=car:706.71&card=3123.45`,
+		);
+		const sen = async (name: string) =>
+			Number(
+				await page
+					.locator(`[data-figure="${name}"]`)
+					.first()
+					.getAttribute("data-sen"),
+			);
+		await page.locator('[data-figure="hero-loans"]').waitFor();
+		// Commitments' hero: loans and credit, and other payments with the link's zakat.
+		const total = (await sen("hero-loans")) + (await sen("hero-payments"));
+		const takeHome = await sen("take-home");
+		// RM 706.71 + the card's minimum RM 156.17 + zakat RM 153.00; take-home RM 6,519.53.
+		expect(total).toBe(101_588);
+		expect(takeHome).toBe(651_953);
+		await page.goto(W.path);
+		const card = page.getByRole("region", { name: M.heading });
+		await card.waitFor();
+		await expect(card.locator('[data-figure="commitments"]')).toHaveAttribute(
+			"data-sen",
+			String(total),
+		);
+		await expect(card.locator('[data-figure="take-home"]')).toHaveAttribute(
+			"data-sen",
+			String(takeHome),
+		);
+		expect(said(await shown(page, M.heading))).toContain(
+			lang === "en"
+				? "commitments RM 1,015.88 a month."
+				: "komitmen RM 1,015.88 sebulan.",
+		);
+		await expect(card.getByText(M.fromLink)).toBeVisible();
+		// RM 6,519.53 − RM 1,015.88 − RM 500.00, in the card and the hero.
+		await expect(card.locator('[data-figure="left"]')).toHaveAttribute(
+			"data-sen",
+			"500365",
+		);
+		await expect(page.locator('[data-figure="hero-left"]')).toHaveAttribute(
+			"data-sen",
+			"500365",
+		);
 	});

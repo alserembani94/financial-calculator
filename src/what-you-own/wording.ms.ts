@@ -87,7 +87,7 @@ export const MEASURES: Words<typeof en.MEASURES> = {
 		`Boleh guna sekarang ${formatRinggit(available)} ÷ komitmen ${formatRinggit(commitments)} sebulan.`,
 	// Draf (§22).
 	noCommitments:
-		"Tiada komitmen disenaraikan di Komitmen, jadi tiada bulan untuk dikira.",
+		"Tiada komitmen dikira bulan ini di Komitmen, jadi tiada bulan untuk dikira.",
 	householdsHeading: "Berbanding isi rumah Malaysia keseluruhan",
 	yours: "Anda",
 	households: "Isi rumah",
@@ -96,10 +96,10 @@ export const MEASURES: Words<typeof en.MEASURES> = {
 	// Draf (§22).
 	times: (tenths) => `${formatTenths(tenths)} kali`,
 	percent: (tenths) => `${formatTenths(tenths)}%`,
-	householdsSource: `Isi rumah: Bank Negara Malaysia, ${FSR} (${formatDate(FSR_2025_H2.dated, "ms")}). Sebagai rujukan sahaja.`,
+	householdsSource: `Isi rumah: Bank Negara Malaysia, ${FSR} (${formatDate(FSR_2025_H2.dated, "ms")}). Sebagai rujukan, bukan sasaran.`,
 	// Draf (§22).
 	householdsAsAt:
-		"Angka isi rumah adalah bagi akhir 2025, dan masih data permulaan.",
+		"Angka isi rumah setakat akhir 2025. Ini angka awal yang mungkin disemak semula oleh BNM.",
 	// Draf (§22).
 	sourceTitle: `${FSR}, Lampiran, Jadual A.1`,
 	takeHome: "Gaji bersih",
@@ -131,14 +131,23 @@ export const WORKING: Words<typeof en.WORKING> = {
 	liquid:
 		'"Cair", seperti dikira Bank Negara Malaysia: deposit, unit amanah dan saham. Bukan KWSP.',
 	// Draf (§22).
+	liquidNotNow:
+		'"Cair" tidak sama dengan "Boleh guna sekarang": deposit tetap dikira sebagai cair, manakala Tabung Haji, SSPN, PRS, emas dan pelaburan lain dikira sebagai aset kewangan tetapi bukan aset cair.',
+	// Draf (§22).
+	households:
+		"Angka isi rumah menjumlahkan semua isi rumah di Malaysia, termasuk yang tiada pinjaman. Ia bukan angka bagi satu isi rumah biasa.",
+	// Draf (§22).
 	saving:
-		"Simpanan dan pelaburan ialah jumlah bulanan yang anda masukkan pada harta anda, seperti caruman sukarela KWSP.",
+		"Simpanan dan pelaburan ialah semua jumlah bulanan yang anda masukkan pada harta anda, dicampurkan. Buat masa ini, hanya caruman sukarela KWSP yang ada jumlah bulanan.",
 	// Draf (§22).
 	takeHome:
-		"Gaji bersih ialah gaji bersih tahun ini, daripada gaji yang anda simpan di halaman Gaji. Komitmen ialah jumlah sebulan di Komitmen.",
+		"Gaji bersih dikira dengan peraturan tahun ini, daripada gaji yang anda simpan di halaman Gaji. Komitmen ialah jumlah sebulan di Komitmen.",
+	// Draf (§22): daripada gaji dalam pautan yang belum disimpan (#229).
+	takeHomeFromLink:
+		"Gaji bersih dikira dengan peraturan tahun ini, daripada gaji dalam pautan yang anda buka. Komitmen ialah jumlah sebulan di Komitmen.",
 	// Draf (§22).
 	rounding:
-		"Bulan dan nisbah dibundarkan kepada satu tempat perpuluhan, separuh ke atas. Bahagian simpanan daripada gaji bersih dibundarkan kepada dua tempat perpuluhan.",
+		"Bulan dan nisbah dibundarkan kepada persepuluh terdekat, dan 0.05 dibundarkan naik. Bahagian simpanan daripada gaji bersih dibundarkan kepada dua tempat perpuluhan.",
 };
 
 export const KINDS: Words<typeof en.KINDS> = {
