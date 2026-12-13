@@ -520,13 +520,29 @@ describe("Your map's figure, written through to Salary's record for older builds
 			}),
 		]);
 		expect(salaryKept()).toMatchObject({ savingsNow: under55(4_500_000) });
+		// This tab still shows its refused copy of Salary's details (5,000,000). Another tab then
+		// saves a newer figure on the item: this tab's unkept copy isn't carried over it.
+		const [held] = ownKept() as EpfItem[];
+		own([
+			{
+				...held,
+				epf: { ...held.epf, persaraan: 6_000_000 },
+				enteredOn: "2026-12-11",
+			},
+		]);
+		syncWithSalary();
+		expect(ownKept()).toEqual([
+			expect.objectContaining({
+				epf: expect.objectContaining({ persaraan: 6_000_000 }),
+			}),
+		]);
 		// Another tab (fresh modules, no copy held in memory) reads it.
 		vi.resetModules();
 		const fresh = await import("./epf-store");
 		fresh.syncWithSalary();
-		expect(fresh.sharedSavings(30)?.amount).toBe(5_000_000);
+		expect(fresh.sharedSavings(30)?.amount).toBe(6_000_000);
 		expect(salaryKept()).toMatchObject({
-			savingsNow: under55(5_000_000, "2026-12-10"),
+			savingsNow: expect.objectContaining({ amount: 6_000_000 }),
 		});
 	});
 
