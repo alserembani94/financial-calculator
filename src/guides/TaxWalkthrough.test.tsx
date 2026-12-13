@@ -431,7 +431,7 @@ describe.each([
 	});
 
 	it("draws the tax and PCB bars and the zoom line at the size shown, and keeps it across steps", async () => {
-		// Less motion: the line is redrawn at once, not over frames.
+		// Less motion: everything is at its new size at once.
 		document.documentElement.setAttribute("data-motion", "reduced");
 		onTestFinished(() =>
 			document.documentElement.removeAttribute("data-motion"),
@@ -445,7 +445,9 @@ describe.each([
 		const bar = (s: ReturnType<typeof at>, id: string) =>
 			`${(s.blocks.find((b) => b.id === id) as { width: number }).width}%`;
 		expect(width("pcb-salary")).toBe(bar(at(false), "pcb-salary"));
-		expect(zoomLine(card).getAttribute("x2")).toBe(`${at(false).zoom.to}%`);
+		expect(zoomLine(card).style.width).toBe(
+			`${at(false).zoom.to - at(false).zoom.from}%`,
+		);
 		await user.click(
 			within(card).getByRole("button", {
 				name: `${W.size.zoomed}. ${W.size.toActual}`,
@@ -454,7 +456,9 @@ describe.each([
 		expect(width("pcb-salary")).toBe(bar(at(true), "pcb-salary"));
 		// At actual size the bars are on the income bar's own scale, so they're far shorter.
 		expect(Number.parseFloat(width("pcb-salary"))).toBeLessThan(10);
-		expect(zoomLine(card).getAttribute("x2")).toBe(`${at(true).zoom.to}%`);
+		expect(zoomLine(card).style.width).toBe(
+			`${at(true).zoom.to - at(true).zoom.from}%`,
+		);
 		await user.click(within(card).getByRole("button", { name: W.next }));
 		expect(
 			within(card).getByRole("button", {

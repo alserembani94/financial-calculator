@@ -6,7 +6,6 @@ import { YEARS } from "#/breakdown/years";
 import {
 	type Bar,
 	type Block,
-	easeStandard,
 	FADE_MS,
 	MOTION_STEP_MS,
 	phaseCount,
@@ -207,10 +206,17 @@ describe("the drawing's scenes (#372)", () => {
 		);
 		expect(zoomed.zoom.to).toBeCloseTo((3_150 / 3_500) * 100);
 		expect(actual.zoom.to).toBeCloseTo(actual.zoom.from);
-		// The labels that end on the enlarged bars aren't drawn at actual size.
-		expect(by(actual.blocks, "refund-label").opacity).toBe(0);
-		expect(by(end(10, true).blocks, "zakat-label").opacity).toBe(0);
-		expect(by(zoomed.blocks, "refund-label").opacity).toBe(1);
+		// Zakat's and the refund's labels start where their bars do, so they're drawn at both sizes
+		// (QA375-1): at actual size the key and the text under it don't change.
+		for (const [step, id, bar] of [
+			[10, "zakat-label", "zakat"],
+			[11, "refund-label", "refund"],
+		] as const)
+			for (const size of [false, true]) {
+				const shown = end(step, size).blocks;
+				expect(by(shown, id).opacity).toBe(1);
+				expect(by(shown, id).left).toBeCloseTo(by(shown, bar).left);
+			}
 	});
 
 	it("gives the drawing's labels as text, top to bottom, so no figure is only in the picture", () => {
@@ -294,21 +300,5 @@ describe("the walkthrough's timing (#374)", () => {
 		// Rebates and PCB: one move each.
 		expect(ms(at.added + 1, 0)).toBe(MOTION_STEP_MS);
 		expect(ms(at.added + 2, 0)).toBe(MOTION_STEP_MS);
-	});
-});
-
-describe("the zoom line's easing (#375)", () => {
-	it("follows --ease-standard from 0 to 1, always forward", () => {
-		expect(easeStandard(0)).toBe(0);
-		expect(easeStandard(1)).toBe(1);
-		let last = 0;
-		for (let k = 1; k <= 20; k++) {
-			const v = easeStandard(k / 20);
-			expect(v).toBeGreaterThanOrEqual(last);
-			last = v;
-		}
-		// A strong ease-out: most of the way there by halfway (cubic-bezier(0.2, 0.8, 0.2, 1)).
-		expect(easeStandard(0.5)).toBeGreaterThan(0.85);
-		expect(easeStandard(0.5)).toBeLessThan(0.95);
 	});
 });

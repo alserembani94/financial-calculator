@@ -510,10 +510,44 @@ for (const [path, W] of Object.entries(PAGES)) {
 		});
 
 		test.describe("size button (#375)", () => {
-			const x2 = (page: Page) =>
-				page
-					.getByTestId("walk-zoom-line")
-					.evaluate((l) => Number.parseFloat(l.getAttribute("x2") ?? ""));
+			/** The zoom line's lower end and the PCB bar's end, in percent of the stage's width. */
+			const ends = (page: Page) =>
+				page.getByTestId("walk-stage").evaluate((stage) => {
+					const box = stage.getBoundingClientRect();
+					const at = (el: Element | null) =>
+						(((el?.getBoundingClientRect().right ?? 0) - box.left) /
+							box.width) *
+						100;
+					return {
+						line: at(stage.querySelector('[data-testid="walk-zoom-line"]')),
+						pcb: at(stage.querySelector('[data-block="pcb-bonus"]')),
+					};
+				});
+			/** Blocks whose width is moving now. */
+			const widthMoves = (page: Page) =>
+				page.getByTestId("walk-stage").evaluate((stage) =>
+					stage
+						.getAnimations({ subtree: true })
+						.filter((a) => a.playState === "running")
+						.filter((a) => (a as CSSTransition).transitionProperty === "width")
+						.map(
+							(a) =>
+								((a.effect as KeyframeEffect).target as HTMLElement).dataset
+									.block ??
+								(a.effect as KeyframeEffect).target?.getAttribute(
+									"data-testid",
+								) ??
+								"",
+						),
+				);
+			const frames = (page: Page, n = 2) =>
+				page.evaluate(async (n) => {
+					for (let k = 0; k < n; k++) await new Promise(requestAnimationFrame);
+				}, n);
+			const sizeButton = (section: ReturnType<Page["getByRole"]>) =>
+				section.getByRole("button", {
+					name: new RegExp(`^(${W.zoomed}|${W.actual})\\.`),
+				});
 
 			test("switches the bars between zoomed in and actual size, the zoom line moving with them", async ({
 				page,
@@ -526,34 +560,43 @@ for (const [path, W] of Object.entries(PAGES)) {
 					name: `${W.zoomed}. ${W.toActual}`,
 				});
 				await expect(size).not.toHaveAttribute("aria-pressed");
-				const pcbWidth = () =>
-					page
-						.locator('[data-block="pcb-salary"]')
-						.evaluate((e) => e.getBoundingClientRect().width);
-				const before = { line: await x2(page), bar: await pcbWidth() };
-				// Sample the line's end on every frame from the press until it stops.
-				const frames = page.getByTestId("walk-zoom-line").evaluate(
-					(line) =>
-						new Promise<number[]>((resolve) => {
-							const seen: number[] = [];
+				const before = await ends(page);
+				expect(before.line).toBeCloseTo(before.pcb, 0);
+				// Sample both ends on every frame of the move: the line stays on the bar's end.
+				const sampled = page.getByTestId("walk-stage").evaluate(
+					(stage) =>
+						new Promise<{ line: number; pcb: number }[]>((resolve) => {
+							const box = stage.getBoundingClientRect();
+							const at = (sel: string) =>
+								(((stage.querySelector(sel)?.getBoundingClientRect().right ??
+									0) -
+									box.left) /
+									box.width) *
+								100;
+							const seen: { line: number; pcb: number }[] = [];
 							const frame = () => {
-								seen.push(Number.parseFloat(line.getAttribute("x2") ?? ""));
-								if (seen.length < 60) requestAnimationFrame(frame);
+								seen.push({
+									line: at('[data-testid="walk-zoom-line"]'),
+									pcb: at('[data-block="pcb-bonus"]'),
+								});
+								if (seen.length < 45) requestAnimationFrame(frame);
 								else resolve(seen);
 							};
 							requestAnimationFrame(frame);
 						}),
 				);
-				await size.click();
-				const seen = await frames;
-				const after = await x2(page);
-				expect(after).toBeLessThan(before.line);
-				// It moved through the places between, not in one jump.
-				expect(seen.some((x) => x < before.line - 1 && x > after + 1)).toBe(
-					true,
-				);
+				await size.press("Enter");
+				const seen = await sampled;
+				const after = await ends(page);
+				expect(after.pcb).toBeLessThan(before.pcb / 5);
+				// It moved through the places between, not in one jump, and the line kept to the bar.
+				expect(
+					seen.some((x) => x.pcb < before.pcb - 1 && x.pcb > after.pcb + 1),
+				).toBe(true);
+				for (const x of seen)
+					expect(Math.abs(x.line - x.pcb)).toBeLessThan(0.5);
 				await expect(stage).toHaveAttribute("data-settled", "true");
-				expect(await pcbWidth()).toBeLessThan(before.bar / 5);
+				expect(after.line).toBeCloseTo(after.pcb, 0);
 				// Kept across steps.
 				await section.getByRole("button", { name: W.next }).click();
 				await expect(
@@ -561,21 +604,96 @@ for (const [path, W] of Object.entries(PAGES)) {
 				).toBeVisible();
 			});
 
-			test("under less motion the line is at its new place on the next frame", async ({
+			test("a size press moves the bars over --motion-step; a second press restarts it; Back ends it (CR375-2)", async ({
+				page,
+			}) => {
+				await page.emulateMedia({ reducedMotion: "no-preference" });
+				await page.goto(path);
+				const section = page.getByRole("region", { name: W.section });
+				const stage = section.getByTestId("walk-stage");
+				const size = sizeButton(section);
+				await size.press("Enter");
+				await frames(page);
+				expect(await widthMoves(page)).toEqual(
+					expect.arrayContaining(["pcb-salary", "pcb-bonus", "walk-zoom-line"]),
+				);
+				await expect(stage).toHaveAttribute("data-settled", "true");
+				await size.press("Enter");
+				await page.waitForTimeout(400);
+				await size.press("Enter");
+				await page.waitForTimeout(250);
+				expect(await widthMoves(page)).toContain("pcb-salary");
+				await expect(stage).toHaveAttribute("data-settled", "true");
+				await section.getByRole("button", { name: W.next }).press("Enter");
+				await expect(stage).toHaveAttribute("data-settled", "true");
+				await size.press("Enter");
+				await frames(page);
+				await section.getByRole("button", { name: W.back }).press("Enter");
+				await frames(page);
+				// The bars and the line stop together.
+				expect(await widthMoves(page)).toEqual([]);
+				const done = await ends(page);
+				expect(done.line).toBeCloseTo(done.pcb, 0);
+			});
+
+			test("under less motion the bars and the line are at their new size at once, and settled", async ({
 				page,
 			}) => {
 				await page.emulateMedia({ reducedMotion: "reduce" });
 				await page.goto(path);
 				const section = page.getByRole("region", { name: W.section });
-				const before = await x2(page);
+				const stage = section.getByTestId("walk-stage");
+				const before = await ends(page);
 				await section
 					.getByRole("button", { name: `${W.zoomed}. ${W.toActual}` })
-					.click();
-				await page.evaluate(() => new Promise(requestAnimationFrame));
-				const after = await x2(page);
-				expect(after).toBeLessThan(before);
-				await page.evaluate(() => new Promise(requestAnimationFrame));
-				expect(await x2(page)).toBe(after);
+					.press("Enter");
+				await expect(stage).toHaveAttribute("data-settled", "true");
+				await frames(page, 1);
+				expect(await widthMoves(page)).toEqual([]);
+				const after = await ends(page);
+				expect(after.pcb).toBeLessThan(before.pcb / 5);
+				expect(after.line).toBeCloseTo(after.pcb, 0);
+			});
+
+			test("a size press never moves the text under the drawing, even on a phone at 200% text (QA375-1)", async ({
+				browser,
+			}) => {
+				for (const [width, text] of [
+					[390, 100],
+					[320, 200],
+				] as const) {
+					const context = await browser.newContext({
+						viewport: { width, height: 900 },
+						reducedMotion: "reduce",
+					});
+					const page = await context.newPage();
+					await page.goto(path);
+					await setTextSize(page, text);
+					const section = page.getByRole("region", { name: W.section });
+					const stage = section.getByTestId("walk-stage");
+					const next = section.getByRole("button", { name: W.next });
+					for (let n = 1; n <= 12; n++) {
+						// From the stage's top: pressing scrolls the page.
+						const below = () =>
+							section.evaluate((s) => {
+								const stage = s.querySelector('[data-testid="walk-stage"]');
+								const h = s.querySelector("h3");
+								return (
+									(h?.getBoundingClientRect().top ?? 0) -
+									(stage?.getBoundingClientRect().top ?? 0)
+								);
+							});
+						const top = await below();
+						await sizeButton(section).press("Enter");
+						await expect(stage).toHaveAttribute("data-settled", "true");
+						expect(await below(), `${width}px, ${text}%, step ${n}`).toBe(top);
+						if (n < 12) {
+							await next.press("Enter");
+							await expect(stage).toHaveAttribute("data-settled", "true");
+						}
+					}
+					await context.close();
+				}
 			});
 
 			test("a language switch starts again zoomed in, at step 1", async ({

@@ -201,7 +201,7 @@ const OFF: Swatch = { role: "off", hatched: true };
 
 /** Every step's phases, each the picture after it, before the fixed blocks are added. */
 function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
-	const { f, w, onIncome, onTax, taxRow, pcbRow, actualSize } = c;
+	const { f, w, onIncome, onTax, taxRow, pcbRow } = c;
 	const n = f.slices.length;
 
 	// The income bar, cut off at `end`: twelve months of salary, then the bonus.
@@ -330,9 +330,9 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 				Math.max(0, Math.min(f.slices[k].taxSoFar, end) - before(k)),
 			),
 		}));
-	// Labels that end at a point on the enlarged bars would run off the stage's left edge at
-	// actual size, where those points are a few percent across: they're drawn zoomed in only.
-	const zoomedOnly = actualSize ? 0 : 1;
+	// Zakat's and the refund's labels start where their bars start, the end of the year's tax, at
+	// both sizes (#375): ending at a point would run off the left edge at actual size, and one
+	// anchor means a size press only slides them.
 
 	return [
 		[incomeBar(f.income)],
@@ -387,15 +387,10 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 					from: { row: taxRow },
 				},
 				{
-					...label(
-						"zakat-label",
-						n,
-						onTax(f.taxForYear + f.zakat),
-						OFF,
-						[{ text: `${w.zakat} ` }, amount(`−\u00a0${rm(f.zakat)}`)],
-						true,
-					),
-					opacity: zoomedOnly,
+					...label("zakat-label", n, onTax(f.taxForYear), OFF, [
+						{ text: `${w.zakat} ` },
+						amount(`−\u00a0${rm(f.zakat)}`),
+					]),
 				},
 			],
 		],
@@ -426,13 +421,11 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 					...label(
 						"refund-label",
 						taxRow - 0.5,
-						onTax(f.pcbForYear),
+						onTax(f.taxForYear),
 						{ role: "refund", hatched: true },
 						[{ text: `${w.refund} ` }, amount(rm(f.refund))],
-						true,
 					),
 					readRow: pcbRow + 0.5,
-					opacity: zoomedOnly,
 				},
 			],
 		],
@@ -656,25 +649,4 @@ export function phaseMs(
 	}
 	// A phase where nothing moves takes no time: the next one starts at once.
 	return last < 0 ? 0 : MOTION_STEP_MS + last * STAGGER_MS;
-}
-
-/**
- * `--ease-standard`, cubic-bezier(0.2, 0.8, 0.2, 1), as a function of time from 0 to 1, for the one
- * thing CSS can't move: the zoom line's end, an SVG attribute (#375). Solved for x by bisection,
- * which is plenty for a 500ms line.
- */
-export function easeStandard(t: number): number {
-	if (t <= 0) return 0;
-	if (t >= 1) return 1;
-	const [x1, y1, x2, y2] = [0.2, 0.8, 0.2, 1];
-	const at = (a: number, b: number, s: number) =>
-		3 * a * s * (1 - s) ** 2 + 3 * b * s ** 2 * (1 - s) + s ** 3;
-	let lo = 0;
-	let hi = 1;
-	for (let k = 0; k < 30; k++) {
-		const mid = (lo + hi) / 2;
-		if (at(x1, x2, mid) < t) lo = mid;
-		else hi = mid;
-	}
-	return at(y1, y2, (lo + hi) / 2);
 }
