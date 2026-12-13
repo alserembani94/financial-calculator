@@ -62,12 +62,6 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"Simulator is used as is in Malay (copy §15, Q5; Kamus Dewan lists it)",
 	"simulator.PAGE.heading":
 		"Simulator is used as is in Malay (copy §15, Q5; Kamus Dewan lists it)",
-	"simulator.CHART.tiers.short(thousands)":
-		"an amount in the chart's short form (W4), the same in both",
-	"simulator.CHART.tiers.short(edge)":
-		"an amount in the chart's short form (W4), the same in both",
-	"simulator.CHART.tiers.short(million)":
-		"an amount in the chart's short form (W4), the same in both",
 	"site.sourcePublisher(perkeso)": "PERKESO is the Malay acronym",
 	"site.sourcePublisher(lhdn)": "LHDN is the Malay acronym",
 	"site.sourcePublisher(ppz)": "PPZ is the Malay acronym",

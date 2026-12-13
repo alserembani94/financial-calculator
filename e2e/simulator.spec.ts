@@ -30,7 +30,7 @@ const WORDS = {
 	ms: {
 		path: "/ms/simulator",
 		from: "/ms/salary",
-		title: "Simulator: cuba umur persaraan · Petawang",
+		title: "Simulator: cuba umur persaraan berbeza · Petawang",
 		heading: "Simulator",
 		tools: "Alatan",
 		card: "Simulator",
@@ -40,7 +40,7 @@ const WORDS = {
 		at: (age: number) => `Pada umur ${age}, dalam nilai wang hari ini`,
 		chart: (age: number) => `Unjuran hingga umur ${age}`,
 		notAbove:
-			"Umur persaraan anda mesti melebihi umur anda. Ubahnya untuk melihat unjuran.",
+			"Umur persaraan mesti lebih tinggi daripada umur anda. Ubah umur persaraan untuk melihat unjuran.",
 	},
 } as const;
 const LANGS = ["en", "ms"] as const;

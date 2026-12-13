@@ -779,7 +779,7 @@ describe("Tools (#324)", () => {
 		]);
 		expect([en.NAV.lines.simulator, ms.NAV.lines.simulator]).toEqual([
 			"Try a retirement age and your own figures",
-			"Cuba umur persaraan dan angka anda sendiri",
+			"Cuba umur persaraan berbeza dengan angka anda sendiri",
 		]);
 	});
 

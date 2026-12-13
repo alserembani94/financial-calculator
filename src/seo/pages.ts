@@ -626,10 +626,10 @@ const SIMULATOR_TEXT: Record<
 	},
 	ms: {
 		description:
-			"Cuba umur persaraan dan kenaikan gaji pada apa yang anda tambah di Harta anda, dalam nilai wang hari ini. Apa yang anda masukkan kekal pada peranti anda.",
+			"Cuba umur persaraan dan kenaikan gaji yang berbeza berdasarkan Harta anda, dalam nilai wang hari ini. Apa yang anda masukkan kekal pada peranti anda.",
 		name: "Simulator persaraan",
-		line: "Cuba umur persaraan dan angka anda sendiri.",
-		alt: "Petawang: simulator persaraan. Cuba umur persaraan dan angka anda sendiri.",
+		line: "Cuba umur persaraan berbeza dengan angka anda sendiri.",
+		alt: "Petawang: simulator persaraan. Cuba umur persaraan berbeza dengan angka anda sendiri.",
 		app: "Simulator persaraan Petawang",
 	},
 };

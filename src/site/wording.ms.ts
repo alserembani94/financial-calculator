@@ -88,7 +88,7 @@ export const NAV: Words<typeof en.NAV> = {
 			"Pelepasan cukai anda berbanding setiap had, dan anggaran bayaran balik",
 		"what-you-own":
 			"Simpanan, pelaburan dan barang milik anda, berbanding hutang anda",
-		simulator: "Cuba umur persaraan dan angka anda sendiri",
+		simulator: "Cuba umur persaraan berbeza dengan angka anda sendiri",
 		map: "Simpanan KWSP anda menjelang umur 60",
 		articles: "Perubahan terkini dan kesannya pada angka anda",
 		about: "Cara Petawang mengira",

@@ -6,12 +6,15 @@ import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
 import type { Words } from "#/site/language";
 import type * as en from "./wording";
 
-/** Jumlah tahap dalam label carta, bentuk pendek, seperti Peta anda: RM 290k, atau RM 1.3m. */
+/**
+ * Jumlah tahap dalam label carta, dalam bentuk pendek yang biasa dibaca dalam bahasa Melayu, seperti
+ * Peta anda: "RM 290 ribu", atau "RM 1.3 juta". Ruang tidak putus mengekalkan jumlah pada satu baris.
+ */
 function shortRinggit(sen: Sen) {
 	const thousands = Number((sen / 100_000).toFixed(1));
 	return thousands >= 1_000
-		? `RM ${Number((sen / 100_000_000).toFixed(2))}m`
-		: `RM ${thousands}k`;
+		? `RM\u00a0${Number((sen / 100_000_000).toFixed(2))}\u00a0juta`
+		: `RM\u00a0${thousands}\u00a0ribu`;
 }
 
 /** Jumlah unjuran dalam baris keputusan, ringgit penuh: skrin membundarkannya kepada RM1,000. */
@@ -21,15 +24,15 @@ export const PAGE: Words<typeof en.PAGE> = {
 	heading: "Simulator",
 	// Draf (§27).
 	intro:
-		"Cuba umur persaraan dan kenaikan gaji, menggunakan apa yang anda tambah di Harta anda. Semuanya dalam nilai wang hari ini. Peta anda kekal dengan andaian KWSP sendiri.",
+		"Cuba umur persaraan dan kenaikan gaji yang berbeza, berdasarkan apa yang telah anda tambah di Harta anda. Semua angka dalam nilai wang hari ini. Peta anda tetap menggunakan andaian KWSP sendiri.",
 	privacy:
 		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-⁠mana.",
 	// Draf (§27).
 	blocked:
-		"Pelayar ini tidak menyimpan butiran, jadi apa yang anda ubah di sini kekal hanya selagi tab ini dibuka.",
+		"Pelayar ini tidak menyimpan butiran, jadi perubahan anda di sini kekal selagi tab ini dibuka sahaja.",
 	// Draf (§27).
 	newer:
-		"Umur persaraan, kenaikan gaji dan inflasi di sini disimpan oleh versi Petawang yang lebih baharu, jadi apa yang anda ubah kekal hanya selagi tab ini dibuka.",
+		"Umur persaraan, kenaikan gaji dan inflasi ini disimpan oleh versi Petawang yang lebih baharu, jadi perubahan anda kekal selagi tab ini dibuka sahaja.",
 };
 
 export const SETTINGS: Words<typeof en.SETTINGS> = {
@@ -37,31 +40,31 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
 	retire: "Umur persaraan",
 	retireHelp: (age) => `Melebihi umur anda (${age}), sehingga 100.`,
 	// Draf (§27).
-	retireError: "Masukkan umur dalam tahun penuh, sehingga 100.",
+	retireError: "Sila masukkan umur sebagai nombor bulat, sehingga 100.",
 	raise: "Kenaikan gaji setahun",
 	// Draf (§27).
 	raiseHelp: (amount, year) =>
-		`Sebagai rujukan: gaji bulanan median warganegara Malaysia ialah ${formatRinggit(amount)} pada ${year} (DOSM). Bukan ramalan.`,
+		`Sebagai rujukan, gaji bulanan median warganegara Malaysia pada tahun ${year} ialah ${formatRinggit(amount)} (DOSM). Ini bukan ramalan.`,
 	// Draf (§27).
 	raiseNote:
-		"Pada 0.00% setahun, gaji anda kekal pada angka ringgit hari ini, jadi nilainya membeli lebih sedikit setiap tahun apabila harga naik. Sebab itu KWSP di sini boleh lebih rendah daripada di Harta anda, yang mengekalkan kuasa beli gaji anda seperti hari ini.",
+		"Pada 0.00% setahun, gaji anda kekal pada jumlah ringgit hari ini, jadi setiap tahun gaji itu membeli semakin sedikit apabila harga naik. Sebab itu KWSP di sini boleh lebih rendah daripada di Harta anda, yang menganggap kuasa beli gaji anda kekal seperti hari ini.",
 	// Draf (§27).
-	raiseError: "Masukkan kenaikan antara 0.00% dan 20.00% setahun.",
+	raiseError: "Sila masukkan kenaikan dari 0.00% hingga 20.00% setahun.",
 	inflation: "Inflasi setahun",
 	inflationHelp: (rate, years) =>
-		`Digunakan untuk menunjukkan semuanya dalam nilai wang hari ini. Bermula pada ${formatBasisPoints(rate)}: purata kadar inflasi tahunan DOSM dari ${years.from} hingga ${years.to}.`,
+		`Digunakan untuk memaparkan semua angka dalam nilai wang hari ini. Kadar asalnya ${formatBasisPoints(rate)}, iaitu purata kadar inflasi tahunan DOSM dari ${years.from} hingga ${years.to}.`,
 	// Draf (§27).
-	inflationError: "Masukkan kadar antara 0.00% dan 20.00% setahun.",
+	inflationError: "Sila masukkan kadar dari 0.00% hingga 20.00% setahun.",
 	rules:
-		"Menganggap peraturan KWSP hari ini untuk setiap tahun. Tiada pengeluaran sebelum umur persaraan.",
+		"Peraturan KWSP hari ini dianggap kekal setiap tahun, dan tiada pengeluaran dibuat sebelum umur persaraan.",
 };
 
 export const NO_SALARY: Words<typeof en.NO_SALARY> = {
 	// Draf (§27).
 	title: "Masukkan gaji untuk mengira KWSP",
-	line: "Masukkan gaji untuk mengira caruman KWSP. Item yang tidak bergantung pada gaji masih dipaparkan.",
+	line: "Caruman KWSP hanya dikira jika gaji dimasukkan. Item yang tidak bergantung pada gaji tetap dipaparkan.",
 	// Draf (§27).
-	noAge: "Masukkan gaji dan umur anda untuk melihat unjuran di sini.",
+	noAge: "Masukkan gaji dan umur untuk melihat unjuran di sini.",
 	button: "Masukkan gaji",
 };
 
@@ -76,38 +79,38 @@ export const RESULT: Words<typeof en.RESULT> = {
 	range: (low, high) => `Antara ${amount(low)} dan ${amount(high)}`,
 	// Draf (§27).
 	nominal: (sen, year) =>
-		`Dalam ringgit tahun ${year}, sebelum inflasi ditolak: kira-⁠kira ${amount(sen)}`,
+		`Dalam ringgit tahun ${year}, sebelum mengambil kira inflasi: kira-⁠kira ${amount(sen)}`,
 	// Draf (§27).
 	count: (n, fromSalary) =>
 		n === 0
-			? "Jumlah ini merangkumi KWSP daripada gaji anda sahaja."
+			? "Jumlah ini hanya merangkumi KWSP daripada gaji anda."
 			: fromSalary
-				? `Jumlah ini merangkumi ${n} item daripada Harta anda, dan KWSP daripada gaji anda.`
+				? `Jumlah ini merangkumi ${n} item daripada Harta anda serta KWSP daripada gaji anda.`
 				: `Jumlah ini merangkumi ${n} item daripada Harta anda.`,
 	// Draf (§27).
 	skipped:
-		"Barang seperti hartanah dan kenderaan, serta item tanpa kadar, tidak diunjurkan.",
+		"Hartanah, kenderaan dan seumpamanya, serta item yang tiada kadar, tidak dimasukkan dalam unjuran.",
 	notAbove:
-		"Umur persaraan anda mesti melebihi umur anda. Ubahnya untuk melihat unjuran.",
+		"Umur persaraan mesti lebih tinggi daripada umur anda. Ubah umur persaraan untuk melihat unjuran.",
 	before55: (at55, at60) =>
-		`KWSP terus bertambah dengan dividen sahaja: kira-⁠kira ${amount(at55)} pada umur 55 dan ${amount(at60)} pada umur 60, apabila boleh dikeluarkan.`,
+		`KWSP terus bertambah melalui dividen sahaja: kira-⁠kira ${amount(at55)} pada umur 55 dan ${amount(at60)} pada umur 60, apabila simpanan itu boleh dikeluarkan.`,
 	benchmarkOnly60:
-		"Penanda aras KWSP adalah untuk umur 60, jadi ia hanya dipaparkan apabila umur persaraan ialah 60.",
+		"Penanda aras KWSP ditetapkan untuk umur 60, jadi ia hanya dipaparkan apabila umur persaraan 60.",
 	above75:
-		"Caruman KWSP berhenti pada umur 75; selepas itu ia bertambah dengan dividen sahaja.",
+		"Caruman KWSP berhenti pada umur 75; selepas itu simpanan hanya bertambah melalui dividen.",
 	// Draf (§27).
 	epfAlone: (low, high) =>
-		`KWSP sahaja pada umur 60, semua akaun: antara ${amount(low)} dan ${amount(high)}.`,
+		`KWSP sahaja (semua akaun) pada umur 60: antara ${amount(low)} dan ${amount(high)}.`,
 	// Draf (§27).
 	yourMap: (low, high, from55) =>
-		`Penanda aras KWSP dibandingkan dengan simpanan persaraan KWSP, seperti di Peta anda: ${from55 ? "Akaun 55 dan Akaun Emas" : "Akaun Persaraan"} sahaja, dengan andaian KWSP sendiri. Pada umur 60, ia antara ${amount(low)} dan ${amount(high)}.`,
+		`Penanda aras KWSP dibandingkan dengan simpanan persaraan KWSP seperti di Peta anda, iaitu ${from55 ? "Akaun 55 dan Akaun Emas" : "Akaun Persaraan"} sahaja, berdasarkan andaian KWSP sendiri. Pada umur 60, simpanan itu antara ${amount(low)} dan ${amount(high)}.`,
 	// Draf (§27).
 	yourMapNone: (from55) =>
-		`Penanda aras KWSP dibandingkan dengan simpanan persaraan KWSP, seperti di Peta anda: ${from55 ? "Akaun 55 dan Akaun Emas" : "Akaun Persaraan"} sahaja, bukan jumlah ini.`,
+		`Penanda aras KWSP dibandingkan dengan simpanan persaraan KWSP seperti di Peta anda, iaitu ${from55 ? "Akaun 55 dan Akaun Emas" : "Akaun Persaraan"} sahaja, bukan dengan jumlah ini.`,
 	// Draf (§27).
-	fromZero: `Harta anda belum ada simpanan KWSP, jadi KWSP di sini bermula daripada ${formatRinggit(0)} dan hanya menambah caruman daripada gaji anda.`,
+	fromZero: `Belum ada simpanan KWSP di Harta anda, jadi KWSP di sini bermula daripada ${formatRinggit(0)} dan hanya mengira caruman daripada gaji anda.`,
 	// Draf (§27).
-	fromZeroLink: "Masukkan simpanan KWSP anda di Harta anda",
+	fromZeroLink: "Masukkan simpanan KWSP di Harta anda",
 	benchmarkSource: (year) =>
 		`Penanda aras KWSP pada umur 60 (KWSP, angka ${year})`,
 	benchmarks: {
@@ -117,7 +120,7 @@ export const RESULT: Words<typeof en.RESULT> = {
 	},
 	// Draf (§27).
 	beyond:
-		"Sesetengah angka di sini mencecah RM 1,000,000,000,000 dan berhenti di situ: melebihi apa yang dikira oleh halaman ini.",
+		"Sesetengah angka di sini berhenti pada RM 1,000,000,000,000, iaitu had kiraan halaman ini.",
 	estimate:
 		"Ini anggaran, bukan ramalan. Ia menggunakan andaian yang ditunjukkan, dan hasil sebenar akan berbeza.",
 };
@@ -129,14 +132,16 @@ export const CHART: Words<typeof en.CHART> = {
 	lines: { low: "Rendah", median: "Pertengahan", high: "Tinggi" },
 	also: "KWSP sahaja",
 	// Draf (§27).
-	key: "Garis penuh: anggaran pertengahan bagi semua yang dimasukkan. Kawasan berlorek: rendah hingga tinggi.",
+	key: "Garis penuh: anggaran pertengahan bagi semua yang dikira. Kawasan berlorek: julat rendah hingga tinggi.",
 	// Draf (§27).
-	keyAlso: "Garis bertitik: KWSP sahaja, semua akaun, anggaran pertengahan.",
+	keyAlso:
+		"Garis bertitik: anggaran pertengahan bagi KWSP sahaja, semua akaun.",
 	// Draf (§27).
-	key55: "Garis pada umur 55: apabila simpanan KWSP mula boleh dikeluarkan.",
+	key55:
+		"Garis pada umur 55: simpanan KWSP mula boleh dikeluarkan pada umur ini.",
 	// Draf (§27).
 	keyTiers: (year) =>
-		`Tanda pendek pada umur 60: penanda aras KWSP (KWSP, angka ${year}), untuk simpanan persaraan KWSP, bukan jumlah keseluruhan.`,
+		`Tanda pendek pada umur 60: penanda aras KWSP (KWSP, angka ${year}) bagi simpanan persaraan KWSP, bukan bagi jumlah keseluruhan.`,
 	tiers: {
 		basic: (amount) => `Simpanan Asas ${shortRinggit(amount)}`,
 		adequate: (amount) => `Simpanan Mencukupi ${shortRinggit(amount)}`,

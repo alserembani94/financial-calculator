@@ -44,7 +44,7 @@ export const OG_TITLES_MS: { readonly [K in TitledPage]: string } = {
 	commitments: "Komitmen anda: pinjaman dan bayaran bulanan",
 	"tax-relief": "Pelepasan cukai",
 	"what-you-own": "Harta anda",
-	simulator: "Simulator: cuba umur persaraan",
+	simulator: "Simulator: cuba umur persaraan berbeza",
 	map: "Peta anda: simpanan persaraan KWSP pada umur 60",
 	epf: "Kadar caruman KWSP di Malaysia",
 	socso: "Kadar caruman PERKESO di Malaysia",

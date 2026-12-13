@@ -991,14 +991,14 @@ describe("the Simulator entry (#317)", () => {
 			path: "/ms/simulator",
 			file: "ms/simulator.html",
 			lang: "ms",
-			title: "Simulator: cuba umur persaraan · Petawang",
+			title: "Simulator: cuba umur persaraan berbeza · Petawang",
 			description:
-				"Cuba umur persaraan dan kenaikan gaji pada apa yang anda tambah di Harta anda, dalam nilai wang hari ini. Apa yang anda masukkan kekal pada peranti anda.",
+				"Cuba umur persaraan dan kenaikan gaji yang berbeza berdasarkan Harta anda, dalam nilai wang hari ini. Apa yang anda masukkan kekal pada peranti anda.",
 			og: {
-				title: "Simulator: cuba umur persaraan",
+				title: "Simulator: cuba umur persaraan berbeza",
 				name: "Simulator persaraan",
-				line: "Cuba umur persaraan dan angka anda sendiri.",
-				alt: "Petawang: simulator persaraan. Cuba umur persaraan dan angka anda sendiri.",
+				line: "Cuba umur persaraan berbeza dengan angka anda sendiri.",
+				alt: "Petawang: simulator persaraan. Cuba umur persaraan berbeza dengan angka anda sendiri.",
 			},
 			dateModified: "2026-12-13",
 		});
