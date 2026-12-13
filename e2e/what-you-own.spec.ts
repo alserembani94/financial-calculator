@@ -4,7 +4,8 @@
 // reload keeping the list; the total on
 // the right from laptop width; axe in light and dark with items, the picker and a form showing its
 // errors; and nothing running sideways or clipped at 320px and 375px with 200% text. The header's
-// one row and the Tools menu's cards are site-header.spec.ts's and site-menu.spec.ts's.
+// one row and the Tools menu's cards are site-header.spec.ts's and site-menu.spec.ts's. #312 adds
+// net worth, the split by when money can be used and what's owed from Commitments, at the end.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -31,7 +32,7 @@ const WORDS = {
 		tools: "Tools",
 		card: "What you own",
 		menu: "Menu",
-		total: "Total of what you own",
+		total: "Net worth",
 		list: "What you own",
 		add: "Add what you own",
 		picker: "What do you want to add?",
@@ -96,7 +97,7 @@ const WORDS = {
 		tools: "Alatan",
 		card: "Harta anda",
 		menu: "Menu",
-		total: "Jumlah harta anda",
+		total: "Nilai bersih",
 		list: "Harta anda",
 		add: "Tambah harta",
 		picker: "Apa yang anda mahu tambah?",
@@ -1081,3 +1082,422 @@ test("two tabs: EPF saved on What you own shows at once on Your map in the other
 			"Persaraan RM 47,000.00 · Sejahtera RM 0.00 · Fleksibel RM 1,000.00",
 		);
 });
+
+// #312: net worth, the split by when money can be used and what's owed from Commitments.
+const COMMITMENTS_KEY = "petawang-commitments";
+const NW = {
+	en: {
+		hero: "Net worth",
+		heroText:
+			"Net worth RM 154,300.50 What you own RM 542,500.50, minus what you owe RM 388,200.00 Without EPF RM 94,300.50 1 loan without an amount owed isn't counted. Add it on Commitments",
+		addOn: "Add it on Commitments",
+		split: "By when you can use it",
+		bar: "Of RM 542,500.50 you own: available now RM 18,500.50 (3.41%), set purposes or later RM 12,000.00 (2.21%), locked until 55 or 60 RM 52,000.00 (9.59%), property and things RM 460,000.00 (84.79%).",
+		owe: "What you owe",
+		oweRows: [
+			"Rumah Kajang House loan RM 382,000.00",
+			"Credit card RM 6,200.00",
+			"Personal loan Amount owed not given",
+		],
+		negative: "You owe more than you've listed as owned.",
+		commitments: "/commitments",
+		commitmentsH1: "Your commitments",
+		addCommitment: "Add a commitment",
+		card: "Credit card",
+		cardAmount: "Amount owed on your latest statement",
+		saveCommitment: "Save commitment",
+	},
+	ms: {
+		hero: "Nilai bersih",
+		heroText:
+			"Nilai bersih RM 154,300.50 Harta anda RM 542,500.50, tolak hutang anda RM 388,200.00 Tanpa KWSP RM 94,300.50 1 pinjaman tanpa baki hutang tidak dikira. Tambah di Komitmen",
+		addOn: "Tambah di Komitmen",
+		split: "Mengikut bila boleh digunakan",
+		bar: "Daripada harta RM 542,500.50: boleh guna sekarang RM 18,500.50 (3.41%), untuk tujuan tertentu atau kemudian RM 12,000.00 (2.21%), terkunci hingga umur 55 atau 60 RM 52,000.00 (9.59%), hartanah dan barang RM 460,000.00 (84.79%).",
+		owe: "Hutang anda",
+		oweRows: [
+			"Rumah Kajang Pinjaman rumah RM 382,000.00",
+			"Kad kredit RM 6,200.00",
+			"Pinjaman peribadi Baki hutang tidak dimasukkan",
+		],
+		negative: "Hutang anda lebih daripada harta yang anda senaraikan.",
+		commitments: "/ms/commitments",
+		commitmentsH1: "Komitmen anda",
+		addCommitment: "Tambah komitmen",
+		card: "Kad kredit",
+		cardAmount: "Jumlah terhutang dalam penyata terkini",
+		saveCommitment: "Simpan komitmen",
+	},
+} as const;
+
+/** The worked case: EPF by account, a bank account, PRS and a house, RM 542,500.50 in all. */
+const NW_ITEMS = [
+	{
+		id: 1,
+		kind: "epf",
+		name: "",
+		asAt: "2026-12",
+		epf: { persaraan: 4_500_000, sejahtera: 900_000, fleksibel: 600_000 },
+		enteredOn: "2026-12-01",
+	},
+	{
+		id: 2,
+		kind: "bank",
+		name: "Salary account",
+		asAt: "2026-12",
+		value: 1_250_050,
+	},
+	{ id: 3, kind: "prs", name: "", asAt: "2026-12", value: 1_000_000 },
+	{ id: 4, kind: "property", name: "", asAt: "2026-12", value: 46_000_000 },
+];
+/** Against a house loan, rent (owes nothing), a card and a personal loan with no amount owed. */
+const NW_LINES = [
+	{
+		id: 1,
+		kind: "house",
+		amount: 185_000,
+		name: "Rumah Kajang",
+		enteredIn: "2026-12",
+		owed: 38_200_000,
+	},
+	{ id: 2, kind: "rent", amount: 150_000, name: "", enteredIn: "2026-12" },
+	{ id: 3, kind: "card", amount: 620_000, name: "", enteredIn: "2026-12" },
+	{ id: 4, kind: "personal", amount: 42_000, name: "", enteredIn: "2026-12" },
+];
+
+/** Commitments' saved lines, on the first load only. */
+async function seedCommitments(page: Page, lines: Record<string, unknown>[]) {
+	await page.addInitScript(
+		([key, value]) => {
+			if (!sessionStorage.getItem("lines-seeded")) {
+				localStorage.setItem(key, value);
+				sessionStorage.setItem("lines-seeded", "1");
+			}
+		},
+		[COMMITMENTS_KEY, JSON.stringify({ lines })],
+	);
+}
+const said = (text: string) =>
+	text.replaceAll("⁠", "").replace(/\s+/g, " ").trim();
+/** A region's text as it's heard: what's hidden from screen readers left out, each part apart. */
+const readRegion = (page: Page, name: string) =>
+	page.getByRole("region", { name, exact: true }).evaluate((el) => {
+		const copy = el.cloneNode(true) as HTMLElement;
+		// The figure's announcement of a change, heard once, isn't part of what it says.
+		for (const hidden of copy.querySelectorAll(
+			'[aria-hidden="true"], [role="status"]',
+		))
+			hidden.remove();
+		for (const part of copy.querySelectorAll("span, p, li, div, h2, a"))
+			part.append(" ");
+		return copy.textContent ?? "";
+	});
+/** The net worth card's box and whether it sticks, after scrolling to the foot of the page. */
+const heroAtFoot = async (page: Page, name: string) => {
+	await page.evaluate(() =>
+		window.scrollTo(0, document.documentElement.scrollHeight),
+	);
+	await page.waitForFunction(
+		() =>
+			Math.abs(
+				window.scrollY +
+					window.innerHeight -
+					document.documentElement.scrollHeight,
+			) < 2,
+	);
+	const region = page.getByRole("region", { name, exact: true });
+	const box = await region.boundingBox();
+	if (!box) throw new Error("no net worth card");
+	return {
+		top: box.y,
+		bottom: box.y + box.height,
+		position: await region.evaluate(
+			(el) => getComputedStyle(el.parentElement as HTMLElement).position,
+		),
+	};
+};
+
+for (const lang of LANGS)
+	for (const width of [390, 1280] as const)
+		test(`${WORDS[lang].path} at ${width}px: net worth, the split with its text alternative, and what's owed from Commitments with the way there (#312)`, async ({
+			page,
+		}) => {
+			const W = WORDS[lang];
+			const N = NW[lang];
+			await fixClock(page);
+			await page.setViewportSize({ width, height: 900 });
+			await seedSalary(page, 30);
+			await seedItems(page, NW_ITEMS);
+			await seedCommitments(page, NW_LINES);
+			await page.goto(W.path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			expect(said(await readRegion(page, N.hero))).toBe(N.heroText);
+			const split = page.getByRole("region", { name: N.split });
+			expect(
+				said((await split.getByRole("img").getAttribute("aria-label")) ?? ""),
+			).toBe(N.bar);
+			// The bar's segments, each as wide as its share, to the pixel.
+			const widths = await split
+				.locator("[role=img] [data-group]")
+				.evaluateAll((segments) =>
+					segments.map((s) => s.getBoundingClientRect().width),
+				);
+			const total = widths.reduce((sum, w) => sum + w, 0);
+			expect(widths.map((w) => Math.round((w / total) * 100))).toEqual([
+				3, 2, 10, 85,
+			]);
+			expect((await rows(page, N.owe)).map((row) => said(row))).toEqual(
+				N.oweRows,
+			);
+			// Phone: net worth and the split first, then the list, then what's owed.
+			const y = async (name: string) =>
+				(await page.getByRole("region", { name, exact: true }).boundingBox())
+					?.y ?? Number.NaN;
+			if (width === 390) {
+				expect(await y(N.hero)).toBeLessThan(await y(N.split));
+				expect(await y(N.split)).toBeLessThan(await y(W.list));
+				expect(await y(W.list)).toBeLessThan(await y(N.owe));
+			} else {
+				// Laptop: what's owed under the list, the results beside them on the right.
+				expect(await y(W.list)).toBeLessThan(await y(N.owe));
+				expect(await y(N.hero)).toBeLessThan(await y(W.list));
+				const owe = await page
+					.getByRole("region", { name: N.owe, exact: true })
+					.boundingBox();
+				const hero = await page
+					.getByRole("region", { name: N.hero, exact: true })
+					.boundingBox();
+				if (!owe || !hero) throw new Error("not on the page");
+				expect(owe.x + owe.width).toBeLessThan(hero.x);
+			}
+			expect(await sideways(page)).toBe(0);
+			// The way to Commitments, from the net worth card.
+			await page
+				.getByRole("region", { name: N.hero })
+				.getByRole("link", { name: N.addOn })
+				.click();
+			await expect(page).toHaveURL(new RegExp(`${N.commitments}$`));
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+				N.commitmentsH1,
+			);
+			await page.goBack();
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+				W.heading,
+			);
+			expect(said(await readRegion(page, N.hero))).toBe(N.heroText);
+		});
+
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: the net worth card stays in view on a laptop while the list scrolls, only while it fits the window, and never on a phone (#312)`, async ({
+		page,
+	}) => {
+		const W = WORDS[lang];
+		const N = NW[lang];
+		await fixClock(page);
+		// A list far taller than the window.
+		await seedItems(page, [
+			...NW_ITEMS,
+			...Array.from({ length: 30 }, (_, i) => ({
+				id: 10 + i,
+				kind: "bank",
+				name: `Account ${i + 1}`,
+				asAt: "2026-12",
+				value: 100_000,
+			})),
+		]);
+		await seedCommitments(page, NW_LINES);
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto(W.path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await page.evaluate(() => document.fonts.ready);
+		// Laptop: 2rem from the top of the window, at the foot of the page, the split gone above.
+		let at = await heroAtFoot(page, N.hero);
+		expect(at.position).toBe("sticky");
+		expect(Math.abs(at.top - 32)).toBeLessThan(1);
+		const split = await page
+			.getByRole("region", { name: N.split })
+			.boundingBox();
+		if (!split) throw new Error("no split");
+		expect(split.y + split.height).toBeLessThan(at.bottom);
+		// The list's last Edit, beside it, is never under it.
+		const lastEdit = await page
+			.getByRole("region", { name: W.list, exact: true })
+			.getByRole("button")
+			.last()
+			.boundingBox();
+		if (!lastEdit) throw new Error("no Edit");
+		expect(lastEdit.x + lastEdit.width).toBeLessThan(
+			(await page.getByRole("region", { name: N.hero }).boundingBox())?.x ?? 0,
+		);
+		// A window a pixel too short for it with 2rem above and below: it scrolls with the page.
+		// The card's height in whole pixels, as the page measures it.
+		const height = await page
+			.getByRole("region", { name: N.hero })
+			.evaluate((el) => (el.parentElement as HTMLElement).offsetHeight);
+		await page.setViewportSize({ width: 1280, height: height + 64 - 1 });
+		await expect
+			.poll(async () => (await heroAtFoot(page, N.hero)).position)
+			.toBe("static");
+		at = await heroAtFoot(page, N.hero);
+		expect(at.bottom).toBeLessThan(0);
+		// Just tall enough: it sticks again, without a reload.
+		await page.setViewportSize({ width: 1280, height: height + 64 });
+		await expect
+			.poll(async () => (await heroAtFoot(page, N.hero)).position)
+			.toBe("sticky");
+		// Phone: it scrolls away with the page.
+		await page.setViewportSize({ width: 390, height: 844 });
+		at = await heroAtFoot(page, N.hero);
+		expect(at.position).toBe("static");
+		expect(at.bottom).toBeLessThan(0);
+	});
+
+test("two tabs: a card saved on Commitments in one shows at once in what's owed and net worth in the other, which then adds to its list (#312)", async ({
+	context,
+}) => {
+	const W = WORDS.en;
+	const N = NW.en;
+	const [own, lines] = [await context.newPage(), await context.newPage()];
+	for (const page of [own, lines]) await fixClock(page);
+	await own.goto(W.path);
+	await own.getByRole("heading", { level: 1 }).waitFor();
+	await lines.goto(N.commitments);
+	await lines.getByRole("button", { name: N.addCommitment }).click();
+	await lines
+		.getByRole("dialog")
+		.getByRole("button", { name: N.card, exact: true })
+		.click();
+	await lines
+		.getByRole("dialog")
+		.getByRole("textbox", { name: N.cardAmount })
+		.fill("3000");
+	await lines
+		.getByRole("dialog")
+		.getByRole("button", { name: N.saveCommitment })
+		.click();
+	await expect(lines.getByRole("dialog")).toHaveCount(0);
+	await expect
+		.poll(async () => said(await readRegion(own, N.owe)))
+		.toBe(
+			`${N.owe} RM 3,000.00 ${N.card} RM 3,000.00 Change these on Commitments`,
+		);
+	expect(said(await readRegion(own, N.hero))).toBe(
+		`${N.hero} -RM 3,000.00 What you own RM 0.00, minus what you owe RM 3,000.00 Without EPF -RM 3,000.00 ${N.negative}`,
+	);
+	// Then this tab adds what it owns: net worth counts both.
+	await add(own, W, W.bank, "5000");
+	expect(said(await readRegion(own, N.hero))).toBe(
+		`${N.hero} RM 2,000.00 What you own RM 5,000.00, minus what you owe RM 3,000.00 Without EPF RM 2,000.00`,
+	);
+});
+
+for (const width of [320, 375] as const)
+	test(`at ${width}px with 200% text: net worth, the split and what's owed stay in view at their longest, amounts breaking only after a comma, in both languages (#312)`, async ({
+		page,
+	}) => {
+		await fixClock(page);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedSalary(page, 30);
+		await seedItems(page, LONG);
+		// The most Commitments keeps owed, on long names, and loans not counted.
+		await seedCommitments(page, [
+			...Array.from({ length: 18 }, (_, i) => ({
+				id: i + 1,
+				kind: "house",
+				amount: 10_000_000,
+				name: "Pinjaman perumahan kerajaan di Putrajaya",
+				enteredIn: "2026-12",
+				owed: 1_000_000_000,
+			})),
+			{
+				id: 19,
+				kind: "otherLoan",
+				amount: 100,
+				name: "",
+				enteredIn: "2026-12",
+			},
+			{ id: 20, kind: "bnpl", amount: 100, name: "", enteredIn: "2026-12" },
+		]);
+		const wide: string[] = [];
+		const amountWraps: string[] = [];
+		for (const lang of LANGS) {
+			const W = WORDS[lang];
+			const N = NW[lang];
+			await page.goto(W.path);
+			await page.getByRole("region", { name: N.owe }).waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const by = await sideways(page);
+			if (by > 0) wide.push(`${W.path}: sideways by ${by}px`);
+			for (const el of await runsPast(page, "main *", "main"))
+				wide.push(`${W.path}: ${el}`);
+			for (const el of await clippedIn(page, "main"))
+				wide.push(`${W.path}: clipped ${el}`);
+			// Every card's text but the figure's own, which shrinks to fit, with its text for screen
+			// readers, which is clipped on purpose.
+			for (const root of [
+				"main section:not([data-slot])",
+				'[data-slot="result-figure"] > div',
+			])
+				for (const run of await textPast(page, root, "section"))
+					wide.push(`${W.path}: ${run}`);
+			const wraps = await wrapsIn(
+				page,
+				'[data-figure="own"], [data-figure="without-epf"], [data-figure^="group-"], [data-figure="owe"], [data-figure="owed"]',
+			);
+			amountWraps.push(...wraps);
+			for (const wrap of wraps.filter(midAmount))
+				wide.push(`${W.path}: an amount wraps inside a digit group, ${wrap}`);
+			// The figures are the longest the page keeps: what you own RM 514,999,999.99, and what
+			// you owe RM 180,000,000.00.
+			expect(
+				await page.locator('[data-figure="own"]').getAttribute("data-sen"),
+			).toBe("51499999999");
+			expect(
+				await page.locator('[data-figure="owe"]').getAttribute("data-sen"),
+			).toBe("18000000000");
+		}
+		expect(wide).toEqual([]);
+		// The check reached amounts that wrap: some wrap at this width, after a comma.
+		expect(
+			amountWraps.filter((wrap) => wrap.includes(",|")).length,
+		).toBeGreaterThan(0);
+	});
+
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: no axe violations in light and dark with net worth below zero, the split and loans not counted (#312)`, async ({
+		browser,
+	}) => {
+		const W = WORDS[lang];
+		const N = NW[lang];
+		for (const theme of ["light", "dark"] as const)
+			for (const width of [390, 1280] as const) {
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.setViewportSize({ width, height: 900 });
+				await fixClock(page);
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					[THEME_KEY, theme],
+				);
+				await seedItems(page, NW_ITEMS);
+				await seedCommitments(page, [
+					...NW_LINES,
+					{
+						id: 5,
+						kind: "card",
+						amount: 100_000_000,
+						name: "",
+						enteredIn: "2026-12",
+					},
+				]);
+				await page.goto(W.path);
+				await expect(
+					page.getByRole("region", { name: N.hero }).getByText(N.negative),
+				).toBeVisible();
+				await page.addScriptTag({ content: AXE });
+				await atRest(page);
+				expect(await axeViolations(page), `${theme} ${width}`).toEqual([]);
+				await context.close();
+			}
+	});
