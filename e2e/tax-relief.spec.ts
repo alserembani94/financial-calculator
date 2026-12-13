@@ -2043,6 +2043,9 @@ for (const path of PATHS)
 		await page.getByRole("option", { name: L.life }).focus();
 		await page.keyboard.press("Enter");
 		await expect(page.getByRole("listbox")).toHaveCount(0);
+		// The list keeps focus inside it while it fades out, then hands it back to its button: wait
+		// for that, or the focus below is pulled back into the closing list and Space lands there.
+		await expect(countsAs).toBeFocused();
 		await expect(
 			page.locator('[data-list="checked"] [data-line="1"]'),
 		).toHaveCount(1);
