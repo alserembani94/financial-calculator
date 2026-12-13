@@ -27,6 +27,8 @@ import { SiteHeader } from "#/site/SiteHeader";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";
 import {
 	AddSheet,
+	PickList,
+	PickTileBody,
 	pickTile,
 	useFocusAfterClose,
 	useFocusOnOpen,
@@ -47,6 +49,7 @@ import {
 	type ValueKind,
 	valueProblem,
 } from "./index";
+import { KIND_ICONS } from "./kind-icons";
 import {
 	type Loaded,
 	loadWhatYouOwn,
@@ -414,7 +417,7 @@ function Picker({
 						<h3 id={headingId} className="text-body font-semibold">
 							{GROUPS[group]}
 						</h3>
-						<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+						<PickList>
 							{PICKER_GROUPS[group].map((kind) => (
 								<li key={kind}>
 									<KindTile
@@ -424,7 +427,7 @@ function Picker({
 									/>
 								</li>
 							))}
-						</ul>
+						</PickList>
 					</section>
 				);
 			})}
@@ -465,13 +468,15 @@ function KindTile({
 				if (isValueKind(kind)) onPick(kind);
 			}}
 		>
-			<span id={nameId} className="text-body font-semibold">
-				{KINDS[kind].name}
-			</span>
-			{/* A space between, which the column doesn't show: the text reads as two parts. */}{" "}
-			<span id={lineId} className="text-small text-content-secondary">
-				{KINDS[kind].line}
-			</span>
+			<PickTileBody icon={KIND_ICONS[kind]}>
+				<span id={nameId} className="text-body font-semibold">
+					{KINDS[kind].name}
+				</span>
+				{/* A space between, which the column doesn't show: the text reads as two parts. */}{" "}
+				<span id={lineId} className="text-small text-content-secondary">
+					{KINDS[kind].line}
+				</span>
+			</PickTileBody>
 		</RACButton>
 	);
 }
