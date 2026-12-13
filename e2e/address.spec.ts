@@ -99,6 +99,8 @@ const SLUGS = [
 	// What is CCRIS? (#224) and How loan interest works (#225).
 	"ccris",
 	"interest",
+	// How tax relief works (#334).
+	"reliefs",
 ];
 /** The Malay h1 of each page whose Malay copy is written. */
 const MALAY_H1: Record<string, string> = {

@@ -10,12 +10,13 @@ import { Link as RACLink, RouterProvider } from "react-aria-components";
 import { isComplete } from "#/breakdown";
 import { buttonStyles, NavItem, NavMenu, SiteNav } from "#/design-system";
 import { shownDetails, shownInput } from "#/salary/shown";
-import { LOAN_GUIDES, SCHEMES } from "#/seo/pages";
+import { DEDUCTION_GUIDES, LOAN_GUIDES, SCHEMES } from "#/seo/pages";
 import { DisplaySettings } from "./DisplaySettings";
 import { HeaderSettings, LanguageSwitch } from "./LanguageSwitch";
 import { usePageHref, useWords } from "./page-language";
 import { SiteMenu } from "./SiteMenu";
 import {
+	DEDUCTION_GUIDE_ICONS,
 	LOAN_GUIDE_ICONS,
 	sitePath as path,
 	SCHEME_ICONS,
@@ -35,7 +36,8 @@ export const EDIT_HASH = "#edit";
 /**
  * Salary, Tools, Your map and More (#289, #324). Tools opens a panel as wide as the header row
  * with the tools as one row of cards (`TOOL_PAGES`: Commitments, and the tools to come). More
- * (#217, map #189) opens a panel as wide, a column per section, "Guides: Deductions" (EPF, SOCSO, EIS, PCB), "Guides: Loans and credit"
+ * (#217, map #189) opens a panel as wide, a column per section, "Guides: Deductions" (EPF, SOCSO, EIS, PCB, then
+ * How tax relief works, #334), "Guides: Loans and credit"
  * (What is CCRIS?, #224; How loan interest works, #225) and "Petawang" (Articles, About), laptop
  * and wider (#119 E). Below `lg` the landmark itself is hidden, not only its links, so a phone has
  * no empty navigation: it has the same pages in the Menu drawer (`SiteMenu`, #122).
@@ -107,6 +109,14 @@ function HeaderNav({
 						label: FOOTER.links[scheme],
 						description: NAV.lines[scheme],
 						icon: SCHEME_ICONS[scheme],
+						section: NAV.guidesDeductions,
+					})),
+					...DEDUCTION_GUIDES.map((guide) => ({
+						id: guide,
+						href: href(path(guide)),
+						label: NAV[guide],
+						description: NAV.lines[guide],
+						icon: DEDUCTION_GUIDE_ICONS[guide],
 						section: NAV.guidesDeductions,
 					})),
 					...LOAN_GUIDES.map((guide) => ({

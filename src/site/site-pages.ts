@@ -1,6 +1,7 @@
 import {
 	Briefcase,
 	FileSearch,
+	HandCoins,
 	HeartPulse,
 	Info,
 	type LucideIcon,
@@ -12,7 +13,7 @@ import {
 	Wallet,
 } from "lucide-react";
 import type { FileRoutesByTo } from "#/routeTree.gen";
-import type { LoanGuideId, SchemeId } from "#/seo/pages";
+import type { DeductionGuideId, LoanGuideId, SchemeId } from "#/seo/pages";
 
 /**
  * A page the header's navigation lists, on laptop and in the phone's Menu drawer. Not-found isn't
@@ -26,10 +27,14 @@ export type SitePage =
 	| "articles"
 	| "about"
 	| SchemeId
+	| DeductionGuideId
 	| LoanGuideId;
 
 /** An English page's address in the route tree (RE120-1): a page that doesn't exist won't compile. */
-type PagePath = Exclude<keyof FileRoutesByTo, `/ms${string}` | "/showcase">;
+export type PagePath = Exclude<
+	keyof FileRoutesByTo,
+	`/ms${string}` | "/showcase"
+>;
 
 /**
  * Each page's English address; `usePageHref` gives it in the page's language. "articles" is the
@@ -46,6 +51,15 @@ export const SCHEME_ICONS: Record<SchemeId, LucideIcon> = {
 	socso: HeartPulse,
 	eis: Briefcase,
 	pcb: Receipt,
+};
+
+/**
+ * Each Deductions guide's icon (#334), after the deduction pages' in More and in the drawer's
+ * "Guides: Deductions" group: coins in a hand, for what comes off the tax, apart from PCB's
+ * receipt and the Tax relief tool's receipt with lines.
+ */
+export const DEDUCTION_GUIDE_ICONS: Record<DeductionGuideId, LucideIcon> = {
+	reliefs: HandCoins,
 };
 
 /**

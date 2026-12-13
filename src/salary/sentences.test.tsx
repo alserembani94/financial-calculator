@@ -110,7 +110,7 @@ describe("the Salary screen shows each sentence whole", () => {
 		expect(
 			plain(screen.getByRole("navigation", { name: "Guides" }).textContent),
 		).toBe(
-			"GuidesDeductions: EPF, SOCSO, EIS and PCB.Loans and credit: What is CCRIS? · How loan interest works",
+			"GuidesDeductions: EPF, SOCSO, EIS, PCB and tax relief.Loans and credit: What is CCRIS? · How loan interest works",
 		);
 	});
 	it("at RM 5,000, without the EPF rounding line", () => {

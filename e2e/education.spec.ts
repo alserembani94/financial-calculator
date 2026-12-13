@@ -115,6 +115,8 @@ test("from the Salary screen's footer to each page and back, the title follows",
 		["socso", "SOCSO"],
 		["eis", "EIS"],
 		["pcb", "PCB"],
+		// How tax relief works (#334), last on the Deductions line, by its subject.
+		["reliefs", "tax relief"],
 		// The Loans and credit guides (#224, #225), on the same line's second group.
 		["ccris", "What is CCRIS?"],
 		["interest", "How loan interest works"],
@@ -399,6 +401,80 @@ for (const [path, lang, toCommitments, commitmentsH1, example] of [
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
 			commitmentsH1,
 		);
+		await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+		expect(
+			await page.evaluate(
+				() => (window as unknown as { stayed?: boolean }).stayed,
+			),
+		).toBe(true);
+		expect(offsite).toEqual([]);
+	});
+
+// How tax relief works (#334), the Guides' Deductions guide after PCB: it loads under the policy
+// with nothing sent off the machine, its shell names its Malay twin, its sources open LHDN's pages
+// in a new tab, its worked example shows the year's figures, and its one link into the app goes to
+// Tax relief.
+for (const [path, lang, toTool, toolH1, example] of [
+	[
+		"/reliefs",
+		"en",
+		"See your reliefs against each limit on Tax relief",
+		"Tax relief",
+		"has chargeable income of RM\u00a059,000 and tax of RM\u00a02,490 for the year.",
+	],
+	[
+		"/ms/reliefs",
+		"ms",
+		"Lihat pelepasan anda berbanding setiap had di halaman Pelepasan cukai",
+		"Pelepasan cukai",
+		"mempunyai pendapatan bercukai RM\u00a059,000 dan cukai RM\u00a02,490 setahun.",
+	],
+] as const)
+	test(`${path} loads under the policy, links LHDN's pages in a new tab, and goes to Tax relief in the app`, async ({
+		page,
+	}) => {
+		const offsite = forbidOffsite(page);
+		const res = await page.goto(path);
+		expect(res?.status()).toBe(200);
+		const own =
+			lang === "en"
+				? entry("reliefs")
+				: (malayTwins().find((p) => p.id === "ms-reliefs") as PageEntry);
+		await expect(page).toHaveTitle(own.title);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			guideHeadline("reliefs", lang),
+		);
+		for (const [hreflang, href] of [
+			["en-MY", "/reliefs"],
+			["ms-MY", "/ms/reliefs"],
+		])
+			await expect(
+				page.locator(`link[rel="alternate"][hreflang="${hreflang}"]`),
+			).toHaveAttribute("href", new RegExp(`${href}$`));
+		await expect(page.locator("main")).toContainText(example);
+		// Three sources, each LHDN's, in a new tab; none is fetched.
+		const sources = page
+			.getByRole("region", { name: lang === "en" ? "Sources" : "Sumber" })
+			.getByRole("link");
+		await expect(sources).toHaveCount(3);
+		for (const link of await sources.all()) {
+			await expect(link).toHaveAttribute("target", "_blank");
+			await expect(link).toHaveAttribute(
+				"href",
+				/^https:\/\/www\.hasil\.gov\.my\//,
+			);
+		}
+		await expect(
+			page.locator("main").locator("input, textarea, select"),
+		).toHaveCount(0);
+		await page.evaluate(() => {
+			(window as unknown as { stayed: boolean }).stayed = true;
+		});
+		await page.getByRole("link", { name: toTool }).click();
+		await expect(page).toHaveURL(
+			new RegExp(`${lang === "en" ? "" : "/ms"}/tax-relief$`),
+		);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(toolH1);
 		await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
 		expect(
 			await page.evaluate(

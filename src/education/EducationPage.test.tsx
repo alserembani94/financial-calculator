@@ -503,7 +503,7 @@ describe("the Salary screen's footer", () => {
 		render(<RouterProvider router={router} />);
 		const nav = await screen.findByRole("navigation", { name: FOOTER.nav });
 		expect(text(nav)).toBe(
-			"Guides Deductions: EPF, SOCSO, EIS and PCB. Loans and credit: What is CCRIS? · How loan interest works",
+			"Guides Deductions: EPF, SOCSO, EIS, PCB and tax relief. Loans and credit: What is CCRIS? · How loan interest works",
 		);
 		expect(
 			within(nav)
@@ -511,6 +511,7 @@ describe("the Salary screen's footer", () => {
 				.map((a) => [a.getAttribute("href"), a.getAttribute("aria-current")]),
 		).toEqual([
 			...SCHEMES.map((s) => [`/${s}`, null]),
+			["/reliefs", null],
 			["/ccris", null],
 			["/interest", null],
 		]);
