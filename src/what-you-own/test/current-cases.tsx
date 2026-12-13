@@ -59,7 +59,8 @@ export interface CurrentWords {
 	errorFuture: string;
 	errorMaturesBefore: string;
 	errorRate: string;
-	errorTooLarge: (typed: string) => string;
+	/** A year's amount over the most it takes (§24, QA315-4). */
+	errorYearTooLarge: (typed: string) => string;
 	/** The blocked note, then the language line (copy §14, §24). */
 	blocked: string;
 }
@@ -77,6 +78,18 @@ const read = (node: Element | null) => {
 	return norm(copy.textContent ?? "");
 };
 const named = (text: string) => (name: string) => norm(name) === norm(text);
+/**
+ * A description as it reads, matched whole: an amount offers a line break after each comma
+ * (`<wbr>`), which the accessible description reads as a space, and "RM" is joined to its figure
+ * by a no-break space.
+ */
+const description = (text: string) =>
+	new RegExp(
+		`^${norm(text)
+			.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+			.replaceAll(" ", "\\s")
+			.replaceAll(",", ",\\s?")}$`,
+	);
 
 const kept = () =>
 	JSON.parse(localStorage.getItem(whatYouOwnStorageKey) ?? "null") as {
@@ -295,9 +308,14 @@ export function currentCases(W: CurrentWords) {
 			const form = await openKind(user, W.sspn);
 			await user.type(field(form, W.value), "12000");
 			const paid = field(form, W.paidIn(2026));
+			const taken = field(form, W.takenOut(2026));
+			// The help shows once, under the last of the year's fields, and each field reads it once
+			// (QA315-2, PM315-2).
 			expect(paid).toHaveAccessibleDescription(W.paidInHelp);
+			expect(taken).toHaveAccessibleDescription(W.paidInHelp);
+			expect(within(form).getAllByText(W.paidInHelp)).toHaveLength(1);
 			await user.type(paid, "3000");
-			await user.type(field(form, W.takenOut(2026)), "500");
+			await user.type(taken, "500");
 			await user.click(within(form).getByRole("button", { name: W.save }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			expect(kept()?.items[0]).toMatchObject({
@@ -312,6 +330,10 @@ export function currentCases(W: CurrentWords) {
 				within(prs).queryByRole("textbox", { name: W.takenOut(2026) }),
 			).toBeNull();
 			await user.type(field(prs, W.value), "8000");
+			expect(field(prs, W.paidIn(2026))).toHaveAccessibleDescription(
+				W.paidInHelp,
+			);
+			expect(within(prs).getAllByText(W.paidInHelp)).toHaveLength(1);
 			await user.type(field(prs, W.paidIn(2026)), "3000");
 			await user.click(within(prs).getByRole("button", { name: W.save }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -338,11 +360,11 @@ export function currentCases(W: CurrentWords) {
 					(_, element) =>
 						element?.tagName === "SPAN" &&
 						norm(element.textContent ?? "") ===
-							norm(W.errorTooLarge("RM 100,000,000.01")) &&
+							norm(W.errorYearTooLarge("RM 100,000,000.01")) &&
 						![...element.children].some(
 							(child) =>
 								norm(child.textContent ?? "") ===
-								norm(W.errorTooLarge("RM 100,000,000.01")),
+								norm(W.errorYearTooLarge("RM 100,000,000.01")),
 						),
 				),
 			).toBeInTheDocument();
@@ -387,6 +409,10 @@ export function currentCases(W: CurrentWords) {
 			const paid = field(form, W.paidIn(2027));
 			expect(paid).toHaveValue("");
 			expect(form).toHaveTextContent(norm(W.paidLine(2026, "RM 3,000.00")));
+			// The earlier year's figure is read with the field, after the help (CR315-2).
+			expect(paid).toHaveAccessibleDescription(
+				description(`${W.paidInHelp} ${W.paidLine(2026, "RM 3,000.00")}`),
+			);
 			// Saved empty, last year's stays.
 			await user.click(within(form).getByRole("button", { name: W.save }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -414,6 +440,9 @@ export function currentCases(W: CurrentWords) {
 				}),
 			);
 			const epf = sheet();
+			expect(field(epf, W.paidInEpf(2027))).toHaveAccessibleDescription(
+				description(`${W.paidInHelp} ${W.paidEpfLine(2026, "RM 12,000.00")}`),
+			);
 			await user.type(field(epf, W.paidInEpf(2027)), "1000");
 			await user.click(within(epf).getByRole("button", { name: W.save }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

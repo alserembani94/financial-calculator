@@ -43,7 +43,7 @@ currentCases({
 	placed: "Placed in (optional)",
 	matures: "Matures on (optional)",
 	maturedNote:
-		"After it matures, Petawang assumes it's renewed at the same rate. You can change it.",
+		"The month the deposit matures. After that, Petawang assumes it's renewed at the same rate. You can change the rate or this month at any time.",
 	notGiven: "Not given",
 	rateLine: (rate) => `${rate} a year`,
 	maturesLine: (monthYear) => `Matures in ${monthYear}`,
@@ -51,7 +51,7 @@ currentCases({
 		`Matured on ${monthYear}; assumed renewed at the same rate`,
 	paidIn: (year) => `Paid in so far in ${year} (optional)`,
 	takenOut: (year) => `Taken out so far in ${year} (optional)`,
-	paidInHelp: "Kept with its year. The Tax relief page doesn't read it yet.",
+	paidInHelp: "Kept with its year.",
 	paidInEpf: (year) =>
 		`Voluntary contributions paid in so far in ${year} (optional)`,
 	paidLine: (year, amount) => `Paid in so far in ${year}: ${amount}`,
@@ -62,8 +62,8 @@ currentCases({
 	errorFuture: "Please choose this month or earlier.",
 	errorMaturesBefore: "Please choose a date after the deposit was placed.",
 	errorRate: "Please enter a rate from 0.00% to 50.00% a year.",
-	errorTooLarge: (typed) =>
-		`${typed} is more than this page can keep (RM 100,000,000.00 an item).`,
+	errorYearTooLarge: (typed) =>
+		`${typed} is more than this page can keep (RM 100,000,000.00).`,
 	blocked:
 		"This browser isn't saving details, so what you add here stays only while this tab is open. Changing the language reloads the page, so it would be lost.",
 });

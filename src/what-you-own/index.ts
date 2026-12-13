@@ -158,8 +158,10 @@ export interface YearAmount {
 }
 
 /**
- * A fixed deposit's rate a year, in hundredths of a percent (#315, #278 item 10): 0.00% or more,
- * and at most 50.00%, the most any rate on these pages takes (spec #306, "Limits").
+ * A fixed deposit's rate a year, in hundredths of a percent (#315, #278 item 10): 0.00% or more, as
+ * spec #306's "Limits" give deposits and schemes. The 50.00% cap is a new limit, not the spec's
+ * (it gives deposits no upper bound): storage needs a bound, no deposit pays near it, and it catches
+ * a typo such as 385 for 3.85. For the owner to approve (copy §24, owner question 4; CR315-3).
  */
 export const FD_RATE_MIN = 0;
 export const FD_RATE_MAX = 5_000;

@@ -517,20 +517,24 @@ export const FORM = {
 	placed: "Placed in (optional)",
 	/** The month it matures (copy §10.2), with "(optional)": draft (§24). */
 	matures: "Matures on (optional)",
-	/** Under the maturity (copy §10.2, "FD matured note"). */
+	/**
+	 * Under the maturity. Draft (§24, PM315-4): copy §10.2's "FD matured note" said only "You can
+	 * change it.", which could mean the rate, the month or the assumption; this says what the month
+	 * is for and what can be changed.
+	 */
 	maturedNote:
-		"After it matures, Petawang assumes it's renewed at the same rate. You can change it.",
+		"The month the deposit matures. After that, Petawang assumes it's renewed at the same rate. You can change the rate or this month at any time.",
 	/** An optional month's first choice: none given (#315). Draft (§24). */
 	notGiven: "Not given",
 	/** SSPN's and PRS's amount paid in this year (copy §10.1), and SSPN's taken out (§10.2). */
 	paidIn: (year: number) => `Paid in so far in ${year} (optional)`,
 	takenOut: (year: number) => `Taken out so far in ${year} (optional)`,
 	/**
-	 * The amounts' help. Copy §10.1's "Used on the Tax relief page." isn't true yet: the Tax relief
-	 * page doesn't read them until a later ticket wires it (spec #305, out of scope; #315 builder's
-	 * open question). Draft (§24) until then.
+	 * The amounts' help, once on a form (QA315-2). Copy §10.1's "Used on the Tax relief page." isn't
+	 * true yet: the Tax relief page doesn't read them until a later ticket wires it (spec #305, out
+	 * of scope). Draft (§24, PM315-2): only what it does now, with no promise of what comes later.
 	 */
-	paidInHelp: "Kept with its year. The Tax relief page doesn't read it yet.",
+	paidInHelp: "Kept with its year.",
 	/** The "as at" month's two choices. Draft (§17): the copy names only the whole field. */
 	month: "Month",
 	year: "Year",
@@ -551,6 +555,12 @@ export const FORM = {
 		/** The amount typed, or units × price, as shown ("RM 100,000,000.01"). */
 		"too-large": (typed: string) =>
 			`${typed} is more than this page can keep (${formatRinggit(VALUE_MAX)} an item).`,
+		/**
+		 * A year's amount paid in or taken out over the most it takes (QA315-4): the limit is for the
+		 * amount, not an item's value. Draft (§24).
+		 */
+		"year-too-large": (typed: string) =>
+			`${typed} is more than this page can keep (${formatRinggit(VALUE_MAX)}).`,
 		future: "Please choose this month or earlier.",
 		/** Units or a price that isn't a number, empty included (copy §10.3). */
 		"not-number": "Please enter a number, such as 20 or 12.5.",
@@ -569,8 +579,9 @@ export const FORM = {
 		/** 0% or above 100% (#314). Draft (§23). */
 		"share-range": "Please enter a share above 0% and up to 100%.",
 		/**
-		 * A deposit's rate below 0.00% or above 50.00% (#315, #278 item 10). Draft (§24): §10.3's
-		 * "0.00% or more", with the most a rate takes, as §10.3's market range says it.
+		 * A deposit's rate above 50.00% (#315), a new limit: spec #306 gives deposits "0.00% or more"
+		 * with no upper bound (CR315-3). The field takes no minus sign, so §10.3's "0.00% or more"
+		 * error can't show. Draft (§24, owner question 4), naming the range.
 		 */
 		rate: `Please enter a rate from ${formatBasisPoints(FD_RATE_MIN)} to ${formatBasisPoints(FD_RATE_MAX)} a year.`,
 		/** Copy §10.3, "Matures before start". */

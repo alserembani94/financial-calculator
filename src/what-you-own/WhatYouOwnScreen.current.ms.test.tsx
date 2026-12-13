@@ -43,7 +43,7 @@ currentCases({
 	placed: "Dibuat pada (pilihan)",
 	matures: "Matang pada (pilihan)",
 	maturedNote:
-		"Selepas matang, Petawang menganggap ia diperbaharui pada kadar yang sama. Anda boleh mengubahnya.",
+		"Bulan deposit ini matang. Selepas itu, Petawang menganggap ia diperbaharui pada kadar yang sama. Anda boleh mengubah kadar atau bulan ini pada bila-⁠bila masa.",
 	notGiven: "Tidak dinyatakan",
 	rateLine: (rate) => `${rate} setahun`,
 	maturesLine: (monthYear) => `Akan matang pada ${monthYear}`,
@@ -51,8 +51,7 @@ currentCases({
 		`Matang pada ${monthYear}; dianggap diperbaharui pada kadar yang sama`,
 	paidIn: (year) => `Dibayar setakat ini pada ${year} (pilihan)`,
 	takenOut: (year) => `Dikeluarkan setakat ini pada ${year} (pilihan)`,
-	paidInHelp:
-		"Disimpan bersama tahunnya. Halaman Pelepasan cukai belum membacanya.",
+	paidInHelp: "Disimpan mengikut tahun.",
 	paidInEpf: (year) =>
 		`Caruman sukarela yang dibayar setakat ini pada ${year} (pilihan)`,
 	paidLine: (year, amount) => `Dibayar setakat ini pada ${year}: ${amount}`,
@@ -65,8 +64,8 @@ currentCases({
 	errorFuture: "Sila pilih bulan ini atau lebih awal.",
 	errorMaturesBefore: "Sila pilih tarikh selepas deposit dibuat.",
 	errorRate: "Sila masukkan kadar antara 0.00% hingga 50.00% setahun.",
-	errorTooLarge: (typed) =>
-		`${typed} melebihi had halaman ini (RM 100,000,000.00 setiap item).`,
+	errorYearTooLarge: (typed) =>
+		`${typed} melebihi had halaman ini (RM 100,000,000.00).`,
 	blocked:
 		"Pelayar ini tidak menyimpan butiran, jadi apa yang anda tambah di sini kekal hanya selagi tab ini dibuka. Jika anda menukar bahasa, halaman ini dimuatkan semula dan apa yang anda tambah akan hilang.",
 });

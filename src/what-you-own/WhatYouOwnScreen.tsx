@@ -1484,7 +1484,7 @@ function OwnForm({
 			: undefined;
 	const rateWrong = deposit ? rateProblem(rate) : null;
 	const monthsWrong = deposit
-		? depositMonthsProblem(placed, maturity, thisMonth())
+		? depositMonthsProblem(placed, maturity, now)
 		: null;
 	// SSPN's and PRS's amount paid in this year, and SSPN's taken out (#315): the field is this
 	// year's. An earlier year's figure stays as it is, labelled with its year, until this year's is
@@ -1844,6 +1844,7 @@ function OwnForm({
 					label={FORM.paidIn(thisYear)}
 					amount={paid}
 					before={paidBefore && LIST.paidIn(paidBefore.year, paidBefore.amount)}
+					helpId={takingOut ? `${TAKEN_ID}-help` : undefined}
 					onChange={setPaid}
 					invalid={tried && paidWrong}
 				/>

@@ -148,6 +148,46 @@ describe("Your map's figure, carried from Salary's record into EPF (#311)", () =
 		]);
 	});
 
+	it("under 55, over an EPF item with a voluntary amount paid in (#315): the amount paid in kept", () => {
+		const paidThisYear = { year: 2026, amount: 120_000 };
+		own([epf({ paidThisYear })]);
+		salary({ savingsNow: under55(6_000_000, "2026-12-01") });
+		syncWithSalary();
+		expect(ownKept()).toEqual([
+			epf({
+				asAt: "2026-12",
+				epf: { persaraan: 6_000_000, sejahtera: 900_000, fleksibel: 600_000 },
+				enteredOn: "2026-12-01",
+				paidThisYear,
+				salaryCopy: under55(6_000_000, "2026-12-01"),
+			}),
+		]);
+	});
+
+	it("emptied in an older build, over an EPF item holding only Persaraan and a voluntary amount paid in (#315): kept, Persaraan at 0.00, the amount paid in as it was", () => {
+		const paidThisYear = { year: 2026, amount: 120_000 };
+		const copy = under55(4_500_000, "2026-11-20");
+		own([
+			epf({
+				epf: { persaraan: 4_500_000, sejahtera: 0, fleksibel: 0 },
+				paidThisYear,
+				salaryCopy: copy,
+			}),
+		]);
+		// Salary's record saved again with Your map's figure emptied.
+		salary({ savingsNow: null });
+		syncWithSalary();
+		const kept = ownKept() as EpfItem[];
+		expect(kept).toHaveLength(1);
+		expect(kept[0]).toMatchObject({
+			kind: "epf",
+			asAt: "2026-12",
+			epf: { persaraan: 0, sejahtera: 0, fleksibel: 0 },
+			enteredOn: "2026-12-10",
+			paidThisYear,
+		});
+	});
+
 	it("from 55: into Akaun 55, Akaun Emas at 0.00, with the note until the form is saved (#279, 2)", () => {
 		own([epf({ epf: { akaun55: 100, emas: 200 } })]);
 		const figure: SavingsNow = {
@@ -766,6 +806,22 @@ describe("Your map's figure, written under 55 (#311)", () => {
 				asAt: "2026-12",
 				epf: { ...more.epf, persaraan: 0 },
 				enteredOn: "2026-12-10",
+			}),
+		]);
+	});
+
+	it("emptied while EPF holds only a voluntary amount paid in (#315): Persaraan is 0.00, the amount paid in kept", () => {
+		const paidThisYear = { year: 2026, amount: 120_000 };
+		own([
+			epf({ epf: { persaraan: 1, sejahtera: 0, fleksibel: 0 }, paidThisYear }),
+		]);
+		keepSharedSavings(null, 30);
+		expect(ownKept()).toEqual([
+			epf({
+				asAt: "2026-12",
+				epf: { persaraan: 0, sejahtera: 0, fleksibel: 0 },
+				enteredOn: "2026-12-10",
+				paidThisYear,
 			}),
 		]);
 	});

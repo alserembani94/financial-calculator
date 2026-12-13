@@ -57,18 +57,19 @@ export function yearsFor(now: string, saved?: string): number[] {
 }
 
 /**
- * The years a fixed deposit's maturity is offered in (#315): from `YEARS_BACK` back, as the "as at"
- * month, to `MATURITY_YEARS_AHEAD` ahead, earliest first, with a saved year outside them kept.
+ * The years a fixed deposit's maturity is offered in (#315): from `MATURITY_YEARS_AHEAD` ahead
+ * back to `YEARS_BACK` back, as the "as at" month, newest first as the "as at" and placed months
+ * list them (QA315-3), with a saved year outside them kept.
  */
 export function maturityYears(now: string, saved?: string): number[] {
 	const year = Number(now.slice(0, 4));
 	const years = Array.from(
 		{ length: YEARS_BACK + MATURITY_YEARS_AHEAD },
-		(_, i) => year - YEARS_BACK + 1 + i,
+		(_, i) => year + MATURITY_YEARS_AHEAD - i,
 	);
 	const savedYear = saved ? Number(saved.slice(0, 4)) : null;
 	return savedYear !== null && !years.includes(savedYear)
-		? [...years, savedYear].sort((a, b) => a - b)
+		? [...years, savedYear].sort((a, b) => b - a)
 		: years;
 }
 
@@ -250,6 +251,7 @@ export function YearAmountField({
 	before,
 	onChange,
 	invalid,
+	helpId,
 }: {
 	id: string;
 	label: string;
@@ -258,31 +260,54 @@ export function YearAmountField({
 	before?: string;
 	onChange: (amount: Sen | null) => void;
 	invalid: boolean;
+	/**
+	 * The help shows once on a form, under the last of its year's fields (QA315-2): an earlier
+	 * field names that field's help here, and is described by it. Without it, the field shows the
+	 * help itself, as `${id}-help`.
+	 */
+	helpId?: string;
 }) {
 	const { FORM } = useWords(WHAT_YOU_OWN_WORDS);
+	const ownHelp = helpId === undefined;
+	const beforeId = `${id}-before`;
+	// Read with the field: the help, then the earlier year's figure, which says that saving the
+	// field empty keeps it (CR315-2).
+	const describedBy = [ownHelp ? `${id}-help` : helpId, before && beforeId]
+		.filter(Boolean)
+		.join(" ");
 	return (
 		<div className="flex flex-col gap-2">
 			<MoneyField
 				id={id}
 				label={label}
-				description={FORM.paidInHelp}
+				aria-describedby={describedBy}
 				defaultValue={amount ?? undefined}
 				onLiveChange={onChange}
 				onChange={onChange}
 				isInvalid={invalid}
 				errorMessage={
 					invalid && amount !== null
-						? withFigures(FORM.errors["too-large"](formatRinggit(amount)))
+						? withFigures(FORM.errors["year-too-large"](formatRinggit(amount)))
 						: undefined
 				}
 				className="max-w-sm"
 			/>
 			{before ? (
 				<p
+					id={beforeId}
 					className="text-small text-content-secondary"
 					data-note="year-before"
 				>
 					{withFigures(before)}
+				</p>
+			) : null}
+			{ownHelp ? (
+				<p
+					id={`${id}-help`}
+					className="text-small text-content-secondary"
+					data-note="year-help"
+				>
+					{FORM.paidInHelp}
 				</p>
 			) : null}
 		</div>

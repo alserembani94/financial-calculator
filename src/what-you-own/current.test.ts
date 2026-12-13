@@ -9,6 +9,7 @@ import {
 	paidInThisYear,
 	STALE_MONTHS,
 } from "./current";
+import { maturityYears, yearsFor } from "./form-parts";
 import {
 	asAtProblem,
 	depositMonthsProblem,
@@ -250,5 +251,22 @@ describe("an edit takes off what the form no longer gives (#315)", () => {
 			value: 1_000_000,
 			takenOutThisYear: { year: 2026, amount: 2 },
 		});
+	});
+});
+
+describe("the years a deposit's months offer (QA315-3)", () => {
+	it("lists the maturity's years newest first, as the 'as at' and placed months do", () => {
+		const asAt = yearsFor("2026-12");
+		expect(asAt[0]).toBe(2026);
+		expect(asAt).toEqual([...asAt].sort((a, b) => b - a));
+		const maturity = maturityYears("2026-12");
+		expect(maturity[0]).toBe(2036);
+		expect(maturity.at(-1)).toBe(2017);
+		expect(maturity).toEqual([...maturity].sort((a, b) => b - a));
+	});
+
+	it("keeps a saved maturity year outside them, in its place", () => {
+		expect(maturityYears("2026-12", "2015-06").slice(-2)).toEqual([2017, 2015]);
+		expect(maturityYears("2026-12", "2026-06")).toHaveLength(20);
 	});
 });

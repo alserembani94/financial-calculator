@@ -386,15 +386,15 @@ export const FORM: Words<typeof en.FORM> = {
 	placed: "Dibuat pada (pilihan)",
 	// Draf (§24, #315): "(pilihan)" ditambah.
 	matures: "Matang pada (pilihan)",
+	// Draf (§24, PM315-4).
 	maturedNote:
-		"Selepas matang, Petawang menganggap ia diperbaharui pada kadar yang sama. Anda boleh mengubahnya.",
+		"Bulan deposit ini matang. Selepas itu, Petawang menganggap ia diperbaharui pada kadar yang sama. Anda boleh mengubah kadar atau bulan ini pada bila-⁠bila masa.",
 	// Draf (§24, #315).
 	notGiven: "Tidak dinyatakan",
 	paidIn: (year) => `Dibayar setakat ini pada ${year} (pilihan)`,
 	takenOut: (year) => `Dikeluarkan setakat ini pada ${year} (pilihan)`,
-	// Draf (§24, #315): bantuan §10.1 belum benar.
-	paidInHelp:
-		"Disimpan bersama tahunnya. Halaman Pelepasan cukai belum membacanya.",
+	// Draf (§24, PM315-2): bantuan §10.1 belum benar.
+	paidInHelp: "Disimpan mengikut tahun.",
 	// Draf (§17).
 	month: "Bulan",
 	year: "Tahun",
@@ -412,6 +412,9 @@ export const FORM: Words<typeof en.FORM> = {
 		zero: `Sila masukkan jumlah melebihi ${formatRinggit(0)}, atau buang item ini.`,
 		"too-large": (typed) =>
 			`${typed} melebihi had halaman ini (${formatRinggit(VALUE_MAX)} setiap item).`,
+		// Draf (§24, QA315-4).
+		"year-too-large": (typed) =>
+			`${typed} melebihi had halaman ini (${formatRinggit(VALUE_MAX)}).`,
 		future: "Sila pilih bulan ini atau lebih awal.",
 		"not-number": "Sila masukkan nombor, contohnya 20 atau 12.5.",
 		decimals: `Sila gunakan sehingga ${DECIMALS_MAX} tempat perpuluhan.`,
@@ -424,7 +427,7 @@ export const FORM: Words<typeof en.FORM> = {
 		"share-decimals": `Sila gunakan sehingga ${SHARE_DECIMALS_MAX} tempat perpuluhan.`,
 		"share-range":
 			"Sila masukkan bahagian melebihi 0% dan tidak lebih daripada 100%.",
-		// Draf (§24, #315), seperti julat kadar pasaran §10.3.
+		// Draf (§24, #315): had baharu 50.00%, bukan daripada spesifikasi (CR315-3).
 		rate: `Sila masukkan kadar antara ${formatBasisPoints(FD_RATE_MIN)} hingga ${formatBasisPoints(FD_RATE_MAX)} setahun.`,
 		"matures-before": "Sila pilih tarikh selepas deposit dibuat.",
 	},

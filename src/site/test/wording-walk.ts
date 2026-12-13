@@ -382,6 +382,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"whatYouOwn.FORM.removeLabel": { name: ["Bank account", 100_000] },
 	"whatYouOwn.FORM.removeConfirm": { name: ["Bank account"] },
 	"whatYouOwn.FORM.errors.too-large": { typed: ["RM 100,000,000.01"] },
+	"whatYouOwn.FORM.errors.year-too-large": { typed: ["RM 100,000,000.01"] },
 	// #310: units × price lines, one unit and many, a price below a sen and one with 4 places.
 	"whatYouOwn.LIST.units": {
 		many: ["1250.5", "0.7321"],
