@@ -245,7 +245,13 @@ function ZoomLines({ shown, move }: { shown: Scene; move: Move }) {
 				aria-hidden="true"
 				data-testid="walk-zoom-line"
 				className={`absolute overflow-visible text-content-secondary ${MOVE[move]}`}
-				style={{ ...box, left: `${from}%`, width: `${to - from}%` }}
+				// At least 1px wide: at actual size the line is upright, and a 0-wide svg paints nothing.
+				style={{
+					...box,
+					left: `${from}%`,
+					width: `${to - from}%`,
+					minWidth: "1px",
+				}}
 			>
 				<line x1="0" y1="0" x2="100%" y2="100%" {...ZOOM_LINE} />
 			</svg>

@@ -492,4 +492,22 @@ describe("the size button's movement (#375)", () => {
 		for (let t = 0; t < 10; t += 5) act(() => vi.advanceTimersByTime(5));
 		expect(stage.dataset.settled).toBe("true");
 	});
+
+	it("doesn't stagger a group on a size press: only a step's own moves are staggered (CR375-3)", () => {
+		const { card } = setup(W);
+		const buttons = within(card).getAllByRole("button");
+		const stage = within(card).getByTestId("walk-stage");
+		const figures = walkthroughFigures(LATEST_YEAR);
+		for (let k = 1; k <= stepsOf(figures).added; k++) {
+			act(() => buttons[1].click());
+			for (let t = 0; t < 1500; t += 5) act(() => vi.advanceTimersByTime(5));
+		}
+		expect(stage.dataset.settled).toBe("true");
+		act(() => buttons[2].click());
+		for (const id of ["slice-2", "slice-3", "slice-4"])
+			expect(
+				(stage.querySelector(`[data-block="${id}"]`) as HTMLElement).style
+					.transitionDelay,
+			).toBe("");
+	});
 });

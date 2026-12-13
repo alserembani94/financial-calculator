@@ -653,6 +653,12 @@ for (const [path, W] of Object.entries(PAGES)) {
 				const after = await ends(page);
 				expect(after.pcb).toBeLessThan(before.pcb / 5);
 				expect(after.line).toBeCloseTo(after.pcb, 0);
+				// Upright at actual size, and still drawn: an svg with no width paints nothing.
+				expect(
+					await page
+						.getByTestId("walk-zoom-line")
+						.evaluate((e) => e.getBoundingClientRect().width),
+				).toBeGreaterThanOrEqual(1);
 			});
 
 			test("a size press never moves the text under the drawing, even on a phone at 200% text (QA375-1)", async ({
