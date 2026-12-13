@@ -165,11 +165,29 @@ describe("EPF by account (#312, copy §8)", () => {
 		expect(whatYouOwn([epf(from55)]).groups.now).toBe(30_000_000);
 	});
 
+	it("from 60: Akaun Emas, and Your map's one figure, available now; i-Invest stays locked (RE312-3)", () => {
+		const from55 = { akaun55: 30_000_000, emas: 1_200_000 };
+		const invest = { invest: { value: 100_000, asAt: "2026-11" } };
+		expect(whatYouOwn([epf(from55)], { age: 59 }).groups.locked).toBe(
+			1_200_000,
+		);
+		for (const age of [60, 75])
+			expect(
+				whatYouOwn([epf(from55, invest)], { age }).groups,
+				String(age),
+			).toEqual({ now: 31_200_000, set: 0, locked: 100_000, things: 0 });
+		expect(
+			whatYouOwn([epf({ akaun55: 30_000_000, emas: 0 }, { combined: true })], {
+				age: 60,
+			}).groups,
+		).toEqual({ now: 30_000_000, set: 0, locked: 0, things: 0 });
+	});
+
 	it("counts Your map's one figure from 55 (Akaun 55 and Akaun Emas together) as locked until it's split, then by account (CR312-1)", () => {
 		const one = { akaun55: 30_000_000, emas: 0 };
 		const invest = { invest: { value: 100_000, asAt: "2026-11" } };
 		// Combined: what of it is Akaun Emas can't be told, so none of it is shown as usable now.
-		for (const age of [56, 70, null]) {
+		for (const age of [56, 59, null]) {
 			const result = whatYouOwn([epf(one, { combined: true, ...invest })], {
 				age,
 			});

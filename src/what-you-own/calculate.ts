@@ -114,9 +114,10 @@ export const prsLocked = (value: Sen): Sen =>
  * i-Invest units:
  * - EPF by account, as the list shows them at `age` (`accountsAt`): under 55, Fleksibel available
  *   now, Sejahtera for set purposes, Persaraan locked; from 55, Akaun 55 available now (it can be
- *   withdrawn at any time, CONTEXT.md) and Akaun Emas locked until 60. Your map's one figure from
+ *   withdrawn at any time, CONTEXT.md) and Akaun Emas locked until 60, available now from 60. Your map's one figure from
  *   55 (Akaun 55 and Akaun Emas together, `combined`) is locked until the person splits it on the
- *   EPF form (CR312-1): what of it is Emas can't be told, and "Available now" is never overstated.
+ *   EPF form (CR312-1): what of it is Emas can't be told, and "Available now" is never overstated;
+ *   from 60 it's all available now.
  *   i-Invest units are locked, as the account they came from (proposal §3).
  * - PRS 70% locked until 55 and 30% for set purposes or later (`prsLocked`).
  * - Every other kind whole, in its group.
@@ -130,9 +131,12 @@ export function itemGroups(
 		const invest: [AccessGroup, Sen][] = item.invest
 			? [["locked", item.invest.value]]
 			: [];
-		if (note === "combined") return [["locked", epfTotal(accounts)], ...invest];
+		// Akaun Emas can be taken out from 60 (KWSP's FAQ, Q8): from then on, nothing in EPF's
+		// accounts is locked by age (RE312-3).
+		const emas: AccessGroup = age !== null && age >= 60 ? "now" : "locked";
+		if (note === "combined") return [[emas, epfTotal(accounts)], ...invest];
 		return isFrom55(accounts)
-			? [["now", accounts.akaun55], ["locked", accounts.emas], ...invest]
+			? [["now", accounts.akaun55], [emas, accounts.emas], ...invest]
 			: [
 					["now", accounts.fleksibel],
 					["set", accounts.sejahtera],
