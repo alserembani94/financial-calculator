@@ -245,6 +245,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"salary.BREAKDOWN.working.rules": { year: [2025] },
 	"salary.BREAKDOWN.working.epfRounding": { gap: [100] },
 	"salary.EMPTY.explanation": { year: [2026] },
+	"salary.TO_TAX_RELIEF": Object.fromEntries(YEARS.map((y) => [y, [y]])),
 	"salary.SALARY_CARD.body": { epf: [110000] },
 	"education.percent": { whole: [0.11], part: [0.0175] },
 	"education.bandLabel": {
@@ -448,6 +449,21 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tax.ENTRIES.empty": Object.fromEntries(YEARS.map((y) => [y, [y]])),
 	"tax.ENTRIES.edit": { named: ["Klinik gigi"] },
 	"tax.ENTRIES.full": { max: [50] },
+	// Other reliefs, kinds and year changes (#328).
+	"tax.ENTRIES.notThisYear": { y2025: [2025] },
+	"tax.ENTRIES.notThisYearNote": { y2025: [2025] },
+	"tax.SHEET.subLimit": {
+		dental: ["Dental", 100_000],
+		upskilling: ["Up-skilling courses", 200_000],
+	},
+	"tax.LIMITS.subReached": { dental: ["Dental", 100_000] },
+	"tax.LIMITS.spouseFromSalary": { spouse: [400_000, 400_000] },
+	"tax.SHEET.spouseFromSalary": {
+		whole: [400_000, 400_000],
+		part: [300_000, 400_000],
+	},
+	"tax.SHEET.fixed": { oku: [700_000] },
+	"tax.RESULT.alimonyRebate": { rebate: [40_000, 3_500_000] },
 	"tax.SHEET.amount": Object.fromEntries(YEARS.map((y) => [y, [y]])),
 	"tax.SHEET.limit": { cap: [250_000] },
 	"tax.SHEET.epfLimit": { epf: [400_000, 300_000] },
@@ -568,8 +584,14 @@ export function figuresDiffer(
 const ENGLISH_FUNCTION_WORDS =
 	/\b(?:the|and|of|you|your|until|with|from|is|are|for|to|in|on|or|at|an|this|that|it|be|not|can|if|will|would|was|has|have)\b/giu;
 
+/**
+ * LHDN's forms named by their letters, as LHDN names them in Malay too: "Borang BE" isn't the
+ * English "be" ("Memahami pelepasan cukai", #334). Only after "Borang", in capitals.
+ */
+const LHDN_FORM_NAMES = /\bBorang BE\b/gu;
+
 /** The English function words in a Malay string, lower case. */
 export const englishFunctionWords = (text: string) =>
-	[...text.matchAll(ENGLISH_FUNCTION_WORDS)].map(([word]) =>
-		word.toLowerCase(),
-	);
+	[
+		...text.replace(LHDN_FORM_NAMES, "Borang").matchAll(ENGLISH_FUNCTION_WORDS),
+	].map(([word]) => word.toLowerCase());

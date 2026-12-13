@@ -4,7 +4,7 @@
 
 import type { ReactNode } from "react";
 import type { SourceId, Year } from "#/breakdown";
-import type { GuideId, SchemeId } from "#/seo/pages";
+import type { DeductionGuideId, GuideId, SchemeId } from "#/seo/pages";
 import { dotList, formatDate } from "./language";
 
 /** "a, b, c and d": names in an English list, with what goes between them. */
@@ -27,10 +27,16 @@ export const FOOTER = {
 		socso: "SOCSO",
 		eis: "EIS",
 		pcb: "PCB",
-	} satisfies Record<SchemeId, string>,
+		/**
+		 * "How tax relief works" (#334), last in the Deductions line, named by its subject (copy §1,
+		 * `footer.deductions`, draft).
+		 */
+		reliefs: "tax relief",
+	} satisfies Record<SchemeId | DeductionGuideId, string>,
 	/**
 	 * The Deductions group's line, as words and the links in their places: "Deductions: EPF, SOCSO,
-	 * EIS and PCB." `links` come in the footer's scheme order. Typed, not generic, so every
+	 * EIS, PCB and tax relief." (#334). `links` come in the footer's order: the schemes, then the
+	 * Deductions guides. Typed, not generic, so every
 	 * language's line has the same type (`Words`, CR106-1).
 	 */
 	deductions: (links: readonly ReactNode[]): ReactNode[] => [
@@ -129,6 +135,8 @@ export const NAV = {
 	/** The Savings and investments guides' section (#308, copy §1 "More: new guides section"). */
 	guidesSavings: "Guides: Savings and investments",
 	petawang: "Petawang",
+	/** The Deductions guide's name (#334, copy §1 `more.guide.reliefs`), in More and the drawer. */
+	reliefs: "How tax relief works",
 	/** The Loans and credit guides' names (#224, #225, copy §1). */
 	ccris: "What is CCRIS?",
 	interest: "How loan interest works",
@@ -154,6 +162,7 @@ export const NAV = {
 		socso: "Cover for injury at work and for disability",
 		eis: "Cover if you lose your job",
 		pcb: "Income tax taken from each month's pay",
+		reliefs: "Relief, rebate and donation, and when each is claimed",
 	} satisfies Record<
 		| "salary"
 		| "commitments"

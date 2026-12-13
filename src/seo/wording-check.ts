@@ -106,6 +106,10 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	/\bpastikan\b/giu,
 	// LHDN's term for chargeable income (#111): a tax term, not gross salary.
 	/\bpendapatan bercukai\b/giu,
+	// LHDN's term for aggregate income, in "Memahami pelepasan cukai" (#334, tax-relief-copy.md
+	// "Notes for the builder", Atif's decision 7): what donations to approved bodies are measured
+	// against, and the working's first step. A tax term, not gross salary.
+	/\bpendapatan agregat\b/giu,
 	// LHDN's term for total income, the step after donations in "Cara ia dikira" (#329): a tax
 	// term, only as that row's whole label.
 	/^Jumlah pendapatan$/gu,

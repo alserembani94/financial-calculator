@@ -39,6 +39,7 @@ const PATHS = [
 	"/socso",
 	"/eis",
 	"/pcb",
+	"/reliefs",
 	"/ccris",
 	"/interest",
 	"/savings-and-investments",
@@ -52,6 +53,7 @@ const PATHS = [
 	"/ms/socso",
 	"/ms/eis",
 	"/ms/pcb",
+	"/ms/reliefs",
 	"/ms/ccris",
 	"/ms/interest",
 	"/ms/savings-and-investments",
@@ -339,6 +341,8 @@ test.describe("the drawer", () => {
 			"SOCSO",
 			"EIS",
 			"PCB",
+			// How tax relief works, right after PCB (#334).
+			"How tax relief works",
 			// The Guides' Loans and credit group (#224, #225).
 			"What is CCRIS?",
 			"How loan interest works",
@@ -355,8 +359,8 @@ test.describe("the drawer", () => {
 		).toHaveText([/^Commitments/, /^Tax relief/]);
 		// Each Guides group is a list named by its heading, More's section names (#224, #308).
 		await expect(
-			nav.getByRole("list", { name: "Guides: Deductions" }),
-		).toBeVisible();
+			nav.getByRole("list", { name: "Guides: Deductions" }).getByRole("link"),
+		).toHaveText(["EPF", "SOCSO", "EIS", "PCB", "How tax relief works"]);
 		await expect(
 			nav
 				.getByRole("list", { name: "Guides: Loans and credit" })
@@ -472,6 +476,9 @@ test.describe("the drawer", () => {
 		["/ms/ccris", "KWSP", "/ms/epf"],
 		["/ccris", "How loan interest works", "/interest"],
 		["/ms/interest", "Apa itu CCRIS?", "/ms/ccris"],
+		// How tax relief works (#334), under Deductions after PCB.
+		["/pcb", "How tax relief works", "/reliefs"],
+		["/ms/reliefs", "PCB", "/ms/pcb"],
 		[
 			"/interest",
 			"Kinds of savings and investments",
@@ -656,6 +663,7 @@ test.describe("the drawer", () => {
 			"/ms/socso",
 			"/ms/eis",
 			"/ms/pcb",
+			"/ms/reliefs",
 			"/ms/ccris",
 			"/ms/interest",
 			"/ms/savings-and-investments",
@@ -714,6 +722,8 @@ test.describe("axe at 375px", () => {
 		"/ms/ccris",
 		"/interest",
 		"/ms/interest",
+		"/reliefs",
+		"/ms/reliefs",
 		"/savings-and-investments",
 		"/ms/savings-and-investments",
 		"/ms/no-such-page",

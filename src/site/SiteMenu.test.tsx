@@ -64,6 +64,7 @@ const MARKED = [
 	["/socso", "SOCSO"],
 	["/eis", "EIS"],
 	["/pcb", "PCB"],
+	["/reliefs", NAV.reliefs],
 	["/ccris", NAV.ccris],
 	["/interest", NAV.interest],
 	["/savings-and-investments", NAV["savings-and-investments"]],
@@ -134,6 +135,7 @@ describe("the drawer", () => {
 					"/socso",
 					"/eis",
 					"/pcb",
+					"/reliefs",
 					"/ccris",
 					"/interest",
 					"/savings-and-investments",
@@ -143,7 +145,7 @@ describe("the drawer", () => {
 			);
 			// Tiles with their lines: the main pages, the tools (#324, #326), and Articles before About
 			// (#166).
-			const tiles = [...links.slice(0, 4), ...links.slice(11)];
+			const tiles = [...links.slice(0, 4), ...links.slice(12)];
 			expect(tiles.map((a) => a.textContent)).toEqual([
 				`${W.NAV.salary}${W.NAV.lines.salary}`,
 				`${W.NAV.map}${W.NAV.lines.map}`,
@@ -153,8 +155,13 @@ describe("the drawer", () => {
 				`${W.NAV.about}${W.NAV.lines.about}`,
 			]);
 			for (const a of tiles) expect(a.className).toMatch(/rounded-card/);
-			expect(links.slice(4, 11).map((a) => a.textContent)).toEqual([
-				...Object.values(W.FOOTER.links),
+			// The deduction pages by their schemes, then How tax relief works by its title (#334).
+			expect(links.slice(4, 12).map((a) => a.textContent)).toEqual([
+				W.FOOTER.links.epf,
+				W.FOOTER.links.socso,
+				W.FOOTER.links.eis,
+				W.FOOTER.links.pcb,
+				W.NAV.reliefs,
 				W.NAV.ccris,
 				W.NAV.interest,
 				W.NAV["savings-and-investments"],
@@ -174,7 +181,7 @@ describe("the drawer", () => {
 			// The Guides' three smaller groups are lists named by their headings, the laptop More
 			// panel's section names (#224, #308, copy §1).
 			for (const [name, count] of [
-				[W.NAV.guidesDeductions, 4],
+				[W.NAV.guidesDeductions, 5],
 				[W.NAV.guidesLoans, 2],
 				[W.NAV.guidesSavings, 1],
 			] as const) {
@@ -224,6 +231,8 @@ describe("the drawer", () => {
 			"lucide-heart-pulse",
 			"lucide-briefcase",
 			"lucide-receipt",
+			// How tax relief works (#334): coins in a hand, apart from PCB's and Tax relief's receipts.
+			"lucide-hand-coins",
 			"lucide-file-search",
 			"lucide-percent",
 			"lucide-piggy-bank",

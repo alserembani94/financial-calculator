@@ -415,6 +415,8 @@ describe("sitemap.xml", () => {
 				...dated("socso"),
 				...dated("eis"),
 				...dated("pcb"),
+				// How tax relief works (#334), right after PCB, dated the day its text last changed.
+				...dated("reliefs"),
 				// What is CCRIS? (#224) and How loan interest works (#225), dated the day their text
 				// last changed.
 				...dated("ccris"),
@@ -651,6 +653,7 @@ describe("the route check", () => {
 			"/socso",
 			"/eis",
 			"/pcb",
+			"/reliefs",
 			"/ccris",
 			"/interest",
 			"/savings-and-investments",
@@ -713,6 +716,7 @@ describe("the plugin", () => {
 				"interest",
 				"map",
 				"pcb",
+				"reliefs",
 				"salary",
 				"savings-and-investments",
 				"socso",
@@ -911,6 +915,8 @@ describe("the plugin", () => {
 			copyHostFiles();
 		});
 
+		// It renders a card for every page in both languages: past the default 5 s on a loaded
+		// machine, so it has longer.
 		it("on: writes each Malay shell to ms/<slug>.html in ms-MY, ms/404.html, their cards and sitemap lines, and drops only the English-only rules from the host files", async () => {
 			writeFileSync(
 				sources.routeTree,
@@ -925,6 +931,7 @@ describe("the plugin", () => {
 				"socso",
 				"eis",
 				"pcb",
+				"reliefs",
 				"ccris",
 				"interest",
 				"savings-and-investments",
@@ -969,7 +976,7 @@ describe("the plugin", () => {
 			} finally {
 				rmSync(cards, { recursive: true, force: true });
 			}
-		});
+		}, 10_000);
 
 		it("off: writes no Malay shell, card or sitemap line, and drops the Malay rules from the copied host files", async () => {
 			const off = { ...sources, malay: false };

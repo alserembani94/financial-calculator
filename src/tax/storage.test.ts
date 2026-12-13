@@ -800,3 +800,48 @@ describe("a first-home loan's answers and statement interest (#331)", () => {
 		expect(keepMatching(same, [house, car])).toBe(same);
 	});
 });
+
+describe("other reliefs, kinds and year changes (#328)", () => {
+	it("round trip: an entry's kind, a yes (its fixed amount), and an other relief's amount", () => {
+		const saved = withEntries(emptyRecord(), 2026, [
+			entry({ id: 1, relief: "medical", amount: 150_000, kind: "dental" }),
+			entry({ id: 2, relief: "disabledSelf", amount: 700_000 }),
+			entry({ id: 3, relief: "tourismAdmission", amount: 40_000 }),
+			entry({ id: 4, relief: "alimony", amount: 300_000, name: "Bekas" }),
+		]);
+		saveTax(saved);
+		expect(kept().years[2026].entries[0]).toEqual({
+			id: 1,
+			relief: "medical",
+			amount: 150_000,
+			name: "",
+			kind: "dental",
+		});
+		expect(loadTax().record).toEqual(saved);
+	});
+
+	it("an entry that isn't a relief in its year is kept, not dropped: it shows as Not a relief", () => {
+		// Tourist attractions are 2026 only; under 2025 (another build's, or a year's list changed),
+		// the entry stays on the device, counting nothing.
+		saveTax(
+			withEntries(emptyRecord(), 2025, [
+				entry({ relief: "tourismAdmission", amount: 40_000 }),
+				entry({ id: 2, relief: "medical", amount: 40_000, kind: "upskilling" }),
+			]),
+		);
+		expect(entriesIn(loadTax().record, 2025)).toEqual([
+			entry({ relief: "tourismAdmission", amount: 40_000 }),
+			entry({ id: 2, relief: "medical", amount: 40_000, kind: "upskilling" }),
+		]);
+	});
+
+	it("each year's entries stay apart across a year change: 2026's tourism isn't 2025's", () => {
+		saveTax(
+			withEntries(emptyRecord(), 2026, [
+				entry({ relief: "tourismAdmission", amount: 40_000 }),
+			]),
+		);
+		expect(entriesIn(loadTax().record, 2025)).toEqual([]);
+		expect(entriesIn(loadTax().record, 2026)).toHaveLength(1);
+	});
+});

@@ -50,6 +50,7 @@ type MorePage =
 	| "about"
 	| "ccris"
 	| "interest"
+	| "reliefs"
 	| "savings-and-investments";
 /** Every page, English and Malay, and what its navigation marks, by the page's key. */
 const PAGES: {
@@ -71,6 +72,8 @@ const PAGES: {
 	{ path: "/socso", current: null, sub: "socso" },
 	{ path: "/eis", current: null, sub: "eis" },
 	{ path: "/pcb", current: null, sub: "pcb" },
+	// How tax relief works (#334), in More's Deductions section after PCB, by its title.
+	{ path: "/reliefs", current: null, more: "reliefs" },
 	{ path: "/articles", current: null, more: "articles" },
 	{
 		path: "/articles/belanjawan-2027",
@@ -95,6 +98,7 @@ const PAGES: {
 	{ path: "/ms/tax-relief", current: null, tool: "tax-relief" },
 	{ path: "/ms/map", current: "map" },
 	{ path: "/ms/epf", current: null, sub: "epf" },
+	{ path: "/ms/reliefs", current: null, more: "reliefs" },
 	{ path: "/ms/articles", current: null, more: "articles" },
 	{
 		path: "/ms/articles/belanjawan-2027",
@@ -525,6 +529,9 @@ test.describe("with the keyboard", () => {
 		await expect(
 			menu.getByRole("menuitem", { name: NAV["savings-and-investments"] }),
 		).toHaveAccessibleDescription(NAV.lines["savings-and-investments"]);
+		await expect(
+			menu.getByRole("menuitem", { name: NAV.reliefs }),
+		).toHaveAccessibleDescription(NAV.lines.reliefs);
 		// Each with its line, as its description.
 		await expect(
 			menu.getByRole("menuitem", { name: NAV.articles }),
@@ -672,6 +679,11 @@ test.describe("with the keyboard", () => {
 		await page.keyboard.press("ArrowUp");
 		await expect(
 			page.getByRole("menuitem", { name: "Apa itu CCRIS?" }),
+		).toBeFocused();
+		// How tax relief works (#334), the last of the deductions.
+		await page.keyboard.press("ArrowUp");
+		await expect(
+			page.getByRole("menuitem", { name: "Memahami pelepasan cukai" }),
 		).toBeFocused();
 		await page.keyboard.press("ArrowUp");
 		await expect(page.getByRole("menuitem", { name: "PCB" })).toBeFocused();
@@ -1131,9 +1143,9 @@ test.describe("More with a mouse (#166)", () => {
 			await expect(menu).toBeVisible();
 			await expect(more(page)).toHaveAttribute("aria-expanded", "true");
 			expect(await focused(page)).toBe(before);
-			// Its pages, the deductions', the Loans and credit guides', the Savings and investments
-			// guide's and Petawang's, the current one ticked.
-			await expect(menu.getByRole("menuitem")).toHaveCount(9);
+			// Its pages, the deductions' with How tax relief works (#334), the Loans and credit guides',
+			// the Savings and investments guide's (#308) and Petawang's, the current one ticked.
+			await expect(menu.getByRole("menuitem")).toHaveCount(10);
 			await expect(page.locator("[role=menuitem][data-current]")).toHaveCount(
 				1,
 			);
@@ -1235,31 +1247,38 @@ test.describe("More's four sections (#308)", () => {
 // as More, with the tools as one row of cards, and works as More does (hover, click, keyboard,
 // Escape, less motion). Commitments is its first card, at its old address.
 test.describe("Tools (#324)", () => {
+	// Tax relief (#326) and its guide, How tax relief works (#334), as well (#335): a tool's page
+	// marks Tools, and the guide is under More.
 	for (const path of [
 		"/salary",
 		"/ms/salary",
 		"/commitments",
 		"/ms/commitments",
+		"/tax-relief",
+		"/ms/tax-relief",
+		"/reliefs",
+		"/ms/reliefs",
 		// With More's fourth section (#308) on its own page.
 		"/savings-and-investments",
 		"/ms/savings-and-investments",
 	])
-		test(`${path}: reads Salary, Tools, Your map, More in the page's language, one row at 1160px`, async ({
+		test(`${path}: reads Salary, Tools, Your map, More in the page's language, one row at laptop widths`, async ({
 			page,
 		}) => {
 			await seed(page);
-			await page.setViewportSize({ width: 1160, height: 800 });
-			await page.goto(path);
-			const { NAV } = pageWords(page);
-			await expect(
-				nav(page).locator(":scope > ul > li > :is(a, button)"),
-			).toHaveText([NAV.salary, NAV.tools, NAV.map, NAV.more]);
-			expect(NAV.tools).toBe(path.startsWith("/ms") ? "Alatan" : "Tools");
-			// No top-level link to Commitments: its one way in is Tools (and the drawer's group).
-			await expect(
-				nav(page).getByRole("link", { name: NAV.commitments }),
-			).toHaveCount(0);
-			await expectOneRow(page, path, "1160px with Tools");
+			for (const width of [1160, 1280, 1366, 1440]) {
+				await page.setViewportSize({ width, height: 800 });
+				await page.goto(path);
+				const { NAV } = pageWords(page);
+				await expect(
+					nav(page).locator(":scope > ul > li > :is(a, button)"),
+				).toHaveText([NAV.salary, NAV.tools, NAV.map, NAV.more]);
+				expect(NAV.tools).toBe(path.startsWith("/ms") ? "Alatan" : "Tools");
+				// No top-level link to a tool: their one way in is Tools (and the drawer's group).
+				for (const name of [NAV.commitments, NAV["tax-relief"]])
+					await expect(nav(page).getByRole("link", { name })).toHaveCount(0);
+				await expectOneRow(page, path, `${width}px with Tools`);
+			}
 		});
 
 	test("the panel spans the header row as More's does, its cards in one row inside the window", async ({

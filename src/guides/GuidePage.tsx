@@ -11,6 +11,7 @@ import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { PageEnd, Section } from "#/site/ReadingPage";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
+import type { PagePath } from "#/site/site-pages";
 import { SITE_WORDS } from "#/site/words";
 import { GUIDE_WORDS } from "./words";
 
@@ -63,24 +64,23 @@ function Source({ source }: { source: GuideSource }) {
 }
 
 /**
- * A guide's one link into the app, to Commitments (spec #205 "Guides pages"), with a fixed id so
- * a test or a reader's bookmark can find it.
+ * A guide's one link into the app (spec #205 "Guides pages"): to Commitments from the Loans and
+ * credit guides, to Tax relief from "How tax relief works" (#334), with a fixed id so a test or a
+ * reader's bookmark can find it.
  */
-export function ToCommitments({
+export function ToTool({
 	id,
+	to,
 	children,
 }: {
 	id: string;
+	to: PagePath;
 	children: string;
 }) {
 	const href = usePageHref();
 	return (
 		<p>
-			<Link
-				id={id}
-				href={href("/commitments")}
-				className="min-h-11 items-center"
-			>
+			<Link id={id} href={href(to)} className="min-h-11 items-center">
 				{children}
 			</Link>
 		</p>
@@ -88,11 +88,11 @@ export function ToCommitments({
 }
 
 /**
- * A guide (#224, #225, #308; spec #205 "Guides pages"), shaped like the education pages:
+ * A guide (#224, #225, #308, #334; spec #205 "Guides pages"), shaped like the education pages:
  * the site's header, the h1, the guide's own headed sections (`children`), then its sources from
  * `GUIDE_SOURCES` (the same list its `Article`'s citations come from), the licence line and the day
- * it was updated, and the site's footer. No calculator: a guide explains. A Loans and credit guide links
- * to Commitments.
+ * it was updated, and the site's footer. No calculator: a guide explains. A guide with a tool links
+ * to it (`ToTool`): the Loans and credit guides to Commitments, How tax relief works to Tax relief.
  */
 export function GuidePage({
 	guide,

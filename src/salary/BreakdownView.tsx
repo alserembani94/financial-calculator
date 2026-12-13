@@ -24,6 +24,7 @@ import {
 	TermHint,
 } from "#/design-system";
 import { usePageHref, useWords } from "#/site/page-language";
+import { ToolLinkLine } from "#/site/ToolLinkLine";
 import { SITE_WORDS } from "#/site/words";
 import { FIELD_ID } from "./DetailsCard";
 import { EPF_ROUNDING_GAP, isMarried } from "./facts";
@@ -83,6 +84,7 @@ export function BreakdownView({
 		SALARY_CARD,
 		socsoBasis,
 		TERMS,
+		TO_TAX_RELIEF,
 		takeHomeSecondLine,
 		yearButton,
 		yearHelp,
@@ -273,6 +275,8 @@ export function BreakdownView({
 							emphasis="total"
 						/>
 					</ul>
+					{/* Under the tax result (#333): the way to Tax relief, for the year shown. */}
+					<ToolLinkLine page="tax-relief" sentence={TO_TAX_RELIEF(year)} />
 				</Card>
 
 				<Card>

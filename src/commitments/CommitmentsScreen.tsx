@@ -40,6 +40,7 @@ import {
 	useFocusOnOpen,
 } from "#/site/sheet/sheet";
 import { sitePath } from "#/site/site-pages";
+import { ToolLinkLine } from "#/site/ToolLinkLine";
 import { SITE_WORDS } from "#/site/words";
 import {
 	CcrisCard,
@@ -193,7 +194,8 @@ export function CommitmentsScreen() {
 }
 
 function CommitmentsPage({ arrival }: { arrival: Arrival }) {
-	const { PAGE, DEVICE, LISTS, CCRIS } = useWords(COMMITMENTS_WORDS);
+	const { PAGE, DEVICE, LISTS, CCRIS, TO_TAX_RELIEF } =
+		useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();
 	/**
 	 * Everything the link brought (#229), what's saved (the list a link's commitments would replace,
@@ -437,6 +439,16 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 					) : null}
 					<LearnMore />
 				</div>
+				{/* The page's foot (#333): one line to Tax relief, never one on each line, so no line
+				    reads as a hint to claim. Only with something listed, as "these" are the lines. From
+				    `lg`, a row of its own under both columns. */}
+				{listed ? (
+					<ToolLinkLine
+						page="tax-relief"
+						sentence={TO_TAX_RELIEF}
+						className="lg:col-span-5 lg:row-start-4"
+					/>
+				) : null}
 			</main>
 			<SiteFooter />
 			<CommitmentSheet

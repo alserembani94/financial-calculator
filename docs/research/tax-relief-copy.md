@@ -36,7 +36,7 @@ The header row becomes Salary, Tools, Your map, More (#289). The Tools panel and
 | page.intro | Your tax reliefs for the year against each limit, and what could come back when you file. | Pelepasan cukai anda bagi setahun berbanding setiap had, dan anggaran jumlah yang mungkin dipulangkan semasa anda mengisi borang cukai. |
 | page.onlyWorking (Atif's rule, #303) | Petawang only does the working-out. It isn't e-Filing and doesn't keep your receipts or records for LHDN, and nothing here is sent to LHDN. You file your return yourself on MyTax, and keep your own receipts. | Petawang hanya membuat kiraan. Ia bukan e-Filing dan tidak menyimpan resit atau rekod anda untuk LHDN, dan tiada apa-apa di sini dihantar kepada LHDN. Anda mengisi borang cukai sendiri di MyTax, dan menyimpan resit anda sendiri. |
 | page.privacy (brand.md) | What you enter stays on this device. Petawang doesn't send it anywhere. | Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-mana. |
-| page.toGuide | How tax relief works | Memahami pelepasan cukai |
+| page.toGuide (as built in #334, PM334-4: a link to `/reliefs` under `page.privacy`) | How tax relief works | Memahami pelepasan cukai |
 | year.label (Salary's) | Financial year | Tahun |
 | year.button (Salary's) | {year} rules | Peraturan tahun {year} |
 | year.filingSeason (1 Jan to 30 Apr only, #290) | Most people file their {year} return by 30 April. | Kebanyakan orang mengisi borang cukai bagi tahun {year} sebelum 30 April. |
@@ -64,6 +64,9 @@ The header row becomes Salary, Tools, Your map, More (#289). The Tools panel and
 | result.payslipGap | Your payslip's PCB uses LHDN's month-by-month method and rounding, so the year's real PCB can differ a little. | PCB dalam slip gaji anda dikira bulan demi bulan dengan kaedah dan pembundaran LHDN, jadi PCB sebenar bagi setahun mungkin berbeza sedikit. |
 | result.none | No refund from what's entered here. | Tiada bayaran balik daripada apa yang dimasukkan di sini. |
 | result.tp1Yes | Your reliefs are already in your monthly PCB through Form TP1, so a refund here comes only from donations and from zakat paid outside payroll. | Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma dan zakat yang dibayar di luar potongan gaji. |
+| result.tp1Yes.alimonyRebate (draft, CR328-3: in place of result.tp1Yes once alimony earns the spouse rebate, which PCB leaves out) | Your reliefs are already in your monthly PCB through Form TP1, so a refund here comes only from donations, from zakat paid outside payroll, and from the spouse rebate that alimony earns. | Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma, zakat yang dibayar di luar potongan gaji, dan rebat pasangan yang diperoleh melalui alimoni. |
+| result.disabledInPcb (draft, #328: under PCB for the year whenever a disabled person's relief counts, TP1 Yes or not, as it has no TP1 item, CR328-2; Malay reworded, PM328) | PCB here counts the disabled person's relief, as payroll does once your employer knows. If your employer doesn't, your payslip's PCB is higher, and more could come back when you file. | PCB di sini mengambil kira pelepasan orang kurang upaya, seperti dalam potongan gaji setelah majikan anda dimaklumkan. Jika majikan tidak dimaklumkan, PCB dalam slip gaji anda lebih tinggi, dan lebih banyak mungkin dikembalikan semasa anda mengisi borang cukai. |
+| result.alimonyRebate (draft, CR328-3: under tax after reliefs once alimony earns the spouse rebate, s.6A(2)(c), outside a spouse at home) | Tax after reliefs includes the {rebate} spouse rebate, which alimony earns when chargeable income is {threshold} or less. PCB doesn't count it, so it can come back when you file. | Cukai selepas pelepasan termasuk rebat pasangan {rebate}, yang diperoleh melalui alimoni apabila pendapatan bercukai {threshold} atau kurang. PCB tidak mengambil kira rebat ini, jadi ia boleh dikembalikan semasa anda mengisi borang cukai. |
 | result.mayOwe | You could still owe tax when you file, for reasons Petawang doesn't know about, such as a bonus, allowances, rent you receive, or PCB taken too low. | Cukai tambahan masih boleh dikenakan semasa anda mengisi borang cukai, atas sebab yang Petawang tidak tahu, seperti bonus, elaun, sewa yang diterima, atau PCB yang dipotong terlalu rendah. |
 | result.takeHome (draft) | Salary's take-home doesn't change: it matches your payslip. | Gaji bersih di halaman Gaji tidak berubah: ia sama dengan slip gaji anda. |
 | result.noSalary.title (#295) | Add your salary to see the tax | Masukkan gaji untuk melihat cukainya |
@@ -216,6 +219,10 @@ The answer files the line's yearly figure under that relief, so it shows in "Lim
 | sheet.name | Name (optional) | Nama (pilihan) |
 | sheet.name.hint | Only for you, such as "Klinik gigi". | Untuk rujukan anda sahaja, contohnya "Klinik gigi". |
 | sheet.limit | Limit {cap} a year | Had {cap} setahun |
+| sheet.fixed (draft, CR328-6, PM328-3: in place of sheet.limit on a yes or no relief's tile and form) | Fixed amount {amount} a year | Jumlah tetap {amount} setahun |
+| sheet.spouseNotApplied (draft, CR328-1: the disabled spouse's form, with a salary saved whose status has no spouse relief) | Spouse relief doesn't apply to the status saved on Salary, so a yes here counts nothing. | Pelepasan pasangan tidak terpakai bagi status yang disimpan dalam Gaji, jadi jawapan ya di sini tidak dikira. |
+| sheet.spouseFromSalary (draft, PM328-4: alimony's form, with a spouse at home on Salary; s.47(3)) | Your spouse relief from Salary already uses the whole {cap}, so alimony adds nothing to your reliefs. | Pelepasan pasangan anda daripada Gaji sudah menggunakan keseluruhan {cap}, jadi alimoni tidak menambah pelepasan anda. |
+| sheet.spouseFromSalary.part (draft, PM328-4: the same, should spouse relief ever use only part of the limit) | Your spouse relief from Salary already uses {used} of the {cap}. | Pelepasan pasangan anda daripada Gaji sudah menggunakan {used} daripada {cap}. |
 | sheet.subLimit | Within it, {kind} up to {cap} | Dalam had itu, {kind} sehingga {cap} |
 | sheet.fromCommitments (#291) | Your {name} from Commitments already counts here. | {name} anda daripada Komitmen sudah dikira di sini. |
 | sheet.save | Save | Simpan |
@@ -230,11 +237,13 @@ The answer files the line's yearly figure under that relief, so it shows in "Lim
 | error.kind | Please choose what kind | Sila pilih jenisnya |
 | error.full (draft) | You've added 50 entries, the most this list holds. Remove one to add another. | Anda sudah menambah 50 catatan, had maksimum senarai ini. Buang satu untuk menambah yang lain. |
 
-The list's limit (50) is a guess; the build sets it. Each entry's line in the list is its name, or its relief's name with no name given, then the amount and kind.
+The list's limit (50) is a guess; the build sets it. Each entry's line in the list is its name, or its relief's name with no name given, then the amount and kind. A disabled spouse answered yes where Salary's status has no spouse relief shows RM 0.00 in the list, with `limits.notApplied` under it, as Limits used does (CR328-1).
+
+Each year keeps its own entries (spec story 64, owner decision on #328): what's added for 2026 is listed and counted for 2026 only, and switching to 2025 shows 2025's own list. `entries.notThisYear` is for an entry saved under a year whose relief list no longer has its relief or kind (after a data update, or a kind moved): it stays in that year's list, counting nothing, and can be removed.
 
 ## 8. The reliefs (12 main tiles, 7 under "Other reliefs")
 
-From #293. Each tile: name, one-line hint, and the cap as a fact (`sheet.limit`). The names and hints live in the year's relief list, so a year can change one without code. Where 2025 and 2026 differ, both are given. Legal references are for the builder, not shown.
+From #293. Each tile: name, one-line hint, and the cap as a fact (`sheet.limit`; on a yes or no relief, `sheet.fixed`, draft). The names and hints live in the year's relief list, so a year can change one without code. Where 2025 and 2026 differ, both are given. Legal references are for the builder, not shown.
 
 ### 8.1 Main tiles
 
@@ -324,6 +333,8 @@ Every amount in the card, a limit too, shows with its sen (RM 7,000.00), so no r
 | limits.reached | Limit reached | Had dicapai |
 | limits.over | {over} above the limit isn't counted | {over} yang melebihi had tidak dikira |
 | limits.subReached (#293: only once reached) | {kind}: its {cap} limit reached | {kind}: had {cap} dicapai |
+| limits.spouseFromSalary (draft, #328: alimony's row, s.47(3)) | Your spouse relief from Salary already uses {used} of the {cap}. | Pelepasan pasangan anda daripada Gaji sudah menggunakan {used} daripada {cap}. |
+| limits.notApplied (draft, #328: a disabled spouse where spouse relief doesn't apply) | Not counted: spouse relief doesn't apply to the status saved on Salary. | Tidak dikira: pelepasan pasangan tidak terpakai bagi status yang disimpan dalam Gaji. |
 | limits.source.commitments | From Commitments: {name}, {amount} | Daripada Komitmen: {name}, {amount} |
 | limits.source.commitments.estimate (draft, #331, PM331-2: a house loan's estimated interest) | From Commitments: {name}, about {amount} (estimate) | Daripada Komitmen: {name}, anggaran {amount} |
 | limits.source.here | Added here: {name}, {amount} | Ditambah di sini: {name}, {amount} |
@@ -335,6 +346,10 @@ Every amount in the card, a limit too, shows with its sen (RM 7,000.00), so no r
 | limits.donations | Donations to approved bodies: {used} of {cap} (10% of salary for the year) | Derma kepada badan yang diluluskan: {used} daripada {cap} (10% daripada gaji setahun) |
 | limits.donations.gov (PM329-4: named as its choice is) | Donations to the government or a local council: {amount}, no limit | Derma kepada kerajaan atau pihak berkuasa tempatan: {amount}, tiada had |
 | limits.donations.noSalary (draft, #329: without a salary, under it the §8 "Limit line, no salary") | Donations to approved bodies: {amount} | Derma kepada badan yang diluluskan: {amount} |
+
+A yes or no relief shows in the card as its fixed amount alone, with no bar and no "Limit reached" (#328).
+
+On a relief with kinds, a kind's `limits.subReached` comes before `limits.over`, so what's above reads as above that sub-limit; and `limits.source.here` names an entry by its kind's short name when it has no name of its own ("Added here: Vaccination, RM 1,500.00"), not by the relief the row already names (draft, PM328-2).
 
 ## 10. How this is worked out (folded; decided)
 
@@ -358,7 +373,7 @@ Not in the decisions as its own part; it's the DSR card's "How this is worked ou
 | working.taxAfter | Tax after reliefs | Cukai selepas pelepasan |
 | working.pcb | PCB for the year | PCB setahun |
 | working.refund | Possible refund | Anggaran bayaran balik |
-| working.salaryOnly | Salary only: no bonus, allowances or other income. | Gaji sahaja: tanpa bonus, elaun atau penerimaan lain. |
+| working.salaryOnly (draft, matches guide.order.petawang) | Salary only: no bonus, allowances or other income. | Gaji sahaja: tanpa bonus, elaun atau wang lain yang diterima. |
 
 As built (#329): the tax row is at the year's rates, before rebates, and `working.rebates` is the RM400 (RM800 with a spouse at home, up to RM35,000 chargeable) and zakat together, as far as the tax goes, so the tax after reliefs is the one less the other. Every row always shows, RM 0.00 included. Each row is an amount row (QA329-1): the amount never breaks inside, and drops under its label when the two don't fit side by side.
 
@@ -418,44 +433,46 @@ The shared guide frame (as `/ccris` and `/interest`): headed sections, sources, 
 | **Three ways** | | |
 | guide.ways.heading | Three ways tax comes down | Tiga cara cukai berkurang |
 | guide.ways.relief | A tax relief is taken off your income for the year before the tax is worked out, so your chargeable income is lower. Each kind has its own limit, such as RM3,000 for life insurance. | Pelepasan cukai ditolak sebelum cukai dikira, jadi pendapatan bercukai anda lebih rendah. Setiap jenis mempunyai hadnya sendiri, contohnya RM3,000 untuk insurans hayat. |
-| guide.ways.rebate | A rebate is taken off the tax itself, ringgit for ringgit. The common ones are RM400 when chargeable income is RM35,000 or less, and zakat. Rebates can bring the tax down to zero, but not below: the rest isn't refunded. | Rebat ditolak terus daripada cukai, ringgit demi ringgit. Yang biasa ialah RM400 jika pendapatan bercukai RM35,000 atau kurang, dan zakat. Rebat boleh mengurangkan cukai hingga sifar, tetapi tidak lebih: bakinya tidak dipulangkan. |
+| guide.ways.rebate (draft, PM334-3: "tetapi tidak kurang daripada itu", for "tetapi tidak lebih") | A rebate is taken off the tax itself, ringgit for ringgit. The common ones are RM400 when chargeable income is RM35,000 or less, and zakat. Rebates can bring the tax down to zero, but not below: the rest isn't refunded. | Rebat ditolak terus daripada cukai, ringgit demi ringgit. Yang biasa ialah RM400 jika pendapatan bercukai RM35,000 atau kurang, dan zakat. Rebat boleh mengurangkan cukai hingga sifar, tetapi tidak kurang daripada itu: bakinya tidak dipulangkan. |
 | guide.ways.donation | A donation to a body LHDN has approved is taken off even earlier, before reliefs, up to 10% of your income for the year. A donation to the government has no limit. Donations only count when you file. | Derma kepada badan yang diluluskan LHDN ditolak lebih awal lagi, sebelum pelepasan, sehingga 10% daripada pendapatan agregat anda. Derma kepada kerajaan tiada had. Derma hanya dikira semasa anda mengisi borang cukai. |
 | **Example** | | |
 | guide.example.heading | The same RM1,000, three ways | RM1,000 yang sama, tiga cara |
-| guide.example.base | With {year} rules, someone single earning RM6,000 a month has chargeable income of RM59,000 and tax of RM2,490 for the year. | Dengan peraturan tahun {year}, seorang bujang bergaji RM6,000 sebulan mempunyai pendapatan bercukai RM59,000 dan cukai RM2,490 setahun. |
+| guide.example.base (draft, CR334-1: says it counts only what PCB counts, so not the SOCSO and EIS relief the Tax relief page adds) | With {year} rules, and counting only the reliefs PCB already counts, someone single earning RM6,000 a month has chargeable income of RM59,000 and tax of RM2,490 for the year. | Dengan peraturan tahun {year} dan hanya pelepasan yang sudah dikira oleh PCB, seorang bujang bergaji RM6,000 sebulan mempunyai pendapatan bercukai RM59,000 dan cukai RM2,490 setahun. |
 | guide.example.relief | RM1,000 more of tax relief lowers the tax by RM110, because the rate on the top part of their chargeable income is 11%. | Pelepasan cukai tambahan RM1,000 mengurangkan cukai sebanyak RM110, kerana kadar bagi bahagian teratas pendapatan bercukai itu ialah 11%. |
-| guide.example.donation | RM1,000 to an approved body lowers it by the same RM110. | Derma RM1,000 kepada badan yang diluluskan mengurangkannya sebanyak RM110 juga. |
+| guide.example.donation (draft, PM334-3: "juga" moved before the verb) | RM1,000 to an approved body lowers it by the same RM110. | Derma RM1,000 kepada badan yang diluluskan juga mengurangkannya sebanyak RM110. |
 | guide.example.rebate | RM1,000 of zakat lowers it by RM1,000. | Zakat RM1,000 mengurangkannya sebanyak RM1,000. |
 | guide.example.edge | Near RM35,000 it's different. On chargeable income of RM36,000 the tax is RM660. RM1,000 of relief brings it to RM35,000, where the RM400 rebate applies, so the tax falls to RM200: RM460 less. | Berhampiran RM35,000, kesannya berbeza. Bagi pendapatan bercukai RM36,000, cukainya RM660. Pelepasan RM1,000 menurunkannya kepada RM35,000, iaitu had rebat RM400, jadi cukai turun kepada RM200: kurang RM460. |
 | **Order** | | |
 | guide.order.heading | The order it's worked out in | Urutan pengiraannya |
 | guide.order.1 | Income for the year: salary, bonus, allowances and any other income. | Pendapatan agregat bagi tahun itu: gaji, bonus, elaun dan lain-lain. |
-| guide.order.2 | Less donations: to approved bodies, up to 10% of that income, and to the government. | Tolak derma: kepada badan yang diluluskan, sehingga 10%, dan kepada kerajaan. |
+| guide.order.2 (draft, PM334-3: the Malay names what the 10% is of) | Less donations: to approved bodies, up to 10% of that income, and to the government. | Tolak derma: kepada badan yang diluluskan, sehingga 10% daripada pendapatan agregat, dan kepada kerajaan. |
 | guide.order.3 | Less tax reliefs, each up to its own limit. What's left is chargeable income. | Tolak pelepasan cukai, setiap satu hingga hadnya. Bakinya ialah pendapatan bercukai. |
 | guide.order.4 | Tax at the year's rates. | Cukai dikira mengikut kadar tahun itu. |
 | guide.order.5 | Less rebates, such as RM400 and zakat. | Tolak rebat, seperti RM400 dan zakat. |
 | guide.order.6 | Compared with the PCB taken during the year: the difference comes back as a refund, or is paid as a balance. | Dibandingkan dengan PCB yang dipotong sepanjang tahun: perbezaannya dipulangkan, atau dibayar sebagai baki cukai. |
-| guide.order.petawang | Petawang's Tax relief page starts from your salary only, without bonus, allowances or other income. | Halaman Pelepasan cukai Petawang bermula daripada gaji anda sahaja, tanpa bonus, elaun atau penerimaan lain. |
+| guide.order.petawang (draft, PM334-3: "wang lain yang diterima", for "penerimaan lain") | Petawang's Tax relief page starts from your salary only, without bonus, allowances or other income. | Halaman Pelepasan cukai Petawang bermula daripada gaji anda sahaja, tanpa bonus, elaun atau wang lain yang diterima. |
 | **PCB and TP1** | | |
 | guide.pcb.heading | What PCB already counts, and Form TP1 | Apa yang sudah dikira oleh PCB, dan Borang TP1 |
 | guide.pcb.counts | Monthly PCB already counts relief for yourself, for a spouse with no income, for each child, and for EPF up to RM4,000. | PCB bulanan sudah mengambil kira pelepasan untuk diri sendiri, pasangan yang tiada pendapatan, setiap anak, dan KWSP sehingga RM4,000. |
-| guide.pcb.tp1 | Most other reliefs, and zakat paid outside payroll, can be given to your employer on Form TP1. PCB then counts them each month, so less tax is taken during the year instead of coming back after it. | Kebanyakan pelepasan lain, serta zakat yang dibayar di luar potongan gaji, boleh dimaklumkan kepada majikan melalui Borang TP1. PCB kemudian mengambil kiranya setiap bulan, jadi cukai yang dipotong sepanjang tahun lebih rendah, dan bukan dipulangkan selepas itu. |
+| guide.pcb.tp1 (draft, PM334-2: "dan bukannya dipulangkan selepas tahun berakhir") | Most other reliefs, and zakat paid outside payroll, can be given to your employer on Form TP1. PCB then counts them each month, so less tax is taken during the year instead of coming back after it. | Kebanyakan pelepasan lain, serta zakat yang dibayar di luar potongan gaji, boleh dimaklumkan kepada majikan melalui Borang TP1. PCB kemudian mengambil kiranya setiap bulan, jadi cukai yang dipotong sepanjang tahun lebih rendah, dan bukannya dipulangkan selepas tahun berakhir. |
 | guide.pcb.same | Form TP1 is a choice. The tax for the year is the same either way. Donations can't go on it. | Borang TP1 ialah pilihan. Cukai bagi setahun tetap sama. Derma tidak boleh dimasukkan dalamnya. |
 | **When** | | |
 | guide.when.heading | When reliefs are claimed | Bila pelepasan dituntut |
 | guide.when.filing | Reliefs not given on Form TP1 are claimed when you file your return for the year: Form BE for most employees, on LHDN's MyTax portal. | Pelepasan yang tidak dimaklumkan melalui Borang TP1 dituntut semasa anda menghantar borang nyata cukai pendapatan bagi tahun itu: Borang BE bagi kebanyakan pekerja, di portal MyTax LHDN. |
 | guide.when.dates | LHDN opens e-Filing for each year's return early in the next year, usually around March, and announces the dates. For employees, the return is usually due by 30 April, as LHDN announces each year. | LHDN membuka e-Filing bagi borang nyata setiap tahun pada awal tahun berikutnya, biasanya sekitar Mac, dan mengumumkan tarikhnya. Bagi pekerja, borang nyata biasanya perlu dihantar sebelum 30 April, seperti yang diumumkan LHDN setiap tahun. |
-| guide.when.finalTax (Atif: guide only, not the page) | If your only income is your salary from one employer, with PCB taken every month, you can choose not to file. PCB is then your final tax, and reliefs not on Form TP1, donations and any refund aren't counted. | Jika gaji daripada seorang majikan ialah satu-satunya sumber anda, dengan PCB dipotong setiap bulan, anda boleh memilih untuk tidak mengisi borang cukai. PCB kemudiannya menjadi cukai muktamad, dan pelepasan yang tiada dalam Borang TP1, derma serta apa-apa bayaran balik tidak dikira. |
+| guide.when.finalTax (Atif: guide only, not the page; Malay draft, PM334-1: "Jika anda hanya menerima gaji daripada seorang majikan") | If your only income is your salary from one employer, with PCB taken every month, you can choose not to file. PCB is then your final tax, and reliefs not on Form TP1, donations and any refund aren't counted. | Jika anda hanya menerima gaji daripada seorang majikan, dengan PCB dipotong setiap bulan, anda boleh memilih untuk tidak mengisi borang cukai. PCB kemudiannya menjadi cukai muktamad, dan pelepasan yang tiada dalam Borang TP1, derma serta apa-apa bayaran balik tidak dikira. |
 | **Receipts** | | |
 | guide.receipts.heading | Keeping receipts | Menyimpan resit |
 | guide.receipts.text | Keep receipts and other proof for 7 years after the end of the year they're for. LHDN can ask to see them, and a relief without proof can be disallowed (Income Tax Act 1967, s.82A(1)). | Simpan resit dan bukti lain selama 7 tahun selepas tamat tahun yang berkenaan. LHDN boleh meminta untuk melihatnya, dan pelepasan tanpa bukti boleh tidak dibenarkan (Akta Cukai Pendapatan 1967, seksyen 82A(1)). |
 | **Petawang** | | |
-| guide.petawang.heading | What Petawang does | Apa yang Petawang buat |
+| guide.petawang.heading (draft, PM334-3: "lakukan", for "buat") | What Petawang does | Apa yang Petawang lakukan |
 | guide.petawang.text | (as §2 `page.onlyWorking`) | (as §2 `page.onlyWorking`) |
 | guide.toTool | See your reliefs against each limit on Tax relief | Lihat pelepasan anda berbanding setiap had di halaman Pelepasan cukai |
 | **Sources** | | |
 | guide.sources | LHDN, Income Tax Act 1967, online version as at 1 January 2026. LHDN, Public Ruling No. 7/2025. LHDN, Tax reliefs page. Each checked 12 December 2026. | LHDN, Akta Cukai Pendapatan 1967, versi dalam talian setakat 1 Januari 2026 (dalam bahasa Inggeris). LHDN, Ketetapan Umum No. 7/2025. LHDN, halaman Pelepasan Cukai. Setiap satu disemak 12 Disember 2026. |
 | guide.licence | (as copy §14: "This text is shared under CC BY 4.0.") | (sama: "Teks ini dikongsi di bawah CC BY 4.0.") |
+
+As built (#334): every figure in the guide (the limits, RM400 and RM35,000, 10%, and the whole worked example) comes from the latest year's rules through `reliefsGuideFigures` (src/guides/relief-example.ts), and shows in the app's format, whole ringgit with a no-break space ("RM 2,490"; sen only where there are any). The order of the working is a numbered list. The sources are listed by the guide frame one per line, each with its own "Checked" day. Each also has a "check again by" date of 31 March 2027 (when LHDN has opened e-Filing for the 2026 return, spec #305), which isn't shown on the page: it's a build-time reminder (`guideWarnings`), as on /ccris and /interest. On the Malay page the frame marks every source whose link is English only "(dalam bahasa Inggeris)", so Public Ruling No. 7/2025 reads "Ketetapan Umum No. 7/2025 (dalam bahasa Inggeris)" there, which the Malay `guide.sources` above doesn't say (draft: drop it if LHDN's Malay ruling is linked instead).
 
 `guide.when.dates`'s 30 April is the date LHDN gives for Form BE . The worked example's figures come from `annualTax()` with the year's rules, as the interest guide's come from `flatExample()`, never typed in (RM2,490, RM2,380, RM660 and RM200 were confirmed in [tax-relief-lhdn-check.md](tax-relief-lhdn-check.md) for 2026; the RM2,380 is RM2,490 less RM110).
 
@@ -482,7 +499,7 @@ The Malay headline is exactly 24 characters, so it fits a card without a short n
 
 ## Notes for the builder
 
-- **Malay checks** (`src/site/malay-wording.test.ts`). Avoided words are kept out: no *perbelanjaan* (medical costs are *rawatan perubatan* or *kos perubatan*), no *bil*, no *keputusan*, no *pasti* but the whole option "Tidak pasti", no *panduan* (the guide's Malay title doesn't use it), no *pengecualian*, no *penjimatan cukai*. *Pendapatan* appears only in phrases already allowed (*pendapatan bercukai*, *cukai pendapatan*, *tiada pendapatan*, and *Akta Cukai Pendapatan*), except **two in the guide** (`guide.ways.donation`, `guide.order.1`), which use LHDN's term *pendapatan agregat*. That needs one new allowed phrase, `/\bpendapatan agregat\b/giu`, with its reason (LHDN's term for aggregate income, a tax term, not gross salary). Everywhere else the page says *gaji setahun*, since it reads salary only.
+- **Malay checks** (`src/site/malay-wording.test.ts`). Avoided words are kept out: no *perbelanjaan* (medical costs are *rawatan perubatan* or *kos perubatan*), no *bil*, no *keputusan*, no *pasti* but the whole option "Tidak pasti", no *panduan* (the guide's Malay title doesn't use it), no *pengecualian*, no *penjimatan cukai*. *Pendapatan* appears only in phrases already allowed (*pendapatan bercukai*, *cukai pendapatan*, *tiada pendapatan*, and *Akta Cukai Pendapatan*), except **three in the guide** (`guide.ways.donation`, `guide.order.1`, `guide.order.2`), which use LHDN's term *pendapatan agregat*. That needs one new allowed phrase, `/\bpendapatan agregat\b/giu`, with its reason (LHDN's term for aggregate income, a tax term, not gross salary). Everywhere else the page says *gaji setahun*, since it reads salary only.
 - **Doubled words** (*apa-apa*, *undang-undang*, *kedua-duanya*, *lain-lain*) are written here with a plain hyphen; in code they take the hyphen and word joiner (`-⁠`), as the test requires.
 - **Figures match** between each English and Malay string. Where the English repeats a figure the Malay says once, it's listed in `SAID_ONCE_IN_MALAY`; none is expected here.
 - **No "2027"** appears in any string. The first-home window shows only its start date (`{from}`); SSPN's, the EV relief's and the up-skilling course's end years aren't shown.
