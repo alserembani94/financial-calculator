@@ -127,7 +127,7 @@ answersCases({
 			`Cukai selepas pelepasan ${after}`,
 			`PCB setahun ${pcb}`,
 			`Anggaran bayaran balik ${refund}`,
-			"Gaji sahaja: tanpa bonus, elaun atau penerimaan lain.",
+			"Gaji sahaja: tanpa bonus, elaun atau wang lain yang diterima.",
 		].join(" "),
 	advice:
 		/\b(?:tambah lagi|baki had|gunakan baki|masih boleh dituntut|top up|anda patut)\b/i,

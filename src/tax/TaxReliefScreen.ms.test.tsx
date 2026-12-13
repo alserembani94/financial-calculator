@@ -264,6 +264,22 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 	});
 });
 
+describe("Tax relief in Malay: the link to its guide (#334, PM334-4)", () => {
+	it("the top links to Memahami pelepasan cukai, on the Malay page", async () => {
+		savedSalary();
+		await visit();
+		const link = within(screen.getByRole("main")).getByRole("link", {
+			name: "Memahami pelepasan cukai",
+		});
+		expect(link).toHaveAttribute("href", "/ms/reliefs");
+		expect(link).toHaveAttribute("id", "tax-relief-to-guide");
+		expect(
+			link.compareDocumentPosition(resultCard()) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+	});
+});
+
 describe("Tax relief in Malay, without a saved salary (#295)", () => {
 	it("asks for the salary in Malay, links to Salary's form, and shows no row from Salary", async () => {
 		const { container } = await visit();

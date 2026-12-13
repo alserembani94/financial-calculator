@@ -99,6 +99,8 @@ const SLUGS = [
 	// What is CCRIS? (#224) and How loan interest works (#225).
 	"ccris",
 	"interest",
+	// How tax relief works (#334).
+	"reliefs",
 	// Kinds of savings and investments (#308).
 	"savings-and-investments",
 ];

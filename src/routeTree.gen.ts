@@ -19,6 +19,7 @@ import { Route as InterestRouteImport } from './routes/interest'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as MsRouteRouteImport } from './routes/ms/route'
 import { Route as PcbRouteImport } from './routes/pcb'
+import { Route as ReliefsRouteImport } from './routes/reliefs'
 import { Route as SalaryRouteImport } from './routes/salary'
 import { Route as SavingsAndInvestmentsRouteImport } from './routes/savings-and-investments'
 import { Route as ShowcaseRouteRouteImport } from './routes/showcase/route'
@@ -36,6 +37,7 @@ import { Route as MsEpfRouteImport } from './routes/ms/epf'
 import { Route as MsInterestRouteImport } from './routes/ms/interest'
 import { Route as MsMapRouteImport } from './routes/ms/map'
 import { Route as MsPcbRouteImport } from './routes/ms/pcb'
+import { Route as MsReliefsRouteImport } from './routes/ms/reliefs'
 import { Route as MsSalaryRouteImport } from './routes/ms/salary'
 import { Route as MsSavingsAndInvestmentsRouteImport } from './routes/ms/savings-and-investments'
 import { Route as MsSocsoRouteImport } from './routes/ms/socso'
@@ -93,6 +95,11 @@ const MsRouteRoute = MsRouteRouteImport.update({
 const PcbRoute = PcbRouteImport.update({
   id: '/pcb',
   path: '/pcb',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReliefsRoute = ReliefsRouteImport.update({
+  id: '/reliefs',
+  path: '/reliefs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SalaryRoute = SalaryRouteImport.update({
@@ -180,6 +187,11 @@ const MsPcbRoute = MsPcbRouteImport.update({
   path: '/pcb',
   getParentRoute: () => MsRouteRoute,
 } as any)
+const MsReliefsRoute = MsReliefsRouteImport.update({
+  id: '/reliefs',
+  path: '/reliefs',
+  getParentRoute: () => MsRouteRoute,
+} as any)
 const MsSalaryRoute = MsSalaryRouteImport.update({
   id: '/salary',
   path: '/salary',
@@ -233,6 +245,7 @@ export interface FileRoutesByFullPath {
   '/interest': typeof InterestRoute
   '/map': typeof MapRoute
   '/pcb': typeof PcbRoute
+  '/reliefs': typeof ReliefsRoute
   '/salary': typeof SalaryRoute
   '/savings-and-investments': typeof SavingsAndInvestmentsRoute
   '/socso': typeof SocsoRoute
@@ -247,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/ms/interest': typeof MsInterestRoute
   '/ms/map': typeof MsMapRoute
   '/ms/pcb': typeof MsPcbRoute
+  '/ms/reliefs': typeof MsReliefsRoute
   '/ms/salary': typeof MsSalaryRoute
   '/ms/savings-and-investments': typeof MsSavingsAndInvestmentsRoute
   '/ms/socso': typeof MsSocsoRoute
@@ -268,6 +282,7 @@ export interface FileRoutesByTo {
   '/interest': typeof InterestRoute
   '/map': typeof MapRoute
   '/pcb': typeof PcbRoute
+  '/reliefs': typeof ReliefsRoute
   '/salary': typeof SalaryRoute
   '/savings-and-investments': typeof SavingsAndInvestmentsRoute
   '/socso': typeof SocsoRoute
@@ -282,6 +297,7 @@ export interface FileRoutesByTo {
   '/ms/interest': typeof MsInterestRoute
   '/ms/map': typeof MsMapRoute
   '/ms/pcb': typeof MsPcbRoute
+  '/ms/reliefs': typeof MsReliefsRoute
   '/ms/salary': typeof MsSalaryRoute
   '/ms/savings-and-investments': typeof MsSavingsAndInvestmentsRoute
   '/ms/socso': typeof MsSocsoRoute
@@ -306,6 +322,7 @@ export interface FileRoutesById {
   '/interest': typeof InterestRoute
   '/map': typeof MapRoute
   '/pcb': typeof PcbRoute
+  '/reliefs': typeof ReliefsRoute
   '/salary': typeof SalaryRoute
   '/savings-and-investments': typeof SavingsAndInvestmentsRoute
   '/socso': typeof SocsoRoute
@@ -320,6 +337,7 @@ export interface FileRoutesById {
   '/ms/interest': typeof MsInterestRoute
   '/ms/map': typeof MsMapRoute
   '/ms/pcb': typeof MsPcbRoute
+  '/ms/reliefs': typeof MsReliefsRoute
   '/ms/salary': typeof MsSalaryRoute
   '/ms/savings-and-investments': typeof MsSavingsAndInvestmentsRoute
   '/ms/socso': typeof MsSocsoRoute
@@ -345,6 +363,7 @@ export interface FileRouteTypes {
     | '/interest'
     | '/map'
     | '/pcb'
+    | '/reliefs'
     | '/salary'
     | '/savings-and-investments'
     | '/socso'
@@ -359,6 +378,7 @@ export interface FileRouteTypes {
     | '/ms/interest'
     | '/ms/map'
     | '/ms/pcb'
+    | '/ms/reliefs'
     | '/ms/salary'
     | '/ms/savings-and-investments'
     | '/ms/socso'
@@ -380,6 +400,7 @@ export interface FileRouteTypes {
     | '/interest'
     | '/map'
     | '/pcb'
+    | '/reliefs'
     | '/salary'
     | '/savings-and-investments'
     | '/socso'
@@ -394,6 +415,7 @@ export interface FileRouteTypes {
     | '/ms/interest'
     | '/ms/map'
     | '/ms/pcb'
+    | '/ms/reliefs'
     | '/ms/salary'
     | '/ms/savings-and-investments'
     | '/ms/socso'
@@ -417,6 +439,7 @@ export interface FileRouteTypes {
     | '/interest'
     | '/map'
     | '/pcb'
+    | '/reliefs'
     | '/salary'
     | '/savings-and-investments'
     | '/socso'
@@ -431,6 +454,7 @@ export interface FileRouteTypes {
     | '/ms/interest'
     | '/ms/map'
     | '/ms/pcb'
+    | '/ms/reliefs'
     | '/ms/salary'
     | '/ms/savings-and-investments'
     | '/ms/socso'
@@ -455,6 +479,7 @@ export interface RootRouteChildren {
   InterestRoute: typeof InterestRoute
   MapRoute: typeof MapRoute
   PcbRoute: typeof PcbRoute
+  ReliefsRoute: typeof ReliefsRoute
   SalaryRoute: typeof SalaryRoute
   SavingsAndInvestmentsRoute: typeof SavingsAndInvestmentsRoute
   SocsoRoute: typeof SocsoRoute
@@ -534,6 +559,13 @@ declare module '@tanstack/react-router' {
       path: '/pcb'
       fullPath: '/pcb'
       preLoaderRoute: typeof PcbRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reliefs': {
+      id: '/reliefs'
+      path: '/reliefs'
+      fullPath: '/reliefs'
+      preLoaderRoute: typeof ReliefsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/salary': {
@@ -655,6 +687,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MsPcbRouteImport
       parentRoute: typeof MsRouteRoute
     }
+    '/ms/reliefs': {
+      id: '/ms/reliefs'
+      path: '/reliefs'
+      fullPath: '/ms/reliefs'
+      preLoaderRoute: typeof MsReliefsRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
     '/ms/salary': {
       id: '/ms/salary'
       path: '/salary'
@@ -723,6 +762,7 @@ interface MsRouteRouteChildren {
   MsInterestRoute: typeof MsInterestRoute
   MsMapRoute: typeof MsMapRoute
   MsPcbRoute: typeof MsPcbRoute
+  MsReliefsRoute: typeof MsReliefsRoute
   MsSalaryRoute: typeof MsSalaryRoute
   MsSavingsAndInvestmentsRoute: typeof MsSavingsAndInvestmentsRoute
   MsSocsoRoute: typeof MsSocsoRoute
@@ -742,6 +782,7 @@ const MsRouteRouteChildren: MsRouteRouteChildren = {
   MsInterestRoute: MsInterestRoute,
   MsMapRoute: MsMapRoute,
   MsPcbRoute: MsPcbRoute,
+  MsReliefsRoute: MsReliefsRoute,
   MsSalaryRoute: MsSalaryRoute,
   MsSavingsAndInvestmentsRoute: MsSavingsAndInvestmentsRoute,
   MsSocsoRoute: MsSocsoRoute,
@@ -779,6 +820,7 @@ const rootRouteChildren: RootRouteChildren = {
   InterestRoute: InterestRoute,
   MapRoute: MapRoute,
   PcbRoute: PcbRoute,
+  ReliefsRoute: ReliefsRoute,
   SalaryRoute: SalaryRoute,
   SavingsAndInvestmentsRoute: SavingsAndInvestmentsRoute,
   SocsoRoute: SocsoRoute,

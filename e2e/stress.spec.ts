@@ -22,6 +22,7 @@ import {
 	savedRecord,
 } from "./map";
 import {
+	clippedIn,
 	runsPast,
 	SALARY_KEY,
 	setTextSize,
@@ -29,6 +30,7 @@ import {
 	THEME_KEY,
 	type Theme,
 } from "./page";
+import { seedTaxRelief, TAX_OPEN } from "./tax";
 import { MAP_LABELS, salaryLabels, siteWords } from "./words";
 
 const fmt = (sen: number) => formatRinggit(sen).replace(/\s/g, " ");
@@ -497,6 +499,8 @@ const MALAY_READING = [
 	// (#225): no year switch.
 	"/ms/ccris",
 	"/ms/interest",
+	// How tax relief works (#334): no year switch.
+	"/ms/reliefs",
 	// Kinds of savings and investments (#308): no year switch.
 	"/ms/savings-and-investments",
 ];
@@ -520,6 +524,7 @@ for (const width of [314, 320, 375] as const)
 				"/ms/about",
 				"/ms/ccris",
 				"/ms/interest",
+				"/ms/reliefs",
 				"/ms/savings-and-investments",
 			].includes(path)
 				? 0
@@ -1057,7 +1062,14 @@ for (const [width, textSize] of [
 		await page.emulateMedia({ reducedMotion: "reduce" });
 		await setTextSize(page, textSize);
 		await page.setViewportSize({ width, height: 900 });
-		for (const path of ["/commitments", "/ms/commitments", "/ms/salary"]) {
+		// Tax relief's own page too (#335), where Tools is marked and its card ticked.
+		for (const path of [
+			"/commitments",
+			"/ms/commitments",
+			"/ms/salary",
+			"/tax-relief",
+			"/ms/tax-relief",
+		]) {
 			await page.goto(path);
 			const { NAV } = siteWords(path);
 			await page
@@ -1115,4 +1127,48 @@ for (const [width, textSize] of [
 			expect(await sideways(page), key).toBe(0);
 			await page.keyboard.press("Escape");
 		}
+	});
+
+// The Tax relief section (#335, spec #305): the page and its guide, How tax relief works, in English
+// and Malay, at 314px and 320px with 200% text (314px as CI renders text a little wider than this
+// machine), with the most saved (e2e/tax.ts) and Tax relief's disclosures open. Each page never
+// scrolls sideways, nothing in its main runs past the page, and nothing in it is cut off.
+for (const width of [314, 320] as const)
+	test(`stress, the Tax relief section: ${width}px 200%, in both languages (#335)`, async ({
+		page,
+	}) => {
+		test.setTimeout(2 * 60_000);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedTaxRelief(page);
+		const problems: string[] = [];
+		for (const path of [
+			"/tax-relief",
+			"/ms/tax-relief",
+			"/reliefs",
+			"/ms/reliefs",
+		] as const) {
+			await page.goto(path);
+			await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+			const open = TAX_OPEN[path as keyof typeof TAX_OPEN];
+			if (open) {
+				await page.locator('[data-figure="refund"]').waitFor();
+				for (const name of open) {
+					const button = page.getByRole("button", { name });
+					await button.click();
+					await expect(button).toHaveAttribute("aria-expanded", "true");
+				}
+			}
+			await page.evaluate(() => document.fonts.ready);
+			await page.waitForFunction(() =>
+				document.getAnimations().every((a) => a.playState !== "running"),
+			);
+			const by = await sideways(page);
+			if (by > 0) problems.push(`${path}: scrolls sideways by ${by}px`);
+			for (const each of await runsPast(page, "main *", "main"))
+				problems.push(`${path}: runs past: ${each}`);
+			for (const each of await clippedIn(page, "main"))
+				problems.push(`${path}: clipped: ${each}`);
+		}
+		expect(problems).toEqual([]);
 	});
