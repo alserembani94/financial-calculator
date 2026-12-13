@@ -34,6 +34,14 @@ import { asInCopy, taxCopyRow, taxCopyRows } from "./test/tax-copy";
 import * as en from "./wording";
 import * as ms from "./wording.ms";
 
+/** The text a button shows, leaving out the hidden copies that hold its width. */
+const shownText = (el: Element) => {
+	const copy = el.cloneNode(true) as Element;
+	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
+		hidden.remove();
+	return copy.textContent;
+};
+
 vi.mock("#/devtools", () => ({ default: () => null }));
 
 const { RELIEFS } = en;
@@ -125,6 +133,7 @@ describe("the copy (#334, tax-relief-copy.md §15)", () => {
 		}
 		// The drawing's labels (#372).
 		for (const key of [
+			"key",
 			"income",
 			"afterDonations",
 			"chargeable",
@@ -363,11 +372,10 @@ describe("the How tax relief works page (#334)", () => {
 		expect(
 			main.querySelectorAll("input, textarea, select, [contenteditable]"),
 		).toHaveLength(0);
-		expect(
-			within(main)
-				.queryAllByRole("button")
-				.map((b) => b.textContent),
-		).toEqual([RELIEFS.walk.back, RELIEFS.walk.next]);
+		expect(within(main).queryAllByRole("button").map(shownText)).toEqual([
+			RELIEFS.walk.back,
+			RELIEFS.walk.next,
+		]);
 		// No advice: the brand's words to avoid.
 		expect(text(main)).not.toMatch(/\b(?:you should|we recommend|best)\b/i);
 		expect(await axe(container)).toHaveNoViolations();

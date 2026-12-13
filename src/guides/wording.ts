@@ -257,6 +257,7 @@ function walkWords(f: WalkthroughFigures) {
 		steps,
 		/** The drawing's labels (#372): visual only, every figure is in the sums too. */
 		drawing: {
+			key: "In the drawing",
 			income: "Salary and bonus",
 			afterDonations: "After donations",
 			chargeable: "Chargeable income",

@@ -14,6 +14,8 @@ import { shareBp, type WalkthroughFigures } from "./tax-walkthrough";
 
 /** The drawing's labels in one language: `RELIEFS.walk.drawing` (wording.ts, wording.ms.ts). */
 export interface DrawingWords {
+	/** The key under the drawing: its name, for screen readers. */
+	readonly key: string;
 	readonly income: string;
 	readonly afterDonations: string;
 	readonly chargeable: string;
@@ -234,7 +236,7 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 		1,
 		100,
 		OFF,
-		[{ text: `${w.donation} ` }, amount(`− ${rm(f.donation)}`)],
+		[{ text: `${w.donation} ` }, amount(`−\u00a0${rm(f.donation)}`)],
 		true,
 	);
 	// Step 3: each relief, off the end of what the donation left, ending at chargeable income.
@@ -254,7 +256,7 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 		2,
 		onIncome(f.afterDonations),
 		OFF,
-		[{ text: `${w.reliefs} ` }, amount(`− ${rm(f.reliefs.total)}`)],
+		[{ text: `${w.reliefs} ` }, amount(`−\u00a0${rm(f.reliefs.total)}`)],
 		true,
 	);
 	const takenOff = () => [donation, ...reliefs];
@@ -370,7 +372,7 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 						n,
 						onTax(f.taxForYear + f.zakat),
 						OFF,
-						[{ text: `${w.zakat} ` }, amount(`− ${rm(f.zakat)}`)],
+						[{ text: `${w.zakat} ` }, amount(`−\u00a0${rm(f.zakat)}`)],
 						true,
 					),
 					opacity: zoomedOnly,

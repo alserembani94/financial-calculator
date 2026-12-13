@@ -74,10 +74,10 @@ for (const [path, W] of Object.entries(PAGES)) {
 			// By place, not name: Next reads Start again on the last step.
 			const back = card.getByRole("button").first();
 			const next = card.getByRole("button").last();
-			await expect(back).toHaveText(W.back);
-			await expect(next).toHaveText(W.next);
+			await expect(back).toHaveAccessibleName(W.back);
+			await expect(next).toHaveAccessibleName(W.next);
 			await expect(card.getByRole("heading", { level: 3 })).toHaveText(W.first);
-			await expect(card.getByText(W.counter(1))).toBeVisible();
+			await expect(card.getByText(W.counter(1)).first()).toBeVisible();
 			await expect(back).toBeDisabled();
 			await expect(live).toHaveText("");
 
@@ -89,15 +89,15 @@ for (const [path, W] of Object.entries(PAGES)) {
 			await expect(live).toContainText(`${W.counter(2)}, ${W.second}.`);
 			for (let n = 3; n <= 12; n++) await page.keyboard.press("Enter");
 			await expect(card.getByRole("heading", { level: 3 })).toHaveText(W.last);
-			await expect(card.getByText(W.counter(12))).toBeVisible();
-			await expect(next).toHaveText(W.again);
+			await expect(card.getByText(W.counter(12)).first()).toBeVisible();
+			await expect(next).toHaveAccessibleName(W.again);
 			await expect(next).toBeFocused();
 
 			// Back by keyboard, then Start again: step 1, focus on Next.
 			await page.keyboard.press("Shift+Tab");
 			await expect(back).toBeFocused();
 			await page.keyboard.press("Enter");
-			await expect(card.getByText(W.counter(11))).toBeVisible();
+			await expect(card.getByText(W.counter(11)).first()).toBeVisible();
 			await page.keyboard.press("Tab");
 			await page.keyboard.press("Enter");
 			await page.keyboard.press("Enter");
@@ -141,7 +141,8 @@ for (const [path, W] of Object.entries(PAGES)) {
 		test("fits every label at every width and text size, with room for CI's wider text (#373)", async ({
 			browser,
 		}) => {
-			for (const width of [320, 400, 600, 800, 1280])
+			// 660 and 1400 sit just either side of where the stage crosses 35rem at 100% and 200% text.
+			for (const width of [320, 400, 600, 660, 800, 1280, 1400])
 				for (const size of [100, 200]) {
 					const where = `${width}px, ${size}% text`;
 					const context = await browser.newContext({
@@ -156,8 +157,9 @@ for (const [path, W] of Object.entries(PAGES)) {
 					for (let n = 1; n <= 12; n++) {
 						const found = await stage.evaluate((st) => {
 							// CI draws text up to about 4px wider at 200% than this sandbox does
-							// (project files issue-104/ci-repro/): each label is measured 8px wider,
-							// on the side it grows to.
+							// (project files issue-104/ci-repro/). So each label counts as 8px wider,
+							// added on the side away from its anchor: the left for an end-anchored label,
+							// the right for the rest.
 							const MARGIN = 8;
 							const box = st.getBoundingClientRect();
 							const labels = [
@@ -202,6 +204,14 @@ for (const [path, W] of Object.entries(PAGES)) {
 								if (r.width > 1 && r.right > box.right + 0.5)
 									problems.push(`key line overflows: ${item.textContent}`);
 							}
+							// Either the labels show on the drawing or the key shows under it, never both or neither.
+							const keyShown = (key?.getBoundingClientRect().width ?? 0) > 1;
+							if (keyShown === labels.length > 0)
+								problems.push(
+									keyShown
+										? "key and labels both show"
+										: "neither key nor labels show",
+								);
 							return { problems, height: Math.round(box.height) };
 						});
 						expect(found.problems, `${where}, step ${n}`).toEqual([]);

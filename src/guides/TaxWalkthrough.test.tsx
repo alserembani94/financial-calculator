@@ -13,6 +13,17 @@ import { walkthroughFigures } from "./tax-walkthrough";
 import * as en from "./wording";
 import * as ms from "./wording.ms";
 
+/** The text a button shows, leaving out the hidden copies that hold its width. */
+const shownText = (el: Element) => {
+	const copy = el.cloneNode(true) as Element;
+	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
+		hidden.remove();
+	return copy.textContent;
+};
+
+/** Text a reader sees: not the invisible copies that hold a row's width steady (#373). */
+const SHOWN_ONLY = 'script, style, [aria-hidden="true"]';
+
 /** The step's sums rows: the card's list items, but for the drawing's key. */
 const sumsRows = (card: HTMLElement) =>
 	within(card)
@@ -44,7 +55,9 @@ describe.each([
 	it("shows step 1 still on load, with Back disabled and nothing read out", async () => {
 		const { card, live, container } = setup(W);
 		expect(shown(card)).toBe(W.steps[0].heading);
-		expect(within(card).getByText(W.counter(1, total))).toBeVisible();
+		expect(
+			within(card).getByText(W.counter(1, total), { ignore: SHOWN_ONLY }),
+		).toBeVisible();
 		expect(within(card).getByRole("button", { name: W.back })).toBeDisabled();
 		expect(within(card).getByRole("button", { name: W.next })).toBeEnabled();
 		expect(live).toHaveAttribute("aria-live", "polite");
@@ -69,7 +82,9 @@ describe.each([
 			await user.click(next);
 			const step = W.steps[n - 1];
 			expect(shown(card)).toBe(step.heading);
-			expect(within(card).getByText(W.counter(n, total))).toBeVisible();
+			expect(
+				within(card).getByText(W.counter(n, total), { ignore: SHOWN_ONLY }),
+			).toBeVisible();
 			expect(live.textContent).toBe(
 				`${W.announce(n, total, step.heading)} ${step.sentence}`,
 			);
@@ -115,7 +130,7 @@ describe.each([
 		const back = within(card).getByRole("button", { name: W.back });
 		const focused: string[] = [];
 		card.addEventListener("focusin", (e) =>
-			focused.push((e.target as HTMLElement).textContent ?? ""),
+			focused.push(shownText(e.target as HTMLElement)),
 		);
 		await user.tab();
 		expect(next).toHaveFocus();

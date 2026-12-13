@@ -149,38 +149,27 @@ const ZOOM_LINE = {
 } as const;
 
 /**
- * Row and bar sizes in rem, wide and narrow: `walk-stage`'s values (styles.css), for the zoom lines,
- * whose ends SVG can't take as `calc()`. A bar is 1.5rem tall (`h-6`).
+ * The zoom lines (#372): from the income bar's left edge, and from its true-size PCB strip's end,
+ * down to the enlarged tax and PCB bars. The box runs from under the income bar (1.5rem tall,
+ * `h-6`) to the tax bar's top, sized with the stage's own row and bar measures, so one drawing
+ * fits wide and narrow stages alike.
  */
-const GEOMETRY = {
-	wide: { row: 3.125, bar: 1.1875 },
-	narrow: { row: 2, bar: 0.25 },
-} as const;
-
-function ZoomLines({
-	shown,
-	size,
-}: {
-	shown: Scene;
-	size: keyof typeof GEOMETRY;
-}) {
-	const { row, bar } = GEOMETRY[size];
-	const height = shown.rows * row;
-	const y1 = `${((bar + 1.5) / height) * 100}%`;
-	const y2 = `${((shown.zoom.toRow * row + bar) / height) * 100}%`;
+function ZoomLines({ shown }: { shown: Scene }) {
 	return (
 		<svg
 			aria-hidden="true"
-			className={`absolute inset-0 size-full overflow-visible text-content-secondary ${size === "wide" ? "@max-walk-labels:hidden" : "hidden @max-walk-labels:block"}`}
+			className="absolute inset-x-0 w-full overflow-visible text-content-secondary"
+			style={{
+				top: "calc(var(--walk-bar) + 1.5rem)",
+				height: `calc(${shown.zoom.toRow} * var(--walk-row) - 1.5rem)`,
+			}}
 		>
-			{/* The zoom: from the income bar's left edge, and from its true-size PCB strip's end,
-			    down to the enlarged tax and PCB bars. */}
-			<line x1="0" y1={y1} x2="0" y2={y2} {...ZOOM_LINE} />
+			<line x1="0" y1="0" x2="0" y2="100%" {...ZOOM_LINE} />
 			<line
 				x1={`${shown.zoom.from}%`}
-				y1={y1}
+				y1="0"
 				x2={`${shown.zoom.to}%`}
-				y2={y2}
+				y2="100%"
 				{...ZOOM_LINE}
 			/>
 		</svg>
@@ -195,7 +184,7 @@ function ZoomLines({
  * The stage's height is fixed for the whole walkthrough at each size, so nothing under it moves
  * between steps.
  */
-function Drawing({ shown }: { shown: Scene }) {
+function Drawing({ shown, words }: { shown: Scene; words: DrawingWords }) {
 	return (
 		<div className="@container flex flex-col gap-2">
 			<div
@@ -204,8 +193,7 @@ function Drawing({ shown }: { shown: Scene }) {
 				className="walk-stage relative contain-strict"
 				style={{ height: rows(shown.rows) }}
 			>
-				<ZoomLines shown={shown} size="wide" />
-				<ZoomLines shown={shown} size="narrow" />
+				<ZoomLines shown={shown} />
 				{shown.blocks.map((block) =>
 					block.kind === "bar" ? (
 						<DrawnBar key={block.id} bar={block} />
@@ -215,6 +203,7 @@ function Drawing({ shown }: { shown: Scene }) {
 				)}
 			</div>
 			<ul
+				aria-label={words.key}
 				data-testid="walk-key"
 				className="flex flex-col gap-1 text-content-secondary text-small @min-walk-labels:sr-only"
 			>
@@ -231,6 +220,34 @@ function Drawing({ shown }: { shown: Scene }) {
 				))}
 			</ul>
 		</div>
+	);
+}
+
+/**
+ * Text that keeps the width of its widest form (#373), so a row never wraps differently from one
+ * step to the next and nothing under it moves: Next and Start again, "Step 9" and "Step 12". The
+ * other forms are stacked in the same place, invisible and hidden from screen readers.
+ */
+function Steady({
+	shown,
+	widest,
+}: {
+	shown: string;
+	widest: readonly string[];
+}) {
+	return (
+		<span className="inline-grid">
+			<span className="col-start-1 row-start-1">{shown}</span>
+			{widest.map((text) => (
+				<span
+					key={text}
+					aria-hidden="true"
+					className="invisible col-start-1 row-start-1"
+				>
+					{text}
+				</span>
+			))}
+		</span>
 	);
 }
 
@@ -315,13 +332,19 @@ export function TaxWalkthrough({
 						{words.back}
 					</Button>
 					<Button id={nextId} onPress={() => go(lastStep ? 0 : index + 1)}>
-						{lastStep ? words.again : words.next}
+						<Steady
+							shown={lastStep ? words.again : words.next}
+							widest={[words.next, words.again]}
+						/>
 					</Button>
 					<span className="ms-auto text-content-secondary text-small">
-						{words.counter(index + 1, total)}
+						<Steady
+							shown={words.counter(index + 1, total)}
+							widest={[words.counter(total, total)]}
+						/>
 					</span>
 				</div>
-				<Drawing shown={drawn(index)} />
+				<Drawing shown={drawn(index)} words={words.drawing} />
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<h3 className="text-title-sm">{step.heading}</h3>
 					<span

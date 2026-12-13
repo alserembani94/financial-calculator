@@ -244,6 +244,7 @@ function walkWords(f: WalkthroughFigures): Words<typeof en.RELIEFS.walk> {
 		steps,
 		/** The drawing's labels (#372): visual only, every figure is in the sums too. */
 		drawing: {
+			key: "Dalam rajah",
 			income: "Gaji dan bonus",
 			afterDonations: "Selepas derma",
 			chargeable: "Pendapatan bercukai",
