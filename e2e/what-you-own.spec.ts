@@ -10,7 +10,8 @@
 // axe's run with a note open, and with every note open at 200% text. #313 adds "Against your
 // commitments", the hero's monthly line and "How it's worked out", at the end. #315 adds keeping it
 // current (an old value, a matured deposit, the year's amounts and January's prompt, Clear saved
-// details with the Simulator's settings), at the end.
+// details with the Simulator's settings), at the end. #316 adds each entry at the retirement age
+// (a scheme's latest rate on its own entry only, an own rate and back), at the end.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -254,6 +255,26 @@ const rows = (page: Page, list: string) =>
 					.replace(/\s+/g, " ")
 					.trim(),
 			),
+		);
+/** A row's projection lines (#316). */
+const PROJECTION_LINES =
+	'[data-line="projection"], [data-line="nominal"], [data-line="below"], [data-line="epf-minimum"], [data-line="epf-no-salary"], [data-line="latest"], [data-line="needs-rate"]';
+/** `rows` without the projection's lines, for the tests that came before them. */
+const rowsBefore316 = (page: Page, list: string) =>
+	page
+		.getByRole("region", { name: list })
+		.getByRole("listitem")
+		.evaluateAll(
+			(items, lines) =>
+				items.map((li) => {
+					// Hidden for the one read, and shown again before the page can paint.
+					const hidden = [...li.querySelectorAll<HTMLElement>(lines)];
+					for (const line of hidden) line.style.display = "none";
+					const text = (li as HTMLElement).innerText;
+					for (const line of hidden) line.style.display = "";
+					return text.replaceAll("\u2060", "").replace(/\s+/g, " ").trim();
+				}),
+			PROJECTION_LINES,
 		);
 
 const AXE = readFileSync(
@@ -511,7 +532,7 @@ for (const lang of LANGS)
 			]);
 			expect(await total(page)).toBe("2324800");
 			expect(await stored(page)).toEqual({
-				version: 4,
+				version: 5,
 				items: [
 					{
 						id: 1,
@@ -1118,7 +1139,7 @@ for (const lang of LANGS)
 			await page.goto(W.path);
 			await page.getByRole("heading", { level: 1 }).waitFor();
 			// Listed before anything is entered; its form uses Salary's age, so doesn't ask it.
-			expect(await rows(page, W.list)).toEqual([
+			expect(await rowsBefore316(page, W.list)).toEqual([
 				`${W.epf} ${W.notEntered} ${W.edit("").trim()}`,
 			]);
 			await page.getByRole("button", { name: W.epfEdit }).click();
@@ -1138,7 +1159,7 @@ for (const lang of LANGS)
 			await form.getByRole("button", { name: W.save }).click();
 			await expect(page.getByRole("dialog")).toHaveCount(0);
 			await expect(page.getByRole("button", { name: W.epfEdit })).toBeFocused();
-			expect(await rows(page, W.list)).toEqual([
+			expect(await rowsBefore316(page, W.list)).toEqual([
 				plain(
 					`${W.epf} ${W.accounts} ${W.voluntary} ${W.asAt} RM 54,000.00 ${W.edit("").trim()}`,
 				),
@@ -1173,7 +1194,7 @@ for (const lang of LANGS)
 				.toBe(5_000_000);
 			await page.goto(W.path);
 			await page.getByRole("heading", { level: 1 }).waitFor();
-			expect(await rows(page, W.list)).toEqual([
+			expect(await rowsBefore316(page, W.list)).toEqual([
 				plain(
 					`${W.epf} ${W.accountsAfterMap} ${W.voluntary} ${W.asAt} RM 59,000.00 ${W.edit("").trim()}`,
 				),
@@ -2566,6 +2587,274 @@ for (const width of [320, 375] as const)
 			const sheet = page.getByRole("dialog");
 			await sheet.getByRole("textbox", { name: C.rateField }).fill("60");
 			await sheet.getByRole("button", { name: W.save }).click();
+			await atRest(page);
+			await check("form");
+			for (const run of await textPast(page, "[role=dialog]", FORM_BOXES))
+				wide.push(`${W.path} form: ${run}`);
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+		}
+		expect(wide).toEqual([]);
+	});
+
+/** #316's words, typed from the copy (§5, §10, §25), never imported from the wording modules. */
+const PJ = {
+	en: {
+		uses: "Projections use retirement age 60.",
+		at60: "At 60: about ",
+		basis: {
+			asnb: "ASB's own record, 2016 to 2025",
+			th: "Tabung Haji's own record, 2019 to 2025",
+			sspn: "SSPN's own record, 2016 to 2025",
+			bank: "Bank Negara Malaysia's average savings rates, 2016 to 2025",
+		},
+		latest: {
+			asnb: "ASB paid 5.75 sen a unit for 2025 (PNB, 19 December 2025)",
+			th: "Tabung Haji paid 3.50% for 2025 (Tabung Haji, 18 March 2026)",
+			sspn: "SSPN paid 4.10% for 2025 (PTPTN, 6 May 2026)",
+		},
+		needsRate: "Add your own rate to see it at 60",
+		atOwn: "in today's money, at your rate of 4.00% a year",
+		ownRate: "Your rate a year (optional)",
+		backToRecord: "Use the published record",
+		asnb: "ASNB unit trust",
+		edit: (name: string, value: string) => `Edit ${name}, ${value}`,
+	},
+	ms: {
+		uses: "Unjuran menggunakan umur persaraan 60.",
+		at60: "Pada umur 60: kira-kira ",
+		basis: {
+			asnb: "rekod ASB sendiri, 2016 hingga 2025",
+			th: "rekod Tabung Haji sendiri, 2019 hingga 2025",
+			sspn: "rekod SSPN sendiri, 2016 hingga 2025",
+			bank: "purata kadar simpanan Bank Negara Malaysia, 2016 hingga 2025",
+		},
+		latest: {
+			asnb: "ASB membayar 5.75 sen seunit bagi 2025 (PNB, 19 Disember 2025)",
+			th: "Tabung Haji membayar 3.50% bagi 2025 (Tabung Haji, 18 Mac 2026)",
+			sspn: "SSPN membayar 4.10% bagi 2025 (PTPTN, 6 Mei 2026)",
+		},
+		needsRate: "Masukkan kadar anda untuk melihatnya pada umur 60",
+		atOwn: "dalam nilai wang hari ini, pada kadar anda 4.00% setahun",
+		ownRate: "Kadar anda setahun (pilihan)",
+		backToRecord: "Guna rekod yang diterbitkan",
+		asnb: "Unit amanah ASNB",
+		edit: (name: string, value: string) => `Ubah ${name}, ${value}`,
+	},
+} as const;
+
+/** A scheme of each kind, a bank account, a PRS without a rate, a deposit with its rate, and EPF. */
+const PROJECTED_ITEMS = [
+	{ id: 1, kind: "asnb", name: "", asAt: "2026-12", value: 2_000_000 },
+	{ id: 2, kind: "th", name: "", asAt: "2026-12", value: 1_000_000 },
+	{ id: 3, kind: "sspn", name: "", asAt: "2026-12", value: 500_000 },
+	{ id: 4, kind: "bank", name: "", asAt: "2026-12", value: 800_000 },
+	{ id: 5, kind: "prs", name: "", asAt: "2026-12", value: 1_500_000 },
+	{
+		id: 6,
+		kind: "fd",
+		name: "Twelve-month deposit renewed",
+		asAt: "2026-12",
+		value: 9_999_999_999,
+		rate: 385,
+	},
+	{
+		id: 7,
+		kind: "epf",
+		name: "",
+		asAt: "2026-12",
+		epf: { persaraan: 4_500_000, sejahtera: 900_000, fleksibel: 0 },
+		enteredOn: "2026-12-01",
+	},
+];
+
+/** What you own's items at version 5 (#316), on the first load only. */
+async function seedProjected(page: Page, items: Record<string, unknown>[]) {
+	await page.addInitScript(
+		([key, value]) => {
+			if (!sessionStorage.getItem("own-seeded")) {
+				localStorage.setItem(key, value);
+				sessionStorage.setItem("own-seeded", "1");
+			}
+		},
+		[KEY, JSON.stringify({ version: 5, items })],
+	);
+}
+
+/** Each row's kind, its projection's basis and the schemes its latest-rate lines name. */
+const projectionRows = (page: Page) =>
+	page.locator("main li[data-kind]").evaluateAll((items) =>
+		items.map((li) => ({
+			kind: li.getAttribute("data-kind"),
+			basis: li
+				.querySelector('[data-line="projection"]')
+				?.getAttribute("data-basis"),
+			latest: [...li.querySelectorAll('[data-line="latest"]')].map((line) =>
+				line.getAttribute("data-scheme"),
+			),
+			needsRate: li.querySelectorAll('[data-line="needs-rate"]').length,
+			text: (li as HTMLElement).innerText
+				.replaceAll("⁠", "")
+				.replace(/\s+/g, " ")
+				.trim(),
+		})),
+	);
+
+for (const lang of LANGS)
+	for (const width of [390, 1280] as const)
+		test(`${WORDS[lang].path} at ${width}px: each entry at 60 in today's money, a scheme's latest rate on its own entry only, and an own rate and back (#316)`, async ({
+			page,
+		}) => {
+			const W = WORDS[lang];
+			const P = PJ[lang];
+			const offsite = forbidOffsite(page);
+			await fixClock(page);
+			await page.setViewportSize({ width, height: 900 });
+			await seedProjected(page, PROJECTED_ITEMS);
+			await seedSalary(page, 30);
+			await page.goto(W.path);
+			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+			await expect(page.locator('[data-note="projections"]')).toHaveText(
+				P.uses,
+			);
+			const byKind = Object.fromEntries(
+				(await projectionRows(page)).map((row) => [row.kind, row]),
+			);
+			for (const scheme of ["asnb", "th", "sspn"] as const) {
+				// Its own record, and its own latest rate: never another scheme's beside it.
+				expect(byKind[scheme].basis, scheme).toBe("record");
+				expect(byKind[scheme].latest, scheme).toEqual([scheme]);
+				expect(byKind[scheme].text).toContain(P.latest[scheme]);
+				expect(byKind[scheme].text).toContain(P.at60);
+				expect(byKind[scheme].text).toContain(P.basis[scheme]);
+			}
+			for (const kind of ["bank", "prs", "fd", "epf"])
+				expect(byKind[kind].latest, kind).toEqual([]);
+			expect(byKind.bank.text).toContain(P.basis.bank);
+			expect(byKind.prs.basis).toBeUndefined();
+			expect(byKind.prs.needsRate).toBe(1);
+			expect(byKind.prs.text).toContain(P.needsRate);
+			expect(byKind.fd.basis).toBe("deposit");
+			expect(byKind.epf.basis).toBe("record");
+
+			// An own rate on ASB, then back to its published record.
+			await page
+				.getByRole("button", { name: P.edit(P.asnb, "RM 20,000.00") })
+				.click();
+			let sheet = page.getByRole("dialog");
+			await sheet.getByRole("textbox", { name: P.ownRate }).fill("4");
+			await sheet.getByRole("button", { name: W.save }).click();
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			expect((await stored(page)).items[0].ownRate).toBe(400);
+			const own = page.locator('main li[data-kind="asnb"]');
+			await expect(own.locator('[data-line="projection"]')).toHaveAttribute(
+				"data-basis",
+				"own",
+			);
+			expect(plain(await own.innerText()).replace(/\s+/g, " ")).toContain(
+				P.atOwn,
+			);
+			await expect(own.locator('[data-line="latest"]')).toHaveCount(1);
+			await page
+				.getByRole("button", { name: P.edit(P.asnb, "RM 20,000.00") })
+				.click();
+			sheet = page.getByRole("dialog");
+			await sheet.getByRole("button", { name: P.backToRecord }).click();
+			const box = sheet.getByRole("textbox", { name: P.ownRate });
+			await expect(box).toHaveValue("");
+			await expect(box).toBeFocused();
+			await sheet.getByRole("button", { name: W.save }).click();
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			expect((await stored(page)).items[0]).not.toHaveProperty("ownRate");
+			await expect(own.locator('[data-line="projection"]')).toHaveAttribute(
+				"data-basis",
+				"record",
+			);
+			await page.reload();
+			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+			expect(plain(await own.innerText()).replace(/\s+/g, " ")).toContain(
+				P.basis.asnb,
+			);
+			expect(offsite).toEqual([]);
+		});
+
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: no axe violations in light and dark with projections and the own rate's form (#316)`, async ({
+		browser,
+	}) => {
+		const W = WORDS[lang];
+		const P = PJ[lang];
+		for (const theme of ["light", "dark"] as const) {
+			const context = await browser.newContext({ bypassCSP: true });
+			const page = await context.newPage();
+			await fixClock(page);
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await seedProjected(page, PROJECTED_ITEMS);
+			await seedSalary(page, 30);
+			await page.goto(W.path);
+			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+			await page.addScriptTag({ content: AXE });
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} list`).toEqual([]);
+			await page
+				.getByRole("button", { name: P.edit(P.asnb, "RM 20,000.00") })
+				.click();
+			const sheet = page.getByRole("dialog");
+			// Out of range, so the form shows its error too.
+			await sheet.getByRole("textbox", { name: P.ownRate }).fill("60");
+			await sheet.getByRole("button", { name: W.save }).click();
+			await expect(sheet.getByRole("button", { name: W.save })).toBeVisible();
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} form`).toEqual([]);
+			await context.close();
+		}
+	});
+
+for (const width of [320, 375] as const)
+	test(`at ${width}px with 200% text: projections and the own rate's form stay in view, amounts breaking only after a comma, in both languages (#316)`, async ({
+		page,
+	}) => {
+		await fixClock(page);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedProjected(page, PROJECTED_ITEMS);
+		await seedSalary(page, 30);
+		const wide: string[] = [];
+		for (const lang of LANGS) {
+			const W = WORDS[lang];
+			const P = PJ[lang];
+			await page.goto(W.path);
+			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const check = async (at: string) => {
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${W.path} ${at}: sideways by ${by}px`);
+				for (const el of await runsPast(page, "main *", "main"))
+					wide.push(`${W.path} ${at}: ${el}`);
+				for (const el of await runsPast(page))
+					wide.push(`${W.path} ${at}: ${el}`);
+				for (const el of await clippedIn(page))
+					wide.push(`${W.path} ${at}: clipped ${el}`);
+				for (const el of await clippedIn(page, "main"))
+					wide.push(`${W.path} ${at}: clipped ${el}`);
+			};
+			await check("list");
+			for (const run of await textPast(page, "main li", "li"))
+				wide.push(`${W.path} list: ${run}`);
+			for (const wrap of (
+				await wrapsIn(page, '[data-line="projection"], [data-line="nominal"]')
+			).filter(midAmount))
+				wide.push(
+					`${W.path} list: an amount wraps inside a digit group, ${wrap}`,
+				);
+			await page
+				.getByRole("button", { name: P.edit(P.asnb, "RM 20,000.00") })
+				.click();
+			const sheet = page.getByRole("dialog");
+			await sheet.getByRole("textbox", { name: P.ownRate }).fill("1");
 			await atRest(page);
 			await check("form");
 			for (const run of await textPast(page, "[role=dialog]", FORM_BOXES))
