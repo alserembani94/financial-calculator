@@ -165,6 +165,47 @@ describe("EPF by account (#312, copy §8)", () => {
 		expect(whatYouOwn([epf(from55)]).groups.now).toBe(30_000_000);
 	});
 
+	it("counts Your map's one figure from 55 (Akaun 55 and Akaun Emas together) as locked until it's split, then by account (CR312-1)", () => {
+		const one = { akaun55: 30_000_000, emas: 0 };
+		const invest = { invest: { value: 100_000, asAt: "2026-11" } };
+		// Combined: what of it is Akaun Emas can't be told, so none of it is shown as usable now.
+		for (const age of [56, 70, null]) {
+			const result = whatYouOwn([epf(one, { combined: true, ...invest })], {
+				age,
+			});
+			expect(result.groups, String(age)).toEqual({
+				now: 0,
+				set: 0,
+				locked: 30_100_000,
+				things: 0,
+			});
+			expect(result.epf, String(age)).toBe(30_100_000);
+			expect(result.own, String(age)).toBe(30_100_000);
+		}
+		// Split on the EPF form (the mark is gone): Akaun 55 available now, Akaun Emas locked.
+		expect(
+			whatYouOwn([epf({ akaun55: 25_000_000, emas: 5_000_000 }, invest)], {
+				age: 56,
+			}).groups,
+		).toEqual({ now: 25_000_000, set: 0, locked: 5_100_000, things: 0 });
+		// The same figures with the mark: still all locked.
+		expect(
+			whatYouOwn(
+				[
+					epf(
+						{ akaun55: 25_000_000, emas: 5_000_000 },
+						{ combined: true, ...invest },
+					),
+				],
+				{ age: 56 },
+			).groups,
+		).toEqual({ now: 0, set: 0, locked: 30_100_000, things: 0 });
+		// Under 55 (an age put right), it's Akaun Persaraan, locked, as without the mark.
+		expect(
+			whatYouOwn([epf(one, { combined: true })], { age: 54 }).groups,
+		).toEqual({ now: 0, set: 0, locked: 30_000_000, things: 0 });
+	});
+
 	it("follows the accounts the list shows: saved under 55 and now 55, all three moved into Akaun 55", () => {
 		expect(whatYouOwn([epf(under)], { age: 55 }).groups).toEqual({
 			now: 6_000_000,

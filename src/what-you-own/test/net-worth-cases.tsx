@@ -162,22 +162,26 @@ export function netWorthCases(W: NetWorthWords) {
 	const sen = (name: string) => figure(name)?.getAttribute("data-sen");
 
 	describe(`${W.path}: net worth, the split and what's owed (#312)`, () => {
-		it("shows net worth with how it's made, Without EPF, and the loan not counted with the way to Commitments", async () => {
+		it("shows net worth with how it's made and Without EPF, and leaves the loan not counted to What you owe", async () => {
 			salaryAt(30);
 			own(ITEMS);
 			commitments(LINES);
 			const { container } = await visit();
 			expect(read(hero())).toBe(
 				norm(
-					`${W.hero} RM 154,300.50 ${W.heroLine("RM 542,500.50", "RM 388,200.00")} ${W.withoutEpf} RM 94,300.50 ${W.uncounted(1)} ${W.addOn(1)}`,
+					`${W.hero} RM 154,300.50 ${W.heroLine("RM 542,500.50", "RM 388,200.00")} ${W.withoutEpf} RM 94,300.50`,
 				),
 			);
 			expect(sen("net-worth")).toBe("15430050");
 			expect(sen("own")).toBe("54250050");
 			expect(sen("without-epf")).toBe("9430050");
+			// One way to Commitments on the page, under the lines it's about (PM312-1).
+			expect(within(hero()).queryByRole("link")).toBeNull();
 			expect(
-				within(hero()).getByRole("link", { name: W.addOn(1) }),
-			).toHaveAttribute("href", W.commitmentsPath);
+				screen
+					.getAllByRole("link", { name: W.addOn(1) })
+					.map((link) => link.closest("section")),
+			).toEqual([owe()]);
 			// Above zero, no line says so.
 			expect(within(hero()).queryByText(W.negative)).toBeNull();
 			expect(await axe(container)).toHaveNoViolations();
@@ -199,10 +203,11 @@ export function netWorthCases(W: NetWorthWords) {
 			expect(norm(bar.getAttribute("aria-label") ?? "")).toBe(
 				norm(W.bar("RM 542,500.50", FIGURES)),
 			);
-			// The legend: each group's name, note, amount and share, in the bar's order.
+			// The legend: each group's name, amount and share, then its note, in the bar's order,
+			// every row laid out the same (PM312-5).
 			expect([...card.querySelectorAll("li")].map((li) => read(li))).toEqual(
 				W.groups.map(([name, note], i) =>
-					norm(`${name} ${note} ${FIGURES[i][0]} ${FIGURES[i][1]}`),
+					norm(`${name} ${FIGURES[i][0]} ${FIGURES[i][1]} ${note}`),
 				),
 			);
 			expect(read(card).startsWith(norm(W.splitHeading))).toBe(true);
@@ -268,6 +273,10 @@ export function netWorthCases(W: NetWorthWords) {
 			expect(
 				within(card).getByRole("link", { name: W.addOn(1) }),
 			).toHaveAttribute("href", W.commitmentsPath);
+			// The sentence the link's "it" is about comes just before it (PM312-1).
+			expect(read(card).endsWith(norm(`${W.uncounted(1)} ${W.addOn(1)}`))).toBe(
+				true,
+			);
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
@@ -277,22 +286,28 @@ export function netWorthCases(W: NetWorthWords) {
 				{ kind: "bnpl", amount: 10_000, paymentsLeft: 3 },
 			]);
 			await visit();
-			expect(read(hero())).toContain(norm(`${W.uncounted(2)} ${W.addOn(2)}`));
-			expect(
-				within(hero()).getByRole("link", { name: W.addOn(2) }),
-			).toBeInTheDocument();
-			expect(read(owe())).toContain(norm(`${W.kinds.bnpl} ${W.notGiven}`));
+			expect(read(owe())).toBe(
+				norm(
+					`${W.oweHeading} RM 0.00 ${W.kinds.personal} ${W.notGiven} ${W.kinds.bnpl} ${W.notGiven} ${W.uncounted(2)} ${W.addOn(2)}`,
+				),
+			);
+			// None counted: the total beside the heading is still there, at RM 0.00, as the net
+			// worth card's "minus what you owe RM 0.00" (CR312-4, QA312-4).
+			expect(sen("owe")).toBe("0");
+			expect(read(hero())).not.toContain(norm(W.uncounted(2)));
+			expect(within(hero()).queryByRole("link")).toBeNull();
 			expect(
 				within(owe()).getByRole("link", { name: W.addOn(2) }),
-			).toBeTruthy();
+			).toHaveAttribute("href", W.commitmentsPath);
 			// Every one counted: no count, and the card's link changes them.
 			dropUnsaved();
 			await fromOtherTab(
 				commitmentsStorageKey,
 				owing([{ kind: "card", amount: 50_000 }]),
 			);
-			expect(read(hero())).not.toContain(norm(W.uncounted(1)));
-			expect(within(hero()).queryByRole("link")).toBeNull();
+			expect(read(owe())).not.toContain(norm(W.uncounted(1)));
+			expect(figure("owe")?.closest("section")).toBe(owe());
+			expect(within(owe()).getAllByRole("link")).toHaveLength(1);
 			expect(
 				within(owe()).getByRole("link", { name: W.change }),
 			).toHaveAttribute("href", W.commitmentsPath);
@@ -331,6 +346,12 @@ export function netWorthCases(W: NetWorthWords) {
 				),
 			);
 			expect(sen("net-worth")).toBe("-2250000");
+			// In the card's own small secondary style, as its other lines (PM312-4).
+			const negative = hero().querySelector('[data-note="negative"]');
+			expect(negative?.getAttribute("class") ?? "").toBe("");
+			expect(negative?.parentElement?.parentElement?.className).toContain(
+				"text-small text-content-secondary",
+			);
 			const results = [hero(), split(), owe()].flatMap((region) =>
 				region
 					? [region, ...region.querySelectorAll("*")].map(
@@ -349,6 +370,52 @@ export function netWorthCases(W: NetWorthWords) {
 			await visit();
 			expect(split()).toBeNull();
 			expect(read(owe())).toBe(norm(`${W.oweHeading} ${W.none}`));
+		});
+
+		it("owning nothing but owing, says more is owed, with no split (QA312-2)", async () => {
+			commitments([{ kind: "card", amount: 1 }]);
+			await visit();
+			expect(split()).toBeNull();
+			expect(read(hero())).toBe(
+				norm(
+					`${W.hero} -RM 0.01 ${W.heroLine("RM 0.00", "RM 0.01")} ${W.withoutEpf} -RM 0.01 ${W.negative}`,
+				),
+			);
+		});
+
+		it("owning 1 sen, shows the split with all of it in its group (QA312-3)", async () => {
+			own([{ id: 2, kind: "bank", name: "", asAt: "2026-12", value: 1 }]);
+			await visit();
+			const card = split();
+			if (!card) throw new Error("no split");
+			expect(read(card.querySelector('li[data-group="now"]'))).toBe(
+				norm(`${W.groups[0][0]} RM 0.01 100.00% ${W.groups[0][1]}`),
+			);
+			expect(
+				[...within(card).getByRole("img").querySelectorAll("[data-group]")].map(
+					(segment) => segment.getAttribute("data-group"),
+				),
+			).toEqual(["now"]);
+		});
+
+		it("splits Your map's one figure from 55 as locked until it's split on the EPF form, then by account (CR312-1)", async () => {
+			salaryAt(57);
+			own([{ ...EPF, epf: { akaun55: 10_000_000, emas: 0 }, combined: true }]);
+			const { unmount } = await visit();
+			expect(
+				["now", "set", "locked", "things"].map((group) =>
+					sen(`group-${group}`),
+				),
+			).toEqual(["0", "0", "10000000", "0"]);
+			unmount();
+			// Split on the form: Akaun 55 available now, Akaun Emas locked.
+			own([{ ...EPF, epf: { akaun55: 7_000_000, emas: 3_000_000 } }]);
+			await visit();
+			expect(
+				["now", "set", "locked", "things"].map((group) =>
+					sen(`group-${group}`),
+				),
+			).toEqual(["7000000", "0", "3000000", "0"]);
 		});
 
 		it("follows Commitments changed in another tab, and all of storage cleared", async () => {
@@ -373,7 +440,17 @@ export function netWorthCases(W: NetWorthWords) {
 			await fromOtherTab(salaryStorageKey, null);
 			// Another record's change doesn't read Commitments again.
 			expect(sen("owe")).toBeUndefined();
+			// Lines on screen first, so the clear has something to take away (CR312-2, QA312-1).
+			await fromOtherTab(
+				commitmentsStorageKey,
+				owing([{ kind: "card", amount: 1 }]),
+			);
+			expect(sen("owe")).toBe("1");
+			expect(read(owe())).toContain(norm(`${W.kinds.card} RM 0.01`));
+			// All of storage cleared (a `null` key): what's owed goes too, with what's owned.
 			await fromOtherTab(null, null);
+			expect(sen("owe")).toBeUndefined();
+			expect(read(owe())).toBe(norm(`${W.oweHeading} ${W.none}`));
 			expect(sen("net-worth")).toBe("0");
 		});
 
@@ -462,6 +539,21 @@ export function netWorthCases(W: NetWorthWords) {
 				});
 				expect(heroCard()).toHaveAttribute("data-sticks");
 				expect(heroCard().className).toBe("lg:sticky lg:top-8 lg:z-10");
+			});
+
+			it("loaded narrow, then widened into a window too short for it, scrolls with the page (QA312-5)", async () => {
+				const width = stubResizableWidth(false);
+				vi.stubGlobal("innerHeight", 300);
+				tall(400);
+				own(ITEMS.slice(1));
+				await visit();
+				expect(heroCard()).not.toHaveAttribute("data-sticks");
+				expect(observed).toEqual([]);
+				width.resize(true);
+				// The fit is watched from the moment it's wide, and it doesn't fit.
+				expect(observed).toHaveLength(1);
+				expect(heroCard()).not.toHaveAttribute("data-sticks");
+				expect(heroCard().className).toBe("");
 			});
 
 			it("never sticks on a phone, whatever its height", async () => {

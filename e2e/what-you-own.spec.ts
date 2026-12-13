@@ -1089,7 +1089,9 @@ const NW = {
 	en: {
 		hero: "Net worth",
 		heroText:
-			"Net worth RM 154,300.50 What you own RM 542,500.50, minus what you owe RM 388,200.00 Without EPF RM 94,300.50 1 loan without an amount owed isn't counted. Add it on Commitments",
+			"Net worth RM 154,300.50 What you own RM 542,500.50, minus what you owe RM 388,200.00 Without EPF RM 94,300.50",
+		uncounted:
+			"1 loan without an amount owed isn't counted. Add it on Commitments",
 		addOn: "Add it on Commitments",
 		split: "By when you can use it",
 		bar: "Of RM 542,500.50 you own: available now RM 18,500.50 (3.41%), set purposes or later RM 12,000.00 (2.21%), locked until 55 or 60 RM 52,000.00 (9.59%), property and things RM 460,000.00 (84.79%).",
@@ -1110,7 +1112,8 @@ const NW = {
 	ms: {
 		hero: "Nilai bersih",
 		heroText:
-			"Nilai bersih RM 154,300.50 Harta anda RM 542,500.50, tolak hutang anda RM 388,200.00 Tanpa KWSP RM 94,300.50 1 pinjaman tanpa baki hutang tidak dikira. Tambah di Komitmen",
+			"Nilai bersih RM 154,300.50 Harta anda RM 542,500.50, tolak hutang anda RM 388,200.00 Tanpa KWSP RM 94,300.50",
+		uncounted: "1 pinjaman tanpa baki hutang tidak dikira. Tambah di Komitmen",
 		addOn: "Tambah di Komitmen",
 		split: "Mengikut bila boleh digunakan",
 		bar: "Daripada harta RM 542,500.50: boleh guna sekarang RM 18,500.50 (3.41%), untuk tujuan tertentu atau kemudian RM 12,000.00 (2.21%), terkunci hingga umur 55 atau 60 RM 52,000.00 (9.59%), hartanah dan barang RM 460,000.00 (84.79%).",
@@ -1271,9 +1274,14 @@ for (const lang of LANGS)
 				expect(owe.x + owe.width).toBeLessThan(hero.x);
 			}
 			expect(await sideways(page)).toBe(0);
-			// The way to Commitments, from the net worth card.
+			// The loan not counted is said under the lines it's about, with the one way to
+			// Commitments on the page (PM312-1).
+			expect(said(await readRegion(page, N.owe)).endsWith(N.uncounted)).toBe(
+				true,
+			);
+			await expect(page.getByRole("link", { name: N.addOn })).toHaveCount(1);
 			await page
-				.getByRole("region", { name: N.hero })
+				.getByRole("region", { name: N.owe })
 				.getByRole("link", { name: N.addOn })
 				.click();
 			await expect(page).toHaveURL(new RegExp(`${N.commitments}$`));

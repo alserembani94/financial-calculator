@@ -337,7 +337,8 @@ export function WhatYouOwnScreen() {
 
 /**
  * Net worth (copy §3, #312): what's owned less what's owed, with how it's made under it, the
- * figure without EPF, the line below zero, and the loans not counted with the way to Commitments.
+ * figure without EPF and the line below zero. The loans not counted are said in What you owe,
+ * beside the lines they're about, as prototype A has it (PM312-1).
  * No colour says whether it's good or bad (#276, 7; #281, 1). From `lg` it stays in view while the
  * page scrolls, only while it fits the window with room above and below (`watchFits`): taller, at
  * large text or in a short window, it scrolls with the page, so nothing under it is hidden for
@@ -345,8 +346,7 @@ export function WhatYouOwnScreen() {
  */
 function NetWorth({ result }: { result: WhatYouOwn }) {
 	const { HERO } = useWords(WHAT_YOU_OWN_WORDS);
-	const href = usePageHref();
-	const { own, owe, net, withoutEpf, uncounted } = result;
+	const { own, owe, net, withoutEpf } = result;
 	const wide = useMediaQuery(LG_QUERY);
 	const [fits, setFits] = useState(true);
 	const card = useRef<HTMLDivElement>(null);
@@ -382,20 +382,8 @@ function NetWorth({ result }: { result: WhatYouOwn }) {
 								{breakAfterCommas(formatRinggit(withoutEpf))}
 							</span>
 						</p>
-						{net < 0 ? (
-							<p
-								className="text-body text-content-primary"
-								data-note="negative"
-							>
-								{HERO.negative}
-							</p>
-						) : null}
-						{uncounted > 0 ? (
-							<p data-note="uncounted">
-								{HERO.uncounted(uncounted)}{" "}
-								<Link href={href("/commitments")}>{HERO.addOn(uncounted)}</Link>
-							</p>
-						) : null}
+						{/* Shown plainly, in the card's own small secondary style (#276, 7; PM312-4). */}
+						{net < 0 ? <p data-note="negative">{HERO.negative}</p> : null}
 					</div>
 				}
 			/>
@@ -444,49 +432,54 @@ function Split({ result }: { result: WhatYouOwn }) {
 						/>
 					))}
 				</div>
+				{/* Every row the same: the dot, then the name with the amount and share on its line, and
+				    the group's note under them (PM312-5). */}
 				<ul className="flex flex-col gap-2">
 					{ACCESS_ORDER.map((group) => (
 						<li
 							key={group}
 							data-group={group}
-							className="flex flex-wrap items-start gap-x-3"
+							className="flex items-start gap-x-2"
 						>
 							{/* The dot stays beside its name, even when the name wraps (QA219-1). */}
-							<span className="flex min-w-0 flex-[1_1_12rem] items-start gap-x-2">
-								<span
-									aria-hidden="true"
-									className={`mt-[0.4em] size-2.5 shrink-0 rounded-full ${FILL[group]}`}
-								/>
-								<span className="flex min-w-0 flex-col">
-									<span className="text-body text-content-primary">
+							<span
+								aria-hidden="true"
+								className={`mt-[0.4em] size-2.5 shrink-0 rounded-full ${FILL[group]}`}
+							/>
+							<span className="flex min-w-0 flex-1 flex-col">
+								{/* The name takes what the amount leaves and wraps there, so the amount stays on
+								    its line in every row. Only where even a short name can't sit beside it (large
+								    text on a phone) does the amount go under the name, breaking after a comma. */}
+								<span className="flex flex-wrap items-baseline gap-x-3 text-body">
+									<span className="min-w-[6ch] flex-[1_1_0%] wrap-break-word text-content-primary">
 										{ACCESS[group].name}
 									</span>
-									<span className="text-small text-content-secondary">
-										{ACCESS[group].note}
+									{/* The amount and its share stay together where they fit, the share under the amount
+									    where they don't; the "·" is a box beside the amount, so no line starts with it. */}
+									<span className="ms-auto flex max-w-full min-w-0 flex-wrap justify-end gap-x-1 tabular-nums">
+										<span className="flex min-w-0 items-end">
+											<span
+												className="min-w-0 text-end text-content-primary"
+												data-figure={`group-${group}`}
+												data-sen={groups[group]}
+											>
+												{breakAfterCommas(formatRinggit(groups[group]))}
+											</span>
+											<span aria-hidden="true" className="shrink-0">
+												{"\u00a0·"}
+											</span>
+										</span>{" "}
+										<span
+											className="whitespace-nowrap text-content-secondary"
+											data-figure={`group-${group}-share`}
+											data-basis-points={shares[group]}
+										>
+											{SPLIT.percent(shares[group])}
+										</span>
 									</span>
 								</span>
-							</span>
-							{/* The amount and its share stay together where they fit, the share under the amount
-							    where they don't; the "·" is a box beside the amount, so no line starts with it. */}
-							<span className="ms-auto flex max-w-full min-w-0 flex-wrap justify-end gap-x-1 text-body tabular-nums">
-								<span className="flex min-w-0 items-end">
-									<span
-										className="min-w-0 text-end text-content-primary"
-										data-figure={`group-${group}`}
-										data-sen={groups[group]}
-									>
-										{breakAfterCommas(formatRinggit(groups[group]))}
-									</span>
-									<span aria-hidden="true" className="shrink-0">
-										{"\u00a0·"}
-									</span>
-								</span>{" "}
-								<span
-									className="whitespace-nowrap text-content-secondary"
-									data-figure={`group-${group}-share`}
-									data-basis-points={shares[group]}
-								>
-									{SPLIT.percent(shares[group])}
+								<span className="text-small text-content-secondary">
+									{ACCESS[group].note}
 								</span>
 							</span>
 						</li>
@@ -499,9 +492,11 @@ function Split({ result }: { result: WhatYouOwn }) {
 
 /**
  * "What you owe" (copy §6, #312): Commitments' loans and cards, read only, each with the amount
- * still owed or "Amount owed not given", what's counted in total beside the heading, and the way to
- * Commitments to change them: "Add it on Commitments" while some aren't counted, as the net worth
- * card says. With none, the line that says where they come from.
+ * still owed or "Amount owed not given", what's counted in total beside the heading (RM 0.00 when
+ * none is), and one way to Commitments under them: while some aren't counted, §3's "1 loan without
+ * an amount owed isn't counted." with "Add it on Commitments", the sentence the link's "it" is
+ * about (prototype A, PM312-1); else "Change these on Commitments". With none, the line that says
+ * where they come from.
  */
 function Owed({ result }: { result: WhatYouOwn }) {
 	const { OWE, HERO } = useWords(WHAT_YOU_OWN_WORDS);
@@ -559,11 +554,19 @@ function Owed({ result }: { result: WhatYouOwn }) {
 								</li>
 							))}
 						</ul>
-						<p>
-							<Link href={href("/commitments")}>
-								{uncounted > 0 ? HERO.addOn(uncounted) : OWE.change}
-							</Link>
-						</p>
+						{uncounted > 0 ? (
+							<p
+								className="text-small text-content-secondary"
+								data-note="uncounted"
+							>
+								{HERO.uncounted(uncounted)}{" "}
+								<Link href={href("/commitments")}>{HERO.addOn(uncounted)}</Link>
+							</p>
+						) : (
+							<p>
+								<Link href={href("/commitments")}>{OWE.change}</Link>
+							</p>
+						)}
 					</>
 				)}
 			</Card>

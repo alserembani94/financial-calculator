@@ -9,6 +9,7 @@ import {
 	ACCESS_GROUPS,
 	type AccessGroup,
 	GROUP_ORDER,
+	type SavingsKind,
 } from "#/guides/savings-kinds";
 import { accountsAt, epfTotal, isFrom55 } from "./epf";
 import type { Item, Kind } from "./index";
@@ -80,11 +81,25 @@ export const itemValue = (item: Item): Sen =>
 			? epfTotal(item.epf)
 			: (unitsValue(item.units, item.price) ?? 0);
 
+/**
+ * Each kind the savings guide lists, with its access group (#308): the guide's lists turned round
+ * once. `Object.fromEntries` loses the keys' type; every entry comes from `ACCESS_GROUPS` itself.
+ */
+const GUIDE_GROUP_OF = Object.fromEntries(
+	GROUP_ORDER.flatMap((group) =>
+		ACCESS_GROUPS[group].map((kind) => [kind, group] as const),
+	),
+) as Record<SavingsKind, AccessGroup>;
+
+/**
+ * The access group of every kind What you own lists (CR312-3). Typed by What you own's kinds, so a
+ * kind the guide doesn't list (#276, 3's later kinds) fails the type check here, rather than
+ * dropping out of what's owned.
+ */
+const GROUP_OF_KIND: Record<Kind, AccessGroup> = GUIDE_GROUP_OF;
+
 /** The access group a kind's whole value is in: the savings guide's (#308). */
-const groupOfKind = (kind: Kind): AccessGroup =>
-	ACCESS_ORDER.find((group) =>
-		(ACCESS_GROUPS[group] as readonly Kind[]).includes(kind),
-	) as AccessGroup;
+const groupOfKind = (kind: Kind): AccessGroup => GROUP_OF_KIND[kind];
 
 /**
  * PRS's locked part: 70% of the value, to the sen, half a sen up. The 30% for set purposes is the
@@ -99,8 +114,10 @@ export const prsLocked = (value: Sen): Sen =>
  * i-Invest units:
  * - EPF by account, as the list shows them at `age` (`accountsAt`): under 55, Fleksibel available
  *   now, Sejahtera for set purposes, Persaraan locked; from 55, Akaun 55 available now (it can be
- *   withdrawn at any time, CONTEXT.md) and Akaun Emas locked until 60. i-Invest units are locked,
- *   as the account they came from (proposal §3).
+ *   withdrawn at any time, CONTEXT.md) and Akaun Emas locked until 60. Your map's one figure from
+ *   55 (Akaun 55 and Akaun Emas together, `combined`) is locked until the person splits it on the
+ *   EPF form (CR312-1): what of it is Emas can't be told, and "Available now" is never overstated.
+ *   i-Invest units are locked, as the account they came from (proposal §3).
  * - PRS 70% locked until 55 and 30% for set purposes or later (`prsLocked`).
  * - Every other kind whole, in its group.
  */
@@ -109,10 +126,11 @@ export function itemGroups(
 	age: number | null = null,
 ): [AccessGroup, Sen][] {
 	if ("epf" in item) {
-		const { accounts } = accountsAt(item.epf, age, item.combined);
+		const { accounts, note } = accountsAt(item.epf, age, item.combined);
 		const invest: [AccessGroup, Sen][] = item.invest
 			? [["locked", item.invest.value]]
 			: [];
+		if (note === "combined") return [["locked", epfTotal(accounts)], ...invest];
 		return isFrom55(accounts)
 			? [["now", accounts.akaun55], ["locked", accounts.emas], ...invest]
 			: [
