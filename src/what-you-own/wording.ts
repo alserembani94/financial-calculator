@@ -645,12 +645,12 @@ export const PROJECTION = {
 			? `EPF's dividends, ${yearsSpan(years)}`
 			: record === "asnb"
 				? classB
-					? `ASB's own record less ${formatBasisPoints(CLASS_B_ZAKAT_BP)} zakat (Class B), ${yearsSpan(years)}`
-					: `ASB's own record, ${yearsSpan(years)}`
+					? `ASB's distributions and bonuses less ${formatBasisPoints(CLASS_B_ZAKAT_BP)} zakat (Class B), ${yearsSpan(years)}`
+					: `ASB's distributions and bonuses, ${yearsSpan(years)}`
 				: record === "th"
-					? `Tabung Haji's own record, ${yearsSpan(years)}`
+					? `Tabung Haji's profit distributions, ${yearsSpan(years)}`
 					: record === "sspn"
-						? `SSPN's own record, ${yearsSpan(years)}`
+						? `SSPN's dividends, ${yearsSpan(years)}`
 						: `commercial banks' average conventional savings rate (BNM), ${yearsSpan(years)}`,
 	/** Without a rate (copy §5); a fixed deposit's without its rate is a draft (§25). */
 	needsRate: (age: number) => `Add your own rate to see it at ${age}`,
@@ -669,11 +669,11 @@ export const PROJECTION = {
 	) =>
 		scheme === "asnb"
 			? classB
-				? `ASB paid ${senAUnit(rate)} sen a unit for ${year} before zakat (PNB, ${formatDate(declared, "en")})`
-				: `ASB paid ${senAUnit(rate)} sen a unit for ${year} (PNB, ${formatDate(declared, "en")})`
+				? `ASB's distribution and bonus for ${year} was ${senAUnit(rate)} sen a unit before zakat (PNB, ${formatDate(declared, "en")})`
+				: `ASB's distribution and bonus for ${year} was ${senAUnit(rate)} sen a unit (PNB, ${formatDate(declared, "en")})`
 			: scheme === "th"
-				? `Tabung Haji paid ${formatBasisPoints(rate)} for ${year} (Tabung Haji, ${formatDate(declared, "en")})`
-				: `SSPN paid ${formatBasisPoints(rate)} for ${year} (PTPTN, ${formatDate(declared, "en")})`,
+				? `Tabung Haji's profit distribution for ${year} was ${formatBasisPoints(rate)} (Tabung Haji, ${formatDate(declared, "en")})`
+				: `SSPN's dividend for ${year} was ${formatBasisPoints(rate)} (PTPTN, ${formatDate(declared, "en")})`,
 	/** A positive rate below inflation (copy §10.3, decision #278, 13). */
 	below: (rate: number, inflation: number) =>
 		`In today's money this falls, because ${formatBasisPoints(rate)} is below the inflation figure used (${inflationShown(inflation)}).`,
