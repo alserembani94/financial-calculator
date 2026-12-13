@@ -265,7 +265,7 @@ describe("What you own's saved list", () => {
 
 		it("treats a record a newer build saved as read-only: what it reads shows, a save keeps it for this tab only", () => {
 			const newer = JSON.stringify({
-				version: 4,
+				version: 5,
 				items: [item({ id: 1 }), epf],
 			});
 			localStorage.setItem(whatYouOwnStorageKey, newer);
@@ -290,14 +290,14 @@ describe("What you own's saved list", () => {
 		});
 
 		it("reads and writes a record of this version, or one without a version", () => {
-			for (const version of [1, 2, 3, undefined]) {
+			for (const version of [1, 2, 3, 4, undefined]) {
 				put({ version, items: [item()] });
 				expect(loadWhatYouOwn(), String(version)).toEqual({
 					items: [item()],
 					blocked: false,
 				});
 				expect(saveWhatYouOwn([item({ name: "Joint" })])).toBe(true);
-				expect(kept().version).toBe(3);
+				expect(kept().version).toBe(4);
 			}
 		});
 	});
@@ -319,7 +319,7 @@ describe("What you own's saved list", () => {
 		});
 
 		it("says a newer record is read-only at once, even when its list can't be read", () => {
-			const text = JSON.stringify({ version: 4, items: "nope" });
+			const text = JSON.stringify({ version: 5, items: "nope" });
 			localStorage.setItem(whatYouOwnStorageKey, text);
 			expect(loadWhatYouOwn()).toEqual({
 				items: [],
@@ -488,7 +488,7 @@ describe("with storage blocked or full", () => {
 		});
 
 		it("a newer build's record, then Clear saved details in another tab: the list is empty, and a save brings nothing back", () => {
-			put({ version: 4, items: [item({ name: "Private" })] });
+			put({ version: 5, items: [item({ name: "Private" })] });
 			expect(saveWhatYouOwn([item({ name: "Private" }), item({ id: 2 })])).toBe(
 				false,
 			);
@@ -838,7 +838,7 @@ describe("EPF in the saved list (#311)", () => {
 		expect(saveWhatYouOwn(saved)).toBe(true);
 		const before = localStorage.getItem(whatYouOwnStorageKey);
 		expect(build310.WHAT_YOU_OWN_VERSION).toBe(1);
-		expect(WHAT_YOU_OWN_VERSION).toBe(3);
+		expect(WHAT_YOU_OWN_VERSION).toBe(4);
 		const there = build310.loadWhatYouOwn();
 		expect(there).toMatchObject({ blocked: true, unreadable: true });
 		expect(there.items).toHaveLength(50);

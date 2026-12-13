@@ -128,6 +128,44 @@ export const SHARE_FULL = 10_000;
 /** The smallest share: 0.01%. A share of 0% isn't owning it (copy §10.2, #314 draft error). */
 export const SHARE_MIN = 1;
 
+/**
+ * The kinds that take "Paid in so far in {year}" (copy §10.1, #315): what's put in during the year
+ * can count for tax relief (decision #282, 6). EPF takes it too, for voluntary contributions, on its
+ * own form. SSPN also takes "Taken out so far in {year}" (copy §10.2): its relief is on deposits less
+ * withdrawals.
+ */
+export const PAID_IN_KINDS = [
+	"sspn",
+	"prs",
+] as const satisfies readonly ValueKind[];
+export type PaidInKind = (typeof PAID_IN_KINDS)[number];
+export const isPaidInKind = (value: unknown): value is PaidInKind =>
+	(PAID_IN_KINDS as readonly unknown[]).includes(value);
+export const TAKEN_OUT_KINDS = [
+	"sspn",
+] as const satisfies readonly PaidInKind[];
+export const isTakenOutKind = (value: unknown): value is "sspn" =>
+	(TAKEN_OUT_KINDS as readonly unknown[]).includes(value);
+
+/**
+ * An amount paid in, or taken out, during one calendar year, as typed "so far" (#315): whole sen
+ * from 0.00 to `VALUE_MAX`, labelled by its year, this one or an earlier one. Kept as typed, never
+ * moved to a new year: the Tax relief page reads only this year's (`paidInThisYear`).
+ */
+export interface YearAmount {
+	year: number;
+	amount: Sen;
+}
+
+/**
+ * A fixed deposit's rate a year, in hundredths of a percent (#315, #278 item 10): 0.00% or more,
+ * and at most 50.00%, the most any rate on these pages takes (spec #306, "Limits").
+ */
+export const FD_RATE_MIN = 0;
+export const FD_RATE_MAX = 5_000;
+/** How many years ahead a maturity month goes, this year not counted. */
+export const MATURITY_YEARS_AHEAD = 10;
+
 /** What every item has, whatever its kind (spec #306, "Item shape"). */
 interface ItemBase {
 	/** Unique in the list, from 1, never given again once removed (`nextId`). */
@@ -151,6 +189,22 @@ export interface ValueItem extends ItemBase {
 	 * `SHARE_MIN` to below `SHARE_FULL`; none for all of it. Never on another kind.
 	 */
 	share?: number;
+	/**
+	 * A fixed deposit's rate a year (#315), in hundredths of a percent, from `FD_RATE_MIN` to
+	 * `FD_RATE_MAX`; none when not given. Kept for the projection (#316). Never on another kind.
+	 */
+	rate?: number;
+	/** The month a fixed deposit was placed, "2026-03": this month or earlier (#315). */
+	placed?: string;
+	/**
+	 * The month a fixed deposit matures, "2027-03": after `placed` when that's given (#315). Once
+	 * it's passed, it's assumed renewed at the same rate (decision #282, 7).
+	 */
+	maturity?: string;
+	/** SSPN's or PRS's "Paid in so far in {year}" (#315): for the Tax relief page. */
+	paidThisYear?: YearAmount;
+	/** SSPN's "Taken out so far in {year}" (#315). */
+	takenOutThisYear?: YearAmount;
 }
 
 /**
@@ -196,6 +250,8 @@ export interface EpfItem extends ItemBase {
 	 * was saved since by something else, an older build above all, and is carried in.
 	 */
 	salaryCopy?: SavingsNow;
+	/** Voluntary contributions "paid in so far in {year}" (#315): for the Tax relief page. */
+	paidThisYear?: YearAmount;
 }
 
 /** One thing the person owns, as saved (spec #306, "Item shape"). */
@@ -212,13 +268,24 @@ export const isEpfItem = (item: Item): item is EpfItem => item.kind === "epf";
  * stay as they were (CR310-3). A kind is fixed while editing, so no field of another shape is left.
  */
 export function edited(item: Item, entry: Entry): Item {
-	// A share is the form's own field: one taken back to 100% is gone, not left as it was (#314).
-	if ("share" in item && !("share" in entry)) {
-		const { share: _all, ...rest } = item;
-		return { ...rest, ...entry };
-	}
-	return { ...item, ...entry };
+	// The form's own optional fields: one it no longer gives is gone, not left as it was. A share
+	// taken back to 100% (#314); a deposit's rate or months, or an amount paid in, emptied (#315).
+	const kept = Object.entries(item).filter(
+		([field]) =>
+			!(FORM_OPTIONAL as readonly string[]).includes(field) || field in entry,
+	);
+	return { ...Object.fromEntries(kept), ...entry } as Item;
 }
+
+/** The optional fields a kind's form sets, so an edit that leaves one out takes it off. */
+const FORM_OPTIONAL = [
+	"share",
+	"rate",
+	"placed",
+	"maturity",
+	"paidThisYear",
+	"takenOutThisYear",
+] as const satisfies readonly (keyof ValueItem)[];
 
 /** Why a share can't be saved (#314 drafts, copy §23), or null when it can. */
 export type ShareProblem = "not-number" | "decimals" | "range";
@@ -236,3 +303,26 @@ export function valueProblem(value: Sen | null): ValueProblem | null {
 /** Why an "as at" month can't be saved (copy §10.3): after `now`, this month. Null when it can. */
 export const asAtProblem = (asAt: string, now: string): "future" | null =>
 	asAt > now ? "future" : null;
+
+/** Why a fixed deposit's rate can't be saved (#315), or null when it can. None given is fine. */
+export const rateProblem = (bp: number | null): "rate" | null =>
+	bp === null ||
+	(Number.isSafeInteger(bp) && bp >= FD_RATE_MIN && bp <= FD_RATE_MAX)
+		? null
+		: "rate";
+
+/**
+ * Why a fixed deposit's months can't be saved (copy §10.3, #315): placed after this month
+ * (`"placed-future"`), or maturing in or before the month it was placed (`"matures-before"`).
+ * Either may be left out.
+ */
+export function depositMonthsProblem(
+	placed: string | undefined,
+	maturity: string | undefined,
+	now: string,
+): "placed-future" | "matures-before" | null {
+	if (placed !== undefined && placed > now) return "placed-future";
+	if (placed !== undefined && maturity !== undefined && maturity <= placed)
+		return "matures-before";
+	return null;
+}

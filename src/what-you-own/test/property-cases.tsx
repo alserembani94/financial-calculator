@@ -444,7 +444,7 @@ export function propertyCases(W: PropertyWords) {
 		it("under a newer build's record, Save and Remove leave Commitments as it was (CR314-3)", async () => {
 			localStorage.setItem(
 				whatYouOwnStorageKey,
-				JSON.stringify({ version: 4, items: [HOUSE] }),
+				JSON.stringify({ version: 5, items: [HOUSE] }),
 			);
 			twoLoans();
 			const before = keptCommitments();

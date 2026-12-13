@@ -28,17 +28,25 @@ import {
 } from "./epf";
 import {
 	type EpfItem,
+	FD_RATE_MAX,
+	FD_RATE_MIN,
 	ITEMS_MAX,
 	type Item,
 	isEpfItem,
+	isPaidInKind,
 	isShareKind,
+	isTakenOutKind,
 	isUnitsKind,
 	isValueKind,
+	MATURITY_YEARS_AHEAD,
 	RECORD_MAX,
 	SHARE_FULL,
 	SHARE_MIN,
 	VALUE_MAX,
 	VALUE_MIN,
+	type ValueItem,
+	type ValueKind,
+	type YearAmount,
 } from "./index";
 import { isDecimal, productProblem, productSen, readDecimal } from "./units";
 
@@ -66,8 +74,15 @@ export const whatYouOwnStorageKey = "petawang-what-you-own";
  * version). At 3 they read the record as a newer build's and never write it. A version-2 record
  * reads here as it is: no item in it has a share, so each counts whole, as it did. The link to a
  * loan isn't here: it's kept on the loan, in Commitments' record (decision #282, 5).
+ *
+ * 4 with keeping it current (#315): a fixed deposit's rate, the month it was placed and the month
+ * it matures, and "paid in so far" (SSPN, PRS, EPF) and "taken out so far" (SSPN), each with its
+ * year. They're fields on kinds #307 to #314 read: those builds rebuild each item field by field,
+ * so their next save would write a deposit back without its rate and months, and SSPN, PRS and EPF
+ * without the year's amounts. At 4 they read the record as a newer build's and never write it. A
+ * version-3 record reads here as it is: no item in it has these fields.
  */
-export const WHAT_YOU_OWN_VERSION = 3;
+export const WHAT_YOU_OWN_VERSION = 4;
 
 /** What's saved, read back. With storage blocked, full or newer, `items` is this tab's copy. */
 export type Loaded = ListLoaded<Item>;
@@ -138,8 +153,77 @@ function epfFrom(
 		...(isWhole(age) && age >= AGE_MIN && age <= AGE_MAX && { age }),
 		...(combined === true && isFrom55Accounts(accounts) && { combined }),
 		...(isSavingsNow(salaryCopy) && { salaryCopy }),
+		...paidFrom(record.paidThisYear, "paidThisYear", now),
 	};
 }
+
+/**
+ * A year's amount as kept (#315), under `field`, if it reads: a whole year no later than this one's
+ * and whole sen from 0.00 to `VALUE_MAX`. One that doesn't is dropped on its own.
+ */
+function paidFrom<F extends "paidThisYear" | "takenOutThisYear">(
+	value: unknown,
+	field: F,
+	now: string,
+): Partial<Record<F, YearAmount>> {
+	if (value === null || typeof value !== "object" || Array.isArray(value))
+		return {};
+	const { year, amount } = value as Record<string, unknown>;
+	if (
+		!isWhole(year) ||
+		year < YEAR_MIN ||
+		year > Number(now.slice(0, 4)) ||
+		!isSen(amount, VALUE_MAX)
+	)
+		return {};
+	return { [field]: { year, amount } } as Partial<Record<F, YearAmount>>;
+}
+
+/** The earliest year an amount paid in is kept for: before it, only a hand edit gets there. */
+const YEAR_MIN = 2000;
+
+/**
+ * A fixed deposit's rate, and the months it was placed and matures (#315), those that read, each
+ * dropped on its own when it doesn't: a rate from 0.00% to 50.00%; a placed month no later than
+ * this one; a maturity no more than `MATURITY_YEARS_AHEAD` years ahead, and after the placed month
+ * when that's kept.
+ */
+function depositFrom(
+	record: Record<string, unknown>,
+	now: string,
+): Pick<ValueItem, "rate" | "placed" | "maturity"> {
+	const { rate, placed, maturity } = record;
+	const placedKept = isMonth(placed) && placed <= now ? placed : undefined;
+	const lastYear = Number(now.slice(0, 4)) + MATURITY_YEARS_AHEAD;
+	const maturityKept =
+		isMonth(maturity) &&
+		Number(maturity.slice(0, 4)) <= lastYear &&
+		(placedKept === undefined || maturity > placedKept)
+			? maturity
+			: undefined;
+	return {
+		...(isWhole(rate) &&
+			rate >= FD_RATE_MIN &&
+			rate <= FD_RATE_MAX && { rate }),
+		...(placedKept !== undefined && { placed: placedKept }),
+		...(maturityKept !== undefined && { maturity: maturityKept }),
+	};
+}
+
+/**
+ * A value item's fields for keeping it current (#315), by its kind: a fixed deposit's rate and
+ * months, SSPN's and PRS's amount paid in this year, and SSPN's taken out.
+ */
+const currentFrom = (
+	kind: ValueKind,
+	record: Record<string, unknown>,
+	now: string,
+): Partial<ValueItem> => ({
+	...(kind === "fd" && depositFrom(record, now)),
+	...(isPaidInKind(kind) && paidFrom(record.paidThisYear, "paidThisYear", now)),
+	...(isTakenOutKind(kind) &&
+		paidFrom(record.takenOutThisYear, "takenOutThisYear", now)),
+});
 
 /**
  * Whether a value is Your map's figure as Salary's record keeps it (`SavingsNow`): whole sen from
@@ -162,8 +246,11 @@ const isFrom55Accounts = (accounts: EpfAccounts) => "akaun55" in accounts;
 /**
  * A saved item, if it passes every check; otherwise null. A bad name costs the name only; an "as
  * at" month that isn't a month, or is after this one, reads as this month, as Commitments reads a
- * line's month. A property or vehicle may have a share (#314); none is all of it. A units item (#310) needs its units and price as decimal strings that read as the
- * form reads them (./units.ts), and their product within an item's value; they're kept as read.
+ * line's month. A property or vehicle may have a share (#314); none is all of it. A fixed deposit's
+ * rate and months, and the year's amounts paid in and taken out, are each dropped on their own when
+ * they don't read (#315). A units item (#310) needs its units and price as decimal strings that
+ * read as the form reads them (./units.ts), and their product within an item's value; they're kept
+ * as read.
  */
 function itemFrom(value: unknown): Item | null {
 	if (value === null || typeof value !== "object" || Array.isArray(value))
@@ -201,6 +288,7 @@ function itemFrom(value: unknown): Item | null {
 		amount > VALUE_MAX
 	)
 		return null;
+	const current = currentFrom(kind, value as Record<string, unknown>, now);
 	// A property's or vehicle's share (#314): a bad one costs the item, since counting a shared house
 	// whole would overstate what's owned; 100% is all of it, as no share.
 	if (share !== undefined && share !== SHARE_FULL) {
@@ -211,9 +299,9 @@ function itemFrom(value: unknown): Item | null {
 			share > SHARE_FULL
 		)
 			return null;
-		return { ...base, kind, value: amount, share };
+		return { ...base, kind, value: amount, share, ...current };
 	}
-	return { ...base, kind, value: amount };
+	return { ...base, kind, value: amount, ...current };
 }
 
 const record = listRecord({

@@ -63,6 +63,8 @@ export interface PageWords {
 	keep: string;
 	/** "As at December 2026". */
 	asAtLine: (monthYear: string) => string;
+	/** The "as at" line once it's 6 months old or more (copy §5, #315). */
+	staleLine: (monthYear: string) => string;
 	/** "December 2026", as the list names a month. */
 	monthYear: (month: number, year: number) => string;
 	errorEmpty: string;
@@ -434,7 +436,7 @@ export function pageCases(W: PageWords) {
 				),
 			);
 			expect(kept()).toEqual({
-				version: 3,
+				version: 4,
 				items: [
 					{
 						id: 1,
@@ -565,13 +567,15 @@ export function pageCases(W: PageWords) {
 			expect(within(form).getByText(W.errorFuture)).toBeInTheDocument();
 			expect(trigger(form, W.month)).toHaveFocus();
 			expect(kept()).toBeNull();
-			// An earlier year makes July fine.
+			// An earlier year makes July fine: 11 months back, so worth checking (#315).
 			await choose(user, form, W.year, "2025");
 			expect(within(form).queryByText(W.errorFuture)).toBeNull();
 			await user.click(within(form).getByRole("button", { name: W.save }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			expect(rows()).toEqual([
-				norm(`${bank} ${W.asAtLine(W.monthYear(7, 2025))} RM 500.00 ${W.edit}`),
+				norm(
+					`${bank} ${W.staleLine(W.monthYear(7, 2025))} RM 500.00 ${W.edit}`,
+				),
 			]);
 		});
 
@@ -1091,7 +1095,7 @@ export function pageCases(W: PageWords) {
 
 			it("treats a record a newer build saved as read-only: the note shows, and adding keeps it for this tab only", async () => {
 				const newer = JSON.stringify({
-					version: 4,
+					version: 5,
 					items: [bankItem(1, "Mine"), epf],
 				});
 				localStorage.setItem(whatYouOwnStorageKey, newer);
@@ -1224,7 +1228,7 @@ export function pageCases(W: PageWords) {
 				).toBeInTheDocument();
 				// Kept as the decimal strings read, never a number in ringgit, and no value.
 				expect(kept()).toEqual({
-					version: 3,
+					version: 4,
 					items: [
 						{
 							id: 1,

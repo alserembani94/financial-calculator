@@ -163,6 +163,11 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// Clear saved details' question (#223, commitments copy §11, the approved copy): the site's own
 	// language and display settings, which stay, never the person's Details or Options.
 	/\bTetapan bahasa dan paparan\b/gu,
+	// Clear saved details' question names the Simulator's settings it clears (#315, the approved
+	// copy §14 "Turut mengosongkan Harta anda dan tetapan Simulator", and §11's "Tetapan anda"): the
+	// Simulator's own retirement age, salary increase and inflation, never Salary's Details or
+	// Options. Only as the list's last item.
+	/\bdan tetapan Simulator\./gu,
 	// The DSR and NDI cards (#220, the approved copy, copy §8 and §9). BNM's own Malay term for NDI
 	// in the FSR box (brand.md, checked on bnm.gov.my): the measure, never "Left after commitments".
 	/\bpendapatan boleh guna bersih\b/giu,

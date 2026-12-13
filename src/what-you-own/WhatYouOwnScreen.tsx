@@ -20,6 +20,7 @@ import {
 	formatRinggit,
 	Link,
 	MoneyField,
+	NumberField,
 	Radio,
 	RadioGroup,
 	ResultFigure,
@@ -62,28 +63,37 @@ import { EPF_HASH } from "./epf";
 import { loadOwn, savedAge, saveEpf, syncAfter } from "./epf-store";
 import {
 	AsAtFields,
+	AsAtLine,
+	CurrentLines,
 	MONTH_ID,
+	maturityYears,
+	NO_MONTH,
 	ROW,
 	withFigures,
 	YEAR_ID,
+	YearAmountField,
 	yearsFor,
 } from "./form-parts";
 import { dropHeldLoan, heldLoan } from "./from-loan";
 import {
 	asAtProblem,
+	depositMonthsProblem,
 	type Entry,
 	type EpfItem,
 	edited,
 	type FormKind,
 	type Item,
 	isEpfItem,
+	isPaidInKind,
 	isShareKind,
+	isTakenOutKind,
 	isThing,
 	isUnitsKind,
 	type Kind,
 	PICKER_GROUPS,
 	PICKER_ORDER,
 	pickerGroupOf,
+	rateProblem,
 	SHARE_FULL,
 	type ShareKind,
 	type UnitsKind,
@@ -139,6 +149,14 @@ const UNITS_HELP_ID = "own-units-help";
 /** A property's or vehicle's share and loan (#314). */
 const SHARE_ID = "own-share";
 const LOAN_ID = "own-loan";
+/** A fixed deposit's rate and months, and the year's amounts paid in and taken out (#315). */
+const RATE_ID = "own-rate";
+const PLACED_MONTH_ID = "own-placed-month";
+const PLACED_YEAR_ID = "own-placed-year";
+const MATURITY_MONTH_ID = "own-maturity-month";
+const MATURITY_YEAR_ID = "own-maturity-year";
+const PAID_ID = "own-paid";
+const TAKEN_ID = "own-taken";
 /** The loan choice's "No loan". */
 const NO_LOAN = "none";
 /**
@@ -443,7 +461,7 @@ export function WhatYouOwnScreen() {
 							className="border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary"
 							data-note="blocked"
 						>
-							{PAGE.blocked}
+							{`${PAGE.blocked} ${PAGE.blockedLanguage}`}
 						</p>
 					) : null}
 					<Owed result={result} />
@@ -1068,6 +1086,7 @@ function OwnList({
 									<EpfRow
 										item={epf}
 										age={age}
+										month={month}
 										onEdit={() => onEdit({ at: "epf", picked: false })}
 									/>
 								) : null}
@@ -1134,12 +1153,8 @@ function OwnList({
 														)}
 													</span>
 												)}
-												<span
-													className="text-small text-content-secondary"
-													data-as-at={item.asAt}
-												>
-													{LIST.asAt(item.asAt)}
-												</span>
+												<CurrentLines item={item} month={month} />
+												<AsAtLine asAt={item.asAt} month={month} />
 											</div>
 											<div className="ms-auto flex min-w-0 flex-wrap items-baseline justify-end gap-x-3">
 												<span
@@ -1402,7 +1417,7 @@ function OwnForm({
 	onSave: (entry: Entry, loan: number | null | undefined) => void;
 	onRemove: (item: Item) => void;
 }) {
-	const { FORM, itemName } = useWords(WHAT_YOU_OWN_WORDS);
+	const { FORM, LIST, itemName } = useWords(WHAT_YOU_OWN_WORDS);
 	const { lineName } = useWords(COMMITMENTS_WORDS);
 	// While adding there's no Remove to offer (CR307-14).
 	const errors = item ? FORM.errors : { ...FORM.errors, ...FORM.errorsAdding };
@@ -1439,6 +1454,62 @@ function OwnForm({
 	const loan = linkable
 		? loans.find(({ id }) => String(id) === loanChoice)
 		: undefined;
+	// A fixed deposit's rate and months (#315): each optional, the months "Not given" until chosen.
+	const deposit = kind === "fd";
+	const kept = item && !isEpfItem(item) && "value" in item ? item : undefined;
+	const [rate, setRate] = useState<number | null>(kept?.rate ?? null);
+	const [placedMonth, setPlacedMonth] = useState(
+		kept?.placed?.slice(5, 7) ?? NO_MONTH,
+	);
+	const [placedYear, setPlacedYear] = useState(
+		(kept?.placed ?? now).slice(0, 4),
+	);
+	const [placedYears] = useState(() => yearsFor(now, kept?.placed));
+	const [maturityMonth, setMaturityMonth] = useState(
+		kept?.maturity?.slice(5, 7) ?? NO_MONTH,
+	);
+	const [maturityYear, setMaturityYear] = useState(
+		(kept?.maturity ?? now).slice(0, 4),
+	);
+	const [maturityYearsOffered] = useState(() =>
+		maturityYears(now, kept?.maturity),
+	);
+	const placed =
+		deposit && placedMonth !== NO_MONTH
+			? `${placedYear}-${placedMonth}`
+			: undefined;
+	const maturity =
+		deposit && maturityMonth !== NO_MONTH
+			? `${maturityYear}-${maturityMonth}`
+			: undefined;
+	const rateWrong = deposit ? rateProblem(rate) : null;
+	const monthsWrong = deposit
+		? depositMonthsProblem(placed, maturity, thisMonth())
+		: null;
+	// SSPN's and PRS's amount paid in this year, and SSPN's taken out (#315): the field is this
+	// year's. An earlier year's figure stays as it is, labelled with its year, until this year's is
+	// typed in its place.
+	const thisYear = Number(now.slice(0, 4));
+	const paying = isPaidInKind(kind);
+	const takingOut = isTakenOutKind(kind);
+	const [paid, setPaid] = useState<Sen | null>(
+		kept?.paidThisYear?.year === thisYear ? kept.paidThisYear.amount : null,
+	);
+	const [taken, setTaken] = useState<Sen | null>(
+		kept?.takenOutThisYear?.year === thisYear
+			? kept.takenOutThisYear.amount
+			: null,
+	);
+	const paidBefore =
+		kept?.paidThisYear && kept.paidThisYear.year < thisYear
+			? kept.paidThisYear
+			: undefined;
+	const takenBefore =
+		kept?.takenOutThisYear && kept.takenOutThisYear.year < thisYear
+			? kept.takenOutThisYear
+			: undefined;
+	const paidWrong = paying && paid !== null && paid > VALUE_MAX;
+	const takenWrong = takingOut && taken !== null && taken > VALUE_MAX;
 	const byUnits = isUnitsKind(kind);
 	const problem = byUnits ? null : valueProblem(value);
 	const reading = readUnits(units, price);
@@ -1457,29 +1528,45 @@ function OwnForm({
 			price: isDecimal(reading.price) ? reading.price.text : null,
 			share,
 		});
+		// The first field that's wrong, in the form's order, takes focus.
+		const first = (
+			[
+				[problem !== null, VALUE_ID],
+				[unitsProblem !== null, UNITS_ID],
+				[
+					priceProblem !== null || (byUnits && reading.total !== null),
+					PRICE_ID,
+				],
+				[shareProblem !== null, SHARE_ID],
+				[dateProblem !== null, MONTH_ID],
+				[rateWrong !== null, RATE_ID],
+				[monthsWrong === "placed-future", PLACED_MONTH_ID],
+				[monthsWrong === "matures-before", MATURITY_MONTH_ID],
+				[paidWrong, PAID_ID],
+				[takenWrong, TAKEN_ID],
+			] as const
+		).find(([wrong]) => wrong)?.[1];
 		// `entry` is null while units or a price don't read, so their problems stop a save there.
-		if (
-			problem === null &&
-			reading.total === null &&
-			shareProblem === null &&
-			dateProblem === null &&
-			entry
-		)
+		if (first === undefined && entry) {
+			const paidFigure =
+				paid !== null ? { year: thisYear, amount: paid } : paidBefore;
+			const takenFigure =
+				taken !== null ? { year: thisYear, amount: taken } : takenBefore;
+			const current = {
+				...(deposit && rate !== null && { rate }),
+				...(placed !== undefined && { placed }),
+				...(maturity !== undefined && { maturity }),
+				...(paying && paidFigure && { paidThisYear: paidFigure }),
+				...(takingOut && takenFigure && { takenOutThisYear: takenFigure }),
+			};
 			// No choice shown, nothing to link: the item's link, if any, stays as it is.
-			onSave(entry, shared && linkable ? (loan?.id ?? null) : undefined);
-		else {
+			onSave(
+				{ ...entry, ...current },
+				shared && linkable ? (loan?.id ?? null) : undefined,
+			);
+		} else {
 			setTried(true);
-			const first =
-				problem !== null
-					? VALUE_ID
-					: unitsProblem !== null
-						? UNITS_ID
-						: priceProblem !== null || (byUnits && reading.total !== null)
-							? PRICE_ID
-							: shareProblem !== null
-								? SHARE_ID
-								: MONTH_ID;
-			document.getElementById(first)?.focus();
+			document.getElementById(first ?? MONTH_ID)?.focus();
 		}
 	};
 	const errorFor = (wrong: typeof problem) =>
@@ -1705,6 +1792,74 @@ function OwnForm({
 				onYear={setYear}
 				invalid={tried && dateProblem !== null}
 			/>
+			{deposit ? (
+				<>
+					<NumberField
+						id={RATE_ID}
+						label={FORM.rate}
+						formatOptions={{
+							style: "percent",
+							minimumFractionDigits: 2,
+							maximumFractionDigits: 2,
+						}}
+						minValue={0}
+						defaultValue={rate === null ? undefined : rate / 10_000}
+						onLiveChange={(n) => setRate(toBasisPoints(n))}
+						onChange={(n) => setRate(toBasisPoints(n))}
+						isInvalid={tried && rateWrong !== null}
+						errorMessage={rateWrong === null ? undefined : errors.rate}
+						className="max-w-sm"
+					/>
+					<AsAtFields
+						legend={FORM.placed}
+						monthId={PLACED_MONTH_ID}
+						yearId={PLACED_YEAR_ID}
+						month={placedMonth}
+						year={placedYear}
+						years={placedYears}
+						onMonth={setPlacedMonth}
+						onYear={setPlacedYear}
+						invalid={tried && monthsWrong === "placed-future"}
+						none={FORM.notGiven}
+					/>
+					<AsAtFields
+						legend={FORM.matures}
+						help={FORM.maturedNote}
+						monthId={MATURITY_MONTH_ID}
+						yearId={MATURITY_YEAR_ID}
+						month={maturityMonth}
+						year={maturityYear}
+						years={maturityYearsOffered}
+						onMonth={setMaturityMonth}
+						onYear={setMaturityYear}
+						invalid={tried && monthsWrong === "matures-before"}
+						none={FORM.notGiven}
+						error={errors["matures-before"]}
+					/>
+				</>
+			) : null}
+			{paying ? (
+				<YearAmountField
+					id={PAID_ID}
+					label={FORM.paidIn(thisYear)}
+					amount={paid}
+					before={paidBefore && LIST.paidIn(paidBefore.year, paidBefore.amount)}
+					onChange={setPaid}
+					invalid={tried && paidWrong}
+				/>
+			) : null}
+			{takingOut ? (
+				<YearAmountField
+					id={TAKEN_ID}
+					label={FORM.takenOut(thisYear)}
+					amount={taken}
+					before={
+						takenBefore && LIST.takenOut(takenBefore.year, takenBefore.amount)
+					}
+					onChange={setTaken}
+					invalid={tried && takenWrong}
+				/>
+			) : null}
 			<div className="flex flex-wrap gap-2">
 				<Button type="submit">{FORM.save}</Button>
 				<Button variant="secondary" onPress={onCancel}>
@@ -1737,6 +1892,10 @@ function OwnForm({
 		</form>
 	);
 }
+
+/** A rate typed as a percent, in hundredths of a percent; null when empty. */
+const toBasisPoints = (n: number | null) =>
+	n === null || Number.isNaN(n) ? null : Math.round(n * 10_000);
 
 /** What's wrong with a typed number, if anything. */
 const problemOf = (read: ReturnType<typeof readUnits>["units"]) =>

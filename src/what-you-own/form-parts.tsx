@@ -1,11 +1,19 @@
-// The parts What you own's forms and list share (#307, #310, #311): figures kept whole on a line,
-// a list row's layout, and the "as at" month and year.
+// The parts What you own's forms and list share (#307, #310, #311, #315): figures kept whole on a
+// line, a list row's layout, the "as at" month and year, and what keeps an item current.
 
 import type { ReactNode } from "react";
-import { Select, SelectItem } from "#/design-system";
+import {
+	formatRinggit,
+	MoneyField,
+	Select,
+	SelectItem,
+	type Sen,
+} from "#/design-system";
 import { useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { breakAfterCommas } from "./break-after-commas";
+import { asksNewYear, isStale, maturedIn } from "./current";
+import { type Item, isEpfItem, MATURITY_YEARS_AHEAD } from "./index";
 import { WHAT_YOU_OWN_WORDS } from "./words";
 
 export const MONTH_ID = "own-as-at-month";
@@ -49,8 +57,31 @@ export function yearsFor(now: string, saved?: string): number[] {
 }
 
 /**
+ * The years a fixed deposit's maturity is offered in (#315): from `YEARS_BACK` back, as the "as at"
+ * month, to `MATURITY_YEARS_AHEAD` ahead, earliest first, with a saved year outside them kept.
+ */
+export function maturityYears(now: string, saved?: string): number[] {
+	const year = Number(now.slice(0, 4));
+	const years = Array.from(
+		{ length: YEARS_BACK + MATURITY_YEARS_AHEAD },
+		(_, i) => year - YEARS_BACK + 1 + i,
+	);
+	const savedYear = saved ? Number(saved.slice(0, 4)) : null;
+	return savedYear !== null && !years.includes(savedYear)
+		? [...years, savedYear].sort((a, b) => a - b)
+		: years;
+}
+
+/** An optional month's choice for none given (#315). */
+export const NO_MONTH = "none";
+
+/**
  * An "as at" month (copy §10.1): a month and a year, from this year back `YEARS_BACK`, with a
  * saved older year kept. A month after this one is an error, shown once Save is pressed.
+ *
+ * An optional month (#315, a deposit's placed and maturity months) passes `none`, the words for
+ * its first choice, `NO_MONTH`: with it chosen there's no month, and the year doesn't show. Its
+ * error is `error`, when it isn't the "as at" month's.
  */
 export function AsAtFields({
 	legend,
@@ -63,6 +94,8 @@ export function AsAtFields({
 	onMonth,
 	onYear,
 	invalid,
+	none,
+	error,
 }: {
 	legend: string;
 	help?: string;
@@ -74,6 +107,10 @@ export function AsAtFields({
 	onMonth: (month: string) => void;
 	onYear: (year: string) => void;
 	invalid: boolean;
+	/** For an optional month: the words for none given, its first choice. */
+	none?: string;
+	/** The month's error, when it isn't "this month or earlier". */
+	error?: string;
 }) {
 	const { FORM } = useWords(WHAT_YOU_OWN_WORDS);
 	const { CONTROLS } = useWords(SITE_WORDS);
@@ -93,9 +130,12 @@ export function AsAtFields({
 						if (typeof key === "string") onMonth(key);
 					}}
 					isInvalid={invalid}
-					errorMessage={FORM.errors.future}
+					errorMessage={error ?? FORM.errors.future}
 					className="min-w-0 flex-1 basis-40"
 				>
+					{none === undefined ? null : (
+						<SelectItem id={NO_MONTH}>{none}</SelectItem>
+					)}
 					{Array.from({ length: 12 }, (_, i) => {
 						const id = String(i + 1).padStart(2, "0");
 						return (
@@ -105,23 +145,146 @@ export function AsAtFields({
 						);
 					})}
 				</Select>
-				<Select
-					id={yearId}
-					label={FORM.year}
-					placeholder={CONTROLS.choose}
-					selectedKey={year}
-					onSelectionChange={(key) => {
-						if (typeof key === "string") onYear(key);
-					}}
-					className="min-w-0 flex-1 basis-28"
-				>
-					{years.map((each) => (
-						<SelectItem key={each} id={String(each)}>
-							{String(each)}
-						</SelectItem>
-					))}
-				</Select>
+				{none !== undefined && month === NO_MONTH ? null : (
+					<Select
+						id={yearId}
+						label={FORM.year}
+						placeholder={CONTROLS.choose}
+						selectedKey={year}
+						onSelectionChange={(key) => {
+							if (typeof key === "string") onYear(key);
+						}}
+						className="min-w-0 flex-1 basis-28"
+					>
+						{years.map((each) => (
+							<SelectItem key={each} id={String(each)}>
+								{String(each)}
+							</SelectItem>
+						))}
+					</Select>
+				)}
 			</div>
 		</fieldset>
+	);
+}
+
+/**
+ * An item's "as at" month (copy §5), or once it's 6 months old or more, "Last updated {month}.
+ * Worth checking." in its place (#315, `isStale`). EPF's row uses it too.
+ */
+export function AsAtLine({ asAt, month }: { asAt: string; month: string }) {
+	const { LIST } = useWords(WHAT_YOU_OWN_WORDS);
+	const stale = isStale(asAt, month);
+	return (
+		<span
+			className="text-small text-content-secondary"
+			data-as-at={asAt}
+			{...(stale && { "data-stale": "" })}
+		>
+			{stale ? LIST.stale(asAt) : LIST.asAt(asAt)}
+		</span>
+	);
+}
+
+/**
+ * The lines that keep an item current (#315): a fixed deposit's rate and its maturity, or, once
+ * that's passed, that it's assumed renewed at the same rate; the year's amounts paid in and taken
+ * out, each with its year; and in January, on an item with only an earlier year's, the prompt for
+ * the new year's. EPF's row uses it too, for its voluntary contributions.
+ */
+export function CurrentLines({ item, month }: { item: Item; month: string }) {
+	const { LIST } = useWords(WHAT_YOU_OWN_WORDS);
+	const line = "text-small text-content-secondary";
+	const deposit = !isEpfItem(item) && "value" in item ? item : undefined;
+	const matured = maturedIn(item, month);
+	const paid = "paidThisYear" in item ? item.paidThisYear : undefined;
+	const taken = "takenOutThisYear" in item ? item.takenOutThisYear : undefined;
+	return (
+		<>
+			{deposit?.rate !== undefined ? (
+				<span className={line} data-line="rate">
+					{LIST.rate(deposit.rate)}
+				</span>
+			) : null}
+			{deposit?.maturity === undefined ? null : matured !== null ? (
+				<span className={line} data-line="matured">
+					{LIST.matured(matured)}
+				</span>
+			) : (
+				<span className={line} data-line="matures">
+					{LIST.matures(deposit.maturity)}
+				</span>
+			)}
+			{paid ? (
+				<span className={line} data-line="paid-in" data-year={paid.year}>
+					{withFigures(
+						isEpfItem(item)
+							? LIST.paidInEpf(paid.year, paid.amount)
+							: LIST.paidIn(paid.year, paid.amount),
+					)}
+				</span>
+			) : null}
+			{taken ? (
+				<span className={line} data-line="taken-out" data-year={taken.year}>
+					{withFigures(LIST.takenOut(taken.year, taken.amount))}
+				</span>
+			) : null}
+			{asksNewYear(item, month) ? (
+				<span className={line} data-note="new-year">
+					{LIST.newYear(Number(month.slice(0, 4)))}
+				</span>
+			) : null}
+		</>
+	);
+}
+
+/**
+ * "Paid in so far in {year}" or "Taken out so far in {year}" (copy §10.1, §10.2, #315): this year's
+ * amount, optional, with its help; an earlier year's figure, kept until this year's is typed, is
+ * said under it with its year. EPF's form uses it too.
+ */
+export function YearAmountField({
+	id,
+	label,
+	amount,
+	before,
+	onChange,
+	invalid,
+}: {
+	id: string;
+	label: string;
+	amount: Sen | null;
+	/** An earlier year's figure, as the list says it, if one is kept. */
+	before?: string;
+	onChange: (amount: Sen | null) => void;
+	invalid: boolean;
+}) {
+	const { FORM } = useWords(WHAT_YOU_OWN_WORDS);
+	return (
+		<div className="flex flex-col gap-2">
+			<MoneyField
+				id={id}
+				label={label}
+				description={FORM.paidInHelp}
+				defaultValue={amount ?? undefined}
+				onLiveChange={onChange}
+				onChange={onChange}
+				isInvalid={invalid}
+				errorMessage={
+					invalid && amount !== null
+						? withFigures(FORM.errors["too-large"](formatRinggit(amount)))
+						: undefined
+				}
+				className="max-w-sm"
+			/>
+			{before ? (
+				<p
+					className="text-small text-content-secondary"
+					data-note="year-before"
+				>
+					{withFigures(before)}
+				</p>
+			) : null}
+		</div>
 	);
 }

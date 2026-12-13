@@ -16,6 +16,8 @@ import {
 	type VoluntaryRoute,
 } from "./epf";
 import {
+	FD_RATE_MAX,
+	FD_RATE_MIN,
 	ITEMS_MAX,
 	type Kind,
 	type PickerGroup,
@@ -47,6 +49,12 @@ export const PAGE = {
 	/** Under the list, while the browser keeps nothing (copy §14). */
 	blocked:
 		"This browser isn't saving details, so what you add here stays only while this tab is open.",
+	/**
+	 * After the blocked line, as Commitments' (QA218-3): the language link loads the other page
+	 * whole, so this tab's copy doesn't go with it. Draft (§24, #315).
+	 */
+	blockedLanguage:
+		"Changing the language reloads the page, so it would be lost.",
 } as const;
 
 /** The net worth card at the top of the results (copy §3, #312). */
@@ -261,6 +269,28 @@ export const LIST = {
 	editLabel: (name: string, value: Sen) =>
 		`Edit ${name}, ${formatRinggit(value)}`,
 	asAt: (month: string) => `As at ${formatMonth(month, "en")}`,
+	/** In the "as at" line's place once it's 6 months old or more (copy §5, #315). */
+	stale: (month: string) =>
+		`Last updated ${formatMonth(month, "en")}. Worth checking.`,
+	/** A fixed deposit's rate (#315). Draft (§24). */
+	rate: (bp: number) => `${formatBasisPoints(bp)} a year`,
+	/** A fixed deposit's maturity, before it's passed (#315). Draft (§24). */
+	matures: (month: string) => `Matures in ${formatMonth(month, "en")}`,
+	/** Once it's passed (copy §5, decision #282, 7): the month, as the date isn't kept. */
+	matured: (month: string) =>
+		`Matured on ${formatMonth(month, "en")}; assumed renewed at the same rate`,
+	/** SSPN's or PRS's amount paid in, with its year (#315). Draft (§24), from §10.1's field. */
+	paidIn: (year: number, amount: Sen) =>
+		`Paid in so far in ${year}: ${formatRinggit(amount)}`,
+	/** SSPN's amount taken out, with its year (#315). Draft (§24), from §10.2's field. */
+	takenOut: (year: number, amount: Sen) =>
+		`Taken out so far in ${year}: ${formatRinggit(amount)}`,
+	/** EPF's voluntary contributions paid in, with their year (#315). Draft (§24). */
+	paidInEpf: (year: number, amount: Sen) =>
+		`Voluntary contributions paid in so far in ${year}: ${formatRinggit(amount)}`,
+	/** In January, on an item with only an earlier year's amount (copy §14, story 56). */
+	newYear: (year: number) =>
+		`It's a new year: add what you've paid in for ${year}.`,
 	/**
 	 * A units item's line (copy §5): "1,250.5 units at RM 1.2345". One unit is "1 unit": draft (§18).
 	 */
@@ -360,6 +390,12 @@ export const EPF = {
 		"What the units you bought through i\u2060-\u2060Invest are worth. They aren't in the accounts above or the EPF total.",
 	/** The i-Invest units' own month. Draft (§19). */
 	investAsAt: "i\u2060-\u2060Invest units as at",
+	/**
+	 * Voluntary contributions paid in this year (#315). Draft (§24): copy §10.1's "Paid in so far in
+	 * {year} (optional)", naming what's paid in, since the form also holds the accounts.
+	 */
+	paidIn: (year: number) =>
+		`Voluntary contributions paid in so far in ${year} (optional)`,
 	/** Saved under 55, and the age is now 55 or more (#279, 12, word for word). */
 	moved:
 		"At 55 KWSP moved your three accounts into Akaun 55. Update these from i\u2060-\u2060Akaun.",
@@ -475,6 +511,26 @@ export const FORM = {
 		"Commitments holds something this version of Petawang can't read, so a loan can't be linked just now.",
 	/** The form's own "Yours after the loan" (copy §5's line). */
 	afterLoan: "Yours after the loan",
+	/** A fixed deposit's rate (copy §10.2, #315), with "(optional)" as the other optional fields: draft (§24). */
+	rate: "Rate a year (optional)",
+	/** The month it was placed (#315). Draft (§24): §10.3's "after the deposit was placed" names it. */
+	placed: "Placed in (optional)",
+	/** The month it matures (copy §10.2), with "(optional)": draft (§24). */
+	matures: "Matures on (optional)",
+	/** Under the maturity (copy §10.2, "FD matured note"). */
+	maturedNote:
+		"After it matures, Petawang assumes it's renewed at the same rate. You can change it.",
+	/** An optional month's first choice: none given (#315). Draft (§24). */
+	notGiven: "Not given",
+	/** SSPN's and PRS's amount paid in this year (copy §10.1), and SSPN's taken out (§10.2). */
+	paidIn: (year: number) => `Paid in so far in ${year} (optional)`,
+	takenOut: (year: number) => `Taken out so far in ${year} (optional)`,
+	/**
+	 * The amounts' help. Copy §10.1's "Used on the Tax relief page." isn't true yet: the Tax relief
+	 * page doesn't read them until a later ticket wires it (spec #305, out of scope; #315 builder's
+	 * open question). Draft (§24) until then.
+	 */
+	paidInHelp: "Kept with its year. The Tax relief page doesn't read it yet.",
 	/** The "as at" month's two choices. Draft (§17): the copy names only the whole field. */
 	month: "Month",
 	year: "Year",
@@ -512,6 +568,13 @@ export const FORM = {
 		"share-decimals": `Please use up to ${SHARE_DECIMALS_MAX} decimal places.`,
 		/** 0% or above 100% (#314). Draft (§23). */
 		"share-range": "Please enter a share above 0% and up to 100%.",
+		/**
+		 * A deposit's rate below 0.00% or above 50.00% (#315, #278 item 10). Draft (§24): §10.3's
+		 * "0.00% or more", with the most a rate takes, as §10.3's market range says it.
+		 */
+		rate: `Please enter a rate from ${formatBasisPoints(FD_RATE_MIN)} to ${formatBasisPoints(FD_RATE_MAX)} a year.`,
+		/** Copy §10.3, "Matures before start". */
+		"matures-before": "Please choose a date after the deposit was placed.",
 	},
 	/**
 	 * While adding there's no Remove, so the errors that offer it say what to do alone (CR307-14).

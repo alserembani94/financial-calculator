@@ -144,7 +144,8 @@ function withLegacy(
 const holdsMore = (item: EpfItem, accounts: EpfAccounts) =>
 	epfTotal(accounts) !== retirementSavings(accounts) ||
 	item.monthly !== undefined ||
-	item.invest !== undefined;
+	item.invest !== undefined ||
+	item.paidThisYear !== undefined;
 
 /**
  * The EPF item with Your map's figure emptied: gone when it held nothing else, else with that

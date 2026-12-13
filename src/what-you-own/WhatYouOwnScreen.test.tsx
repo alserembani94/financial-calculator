@@ -38,7 +38,7 @@ pageCases({
 	add: "Add what you own",
 	full: "You've added 50 items, the most this page keeps. Remove one to add another.",
 	blocked:
-		"This browser isn't saving details, so what you add here stays only while this tab is open.",
+		"This browser isn't saving details, so what you add here stays only while this tab is open. Changing the language reloads the page, so it would be lost.",
 	pickerTitle: "What do you want to add?",
 	groups: [
 		[
@@ -161,6 +161,7 @@ pageCases({
 	removeConfirm: (name) => `Remove ${name}?`,
 	keep: "Keep",
 	asAtLine: (monthYear) => `As at ${monthYear}`,
+	staleLine: (monthYear) => `Last updated ${monthYear}. Worth checking.`,
 	monthYear: (month, year) => `${MONTHS[month - 1]} ${year}`,
 	errorEmpty: "Please enter the value, or remove this item.",
 	errorZero: "Please enter an amount above RM 0.00, or remove this item.",

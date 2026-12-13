@@ -36,13 +36,16 @@ import {
 } from "./epf";
 import {
 	AsAtFields,
+	AsAtLine,
+	CurrentLines,
 	MONTH_ID,
 	ROW,
 	withFigures,
 	YEAR_ID,
+	YearAmountField,
 	yearsFor,
 } from "./form-parts";
-import { asAtProblem, type EpfItem, valueProblem } from "./index";
+import { asAtProblem, type EpfItem, VALUE_MAX, valueProblem } from "./index";
 import { WHAT_YOU_OWN_WORDS } from "./words";
 
 /** EPF's row and its Edit: one, there before anything is entered (#311). */
@@ -57,10 +60,13 @@ export const EPF_EDIT_ID = "own-epf-edit";
 export function EpfRow({
 	item,
 	age,
+	month,
 	onEdit,
 }: {
 	item: EpfItem | undefined;
 	age: number | null;
+	/** This month, "2026-12": how old the accounts are, and January's prompt (#315). */
+	month: string;
 	onEdit: () => void;
 }) {
 	const { LIST, KINDS, EPF } = useWords(WHAT_YOU_OWN_WORDS);
@@ -104,12 +110,8 @@ export function EpfRow({
 								{withFigures(LIST.invest(item.invest.value, item.invest.asAt))}
 							</span>
 						) : null}
-						<span
-							className="text-small text-content-secondary"
-							data-as-at={item.asAt}
-						>
-							{LIST.asAt(item.asAt)}
-						</span>
+						<CurrentLines item={item} month={month} />
+						<AsAtLine asAt={item.asAt} month={month} />
 					</>
 				) : null}
 			</div>
@@ -167,6 +169,7 @@ const EPF_ID = {
 	akaun55: "epf-akaun55",
 	emas: "epf-emas",
 	monthly: "epf-monthly",
+	paid: "epf-paid",
 	route: "epf-route",
 	invest: "epf-invest",
 	investMonth: "epf-invest-month",
@@ -218,7 +221,7 @@ export function EpfForm({
 	onCancel: () => void;
 	onSave: (entry: Omit<EpfItem, "id">) => void;
 }) {
-	const { EPF, FORM } = useWords(WHAT_YOU_OWN_WORDS);
+	const { EPF, FORM, LIST } = useWords(WHAT_YOU_OWN_WORDS);
 	const [now] = useState(() => thisMonth());
 	const [typedAge, setTypedAge] = useState<number | null>(item?.age ?? null);
 	const age = savedAge ?? typedAge;
@@ -266,6 +269,17 @@ export function EpfForm({
 		(item?.invest?.asAt ?? now).slice(5, 7),
 	);
 	const [investYears] = useState(() => yearsFor(now, item?.invest?.asAt));
+	// Voluntary contributions paid in this year (#315): the field is this year's; an earlier year's
+	// figure stays, labelled with its year, until this year's is typed in its place.
+	const thisYear = Number(now.slice(0, 4));
+	const [paid, setPaid] = useState<Sen | null>(
+		item?.paidThisYear?.year === thisYear ? item.paidThisYear.amount : null,
+	);
+	const paidBefore =
+		item?.paidThisYear && item.paidThisYear.year < thisYear
+			? item.paidThisYear
+			: undefined;
+	const paidWrong = paid !== null && paid > VALUE_MAX;
 	const [tried, setTried] = useState(false);
 	useFocusOnOpen(
 		savedAge === null
@@ -324,7 +338,9 @@ export function EpfForm({
 									? EPF_ID.investMonth
 									: dateWrong !== null
 										? MONTH_ID
-										: null;
+										: paidWrong
+											? EPF_ID.paid
+											: null;
 		if (first !== null) {
 			setTried(true);
 			// The route is a group of radios: its first one takes focus.
@@ -338,6 +354,8 @@ export function EpfForm({
 		// The day the accounts were entered moves only when they change (Your map's "Entered").
 		const kept =
 			item && sameAccounts(accountsAt(item.epf, knownAge).accounts, accounts);
+		const paidFigure =
+			paid !== null ? { year: thisYear, amount: paid } : paidBefore;
 		onSave({
 			kind: "epf",
 			name: "",
@@ -347,6 +365,7 @@ export function EpfForm({
 			...(paying && route !== null && { monthly, route }),
 			...(investing && { invest: { value: invest, asAt: investAsAt } }),
 			...(savedAge === null && typedAge !== null && { age: typedAge }),
+			...(paidFigure && { paidThisYear: paidFigure }),
 		});
 	};
 
@@ -499,6 +518,16 @@ export function EpfForm({
 					invalid={tried && investDateWrong !== null}
 				/>
 			) : null}
+			<YearAmountField
+				id={EPF_ID.paid}
+				label={EPF.paidIn(thisYear)}
+				amount={paid}
+				before={
+					paidBefore && LIST.paidInEpf(paidBefore.year, paidBefore.amount)
+				}
+				onChange={setPaid}
+				invalid={tried && paidWrong}
+			/>
 			<div className="flex flex-wrap gap-2">
 				<Button type="submit">{FORM.save}</Button>
 				<Button variant="secondary" onPress={onCancel}>

@@ -81,15 +81,15 @@ afterEach(() => {
 });
 
 describe("What you own's record with a share (#314)", () => {
-	it("is version 3, and keeps a property's or vehicle's share; all of it is no share", () => {
-		expect(WHAT_YOU_OWN_VERSION).toBe(3);
+	it("keeps a property's or vehicle's share from version 3 on; all of it is no share", () => {
+		expect(WHAT_YOU_OWN_VERSION).toBe(4);
 		const items = [
 			house({ share: 5000 }),
 			house({ id: 5, kind: "vehicle", share: 3333 }),
 			house({ id: 6 }),
 		];
 		expect(saveWhatYouOwn(items)).toBe(true);
-		expect(keptOwn()).toEqual({ version: 3, items });
+		expect(keptOwn()).toEqual({ version: WHAT_YOU_OWN_VERSION, items });
 		expect(loadWhatYouOwn()).toEqual({ items, blocked: false });
 		// 100% reads as no share.
 		putOwn({ version: 3, items: [house({ share: 10_000 })] });
@@ -127,10 +127,10 @@ describe("What you own's record with a share (#314)", () => {
 		expect(keptOwn().items).toEqual([...bad, house({ id: 9, share: 2500 })]);
 	});
 
-	it("is read-only under a newer build's record (version 4)", () => {
-		putOwn({ version: 4, items: [house()] });
+	it("is read-only under a newer build's record (version 5)", () => {
+		putOwn({ version: 5, items: [house()] });
 		expect(saveWhatYouOwn([house({ share: 5000 })])).toBe(false);
-		expect(keptOwn()).toEqual({ version: 4, items: [house()] });
+		expect(keptOwn()).toEqual({ version: 5, items: [house()] });
 	});
 });
 

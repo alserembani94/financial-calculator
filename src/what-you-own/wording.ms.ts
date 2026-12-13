@@ -11,7 +11,7 @@ import {
 	type Words,
 } from "#/site/language";
 import { EPF_ACCOUNT_MAX, VOLUNTARY_MAX, VOLUNTARY_YEAR_LIMIT } from "./epf";
-import { ITEMS_MAX, VALUE_MAX } from "./index";
+import { FD_RATE_MAX, FD_RATE_MIN, ITEMS_MAX, VALUE_MAX } from "./index";
 import { formatTenths } from "./measures";
 import { FSR_2025_H2 } from "./sources";
 import {
@@ -35,6 +35,9 @@ export const PAGE: Words<typeof en.PAGE> = {
 	full: `Anda telah menambah ${ITEMS_MAX} item, had maksimum halaman ini. Buang satu untuk menambah yang lain.`,
 	blocked:
 		"Pelayar ini tidak menyimpan butiran, jadi apa yang anda tambah di sini kekal hanya selagi tab ini dibuka.",
+	// Draf (§24, #315), seperti baris Komitmen (QA218-3).
+	blockedLanguage:
+		"Jika anda menukar bahasa, halaman ini dimuatkan semula dan apa yang anda tambah akan hilang.",
 };
 
 export const HERO: Words<typeof en.HERO> = {
@@ -201,6 +204,25 @@ export const LIST: Words<typeof en.LIST> = {
 	// Draf (§17).
 	editLabel: (name, value) => `Ubah ${name}, ${formatRinggit(value)}`,
 	asAt: (month) => `Pada ${formatMonth(month, "ms")}`,
+	stale: (month) =>
+		`Kemas kini terakhir ${formatMonth(month, "ms")}. Elok disemak.`,
+	// Draf (§24, #315).
+	rate: (bp) => `${formatBasisPoints(bp)} setahun`,
+	// Draf (§24, #315).
+	matures: (month) => `Akan matang pada ${formatMonth(month, "ms")}`,
+	matured: (month) =>
+		`Matang pada ${formatMonth(month, "ms")}; dianggap diperbaharui pada kadar yang sama`,
+	// Draf (§24, #315).
+	paidIn: (year, amount) =>
+		`Dibayar setakat ini pada ${year}: ${formatRinggit(amount)}`,
+	// Draf (§24, #315).
+	takenOut: (year, amount) =>
+		`Dikeluarkan setakat ini pada ${year}: ${formatRinggit(amount)}`,
+	// Draf (§24, #315).
+	paidInEpf: (year, amount) =>
+		`Caruman sukarela yang dibayar setakat ini pada ${year}: ${formatRinggit(amount)}`,
+	newYear: (year) =>
+		`Tahun baharu: tambah jumlah yang anda bayar untuk ${year}.`,
 	// "unit" tidak berubah bagi satu unit.
 	units: (units, price) =>
 		`${formatQuantity(units)} unit pada harga ${formatPrice(price)}`,
@@ -266,6 +288,9 @@ export const EPF: Words<typeof en.EPF> = {
 		"Nilai unit yang anda beli melalui i\u2060-\u2060Invest. Unit ini tidak termasuk dalam akaun di atas atau dalam jumlah semua akaun KWSP.",
 	// Draf (§19).
 	investAsAt: "Nilai unit i\u2060-\u2060Invest pada",
+	// Draf (§24, #315).
+	paidIn: (year) =>
+		`Caruman sukarela yang dibayar setakat ini pada ${year} (pilihan)`,
 	// Draf (§19).
 	moved:
 		"Pada umur 55, KWSP telah memindahkan simpanan ketiga-⁠tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i\u2060-\u2060Akaun.",
@@ -355,6 +380,21 @@ export const FORM: Words<typeof en.FORM> = {
 	// Draf (§23, CR314-4).
 	loansUnreadable:
 		"Senarai yang disimpan di Komitmen mengandungi baris yang tidak dapat dibaca oleh versi Petawang ini. Oleh itu, pinjaman tidak dapat dipautkan buat masa ini.",
+	// Draf (§24, #315): "(pilihan)" ditambah.
+	rate: "Kadar setahun (pilihan)",
+	// Draf (§24, #315).
+	placed: "Dibuat pada (pilihan)",
+	// Draf (§24, #315): "(pilihan)" ditambah.
+	matures: "Matang pada (pilihan)",
+	maturedNote:
+		"Selepas matang, Petawang menganggap ia diperbaharui pada kadar yang sama. Anda boleh mengubahnya.",
+	// Draf (§24, #315).
+	notGiven: "Tidak dinyatakan",
+	paidIn: (year) => `Dibayar setakat ini pada ${year} (pilihan)`,
+	takenOut: (year) => `Dikeluarkan setakat ini pada ${year} (pilihan)`,
+	// Draf (§24, #315): bantuan §10.1 belum benar.
+	paidInHelp:
+		"Disimpan bersama tahunnya. Halaman Pelepasan cukai belum membacanya.",
 	// Draf (§17).
 	month: "Bulan",
 	year: "Tahun",
@@ -384,6 +424,9 @@ export const FORM: Words<typeof en.FORM> = {
 		"share-decimals": `Sila gunakan sehingga ${SHARE_DECIMALS_MAX} tempat perpuluhan.`,
 		"share-range":
 			"Sila masukkan bahagian melebihi 0% dan tidak lebih daripada 100%.",
+		// Draf (§24, #315), seperti julat kadar pasaran §10.3.
+		rate: `Sila masukkan kadar antara ${formatBasisPoints(FD_RATE_MIN)} hingga ${formatBasisPoints(FD_RATE_MAX)} setahun.`,
+		"matures-before": "Sila pilih tarikh selepas deposit dibuat.",
 	},
 	// Draf (§17).
 	errorsAdding: {

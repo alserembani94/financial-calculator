@@ -1,0 +1,72 @@
+// Keeping What you own current (#315) in Malay: every expected word typed from
+// docs/research/what-you-own-copy.md (§5, §9, §10, §14 and §24's drafts). The cases are
+// ./test/current-cases.tsx; the English twin is WhatYouOwnScreen.current.test.tsx.
+
+import { vi } from "vitest";
+import { currentCases } from "./test/current-cases";
+
+vi.mock("#/devtools", () => ({ default: () => null }));
+
+const MONTHS = [
+	"Januari",
+	"Februari",
+	"Mac",
+	"April",
+	"Mei",
+	"Jun",
+	"Julai",
+	"Ogos",
+	"September",
+	"Oktober",
+	"November",
+	"Disember",
+];
+
+currentCases({
+	path: "/ms/what-you-own",
+	listHeading: "Harta anda",
+	add: "Tambah harta",
+	save: "Simpan",
+	value: "Nilai",
+	edit: (name, value) => `Ubah ${name}, ${value}`,
+	editEpf: (value) => `Ubah KWSP, ${value}`,
+	month: "Bulan",
+	year: "Tahun",
+	monthYear: (month, year) => `${MONTHS[month - 1]} ${year}`,
+	monthName: (month) => MONTHS[month - 1],
+	asAtLine: (monthYear) => `Pada ${monthYear}`,
+	staleLine: (monthYear) => `Kemas kini terakhir ${monthYear}. Elok disemak.`,
+	fd: ["Deposit tetap", "Wang disimpan untuk tempoh tetap"],
+	sspn: ["SSPN", "Simpanan pendidikan dengan PTPTN"],
+	prs: ["PRS", "Skim Persaraan Swasta"],
+	rate: "Kadar setahun (pilihan)",
+	placed: "Dibuat pada (pilihan)",
+	matures: "Matang pada (pilihan)",
+	maturedNote:
+		"Selepas matang, Petawang menganggap ia diperbaharui pada kadar yang sama. Anda boleh mengubahnya.",
+	notGiven: "Tidak dinyatakan",
+	rateLine: (rate) => `${rate} setahun`,
+	maturesLine: (monthYear) => `Akan matang pada ${monthYear}`,
+	maturedLine: (monthYear) =>
+		`Matang pada ${monthYear}; dianggap diperbaharui pada kadar yang sama`,
+	paidIn: (year) => `Dibayar setakat ini pada ${year} (pilihan)`,
+	takenOut: (year) => `Dikeluarkan setakat ini pada ${year} (pilihan)`,
+	paidInHelp:
+		"Disimpan bersama tahunnya. Halaman Pelepasan cukai belum membacanya.",
+	paidInEpf: (year) =>
+		`Caruman sukarela yang dibayar setakat ini pada ${year} (pilihan)`,
+	paidLine: (year, amount) => `Dibayar setakat ini pada ${year}: ${amount}`,
+	takenLine: (year, amount) =>
+		`Dikeluarkan setakat ini pada ${year}: ${amount}`,
+	paidEpfLine: (year, amount) =>
+		`Caruman sukarela yang dibayar setakat ini pada ${year}: ${amount}`,
+	newYear: (year) =>
+		`Tahun baharu: tambah jumlah yang anda bayar untuk ${year}.`,
+	errorFuture: "Sila pilih bulan ini atau lebih awal.",
+	errorMaturesBefore: "Sila pilih tarikh selepas deposit dibuat.",
+	errorRate: "Sila masukkan kadar antara 0.00% hingga 50.00% setahun.",
+	errorTooLarge: (typed) =>
+		`${typed} melebihi had halaman ini (RM 100,000,000.00 setiap item).`,
+	blocked:
+		"Pelayar ini tidak menyimpan butiran, jadi apa yang anda tambah di sini kekal hanya selagi tab ini dibuka. Jika anda menukar bahasa, halaman ini dimuatkan semula dan apa yang anda tambah akan hilang.",
+});

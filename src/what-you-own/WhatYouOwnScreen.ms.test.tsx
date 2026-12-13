@@ -55,7 +55,7 @@ pageCases({
 	add: "Tambah harta",
 	full: "Anda telah menambah 50 item, had maksimum halaman ini. Buang satu untuk menambah yang lain.",
 	blocked:
-		"Pelayar ini tidak menyimpan butiran, jadi apa yang anda tambah di sini kekal hanya selagi tab ini dibuka.",
+		"Pelayar ini tidak menyimpan butiran, jadi apa yang anda tambah di sini kekal hanya selagi tab ini dibuka. Jika anda menukar bahasa, halaman ini dimuatkan semula dan apa yang anda tambah akan hilang.",
 	pickerTitle: "Apa yang anda mahu tambah?",
 	groups: [
 		[
@@ -191,6 +191,7 @@ pageCases({
 	removeConfirm: (name) => `Buang ${name}?`,
 	keep: "Kekalkan",
 	asAtLine: (monthYear) => `Pada ${monthYear}`,
+	staleLine: (monthYear) => `Kemas kini terakhir ${monthYear}. Elok disemak.`,
 	monthYear: (month, year) => `${MONTHS[month - 1]} ${year}`,
 	errorEmpty: "Sila masukkan nilai, atau buang item ini.",
 	errorZero: "Sila masukkan jumlah melebihi RM 0.00, atau buang item ini.",

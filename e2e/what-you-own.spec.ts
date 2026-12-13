@@ -509,7 +509,7 @@ for (const lang of LANGS)
 			]);
 			expect(await total(page)).toBe("2324800");
 			expect(await stored(page)).toEqual({
-				version: 3,
+				version: 4,
 				items: [
 					{
 						id: 1,
