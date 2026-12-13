@@ -132,7 +132,7 @@ pageCases({
 			note: "A home or land you own, at your own estimate of what it would sell for today. If it has a loan on Commitments, link it.",
 		},
 		Vehicle: {
-			note: "A car or motorbike you own, at your own estimate of what it would sell for today.",
+			note: "A car or motorbike you own, at your own estimate of what it would sell for today. If it has a loan on Commitments, link it.",
 		},
 		"Other thing you own": {
 			note: "Something else you could sell, or money someone owes you.",

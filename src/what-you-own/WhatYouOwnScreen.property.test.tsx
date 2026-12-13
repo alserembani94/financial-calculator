@@ -31,6 +31,8 @@ propertyCases({
 		vehicle: "To link a car or motorbike loan, add it on Commitments first.",
 	},
 	afterLoan: "Yours after the loan",
+	loansUnreadable:
+		"Commitments holds something this version of Petawang can't read, so a loan can't be linked just now.",
 	save: "Save",
 	editLabel: (name, value) => `Edit ${name}, ${value}`,
 	remove: "Remove",
@@ -40,7 +42,7 @@ propertyCases({
 	afterLoanLine: (after, owed) =>
 		`Yours after the loan: ${after} (owed ${owed})`,
 	afterLoanNotGiven:
-		"Linked to a loan on Commitments, with no amount owed given.",
+		"Linked to a loan on Commitments. Add its amount owed there to see what's yours after the loan.",
 	errorShareNotNumber: "Please enter a number, such as 50 or 33.33.",
 	errorShareDecimals: "Please use up to 2 decimal places.",
 	errorShareRange: "Please enter a share above 0% and up to 100%.",
@@ -58,7 +60,7 @@ propertyCases({
 		vehicle: "Add this vehicle to What you own?",
 	},
 	offerHelp:
-		"You give its value there, at your own estimate. The loan stays here, linked to it.",
+		"You enter its value there, as your own estimate. Once it's saved, this loan stays here, linked to it.",
 	offerAdd: "Add on What you own",
 	offerClose: "Close",
 });

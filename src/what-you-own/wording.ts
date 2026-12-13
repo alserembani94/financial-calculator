@@ -296,9 +296,12 @@ export const LIST = {
 	/** Linked to a loan on Commitments (copy §5): the share's value less what's still owed. */
 	afterLoan: (after: Sen, owed: Sen) =>
 		`Yours after the loan: ${formatRinggit(after)} (owed ${formatRinggit(owed)})`,
-	/** Linked to a loan with no amount owed given, so nothing to take off (#314). Draft (§23). */
+	/**
+	 * Linked to a loan with no amount owed given, so nothing to take off, and where to give it (#314,
+	 * PM314-3). Draft (§23).
+	 */
 	afterLoanNotGiven:
-		"Linked to a loan on Commitments, with no amount owed given.",
+		"Linked to a loan on Commitments. Add its amount owed there to see what's yours after the loan.",
 } as const;
 
 /** The voluntary routes' names: KWSP's own, the same in every language. */
@@ -395,7 +398,8 @@ export const PICKER = {
  * Each kind's "What is this?" note (copy §9, #309), plain facts that agree with the guide's (§16).
  * The figures are the guide's own, from its sources. Drafts, for the owner's review: PRS says when
  * there's no penalty, as the guide does. Property's "If it has a loan on Commitments, link it." is §9's,
- * left out by #309 until a loan could be linked, and back with #314 (copy §23). A kind's register, where it has one, is
+ * left out by #309 until a loan could be linked, and back with #314 (copy §23); vehicle's is the same
+ * sentence, a draft (the owner's Q3, §23). A kind's register, where it has one, is
  * the guide's own "Where to check" line, its words and its link (`REGISTERS`).
  */
 export const NOTES: Record<Kind, string> = {
@@ -416,7 +420,7 @@ export const NOTES: Record<Kind, string> = {
 	property:
 		"A home or land you own, at your own estimate of what it would sell for today. If it has a loan on Commitments, link it.",
 	vehicle:
-		"A car or motorbike you own, at your own estimate of what it would sell for today.",
+		"A car or motorbike you own, at your own estimate of what it would sell for today. If it has a loan on Commitments, link it.",
 	other: "Something else you could sell, or money someone owes you.",
 };
 
@@ -463,6 +467,12 @@ export const FORM = {
 		property: "To link a house loan, add it on Commitments first.",
 		vehicle: "To link a car or motorbike loan, add it on Commitments first.",
 	} satisfies Record<ShareKind, string>,
+	/**
+	 * In the loan choice's place while Commitments' record holds a line this build can't read, so no
+	 * link would be kept (CR314-4). Draft (§23).
+	 */
+	loansUnreadable:
+		"Commitments holds something this version of Petawang can't read, so a loan can't be linked just now.",
 	/** The form's own "Yours after the loan" (copy §5's line). */
 	afterLoan: "Yours after the loan",
 	/** The "as at" month's two choices. Draft (§17): the copy names only the whole field. */

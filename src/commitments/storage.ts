@@ -323,37 +323,64 @@ export function withKeptLinks(lines: readonly Line[]): Line[] {
 	});
 }
 
+/** A JSON object, as parsed: not null, not an array. */
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+	value !== null && typeof value === "object" && !Array.isArray(value);
+
 /**
  * Links a loan to an item on What you own (#314, decision #282, 5), on the loan: `loanId`'s line
  * gets `assetId`, and any other line linked to that item loses its link, so an item has one loan at
  * most and a loan one item. `loanId` null takes the item's link off, as when the item is removed.
- * Read again first, so nothing another tab saved is lost; a loan that's gone, or isn't a house or car
- * loan, is linked to nothing. Not done while the saved list can't be read whole (`unreadable`): a
- * save would drop the lines this build can't read, and a link isn't worth them. Returns whether the
- * list as kept now has the link asked for.
+ * A loan that's gone, or isn't a house or car loan, is linked to nothing.
+ *
+ * The record is changed where it's kept, as it's kept (CR314-1): the link is written from What you
+ * own, with no visit to Commitments, perhaps from a tab left open on an older build, so it never
+ * goes through this build's reader, which keeps only the fields it knows. Only `assetId` changes, on
+ * the lines that gain or lose it; every other field of every line, the lines past `LINES_MAX`, and
+ * the record's own fields go back as kept (JSON's spacing aside). Not done while the browser isn't
+ * keeping the list (`blocked`: this tab's copy may be older than what's kept), nor while it can't
+ * be read whole (`unreadable`). Written only when something changed. Returns whether the list as
+ * kept now has the link asked for.
  */
 export function linkAsset(loanId: number | null, assetId: number): boolean {
 	const now = loadCommitments();
-	if (now.unreadable) return false;
+	if (now.blocked || now.unreadable) return false;
+	const raw = storedRaw();
+	// Nothing kept: no loan to link, and no link to take off.
+	if (raw === null) return loanId === null;
+	if (!isRecord(raw) || !Array.isArray(raw.lines)) return false;
+	// The line this build reads for the loan: the first kept with its id (`linesFrom`).
+	const loan =
+		loanId === null
+			? undefined
+			: now.lines.find((line) => line.id === loanId && isAssetKind(line.kind));
+	const target = loan
+		? raw.lines.find(
+				(entry): entry is Record<string, unknown> =>
+					isRecord(entry) && entry.id === loan.id,
+			)
+		: undefined;
 	let changed = false;
-	const lines = now.lines.map((line): Line => {
-		const linked = line.id === loanId && isAssetKind(line.kind);
-		if (linked && line.assetId !== assetId) {
+	for (const entry of raw.lines) {
+		if (!isRecord(entry)) continue;
+		if (entry === target) {
+			if (entry.assetId !== assetId) {
+				entry.assetId = assetId;
+				changed = true;
+			}
+		} else if (entry.assetId === assetId) {
+			delete entry.assetId;
 			changed = true;
-			return { ...line, assetId };
 		}
-		if (!linked && line.assetId === assetId) {
-			changed = true;
-			const { assetId: _taken, ...rest } = line;
-			return rest;
-		}
-		return line;
-	});
-	const done =
-		loanId === null ||
-		lines.some((line) => line.id === loanId && line.assetId === assetId);
-	if (changed) saveCommitments(lines, now.guarantor);
-	return done;
+	}
+	if (!changed) return loanId === null || target !== undefined;
+	try {
+		localStorage.setItem(commitmentsStorageKey, JSON.stringify(raw));
+		return true;
+	} catch {
+		// Refused (storage full): nothing changed, and this tab keeps no copy of its own.
+		return false;
+	}
 }
 
 /** Takes an item's link off whichever loan has it (#314): the item was removed on What you own. */

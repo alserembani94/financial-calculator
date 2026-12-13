@@ -14,6 +14,7 @@ import {
 	unlinkAsset,
 	withKeptLinks,
 } from "#/commitments/storage";
+import * as buildMain from "#/commitments/test/build-main/storage";
 import {
 	dropHeldLoan,
 	fromLoanStorageKey,
@@ -224,6 +225,106 @@ describe("Commitments' record with a loan's link (#314)", () => {
 		putLines([line(), unknown]);
 		expect(linkAsset(1, 4)).toBe(false);
 		expect(keptLines()).toEqual([line(), unknown]);
+	});
+
+	it("changes only assetId where it's kept (CR314-1): unknown fields, odd values, lines past the most and the record's own fields stay as they were", () => {
+		const rent = Array.from({ length: 19 }, (_, i) =>
+			line({ id: i + 2, kind: "rent" }),
+		);
+		// A house line a later build wrote, a car line with odd details this build would tidy away
+		// on its own save, 19 more, then 2 lines past the 20 this build reads, the last linked to
+		// the same item.
+		const kept = {
+			lines: [
+				{ ...line(), futureField: 1, jointSharePct: 5000 },
+				{
+					id: 30,
+					kind: "car",
+					amount: 65_000,
+					name: 7,
+					enteredIn: "2031-01",
+					owed: -5,
+					monthsLeft: "soon",
+				},
+				...rent,
+				{ ...line({ id: 21, kind: "boat" as Line["kind"] }) },
+				{ ...line({ id: 22, kind: "car" }), assetId: 4, more: [1, 2] },
+			],
+			guarantor: "no",
+			lastId: 40,
+			futureTop: { a: 1 },
+		};
+		localStorage.setItem(commitmentsStorageKey, JSON.stringify(kept));
+		expect(loadCommitments().unreadable).toBeUndefined();
+		// Linking the house to item 4 takes the last line's link to it off, and nothing else.
+		expect(linkAsset(1, 4)).toBe(true);
+		const { assetId: _taken, ...last } = kept.lines[22] as Record<
+			string,
+			unknown
+		>;
+		expect(localStorage.getItem(commitmentsStorageKey)).toBe(
+			JSON.stringify({
+				...kept,
+				lines: [
+					{ ...kept.lines[0], assetId: 4 },
+					...kept.lines.slice(1, 22),
+					last,
+				],
+			}),
+		);
+		// Linking the car instead, then unlinking: as it was, but for the last line's link.
+		expect(linkAsset(30, 4)).toBe(true);
+		expect(unlinkAsset(4)).toBe(true);
+		expect(localStorage.getItem(commitmentsStorageKey)).toBe(
+			JSON.stringify({ ...kept, lines: [...kept.lines.slice(0, 22), last] }),
+		);
+	});
+
+	it("leaves the record alone while the browser isn't keeping the list (CR314-1)", () => {
+		putLines([line()]);
+		const before = localStorage.getItem(commitmentsStorageKey);
+		// A save refused (storage full): this tab's copy shows, and may be older than what's kept.
+		const real = localStorage;
+		vi.stubGlobal("localStorage", {
+			getItem: (key: string) => real.getItem(key),
+			setItem: (key: string, value: string) => {
+				if (key === commitmentsStorageKey) throw new Error("full");
+				real.setItem(key, value);
+			},
+			removeItem: (key: string) => real.removeItem(key),
+		});
+		saveCommitments([line({ amount: 1 })]);
+		vi.unstubAllGlobals();
+		expect(loadCommitments().blocked).toBe(true);
+		expect(linkAsset(1, 4)).toBe(false);
+		expect(unlinkAsset(4)).toBe(false);
+		expect(localStorage.getItem(commitmentsStorageKey)).toBe(before);
+	});
+
+	it("reads cleanly in production's build, whose save drops the link only (CR314-7)", () => {
+		putLines([line(), line({ id: 2, kind: "car", amount: 65_000 })], {
+			guarantor: "no",
+		});
+		linkAsset(1, 4);
+		linkAsset(2, 5);
+		expect(keptLines().map(({ assetId }) => assetId)).toEqual([4, 5]);
+		const loaded = buildMain.loadCommitments();
+		// No `unreadable`: Tax relief, which acts only on a clean read, still does (CR330-2).
+		expect(loaded).toEqual({
+			lines: [line(), line({ id: 2, kind: "car", amount: 65_000 })],
+			guarantor: "no",
+			blocked: false,
+		});
+		buildMain.saveCommitments(loaded.lines, loaded.guarantor);
+		expect(keptLines()).toEqual([
+			line(),
+			line({ id: 2, kind: "car", amount: 65_000 }),
+		]);
+		expect(loadCommitments()).toEqual({
+			lines: [line(), line({ id: 2, kind: "car", amount: 65_000 })],
+			guarantor: "no",
+			blocked: false,
+		});
 	});
 
 	it("keeps each line's link as it's kept now when the Commitments page saves: an edit keeps it, and one What you own took off stays off", () => {

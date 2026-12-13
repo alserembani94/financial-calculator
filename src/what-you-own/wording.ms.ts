@@ -227,7 +227,7 @@ export const LIST: Words<typeof en.LIST> = {
 		`Milik anda selepas pinjaman: ${formatRinggit(after)} (baki hutang ${formatRinggit(owed)})`,
 	// Draf (§23, #314).
 	afterLoanNotGiven:
-		"Dipautkan kepada pinjaman di Komitmen, tanpa baki hutang dimasukkan.",
+		"Dipautkan kepada pinjaman di Komitmen. Masukkan baki hutangnya di sana untuk melihat milik anda selepas pinjaman.",
 };
 
 export const EPF: Words<typeof en.EPF> = {
@@ -311,8 +311,9 @@ export const NOTES: Words<typeof en.NOTES> = {
 	// Ayat pinjaman §9 kembali dengan #314 (§23).
 	property:
 		"Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. Jika ada pinjaman di Komitmen, pautkannya.",
+	// Draf (§23): ayat pinjaman harta, untuk kenderaan juga.
 	vehicle:
-		"Kereta atau motosikal milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri.",
+		"Kereta atau motosikal milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. Jika ada pinjaman di Komitmen, pautkannya.",
 	other: "Barang lain yang boleh dijual, atau wang yang terhutang kepada anda.",
 };
 
@@ -351,6 +352,9 @@ export const FORM: Words<typeof en.FORM> = {
 			"Untuk memautkan pinjaman kereta atau motosikal, tambahkannya di Komitmen dahulu.",
 	},
 	afterLoan: "Milik anda selepas pinjaman",
+	// Draf (§23, CR314-4).
+	loansUnreadable:
+		"Komitmen menyimpan sesuatu yang tidak dapat dibaca oleh versi Petawang ini, jadi pinjaman tidak dapat dipautkan buat masa ini.",
 	// Draf (§17).
 	month: "Bulan",
 	year: "Tahun",

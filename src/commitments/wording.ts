@@ -392,7 +392,7 @@ export const ASSET_OFFER = {
 		vehicle: "Add this vehicle to What you own?",
 	} satisfies Record<"property" | "vehicle", string>,
 	/** The value is asked there, never taken from the loan (commitment-types.md §7a). Draft. */
-	help: "You give its value there, at your own estimate. The loan stays here, linked to it.",
+	help: "You enter its value there, as your own estimate. Once it's saved, this loan stays here, linked to it.",
 	/** A link to What you own's form, with the loan linked. Draft. */
 	add: "Add on What you own",
 	/** Closes the offer. Draft. */

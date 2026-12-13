@@ -1,5 +1,11 @@
 import { ArrowLeft } from "lucide-react";
-import { type FormEvent, type ReactNode, useId, useState } from "react";
+import {
+	type FormEvent,
+	type ReactNode,
+	useEffect,
+	useId,
+	useState,
+} from "react";
 import { Button as RACButton, Link as RACLink } from "react-aria-components";
 import {
 	Button,
@@ -7,6 +13,7 @@ import {
 	Card,
 	Disclosure,
 	formatRinggit,
+	isMotionReduced,
 	Link,
 	MoneyField,
 	NumberField,
@@ -45,7 +52,15 @@ import {
 import { sitePath } from "#/site/site-pages";
 import { ToolLinkLine } from "#/site/ToolLinkLine";
 import { SITE_WORDS } from "#/site/words";
-import { type FromLoan, handOverLoan } from "#/what-you-own/from-loan";
+import {
+	dropHeldLoan,
+	type FromLoan,
+	handOverLoan,
+} from "#/what-you-own/from-loan";
+import {
+	isFull as isOwnListFull,
+	loadWhatYouOwn,
+} from "#/what-you-own/storage";
 import {
 	CcrisCard,
 	CcrisExplainer,
@@ -163,6 +178,8 @@ const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
 const REMOVE_ALL_ID = "commitment-remove-all";
 /** The offer to add a new house or car loan's property or vehicle to What you own (#314). */
 const OFFER_ID = "commitment-asset-offer";
+/** The offer itself, brought into view as it shows (QA314-1). */
+const OFFER_SECTION_ID = "commitment-asset-offer-card";
 /** Salary's zakat's row: there's one at most. */
 const ZAKAT_ROW_ID = "commitment-zakat";
 /** A line's row, by its id: unique in the list (#206). */
@@ -243,6 +260,31 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	 * lines, which What you own can't link to.
 	 */
 	const [offer, setOffer] = useState<FromLoan | null>(null);
+	// A hand-off to What you own that wasn't taken (the link pressed, then Back before What you own
+	// opened) goes as Commitments shows again, so it never opens a form later, unasked (CR314-5).
+	useEffect(() => {
+		dropHeldLoan();
+	}, []);
+	// Once a new offer shows and focus is back on Add, both are brought into view: after the first
+	// line on a phone, or under a list on a laptop, they'd sit below the fold (QA314-1). After
+	// useFocusAfterClose's frame, so the focus doesn't scroll it away again.
+	const sheetClosed = sheet.at === "closed";
+	useEffect(() => {
+		if (offer === null || !sheetClosed) return;
+		let inner = 0;
+		const outer = requestAnimationFrame(() => {
+			inner = requestAnimationFrame(() =>
+				document.getElementById(OFFER_SECTION_ID)?.scrollIntoView({
+					block: "nearest",
+					behavior: isMotionReduced() ? "auto" : "smooth",
+				}),
+			);
+		});
+		return () => {
+			cancelAnimationFrame(outer);
+			cancelAnimationFrame(inner);
+		};
+	}, [offer, sheetClosed]);
 
 	/**
 	 * A change to the list: kept with the link's while they show, else saved (#229), with each
@@ -281,13 +323,15 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	 * ended line opens as "Still paying" does, from either button, so a plain Save never brings it
 	 * back with no end unseen (CR223-3).
 	 */
-	const edit = (line: Line) =>
+	const edit = (line: Line) => {
+		setOffer(null);
 		setSheet({
 			at: "form",
 			kind: line.kind,
 			line: lineAsOf(line, month),
 			stillPaying: countdown(line, month)?.ended ?? false,
 		});
+	};
 	const onSave = (kind: Kind, line: Line | undefined, entry: Entry) => {
 		// An edit is dated to the month the page counts in, the one its form was counted down to
 		// (CR223-2); a new line to the month it's added in, so a tab left open across a month end
@@ -308,8 +352,12 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 		setSheet({ at: "closed" });
 		// A new house or car loan, saved: the offer, right after Add, which keeps focus as after any
 		// new line; the offer's question is announced (#314).
+		// Not while What you own's list is full: its form wouldn't open there (QA314-4).
 		const offered: FromLoan | null =
-			!line && !fromLink && isAssetKind(kind)
+			!line &&
+			!fromLink &&
+			isAssetKind(kind) &&
+			!isOwnListFull(loadWhatYouOwn())
 				? { kind: kind === "house" ? "property" : "vehicle", loanId: id }
 				: null;
 		setOffer(offered);
@@ -441,7 +489,12 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 						<Button
 							id={ADD_ID}
 							className="self-start"
-							onPress={() => setSheet({ at: "pick" })}
+							onPress={() => {
+								// The offer goes as the sheet opens, so a second one after it is
+								// announced again (CR314-6).
+								setOffer(null);
+								setSheet({ at: "pick" });
+							}}
 						>
 							{PAGE.add}
 						</Button>
@@ -529,7 +582,11 @@ function AssetOffer({
 	const { ASSET_OFFER } = useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();
 	return (
-		<section aria-labelledby={OFFER_ID} data-offer={offer.kind}>
+		<section
+			id={OFFER_SECTION_ID}
+			aria-labelledby={OFFER_ID}
+			data-offer={offer.kind}
+		>
 			<Card>
 				<h2 id={OFFER_ID} className="text-title-sm wrap-break-word">
 					{ASSET_OFFER.question[offer.kind]}
@@ -538,7 +595,13 @@ function AssetOffer({
 				<div className="flex flex-wrap gap-2">
 					<RACLink
 						href={href("/what-you-own")}
-						onPress={() => handOverLoan(offer)}
+						// Handed over only on a plain press, which opens What you own in this tab. Ctrl, Cmd
+						// or Shift opens it in another tab or window, which has a sessionStorage of its
+						// own: the hand-off would stay here and open a form later, unasked (CR314-5).
+						onPress={(event) => {
+							if (!event.ctrlKey && !event.metaKey && !event.shiftKey)
+								handOverLoan(offer);
+						}}
 						className={buttonStyles({ class: "cursor-pointer" })}
 					>
 						{ASSET_OFFER.add}

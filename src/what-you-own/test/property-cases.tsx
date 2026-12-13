@@ -16,7 +16,7 @@ import type { Line } from "#/commitments";
 import { clearCommitments, commitmentsStorageKey } from "#/commitments/storage";
 import { getRouter } from "#/router";
 import { clear } from "#/salary/storage";
-import { dropHeldLoan } from "../from-loan";
+import { dropHeldLoan, handOverLoan, heldLoan } from "../from-loan";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -40,6 +40,8 @@ export interface PropertyWords {
 	loanOptionNotGiven: (name: string) => string;
 	noLoans: { property: string; vehicle: string };
 	afterLoan: string;
+	/** In the loan choice's place while Commitments holds a line this build can't read (§23). */
+	loansUnreadable: string;
 	save: string;
 	editLabel: (name: string, value: string) => string;
 	remove: string;
@@ -403,6 +405,171 @@ export function propertyCases(W: PropertyWords) {
 		});
 	});
 
+	describe(`${W.ownPath}: a link is written only when it can be kept (#314 review)`, () => {
+		const keptCommitments = () => localStorage.getItem(commitmentsStorageKey);
+		async function editHouseToRefinance(
+			user: ReturnType<typeof userEvent.setup>,
+		) {
+			await user.click(
+				screen.getByRole("button", {
+					name: named(W.editLabel("Rumah Kajang", "RM 900,000.00")),
+				}),
+			);
+			await user.click(
+				within(sheet()).getByRole("radio", {
+					name: named(W.loanOption("Refinance", "RM 300,000.00")),
+				}),
+			);
+		}
+		const twoLoans = () =>
+			commitments([
+				{ name: "Rumah Kajang", owed: 38_200_000, assetId: 1 },
+				{ name: "Refinance", owed: 30_000_000 },
+			]);
+
+		it("an edit saved after another tab removed the item links nothing (CR314-2)", async () => {
+			own([HOUSE]);
+			twoLoans();
+			await visit(W.ownPath);
+			const user = userEvent.setup();
+			await editHouseToRefinance(user);
+			const before = keptCommitments();
+			// Removed in another tab, its storage event not yet here.
+			own([]);
+			await user.click(within(sheet()).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(keptCommitments()).toBe(before);
+		});
+
+		it("under a newer build's record, Save and Remove leave Commitments as it was (CR314-3)", async () => {
+			localStorage.setItem(
+				whatYouOwnStorageKey,
+				JSON.stringify({ version: 4, items: [HOUSE] }),
+			);
+			twoLoans();
+			const before = keptCommitments();
+			await visit(W.ownPath);
+			const user = userEvent.setup();
+			// Save: the item stays for this tab only, so no loan is linked to it.
+			await editHouseToRefinance(user);
+			await user.click(within(sheet()).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(keptCommitments()).toBe(before);
+			// Remove: the item is still kept, so its loan keeps its link.
+			await user.click(
+				screen.getByRole("button", {
+					name: named(W.editLabel("Rumah Kajang", "RM 900,000.00")),
+				}),
+			);
+			await user.click(
+				within(sheet()).getByRole("button", {
+					name: named(W.removeLabel("Rumah Kajang", "RM 900,000.00")),
+				}),
+			);
+			await user.click(
+				within(
+					within(sheet()).getByRole("group", {
+						name: W.removeConfirm("Rumah Kajang"),
+					}),
+				).getByRole("button", { name: W.remove }),
+			);
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(keptCommitments()).toBe(before);
+		});
+
+		it("with What you own's saves refused, Save and Remove leave Commitments as it was (CR314-3)", async () => {
+			own([HOUSE]);
+			twoLoans();
+			const before = keptCommitments();
+			const real = localStorage;
+			vi.stubGlobal("localStorage", {
+				getItem: (key: string) => real.getItem(key),
+				setItem: (key: string, value: string) => {
+					if (key === whatYouOwnStorageKey) throw new Error("full");
+					real.setItem(key, value);
+				},
+				removeItem: (key: string) => real.removeItem(key),
+				clear: () => real.clear(),
+				key: (index: number) => real.key(index),
+				get length() {
+					return real.length;
+				},
+			});
+			await visit(W.ownPath);
+			const user = userEvent.setup();
+			await editHouseToRefinance(user);
+			await user.click(within(sheet()).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(real.getItem(commitmentsStorageKey)).toBe(before);
+			await user.click(
+				screen.getByRole("button", {
+					name: named(W.editLabel("Rumah Kajang", "RM 900,000.00")),
+				}),
+			);
+			await user.click(
+				within(sheet()).getByRole("button", {
+					name: named(W.removeLabel("Rumah Kajang", "RM 900,000.00")),
+				}),
+			);
+			await user.click(
+				within(
+					within(sheet()).getByRole("group", {
+						name: W.removeConfirm("Rumah Kajang"),
+					}),
+				).getByRole("button", { name: W.remove }),
+			);
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(real.getItem(commitmentsStorageKey)).toBe(before);
+		});
+
+		it("says a loan can't be linked while Commitments holds a line it can't read, and leaves the link as it is (CR314-4)", async () => {
+			own([HOUSE]);
+			localStorage.setItem(
+				commitmentsStorageKey,
+				JSON.stringify({
+					lines: [
+						{
+							id: 1,
+							kind: "house",
+							amount: 185_000,
+							name: "Rumah Kajang",
+							enteredIn: "2026-12",
+							owed: 38_200_000,
+							assetId: 1,
+						},
+						{
+							id: 2,
+							kind: "boat",
+							amount: 100,
+							name: "",
+							enteredIn: "2026-12",
+						},
+					],
+				}),
+			);
+			const before = keptCommitments();
+			const { container } = await visit(W.ownPath);
+			const user = userEvent.setup();
+			await user.click(
+				screen.getByRole("button", {
+					name: named(W.editLabel("Rumah Kajang", "RM 900,000.00")),
+				}),
+			);
+			const form = sheet();
+			expect(within(form).queryByRole("radiogroup")).toBeNull();
+			expect(within(form).getByText(W.loansUnreadable)).toBeInTheDocument();
+			expect(figure("after-loan")).toBeNull();
+			expect(await axe(container)).toHaveNoViolations();
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(keptCommitments()).toBe(before);
+			// A new vehicle's form says so too, in place of "add it on Commitments first".
+			const vehicle = await openKind(user, W.vehicle);
+			expect(within(vehicle).getByText(W.loansUnreadable)).toBeInTheDocument();
+			expect(within(vehicle).queryByText(W.noLoans.vehicle)).toBeNull();
+		});
+	});
+
 	describe(`${W.commitmentsPath}: the offer after a new house or car loan (#314)`, () => {
 		async function addLoan(
 			user: ReturnType<typeof userEvent.setup>,
@@ -486,6 +653,78 @@ export function propertyCases(W: PropertyWords) {
 			);
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			expect(offer()).toBeNull();
+		});
+
+		it("announces a second offer of the same kind: the offer goes as Add opens the sheet (CR314-6)", async () => {
+			await visit(W.commitmentsPath);
+			const user = userEvent.setup();
+			const announced = () =>
+				screen
+					.getAllByRole("status")
+					.some((status) => status.textContent === W.offerQuestion.property);
+			await addLoan(user, W.houseLoan);
+			expect(announced()).toBe(true);
+			await user.click(screen.getByRole("button", { name: W.addCommitment }));
+			expect(offer()).toBeNull();
+			expect(announced()).toBe(false);
+			await user.keyboard("{Escape}");
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			await addLoan(user, W.houseLoan);
+			expect(announced()).toBe(true);
+		});
+
+		it("Close by mouse gives focus back to Add (QA314-5)", async () => {
+			await visit(W.commitmentsPath);
+			const user = userEvent.setup();
+			await addLoan(user, W.carLoan);
+			await user.click(screen.getByRole("button", { name: W.offerClose }));
+			expect(offer()).toBeNull();
+			await waitFor(() =>
+				expect(
+					screen.getByRole("button", { name: W.addCommitment }),
+				).toHaveFocus(),
+			);
+		});
+
+		it("offers nothing while What you own's list is full (QA314-4)", async () => {
+			own(
+				Array.from({ length: 50 }, (_, i) => ({
+					id: i + 1,
+					kind: "other",
+					name: "",
+					asAt: "2026-12",
+					value: 100,
+				})),
+			);
+			await visit(W.commitmentsPath);
+			const user = userEvent.setup();
+			await addLoan(user, W.houseLoan);
+			expect(offer()).toBeNull();
+		});
+
+		it("hands the loan over only on a plain press: Ctrl or Cmd opens another tab, and leaves nothing held here (CR314-5)", async () => {
+			await visit(W.commitmentsPath);
+			const user = userEvent.setup();
+			await addLoan(user, W.houseLoan);
+			const link = screen.getByRole("link", { name: W.offerAdd });
+			// Kept from opening anything in the test's window: the browser would open a new tab.
+			link.addEventListener("click", (event) => event.preventDefault());
+			for (const key of ["Control", "Meta", "Shift"]) {
+				await user.keyboard(`{${key}>}`);
+				await user.click(link);
+				await user.keyboard(`{/${key}}`);
+				expect(heldLoan()).toBeNull();
+			}
+		});
+
+		it("drops a hand-off that wasn't taken when Commitments shows again, so What you own opens no form later (CR314-5)", async () => {
+			commitments([{ name: "Rumah Kajang" }]);
+			handOverLoan({ kind: "property", loanId: 1 });
+			const { unmount } = await visit(W.commitmentsPath);
+			expect(heldLoan()).toBeNull();
+			unmount();
+			await visit(W.ownPath);
+			expect(screen.queryByRole("dialog")).toBeNull();
 		});
 
 		it("keeps a loan's link through an edit, and removing the loan leaves the house on What you own, unlinked", async () => {

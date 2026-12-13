@@ -2034,7 +2034,8 @@ const PW = {
 			`Your share: ${share}% of ${value}`,
 		afterLoan: (after: string, owed: string) =>
 			`Yours after the loan: ${after} (owed ${owed})`,
-		notGiven: "Linked to a loan on Commitments, with no amount owed given.",
+		notGiven:
+			"Linked to a loan on Commitments. Add its amount owed there to see what's yours after the loan.",
 		edit: (name: string, value: string) => `Edit ${name}, ${value}`,
 	},
 	ms: {
@@ -2058,7 +2059,7 @@ const PW = {
 		afterLoan: (after: string, owed: string) =>
 			`Milik anda selepas pinjaman: ${after} (baki hutang ${owed})`,
 		notGiven:
-			"Dipautkan kepada pinjaman di Komitmen, tanpa baki hutang dimasukkan.",
+			"Dipautkan kepada pinjaman di Komitmen. Masukkan baki hutangnya di sana untuk melihat milik anda selepas pinjaman.",
 		edit: (name: string, value: string) => `Ubah ${name}, ${value}`,
 	},
 } as const;

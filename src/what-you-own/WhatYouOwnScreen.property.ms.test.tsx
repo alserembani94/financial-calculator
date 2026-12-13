@@ -33,6 +33,8 @@ propertyCases({
 			"Untuk memautkan pinjaman kereta atau motosikal, tambahkannya di Komitmen dahulu.",
 	},
 	afterLoan: "Milik anda selepas pinjaman",
+	loansUnreadable:
+		"Komitmen menyimpan sesuatu yang tidak dapat dibaca oleh versi Petawang ini, jadi pinjaman tidak dapat dipautkan buat masa ini.",
 	save: "Simpan",
 	editLabel: (name, value) => `Ubah ${name}, ${value}`,
 	remove: "Buang",
@@ -42,7 +44,7 @@ propertyCases({
 	afterLoanLine: (after, owed) =>
 		`Milik anda selepas pinjaman: ${after} (baki hutang ${owed})`,
 	afterLoanNotGiven:
-		"Dipautkan kepada pinjaman di Komitmen, tanpa baki hutang dimasukkan.",
+		"Dipautkan kepada pinjaman di Komitmen. Masukkan baki hutangnya di sana untuk melihat milik anda selepas pinjaman.",
 	errorShareNotNumber: "Sila masukkan nombor, contohnya 50 atau 33.33.",
 	errorShareDecimals: "Sila gunakan sehingga 2 tempat perpuluhan.",
 	errorShareRange:
@@ -61,7 +63,7 @@ propertyCases({
 		vehicle: "Tambah kenderaan ini ke Harta anda?",
 	},
 	offerHelp:
-		"Nilainya anda masukkan di sana, mengikut anggaran anda sendiri. Pinjaman ini kekal di sini, dipautkan kepadanya.",
+		"Anda masukkan nilainya di sana, mengikut anggaran anda sendiri. Selepas disimpan, pinjaman ini kekal di sini dan dipautkan kepadanya.",
 	offerAdd: "Tambah di Harta anda",
 	offerClose: "Tutup",
 });

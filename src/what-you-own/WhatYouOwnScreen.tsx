@@ -75,7 +75,6 @@ import {
 	type EpfItem,
 	edited,
 	type FormKind,
-	ITEMS_MAX,
 	type Item,
 	isEpfItem,
 	isShareKind,
@@ -98,6 +97,7 @@ import { type Measures, measures } from "./measures";
 import { HOUSEHOLD_RATIOS } from "./sources";
 import {
 	epfItemIn,
+	isFull,
 	type Loaded,
 	loadWhatYouOwn,
 	nextId,
@@ -153,12 +153,6 @@ const DECIMAL_TYPED_MAX = 24;
 const ADD_ID = "own-add";
 const FULL_ID = "own-full";
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
-/**
- * Whether the list holds the most it keeps, counting kept items this build can't read. EPF isn't
- * counted: it's always listed (#311).
- */
-const isFull = ({ items, unread = 0 }: Loaded) =>
-	items.filter((item) => !isEpfItem(item)).length + unread >= ITEMS_MAX;
 /**
  * The loans on Commitments a property or vehicle can be linked to (#314): its own loan kind's, in
  * the order added, but for those linked to another item on the list. A loan linked to an item
@@ -231,13 +225,17 @@ export function WhatYouOwnScreen() {
 	// The loans on Commitments as saved, which a property or vehicle is linked to (#314): the link is
 	// kept there, on the loan. Saved ones only, even while a link's lines show unsaved (#229): they
 	// aren't kept, so nothing can be linked to them.
-	const [loans, setLoans] = useState(() => loadCommitments().lines);
+	const [commitmentsKept, setCommitmentsKept] = useState(loadCommitments);
+	const loans = commitmentsKept.lines;
+	// A link is written only to a record read whole (`linkAsset`): with a line this build can't
+	// read, the form says so in place of the choice, which wouldn't stick (CR314-4).
+	const linkable = commitmentsKept.unreadable !== true;
 	// From Commitments' offer (#314): a new house or car loan handed over in this tab, for a new
 	// property or vehicle linked to it. Taken once, as the page arrives, while the loan is there and
 	// free, and the list isn't full; dropped either way, below.
 	const [fromLoan] = useState(() => {
 		const held = heldLoan();
-		if (!held || askedEpf || isFull(loaded)) return null;
+		if (!held || askedEpf || isFull(loaded) || !linkable) return null;
 		const free = loansFor(held.kind, loans, items);
 		return free.some(({ id }) => id === held.loanId) ? held : null;
 	});
@@ -281,7 +279,7 @@ export function WhatYouOwnScreen() {
 			if (event.key === null || event.key === commitmentsStorageKey) {
 				if (!fromLink) reload();
 				// The links follow what's saved, a link's lines showing or not (#314).
-				setLoans(loadCommitments().lines);
+				setCommitmentsKept(loadCommitments());
 			}
 			// Salary's record holds the age, and Your map's figure from a link's Save (#311).
 			if (
@@ -341,9 +339,11 @@ export function WhatYouOwnScreen() {
 		const kept = saveWhatYouOwn(next);
 		const after = { ...now, items: next, blocked: !kept };
 		setLoaded(after);
-		if (kept && loan !== undefined && (item || added)) {
+		// Only while the item is still on the list being kept: an edit saved after another tab
+		// removed it links nothing, so no loan is linked to an id that's gone (CR314-2).
+		if (kept && loan !== undefined && next.some((each) => each.id === id)) {
 			linkAsset(loan, id);
-			setLoans(loadCommitments().lines);
+			setCommitmentsKept(loadCommitments());
 		}
 		setSheet({ at: "closed" });
 		// An edited item's Edit stays in place, so the sheet gives it focus back itself.
@@ -371,7 +371,7 @@ export function WhatYouOwnScreen() {
 		const after = change((now) => now.items.filter(({ id }) => id !== item.id));
 		if (!after.blocked && isShareKind(item.kind)) {
 			unlinkAsset(item.id);
-			setLoans(loadCommitments().lines);
+			setCommitmentsKept(loadCommitments());
 		}
 		setSheet({ at: "closed" });
 		setFocusTo(ADD_ID);
@@ -456,6 +456,7 @@ export function WhatYouOwnScreen() {
 				age={age}
 				items={items}
 				loans={loans}
+				linkable={linkable}
 				month={month}
 				onSheet={setSheet}
 				onClose={closeSheet}
@@ -1179,6 +1180,7 @@ function OwnSheet({
 	age,
 	items,
 	loans,
+	linkable,
 	month,
 	onSheet,
 	onClose,
@@ -1192,6 +1194,8 @@ function OwnSheet({
 	/** The list, and Commitments' saved lines: the loans a property or vehicle can link (#314). */
 	items: readonly Item[];
 	loans: readonly Line[];
+	/** Whether Commitments' record reads whole, so a link can be written (CR314-4). */
+	linkable: boolean;
 	month: string;
 	onSheet: (sheet: Sheet) => void;
 	onClose: () => void;
@@ -1248,6 +1252,7 @@ function OwnSheet({
 						sheet.loanId ??
 						(sheet.item ? linkedLoan(sheet.item, loans)?.id : undefined)
 					}
+					linkable={linkable}
 					month={month}
 					onBack={() => onSheet({ at: "pick", from: sheet.kind })}
 					onCancel={onClose}
@@ -1370,6 +1375,7 @@ function OwnForm({
 	item,
 	loans,
 	linked,
+	linkable,
 	month: pageMonth,
 	onBack,
 	onCancel,
@@ -1383,6 +1389,11 @@ function OwnForm({
 	loans: readonly Line[];
 	/** The loan it's linked to as the form opens, if any. */
 	linked: number | undefined;
+	/**
+	 * Whether a loan can be linked: not while Commitments' record holds a line this build can't
+	 * read, as no link is written then (CR314-4). The choice gives way to a line saying so.
+	 */
+	linkable: boolean;
 	/** The page's month: a loan past its last month owes nothing more. */
 	month: string;
 	onBack: () => void;
@@ -1425,7 +1436,9 @@ function OwnForm({
 			? String(linked)
 			: NO_LOAN,
 	);
-	const loan = loans.find(({ id }) => String(id) === loanChoice);
+	const loan = linkable
+		? loans.find(({ id }) => String(id) === loanChoice)
+		: undefined;
 	const byUnits = isUnitsKind(kind);
 	const problem = byUnits ? null : valueProblem(value);
 	const reading = readUnits(units, price);
@@ -1452,7 +1465,8 @@ function OwnForm({
 			dateProblem === null &&
 			entry
 		)
-			onSave(entry, shared ? (loan?.id ?? null) : undefined);
+			// No choice shown, nothing to link: the item's link, if any, stays as it is.
+			onSave(entry, shared && linkable ? (loan?.id ?? null) : undefined);
 		else {
 			setTried(true);
 			const first =
@@ -1623,7 +1637,14 @@ function OwnForm({
 				</div>
 			) : null}
 			{isShareKind(kind) ? (
-				loans.length === 0 ? (
+				!linkable ? (
+					<p
+						className="text-small text-content-secondary"
+						data-note="loans-unreadable"
+					>
+						{FORM.loansUnreadable}
+					</p>
+				) : loans.length === 0 ? (
 					<p className="text-small text-content-secondary" data-note="no-loans">
 						{FORM.noLoans[kind]}
 					</p>

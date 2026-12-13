@@ -216,10 +216,11 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// A property or vehicle linked to its loan (#314, the approved copy §5 and §10.2): the loan's
 	// amount still owed, "baki hutang", as §6 says it (the owner question above), only in brackets
 	// at the end of "Milik anda selepas pinjaman: …" and of a loan's choice on the form; and the
-	// draft lines for a loan with no amount owed given (§23), as §6's "Baki hutang tidak dimasukkan".
+	// draft lines for a loan with no amount owed given (§23), as §6's "Baki hutang tidak dimasukkan",
+	// the row's as the line's last sentence (PM314-3).
 	/\(baki hutang RM\u00a0[\d,]+\.\d{2}\)$/gu,
 	/\(baki hutang tidak dimasukkan\)$/gu,
-	/\btanpa baki hutang dimasukkan\.$/gu,
+	/\bMasukkan baki hutangnya di sana untuk melihat milik anda selepas pinjaman\.$/gu,
 ];
 
 /** Other forms of an avoided word that its endings don't reach: me-, di- and pe- forms. */

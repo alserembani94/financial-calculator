@@ -2519,7 +2519,7 @@ const OFFER = {
 		save: "Save commitment",
 		property: "Add this property to What you own?",
 		vehicle: "Add this vehicle to What you own?",
-		help: "You give its value there, at your own estimate. The loan stays here, linked to it.",
+		help: "You enter its value there, as your own estimate. Once it's saved, this loan stays here, linked to it.",
 		link: "Add on What you own",
 		close: "Close",
 	},
@@ -2532,7 +2532,7 @@ const OFFER = {
 		save: "Simpan komitmen",
 		property: "Tambah hartanah ini ke Harta anda?",
 		vehicle: "Tambah kenderaan ini ke Harta anda?",
-		help: "Nilainya anda masukkan di sana, mengikut anggaran anda sendiri. Pinjaman ini kekal di sini, dipautkan kepadanya.",
+		help: "Anda masukkan nilainya di sana, mengikut anggaran anda sendiri. Selepas disimpan, pinjaman ini kekal di sini dan dipautkan kepadanya.",
 		link: "Tambah di Harta anda",
 		close: "Tutup",
 	},
@@ -2632,3 +2632,65 @@ for (const width of [320, 375] as const)
 		}
 		expect(wide).toEqual([]);
 	});
+
+for (const { width, height, listed, motion } of [
+	{ width: 390, height: 844, listed: false, motion: "reduce" },
+	{ width: 1280, height: 800, listed: true, motion: "no-preference" },
+] as const)
+	test(`at ${width}×${height}${listed ? " with a line listed" : ", the first line"}: the offer is in view after Save, with Add focused above it (QA314-1)`, async ({
+		page,
+	}) => {
+		const O = OFFER["/commitments"];
+		await page.emulateMedia({ reducedMotion: motion });
+		await page.setViewportSize({ width, height });
+		if (listed) await seedLines(page, [line(1, "personal", 50_000)]);
+		await page.goto("/commitments");
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await addLoan(page, O, O.house);
+		await expect(page.getByRole("button", { name: O.add })).toBeFocused();
+		await expect(page.locator("[data-offer]")).toBeInViewport({ ratio: 1 });
+		await expect(page.getByRole("button", { name: O.add })).toBeInViewport({
+			ratio: 1,
+		});
+	});
+
+test("a Ctrl- or Cmd-clicked offer opens What you own in another tab and leaves no hand-off behind in this one (CR314-5, QA314-2)", async ({
+	page,
+	context,
+}) => {
+	const O = OFFER["/commitments"];
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto("/commitments");
+	await page.getByRole("heading", { level: 1 }).waitFor();
+	await addLoan(page, O, O.house);
+	const opened = context.waitForEvent("page");
+	await page
+		.getByRole("link", { name: O.link })
+		.click({ modifiers: ["ControlOrMeta"] });
+	await (await opened).close();
+	// Still on Commitments here, with nothing held for What you own.
+	await expect(page).toHaveURL(/\/commitments$/);
+	expect(
+		await page.evaluate(() => sessionStorage.getItem("petawang-own-from-loan")),
+	).toBeNull();
+	await page.getByRole("button", { name: O.close }).click();
+	await page.goto("/what-you-own");
+	await page.getByRole("heading", { level: 1 }).waitFor();
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("closing the offer with the mouse gives focus back to Add, and it stays there (QA314-5)", async ({
+	page,
+}) => {
+	const O = OFFER["/commitments"];
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto("/commitments");
+	await page.getByRole("heading", { level: 1 }).waitFor();
+	await addLoan(page, O, O.car);
+	await page.getByRole("button", { name: O.close }).click();
+	await expect(page.getByRole("button", { name: O.add })).toBeFocused();
+	await page.waitForTimeout(300);
+	expect(await page.evaluate(() => document.activeElement?.id ?? "none")).toBe(
+		"commitment-add",
+	);
+});
