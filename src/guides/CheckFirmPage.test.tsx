@@ -426,7 +426,7 @@ describe("what the page never shows (#321, the owner's rules on #301)", () => {
 		expect(main.length).toBeGreaterThan(3000);
 		// "bank Islam" in lower case is Malay for "Islamic bank", as PIDM's own Malay page writes it,
 		// not the bank of that name: that phrase, once, on the Malay page, and only it, is taken out.
-		const generic = /\bbank perdagangan dan bank Islam yang dilesenkan\b/gu;
+		const generic = /\bbank perdagangan dan bank Islam berlesen\b/gu;
 		expect(main.match(generic) ?? []).toHaveLength(lang === "ms" ? 1 : 0);
 		expect(namesAFirm(main.replace(generic, ""))).toBe(false);
 		expect(namesAFirm("bank perdagangan dan Bank Islam")).toBe(true);

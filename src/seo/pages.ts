@@ -1053,10 +1053,10 @@ const GUIDES: Record<
 			card: "Semak syarikat atau skim",
 			// Draft (#321), written from the meaning.
 			description:
-				"Daftar awam SC, BNM, PIDM dan PPA: maklumat yang diberikan oleh setiap satu tentang syarikat atau skim, dan tanda amaran yang diterangkan oleh SC dan BNM.",
-			line: "Daftar awam dan maklumat yang diberikan oleh setiap satu",
+				"Daftar awam SC, BNM, PIDM dan PPA: apa yang ditunjukkan oleh setiap daftar tentang syarikat atau skim, serta tanda amaran yang diterangkan oleh SC dan BNM.",
+			line: "Daftar awam dan apa yang ditunjukkan oleh setiap daftar",
 			notice:
-				"Tanda amaran yang dipetik daripada SC dan BNM kekal milik mereka, dan tidak dikongsi di bawah CC BY 4.0.",
+				"Tanda amaran yang dipetik daripada SC dan BNM ialah hak cipta mereka dan tidak dikongsi di bawah CC BY 4.0.",
 		},
 	},
 };

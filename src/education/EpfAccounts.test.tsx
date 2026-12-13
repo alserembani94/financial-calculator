@@ -37,7 +37,7 @@ describe("Your EPF accounts: the copy (#321, copy §26.3)", () => {
 	)("is the copy word for word, in %s", (_, words, site, __, i) => {
 		const A = words.EPF_ACCOUNTS;
 		expect(A.heading).toBe(row("Heading")[i]);
-		expect(A.accountsHeading).toBe(row("Accounts: heading")[i]);
+		expect(norm(A.accountsHeading)).toBe(row("Accounts: heading")[i]);
 		for (const [n, line] of A.intro.entries())
 			expect(norm(line)).toBe(row(`Intro ${n + 1}`)[i]);
 		for (const account of A.accounts)

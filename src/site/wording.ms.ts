@@ -95,8 +95,9 @@ export const NAV: Words<typeof en.NAV> = {
 		"savings-and-investments":
 			"Apa itu setiap jenis dan siapa yang mengawal selianya",
 		// Drafts (#321), written from the meaning.
-		"check-a-firm": "Daftar awam dan maklumat yang diberikan oleh setiap satu",
-		"epf-accounts": "Persaraan, Sejahtera dan Fleksibel, dan mulai umur 55",
+		"check-a-firm": "Daftar awam dan apa yang ditunjukkan oleh setiap daftar",
+		"epf-accounts":
+			"Persaraan, Sejahtera dan Fleksibel, serta perubahan pada umur 55",
 		epf: "Simpanan persaraan yang dicarum oleh anda dan majikan",
 		socso: "Perlindungan jika anda cedera semasa bekerja atau hilang upaya",
 		eis: "Perlindungan jika anda kehilangan pekerjaan",

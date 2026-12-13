@@ -100,18 +100,18 @@ export const WHAT_IT_IS: Words<typeof en.WHAT_IT_IS> = {
 	],
 };
 
-// "Akaun KWSP anda" (#321): drafts written from the meaning (what-you-own copy §26), for the Malay
-// specialist's pass. KWSP's account and scheme names are its own, the same in both languages.
+// "Akaun KWSP anda" (#321): drafts written from the meaning (what-you-own copy §26), reworded in
+// the Malay specialist's pass (13 Dec). KWSP's account and scheme names are its own, the same in both languages.
 export const EPF_ACCOUNTS: Words<typeof en.EPF_ACCOUNTS> = (() => {
 	const { from, persaraan, sejahtera, fleksibel, fleksibelMinimum } = EPF_SPLIT;
 	const { akaun55, emas } = EPF_AGES;
 	return {
 		heading: "Akaun KWSP anda",
 		intro: [
-			`Sejak ${longDay(from)}, KWSP menyimpan simpanan ahli yang berumur bawah ${akaun55} tahun dalam tiga akaun. Setiap caruman dibahagikan antara ketiga-⁠tiganya: ${persaraan}% ke Akaun Persaraan, ${sejahtera}% ke Akaun Sejahtera dan ${fleksibel}% ke Akaun Fleksibel.`,
+			`Sejak ${longDay(from)}, simpanan ahli KWSP yang berumur bawah ${akaun55} tahun diletakkan dalam tiga akaun. Setiap caruman diagihkan kepada ketiga-⁠tiga akaun itu: ${persaraan}% ke Akaun Persaraan, ${sejahtera}% ke Akaun Sejahtera dan ${fleksibel}% ke Akaun Fleksibel.`,
 			"Ketiga-⁠tiga akaun menerima kadar dividen yang sama.",
 		],
-		accountsHeading: "Tiga akaun",
+		accountsHeading: "Ketiga-⁠tiga akaun",
 		accounts: [
 			{
 				name: "Akaun Persaraan",
@@ -119,7 +119,7 @@ export const EPF_ACCOUNTS: Words<typeof en.EPF_ACCOUNTS> = (() => {
 			},
 			{
 				name: "Akaun Sejahtera",
-				text: `Untuk keperluan sebelum persaraan. Simpanan ini boleh dikeluarkan bagi tujuan tertentu seperti perumahan, pendidikan, kesihatan, perlindungan insurans dan haji, serta pada umur ${EPF_AGES.sejahtera}, tertakluk kepada terma dan syarat KWSP.`,
+				text: `Untuk keperluan sebelum persaraan. Simpanan ini boleh dikeluarkan untuk tujuan tertentu seperti perumahan, pendidikan, kesihatan, perlindungan insurans dan haji, serta apabila ahli mencapai umur ${EPF_AGES.sejahtera}, tertakluk kepada terma dan syarat KWSP.`,
 			},
 			{
 				name: "Akaun Fleksibel",
@@ -128,7 +128,7 @@ export const EPF_ACCOUNTS: Words<typeof en.EPF_ACCOUNTS> = (() => {
 		],
 		allThree: `Dalam keadaan yang ditetapkan oleh KWSP, seperti hilang upaya, kematian atau meninggalkan negara, simpanan dalam ketiga-⁠tiga akaun boleh dikeluarkan sebelum umur ${akaun55}.`,
 		moving:
-			"Simpanan boleh dipindahkan dari Akaun Fleksibel ke Akaun Sejahtera atau Akaun Persaraan, dan dari Akaun Sejahtera ke Akaun Persaraan. Pemindahan tidak boleh dibatalkan.",
+			"Simpanan boleh dipindahkan dari Akaun Fleksibel ke Akaun Sejahtera atau Akaun Persaraan, dan dari Akaun Sejahtera ke Akaun Persaraan. Pemindahan yang telah dibuat tidak boleh dibatalkan.",
 		from55: {
 			heading: `Mulai umur ${akaun55}`,
 			text: `Pada umur ${akaun55}, simpanan dalam ketiga-⁠tiga akaun dipindahkan ke Akaun 55, yang boleh dikeluarkan mulai umur itu. Caruman selepas umur ${akaun55} dimasukkan ke Akaun Emas, yang boleh dikeluarkan mulai umur ${emas}.`,
@@ -136,27 +136,27 @@ export const EPF_ACCOUNTS: Words<typeof en.EPF_ACCOUNTS> = (() => {
 		voluntary: {
 			heading: "Caruman sukarela",
 			intro:
-				"Selain caruman daripada gaji, wang tambahan boleh dicarum ke dalam KWSP. Setiap cara mempunyai nama yang diberikan oleh KWSP:",
+				"Selain caruman daripada gaji, wang tambahan boleh dicarum ke dalam KWSP. KWSP menamakan setiap cara seperti berikut:",
 			schemes: [
 				{
 					name: "i⁠-⁠Simpan",
-					text: "Wang yang dicarum oleh ahli sendiri ke dalam simpanan KWSP mereka, selain caruman daripada gaji.",
+					text: "Wang yang dicarum sendiri oleh ahli ke dalam simpanan KWSP mereka, di samping caruman daripada gaji, jika ada.",
 				},
 				{
 					name: "i⁠-⁠Topup",
-					text: "Caruman melebihi kadar yang ditetapkan oleh undang-⁠undang, yang dibayar bersama caruman gaji oleh pekerja, majikan atau kedua-⁠duanya.",
+					text: "Caruman melebihi kadar wajib di bawah undang-⁠undang, yang dibayar oleh pekerja, majikan atau kedua-⁠duanya bersama caruman daripada gaji.",
 				},
 				{
 					name: "i⁠-⁠Saraan",
-					text: "Untuk mereka yang bekerja sendiri, seperti pekerja ekonomi gig: caruman mereka sendiri, ditambah insentif daripada Kerajaan, sehingga had tahunan.",
+					text: "Untuk mereka yang bekerja sendiri, seperti pekerja gig: caruman mereka sendiri, dengan insentif tambahan daripada Kerajaan sehingga had tahunan.",
 				},
 				{
 					name: "i⁠-⁠Suri",
-					text: "Untuk suri rumah: caruman ke dalam akaun KWSP mereka, ditambah insentif daripada Kerajaan sehingga had tahunan, bagi yang berdaftar dalam eKasih, pangkalan data kemiskinan nasional.",
+					text: "Untuk suri rumah yang berdaftar dalam eKasih, iaitu pangkalan data kemiskinan nasional: caruman ke dalam akaun KWSP mereka, dengan insentif tambahan daripada Kerajaan sehingga had tahunan.",
 				},
 			],
 			terms:
-				"Syarat penyertaan dan had bagi setiap satu dinyatakan di halaman KWSP sendiri.",
+				"Syarat kelayakan dan had bagi setiap skim ini dinyatakan di halaman KWSP sendiri.",
 		},
 	};
 })();
