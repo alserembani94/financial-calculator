@@ -73,7 +73,7 @@ No string names a platform, app, broker or fund house (owner's rule, 2026-12-12)
 | Gold line | {grams} g at {price} a gram | {grams} g pada harga {price} segram |
 | Monthly line | Adding {amount} a month | Menambah {amount} sebulan |
 | Linked loan | Yours after the loan: {equity} (owed {owed}) | Milik anda selepas pinjaman: {equity} (baki hutang {owed}) |
-| Matured deposit | Matured on {date}; assumed renewed at the same rate | Matang pada {date}; dianggap diperbaharui pada kadar yang sama |
+| Matured deposit | Matured on {date}; assumed renewed at the same rate | Telah matang pada {date}; dianggap diperbaharui pada kadar yang sama (Malay specialist, #315; was "Matang pada {date}; …", which beside #315's "Akan matang pada …" didn't say it had passed) |
 | Projection | At {age}: about {amount} in today's money | Pada umur {age}: kira-kira {amount} dalam nilai wang hari ini |
 | Projection, own rate | At {age}: about {amount} in today's money, at your rate of {rate} a year | Pada umur {age}: kira-kira {amount} dalam nilai wang hari ini, pada kadar anda {rate} setahun |
 | No rate | Add your own rate to see it at {age} | Masukkan kadar anda untuk melihatnya pada umur {age} |
@@ -196,7 +196,7 @@ Each choice: name · line, then its "What is this?" note.
 | Own rate help, no record | Petawang doesn't suggest one. Without it, this isn't projected. | Petawang tidak mencadangkan kadar. Tanpanya, item ini tidak diunjurkan. |
 | Own rate help, with record | Leave empty to use {scheme}'s own last 10 years. | Biarkan kosong untuk menggunakan rekod 10 tahun {scheme} sendiri. |
 | Back to record | Use the published record | Guna rekod yang diterbitkan |
-| Paid this year | Paid in so far in {year} (optional) | Dibayar setakat ini pada {year} (pilihan) |
+| Paid this year | Paid in so far in {year} (optional) | Jumlah dibayar bagi tahun {year} setakat ini (pilihan) (Malay specialist, #315; was "Dibayar setakat ini pada {year} (pilihan)", which followed "so far in" word for word) |
 | Paid this year help | Used on the Tax relief page. | Digunakan di halaman Pelepasan cukai. |
 | Save | Save | Simpan |
 | Remove | Remove | Buang |
@@ -232,7 +232,7 @@ Each choice: name · line, then its "What is this?" note.
 | Share | Your share | Bahagian anda |
 | Share help | If you own it with someone, the part that's yours. | Jika dimiliki bersama, bahagian milik anda. |
 | After saving a house or car loan (on Commitments) | Add this {property/vehicle} to What you own? | Tambah {hartanah/kenderaan} ini ke Harta anda? |
-| SSPN withdrawn | Taken out so far in {year} (optional) | Dikeluarkan setakat ini pada {year} (pilihan) |
+| SSPN withdrawn | Taken out so far in {year} (optional) | Jumlah dikeluarkan bagi tahun {year} setakat ini (pilihan) (Malay specialist, #315; was "Dikeluarkan setakat ini pada {year} (pilihan)", as "Paid this year") |
 
 ### 10.3 Errors
 
@@ -245,7 +245,7 @@ Each choice: name · line, then its "What is this?" note.
 | Units not a number | Please enter a number, such as 20 or 12.5. | Sila masukkan nombor, contohnya 20 atau 12.5. |
 | Too many decimals | Please use up to 4 decimal places. | Sila gunakan sehingga 4 tempat perpuluhan. |
 | As at in the future | Please choose this month or earlier. | Sila pilih bulan ini atau lebih awal. |
-| Matures before start | Please choose a date after the deposit was placed. | Sila pilih tarikh selepas deposit dibuat. |
+| Matures before start | Please choose a date after the deposit was placed. | Sila pilih bulan selepas deposit bermula. (Malay specialist, #315; was "Sila pilih tarikh selepas deposit dibuat.": "dibuat" is an odd verb for placing a deposit, and the field is a month) |
 | Rate out of range, market | Please enter a rate from −50.00% to 50.00% a year. | Sila masukkan kadar antara −50.00% hingga 50.00% setahun. |
 | Rate out of range, deposit or scheme | Please enter a rate of 0.00% or more. | Sila masukkan kadar 0.00% atau lebih. |
 | EPF Konvensional below 2.50% | EPF Konvensional savings have a legal minimum dividend of 2.50% a year. | Simpanan KWSP Konvensional mempunyai dividen minimum 2.50% setahun mengikut undang-undang. |
@@ -329,7 +329,7 @@ Each choice: name · line, then its "What is this?" note.
 | Your map link to Simulator | Try your own figures in the Simulator | Cuba angka anda sendiri dalam Simulator |
 | Storage blocked | This browser isn't saving details, so what you add here stays only while this tab is open. | Pelayar ini tidak menyimpan butiran, jadi apa yang anda tambah di sini kekal hanya selagi tab ini dibuka. |
 | Clear saved details (adds) | Also clears What you own and the Simulator's settings. | Turut mengosongkan Harta anda dan tetapan Simulator. |
-| January prompt | It's a new year: add what you've paid in for {year}. | Tahun baharu: tambah jumlah yang anda bayar untuk {year}. |
+| January prompt | It's a new year: add what you've paid in for {year}. | Tahun baharu: masukkan jumlah yang anda bayar bagi tahun {year}. (Malay specialist, #315; was "Tahun baharu: tambah jumlah yang anda bayar untuk {year}.": "tambah jumlah" can read as "increase the amount") |
 | Prefilled link band | From a link: {n} items. Save to replace what you've added on What you own. | Daripada pautan: {n} item. Simpan untuk menggantikan apa yang anda tambah di Harta anda. |
 
 ## 15. Questions for the owner (answered 2026-12-12: all as recommended)
@@ -720,16 +720,16 @@ Keeping What you own current (#315) uses §5's "Stale", "Matured deposit" and "L
 |---|---|---|
 | List: a deposit's rate (draft) | {rate} a year | {rate} setahun |
 | List: a deposit's maturity, before it's passed (draft) | Matures in {month year} | Akan matang pada {month year} |
-| List: SSPN's or PRS's amount paid in, with its year (draft, from §10.1's field) | Paid in so far in {year}: {amount} | Dibayar setakat ini pada {year}: {amount} |
-| List: SSPN's amount taken out, with its year (draft, from §10.2's field) | Taken out so far in {year}: {amount} | Dikeluarkan setakat ini pada {year}: {amount} |
-| List: EPF's voluntary contributions paid in (draft) | Voluntary contributions paid in so far in {year}: {amount} | Caruman sukarela yang dibayar setakat ini pada {year}: {amount} |
-| EPF form: the field (draft; §10.1's "Paid in so far in {year} (optional)", naming what's paid in, as the form also holds the accounts) | Voluntary contributions paid in so far in {year} (optional) | Caruman sukarela yang dibayar setakat ini pada {year} (pilihan) |
-| The amounts' help, in place of §10.1's "Used on the Tax relief page." until Tax relief reads them, once on a form, under the last of the year's fields, and read with each (draft; PM315-2, QA315-2: only what it does now, with no promise of what comes later) | Kept with its year. | Disimpan mengikut tahun. |
+| List: SSPN's or PRS's amount paid in, with its year (draft, from §10.1's field) | Paid in so far in {year}: {amount} | Jumlah dibayar bagi tahun {year} setakat ini: {amount} (Malay specialist, #315; was "Dibayar setakat ini pada {year}: {amount}") |
+| List: SSPN's amount taken out, with its year (draft, from §10.2's field) | Taken out so far in {year}: {amount} | Jumlah dikeluarkan bagi tahun {year} setakat ini: {amount} (Malay specialist, #315; was "Dikeluarkan setakat ini pada {year}: {amount}") |
+| List: EPF's voluntary contributions paid in (draft) | Voluntary contributions paid in so far in {year}: {amount} | Caruman sukarela bagi tahun {year} setakat ini: {amount} (Malay specialist, #315; was "Caruman sukarela yang dibayar setakat ini pada {year}: {amount}": a contribution is already paid in) |
+| EPF form: the field (draft; §10.1's "Paid in so far in {year} (optional)", naming what's paid in, as the form also holds the accounts) | Voluntary contributions paid in so far in {year} (optional) | Caruman sukarela bagi tahun {year} setakat ini (pilihan) (Malay specialist, #315; was "Caruman sukarela yang dibayar setakat ini pada {year} (pilihan)") |
+| The amounts' help, in place of §10.1's "Used on the Tax relief page." until Tax relief reads them, once on a form, under the last of the year's fields, and read with each (draft; PM315-2, QA315-2: only what it does now, with no promise of what comes later) | Kept with its year. | Direkodkan mengikut tahun. (Malay specialist, #315; was "Disimpan mengikut tahun.": "disimpan" also reads as "deposited" or the site's "saved") |
 | Error: a year's amount paid in or taken out over RM 100,000,000.00 (draft; QA315-4: §10.3's "Value too high" says "an item", but the limit here is for the amount) | {typed} is more than this page can keep (RM 100,000,000.00). | {typed} melebihi had halaman ini (RM 100,000,000.00). |
 | FD rate, with "(optional)" as the other optional fields (§10.2's "Rate a year") | Rate a year (optional) | Kadar setahun (pilihan) |
-| FD: the month it was placed (draft; §10.3's "after the deposit was placed" names it) | Placed in (optional) | Dibuat pada (pilihan) |
+| FD: the month it was placed (draft; §10.3's "after the deposit was placed" names it) | Placed in (optional) | Bermula pada (pilihan) (Malay specialist, #315; was "Dibuat pada (pilihan)": banks print "Tarikh mula" and "Tarikh matang" on a deposit; "Bermula pada" pairs with "Matang pada" for a month) |
 | FD matures, with "(optional)" (§10.2's "Matures on") | Matures on (optional) | Matang pada (pilihan) |
-| Under the maturity month, in place of §10.2's "FD matured note" (draft; PM315-4: "You can change it." could mean the rate, the month or the assumption) | The month the deposit matures. After that, Petawang assumes it's renewed at the same rate. You can change the rate or this month at any time. | Bulan deposit ini matang. Selepas itu, Petawang menganggap ia diperbaharui pada kadar yang sama. Anda boleh mengubah kadar atau bulan ini pada bila-bila masa. |
+| Under the maturity month, in place of §10.2's "FD matured note" (draft; PM315-4: "You can change it." could mean the rate, the month or the assumption) | The month the deposit matures. After that, Petawang assumes it's renewed at the same rate. You can change the rate or this month at any time. | Bulan deposit ini matang. Selepas bulan itu, Petawang menganggap deposit ini diperbaharui pada kadar yang sama. Anda boleh mengubah kadar atau bulan ini pada bila-bila masa. (Malay specialist, #315; was "… Selepas itu, Petawang menganggap ia diperbaharui …": "ia" for a thing copies "it") |
 | An optional month's first choice: none given (draft) | Not given | Tidak dinyatakan |
 | Error: a deposit's rate above 50.00%, a new limit (draft; see owner question 4 below. The field takes nothing below 0.00%, so in practice this shows only above 50.00%) | Please enter a rate from 0.00% to 50.00% a year. | Sila masukkan kadar antara 0.00% hingga 50.00% setahun. |
 | After §14's "Storage blocked", as Commitments' (QA218-3) (draft) | Changing the language reloads the page, so it would be lost. | Jika anda menukar bahasa, halaman ini dimuatkan semula dan apa yang anda tambah akan hilang. |

@@ -40,29 +40,31 @@ currentCases({
 	sspn: ["SSPN", "Simpanan pendidikan dengan PTPTN"],
 	prs: ["PRS", "Skim Persaraan Swasta"],
 	rate: "Kadar setahun (pilihan)",
-	placed: "Dibuat pada (pilihan)",
+	placed: "Bermula pada (pilihan)",
 	matures: "Matang pada (pilihan)",
 	maturedNote:
-		"Bulan deposit ini matang. Selepas itu, Petawang menganggap ia diperbaharui pada kadar yang sama. Anda boleh mengubah kadar atau bulan ini pada bila-⁠bila masa.",
+		"Bulan deposit ini matang. Selepas bulan itu, Petawang menganggap deposit ini diperbaharui pada kadar yang sama. Anda boleh mengubah kadar atau bulan ini pada bila-⁠bila masa.",
 	notGiven: "Tidak dinyatakan",
 	rateLine: (rate) => `${rate} setahun`,
 	maturesLine: (monthYear) => `Akan matang pada ${monthYear}`,
 	maturedLine: (monthYear) =>
-		`Matang pada ${monthYear}; dianggap diperbaharui pada kadar yang sama`,
-	paidIn: (year) => `Dibayar setakat ini pada ${year} (pilihan)`,
-	takenOut: (year) => `Dikeluarkan setakat ini pada ${year} (pilihan)`,
-	paidInHelp: "Disimpan mengikut tahun.",
+		`Telah matang pada ${monthYear}; dianggap diperbaharui pada kadar yang sama`,
+	paidIn: (year) => `Jumlah dibayar bagi tahun ${year} setakat ini (pilihan)`,
+	takenOut: (year) =>
+		`Jumlah dikeluarkan bagi tahun ${year} setakat ini (pilihan)`,
+	paidInHelp: "Direkodkan mengikut tahun.",
 	paidInEpf: (year) =>
-		`Caruman sukarela yang dibayar setakat ini pada ${year} (pilihan)`,
-	paidLine: (year, amount) => `Dibayar setakat ini pada ${year}: ${amount}`,
+		`Caruman sukarela bagi tahun ${year} setakat ini (pilihan)`,
+	paidLine: (year, amount) =>
+		`Jumlah dibayar bagi tahun ${year} setakat ini: ${amount}`,
 	takenLine: (year, amount) =>
-		`Dikeluarkan setakat ini pada ${year}: ${amount}`,
+		`Jumlah dikeluarkan bagi tahun ${year} setakat ini: ${amount}`,
 	paidEpfLine: (year, amount) =>
-		`Caruman sukarela yang dibayar setakat ini pada ${year}: ${amount}`,
+		`Caruman sukarela bagi tahun ${year} setakat ini: ${amount}`,
 	newYear: (year) =>
-		`Tahun baharu: tambah jumlah yang anda bayar untuk ${year}.`,
+		`Tahun baharu: masukkan jumlah yang anda bayar bagi tahun ${year}.`,
 	errorFuture: "Sila pilih bulan ini atau lebih awal.",
-	errorMaturesBefore: "Sila pilih tarikh selepas deposit dibuat.",
+	errorMaturesBefore: "Sila pilih bulan selepas deposit bermula.",
 	errorRate: "Sila masukkan kadar antara 0.00% hingga 50.00% setahun.",
 	errorYearTooLarge: (typed) =>
 		`${typed} melebihi had halaman ini (RM 100,000,000.00).`,

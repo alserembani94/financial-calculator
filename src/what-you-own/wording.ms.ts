@@ -210,19 +210,21 @@ export const LIST: Words<typeof en.LIST> = {
 	rate: (bp) => `${formatBasisPoints(bp)} setahun`,
 	// Draf (§24, #315).
 	matures: (month) => `Akan matang pada ${formatMonth(month, "ms")}`,
+	// Pakar bahasa Melayu (#315): "Telah" ditambah, berbeza dengan "Akan matang" (§5).
 	matured: (month) =>
-		`Matang pada ${formatMonth(month, "ms")}; dianggap diperbaharui pada kadar yang sama`,
+		`Telah matang pada ${formatMonth(month, "ms")}; dianggap diperbaharui pada kadar yang sama`,
 	// Draf (§24, #315).
 	paidIn: (year, amount) =>
-		`Dibayar setakat ini pada ${year}: ${formatRinggit(amount)}`,
+		`Jumlah dibayar bagi tahun ${year} setakat ini: ${formatRinggit(amount)}`,
 	// Draf (§24, #315).
 	takenOut: (year, amount) =>
-		`Dikeluarkan setakat ini pada ${year}: ${formatRinggit(amount)}`,
+		`Jumlah dikeluarkan bagi tahun ${year} setakat ini: ${formatRinggit(amount)}`,
 	// Draf (§24, #315).
 	paidInEpf: (year, amount) =>
-		`Caruman sukarela yang dibayar setakat ini pada ${year}: ${formatRinggit(amount)}`,
+		`Caruman sukarela bagi tahun ${year} setakat ini: ${formatRinggit(amount)}`,
+	// Pakar bahasa Melayu (#315): "masukkan", kerana "tambah jumlah" boleh bermaksud menambah jumlah itu (§14).
 	newYear: (year) =>
-		`Tahun baharu: tambah jumlah yang anda bayar untuk ${year}.`,
+		`Tahun baharu: masukkan jumlah yang anda bayar bagi tahun ${year}.`,
 	// "unit" tidak berubah bagi satu unit.
 	units: (units, price) =>
 		`${formatQuantity(units)} unit pada harga ${formatPrice(price)}`,
@@ -289,8 +291,7 @@ export const EPF: Words<typeof en.EPF> = {
 	// Draf (§19).
 	investAsAt: "Nilai unit i\u2060-\u2060Invest pada",
 	// Draf (§24, #315).
-	paidIn: (year) =>
-		`Caruman sukarela yang dibayar setakat ini pada ${year} (pilihan)`,
+	paidIn: (year) => `Caruman sukarela bagi tahun ${year} setakat ini (pilihan)`,
 	// Draf (§19).
 	moved:
 		"Pada umur 55, KWSP telah memindahkan simpanan ketiga-⁠tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i\u2060-\u2060Akaun.",
@@ -383,18 +384,20 @@ export const FORM: Words<typeof en.FORM> = {
 	// Draf (§24, #315): "(pilihan)" ditambah.
 	rate: "Kadar setahun (pilihan)",
 	// Draf (§24, #315).
-	placed: "Dibuat pada (pilihan)",
+	placed: "Bermula pada (pilihan)",
 	// Draf (§24, #315): "(pilihan)" ditambah.
 	matures: "Matang pada (pilihan)",
 	// Draf (§24, PM315-4).
 	maturedNote:
-		"Bulan deposit ini matang. Selepas itu, Petawang menganggap ia diperbaharui pada kadar yang sama. Anda boleh mengubah kadar atau bulan ini pada bila-⁠bila masa.",
+		"Bulan deposit ini matang. Selepas bulan itu, Petawang menganggap deposit ini diperbaharui pada kadar yang sama. Anda boleh mengubah kadar atau bulan ini pada bila-⁠bila masa.",
 	// Draf (§24, #315).
 	notGiven: "Tidak dinyatakan",
-	paidIn: (year) => `Dibayar setakat ini pada ${year} (pilihan)`,
-	takenOut: (year) => `Dikeluarkan setakat ini pada ${year} (pilihan)`,
+	// Pakar bahasa Melayu (#315): §10.1 dan §10.2, susunan seperti "bagi tahun" KWSP.
+	paidIn: (year) => `Jumlah dibayar bagi tahun ${year} setakat ini (pilihan)`,
+	takenOut: (year) =>
+		`Jumlah dikeluarkan bagi tahun ${year} setakat ini (pilihan)`,
 	// Draf (§24, PM315-2): bantuan §10.1 belum benar.
-	paidInHelp: "Disimpan mengikut tahun.",
+	paidInHelp: "Direkodkan mengikut tahun.",
 	// Draf (§17).
 	month: "Bulan",
 	year: "Tahun",
@@ -429,7 +432,8 @@ export const FORM: Words<typeof en.FORM> = {
 			"Sila masukkan bahagian melebihi 0% dan tidak lebih daripada 100%.",
 		// Draf (§24, #315): had baharu 50.00%, bukan daripada spesifikasi (CR315-3).
 		rate: `Sila masukkan kadar antara ${formatBasisPoints(FD_RATE_MIN)} hingga ${formatBasisPoints(FD_RATE_MAX)} setahun.`,
-		"matures-before": "Sila pilih tarikh selepas deposit dibuat.",
+		// Pakar bahasa Melayu (#315): §10.3, sepadan dengan label "Bermula pada".
+		"matures-before": "Sila pilih bulan selepas deposit bermula.",
 	},
 	// Draf (§17).
 	errorsAdding: {
