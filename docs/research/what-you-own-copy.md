@@ -807,3 +807,141 @@ How the approved strings are used:
 5. **The row's range**: §5's approved line was one figure ("about {amount}"); the draft shows low to high, as ADR-0003 asks. Approve?
 6. **§8's "the scheme's own last 10 years"** is approved, but Tabung Haji's record has 7 years (2019 onwards). Changed in #316's review to "the scheme's own record, up to its last 10 published years" (§8): owner to confirm.
 7. **The Simulator link** ("Try your own figures in the Simulator", §5) waits for the Simulator (#317).
+
+## 26. How to check a firm and Your EPF accounts drafts (#321)
+
+Drafted 2026-12-13 for "How to check a firm or scheme" (`/check-a-firm`, `/ms/check-a-firm`), the second page of the Guides' "Savings and investments" group, and the "Your EPF accounts" section of the EPF page (`/epf#your-epf-accounts`, `/ms/epf#your-epf-accounts`), linked under both "Guides: Deductions" (after EPF) and "Guides: Savings and investments" (#301's resolution). **Every string here is a draft, for the owner's review**; the Malay is written from the meaning, for the Malay specialist's pass. The page's footer line is §1's "Footer line", with these titles among its {guide links}.
+
+What the page does and doesn't do (#301): each public register and what it tells you, by the body that keeps it, linked on its publisher's own site and never copied; no firm, platform or app named, not even as an example; no checklist of Petawang's own. The warning signs are only the SC's and BNM's, quoted word for word in §26.2 with their pages (`src/guides/check-a-firm.ts`): the SC's "Characteristics of Current Investment Scams Perpetrated" leave out the lines that name a platform or app (Telegram, Facebook, WhatsApp, Instagram) and the one that puts "Shariah-compliant" in quotation marks; the first stops before its example. BNM's lines are its own Malay where "Scam dan Penipuan" has them; the SC has no Malay page with them, so the Malay page quotes its English, marked "(dalam bahasa Inggeris)" and `lang="en"`. The SC's TIPU lines are the SC's own Malay, with its English glosses on the English page.
+
+Each source's address, the day it was read (2026-12-13, but the KWSP pages) and its check-again-by date are in `src/guides/savings-sources.ts`. KWSP's four voluntary contributions' pages couldn't be opened (kwsp.gov.my answers 403 to automation), so they're `unopened`, show no "Checked" date, and the lines they back give no amount, rate, cap or age.
+
+### 26.1 How to check a firm or scheme
+
+| Where | English | Malay |
+|---|---|---|
+| Card name (share card, draft) | Check a firm or scheme | Semak syarikat atau skim |
+| Description (meta) | The public registers kept by the SC, BNM, PIDM and PPA: what each tells you about a firm or scheme, and the warning signs the SC and BNM describe. | Daftar awam SC, BNM, PIDM dan PPA: maklumat yang diberikan oleh setiap satu tentang syarikat atau skim, dan tanda amaran yang diterangkan oleh SC dan BNM. |
+| Drawer line | The public registers, and what each tells you | Daftar awam dan maklumat yang diberikan oleh setiap satu |
+| Title | How to check a firm or scheme | Cara menyemak syarikat atau skim |
+| Intro 1 | Malaysia's regulators and other public bodies keep registers of the firms they license or protect, and lists of firms and schemes found operating without a licence. This page says what each one tells you, and links to it on its publisher's own site. | Pengawal selia dan badan awam lain di Malaysia menyimpan daftar syarikat yang dilesenkan atau dilindungi oleh mereka, serta senarai syarikat dan skim yang didapati beroperasi tanpa lesen. Halaman ini menerangkan maklumat yang diberikan oleh setiap daftar dan senarai itu, dan memautkannya terus ke laman web badan yang menerbitkannya. |
+| Intro 2 | Petawang doesn't check firms, keep a list of its own or name any firm. A register shows what its publisher knows on the day you look. | Petawang tidak menyemak syarikat, tidak menyimpan senarai sendiri dan tidak menamakan mana-mana syarikat. Setiap daftar menunjukkan apa yang diketahui oleh penerbitnya pada hari anda menyemaknya. |
+| sc: heading | Investments: the Securities Commission | Pelaburan: Suruhanjaya Sekuriti |
+| sc: note | The Securities Commission Malaysia (SC) regulates the capital market, including unit trusts, private retirement schemes and shares, and the firms and people that deal in them. | Suruhanjaya Sekuriti Malaysia (SC) mengawal selia pasaran modal, termasuk unit amanah, skim persaraan swasta dan saham, serta syarikat dan individu yang berurusan dengannya. |
+| sc.checker: name | Investment Checker (Semak Sebelum Labur) | Semak Sebelum Labur |
+| sc.checker: text | Whether a person or firm is licensed or registered by the SC to offer, promote or sell capital market products and services in Malaysia. A search also shows names on the SC's Investor Alert List. | Sama ada seseorang individu atau syarikat dilesenkan atau didaftarkan oleh SC untuk menawarkan, mempromosikan atau menjual produk dan perkhidmatan pasaran modal di Malaysia. Carian juga menunjukkan nama yang tersenarai dalam Senarai Amaran Pelabur SC. |
+| sc.checker: link | The SC's Investment Checker | Investment Checker SC |
+| sc.licensed: name | Licensed and registered persons | Individu dan syarikat berlesen dan berdaftar |
+| sc.licensed: text | The SC's public register of the firms and people it licenses or registers, and those it did in the past, so the public can tell whether they're dealing with one. | Daftar awam SC bagi syarikat dan individu yang dilesenkan atau didaftarkan olehnya, termasuk yang pernah berlesen atau berdaftar, supaya orang ramai boleh memastikan sama ada mereka berurusan dengan pihak yang berlesen atau berdaftar. |
+| sc.licensed: link | The SC's register of licensed and registered persons | Daftar individu dan syarikat berlesen dan berdaftar SC |
+| sc.alerts: name | Investor Alert List | Senarai Amaran Pelabur |
+| sc.alerts: text | Firms, people and websites the SC has found to be unauthorised, including possible clones that pretend to be a legitimate firm. The SC says the list isn't complete, and that investing through an unauthorised firm or person isn't protected under Malaysia's securities laws. | Syarikat, individu dan laman web yang didapati oleh SC tidak mempunyai kebenaran, termasuk entiti yang mungkin menyamar sebagai syarikat yang sah. Menurut SC, senarai ini tidak lengkap, dan pelaburan melalui syarikat atau individu yang tidak mempunyai kebenaran tidak dilindungi di bawah undang-undang sekuriti Malaysia. |
+| sc.alerts: link | The SC's Investor Alert List | Senarai Amaran Pelabur SC |
+| sc.shariah: name | List of Shariah-Compliant Securities | Senarai Sekuriti Patuh Syariah |
+| sc.shariah: text | The securities listed on Bursa Malaysia that the SC's Shariah Advisory Council has classified as Shariah-compliant. The council approves the list periodically. It lists securities, not the firms that sell them. | Sekuriti yang disenaraikan di Bursa Malaysia dan diklasifikasikan sebagai patuh Syariah oleh Majlis Penasihat Syariah SC. Majlis itu meluluskan senarai ini dari semasa ke semasa. Senarai ini menamakan sekuriti, bukan syarikat yang menjualnya. |
+| sc.shariah: link | The SC's List of Shariah-Compliant Securities | Senarai Sekuriti Patuh Syariah SC |
+| bnm: heading | Banks, insurers and takaful: Bank Negara Malaysia | Bank, insurans dan takaful: Bank Negara Malaysia |
+| bnm: note | Bank Negara Malaysia (BNM) licenses banks, insurers and takaful operators, money changers and remittance services. BNM says only those it licenses may offer these financial services in Malaysia. Investments in the capital market are regulated by the SC. | Bank Negara Malaysia (BNM) melesenkan bank, syarikat insurans dan pengendali takaful, pengurup wang dan penyedia perkhidmatan kiriman wang. Menurut BNM, hanya pihak yang dilesenkan olehnya dibenarkan menyediakan perkhidmatan kewangan ini di Malaysia. Pelaburan dalam pasaran modal dikawal selia oleh SC. |
+| bnm.directories: name | Directories of financial service providers | Direktori penyedia perkhidmatan kewangan |
+| bnm.directories: text | Every financial service provider BNM has licensed, approved or registered: banks, insurers and takaful operators, development financial institutions, payment service providers, money services businesses and more. | Semua penyedia perkhidmatan kewangan yang dilesenkan, diluluskan atau didaftarkan oleh BNM: bank, syarikat insurans dan pengendali takaful, institusi kewangan pembangunan, penyedia perkhidmatan pembayaran, perniagaan perkhidmatan wang dan lain-lain. |
+| bnm.directories: link | BNM's directories | Direktori BNM |
+| bnm.alerts: name | Financial Consumer Alert List | Senarai Amaran Pengguna Kewangan |
+| bnm.alerts: text | Firms and schemes that may falsely claim to be licensed, authorised or regulated by BNM, added from the public's reports and BNM's checks of them. BNM says a firm or scheme that isn't on the list, or has been taken off it, isn't necessarily licensed or regulated by BNM. | Syarikat dan skim yang mungkin mendakwa secara palsu bahawa mereka dilesenkan, diberi kuasa atau dikawal selia oleh BNM, berdasarkan laporan orang ramai dan penilaian BNM terhadap laporan itu. Menurut BNM, syarikat atau skim yang tiada dalam senarai ini, atau telah dikeluarkan daripadanya, tidak semestinya dilesenkan atau dikawal selia oleh BNM. |
+| bnm.alerts: link | BNM's Financial Consumer Alert List | Senarai Amaran Pengguna Kewangan BNM |
+| pidm: heading | Deposit protection: PIDM | Perlindungan deposit: PIDM |
+| pidm: note | Perbadanan Insurans Deposit Malaysia (PIDM) protects deposits up to RM 250,000.00 per depositor at each member bank. It doesn't protect investments such as unit trusts or shares. | Perbadanan Insurans Deposit Malaysia (PIDM) melindungi deposit sehingga RM 250,000.00 bagi setiap pendeposit di setiap bank ahli. PIDM tidak melindungi pelaburan seperti unit amanah atau saham. |
+| pidm.members: name | Member banks | Bank ahli |
+| pidm.members: text | Every commercial bank and Islamic bank licensed in Malaysia is a PIDM member by law, and shows PIDM's sign at the entrance of its branches. | Setiap bank perdagangan dan bank Islam yang dilesenkan di Malaysia wajib menjadi ahli PIDM, dan mempamerkan tanda keahlian PIDM di pintu masuk cawangannya. |
+| pidm.members: link | PIDM's list of member banks | Senarai bank ahli PIDM |
+| ppa: heading | Private Retirement Schemes: PPA | Skim Persaraan Swasta: PPA |
+| ppa: note | The SC regulates Private Retirement Schemes (PRS). The Private Pension Administrator (PPA) keeps each member's central record. | SC mengawal selia Skim Persaraan Swasta (PRS). Pentadbir Pencen Swasta (PPA) menyimpan rekod pusat setiap ahli. |
+| ppa.providers: name | PRS providers | Penyedia PRS |
+| ppa.providers: text | The firms that offer PRS funds, as PPA lists them, with how to contact each. | Syarikat yang menawarkan dana PRS, seperti yang disenaraikan oleh PPA, berserta cara menghubungi setiap satu. |
+| ppa.providers: link | PPA's list of PRS providers | Senarai penyedia PRS oleh PPA |
+| signs: heading | Warning signs, in the regulators' words | Tanda amaran, menurut pengawal selia |
+| signs: intro | The SC and BNM describe how scams and illegal schemes often look. Their words are quoted below as they publish them. Petawang adds no list of its own. | SC dan BNM menerangkan rupa penipuan dan skim haram yang sering ditemui. Kata-kata mereka dipetik di bawah seperti yang diterbitkan. Petawang tidak menambah senarai sendiri. |
+| signs: tipu | The promises the SC names, whose first letters spell TIPU, Malay for cheat: | Janji yang dinamakan oleh SC, yang huruf pertamanya membentuk perkataan TIPU: |
+| signs: scList | What the SC says current investment scams do: | Ciri-ciri penipuan pelaburan semasa, menurut SC: |
+| signs: scLink | The SC's Beware of Scams page | Halaman amaran penipuan SC |
+| signs: bnmList | What BNM says about scams and illegal investment schemes: | Menurut BNM, tentang penipuan dan skim pelaburan haram: |
+| signs: scammed | BNM's steps for anyone who has been scammed: | Langkah BNM bagi sesiapa yang telah ditipu: |
+| signs: bnmLink | BNM's Scams and Fraud page | Halaman Scam dan Penipuan BNM |
+| Savings guide: after a check line (then the link, the title above) | Each register, and what it tells you: | Penerangan setiap daftar: |
+
+### 26.2 Quoted warning signs, word for word
+
+| Publisher | English | Malay |
+|---|---|---|
+| SC, TIPU | Tidak akan rugi (investment with guaranteed profit) | Tidak akan rugi |
+| SC, TIPU | Indah khabar dari rupa (too good to be true) | Indah khabar dari rupa |
+| SC, TIPU | Peluang hanya sekali (offer for a limited time only) | Peluang hanya sekali |
+| SC, TIPU | Untung besar (huge returns/profit) | Untung besar |
+| SC, characteristics | Promote non-existent investment schemes promising high returns with little or no risk within a short span of time. | Promote non-existent investment schemes promising high returns with little or no risk within a short span of time. (dalam bahasa Inggeris) |
+| SC, characteristics | Request for money to be deposited into a personal bank account or bank account of an unrelated entity | Request for money to be deposited into a personal bank account or bank account of an unrelated entity (dalam bahasa Inggeris) |
+| SC, characteristics | Get victims to part with more money in the pretext of income tax payment and miscellaneous fees | Get victims to part with more money in the pretext of income tax payment and miscellaneous fees (dalam bahasa Inggeris) |
+| SC, characteristics | Use of fake testimonies to lend credence and show that investors have gained the promised profit within the stipulated time | Use of fake testimonies to lend credence and show that investors have gained the promised profit within the stipulated time (dalam bahasa Inggeris) |
+| SC, characteristics | Use credentials of celebrities and prominent personalities to entice investors | Use credentials of celebrities and prominent personalities to entice investors (dalam bahasa Inggeris) |
+| SC, characteristics | Pose as legitimate entities by using names, logos, credentials, website and other details of legitimate entities to promote bogus investment schemes. | Pose as legitimate entities by using names, logos, credentials, website and other details of legitimate entities to promote bogus investment schemes. (dalam bahasa Inggeris) |
+| BNM, scams | Scammers may misuse BNM’s name, logo or officers to promote fake investments, request payments or obtain personal and banking information. | Penipu mungkin menyalahgunakan nama, logo atau pegawai BNM untuk mempromosikan pelaburan palsu, meminta bayaran atau memperoleh maklumat peribadi dan perbankan. |
+| BNM, scams | Operators of illegal internet investment schemes lure unsuspecting victims to make on-line investments or receive investment advice online, by offering investment opportunities above a market rate of return and will claim that their schemes are at zero or very low risk. | Pengendali skim pelaburan internet haram memikat mangsa yang tidak curiga untuk membuat pelaburan dalam talian atau menerima nasihat pelaburan dalam talian, dengan menawarkan peluang pelaburan melebihi kadar pulangan pasaran dan akan mendakwa bahawa skim mereka berada pada risiko sifar atau sangat rendah. |
+| BNM, scams | When questioned, most illegal operators will either claim to be foreign operators that do not require licenses from Malaysian regulators to operate their business, or claim that they already have the appropriate license from relevant authorities/regulators. | Apabila disoal, kebanyakan pengendali haram akan sama ada mendakwa sebagai pengendali asing yang tidak memerlukan lesen daripada pengawal selia Malaysia untuk mengendalikan perniagaan mereka, atau mendakwa bahawa mereka sudah mempunyai lesen yang sesuai daripada pihak berkuasa/pengawal selia yang berkaitan. |
+| BNM, scams | Schemes which promise interest rates, returns or profits, which are much higher than the returns offered by licensed financial institutions for their deposits. | Skim yang menjanjikan kadar faedah, pulangan atau keuntungan, yang jauh lebih tinggi daripada pulangan yang ditawarkan oleh institusi kewangan berlesen untuk deposit mereka. |
+| BNM, if scammed | Act immediately | Bertindak segera |
+| BNM, if scammed | Contact your bank’s scam hotline | Hubungi talian hotline penipuan bank anda |
+| BNM, if scammed | Call the National Scam Response Centre at 997 | Hubungi Pusat Respons Scam Kebangsaan di 997 |
+
+### 26.3 Your EPF accounts, on /epf
+
+| Where | English | Malay |
+|---|---|---|
+| Guides menus: name | Your EPF accounts | Akaun KWSP anda |
+| Guides menus: line | Persaraan, Sejahtera and Fleksibel, and from 55 | Persaraan, Sejahtera dan Fleksibel, dan mulai umur 55 |
+| Heading | Your EPF accounts | Akaun KWSP anda |
+| Intro 1 | Since 11 May 2024, EPF keeps the savings of members under 55 in three accounts. Each contribution is split between them: 75% to Akaun Persaraan, 15% to Akaun Sejahtera and 10% to Akaun Fleksibel. | Sejak 11 Mei 2024, KWSP menyimpan simpanan ahli yang berumur bawah 55 tahun dalam tiga akaun. Setiap caruman dibahagikan antara ketiga-tiganya: 75% ke Akaun Persaraan, 15% ke Akaun Sejahtera dan 10% ke Akaun Fleksibel. |
+| Intro 2 | All three earn the same dividend rate. | Ketiga-tiga akaun menerima kadar dividen yang sama. |
+| Account: Akaun Persaraan | For retirement. It can't be taken out before 55. Part of it can be invested with fund managers EPF approves, through its Members Investment Scheme. | Untuk persaraan. Simpanan ini tidak boleh dikeluarkan sebelum umur 55. Sebahagiannya boleh dilaburkan melalui pengurus dana yang diluluskan oleh KWSP, di bawah Skim Pelaburan Ahli. |
+| Account: Akaun Sejahtera | For needs before retirement. It can be taken out for set purposes, such as housing, education, health, insurance protection and the hajj, and at 50, on EPF's terms. | Untuk keperluan sebelum persaraan. Simpanan ini boleh dikeluarkan bagi tujuan tertentu seperti perumahan, pendidikan, kesihatan, perlindungan insurans dan haji, serta pada umur 50, tertakluk pada terma KWSP. |
+| Account: Akaun Fleksibel | For short-term needs. It can be taken out at any time, RM 50.00 or more, on EPF's terms. | Untuk keperluan jangka pendek. Simpanan ini boleh dikeluarkan pada bila-bila masa, sekurang-kurangnya RM 50.00 setiap kali, tertakluk pada terma KWSP. |
+| All three | In cases EPF sets, such as disability, death or leaving the country, all three can be taken out before 55. | Dalam keadaan yang ditetapkan oleh KWSP, seperti hilang upaya, kematian atau meninggalkan negara, simpanan dalam ketiga-tiga akaun boleh dikeluarkan sebelum umur 55. |
+| Moving | Savings can be moved from Akaun Fleksibel to Akaun Sejahtera or Akaun Persaraan, and from Akaun Sejahtera to Akaun Persaraan. A move can't be undone. | Simpanan boleh dipindahkan dari Akaun Fleksibel ke Akaun Sejahtera atau Akaun Persaraan, dan dari Akaun Sejahtera ke Akaun Persaraan. Pemindahan tidak boleh dibatalkan. |
+| From 55: heading | From 55 | Mulai umur 55 |
+| From 55: text | At 55, the savings in all three accounts move to Akaun 55, which can be taken out from then. Contributions after 55 go to Akaun Emas, which can be taken out from 60. | Pada umur 55, simpanan dalam ketiga-tiga akaun dipindahkan ke Akaun 55, yang boleh dikeluarkan mulai umur itu. Caruman selepas umur 55 dimasukkan ke Akaun Emas, yang boleh dikeluarkan mulai umur 60. |
+| Voluntary: heading | Voluntary contributions | Caruman sukarela |
+| Voluntary: intro | Besides the contributions from a salary, more can be paid into EPF. KWSP names each way: | Selain caruman daripada gaji, wang tambahan boleh dicarum ke dalam KWSP. Setiap cara mempunyai nama yang diberikan oleh KWSP: |
+| Voluntary: i-Simpan | Money members pay into their own EPF savings, on top of any contributions from a salary. | Wang yang dicarum oleh ahli sendiri ke dalam simpanan KWSP mereka, selain caruman daripada gaji. |
+| Voluntary: i-Topup | Contributions above the rate the law sets, paid with a salary's contributions by the employee, the employer or both. | Caruman melebihi kadar yang ditetapkan oleh undang-undang, yang dibayar bersama caruman gaji oleh pekerja, majikan atau kedua-duanya. |
+| Voluntary: i-Saraan | For people who work for themselves, such as gig workers: what they pay in, with an incentive from the Government on top, up to a yearly limit. | Untuk mereka yang bekerja sendiri, seperti pekerja ekonomi gig: caruman mereka sendiri, ditambah insentif daripada Kerajaan, sehingga had tahunan. |
+| Voluntary: i-Suri | For housewives registered in eKasih, the national poverty database: what's paid into their EPF, with an incentive from the Government on top, up to a yearly limit. | Untuk suri rumah yang berdaftar dalam eKasih, pangkalan data kemiskinan nasional: caruman ke dalam akaun KWSP mereka, ditambah insentif daripada Kerajaan, sehingga had tahunan. |
+| Voluntary: terms | Who can join each one, and its limits, are on KWSP's own pages. | Syarat penyertaan dan had bagi setiap satu dinyatakan di halaman KWSP sendiri. |
+
+### 26.4 Sources, as the Sources sections name them
+
+| Publisher | English | Malay |
+|---|---|---|
+| SC | Investment Checker | Investment Checker |
+| SC | Licensed and Registered Persons | Licensed and Registered Persons |
+| SC | Investor Alert List | Investor Alert List |
+| SC | List of Shariah-Compliant Securities | List of Shariah-Compliant Securities |
+| SC | About the SC | Mengenai SC |
+| BNM | Directories | Directories |
+| BNM | Financial Consumer Alert List | Senarai Amaran Pengguna Kewangan |
+| BNM | Scams and Fraud | Scam dan Penipuan |
+| PIDM | Member Banks | Bank Ahli |
+| PIDM | Deposit Insurance System | Sistem Insurans Deposit |
+| PPA | PRS Providers | PRS Providers |
+| PPA | Structure of PRS | Structure of PRS |
+| SC | Beware of Scams | Beware of Scams |
+| KWSP | Account Restructuring FAQ | Soalan Lazim Penstrukturan Semula Akaun |
+| KWSP | i-Simpan | i-Simpan |
+| KWSP | i-Topup | i-Topup |
+| KWSP | i-Saraan | i-Saraan |
+| KWSP | i-Suri | i-Suri |
+
+**Owner questions (#321):**
+
+1. **Your EPF accounts under Deductions too.** #301 says the section is "linked from both groups". It's listed under "Guides: Deductions" right after EPF, and under "Guides: Savings and investments" last, in the More panel and the drawer; the footer has it only on the Savings and investments line, as the Deductions line is one sentence of the schemes ("EPF, SOCSO, EIS, PCB and tax relief"). Keep it in both menus, or only under Savings and investments (EPF itself being under Deductions)?
+2. **KWSP's voluntary contributions' Malay pages.** The research has only English addresses for i-Simpan, i-Topup, i-Saraan and i-Suri, so the Malay page links the English ones and says "(dalam bahasa Inggeris)". KWSP likely has Malay pages (its i-Invest page is at `/ms/ahli/simpanan/i-invest`). Open them by hand, confirm the lines in §26.3, and give the Malay addresses?
+3. **The voluntary lines give no figures.** i-Saraan's 20% up to RM 500 a year, i-Suri's 50% up to RM 300, the RM 100,000 yearly voluntary limit and i-Suri's age (60 from 2026, MyGOV still says 55) are in the research only from the press, and whether i-Topup counts towards the limit is unconfirmed (source check row 13), so none is shown. Add them once KWSP's pages are opened?
+4. **"Your EPF accounts" stays out of Your map and What you own's links.** The savings guide's EPF entry doesn't link the new section yet. Add a link there?
+5. **Quoting BNM's Malay with English in it.** BNM's Malay "Hubungi talian hotline penipuan bank anda" has "hotline" in it; it's quoted as BNM wrote it. Keep, or leave that line out in both languages?
+6. **The SC's "Investment Checker" in Malay.** The SC's page heads it "Semak Sebelum Labur" in Malay, so the Malay page names it so; its link and Sources keep the English title, as §16's check lines do. Keep?
