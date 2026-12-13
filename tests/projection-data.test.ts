@@ -7,9 +7,13 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { loadRules, notLaw, pickNotLaw, proposalsAmong } from "../answer-files";
+import asnb from "../docs/research/data/asnb-distributions.json";
+import bnm from "../docs/research/data/bnm-deposit-rates.json";
 import cpi from "../docs/research/data/dosm-cpi.json";
 import basic from "../docs/research/data/epf-basic-savings-at-60.json";
 import dividends from "../docs/research/data/epf-dividends.json";
+import sspn from "../docs/research/data/sspn-dividends.json";
+import th from "../docs/research/data/tabung-haji-profit.json";
 import {
 	ADEQUATE_AT_60,
 	BASIC_SAVINGS_AT_60,
@@ -20,8 +24,15 @@ import {
 	declaredYears,
 	ENHANCED_AT_60,
 	INFLATION_BP,
+	rangeOf,
 	scenarios,
 } from "../src/projection/data";
+import {
+	ASNB_CLASS_B_RANGE,
+	afterZakat,
+	CLASS_B_ZAKAT_BP,
+	SCHEME_RECORDS,
+} from "../src/projection/schemes";
 import { rm } from "./calculator";
 
 const dataDir = fileURLToPath(
@@ -239,5 +250,122 @@ describe("what the projection reads from them", () => {
 		];
 		expect(tiers).toHaveLength(7);
 		for (const amount of tiers) expect((amount ?? 1) % rm(1_000)).toBe(0);
+	});
+});
+
+// What you own's scheme records (#316; decision #278; ADR-0003 as amended 2026-12-12), from
+// docs/research/what-you-own-source-check.md rows 1, 4, 5, 6 and 8.
+describe("the scheme records", () => {
+	const SCHEME_FILES = [
+		["asnb-distributions.json", asnb, "PNB", /^https:\/\/www\.pnb\.com\.my\//],
+		[
+			"tabung-haji-profit.json",
+			th,
+			"Tabung Haji",
+			/^https:\/\/tabunghaji\.gov\.my\//,
+		],
+		["sspn-dividends.json", sspn, "PTPTN", /^https:\/\/www\.ptptn\.gov\.my\//],
+		["bnm-deposit-rates.json", bnm, "BNM", /^https:\/\/www\.bnm\.gov\.my\//],
+	] as const;
+
+	it.each(
+		SCHEME_FILES,
+	)("%s names its public body, the years it covers, the day it was checked and when new data is due", (_, data, publisher, url) => {
+		expect(data.source.publisher).toBe(publisher);
+		expect(data.source.title).toMatch(/\S/);
+		expect(data.source.url).toMatch(url);
+		expect(isDay(data.checkedOn)).toBe(true);
+		expect(data.checkedOn).toBe("2026-12-12");
+		expect(isDay(data.nextExpected)).toBe(true);
+		expect(data.nextExpected > data.checkedOn).toBe(true);
+	});
+
+	it("aren't read by /rules.json, and pass the law-only bundle guard as whole files", async () => {
+		const { files } = await loadRules();
+		for (const [file, data] of SCHEME_FILES) {
+			expect(files).not.toContain(join(dataDir, file));
+			expect(notLaw(file, data), file).toBeNull();
+		}
+		expect(
+			proposalsAmong(SCHEME_FILES.map(([file]) => join(dataDir, file))),
+		).toEqual([]);
+	});
+
+	it("ASNB: ASB's last 10 years, distribution plus bonus, never the special bonuses: 4.25 to 7.25, median 5.63", () => {
+		expect(SCHEME_RECORDS.asnb).toMatchObject({
+			range: { lowest: 425, median: 563, highest: 725 },
+			years: { from: 2016, to: 2025 },
+			count: 10,
+			latest: { year: 2025, rate: 575, declared: "2025-12-19" },
+			publisher: "PNB",
+		});
+		// The special bonuses are in the file, kept apart, and not counted.
+		expect(asnb.funds.ASB.years["2017"].specialBonus.sen).toBe(1);
+	});
+
+	it("ASNB Class B: each year after 2.57% zakat, rounded half up to 0.01 sen, as ASNB's pages show", () => {
+		expect(CLASS_B_ZAKAT_BP).toBe(257);
+		expect(afterZakat(550)).toBe(536);
+		expect(afterZakat(500)).toBe(487);
+		expect(afterZakat(525)).toBe(512);
+		expect(afterZakat(0)).toBe(0);
+		expect(ASNB_CLASS_B_RANGE).toEqual({
+			lowest: 414,
+			median: 548,
+			highest: 706,
+		});
+		expect(() => afterZakat(-1)).toThrow(RangeError);
+	});
+
+	it("Tabung Haji: 2019 onwards only (before 2019 it was a hibah), 3.05 to 3.50, median 3.10", () => {
+		expect(SCHEME_RECORDS.th).toMatchObject({
+			range: { lowest: 305, median: 310, highest: 350 },
+			years: { from: 2019, to: 2025 },
+			count: 7,
+			latest: { year: 2025, rate: 350, declared: "2026-03-18" },
+			publisher: "Tabung Haji",
+		});
+		expect(Object.keys(th.years).every((year) => Number(year) >= 2019)).toBe(
+			true,
+		);
+	});
+
+	it("SSPN: the last 10 years, 3.00 to 4.10, median 4.00; 2024's announced on 30 April 2025", () => {
+		expect(SCHEME_RECORDS.sspn).toMatchObject({
+			range: { lowest: 300, median: 400, highest: 410 },
+			years: { from: 2016, to: 2025 },
+			count: 10,
+			latest: { year: 2025, rate: 410, declared: "2026-05-06" },
+			publisher: "PTPTN",
+		});
+		expect(sspn.years["2024"]).toMatchObject({
+			rate: 4.05,
+			declared: "2025-04-30",
+		});
+	});
+
+	it("bank savings: BNM's average savings deposit rate, the last 10 years, 0.54 to 1.04, median 0.91, with no declared rate", () => {
+		expect(SCHEME_RECORDS.bank).toMatchObject({
+			range: { lowest: 54, median: 91, highest: 104 },
+			years: { from: 2016, to: 2025 },
+			count: 10,
+			latest: null,
+			publisher: "BNM",
+		});
+	});
+
+	it("each record's range is the scheme's own: no two schemes share a range object", () => {
+		const ranges = Object.values(SCHEME_RECORDS).map((r) => r.range);
+		expect(new Set(ranges).size).toBe(ranges.length);
+	});
+
+	it("a range follows EPF's rule: an even count's median is the mean of the middle two, half up", () => {
+		expect(rangeOf([575, 610])).toEqual({
+			lowest: 575,
+			median: 593,
+			highest: 610,
+		});
+		expect(rangeOf([3, 1, 2])).toEqual({ lowest: 1, median: 2, highest: 3 });
+		expect(() => rangeOf([])).toThrow("no rates");
 	});
 });

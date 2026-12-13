@@ -1,0 +1,25 @@
+{
+  "scheme": "Tabung Haji (Lembaga Tabung Haji)",
+  "what": "Profit distribution (agihan keuntungan) Tabung Haji declared for all depositors, in percent a year, by calendar year, after zakat (TH pays zakat for depositors before declaring). From 2019 only: before 2019 TH paid a hibah, a different kind of payout, so those years aren't in this record (decision #278). Past returns; the projection's lowest, median and highest are worked out in code (src/projection/schemes.ts), not stored here.",
+  "unit": "percent a year",
+  "source": {
+    "publisher": "Tabung Haji",
+    "title": "Profit distribution after zakat, yearly announcements",
+    "url": "https://tabunghaji.gov.my/en/data-statistics-0"
+  },
+  "coversYears": { "from": 2019, "to": 2025 },
+  "checkedOn": "2026-12-12",
+  "nextExpected": "2027-03-31",
+  "nextExpectedNote": "The 2026 profit distribution. TH declares after the National Audit Department audits its accounts: 13 Mar 2020, 2 Mar 2021, 24 Feb 2022, 28 Apr 2023, 2 Apr 2024, 21 Mar 2025, 18 Mar 2026. Add it to years and move coversYears.to.",
+  "report": "../what-you-own-source-check.md",
+  "accessNote": "tabunghaji.gov.my was refused by the research session's network: TH's own pages were seen only as search results, and every figure agrees with the press (source check row 6, verdict Reputable indirect). Open TH's Data and Statistics page once by hand to confirm.",
+  "years": {
+    "2019": { "rate": 3.05, "declared": "2020-03-13", "source": "https://tabunghaji.gov.my/ms/kenyataan-akhbar/jum-03132020-1200/tabung-haji-isytihar-agihan-keuntungan-selepas-zakat-305-bagi" },
+    "2020": { "rate": 3.10, "declared": "2021-03-02", "source": "https://tabunghaji.gov.my/en/press-release/tue-03022021-1200/th-announce-competitive-profit-distribution-2020" },
+    "2021": { "rate": 3.10, "declared": "2022-02-24", "source": "https://tabunghaji.gov.my/ms/berita/thu-02242022-1200/th-umum-agihan-keuntungan-selepas-zakat-kompetitif-tahun-2021" },
+    "2022": { "rate": 3.10, "declared": "2023-04-28", "source": "https://tabunghaji.gov.my/ms/kenyataan-akhbar/jum-04282023-1200/kadar-agihan-keuntungan-2022-th-kekal-310-peratus-selepas-zakat" },
+    "2023": { "rate": 3.10, "declared": "2024-04-02", "source": "https://tabunghaji.gov.my/en/press-release/tue-04022024-1200/th-announces-sustainable-profit-distribution-310-2023-after-257" },
+    "2024": { "rate": 3.25, "declared": "2025-03-21", "source": "https://tabunghaji.gov.my/ms/kenyataan-akhbar/jum-03212025-1200/th-umum-agihan-keuntungan-rm292-bilion-325-setelah-zakat" },
+    "2025": { "rate": 3.50, "declared": "2026-03-18", "source": "https://berita.rtm.gov.my/?p=590543", "note": "Also Berita Harian, Malay Mail and FMT, 18 Mar 2026 (RM3.22 billion)." }
+  }
+}

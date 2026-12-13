@@ -69,11 +69,11 @@ afterEach(() => {
 });
 
 describe("What you own's record with what keeps it current (#315)", () => {
-	it("is version 4, and keeps a deposit's rate and months and the year's amounts as saved", () => {
-		expect(WHAT_YOU_OWN_VERSION).toBe(4);
+	it("is version 4 or later (5 with #316's projections), and keeps a deposit's rate and months and the year's amounts as saved", () => {
+		expect(WHAT_YOU_OWN_VERSION).toBeGreaterThanOrEqual(4);
 		const items = [fd(), sspn(), epf];
 		expect(saveWhatYouOwn(items)).toBe(true);
-		expect(kept()).toEqual({ version: 4, items });
+		expect(kept()).toEqual({ version: WHAT_YOU_OWN_VERSION, items });
 		expect(loadWhatYouOwn()).toEqual({ items, blocked: false });
 	});
 
@@ -84,7 +84,7 @@ describe("What you own's record with what keeps it current (#315)", () => {
 		put({ version: 3, items });
 		expect(loadWhatYouOwn()).toEqual({ items, blocked: false });
 		expect(saveWhatYouOwn(items)).toBe(true);
-		expect(kept()?.version).toBe(4);
+		expect(kept()?.version).toBe(WHAT_YOU_OWN_VERSION);
 	});
 
 	it("drops each field that doesn't read on its own, keeping the item", () => {

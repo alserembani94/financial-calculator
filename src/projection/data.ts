@@ -49,7 +49,7 @@ export interface Span {
 }
 
 /** A percentage as published (5.70, -1.2) to whole basis points, to the nearest (4.35 is 435). */
-const bp = (percent: number) => Math.round(percent * 100);
+export const bp = (percent: number) => Math.round(percent * 100);
 
 /** Whole ringgit as published to sen. */
 const sen = (ringgit: number): Sen => Math.round(ringgit * 100);
@@ -96,14 +96,23 @@ export function scenarios(
 	savings: Savings,
 	span: Span,
 ): Scenarios {
-	const rates = declared(record, savings, span)
-		.map(([, rate]) => bp(rate))
-		.sort((a, b) => a - b);
-	const mid = rates.length / 2;
+	return rangeOf(declared(record, savings, span).map(([, rate]) => bp(rate)));
+}
+
+/**
+ * The lowest, median and highest of some rates in basis points: an odd count's median is the middle
+ * rate, an even count's the mean of the middle two, rounded half up to a whole basis point (575 and
+ * 610 give 593). EPF's scenarios and every scheme record's range (./schemes.ts) come from here, so
+ * they follow one rule. Fails with no rates.
+ */
+export function rangeOf(rates: readonly number[]): Scenarios {
+	if (rates.length === 0) throw new Error("projection data: no rates");
+	const sorted = [...rates].sort((a, b) => a - b);
+	const mid = sorted.length / 2;
 	const median = Number.isInteger(mid)
-		? Math.round((rates[mid - 1] + rates[mid]) / 2)
-		: rates[Math.floor(mid)];
-	return { lowest: rates[0], median, highest: rates[rates.length - 1] };
+		? Math.round((sorted[mid - 1] + sorted[mid]) / 2)
+		: sorted[Math.floor(mid)];
+	return { lowest: sorted[0], median, highest: sorted[sorted.length - 1] };
 }
 
 /**

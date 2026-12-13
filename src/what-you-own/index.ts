@@ -168,6 +168,59 @@ export const FD_RATE_MAX = 5_000;
 /** How many years ahead a maturity month goes, this year not counted. */
 export const MATURITY_YEARS_AHEAD = 10;
 
+/**
+ * The kinds that may take the person's own rate a year (#316; decision #278, 6 and 7), as a
+ * projection's basis. Market items (no public record) project only with one, and it may be below
+ * zero; deposits and schemes with a published record take one in its place, 0.00% or more. A fixed
+ * deposit has its own certificate rate (`rate`, #315), and things (property, vehicles, other) aren't
+ * projected.
+ */
+export const MARKET_KINDS = [
+	"prs",
+	"unittrust",
+	"shares",
+	"gold",
+	"otherinvest",
+] as const satisfies readonly Kind[];
+export type MarketKind = (typeof MARKET_KINDS)[number];
+export const isMarketKind = (value: unknown): value is MarketKind =>
+	(MARKET_KINDS as readonly unknown[]).includes(value);
+
+/** The kinds a published record projects (decision #278, 1 and 5): EPF's dividends, the schemes'. */
+export const RECORD_KINDS = [
+	"bank",
+	"epf",
+	"asnb",
+	"th",
+	"sspn",
+] as const satisfies readonly Kind[];
+export type RecordKind = (typeof RECORD_KINDS)[number];
+export const isRecordKind = (value: unknown): value is RecordKind =>
+	(RECORD_KINDS as readonly unknown[]).includes(value);
+
+/** The kinds that take an own rate: market items and record kinds. */
+export const isOwnRateKind = (kind: Kind): kind is MarketKind | RecordKind =>
+	isMarketKind(kind) || isRecordKind(kind);
+
+/**
+ * The person's own rate's bounds, in hundredths of a percent (decision #278, 9 and 10): market items
+ * -50.00% to 50.00%; deposits and schemes 0.00% or more, with the same 50.00% cap as a fixed
+ * deposit's rate (`FD_RATE_MAX`, copy §24 owner question 4), as typing guards, not advice.
+ */
+export const OWN_RATE_MAX = 5_000;
+export const ownRateMin = (kind: MarketKind | RecordKind): number =>
+	isMarketKind(kind) ? -5_000 : 0;
+
+/** Why an own rate can't be saved, or null when it can. None given is fine (#316). */
+export const ownRateProblem = (
+	kind: MarketKind | RecordKind,
+	bp: number | null,
+): "rate" | null =>
+	bp === null ||
+	(Number.isSafeInteger(bp) && bp >= ownRateMin(kind) && bp <= OWN_RATE_MAX)
+		? null
+		: "rate";
+
 /** What every item has, whatever its kind (spec #306, "Item shape"). */
 interface ItemBase {
 	/** Unique in the list, from 1, never given again once removed (`nextId`). */
@@ -207,6 +260,14 @@ export interface ValueItem extends ItemBase {
 	paidThisYear?: YearAmount;
 	/** SSPN's "Taken out so far in {year}" (#315). */
 	takenOutThisYear?: YearAmount;
+	/**
+	 * The person's own rate a year (#316), in hundredths of a percent, within `ownRateMin` and
+	 * `OWN_RATE_MAX`; none to use the published record, or, for a market item, not to project it.
+	 * Only on kinds that take one (`isOwnRateKind`), never on a fixed deposit (its `rate`).
+	 */
+	ownRate?: number;
+	/** ASNB only (#316, copy §10.2): "Class B, paid after zakat?" answered yes; none for no. */
+	classB?: true;
 }
 
 /**
@@ -219,6 +280,8 @@ export interface UnitsItem extends ItemBase {
 	units: string;
 	/** The price a unit (a gram, for gold) in ringgit, up to 4 decimal places. */
 	price: string;
+	/** The person's own rate a year (#316), as on a value item: without it, not projected. */
+	ownRate?: number;
 }
 
 /**
@@ -254,6 +317,8 @@ export interface EpfItem extends ItemBase {
 	salaryCopy?: SavingsNow;
 	/** Voluntary contributions "paid in so far in {year}" (#315): for the Tax relief page. */
 	paidThisYear?: YearAmount;
+	/** The person's own rate a year (#316), 0.00% or more, in place of EPF's dividend record. */
+	ownRate?: number;
 }
 
 /** One thing the person owns, as saved (spec #306, "Item shape"). */
@@ -287,6 +352,8 @@ const FORM_OPTIONAL = [
 	"maturity",
 	"paidThisYear",
 	"takenOutThisYear",
+	"ownRate",
+	"classB",
 ] as const satisfies readonly (keyof ValueItem)[];
 
 /** Why a share can't be saved (#314 drafts, copy §23), or null when it can. */

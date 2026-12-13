@@ -33,12 +33,16 @@ import {
 	ITEMS_MAX,
 	type Item,
 	isEpfItem,
+	isOwnRateKind,
 	isPaidInKind,
 	isShareKind,
 	isTakenOutKind,
 	isUnitsKind,
 	isValueKind,
+	type Kind,
 	MATURITY_YEARS_AHEAD,
+	OWN_RATE_MAX,
+	ownRateMin,
 	RECORD_MAX,
 	SHARE_FULL,
 	SHARE_MIN,
@@ -81,8 +85,14 @@ export const whatYouOwnStorageKey = "petawang-what-you-own";
  * so their next save would write a deposit back without its rate and months, and SSPN, PRS and EPF
  * without the year's amounts. At 4 they read the record as a newer build's and never write it. A
  * version-3 record reads here as it is: no item in it has these fields.
+ *
+ * 5 with projections (#316): the person's own rate on an item, and ASNB's Class B answer. They're
+ * fields on kinds #307 to #315 read, and those builds rebuild each item field by field, so their
+ * next save would drop a rate and the Class B answer, and the projection would quietly go back to
+ * the published record (or, for a market item, to none). At 5 they read the record as a newer
+ * build's and never write it. A version-4 record reads here as it is: no item in it has these.
  */
-export const WHAT_YOU_OWN_VERSION = 4;
+export const WHAT_YOU_OWN_VERSION = 5;
 
 /** What's saved, read back. With storage blocked, full or newer, `items` is this tab's copy. */
 export type Loaded = ListLoaded<Item>;
@@ -154,6 +164,7 @@ function epfFrom(
 		...(combined === true && isFrom55Accounts(accounts) && { combined }),
 		...(isSavingsNow(salaryCopy) && { salaryCopy }),
 		...paidFrom(record.paidThisYear, "paidThisYear", now),
+		...projectionFrom("epf", record),
 	};
 }
 
@@ -226,6 +237,29 @@ const currentFrom = (
 });
 
 /**
+ * An item's own rate and ASNB's Class B answer (#316), those that read, each dropped on its own when
+ * it doesn't: a rate within the kind's bounds (`ownRateMin` to `OWN_RATE_MAX`), on a kind that takes
+ * one; Class B only on ASNB, and only `true`.
+ */
+function projectionFrom(
+	kind: Kind,
+	record: Record<string, unknown>,
+): { ownRate?: number; classB?: true } {
+	const { ownRate, classB } = record;
+	return {
+		...(isOwnRateKind(kind) &&
+			isInteger(ownRate) &&
+			ownRate >= ownRateMin(kind) &&
+			ownRate <= OWN_RATE_MAX && { ownRate }),
+		...(kind === "asnb" && classB === true && { classB }),
+	};
+}
+
+/** A whole number, below zero too (a market item's rate). */
+const isInteger = (value: unknown): value is number =>
+	typeof value === "number" && Number.isSafeInteger(value);
+
+/**
  * Whether a value is Your map's figure as Salary's record keeps it (`SavingsNow`): whole sen from
  * 0.00, its age band, and a real day no later than today. Salary's own reader checks the most too;
  * one it wouldn't read never matches what it holds, so it's carried in again, as it should be.
@@ -279,7 +313,13 @@ function itemFrom(value: unknown): Item | null {
 		const p = readDecimal(price);
 		if (!isDecimal(u) || !isDecimal(p) || productProblem(productSen(u, p)))
 			return null;
-		return { ...base, kind, units: u.text, price: p.text };
+		return {
+			...base,
+			kind,
+			units: u.text,
+			price: p.text,
+			...projectionFrom(kind, value as Record<string, unknown>),
+		};
 	}
 	if (
 		!isValueKind(kind) ||
@@ -288,7 +328,10 @@ function itemFrom(value: unknown): Item | null {
 		amount > VALUE_MAX
 	)
 		return null;
-	const current = currentFrom(kind, value as Record<string, unknown>, now);
+	const current = {
+		...currentFrom(kind, value as Record<string, unknown>, now),
+		...projectionFrom(kind, value as Record<string, unknown>),
+	};
 	// A property's or vehicle's share (#314): a bad one costs the item, since counting a shared house
 	// whole would overstate what's owned; 100% is all of it, as no share.
 	if (share !== undefined && share !== SHARE_FULL) {

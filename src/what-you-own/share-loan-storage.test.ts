@@ -82,7 +82,7 @@ afterEach(() => {
 
 describe("What you own's record with a share (#314)", () => {
 	it("keeps a property's or vehicle's share from version 3 on; all of it is no share", () => {
-		expect(WHAT_YOU_OWN_VERSION).toBe(4);
+		expect(WHAT_YOU_OWN_VERSION).toBeGreaterThanOrEqual(4);
 		const items = [
 			house({ share: 5000 }),
 			house({ id: 5, kind: "vehicle", share: 3333 }),
@@ -127,10 +127,10 @@ describe("What you own's record with a share (#314)", () => {
 		expect(keptOwn().items).toEqual([...bad, house({ id: 9, share: 2500 })]);
 	});
 
-	it("is read-only under a newer build's record (version 5)", () => {
-		putOwn({ version: 5, items: [house()] });
+	it("is read-only under a newer build's record (version 6)", () => {
+		putOwn({ version: 6, items: [house()] });
 		expect(saveWhatYouOwn([house({ share: 5000 })])).toBe(false);
-		expect(keptOwn()).toEqual({ version: 5, items: [house()] });
+		expect(keptOwn()).toEqual({ version: 6, items: [house()] });
 	});
 });
 

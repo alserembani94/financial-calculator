@@ -147,7 +147,7 @@ const divHalfUp = (n: bigint, d: bigint) => (2n * n + d) / (2n * d);
  * One year in today's money: the dividend on the balance, half a year's dividend on the year's
  * contributions, less inflation. Doubled throughout, so an odd dividend's half stays whole.
  */
-function yearOn(
+export function yearOn(
 	balance: Sen,
 	contributions: Sen,
 	dividend: number,
@@ -160,7 +160,7 @@ function yearOn(
 }
 
 /** Today's money in ringgit of the year, `years` from now: x (1 + inflation)^years, to the sen. */
-function inRinggitOfTheYear(
+export function inRinggitOfTheYear(
 	amount: Sen,
 	inflation: number,
 	years: number,
@@ -173,12 +173,30 @@ function inRinggitOfTheYear(
 
 /** The EPF counted to retirement savings in the year at this age, from the breakdown. */
 function contributionsAt(details: Details, age: number, rulesYear: Year) {
+	// 75% of 12 months is 9: whole sen, with no rounding.
+	return epfContributionsAt(
+		details,
+		age,
+		rulesYear,
+		age < ALL_COUNTED_FROM_AGE ? 9 : 12,
+	);
+}
+
+/**
+ * EPF's employee and employer contributions for `months` months of the year at this age, from the
+ * breakdown under `rulesYear`'s rules, with these Details' salary: whole sen. What you own's EPF
+ * entry (./item.ts) counts all 12 months, into every account.
+ */
+export function epfContributionsAt(
+	details: Details,
+	age: number,
+	rulesYear: Year,
+	months: number,
+) {
 	const { epf } = breakdown(
 		{ ...details, age },
 		{ ...DEFAULT_OPTIONS, year: rulesYear },
 	);
-	// 75% of 12 months is 9: whole sen, with no rounding.
-	const months = age < ALL_COUNTED_FROM_AGE ? 9 : 12;
 	return { employee: epf.employee * months, employer: epf.employer * months };
 }
 

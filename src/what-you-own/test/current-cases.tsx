@@ -209,7 +209,7 @@ export function currentCases(W: CurrentWords) {
 			expect(await axe(form)).toHaveNoViolations();
 			await user.click(within(form).getByRole("button", { name: W.save }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-			expect(kept()?.version).toBe(4);
+			expect(kept()?.version).toBe(5);
 			expect(kept()?.items).toEqual([
 				{
 					id: 1,
