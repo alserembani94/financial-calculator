@@ -1193,14 +1193,13 @@ test.describe("More with a mouse (#166)", () => {
 			await expect(page.locator("[role=menuitem][data-current]")).toHaveCount(
 				1,
 			);
-			// Away, below the list's area: it closes. The Malay list, with Your EPF accounts under two
-			// groups (#321), reaches past 700px, so below whichever is lower.
+			// Away, beside the list's area (it reaches 16px round the list): it closes. Not below it:
+			// the Malay list, with Your EPF accounts under two groups (#321), can run to the foot of an
+			// 800px window where CI draws text a little wider.
 			const list = await menu.boundingBox();
 			if (!list) throw new Error("no menu");
-			await page.mouse.move(
-				m.x,
-				Math.min(Math.max(700, list.y + list.height + 20), 795),
-			);
+			expect(list.x).toBeGreaterThan(40);
+			await page.mouse.move(list.x - 40, list.y + list.height / 2);
 			await expect(menu).toBeHidden();
 			// Again, then Escape closes a list the mouse opened, with the mouse still on the button.
 			await page.mouse.move(m.x, m.y);
