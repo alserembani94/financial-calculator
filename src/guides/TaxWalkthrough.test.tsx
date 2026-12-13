@@ -4,7 +4,15 @@
 
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	onTestFinished,
+	vi,
+} from "vitest";
 import { axe } from "vitest-axe";
 import { LATEST_YEAR } from "#/breakdown/years";
 import { TaxWalkthrough, type WalkWords } from "./TaxWalkthrough";
@@ -246,7 +254,8 @@ describe("the walkthrough's movement (#374)", () => {
 	function moving() {
 		const view = setup(W);
 		const stage = within(view.card).getByTestId("walk-stage");
-		const next = within(view.card).getAllByRole("button").at(-1) as HTMLElement;
+		// By place: Back, then Next (or Start again), then the size button.
+		const next = within(view.card).getAllByRole("button")[1];
 		const back = within(view.card).getByRole("button", { name: W.back });
 		const block = (id: string) =>
 			stage.querySelector(`[data-block="${id}"]`) as HTMLElement;
@@ -394,5 +403,89 @@ describe("the walkthrough's movement (#374)", () => {
 		expect(block("slice-2").style.top).not.toBe(block("slice-1").style.top);
 		wait(FADE_MS);
 		expect(state()).toEqual({ phase: 1, settled: true });
+	});
+});
+
+describe.each([
+	["English", en.RELIEFS.walk],
+	["Malay", ms.RELIEFS.walk],
+] as const)("the size button, in %s (#375)", (_lang, W) => {
+	const figures = walkthroughFigures(LATEST_YEAR);
+	const zoomLine = (card: HTMLElement) =>
+		within(card).getByTestId("walk-zoom-line");
+
+	it("names the size shown and what a press switches to, with no aria-pressed", async () => {
+		const { card, user } = setup(W);
+		const button = within(card).getByRole("button", {
+			name: `${W.size.zoomed}. ${W.size.toActual}`,
+		});
+		expect(shownText(button)).toBe(W.size.zoomed);
+		expect(button).not.toHaveAttribute("aria-pressed");
+		// Outside the hidden drawing.
+		expect(button.closest('[aria-hidden="true"]')).toBeNull();
+		await user.click(button);
+		expect(button).toHaveAccessibleName(`${W.size.actual}. ${W.size.toZoomed}`);
+		expect(shownText(button)).toBe(W.size.actual);
+		await user.click(button);
+		expect(button).toHaveAccessibleName(`${W.size.zoomed}. ${W.size.toActual}`);
+	});
+
+	it("draws the tax and PCB bars and the zoom line at the size shown, and keeps it across steps", async () => {
+		// Less motion: the line is redrawn at once, not over frames.
+		document.documentElement.setAttribute("data-motion", "reduced");
+		onTestFinished(() =>
+			document.documentElement.removeAttribute("data-motion"),
+		);
+		const { card, user } = setup(W);
+		const stage = within(card).getByTestId("walk-stage");
+		const width = (id: string) =>
+			(stage.querySelector(`[data-block="${id}"]`) as HTMLElement).style.width;
+		const at = (actualSize: boolean, step = 0) =>
+			scene(figures, W.drawing, step, Number.POSITIVE_INFINITY, { actualSize });
+		const bar = (s: ReturnType<typeof at>, id: string) =>
+			`${(s.blocks.find((b) => b.id === id) as { width: number }).width}%`;
+		expect(width("pcb-salary")).toBe(bar(at(false), "pcb-salary"));
+		expect(zoomLine(card).getAttribute("x2")).toBe(`${at(false).zoom.to}%`);
+		await user.click(
+			within(card).getByRole("button", {
+				name: `${W.size.zoomed}. ${W.size.toActual}`,
+			}),
+		);
+		expect(width("pcb-salary")).toBe(bar(at(true), "pcb-salary"));
+		// At actual size the bars are on the income bar's own scale, so they're far shorter.
+		expect(Number.parseFloat(width("pcb-salary"))).toBeLessThan(10);
+		expect(zoomLine(card).getAttribute("x2")).toBe(`${at(true).zoom.to}%`);
+		await user.click(within(card).getByRole("button", { name: W.next }));
+		expect(
+			within(card).getByRole("button", {
+				name: `${W.size.actual}. ${W.size.toZoomed}`,
+			}),
+		).toBeInTheDocument();
+		expect(width("pcb-salary")).toBe(bar(at(true, 1), "pcb-salary"));
+	});
+});
+
+describe("the size button's movement (#375)", () => {
+	const W = en.RELIEFS.walk;
+	const html = document.documentElement;
+	beforeEach(() => {
+		vi.useFakeTimers();
+		html.setAttribute("data-motion", "full");
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		html.removeAttribute("data-motion");
+	});
+
+	it("moves the bars over --motion-step, then the drawing is still and settled again", () => {
+		const { card } = setup(W);
+		const stage = within(card).getByTestId("walk-stage");
+		const size = within(card).getAllByRole("button")[2];
+		act(() => size.click());
+		expect(stage.dataset.settled).toBe("false");
+		for (let t = 0; t < 495; t += 5) act(() => vi.advanceTimersByTime(5));
+		expect(stage.dataset.settled).toBe("false");
+		for (let t = 0; t < 10; t += 5) act(() => vi.advanceTimersByTime(5));
+		expect(stage.dataset.settled).toBe("true");
 	});
 });

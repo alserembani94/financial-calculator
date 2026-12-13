@@ -16,8 +16,10 @@ import {
 import {
 	type Bar,
 	type DrawingWords,
+	easeStandard,
 	FADE_MS,
 	type Label,
+	MOTION_STEP_MS,
 	phaseCount,
 	phaseMs,
 	type Role,
@@ -38,6 +40,13 @@ export interface WalkWords {
 	readonly again: string;
 	readonly announce: (n: number, total: number, heading: string) => string;
 	readonly textVersion: string;
+	/** The size button: the size shown, and what a press switches to. */
+	readonly size: {
+		readonly zoomed: string;
+		readonly actual: string;
+		readonly toActual: string;
+		readonly toZoomed: string;
+	};
 	readonly note: string;
 	readonly petawang: string;
 	readonly steps: readonly WalkStep[];
@@ -50,8 +59,8 @@ const rows = (n: number) => `calc(${n} * var(--walk-row))`;
 /** A step played to its end: past its last phase, as `scene` reads it. */
 const END = Number.POSITIVE_INFINITY;
 
-/** The tax and PCB bars enlarged; the size button (#375) will switch this. */
-const options = { actualSize: false };
+/** The text version always reads the zoomed-in drawing: its labels are all there. */
+const ZOOMED = { actualSize: false };
 
 /** Each role's colour: the theme's chart colours, so light, dark and the colour-vision checks hold. */
 const ROLE = {
@@ -215,7 +224,35 @@ const ZOOM_LINE = {
  * `h-6`) to the tax bar's top, sized with the stage's own row and bar measures, so one drawing
  * fits wide and narrow stages alike.
  */
-function ZoomLines({ shown }: { shown: Scene }) {
+function ZoomLines({ shown, reduced }: { shown: Scene; reduced: boolean }) {
+	const to = shown.zoom.to;
+	// The line's end is an SVG attribute, which CSS can't move: React draws it once, here, and from
+	// then on the effect owns it, moving it with the bars over --motion-step (#375).
+	const [first] = useState(to);
+	const lineRef = useRef<SVGLineElement>(null);
+	const at = useRef(to);
+	useEffect(() => {
+		const line = lineRef.current;
+		if (!line) return;
+		const from = at.current;
+		const place = (x: number) => {
+			at.current = x;
+			line.setAttribute("x2", `${x}%`);
+		};
+		if (reduced || from === to) {
+			place(to);
+			return;
+		}
+		const frame = { id: 0 };
+		const start = performance.now();
+		const tick = (now: number) => {
+			const t = Math.min(1, (now - start) / MOTION_STEP_MS);
+			place(from + (to - from) * easeStandard(t));
+			if (t < 1) frame.id = requestAnimationFrame(tick);
+		};
+		frame.id = requestAnimationFrame(tick);
+		return () => cancelAnimationFrame(frame.id);
+	}, [to, reduced]);
 	return (
 		<svg
 			aria-hidden="true"
@@ -227,9 +264,11 @@ function ZoomLines({ shown }: { shown: Scene }) {
 		>
 			<line x1="0" y1="0" x2="0" y2="100%" {...ZOOM_LINE} />
 			<line
+				ref={lineRef}
+				data-testid="walk-zoom-line"
 				x1={`${shown.zoom.from}%`}
 				y1="0"
-				x2={`${shown.zoom.to}%`}
+				x2={`${first}%`}
 				y2="100%"
 				{...ZOOM_LINE}
 			/>
@@ -255,6 +294,7 @@ function Drawing({
 	move,
 	reduced,
 	ref,
+	children,
 }: {
 	shown: Scene;
 	end: Scene;
@@ -264,6 +304,8 @@ function Drawing({
 	move: Move;
 	reduced: boolean;
 	ref: React.Ref<HTMLDivElement>;
+	/** Under the stage, by the tax and PCB bars: the size button. */
+	children: React.ReactNode;
 }) {
 	return (
 		<div className="@container flex flex-col gap-2">
@@ -277,7 +319,7 @@ function Drawing({
 				className="walk-stage relative contain-strict"
 				style={{ height: rows(shown.rows) }}
 			>
-				<ZoomLines shown={shown} />
+				<ZoomLines shown={shown} reduced={reduced} />
 				{shown.blocks.map((block) =>
 					block.kind === "bar" ? (
 						<DrawnBar
@@ -296,6 +338,7 @@ function Drawing({
 					),
 				)}
 			</div>
+			{children}
 			<ul
 				aria-label={words.key}
 				data-testid="walk-key"
@@ -410,35 +453,52 @@ export function TaxWalkthrough({
 	const step = steps[index];
 	const lastStep = index === total - 1;
 	const phases = phaseCount(figures, index);
-	const settled = run.phase >= phases;
+	// The tax and PCB bars, zoomed in or at actual size (#375): kept across steps, not saved.
+	const [actualSize, setActualSize] = useState(false);
+	// Counts size presses while the bars move to the new size; 0 once they're there.
+	const [sizing, setSizing] = useState(0);
+	const options = { actualSize };
+	const settled = run.phase >= phases && sizing === 0;
 	// Under less motion the step's end shows at once and fades in.
-	const phase = reduced || settled ? phases - 1 : run.phase;
-	const drawn = (at: number) => scene(figures, words.drawing, at, END, options);
+	const phase = reduced || run.phase >= phases ? phases - 1 : run.phase;
+	const drawn = (at: number, size = ZOOMED) =>
+		scene(figures, words.drawing, at, END, size);
 
 	// One timer at a time: the phase playing now. A press, a new step or a change of setting clears
 	// it, so a stale phase never lands.
 	useEffect(() => {
-		if (settled) return;
+		if (run.phase >= phases) return;
 		const ms = reduced
 			? FADE_MS
-			: phaseMs(figures, words.drawing, index, run.phase, options);
+			: phaseMs(figures, words.drawing, index, run.phase, { actualSize });
 		const timer = window.setTimeout(
 			() => setRun((r) => ({ ...r, phase: reduced ? END : r.phase + 1 })),
 			ms,
 		);
 		return () => window.clearTimeout(timer);
-	}, [settled, reduced, figures, words.drawing, index, run.phase]);
+	}, [phases, reduced, figures, words.drawing, index, run.phase, actualSize]);
+
+	// The bars move to the new size over one --motion-step; then the drawing is still again.
+	useEffect(() => {
+		if (sizing === 0) return;
+		const timer = window.setTimeout(() => setSizing(0), MOTION_STEP_MS);
+		return () => window.clearTimeout(timer);
+	}, [sizing]);
 
 	const go = (to: number, moving: boolean) => {
 		const shown = steps[to];
-		if (moving && !settled && !reduced) {
+		if (moving && run.phase < phases && !reduced) {
 			// Pressed mid-move: the step jumps to its end first, so the next one starts from there and
 			// nothing is left halfway. Its end is committed with transitions off, and reading the
 			// stage's size makes the browser apply those styles now, which ends the running moves.
-			flushSync(() => setRun({ ...run, phase: END }));
+			flushSync(() => {
+				setRun({ ...run, phase: END });
+				setSizing(0);
+			});
 			stageRef.current?.getBoundingClientRect();
 		}
 		setRun({ index: to, phase: moving ? 0 : END });
+		setSizing(0);
 		setSaid(
 			`${words.announce(to + 1, total, shown.heading)} ${shown.sentence}`,
 		);
@@ -476,14 +536,33 @@ export function TaxWalkthrough({
 				</div>
 				<Drawing
 					shown={scene(figures, words.drawing, index, phase, options)}
-					end={drawn(index)}
+					end={drawn(index, options)}
 					words={words.drawing}
 					phase={phase}
 					settled={settled}
 					move={settled ? "still" : "moving"}
 					reduced={reduced}
 					ref={stageRef}
-				/>
+				>
+					{/* By the tax and PCB bars, outside the hidden drawing. Its label is the size shown,
+					    and its name adds what a press does, so no aria-pressed (#362). Both labels hold
+					    one width, so nothing beside it moves. */}
+					<div className="flex justify-end">
+						<Button
+							variant="tertiary"
+							aria-label={`${actualSize ? words.size.actual : words.size.zoomed}. ${actualSize ? words.size.toZoomed : words.size.toActual}`}
+							onPress={() => {
+								setActualSize(!actualSize);
+								if (!reduced) setSizing((n) => n + 1);
+							}}
+						>
+							<Steady
+								shown={actualSize ? words.size.actual : words.size.zoomed}
+								widest={[words.size.zoomed, words.size.actual]}
+							/>
+						</Button>
+					</div>
+				</Drawing>
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<h3 className="text-title-sm">{step.heading}</h3>
 					<span

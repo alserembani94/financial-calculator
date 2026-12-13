@@ -6,6 +6,7 @@ import { YEARS } from "#/breakdown/years";
 import {
 	type Bar,
 	type Block,
+	easeStandard,
 	FADE_MS,
 	MOTION_STEP_MS,
 	phaseCount,
@@ -293,5 +294,21 @@ describe("the walkthrough's timing (#374)", () => {
 		// Rebates and PCB: one move each.
 		expect(ms(at.added + 1, 0)).toBe(MOTION_STEP_MS);
 		expect(ms(at.added + 2, 0)).toBe(MOTION_STEP_MS);
+	});
+});
+
+describe("the zoom line's easing (#375)", () => {
+	it("follows --ease-standard from 0 to 1, always forward", () => {
+		expect(easeStandard(0)).toBe(0);
+		expect(easeStandard(1)).toBe(1);
+		let last = 0;
+		for (let k = 1; k <= 20; k++) {
+			const v = easeStandard(k / 20);
+			expect(v).toBeGreaterThanOrEqual(last);
+			last = v;
+		}
+		// A strong ease-out: most of the way there by halfway (cubic-bezier(0.2, 0.8, 0.2, 1)).
+		expect(easeStandard(0.5)).toBeGreaterThan(0.85);
+		expect(easeStandard(0.5)).toBeLessThan(0.95);
 	});
 });

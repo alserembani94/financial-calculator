@@ -250,6 +250,13 @@ function walkWords(f: WalkthroughFigures) {
 		announce: (n: number, total: number, heading: string) =>
 			`Step ${n} of ${total}, ${heading}.`,
 		textVersion: "See every step as text",
+		// The size button (#375): its label names the size shown; its name adds what a press does.
+		size: {
+			zoomed: "Zoomed in size",
+			actual: "Actual size",
+			toActual: "Switch to actual size.",
+			toZoomed: "Switch to zoomed in size.",
+		},
 		note: `Example figures under ${f.year} rules. PCB on the bonus is shown as the extra tax for the year that the bonus brings, which is how LHDN's method works it out at this salary. Real payslips round PCB each month, so they can differ slightly.`,
 		/** The Tax relief line (#361), under the walkthrough. */
 		petawang:

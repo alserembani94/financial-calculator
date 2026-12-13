@@ -368,13 +368,14 @@ describe("the How tax relief works page (#334)", () => {
 		expect(text(main)).toContain("PCB is then your final tax");
 		expect(text(main)).toContain("for 7 years");
 		expect(text(main)).toContain("s.82A(1)");
-		// No calculator: nothing to fill in. The only buttons are the walkthrough's Back and Next.
+		// No calculator: nothing to fill in. The only buttons are the walkthrough's Back, Next and size button.
 		expect(
 			main.querySelectorAll("input, textarea, select, [contenteditable]"),
 		).toHaveLength(0);
 		expect(within(main).queryAllByRole("button").map(shownText)).toEqual([
 			RELIEFS.walk.back,
 			RELIEFS.walk.next,
+			RELIEFS.walk.size.zoomed,
 		]);
 		// No advice: the brand's words to avoid.
 		expect(text(main)).not.toMatch(/\b(?:you should|we recommend|best)\b/i);

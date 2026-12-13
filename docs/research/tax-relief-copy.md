@@ -451,6 +451,10 @@ The shared guide frame (as `/ccris` and `/interest`): headed sections, sources, 
 | guide.walk.again | Start again | Mula semula |
 | guide.walk.announce | Step {n} of {total}, {heading}. | Langkah {n} daripada {total}, {heading}. |
 | guide.walk.textVersion | See every step as text | Lihat setiap langkah sebagai teks |
+| guide.walk.size.zoomed | Zoomed in size | Saiz dibesarkan |
+| guide.walk.size.actual | Actual size | Saiz sebenar |
+| guide.walk.size.toActual (spoken after the label) | Switch to actual size. | Tukar kepada saiz sebenar. |
+| guide.walk.size.toZoomed (spoken after the label) | Switch to zoomed in size. | Tukar kepada saiz dibesarkan. |
 | guide.walk.note (draft, #371: Malay says "PCB dalam slip gaji anda" because the Malay checks keep "slip gaji" from standing alone; copy doc had "Slip gaji sebenar") | Example figures under {year} rules. PCB on the bonus is shown as the extra tax for the year that the bonus brings, which is how LHDN's method works it out at this salary. Real payslips round PCB each month, so they can differ slightly. | Angka contoh mengikut peraturan tahun {year}. PCB atas bonus ditunjukkan sebagai cukai tambahan setahun yang dibawa oleh bonus itu, iaitu cara kaedah LHDN mengiranya bagi gaji ini. PCB dalam slip gaji anda dibundarkan setiap bulan, jadi angkanya mungkin sedikit berbeza. |
 | guide.walk.petawang | Petawang's Tax relief page starts from your salary only, without bonus, allowances or other income. | Halaman Pelepasan cukai Petawang bermula daripada gaji anda sahaja, tanpa bonus, elaun atau wang lain yang diterima. |
 | guide.walk.income.heading (draft, #371: Malay uses LHDN's "Pendapatan agregat"; copy doc had "Pendapatan setahun", and bare "pendapatan" fails the Malay checks) | Income for the year | Pendapatan agregat |

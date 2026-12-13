@@ -49,6 +49,12 @@ const PAGES = {
 		second: "Less donations",
 		last: "Compared with PCB",
 		textVersion: "See every step as text",
+		zoomed: "Zoomed in size",
+		actual: "Actual size",
+		toActual: "Switch to actual size.",
+		toZoomed: "Switch to zoomed in size.",
+		language: "Bahasa Melayu",
+		otherPath: "/ms/reliefs",
 	},
 	"/ms/reliefs": {
 		section: "Cukai setahun, langkah demi langkah",
@@ -60,6 +66,12 @@ const PAGES = {
 		second: "Tolak derma",
 		last: "Dibandingkan dengan PCB",
 		textVersion: "Lihat setiap langkah sebagai teks",
+		zoomed: "Saiz dibesarkan",
+		actual: "Saiz sebenar",
+		toActual: "Tukar kepada saiz sebenar.",
+		toZoomed: "Tukar kepada saiz dibesarkan.",
+		language: "English",
+		otherPath: "/reliefs",
 	},
 } as const;
 
@@ -76,7 +88,7 @@ for (const [path, W] of Object.entries(PAGES)) {
 			const live = section.locator("[aria-live=polite]");
 			// By place, not name: Next reads Start again on the last step.
 			const back = card.getByRole("button").first();
-			const next = card.getByRole("button").last();
+			const next = card.getByRole("button").nth(1);
 			await expect(back).toHaveAccessibleName(W.back);
 			await expect(next).toHaveAccessibleName(W.next);
 			await expect(card.getByRole("heading", { level: 3 })).toHaveText(W.first);
@@ -144,6 +156,8 @@ for (const [path, W] of Object.entries(PAGES)) {
 		test("fits every label at every width and text size, with room for CI's wider text (#373)", async ({
 			browser,
 		}) => {
+			// 7 widths × 2 text sizes × 2 bar sizes × 12 steps.
+			test.setTimeout(240_000);
 			// 660 and 1400 sit just either side of where the stage crosses 35rem at 100% and 200% text.
 			for (const width of [320, 400, 600, 660, 800, 1280, 1400])
 				for (const size of [100, 200]) {
@@ -159,72 +173,84 @@ for (const [path, W] of Object.entries(PAGES)) {
 					const section = page.getByRole("region", { name: W.section });
 					const stage = section.getByTestId("walk-stage");
 					const heights = new Set<number>();
-					for (let n = 1; n <= 12; n++) {
-						const found = await stage.evaluate((st) => {
-							// CI draws text up to about 4px wider at 200% than this sandbox does
-							// (project files issue-104/ci-repro/). So each label counts as 8px wider,
-							// added on the side away from its anchor: the left for an end-anchored label,
-							// the right for the rest.
-							const MARGIN = 8;
-							const box = st.getBoundingClientRect();
-							const labels = [
-								...st.querySelectorAll<HTMLElement>('[data-block$="-label"]'),
-							]
-								.filter((e) => {
-									const style = getComputedStyle(e);
-									return (
-										style.display !== "none" &&
-										style.visibility !== "hidden" &&
-										Number(e.style.opacity) > 0
-									);
-								})
-								.map((e) => {
-									const r = e.getBoundingClientRect();
-									const end = e.className.includes("-translate-x-full");
-									return {
-										id: e.dataset.block,
-										left: end ? r.left - MARGIN : r.left,
-										right: end ? r.right : r.right + MARGIN,
-										top: r.top,
-										bottom: r.bottom,
-									};
-								});
-							const problems = labels
-								.filter((l) => l.left < box.left || l.right > box.right)
-								.map((l) => `${l.id} overflows`);
-							for (const [i, a] of labels.entries())
-								for (const b of labels.slice(i + 1))
-									if (
-										a.left < b.right &&
-										b.left < a.right &&
-										a.top < b.bottom &&
-										b.top < a.bottom
-									)
-										problems.push(`${a.id} overlaps ${b.id}`);
-							const key = st.parentElement?.querySelector(
-								'[data-testid="walk-key"]',
-							);
-							for (const item of key?.children ?? []) {
-								const r = item.getBoundingClientRect();
-								if (r.width > 1 && r.right > box.right + 0.5)
-									problems.push(`key line overflows: ${item.textContent}`);
-							}
-							// Either the labels show on the drawing or the key shows under it, never both or neither.
-							const keyShown = (key?.getBoundingClientRect().width ?? 0) > 1;
-							if (keyShown === labels.length > 0)
-								problems.push(
-									keyShown
-										? "key and labels both show"
-										: "neither key nor labels show",
-								);
-							return { problems, height: Math.round(box.height) };
-						});
-						expect(found.problems, `${where}, step ${n}`).toEqual([]);
-						heights.add(found.height);
-						if (n < 12) {
-							await section.getByRole("button", { name: W.next }).click();
+					// Zoomed in, then at actual size (#375): Start again, then the size button.
+					for (const size of ["zoomed", "actual"] as const) {
+						if (size === "actual") {
+							await section.getByRole("button", { name: W.again }).click();
+							await section
+								.getByRole("button", { name: new RegExp(`^${W.zoomed}\\.`) })
+								.click();
 							await expect(stage).toHaveAttribute("data-settled", "true");
-							await settle(page);
+						}
+						for (let n = 1; n <= 12; n++) {
+							const found = await stage.evaluate((st) => {
+								// CI draws text up to about 4px wider at 200% than this sandbox does
+								// (project files issue-104/ci-repro/). So each label counts as 8px wider,
+								// added on the side away from its anchor: the left for an end-anchored label,
+								// the right for the rest.
+								const MARGIN = 8;
+								const box = st.getBoundingClientRect();
+								const labels = [
+									...st.querySelectorAll<HTMLElement>('[data-block$="-label"]'),
+								]
+									.filter((e) => {
+										const style = getComputedStyle(e);
+										return (
+											style.display !== "none" &&
+											style.visibility !== "hidden" &&
+											Number(e.style.opacity) > 0
+										);
+									})
+									.map((e) => {
+										const r = e.getBoundingClientRect();
+										const end = e.className.includes("-translate-x-full");
+										return {
+											id: e.dataset.block,
+											left: end ? r.left - MARGIN : r.left,
+											right: end ? r.right : r.right + MARGIN,
+											top: r.top,
+											bottom: r.bottom,
+										};
+									});
+								const problems = labels
+									.filter((l) => l.left < box.left || l.right > box.right)
+									.map((l) => `${l.id} overflows`);
+								for (const [i, a] of labels.entries())
+									for (const b of labels.slice(i + 1))
+										if (
+											a.left < b.right &&
+											b.left < a.right &&
+											a.top < b.bottom &&
+											b.top < a.bottom
+										)
+											problems.push(`${a.id} overlaps ${b.id}`);
+								const key = st.parentElement?.querySelector(
+									'[data-testid="walk-key"]',
+								);
+								for (const item of key?.children ?? []) {
+									const r = item.getBoundingClientRect();
+									if (r.width > 1 && r.right > box.right + 0.5)
+										problems.push(`key line overflows: ${item.textContent}`);
+								}
+								// Either the labels show on the drawing or the key shows under it, never both or neither.
+								const keyShown = (key?.getBoundingClientRect().width ?? 0) > 1;
+								if (keyShown === labels.length > 0)
+									problems.push(
+										keyShown
+											? "key and labels both show"
+											: "neither key nor labels show",
+									);
+								return { problems, height: Math.round(box.height) };
+							});
+							expect(found.problems, `${where}, ${size}, step ${n}`).toEqual(
+								[],
+							);
+							heights.add(found.height);
+							if (n < 12) {
+								await section.getByRole("button", { name: W.next }).click();
+								await expect(stage).toHaveAttribute("data-settled", "true");
+								await settle(page);
+							}
 						}
 					}
 					expect([...heights], where).toHaveLength(1);
@@ -480,6 +506,99 @@ for (const [path, W] of Object.entries(PAGES)) {
 				await settle(page);
 				expect(await axeViolations(page), "step 12").toEqual([]);
 				await context.close();
+			});
+		});
+
+		test.describe("size button (#375)", () => {
+			const x2 = (page: Page) =>
+				page
+					.getByTestId("walk-zoom-line")
+					.evaluate((l) => Number.parseFloat(l.getAttribute("x2") ?? ""));
+
+			test("switches the bars between zoomed in and actual size, the zoom line moving with them", async ({
+				page,
+			}) => {
+				await page.emulateMedia({ reducedMotion: "no-preference" });
+				await page.goto(path);
+				const section = page.getByRole("region", { name: W.section });
+				const stage = section.getByTestId("walk-stage");
+				const size = section.getByRole("button", {
+					name: `${W.zoomed}. ${W.toActual}`,
+				});
+				await expect(size).not.toHaveAttribute("aria-pressed");
+				const pcbWidth = () =>
+					page
+						.locator('[data-block="pcb-salary"]')
+						.evaluate((e) => e.getBoundingClientRect().width);
+				const before = { line: await x2(page), bar: await pcbWidth() };
+				// Sample the line's end on every frame from the press until it stops.
+				const frames = page.getByTestId("walk-zoom-line").evaluate(
+					(line) =>
+						new Promise<number[]>((resolve) => {
+							const seen: number[] = [];
+							const frame = () => {
+								seen.push(Number.parseFloat(line.getAttribute("x2") ?? ""));
+								if (seen.length < 60) requestAnimationFrame(frame);
+								else resolve(seen);
+							};
+							requestAnimationFrame(frame);
+						}),
+				);
+				await size.click();
+				const seen = await frames;
+				const after = await x2(page);
+				expect(after).toBeLessThan(before.line);
+				// It moved through the places between, not in one jump.
+				expect(seen.some((x) => x < before.line - 1 && x > after + 1)).toBe(
+					true,
+				);
+				await expect(stage).toHaveAttribute("data-settled", "true");
+				expect(await pcbWidth()).toBeLessThan(before.bar / 5);
+				// Kept across steps.
+				await section.getByRole("button", { name: W.next }).click();
+				await expect(
+					section.getByRole("button", { name: `${W.actual}. ${W.toZoomed}` }),
+				).toBeVisible();
+			});
+
+			test("under less motion the line is at its new place on the next frame", async ({
+				page,
+			}) => {
+				await page.emulateMedia({ reducedMotion: "reduce" });
+				await page.goto(path);
+				const section = page.getByRole("region", { name: W.section });
+				const before = await x2(page);
+				await section
+					.getByRole("button", { name: `${W.zoomed}. ${W.toActual}` })
+					.click();
+				await page.evaluate(() => new Promise(requestAnimationFrame));
+				const after = await x2(page);
+				expect(after).toBeLessThan(before);
+				await page.evaluate(() => new Promise(requestAnimationFrame));
+				expect(await x2(page)).toBe(after);
+			});
+
+			test("a language switch starts again zoomed in, at step 1", async ({
+				page,
+			}) => {
+				await page.goto(path);
+				const section = page.getByRole("region", { name: W.section });
+				await section
+					.getByRole("button", { name: `${W.zoomed}. ${W.toActual}` })
+					.click();
+				await section.getByRole("button", { name: W.next }).click();
+				await page.locator("header a[hreflang]").click();
+				await expect(page).toHaveURL(new RegExp(`${W.otherPath}$`));
+				const other = PAGES[W.otherPath as keyof typeof PAGES];
+				const there = page.getByRole("region", { name: other.section });
+				await expect(
+					there.getByRole("button", {
+						name: `${other.zoomed}. ${other.toActual}`,
+					}),
+				).toBeVisible();
+				await expect(there.getByRole("heading", { level: 3 })).toHaveText(
+					other.first,
+				);
 			});
 		});
 	});
