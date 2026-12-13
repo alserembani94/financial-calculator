@@ -31,7 +31,19 @@ export type SavingsSource = CommitmentsSource & {
 	 * and taking this away, is an owner question (builder notes).
 	 */
 	unopened?: true;
+	/**
+	 * The publisher's English name, where it isn't the one both languages share: KWSP is "EPF" in
+	 * English (brand.md, Scheme names), as the EPF page's own source note names it (PM321-3).
+	 */
+	publisherEn?: string;
 };
+
+/** A source's publisher as a page in `lang` names it: "EPF" in English, "KWSP" in Malay. */
+export const publisherIn = (
+	source: { publisher: string; publisherEn?: string },
+	lang: "en" | "ms",
+) =>
+	lang === "en" ? (source.publisherEn ?? source.publisher) : source.publisher;
 
 /**
  * PIDM's answers on its Deposit Insurance System (source check row 22; savings-instruments §1, §3,
@@ -271,6 +283,7 @@ export const TH_ISTITOAH = {
  */
 export const KWSP_ACCOUNTS = {
 	publisher: "KWSP",
+	publisherEn: "EPF",
 	title: {
 		en: "Account Restructuring FAQ",
 		ms: "Soalan Lazim Penstrukturan Semula Akaun",
@@ -295,6 +308,7 @@ export const KWSP_ACCOUNTS = {
  */
 export const KWSP_DIVIDEND = {
 	publisher: "KWSP",
+	publisherEn: "EPF",
 	title: { en: "Dividend", ms: "Dividen" },
 	unopened: true,
 	checkedOn: "2026-12-12",
@@ -672,6 +686,7 @@ export const PIDM_MEMBER_BANKS = {
  */
 export const KWSP_I_SIMPAN = {
 	publisher: "KWSP",
+	publisherEn: "EPF",
 	title: { en: "i-Simpan", ms: "i-Simpan" },
 	unopened: true,
 	checkedOn: "2026-12-13",
@@ -685,6 +700,7 @@ export const KWSP_I_SIMPAN = {
 /** KWSP's i-Topup page (`KWSP_I_SIMPAN` says what these four are). */
 export const KWSP_I_TOPUP = {
 	publisher: "KWSP",
+	publisherEn: "EPF",
 	title: { en: "i-Topup", ms: "i-Topup" },
 	unopened: true,
 	checkedOn: "2026-12-13",
@@ -698,6 +714,7 @@ export const KWSP_I_TOPUP = {
 /** KWSP's i-Saraan page (`KWSP_I_SIMPAN` says what these four are). */
 export const KWSP_I_SARAAN = {
 	publisher: "KWSP",
+	publisherEn: "EPF",
 	title: { en: "i-Saraan", ms: "i-Saraan" },
 	unopened: true,
 	checkedOn: "2026-12-13",
@@ -711,6 +728,7 @@ export const KWSP_I_SARAAN = {
 /** KWSP's i-Suri page (`KWSP_I_SIMPAN` says what these four are). */
 export const KWSP_I_SURI = {
 	publisher: "KWSP",
+	publisherEn: "EPF",
 	title: { en: "i-Suri", ms: "i-Suri" },
 	unopened: true,
 	checkedOn: "2026-12-13",

@@ -131,7 +131,7 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 	],
 	contents: "Dalam halaman ini",
 	// Draft (#321, copy §26), written from the meaning.
-	checkGuide: "Penerangan setiap daftar:",
+	checkGuide: "Penerangan lanjut tentang setiap daftar:",
 	labels: {
 		whatItIs: "Apa itu",
 		value: "Apa yang mempengaruhi nilainya",
@@ -587,7 +587,8 @@ export const CHECK_FIRM: Words<typeof en.CHECK_FIRM> = {
 					// The SC's own Malay name for it, on its page: "Portal Semak Sebelum Labur SC".
 					name: "Semak Sebelum Labur",
 					text: "Sama ada seseorang individu atau syarikat dilesenkan atau didaftarkan oleh SC untuk menawarkan, mempromosikan atau menjual produk dan perkhidmatan pasaran modal di Malaysia. Carian juga menunjukkan nama yang tersenarai dalam Senarai Amaran Pelabur SC.",
-					link: "Investment Checker SC",
+					// The SC's own Malay name for the portal (owner question 6, settled).
+					link: "Portal Semak Sebelum Labur SC",
 				},
 				licensed: {
 					name: "Individu dan syarikat berlesen dan berdaftar",
@@ -601,7 +602,7 @@ export const CHECK_FIRM: Words<typeof en.CHECK_FIRM> = {
 				},
 				shariah: {
 					name: "Senarai Sekuriti Patuh Syariah",
-					text: "Sekuriti yang disenaraikan di Bursa Malaysia dan diklasifikasikan sebagai patuh Syariah oleh Majlis Penasihat Syariah SC. Majlis itu meluluskan senarai ini dari semasa ke semasa. Senarai ini menamakan sekuriti, bukan syarikat yang menjualnya.",
+					text: "Saham dan pelaburan lain yang disenaraikan di Bursa Malaysia dan diklasifikasikan sebagai patuh Syariah oleh Majlis Penasihat Syariah SC. Majlis itu meluluskan senarai ini dari semasa ke semasa.",
 					link: "Senarai Sekuriti Patuh Syariah SC",
 				},
 			},
@@ -645,16 +646,22 @@ export const CHECK_FIRM: Words<typeof en.CHECK_FIRM> = {
 			},
 		},
 	},
+	licence: [
+		"Teks ini dikongsi di bawah ",
+		"CC BY 4.0",
+		", kecuali tanda amaran yang dipetik daripada SC dan BNM, yang kekal milik mereka.",
+	],
 	signs: {
 		heading: "Tanda amaran, menurut pengawal selia",
 		intro:
-			"SC dan BNM menerangkan rupa penipuan dan skim haram yang sering ditemui. Kata-⁠kata mereka dipetik di bawah seperti yang diterbitkan. Petawang tidak menambah senarai sendiri.",
+			"SC dan BNM menerangkan rupa penipuan dan skim haram yang sering ditemui. Penerangan mereka dipetik di bawah dalam kata-⁠kata mereka sendiri. Petawang tidak menambah senarai sendiri.",
 		tipu: "Janji yang dinamakan oleh SC, yang huruf pertamanya membentuk perkataan TIPU:",
-		scList: "Ciri-⁠ciri penipuan pelaburan semasa, menurut SC:",
+		// The SC's lines are in English only, and the lead-in says so (PM321-2).
+		scList:
+			"Ciri-⁠ciri penipuan pelaburan semasa yang disenaraikan oleh SC (dalam bahasa Inggeris), kecuali satu yang menamakan platform media sosial:",
 		scLink: "Halaman amaran penipuan SC",
 		bnmList: "Menurut BNM, tentang penipuan dan skim pelaburan haram:",
-		scammed: "Langkah BNM bagi sesiapa yang telah ditipu:",
-		bnmLink: "Halaman Scam dan Penipuan BNM",
+		bnmLink: "Langkah yang dinyatakan oleh BNM jika anda telah ditipu",
 	},
 };
 

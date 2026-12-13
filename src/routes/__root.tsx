@@ -60,7 +60,11 @@ function RootComponent() {
 	}, [title]);
 	useHeadingFocus(
 		useRouterState({
-			select: (s) => (s.status === "pending" ? undefined : s.location.pathname),
+			// The path and any fragment, so a menu's link to a page's section focuses it (#321).
+			select: (s) =>
+				s.status === "pending"
+					? undefined
+					: `${s.location.pathname}${s.location.hash ? `#${s.location.hash}` : ""}`,
 		}),
 	);
 	return (

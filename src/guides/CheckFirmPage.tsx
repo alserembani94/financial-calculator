@@ -1,10 +1,12 @@
+import type { ReactNode } from "react";
+import { ownLineLink } from "#/design-system";
 import { useLang, useWords } from "#/site/page-language";
 import { Section } from "#/site/ReadingPage";
 import {
-	BNM_IF_SCAMMED,
 	BNM_SIGNS,
 	FIRM_SECTIONS,
 	type FirmSection,
+	MALAY_NAMES,
 	type QuotedSign,
 	SC_SIGNS,
 	SC_TIPU,
@@ -17,10 +19,27 @@ import type { RegisterWords } from "./wording";
 import { GUIDE_WORDS } from "./words";
 
 /**
- * A link on a line of its own, a 44px target: it has no sentence around it to be exempt as an
- * inline link (WCAG 2.5.8).
+ * Text with the SC's Malay names in it ("Semak Sebelum Labur", "TIPU"): on the English page each
+ * is marked as Malay (`lang="ms"`, WCAG 3.1.2, CR321-4), so a screen reader says it in Malay. On
+ * the Malay page the text is as it is.
  */
-const ownLine = "min-h-11 items-center";
+function MalayMarked({ text }: { text: string }) {
+	const lang = useLang();
+	if (lang !== "en") return text;
+	const parts: ReactNode[] = [];
+	let at = 0;
+	for (const name of text.matchAll(MALAY_NAMES)) {
+		parts.push(
+			text.slice(at, name.index),
+			<span key={name.index} lang="ms">
+				{name[0]}
+			</span>,
+		);
+		at = name.index + name[0].length;
+	}
+	parts.push(text.slice(at));
+	return parts;
+}
 
 /** Each section's h2 id: "checks-sc", "checks-bnm", … */
 const sectionId = (section: FirmSection) => `checks-${section}`;
@@ -39,10 +58,12 @@ function Register({
 }) {
 	return (
 		<section className="flex flex-col gap-1">
-			<h3 className="text-body font-semibold">{words.name}</h3>
+			<h3 className="text-body font-semibold">
+				<MalayMarked text={words.name} />
+			</h3>
 			<p className={sentence}>{words.text}</p>
 			<p className="flex min-h-11 items-center text-body">
-				<SourceLink source={source} className={ownLine}>
+				<SourceLink source={source} className={ownLineLink}>
 					{words.link}
 				</SourceLink>
 			</p>
@@ -100,6 +121,31 @@ function Quoted({
 }
 
 /**
+ * The SC's TIPU lines (#321): on the English page each Malay line, marked as Malay (`lang="ms"`,
+ * CR321-4), then the SC's English gloss; on the Malay page the SC's Malay alone.
+ */
+function Tipu({ source }: { source: SavingsSource }) {
+	const lang = useLang();
+	return (
+		<blockquote cite={source.href[lang]}>
+			<ul className="flex list-disc flex-col gap-1 ps-5 text-body wrap-anywhere">
+				{SC_TIPU.map((line) => (
+					<li key={line.ms}>
+						{lang === "en" ? (
+							<>
+								<span lang="ms">{line.ms}</span> ({line.gloss})
+							</>
+						) : (
+							line.ms
+						)}
+					</li>
+				))}
+			</ul>
+		</blockquote>
+	);
+}
+
+/**
  * "How to check a firm or scheme" (#321, #301's resolution), the second page of the Guides'
  * "Savings and investments" group: each public register and what it tells you, by the body that
  * keeps it (the SC, BNM, PIDM, PPA), each linked on its publisher's own site and never copied; then
@@ -110,7 +156,11 @@ export function CheckFirmPage() {
 	const { CHECK_FIRM } = useWords(GUIDE_WORDS);
 	const { signs } = CHECK_FIRM;
 	return (
-		<GuidePage guide="check-a-firm" title={CHECK_FIRM.title}>
+		<GuidePage
+			guide="check-a-firm"
+			title={CHECK_FIRM.title}
+			licence={CHECK_FIRM.licence}
+		>
 			<div className="flex flex-col gap-3">
 				{CHECK_FIRM.intro.map((text) => (
 					<p key={text} className={sentence}>
@@ -123,21 +173,21 @@ export function CheckFirmPage() {
 			))}
 			<Section id="warning-signs" title={signs.heading}>
 				<p className={sentence}>{signs.intro}</p>
-				<p className={sentence}>{signs.tipu}</p>
-				<Quoted signs={SC_TIPU} source={SC_SCAMS} />
+				<p className={sentence}>
+					<MalayMarked text={signs.tipu} />
+				</p>
+				<Tipu source={SC_SCAMS} />
 				<p className={sentence}>{signs.scList}</p>
 				<Quoted signs={SC_SIGNS} source={SC_SCAMS} />
 				<p className="flex min-h-11 items-center text-body">
-					<SourceLink source={SC_SCAMS} className={ownLine}>
+					<SourceLink source={SC_SCAMS} className={ownLineLink}>
 						{signs.scLink}
 					</SourceLink>
 				</p>
 				<p className={sentence}>{signs.bnmList}</p>
 				<Quoted signs={BNM_SIGNS} source={BNM_SCAMS} />
-				<p className={sentence}>{signs.scammed}</p>
-				<Quoted signs={BNM_IF_SCAMMED} source={BNM_SCAMS} />
 				<p className="flex min-h-11 items-center text-body">
-					<SourceLink source={BNM_SCAMS} className={ownLine}>
+					<SourceLink source={BNM_SCAMS} className={ownLineLink}>
 						{signs.bnmLink}
 					</SourceLink>
 				</p>

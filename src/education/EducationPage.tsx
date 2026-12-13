@@ -333,7 +333,7 @@ function NamedLines({
 
 /**
  * "Your EPF accounts" (#321, #301's resolution), on the EPF page only, after its rates: the three
- * accounts under 55, what changes at 55, and the voluntary contributions KWSP names. The Guides'
+ * accounts under 55, what changes at 55, and the voluntary contributions EPF names. The Guides'
  * Deductions and Savings and investments groups link to it (`/epf#your-epf-accounts`). Its sources
  * follow the scheme's own in Sources.
  */
@@ -346,6 +346,7 @@ function EpfAccounts() {
 					{text}
 				</p>
 			))}
+			<h3 className="pt-2 text-body font-semibold">{A.accountsHeading}</h3>
 			<NamedLines items={A.accounts} />
 			<p className={sentence}>{A.allThree}</p>
 			<p className={sentence}>{A.moving}</p>

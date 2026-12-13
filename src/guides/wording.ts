@@ -186,10 +186,10 @@ export const SAVINGS = {
 	/** The heading of the list of links to the access groups, after the intro (copy §16.1). */
 	contents: "On this page",
 	/**
-	 * After a kind's "Where to check" line (#321, copy §26, draft): the words before the link to "How
-	 * to check a firm or scheme", which the link's own words (its title) end.
+	 * After a kind's "Where to check" line (#321, copy §26, draft; QA321-2): the words before the
+	 * link to "How to check a firm or scheme", whose own words (its title) end the line.
 	 */
-	checkGuide: "Each register, and what it tells you:",
+	checkGuide: "More on each register:",
 	/** The facts' names, the same for every kind. */
 	labels: {
 		whatItIs: "What it is",
@@ -476,7 +476,7 @@ export const CHECK_FIRM = {
 			note: "The Securities Commission Malaysia (SC) regulates the capital market, including unit trusts, private retirement schemes and shares, and the firms and people that deal in them.",
 			registers: {
 				checker: {
-					// As the SC's page heads it, with its Malay name.
+					// As the SC's page heads it, with its Malay name, which the page marks as Malay.
 					name: "Investment Checker (Semak Sebelum Labur)",
 					text: "Whether a person or firm is licensed or registered by the SC to offer, promote or sell capital market products and services in Malaysia. A search also shows names on the SC's Investor Alert List.",
 					link: "The SC's Investment Checker",
@@ -493,7 +493,7 @@ export const CHECK_FIRM = {
 				},
 				shariah: {
 					name: "List of Shariah-Compliant Securities",
-					text: "The securities listed on Bursa Malaysia that the SC's Shariah Advisory Council has classified as Shariah-compliant. The council approves the list periodically. It lists securities, not the firms that sell them.",
+					text: "The shares and other investments listed on Bursa Malaysia that the SC's Shariah Advisory Council has classified as Shariah-compliant. The council approves the list periodically.",
 					link: "The SC's List of Shariah-Compliant Securities",
 				},
 			},
@@ -543,17 +543,31 @@ export const CHECK_FIRM = {
 			registers: Record<FirmRegister<S>, RegisterWords>;
 		};
 	},
+	/**
+	 * The page's licence line (CR321-7, an owner question, copy §26): the quoted warning signs are
+	 * the SC's and BNM's, so CC BY 4.0 covers only Petawang's own text.
+	 */
+	licence: [
+		"This text is shared under ",
+		"CC BY 4.0",
+		", except the warning signs quoted from the SC and BNM, which are theirs.",
+	],
 	signs: {
 		heading: "Warning signs, in the regulators' words",
 		intro:
-			"The SC and BNM describe how scams and illegal schemes often look. Their words are quoted below as they publish them. Petawang adds no list of its own.",
+			"The SC and BNM describe how scams and illegal schemes often look. They're quoted below in their own words. Petawang adds no list of its own.",
 		/** Before the SC's "TIPU" lines. */
 		tipu: "The promises the SC names, whose first letters spell TIPU, Malay for cheat:",
-		scList: "What the SC says current investment scams do:",
+		/** Before the SC's characteristics: all but the one that names platforms (#301, PM321-1). */
+		scList:
+			"The signs the SC lists for current investment scams, leaving out one that names social media platforms:",
 		scLink: "The SC's Beware of Scams page",
 		bnmList: "What BNM says about scams and illegal investment schemes:",
-		scammed: "BNM's steps for anyone who has been scammed:",
-		bnmLink: "BNM's Scams and Fraud page",
+		/**
+		 * BNM's page, for its steps for anyone who has been scammed, which aren't quoted: only warning
+		 * signs are (#301, CR321-2).
+		 */
+		bnmLink: "What BNM says to do if you've been scammed",
 	},
 } as const;
 

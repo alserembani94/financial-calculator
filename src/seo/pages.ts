@@ -39,6 +39,7 @@ import { EPF_ACCOUNTS_SOURCES } from "../education/epf-accounts";
 import { CHECK_FIRM_SOURCES } from "../guides/check-a-firm";
 // "Kinds of savings and investments" (#308): its sources, in the order the page cites them.
 import { SAVINGS_GUIDE_SOURCES } from "../guides/savings-kinds";
+import { publisherIn } from "../guides/savings-sources";
 import { type Lang, LOCALE, pageHref } from "../site/language";
 // The source titles and publishers the pages show, in each language (#110), for citations (#113).
 import { SITE_WORDS } from "../site/words";
@@ -754,7 +755,7 @@ export function articleJsonLd(
 						"@type": "WebPage",
 						name: s.title[lang],
 						url: s.href[lang],
-						publisher: { "@type": "Organization", name: s.publisher },
+						publisher: { "@type": "Organization", name: publisherIn(s, lang) },
 						// A page no one could open (`unopened`) has no day it was reviewed.
 						...(s.unopened ? {} : { lastReviewed: s.checkedOn }),
 					})),
@@ -856,6 +857,7 @@ export type GuideSource = CommitmentsSource & {
 	dated?: string;
 	onlyIn?: "ms";
 	unopened?: true;
+	publisherEn?: string;
 };
 
 /**
@@ -965,6 +967,11 @@ const GUIDES: Record<
 			line: string;
 			/** The card's name, when the headline is longer than a card's 24 characters (#225). */
 			card?: string;
+			/**
+			 * What the licence doesn't cover, for a guide that quotes others' words, as its licence
+			 * line says it (#321, CR321-7): its `Article`'s `copyrightNotice`.
+			 */
+			notice?: string;
 		}
 	>
 > = {
@@ -1004,6 +1011,9 @@ const GUIDES: Record<
 			description:
 				"The public registers kept by the SC, BNM, PIDM and PPA: what each tells you about a firm or scheme, and the warning signs the SC and BNM describe.",
 			line: "The public registers, and what each tells you",
+			// As the page's licence line (CHECK_FIRM.licence), an owner question (copy §26).
+			notice:
+				"The warning signs quoted from the SC and BNM are theirs, and not shared under CC BY 4.0.",
 		},
 	},
 	ms: {
@@ -1045,6 +1055,8 @@ const GUIDES: Record<
 			description:
 				"Daftar awam SC, BNM, PIDM dan PPA: maklumat yang diberikan oleh setiap satu tentang syarikat atau skim, dan tanda amaran yang diterangkan oleh SC dan BNM.",
 			line: "Daftar awam dan maklumat yang diberikan oleh setiap satu",
+			notice:
+				"Tanda amaran yang dipetik daripada SC dan BNM kekal milik mereka, dan tidak dikongsi di bawah CC BY 4.0.",
 		},
 	},
 };
@@ -1087,13 +1099,17 @@ export function guideJsonLd(
 					url: source.href[lang],
 					publisher: {
 						"@type": "Organization",
-						// As the page's source notes name it, in both languages.
-						name: source.publisher,
+						// As the page's source notes name it, in its language ("EPF", "KWSP").
+						name: publisherIn(source, lang),
 					},
 					// A page no one could open (`unopened`, #308) has no day it was reviewed.
 					...(source.unopened ? {} : { lastReviewed: source.checkedOn }),
 				})),
 				license: LICENSE,
+				// The quoted words a guide doesn't license (#321).
+				...(GUIDES[lang][guide].notice
+					? { copyrightNotice: GUIDES[lang][guide].notice }
+					: {}),
 				isPartOf: { "@id": WEBSITE_ID },
 			},
 		],

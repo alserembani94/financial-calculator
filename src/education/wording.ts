@@ -132,10 +132,12 @@ export const EPF_ACCOUNTS = (() => {
 			`Since ${longDay(from)}, EPF keeps the savings of members under ${akaun55} in three accounts. Each contribution is split between them: ${persaraan}% to Akaun Persaraan, ${sejahtera}% to Akaun Sejahtera and ${fleksibel}% to Akaun Fleksibel.`,
 			"All three earn the same dividend rate.",
 		],
+		/** The h3 over the three accounts (CR321-15), as "From 55" and "Voluntary contributions" have. */
+		accountsHeading: "The three accounts",
 		accounts: [
 			{
 				name: "Akaun Persaraan",
-				text: `For retirement. It can't be taken out before ${akaun55}. Part of it can be invested with fund managers EPF approves, through its Members Investment Scheme.`,
+				text: `For retirement. It can't be taken out before ${akaun55}. Part of it can be invested through EPF's Members Investment Scheme, on EPF's terms.`,
 			},
 			{
 				name: "Akaun Sejahtera",
@@ -156,7 +158,7 @@ export const EPF_ACCOUNTS = (() => {
 		voluntary: {
 			heading: "Voluntary contributions",
 			intro:
-				"Besides the contributions from a salary, more can be paid into EPF. KWSP names each way:",
+				"Besides the contributions from a salary, more can be paid into EPF. EPF names each way:",
 			schemes: [
 				{
 					name: "i⁠-⁠Simpan",
@@ -172,10 +174,10 @@ export const EPF_ACCOUNTS = (() => {
 				},
 				{
 					name: "i⁠-⁠Suri",
-					text: "For housewives registered in eKasih, the national poverty database: what's paid into their EPF, with an incentive from the Government on top, up to a yearly limit.",
+					text: "For housewives: what's paid into their EPF, with an incentive from the Government on top, up to a yearly limit, for those registered in eKasih, the national poverty database.",
 				},
 			],
-			terms: "Who can join each one, and its limits, are on KWSP's own pages.",
+			terms: "Who can join each one, and its limits, are on EPF's own pages.",
 		},
 	};
 })();

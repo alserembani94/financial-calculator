@@ -75,8 +75,8 @@ export const SECTION_ORDER: readonly FirmSection[] = [
 
 /**
  * A warning sign as its publisher wrote it, in each page language: the publisher's own Malay
- * page's words where it has one, else the English (`inEnglish`), which the Malay page says is in
- * English. Never Petawang's words.
+ * page's words where it has one, else the English (`inEnglish`), which the Malay page's lead-in
+ * says is in English. Never Petawang's words.
  */
 export interface QuotedSign {
 	en: string;
@@ -86,38 +86,51 @@ export interface QuotedSign {
 }
 
 /**
+ * The SC's own Malay names the page's words use (CR321-4): the Investment Checker's Malay name, as
+ * its page heads it, and its "TIPU" reminder. The English page marks each as Malay (`lang="ms"`).
+ */
+export const MALAY_NAMES = /Semak Sebelum Labur|TIPU/gu;
+
+/** A line of the SC's "TIPU" reminder: its Malay, and the English gloss the SC prints after it. */
+export interface TipuLine {
+	ms: string;
+	gloss: string;
+}
+
+/**
  * The SC's "TIPU" reminder, on "Beware of Scams" (`SC_SCAMS`, read 2026-12-13): each Malay line
  * with its English gloss, as the SC prints them ("Tidak akan rugi (investment with guaranteed
  * profit)"). The Malay lines are the SC's own Malay, so the Malay page quotes them without the
- * glosses.
+ * glosses, and the English page marks them as Malay (`lang="ms"`, `tipuInEnglish`).
  */
-export const SC_TIPU: readonly QuotedSign[] = [
-	{
-		en: "Tidak akan rugi (investment with guaranteed profit)",
-		ms: "Tidak akan rugi",
-	},
-	{
-		en: "Indah khabar dari rupa (too good to be true)",
-		ms: "Indah khabar dari rupa",
-	},
-	{
-		en: "Peluang hanya sekali (offer for a limited time only)",
-		ms: "Peluang hanya sekali",
-	},
-	{ en: "Untung besar (huge returns/profit)", ms: "Untung besar" },
+export const SC_TIPU: readonly TipuLine[] = [
+	{ ms: "Tidak akan rugi", gloss: "investment with guaranteed profit" },
+	{ ms: "Indah khabar dari rupa", gloss: "too good to be true" },
+	{ ms: "Peluang hanya sekali", gloss: "offer for a limited time only" },
+	{ ms: "Untung besar", gloss: "huge returns/profit" },
 ];
 
+/** A TIPU line as the SC prints it, and the English page quotes it: "Untung besar (huge returns/profit)". */
+export const tipuInEnglish = (line: TipuLine) => `${line.ms} (${line.gloss})`;
+
 /**
- * Of the SC's "Characteristics of Current Investment Scams Perpetrated" (`SC_SCAMS`), the ones
- * that name no platform or app (#301: none is named, not even as an example), word for word, each
- * without the list's closing ";" or "and". The first stops before its example ("For example,
- * …"), which names an amount. The SC has no Malay page with them.
+ * The SC's "Characteristics of Current Investment Scams Perpetrated" (`SC_SCAMS`, read again
+ * 2026-12-13, CR321-1, PM321-1): every line but one, word for word, each without the list's
+ * closing ";" or "and", and with the SC's own quotation marks and spacing as the page shows them
+ * ("an “Limited Time Only”", "Shariah- compliant"). Left out: "Schemes are marketed via social
+ * media platforms such as Telegram, Facebook, Whatsapp and Instagram", which names platforms
+ * (#301: none is named, not even as an example); the lead-in says one line is left out, and why.
+ * The first stops before its example ("For example, …"), which names an amount. The SC has no
+ * Malay page with them (its /bm/ site has no scams page).
  */
 export const SC_SIGNS: readonly QuotedSign[] = [
 	"Promote non-existent investment schemes promising high returns with little or no risk within a short span of time.",
 	"Request for money to be deposited into a personal bank account or bank account of an unrelated entity",
+	"Schemes are promoted as an “Limited Time Only” opportunity",
 	"Get victims to part with more money in the pretext of income tax payment and miscellaneous fees",
+	"Investments are disguised as “Shariah- compliant” to attract investors",
 	"Use of fake testimonies to lend credence and show that investors have gained the promised profit within the stipulated time",
+	"Use fake certificates, invoices and payment receipts from authorities such as the Securities Commission Malaysia (SC), Companies Commission of Malaysia (CCM), Bank Negara Malaysia (BNM), Inland Revenue Board of Malaysia (LHDN)",
 	"Use credentials of celebrities and prominent personalities to entice investors",
 	"Pose as legitimate entities by using names, logos, credentials, website and other details of legitimate entities to promote bogus investment schemes.",
 ].map((en) => ({ en, ms: en, inEnglish: true }));
@@ -126,6 +139,8 @@ export const SC_SIGNS: readonly QuotedSign[] = [
  * BNM's words on "Scams and Fraud" (`BNM_SCAMS`, read 2026-12-13), each with its Malay twin on
  * "Scam dan Penipuan", word for word: "Verify information before you act", then "Illegal Internet
  * Investment Scheme": "How it's done?" (the second and third) and "How to detect it?" (the last).
+ * Only warning signs (#301): BNM's steps for anyone who has been scammed aren't quoted (CR321-2);
+ * the page links BNM's page for them.
  */
 export const BNM_SIGNS: readonly QuotedSign[] = [
 	{
@@ -143,23 +158,6 @@ export const BNM_SIGNS: readonly QuotedSign[] = [
 	{
 		en: "Schemes which promise interest rates, returns or profits, which are much higher than the returns offered by licensed financial institutions for their deposits.",
 		ms: "Skim yang menjanjikan kadar faedah, pulangan atau keuntungan, yang jauh lebih tinggi daripada pulangan yang ditawarkan oleh institusi kewangan berlesen untuk deposit mereka.",
-	},
-];
-
-/**
- * BNM's last lines on "Scams and Fraud", "Have you been scammed?", word for word in each language
- * ("Adakah anda telah ditipu?" on "Scam dan Penipuan"): the page quotes them, as BNM's, after the
- * warning signs. A public body's number, never a firm's.
- */
-export const BNM_IF_SCAMMED: readonly QuotedSign[] = [
-	{ en: "Act immediately", ms: "Bertindak segera" },
-	{
-		en: "Contact your bank’s scam hotline",
-		ms: "Hubungi talian hotline penipuan bank anda",
-	},
-	{
-		en: "Call the National Scam Response Centre at 997",
-		ms: "Hubungi Pusat Respons Scam Kebangsaan di 997",
 	},
 ];
 

@@ -1,5 +1,5 @@
 import { RouterProvider } from "react-aria-components";
-import { Link } from "#/design-system";
+import { Link, ownLineLink } from "#/design-system";
 import { usePageHref, useWords } from "#/site/page-language";
 import { Section } from "#/site/ReadingPage";
 import { GuidePage, sentence } from "./GuidePage";
@@ -47,10 +47,7 @@ function Contents() {
 				<ol className="flex flex-col text-body">
 					{GROUP_ORDER.map((group) => (
 						<li key={group}>
-							<Link
-								href={`#${groupId(group)}`}
-								className="min-h-11 items-center"
-							>
+							<Link href={`#${groupId(group)}`} className={ownLineLink}>
 								{SAVINGS.groups[group].heading}
 							</Link>
 						</li>
@@ -63,7 +60,8 @@ function Contents() {
 
 /**
  * After a kind's "Where to check" line (#321): a link to "How to check a firm or scheme", which
- * explains each register, on its own line as a 44px target. The register's own link stays first.
+ * explains each register, on its own line, the link itself a 44px target (CR321-5). The register's
+ * own link stays first.
  */
 function CheckGuide() {
 	const { SAVINGS, CHECK_FIRM } = useWords(GUIDE_WORDS);
@@ -71,7 +69,9 @@ function CheckGuide() {
 	return (
 		<p className="flex min-h-11 flex-wrap items-center gap-x-1">
 			{SAVINGS.checkGuide}{" "}
-			<Link href={href("/check-a-firm")}>{CHECK_FIRM.title}</Link>
+			<Link href={href("/check-a-firm")} className={ownLineLink}>
+				{CHECK_FIRM.title}
+			</Link>
 		</p>
 	);
 }

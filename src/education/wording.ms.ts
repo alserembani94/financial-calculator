@@ -111,18 +111,19 @@ export const EPF_ACCOUNTS: Words<typeof en.EPF_ACCOUNTS> = (() => {
 			`Sejak ${longDay(from)}, KWSP menyimpan simpanan ahli yang berumur bawah ${akaun55} tahun dalam tiga akaun. Setiap caruman dibahagikan antara ketiga-⁠tiganya: ${persaraan}% ke Akaun Persaraan, ${sejahtera}% ke Akaun Sejahtera dan ${fleksibel}% ke Akaun Fleksibel.`,
 			"Ketiga-⁠tiga akaun menerima kadar dividen yang sama.",
 		],
+		accountsHeading: "Tiga akaun",
 		accounts: [
 			{
 				name: "Akaun Persaraan",
-				text: `Untuk persaraan. Simpanan ini tidak boleh dikeluarkan sebelum umur ${akaun55}. Sebahagiannya boleh dilaburkan melalui pengurus dana yang diluluskan oleh KWSP, di bawah Skim Pelaburan Ahli.`,
+				text: `Untuk persaraan. Simpanan ini tidak boleh dikeluarkan sebelum umur ${akaun55}. Sebahagiannya boleh dilaburkan melalui Skim Pelaburan Ahli KWSP, tertakluk kepada terma dan syarat KWSP.`,
 			},
 			{
 				name: "Akaun Sejahtera",
-				text: `Untuk keperluan sebelum persaraan. Simpanan ini boleh dikeluarkan bagi tujuan tertentu seperti perumahan, pendidikan, kesihatan, perlindungan insurans dan haji, serta pada umur ${EPF_AGES.sejahtera}, tertakluk pada terma KWSP.`,
+				text: `Untuk keperluan sebelum persaraan. Simpanan ini boleh dikeluarkan bagi tujuan tertentu seperti perumahan, pendidikan, kesihatan, perlindungan insurans dan haji, serta pada umur ${EPF_AGES.sejahtera}, tertakluk kepada terma dan syarat KWSP.`,
 			},
 			{
 				name: "Akaun Fleksibel",
-				text: `Untuk keperluan jangka pendek. Simpanan ini boleh dikeluarkan pada bila-⁠bila masa, sekurang-⁠kurangnya ${formatRinggit(fleksibelMinimum)} setiap kali, tertakluk pada terma KWSP.`,
+				text: `Untuk keperluan jangka pendek. Simpanan ini boleh dikeluarkan pada bila-⁠bila masa, sekurang-⁠kurangnya ${formatRinggit(fleksibelMinimum)} setiap kali, tertakluk kepada terma dan syarat KWSP.`,
 			},
 		],
 		allThree: `Dalam keadaan yang ditetapkan oleh KWSP, seperti hilang upaya, kematian atau meninggalkan negara, simpanan dalam ketiga-⁠tiga akaun boleh dikeluarkan sebelum umur ${akaun55}.`,
@@ -151,7 +152,7 @@ export const EPF_ACCOUNTS: Words<typeof en.EPF_ACCOUNTS> = (() => {
 				},
 				{
 					name: "i⁠-⁠Suri",
-					text: "Untuk suri rumah yang berdaftar dalam eKasih, pangkalan data kemiskinan nasional: caruman ke dalam akaun KWSP mereka, ditambah insentif daripada Kerajaan, sehingga had tahunan.",
+					text: "Untuk suri rumah: caruman ke dalam akaun KWSP mereka, ditambah insentif daripada Kerajaan sehingga had tahunan, bagi yang berdaftar dalam eKasih, pangkalan data kemiskinan nasional.",
 				},
 			],
 			terms:
