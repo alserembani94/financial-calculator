@@ -899,14 +899,16 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 			state: "55 to 59",
 			saved: { salary: 5000, age: 57, savings: 100000 },
 			reach: async (page) => {
+				// Shown, and changed on What you own's EPF form (#311).
+				await page.locator('[data-figure="epf-now"]').waitFor();
 				await page
-					.getByRole("textbox", { name: "Akaun 55 and Akaun Emas now" })
+					.getByRole("link", { name: "Edit on What you own" })
 					.waitFor();
 				await page.getByText(/^About RM/).waitFor();
 			},
 		},
 		{
-			// Entered before 55, now 57, and over 6 months ago: both notes under the field.
+			// Entered before 55, now 57, and over 6 months ago: both notes under the figure.
 			state: "turned 55 since, entered long ago",
 			saved: {
 				salary: 5000,
@@ -916,7 +918,7 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 				enteredOn: "2025-01-15",
 			},
 			reach: async (page) => {
-				await page.getByText(/^This was your Akaun Persaraan/).waitFor();
+				await page.getByText(/^At 55 KWSP moved your three accounts/).waitFor();
 				await page.getByText(/may show a newer amount\.$/).waitFor();
 			},
 		},

@@ -57,6 +57,36 @@ const WORDS = {
 		yes: "Remove",
 		errorEmpty: "Please enter the value.",
 		asAt: "As at December 2026",
+		empty: "Start with EPF, then add a bank account or anything else you own.",
+		notEntered: "Not entered yet",
+		epfEdit: "Edit EPF",
+		cancel: "Cancel",
+		age: "Your age",
+		persaraan: "Akaun Persaraan",
+		sejahtera: "Akaun Sejahtera",
+		fleksibel: "Akaun Fleksibel",
+		akaun55: "Akaun 55",
+		monthly: "Voluntary contribution a month (optional)",
+		route: "How it's paid",
+		simpan: "i-Simpan, paid by you",
+		invest: "i-Invest units (optional)",
+		errorAge: "Enter your age",
+		errorAccount:
+			"RM 5,000,000.01 is more than this page can keep (RM 5,000,000.00 an account).",
+		errorRoute: "Please choose how it's paid.",
+		yearLimit:
+			"That's RM 108,000.00 a year. EPF's limit for voluntary contributions such as i-Simpan is RM 100,000.00 a year.",
+		accounts:
+			"Persaraan RM 45,000.00 · Sejahtera RM 9,000.00 · Fleksibel RM 0.00",
+		accountsAfterMap:
+			"Persaraan RM 50,000.00 · Sejahtera RM 9,000.00 · Fleksibel RM 0.00",
+		voluntary: "Adding RM 500.00 a month through i-Simpan",
+		moved:
+			"At 55 KWSP moved your three accounts into Akaun 55. Update these from i-Akaun.",
+		map: "/map",
+		mapField: "Akaun Persaraan now",
+		alsoShown: "Also shown on What you own, with your other EPF accounts.",
+		editOnOwn: "Edit on What you own",
 	},
 	ms: {
 		path: "/ms/what-you-own",
@@ -92,6 +122,38 @@ const WORDS = {
 		yes: "Buang",
 		errorEmpty: "Sila masukkan nilai.",
 		asAt: "Pada Disember 2026",
+		empty:
+			"Mulakan dengan KWSP, kemudian tambah akaun bank atau apa-apa lagi milik anda.",
+		notEntered: "Belum dimasukkan",
+		epfEdit: "Ubah KWSP",
+		cancel: "Batal",
+		age: "Umur anda",
+		persaraan: "Akaun Persaraan",
+		sejahtera: "Akaun Sejahtera",
+		fleksibel: "Akaun Fleksibel",
+		akaun55: "Akaun 55",
+		monthly: "Caruman sukarela sebulan (pilihan)",
+		route: "Cara caruman ini dibayar",
+		simpan: "i-Simpan, dibayar sendiri",
+		invest: "Unit i-Invest (pilihan)",
+		errorAge: "Sila masukkan umur anda",
+		errorAccount:
+			"RM 5,000,000.01 melebihi had halaman ini (RM 5,000,000.00 setiap akaun).",
+		errorRoute: "Sila pilih cara caruman ini dibayar.",
+		yearLimit:
+			"Jumlah ini RM 108,000.00 setahun. Had KWSP bagi caruman sukarela seperti i-Simpan ialah RM 100,000.00 setahun.",
+		accounts:
+			"Persaraan RM 45,000.00 · Sejahtera RM 9,000.00 · Fleksibel RM 0.00",
+		accountsAfterMap:
+			"Persaraan RM 50,000.00 · Sejahtera RM 9,000.00 · Fleksibel RM 0.00",
+		voluntary: "Menambah RM 500.00 sebulan melalui i-Simpan",
+		moved:
+			"Pada umur 55, KWSP telah memindahkan simpanan ketiga-\u2060tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i-Akaun.",
+		map: "/ms/map",
+		mapField: "Baki Akaun Persaraan sekarang",
+		alsoShown:
+			"Juga dipaparkan di Harta anda, bersama akaun KWSP anda yang lain.",
+		editOnOwn: "Ubah di Harta anda",
 	},
 } as const;
 type Lang = keyof typeof WORDS;
@@ -121,6 +183,29 @@ async function seedItems(page: Page, items: Record<string, unknown>[]) {
 	);
 }
 
+/** Salary's saved details at an age, on the first load only, as the Salary screen keeps them. */
+async function seedSalary(page: Page, age: number) {
+	await page.addInitScript(
+		([key, value]) => {
+			if (!sessionStorage.getItem("salary-seeded")) {
+				localStorage.setItem(key, value);
+				sessionStorage.setItem("salary-seeded", "1");
+			}
+		},
+		[SALARY_KEY, JSON.stringify(salaryAt(age))],
+	);
+}
+const salaryAt = (age: number) => ({
+	salary: 500_000,
+	age,
+	status: "single",
+	children: 0,
+	skbbk: true,
+	zakat: false,
+	wifeDeduction: false,
+	savedOn: "2026-12-01",
+});
+
 const total = (page: Page) =>
 	page.locator('[data-figure="own"]').getAttribute("data-sen");
 const stored = (page: Page) =>
@@ -131,7 +216,10 @@ const rows = (page: Page, list: string) =>
 		.getByRole("listitem")
 		.evaluateAll((items) =>
 			items.map((li) =>
-				(li as HTMLElement).innerText.replace(/\s+/g, " ").trim(),
+				(li as HTMLElement).innerText
+					.replaceAll("\u2060", "")
+					.replace(/\s+/g, " ")
+					.trim(),
 			),
 		);
 
@@ -334,15 +422,17 @@ for (const lang of LANGS)
 			await expect(page.getByRole("button", { name: W.add })).toBeFocused();
 			expect(await total(page)).toBe("47274850");
 			expect(await rows(page, W.list)).toEqual([
+				// EPF is always listed, first (#311).
+				`${W.epf} ${W.notEntered} ${W.edit("").trim()}`,
 				`Maybank ${W.bank} ${W.asAt} RM 12,500.50 ${W.edit("").trim()}`,
 				`${W.gold} ${W.goldLine} ${W.asAt} RM 10,248.00 ${W.edit("").trim()}`,
 				`${W.property} ${W.asAt} RM 450,000.00 ${W.edit("").trim()}`,
 			]);
-			// Only EPF can't be picked yet (#311).
+			// EPF not entered yet can be picked, as can everything else (#311).
 			await page.getByRole("button", { name: W.add }).click();
 			await expect(
 				page.getByRole("dialog").getByRole("button", { name: tileName(W.epf) }),
-			).toBeDisabled();
+			).toBeEnabled();
 			await expect(
 				page
 					.getByRole("dialog")
@@ -380,6 +470,7 @@ for (const lang of LANGS)
 			await page.reload();
 			await page.getByRole("heading", { level: 1 }).waitFor();
 			expect(await rows(page, W.list)).toEqual([
+				`${W.epf} ${W.notEntered} ${W.edit("").trim()}`,
 				`Maybank ${W.bank} ${W.asAt} RM 13,000.00 ${W.edit("").trim()}`,
 				`${W.gold} ${W.goldLine} ${W.asAt} RM 10,248.00 ${W.edit("").trim()}`,
 			]);
@@ -504,6 +595,21 @@ for (const lang of LANGS)
 			).toHaveCount(2);
 			await atRest(page);
 			expect(await axeViolations(page), `${theme} gold form`).toEqual([]);
+			// EPF's form (#311): its age asked, then the route, each with its error.
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await page.getByRole("button", { name: W.epfEdit }).click();
+			const epf = page.getByRole("dialog");
+			await epf.getByRole("button", { name: W.save }).click();
+			await expect(epf.getByText(W.errorAge, { exact: true })).toBeVisible();
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} EPF form, age`).toEqual([]);
+			await epf.getByRole("textbox", { name: W.age }).fill("30");
+			await epf.getByRole("textbox", { name: W.monthly }).fill("500");
+			await epf.getByRole("button", { name: W.save }).click();
+			await expect(epf.getByText(W.errorRoute)).toBeVisible();
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} EPF form, route`).toEqual([]);
 			await context.close();
 		}
 	});
@@ -542,6 +648,22 @@ const LONG = [
 		units: "1",
 		price: "99999999.9999",
 	},
+	// EPF at the most each account, the voluntary amount and i-Invest take (#311).
+	{
+		id: 5,
+		kind: "epf",
+		name: "",
+		asAt: "2026-12",
+		epf: {
+			persaraan: 500_000_000,
+			sejahtera: 500_000_000,
+			fleksibel: 500_000_000,
+		},
+		enteredOn: "2026-12-01",
+		monthly: 10_000_000,
+		route: "simpan",
+		invest: { value: 10_000_000_000, asAt: "2016-01" },
+	},
 ];
 
 for (const width of [320, 375] as const)
@@ -552,6 +674,7 @@ for (const width of [320, 375] as const)
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, 200);
 		await seedItems(page, LONG);
+		await seedSalary(page, 30);
 		const wide: string[] = [];
 		const amountWraps: string[] = [];
 		for (const lang of LANGS) {
@@ -571,8 +694,8 @@ for (const width of [320, 375] as const)
 				for (const el of await clippedIn(page, "main"))
 					wide.push(`${W.path} ${at}: clipped ${el}`);
 			};
-			// The total of all four: RM 399,999,999.99.
-			expect(await total(page)).toBe("39999999999");
+			// The total of all five, i-Invest's units once: RM 514,999,999.99.
+			expect(await total(page)).toBe("51499999999");
 			await check("list");
 			for (const run of await textPast(page, "main li", "li"))
 				wide.push(`${W.path} list: ${run}`);
@@ -674,6 +797,49 @@ for (const width of [320, 375] as const)
 			await page.keyboard.press("Escape");
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("dialog")).toHaveCount(0);
+			// EPF's form (#311), each account and the voluntary amount over the most, the year's line.
+			await page.getByRole("button", { name: W.epfEdit }).click();
+			const epf = page.getByRole("dialog");
+			await atRest(page);
+			for (const account of [W.persaraan, W.sejahtera, W.fleksibel])
+				await epf.getByRole("textbox", { name: account }).fill("5000000.01");
+			await epf.getByRole("textbox", { name: W.monthly }).fill("9000");
+			await expect(epf.getByText(W.yearLimit)).toBeVisible();
+			await epf.getByRole("textbox", { name: W.invest }).fill("100000000.01");
+			await epf.getByRole("button", { name: W.save }).click();
+			await expect(epf.getByText(W.errorAccount)).toHaveCount(3);
+			await atRest(page);
+			await check("EPF form, too large");
+			for (const run of await textPast(page, "[role=dialog] form", FORM_BOXES))
+				wide.push(`${W.path} EPF form, too large: ${run}`);
+			const epfWraps = await wrapsIn(
+				page,
+				'[role="dialog"] .text-negative, [role="dialog"] [data-figure="total"]',
+			);
+			amountWraps.push(...epfWraps);
+			for (const wrap of epfWraps.filter(midAmount))
+				wide.push(
+					`${W.path} EPF form: an amount wraps inside a digit group, ${wrap}`,
+				);
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			// From 55: the list's EPF row in Akaun 55, with the note that KWSP moved the accounts.
+			await page.evaluate(
+				([key, value]) => localStorage.setItem(key, value),
+				[SALARY_KEY, JSON.stringify(salaryAt(56))],
+			);
+			await page.reload();
+			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+			await expect(page.locator('[data-note="moved"]')).toBeVisible();
+			await check("list from 55");
+			for (const run of await textPast(page, "main li", "li"))
+				wide.push(`${W.path} list from 55: ${run}`);
+			await page.evaluate(
+				([key, value]) => localStorage.setItem(key, value),
+				[SALARY_KEY, JSON.stringify(salaryAt(30))],
+			);
+			await page.reload();
+			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
 			// An item's form, with Remove asking.
 			await page.getByRole("button", { name: W.edit(LONG[0].name) }).click();
 			await page
@@ -787,9 +953,117 @@ test("two tabs: what each adds is kept, and what Clear saved details cleared in 
 		.getByRole("button", { name: "Clear saved details" })
 		.click();
 	expect(await stored(b)).toBeNull();
-	await expect(a.getByText(/^Nothing added yet/)).toBeVisible();
+	await expect(a.getByText(W.empty)).toBeVisible();
 	await add(a, W, W.property, "300", { name: "After", label: W.valueThing });
 	expect(
 		(await stored(a)).items.map(({ name }: { name: string }) => name),
 	).toEqual(["After"]);
+});
+
+for (const lang of LANGS)
+	for (const width of [390, 1280] as const)
+		test(`${WORDS[lang].path} at ${width}px: EPF by account, its one figure shared with Your map, and from 55 the way back to its form (#311)`, async ({
+			page,
+		}) => {
+			const W = WORDS[lang];
+			const offsite = forbidOffsite(page);
+			await fixClock(page);
+			await page.setViewportSize({ width, height: 900 });
+			await seedSalary(page, 30);
+			await page.goto(W.path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			// Listed before anything is entered; its form uses Salary's age, so doesn't ask it.
+			expect(await rows(page, W.list)).toEqual([
+				`${W.epf} ${W.notEntered} ${W.edit("").trim()}`,
+			]);
+			await page.getByRole("button", { name: W.epfEdit }).click();
+			const form = page.getByRole("dialog");
+			await expect(form).toHaveAccessibleName(W.epf);
+			await expect(form.getByRole("textbox", { name: W.age })).toHaveCount(0);
+			await expect(
+				form.getByRole("textbox", { name: W.persaraan }),
+			).toBeFocused();
+			await form.getByRole("textbox", { name: W.persaraan }).fill("45000");
+			await form.getByRole("textbox", { name: W.sejahtera }).fill("9000");
+			await form.getByRole("textbox", { name: W.monthly }).fill("500");
+			await form
+				.getByRole("radiogroup", { name: W.route })
+				.getByText(W.simpan)
+				.click();
+			await form.getByRole("button", { name: W.save }).click();
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await expect(page.getByRole("button", { name: W.epfEdit })).toBeFocused();
+			expect(await rows(page, W.list)).toEqual([
+				`${W.epf} ${W.accounts} ${W.voluntary} ${W.asAt} RM 54,000.00 ${W.edit("").trim()}`,
+			]);
+			expect(await total(page)).toBe("5400000");
+			// Your map shows Akaun Persaraan, and says where the rest is.
+			await page.goto(W.map);
+			const field = page.getByRole("textbox", { name: W.mapField });
+			await expect(field).toHaveValue("RM\u00a045,000.00");
+			await expect(page.getByText(W.alsoShown)).toBeVisible();
+			await field.fill("50000");
+			// Kept once it settles: What you own's Akaun Persaraan, the other accounts as they were.
+			await expect
+				.poll(async () => (await stored(page))?.items?.[0]?.epf?.persaraan)
+				.toBe(5_000_000);
+			await page.goto(W.path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			expect(await rows(page, W.list)).toEqual([
+				`${W.epf} ${W.accountsAfterMap} ${W.voluntary} ${W.asAt} RM 59,000.00 ${W.edit("").trim()}`,
+			]);
+			// From 55: Your map shows the figure, and its link opens EPF's form on What you own.
+			await page.evaluate(
+				([key, value]) => localStorage.setItem(key, value),
+				[SALARY_KEY, JSON.stringify(salaryAt(56))],
+			);
+			await page.goto(W.map);
+			await expect(page.getByRole("textbox", { name: W.mapField })).toHaveCount(
+				0,
+			);
+			await expect(page.locator('[data-figure="epf-now"]')).toHaveText(
+				"RM\u00a059,000.00",
+			);
+			await page.getByRole("link", { name: W.editOnOwn }).click();
+			await expect(page).toHaveURL(new RegExp(`${W.path}$`));
+			const epf = page.getByRole("dialog");
+			await expect(epf).toHaveAccessibleName(W.epf);
+			await expect(epf.getByText(W.moved)).toBeVisible();
+			await expect(epf.getByRole("textbox", { name: W.akaun55 })).toHaveValue(
+				"RM\u00a059,000.00",
+			);
+			await epf.getByRole("button", { name: W.cancel }).click();
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await expect(page.getByRole("button", { name: W.epfEdit })).toBeFocused();
+			expect(await sideways(page)).toBe(0);
+			expect(offsite).toEqual([]);
+		});
+
+test("two tabs: EPF saved on What you own shows at once on Your map in the other, and Your map's figure on What you own (#311)", async ({
+	context,
+}) => {
+	const W = WORDS.en;
+	const [map, own] = [await context.newPage(), await context.newPage()];
+	for (const page of [map, own]) {
+		await fixClock(page);
+		await seedSalary(page, 30);
+	}
+	await map.goto(W.map);
+	await own.goto(W.path);
+	await own.getByRole("heading", { level: 1 }).waitFor();
+	await own.getByRole("button", { name: W.epfEdit }).click();
+	const form = own.getByRole("dialog");
+	await form.getByRole("textbox", { name: W.persaraan }).fill("45000");
+	await form.getByRole("textbox", { name: W.fleksibel }).fill("1000");
+	await form.getByRole("button", { name: W.save }).click();
+	await expect(own.getByRole("dialog")).toHaveCount(0);
+	const field = map.getByRole("textbox", { name: W.mapField });
+	await expect(field).toHaveValue("RM\u00a045,000.00");
+	await expect(map.getByText(W.alsoShown)).toBeVisible();
+	await field.fill("47000");
+	await expect
+		.poll(async () => (await rows(own, W.list))[0])
+		.toContain(
+			"Persaraan RM 47,000.00 · Sejahtera RM 0.00 · Fleksibel RM 1,000.00",
+		);
 });

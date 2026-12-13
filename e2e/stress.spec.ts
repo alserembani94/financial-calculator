@@ -28,6 +28,7 @@ import {
 	sideways,
 	THEME_KEY,
 	type Theme,
+	WHAT_YOU_OWN_KEY,
 } from "./page";
 import { MAP_LABELS, salaryLabels, siteWords } from "./words";
 
@@ -706,9 +707,14 @@ for (const [width, textSize] of [
 			tierRoom: MapMeasure["tierRoom"];
 		}> = [];
 		for (const c of MAP_CASES) {
+			// Your map's figure is What you own's since #311: the last case's goes first, so each
+			// case's own figure, carried in from Salary's record, is the one shown.
 			await page.evaluate(
-				([key, value]) => localStorage.setItem(key, value),
-				[SALARY_KEY, mapRecord(c)],
+				([key, value, own]) => {
+					localStorage.removeItem(own);
+					localStorage.setItem(key, value);
+				},
+				[SALARY_KEY, mapRecord(c), WHAT_YOU_OWN_KEY],
 			);
 			await page.reload();
 			const projected = c.savings !== undefined && c.age < 60;
@@ -813,11 +819,16 @@ for (const width of [314, 320, 375, 384] as const)
 		let accepted = 0;
 		for (const c of MALAY_MAP_CASES) {
 			await page.evaluate(
-				([key, value]) =>
-					value === null
-						? localStorage.removeItem(key)
-						: localStorage.setItem(key, value),
-				[SALARY_KEY, c === null ? null : mapRecord(c)] as const,
+				([key, value, own]) => {
+					localStorage.removeItem(own);
+					if (value === null) localStorage.removeItem(key);
+					else localStorage.setItem(key, value);
+				},
+				[
+					SALARY_KEY,
+					c === null ? null : mapRecord(c),
+					WHAT_YOU_OWN_KEY,
+				] as const,
 			);
 			await page.reload();
 			const at = c === null ? "no Details" : mapCaseId(c);
