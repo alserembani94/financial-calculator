@@ -144,8 +144,9 @@ export function loadSimulator(): LoadedSimulator {
 }
 
 /**
- * Saves the settings the person has changed over what's kept, keeping every field this build
- * doesn't know; a setting left out isn't written. Returns false when they weren't kept (storage
+ * Saves the settings the person has changed, keeping every field this build doesn't know; a
+ * setting left out isn't written, and one kept before is taken off, so it follows its default
+ * again (RE317-4: the page leaves out a setting put back to its default). Returns false when they weren't kept (storage
  * blocked or full, or a newer build's record): this tab shows them until what's kept changes.
  */
 export function saveSimulator(settings: Partial<SavedSimulator>): boolean {
@@ -157,7 +158,11 @@ export function saveSimulator(settings: Partial<SavedSimulator>): boolean {
 			localStorage.setItem(
 				simulatorStorageKey,
 				JSON.stringify({
-					...(isRecord(raw) ? raw : {}),
+					...Object.fromEntries(
+						Object.entries(isRecord(raw) ? raw : {}).filter(
+							([key]) => !(KEYS as readonly string[]).includes(key),
+						),
+					),
 					version: SIMULATOR_VERSION,
 					...Object.fromEntries(
 						KEYS.filter((key) => settings[key] !== undefined).map((key) => [

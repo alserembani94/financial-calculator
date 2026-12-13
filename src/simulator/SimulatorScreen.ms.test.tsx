@@ -40,7 +40,7 @@ pageCases({
 	raiseHelp:
 		"Sebagai rujukan, gaji bulanan median warganegara Malaysia pada tahun 2025 ialah RM 2,940.00 (DOSM). Ini bukan ramalan.",
 	raiseNote:
-		"Pada 0.00% setahun, gaji anda kekal pada jumlah ringgit hari ini, jadi setiap tahun gaji itu membeli semakin sedikit apabila harga naik. Sebab itu KWSP di sini boleh lebih rendah daripada di Harta anda, yang menganggap kuasa beli gaji anda kekal seperti hari ini.",
+		"Jika kenaikan gaji lebih rendah daripada inflasi, setiap tahun gaji anda membeli semakin sedikit apabila harga naik. Sebab itu KWSP di sini boleh lebih rendah daripada di Harta anda, yang menganggap kuasa beli gaji anda kekal seperti hari ini.",
 	inflation: "Inflasi setahun",
 	inflationHelp:
 		"Digunakan untuk memaparkan semua angka dalam nilai wang hari ini. Kadar asalnya 1.77%, iaitu purata kadar inflasi tahunan DOSM dari 2016 hingga 2025.",
@@ -67,7 +67,7 @@ pageCases({
 	key55:
 		"Garis pada umur 55: simpanan KWSP mula boleh dikeluarkan pada umur ini.",
 	keyTiers:
-		"Tanda pendek pada umur 60: penanda aras KWSP (KWSP, angka 2026) bagi simpanan persaraan KWSP, bukan bagi jumlah keseluruhan.",
+		"Tanda pendek pada umur 60: penanda aras KWSP (KWSP, angka 2026) diukur dengan simpanan persaraan KWSP seperti di Peta anda (Akaun Persaraan), bukan dengan semua akaun atau jumlah keseluruhan.",
 	also: "KWSP sahaja",
 	benchmarkSource: "Penanda aras KWSP pada umur 60 (KWSP, angka 2026)",
 	benchmarks: ["Simpanan Asas", "Simpanan Mencukupi", "Simpanan Dipertingkat"],

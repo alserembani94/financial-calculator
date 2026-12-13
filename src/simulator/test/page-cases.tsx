@@ -453,6 +453,15 @@ export function pageCases(W: PageWords) {
 			expect(kept()).toMatchObject({ version: 2, retire: 58 });
 		});
 
+		it("the note on buying power shows only while the rise is below inflation (RE317-3)", async () => {
+			saveSalary();
+			own([EPF]);
+			keepSettings({ version: 1, raise: 250, inflation: 250 });
+			await visit();
+			const settings = screen.getByRole("region", { name: W.settings });
+			expect(read(settings)).not.toContain(norm(W.raiseNote));
+		});
+
 		it("follows Clear saved details in another tab", async () => {
 			saveSalary();
 			own([EPF]);

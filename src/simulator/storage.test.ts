@@ -104,6 +104,12 @@ describe("saving", () => {
 		});
 	});
 
+	it("takes off a setting kept before and now left out, so it follows its default again (RE317-4)", () => {
+		saveSimulator({ retire: 65, inflation: 200 });
+		saveSimulator({ retire: 65 });
+		expect(stored()).toEqual({ version: SIMULATOR_VERSION, retire: 65 });
+	});
+
 	it("keeps every field it doesn't know", () => {
 		keep({ version: 1, retire: 60, off: [3], note: "x" });
 		saveSimulator({ retire: 61, raise: 0, inflation: 177 });

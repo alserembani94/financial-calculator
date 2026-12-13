@@ -108,9 +108,18 @@ export function SimulatorScreen() {
 		...SIMULATOR_DEFAULTS,
 		...kept.settings,
 	};
-	// Only what the person changed is kept: a setting left alone follows its default (CR317-4).
+	// Only what the person changed is kept: a setting left alone, or put back to its default,
+	// follows its default (CR317-4, RE317-4).
 	const change = (next: Partial<SavedSimulator>) => {
-		saveSimulator({ ...kept.settings, ...next });
+		const all: Partial<SavedSimulator> = { ...kept.settings, ...next };
+		saveSimulator(
+			Object.fromEntries(
+				Object.entries(all).filter(
+					([key, value]) =>
+						value !== SIMULATOR_DEFAULTS[key as keyof SimulatorSettings],
+				),
+			) as Partial<SavedSimulator>,
+		);
 		setKept(loadSimulator());
 		setChanged(true);
 	};
@@ -299,9 +308,12 @@ function Settings({
 							errorMessage={SETTINGS.raiseError}
 							data-setting="raise"
 						/>
-						<p className={NOTE} data-line="raise-note">
-							{SETTINGS.raiseNote}
-						</p>
+						{/* Only while the rise is below inflation, when it's true (RE317-3). */}
+						{settings.raise < settings.inflation ? (
+							<p className={NOTE} data-line="raise-note">
+								{SETTINGS.raiseNote}
+							</p>
+						) : null}
 						<Source
 							publisher={WORKING.sources.publisher("DOSM")}
 							title={SOURCES.wages(MEDIAN_WAGE.year)}

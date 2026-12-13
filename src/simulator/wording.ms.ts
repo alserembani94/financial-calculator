@@ -47,7 +47,7 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
 		`Sebagai rujukan, gaji bulanan median warganegara Malaysia pada tahun ${year} ialah ${formatRinggit(amount)} (DOSM). Ini bukan ramalan.`,
 	// Draf (§27).
 	raiseNote:
-		"Pada 0.00% setahun, gaji anda kekal pada jumlah ringgit hari ini, jadi setiap tahun gaji itu membeli semakin sedikit apabila harga naik. Sebab itu KWSP di sini boleh lebih rendah daripada di Harta anda, yang menganggap kuasa beli gaji anda kekal seperti hari ini.",
+		"Jika kenaikan gaji lebih rendah daripada inflasi, setiap tahun gaji anda membeli semakin sedikit apabila harga naik. Sebab itu KWSP di sini boleh lebih rendah daripada di Harta anda, yang menganggap kuasa beli gaji anda kekal seperti hari ini.",
 	// Draf (§27).
 	raiseError: "Sila masukkan kenaikan dari 0.00% hingga 20.00% setahun.",
 	inflation: "Inflasi setahun",
@@ -141,7 +141,7 @@ export const CHART: Words<typeof en.CHART> = {
 		"Garis pada umur 55: simpanan KWSP mula boleh dikeluarkan pada umur ini.",
 	// Draf (§27).
 	keyTiers: (year) =>
-		`Tanda pendek pada umur 60: penanda aras KWSP (KWSP, angka ${year}) bagi simpanan persaraan KWSP, bukan bagi jumlah keseluruhan.`,
+		`Tanda pendek pada umur 60: penanda aras KWSP (KWSP, angka ${year}) diukur dengan simpanan persaraan KWSP seperti di Peta anda (Akaun Persaraan), bukan dengan semua akaun atau jumlah keseluruhan.`,
 	tiers: {
 		basic: (amount) => `Simpanan Asas ${shortRinggit(amount)}`,
 		adequate: (amount) => `Simpanan Mencukupi ${shortRinggit(amount)}`,

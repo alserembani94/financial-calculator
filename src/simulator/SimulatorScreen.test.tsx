@@ -22,7 +22,7 @@ pageCases({
 	raiseHelp:
 		"For reference: the median monthly wage of Malaysian citizens was RM 2,940.00 in 2025 (DOSM). Not a forecast.",
 	raiseNote:
-		"At 0.00% a year your salary stays at today's ringgit figure, so it buys less each year as prices rise. That's why EPF here can be lower than on What you own, which keeps your salary at today's buying power.",
+		"With a rise below inflation, your salary buys less each year as prices go up. That's why EPF here can be lower than on What you own, which keeps your salary at today's buying power.",
 	inflation: "Inflation a year",
 	inflationHelp:
 		"Used to show everything in today's money. Starts at 1.77%: the average of DOSM's yearly inflation rates from 2016 to 2025.",
@@ -47,7 +47,7 @@ pageCases({
 	keyAlso: "Dotted line: EPF on its own, every account, middle estimate.",
 	key55: "The line at 55: when EPF savings can first be taken out.",
 	keyTiers:
-		"Short marks at 60: EPF's benchmarks (KWSP, 2026 figure), for EPF retirement savings, not the total.",
+		"Short marks at 60: EPF's benchmarks (KWSP, 2026 figure), set against EPF retirement savings as on Your map (Akaun Persaraan), not every account or the total.",
 	also: "EPF on its own",
 	benchmarkSource: "EPF's benchmarks at 60 (KWSP, 2026 figure)",
 	benchmarks: ["Basic Savings", "Adequate Savings", "Enhanced Savings"],

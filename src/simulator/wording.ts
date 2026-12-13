@@ -65,7 +65,7 @@ export const SETTINGS = {
 	 * Draft (§27).
 	 */
 	raiseNote:
-		"At 0.00% a year your salary stays at today's ringgit figure, so it buys less each year as prices rise. That's why EPF here can be lower than on What you own, which keeps your salary at today's buying power.",
+		"With a rise below inflation, your salary buys less each year as prices go up. That's why EPF here can be lower than on What you own, which keeps your salary at today's buying power.",
 	/** A typing guard's error. Draft (§27). */
 	raiseError: "Enter a rise from 0.00% to 20.00% a year.",
 	inflation: "Inflation a year",
@@ -163,7 +163,7 @@ export const CHART = {
 	/** The rule at 55 (CR317-15). Draft (§27). */
 	key55: "The line at 55: when EPF savings can first be taken out.",
 	keyTiers: (year: number) =>
-		`Short marks at 60: EPF's benchmarks (KWSP, ${year} figure), for EPF retirement savings, not the total.`,
+		`Short marks at 60: EPF's benchmarks (KWSP, ${year} figure), set against EPF retirement savings as on Your map (Akaun Persaraan), not every account or the total.`,
 	tiers: {
 		basic: (amount: Sen) => `Basic Savings ${shortRinggit(amount)}`,
 		adequate: (amount: Sen) => `Adequate Savings ${shortRinggit(amount)}`,
