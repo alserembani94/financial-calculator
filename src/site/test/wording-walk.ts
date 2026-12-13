@@ -426,6 +426,45 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"whatYouOwn.EPF.yearLimit": { yearly: [12_000_000] },
 	"whatYouOwn.EPF.errors.account": { typed: ["RM 5,000,000.01"] },
 	"whatYouOwn.EPF.errors.monthly": { typed: ["RM 100,000.01"] },
+	// #316: projections: a range on each record, an own rate below zero, a deposit, and the lines.
+	"whatYouOwn.PROJECTION.atRange": {
+		range: [60, 120_151_607, 164_977_005, "KWSP 2016"],
+	},
+	"whatYouOwn.PROJECTION.atOwn": {
+		own: [60, 2_500_000, 600],
+		below: [60, 900_000, -300],
+	},
+	"whatYouOwn.PROJECTION.atDeposit": { deposit: [60, 5_000_000, 385] },
+	"whatYouOwn.PROJECTION.beyond": { age: [60] },
+	"whatYouOwn.PROJECTION.nominalRange": { range: [2056, 2_000_000, 3_000_000] },
+	"whatYouOwn.PROJECTION.nominal": { one: [2056, 2_000_000] },
+	"whatYouOwn.PROJECTION.basis": {
+		epf: ["epf", false, { from: 2016, to: 2025 }],
+		asnb: ["asnb", false, { from: 2016, to: 2025 }],
+		classB: ["asnb", true, { from: 2016, to: 2025 }],
+		th: ["th", false, { from: 2019, to: 2025 }],
+		sspn: ["sspn", false, { from: 2016, to: 2025 }],
+		bank: ["bank", false, { from: 2016, to: 2025 }],
+	},
+	"whatYouOwn.PROJECTION.needsRate": { age: [60] },
+	"whatYouOwn.PROJECTION.needsDepositRate": { age: [60] },
+	"whatYouOwn.PROJECTION.latest": {
+		asnb: ["asnb", 575, 2025, "2025-12-19"],
+		th: ["th", 350, 2025, "2026-03-18"],
+		sspn: ["sspn", 410, 2025, "2026-05-06"],
+	},
+	"whatYouOwn.PROJECTION.below": { rate: [100, 177] },
+	"whatYouOwn.PROJECTION.belowRecord": { rate: [104, 177] },
+	"whatYouOwn.PROJECTION.uses": { age: [60] },
+	"whatYouOwn.PROJECTION.ageReached": { age: [60, 60] },
+	"whatYouOwn.PROJECTION.working.inflation": {
+		rate: [177, { from: 2016, to: 2025 }],
+	},
+	"whatYouOwn.PROJECTION.working.epf": { age: [60] },
+	"whatYouOwn.PROJECTION.working.checked": { day: ["2026-12-12"] },
+	"whatYouOwn.PROJECTION.form.ownRateHelpRecord": {
+		basis: ["ASB 2016"],
+	},
 	// #312: net worth above and below zero, one loan not counted and more, and the split's shares.
 	"whatYouOwn.HERO.ownOwe": {
 		some: [63_108_800, 38_200_000],

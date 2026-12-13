@@ -674,7 +674,7 @@ How the approved strings are used:
 - The waterfall's commitments and saving lines have a "-" before the amount for the eye only, the same hyphen-minus as formatRinggit's below zero on the last line and in the hero (QA313-3); screen readers hear the line's name and the amount.
 - The take-home is the one Commitments and Your map use (#229, `shownTakeHome`): a prefilled link's unsaved salary while the tab has it, else the saved salary (#313 review, CR313-1, QA313-1). With a link's salary, Commitments' own line "Take-home uses {year} rules, from the salary in the link." / "Gaji bersih menggunakan peraturan tahun {year}, daripada gaji dalam pautan." shows under the waterfall. Spec stories 41, 49 and 51 say "saved salary": read as "the salary Salary shows". Owner to confirm.
 - "take-home" in the saving line has a word joiner after its hyphen, so it never breaks there (QA313-6).
-- §8's last line, "Projections are in today's money…", isn't shown yet: the page has no projections until the Simulator's tickets, so it would describe nothing on the page. It comes back with them.
+- §8's last line, "Projections are in today's money…", isn't shown yet: the page has no projections until the Simulator's tickets, so it would describe nothing on the page. It comes back with them. (Back with #316's projections: see §25.)
 - The Malay ratio labels ("Aset kewangan berbanding hutang", "Aset kewangan mudah tunai berbanding hutang", with BNM's own "mudah tunai" from the Malay Jadual A.1) and §8's "Hutang anda diambil daripada Komitmen: baki hutang …" use "hutang", which brand.md avoids in Malay. They're allowed in `src/seo/wording-check.ts` as whole strings only, as BNM's measure names and as §3 and §6's phrase are (the owner question in §20).
 
 ## 23. Property, vehicles and the loan link drafts (#314)
@@ -751,3 +751,54 @@ How the approved strings are used:
 2. **"Simulator settings" before the Simulator ships.** Clear saved details clears the Simulator's key now, and its question names it. If What you own ships before the Simulator (#317), drop "and Simulator settings" until then?
 3. **"Tetapan" in Malay.** CONTEXT.md avoids "tetapan" for Salary's Details and Options; §11 and §14 use it for the Simulator's own settings. The Malay wording check allows "dan tetapan Simulator." only, for the question above. Keep, or "pilihan Simulator"?
 4. **A 50.00% cap on a deposit's rate: a new limit.** Spec #306's limits give market items −50.00% to 50.00%, and deposits and schemes "0.00% or more", with no upper bound. The form keeps an upper bound anyway: storage needs one, no deposit pays anywhere near 50% a year, and it catches a typo such as 385 for 3.85. Its error (draft above) names the range. Approve the cap and its error, or set another bound? §10.3's approved "Please enter a rate of 0.00% or more." isn't used: the field takes no minus sign, so a rate below 0.00% can't be typed.
+
+## 25. Projections drafts (#316)
+
+Projections on What you own (#316) use §5's "Projection, own rate", "No rate", "Latest declared" and "Under the list", §8's last line ("Projections are in today's money…", held back by #313 and shown now), §10.1's "Own rate", "Own rate help, no record" and "Back to record", §10.2's "ASNB question" and "ASNB help", and §10.3's "Rate out of range, market", "EPF Konvensional below 2.50%" and "Rate below inflation", word for word, but for the drafts below, for the owner's review. Every draft is in both languages; the Malay is written from the meaning, for the Malay specialist's pass. All are **draft**.
+
+| Where | English | Malay |
+|---|---|---|
+| Row: a published record's range, in place of §5's one-figure "Projection" (draft; ADR-0003: "scenarios, not one number") | At {age}: about {low} to {high} in today's money, on {basis} | Pada umur {age}: kira-kira {low} hingga {high} dalam nilai wang hari ini, berdasarkan {basis} |
+| {basis}: EPF (draft, from §13's "Basis: EPF", with the record's own years) | EPF's dividends, {from} to {to} | dividen KWSP, {from} hingga {to} |
+| {basis}: ASNB (draft, from §13's "Basis: scheme"; the record is ASB's) | ASB's own record, {from} to {to} | rekod ASB sendiri, {from} hingga {to} |
+| {basis}: ASNB, Class B (draft) | ASB's own record after zakat (Class B), {from} to {to} | rekod ASB sendiri selepas zakat (Kelas B), {from} hingga {to} |
+| {basis}: Tabung Haji (draft; 2019 to 2025 is 7 years, so not "last 10 years") | Tabung Haji's own record, {from} to {to} | rekod Tabung Haji sendiri, {from} hingga {to} |
+| {basis}: SSPN (draft) | SSPN's own record, {from} to {to} | rekod SSPN sendiri, {from} hingga {to} |
+| {basis}: bank savings (draft, from §13's "Basis: savings") | Bank Negara Malaysia's average savings rates, {from} to {to} | purata kadar simpanan Bank Negara Malaysia, {from} hingga {to} |
+| Row: a fixed deposit at its own rate (draft; decision #278, 4) | At {age}: about {amount} in today's money, at the deposit's rate of {rate} a year, renewed at it | Pada umur {age}: kira-kira {amount} dalam nilai wang hari ini, pada kadar deposit {rate} setahun, diperbaharui pada kadar itu |
+| Row: past the most a figure shows, RM 1,000,000,000,000.00 (draft) | At {age}: more than {cap} in today's money, past what this page works out | Pada umur {age}: melebihi {cap} dalam nilai wang hari ini, melepasi had kiraan halaman ini |
+| Row: the same in ringgit of that year, a range (draft, from §12's "Future ringgit line"; ADR-0003: today's money and the nominal amount) | In ringgit of {year}: about {low} to {high} | Dalam ringgit tahun {year}: kira-kira {low} hingga {high} |
+| Row: the same, one figure (draft) | In ringgit of {year}: about {amount} | Dalam ringgit tahun {year}: kira-kira {amount} |
+| Row: a fixed deposit with no rate (draft, as §5's "No rate") | Add the deposit's rate to see it at {age} | Masukkan kadar deposit untuk melihatnya pada umur {age} |
+| Row: a record whose highest rate is below inflation (draft, as §10.3's "Rate below inflation"; bank savings today) | In today's money this falls, because even the record's highest rate, {rate}, is below the inflation figure used ({inflation}). | Dalam nilai wang hari ini, jumlah ini menurun kerana kadar tertinggi dalam rekod, {rate}, pun lebih rendah daripada inflasi yang digunakan ({inflation}). |
+| Row: EPF with no salary saved (draft) | Without a salary saved, this leaves out the EPF contributions from your salary. | Tanpa gaji yang disimpan, unjuran ini tidak termasuk caruman KWSP daripada gaji anda. |
+| Under the list, no age saved, in §5's "Under the list" place (draft) | Projections need the age saved with your salary. | Unjuran memerlukan umur yang disimpan bersama gaji anda. |
+| Its link (§7's "No salary link") | Add your salary | Masukkan gaji |
+| Under the list, the age saved has reached the retirement age (draft; ADR-0011 never changes it for the person) | Your age saved on Salary ({age}) has reached the retirement age used ({retire}), so nothing is projected. | Umur anda yang disimpan di Gaji ({age}) telah mencapai umur persaraan yang digunakan ({retire}), jadi tiada unjuran. |
+| How it's worked out: inflation (draft; source check row 26: Petawang's average, never called a DOSM figure) | Today's money takes off inflation of {rate} a year: Petawang's average of DOSM's yearly inflation rates from {from} to {to}. | Nilai wang hari ini menolak inflasi {rate} setahun: purata Petawang bagi kadar inflasi tahunan DOSM dari {from} hingga {to}. |
+| How it's worked out: ranges (draft) | A record's range runs from its lowest year's rate to its highest's. Past rates don't promise the same in future. | Julat sesuatu rekod bermula daripada kadar tahun terendahnya hingga kadar tahun tertingginya. Kadar yang lalu tidak menjanjikan kadar yang sama pada masa depan. |
+| How it's worked out: the year (draft) | Each item grows a whole year at a time from its value as typed, rounded to the sen each year. A year's monthly amounts earn half a year's rate. | Setiap item bertambah setahun demi setahun daripada nilai yang anda masukkan, dibundarkan kepada sen setiap tahun. Jumlah bulanan dalam sesuatu tahun memperoleh kadar bagi separuh tahun. |
+| How it's worked out: EPF (draft) | EPF counts all its accounts and your voluntary contribution. With a salary saved, it adds the contributions from it each year under today's rules, with your salary kept at today's buying power and nothing taken out before {retire}. | KWSP mengira semua akaunnya dan caruman sukarela anda. Jika gaji disimpan, caruman daripada gaji itu ditambah setiap tahun mengikut peraturan hari ini, dengan gaji anda kekal pada kuasa beli hari ini dan tiada pengeluaran sebelum umur {retire}. |
+| How it's worked out: checked (draft) | The schemes' records were last checked on {date}. | Rekod skim kali terakhir disemak pada {date}. |
+| Form: own rate help with a record, in place of §10.1's "{scheme}'s own last 10 years" (draft: names each record and its years) | Leave empty to use {basis}. | Biarkan kosong untuk menggunakan {basis}. |
+| Form: ASNB's answers (draft) | Yes / No | Ya / Tidak |
+| Form: a scheme's or deposit's own rate above 50.00% (§24's draft, the same cap; see owner question 1 below) | Please enter a rate from 0.00% to 50.00% a year. | Sila masukkan kadar antara 0.00% hingga 50.00% setahun. |
+
+How the approved strings are used:
+
+- §5's "Latest declared" shows on the ASNB, Tabung Haji and SSPN rows only, one scheme's on its own row, as "ASB paid 5.75 sen a unit for 2025 (PNB, 19 December 2025)", "Tabung Haji paid 3.50% for 2025 (Tabung Haji, 18 March 2026)" and "SSPN paid 4.10% for 2025 (PTPTN, 6 May 2026)". Bank savings has none (BNM's average isn't a declaration), nor EPF (Your map shows its record). It shows with or without an age saved.
+- §5's "Projection, own rate" shows for any entry with the person's own rate; §5's "No rate" on a market item (unit trust, PRS, shares, gold, other investment) without one. Property, vehicles and other things show no projection line.
+- §10.1's "Own rate" field is on every projectable kind but a fixed deposit (which has its own "Rate a year"): market items with §10.1's "no record" help and §10.3's "−50.00% to 50.00%" error; EPF, ASNB, Tabung Haji, SSPN and bank accounts with the draft help above, the 0.00% to 50.00% error, and §10.1's "Use the published record", which empties the field and gives it focus.
+- §10.3's "Rate below inflation" shows under the field and on the row for a positive own rate below the inflation used; "EPF Konvensional below 2.50%" for EPF's own rate below 2.50% on Konvensional savings (Salary's saved option).
+- §8's last line is back, after §22's lines, with the drafts above.
+- "−" in §10.3's market error is the minus sign (U+2212), as approved; a rate typed and shown on a row uses formatBasisPoints' hyphen-minus ("-3.00%"), as every figure below zero does.
+
+**Owner questions (#316):**
+
+1. **A 50.00% cap on a scheme's own rate.** As §24's question 4 for deposits: spec #306 gives deposits and schemes "0.00% or more" with no upper bound. The same cap and error are used.
+2. **ASNB's record is ASB's.** The entry has no fund choice, and decision #278 names ASB's special bonuses, so the range is ASB's last 10 years (FY2016 to FY2025) and the latest line is ASB's. Someone holding ASM or ASB 2 sees ASB's record, named as ASB's. Add a fund choice later, or keep it?
+3. **Bank savings use Table 2.1's conventional rate.** BNM's Islamic savings rate (Table 2.2) is lower (0.33% to 0.75%); the entry has no conventional/Islamic choice.
+4. **EPF on What you own counts all its accounts** (with salary contributions under today's rules), unlike Your map's Akaun Persaraan to 60 (ADR-0007). The two pages show different EPF figures at 60, each labelled. Keep?
+5. **The row's range**: §5's approved line was one figure ("about {amount}"); the draft shows low to high, as ADR-0003 asks. Approve?
+6. **§8's "the scheme's own last 10 years"** is approved, but Tabung Haji's record has 7 years (2019 onwards). Change to "its own published years"?
+7. **The Simulator link** ("Try your own figures in the Simulator", §5) waits for the Simulator (#317).

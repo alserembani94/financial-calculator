@@ -54,6 +54,12 @@ measuresCases({
 		"Saving and investing is the total of the monthly amounts you've given on what you own. For now, only EPF's voluntary contribution has a monthly amount.",
 		"Take-home is this year's, from the salary you saved on Salary. Commitments are the total a month on Commitments.",
 		"Months and ratios are rounded to the nearest tenth, with 0.05 rounding up. Saving's share of take-home is rounded to two decimal places.",
+		"Projections are in today's money, using the scheme's own last 10 years where it publishes them, or your own rate.",
+		"Today's money takes off inflation of 1.77% a year: Petawang's average of DOSM's yearly inflation rates from 2016 to 2025.",
+		"A record's range runs from its lowest year's rate to its highest's. Past rates don't promise the same in future.",
+		"Each item grows a whole year at a time from its value as typed, rounded to the sen each year. A year's monthly amounts earn half a year's rate.",
+		"EPF counts all its accounts and your voluntary contribution. With a salary saved, it adds the contributions from it each year under today's rules, with your salary kept at today's buying power and nothing taken out before 60.",
+		"The schemes' records were last checked on 12 December 2026.",
 	],
 	workingTakeHomeFromLink:
 		"Take-home is this year's, from the salary in the link you opened. Commitments are the total a month on Commitments.",

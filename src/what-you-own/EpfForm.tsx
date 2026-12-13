@@ -3,7 +3,7 @@
 // ./epf-store.ts.
 
 import { ArrowLeft } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { AGE_MAX, AGE_MIN } from "#/breakdown";
 import {
 	Button,
@@ -15,6 +15,7 @@ import {
 	RadioGroup,
 	type Sen,
 } from "#/design-system";
+import type { Savings } from "#/projection";
 import { thisMonth } from "#/site/device-list";
 import { useWords } from "#/site/page-language";
 import { useFocusOnOpen } from "#/site/sheet/sheet";
@@ -45,7 +46,14 @@ import {
 	YearAmountField,
 	yearsFor,
 } from "./form-parts";
-import { asAtProblem, type EpfItem, VALUE_MAX, valueProblem } from "./index";
+import {
+	asAtProblem,
+	type EpfItem,
+	ownRateProblem,
+	VALUE_MAX,
+	valueProblem,
+} from "./index";
+import { OWN_RATE_ID, OwnRateField } from "./RateFields";
 import { WHAT_YOU_OWN_WORDS } from "./words";
 
 /** EPF's row and its Edit: one, there before anything is entered (#311). */
@@ -61,10 +69,13 @@ export function EpfRow({
 	item,
 	age,
 	month,
+	projection,
 	onEdit,
 }: {
 	item: EpfItem | undefined;
 	age: number | null;
+	/** EPF's projection lines (#316), once it's entered. */
+	projection: ReactNode;
 	/** This month, "2026-12": how old the accounts are, and January's prompt (#315). */
 	month: string;
 	onEdit: () => void;
@@ -111,6 +122,7 @@ export function EpfRow({
 							</span>
 						) : null}
 						<CurrentLines item={item} month={month} />
+						{projection}
 						<AsAtLine asAt={item.asAt} month={month} />
 					</>
 				) : null}
@@ -211,10 +223,13 @@ export function EpfForm({
 	onBack,
 	onCancel,
 	onSave,
+	savings = "conventional",
 }: {
 	item: EpfItem | undefined;
 	/** The age saved with Salary's details, if any: then the form doesn't ask. */
 	savedAge: number | null;
+	/** EPF's dividend record, from Salary's saved option: the own rate's help names it (#316). */
+	savings?: Savings;
 	/** Opened from the picker: Back goes there. */
 	picked: boolean;
 	onBack: () => void;
@@ -280,6 +295,9 @@ export function EpfForm({
 			? item.paidThisYear
 			: undefined;
 	const paidWrong = paid !== null && paid > VALUE_MAX;
+	// The person's own rate, in place of EPF's dividend record (#316).
+	const [ownRate, setOwnRate] = useState<number | null>(item?.ownRate ?? null);
+	const ownRateWrong = ownRateProblem("epf", ownRate) !== null;
 	const [tried, setTried] = useState(false);
 	useFocusOnOpen(
 		savedAge === null
@@ -340,7 +358,9 @@ export function EpfForm({
 										? MONTH_ID
 										: paidWrong
 											? EPF_ID.paid
-											: null;
+											: ownRateWrong
+												? OWN_RATE_ID
+												: null;
 		if (first !== null) {
 			setTried(true);
 			// The route is a group of radios: its first one takes focus.
@@ -366,6 +386,7 @@ export function EpfForm({
 			...(investing && { invest: { value: invest, asAt: investAsAt } }),
 			...(savedAge === null && typedAge !== null && { age: typedAge }),
 			...(paidFigure && { paidThisYear: paidFigure }),
+			...(ownRate !== null && { ownRate }),
 		});
 	};
 
@@ -527,6 +548,13 @@ export function EpfForm({
 				}
 				onChange={setPaid}
 				invalid={tried && paidWrong}
+			/>
+			<OwnRateField
+				kind="epf"
+				rate={ownRate}
+				onRate={setOwnRate}
+				invalid={tried}
+				savings={savings}
 			/>
 			<div className="flex flex-wrap gap-2">
 				<Button type="submit">{FORM.save}</Button>

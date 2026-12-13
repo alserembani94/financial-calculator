@@ -4,6 +4,8 @@
 
 import { formatBasisPoints, formatRinggit } from "#/design-system";
 import { ASNB_FIXED_PRICE, PIDM_LIMIT } from "#/guides/savings-sources";
+import type { Span } from "#/projection/data";
+import { PROJECTION_MAX } from "#/projection/item";
 import {
 	formatDate,
 	formatMonth,
@@ -11,7 +13,13 @@ import {
 	type Words,
 } from "#/site/language";
 import { EPF_ACCOUNT_MAX, VOLUNTARY_MAX, VOLUNTARY_YEAR_LIMIT } from "./epf";
-import { FD_RATE_MAX, FD_RATE_MIN, ITEMS_MAX, VALUE_MAX } from "./index";
+import {
+	FD_RATE_MAX,
+	FD_RATE_MIN,
+	ITEMS_MAX,
+	OWN_RATE_MAX,
+	VALUE_MAX,
+} from "./index";
 import { formatTenths } from "./measures";
 import { FSR_2025_H2 } from "./sources";
 import {
@@ -441,5 +449,106 @@ export const FORM: Words<typeof en.FORM> = {
 		zero: `Sila masukkan jumlah melebihi ${formatRinggit(0)}.`,
 		// Draf (§18).
 		"total-zero": `Jumlahnya kurang daripada ${formatRinggit(1)}. Sila semak kedua-⁠dua nombor.`,
+	},
+};
+
+/** Kadar dalam perseratus sen seunit, seperti yang diisytiharkan ASNB: "5.75 sen seunit". */
+const senAUnit = (hundredths: number) =>
+	`${Math.floor(hundredths / 100)}.${String(hundredths % 100).padStart(2, "0")}`;
+
+/** Tahun-⁠tahun sesuatu julat, "2016 hingga 2025". */
+const yearsSpan = (years: Span) => `${years.from} hingga ${years.to}`;
+
+// Unjuran di Harta anda (§5, §8, §10.1 hingga §10.3; #316). Yang bertanda draf ada dalam §25.
+export const PROJECTION: Words<typeof en.PROJECTION> = {
+	// Draf (§25).
+	atRange: (age, low, high, basis) =>
+		`Pada umur ${age}: kira-⁠kira ${formatRinggit(low)} hingga ${formatRinggit(high)} dalam nilai wang hari ini, berdasarkan ${basis}`,
+	atOwn: (age, amount, rate) =>
+		`Pada umur ${age}: kira-⁠kira ${formatRinggit(amount)} dalam nilai wang hari ini, pada kadar anda ${formatBasisPoints(rate)} setahun`,
+	// Draf (§25).
+	atDeposit: (age, amount, rate) =>
+		`Pada umur ${age}: kira-⁠kira ${formatRinggit(amount)} dalam nilai wang hari ini, pada kadar deposit ${formatBasisPoints(rate)} setahun, diperbaharui pada kadar itu`,
+	// Draf (§25).
+	beyond: (age) =>
+		`Pada umur ${age}: melebihi ${formatRinggit(PROJECTION_MAX)} dalam nilai wang hari ini, melepasi had kiraan halaman ini`,
+	// Draf (§25).
+	nominalRange: (year, low, high) =>
+		`Dalam ringgit tahun ${year}: kira-⁠kira ${formatRinggit(low)} hingga ${formatRinggit(high)}`,
+	nominal: (year, amount) =>
+		`Dalam ringgit tahun ${year}: kira-⁠kira ${formatRinggit(amount)}`,
+	// Draf (§25).
+	basis: (record, classB, years) =>
+		record === "epf"
+			? `dividen KWSP, ${yearsSpan(years)}`
+			: record === "asnb"
+				? classB
+					? `rekod ASB sendiri selepas zakat (Kelas B), ${yearsSpan(years)}`
+					: `rekod ASB sendiri, ${yearsSpan(years)}`
+				: record === "th"
+					? `rekod Tabung Haji sendiri, ${yearsSpan(years)}`
+					: record === "sspn"
+						? `rekod SSPN sendiri, ${yearsSpan(years)}`
+						: `purata kadar simpanan Bank Negara Malaysia, ${yearsSpan(years)}`,
+	needsRate: (age) => `Masukkan kadar anda untuk melihatnya pada umur ${age}`,
+	// Draf (§25).
+	needsDepositRate: (age) =>
+		`Masukkan kadar deposit untuk melihatnya pada umur ${age}`,
+	latest: (scheme, rate, year, declared) =>
+		scheme === "asnb"
+			? `ASB membayar ${senAUnit(rate)} sen seunit bagi ${year} (PNB, ${formatDate(declared, "ms")})`
+			: scheme === "th"
+				? `Tabung Haji membayar ${formatBasisPoints(rate)} bagi ${year} (Tabung Haji, ${formatDate(declared, "ms")})`
+				: `SSPN membayar ${formatBasisPoints(rate)} bagi ${year} (PTPTN, ${formatDate(declared, "ms")})`,
+	below: (rate, inflation) =>
+		`Dalam nilai wang hari ini, jumlah ini menurun kerana ${formatBasisPoints(rate)} lebih rendah daripada inflasi yang digunakan (${formatBasisPoints(inflation)}).`,
+	// Draf (§25).
+	belowRecord: (rate, inflation) =>
+		`Dalam nilai wang hari ini, jumlah ini menurun kerana kadar tertinggi dalam rekod, ${formatBasisPoints(rate)}, pun lebih rendah daripada inflasi yang digunakan (${formatBasisPoints(inflation)}).`,
+	epfMinimum:
+		"Simpanan KWSP Konvensional mempunyai dividen minimum 2.50% setahun mengikut undang-⁠undang.",
+	// Draf (§25).
+	epfNoSalary:
+		"Tanpa gaji yang disimpan, unjuran ini tidak termasuk caruman KWSP daripada gaji anda.",
+	uses: (age) => `Unjuran menggunakan umur persaraan ${age}.`,
+	// Draf (§25).
+	noAge: "Unjuran memerlukan umur yang disimpan bersama gaji anda.",
+	noAgeLink: "Masukkan gaji",
+	// Draf (§25).
+	ageReached: (age, retire) =>
+		`Umur anda yang disimpan di Gaji (${age}) telah mencapai umur persaraan yang digunakan (${retire}), jadi tiada unjuran.`,
+	working: {
+		projections:
+			"Unjuran dalam nilai wang hari ini, menggunakan rekod 10 tahun skim itu sendiri jika diterbitkan, atau kadar anda sendiri.",
+		// Draf (§25): purata Petawang, bukan angka DOSM.
+		inflation: (rate, years) =>
+			`Nilai wang hari ini menolak inflasi ${formatBasisPoints(rate)} setahun: purata Petawang bagi kadar inflasi tahunan DOSM dari ${yearsSpan(years)}.`,
+		// Draf (§25).
+		range:
+			"Julat sesuatu rekod bermula daripada kadar tahun terendahnya hingga kadar tahun tertingginya. Kadar yang lalu tidak menjanjikan kadar yang sama pada masa depan.",
+		// Draf (§25).
+		year: "Setiap item bertambah setahun demi setahun daripada nilai yang anda masukkan, dibundarkan kepada sen setiap tahun. Jumlah bulanan dalam sesuatu tahun memperoleh kadar bagi separuh tahun.",
+		// Draf (§25).
+		epf: (retire) =>
+			`KWSP mengira semua akaunnya dan caruman sukarela anda. Jika gaji disimpan, caruman daripada gaji itu ditambah setiap tahun mengikut peraturan hari ini, dengan gaji anda kekal pada kuasa beli hari ini dan tiada pengeluaran sebelum umur ${retire}.`,
+		// Draf (§25).
+		checked: (day) =>
+			`Rekod skim kali terakhir disemak pada ${formatDate(day, "ms")}.`,
+	},
+	form: {
+		ownRate: "Kadar anda setahun (pilihan)",
+		ownRateHelp:
+			"Petawang tidak mencadangkan kadar. Tanpanya, item ini tidak diunjurkan.",
+		// Draf (§25).
+		ownRateHelpRecord: (basis) => `Biarkan kosong untuk menggunakan ${basis}.`,
+		backToRecord: "Guna rekod yang diterbitkan",
+		classB: "Kelas B, dibayar selepas zakat?",
+		classBHelp: "Sesetengah akaun ASNB menerima agihan selepas zakat ditolak.",
+		// Draf (§25).
+		yes: "Ya",
+		no: "Tidak",
+		rateMarket: "Sila masukkan kadar antara −50.00% hingga 50.00% setahun.",
+		// Draf (§24), seperti kadar deposit tetap.
+		rateScheme: `Sila masukkan kadar antara ${formatBasisPoints(0)} hingga ${formatBasisPoints(OWN_RATE_MAX)} setahun.`,
 	},
 };

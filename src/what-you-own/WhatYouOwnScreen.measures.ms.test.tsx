@@ -60,6 +60,12 @@ measuresCases({
 		"Simpanan dan pelaburan ialah hasil tambah semua jumlah bulanan yang anda masukkan bagi harta anda. Buat masa ini, hanya caruman sukarela KWSP yang mempunyai jumlah bulanan.",
 		"Gaji bersih dikira mengikut peraturan tahun ini, daripada gaji yang anda simpan di halaman Gaji. Komitmen ialah jumlah sebulan di Komitmen.",
 		"Bulan dan nisbah dibundarkan kepada satu tempat perpuluhan, dengan 0.05 dibundarkan ke atas. Peratusan simpanan daripada gaji bersih dibundarkan kepada dua tempat perpuluhan.",
+		"Unjuran dalam nilai wang hari ini, menggunakan rekod 10 tahun skim itu sendiri jika diterbitkan, atau kadar anda sendiri.",
+		"Nilai wang hari ini menolak inflasi 1.77% setahun: purata Petawang bagi kadar inflasi tahunan DOSM dari 2016 hingga 2025.",
+		"Julat sesuatu rekod bermula daripada kadar tahun terendahnya hingga kadar tahun tertingginya. Kadar yang lalu tidak menjanjikan kadar yang sama pada masa depan.",
+		"Setiap item bertambah setahun demi setahun daripada nilai yang anda masukkan, dibundarkan kepada sen setiap tahun. Jumlah bulanan dalam sesuatu tahun memperoleh kadar bagi separuh tahun.",
+		"KWSP mengira semua akaunnya dan caruman sukarela anda. Jika gaji disimpan, caruman daripada gaji itu ditambah setiap tahun mengikut peraturan hari ini, dengan gaji anda kekal pada kuasa beli hari ini dan tiada pengeluaran sebelum umur 60.",
+		"Rekod skim kali terakhir disemak pada 12 Disember 2026.",
 	],
 	workingTakeHomeFromLink:
 		"Gaji bersih dikira mengikut peraturan tahun ini, daripada gaji dalam pautan yang anda buka. Komitmen ialah jumlah sebulan di Komitmen.",

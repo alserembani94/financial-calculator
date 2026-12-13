@@ -123,6 +123,9 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	/\bBukan penasihat\b/gu,
 	/\btidak memberi nasihat\b/giu,
 	/\btidak mengesyorkan produk\b/giu,
+	// What you own's own rate (#316, the approved copy §10.1 "Own rate help, no record"): Petawang
+	// doesn't suggest a rate, said of itself, only as that sentence's start.
+	/^Petawang tidak mencadangkan kadar\./gu,
 	// "The information you need" in /about's Malay (#111): a relative clause about what the
 	// reader looks for, not "anda perlu …" telling them what to do.
 	/\byang anda perlukan\b/giu,

@@ -87,6 +87,19 @@ export interface EpfWords {
 	englishIn?: (text: string) => string[];
 }
 
+/** Every projection line on a row (#316). */
+const PROJECTION_LINES = [
+	"projection",
+	"nominal",
+	"below",
+	"epf-minimum",
+	"epf-no-salary",
+	"latest",
+	"needs-rate",
+]
+	.map((line) => `[data-line="${line}"]`)
+	.join(", ");
+
 const norm = (value: string) =>
 	value.replace(/\s+/g, " ").replaceAll("⁠", "").trim();
 /** A node's text as it reads, each part apart from the next, without the word joiners. */
@@ -95,6 +108,8 @@ const read = (node: Element | null) => {
 	const copy = node.cloneNode(true) as Element;
 	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
 		hidden.remove();
+	// EPF's projection lines (#316) are projection-cases.tsx's to check.
+	for (const line of copy.querySelectorAll(PROJECTION_LINES)) line.remove();
 	for (const part of copy.querySelectorAll(
 		"span, p, li, div, h1, h2, h3, label, button, a, legend",
 	))

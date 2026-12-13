@@ -30,6 +30,8 @@ import {
 	Wordmark,
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
+import { DATA_SOURCES, type Savings } from "#/projection";
+import { SCHEME_RECORDS } from "#/projection/schemes";
 import { salaryStorageKey } from "#/salary/storage";
 import { cleanName, NAME_MAX, thisMonth } from "#/site/device-list";
 import { watchFits } from "#/site/fits-window";
@@ -84,12 +86,14 @@ import {
 	type FormKind,
 	type Item,
 	isEpfItem,
+	isOwnRateKind,
 	isPaidInKind,
 	isShareKind,
 	isTakenOutKind,
 	isThing,
 	isUnitsKind,
 	type Kind,
+	ownRateProblem,
 	PICKER_GROUPS,
 	PICKER_ORDER,
 	pickerGroupOf,
@@ -104,6 +108,16 @@ import {
 import { KindNote } from "./KindNote";
 import { KIND_ICONS } from "./kind-icons";
 import { type Measures, measures } from "./measures";
+import { ProjectionLines } from "./ProjectionLines";
+import {
+	type EntryProjection,
+	entryProjection,
+	epfYearly,
+	type ProjectionSettings,
+	projectionYears,
+	savedSettings,
+} from "./projections";
+import { ClassBField, OWN_RATE_ID, OwnRateField } from "./RateFields";
 import { HOUSEHOLD_RATIOS } from "./sources";
 import {
 	epfItemIn,
@@ -227,6 +241,9 @@ export function WhatYouOwnScreen() {
 	const { items, blocked } = loaded;
 	// The age saved with Salary's details picks EPF's accounts; without one, EPF's form asks (#311).
 	const [age, setAge] = useState(savedAge);
+	// What projections read from Salary's saved details: the age, the salary for EPF's contributions,
+	// EPF's dividend record; retirement age 60 and Petawang's inflation average (#316).
+	const [settings, setSettings] = useState(savedSettings);
 	// This year's take-home for the measures (#313), as Commitments and Your map read it
 	// (`shownTakeHome`, #229): a prefilled link's unsaved details while this tab has them, else the
 	// saved salary; none without either. So commitments a month, Salary's zakat among them, are the
@@ -310,6 +327,7 @@ export function WhatYouOwnScreen() {
 			const now = loadWhatYouOwn();
 			setLoaded(now);
 			setAge(savedAge());
+			setSettings(savedSettings());
 			setTakeHome(shownTakeHome());
 			const open = sheet.at === "form" ? sheet.item : undefined;
 			if (open && !now.items.some(({ id }) => id === open.id)) {
@@ -404,6 +422,7 @@ export function WhatYouOwnScreen() {
 	});
 	const full = isFull(loaded);
 	const epf = epfItemIn(items);
+	const plan = projectionPlan(items, settings);
 	return (
 		<div className="flex min-h-full flex-col">
 			<SiteHeader
@@ -429,11 +448,15 @@ export function WhatYouOwnScreen() {
 						measures={measured}
 						linkYear={takeHome?.fromLink ? takeHome.year : null}
 					/>
-					<HowWorkedOut fromLink={takeHome?.fromLink === true} />
+					<HowWorkedOut
+						fromLink={takeHome?.fromLink === true}
+						settings={settings}
+					/>
 				</div>
 				<div className="flex flex-col gap-6 lg:col-span-3 lg:col-start-1 lg:row-start-2">
 					<OwnList
 						items={items}
+						plan={plan}
 						age={age}
 						loans={loans}
 						month={month}
@@ -456,6 +479,7 @@ export function WhatYouOwnScreen() {
 							{PAGE.add}
 						</Button>
 					)}
+					<ProjectionNote plan={plan} />
 					{blocked ? (
 						<p
 							className="border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary"
@@ -470,6 +494,7 @@ export function WhatYouOwnScreen() {
 			<SiteFooter />
 			<OwnSheet
 				sheet={sheet}
+				savings={settings.savings}
 				epf={epf}
 				age={age}
 				items={items}
@@ -916,11 +941,15 @@ function AgainstCommitments({
  */
 function HowWorkedOut({
 	fromLink,
+	settings,
 }: {
 	/** The take-home is a prefilled link's unsaved salary (#229): its line says so. */
 	fromLink: boolean;
+	/** What projections use (#316): every assumption said (ADR-0003). */
+	settings: ProjectionSettings;
 }) {
-	const { WORKING } = useWords(WHAT_YOU_OWN_WORDS);
+	const { WORKING, PROJECTION } = useWords(WHAT_YOU_OWN_WORDS);
+	const { working } = PROJECTION;
 	return (
 		<Disclosure title={WORKING.heading} level={2}>
 			<ul className="flex list-disc flex-col gap-1 ps-5 text-body wrap-break-word">
@@ -937,6 +966,18 @@ function HowWorkedOut({
 				<li>{WORKING.saving}</li>
 				<li>{fromLink ? WORKING.takeHomeFromLink : WORKING.takeHome}</li>
 				<li>{WORKING.rounding}</li>
+				{/* Projections (#316): copy §8's last line, back now there are projections, and drafts. */}
+				<li>{working.projections}</li>
+				<li>
+					{working.inflation(
+						settings.inflation,
+						DATA_SOURCES.prices.coversYears,
+					)}
+				</li>
+				<li>{working.range}</li>
+				<li>{working.year}</li>
+				<li>{working.epf(settings.retirementAge)}</li>
+				<li>{working.checked(SCHEME_RECORDS.asnb.checkedOn)}</li>
 			</ul>
 		</Disclosure>
 	);
@@ -1034,12 +1075,15 @@ function Owed({ result }: { result: WhatYouOwn }) {
  */
 function OwnList({
 	items,
+	plan,
 	age,
 	loans,
 	month,
 	onEdit,
 }: {
 	items: readonly Item[];
+	/** Each entry's projection to the retirement age (#316). */
+	plan: ProjectionPlan;
 	/** Commitments' saved lines: a property's or vehicle's linked loan is among them (#314). */
 	loans: readonly Line[];
 	/** This month, "2026-12": a linked loan past its last month owes nothing more. */
@@ -1087,6 +1131,17 @@ function OwnList({
 										item={epf}
 										age={age}
 										month={month}
+										projection={
+											epf ? (
+												<ProjectionLines
+													item={epf}
+													entry={plan.entries.get(epf.id) ?? null}
+													settings={plan.settings}
+													years={plan.years}
+													month={month}
+												/>
+											) : null
+										}
 										onEdit={() => onEdit({ at: "epf", picked: false })}
 									/>
 								) : null}
@@ -1154,6 +1209,13 @@ function OwnList({
 													</span>
 												)}
 												<CurrentLines item={item} month={month} />
+												<ProjectionLines
+													item={item}
+													entry={plan.entries.get(item.id) ?? null}
+													settings={plan.settings}
+													years={plan.years}
+													month={month}
+												/>
 												<AsAtLine asAt={item.asAt} month={month} />
 											</div>
 											<div className="ms-auto flex min-w-0 flex-wrap items-baseline justify-end gap-x-3">
@@ -1188,9 +1250,62 @@ function OwnList({
 	);
 }
 
+/** Each entry's projection, and what they share (#316). */
+interface ProjectionPlan {
+	settings: ProjectionSettings;
+	/** Whole years to the retirement age, or null: no age saved, or it's reached. */
+	years: number | null;
+	/** By item id: null for things, or with no years. */
+	entries: ReadonlyMap<number, EntryProjection | null>;
+}
+
+/** Works out every entry's projection once for the page; EPF's salary contributions once too. */
+function projectionPlan(
+	items: readonly Item[],
+	settings: ProjectionSettings,
+): ProjectionPlan {
+	const years = projectionYears(settings);
+	const yearly = years === null ? null : epfYearly(settings, years);
+	return {
+		settings,
+		years,
+		entries: new Map(
+			items.map((item) => [
+				item.id,
+				years === null ? null : entryProjection(item, settings, years, yearly),
+			]),
+		),
+	};
+}
+
+/**
+ * Under the list (copy §5): the retirement age projections use; without an age saved, that they
+ * need one, with Salary's form linked; with the age reached, that nothing is projected (#316).
+ */
+function ProjectionNote({ plan }: { plan: ProjectionPlan }) {
+	const { PROJECTION } = useWords(WHAT_YOU_OWN_WORDS);
+	const href = usePageHref();
+	const { age, retirementAge } = plan.settings;
+	return (
+		<p className="text-small text-content-secondary" data-note="projections">
+			{age === null ? (
+				<>
+					{PROJECTION.noAge}{" "}
+					<Link href={href(`/salary${EDIT_HASH}`)}>{PROJECTION.noAgeLink}</Link>
+				</>
+			) : plan.years === null ? (
+				PROJECTION.ageReached(age, retirementAge)
+			) : (
+				PROJECTION.uses(retirementAge)
+			)}
+		</p>
+	);
+}
+
 /** The sheet: the picker, then the kind's form; or, from an item, its form to edit. */
 function OwnSheet({
 	sheet,
+	savings,
 	epf,
 	age,
 	items,
@@ -1204,6 +1319,8 @@ function OwnSheet({
 	onRemove,
 }: {
 	sheet: Sheet;
+	/** EPF's dividend record, from Salary's saved option (#316). */
+	savings: Savings;
 	epf: EpfItem | undefined;
 	age: number | null;
 	/** The list, and Commitments' saved lines: the loans a property or vehicle can link (#314). */
@@ -1253,6 +1370,7 @@ function OwnSheet({
 					onBack={() => onSheet({ at: "pick", from: "epf" })}
 					onCancel={onClose}
 					onSave={onSaveEpf}
+					savings={savings}
 				/>
 			) : sheet.at === "form" ? (
 				<OwnForm
@@ -1483,6 +1601,16 @@ function OwnForm({
 			? `${maturityYear}-${maturityMonth}`
 			: undefined;
 	const rateWrong = deposit ? rateProblem(rate) : null;
+	// The person's own rate and ASNB's Class B answer (#316): kept for the projection.
+	const ownRateKind = isOwnRateKind(kind) ? kind : null;
+	const [ownRate, setOwnRate] = useState<number | null>(
+		item && "ownRate" in item ? (item.ownRate ?? null) : null,
+	);
+	const ownRateWrong =
+		ownRateKind !== null && ownRateProblem(ownRateKind, ownRate) !== null;
+	const [classB, setClassB] = useState(
+		kept?.kind === "asnb" && kept.classB === true,
+	);
 	const monthsWrong = deposit
 		? depositMonthsProblem(placed, maturity, now)
 		: null;
@@ -1540,6 +1668,7 @@ function OwnForm({
 				[shareProblem !== null, SHARE_ID],
 				[dateProblem !== null, MONTH_ID],
 				[rateWrong !== null, RATE_ID],
+				[ownRateWrong, OWN_RATE_ID],
 				[monthsWrong === "placed-future", PLACED_MONTH_ID],
 				[monthsWrong === "matures-before", MATURITY_MONTH_ID],
 				[paidWrong, PAID_ID],
@@ -1558,6 +1687,8 @@ function OwnForm({
 				...(maturity !== undefined && { maturity }),
 				...(paying && paidFigure && { paidThisYear: paidFigure }),
 				...(takingOut && takenFigure && { takenOutThisYear: takenFigure }),
+				...(ownRateKind !== null && ownRate !== null && { ownRate }),
+				...(kind === "asnb" && classB && { classB: true as const }),
 			};
 			// No choice shown, nothing to link: the item's link, if any, stays as it is.
 			onSave(
@@ -1837,6 +1968,18 @@ function OwnForm({
 						error={errors["matures-before"]}
 					/>
 				</>
+			) : null}
+			{kind === "asnb" ? (
+				<ClassBField classB={classB} onClassB={setClassB} />
+			) : null}
+			{ownRateKind !== null ? (
+				<OwnRateField
+					kind={ownRateKind}
+					rate={ownRate}
+					onRate={setOwnRate}
+					invalid={tried}
+					classB={classB}
+				/>
 			) : null}
 			{paying ? (
 				<YearAmountField

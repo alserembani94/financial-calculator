@@ -7,6 +7,9 @@
 
 import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
 import { ASNB_FIXED_PRICE, PIDM_LIMIT } from "#/guides/savings-sources";
+import type { Span } from "#/projection/data";
+import { PROJECTION_MAX } from "#/projection/item";
+import type { Scheme } from "#/projection/schemes";
 import { formatDate, formatMonth, formatMonthName } from "#/site/language";
 import type { AccessGroup } from "./calculate";
 import {
@@ -20,11 +23,13 @@ import {
 	FD_RATE_MIN,
 	ITEMS_MAX,
 	type Kind,
+	OWN_RATE_MAX,
 	type PickerGroup,
 	type ShareKind,
 	VALUE_MAX,
 } from "./index";
 import { formatTenths } from "./measures";
+import type { RecordName } from "./projections";
 import { FSR_2025_H2 } from "./sources";
 import {
 	DECIMALS_MAX,
@@ -596,5 +601,127 @@ export const FORM = {
 		zero: `Please enter an amount above ${formatRinggit(0)}.`,
 		/** Draft (§18). */
 		"total-zero": `The total is less than ${formatRinggit(1)}. Please check both numbers.`,
+	},
+} as const;
+
+/** A rate in hundredths of a sen a unit, as ASNB declares it: "5.75 sen a unit". */
+const senAUnit = (hundredths: number) =>
+	`${Math.floor(hundredths / 100)}.${String(hundredths % 100).padStart(2, "0")}`;
+
+/** A range's years, "2016 to 2025". */
+const yearsSpan = (years: Span) => `${years.from} to ${years.to}`;
+
+/**
+ * Projections on What you own (copy §5, §8, §10.1 to §10.3; #316). The approved strings are word for
+ * word; the rest are drafts in the copy's §25. Each entry's figures come from ./projections.ts; each
+ * scheme's rate shows on its own entry only, never beside another's (#281, 6).
+ */
+export const PROJECTION = {
+	/**
+	 * A published record's range, with what it rests on (`basis`). Draft (§25): §5's "At {age}: about
+	 * {amount} in today's money" is one figure, and ADR-0003 asks for a range.
+	 */
+	atRange: (age: number, low: Sen, high: Sen, basis: string) =>
+		`At ${age}: about ${formatRinggit(low)} to ${formatRinggit(high)} in today's money, on ${basis}`,
+	/** The person's own rate (copy §5). */
+	atOwn: (age: number, amount: Sen, rate: number) =>
+		`At ${age}: about ${formatRinggit(amount)} in today's money, at your rate of ${formatBasisPoints(rate)} a year`,
+	/** A fixed deposit at its own rate, renewed at it once it matures (decision #278, 4). Draft (§25). */
+	atDeposit: (age: number, amount: Sen, rate: number) =>
+		`At ${age}: about ${formatRinggit(amount)} in today's money, at the deposit's rate of ${formatBasisPoints(rate)} a year, renewed at it`,
+	/** Past the most a figure shows. Draft (§25). */
+	beyond: (age: number) =>
+		`At ${age}: more than ${formatRinggit(PROJECTION_MAX)} in today's money, past what this page works out`,
+	/** The same in ringgit of that year (ADR-0003). Draft (§25), from §12's future ringgit line. */
+	nominalRange: (year: number, low: Sen, high: Sen) =>
+		`In ringgit of ${year}: about ${formatRinggit(low)} to ${formatRinggit(high)}`,
+	nominal: (year: number, amount: Sen) =>
+		`In ringgit of ${year}: about ${formatRinggit(amount)}`,
+	/** What a range rests on, after "on". Drafts (§25), from §13's bases, with the years. */
+	basis: (record: RecordName, classB: boolean, years: Span) =>
+		record === "epf"
+			? `EPF's dividends, ${yearsSpan(years)}`
+			: record === "asnb"
+				? classB
+					? `ASB's own record after zakat (Class B), ${yearsSpan(years)}`
+					: `ASB's own record, ${yearsSpan(years)}`
+				: record === "th"
+					? `Tabung Haji's own record, ${yearsSpan(years)}`
+					: record === "sspn"
+						? `SSPN's own record, ${yearsSpan(years)}`
+						: `Bank Negara Malaysia's average savings rates, ${yearsSpan(years)}`,
+	/** Without a rate (copy §5); a fixed deposit's without its rate is a draft (§25). */
+	needsRate: (age: number) => `Add your own rate to see it at ${age}`,
+	needsDepositRate: (age: number) =>
+		`Add the deposit's rate to see it at ${age}`,
+	/** The scheme's latest declared rate, on its own entry only (copy §5, #281, 6). */
+	latest: (scheme: Scheme, rate: number, year: number, declared: string) =>
+		scheme === "asnb"
+			? `ASB paid ${senAUnit(rate)} sen a unit for ${year} (PNB, ${formatDate(declared, "en")})`
+			: scheme === "th"
+				? `Tabung Haji paid ${formatBasisPoints(rate)} for ${year} (Tabung Haji, ${formatDate(declared, "en")})`
+				: `SSPN paid ${formatBasisPoints(rate)} for ${year} (PTPTN, ${formatDate(declared, "en")})`,
+	/** A positive rate below inflation (copy §10.3, decision #278, 13). */
+	below: (rate: number, inflation: number) =>
+		`In today's money this falls, because ${formatBasisPoints(rate)} is below the inflation figure used (${formatBasisPoints(inflation)}).`,
+	/** A record whose highest rate is below inflation. Draft (§25). */
+	belowRecord: (rate: number, inflation: number) =>
+		`In today's money this falls, because even the record's highest rate, ${formatBasisPoints(rate)}, is below the inflation figure used (${formatBasisPoints(inflation)}).`,
+	/** EPF Konvensional below its legal minimum (copy §10.3, decision #278, 10). */
+	epfMinimum:
+		"EPF Konvensional savings have a legal minimum dividend of 2.50% a year.",
+	/** EPF without a salary saved. Draft (§25). */
+	epfNoSalary:
+		"Without a salary saved, this leaves out the EPF contributions from your salary.",
+	/** Under the list (copy §5). */
+	uses: (age: number) => `Projections use retirement age ${age}.`,
+	/** Without an age saved, in its place. Draft (§25). */
+	noAge: "Projections need the age saved with your salary.",
+	/** The link after it: MEASURES.noSalaryLink's words. */
+	noAgeLink: "Add your salary",
+	/** The age saved has reached the retirement age. Draft (§25). */
+	ageReached: (age: number, retire: number) =>
+		`Your age saved on Salary (${age}) has reached the retirement age used (${retire}), so nothing is projected.`,
+	/** "How it's worked out" (copy §8's last line, held back by #313, and drafts in §25). */
+	working: {
+		/** Copy §8. */
+		projections:
+			"Projections are in today's money, using the scheme's own last 10 years where it publishes them, or your own rate.",
+		/** Draft (§25): Petawang's average, never called a DOSM figure (source check row 26). */
+		inflation: (rate: number, years: Span) =>
+			`Today's money takes off inflation of ${formatBasisPoints(rate)} a year: Petawang's average of DOSM's yearly inflation rates from ${yearsSpan(years)}.`,
+		/** Draft (§25). */
+		range:
+			"A record's range runs from its lowest year's rate to its highest's. Past rates don't promise the same in future.",
+		/** Draft (§25). */
+		year: "Each item grows a whole year at a time from its value as typed, rounded to the sen each year. A year's monthly amounts earn half a year's rate.",
+		/** Draft (§25). */
+		epf: (retire: number) =>
+			`EPF counts all its accounts and your voluntary contribution. With a salary saved, it adds the contributions from it each year under today's rules, with your salary kept at today's buying power and nothing taken out before ${retire}.`,
+		/** Draft (§25). */
+		checked: (day: string) =>
+			`The schemes' records were last checked on ${formatDate(day, "en")}.`,
+	},
+	/** The form (copy §10.1, §10.2, §10.3). */
+	form: {
+		ownRate: "Your rate a year (optional)",
+		/** No public record (copy §10.1). */
+		ownRateHelp:
+			"Petawang doesn't suggest one. Without it, this isn't projected.",
+		/** With a record. Draft (§25): §10.1's "{scheme}'s own last 10 years", with each record's own years. */
+		ownRateHelpRecord: (basis: string) => `Leave empty to use ${basis}.`,
+		/** Copy §10.1. */
+		backToRecord: "Use the published record",
+		/** Copy §10.2. */
+		classB: "Class B, paid after zakat?",
+		classBHelp:
+			"Some ASNB accounts receive their distribution after zakat is deducted.",
+		/** Drafts (§25). */
+		yes: "Yes",
+		no: "No",
+		/** Copy §10.3, for market items. */
+		rateMarket: "Please enter a rate from −50.00% to 50.00% a year.",
+		/** Deposits and schemes: §24's draft, as a fixed deposit's. */
+		rateScheme: `Please enter a rate from ${formatBasisPoints(0)} to ${formatBasisPoints(OWN_RATE_MAX)} a year.`,
 	},
 } as const;
