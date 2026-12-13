@@ -424,10 +424,20 @@ export function propertyCases(W: PropertyWords) {
 			const { router, container } = await visit(W.commitmentsPath);
 			const user = userEvent.setup();
 			await addLoan(user, W.houseLoan);
-			const heading = screen.getByRole("heading", {
-				name: W.offerQuestion.property,
-			});
-			await waitFor(() => expect(heading).toHaveFocus());
+			expect(
+				screen.getByRole("heading", { name: W.offerQuestion.property }),
+			).toBeInTheDocument();
+			// Focus back on Add, as after any new line, with the offer next; its question is heard.
+			await waitFor(() =>
+				expect(
+					screen.getByRole("button", { name: W.addCommitment }),
+				).toHaveFocus(),
+			);
+			expect(
+				screen
+					.getAllByRole("status")
+					.some((status) => status.textContent === W.offerQuestion.property),
+			).toBe(true);
 			expect(read(offer())).toBe(
 				norm(
 					`${W.offerQuestion.property} ${W.offerHelp} ${W.offerAdd} ${W.offerClose}`,

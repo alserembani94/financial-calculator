@@ -2561,7 +2561,14 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 		await page.goto(path);
 		await page.getByRole("heading", { level: 1 }).waitFor();
 		await addLoan(page, O, O.car);
-		await expect(page.getByRole("heading", { name: O.vehicle })).toBeFocused();
+		// Shown after Add, which keeps focus, so the offer is the next stop; its question is heard.
+		await expect(page.getByRole("heading", { name: O.vehicle })).toBeVisible();
+		await expect(page.getByRole("button", { name: O.add })).toBeFocused();
+		await expect(
+			page.getByRole("status").filter({ hasText: O.vehicle }),
+		).toHaveCount(1);
+		await page.keyboard.press("Tab");
+		await expect(page.getByRole("link", { name: O.link })).toBeFocused();
 		await expect(page.getByText(O.help)).toBeVisible();
 		await page.getByRole("button", { name: O.close }).click();
 		await expect(page.getByRole("heading", { name: O.vehicle })).toHaveCount(0);
@@ -2569,7 +2576,7 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 		await addLoan(page, O, O.personal);
 		await expect(page.locator("[data-offer]")).toHaveCount(0);
 		await addLoan(page, O, O.house);
-		await expect(page.getByRole("heading", { name: O.property })).toBeFocused();
+		await expect(page.getByRole("heading", { name: O.property })).toBeVisible();
 		await expect(page.getByRole("link", { name: O.link })).toHaveAttribute(
 			"href",
 			path.replace("commitments", "what-you-own"),

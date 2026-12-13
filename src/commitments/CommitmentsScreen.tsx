@@ -203,7 +203,7 @@ export function CommitmentsScreen() {
 }
 
 function CommitmentsPage({ arrival }: { arrival: Arrival }) {
-	const { PAGE, DEVICE, LISTS, CCRIS, TO_TAX_RELIEF } =
+	const { PAGE, DEVICE, LISTS, CCRIS, TO_TAX_RELIEF, ASSET_OFFER } =
 		useWords(COMMITMENTS_WORDS);
 	const href = usePageHref();
 	/**
@@ -306,7 +306,8 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 			: [...lines, { id, kind, ...edited }];
 		keep(next);
 		setSheet({ at: "closed" });
-		// A new house or car loan, saved: the offer, which takes focus, so it's heard (#314).
+		// A new house or car loan, saved: the offer, right after Add, which keeps focus as after any
+		// new line; the offer's question is announced (#314).
 		const offered: FromLoan | null =
 			!line && !fromLink && isAssetKind(kind)
 				? { kind: kind === "house" ? "property" : "vehicle", loanId: id }
@@ -315,8 +316,7 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 		// An edited line's button: "Still paying", which opened an ended line's form, is gone once it
 		// counts again. The line that fills the list: Add, which opened the sheet, gives way to the
 		// message.
-		if (offered) setFocusTo(OFFER_ID);
-		else if (line) setFocusTo(editId(line));
+		if (line) setFocusTo(editId(line));
 		else if (next.length >= LINES_MAX) setFocusTo(FULL_ID);
 	};
 	// Removing a loan takes its link to What you own with it: the item there stays, unlinked (#314).
@@ -446,6 +446,11 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 							{PAGE.add}
 						</Button>
 					)}
+					{/* The offer's question, heard as it shows: focus stays on Add, with the offer next. */}
+					{/* biome-ignore lint/a11y/useSemanticElements: an <output> isn't announced reliably as a live region; role="status" is (as ResultFigure's). */}
+					<div role="status" className="sr-only">
+						{offer ? ASSET_OFFER.question[offer.kind] : ""}
+					</div>
 					{offer ? (
 						<AssetOffer
 							offer={offer}
@@ -511,8 +516,8 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 /**
  * "Add this property to What you own?" (#314, spec #306 story 22), after a new house or car loan is
  * saved: a link to What you own's form for a property (a vehicle, for a car loan), with this loan
- * linked, handed over in this tab (`handOverLoan`), and Close. The question is its heading, which
- * takes focus as it shows, so it's heard after Save.
+ * linked, handed over in this tab (`handOverLoan`), and Close. It shows right after Add, which
+ * keeps focus after Save as for any new line, so it's the next stop; its question is announced.
  */
 function AssetOffer({
 	offer,
@@ -526,11 +531,7 @@ function AssetOffer({
 	return (
 		<section aria-labelledby={OFFER_ID} data-offer={offer.kind}>
 			<Card>
-				<h2
-					id={OFFER_ID}
-					tabIndex={-1}
-					className="text-title-sm wrap-break-word outline-none"
-				>
+				<h2 id={OFFER_ID} className="text-title-sm wrap-break-word">
 					{ASSET_OFFER.question[offer.kind]}
 				</h2>
 				<p className="text-body text-content-secondary">{ASSET_OFFER.help}</p>

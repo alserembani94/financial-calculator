@@ -509,7 +509,7 @@ for (const lang of LANGS)
 			]);
 			expect(await total(page)).toBe("2324800");
 			expect(await stored(page)).toEqual({
-				version: 2,
+				version: 3,
 				items: [
 					{
 						id: 1,
@@ -2101,8 +2101,11 @@ for (const lang of LANGS)
 		await dialog.getByRole("textbox", { name: P.instalment }).fill("1850");
 		await dialog.getByRole("button", { name: P.saveCommitment }).click();
 		await expect(dialog).toHaveCount(0);
-		// The offer, its question focused, so it's heard after Save.
-		await expect(page.getByRole("heading", { name: P.offer })).toBeFocused();
+		// The offer, after Add, which keeps focus.
+		await expect(page.getByRole("heading", { name: P.offer })).toBeVisible();
+		await expect(
+			page.getByRole("button", { name: P.addCommitment }),
+		).toBeFocused();
 		await page.getByRole("link", { name: P.offerAdd }).click();
 		await expect(page).toHaveURL(new RegExp(`${W.path}$`));
 		await expect(dialog).toHaveAccessibleName(W.property);
