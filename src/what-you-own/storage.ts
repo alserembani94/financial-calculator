@@ -252,7 +252,6 @@ export function loadWhatYouOwn(): Loaded {
 	return { ...loaded, items: oneEpf(loaded.items) };
 }
 
-/** The EPF item, if there's one. */
 /**
  * Whether the list holds the most it keeps, counting kept items this build can't read. EPF isn't
  * counted: it's always listed (#311). Commitments asks too, before it offers to add a property or
@@ -261,6 +260,7 @@ export function loadWhatYouOwn(): Loaded {
 export const isFull = ({ items, unread = 0 }: Loaded) =>
 	items.filter((item) => !isEpfItem(item)).length + unread >= ITEMS_MAX;
 
+/** The EPF item, if there's one. */
 export const epfItemIn = (items: readonly Item[]): EpfItem | undefined =>
 	items.find(isEpfItem);
 
