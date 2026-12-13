@@ -373,7 +373,7 @@ Not in the decisions as its own part; it's the DSR card's "How this is worked ou
 | working.taxAfter | Tax after reliefs | Cukai selepas pelepasan |
 | working.pcb | PCB for the year | PCB setahun |
 | working.refund | Possible refund | Anggaran bayaran balik |
-| working.salaryOnly (draft, matches guide.order.petawang) | Salary only: no bonus, allowances or other income. | Gaji sahaja: tanpa bonus, elaun atau wang lain yang diterima. |
+| working.salaryOnly (draft, matches guide.walk.petawang) | Salary only: no bonus, allowances or other income. | Gaji sahaja: tanpa bonus, elaun atau wang lain yang diterima. |
 
 As built (#329): the tax row is at the year's rates, before rebates, and `working.rebates` is the RM400 (RM800 with a spouse at home, up to RM35,000 chargeable) and zakat together, as far as the tax goes, so the tax after reliefs is the one less the other. Every row always shows, RM 0.00 included. Each row is an amount row (QA329-1): the amount never breaks inside, and drops under its label when the two don't fit side by side.
 
@@ -442,15 +442,73 @@ The shared guide frame (as `/ccris` and `/interest`): headed sections, sources, 
 | guide.example.donation (draft, PM334-3: "juga" moved before the verb) | RM1,000 to an approved body lowers it by the same RM110. | Derma RM1,000 kepada badan yang diluluskan juga mengurangkannya sebanyak RM110. |
 | guide.example.rebate | RM1,000 of zakat lowers it by RM1,000. | Zakat RM1,000 mengurangkannya sebanyak RM1,000. |
 | guide.example.edge | Near RM35,000 it's different. On chargeable income of RM36,000 the tax is RM660. RM1,000 of relief brings it to RM35,000, where the RM400 rebate applies, so the tax falls to RM200: RM460 less. | Berhampiran RM35,000, kesannya berbeza. Bagi pendapatan bercukai RM36,000, cukainya RM660. Pelepasan RM1,000 menurunkannya kepada RM35,000, iaitu had rebat RM400, jadi cukai turun kepada RM200: kurang RM460. |
-| **Order** | | |
-| guide.order.heading | The order it's worked out in | Urutan pengiraannya |
-| guide.order.1 | Income for the year: salary, bonus, allowances and any other income. | Pendapatan agregat bagi tahun itu: gaji, bonus, elaun dan lain-lain. |
-| guide.order.2 (draft, PM334-3: the Malay names what the 10% is of) | Less donations: to approved bodies, up to 10% of that income, and to the government. | Tolak derma: kepada badan yang diluluskan, sehingga 10% daripada pendapatan agregat, dan kepada kerajaan. |
-| guide.order.3 | Less tax reliefs, each up to its own limit. What's left is chargeable income. | Tolak pelepasan cukai, setiap satu hingga hadnya. Bakinya ialah pendapatan bercukai. |
-| guide.order.4 | Tax at the year's rates. | Cukai dikira mengikut kadar tahun itu. |
-| guide.order.5 | Less rebates, such as RM400 and zakat. | Tolak rebat, seperti RM400 dan zakat. |
-| guide.order.6 | Compared with the PCB taken during the year: the difference comes back as a refund, or is paid as a balance. | Dibandingkan dengan PCB yang dipotong sepanjang tahun: perbezaannya dipulangkan, atau dibayar sebagai baki cukai. |
-| guide.order.petawang (draft, PM334-3: "wang lain yang diterima", for "penerimaan lain") | Petawang's Tax relief page starts from your salary only, without bonus, allowances or other income. | Halaman Pelepasan cukai Petawang bermula daripada gaji anda sahaja, tanpa bonus, elaun atau wang lain yang diterima. |
+| **One year's tax, step by step** (spec #370, #371: replaces "The order it's worked out in"; every figure from `walkthroughFigures`, shown here for 2026; the sums cells list each line as "label: amount", the step's total marked "(total)"; the Malay is a draft until Atif reviews the copy doc) | | |
+| guide.walk.heading | One year's tax, step by step | Cukai setahun, langkah demi langkah |
+| guide.walk.intro | Follow one year's tax as it's worked out. The example is someone single, aged 30, who earns RM6,000 a month and gets a RM6,000 bonus, under {year} rules. | Ikuti cara cukai setahun dikira. Contohnya seorang bujang berumur 30 tahun yang bergaji RM6,000 sebulan dan menerima bonus RM6,000, mengikut peraturan tahun {year}. |
+| guide.walk.counter | Step {n} of {total} | Langkah {n} daripada {total} |
+| guide.walk.back | Back | Kembali |
+| guide.walk.next | Next | Seterusnya |
+| guide.walk.again | Start again | Mula semula |
+| guide.walk.announce | Step {n} of {total}, {heading}. | Langkah {n} daripada {total}, {heading}. |
+| guide.walk.textVersion | See every step as text | Lihat setiap langkah sebagai teks |
+| guide.walk.size.zoomed | Zoomed in size | Saiz dibesarkan |
+| guide.walk.size.actual | Actual size | Saiz sebenar |
+| guide.walk.size.toActual (spoken after the label) | Switch to actual size. | Tukar kepada saiz sebenar. |
+| guide.walk.size.toZoomed (spoken after the label) | Switch to zoomed in size. | Tukar kepada saiz dibesarkan. |
+| guide.walk.note (draft, #371: Malay says "PCB dalam slip gaji anda" because the Malay checks keep "slip gaji" from standing alone; copy doc had "Slip gaji sebenar") | Example figures under {year} rules. PCB on the bonus is shown as the extra tax for the year that the bonus brings, which is how LHDN's method works it out at this salary. Real payslips round PCB each month, so they can differ slightly. | Angka contoh mengikut peraturan tahun {year}. PCB atas bonus ditunjukkan sebagai cukai tambahan setahun yang dibawa oleh bonus itu, iaitu cara kaedah LHDN mengiranya bagi gaji ini. PCB dalam slip gaji anda dibundarkan setiap bulan, jadi angkanya mungkin sedikit berbeza. |
+| guide.walk.petawang | Petawang's Tax relief page starts from your salary only, without bonus, allowances or other income. | Halaman Pelepasan cukai Petawang bermula daripada gaji anda sahaja, tanpa bonus, elaun atau wang lain yang diterima. |
+| guide.walk.income.heading (draft, #371: Malay uses LHDN's "Pendapatan agregat"; copy doc had "Pendapatan setahun", and bare "pendapatan" fails the Malay checks) | Income for the year | Pendapatan agregat |
+| guide.walk.income.sentence (draft, #371: "12 months" in figures so English and Malay carry the same numbers; copy doc had "Twelve months") | 12 months of salary plus the bonus make the income for the year. | Gaji 12 bulan ditambah bonus ialah pendapatan agregat bagi tahun itu. |
+| guide.walk.income.sums (draft, #371: Malay total "Pendapatan agregat", as the heading) | Salary, 12 × RM6,000: RM72,000 · Bonus: RM6,000 · Income for the year: RM78,000 (total) | Gaji, 12 × RM6,000: RM72,000 · Bonus: RM6,000 · Pendapatan agregat: RM78,000 (total) |
+| guide.walk.donations.heading | Less donations | Tolak derma |
+| guide.walk.donations.sentence (draft, #371: Malay ends "daripada pendapatan agregat", as the income heading) | A donation to a body LHDN has approved comes off first, before any relief, up to 10% of income. | Derma kepada badan yang diluluskan LHDN ditolak dahulu, sebelum sebarang pelepasan, sehingga 10% daripada pendapatan agregat. |
+| guide.walk.donations.sums (draft, #371: Malay first line "Pendapatan agregat", as the income heading) | Income for the year: RM78,000 · Donation to an approved body: − RM1,000 · After donations: RM77,000 (total) | Pendapatan agregat: RM78,000 · Derma kepada badan yang diluluskan: − RM1,000 · Selepas derma: RM77,000 (total) |
+| guide.walk.reliefs.heading | Less tax reliefs | Tolak pelepasan cukai |
+| guide.walk.reliefs.sentence | Each relief comes off, up to its own limit. What's left is chargeable income, the amount the tax rates apply to. | Setiap pelepasan ditolak, hingga hadnya sendiri. Yang tinggal ialah pendapatan bercukai, iaitu jumlah yang dikenakan kadar cukai. |
+| guide.walk.reliefs.sums | After donations: RM77,000 · Yourself: − RM9,000 · EPF, up to RM4,000: − RM4,000 · SOCSO and EIS, up to RM350: − RM350 · Life insurance, up to RM3,000: − RM3,000 · Chargeable income: RM60,650 (total) | Selepas derma: RM77,000 · Diri sendiri: − RM9,000 · KWSP, had RM4,000: − RM4,000 · PERKESO dan SIP, had RM350: − RM350 · Insurans hayat, had RM3,000: − RM3,000 · Pendapatan bercukai: RM60,650 (total) |
+| guide.walk.bands.heading | Cut into the year's bands | Dibahagi mengikut banjaran |
+| guide.walk.bands.sentence | Chargeable income is cut into slices, one for each band of the year's rates. Each rate applies only to the slice inside its band, never to the whole amount. | Pendapatan bercukai dibahagi kepada beberapa bahagian, satu bagi setiap banjaran kadar tahun itu. Setiap kadar hanya dikenakan pada bahagian dalam banjarannya, bukan pada keseluruhan jumlah. |
+| guide.walk.bands.sums | First RM5,000: 0% · Next RM15,000: 1% · Next RM15,000: 3% · Next RM15,000: 6% · Last RM10,650: 11% | RM5,000 pertama: 0% · RM15,000 berikutnya: 1% · RM15,000 berikutnya: 3% · RM15,000 berikutnya: 6% · RM10,650 terakhir: 11% |
+| guide.walk.slice-1.heading | The 0% slice | Bahagian 0% |
+| guide.walk.slice-1.sentence | The first RM5,000 is taxed at 0%, so it adds no tax. | RM5,000 pertama dikenakan 0%, jadi tiada cukai bagi bahagian ini. |
+| guide.walk.slice-1.sums | This slice: RM5,000 · Rate: 0% · Tax on this slice: RM0 · Tax so far: RM0 (total) | Bahagian ini: RM5,000 · Kadar: 0% · Cukai bagi bahagian ini: RM0 · Cukai setakat ini: RM0 (total) |
+| guide.walk.slice-2.heading | The 1% slice | Bahagian 1% |
+| guide.walk.slice-2.sentence | The next RM15,000 is taxed at 1%: 1% of RM15,000 is RM150. | RM15,000 berikutnya dikenakan 1%: 1% daripada RM15,000 ialah RM150. |
+| guide.walk.slice-2.sums | This slice: RM15,000 · Rate: 1% · Tax on this slice: RM150 · Tax so far: RM150 (total) | Bahagian ini: RM15,000 · Kadar: 1% · Cukai bagi bahagian ini: RM150 · Cukai setakat ini: RM150 (total) |
+| guide.walk.slice-3.heading | The 3% slice | Bahagian 3% |
+| guide.walk.slice-3.sentence | The next RM15,000 is taxed at 3%: 3% of RM15,000 is RM450. | RM15,000 berikutnya dikenakan 3%: 3% daripada RM15,000 ialah RM450. |
+| guide.walk.slice-3.sums | This slice: RM15,000 · Rate: 3% · Tax on this slice: RM450 · Tax so far: RM600 (total) | Bahagian ini: RM15,000 · Kadar: 3% · Cukai bagi bahagian ini: RM450 · Cukai setakat ini: RM600 (total) |
+| guide.walk.slice-4.heading | The 6% slice | Bahagian 6% |
+| guide.walk.slice-4.sentence | The next RM15,000 is taxed at 6%: 6% of RM15,000 is RM900. | RM15,000 berikutnya dikenakan 6%: 6% daripada RM15,000 ialah RM900. |
+| guide.walk.slice-4.sums | This slice: RM15,000 · Rate: 6% · Tax on this slice: RM900 · Tax so far: RM1,500 (total) | Bahagian ini: RM15,000 · Kadar: 6% · Cukai bagi bahagian ini: RM900 · Cukai setakat ini: RM1,500 (total) |
+| guide.walk.slice-5.heading | The 11% slice | Bahagian 11% |
+| guide.walk.slice-5.sentence | The last RM10,650 is the only part taxed at 11%: 11% of RM10,650 is RM1,171.50. | RM10,650 terakhir sahaja yang dikenakan 11%: 11% daripada RM10,650 ialah RM1,171.50. |
+| guide.walk.slice-5.sums | This slice: RM10,650 · Rate: 11% · Tax on this slice: RM1,171.50 · Tax so far: RM2,671.50 (total) | Bahagian ini: RM10,650 · Kadar: 11% · Cukai bagi bahagian ini: RM1,171.50 · Cukai setakat ini: RM2,671.50 (total) |
+| guide.walk.added.heading | The slices added up | Semua bahagian dicampurkan |
+| guide.walk.added.sentence | Added together, the tax on each slice is the tax at the rates. No rebate has come off yet. | Cukai bagi setiap bahagian, apabila dicampurkan, ialah cukai mengikut kadar. Belum ada rebat yang ditolak. |
+| guide.walk.added.sums | 0% × RM5,000: RM0 · 1% × RM15,000: RM150 · 3% × RM15,000: RM450 · 6% × RM15,000: RM900 · 11% × RM10,650: RM1,171.50 · Tax at the rates: RM2,671.50 (total) | 0% × RM5,000: RM0 · 1% × RM15,000: RM150 · 3% × RM15,000: RM450 · 6% × RM15,000: RM900 · 11% × RM10,650: RM1,171.50 · Cukai mengikut kadar: RM2,671.50 (total) |
+| guide.walk.rebates.heading | Less rebates | Tolak rebat |
+| guide.walk.rebates.sentence | A rebate comes off the tax itself, ringgit for ringgit, and zakat is one. The RM400 rebate doesn't apply here, because it's only for chargeable income of RM35,000 or less. | Rebat ditolak terus daripada cukai, ringgit demi ringgit, dan zakat ialah salah satunya. Rebat RM400 tidak terpakai di sini, kerana ia hanya untuk pendapatan bercukai RM35,000 atau kurang. |
+| guide.walk.rebates.sums | Tax at the rates: RM2,671.50 · Zakat: − RM600 · Tax for the year: RM2,071.50 (total) | Cukai mengikut kadar: RM2,671.50 · Zakat: − RM600 · Cukai setahun: RM2,071.50 (total) |
+| guide.walk.pcb.heading | Compared with PCB | Dibandingkan dengan PCB |
+| guide.walk.pcb.sentence | Without Form TP1, the PCB taken each month counted only relief for yourself and for EPF. The donation, life insurance, SOCSO and EIS, and zakat weren't counted, so more was taken than the year's tax. The difference is a refund, paid after the return is filed. If PCB had been less than the year's tax, the difference would be a balance, paid on filing. | Tanpa Borang TP1, PCB yang dipotong setiap bulan hanya mengambil kira pelepasan diri sendiri dan KWSP. Derma, insurans hayat, PERKESO dan SIP, serta zakat tidak dikira, jadi potongannya lebih banyak daripada cukai setahun. Bezanya ialah bayaran balik, yang dibayar selepas borang nyata difailkan. Jika PCB kurang daripada cukai setahun, bezanya ialah baki cukai, yang dibayar semasa borang nyata difailkan. |
+| guide.walk.pcb.sums | PCB on salary, 12 × RM207.50: RM2,490 · PCB on the bonus: RM660 · PCB taken in the year: RM3,150 · Tax for the year: − RM2,071.50 · Refund: RM1,078.50 (total) | PCB atas gaji, 12 × RM207.50: RM2,490 · PCB atas bonus: RM660 · PCB dipotong dalam setahun: RM3,150 · Cukai setahun: − RM2,071.50 · Bayaran balik: RM1,078.50 (total) |
+| guide.walk.pcb.small | LHDN's client charter gives 30 working days to pay a refund after an e-Filed return, and 90 after a paper one, when filed by the deadline. (Source: LHDN, Tax refund, checked 13 December 2026.) | Piagam Pelanggan LHDN menetapkan 30 hari bekerja untuk bayaran balik selepas borang nyata dihantar melalui e-Filing, dan 90 hari bekerja bagi borang kertas, jika dihantar dalam tempoh. (Sumber: LHDN, Cukai terlebih bayar, disemak 13 Disember 2026.) |
+| guide.walk.drawing.key (#373, Atif approved 2026-12-13: the name of the colour key under the drawing, read by screen readers, CR373-5) | In the drawing | Dalam rajah |
+| guide.walk.drawing.income (labels on the drawing, #372: each followed by its amount; the drawing is hidden from screen readers, which get its labels as one line of text after the sums, also shown in the text version. Atif approved 2026-12-13, PM372-3: the copy doc's part labels "Salary · Bonus" and "On salary · On the bonus" aren't drawn, the parts differ by shade and their amounts are in the sums) | Salary and bonus | Gaji dan bonus |
+| guide.walk.drawing.afterDonations (#372, Atif approved 2026-12-13: the top bar's label on step 2, as the step's sums say it) | After donations | Selepas derma |
+| guide.walk.drawing.chargeable | Chargeable income | Pendapatan bercukai |
+| guide.walk.drawing.donation | Donation | Derma |
+| guide.walk.drawing.reliefs | Reliefs | Pelepasan |
+| guide.walk.drawing.zakat | Zakat | Zakat |
+| guide.walk.drawing.taxSoFar (#372, Atif approved 2026-12-13: the tax bar's name on the slice steps, PM372-2; the slices' own sums line) | Tax so far | Cukai setakat ini |
+| guide.walk.drawing.atRates (#372, Atif approved 2026-12-13: the tax bar's name on the adding-up step, PM372-2; the copy doc's "Tax pieces, added up") | Tax at the rates | Cukai mengikut kadar |
+| guide.walk.drawing.year | Tax for the year | Cukai setahun |
+| guide.walk.drawing.notYet | not worked out yet | belum dikira |
+| guide.walk.drawing.pcb | PCB taken in the year | PCB dipotong dalam setahun |
+| guide.walk.drawing.refund | Refund | Bayaran balik |
+| guide.walk.drawing.share | {pct} of {income} | {pct} daripada {income} |
+| guide.walk.drawing.shareBefore | {pct} of {income}, before rebates | {pct} daripada {income}, sebelum rebat |
 | **PCB and TP1** | | |
 | guide.pcb.heading | What PCB already counts, and Form TP1 | Apa yang sudah dikira oleh PCB, dan Borang TP1 |
 | guide.pcb.counts | Monthly PCB already counts relief for yourself, for a spouse with no income, for each child, and for EPF up to RM4,000. | PCB bulanan sudah mengambil kira pelepasan untuk diri sendiri, pasangan yang tiada pendapatan, setiap anak, dan KWSP sehingga RM4,000. |
@@ -469,7 +527,7 @@ The shared guide frame (as `/ccris` and `/interest`): headed sections, sources, 
 | guide.petawang.text | (as §2 `page.onlyWorking`) | (as §2 `page.onlyWorking`) |
 | guide.toTool | See your reliefs against each limit on Tax relief | Lihat pelepasan anda berbanding setiap had di halaman Pelepasan cukai |
 | **Sources** | | |
-| guide.sources | LHDN, Income Tax Act 1967, online version as at 1 January 2026. LHDN, Public Ruling No. 7/2025. LHDN, Tax reliefs page. Each checked 12 December 2026. | LHDN, Akta Cukai Pendapatan 1967, versi dalam talian setakat 1 Januari 2026 (dalam bahasa Inggeris). LHDN, Ketetapan Umum No. 7/2025. LHDN, halaman Pelepasan Cukai. Setiap satu disemak 12 Disember 2026. |
+| guide.sources (draft, #372: LHDN's tax refund page added, for the walkthrough's refund line; Atif agreed 13 December 2026) | LHDN, Income Tax Act 1967, online version as at 1 January 2026. LHDN, Public Ruling No. 7/2025. LHDN, Tax reliefs page. Each checked 12 December 2026. LHDN, Tax refund page, checked 13 December 2026. | LHDN, Akta Cukai Pendapatan 1967, versi dalam talian setakat 1 Januari 2026 (dalam bahasa Inggeris). LHDN, Ketetapan Umum No. 7/2025. LHDN, halaman Pelepasan Cukai. Setiap satu disemak 12 Disember 2026. LHDN, halaman Cukai Terlebih Bayar, disemak 13 Disember 2026. |
 | guide.licence | (as copy §14: "This text is shared under CC BY 4.0.") | (sama: "Teks ini dikongsi di bawah CC BY 4.0.") |
 
 As built (#334): every figure in the guide (the limits, RM400 and RM35,000, 10%, and the whole worked example) comes from the latest year's rules through `reliefsGuideFigures` (src/guides/relief-example.ts), and shows in the app's format, whole ringgit with a no-break space ("RM 2,490"; sen only where there are any). The order of the working is a numbered list. The sources are listed by the guide frame one per line, each with its own "Checked" day. Each also has a "check again by" date of 31 March 2027 (when LHDN has opened e-Filing for the 2026 return, spec #305), which isn't shown on the page: it's a build-time reminder (`guideWarnings`), as on /ccris and /interest. On the Malay page the frame marks every source whose link is English only "(dalam bahasa Inggeris)", so Public Ruling No. 7/2025 reads "Ketetapan Umum No. 7/2025 (dalam bahasa Inggeris)" there, which the Malay `guide.sources` above doesn't say (draft: drop it if LHDN's Malay ruling is linked instead).
@@ -499,7 +557,7 @@ The Malay headline is exactly 24 characters, so it fits a card without a short n
 
 ## Notes for the builder
 
-- **Malay checks** (`src/site/malay-wording.test.ts`). Avoided words are kept out: no *perbelanjaan* (medical costs are *rawatan perubatan* or *kos perubatan*), no *bil*, no *keputusan*, no *pasti* but the whole option "Tidak pasti", no *panduan* (the guide's Malay title doesn't use it), no *pengecualian*, no *penjimatan cukai*. *Pendapatan* appears only in phrases already allowed (*pendapatan bercukai*, *cukai pendapatan*, *tiada pendapatan*, and *Akta Cukai Pendapatan*), except **three in the guide** (`guide.ways.donation`, `guide.order.1`, `guide.order.2`), which use LHDN's term *pendapatan agregat*. That needs one new allowed phrase, `/\bpendapatan agregat\b/giu`, with its reason (LHDN's term for aggregate income, a tax term, not gross salary). Everywhere else the page says *gaji setahun*, since it reads salary only.
+- **Malay checks** (`src/site/malay-wording.test.ts`). Avoided words are kept out: no *perbelanjaan* (medical costs are *rawatan perubatan* or *kos perubatan*), no *bil*, no *keputusan*, no *pasti* but the whole option "Tidak pasti", no *panduan* (the guide's Malay title doesn't use it), no *pengecualian*, no *penjimatan cukai*. *Pendapatan* appears only in phrases already allowed (*pendapatan bercukai*, *cukai pendapatan*, *tiada pendapatan*, and *Akta Cukai Pendapatan*), except **in the guide** (`guide.ways.donation`, and the walkthrough's `guide.walk.income.*`, `guide.walk.donations.*`), which use LHDN's term *pendapatan agregat*. That needs one new allowed phrase, `/\bpendapatan agregat\b/giu`, with its reason (LHDN's term for aggregate income, a tax term, not gross salary). Everywhere else the page says *gaji setahun*, since it reads salary only.
 - **Doubled words** (*apa-apa*, *undang-undang*, *kedua-duanya*, *lain-lain*) are written here with a plain hyphen; in code they take the hyphen and word joiner (`-⁠`), as the test requires.
 - **Figures match** between each English and Malay string. Where the English repeats a figure the Malay says once, it's listed in `SAID_ONCE_IN_MALAY`; none is expected here.
 - **No "2027"** appears in any string. The first-home window shows only its start date (`{from}`); SSPN's, the EV relief's and the up-skilling course's end years aren't shown.
