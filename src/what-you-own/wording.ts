@@ -140,7 +140,7 @@ export const MEASURES = {
 		"Households' figures are for the end of 2025. They're early figures, which BNM may revise.",
 	/** The source note's title after "BNM, ", linked: the table both figures are in. Draft (§22). */
 	sourceTitle: `${FSR}, Annex Table A.1`,
-	takeHome: "Take-home pay",
+	takeHome: "Take-⁠home pay",
 	commitments: "Commitments",
 	/**
 	 * Saving and investing, with its share of take-home: "(11.71% of take-home)". A word joiner
@@ -150,9 +150,9 @@ export const MEASURES = {
 		`Saving and investing (${formatBasisPoints(share)} of take-\u2060home)`,
 	left: "Left after saving and investing",
 	/** Below zero, said plainly, with no colour (#281, 10). */
-	negative: "Your commitments and saving add up to more than your take-home.",
+	negative: "Your commitments and saving add up to more than your take-⁠home.",
 	/** With no salary saved, in the waterfall's place (#281, 11). */
-	noSalary: "Add your salary to see this against your take-home.",
+	noSalary: "Add your salary to see this against your take-⁠home.",
 	noSalaryLink: "Add your salary",
 } as const;
 
@@ -186,13 +186,13 @@ export const WORKING = {
 		"Saving and investing is the total of the monthly amounts you've given on what you own. For now, only EPF's voluntary contribution has a monthly amount.",
 	/** Draft (§22). */
 	takeHome:
-		"Take-home is this year's, from the salary you saved on Salary. Commitments are the total a month on Commitments.",
+		"Take-⁠home is this year's, from the salary you saved on Salary. Commitments are the total a month on Commitments.",
 	/** From a prefilled link's unsaved salary (#229, CR313-1). Draft (§22). */
 	takeHomeFromLink:
-		"Take-home is this year's, from the salary in the link you opened. Commitments are the total a month on Commitments.",
+		"Take-⁠home is this year's, from the salary in the link you opened. Commitments are the total a month on Commitments.",
 	/** Draft (§22, PM313-4). */
 	rounding:
-		"Months and ratios are rounded to the nearest tenth, with 0.05 rounding up. Saving's share of take-home is rounded to two decimal places.",
+		"Months and ratios are rounded to the nearest tenth, with 0.05 rounding up. Saving's share of take-⁠home is rounded to two decimal places.",
 } as const;
 
 /** Each kind's name and line, as the picker shows them (copy §9). */

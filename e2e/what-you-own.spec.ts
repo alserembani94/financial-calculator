@@ -1675,7 +1675,7 @@ const MW = {
 			"Left after saving and investing -RM 311.80",
 			"Your commitments and saving add up to more than your take-home.",
 		],
-		noSalary: "Add your salary to see this against your take-home.",
+		noSalary: "Add your salary to see this against your take-\u2060home.",
 		noSalaryLink: "Add your salary",
 		working: "How it's worked out",
 		firstWorking:

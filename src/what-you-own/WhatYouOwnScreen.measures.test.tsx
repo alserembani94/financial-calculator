@@ -35,8 +35,8 @@ measuresCases({
 	saving: (share) => `Saving and investing (${share} of take-home)`,
 	rulesFromLink: "Take-home uses 2026 rules, from the salary in the link.",
 	left: "Left after saving and investing",
-	negative: "Your commitments and saving add up to more than your take-home.",
-	noSalary: "Add your salary to see this against your take-home.",
+	negative: "Your commitments and saving add up to more than your take-\u2060home.",
+	noSalary: "Add your salary to see this against your take-\u2060home.",
 	noSalaryLink: "Add your salary",
 	working: "How it's worked out",
 	workingLines: [
