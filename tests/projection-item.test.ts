@@ -161,7 +161,8 @@ describe("the largest figures", () => {
 			years: 45,
 			inflation: 0,
 		});
-		expect(p.median.beyond).toBe(true);
+		expect(p.median.beyondToday).toBe(true);
+		expect(p.median.beyondNominal).toBe(true);
 		expect(p.median.todaysMoney).toBe(PROJECTION_MAX);
 		expect(p.median.ringgitOfTheYear).toBe(PROJECTION_MAX);
 		const total = Array.from({ length: 50 }, () => p.median.todaysMoney).reduce(
@@ -177,9 +178,25 @@ describe("the largest figures", () => {
 			years: 85,
 			inflation: 5000,
 		});
-		expect(p.median.beyond).toBe(true);
+		expect(p.median.beyondToday).toBe(false);
+		expect(p.median.beyondNominal).toBe(true);
 		expect(p.median.ringgitOfTheYear).toBe(PROJECTION_MAX);
 		expect(Number.isSafeInteger(p.median.todaysMoney)).toBe(true);
+	});
+
+	it("flags only ringgit of the year when only it passes the cap, keeping today's money (CR316-1)", () => {
+		// RM 100,000,000.00 at 50.00% a year for 23 years (age 37), inflation 1.77%: today's money is
+		// under RM 1 trillion, ringgit of 2049 is past it.
+		const p = projectItem({
+			now: RM(100_000_000),
+			rates: own(5000),
+			years: 23,
+			inflation: 177,
+		});
+		expect(p.median.beyondToday).toBe(false);
+		expect(p.median.todaysMoney).toBe(74_962_514_244_115);
+		expect(p.median.beyondNominal).toBe(true);
+		expect(p.median.ringgitOfTheYear).toBe(PROJECTION_MAX);
 	});
 
 	it("below the cap every figure is a safe integer and not beyond", () => {
@@ -191,7 +208,8 @@ describe("the largest figures", () => {
 		});
 		for (const o of [p.low, p.median, p.high]) {
 			expect(Number.isSafeInteger(o.todaysMoney)).toBe(true);
-			expect(o.beyond).toBe(false);
+			expect(o.beyondToday).toBe(false);
+			expect(o.beyondNominal).toBe(false);
 		}
 	});
 });

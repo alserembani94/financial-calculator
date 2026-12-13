@@ -28,7 +28,8 @@ const toBasisPoints = (n: number | null) =>
  * The person's own rate a year (copy §10.1, §10.3; decision #278, 6, 7, 9, 10, 13; #316). A market
  * item's help says Petawang doesn't suggest one; an entry with a published record says what's used
  * while it's empty, and "Use the published record" empties it. Its bounds are typing guards: -50.00%
- * to 50.00% for market items, 0.00% to 50.00% for deposits and schemes (no minus sign). Under it,
+ * to 50.00% for market items, 0.00% to 50.00% for deposits and schemes. A minus sign can be typed on
+ * every kind, so a scheme's below zero shows its error on Save, not a silent revert (QA316-1). Under it,
  * facts only: a positive rate below inflation falls in today's money, and EPF Konvensional's legal
  * minimum below 2.50%. No rate is ever filled in or suggested.
  */
@@ -81,7 +82,6 @@ export function OwnRateField({
 					minimumFractionDigits: 2,
 					maximumFractionDigits: 2,
 				}}
-				minValue={market ? undefined : 0}
 				defaultValue={rate === null ? undefined : rate / 10_000}
 				autoFocus={resets > 0}
 				onLiveChange={(n) => onRate(toBasisPoints(n))}

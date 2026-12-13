@@ -67,10 +67,15 @@ export type EntryProjection =
 	/** A market item without the person's rate, or a deposit without its rate: no projection. */
 	| { state: "needs-rate" };
 
+/** Where the age projections use comes from: Salary's saved details, or EPF's form without them. */
+export type AgeFrom = "salary" | "epf";
+
 /** What every entry's projection shares: from Salary's saved details, and the defaults. */
 export interface ProjectionSettings {
 	/** The person's age, whole years; null with none saved. */
 	age: number | null;
+	/** Where `age` comes from; null with none. */
+	ageFrom: AgeFrom | null;
 	/** 60 until the Simulator changes it (ADR-0011). */
 	retirementAge: number;
 	/** Basis points: Petawang's average of DOSM's yearly rates, until the Simulator changes it. */
@@ -99,14 +104,32 @@ export function savedSettings(): ProjectionSettings {
 				children: kept.children,
 			}
 		: null;
+	const age = kept?.age ?? null;
 	return {
-		age: kept?.age ?? null,
+		age,
+		ageFrom: age === null ? null : "salary",
 		retirementAge: RETIREMENT_AGE_DEFAULT,
 		inflation: INFLATION_BP,
 		savings: kept?.savingsType ?? "conventional",
 		details: input && isComplete(input) ? input : null,
 		rulesYear: LATEST_YEAR,
 	};
+}
+
+/**
+ * Without an age saved on Salary, the age EPF's form was given (story 27; decision #280, 12:
+ * "items that don't depend on salary still project"; CR316-7). With no salary saved there are no
+ * salary contributions, so EPF's row says so (`withSalary` false). Salary's age always wins.
+ */
+export function withEpfAge(
+	settings: ProjectionSettings,
+	items: readonly Item[],
+): ProjectionSettings {
+	if (settings.age !== null) return settings;
+	const typed = items.find(isEpfItem)?.age;
+	return typed === undefined || !Number.isInteger(typed)
+		? settings
+		: { ...settings, age: typed, ageFrom: "epf" };
 }
 
 /** The years to the retirement age, or null: no age saved, or it has reached the retirement age. */

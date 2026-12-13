@@ -122,7 +122,6 @@ export function EpfRow({
 							</span>
 						) : null}
 						<CurrentLines item={item} month={month} />
-						{projection}
 						<AsAtLine asAt={item.asAt} month={month} />
 					</>
 				) : null}
@@ -151,6 +150,8 @@ export function EpfRow({
 					{LIST.edit}
 				</Button>
 			</div>
+			{/* Under the value, across the row (PM316-2, QA316-2). */}
+			{item && shown ? projection : null}
 		</li>
 	);
 }

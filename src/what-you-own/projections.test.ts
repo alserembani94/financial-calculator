@@ -12,11 +12,13 @@ import {
 	isProjectable,
 	type ProjectionSettings,
 	projectionYears,
+	withEpfAge,
 } from "./projections";
 
 const RM = (ringgit: number) => Math.round(ringgit * 100);
 const settings: ProjectionSettings = {
 	age: 30,
+	ageFrom: "salary",
 	retirementAge: 60,
 	inflation: INFLATION_BP,
 	savings: "conventional",
@@ -183,5 +185,27 @@ describe("years", () => {
 		expect(projectionYears(settings)).toBe(30);
 		expect(projectionYears({ ...settings, age: null })).toBeNull();
 		expect(projectionYears({ ...settings, age: 60 })).toBeNull();
+	});
+});
+
+describe("the age without a salary saved (CR316-7; decision #280, 12)", () => {
+	const none: ProjectionSettings = { ...settings, age: null, ageFrom: null };
+	it("takes the age given in EPF's form when Salary has none", () => {
+		const s = withEpfAge(none, [item({ kind: "asnb" }), epf({ age: 37 })]);
+		expect(s).toMatchObject({ age: 37, ageFrom: "epf", details: null });
+		expect(projectionYears(s)).toBe(23);
+		// No salary, so EPF projects on its accounts alone and says so.
+		const p = entryProjection(epf({ age: 37 }), s, 23, epfYearly(s, 23));
+		expect(p?.state === "projected" && p.withSalary).toBe(false);
+		// Items that don't depend on salary still project.
+		expect(entryProjection(item({ kind: "asnb" }), s, 23)?.state).toBe(
+			"projected",
+		);
+	});
+
+	it("keeps Salary's age when there is one, and stays without an age when neither has one", () => {
+		expect(withEpfAge(settings, [epf({ age: 45 })])).toBe(settings);
+		expect(withEpfAge(none, [epf()])).toBe(none);
+		expect(withEpfAge(none, [item({ kind: "asnb" })])).toBe(none);
 	});
 });

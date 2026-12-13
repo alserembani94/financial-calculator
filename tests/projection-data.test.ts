@@ -31,6 +31,7 @@ import {
 	ASNB_CLASS_B_RANGE,
 	afterZakat,
 	CLASS_B_ZAKAT_BP,
+	oldestChecked,
 	SCHEME_RECORDS,
 } from "../src/projection/schemes";
 import { rm } from "./calculator";
@@ -351,6 +352,135 @@ describe("the scheme records", () => {
 			count: 10,
 			latest: null,
 			publisher: "BNM",
+		});
+	});
+
+	// Every figure the projections read, written out from the source check (rows 1, 2, 5, 6 and 8),
+	// so a changed or added figure in a file fails here until the test and the source check are
+	// updated with it (CR316-6).
+	describe("every yearly figure, as the source check has it", () => {
+		const pick = <T, U>(years: Record<string, T>, f: (entry: T) => U) =>
+			Object.fromEntries(
+				Object.entries(years).map(([year, entry]) => [year, f(entry)]),
+			);
+
+		it("ASB: distribution and bonus, sen a unit, FY2015 to FY2025 (row 1; FY2015 is outside the record)", () => {
+			expect(
+				pick(
+					asnb.funds.ASB.years as Record<
+						string,
+						{ distribution: number; bonus: number }
+					>,
+					(e) => [e.distribution, e.bonus],
+				),
+			).toEqual({
+				"2015": [7.25, 0.5],
+				"2016": [6.75, 0.5],
+				"2017": [7.0, 0.25],
+				"2018": [6.5, 0.5],
+				"2019": [5.0, 0.5],
+				"2020": [3.5, 0.75],
+				"2021": [4.25, 0.75],
+				"2022": [3.35, 1.25],
+				"2023": [4.25, 1.0],
+				"2024": [5.5, 0.25],
+				"2025": [5.2, 0.55],
+			});
+		});
+
+		it("ASB: the special bonuses, kept apart (row 2), and the declared days", () => {
+			const years = asnb.funds.ASB.years as Record<
+				string,
+				{ specialBonus?: { sen: number }; declared?: string }
+			>;
+			expect(
+				Object.fromEntries(
+					Object.entries(years).flatMap(([year, e]) =>
+						e.specialBonus ? [[year, e.specialBonus.sen]] : [],
+					),
+				),
+			).toEqual({ "2017": 1.0, "2020": 0.75, "2022": 0.5 });
+			expect(
+				Object.fromEntries(
+					Object.entries(years).flatMap(([year, e]) =>
+						e.declared ? [[year, e.declared]] : [],
+					),
+				),
+			).toEqual({ "2024": "2024-12-24", "2025": "2025-12-19" });
+			expect(asnb.classB.zakatPercent).toBe(2.57);
+		});
+
+		it("Tabung Haji: rate after zakat and the day declared, 2019 to 2025 (row 6)", () => {
+			expect(pick(th.years, (e) => [e.rate, e.declared])).toEqual({
+				"2019": [3.05, "2020-03-13"],
+				"2020": [3.1, "2021-03-02"],
+				"2021": [3.1, "2022-02-24"],
+				"2022": [3.1, "2023-04-28"],
+				"2023": [3.1, "2024-04-02"],
+				"2024": [3.25, "2025-03-21"],
+				"2025": [3.5, "2026-03-18"],
+			});
+		});
+
+		it("SSPN: dividend and the day announced, 2016 to 2025 (row 8, with its 2024 correction)", () => {
+			expect(pick(sspn.years, (e) => [e.rate, e.declared])).toEqual({
+				"2016": [4.0, "2017-02-13"],
+				"2017": [4.0, "2018-01-29"],
+				"2018": [4.0, "2019-01-29"],
+				"2019": [4.0, "2020-02-06"],
+				"2020": [4.0, "2021-02-24"],
+				"2021": [3.0, "2022-02-22"],
+				"2022": [3.05, "2023-04-05"],
+				"2023": [3.6, "2024-04-06"],
+				"2024": [4.05, "2025-04-30"],
+				"2025": [4.1, "2026-05-06"],
+			});
+		});
+
+		it("BNM: savings, conventional (Table 2.1) and Islamic (Table 2.2), 2016 to 2025 (row 5)", () => {
+			expect(
+				pick(
+					bnm.years as Record<
+						string,
+						{ conventional: { savings: number }; islamic: { savings: number } }
+					>,
+					(e) => [e.conventional.savings, e.islamic.savings],
+				),
+			).toEqual({
+				"2016": [1.0, 0.66],
+				"2017": [0.96, 0.66],
+				"2018": [1.04, 0.75],
+				"2019": [1.01, 0.74],
+				"2020": [0.61, 0.44],
+				"2021": [0.54, 0.33],
+				"2022": [0.68, 0.35],
+				"2023": [0.91, 0.41],
+				"2024": [0.9, 0.45],
+				"2025": [0.82, 0.42],
+			});
+		});
+
+		it("Islamic banking's average savings rate was lower than the conventional one every year of the record, as How it's worked out says (CR316-4)", () => {
+			const { from, to } = SCHEME_RECORDS.bank.years;
+			const years = bnm.years as Record<
+				string,
+				{ conventional: { savings: number }; islamic: { savings: number } }
+			>;
+			for (let year = from; year <= to; year++) {
+				const e = years[String(year)];
+				expect(e.islamic.savings, String(year)).toBeLessThan(
+					e.conventional.savings,
+				);
+			}
+		});
+
+		it("'last checked' is the oldest of the records' days (CR316-9)", () => {
+			expect(oldestChecked()).toBe("2026-12-12");
+			const later = { ...SCHEME_RECORDS.asnb, checkedOn: "2027-01-05" };
+			const earlier = { ...SCHEME_RECORDS.bank, checkedOn: "2026-11-30" };
+			expect(
+				oldestChecked({ ...SCHEME_RECORDS, asnb: later, bank: earlier }),
+			).toBe("2026-11-30");
 		});
 	});
 

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { DIVIDEND_YEARS } from "#/projection";
 import { SCHEME_RECORDS, type Scheme } from "#/projection/schemes";
 import { useWords } from "#/site/page-language";
@@ -17,17 +18,20 @@ const EPF_MINIMUM = 250;
 /**
  * An entry's projection lines on its row (#316; copy §5, §10.3; spec #306 stories 61 to 65): its
  * value at the retirement age in today's money, a range on its published record or one figure on
- * the person's own rate, the same in ringgit of that year, and why it falls when the rate is below
- * inflation. A scheme's latest declared rate shows here, on its own entry, and nowhere beside
- * another scheme's (#281, 6): one row is one entry. Without a rate, a market item or a deposit says
- * how to see it; things show nothing.
+ * the person's own rate, and why it falls when the rate is below inflation. A scheme's latest
+ * declared rate shows here, on its own entry, and nowhere beside another scheme's (#281, 6): one row
+ * is one entry. Without a rate, a market item or a deposit says how to see it; things show nothing.
+ *
+ * They sit under the row's name, "as at" and value, across the row's width, so the value typed
+ * reads first, on screen and to a screen reader (PM316-2, QA316-2). Ringgit of the year isn't on the
+ * row: the note under the list says what today's money means (PM316-1); the Simulator (#317) shows
+ * both.
  */
 export function ProjectionLines({
 	item,
 	entry,
 	settings,
 	years,
-	month,
 }: {
 	item: Item;
 	/** From `entryProjection`; null for things, or with no years to project. */
@@ -35,31 +39,41 @@ export function ProjectionLines({
 	settings: ProjectionSettings;
 	/** Whole years to the retirement age, or null: nothing is projected. */
 	years: number | null;
-	/** This month, "2026-12": the year the retirement age falls in. */
-	month: string;
 }) {
 	const { PROJECTION } = useWords(WHAT_YOU_OWN_WORDS);
 	const retire = settings.retirementAge;
 	const scheme = DECLARING.find((each) => each === item.kind);
 	const latest = scheme ? SCHEME_RECORDS[scheme].latest : null;
+	// On a Class B entry, ASB's declared rate says it's before zakat (QA316-3).
+	const classB =
+		item.kind === "asnb" && "classB" in item && item.classB === true;
 	const latestLine =
 		scheme && latest ? (
 			<span className={LINE} data-line="latest" data-scheme={scheme}>
-				{PROJECTION.latest(scheme, latest.rate, latest.year, latest.declared)}
+				{PROJECTION.latest(
+					scheme,
+					latest.rate,
+					latest.year,
+					latest.declared,
+					classB,
+				)}
 			</span>
 		) : null;
-	if (entry === null || years === null) return latestLine;
+	if (entry === null || years === null)
+		return latestLine === null ? null : <Lines>{latestLine}</Lines>;
 	if (entry.state === "needs-rate")
 		return (
-			<span className={LINE} data-line="needs-rate">
-				{item.kind === "fd"
-					? PROJECTION.needsDepositRate(retire)
-					: PROJECTION.needsRate(retire)}
-			</span>
+			<Lines>
+				<span className={LINE} data-line="needs-rate">
+					{item.kind === "fd"
+						? PROJECTION.needsDepositRate(retire)
+						: PROJECTION.needsRate(retire)}
+				</span>
+			</Lines>
 		);
 	const { on, projection: p } = entry;
-	const year = Number(month.slice(0, 4)) + years;
-	const beyond = p.low.beyond || p.high.beyond;
+	// Today's money only: ringgit of the year past the cap doesn't make it so (CR316-1).
+	const beyond = p.low.beyondToday || p.high.beyondToday;
 	const record = on.basis === "record" ? on : null;
 	const basisYears = record
 		? record.record === "epf"
@@ -80,7 +94,7 @@ export function ProjectionLines({
 				: PROJECTION.atOwn(retire, p.median.todaysMoney, p.median.rate);
 	const ownRate = on.basis === "record" ? null : on.rate;
 	return (
-		<>
+		<Lines>
 			<span
 				className={LINE}
 				data-line="projection"
@@ -90,19 +104,6 @@ export function ProjectionLines({
 			>
 				{withFigures(at)}
 			</span>
-			{beyond ? null : (
-				<span className={LINE} data-line="nominal">
-					{withFigures(
-						record
-							? PROJECTION.nominalRange(
-									year,
-									p.low.ringgitOfTheYear,
-									p.high.ringgitOfTheYear,
-								)
-							: PROJECTION.nominal(year, p.median.ringgitOfTheYear),
-					)}
-				</span>
-			)}
 			{p.belowInflation ? (
 				<span className={LINE} data-line="below">
 					{ownRate === null
@@ -124,6 +125,18 @@ export function ProjectionLines({
 				</span>
 			) : null}
 			{latestLine}
-		</>
+		</Lines>
+	);
+}
+
+/** The lines' box: the row's full width, under its name and value. */
+function Lines({ children }: { children: ReactNode }) {
+	return (
+		<div
+			className="flex min-w-0 basis-full flex-col items-start pb-2.5"
+			data-projection=""
+		>
+			{children}
+		</div>
 	);
 }

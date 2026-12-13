@@ -15,11 +15,13 @@
   "accessNote": "tabunghaji.gov.my was refused by the research session's network: TH's own pages were seen only as search results, and every figure agrees with the press (source check row 6, verdict Reputable indirect). Open TH's Data and Statistics page once by hand to confirm.",
   "years": {
     "2019": { "rate": 3.05, "declared": "2020-03-13", "source": "https://tabunghaji.gov.my/ms/kenyataan-akhbar/jum-03132020-1200/tabung-haji-isytihar-agihan-keuntungan-selepas-zakat-305-bagi" },
-    "2020": { "rate": 3.10, "declared": "2021-03-02", "source": "https://tabunghaji.gov.my/en/press-release/tue-03022021-1200/th-announce-competitive-profit-distribution-2020" },
+    "2020": { "rate": 3.10, "declared": "2021-03-02", "source": "https://tabunghaji.gov.my/en/press-release/tue-03022021-1200/th-announce-competitive-profit-distribution-2020",
+   "note": "URL and day from payout-histories.md (branch research/payout-histories); source check row 6 cites Utusan, Mar 2021, which gives the same rate." },
     "2021": { "rate": 3.10, "declared": "2022-02-24", "source": "https://tabunghaji.gov.my/ms/berita/thu-02242022-1200/th-umum-agihan-keuntungan-selepas-zakat-kompetitif-tahun-2021" },
     "2022": { "rate": 3.10, "declared": "2023-04-28", "source": "https://tabunghaji.gov.my/ms/kenyataan-akhbar/jum-04282023-1200/kadar-agihan-keuntungan-2022-th-kekal-310-peratus-selepas-zakat" },
     "2023": { "rate": 3.10, "declared": "2024-04-02", "source": "https://tabunghaji.gov.my/en/press-release/tue-04022024-1200/th-announces-sustainable-profit-distribution-310-2023-after-257" },
-    "2024": { "rate": 3.25, "declared": "2025-03-21", "source": "https://tabunghaji.gov.my/ms/kenyataan-akhbar/jum-03212025-1200/th-umum-agihan-keuntungan-rm292-bilion-325-setelah-zakat" },
+    "2024": { "rate": 3.25, "declared": "2025-03-21", "source": "https://tabunghaji.gov.my/ms/kenyataan-akhbar/jum-03212025-1200/th-umum-agihan-keuntungan-rm292-bilion-325-setelah-zakat",
+   "note": "URL and day from payout-histories.md (branch research/payout-histories); source check row 6 cites Utusan, Mar 2025, which gives the same rate." },
     "2025": { "rate": 3.50, "declared": "2026-03-18", "source": "https://berita.rtm.gov.my/?p=590543", "note": "Also Berita Harian, Malay Mail and FMT, 18 Mar 2026 (RM3.22 billion)." }
   }
 }

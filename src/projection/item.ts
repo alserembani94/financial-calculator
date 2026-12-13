@@ -5,7 +5,8 @@
 // Money is whole sen and rates are whole basis points. Each whole year from now to the retirement
 // age:
 //   balance = (balance x (10000 + r) + added x (10000 + r/2)) / (10000 + i),
-// worked in integers (BigInt) and rounded half up to the sen once, at the end of the year (`yearOn`).
+// worked in integers (BigInt) and rounded half up to the sen once, at the end of the year: ./index.ts's
+// `yearOn`, called here, so What you own and Your map take the same year.
 // `added` is the year's contributions in today's money: 12 x the monthly amount, plus what else the
 // caller adds for that year (EPF's from the salary). The year's own contributions earn half a year's
 // rate, as EPF's do. `r` is the rate, `i` inflation: working in today's money takes inflation off
@@ -19,13 +20,16 @@
 // The value now is the one typed, at its own "as at" month: never grown to today (decision #282, 9).
 // The first year starts now.
 //
-// A figure past `PROJECTION_MAX` (RM 1,000,000,000,000.00) stops there and says so (`beyond`): 50
-// entries at that much still add up to a safe integer, so no total can lose a sen to floating point.
+// A figure past `PROJECTION_MAX` (RM 1,000,000,000,000.00) stops there and says so: `beyondToday`
+// for today's money, `beyondNominal` for ringgit of the year, each on its own, as ringgit of the year
+// can pass the cap while today's money is well under it (CR316-1). 50 entries at that much still add
+// up to a safe integer, so no total can lose a sen to floating point.
 
 import type { Sen } from "../breakdown";
 import type { Scenarios } from "./data";
+import { inRinggitOfTheYear, yearOn } from "./index";
 
-/** The most a projected figure shows: RM 1,000,000,000,000.00. Past it, `beyond` is true. */
+/** The most a projected figure shows: RM 1,000,000,000,000.00. Past it, it's flagged beyond. */
 export const PROJECTION_MAX: Sen = 100_000_000_000_000;
 
 /** The retirement age What you own projects to until the Simulator changes it (ADR-0011). */
@@ -60,8 +64,13 @@ export interface Outcome {
 	todaysMoney: Sen;
 	/** The same in ringgit of that year: for display only. */
 	ringgitOfTheYear: Sen;
-	/** True when either figure reached `PROJECTION_MAX` and stopped there. */
-	beyond: boolean;
+	/** True when today's money reached `PROJECTION_MAX` and stopped there. */
+	beyondToday: boolean;
+	/**
+	 * True when ringgit of the year reached `PROJECTION_MAX` and stopped there; always true with
+	 * `beyondToday`, as it isn't worked out then.
+	 */
+	beyondNominal: boolean;
 }
 
 export interface ItemProjection {
@@ -77,11 +86,6 @@ export interface ItemProjection {
 	 */
 	belowInflation: boolean;
 }
-
-/** n / d to the nearest whole number, halves up, for n >= 0 and d > 0. */
-const divHalfUp = (n: bigint, d: bigint) => (2n * n + d) / (2n * d);
-
-const CAP = BigInt(PROJECTION_MAX);
 
 /**
  * True when a positive rate is below inflation: the line "In today's money this falls" (copy
@@ -106,33 +110,33 @@ export function yearsTo(
 
 function outcome(input: ItemInput, rate: number): Outcome {
 	const { now, monthly = 0, yearly = [], years, inflation } = input;
-	const r = BigInt(rate);
-	const i = BigInt(inflation);
-	let balance = BigInt(now);
-	let beyond = false;
-	for (let year = 0; year < years && !beyond; year++) {
-		const added = BigInt(monthly) * 12n + BigInt(yearly[year] ?? 0);
-		const grown = balance * (20000n + 2n * r) + added * (20000n + r);
-		balance = divHalfUp(grown, 2n * (10000n + i));
-		if (balance >= CAP) {
-			balance = CAP;
-			beyond = true;
-		}
+	let balance = now;
+	for (let year = 0; year < years; year++) {
+		// Below the cap the balance is a safe integer, so `yearOn`'s Number is exact; past it, it
+		// only needs to compare as past it.
+		balance = yearOn(
+			balance,
+			monthly * 12 + (yearly[year] ?? 0),
+			rate,
+			inflation,
+		);
+		if (balance >= PROJECTION_MAX)
+			return {
+				rate,
+				todaysMoney: PROJECTION_MAX,
+				ringgitOfTheYear: PROJECTION_MAX,
+				beyondToday: true,
+				beyondNominal: true,
+			};
 	}
-	let nominal = CAP;
-	if (!beyond) {
-		const n = BigInt(years);
-		nominal = divHalfUp(balance * (10000n + i) ** n, 10000n ** n);
-		if (nominal >= CAP) {
-			nominal = CAP;
-			beyond = true;
-		}
-	}
+	const nominal = inRinggitOfTheYear(balance, inflation, years);
+	const beyondNominal = nominal >= PROJECTION_MAX;
 	return {
 		rate,
-		todaysMoney: Number(balance),
-		ringgitOfTheYear: Number(nominal),
-		beyond,
+		todaysMoney: balance,
+		ringgitOfTheYear: beyondNominal ? PROJECTION_MAX : nominal,
+		beyondToday: false,
+		beyondNominal,
 	};
 }
 

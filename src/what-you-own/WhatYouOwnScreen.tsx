@@ -31,7 +31,7 @@ import {
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { DATA_SOURCES, type Savings } from "#/projection";
-import { SCHEME_RECORDS } from "#/projection/schemes";
+import { oldestChecked, SCHEME_RECORDS } from "#/projection/schemes";
 import { salaryStorageKey } from "#/salary/storage";
 import { cleanName, NAME_MAX, thisMonth } from "#/site/device-list";
 import { watchFits } from "#/site/fits-window";
@@ -116,6 +116,7 @@ import {
 	type ProjectionSettings,
 	projectionYears,
 	savedSettings,
+	withEpfAge,
 } from "./projections";
 import { ClassBField, OWN_RATE_ID, OwnRateField } from "./RateFields";
 import { HOUSEHOLD_RATIOS } from "./sources";
@@ -975,9 +976,11 @@ function HowWorkedOut({
 					)}
 				</li>
 				<li>{working.range}</li>
-				<li>{working.year}</li>
+				<li>{working.year(settings.retirementAge)}</li>
+				<li>{working.classB}</li>
+				<li>{working.bank(SCHEME_RECORDS.bank.years)}</li>
 				<li>{working.epf(settings.retirementAge)}</li>
-				<li>{working.checked(SCHEME_RECORDS.asnb.checkedOn)}</li>
+				<li>{working.checked(oldestChecked())}</li>
 			</ul>
 		</Disclosure>
 	);
@@ -1138,7 +1141,6 @@ function OwnList({
 													entry={plan.entries.get(epf.id) ?? null}
 													settings={plan.settings}
 													years={plan.years}
-													month={month}
 												/>
 											) : null
 										}
@@ -1209,13 +1211,6 @@ function OwnList({
 													</span>
 												)}
 												<CurrentLines item={item} month={month} />
-												<ProjectionLines
-													item={item}
-													entry={plan.entries.get(item.id) ?? null}
-													settings={plan.settings}
-													years={plan.years}
-													month={month}
-												/>
 												<AsAtLine asAt={item.asAt} month={month} />
 											</div>
 											<div className="ms-auto flex min-w-0 flex-wrap items-baseline justify-end gap-x-3">
@@ -1238,6 +1233,13 @@ function OwnList({
 													{LIST.edit}
 												</Button>
 											</div>
+											{/* Under the value, across the row (PM316-2, QA316-2). */}
+											<ProjectionLines
+												item={item}
+												entry={plan.entries.get(item.id) ?? null}
+												settings={plan.settings}
+												years={plan.years}
+											/>
 										</li>
 									);
 								})}
@@ -1262,8 +1264,10 @@ interface ProjectionPlan {
 /** Works out every entry's projection once for the page; EPF's salary contributions once too. */
 function projectionPlan(
 	items: readonly Item[],
-	settings: ProjectionSettings,
+	saved: ProjectionSettings,
 ): ProjectionPlan {
+	// Without Salary's age, EPF's form's (CR316-7).
+	const settings = withEpfAge(saved, items);
 	const years = projectionYears(settings);
 	const yearly = years === null ? null : epfYearly(settings, years);
 	return {
@@ -1285,7 +1289,7 @@ function projectionPlan(
 function ProjectionNote({ plan }: { plan: ProjectionPlan }) {
 	const { PROJECTION } = useWords(WHAT_YOU_OWN_WORDS);
 	const href = usePageHref();
-	const { age, retirementAge } = plan.settings;
+	const { age, ageFrom, retirementAge, inflation } = plan.settings;
 	return (
 		<p className="text-small text-content-secondary" data-note="projections">
 			{age === null ? (
@@ -1294,9 +1298,11 @@ function ProjectionNote({ plan }: { plan: ProjectionPlan }) {
 					<Link href={href(`/salary${EDIT_HASH}`)}>{PROJECTION.noAgeLink}</Link>
 				</>
 			) : plan.years === null ? (
-				PROJECTION.ageReached(age, retirementAge)
+				PROJECTION.ageReached(age, retirementAge, ageFrom ?? "salary")
 			) : (
-				PROJECTION.uses(retirementAge)
+				<>
+					{PROJECTION.uses(retirementAge)} {PROJECTION.todaysMoney(inflation)}
+				</>
 			)}
 		</p>
 	);
@@ -1933,7 +1939,8 @@ function OwnForm({
 							minimumFractionDigits: 2,
 							maximumFractionDigits: 2,
 						}}
-						minValue={0}
+						// No minValue: a minus sign shows the error on Save, not a silent
+						// revert (QA316-1).
 						defaultValue={rate === null ? undefined : rate / 10_000}
 						onLiveChange={(n) => setRate(toBasisPoints(n))}
 						onChange={(n) => setRate(toBasisPoints(n))}

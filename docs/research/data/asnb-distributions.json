@@ -1,6 +1,6 @@
 {
   "scheme": "ASNB fixed-price funds",
-  "what": "Income distributions ASNB declared for its six fixed-price funds, in sen per unit (units are fixed at RM1.00, so sen per unit equals percent of the amount held), by each fund's own financial year. distribution and bonus apply to the whole holding; specialBonus applied to a limited number of units only and is kept apart. Full (Class A) rates. Full (Class A) rates; Class B is worked out with classB.zakatPercent. Past returns; any scenario (lowest, median, highest) is worked out from these figures in code, not stored here.",
+  "what": "Income distributions ASNB declared for its six fixed-price funds, in sen per unit (units are fixed at RM1.00, so sen per unit equals percent of the amount held), by each fund's own financial year. distribution and bonus apply to the whole holding; specialBonus applied to a limited number of units only and is kept apart. Full (Class A) rates; Class B is worked out with classB.zakatPercent. Past returns; any scenario (lowest, median, highest) is worked out from these figures in code, not stored here.",
   "unit": "sen per unit",
   "source": {
     "publisher": "PNB",

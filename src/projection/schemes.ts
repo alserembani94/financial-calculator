@@ -214,3 +214,14 @@ export const SCHEME_RECORDS: Readonly<Record<Scheme, SchemeRecord>> = {
 export const ASNB_CLASS_B_RANGE: Scenarios = rangeOf(
 	asbYears.map(([, rate]) => afterZakat(rate)),
 );
+
+/**
+ * The day the records were last checked, for "How it's worked out": the oldest of the four, so it
+ * never says a record was checked later than it was (CR316-9).
+ */
+export const oldestChecked = (
+	records: Readonly<Record<Scheme, SchemeRecord>> = SCHEME_RECORDS,
+): string =>
+	SCHEMES.map((scheme) => records[scheme].checkedOn).reduce((a, b) =>
+		b < a ? b : a,
+	);

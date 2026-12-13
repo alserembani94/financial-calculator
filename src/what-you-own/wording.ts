@@ -9,7 +9,7 @@ import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
 import { ASNB_FIXED_PRICE, PIDM_LIMIT } from "#/guides/savings-sources";
 import type { Span } from "#/projection/data";
 import { PROJECTION_MAX } from "#/projection/item";
-import type { Scheme } from "#/projection/schemes";
+import { CLASS_B_ZAKAT_BP, type Scheme } from "#/projection/schemes";
 import { formatDate, formatMonth, formatMonthName } from "#/site/language";
 import type { AccessGroup } from "./calculate";
 import {
@@ -29,7 +29,7 @@ import {
 	VALUE_MAX,
 } from "./index";
 import { formatTenths } from "./measures";
-import type { RecordName } from "./projections";
+import type { AgeFrom, RecordName } from "./projections";
 import { FSR_2025_H2 } from "./sources";
 import {
 	DECIMALS_MAX,
@@ -612,6 +612,13 @@ const senAUnit = (hundredths: number) =>
 const yearsSpan = (years: Span) => `${years.from} to ${years.to}`;
 
 /**
+ * Inflation to one decimal, "1.8%", as Your map shows it (src/map/wording.ts's `oneDecimal`; DOSM
+ * publishes one decimal, dosm-cpi-average.md). The arithmetic keeps the basis points (CR316-5).
+ */
+const inflationShown = (bp: number) =>
+	`${(Math.round(bp / 10) / 10).toFixed(1)}%`;
+
+/**
  * Projections on What you own (copy §5, §8, §10.1 to §10.3; #316). The approved strings are word for
  * word; the rest are drafts in the copy's §25. Each entry's figures come from ./projections.ts; each
  * scheme's rate shows on its own entry only, never beside another's (#281, 6).
@@ -632,41 +639,47 @@ export const PROJECTION = {
 	/** Past the most a figure shows. Draft (§25). */
 	beyond: (age: number) =>
 		`At ${age}: more than ${formatRinggit(PROJECTION_MAX)} in today's money, past what this page works out`,
-	/** The same in ringgit of that year (ADR-0003). Draft (§25), from §12's future ringgit line. */
-	nominalRange: (year: number, low: Sen, high: Sen) =>
-		`In ringgit of ${year}: about ${formatRinggit(low)} to ${formatRinggit(high)}`,
-	nominal: (year: number, amount: Sen) =>
-		`In ringgit of ${year}: about ${formatRinggit(amount)}`,
 	/** What a range rests on, after "on". Drafts (§25), from §13's bases, with the years. */
 	basis: (record: RecordName, classB: boolean, years: Span) =>
 		record === "epf"
 			? `EPF's dividends, ${yearsSpan(years)}`
 			: record === "asnb"
 				? classB
-					? `ASB's own record after zakat (Class B), ${yearsSpan(years)}`
+					? `ASB's own record less ${formatBasisPoints(CLASS_B_ZAKAT_BP)} zakat (Class B), ${yearsSpan(years)}`
 					: `ASB's own record, ${yearsSpan(years)}`
 				: record === "th"
 					? `Tabung Haji's own record, ${yearsSpan(years)}`
 					: record === "sspn"
 						? `SSPN's own record, ${yearsSpan(years)}`
-						: `Bank Negara Malaysia's average savings rates, ${yearsSpan(years)}`,
+						: `commercial banks' average conventional savings rate (BNM), ${yearsSpan(years)}`,
 	/** Without a rate (copy §5); a fixed deposit's without its rate is a draft (§25). */
 	needsRate: (age: number) => `Add your own rate to see it at ${age}`,
 	needsDepositRate: (age: number) =>
 		`Add the deposit's rate to see it at ${age}`,
-	/** The scheme's latest declared rate, on its own entry only (copy §5, #281, 6). */
-	latest: (scheme: Scheme, rate: number, year: number, declared: string) =>
+	/**
+	 * The scheme's latest declared rate, on its own entry only (copy §5, #281, 6). On a Class B
+	 * entry, ASB's says it's before zakat (draft, §25; QA316-3): ASNB declares the full rate.
+	 */
+	latest: (
+		scheme: Scheme,
+		rate: number,
+		year: number,
+		declared: string,
+		classB: boolean,
+	) =>
 		scheme === "asnb"
-			? `ASB paid ${senAUnit(rate)} sen a unit for ${year} (PNB, ${formatDate(declared, "en")})`
+			? classB
+				? `ASB paid ${senAUnit(rate)} sen a unit for ${year} before zakat (PNB, ${formatDate(declared, "en")})`
+				: `ASB paid ${senAUnit(rate)} sen a unit for ${year} (PNB, ${formatDate(declared, "en")})`
 			: scheme === "th"
 				? `Tabung Haji paid ${formatBasisPoints(rate)} for ${year} (Tabung Haji, ${formatDate(declared, "en")})`
 				: `SSPN paid ${formatBasisPoints(rate)} for ${year} (PTPTN, ${formatDate(declared, "en")})`,
 	/** A positive rate below inflation (copy §10.3, decision #278, 13). */
 	below: (rate: number, inflation: number) =>
-		`In today's money this falls, because ${formatBasisPoints(rate)} is below the inflation figure used (${formatBasisPoints(inflation)}).`,
+		`In today's money this falls, because ${formatBasisPoints(rate)} is below the inflation figure used (${inflationShown(inflation)}).`,
 	/** A record whose highest rate is below inflation. Draft (§25). */
 	belowRecord: (rate: number, inflation: number) =>
-		`In today's money this falls, because even the record's highest rate, ${formatBasisPoints(rate)}, is below the inflation figure used (${formatBasisPoints(inflation)}).`,
+		`In today's money this falls, because even the record's highest rate, ${formatBasisPoints(rate)}, is below the inflation figure used (${inflationShown(inflation)}).`,
 	/** EPF Konvensional below its legal minimum (copy §10.3, decision #278, 10). */
 	epfMinimum:
 		"EPF Konvensional savings have a legal minimum dividend of 2.50% a year.",
@@ -675,30 +688,45 @@ export const PROJECTION = {
 		"Without a salary saved, this leaves out the EPF contributions from your salary.",
 	/** Under the list (copy §5). */
 	uses: (age: number) => `Projections use retirement age ${age}.`,
+	/** After it, what "in today's money" means (draft, §25; PM316-1). */
+	todaysMoney: (inflation: number) =>
+		`Amounts in today's money are what they would buy now, with prices rising ${inflationShown(inflation)} a year.`,
 	/** Without an age saved, in its place. Draft (§25). */
 	noAge: "Projections need the age saved with your salary.",
 	/** The link after it: MEASURES.noSalaryLink's words. */
 	noAgeLink: "Add your salary",
-	/** The age saved has reached the retirement age. Draft (§25). */
-	ageReached: (age: number, retire: number) =>
-		`Your age saved on Salary (${age}) has reached the retirement age used (${retire}), so nothing is projected.`,
+	/**
+	 * The age has reached or passed the retirement age: Salary's saved one, or, without one, the age
+	 * given in EPF's form (CR316-7). Drafts (§25).
+	 */
+	ageReached: (age: number, retire: number, from: AgeFrom) =>
+		from === "salary"
+			? `Your age saved on Salary (${age}) has reached or passed the retirement age used (${retire}), so nothing is projected.`
+			: `The age given in EPF's form (${age}) has reached or passed the retirement age used (${retire}), so nothing is projected.`,
 	/** "How it's worked out" (copy §8's last line, held back by #313, and drafts in §25). */
 	working: {
 		/** Copy §8. */
+		/** Copy §8, changed in #316's review (PM316-3, CR316-8): Tabung Haji has 7 years. */
 		projections:
-			"Projections are in today's money, using the scheme's own last 10 years where it publishes them, or your own rate.",
+			"Projections are in today's money, using the scheme's own record, up to its last 10 published years, or your own rate.",
 		/** Draft (§25): Petawang's average, never called a DOSM figure (source check row 26). */
 		inflation: (rate: number, years: Span) =>
-			`Today's money takes off inflation of ${formatBasisPoints(rate)} a year: Petawang's average of DOSM's yearly inflation rates from ${yearsSpan(years)}.`,
+			`Today's money takes off inflation of ${inflationShown(rate)} a year: Petawang's average of DOSM's yearly inflation rates from ${yearsSpan(years)}.`,
 		/** Draft (§25). */
 		range:
 			"A record's range runs from its lowest year's rate to its highest's. Past rates don't promise the same in future.",
-		/** Draft (§25). */
-		year: "Each item grows a whole year at a time from its value as typed, rounded to the sen each year. A year's monthly amounts earn half a year's rate.",
+		/** Draft (§25): the value now is as typed; only the projection grows it (PM316-3). */
+		year: (retire: number) =>
+			`Today's value is the one you typed. The projection grows it a whole year at a time to ${retire}, rounded to the sen each year. A year's monthly amounts earn half a year's rate.`,
+		/** Draft (§25): Class B's range is worked out, not published (CR316-3). */
+		classB: `Class B: ASNB hasn't published ASB's rates after zakat, so each year of ASB's declared rates is taken less zakat of ${formatBasisPoints(CLASS_B_ZAKAT_BP)}, as ASNB deducts it.`,
+		/** Draft (§25): the bank record is conventional only (CR316-4); Table 2.2's is lower. */
+		bank: (years: Span) =>
+			`A bank account uses commercial banks' average conventional savings rate. BNM's average savings rate in Islamic banking was lower in every year from ${yearsSpan(years)}.`,
 		/** Draft (§25). */
 		epf: (retire: number) =>
-			`EPF counts all its accounts and your voluntary contribution. With a salary saved, it adds the contributions from it each year under today's rules, with your salary kept at today's buying power and nothing taken out before ${retire}.`,
-		/** Draft (§25). */
+			`EPF counts all its accounts and your voluntary contribution. With a salary saved, it adds the contributions from it each year under today's rules, with your salary kept at today's buying power and nothing taken out before ${retire}. Your map's EPF figure at 60 counts Akaun Persaraan only, while this page counts every EPF account, so the two differ.`,
+		/** Draft (§25): the oldest of the records' days (CR316-9). */
 		checked: (day: string) =>
 			`The schemes' records were last checked on ${formatDate(day, "en")}.`,
 	},

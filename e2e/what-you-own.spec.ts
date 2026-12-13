@@ -258,7 +258,7 @@ const rows = (page: Page, list: string) =>
 		);
 /** A row's projection lines (#316). */
 const PROJECTION_LINES =
-	'[data-line="projection"], [data-line="nominal"], [data-line="below"], [data-line="epf-minimum"], [data-line="epf-no-salary"], [data-line="latest"], [data-line="needs-rate"]';
+	'[data-line="projection"], [data-line="below"], [data-line="epf-minimum"], [data-line="epf-no-salary"], [data-line="latest"], [data-line="needs-rate"]';
 /** `rows` without the projection's lines, for the tests that came before them. */
 const rowsBefore316 = (page: Page, list: string) =>
 	page
@@ -2600,13 +2600,13 @@ for (const width of [320, 375] as const)
 /** #316's words, typed from the copy (§5, §10, §25), never imported from the wording modules. */
 const PJ = {
 	en: {
-		uses: "Projections use retirement age 60.",
+		uses: "Projections use retirement age 60. Amounts in today's money are what they would buy now, with prices rising 1.8% a year.",
 		at60: "At 60: about ",
 		basis: {
 			asnb: "ASB's own record, 2016 to 2025",
 			th: "Tabung Haji's own record, 2019 to 2025",
 			sspn: "SSPN's own record, 2016 to 2025",
-			bank: "Bank Negara Malaysia's average savings rates, 2016 to 2025",
+			bank: "commercial banks' average conventional savings rate (BNM), 2016 to 2025",
 		},
 		latest: {
 			asnb: "ASB paid 5.75 sen a unit for 2025 (PNB, 19 December 2025)",
@@ -2621,13 +2621,13 @@ const PJ = {
 		edit: (name: string, value: string) => `Edit ${name}, ${value}`,
 	},
 	ms: {
-		uses: "Unjuran menggunakan umur persaraan 60.",
+		uses: "Unjuran menggunakan umur persaraan 60. Jumlah dalam nilai wang hari ini menunjukkan apa yang boleh dibeli dengannya sekarang, dengan harga naik 1.8% setahun.",
 		at60: "Pada umur 60: kira-kira ",
 		basis: {
 			asnb: "rekod ASB sendiri, 2016 hingga 2025",
 			th: "rekod Tabung Haji sendiri, 2019 hingga 2025",
 			sspn: "rekod SSPN sendiri, 2016 hingga 2025",
-			bank: "purata kadar simpanan Bank Negara Malaysia, 2016 hingga 2025",
+			bank: "purata kadar simpanan konvensional bank perdagangan (BNM), 2016 hingga 2025",
 		},
 		latest: {
 			asnb: "ASB membayar 5.75 sen seunit bagi 2025 (PNB, 19 Disember 2025)",
@@ -2736,6 +2736,18 @@ for (const lang of LANGS)
 			expect(byKind.prs.text).toContain(P.needsRate);
 			expect(byKind.fd.basis).toBe("deposit");
 			expect(byKind.epf.basis).toBe("record");
+			// The value typed and "as at" come first, the projection under them (PM316-2, QA316-2).
+			for (const kind of ["asnb", "fd", "epf"]) {
+				const li = page.locator(`main li[data-kind="${kind}"]`);
+				const value = await li.locator('[data-figure="value"]').boundingBox();
+				const asAt = await li.locator("[data-as-at]").boundingBox();
+				const lines = await li.locator("[data-projection]").boundingBox();
+				if (!value || !asAt || !lines) throw new Error(kind);
+				expect(lines.y, kind).toBeGreaterThanOrEqual(
+					value.y + value.height - 1,
+				);
+				expect(lines.y, kind).toBeGreaterThanOrEqual(asAt.y + asAt.height - 1);
+			}
 
 			// An own rate on ASB, then back to its published record.
 			await page
@@ -2845,7 +2857,7 @@ for (const width of [320, 375] as const)
 			for (const run of await textPast(page, "main li", "li"))
 				wide.push(`${W.path} list: ${run}`);
 			for (const wrap of (
-				await wrapsIn(page, '[data-line="projection"], [data-line="nominal"]')
+				await wrapsIn(page, '[data-line="projection"]')
 			).filter(midAmount))
 				wide.push(
 					`${W.path} list: an amount wraps inside a digit group, ${wrap}`,

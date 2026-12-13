@@ -1,8 +1,10 @@
 // Tests only (#316): projections on What you own, on the whole page in one language: each entry at
 // the retirement age in today's money, a range on its own published record or one figure at the
-// person's own rate, the same in ringgit of that year, the below-inflation line, a scheme's latest
-// declared rate on its own entry and never beside another's, ASNB's Class B question, the own rate
-// and "Use the published record", and the note under the list with no age or with the age reached.
+// person's own rate (never ringgit of the year on the row, PM316-1), the below-inflation line, a
+// scheme's latest declared rate on its own entry and never beside another's, ASNB's Class B question,
+// the own rate and "Use the published record", the row's order (value first, PM316-2), and the note
+// under the list: what today's money means, no age, EPF's form's age without a salary (CR316-7), or
+// the age reached or passed.
 // WhatYouOwnScreen.projection.test.tsx runs it in English and .projection.ms.test.tsx in Malay, each
 // with every expected word typed from docs/research/what-you-own-copy.md (§5, §8, §10 and §25's
 // drafts), never imported from the wording modules. The figures come from ../projections.ts, whose
@@ -32,8 +34,8 @@ export interface ProjectionWords {
 	atRange: (age: number, low: string, high: string, basis: string) => string;
 	atOwn: (age: number, amount: string, rate: string) => string;
 	atDeposit: (age: number, amount: string, rate: string) => string;
-	nominalRange: (year: number, low: string, high: string) => string;
-	nominal: (year: number, amount: string) => string;
+	/** Past the cap in today's money (§25). */
+	beyond: (age: number) => string;
 	basis: {
 		asnb: string;
 		asnbClassB: string;
@@ -45,13 +47,20 @@ export interface ProjectionWords {
 	needsRate: (age: number) => string;
 	needsDepositRate: (age: number) => string;
 	latest: { asnb: string; th: string; sspn: string };
+	/** ASB's latest line on a Class B entry: before zakat (QA316-3). */
+	latestClassB: string;
 	below: (rate: string, inflation: string) => string;
 	belowRecord: (rate: string, inflation: string) => string;
 	epfMinimum: string;
 	uses: (age: number) => string;
+	/** After it: what "in today's money" means (PM316-1). */
+	todaysMoney: string;
 	noAge: string;
 	noAgeLink: string;
 	ageReached: (age: number, retire: number) => string;
+	/** The age from EPF's form, without one on Salary (CR316-7). */
+	ageReachedEpf: (age: number, retire: number) => string;
+	epfNoSalary: string;
 	/** The form (copy §10.1 to §10.3, §25). */
 	ownRate: string;
 	ownRateHelp: string;
@@ -198,10 +207,11 @@ export function projectionCases(W: ProjectionWords) {
 				expect(row(kind), kind).toContain(
 					norm(W.atRange(60, f.low, f.high, basis)),
 				);
-				expect(row(kind), kind).toContain(
-					norm(W.nominalRange(2056, f.lowYear, f.highYear)),
-				);
+				// Ringgit of the year isn't on the row (PM316-1).
+				expect(row(kind), kind).not.toContain(f.lowYear);
+				expect(row(kind), kind).not.toContain("2056");
 			}
+			expect(list().querySelector('[data-line="nominal"]')).toBeNull();
 			// EPF on its dividend record, with the salary's contributions.
 			const epf = figures({ ...ITEMS[7] });
 			expect(row("epf")).toContain("60");
@@ -210,10 +220,11 @@ export function projectionCases(W: ProjectionWords) {
 			).not.toBeNull();
 			expect(epf.low).not.toBe(epf.high);
 			// Bank savings: even the record's highest is below inflation.
-			expect(row("bank")).toContain(norm(W.belowRecord("1.04%", "1.77%")));
-			expect(row("th")).not.toContain(norm(W.belowRecord("3.50%", "1.77%")));
-			// The note under the list names the retirement age.
-			expect(read(note())).toBe(norm(W.uses(60)));
+			// Inflation shows to one decimal, as on Your map (CR316-5).
+			expect(row("bank")).toContain(norm(W.belowRecord("1.04%", "1.8%")));
+			expect(row("th")).not.toContain(norm(W.belowRecord("3.50%", "1.8%")));
+			// The note under the list names the retirement age and says what today's money means.
+			expect(read(note())).toBe(norm(`${W.uses(60)} ${W.todaysMoney}`));
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
@@ -223,7 +234,7 @@ export function projectionCases(W: ProjectionWords) {
 			await visit();
 			const fd = figures(ITEMS[5]);
 			expect(row("fd")).toContain(norm(W.atDeposit(60, fd.median, "3.85%")));
-			expect(row("fd")).toContain(norm(W.nominal(2056, fd.medianYear)));
+			expect(row("fd")).not.toContain(fd.medianYear);
 			expect(row("prs")).toContain(norm(W.needsRate(60)));
 			expect(
 				rowOf("property").querySelector('[data-line^="projection"]'),
@@ -295,6 +306,9 @@ export function projectionCases(W: ProjectionWords) {
 			expect(row("asnb")).toContain(
 				norm(W.atRange(60, f.low, f.high, W.basis.asnbClassB)),
 			);
+			// The declared rate is ASB's full one: on a Class B entry it says so (QA316-3).
+			expect(row("asnb")).toContain(norm(W.latestClassB));
+			expect(row("asnb")).not.toContain(norm(W.latest.asnb));
 		});
 
 		it("takes the person's own rate in place of the record, and goes back with 'Use the published record'", async () => {
@@ -308,14 +322,14 @@ export function projectionCases(W: ProjectionWords) {
 			).toBeNull();
 			await user.type(rateBox(form), "1");
 			// A positive rate below inflation says so, under the field.
-			expect(read(form)).toContain(norm(W.below("1.00%", "1.77%")));
+			expect(read(form)).toContain(norm(W.below("1.00%", "1.8%")));
 			await user.click(within(form).getByRole("button", { name: W.save }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			expect(kept()?.items[1]).toMatchObject({ kind: "th", ownRate: 100 });
 			const f = figures({ ...ITEMS[1], ownRate: 100 } as Item);
 			expect(row("th")).toContain(norm(W.atOwn(60, f.median, "1.00%")));
-			expect(row("th")).toContain(norm(W.nominal(2056, f.medianYear)));
-			expect(row("th")).toContain(norm(W.below("1.00%", "1.77%")));
+			expect(row("th")).not.toContain(f.medianYear);
+			expect(row("th")).toContain(norm(W.below("1.00%", "1.8%")));
 			expect(row("th")).not.toContain(norm(W.basis.th));
 			// Back to the published record.
 			form = await edit(user, W.names.th, "RM 10,000.00");
@@ -368,6 +382,24 @@ export function projectionCases(W: ProjectionWords) {
 			);
 		});
 
+		it("a minus sign on a scheme's own rate shows the error, not the old value (QA316-1)", async () => {
+			saveSalary();
+			own([{ ...ITEMS[1], ownRate: 150 } as Item]);
+			await visit();
+			const user = userEvent.setup();
+			const form = await edit(user, W.names.th, "RM 10,000.00");
+			await user.clear(rateBox(form));
+			await user.type(rateBox(form), "-2");
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			expect(screen.getByRole("dialog")).toBe(form);
+			expect(rateBox(form)).toHaveAccessibleDescription(
+				expect.stringContaining(W.rateScheme),
+			);
+			expect(rateBox(form)).toHaveAttribute("aria-invalid", "true");
+			expect(rateBox(form)).toHaveFocus();
+			expect(kept()?.items[0]).toMatchObject({ ownRate: 150 });
+		});
+
 		it("EPF's own rate below 2.50% on Konvensional savings says the legal minimum", async () => {
 			saveSalary();
 			own(ITEMS);
@@ -405,12 +437,77 @@ export function projectionCases(W: ProjectionWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("with the age saved at the retirement age, says nothing is projected", async () => {
+		it("with the age saved at the retirement age, or past it, says nothing is projected", async () => {
 			saveSalary(60);
 			own(ITEMS);
-			await visit();
+			const view = await visit();
 			expect(read(note())).toBe(norm(W.ageReached(60, 60)));
 			expect(list().querySelector('[data-line="projection"]')).toBeNull();
+			view.unmount();
+			saveSalary(65);
+			await visit();
+			expect(read(note())).toBe(norm(W.ageReached(65, 60)));
+		});
+
+		it("without a salary saved, uses the age given in EPF's form: what doesn't need a salary projects, and EPF says what it leaves out (CR316-7)", async () => {
+			const epf = { ...ITEMS[7], age: 37 } as Item;
+			own([...ITEMS.slice(0, 7), epf]);
+			const { container } = await visit();
+			expect(read(note())).toBe(norm(`${W.uses(60)} ${W.todaysMoney}`));
+			const asnb = figures(ITEMS[0], 23);
+			expect(row("asnb")).toContain(
+				norm(W.atRange(60, asnb.low, asnb.high, W.basis.asnb)),
+			);
+			expect(
+				rowOf("epf").querySelector('[data-line="projection"]'),
+			).not.toBeNull();
+			expect(row("epf")).toContain(norm(W.epfNoSalary));
+			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("EPF's form's age at 60 or past it says it's that age, not Salary's", async () => {
+			own([{ ...ITEMS[7], age: 61 } as Item]);
+			await visit();
+			expect(read(note())).toBe(norm(W.ageReachedEpf(61, 60)));
+		});
+
+		it("shows the row's value and 'as at' first, then the projection, on screen and in reading order (PM316-2)", async () => {
+			saveSalary();
+			own(ITEMS);
+			await visit();
+			const follows = (a: Element, b: Element) =>
+				Boolean(
+					a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
+				);
+			for (const kind of ["asnb", "fd", "prs", "epf"]) {
+				const li = rowOf(kind);
+				const value = li.querySelector('[data-figure="value"]');
+				const asAt = li.querySelector("[data-as-at]");
+				const lines = li.querySelector("[data-projection]");
+				if (!value || !asAt || !lines) throw new Error(kind);
+				expect(follows(asAt, lines), kind).toBe(true);
+				expect(follows(value, lines), kind).toBe(true);
+				// The lines sit across the row, under its name and value.
+				expect(lines.parentElement, kind).toBe(li);
+			}
+		});
+
+		it("past RM 1 trillion only in ringgit of the year, still shows today's money (CR316-1)", async () => {
+			saveSalary(37);
+			const big = {
+				id: 1,
+				kind: "asnb",
+				name: "",
+				asAt: "2026-12",
+				value: 10_000_000_000,
+				ownRate: 5000,
+			} as Item;
+			own([big]);
+			await visit();
+			const f = figures(big, 23);
+			expect(f.median).toBe(formatRinggit(74_962_514_244_115));
+			expect(row("asnb")).toContain(norm(W.atOwn(60, f.median, "50.00%")));
+			expect(row("asnb")).not.toContain(norm(W.beyond(60)));
 		});
 	});
 }

@@ -26,15 +26,13 @@ projectionCases({
 		`Pada umur ${age}: kira-kira ${amount} dalam nilai wang hari ini, pada kadar anda ${rate} setahun`,
 	atDeposit: (age, amount, rate) =>
 		`Pada umur ${age}: kira-kira ${amount} dalam nilai wang hari ini, pada kadar deposit ${rate} setahun, diperbaharui pada kadar itu`,
-	nominalRange: (year, low, high) =>
-		`Dalam ringgit tahun ${year}: kira-kira ${low} hingga ${high}`,
-	nominal: (year, amount) => `Dalam ringgit tahun ${year}: kira-kira ${amount}`,
 	basis: {
 		asnb: "rekod ASB sendiri, 2016 hingga 2025",
-		asnbClassB: "rekod ASB sendiri selepas zakat (Kelas B), 2016 hingga 2025",
+		asnbClassB:
+			"rekod ASB sendiri ditolak zakat 2.57% (Kelas B), 2016 hingga 2025",
 		th: "rekod Tabung Haji sendiri, 2019 hingga 2025",
 		sspn: "rekod SSPN sendiri, 2016 hingga 2025",
-		bank: "purata kadar simpanan Bank Negara Malaysia, 2016 hingga 2025",
+		bank: "purata kadar simpanan konvensional bank perdagangan (BNM), 2016 hingga 2025",
 		epf: "dividen KWSP, 2016 hingga 2025",
 	},
 	needsRate: (age) => `Masukkan kadar anda untuk melihatnya pada umur ${age}`,
@@ -45,6 +43,8 @@ projectionCases({
 		th: "Tabung Haji membayar 3.50% bagi 2025 (Tabung Haji, 18 Mac 2026)",
 		sspn: "SSPN membayar 4.10% bagi 2025 (PTPTN, 6 Mei 2026)",
 	},
+	latestClassB:
+		"ASB membayar 5.75 sen seunit bagi 2025 sebelum zakat (PNB, 19 Disember 2025)",
 	below: (rate, inflation) =>
 		`Dalam nilai wang hari ini, jumlah ini menurun kerana ${rate} lebih rendah daripada inflasi yang digunakan (${inflation}).`,
 	belowRecord: (rate, inflation) =>
@@ -52,10 +52,18 @@ projectionCases({
 	epfMinimum:
 		"Simpanan KWSP Konvensional mempunyai dividen minimum 2.50% setahun mengikut undang-undang.",
 	uses: (age) => `Unjuran menggunakan umur persaraan ${age}.`,
+	todaysMoney:
+		"Jumlah dalam nilai wang hari ini menunjukkan apa yang boleh dibeli dengannya sekarang, dengan harga naik 1.8% setahun.",
 	noAge: "Unjuran memerlukan umur yang disimpan bersama gaji anda.",
 	noAgeLink: "Masukkan gaji",
 	ageReached: (age, retire) =>
-		`Umur anda yang disimpan di Gaji (${age}) telah mencapai umur persaraan yang digunakan (${retire}), jadi tiada unjuran.`,
+		`Umur anda yang disimpan di Gaji (${age}) telah mencapai atau melepasi umur persaraan yang digunakan (${retire}), jadi tiada unjuran.`,
+	ageReachedEpf: (age, retire) =>
+		`Umur yang dimasukkan dalam borang KWSP (${age}) telah mencapai atau melepasi umur persaraan yang digunakan (${retire}), jadi tiada unjuran.`,
+	epfNoSalary:
+		"Tanpa gaji yang disimpan, unjuran ini tidak termasuk caruman KWSP daripada gaji anda.",
+	beyond: (age) =>
+		`Pada umur ${age}: melebihi RM 1,000,000,000,000.00 dalam nilai wang hari ini, melepasi had kiraan halaman ini`,
 	ownRate: "Kadar anda setahun (pilihan)",
 	ownRateHelp:
 		"Petawang tidak mencadangkan kadar. Tanpanya, item ini tidak diunjurkan.",

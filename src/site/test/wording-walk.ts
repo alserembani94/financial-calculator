@@ -436,8 +436,6 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	"whatYouOwn.PROJECTION.atDeposit": { deposit: [60, 5_000_000, 385] },
 	"whatYouOwn.PROJECTION.beyond": { age: [60] },
-	"whatYouOwn.PROJECTION.nominalRange": { range: [2056, 2_000_000, 3_000_000] },
-	"whatYouOwn.PROJECTION.nominal": { one: [2056, 2_000_000] },
 	"whatYouOwn.PROJECTION.basis": {
 		epf: ["epf", false, { from: 2016, to: 2025 }],
 		asnb: ["asnb", false, { from: 2016, to: 2025 }],
@@ -449,18 +447,25 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"whatYouOwn.PROJECTION.needsRate": { age: [60] },
 	"whatYouOwn.PROJECTION.needsDepositRate": { age: [60] },
 	"whatYouOwn.PROJECTION.latest": {
-		asnb: ["asnb", 575, 2025, "2025-12-19"],
-		th: ["th", 350, 2025, "2026-03-18"],
-		sspn: ["sspn", 410, 2025, "2026-05-06"],
+		asnb: ["asnb", 575, 2025, "2025-12-19", false],
+		classB: ["asnb", 575, 2025, "2025-12-19", true],
+		th: ["th", 350, 2025, "2026-03-18", false],
+		sspn: ["sspn", 410, 2025, "2026-05-06", false],
 	},
 	"whatYouOwn.PROJECTION.below": { rate: [100, 177] },
 	"whatYouOwn.PROJECTION.belowRecord": { rate: [104, 177] },
 	"whatYouOwn.PROJECTION.uses": { age: [60] },
-	"whatYouOwn.PROJECTION.ageReached": { age: [60, 60] },
+	"whatYouOwn.PROJECTION.todaysMoney": { inflation: [177] },
+	"whatYouOwn.PROJECTION.ageReached": {
+		salary: [60, 60, "salary"],
+		epf: [65, 60, "epf"],
+	},
 	"whatYouOwn.PROJECTION.working.inflation": {
 		rate: [177, { from: 2016, to: 2025 }],
 	},
 	"whatYouOwn.PROJECTION.working.epf": { age: [60] },
+	"whatYouOwn.PROJECTION.working.year": { age: [60] },
+	"whatYouOwn.PROJECTION.working.bank": { years: [{ from: 2016, to: 2025 }] },
 	"whatYouOwn.PROJECTION.working.checked": { day: ["2026-12-12"] },
 	"whatYouOwn.PROJECTION.form.ownRateHelpRecord": {
 		basis: ["ASB 2016"],
