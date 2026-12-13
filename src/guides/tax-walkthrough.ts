@@ -151,7 +151,8 @@ export function slicesOf(year: Year, P: Sen): Slice[] {
 	return slices;
 }
 
-const shareBp = (part: Sen, whole: Sen) =>
+/** `part` as a share of `whole`, in basis points (0 when `whole` is 0). */
+export const shareBp = (part: Sen, whole: Sen) =>
 	whole === 0 ? 0 : Math.round((part * 10_000) / whole);
 
 /**

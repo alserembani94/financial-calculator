@@ -255,6 +255,22 @@ function walkWords(f: WalkthroughFigures) {
 		petawang:
 			"Petawang's Tax relief page starts from your salary only, without bonus, allowances or other income.",
 		steps,
+		/** The drawing's labels (#372): visual only, every figure is in the sums too. */
+		drawing: {
+			income: "Salary and bonus",
+			afterDonations: "After donations",
+			chargeable: "Chargeable income",
+			donation: "Donation",
+			reliefs: "Reliefs",
+			zakat: "Zakat",
+			year: "Tax for the year",
+			notYet: "not worked out yet",
+			pcb: "PCB taken in the year",
+			refund: "Refund",
+			share: (pct: string, income: string) => `${pct} of ${income}`,
+			shareBefore: (pct: string, income: string) =>
+				`${pct} of ${income}, before rebates`,
+		},
 	};
 }
 

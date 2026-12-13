@@ -498,6 +498,16 @@ h1[tabindex="-1"]:focus-visible {
 	background-image: repeating-linear-gradient(135deg, var(--app-signal-concern) 0 1.5px, transparent 1.5px 6px);
 }
 
+/* Stripes over a block in the tax walkthrough's drawing (#372): an amount taken off (donation,
+   reliefs, zakat), so it reads as taken away by texture as well as colour. */
+@utility bg-hatch-off {
+	background-image: repeating-linear-gradient(
+		135deg,
+		transparent 0 3px,
+		color-mix(in srgb, var(--app-surface-elevated) 55%, transparent) 3px 6px
+	);
+}
+
 @keyframes digit-nudge {
 	from {
 		opacity: 0.45;

@@ -242,6 +242,22 @@ function walkWords(f: WalkthroughFigures): Words<typeof en.RELIEFS.walk> {
 		petawang:
 			"Halaman Pelepasan cukai Petawang bermula daripada gaji anda sahaja, tanpa bonus, elaun atau wang lain yang diterima.",
 		steps,
+		/** The drawing's labels (#372): visual only, every figure is in the sums too. */
+		drawing: {
+			income: "Gaji dan bonus",
+			afterDonations: "Selepas derma",
+			chargeable: "Pendapatan bercukai",
+			donation: "Derma",
+			reliefs: "Pelepasan",
+			zakat: "Zakat",
+			year: "Cukai setahun",
+			notYet: "belum dikira",
+			pcb: "PCB dipotong dalam setahun",
+			refund: "Bayaran balik",
+			share: (pct: string, income: string) => `${pct} daripada ${income}`,
+			shareBefore: (pct: string, income: string) =>
+				`${pct} daripada ${income}, sebelum rebat`,
+		},
 	};
 }
 

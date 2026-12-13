@@ -6,7 +6,9 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
+import { LATEST_YEAR } from "#/breakdown/years";
 import { TaxWalkthrough, type WalkWords } from "./TaxWalkthrough";
+import { walkthroughFigures } from "./tax-walkthrough";
 import * as en from "./wording";
 import * as ms from "./wording.ms";
 
@@ -15,7 +17,9 @@ const norm = (value: string) =>
 
 function setup(words: WalkWords = en.RELIEFS.walk) {
 	const user = userEvent.setup();
-	const view = render(<TaxWalkthrough words={words} />);
+	const view = render(
+		<TaxWalkthrough words={words} figures={walkthroughFigures(LATEST_YEAR)} />,
+	);
 	const live = view.container.querySelector("[aria-live]") as HTMLElement;
 	const card = view.container.querySelector("[aria-live]")
 		?.previousElementSibling as HTMLElement;
@@ -151,5 +155,25 @@ describe.each([
 		expect(screen.getByText(W.note)).toBeVisible();
 		expect(screen.getByText(W.petawang)).toBeVisible();
 		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("draws each step, hidden from screen readers, on a stage that never changes height (#372)", async () => {
+		const { card, user } = setup(W);
+		const stage = within(card).getByTestId("walk-stage");
+		expect(stage).toHaveAttribute("aria-hidden", "true");
+		const height = stage.style.height;
+		const drawn = (id: string) =>
+			stage.querySelector(`[data-block="${id}"]`) as HTMLElement;
+		const words = (id: string) => norm(drawn(id).textContent ?? "");
+		expect(words("income-label")).toContain(W.drawing.income);
+		expect(words("tax-label")).toContain(W.drawing.notYet);
+		expect(drawn("donation").style.opacity).toBe("0");
+		const next = within(card).getByRole("button", { name: W.next });
+		await user.click(next);
+		expect(drawn("donation").style.opacity).toBe("1");
+		for (let k = 1; k < total - 1; k++) await user.click(next);
+		expect(stage.style.height).toBe(height);
+		expect(words("refund-label")).toContain(W.drawing.refund);
+		expect(drawn("refund").style.opacity).toBe("1");
 	});
 });

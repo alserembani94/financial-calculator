@@ -490,6 +490,18 @@ The shared guide frame (as `/ccris` and `/interest`): headed sections, sources, 
 | guide.walk.pcb.sentence | Without Form TP1, the PCB taken each month counted only relief for yourself and for EPF. The donation, life insurance, SOCSO and EIS, and zakat weren't counted, so more was taken than the year's tax. The difference is a refund, paid after the return is filed. If PCB had been less than the year's tax, the difference would be a balance, paid on filing. | Tanpa Borang TP1, PCB yang dipotong setiap bulan hanya mengambil kira pelepasan diri sendiri dan KWSP. Derma, insurans hayat, PERKESO dan SIP, serta zakat tidak dikira, jadi potongannya lebih banyak daripada cukai setahun. Bezanya ialah bayaran balik, yang dibayar selepas borang nyata difailkan. Jika PCB kurang daripada cukai setahun, bezanya ialah baki cukai, yang dibayar semasa borang nyata difailkan. |
 | guide.walk.pcb.sums | PCB on salary, 12 × RM207.50: RM2,490 · PCB on the bonus: RM660 · PCB taken in the year: RM3,150 · Tax for the year: − RM2,071.50 · Refund: RM1,078.50 (total) | PCB atas gaji, 12 × RM207.50: RM2,490 · PCB atas bonus: RM660 · PCB dipotong dalam setahun: RM3,150 · Cukai setahun: − RM2,071.50 · Bayaran balik: RM1,078.50 (total) |
 | guide.walk.pcb.small | LHDN's client charter gives 30 working days to pay a refund after an e-Filed return, and 90 after a paper one, when filed by the deadline. (Source: LHDN, Tax refund, checked 13 December 2026.) | Piagam Pelanggan LHDN menetapkan 30 hari bekerja untuk bayaran balik selepas borang nyata dihantar melalui e-Filing, dan 90 hari bekerja bagi borang kertas, jika dihantar dalam tempoh. (Sumber: LHDN, Cukai terlebih bayar, disemak 13 Disember 2026.) |
+| guide.walk.drawing.income (labels on the drawing, #372: visual only, each followed by its amount) | Salary and bonus | Gaji dan bonus |
+| guide.walk.drawing.afterDonations (draft, #372: the top bar's label on step 2, as the step's sums say it) | After donations | Selepas derma |
+| guide.walk.drawing.chargeable | Chargeable income | Pendapatan bercukai |
+| guide.walk.drawing.donation | Donation | Derma |
+| guide.walk.drawing.reliefs | Reliefs | Pelepasan |
+| guide.walk.drawing.zakat | Zakat | Zakat |
+| guide.walk.drawing.year | Tax for the year | Cukai setahun |
+| guide.walk.drawing.notYet | not worked out yet | belum dikira |
+| guide.walk.drawing.pcb | PCB taken in the year | PCB dipotong dalam setahun |
+| guide.walk.drawing.refund | Refund | Bayaran balik |
+| guide.walk.drawing.share | {pct} of {income} | {pct} daripada {income} |
+| guide.walk.drawing.shareBefore | {pct} of {income}, before rebates | {pct} daripada {income}, sebelum rebat |
 | **PCB and TP1** | | |
 | guide.pcb.heading | What PCB already counts, and Form TP1 | Apa yang sudah dikira oleh PCB, dan Borang TP1 |
 | guide.pcb.counts | Monthly PCB already counts relief for yourself, for a spouse with no income, for each child, and for EPF up to RM4,000. | PCB bulanan sudah mengambil kira pelepasan untuk diri sendiri, pasangan yang tiada pendapatan, setiap anak, dan KWSP sehingga RM4,000. |

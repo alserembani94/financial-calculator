@@ -118,6 +118,28 @@ describe("the copy (#334, tax-relief-copy.md §15)", () => {
 			if (step.small) same(step.small, `guide.walk.${step.id}.small`);
 			else expect(guide.has(`guide.walk.${step.id}.small`)).toBe(false);
 		}
+		// The drawing's labels (#372).
+		for (const key of [
+			"income",
+			"afterDonations",
+			"chargeable",
+			"donation",
+			"reliefs",
+			"zakat",
+			"year",
+			"notYet",
+			"pcb",
+			"refund",
+		] as const)
+			same(W.drawing[key], `guide.walk.drawing.${key}`);
+		const shared = (id: string) =>
+			row(id)[i].replace("{pct}", "4.0%").replace("{income}", "RM78,000");
+		expect(asInCopy(W.drawing.share("4.0%", "RM\u00a078,000"))).toBe(
+			shared("guide.walk.drawing.share"),
+		);
+		expect(asInCopy(W.drawing.shareBefore("4.0%", "RM\u00a078,000"))).toBe(
+			shared("guide.walk.drawing.shareBefore"),
+		);
 		// The old list is gone from the copy, as from the page.
 		expect(
 			[...guide.keys()].filter((id) => id.startsWith("guide.order")),
