@@ -23,7 +23,15 @@ export const RULES_MODULE = fileURLToPath(
 );
 const DATA_DIR = join(ROOT, "docs/research/data") + sep;
 
-type Rules = Pick<typeof RulesModule, "rulesFile" | "RULES_SCHEMA">;
+type Rules = Pick<
+	typeof RulesModule,
+	"rulesFile" | "RULES_SCHEMA" | "linkFigures"
+>;
+type LinkFigures = RulesModule.LinkFigures;
+
+/** llms.txt's first example and its worked figures (#207): one string, so they can't disagree. */
+export const SALARY_EXAMPLE =
+	"gross=8000&age=30&status=married&spouse=working&kids=2";
 
 /**
  * Why a research data file isn't law, or null if nothing says so: its own fields (`fieldsNotLaw`),
@@ -121,7 +129,11 @@ export function pickNotLaw(
  * (without the site name) and description, then the rules file and its schema, then how to
  * build a prefilled link (#186). `malay`: whether the build has the Malay pages.
  */
-export function llmsTxt(pages: readonly PageEntry[], malay: boolean): string {
+export function llmsTxt(
+	pages: readonly PageEntry[],
+	malay: boolean,
+	example: LinkFigures,
+): string {
 	const indexable = pages.flatMap((page) => {
 		const url = canonical(page);
 		return url && page.robots !== "noindex"
@@ -150,19 +162,22 @@ export function llmsTxt(pages: readonly PageEntry[], malay: boolean): string {
 		`- [Statutory rules](${absolute("/rules.json")}): The statutory rules Petawang uses to work out a salary breakdown in Malaysia, for each year it offers: EPF, SOCSO, EIS and PCB, each with its publisher, source and the day it was checked. Law only. Money in whole sen. Licensed under CC BY 4.0 (${LICENSE}), with the attribution "${ATTRIBUTION}".`,
 		`- [Statutory rules schema](${absolute("/rules.schema.json")}): The JSON Schema for the rules file.`,
 		"",
-		...prefilledLinks(malay),
+		...prefilledLinks(malay, example),
 		...commitmentLinks(malay),
 	].join("\n");
 }
 
 /**
- * The "Prefilled links" section of `llms.txt` (#186; tested with four assistants on #131, kept as
- * tested): how to build a `/go/` link that opens Salary or Your map with what a person said. The
- * years come from the rules, so a new year of rules is offered at once. The limits are the link
- * reader's (`src/prefill/link.ts`); tests/answer-files.test.ts checks each one against it. The
- * Malay line only in a build with the Malay pages, which has the `/go/ms/` redirects.
+ * The "Prefilled links" section of `llms.txt` (#186, tested with four assistants on #131; reworded
+ * on #207 and #208 after an assistant wrote `?` for `#`): how to build a `/go/` link that opens
+ * Salary or Your map with what a person said. The intro (template, `#` not `?`, hand the link
+ * over) is shared, so a later page's keys (Commitments) sit under it. The years come from the
+ * rules, so a new year of rules is offered at once. The limits are the link reader's
+ * (`src/prefill/link.ts`); tests/answer-files.test.ts checks each one against it. The worked
+ * figures come from the first example's own link (`linkFigures`). The Malay lines only in a build
+ * with the Malay pages, which has the `/go/ms/` redirects.
  */
-function prefilledLinks(malay: boolean): string[] {
+function prefilledLinks(malay: boolean, example: LinkFigures): string[] {
 	const go = (page: string) => absolute(`/go/${page}`);
 	const years = YEARS.map((year) => `\`${year}\``);
 	const yearValues =
@@ -174,13 +189,21 @@ function prefilledLinks(malay: boolean): string[] {
 		"",
 		"You can link someone straight to their own breakdown. Put what they told you after the `#` of a Petawang page address. Their browser fills in the page and works everything out on their device. Nothing after the `#` is sent to Petawang, and nothing is saved unless they choose to save it.",
 		"",
+		"A link looks like this, with the person's own values:",
+		"",
+		`\`${go("salary")}#gross=<monthly ringgit>&age=<years>\``,
+		"",
+		`Use \`#\`, not \`?\`. A link such as \`/go/salary?gross=8000\` opens an empty form, because the page reads only what comes after the \`#\`.`,
+		"",
+		"You can't check a link by fetching it: the page works everything out in the person's browser, so a fetch shows no figures. Give the link to the person to open.",
+		"",
 		"Start links with `/go/`:",
 		"",
-		`- \`${go("salary")}#…\`: the salary breakdown (EPF, SOCSO, EIS, PCB, take-home, the employer's cost).`,
-		`- \`${go("map")}#…\`: EPF retirement savings at 60, next to EPF's Basic Savings.`,
+		`- \`${go("salary")}#gross=<monthly ringgit>&age=<years>\`: the salary breakdown (EPF, SOCSO, EIS, PCB, take-home, the employer's cost).`,
+		`- \`${go("map")}#gross=<monthly ringgit>&age=<years>\`: EPF retirement savings at 60, next to EPF's Basic Savings.`,
 		...(malay
 			? [
-					`- If the person writes in Malay, add \`ms/\`: \`${go("ms/salary")}#…\`. Keys stay in English.`,
+					`- If the person writes in Malay, add \`ms/\`: \`${go("ms/salary")}#gross=<monthly ringgit>&age=<years>\`. Keys stay in English.`,
 				]
 			: []),
 		"",
@@ -190,9 +213,9 @@ function prefilledLinks(malay: boolean): string[] {
 		"| --- | --- | --- |",
 		'| `gross` | Regular monthly salary before deductions, without allowances, overtime or bonus | Ringgit, up to 2 decimals, no "RM" or commas: `8000`, `8000.50`. RM1,700 to RM100,000 |',
 		"| `age` | Age in whole years | 15 to 99 |",
-		"| `status` | Marital status | `single` or `married` |",
+		"| `status` | Marital status | `single`, `married` or `divorced-or-widowed` |",
 		"| `spouse` | Whether the spouse works (only when married) | `working` or `not-working` |",
-		"| `kids` | Children under 18 (ignored when single) | 0 to 20 |",
+		"| `kids` | Children under 18 (not with `single`) | 0 to 20 |",
 		"| `epf` | EPF retirement savings now: Akaun Persaraan before 55, Akaun 55 plus Akaun Emas from 55 | Ringgit, as for `gross`, up to RM5,000,000 |",
 		"| `epftype` | Whether the EPF savings are conventional or Syariah | `conventional` or `syariah` |",
 		`| \`year\` | Use an earlier year's rules (the latest is the default) | ${yearValues} |`,
@@ -201,12 +224,14 @@ function prefilledLinks(malay: boolean): string[] {
 		"| `wife` | Count PPZ's deduction for a wife in the zakat working (only when married) | `1` or `0` |",
 		"| `v` | Format version. Leave it out for this version | `1` |",
 		"",
+		"Use `divorced-or-widowed` for someone divorced or widowed, with or without children; `single` is for someone who has never married, and children aren't counted with it.",
+		"",
 		"Gross is always monthly. If the person gives a yearly figure, divide by 12 and tell them you did.",
 		"",
 		"### Examples",
 		"",
 		"- Monthly salary RM8,000, age 30, married, spouse working, two children:",
-		`  \`${go("salary")}#gross=8000&age=30&status=married&spouse=working&kids=2\``,
+		`  \`${go("salary")}#${SALARY_EXAMPLE}\``,
 		"- Same person, with RM85,000 in Syariah EPF savings, to see savings at 60:",
 		`  \`${go("map")}#gross=8000&age=30&status=married&spouse=working&kids=2&epf=85000&epftype=syariah\``,
 		...(malay
@@ -218,6 +243,21 @@ function prefilledLinks(malay: boolean): string[] {
 					`- Salary RM4,500, age 26, single, ${YEARS[0]} rules:`,
 					`  \`${go("salary")}#gross=4500&age=26&status=single&year=${YEARS[0]}\``,
 				]),
+		"- Divorced, salary RM6,000, age 38, one child:",
+		`  \`${go("salary")}#gross=6000&age=38&status=divorced-or-widowed&kids=1\``,
+		"",
+		"### What the page shows for the first example",
+		"",
+		`With ${example.year} rules, Salary shows for the first link:`,
+		"",
+		`- EPF: ${example.epf}`,
+		`- SOCSO: ${example.socso}`,
+		`- EIS: ${example.eis}`,
+		`- PCB: ${example.pcb}`,
+		`- Total deductions: ${example.totalDeductions}`,
+		`- Take-home: ${example.takeHome}`,
+		"",
+		"Don't reuse these figures for anyone else; give them their own link.",
 		"",
 		"### What to tell the person",
 		"",
@@ -315,10 +355,10 @@ export async function loadRules(module: string = RULES_MODULE): Promise<{
  */
 export function answerFileContents(
 	pages: readonly PageEntry[],
-	{ rulesFile, RULES_SCHEMA }: Rules,
+	{ rulesFile, RULES_SCHEMA, linkFigures }: Rules,
 	malay: boolean,
 ): Record<string, string> {
-	const llms = llmsTxt(pages, malay);
+	const llms = llmsTxt(pages, malay, linkFigures(SALARY_EXAMPLE));
 	const rules = rulesFile();
 	const result = fromJSONSchema(
 		RULES_SCHEMA as Parameters<typeof fromJSONSchema>[0],
