@@ -73,6 +73,16 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"SSPN is PTPTN's own acronym, in both languages (copy §9)",
 	"whatYouOwn.KINDS.prs.name":
 		"PRS is the acronym the copy keeps in Malay (copy §9)",
+	// EPF's accounts (#311, copy §5 and §10.2): KWSP's own Malay names, in both languages.
+	"whatYouOwn.LIST.epfAccounts(accounts)":
+		"KWSP's own account names, with amounts (copy §5)",
+	"whatYouOwn.LIST.epfAccounts55(accounts)":
+		"KWSP's own account names, with amounts (copy §5's line from 55)",
+	"whatYouOwn.EPF.persaraan": "KWSP's own account name (copy §10.2)",
+	"whatYouOwn.EPF.sejahtera": "KWSP's own account name (copy §10.2)",
+	"whatYouOwn.EPF.fleksibel": "KWSP's own account name (copy §10.2)",
+	"whatYouOwn.EPF.akaun55": "KWSP's own account name (copy §10.2)",
+	"whatYouOwn.EPF.emas": "KWSP's own account name (copy §10.2)",
 	"about.ABOUT_TEXT.reuse.licence[1]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[3]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[5]": "the licence's own name",

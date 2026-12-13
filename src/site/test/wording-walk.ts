@@ -387,6 +387,17 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		one: ["1", "0.005"],
 	},
 	"whatYouOwn.LIST.grams": { grams: ["20", "512.4"] },
+	"whatYouOwn.LIST.epfAccounts": { accounts: [12_345_600, 2_000_000, 100_000] },
+	"whatYouOwn.LIST.epfAccounts55": { accounts: [30_000_000, 0] },
+	"whatYouOwn.LIST.editNotEntered": { name: ["EPF"] },
+	"whatYouOwn.LIST.voluntary": {
+		topup: [50_000, "topup"],
+		simpan: [50_000, "simpan"],
+	},
+	"whatYouOwn.LIST.invest": { invest: [1_000_000, "2026-11"] },
+	"whatYouOwn.EPF.yearLimit": { yearly: [12_000_000] },
+	"whatYouOwn.EPF.errors.account": { typed: ["RM 5,000,000.01"] },
+	"whatYouOwn.EPF.errors.monthly": { typed: ["RM 100,000.01"] },
 	// #227: the day the links were checked.
 	"commitments.LEARN_MORE.checked": { day: ["2026-12-11"] },
 	// A source with no Malay version (#225): the policy document, by its English title.

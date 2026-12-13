@@ -1,0 +1,89 @@
+// EPF on What you own, and the one figure it shares with Your map (#311), in English: every
+// expected word typed from docs/research/what-you-own-copy.md (§5, §10.2, §10.3, §14) and its §19
+// drafts. The cases are ./test/epf-cases.tsx; the Malay twin is WhatYouOwnScreen.epf.ms.test.tsx.
+
+import { vi } from "vitest";
+import { epfCases } from "./test/epf-cases";
+
+vi.mock("#/devtools", () => ({ default: () => null }));
+
+const MONTHS = [
+	"January",
+	"February",
+	"March",
+	"April",
+	"May",
+	"June",
+	"July",
+	"August",
+	"September",
+	"October",
+	"November",
+	"December",
+];
+
+epfCases({
+	path: "/what-you-own",
+	mapPath: "/map",
+	listHeading: "What you own",
+	hero: "Total of what you own",
+	add: "Add what you own",
+	pickerTitle: "What do you want to add?",
+	moneyGroup: "Money and schemes",
+	edit: "Edit",
+	save: "Save",
+	cancel: "Cancel",
+	back: "Back to the choices",
+	remove: "Remove",
+	epfName: "EPF",
+	epfLine: "Persaraan, Sejahtera and Fleksibel",
+	notEntered: "Not entered yet",
+	editNotEntered: "Edit EPF, not entered yet",
+	editLabel: (value) => `Edit EPF, ${value}`,
+	asAtLine: (monthYear) => `As at ${monthYear}`,
+	monthYear: (month, year) => `${MONTHS[month - 1]} ${year}`,
+	total: "Total",
+	intro:
+		"As your KWSP app shows them. Akaun Persaraan is the same figure as on Your map.",
+	persaraan: "Akaun Persaraan",
+	sejahtera: "Akaun Sejahtera",
+	fleksibel: "Akaun Fleksibel",
+	akaun55: "Akaun 55",
+	emas: "Akaun Emas",
+	note: "EPF always stays on the list. If an account is empty, leave it at 0.00.",
+	age: "Your age",
+	ageHelp: "EPF's accounts change at 55, so the form needs it.",
+	monthly: "Voluntary contribution a month (optional)",
+	monthlyHelp:
+		"Only what you add yourself, on top of your salary's EPF, which comes from Salary.",
+	route: "How it's paid",
+	topup: "i-Topup, through your employer's payroll",
+	simpan: "i-Simpan, paid by you",
+	yearLimit: (yearly) =>
+		`That's ${yearly} a year. EPF's limit for voluntary contributions such as i-Simpan is RM 100,000.00 a year.`,
+	invest: "i-Invest units (optional)",
+	investHelp:
+		"What the units you bought through i-Invest are worth. That money left Akaun Persaraan, so it isn't in the accounts above or the EPF total. If your i-Akaun total already includes these units, don't add them again.",
+	investAsAt: "i-Invest units as at",
+	moved:
+		"At 55 KWSP moved your three accounts into Akaun 55. Update these from i-Akaun.",
+	combined:
+		"This is the one figure you gave on Your map for Akaun 55 and Akaun Emas together. If you know each account's balance, enter them on their own.",
+	errAccount: (typed) =>
+		`${typed} is more than this page can keep (RM 5,000,000.00 an account).`,
+	errMonthly: (typed) =>
+		`${typed} is more than this page can keep (RM 100,000.00 a month).`,
+	errItem: (typed) =>
+		`${typed} is more than this page can keep (RM 100,000,000.00 an item).`,
+	errRoute: "Please choose how it's paid.",
+	errAgeRequired: "Enter your age",
+	errAgeRange: "Enter an age from 15 to 99",
+	accountsLine: (p, s, f) => `Persaraan ${p} · Sejahtera ${s} · Fleksibel ${f}`,
+	accounts55Line: (a, e) => `Akaun 55 ${a} · Akaun Emas ${e}`,
+	voluntaryLine: (amount, route) => `Adding ${amount} a month through ${route}`,
+	investLine: (value, monthYear) =>
+		`Also i-Invest units: ${value}, as at ${monthYear}. Not in the EPF total.`,
+	mapPersaraan: "Akaun Persaraan now",
+	mapEditOnOwn: "Edit on What you own",
+	mapAlsoShown: "Also shown on What you own, with your other EPF accounts.",
+});

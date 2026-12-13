@@ -6,6 +6,12 @@
 
 import { formatRinggit, type Sen } from "#/design-system";
 import { formatMonth, formatMonthName } from "#/site/language";
+import {
+	EPF_ACCOUNT_MAX,
+	VOLUNTARY_MAX,
+	VOLUNTARY_YEAR_LIMIT,
+	type VoluntaryRoute,
+} from "./epf";
 import { ITEMS_MAX, type Kind, type PickerGroup, VALUE_MAX } from "./index";
 import { DECIMALS_MAX, formatPrice, formatQuantity } from "./units";
 
@@ -17,11 +23,8 @@ export const PAGE = {
 	privacy:
 		"What you enter stays on this device. Petawang doesn't send it anywhere.",
 	add: "Add what you own",
-	/**
-	 * With nothing added. Draft (§17): copy §2's empty state starts with EPF, which can be added
-	 * once EPF's own form is built (#311), when that line takes this one's place.
-	 */
-	empty: "Nothing added yet. Add a bank account or anything else you own.",
+	/** With nothing added, EPF listed as not entered (copy §2; it replaces §17's draft, #311). */
+	empty: "Start with EPF, then add a bank account or anything else you own.",
 	/** In place of Add once the list is full (copy §5). */
 	full: `You've added ${ITEMS_MAX} items, the most this page keeps. Remove one to add another.`,
 	/** Under the list, while the browser keeps nothing (copy §14). */
@@ -95,6 +98,83 @@ export const LIST = {
 	/** Gold's line (copy §5): "20 g at RM 512.40 a gram". */
 	grams: (grams: string, price: string) =>
 		`${formatQuantity(grams)} g at ${formatPrice(price)} a gram`,
+	/** EPF's accounts under 55 (copy §5). */
+	epfAccounts: (persaraan: Sen, sejahtera: Sen, fleksibel: Sen) =>
+		`Persaraan ${formatRinggit(persaraan)} · Sejahtera ${formatRinggit(sejahtera)} · Fleksibel ${formatRinggit(fleksibel)}`,
+	/** EPF's accounts from 55. Draft (§19), as copy §5's line under 55. */
+	epfAccounts55: (akaun55: Sen, emas: Sen) =>
+		`Akaun 55 ${formatRinggit(akaun55)} · Akaun Emas ${formatRinggit(emas)}`,
+	/** EPF before anything is entered (copy §5). */
+	notEntered: "Not entered yet",
+	/** Edit's name for screen readers on EPF not entered yet. Draft (§19), as `editLabel`. */
+	editNotEntered: (name: string) => `Edit ${name}, not entered yet`,
+	/** The voluntary contribution (copy §5's monthly line, with its route: draft, §19). */
+	voluntary: (amount: Sen, route: VoluntaryRoute) =>
+		`Adding ${formatRinggit(amount)} a month through ${ROUTE_NAME[route]}`,
+	/** i-Invest units, on their own line outside the EPF total (#279, 7). Draft (§19). */
+	invest: (value: Sen, month: string) =>
+		`Also i-Invest units: ${formatRinggit(value)}, as at ${formatMonth(month, "en")}. Not in the EPF total.`,
+} as const;
+
+/** The voluntary routes' names: KWSP's own, the same in every language. */
+const ROUTE_NAME: Record<VoluntaryRoute, string> = {
+	topup: "i-Topup",
+	simpan: "i-Simpan",
+};
+
+/** EPF's form (copy §10.2; #279's resolution; drafts in §19). */
+export const EPF = {
+	intro:
+		"As your KWSP app shows them. Akaun Persaraan is the same figure as on Your map.",
+	persaraan: "Akaun Persaraan",
+	sejahtera: "Akaun Sejahtera",
+	fleksibel: "Akaun Fleksibel",
+	akaun55: "Akaun 55",
+	emas: "Akaun Emas",
+	note: "EPF always stays on the list. If an account is empty, leave it at 0.00.",
+	/** Asked when no age was saved with Salary's details (story 27). */
+	age: "Your age",
+	ageHelp: "EPF's accounts change at 55, so the form needs it.",
+	monthly: "Voluntary contribution a month (optional)",
+	monthlyHelp:
+		"Only what you add yourself, on top of your salary's EPF, which comes from Salary.",
+	/** How the voluntary contribution is paid (#279, 4). Draft (§19). */
+	route: "How it's paid",
+	routes: {
+		topup: "i-Topup, through your employer's payroll",
+		simpan: "i-Simpan, paid by you",
+	} satisfies Record<VoluntaryRoute, string>,
+	/**
+	 * i-Simpan past EPF's yearly limit: a fact, never a block (#279, 6). Draft (§19). Not for
+	 * i-Topup, which doesn't count towards it (owner's hand check, item 7).
+	 */
+	yearLimit: (yearly: Sen) =>
+		`That's ${formatRinggit(yearly)} a year. EPF's limit for voluntary contributions such as i-Simpan is ${formatRinggit(VOLUNTARY_YEAR_LIMIT)} a year.`,
+	/** i-Invest units (#279, 7; owner's hand check, item 4). Draft (§19). */
+	invest: "i-Invest units (optional)",
+	investHelp:
+		"What the units you bought through i-Invest are worth. That money left Akaun Persaraan, so it isn't in the accounts above or the EPF total. If your i-Akaun total already includes these units, don't add them again.",
+	/** The i-Invest units' own month. Draft (§19). */
+	investAsAt: "i-Invest units as at",
+	/** Saved under 55, and the age is now 55 or more (#279, 12, word for word). */
+	moved:
+		"At 55 KWSP moved your three accounts into Akaun 55. Update these from i-Akaun.",
+	/** Your map's one figure from 55, carried into Akaun 55 (#279, 2). Draft (§19). */
+	combined:
+		"This is the one figure you gave on Your map for Akaun 55 and Akaun Emas together. If you know each account's balance, enter them on their own.",
+	errors: {
+		/** Copy §10.3, quoting the amount typed. */
+		account: (typed: string) =>
+			`${typed} is more than this page can keep (${formatRinggit(EPF_ACCOUNT_MAX)} an account).`,
+		/** Draft (§19), as §10.3's. */
+		monthly: (typed: string) =>
+			`${typed} is more than this page can keep (${formatRinggit(VOLUNTARY_MAX)} a month).`,
+		/** Draft (§19). */
+		route: "Please choose how it's paid.",
+		/** Salary's age errors, word for word. */
+		ageRequired: "Enter your age",
+		ageRange: "Enter an age from 15 to 99",
+	},
 } as const;
 
 /** The picker (copy §9). */

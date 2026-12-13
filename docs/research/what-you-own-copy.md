@@ -570,3 +570,35 @@ How the approved strings are used, for the review (no new words):
 - Errors on units × price show under the price: it's a field, so the message is announced with it and Save can move focus to it; the Total line isn't a field.
 - §10.2 "Units help" is the description of both fields (units or grams, and the price).
 - §10.2 "Total" labels units × price as it's typed, shown once both are numbers above 0.
+
+## 19. EPF by account drafts (#311)
+
+Strings EPF's own form, its list row and the figure it shares with Your map (#311) needed that §1 to §18 don't give. **Drafts, for the owner's review.** The Malay was written from the meaning, in the register of §10.2 and §10.3, by the builder; it hasn't had the Malay specialist's pass yet. The English of the moved note is #279's resolution (item 12) word for word.
+
+| Where | English | Malay |
+|---|---|---|
+| EPF accounts line, 55 and over (as §5's line under 55) | Akaun 55 {a} · Akaun Emas {e} | Akaun 55 {a} · Akaun Emas {e} |
+| Edit's name for screen readers, EPF not entered yet (as §17's "Edit {name}, {value}") | Edit EPF, not entered yet | Ubah KWSP, belum dimasukkan |
+| Monthly line, with its route (§5's "Adding {amount} a month", with how it's paid: #279, 4) | Adding {amount} a month through {i-Topup / i-Simpan} | Menambah {amount} sebulan melalui {i-Topup / i-Simpan} |
+| i-Invest line, outside the EPF total (#279, 7; owner's hand check, item 4) | Also i-Invest units: {value}, as at {month year}. Not in the EPF total. | Juga unit i-Invest: {value}, pada {month year}. Tidak termasuk dalam jumlah semua akaun KWSP. |
+| EPF monthly: how it's paid (radio group, shown once there's an amount) | How it's paid | Cara caruman ini dibayar |
+| EPF monthly: i-Topup | i-Topup, through your employer's payroll | i-Topup, melalui potongan gaji oleh majikan |
+| EPF monthly: i-Simpan | i-Simpan, paid by you | i-Simpan, dibayar sendiri |
+| EPF monthly, i-Simpan only, a year over EPF's limit (a fact, never a block: #279, 6; i-Topup doesn't count towards it, owner's hand check, item 7) | That's {yearly} a year. EPF's limit for voluntary contributions such as i-Simpan is RM 100,000.00 a year. | Jumlah ini {yearly} setahun. Had KWSP bagi caruman sukarela seperti i-Simpan ialah RM 100,000.00 setahun. |
+| EPF i-Invest field | i-Invest units (optional) | Unit i-Invest (pilihan) |
+| EPF i-Invest help | What the units you bought through i-Invest are worth. That money left Akaun Persaraan, so it isn't in the accounts above or the EPF total. If your i-Akaun total already includes these units, don't add them again. | Nilai unit yang anda beli melalui i-Invest. Wang itu telah dikeluarkan daripada Akaun Persaraan, jadi ia tidak termasuk dalam akaun di atas atau jumlah semua akaun KWSP. Jika jumlah dalam i-Akaun anda sudah merangkumi unit ini, jangan tambahkannya sekali lagi. |
+| EPF i-Invest: its own month (the group's name, with §17's Month and Year) | i-Invest units as at | Unit i-Invest pada |
+| Saved under 55, now 55 or more: on What you own's row and form, and under Your map's figure (#279, 12; English word for word) | At 55 KWSP moved your three accounts into Akaun 55. Update these from i-Akaun. | Pada umur 55, KWSP telah memindahkan simpanan ketiga-tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i-Akaun. |
+| Your map's one figure from 55 (Akaun 55 and Akaun Emas together), carried into Akaun 55 (#279, 2) | This is the one figure you gave on Your map for Akaun 55 and Akaun Emas together. If you know each account's balance, enter them on their own. | Ini angka tunggal yang anda masukkan di Peta anda bagi Akaun 55 dan Akaun Emas bersama. Jika anda tahu baki setiap akaun, masukkannya secara berasingan. |
+| Error: voluntary amount too high (as §10.3's "EPF account too high") | {typed} is more than this page can keep (RM 100,000.00 a month). | {typed} melebihi had halaman ini (RM 100,000.00 sebulan). |
+| Error: an amount, and no route chosen | Please choose how it's paid. | Sila pilih cara caruman ini dibayar. |
+
+How approved strings are used, for the review (no new words):
+
+- §2's empty state ("Start with EPF, then add a bank account or anything else you own.") replaces §17's draft; EPF is listed as "Not entered yet" (§5) under it.
+- §10.2's "EPF age, none saved" field and its help show only when Salary has no saved age. Its two errors are Salary's own, word for word: "Enter your age" / "Sila masukkan umur anda" and "Enter an age from 15 to 99" / "Sila masukkan umur dari 15 hingga 99".
+- §10.3's "Value too high" is the i-Invest field's error; "EPF account too high" is each account's.
+- §10.2's "Total" labels the accounts' total as they're typed; i-Invest is never in it.
+- Your map, under 55: §14's field note shows under the field once a figure is entered.
+- Your map, from 55: the figure is shown, not a field, with §5's "Not entered yet" before one is entered, and §13's "Edit on What you own" / "Ubah di Harta anda" links to What you own with EPF's form open. Your map's prompt under it ("Add your Akaun 55 and Akaun Emas above to see…") is unchanged, though "above" is now the figure and its link, not a field.
+- #61's note on Your map ("This was your Akaun Persaraan. From 55, enter Akaun 55 and Akaun Emas together.") is gone: the moved note above takes its place.

@@ -38,8 +38,13 @@ export const FIELD: Words<typeof en.FIELD> = {
 		conventional: "Simpanan Konvensional",
 		syariah: "Simpanan Shariah",
 	},
-	turned55:
-		"Angka ini ialah baki Akaun Persaraan anda sebelum ini. Mulai umur 55, masukkan jumlah baki Akaun 55 dan Akaun Emas.",
+	// Draf (§19).
+	moved:
+		"Pada umur 55, KWSP telah memindahkan simpanan ketiga-\u2060tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i-Akaun.",
+	alsoShown:
+		"Juga dipaparkan di Harta anda, bersama akaun KWSP anda yang lain.",
+	notEntered: "Belum dimasukkan",
+	editOnOwn: "Ubah di Harta anda",
 };
 
 export const MEASURE_TITLE: Words<typeof en.MEASURE_TITLE> =

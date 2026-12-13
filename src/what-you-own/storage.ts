@@ -8,6 +8,7 @@
 //
 // Kept light: Salary's "Clear saved details" imports `clearWhatYouOwn`.
 
+import { AGE_MAX, AGE_MIN } from "#/breakdown";
 import {
 	cleanName,
 	isMonth,
@@ -17,10 +18,20 @@ import {
 	thisMonth,
 } from "#/site/device-list";
 import {
+	EPF_ACCOUNT_MAX,
+	type EpfAccounts,
+	isPastDay,
+	isVoluntaryRoute,
+	VOLUNTARY_MAX,
+} from "./epf";
+import {
+	type EpfItem,
 	ITEMS_MAX,
 	type Item,
+	isEpfItem,
 	isUnitsKind,
 	isValueKind,
+	RECORD_MAX,
 	VALUE_MAX,
 	VALUE_MIN,
 } from "./index";
@@ -36,11 +47,80 @@ export const whatYouOwnStorageKey = "petawang-what-you-own";
  * reads a unit trust, shares or gold item as one it can't read, and keeps it as it is on a save
  * (src/site/device-list.ts), so no item of these kinds is lost or rewritten by it; and no build
  * before this one ever saved these kinds in another shape (#307's picker had them disabled).
+ *
+ * Still 1 with EPF (#311), for the same reason: EPF is a kind #307's and #310's builds never read
+ * (their picker had it disabled), so they keep an EPF item as it is.
  */
 export const WHAT_YOU_OWN_VERSION = 1;
 
 /** What's saved, read back. With storage blocked, full or newer, `items` is this tab's copy. */
 export type Loaded = ListLoaded<Item>;
+
+/** A whole number of sen from 0.00 to `max`. */
+const isSen = (value: unknown, max: number): value is number =>
+	isWhole(value) && value >= 0 && value <= max;
+
+/** EPF's accounts, if each is 0.00 to RM 5,000,000.00 and they're one age's set; otherwise null. */
+function accountsFrom(value: unknown): EpfAccounts | null {
+	if (value === null || typeof value !== "object" || Array.isArray(value))
+		return null;
+	const { persaraan, sejahtera, fleksibel, akaun55, emas } = value as Record<
+		string,
+		unknown
+	>;
+	const ok = (each: unknown) => isSen(each, EPF_ACCOUNT_MAX);
+	if (ok(persaraan) && ok(sejahtera) && ok(fleksibel) && akaun55 === undefined)
+		return { persaraan, sejahtera, fleksibel };
+	if (ok(akaun55) && ok(emas) && persaraan === undefined)
+		return { akaun55, emas };
+	return null;
+}
+
+/**
+ * The EPF item (#311), if its accounts read; each other part that fails its check is dropped on
+ * its own (a bad voluntary amount or route both, since one means nothing without the other), and
+ * a bad day reads as the first of its "as at" month.
+ */
+function epfFrom(
+	base: { id: number; asAt: string },
+	record: Record<string, unknown>,
+): EpfItem | null {
+	const accounts = accountsFrom(record.epf);
+	if (accounts === null) return null;
+	const { enteredOn, monthly, route, invest, age, combined } = record;
+	const now = thisMonth();
+	const investValue =
+		invest !== null && typeof invest === "object" && !Array.isArray(invest)
+			? (invest as Record<string, unknown>)
+			: null;
+	return {
+		...base,
+		kind: "epf",
+		name: "",
+		epf: accounts,
+		enteredOn: isPastDay(enteredOn) ? enteredOn : `${base.asAt}-01`,
+		...(isWhole(monthly) &&
+			monthly >= 1 &&
+			monthly <= VOLUNTARY_MAX &&
+			isVoluntaryRoute(route) && { monthly, route }),
+		...(investValue &&
+			isWhole(investValue.value) &&
+			investValue.value >= VALUE_MIN &&
+			investValue.value <= VALUE_MAX && {
+				invest: {
+					value: investValue.value,
+					asAt:
+						isMonth(investValue.asAt) && investValue.asAt <= now
+							? investValue.asAt
+							: now,
+				},
+			}),
+		...(isWhole(age) && age >= AGE_MIN && age <= AGE_MAX && { age }),
+		...(combined === true && isFrom55Accounts(accounts) && { combined }),
+	};
+}
+
+const isFrom55Accounts = (accounts: EpfAccounts) => "akaun55" in accounts;
 
 /**
  * A saved item, if it passes every check; otherwise null. A bad name costs the name only; an "as
@@ -67,6 +147,7 @@ function itemFrom(value: unknown): Item | null {
 		name: typeof name === "string" ? cleanName(name) : "",
 		asAt: isMonth(asAt) && asAt <= now ? asAt : now,
 	};
+	if (kind === "epf") return epfFrom(base, value as Record<string, unknown>);
 	if (isUnitsKind(kind)) {
 		if (typeof units !== "string" || typeof price !== "string") return null;
 		const u = readDecimal(units);
@@ -88,31 +169,71 @@ function itemFrom(value: unknown): Item | null {
 const record = listRecord({
 	key: whatYouOwnStorageKey,
 	version: WHAT_YOU_OWN_VERSION,
-	max: ITEMS_MAX,
+	max: RECORD_MAX,
 	read: itemFrom,
 });
 
 /**
- * Items as kept, each checked on its own: one that fails is dropped, as is a second one with an id
- * already read. At most `ITEMS_MAX`, the first ones. A prefilled link's items read through it (#320).
+ * The items with one EPF item at most, the first, and `ITEMS_MAX` others at most, the first: a
+ * second EPF item, or a 51st other (only a hand edit makes either), is dropped.
  */
-export const itemsFrom = record.itemsFrom;
+function oneEpf(items: Item[]): Item[] {
+	const first = items.find(isEpfItem);
+	let others = 0;
+	return items.filter((item) =>
+		isEpfItem(item) ? item === first : ++others <= ITEMS_MAX,
+	);
+}
 
-/** Reads the saved items, each checked on its own. */
-export const loadWhatYouOwn = record.load;
+/**
+ * Items as kept, each checked on its own: one that fails is dropped, as is a second one with an id
+ * already read, and a second EPF item. At most `RECORD_MAX`, the first ones. A prefilled link's
+ * items read through it (#320).
+ */
+export const itemsFrom = (values: readonly unknown[]) =>
+	oneEpf(record.itemsFrom(values));
+
+/**
+ * Reads the saved items, each checked on its own. A second EPF item doesn't show, and the next
+ * save leaves it out.
+ */
+export function loadWhatYouOwn(): Loaded {
+	const loaded = record.load();
+	return { ...loaded, items: oneEpf(loaded.items) };
+}
+
+/** The EPF item, if there's one. */
+export const epfItemIn = (items: readonly Item[]): EpfItem | undefined =>
+	items.find(isEpfItem);
 
 /** The largest id ever given to an item on this device, read or not; 0 for nothing kept. */
 export const lastIdKept = record.lastIdKept;
 
 /**
- * Saves the list, keeping what this build can't read, at most `ITEMS_MAX` in all. Returns false
+ * Saves the list, keeping what this build can't read, at most `RECORD_MAX` in all. Returns false
  * when it isn't kept; this tab's copy still holds it until the page is closed, or until the record
  * changes elsewhere.
  */
 export const saveWhatYouOwn = record.save;
 
+/**
+ * Your map's figure from Salary's record last carried in by this tab while this record couldn't
+ * keep it (`absorbLegacy` in ./epf-store.ts, #311), as its JSON: not carried in again over what's
+ * been typed since. This tab's copy, so Clear saved details forgets it with the rest.
+ */
+let carriedFigure: string | null = null;
+export const carriedLegacy = {
+	get: () => carriedFigure,
+	set: (figure: string | null) => {
+		carriedFigure = figure;
+	},
+};
+
 /** Clears the saved list, and this tab's copy ("Clear saved details"). */
-export const clearWhatYouOwn = record.clear;
+export function clearWhatYouOwn(): void {
+	carriedFigure = null;
+	record.clear();
+}
 
 /** The id for a new item: one more than the largest ever given or in the list. */
 export const nextId = record.nextId;

@@ -31,8 +31,11 @@ export interface PageWords {
 	pickerTitle: string;
 	/** The picker's groups in order, each with its kinds' names and lines (copy §9). */
 	groups: [string, [string, string][]][];
-	/** The kinds that can't be picked yet: EPF (#311). */
-	later: string[];
+	/** EPF's name, and its row's value before anything is entered (copy §5, #311). */
+	epfName: string;
+	notEntered: string;
+	/** EPF's Edit before anything is entered, for screen readers (§19). */
+	epfEditNotEntered: string;
 	cancel: string;
 	back: string;
 	name: string;
@@ -148,7 +151,7 @@ const description = (field: HTMLElement) =>
 	);
 
 /** Every focus stop from now on, as "tag: its text", until `stop` (prior art: MapScreen.test.tsx). */
-function focusStops() {
+export function focusStops() {
 	const stops: string[] = [];
 	const on = (event: FocusEvent) => {
 		const el = event.target as HTMLElement;
@@ -195,7 +198,18 @@ export function pageCases(W: PageWords) {
 	const hero = () => screen.getByRole("region", { name: W.hero });
 	const addButton = () => screen.getByRole("button", { name: W.add });
 	const sheet = () => screen.getByRole("dialog");
-	const rows = () => within(list()).queryAllByRole("listitem").map(read);
+	/** The list's rows but EPF's, which is always there (#311). */
+	const rows = () =>
+		within(list())
+			.queryAllByRole("listitem")
+			.filter((row) => row.getAttribute("data-kind") !== "epf")
+			.map(read);
+	/** EPF's row before anything is entered: first under Money and schemes (#311). */
+	const EPF_NONE = `${W.epfName} ${W.notEntered} ${W.edit}`;
+	/** The list with nothing added: copy §2's line, then EPF not entered. */
+	const EMPTY_LIST = norm(
+		`${W.listHeading} ${W.empty} ${W.groups[0][0]} ${EPF_NONE}`,
+	);
 	const valueIn = (form: HTMLElement, label = W.value) =>
 		within(form).getByRole("textbox", { name: label });
 	const nameIn = (form: HTMLElement) =>
@@ -290,14 +304,14 @@ export function pageCases(W: PageWords) {
 			expect(screen.getByText(W.privacy)).toBeInTheDocument();
 			expect(read(hero())).toBe(norm(`${W.hero} RM 0.00`));
 			expect(figure("own")).toHaveAttribute("data-sen", "0");
-			expect(read(list())).toBe(norm(`${W.listHeading} ${W.empty}`));
+			expect(read(list())).toBe(EMPTY_LIST);
 			expect(addButton()).toBeInTheDocument();
 			expect(screen.queryByText(W.blocked)).toBeNull();
 			// Nothing is written until something is added.
 			expect(kept()).toBeNull();
 		});
 
-		it("the picker: all 14 kinds in their three groups, each with its line; only EPF can't be picked yet", async () => {
+		it("the picker: all 14 kinds in their three groups, each with its line, every one can be picked while EPF isn't entered", async () => {
 			const user = userEvent.setup();
 			await visit();
 			await user.click(addButton());
@@ -318,8 +332,7 @@ export function pageCases(W: PageWords) {
 						norm(`${name} ${line}`),
 					);
 					expect(tiles[i]).toHaveAccessibleDescription("");
-					if (W.later.includes(name)) expect(tiles[i]).toBeDisabled();
-					else expect(tiles[i]).toBeEnabled();
+					expect(tiles[i]).toBeEnabled();
 				}
 			}
 			expect(
@@ -330,14 +343,8 @@ export function pageCases(W: PageWords) {
 			expect(
 				within(dialog)
 					.getAllByRole("button")
-					.filter((b) => b.hasAttribute("disabled"))
-					.map((b) => b.getAttribute("data-kind")),
-			).toEqual(["epf"]);
-			// A kind that comes later does nothing when pressed.
-			await user.click(
-				within(dialog).getByRole("button", { name: tileName(W.later[0]) }),
-			);
-			expect(sheet()).toHaveAccessibleName(W.pickerTitle);
+					.filter((b) => b.hasAttribute("disabled")),
+			).toEqual([]);
 			// Cancel closes it, and focus goes back to Add.
 			await user.click(within(dialog).getByRole("button", { name: W.cancel }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -377,7 +384,7 @@ export function pageCases(W: PageWords) {
 			await waitFor(() => expect(addButton()).toHaveFocus());
 			expect(read(list())).toBe(
 				norm(
-					`${W.listHeading} ${W.groups[0][0]} Salary account ${bank} ${W.asAtLine(W.monthYear(12, 2026))} RM 12,500.50 ${W.edit}`,
+					`${W.listHeading} ${W.groups[0][0]} ${EPF_NONE} Salary account ${bank} ${W.asAtLine(W.monthYear(12, 2026))} RM 12,500.50 ${W.edit}`,
 				),
 			);
 			expect(figure("own")).toHaveAttribute("data-sen", "1250050");
@@ -709,6 +716,7 @@ export function pageCases(W: PageWords) {
 					.getAllByRole("button")
 					.map((b) => norm(b.getAttribute("aria-label") ?? "")),
 			).toEqual([
+				norm(W.epfEditNotEntered),
 				norm(W.editLabel(bank, "RM 1,000.00")),
 				norm(W.editLabel(bank, "RM 2,500.00")),
 			]);
@@ -718,7 +726,9 @@ export function pageCases(W: PageWords) {
 			savedItems([{ value: 10_000_000_000 }]);
 			await visit();
 			const value = within(list()).getByText(
-				(_, el) => el?.getAttribute("data-figure") === "value",
+				(_, el) =>
+					el?.getAttribute("data-figure") === "value" &&
+					el.closest('[data-kind="epf"]') === null,
 			);
 			expect(value.innerHTML).toBe("RM&nbsp;100,<wbr>000,<wbr>000.00");
 		});
@@ -863,7 +873,7 @@ export function pageCases(W: PageWords) {
 				);
 				await user.type(nameIn(sheet()), "Typed");
 				await elsewhere(null);
-				expect(read(list())).toBe(norm(`${W.listHeading} ${W.empty}`));
+				expect(read(list())).toBe(EMPTY_LIST);
 				expect(nameIn(sheet())).toHaveValue("Typed");
 				await user.type(valueIn(sheet()), "7");
 				await user.click(within(sheet()).getByRole("button", { name: W.save }));
@@ -941,7 +951,7 @@ export function pageCases(W: PageWords) {
 						}),
 					);
 				});
-				expect(read(list())).toBe(norm(`${W.listHeading} ${W.empty}`));
+				expect(read(list())).toBe(EMPTY_LIST);
 			});
 
 			it("a new item's form open when another tab fills the list: Save adds nothing past 50, and focus goes to the message", async () => {
@@ -994,7 +1004,7 @@ export function pageCases(W: PageWords) {
 						}),
 					);
 				});
-				expect(read(list())).toBe(norm(`${W.listHeading} ${W.empty}`));
+				expect(read(list())).toBe(EMPTY_LIST);
 				expect(screen.queryByText(W.blocked)).toBeNull();
 				vi.unstubAllGlobals();
 				await add(user, bank, "7", "New");
@@ -1158,7 +1168,9 @@ export function pageCases(W: PageWords) {
 					`Index fund ${unitTrust} ${W.unitsLine("1,250.5", "RM 0.7321")} ${W.asAtLine(W.monthYear(12, 2026))} RM 915.49 ${W.edit}`,
 				);
 				expect(read(list())).toBe(
-					norm(`${W.listHeading} ${W.groups[1][0]} ${row}`),
+					norm(
+						`${W.listHeading} ${W.groups[0][0]} ${EPF_NONE} ${W.groups[1][0]} ${row}`,
+					),
 				);
 				expect(figure("own")).toHaveAttribute("data-sen", "91549");
 				expect(

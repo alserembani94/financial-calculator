@@ -4,6 +4,7 @@
 
 import { formatRinggit } from "#/design-system";
 import { formatMonth, formatMonthName, type Words } from "#/site/language";
+import { EPF_ACCOUNT_MAX, VOLUNTARY_MAX, VOLUNTARY_YEAR_LIMIT } from "./epf";
 import { ITEMS_MAX, VALUE_MAX } from "./index";
 import { DECIMALS_MAX, formatPrice, formatQuantity } from "./units";
 import type * as en from "./wording";
@@ -15,9 +16,8 @@ export const PAGE: Words<typeof en.PAGE> = {
 	privacy:
 		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-⁠mana.",
 	add: "Tambah harta",
-	// Draf (§17).
 	empty:
-		"Belum ada apa-⁠apa. Tambah akaun bank atau harta lain yang anda miliki.",
+		"Mulakan dengan KWSP, kemudian tambah akaun bank atau apa-⁠apa lagi milik anda.",
 	full: `Anda telah menambah ${ITEMS_MAX} item, had maksimum halaman ini. Buang satu untuk menambah yang lain.`,
 	blocked:
 		"Pelayar ini tidak menyimpan butiran, jadi apa yang anda tambah di sini kekal hanya selagi tab ini dibuka.",
@@ -74,6 +74,67 @@ export const LIST: Words<typeof en.LIST> = {
 		`${formatQuantity(units)} unit pada harga ${formatPrice(price)}`,
 	grams: (grams, price) =>
 		`${formatQuantity(grams)} g pada harga ${formatPrice(price)} segram`,
+	epfAccounts: (persaraan, sejahtera, fleksibel) =>
+		`Persaraan ${formatRinggit(persaraan)} · Sejahtera ${formatRinggit(sejahtera)} · Fleksibel ${formatRinggit(fleksibel)}`,
+	// Draf (§19).
+	epfAccounts55: (akaun55, emas) =>
+		`Akaun 55 ${formatRinggit(akaun55)} · Akaun Emas ${formatRinggit(emas)}`,
+	notEntered: "Belum dimasukkan",
+	// Draf (§19).
+	editNotEntered: (name) => `Ubah ${name}, belum dimasukkan`,
+	// Draf (§19).
+	voluntary: (amount, route) =>
+		`Menambah ${formatRinggit(amount)} sebulan melalui ${route === "topup" ? "i-Topup" : "i-Simpan"}`,
+	// Draf (§19).
+	invest: (value, month) =>
+		`Juga unit i-Invest: ${formatRinggit(value)}, pada ${formatMonth(month, "ms")}. Tidak termasuk dalam jumlah semua akaun KWSP.`,
+};
+
+export const EPF: Words<typeof en.EPF> = {
+	intro:
+		"Seperti dalam aplikasi KWSP anda. Akaun Persaraan ialah angka yang sama di Peta anda.",
+	persaraan: "Akaun Persaraan",
+	sejahtera: "Akaun Sejahtera",
+	fleksibel: "Akaun Fleksibel",
+	akaun55: "Akaun 55",
+	emas: "Akaun Emas",
+	note: "KWSP sentiasa kekal dalam senarai. Jika akaun kosong, biarkan pada 0.00.",
+	age: "Umur anda",
+	ageHelp: "Akaun KWSP berubah pada umur 55, jadi borang ini memerlukannya.",
+	monthly: "Caruman sukarela sebulan (pilihan)",
+	monthlyHelp:
+		"Hanya yang anda tambah sendiri, selain KWSP daripada gaji yang diambil daripada Gaji.",
+	// Draf (§19).
+	route: "Cara caruman ini dibayar",
+	routes: {
+		topup: "i-Topup, melalui potongan gaji oleh majikan",
+		simpan: "i-Simpan, dibayar sendiri",
+	},
+	// Draf (§19).
+	yearLimit: (yearly) =>
+		`Jumlah ini ${formatRinggit(yearly)} setahun. Had KWSP bagi caruman sukarela seperti i-Simpan ialah ${formatRinggit(VOLUNTARY_YEAR_LIMIT)} setahun.`,
+	// Draf (§19).
+	invest: "Unit i-Invest (pilihan)",
+	investHelp:
+		"Nilai unit yang anda beli melalui i-Invest. Wang itu telah dikeluarkan daripada Akaun Persaraan, jadi ia tidak termasuk dalam akaun di atas atau jumlah semua akaun KWSP. Jika jumlah dalam i-Akaun anda sudah merangkumi unit ini, jangan tambahkannya sekali lagi.",
+	investAsAt: "Unit i-Invest pada",
+	// Draf (§19).
+	moved:
+		"Pada umur 55, KWSP telah memindahkan simpanan ketiga-⁠tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i-Akaun.",
+	// Draf (§19).
+	combined:
+		"Ini angka tunggal yang anda masukkan di Peta anda bagi Akaun 55 dan Akaun Emas bersama. Jika anda tahu baki setiap akaun, masukkannya secara berasingan.",
+	errors: {
+		account: (typed) =>
+			`${typed} melebihi had halaman ini (${formatRinggit(EPF_ACCOUNT_MAX)} setiap akaun).`,
+		// Draf (§19).
+		monthly: (typed) =>
+			`${typed} melebihi had halaman ini (${formatRinggit(VOLUNTARY_MAX)} sebulan).`,
+		// Draf (§19).
+		route: "Sila pilih cara caruman ini dibayar.",
+		ageRequired: "Sila masukkan umur anda",
+		ageRange: "Sila masukkan umur dari 15 hingga 99",
+	},
 };
 
 export const PICKER: Words<typeof en.PICKER> = {

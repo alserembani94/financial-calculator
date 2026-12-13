@@ -5,6 +5,7 @@
 // Kept light: Salary's "Clear saved details" reaches it through ./storage.ts.
 
 import type { Sen } from "#/design-system";
+import type { EpfAccounts, VoluntaryRoute } from "./epf";
 
 /**
  * The picker's three groups (copy §9), each with its kinds in the picker's order (prototype #284).
@@ -45,7 +46,7 @@ export const pickerGroupOf = (kind: Kind): PickerGroup =>
 /**
  * The kinds added as one value (#307): a name, a value and its "as at" month. The others have a
  * form of their own: unit trusts, shares and gold as units × price (#310), and EPF by account,
- * shared with Your map (#311), which can't be added until its ticket is built.
+ * shared with Your map (#311, ./epf.ts).
  */
 export const VALUE_KINDS = [
 	"bank",
@@ -80,7 +81,7 @@ export type UnitsKind = (typeof UNITS_KINDS)[number];
 export const isUnitsKind = (value: unknown): value is UnitsKind =>
 	(UNITS_KINDS as readonly unknown[]).includes(value);
 
-/** The kinds that can be added now: all but EPF, whose form is #311's. */
+/** The kinds with the shared form, a name and a value or units × price: all but EPF. */
 export type FormKind = ValueKind | UnitsKind;
 
 export const isFormKind = (value: unknown): value is FormKind =>
@@ -89,8 +90,13 @@ export const isFormKind = (value: unknown): value is FormKind =>
 /** A "thing" (copy §10.1): its value is what it would sell for today, at the person's estimate. */
 export const isThing = (kind: Kind) => pickerGroupOf(kind) === "things";
 
-/** The most items the list keeps (spec #306, "Limits"). */
+/**
+ * The most items the list keeps (spec #306, "Limits"), besides EPF. EPF is always listed and never
+ * removed, and Your map writes it (#311), so a full list never keeps it out: the record holds one
+ * more, `RECORD_MAX`.
+ */
 export const ITEMS_MAX = 50;
+export const RECORD_MAX = ITEMS_MAX + 1;
 
 /** The smallest value an item takes: anything above RM 0.00 (EPF's 0.00 is #311's). */
 export const VALUE_MIN: Sen = 1;
@@ -126,11 +132,37 @@ export interface UnitsItem extends ItemBase {
 	price: string;
 }
 
+/**
+ * EPF, as saved (#311): one item at most, always listed, never removed, with no name of its own.
+ * Its accounts are Your map's EPF retirement savings now too (./epf-store.ts).
+ */
+export interface EpfItem extends ItemBase {
+	kind: "epf";
+	/** The accounts as typed, each from 0.00 to RM 5,000,000.00: three under 55, two from 55. */
+	epf: EpfAccounts;
+	/**
+	 * The day the accounts were last entered, on either page, as an ISO date: Your map's "Entered
+	 * {date}" (#61).
+	 */
+	enteredOn: string;
+	/** A voluntary contribution a month, RM 0.01 to RM 100,000.00, with how it's paid (#279, 4). */
+	monthly?: Sen;
+	route?: VoluntaryRoute;
+	/** i-Invest units' value at their own month: outside the EPF total (#279, 7). */
+	invest?: { value: Sen; asAt: string };
+	/** The age the form was given, when none was saved with Salary's details (story 27). */
+	age?: number;
+	/** Your map's one figure from 55, carried into Akaun 55 until the form is saved (#279, 2). */
+	combined?: true;
+}
+
 /** One thing the person owns, as saved (spec #306, "Item shape"). */
-export type Item = ValueItem | UnitsItem;
+export type Item = ValueItem | UnitsItem | EpfItem;
 
 /** What a kind's form hands back on Save: the item as it's saved, but for its id. */
 export type Entry = Omit<ValueItem, "id"> | Omit<UnitsItem, "id">;
+
+export const isEpfItem = (item: Item): item is EpfItem => item.kind === "epf";
 
 /**
  * An item after its form's Save: what the form holds, over what the item held. Fields the form

@@ -49,7 +49,7 @@ pageCases({
 	hero: "Jumlah harta anda",
 	listHeading: "Harta anda",
 	empty:
-		"Belum ada apa-apa. Tambah akaun bank atau harta lain yang anda miliki.",
+		"Mulakan dengan KWSP, kemudian tambah akaun bank atau apa-apa lagi milik anda.",
 	add: "Tambah harta",
 	full: "Anda telah menambah 50 item, had maksimum halaman ini. Buang satu untuk menambah yang lain.",
 	blocked:
@@ -89,7 +89,9 @@ pageCases({
 			],
 		],
 	],
-	later: ["KWSP"],
+	epfName: "KWSP",
+	notEntered: "Belum dimasukkan",
+	epfEditNotEntered: "Ubah KWSP, belum dimasukkan",
 	cancel: "Batal",
 	back: "Kembali ke senarai jenis harta",
 	name: "Nama (pilihan)",

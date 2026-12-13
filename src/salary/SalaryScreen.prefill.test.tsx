@@ -17,6 +17,7 @@ import { axe } from "vitest-axe";
 import { dropUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { withEpfFigure } from "#/what-you-own/test/epf-figure";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -39,6 +40,15 @@ const record = () =>
 		string,
 		unknown
 	> | null;
+
+/**
+ * Salary's record as kept, as text, with Your map's figure as What you own keeps it (#311): the same
+ * before and after whichever page carried the figure there.
+ */
+const keptText = () =>
+	JSON.stringify(
+		withEpfFigure(JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null")),
+	);
 
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
@@ -180,7 +190,7 @@ describe("Salary from a prefilled link (#185): nothing saved", () => {
 describe("Salary from a prefilled link (#185): edits stay unsaved", () => {
 	it("edits change the unsaved details, never the saved record, and Your map shows them too", async () => {
 		saved();
-		const before = localStorage.getItem(salaryStorageKey);
+		const before = keptText();
 		await visit("/salary#gross=8000&age=40&status=single");
 		await openForm();
 		const user = userEvent.setup();
@@ -190,7 +200,7 @@ describe("Salary from a prefilled link (#185): edits stay unsaved", () => {
 			screen.getByRole("radio", { name: "Divorced or widowed" }),
 		);
 		await act(() => new Promise((r) => setTimeout(r, 400)));
-		expect(localStorage.getItem(salaryStorageKey)).toBe(before);
+		expect(keptText()).toBe(before);
 		// The next page in this tab: Salary again, then Your map.
 		await again();
 		expect(band()).not.toBeNull();
@@ -204,7 +214,7 @@ describe("Salary from a prefilled link (#185): edits stay unsaved", () => {
 		expect(
 			screen.getByRole("link", { name: "Edit details" }),
 		).toBeInTheDocument();
-		expect(localStorage.getItem(salaryStorageKey)).toBe(before);
+		expect(keptText()).toBe(before);
 	});
 
 	it("no Clear while unsaved details show", async () => {
@@ -258,7 +268,7 @@ describe("Salary from a prefilled link (#185): Save, Replace and Discard", () =>
 
 	it("Discard restores the saved Details as they were, and focuses the confirmation", async () => {
 		saved();
-		const before = localStorage.getItem(salaryStorageKey);
+		const before = keptText();
 		const { container } = await visit("/salary#gross=8000&age=40");
 		await userEvent.setup().click(button("Discard") as HTMLElement);
 		await waitFor(() =>
@@ -267,7 +277,7 @@ describe("Salary from a prefilled link (#185): Save, Replace and Discard", () =>
 			),
 		);
 		expect(breakdownText()).toMatch(/RM 4,268\.20/);
-		expect(localStorage.getItem(salaryStorageKey)).toBe(before);
+		expect(keptText()).toBe(before);
 		await openForm();
 		expect(norm(salaryBox().value)).toBe("RM 5,000.00");
 		expect(await axe(container)).toHaveNoViolations();
@@ -755,11 +765,11 @@ describe("Salary from a link with commitments (#229)", () => {
 	it("Replace swaps the saved list only; Salary's record stays as it was", async () => {
 		saved();
 		savedLines();
-		const before = localStorage.getItem(salaryStorageKey);
+		const before = keptText();
 		await visit("/salary#loan=car:1154.83");
 		await userEvent.setup().click(button("Replace my details") as HTMLElement);
 		await screen.findByText(SAVED_DONE);
-		expect(localStorage.getItem(salaryStorageKey)).toBe(before);
+		expect(keptText()).toBe(before);
 		expect(
 			JSON.parse(localStorage.getItem("petawang-commitments") ?? "{}"),
 		).toEqual({

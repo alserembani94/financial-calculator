@@ -47,9 +47,18 @@ export const FIELD = {
 		conventional: "Conventional savings",
 		syariah: "Syariah savings",
 	},
-	/** #61 (6): the figure was entered before 55 and the age is now 55 to 59. */
-	turned55:
-		"This was your Akaun Persaraan. From 55, enter Akaun 55 and Akaun Emas together.",
+	/**
+	 * Saved under 55 and the age is now 55 or more: What you own moved the three accounts into
+	 * Akaun 55 (#279, 12, word for word; it replaces #61's note).
+	 */
+	moved:
+		"At 55 KWSP moved your three accounts into Akaun 55. Update these from i-Akaun.",
+	/** Under the field once the figure is What you own's EPF too (copy §14). */
+	alsoShown: "Also shown on What you own, with your other EPF accounts.",
+	/** From 55, with no figure yet: copy §5's EPF line. */
+	notEntered: "Not entered yet",
+	/** From 55, the link to What you own's EPF form, which keeps the two accounts apart (copy §13). */
+	editOnOwn: "Edit on What you own",
 } as const;
 
 /** The measure card's title (W2). */
