@@ -131,6 +131,8 @@ describe("Commitments in Malay (#218)", () => {
 			"Halaman ini ada dalam senarai ini",
 		);
 		expect(englishIn(page)).toEqual([]);
+		// Nothing listed, so no line to Tax relief: there are no commitments for it to be about (#333).
+		expect(page).not.toContain("Pelepasan cukai.");
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
@@ -284,6 +286,14 @@ describe("Commitments in Malay (#218)", () => {
 		expect(read(container)).toContain("Disimpan pada peranti ini.");
 		expect(localStorage.getItem(commitmentsStorageKey)).not.toBeNull();
 		expect(englishIn(read(container))).toEqual([]);
+		// At the page's foot, one line to Tax relief, in Malay, to the Malay page (#333).
+		const foot = screen.getByRole("main").lastElementChild as HTMLElement;
+		expect(read(foot)).toBe(
+			"Sesetengah komitmen ini mungkin dikira untuk pelepasan cukai. Lihat Pelepasan cukai.",
+		);
+		expect(
+			within(foot).getByRole("link", { name: "Pelepasan cukai" }),
+		).toHaveAttribute("href", "/ms/tax-relief");
 
 		await user.click(screen.getByRole("button", { name: "Edit sewa" }));
 		form = sheet();
@@ -1264,7 +1274,12 @@ describe("Commitments in Malay: where to learn more (#227)", () => {
 		const card = expectCard();
 		const column = card.parentElement as HTMLElement;
 		expect(column.lastElementChild).toBe(card);
-		expect(screen.getByRole("main").lastElementChild).toBe(column);
+		// Only the page's foot, the line to Tax relief, comes after it (#333).
+		const foot = screen.getByRole("main").lastElementChild as HTMLElement;
+		expect(foot.previousElementSibling).toBe(column);
+		expect(
+			within(foot).getByRole("link", { name: "Pelepasan cukai" }),
+		).toHaveAttribute("href", "/ms/tax-relief");
 		const ndi = screen.getByRole("region", {
 			name: "Pendapatan boleh guna bersih (NDI)",
 		});

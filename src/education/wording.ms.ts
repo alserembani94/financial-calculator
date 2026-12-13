@@ -200,6 +200,11 @@ export const pcbText: Words<typeof en.pcbText> = (r) => ({
 			amount: r.reliefs.epfUpTo,
 		},
 	],
+	toTaxRelief: [
+		"Pelepasan lain dituntut semasa mengisi borang cukai, atau melalui Borang TP1. Lihat ",
+		"Pelepasan cukai",
+		".",
+	],
 	ratesHeading: "Kadar cukai bagi setahun",
 	none: `${formatRinggit(r.table[0].M)} pertama pendapatan bercukai tidak dikenakan cukai.`,
 	bands:
