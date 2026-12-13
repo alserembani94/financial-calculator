@@ -1642,7 +1642,7 @@ function OwnForm({
 									<Radio key={line.id} value={String(line.id)}>
 										{owed === null
 											? FORM.loanOptionNotGiven(loanName)
-											: withFigures(FORM.loanOption(loanName, owed))}
+											: FORM.loanOption(loanName, owed)}
 									</Radio>
 								);
 							})}
