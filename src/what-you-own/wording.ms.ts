@@ -473,23 +473,23 @@ export const PROJECTION: Words<typeof en.PROJECTION> = {
 		`Pada umur ${age}: kira-⁠kira ${formatRinggit(amount)} dalam nilai wang hari ini, pada kadar anda ${formatBasisPoints(rate)} setahun`,
 	// Draf (§25).
 	atDeposit: (age, amount, rate) =>
-		`Pada umur ${age}: kira-⁠kira ${formatRinggit(amount)} dalam nilai wang hari ini, pada kadar deposit ${formatBasisPoints(rate)} setahun, diperbaharui pada kadar itu`,
+		`Pada umur ${age}: kira-⁠kira ${formatRinggit(amount)} dalam nilai wang hari ini, pada kadar deposit ${formatBasisPoints(rate)} setahun, dengan andaian deposit itu diperbaharui pada kadar yang sama`,
 	// Draf (§25).
 	beyond: (age) =>
-		`Pada umur ${age}: melebihi ${formatRinggit(PROJECTION_MAX)} dalam nilai wang hari ini, melepasi had kiraan halaman ini`,
+		`Pada umur ${age}: lebih daripada ${formatRinggit(PROJECTION_MAX)} dalam nilai wang hari ini, iaitu had kiraan halaman ini`,
 	// Draf (§25).
 	basis: (record, classB, years) =>
 		record === "epf"
-			? `dividen KWSP, ${yearsSpan(years)}`
+			? `dividen KWSP dari ${yearsSpan(years)}`
 			: record === "asnb"
 				? classB
-					? `rekod ASB sendiri ditolak zakat ${formatBasisPoints(CLASS_B_ZAKAT_BP)} (Kelas B), ${yearsSpan(years)}`
-					: `rekod ASB sendiri, ${yearsSpan(years)}`
+					? `rekod agihan dan bonus ASB dari ${yearsSpan(years)}, selepas potongan zakat ${formatBasisPoints(CLASS_B_ZAKAT_BP)} (Kelas B)`
+					: `rekod agihan dan bonus ASB dari ${yearsSpan(years)}`
 				: record === "th"
-					? `rekod Tabung Haji sendiri, ${yearsSpan(years)}`
+					? `rekod agihan keuntungan Tabung Haji dari ${yearsSpan(years)}`
 					: record === "sspn"
-						? `rekod SSPN sendiri, ${yearsSpan(years)}`
-						: `purata kadar simpanan konvensional bank perdagangan (BNM), ${yearsSpan(years)}`,
+						? `rekod dividen SSPN dari ${yearsSpan(years)}`
+						: `kadar simpanan purata bank perdagangan konvensional (BNM) dari ${yearsSpan(years)}`,
 	needsRate: (age) => `Masukkan kadar anda untuk melihatnya pada umur ${age}`,
 	// Draf (§25).
 	needsDepositRate: (age) =>
@@ -498,57 +498,57 @@ export const PROJECTION: Words<typeof en.PROJECTION> = {
 	latest: (scheme, rate, year, declared, classB) =>
 		scheme === "asnb"
 			? classB
-				? `ASB membayar ${senAUnit(rate)} sen seunit bagi ${year} sebelum zakat (PNB, ${formatDate(declared, "ms")})`
-				: `ASB membayar ${senAUnit(rate)} sen seunit bagi ${year} (PNB, ${formatDate(declared, "ms")})`
+				? `ASB membayar agihan dan bonus ${senAUnit(rate)} sen seunit bagi tahun ${year}, sebelum potongan zakat (PNB, ${formatDate(declared, "ms")})`
+				: `ASB membayar agihan dan bonus ${senAUnit(rate)} sen seunit bagi tahun ${year} (PNB, ${formatDate(declared, "ms")})`
 			: scheme === "th"
-				? `Tabung Haji membayar ${formatBasisPoints(rate)} bagi ${year} (Tabung Haji, ${formatDate(declared, "ms")})`
-				: `SSPN membayar ${formatBasisPoints(rate)} bagi ${year} (PTPTN, ${formatDate(declared, "ms")})`,
+				? `Tabung Haji membayar agihan keuntungan ${formatBasisPoints(rate)} bagi tahun ${year} (Tabung Haji, ${formatDate(declared, "ms")})`
+				: `SSPN membayar dividen ${formatBasisPoints(rate)} bagi tahun ${year} (PTPTN, ${formatDate(declared, "ms")})`,
 	below: (rate, inflation) =>
-		`Dalam nilai wang hari ini, jumlah ini menurun kerana ${formatBasisPoints(rate)} lebih rendah daripada inflasi yang digunakan (${inflationShown(inflation)}).`,
+		`Dalam nilai wang hari ini, jumlah ini menurun kerana kadar ${formatBasisPoints(rate)} lebih rendah daripada kadar inflasi yang digunakan (${inflationShown(inflation)}).`,
 	// Draf (§25).
 	belowRecord: (rate, inflation) =>
-		`Dalam nilai wang hari ini, jumlah ini menurun kerana kadar tertinggi dalam rekod, ${formatBasisPoints(rate)}, pun lebih rendah daripada inflasi yang digunakan (${inflationShown(inflation)}).`,
+		`Dalam nilai wang hari ini, jumlah ini menurun kerana kadar tertinggi dalam rekod itu (${formatBasisPoints(rate)}) masih lebih rendah daripada kadar inflasi yang digunakan (${inflationShown(inflation)}).`,
 	epfMinimum:
 		"Simpanan KWSP Konvensional mempunyai dividen minimum 2.50% setahun mengikut undang-⁠undang.",
 	// Draf (§25).
 	epfNoSalary:
-		"Tanpa gaji yang disimpan, unjuran ini tidak termasuk caruman KWSP daripada gaji anda.",
+		"Tiada gaji yang disimpan, jadi unjuran ini tidak mengambil kira caruman KWSP daripada gaji.",
 	uses: (age) => `Unjuran menggunakan umur persaraan ${age}.`,
 	// Draf (§25).
 	todaysMoney: (inflation) =>
-		`Jumlah dalam nilai wang hari ini menunjukkan apa yang boleh dibeli dengannya sekarang, dengan harga naik ${inflationShown(inflation)} setahun.`,
+		`Nilai wang hari ini menunjukkan apa yang boleh dibeli dengan jumlah itu sekarang, selepas mengambil kira kenaikan harga ${inflationShown(inflation)} setahun.`,
 	// Draf (§25).
 	noAge: "Unjuran memerlukan umur yang disimpan bersama gaji anda.",
 	noAgeLink: "Masukkan gaji",
 	// Draf (§25).
 	ageReached: (age, retire, from) =>
 		from === "salary"
-			? `Umur anda yang disimpan di Gaji (${age}) telah mencapai atau melepasi umur persaraan yang digunakan (${retire}), jadi tiada unjuran.`
-			: `Umur yang dimasukkan dalam borang KWSP (${age}) telah mencapai atau melepasi umur persaraan yang digunakan (${retire}), jadi tiada unjuran.`,
+			? `Umur anda yang disimpan di halaman Gaji (${age}) sudah mencapai atau melebihi umur persaraan yang digunakan (${retire}), jadi tiada unjuran ditunjukkan.`
+			: `Umur yang dimasukkan dalam borang KWSP (${age}) sudah mencapai atau melebihi umur persaraan yang digunakan (${retire}), jadi tiada unjuran ditunjukkan.`,
 	working: {
 		// §8, diubah dalam semakan #316 (PM316-3, CR316-8).
 		projections:
-			"Unjuran dalam nilai wang hari ini, menggunakan rekod skim itu sendiri, sehingga 10 tahun terakhir yang diterbitkan, atau kadar anda sendiri.",
+			"Unjuran dibuat dalam nilai wang hari ini, berdasarkan rekod yang diterbitkan oleh setiap skim (paling banyak 10 tahun terakhir) atau kadar yang anda masukkan.",
 		// Draf (§25): purata Petawang, bukan angka DOSM.
 		inflation: (rate, years) =>
-			`Nilai wang hari ini menolak inflasi ${inflationShown(rate)} setahun: purata Petawang bagi kadar inflasi tahunan DOSM dari ${yearsSpan(years)}.`,
+			`Nilai wang hari ini mengambil kira inflasi ${inflationShown(rate)} setahun, iaitu purata yang dikira oleh Petawang daripada kadar inflasi tahunan DOSM dari ${yearsSpan(years)}.`,
 		// Draf (§25).
 		range:
-			"Julat sesuatu rekod bermula daripada kadar tahun terendahnya hingga kadar tahun tertingginya. Kadar yang lalu tidak menjanjikan kadar yang sama pada masa depan.",
+			"Julat setiap rekod ialah daripada kadar tahunan yang terendah hingga yang tertinggi dalam rekod itu. Kadar yang lalu tidak menjanjikan kadar yang sama pada masa depan.",
 		// Draf (§25).
 		year: (retire) =>
-			`Nilai hari ini ialah angka yang anda masukkan. Unjuran menambahnya setahun demi setahun hingga umur ${retire}, dibundarkan kepada sen setiap tahun. Jumlah bulanan dalam sesuatu tahun memperoleh separuh daripada kadar setahun.`,
+			`Unjuran bermula dengan nilai yang anda masukkan, tanpa diubah. Nilai itu dikira setahun demi setahun hingga umur ${retire} dan dibundarkan kepada sen terdekat setiap tahun. Jumlah bulanan yang dimasukkan sepanjang tahun dikira mendapat separuh daripada kadar setahun.`,
 		// Draf (§25).
-		classB: `Kelas B: ASNB belum menerbitkan kadar ASB selepas zakat, jadi setiap tahun kadar ASB yang diisytiharkan ditolak zakat ${formatBasisPoints(CLASS_B_ZAKAT_BP)}, seperti potongan ASNB.`,
+		classB: `Kelas B: ASNB belum menerbitkan kadar ASB selepas zakat, jadi kadar yang diisytiharkan bagi setiap tahun ditolak zakat ${formatBasisPoints(CLASS_B_ZAKAT_BP)}, mengikut kadar potongan ASNB.`,
 		// Draf (§25).
 		bank: (years) =>
-			`Akaun bank menggunakan purata kadar simpanan konvensional bank perdagangan. Purata kadar simpanan perbankan Islam BNM lebih rendah pada setiap tahun dari ${yearsSpan(years)}.`,
+			`Akaun bank menggunakan kadar simpanan purata bank perdagangan konvensional. Kadar simpanan purata perbankan Islam yang diterbitkan BNM lebih rendah bagi setiap tahun dari ${yearsSpan(years)}.`,
 		// Draf (§25).
 		epf: (retire) =>
-			`KWSP mengira semua akaunnya dan caruman sukarela anda. Jika gaji disimpan, caruman daripada gaji itu ditambah setiap tahun mengikut peraturan hari ini, dengan gaji anda kekal pada kuasa beli hari ini dan tiada pengeluaran sebelum umur ${retire}. Angka KWSP pada umur 60 di Peta anda mengira Akaun Persaraan sahaja, manakala halaman ini mengira semua akaun KWSP, jadi kedua-⁠dua angka itu berbeza.`,
+			`Unjuran KWSP merangkumi semua akaun KWSP dan caruman sukarela anda. Jika gaji disimpan, caruman daripada gaji itu ditambah setiap tahun mengikut peraturan caruman semasa, dengan andaian kuasa beli gaji anda kekal seperti hari ini dan tiada pengeluaran sebelum umur ${retire}. Angka KWSP pada umur 60 di Peta anda hanya mengira Akaun Persaraan, manakala halaman ini mengira semua akaun KWSP, jadi kedua-⁠dua angka itu berbeza.`,
 		// Draf (§25).
 		checked: (day) =>
-			`Rekod skim kali terakhir disemak pada ${formatDate(day, "ms")}.`,
+			`Rekod skim yang digunakan di sini disemak kali terakhir pada ${formatDate(day, "ms")}.`,
 	},
 	form: {
 		ownRate: "Kadar anda setahun (pilihan)",
