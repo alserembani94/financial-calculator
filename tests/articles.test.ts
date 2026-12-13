@@ -418,10 +418,10 @@ describe("the guides' check-again-by dates through the build (#225)", () => {
 		expect(
 			warned.filter((w) => w.startsWith("guides: /interest:")),
 		).toHaveLength(2);
-		// How tax relief works (#334): its three sources.
+		// How tax relief works (#334, #372): its four sources.
 		expect(
 			warned.filter((w) => w.startsWith("guides: /reliefs:")),
-		).toHaveLength(3);
+		).toHaveLength(4);
 		// Kinds of savings and investments (#308): sixteen of its sources are due by then.
 		expect(
 			warned.filter((w) => w.startsWith("guides: /savings-and-investments:")),
@@ -430,7 +430,7 @@ describe("the guides' check-again-by dates through the build (#225)", () => {
 		expect(
 			warned.filter((w) => w.startsWith("tools: /what-you-own:")),
 		).toHaveLength(1);
-		expect(warned).toHaveLength(22);
+		expect(warned).toHaveLength(23);
 	});
 
 	it("are checked on Malaysia's day by default", () => {
