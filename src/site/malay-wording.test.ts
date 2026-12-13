@@ -45,6 +45,12 @@ const avoided = (text: string) => avoidedMalayWords(text, AVOIDED);
 const SAME_IN_MALAY: Record<string, string> = {
 	"site.FOOTER.links.pcb": "PCB is LHDN's own acronym in Malay too",
 	"site.NAV.menu": "Menu is the standard Malay word",
+	"guides.RELIEFS.walk.steps[0].sums[1].label":
+		"Bonus is the standard Malay word (#371)",
+	// Its index is the rebates step's, which moves if a year has a different number of bands.
+	"guides.RELIEFS.walk.steps[10].sums[1].label":
+		"Zakat is the same word in Malay (#371)",
+	"guides.RELIEFS.walk.drawing.zakat": "Zakat is the same word in Malay (#372)",
 	"site.LANGUAGE_NAMES.en.name": "each language's name, written in itself",
 	"site.LANGUAGE_NAMES.ms.name": "each language's name, written in itself",
 	"site.LANGUAGE_NAMES.en.short":
@@ -152,12 +158,17 @@ const unjoinedDoubles = (text: string) =>
 		)
 		.map(([word]) => word);
 
-/** The paths whose Malay string, with a letter in it, is the English one. */
+/**
+ * The paths whose Malay string, with a letter in it, is the English one. A figure alone ("RM 1,000",
+ * "11% × RM 10,650", #371) has no words to translate: "RM" isn't counted as letters.
+ */
 function sameInBoth(en: Map<string, string>, ms: Map<string, string>) {
 	return [...en]
 		.filter(
 			([path, text]) =>
-				!isId(path) && /\p{L}/u.test(text) && ms.get(path) === text,
+				!isId(path) &&
+				/\p{L}/u.test(text.replace(/\bRM\b/g, "")) &&
+				ms.get(path) === text,
 		)
 		.map(([path]) => path);
 }
