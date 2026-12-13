@@ -1,0 +1,155 @@
+// "One year's tax, step by step" (#371): the stepper as a reader and a screen reader meet it, in
+// English and Malay. The words and figures are wording.ts's and tax-walkthrough.ts's; here, what
+// Back, Next and Start again do, what the live region reads, and where focus goes.
+
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { axe } from "vitest-axe";
+import { TaxWalkthrough, type WalkWords } from "./TaxWalkthrough";
+import * as en from "./wording";
+import * as ms from "./wording.ms";
+
+const norm = (value: string) =>
+	value.replace(/ /g, " ").replace(/\s+/g, " ").trim();
+
+function setup(words: WalkWords = en.RELIEFS.walk) {
+	const user = userEvent.setup();
+	const view = render(<TaxWalkthrough words={words} />);
+	const live = view.container.querySelector("[aria-live]") as HTMLElement;
+	const card = view.container.querySelector("[aria-live]")
+		?.previousElementSibling as HTMLElement;
+	return { user, live, card, ...view };
+}
+
+describe.each([
+	["English", en.RELIEFS.walk],
+	["Malay", ms.RELIEFS.walk],
+] as const)("the walkthrough, in %s (#371)", (_lang, W) => {
+	const total = W.steps.length;
+	const shown = (card: HTMLElement) =>
+		within(card).getByRole("heading", { level: 3 }).textContent;
+
+	it("shows step 1 still on load, with Back disabled and nothing read out", async () => {
+		const { card, live, container } = setup(W);
+		expect(shown(card)).toBe(W.steps[0].heading);
+		expect(within(card).getByText(W.counter(1, total))).toBeVisible();
+		expect(within(card).getByRole("button", { name: W.back })).toBeDisabled();
+		expect(within(card).getByRole("button", { name: W.next })).toBeEnabled();
+		expect(live).toHaveAttribute("aria-live", "polite");
+		expect(live.textContent).toBe("");
+		// The step's sentence and sums, the total last.
+		expect(norm(card.textContent ?? "")).toContain(norm(W.steps[0].sentence));
+		const rows = within(card).getAllByRole("listitem");
+		expect(rows.map((r) => norm(r.textContent ?? ""))).toEqual(
+			W.steps[0].sums.map((l) => norm(`${l.label}${l.value}`)),
+		);
+		// The dots are decoration.
+		expect(card.querySelector('[aria-hidden="true"]')?.children).toHaveLength(
+			total,
+		);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("steps forward and back, reading each step out, and starts again from the last", async () => {
+		const { user, card, live } = setup(W);
+		const next = within(card).getByRole("button", { name: W.next });
+		const back = within(card).getByRole("button", { name: W.back });
+		const heard: string[] = [];
+		for (let n = 2; n <= total; n++) {
+			await user.click(next);
+			const step = W.steps[n - 1];
+			expect(shown(card)).toBe(step.heading);
+			expect(within(card).getByText(W.counter(n, total))).toBeVisible();
+			expect(live.textContent).toBe(
+				`${W.announce(n, total, step.heading)} ${step.sentence}`,
+			);
+			heard.push(live.textContent ?? "");
+			// Only the total is bold, and the dot for this step is the one marked.
+			const rows = within(card).getAllByRole("listitem");
+			expect(
+				rows.map((r) => r.className.includes("font-semibold")),
+				step.id,
+			).toEqual(step.sums.map((l) => l.total === true));
+			const dots = [
+				...(card.querySelector('[aria-hidden="true"]')?.children ?? []),
+			];
+			expect(
+				dots.map((d) => d.className.includes("bg-interactive-primary")),
+			).toEqual(W.steps.map((_, k) => k === n - 1));
+			// Exactly this step's sums: nothing left over from the step before.
+			expect(
+				within(card)
+					.getAllByRole("listitem")
+					.map((r) => norm(r.textContent ?? "")),
+				step.id,
+			).toEqual(step.sums.map((l) => norm(`${l.label}${l.value}`)));
+		}
+		expect(heard).toHaveLength(total - 1);
+		// The last step: Next reads Start again; the refund's timing shows under its sums.
+		expect(next).toHaveTextContent(W.again);
+		const last = W.steps[total - 1];
+		expect(last.small).toBeTruthy();
+		expect(within(card).getByText(last.small as string)).toBeVisible();
+		await user.click(back);
+		expect(shown(card)).toBe(W.steps[total - 2].heading);
+		expect(next).toHaveTextContent(W.next);
+		await user.click(next);
+		await user.click(next);
+		expect(shown(card)).toBe(W.steps[0].heading);
+		expect(live.textContent).toBe(
+			`${W.announce(1, total, W.steps[0].heading)} ${W.steps[0].sentence}`,
+		);
+		expect(back).toBeDisabled();
+		expect(next).toHaveFocus();
+	});
+
+	it("moves focus to Next when Back reaches step 1, and leaves it on the pressed button otherwise", async () => {
+		const { user, card } = setup(W);
+		const next = within(card).getByRole("button", { name: W.next });
+		const back = within(card).getByRole("button", { name: W.back });
+		const focused: string[] = [];
+		card.addEventListener("focusin", (e) =>
+			focused.push((e.target as HTMLElement).textContent ?? ""),
+		);
+		await user.tab();
+		expect(next).toHaveFocus();
+		await user.keyboard("{Enter}");
+		await user.keyboard("{Enter}");
+		expect(next).toHaveFocus();
+		await user.tab({ shift: true });
+		expect(back).toHaveFocus();
+		await user.keyboard("{Enter}");
+		expect(back).toHaveFocus();
+		await user.keyboard("{Enter}");
+		// Back is disabled on step 1: focus moves to Next instead of falling to the page.
+		expect(back).toBeDisabled();
+		expect(next).toHaveFocus();
+		expect(focused).toEqual([W.next, W.back, W.next]);
+	});
+
+	it("holds every step as text in a closed disclosure, with the note and the Tax relief line", async () => {
+		const { user, container } = setup(W);
+		const details = container.querySelector("details") as HTMLDetailsElement;
+		expect(details.open).toBe(false);
+		const summary = details.querySelector("summary") as HTMLElement;
+		expect(summary).toHaveTextContent(W.textVersion);
+		await user.click(summary);
+		expect(details.open).toBe(true);
+		const items = within(details).getAllByRole("listitem", { name: "" });
+		expect(items.length).toBeGreaterThan(total);
+		expect(
+			within(details)
+				.getAllByRole("heading", { level: 3 })
+				.map((h) => h.textContent),
+		).toEqual(W.steps.map((s) => s.heading));
+		const all = norm(details.textContent ?? "");
+		for (const step of W.steps) {
+			expect(all).toContain(norm(step.sentence));
+			for (const line of step.sums) expect(all).toContain(norm(line.value));
+		}
+		expect(screen.getByText(W.note)).toBeVisible();
+		expect(screen.getByText(W.petawang)).toBeVisible();
+		expect(await axe(container)).toHaveNoViolations();
+	});
+});

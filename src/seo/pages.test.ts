@@ -555,7 +555,7 @@ describe("the How tax relief works entry (#334)", () => {
 				line: "Relief, rebate and donation",
 				alt: "Petawang: How tax relief works. Relief, rebate and donation.",
 			},
-			dateModified: "2026-12-12",
+			dateModified: "2026-12-13",
 		});
 		expect(reliefs.robots).toBeUndefined();
 		expect(canonical(reliefs)).toBe(`${ORIGIN}/reliefs`);
@@ -599,7 +599,7 @@ describe("the How tax relief works entry (#334)", () => {
 			headline: "How tax relief works",
 			inLanguage: "en-MY",
 			datePublished: "2026-12-12",
-			dateModified: "2026-12-12",
+			dateModified: "2026-12-13",
 			license: "https://creativecommons.org/licenses/by/4.0/",
 		});
 		const cite = (name: string, url: string) => ({

@@ -74,12 +74,54 @@ describe("the copy (#334, tax-relief-copy.md §15)", () => {
 		same(R.example.donation, "guide.example.donation");
 		same(R.example.rebate, "guide.example.rebate");
 		same(R.example.edge, "guide.example.edge");
-		same(R.order.heading, "guide.order.heading");
-		R.order.steps.forEach((step, n) => {
-			same(step, `guide.order.${n + 1}`);
-		});
-		expect(R.order.steps).toHaveLength(6);
-		same(R.order.petawang, "guide.order.petawang");
+		// One year's tax, step by step (#371): every string and each step's sums, as the copy has them.
+		const W = R.walk;
+		same(W.heading, "guide.walk.heading");
+		same(W.intro, "guide.walk.intro");
+		same(W.back, "guide.walk.back");
+		same(W.next, "guide.walk.next");
+		same(W.again, "guide.walk.again");
+		same(W.textVersion, "guide.walk.textVersion");
+		same(W.note, "guide.walk.note");
+		same(W.petawang, "guide.walk.petawang");
+		const filled = (id: string, n: string, total: string, heading = "") =>
+			row(id)
+				[i].replace("{n}", n)
+				.replace("{total}", total)
+				.replace("{heading}", heading);
+		expect(W.counter(3, 12)).toBe(filled("guide.walk.counter", "3", "12"));
+		expect(W.announce(3, 12, "X")).toBe(
+			filled("guide.walk.announce", "3", "12", "X"),
+		);
+		const sums = (lines: (typeof W.steps)[number]["sums"]) =>
+			lines
+				.map((l) => `${l.label}: ${l.value}${l.total ? " (total)" : ""}`)
+				.join(" · ");
+		expect(W.steps.map((s) => s.id)).toEqual([
+			"income",
+			"donations",
+			"reliefs",
+			"bands",
+			"slice-1",
+			"slice-2",
+			"slice-3",
+			"slice-4",
+			"slice-5",
+			"added",
+			"rebates",
+			"pcb",
+		]);
+		for (const step of W.steps) {
+			same(step.heading, `guide.walk.${step.id}.heading`);
+			same(step.sentence, `guide.walk.${step.id}.sentence`);
+			same(sums(step.sums), `guide.walk.${step.id}.sums`);
+			if (step.small) same(step.small, `guide.walk.${step.id}.small`);
+			else expect(guide.has(`guide.walk.${step.id}.small`)).toBe(false);
+		}
+		// The old list is gone from the copy, as from the page.
+		expect(
+			[...guide.keys()].filter((id) => id.startsWith("guide.order")),
+		).toEqual([]);
 		same(R.pcb.heading, "guide.pcb.heading");
 		same(R.pcb.counts, "guide.pcb.counts");
 		same(R.pcb.tp1, "guide.pcb.tp1");
@@ -221,8 +263,8 @@ describe("the How tax relief works page (#334)", () => {
 			screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
 		).toEqual([
 			RELIEFS.ways.heading,
+			RELIEFS.walk.heading,
 			"The same RM 1,000, three ways",
-			RELIEFS.order.heading,
 			RELIEFS.pcb.heading,
 			RELIEFS.when.heading,
 			RELIEFS.receipts.heading,
@@ -244,21 +286,17 @@ describe("the How tax relief works page (#334)", () => {
 				"The same RM 1,000, three ways With 2026 rules, and counting only the reliefs PCB already counts, someone single earning RM 6,000 a month has chargeable income of RM 59,000 and tax of RM 2,490 for the year. RM 1,000 more of tax relief lowers the tax by RM 110, because the rate on the top part of their chargeable income is 11%. RM 1,000 to an approved body lowers it by the same RM 110. RM 1,000 of zakat lowers it by RM 1,000. Near RM 35,000 it's different. On chargeable income of RM 36,000 the tax is RM 660. RM 1,000 of relief brings it to RM 35,000, where the RM 400 rebate applies, so the tax falls to RM 200: RM 460 less.",
 			),
 		);
-		reads(
-			RELIEFS.order.heading,
-			...RELIEFS.order.steps,
-			RELIEFS.order.petawang,
-		);
-		// The order is a numbered list, in the working's order.
-		const steps = within(
-			screen.getByRole("region", { name: RELIEFS.order.heading }),
-		).getByRole("list");
-		expect(steps.tagName).toBe("OL");
+		// The walkthrough (#371) replaces the order list: step 1, its note, the text version and the
+		// Tax relief line under it.
+		const walk = screen.getByRole("region", { name: RELIEFS.walk.heading });
+		const first = RELIEFS.walk.steps[0];
+		expect(text(walk)).toContain(norm(RELIEFS.walk.intro));
 		expect(
-			within(steps)
-				.getAllByRole("listitem")
-				.map((li) => li.textContent),
-		).toEqual([...RELIEFS.order.steps]);
+			within(walk).getAllByRole("heading", { level: 3, name: first.heading }),
+		).toHaveLength(2);
+		expect(text(walk)).toContain(norm(RELIEFS.walk.note));
+		expect(text(walk)).toContain(norm(RELIEFS.walk.petawang));
+		expect(text(walk)).toContain("Step 1 of 12");
 		reads(
 			RELIEFS.pcb.heading,
 			RELIEFS.pcb.counts,
@@ -281,11 +319,15 @@ describe("the How tax relief works page (#334)", () => {
 		expect(text(main)).toContain("PCB is then your final tax");
 		expect(text(main)).toContain("for 7 years");
 		expect(text(main)).toContain("s.82A(1)");
-		// No calculator: nothing to fill in.
+		// No calculator: nothing to fill in. The only buttons are the walkthrough's Back and Next.
 		expect(
 			main.querySelectorAll("input, textarea, select, [contenteditable]"),
 		).toHaveLength(0);
-		expect(within(main).queryAllByRole("button")).toEqual([]);
+		expect(
+			within(main)
+				.queryAllByRole("button")
+				.map((b) => b.textContent),
+		).toEqual([RELIEFS.walk.back, RELIEFS.walk.next]);
 		// No advice: the brand's words to avoid.
 		expect(text(main)).not.toMatch(/\b(?:you should|we recommend|best)\b/i);
 		expect(await axe(container)).toHaveNoViolations();
@@ -336,8 +378,8 @@ describe("the How tax relief works page (#334)", () => {
 		expect(text(licence.closest("p"))).toBe(
 			"This text is shared under CC BY 4.0 (opens in a new tab).",
 		);
-		expect(screen.getByText("Page updated 12 December 2026.")).toBeVisible();
-		expect(entry("reliefs").dateModified).toBe("2026-12-12");
+		expect(screen.getByText("Page updated 13 December 2026.")).toBeVisible();
+		expect(entry("reliefs").dateModified).toBe("2026-12-13");
 	});
 
 	it("sets its title, and is marked in the header's More and the footer's Guides", async () => {

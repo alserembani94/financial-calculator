@@ -1,0 +1,139 @@
+// "One year's tax, step by step" on /reliefs and /ms/reliefs (spec #370, #371): the walkthrough in
+// the served app, by keyboard only. Step 1 shows on load; Next and Back move a step and the live
+// region reads it; the last step's Start again returns to step 1 with focus on Next; "See every
+// step as text" opens; and axe finds nothing at 320px with 200% text, light and dark, with it open.
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { setTextSize, sideways, THEME_KEY } from "./page";
+
+const AXE = readFileSync(
+	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
+	"utf8",
+);
+
+const axeViolations = (page: Page) =>
+	page.evaluate(async () => {
+		const result = await (
+			window as unknown as {
+				axe: {
+					run: (options: object) => Promise<{
+						violations: { id: string; nodes: unknown[] }[];
+					}>;
+				};
+			}
+		).axe.run({
+			runOnly: {
+				type: "tag",
+				values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+			},
+		});
+		return result.violations.map((v) => `${v.id} (${v.nodes.length})`);
+	});
+
+const PAGES = {
+	"/reliefs": {
+		section: "One year's tax, step by step",
+		back: "Back",
+		next: "Next",
+		again: "Start again",
+		counter: (n: number) => `Step ${n} of 12`,
+		first: "Income for the year",
+		second: "Less donations",
+		last: "Compared with PCB",
+		textVersion: "See every step as text",
+	},
+	"/ms/reliefs": {
+		section: "Cukai setahun, langkah demi langkah",
+		back: "Kembali",
+		next: "Seterusnya",
+		again: "Mula semula",
+		counter: (n: number) => `Langkah ${n} daripada 12`,
+		first: "Pendapatan agregat",
+		second: "Tolak derma",
+		last: "Dibandingkan dengan PCB",
+		textVersion: "Lihat setiap langkah sebagai teks",
+	},
+} as const;
+
+for (const [path, W] of Object.entries(PAGES)) {
+	test.describe(`${path}: one year's tax, step by step (#371)`, () => {
+		test("steps through all 12 by keyboard, reading each out, and starts again", async ({
+			page,
+		}) => {
+			await page.goto(path);
+			const section = page.getByRole("region", { name: W.section });
+			const card = section
+				.locator("[aria-live]")
+				.locator("xpath=preceding-sibling::div[1]");
+			const live = section.locator("[aria-live=polite]");
+			// By place, not name: Next reads Start again on the last step.
+			const back = card.getByRole("button").first();
+			const next = card.getByRole("button").last();
+			await expect(back).toHaveText(W.back);
+			await expect(next).toHaveText(W.next);
+			await expect(card.getByRole("heading", { level: 3 })).toHaveText(W.first);
+			await expect(card.getByText(W.counter(1))).toBeVisible();
+			await expect(back).toBeDisabled();
+			await expect(live).toHaveText("");
+
+			await next.focus();
+			await page.keyboard.press("Enter");
+			await expect(card.getByRole("heading", { level: 3 })).toHaveText(
+				W.second,
+			);
+			await expect(live).toContainText(`${W.counter(2)}, ${W.second}.`);
+			for (let n = 3; n <= 12; n++) await page.keyboard.press("Enter");
+			await expect(card.getByRole("heading", { level: 3 })).toHaveText(W.last);
+			await expect(card.getByText(W.counter(12))).toBeVisible();
+			await expect(next).toHaveText(W.again);
+			await expect(next).toBeFocused();
+
+			// Back by keyboard, then Start again: step 1, focus on Next.
+			await page.keyboard.press("Shift+Tab");
+			await expect(back).toBeFocused();
+			await page.keyboard.press("Enter");
+			await expect(card.getByText(W.counter(11))).toBeVisible();
+			await page.keyboard.press("Tab");
+			await page.keyboard.press("Enter");
+			await page.keyboard.press("Enter");
+			await expect(card.getByRole("heading", { level: 3 })).toHaveText(W.first);
+			await expect(live).toContainText(`${W.counter(1)}, ${W.first}.`);
+			await expect(back).toBeDisabled();
+			await expect(next).toBeFocused();
+		});
+
+		test("opens every step as text, and axe finds nothing at 320px with 200% text, light and dark", async ({
+			browser,
+		}) => {
+			for (const theme of ["light", "dark"] as const) {
+				const context = await browser.newContext({
+					bypassCSP: true,
+					viewport: { width: 320, height: 800 },
+				});
+				const page = await context.newPage();
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					[THEME_KEY, theme],
+				);
+				await page.goto(path);
+				await setTextSize(page, 200);
+				const section = page.getByRole("region", { name: W.section });
+				const summary = section.getByText(W.textVersion);
+				await summary.click();
+				const details = section.locator("details");
+				await expect(details).toHaveAttribute("open", "");
+				await expect(details.getByRole("heading", { level: 3 })).toHaveCount(
+					12,
+				);
+				await section.getByRole("button", { name: W.next }).click();
+				await page.addScriptTag({ content: AXE });
+				expect(await axeViolations(page), theme).toEqual([]);
+				expect(await sideways(page), theme).toBe(0);
+				await context.close();
+			}
+		});
+	});
+}
