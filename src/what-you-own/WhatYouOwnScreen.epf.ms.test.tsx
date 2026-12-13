@@ -61,6 +61,8 @@ epfCases({
 	total: "Jumlah",
 	intro:
 		"Seperti dalam aplikasi KWSP anda. Akaun Persaraan ialah angka yang sama di Peta anda.",
+	intro55:
+		"Seperti dalam aplikasi KWSP anda. Jumlah Akaun 55 dan Akaun Emas ialah angka yang sama di Peta anda.",
 	persaraan: "Akaun Persaraan",
 	sejahtera: "Akaun Sejahtera",
 	fleksibel: "Akaun Fleksibel",
@@ -73,18 +75,20 @@ epfCases({
 	monthlyHelp:
 		"Hanya yang anda tambah sendiri, selain KWSP daripada gaji yang diambil daripada Gaji.",
 	route: "Cara caruman ini dibayar",
-	topup: "i-Topup, melalui potongan gaji oleh majikan",
-	simpan: "i-Simpan, dibayar sendiri",
+	topup: "i\u2060-\u2060Topup, melalui potongan gaji oleh majikan",
+	simpan: "i\u2060-\u2060Simpan, anda bayar sendiri",
 	yearLimit: (yearly) =>
-		`Jumlah ini ${yearly} setahun. Had KWSP bagi caruman sukarela seperti i-Simpan ialah RM 100,000.00 setahun.`,
-	invest: "Unit i-Invest (pilihan)",
+		`Ini bersamaan ${yearly} setahun. Had KWSP bagi caruman sukarela seperti i\u2060-\u2060Simpan ialah RM 100,000.00 setahun.`,
+	invest: "Nilai unit i\u2060-\u2060Invest (pilihan)",
 	investHelp:
-		"Nilai unit yang anda beli melalui i-Invest. Wang itu telah dikeluarkan daripada Akaun Persaraan, jadi ia tidak termasuk dalam akaun di atas atau jumlah semua akaun KWSP. Jika jumlah dalam i-Akaun anda sudah merangkumi unit ini, jangan tambahkannya sekali lagi.",
-	investAsAt: "Unit i-Invest pada",
+		"Nilai unit yang anda beli melalui i\u2060-\u2060Invest. Wang itu telah dipindahkan daripada Akaun Persaraan, jadi tidak termasuk dalam akaun di atas atau dalam jumlah semua akaun KWSP.",
+	investHelp55:
+		"Nilai unit yang anda beli melalui i\u2060-\u2060Invest. Unit ini tidak termasuk dalam akaun di atas atau dalam jumlah semua akaun KWSP.",
+	investAsAt: "Nilai unit i\u2060-\u2060Invest pada",
 	moved:
-		"Pada umur 55, KWSP telah memindahkan simpanan ketiga-tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i-Akaun.",
+		"Pada umur 55, KWSP telah memindahkan simpanan ketiga-tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i\u2060-\u2060Akaun.",
 	combined:
-		"Ini angka tunggal yang anda masukkan di Peta anda bagi Akaun 55 dan Akaun Emas bersama. Jika anda tahu baki setiap akaun, masukkannya secara berasingan.",
+		"Ini ialah satu angka yang anda masukkan di Peta anda bagi gabungan Akaun 55 dan Akaun Emas. Jika anda tahu baki setiap akaun, masukkan baki itu secara berasingan.",
 	errAccount: (typed) =>
 		`${typed} melebihi had halaman ini (RM 5,000,000.00 setiap akaun).`,
 	errMonthly: (typed) =>
@@ -99,7 +103,7 @@ epfCases({
 	voluntaryLine: (amount, route) =>
 		`Menambah ${amount} sebulan melalui ${route}`,
 	investLine: (value, monthYear) =>
-		`Juga unit i-Invest: ${value}, pada ${monthYear}. Tidak termasuk dalam jumlah semua akaun KWSP.`,
+		`Unit i\u2060-\u2060Invest bernilai ${value} pada ${monthYear}. Tidak dikira dalam jumlah semua akaun KWSP.`,
 	mapPersaraan: "Baki Akaun Persaraan sekarang",
 	mapEditOnOwn: "Ubah di Harta anda",
 	mapAlsoShown:

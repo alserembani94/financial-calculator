@@ -153,7 +153,7 @@ describe("Your map in Malay (#112)", () => {
 			name: "Baki Akaun Persaraan sekarang",
 		});
 		expect(field).toHaveAccessibleDescription(
-			"Ada di skrin utama aplikasi KWSP dan di bahagian Simpanan, atau dalam i-Akaun.",
+			"Ada di skrin utama aplikasi KWSP dan di bahagian Simpanan, atau dalam i\u2060-\u2060Akaun.",
 		);
 		expect(
 			screen.getByText(
@@ -182,9 +182,20 @@ describe("Your map in Malay (#112)", () => {
 		const { container } = await visit("/ms/map");
 		expect(screen.queryAllByRole("textbox")).toEqual([]);
 		expect(screen.getByText(FROM55)).toBeInTheDocument();
-		expect(screen.getByText("RM 200,000.00")).toHaveAccessibleDescription(
-			"Dimasukkan pada 2 Ogos 2026 Pada umur 55, KWSP telah memindahkan simpanan ketiga-\u2060tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i-Akaun. Juga dipaparkan di Harta anda, bersama akaun KWSP anda yang lain.",
-		);
+		const shown = screen
+			.getByText("RM 200,000.00")
+			.closest("dl") as HTMLElement;
+		expect(within(shown).getByRole("term")).toHaveTextContent(FROM55);
+		expect(
+			within(shown)
+				.getAllByRole("definition")
+				.map((each) => norm(each.textContent ?? "")),
+		).toEqual([
+			"RM 200,000.00",
+			"Dimasukkan pada 2 Ogos 2026",
+			"Pada umur 55, KWSP telah memindahkan simpanan ketiga-\u2060tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i\u2060-\u2060Akaun.",
+			"Juga dipaparkan di Harta anda, bersama akaun KWSP anda yang lain.",
+		]);
 		expect(
 			screen.getByRole("link", { name: "Ubah di Harta anda" }),
 		).toHaveAttribute("href", "/ms/what-you-own#edit-epf");

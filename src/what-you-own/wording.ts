@@ -113,19 +113,22 @@ export const LIST = {
 		`Adding ${formatRinggit(amount)} a month through ${ROUTE_NAME[route]}`,
 	/** i-Invest units, on their own line outside the EPF total (#279, 7). Draft (§19). */
 	invest: (value: Sen, month: string) =>
-		`Also i-Invest units: ${formatRinggit(value)}, as at ${formatMonth(month, "en")}. Not in the EPF total.`,
+		`Also i\u2060-\u2060Invest units: ${formatRinggit(value)}, as at ${formatMonth(month, "en")}. Not in the EPF total.`,
 } as const;
 
 /** The voluntary routes' names: KWSP's own, the same in every language. */
 const ROUTE_NAME: Record<VoluntaryRoute, string> = {
-	topup: "i-Topup",
-	simpan: "i-Simpan",
+	topup: "i\u2060-\u2060Topup",
+	simpan: "i\u2060-\u2060Simpan",
 };
 
 /** EPF's form (copy §10.2; #279's resolution; drafts in §19). */
 export const EPF = {
 	intro:
 		"As your KWSP app shows them. Akaun Persaraan is the same figure as on Your map.",
+	/** From 55, when the form shows Akaun 55 and Akaun Emas (PM311-1). Draft (§19). */
+	intro55:
+		"As your KWSP app shows them. Akaun 55 and Akaun Emas added together are the same figure as on Your map.",
 	persaraan: "Akaun Persaraan",
 	sejahtera: "Akaun Sejahtera",
 	fleksibel: "Akaun Fleksibel",
@@ -141,24 +144,37 @@ export const EPF = {
 	/** How the voluntary contribution is paid (#279, 4). Draft (§19). */
 	route: "How it's paid",
 	routes: {
-		topup: "i-Topup, through your employer's payroll",
-		simpan: "i-Simpan, paid by you",
+		topup: "i\u2060-\u2060Topup, through your employer's payroll",
+		simpan: "i\u2060-\u2060Simpan, paid by you",
 	} satisfies Record<VoluntaryRoute, string>,
 	/**
 	 * i-Simpan past EPF's yearly limit: a fact, never a block (#279, 6). Draft (§19). Not for
 	 * i-Topup, which doesn't count towards it (owner's hand check, item 7).
 	 */
 	yearLimit: (yearly: Sen) =>
-		`That's ${formatRinggit(yearly)} a year. EPF's limit for voluntary contributions such as i-Simpan is ${formatRinggit(VOLUNTARY_YEAR_LIMIT)} a year.`,
-	/** i-Invest units (#279, 7; owner's hand check, item 4). Draft (§19). */
-	invest: "i-Invest units (optional)",
+		`That's ${formatRinggit(yearly)} a year. EPF's limit for voluntary contributions such as i\u2060-\u2060Simpan is ${formatRinggit(VOLUNTARY_YEAR_LIMIT)} a year.`,
+	/**
+	 * i-Invest units (#279, 7; owner's hand check, item 4). Draft (§19): a value, not a number of
+	 * units (QA's Malay notes).
+	 */
+	invest: "Value of i\u2060-\u2060Invest units (optional)",
+	/**
+	 * Under 55: i-Invest moves money out of Akaun Persaraan (KWSP's i-Invest page, research
+	 * epf-account-rules-for-projection.md §2). Draft (§19; CR311-7).
+	 */
 	investHelp:
-		"What the units you bought through i-Invest are worth. That money left Akaun Persaraan, so it isn't in the accounts above or the EPF total. If your i-Akaun total already includes these units, don't add them again.",
+		"What the units you bought through i\u2060-\u2060Invest are worth. That money left Akaun Persaraan, so it isn't in the accounts above or the EPF total.",
+	/**
+	 * From 55: which account i-Invest draws on then has no KWSP source yet (fund managers' FAQs
+	 * only), so the line doesn't say. Draft (§19; CR311-7).
+	 */
+	investHelp55:
+		"What the units you bought through i\u2060-\u2060Invest are worth. They aren't in the accounts above or the EPF total.",
 	/** The i-Invest units' own month. Draft (§19). */
-	investAsAt: "i-Invest units as at",
+	investAsAt: "i\u2060-\u2060Invest units as at",
 	/** Saved under 55, and the age is now 55 or more (#279, 12, word for word). */
 	moved:
-		"At 55 KWSP moved your three accounts into Akaun 55. Update these from i-Akaun.",
+		"At 55 KWSP moved your three accounts into Akaun 55. Update these from i\u2060-\u2060Akaun.",
 	/** Your map's one figure from 55, carried into Akaun 55 (#279, 2). Draft (§19). */
 	combined:
 		"This is the one figure you gave on Your map for Akaun 55 and Akaun Emas together. If you know each account's balance, enter them on their own.",

@@ -1,26 +1,13 @@
 import { useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import {
-	type FormEvent,
-	type ReactNode,
-	useEffect,
-	useId,
-	useState,
-} from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { Button as RACButton } from "react-aria-components";
-import { AGE_MAX, AGE_MIN } from "#/breakdown";
 import {
 	Button,
 	Card,
 	formatRinggit,
-	InlineAlert,
 	MoneyField,
-	NumberField,
-	Radio,
-	RadioGroup,
 	ResultFigure,
-	Select,
-	SelectItem,
 	type Sen,
 	TextField,
 	Wordmark,
@@ -37,26 +24,19 @@ import {
 	useFocusAfterClose,
 	useFocusOnOpen,
 } from "#/site/sheet/sheet";
-import { SITE_WORDS } from "#/site/words";
 import { breakAfterCommas } from "./break-after-commas";
 import { itemValue, whatYouOwn } from "./calculate";
+import { EPF_EDIT_ID, EpfForm, EpfRow } from "./EpfForm";
+import { EPF_HASH } from "./epf";
+import { loadOwn, savedAge, saveEpf, syncAfter } from "./epf-store";
 import {
-	accountProblem,
-	accountsAt,
-	EPF_HASH,
-	type EpfAccounts,
-	type EpfFrom55,
-	type EpfUnder55,
-	epfTotal,
-	isFrom55,
-	isFrom55Age,
-	monthlyProblem,
-	pastYearLimit,
-	thisDay,
-	VOLUNTARY_ROUTES,
-	type VoluntaryRoute,
-} from "./epf";
-import { loadOwn, savedAge } from "./epf-store";
+	AsAtFields,
+	MONTH_ID,
+	ROW,
+	withFigures,
+	YEAR_ID,
+	yearsFor,
+} from "./form-parts";
 import {
 	asAtProblem,
 	type Entry,
@@ -110,10 +90,6 @@ const UNITS_HELP_ID = "own-units-help";
  * with room for spaces. Any product of two numbers that long is past an item's most already.
  */
 const DECIMAL_TYPED_MAX = 24;
-const MONTH_ID = "own-as-at-month";
-const YEAR_ID = "own-as-at-year";
-/** How many years back the "as at" year goes, this one included. */
-const YEARS_BACK = 10;
 /**
  * "Add what you own", or the message in its place once the list is full: whichever shows takes
  * focus when the sheet closes and the button that opened it is gone.
@@ -131,9 +107,6 @@ const isFull = ({ items, unread = 0 }: Loaded) =>
 const rowId = (item: Item) => `own-${item.id}`;
 /** An item's Edit button. */
 const editId = (item: Item) => `own-${item.id}-edit`;
-/** EPF's row and its Edit: one, there before anything is entered (#311). */
-const EPF_ROW_ID = "own-epf";
-const EPF_EDIT_ID = "own-epf-edit";
 
 /**
  * What you own (spec #306, #307): what the person owns, added by kind through a sheet, as
@@ -146,12 +119,14 @@ const EPF_EDIT_ID = "own-epf-edit";
  * when money can be used, and the measures join that column with #312 and #313.
  *
  * The picker shows all 14 kinds. Unit trusts, shares and gold take units and a price a unit (#310);
- * EPF (#311) can be picked once its own form is built, and shows as not available until then.
+ * EPF (#311) has its own form (./EpfForm.tsx): it's always listed, and the picker offers it until
+ * it's entered.
  */
 export function WhatYouOwnScreen() {
 	const { PAGE, HERO } = useWords(WHAT_YOU_OWN_WORDS);
 	const href = usePageHref();
-	// Your map's figure, if Salary's record still holds one, is carried into EPF first (#311).
+	// Your map's figure, if an older build saved one in Salary's record since, is carried into EPF
+	// first, and the figure written through there (#311).
 	const [loaded, setLoaded] = useState(loadOwn);
 	const { items, blocked } = loaded;
 	// The age saved with Salary's details picks EPF's accounts; without one, EPF's form asks (#311).
@@ -199,7 +174,8 @@ export function WhatYouOwnScreen() {
 				event.key !== salaryStorageKey
 			)
 				return;
-			const now = loadOwn();
+			syncAfter(event);
+			const now = loadWhatYouOwn();
 			setLoaded(now);
 			setAge(savedAge());
 			const open = sheet.at === "form" ? sheet.item : undefined;
@@ -243,14 +219,9 @@ export function WhatYouOwnScreen() {
 	 * never counted towards the most kept, so it's always added.
 	 */
 	const onSaveEpf = (entry: Omit<EpfItem, "id">) => {
-		change((now) => {
-			const kept = epfItemIn(now.items);
-			return kept
-				? now.items.map((each) =>
-						each === kept ? { ...entry, id: kept.id } : each,
-					)
-				: [...now.items, { ...entry, id: nextId(now.items) }];
-		});
+		// Written through to Salary's record too, for older builds (#311).
+		const kept = saveEpf(entry);
+		setLoaded({ ...loadWhatYouOwn(), ...(!kept && { blocked: true }) });
 		// From the picker, Add takes focus back, as after adding anything. From EPF's Edit it's that
 		// Edit; from Your map's link nothing opened the sheet here, so EPF's Edit takes it too.
 		closeSheet();
@@ -337,31 +308,6 @@ export function WhatYouOwnScreen() {
 }
 
 /**
- * A line or message with figures among its words ("9,999,999.9999 units at RM 10.00", "RM
- * 100,001,000.00 is more than this page can keep (RM 100,000,000.00 an item)."): each figure with
- * a thousands comma, with what's joined to it ("RM", a bracket), is kept whole on a line wherever
- * it fits, and only where it can't fit the width does it break, after a comma (PM310-1, QA310-1).
- * An inline block does both: the line breaks round it as round one word, and it's never wider than
- * the line, so inside it the breaks after its commas take over.
- */
-function withFigures(text: string): ReactNode {
-	return text.split(/( )/).map((part, i) =>
-		/\d,\d/.test(part) ? (
-			// biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed text, never reordered.
-			<span key={i} className="inline-block max-w-full">
-				{breakAfterCommas(part)}
-			</span>
-		) : (
-			part
-		),
-	);
-}
-
-/** A list's row, as Commitments' rows. */
-const ROW =
-	"flex flex-wrap items-start justify-between gap-x-3 border-t border-line-neutral py-2 first:border-t-0 first:pt-0";
-
-/**
  * "What you own" (copy §5): the items under the picker's groups, in the order added, each with its
  * name (its kind's under it when it has its own), its "as at" month, its value and Edit. EPF is
  * always first under Money and schemes, "Not entered yet" until it is (#311). With nothing added,
@@ -373,7 +319,10 @@ function OwnList({
 	onEdit,
 }: {
 	items: readonly Item[];
-	/** The age EPF's accounts are shown for: Salary's, else the one EPF's form was given. */
+	/**
+	 * The age EPF's accounts are shown for: Salary's saved one, else none (they show as saved). The
+	 * age EPF's form was given only fills that form again (CR311-11).
+	 */
 	age: number | null;
 	onEdit: (sheet: Sheet) => void;
 }) {
@@ -486,115 +435,6 @@ function OwnList({
 			</Card>
 		</section>
 	);
-}
-
-/**
- * EPF's row (#311): its accounts as the age shows them, any note on them, the voluntary amount, the
- * i-Invest units on their own line outside the EPF total, the "as at" month, the EPF total and
- * Edit. Before anything is entered, "Not entered yet". It has no Remove (story 34).
- */
-function EpfRow({
-	item,
-	age,
-	onEdit,
-}: {
-	item: EpfItem | undefined;
-	age: number | null;
-	onEdit: () => void;
-}) {
-	const { LIST, KINDS, EPF } = useWords(WHAT_YOU_OWN_WORDS);
-	const name = KINDS.epf.name;
-	const shown = item ? accountsAt(item.epf, age, item.combined) : null;
-	const total = shown ? epfTotal(shown.accounts) : null;
-	return (
-		<li id={EPF_ROW_ID} data-kind="epf" className={ROW}>
-			<div className="flex min-w-0 flex-[1_1_12rem] flex-col items-start py-2.5">
-				<span className="text-body wrap-break-word">{name}</span>
-				{item && shown ? (
-					<>
-						<span
-							className="text-small text-content-secondary"
-							data-line="accounts"
-						>
-							{withFigures(accountsLine(LIST, shown.accounts))}
-						</span>
-						{shown.note ? (
-							<span
-								className="text-small text-content-secondary"
-								data-note={shown.note}
-							>
-								{shown.note === "moved" ? EPF.moved : EPF.combined}
-							</span>
-						) : null}
-						{item.monthly !== undefined && item.route !== undefined ? (
-							<span
-								className="text-small text-content-secondary"
-								data-line="voluntary"
-							>
-								{withFigures(LIST.voluntary(item.monthly, item.route))}
-							</span>
-						) : null}
-						{item.invest ? (
-							<span
-								className="text-small text-content-secondary"
-								data-line="invest"
-								data-sen={item.invest.value}
-							>
-								{withFigures(LIST.invest(item.invest.value, item.invest.asAt))}
-							</span>
-						) : null}
-						<span
-							className="text-small text-content-secondary"
-							data-as-at={item.asAt}
-						>
-							{LIST.asAt(item.asAt)}
-						</span>
-					</>
-				) : null}
-			</div>
-			<div className="ms-auto flex min-w-0 flex-wrap items-baseline justify-end gap-x-3">
-				<span
-					className="min-w-0 py-2.5 tabular-nums wrap-anywhere"
-					data-figure="value"
-					data-sen={total ?? undefined}
-				>
-					{total === null
-						? LIST.notEntered
-						: breakAfterCommas(formatRinggit(total))}
-				</span>
-				<Button
-					id={EPF_EDIT_ID}
-					variant="tertiary"
-					aria-label={
-						total === null
-							? LIST.editNotEntered(name)
-							: LIST.editLabel(name, total)
-					}
-					className="px-0"
-					onPress={onEdit}
-				>
-					{LIST.edit}
-				</Button>
-			</div>
-		</li>
-	);
-}
-
-/** EPF's accounts as the list's line says them: three under 55, two from 55. */
-function accountsLine(
-	LIST: {
-		epfAccounts: (p: Sen, s: Sen, f: Sen) => string;
-		epfAccounts55: (a: Sen, e: Sen) => string;
-	},
-	accounts: EpfAccounts,
-) {
-	return isFrom55(accounts)
-		? LIST.epfAccounts55(accounts.akaun55, accounts.emas)
-		: LIST.epfAccounts(
-				accounts.persaraan,
-				accounts.sejahtera,
-				accounts.fleksibel,
-			);
 }
 
 /** The sheet: the picker, then the kind's form; or, from an item, its form to edit. */
@@ -748,16 +588,6 @@ function KindTile({
 			</span>
 		</RACButton>
 	);
-}
-
-/** The "as at" years offered: this year and the ones before it, and a saved one older than those. */
-function yearsFor(now: string, saved?: string): number[] {
-	const year = Number(now.slice(0, 4));
-	const years = Array.from({ length: YEARS_BACK }, (_, i) => year - i);
-	const savedYear = saved ? Number(saved.slice(0, 4)) : null;
-	return savedYear !== null && !years.includes(savedYear)
-		? [...years, savedYear]
-		: years;
 }
 
 /**
@@ -988,84 +818,6 @@ function OwnForm({
 	);
 }
 
-/**
- * An "as at" month (copy §10.1): a month and a year, from this year back `YEARS_BACK`, with a
- * saved older year kept. A month after this one is an error, shown once Save is pressed.
- */
-function AsAtFields({
-	legend,
-	help,
-	monthId,
-	yearId,
-	month,
-	year,
-	years,
-	onMonth,
-	onYear,
-	invalid,
-}: {
-	legend: string;
-	help?: string;
-	monthId: string;
-	yearId: string;
-	month: string;
-	year: string;
-	years: readonly number[];
-	onMonth: (month: string) => void;
-	onYear: (year: string) => void;
-	invalid: boolean;
-}) {
-	const { FORM } = useWords(WHAT_YOU_OWN_WORDS);
-	const { CONTROLS } = useWords(SITE_WORDS);
-	return (
-		<fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-			<legend className="mb-1 p-0 text-body font-semibold">{legend}</legend>
-			{help ? (
-				<p className="text-small text-content-secondary">{help}</p>
-			) : null}
-			<div className="flex flex-wrap gap-3">
-				<Select
-					id={monthId}
-					label={FORM.month}
-					placeholder={CONTROLS.choose}
-					selectedKey={month}
-					onSelectionChange={(key) => {
-						if (typeof key === "string") onMonth(key);
-					}}
-					isInvalid={invalid}
-					errorMessage={FORM.errors.future}
-					className="min-w-0 flex-1 basis-40"
-				>
-					{Array.from({ length: 12 }, (_, i) => {
-						const id = String(i + 1).padStart(2, "0");
-						return (
-							<SelectItem key={id} id={id}>
-								{FORM.monthName(i + 1)}
-							</SelectItem>
-						);
-					})}
-				</Select>
-				<Select
-					id={yearId}
-					label={FORM.year}
-					placeholder={CONTROLS.choose}
-					selectedKey={year}
-					onSelectionChange={(key) => {
-						if (typeof key === "string") onYear(key);
-					}}
-					className="min-w-0 flex-1 basis-28"
-				>
-					{years.map((each) => (
-						<SelectItem key={each} id={String(each)}>
-							{String(each)}
-						</SelectItem>
-					))}
-				</Select>
-			</div>
-		</fieldset>
-	);
-}
-
 /** What's wrong with a typed number, if anything. */
 const problemOf = (read: ReturnType<typeof readUnits>["units"]) =>
 	isDecimal(read) ? null : read.problem;
@@ -1092,353 +844,4 @@ function entryFor(
 	return value === null
 		? null
 		: { kind: kind satisfies ValueKind, name, asAt, value };
-}
-
-/** EPF's form's fields' ids (#311): English, as the other forms' and Salary's are. */
-const EPF_ID = {
-	age: "epf-age",
-	persaraan: "epf-persaraan",
-	sejahtera: "epf-sejahtera",
-	fleksibel: "epf-fleksibel",
-	akaun55: "epf-akaun55",
-	emas: "epf-emas",
-	monthly: "epf-monthly",
-	route: "epf-route",
-	invest: "epf-invest",
-	investMonth: "epf-invest-month",
-	investYear: "epf-invest-year",
-} as const;
-
-type Under55Field = keyof EpfUnder55;
-type From55Field = keyof EpfFrom55;
-const UNDER55_FIELDS: readonly Under55Field[] = [
-	"persaraan",
-	"sejahtera",
-	"fleksibel",
-];
-const FROM55_FIELDS: readonly From55Field[] = ["akaun55", "emas"];
-
-/** Why an age typed in EPF's form can't be used: Salary's checks (story 27). */
-function ageProblem(age: number | null): "ageRequired" | "ageRange" | null {
-	if (age === null || Number.isNaN(age)) return "ageRequired";
-	if (!Number.isInteger(age) || age < AGE_MIN || age > AGE_MAX)
-		return "ageRange";
-	return null;
-}
-
-/** Two account sets alike, account by account. */
-const sameAccounts = (a: EpfAccounts, b: EpfAccounts) =>
-	JSON.stringify(a) === JSON.stringify(b);
-
-/**
- * EPF's form (copy §10.2, #279's resolution, #311): the accounts as the KWSP app shows them, three
- * under 55 and two from 55, by the age saved with Salary's details or, without one, the age asked
- * here; their total; one "as at" month; a voluntary amount a month and how it's paid, with EPF's
- * yearly limit as a line, never a block; and i-Invest units with their own month, outside the EPF
- * total. An empty account is 0.00. There's no Remove: EPF always stays on the list.
- */
-function EpfForm({
-	item,
-	savedAge,
-	picked,
-	onBack,
-	onCancel,
-	onSave,
-}: {
-	item: EpfItem | undefined;
-	/** The age saved with Salary's details, if any: then the form doesn't ask. */
-	savedAge: number | null;
-	/** Opened from the picker: Back goes there. */
-	picked: boolean;
-	onBack: () => void;
-	onCancel: () => void;
-	onSave: (entry: Omit<EpfItem, "id">) => void;
-}) {
-	const { EPF, FORM } = useWords(WHAT_YOU_OWN_WORDS);
-	const [now] = useState(() => thisMonth());
-	const [typedAge, setTypedAge] = useState<number | null>(item?.age ?? null);
-	const age = savedAge ?? typedAge;
-	const knownAge = age !== null && ageProblem(age) === null ? age : null;
-	// Both sets as the item shows them, so the fields keep what's typed when the age crosses 55.
-	const [under55, setUnder55] = useState<Record<Under55Field, Sen | null>>(
-		() =>
-			(item
-				? accountsAt(item.epf, 0).accounts
-				: {
-						persaraan: 0,
-						sejahtera: 0,
-						fleksibel: 0,
-					}) as EpfUnder55,
-	);
-	const [from55, setFrom55] = useState<Record<From55Field, Sen | null>>(
-		() =>
-			(item
-				? accountsAt(item.epf, AGE_MAX).accounts
-				: {
-						akaun55: 0,
-						emas: 0,
-					}) as EpfFrom55,
-	);
-	// With no age known, the accounts follow what's saved: three until it says two.
-	const showFrom55 =
-		knownAge !== null
-			? isFrom55Age(knownAge)
-			: item
-				? isFrom55(item.epf)
-				: false;
-	const note = item ? accountsAt(item.epf, knownAge, item.combined).note : null;
-	const [monthly, setMonthly] = useState<Sen | null>(item?.monthly ?? null);
-	const [route, setRoute] = useState<VoluntaryRoute | null>(
-		item?.route ?? null,
-	);
-	const [invest, setInvest] = useState<Sen | null>(item?.invest?.value ?? null);
-	const [year, setYear] = useState((item?.asAt ?? now).slice(0, 4));
-	const [month, setMonth] = useState((item?.asAt ?? now).slice(5, 7));
-	const [years] = useState(() => yearsFor(now, item?.asAt));
-	const [investYear, setInvestYear] = useState(
-		(item?.invest?.asAt ?? now).slice(0, 4),
-	);
-	const [investMonth, setInvestMonth] = useState(
-		(item?.invest?.asAt ?? now).slice(5, 7),
-	);
-	const [investYears] = useState(() => yearsFor(now, item?.invest?.asAt));
-	const [tried, setTried] = useState(false);
-	useFocusOnOpen(
-		savedAge === null
-			? EPF_ID.age
-			: showFrom55
-				? EPF_ID.akaun55
-				: EPF_ID.persaraan,
-	);
-
-	const asAt = `${year}-${month}`;
-	const investAsAt = `${investYear}-${investMonth}`;
-	const accounts: EpfAccounts = showFrom55
-		? { akaun55: from55.akaun55 ?? 0, emas: from55.emas ?? 0 }
-		: {
-				persaraan: under55.persaraan ?? 0,
-				sejahtera: under55.sejahtera ?? 0,
-				fleksibel: under55.fleksibel ?? 0,
-			};
-	const fields: readonly (Under55Field | From55Field)[] = showFrom55
-		? FROM55_FIELDS
-		: UNDER55_FIELDS;
-	const typedIn = (field: Under55Field | From55Field) =>
-		field in under55
-			? under55[field as Under55Field]
-			: from55[field as From55Field];
-	const ageWrong = savedAge === null ? ageProblem(typedAge) : null;
-	const wrongAccount = fields.find(
-		(field) => accountProblem(typedIn(field)) !== null,
-	);
-	const paying = monthly !== null && monthly > 0;
-	const monthlyWrong = monthlyProblem(monthly);
-	const routeWrong = paying && route === null;
-	const investing = invest !== null && invest > 0;
-	const investWrong = investing ? valueProblem(invest) : null;
-	const investDateWrong = investing
-		? asAtProblem(investAsAt, thisMonth())
-		: null;
-	const dateWrong = asAtProblem(asAt, thisMonth());
-
-	const submit = (event: FormEvent) => {
-		event.preventDefault();
-		const first =
-			ageWrong !== null
-				? EPF_ID.age
-				: wrongAccount !== undefined
-					? EPF_ID[wrongAccount]
-					: monthlyWrong !== null
-						? EPF_ID.monthly
-						: routeWrong
-							? EPF_ID.route
-							: investWrong !== null
-								? EPF_ID.invest
-								: investDateWrong !== null
-									? EPF_ID.investMonth
-									: dateWrong !== null
-										? MONTH_ID
-										: null;
-		if (first !== null) {
-			setTried(true);
-			// The route is a group of radios: its first one takes focus.
-			const target =
-				first === EPF_ID.route
-					? document.querySelector<HTMLElement>(`#${EPF_ID.route} input`)
-					: document.getElementById(first);
-			target?.focus();
-			return;
-		}
-		// The day the accounts were entered moves only when they change (Your map's "Entered").
-		const kept =
-			item && sameAccounts(accountsAt(item.epf, knownAge).accounts, accounts);
-		onSave({
-			kind: "epf",
-			name: "",
-			asAt,
-			epf: accounts,
-			enteredOn: kept ? item.enteredOn : thisDay(),
-			...(paying && route !== null && { monthly, route }),
-			...(investing && { invest: { value: invest, asAt: investAsAt } }),
-			...(savedAge === null && typedAge !== null && { age: typedAge }),
-		});
-	};
-
-	const errorFor = (field: Under55Field | From55Field) => {
-		const value = typedIn(field);
-		return accountProblem(value) === null || value === null
-			? undefined
-			: withFigures(EPF.errors.account(formatRinggit(value)));
-	};
-	const setAccount = (field: Under55Field | From55Field, value: Sen | null) => {
-		if (field in under55) setUnder55((each) => ({ ...each, [field]: value }));
-		else setFrom55((each) => ({ ...each, [field]: value }));
-	};
-	return (
-		<form
-			noValidate
-			onSubmit={submit}
-			className="flex flex-col gap-4 text-content-primary"
-		>
-			{picked ? (
-				<Button
-					variant="tertiary"
-					aria-label={FORM.back}
-					className="-ms-2 min-w-11 self-start px-0 no-underline"
-					onPress={onBack}
-				>
-					<ArrowLeft aria-hidden="true" />
-				</Button>
-			) : null}
-			<p className="text-body">{EPF.intro}</p>
-			{note ? (
-				<InlineAlert
-					tone="neutral"
-					title={note === "moved" ? EPF.moved : EPF.combined}
-				/>
-			) : null}
-			{savedAge === null ? (
-				<NumberField
-					id={EPF_ID.age}
-					label={EPF.age}
-					description={EPF.ageHelp}
-					formatOptions={{ maximumFractionDigits: 0 }}
-					minValue={0}
-					value={typedAge ?? Number.NaN}
-					onLiveChange={(value) =>
-						setTypedAge(value === null || Number.isNaN(value) ? null : value)
-					}
-					isInvalid={tried && ageWrong !== null}
-					errorMessage={ageWrong === null ? undefined : EPF.errors[ageWrong]}
-					className="max-w-sm"
-				/>
-			) : null}
-			{fields.map((field) => (
-				<MoneyField
-					key={field}
-					id={EPF_ID[field]}
-					label={EPF[field]}
-					defaultValue={typedIn(field) ?? undefined}
-					onLiveChange={(value) => setAccount(field, value)}
-					onChange={(value) => setAccount(field, value)}
-					isInvalid={tried && accountProblem(typedIn(field)) !== null}
-					errorMessage={errorFor(field)}
-					className="max-w-sm"
-				/>
-			))}
-			<p
-				className="flex max-w-sm flex-wrap justify-between gap-x-3 text-body"
-				data-figure="total"
-				data-sen={epfTotal(accounts)}
-			>
-				<span>{FORM.total}</span>
-				<span className="min-w-0 tabular-nums wrap-anywhere">
-					{breakAfterCommas(formatRinggit(epfTotal(accounts)))}
-				</span>
-			</p>
-			<p className="text-small text-content-secondary">{EPF.note}</p>
-			<AsAtFields
-				legend={FORM.asAt}
-				help={FORM.asAtHelp}
-				monthId={MONTH_ID}
-				yearId={YEAR_ID}
-				month={month}
-				year={year}
-				years={years}
-				onMonth={setMonth}
-				onYear={setYear}
-				invalid={tried && dateWrong !== null}
-			/>
-			<MoneyField
-				id={EPF_ID.monthly}
-				label={EPF.monthly}
-				description={EPF.monthlyHelp}
-				defaultValue={monthly ?? undefined}
-				onLiveChange={setMonthly}
-				onChange={setMonthly}
-				isInvalid={tried && monthlyWrong !== null}
-				errorMessage={
-					monthlyWrong === null || monthly === null
-						? undefined
-						: withFigures(EPF.errors.monthly(formatRinggit(monthly)))
-				}
-				className="max-w-sm"
-			/>
-			{paying ? (
-				<RadioGroup
-					id={EPF_ID.route}
-					label={EPF.route}
-					value={route}
-					onChange={(value) => setRoute(value as VoluntaryRoute)}
-					isInvalid={tried && routeWrong}
-					errorMessage={EPF.errors.route}
-				>
-					{VOLUNTARY_ROUTES.map((each) => (
-						<Radio key={each} value={each}>
-							{EPF.routes[each]}
-						</Radio>
-					))}
-				</RadioGroup>
-			) : null}
-			{pastYearLimit(monthly, route) && monthly !== null ? (
-				<p className="text-small text-content-secondary" data-note="year-limit">
-					{withFigures(EPF.yearLimit(monthly * 12))}
-				</p>
-			) : null}
-			<MoneyField
-				id={EPF_ID.invest}
-				label={EPF.invest}
-				description={EPF.investHelp}
-				defaultValue={invest ?? undefined}
-				onLiveChange={setInvest}
-				onChange={setInvest}
-				isInvalid={tried && investWrong !== null}
-				errorMessage={
-					investWrong === "too-large" && invest !== null
-						? withFigures(FORM.errors["too-large"](formatRinggit(invest)))
-						: undefined
-				}
-				className="max-w-sm"
-			/>
-			{investing ? (
-				<AsAtFields
-					legend={EPF.investAsAt}
-					monthId={EPF_ID.investMonth}
-					yearId={EPF_ID.investYear}
-					month={investMonth}
-					year={investYear}
-					years={investYears}
-					onMonth={setInvestMonth}
-					onYear={setInvestYear}
-					invalid={tried && investDateWrong !== null}
-				/>
-			) : null}
-			<div className="flex flex-wrap gap-2">
-				<Button type="submit">{FORM.save}</Button>
-				<Button variant="secondary" onPress={onCancel}>
-					{FORM.cancel}
-				</Button>
-			</div>
-		</form>
-	);
 }

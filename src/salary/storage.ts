@@ -44,7 +44,11 @@ export interface Saved {
 	wifeDeduction: boolean;
 	/** The day it was last saved, as an ISO date: "2026-06-05". */
 	savedOn: string;
-	/** Kept with the Details; a record saved before #89 has none. */
+	/**
+	 * Kept with the Details; a record saved before #89 has none. Since #311 What you own's EPF item
+	 * holds the figure, and writes it here too, for builds that read it only here
+	 * (src/what-you-own/epf-store.ts).
+	 */
 	savingsNow: SavingsNow | null;
 	/**
 	 * Your map's Option (#90): which dividend record EPF retirement savings use. A record saved
@@ -187,16 +191,32 @@ export function save(saved: Saved): boolean {
 export const heldInTab = () => session !== null;
 
 /**
+ * Saves the whole record a prefilled link's Save writes (#184), but EPF retirement savings now the
+ * link didn't carry stay as saved: since #311 they're What you own's EPF, which a link's Replace
+ * never takes, and this record keeps a copy of them for older builds
+ * (src/what-you-own/epf-store.ts). Taking the copy out would read as the figure emptied.
+ */
+export function saveFromLink(record: Saved): boolean {
+	const loaded = load();
+	const kept = loaded.kind === "empty" ? null : loaded.saved;
+	return save({
+		...record,
+		savingsNow: record.savingsNow ?? kept?.savingsNow ?? null,
+	});
+}
+
+/**
  * Saves Your map's parts into the saved record (#89, #90): EPF retirement savings now (`null`
- * takes it out) and the Option, keeping the Details and their date as they are. Nothing is saved
- * when there are no saved Details to keep them with.
+ * takes it out; since #311 What you own's EPF item writes it, as a copy older builds read) and the
+ * Option, keeping the Details and their date as they are. Nothing is saved when there are no saved
+ * Details to keep them with. Returns whether the record was kept.
  */
 export function saveMapParts(
 	parts: Partial<Pick<Saved, "savingsNow" | "savingsType">>,
-) {
+): boolean {
 	const loaded = load();
 	const saved = loaded.kind === "empty" ? null : loaded.saved;
-	if (saved) save({ ...saved, ...parts });
+	return saved ? save({ ...saved, ...parts }) : false;
 }
 
 /**

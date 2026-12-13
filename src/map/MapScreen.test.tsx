@@ -57,7 +57,7 @@ const norm = (value: string) => value.replace(/\s+/g, " ").trim();
 const text = (node: Element | null) => {
 	if (!node) return "";
 	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll("p, li, div, h1, h2, h3"))
+	for (const block of copy.querySelectorAll("p, li, div, h1, h2, h3, dt, dd"))
 		block.append(" ");
 	return norm(copy.textContent ?? "");
 };
@@ -673,7 +673,7 @@ describe("Your map: the field and its states", () => {
 			name: "Akaun Persaraan now",
 		});
 		expect(box).toHaveAccessibleDescription(
-			"Shown on the KWSP app's home screen and under Simpanan, or in i-Akaun.",
+			"Shown on the KWSP app's home screen and under Simpanan, or in i\u2060-\u2060Akaun.",
 		);
 		expect(box).toHaveValue("");
 		expect(measure()).toBeNull();
@@ -703,7 +703,7 @@ describe("Your map: the field and its states", () => {
 		).toHaveAttribute("href", "/what-you-own#edit-epf");
 		expect(
 			screen.getByText(
-				"Add your Akaun 55 and Akaun Emas above to see where your EPF retirement savings could be by 60.",
+				"Add your Akaun 55 and Akaun Emas on What you own to see where your EPF retirement savings could be by 60.",
 			),
 		).toBeInTheDocument();
 		expect(await axe(container)).toHaveNoViolations();
@@ -712,9 +712,15 @@ describe("Your map: the field and its states", () => {
 		const figure = within(
 			screen.getByRole("region", { name: "Your EPF retirement savings" }),
 		).getByText("RM 252,300.00");
-		expect(figure).toHaveAccessibleDescription(
-			"Entered 7 December 2026 Also shown on What you own, with your other EPF accounts.",
-		);
+		expect(
+			within(figure.closest("dl") as HTMLElement)
+				.getAllByRole("definition")
+				.map((each) => norm(each.textContent ?? "")),
+		).toEqual([
+			"RM 252,300.00",
+			"Entered 7 December 2026",
+			"Also shown on What you own, with your other EPF accounts.",
+		]);
 		expect(measure()).not.toBeNull();
 		// With the working open: happy-dom doesn't hide a closed panel's links.
 		await openWorking();
@@ -850,6 +856,33 @@ describe("Your map: the field and its states", () => {
 		await waitFor(() => expect(measure()).toBeNull());
 	});
 
+	it("Clear saved details in another tab: the page shows it has no details, and nothing comes back (QA311-2)", async () => {
+		saved();
+		await visit("/map");
+		await enter("Akaun Persaraan now", "45000");
+		await waitFor(() =>
+			expect(localStorage.getItem(whatYouOwnStorageKey)).not.toBeNull(),
+		);
+		// Clear removes each record in turn, What you own's before Salary's: this tab hears each.
+		const removed = async (key: string) => {
+			localStorage.removeItem(key);
+			await act(async () => {
+				window.dispatchEvent(
+					new StorageEvent("storage", { key, newValue: null }),
+				);
+			});
+		};
+		await removed(whatYouOwnStorageKey);
+		// In between, Salary's copy of the figure is still there: it isn't carried back.
+		expect(localStorage.getItem(whatYouOwnStorageKey)).toBeNull();
+		await removed(salaryStorageKey);
+		expect(
+			screen.getByRole("heading", { name: "Your map starts from your salary" }),
+		).toBeInTheDocument();
+		expect(localStorage.getItem(whatYouOwnStorageKey)).toBeNull();
+		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
+	});
+
 	it("takes RM5,000,000.00 and says what to enter above it, keeping the last projection", async () => {
 		saved();
 		await visit("/map");
@@ -956,10 +989,18 @@ describe("Remembered on this device (#89): saving", () => {
 				enteredOn: "2026-12-07",
 			}),
 		);
-		// The figure is What you own's (#311): Salary's record isn't saved again for it.
-		expect({ ...stored(), savingsNow: undefined }).toEqual({
+		// The figure is What you own's (#311), written through to Salary's record as the copy older
+		// builds read (CR311-2), the Details as they were.
+		expect(
+			JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null"),
+		).toEqual({
 			...before,
-			savingsNow: undefined,
+			savingsType: "conventional",
+			savingsNow: {
+				amount: 4500050,
+				band: "under-55",
+				enteredOn: "2026-12-07",
+			},
 		});
 		expect(
 			screen.getByText("Entered 7 December 2026", { selector: "p" }),
@@ -992,6 +1033,11 @@ describe("Remembered on this device (#89): saving", () => {
 				asAt: "2026-12",
 				epf: { akaun55: 30000000, emas: 0 },
 				enteredOn: "2026-12-07",
+				salaryCopy: {
+					amount: 30000000,
+					band: "55-to-59",
+					enteredOn: "2026-12-07",
+				},
 			},
 		]);
 	});
@@ -1270,14 +1316,26 @@ describe("Remembered on this device (#89): its age", () => {
 		const figure = within(section).getByText("RM 45,000.00");
 		expect(
 			within(section).getByText(
-				"At 55 KWSP moved your three accounts into Akaun 55. Update these from i-Akaun.",
+				"At 55 KWSP moved your three accounts into Akaun 55. Update these from i\u2060-\u2060Akaun.",
 			),
 		).toBeInTheDocument();
 		expect(dated()).toBe("Entered 1 October 2026");
-		// The figure's description: the date, the note and where the rest is (QA89-4).
-		expect(figure).toHaveAccessibleDescription(
-			"Entered 1 October 2026 At 55 KWSP moved your three accounts into Akaun 55. Update these from i-Akaun. Also shown on What you own, with your other EPF accounts.",
+		// Shown, not a field: a term, then the figure, the date, the note and where the rest is, as
+		// its descriptions, read together (QA89-4, CR311-9).
+		const shown = figure.closest("dl") as HTMLElement;
+		expect(within(shown).getByRole("term")).toHaveTextContent(
+			"Akaun 55 and Akaun Emas now",
 		);
+		expect(
+			within(shown)
+				.getAllByRole("definition")
+				.map((each) => norm(each.textContent ?? "")),
+		).toEqual([
+			"RM 45,000.00",
+			"Entered 1 October 2026",
+			"At 55 KWSP moved your three accounts into Akaun 55. Update these from i\u2060-\u2060Akaun.",
+			"Also shown on What you own, with your other EPF accounts.",
+		]);
 		expect(measure()).not.toBeNull();
 		await openWorking();
 		expect(await axe(container)).toHaveNoViolations();
@@ -1297,7 +1355,7 @@ describe("Remembered on this device (#89): its age", () => {
 		await visit("/map");
 		const note = () =>
 			screen.queryByText(
-				"At 55 KWSP moved your three accounts into Akaun 55. Update these from i-Akaun.",
+				"At 55 KWSP moved your three accounts into Akaun 55. Update these from i\u2060-\u2060Akaun.",
 			);
 		expect(note()).not.toBeNull();
 		// Kept as typed under 55 until then: nothing is moved in storage by reading it.
@@ -1630,7 +1688,16 @@ describe("Remembered on this device (#89): storage that won't keep it", () => {
 		await enter("Akaun Persaraan now", "45000");
 		expect(figureText()).toBe("About RM 691,000 to RM 952,000");
 		await act(() => new Promise((r) => setTimeout(r, 400)));
-		expect(real.getItem(salaryStorageKey)).toBe(record);
+		// Salary's record keeps the copy for older builds (CR311-2), What you own's refused.
+		expect(JSON.parse(real.getItem(salaryStorageKey) ?? "null")).toEqual({
+			...JSON.parse(record ?? "null"),
+			savingsType: "conventional",
+			savingsNow: {
+				amount: 4500000,
+				band: "under-55",
+				enteredOn: "2026-12-07",
+			},
+		});
 		expect(real.getItem(whatYouOwnStorageKey)).toBeNull();
 		// The save was refused: the note says so, not "kept in this browser" (CR218-2).
 		expect(screen.getByText(BLOCKED_NOTE)).toBeInTheDocument();

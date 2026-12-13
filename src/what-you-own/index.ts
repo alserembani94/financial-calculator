@@ -5,6 +5,7 @@
 // Kept light: Salary's "Clear saved details" reaches it through ./storage.ts.
 
 import type { Sen } from "#/design-system";
+import type { SavingsNow } from "#/salary/storage";
 import type { EpfAccounts, VoluntaryRoute } from "./epf";
 
 /**
@@ -138,7 +139,10 @@ export interface UnitsItem extends ItemBase {
  */
 export interface EpfItem extends ItemBase {
 	kind: "epf";
-	/** The accounts as typed, each from 0.00 to RM 5,000,000.00: three under 55, two from 55. */
+	/**
+	 * The accounts as typed, each from 0.00 to RM 5,000,000.00: three under 55, two from 55. Akaun
+	 * 55 takes up to three times that, as the three accounts moved into it at 55 (./epf.ts).
+	 */
 	epf: EpfAccounts;
 	/**
 	 * The day the accounts were last entered, on either page, as an ISO date: Your map's "Entered
@@ -154,6 +158,12 @@ export interface EpfItem extends ItemBase {
 	age?: number;
 	/** Your map's one figure from 55, carried into Akaun 55 until the form is saved (#279, 2). */
 	combined?: true;
+	/**
+	 * Your map's figure as Salary's record holds it (`savingsNow`), as last written there or carried
+	 * in from there (./epf-store.ts): absent when it holds none. A figure there that isn't this one
+	 * was saved since by something else, an older build above all, and is carried in.
+	 */
+	salaryCopy?: SavingsNow;
 }
 
 /** One thing the person owns, as saved (spec #306, "Item shape"). */

@@ -1,14 +1,22 @@
 // EPF retirement savings now, one stored value for What you own and Your map (#311): carried in
-// from Salary's record where Your map used to keep it, read for an age, and written by Your map.
+// from Salary's record where Your map used to keep it, read for an age, written by Your map, and
+// written through to Salary's record for older builds (CR311-2).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clear, salaryStorageKey } from "#/salary/storage";
 import {
-	absorbLegacy,
+	clear,
+	load,
+	type SavingsNow,
+	salaryStorageKey,
+} from "#/salary/storage";
+import {
 	keepSharedSavings,
 	loadOwn,
 	savedAge,
+	saveEpf,
 	sharedSavings,
+	syncAfter,
+	syncWithSalary,
 } from "./epf-store";
 import type { EpfItem, ValueItem } from "./index";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "./storage";
@@ -62,7 +70,7 @@ const epf = (more: Partial<EpfItem> = {}): EpfItem => ({
 	enteredOn: "2026-11-20",
 	...more,
 });
-const under55 = (amount: number, enteredOn = "2026-10-01") => ({
+const under55 = (amount: number, enteredOn = "2026-10-01"): SavingsNow => ({
 	amount,
 	band: "under-55",
 	enteredOn,
@@ -83,6 +91,12 @@ function fullOwn() {
 	});
 }
 
+/** Your map's figure for an age as a page reads it: in step with Salary's record first. */
+const shared = (age: number) => {
+	syncWithSalary();
+	return sharedSavings(age);
+};
+
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(new Date("2026-12-10T09:00:00"));
@@ -96,9 +110,9 @@ afterEach(() => {
 });
 
 describe("Your map's figure, carried from Salary's record into EPF (#311)", () => {
-	it("under 55: into Akaun Persaraan, with its day and month, and out of Salary's record, the rest of it kept", () => {
+	it("under 55: into Akaun Persaraan, with its day and month; Salary's record keeps it as the copy, and the item says so", () => {
 		salary({ savingsNow: under55(4_500_000) });
-		absorbLegacy();
+		syncWithSalary();
 		expect(ownKept()).toEqual([
 			{
 				id: 1,
@@ -107,15 +121,20 @@ describe("Your map's figure, carried from Salary's record into EPF (#311)", () =
 				asAt: "2026-10",
 				epf: { persaraan: 4_500_000, sejahtera: 0, fleksibel: 0 },
 				enteredOn: "2026-10-01",
+				salaryCopy: under55(4_500_000),
 			},
 		]);
-		expect(salaryKept()).toEqual({ ...DETAILS, savingsNow: null });
+		// Not taken out (CR311-2): main's Your map reads it there.
+		expect(salaryKept()).toEqual({
+			...DETAILS,
+			savingsNow: under55(4_500_000),
+		});
 	});
 
 	it("under 55, over an EPF item: Akaun Persaraan replaced, the other accounts and the rest kept, the id kept", () => {
 		own([bank, epf({ monthly: 50_000, route: "topup" })]);
 		salary({ savingsNow: under55(6_000_000, "2026-12-01") });
-		absorbLegacy();
+		syncWithSalary();
 		expect(ownKept()).toEqual([
 			bank,
 			epf({
@@ -124,49 +143,51 @@ describe("Your map's figure, carried from Salary's record into EPF (#311)", () =
 				enteredOn: "2026-12-01",
 				monthly: 50_000,
 				route: "topup",
+				salaryCopy: under55(6_000_000, "2026-12-01"),
 			}),
 		]);
 	});
 
 	it("from 55: into Akaun 55, Akaun Emas at 0.00, with the note until the form is saved (#279, 2)", () => {
 		own([epf({ epf: { akaun55: 100, emas: 200 } })]);
-		salary({
-			age: 57,
-			savingsNow: {
-				amount: 30_000_000,
-				band: "55-to-59",
-				enteredOn: "2026-09-09",
-			},
-		});
-		absorbLegacy();
+		const figure: SavingsNow = {
+			amount: 30_000_000,
+			band: "55-to-59",
+			enteredOn: "2026-09-09",
+		};
+		salary({ age: 57, savingsNow: figure });
+		syncWithSalary();
 		expect(ownKept()).toEqual([
 			epf({
 				asAt: "2026-09",
 				epf: { akaun55: 30_000_000, emas: 0 },
 				enteredOn: "2026-09-09",
 				combined: true,
+				salaryCopy: figure,
 			}),
 		]);
+		expect(salaryKept()).toMatchObject({ savingsNow: figure });
 	});
 
 	it("the next figure under 55 takes the note away", () => {
 		own([epf({ epf: { akaun55: 100, emas: 0 }, combined: true })]);
 		salary({ savingsNow: under55(1_000) });
-		absorbLegacy();
+		syncWithSalary();
 		expect(ownKept()).toEqual([
 			epf({
 				asAt: "2026-10",
 				epf: { persaraan: 1_000, sejahtera: 0, fleksibel: 0 },
 				enteredOn: "2026-10-01",
+				salaryCopy: under55(1_000),
 			}),
 		]);
 	});
 
-	it("does nothing with no figure there, or no record", () => {
-		absorbLegacy();
+	it("does nothing with no figure there and no EPF item, or no record", () => {
+		syncWithSalary();
 		expect(ownKept()).toBeNull();
 		salary();
-		absorbLegacy();
+		syncWithSalary();
 		expect(ownKept()).toBeNull();
 		expect(salaryKept()).toEqual(DETAILS);
 	});
@@ -178,7 +199,35 @@ describe("Your map's figure, carried from Salary's record into EPF (#311)", () =
 		]);
 	});
 
-	it("while What you own's record can't keep it, leaves it in Salary's record, shows it in this tab, and never carries it again over what's typed since", () => {
+	it("runs once: what's typed since on either page is never carried over by the figure carried in", () => {
+		salary({ savingsNow: under55(4_500_000) });
+		syncWithSalary();
+		keepSharedSavings({ amount: 5_000_000, enteredOn: "2026-12-10" }, 30);
+		syncWithSalary();
+		expect(shared(30)?.amount).toBe(5_000_000);
+		expect(salaryKept()).toMatchObject({
+			savingsNow: under55(5_000_000, "2026-12-10"),
+		});
+		// What you own's form, then a read: the same.
+		saveEpf({
+			kind: "epf",
+			name: "",
+			asAt: "2026-12",
+			epf: { persaraan: 7_000_000, sejahtera: 1, fleksibel: 2 },
+			enteredOn: "2026-12-10",
+		});
+		expect(loadOwn().items).toEqual([
+			expect.objectContaining({
+				epf: { persaraan: 7_000_000, sejahtera: 1, fleksibel: 2 },
+				salaryCopy: under55(7_000_000, "2026-12-10"),
+			}),
+		]);
+		expect(salaryKept()).toMatchObject({
+			savingsNow: under55(7_000_000, "2026-12-10"),
+		});
+	});
+
+	it("while What you own's record can't keep it, shows it in this tab and leaves it in Salary's record, where a new figure is still carried in", () => {
 		salary({ savingsNow: under55(4_500_000) });
 		fullOwn();
 		expect(loadOwn()).toMatchObject({
@@ -187,41 +236,318 @@ describe("Your map's figure, carried from Salary's record into EPF (#311)", () =
 		});
 		expect(ownKept()).toBeNull();
 		expect(salaryKept()).toMatchObject({ savingsNow: under55(4_500_000) });
-		// Your map changes it in this tab: the next read keeps the change.
+		// Your map changes it in this tab: written through to Salary's record, which keeps it.
 		expect(
 			keepSharedSavings({ amount: 5_000_000, enteredOn: "2026-12-10" }, 30),
 		).toBe(false);
-		expect(sharedSavings(30)?.amount).toBe(5_000_000);
-		// A new figure in Salary's record (a link's Save) is carried in again.
+		expect(shared(30)?.amount).toBe(5_000_000);
+		expect(salaryKept()).toMatchObject({
+			savingsNow: under55(5_000_000, "2026-12-10"),
+		});
+		// A new figure in Salary's record (an older build's) is carried in.
 		salary({ savingsNow: under55(7_000_000, "2026-12-10") });
-		expect(sharedSavings(30)?.amount).toBe(7_000_000);
-	});
-
-	it("Clear saved details forgets that this tab carried it: the same figure saved again is carried in", () => {
-		salary({ savingsNow: under55(4_500_000) });
-		fullOwn();
-		absorbLegacy();
-		vi.unstubAllGlobals();
-		clear();
-		// The same figure, saved again in Salary's record (a link's Save), once What you own's
-		// record can keep it.
-		salary({ savingsNow: under55(4_500_000) });
-		absorbLegacy();
-		expect(ownKept()).toEqual([
-			expect.objectContaining({
-				epf: expect.objectContaining({ persaraan: 4_500_000 }),
-			}),
-		]);
-		expect(salaryKept()).toMatchObject({ savingsNow: null });
+		expect(shared(30)?.amount).toBe(7_000_000);
 	});
 
 	it("a newer build's What you own record is read-only: the figure stays in Salary's record", () => {
-		const newer = JSON.stringify({ version: 2, items: [bank] });
+		const newer = JSON.stringify({ version: 3, items: [bank] });
 		localStorage.setItem(whatYouOwnStorageKey, newer);
 		salary({ savingsNow: under55(4_500_000) });
-		absorbLegacy();
+		syncWithSalary();
 		expect(localStorage.getItem(whatYouOwnStorageKey)).toBe(newer);
 		expect(salaryKept()).toMatchObject({ savingsNow: under55(4_500_000) });
+		expect(shared(30)?.amount).toBe(4_500_000);
+	});
+});
+
+describe("Your map's figure, written through to Salary's record for older builds (CR311-2, QA311-1)", () => {
+	it("an edit on Your map, under 55: Akaun Persaraan, in Salary's record as main's Your map reads it", () => {
+		salary();
+		own([epf({ salaryCopy: undefined })]);
+		keepSharedSavings({ amount: 4_000_000, enteredOn: "2026-12-10" }, 30);
+		// Salary's own reader, the one main's Your map uses (unchanged since main).
+		const loaded = load();
+		expect(loaded.kind === "saved" && loaded.saved.savingsNow).toEqual(
+			under55(4_000_000, "2026-12-10"),
+		);
+	});
+
+	it("What you own's form from 55: Akaun 55 and Akaun Emas together, with the band for Salary's age", () => {
+		salary({ age: 58 });
+		saveEpf({
+			kind: "epf",
+			name: "",
+			asAt: "2026-12",
+			epf: { akaun55: 30_000_000, emas: 1_234_567 },
+			enteredOn: "2026-12-10",
+		});
+		const loaded = load();
+		expect(loaded.kind === "saved" && loaded.saved.savingsNow).toEqual({
+			amount: 31_234_567,
+			band: "55-to-59",
+			enteredOn: "2026-12-10",
+		});
+		expect(ownKept()).toEqual([
+			expect.objectContaining({
+				salaryCopy: {
+					amount: 31_234_567,
+					band: "55-to-59",
+					enteredOn: "2026-12-10",
+				},
+			}),
+		]);
+	});
+
+	it("an age that crosses 55 on Salary: the moved figure is written the next time either page reads it", () => {
+		const copy = under55(4_500_000, "2026-11-20");
+		salary({ savingsNow: copy });
+		own([epf({ salaryCopy: copy })]);
+		syncWithSalary();
+		// Salary saves the new age, keeping the copy as it was.
+		salary({ age: 55, savingsNow: copy });
+		expect(shared(55)).toMatchObject({ amount: 6_000_000, moved: true });
+		expect(salaryKept()).toMatchObject({
+			savingsNow: {
+				amount: 6_000_000,
+				band: "55-to-59",
+				enteredOn: "2026-11-20",
+			},
+		});
+		// In step now: read again, nothing moves.
+		const before = [
+			localStorage.getItem(salaryStorageKey),
+			localStorage.getItem(whatYouOwnStorageKey),
+		];
+		syncWithSalary();
+		expect([
+			localStorage.getItem(salaryStorageKey),
+			localStorage.getItem(whatYouOwnStorageKey),
+		]).toEqual(before);
+	});
+
+	it("past what Salary's record takes (Akaun 55 moved at 55, PM311-3): none there, and the item holds it", () => {
+		salary({ age: 56 });
+		own([
+			epf({
+				epf: { persaraan: 500_000_000, sejahtera: 13_000_000, fleksibel: 55 },
+			}),
+		]);
+		expect(shared(56)?.amount).toBe(513_000_055);
+		const loaded = load();
+		expect(loaded.kind === "saved" && loaded.saved.savingsNow).toBeNull();
+		expect(ownKept()).toEqual([
+			expect.not.objectContaining({ salaryCopy: expect.anything() }),
+		]);
+	});
+
+	it("no age saved: nothing written to Salary's record", () => {
+		salary({ age: null });
+		saveEpf({
+			kind: "epf",
+			name: "",
+			asAt: "2026-12",
+			epf: { persaraan: 1, sejahtera: 0, fleksibel: 0 },
+			enteredOn: "2026-12-10",
+			age: 30,
+		});
+		expect(salaryKept()).toEqual({ ...DETAILS, age: null });
+	});
+
+	it("an older tab's figure, saved after this page's: the newest wins, and is carried in", () => {
+		salary();
+		keepSharedSavings({ amount: 4_000_000, enteredOn: "2026-12-09" }, 30);
+		own([
+			...((ownKept() ?? []) as EpfItem[]).map((each) => ({
+				...each,
+				epf: { persaraan: 4_000_000, sejahtera: 1_000, fleksibel: 2_000 },
+			})),
+		]);
+		// Main's Your map in an older tab writes Salary's record as it always did.
+		salary({ savingsNow: under55(8_000_000, "2026-12-10") });
+		expect(shared(30)).toMatchObject({
+			amount: 8_000_000,
+			enteredOn: "2026-12-10",
+		});
+		expect(ownKept()).toEqual([
+			expect.objectContaining({
+				epf: { persaraan: 8_000_000, sejahtera: 1_000, fleksibel: 2_000 },
+				salaryCopy: under55(8_000_000, "2026-12-10"),
+			}),
+		]);
+	});
+
+	it("an older tab's figure from 55 takes the place of the split (CR311-5): the newest wins", () => {
+		salary({ age: 57 });
+		saveEpf({
+			kind: "epf",
+			name: "",
+			asAt: "2026-12",
+			epf: { akaun55: 1_000_000, emas: 200_000 },
+			enteredOn: "2026-12-09",
+			monthly: 10_000,
+			route: "simpan",
+		});
+		const figure: SavingsNow = {
+			amount: 1_500_000,
+			band: "55-to-59",
+			enteredOn: "2026-12-10",
+		};
+		salary({ age: 57, savingsNow: figure });
+		expect(loadOwn().items).toEqual([
+			expect.objectContaining({
+				epf: { akaun55: 1_500_000, emas: 0 },
+				combined: true,
+				monthly: 10_000,
+				route: "simpan",
+			}),
+		]);
+	});
+
+	it.each([
+		[
+			"Persaraan was all it held: EPF goes",
+			{ epf: { persaraan: 1, sejahtera: 0, fleksibel: 0 } },
+			[],
+		],
+		[
+			"it held more: Persaraan is 0.00",
+			{ epf: { persaraan: 1, sejahtera: 5, fleksibel: 0 } },
+			[
+				expect.objectContaining({
+					epf: { persaraan: 0, sejahtera: 5, fleksibel: 0 },
+					enteredOn: "2026-12-10",
+				}),
+			],
+		],
+	])("an older tab's emptied field (no figure where this page wrote one): %s", (_, more, after) => {
+		salary();
+		own([bank]);
+		saveEpf({
+			kind: "epf",
+			name: "",
+			asAt: "2026-12",
+			enteredOn: "2026-12-09",
+			...(more as Pick<EpfItem, "epf">),
+		});
+		expect(salaryKept()).toMatchObject({ savingsNow: { amount: 1 } });
+		// Main's Your map empties its field in an older tab.
+		salary({ savingsNow: null });
+		expect(loadOwn().items).toEqual([bank, ...after]);
+	});
+
+	it("a crash after the item's save, before Salary's: the next read writes the new figure through, never the old one back", () => {
+		salary({ savingsNow: under55(4_500_000) });
+		syncWithSalary();
+		// The item saved with the new figure and its old copy, as `keepSharedSavings` saves it first.
+		const [item] = ownKept() as EpfItem[];
+		own([
+			{
+				...item,
+				epf: { ...item.epf, persaraan: 9_000_000 },
+				enteredOn: "2026-12-10",
+			},
+		]);
+		expect(shared(30)?.amount).toBe(9_000_000);
+		expect(salaryKept()).toMatchObject({
+			savingsNow: under55(9_000_000, "2026-12-10"),
+		});
+	});
+
+	it("a crash after Salary's save, before the item's copy: the next read carries the same figure in, and records it", () => {
+		salary({ savingsNow: under55(4_500_000) });
+		syncWithSalary();
+		const [item] = ownKept() as EpfItem[];
+		own([
+			{
+				...item,
+				epf: { ...item.epf, persaraan: 9_000_000 },
+				enteredOn: "2026-12-10",
+			},
+		]);
+		salary({ savingsNow: under55(9_000_000, "2026-12-10") });
+		expect(shared(30)?.amount).toBe(9_000_000);
+		expect(ownKept()).toEqual([
+			expect.objectContaining({
+				salaryCopy: under55(9_000_000, "2026-12-10"),
+			}),
+		]);
+	});
+
+	it("Salary's record refusing the write (full): the copy stays what it holds, so a later read writes the change, never the old figure back", async () => {
+		salary({ savingsNow: under55(4_500_000) });
+		syncWithSalary();
+		const real = localStorage;
+		vi.stubGlobal("localStorage", {
+			getItem: (key: string) => real.getItem(key),
+			setItem: (key: string, value: string) => {
+				if (key === salaryStorageKey)
+					throw new DOMException("Full", "QuotaExceededError");
+				real.setItem(key, value);
+			},
+			removeItem: (key: string) => real.removeItem(key),
+			clear: () => real.clear(),
+		});
+		expect(
+			keepSharedSavings({ amount: 5_000_000, enteredOn: "2026-12-10" }, 30),
+		).toBe(true);
+		vi.unstubAllGlobals();
+		expect(ownKept()).toEqual([
+			expect.objectContaining({
+				epf: expect.objectContaining({ persaraan: 5_000_000 }),
+				salaryCopy: under55(4_500_000),
+			}),
+		]);
+		expect(salaryKept()).toMatchObject({ savingsNow: under55(4_500_000) });
+		// Another tab (fresh modules, no copy held in memory) reads it.
+		vi.resetModules();
+		const fresh = await import("./epf-store");
+		fresh.syncWithSalary();
+		expect(fresh.sharedSavings(30)?.amount).toBe(5_000_000);
+		expect(salaryKept()).toMatchObject({
+			savingsNow: under55(5_000_000, "2026-12-10"),
+		});
+	});
+
+	it("another tab's Clear removes What you own's record before Salary's: nothing is carried back in between (QA311-2)", () => {
+		salary({ savingsNow: under55(4_500_000) });
+		syncWithSalary();
+		localStorage.removeItem(whatYouOwnStorageKey);
+		syncAfter(
+			new StorageEvent("storage", {
+				key: whatYouOwnStorageKey,
+				newValue: null,
+			}),
+		);
+		expect(ownKept()).toBeNull();
+		syncAfter(new StorageEvent("storage", { key: null }));
+		expect(ownKept()).toBeNull();
+		// Positive control: any other change syncs, and would have carried it back.
+		syncAfter(
+			new StorageEvent("storage", {
+				key: salaryStorageKey,
+				newValue: localStorage.getItem(salaryStorageKey),
+			}),
+		);
+		expect(ownKept()).toHaveLength(1);
+	});
+
+	it("Clear saved details clears both records", () => {
+		salary({ savingsNow: under55(4_500_000) });
+		own([bank]);
+		syncWithSalary();
+		expect(ownKept()).toHaveLength(2);
+		clear();
+		expect(localStorage.getItem(salaryStorageKey)).toBeNull();
+		expect(localStorage.getItem(whatYouOwnStorageKey)).toBeNull();
+	});
+
+	it("main's Clear (Salary's record only), then details saved again: the figure reads as emptied", () => {
+		salary({ savingsNow: under55(4_500_000) });
+		syncWithSalary();
+		localStorage.removeItem(salaryStorageKey);
+		expect(shared(30)?.amount).toBe(4_500_000);
+		salary();
+		expect(shared(30)).toBeNull();
 	});
 });
 

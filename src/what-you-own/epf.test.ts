@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readLink } from "#/prefill/link";
 import { SAVINGS_NOW_MAX } from "#/projection";
+import { pairs } from "#/site/test/wording-walk";
 import {
 	accountProblem,
 	accountsAt,
@@ -142,5 +143,27 @@ describe("EPF_HASH", () => {
 		expect(readLink(EPF_HASH)).toEqual({ kind: "none" });
 		// What it must not be: `#epf` reads as a link's epf key with no value.
 		expect(readLink("#epf").kind).not.toBe("none");
+	});
+});
+
+describe("KWSP's i-names on a line (PM311-2)", () => {
+	// A hyphen with a word joiner on each side: the self-hosted fonts have no glyph for U+2011, the
+	// non-breaking hyphen, so the site joins words as it does Malay's doubled words.
+	const unjoined = /\bi(?:-|⁠-(?!⁠))(?:Akaun|Invest|Topup|Simpan)\b/u;
+
+	it("joins every one, in every string of every page, in English and Malay", () => {
+		const all = pairs.flatMap(([, en, ms]) => [...en, ...ms]);
+		const named = all.filter(([, text]) =>
+			/\bi⁠-⁠(?:Akaun|Invest|Topup|Simpan)\b/u.test(text),
+		);
+		// What you own's and Your map's: each of the four, in both languages.
+		expect(named.length).toBeGreaterThan(20);
+		expect(all.filter(([, text]) => unjoined.test(text))).toEqual([]);
+	});
+
+	it("would catch one that isn't (positive control)", () => {
+		for (const text of ["in i-Akaun", "i⁠-Simpan", "melalui i-Topup"])
+			expect(unjoined.test(text), text).toBe(true);
+		expect(unjoined.test("i⁠-⁠Invest")).toBe(false);
 	});
 });

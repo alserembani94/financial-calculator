@@ -531,6 +531,19 @@ describe("Your map from a prefilled link: ages", () => {
 		).toBeNull();
 		expect(measure()).not.toBeNull();
 	});
+
+	it("from 55, a link's figure is a field here, so its prompt points above, not to What you own (builder Q10)", async () => {
+		const user = userEvent.setup();
+		await visit("/map#gross=5000&age=57&epf=300000");
+		await user.clear(screen.getByRole("textbox"));
+		await waitFor(() =>
+			expect(
+				screen.getByText(
+					"Add your Akaun 55 and Akaun Emas above to see where your EPF retirement savings could be by 60.",
+				),
+			).toBeInTheDocument(),
+		);
+	});
 });
 
 describe("Your map from a prefilled link: a newer link in the same tab", () => {

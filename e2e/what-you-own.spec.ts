@@ -68,21 +68,21 @@ const WORDS = {
 		akaun55: "Akaun 55",
 		monthly: "Voluntary contribution a month (optional)",
 		route: "How it's paid",
-		simpan: "i-Simpan, paid by you",
-		invest: "i-Invest units (optional)",
+		simpan: "i\u2060-\u2060Simpan, paid by you",
+		invest: "Value of i\u2060-\u2060Invest units (optional)",
 		errorAge: "Enter your age",
 		errorAccount:
 			"RM 5,000,000.01 is more than this page can keep (RM 5,000,000.00 an account).",
 		errorRoute: "Please choose how it's paid.",
 		yearLimit:
-			"That's RM 108,000.00 a year. EPF's limit for voluntary contributions such as i-Simpan is RM 100,000.00 a year.",
+			"That's RM 108,000.00 a year. EPF's limit for voluntary contributions such as i\u2060-\u2060Simpan is RM 100,000.00 a year.",
 		accounts:
 			"Persaraan RM 45,000.00 · Sejahtera RM 9,000.00 · Fleksibel RM 0.00",
 		accountsAfterMap:
 			"Persaraan RM 50,000.00 · Sejahtera RM 9,000.00 · Fleksibel RM 0.00",
-		voluntary: "Adding RM 500.00 a month through i-Simpan",
+		voluntary: "Adding RM 500.00 a month through i\u2060-\u2060Simpan",
 		moved:
-			"At 55 KWSP moved your three accounts into Akaun 55. Update these from i-Akaun.",
+			"At 55 KWSP moved your three accounts into Akaun 55. Update these from i\u2060-\u2060Akaun.",
 		map: "/map",
 		mapField: "Akaun Persaraan now",
 		alsoShown: "Also shown on What you own, with your other EPF accounts.",
@@ -134,21 +134,21 @@ const WORDS = {
 		akaun55: "Akaun 55",
 		monthly: "Caruman sukarela sebulan (pilihan)",
 		route: "Cara caruman ini dibayar",
-		simpan: "i-Simpan, dibayar sendiri",
-		invest: "Unit i-Invest (pilihan)",
+		simpan: "i\u2060-\u2060Simpan, anda bayar sendiri",
+		invest: "Nilai unit i\u2060-\u2060Invest (pilihan)",
 		errorAge: "Sila masukkan umur anda",
 		errorAccount:
 			"RM 5,000,000.01 melebihi had halaman ini (RM 5,000,000.00 setiap akaun).",
 		errorRoute: "Sila pilih cara caruman ini dibayar.",
 		yearLimit:
-			"Jumlah ini RM 108,000.00 setahun. Had KWSP bagi caruman sukarela seperti i-Simpan ialah RM 100,000.00 setahun.",
+			"Ini bersamaan RM 108,000.00 setahun. Had KWSP bagi caruman sukarela seperti i\u2060-\u2060Simpan ialah RM 100,000.00 setahun.",
 		accounts:
 			"Persaraan RM 45,000.00 · Sejahtera RM 9,000.00 · Fleksibel RM 0.00",
 		accountsAfterMap:
 			"Persaraan RM 50,000.00 · Sejahtera RM 9,000.00 · Fleksibel RM 0.00",
-		voluntary: "Menambah RM 500.00 sebulan melalui i-Simpan",
+		voluntary: "Menambah RM 500.00 sebulan melalui i\u2060-\u2060Simpan",
 		moved:
-			"Pada umur 55, KWSP telah memindahkan simpanan ketiga-\u2060tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i-Akaun.",
+			"Pada umur 55, KWSP telah memindahkan simpanan ketiga-\u2060tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i\u2060-\u2060Akaun.",
 		map: "/ms/map",
 		mapField: "Baki Akaun Persaraan sekarang",
 		alsoShown:
@@ -179,7 +179,7 @@ async function seedItems(page: Page, items: Record<string, unknown>[]) {
 				sessionStorage.setItem("own-seeded", "1");
 			}
 		},
-		[KEY, JSON.stringify({ version: 1, items })],
+		[KEY, JSON.stringify({ version: 2, items })],
 	);
 }
 
@@ -476,7 +476,7 @@ for (const lang of LANGS)
 			]);
 			expect(await total(page)).toBe("2324800");
 			expect(await stored(page)).toEqual({
-				version: 1,
+				version: 2,
 				items: [
 					{
 						id: 1,

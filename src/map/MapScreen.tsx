@@ -52,6 +52,7 @@ import {
 	heldInTab,
 	isStale,
 	type SavingsNow,
+	salaryStorageKey,
 	saveMapParts,
 	savingsBandAt,
 	today,
@@ -64,10 +65,11 @@ import { SITE_WORDS } from "#/site/words";
 import { breakAfterCommas } from "#/what-you-own/break-after-commas";
 import { EPF_HASH } from "#/what-you-own/epf";
 import {
-	absorbLegacy,
 	keepSharedSavings,
 	type SharedSavings,
 	sharedSavings,
+	syncAfter,
+	syncWithSalary,
 } from "#/what-you-own/epf-store";
 import { loadWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
 import { MAP_WORDS } from "./words";
@@ -208,10 +210,10 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	const { DEVICE, PRIVACY } = useWords(SHARED_SALARY_WORDS);
 	const { PAGE } = useWords(MAP_WORDS);
 	const href = usePageHref();
-	// A figure still in Salary's record is What you own's EPF from now on (#311): carried there
-	// first, so a link's Replace never takes it, as it never takes What you own's EPF.
+	// Your map's figure is What you own's EPF from now on (#311), with a copy in Salary's record for
+	// older builds: a figure saved there by one of them is carried in first, and the copy written.
 	const [shown, setShown] = useState(() => {
-		absorbLegacy();
+		syncWithSalary();
 		return shownDetails();
 	});
 	// Everything the link brought, for the band, and the commitments shown: the link's while they
@@ -240,13 +242,22 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 		if (savingsType !== undefined) saveMapParts({ savingsType });
 		setHeld(heldInTab() || !epfKept);
 	};
-	// What you own changed the shared figure in another tab, or all of storage was cleared: show
-	// what's kept now (#311). Never over a link's unsaved details, which don't read it.
+	// Another tab changed the shared figure (What you own's record, #311), or Salary's record: its
+	// details, the copy of the figure an older build wrote, or Clear saved details, which removes
+	// both records key by key (QA311-2). Show what's kept now. A `null` key is all of storage
+	// cleared by something else (the browser's own tools): read again too. Never over a link's
+	// unsaved details, which don't read it.
 	const [epfSeen, setEpfSeen] = useState(0);
 	useEffect(() => {
 		if (unsaved) return;
 		const onStorage = (event: StorageEvent) => {
-			if (event.key !== null && event.key !== whatYouOwnStorageKey) return;
+			if (
+				event.key !== null &&
+				event.key !== whatYouOwnStorageKey &&
+				event.key !== salaryStorageKey
+			)
+				return;
+			syncAfter(event);
 			const next = shownDetails();
 			setShown(next);
 			setRestored(mapDetails(next));
@@ -260,6 +271,8 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	const [cleared, setCleared] = useState(false);
 	/** After Save or Discard: what's shown now, from the saved record. */
 	const showAgain = (rulesYear?: Year) => {
+		// A link's Save may have written EPF savings to Salary's record: carried in first (#311).
+		syncWithSalary();
 		const next = shownDetails();
 		const details = mapDetails(next);
 		setShown(next);
@@ -494,7 +507,6 @@ function Projection({
 	const readOnly = shared && from55;
 	const headingId = useId();
 	const enteredId = useId();
-	const movedId = useId();
 	const alsoId = useId();
 	// The help, then the date and the notes: heard on tabbing into the field (QA89-4).
 	const describedBy =
@@ -511,26 +523,34 @@ function Projection({
 						{FIELD.heading}
 					</h2>
 					{readOnly ? (
-						<div className="flex flex-col items-start gap-1">
-							<p className="text-body font-semibold">{FIELD.label(true)}</p>
-							<p
-								className="text-body tabular-nums"
-								data-figure="epf-now"
-								aria-describedby={
-									[
-										entry !== null && enteredId,
-										moved && movedId,
-										entry !== null && alsoId,
-									]
-										.filter(Boolean)
-										.join(" ") || undefined
-								}
-							>
+						// Shown, not a field: a term and its descriptions, so a screen reader gives the
+						// label, the figure, then the date and notes, together (CR311-9).
+						<dl className="flex flex-col items-start gap-1">
+							<dt className="text-body font-semibold">{FIELD.label(true)}</dt>
+							<dd className="text-body tabular-nums" data-figure="epf-now">
 								{entry === null
 									? FIELD.notEntered
 									: breakAfterCommas(formatRinggit(entry.amount))}
-							</p>
-						</div>
+							</dd>
+							{entry !== null ? (
+								<dd
+									id={enteredId}
+									className="text-small text-content-secondary"
+								>
+									{FIELD.entered(entry.enteredOn, isStale(entry.enteredOn))}
+								</dd>
+							) : null}
+							{moved ? (
+								<dd className="self-stretch">
+									<InlineAlert tone="neutral" title={FIELD.moved} />
+								</dd>
+							) : null}
+							{entry !== null ? (
+								<dd id={alsoId} className="text-small text-content-secondary">
+									{FIELD.alsoShown}
+								</dd>
+							) : null}
+						</dl>
 					) : (
 						<MoneyField
 							id="epf"
@@ -561,15 +581,12 @@ function Projection({
 							className="max-w-sm"
 						/>
 					)}
-					{entry !== null ? (
+					{!readOnly && entry !== null ? (
 						<p id={enteredId} className="text-small text-content-secondary">
 							{FIELD.entered(entry.enteredOn, isStale(entry.enteredOn))}
 						</p>
 					) : null}
-					{readOnly && moved ? (
-						<InlineAlert id={movedId} tone="neutral" title={FIELD.moved} />
-					) : null}
-					{shared && entry !== null ? (
+					{!readOnly && shared && entry !== null ? (
 						<p id={alsoId} className="text-small text-content-secondary">
 							{FIELD.alsoShown}
 						</p>
@@ -614,7 +631,7 @@ function Projection({
 			) : (
 				<Card>
 					<p className="text-body text-content-secondary">
-						{STATES.noSavings(from55)}
+						{readOnly ? STATES.noSavingsOnOwn : STATES.noSavings(from55)}
 					</p>
 				</Card>
 			)}

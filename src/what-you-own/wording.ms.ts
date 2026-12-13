@@ -84,15 +84,18 @@ export const LIST: Words<typeof en.LIST> = {
 	editNotEntered: (name) => `Ubah ${name}, belum dimasukkan`,
 	// Draf (§19).
 	voluntary: (amount, route) =>
-		`Menambah ${formatRinggit(amount)} sebulan melalui ${route === "topup" ? "i-Topup" : "i-Simpan"}`,
+		`Menambah ${formatRinggit(amount)} sebulan melalui ${route === "topup" ? "i\u2060-\u2060Topup" : "i\u2060-\u2060Simpan"}`,
 	// Draf (§19).
 	invest: (value, month) =>
-		`Juga unit i-Invest: ${formatRinggit(value)}, pada ${formatMonth(month, "ms")}. Tidak termasuk dalam jumlah semua akaun KWSP.`,
+		`Unit i\u2060-\u2060Invest bernilai ${formatRinggit(value)} pada ${formatMonth(month, "ms")}. Tidak dikira dalam jumlah semua akaun KWSP.`,
 };
 
 export const EPF: Words<typeof en.EPF> = {
 	intro:
 		"Seperti dalam aplikasi KWSP anda. Akaun Persaraan ialah angka yang sama di Peta anda.",
+	// Draf (§19).
+	intro55:
+		"Seperti dalam aplikasi KWSP anda. Jumlah Akaun 55 dan Akaun Emas ialah angka yang sama di Peta anda.",
 	persaraan: "Akaun Persaraan",
 	sejahtera: "Akaun Sejahtera",
 	fleksibel: "Akaun Fleksibel",
@@ -107,23 +110,28 @@ export const EPF: Words<typeof en.EPF> = {
 	// Draf (§19).
 	route: "Cara caruman ini dibayar",
 	routes: {
-		topup: "i-Topup, melalui potongan gaji oleh majikan",
-		simpan: "i-Simpan, dibayar sendiri",
+		topup: "i\u2060-\u2060Topup, melalui potongan gaji oleh majikan",
+		simpan: "i\u2060-\u2060Simpan, anda bayar sendiri",
 	},
 	// Draf (§19).
 	yearLimit: (yearly) =>
-		`Jumlah ini ${formatRinggit(yearly)} setahun. Had KWSP bagi caruman sukarela seperti i-Simpan ialah ${formatRinggit(VOLUNTARY_YEAR_LIMIT)} setahun.`,
+		`Ini bersamaan ${formatRinggit(yearly)} setahun. Had KWSP bagi caruman sukarela seperti i\u2060-\u2060Simpan ialah ${formatRinggit(VOLUNTARY_YEAR_LIMIT)} setahun.`,
 	// Draf (§19).
-	invest: "Unit i-Invest (pilihan)",
+	invest: "Nilai unit i\u2060-\u2060Invest (pilihan)",
+	// Draf (§19).
 	investHelp:
-		"Nilai unit yang anda beli melalui i-Invest. Wang itu telah dikeluarkan daripada Akaun Persaraan, jadi ia tidak termasuk dalam akaun di atas atau jumlah semua akaun KWSP. Jika jumlah dalam i-Akaun anda sudah merangkumi unit ini, jangan tambahkannya sekali lagi.",
-	investAsAt: "Unit i-Invest pada",
+		"Nilai unit yang anda beli melalui i\u2060-\u2060Invest. Wang itu telah dipindahkan daripada Akaun Persaraan, jadi tidak termasuk dalam akaun di atas atau dalam jumlah semua akaun KWSP.",
+	// Draf (§19).
+	investHelp55:
+		"Nilai unit yang anda beli melalui i\u2060-\u2060Invest. Unit ini tidak termasuk dalam akaun di atas atau dalam jumlah semua akaun KWSP.",
+	// Draf (§19).
+	investAsAt: "Nilai unit i\u2060-\u2060Invest pada",
 	// Draf (§19).
 	moved:
-		"Pada umur 55, KWSP telah memindahkan simpanan ketiga-⁠tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i-Akaun.",
+		"Pada umur 55, KWSP telah memindahkan simpanan ketiga-⁠tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i\u2060-\u2060Akaun.",
 	// Draf (§19).
 	combined:
-		"Ini angka tunggal yang anda masukkan di Peta anda bagi Akaun 55 dan Akaun Emas bersama. Jika anda tahu baki setiap akaun, masukkannya secara berasingan.",
+		"Ini ialah satu angka yang anda masukkan di Peta anda bagi gabungan Akaun 55 dan Akaun Emas. Jika anda tahu baki setiap akaun, masukkan baki itu secara berasingan.",
 	errors: {
 		account: (typed) =>
 			`${typed} melebihi had halaman ini (${formatRinggit(EPF_ACCOUNT_MAX)} setiap akaun).`,

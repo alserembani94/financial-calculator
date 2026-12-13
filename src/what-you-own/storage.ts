@@ -9,6 +9,7 @@
 // Kept light: Salary's "Clear saved details" imports `clearWhatYouOwn`.
 
 import { AGE_MAX, AGE_MIN } from "#/breakdown";
+import type { SavingsNow } from "#/salary/storage";
 import {
 	cleanName,
 	isMonth,
@@ -18,6 +19,7 @@ import {
 	thisMonth,
 } from "#/site/device-list";
 import {
+	AKAUN55_MAX,
 	EPF_ACCOUNT_MAX,
 	type EpfAccounts,
 	isPastDay,
@@ -48,10 +50,14 @@ export const whatYouOwnStorageKey = "petawang-what-you-own";
  * (src/site/device-list.ts), so no item of these kinds is lost or rewritten by it; and no build
  * before this one ever saved these kinds in another shape (#307's picker had them disabled).
  *
- * Still 1 with EPF (#311), for the same reason: EPF is a kind #307's and #310's builds never read
- * (their picker had it disabled), so they keep an EPF item as it is.
+ * 2 with EPF (#311, CR311-1). #307's and #310's builds read EPF as an item they can't read, and
+ * would keep it as it is, but they keep 50 entries at most, on load and on save: with 50 other items
+ * and EPF, their next save would drop one of them (EPF, or the 50th other item). At 2 they read the
+ * record as a newer build's, and never write it (tested against #310's own reader, frozen in
+ * ./test/build-310/). No released build reads 1, so this costs nobody anything; a rollback past
+ * #311 leaves What you own read-only, with nothing lost.
  */
-export const WHAT_YOU_OWN_VERSION = 1;
+export const WHAT_YOU_OWN_VERSION = 2;
 
 /** What's saved, read back. With storage blocked, full or newer, `items` is this tab's copy. */
 export type Loaded = ListLoaded<Item>;
@@ -60,7 +66,10 @@ export type Loaded = ListLoaded<Item>;
 const isSen = (value: unknown, max: number): value is number =>
 	isWhole(value) && value >= 0 && value <= max;
 
-/** EPF's accounts, if each is 0.00 to RM 5,000,000.00 and they're one age's set; otherwise null. */
+/**
+ * EPF's accounts, if each is 0.00 to RM 5,000,000.00 (Akaun 55 to `AKAUN55_MAX`) and they're one
+ * age's set; otherwise null.
+ */
 function accountsFrom(value: unknown): EpfAccounts | null {
 	if (value === null || typeof value !== "object" || Array.isArray(value))
 		return null;
@@ -71,7 +80,7 @@ function accountsFrom(value: unknown): EpfAccounts | null {
 	const ok = (each: unknown) => isSen(each, EPF_ACCOUNT_MAX);
 	if (ok(persaraan) && ok(sejahtera) && ok(fleksibel) && akaun55 === undefined)
 		return { persaraan, sejahtera, fleksibel };
-	if (ok(akaun55) && ok(emas) && persaraan === undefined)
+	if (isSen(akaun55, AKAUN55_MAX) && ok(emas) && persaraan === undefined)
 		return { akaun55, emas };
 	return null;
 }
@@ -87,7 +96,8 @@ function epfFrom(
 ): EpfItem | null {
 	const accounts = accountsFrom(record.epf);
 	if (accounts === null) return null;
-	const { enteredOn, monthly, route, invest, age, combined } = record;
+	const { enteredOn, monthly, route, invest, age, combined, salaryCopy } =
+		record;
 	const now = thisMonth();
 	const investValue =
 		invest !== null && typeof invest === "object" && !Array.isArray(invest)
@@ -117,7 +127,24 @@ function epfFrom(
 			}),
 		...(isWhole(age) && age >= AGE_MIN && age <= AGE_MAX && { age }),
 		...(combined === true && isFrom55Accounts(accounts) && { combined }),
+		...(isSavingsNow(salaryCopy) && { salaryCopy }),
 	};
+}
+
+/**
+ * Whether a value is Your map's figure as Salary's record keeps it (`SavingsNow`): whole sen from
+ * 0.00, its age band, and a real day no later than today. Salary's own reader checks the most too;
+ * one it wouldn't read never matches what it holds, so it's carried in again, as it should be.
+ */
+function isSavingsNow(value: unknown): value is SavingsNow {
+	if (value === null || typeof value !== "object" || Array.isArray(value))
+		return false;
+	const { amount, band, enteredOn } = value as Record<string, unknown>;
+	return (
+		isSen(amount, Number.MAX_SAFE_INTEGER) &&
+		(band === "under-55" || band === "55-to-59") &&
+		isPastDay(enteredOn)
+	);
 }
 
 const isFrom55Accounts = (accounts: EpfAccounts) => "akaun55" in accounts;
@@ -216,22 +243,8 @@ export const lastIdKept = record.lastIdKept;
  */
 export const saveWhatYouOwn = record.save;
 
-/**
- * Your map's figure from Salary's record last carried in by this tab while this record couldn't
- * keep it (`absorbLegacy` in ./epf-store.ts, #311), as its JSON: not carried in again over what's
- * been typed since. This tab's copy, so Clear saved details forgets it with the rest.
- */
-let carriedFigure: string | null = null;
-export const carriedLegacy = {
-	get: () => carriedFigure,
-	set: (figure: string | null) => {
-		carriedFigure = figure;
-	},
-};
-
 /** Clears the saved list, and this tab's copy ("Clear saved details"). */
 export function clearWhatYouOwn(): void {
-	carriedFigure = null;
 	record.clear();
 }
 

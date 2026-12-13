@@ -185,13 +185,14 @@ test.describe("the switch", () => {
 			await page.evaluate((k) => localStorage.getItem(k), LANGUAGE_KEY),
 		).toBe("en");
 		// The details untouched. The figure is What you own's EPF since #311: carried there from
-		// Salary's record on the first load, and kept there as it was entered.
+		// Salary's record on the first load, and kept there as it was entered; Salary's record keeps
+		// it too, for older builds (CR311-2).
 		expect(
 			JSON.parse(
 				(await page.evaluate((k) => localStorage.getItem(k), SALARY_KEY)) ??
 					"null",
 			),
-		).toEqual({ ...JSON.parse(record), savingsNow: null });
+		).toEqual(JSON.parse(record));
 		const own = JSON.parse(
 			(await page.evaluate((k) => localStorage.getItem(k), WHAT_YOU_OWN_KEY)) ??
 				"null",

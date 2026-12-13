@@ -35,6 +35,12 @@ export const isVoluntaryRoute = (value: unknown): value is VoluntaryRoute =>
 
 /** The most an EPF account takes: RM 5,000,000.00 (#279, 13; copy §10.3), as Your map's field. */
 export const EPF_ACCOUNT_MAX: Sen = 500_000_000;
+/**
+ * The most Akaun 55 takes: the three accounts' most together, since KWSP moves all three into it at
+ * 55 (#279, 12) and the page moves them itself on a saved item (PM311-3). The form checks only a
+ * figure the person typed against `EPF_ACCOUNT_MAX`; one the page moved is kept as it is.
+ */
+export const AKAUN55_MAX: Sen = 3 * EPF_ACCOUNT_MAX;
 /** The most a voluntary contribution a month takes: RM 100,000.00 (#279, 13). */
 export const VOLUNTARY_MAX: Sen = 10_000_000;
 /**

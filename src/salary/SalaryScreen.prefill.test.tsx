@@ -226,8 +226,10 @@ describe("Salary from a prefilled link (#185): edits stay unsaved", () => {
 });
 
 describe("Salary from a prefilled link (#185): Save, Replace and Discard", () => {
-	it("Replace writes the link's details, clearing what it didn't carry, and focuses the confirmation", async () => {
+	it("Replace writes the link's details, clearing what it didn't carry but EPF savings (#311), and focuses the confirmation", async () => {
 		saved();
+		const { savingsNow } = record() ?? {};
+		expect(savingsNow).not.toBeNull();
 		await visit("/salary#gross=8000&age=40&zakat=1");
 		expect(text(band())).toBe(
 			`${TITLE} ${LINE_REPLACE} Replace my details Discard`,
@@ -243,7 +245,8 @@ describe("Salary from a prefilled link (#185): Save, Replace and Discard", () =>
 			zakat: true,
 			wifeDeduction: false,
 			savedOn: "2026-12-07",
-			savingsNow: null,
+			// What you own's EPF, copied here for older builds: a link's Replace never takes it.
+			savingsNow,
 			savingsType: "conventional",
 		});
 		expect(band()).toBeNull();

@@ -38,6 +38,8 @@ export interface EpfWords {
 	total: string;
 	/** EPF's form (copy §10.2). */
 	intro: string;
+	/** From 55 (PM311-1). */
+	intro55: string;
 	persaraan: string;
 	sejahtera: string;
 	fleksibel: string;
@@ -55,6 +57,8 @@ export interface EpfWords {
 	yearLimit: (yearly: string) => string;
 	invest: string;
 	investHelp: string;
+	/** From 55 (CR311-7). */
+	investHelp55: string;
 	investAsAt: string;
 	moved: string;
 	combined: string;
@@ -287,7 +291,7 @@ export function epfCases(W: EpfWords) {
 				within(route)
 					.getAllByRole("radio")
 					.map((r) => norm(r.closest("label")?.textContent ?? "")),
-			).toEqual([W.topup, W.simpan]);
+			).toEqual([norm(W.topup), norm(W.simpan)]);
 			await user.type(box(W.invest), "10000");
 			const investAsAt = within(sheet()).getByRole("group", {
 				name: W.investAsAt,
@@ -310,7 +314,7 @@ export function epfCases(W: EpfWords) {
 				expect(screen.getByRole("button", { name: W.add })).toHaveFocus(),
 			);
 			const row = norm(
-				`${W.epfName} ${W.accountsLine("RM 45,000.00", "RM 9,000.00", "RM 6,000.50")} ${W.voluntaryLine("RM 500.00", "i-Topup")} ${W.investLine("RM 10,000.00", W.monthYear(12, 2026))} ${W.asAtLine(W.monthYear(12, 2026))} RM 60,000.50 ${W.edit}`,
+				`${W.epfName} ${W.accountsLine("RM 45,000.00", "RM 9,000.00", "RM 6,000.50")} ${W.voluntaryLine("RM 500.00", "i\u2060-\u2060Topup")} ${W.investLine("RM 10,000.00", W.monthYear(12, 2026))} ${W.asAtLine(W.monthYear(12, 2026))} RM 60,000.50 ${W.edit}`,
 			);
 			expect(read(epfRow())).toBe(row);
 			// i-Invest counts once in what's owned, never in the EPF total.
@@ -325,6 +329,21 @@ export function epfCases(W: EpfWords) {
 				monthly: 50_000,
 				route: "topup",
 				invest: { value: 1_000_000, asAt: "2026-12" },
+				// Written through to Salary's record, for older builds (CR311-2).
+				salaryCopy: {
+					amount: 4_500_000,
+					band: "under-55",
+					enteredOn: "2026-12-10",
+				},
+			});
+			expect(
+				JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null"),
+			).toMatchObject({
+				savingsNow: {
+					amount: 4_500_000,
+					band: "under-55",
+					enteredOn: "2026-12-10",
+				},
 			});
 			unmount();
 			await visit();
@@ -356,6 +375,10 @@ export function epfCases(W: EpfWords) {
 			expect(
 				within(sheet()).queryByRole("textbox", { name: W.persaraan }),
 			).toBeNull();
+			// The intro and i-Invest's help follow the accounts shown (PM311-1, CR311-7).
+			expect(within(sheet()).getByText(message(W.intro55))).toBeInTheDocument();
+			expect(within(sheet()).queryByText(message(W.intro))).toBeNull();
+			expect(box(W.invest)).toHaveAccessibleDescription(W.investHelp55);
 			await type(W.akaun55, "300000");
 			await type(W.emas, "12000");
 			expect(total()).toBe(norm(`${W.total} RM 312,000.00`));
@@ -365,6 +388,8 @@ export function epfCases(W: EpfWords) {
 				within(sheet()).queryByRole("textbox", { name: W.akaun55 }),
 			).toBeNull();
 			expect(shown(W.persaraan)).toBe("RM 0.00");
+			expect(within(sheet()).getByText(message(W.intro))).toBeInTheDocument();
+			expect(box(W.invest)).toHaveAccessibleDescription(W.investHelp);
 			await user.clear(box(W.age));
 			await user.type(box(W.age), "57");
 			expect(shown(W.akaun55)).toBe("RM 300,000.00");
@@ -575,6 +600,63 @@ export function epfCases(W: EpfWords) {
 			]);
 		});
 
+		it("shows i-Invest on its own line with no voluntary amount, and takes 0.00 as none (QA311-3)", async () => {
+			salary();
+			own([{ ...EPF_ITEM, invest: { value: 200_000, asAt: "2026-11" } }]);
+			const user = userEvent.setup();
+			await visit();
+			expect(epfRow().querySelector('[data-line="voluntary"]')).toBeNull();
+			expect(read(epfRow().querySelector('[data-line="invest"]'))).toBe(
+				norm(W.investLine("RM 2,000.00", W.monthYear(11, 2026))),
+			);
+			await user.click(editEpf());
+			await user.clear(box(W.invest));
+			await user.type(box(W.invest), "0");
+			// 0.00 isn't an entry: no month of its own, nothing to check, and saved as none.
+			expect(
+				within(sheet()).queryByRole("group", { name: W.investAsAt }),
+			).toBeNull();
+			await save();
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(keptEpf()).not.toHaveProperty("invest");
+			expect(epfRow().querySelector('[data-line="invest"]')).toBeNull();
+		});
+
+		it("keeps an Akaun 55 the page moved past RM 5,000,000.00 as it is; only a figure typed is held to the most (PM311-3)", async () => {
+			salary({ age: 56 });
+			own([
+				{
+					...EPF_ITEM,
+					epf: { persaraan: 500_000_000, sejahtera: 13_000_000, fleksibel: 55 },
+				},
+			]);
+			const user = userEvent.setup();
+			await visit();
+			await user.click(editEpf());
+			expect(shown(W.akaun55)).toBe("RM 5,130,000.55");
+			await save();
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(keptEpf()).toMatchObject({
+				epf: { akaun55: 513_000_055, emas: 0 },
+			});
+			// Read back, and still shown as it is.
+			expect(read(epfRow())).toContain(
+				norm(W.accounts55Line("RM 5,130,000.55", "RM 0.00")),
+			);
+			// Typed, the most an account takes applies.
+			await user.click(editEpf());
+			await type(W.akaun55, "5200000");
+			await save();
+			expect(
+				within(sheet()).getByText(message(W.errAccount("RM 5,200,000.00"))),
+			).toBeInTheDocument();
+			await waitFor(() => expect(box(W.akaun55)).toHaveFocus());
+			// Put back as it was: kept again.
+			await type(W.akaun55, "5130000.55");
+			await save();
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		});
+
 		it("doesn't count EPF among the 50 items: with 49 others, one more can still be added", async () => {
 			own([
 				EPF_ITEM,
@@ -594,11 +676,12 @@ export function epfCases(W: EpfWords) {
 			salary();
 			own([EPF_ITEM]);
 			await visit();
+			// That tab's build keeps what Salary's record was last given (`salaryCopy`), as this one does.
 			const next = JSON.stringify({
-				version: 1,
+				version: 2,
 				items: [
 					{
-						...EPF_ITEM,
+						...keptEpf(),
 						epf: { ...EPF_ITEM.epf, persaraan: 5_000_000 },
 					},
 				],
@@ -615,7 +698,11 @@ export function epfCases(W: EpfWords) {
 			expect(read(epfRow())).toContain(
 				norm(W.accountsLine("RM 50,000.00", "RM 9,000.00", "RM 6,000.00")),
 			);
-			salary({ age: 55 });
+			// Salary saves the new age, keeping Your map's figure as it was (saveSalaryParts).
+			const { savingsNow } = JSON.parse(
+				localStorage.getItem(salaryStorageKey) ?? "{}",
+			);
+			salary({ age: 55, savingsNow });
 			await act(async () => {
 				window.dispatchEvent(
 					new StorageEvent("storage", { key: salaryStorageKey }),

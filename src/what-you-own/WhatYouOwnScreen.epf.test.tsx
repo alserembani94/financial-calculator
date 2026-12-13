@@ -45,6 +45,8 @@ epfCases({
 	total: "Total",
 	intro:
 		"As your KWSP app shows them. Akaun Persaraan is the same figure as on Your map.",
+	intro55:
+		"As your KWSP app shows them. Akaun 55 and Akaun Emas added together are the same figure as on Your map.",
 	persaraan: "Akaun Persaraan",
 	sejahtera: "Akaun Sejahtera",
 	fleksibel: "Akaun Fleksibel",
@@ -57,16 +59,18 @@ epfCases({
 	monthlyHelp:
 		"Only what you add yourself, on top of your salary's EPF, which comes from Salary.",
 	route: "How it's paid",
-	topup: "i-Topup, through your employer's payroll",
-	simpan: "i-Simpan, paid by you",
+	topup: "i\u2060-\u2060Topup, through your employer's payroll",
+	simpan: "i\u2060-\u2060Simpan, paid by you",
 	yearLimit: (yearly) =>
-		`That's ${yearly} a year. EPF's limit for voluntary contributions such as i-Simpan is RM 100,000.00 a year.`,
-	invest: "i-Invest units (optional)",
+		`That's ${yearly} a year. EPF's limit for voluntary contributions such as i\u2060-\u2060Simpan is RM 100,000.00 a year.`,
+	invest: "Value of i\u2060-\u2060Invest units (optional)",
 	investHelp:
-		"What the units you bought through i-Invest are worth. That money left Akaun Persaraan, so it isn't in the accounts above or the EPF total. If your i-Akaun total already includes these units, don't add them again.",
-	investAsAt: "i-Invest units as at",
+		"What the units you bought through i\u2060-\u2060Invest are worth. That money left Akaun Persaraan, so it isn't in the accounts above or the EPF total.",
+	investHelp55:
+		"What the units you bought through i\u2060-\u2060Invest are worth. They aren't in the accounts above or the EPF total.",
+	investAsAt: "i\u2060-\u2060Invest units as at",
 	moved:
-		"At 55 KWSP moved your three accounts into Akaun 55. Update these from i-Akaun.",
+		"At 55 KWSP moved your three accounts into Akaun 55. Update these from i\u2060-\u2060Akaun.",
 	combined:
 		"This is the one figure you gave on Your map for Akaun 55 and Akaun Emas together. If you know each account's balance, enter them on their own.",
 	errAccount: (typed) =>
@@ -82,7 +86,7 @@ epfCases({
 	accounts55Line: (a, e) => `Akaun 55 ${a} · Akaun Emas ${e}`,
 	voluntaryLine: (amount, route) => `Adding ${amount} a month through ${route}`,
 	investLine: (value, monthYear) =>
-		`Also i-Invest units: ${value}, as at ${monthYear}. Not in the EPF total.`,
+		`Also i\u2060-\u2060Invest units: ${value}, as at ${monthYear}. Not in the EPF total.`,
 	mapPersaraan: "Akaun Persaraan now",
 	mapEditOnOwn: "Edit on What you own",
 	mapAlsoShown: "Also shown on What you own, with your other EPF accounts.",

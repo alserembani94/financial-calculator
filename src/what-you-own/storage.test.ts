@@ -7,6 +7,7 @@ import { ID_MAX, isWhole, listRecord } from "#/site/device-list";
 import {
 	type EpfItem,
 	type Item,
+	isEpfItem,
 	isValueKind,
 	type UnitsItem,
 	type ValueItem,
@@ -21,6 +22,7 @@ import {
 	WHAT_YOU_OWN_VERSION,
 	whatYouOwnStorageKey,
 } from "./storage";
+import * as build310 from "./test/build-310/storage";
 
 const put = (value: unknown) =>
 	localStorage.setItem(whatYouOwnStorageKey, JSON.stringify(value));
@@ -58,7 +60,7 @@ describe("What you own's saved list", () => {
 	it("reads back what was saved, in its own record with its version", () => {
 		const items = [item(), item({ id: 2, kind: "property", name: "" })];
 		expect(saveWhatYouOwn(items)).toBe(true);
-		expect(kept()).toEqual({ version: 1, items });
+		expect(kept()).toEqual({ version: WHAT_YOU_OWN_VERSION, items });
 		expect(Object.keys(localStorage)).toEqual(["petawang-what-you-own"]);
 		expect(loadWhatYouOwn()).toEqual({ items, blocked: false });
 	});
@@ -172,7 +174,11 @@ describe("What you own's saved list", () => {
 		// Remove the last, then add: 4, not 3 again.
 		const left = [item({ id: 1 }), item({ id: 2 })];
 		saveWhatYouOwn(left);
-		expect(kept()).toEqual({ version: 1, items: left, lastId: 3 });
+		expect(kept()).toEqual({
+			version: WHAT_YOU_OWN_VERSION,
+			items: left,
+			lastId: 3,
+		});
 		expect(lastIdKept()).toBe(3);
 		expect(nextId(left)).toBe(4);
 		// Once the largest is in the list again, lastId isn't written.
@@ -210,12 +216,15 @@ describe("What you own's saved list", () => {
 			const added = item({ id: 4, name: "New" });
 			expect(saveWhatYouOwn([...items, added])).toBe(true);
 			expect(kept()).toEqual({
-				version: 1,
+				version: WHAT_YOU_OWN_VERSION,
 				items: [item({ id: 1 }), epf, item({ id: 3 }), added],
 			});
 			// Removing what it reads leaves the rest as it was.
 			saveWhatYouOwn([added]);
-			expect(kept()).toEqual({ version: 1, items: [epf, added] });
+			expect(kept()).toEqual({
+				version: WHAT_YOU_OWN_VERSION,
+				items: [epf, added],
+			});
 		});
 
 		it("gives the next id after every whole id kept, read or not", () => {
@@ -256,7 +265,7 @@ describe("What you own's saved list", () => {
 
 		it("treats a record a newer build saved as read-only: what it reads shows, a save keeps it for this tab only", () => {
 			const newer = JSON.stringify({
-				version: 2,
+				version: 3,
 				items: [item({ id: 1 }), epf],
 			});
 			localStorage.setItem(whatYouOwnStorageKey, newer);
@@ -281,14 +290,14 @@ describe("What you own's saved list", () => {
 		});
 
 		it("reads and writes a record of this version, or one without a version", () => {
-			for (const version of [1, undefined]) {
+			for (const version of [1, 2, undefined]) {
 				put({ version, items: [item()] });
 				expect(loadWhatYouOwn(), String(version)).toEqual({
 					items: [item()],
 					blocked: false,
 				});
 				expect(saveWhatYouOwn([item({ name: "Joint" })])).toBe(true);
-				expect(kept().version).toBe(1);
+				expect(kept().version).toBe(2);
 			}
 		});
 	});
@@ -310,7 +319,7 @@ describe("What you own's saved list", () => {
 		});
 
 		it("says a newer record is read-only at once, even when its list can't be read", () => {
-			const text = JSON.stringify({ version: 2, items: "nope" });
+			const text = JSON.stringify({ version: 3, items: "nope" });
 			localStorage.setItem(whatYouOwnStorageKey, text);
 			expect(loadWhatYouOwn()).toEqual({
 				items: [],
@@ -479,7 +488,7 @@ describe("with storage blocked or full", () => {
 		});
 
 		it("a newer build's record, then Clear saved details in another tab: the list is empty, and a save brings nothing back", () => {
-			put({ version: 2, items: [item({ name: "Private" })] });
+			put({ version: 3, items: [item({ name: "Private" })] });
 			expect(saveWhatYouOwn([item({ name: "Private" }), item({ id: 2 })])).toBe(
 				false,
 			);
@@ -488,7 +497,7 @@ describe("with storage blocked or full", () => {
 			expect(loadWhatYouOwn()).toEqual({ items: [], blocked: false });
 			expect(saveWhatYouOwn([item({ id: 3, name: "New" })])).toBe(true);
 			expect(kept()).toEqual({
-				version: 1,
+				version: WHAT_YOU_OWN_VERSION,
 				items: [item({ id: 3, name: "New" })],
 			});
 		});
@@ -546,7 +555,7 @@ describe("units × price items in the saved list (#310)", () => {
 		...more,
 	});
 
-	it("reads back units and a price as decimal strings, beside single values, in the same record (version 1)", () => {
+	it("reads back units and a price as decimal strings, beside single values, in the same record", () => {
 		const items: Item[] = [
 			item(),
 			units({ id: 2 }),
@@ -554,7 +563,7 @@ describe("units × price items in the saved list (#310)", () => {
 			units({ id: 4, kind: "shares", units: "1", price: "0.005" }),
 		];
 		expect(saveWhatYouOwn(items)).toBe(true);
-		expect(kept()).toEqual({ version: 1, items });
+		expect(kept()).toEqual({ version: WHAT_YOU_OWN_VERSION, items });
 		expect(loadWhatYouOwn()).toEqual({ items, blocked: false });
 	});
 
@@ -603,10 +612,12 @@ describe("units × price items in the saved list (#310)", () => {
 	});
 
 	it("survives #307's build: it can't read these kinds, keeps them as they are, in their place, through its save", () => {
-		// #307's reader: one value, of a kind it knows (its VALUE_KINDS), at the same version.
+		// #307's reader: one value, of a kind it knows (its VALUE_KINDS), at its version, 1. A record
+		// #310's build saved (version 1) is what it meets: #311's (version 2) it reads as a newer
+		// build's, and never writes (see "#310's own build" below).
 		const old = listRecord<ValueItem>({
 			key: whatYouOwnStorageKey,
-			version: WHAT_YOU_OWN_VERSION,
+			version: 1,
 			max: 50,
 			read: (value) => {
 				const v = value as ValueItem;
@@ -620,8 +631,7 @@ describe("units × price items in the saved list (#310)", () => {
 			units({ id: 2 }),
 			units({ id: 3, kind: "gold", units: "20", price: "512.4" }),
 		];
-		saveWhatYouOwn(saved);
-		expect(WHAT_YOU_OWN_VERSION).toBe(1);
+		put({ version: 1, items: saved });
 		const there = old.load();
 		expect(there).toEqual({
 			items: [item()],
@@ -631,12 +641,17 @@ describe("units × price items in the saved list (#310)", () => {
 		});
 		expect(old.nextId(there.items)).toBe(4);
 		expect(old.save([item({ name: "Edited there" })])).toBe(true);
-		// Back here, every units item is as this build saved it.
+		// Back here, every units item is as #310's build saved it.
 		expect(loadWhatYouOwn().items).toEqual([
 			item({ name: "Edited there" }),
 			saved[1],
 			saved[2],
 		]);
+		// This build's record is read-only there.
+		saveWhatYouOwn(saved);
+		expect(old.load()).toMatchObject({ blocked: true });
+		expect(old.save([item({ name: "Edited there" })])).toBe(false);
+		expect(loadWhatYouOwn().items).toEqual(saved);
 	});
 });
 
@@ -666,6 +681,42 @@ describe("EPF in the saved list (#311)", () => {
 		const old = epf({ epf: { akaun55: 30_000_000, emas: 0 }, combined: true });
 		put({ version: 1, items: [old] });
 		expect(loadWhatYouOwn().items).toEqual([old]);
+	});
+
+	it("takes Akaun 55 up to three accounts' most, as moved at 55 (PM311-3), Akaun Emas up to one's", () => {
+		for (const [akaun55, emas, reads] of [
+			[1_500_000_000, 500_000_000, true],
+			[1_500_000_001, 0, false],
+			[0, 500_000_001, false],
+		] as const) {
+			put({ version: 2, items: [epf({ epf: { akaun55, emas } })] });
+			expect(loadWhatYouOwn().items, `${akaun55} ${emas}`).toHaveLength(
+				reads ? 1 : 0,
+			);
+		}
+	});
+
+	it("reads what Salary's record was last given (`salaryCopy`, CR311-2), and drops one that isn't a figure Salary's record keeps", () => {
+		const copy = {
+			amount: 0,
+			band: "55-to-59",
+			enteredOn: "2026-11-20",
+		} as const;
+		put({ version: 2, items: [epf({ salaryCopy: copy })] });
+		expect(loadWhatYouOwn().items).toEqual([epf({ salaryCopy: copy })]);
+		for (const bad of [
+			{ ...copy, amount: -1 },
+			{ ...copy, amount: 1.5 },
+			{ ...copy, band: "60" },
+			{ ...copy, enteredOn: "2026-02-30" },
+			{ ...copy, enteredOn: "2099-01-01" },
+			{ amount: 1, band: "under-55" },
+			null,
+			"1",
+		]) {
+			put({ version: 2, items: [{ ...epf(), salaryCopy: bad }] });
+			expect(loadWhatYouOwn().items, JSON.stringify(bad)).toEqual([epf()]);
+		}
 	});
 
 	it("takes each account from 0.00 to RM 5,000,000.00", () => {
@@ -778,30 +829,40 @@ describe("EPF in the saved list (#311)", () => {
 		]);
 	});
 
-	it("survives #310's build: it can't read EPF, keeps it as it is, in its place, through its save", () => {
-		// #310's reader: every kind but EPF, at the same version.
-		const old = listRecord<Item>({
-			key: whatYouOwnStorageKey,
-			version: WHAT_YOU_OWN_VERSION,
-			max: 50,
-			read: (value) =>
-				(value as Item).kind === "epf" ? null : (value as Item),
-		});
+	it("#310's own build (frozen) reads a record with EPF as a newer build's: read-only, nothing dropped, with 50 other items too (CR311-1)", () => {
+		const others = Array.from({ length: 50 }, (_, i) => item({ id: i + 1 }));
 		const saved: Item[] = [
-			item(),
-			epf({ id: 2, monthly: 50_000, route: "topup", age: 50 }),
-			item({ id: 3, kind: "property", name: "Flat" }),
+			...others,
+			epf({ id: 51, monthly: 50_000, route: "topup", age: 50 }),
 		];
-		saveWhatYouOwn(saved);
-		expect(WHAT_YOU_OWN_VERSION).toBe(1);
-		const there = old.load();
-		expect(there).toMatchObject({ unread: 1, unreadable: true });
-		expect(old.nextId(there.items)).toBe(4);
-		expect(old.save([item({ name: "Edited there" }), saved[2]])).toBe(true);
-		expect(loadWhatYouOwn().items).toEqual([
-			item({ name: "Edited there" }),
-			saved[1],
-			saved[2],
-		]);
+		expect(saveWhatYouOwn(saved)).toBe(true);
+		const before = localStorage.getItem(whatYouOwnStorageKey);
+		expect(build310.WHAT_YOU_OWN_VERSION).toBe(1);
+		expect(WHAT_YOU_OWN_VERSION).toBe(2);
+		const there = build310.loadWhatYouOwn();
+		expect(there).toMatchObject({ blocked: true, unreadable: true });
+		expect(there.items).toHaveLength(50);
+		// Its save, an item removed and one edited: refused, the record as it was.
+		expect(
+			build310.saveWhatYouOwn([
+				{ ...there.items[0], name: "Edited there" },
+				...there.items.slice(2),
+			]),
+		).toBe(false);
+		expect(localStorage.getItem(whatYouOwnStorageKey)).toBe(before);
+		expect(loadWhatYouOwn().items).toEqual(saved);
+		build310.clearWhatYouOwn();
+	});
+
+	it("why the version went up: at version 1, #310's own build drops EPF, the 51st entry, on its save (positive control)", () => {
+		const others = Array.from({ length: 50 }, (_, i) => item({ id: i + 1 }));
+		const kept51 = [...others, epf({ id: 51 })];
+		put({ version: 1, items: kept51 });
+		const there = build310.loadWhatYouOwn();
+		expect(there.blocked).toBe(false);
+		expect(build310.saveWhatYouOwn(there.items)).toBe(true);
+		expect(kept().items).toHaveLength(50);
+		expect(loadWhatYouOwn().items.some(isEpfItem)).toBe(false);
+		build310.clearWhatYouOwn();
 	});
 });

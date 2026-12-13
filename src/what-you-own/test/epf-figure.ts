@@ -46,6 +46,13 @@ export async function ownEpf(
 	epf: Record<string, number>,
 	more: Record<string, unknown> = {},
 ) {
+	// That tab's build keeps what Salary's record was last given, as this one does (#311, CR311-2).
+	const kept = JSON.parse(
+		localStorage.getItem(whatYouOwnStorageKey) ?? "null",
+	) as { items?: Record<string, unknown>[] } | null;
+	const salaryCopy = kept?.items?.find(
+		(each) => each.kind === "epf",
+	)?.salaryCopy;
 	const items = [
 		{
 			id: 1,
@@ -54,10 +61,11 @@ export async function ownEpf(
 			asAt: "2026-12",
 			epf,
 			enteredOn: "2026-12-07",
+			...(salaryCopy !== undefined && { salaryCopy }),
 			...more,
 		},
 	];
-	const value = JSON.stringify({ version: 1, items });
+	const value = JSON.stringify({ version: 2, items });
 	localStorage.setItem(whatYouOwnStorageKey, value);
 	await act(async () => {
 		window.dispatchEvent(
