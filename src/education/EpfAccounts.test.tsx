@@ -189,7 +189,11 @@ describe("what the Your EPF accounts section never shows (#321, CR321-9)", () =>
 		unmount();
 		expect(namesAFirm(all)).toBe(false);
 		expect(all).not.toMatch(TELLS_THE_PERSON);
-		// "on top" says "as well", not a rank: that phrase, and only it, is taken out.
+		// "on top" says "as well", not a rank: that phrase, and only it, is taken out, a
+		// counted number of times (three times in English, never in Malay: RE321-4).
+		expect(all.match(/\bon top\b/g)?.length ?? 0).toBe(
+			path.startsWith("/ms") ? 0 : 3,
+		);
 		expect(all.replace(/\bon top\b/g, "")).not.toMatch(RANKS);
 		expect("the top fund").toMatch(RANKS);
 		const { persaraan, sejahtera, fleksibel } = EPF_SPLIT;

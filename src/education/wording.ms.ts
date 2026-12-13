@@ -152,7 +152,7 @@ export const EPF_ACCOUNTS: Words<typeof en.EPF_ACCOUNTS> = (() => {
 				},
 				{
 					name: "i⁠-⁠Suri",
-					text: "Untuk suri rumah yang berdaftar dalam eKasih, iaitu pangkalan data kemiskinan nasional: caruman ke dalam akaun KWSP mereka, dengan insentif tambahan daripada Kerajaan sehingga had tahunan.",
+					text: "Untuk suri rumah: caruman ke dalam akaun KWSP mereka. Bagi yang berdaftar dalam eKasih, iaitu pangkalan data kemiskinan nasional, Kerajaan memberikan insentif tambahan sehingga had tahunan.",
 				},
 			],
 			terms:

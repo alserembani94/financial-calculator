@@ -32,8 +32,12 @@ export function useHeadingFocus(page: string | undefined) {
 		if (previous === undefined || previous === page) return;
 		if (document.activeElement?.closest("main")) return;
 		const [path, fragment = ""] = page.split("#");
-		const named = fragment
-			? document.getElementById(decodeURIComponent(fragment))
+		// The router has already decoded the fragment: decoding it again would throw on a stray
+		// "%" (`/epf#50%zz`) and blank the app (RE321-2). Only a heading or section is focused,
+		// so a control the fragment names keeps its place in the tab order (RE321-3).
+		const target = fragment ? document.getElementById(fragment) : null;
+		const named = target?.matches("h1, h2, h3, h4, h5, h6, section")
+			? target
 			: null;
 		if (!named && previous.split("#")[0] === path) return;
 		const heading = named ?? document.querySelector("h1");

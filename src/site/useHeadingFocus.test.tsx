@@ -15,6 +15,7 @@ function Page({
 			<a href="/x">A link before the heading</a>
 			<h1>{heading}</h1>
 			<h2 id="a-section">A section</h2>
+			<input id="a-field" aria-label="A field" />
 		</>
 	);
 }
@@ -66,5 +67,22 @@ describe("useHeadingFocus (#44)", () => {
 		// A fragment that names nothing on another page: the h1, as for any page.
 		rerender(<Page page="/about#nothing" heading="About" />);
 		expect(document.activeElement).toBe(h1());
+	});
+
+	it("takes a stray % in the fragment as naming nothing, without throwing (RE321-2)", () => {
+		const { rerender } = render(<Page page="/salary" heading="Salary" />);
+		expect(() =>
+			rerender(<Page page="/epf#50%zz" heading="EPF" />),
+		).not.toThrow();
+		expect(document.activeElement).toBe(h1());
+	});
+
+	it("leaves a control the fragment names in the tab order, and focuses the h1 (RE321-3)", () => {
+		const { rerender } = render(<Page page="/salary" heading="Salary" />);
+		rerender(<Page page="/epf#a-field" heading="EPF" />);
+		expect(document.activeElement).toBe(h1());
+		expect(document.getElementById("a-field")?.hasAttribute("tabindex")).toBe(
+			false,
+		);
 	});
 });
