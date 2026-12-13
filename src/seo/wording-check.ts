@@ -213,6 +213,13 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// review, PM313-5): "sasaran" only where it's denied, as "bukan ramalan" is, and only as the
 	// line's last sentence.
 	/\bSebagai rujukan, bukan sasaran\.$/gu,
+	// A property or vehicle linked to its loan (#314, the approved copy §5 and §10.2): the loan's
+	// amount still owed, "baki hutang", as §6 says it (the owner question above), only in brackets
+	// at the end of "Milik anda selepas pinjaman: …" and of a loan's choice on the form; and the
+	// draft lines for a loan with no amount owed given (§23), as §6's "Baki hutang tidak dimasukkan".
+	/\(baki hutang RM\u00a0[\d,]+\.\d{2}\)$/gu,
+	/\(baki hutang tidak dimasukkan\)$/gu,
+	/\btanpa baki hutang dimasukkan\.$/gu,
 ];
 
 /** Other forms of an avoided word that its endings don't reach: me-, di- and pe- forms. */

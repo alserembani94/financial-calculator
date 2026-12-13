@@ -14,7 +14,13 @@ import { EPF_ACCOUNT_MAX, VOLUNTARY_MAX, VOLUNTARY_YEAR_LIMIT } from "./epf";
 import { ITEMS_MAX, VALUE_MAX } from "./index";
 import { formatTenths } from "./measures";
 import { FSR_2025_H2 } from "./sources";
-import { DECIMALS_MAX, formatPrice, formatQuantity } from "./units";
+import {
+	DECIMALS_MAX,
+	formatPrice,
+	formatQuantity,
+	formatShare,
+	SHARE_DECIMALS_MAX,
+} from "./units";
 import type * as en from "./wording";
 
 export const PAGE: Words<typeof en.PAGE> = {
@@ -146,6 +152,9 @@ export const WORKING: Words<typeof en.WORKING> = {
 	// Draf (§22): daripada gaji dalam pautan yang belum disimpan (#229).
 	takeHomeFromLink:
 		"Gaji bersih dikira mengikut peraturan tahun ini, daripada gaji dalam pautan yang anda buka. Komitmen ialah jumlah sebulan di Komitmen.",
+	// Draf (§23, #314).
+	shares:
+		'Hartanah atau kenderaan yang dimiliki bersama dikira mengikut bahagian anda sahaja. "Milik anda selepas pinjaman" ialah bahagian anda ditolak baki pinjaman yang dipautkan kepadanya. Nilai bersih mengira pinjaman itu sekali sahaja, dalam jumlah yang anda berhutang.',
 	// Draf (§22).
 	rounding:
 		"Bulan dan nisbah dibundarkan kepada satu tempat perpuluhan, dengan 0.05 dibundarkan ke atas. Peratusan simpanan daripada gaji bersih dibundarkan kepada dua tempat perpuluhan.",
@@ -211,6 +220,14 @@ export const LIST: Words<typeof en.LIST> = {
 	// Draf (§19).
 	invest: (value, month) =>
 		`Unit i\u2060-\u2060Invest bernilai ${formatRinggit(value)} pada ${formatMonth(month, "ms")}. Tidak dikira dalam jumlah semua akaun KWSP.`,
+	// Draf (§23, #314).
+	share: (share, value) =>
+		`Bahagian anda: ${formatShare(share)}% daripada ${formatRinggit(value)}`,
+	afterLoan: (after, owed) =>
+		`Milik anda selepas pinjaman: ${formatRinggit(after)} (baki hutang ${formatRinggit(owed)})`,
+	// Draf (§23, #314).
+	afterLoanNotGiven:
+		"Dipautkan kepada pinjaman di Komitmen, tanpa baki hutang dimasukkan.",
 };
 
 export const EPF: Words<typeof en.EPF> = {
@@ -291,8 +308,9 @@ export const NOTES: Words<typeof en.NOTES> = {
 	gold: "Emas dalam simpanan anda, atau emas yang disimpan untuk anda dalam akaun. Masukkan jumlah gram dan harga segram yang anda lihat hari ini.",
 	otherinvest:
 		"Pelaburan yang tiada dalam senarai ini, seperti kripto atau saham syarikat persendirian.",
+	// Ayat pinjaman §9 kembali dengan #314 (§23).
 	property:
-		"Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri.",
+		"Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. Jika ada pinjaman di Komitmen, pautkannya.",
 	vehicle:
 		"Kereta atau motosikal milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri.",
 	other: "Barang lain yang boleh dijual, atau wang yang terhutang kepada anda.",
@@ -315,6 +333,24 @@ export const FORM: Words<typeof en.FORM> = {
 	total: "Jumlah",
 	asAt: "Pada",
 	asAtHelp: "Bulan nilai ini betul. Bulan ini, kecuali anda mengubahnya.",
+	share: "Bahagian anda",
+	// Draf (§23): bantuan §10.2, dengan cara menaipnya.
+	shareHelp: `Jika dimiliki bersama, bahagian milik anda, dalam peratus, sehingga ${SHARE_DECIMALS_MAX} tempat perpuluhan.`,
+	// Draf (§23).
+	shareValue: "Nilai bahagian anda",
+	loanQuestion: "Adakah ia mempunyai pinjaman?",
+	noLoan: "Tiada pinjaman",
+	loanOption: (name, owed) => `${name} (baki hutang ${formatRinggit(owed)})`,
+	// Draf (§23), seperti "Baki hutang tidak dimasukkan" §6.
+	loanOptionNotGiven: (name) => `${name} (baki hutang tidak dimasukkan)`,
+	// Draf (§23).
+	noLoans: {
+		property:
+			"Untuk memautkan pinjaman rumah, tambahkannya di Komitmen dahulu.",
+		vehicle:
+			"Untuk memautkan pinjaman kereta atau motosikal, tambahkannya di Komitmen dahulu.",
+	},
+	afterLoan: "Milik anda selepas pinjaman",
 	// Draf (§17).
 	month: "Bulan",
 	year: "Tahun",
@@ -339,6 +375,11 @@ export const FORM: Words<typeof en.FORM> = {
 		"not-above-zero": "Sila masukkan nombor melebihi 0.",
 		// Draf (§18).
 		"total-zero": `Jumlahnya kurang daripada ${formatRinggit(1)}. Sila semak kedua-⁠dua nombor, atau buang item ini.`,
+		// Draf (§23, #314).
+		"share-not-number": "Sila masukkan nombor, contohnya 50 atau 33.33.",
+		"share-decimals": `Sila gunakan sehingga ${SHARE_DECIMALS_MAX} tempat perpuluhan.`,
+		"share-range":
+			"Sila masukkan bahagian melebihi 0% dan tidak lebih daripada 100%.",
 	},
 	// Draf (§17).
 	errorsAdding: {

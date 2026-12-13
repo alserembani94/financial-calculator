@@ -1,8 +1,9 @@
 import { ArrowLeft } from "lucide-react";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
-import { Button as RACButton } from "react-aria-components";
+import { Button as RACButton, Link as RACLink } from "react-aria-components";
 import {
 	Button,
+	buttonStyles,
 	Card,
 	Disclosure,
 	formatRinggit,
@@ -44,6 +45,7 @@ import {
 import { sitePath } from "#/site/site-pages";
 import { ToolLinkLine } from "#/site/ToolLinkLine";
 import { SITE_WORDS } from "#/site/words";
+import { type FromLoan, handOverLoan } from "#/what-you-own/from-loan";
 import {
 	CcrisCard,
 	CcrisExplainer,
@@ -69,6 +71,7 @@ import {
 	INTEREST_METHODS,
 	type Interest,
 	type InterestKind,
+	isAssetKind,
 	isInterestKind,
 	type Kind,
 	kindsIn,
@@ -101,6 +104,7 @@ import {
 	nextId,
 	saveCommitments,
 	thisMonth,
+	withKeptLinks,
 } from "./storage";
 import { commitmentsAgainst, shownTakeHome, type TakeHome } from "./take-home";
 import { useShownCommitments } from "./useShownCommitments";
@@ -157,6 +161,8 @@ const FULL_ID = "commitment-full";
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
 /** Remove all commitments: it takes focus again after Keep. */
 const REMOVE_ALL_ID = "commitment-remove-all";
+/** The offer to add a new house or car loan's property or vehicle to What you own (#314). */
+const OFFER_ID = "commitment-asset-offer";
 /** Salary's zakat's row: there's one at most. */
 const ZAKAT_ROW_ID = "commitment-zakat";
 /** A line's row, by its id: unique in the list (#206). */
@@ -231,17 +237,33 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	// line's row, or Add once the 20th line fills the list (Add, or the message in its place); an
 	// ended line's "Still paying" once it counts again (its edit button); "Remove all" (Add).
 	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
+	/**
+	 * After a new house or car loan is saved: "Add this property to What you own?" (#314), until
+	 * it's closed, taken, or the list changes again. Never for an edit, nor for a link's unsaved
+	 * lines, which What you own can't link to.
+	 */
+	const [offer, setOffer] = useState<FromLoan | null>(null);
 
-	/** A change to the list: kept with the link's while they show, else saved (#229). */
+	/**
+	 * A change to the list: kept with the link's while they show, else saved (#229), with each
+	 * line's link to What you own as it's kept now, which What you own sets (#314).
+	 */
 	const keep = (next: Line[]) => {
-		setLines(next);
-		if (fromLink) editUnsavedCommitments(next);
-		else setBlocked(!saveCommitments(next, guarantor));
+		if (fromLink) {
+			setLines(next);
+			editUnsavedCommitments(next);
+			return;
+		}
+		const linked = withKeptLinks(next);
+		setLines(linked);
+		setBlocked(!saveCommitments(linked, guarantor));
 	};
 	// The answer isn't a commitment: it's saved with the saved list, even while a link's show.
 	const onGuarantor = (answer: Guarantor) => {
 		setGuarantor(answer);
-		setBlocked(!saveCommitments(fromLink ? stored.lines : lines, answer));
+		setBlocked(
+			!saveCommitments(withKeptLinks(fromLink ? stored.lines : lines), answer),
+		);
 	};
 	/** After Save or Discard: what's saved now shows, as on a return visit. */
 	const showSaved = () => {
@@ -273,28 +295,40 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 		const edited = { ...entry, enteredIn: line ? month : thisMonth() };
 		// An edit replaces the line's details whole, so one taken out (a flat rate after On the
 		// balance is chosen) doesn't stay behind.
+		// Its link to What you own, if any, is kept: `keep` reads it as it's kept now (#314).
+		const id = line ? line.id : nextId(lines);
 		const next = line
 			? lines.map((each) =>
 					each.id === line.id
 						? { id: each.id, kind: each.kind, ...edited }
 						: each,
 				)
-			: [...lines, { id: nextId(lines), kind, ...edited }];
+			: [...lines, { id, kind, ...edited }];
 		keep(next);
 		setSheet({ at: "closed" });
+		// A new house or car loan, saved: the offer, which takes focus, so it's heard (#314).
+		const offered: FromLoan | null =
+			!line && !fromLink && isAssetKind(kind)
+				? { kind: kind === "house" ? "property" : "vehicle", loanId: id }
+				: null;
+		setOffer(offered);
 		// An edited line's button: "Still paying", which opened an ended line's form, is gone once it
 		// counts again. The line that fills the list: Add, which opened the sheet, gives way to the
 		// message.
-		if (line) setFocusTo(editId(line));
+		if (offered) setFocusTo(OFFER_ID);
+		else if (line) setFocusTo(editId(line));
 		else if (next.length >= LINES_MAX) setFocusTo(FULL_ID);
 	};
+	// Removing a loan takes its link to What you own with it: the item there stays, unlinked (#314).
 	const onRemove = (line: Line) => {
 		keep(lines.filter(({ id }) => id !== line.id));
+		setOffer(null);
 		setSheet({ at: "closed" });
 		setFocusTo(ADD_ID);
 	};
 	const onRemoveAll = () => {
 		keep([]);
+		setOffer(null);
 		setFocusTo(ADD_ID);
 	};
 	const result = commitmentsAgainst(lines, takeHome, month);
@@ -412,6 +446,15 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 							{PAGE.add}
 						</Button>
 					)}
+					{offer ? (
+						<AssetOffer
+							offer={offer}
+							onClose={() => {
+								setOffer(null);
+								setFocusTo(ADD_ID);
+							}}
+						/>
+					) : null}
 					{lines.length >= 2 ? (
 						<RemoveAll count={lines.length} onRemoveAll={onRemoveAll} />
 					) : null}
@@ -462,6 +505,49 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 				onRemove={onRemove}
 			/>
 		</div>
+	);
+}
+
+/**
+ * "Add this property to What you own?" (#314, spec #306 story 22), after a new house or car loan is
+ * saved: a link to What you own's form for a property (a vehicle, for a car loan), with this loan
+ * linked, handed over in this tab (`handOverLoan`), and Close. The question is its heading, which
+ * takes focus as it shows, so it's heard after Save.
+ */
+function AssetOffer({
+	offer,
+	onClose,
+}: {
+	offer: FromLoan;
+	onClose: () => void;
+}) {
+	const { ASSET_OFFER } = useWords(COMMITMENTS_WORDS);
+	const href = usePageHref();
+	return (
+		<section aria-labelledby={OFFER_ID} data-offer={offer.kind}>
+			<Card>
+				<h2
+					id={OFFER_ID}
+					tabIndex={-1}
+					className="text-title-sm wrap-break-word outline-none"
+				>
+					{ASSET_OFFER.question[offer.kind]}
+				</h2>
+				<p className="text-body text-content-secondary">{ASSET_OFFER.help}</p>
+				<div className="flex flex-wrap gap-2">
+					<RACLink
+						href={href("/what-you-own")}
+						onPress={() => handOverLoan(offer)}
+						className={buttonStyles({ class: "cursor-pointer" })}
+					>
+						{ASSET_OFFER.add}
+					</RACLink>
+					<Button variant="secondary" onPress={onClose}>
+						{ASSET_OFFER.close}
+					</Button>
+				</div>
+			</Card>
+		</section>
 	);
 }
 

@@ -9,7 +9,14 @@
 // read the same way.
 
 import type { Sen } from "#/design-system";
-import { VALUE_MAX, VALUE_MIN, type ValueProblem } from "./index";
+import {
+	SHARE_FULL,
+	SHARE_MIN,
+	type ShareProblem,
+	VALUE_MAX,
+	VALUE_MIN,
+	type ValueProblem,
+} from "./index";
 
 /** The most decimal places units, grams or a price take (spec #306, "Item shape"; copy §10.2). */
 export const DECIMALS_MAX = 4;
@@ -146,4 +153,42 @@ export function formatSen(sen: bigint): string {
 	const whole = (sen / 100n).toString();
 	const cents = (sen % 100n).toString().padStart(2, "0");
 	return `RM ${grouped(whole)}.${cents}`;
+}
+
+/** The most decimal places a share takes (#314): 33.33%. */
+export const SHARE_DECIMALS_MAX = 2;
+
+/** A share as typed: digits, a point and up to `SHARE_DECIMALS_MAX` digits after it, or ".5". */
+const SHARE = /^(?<whole>\d*)(?:\.(?<fraction>\d*))?$/;
+
+/**
+ * "Your share" as typed (#314), in hundredths of a percent: "50" is 5000, "33.33" is 3333, "100" is
+ * `SHARE_FULL`. Spaces round it and a "%" after it are ignored, and zeros after the 2nd decimal
+ * place too ("12.500" is 12.5%); any other digit there is "decimals". Anything that isn't a number,
+ * empty included, is "not-number"; 0% and anything above 100% is "range". Whole-number arithmetic
+ * only, so no floating-point number is ever in it.
+ */
+export function readShare(typed: string): number | { problem: ShareProblem } {
+	const text = typed.trim().replace(/\s*%$/, "");
+	const match = SHARE.exec(text);
+	const whole = match?.groups?.whole ?? "";
+	const fraction = (match?.groups?.fraction ?? "").replace(/0+$/, "");
+	if (!match || (whole === "" && (match.groups?.fraction ?? "") === ""))
+		return { problem: "not-number" };
+	if (fraction.length > SHARE_DECIMALS_MAX) return { problem: "decimals" };
+	// Past 100% by its whole part alone: kept short, so a long run of digits is never a number here.
+	if (whole.replace(/^0+/, "").length > 3) return { problem: "range" };
+	const share =
+		Number(whole || "0") * 100 +
+		Number(fraction.padEnd(SHARE_DECIMALS_MAX, "0"));
+	return share < SHARE_MIN || share > SHARE_FULL ? { problem: "range" } : share;
+}
+
+/** A share for display and for its field: 5000 is "50", 3333 is "33.33", 1250 is "12.5". */
+export function formatShare(share: number): string {
+	const whole = Math.floor(share / 100);
+	const fraction = String(share % 100)
+		.padStart(SHARE_DECIMALS_MAX, "0")
+		.replace(/0+$/, "");
+	return fraction ? `${whole}.${fraction}` : String(whole);
 }

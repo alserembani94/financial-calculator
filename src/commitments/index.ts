@@ -377,7 +377,22 @@ export interface Line {
 	contract?: Contract;
 	/** Who lends an other loan; none when it wasn't said. */
 	lender?: Lender;
+	/**
+	 * The item on What you own this loan paid for (decision #282, 5; commitment-types.md §7a): a
+	 * house loan's property, a car or motorbike loan's vehicle, by its id there. Only on
+	 * `ASSET_KINDS`; none when it isn't linked. The link is kept on the loan alone: What you own sets
+	 * it and takes it off (#314), and removing the loan takes it with it, so the item stays, unlinked.
+	 * An id there is never given again (src/site/device-list.ts), so a link to a removed item never
+	 * passes to a new one: it reads as no link.
+	 */
+	assetId?: number;
 }
+
+/** The loans that can be linked to what they paid for on What you own (#314): house and car. */
+export const ASSET_KINDS = ["house", "car"] as const satisfies readonly Kind[];
+export type AssetKind = (typeof ASSET_KINDS)[number];
+export const isAssetKind = (kind: Kind): kind is AssetKind =>
+	(ASSET_KINDS as readonly Kind[]).includes(kind);
 
 /** Why an amount can't be saved, or null when it can (copy §5.3). */
 export type AmountProblem = "empty" | "zero" | "too-large";

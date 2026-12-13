@@ -128,8 +128,8 @@ pageCases({
 			],
 		},
 		Property: {
-			// Draft (#309): without "If it has a loan on Commitments, link it."
-			note: "A home or land you own, at your own estimate of what it would sell for today.",
+			// §9's, with "If it has a loan on Commitments, link it." back with the link (#314).
+			note: "A home or land you own, at your own estimate of what it would sell for today. If it has a loan on Commitments, link it.",
 		},
 		Vehicle: {
 			note: "A car or motorbike you own, at your own estimate of what it would sell for today.",

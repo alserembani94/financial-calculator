@@ -31,9 +31,12 @@ import {
 	ITEMS_MAX,
 	type Item,
 	isEpfItem,
+	isShareKind,
 	isUnitsKind,
 	isValueKind,
 	RECORD_MAX,
+	SHARE_FULL,
+	SHARE_MIN,
 	VALUE_MAX,
 	VALUE_MIN,
 } from "./index";
@@ -56,8 +59,15 @@ export const whatYouOwnStorageKey = "petawang-what-you-own";
  * record as a newer build's, and never write it (tested against #310's own reader, frozen in
  * ./test/build-310/). No released build reads 1, so this costs nobody anything; a rollback past
  * #311 leaves What you own read-only, with nothing lost.
+ *
+ * 3 with a property's or vehicle's share (#314). It adds a field to kinds #307 to #313 read: they'd
+ * read a shared house as theirs whole, and their next save would write it back without its share,
+ * so it would count whole from then on (src/site/device-list.ts: a field added to a kind raises the
+ * version). At 3 they read the record as a newer build's and never write it. A version-2 record
+ * reads here as it is: no item in it has a share, so each counts whole, as it did. The link to a
+ * loan isn't here: it's kept on the loan, in Commitments' record (decision #282, 5).
  */
-export const WHAT_YOU_OWN_VERSION = 2;
+export const WHAT_YOU_OWN_VERSION = 3;
 
 /** What's saved, read back. With storage blocked, full or newer, `items` is this tab's copy. */
 export type Loaded = ListLoaded<Item>;
@@ -152,7 +162,7 @@ const isFrom55Accounts = (accounts: EpfAccounts) => "akaun55" in accounts;
 /**
  * A saved item, if it passes every check; otherwise null. A bad name costs the name only; an "as
  * at" month that isn't a month, or is after this one, reads as this month, as Commitments reads a
- * line's month. A units item (#310) needs its units and price as decimal strings that read as the
+ * line's month. A property or vehicle may have a share (#314); none is all of it. A units item (#310) needs its units and price as decimal strings that read as the
  * form reads them (./units.ts), and their product within an item's value; they're kept as read.
  */
 function itemFrom(value: unknown): Item | null {
@@ -166,6 +176,7 @@ function itemFrom(value: unknown): Item | null {
 		value: amount,
 		units,
 		price,
+		share,
 	} = value as Record<string, unknown>;
 	if (!isWhole(id) || id < 1) return null;
 	const now = thisMonth();
@@ -190,6 +201,18 @@ function itemFrom(value: unknown): Item | null {
 		amount > VALUE_MAX
 	)
 		return null;
+	// A property's or vehicle's share (#314): a bad one costs the item, since counting a shared house
+	// whole would overstate what's owned; 100% is all of it, as no share.
+	if (share !== undefined && share !== SHARE_FULL) {
+		if (
+			!isShareKind(kind) ||
+			!isWhole(share) ||
+			share < SHARE_MIN ||
+			share > SHARE_FULL
+		)
+			return null;
+		return { ...base, kind, value: amount, share };
+	}
 	return { ...base, kind, value: amount };
 }
 

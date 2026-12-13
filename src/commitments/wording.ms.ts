@@ -295,6 +295,17 @@ export const DEVICE: Words<typeof en.DEVICE> = {
 		"Jika anda menukar bahasa, halaman ini dimuatkan semula dan komitmen anda akan hilang.",
 };
 
+// Draf (what-you-own-copy.md §23, #314), kecuali soalan, iaitu §10.2.
+export const ASSET_OFFER: Words<typeof en.ASSET_OFFER> = {
+	question: {
+		property: "Tambah hartanah ini ke Harta anda?",
+		vehicle: "Tambah kenderaan ini ke Harta anda?",
+	},
+	help: "Nilainya anda masukkan di sana, mengikut anggaran anda sendiri. Pinjaman ini kekal di sini, dipautkan kepadanya.",
+	add: "Tambah di Harta anda",
+	close: "Tutup",
+};
+
 const { belanjawanku } = BENCHMARKS;
 const FSR = `${FSR_2024_H1.title.ms}, ${FSR_2024_H1.issue.ms}`;
 

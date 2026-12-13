@@ -434,7 +434,7 @@ export function pageCases(W: PageWords) {
 				),
 			);
 			expect(kept()).toEqual({
-				version: 2,
+				version: 3,
 				items: [
 					{
 						id: 1,
@@ -1091,7 +1091,7 @@ export function pageCases(W: PageWords) {
 
 			it("treats a record a newer build saved as read-only: the note shows, and adding keeps it for this tab only", async () => {
 				const newer = JSON.stringify({
-					version: 3,
+					version: 4,
 					items: [bankItem(1, "Mine"), epf],
 				});
 				localStorage.setItem(whatYouOwnStorageKey, newer);
@@ -1224,7 +1224,7 @@ export function pageCases(W: PageWords) {
 				).toBeInTheDocument();
 				// Kept as the decimal strings read, never a number in ringgit, and no value.
 				expect(kept()).toEqual({
-					version: 2,
+					version: 3,
 					items: [
 						{
 							id: 1,

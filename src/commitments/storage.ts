@@ -4,13 +4,20 @@
 // hand edit, or another site's script on a shared origin. A line that fails its check is dropped
 // on its own, so one bad line doesn't cost the rest, and a field added later needs no migration.
 
-import { cleanName, isMonth, NAME_MAX, thisMonth } from "#/site/device-list";
+import {
+	cleanName,
+	isId,
+	isMonth,
+	NAME_MAX,
+	thisMonth,
+} from "#/site/device-list";
 import {
 	AMOUNT_MAX,
 	AMOUNT_MIN,
 	DETAIL_KINDS,
 	flatRateProblem,
 	type Guarantor,
+	isAssetKind,
 	isContract,
 	isGuarantor,
 	isInterest,
@@ -93,6 +100,7 @@ function lineFrom(value: unknown): Line | null {
 		owed,
 		contract,
 		lender,
+		assetId,
 	} = value as Record<string, unknown>;
 	if (
 		typeof id !== "number" ||
@@ -142,6 +150,8 @@ function lineFrom(value: unknown): Line | null {
 		if (isContract(contract)) line.contract = contract;
 	}
 	if (kind === "otherLoan" && isLender(lender)) line.lender = lender;
+	// #314: the item on What you own a house or car loan paid for, by its id there.
+	if (isAssetKind(kind) && isId(assetId)) line.assetId = assetId;
 	return line;
 }
 
@@ -295,3 +305,56 @@ export function clearCommitments() {
  */
 export const nextId = (lines: readonly Line[], lastId = lastIdKept()) =>
 	Math.max(lastId, largestId(lines)) + 1;
+
+/**
+ * Lines as the Commitments page saves them, with each line's link to What you own as it's kept now
+ * (#314): What you own sets and takes off a loan's `assetId`, so the page's own copy of it, read as
+ * it arrived, may be out of date. A line kept now carries its kept link, or none; a line that isn't
+ * kept (new, or removed meanwhile in another tab) carries none. So a save here never brings back a
+ * link What you own took off, nor loses one it made, and an edit, which replaces a line's details
+ * whole, keeps its link. Never changes `lines`.
+ */
+export function withKeptLinks(lines: readonly Line[]): Line[] {
+	const kept = loadCommitments().lines;
+	return lines.map((line) => {
+		const { assetId: _shown, ...rest } = line;
+		const assetId = kept.find(({ id }) => id === line.id)?.assetId;
+		return assetId === undefined ? rest : { ...rest, assetId };
+	});
+}
+
+/**
+ * Links a loan to an item on What you own (#314, decision #282, 5), on the loan: `loanId`'s line
+ * gets `assetId`, and any other line linked to that item loses its link, so an item has one loan at
+ * most and a loan one item. `loanId` null takes the item's link off, as when the item is removed.
+ * Read again first, so nothing another tab saved is lost; a loan that's gone, or isn't a house or car
+ * loan, is linked to nothing. Not done while the saved list can't be read whole (`unreadable`): a
+ * save would drop the lines this build can't read, and a link isn't worth them. Returns whether the
+ * list as kept now has the link asked for.
+ */
+export function linkAsset(loanId: number | null, assetId: number): boolean {
+	const now = loadCommitments();
+	if (now.unreadable) return false;
+	let changed = false;
+	const lines = now.lines.map((line): Line => {
+		const linked = line.id === loanId && isAssetKind(line.kind);
+		if (linked && line.assetId !== assetId) {
+			changed = true;
+			return { ...line, assetId };
+		}
+		if (!linked && line.assetId === assetId) {
+			changed = true;
+			const { assetId: _taken, ...rest } = line;
+			return rest;
+		}
+		return line;
+	});
+	const done =
+		loanId === null ||
+		lines.some((line) => line.id === loanId && line.assetId === assetId);
+	if (changed) saveCommitments(lines, now.guarantor);
+	return done;
+}
+
+/** Takes an item's link off whichever loan has it (#314): the item was removed on What you own. */
+export const unlinkAsset = (assetId: number) => linkAsset(null, assetId);

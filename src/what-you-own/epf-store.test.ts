@@ -250,7 +250,7 @@ describe("Your map's figure, carried from Salary's record into EPF (#311)", () =
 	});
 
 	it("a newer build's What you own record is read-only: the figure stays in Salary's record", () => {
-		const newer = JSON.stringify({ version: 3, items: [bank] });
+		const newer = JSON.stringify({ version: 4, items: [bank] });
 		localStorage.setItem(whatYouOwnStorageKey, newer);
 		salary({ savingsNow: under55(4_500_000) });
 		syncWithSalary();

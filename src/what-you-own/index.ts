@@ -104,6 +104,30 @@ export const VALUE_MIN: Sen = 1;
 /** The largest value an item takes: RM 100,000,000.00 (spec #306, "Limits"; copy §10.3). */
 export const VALUE_MAX: Sen = 10_000_000_000;
 
+/**
+ * The kinds a person may own with someone else, so they take "Your share" (copy §10.2, #314), and
+ * the Commitments loan each can be linked to: a house loan to a property, a car or motorbike loan to
+ * a vehicle (decision #282, 5; commitment-types.md §7a).
+ */
+export const SHARE_KINDS = [
+	"property",
+	"vehicle",
+] as const satisfies readonly ValueKind[];
+
+export type ShareKind = (typeof SHARE_KINDS)[number];
+
+export const isShareKind = (value: unknown): value is ShareKind =>
+	(SHARE_KINDS as readonly unknown[]).includes(value);
+
+/**
+ * A share in hundredths of a percent (#314): 5000 is 50%, 3333 is 33.33%. Whole or up to 2 decimal
+ * places are typed, so a share is always a whole number here. All of it, 100%, is `SHARE_FULL`, and
+ * is never saved: an item without a share is all the person's, as every item saved before #314 is.
+ */
+export const SHARE_FULL = 10_000;
+/** The smallest share: 0.01%. A share of 0% isn't owning it (copy §10.2, #314 draft error). */
+export const SHARE_MIN = 1;
+
 /** What every item has, whatever its kind (spec #306, "Item shape"). */
 interface ItemBase {
 	/** Unique in the list, from 1, never given again once removed (`nextId`). */
@@ -117,8 +141,16 @@ interface ItemBase {
 /** One thing the person owns as one value, as saved. Money is whole sen. */
 export interface ValueItem extends ItemBase {
 	kind: ValueKind;
-	/** Its value at `asAt`, as typed: from `VALUE_MIN` to `VALUE_MAX`. Never grown to today. */
+	/**
+	 * Its value at `asAt`, as typed: from `VALUE_MIN` to `VALUE_MAX`. Never grown to today. A shared
+	 * property's or vehicle's whole value: what counts is the person's share of it (`countedValue`).
+	 */
 	value: Sen;
+	/**
+	 * A property's or vehicle's share that's the person's (#314), in hundredths of a percent, from
+	 * `SHARE_MIN` to below `SHARE_FULL`; none for all of it. Never on another kind.
+	 */
+	share?: number;
 }
 
 /**
@@ -179,10 +211,17 @@ export const isEpfItem = (item: Item): item is EpfItem => item.kind === "epf";
  * doesn't show, set elsewhere (spec #306: a loan linked from Commitments, what Tax relief counts),
  * stay as they were (CR310-3). A kind is fixed while editing, so no field of another shape is left.
  */
-export const edited = (item: Item, entry: Entry): Item => ({
-	...item,
-	...entry,
-});
+export function edited(item: Item, entry: Entry): Item {
+	// A share is the form's own field: one taken back to 100% is gone, not left as it was (#314).
+	if ("share" in item && !("share" in entry)) {
+		const { share: _all, ...rest } = item;
+		return { ...rest, ...entry };
+	}
+	return { ...item, ...entry };
+}
+
+/** Why a share can't be saved (#314 drafts, copy §23), or null when it can. */
+export type ShareProblem = "not-number" | "decimals" | "range";
 
 /** Why a value can't be saved (copy §10.3), or null when it can. */
 export type ValueProblem = "empty" | "zero" | "too-large";

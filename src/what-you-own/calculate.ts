@@ -3,7 +3,13 @@
 // groups), what's owed from Commitments, net worth and the figure without EPF. The measures (#313)
 // are ./measures.ts's, from this result, the same items and Commitments' monthly total.
 
-import { basisPoints, countdown, GROUP_OF, type Line } from "#/commitments";
+import {
+	type AssetKind,
+	basisPoints,
+	countdown,
+	GROUP_OF,
+	type Line,
+} from "#/commitments";
 import type { Sen } from "#/design-system";
 import {
 	ACCESS_GROUPS,
@@ -12,7 +18,13 @@ import {
 	type SavingsKind,
 } from "#/guides/savings-kinds";
 import { accountsAt, epfTotal, isFrom55 } from "./epf";
-import type { Item, Kind } from "./index";
+import {
+	type Item,
+	isShareKind,
+	type Kind,
+	SHARE_FULL,
+	type ShareKind,
+} from "./index";
 import { unitsValue } from "./units";
 
 export type { AccessGroup };
@@ -40,7 +52,8 @@ export interface OwedLine {
 export interface WhatYouOwn {
 	/**
 	 * Every item's value as typed, at its own date: nothing grown to today. EPF's i-Invest units
-	 * count once, on their own line beside the EPF total (#311).
+	 * count once, on their own line beside the EPF total (#311). A property or vehicle owned with
+	 * someone counts for the person's share (`countedValue`, #314).
 	 */
 	own: Sen;
 	/** `own` split by when the money can be used (copy §4): the four add up to `own` exactly. */
@@ -82,6 +95,66 @@ export const itemValue = (item: Item): Sen =>
 			: (unitsValue(item.units, item.price) ?? 0);
 
 /**
+ * What an item counts for, in whole sen (#314): its value (`itemValue`), or for a property or
+ * vehicle owned with someone, the person's share of it, rounded to the sen once, half a sen up. A
+ * share is in hundredths of a percent, so value × share is at most 10^10 × 10^4, well inside the
+ * whole numbers a double keeps exactly: no floating-point fraction is ever worked out.
+ */
+export function countedValue(item: Item): Sen {
+	const value = itemValue(item);
+	if (!("share" in item) || item.share === undefined) return value;
+	return Math.floor((value * item.share + SHARE_FULL / 2) / SHARE_FULL);
+}
+
+/** The loan kind on Commitments each shared kind is linked to (#314, decision #282, 5). */
+export const LOAN_KIND: Record<ShareKind, AssetKind> = {
+	property: "house",
+	vehicle: "car",
+};
+
+/**
+ * The loan on Commitments an item is linked to, if any (#314): the first in the order added whose
+ * `assetId` is the item's, of the item's own loan kind. The link is kept on the loan.
+ */
+export function linkedLoan(
+	item: Item,
+	lines: readonly Line[],
+): Line | undefined {
+	if (!isShareKind(item.kind)) return undefined;
+	const kind = LOAN_KIND[item.kind];
+	return lines.find((line) => line.kind === kind && line.assetId === item.id);
+}
+
+/** "Yours after the loan" (copy §5, #314): what's still owed on the linked loan, and what's left. */
+export interface AfterLoan {
+	/**
+	 * Still owed: as given on Commitments; RM 0.00 once the loan is past its last month, as What you
+	 * owe stops counting it (the item outlives the loan, commitment-types.md §7a); null when no
+	 * amount owed was given, so there's nothing to take off.
+	 */
+	owed: Sen | null;
+	/** The item's counted value less `owed`: below zero when more is owed. Null with `owed` null. */
+	after: Sen | null;
+}
+
+/**
+ * What's still owed on a loan in `month` (#314), as `AfterLoan.owed` says: as given, RM 0.00 once
+ * it's past its last month, or null when none was given.
+ */
+export const loanOwed = (line: Line, month: string): Sen | null =>
+	countdown(line, month)?.ended ? 0 : (line.owed ?? null);
+
+/**
+ * What's the person's after the linked loan (#314): the item's counted value (their share) less
+ * what's still owed on the loan, in `month` ("2026-12"). For display only: net worth counts what's
+ * owned and what's owed apart, as before.
+ */
+export function afterLoan(item: Item, line: Line, month: string): AfterLoan {
+	const owed = loanOwed(line, month);
+	return { owed, after: owed === null ? null : countedValue(item) - owed };
+}
+
+/**
  * Each kind the savings guide lists, with its access group (#308): the guide's lists turned round
  * once. `Object.fromEntries` loses the keys' type; every entry comes from `ACCESS_GROUPS` itself.
  */
@@ -120,7 +193,8 @@ export const prsLocked = (value: Sen): Sen =>
  *   from 60 it's all available now.
  *   i-Invest units are locked, as the account they came from (proposal §3).
  * - PRS 70% locked until 55 and 30% for set purposes or later (`prsLocked`).
- * - Every other kind whole, in its group.
+ * - Every other kind whole, in its group: a property's or vehicle's share of it, when it's owned
+ *   with someone (`countedValue`, #314).
  */
 export function itemGroups(
 	item: Item,
@@ -144,7 +218,8 @@ export function itemGroups(
 					...invest,
 				];
 	}
-	const value = itemValue(item);
+	// A shared property's or vehicle's share only (#314).
+	const value = countedValue(item);
 	if (item.kind === "prs") {
 		const locked = prsLocked(value);
 		return [

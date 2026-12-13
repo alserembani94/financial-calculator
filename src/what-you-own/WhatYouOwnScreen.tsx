@@ -2,7 +2,13 @@ import { useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Button as RACButton, Link as RACLink } from "react-aria-components";
-import { commitmentsStorageKey } from "#/commitments/storage";
+import type { Line } from "#/commitments";
+import {
+	commitmentsStorageKey,
+	linkAsset,
+	loadCommitments,
+	unlinkAsset,
+} from "#/commitments/storage";
 import { commitmentsAgainst, shownTakeHome } from "#/commitments/take-home";
 import { useShownCommitments } from "#/commitments/useShownCommitments";
 import { COMMITMENTS_WORDS } from "#/commitments/words";
@@ -14,6 +20,8 @@ import {
 	formatRinggit,
 	Link,
 	MoneyField,
+	Radio,
+	RadioGroup,
 	ResultFigure,
 	type Sen,
 	SourceNote,
@@ -41,7 +49,11 @@ import { breakAfterCommas } from "./break-after-commas";
 import {
 	ACCESS_ORDER,
 	type AccessGroup,
-	itemValue,
+	afterLoan,
+	countedValue,
+	LOAN_KIND,
+	linkedLoan,
+	loanOwed,
 	type WhatYouOwn,
 	whatYouOwn,
 } from "./calculate";
@@ -56,6 +68,7 @@ import {
 	YEAR_ID,
 	yearsFor,
 } from "./form-parts";
+import { dropHeldLoan, heldLoan } from "./from-loan";
 import {
 	asAtProblem,
 	type Entry,
@@ -65,12 +78,15 @@ import {
 	ITEMS_MAX,
 	type Item,
 	isEpfItem,
+	isShareKind,
 	isThing,
 	isUnitsKind,
 	type Kind,
 	PICKER_GROUPS,
 	PICKER_ORDER,
 	pickerGroupOf,
+	SHARE_FULL,
+	type ShareKind,
 	type UnitsKind,
 	VALUE_MAX,
 	type ValueKind,
@@ -88,7 +104,13 @@ import {
 	saveWhatYouOwn,
 	whatYouOwnStorageKey,
 } from "./storage";
-import { formatSen, isDecimal, readUnits } from "./units";
+import {
+	formatSen,
+	formatShare,
+	isDecimal,
+	readShare,
+	readUnits,
+} from "./units";
 import { WHAT_YOU_OWN_WORDS } from "./words";
 
 /**
@@ -98,7 +120,13 @@ import { WHAT_YOU_OWN_WORDS } from "./words";
 type Sheet =
 	| { at: "closed" }
 	| { at: "pick"; from?: Kind }
-	| { at: "form"; kind: FormKind; item?: Item }
+	| {
+			at: "form";
+			kind: FormKind;
+			item?: Item;
+			/** A new property's or vehicle's loan, from Commitments' offer (#314): linked as it opens. */
+			loanId?: number;
+	  }
 	| { at: "epf"; picked: boolean };
 
 /** The form's fields' fixed ids: one form shows at a time, so they're never repeated. */
@@ -108,6 +136,11 @@ const VALUE_ID = "own-value";
 const UNITS_ID = "own-units";
 const PRICE_ID = "own-price";
 const UNITS_HELP_ID = "own-units-help";
+/** A property's or vehicle's share and loan (#314). */
+const SHARE_ID = "own-share";
+const LOAN_ID = "own-loan";
+/** The loan choice's "No loan". */
+const NO_LOAN = "none";
 /**
  * The most characters units or a price take, typed or pasted (CR310-4): "RM 99,999,999,999.9999"
  * with room for spaces. Any product of two numbers that long is past an item's most already.
@@ -126,6 +159,24 @@ const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
  */
 const isFull = ({ items, unread = 0 }: Loaded) =>
 	items.filter((item) => !isEpfItem(item)).length + unread >= ITEMS_MAX;
+/**
+ * The loans on Commitments a property or vehicle can be linked to (#314): its own loan kind's, in
+ * the order added, but for those linked to another item on the list. A loan linked to an item
+ * that's gone (removed in another tab, say) is free: an item's id is never given again.
+ */
+const loansFor = (
+	kind: ShareKind,
+	lines: readonly Line[],
+	items: readonly Item[],
+	item?: Item,
+) =>
+	lines.filter(
+		(line) =>
+			line.kind === LOAN_KIND[kind] &&
+			(line.assetId === undefined ||
+				line.assetId === item?.id ||
+				!items.some(({ id }) => id === line.assetId)),
+	);
 /** An item's row, by its id: unique in the list (#206). */
 const rowId = (item: Item) => `own-${item.id}`;
 /** An item's Edit button. */
@@ -177,9 +228,29 @@ export function WhatYouOwnScreen() {
 		() =>
 			(router ? router.history.location : window.location).hash === EPF_HASH,
 	);
+	// The loans on Commitments as saved, which a property or vehicle is linked to (#314): the link is
+	// kept there, on the loan. Saved ones only, even while a link's lines show unsaved (#229): they
+	// aren't kept, so nothing can be linked to them.
+	const [loans, setLoans] = useState(() => loadCommitments().lines);
+	// From Commitments' offer (#314): a new house or car loan handed over in this tab, for a new
+	// property or vehicle linked to it. Taken once, as the page arrives, while the loan is there and
+	// free, and the list isn't full; dropped either way, below.
+	const [fromLoan] = useState(() => {
+		const held = heldLoan();
+		if (!held || askedEpf || isFull(loaded)) return null;
+		const free = loansFor(held.kind, loans, items);
+		return free.some(({ id }) => id === held.loanId) ? held : null;
+	});
 	const [sheet, setSheet] = useState<Sheet>(
-		askedEpf ? { at: "epf", picked: false } : { at: "closed" },
+		askedEpf
+			? { at: "epf", picked: false }
+			: fromLoan
+				? { at: "form", kind: fromLoan.kind, loanId: fromLoan.loanId }
+				: { at: "closed" },
 	);
+	useEffect(() => {
+		dropHeldLoan();
+	}, []);
 	useEffect(() => {
 		if (!askedEpf) return;
 		if (router) {
@@ -207,11 +278,11 @@ export function WhatYouOwnScreen() {
 	// unsaved, which don't read what's saved (#312). A `null` key is all of storage cleared.
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
-			if (
-				(event.key === null || event.key === commitmentsStorageKey) &&
-				!fromLink
-			)
-				reload();
+			if (event.key === null || event.key === commitmentsStorageKey) {
+				if (!fromLink) reload();
+				// The links follow what's saved, a link's lines showing or not (#314).
+				setLoans(loadCommitments().lines);
+			}
 			// Salary's record holds the age, and Your map's figure from a link's Save (#311).
 			if (
 				event.key !== null &&
@@ -245,17 +316,35 @@ export function WhatYouOwnScreen() {
 		setLoaded(after);
 		return after;
 	};
-	const onSave = (item: Item | undefined, entry: Entry) => {
-		const after = change((now) =>
-			item
-				? now.items.map((each) =>
-						each.id === item.id ? edited(each, entry) : each,
-					)
-				: // Filled in another tab meanwhile: the message in Add's place says so.
-					isFull(now)
-					? now.items
-					: [...now.items, { ...entry, id: nextId(now.items) }],
-		);
+	/**
+	 * A kind's form saved: the item as the form holds it, in its place, or added. A property's or
+	 * vehicle's loan (`loan`: a loan's id, or null for "No loan"; undefined for kinds with no loan) is
+	 * linked on Commitments once the item is kept (#314), so a loan is never linked to an id that
+	 * might not stay this item's.
+	 */
+	const onSave = (
+		item: Item | undefined,
+		entry: Entry,
+		loan: number | null | undefined,
+	) => {
+		const now = loadWhatYouOwn();
+		// Filled in another tab meanwhile: the message in Add's place says so.
+		const added = !item && !isFull(now);
+		const id = item ? item.id : nextId(now.items);
+		const next = item
+			? now.items.map((each) =>
+					each.id === item.id ? edited(each, entry) : each,
+				)
+			: added
+				? [...now.items, { ...entry, id }]
+				: now.items;
+		const kept = saveWhatYouOwn(next);
+		const after = { ...now, items: next, blocked: !kept };
+		setLoaded(after);
+		if (kept && loan !== undefined && (item || added)) {
+			linkAsset(loan, id);
+			setLoans(loadCommitments().lines);
+		}
 		setSheet({ at: "closed" });
 		// An edited item's Edit stays in place, so the sheet gives it focus back itself.
 		if (!item && isFull(after)) setFocusTo(FULL_ID);
@@ -277,8 +366,13 @@ export function WhatYouOwnScreen() {
 		if (sheet.at === "epf" && !sheet.picked) setFocusTo(EPF_EDIT_ID);
 		setSheet({ at: "closed" });
 	};
+	// A removed property or vehicle takes its link off the loan, which stays on Commitments (#314).
 	const onRemove = (item: Item) => {
-		change((now) => now.items.filter(({ id }) => id !== item.id));
+		const after = change((now) => now.items.filter(({ id }) => id !== item.id));
+		if (!after.blocked && isShareKind(item.kind)) {
+			unlinkAsset(item.id);
+			setLoans(loadCommitments().lines);
+		}
 		setSheet({ at: "closed" });
 		setFocusTo(ADD_ID);
 	};
@@ -320,7 +414,13 @@ export function WhatYouOwnScreen() {
 					<HowWorkedOut fromLink={takeHome?.fromLink === true} />
 				</div>
 				<div className="flex flex-col gap-6 lg:col-span-3 lg:col-start-1 lg:row-start-2">
-					<OwnList items={items} age={age} onEdit={setSheet} />
+					<OwnList
+						items={items}
+						age={age}
+						loans={loans}
+						month={month}
+						onEdit={setSheet}
+					/>
 					{full ? (
 						<p
 							id={FULL_ID}
@@ -354,6 +454,9 @@ export function WhatYouOwnScreen() {
 				sheet={sheet}
 				epf={epf}
 				age={age}
+				items={items}
+				loans={loans}
+				month={month}
 				onSheet={setSheet}
 				onClose={closeSheet}
 				onSave={onSave}
@@ -913,9 +1016,15 @@ function Owed({ result }: { result: WhatYouOwn }) {
 function OwnList({
 	items,
 	age,
+	loans,
+	month,
 	onEdit,
 }: {
 	items: readonly Item[];
+	/** Commitments' saved lines: a property's or vehicle's linked loan is among them (#314). */
+	loans: readonly Line[];
+	/** This month, "2026-12": a linked loan past its last month owes nothing more. */
+	month: string;
 	/**
 	 * The age EPF's accounts are shown for: Salary's saved one, else none (they show as saved). The
 	 * age EPF's form was given only fills that form again (CR311-11).
@@ -963,7 +1072,10 @@ function OwnList({
 								) : null}
 								{inGroup.map((item) => {
 									const name = itemName(item.kind, item.name);
-									const value = itemValue(item);
+									// A shared property's or vehicle's share of it (#314).
+									const value = countedValue(item);
+									const loan = linkedLoan(item, loans);
+									const after = loan ? afterLoan(item, loan, month) : null;
 									return (
 										<li
 											key={item.id}
@@ -995,6 +1107,32 @@ function OwnList({
 														)}
 													</span>
 												) : null}
+												{"share" in item && item.share !== undefined ? (
+													<span
+														className="text-small text-content-secondary"
+														data-share={item.share}
+													>
+														{withFigures(LIST.share(item.share, item.value))}
+													</span>
+												) : null}
+												{after === null ? null : after.after === null ||
+													after.owed === null ? (
+													<span
+														className="text-small text-content-secondary"
+														data-after-loan=""
+													>
+														{LIST.afterLoanNotGiven}
+													</span>
+												) : (
+													<span
+														className="text-small text-content-secondary"
+														data-after-loan={after.after}
+													>
+														{withFigures(
+															LIST.afterLoan(after.after, after.owed),
+														)}
+													</span>
+												)}
 												<span
 													className="text-small text-content-secondary"
 													data-as-at={item.asAt}
@@ -1039,6 +1177,9 @@ function OwnSheet({
 	sheet,
 	epf,
 	age,
+	items,
+	loans,
+	month,
 	onSheet,
 	onClose,
 	onSave,
@@ -1048,9 +1189,17 @@ function OwnSheet({
 	sheet: Sheet;
 	epf: EpfItem | undefined;
 	age: number | null;
+	/** The list, and Commitments' saved lines: the loans a property or vehicle can link (#314). */
+	items: readonly Item[];
+	loans: readonly Line[];
+	month: string;
 	onSheet: (sheet: Sheet) => void;
 	onClose: () => void;
-	onSave: (item: Item | undefined, entry: Entry) => void;
+	onSave: (
+		item: Item | undefined,
+		entry: Entry,
+		loan: number | null | undefined,
+	) => void;
 	onSaveEpf: (entry: Omit<EpfItem, "id">) => void;
 	onRemove: (item: Item) => void;
 }) {
@@ -1090,9 +1239,19 @@ function OwnSheet({
 				<OwnForm
 					kind={sheet.kind}
 					item={sheet.item}
+					loans={
+						isShareKind(sheet.kind)
+							? loansFor(sheet.kind, loans, items, sheet.item)
+							: []
+					}
+					linked={
+						sheet.loanId ??
+						(sheet.item ? linkedLoan(sheet.item, loans)?.id : undefined)
+					}
+					month={month}
 					onBack={() => onSheet({ at: "pick", from: sheet.kind })}
 					onCancel={onClose}
-					onSave={(entry) => onSave(sheet.item, entry)}
+					onSave={(entry, loan) => onSave(sheet.item, entry, loan)}
 					onRemove={onRemove}
 				/>
 			) : null}
@@ -1209,6 +1368,9 @@ function KindTile({
 function OwnForm({
 	kind,
 	item,
+	loans,
+	linked,
+	month: pageMonth,
 	onBack,
 	onCancel,
 	onSave,
@@ -1217,12 +1379,20 @@ function OwnForm({
 	kind: FormKind;
 	/** The item being edited; none when adding. */
 	item?: Item;
+	/** A property's or vehicle's loans on Commitments it can be linked to (#314); none for others. */
+	loans: readonly Line[];
+	/** The loan it's linked to as the form opens, if any. */
+	linked: number | undefined;
+	/** The page's month: a loan past its last month owes nothing more. */
+	month: string;
 	onBack: () => void;
 	onCancel: () => void;
-	onSave: (entry: Entry) => void;
+	/** The item, and for a property or vehicle the loan chosen (null for "No loan", #314). */
+	onSave: (entry: Entry, loan: number | null | undefined) => void;
 	onRemove: (item: Item) => void;
 }) {
 	const { FORM, itemName } = useWords(WHAT_YOU_OWN_WORDS);
+	const { lineName } = useWords(COMMITMENTS_WORDS);
 	// While adding there's no Remove to offer (CR307-14).
 	const errors = item ? FORM.errors : { ...FORM.errors, ...FORM.errorsAdding };
 	// This month, as the form opens: the default "as at", and the latest it takes.
@@ -1238,6 +1408,24 @@ function OwnForm({
 	const [years] = useState(() => yearsFor(now, item?.asAt));
 	const asAt = `${year}-${month}`;
 	const [tried, setTried] = useState(false);
+	// A property's or vehicle's share, as typed (#314): "100" until it's changed.
+	const shared = isShareKind(kind);
+	const [shareText, setShareText] = useState(() =>
+		formatShare(
+			item && "share" in item ? (item.share ?? SHARE_FULL) : SHARE_FULL,
+		),
+	);
+	const shareRead = readShare(shareText);
+	const share = typeof shareRead === "number" ? shareRead : null;
+	const shareProblem =
+		!shared || typeof shareRead === "number" ? null : shareRead.problem;
+	// The loan chosen, by its id as text, "none" for No loan. One no longer offered reads as none.
+	const [loanChoice, setLoanChoice] = useState(() =>
+		linked !== undefined && loans.some(({ id }) => id === linked)
+			? String(linked)
+			: NO_LOAN,
+	);
+	const loan = loans.find(({ id }) => String(id) === loanChoice);
 	const byUnits = isUnitsKind(kind);
 	const problem = byUnits ? null : valueProblem(value);
 	const reading = readUnits(units, price);
@@ -1254,15 +1442,17 @@ function OwnForm({
 			value,
 			units: isDecimal(reading.units) ? reading.units.text : null,
 			price: isDecimal(reading.price) ? reading.price.text : null,
+			share,
 		});
 		// `entry` is null while units or a price don't read, so their problems stop a save there.
 		if (
 			problem === null &&
 			reading.total === null &&
+			shareProblem === null &&
 			dateProblem === null &&
 			entry
 		)
-			onSave(entry);
+			onSave(entry, shared ? (loan?.id ?? null) : undefined);
 		else {
 			setTried(true);
 			const first =
@@ -1272,7 +1462,9 @@ function OwnForm({
 						? UNITS_ID
 						: priceProblem !== null || (byUnits && reading.total !== null)
 							? PRICE_ID
-							: MONTH_ID;
+							: shareProblem !== null
+								? SHARE_ID
+								: MONTH_ID;
 			document.getElementById(first)?.focus();
 		}
 	};
@@ -1293,6 +1485,20 @@ function OwnForm({
 					? errors["total-zero"]
 					: undefined;
 	const gold = kind === "gold";
+	// The item as typed, once its value and share read: what the share counts for, and what's left
+	// after the loan chosen (#314).
+	const typed: Item | null =
+		isShareKind(kind) && value !== null && problem === null && share !== null
+			? {
+					id: item?.id ?? 0,
+					kind,
+					name,
+					asAt,
+					value,
+					...(share < SHARE_FULL && { share }),
+				}
+			: null;
+	const after = typed && loan ? afterLoan(typed, loan, pageMonth) : null;
 	return (
 		<form
 			noValidate
@@ -1382,6 +1588,82 @@ function OwnForm({
 					className="max-w-sm"
 				/>
 			)}
+			{shared ? (
+				<div className="flex flex-col gap-3">
+					{/* TextField, not NumberField: a share is read as typed, in whole-number arithmetic. */}
+					<TextField
+						id={SHARE_ID}
+						label={FORM.share}
+						description={FORM.shareHelp}
+						inputMode="decimal"
+						autoComplete="off"
+						maxLength={DECIMAL_TYPED_MAX}
+						value={shareText}
+						onChange={setShareText}
+						isInvalid={tried && shareProblem !== null}
+						errorMessage={
+							shareProblem === null
+								? undefined
+								: errors[`share-${shareProblem}`]
+						}
+						className="max-w-sm"
+					/>
+					{typed !== null && share !== null && share < SHARE_FULL ? (
+						<p
+							className="flex flex-wrap justify-between gap-x-3 text-body"
+							data-figure="share-value"
+							data-sen={countedValue(typed)}
+						>
+							<span>{FORM.shareValue}</span>
+							<span className="min-w-0 tabular-nums wrap-anywhere">
+								{breakAfterCommas(formatRinggit(countedValue(typed)))}
+							</span>
+						</p>
+					) : null}
+				</div>
+			) : null}
+			{isShareKind(kind) ? (
+				loans.length === 0 ? (
+					<p className="text-small text-content-secondary" data-note="no-loans">
+						{FORM.noLoans[kind]}
+					</p>
+				) : (
+					<div className="flex flex-col gap-3">
+						<RadioGroup
+							id={LOAN_ID}
+							label={FORM.loanQuestion}
+							value={loanChoice}
+							onChange={setLoanChoice}
+						>
+							{loans.map((line) => {
+								const owed = loanOwed(line, pageMonth);
+								const loanName = lineName(line.kind, line.name);
+								return (
+									<Radio key={line.id} value={String(line.id)}>
+										{owed === null
+											? FORM.loanOptionNotGiven(loanName)
+											: withFigures(FORM.loanOption(loanName, owed))}
+									</Radio>
+								);
+							})}
+							<Radio value={NO_LOAN}>{FORM.noLoan}</Radio>
+						</RadioGroup>
+						{/* With no amount owed given, the choice says so, and there's nothing to take off. */}
+						{after?.after == null ? null : (
+							<p
+								className="flex flex-wrap justify-between gap-x-3 text-body"
+								data-figure="after-loan"
+								data-sen={after.after}
+							>
+								<span>{FORM.afterLoan}</span>
+								<span className="min-w-0 tabular-nums wrap-anywhere">
+									{breakAfterCommas(formatRinggit(after.after))}
+								</span>
+							</p>
+						)}
+					</div>
+				)
+			) : null}
 			<AsAtFields
 				legend={FORM.asAt}
 				help={FORM.asAtHelp}
@@ -1413,7 +1695,7 @@ function OwnForm({
 								className="px-0"
 								aria-label={FORM.removeLabel(
 									itemName(item.kind, item.name),
-									itemValue(item),
+									countedValue(item),
 								)}
 								{...ask}
 							>
@@ -1443,14 +1725,19 @@ function entryFor(
 		value: Sen | null;
 		units: string | null;
 		price: string | null;
+		/** A property's or vehicle's share, in hundredths of a percent (#314); null while it doesn't read. */
+		share: number | null;
 	},
 ): Entry | null {
-	const { name, asAt, value, units, price } = fields;
+	const { name, asAt, value, units, price, share } = fields;
 	if (isUnitsKind(kind))
 		return units === null || price === null
 			? null
 			: { kind: kind satisfies UnitsKind, name, asAt, units, price };
-	return value === null
-		? null
-		: { kind: kind satisfies ValueKind, name, asAt, value };
+	if (value === null) return null;
+	const entry = { kind: kind satisfies ValueKind, name, asAt, value };
+	if (!isShareKind(kind)) return entry;
+	if (share === null) return null;
+	// All of it is no share, as on an item saved before #314.
+	return share < SHARE_FULL ? { ...entry, share } : entry;
 }

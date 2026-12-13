@@ -159,7 +159,7 @@ pageCases({
 		},
 		Hartanah: {
 			// Draf (#309).
-			note: "Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri.",
+			note: "Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. Jika ada pinjaman di Komitmen, pautkannya.",
 		},
 		Kenderaan: {
 			note: "Kereta atau motosikal milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri.",

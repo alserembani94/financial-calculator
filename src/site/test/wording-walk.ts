@@ -396,6 +396,20 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		simpan: [50_000, "simpan"],
 	},
 	"whatYouOwn.LIST.invest": { invest: [1_000_000, "2026-11"] },
+	// #314: a share, "Yours after the loan" above and below zero, and a loan to link.
+	"whatYouOwn.LIST.share": {
+		half: [5000, 90_000_000],
+		decimals: [3333, 4_500_000],
+	},
+	"whatYouOwn.LIST.afterLoan": {
+		above: [7_800_000, 38_200_000],
+		below: [-500_000, 4_500_000],
+	},
+	"whatYouOwn.FORM.loanOption": {
+		named: ["Rumah Kajang", 38_200_000],
+		ended: ["House loan", 0],
+	},
+	"whatYouOwn.FORM.loanOptionNotGiven": { named: ["Myvi"] },
 	"whatYouOwn.EPF.yearLimit": { yearly: [12_000_000] },
 	"whatYouOwn.EPF.errors.account": { typed: ["RM 5,000,000.01"] },
 	"whatYouOwn.EPF.errors.monthly": { typed: ["RM 100,000.01"] },

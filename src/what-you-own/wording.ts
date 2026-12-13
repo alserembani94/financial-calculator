@@ -15,10 +15,22 @@ import {
 	VOLUNTARY_YEAR_LIMIT,
 	type VoluntaryRoute,
 } from "./epf";
-import { ITEMS_MAX, type Kind, type PickerGroup, VALUE_MAX } from "./index";
+import {
+	ITEMS_MAX,
+	type Kind,
+	type PickerGroup,
+	type ShareKind,
+	VALUE_MAX,
+} from "./index";
 import { formatTenths } from "./measures";
 import { FSR_2025_H2 } from "./sources";
-import { DECIMALS_MAX, formatPrice, formatQuantity } from "./units";
+import {
+	DECIMALS_MAX,
+	formatPrice,
+	formatQuantity,
+	formatShare,
+	SHARE_DECIMALS_MAX,
+} from "./units";
 
 /** The page's top (copy §2). */
 export const PAGE = {
@@ -190,6 +202,12 @@ export const WORKING = {
 	/** From a prefilled link's unsaved salary (#229, CR313-1). Draft (§22). */
 	takeHomeFromLink:
 		"Take-⁠home is this year's, from the salary in the link you opened. Commitments are the total a month on Commitments.",
+	/**
+	 * A share, and "Yours after the loan", which is for display only: net worth counts the loan
+	 * once, in what you owe (#314). Draft (§23).
+	 */
+	shares:
+		'A property or vehicle you own with someone counts for your share of it. "Yours after the loan" is your share less what\'s still owed on the loan linked to it. Net worth counts that loan once, in what you owe.',
 	/** Draft (§22, PM313-4). */
 	rounding:
 		"Months and ratios are rounded to the nearest tenth, with 0.05 rounding up. Saving's share of take-⁠home is rounded to two decimal places.",
@@ -269,6 +287,18 @@ export const LIST = {
 	/** i-Invest units, on their own line outside the EPF total (#279, 7). Draft (§19). */
 	invest: (value: Sen, month: string) =>
 		`Also i\u2060-\u2060Invest units: ${formatRinggit(value)}, as at ${formatMonth(month, "en")}. Not in the EPF total.`,
+	/**
+	 * A property or vehicle owned with someone (#314): the share, and the whole value it's a share
+	 * of. The row's figure is the share's value. Draft (§23).
+	 */
+	share: (share: number, value: Sen) =>
+		`Your share: ${formatShare(share)}% of ${formatRinggit(value)}`,
+	/** Linked to a loan on Commitments (copy §5): the share's value less what's still owed. */
+	afterLoan: (after: Sen, owed: Sen) =>
+		`Yours after the loan: ${formatRinggit(after)} (owed ${formatRinggit(owed)})`,
+	/** Linked to a loan with no amount owed given, so nothing to take off (#314). Draft (§23). */
+	afterLoanNotGiven:
+		"Linked to a loan on Commitments, with no amount owed given.",
 } as const;
 
 /** The voluntary routes' names: KWSP's own, the same in every language. */
@@ -364,8 +394,8 @@ export const PICKER = {
 /**
  * Each kind's "What is this?" note (copy §9, #309), plain facts that agree with the guide's (§16).
  * The figures are the guide's own, from its sources. Drafts, for the owner's review: PRS says when
- * there's no penalty, as the guide does; property leaves out "If it has a loan on Commitments, link
- * it.", as nothing links a loan yet (copy §21). A kind's register, where it has one, is
+ * there's no penalty, as the guide does. Property's "If it has a loan on Commitments, link it." is §9's,
+ * left out by #309 until a loan could be linked, and back with #314 (copy §23). A kind's register, where it has one, is
  * the guide's own "Where to check" line, its words and its link (`REGISTERS`).
  */
 export const NOTES: Record<Kind, string> = {
@@ -384,7 +414,7 @@ export const NOTES: Record<Kind, string> = {
 	otherinvest:
 		"An investment not in this list, such as crypto or a share in a private business.",
 	property:
-		"A home or land you own, at your own estimate of what it would sell for today.",
+		"A home or land you own, at your own estimate of what it would sell for today. If it has a loan on Commitments, link it.",
 	vehicle:
 		"A car or motorbike you own, at your own estimate of what it would sell for today.",
 	other: "Something else you could sell, or money someone owes you.",
@@ -414,6 +444,27 @@ export const FORM = {
 	total: "Total",
 	asAt: "As at",
 	asAtHelp: "The month this value was true. This month unless you change it.",
+	/** A property's or vehicle's share (copy §10.2, #314). */
+	share: "Your share",
+	/** Copy §10.2's help, with how it's typed: draft (§23). */
+	shareHelp: `If you own it with someone, the part that's yours, in percent, up to ${SHARE_DECIMALS_MAX} decimal places.`,
+	/** The share's value, as worked out while typing, under 100%. Draft (§23). */
+	shareValue: "Your share's value",
+	/** The loan link (copy §10.2, #314). */
+	loanQuestion: "Is there a loan on it?",
+	noLoan: "No loan",
+	/** A loan to link, by its name as Commitments gives it (copy §10.2). */
+	loanOption: (name: string, owed: Sen) =>
+		`${name} (owed ${formatRinggit(owed)})`,
+	/** A loan with no amount owed given. Draft (§23), as §6's "Amount owed not given". */
+	loanOptionNotGiven: (name: string) => `${name} (amount owed not given)`,
+	/** No loan of the kind on Commitments to link. Draft (§23). */
+	noLoans: {
+		property: "To link a house loan, add it on Commitments first.",
+		vehicle: "To link a car or motorbike loan, add it on Commitments first.",
+	} satisfies Record<ShareKind, string>,
+	/** The form's own "Yours after the loan" (copy §5's line). */
+	afterLoan: "Yours after the loan",
 	/** The "as at" month's two choices. Draft (§17): the copy names only the whole field. */
 	month: "Month",
 	year: "Year",
@@ -445,6 +496,12 @@ export const FORM = {
 		 * number is above 0, so "an amount above RM 0.00" wouldn't say what's wrong.
 		 */
 		"total-zero": `The total is less than ${formatRinggit(1)}. Please check both numbers, or remove this item.`,
+		/** A share that isn't a number (#314). Draft (§23), as §10.3's for units. */
+		"share-not-number": "Please enter a number, such as 50 or 33.33.",
+		/** Draft (§23). */
+		"share-decimals": `Please use up to ${SHARE_DECIMALS_MAX} decimal places.`,
+		/** 0% or above 100% (#314). Draft (§23). */
+		"share-range": "Please enter a share above 0% and up to 100%.",
 	},
 	/**
 	 * While adding there's no Remove, so the errors that offer it say what to do alone (CR307-14).
