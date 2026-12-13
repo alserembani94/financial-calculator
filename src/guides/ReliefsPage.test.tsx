@@ -21,13 +21,26 @@ import {
 import { ogTitle } from "#/seo/titles";
 import * as siteEn from "#/site/wording";
 import * as siteMs from "#/site/wording.ms";
-import { TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE } from "#/tax/sources";
+import {
+	TAX_ACT,
+	TAX_PUBLIC_RULING,
+	TAX_REFUND_PAGE,
+	TAX_RELIEFS_PAGE,
+} from "#/tax/sources";
 import * as taxEn from "#/tax/wording";
 import * as taxMs from "#/tax/wording.ms";
 import { guideMoney, reliefsGuideFigures } from "./relief-example";
 import { asInCopy, taxCopyRow, taxCopyRows } from "./test/tax-copy";
 import * as en from "./wording";
 import * as ms from "./wording.ms";
+
+/** The text a button shows, leaving out the hidden copies that hold its width. */
+const shownText = (el: Element) => {
+	const copy = el.cloneNode(true) as Element;
+	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
+		hidden.remove();
+	return copy.textContent;
+};
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -74,12 +87,79 @@ describe("the copy (#334, tax-relief-copy.md §15)", () => {
 		same(R.example.donation, "guide.example.donation");
 		same(R.example.rebate, "guide.example.rebate");
 		same(R.example.edge, "guide.example.edge");
-		same(R.order.heading, "guide.order.heading");
-		R.order.steps.forEach((step, n) => {
-			same(step, `guide.order.${n + 1}`);
-		});
-		expect(R.order.steps).toHaveLength(6);
-		same(R.order.petawang, "guide.order.petawang");
+		// One year's tax, step by step (#371): every string and each step's sums, as the copy has them.
+		const W = R.walk;
+		same(W.heading, "guide.walk.heading");
+		same(W.intro, "guide.walk.intro");
+		same(W.back, "guide.walk.back");
+		same(W.next, "guide.walk.next");
+		same(W.again, "guide.walk.again");
+		same(W.textVersion, "guide.walk.textVersion");
+		same(W.note, "guide.walk.note");
+		same(W.petawang, "guide.walk.petawang");
+		const filled = (id: string, n: string, total: string, heading = "") =>
+			row(id)
+				[i].replace("{n}", n)
+				.replace("{total}", total)
+				.replace("{heading}", heading);
+		expect(W.counter(3, 12)).toBe(filled("guide.walk.counter", "3", "12"));
+		expect(W.announce(3, 12, "X")).toBe(
+			filled("guide.walk.announce", "3", "12", "X"),
+		);
+		const sums = (lines: (typeof W.steps)[number]["sums"]) =>
+			lines
+				.map((l) => `${l.label}: ${l.value}${l.total ? " (total)" : ""}`)
+				.join(" · ");
+		expect(W.steps.map((s) => s.id)).toEqual([
+			"income",
+			"donations",
+			"reliefs",
+			"bands",
+			"slice-1",
+			"slice-2",
+			"slice-3",
+			"slice-4",
+			"slice-5",
+			"added",
+			"rebates",
+			"pcb",
+		]);
+		for (const step of W.steps) {
+			same(step.heading, `guide.walk.${step.id}.heading`);
+			same(step.sentence, `guide.walk.${step.id}.sentence`);
+			same(sums(step.sums), `guide.walk.${step.id}.sums`);
+			if (step.small) same(step.small, `guide.walk.${step.id}.small`);
+			else expect(guide.has(`guide.walk.${step.id}.small`)).toBe(false);
+		}
+		// The drawing's labels (#372).
+		for (const key of [
+			"key",
+			"income",
+			"afterDonations",
+			"chargeable",
+			"donation",
+			"reliefs",
+			"zakat",
+			"taxSoFar",
+			"atRates",
+			"year",
+			"notYet",
+			"pcb",
+			"refund",
+		] as const)
+			same(W.drawing[key], `guide.walk.drawing.${key}`);
+		const shared = (id: string) =>
+			row(id)[i].replace("{pct}", "4.0%").replace("{income}", "RM78,000");
+		expect(asInCopy(W.drawing.share("4.0%", "RM\u00a078,000"))).toBe(
+			shared("guide.walk.drawing.share"),
+		);
+		expect(asInCopy(W.drawing.shareBefore("4.0%", "RM\u00a078,000"))).toBe(
+			shared("guide.walk.drawing.shareBefore"),
+		);
+		// The old list is gone from the copy, as from the page.
+		expect(
+			[...guide.keys()].filter((id) => id.startsWith("guide.order")),
+		).toEqual([]);
 		same(R.pcb.heading, "guide.pcb.heading");
 		same(R.pcb.counts, "guide.pcb.counts");
 		same(R.pcb.tp1, "guide.pcb.tp1");
@@ -112,6 +192,9 @@ describe("the copy (#334, tax-relief-copy.md §15)", () => {
 			i === 0
 				? "Each checked 12 December 2026."
 				: "Setiap satu disemak 12 Disember 2026.",
+		);
+		expect(sources).toContain(
+			i === 0 ? "checked 13 December 2026." : "disemak 13 Disember 2026.",
 		);
 	});
 
@@ -185,12 +268,19 @@ describe("the sources' check-again-by dates (#334)", () => {
 			TAX_ACT,
 			TAX_PUBLIC_RULING,
 			TAX_RELIEFS_PAGE,
+			TAX_REFUND_PAGE,
 		]);
 		for (const source of GUIDE_SOURCES.reliefs) {
 			expect(source.checkAgainBy).toBe("2027-03-31");
 			expect(isRealDay(source.checkAgainBy ?? ""), source.title.en).toBe(true);
-			expect(source.checkedOn).toBe("2026-12-12");
 		}
+		// The refund page (#372) was checked a day after the others.
+		expect(GUIDE_SOURCES.reliefs.map((s) => s.checkedOn)).toEqual([
+			"2026-12-12",
+			"2026-12-12",
+			"2026-12-12",
+			"2026-12-13",
+		]);
 	});
 
 	it("warn only once their date has passed, naming the guide, the source and its file", () => {
@@ -203,6 +293,7 @@ describe("the sources' check-again-by dates (#334)", () => {
 				"Income Tax Act 1967, online version as at 1 January 2026",
 				"Public Ruling No. 7/2025",
 				"Tax reliefs page",
+				"Tax refund page",
 			].map(
 				(title) =>
 					`guides: /reliefs: the "check again by" date of its source "${title}", 2027-03-31, has passed. Check the page against the law as it stands, then set a new date in src/tax/sources.ts.`,
@@ -221,8 +312,8 @@ describe("the How tax relief works page (#334)", () => {
 			screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
 		).toEqual([
 			RELIEFS.ways.heading,
+			RELIEFS.walk.heading,
 			"The same RM 1,000, three ways",
-			RELIEFS.order.heading,
 			RELIEFS.pcb.heading,
 			RELIEFS.when.heading,
 			RELIEFS.receipts.heading,
@@ -244,21 +335,17 @@ describe("the How tax relief works page (#334)", () => {
 				"The same RM 1,000, three ways With 2026 rules, and counting only the reliefs PCB already counts, someone single earning RM 6,000 a month has chargeable income of RM 59,000 and tax of RM 2,490 for the year. RM 1,000 more of tax relief lowers the tax by RM 110, because the rate on the top part of their chargeable income is 11%. RM 1,000 to an approved body lowers it by the same RM 110. RM 1,000 of zakat lowers it by RM 1,000. Near RM 35,000 it's different. On chargeable income of RM 36,000 the tax is RM 660. RM 1,000 of relief brings it to RM 35,000, where the RM 400 rebate applies, so the tax falls to RM 200: RM 460 less.",
 			),
 		);
-		reads(
-			RELIEFS.order.heading,
-			...RELIEFS.order.steps,
-			RELIEFS.order.petawang,
-		);
-		// The order is a numbered list, in the working's order.
-		const steps = within(
-			screen.getByRole("region", { name: RELIEFS.order.heading }),
-		).getByRole("list");
-		expect(steps.tagName).toBe("OL");
+		// The walkthrough (#371) replaces the order list: step 1, its note, the text version and the
+		// Tax relief line under it.
+		const walk = screen.getByRole("region", { name: RELIEFS.walk.heading });
+		const first = RELIEFS.walk.steps[0];
+		expect(text(walk)).toContain(norm(RELIEFS.walk.intro));
 		expect(
-			within(steps)
-				.getAllByRole("listitem")
-				.map((li) => li.textContent),
-		).toEqual([...RELIEFS.order.steps]);
+			within(walk).getAllByRole("heading", { level: 3, name: first.heading }),
+		).toHaveLength(2);
+		expect(text(walk)).toContain(norm(RELIEFS.walk.note));
+		expect(text(walk)).toContain(norm(RELIEFS.walk.petawang));
+		expect(text(walk)).toContain("Step 1 of 12");
 		reads(
 			RELIEFS.pcb.heading,
 			RELIEFS.pcb.counts,
@@ -281,11 +368,15 @@ describe("the How tax relief works page (#334)", () => {
 		expect(text(main)).toContain("PCB is then your final tax");
 		expect(text(main)).toContain("for 7 years");
 		expect(text(main)).toContain("s.82A(1)");
-		// No calculator: nothing to fill in.
+		// No calculator: nothing to fill in. The only buttons are the walkthrough's Back, Next and size button.
 		expect(
 			main.querySelectorAll("input, textarea, select, [contenteditable]"),
 		).toHaveLength(0);
-		expect(within(main).queryAllByRole("button")).toEqual([]);
+		expect(within(main).queryAllByRole("button").map(shownText)).toEqual([
+			RELIEFS.walk.back,
+			RELIEFS.walk.next,
+			RELIEFS.walk.size.zoomed,
+		]);
 		// No advice: the brand's words to avoid.
 		expect(text(main)).not.toMatch(/\b(?:you should|we recommend|best)\b/i);
 		expect(await axe(container)).toHaveNoViolations();
@@ -302,7 +393,7 @@ describe("the How tax relief works page (#334)", () => {
 		expect(router.state.location.pathname).toBe("/tax-relief");
 	});
 
-	it("lists LHDN's three sources, each linked in a new tab with the day it was checked", async () => {
+	it("lists LHDN's four sources, each linked in a new tab with the day it was checked", async () => {
 		await visit("/reliefs");
 		const sources = screen.getByRole("region", {
 			name: siteEn.READING.sources,
@@ -315,16 +406,16 @@ describe("the How tax relief works page (#334)", () => {
 			"Source: LHDN, Income Tax Act 1967, online version as at 1 January 2026 (opens in a new tab). Checked 12 December 2026.",
 			"Source: LHDN, Public Ruling No. 7/2025 (opens in a new tab). Checked 12 December 2026.",
 			"Source: LHDN, Tax reliefs page (opens in a new tab). Checked 12 December 2026.",
+			"Source: LHDN, Tax refund page (opens in a new tab). Checked 13 December 2026.",
 		]);
 		expect(
 			within(sources)
 				.getAllByRole("link")
 				.map((a) => [a.getAttribute("href"), a.getAttribute("target")]),
 		).toEqual(
-			[TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE].map((s) => [
-				s.href.en,
-				"_blank",
-			]),
+			[TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE, TAX_REFUND_PAGE].map(
+				(s) => [s.href.en, "_blank"],
+			),
 		);
 		for (const source of GUIDE_SOURCES.reliefs)
 			expect(source.href.en).toMatch(/^https:\/\/www\.hasil\.gov\.my\//);
@@ -336,8 +427,8 @@ describe("the How tax relief works page (#334)", () => {
 		expect(text(licence.closest("p"))).toBe(
 			"This text is shared under CC BY 4.0 (opens in a new tab).",
 		);
-		expect(screen.getByText("Page updated 12 December 2026.")).toBeVisible();
-		expect(entry("reliefs").dateModified).toBe("2026-12-12");
+		expect(screen.getByText("Page updated 13 December 2026.")).toBeVisible();
+		expect(entry("reliefs").dateModified).toBe("2026-12-13");
 	});
 
 	it("sets its title, and is marked in the header's More and the footer's Guides", async () => {
