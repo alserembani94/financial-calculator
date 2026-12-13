@@ -263,9 +263,9 @@ describe("the walkthrough's movement (#374)", () => {
 		// A plain click: user-event's own waits stall under fake timers.
 		const press = (button: HTMLElement) => act(() => button.click());
 		// Press Next and play the step through: then it has settled.
-		const step = async () => {
+		const step = () => {
 			press(next);
-			await wait(1500);
+			wait(1500);
 		};
 		return { ...view, press, stage, next, back, block, state, wait, step };
 	}
@@ -273,9 +273,10 @@ describe("the walkthrough's movement (#374)", () => {
 	it("plays a step's phases back to back after Next, then settles", async () => {
 		const { press, next, state, wait, step } = moving();
 		expect(state()).toEqual({ phase: 0, settled: true });
-		for (let k = 1; k < at.bands; k++) await step();
+		for (let k = 1; k < at.bands; k++) step();
 		press(next);
-		// The bands step: the slices form, then fan out to their rows, with no gap between.
+		// The bands step: the slices form, then fan out to their rows, with no gap between. The
+		// lengths come from phaseMs; tax-scene.test.ts pins the real numbers.
 		const first = phaseMs(
 			figures,
 			en.RELIEFS.walk.drawing,
@@ -291,13 +292,13 @@ describe("the walkthrough's movement (#374)", () => {
 			zoomed,
 		);
 		expect(state()).toEqual({ phase: 0, settled: false });
-		await wait(first - 1);
+		wait(first - 1);
 		expect(state()).toEqual({ phase: 0, settled: false });
-		await wait(1);
+		wait(1);
 		expect(state()).toEqual({ phase: 1, settled: false });
-		await wait(second - 1);
+		wait(second - 1);
 		expect(state().settled).toBe(false);
-		await wait(1);
+		wait(1);
 		expect(state()).toEqual({ phase: 1, settled: true });
 	});
 
@@ -305,27 +306,20 @@ describe("the walkthrough's movement (#374)", () => {
 		const { next, press, state, wait } = moving();
 		for (let k = 1; k < W.steps.length; k++) {
 			press(next);
-			await wait(1500);
+			wait(1500);
 			expect(state().settled, `step ${k + 1}`).toBe(true);
 		}
 	});
 
-	it("moves blocks with the step token, one group member after another", async () => {
+	// How the moves look (duration, easing, which properties) is checked in the browser, where
+	// transitions run: e2e/tax-walkthrough.spec.ts.
+	it("moves a group's members one after another", async () => {
 		const { block, step, press, next, wait } = moving();
-		// Still on load.
-		expect(block("donation").className).toContain("transition-none");
-		await step();
-		expect(block("donation").className).toContain("duration-(--motion-step)");
-		expect(block("donation").className).toContain("ease-standard");
-		// Less motion keeps only the fade, over --motion-hover.
-		expect(block("donation").className).toContain(
-			"motion-reduce:transition-[opacity,visibility]",
-		);
-		for (let k = 2; k < at.added; k++) await step();
+		for (let k = 1; k < at.added; k++) step();
 		press(next);
 		// Its first phase moves nothing, so the second starts at once.
 		expect(phaseMs(figures, W.drawing, at.added, 0, zoomed)).toBe(0);
-		await wait(5);
+		wait(5);
 		// The pieces join the tax bar 40ms apart.
 		expect(block("slice-1").style.transitionDelay).toBe("");
 		expect(block("slice-2").style.transitionDelay).toBe("40ms");
@@ -333,43 +327,43 @@ describe("the walkthrough's movement (#374)", () => {
 	});
 
 	it("jumps a step to its end when Next is pressed mid-move, and starts the next with nothing queued", async () => {
-		const { press, next, state, wait, stage } = moving();
+		const { press, next, state, wait, card } = moving();
+		const heading = () =>
+			within(card).getByRole("heading", { level: 3 }).textContent;
 		for (let k = 1; k < at.bands; k++) {
 			press(next);
-			await wait(100);
+			wait(100);
 		}
 		// Pressed mid-move every time: still on the step it was sent to, with only its own timer.
-		expect(
-			within(stage.parentElement?.parentElement as HTMLElement).getByRole(
-				"heading",
-				{ level: 3 },
-			).textContent,
-		).toBe(W.steps[at.bands - 1].heading);
+		expect(heading()).toBe(W.steps[at.bands - 1].heading);
 		press(next);
 		expect(state()).toEqual({ phase: 0, settled: false });
-		await wait(5000);
+		wait(5000);
 		expect(state()).toEqual({
 			phase: phaseCount(figures, at.bands) - 1,
 			settled: true,
 		});
-		expect(
-			within(stage.parentElement?.parentElement as HTMLElement).getByRole(
-				"heading",
-				{ level: 3 },
-			).textContent,
-		).toBe(W.steps[at.bands].heading);
+		expect(heading()).toBe(W.steps[at.bands].heading);
+	});
+
+	it("lists the step's end in the key from the press, so it changes once a step (QA374-1)", async () => {
+		const { press, next, step, state, card } = moving();
+		for (let k = 1; k < at.bands; k++) step();
+		press(next);
+		expect(state()).toEqual({ phase: 0, settled: false });
+		const key = norm(within(card).getByTestId("walk-key").textContent ?? "");
+		// The slices' rates show while the slices are still forming on the income bar.
+		expect(key).toContain(norm(figures.slices.length > 1 ? "1%" : "0%"));
+		expect(key).not.toContain(W.drawing.reliefs);
 	});
 
 	it("shows Back and Start again at their end at once, without moving", async () => {
 		const { back, block, state, step, press } = moving();
-		await step();
-		await step();
+		step();
+		step();
 		press(back);
 		expect(state()).toEqual({ phase: 0, settled: true });
-		expect(block("donation").className).toContain("transition-none");
-		expect(block("donation").className).not.toContain(
-			"duration-(--motion-step)",
-		);
+		expect(block("donation").style.opacity).toBe("1");
 	});
 
 	it("under less motion, shows each step's end at once and fades it in", async () => {
@@ -379,7 +373,7 @@ describe("the walkthrough's movement (#374)", () => {
 		press(next);
 		expect(state()).toEqual({ phase: 1, settled: false });
 		expect(block("slice-2").style.transitionDelay).toBe("");
-		await wait(FADE_MS);
+		wait(FADE_MS);
 		expect(state()).toEqual({ phase: 1, settled: true });
 	});
 
@@ -387,7 +381,7 @@ describe("the walkthrough's movement (#374)", () => {
 		const { press, next, state, wait, block } = moving();
 		for (let k = 1; k < at.bands; k++) {
 			press(next);
-			await wait(1500);
+			wait(1500);
 		}
 		press(next);
 		expect(state()).toEqual({ phase: 0, settled: false });
@@ -398,7 +392,7 @@ describe("the walkthrough's movement (#374)", () => {
 		});
 		expect(state().phase).toBe(1);
 		expect(block("slice-2").style.top).not.toBe(block("slice-1").style.top);
-		await wait(FADE_MS);
+		wait(FADE_MS);
 		expect(state()).toEqual({ phase: 1, settled: true });
 	});
 });

@@ -233,71 +233,127 @@ for (const [path, W] of Object.entries(PAGES)) {
 		});
 
 		test.describe("movement (#374)", () => {
-			/** Transitions running in the drawing, by the property they move. */
-			const running = (page: Page) =>
-				page.getByTestId("walk-stage").evaluate((stage) =>
-					stage
-						.getAnimations({ subtree: true })
-						.filter((a) => a.playState === "running")
-						.map((a) => (a as CSSTransition).transitionProperty),
-				);
 			const MOVES = ["top", "left", "width"];
+			/** Running transitions in the drawing, as "block:property", for blocks whose id starts with `prefix`. */
+			const running = (page: Page, prefix = "") =>
+				page.getByTestId("walk-stage").evaluate(
+					(stage, prefix) =>
+						stage
+							.getAnimations({ subtree: true })
+							.filter((a) => a.playState === "running")
+							.map((a) => {
+								const target = (a.effect as KeyframeEffect)
+									.target as HTMLElement;
+								return `${target.dataset.block ?? ""}:${(a as CSSTransition).transitionProperty}`;
+							})
+							.filter((x) => x.startsWith(prefix)),
+					prefix,
+				);
+			const moving = (list: string[]) =>
+				list.filter((x) => MOVES.includes(x.split(":")[1]));
+			/**
+			 * Presses Next and returns the time, measured in the page, from the press to the stage
+			 * reporting it has settled.
+			 */
+			const timedNext = (page: Page, next: string) =>
+				page.evaluate(async (next) => {
+					const stage = document.querySelector(
+						'[data-testid="walk-stage"]',
+					) as HTMLElement;
+					const button = [...document.querySelectorAll("button")].find(
+						(b) =>
+							b.getAttribute("aria-hidden") !== "true" &&
+							b.innerText.trim() === next,
+					) as HTMLButtonElement;
+					const done = new Promise<number>((resolve) => {
+						const observer = new MutationObserver(() => {
+							if (stage.dataset.settled === "true") {
+								observer.disconnect();
+								resolve(performance.now());
+							}
+						});
+						observer.observe(stage, { attributeFilter: ["data-settled"] });
+					});
+					const pressed = performance.now();
+					button.click();
+					return (await done) - pressed;
+				}, next);
 
-			for (const [name, setUp] of [
-				[
-					"in-app setting Full",
-					(page: Page) =>
-						page.evaluate(() =>
-							document.documentElement.setAttribute("data-motion", "full"),
-						),
-				],
-				[
-					"device with no preference",
-					(page: Page) => page.emulateMedia({ reducedMotion: "no-preference" }),
-				],
+			// The in-app choice wins over the device: Full on a device set to reduce, and Less on one
+			// with no preference.
+			for (const [name, device, choice] of [
+				["in-app Full on a device set to reduce", "reduce", "full"],
+				["device with no preference", "no-preference", null],
 			] as const)
-				test(`Next moves the blocks and settles within 1.5s: ${name}`, async ({
+				test(`Next moves the blocks on --motion-step and the longest steps settle within 1.5s: ${name}`, async ({
 					page,
 				}) => {
+					await page.emulateMedia({ reducedMotion: device });
 					await page.goto(path);
-					await setUp(page);
+					if (choice)
+						await page.evaluate(
+							(choice) =>
+								document.documentElement.setAttribute("data-motion", choice),
+							choice,
+						);
 					const section = page.getByRole("region", { name: W.section });
 					const stage = section.getByTestId("walk-stage");
-					await expect(stage).toHaveAttribute("data-settled", "true");
-					const pressed = Date.now();
-					await section.getByRole("button", { name: W.next }).click();
-					await expect(stage).toHaveAttribute("data-settled", "false");
+					const next = section.getByRole("button", { name: W.next });
+					await next.click();
 					await expect
-						.poll(async () =>
-							(await running(page)).some((p) => MOVES.includes(p)),
-						)
-						.toBe(true);
-					await expect(stage).toHaveAttribute("data-settled", "true", {
-						timeout: 1_500,
-					});
-					expect(Date.now() - pressed).toBeLessThan(1_500 + 500);
+						.poll(async () => moving(await running(page)))
+						.not.toEqual([]);
+					const style = await page
+						.locator('[data-block="donation"]')
+						.evaluate((e) => {
+							const c = getComputedStyle(e);
+							return {
+								duration: c.transitionDuration.split(",")[0].trim(),
+								properties: c.transitionProperty,
+							};
+						});
+					expect(style.duration).toBe("0.5s");
+					expect(style.properties).toContain("left");
+					await expect(stage).toHaveAttribute("data-settled", "true");
+					await settle(page);
+					// The bands step and the adding up are the longest: two phases each.
+					await next.click();
+					await expect(stage).toHaveAttribute("data-settled", "true");
+					expect(
+						await timedNext(page, W.next),
+						"bands step",
+					).toBeLessThanOrEqual(1_500);
+					for (let n = 5; n < 10; n++) {
+						await next.click();
+						await expect(stage).toHaveAttribute("data-settled", "true");
+					}
+					expect(
+						await timedNext(page, W.next),
+						"adding up",
+					).toBeLessThanOrEqual(1_500);
 					await settle(page);
 					expect(await running(page)).toEqual([]);
 				});
 
-			for (const [name, setUp] of [
+			for (const [name, device, choice] of [
 				[
-					"in-app setting Less",
-					(page: Page) =>
-						page.evaluate(() =>
-							document.documentElement.setAttribute("data-motion", "reduced"),
-						),
+					"in-app Less on a device with no preference",
+					"no-preference",
+					"reduced",
 				],
-				[
-					"device set to reduce motion",
-					(page: Page) => page.emulateMedia({ reducedMotion: "reduce" }),
-				],
+				["device set to reduce motion", "reduce", null],
 			] as const)
 				test(`under less motion nothing moves; each step's end fades in: ${name}`, async ({
 					page,
 				}) => {
+					await page.emulateMedia({ reducedMotion: device });
 					await page.goto(path);
-					await setUp(page);
+					if (choice)
+						await page.evaluate(
+							(choice) =>
+								document.documentElement.setAttribute("data-motion", choice),
+							choice,
+						);
 					const section = page.getByRole("region", { name: W.section });
 					const stage = section.getByTestId("walk-stage");
 					const next = section.getByRole("button", { name: W.next });
@@ -310,25 +366,36 @@ for (const [path, W] of Object.entries(PAGES)) {
 					await expect(stage).toHaveAttribute("data-phase", "1");
 					const seen = new Set<string>();
 					for (let k = 0; k < 10; k++)
-						for (const p of await running(page)) seen.add(p);
-					expect([...seen].filter((p) => MOVES.includes(p))).toEqual([]);
+						for (const x of await running(page)) seen.add(x);
+					expect(moving([...seen])).toEqual([]);
 					await expect(stage).toHaveAttribute("data-settled", "true");
 				});
 
-			test("a press mid-move finishes that step and starts the next, by keyboard, with axe clean on the first and last steps", async ({
-				browser,
+			test("a press mid-move finishes that step at once, and eleven quick presses by keyboard reach the last step (CSP on)", async ({
+				page,
 			}) => {
-				// axe is added as a script, which the site's policy would block.
-				const context = await browser.newContext({ bypassCSP: true });
-				const page = await context.newPage();
-				await page.goto(path);
 				await page.emulateMedia({ reducedMotion: "no-preference" });
+				await page.goto(path);
 				const section = page.getByRole("region", { name: W.section });
 				const stage = section.getByTestId("walk-stage");
-				await page.addScriptTag({ content: AXE });
-				expect(await axeViolations(page), "step 1").toEqual([]);
-				await section.getByRole("button", { name: W.next }).focus();
-				// Eleven presses, each mid-move: the last step is reached and settles, nothing queued.
+				const next = section.getByRole("button", { name: W.next });
+				await next.click();
+				await expect(stage).toHaveAttribute("data-settled", "true");
+				// The reliefs lift off one after another; pressed again mid-move, they're at their end.
+				await next.click();
+				await expect
+					.poll(async () => moving(await running(page, "relief-")))
+					.not.toEqual([]);
+				await next.click();
+				expect(moving(await running(page, "relief-"))).toEqual([]);
+				await expect(stage).toHaveAttribute("data-settled", "true");
+				await section.getByRole("button", { name: W.back }).click();
+				await section.getByRole("button", { name: W.back }).click();
+				await section.getByRole("button", { name: W.back }).click();
+				await expect(section.getByRole("heading", { level: 3 })).toHaveText(
+					W.first,
+				);
+				await next.focus();
 				for (let n = 1; n < 12; n++) await page.keyboard.press("Enter");
 				await expect(section.getByRole("heading", { level: 3 })).toHaveText(
 					W.last,
@@ -339,6 +406,74 @@ for (const [path, W] of Object.entries(PAGES)) {
 				await expect(
 					section.getByRole("button", { name: W.again }),
 				).toBeFocused();
+			});
+
+			test("nothing moves on a resize after a step has played, and nothing under the stage moves during a step (CR374-2, QA374-1)", async ({
+				page,
+			}) => {
+				await page.setViewportSize({ width: 1280, height: 900 });
+				await page.emulateMedia({ reducedMotion: "no-preference" });
+				await page.goto(path);
+				const section = page.getByRole("region", { name: W.section });
+				const stage = section.getByTestId("walk-stage");
+				const next = section.getByRole("button", { name: W.next });
+				await next.click();
+				await expect(stage).toHaveAttribute("data-settled", "true");
+				await settle(page);
+				await page.setViewportSize({ width: 390, height: 900 });
+				await page.evaluate(
+					() =>
+						new Promise((r) =>
+							requestAnimationFrame(() => requestAnimationFrame(r)),
+						),
+				);
+				expect(moving(await running(page))).toEqual([]);
+				// On a phone the key is under the drawing: it changes once, at the press, so the
+				// heading below moves at most once during the bands step.
+				await next.click();
+				await expect(stage).toHaveAttribute("data-settled", "true");
+				const heading = section.getByRole("heading", { level: 3 });
+				const tops = heading.evaluate(async (h) => {
+					const stage = document.querySelector(
+						'[data-testid="walk-stage"]',
+					) as HTMLElement;
+					const seen: number[] = [];
+					await new Promise<void>((resolve) => {
+						const frame = () => {
+							seen.push(Math.round(h.getBoundingClientRect().top));
+							if (seen.length > 3 && stage.dataset.settled === "true")
+								resolve();
+							else requestAnimationFrame(frame);
+						};
+						requestAnimationFrame(frame);
+					});
+					return [...new Set(seen)];
+				});
+				await next.click();
+				expect(
+					(await tops).length,
+					"heading positions during the step",
+				).toBeLessThanOrEqual(2);
+			});
+
+			test("axe finds nothing on the first and last steps", async ({
+				browser,
+			}) => {
+				// Only to add axe, which the site's policy would block; the movement itself is tested
+				// above with the policy on.
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.goto(path);
+				const section = page.getByRole("region", { name: W.section });
+				await page.addScriptTag({ content: AXE });
+				expect(await axeViolations(page), "step 1").toEqual([]);
+				const next = section.getByRole("button", { name: W.next });
+				for (let n = 1; n < 12; n++) await next.click();
+				await expect(section.getByTestId("walk-stage")).toHaveAttribute(
+					"data-settled",
+					"true",
+				);
+				await settle(page);
 				expect(await axeViolations(page), "step 12").toEqual([]);
 				await context.close();
 			});

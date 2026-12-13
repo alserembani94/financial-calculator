@@ -47,6 +47,9 @@ export interface WalkWords {
 /** `n` rows down: a row's height is the stage's own (`walk-stage` in styles.css), wide or narrow. */
 const rows = (n: number) => `calc(${n} * var(--walk-row))`;
 
+/** A step played to its end: past its last phase, as `scene` reads it. */
+const END = Number.POSITIVE_INFINITY;
+
 /** The tax and PCB bars enlarged; the size button (#375) will switch this. */
 const options = { actualSize: false };
 
@@ -70,8 +73,9 @@ const ROLE = {
 /**
  * How a block moves (#374): to its new place, size and opacity over one `--motion-step`. Under less
  * motion only the fade stays, over `--motion-hover`. Visibility goes with the fade, so a block
- * leaving stays visible until it has faded. `still` jumps straight there: Back, Start again, and
- * finishing a step that was pressed past.
+ * leaving stays visible until it has faded. Once a step has settled the drawing is `still`: a
+ * resize or a text-size change then redraws it in place instead of sliding every block, and Back,
+ * Start again and a press mid-move show a step's end at once.
  */
 const MOVE = {
 	moving:
@@ -81,10 +85,8 @@ const MOVE = {
 type Move = keyof typeof MOVE;
 
 /** A block's start, after the one before it in its group; none when nothing moves or under less motion. */
-const delay = (order: number | undefined, move: Move, reduced: boolean) =>
-	move === "moving" && !reduced && order
-		? `${order * STAGGER_MS}ms`
-		: undefined;
+const delay = (order: number | undefined, reduced: boolean) =>
+	!reduced && order ? `${order * STAGGER_MS}ms` : undefined;
 
 /**
  * A bar in the drawing. What's taken off is striped too, so it never relies on colour alone.
@@ -158,7 +160,7 @@ function DrawnBar({
 				left: `${bar.left}%`,
 				width: `${bar.width}%`,
 				opacity: bar.opacity,
-				transitionDelay: delay(bar.order, move, reduced),
+				transitionDelay: delay(bar.order, reduced),
 			}}
 		/>
 	);
@@ -192,7 +194,7 @@ function DrawnLabel({
 				top: rows(label.row),
 				left: `${label.left}%`,
 				opacity: label.opacity,
-				transitionDelay: delay(label.order, move, reduced),
+				transitionDelay: delay(label.order, reduced),
 			}}
 		>
 			<Parts label={label} />
@@ -241,30 +243,33 @@ function ZoomLines({ shown }: { shown: Scene }) {
  * under it, so none overflows or overlaps. The key is real text: on a wide stage it's kept for
  * screen readers only, so they get every label either way and nothing is only in the picture.
  * The stage's height is fixed for the whole walkthrough at each size, so nothing under it moves
- * between steps.
+ * between steps. The key lists the step's end (`end`) from the press, not each phase on the way,
+ * so it changes once a step and the text under it moves at most once.
  */
 function Drawing({
 	shown,
+	end,
 	words,
 	phase,
 	settled,
 	move,
 	reduced,
-	stageRef,
+	ref,
 }: {
 	shown: Scene;
+	end: Scene;
 	words: DrawingWords;
 	phase: number;
 	settled: boolean;
 	move: Move;
 	reduced: boolean;
-	stageRef: React.Ref<HTMLDivElement>;
+	ref: React.Ref<HTMLDivElement>;
 }) {
 	return (
 		<div className="@container flex flex-col gap-2">
 			{/* data-phase and data-settled: where the step's movement is, for tests to wait on. */}
 			<div
-				ref={stageRef}
+				ref={ref}
 				aria-hidden="true"
 				data-testid="walk-stage"
 				data-phase={phase}
@@ -296,7 +301,7 @@ function Drawing({
 				data-testid="walk-key"
 				className="flex flex-col gap-1 text-content-secondary text-small @min-walk-labels:sr-only"
 			>
-				{sceneLabels(shown).map((label) => (
+				{sceneLabels(end).map((label) => (
 					<li key={label.id} className="flex items-baseline gap-2">
 						<span
 							aria-hidden="true"
@@ -389,9 +394,9 @@ export function TaxWalkthrough({
 	const { steps } = words;
 	const total = steps.length;
 	// Where the walkthrough is: the step, and how far its movement has played. `phase` counts the
-	// step's phases from 0; at `phaseCount` the step has settled. `still` steps show their end at
-	// once: the first step, Back and Start again.
-	const [run, setRun] = useState({ index: 0, phase: 1, still: true });
+	// step's phases from 0; from `phaseCount` on (END) the step has settled. The first step, Back and
+	// Start again start at END: their end shows at once.
+	const [run, setRun] = useState({ index: 0, phase: END });
 	const [said, setSaid] = useState("");
 	const nextId = useId();
 	const stageRef = useRef<HTMLDivElement>(null);
@@ -405,11 +410,11 @@ export function TaxWalkthrough({
 	const step = steps[index];
 	const lastStep = index === total - 1;
 	const phases = phaseCount(figures, index);
-	const settled = run.still || run.phase >= phases;
+	const settled = run.phase >= phases;
 	// Under less motion the step's end shows at once and fades in.
 	const phase = reduced || settled ? phases - 1 : run.phase;
 	const drawn = (at: number) =>
-		scene(figures, words.drawing, at, Number.POSITIVE_INFINITY, options);
+		scene(figures, words.drawing, at, END, options);
 
 	// One timer at a time: the phase playing now. A press, a new step or a change of setting clears
 	// it, so a stale phase never lands.
@@ -419,21 +424,22 @@ export function TaxWalkthrough({
 			? FADE_MS
 			: phaseMs(figures, words.drawing, index, run.phase, options);
 		const timer = window.setTimeout(
-			() => setRun((r) => ({ ...r, phase: reduced ? phases : r.phase + 1 })),
+			() => setRun((r) => ({ ...r, phase: reduced ? END : r.phase + 1 })),
 			ms,
 		);
 		return () => window.clearTimeout(timer);
-	}, [settled, reduced, figures, words.drawing, index, run.phase, phases]);
+	}, [settled, reduced, figures, words.drawing, index, run.phase]);
 
 	const go = (to: number, moving: boolean) => {
 		const shown = steps[to];
 		if (moving && !settled && !reduced) {
 			// Pressed mid-move: the step jumps to its end first, so the next one starts from there and
-			// nothing is left halfway. The stage's size is read to have the browser draw that end.
-			flushSync(() => setRun({ ...run, phase: phases, still: true }));
+			// nothing is left halfway. Its end is committed with transitions off, and reading the
+			// stage's size makes the browser apply those styles now, which ends the running moves.
+			flushSync(() => setRun({ ...run, phase: END }));
 			stageRef.current?.getBoundingClientRect();
 		}
-		setRun({ index: to, phase: 0, still: !moving });
+		setRun({ index: to, phase: moving ? 0 : END });
 		setSaid(
 			`${words.announce(to + 1, total, shown.heading)} ${shown.sentence}`,
 		);
@@ -471,12 +477,13 @@ export function TaxWalkthrough({
 				</div>
 				<Drawing
 					shown={scene(figures, words.drawing, index, phase, options)}
+					end={drawn(index)}
 					words={words.drawing}
 					phase={phase}
 					settled={settled}
-					move={settled && run.still ? "still" : "moving"}
+					move={settled ? "still" : "moving"}
 					reduced={reduced}
-					stageRef={stageRef}
+					ref={stageRef}
 				/>
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<h3 className="text-title-sm">{step.heading}</h3>
