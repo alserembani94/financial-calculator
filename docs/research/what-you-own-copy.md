@@ -134,7 +134,7 @@ No string names a platform, app, broker or fund house (owner's rule, 2026-12-12)
 | Group | Investments | Pelaburan |
 | Group | Things | Barang |
 | Note button | What is this? | Apa ini? |
-| Note button (screen readers) | What is {kind}? | Apa itu {kind}? |
+| Note button (screen readers) | What is this? {kind} (changed in #309 review, owner to confirm; was "What is {kind}?") | Apa ini? {kind} (changed in #309 review, owner to confirm; was "Apa itu {kind}?") |
 | Guides link in every note | More in the Savings and investments guides | Lagi dalam panduan Simpanan dan pelaburan |
 | Cancel | Cancel | Batal |
 
@@ -626,13 +626,19 @@ How approved strings are used (no new words):
 
 ## 21. "What is this?" notes drafts (#309)
 
-The picker's notes use §9 word for word, but for the two drafts below, for the owner's review. Each note's "check" line is the guide's "Where to check" (§16), from the guide's own wording, so the two can't differ; amounts are `formatRinggit`'s, as the guide's ("RM 250,000.00", "RM 1.00", not §9's "RM 250,000" and "RM 1").
+The picker's notes use §9 word for word, but for the drafts and changes below, for the owner's review. Each note's "check" line is the guide's "Where to check" (§16), from the guide's own wording, so the two can't differ; amounts are `formatRinggit`'s, as the guide's ("RM 250,000.00", "RM 1.00", not §9's "RM 250,000" and "RM 1").
 
 | Where | English | Malay |
 |---|---|---|
-| PRS note (draft) | A voluntary retirement fund. 70% stays until 55; 30% can be taken out once a year, with an 8% tax penalty, or without one for housing or healthcare. What you put in can count for tax relief. | Dana persaraan sukarela. 70% disimpan hingga umur 55; 30% boleh dikeluarkan setahun sekali, dengan penalti cukai 8%, atau tanpa penalti jika untuk perumahan atau penjagaan kesihatan. Caruman anda boleh dikira untuk pelepasan cukai. |
+| PRS note (draft) | A voluntary retirement fund. 70% stays until 55; 30% can be taken out once a year, from a year after joining, with an 8% tax penalty, or without one for housing or healthcare. What you put in can count for tax relief. | Dana persaraan sukarela. 70% disimpan hingga umur 55; 30% boleh dikeluarkan setahun sekali, mulai setahun selepas menjadi ahli, dengan penalti cukai 8%, atau tanpa penalti jika untuk perumahan atau penjagaan kesihatan. Caruman anda boleh dikira untuk pelepasan cukai. |
+| Bank account note (changed in #309 review) | … PIDM protects deposits up to RM 250,000.00 per depositor at each member bank. | … PIDM melindungi deposit sehingga RM 250,000.00 bagi setiap pendeposit di setiap bank ahli. |
+| Fixed deposit check line (#309 addition) | Is the bank licensed? Bank Negara Malaysia's list | Adakah bank ini berlesen? Senarai Bank Negara Malaysia |
+| Note button (screen readers) (changed in #309 review) | What is this? {kind} | Apa ini? {kind} |
 | Property note (draft) | A home or land you own, at your own estimate of what it would sell for today. | Rumah atau tanah milik anda, mengikut anggaran anda sendiri harga jualannya hari ini. |
 
 - PRS: §9 said "with an 8% tax penalty" for every withdrawal; the guide (§16, PPA's FAQ, source check row 20) has no penalty for housing or healthcare. The draft adds the guide's own words, so the note doesn't contradict it.
 - Property: §9's "If it has a loan on Commitments, link it." is left out: nothing links a loan to a property yet (spec #306). It comes back with that feature.
-- Fixed deposit: §9 gives it no "check" line, so its note has none, though the guide's fixed deposit has BNM's list. Owner question: add it?
+- PRS: "from a year after joining" / "mulai setahun selepas menjadi ahli" added in the #309 review (CR309-4, PM309-2), in the guide's own words, so "once a year" doesn't read as available at once.
+- Bank account: "per person" / "bagi setiap orang" became "per depositor" / "bagi setiap pendeposit" in the #309 review (CR309-3), PIDM's word and the guide's (§16): joint and trust accounts are separate depositors, so "per person" understated the cover.
+- Fixed deposit: §9 gave it no "check" line, though the guide's fixed deposit has BNM's list. Added in the #309 review (CR309-2, PM309-4): the picker's registers now come from the guide's own "Where to check" lines (`KIND_SOURCES`), so every kind the guide links a register for gets it in its note, words and link the guide's. Owner to confirm.
+- Note button's screen-reader name: "What is {kind}?" / "Apa itu {kind}?" became "What is this? {kind}" / "Apa ini? {kind}" in the #309 review (CR309-1, QA309-1). The name now starts with the words the button shows, so voice control ("click What is this") finds it (WCAG 2.5.3, as QA217-1 settled for the language link); the kind still follows, for screen readers alone. Owner to confirm against the ticket's AC.

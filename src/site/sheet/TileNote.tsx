@@ -11,13 +11,16 @@ import { Button } from "#/design-system";
 
 export function TileNote({
 	label,
-	name,
+	kind,
 	children,
 }: {
 	/** What the button shows: "What is this?". */
 	label: string;
-	/** Its name for screen readers, naming the tile's kind: "What is Bank account?". */
-	name: string;
+	/**
+	 * The tile's kind, as its tile names it: said after `label` for screen readers alone, so the
+	 * button's name is "What is this? Bank account", starting with the words shown (WCAG 2.5.3).
+	 */
+	kind: string;
 	/** The note, shown under the button while it's open. */
 	children: ReactNode;
 }) {
@@ -29,14 +32,16 @@ export function TileNote({
 				variant="tertiary"
 				aria-expanded={open}
 				aria-controls={open ? noteId : undefined}
-				className="group min-h-11 max-w-full px-3 text-start text-small"
+				// Its words sit at the top of its 44px target, just under the tile they belong to; the
+				// rest of the target reaches down into the gap before the next choice (CR309-7).
+				className="group min-h-11 max-w-full items-start px-3 pt-1 text-start text-small"
 				data-open={open || undefined}
 				onPress={() => setOpen(!open)}
 			>
-				{/* Its name is the kind's, from its words: screen readers read `name`, and everyone else
-				    sees `label`, which needs the tile beside it (copy §9). */}
-				<span aria-hidden="true">{label}</span>
-				<span className="sr-only">{name}</span>
+				{/* Its name starts with the words shown, for voice control (WCAG 2.5.3, CR309-1), then
+				    names the kind, which the eye gets from the tile beside it (copy §9). */}
+				<span>{label}</span>
+				<span className="sr-only">{` ${kind}`}</span>
 				<ChevronDown
 					aria-hidden="true"
 					className="text-content-secondary transition-transform duration-(--motion-micro) group-data-open:rotate-180 motion-reduce:transition-none"
@@ -45,7 +50,9 @@ export function TileNote({
 			{open ? (
 				<div
 					id={noteId}
-					className="flex w-full min-w-0 flex-col gap-2 rounded-card bg-surface-neutral p-3 text-small text-content-primary wrap-anywhere"
+					// The accent surface, not the neutral one a hovered tile takes, so an open note never
+					// looks like a tile under the pointer (QA309-2).
+					className="flex w-full min-w-0 flex-col gap-2 rounded-card bg-surface-accent p-3 text-small text-content-primary wrap-anywhere"
 				>
 					{children}
 				</div>

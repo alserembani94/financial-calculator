@@ -90,8 +90,9 @@ const WORDS = {
 		mapField: "Akaun Persaraan now",
 		alsoShown: "Also shown on What you own, with your other EPF accounts.",
 		editOnOwn: "Edit on What you own",
-		noteName: (kind: string) => `What is ${kind}?`,
-		guides: "/savings-and-investments",
+		noteButton: "What is this?",
+		noteName: (kind: string) => `What is this? ${kind}`,
+		guidesHref: "/savings-and-investments",
 		otherInvest: "Other investment",
 	},
 	ms: {
@@ -160,8 +161,9 @@ const WORDS = {
 		alsoShown:
 			"Juga dipaparkan di Harta anda, bersama akaun KWSP anda yang lain.",
 		editOnOwn: "Ubah di Harta anda",
-		noteName: (kind: string) => `Apa itu ${kind}?`,
-		guides: "/ms/savings-and-investments",
+		noteButton: "Apa ini?",
+		noteName: (kind: string) => `Apa ini? ${kind}`,
+		guidesHref: "/ms/savings-and-investments",
 		otherInvest: "Pelaburan lain",
 	},
 } as const;
@@ -595,6 +597,24 @@ for (const lang of LANGS)
 			});
 			await expect(button).toBeFocused();
 			await expect(button).toHaveAttribute("aria-expanded", "false");
+			// Its name starts with the words it shows, for voice control (WCAG 2.5.3, CR309-1):
+			// every note button's does.
+			const noteButtons = sheet.locator("button[aria-expanded]");
+			await expect(noteButtons).toHaveCount(14);
+			for (const each of await noteButtons.all()) {
+				const shown = await each.evaluate((b) => {
+					const copy = b.cloneNode(true) as HTMLElement;
+					for (const hidden of copy.querySelectorAll(
+						'.sr-only, [aria-hidden="true"]',
+					))
+						hidden.remove();
+					return copy.textContent?.trim();
+				});
+				expect(shown).toBe(W.noteButton);
+				await expect(each).toHaveAccessibleName(
+					new RegExp(`^${W.noteButton.replace("?", "\\?")} \\S`),
+				);
+			}
 			await page.keyboard.press("Enter");
 			await expect(button).toHaveAttribute("aria-expanded", "true");
 			await expect(button).toBeFocused();
@@ -604,10 +624,9 @@ for (const lang of LANGS)
 			await expect(note).toBeVisible();
 			const register = note.locator(`a[href="${REGISTERS.bank}"]`);
 			await expect(register).toHaveAttribute("target", "_blank");
-			await expect(note.locator(`a[href="${W.guides}"]`)).not.toHaveAttribute(
-				"target",
-				/./,
-			);
+			await expect(
+				note.locator(`a[href="${W.guidesHref}"]`),
+			).not.toHaveAttribute("target", /./);
 			// The note sits below its button, inside the sheet's width.
 			const [b, n, d] = await Promise.all([
 				button.boundingBox(),
@@ -676,7 +695,7 @@ for (const lang of LANGS)
 				.getByRole("button", { name: W.noteName(W.bank) })
 				.click();
 			await expect(
-				page.getByRole("dialog").locator(`a[href="${W.guides}"]`),
+				page.getByRole("dialog").locator(`a[href="${W.guidesHref}"]`),
 			).toBeVisible();
 			await atRest(page);
 			expect(await axeViolations(page), `${theme} picker, note open`).toEqual(
@@ -1122,6 +1141,23 @@ for (const lang of LANGS)
 				),
 			]);
 			expect(await total(page)).toBe("5400000");
+			// Listed now, so the picker offers neither its tile nor its note (#309, CR309-8).
+			await page.getByRole("button", { name: W.add }).click();
+			const picker = page.getByRole("dialog");
+			await expect(
+				picker.getByRole("button", { name: tileName(W.bank) }),
+			).toBeVisible();
+			await expect(
+				picker.getByRole("button", { name: tileName(W.epf) }),
+			).toHaveCount(0);
+			await expect(
+				picker.getByRole("button", { name: W.noteName(W.epf), exact: true }),
+			).toHaveCount(0);
+			await expect(
+				picker.getByRole("button", { name: W.noteName(W.bank), exact: true }),
+			).toHaveCount(1);
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
 			// Your map shows Akaun Persaraan, and says where the rest is.
 			await page.goto(W.map);
 			const field = page.getByRole("textbox", { name: W.mapField });

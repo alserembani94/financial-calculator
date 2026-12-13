@@ -810,7 +810,13 @@ function Picker({
 							{PICKER_GROUPS[group]
 								.filter((kind) => kind !== "epf" || !hideEpf)
 								.map((kind) => (
-									<li key={kind} data-kind-choice={kind}>
+									<li
+										key={kind}
+										data-kind-choice={kind}
+										// More space between choices than between a tile and its note's
+										// button, so each button reads as its tile's (CR309-7).
+										className="pb-2"
+									>
 										<KindTile
 											kind={kind}
 											autoFocus={kind === from}

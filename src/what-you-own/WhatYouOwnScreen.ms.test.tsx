@@ -92,13 +92,13 @@ pageCases({
 		],
 	],
 	noteButton: "Apa ini?",
-	noteName: (kind) => `Apa itu ${kind}?`,
+	noteName: (kind) => `Apa ini? ${kind}`,
 	guides: "Lagi dalam panduan Simpanan dan pelaburan",
 	guidesHref: "/ms/savings-and-investments",
 	newTab: "(dibuka dalam tab baharu)",
 	notes: {
 		"Akaun bank": {
-			note: "Wang dalam akaun simpanan atau semasa. Boleh dikeluarkan bila-bila masa. PIDM melindungi deposit sehingga RM 250,000.00 bagi setiap orang di setiap bank ahli.",
+			note: "Wang dalam akaun simpanan atau semasa. Boleh dikeluarkan bila-bila masa. PIDM melindungi deposit sehingga RM 250,000.00 bagi setiap pendeposit di setiap bank ahli.",
 			// The register is in English only, so the Malay page says so.
 			check: [
 				"Adakah bank ini berlesen?",
@@ -107,6 +107,11 @@ pageCases({
 		},
 		"Deposit tetap": {
 			note: "Wang disimpan di bank untuk tempoh dan kadar yang tetap. Mengeluarkannya lebih awal boleh mengurangkan faedah atau keuntungan.",
+			// The guide's own line, as the bank account's (CR309-2, #309).
+			check: [
+				"Adakah bank ini berlesen?",
+				"Senarai Bank Negara Malaysia (dalam bahasa Inggeris)",
+			],
 		},
 		KWSP: {
 			note: "Simpanan KWSP anda, mengikut akaun, seperti dalam aplikasi KWSP. Caruman daripada gaji dikira daripada Gaji.",
@@ -122,7 +127,7 @@ pageCases({
 		},
 		PRS: {
 			// Draf (#309).
-			note: "Dana persaraan sukarela. 70% disimpan hingga umur 55; 30% boleh dikeluarkan setahun sekali, dengan penalti cukai 8%, atau tanpa penalti jika untuk perumahan atau penjagaan kesihatan. Caruman anda boleh dikira untuk pelepasan cukai.",
+			note: "Dana persaraan sukarela. 70% disimpan hingga umur 55; 30% boleh dikeluarkan setahun sekali, mulai setahun selepas menjadi ahli, dengan penalti cukai 8%, atau tanpa penalti jika untuk perumahan atau penjagaan kesihatan. Caruman anda boleh dikira untuk pelepasan cukai.",
 			check: [
 				"Penyedia PRS:",
 				"senarai Pentadbir Pencen Swasta (dalam bahasa Inggeris)",

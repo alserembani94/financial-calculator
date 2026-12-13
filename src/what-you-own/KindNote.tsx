@@ -1,5 +1,5 @@
 // A picker kind's "What is this?" note (copy §9, #309): what the kind is, in plain facts that agree
-// with the guide; where §9 gives one, the register to check a firm in, on its public body's site in
+// with the guide; where the guide gives one, the register to check a firm in, on its public body's site in
 // a new tab; then the Savings and investments guide, in the app.
 
 import { Link } from "#/design-system";
@@ -20,11 +20,10 @@ export function KindNote({ kind }: { kind: Kind }) {
 	const { SAVINGS } = useWords(GUIDE_WORDS);
 	const href = usePageHref();
 	const register = REGISTERS[kind];
-	const words: KindWords = SAVINGS.kinds[kind];
-	const { check } = words;
-	if (register && !check) throw new Error(`No check line for ${kind}`);
+	// The guide's own line for the register (registers.test.ts: every register has one).
+	const { check }: KindWords = SAVINGS.kinds[kind];
 	return (
-		<TileNote label={PICKER.note} name={PICKER.noteName(KINDS[kind].name)}>
+		<TileNote label={PICKER.note} kind={KINDS[kind].name}>
 			<p>{NOTES[kind]}</p>
 			{register && check ? (
 				<p data-register={kind}>

@@ -89,7 +89,10 @@ export interface PageWords {
 	/** Units × price under half a sen, editing (with Remove) and adding (§18, PM310-2). */
 	errorTotalZero: string;
 	errorTotalZeroAdding: string;
-	/** The picker's "What is this?" notes (copy §9, #309): the button, its name for screen readers. */
+	/**
+	 * The picker's "What is this?" notes (copy §9, #309): the button's words, and its name for screen
+	 * readers, which starts with them (WCAG 2.5.3, CR309-1).
+	 */
 	noteButton: string;
 	noteName: (kind: string) => string;
 	/** The last line of every note, and where it goes in this language. */
@@ -108,10 +111,11 @@ export interface PageWords {
 
 /**
  * Each register's final address, as the source check found it (what-you-own-source-check.md §11
- * and row 21), by the kind §9 gives it to: never an address that redirects (#309).
+ * and row 21), by the kind the guide gives it to: never an address that redirects (#309).
  */
 export const REGISTER_HREFS: Record<string, string> = {
 	bank: "https://www.bnm.gov.my/directories/",
+	fd: "https://www.bnm.gov.my/directories/",
 	prs: "https://www.ppa.my/prs-fund/list-of-schemes-funds/prs-providers/",
 	unittrust: "https://www.sc.com.my/investment-checker",
 	shares: "https://www.sc.com.my/investment-checker",
@@ -1560,13 +1564,16 @@ export function pageCases(W: PageWords) {
 							.getAllByRole("button")
 							.map((b) => b.getAttribute("data-kind")),
 					).toEqual([kind, null]);
-					// It shows "What is this?"; its name, the kind's, is for screen readers alone.
+					// It shows "What is this?", and its name starts with those words, for voice control
+					// (WCAG 2.5.3, CR309-1), then names the kind for screen readers alone.
 					expect(button).toHaveAccessibleName(W.noteName(name));
-					expect(
-						norm(
-							button.querySelector('[aria-hidden="true"]')?.textContent ?? "",
-						),
-					).toBe(W.noteButton);
+					expect(W.noteName(name).startsWith(`${W.noteButton} `)).toBe(true);
+					const shown = button.cloneNode(true) as HTMLElement;
+					for (const hidden of shown.querySelectorAll(
+						'.sr-only, [aria-hidden="true"]',
+					))
+						hidden.remove();
+					expect(norm(shown.textContent ?? "")).toBe(W.noteButton);
 					expect(button).not.toHaveAttribute("aria-label");
 					expect(button).toHaveAttribute("aria-expanded", "false");
 					expect(button).not.toHaveAttribute("aria-controls");
@@ -1613,12 +1620,12 @@ export function pageCases(W: PageWords) {
 					expect(button).toHaveFocus();
 					expect(note).not.toBeInTheDocument();
 				}
-				// Each register goes to the kind §9 gives it to.
+				// Each register goes to the kind the guide gives it to.
 				expect(
 					[...document.querySelectorAll("[data-kind-choice]")]
 						.map((choice) => choice.getAttribute("data-kind-choice") as string)
 						.filter((kind) => REGISTER_HREFS[kind]),
-				).toEqual(["bank", "prs", "unittrust", "shares", "otherinvest"]);
+				).toEqual(["bank", "fd", "prs", "unittrust", "shares", "otherinvest"]);
 			});
 
 			it("a note's button comes right after its tile, and opening one moves nothing: Tab goes on to the note's links, then the next tile", async () => {

@@ -189,19 +189,18 @@ export const PICKER: Words<typeof en.PICKER> = {
 	title: "Apa yang anda mahu tambah?",
 	cancel: "Batal",
 	note: "Apa ini?",
-	noteName: (kind) => `Apa itu ${kind}?`,
 	guides: "Lagi dalam panduan Simpanan dan pelaburan",
 };
 
 // Draf (§21, #309): PRS menyebut bila tiada penalti, seperti panduan; hartanah tanpa ayat pautan pinjaman.
 export const NOTES: Words<typeof en.NOTES> = {
-	bank: `Wang dalam akaun simpanan atau semasa. Boleh dikeluarkan bila-⁠bila masa. PIDM melindungi deposit sehingga ${formatRinggit(PIDM_LIMIT.amount)} bagi setiap orang di setiap bank ahli.`,
+	bank: `Wang dalam akaun simpanan atau semasa. Boleh dikeluarkan bila-⁠bila masa. PIDM melindungi deposit sehingga ${formatRinggit(PIDM_LIMIT.amount)} bagi setiap pendeposit di setiap bank ahli.`,
 	fd: "Wang disimpan di bank untuk tempoh dan kadar yang tetap. Mengeluarkannya lebih awal boleh mengurangkan faedah atau keuntungan.",
 	epf: "Simpanan KWSP anda, mengikut akaun, seperti dalam aplikasi KWSP. Caruman daripada gaji dikira daripada Gaji.",
 	asnb: `Unit dalam dana Amanah Saham Nasional Berhad. Dana harga tetap kekal ${formatRinggit(ASNB_FIXED_PRICE.amount)} seunit dan membayar agihan tahunan.`,
 	th: "Simpanan dengan Lembaga Tabung Haji, yang membayar keuntungan tahunan. Sebahagiannya mungkin dikhaskan untuk haji.",
 	sspn: "Simpanan untuk pengajian tinggi anak, dikendalikan oleh PTPTN. Ia membayar dividen tahunan, dan simpanan anda boleh dikira untuk pelepasan cukai.",
-	prs: "Dana persaraan sukarela. 70% disimpan hingga umur 55; 30% boleh dikeluarkan setahun sekali, dengan penalti cukai 8%, atau tanpa penalti jika untuk perumahan atau penjagaan kesihatan. Caruman anda boleh dikira untuk pelepasan cukai.",
+	prs: "Dana persaraan sukarela. 70% disimpan hingga umur 55; 30% boleh dikeluarkan setahun sekali, mulai setahun selepas menjadi ahli, dengan penalti cukai 8%, atau tanpa penalti jika untuk perumahan atau penjagaan kesihatan. Caruman anda boleh dikira untuk pelepasan cukai.",
 	unittrust:
 		"Unit dalam dana yang menghimpunkan wang ramai orang. Harganya naik turun mengikut aset dana.",
 	shares:

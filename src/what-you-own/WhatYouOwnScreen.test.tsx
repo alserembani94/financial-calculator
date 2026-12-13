@@ -72,17 +72,19 @@ pageCases({
 		],
 	],
 	noteButton: "What is this?",
-	noteName: (kind) => `What is ${kind}?`,
+	noteName: (kind) => `What is this? ${kind}`,
 	guides: "More in the Savings and investments guides",
 	guidesHref: "/savings-and-investments",
 	newTab: "(opens in a new tab)",
 	notes: {
 		"Bank account": {
-			note: "Money in a savings or current account. You can take it out any day. PIDM protects deposits up to RM 250,000.00 per person at each member bank.",
+			note: "Money in a savings or current account. You can take it out any day. PIDM protects deposits up to RM 250,000.00 per depositor at each member bank.",
 			check: ["Is the bank licensed?", "Bank Negara Malaysia's list"],
 		},
 		"Fixed deposit": {
 			note: "Money placed with a bank for a fixed time at a fixed rate. Taking it out early can cost some of the interest or profit.",
+			// The guide's own line, as the bank account's (CR309-2, #309).
+			check: ["Is the bank licensed?", "Bank Negara Malaysia's list"],
 		},
 		EPF: {
 			note: "Your EPF savings, by account, as the KWSP app shows them. Your salary's contributions are worked out from Salary.",
@@ -98,7 +100,7 @@ pageCases({
 		},
 		PRS: {
 			// Draft (#309): when there's no penalty, as the guide says.
-			note: "A voluntary retirement fund. 70% stays until 55; 30% can be taken out once a year, with an 8% tax penalty, or without one for housing or healthcare. What you put in can count for tax relief.",
+			note: "A voluntary retirement fund. 70% stays until 55; 30% can be taken out once a year, from a year after joining, with an 8% tax penalty, or without one for housing or healthcare. What you put in can count for tax relief.",
 			check: ["PRS providers:", "the Private Pension Administrator's list"],
 		},
 		"Unit trust": {

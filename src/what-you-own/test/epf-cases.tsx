@@ -264,6 +264,15 @@ export function epfCases(W: EpfWords) {
 			expect(tiles.map((b) => b.getAttribute("data-kind"))).not.toContain(
 				"epf",
 			);
+			// Its "What is this?" note goes with it: 13 note buttons, none for EPF (#309, CR309-8).
+			const notes = within(sheet())
+				.getAllByRole("button")
+				.filter((b) => b.hasAttribute("aria-expanded"));
+			expect(notes).toHaveLength(13);
+			expect(
+				notes.filter((b) => norm(b.textContent ?? "").endsWith(W.epfName)),
+			).toEqual([]);
+			expect(sheet().querySelector('[data-kind-choice="epf"]')).toBeNull();
 		});
 
 		it("adds EPF from the picker: the accounts and their total as typed, a voluntary amount and its route, and i-Invest units outside the EPF total", async () => {

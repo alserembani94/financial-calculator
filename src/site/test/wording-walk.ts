@@ -381,7 +381,6 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"whatYouOwn.FORM.monthName": { january: [1], december: [12] },
 	"whatYouOwn.FORM.removeLabel": { name: ["Bank account", 100_000] },
 	"whatYouOwn.FORM.removeConfirm": { name: ["Bank account"] },
-	"whatYouOwn.PICKER.noteName": { kind: ["Bank account"] },
 	"whatYouOwn.FORM.errors.too-large": { typed: ["RM 100,000,000.01"] },
 	// #310: units × price lines, one unit and many, a price below a sen and one with 4 places.
 	"whatYouOwn.LIST.units": {
