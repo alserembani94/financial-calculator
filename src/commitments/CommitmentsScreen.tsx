@@ -35,6 +35,8 @@ import { SiteHeader } from "#/site/SiteHeader";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";
 import {
 	AddSheet,
+	PickList,
+	PickTileBody,
 	pickTile,
 	useFocusAfterClose,
 	useFocusOnOpen,
@@ -90,6 +92,7 @@ import {
 	paymentsLeftProblem,
 	previousMonths,
 } from "./index";
+import { KIND_ICONS } from "./kind-icons";
 import { LearnMore } from "./LearnMore";
 import { DsrCard, NdiCard } from "./MeasureCards";
 import {
@@ -933,7 +936,7 @@ function Picker({
 								{PICKER.groups[group].note}
 							</p>
 						</div>
-						<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+						<PickList>
 							{kindsIn(group).map((kind) => (
 								<li key={kind}>
 									<KindTile
@@ -943,7 +946,7 @@ function Picker({
 									/>
 								</li>
 							))}
-						</ul>
+						</PickList>
 					</section>
 				);
 			})}
@@ -975,12 +978,14 @@ function KindTile({
 			data-kind={kind}
 			onPress={() => onPick(kind)}
 		>
-			<span id={nameId} className="text-body font-semibold">
-				{KIND_NAMES[kind]}
-			</span>
-			<span id={exampleId} className="text-small text-content-secondary">
-				{PICKER.examples[kind]}
-			</span>
+			<PickTileBody icon={KIND_ICONS[kind]}>
+				<span id={nameId} className="text-body font-semibold">
+					{KIND_NAMES[kind]}
+				</span>
+				<span id={exampleId} className="text-small text-content-secondary">
+					{PICKER.examples[kind]}
+				</span>
+			</PickTileBody>
 		</RACButton>
 	);
 }
