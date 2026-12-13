@@ -4,9 +4,16 @@
 
 import { formatBasisPoints, formatRinggit } from "#/design-system";
 import { ASNB_FIXED_PRICE, PIDM_LIMIT } from "#/guides/savings-sources";
-import { formatMonth, formatMonthName, type Words } from "#/site/language";
+import {
+	formatDate,
+	formatMonth,
+	formatMonthName,
+	type Words,
+} from "#/site/language";
 import { EPF_ACCOUNT_MAX, VOLUNTARY_MAX, VOLUNTARY_YEAR_LIMIT } from "./epf";
 import { ITEMS_MAX, VALUE_MAX } from "./index";
+import { formatTenths } from "./measures";
+import { FSR_2025_H2 } from "./sources";
 import { DECIMALS_MAX, formatPrice, formatQuantity } from "./units";
 import type * as en from "./wording";
 
@@ -33,6 +40,7 @@ export const HERO: Words<typeof en.HERO> = {
 	// Bahasa Melayu tidak menukar kata nama mengikut bilangan: satu ayat untuk 1 dan lebih.
 	uncounted: (count) => `${count} pinjaman tanpa baki hutang tidak dikira.`,
 	addOn: () => "Tambah di Komitmen",
+	left: "Baki selepas simpanan dan pelaburan, bulan ini",
 };
 
 export const ACCESS: Words<typeof en.ACCESS> = {
@@ -66,6 +74,71 @@ export const OWE: Words<typeof en.OWE> = {
 	notGiven: "Baki hutang tidak dimasukkan",
 	change: "Ubah di Komitmen",
 	none: "Tiada hutang disenaraikan. Pinjaman dan kad yang anda tambah di Komitmen dipaparkan di sini.",
+};
+
+const FSR = `${FSR_2025_H2.title.ms}, ${FSR_2025_H2.issue.ms}`;
+
+// Draf (§22) bertanda di bawah.
+export const MEASURES: Words<typeof en.MEASURES> = {
+	heading: "Berbanding komitmen anda",
+	monthsLabel: "Bulan komitmen yang boleh ditampung",
+	months: (tenths) => `${formatTenths(tenths)} bulan`,
+	monthsWorking: (available, commitments) =>
+		`Boleh guna sekarang ${formatRinggit(available)} ÷ komitmen ${formatRinggit(commitments)} sebulan.`,
+	// Draf (§22).
+	noCommitments:
+		"Tiada komitmen disenaraikan di Komitmen, jadi tiada bulan untuk dikira.",
+	householdsHeading: "Berbanding isi rumah Malaysia keseluruhan",
+	yours: "Anda",
+	households: "Isi rumah",
+	financial: "Aset kewangan berbanding hutang",
+	liquid: "Aset kewangan cair berbanding hutang",
+	// Draf (§22).
+	times: (tenths) => `${formatTenths(tenths)} kali`,
+	percent: (tenths) => `${formatTenths(tenths)}%`,
+	householdsSource: `Isi rumah: Bank Negara Malaysia, ${FSR} (${formatDate(FSR_2025_H2.dated, "ms")}). Sebagai rujukan sahaja.`,
+	// Draf (§22).
+	householdsAsAt:
+		"Angka isi rumah adalah bagi akhir 2025, dan masih data permulaan.",
+	// Draf (§22).
+	sourceTitle: `${FSR}, Lampiran, Jadual A.1`,
+	takeHome: "Gaji bersih",
+	commitments: "Komitmen",
+	saving: (share) =>
+		`Simpanan dan pelaburan (${formatBasisPoints(share)} daripada gaji bersih)`,
+	left: "Baki selepas simpanan dan pelaburan",
+	negative: "Komitmen dan simpanan anda melebihi gaji bersih.",
+	noSalary: "Masukkan gaji untuk melihatnya berbanding gaji bersih.",
+	noSalaryLink: "Masukkan gaji",
+};
+
+export const WORKING: Words<typeof en.WORKING> = {
+	heading: "Cara ia dikira",
+	values:
+		"Setiap nilai ialah yang anda taip, pada tarikhnya sendiri. Petawang tidak menaikkannya ke hari ini atau mencari harga.",
+	owe: "Hutang anda diambil daripada Komitmen: baki hutang setiap pinjaman dan kad.",
+	epf: "KWSP dibahagi mengikut akaun: Fleksibel boleh guna sekarang, Sejahtera untuk tujuan tertentu, Persaraan terkunci hingga umur 55.",
+	// Draf (§22).
+	epf55:
+		"Mulai umur 55, Akaun 55 boleh guna sekarang dan Akaun Emas terkunci hingga umur 60.",
+	prs: "PRS dibahagi 70% terkunci hingga umur 55 dan 30% untuk tujuan tertentu, seperti yang ditetapkan skim.",
+	// Draf (§22).
+	months:
+		"Bulan komitmen yang boleh ditampung ialah jumlah boleh guna sekarang dibahagi dengan komitmen anda sebulan, seperti yang dijumlahkan di Komitmen. Ia hanya kiraan.",
+	// Draf (§22).
+	financial:
+		"Aset kewangan ialah semua yang anda senaraikan kecuali hartanah, kenderaan dan barang lain, termasuk KWSP. Setiap nisbah ialah aset itu dibahagi dengan jumlah yang anda berhutang.",
+	liquid:
+		'"Cair", seperti dikira Bank Negara Malaysia: deposit, unit amanah dan saham. Bukan KWSP.',
+	// Draf (§22).
+	saving:
+		"Simpanan dan pelaburan ialah jumlah bulanan yang anda masukkan pada harta anda, seperti caruman sukarela KWSP.",
+	// Draf (§22).
+	takeHome:
+		"Gaji bersih ialah gaji bersih tahun ini, daripada gaji yang anda simpan di halaman Gaji. Komitmen ialah jumlah sebulan di Komitmen.",
+	// Draf (§22).
+	rounding:
+		"Bulan dan nisbah dibundarkan kepada satu tempat perpuluhan, separuh ke atas. Bahagian simpanan daripada gaji bersih dibundarkan kepada dua tempat perpuluhan.",
 };
 
 export const KINDS: Words<typeof en.KINDS> = {

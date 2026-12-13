@@ -41,6 +41,7 @@ import {
 	guideWarnings,
 	isRealDay,
 	type PageEntry,
+	toolWarnings,
 } from "./src/seo/pages.ts";
 import { type Lang, pageHref } from "./src/site/language.ts";
 
@@ -570,6 +571,8 @@ export function guideChecks(
 		name: "guide-checks",
 		buildStart() {
 			for (const warning of guideWarnings(today())) this.warn(warning);
+			// The tools' reference figures (#313), the same way.
+			for (const warning of toolWarnings(today())) this.warn(warning);
 		},
 	};
 }

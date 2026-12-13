@@ -200,6 +200,14 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	/^Hutang anda$/gu,
 	/^Baki hutang tidak dimasukkan$/gu,
 	/^Tiada hutang disenaraikan\. /gu,
+	// What you own's measures (#313, the approved copy §7): BNM's two household ratios by name, a
+	// measure of households' debt as BNM's Financial Stability Review counts it, as "nisbah khidmat
+	// hutang" is; only as each row's whole label.
+	/^Aset kewangan (?:cair )?berbanding hutang$/gu,
+	// "How it's worked out" (#313, the approved copy §8): where what's owed comes from, the same
+	// "hutang anda" and "baki hutang" as §3 and §6 (the owner question above), only as the whole
+	// line.
+	/^Hutang anda diambil daripada Komitmen: baki hutang setiap pinjaman dan kad\.$/gu,
 ];
 
 /** Other forms of an avoided word that its endings don't reach: me-, di- and pe- forms. */

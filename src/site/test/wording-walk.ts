@@ -405,6 +405,15 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		none: [0, 0],
 	},
 	"whatYouOwn.HERO.uncounted": { one: [1], two: [2] },
+	// #313: the measures, with and without a figure past a thousand, and 0.0.
+	"whatYouOwn.MEASURES.months": { some: [46], none: [0], many: [123_456] },
+	"whatYouOwn.MEASURES.monthsWorking": {
+		some: [1_850_050, 400_000],
+		none: [0, 100_000],
+	},
+	"whatYouOwn.MEASURES.times": { yours: [3], households: [21] },
+	"whatYouOwn.MEASURES.percent": { yours: [50], households: [1313] },
+	"whatYouOwn.MEASURES.saving": { some: [1171], none: [0] },
 	"whatYouOwn.HERO.addOn": { one: [1], two: [2] },
 	"whatYouOwn.SPLIT.percent": { share: [4951], none: [0], all: [10_000] },
 	"whatYouOwn.SPLIT.bar": {

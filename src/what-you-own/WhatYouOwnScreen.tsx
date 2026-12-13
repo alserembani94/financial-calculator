@@ -1,18 +1,22 @@
 import { useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { Button as RACButton } from "react-aria-components";
+import { Button as RACButton, Link as RACLink } from "react-aria-components";
 import { commitmentsStorageKey } from "#/commitments/storage";
+import { commitmentsAgainst, savedTakeHome } from "#/commitments/take-home";
 import { useShownCommitments } from "#/commitments/useShownCommitments";
 import { COMMITMENTS_WORDS } from "#/commitments/words";
 import {
 	Button,
+	buttonStyles,
 	Card,
+	Disclosure,
 	formatRinggit,
 	Link,
 	MoneyField,
 	ResultFigure,
 	type Sen,
+	SourceNote,
 	TextField,
 	Wordmark,
 } from "#/design-system";
@@ -20,9 +24,9 @@ import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { salaryStorageKey } from "#/salary/storage";
 import { cleanName, NAME_MAX, thisMonth } from "#/site/device-list";
 import { watchFits } from "#/site/fits-window";
-import { usePageHref, useWords } from "#/site/page-language";
+import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
-import { SiteHeader } from "#/site/SiteHeader";
+import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
 import { InlineConfirm } from "#/site/sheet/InlineConfirm";
 import {
 	AddSheet,
@@ -32,6 +36,7 @@ import {
 	useFocusAfterClose,
 	useFocusOnOpen,
 } from "#/site/sheet/sheet";
+import { SITE_WORDS } from "#/site/words";
 import { breakAfterCommas } from "./break-after-commas";
 import {
 	ACCESS_ORDER,
@@ -73,6 +78,8 @@ import {
 } from "./index";
 import { KindNote } from "./KindNote";
 import { KIND_ICONS } from "./kind-icons";
+import { type Measures, measures } from "./measures";
+import { HOUSEHOLD_RATIOS } from "./sources";
 import {
 	epfItemIn,
 	type Loaded,
@@ -133,7 +140,7 @@ const editId = (item: Item) => `own-${item.id}-edit`;
  * money can be used, then the list and what's owed; from `lg`, the list and what's owed on the
  * left and the results on the right, as Commitments puts its hero. On a laptop the net worth card
  * alone stays in view while the list scrolls (#284, 2), when it fits the window; the split scrolls
- * under it. The measures join the results with #313.
+ * under it. "Against your commitments" and "How it's worked out" follow it there (#313).
  *
  * What's owed is read from Commitments, as every page shows it (`useShownCommitments`): never
  * entered here (#276, 5).
@@ -157,6 +164,9 @@ export function WhatYouOwnScreen() {
 	const { items, blocked } = loaded;
 	// The age saved with Salary's details picks EPF's accounts; without one, EPF's form asks (#311).
 	const [age, setAge] = useState(savedAge);
+	// This year's take-home from the saved salary, for the measures (#313; spec #306 stories 41, 49
+	// and 51: "with saved salary"): none without one. Read again when Salary's record changes.
+	const [takeHome, setTakeHome] = useState(() => savedTakeHome());
 	// From Your map's "Edit on What you own" (`#edit-epf`): EPF's form open. Read once, as the page
 	// arrives, then the hash goes, as Salary's `#edit` does (CR121-2). `warn: false` and the
 	// window's address are only for unit tests with no router.
@@ -211,6 +221,7 @@ export function WhatYouOwnScreen() {
 			const now = loadWhatYouOwn();
 			setLoaded(now);
 			setAge(savedAge());
+			setTakeHome(savedTakeHome());
 			const open = sheet.at === "form" ? sheet.item : undefined;
 			if (open && !now.items.some(({ id }) => id === open.id)) {
 				setSheet({ at: "closed" });
@@ -270,6 +281,13 @@ export function WhatYouOwnScreen() {
 		setFocusTo(ADD_ID);
 	};
 	const result = whatYouOwn(items, { age, lines, month });
+	// Commitments a month as Commitments' hero counts them: Salary's zakat line in, ended lines out.
+	const monthly = commitmentsAgainst(lines, takeHome, month).total;
+	const measured = measures(result, items, {
+		commitments: monthly,
+		takeHome: takeHome?.amount ?? null,
+		age,
+	});
 	const full = isFull(loaded);
 	const epf = epfItemIn(items);
 	return (
@@ -291,8 +309,10 @@ export function WhatYouOwnScreen() {
 				{/* The results stretch the page's height, so the net worth card can stay in view all the
 				    way down the list (#284, 2). */}
 				<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:self-stretch">
-					<NetWorth result={result} />
+					<NetWorth result={result} left={measured.waterfall?.left ?? null} />
 					{result.own > 0 ? <Split result={result} /> : null}
+					<AgainstCommitments measures={measured} />
+					<HowWorkedOut />
 				</div>
 				<div className="flex flex-col gap-6 lg:col-span-3 lg:col-start-1 lg:row-start-2">
 					<OwnList items={items} age={age} onEdit={setSheet} />
@@ -348,7 +368,14 @@ export function WhatYouOwnScreen() {
  * large text or in a short window, it scrolls with the page, so nothing under it is hidden for
  * good. On phones it never sticks.
  */
-function NetWorth({ result }: { result: WhatYouOwn }) {
+function NetWorth({
+	result,
+	left,
+}: {
+	result: WhatYouOwn;
+	/** Left after saving and investing this month, with a salary saved; else null (#313). */
+	left: Sen | null;
+}) {
 	const { HERO } = useWords(WHAT_YOU_OWN_WORDS);
 	const { own, owe, net, withoutEpf } = result;
 	const wide = useMediaQuery(LG_QUERY);
@@ -388,6 +415,19 @@ function NetWorth({ result }: { result: WhatYouOwn }) {
 						</p>
 						{/* Shown plainly, in the card's own small secondary style (#276, 7; PM312-4). */}
 						{net < 0 ? <p data-note="negative">{HERO.negative}</p> : null}
+						{/* The waterfall's last line, this month, only with a salary saved (copy §3, #313). */}
+						{left === null ? null : (
+							<p className="flex flex-wrap justify-between gap-x-3 border-t border-line-neutral pt-1">
+								<span>{HERO.left}</span>
+								<span
+									className="ms-auto min-w-0 text-end tabular-nums"
+									data-figure="hero-left"
+									data-sen={left}
+								>
+									{breakAfterCommas(formatRinggit(left))}
+								</span>
+							</p>
+						)}
 					</div>
 				}
 			/>
@@ -491,6 +531,246 @@ function Split({ result }: { result: WhatYouOwn }) {
 				</ul>
 			</Card>
 		</section>
+	);
+}
+
+/** A waterfall row: its name, and its amount at the end of the line, breaking after a comma. */
+const WATER_ROW = "flex flex-wrap items-baseline justify-between gap-x-3";
+
+/**
+ * "Against your commitments" (copy §7, #313): months of commitments covered, with only the
+ * arithmetic, or the line that says there are none; while something is owed, the ratios beside
+ * Malaysian households', dated, as a reference and never a target; and the month from take-home to
+ * "Left after saving and investing", or, with no salary saved, the way to add it. Figures and dated
+ * references only: no colour, size or word says whether one is good or bad (#281, 1).
+ */
+function AgainstCommitments({ measures }: { measures: Measures }) {
+	const { MEASURES } = useWords(WHAT_YOU_OWN_WORDS);
+	const { CONTROLS } = useWords(SITE_WORDS);
+	const lang = useLang();
+	const href = usePageHref();
+	const headingId = useId();
+	const { months, ratios, waterfall } = measures;
+	const { source } = HOUSEHOLD_RATIOS;
+	return (
+		<section aria-labelledby={headingId}>
+			<Card>
+				<h2
+					id={headingId}
+					className="hyphens-auto text-title-sm wrap-break-word"
+				>
+					{MEASURES.heading}
+				</h2>
+				{months === null ? (
+					<p className="text-body" data-note="no-commitments">
+						{MEASURES.noCommitments}
+					</p>
+				) : (
+					<div className="flex flex-col gap-1">
+						<p className={`${WATER_ROW} text-body`}>
+							<span className="min-w-0 wrap-break-word">
+								{MEASURES.monthsLabel}
+							</span>
+							<span
+								className="ms-auto min-w-0 text-end tabular-nums"
+								data-figure="months"
+								data-tenths={months.tenths}
+							>
+								{breakAfterCommas(MEASURES.months(months.tenths))}
+							</span>
+						</p>
+						<p className="text-small text-content-secondary">
+							{withFigures(
+								MEASURES.monthsWorking(months.available, months.commitments),
+							)}
+						</p>
+					</div>
+				)}
+				{ratios === null ? null : (
+					<div className="flex flex-col gap-2 border-t border-line-neutral pt-(--gap-stack)">
+						<h3 className="text-body font-semibold wrap-break-word">
+							{MEASURES.householdsHeading}
+						</h3>
+						{/* Each ratio, then the person's figure and households', each on its own line with
+						    its name, so the two stay readable at any width and text size. */}
+						<dl className="flex flex-col text-body" data-figure="ratios">
+							{(
+								[
+									[
+										"financial",
+										MEASURES.financial,
+										MEASURES.times(ratios.financialTenths),
+										MEASURES.times(ratios.households.financialTenths),
+									],
+									[
+										"liquid",
+										MEASURES.liquid,
+										MEASURES.percent(ratios.liquidTenths),
+										MEASURES.percent(ratios.households.liquidTenths),
+									],
+								] as const
+							).map(([ratio, name, yours, households]) => (
+								<div
+									key={ratio}
+									data-ratio={ratio}
+									className="flex flex-col border-t border-line-neutral py-1.5 first:border-t-0 first:pt-0"
+								>
+									<dt className="wrap-break-word">{name}</dt>
+									<dd className={`${WATER_ROW} text-content-secondary`}>
+										<span>{MEASURES.yours}</span>
+										<span
+											className="ms-auto min-w-0 text-end text-content-primary tabular-nums"
+											data-figure={`${ratio}-ratio`}
+										>
+											{breakAfterCommas(yours)}
+										</span>
+									</dd>
+									<dd className={`${WATER_ROW} text-content-secondary`}>
+										<span>{MEASURES.households}</span>
+										<span
+											className="ms-auto min-w-0 text-end text-content-primary tabular-nums"
+											data-figure={`households-${ratio}`}
+										>
+											{households}
+										</span>
+									</dd>
+								</div>
+							))}
+						</dl>
+						<p
+							className="text-small text-content-secondary"
+							data-note="households"
+						>
+							{MEASURES.householdsSource} {MEASURES.householdsAsAt}
+						</p>
+						<SourceNote
+							publisher={source.publisher}
+							title={MEASURES.sourceTitle}
+							checkedOn={source.checkedOn}
+							href={source.href[lang]}
+							sourceLabel={CONTROLS.source}
+							checkedLabel={CONTROLS.checked}
+							newTabLabel={CONTROLS.newTab}
+						/>
+					</div>
+				)}
+				<div className="flex flex-col gap-2 border-t border-line-neutral pt-(--gap-stack)">
+					{waterfall === null ? (
+						<>
+							<p
+								className="text-body text-content-secondary"
+								data-note="no-salary"
+							>
+								{MEASURES.noSalary}
+							</p>
+							<div>
+								<RACLink
+									href={href(`/salary${EDIT_HASH}`)}
+									className={buttonStyles({
+										variant: "secondary",
+										class: "cursor-pointer",
+									})}
+								>
+									{MEASURES.noSalaryLink}
+								</RACLink>
+							</div>
+						</>
+					) : (
+						<>
+							<dl className="flex flex-col text-body" data-figure="waterfall">
+								<div className={`${WATER_ROW} py-1`}>
+									<dt className="min-w-0 wrap-break-word">
+										{MEASURES.takeHome}
+									</dt>
+									<dd
+										className="ms-auto min-w-0 text-end tabular-nums"
+										data-figure="take-home"
+										data-sen={waterfall.takeHome}
+									>
+										{breakAfterCommas(formatRinggit(waterfall.takeHome))}
+									</dd>
+								</div>
+								<div className={`${WATER_ROW} py-1`}>
+									<dt className="min-w-0 wrap-break-word">
+										{MEASURES.commitments}
+									</dt>
+									<dd
+										className="ms-auto min-w-0 text-end tabular-nums"
+										data-figure="commitments"
+										data-sen={waterfall.commitments}
+									>
+										{/* Taken off take-home: the minus is for the eye; the row's name says it. */}
+										<span aria-hidden="true">{"\u2212\u00a0"}</span>
+										{breakAfterCommas(formatRinggit(waterfall.commitments))}
+									</dd>
+								</div>
+								<div className={`${WATER_ROW} py-1`}>
+									<dt className="min-w-0 wrap-break-word">
+										{MEASURES.saving(waterfall.savingShare)}
+									</dt>
+									<dd
+										className="ms-auto min-w-0 text-end tabular-nums"
+										data-figure="saving"
+										data-sen={waterfall.saving}
+										data-basis-points={waterfall.savingShare}
+									>
+										<span aria-hidden="true">{"\u2212\u00a0"}</span>
+										{breakAfterCommas(formatRinggit(waterfall.saving))}
+									</dd>
+								</div>
+								<div
+									className={`${WATER_ROW} border-t border-line-neutral pt-2 font-semibold`}
+								>
+									<dt className="min-w-0 wrap-break-word">{MEASURES.left}</dt>
+									<dd
+										className="ms-auto min-w-0 text-end tabular-nums"
+										data-figure="left"
+										data-sen={waterfall.left}
+									>
+										{breakAfterCommas(formatRinggit(waterfall.left))}
+									</dd>
+								</div>
+							</dl>
+							{/* Below zero, said plainly, in the card's own style (#281, 10). */}
+							{waterfall.left < 0 ? (
+								<p
+									className="text-small text-content-secondary"
+									data-note="over"
+								>
+									{MEASURES.negative}
+								</p>
+							) : null}
+						</>
+					)}
+				</div>
+			</Card>
+		</section>
+	);
+}
+
+/**
+ * "How it's worked out" (copy §8, #313): where each figure on the page comes from, closed until
+ * opened. The households' source stays in its card, never in here (`Disclosure`: sources stay
+ * visible).
+ */
+function HowWorkedOut() {
+	const { WORKING } = useWords(WHAT_YOU_OWN_WORDS);
+	return (
+		<Disclosure title={WORKING.heading} level={2}>
+			<ul className="flex list-disc flex-col gap-1 ps-5 text-body wrap-break-word">
+				<li>{WORKING.values}</li>
+				<li>{WORKING.owe}</li>
+				<li>{WORKING.epf}</li>
+				<li>{WORKING.epf55}</li>
+				<li>{WORKING.prs}</li>
+				<li>{WORKING.months}</li>
+				<li>{WORKING.financial}</li>
+				<li>{WORKING.liquid}</li>
+				<li>{WORKING.saving}</li>
+				<li>{WORKING.takeHome}</li>
+				<li>{WORKING.rounding}</li>
+			</ul>
+		</Disclosure>
 	);
 }
 

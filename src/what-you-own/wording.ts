@@ -7,7 +7,7 @@
 
 import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
 import { ASNB_FIXED_PRICE, PIDM_LIMIT } from "#/guides/savings-sources";
-import { formatMonth, formatMonthName } from "#/site/language";
+import { formatDate, formatMonth, formatMonthName } from "#/site/language";
 import type { AccessGroup } from "./calculate";
 import {
 	EPF_ACCOUNT_MAX,
@@ -16,6 +16,8 @@ import {
 	type VoluntaryRoute,
 } from "./epf";
 import { ITEMS_MAX, type Kind, type PickerGroup, VALUE_MAX } from "./index";
+import { formatTenths } from "./measures";
+import { FSR_2025_H2 } from "./sources";
 import { DECIMALS_MAX, formatPrice, formatQuantity } from "./units";
 
 /** The page's top (copy §2). */
@@ -52,6 +54,8 @@ export const HERO = {
 	/** The link after it, to Commitments. */
 	addOn: (count: number) =>
 		count === 1 ? "Add it on Commitments" : "Add them on Commitments",
+	/** With a salary saved: the waterfall's last line, this month (copy §3, §15 Q6; #313). */
+	left: "Left after saving and investing, this month",
 } as const;
 
 /** The access groups' names and notes (copy §4), in the bar's order. */
@@ -97,6 +101,83 @@ export const OWE = {
 	change: "Change these on Commitments",
 	/** No loan or card on Commitments. */
 	none: "Nothing owed is listed. Loans and cards you add on Commitments show here.",
+} as const;
+
+/** The BNM issue, as the households line names it (copy §7). */
+const FSR = `${FSR_2025_H2.title.en}, ${FSR_2025_H2.issue.en}`;
+
+/**
+ * "Against your commitments" (copy §7, #313): months covered, the ratios beside Malaysian
+ * households', and the month from take-home to what's left after saving and investing. Arithmetic
+ * and dated references only: no signal (#281, 1). Drafts are in the copy's §22.
+ */
+export const MEASURES = {
+	heading: "Against your commitments",
+	monthsLabel: "Months of commitments covered",
+	/** "4.6 months"; "0.0 months" with nothing available now (#281, 12). */
+	months: (tenths: number) => `${formatTenths(tenths)} months`,
+	/** Only the arithmetic (#281, 4; no AKPK line, owner 2026-12-12). */
+	monthsWorking: (available: Sen, commitments: Sen) =>
+		`Available now ${formatRinggit(available)} ÷ commitments ${formatRinggit(commitments)} a month.`,
+	/** With no commitments a month: no figure. Draft (§22). */
+	noCommitments:
+		"No commitments are listed on Commitments, so there are no months to count.",
+	householdsHeading: "Beside Malaysian households overall",
+	yours: "Yours",
+	households: "Households",
+	financial: "Financial assets to debt",
+	liquid: "Liquid financial assets to debt",
+	/** Financial assets to debt, as BNM says it: "2.1 times". Draft (§22). */
+	times: (tenths: number) => `${formatTenths(tenths)} times`,
+	/** Liquid financial assets to debt, as BNM's table gives it: "131.3%". */
+	percent: (tenths: number) => `${formatTenths(tenths)}%`,
+	householdsSource: `Households: Bank Negara Malaysia, ${FSR} (${formatDate(FSR_2025_H2.dated, "en")}). A reference, not a target.`,
+	/** When the households' figures are at. Draft (§22). */
+	householdsAsAt:
+		"Households' figures are at the end of 2025, and preliminary.",
+	/** The source note's title after "BNM, ", linked: the table both figures are in. Draft (§22). */
+	sourceTitle: `${FSR}, Annex Table A.1`,
+	takeHome: "Take-home pay",
+	commitments: "Commitments",
+	/** Saving and investing, with its share of take-home: "(11.71% of take-home)". */
+	saving: (share: number) =>
+		`Saving and investing (${formatBasisPoints(share)} of take-home)`,
+	left: "Left after saving and investing",
+	/** Below zero, said plainly, with no colour (#281, 10). */
+	negative: "Your commitments and saving add up to more than your take-home.",
+	/** With no salary saved, in the waterfall's place (#281, 11). */
+	noSalary: "Add your salary to see this against your take-home.",
+	noSalaryLink: "Add your salary",
+} as const;
+
+/** "How it's worked out" (copy §8, #313): where each figure on the page comes from. */
+export const WORKING = {
+	heading: "How it's worked out",
+	values:
+		"Each value is the one you typed, at its own date. Petawang doesn't grow it to today or look up prices.",
+	owe: "What you owe comes from Commitments: the amount still owed on each loan and card.",
+	epf: "EPF is split by account: Fleksibel is available now, Sejahtera is for set purposes, Persaraan is locked until 55.",
+	/** From 55 (#312's split). Draft (§22). */
+	epf55:
+		"From 55, Akaun 55 is available now and Akaun Emas is locked until 60.",
+	prs: "PRS is split 70% locked until 55 and 30% for set purposes, as the scheme keeps it.",
+	/** Draft (§22). */
+	months:
+		"Months of commitments covered is what's available now divided by your commitments a month, as Commitments adds them up. It's only the arithmetic.",
+	/** Draft (§22). */
+	financial:
+		"Financial assets are everything you've listed except property, vehicles and other things, EPF included. Each ratio is those assets divided by what you owe.",
+	liquid:
+		'"Liquid", as Bank Negara Malaysia counts it: deposits, unit trusts and shares. Not EPF.',
+	/** Draft (§22). */
+	saving:
+		"Saving and investing is the monthly amounts you've given on what you own, such as a voluntary EPF contribution.",
+	/** Draft (§22). */
+	takeHome:
+		"Take-home is this year's, from the salary you saved on Salary. Commitments are the total a month on Commitments.",
+	/** Draft (§22). */
+	rounding:
+		"Months and ratios are rounded to one decimal place, halves up. Saving's share of take-home is rounded to two.",
 } as const;
 
 /** Each kind's name and line, as the picker shows them (copy §9). */

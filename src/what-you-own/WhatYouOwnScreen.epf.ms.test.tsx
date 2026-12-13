@@ -45,6 +45,7 @@ epfCases({
 	hero: "Nilai bersih",
 	heroLine: (own, owe) => `Harta anda ${own}, tolak hutang anda ${owe}`,
 	withoutEpf: "Tanpa KWSP",
+	heroLeft: "Baki selepas simpanan dan pelaburan, bulan ini",
 	add: "Tambah harta",
 	pickerTitle: "Apa yang anda mahu tambah?",
 	moneyGroup: "Wang dan skim",

@@ -24,6 +24,8 @@ export interface NetWorthWords {
 	hero: string;
 	heroLine: (own: string, owe: string) => string;
 	withoutEpf: string;
+	/** The hero's line with a salary saved (copy §3, #313). */
+	heroLeft: string;
 	negative: string;
 	uncounted: (count: number) => string;
 	addOn: (count: number) => string;
@@ -169,7 +171,8 @@ export function netWorthCases(W: NetWorthWords) {
 			const { container } = await visit();
 			expect(read(hero())).toBe(
 				norm(
-					`${W.hero} RM 154,300.50 ${W.heroLine("RM 542,500.50", "RM 388,200.00")} ${W.withoutEpf} RM 94,300.50`,
+					// Take-home RM 4,268.20 less RM 4,080.00 of commitments a month (#313).
+					`${W.hero} RM 154,300.50 ${W.heroLine("RM 542,500.50", "RM 388,200.00")} ${W.withoutEpf} RM 94,300.50 ${W.heroLeft} RM 188.20`,
 				),
 			);
 			expect(sen("net-worth")).toBe("15430050");

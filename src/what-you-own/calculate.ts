@@ -1,7 +1,7 @@
 // The What you own calculation (spec #306, "Modules"): pure, whole sen in and out. #307 started it
 // with what the person owns in total; #312 adds the split by when the money can be used (the access
-// groups), what's owed from Commitments, net worth and the figure without EPF. The measures join it
-// with #313, from the same items and lines.
+// groups), what's owed from Commitments, net worth and the figure without EPF. The measures (#313)
+// are ./measures.ts's, from this result, the same items and Commitments' monthly total.
 
 import { basisPoints, countdown, GROUP_OF, type Line } from "#/commitments";
 import type { Sen } from "#/design-system";

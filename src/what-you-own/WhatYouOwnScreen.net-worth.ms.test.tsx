@@ -19,6 +19,7 @@ netWorthCases({
 	hero: "Nilai bersih",
 	heroLine: (own, owe) => `Harta anda ${own}, tolak hutang anda ${owe}`,
 	withoutEpf: "Tanpa KWSP",
+	heroLeft: "Baki selepas simpanan dan pelaburan, bulan ini",
 	negative: "Hutang anda lebih daripada harta yang anda senaraikan.",
 	uncounted: (count) => `${count} pinjaman tanpa baki hutang tidak dikira.`,
 	addOn: () => "Tambah di Komitmen",

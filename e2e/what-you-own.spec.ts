@@ -7,7 +7,8 @@
 // one row and the Tools menu's cards are site-header.spec.ts's and site-menu.spec.ts's. #312 adds
 // net worth, the split by when money can be used and what's owed from Commitments, at the end.
 // #309 adds each kind's "What is this?" note in the picker: by keyboard at 390px and 1280px, in
-// axe's run with a note open, and with every note open at 200% text.
+// axe's run with a note open, and with every note open at 200% text. #313 adds "Against your
+// commitments", the hero's monthly line and "How it's worked out", at the end.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -1234,7 +1235,7 @@ const NW = {
 	en: {
 		hero: "Net worth",
 		heroText:
-			"Net worth RM 154,300.50 What you own RM 542,500.50, minus what you owe RM 388,200.00 Without EPF RM 94,300.50",
+			"Net worth RM 154,300.50 What you own RM 542,500.50, minus what you owe RM 388,200.00 Without EPF RM 94,300.50 Left after saving and investing, this month RM 188.20",
 		uncounted:
 			"1 loan without an amount owed isn't counted. Add it on Commitments",
 		addOn: "Add it on Commitments",
@@ -1257,7 +1258,7 @@ const NW = {
 	ms: {
 		hero: "Nilai bersih",
 		heroText:
-			"Nilai bersih RM 154,300.50 Harta anda RM 542,500.50, tolak hutang anda RM 388,200.00 Tanpa KWSP RM 94,300.50",
+			"Nilai bersih RM 154,300.50 Harta anda RM 542,500.50, tolak hutang anda RM 388,200.00 Tanpa KWSP RM 94,300.50 Baki selepas simpanan dan pelaburan, bulan ini RM 188.20",
 		uncounted: "1 pinjaman tanpa baki hutang tidak dikira. Tambah di Komitmen",
 		addOn: "Tambah di Komitmen",
 		split: "Mengikut bila boleh digunakan",
@@ -1653,4 +1654,240 @@ for (const lang of LANGS)
 				expect(await axeViolations(page), `${theme} ${width}`).toEqual([]);
 				await context.close();
 			}
+	});
+
+/** #313's words, typed from the copy (§3, §7, §8, §22). */
+const MW = {
+	en: {
+		heading: "Against your commitments",
+		heroLeft: "Left after saving and investing, this month",
+		parts: [
+			"Months of commitments covered 4.5 months",
+			"Available now RM 18,500.50 ÷ commitments RM 4,080.00 a month.",
+			"Beside Malaysian households overall",
+			"Financial assets to debt Yours 0.2 times Households 2.1 times",
+			"Liquid financial assets to debt Yours 3.2% Households 131.3%",
+			"Households: Bank Negara Malaysia, Financial Stability Review, second half 2025 (31 March 2026). A reference, not a target.",
+			"Checked 12 December 2026.",
+			"Take-home pay RM 4,268.20",
+			"Commitments − RM 4,080.00",
+			"Saving and investing (11.71% of take-home) − RM 500.00",
+			"Left after saving and investing -RM 311.80",
+			"Your commitments and saving add up to more than your take-home.",
+		],
+		noSalary: "Add your salary to see this against your take-home.",
+		noSalaryLink: "Add your salary",
+		working: "How it's worked out",
+		firstWorking:
+			"Each value is the one you typed, at its own date. Petawang doesn't grow it to today or look up prices.",
+		salaryEdit: "/salary#edit",
+	},
+	ms: {
+		heading: "Berbanding komitmen anda",
+		heroLeft: "Baki selepas simpanan dan pelaburan, bulan ini",
+		parts: [
+			"Bulan komitmen yang boleh ditampung 4.5 bulan",
+			"Boleh guna sekarang RM 18,500.50 ÷ komitmen RM 4,080.00 sebulan.",
+			"Berbanding isi rumah Malaysia keseluruhan",
+			"Aset kewangan berbanding hutang Anda 0.2 kali Isi rumah 2.1 kali",
+			"Aset kewangan cair berbanding hutang Anda 3.2% Isi rumah 131.3%",
+			"Isi rumah: Bank Negara Malaysia, Tinjauan Kestabilan Kewangan, separuh kedua 2025 (31 Mac 2026). Sebagai rujukan sahaja.",
+			"Disemak 12 Disember 2026.",
+			"Gaji bersih RM 4,268.20",
+			"Komitmen − RM 4,080.00",
+			"Simpanan dan pelaburan (11.71% daripada gaji bersih) − RM 500.00",
+			"Baki selepas simpanan dan pelaburan -RM 311.80",
+			"Komitmen dan simpanan anda melebihi gaji bersih.",
+		],
+		noSalary: "Masukkan gaji untuk melihatnya berbanding gaji bersih.",
+		noSalaryLink: "Masukkan gaji",
+		working: "Cara ia dikira",
+		firstWorking:
+			"Setiap nilai ialah yang anda taip, pada tarikhnya sendiri. Petawang tidak menaikkannya ke hari ini atau mencari harga.",
+		salaryEdit: "/ms/salary#edit",
+	},
+} as const;
+
+/** #312's worked case with RM 500.00 a month paid into EPF on top: saving and investing. */
+const MW_ITEMS = [
+	{ ...NW_ITEMS[0], monthly: 50_000, route: "simpan" },
+	...NW_ITEMS.slice(1),
+];
+/** A region's text as it shows, each line and cell apart. */
+const shown = (page: Page, name: string) =>
+	page
+		.getByRole("region", { name, exact: true })
+		.evaluate((el) => (el as HTMLElement).innerText);
+
+for (const lang of LANGS)
+	for (const width of [390, 1280] as const)
+		test(`${WORDS[lang].path} at ${width}px: against your commitments, the hero's month, and How it's worked out by keyboard (#313)`, async ({
+			page,
+		}) => {
+			const W = WORDS[lang];
+			const N = NW[lang];
+			const M = MW[lang];
+			await fixClock(page);
+			await page.setViewportSize({ width, height: 900 });
+			await seedSalary(page, 30);
+			await seedItems(page, MW_ITEMS);
+			await seedCommitments(page, NW_LINES);
+			await page.goto(W.path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			// Months RM 18,500.50 ÷ RM 4,080.00 = 4.53 → 4.5; financial RM 82,500.50 and liquid
+			// RM 12,500.50 against RM 388,200.00 owed; RM 4,268.20 − RM 4,080.00 − RM 500.00.
+			const text = said(await shown(page, M.heading));
+			let from = 0;
+			for (const part of M.parts) {
+				const at = text.indexOf(part, from);
+				expect(at, part).toBeGreaterThanOrEqual(0);
+				from = at + part.length;
+			}
+			expect(said(await readRegion(page, N.hero))).toContain(
+				`${M.heroLeft} -RM 311.80`,
+			);
+			// The source opens BNM's own document, in a new tab.
+			const source = page
+				.getByRole("region", { name: M.heading })
+				.getByRole("link");
+			await expect(source).toHaveAttribute(
+				"href",
+				/^https:\/\/www\.bnm\.gov\.my\//,
+			);
+			await expect(source).toHaveAttribute("target", "_blank");
+			// Phone: under the split, before the list. Laptop: in the results column, under the split.
+			const box = async (name: string) => {
+				const b = await page
+					.getByRole("region", { name, exact: true })
+					.boundingBox();
+				if (!b) throw new Error(`no ${name}`);
+				return b;
+			};
+			expect((await box(N.split)).y).toBeLessThan((await box(M.heading)).y);
+			if (width === 390)
+				expect((await box(M.heading)).y).toBeLessThan((await box(W.list)).y);
+			else
+				expect((await box(W.list)).x + (await box(W.list)).width).toBeLessThan(
+					(await box(M.heading)).x,
+				);
+			// How it's worked out opens and closes by keyboard.
+			const toggle = page.getByRole("button", { name: M.working });
+			await expect(toggle).toHaveAttribute("aria-expanded", "false");
+			await toggle.focus();
+			await page.keyboard.press("Enter");
+			await expect(toggle).toHaveAttribute("aria-expanded", "true");
+			await expect(page.getByText(M.firstWorking)).toBeVisible();
+			await expect(toggle).toBeFocused();
+			await page.keyboard.press("Space");
+			await expect(toggle).toHaveAttribute("aria-expanded", "false");
+			expect(await sideways(page)).toBe(0);
+		});
+
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: without a saved salary, the way to add one in the month's place, and no line in the hero (#313)`, async ({
+		page,
+	}) => {
+		const W = WORDS[lang];
+		const N = NW[lang];
+		const M = MW[lang];
+		await fixClock(page);
+		await seedItems(page, MW_ITEMS);
+		await seedCommitments(page, NW_LINES);
+		await page.goto(W.path);
+		const card = page.getByRole("region", { name: M.heading });
+		await expect(card.getByText(M.noSalary)).toBeVisible();
+		expect(said(await readRegion(page, N.hero))).not.toContain(M.heroLeft);
+		await expect(card.getByText(M.parts[0].split(" 4.5")[0])).toBeVisible();
+		const link = card.getByRole("link", { name: M.noSalaryLink });
+		await expect(link).toHaveAttribute("href", M.salaryEdit);
+		await link.click();
+		// Salary opens its form and takes the hash away (CR121-2).
+		await expect(page).toHaveURL(
+			new RegExp(`${M.salaryEdit.split("#")[0]}(#edit)?$`),
+		);
+	});
+
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: no axe violations in light and dark with the measures, the month below zero and How it's worked out open (#313)`, async ({
+		browser,
+	}) => {
+		const W = WORDS[lang];
+		const M = MW[lang];
+		for (const theme of ["light", "dark"] as const)
+			for (const width of [390, 1280] as const) {
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.setViewportSize({ width, height: 900 });
+				await fixClock(page);
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					[THEME_KEY, theme],
+				);
+				await seedSalary(page, 30);
+				await seedItems(page, MW_ITEMS);
+				await seedCommitments(page, NW_LINES);
+				await page.goto(W.path);
+				await page.getByRole("button", { name: M.working }).click();
+				await expect(page.getByText(M.firstWorking)).toBeVisible();
+				await page.addScriptTag({ content: AXE });
+				await atRest(page);
+				expect(await axeViolations(page), `${theme} ${width}`).toEqual([]);
+				await context.close();
+			}
+	});
+
+for (const width of [320, 375] as const)
+	test(`at ${width}px with 200% text: against your commitments and How it's worked out stay in view at their longest, amounts breaking only after a comma, in both languages (#313)`, async ({
+		page,
+	}) => {
+		await fixClock(page);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedSalary(page, 30);
+		// The most a list keeps, all in the bank: months covered and the ratios at their longest.
+		await seedItems(
+			page,
+			Array.from({ length: 50 }, (_, i) => ({
+				id: i + 1,
+				kind: "bank",
+				name: "",
+				asAt: "2026-12",
+				value: 10_000_000_000,
+			})),
+		);
+		// One card owing RM 0.01: the ratios at their longest.
+		await seedCommitments(page, [
+			{ id: 1, kind: "card", amount: 1, name: "", enteredIn: "2026-12" },
+		]);
+		const wide: string[] = [];
+		for (const lang of LANGS) {
+			const W = WORDS[lang];
+			const M = MW[lang];
+			await page.goto(W.path);
+			await page.getByRole("region", { name: M.heading }).waitFor();
+			await page.getByRole("button", { name: M.working }).click();
+			await page.evaluate(() => document.fonts.ready);
+			const by = await sideways(page);
+			if (by > 0) wide.push(`${W.path}: sideways by ${by}px`);
+			for (const el of await runsPast(page, "main *", "main"))
+				wide.push(`${W.path}: ${el}`);
+			for (const el of await clippedIn(page, "main"))
+				wide.push(`${W.path}: clipped ${el}`);
+			for (const run of await textPast(
+				page,
+				"main section:not([data-slot])",
+				"section",
+			))
+				wide.push(`${W.path}: ${run}`);
+			for (const run of await textPast(page, "main", "main"))
+				wide.push(`${W.path}: ${run}`);
+			for (const wrap of (
+				await wrapsIn(
+					page,
+					'[data-figure="months"], [data-figure="take-home"], [data-figure="commitments"], [data-figure="saving"], [data-figure="left"], [data-figure="hero-left"]',
+				)
+			).filter(midAmount))
+				wide.push(`${W.path}: an amount wraps inside a digit group, ${wrap}`);
+		}
+		expect(wide).toEqual([]);
 	});

@@ -13,6 +13,7 @@ netWorthCases({
 	hero: "Net worth",
 	heroLine: (own, owe) => `What you own ${own}, minus what you owe ${owe}`,
 	withoutEpf: "Without EPF",
+	heroLeft: "Left after saving and investing, this month",
 	negative: "You owe more than you've listed as owned.",
 	uncounted: (count) =>
 		count === 1

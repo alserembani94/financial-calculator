@@ -22,6 +22,8 @@ export interface EpfWords {
 	hero: string;
 	heroLine: (own: string, owe: string) => string;
 	withoutEpf: string;
+	/** The hero's line with a salary saved (copy §3, #313). */
+	heroLeft: string;
 	add: string;
 	pickerTitle: string;
 	moneyGroup: string;
@@ -333,7 +335,8 @@ export function epfCases(W: EpfWords) {
 			// Without EPF leaves out the accounts and the i-Invest units alike (#312).
 			expect(read(hero())).toBe(
 				norm(
-					`${W.hero} RM 70,000.50 ${W.heroLine("RM 70,000.50", "RM 0.00")} ${W.withoutEpf} RM 0.00`,
+					// Take-home RM 4,268.20 less the voluntary RM 500.00 a month (#313).
+					`${W.hero} RM 70,000.50 ${W.heroLine("RM 70,000.50", "RM 0.00")} ${W.withoutEpf} RM 0.00 ${W.heroLeft} RM 3,768.20`,
 				),
 			);
 			expect(keptEpf()).toEqual({

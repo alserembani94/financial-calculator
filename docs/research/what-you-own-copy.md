@@ -643,3 +643,31 @@ The picker's notes use §9 word for word, but for the drafts and changes below, 
 - Fixed deposit: §9 gave it no "check" line, though the guide's fixed deposit has BNM's list. Added in the #309 review (CR309-2, PM309-4): the picker's registers now come from the guide's own "Where to check" lines (`KIND_SOURCES`), so every kind the guide links a register for gets it in its note, words and link the guide's. Owner to confirm.
 - Malay specialist pass (#309, PM309-7, after the owner said the Malay read translated): the Malay of the notes was rewritten from the meaning, in the guide's own terms (§16): "layak untuk pelepasan cukai", PRS's withdrawal sentence word for word, ASNB's "diuruskan oleh", the unit trust's and shares' wording. The §9 rows that changed say "Malay specialist, #309" with the old Malay. Four of the guide's sentences were the same as a note, so they changed with it (§16: fd takingOut, property, vehicle and other whatItIs). "Lagi dalam panduan …" became "Baca lebih lanjut dalam panduan Simpanan dan pelaburan", and its allowance in `src/seo/wording-check.ts` with it. Reasons, row by row: `what-you-own/malay-rewrite-309.md`. Owner to confirm.
 - Note button's screen-reader name: "What is {kind}?" / "Apa itu {kind}?" became "What is this? {kind}" / "Apa ini? {kind}" in the #309 review (CR309-1, QA309-1). The name now starts with the words the button shows, so voice control ("click What is this") finds it (WCAG 2.5.3, as QA217-1 settled for the language link); the kind still follows, for screen readers alone. Owner to confirm against the ticket's AC.
+
+## 22. Against your commitments, the hero's month and "How it's worked out" drafts (#313)
+
+The measures (#313) use §3's monthly line, §7 and §8 word for word, but for the drafts below, for the owner's review. Every draft is in both languages; the Malay is a first draft, for the Malay specialist pass.
+
+| Where | English | Malay |
+|---|---|---|
+| No commitments, in place of months covered (draft) | No commitments are listed on Commitments, so there are no months to count. | Tiada komitmen disenaraikan di Komitmen, jadi tiada bulan untuk dikira. |
+| Financial assets ratio value (draft) | {n} times | {n} kali |
+| Liquid ratio value (draft) | {n}% | {n}% |
+| Households source, {edition} and {date} filled in (§7) | Households: Bank Negara Malaysia, Financial Stability Review, second half 2025 (31 March 2026). A reference, not a target. | Isi rumah: Bank Negara Malaysia, Tinjauan Kestabilan Kewangan, separuh kedua 2025 (31 Mac 2026). Sebagai rujukan sahaja. |
+| After it (draft) | Households' figures are at the end of 2025, and preliminary. | Angka isi rumah adalah bagi akhir 2025, dan masih data permulaan. |
+| Source note's title, after "Source: BNM, " (draft) | Financial Stability Review, second half 2025, Annex Table A.1 | Tinjauan Kestabilan Kewangan, separuh kedua 2025, Lampiran, Jadual A.1 |
+| How it's worked out: EPF from 55 (draft) | From 55, Akaun 55 is available now and Akaun Emas is locked until 60. | Mulai umur 55, Akaun 55 boleh guna sekarang dan Akaun Emas terkunci hingga umur 60. |
+| How it's worked out: months (draft) | Months of commitments covered is what's available now divided by your commitments a month, as Commitments adds them up. It's only the arithmetic. | Bulan komitmen yang boleh ditampung ialah jumlah boleh guna sekarang dibahagi dengan komitmen anda sebulan, seperti yang dijumlahkan di Komitmen. Ia hanya kiraan. |
+| How it's worked out: financial assets (draft) | Financial assets are everything you've listed except property, vehicles and other things, EPF included. Each ratio is those assets divided by what you owe. | Aset kewangan ialah semua yang anda senaraikan kecuali hartanah, kenderaan dan barang lain, termasuk KWSP. Setiap nisbah ialah aset itu dibahagi dengan jumlah yang anda berhutang. |
+| How it's worked out: saving (draft) | Saving and investing is the monthly amounts you've given on what you own, such as a voluntary EPF contribution. | Simpanan dan pelaburan ialah jumlah bulanan yang anda masukkan pada harta anda, seperti caruman sukarela KWSP. |
+| How it's worked out: take-home (draft) | Take-home is this year's, from the salary you saved on Salary. Commitments are the total a month on Commitments. | Gaji bersih ialah gaji bersih tahun ini, daripada gaji yang anda simpan di halaman Gaji. Komitmen ialah jumlah sebulan di Komitmen. |
+| How it's worked out: rounding (draft) | Months and ratios are rounded to one decimal place, halves up. Saving's share of take-home is rounded to two. | Bulan dan nisbah dibundarkan kepada satu tempat perpuluhan, separuh ke atas. Bahagian simpanan daripada gaji bersih dibundarkan kepada dua tempat perpuluhan. |
+
+How the approved strings are used:
+
+- §3's "Left after saving and investing, this month" shows in the net worth card, under "Without EPF" (and the negative net worth line, when there is one), with the waterfall's last figure, only with a salary saved.
+- §7's card shows always, under the split. Months covered when commitments a month are above RM 0.00, else the "No commitments" draft; the ratios only while what you owe is above RM 0.00 (#281, 2); the waterfall with a salary saved, else §7's "No salary" line and its link to Salary's form (`/salary#edit`), as Commitments' no-salary card links it.
+- The ratios show as a short list, each ratio's name, then "Yours" and "Households" each on its own line with the figure: a three-column table ran past the card at 320px with 200% text ("Households" alone is wider than its column).
+- The waterfall's commitments and saving lines have a "−" before the amount for the eye only; screen readers hear the line's name and the amount.
+- §8's last line, "Projections are in today's money…", isn't shown yet: the page has no projections until the Simulator's tickets, so it would describe nothing on the page. It comes back with them.
+- The Malay ratio labels ("Aset kewangan berbanding hutang", "Aset kewangan cair berbanding hutang") and §8's "Hutang anda diambil daripada Komitmen: baki hutang …" use "hutang", which brand.md avoids in Malay. They're allowed in `src/seo/wording-check.ts` as whole strings only, as BNM's measure names and as §3 and §6's phrase are (the owner question in §20).

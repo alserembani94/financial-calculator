@@ -40,6 +40,8 @@ import { type Lang, LOCALE, pageHref } from "../site/language";
 import { SITE_WORDS } from "../site/words";
 // "How tax relief works"'s sources (#334), LHDN's, as the Tax relief page links them.
 import { TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE } from "../tax/sources";
+// What you own's households' ratios (#313), BNM's, checked again when the next FSR is due.
+import { FSR_2025_H2 } from "../what-you-own/sources";
 import { ORIGIN } from "./origin";
 import { ogTitle, pageTitle, SITE_NAME } from "./titles";
 
@@ -859,6 +861,36 @@ export function guideWarnings(today: string): string[] {
 			.map(
 				(source) =>
 					`guides: /${guide}: the "check again by" date of its source "${source.title.en}", ${source.checkAgainBy}, has passed. Check the page against the law as it stands, then set a new date in ${GUIDE_SOURCES_FILE[guide]}.`,
+			),
+	);
+}
+
+/**
+ * The sources of the tools' reference figures that have a "check again by" date, by page, with the
+ * file each is kept in (#313): What you own's households' ratios, from BNM's yearly FSR.
+ */
+export const TOOL_SOURCES = {
+	"what-you-own": {
+		file: "src/what-you-own/sources.ts",
+		sources: [FSR_2025_H2],
+	},
+} as const satisfies Record<
+	string,
+	{ file: string; sources: readonly GuideSource[] }
+>;
+
+/**
+ * What a build warns about in the tools' sources (#313), as `guideWarnings` does for the guides':
+ * each source whose "check again by" date is before `today`, naming the page and the source. A
+ * warning, never an error: the figure stays as published until Atif checks for a newer edition.
+ */
+export function toolWarnings(today: string): string[] {
+	return Object.entries(TOOL_SOURCES).flatMap(([page, { file, sources }]) =>
+		sources
+			.filter((source) => source.checkAgainBy < today)
+			.map(
+				(source) =>
+					`tools: /${page}: the "check again by" date of its source "${source.title.en}, ${source.issue.en}", ${source.checkAgainBy}, has passed. Check for a newer edition, then set a new date in ${file}.`,
 			),
 	);
 }

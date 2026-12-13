@@ -29,6 +29,7 @@ epfCases({
 	hero: "Net worth",
 	heroLine: (own, owe) => `What you own ${own}, minus what you owe ${owe}`,
 	withoutEpf: "Without EPF",
+	heroLeft: "Left after saving and investing, this month",
 	add: "Add what you own",
 	pickerTitle: "What do you want to add?",
 	moneyGroup: "Money and schemes",

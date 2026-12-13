@@ -426,7 +426,11 @@ describe("the guides' check-again-by dates through the build (#225)", () => {
 		expect(
 			warned.filter((w) => w.startsWith("guides: /savings-and-investments:")),
 		).toHaveLength(16);
-		expect(warned).toHaveLength(21);
+		// What you own's households' ratios (#313): BNM's FSR, through the same check.
+		expect(
+			warned.filter((w) => w.startsWith("tools: /what-you-own:")),
+		).toHaveLength(1);
+		expect(warned).toHaveLength(22);
 	});
 
 	it("are checked on Malaysia's day by default", () => {
