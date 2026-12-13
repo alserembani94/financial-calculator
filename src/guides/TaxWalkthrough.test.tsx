@@ -13,6 +13,12 @@ import { walkthroughFigures } from "./tax-walkthrough";
 import * as en from "./wording";
 import * as ms from "./wording.ms";
 
+/** The step's sums rows: the card's list items, but for the drawing's key. */
+const sumsRows = (card: HTMLElement) =>
+	within(card)
+		.getAllByRole("listitem")
+		.filter((li) => !li.closest('[data-testid="walk-key"]'));
+
 const norm = (value: string) =>
 	value.replace(/ /g, " ").replace(/\s+/g, " ").trim();
 
@@ -45,7 +51,7 @@ describe.each([
 		expect(live.textContent).toBe("");
 		// The step's sentence and sums, the total last.
 		expect(norm(card.textContent ?? "")).toContain(norm(W.steps[0].sentence));
-		const rows = within(card).getAllByRole("listitem");
+		const rows = sumsRows(card);
 		expect(rows.map((r) => norm(r.textContent ?? ""))).toEqual(
 			W.steps[0].sums.map((l) => norm(`${l.label}${l.value}`)),
 		);
@@ -69,7 +75,7 @@ describe.each([
 			);
 			heard.push(live.textContent ?? "");
 			// Only the total is bold, and the dot for this step is the one marked.
-			const rows = within(card).getAllByRole("listitem");
+			const rows = sumsRows(card);
 			expect(
 				rows.map((r) => r.className.includes("font-semibold")),
 				step.id,
@@ -80,9 +86,7 @@ describe.each([
 			).toEqual(W.steps.map((_, k) => k === n - 1));
 			// Exactly this step's sums: nothing left over from the step before.
 			expect(
-				within(card)
-					.getAllByRole("listitem")
-					.map((r) => norm(r.textContent ?? "")),
+				sumsRows(card).map((r) => norm(r.textContent ?? "")),
 				step.id,
 			).toEqual(step.sums.map((l) => norm(`${l.label}${l.value}`)));
 		}
@@ -190,9 +194,7 @@ describe.each([
 		// What the drawing shows is in the text too: the shares are nowhere else.
 		const share = norm(W.drawing.share("4.0%", "RM 78,000"));
 		const outside = norm(
-			[...card.querySelectorAll(".sr-only")]
-				.map((e) => e.textContent)
-				.join(" "),
+			within(card).getByTestId("walk-key").textContent ?? "",
 		);
 		expect(outside).toContain(share);
 		expect(outside).toContain(norm(words("refund-label")));

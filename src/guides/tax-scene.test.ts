@@ -7,6 +7,7 @@ import {
 	type Block,
 	phaseCount,
 	scene,
+	sceneLabels,
 	sceneSteps,
 	sceneText,
 } from "./tax-scene";
@@ -213,6 +214,20 @@ describe("the drawing's scenes (#372)", () => {
 		expect(sceneText(end(11)).replace(/\u00a0/g, " ")).toContain(
 			"Tax for the year RM 2,071.50 · 2.7% of RM 78,000. PCB taken in the year RM 3,150 · 4.0% of RM 78,000. Refund RM 1,078.50.",
 		);
+	});
+
+	it("gives each label a swatch in its bar's colour, for the key under a narrow drawing (#373)", () => {
+		const shown = sceneLabels(end(11));
+		expect(shown.map((l) => [l.id, l.swatch])).toEqual([
+			["income-label", { role: "salary" }],
+			["tax-label", { role: "tax" }],
+			["pcb-label", { role: "pcb" }],
+			["refund-label", { role: "refund", hatched: true }],
+		]);
+		expect(sceneLabels(end(2)).map((l) => l.swatch)).toContainEqual({
+			role: "off",
+			hatched: true,
+		});
 	});
 
 	it.each(YEARS)("fits every year's figures (%s)", (year) => {

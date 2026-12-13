@@ -1,12 +1,13 @@
 import { useId, useState } from "react";
 import { Button, Card, tv } from "#/design-system";
 import {
-	BAR_OFFSET,
 	type Bar,
 	type DrawingWords,
 	type Label,
+	type Role,
 	type Scene,
 	scene,
+	sceneLabels,
 	sceneText,
 } from "./tax-scene";
 import type { WalkStep, WalkthroughFigures } from "./tax-walkthrough";
@@ -26,41 +27,49 @@ export interface WalkWords {
 	readonly drawing: DrawingWords;
 }
 
-/**
- * One row of the drawing, in rem so it grows with the text: a line of label and a bar under it
- * (the prototype's 50px at 16px text).
- */
-const ROW_REM = 3.125;
-const rows = (n: number) => `${n * ROW_REM}rem`;
+/** `n` rows down: a row's height is the stage's own (`walk-stage` in styles.css), wide or narrow. */
+const rows = (n: number) => `calc(${n} * var(--walk-row))`;
+
+/** Each role's colour: the theme's chart colours, so light, dark and the colour-vision checks hold. */
+const ROLE = {
+	salary: "bg-chart-takehome",
+	bonus: "bg-chart-takehome/50",
+	off: "bg-chart-socso",
+	band: "bg-chart-epf",
+	tax: "bg-chart-eis",
+	pcb: "bg-chart-pcb",
+	pcbBonus: "bg-chart-pcb/55",
+	// The PCB that comes back: PCB's colour, faint, on the tax bar past the year's tax.
+	refund: "border-2 border-chart-pcb border-dashed bg-chart-pcb/25",
+	// The same amount marked on the PCB bar, as an outline only so the bar keeps its length.
+	refundOutline: "border-2 border-content-primary border-dashed",
+	outline: "border border-line-neutral bg-surface-neutral",
+	rule: "h-px bg-line-neutral",
+} as const satisfies Record<Role, string>;
 
 /**
- * A bar in the drawing. Its colours are the theme's chart colours, so light, dark and the
- * colour-vision checks hold; what's taken off is striped too, so it never relies on colour alone.
+ * A bar in the drawing. What's taken off is striped too, so it never relies on colour alone.
  */
 const drawnBar = tv({
 	base: "absolute",
 	variants: {
-		role: {
-			salary: "bg-chart-takehome",
-			bonus: "bg-chart-takehome/50",
-			off: "bg-chart-socso",
-			band: "bg-chart-epf",
-			tax: "bg-chart-eis",
-			pcb: "bg-chart-pcb",
-			pcbBonus: "bg-chart-pcb/55",
-			// The PCB that comes back: PCB's colour, faint, on the tax bar past the year's tax.
-			refund: "border-2 border-chart-pcb border-dashed bg-chart-pcb/25",
-			// The same amount marked on the PCB bar, as an outline only so the bar keeps its length.
-			refundOutline: "border-2 border-content-primary border-dashed",
-			outline: "border border-line-neutral bg-surface-neutral",
-			rule: "h-px bg-line-neutral",
+		role: ROLE,
+		// A thin strip is shorter on a narrow stage, where rows are closer together.
+		size: {
+			full: "h-6 rounded-bar",
+			thin: "z-10 h-3 rounded-bar @max-walk-labels:h-2",
 		},
-		size: { full: "h-6 rounded-bar", thin: "z-10 h-3 rounded-bar" },
 		// A thin edge in the card's colour, so pieces side by side read as pieces.
 		edged: { true: "ring-1 ring-surface-elevated ring-inset" },
 		// Hidden blocks also drop out of the browser's find.
 		hidden: { true: "invisible" },
 	},
+});
+
+/** A label's swatch in the key: its bar's colour, a small square. */
+const swatch = tv({
+	base: "inline-block size-3 shrink-0 rounded-bar",
+	variants: { role: ROLE },
 });
 
 const labelPart = tv({
@@ -71,6 +80,11 @@ const labelPart = tv({
 		},
 	},
 });
+
+// Outside `tv`: tailwind-merge reads the stripes (a background image) as a background colour and
+// would drop the role's colour under them.
+const stripes = (hatched: boolean | undefined) =>
+	hatched ? "bg-hatch-off" : "";
 
 function DrawnBar({ bar }: { bar: Bar }) {
 	const plain =
@@ -86,13 +100,12 @@ function DrawnBar({ bar }: { bar: Bar }) {
 				size: bar.role === "rule" ? undefined : bar.thin ? "thin" : "full",
 				edged: !plain,
 				hidden: bar.opacity === 0,
-			})} ${
-				// Outside `tv`: tailwind-merge reads the stripes (a background image) as a background
-				// colour and would drop the role's colour under them.
-				bar.hatched ? "bg-hatch-off" : ""
-			}`}
+			})} ${stripes(bar.hatched)}`}
 			style={{
-				top: rows(bar.row + (bar.role === "rule" ? 0 : BAR_OFFSET)),
+				top:
+					bar.role === "rule"
+						? rows(bar.row)
+						: `calc(${bar.row} * var(--walk-row) + var(--walk-bar))`,
 				left: `${bar.left}%`,
 				width: `${bar.width}%`,
 				opacity: bar.opacity,
@@ -101,24 +114,29 @@ function DrawnBar({ bar }: { bar: Bar }) {
 	);
 }
 
+function Parts({ label }: { label: Label }) {
+	return label.parts.map((part, k) => (
+		// A label's parts never reorder.
+		// biome-ignore lint/suspicious/noArrayIndexKey: fixed order, no state
+		<span key={k} className={labelPart({ tone: part.tone })}>
+			{part.text}
+		</span>
+	));
+}
+
+/** A label on the drawing: only on a wide stage; a narrow one lists it in the key instead. */
 function DrawnLabel({ label }: { label: Label }) {
 	return (
 		<div
 			data-block={label.id}
-			className={`absolute whitespace-nowrap text-content-secondary text-small ${label.end ? "-translate-x-full" : ""} ${label.opacity === 0 ? "invisible" : ""}`}
+			className={`absolute whitespace-nowrap text-content-secondary text-small @max-walk-labels:hidden ${label.end ? "-translate-x-full" : ""} ${label.opacity === 0 ? "invisible" : ""}`}
 			style={{
 				top: rows(label.row),
 				left: `${label.left}%`,
 				opacity: label.opacity,
 			}}
 		>
-			{label.parts.map((part, k) => (
-				// A label's parts never reorder.
-				// biome-ignore lint/suspicious/noArrayIndexKey: fixed order, no state
-				<span key={k} className={labelPart({ tone: part.tone })}>
-					{part.text}
-				</span>
-			))}
+			<Parts label={label} />
 		</div>
 	);
 }
@@ -131,47 +149,87 @@ const ZOOM_LINE = {
 } as const;
 
 /**
- * The drawing (#372): the step's end state, still. Hidden from screen readers, who get its labels
- * as text instead (`sceneText`). The stage's height is fixed for the whole walkthrough, so nothing
- * under it moves between steps.
+ * Row and bar sizes in rem, wide and narrow: `walk-stage`'s values (styles.css), for the zoom lines,
+ * whose ends SVG can't take as `calc()`. A bar is 1.5rem tall (`h-6`).
+ */
+const GEOMETRY = {
+	wide: { row: 3.125, bar: 1.1875 },
+	narrow: { row: 2, bar: 0.25 },
+} as const;
+
+function ZoomLines({
+	shown,
+	size,
+}: {
+	shown: Scene;
+	size: keyof typeof GEOMETRY;
+}) {
+	const { row, bar } = GEOMETRY[size];
+	const height = shown.rows * row;
+	const y1 = `${((bar + 1.5) / height) * 100}%`;
+	const y2 = `${((shown.zoom.toRow * row + bar) / height) * 100}%`;
+	return (
+		<svg
+			aria-hidden="true"
+			className={`absolute inset-0 size-full overflow-visible text-content-secondary ${size === "wide" ? "@max-walk-labels:hidden" : "hidden @max-walk-labels:block"}`}
+		>
+			{/* The zoom: from the income bar's left edge, and from its true-size PCB strip's end,
+			    down to the enlarged tax and PCB bars. */}
+			<line x1="0" y1={y1} x2="0" y2={y2} {...ZOOM_LINE} />
+			<line
+				x1={`${shown.zoom.from}%`}
+				y1={y1}
+				x2={`${shown.zoom.to}%`}
+				y2={y2}
+				{...ZOOM_LINE}
+			/>
+		</svg>
+	);
+}
+
+/**
+ * The drawing (#372, #373): the step's end state, still, hidden from screen readers. Its labels sit
+ * on the bars when the stage is wide; when it's narrow (a phone, or large text) they move to a key
+ * under it, so none overflows or overlaps. The key is real text: on a wide stage it's kept for
+ * screen readers only, so they get every label either way and nothing is only in the picture.
+ * The stage's height is fixed for the whole walkthrough at each size, so nothing under it moves
+ * between steps.
  */
 function Drawing({ shown }: { shown: Scene }) {
-	const y = (row: number) => `${(row / shown.rows) * 100}%`;
 	return (
-		<div
-			aria-hidden="true"
-			data-testid="walk-stage"
-			className="relative contain-strict"
-			style={{ height: rows(shown.rows) }}
-		>
-			<svg
+		<div className="@container flex flex-col gap-2">
+			<div
 				aria-hidden="true"
-				className="absolute inset-0 size-full overflow-visible text-content-secondary"
+				data-testid="walk-stage"
+				className="walk-stage relative contain-strict"
+				style={{ height: rows(shown.rows) }}
 			>
-				{/* The zoom: from the income bar's left edge, and from its true-size PCB strip's end,
-				    down to the enlarged tax and PCB bars. */}
-				<line
-					x1="0"
-					y1={y(shown.zoom.fromRow)}
-					x2="0"
-					y2={y(shown.zoom.toRow)}
-					{...ZOOM_LINE}
-				/>
-				<line
-					x1={`${shown.zoom.from}%`}
-					y1={y(shown.zoom.fromRow)}
-					x2={`${shown.zoom.to}%`}
-					y2={y(shown.zoom.toRow)}
-					{...ZOOM_LINE}
-				/>
-			</svg>
-			{shown.blocks.map((block) =>
-				block.kind === "bar" ? (
-					<DrawnBar key={block.id} bar={block} />
-				) : (
-					<DrawnLabel key={block.id} label={block} />
-				),
-			)}
+				<ZoomLines shown={shown} size="wide" />
+				<ZoomLines shown={shown} size="narrow" />
+				{shown.blocks.map((block) =>
+					block.kind === "bar" ? (
+						<DrawnBar key={block.id} bar={block} />
+					) : (
+						<DrawnLabel key={block.id} label={block} />
+					),
+				)}
+			</div>
+			<ul
+				data-testid="walk-key"
+				className="flex flex-col gap-1 text-content-secondary text-small @min-walk-labels:sr-only"
+			>
+				{sceneLabels(shown).map((label) => (
+					<li key={label.id} className="flex items-baseline gap-2">
+						<span
+							aria-hidden="true"
+							className={`${swatch({ role: label.swatch.role })} ${stripes(label.swatch.hatched)}`}
+						/>
+						<span>
+							<Parts label={label} />
+						</span>
+					</li>
+				))}
+			</ul>
 		</div>
 	);
 }
@@ -210,8 +268,9 @@ function Sums({ lines }: { lines: WalkStep["sums"] }) {
  * bonus PCB note, a closed "See every step as text" (native `details`, so the browser's find
  * reaches it), and the Tax relief line. The drawing (#372) sits straight under Back and Next, at a
  * fixed height, so the buttons and the drawing never move whatever the heading wraps to. It's
- * hidden from screen readers; its labels follow the sums as text (`sceneText`), and each step in
- * the text version has them too, so no figure is only in the picture.
+ * hidden from screen readers; its labels are also a key under it (visible on a narrow stage, for
+ * screen readers only on a wide one), and each step in the text version has them as a line of
+ * text, so no figure is only in the picture.
  */
 export function TaxWalkthrough({
 	words,
@@ -281,7 +340,6 @@ export function TaxWalkthrough({
 				<p className="text-body">{step.sentence}</p>
 				{/* Keyed by step, so a step's list never keeps a row from the one before. */}
 				<Sums key={step.id} lines={step.sums} />
-				<p className="sr-only">{sceneText(drawn(index))}</p>
 				{step.small ? (
 					<p className="text-content-secondary text-small">{step.small}</p>
 				) : null}

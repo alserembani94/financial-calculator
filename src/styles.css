@@ -304,6 +304,10 @@
 
 /* 4. Tailwind mapping. Default namespaces are reset so only these tokens exist. */
 @theme inline {
+	/* The tax walkthrough's drawing keeps its labels on the bars from this stage width up (#373): the
+	   longest, the Malay tax bar's, is about 33rem, with room for CI's wider text. Narrower, they
+	   move to a key under it. In rem, so 200% text counts. */
+	--container-walk-labels: 35rem;
 	--color-*: initial;
 	--color-content-primary: var(--app-content-primary);
 	--color-content-secondary: var(--app-content-secondary);
@@ -506,6 +510,19 @@ h1[tabindex="-1"]:focus-visible {
 		transparent 0 3px,
 		color-mix(in srgb, var(--app-surface-elevated) 55%, transparent) 3px 6px
 	);
+}
+
+/* The tax walkthrough's stage (#372, #373): how tall a row is, and how far a bar sits below its row's
+   top (under its label). On a narrow stage (under 35rem, --container-walk-labels, so a phone, or 200% text on a laptop) the
+   labels move to a key under the drawing, so a row is a bar and a gap. In rem, so 200% text gets
+   room too. The element's parent is the @container. */
+@utility walk-stage {
+	--walk-row: 3.125rem;
+	--walk-bar: 1.1875rem;
+	@container (width < 35rem) {
+		--walk-row: 2rem;
+		--walk-bar: 0.25rem;
+	}
 }
 
 @keyframes digit-nudge {

@@ -73,9 +73,16 @@ export interface Bar extends Placed {
 	readonly hatched?: true;
 }
 
+/** A label's swatch in the key under the drawing: the colour of the bar it names. */
+export interface Swatch {
+	readonly role: Role;
+	readonly hatched?: true;
+}
+
 export interface Label extends Placed {
 	readonly kind: "label";
 	readonly parts: readonly LabelPart[];
+	readonly swatch: Swatch;
 	/** Ends at `left` instead of starting there. */
 	readonly end?: true;
 	/** Where it's read in `sceneText`, when not its own row: the refund, after the bars it's from. */
@@ -84,13 +91,16 @@ export interface Label extends Placed {
 
 export type Block = Bar | Label;
 
-/** The dashed zoom line, from the true-size PCB strip's end to the enlarged PCB bar's. */
+/**
+ * The dashed zoom line, from the bottom of the true-size PCB strip's end (on the income bar, row 0)
+ * to the top of the enlarged tax bar, where the PCB bar's end is.
+ */
 export interface ZoomLine {
-	/** Percent across, at the bottom of the income bar. */
+	/** Percent across, on the income bar. */
 	readonly from: number;
-	/** Percent across, at the top of the tax bar. */
+	/** Percent across, on the tax bar. */
 	readonly to: number;
-	readonly fromRow: number;
+	/** The tax bar's row. */
 	readonly toRow: number;
 }
 
@@ -102,11 +112,6 @@ export interface Scene {
 	/** How many phases this step has (the last is its end state). */
 	readonly phases: number;
 }
-
-/** Where a bar sits under its label, in rows. */
-export const BAR_OFFSET = 0.38;
-/** A full bar's height, in rows (the component's `h-6`: 1.5rem of a 3.125rem row). */
-const BAR_HEIGHT = 0.48;
 
 /** Before it's first shown, where a block waits instead of its first place. */
 type From = {
@@ -173,6 +178,7 @@ const label = (
 	id: string,
 	row: number,
 	left: number,
+	swatch: Swatch,
 	parts: LabelPart[],
 	end?: true,
 ): DraftLabel => ({
@@ -180,9 +186,11 @@ const label = (
 	kind: "label",
 	row,
 	left,
+	swatch,
 	parts,
 	...(end && { end }),
 });
+const OFF: Swatch = { role: "off", hatched: true };
 
 /** Every step's phases, each the picture after it, before the fixed blocks are added. */
 function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
@@ -225,6 +233,7 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 		"donation-label",
 		1,
 		100,
+		OFF,
 		[{ text: `${w.donation} ` }, amount(`− ${rm(f.donation)}`)],
 		true,
 	);
@@ -244,6 +253,7 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 		"reliefs-label",
 		2,
 		onIncome(f.afterDonations),
+		OFF,
 		[{ text: `${w.reliefs} ` }, amount(`− ${rm(f.reliefs.total)}`)],
 		true,
 	);
@@ -259,9 +269,13 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 		role: "band",
 	});
 	const bandLabel = (k: number) =>
-		label(`slice-${k + 1}-label`, k + 1, onIncome(f.slices[k].from), [
-			amount(guideRate(f.slices[k].rateBp)),
-		]);
+		label(
+			`slice-${k + 1}-label`,
+			k + 1,
+			onIncome(f.slices[k].from),
+			{ role: "band" },
+			[amount(guideRate(f.slices[k].rateBp))],
+		);
 	// Steps 5 on: each slice's tax, on the enlarged scale, in its own row.
 	const before = (k: number) => f.slices[k].taxSoFar - f.slices[k].tax;
 	const piece = (k: number, row = k + 1): DraftBar => ({
@@ -280,6 +294,7 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 			`slice-${k + 1}-label`,
 			k + 1,
 			far ? onTax(s.taxSoFar) : onTax(before(k)),
+			{ role: "tax" },
 			[{ text: `${guideRate(s.rateBp)} ` }, amount(rm(s.tax))],
 			far || undefined,
 		);
@@ -354,6 +369,7 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 						"zakat-label",
 						n,
 						onTax(f.taxForYear + f.zakat),
+						OFF,
 						[{ text: `${w.zakat} ` }, amount(`− ${rm(f.zakat)}`)],
 						true,
 					),
@@ -389,6 +405,7 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 						"refund-label",
 						taxRow - 0.5,
 						onTax(f.pcbForYear),
+						{ role: "refund", hatched: true },
 						[{ text: `${w.refund} ` }, amount(rm(f.refund))],
 						true,
 					),
@@ -439,7 +456,7 @@ function fixed(c: Context, step: number): Draft[] {
 			width: 100,
 			role: "outline",
 		},
-		label("income-label", 0, 0, [
+		label("income-label", 0, 0, { role: "salary" }, [
 			{ text: `${topName} ` },
 			amount(rm(topAmount)),
 		]),
@@ -479,7 +496,7 @@ function fixed(c: Context, step: number): Draft[] {
 			width: 100,
 			role: "outline",
 		},
-		label("tax-label", taxRow, 0, taxParts),
+		label("tax-label", taxRow, 0, { role: "tax" }, taxParts),
 		{
 			id: "pcb-salary",
 			kind: "bar",
@@ -496,7 +513,7 @@ function fixed(c: Context, step: number): Draft[] {
 			width: onTax(f.pcbOnBonus),
 			role: "pcbBonus",
 		},
-		label("pcb-label", pcbRow, 0, [
+		label("pcb-label", pcbRow, 0, { role: "pcb" }, [
 			{ text: `${w.pcb} ` },
 			amount(rm(f.pcbForYear)),
 			{ text: ` · ${w.share(pct(f.shares.pcbBp), income)}` },
@@ -554,22 +571,27 @@ export function scene(
 		zoom: {
 			from: c.onIncome(f.pcbForYear),
 			to: c.onTax(f.pcbForYear),
-			fromRow: BAR_OFFSET + BAR_HEIGHT,
-			toRow: c.taxRow + BAR_OFFSET,
+			toRow: c.taxRow,
 		},
 	};
 }
 
 /**
- * The drawing's labels as text, top to bottom: what a screen reader gets in place of the drawing,
- * so nothing is only in the picture.
+ * The labels shown, in reading order: top to bottom, left to right, the refund after the bars it's
+ * the difference of. The key under a narrow drawing lists them, and `sceneText` reads them.
  */
-export function sceneText(shown: Scene): string {
-	const lines = shown.blocks
+export function sceneLabels(shown: Scene): readonly Label[] {
+	return shown.blocks
 		.filter((b): b is Label => b.kind === "label" && b.opacity > 0)
 		.sort(
 			(a, b) => (a.readRow ?? a.row) - (b.readRow ?? b.row) || a.left - b.left,
-		)
-		.map((b) => b.parts.map((p) => p.text).join(""));
+		);
+}
+
+/** The drawing's labels as one line of text, so nothing is only in the picture (the text version). */
+export function sceneText(shown: Scene): string {
+	const lines = sceneLabels(shown).map((b) =>
+		b.parts.map((p) => p.text).join(""),
+	);
 	return `${lines.join(". ")}.`;
 }

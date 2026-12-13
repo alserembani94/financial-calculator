@@ -2,6 +2,8 @@
 // the served app, by keyboard only. Step 1 shows on load; Next and Back move a step and the live
 // region reads it; the last step's Start again returns to step 1 with focus on Next; "See every
 // step as text" opens; and axe finds nothing at 320px with 200% text, light and dark, with it open.
+// And (#373) at every width and text size, no label on the drawing overflows the stage or overlaps
+// another, the key under a narrow drawing stays inside it, and the stage keeps one height.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -134,6 +136,82 @@ for (const [path, W] of Object.entries(PAGES)) {
 				expect(await sideways(page), theme).toBe(0);
 				await context.close();
 			}
+		});
+
+		test("fits every label at every width and text size, with room for CI's wider text (#373)", async ({
+			browser,
+		}) => {
+			for (const width of [320, 400, 600, 800, 1280])
+				for (const size of [100, 200]) {
+					const where = `${width}px, ${size}% text`;
+					const context = await browser.newContext({
+						viewport: { width, height: 900 },
+					});
+					const page = await context.newPage();
+					await page.goto(path);
+					await setTextSize(page, size);
+					const section = page.getByRole("region", { name: W.section });
+					const stage = section.getByTestId("walk-stage");
+					const heights = new Set<number>();
+					for (let n = 1; n <= 12; n++) {
+						const found = await stage.evaluate((st) => {
+							// CI draws text up to about 4px wider at 200% than this sandbox does
+							// (project files issue-104/ci-repro/): each label is measured 8px wider,
+							// on the side it grows to.
+							const MARGIN = 8;
+							const box = st.getBoundingClientRect();
+							const labels = [
+								...st.querySelectorAll<HTMLElement>('[data-block$="-label"]'),
+							]
+								.filter((e) => {
+									const style = getComputedStyle(e);
+									return (
+										style.display !== "none" &&
+										style.visibility !== "hidden" &&
+										Number(e.style.opacity) > 0
+									);
+								})
+								.map((e) => {
+									const r = e.getBoundingClientRect();
+									const end = e.className.includes("-translate-x-full");
+									return {
+										id: e.dataset.block,
+										left: end ? r.left - MARGIN : r.left,
+										right: end ? r.right : r.right + MARGIN,
+										top: r.top,
+										bottom: r.bottom,
+									};
+								});
+							const problems = labels
+								.filter((l) => l.left < box.left || l.right > box.right)
+								.map((l) => `${l.id} overflows`);
+							for (const [i, a] of labels.entries())
+								for (const b of labels.slice(i + 1))
+									if (
+										a.left < b.right &&
+										b.left < a.right &&
+										a.top < b.bottom &&
+										b.top < a.bottom
+									)
+										problems.push(`${a.id} overlaps ${b.id}`);
+							const key = st.parentElement?.querySelector(
+								'[data-testid="walk-key"]',
+							);
+							for (const item of key?.children ?? []) {
+								const r = item.getBoundingClientRect();
+								if (r.width > 1 && r.right > box.right + 0.5)
+									problems.push(`key line overflows: ${item.textContent}`);
+							}
+							return { problems, height: Math.round(box.height) };
+						});
+						expect(found.problems, `${where}, step ${n}`).toEqual([]);
+						heights.add(found.height);
+						if (n < 12)
+							await section.getByRole("button", { name: W.next }).click();
+					}
+					expect([...heights], where).toHaveLength(1);
+					await context.close();
+				}
 		});
 	});
 }
