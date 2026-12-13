@@ -396,6 +396,11 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	// A source with only a Malay page (#308): Tabung Haji's savings page, by its Malay title.
 	"guides.GUIDE_TEXT.malayOnly": { th: ["Simpanan"] },
+	// One year's tax, step by step (#371): the counter and what the live region reads.
+	"guides.RELIEFS.walk.counter": { third: [3, 12] },
+	"guides.RELIEFS.walk.announce": { third: [3, 12, "Less tax reliefs"] },
+	"guides.RELIEFS.walk.drawing.share": { pcb: ["4.0%", "RM 78,000"] },
+	"guides.RELIEFS.walk.drawing.shareBefore": { tax: ["3.4%", "RM 78,000"] },
 	"map.FIELD.label": { under55: [false], from55: [true] },
 	"map.FIELD.help": { under55: [false], from55: [true] },
 	"map.FIELD.entered": {
@@ -534,9 +539,15 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 };
 
 const isElement = (value: object) => "$$typeof" in value;
-/** A note's id (`notes`) or a relief's (`pcbText`): a key the screen reads, not words. */
+/**
+ * A note's id (`notes`), a relief's (`pcbText`), or a walkthrough step's (#371): a key the screen
+ * reads, not words.
+ */
 export const isId = (path: string) =>
 	/^salary\.notes\(.*\.id$/.test(path) ||
+	/^guides\.RELIEFS\.walk\.steps\[\d+\]\.(?:id|sums\[\d+\]\.value)$/.test(
+		path,
+	) ||
 	/^education\.pcbText\(.*\)\.reliefs\[\d+\]\.id$/.test(path);
 
 /** Every string in a module, by its path: in objects and arrays, and in what functions return. */

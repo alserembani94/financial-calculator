@@ -39,7 +39,12 @@ import { type Lang, LOCALE, pageHref } from "../site/language";
 // The source titles and publishers the pages show, in each language (#110), for citations (#113).
 import { SITE_WORDS } from "../site/words";
 // "How tax relief works"'s sources (#334), LHDN's, as the Tax relief page links them.
-import { TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE } from "../tax/sources";
+import {
+	TAX_ACT,
+	TAX_PUBLIC_RULING,
+	TAX_REFUND_PAGE,
+	TAX_RELIEFS_PAGE,
+} from "../tax/sources";
 import { ORIGIN } from "./origin";
 import { ogTitle, pageTitle, SITE_NAME } from "./titles";
 
@@ -804,7 +809,7 @@ const GUIDE_UPDATED: Record<GuideId, string> = {
 	interest: "2026-12-11",
 	// Its figures follow LATEST_YEAR (`reliefsGuideFigures`), so its text changes with each new
 	// year file: bump this date when a new tax year is added (CR334-9).
-	reliefs: "2026-12-12",
+	reliefs: "2026-12-13",
 	// Its sources opened by the owner, the EPF line corrected and "On this page" (#308, 13 Dec).
 	"savings-and-investments": "2026-12-13",
 };
@@ -834,7 +839,7 @@ export type GuideSource = CommitmentsSource & {
 export const GUIDE_SOURCES: Record<GuideId, readonly GuideSource[]> = {
 	ccris: [CCRIS_REPORT, ECCRIS_FAQ, CCRIS_PARTICIPANTS],
 	interest: [HP_CONSUMER_GUIDE, PERSONAL_FINANCING_PD],
-	reliefs: [TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE],
+	reliefs: [TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE, TAX_REFUND_PAGE],
 	"savings-and-investments": SAVINGS_GUIDE_SOURCES,
 };
 
