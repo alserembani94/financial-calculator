@@ -504,6 +504,8 @@ const MALAY_READING = [
 	"/ms/reliefs",
 	// Kinds of savings and investments (#308): no year switch.
 	"/ms/savings-and-investments",
+	// How to check a firm or scheme (#321): no year switch.
+	"/ms/check-a-firm",
 ];
 
 for (const width of [314, 320, 375] as const)
@@ -527,6 +529,7 @@ for (const width of [314, 320, 375] as const)
 				"/ms/interest",
 				"/ms/reliefs",
 				"/ms/savings-and-investments",
+				"/ms/check-a-firm",
 			].includes(path)
 				? 0
 				: await years.count();
@@ -1025,6 +1028,34 @@ for (const width of [314, 320] as const)
 		}
 		expect(problems).toEqual([]);
 	});
+
+// How to check a firm or scheme (#321): long register names and quoted lines, long source
+// titles and long addresses, in English and Malay, light and dark, at 314px and 320px with 200% text:
+// the page never scrolls sideways and nothing in its main runs past it.
+for (const width of [314, 320] as const)
+	for (const theme of THEMES)
+		test(`stress, How to check a firm or scheme: ${width}px 200%, ${theme}, in both languages (#321)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await setTextSize(page, 200);
+			const wide: string[] = [];
+			for (const path of ["/check-a-firm", "/ms/check-a-firm"]) {
+				await page.goto(path);
+				await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+				await page.evaluate(() => document.fonts.ready);
+				await expect(page.locator("main blockquote")).toHaveCount(4);
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${path} by ${by}px`);
+				for (const what of await runsPast(page, "main *", "main"))
+					wide.push(`${path}: ${what}`);
+			}
+			expect(wide).toEqual([]);
+		});
 
 // Kinds of savings and investments (#308): fourteen kinds, each a list of facts with long names
 // ("Who oversees or protects it", "Siapa yang mengawal selia atau melindunginya"), long source titles

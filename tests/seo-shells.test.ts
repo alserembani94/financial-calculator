@@ -393,7 +393,9 @@ describe("sitemap.xml", () => {
 			`    <lastmod>${byId(name).dateModified}</lastmod>`,
 			"  </url>",
 		];
-		expect(byId("epf").dateModified).toBe("2026-12-06");
+		// EPF's own day: "Your EPF accounts" was added (#321). The other education pages keep theirs.
+		expect(byId("epf").dateModified).toBe("2026-12-13");
+		expect(byId("socso").dateModified).toBe("2026-12-06");
 		expect(byId("map").dateModified).toBe("2026-12-07");
 		// Kinds of savings and investments (#308), as its own literal (QA308-6): `dated` reads the
 		// same registry value it checks.
@@ -425,6 +427,8 @@ describe("sitemap.xml", () => {
 				...dated("interest"),
 				// Kinds of savings and investments (#308), dated the day its text last changed.
 				...dated("savings-and-investments"),
+				// How to check a firm or scheme (#321).
+				...dated("check-a-firm"),
 				// The list of articles (#166), with no lastmod yet (#168).
 				"  <url>",
 				`    <loc>${ORIGIN}/articles</loc>`,
@@ -660,6 +664,7 @@ describe("the route check", () => {
 			"/ccris",
 			"/interest",
 			"/savings-and-investments",
+			"/check-a-firm",
 			"/articles",
 			"/about",
 		]);
@@ -712,6 +717,7 @@ describe("the plugin", () => {
 			[
 				"about",
 				"ccris",
+				"check-a-firm",
 				"commitments",
 				"default",
 				"eis",
@@ -939,6 +945,7 @@ describe("the plugin", () => {
 				"ccris",
 				"interest",
 				"savings-and-investments",
+				"check-a-firm",
 				"about",
 				"map",
 			]) {

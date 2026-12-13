@@ -110,7 +110,7 @@ describe("the Salary screen shows each sentence whole", () => {
 		expect(
 			plain(screen.getByRole("navigation", { name: "Guides" }).textContent),
 		).toBe(
-			"GuidesDeductions: EPF, SOCSO, EIS, PCB and tax relief.Loans and credit: What is CCRIS? · How loan interest worksSavings and investments: Kinds of savings and investments",
+			"GuidesDeductions: EPF, SOCSO, EIS, PCB and tax relief.Loans and credit: What is CCRIS? · How loan interest worksSavings and investments: Kinds of savings and investments · How to check a firm or scheme · Your EPF accounts",
 		);
 	});
 	it("at RM 5,000, without the EPF rounding line", () => {

@@ -51,7 +51,8 @@ type MorePage =
 	| "ccris"
 	| "interest"
 	| "reliefs"
-	| "savings-and-investments";
+	| "savings-and-investments"
+	| "check-a-firm";
 /** Every page, English and Malay, and what its navigation marks, by the page's key. */
 const PAGES: {
 	path: string;
@@ -94,6 +95,8 @@ const PAGES: {
 		current: null,
 		more: "savings-and-investments",
 	},
+	// How to check a firm or scheme (#321), after it.
+	{ path: "/check-a-firm", current: null, more: "check-a-firm" },
 	{ path: "/no-such-page", current: null },
 	{ path: "/ms/salary", current: "salary" },
 	{ path: "/ms/commitments", current: null, tool: "commitments" },
@@ -117,6 +120,7 @@ const PAGES: {
 		current: null,
 		more: "savings-and-investments",
 	},
+	{ path: "/ms/check-a-firm", current: null, more: "check-a-firm" },
 	{ path: "/ms/no-such-page", current: null },
 ];
 
@@ -482,15 +486,22 @@ test.describe("with the keyboard", () => {
 		await page.keyboard.press("Enter");
 		const menu = page.getByRole("menu", { name: "More" });
 		await expect(menu).toBeVisible();
-		await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
+		await expect(
+			page.getByRole("menuitem", { name: "EPF", exact: true }),
+		).toBeFocused();
+		// Your EPF accounts (#321), a section of EPF's page, comes right after it.
 		await page.keyboard.press("ArrowDown");
-		await expect(page.getByRole("menuitem", { name: "SOCSO" })).toBeFocused();
+		await expect(
+			page.getByRole("menuitem", { name: "Your EPF accounts" }).first(),
+		).toBeFocused();
 		await page.keyboard.press("Escape");
 		await expect(menu).toBeHidden();
 		await expect(more(page)).toBeFocused();
 		// ArrowDown opens it too; typing a name jumps there; Enter follows it.
 		await page.keyboard.press("ArrowDown");
-		await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
+		await expect(
+			page.getByRole("menuitem", { name: "EPF", exact: true }),
+		).toBeFocused();
 		await page.keyboard.type("P");
 		await expect(page.getByRole("menuitem", { name: "PCB" })).toBeFocused();
 		await page.keyboard.press("Enter");
@@ -513,7 +524,9 @@ test.describe("with the keyboard", () => {
 		await page.keyboard.press("Enter");
 		const menu = page.getByRole("menu", { name: NAV.more });
 		await expect(menu).toBeVisible();
-		await expect(menu.getByRole("menuitem", { name: "KWSP" })).toBeFocused();
+		await expect(
+			menu.getByRole("menuitem", { name: "KWSP", exact: true }),
+		).toBeFocused();
 		// Its four sections, each a group named by its heading (#217, #224, #308).
 		await expect(menu.getByRole("group")).toHaveCount(4);
 		for (const name of [
@@ -535,6 +548,16 @@ test.describe("with the keyboard", () => {
 		await expect(
 			menu.getByRole("menuitem", { name: NAV.reliefs }),
 		).toHaveAccessibleDescription(NAV.lines.reliefs);
+		// How to check a firm or scheme, and Your EPF accounts under both groups (#321).
+		await expect(
+			menu.getByRole("menuitem", { name: NAV["check-a-firm"] }),
+		).toHaveAccessibleDescription(NAV.lines["check-a-firm"]);
+		const accounts = menu.getByRole("menuitem", { name: NAV["epf-accounts"] });
+		await expect(accounts).toHaveCount(2);
+		for (const item of await accounts.all()) {
+			await expect(item).toHaveAccessibleDescription(NAV.lines["epf-accounts"]);
+			await expect(item).toHaveAttribute("href", "/ms/epf#your-epf-accounts");
+		}
 		// Each with its line, as its description.
 		await expect(
 			menu.getByRole("menuitem", { name: NAV.articles }),
@@ -573,9 +596,13 @@ test.describe("with the keyboard", () => {
 			await more(page).focus();
 			await page.keyboard.press("Enter");
 			const menu = page.getByRole("menu", { name: "More" });
-			await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
+			await expect(
+				page.getByRole("menuitem", { name: "EPF", exact: true }),
+			).toBeFocused();
 			await page.keyboard.press("ArrowDown");
-			await expect(page.getByRole("menuitem", { name: "SOCSO" })).toBeFocused();
+			await expect(
+				page.getByRole("menuitem", { name: "Your EPF accounts" }).first(),
+			).toBeFocused();
 			await page.keyboard.press(key);
 			await expect(menu).toBeHidden();
 			await expect(more(page)).toHaveAttribute("aria-expanded", "false");
@@ -622,7 +649,9 @@ test.describe("with the keyboard", () => {
 			await more(page).focus();
 			await page.keyboard.press("Enter");
 			const menu = page.getByRole("menu", { name: "More" });
-			await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
+			await expect(
+				page.getByRole("menuitem", { name: "EPF", exact: true }),
+			).toBeFocused();
 			// Not on the list itself.
 			const box = await menu.boundingBox();
 			if (!box) throw new Error("no menu");
@@ -668,9 +697,18 @@ test.describe("with the keyboard", () => {
 		await page.goto("/ms/about");
 		await more(page).focus();
 		// Up opens it on its last page, About, and goes back through Articles, the Savings and
-		// investments guide (#308) and the Loans and credit guides (#224, #225) to the deductions.
+		// investments group's Your EPF accounts and How to check a firm or scheme (#321) and its
+		// first guide (#308), and the Loans and credit guides (#224, #225), to the deductions.
 		await page.keyboard.press("ArrowUp");
 		await page.keyboard.press("ArrowUp");
+		await page.keyboard.press("ArrowUp");
+		await expect(
+			page.getByRole("menuitem", { name: "Akaun KWSP anda" }).last(),
+		).toBeFocused();
+		await page.keyboard.press("ArrowUp");
+		await expect(
+			page.getByRole("menuitem", { name: "Cara menyemak syarikat atau skim" }),
+		).toBeFocused();
 		await page.keyboard.press("ArrowUp");
 		await expect(
 			page.getByRole("menuitem", { name: "Jenis simpanan dan pelaburan" }),
@@ -1149,13 +1187,20 @@ test.describe("More with a mouse (#166)", () => {
 			await expect(more(page)).toHaveAttribute("aria-expanded", "true");
 			expect(await focused(page)).toBe(before);
 			// Its pages, the deductions' with How tax relief works (#334), the Loans and credit guides',
-			// the Savings and investments guide's (#308) and Petawang's, the current one ticked.
-			await expect(menu.getByRole("menuitem")).toHaveCount(10);
+			// the Savings and investments guides' (#308, #321), Your EPF accounts under both groups
+			// (#321), and Petawang's, the current one ticked.
+			await expect(menu.getByRole("menuitem")).toHaveCount(13);
 			await expect(page.locator("[role=menuitem][data-current]")).toHaveCount(
 				1,
 			);
-			// Away, below the list's area: it closes.
-			await page.mouse.move(m.x, 700);
+			// Away, below the list's area: it closes. The Malay list, with Your EPF accounts under two
+			// groups (#321), reaches past 700px, so below whichever is lower.
+			const list = await menu.boundingBox();
+			if (!list) throw new Error("no menu");
+			await page.mouse.move(
+				m.x,
+				Math.min(Math.max(700, list.y + list.height + 20), 795),
+			);
 			await expect(menu).toBeHidden();
 			// Again, then Escape closes a list the mouse opened, with the mouse still on the button.
 			await page.mouse.move(m.x, m.y);
@@ -1266,6 +1311,9 @@ test.describe("Tools (#324)", () => {
 		// With More's fourth section (#308) on its own page.
 		"/savings-and-investments",
 		"/ms/savings-and-investments",
+		// And its second page (#321).
+		"/check-a-firm",
+		"/ms/check-a-firm",
 	])
 		test(`${path}: reads Salary, Tools, Your map, More in the page's language, one row at laptop widths`, async ({
 			page,

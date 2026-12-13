@@ -254,9 +254,15 @@ describe("the header's navigation (#121)", () => {
 					within(menu).getByRole("group", { name: W.NAV.guidesDeductions }),
 				).getAllByRole("menuitem");
 				expect(items.map((i) => i.getAttribute("href"))).toEqual(
-					["/epf", "/socso", "/eis", "/pcb", "/reliefs"].map(
-						(p) => `${prefix}${p}`,
-					),
+					[
+						"/epf",
+						// Your EPF accounts, a section of /epf, right after EPF (#321).
+						"/epf#your-epf-accounts",
+						"/socso",
+						"/eis",
+						"/pcb",
+						"/reliefs",
+					].map((p) => `${prefix}${p}`),
 				);
 				const current = within(menu).getByRole("menuitem", {
 					name: `${W.FOOTER.links[scheme]} ${W.NAV.thisPage}`,
@@ -317,6 +323,7 @@ describe("the header's navigation (#121)", () => {
 			).toEqual(
 				[
 					"/epf",
+					"/epf#your-epf-accounts",
 					"/socso",
 					"/eis",
 					"/pcb",
@@ -324,6 +331,9 @@ describe("the header's navigation (#121)", () => {
 					"/ccris",
 					"/interest",
 					"/savings-and-investments",
+					// How to check a firm or scheme, then Your EPF accounts again, under Savings (#321).
+					"/check-a-firm",
+					"/epf#your-epf-accounts",
 					"/articles",
 					"/about",
 				].map((p) => `${path.startsWith("/ms") ? "/ms" : ""}${p}`),
@@ -344,6 +354,7 @@ describe("the header's navigation (#121)", () => {
 				.map((i) => i.querySelector("[slot=label]")?.textContent),
 		).toEqual([
 			FOOTER.links.epf,
+			NAV["epf-accounts"],
 			FOOTER.links.socso,
 			FOOTER.links.eis,
 			FOOTER.links.pcb,

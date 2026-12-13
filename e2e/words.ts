@@ -43,6 +43,7 @@ export const MALAY_HEADINGS = {
 	interest: "Cara faedah pinjaman dikira",
 	reliefs: "Memahami pelepasan cukai",
 	"savings-and-investments": "Jenis simpanan dan pelaburan",
+	"check-a-firm": "Cara menyemak syarikat atau skim",
 } as const;
 
 /**

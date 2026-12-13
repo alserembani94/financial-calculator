@@ -44,6 +44,7 @@ const PATHS = [
 	"/ccris",
 	"/interest",
 	"/savings-and-investments",
+	"/check-a-firm",
 	"/about",
 	"/no-such-page",
 	"/ms/salary",
@@ -59,6 +60,7 @@ const PATHS = [
 	"/ms/ccris",
 	"/ms/interest",
 	"/ms/savings-and-investments",
+	"/ms/check-a-firm",
 	"/ms/about",
 	"/ms/no-such-page",
 ];
@@ -283,7 +285,9 @@ test.describe("Tab scrolls the drawer to what it focuses (QA122-1)", () => {
 			await atRest(page);
 			const motion = drawer(page).getByRole("radiogroup", { name: "Motion" });
 			let reached = false;
-			for (let i = 0; i < 20 && !reached; i++) {
+			// Past every link in the drawer: 18 with How to check a firm or scheme and Your EPF
+			// accounts twice (#321), then the language link and Appearance.
+			for (let i = 0; i < 30 && !reached; i++) {
 				await page.keyboard.press("Tab");
 				reached = await motion.evaluate((g) =>
 					g.contains(document.activeElement),
@@ -342,6 +346,8 @@ test.describe("the drawer", () => {
 			// What you own (#307), the third.
 			"What you ownSavings, investments and things you own, against what you owe",
 			"EPF",
+			// Your EPF accounts (#321), a section of EPF's page, right after it.
+			"Your EPF accounts",
 			"SOCSO",
 			"EIS",
 			"PCB",
@@ -350,8 +356,11 @@ test.describe("the drawer", () => {
 			// The Guides' Loans and credit group (#224, #225).
 			"What is CCRIS?",
 			"How loan interest works",
-			// The Guides' Savings and investments group (#308).
+			// The Guides' Savings and investments group (#308), with How to check a firm or scheme
+			// and Your EPF accounts (#321).
 			"Kinds of savings and investments",
+			"How to check a firm or scheme",
+			"Your EPF accounts",
 			// Articles before About, with its line (#166), after the Guides as in More.
 			"ArticlesWhat's changing, and how it affects your numbers",
 			/^About/,
@@ -364,7 +373,14 @@ test.describe("the drawer", () => {
 		// Each Guides group is a list named by its heading, More's section names (#224, #308).
 		await expect(
 			nav.getByRole("list", { name: "Guides: Deductions" }).getByRole("link"),
-		).toHaveText(["EPF", "SOCSO", "EIS", "PCB", "How tax relief works"]);
+		).toHaveText([
+			"EPF",
+			"Your EPF accounts",
+			"SOCSO",
+			"EIS",
+			"PCB",
+			"How tax relief works",
+		]);
 		await expect(
 			nav
 				.getByRole("list", { name: "Guides: Loans and credit" })
@@ -374,7 +390,11 @@ test.describe("the drawer", () => {
 			nav
 				.getByRole("list", { name: "Guides: Savings and investments" })
 				.getByRole("link"),
-		).toHaveText(["Kinds of savings and investments"]);
+		).toHaveText([
+			"Kinds of savings and investments",
+			"How to check a firm or scheme",
+			"Your EPF accounts",
+		]);
 		// Articles and About headed "Petawang", as in More (PM324-1).
 		await expect(
 			nav.getByRole("list", { name: "Petawang" }).getByRole("link"),
@@ -495,6 +515,17 @@ test.describe("the drawer", () => {
 			"/ms/savings-and-investments",
 			"Cara faedah pinjaman dikira",
 			"/ms/interest",
+		],
+		// How to check a firm or scheme (#321), after it.
+		[
+			"/savings-and-investments",
+			"How to check a firm or scheme",
+			"/check-a-firm",
+		],
+		[
+			"/ms/check-a-firm",
+			"Jenis simpanan dan pelaburan",
+			"/ms/savings-and-investments",
 		],
 	] as const)
 		test(`${from}: following ${link} closes the drawer and lands on ${to}, its h1 focused`, async ({
@@ -668,6 +699,8 @@ test.describe("the drawer", () => {
 			"/ms/tax-relief",
 			"/ms/what-you-own",
 			"/ms/epf",
+			// Your EPF accounts (#321), under Deductions after EPF and under Savings and investments.
+			"/ms/epf#your-epf-accounts",
 			"/ms/socso",
 			"/ms/eis",
 			"/ms/pcb",
@@ -675,6 +708,8 @@ test.describe("the drawer", () => {
 			"/ms/ccris",
 			"/ms/interest",
 			"/ms/savings-and-investments",
+			"/ms/check-a-firm",
+			"/ms/epf#your-epf-accounts",
 			"/ms/articles",
 			"/ms/about",
 		]);
@@ -734,6 +769,8 @@ test.describe("axe at 375px", () => {
 		"/ms/reliefs",
 		"/savings-and-investments",
 		"/ms/savings-and-investments",
+		"/check-a-firm",
+		"/ms/check-a-firm",
 		"/ms/no-such-page",
 	])
 		test(`${path}: nothing, in light and dark, closed and with the drawer open`, async ({

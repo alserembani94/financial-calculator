@@ -743,6 +743,7 @@ describe("/llms.txt", () => {
 				"ccris",
 				"interest",
 				"savings-and-investments",
+				"check-a-firm",
 				"articles",
 				"about",
 			].map((id) => `${ORIGIN}/${id}`),
@@ -792,6 +793,7 @@ describe("/llms.txt", () => {
 			"ccris",
 			"interest",
 			"savings-and-investments",
+			"check-a-firm",
 			"articles",
 			"about",
 		].entries()) {

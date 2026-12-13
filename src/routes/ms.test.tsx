@@ -131,6 +131,7 @@ describe("every English page has a Malay twin (#108)", () => {
 		expect(ENGLISH).toEqual([
 			"/about",
 			"/ccris",
+			"/check-a-firm",
 			"/commitments",
 			"/eis",
 			"/epf",

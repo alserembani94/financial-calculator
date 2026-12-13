@@ -89,6 +89,21 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"whatYouOwn.EPF.fleksibel": "KWSP's own account name (copy §10.2)",
 	"whatYouOwn.EPF.akaun55": "KWSP's own account name (copy §10.2)",
 	"whatYouOwn.EPF.emas": "KWSP's own account name (copy §10.2)",
+	// Your EPF accounts (#321, copy §26): KWSP's own account and scheme names, in both languages.
+	"education.EPF_ACCOUNTS.accounts[0].name":
+		"KWSP's own account name (copy §26)",
+	"education.EPF_ACCOUNTS.accounts[1].name":
+		"KWSP's own account name (copy §26)",
+	"education.EPF_ACCOUNTS.accounts[2].name":
+		"KWSP's own account name (copy §26)",
+	"education.EPF_ACCOUNTS.voluntary.schemes[0].name":
+		"KWSP's own scheme name, i-Simpan, in both languages (copy §26)",
+	"education.EPF_ACCOUNTS.voluntary.schemes[1].name":
+		"KWSP's own scheme name, i-Topup, in both languages (copy §26)",
+	"education.EPF_ACCOUNTS.voluntary.schemes[2].name":
+		"KWSP's own scheme name, i-Saraan, in both languages (copy §26)",
+	"education.EPF_ACCOUNTS.voluntary.schemes[3].name":
+		"KWSP's own scheme name, i-Suri, in both languages (copy §26)",
 	"about.ABOUT_TEXT.reuse.licence[1]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[3]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[5]": "the licence's own name",
@@ -464,6 +479,7 @@ describe("the e2e suite's Malay headings (e2e/words.ts)", () => {
 			interest: guidesMs.INTEREST.title,
 			reliefs: guidesMs.RELIEFS.title,
 			"savings-and-investments": guidesMs.SAVINGS.title,
+			"check-a-firm": guidesMs.CHECK_FIRM.title,
 		});
 	});
 });

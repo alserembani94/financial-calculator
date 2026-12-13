@@ -215,11 +215,14 @@ describe("the sources' check-again-by dates (#225)", () => {
 		expect(guideWarnings("2027-01-02")).toEqual([
 			'guides: /interest: the "check again by" date of its source "Personal Financing policy document", 2027-01-01, has passed. Check the page against the law as it stands, then set a new date in src/commitments/sources.ts.',
 		]);
-		// Both of this guide's, How tax relief works' four (#334, #372) and Kinds of savings and
-		// investments' sixteen (#308), due by 31 March 2027.
+		// Both of this guide's, How tax relief works' four (#334, #372), Kinds of savings and
+		// investments' sixteen (#308), How to check a firm or scheme's ten and Your EPF accounts' five
+		// (#321), due by 31 March 2027.
 		const due = (today: string, guide: string) =>
 			guideWarnings(today).filter((w) => w.startsWith(`guides: /${guide}:`));
-		expect(guideWarnings("2027-04-01")).toHaveLength(22);
+		expect(guideWarnings("2027-04-01")).toHaveLength(37);
+		expect(due("2027-04-01", "check-a-firm")).toHaveLength(10);
+		expect(due("2027-04-01", "epf#your-epf-accounts")).toHaveLength(5);
 		expect(due("2027-04-01", "reliefs")).toHaveLength(4);
 		expect(due("2027-04-01", "savings-and-investments")).toHaveLength(16);
 		expect(due("2027-04-01", "interest")).toHaveLength(2);
@@ -345,7 +348,7 @@ describe("the How loan interest works page (#225)", () => {
 			name: siteEn.FOOTER.nav,
 		});
 		expect(text(footer)).toBe(
-			"Guides Deductions: EPF, SOCSO, EIS, PCB and tax relief. Loans and credit: What is CCRIS? · How loan interest works Savings and investments: Kinds of savings and investments",
+			"Guides Deductions: EPF, SOCSO, EIS, PCB and tax relief. Loans and credit: What is CCRIS? · How loan interest works Savings and investments: Kinds of savings and investments · How to check a firm or scheme · Your EPF accounts",
 		);
 		expect(
 			within(footer)

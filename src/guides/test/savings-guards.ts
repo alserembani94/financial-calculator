@@ -324,6 +324,8 @@ export const SAVINGS_PROPER_NAMES: Record<"en" | "ms", readonly string[]> = {
 		"Government",
 		"Haji",
 		"Highlights",
+		// The first word of the link to How to check a firm or scheme, after a check line's colon (#321).
+		"How",
 		"Inclusion",
 		"Insurance",
 		"Insurers",
@@ -427,6 +429,8 @@ export const SAVINGS_PROPER_NAMES: Record<"en" | "ms", readonly string[]> = {
 		"Bursa",
 		"CC",
 		"CKHT",
+		// The first word of the link to Cara menyemak syarikat atau skim, after a check line's colon (#321).
+		"Cara",
 		"Checker",
 		"Cukai",
 		"Deposit",

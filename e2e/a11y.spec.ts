@@ -674,7 +674,7 @@ const atRest = async (page: Page) => {
 	);
 };
 
-test.describe("the education pages (#38), /about (#39), the empty /salary (#36), the empty /map (#88), the empty /commitments (#218), /ccris (#224), /interest (#225), /reliefs (#334) and /savings-and-investments (#308)", () => {
+test.describe("the education pages (#38), /about (#39), the empty /salary (#36), the empty /map (#88), the empty /commitments (#218), /ccris (#224), /interest (#225), /reliefs (#334), /savings-and-investments (#308) and /check-a-firm (#321)", () => {
 	const PATHS = [
 		"/epf",
 		"/socso",
@@ -684,6 +684,7 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 		"/ccris",
 		"/interest",
 		"/savings-and-investments",
+		"/check-a-firm",
 		"/about",
 		"/salary",
 		"/map",
@@ -696,6 +697,7 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 		"/ccris",
 		"/interest",
 		"/savings-and-investments",
+		"/check-a-firm",
 		"/salary",
 		"/map",
 		"/commitments",
@@ -772,6 +774,8 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 					// /reliefs: Add details, Menu, Tax relief, three sources, the licence, the footer.
 					// /savings-and-investments: Add details, Menu, the kinds' links, its sources,
 					// the licence, the footer.
+					// /check-a-firm: Add details, Menu, its registers' links, the SC's and BNM's
+					// pages, its sources, the licence, the footer.
 					expect(stops, key).toBeGreaterThanOrEqual(
 						path === "/map" || path === "/commitments" ? 8 : 11,
 					);

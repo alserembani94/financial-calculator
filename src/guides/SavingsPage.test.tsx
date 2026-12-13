@@ -342,9 +342,12 @@ describe("the Kinds of savings and investments page (#308)", () => {
 				);
 				const shown = FACTS.filter((name) => words[name] !== undefined);
 				expect(terms, kind).toEqual(shown.map((name) => SAVINGS.labels[name]));
+				// A check line is followed by the line to How to check a firm or scheme (#321).
 				expect(values, kind).toEqual(
 					shown.map((name) =>
-						factOnPage(words[name] as en.Fact, siteEn.CONTROLS.newTab),
+						name === "check"
+							? `${factOnPage(words[name] as en.Fact, siteEn.CONTROLS.newTab)} ${SAVINGS.checkGuide} ${en.CHECK_FIRM.title}`
+							: factOnPage(words[name] as en.Fact, siteEn.CONTROLS.newTab),
 					),
 				);
 				// Its links: each to its source on the publisher's site, in a new tab.
@@ -353,11 +356,12 @@ describe("the Kinds of savings and investments page (#308)", () => {
 					within(section)
 						.queryAllByRole("link")
 						.map((a) => [a.getAttribute("href"), a.getAttribute("target")]),
-				).toEqual(
-					[shariah, record, check]
+				).toEqual([
+					...[shariah, record, check]
 						.filter((s) => s !== undefined)
 						.map((s) => [s.href.en, "_blank"]),
-				);
+					...(check ? [["/check-a-firm", null]] : []),
+				]);
 			}
 		}
 		// The survey's figure, under Available now only.
@@ -372,16 +376,18 @@ describe("the Kinds of savings and investments page (#308)", () => {
 		expect(
 			container.querySelectorAll('[data-fact="emergency-cash"]'),
 		).toHaveLength(1);
-		// No calculator: nothing to fill in, no button, and no link into the app.
+		// No calculator: nothing to fill in, no button, and no link into the app: its only links on
+		// the site go to How to check a firm or scheme, one after each check line (#321).
 		expect(
 			main.querySelectorAll("input, textarea, select, [contenteditable]"),
 		).toHaveLength(0);
 		expect(within(main).queryAllByRole("button")).toEqual([]);
-		expect(
-			within(main)
-				.queryAllByRole("link")
-				.filter((a) => a.getAttribute("href")?.startsWith("/")),
-		).toEqual([]);
+		const own = within(main)
+			.queryAllByRole("link")
+			.map((a) => a.getAttribute("href"))
+			.filter((href) => href?.startsWith("/"));
+		expect(own.length).toBeGreaterThan(0);
+		expect(new Set(own)).toEqual(new Set(["/check-a-firm"]));
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
@@ -644,17 +650,40 @@ describe("what the page never shows (#308, the owner's rules on #301)", () => {
 	});
 
 	it.each([
-		"en",
-		"ms",
-	] as const)("links no firm checker of Petawang's own (no /check-a-firm), in %s", async (lang) => {
-		const { container } = await visit(
-			lang === "en" ? `/${GUIDE}` : `/ms/${GUIDE}`,
-		);
+		["en", en],
+		["ms", ms],
+	] as const)("links How to check a firm or scheme after each register, the register's own link first (#321), in %s", async (lang, words) => {
+		const prefix = lang === "en" ? "" : "/ms";
+		const { container } = await visit(`${prefix}/${GUIDE}`);
+		const checked = SAVINGS_KINDS.filter((kind) => KIND_SOURCES[kind].check);
+		expect(checked).toHaveLength(6);
+		for (const kind of checked) {
+			const section = container.querySelector(
+				`[data-kind="${kind}"]`,
+			) as HTMLElement;
+			const row = within(section)
+				.getByText(words.SAVINGS.labels.check)
+				.closest("div") as HTMLElement;
+			const links = within(row).getAllByRole("link");
+			expect(
+				links.map((a) => a.getAttribute("href")),
+				kind,
+			).toEqual([
+				KIND_SOURCES[kind].check?.href[lang],
+				`${prefix}/check-a-firm`,
+			]);
+			expect(links[1]).toHaveTextContent(words.CHECK_FIRM.title);
+			expect(text(row)).toContain(
+				norm(`${words.SAVINGS.checkGuide} ${words.CHECK_FIRM.title}`),
+			);
+		}
+		// Only there and in the footer's Savings and investments line: no checker of Petawang's own.
 		const hrefs = [...container.querySelectorAll("a")].map(
 			(a) => a.getAttribute("href") ?? "",
 		);
-		expect(hrefs.length).toBeGreaterThan(30);
-		expect(hrefs.filter((href) => /check-a-firm/.test(href))).toEqual([]);
+		expect(hrefs.filter((href) => /check-a-firm/.test(href))).toHaveLength(
+			checked.length + 1,
+		);
 		expect(text(container)).not.toMatch(
 			/check a firm on Petawang|semak syarikat di Petawang/i,
 		);

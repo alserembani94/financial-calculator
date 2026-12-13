@@ -122,6 +122,8 @@ test("from the Salary screen's footer to each page and back, the title follows",
 		["interest", "How loan interest works"],
 		// The Savings and investments guide (#308), on its own line.
 		["savings-and-investments", "Kinds of savings and investments"],
+		// How to check a firm or scheme (#321), after it.
+		["check-a-firm", "How to check a firm or scheme"],
 	]) {
 		await footer.getByRole("link", { name, exact: true }).click();
 		await expect(page).toHaveURL(new RegExp(`/${id}$`));
@@ -136,7 +138,7 @@ test("from the Salary screen's footer to each page and back, the title follows",
 		);
 	}
 	await page.goBack();
-	await expect(page).toHaveTitle(entry("interest").title);
+	await expect(page).toHaveTitle(entry("savings-and-investments").title);
 });
 
 test("the year switch shows that year's SOCSO table, and only offered years", async ({
@@ -482,8 +484,70 @@ for (const [path, lang, groups] of [
 				await expect(link).not.toHaveAttribute("target");
 				await expect(link).toHaveAttribute("href", /^#group-/);
 			}
-			const links = page.locator("main a:not(nav a)");
+			// A check line's link to How to check a firm or scheme is the page's only link on the
+			// site (#321).
+			await expect(page.locator('main a[href^="/"]')).toHaveCount(6);
+			for (const link of await page.locator('main a[href^="/"]').all())
+				await expect(link).toHaveAttribute(
+					"href",
+					lang === "en" ? "/check-a-firm" : "/ms/check-a-firm",
+				);
+			const links = page.locator('main a:not(nav a):not([href^="/"])');
 			expect(await links.count()).toBeGreaterThan(25);
+			for (const link of await links.all()) {
+				await expect(link).toHaveAttribute("target", "_blank");
+				await expect(link).toHaveAttribute("href", /^https:\/\//);
+			}
+			await expect(
+				page.locator("main").locator("input, textarea, select, button"),
+			).toHaveCount(0);
+			expect(
+				await page.evaluate(() => {
+					const s = document.scrollingElement as HTMLElement;
+					return s.scrollWidth - s.clientWidth;
+				}),
+			).toBe(0);
+			expect(offsite).toEqual([]);
+		});
+
+// How to check a firm or scheme (#321), the Guides' second Savings and investments page: at a
+// phone's width and a laptop's, in English and Malay, it loads under the policy with nothing sent
+// off the machine, its shell names its Malay twin, it has the four bodies' sections, the warning
+// signs and its sources, every link in it opens a public body's page in a new tab, and it has
+// nothing to fill in.
+for (const [path, lang] of [
+	["/check-a-firm", "en"],
+	["/ms/check-a-firm", "ms"],
+] as const)
+	for (const width of [375, 1280])
+		test(`${path} at ${width}px loads under the policy, and links each register in a new tab`, async ({
+			page,
+		}) => {
+			const offsite = forbidOffsite(page);
+			await page.setViewportSize({ width, height: 900 });
+			const res = await page.goto(path);
+			expect(res?.status()).toBe(200);
+			const own =
+				lang === "en"
+					? entry("check-a-firm")
+					: (malayTwins().find((p) => p.id === "ms-check-a-firm") as PageEntry);
+			await expect(page).toHaveTitle(own.title);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+				guideHeadline("check-a-firm", lang),
+			);
+			for (const [hreflang, href] of [
+				["en-MY", "/check-a-firm"],
+				["ms-MY", "/ms/check-a-firm"],
+			])
+				await expect(
+					page.locator(`link[rel="alternate"][hreflang="${hreflang}"]`),
+				).toHaveAttribute("href", new RegExp(`${href}$`));
+			// The SC, BNM, PIDM and PPA, the warning signs, then Sources.
+			await expect(page.getByRole("heading", { level: 2 })).toHaveCount(6);
+			await expect(page.getByRole("heading", { level: 3 })).toHaveCount(8);
+			await expect(page.locator("main blockquote")).toHaveCount(4);
+			const links = page.locator("main a");
+			expect(await links.count()).toBeGreaterThan(20);
 			for (const link of await links.all()) {
 				await expect(link).toHaveAttribute("target", "_blank");
 				await expect(link).toHaveAttribute("href", /^https:\/\//);

@@ -36,7 +36,7 @@ import {
 } from "./savings-sources";
 import { namesAFirm, ratesIn } from "./test/savings-guards";
 import type { Fact, KindWords } from "./wording";
-import { GUIDE_TEXT, SAVINGS } from "./wording.ms";
+import { CHECK_FIRM, GUIDE_TEXT, SAVINGS } from "./wording.ms";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -129,6 +129,10 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 				.map(([path]) => path),
 		).toEqual([]);
 		expect(left.map(([path]) => path).sort()).toEqual([
+			// "How to check a firm or scheme" names these two SC registers by their titles in English
+			// (#321), the same words as their titles in this page's Sources.
+			"guides.CHECK_FIRM.sections.sc.registers.alerts.name",
+			"guides.CHECK_FIRM.sections.sc.registers.shariah.name",
 			"guides.SAVINGS.kinds.asnb.shariah.link",
 			"guides.SAVINGS.kinds.otherinvest.record.link",
 			"guides.SAVINGS.kinds.shares.shariah.link",
@@ -169,26 +173,31 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 				expect(
 					[...section.querySelectorAll("dt")].map((dt) => dt.textContent),
 				).toEqual(shown.map((name) => SAVINGS.labels[name]));
+				// A check line is followed by the line to How to check a firm or scheme (#321).
 				expect([...section.querySelectorAll("dd")].map(text)).toEqual(
-					shown.map((name) =>
-						fact(
+					shown.map((name) => {
+						const line = fact(
 							words[name] as Fact,
 							name === "check" || name === "shariah" || name === "record"
 								? links[name]
 								: undefined,
-						),
-					),
+						);
+						return name === "check"
+							? `${line} ${SAVINGS.checkGuide} ${CHECK_FIRM.title}`
+							: line;
+					}),
 				);
 				const { check, shariah, record } = KIND_SOURCES[kind];
 				expect(
 					within(section)
 						.queryAllByRole("link")
 						.map((a) => a.getAttribute("href")),
-				).toEqual(
-					[shariah, record, check]
+				).toEqual([
+					...[shariah, record, check]
 						.filter((s) => s !== undefined)
 						.map((s) => s.href.ms),
-				);
+					...(check ? ["/ms/check-a-firm"] : []),
+				]);
 			}
 		// BNM's Malay address for its list leads to the English page (CR308-9), so the link says so.
 		expect(BNM_DIRECTORIES.href.ms).toBe(BNM_DIRECTORIES.href.en);
@@ -267,7 +276,7 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 		);
 		const footer = screen.getByRole("navigation", { name: "Panduan" });
 		expect(text(footer)).toBe(
-			"Panduan Potongan: KWSP, PERKESO, SIP, PCB dan pelepasan cukai. Pinjaman dan kredit: Apa itu CCRIS? · Cara faedah pinjaman dikira Simpanan dan pelaburan: Jenis simpanan dan pelaburan",
+			"Panduan Potongan: KWSP, PERKESO, SIP, PCB dan pelepasan cukai. Pinjaman dan kredit: Apa itu CCRIS? · Cara faedah pinjaman dikira Simpanan dan pelaburan: Jenis simpanan dan pelaburan · Cara menyemak syarikat atau skim · Akaun KWSP anda",
 		);
 		expect(
 			within(footer)

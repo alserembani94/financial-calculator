@@ -138,7 +138,7 @@ describe("Apa itu CCRIS? (#224)", () => {
 		await visit("/ms/ccris");
 		const footer = screen.getByRole("navigation", { name: "Panduan" });
 		expect(text(footer)).toBe(
-			"Panduan Potongan: KWSP, PERKESO, SIP, PCB dan pelepasan cukai. Pinjaman dan kredit: Apa itu CCRIS? · Cara faedah pinjaman dikira Simpanan dan pelaburan: Jenis simpanan dan pelaburan",
+			"Panduan Potongan: KWSP, PERKESO, SIP, PCB dan pelepasan cukai. Pinjaman dan kredit: Apa itu CCRIS? · Cara faedah pinjaman dikira Simpanan dan pelaburan: Jenis simpanan dan pelaburan · Cara menyemak syarikat atau skim · Akaun KWSP anda",
 		);
 		expect(
 			within(footer)
@@ -153,6 +153,8 @@ describe("Apa itu CCRIS? (#224)", () => {
 			["/ms/ccris", "page"],
 			["/ms/interest", null],
 			["/ms/savings-and-investments", null],
+			["/ms/check-a-firm", null],
+			["/ms/epf#your-epf-accounts", null],
 		]);
 	});
 });

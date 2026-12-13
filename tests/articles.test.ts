@@ -426,11 +426,19 @@ describe("the guides' check-again-by dates through the build (#225)", () => {
 		expect(
 			warned.filter((w) => w.startsWith("guides: /savings-and-investments:")),
 		).toHaveLength(16);
+		// How to check a firm or scheme (#321): its registers and the scams pages, ten due by then.
+		expect(
+			warned.filter((w) => w.startsWith("guides: /check-a-firm:")),
+		).toHaveLength(10);
+		// Your EPF accounts on /epf (#321): KWSP's FAQ and its four voluntary contributions' pages.
+		expect(
+			warned.filter((w) => w.startsWith("guides: /epf#your-epf-accounts:")),
+		).toHaveLength(5);
 		// What you own's households' ratios (#313): BNM's FSR, through the same check.
 		expect(
 			warned.filter((w) => w.startsWith("tools: /what-you-own:")),
 		).toHaveLength(1);
-		expect(warned).toHaveLength(23);
+		expect(warned).toHaveLength(38);
 	});
 
 	it("are checked on Malaysia's day by default", () => {
