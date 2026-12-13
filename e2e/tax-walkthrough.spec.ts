@@ -396,7 +396,9 @@ for (const [path, W] of Object.entries(PAGES)) {
 					W.first,
 				);
 				await next.focus();
-				for (let n = 1; n < 12; n++) await page.keyboard.press("Enter");
+				// locator.press, not page.keyboard: the fixtures make page.keyboard wait until the page
+				// is still, and these presses must land mid-move.
+				for (let n = 1; n < 12; n++) await next.press("Enter");
 				await expect(section.getByRole("heading", { level: 3 })).toHaveText(
 					W.last,
 				);
@@ -433,16 +435,18 @@ for (const [path, W] of Object.entries(PAGES)) {
 				await next.click();
 				await expect(stage).toHaveAttribute("data-settled", "true");
 				const heading = section.getByRole("heading", { level: 3 });
+				// Sampling starts before the press and stops only once that step has played.
 				const tops = heading.evaluate(async (h) => {
 					const stage = document.querySelector(
 						'[data-testid="walk-stage"]',
 					) as HTMLElement;
 					const seen: number[] = [];
+					let started = false;
 					await new Promise<void>((resolve) => {
 						const frame = () => {
 							seen.push(Math.round(h.getBoundingClientRect().top));
-							if (seen.length > 3 && stage.dataset.settled === "true")
-								resolve();
+							if (stage.dataset.settled === "false") started = true;
+							if (started && stage.dataset.settled === "true") resolve();
 							else requestAnimationFrame(frame);
 						};
 						requestAnimationFrame(frame);

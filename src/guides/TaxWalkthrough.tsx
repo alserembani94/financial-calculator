@@ -413,8 +413,7 @@ export function TaxWalkthrough({
 	const settled = run.phase >= phases;
 	// Under less motion the step's end shows at once and fades in.
 	const phase = reduced || settled ? phases - 1 : run.phase;
-	const drawn = (at: number) =>
-		scene(figures, words.drawing, at, END, options);
+	const drawn = (at: number) => scene(figures, words.drawing, at, END, options);
 
 	// One timer at a time: the phase playing now. A press, a new step or a change of setting clears
 	// it, so a stale phase never lands.
