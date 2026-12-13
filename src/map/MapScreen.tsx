@@ -43,6 +43,7 @@ import {
 	type Savings,
 	type ScenarioName,
 	type Side,
+	shownAmount,
 } from "#/projection";
 import { ClearSavedDetails } from "#/salary/shared/ClearSavedDetails";
 import { SHARED_SALARY_WORDS } from "#/salary/shared/words";
@@ -82,22 +83,6 @@ const TONE: Record<Side, SignalTone> = {
 	"below-all": "concern",
 	depends: "none",
 };
-
-const ROUND_TO: Sen = 100_000;
-
-/**
- * A projected amount as shown (W1): to the nearest RM1,000, halves up, but never across Basic
- * Savings at 60, since the signal is worked out on the exact amount (CR87-4). An amount below
- * Basic Savings that would round up to it or past it is shown rounded down instead, so the figure
- * and the signal always agree. Basic Savings is a whole RM1,000 (a data test checks), so an amount
- * at or above it never rounds below it.
- */
-function shownAmount(amount: Sen, basic: Sen): Sen {
-	const nearest = Math.floor((amount + ROUND_TO / 2) / ROUND_TO) * ROUND_TO;
-	if (amount < basic && nearest >= basic)
-		return Math.floor(amount / ROUND_TO) * ROUND_TO;
-	return nearest;
-}
 
 /**
  * The path for the chart, one point an age, shown as the figure is: each projected amount through

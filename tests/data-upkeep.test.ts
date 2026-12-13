@@ -227,6 +227,11 @@ describe("the issue", () => {
 		}
 	});
 
+	it("gives each file's source as a whole address, never one cut short (CR317-5)", () => {
+		// An address ending in a hyphen, underscore or "=" is a slug or query cut off.
+		for (const u of real) expect(u.source.url, u.file).not.toMatch(/[-_=]$/);
+	});
+
 	it("follows the voice: no exclamation marks, no advice", () => {
 		for (const u of real) {
 			const words = `${issueTitle(u)}\n${issueBody(u, "2030-01-01")}`;

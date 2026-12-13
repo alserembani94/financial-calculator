@@ -1291,7 +1291,8 @@ function projectionPlan(
 
 /**
  * Under the list (copy §5): the retirement age projections use; without an age saved, that they
- * need one, with Salary's form linked; with the age reached, that nothing is projected (#316).
+ * need one, with Salary's form linked; with the age reached, that nothing is projected (#316). With
+ * an age, a link to the Simulator, where the retirement age is set (CR317-8).
  */
 function ProjectionNote({ plan }: { plan: ProjectionPlan }) {
 	const { PROJECTION } = useWords(WHAT_YOU_OWN_WORDS);
@@ -1304,11 +1305,20 @@ function ProjectionNote({ plan }: { plan: ProjectionPlan }) {
 					{PROJECTION.noAge}{" "}
 					<Link href={href(`/salary${EDIT_HASH}`)}>{PROJECTION.noAgeLink}</Link>
 				</>
-			) : plan.years === null ? (
-				PROJECTION.ageReached(age, retirementAge, ageFrom ?? "salary")
 			) : (
 				<>
-					{PROJECTION.uses(retirementAge)} {PROJECTION.todaysMoney(inflation)}
+					{plan.years === null ? (
+						PROJECTION.ageReached(age, retirementAge, ageFrom ?? "salary")
+					) : (
+						<>
+							{PROJECTION.uses(retirementAge)}{" "}
+							{PROJECTION.todaysMoney(inflation)}
+						</>
+					)}{" "}
+					{/* The retirement age is the Simulator's (#317; CR317-8). */}
+					<Link href={href("/simulator")} data-link="simulator">
+						{PROJECTION.changeAge}
+					</Link>
 				</>
 			)}
 		</p>

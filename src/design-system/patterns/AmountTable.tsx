@@ -74,6 +74,8 @@ export interface AmountTableProps {
 	 * groups, never inside one: large amounts at 320px with 200% text (the Simulator, #317).
 	 */
 	breakable?: boolean;
+	/** Amounts in whole ringgit: projections already rounded (the Simulator's, #317). */
+	whole?: boolean;
 	/** Adds to the outer container's styles. */
 	className?: string;
 }
@@ -113,6 +115,7 @@ export function AmountTable({
 	total,
 	figures = false,
 	breakable = false,
+	whole = false,
 	className,
 }: AmountTableProps) {
 	const s = table();
@@ -152,7 +155,7 @@ export function AmountTable({
 										}
 										className={s.cell()}
 									>
-										<Money sen={row.amounts[column.id] ?? 0} />
+										<Money sen={row.amounts[column.id] ?? 0} whole={whole} />
 									</td>
 								))}
 							</tr>
@@ -182,6 +185,7 @@ export function AmountTable({
 										<Money
 											sen={row.amounts[column.id] ?? 0}
 											breakable={breakable}
+											whole={whole}
 										/>
 									</dd>
 								</div>

@@ -39,6 +39,11 @@ const chart = tv({
 			"fill-none stroke-chart-projection",
 			"motion-safe:transition-[d] motion-safe:duration-(--motion-data) motion-safe:ease-standard",
 		],
+		// A second line beside the three (`also`): dotted, so it never rests on colour.
+		also: [
+			"fill-none stroke-content-secondary",
+			"motion-safe:transition-[d] motion-safe:duration-(--motion-data) motion-safe:ease-standard",
+		],
 		tier: [
 			"fill-none stroke-content-tertiary",
 			"motion-safe:transition-[d] motion-safe:duration-(--motion-data) motion-safe:ease-standard",
@@ -49,6 +54,22 @@ const chart = tv({
 		// and clear of the line at the plot's end (RE112-1).
 		tierLabel: [
 			"absolute left-0 max-w-[calc(100%-6px)] -translate-y-full pb-0.5 text-caption text-content-secondary",
+			...slideWithPaths,
+		],
+		// `tierPlacement="end"`: a column beside the plot for the tiers' labels, so no label ever sits
+		// under a line or the band (QA317-2). It takes its widest label's width, at most half the chart.
+		withGutter: "grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-3",
+		gutter: "relative mt-5 max-w-[50cqw] min-w-0",
+		// Sizes the column: its widest label unwrapped (max-content). Drawn nowhere, and clipped away,
+		// as its lines run on below it.
+		gutterSizer: "invisible h-0 overflow-hidden [clip-path:inset(50%)]",
+		gutterLabel: [
+			"absolute inset-x-0 text-caption text-content-secondary",
+			...slideWithPaths,
+		],
+		// A short mark at the last age, where the tier is measured (the prototype's, #284).
+		tierMark: [
+			"absolute right-0 w-3 -translate-y-px border-t-2 border-content-secondary",
 			...slideWithPaths,
 		],
 		markLabel:
@@ -79,6 +100,7 @@ const chart = tv({
 		readoutItem:
 			"flex flex-wrap items-center justify-between gap-x-2 text-caption @md:flex-col @md:items-start",
 		key: "w-3 shrink-0 border-t border-chart-projection",
+		alsoKey: "w-3 shrink-0 border-t-2 border-dotted border-content-secondary",
 		readoutName: "flex flex-auto items-center gap-2 text-content-secondary",
 		readoutValue: "font-numeric text-content-primary",
 	},
@@ -102,6 +124,11 @@ export interface ProjectionTier {
 	label: string;
 	/** Its amount in whole sen. */
 	amount: Sen;
+	/**
+	 * With `tierPlacement="end"`, the label on a narrow chart (under 28rem), where the full one
+	 * would squeeze the plot: "RM 270k", with the names given beside the chart.
+	 */
+	shortLabel?: string;
 }
 
 /** The three figures at one age, already formatted ("RM 412,000"), for the reader's words. */
@@ -110,6 +137,16 @@ export interface ProjectionReading {
 	low: string;
 	median: string;
 	high: string;
+	/** The second line's figure, with `also`. */
+	also?: string;
+}
+
+/** A second line beside the three, drawn dotted: one part of what the three add up (EPF on its own). */
+export interface ProjectionAlso {
+	/** One amount a year, in whole sen, one for each of `points`. */
+	amounts: Sen[];
+	/** Its name, beside its figure under the chart: "EPF on its own". */
+	label: string;
 }
 
 export interface ProjectionChartProps {
@@ -117,6 +154,15 @@ export interface ProjectionChartProps {
 	points: ProjectionPoint[];
 	/** Benchmarks drawn as labelled dashed lines, in any order. */
 	tiers: ProjectionTier[];
+	/**
+	 * Where the tiers go: `across`, dashed lines over the whole chart with their labels on them
+	 * (Your map's); or `end`, short marks at the last age with their labels in a column beside the
+	 * plot, clear of every line, for tiers measured at that age against one part only (the
+	 * Simulator's, against `also`). @default "across"
+	 */
+	tierPlacement?: "across" | "end";
+	/** A second line, dotted, with its figure under the chart. */
+	also?: ProjectionAlso;
 	/** The age marked with a rule (55, when the accounts change). Not drawn if it isn't inside the path. */
 	markAge: number;
 	/** The chart's accessible name: "Your EPF retirement savings from age 30 to 60, in today's ringgit". */
@@ -203,6 +249,47 @@ function placeTierLabels(
 	return placed;
 }
 
+/** A tier's label beside the plot: its short form on a narrow chart, when it has one. */
+function EndLabel({ tier }: { tier: ProjectionTier }) {
+	if (tier.shortLabel === undefined) return tier.label;
+	return (
+		<>
+			<span className="@md:hidden">{tier.shortLabel}</span>
+			<span className="hidden @md:inline">{tier.label}</span>
+		</>
+	);
+}
+
+/**
+ * With `tierPlacement="end"`: each label centred on its tier where it can be, lowest last, none over
+ * another, all inside the plot's height while they fit (`lines[i]` lines for the i-th, lowest
+ * first). Tops in % of the plot's height.
+ */
+function placeEndLabels(
+	sorted: ProjectionTier[],
+	y: (amount: Sen) => number,
+	lines: number[],
+): { tier: ProjectionTier; top: number }[] {
+	const placed = sorted.map((tier, i) => {
+		const height = labelShare(lines[i] ?? 1);
+		return { tier, height, top: y(tier.amount) - height / 2 };
+	});
+	// From the top of the plot down (highest first): no label over the one above it.
+	const fromTop = [...placed].reverse();
+	let floor = 0;
+	for (const label of fromTop) {
+		label.top = Math.max(label.top, floor);
+		floor = label.top + label.height;
+	}
+	// From the bottom up: none below the plot.
+	let ceiling = 100;
+	for (const label of placed) {
+		label.top = Math.min(label.top, ceiling - label.height);
+		ceiling = label.top;
+	}
+	return placed.map(({ tier, top }) => ({ tier, top: round(top) }));
+}
+
 /**
  * A projection over the years as a path: a band from the low to the high
  * scenario, the median as a 2px line, the low and high as 1px lines, the
@@ -242,6 +329,11 @@ function placeTierLabels(
  * (narrow screens, large text, longer words in Malay) puts its amount under
  * its name, and the labels above it and the chart's headroom make room.
  *
+ * **With one part of the total** (the Simulator's EPF on its own, #317): `also` draws it as a
+ * dotted line with its figure under the chart, and `tierPlacement="end"` puts tiers measured
+ * against that part as short marks at the last age, their labels in a column beside the plot, so
+ * no line or band ever runs under a label; on a narrow chart a tier's `shortLabel` shows there.
+ *
  * **Motion:** the lines draw in once when the chart first appears, and the end
  * dots and band fade in after them. When the data changes, the lines and band
  * slide to their new points over `--motion-data`, with the end dots and tier
@@ -260,6 +352,8 @@ function placeTierLabels(
 export function ProjectionChart({
 	points,
 	tiers,
+	tierPlacement = "across",
+	also,
 	markAge,
 	label,
 	startLabel,
@@ -285,13 +379,16 @@ export function ProjectionChart({
 	const lines = sorted.map((tier) => labelLines[keyOf(tier)] ?? 1);
 	// One string for the labels on the plot, so the effect below runs again only when they change.
 	const labelKeys = sorted.map(keyOf).join("\n");
-	const headroom = headroomFor(lines.at(-1) ?? 1);
+	const atEnd = tierPlacement === "end";
+	// Labels beside the plot need no room above it.
+	const headroom = atEnd ? headroomFor(1) : headroomFor(lines.at(-1) ?? 1);
 
 	const top =
 		Math.max(
 			1,
 			...points.map((point) => point.high),
 			...tiers.map((tier) => tier.amount),
+			...(also?.amounts ?? []),
 		) * headroom;
 	const x = (age: number) => round(((age - first.age) / span) * 100);
 	const y = (amount: Sen) => round(100 - (amount / top) * 100);
@@ -304,14 +401,24 @@ export function ProjectionChart({
 		.reverse()
 		.join(" ")} Z`;
 
-	const tierLabels = placeTierLabels(sorted, y, lines);
+	const tierLabels = atEnd
+		? placeEndLabels(sorted, y, lines)
+		: placeTierLabels(sorted, y, lines);
+	const alsoLine = also
+		? points
+				.map(
+					(p, i) =>
+						`${i === 0 ? "M" : "L"}${x(p.age)},${y(also.amounts[i] ?? 0)}`,
+				)
+				.join(" ")
+		: null;
 
 	// Counts each tier label's lines when the labels change, and whenever the plot or a label
 	// resizes (a new width, a font arriving, a new text size), and places them again if a count
 	// changed. Hover and other renders leave the observer alone.
-	const imageRef = useRef<HTMLDivElement>(null);
+	const rootRef = useRef<HTMLDivElement>(null);
 	useLayoutEffect(() => {
-		const image = imageRef.current;
+		const image = rootRef.current;
 		if (!image) return;
 		const keys = new Set(labelKeys.split("\n"));
 		const labels = [
@@ -346,11 +453,13 @@ export function ProjectionChart({
 			? last.age
 			: Math.min(last.age, Math.max(first.age, chosen));
 	const at = pointAt(age);
+	const alsoAt = also ? (also.amounts[age - first.age] ?? 0) : null;
 	const said = reading({
 		age,
 		low: money(at.low),
 		median: money(at.median),
 		high: money(at.high),
+		...(alsoAt === null ? {} : { also: money(alsoAt) }),
 	});
 
 	// React Aria's slider names its value with a number formatter only, so the reader's words
@@ -402,132 +511,188 @@ export function ProjectionChart({
 	const shape = `${first.age}-${last.age}`;
 
 	return (
-		<div data-chart="projection" className={s.root({ class: className })}>
-			<div className={s.plot()}>
-				<div ref={imageRef} role="img" aria-label={label} className={s.image()}>
-					<svg
-						viewBox="0 0 100 100"
-						preserveAspectRatio="none"
-						aria-hidden="true"
-						className={s.svg()}
-					>
-						<path d={band} className={s.band()} />
-						{tiers.map((tier) => (
+		<div
+			ref={rootRef}
+			data-chart="projection"
+			className={s.root({ class: className })}
+		>
+			<div className={atEnd ? s.withGutter() : "contents"}>
+				<div className={s.plot()}>
+					<div role="img" aria-label={label} className={s.image()}>
+						<svg
+							viewBox="0 0 100 100"
+							preserveAspectRatio="none"
+							aria-hidden="true"
+							className={s.svg()}
+						>
+							<path d={band} className={s.band()} />
+							{(atEnd ? [] : tiers).map((tier) => (
+								<path
+									key={keyOf(tier)}
+									d={`M0,${y(tier.amount)} L100,${y(tier.amount)}`}
+									className={s.tier()}
+									strokeWidth={1}
+									strokeDasharray="4 4"
+									vectorEffect="non-scaling-stroke"
+								/>
+							))}
+							{showMark ? (
+								<path
+									data-mark
+									d={`M${x(markAge)},0 L${x(markAge)},100`}
+									className={s.rule()}
+									strokeWidth={1}
+									vectorEffect="non-scaling-stroke"
+								/>
+							) : null}
 							<path
-								key={keyOf(tier)}
-								d={`M0,${y(tier.amount)} L100,${y(tier.amount)}`}
-								className={s.tier()}
-								strokeWidth={1}
-								strokeDasharray="4 4"
-								vectorEffect="non-scaling-stroke"
-							/>
-						))}
-						{showMark ? (
-							<path
-								data-mark
-								d={`M${x(markAge)},0 L${x(markAge)},100`}
+								d="M0,100 L100,100"
 								className={s.rule()}
 								strokeWidth={1}
 								vectorEffect="non-scaling-stroke"
 							/>
-						) : null}
-						<path
-							d="M0,100 L100,100"
-							className={s.rule()}
-							strokeWidth={1}
-							vectorEffect="non-scaling-stroke"
-						/>
-					</svg>
-					<svg
-						viewBox="0 0 100 100"
-						preserveAspectRatio="none"
-						aria-hidden="true"
-						data-lines
-						className={s.svg({ class: s.lines() })}
-					>
-						{(["low", "high", "median"] as const).map((key) => (
-							<path
-								key={key}
-								data-line={key}
-								d={line(key)}
-								className={s.line()}
-								strokeWidth={key === "median" ? 2 : 1}
-								strokeLinejoin="round"
-								strokeLinecap="round"
-								vectorEffect="non-scaling-stroke"
-							/>
-						))}
-					</svg>
-					{tierLabels.map(({ tier, top }) => (
-						<span
-							key={keyOf(tier)}
-							data-tier-label={keyOf(tier)}
-							className={s.tierLabel()}
-							style={{ top: `${top}%` }}
+						</svg>
+						<svg
+							viewBox="0 0 100 100"
+							preserveAspectRatio="none"
+							aria-hidden="true"
+							data-lines
+							className={s.svg({ class: s.lines() })}
 						>
-							{tier.label}
-						</span>
-					))}
-					{showMark ? (
-						<span className={s.markLabel()} style={{ left: `${x(markAge)}%` }}>
-							{markLabel}
-						</span>
-					) : null}
-					<span data-end-dots className={s.endDots()}>
-						{(["low", "median", "high"] as const).map((key) => (
-							<span
-								key={`${key}-${shape}`}
-								data-end-dot={key}
-								className={s.dot({ class: slideWithPaths })}
-								style={{ left: "100%", top: `${y(last[key])}%` }}
-							/>
-						))}
-					</span>
-					{age < last.age
-						? (["low", "median", "high"] as const).map((key) => (
-								<span
-									key={key}
-									className={s.dot()}
-									style={{ left: `${x(age)}%`, top: `${y(at[key])}%` }}
+							{alsoLine ? (
+								<path
+									data-line="also"
+									d={alsoLine}
+									className={s.also()}
+									strokeWidth={2}
+									strokeDasharray="0.5 4"
+									strokeLinecap="round"
+									strokeLinejoin="round"
+									vectorEffect="non-scaling-stroke"
 								/>
-							))
-						: null}
+							) : null}
+							{(["low", "high", "median"] as const).map((key) => (
+								<path
+									key={key}
+									data-line={key}
+									d={line(key)}
+									className={s.line()}
+									strokeWidth={key === "median" ? 2 : 1}
+									strokeLinejoin="round"
+									strokeLinecap="round"
+									vectorEffect="non-scaling-stroke"
+								/>
+							))}
+						</svg>
+						{atEnd
+							? sorted.map((tier) => (
+									<span
+										key={keyOf(tier)}
+										data-tier-mark={keyOf(tier)}
+										className={s.tierMark()}
+										style={{ top: `${y(tier.amount)}%` }}
+									/>
+								))
+							: tierLabels.map(({ tier, top }) => (
+									<span
+										key={keyOf(tier)}
+										data-tier-label={keyOf(tier)}
+										className={s.tierLabel()}
+										style={{ top: `${top}%` }}
+									>
+										{tier.label}
+									</span>
+								))}
+						{showMark ? (
+							<span
+								className={s.markLabel()}
+								style={{ left: `${x(markAge)}%` }}
+							>
+								{markLabel}
+							</span>
+						) : null}
+						<span data-end-dots className={s.endDots()}>
+							{(["low", "median", "high"] as const).map((key) => (
+								<span
+									key={`${key}-${shape}`}
+									data-end-dot={key}
+									className={s.dot({ class: slideWithPaths })}
+									style={{ left: "100%", top: `${y(last[key])}%` }}
+								/>
+							))}
+						</span>
+						{age < last.age
+							? (["low", "median", "high"] as const).map((key) => (
+									<span
+										key={key}
+										className={s.dot()}
+										style={{ left: `${x(age)}%`, top: `${y(at[key])}%` }}
+									/>
+								))
+							: null}
+					</div>
+					<Slider
+						aria-label={readerLabel}
+						minValue={first.age}
+						maxValue={last.age}
+						step={1}
+						value={age}
+						onChange={setChosen}
+						className={s.image()}
+					>
+						{({ state }) => (
+							<SliderTrack
+								data-slot="track"
+								className={s.track()}
+								// React Aria's track blocks touch scrolling; a vertical swipe over the
+								// chart should still scroll the page, so only taps and sideways drags read it.
+								style={{ position: "relative", touchAction: "pan-y" }}
+								onPointerMove={follow(state)}
+								onPointerDown={touchDown}
+								onPointerCancel={touchCancel(state)}
+							>
+								<SliderThumb
+									inputRef={inputRef}
+									className={focusRing({ class: s.thumb() })}
+								/>
+							</SliderTrack>
+						)}
+					</Slider>
 				</div>
-				<Slider
-					aria-label={readerLabel}
-					minValue={first.age}
-					maxValue={last.age}
-					step={1}
-					value={age}
-					onChange={setChosen}
-					className={s.image()}
-				>
-					{({ state }) => (
-						<SliderTrack
-							data-slot="track"
-							className={s.track()}
-							// React Aria's track blocks touch scrolling; a vertical swipe over the
-							// chart should still scroll the page, so only taps and sideways drags read it.
-							style={{ position: "relative", touchAction: "pan-y" }}
-							onPointerMove={follow(state)}
-							onPointerDown={touchDown}
-							onPointerCancel={touchCancel(state)}
-						>
-							<SliderThumb
-								inputRef={inputRef}
-								className={focusRing({ class: s.thumb() })}
-							/>
-						</SliderTrack>
-					)}
-				</Slider>
-			</div>
-			<div className={s.axis()} aria-hidden="true">
-				<span className={s.axisStart()}>{startLabel}</span>
-				<span className={s.axisEnd()}>{endLabel ?? String(last.age)}</span>
+				{atEnd ? (
+					// Drawn for sight only, as the plot is: the tiers are the page's to give in words.
+					<div className={s.gutter()} aria-hidden="true" data-tier-gutter="">
+						<div className={s.gutterSizer()}>
+							{sorted.map((tier) => (
+								<span key={keyOf(tier)} className="block">
+									<EndLabel tier={tier} />
+								</span>
+							))}
+						</div>
+						{tierLabels.map(({ tier, top }) => (
+							<span
+								key={keyOf(tier)}
+								data-tier-label={keyOf(tier)}
+								className={s.gutterLabel()}
+								style={{ top: `${top}%` }}
+							>
+								<EndLabel tier={tier} />
+							</span>
+						))}
+					</div>
+				) : null}
+				<div className={s.axis()} aria-hidden="true">
+					<span className={s.axisStart()}>{startLabel}</span>
+					<span className={s.axisEnd()}>{endLabel ?? String(last.age)}</span>
+				</div>
 			</div>
 			<div className={s.readout()}>
 				<p className={s.readoutAge()}>{ageLabel(age)}</p>
-				<dl className={s.readoutList()}>
+				<dl
+					className={s.readoutList({
+						class: also ? "@md:grid-cols-4" : undefined,
+					})}
+				>
 					{(["low", "median", "high"] as const).map((key) => (
 						<div key={key} className={s.readoutItem()}>
 							<dt className={s.readoutName()}>
@@ -549,6 +714,22 @@ export function ProjectionChart({
 							</dd>
 						</div>
 					))}
+					{also && alsoAt !== null ? (
+						<div className={s.readoutItem()}>
+							<dt className={s.readoutName()}>
+								<span aria-hidden="true" className={s.alsoKey()} />
+								{also.label}
+							</dt>
+							<dd
+								data-slot="reading"
+								data-figure="also"
+								data-sen={alsoAt}
+								className={s.readoutValue()}
+							>
+								{money(alsoAt)}
+							</dd>
+						</div>
+					) : null}
 				</dl>
 			</div>
 			{/* A table keeps its width under sr-only's 1px, and would widen the page: the div clips it. */}

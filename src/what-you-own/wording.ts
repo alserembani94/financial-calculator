@@ -688,6 +688,11 @@ export const PROJECTION = {
 		"Without a salary saved, this leaves out the EPF contributions from your salary.",
 	/** Under the list (copy §5). */
 	uses: (age: number) => `Projections use retirement age ${age}.`,
+	/**
+	 * After `uses` or `ageReached`: where the retirement age comes from, linked (CR317-8; ADR-0011:
+	 * it's never changed for the person). Draft (§27).
+	 */
+	changeAge: "Change the retirement age on the Simulator",
 	/** After it, what "in today's money" means (draft, §25; PM316-1). */
 	todaysMoney: (inflation: number) =>
 		`Amounts in today's money are what they would buy now, with prices rising ${inflationShown(inflation)} a year.`,

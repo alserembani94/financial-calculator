@@ -21,6 +21,11 @@ export interface MedianWage {
 	title: string;
 	href: string;
 	checkedOn: string;
+	/**
+	 * True while no one has opened DOSM's page (dosm.gov.my refuses the sandbox; CR317-5): the
+	 * source shows with no checked date, as KWSP's unopened pages do.
+	 */
+	unopened: boolean;
 }
 
 function latest(): MedianWage {
@@ -39,6 +44,7 @@ function latest(): MedianWage {
 		title: source.title,
 		href: source.url,
 		checkedOn,
+		unopened: "unopened" in source && source.unopened === true,
 	};
 }
 

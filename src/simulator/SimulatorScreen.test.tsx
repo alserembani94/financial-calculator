@@ -21,6 +21,8 @@ pageCases({
 	raise: "Salary increase a year",
 	raiseHelp:
 		"For reference: the median monthly wage of Malaysian citizens was RM 2,940.00 in 2025 (DOSM). Not a forecast.",
+	raiseNote:
+		"At 0.00% a year your salary stays at today's ringgit figure, so it buys less each year as prices rise. That's why EPF here can be lower than on What you own, which keeps your salary at today's buying power.",
 	inflation: "Inflation a year",
 	inflationHelp:
 		"Used to show everything in today's money. Starts at 1.77%: the average of DOSM's yearly inflation rates from 2016 to 2025.",
@@ -28,14 +30,33 @@ pageCases({
 		"Assumes today's EPF rules for every year. Nothing is taken out before the retirement age.",
 	at: (age) => `At ${age}, in today's money`,
 	range: (low, high) => `Between ${low} and ${high}`,
-	nominal: (amount) => `In ringgit of that year: about ${amount}`,
+	nominal: (amount, year) =>
+		`In the ringgit of ${year}, before inflation is taken out: about ${amount}`,
+	count: (n, fromSalary) =>
+		n === 0
+			? "Adds up EPF from your salary only."
+			: `Adds up ${n === 1 ? "1 entry" : `${n} entries`} from What you own${fromSalary ? ", and EPF from your salary" : ""}.`,
+	skipped:
+		"Things such as property and vehicles, and entries without a rate, aren't projected.",
+	fromZero:
+		"What you own has no EPF savings yet, so EPF here starts from RM 0.00 and adds only the contributions from your salary.",
+	fromZeroLink: "Add your EPF savings on What you own",
 	chart: (age) => `Projection to ${age}`,
 	end: (age) => `Retire at ${age}`,
-	key: "Line: everything included, middle. Shaded: low to high.",
-	keyTiers: "Dashed: EPF's benchmarks at 60 (KWSP, 2026 figure).",
+	key: "Solid line: the middle estimate for everything included. Shaded: low to high.",
+	keyAlso: "Dotted line: EPF on its own, every account, middle estimate.",
+	key55: "The line at 55: when EPF savings can first be taken out.",
+	keyTiers:
+		"Short marks at 60: EPF's benchmarks (KWSP, 2026 figure), for EPF retirement savings, not the total.",
+	also: "EPF on its own",
 	benchmarkSource: "EPF's benchmarks at 60 (KWSP, 2026 figure)",
 	benchmarks: ["Basic Savings", "Adequate Savings", "Enhanced Savings"],
-	epfAlone: (low, high) => `EPF on its own at 60: between ${low} and ${high}.`,
+	epfAlone: (low, high) =>
+		`EPF on its own at 60, every account: between ${low} and ${high}.`,
+	yourMap: (low, high) =>
+		`EPF's benchmarks are set against EPF retirement savings, as on Your map: Akaun Persaraan only, on EPF's own assumptions. At 60 that's between ${low} and ${high}.`,
+	yourMapNone:
+		"EPF's benchmarks are set against EPF retirement savings, as on Your map: Akaun Persaraan only, not this total.",
 	notAbove:
 		"Your retirement age has to be above your age. Change it to see a projection.",
 	before55: (at55, at60) =>
@@ -51,10 +72,11 @@ pageCases({
 	noSalary: {
 		title: "Add your salary for EPF",
 		line: "Add your salary to include EPF contributions. Items that don't depend on salary still show.",
+		noAge: "Add your salary and age to see projections here.",
 		button: "Add your salary",
 	},
-	nothing: "Add what you own to see it here.",
-	nothingLink: "Go to What you own",
 	blocked:
 		"This browser isn't saving details, so what you change here stays only while this tab is open.",
+	newer:
+		"These settings were saved by a newer version of Petawang, so what you change here stays only while this tab is open.",
 });

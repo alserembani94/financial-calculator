@@ -62,6 +62,12 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"Simulator is used as is in Malay (copy §15, Q5; Kamus Dewan lists it)",
 	"simulator.PAGE.heading":
 		"Simulator is used as is in Malay (copy §15, Q5; Kamus Dewan lists it)",
+	"simulator.CHART.tiers.short(thousands)":
+		"an amount in the chart's short form (W4), the same in both",
+	"simulator.CHART.tiers.short(edge)":
+		"an amount in the chart's short form (W4), the same in both",
+	"simulator.CHART.tiers.short(million)":
+		"an amount in the chart's short form (W4), the same in both",
 	"site.sourcePublisher(perkeso)": "PERKESO is the Malay acronym",
 	"site.sourcePublisher(lhdn)": "LHDN is the Malay acronym",
 	"site.sourcePublisher(ppz)": "PPZ is the Malay acronym",
@@ -166,6 +172,10 @@ const ENGLISH_TITLES_IN_MALAY: Record<string, { title: string; why: string }> =
 		"commitments.DSR.sources.pidm": {
 			title: PIDM_DSR.title.en,
 			why: "PIDM's DSR page has no Malay text: its Malay link serves the English page (source check row 4)",
+		},
+		"simulator.SOURCES.wages(year)": {
+			title: "Salaries and Wages Survey Report, 2025",
+			why: "DOSM's report, cited by its English title until its own Malay title is checked on DOSM (CR317-6)",
 		},
 	};
 const withoutEnglishTitle = (path: string, text: string) => {

@@ -12,9 +12,16 @@
 //   that year's age: 0% from the employee and 4% from the employer from 60 (Part E), none from 75
 //   (src/breakdown/rules.ts). All 12 months go into the accounts, as on What you own.
 // - EPF's contributions, and its voluntary contribution a month, stop at the retirement age or at 75,
-//   whichever comes first (decision #279, 14; ADR-0011).
+//   whichever comes first (decision #279, 14; ADR-0011), through src/projection/item.ts's
+//   `epfAdditions`, which What you own's EPF entry uses too (CR317-1).
+// - With a salary saved and no EPF entry on What you own, EPF is projected from the salary alone,
+//   starting from RM 0, and the page says so (PM317-3; owner question 5).
 // - Retiring before 55, EPF grows on by dividends only to 55 and to 60, when it can be taken out.
-// - EPF's tiers at 60 (Basic, Adequate, Enhanced) come back only when the retirement age is 60.
+// - EPF's tiers at 60 (Basic, Adequate, Enhanced) come back only when the retirement age is 60,
+//   marked at 60 beside EPF's own line, never across the total (PM317-1). What's set against them
+//   is EPF retirement savings as Your map works them out (CONTEXT.md; ADR-0007): Your map's own
+//   `projection`, from the same Akaun Persaraan figure (`retirementSavings`), so the two pages
+//   never give two figures for it.
 // - No drawdown, no goal-seeking: it stops at the retirement age.
 //
 // Every entry that can be projected is in the total, each on its basis (What you own's: a published
@@ -25,12 +32,14 @@ import type { Details, Sen, Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE, epf } from "#/breakdown/rules";
 import {
 	inRinggitOfTheYear,
+	projection,
 	type Savings,
 	type Tiers,
 	tiersFor,
 } from "#/projection";
-import { INFLATION_BP } from "#/projection/data";
+import { DIVIDEND_SCENARIOS, INFLATION_BP } from "#/projection/data";
 import {
+	epfAdditions,
 	type ItemInput,
 	itemPath,
 	PROJECTION_MAX,
@@ -38,13 +47,11 @@ import {
 	RETIREMENT_AGE_DEFAULT,
 } from "#/projection/item";
 import { countedValue } from "#/what-you-own/calculate";
-import type { Item } from "#/what-you-own/index";
+import { accountsAt, retirementSavings } from "#/what-you-own/epf";
+import type { EpfItem, Item } from "#/what-you-own/index";
 import { isEpfItem } from "#/what-you-own/index";
 import { basisOf, isProjectable, rangeFor } from "#/what-you-own/projections";
-import { type SavedSimulator, SETTING_LIMITS } from "./storage";
-
-/** The latest retirement age it takes: a typing guard (ADR-0011). */
-export const RETIRE_MAX = SETTING_LIMITS.retire[1];
+import type { SavedSimulator } from "./storage";
 /** EPF can be taken out from these ages (ADR-0011): shown when retiring before 55. */
 export const EPF_OUT_AGES = [55, 60] as const;
 /** EPF's tiers are measured at this age only (ADR-0007, ADR-0011). */
@@ -96,11 +103,18 @@ export interface SimulatedPoint extends Three {
 	age: number;
 }
 
-/** EPF's own part, when What you own has EPF. */
+/** EPF's own part: What you own's EPF entry, or, without one, EPF from the salary alone. */
 export interface EpfPart {
 	/** Whether contributions from a saved salary are in it. */
 	withSalary: boolean;
-	/** EPF alone at the retirement age, today's money. */
+	/**
+	 * True when What you own has no EPF entry: EPF is projected from the salary alone, starting from
+	 * RM 0 (PM317-3).
+	 */
+	fromZero: boolean;
+	/** EPF alone, every account, in the middle scenario, from now to the retirement age: the dotted line. */
+	path: Sen[];
+	/** EPF alone at the retirement age, every account, today's money. */
 	at: Three;
 	/**
 	 * Retiring before 55: EPF in the middle scenario at 55 and at 60, grown by dividends only after
@@ -137,9 +151,20 @@ export interface Simulated {
 	epf: EpfPart | null;
 	/** EPF's tiers at 60: only when the retirement age is 60 and EPF is in (ADR-0011). */
 	tiers: Tiers | null;
+	/**
+	 * With the tiers: EPF retirement savings at 60 as Your map works them out (Akaun Persaraan, on
+	 * EPF's own assumptions, ADR-0007), low and high, exact. Null without a salary saved or an EPF
+	 * entry, as Your map then has no figure.
+	 */
+	yourMap: { low: Sen; high: Sen } | null;
+	/** What you own's entries that aren't projected: things, and entries waiting for a rate. */
+	skipped: number;
 	/** True when the retirement age is past 75 and EPF is in: its contributions stopped at 75. */
 	stopsAt75: boolean;
-	/** True when a figure reached `PROJECTION_MAX` and stopped there. */
+	/**
+	 * True when a figure reached `PROJECTION_MAX` and stopped there: an entry's, the total's (capped
+	 * too), or the total in ringgit of the year (CR317-10, as What you own's CR316-1).
+	 */
 	beyond: boolean;
 }
 
@@ -194,9 +219,9 @@ export function contributionsByYear(
 	});
 }
 
-/** An entry's paths at its three rates, or null when it isn't projected. */
+/** An entry's paths at its three rates. `item` is null for EPF from the salary alone. */
 interface Projected {
-	item: Item;
+	item: Item | null;
 	paths: Record<keyof Three, Sen[]>;
 	rates: Rates;
 	input: ItemInput;
@@ -225,37 +250,13 @@ export function simulate(
 			? null
 			: contributionsByYear(details, age, years, settings, rulesYear);
 
-	const projected: Projected[] = [];
-	for (const item of items) {
-		if (!isProjectable(item.kind)) continue;
-		const on = basisOf(item);
-		if (on === null) continue;
-		const rates: Rates =
-			on.basis === "record"
-				? { basis: "record", range: rangeFor(on.record, on.classB, savings) }
-				: { basis: "own", rate: on.rate };
-		const epfItem = isEpfItem(item) ? item : null;
-		const voluntary = epfItem?.monthly ?? 0;
-		const itemInput: ItemInput = {
-			now: countedValue(item),
-			yearly: epfItem
-				? Array.from(
-						{ length: years },
-						(_, i) =>
-							(yearly?.[i] ?? 0) +
-							(age + i < EPF_STOPS_AT_AGE ? voluntary * 12 : 0),
-					)
-				: [],
-			rates,
-			years,
-			inflation,
-		};
+	const run = (item: Item | null, rates: Rates, itemInput: ItemInput) => {
 		const [low, median, high] =
 			rates.basis === "own"
 				? [rates.rate, rates.rate, rates.rate]
 				: [rates.range.lowest, rates.range.median, rates.range.highest];
 		const medianPath = itemPath(itemInput, median);
-		projected.push({
+		return {
 			item,
 			rates,
 			input: itemInput,
@@ -264,13 +265,61 @@ export function simulate(
 				median: medianPath,
 				high: high === median ? medianPath : itemPath(itemInput, high),
 			},
-		});
+		};
+	};
+
+	const projected: Projected[] = [];
+	let skipped = 0;
+	for (const item of items) {
+		const on = isProjectable(item.kind) ? basisOf(item) : null;
+		if (on === null) {
+			skipped++;
+			continue;
+		}
+		const rates: Rates =
+			on.basis === "record"
+				? { basis: "record", range: rangeFor(on.record, on.classB, savings) }
+				: { basis: "own", rate: on.rate };
+		const epfItem = isEpfItem(item) ? item : null;
+		projected.push(
+			run(item, rates, {
+				now: countedValue(item),
+				yearly: epfItem
+					? epfAdditions(yearly, epfItem.monthly ?? 0, age, years)
+					: [],
+				rates,
+				years,
+				inflation,
+			}),
+		);
+	}
+	const count = projected.length;
+	const epfItem = items.find(isEpfItem) ?? null;
+	// No EPF entry, but a salary saved: EPF from the salary alone, from RM 0 (PM317-3).
+	if (epfItem === null && yearly !== null) {
+		const rates: Rates = {
+			basis: "record",
+			range: DIVIDEND_SCENARIOS[savings],
+		};
+		projected.push(
+			run(null, rates, {
+				now: 0,
+				yearly: epfAdditions(yearly, 0, age, years),
+				rates,
+				years,
+				inflation,
+			}),
+		);
 	}
 	if (projected.length === 0) return { state: "nothing", age, retire };
 
+	// The total is capped as each entry is, so it never shows past what the page works out.
 	const path: SimulatedPoint[] = Array.from({ length: years + 1 }, (_, i) => {
 		const sum = (key: keyof Three) =>
-			projected.reduce((total, each) => total + each.paths[key][i], 0);
+			Math.min(
+				PROJECTION_MAX,
+				projected.reduce((total, each) => total + each.paths[key][i], 0),
+			);
 		return {
 			age: age + i,
 			low: sum("low"),
@@ -281,7 +330,9 @@ export function simulate(
 	const last = path[years];
 	const total: Three = { low: last.low, median: last.median, high: last.high };
 
-	const epfEntry = projected.find((each) => isEpfItem(each.item)) ?? null;
+	const epfEntry =
+		projected.find((each) => each.item === null || isEpfItem(each.item)) ??
+		null;
 	let epfPart: EpfPart | null = null;
 	if (epfEntry) {
 		const end = at(epfEntry.paths, years);
@@ -308,11 +359,23 @@ export function simulate(
 						};
 					})()
 				: null;
-		epfPart = { withSalary: yearly !== null, at: end, later };
+		epfPart = {
+			withSalary: yearly !== null,
+			fromZero: epfEntry.item === null,
+			path: epfEntry.paths.median,
+			at: end,
+			later,
+		};
 	}
 
+	const tiers = epfPart && retire === TIERS_AGE ? tiersFor(year) : null;
 	const nominal = (amount: Sen) =>
 		Math.min(PROJECTION_MAX, inRinggitOfTheYear(amount, inflation, years));
+	const ringgitOfTheYear: Three = {
+		low: nominal(total.low),
+		median: nominal(total.median),
+		high: nominal(total.high),
+	};
 	return {
 		state: "projected",
 		age,
@@ -321,17 +384,48 @@ export function simulate(
 		inflation,
 		path,
 		at: total,
-		ringgitOfTheYear: {
-			low: nominal(total.low),
-			median: nominal(total.median),
-			high: nominal(total.high),
-		},
-		count: projected.length,
+		ringgitOfTheYear,
+		count,
+		skipped,
 		epf: epfPart,
-		tiers: epfPart && retire === TIERS_AGE ? tiersFor(year) : null,
+		tiers,
+		yourMap:
+			tiers && epfItem && details
+				? yourMapAt60(epfItem, details, age, savings, year, rulesYear)
+				: null,
 		stopsAt75: epfPart !== null && retire > EPF_STOPS_AT_AGE,
-		beyond: projected.some((each) =>
-			each.paths.high.some((amount) => amount >= PROJECTION_MAX),
-		),
+		beyond:
+			projected.some((each) =>
+				each.paths.high.some((amount) => amount >= PROJECTION_MAX),
+			) ||
+			path.some((point) => point.high >= PROJECTION_MAX) ||
+			ringgitOfTheYear.high >= PROJECTION_MAX,
+	};
+}
+
+/**
+ * EPF retirement savings at 60 as Your map works them out (ADR-0007): Your map's `projection`, from
+ * the EPF entry's Akaun Persaraan (Akaun 55 and Akaun Emas from 55), as Your map reads it
+ * (`accountsAt`, `retirementSavings`), on EPF's own assumptions: the salary at today's buying power
+ * and DOSM's average inflation, whatever the Simulator's settings. Null when Your map has none.
+ */
+export function yourMapAt60(
+	item: EpfItem,
+	details: Details,
+	age: number,
+	savings: Savings,
+	year: number,
+	rulesYear: Year,
+): { low: Sen; high: Sen } | null {
+	const { accounts } = accountsAt(item.epf, age, item.combined);
+	const result = projection({ ...details, age }, retirementSavings(accounts), {
+		savings,
+		year,
+		rulesYear,
+	});
+	if (result.reason !== null) return null;
+	return {
+		low: result.scenarios.low.todaysMoney,
+		high: result.scenarios.high.todaysMoney,
 	};
 }

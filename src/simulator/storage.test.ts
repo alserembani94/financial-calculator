@@ -27,7 +27,11 @@ afterEach(() => {
 
 describe("reading", () => {
 	it("nothing kept reads as no settings, so the page uses its defaults", () => {
-		expect(loadSimulator()).toEqual({ settings: {}, blocked: false });
+		expect(loadSimulator()).toEqual({
+			settings: {},
+			blocked: false,
+			newer: false,
+		});
 	});
 
 	it("reads each setting that passes its check, and leaves out each one that doesn't", () => {
@@ -45,9 +49,17 @@ describe("reading", () => {
 
 	it("something that isn't a record, or isn't JSON, reads as none", () => {
 		localStorage.setItem(simulatorStorageKey, "{nope");
-		expect(loadSimulator()).toEqual({ settings: {}, blocked: false });
+		expect(loadSimulator()).toEqual({
+			settings: {},
+			blocked: false,
+			newer: false,
+		});
 		keep([1, 2]);
-		expect(loadSimulator()).toEqual({ settings: {}, blocked: false });
+		expect(loadSimulator()).toEqual({
+			settings: {},
+			blocked: false,
+			newer: false,
+		});
 	});
 
 	it("a newer build's record is read as far as it passes, and is read-only here", () => {
@@ -55,9 +67,10 @@ describe("reading", () => {
 		expect(loadSimulator()).toEqual({
 			settings: { retire: 50 },
 			blocked: true,
+			newer: true,
 		});
 		keep({ version: "2", retire: 50 });
-		expect(loadSimulator().blocked).toBe(true);
+		expect(loadSimulator()).toMatchObject({ blocked: true, newer: true });
 	});
 });
 
@@ -75,6 +88,19 @@ describe("saving", () => {
 		expect(loadSimulator()).toEqual({
 			settings: { retire: 58, raise: 250, inflation: 177 },
 			blocked: false,
+			newer: false,
+		});
+	});
+
+	it("writes only the settings given: one left alone follows its default (CR317-4)", () => {
+		expect(saveSimulator({ retire: 65 })).toBe(true);
+		expect(stored()).toEqual({ version: SIMULATOR_VERSION, retire: 65 });
+		expect(loadSimulator().settings).toEqual({ retire: 65 });
+		saveSimulator({ retire: 65, raise: 300 });
+		expect(stored()).toEqual({
+			version: SIMULATOR_VERSION,
+			retire: 65,
+			raise: 300,
 		});
 	});
 
@@ -99,10 +125,15 @@ describe("saving", () => {
 		expect(loadSimulator()).toEqual({
 			settings: { retire: 65, raise: 0, inflation: 177 },
 			blocked: true,
+			newer: true,
 		});
 		// Another tab, or Clear saved details, changed it: what's kept wins.
 		localStorage.removeItem(simulatorStorageKey);
-		expect(loadSimulator()).toEqual({ settings: {}, blocked: false });
+		expect(loadSimulator()).toEqual({
+			settings: {},
+			blocked: false,
+			newer: false,
+		});
 	});
 
 	it("storage full: this tab's copy, until what's kept changes", () => {
@@ -118,6 +149,7 @@ describe("saving", () => {
 		expect(loadSimulator()).toEqual({
 			settings: { retire: 65, raise: 0, inflation: 177 },
 			blocked: true,
+			newer: false,
 		});
 	});
 
@@ -130,11 +162,16 @@ describe("saving", () => {
 			setItem: blocked,
 			removeItem: blocked,
 		});
-		expect(loadSimulator()).toEqual({ settings: {}, blocked: true });
+		expect(loadSimulator()).toEqual({
+			settings: {},
+			blocked: true,
+			newer: false,
+		});
 		expect(saveSimulator({ retire: 65, raise: 0, inflation: 177 })).toBe(false);
 		expect(loadSimulator()).toEqual({
 			settings: { retire: 65, raise: 0, inflation: 177 },
 			blocked: true,
+			newer: false,
 		});
 	});
 });
@@ -144,6 +181,10 @@ describe("Clear saved details", () => {
 		saveSimulator({ retire: 65, raise: 0, inflation: 177 });
 		clearSimulator();
 		expect(localStorage.getItem(simulatorStorageKey)).toBeNull();
-		expect(loadSimulator()).toEqual({ settings: {}, blocked: false });
+		expect(loadSimulator()).toEqual({
+			settings: {},
+			blocked: false,
+			newer: false,
+		});
 	});
 });

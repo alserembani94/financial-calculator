@@ -514,6 +514,8 @@ export const PROJECTION: Words<typeof en.PROJECTION> = {
 	epfNoSalary:
 		"Tiada gaji yang disimpan, jadi unjuran ini tidak mengambil kira caruman KWSP daripada gaji.",
 	uses: (age) => `Unjuran menggunakan umur persaraan ${age}.`,
+	// Draf (§27).
+	changeAge: "Ubah umur persaraan di Simulator",
 	// Draf (§25).
 	todaysMoney: (inflation) =>
 		`Nilai wang hari ini menunjukkan apa yang boleh dibeli dengan jumlah itu sekarang, selepas mengambil kira kenaikan harga ${inflationShown(inflation)} setahun.`,

@@ -5,8 +5,9 @@
 import { describe, expect, it } from "vitest";
 import { type Details, LATEST_YEAR } from "#/breakdown";
 import { epf as epfRates } from "#/breakdown/rules";
+import { projection } from "#/projection";
 import { DIVIDEND_SCENARIOS, INFLATION_BP } from "#/projection/data";
-import { itemPath, projectItem } from "#/projection/item";
+import { itemPath, PROJECTION_MAX, projectItem } from "#/projection/item";
 import { SCHEME_RECORDS } from "#/projection/schemes";
 import type { EpfItem, Item } from "#/what-you-own/index";
 import {
@@ -188,7 +189,8 @@ describe("contributions stop at the retirement age or 75", () => {
 		expect(projected(input(), set({ retire: 75 })).stopsAt75).toBe(false);
 		expect(projected(input(), set({ retire: 76 })).stopsAt75).toBe(true);
 		expect(
-			projected(input({ items: [bank] }), set({ retire: 90 })).stopsAt75,
+			projected(input({ items: [bank], details: null }), set({ retire: 90 }))
+				.stopsAt75,
 		).toBe(false);
 	});
 
@@ -239,7 +241,8 @@ describe("retiring before 55", () => {
 	it("not from 55, and not without EPF", () => {
 		expect(projected(input(), set({ retire: 55 })).epf?.later).toBeNull();
 		expect(
-			projected(input({ items: [bank] }), set({ retire: 50 })).epf,
+			projected(input({ items: [bank], details: null }), set({ retire: 50 }))
+				.epf,
 		).toBeNull();
 	});
 });
@@ -250,8 +253,44 @@ describe("EPF's tiers", () => {
 		expect(projected(input(), set({ retire: 59 })).tiers).toBeNull();
 		expect(projected(input(), set({ retire: 61 })).tiers).toBeNull();
 		expect(
-			projected(input({ items: [bank] }), set({ retire: 60 })).tiers,
+			projected(input({ items: [bank], details: null }), set({ retire: 60 }))
+				.tiers,
 		).toBeNull();
+	});
+
+	it("are set against EPF retirement savings as Your map works them out, never the total (PM317-1, CR317-3)", () => {
+		const s = set({ raise: 900, inflation: 300 });
+		const result = projected(input(), s);
+		// Your map's own projection: Akaun Persaraan only, on EPF's own assumptions, whatever the
+		// Simulator's settings.
+		const map = projection(details(4_000), RM(30_000), {
+			savings: "conventional",
+			year: 2026,
+		});
+		if (map.reason !== null) throw new Error(map.reason);
+		expect(result.yourMap).toEqual({
+			low: map.scenarios.low.todaysMoney,
+			high: map.scenarios.high.todaysMoney,
+		});
+		// EPF on its own (every account) and the total are other figures.
+		expect(result.yourMap?.high).toBeLessThan(result.epf?.at.high ?? 0);
+		// None without a salary (Your map has nothing then), or away from 60.
+		expect(projected(input({ details: null }), set()).yourMap).toBeNull();
+		expect(projected(input(), set({ retire: 59 })).yourMap).toBeNull();
+	});
+
+	it("from 55, Your map's figure is Akaun 55 and Akaun Emas together", () => {
+		const older = epf({ epf: { akaun55: RM(200_000), emas: RM(50_000) } });
+		const result = projected(
+			input({ items: [older], age: 56, details: details(4_000, 56) }),
+			set(),
+		);
+		const map = projection(details(4_000, 56), RM(250_000), {
+			savings: "conventional",
+			year: 2026,
+		});
+		if (map.reason !== null) throw new Error(map.reason);
+		expect(result.yourMap?.low).toBe(map.scenarios.low.todaysMoney);
 	});
 
 	it("Basic Savings is this year's figure", () => {
@@ -329,7 +368,7 @@ describe("no projection", () => {
 		expect(simulate(input({ age: null }), set())).toEqual({ state: "no-age" });
 	});
 
-	it("when nothing on What you own projects: things, or a market item without a rate", () => {
+	it("when nothing on What you own projects and no salary is saved: things, or a market item without a rate", () => {
 		const unitTrust = {
 			id: 3,
 			kind: "unittrust",
@@ -338,11 +377,114 @@ describe("no projection", () => {
 			units: "100",
 			price: "1",
 		} as Item;
-		expect(simulate(input({ items: [house, unitTrust] }), set())).toEqual({
+		expect(
+			simulate(input({ items: [house, unitTrust], details: null }), set()),
+		).toEqual({
 			state: "nothing",
 			age: 30,
 			retire: 60,
 		});
-		expect(simulate(input({ items: [] }), set()).state).toBe("nothing");
+		expect(simulate(input({ items: [], details: null }), set()).state).toBe(
+			"nothing",
+		);
+	});
+});
+
+describe("EPF from the salary alone (PM317-3)", () => {
+	it("with a salary saved and no EPF entry, EPF starts from RM 0 and adds the salary's contributions", () => {
+		const result = projected(input({ items: [bank, house] }), set());
+		expect(result.epf?.fromZero).toBe(true);
+		expect(result.epf?.withSalary).toBe(true);
+		expect(result.epf?.path[0]).toBe(0);
+		expect(result.count).toBe(1);
+		expect(result.skipped).toBe(1);
+		const range = DIVIDEND_SCENARIOS.conventional;
+		const expected = itemPath(
+			{
+				now: 0,
+				yearly: contributionsByYear(
+					details(4_000),
+					30,
+					30,
+					{ raise: 0, inflation: INFLATION_BP },
+					LATEST_YEAR,
+				),
+				rates: { basis: "record", range },
+				years: 30,
+				inflation: INFLATION_BP,
+			},
+			range.median,
+		);
+		expect(result.epf?.path).toEqual(expected);
+		// Your map has no figure without EPF savings: the tiers still mark 60.
+		expect(result.tiers).not.toBeNull();
+		expect(result.yourMap).toBeNull();
+	});
+
+	it("even with nothing on What you own", () => {
+		const result = projected(input({ items: [] }), set());
+		expect(result.count).toBe(0);
+		expect(result.epf?.fromZero).toBe(true);
+	});
+
+	it("an EPF entry is never doubled by it", () => {
+		const result = projected(input(), set());
+		expect(result.epf?.fromZero).toBe(false);
+		expect(result.count).toBe(2);
+	});
+});
+
+describe("the cap (CR317-10)", () => {
+	it("caps the total too, and says so when ringgit of the year passes the cap", () => {
+		const huge = { ...bank, value: 90_000_000_000_000, ownRate: 1_000 } as Item;
+		const result = projected(
+			input({ items: [huge, { ...huge, id: 5 }], details: null }),
+			set({ retire: 40 }),
+		);
+		expect(result.at.high).toBe(PROJECTION_MAX);
+		expect(result.beyond).toBe(true);
+		// Under the cap in today's money, past it in ringgit of the year.
+		const near = {
+			...bank,
+			value: 60_000_000_000_000,
+			ownRate: 2_000,
+		} as Item;
+		const later = projected(
+			input({ items: [near], details: null }),
+			set({ retire: 90, inflation: 2_000 }),
+		);
+		expect(later.at.high).toBeLessThan(PROJECTION_MAX);
+		expect(later.ringgitOfTheYear.high).toBe(PROJECTION_MAX);
+		expect(later.beyond).toBe(true);
+		expect(projected(input(), set()).beyond).toBe(false);
+	});
+});
+
+describe("What you own and the Simulator agree on EPF (CR317-1)", () => {
+	it("at retirement age 80, with a voluntary amount, both stop it at 75", () => {
+		const voluntary = epf({ monthly: RM(500), route: "simpan" });
+		const s = set({ retire: 80, raise: INFLATION_BP });
+		const result = projected(input({ items: [voluntary] }), s);
+		const settings: ProjectionSettings = {
+			age: 30,
+			ageFrom: "salary",
+			retirementAge: 80,
+			inflation: INFLATION_BP,
+			savings: "conventional",
+			details: details(4_000),
+			rulesYear: LATEST_YEAR,
+		};
+		const own = entryProjection(
+			voluntary,
+			settings,
+			50,
+			epfYearly(settings, 50),
+		);
+		if (own?.state !== "projected") throw new Error("not projected");
+		expect(result.epf?.at).toEqual({
+			low: own.projection.low.todaysMoney,
+			median: own.projection.median.todaysMoney,
+			high: own.projection.high.todaysMoney,
+		});
 	});
 });

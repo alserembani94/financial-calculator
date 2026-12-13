@@ -9,7 +9,9 @@
 // record saved by a newer build (a larger `version`, or one this build doesn't know) is read as far
 // as its settings pass, and never written: that build may keep more than this one knows, so a change
 // here stays in this tab, as when storage is blocked or full. A save keeps every field it doesn't
-// know as it's stored.
+// know as it's stored, and writes only the settings the person has changed: one left alone is never
+// written, so it follows its default when that moves (inflation, when DOSM's next year comes in;
+// CR317-4).
 //
 // This tab's copy: when a save isn't kept, the page shows this tab's settings only while the record
 // in storage is exactly as it was when the save was refused; once it changes (another tab saved, or
@@ -53,6 +55,11 @@ export interface LoadedSimulator {
 	 * lasts only while the page is open.
 	 */
 	blocked: boolean;
+	/**
+	 * True when what's kept was saved by a newer build: the browser is saving, but this build won't
+	 * write over that record (QA317-3). Always with `blocked`.
+	 */
+	newer: boolean;
 }
 
 /** Whether a setting is within its limits: a whole number. */
@@ -118,38 +125,46 @@ function parse(text: string | null | undefined): unknown {
 }
 
 /** This tab's settings when a save wasn't kept, with the stored text they were refused over. */
-let held: { settings: SavedSimulator; over: string | null | undefined } | null =
-	null;
+let held: {
+	settings: Partial<SavedSimulator>;
+	over: string | null | undefined;
+	newer: boolean;
+} | null = null;
 
 /** The saved settings (see the top of this file). */
 export function loadSimulator(): LoadedSimulator {
 	const text = storedText();
 	if (held && held.over === text)
-		return { settings: { ...held.settings }, blocked: true };
+		return { settings: { ...held.settings }, blocked: true, newer: held.newer };
 	held = null;
-	if (text === undefined) return { settings: {}, blocked: true };
+	if (text === undefined) return { settings: {}, blocked: true, newer: false };
 	const raw = parse(text);
-	return { settings: settingsFrom(raw), blocked: !isOurs(raw) };
+	const newer = !isOurs(raw);
+	return { settings: settingsFrom(raw), blocked: newer, newer };
 }
 
 /**
- * Saves the settings over what's kept, keeping every field this build doesn't know. Returns false
- * when they weren't kept (storage blocked or full, or a newer build's record): this tab shows them
- * until what's kept changes.
+ * Saves the settings the person has changed over what's kept, keeping every field this build
+ * doesn't know; a setting left out isn't written. Returns false when they weren't kept (storage
+ * blocked or full, or a newer build's record): this tab shows them until what's kept changes.
  */
-export function saveSimulator(settings: SavedSimulator): boolean {
+export function saveSimulator(settings: Partial<SavedSimulator>): boolean {
 	const text = storedText();
 	const raw = parse(text);
-	if (text !== undefined && isOurs(raw)) {
+	const ours = isOurs(raw);
+	if (text !== undefined && ours) {
 		try {
 			localStorage.setItem(
 				simulatorStorageKey,
 				JSON.stringify({
 					...(isRecord(raw) ? raw : {}),
 					version: SIMULATOR_VERSION,
-					retire: settings.retire,
-					raise: settings.raise,
-					inflation: settings.inflation,
+					...Object.fromEntries(
+						KEYS.filter((key) => settings[key] !== undefined).map((key) => [
+							key,
+							settings[key],
+						]),
+					),
 				}),
 			);
 			held = null;
@@ -158,7 +173,7 @@ export function saveSimulator(settings: SavedSimulator): boolean {
 			// Full: held below.
 		}
 	}
-	held = { settings: { ...settings }, over: text };
+	held = { settings: { ...settings }, over: text, newer: !ours };
 	return false;
 }
 

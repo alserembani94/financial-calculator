@@ -12,8 +12,14 @@ import {
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { MAP_WORDS } from "#/map/words";
-import { ALL_COUNTED_FROM_AGE, DATA_SOURCES, type Tiers } from "#/projection";
+import {
+	ALL_COUNTED_FROM_AGE,
+	DATA_SOURCES,
+	shownAmount,
+	type Tiers,
+} from "#/projection";
 import { salaryStorageKey } from "#/salary/storage";
+import { useSettled } from "#/salary/timing";
 import { watchFits } from "#/site/fits-window";
 import { NoSalaryCard } from "#/site/NoSalaryCard";
 import { usePageHref, useWords } from "#/site/page-language";
@@ -30,6 +36,7 @@ import {
 	type EpfPart,
 	SIMULATOR_DEFAULTS,
 	type Simulated,
+	type Simulation,
 	type SimulatorSettings,
 	simulate,
 } from "./project";
@@ -44,13 +51,21 @@ import { SIMULATOR_WORDS } from "./words";
 
 const NOTE = "text-small text-content-secondary";
 
+/** How long the result must stay the same before a screen reader hears it (CR317-12). */
+const ANNOUNCE_AFTER_MS = 800;
+
+/** A projected amount as shown: to the nearest RM1,000, as Your map's (W1; PM317-5). */
+const shown = (sen: number) => shownAmount(sen);
+
 /**
  * The Simulator (#317; spec #306 stories 66 to 83; ADR-0011; layout B, #284): the person's own
  * retirement age, salary increase and inflation, and every What you own entry that projects, added
  * up at that age in today's money, with a range, a chart and a table by age. On laptop the settings
  * sit beside the result and stay in view while they fit the window; on phones they come first.
  *
- * Settings are saved on the device as they're typed, once they pass their checks (./storage.ts).
+ * Settings are saved on the device as they're typed, once they pass their checks (./storage.ts),
+ * and only the ones the person changed (CR317-4); the retirement age only once it's above the age,
+ * or when the field is left, so a half-typed "6" isn't kept (CR317-11).
  * No colour says whether a figure is good or bad, and nothing works out what would reach an amount
  * (ADR-0001, ADR-0011). Include boxes, what-if figures and the amount to compare with are #318's.
  */
@@ -66,6 +81,8 @@ export function SimulatorScreen() {
 	// Raised when the settings change from outside (another tab, Clear saved details), so the fields
 	// show what's kept now.
 	const [outside, setOutside] = useState(0);
+	// Whether the person has changed a setting here: from then on the result is announced.
+	const [changed, setChanged] = useState(false);
 
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
@@ -91,10 +108,11 @@ export function SimulatorScreen() {
 		...SIMULATOR_DEFAULTS,
 		...kept.settings,
 	};
+	// Only what the person changed is kept: a setting left alone follows its default (CR317-4).
 	const change = (next: Partial<SavedSimulator>) => {
-		const merged = { ...settings, ...next };
-		const saved = saveSimulator(merged);
-		setKept({ settings: merged, blocked: !saved });
+		saveSimulator({ ...kept.settings, ...next });
+		setKept(loadSimulator());
+		setChanged(true);
 	};
 	const person = withEpfAge(base, own.items);
 	const result = simulate(
@@ -131,8 +149,12 @@ export function SimulatorScreen() {
 					<p className={NOTE}>{PAGE.privacy}</p>
 				</div>
 				{person.age === null ? (
-					// No age saved anywhere: nothing can be projected until Salary has one.
-					noSalary
+					// No age saved anywhere: nothing shows until Salary has one (QA317-1).
+					<NoSalaryCard
+						title={NO_SALARY.title}
+						line={NO_SALARY.noAge}
+						button={NO_SALARY.button}
+					/>
 				) : (
 					<div className="flex flex-col gap-6 lg:grid lg:grid-cols-3 lg:items-start lg:gap-x-8">
 						<Settings
@@ -140,12 +162,14 @@ export function SimulatorScreen() {
 							age={person.age}
 							settings={settings}
 							withSalary={person.details !== null}
+							note={kept.newer ? "newer" : kept.blocked ? "blocked" : null}
 							onChange={change}
 						/>
 						<div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
 							{person.details === null ? noSalary : null}
+							<Announcer result={result} on={changed} />
 							{result.state === "projected" ? (
-								<Result result={result} />
+								<Result result={result} year={year} announce={changed} />
 							) : (
 								<NoProjection
 									retire={settings.retire}
@@ -157,11 +181,6 @@ export function SimulatorScreen() {
 						</div>
 					</div>
 				)}
-				{kept.blocked ? (
-					<p className={NOTE} data-note="blocked">
-						{PAGE.blocked}
-					</p>
-				) : null}
 			</main>
 			<SiteFooter />
 		</div>
@@ -188,23 +207,34 @@ function Settings({
 	age,
 	settings,
 	withSalary,
+	note,
 	onChange,
 }: {
 	age: number;
 	settings: SimulatorSettings;
 	withSalary: boolean;
+	/** Why a change isn't kept: storage blocked or full, or a newer build's record (QA317-3). */
+	note: "blocked" | "newer" | null;
 	onChange: (next: Partial<SavedSimulator>) => void;
 }) {
-	const { SETTINGS, SOURCES } = useWords(SIMULATOR_WORDS);
+	const { PAGE, SETTINGS, SOURCES } = useWords(SIMULATOR_WORDS);
 	const { WORKING } = useWords(MAP_WORDS);
 	const headingId = useId();
 	// What's typed that doesn't pass, by setting: its error shows until it does.
 	const [wrong, setWrong] = useState<
 		Partial<Record<keyof SavedSimulator, true>>
 	>({});
-	const typed = (key: keyof SavedSimulator, value: number | null) => {
+	const typed = (
+		key: keyof SavedSimulator,
+		value: number | null,
+		live = false,
+	) => {
 		// Empty while typing: nothing is saved, and no error until the field is left.
 		if (value === null) return;
+		// A retirement age not above the age, while typing, may be the first digit of one that is
+		// ("6" of "65"): it waits for the field to be left (CR317-11).
+		if (live && key === "retire" && settingFits(key, value) && value <= age)
+			return;
 		if (settingFits(key, value)) {
 			setWrong((was) =>
 				Object.fromEntries(
@@ -246,8 +276,8 @@ function Settings({
 					label={SETTINGS.retire}
 					description={SETTINGS.retireHelp(age)}
 					defaultValue={settings.retire}
-					formatOptions={{ maximumFractionDigits: 2 }}
-					onLiveChange={(n) => typed("retire", n)}
+					formatOptions={{ maximumFractionDigits: 0 }}
+					onLiveChange={(n) => typed("retire", n, true)}
 					onChange={(n) => left("retire", Number.isNaN(n) ? null : n)}
 					isInvalid={wrong.retire === true}
 					errorMessage={SETTINGS.retireError}
@@ -269,10 +299,16 @@ function Settings({
 							errorMessage={SETTINGS.raiseError}
 							data-setting="raise"
 						/>
+						<p className={NOTE} data-line="raise-note">
+							{SETTINGS.raiseNote}
+						</p>
 						<Source
 							publisher={WORKING.sources.publisher("DOSM")}
 							title={SOURCES.wages(MEDIAN_WAGE.year)}
-							checkedOn={MEDIAN_WAGE.checkedOn}
+							// Unopened (dosm.gov.my refuses the sandbox): no checked date (CR317-5).
+							checkedOn={
+								MEDIAN_WAGE.unopened ? undefined : MEDIAN_WAGE.checkedOn
+							}
 							href={MEDIAN_WAGE.href}
 						/>
 					</div>
@@ -300,6 +336,11 @@ function Settings({
 					/>
 				</div>
 				<p className={NOTE}>{SETTINGS.rules}</p>
+				{note ? (
+					<p className={NOTE} data-note={note}>
+						{note === "newer" ? PAGE.newer : PAGE.blocked}
+					</p>
+				) : null}
 			</Card>
 		</section>
 	);
@@ -309,7 +350,7 @@ function Settings({
 function Source(props: {
 	publisher: string;
 	title: string;
-	checkedOn: string;
+	checkedOn: string | undefined;
 	href: string;
 }) {
 	const { CONTROLS } = useWords(SITE_WORDS);
@@ -361,6 +402,29 @@ function NoProjection({
 	);
 }
 
+/**
+ * Once the person has changed a setting, what screen readers hear when the result has no figure:
+ * the age not above the retirement age, or nothing to project. The figure announces itself
+ * (ResultFigure). Polite, and only once the result has stayed the same for a moment (CR317-12).
+ */
+function Announcer({ result, on }: { result: Simulation; on: boolean }) {
+	const { RESULT, NOTHING } = useWords(SIMULATOR_WORDS);
+	const text = !on
+		? ""
+		: result.state === "not-above"
+			? RESULT.notAbove
+			: result.state === "nothing"
+				? NOTHING.line
+				: "";
+	const settled = useSettled(text, ANNOUNCE_AFTER_MS);
+	return (
+		// biome-ignore lint/a11y/useSemanticElements: an <output> isn't announced reliably as a live region; role="status" is.
+		<div role="status" className="sr-only" data-announce="">
+			{settled}
+		</div>
+	);
+}
+
 /** The ages in the table: now, every fifth age, 55 and the retirement age. */
 function tableAges({ age, retire }: Simulated): number[] {
 	const ages = new Set([age, retire]);
@@ -374,26 +438,82 @@ function tableAges({ age, retire }: Simulated): number[] {
  * of that year; EPF's lines; the chart, its key and, at 60 only, EPF's benchmarks with their source;
  * the table by age; and brand.md's estimate line.
  */
-function Result({ result }: { result: Simulated }) {
+function Result({
+	result,
+	year,
+	announce,
+}: {
+	result: Simulated;
+	/** The calendar year now: the retirement age's year is `years` on. */
+	year: number;
+	/** Whether the figure is announced when it first shows: after a change here (CR317-12). */
+	announce: boolean;
+}) {
 	const { CHART, RESULT } = useWords(SIMULATOR_WORDS);
+	const href = usePageHref();
 	const headingId = useId();
-	const { age, retire, at, path, epf, tiers } = result;
+	const { age, retire, at, epf, tiers } = result;
+	// Every projected amount as shown, to RM1,000; the first age is the values as typed (W4 rule 1).
+	const path = result.path.map((point, i) =>
+		i === 0
+			? point
+			: {
+					age: point.age,
+					low: shown(point.low),
+					median: shown(point.median),
+					high: shown(point.high),
+				},
+	);
+	const epfPath = epf?.path.map((sen, i) => (i === 0 ? sen : shown(sen)));
 	const ages = tableAges(result);
+	const keys = [
+		CHART.key,
+		epf ? CHART.keyAlso : null,
+		age < ALL_COUNTED_FROM_AGE && retire > ALL_COUNTED_FROM_AGE
+			? CHART.key55
+			: null,
+		tiers ? CHART.keyTiers(tiers.basic.year) : null,
+	].filter((line) => line !== null);
 	return (
 		<>
 			<ResultFigure
 				label={RESULT.at(retire)}
-				amount={at.median}
+				amount={shown(at.median)}
+				whole
 				headingLevel={2}
 				figure="total"
+				announceFirst={announce}
+				announceAfterMs={ANNOUNCE_AFTER_MS}
 				context={
 					<div className="flex flex-col gap-1">
-						<p data-figure="range" data-low={at.low} data-high={at.high}>
-							{withFigures(RESULT.range(at.low, at.high))}
+						<p
+							data-figure="range"
+							data-low={shown(at.low)}
+							data-high={shown(at.high)}
+						>
+							{withFigures(RESULT.range(shown(at.low), shown(at.high)))}
 						</p>
-						<p data-figure="nominal" data-sen={result.ringgitOfTheYear.median}>
-							{withFigures(RESULT.nominal(result.ringgitOfTheYear.median))}
+						<p
+							data-figure="nominal"
+							data-sen={shown(result.ringgitOfTheYear.median)}
+						>
+							{withFigures(
+								RESULT.nominal(
+									shown(result.ringgitOfTheYear.median),
+									year + result.years,
+								),
+							)}
 						</p>
+						<p data-line="count">
+							{RESULT.count(result.count, epf?.fromZero ?? false)}
+							{result.skipped > 0 ? ` ${RESULT.skipped}` : null}
+						</p>
+						{epf?.fromZero ? (
+							<p data-line="from-zero">
+								{RESULT.fromZero}{" "}
+								<Link href={href("/what-you-own")}>{RESULT.fromZeroLink}</Link>
+							</p>
+						) : null}
 					</div>
 				}
 			/>
@@ -407,6 +527,10 @@ function Result({ result }: { result: Simulated }) {
 					</h2>
 					<ProjectionChart
 						points={path}
+						also={epfPath ? { amounts: epfPath, label: CHART.also } : undefined}
+						// EPF's tiers are short marks at 60, beside EPF's own line, never across the
+						// total (PM317-1; the prototype's, #284), labelled clear of every line (QA317-2).
+						tierPlacement="end"
 						tiers={tiers ? tierMarks(tiers, CHART.tiers) : []}
 						markAge={ALL_COUNTED_FROM_AGE}
 						label={CHART.label(retire)}
@@ -420,11 +544,24 @@ function Result({ result }: { result: Simulated }) {
 						reading={(reading) => CHART.reading(reading, reading.age > age)}
 						hiddenTable={false}
 					/>
-					<p className={NOTE}>{CHART.key}</p>
-					{tiers && epf ? <Benchmarks tiers={tiers} epf={epf} /> : null}
+					<ul className={`${NOTE} flex flex-col gap-1`} data-chart-key="">
+						{keys.map((line) => (
+							<li key={line}>{line}</li>
+						))}
+					</ul>
+					{tiers && epf ? (
+						<Benchmarks
+							tiers={tiers}
+							epf={epf}
+							yourMap={result.yourMap}
+							from55={age >= ALL_COUNTED_FROM_AGE}
+						/>
+					) : null}
 					{epf?.later ? (
 						<p className={NOTE} data-line="before-55">
-							{withFigures(RESULT.before55(epf.later.at55, epf.later.at60))}
+							{withFigures(
+								RESULT.before55(shown(epf.later.at55), shown(epf.later.at60)),
+							)}
 						</p>
 					) : null}
 					{epf && !tiers ? (
@@ -443,7 +580,10 @@ function Result({ result }: { result: Simulated }) {
 						</p>
 					) : null}
 					<div className="flex flex-col gap-2">
-						<h3 className="text-body font-semibold">{CHART.table.caption}</h3>
+						{/* For sight: the table's caption names it for screen readers (CR317-13). */}
+						<p aria-hidden="true" className="text-body font-semibold">
+							{CHART.table.caption}
+						</p>
 						<AmountTable
 							caption={CHART.table.caption}
 							rowHeader={CHART.table.columns.age}
@@ -466,6 +606,7 @@ function Result({ result }: { result: Simulated }) {
 							})}
 							figures
 							breakable
+							whole
 						/>
 					</div>
 					<p className={NOTE}>{RESULT.estimate}</p>
@@ -475,28 +616,50 @@ function Result({ result }: { result: Simulated }) {
 	);
 }
 
-/** EPF's tiers as the chart's dashed lines, short labels. */
+/**
+ * EPF's tiers as the chart's short marks at 60: named, in short form, or only the amount on a narrow
+ * chart, where the list under it names them.
+ */
 function tierMarks(
 	tiers: Tiers,
 	words: {
 		basic: (amount: number) => string;
 		adequate: (amount: number) => string;
 		enhanced: (amount: number) => string;
+		short: (amount: number) => string;
 	},
 ) {
+	const mark = (label: string, amount: number) => ({
+		label,
+		shortLabel: words.short(amount),
+		amount,
+	});
 	return [
-		{ label: words.basic(tiers.basic.amount), amount: tiers.basic.amount },
-		{ label: words.adequate(tiers.adequate), amount: tiers.adequate },
-		{ label: words.enhanced(tiers.enhanced), amount: tiers.enhanced },
+		mark(words.basic(tiers.basic.amount), tiers.basic.amount),
+		mark(words.adequate(tiers.adequate), tiers.adequate),
+		mark(words.enhanced(tiers.enhanced), tiers.enhanced),
 	];
 }
 
 /**
- * EPF's benchmarks at 60 (copy §12), at retirement age 60 only: what the dashed lines are, each tier
- * in full, EPF on its own beside them, and the source. Facts side by side, with no signal.
+ * EPF's benchmarks at 60 (copy §12), at retirement age 60 only: each tier in full, EPF on its own
+ * (the dotted line, every account), what the tiers are set against (EPF retirement savings, as Your
+ * map works them out, with its figure when Your map has one), and the source. Facts side by side,
+ * with no signal.
  */
-function Benchmarks({ tiers, epf }: { tiers: Tiers; epf: EpfPart }) {
-	const { CHART, RESULT } = useWords(SIMULATOR_WORDS);
+function Benchmarks({
+	tiers,
+	epf,
+	yourMap,
+	from55,
+}: {
+	tiers: Tiers;
+	epf: EpfPart;
+	yourMap: Simulated["yourMap"];
+	/** The person is 55 or more: Akaun 55 and Akaun Emas, rather than Akaun Persaraan. */
+	from55: boolean;
+}) {
+	const { RESULT } = useWords(SIMULATOR_WORDS);
 	const { WORKING } = useWords(MAP_WORDS);
 	const source = DATA_SOURCES.basicSavings;
 	const rows = [
@@ -506,7 +669,6 @@ function Benchmarks({ tiers, epf }: { tiers: Tiers; epf: EpfPart }) {
 	] as const;
 	return (
 		<div className="flex flex-col gap-2" data-benchmarks="">
-			<p className={NOTE}>{CHART.keyTiers(tiers.basic.year)}</p>
 			<h3 className="text-body font-semibold">
 				{RESULT.benchmarkSource(tiers.basic.year)}
 			</h3>
@@ -519,13 +681,25 @@ function Benchmarks({ tiers, epf }: { tiers: Tiers; epf: EpfPart }) {
 							data-figure={`tier-${key}`}
 							data-sen={amount}
 						>
-							{breakAfterCommas(formatRinggit(amount))}
+							{breakAfterCommas(formatRinggit(amount, { whole: true }))}
 						</dd>
 					</div>
 				))}
 			</dl>
 			<p className={NOTE} data-line="epf-alone">
-				{withFigures(RESULT.epfAlone(epf.at.low, epf.at.high))}
+				{withFigures(RESULT.epfAlone(shown(epf.at.low), shown(epf.at.high)))}
+			</p>
+			<p className={NOTE} data-line="your-map">
+				{yourMap
+					? withFigures(
+							RESULT.yourMap(
+								// As Your map shows them: never rounded across Basic Savings.
+								shownAmount(yourMap.low, tiers.basic.amount),
+								shownAmount(yourMap.high, tiers.basic.amount),
+								from55,
+							),
+						)
+					: RESULT.yourMapNone(from55)}
 			</p>
 			<Source
 				publisher={WORKING.sources.publisher(source.publisher)}

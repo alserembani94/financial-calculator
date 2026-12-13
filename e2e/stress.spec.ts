@@ -1234,16 +1234,30 @@ for (const width of [314, 320] as const)
 		await page.emulateMedia({ reducedMotion: "reduce" });
 		await seedSimulator(page);
 		const problems: string[] = [];
-		for (const retire of [60, 50, 80])
+		for (const retire of [60, 50, 80] as const)
 			for (const path of ["/simulator", "/ms/simulator"] as const) {
-				await page
-					.evaluate(([key, value]) => localStorage.setItem(key, value), [
+				// On the page first, so the write lands in its storage (CR317-16), then read again.
+				await page.goto(path);
+				await page.evaluate(
+					([key, value]) => localStorage.setItem(key, value),
+					[
 						"petawang-simulator",
 						JSON.stringify({ version: 1, retire }),
-					] as const)
-					.catch(() => {});
-				await page.goto(path);
+					] as const,
+				);
+				await page.reload();
 				await page.locator('[data-chart="projection"]').waitFor();
+				// The state each age is here for: the benchmarks at 60, EPF at 55 and 60 from 50, and
+				// contributions stopping at 75 at 80.
+				await expect(
+					page.locator(
+						{
+							60: "[data-benchmarks]",
+							50: '[data-line="before-55"]',
+							80: '[data-line="above-75"]',
+						}[retire],
+					),
+				).toBeVisible();
 				await page.evaluate(() => document.fonts.ready);
 				await page.waitForFunction(() =>
 					document.getAnimations().every((a) => a.playState !== "running"),

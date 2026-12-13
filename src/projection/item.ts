@@ -26,6 +26,7 @@
 // up to a safe integer, so no total can lose a sen to floating point.
 
 import type { Sen } from "../breakdown";
+import { EPF_STOPS_AT_AGE } from "../breakdown/rules";
 import type { Scenarios } from "./data";
 import { inRinggitOfTheYear, yearOn } from "./index";
 
@@ -34,6 +35,27 @@ export const PROJECTION_MAX: Sen = 100_000_000_000_000;
 
 /** The retirement age What you own projects to until the Simulator changes it (ADR-0011). */
 export const RETIREMENT_AGE_DEFAULT = 60;
+
+/**
+ * What an EPF entry adds each year from the person's age, in today's money: the year's
+ * contributions from the salary (`fromSalary`, one a year, or none without a salary saved) and the
+ * voluntary contribution a month x 12. Both stop at 75 (decision #279, 14; ADR-0011): the rules
+ * give no contribution from the salary from 75, and the voluntary amount stops at that age too. What
+ * you own's EPF entry and the Simulator's EPF both take their years from here, so the two pages
+ * agree at any retirement age (CR317-1).
+ */
+export function epfAdditions(
+	fromSalary: readonly Sen[] | null,
+	monthly: Sen,
+	age: number,
+	years: number,
+): Sen[] {
+	return Array.from(
+		{ length: years },
+		(_, i) =>
+			(fromSalary?.[i] ?? 0) + (age + i < EPF_STOPS_AT_AGE ? monthly * 12 : 0),
+	);
+}
 
 /** A published record's range, or the person's own rate (decision #278, 6 and 7). */
 export type Rates =

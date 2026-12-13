@@ -39,6 +39,8 @@ pageCases({
 	raise: "Kenaikan gaji setahun",
 	raiseHelp:
 		"Sebagai rujukan: gaji bulanan median warganegara Malaysia ialah RM 2,940.00 pada 2025 (DOSM). Bukan ramalan.",
+	raiseNote:
+		"Pada 0.00% setahun, gaji anda kekal pada angka ringgit hari ini, jadi nilainya membeli lebih sedikit setiap tahun apabila harga naik. Sebab itu KWSP di sini boleh lebih rendah daripada di Harta anda, yang mengekalkan kuasa beli gaji anda seperti hari ini.",
 	inflation: "Inflasi setahun",
 	inflationHelp:
 		"Digunakan untuk menunjukkan semuanya dalam nilai wang hari ini. Bermula pada 1.77%: purata kadar inflasi tahunan DOSM dari 2016 hingga 2025.",
@@ -46,16 +48,33 @@ pageCases({
 		"Menganggap peraturan KWSP hari ini untuk setiap tahun. Tiada pengeluaran sebelum umur persaraan.",
 	at: (age) => `Pada umur ${age}, dalam nilai wang hari ini`,
 	range: (low, high) => `Antara ${low} dan ${high}`,
-	nominal: (amount) => `Dalam ringgit tahun tersebut: kira-kira ${amount}`,
+	nominal: (amount, year) =>
+		`Dalam ringgit tahun ${year}, sebelum inflasi ditolak: kira-kira ${amount}`,
+	count: (n, fromSalary) =>
+		n === 0
+			? "Jumlah ini merangkumi KWSP daripada gaji anda sahaja."
+			: `Jumlah ini merangkumi ${n} item daripada Harta anda${fromSalary ? ", dan KWSP daripada gaji anda" : ""}.`,
+	skipped:
+		"Barang seperti hartanah dan kenderaan, serta item tanpa kadar, tidak diunjurkan.",
+	fromZero:
+		"Harta anda belum ada simpanan KWSP, jadi KWSP di sini bermula daripada RM 0.00 dan hanya menambah caruman daripada gaji anda.",
+	fromZeroLink: "Masukkan simpanan KWSP anda di Harta anda",
 	chart: (age) => `Unjuran hingga umur ${age}`,
 	end: (age) => `Bersara pada umur ${age}`,
-	key: "Garis: semua yang dimasukkan, pertengahan. Kawasan berlorek: rendah hingga tinggi.",
+	key: "Garis penuh: anggaran pertengahan bagi semua yang dimasukkan. Kawasan berlorek: rendah hingga tinggi.",
+	keyAlso: "Garis bertitik: KWSP sahaja, semua akaun, anggaran pertengahan.",
+	key55: "Garis pada umur 55: apabila simpanan KWSP mula boleh dikeluarkan.",
 	keyTiers:
-		"Garis putus-putus: penanda aras KWSP pada umur 60 (KWSP, angka 2026).",
+		"Tanda pendek pada umur 60: penanda aras KWSP (KWSP, angka 2026), untuk simpanan persaraan KWSP, bukan jumlah keseluruhan.",
+	also: "KWSP sahaja",
 	benchmarkSource: "Penanda aras KWSP pada umur 60 (KWSP, angka 2026)",
 	benchmarks: ["Simpanan Asas", "Simpanan Mencukupi", "Simpanan Dipertingkat"],
 	epfAlone: (low, high) =>
-		`KWSP sahaja pada umur 60: antara ${low} dan ${high}.`,
+		`KWSP sahaja pada umur 60, semua akaun: antara ${low} dan ${high}.`,
+	yourMap: (low, high) =>
+		`Penanda aras KWSP dibandingkan dengan simpanan persaraan KWSP, seperti di Peta anda: Akaun Persaraan sahaja, dengan andaian KWSP sendiri. Pada umur 60, ia antara ${low} dan ${high}.`,
+	yourMapNone:
+		"Penanda aras KWSP dibandingkan dengan simpanan persaraan KWSP, seperti di Peta anda: Akaun Persaraan sahaja, bukan jumlah ini.",
 	notAbove:
 		"Umur persaraan anda mesti melebihi umur anda. Ubahnya untuk melihat unjuran.",
 	before55: (at55, at60) =>
@@ -71,14 +90,20 @@ pageCases({
 	noSalary: {
 		title: "Masukkan gaji untuk mengira KWSP",
 		line: "Masukkan gaji untuk mengira caruman KWSP. Item yang tidak bergantung pada gaji masih dipaparkan.",
+		noAge: "Masukkan gaji dan umur anda untuk melihat unjuran di sini.",
 		button: "Masukkan gaji",
 	},
-	nothing: "Tambah harta anda untuk melihatnya di sini.",
-	nothingLink: "Pergi ke Harta anda",
 	blocked:
 		"Pelayar ini tidak menyimpan butiran, jadi apa yang anda ubah di sini kekal hanya selagi tab ini dibuka.",
+	newer:
+		"Umur persaraan, kenaikan gaji dan inflasi di sini disimpan oleh versi Petawang yang lebih baharu, jadi apa yang anda ubah kekal hanya selagi tab ini dibuka.",
 	englishIn: (text) => {
 		expect(ENGLISH.length).toBeGreaterThan(500);
-		return ENGLISH.filter((words) => text.includes(words));
+		// A source's own English title, marked as in English, as the guides cite them (CR317-6).
+		const own = text.replaceAll(
+			'"Salaries and Wages Survey Report, 2025" (dalam bahasa Inggeris)',
+			"",
+		);
+		return ENGLISH.filter((words) => own.includes(words));
 	},
 });

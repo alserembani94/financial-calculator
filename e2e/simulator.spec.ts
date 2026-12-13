@@ -98,8 +98,10 @@ for (const lang of LANGS)
 			await page.reload();
 			await expect(field).toHaveValue("55");
 			await expect(page.getByRole("region", { name: W.at(55) })).toBeVisible();
-			// Not above the age (30): the message, and no figure or chart.
+			// Not above the age (30): kept once the field is left (CR317-11); the message, and no
+			// figure or chart.
 			await field.fill("30");
+			await field.press("Tab");
 			await expect(page.getByText(W.notAbove)).toBeVisible();
 			await expect(page.getByRole("region", { name: W.at(30) })).toHaveCount(0);
 			await expect(page.locator('[data-chart="projection"]')).toHaveCount(0);
@@ -114,8 +116,10 @@ for (const lang of LANGS)
 		const W = WORDS[lang];
 		await fixClock(page);
 		await seedSimulator(page);
+		// 1080px tall: the settings card, with the salary increase's note (CR317-2), sticks only
+		// while it fits the window with 2rem above and below it (fits-window.ts).
 		for (const width of [1160, 1440]) {
-			await page.setViewportSize({ width, height: 900 });
+			await page.setViewportSize({ width, height: 1080 });
 			await page.goto(W.path);
 			const settings = await page
 				.getByRole("region", { name: W.settings })
@@ -153,9 +157,10 @@ for (const lang of LANGS)
 	});
 
 // The chart's labels at 320px (#284's polish, spec #306 story 83): EPF's three benchmark labels at
-// 60, the 55 mark and the axis, at 100% and 200% text, in both languages. Each benchmark label is
-// drawn, apart from the others, ends inside the plot, and nothing runs past its card; every label
-// is at least 12px.
+// 60, the 55 mark and the axis, at 100% and 200% text, in both languages. EPF's own line is drawn,
+// dotted, with the benchmarks as short marks at 60 beside it (PM317-1). Each benchmark label is
+// drawn, apart from the others, in its column beside the plot, so no line or band runs under it
+// (QA317-2), within the plot's height, and nothing runs past its card; every label is at least 12px.
 for (const lang of LANGS)
 	for (const textSize of [100, 200] as const)
 		test(`${WORDS[lang].path} at 320px with ${textSize}% text: the chart's labels are readable`, async ({
@@ -177,9 +182,35 @@ for (const lang of LANGS)
 			const m = await page.evaluate(measureMap);
 			expect(m.tierLabels).toBe(3);
 			expect(m.overlapping).toEqual([]);
-			expect(m.pastPlot).toEqual([]);
 			expect(m.pastCard).toEqual([]);
 			expect(m.sideways).toBe(0);
+			await expect(card.locator('[data-line="also"]')).toHaveCount(1);
+			await expect(card.locator("[data-tier-mark]")).toHaveCount(3);
+			// Every label's text sits right of the plot (where the lines and band are drawn), and
+			// between its top and bottom.
+			const clear = await card.evaluate((el) => {
+				const plot = (
+					el.querySelector('[data-chart="projection"] [role="img"]') as Element
+				).getBoundingClientRect();
+				const problems: string[] = [];
+				for (const label of el.querySelectorAll("[data-tier-label]")) {
+					const range = document.createRange();
+					range.selectNodeContents(label);
+					const text = (label.textContent ?? "").replace(/\s+/g, " ").trim();
+					for (const r of [...range.getClientRects()].filter(
+						(r) => r.width > 0,
+					)) {
+						if (r.left < plot.right)
+							problems.push(
+								`"${text}" starts ${plot.right - r.left}px over the plot`,
+							);
+						if (r.top < plot.top - 0.5 || r.bottom > plot.bottom + 0.5)
+							problems.push(`"${text}" runs above or below the plot`);
+					}
+				}
+				return problems;
+			});
+			expect(clear).toEqual([]);
 			// The axis's first and last labels sit apart: "Bersara pada umur 60" wraps, not over "Kini".
 			const [start, end] = await card
 				.locator('[data-chart="projection"] [aria-hidden="true"] > span')

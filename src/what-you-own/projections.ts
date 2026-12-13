@@ -25,6 +25,7 @@ import {
 import { epfContributionsAt, type Savings } from "#/projection";
 import { DIVIDEND_SCENARIOS, INFLATION_BP } from "#/projection/data";
 import {
+	epfAdditions,
 	type ItemProjection,
 	projectItem,
 	type Rates,
@@ -218,8 +219,10 @@ export function entryProjection(
 		on,
 		projection: projectItem({
 			now: countedValue(item),
-			monthly: epf?.monthly ?? 0,
-			yearly: epf ? (yearly ?? []) : [],
+			// EPF's voluntary amount goes in through its years, so it stops at 75 (CR317-1).
+			yearly: epf
+				? epfAdditions(yearly, epf.monthly ?? 0, settings.age ?? 0, years)
+				: [],
 			rates,
 			years,
 			inflation: settings.inflation,

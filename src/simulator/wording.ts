@@ -17,8 +17,14 @@ function shortRinggit(sen: Sen) {
 		: `RM ${thousands}k`;
 }
 
-/** A projected amount in the result's lines: to the sen, as What you own writes its projections. */
-const amount = (sen: Sen) => formatRinggit(sen);
+/**
+ * A projected amount in the result's lines, in whole ringgit: the screen passes it already rounded
+ * to RM1,000, as Your map shows its projections (W1; PM317-5).
+ */
+const amount = (sen: Sen) => formatRinggit(sen, { whole: true });
+
+/** "1 entry", "3 entries". */
+const entries = (n: number) => (n === 1 ? "1 entry" : `${n} entries`);
 
 /** The top of the page (copy §11). */
 export const PAGE = {
@@ -32,9 +38,12 @@ export const PAGE = {
 	/** brand.md's line, word for word. */
 	privacy:
 		"What you enter stays on this device. Petawang doesn't send it anywhere.",
-	/** Storage blocked or full, or a newer build's record. Draft (§27), from copy §14's. */
+	/** Storage blocked or full. Draft (§27), from copy §14's. */
 	blocked:
 		"This browser isn't saving details, so what you change here stays only while this tab is open.",
+	/** A newer build's record, which this one won't write over (QA317-3). Draft (§27). */
+	newer:
+		"These settings were saved by a newer version of Petawang, so what you change here stays only while this tab is open.",
 };
 
 /** The settings (copy §11). */
@@ -51,6 +60,12 @@ export const SETTINGS = {
 	 */
 	raiseHelp: (amount: Sen, year: number) =>
 		`For reference: the median monthly wage of Malaysian citizens was ${formatRinggit(amount)} in ${year} (DOSM). Not a forecast.`,
+	/**
+	 * Why EPF here can be below What you own's at the 0% start (CR317-2, PM317-2; owner question 2).
+	 * Draft (§27).
+	 */
+	raiseNote:
+		"At 0.00% a year your salary stays at today's ringgit figure, so it buys less each year as prices rise. That's why EPF here can be lower than on What you own, which keeps your salary at today's buying power.",
 	/** A typing guard's error. Draft (§27). */
 	raiseError: "Enter a rise from 0.00% to 20.00% a year.",
 	inflation: "Inflation a year",
@@ -66,6 +81,8 @@ export const SETTINGS = {
 export const NO_SALARY = {
 	title: "Add your salary for EPF",
 	line: "Add your salary to include EPF contributions. Items that don't depend on salary still show.",
+	/** With no age anywhere, nothing shows, so §11's second sentence isn't true (QA317-1). Draft (§27). */
+	noAge: "Add your salary and age to see projections here.",
 	button: "Add your salary",
 };
 
@@ -80,7 +97,19 @@ export const RESULT = {
 	/** The card's heading and the figure's label. */
 	at: (age: number) => `At ${age}, in today's money`,
 	range: (low: Sen, high: Sen) => `Between ${amount(low)} and ${amount(high)}`,
-	nominal: (sen: Sen) => `In ringgit of that year: about ${amount(sen)}`,
+	/** Copy §12's line in plainer words, with the calendar year (PM317-5). Draft (§27). */
+	nominal: (sen: Sen, year: number) =>
+		`In the ringgit of ${year}, before inflation is taken out: about ${amount(sen)}`,
+	/** What the total adds up, until #318's list (PM317-4). Drafts (§27). */
+	count: (n: number, fromSalary: boolean) =>
+		n === 0
+			? "Adds up EPF from your salary only."
+			: fromSalary
+				? `Adds up ${entries(n)} from What you own, and EPF from your salary.`
+				: `Adds up ${entries(n)} from What you own.`,
+	/** With entries that aren't projected. Draft (§27). */
+	skipped:
+		"Things such as property and vehicles, and entries without a rate, aren't projected.",
 	notAbove:
 		"Your retirement age has to be above your age. Change it to see a projection.",
 	before55: (at55: Sen, at60: Sen) =>
@@ -89,9 +118,21 @@ export const RESULT = {
 		"EPF's benchmark is for age 60, so it shows only when the retirement age is 60.",
 	above75:
 		"EPF contributions stop at 75; after that it grows by dividends only.",
-	/** EPF alone beside its benchmarks at 60. Draft (§27). */
+	/** EPF alone, the dotted line, at 60. Draft (§27): says it counts every account (CR317-3). */
 	epfAlone: (low: Sen, high: Sen) =>
-		`EPF on its own at 60: between ${amount(low)} and ${amount(high)}.`,
+		`EPF on its own at 60, every account: between ${amount(low)} and ${amount(high)}.`,
+	/**
+	 * What EPF's benchmarks are set against: EPF retirement savings, as Your map works them out
+	 * (CONTEXT.md; ADR-0007), so the two pages give one figure (PM317-1, CR317-3). Drafts (§27).
+	 */
+	yourMap: (low: Sen, high: Sen, from55: boolean) =>
+		`EPF's benchmarks are set against EPF retirement savings, as on Your map: ${from55 ? "Akaun 55 and Akaun Emas" : "Akaun Persaraan"} only, on EPF's own assumptions. At 60 that's between ${amount(low)} and ${amount(high)}.`,
+	/** The same without Your map's figure (no EPF savings or no salary saved). */
+	yourMapNone: (from55: boolean) =>
+		`EPF's benchmarks are set against EPF retirement savings, as on Your map: ${from55 ? "Akaun 55 and Akaun Emas" : "Akaun Persaraan"} only, not this total.`,
+	/** With a salary saved and no EPF on What you own (PM317-3; owner question 5). Drafts (§27). */
+	fromZero: `What you own has no EPF savings yet, so EPF here starts from ${formatRinggit(0)} and adds only the contributions from your salary.`,
+	fromZeroLink: "Add your EPF savings on What you own",
 	benchmarkSource: (year: number) =>
 		`EPF's benchmarks at 60 (KWSP, ${year} figure)`,
 	benchmarks: {
@@ -114,32 +155,52 @@ export const CHART = {
 	end: (age: number) => `Retire at ${age}`,
 	/** The figures' names under the chart: the table's columns. */
 	lines: { low: "Low", median: "Middle", high: "High" },
-	/** What each mark is (copy §12's legend, put as one line). Draft (§27). */
-	key: "Line: everything included, middle. Shaded: low to high.",
+	/** The dotted line's name under the chart: copy §12's legend. */
+	also: "EPF on its own",
+	/** What each mark is (copy §12's legend, one line a mark). Drafts (§27), plainer (PM317-5). */
+	key: "Solid line: the middle estimate for everything included. Shaded: low to high.",
+	keyAlso: "Dotted line: EPF on its own, every account, middle estimate.",
+	/** The rule at 55 (CR317-15). Draft (§27). */
+	key55: "The line at 55: when EPF savings can first be taken out.",
 	keyTiers: (year: number) =>
-		`Dashed: EPF's benchmarks at 60 (KWSP, ${year} figure).`,
+		`Short marks at 60: EPF's benchmarks (KWSP, ${year} figure), for EPF retirement savings, not the total.`,
 	tiers: {
 		basic: (amount: Sen) => `Basic Savings ${shortRinggit(amount)}`,
 		adequate: (amount: Sen) => `Adequate Savings ${shortRinggit(amount)}`,
 		enhanced: (amount: Sen) => `Enhanced Savings ${shortRinggit(amount)}`,
+		/** On a narrow chart, beside the mark: the names are in the list under the chart. */
+		short: (amount: Sen) => shortRinggit(amount),
 	},
 	reader: "Age",
 	age: (age: number) => `Age ${age}`,
 	/** What the age reader announces; the first age is the values as typed, not a projection. */
 	reading: (
-		r: { age: number; low: string; median: string; high: string },
+		r: {
+			age: number;
+			low: string;
+			median: string;
+			high: string;
+			also?: string;
+		},
 		projected: boolean,
 	) =>
 		projected
-			? `Age ${r.age}: low about ${r.low}, middle about ${r.median}, high about ${r.high}`
-			: `Age ${r.age}: low ${r.low}, middle ${r.median}, high ${r.high}`,
+			? r.also === undefined
+				? `Age ${r.age}: low about ${r.low}, middle about ${r.median}, high about ${r.high}`
+				: `Age ${r.age}: low about ${r.low}, middle about ${r.median}, high about ${r.high}; EPF on its own about ${r.also}`
+			: r.also === undefined
+				? `Age ${r.age}: low ${r.low}, middle ${r.median}, high ${r.high}`
+				: `Age ${r.age}: low ${r.low}, middle ${r.median}, high ${r.high}; EPF on its own ${r.also}`,
 	table: {
 		caption: "By age, in today's money",
 		columns: { age: "Age", low: "Low", median: "Middle", high: "High" },
 	},
 };
 
-/** The sources' titles (drafts, §27); Your map's for EPF's and DOSM's files. */
+/**
+ * The sources' titles (drafts, §27); Your map's for EPF's and DOSM's files. DOSM's report title is
+ * its English one, in Malay too, marked as in English (CR317-6).
+ */
 export const SOURCES = {
 	wages: (year: number) => `Salaries and Wages Survey Report, ${year}`,
 };

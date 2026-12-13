@@ -2600,7 +2600,7 @@ for (const width of [320, 375] as const)
 /** #316's words, typed from the copy (§5, §10, §25), never imported from the wording modules. */
 const PJ = {
 	en: {
-		uses: "Projections use retirement age 60. Amounts in today's money are what they would buy now, with prices rising 1.8% a year.",
+		uses: "Projections use retirement age 60. Amounts in today's money are what they would buy now, with prices rising 1.8% a year. Change the retirement age on the Simulator",
 		at60: "At 60: about ",
 		basis: {
 			asnb: "ASB's distributions and bonuses, 2016 to 2025",
@@ -2621,7 +2621,7 @@ const PJ = {
 		edit: (name: string, value: string) => `Edit ${name}, ${value}`,
 	},
 	ms: {
-		uses: "Unjuran menggunakan umur persaraan 60. Nilai wang hari ini menunjukkan apa yang boleh dibeli dengan jumlah itu sekarang, selepas mengambil kira kenaikan harga 1.8% setahun.",
+		uses: "Unjuran menggunakan umur persaraan 60. Nilai wang hari ini menunjukkan apa yang boleh dibeli dengan jumlah itu sekarang, selepas mengambil kira kenaikan harga 1.8% setahun. Ubah umur persaraan di Simulator",
 		at60: "Pada umur 60: kira-kira ",
 		basis: {
 			asnb: "rekod agihan dan bonus ASB dari 2016 hingga 2025",

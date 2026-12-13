@@ -542,7 +542,18 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"simulator.SETTINGS.inflationHelp": { rate: [177, { from: 2016, to: 2025 }] },
 	"simulator.RESULT.at": { age: [60], early: [50] },
 	"simulator.RESULT.range": { range: [75_393_732, 106_201_974] },
-	"simulator.RESULT.nominal": { amount: [150_000_000] },
+	"simulator.RESULT.nominal": { amount: [150_000_000, 2056] },
+	"simulator.RESULT.count": {
+		one: [1, false],
+		many: [3, false],
+		withSalary: [2, true],
+		salaryOnly: [0, true],
+	},
+	"simulator.RESULT.yourMap": {
+		persaraan: [30_100_000, 35_200_000, false],
+		from55: [30_100_000, 35_200_000, true],
+	},
+	"simulator.RESULT.yourMapNone": { persaraan: [false], from55: [true] },
 	"simulator.RESULT.before55": { epf: [67_153_711, 80_115_021] },
 	"simulator.RESULT.epfAlone": { range: [74_838_260, 105_557_364] },
 	"simulator.RESULT.benchmarkSource": { year: [2026] },
@@ -553,10 +564,13 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"simulator.CHART.tiers.basic": TIER_AMOUNTS,
 	"simulator.CHART.tiers.adequate": TIER_AMOUNTS,
 	"simulator.CHART.tiers.enhanced": TIER_AMOUNTS,
+	"simulator.CHART.tiers.short": TIER_AMOUNTS,
 	"simulator.CHART.age": { age: [45] },
 	"simulator.CHART.reading": {
 		projected: [READING, true],
 		now: [READING, false],
+		withEpf: [{ ...READING, also: "RM 1,055,574" }, true],
+		withEpfNow: [{ ...READING, also: "RM 45,000" }, false],
 	},
 	"simulator.SOURCES.wages": { year: [2025] },
 	"map.CHART.reading": {

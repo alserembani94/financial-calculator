@@ -23,16 +23,19 @@ import { formatRinggit, type Sen } from "./money";
 export function Money({
 	sen,
 	breakable = false,
+	whole = false,
 }: {
 	/** The amount in whole sen. */
 	sen: Sen;
+	/** Whole ringgit, "RM 1,034,000": for a projection already rounded, as Your map's (#317). */
+	whole?: boolean;
 	/**
 	 * Lets a line break after each comma, "RM 1,062,/019.74", for an amount on a line of its own
 	 * that may not fit a 320px phone at 200% text (#317). "RM" stays with the first digit group.
 	 */
 	breakable?: boolean;
 }) {
-	const text = formatRinggit(sen);
+	const text = formatRinggit(sen, { whole });
 	const at = text.indexOf("RM"); // after a minus sign, when there is one
 	const figure = text.slice(at + 2);
 	const groups = figure.split(",");

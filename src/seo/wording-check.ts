@@ -178,9 +178,6 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// age, salary increase and inflation, never Salary's Details or Options. Only as the card's whole
 	// heading.
 	/^Tetapan anda$/gu,
-	// DOSM's own Malay title for its yearly wage survey, cited beside the Simulator's salary increase
-	// (#317, copy §27): a publication's name, never Petawang's word for a salary.
-	/\bLaporan Survei Gaji & Upah\b/gu,
 	// The DSR and NDI cards (#220, the approved copy, copy §8 and §9). BNM's own Malay term for NDI
 	// in the FSR box (brand.md, checked on bnm.gov.my): the measure, never "Left after commitments".
 	/\bpendapatan boleh guna bersih\b/giu,

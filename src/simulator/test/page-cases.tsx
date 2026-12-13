@@ -1,9 +1,11 @@
 // Tests only (#317): the Simulator, on the whole page in one language: the settings with their help
 // and DOSM's dated references, the total at the retirement age in today's money with its range and
-// ringgit of that year, the chart and the table by age, EPF's benchmarks only at 60 (the reason line
-// otherwise), EPF at 55 and 60 when retiring earlier, contributions stopping at 75, the age that
-// isn't above the retirement age, the no-salary prompt, nothing to project, and the settings kept on
-// the device. SimulatorScreen.test.tsx runs it in English and .ms.test.tsx in Malay, each with every
+// ringgit of that year and what it adds up, the chart with EPF's own dotted line and the table by
+// age, EPF's benchmarks only at 60, as marks beside EPF's line and set against Your map's figure (the
+// reason line otherwise), EPF at 55 and 60 when retiring earlier, contributions stopping at 75, the
+// age that isn't above the retirement age, the no-salary and no-age prompts, EPF from the salary
+// alone, and the settings kept on the device (only those changed; a newer build's record with its
+// own note). Nothing to project, which a saved salary no longer reaches, is ../project.test.ts's. SimulatorScreen.test.tsx runs it in English and .ms.test.tsx in Malay, each with every
 // expected word typed from docs/research/what-you-own-copy.md (§11, §12 and §27's drafts), never
 // imported from the wording modules. The figures come from ../project.ts, whose arithmetic
 // ../project.test.ts checks.
@@ -14,6 +16,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { formatRinggit, type Sen } from "#/design-system";
+import { projection, shownAmount } from "#/projection";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import type { Item } from "#/what-you-own/index";
@@ -39,19 +42,29 @@ export interface PageWords {
 	retireError: string;
 	raise: string;
 	raiseHelp: string;
+	raiseNote: string;
 	inflation: string;
 	inflationHelp: string;
 	rules: string;
 	at: (age: number) => string;
 	range: (low: string, high: string) => string;
-	nominal: (amount: string) => string;
+	nominal: (amount: string, year: number) => string;
+	count: (n: number, fromSalary: boolean) => string;
+	skipped: string;
+	fromZero: string;
+	fromZeroLink: string;
 	chart: (age: number) => string;
 	end: (age: number) => string;
 	key: string;
+	keyAlso: string;
+	key55: string;
 	keyTiers: string;
+	also: string;
 	benchmarkSource: string;
 	benchmarks: [string, string, string];
 	epfAlone: (low: string, high: string) => string;
+	yourMap: (low: string, high: string) => string;
+	yourMapNone: string;
 	notAbove: string;
 	before55: (at55: string, at60: string) => string;
 	benchmarkOnly60: string;
@@ -59,10 +72,9 @@ export interface PageWords {
 	tableCaption: string;
 	columns: [string, string, string, string];
 	estimate: string;
-	noSalary: { title: string; line: string; button: string };
-	nothing: string;
-	nothingLink: string;
+	noSalary: { title: string; line: string; noAge: string; button: string };
 	blocked: string;
+	newer: string;
 	/** The Malay run: the English strings from the wording modules found in a text (none, it expects). */
 	englishIn?: (text: string) => string[];
 }
@@ -165,7 +177,8 @@ function expected(settings: Partial<SimulatorSettings> = {}): Simulated {
 	if (result.state !== "projected") throw new Error(result.state);
 	return result;
 }
-const f = (sen: Sen) => formatRinggit(sen);
+/** An amount as the page shows a projection: to RM1,000, whole ringgit (Your map's W1). */
+const f = (sen: Sen) => formatRinggit(shownAmount(sen), { whole: true });
 
 export function pageCases(W: PageWords) {
 	beforeEach(() => {
@@ -208,6 +221,7 @@ export function pageCases(W: PageWords) {
 			expect(described(field(W.retire))).toBe(norm(W.retireHelp(30)));
 			expect(field(W.raise)).toHaveValue("0.00%");
 			expect(described(field(W.raise))).toBe(norm(W.raiseHelp));
+			expect(read(settings)).toContain(norm(W.raiseNote));
 			expect(field(W.inflation)).toHaveValue("1.77%");
 			expect(described(field(W.inflation))).toBe(norm(W.inflationHelp));
 			expect(read(settings)).toContain(norm(W.rules));
@@ -215,25 +229,53 @@ export function pageCases(W: PageWords) {
 			const figure = screen.getByRole("region", { name: W.at(60) });
 			expect(
 				figure.querySelector('[data-figure="total"]')?.getAttribute("data-sen"),
-			).toBe(String(r.at.median));
+			).toBe(String(shownAmount(r.at.median)));
 			expect(read(figure)).toContain(norm(f(r.at.median)));
 			expect(read(figure)).toContain(norm(W.range(f(r.at.low), f(r.at.high))));
 			expect(read(figure)).toContain(
-				norm(W.nominal(f(r.ringgitOfTheYear.median))),
+				norm(W.nominal(f(r.ringgitOfTheYear.median), 2056)),
 			);
+			// What the total adds up: EPF and the bank account; the house isn't projected (PM317-4).
+			expect(read(figure)).toContain(norm(`${W.count(2, false)} ${W.skipped}`));
 
 			const card = screen.getByRole("region", { name: W.chart(60) });
 			expect(within(card).getByRole("img", { name: W.chart(60) })).toBeTruthy();
 			// The axis is drawn for sight only; its words are the chart's.
 			expect(norm(card.textContent ?? "")).toContain(norm(W.end(60)));
-			expect(read(card)).toContain(norm(W.key));
-			expect(read(card)).toContain(norm(W.keyTiers));
+			for (const key of [W.key, W.keyAlso, W.key55, W.keyTiers])
+				expect(read(card)).toContain(norm(key));
 			expect(read(card)).toContain(norm(W.benchmarkSource));
 			for (const name of W.benchmarks) expect(read(card)).toContain(name);
 			const epf = r.epf;
 			if (!epf) throw new Error("no EPF");
 			expect(read(card)).toContain(
 				norm(W.epfAlone(f(epf.at.low), f(epf.at.high))),
+			);
+			// EPF on its own is its own dotted line, and the tiers are short marks at 60 beside it,
+			// their labels in a column of their own, never across the total (PM317-1, QA317-2).
+			expect(card.querySelector('[data-line="also"]')).not.toBeNull();
+			expect(card.querySelectorAll("[data-tier-mark]")).toHaveLength(3);
+			expect(
+				card.querySelectorAll("[data-tier-gutter] [data-tier-label]"),
+			).toHaveLength(3);
+			expect(read(card)).toContain(norm(`${W.also} ${f(epf.path[30] ?? 0)}`));
+			// What the tiers are set against: Your map's EPF retirement savings, as Your map shows it.
+			const map = projection(
+				{ salary: 500_000, age: 30, status: "single", children: 0 },
+				4_500_000,
+				{ savings: "conventional", year: 2026 },
+			);
+			if (map.reason !== null) throw new Error(map.reason);
+			const basic = map.tiers.basic.amount;
+			const mapF = (sen: Sen) =>
+				formatRinggit(shownAmount(sen, basic), { whole: true });
+			expect(read(card)).toContain(
+				norm(
+					W.yourMap(
+						mapF(map.scenarios.low.todaysMoney),
+						mapF(map.scenarios.high.todaysMoney),
+					),
+				),
 			);
 			expect(read(card)).not.toContain(norm(W.benchmarkOnly60));
 			expect(read(card)).toContain(norm(W.estimate));
@@ -252,7 +294,7 @@ export function pageCases(W: PageWords) {
 				card
 					.querySelector('[data-figure="60-median"]')
 					?.getAttribute("data-sen"),
-			).toBe(String(r.at.median));
+			).toBe(String(shownAmount(r.at.median)));
 			expect(within(card).getAllByRole("table")).toHaveLength(1);
 			// No signal colour anywhere on the result.
 			expect(container.querySelector("[data-tone]")).toBeNull();
@@ -266,7 +308,10 @@ export function pageCases(W: PageWords) {
 			await visit();
 			const user = userEvent.setup();
 			await user.clear(field(W.retire));
-			await user.type(field(W.retire), "50");
+			// A half-typed "5" isn't above the age: it isn't kept (CR317-11).
+			await user.type(field(W.retire), "5");
+			expect(kept()).toBeNull();
+			await user.type(field(W.retire), "0");
 			const r = expected({ retire: 50 });
 			await waitFor(() =>
 				expect(screen.getByRole("region", { name: W.at(50) })).toBeTruthy(),
@@ -280,7 +325,8 @@ export function pageCases(W: PageWords) {
 			expect(read(card)).toContain(
 				norm(W.before55(f(later.at55), f(later.at60))),
 			);
-			expect(kept()).toMatchObject({ version: 1, retire: 50 });
+			// Only what was changed is kept: inflation follows its default (CR317-4).
+			expect(kept()).toEqual({ version: 1, retire: 50 });
 		});
 
 		it("retiring past 75: EPF contributions stop at 75, with the line", async () => {
@@ -301,6 +347,9 @@ export function pageCases(W: PageWords) {
 			const user = userEvent.setup();
 			await user.clear(field(W.retire));
 			await user.type(field(W.retire), "45");
+			// Not above the age: kept once the field is left (CR317-11).
+			expect(kept()).toBeNull();
+			await user.tab();
 			await waitFor(() => expect(page()).toContain(norm(W.notAbove)));
 			expect(result()).toBeNull();
 			expect(screen.queryByRole("img", { name: W.chart(45) })).toBeNull();
@@ -332,8 +381,8 @@ export function pageCases(W: PageWords) {
 				expect(field(W.retire)).toHaveAttribute("aria-invalid", "true"),
 			);
 			expect(page()).toContain(norm(W.retireError));
-			// The last age that passed, 10, is what's kept and shown.
-			expect(kept()).toMatchObject({ retire: 10 });
+			// Nothing on the way was above the age (1, 10), so nothing is kept (CR317-11).
+			expect(kept()).toBeNull();
 		});
 
 		it("without a salary: the prompt, no salary increase, and what doesn't depend on salary still projects", async () => {
@@ -351,25 +400,35 @@ export function pageCases(W: PageWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("with no age anywhere: only the prompt", async () => {
+		it("with no age anywhere: only the prompt, which says nothing shows yet (QA317-1)", async () => {
 			own([BANK]);
 			await visit();
-			expect(
-				screen.getByRole("region", { name: W.noSalary.title }),
-			).toBeTruthy();
+			const prompt = screen.getByRole("region", { name: W.noSalary.title });
+			expect(read(prompt)).toContain(norm(W.noSalary.noAge));
+			expect(read(prompt)).not.toContain(norm(W.noSalary.line));
 			expect(screen.queryByRole("region", { name: W.settings })).toBeNull();
 			expect(result()).toBeNull();
 		});
 
-		it("nothing that projects: the line and a link to What you own", async () => {
+		it("a salary and no EPF on What you own: EPF from RM 0, said so, with a link to add it (PM317-3)", async () => {
 			saveSalary();
-			own([HOUSE]);
-			await visit();
-			const card = document.querySelector('[data-result="nothing"]');
-			expect(read(card)).toContain(norm(W.nothing));
+			own([BANK, HOUSE]);
+			const { container } = await visit();
+			const r = expected();
+			expect(r.epf?.fromZero).toBe(true);
+			const figure = screen.getByRole("region", { name: W.at(60) });
+			expect(read(figure)).toContain(norm(`${W.count(1, true)} ${W.skipped}`));
+			expect(read(figure)).toContain(norm(W.fromZero));
 			expect(
-				within(card as HTMLElement).getByRole("link", { name: W.nothingLink }),
+				within(figure).getByRole("link", { name: W.fromZeroLink }),
 			).toHaveAttribute("href", W.path.replace("simulator", "what-you-own"));
+			const card = screen.getByRole("region", { name: W.chart(60) });
+			// Your map has no figure without EPF savings: the tiers' basis, with no figure.
+			expect(read(card)).toContain(norm(W.yourMapNone));
+			// The salary increase now changes EPF, so it shows.
+			expect(field(W.raise)).toBeTruthy();
+			if (W.englishIn) expect(W.englishIn(read(document.body))).toEqual([]);
+			expect(await axe(container)).toHaveNoViolations();
 		});
 
 		it("reads the saved settings back, and a newer build's record is read-only with the note", async () => {
@@ -380,7 +439,11 @@ export function pageCases(W: PageWords) {
 			expect(field(W.retire)).toHaveValue("58");
 			expect(field(W.raise)).toHaveValue("3.00%");
 			expect(field(W.inflation)).toHaveValue("2.50%");
-			expect(page()).toContain(norm(W.blocked));
+			// Its own note, in the settings card: the browser is saving, this build won't write over
+			// a newer record (QA317-3).
+			const settings = screen.getByRole("region", { name: W.settings });
+			expect(read(settings)).toContain(norm(W.newer));
+			expect(page()).not.toContain(norm(W.blocked));
 			const user = userEvent.setup();
 			await user.clear(field(W.retire));
 			await user.type(field(W.retire), "59");
