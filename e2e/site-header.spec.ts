@@ -1074,28 +1074,35 @@ test.describe("More with a mouse (#166)", () => {
 // as More, with the tools as one row of cards, and works as More does (hover, click, keyboard,
 // Escape, less motion). Commitments is its first card, at its old address.
 test.describe("Tools (#324)", () => {
+	// Tax relief (#326) and its guide, How tax relief works (#334), as well (#335): a tool's page
+	// marks Tools, and the guide is under More.
 	for (const path of [
 		"/salary",
 		"/ms/salary",
 		"/commitments",
 		"/ms/commitments",
+		"/tax-relief",
+		"/ms/tax-relief",
+		"/reliefs",
+		"/ms/reliefs",
 	])
-		test(`${path}: reads Salary, Tools, Your map, More in the page's language, one row at 1160px`, async ({
+		test(`${path}: reads Salary, Tools, Your map, More in the page's language, one row at laptop widths`, async ({
 			page,
 		}) => {
 			await seed(page);
-			await page.setViewportSize({ width: 1160, height: 800 });
-			await page.goto(path);
-			const { NAV } = pageWords(page);
-			await expect(
-				nav(page).locator(":scope > ul > li > :is(a, button)"),
-			).toHaveText([NAV.salary, NAV.tools, NAV.map, NAV.more]);
-			expect(NAV.tools).toBe(path.startsWith("/ms") ? "Alatan" : "Tools");
-			// No top-level link to Commitments: its one way in is Tools (and the drawer's group).
-			await expect(
-				nav(page).getByRole("link", { name: NAV.commitments }),
-			).toHaveCount(0);
-			await expectOneRow(page, path, "1160px with Tools");
+			for (const width of [1160, 1280, 1366, 1440]) {
+				await page.setViewportSize({ width, height: 800 });
+				await page.goto(path);
+				const { NAV } = pageWords(page);
+				await expect(
+					nav(page).locator(":scope > ul > li > :is(a, button)"),
+				).toHaveText([NAV.salary, NAV.tools, NAV.map, NAV.more]);
+				expect(NAV.tools).toBe(path.startsWith("/ms") ? "Alatan" : "Tools");
+				// No top-level link to a tool: their one way in is Tools (and the drawer's group).
+				for (const name of [NAV.commitments, NAV["tax-relief"]])
+					await expect(nav(page).getByRole("link", { name })).toHaveCount(0);
+				await expectOneRow(page, path, `${width}px with Tools`);
+			}
 		});
 
 	test("the panel spans the header row as More's does, its cards in one row inside the window", async ({

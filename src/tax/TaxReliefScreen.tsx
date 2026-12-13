@@ -875,7 +875,12 @@ function Counted({ counted }: { counted: AlreadyCounted }) {
 					    hidden but focusable to some browsers (axe's aria-hidden-focus). */}
 					{open ? (
 						<p className="mt-2">
-							<Link href={href(`/salary${EDIT_HASH}`)}>{COUNTED.edit}</Link>
+							<Link
+								href={href(`/salary${EDIT_HASH}`)}
+								className="min-h-11 items-center"
+							>
+								{COUNTED.edit}
+							</Link>
 						</p>
 					) : null}
 				</Disclosure>
@@ -913,8 +918,14 @@ function Sources({ zakat }: { zakat: boolean }) {
 	const { READING, CONTROLS } = useWords(SITE_WORDS);
 	const lang = useLang();
 	const headingId = useId();
+	// Each on its own line, so each is the 44px target the other links are (#335).
 	const link = (href: string, title: string) => (
-		<Link href={href} target="_blank" newTabLabel={CONTROLS.newTab}>
+		<Link
+			href={href}
+			target="_blank"
+			newTabLabel={CONTROLS.newTab}
+			className="min-h-11 items-center"
+		>
 			{title}
 		</Link>
 	);
