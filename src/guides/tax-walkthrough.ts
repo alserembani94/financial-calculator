@@ -14,7 +14,7 @@ import {
 	socsoEisCap,
 	taxAtRates,
 } from "#/tax/calculate";
-import { fileRelief, selfRebate, taxBrackets } from "#/tax/reliefs";
+import { fileRelief, reliefFor, selfRebate, taxBrackets } from "#/tax/reliefs";
 
 /**
  * The walkthrough's one example, the same for everyone (#358): someone single, aged 30, earning
@@ -36,7 +36,7 @@ export type WalkthroughExample = {
 
 /** One band's slice of chargeable income, and the tax on it. */
 export interface Slice {
-	/** Where the slice starts: the band's lower bound. */
+	/** Where the slice starts: the band's lower bound (where #372's drawing places it). */
 	from: Sen;
 	/** How much of chargeable income falls in the band. */
 	width: Sen;
@@ -186,9 +186,8 @@ export function walkthroughFigures(
 		salary,
 	);
 	const donationShareBp =
-		counted.approvedCap === null || salaryYear === 0
-			? 0
-			: Math.round((counted.approvedCap * 10_000) / salaryYear);
+		reliefFor(year, "donations")?.choices.find((c) => c.id === "approvedBody")
+			?.shareOfIncomeBp ?? 0;
 	const afterDonations = income - counted.counted;
 
 	const cfg = CONFIG[year];

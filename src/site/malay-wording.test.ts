@@ -47,6 +47,7 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"site.NAV.menu": "Menu is the standard Malay word",
 	"guides.RELIEFS.walk.steps[0].sums[1].label":
 		"Bonus is the standard Malay word (#371)",
+	// Its index is the rebates step's, which moves if a year has a different number of bands.
 	"guides.RELIEFS.walk.steps[10].sums[1].label":
 		"Zakat is the same word in Malay (#371)",
 	"site.LANGUAGE_NAMES.en.name": "each language's name, written in itself",

@@ -65,6 +65,18 @@ describe.each([
 				`${W.announce(n, total, step.heading)} ${step.sentence}`,
 			);
 			heard.push(live.textContent ?? "");
+			// Only the total is bold, and the dot for this step is the one marked.
+			const rows = within(card).getAllByRole("listitem");
+			expect(
+				rows.map((r) => r.className.includes("font-semibold")),
+				step.id,
+			).toEqual(step.sums.map((l) => l.total === true));
+			const dots = [
+				...(card.querySelector('[aria-hidden="true"]')?.children ?? []),
+			];
+			expect(
+				dots.map((d) => d.className.includes("bg-interactive-primary")),
+			).toEqual(W.steps.map((_, k) => k === n - 1));
 			// Exactly this step's sums: nothing left over from the step before.
 			expect(
 				within(card)

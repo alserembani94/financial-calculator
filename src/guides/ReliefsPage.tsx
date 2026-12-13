@@ -1,4 +1,4 @@
-import { useLang, useWords } from "#/site/page-language";
+import { useWords } from "#/site/page-language";
 import { Section } from "#/site/ReadingPage";
 import { GuidePage, sentence, ToTool } from "./GuidePage";
 import { TaxWalkthrough } from "./TaxWalkthrough";
@@ -16,7 +16,6 @@ import { GUIDE_WORDS } from "./words";
  */
 export function ReliefsPage() {
 	const { RELIEFS } = useWords(GUIDE_WORDS);
-	const lang = useLang();
 	return (
 		<GuidePage guide="reliefs" title={RELIEFS.title}>
 			<Section id="three-ways" title={RELIEFS.ways.heading}>
@@ -26,7 +25,7 @@ export function ReliefsPage() {
 			</Section>
 
 			<Section id="one-year-step-by-step" title={RELIEFS.walk.heading}>
-				<TaxWalkthrough key={lang} words={RELIEFS.walk} />
+				<TaxWalkthrough words={RELIEFS.walk} />
 			</Section>
 
 			<Section id="same-amount-three-ways" title={RELIEFS.example.heading}>

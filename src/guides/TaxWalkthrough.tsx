@@ -53,16 +53,15 @@ function Sums({ lines }: { lines: WalkStep["sums"] }) {
 export function TaxWalkthrough({ words }: { words: WalkWords }) {
 	const { steps } = words;
 	const total = steps.length;
-	const [at, setAt] = useState(0);
+	const [index, setIndex] = useState(0);
 	const [said, setSaid] = useState("");
 	const nextId = useId();
-	const index = Math.min(at, total - 1);
 	const step = steps[index];
 	const lastStep = index === total - 1;
 
 	const go = (to: number) => {
 		const shown = steps[to];
-		setAt(to);
+		setIndex(to);
 		setSaid(
 			`${words.announce(to + 1, total, shown.heading)} ${shown.sentence}`,
 		);
@@ -101,6 +100,7 @@ export function TaxWalkthrough({ words }: { words: WalkWords }) {
 					</span>
 				</div>
 				<p className="text-body">{step.sentence}</p>
+				{/* Keyed by step, so a step's list never keeps a row from the one before. */}
 				<Sums key={step.id} lines={step.sums} />
 				{step.small ? (
 					<p className="text-content-secondary text-small">{step.small}</p>

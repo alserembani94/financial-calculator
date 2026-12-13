@@ -158,15 +158,34 @@ describe("the walkthrough's figures (#371)", () => {
 		expect(f.pcbMonth + f.pcbOnBonus).toBe(86_750);
 	});
 
-	it("use the bonus PCB shortcut only where it matches LHDN's method: a salary above about RM4,010 a month", () => {
+	it("use the bonus PCB shortcut only where it matches LHDN's method, with the rebate as PCB counts it", () => {
 		expect(TAX_WALKTHROUGH_EXAMPLE.salary).toBeGreaterThan(401_000);
-		// No bonus, no PCB on it.
-		expect(
-			bonusPcbByShortcut(2026, 7_200_000, 0, {
-				withoutBonus: 792_000,
-				withBonus: 792_000,
-			}),
-		).toBe(0);
+		const none = { withoutBonus: 0, withBonus: 0 };
+		expect(bonusPcbByShortcut(2026, 7_200_000, 0, none)).toBe(0);
+		// RM24,000 a year less the RM9,000 self relief: RM15,000, tax RM100, after the RM400 rebate
+		// RM0. A RM10,000 bonus brings it to RM25,000: RM300 at the rates, still under the rebate's
+		// line, so RM0 too.
+		expect(bonusPcbByShortcut(2026, 2_400_000, 1_000_000, none)).toBe(0);
+		// A RM30,000 bonus brings it to RM45,000: RM1,200, above the line, so no rebate.
+		expect(bonusPcbByShortcut(2026, 2_400_000, 3_000_000, none)).toBe(120_000);
+	});
+
+	it("hold each relief, the donation and zakat to their limits, for an example past them", () => {
+		const past = walkthroughFigures(2026, {
+			...TAX_WALKTHROUGH_EXAMPLE,
+			lifeInsurance: 500_000,
+			donation: 2_000_000,
+			zakat: 5_000_000,
+		});
+		// Life insurance up to its RM3,000; the donation up to 10% of RM72,000 of salary, as Tax relief
+		// counts it; zakat only as far as the tax goes, so nothing is owed and all PCB comes back.
+		expect(past.reliefs.lifeInsurance).toBe(past.reliefs.lifeInsuranceCap);
+		expect(past.reliefs.lifeInsuranceCap).toBe(300_000);
+		expect(past.donation).toBe(720_000);
+		expect(past.zakat).toBe(past.taxAtRates - past.rebate.taken);
+		expect(past.taxForYear).toBe(0);
+		expect(past.refund).toBe(past.pcbForYear);
+		expect(past.donationShareBp).toBe(1_000);
 	});
 
 	it("count salary and bonus EPF together under the EPF limit", () => {
