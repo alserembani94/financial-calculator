@@ -2043,6 +2043,9 @@ for (const path of PATHS)
 		await page.getByRole("option", { name: L.life }).focus();
 		await page.keyboard.press("Enter");
 		await expect(page.getByRole("listbox")).toHaveCount(0);
+		// The closed list hands focus back to its button a moment later. Focusing TP1's Yes before
+		// then loses it to that hand-back, and Space lands on the button, not the radio (CI only).
+		await expect(countsAs).toBeFocused();
 		await expect(
 			page.locator('[data-list="checked"] [data-line="1"]'),
 		).toHaveCount(1);
@@ -2055,6 +2058,7 @@ for (const path of PATHS)
 			.getByRole("radiogroup", { name: A.tp1 })
 			.getByRole("radio", { name: A.yes, exact: true });
 		await tp1Yes.focus();
+		await expect(tp1Yes).toBeFocused();
 		await page.keyboard.press("Space");
 		await expect(tp1Yes).toBeChecked();
 		await expect(page.getByText(A.tp1Yes)).toBeVisible();
