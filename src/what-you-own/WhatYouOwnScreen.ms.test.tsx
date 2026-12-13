@@ -93,7 +93,7 @@ pageCases({
 	],
 	noteButton: "Apa ini?",
 	noteName: (kind) => `Apa ini? ${kind}`,
-	guides: "Lagi dalam panduan Simpanan dan pelaburan",
+	guides: "Baca lebih lanjut dalam panduan Simpanan dan pelaburan",
 	guidesHref: "/ms/savings-and-investments",
 	newTab: "(dibuka dalam tab baharu)",
 	notes: {
@@ -106,7 +106,7 @@ pageCases({
 			],
 		},
 		"Deposit tetap": {
-			note: "Wang disimpan di bank untuk tempoh dan kadar yang tetap. Mengeluarkannya lebih awal boleh mengurangkan faedah atau keuntungan.",
+			note: "Wang disimpan di bank untuk tempoh dan kadar yang tetap. Pengeluaran awal boleh mengurangkan faedah atau keuntungan.",
 			// The guide's own line, as the bank account's (CR309-2, #309).
 			check: [
 				"Adakah bank ini berlesen?",
@@ -114,41 +114,41 @@ pageCases({
 			],
 		},
 		KWSP: {
-			note: "Simpanan KWSP anda, mengikut akaun, seperti dalam aplikasi KWSP. Caruman daripada gaji dikira daripada Gaji.",
+			note: "Simpanan KWSP anda bagi setiap akaun, seperti yang dipaparkan dalam aplikasi KWSP. Caruman daripada gaji anda dikira di halaman Gaji.",
 		},
 		"Unit amanah ASNB": {
-			note: "Unit dalam dana Amanah Saham Nasional Berhad. Dana harga tetap kekal RM 1.00 seunit dan membayar agihan tahunan.",
+			note: "Unit dalam dana yang diuruskan oleh Amanah Saham Nasional Berhad. Dana harga tetap kekal pada harga RM 1.00 seunit dan membayar agihan setiap tahun.",
 		},
 		"Tabung Haji": {
-			note: "Simpanan dengan Lembaga Tabung Haji, yang membayar keuntungan tahunan. Sebahagiannya mungkin dikhaskan untuk haji.",
+			note: "Simpanan dengan Lembaga Tabung Haji, yang membayar agihan keuntungan setiap tahun. Sebahagiannya mungkin dikhaskan untuk haji.",
 		},
 		SSPN: {
-			note: "Simpanan untuk pengajian tinggi anak, dikendalikan oleh PTPTN. Ia membayar dividen tahunan, dan simpanan anda boleh dikira untuk pelepasan cukai.",
+			note: "Simpanan untuk pengajian tinggi anak, dikendalikan oleh PTPTN, yang membayar dividen setiap tahun. Jumlah yang anda simpan boleh layak untuk pelepasan cukai.",
 		},
 		PRS: {
 			// Draf (#309).
-			note: "Dana persaraan sukarela. 70% disimpan hingga umur 55; 30% boleh dikeluarkan setahun sekali, mulai setahun selepas menjadi ahli, dengan penalti cukai 8%, atau tanpa penalti jika untuk perumahan atau penjagaan kesihatan. Caruman anda boleh dikira untuk pelepasan cukai.",
+			note: "Dana persaraan sukarela. 70% daripada setiap caruman disimpan hingga umur 55. Baki 30% boleh dikeluarkan setahun sekali, mulai setahun selepas menjadi ahli, dengan penalti cukai 8%, atau tanpa penalti jika untuk perumahan atau penjagaan kesihatan. Caruman anda boleh layak untuk pelepasan cukai.",
 			check: [
 				"Penyedia PRS:",
 				"senarai Pentadbir Pencen Swasta (dalam bahasa Inggeris)",
 			],
 		},
 		"Unit amanah": {
-			note: "Unit dalam dana yang menghimpunkan wang ramai orang. Harganya naik turun mengikut aset dana.",
+			note: "Unit dalam dana yang mengumpulkan wang ramai pelabur. Harganya naik turun mengikut nilai pelaburan dana itu.",
 			check: [
 				"Semak syarikat:",
 				"Investment Checker Suruhanjaya Sekuriti (dalam bahasa Inggeris)",
 			],
 		},
 		"Saham, ETF atau REIT": {
-			note: "Sebahagian syarikat, dana atau amanah hartanah, yang dibeli dan dijual di bursa saham. Harganya berubah setiap hari dagangan.",
+			note: "Bahagian pemilikan dalam syarikat, dana atau amanah pelaburan hartanah, yang dibeli dan dijual di bursa saham. Harganya berubah setiap hari dagangan.",
 			check: [
 				"Semak syarikat:",
 				"Investment Checker Suruhanjaya Sekuriti (dalam bahasa Inggeris)",
 			],
 		},
 		Emas: {
-			note: "Emas dalam simpanan anda, atau emas yang disimpan untuk anda dalam akaun. Masukkan gram dan harga segram hari ini seperti yang anda lihat.",
+			note: "Emas dalam simpanan anda, atau emas yang disimpan untuk anda dalam akaun. Masukkan jumlah gram dan harga segram yang anda lihat hari ini.",
 		},
 		"Pelaburan lain": {
 			note: "Pelaburan yang tiada dalam senarai ini, seperti kripto atau saham syarikat persendirian.",
@@ -159,13 +159,13 @@ pageCases({
 		},
 		Hartanah: {
 			// Draf (#309).
-			note: "Rumah atau tanah milik anda, mengikut anggaran anda sendiri harga jualannya hari ini.",
+			note: "Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri.",
 		},
 		Kenderaan: {
-			note: "Kereta atau motosikal milik anda, mengikut anggaran anda sendiri harga jualannya hari ini.",
+			note: "Kereta atau motosikal milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri.",
 		},
 		"Barang lain milik anda": {
-			note: "Barang lain yang boleh dijual, atau wang yang orang lain berhutang kepada anda.",
+			note: "Barang lain yang boleh dijual, atau wang yang terhutang kepada anda.",
 		},
 	},
 	epfName: "KWSP",

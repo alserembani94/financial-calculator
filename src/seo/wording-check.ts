@@ -148,10 +148,10 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// The CCRIS explainer's link to the "Apa itu CCRIS?" guide on Commitments (#226, the approved
 	// copy §7.1): "read the full guide", naming that one page, only as the link's whole text.
 	/^Baca panduan penuh$/gu,
-	// What you own's picker notes (#309, copy §9 "Guides link in every note"): "more in the Savings
-	// and investments guides", the Guides group by its name, never one page's (CONTEXT.md), only as
-	// the link's whole text.
-	/^Lagi dalam panduan Simpanan dan pelaburan$/gu,
+	// What you own's picker notes (#309, copy §9 "Guides link in every note"): "read more in the
+	// Savings and investments guides", the Guides group by its name, never one page's (CONTEXT.md),
+	// only as the link's whole text.
+	/^Baca lebih lanjut dalam panduan Simpanan dan pelaburan$/gu,
 	// Commitments (#218, the approved copy): "Not sure what you owe?", the reader's own doubt, not
 	// a claim that a figure is exact; and "day-to-day spending", named as what isn't a commitment
 	// (CONTEXT.md, Commitment).

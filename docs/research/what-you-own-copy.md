@@ -135,7 +135,7 @@ No string names a platform, app, broker or fund house (owner's rule, 2026-12-12)
 | Group | Things | Barang |
 | Note button | What is this? | Apa ini? |
 | Note button (screen readers) | What is this? {kind} (changed in #309 review, owner to confirm; was "What is {kind}?") | Apa ini? {kind} (changed in #309 review, owner to confirm; was "Apa itu {kind}?") |
-| Guides link in every note | More in the Savings and investments guides | Lagi dalam panduan Simpanan dan pelaburan |
+| Guides link in every note | More in the Savings and investments guides | Baca lebih lanjut dalam panduan Simpanan dan pelaburan (Malay specialist, #309; was "Lagi dalam panduan Simpanan dan pelaburan") |
 | Cancel | Cancel | Batal |
 
 Each choice: name · line, then its "What is this?" note.
@@ -146,35 +146,35 @@ Each choice: name · line, then its "What is this?" note.
 | note | Money in a savings or current account. You can take it out any day. PIDM protects deposits up to RM 250,000 per person at each member bank. | Wang dalam akaun simpanan atau semasa. Boleh dikeluarkan bila-bila masa. PIDM melindungi deposit sehingga RM 250,000 bagi setiap orang di setiap bank ahli. |
 | check | Is the bank licensed? Bank Negara Malaysia's list | Adakah bank ini berlesen? Senarai Bank Negara Malaysia |
 | Fixed deposit | Fixed deposit · Money placed for a fixed time | Deposit tetap · Wang disimpan untuk tempoh tetap |
-| note | Money placed with a bank for a fixed time at a fixed rate. Taking it out early can cost some of the interest or profit. | Wang disimpan di bank untuk tempoh dan kadar yang tetap. Mengeluarkannya lebih awal boleh mengurangkan faedah atau keuntungan. |
+| note | Money placed with a bank for a fixed time at a fixed rate. Taking it out early can cost some of the interest or profit. | Wang disimpan di bank untuk tempoh dan kadar yang tetap. Pengeluaran awal boleh mengurangkan faedah atau keuntungan. (Malay specialist, #309; was "Wang disimpan di bank untuk tempoh dan kadar yang tetap. Mengeluarkannya lebih awal boleh mengurangkan faedah atau keuntungan.") |
 | EPF | EPF · Persaraan, Sejahtera and Fleksibel | KWSP · Persaraan, Sejahtera dan Fleksibel |
-| note | Your EPF savings, by account, as the KWSP app shows them. Your salary's contributions are worked out from Salary. | Simpanan KWSP anda, mengikut akaun, seperti dalam aplikasi KWSP. Caruman daripada gaji dikira daripada Gaji. |
+| note | Your EPF savings, by account, as the KWSP app shows them. Your salary's contributions are worked out from Salary. | Simpanan KWSP anda bagi setiap akaun, seperti yang dipaparkan dalam aplikasi KWSP. Caruman daripada gaji anda dikira di halaman Gaji. (Malay specialist, #309; was "Simpanan KWSP anda, mengikut akaun, seperti dalam aplikasi KWSP. Caruman daripada gaji dikira daripada Gaji.") |
 | ASNB | ASNB unit trust · ASB, ASM and other ASNB funds | Unit amanah ASNB · ASB, ASM dan dana ASNB lain |
-| note | Units in a fund run by Amanah Saham Nasional Berhad. Fixed-price funds stay at RM 1 a unit and pay a yearly distribution. | Unit dalam dana Amanah Saham Nasional Berhad. Dana harga tetap kekal RM 1 seunit dan membayar agihan tahunan. |
+| note | Units in a fund run by Amanah Saham Nasional Berhad. Fixed-price funds stay at RM 1 a unit and pay a yearly distribution. | Unit dalam dana yang diuruskan oleh Amanah Saham Nasional Berhad. Dana harga tetap kekal pada harga RM 1 seunit dan membayar agihan setiap tahun. (Malay specialist, #309; was "Unit dalam dana Amanah Saham Nasional Berhad. Dana harga tetap kekal RM 1 seunit dan membayar agihan tahunan.") |
 | Tabung Haji | Tabung Haji · Savings with Lembaga Tabung Haji | Tabung Haji · Simpanan dengan Lembaga Tabung Haji |
-| note | Savings with Lembaga Tabung Haji, which pays a yearly profit. Part may be kept for the hajj. | Simpanan dengan Lembaga Tabung Haji, yang membayar keuntungan tahunan. Sebahagiannya mungkin dikhaskan untuk haji. |
+| note | Savings with Lembaga Tabung Haji, which pays a yearly profit. Part may be kept for the hajj. | Simpanan dengan Lembaga Tabung Haji, yang membayar agihan keuntungan setiap tahun. Sebahagiannya mungkin dikhaskan untuk haji. (Malay specialist, #309; was "Simpanan dengan Lembaga Tabung Haji, yang membayar keuntungan tahunan. Sebahagiannya mungkin dikhaskan untuk haji.") |
 | SSPN | SSPN · Education savings with PTPTN | SSPN · Simpanan pendidikan dengan PTPTN |
-| note | Savings for a child's higher education, run by PTPTN. It pays a yearly dividend, and what you put in can count for tax relief. | Simpanan untuk pengajian tinggi anak, dikendalikan oleh PTPTN. Ia membayar dividen tahunan, dan simpanan anda boleh dikira untuk pelepasan cukai. |
+| note | Savings for a child's higher education, run by PTPTN. It pays a yearly dividend, and what you put in can count for tax relief. | Simpanan untuk pengajian tinggi anak, dikendalikan oleh PTPTN, yang membayar dividen setiap tahun. Jumlah yang anda simpan boleh layak untuk pelepasan cukai. (Malay specialist, #309; was "Simpanan untuk pengajian tinggi anak, dikendalikan oleh PTPTN. Ia membayar dividen tahunan, dan simpanan anda boleh dikira untuk pelepasan cukai.") |
 | PRS | PRS · Private Retirement Scheme | PRS · Skim Persaraan Swasta |
-| note | A voluntary retirement fund. 70% stays until 55; 30% can be taken out once a year, with an 8% tax penalty. What you put in can count for tax relief. | Dana persaraan sukarela. 70% disimpan hingga umur 55; 30% boleh dikeluarkan setahun sekali, dengan penalti cukai 8%. Caruman anda boleh dikira untuk pelepasan cukai. |
+| note | A voluntary retirement fund. 70% stays until 55; 30% can be taken out once a year, with an 8% tax penalty. What you put in can count for tax relief. | Dana persaraan sukarela. 70% daripada setiap caruman disimpan hingga umur 55. Baki 30% boleh dikeluarkan setahun sekali, dengan penalti cukai 8%. Caruman anda boleh layak untuk pelepasan cukai. (Malay specialist, #309; the note ships §21's draft; was "Dana persaraan sukarela. 70% disimpan hingga umur 55; 30% boleh dikeluarkan setahun sekali, dengan penalti cukai 8%. Caruman anda boleh dikira untuk pelepasan cukai.") |
 | check | PRS providers: the Private Pension Administrator's list | Penyedia PRS: senarai Pentadbir Pencen Swasta |
 | Unit trust | Unit trust · Other unit trust funds | Unit amanah · Dana unit amanah lain |
-| note | Units in a fund that pools many people's money. Its price goes up and down with what the fund holds. | Unit dalam dana yang menghimpunkan wang ramai orang. Harganya naik turun mengikut aset dana. |
+| note | Units in a fund that pools many people's money. Its price goes up and down with what the fund holds. | Unit dalam dana yang mengumpulkan wang ramai pelabur. Harganya naik turun mengikut nilai pelaburan dana itu. (Malay specialist, #309; was "Unit dalam dana yang menghimpunkan wang ramai orang. Harganya naik turun mengikut aset dana.") |
 | check | Check a firm: the Securities Commission's Investment Checker | Semak syarikat: Investment Checker Suruhanjaya Sekuriti |
 | Shares, ETFs or REITs | Shares, ETFs or REITs · On Bursa Malaysia or abroad | Saham, ETF atau REIT · Di Bursa Malaysia atau luar negara |
-| note | A part of a company, a fund or a property trust, bought and sold on a stock exchange. The price changes every trading day. | Sebahagian syarikat, dana atau amanah hartanah, yang dibeli dan dijual di bursa saham. Harganya berubah setiap hari dagangan. |
+| note | A part of a company, a fund or a property trust, bought and sold on a stock exchange. The price changes every trading day. | Bahagian pemilikan dalam syarikat, dana atau amanah pelaburan hartanah, yang dibeli dan dijual di bursa saham. Harganya berubah setiap hari dagangan. (Malay specialist, #309; was "Sebahagian syarikat, dana atau amanah hartanah, yang dibeli dan dijual di bursa saham. Harganya berubah setiap hari dagangan.") |
 | check | Check a firm: the Securities Commission's Investment Checker | Semak syarikat: Investment Checker Suruhanjaya Sekuriti |
 | Gold | Gold · Bars, coins or a gold account | Emas · Jongkong, syiling atau akaun emas |
-| note | Gold you hold, or gold kept for you in an account. Enter the grams and today's price a gram as you see it. | Emas dalam simpanan anda, atau emas yang disimpan untuk anda dalam akaun. Masukkan gram dan harga segram hari ini seperti yang anda lihat. |
+| note | Gold you hold, or gold kept for you in an account. Enter the grams and today's price a gram as you see it. | Emas dalam simpanan anda, atau emas yang disimpan untuk anda dalam akaun. Masukkan jumlah gram dan harga segram yang anda lihat hari ini. (Malay specialist, #309; was "Emas dalam simpanan anda, atau emas yang disimpan untuk anda dalam akaun. Masukkan gram dan harga segram hari ini seperti yang anda lihat.") |
 | Property | Property · House, flat or land | Hartanah · Rumah, pangsapuri atau tanah |
-| note | A home or land you own, at your own estimate of what it would sell for today. If it has a loan on Commitments, link it. | Rumah atau tanah milik anda, mengikut anggaran anda sendiri harga jualannya hari ini. Jika ada pinjaman di Komitmen, pautkannya. |
+| note | A home or land you own, at your own estimate of what it would sell for today. If it has a loan on Commitments, link it. | Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. Jika ada pinjaman di Komitmen, pautkannya. (Malay specialist, #309; was "Rumah atau tanah milik anda, mengikut anggaran anda sendiri harga jualannya hari ini. Jika ada pinjaman di Komitmen, pautkannya.") |
 | Vehicle | Vehicle · Car or motorbike | Kenderaan · Kereta atau motosikal |
-| note | A car or motorbike you own, at your own estimate of what it would sell for today. | Kereta atau motosikal milik anda, mengikut anggaran anda sendiri harga jualannya hari ini. |
+| note | A car or motorbike you own, at your own estimate of what it would sell for today. | Kereta atau motosikal milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. (Malay specialist, #309; was "Kereta atau motosikal milik anda, mengikut anggaran anda sendiri harga jualannya hari ini.") |
 | Other investment | Other investment · Anything not listed above | Pelaburan lain · Apa-apa yang tiada di atas |
 | note | An investment not in this list, such as crypto or a share in a private business. | Pelaburan yang tiada dalam senarai ini, seperti kripto atau saham syarikat persendirian. |
 | check | Before you pay anyone: the Securities Commission's Investor Alert List | Sebelum membuat bayaran: Senarai Amaran Pelabur Suruhanjaya Sekuriti |
 | Other thing you own | Other thing you own · Jewellery, money lent and more | Barang lain milik anda · Barang kemas, wang dipinjamkan dan lain-lain |
-| note | Something else you could sell, or money someone owes you. | Barang lain yang boleh dijual, atau wang yang orang lain berhutang kepada anda. |
+| note | Something else you could sell, or money someone owes you. | Barang lain yang boleh dijual, atau wang yang terhutang kepada anda. (Malay specialist, #309; was "Barang lain yang boleh dijual, atau wang yang orang lain berhutang kepada anda.") |
 
 ## 10. Forms
 
@@ -432,7 +432,7 @@ After the intro, "On this page" lists the four access groups (owner approved, 13
 | fd: whatItIs | Money placed with a bank for a fixed time at a fixed rate. | Wang disimpan di bank untuk tempoh dan kadar yang tetap. |
 | fd: value | The interest or profit agreed when it's placed, paid at maturity or along the way. | Faedah atau keuntungan yang dipersetujui semasa wang didepositkan, dibayar apabila deposit matang atau secara berkala sepanjang tempohnya. |
 | fd: oversight | As a bank account: banks are licensed by BNM, and PIDM protects deposits up to RM 250,000.00 per depositor at each member bank, interest or profit included. | Sama seperti akaun bank: bank dilesenkan oleh BNM, dan PIDM melindungi deposit sehingga RM 250,000.00 bagi setiap pendeposit di setiap bank ahli. Had ini termasuk faedah atau keuntungan. |
-| fd: takingOut | At maturity. Taking it out early can cost some of the interest or profit. | Apabila deposit matang. Mengeluarkannya lebih awal boleh mengurangkan faedah atau keuntungan. |
+| fd: takingOut | At maturity. Taking it out early can cost some of the interest or profit. | Apabila deposit matang. Pengeluaran awal boleh mengurangkan faedah atau keuntungan. |
 | fd: taxRelief | Doesn't count for tax relief. | Tidak layak untuk pelepasan cukai. |
 | fd: record | BNM publishes the average fixed deposit rates of banks for each term every month, in its Monthly Highlights and Statistics. | Setiap bulan, BNM menerbitkan purata kadar deposit tetap bank mengikut tempoh dalam Sorotan & Perangkaan Bulanan. |
 | fd: check | Is the bank licensed? | Adakah bank ini berlesen? |
@@ -459,13 +459,13 @@ After the intro, "On this page" lists the four access groups (owner approved, 13
 | prs: record | Each fund's price is published by its provider, and PPA sends each member a yearly statement. | Harga setiap dana diterbitkan oleh penyedianya, dan PPA menghantar penyata tahunan kepada setiap ahli. |
 | prs: check | PRS providers: | Penyedia PRS: |
 | prs: check (link) | the Private Pension Administrator's list | senarai Pentadbir Pencen Swasta |
-| property: whatItIs | A home or land you own, at your own estimate of what it would sell for today. | Rumah atau tanah milik anda, mengikut anggaran anda sendiri harga jualannya hari ini. |
+| property: whatItIs | A home or land you own, at your own estimate of what it would sell for today. | Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. |
 | property: value | What a buyer would pay. No public body values a single property. | Harga yang sanggup dibayar pembeli. Tiada badan awam yang menilai sesebuah hartanah. |
 | property: oversight | Ownership is registered on its title at the land office. No scheme protects its value. | Pemilikan didaftarkan pada hak milik di pejabat tanah. Tiada skim yang melindungi nilainya. |
 | property: takingOut | By selling it, which usually takes months and has costs such as legal fees and stamp duty. | Dengan menjualnya. Proses ini biasanya mengambil masa beberapa bulan dan melibatkan kos seperti fi guaman dan duti setem. |
 | property: taxRelief | Its value doesn't count for tax relief. Interest on a loan for a first home whose sale and purchase agreement was signed from 2025 to 2027 can count, for a home within LHDN's price limits and up to the amount LHDN sets. A gain on selling it can be taxed, as real property gains tax (RPGT). | Nilainya tidak layak untuk pelepasan cukai. Bagi rumah pertama yang perjanjian jual belinya ditandatangani dari tahun 2025 hingga 2027, faedah pinjamannya boleh layak untuk pelepasan cukai jika harga rumah itu dalam had harga LHDN, sehingga jumlah yang ditetapkan LHDN. Keuntungan daripada penjualan hartanah boleh dikenakan cukai keuntungan harta tanah (CKHT). |
 | property: record | Its title, at the land office. | Rekod hak miliknya di pejabat tanah. |
-| vehicle: whatItIs | A car or motorbike you own, at your own estimate of what it would sell for today. | Kereta atau motosikal milik anda, mengikut anggaran anda sendiri harga jualannya hari ini. |
+| vehicle: whatItIs | A car or motorbike you own, at your own estimate of what it would sell for today. | Kereta atau motosikal milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. |
 | vehicle: value | Its age, its condition and the market for used vehicles. It usually loses value over time. | Usia dan keadaan kenderaan itu, serta pasaran kenderaan terpakai. Nilainya biasanya susut dari semasa ke semasa. |
 | vehicle: oversight | No public body publishes vehicle values or protects them. | Tiada badan awam yang menerbitkan atau melindungi nilai kenderaan. |
 | vehicle: takingOut | By selling it, less any loan still owed on it. | Dengan menjualnya. Jika masih ada pinjaman, bakinya ditolak daripada hasil jualan. |
@@ -480,7 +480,7 @@ After the intro, "On this page" lists the four access groups (owner approved, 13
 | otherinvest: record (link) | List of Registered Digital Asset Exchanges | Senarai Bursa Aset Digital Berdaftar |
 | otherinvest: check | Before you pay anyone: | Sebelum membuat bayaran: |
 | otherinvest: check (link) | the Securities Commission's Investor Alert List | Senarai Amaran Pelabur Suruhanjaya Sekuriti |
-| other: whatItIs | Something else you could sell, or money someone owes you. | Barang lain yang boleh dijual, atau wang yang orang lain berhutang kepada anda. |
+| other: whatItIs | Something else you could sell, or money someone owes you. | Barang lain yang boleh dijual, atau wang yang terhutang kepada anda. |
 | other: value | What it would sell for, or what's still owed to you, at your own estimate. | Harga jualannya, atau baki yang masih terhutang kepada anda, mengikut anggaran anda sendiri. |
 | other: oversight | No scheme protects it, and money lent may not be paid back. | Tiada skim yang melindunginya, dan wang yang dipinjamkan mungkin tidak dibayar balik. |
 | other: takingOut | By selling it, or when the money is paid back. | Dengan menjualnya, atau apabila wang itu dibayar balik. |
@@ -630,15 +630,16 @@ The picker's notes use §9 word for word, but for the drafts and changes below, 
 
 | Where | English | Malay |
 |---|---|---|
-| PRS note (draft) | A voluntary retirement fund. 70% stays until 55; 30% can be taken out once a year, from a year after joining, with an 8% tax penalty, or without one for housing or healthcare. What you put in can count for tax relief. | Dana persaraan sukarela. 70% disimpan hingga umur 55; 30% boleh dikeluarkan setahun sekali, mulai setahun selepas menjadi ahli, dengan penalti cukai 8%, atau tanpa penalti jika untuk perumahan atau penjagaan kesihatan. Caruman anda boleh dikira untuk pelepasan cukai. |
+| PRS note (draft) | A voluntary retirement fund. 70% stays until 55; 30% can be taken out once a year, from a year after joining, with an 8% tax penalty, or without one for housing or healthcare. What you put in can count for tax relief. | Dana persaraan sukarela. 70% daripada setiap caruman disimpan hingga umur 55. Baki 30% boleh dikeluarkan setahun sekali, mulai setahun selepas menjadi ahli, dengan penalti cukai 8%, atau tanpa penalti jika untuk perumahan atau penjagaan kesihatan. Caruman anda boleh layak untuk pelepasan cukai. |
 | Bank account note (changed in #309 review) | … PIDM protects deposits up to RM 250,000.00 per depositor at each member bank. | … PIDM melindungi deposit sehingga RM 250,000.00 bagi setiap pendeposit di setiap bank ahli. |
 | Fixed deposit check line (#309 addition) | Is the bank licensed? Bank Negara Malaysia's list | Adakah bank ini berlesen? Senarai Bank Negara Malaysia |
 | Note button (screen readers) (changed in #309 review) | What is this? {kind} | Apa ini? {kind} |
-| Property note (draft) | A home or land you own, at your own estimate of what it would sell for today. | Rumah atau tanah milik anda, mengikut anggaran anda sendiri harga jualannya hari ini. |
+| Property note (draft) | A home or land you own, at your own estimate of what it would sell for today. | Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. |
 
 - PRS: §9 said "with an 8% tax penalty" for every withdrawal; the guide (§16, PPA's FAQ, source check row 20) has no penalty for housing or healthcare. The draft adds the guide's own words, so the note doesn't contradict it.
 - Property: §9's "If it has a loan on Commitments, link it." is left out: nothing links a loan to a property yet (spec #306). It comes back with that feature.
 - PRS: "from a year after joining" / "mulai setahun selepas menjadi ahli" added in the #309 review (CR309-4, PM309-2), in the guide's own words, so "once a year" doesn't read as available at once.
 - Bank account: "per person" / "bagi setiap orang" became "per depositor" / "bagi setiap pendeposit" in the #309 review (CR309-3), PIDM's word and the guide's (§16): joint and trust accounts are separate depositors, so "per person" understated the cover.
 - Fixed deposit: §9 gave it no "check" line, though the guide's fixed deposit has BNM's list. Added in the #309 review (CR309-2, PM309-4): the picker's registers now come from the guide's own "Where to check" lines (`KIND_SOURCES`), so every kind the guide links a register for gets it in its note, words and link the guide's. Owner to confirm.
+- Malay specialist pass (#309, PM309-7, after the owner said the Malay read translated): the Malay of the notes was rewritten from the meaning, in the guide's own terms (§16): "layak untuk pelepasan cukai", PRS's withdrawal sentence word for word, ASNB's "diuruskan oleh", the unit trust's and shares' wording. The §9 rows that changed say "Malay specialist, #309" with the old Malay. Four of the guide's sentences were the same as a note, so they changed with it (§16: fd takingOut, property, vehicle and other whatItIs). "Lagi dalam panduan …" became "Baca lebih lanjut dalam panduan Simpanan dan pelaburan", and its allowance in `src/seo/wording-check.ts` with it. Reasons, row by row: `what-you-own/malay-rewrite-309.md`. Owner to confirm.
 - Note button's screen-reader name: "What is {kind}?" / "Apa itu {kind}?" became "What is this? {kind}" / "Apa ini? {kind}" in the #309 review (CR309-1, QA309-1). The name now starts with the words the button shows, so voice control ("click What is this") finds it (WCAG 2.5.3, as QA217-1 settled for the language link); the kind still follows, for screen readers alone. Owner to confirm against the ticket's AC.

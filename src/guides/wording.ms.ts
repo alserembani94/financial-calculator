@@ -262,7 +262,7 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 				"Faedah atau keuntungan yang dipersetujui semasa wang didepositkan, dibayar apabila deposit matang atau secara berkala sepanjang tempohnya.",
 			oversight: `Sama seperti akaun bank: bank dilesenkan oleh BNM, dan PIDM melindungi deposit sehingga ${pidmLimit} bagi setiap pendeposit di setiap bank ahli. Had ini termasuk faedah atau keuntungan.`,
 			takingOut:
-				"Apabila deposit matang. Mengeluarkannya lebih awal boleh mengurangkan faedah atau keuntungan.",
+				"Apabila deposit matang. Pengeluaran awal boleh mengurangkan faedah atau keuntungan.",
 			taxRelief: NO_RELIEF,
 			record:
 				"Setiap bulan, BNM menerbitkan purata kadar deposit tetap bank mengikut tempoh dalam Sorotan & Perangkaan Bulanan.",
@@ -326,7 +326,7 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 			name: "Hartanah",
 			line: "Rumah, pangsapuri atau tanah",
 			whatItIs:
-				"Rumah atau tanah milik anda, mengikut anggaran anda sendiri harga jualannya hari ini.",
+				"Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri.",
 			value:
 				"Harga yang sanggup dibayar pembeli. Tiada badan awam yang menilai sesebuah hartanah.",
 			oversight:
@@ -341,7 +341,7 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 			name: "Kenderaan",
 			line: "Kereta atau motosikal",
 			whatItIs:
-				"Kereta atau motosikal milik anda, mengikut anggaran anda sendiri harga jualannya hari ini.",
+				"Kereta atau motosikal milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri.",
 			value:
 				"Usia dan keadaan kenderaan itu, serta pasaran kenderaan terpakai. Nilainya biasanya susut dari semasa ke semasa.",
 			oversight:
@@ -378,7 +378,7 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 			name: "Barang lain milik anda",
 			line: "Barang kemas, wang dipinjamkan dan lain-\u2060lain",
 			whatItIs:
-				"Barang lain yang boleh dijual, atau wang yang orang lain berhutang kepada anda.",
+				"Barang lain yang boleh dijual, atau wang yang terhutang kepada anda.",
 			value:
 				"Harga jualannya, atau baki yang masih terhutang kepada anda, mengikut anggaran anda sendiri.",
 			oversight:

@@ -189,31 +189,30 @@ export const PICKER: Words<typeof en.PICKER> = {
 	title: "Apa yang anda mahu tambah?",
 	cancel: "Batal",
 	note: "Apa ini?",
-	guides: "Lagi dalam panduan Simpanan dan pelaburan",
+	guides: "Baca lebih lanjut dalam panduan Simpanan dan pelaburan",
 };
 
 // Draf (§21, #309): PRS menyebut bila tiada penalti, seperti panduan; hartanah tanpa ayat pautan pinjaman.
 export const NOTES: Words<typeof en.NOTES> = {
 	bank: `Wang dalam akaun simpanan atau semasa. Boleh dikeluarkan bila-⁠bila masa. PIDM melindungi deposit sehingga ${formatRinggit(PIDM_LIMIT.amount)} bagi setiap pendeposit di setiap bank ahli.`,
-	fd: "Wang disimpan di bank untuk tempoh dan kadar yang tetap. Mengeluarkannya lebih awal boleh mengurangkan faedah atau keuntungan.",
-	epf: "Simpanan KWSP anda, mengikut akaun, seperti dalam aplikasi KWSP. Caruman daripada gaji dikira daripada Gaji.",
-	asnb: `Unit dalam dana Amanah Saham Nasional Berhad. Dana harga tetap kekal ${formatRinggit(ASNB_FIXED_PRICE.amount)} seunit dan membayar agihan tahunan.`,
-	th: "Simpanan dengan Lembaga Tabung Haji, yang membayar keuntungan tahunan. Sebahagiannya mungkin dikhaskan untuk haji.",
-	sspn: "Simpanan untuk pengajian tinggi anak, dikendalikan oleh PTPTN. Ia membayar dividen tahunan, dan simpanan anda boleh dikira untuk pelepasan cukai.",
-	prs: "Dana persaraan sukarela. 70% disimpan hingga umur 55; 30% boleh dikeluarkan setahun sekali, mulai setahun selepas menjadi ahli, dengan penalti cukai 8%, atau tanpa penalti jika untuk perumahan atau penjagaan kesihatan. Caruman anda boleh dikira untuk pelepasan cukai.",
+	fd: "Wang disimpan di bank untuk tempoh dan kadar yang tetap. Pengeluaran awal boleh mengurangkan faedah atau keuntungan.",
+	epf: "Simpanan KWSP anda bagi setiap akaun, seperti yang dipaparkan dalam aplikasi KWSP. Caruman daripada gaji anda dikira di halaman Gaji.",
+	asnb: `Unit dalam dana yang diuruskan oleh Amanah Saham Nasional Berhad. Dana harga tetap kekal pada harga ${formatRinggit(ASNB_FIXED_PRICE.amount)} seunit dan membayar agihan setiap tahun.`,
+	th: "Simpanan dengan Lembaga Tabung Haji, yang membayar agihan keuntungan setiap tahun. Sebahagiannya mungkin dikhaskan untuk haji.",
+	sspn: "Simpanan untuk pengajian tinggi anak, dikendalikan oleh PTPTN, yang membayar dividen setiap tahun. Jumlah yang anda simpan boleh layak untuk pelepasan cukai.",
+	prs: "Dana persaraan sukarela. 70% daripada setiap caruman disimpan hingga umur 55. Baki 30% boleh dikeluarkan setahun sekali, mulai setahun selepas menjadi ahli, dengan penalti cukai 8%, atau tanpa penalti jika untuk perumahan atau penjagaan kesihatan. Caruman anda boleh layak untuk pelepasan cukai.",
 	unittrust:
-		"Unit dalam dana yang menghimpunkan wang ramai orang. Harganya naik turun mengikut aset dana.",
+		"Unit dalam dana yang mengumpulkan wang ramai pelabur. Harganya naik turun mengikut nilai pelaburan dana itu.",
 	shares:
-		"Sebahagian syarikat, dana atau amanah hartanah, yang dibeli dan dijual di bursa saham. Harganya berubah setiap hari dagangan.",
-	gold: "Emas dalam simpanan anda, atau emas yang disimpan untuk anda dalam akaun. Masukkan gram dan harga segram hari ini seperti yang anda lihat.",
+		"Bahagian pemilikan dalam syarikat, dana atau amanah pelaburan hartanah, yang dibeli dan dijual di bursa saham. Harganya berubah setiap hari dagangan.",
+	gold: "Emas dalam simpanan anda, atau emas yang disimpan untuk anda dalam akaun. Masukkan jumlah gram dan harga segram yang anda lihat hari ini.",
 	otherinvest:
 		"Pelaburan yang tiada dalam senarai ini, seperti kripto atau saham syarikat persendirian.",
 	property:
-		"Rumah atau tanah milik anda, mengikut anggaran anda sendiri harga jualannya hari ini.",
+		"Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri.",
 	vehicle:
-		"Kereta atau motosikal milik anda, mengikut anggaran anda sendiri harga jualannya hari ini.",
-	other:
-		"Barang lain yang boleh dijual, atau wang yang orang lain berhutang kepada anda.",
+		"Kereta atau motosikal milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri.",
+	other: "Barang lain yang boleh dijual, atau wang yang terhutang kepada anda.",
 };
 
 export const FORM: Words<typeof en.FORM> = {
