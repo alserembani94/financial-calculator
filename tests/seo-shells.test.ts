@@ -413,6 +413,8 @@ describe("sitemap.xml", () => {
 				...dated("tax-relief"),
 				// What you own (#307), dated the day its text last changed.
 				...dated("what-you-own"),
+				// The Simulator (#317), dated the day its text last changed.
+				...dated("simulator"),
 				// Your map (#88), dated the day its data last changed (#68).
 				...dated("map"),
 				...dated("epf"),
@@ -655,6 +657,7 @@ describe("the route check", () => {
 			"/commitments",
 			"/tax-relief",
 			"/what-you-own",
+			"/simulator",
 			"/map",
 			"/epf",
 			"/socso",
@@ -728,6 +731,7 @@ describe("the plugin", () => {
 				"reliefs",
 				"salary",
 				"savings-and-investments",
+				"simulator",
 				"socso",
 				"tax-relief",
 				"what-you-own",

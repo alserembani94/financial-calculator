@@ -602,6 +602,65 @@ function whatYouOwnEntry(who: Who | null, graph: GraphLang): PageEntry {
 	};
 }
 
+const SIMULATOR_PATH = "/simulator";
+
+/** The day the Simulator's text last changed (#317): its `dateModified`. */
+const SIMULATOR_UPDATED = "2026-12-13";
+
+/**
+ * The Simulator's own words in each language (#317): its card line is copy §1's; its description,
+ * card name ("Retirement simulator", so the Malay card's differs from the English), alt text and app
+ * name are drafts (what-you-own-copy.md §27).
+ */
+const SIMULATOR_TEXT: Record<
+	Lang,
+	Omit<CalculatorText, "description"> & { description: string }
+> = {
+	en: {
+		description:
+			"Try a retirement age and a salary increase on what you've added on What you own, in today's money. What you enter stays on your device.",
+		name: "Retirement simulator",
+		line: "Try a retirement age and your own figures.",
+		alt: "Petawang: Retirement simulator. Try a retirement age and your own figures.",
+		app: "Petawang retirement simulator",
+	},
+	ms: {
+		description:
+			"Cuba umur persaraan dan kenaikan gaji pada apa yang anda tambah di Harta anda, dalam nilai wang hari ini. Apa yang anda masukkan kekal pada peranti anda.",
+		name: "Simulator persaraan",
+		line: "Cuba umur persaraan dan angka anda sendiri.",
+		alt: "Petawang: simulator persaraan. Cuba umur persaraan dan angka anda sendiri.",
+		app: "Simulator persaraan Petawang",
+	},
+};
+
+/** The Simulator's entry (#317). Indexed: it explains itself with nothing added, and sends nothing. */
+function simulatorEntry(who: Who | null, graph: GraphLang): PageEntry {
+	const { lang } = graph;
+	const text = SIMULATOR_TEXT[lang];
+	return {
+		id: "simulator",
+		path: SIMULATOR_PATH,
+		file: "simulator.html",
+		title: pageTitle("simulator", lang),
+		description: text.description,
+		og: {
+			title: ogTitle("simulator", lang),
+			name: text.name,
+			line: text.line,
+			alt: text.alt,
+		},
+		jsonLd: appJsonLd(SIMULATOR_PATH, text.app, text.description, who, graph),
+		dateModified: SIMULATOR_UPDATED,
+		// llms.txt lists the English pages only, so its text stays English (#113).
+		...(lang === "en"
+			? {
+					llms: "Sources: EPF's dividend record and Retirement Income Adequacy figures, DOSM's consumer price index and wage survey, and the published records of ASNB, Tabung Haji, SSPN and BNM's savings rates.",
+				}
+			: {}),
+	};
+}
+
 /** The education pages (#38): one per statutory scheme, in the order the Salary screen lists them. */
 export const SCHEMES = ["epf", "socso", "eis", "pcb"] as const;
 export type SchemeId = (typeof SCHEMES)[number];
@@ -1254,6 +1313,7 @@ function entriesIn(
 		commitmentsEntry(who, graph),
 		taxReliefEntry(year, who, graph),
 		whatYouOwnEntry(who, graph),
+		simulatorEntry(who, graph),
 		mapEntry(year, who, graph),
 		...SCHEMES.map((scheme) => educationEntry(scheme, year, who, graph)),
 		...GUIDE_IDS.map((guide) => guideEntry(guide, who, graph)),

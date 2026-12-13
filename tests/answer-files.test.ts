@@ -733,6 +733,7 @@ describe("/llms.txt", () => {
 			`${ORIGIN}/commitments`,
 			`${ORIGIN}/tax-relief`,
 			`${ORIGIN}/what-you-own`,
+			`${ORIGIN}/simulator`,
 			`${ORIGIN}/map`,
 			...[
 				"epf",
@@ -775,8 +776,15 @@ describe("/llms.txt", () => {
 			`${ORIGIN}/what-you-own`,
 			whatYouOwn.description,
 		]);
-		// Your map (#68): its description, then the sources it rests on.
+		// The Simulator (#317): its own title, its description, then the sources it rests on.
+		const simulator = PAGES.find((p) => p.id === "simulator") as PageEntry;
 		expect(links[4].slice(1)).toEqual([
+			"Simulator: try a retirement age",
+			`${ORIGIN}/simulator`,
+			`${simulator.description} Sources: EPF's dividend record and Retirement Income Adequacy figures, DOSM's consumer price index and wage survey, and the published records of ASNB, Tabung Haji, SSPN and BNM's savings rates.`,
+		]);
+		// Your map (#68): its description, then the sources it rests on.
+		expect(links[5].slice(1)).toEqual([
 			"Your map: EPF retirement savings at 60",
 			`${ORIGIN}/map`,
 			"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings. Three dividend scenarios, every assumption shown. Sources: EPF's dividend record, EPF's Retirement Income Adequacy figures and DOSM's consumer price index.",
@@ -798,7 +806,7 @@ describe("/llms.txt", () => {
 			"about",
 		].entries()) {
 			const entry = PAGES.find((p) => p.id === id) as PageEntry;
-			expect(links[i + 5].slice(1)).toEqual([
+			expect(links[i + 6].slice(1)).toEqual([
 				entry.og.title,
 				`${ORIGIN}/${id}`,
 				entry.description,

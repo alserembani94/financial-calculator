@@ -63,6 +63,8 @@ export const NAV: Words<typeof en.NAV> = {
 	commitments: "Komitmen",
 	"tax-relief": "Pelepasan cukai",
 	"what-you-own": "Harta anda",
+	// "Simulator" in both languages (copy §15, Q5): Kamus Dewan lists it.
+	simulator: "Simulator",
 	map: "Peta anda",
 	articles: "Artikel",
 	about: "Tentang",
@@ -86,6 +88,7 @@ export const NAV: Words<typeof en.NAV> = {
 			"Pelepasan cukai anda berbanding setiap had, dan anggaran bayaran balik",
 		"what-you-own":
 			"Simpanan, pelaburan dan barang milik anda, berbanding hutang anda",
+		simulator: "Cuba umur persaraan dan angka anda sendiri",
 		map: "Simpanan KWSP anda menjelang umur 60",
 		articles: "Perubahan terkini dan kesannya pada angka anda",
 		about: "Cara Petawang mengira",

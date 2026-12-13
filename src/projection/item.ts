@@ -140,6 +140,35 @@ function outcome(input: ItemInput, rate: number): Outcome {
 	};
 }
 
+/**
+ * One entry's balance at each whole year from now to `years`, at one rate, in today's money: the
+ * value now first, then the end of each year, worked as `outcome` works it, so the last equals
+ * `projectItem`'s today's money at that rate. A balance that reaches `PROJECTION_MAX` stays there.
+ * For the Simulator's chart and table by age (#317), which add entries up year by year. Expects the
+ * input `projectItem` checks.
+ */
+export function itemPath(input: ItemInput, rate: number): Sen[] {
+	const { now, monthly = 0, yearly = [], years, inflation } = input;
+	const path = [now];
+	let balance = now;
+	for (let year = 0; year < years; year++) {
+		balance =
+			balance >= PROJECTION_MAX
+				? PROJECTION_MAX
+				: Math.min(
+						PROJECTION_MAX,
+						yearOn(
+							balance,
+							monthly * 12 + (yearly[year] ?? 0),
+							rate,
+							inflation,
+						),
+					);
+		path.push(balance);
+	}
+	return path;
+}
+
 /** Projects one entry to the retirement age, in today's money (see the top of this file). */
 export function projectItem(input: ItemInput): ItemProjection {
 	const { now, monthly = 0, yearly = [], years, inflation, rates } = input;

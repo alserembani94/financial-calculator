@@ -58,6 +58,7 @@ const MARKED = [
 	["/commitments", NAV.commitments],
 	["/tax-relief", NAV["tax-relief"]],
 	["/what-you-own", NAV["what-you-own"]],
+	["/simulator", NAV.simulator],
 	["/map", NAV.map],
 	["/articles", NAV.articles],
 	["/about", NAV.about],
@@ -134,6 +135,7 @@ describe("the drawer", () => {
 					"/commitments",
 					"/tax-relief",
 					"/what-you-own",
+					"/simulator",
 					"/epf",
 					// Your EPF accounts, a section of /epf, after EPF and under Savings (#321).
 					"/epf#your-epf-accounts",
@@ -150,21 +152,22 @@ describe("the drawer", () => {
 					"/about",
 				].map((p) => `${prefix}${p}`),
 			);
-			// Tiles with their lines: the main pages, the tools (#324, #326, #307), and Articles before
-			// About (#166).
-			const tiles = [...links.slice(0, 5), ...links.slice(16)];
+			// Tiles with their lines: the main pages, the tools (#324, #326, #307, #317), and Articles
+			// before About (#166).
+			const tiles = [...links.slice(0, 6), ...links.slice(17)];
 			expect(tiles.map((a) => a.textContent)).toEqual([
 				`${W.NAV.salary}${W.NAV.lines.salary}`,
 				`${W.NAV.map}${W.NAV.lines.map}`,
 				`${W.NAV.commitments}${W.NAV.lines.commitments}`,
 				`${W.NAV["tax-relief"]}${W.NAV.lines["tax-relief"]}`,
 				`${W.NAV["what-you-own"]}${W.NAV.lines["what-you-own"]}`,
+				`${W.NAV.simulator}${W.NAV.lines.simulator}`,
 				`${W.NAV.articles}${W.NAV.lines.articles}`,
 				`${W.NAV.about}${W.NAV.lines.about}`,
 			]);
 			for (const a of tiles) expect(a.className).toMatch(/rounded-card/);
 			// The deduction pages by their schemes, then How tax relief works by its title (#334).
-			expect(links.slice(5, 16).map((a) => a.textContent)).toEqual([
+			expect(links.slice(6, 17).map((a) => a.textContent)).toEqual([
 				W.FOOTER.links.epf,
 				W.NAV["epf-accounts"],
 				W.FOOTER.links.socso,
@@ -189,6 +192,7 @@ describe("the drawer", () => {
 				`${prefix}/commitments`,
 				`${prefix}/tax-relief`,
 				`${prefix}/what-you-own`,
+				`${prefix}/simulator`,
 			]);
 			expect(
 				within(pages()).getByRole("heading", { name: W.NAV.tools }),
@@ -244,6 +248,8 @@ describe("the drawer", () => {
 			"lucide-receipt-text",
 			// What you own's coins (#307).
 			"lucide-coins",
+			// The Simulator's sliders (#317).
+			"lucide-sliders-horizontal",
 			"lucide-shield-check",
 			// Your EPF accounts' layers (#321), after EPF and again under Savings.
 			"lucide-layers",

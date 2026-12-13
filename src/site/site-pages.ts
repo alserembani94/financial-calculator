@@ -14,6 +14,7 @@ import {
 	ReceiptText,
 	SearchCheck,
 	ShieldCheck,
+	SlidersHorizontal,
 	Wallet,
 } from "lucide-react";
 import { EPF_ACCOUNTS_ID } from "#/education/epf-accounts";
@@ -34,6 +35,7 @@ export type SitePage =
 	| "commitments"
 	| "tax-relief"
 	| "what-you-own"
+	| "simulator"
 	| "map"
 	| "articles"
 	| "about"
@@ -146,8 +148,8 @@ export const SECONDARY_PAGES: readonly {
 /**
  * The tools (#289, #324): the pages that work from your Salary, under the header's Tools menu, as
  * one row of cards on laptop and as the drawer's "Tools" group, each with its icon (lucide, #289).
- * A tool's card is its line here, with its name and line in `NAV` and `NAV.lines`: the Simulator
- * joins as it ships, four at most (the panel's row has four places).
+ * A tool's card is its line here, with its name and line in `NAV` and `NAV.lines`: four at most (the
+ * panel's row has four places), which the Simulator (#317) fills.
  */
 export const TOOL_PAGES = [
 	{ page: "commitments", icon: Wallet },
@@ -157,6 +159,9 @@ export const TOOL_PAGES = [
 	// Coins for What you own (#307): the money and things a person has. Lucide's piggy bank is the
 	// savings guide's.
 	{ page: "what-you-own", icon: Coins },
+	// Sliders for the Simulator (#317): settings the person moves to try their own figures. Lucide's
+	// chart lines would read as history or a forecast.
+	{ page: "simulator", icon: SlidersHorizontal },
 ] as const satisfies readonly { page: SitePage; icon: LucideIcon }[];
 
 /** A page under Tools. */

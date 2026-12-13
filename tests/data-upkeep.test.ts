@@ -330,7 +330,7 @@ describe("a run", () => {
 });
 
 describe("the real files", () => {
-	it("are the projection's data files (Your map's three, What you own's four scheme records), and every research data file with a nextExpected", () => {
+	it("are the projection's data files (Your map's three, What you own's four scheme records, the Simulator's wage reference), and every research data file with a nextExpected", () => {
 		const dir = join(root, "docs/research/data");
 		const withDate = readdirSync(dir)
 			.filter((f) => f.endsWith(".json"))
@@ -340,7 +340,7 @@ describe("the real files", () => {
 			.map((f) => `docs/research/data/${f}`)
 			.sort();
 		expect([...DATA_FILES].sort()).toEqual(withDate);
-		expect(DATA_FILES).toHaveLength(7);
+		expect(DATA_FILES).toHaveLength(8);
 	});
 
 	it("a file that isn't JSON fails, naming the file", () => {

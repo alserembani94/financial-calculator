@@ -1,0 +1,149 @@
+// The Simulator's saved settings (#317; spec #306 story 82; ADR-0002): checked on reading, kept with
+// fields this build doesn't know, read-only when a newer build saved them, and this tab's copy when
+// storage refuses a save.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	clearSimulator,
+	loadSimulator,
+	SIMULATOR_VERSION,
+	saveSimulator,
+	simulatorStorageKey,
+} from "./storage";
+
+const stored = () =>
+	JSON.parse(localStorage.getItem(simulatorStorageKey) ?? "null");
+const keep = (value: unknown) =>
+	localStorage.setItem(simulatorStorageKey, JSON.stringify(value));
+
+beforeEach(() => {
+	localStorage.clear();
+	clearSimulator();
+});
+afterEach(() => {
+	vi.unstubAllGlobals();
+	clearSimulator();
+});
+
+describe("reading", () => {
+	it("nothing kept reads as no settings, so the page uses its defaults", () => {
+		expect(loadSimulator()).toEqual({ settings: {}, blocked: false });
+	});
+
+	it("reads each setting that passes its check, and leaves out each one that doesn't", () => {
+		keep({ version: 1, retire: 55, raise: 300, inflation: 200 });
+		expect(loadSimulator().settings).toEqual({
+			retire: 55,
+			raise: 300,
+			inflation: 200,
+		});
+		keep({ version: 1, retire: 101, raise: -1, inflation: 2.5 });
+		expect(loadSimulator().settings).toEqual({});
+		keep({ retire: "60", raise: 2_000, inflation: 2_001 });
+		expect(loadSimulator().settings).toEqual({ raise: 2_000 });
+	});
+
+	it("something that isn't a record, or isn't JSON, reads as none", () => {
+		localStorage.setItem(simulatorStorageKey, "{nope");
+		expect(loadSimulator()).toEqual({ settings: {}, blocked: false });
+		keep([1, 2]);
+		expect(loadSimulator()).toEqual({ settings: {}, blocked: false });
+	});
+
+	it("a newer build's record is read as far as it passes, and is read-only here", () => {
+		keep({ version: SIMULATOR_VERSION + 1, retire: 50, compare: 100 });
+		expect(loadSimulator()).toEqual({
+			settings: { retire: 50 },
+			blocked: true,
+		});
+		keep({ version: "2", retire: 50 });
+		expect(loadSimulator().blocked).toBe(true);
+	});
+});
+
+describe("saving", () => {
+	it("writes the settings with this build's version", () => {
+		expect(saveSimulator({ retire: 58, raise: 250, inflation: 177 })).toBe(
+			true,
+		);
+		expect(stored()).toEqual({
+			version: SIMULATOR_VERSION,
+			retire: 58,
+			raise: 250,
+			inflation: 177,
+		});
+		expect(loadSimulator()).toEqual({
+			settings: { retire: 58, raise: 250, inflation: 177 },
+			blocked: false,
+		});
+	});
+
+	it("keeps every field it doesn't know", () => {
+		keep({ version: 1, retire: 60, off: [3], note: "x" });
+		saveSimulator({ retire: 61, raise: 0, inflation: 177 });
+		expect(stored()).toEqual({
+			version: 1,
+			retire: 61,
+			raise: 0,
+			inflation: 177,
+			off: [3],
+			note: "x",
+		});
+	});
+
+	it("never writes over a newer build's record: the change stays in this tab until what's kept changes", () => {
+		const newer = { version: SIMULATOR_VERSION + 1, retire: 50 };
+		keep(newer);
+		expect(saveSimulator({ retire: 65, raise: 0, inflation: 177 })).toBe(false);
+		expect(stored()).toEqual(newer);
+		expect(loadSimulator()).toEqual({
+			settings: { retire: 65, raise: 0, inflation: 177 },
+			blocked: true,
+		});
+		// Another tab, or Clear saved details, changed it: what's kept wins.
+		localStorage.removeItem(simulatorStorageKey);
+		expect(loadSimulator()).toEqual({ settings: {}, blocked: false });
+	});
+
+	it("storage full: this tab's copy, until what's kept changes", () => {
+		const real = localStorage;
+		vi.stubGlobal("localStorage", {
+			getItem: (key: string) => real.getItem(key),
+			setItem: () => {
+				throw new DOMException("Full", "QuotaExceededError");
+			},
+			removeItem: (key: string) => real.removeItem(key),
+		});
+		expect(saveSimulator({ retire: 65, raise: 0, inflation: 177 })).toBe(false);
+		expect(loadSimulator()).toEqual({
+			settings: { retire: 65, raise: 0, inflation: 177 },
+			blocked: true,
+		});
+	});
+
+	it("storage blocked: this tab's copy while the page is open", () => {
+		const blocked = () => {
+			throw new DOMException("Blocked", "SecurityError");
+		};
+		vi.stubGlobal("localStorage", {
+			getItem: blocked,
+			setItem: blocked,
+			removeItem: blocked,
+		});
+		expect(loadSimulator()).toEqual({ settings: {}, blocked: true });
+		expect(saveSimulator({ retire: 65, raise: 0, inflation: 177 })).toBe(false);
+		expect(loadSimulator()).toEqual({
+			settings: { retire: 65, raise: 0, inflation: 177 },
+			blocked: true,
+		});
+	});
+});
+
+describe("Clear saved details", () => {
+	it("removes the record and this tab's copy", () => {
+		saveSimulator({ retire: 65, raise: 0, inflation: 177 });
+		clearSimulator();
+		expect(localStorage.getItem(simulatorStorageKey)).toBeNull();
+		expect(loadSimulator()).toEqual({ settings: {}, blocked: false });
+	});
+});

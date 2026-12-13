@@ -140,6 +140,19 @@ export interface NoProjection {
 
 export type Projection = Projected | NoProjection;
 
+/**
+ * EPF's tiers at 60 in a calendar year: that year's Basic Savings at 60 (a year before the first
+ * published one uses the first figure), Adequate and Enhanced. Your map's, and the Simulator's at
+ * retirement age 60 (ADR-0011).
+ */
+export function tiersFor(year: number): Tiers {
+	return {
+		basic: basicSavingsFor(Math.max(year, FIRST_BASIC_SAVINGS_YEAR)),
+		adequate: ADEQUATE_AT_60,
+		enhanced: ENHANCED_AT_60,
+	};
+}
+
 /** n / d to the nearest whole number, halves up, for n >= 0 and d > 0. */
 const divHalfUp = (n: bigint, d: bigint) => (2n * n + d) / (2n * d);
 
@@ -232,11 +245,7 @@ export function projection(
 	const dividends =
 		options.assumptions?.dividends ?? DIVIDEND_SCENARIOS[options.savings];
 	const inflation = options.assumptions?.inflation ?? INFLATION_BP;
-	const tiers = options.assumptions?.tiers ?? {
-		basic: basicSavingsFor(Math.max(options.year, FIRST_BASIC_SAVINGS_YEAR)),
-		adequate: ADEQUATE_AT_60,
-		enhanced: ENHANCED_AT_60,
-	};
+	const tiers = options.assumptions?.tiers ?? tiersFor(options.year);
 	const years = RETIREMENT_AGE - details.age;
 	const yearly = Array.from({ length: years }, (_, i) =>
 		contributionsAt(details, details.age + i, rulesYear),

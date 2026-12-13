@@ -31,6 +31,7 @@ import {
 	type Theme,
 	WHAT_YOU_OWN_KEY,
 } from "./page";
+import { seedSimulator } from "./simulator";
 import { seedTaxRelief, TAX_OPEN } from "./tax";
 import { MAP_LABELS, salaryLabels, siteWords } from "./words";
 
@@ -1112,6 +1113,9 @@ for (const [width, textSize] of [
 			"/ms/salary",
 			"/tax-relief",
 			"/ms/tax-relief",
+			// The Simulator's own page too (#317), its card the fourth.
+			"/simulator",
+			"/ms/simulator",
 		]) {
 			await page.goto(path);
 			const { NAV } = siteWords(path);
@@ -1213,5 +1217,44 @@ for (const width of [314, 320] as const)
 			for (const each of await clippedIn(page, "main"))
 				problems.push(`${path}: clipped: ${each}`);
 		}
+		expect(problems).toEqual([]);
+	});
+
+// The Simulator (#317): the page in English and Malay, at 314px and 320px with 200% text, with a
+// salary and What you own's EPF, a bank account and a house saved, retiring at 60 (EPF's benchmarks
+// drawn), at 50 (EPF at 55 and 60) and at 80 (contributions stopping at 75). The page never scrolls
+// sideways, nothing in its main runs past the page, and nothing in it is cut off.
+for (const width of [314, 320] as const)
+	test(`stress, the Simulator: ${width}px 200%, in both languages (#317)`, async ({
+		page,
+	}) => {
+		test.setTimeout(2 * 60_000);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await seedSimulator(page);
+		const problems: string[] = [];
+		for (const retire of [60, 50, 80])
+			for (const path of ["/simulator", "/ms/simulator"] as const) {
+				await page
+					.evaluate(([key, value]) => localStorage.setItem(key, value), [
+						"petawang-simulator",
+						JSON.stringify({ version: 1, retire }),
+					] as const)
+					.catch(() => {});
+				await page.goto(path);
+				await page.locator('[data-chart="projection"]').waitFor();
+				await page.evaluate(() => document.fonts.ready);
+				await page.waitForFunction(() =>
+					document.getAnimations().every((a) => a.playState !== "running"),
+				);
+				const at = `${path} at ${retire}`;
+				const by = await sideways(page);
+				if (by > 0) problems.push(`${at}: scrolls sideways by ${by}px`);
+				for (const each of await runsPast(page, "main *", "main"))
+					problems.push(`${at}: runs past: ${each}`);
+				for (const each of await clippedIn(page, "main"))
+					problems.push(`${at}: clipped: ${each}`);
+			}
 		expect(problems).toEqual([]);
 	});

@@ -120,6 +120,8 @@ export const NAV = {
 	"tax-relief": "Tax relief",
 	/** A tool, under Tools (#307, what-you-own copy §1). */
 	"what-you-own": "What you own",
+	/** A tool, under Tools (#317, what-you-own copy §1). */
+	simulator: "Simulator",
 	map: "Your map",
 	articles: "Articles",
 	about: "About",
@@ -162,6 +164,7 @@ export const NAV = {
 		"tax-relief": "Your tax reliefs against each limit, and a possible refund",
 		"what-you-own":
 			"Savings, investments and things you own, against what you owe",
+		simulator: "Try a retirement age and your own figures",
 		map: "Your EPF savings by 60",
 		articles: "What's changing, and how it affects your numbers",
 		about: "How Petawang works things out",
@@ -182,6 +185,7 @@ export const NAV = {
 		| "commitments"
 		| "tax-relief"
 		| "what-you-own"
+		| "simulator"
 		| "map"
 		| "articles"
 		| "about"

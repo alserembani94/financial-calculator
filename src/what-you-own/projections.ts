@@ -37,6 +37,7 @@ import {
 	type Scheme,
 } from "#/projection/schemes";
 import { shownDetails } from "#/salary/shown";
+import { loadSimulator } from "#/simulator/storage";
 import { countedValue } from "./calculate";
 import {
 	type EpfItem,
@@ -90,8 +91,10 @@ export interface ProjectionSettings {
 
 /**
  * The settings from Salary's saved details: what's saved, never a prefilled link's unsaved details,
- * as What you own keeps what's saved (`savedAge`). Retirement age 60 and inflation at Petawang's
- * average of DOSM's yearly rates until the Simulator (#317) saves its own.
+ * as What you own keeps what's saved (`savedAge`). The retirement age is the Simulator's as saved
+ * (#317; spec #306 story 61), 60 until it's changed there. Inflation stays Petawang's average of
+ * DOSM's yearly rates: the Simulator's inflation is a what-if figure, never brought back here
+ * (ADR-0011).
  */
 export function savedSettings(): ProjectionSettings {
 	const { saved } = shownDetails();
@@ -108,7 +111,7 @@ export function savedSettings(): ProjectionSettings {
 	return {
 		age,
 		ageFrom: age === null ? null : "salary",
-		retirementAge: RETIREMENT_AGE_DEFAULT,
+		retirementAge: loadSimulator().settings.retire ?? RETIREMENT_AGE_DEFAULT,
 		inflation: INFLATION_BP,
 		savings: kept?.savingsType ?? "conventional",
 		details: input && isComplete(input) ? input : null,

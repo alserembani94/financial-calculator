@@ -58,6 +58,10 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"site.LANGUAGE_NAMES.ms.short":
 		"each language's short name, as each writes it",
 	"site.NAV.petawang": "the site's own name",
+	"site.NAV.simulator":
+		"Simulator is used as is in Malay (copy §15, Q5; Kamus Dewan lists it)",
+	"simulator.PAGE.heading":
+		"Simulator is used as is in Malay (copy §15, Q5; Kamus Dewan lists it)",
 	"site.sourcePublisher(perkeso)": "PERKESO is the Malay acronym",
 	"site.sourcePublisher(lhdn)": "LHDN is the Malay acronym",
 	"site.sourcePublisher(ppz)": "PPZ is the Malay acronym",

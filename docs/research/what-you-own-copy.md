@@ -950,3 +950,47 @@ KWSP's sources name their publisher "EPF" on English pages and "KWSP" on Malay o
 3. **The licence exception (CR321-7).** The page's licence line says the warning signs quoted from the SC and BNM are theirs, not shared under CC BY 4.0, and its `Article` says so as `copyrightNotice`; docs/licence.md says the same. Confirm the wording, as for the other guides' licence lines?
 4. **BNM's steps for anyone scammed (CR321-2).** No longer quoted: #301 allows warning signs only, so the page links BNM's page ("What BNM says to do if you've been scammed") instead. If you want them back, BNM's Malay "Hubungi talian hotline penipuan bank anda" has "hotline" in it; it would be quoted as BNM wrote it (a quote isn't Petawang's sentence).
 5. **Link from the savings guide to the section (follow-up).** The savings guide's EPF entry doesn't link "Your EPF accounts" yet; QA suggests a link after its "taking money out" fact. Your map and What you own stay without one, as they're tools. A small follow-up issue?
+
+## 27. Simulator page drafts (#317)
+
+The Simulator (/simulator, /ms/simulator) uses §11's and §12's strings word for word, but for the drafts below, for the owner's review. Every draft is in both languages; the Malay is written from the meaning, for the Malay specialist's pass. All are **draft**.
+
+| Key | English | Malay |
+|---|---|---|
+| PAGE.intro (draft: §11's intro without "and an amount to compare with", which comes back with #318) | Try a retirement age and a salary increase, using what you've added on What you own. Everything is in today's money. Your map keeps EPF's own assumptions. | Cuba umur persaraan dan kenaikan gaji, menggunakan apa yang anda tambah di Harta anda. Semuanya dalam nilai wang hari ini. Peta anda kekal dengan andaian KWSP sendiri. |
+| PAGE.blocked (draft, from §14's) | This browser isn't saving details, so what you change here stays only while this tab is open. | Pelayar ini tidak menyimpan butiran, jadi apa yang anda ubah di sini kekal hanya selagi tab ini dibuka. |
+| SETTINGS.retireError (draft) | Enter a whole number of years, up to 100. | Masukkan umur dalam tahun penuh, sehingga 100. |
+| SETTINGS.raiseHelp (draft: §11's line gives two years and the rise between them; see owner question 1) | For reference: the median monthly wage of Malaysian citizens was {amount} in {year} (DOSM). Not a forecast. | Sebagai rujukan: gaji bulanan median warganegara Malaysia ialah {amount} pada {year} (DOSM). Bukan ramalan. |
+| SETTINGS.raiseError (draft) | Enter a rise from 0.00% to 20.00% a year. | Masukkan kenaikan antara 0.00% dan 20.00% setahun. |
+| SETTINGS.inflationError (draft; the 0% to 20% limits are not in the spec, owner question 3) | Enter a rate from 0.00% to 20.00% a year. | Masukkan kadar antara 0.00% dan 20.00% setahun. |
+| NO_SALARY.title (draft; §11's line is under it) | Add your salary for EPF | Masukkan gaji untuk mengira KWSP |
+| NO_SALARY.button (draft, as §7's "No salary link") | Add your salary | Masukkan gaji |
+| NOTHING.link (draft) | Go to What you own | Pergi ke Harta anda |
+| RESULT.epfAlone (draft: EPF alone beside its benchmarks at 60, owner question 6) | EPF on its own at 60: between {low} and {high}. | KWSP sahaja pada umur 60: antara {low} dan {high}. |
+| RESULT.beyond (draft, as §25's cap) | Some figures here reach RM 1,000,000,000,000 and stop there: past what this page works out. | Sesetengah angka di sini mencecah RM 1,000,000,000,000 dan berhenti di situ: melebihi apa yang dikira oleh halaman ini. |
+| CHART.key (draft: §12's legend as one line) | Line: everything included, middle. Shaded: low to high. | Garis: semua yang dimasukkan, pertengahan. Kawasan berlorek: rendah hingga tinggi. |
+| CHART.keyTiers (draft) | Dashed: EPF's benchmarks at 60 (KWSP, {year} figure). | Garis putus-putus: penanda aras KWSP pada umur 60 (KWSP, angka {year}). |
+| SOURCES.wages (draft: DOSM's report title; the Malay title is ours, check DOSM's own) | Salaries and Wages Survey Report, {year} | Laporan Survei Gaji & Upah, {year} |
+| Menu line (NAV.lines.simulator, draft) | Try a retirement age and your own figures | Cuba umur persaraan dan angka anda sendiri |
+| Page title / share title (draft) | Simulator: try a retirement age | Simulator: cuba umur persaraan |
+| Search description (draft) | Try a retirement age and a salary increase on what you've added on What you own, in today's money. What you enter stays on your device. | Cuba umur persaraan dan kenaikan gaji pada apa yang anda tambah di Harta anda, dalam nilai wang hari ini. Apa yang anda masukkan kekal pada peranti anda. |
+| Share card name / app name (draft) | Retirement simulator / Petawang retirement simulator | Simulator persaraan / Simulator persaraan Petawang |
+| Share card alt (draft) | Petawang: Retirement simulator. Try a retirement age and your own figures. | Petawang: simulator persaraan. Cuba umur persaraan dan angka anda sendiri. |
+
+How the strings are used:
+
+- "Tetapan anda" (§11's "Your settings") and "Laporan Survei Gaji & Upah" are on the Malay avoided-word check's allowed list (src/seo/wording-check.ts): "tetapan" is the settings heading's approved word, and "Upah" is in DOSM's report title.
+- Amounts in the result's lines are to the sen, as What you own's projections; the chart's labels are short (RM 290k), as Your map's.
+- The inflation help shows the rate to two decimals (1.77%) next to the field it starts; other pages write 1.8% (owner question 4).
+- EPF's benchmarks are drawn on the combined total's chart, with "EPF on its own at 60" under them, as only the EPF part compares with them.
+
+**Owner questions (#317):**
+
+1. **Salary increase reference.** DOSM's citizens' median monthly wage is shown for 2025 only (RM 2,940, Salaries and Wages Survey Report 2025). §11's line gives a rise between two years; no citizens' figure for the earlier year is on file, so no growth rate is worked out or shown (docs/research/data/dosm-wages.json). Add the earlier year?
+2. **Default raise 0%.** With 0% a year the salary falls in today's money (decision #280.5 takes inflation off), so the Simulator's EPF at 60 is lower than Your map's. Keep 0% as the start?
+3. **Inflation limits.** The spec gives none; 0.00% to 20.00% is used, as for the raise.
+4. **Inflation to two decimals** (1.77%) beside the field, against 1.8% elsewhere (CR316-5). Keep, or round?
+5. **EPF needs the EPF item.** Contributions from salary are added to an EPF entry on What you own; with no EPF entry, there's no EPF projection from salary alone. Add one from salary alone?
+6. **EPF benchmarks on the combined chart.** Drawn as dashed lines on the total, with a line giving EPF on its own at 60, rather than a separate EPF line. Keep?
+7. **What you own reads the Simulator's retirement age** (not its inflation, which stays DOSM's average). Confirm?
+8. **"Retirement simulator"** as the share card's name, to differ from the page title.

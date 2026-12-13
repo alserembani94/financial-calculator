@@ -39,6 +39,8 @@ import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
 import { SCHEMES } from "#/seo/pages";
 import { rulesFile } from "#/seo/rules-file";
+import * as simulatorEn from "#/simulator/wording";
+import * as simulatorMs from "#/simulator/wording.ms";
 import * as taxEn from "#/tax/wording";
 import * as taxMs from "#/tax/wording.ms";
 import * as toolEn from "#/tool/wording";
@@ -62,6 +64,7 @@ export const MODULES = {
 	tool: [toolEn, toolMs],
 	tax: [taxEn, taxMs],
 	whatYouOwn: [whatYouOwnEn, whatYouOwnMs],
+	simulator: [simulatorEn, simulatorMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -533,6 +536,29 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"map.CHART.tiers.adequate": TIER_AMOUNTS,
 	"map.CHART.tiers.enhanced": TIER_AMOUNTS,
 	"map.CHART.age": { age: [45], age57: [57] },
+	// #317: the Simulator's settings, result and chart.
+	"simulator.SETTINGS.retireHelp": { age: [30] },
+	"simulator.SETTINGS.raiseHelp": { wage: [294_000, 2025] },
+	"simulator.SETTINGS.inflationHelp": { rate: [177, { from: 2016, to: 2025 }] },
+	"simulator.RESULT.at": { age: [60], early: [50] },
+	"simulator.RESULT.range": { range: [75_393_732, 106_201_974] },
+	"simulator.RESULT.nominal": { amount: [150_000_000] },
+	"simulator.RESULT.before55": { epf: [67_153_711, 80_115_021] },
+	"simulator.RESULT.epfAlone": { range: [74_838_260, 105_557_364] },
+	"simulator.RESULT.benchmarkSource": { year: [2026] },
+	"simulator.CHART.label": { age: [60] },
+	"simulator.CHART.start": { age: [30] },
+	"simulator.CHART.end": { age: [60] },
+	"simulator.CHART.keyTiers": { year: [2026] },
+	"simulator.CHART.tiers.basic": TIER_AMOUNTS,
+	"simulator.CHART.tiers.adequate": TIER_AMOUNTS,
+	"simulator.CHART.tiers.enhanced": TIER_AMOUNTS,
+	"simulator.CHART.age": { age: [45] },
+	"simulator.CHART.reading": {
+		projected: [READING, true],
+		now: [READING, false],
+	},
+	"simulator.SOURCES.wages": { year: [2025] },
 	"map.CHART.reading": {
 		projected: [READING, true],
 		now: [READING, false],

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { formatRinggit, type Sen } from "./money";
 
 /**
@@ -19,14 +20,39 @@ import { formatRinggit, type Sen } from "./money";
  * **States:** none. The contrast of the quiet "RM" is 4.5:1 or more beside a row amount, and
  * 4.3:1 on the dark take-home figure, which is large text (3:1 needed).
  */
-export function Money({ sen }: { /** The amount in whole sen. */ sen: Sen }) {
+export function Money({
+	sen,
+	breakable = false,
+}: {
+	/** The amount in whole sen. */
+	sen: Sen;
+	/**
+	 * Lets a line break after each comma, "RM 1,062,/019.74", for an amount on a line of its own
+	 * that may not fit a 320px phone at 200% text (#317). "RM" stays with the first digit group.
+	 */
+	breakable?: boolean;
+}) {
 	const text = formatRinggit(sen);
 	const at = text.indexOf("RM"); // after a minus sign, when there is one
+	const figure = text.slice(at + 2);
+	const groups = figure.split(",");
 	return (
-		<span className="whitespace-nowrap">
+		<span className={breakable ? undefined : "whitespace-nowrap"}>
 			{text.slice(0, at)}
 			<span className={QUIET_RM}>RM</span>
-			{text.slice(at + 2)}
+			{breakable
+				? groups.map((group, i) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: the groups of one fixed figure, never reordered.
+						<Fragment key={i}>
+							{group}
+							{i < groups.length - 1 ? (
+								<>
+									,<wbr />
+								</>
+							) : null}
+						</Fragment>
+					))
+				: figure}
 		</span>
 	);
 }

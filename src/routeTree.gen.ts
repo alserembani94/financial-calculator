@@ -24,6 +24,7 @@ import { Route as ReliefsRouteImport } from './routes/reliefs'
 import { Route as SalaryRouteImport } from './routes/salary'
 import { Route as SavingsAndInvestmentsRouteImport } from './routes/savings-and-investments'
 import { Route as ShowcaseRouteRouteImport } from './routes/showcase/route'
+import { Route as SimulatorRouteImport } from './routes/simulator'
 import { Route as SocsoRouteImport } from './routes/socso'
 import { Route as TaxReliefRouteImport } from './routes/tax-relief'
 import { Route as WhatYouOwnRouteImport } from './routes/what-you-own'
@@ -42,6 +43,7 @@ import { Route as MsPcbRouteImport } from './routes/ms/pcb'
 import { Route as MsReliefsRouteImport } from './routes/ms/reliefs'
 import { Route as MsSalaryRouteImport } from './routes/ms/salary'
 import { Route as MsSavingsAndInvestmentsRouteImport } from './routes/ms/savings-and-investments'
+import { Route as MsSimulatorRouteImport } from './routes/ms/simulator'
 import { Route as MsSocsoRouteImport } from './routes/ms/socso'
 import { Route as MsTaxReliefRouteImport } from './routes/ms/tax-relief'
 import { Route as MsWhatYouOwnRouteImport } from './routes/ms/what-you-own'
@@ -122,6 +124,11 @@ const SavingsAndInvestmentsRoute = SavingsAndInvestmentsRouteImport.update({
 const ShowcaseRouteRoute = ShowcaseRouteRouteImport.update({
   id: '/showcase',
   path: '/showcase',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SimulatorRoute = SimulatorRouteImport.update({
+  id: '/simulator',
+  path: '/simulator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SocsoRoute = SocsoRouteImport.update({
@@ -214,6 +221,11 @@ const MsSavingsAndInvestmentsRoute = MsSavingsAndInvestmentsRouteImport.update({
   path: '/savings-and-investments',
   getParentRoute: () => MsRouteRoute,
 } as any)
+const MsSimulatorRoute = MsSimulatorRouteImport.update({
+  id: '/simulator',
+  path: '/simulator',
+  getParentRoute: () => MsRouteRoute,
+} as any)
 const MsSocsoRoute = MsSocsoRouteImport.update({
   id: '/socso',
   path: '/socso',
@@ -261,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/reliefs': typeof ReliefsRoute
   '/salary': typeof SalaryRoute
   '/savings-and-investments': typeof SavingsAndInvestmentsRoute
+  '/simulator': typeof SimulatorRoute
   '/socso': typeof SocsoRoute
   '/tax-relief': typeof TaxReliefRoute
   '/what-you-own': typeof WhatYouOwnRoute
@@ -277,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/ms/reliefs': typeof MsReliefsRoute
   '/ms/salary': typeof MsSalaryRoute
   '/ms/savings-and-investments': typeof MsSavingsAndInvestmentsRoute
+  '/ms/simulator': typeof MsSimulatorRoute
   '/ms/socso': typeof MsSocsoRoute
   '/ms/tax-relief': typeof MsTaxReliefRoute
   '/ms/what-you-own': typeof MsWhatYouOwnRoute
@@ -300,6 +314,7 @@ export interface FileRoutesByTo {
   '/reliefs': typeof ReliefsRoute
   '/salary': typeof SalaryRoute
   '/savings-and-investments': typeof SavingsAndInvestmentsRoute
+  '/simulator': typeof SimulatorRoute
   '/socso': typeof SocsoRoute
   '/tax-relief': typeof TaxReliefRoute
   '/what-you-own': typeof WhatYouOwnRoute
@@ -316,6 +331,7 @@ export interface FileRoutesByTo {
   '/ms/reliefs': typeof MsReliefsRoute
   '/ms/salary': typeof MsSalaryRoute
   '/ms/savings-and-investments': typeof MsSavingsAndInvestmentsRoute
+  '/ms/simulator': typeof MsSimulatorRoute
   '/ms/socso': typeof MsSocsoRoute
   '/ms/tax-relief': typeof MsTaxReliefRoute
   '/ms/what-you-own': typeof MsWhatYouOwnRoute
@@ -342,6 +358,7 @@ export interface FileRoutesById {
   '/reliefs': typeof ReliefsRoute
   '/salary': typeof SalaryRoute
   '/savings-and-investments': typeof SavingsAndInvestmentsRoute
+  '/simulator': typeof SimulatorRoute
   '/socso': typeof SocsoRoute
   '/tax-relief': typeof TaxReliefRoute
   '/what-you-own': typeof WhatYouOwnRoute
@@ -358,6 +375,7 @@ export interface FileRoutesById {
   '/ms/reliefs': typeof MsReliefsRoute
   '/ms/salary': typeof MsSalaryRoute
   '/ms/savings-and-investments': typeof MsSavingsAndInvestmentsRoute
+  '/ms/simulator': typeof MsSimulatorRoute
   '/ms/socso': typeof MsSocsoRoute
   '/ms/tax-relief': typeof MsTaxReliefRoute
   '/ms/what-you-own': typeof MsWhatYouOwnRoute
@@ -385,6 +403,7 @@ export interface FileRouteTypes {
     | '/reliefs'
     | '/salary'
     | '/savings-and-investments'
+    | '/simulator'
     | '/socso'
     | '/tax-relief'
     | '/what-you-own'
@@ -401,6 +420,7 @@ export interface FileRouteTypes {
     | '/ms/reliefs'
     | '/ms/salary'
     | '/ms/savings-and-investments'
+    | '/ms/simulator'
     | '/ms/socso'
     | '/ms/tax-relief'
     | '/ms/what-you-own'
@@ -424,6 +444,7 @@ export interface FileRouteTypes {
     | '/reliefs'
     | '/salary'
     | '/savings-and-investments'
+    | '/simulator'
     | '/socso'
     | '/tax-relief'
     | '/what-you-own'
@@ -440,6 +461,7 @@ export interface FileRouteTypes {
     | '/ms/reliefs'
     | '/ms/salary'
     | '/ms/savings-and-investments'
+    | '/ms/simulator'
     | '/ms/socso'
     | '/ms/tax-relief'
     | '/ms/what-you-own'
@@ -465,6 +487,7 @@ export interface FileRouteTypes {
     | '/reliefs'
     | '/salary'
     | '/savings-and-investments'
+    | '/simulator'
     | '/socso'
     | '/tax-relief'
     | '/what-you-own'
@@ -481,6 +504,7 @@ export interface FileRouteTypes {
     | '/ms/reliefs'
     | '/ms/salary'
     | '/ms/savings-and-investments'
+    | '/ms/simulator'
     | '/ms/socso'
     | '/ms/tax-relief'
     | '/ms/what-you-own'
@@ -507,6 +531,7 @@ export interface RootRouteChildren {
   ReliefsRoute: typeof ReliefsRoute
   SalaryRoute: typeof SalaryRoute
   SavingsAndInvestmentsRoute: typeof SavingsAndInvestmentsRoute
+  SimulatorRoute: typeof SimulatorRoute
   SocsoRoute: typeof SocsoRoute
   TaxReliefRoute: typeof TaxReliefRoute
   WhatYouOwnRoute: typeof WhatYouOwnRoute
@@ -619,6 +644,13 @@ declare module '@tanstack/react-router' {
       path: '/showcase'
       fullPath: '/showcase'
       preLoaderRoute: typeof ShowcaseRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/simulator': {
+      id: '/simulator'
+      path: '/simulator'
+      fullPath: '/simulator'
+      preLoaderRoute: typeof SimulatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/socso': {
@@ -747,6 +779,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MsSavingsAndInvestmentsRouteImport
       parentRoute: typeof MsRouteRoute
     }
+    '/ms/simulator': {
+      id: '/ms/simulator'
+      path: '/simulator'
+      fullPath: '/ms/simulator'
+      preLoaderRoute: typeof MsSimulatorRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
     '/ms/socso': {
       id: '/ms/socso'
       path: '/socso'
@@ -805,6 +844,7 @@ interface MsRouteRouteChildren {
   MsReliefsRoute: typeof MsReliefsRoute
   MsSalaryRoute: typeof MsSalaryRoute
   MsSavingsAndInvestmentsRoute: typeof MsSavingsAndInvestmentsRoute
+  MsSimulatorRoute: typeof MsSimulatorRoute
   MsSocsoRoute: typeof MsSocsoRoute
   MsTaxReliefRoute: typeof MsTaxReliefRoute
   MsWhatYouOwnRoute: typeof MsWhatYouOwnRoute
@@ -826,6 +866,7 @@ const MsRouteRouteChildren: MsRouteRouteChildren = {
   MsReliefsRoute: MsReliefsRoute,
   MsSalaryRoute: MsSalaryRoute,
   MsSavingsAndInvestmentsRoute: MsSavingsAndInvestmentsRoute,
+  MsSimulatorRoute: MsSimulatorRoute,
   MsSocsoRoute: MsSocsoRoute,
   MsTaxReliefRoute: MsTaxReliefRoute,
   MsWhatYouOwnRoute: MsWhatYouOwnRoute,
@@ -865,6 +906,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReliefsRoute: ReliefsRoute,
   SalaryRoute: SalaryRoute,
   SavingsAndInvestmentsRoute: SavingsAndInvestmentsRoute,
+  SimulatorRoute: SimulatorRoute,
   SocsoRoute: SocsoRoute,
   TaxReliefRoute: TaxReliefRoute,
   WhatYouOwnRoute: WhatYouOwnRoute,

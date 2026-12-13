@@ -66,9 +66,12 @@ const chart = tv({
 			"top-1/2 flex h-full w-6 justify-center",
 			"before:block before:h-full before:border-s before:border-content-secondary",
 		],
-		axis: "relative mx-1.5 h-4 text-caption text-content-secondary",
-		axisStart: "absolute left-0 whitespace-nowrap",
-		axisEnd: "absolute right-0 whitespace-nowrap",
+		// The first age at the left, the last at the right. At 320px with 200% text a long label
+		// ("Bersara pada umur 60", the Simulator's; "Umur sekarang, 30", Your map's) wraps on its own
+		// side rather than running over the other one (#317).
+		axis: "mx-1.5 flex min-h-4 items-start justify-between gap-x-3 text-caption text-content-secondary",
+		axisStart: "min-w-0",
+		axisEnd: "min-w-0 text-end",
 		readout: "flex flex-col gap-2",
 		readoutAge: "text-small font-semibold text-content-primary",
 		readoutList: "grid grid-cols-1 gap-x-6 gap-y-1.5 @md:grid-cols-3",
@@ -136,6 +139,12 @@ export interface ProjectionChartProps {
 	ageLabel: (age: number) => string;
 	/** What the age reader announces at each age: "Age 45: low about RM 412,000, median about …". */
 	reading: (reading: ProjectionReading) => string;
+	/**
+	 * Whether the chart adds its visually hidden table of the figures by age. Leave it on unless the
+	 * page shows its own table of the same figures next to the chart (the Simulator's), so a screen
+	 * reader doesn't meet them twice. @default true
+	 */
+	hiddenTable?: boolean;
 	/** Adds to the outer element's styles. */
 	className?: string;
 }
@@ -243,7 +252,7 @@ function placeTierLabels(
  *
  * **Accessibility:** the drawing is one image named by `label`; a visually
  * hidden table gives the figures by age (the first age, every 5 years, the
- * mark age and the last). The reader is a slider that announces all three
+ * mark age and the last), unless the page shows its own (`hiddenTable`). The reader is a slider that announces all three
  * figures at its age (`reading`). Meaning never rests on colour: the lines
  * differ in weight, the tiers are dashed and labelled, and the figures are
  * named. Under forced colours the lines, rules and dots take system colours.
@@ -262,6 +271,7 @@ export function ProjectionChart({
 	readerLabel,
 	ageLabel,
 	reading,
+	hiddenTable = true,
 	className,
 }: ProjectionChartProps) {
 	const s = chart();
@@ -542,32 +552,34 @@ export function ProjectionChart({
 				</dl>
 			</div>
 			{/* A table keeps its width under sr-only's 1px, and would widen the page: the div clips it. */}
-			<div className="sr-only">
-				<table>
-					<caption>{tableCaption}</caption>
-					<thead>
-						<tr>
-							<th scope="col">{tableColumns.age}</th>
-							<th scope="col">{tableColumns.low}</th>
-							<th scope="col">{tableColumns.median}</th>
-							<th scope="col">{tableColumns.high}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{tableAges.map((rowAge) => {
-							const row = pointAt(rowAge);
-							return (
-								<tr key={rowAge}>
-									<th scope="row">{rowAge}</th>
-									<td>{money(row.low)}</td>
-									<td>{money(row.median)}</td>
-									<td>{money(row.high)}</td>
-								</tr>
-							);
-						})}
-					</tbody>
-				</table>
-			</div>
+			{hiddenTable ? (
+				<div className="sr-only">
+					<table>
+						<caption>{tableCaption}</caption>
+						<thead>
+							<tr>
+								<th scope="col">{tableColumns.age}</th>
+								<th scope="col">{tableColumns.low}</th>
+								<th scope="col">{tableColumns.median}</th>
+								<th scope="col">{tableColumns.high}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{tableAges.map((rowAge) => {
+								const row = pointAt(rowAge);
+								return (
+									<tr key={rowAge}>
+										<th scope="row">{rowAge}</th>
+										<td>{money(row.low)}</td>
+										<td>{money(row.median)}</td>
+										<td>{money(row.high)}</td>
+									</tr>
+								);
+							})}
+						</tbody>
+					</table>
+				</div>
+			) : null}
 		</div>
 	);
 }

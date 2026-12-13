@@ -33,6 +33,7 @@ import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { DATA_SOURCES, type Savings } from "#/projection";
 import { oldestChecked, SCHEME_RECORDS } from "#/projection/schemes";
 import { salaryStorageKey } from "#/salary/storage";
+import { simulatorStorageKey } from "#/simulator/storage";
 import { cleanName, NAME_MAX, thisMonth } from "#/site/device-list";
 import { watchFits } from "#/site/fits-window";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
@@ -243,7 +244,8 @@ export function WhatYouOwnScreen() {
 	// The age saved with Salary's details picks EPF's accounts; without one, EPF's form asks (#311).
 	const [age, setAge] = useState(savedAge);
 	// What projections read from Salary's saved details: the age, the salary for EPF's contributions,
-	// EPF's dividend record; retirement age 60 and Petawang's inflation average (#316).
+	// EPF's dividend record; the Simulator's retirement age (60 until changed there, #317) and
+	// Petawang's inflation average (#316).
 	const [settings, setSettings] = useState(savedSettings);
 	// This year's take-home for the measures (#313), as Commitments and Your map read it
 	// (`shownTakeHome`, #229): a prefilled link's unsaved details while this tab has them, else the
@@ -318,6 +320,11 @@ export function WhatYouOwnScreen() {
 				setCommitmentsKept(loadCommitments());
 			}
 			// Salary's record holds the age, and Your map's figure from a link's Save (#311).
+			// The Simulator's record holds the retirement age projections use (#317).
+			if (event.key === simulatorStorageKey) {
+				setSettings(savedSettings());
+				return;
+			}
 			if (
 				event.key !== null &&
 				event.key !== whatYouOwnStorageKey &&

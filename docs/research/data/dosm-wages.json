@@ -1,0 +1,18 @@
+{
+  "$comment": "DOSM's median monthly salaries and wages of Malaysian citizens, in whole ringgit, by survey year. Shown on the Simulator beside the salary increase as a dated fact for reference only, never as a default or a forecast (ADR-0011). Only years DOSM published for citizens are kept: the 2016 figure (RM2,000) in the source check may cover all employees, not citizens only, so no growth rate is worked out from it until a citizens' figure for an earlier year is read from DOSM (what-you-own-source-check.md row 27, scope caveat; what-you-own-copy.md §27 owner question).",
+  "source": {
+    "publisher": "DOSM",
+    "title": "Salaries and Wages Survey Report, Malaysia, 2025",
+    "url": "https://www.dosm.gov.my/portal-main/release-content/salaries-and-wages-survey-report-"
+  },
+  "coversYears": { "from": 2025, "to": 2025 },
+  "checkedOn": "2026-12-12",
+  "nextExpected": "2027-09-30",
+  "nextExpectedNote": "DOSM's Salaries and Wages Survey Report 2026, usually out in the third week of September. Add 2026's citizens' median to medianMonthlyRM and move coversYears. If DOSM publishes a citizens' median for an earlier year, add it too: then the Simulator can show the change between the two (owner question, copy §27).",
+  "report": "../what-you-own-source-check.md",
+  "accessNote": "dosm.gov.my refused the research session; the 2025 figure was seen in search on DOSM's release page and reported by The Star, 22 Sep 2026 (source check row 27, verdict Reputable indirect).",
+  "scope": "citizens",
+  "medianMonthlyRM": {
+    "2025": 2940
+  }
+}
