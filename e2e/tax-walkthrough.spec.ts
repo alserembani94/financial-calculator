@@ -4,12 +4,15 @@
 // step as text" opens; and axe finds nothing at 320px with 200% text, light and dark, with it open.
 // And (#373) at every width and text size, no label on the drawing overflows the stage or overlaps
 // another, the key under a narrow drawing stays inside it, and the stage keeps one height.
+// And (#374) Next plays the step's movement and settles within 1.5s; under less motion (the app's
+// setting or the device's) nothing moves and the step's end shows at once, with a fade.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { setTextSize, sideways, THEME_KEY } from "./page";
+import { settle } from "./settle";
 
 const AXE = readFileSync(
 	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
@@ -145,8 +148,10 @@ for (const [path, W] of Object.entries(PAGES)) {
 			for (const width of [320, 400, 600, 660, 800, 1280, 1400])
 				for (const size of [100, 200]) {
 					const where = `${width}px, ${size}% text`;
+					// Each step's end is what's measured: under less motion it shows at once (#374).
 					const context = await browser.newContext({
 						viewport: { width, height: 900 },
+						reducedMotion: "reduce",
 					});
 					const page = await context.newPage();
 					await page.goto(path);
@@ -216,12 +221,127 @@ for (const [path, W] of Object.entries(PAGES)) {
 						});
 						expect(found.problems, `${where}, step ${n}`).toEqual([]);
 						heights.add(found.height);
-						if (n < 12)
+						if (n < 12) {
 							await section.getByRole("button", { name: W.next }).click();
+							await expect(stage).toHaveAttribute("data-settled", "true");
+							await settle(page);
+						}
 					}
 					expect([...heights], where).toHaveLength(1);
 					await context.close();
 				}
+		});
+
+		test.describe("movement (#374)", () => {
+			/** Transitions running in the drawing, by the property they move. */
+			const running = (page: Page) =>
+				page.getByTestId("walk-stage").evaluate((stage) =>
+					stage
+						.getAnimations({ subtree: true })
+						.filter((a) => a.playState === "running")
+						.map((a) => (a as CSSTransition).transitionProperty),
+				);
+			const MOVES = ["top", "left", "width"];
+
+			for (const [name, setUp] of [
+				[
+					"in-app setting Full",
+					(page: Page) =>
+						page.evaluate(() =>
+							document.documentElement.setAttribute("data-motion", "full"),
+						),
+				],
+				[
+					"device with no preference",
+					(page: Page) => page.emulateMedia({ reducedMotion: "no-preference" }),
+				],
+			] as const)
+				test(`Next moves the blocks and settles within 1.5s: ${name}`, async ({
+					page,
+				}) => {
+					await page.goto(path);
+					await setUp(page);
+					const section = page.getByRole("region", { name: W.section });
+					const stage = section.getByTestId("walk-stage");
+					await expect(stage).toHaveAttribute("data-settled", "true");
+					const pressed = Date.now();
+					await section.getByRole("button", { name: W.next }).click();
+					await expect(stage).toHaveAttribute("data-settled", "false");
+					await expect
+						.poll(async () =>
+							(await running(page)).some((p) => MOVES.includes(p)),
+						)
+						.toBe(true);
+					await expect(stage).toHaveAttribute("data-settled", "true", {
+						timeout: 1_500,
+					});
+					expect(Date.now() - pressed).toBeLessThan(1_500 + 500);
+					await settle(page);
+					expect(await running(page)).toEqual([]);
+				});
+
+			for (const [name, setUp] of [
+				[
+					"in-app setting Less",
+					(page: Page) =>
+						page.evaluate(() =>
+							document.documentElement.setAttribute("data-motion", "reduced"),
+						),
+				],
+				[
+					"device set to reduce motion",
+					(page: Page) => page.emulateMedia({ reducedMotion: "reduce" }),
+				],
+			] as const)
+				test(`under less motion nothing moves; each step's end fades in: ${name}`, async ({
+					page,
+				}) => {
+					await page.goto(path);
+					await setUp(page);
+					const section = page.getByRole("region", { name: W.section });
+					const stage = section.getByTestId("walk-stage");
+					const next = section.getByRole("button", { name: W.next });
+					for (let n = 1; n < 3; n++) {
+						await next.click();
+						await expect(stage).toHaveAttribute("data-settled", "true");
+					}
+					// The bands step has two phases: its end shows at once.
+					await next.click();
+					await expect(stage).toHaveAttribute("data-phase", "1");
+					const seen = new Set<string>();
+					for (let k = 0; k < 10; k++)
+						for (const p of await running(page)) seen.add(p);
+					expect([...seen].filter((p) => MOVES.includes(p))).toEqual([]);
+					await expect(stage).toHaveAttribute("data-settled", "true");
+				});
+
+			test("a press mid-move finishes that step and starts the next, by keyboard, with axe clean on the first and last steps", async ({
+				browser,
+			}) => {
+				// axe is added as a script, which the site's policy would block.
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.goto(path);
+				await page.emulateMedia({ reducedMotion: "no-preference" });
+				const section = page.getByRole("region", { name: W.section });
+				const stage = section.getByTestId("walk-stage");
+				await page.addScriptTag({ content: AXE });
+				expect(await axeViolations(page), "step 1").toEqual([]);
+				await section.getByRole("button", { name: W.next }).focus();
+				// Eleven presses, each mid-move: the last step is reached and settles, nothing queued.
+				for (let n = 1; n < 12; n++) await page.keyboard.press("Enter");
+				await expect(section.getByRole("heading", { level: 3 })).toHaveText(
+					W.last,
+				);
+				await expect(stage).toHaveAttribute("data-settled", "true");
+				await settle(page);
+				expect(await running(page)).toEqual([]);
+				await expect(
+					section.getByRole("button", { name: W.again }),
+				).toBeFocused();
+				expect(await axeViolations(page), "step 12").toEqual([]);
+				await context.close();
+			});
 		});
 	});
 }

@@ -1,11 +1,28 @@
-import { useId, useState } from "react";
-import { Button, Card, tv } from "#/design-system";
+import {
+	useEffect,
+	useId,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
+import { flushSync } from "react-dom";
+import {
+	Button,
+	Card,
+	isMotionReduced,
+	tv,
+	watchMotionPreference,
+} from "#/design-system";
 import {
 	type Bar,
 	type DrawingWords,
+	FADE_MS,
 	type Label,
+	phaseCount,
+	phaseMs,
 	type Role,
 	type Scene,
+	STAGGER_MS,
 	scene,
 	sceneLabels,
 	sceneText,
@@ -30,6 +47,9 @@ export interface WalkWords {
 /** `n` rows down: a row's height is the stage's own (`walk-stage` in styles.css), wide or narrow. */
 const rows = (n: number) => `calc(${n} * var(--walk-row))`;
 
+/** The tax and PCB bars enlarged; the size button (#375) will switch this. */
+const options = { actualSize: false };
+
 /** Each role's colour: the theme's chart colours, so light, dark and the colour-vision checks hold. */
 const ROLE = {
 	salary: "bg-chart-takehome",
@@ -48,11 +68,31 @@ const ROLE = {
 } as const satisfies Record<Role, string>;
 
 /**
+ * How a block moves (#374): to its new place, size and opacity over one `--motion-step`. Under less
+ * motion only the fade stays, over `--motion-hover`. Visibility goes with the fade, so a block
+ * leaving stays visible until it has faded. `still` jumps straight there: Back, Start again, and
+ * finishing a step that was pressed past.
+ */
+const MOVE = {
+	moving:
+		"transition-[top,left,width,opacity,visibility] duration-(--motion-step) ease-standard motion-reduce:transition-[opacity,visibility] motion-reduce:duration-(--motion-hover)",
+	still: "transition-none",
+} as const;
+type Move = keyof typeof MOVE;
+
+/** A block's start, after the one before it in its group; none when nothing moves or under less motion. */
+const delay = (order: number | undefined, move: Move, reduced: boolean) =>
+	move === "moving" && !reduced && order
+		? `${order * STAGGER_MS}ms`
+		: undefined;
+
+/**
  * A bar in the drawing. What's taken off is striped too, so it never relies on colour alone.
  */
 const drawnBar = tv({
 	base: "absolute",
 	variants: {
+		move: MOVE,
 		role: ROLE,
 		// A thin strip is shorter on a narrow stage, where rows are closer together.
 		size: {
@@ -86,7 +126,15 @@ const labelPart = tv({
 const stripes = (hatched: boolean | undefined) =>
 	hatched ? "bg-hatch-off" : "";
 
-function DrawnBar({ bar }: { bar: Bar }) {
+function DrawnBar({
+	bar,
+	move,
+	reduced,
+}: {
+	bar: Bar;
+	move: Move;
+	reduced: boolean;
+}) {
 	const plain =
 		bar.role === "outline" ||
 		bar.role === "rule" ||
@@ -97,6 +145,7 @@ function DrawnBar({ bar }: { bar: Bar }) {
 			data-block={bar.id}
 			className={`${drawnBar({
 				role: bar.role,
+				move,
 				size: bar.role === "rule" ? undefined : bar.thin ? "thin" : "full",
 				edged: !plain,
 				hidden: bar.opacity === 0,
@@ -109,6 +158,7 @@ function DrawnBar({ bar }: { bar: Bar }) {
 				left: `${bar.left}%`,
 				width: `${bar.width}%`,
 				opacity: bar.opacity,
+				transitionDelay: delay(bar.order, move, reduced),
 			}}
 		/>
 	);
@@ -125,15 +175,24 @@ function Parts({ label }: { label: Label }) {
 }
 
 /** A label on the drawing: only on a wide stage; a narrow one lists it in the key instead. */
-function DrawnLabel({ label }: { label: Label }) {
+function DrawnLabel({
+	label,
+	move,
+	reduced,
+}: {
+	label: Label;
+	move: Move;
+	reduced: boolean;
+}) {
 	return (
 		<div
 			data-block={label.id}
-			className={`absolute whitespace-nowrap text-content-secondary text-small @max-walk-labels:hidden ${label.end ? "-translate-x-full" : ""} ${label.opacity === 0 ? "invisible" : ""}`}
+			className={`absolute whitespace-nowrap text-content-secondary text-small @max-walk-labels:hidden ${MOVE[move]} ${label.end ? "-translate-x-full" : ""} ${label.opacity === 0 ? "invisible" : ""}`}
 			style={{
 				top: rows(label.row),
 				left: `${label.left}%`,
 				opacity: label.opacity,
+				transitionDelay: delay(label.order, move, reduced),
 			}}
 		>
 			<Parts label={label} />
@@ -184,21 +243,51 @@ function ZoomLines({ shown }: { shown: Scene }) {
  * The stage's height is fixed for the whole walkthrough at each size, so nothing under it moves
  * between steps.
  */
-function Drawing({ shown, words }: { shown: Scene; words: DrawingWords }) {
+function Drawing({
+	shown,
+	words,
+	phase,
+	settled,
+	move,
+	reduced,
+	stageRef,
+}: {
+	shown: Scene;
+	words: DrawingWords;
+	phase: number;
+	settled: boolean;
+	move: Move;
+	reduced: boolean;
+	stageRef: React.Ref<HTMLDivElement>;
+}) {
 	return (
 		<div className="@container flex flex-col gap-2">
+			{/* data-phase and data-settled: where the step's movement is, for tests to wait on. */}
 			<div
+				ref={stageRef}
 				aria-hidden="true"
 				data-testid="walk-stage"
+				data-phase={phase}
+				data-settled={settled}
 				className="walk-stage relative contain-strict"
 				style={{ height: rows(shown.rows) }}
 			>
 				<ZoomLines shown={shown} />
 				{shown.blocks.map((block) =>
 					block.kind === "bar" ? (
-						<DrawnBar key={block.id} bar={block} />
+						<DrawnBar
+							key={block.id}
+							bar={block}
+							move={move}
+							reduced={reduced}
+						/>
 					) : (
-						<DrawnLabel key={block.id} label={block} />
+						<DrawnLabel
+							key={block.id}
+							label={block}
+							move={move}
+							reduced={reduced}
+						/>
 					),
 				)}
 			</div>
@@ -299,19 +388,52 @@ export function TaxWalkthrough({
 }) {
 	const { steps } = words;
 	const total = steps.length;
-	const [index, setIndex] = useState(0);
+	// Where the walkthrough is: the step, and how far its movement has played. `phase` counts the
+	// step's phases from 0; at `phaseCount` the step has settled. `still` steps show their end at
+	// once: the first step, Back and Start again.
+	const [run, setRun] = useState({ index: 0, phase: 1, still: true });
 	const [said, setSaid] = useState("");
 	const nextId = useId();
+	const stageRef = useRef<HTMLDivElement>(null);
+	// Read again whenever the device or in-app setting changes, even mid-step.
+	const reduced = useSyncExternalStore(
+		watchMotionPreference,
+		isMotionReduced,
+		() => true,
+	);
+	const { index } = run;
 	const step = steps[index];
 	const lastStep = index === total - 1;
+	const phases = phaseCount(figures, index);
+	const settled = run.still || run.phase >= phases;
+	// Under less motion the step's end shows at once and fades in.
+	const phase = reduced || settled ? phases - 1 : run.phase;
 	const drawn = (at: number) =>
-		scene(figures, words.drawing, at, Number.POSITIVE_INFINITY, {
-			actualSize: false,
-		});
+		scene(figures, words.drawing, at, Number.POSITIVE_INFINITY, options);
 
-	const go = (to: number) => {
+	// One timer at a time: the phase playing now. A press, a new step or a change of setting clears
+	// it, so a stale phase never lands.
+	useEffect(() => {
+		if (settled) return;
+		const ms = reduced
+			? FADE_MS
+			: phaseMs(figures, words.drawing, index, run.phase, options);
+		const timer = window.setTimeout(
+			() => setRun((r) => ({ ...r, phase: reduced ? phases : r.phase + 1 })),
+			ms,
+		);
+		return () => window.clearTimeout(timer);
+	}, [settled, reduced, figures, words.drawing, index, run.phase, phases]);
+
+	const go = (to: number, moving: boolean) => {
 		const shown = steps[to];
-		setIndex(to);
+		if (moving && !settled && !reduced) {
+			// Pressed mid-move: the step jumps to its end first, so the next one starts from there and
+			// nothing is left halfway. The stage's size is read to have the browser draw that end.
+			flushSync(() => setRun({ ...run, phase: phases, still: true }));
+			stageRef.current?.getBoundingClientRect();
+		}
+		setRun({ index: to, phase: 0, still: !moving });
 		setSaid(
 			`${words.announce(to + 1, total, shown.heading)} ${shown.sentence}`,
 		);
@@ -327,11 +449,14 @@ export function TaxWalkthrough({
 					<Button
 						variant="secondary"
 						isDisabled={index === 0}
-						onPress={() => go(index - 1)}
+						onPress={() => go(index - 1, false)}
 					>
 						{words.back}
 					</Button>
-					<Button id={nextId} onPress={() => go(lastStep ? 0 : index + 1)}>
+					<Button
+						id={nextId}
+						onPress={() => (lastStep ? go(0, false) : go(index + 1, true))}
+					>
 						<Steady
 							shown={lastStep ? words.again : words.next}
 							widest={[words.next, words.again]}
@@ -344,7 +469,15 @@ export function TaxWalkthrough({
 						/>
 					</span>
 				</div>
-				<Drawing shown={drawn(index)} words={words.drawing} />
+				<Drawing
+					shown={scene(figures, words.drawing, index, phase, options)}
+					words={words.drawing}
+					phase={phase}
+					settled={settled}
+					move={settled && run.still ? "still" : "moving"}
+					reduced={reduced}
+					stageRef={stageRef}
+				/>
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<h3 className="text-title-sm">{step.heading}</h3>
 					<span

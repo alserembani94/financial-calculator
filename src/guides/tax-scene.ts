@@ -63,6 +63,11 @@ interface Placed {
 	/** Percent of the stage's width from the left (from the right edge for an `end` label). */
 	readonly left: number;
 	readonly opacity: number;
+	/**
+	 * Its place in a group that moves together (the reliefs, the slices): when they move, each
+	 * starts a little after the one before (`STAGGER_MS`). None means first.
+	 */
+	readonly order?: number;
 }
 
 export interface Bar extends Placed {
@@ -215,8 +220,15 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 				opacity: shown > 0 ? 1 : 0,
 			};
 		});
-	const off = (id: string, from: Sen, size: Sen, row: number): DraftBar => ({
+	const off = (
+		id: string,
+		from: Sen,
+		size: Sen,
+		row: number,
+		order?: number,
+	): DraftBar => ({
 		id,
+		...(order && { order }),
 		kind: "bar",
 		row,
 		left: onIncome(from),
@@ -226,8 +238,9 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 		// It lifts off the income bar.
 		from: { row: 0 },
 	});
+	// Blocks fading out go together, not one after another.
 	const gone = <T extends Draft>(blocks: T[]): T[] =>
-		blocks.map((b) => ({ ...b, opacity: 0 }));
+		blocks.map(({ order: _order, ...b }) => ({ ...b, opacity: 0 }) as T);
 
 	// Step 2: the donation, off the top end of the bar.
 	const donation = off("donation", f.afterDonations, f.donation, 1);
@@ -247,9 +260,9 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 		["relief-self", f.reliefs.self],
 	];
 	let reliefEnd = f.afterDonations;
-	const reliefs = reliefParts.map(([id, size]) => {
+	const reliefs = reliefParts.map(([id, size], k) => {
 		reliefEnd -= size;
-		return off(id, reliefEnd, size, 2);
+		return off(id, reliefEnd, size, 2, k);
 	});
 	const reliefsLabel = label(
 		"reliefs-label",
@@ -265,19 +278,24 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 	const band = (k: number, own: boolean): DraftBar => ({
 		id: `slice-${k + 1}`,
 		kind: "bar",
+		// Fanning out to their rows, one after another.
+		...(own && k && { order: k }),
 		row: own ? k + 1 : 0,
 		left: onIncome(f.slices[k].from),
 		width: onIncome(f.slices[k].width),
 		role: "band",
 	});
-	const bandLabel = (k: number) =>
-		label(
+	const bandLabel = (k: number): DraftLabel => ({
+		...label(
 			`slice-${k + 1}-label`,
 			k + 1,
 			onIncome(f.slices[k].from),
 			{ role: "band" },
 			[amount(guideRate(f.slices[k].rateBp))],
-		);
+		),
+		// With its slice.
+		...(k && { order: k }),
+	});
 	// Steps 5 on: each slice's tax, on the enlarged scale, in its own row.
 	const before = (k: number) => f.slices[k].taxSoFar - f.slices[k].tax;
 	const piece = (k: number, row = k + 1): DraftBar => ({
@@ -303,9 +321,11 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 	};
 	const ks = f.slices.map((_, k) => k);
 	// The tax bar, filled up to `end`: the pieces side by side.
-	const taxBar = (end: Sen): DraftBar[] =>
+	const taxBar = (end: Sen, joining = false): DraftBar[] =>
 		ks.map((k) => ({
 			...piece(k, taxRow),
+			// Joining the tax bar one after another.
+			...(joining && k && { order: k }),
 			width: onTax(
 				Math.max(0, Math.min(f.slices[k].taxSoFar, end) - before(k)),
 			),
@@ -346,7 +366,7 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 			],
 			[
 				...incomeBar(f.chargeable),
-				...taxBar(f.taxAtRates),
+				...taxBar(f.taxAtRates, true),
 				...gone(ks.map(pieceLabel)),
 			],
 		],
@@ -596,4 +616,44 @@ export function sceneText(shown: Scene): string {
 		b.parts.map((p) => p.text).join(""),
 	);
 	return `${lines.join(". ")}.`;
+}
+
+/** One move: `--motion-step` in styles.css (a test keeps the two the same). */
+export const MOTION_STEP_MS = 500;
+/** Between one block of a group and the next, when they move one after another. */
+export const STAGGER_MS = 40;
+/** Under less motion nothing moves; blocks fade in place: `--motion-hover`. */
+export const FADE_MS = 150;
+
+const samePlace = (a: Block, b: Block) =>
+	a.row === b.row &&
+	a.left === b.left &&
+	a.opacity === b.opacity &&
+	(a.kind !== "bar" || b.kind !== "bar" || a.width === b.width);
+
+/**
+ * How long phase `phase` of step `step` takes to play, from the picture before it: one move, plus
+ * the stagger of the last block in a group that changes place; none if nothing changes. Phases
+ * play back to back, so a step's length is the sum of its phases'.
+ */
+export function phaseMs(
+	f: WalkthroughFigures,
+	w: DrawingWords,
+	step: number,
+	phase: number,
+	options: { actualSize: boolean },
+): number {
+	const before =
+		phase === 0
+			? scene(f, w, step - 1, Number.POSITIVE_INFINITY, options)
+			: scene(f, w, step, phase - 1, options);
+	const after = scene(f, w, step, phase, options);
+	const was = new Map(before.blocks.map((b) => [b.id, b]));
+	let last = -1;
+	for (const b of after.blocks) {
+		const old = was.get(b.id);
+		if (old && !samePlace(old, b)) last = Math.max(last, b.order ?? 0);
+	}
+	// A phase where nothing moves takes no time: the next one starts at once.
+	return last < 0 ? 0 : MOTION_STEP_MS + last * STAGGER_MS;
 }

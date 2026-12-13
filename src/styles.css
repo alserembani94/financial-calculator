@@ -272,6 +272,13 @@
 	--motion-dropdown-exit: 220ms;
 	/* Figures and charts changing: a breakdown segment resizing, a marker moving, a line's points sliding. */
 	--motion-data: 350ms;
+	/*
+	 * One move in the tax maths walkthrough (#374, ADR-0005): chunks travel further than a chart's
+	 * marker, so longer than --motion-data. With --ease-standard. A step's phases play back to back,
+	 * staggers stay within 500ms, and every step settles within 1.5s of the press
+	 * (MOTION_STEP_MS in src/guides/tax-scene.ts, kept the same by a test).
+	 */
+	--motion-step: 500ms;
 	/* The length of --ease-spring-gentle; use the two together, on transforms only. */
 	--motion-spring: 440ms;
 

@@ -1,11 +1,16 @@
 // The walkthrough's drawing (#372): where each block sits at each step, worked out from the figures.
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { YEARS } from "#/breakdown/years";
 import {
 	type Bar,
 	type Block,
+	FADE_MS,
+	MOTION_STEP_MS,
 	phaseCount,
+	phaseMs,
+	STAGGER_MS,
 	scene,
 	sceneLabels,
 	sceneSteps,
@@ -235,5 +240,58 @@ describe("the drawing's scenes (#372)", () => {
 		expect(sceneSteps(g)).toBe(g.slices.length + 7);
 		const s = scene(g, W, sceneSteps(g) - 1, 0, { actualSize: false });
 		expect(s.blocks.every((b) => Number.isFinite(b.left))).toBe(true);
+	});
+});
+
+describe("the walkthrough's timing (#374)", () => {
+	it("matches the motion tokens in styles.css", () => {
+		const css = readFileSync("src/styles.css", "utf8");
+		expect(css).toContain(`--motion-step: ${MOTION_STEP_MS}ms;`);
+		expect(css).toContain(`--motion-hover: ${FADE_MS}ms;`);
+	});
+
+	it.each(
+		YEARS,
+	)("settles every step within 1.5s, with staggers 40ms apart and 500ms at most (%s)", (year) => {
+		const g = walkthroughFigures(year);
+		expect(STAGGER_MS).toBeLessThanOrEqual(40);
+		for (let step = 1; step < sceneSteps(g); step++) {
+			const phases = Array.from({ length: phaseCount(g, step) }, (_, p) =>
+				phaseMs(g, W, step, p, { actualSize: false }),
+			);
+			for (const ms of phases)
+				expect(ms - MOTION_STEP_MS, `step ${step + 1}`).toBeLessThanOrEqual(
+					500,
+				);
+			expect(
+				phases.reduce((a, b) => a + b, 0),
+				`step ${step + 1}`,
+			).toBeLessThanOrEqual(1500);
+		}
+	});
+
+	it("staggers the groups that move together, and nothing else", () => {
+		const at = { bands: 3, added: 4 + f.slices.length };
+		const ms = (step: number, phase: number) =>
+			phaseMs(f, W, step, phase, { actualSize: false });
+		// The reliefs lift off one after another.
+		expect(ms(2, 0)).toBe(MOTION_STEP_MS + 3 * STAGGER_MS);
+		// The slices form together while what was taken off fades (together), then fan out to their
+		// rows one after another.
+		expect(ms(at.bands, 0)).toBe(MOTION_STEP_MS);
+		expect(ms(at.bands, 1)).toBe(
+			MOTION_STEP_MS + (f.slices.length - 1) * STAGGER_MS,
+		);
+		// One slice's tax: one move.
+		expect(ms(at.bands + 1, 0)).toBe(MOTION_STEP_MS);
+		// Adding up: the pieces are already in place, so the first phase takes no time; then they
+		// join the tax bar one after another.
+		expect(ms(at.added, 0)).toBe(0);
+		expect(ms(at.added, 1)).toBe(
+			MOTION_STEP_MS + (f.slices.length - 1) * STAGGER_MS,
+		);
+		// Rebates and PCB: one move each.
+		expect(ms(at.added + 1, 0)).toBe(MOTION_STEP_MS);
+		expect(ms(at.added + 2, 0)).toBe(MOTION_STEP_MS);
 	});
 });
