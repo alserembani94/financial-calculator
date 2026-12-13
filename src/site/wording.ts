@@ -144,6 +144,13 @@ export const NAV = {
 	interest: "How loan interest works",
 	/** The Savings and investments guide's name (#308, #301). */
 	"savings-and-investments": "Kinds of savings and investments",
+	/** The second Savings and investments guide's name (#321, draft). */
+	"check-a-firm": "How to check a firm or scheme",
+	/**
+	 * "Your EPF accounts", a section of the EPF page, as the Guides list it (#321, draft), under
+	 * Deductions and under Savings and investments: its h2's words.
+	 */
+	"epf-accounts": "Your EPF accounts",
 	/**
 	 * One line under each page's name: what it shows or explains. The pages' lines are under their
 	 * names in the drawer's tiles; the tools' on their cards in Tools (#324); the Guides', Articles'
@@ -162,6 +169,9 @@ export const NAV = {
 		interest: "On the balance or flat rate",
 		/** Draft (#308). */
 		"savings-and-investments": "What each kind is, and who oversees it",
+		/** Drafts (#321). */
+		"check-a-firm": "The public registers, and what each tells you",
+		"epf-accounts": "Persaraan, Sejahtera and Fleksibel, and from 55",
 		epf: "Retirement savings: your share and your employer's",
 		socso: "Cover for injury at work and for disability",
 		eis: "Cover if you lose your job",
@@ -176,6 +186,8 @@ export const NAV = {
 		| "articles"
 		| "about"
 		| GuideId
+		// A section the Guides list (`GUIDE_SECTIONS`, #321).
+		| "epf-accounts"
 		| SchemeId,
 		string
 	>,

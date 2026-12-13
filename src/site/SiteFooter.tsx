@@ -7,7 +7,7 @@ import {
 	type SchemeId,
 } from "#/seo/pages";
 import { usePageHref, useWords } from "./page-language";
-import { GUIDE_GROUPS } from "./site-pages";
+import { GUIDE_GROUPS, sectionPath } from "./site-pages";
 import { SITE_WORDS } from "./words";
 
 /**
@@ -53,10 +53,10 @@ export function SiteFooter({
 						)),
 					)}
 				</p>
-				{GUIDE_GROUPS.map(({ guides, footer }) => (
+				{GUIDE_GROUPS.map(({ guides, sections, footer }) => (
 					<p key={footer}>
-						{FOOTER[footer](
-							guides.map((guide) => (
+						{FOOTER[footer]([
+							...guides.map((guide) => (
 								<Link
 									key={guide}
 									href={href(`/${guide}`)}
@@ -65,7 +65,13 @@ export function SiteFooter({
 									{NAV[guide]}
 								</Link>
 							)),
-						)}
+							// A section of a page (#321), after the group's guides: never marked.
+							...sections.map((section) => (
+								<Link key={section} href={href(sectionPath(section))}>
+									{NAV[section]}
+								</Link>
+							)),
+						])}
 					</p>
 				))}
 			</nav>

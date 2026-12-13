@@ -130,6 +130,8 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 		"Petawang tidak membandingkan jenis ini antara satu sama lain, tidak memaparkan kadarnya dan tidak mengajak sesiapa memilih salah satu daripadanya. Setiap daftar dan rekod dipautkan terus ke laman web badan yang menerbitkannya.",
 	],
 	contents: "Dalam halaman ini",
+	// Draft (#321, copy §26), written from the meaning.
+	checkGuide: "Penerangan setiap daftar:",
 	labels: {
 		whatItIs: "Apa itu",
 		value: "Apa yang mempengaruhi nilainya",
@@ -566,6 +568,95 @@ function walkWords(f: WalkthroughFigures): Words<typeof en.RELIEFS.walk> {
 		},
 	};
 }
+
+// "Cara menyemak syarikat atau skim" (#321): drafts written from the meaning (copy §26), for the
+// Malay specialist's pass. The quoted warning signs are not here: they're the SC's and BNM's own
+// words (`check-a-firm.ts`), in BNM's own Malay where it has a Malay page.
+export const CHECK_FIRM: Words<typeof en.CHECK_FIRM> = {
+	title: "Cara menyemak syarikat atau skim",
+	intro: [
+		"Pengawal selia dan badan awam lain di Malaysia menyimpan daftar syarikat yang dilesenkan atau dilindungi oleh mereka, serta senarai syarikat dan skim yang didapati beroperasi tanpa lesen. Halaman ini menerangkan maklumat yang diberikan oleh setiap daftar dan senarai itu, dan memautkannya terus ke laman web badan yang menerbitkannya.",
+		"Petawang tidak menyemak syarikat, tidak menyimpan senarai sendiri dan tidak menamakan mana-⁠mana syarikat. Setiap daftar menunjukkan apa yang diketahui oleh penerbitnya pada hari anda menyemaknya.",
+	],
+	sections: {
+		sc: {
+			heading: "Pelaburan: Suruhanjaya Sekuriti",
+			note: "Suruhanjaya Sekuriti Malaysia (SC) mengawal selia pasaran modal, termasuk unit amanah, skim persaraan swasta dan saham, serta syarikat dan individu yang berurusan dengannya.",
+			registers: {
+				checker: {
+					// The SC's own Malay name for it, on its page: "Portal Semak Sebelum Labur SC".
+					name: "Semak Sebelum Labur",
+					text: "Sama ada seseorang individu atau syarikat dilesenkan atau didaftarkan oleh SC untuk menawarkan, mempromosikan atau menjual produk dan perkhidmatan pasaran modal di Malaysia. Carian juga menunjukkan nama yang tersenarai dalam Senarai Amaran Pelabur SC.",
+					link: "Investment Checker SC",
+				},
+				licensed: {
+					name: "Individu dan syarikat berlesen dan berdaftar",
+					text: "Daftar awam SC bagi syarikat dan individu yang dilesenkan atau didaftarkan olehnya, termasuk yang pernah berlesen atau berdaftar, supaya orang ramai boleh memastikan sama ada mereka berurusan dengan pihak yang berlesen atau berdaftar.",
+					link: "Daftar individu dan syarikat berlesen dan berdaftar SC",
+				},
+				alerts: {
+					name: "Senarai Amaran Pelabur",
+					text: "Syarikat, individu dan laman web yang didapati oleh SC tidak mempunyai kebenaran, termasuk entiti yang mungkin menyamar sebagai syarikat yang sah. Menurut SC, senarai ini tidak lengkap, dan pelaburan melalui syarikat atau individu yang tidak mempunyai kebenaran tidak dilindungi di bawah undang-⁠undang sekuriti Malaysia.",
+					link: "Senarai Amaran Pelabur SC",
+				},
+				shariah: {
+					name: "Senarai Sekuriti Patuh Syariah",
+					text: "Sekuriti yang disenaraikan di Bursa Malaysia dan diklasifikasikan sebagai patuh Syariah oleh Majlis Penasihat Syariah SC. Majlis itu meluluskan senarai ini dari semasa ke semasa. Senarai ini menamakan sekuriti, bukan syarikat yang menjualnya.",
+					link: "Senarai Sekuriti Patuh Syariah SC",
+				},
+			},
+		},
+		bnm: {
+			heading: "Bank, insurans dan takaful: Bank Negara Malaysia",
+			note: "Bank Negara Malaysia (BNM) melesenkan bank, syarikat insurans dan pengendali takaful, pengurup wang dan penyedia perkhidmatan kiriman wang. Menurut BNM, hanya pihak yang dilesenkan olehnya dibenarkan menyediakan perkhidmatan kewangan ini di Malaysia. Pelaburan dalam pasaran modal dikawal selia oleh SC.",
+			registers: {
+				directories: {
+					name: "Direktori penyedia perkhidmatan kewangan",
+					text: "Semua penyedia perkhidmatan kewangan yang dilesenkan, diluluskan atau didaftarkan oleh BNM: bank, syarikat insurans dan pengendali takaful, institusi kewangan pembangunan, penyedia perkhidmatan pembayaran, perniagaan perkhidmatan wang dan lain-⁠lain.",
+					link: "Direktori BNM",
+				},
+				alerts: {
+					name: "Senarai Amaran Pengguna Kewangan",
+					text: "Syarikat dan skim yang mungkin mendakwa secara palsu bahawa mereka dilesenkan, diberi kuasa atau dikawal selia oleh BNM, berdasarkan laporan orang ramai dan penilaian BNM terhadap laporan itu. Menurut BNM, syarikat atau skim yang tiada dalam senarai ini, atau telah dikeluarkan daripadanya, tidak semestinya dilesenkan atau dikawal selia oleh BNM.",
+					link: "Senarai Amaran Pengguna Kewangan BNM",
+				},
+			},
+		},
+		pidm: {
+			heading: "Perlindungan deposit: PIDM",
+			note: `Perbadanan Insurans Deposit Malaysia (PIDM) melindungi deposit sehingga ${pidmLimit} bagi setiap pendeposit di setiap bank ahli. PIDM tidak melindungi pelaburan seperti unit amanah atau saham.`,
+			registers: {
+				members: {
+					name: "Bank ahli",
+					text: "Setiap bank perdagangan dan bank Islam yang dilesenkan di Malaysia wajib menjadi ahli PIDM, dan mempamerkan tanda keahlian PIDM di pintu masuk cawangannya.",
+					link: "Senarai bank ahli PIDM",
+				},
+			},
+		},
+		ppa: {
+			heading: "Skim Persaraan Swasta: PPA",
+			note: "SC mengawal selia Skim Persaraan Swasta (PRS). Pentadbir Pencen Swasta (PPA) menyimpan rekod pusat setiap ahli.",
+			registers: {
+				providers: {
+					name: "Penyedia PRS",
+					text: "Syarikat yang menawarkan dana PRS, seperti yang disenaraikan oleh PPA, berserta cara menghubungi setiap satu.",
+					link: "Senarai penyedia PRS oleh PPA",
+				},
+			},
+		},
+	},
+	signs: {
+		heading: "Tanda amaran, menurut pengawal selia",
+		intro:
+			"SC dan BNM menerangkan rupa penipuan dan skim haram yang sering ditemui. Kata-⁠kata mereka dipetik di bawah seperti yang diterbitkan. Petawang tidak menambah senarai sendiri.",
+		tipu: "Janji yang dinamakan oleh SC, yang huruf pertamanya membentuk perkataan TIPU:",
+		scList: "Ciri-⁠ciri penipuan pelaburan semasa, menurut SC:",
+		scLink: "Halaman amaran penipuan SC",
+		bnmList: "Menurut BNM, tentang penipuan dan skim pelaburan haram:",
+		scammed: "Langkah BNM bagi sesiapa yang telah ditipu:",
+		bnmLink: "Halaman Scam dan Penipuan BNM",
+	},
+};
 
 export const RELIEFS: Words<typeof en.RELIEFS> = (() => {
 	const f = reliefsGuideFigures(LATEST_YEAR);

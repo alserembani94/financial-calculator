@@ -557,3 +557,166 @@ export const PIDM_LIMIT = {
  * a rate.
  */
 export const ASNB_FIXED_PRICE = { amount: 100, source: ASNB_ASB } as const;
+
+/**
+ * The SC's Licensed and Registered Persons (source check row 32; #321): its public register of
+ * licence holders and registered persons, published "pursuant to sections 77 and 79 of the Capital
+ * Markets and Services Act 2007 to enable the public to ascertain whether he is dealing with a
+ * licensed or registered person in relation to any regulated activity", including those "who are or
+ * were previously licensed". Linked, never copied. English only: the SC's "BM version" link leads
+ * to its Malay home page, which has no Malay twin of it. Read 2026-12-13.
+ */
+export const SC_LICENSED = {
+	publisher: "SC",
+	title: {
+		en: "Licensed and Registered Persons",
+		ms: "Licensed and Registered Persons",
+	},
+	checkedOn: "2026-12-13",
+	href: {
+		en: "https://www.sc.com.my/regulation/licensing/licensed-and-registered-persons",
+		ms: "https://www.sc.com.my/regulation/licensing/licensed-and-registered-persons",
+	},
+	checkAgainBy: "2027-03-13",
+} as const satisfies SavingsSource;
+
+/**
+ * The SC's "Beware of Scams" (#321): its "TIPU" reminder ("Tidak akan rugi", "Indah khabar dari
+ * rupa", "Peluang hanya sekali", "Untung besar", each with its English gloss) and its
+ * "Characteristics of Current Investment Scams Perpetrated", which "How to check a firm or scheme"
+ * quotes word for word (`SC_SIGNS`). English only, as the SC's other pages: its Malay site has no
+ * twin of it. Read 2026-12-13.
+ */
+export const SC_SCAMS = {
+	publisher: "SC",
+	title: { en: "Beware of Scams", ms: "Beware of Scams" },
+	checkedOn: "2026-12-13",
+	href: {
+		en: "https://www.sc.com.my/investor-empowerment/scam",
+		ms: "https://www.sc.com.my/investor-empowerment/scam",
+	},
+	checkAgainBy: "2027-03-13",
+} as const satisfies SavingsSource;
+
+/**
+ * BNM's Financial Consumer Alert List (source check row 35; #321): "entities or schemes that may
+ * falsely claim to be licensed, authorised, or regulated by Bank Negara Malaysia (BNM)", updated
+ * "based on reports received from the public and BNM's assessments of those reports"; "if an entity
+ * or scheme is not on the FCA List, or has been removed from it, this does not mean that it is
+ * licensed or regulated by BNM". Its Malay page, "Senarai Amaran Pengguna Kewangan" (where
+ * `/bm/financial-consumer-alert-list` leads, `lang="ms"`), says the same. Linked, never copied.
+ * Both read 2026-12-13.
+ */
+export const BNM_ALERT_LIST = {
+	publisher: "BNM",
+	title: {
+		en: "Financial Consumer Alert List",
+		ms: "Senarai Amaran Pengguna Kewangan",
+	},
+	checkedOn: "2026-12-13",
+	href: {
+		en: "https://www.bnm.gov.my/financial-consumer-alert-list",
+		ms: "https://www.bnm.gov.my/bm/pengguna-kewangan/senarai-amaran-pengguna-kewangan/",
+	},
+	checkAgainBy: "2027-03-13",
+} as const satisfies SavingsSource;
+
+/**
+ * BNM's "Scams and Fraud" (#321): who may offer financial services ("Only financial institutions
+ * i.e. banks, insurance companies and takaful operators as well as money changers, remittance
+ * service providers and currency wholesalers … licensed by BNM"; "Capital market and investment
+ * activities are regulated by Securities Commission Malaysia (SC)"), and the lines "How to check a
+ * firm or scheme" quotes word for word (`BNM_SIGNS`). Its Malay page, "Scam dan Penipuan" (the
+ * page's own BM link, `lang="ms"`), gives the same in Malay. Both read 2026-12-13.
+ */
+export const BNM_SCAMS = {
+	publisher: "BNM",
+	title: { en: "Scams and Fraud", ms: "Scam dan Penipuan" },
+	checkedOn: "2026-12-13",
+	href: {
+		en: "https://www.bnm.gov.my/financial-consumers/scams-and-fraud/",
+		ms: "https://www.bnm.gov.my/bm/pengguna-kewangan/scam-dan-penipuan/",
+	},
+	checkAgainBy: "2027-03-13",
+} as const satisfies SavingsSource;
+
+/**
+ * PIDM's member banks (#321): "All commercial banks licensed under the Financial Services Act 2013
+ * and all Islamic banks licensed under the Islamic Financial Services Act 2013, including locally
+ * incorporated subsidiaries of foreign banks operating in Malaysia, are member banks of PIDM.
+ * Membership in PIDM is compulsory", and they display its sign at their branches' entrance. Its
+ * Malay page, "Bank Ahli", says the same. Linked, never copied: no bank is named on the page. Both
+ * read 2026-12-13.
+ */
+export const PIDM_MEMBER_BANKS = {
+	publisher: "PIDM",
+	title: { en: "Member Banks", ms: "Bank Ahli" },
+	checkedOn: "2026-12-13",
+	href: {
+		en: "https://www.pidm.gov.my/general/how-we-protect-you/member-banks",
+		ms: "https://www.pidm.gov.my/my/general/how-we-protect-you/member-banks",
+	},
+	checkAgainBy: "2027-03-13",
+} as const satisfies SavingsSource;
+
+/**
+ * KWSP's pages for its voluntary contributions (#321, "Your EPF accounts" on /epf), at the
+ * addresses the research gives (savings-kwsp.md §3 and its source list; epf.md §7): i-Simpan (was
+ * Self Contribution) and i-Topup (was Voluntary Excess), both renamed from 1 January 2026, i-Saraan
+ * and i-Suri. kwsp.gov.my answers 403 to the sandbox (CR308-4), so each is `unopened`: the plain
+ * lines that rest on them follow the research's reputable indirect sources (Bernama and The Star,
+ * 31 Dec 2025 and 1 Jan 2026; MOF's press citation), and give no amount, rate, cap or age. The
+ * research has no Malay address for them, so each English one is linked twice (an owner question:
+ * the Malay pages' addresses). Checked again within three months, as KWSP's schemes changed in
+ * January 2026.
+ */
+export const KWSP_I_SIMPAN = {
+	publisher: "KWSP",
+	title: { en: "i-Simpan", ms: "i-Simpan" },
+	unopened: true,
+	checkedOn: "2026-12-13",
+	href: {
+		en: "https://www.kwsp.gov.my/en/member/savings/self-contribution",
+		ms: "https://www.kwsp.gov.my/en/member/savings/self-contribution",
+	},
+	checkAgainBy: "2027-03-13",
+} as const satisfies SavingsSource;
+
+/** KWSP's i-Topup page (`KWSP_I_SIMPAN` says what these four are). */
+export const KWSP_I_TOPUP = {
+	publisher: "KWSP",
+	title: { en: "i-Topup", ms: "i-Topup" },
+	unopened: true,
+	checkedOn: "2026-12-13",
+	href: {
+		en: "https://www.kwsp.gov.my/en/member/savings/voluntary-excess",
+		ms: "https://www.kwsp.gov.my/en/member/savings/voluntary-excess",
+	},
+	checkAgainBy: "2027-03-13",
+} as const satisfies SavingsSource;
+
+/** KWSP's i-Saraan page (`KWSP_I_SIMPAN` says what these four are). */
+export const KWSP_I_SARAAN = {
+	publisher: "KWSP",
+	title: { en: "i-Saraan", ms: "i-Saraan" },
+	unopened: true,
+	checkedOn: "2026-12-13",
+	href: {
+		en: "https://www.kwsp.gov.my/en/member/savings/i-saraan",
+		ms: "https://www.kwsp.gov.my/en/member/savings/i-saraan",
+	},
+	checkAgainBy: "2027-03-13",
+} as const satisfies SavingsSource;
+
+/** KWSP's i-Suri page (`KWSP_I_SIMPAN` says what these four are). */
+export const KWSP_I_SURI = {
+	publisher: "KWSP",
+	title: { en: "i-Suri", ms: "i-Suri" },
+	unopened: true,
+	checkedOn: "2026-12-13",
+	href: {
+		en: "https://www.kwsp.gov.my/en/member/savings/i-suri",
+		ms: "https://www.kwsp.gov.my/en/member/savings/i-suri",
+	},
+	checkAgainBy: "2027-03-13",
+} as const satisfies SavingsSource;

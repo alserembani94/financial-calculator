@@ -22,9 +22,10 @@ export const sentence = "text-body";
 /**
  * A source, titled and linked in the page's language, opening in a new tab, with the day it was
  * checked: none for a page no one could open (`unopened`, #308). A source with its own date (BNM's
- * participants list, a policy document's issue date) gives it after its title.
+ * participants list, a policy document's issue date) gives it after its title. The EPF page's
+ * "Your EPF accounts" sources are shown this way too (#321).
  */
-function Source({ source }: { source: GuideSource }) {
+export function GuideSourceNote({ source }: { source: GuideSource }) {
 	const { CONTROLS } = useWords(SITE_WORDS);
 	const { GUIDE_TEXT } = useWords(GUIDE_WORDS);
 	const lang = useLang();
@@ -108,7 +109,7 @@ export function GuidePage({
 
 					<Section id="sources" title={READING.sources}>
 						{GUIDE_SOURCES[guide].map((source) => (
-							<Source key={source.href.en} source={source} />
+							<GuideSourceNote key={source.href.en} source={source} />
 						))}
 					</Section>
 

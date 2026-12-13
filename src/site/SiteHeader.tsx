@@ -16,12 +16,16 @@ import { HeaderSettings, LanguageSwitch } from "./LanguageSwitch";
 import { usePageHref, useWords } from "./page-language";
 import { SiteMenu } from "./SiteMenu";
 import {
+	DEDUCTION_SECTIONS,
 	GUIDE_GROUPS,
 	GUIDE_ICONS,
+	GUIDE_SECTIONS,
+	type GuideSection,
 	sitePath as path,
 	SCHEME_ICONS,
 	SECONDARY_PAGES,
 	type SitePage,
+	sectionPath,
 	TOOL_PAGES,
 	type ToolPage,
 } from "./site-pages";
@@ -80,6 +84,15 @@ function HeaderNav({
 		description: NAV.lines[page],
 		icon,
 	});
+	// A section of a page, listed as a guide is (#321): never marked as the page shown. It's under
+	// two groups, so its id names the group too, as a menu's ids are unique.
+	const sectionEntry = (section: GuideSection, group: string) => ({
+		id: `${section} ${group}`,
+		href: href(sectionPath(section)),
+		label: NAV[section],
+		description: NAV.lines[section],
+		icon: GUIDE_SECTIONS[section].icon,
+	});
 	const item = (page: "salary" | "map") => (
 		<NavItem href={href(path(page))} isCurrent={current === page}>
 			{NAV[page]}
@@ -104,24 +117,37 @@ function HeaderNav({
 				wide
 				{...marks}
 				items={[
-					...SCHEMES.map((scheme) => ({
-						id: scheme,
-						href: href(path(scheme)),
-						label: FOOTER.links[scheme],
-						description: NAV.lines[scheme],
-						icon: SCHEME_ICONS[scheme],
-						section: NAV.guidesDeductions,
-					})),
+					...SCHEMES.flatMap((scheme) => [
+						{
+							id: scheme,
+							href: href(path(scheme)),
+							label: FOOTER.links[scheme],
+							description: NAV.lines[scheme],
+							icon: SCHEME_ICONS[scheme],
+							section: NAV.guidesDeductions,
+						},
+						// "Your EPF accounts" right after EPF (#321).
+						...DEDUCTION_SECTIONS.filter(
+							(s) => GUIDE_SECTIONS[s].page === scheme,
+						).map((s) => ({
+							...sectionEntry(s, "guidesDeductions"),
+							section: NAV.guidesDeductions,
+						})),
+					]),
 					...DEDUCTION_GUIDES.map((guide) => ({
 						...pageEntry(guide, GUIDE_ICONS[guide]),
 						section: NAV.guidesDeductions,
 					})),
-					...GUIDE_GROUPS.flatMap(({ guides, heading }) =>
-						guides.map((guide) => ({
+					...GUIDE_GROUPS.flatMap(({ guides, sections, heading }) => [
+						...guides.map((guide) => ({
 							...pageEntry(guide, GUIDE_ICONS[guide]),
 							section: NAV[heading],
 						})),
-					),
+						...sections.map((s) => ({
+							...sectionEntry(s, heading),
+							section: NAV[heading],
+						})),
+					]),
 					...SECONDARY_PAGES.map(({ page, icon }) => ({
 						...pageEntry(page, icon),
 						section: NAV.petawang,

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as CcrisRouteImport } from './routes/ccris'
+import { Route as CheckAFirmRouteImport } from './routes/check-a-firm'
 import { Route as CommitmentsRouteImport } from './routes/commitments'
 import { Route as EisRouteImport } from './routes/eis'
 import { Route as EpfRouteImport } from './routes/epf'
@@ -31,6 +32,7 @@ import { Route as ArticlesSlugRouteImport } from './routes/articles/$slug'
 import { Route as MsIndexRouteImport } from './routes/ms/index'
 import { Route as MsAboutRouteImport } from './routes/ms/about'
 import { Route as MsCcrisRouteImport } from './routes/ms/ccris'
+import { Route as MsCheckAFirmRouteImport } from './routes/ms/check-a-firm'
 import { Route as MsCommitmentsRouteImport } from './routes/ms/commitments'
 import { Route as MsEisRouteImport } from './routes/ms/eis'
 import { Route as MsEpfRouteImport } from './routes/ms/epf'
@@ -60,6 +62,11 @@ const AboutRoute = AboutRouteImport.update({
 const CcrisRoute = CcrisRouteImport.update({
   id: '/ccris',
   path: '/ccris',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckAFirmRoute = CheckAFirmRouteImport.update({
+  id: '/check-a-firm',
+  path: '/check-a-firm',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CommitmentsRoute = CommitmentsRouteImport.update({
@@ -157,6 +164,11 @@ const MsCcrisRoute = MsCcrisRouteImport.update({
   path: '/ccris',
   getParentRoute: () => MsRouteRoute,
 } as any)
+const MsCheckAFirmRoute = MsCheckAFirmRouteImport.update({
+  id: '/check-a-firm',
+  path: '/check-a-firm',
+  getParentRoute: () => MsRouteRoute,
+} as any)
 const MsCommitmentsRoute = MsCommitmentsRouteImport.update({
   id: '/commitments',
   path: '/commitments',
@@ -239,6 +251,7 @@ export interface FileRoutesByFullPath {
   '/showcase': typeof ShowcaseRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/ccris': typeof CcrisRoute
+  '/check-a-firm': typeof CheckAFirmRoute
   '/commitments': typeof CommitmentsRoute
   '/eis': typeof EisRoute
   '/epf': typeof EpfRoute
@@ -254,6 +267,7 @@ export interface FileRoutesByFullPath {
   '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
   '/ms/ccris': typeof MsCcrisRoute
+  '/ms/check-a-firm': typeof MsCheckAFirmRoute
   '/ms/commitments': typeof MsCommitmentsRoute
   '/ms/eis': typeof MsEisRoute
   '/ms/epf': typeof MsEpfRoute
@@ -276,6 +290,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/ccris': typeof CcrisRoute
+  '/check-a-firm': typeof CheckAFirmRoute
   '/commitments': typeof CommitmentsRoute
   '/eis': typeof EisRoute
   '/epf': typeof EpfRoute
@@ -291,6 +306,7 @@ export interface FileRoutesByTo {
   '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
   '/ms/ccris': typeof MsCcrisRoute
+  '/ms/check-a-firm': typeof MsCheckAFirmRoute
   '/ms/commitments': typeof MsCommitmentsRoute
   '/ms/eis': typeof MsEisRoute
   '/ms/epf': typeof MsEpfRoute
@@ -316,6 +332,7 @@ export interface FileRoutesById {
   '/showcase': typeof ShowcaseRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/ccris': typeof CcrisRoute
+  '/check-a-firm': typeof CheckAFirmRoute
   '/commitments': typeof CommitmentsRoute
   '/eis': typeof EisRoute
   '/epf': typeof EpfRoute
@@ -331,6 +348,7 @@ export interface FileRoutesById {
   '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
   '/ms/ccris': typeof MsCcrisRoute
+  '/ms/check-a-firm': typeof MsCheckAFirmRoute
   '/ms/commitments': typeof MsCommitmentsRoute
   '/ms/eis': typeof MsEisRoute
   '/ms/epf': typeof MsEpfRoute
@@ -357,6 +375,7 @@ export interface FileRouteTypes {
     | '/showcase'
     | '/about'
     | '/ccris'
+    | '/check-a-firm'
     | '/commitments'
     | '/eis'
     | '/epf'
@@ -372,6 +391,7 @@ export interface FileRouteTypes {
     | '/articles/$slug'
     | '/ms/about'
     | '/ms/ccris'
+    | '/ms/check-a-firm'
     | '/ms/commitments'
     | '/ms/eis'
     | '/ms/epf'
@@ -394,6 +414,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/ccris'
+    | '/check-a-firm'
     | '/commitments'
     | '/eis'
     | '/epf'
@@ -409,6 +430,7 @@ export interface FileRouteTypes {
     | '/articles/$slug'
     | '/ms/about'
     | '/ms/ccris'
+    | '/ms/check-a-firm'
     | '/ms/commitments'
     | '/ms/eis'
     | '/ms/epf'
@@ -433,6 +455,7 @@ export interface FileRouteTypes {
     | '/showcase'
     | '/about'
     | '/ccris'
+    | '/check-a-firm'
     | '/commitments'
     | '/eis'
     | '/epf'
@@ -448,6 +471,7 @@ export interface FileRouteTypes {
     | '/articles/$slug'
     | '/ms/about'
     | '/ms/ccris'
+    | '/ms/check-a-firm'
     | '/ms/commitments'
     | '/ms/eis'
     | '/ms/epf'
@@ -473,6 +497,7 @@ export interface RootRouteChildren {
   ShowcaseRouteRoute: typeof ShowcaseRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   CcrisRoute: typeof CcrisRoute
+  CheckAFirmRoute: typeof CheckAFirmRoute
   CommitmentsRoute: typeof CommitmentsRoute
   EisRoute: typeof EisRoute
   EpfRoute: typeof EpfRoute
@@ -510,6 +535,13 @@ declare module '@tanstack/react-router' {
       path: '/ccris'
       fullPath: '/ccris'
       preLoaderRoute: typeof CcrisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/check-a-firm': {
+      id: '/check-a-firm'
+      path: '/check-a-firm'
+      fullPath: '/check-a-firm'
+      preLoaderRoute: typeof CheckAFirmRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/commitments': {
@@ -645,6 +677,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MsCcrisRouteImport
       parentRoute: typeof MsRouteRoute
     }
+    '/ms/check-a-firm': {
+      id: '/ms/check-a-firm'
+      path: '/check-a-firm'
+      fullPath: '/ms/check-a-firm'
+      preLoaderRoute: typeof MsCheckAFirmRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
     '/ms/commitments': {
       id: '/ms/commitments'
       path: '/commitments'
@@ -756,6 +795,7 @@ declare module '@tanstack/react-router' {
 interface MsRouteRouteChildren {
   MsAboutRoute: typeof MsAboutRoute
   MsCcrisRoute: typeof MsCcrisRoute
+  MsCheckAFirmRoute: typeof MsCheckAFirmRoute
   MsCommitmentsRoute: typeof MsCommitmentsRoute
   MsEisRoute: typeof MsEisRoute
   MsEpfRoute: typeof MsEpfRoute
@@ -776,6 +816,7 @@ interface MsRouteRouteChildren {
 const MsRouteRouteChildren: MsRouteRouteChildren = {
   MsAboutRoute: MsAboutRoute,
   MsCcrisRoute: MsCcrisRoute,
+  MsCheckAFirmRoute: MsCheckAFirmRoute,
   MsCommitmentsRoute: MsCommitmentsRoute,
   MsEisRoute: MsEisRoute,
   MsEpfRoute: MsEpfRoute,
@@ -814,6 +855,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShowcaseRouteRoute: ShowcaseRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   CcrisRoute: CcrisRoute,
+  CheckAFirmRoute: CheckAFirmRoute,
   CommitmentsRoute: CommitmentsRoute,
   EisRoute: EisRoute,
   EpfRoute: EpfRoute,

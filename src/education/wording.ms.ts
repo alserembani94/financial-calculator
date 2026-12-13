@@ -8,6 +8,7 @@
 
 import { formatRinggit, type Sen } from "#/design-system";
 import { formatDate, type Words } from "#/site/language";
+import { EPF_AGES, EPF_SPLIT } from "./epf-accounts";
 import { employerStep, rowPercent } from "./examples";
 import type * as en from "./wording";
 
@@ -98,6 +99,66 @@ export const WHAT_IT_IS: Words<typeof en.WHAT_IT_IS> = {
 		"Semasa anda menghantar borang nyata cukai pendapatan, baki cukai yang belum dibayar dijelaskan, dan cukai yang terlebih bayar dipulangkan.",
 	],
 };
+
+// "Akaun KWSP anda" (#321): drafts written from the meaning (what-you-own copy §26), for the Malay
+// specialist's pass. KWSP's account and scheme names are its own, the same in both languages.
+export const EPF_ACCOUNTS: Words<typeof en.EPF_ACCOUNTS> = (() => {
+	const { from, persaraan, sejahtera, fleksibel, fleksibelMinimum } = EPF_SPLIT;
+	const { akaun55, emas } = EPF_AGES;
+	return {
+		heading: "Akaun KWSP anda",
+		intro: [
+			`Sejak ${longDay(from)}, KWSP menyimpan simpanan ahli yang berumur bawah ${akaun55} tahun dalam tiga akaun. Setiap caruman dibahagikan antara ketiga-⁠tiganya: ${persaraan}% ke Akaun Persaraan, ${sejahtera}% ke Akaun Sejahtera dan ${fleksibel}% ke Akaun Fleksibel.`,
+			"Ketiga-⁠tiga akaun menerima kadar dividen yang sama.",
+		],
+		accounts: [
+			{
+				name: "Akaun Persaraan",
+				text: `Untuk persaraan. Simpanan ini tidak boleh dikeluarkan sebelum umur ${akaun55}. Sebahagiannya boleh dilaburkan melalui pengurus dana yang diluluskan oleh KWSP, di bawah Skim Pelaburan Ahli.`,
+			},
+			{
+				name: "Akaun Sejahtera",
+				text: `Untuk keperluan sebelum persaraan. Simpanan ini boleh dikeluarkan bagi tujuan tertentu seperti perumahan, pendidikan, kesihatan, perlindungan insurans dan haji, serta pada umur ${EPF_AGES.sejahtera}, tertakluk pada terma KWSP.`,
+			},
+			{
+				name: "Akaun Fleksibel",
+				text: `Untuk keperluan jangka pendek. Simpanan ini boleh dikeluarkan pada bila-⁠bila masa, sekurang-⁠kurangnya ${formatRinggit(fleksibelMinimum)} setiap kali, tertakluk pada terma KWSP.`,
+			},
+		],
+		allThree: `Dalam keadaan yang ditetapkan oleh KWSP, seperti hilang upaya, kematian atau meninggalkan negara, simpanan dalam ketiga-⁠tiga akaun boleh dikeluarkan sebelum umur ${akaun55}.`,
+		moving:
+			"Simpanan boleh dipindahkan dari Akaun Fleksibel ke Akaun Sejahtera atau Akaun Persaraan, dan dari Akaun Sejahtera ke Akaun Persaraan. Pemindahan tidak boleh dibatalkan.",
+		from55: {
+			heading: `Mulai umur ${akaun55}`,
+			text: `Pada umur ${akaun55}, simpanan dalam ketiga-⁠tiga akaun dipindahkan ke Akaun 55, yang boleh dikeluarkan mulai umur itu. Caruman selepas umur ${akaun55} dimasukkan ke Akaun Emas, yang boleh dikeluarkan mulai umur ${emas}.`,
+		},
+		voluntary: {
+			heading: "Caruman sukarela",
+			intro:
+				"Selain caruman daripada gaji, wang tambahan boleh dicarum ke dalam KWSP. Setiap cara mempunyai nama yang diberikan oleh KWSP:",
+			schemes: [
+				{
+					name: "i⁠-⁠Simpan",
+					text: "Wang yang dicarum oleh ahli sendiri ke dalam simpanan KWSP mereka, selain caruman daripada gaji.",
+				},
+				{
+					name: "i⁠-⁠Topup",
+					text: "Caruman melebihi kadar yang ditetapkan oleh undang-⁠undang, yang dibayar bersama caruman gaji oleh pekerja, majikan atau kedua-⁠duanya.",
+				},
+				{
+					name: "i⁠-⁠Saraan",
+					text: "Untuk mereka yang bekerja sendiri, seperti pekerja ekonomi gig: caruman mereka sendiri, ditambah insentif daripada Kerajaan, sehingga had tahunan.",
+				},
+				{
+					name: "i⁠-⁠Suri",
+					text: "Untuk suri rumah yang berdaftar dalam eKasih, pangkalan data kemiskinan nasional: caruman ke dalam akaun KWSP mereka, ditambah insentif daripada Kerajaan, sehingga had tahunan.",
+				},
+			],
+			terms:
+				"Syarat penyertaan dan had bagi setiap satu dinyatakan di halaman KWSP sendiri.",
+		},
+	};
+})();
 
 export const epfText: Words<typeof en.epfText> = (r, year) => {
 	const last = r.partA[r.partA.length - 1];

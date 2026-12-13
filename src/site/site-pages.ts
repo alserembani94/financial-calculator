@@ -5,15 +5,18 @@ import {
 	HandCoins,
 	HeartPulse,
 	Info,
+	Layers,
 	type LucideIcon,
 	Newspaper,
 	Percent,
 	PiggyBank,
 	Receipt,
 	ReceiptText,
+	SearchCheck,
 	ShieldCheck,
 	Wallet,
 } from "lucide-react";
+import { EPF_ACCOUNTS_ID } from "#/education/epf-accounts";
 import type { FileRoutesByTo } from "#/routeTree.gen";
 import {
 	type GuideId,
@@ -71,17 +74,62 @@ export const GUIDE_ICONS: Record<GuideId, LucideIcon> = {
 	ccris: FileSearch,
 	interest: Percent,
 	"savings-and-investments": PiggyBank,
+	// A magnifier with a tick (#321): checking a firm against a register.
+	"check-a-firm": SearchCheck,
 };
+
+/**
+ * A section of a page that the Guides list as if it were a page (#321, #301's resolution): "Your
+ * EPF accounts" on the EPF page, under both "Guides: Deductions" (after EPF) and "Guides: Savings
+ * and investments" (last), in the More panel, the drawer and the footer's Savings line. Its link
+ * goes to the section's h2 (`/epf#your-epf-accounts`). It's never marked as the page shown: the
+ * page is EPF's, which is.
+ */
+export const GUIDE_SECTIONS = {
+	// Layers (#321): the accounts, one above another. EPF's own icon is the shield.
+	"epf-accounts": { page: "epf", id: EPF_ACCOUNTS_ID, icon: Layers },
+} as const satisfies Record<
+	string,
+	{ page: SitePage; id: string; icon: LucideIcon }
+>;
+export type GuideSection = keyof typeof GUIDE_SECTIONS;
+
+/** A guide section's English address, with its fragment: `/epf#your-epf-accounts`. */
+export const sectionPath = (section: GuideSection): `/${string}` => {
+	const { page, id } = GUIDE_SECTIONS[section];
+	return `${sitePath(page)}#${id}`;
+};
+
+/** The guide sections listed under "Guides: Deductions", after EPF (#321). */
+export const DEDUCTION_SECTIONS = [
+	"epf-accounts",
+] as const satisfies readonly GuideSection[];
 
 /**
  * The guides' groups (#224, #308), in order: each is a column of the laptop More panel and a group
  * of the drawer, under its heading (`NAV[heading]`), and a line of the footer's Guides
- * (`FOOTER[footer]`). A new group of guides is one entry here, with its words in both wording files.
+ * (`FOOTER[footer]`), its guides then its sections (`GUIDE_SECTIONS`, #321). A new group of guides
+ * is one entry here, with its words in both wording files.
  */
 export const GUIDE_GROUPS = [
-	{ guides: LOAN_GUIDES, heading: "guidesLoans", footer: "loans" },
-	{ guides: SAVINGS_GUIDES, heading: "guidesSavings", footer: "savings" },
-] as const;
+	{
+		guides: LOAN_GUIDES,
+		sections: [],
+		heading: "guidesLoans",
+		footer: "loans",
+	},
+	{
+		guides: SAVINGS_GUIDES,
+		sections: ["epf-accounts"],
+		heading: "guidesSavings",
+		footer: "savings",
+	},
+] as const satisfies readonly {
+	guides: readonly GuideId[];
+	sections: readonly GuideSection[];
+	heading: string;
+	footer: string;
+}[];
 
 /**
  * The secondary pages, with their icons: in the laptop header's More dropdown, and as the last

@@ -1,6 +1,6 @@
 import { RouterProvider } from "react-aria-components";
 import { Link } from "#/design-system";
-import { useWords } from "#/site/page-language";
+import { usePageHref, useWords } from "#/site/page-language";
 import { Section } from "#/site/ReadingPage";
 import { GuidePage, sentence } from "./GuidePage";
 import { SourceLink } from "./SourceLink";
@@ -61,6 +61,21 @@ function Contents() {
 	);
 }
 
+/**
+ * After a kind's "Where to check" line (#321): a link to "How to check a firm or scheme", which
+ * explains each register, on its own line as a 44px target. The register's own link stays first.
+ */
+function CheckGuide() {
+	const { SAVINGS, CHECK_FIRM } = useWords(GUIDE_WORDS);
+	const href = usePageHref();
+	return (
+		<p className="flex min-h-11 flex-wrap items-center gap-x-1">
+			{SAVINGS.checkGuide}{" "}
+			<Link href={href("/check-a-firm")}>{CHECK_FIRM.title}</Link>
+		</p>
+	);
+}
+
 /** A fact: its sentence, or its sentence and then its link (`KIND_SOURCES`). */
 function FactText({
 	fact,
@@ -84,6 +99,7 @@ function FactText({
  * who oversees or protects it, taking money out, its Shariah status where the scheme states one,
  * tax relief, its own record, and where to check a firm, where there's a register for it. A plain
  * section, not a named region: fourteen more landmarks would crowd a screen reader's list (CR308-13).
+ * The "Where to check" row ends with a link to "How to check a firm or scheme" (#321).
  */
 function Kind({ kind }: { kind: SavingsKind }) {
 	const { SAVINGS } = useWords(GUIDE_WORDS);
@@ -123,6 +139,7 @@ function Kind({ kind }: { kind: SavingsKind }) {
 							<p className="wrap-break-word">
 								<FactText fact={fact} source={source} />
 							</p>
+							{label === labels.check ? <CheckGuide /> : null}
 						</dd>
 					</div>
 				))}

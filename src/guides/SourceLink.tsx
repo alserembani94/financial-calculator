@@ -34,9 +34,12 @@ export function languageNoted(
 export function SourceLink({
 	source,
 	children,
+	className,
 }: {
 	source: GuideSource;
 	children: string;
+	/** For a link on a line of its own: "min-h-11 items-center", a 44px target (#321). */
+	className?: string;
 }) {
 	const { CONTROLS } = useWords(SITE_WORDS);
 	const { GUIDE_TEXT } = useWords(GUIDE_WORDS);
@@ -45,6 +48,7 @@ export function SourceLink({
 		<Link
 			href={source.href[lang]}
 			target="_blank"
+			className={className}
 			newTabLabel={CONTROLS.newTab}
 		>
 			{languageNoted(source, children, GUIDE_TEXT)}

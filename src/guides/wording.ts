@@ -11,6 +11,7 @@ import { LATEST_YEAR } from "#/breakdown/years";
 import { flatExample } from "#/commitments";
 import { formatRinggit, formatBasisPoints as percent } from "#/design-system";
 import { PAGE as TAX_PAGE } from "#/tax/wording";
+import type { FirmRegister, FirmSection } from "./check-a-firm";
 import { guideMoney, guideRate, reliefsGuideFigures } from "./relief-example";
 import type { SavingsKind } from "./savings-kinds";
 import {
@@ -184,6 +185,11 @@ export const SAVINGS = {
 	],
 	/** The heading of the list of links to the access groups, after the intro (copy §16.1). */
 	contents: "On this page",
+	/**
+	 * After a kind's "Where to check" line (#321, copy §26, draft): the words before the link to "How
+	 * to check a firm or scheme", which the link's own words (its title) end.
+	 */
+	checkGuide: "Each register, and what it tells you:",
 	/** The facts' names, the same for every kind. */
 	labels: {
 		whatItIs: "What it is",
@@ -442,6 +448,113 @@ export const SAVINGS = {
 			record: "None beyond your own estimate.",
 		},
 	} satisfies Record<SavingsKind, KindWords>,
+} as const;
+
+/** A register on "How to check a firm or scheme" (#321): its name, what it tells you, and its link's words. */
+export interface RegisterWords {
+	name: string;
+	text: string;
+	link: string;
+}
+
+/**
+ * "How to check a firm or scheme" (#321, #301's resolution), in the Guides' "Savings and
+ * investments" group: each public register and what it tells you, by the body that keeps it, then
+ * the warning signs the SC and BNM describe, quoted in their own words (`check-a-firm.ts`), never
+ * Petawang's. Every string is a draft for Atif's review (copy §26). No firm, platform or app is
+ * named, not even as an example; registers are linked, never copied; no checklist of Petawang's own.
+ */
+export const CHECK_FIRM = {
+	title: "How to check a firm or scheme",
+	intro: [
+		"Malaysia's regulators and other public bodies keep registers of the firms they license or protect, and lists of firms and schemes found operating without a licence. This page says what each one tells you, and links to it on its publisher's own site.",
+		"Petawang doesn't check firms, keep a list of its own or name any firm. A register shows what its publisher knows on the day you look.",
+	],
+	sections: {
+		sc: {
+			heading: "Investments: the Securities Commission",
+			note: "The Securities Commission Malaysia (SC) regulates the capital market, including unit trusts, private retirement schemes and shares, and the firms and people that deal in them.",
+			registers: {
+				checker: {
+					// As the SC's page heads it, with its Malay name.
+					name: "Investment Checker (Semak Sebelum Labur)",
+					text: "Whether a person or firm is licensed or registered by the SC to offer, promote or sell capital market products and services in Malaysia. A search also shows names on the SC's Investor Alert List.",
+					link: "The SC's Investment Checker",
+				},
+				licensed: {
+					name: "Licensed and registered persons",
+					text: "The SC's public register of the firms and people it licenses or registers, and those it did in the past, so the public can tell whether they're dealing with one.",
+					link: "The SC's register of licensed and registered persons",
+				},
+				alerts: {
+					name: "Investor Alert List",
+					text: "Firms, people and websites the SC has found to be unauthorised, including possible clones that pretend to be a legitimate firm. The SC says the list isn't complete, and that investing through an unauthorised firm or person isn't protected under Malaysia's securities laws.",
+					link: "The SC's Investor Alert List",
+				},
+				shariah: {
+					name: "List of Shariah-Compliant Securities",
+					text: "The securities listed on Bursa Malaysia that the SC's Shariah Advisory Council has classified as Shariah-compliant. The council approves the list periodically. It lists securities, not the firms that sell them.",
+					link: "The SC's List of Shariah-Compliant Securities",
+				},
+			},
+		},
+		bnm: {
+			heading: "Banks, insurers and takaful: Bank Negara Malaysia",
+			note: "Bank Negara Malaysia (BNM) licenses banks, insurers and takaful operators, money changers and remittance services. BNM says only those it licenses may offer these financial services in Malaysia. Investments in the capital market are regulated by the SC.",
+			registers: {
+				directories: {
+					name: "Directories of financial service providers",
+					text: "Every financial service provider BNM has licensed, approved or registered: banks, insurers and takaful operators, development financial institutions, payment service providers, money services businesses and more.",
+					link: "BNM's directories",
+				},
+				alerts: {
+					name: "Financial Consumer Alert List",
+					text: "Firms and schemes that may falsely claim to be licensed, authorised or regulated by BNM, added from the public's reports and BNM's checks of them. BNM says a firm or scheme that isn't on the list, or has been taken off it, isn't necessarily licensed or regulated by BNM.",
+					link: "BNM's Financial Consumer Alert List",
+				},
+			},
+		},
+		pidm: {
+			heading: "Deposit protection: PIDM",
+			note: `Perbadanan Insurans Deposit Malaysia (PIDM) protects deposits up to ${pidmLimit} per depositor at each member bank. It doesn't protect investments such as unit trusts or shares.`,
+			registers: {
+				members: {
+					name: "Member banks",
+					text: "Every commercial bank and Islamic bank licensed in Malaysia is a PIDM member by law, and shows PIDM's sign at the entrance of its branches.",
+					link: "PIDM's list of member banks",
+				},
+			},
+		},
+		ppa: {
+			heading: "Private Retirement Schemes: PPA",
+			note: "The SC regulates Private Retirement Schemes (PRS). The Private Pension Administrator (PPA) keeps each member's central record.",
+			registers: {
+				providers: {
+					name: "PRS providers",
+					text: "The firms that offer PRS funds, as PPA lists them, with how to contact each.",
+					link: "PPA's list of PRS providers",
+				},
+			},
+		},
+	} satisfies {
+		[S in FirmSection]: {
+			heading: string;
+			note: string;
+			registers: Record<FirmRegister<S>, RegisterWords>;
+		};
+	},
+	signs: {
+		heading: "Warning signs, in the regulators' words",
+		intro:
+			"The SC and BNM describe how scams and illegal schemes often look. Their words are quoted below as they publish them. Petawang adds no list of its own.",
+		/** Before the SC's "TIPU" lines. */
+		tipu: "The promises the SC names, whose first letters spell TIPU, Malay for cheat:",
+		scList: "What the SC says current investment scams do:",
+		scLink: "The SC's Beware of Scams page",
+		bnmList: "What BNM says about scams and illegal investment schemes:",
+		scammed: "BNM's steps for anyone who has been scammed:",
+		bnmLink: "BNM's Scams and Fraud page",
+	},
 } as const;
 
 /**

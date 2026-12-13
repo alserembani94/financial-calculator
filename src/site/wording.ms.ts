@@ -76,6 +76,9 @@ export const NAV: Words<typeof en.NAV> = {
 	ccris: "Apa itu CCRIS?",
 	interest: "Cara faedah pinjaman dikira",
 	"savings-and-investments": "Jenis simpanan dan pelaburan",
+	// Drafts (#321), written from the meaning.
+	"check-a-firm": "Cara menyemak syarikat atau skim",
+	"epf-accounts": "Akaun KWSP anda",
 	lines: {
 		salary: "Gaji bersih anda dan setiap potongannya",
 		commitments: "Pinjaman dan bayaran bulanan lain berbanding gaji bersih",
@@ -91,6 +94,9 @@ export const NAV: Words<typeof en.NAV> = {
 		// Draft (#308), written from the meaning.
 		"savings-and-investments":
 			"Apa itu setiap jenis dan siapa yang mengawal selianya",
+		// Drafts (#321), written from the meaning.
+		"check-a-firm": "Daftar awam dan maklumat yang diberikan oleh setiap satu",
+		"epf-accounts": "Persaraan, Sejahtera dan Fleksibel, dan mulai umur 55",
 		epf: "Simpanan persaraan yang dicarum oleh anda dan majikan",
 		socso: "Perlindungan jika anda cedera semasa bekerja atau hilang upaya",
 		eis: "Perlindungan jika anda kehilangan pekerjaan",

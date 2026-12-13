@@ -102,6 +102,9 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	/\bslip gaji (?:\d{4} )?anda\b/giu,
 	// The EPF account's name (CONTEXT.md), capitalised as a name.
 	/\bAkaun Persaraan\b/gu,
+	// KWSP's own name for its scheme for people who work for themselves (#321), the same in both
+	// languages, and its page's address: not "saraan" for a salary.
+	/\bi\u2060?-\u2060?Saraan\b/giu,
 	// "Make sure", not "pasti" with an ending.
 	/\bpastikan\b/giu,
 	// LHDN's term for chargeable income (#111): a tax term, not gross salary.

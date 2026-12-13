@@ -33,6 +33,10 @@ import {
 	HP_CONSUMER_GUIDE,
 	PERSONAL_FINANCING_PD,
 } from "../commitments/sources";
+// "Your EPF accounts" on the EPF page (#321): its sources, after the scheme's own.
+import { EPF_ACCOUNTS_SOURCES } from "../education/epf-accounts";
+// "How to check a firm or scheme" (#321): its sources, in the order the page cites them.
+import { CHECK_FIRM_SOURCES } from "../guides/check-a-firm";
 // "Kinds of savings and investments" (#308): its sources, in the order the page cites them.
 import { SAVINGS_GUIDE_SOURCES } from "../guides/savings-kinds";
 import { type Lang, LOCALE, pageHref } from "../site/language";
@@ -609,7 +613,13 @@ export function schemeSource(scheme: SchemeId, year: Year): Source {
 }
 
 /** The day an education page's rules or text last changed (spec #27 §4.4): its `dateModified`. */
-const EDUCATION_UPDATED = "2026-12-06";
+const EDUCATION_UPDATED: Record<SchemeId, string> = {
+	// "Your EPF accounts" added (#321).
+	epf: "2026-12-13",
+	socso: "2026-12-06",
+	eis: "2026-12-06",
+	pcb: "2026-12-06",
+};
 /** The day the education pages were first published. */
 const EDUCATION_PUBLISHED = "2026-12-06";
 
@@ -721,7 +731,7 @@ export function articleJsonLd(
 				description,
 				inLanguage: LOCALE[lang],
 				datePublished: EDUCATION_PUBLISHED,
-				dateModified: EDUCATION_UPDATED,
+				dateModified: EDUCATION_UPDATED[scheme],
 				// The same node as the WebSite's publisher, which /about describes (#39).
 				publisher: PUBLISHER,
 				// One per publisher, as the page's sources list them. The source is a page or a
@@ -739,6 +749,15 @@ export function articleJsonLd(
 						},
 						lastReviewed: source.checkedOn,
 					},
+					// The EPF page's "Your EPF accounts" sources (#321), as its source notes name them.
+					...(scheme === "epf" ? EPF_ACCOUNTS_SOURCES : []).map((s) => ({
+						"@type": "WebPage",
+						name: s.title[lang],
+						url: s.href[lang],
+						publisher: { "@type": "Organization", name: s.publisher },
+						// A page no one could open (`unopened`) has no day it was reviewed.
+						...(s.unopened ? {} : { lastReviewed: s.checkedOn }),
+					})),
 				],
 				license: LICENSE,
 				isPartOf: { "@id": WEBSITE_ID },
@@ -771,7 +790,7 @@ function educationEntry(
 			alt: `Petawang: ${inSentence(title, lang)}. ${WITH_RULES[lang](text.line, year)}`,
 		},
 		jsonLd: articleJsonLd(scheme, description, year as Year, who, graph),
-		dateModified: EDUCATION_UPDATED,
+		dateModified: EDUCATION_UPDATED[scheme],
 	};
 }
 
@@ -792,10 +811,14 @@ export const DEDUCTION_GUIDES = ["reliefs"] as const;
 export type DeductionGuideId = (typeof DEDUCTION_GUIDES)[number];
 
 /**
- * The Guides' "Savings and investments" pages (#301, #308): "Kinds of savings and investments"
- * first. Listed after the Loans and credit group everywhere the groups are.
+ * The Guides' "Savings and investments" pages (#301, #308, #321): "Kinds of savings and
+ * investments" first, then "How to check a firm or scheme". Listed after the Loans and credit group
+ * everywhere the groups are.
  */
-export const SAVINGS_GUIDES = ["savings-and-investments"] as const;
+export const SAVINGS_GUIDES = [
+	"savings-and-investments",
+	"check-a-firm",
+] as const;
 export type SavingsGuideId = (typeof SAVINGS_GUIDES)[number];
 
 /** Every guide on the guide frame, group by group: Deductions' (#334), Loans and credit's, then Savings and investments' (#308). */
@@ -814,6 +837,7 @@ const GUIDE_UPDATED: Record<GuideId, string> = {
 	reliefs: "2026-12-13",
 	// Its sources opened by the owner, the EPF line corrected and "On this page" (#308, 13 Dec).
 	"savings-and-investments": "2026-12-13",
+	"check-a-firm": "2026-12-13",
 };
 /** The day each guide was first published. */
 const GUIDE_PUBLISHED: Record<GuideId, string> = {
@@ -821,6 +845,7 @@ const GUIDE_PUBLISHED: Record<GuideId, string> = {
 	interest: "2026-12-11",
 	reliefs: "2026-12-12",
 	"savings-and-investments": "2026-12-12",
+	"check-a-firm": "2026-12-13",
 };
 
 /**
@@ -843,6 +868,7 @@ export const GUIDE_SOURCES: Record<GuideId, readonly GuideSource[]> = {
 	interest: [HP_CONSUMER_GUIDE, PERSONAL_FINANCING_PD],
 	reliefs: [TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE, TAX_REFUND_PAGE],
 	"savings-and-investments": SAVINGS_GUIDE_SOURCES,
+	"check-a-firm": CHECK_FIRM_SOURCES,
 };
 
 /**
@@ -853,9 +879,9 @@ export const GUIDE_SOURCES: Record<GuideId, readonly GuideSource[]> = {
  */
 export function guideWarnings(today: string): string[] {
 	return (
-		Object.entries(GUIDE_SOURCES) as [
-			GuideId,
-			(typeof GUIDE_SOURCES)[GuideId],
+		[...Object.entries(GUIDE_SOURCES), ...Object.entries(SECTION_SOURCES)] as [
+			GuideId | keyof typeof SECTION_SOURCES,
+			readonly GuideSource[],
 		][]
 	).flatMap(([guide, list]) =>
 		list
@@ -900,12 +926,26 @@ export function toolWarnings(today: string): string[] {
 	);
 }
 
+/**
+ * The sources of a guide section on an education page (#321): "Your EPF accounts" on /epf, which
+ * the Guides link to. A build after a "check again by" date warns, as for a guide's
+ * (`guideWarnings`).
+ */
+export const SECTION_SOURCES = {
+	"epf#your-epf-accounts": EPF_ACCOUNTS_SOURCES,
+} as const;
+
 /** Where each guide's sources are kept, for `guideWarnings`: the Loans and credit guides' are Commitments'. */
-const GUIDE_SOURCES_FILE: Record<GuideId, string> = {
+const GUIDE_SOURCES_FILE: Record<
+	GuideId | keyof typeof SECTION_SOURCES,
+	string
+> = {
+	"epf#your-epf-accounts": "src/guides/savings-sources.ts",
 	ccris: "src/commitments/sources.ts",
 	interest: "src/commitments/sources.ts",
 	reliefs: "src/tax/sources.ts",
 	"savings-and-investments": "src/guides/savings-sources.ts",
+	"check-a-firm": "src/guides/savings-sources.ts",
 };
 
 /**
@@ -956,6 +996,15 @@ const GUIDES: Record<
 				"What each kind of savings and investment is, what moves its value, who oversees it, and when money can be taken out, grouped by access.",
 			line: "What each kind is, and who oversees it",
 		},
+		"check-a-firm": {
+			headline: "How to check a firm or scheme",
+			// Draft (#321): the headline is 29 characters, past the card's 24.
+			card: "Check a firm or scheme",
+			// Draft (#321).
+			description:
+				"The public registers kept by the SC, BNM, PIDM and PPA: what each tells you about a firm or scheme, and the warning signs the SC and BNM describe.",
+			line: "The public registers, and what each tells you",
+		},
 	},
 	ms: {
 		ccris: {
@@ -987,6 +1036,15 @@ const GUIDES: Record<
 			description:
 				"Penerangan setiap jenis simpanan dan pelaburan: apa yang mempengaruhi nilainya, siapa yang mengawal selianya dan bila wang boleh dikeluarkan.",
 			line: "Apa itu setiap jenis dan siapa yang mengawal selianya",
+		},
+		"check-a-firm": {
+			headline: "Cara menyemak syarikat atau skim",
+			// Draft (#321): the headline is 32 characters, past the card's 24.
+			card: "Semak syarikat atau skim",
+			// Draft (#321), written from the meaning.
+			description:
+				"Daftar awam SC, BNM, PIDM dan PPA: maklumat yang diberikan oleh setiap satu tentang syarikat atau skim, dan tanda amaran yang diterangkan oleh SC dan BNM.",
+			line: "Daftar awam dan maklumat yang diberikan oleh setiap satu",
 		},
 	},
 };

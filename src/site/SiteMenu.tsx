@@ -20,11 +20,15 @@ import { DEDUCTION_GUIDES, SCHEMES } from "#/seo/pages";
 import { MenuLanguage } from "./LanguageSwitch";
 import { usePageHref, useWords } from "./page-language";
 import {
+	DEDUCTION_SECTIONS,
 	GUIDE_GROUPS,
 	GUIDE_ICONS,
+	GUIDE_SECTIONS,
+	type GuideSection,
 	SCHEME_ICONS,
 	SECONDARY_PAGES,
 	type SitePage,
+	sectionPath,
 	sitePath,
 	TOOL_PAGES,
 } from "./site-pages";
@@ -197,7 +201,13 @@ function GuideGroup({
 	close,
 }: {
 	heading: string;
-	items: readonly { page: SitePage; label: string; icon: LucideIcon }[];
+	items: readonly {
+		page: SitePage;
+		/** A section of the page (#321): its link goes to it, and it's never marked. */
+		section?: GuideSection;
+		label: string;
+		icon: LucideIcon;
+	}[];
 	listClass: string;
 	itemClass?: string;
 	current: SitePage | undefined;
@@ -207,12 +217,12 @@ function GuideGroup({
 	const href = usePageHref();
 	return (
 		<DrawerGroup heading={heading} listClass={listClass} tight>
-			{items.map(({ page, label, icon }) => {
-				const mark = marked(page, current, section);
+			{items.map(({ page, section: part, label, icon }) => {
+				const mark = part ? undefined : marked(page, current, section);
 				return (
-					<li key={page} className={itemClass}>
+					<li key={part ?? page} className={itemClass}>
 						<RACLink
-							href={href(sitePath(page))}
+							href={href(part ? sectionPath(part) : sitePath(page))}
 							aria-current={mark}
 							onPress={close}
 							className={subpage({ isCurrent: mark !== undefined })}
@@ -269,6 +279,13 @@ export function SiteMenu({
 }) {
 	const { NAV, CONTROLS, DISPLAY, FOOTER } = useWords(SITE_WORDS);
 	const [isOpen, setOpen] = useState(false);
+	// A section of a page, listed in a Guides group as a guide is (#321).
+	const sectionItem = (part: GuideSection) => ({
+		page: GUIDE_SECTIONS[part].page,
+		section: part,
+		label: NAV[part],
+		icon: GUIDE_SECTIONS[part].icon,
+	});
 	const isLaptop = useMediaQuery(LG_QUERY);
 	// Closed for good on reaching `lg`, so it doesn't open again on narrowing.
 	if (isOpen && isLaptop) setOpen(false);
@@ -313,11 +330,17 @@ export function SiteMenu({
 							<GuideGroup
 								heading={NAV.guidesDeductions}
 								items={[
-									...SCHEMES.map((scheme) => ({
-										page: scheme,
-										label: FOOTER.links[scheme],
-										icon: SCHEME_ICONS[scheme],
-									})),
+									...SCHEMES.flatMap((scheme) => [
+										{
+											page: scheme,
+											label: FOOTER.links[scheme],
+											icon: SCHEME_ICONS[scheme],
+										},
+										// "Your EPF accounts" right after EPF (#321).
+										...DEDUCTION_SECTIONS.filter(
+											(s) => GUIDE_SECTIONS[s].page === scheme,
+										).map(sectionItem),
+									]),
 									...DEDUCTION_GUIDES.map((guide) => ({
 										page: guide,
 										label: NAV[guide],
@@ -330,15 +353,18 @@ export function SiteMenu({
 								section={section}
 								close={close}
 							/>
-							{GUIDE_GROUPS.map(({ guides, heading }) => (
+							{GUIDE_GROUPS.map(({ guides, sections, heading }) => (
 								<GuideGroup
 									key={heading}
 									heading={NAV[heading]}
-									items={guides.map((guide) => ({
-										page: guide,
-										label: NAV[guide],
-										icon: GUIDE_ICONS[guide],
-									}))}
+									items={[
+										...guides.map((guide) => ({
+											page: guide,
+											label: NAV[guide],
+											icon: GUIDE_ICONS[guide],
+										})),
+										...sections.map(sectionItem),
+									]}
 									listClass="flex flex-col"
 									current={current}
 									section={section}
