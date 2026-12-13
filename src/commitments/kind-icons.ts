@@ -4,6 +4,7 @@
 import {
 	Banknote,
 	Car,
+	Coins,
 	CreditCard,
 	GraduationCap,
 	House,
@@ -12,14 +13,14 @@ import {
 	Repeat,
 	ShoppingBag,
 	Umbrella,
-	Wallet,
 } from "lucide-react";
 import type { Kind } from "./index";
 
 export const KIND_ICONS: Record<Kind, LucideIcon> = {
 	house: House,
 	car: Car,
-	personal: Wallet,
+	// Not Wallet: that is the Commitments page's own icon in the Tools menu.
+	personal: Coins,
 	card: CreditCard,
 	bnpl: ShoppingBag,
 	ptptn: GraduationCap,

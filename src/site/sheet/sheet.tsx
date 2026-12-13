@@ -39,20 +39,29 @@ export function AddSheet({
  * The sheet's picker list, as Commitments and Tax relief use it: one tile under another, each as
  * tall as its own lines, read top to bottom in the order given. Two columns left gaps beside the
  * shorter tile in each row and squeezed the hints into a half-width column; a masonry flow would
- * read down one column, then the next, and lose the order. Give it `<li>`s holding `pickTile`s.
+ * read down one column, then the next, and lose the order. Its width is the tiles' container: a
+ * narrow list (320px at 200% text) puts each tile's icon above its name, so the words keep the
+ * whole width.
  */
-export function PickList({ children }: { children: ReactNode }) {
-	return <ul className="flex flex-col gap-2">{children}</ul>;
+export function PickList({
+	children,
+}: {
+	/** The tiles, each an `<li>` holding a `pickTile` button. */
+	children: ReactNode;
+}) {
+	return <ul className="@container flex flex-col gap-2">{children}</ul>;
 }
 
 /**
- * A tile in the sheet's picker: a whole-width button with its icon, then its name and lines in
- * `PickTileBody`.
+ * A tile in the sheet's picker, in a `PickList`: a whole-width button with its icon, then its
+ * name and lines in `PickTileBody`.
  */
 export const pickTile = /* @__PURE__ */ tv({
 	extend: focusRing,
 	base: [
-		"flex w-full cursor-pointer items-start gap-3 rounded-card border border-line-neutral p-3 text-start",
+		"flex w-full cursor-pointer flex-col items-start gap-2 rounded-card border border-line-neutral p-3 text-start",
+		// Beside the name once the list is 16rem wide: rem here is the root's, so 200% text stacks.
+		"@3xs:flex-row @3xs:gap-3",
 		"transition-colors duration-(--motion-hover) ease-standard",
 		"data-hovered:bg-surface-neutral data-pressed:bg-surface-neutral",
 	],
@@ -67,14 +76,14 @@ export function PickTileBody({
 	icon,
 	children,
 }: {
-	/** The kind's Lucide icon, as `PICK_ICONS`-style maps beside each picker give it. */
+	/** The kind's Lucide icon, from the picker's own map (`RELIEF_ICONS`, `KIND_ICONS`). */
 	icon: LucideIcon;
 	/** The name, then its lines, each a `<span>`. */
 	children: ReactNode;
 }) {
 	return (
 		<>
-			<Icon icon={icon} className="mt-0.5 text-content-secondary" />
+			<Icon icon={icon} className="text-content-secondary @3xs:mt-0.5" />
 			<span className="flex min-w-0 flex-col gap-1">{children}</span>
 		</>
 	);

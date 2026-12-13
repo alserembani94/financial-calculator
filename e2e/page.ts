@@ -111,6 +111,38 @@ export const clippedIn = (page: Page, root = "[role=dialog]") =>
 		root,
 	);
 
+/**
+ * The words that run past the inside of their border, among the text under `selector`'s elements:
+ * an element's box can stay inside while a long word in it overflows (the picker's tiles at 320px
+ * with 200% text). Each as `"the word" in tag "its first 30 characters"`.
+ */
+export const wordsPast = (page: Page, selector: string) =>
+	page.evaluate((selector) => {
+		const past: string[] = [];
+		for (const box of document.querySelectorAll(selector)) {
+			const at = box.getBoundingClientRect();
+			const right =
+				at.right - Number.parseFloat(getComputedStyle(box).borderRightWidth);
+			const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+			for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+				const text = node.textContent ?? "";
+				for (const word of text.matchAll(/\S+/g)) {
+					const range = document.createRange();
+					range.setStart(node, word.index);
+					range.setEnd(node, word.index + word[0].length);
+					for (const r of range.getClientRects())
+						if (r.width > 0 && r.right > right + 0.5) {
+							past.push(
+								`"${word[0]}" in ${box.tagName.toLowerCase()} "${(box.textContent ?? "").slice(0, 30)}"`,
+							);
+							break;
+						}
+				}
+			}
+		}
+		return past;
+	}, selector);
+
 /** DejaVu, from fontconfig's fonts-dejavu-core (on Ubuntu, and so on CI's runner). */
 const DEJAVU = ["/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu"];
 
