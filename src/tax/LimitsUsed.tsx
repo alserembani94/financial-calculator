@@ -1,11 +1,11 @@
 import { type ReactNode, useId } from "react";
 import type { Sen, Year } from "#/breakdown";
-import { Card } from "#/design-system";
+import { Card, formatRinggit } from "#/design-system";
 import { useLang, useWords } from "#/site/page-language";
 import type { Donations, LimitUsed } from "./calculate";
 import { useLineName } from "./FromCommitments";
 import { type Source, sourceKey } from "./lines";
-import { useEntryName } from "./PaidInYear";
+import { useSourceName } from "./PaidInYear";
 import { reliefFor } from "./reliefs";
 import { TAX_WORDS } from "./words";
 
@@ -67,21 +67,45 @@ export function LimitsUsed({
 												data-figure="limit-used"
 												data-sen={limit.used}
 											>
-												{LIMITS.row(limit.used, limit.cap)}
+												{/* A yes is a fixed amount, not a limit to fill (#328). */}
+												{limit.fixed
+													? formatRinggit(limit.used)
+													: LIMITS.row(limit.used, limit.cap)}
 											</span>
 										</div>
 									}
-									share={Math.min(1, limit.used / limit.cap)}
-									reached={limit.used >= limit.cap}
+									share={
+										limit.fixed ? null : Math.min(1, limit.used / limit.cap)
+									}
+									reached={!limit.fixed && limit.used >= limit.cap}
+									// A kind's sub-limit, only once reached (#293.3), before what's above a limit,
+									// so that line reads as following it (PM328-2).
+									subLimits={limit.subLimits.map((sub) =>
+										sub.used >= sub.cap ? (
+											<span key={sub.kind} data-sub-limit={sub.kind}>
+												{LIMITS.subReached(
+													relief?.kinds.find((k) => k.id === sub.kind)?.short[
+														lang
+													] ?? sub.kind,
+													sub.cap,
+												)}
+											</span>
+										) : null,
+									)}
 									over={limit.over}
 									notes={
 										<>
+											{limit.notApplied ? (
+												<span data-note="not-applied">{LIMITS.notApplied}</span>
+											) : null}
 											{limit.sharedCap !== null ? (
 												<span>{LIMITS.shared(limit.sharedCap)}</span>
 											) : null}
 											{limit.fromSalary > 0 ? (
 												<span>
-													{LIMITS.fromSalary(limit.fromSalary, limit.cap)}
+													{(limit.fromSalaryOf === "spouse"
+														? LIMITS.spouseFromSalary
+														: LIMITS.fromSalary)(limit.fromSalary, limit.cap)}
 												</span>
 											) : null}
 											{relief?.overflow && !hasSalary ? (
@@ -91,7 +115,7 @@ export function LimitsUsed({
 											) : null}
 										</>
 									}
-									entries={limit.entries}
+									entries={limit.fixed ? [] : limit.entries}
 									after={
 										limit.spilled > 0 ? (
 											<span>{LIMITS.spilled(limit.spilled)}</span>
@@ -168,8 +192,8 @@ export function LimitsUsed({
 
 /**
  * One row of Limits used, a relief's or a donation kind's (CR329-6): its head line, the bar (none
- * where there's no limit), then "Limit reached", what's above the limit, the row's own notes, each
- * entry added here, and what comes after them.
+ * where there's no limit), then "Limit reached", a kind's sub-limit reached, what's above the
+ * limit, the row's own notes, each entry added here, and what comes after them.
  */
 function LimitRow({
 	id,
@@ -177,6 +201,7 @@ function LimitRow({
 	head,
 	share,
 	reached,
+	subLimits,
 	over,
 	notes,
 	entries,
@@ -188,13 +213,15 @@ function LimitRow({
 	/** The share of the limit used, 0 to 1, for the bar; null for no bar. */
 	share: number | null;
 	reached: boolean;
+	/** A kind's sub-limit lines, between "Limit reached" and what's above a limit. */
+	subLimits?: ReactNode;
 	over: Sen;
 	notes?: ReactNode;
 	entries: readonly Source[];
 	after?: ReactNode;
 }) {
 	const { LIMITS } = useWords(TAX_WORDS);
-	const entryName = useEntryName();
+	const sourceName = useSourceName();
 	const lineName = useLineName();
 	return (
 		<li
@@ -217,6 +244,7 @@ function LimitRow({
 				{reached ? (
 					<span className="text-content-primary">{LIMITS.reached}</span>
 				) : null}
+				{subLimits}
 				{over > 0 ? (
 					<span data-figure="limit-over" data-sen={over}>
 						{LIMITS.over(over)}
@@ -232,7 +260,7 @@ function LimitRow({
 							? (entry.estimate
 									? LIMITS.commitmentsEstimate
 									: LIMITS.commitments)(lineName(entry.line).name, entry.amount)
-							: LIMITS.here(entryName(year, entry), entry.amount)}
+							: LIMITS.here(sourceName(year, entry), entry.amount)}
 					</span>
 				))}
 				{after}

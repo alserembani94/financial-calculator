@@ -330,6 +330,16 @@ describe("the Malay copy (#110, #111)", () => {
 		expect(
 			englishFunctionWords("Bahagian A, CC BY 4.0, Tiada caruman"),
 		).toEqual([]);
+		// LHDN's Form BE by its Malay name (#334), and only that: "be" is still English.
+		expect(englishFunctionWords("Borang BE bagi kebanyakan pekerja")).toEqual(
+			[],
+		);
+		expect(englishFunctionWords("BE bagi pekerja, it can be")).toEqual([
+			"be",
+			"it",
+			"can",
+			"be",
+		]);
 	});
 
 	it("uses none of the words CONTEXT.md and brand.md avoid in Malay", () => {
@@ -431,7 +441,7 @@ describe("the e2e suite's Your map words (e2e/words.ts)", () => {
 });
 
 describe("the e2e suite's Malay headings (e2e/words.ts)", () => {
-	it("are the education pages', About's (#111), Your map's (#112) and the guides' (#224, #225)", () => {
+	it("are the education pages', About's (#111), Your map's (#112) and the guides' (#224, #225, #334)", () => {
 		expect(MALAY_HEADINGS).toEqual({
 			epf: educationMs.headline("epf"),
 			socso: educationMs.headline("socso"),
@@ -441,6 +451,7 @@ describe("the e2e suite's Malay headings (e2e/words.ts)", () => {
 			map: mapMs.PAGE.heading,
 			ccris: guidesMs.CCRIS.title,
 			interest: guidesMs.INTEREST.title,
+			reliefs: guidesMs.RELIEFS.title,
 			"savings-and-investments": guidesMs.SAVINGS.title,
 		});
 	});
@@ -546,6 +557,14 @@ describe("the Malay avoid-word check (#110)", () => {
 		expect(avoided("kecukupan pendapatan persaraan anda")).toEqual([
 			"pendapatan",
 		]);
+		// "Memahami pelepasan cukai" (#334): LHDN's "pendapatan agregat", the income donations are
+		// measured against, a tax term; "pendapatan" alone is still caught there.
+		expect(
+			avoided(
+				"Sehingga 10% daripada pendapatan agregat anda. Pendapatan agregat bagi tahun itu.",
+			),
+		).toEqual([]);
+		expect(avoided("Pendapatan anda bagi tahun itu")).toEqual(["pendapatan"]);
 	});
 
 	it("catches the me- and di- forms of cadangan and syor, and not pastikan", () => {

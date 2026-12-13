@@ -13,6 +13,7 @@ import {
 } from "#/breakdown";
 import { formatRinggit, type Sen } from "#/design-system/lib/money";
 import { formatDate } from "#/site/language";
+import type { LinkSentence } from "#/site/link-sentence";
 import { EPF_ROUNDING_GAP } from "./facts";
 
 // The words other pages read too, in their own module so those pages don't load the rest.
@@ -346,6 +347,16 @@ export const EMPTY = {
 		"The sources are below.",
 	],
 };
+
+/**
+ * The way to Tax relief (#333, copy §14 `salary.toTaxRelief`): under the tax result, with or without
+ * a salary, for the year Salary shows. A fact and a link, never a figure to claim (ADR-0001).
+ */
+export const TO_TAX_RELIEF = (year: Year): LinkSentence => [
+	`PCB counts only some reliefs. See what else counts for ${year} on `,
+	"Tax relief",
+	".",
+];
 
 /** The breakdown's last card, under 60, which links to Your map (#88, W8 on #64). */
 export const SALARY_CARD = {

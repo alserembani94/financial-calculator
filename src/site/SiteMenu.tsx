@@ -16,7 +16,7 @@ import {
 } from "#/design-system";
 import { focusRing } from "#/design-system/lib/styles";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
-import { SCHEMES } from "#/seo/pages";
+import { DEDUCTION_GUIDES, SCHEMES } from "#/seo/pages";
 import { MenuLanguage } from "./LanguageSwitch";
 import { usePageHref, useWords } from "./page-language";
 import {
@@ -238,9 +238,9 @@ function GuideGroup({
  * - a "Tools" group (#289, #324): the tools (`TOOL_PAGES`, Commitments first) as tiles under their
  *   heading, the laptop header's Tools menu's name;
  * - the Guides in smaller groups, headed as the laptop More panel's sections, with its icons:
- *   "Guides: Deductions" (EPF, SOCSO, EIS and PCB), then one per `GUIDE_GROUPS` entry: "Guides:
- *   Loans and credit" (What is CCRIS?, #224, and How loan interest works, #225) and "Guides:
- *   Savings and investments" (Kinds of savings and investments, #308);
+ *   "Guides: Deductions" (EPF, SOCSO, EIS and PCB, then How tax relief works, #334), then one per
+ *   `GUIDE_GROUPS` entry: "Guides: Loans and credit" (What is CCRIS?, #224, and How loan interest
+ *   works, #225) and "Guides: Savings and investments" (Kinds of savings and investments, #308);
  * - Articles and About as tiles, under "Petawang" as in More (#166, PM324-1), after the Guides;
  * - the language link (#109), only in a build with the Malay pages (`MenuLanguage`);
  * - the compact appearance and motion choices, which apply at once and persist as Change display's
@@ -312,11 +312,18 @@ export function SiteMenu({
 							    text, where "SOCSO" alone is wider than half the drawer. */}
 							<GuideGroup
 								heading={NAV.guidesDeductions}
-								items={SCHEMES.map((scheme) => ({
-									page: scheme,
-									label: FOOTER.links[scheme],
-									icon: SCHEME_ICONS[scheme],
-								}))}
+								items={[
+									...SCHEMES.map((scheme) => ({
+										page: scheme,
+										label: FOOTER.links[scheme],
+										icon: SCHEME_ICONS[scheme],
+									})),
+									...DEDUCTION_GUIDES.map((guide) => ({
+										page: guide,
+										label: NAV[guide],
+										icon: GUIDE_ICONS[guide],
+									})),
+								]}
 								listClass="flex flex-wrap gap-x-2"
 								itemClass="grow basis-32"
 								current={current}

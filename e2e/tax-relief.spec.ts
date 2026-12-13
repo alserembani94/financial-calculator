@@ -11,7 +11,8 @@
 // fixes add focus back after Save, and a row's amount never broken inside its number. #331 adds a
 // house loan: first home and its price band by keyboard, the estimate, the statement's figure kept on
 // reload, and their stress pair. #332 adds a prefilled link: its salary and commitments with the
-// band, an answer to its line kept in the tab only, dropped on Discard and kept on Replace.
+// band, an answer to its line kept in the tab only, dropped on Discard and kept on Replace. #335
+// adds the whole page in one go by keyboard: an entry, a line answered, TP1, the year and a link.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -1654,5 +1655,460 @@ for (const path of PATHS)
 		await expect(
 			page.locator('[data-note="commitments-from-link"]'),
 		).toHaveCount(0);
+		expect(offsite).toEqual([]);
+	});
+
+// --- Other reliefs, kinds and year changes (#328) ---------------------------------------------
+
+/** The words the #328 tests read, from copy §7, §8 and §9. */
+const OTHER = {
+	"/tax-relief": {
+		other: "Other reliefs",
+		medical: "Medical treatment",
+		kind: "What kind?",
+		dental: "Dental check-ups and treatment, up to RM 1,000",
+		subLimit: "Within it, dental up to RM 1,000",
+		subReached: "Dental: its RM 1,000.00 limit reached",
+		disabledSelf: "You're a registered disabled person (OKU)",
+		yes: "Yes, I'm registered",
+		disabledInPcb: "PCB here counts the disabled person's relief",
+		tourism: "Tourist attractions and cultural events",
+		notThisYear: "Not a relief in 2025",
+	},
+	"/ms/tax-relief": {
+		other: "Pelepasan lain",
+		medical: "Rawatan perubatan",
+		kind: "Jenis apa?",
+		dental: "Pemeriksaan dan rawatan pergigian, sehingga RM 1,000",
+		subLimit: "Dalam had itu, pergigian sehingga RM 1,000",
+		subReached: "Pergigian: had RM 1,000.00 dicapai",
+		disabledSelf: "Anda orang kurang upaya (OKU) berdaftar",
+		yes: "Ya, saya berdaftar",
+		disabledInPcb: "PCB di sini mengambil kira pelepasan orang kurang upaya",
+		tourism: "Tarikan pelancongan dan acara kebudayaan",
+		notThisYear: "Bukan pelepasan bagi tahun 2025",
+	},
+} satisfies Record<Path, unknown>;
+
+/** Saved entries by year, on the first load only. */
+async function seedYears(page: Page, years: Record<string, object[]>) {
+	await page.addInitScript(
+		([key, value]) => {
+			if (!sessionStorage.getItem("years-seeded")) {
+				localStorage.setItem(key, value);
+				sessionStorage.setItem("years-seeded", "1");
+			}
+		},
+		[
+			TAX_KEY,
+			JSON.stringify({
+				version: 1,
+				years: Object.fromEntries(
+					Object.entries(years).map(([y, entries]) => [y, { entries }]),
+				),
+			}),
+		],
+	);
+}
+
+/** A 2025 list with tourism (2026 only), and 2026's with kinds, a yes and a sub-limit reached. */
+const YEAR_CHANGE = {
+	2025: [{ id: 1, relief: "tourismAdmission", amount: 99_999_999, name: "" }],
+	2026: [
+		{
+			id: 1,
+			relief: "medical",
+			amount: 99_999_999,
+			name: "Rawatan pergigian keluarga di klinik",
+			kind: "dental",
+		},
+		{
+			id: 2,
+			relief: "educationSelf",
+			amount: 300_000,
+			name: "",
+			kind: "upskilling",
+		},
+		{ id: 3, relief: "disabledSelf", amount: 700_000, name: "" },
+		{ id: 4, relief: "alimony", amount: 500_000, name: "" },
+	],
+};
+
+for (const path of PATHS)
+	test(`${path}: a kind by keyboard, its sub-limit reached in Limits used; a yes under Other reliefs, in PCB; kept on reload (#328)`, async ({
+		page,
+	}) => {
+		const offsite = forbidOffsite(page);
+		const P = PAID[path];
+		const O = OTHER[path];
+		await fixClock(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await seedSalary(page);
+		await page.goto(path);
+		const dialog = page.getByRole("dialog");
+		const limits = page.getByRole("region", { name: P.limits });
+		const add = page.getByRole("button", { name: P.add });
+
+		await add.focus();
+		await page.keyboard.press("Enter");
+		await dialog.getByRole("button", { name: O.medical, exact: true }).focus();
+		await page.keyboard.press("Enter");
+		// The kind is asked first: focus is on its first choice.
+		const kinds = dialog.getByRole("radiogroup", { name: O.kind });
+		await expect(kinds.getByRole("radio").first()).toBeFocused();
+		await choose(page, O.kind, O.dental);
+		await expect(dialog).toContainText(O.subLimit);
+		await dialog.getByRole("textbox", { name: P.amount(2026) }).fill("1500");
+		await page.keyboard.press("Enter");
+		await expect(dialog).toHaveCount(0);
+		await expect(limits.locator('[data-limit="medical"]')).toContainText(
+			O.subReached,
+		);
+		await expect(
+			limits.locator('[data-limit="medical"] [data-figure="limit-used"]'),
+		).toHaveAttribute("data-sen", "100000");
+
+		// Other reliefs: a registered disabled person, a yes.
+		await add.click();
+		await dialog.getByRole("button", { name: O.other }).click();
+		await dialog
+			.getByRole("button", { name: O.disabledSelf, exact: true })
+			.click();
+		await dialog.getByRole("button", { name: O.yes }).click();
+		await expect(dialog).toHaveCount(0);
+		await expect(resultCard(page, path)).toContainText(O.disabledInPcb);
+		await expect(
+			limits.locator('[data-limit="disabledSelf"] [data-figure="limit-used"]'),
+		).toHaveAttribute("data-sen", "700000");
+
+		await page.reload();
+		await expect
+			.poll(async () => (await stored(page))?.years["2026"].entries)
+			.toEqual([
+				{ id: 1, relief: "medical", amount: 150_000, name: "", kind: "dental" },
+				{ id: 2, relief: "disabledSelf", amount: 700_000, name: "" },
+			]);
+		await expect(limits.locator('[data-limit="medical"]')).toContainText(
+			O.subReached,
+		);
+		expect(offsite).toEqual([]);
+	});
+
+for (const path of PATHS)
+	test(`${path}: Other reliefs by keyboard, Back to it focused; an entry not a relief in 2025 says so, counts nothing, and can be removed (#328)`, async ({
+		page,
+	}) => {
+		const P = PAID[path];
+		const O = OTHER[path];
+		await fixClock(page);
+		await seedSalary(page);
+		await seedYears(page, { 2025: YEAR_CHANGE[2025] });
+		// Every element that takes focus, in order (qc-checklist: focus moves checked at every step).
+		await page.addInitScript(() => {
+			const log: string[] = [];
+			(window as unknown as { focusLog: string[] }).focusLog = log;
+			document.addEventListener(
+				"focusin",
+				(e) => {
+					const el = e.target as HTMLElement;
+					const name =
+						el.getAttribute("aria-label") ??
+						(el.getAttribute("role") === "dialog"
+							? ""
+							: (el.textContent?.trim() ?? ""));
+					log.push(
+						`${el.getAttribute("role") ?? el.tagName.toLowerCase()} ${name}`.trim(),
+					);
+				},
+				true,
+			);
+		});
+		const moves = () =>
+			page.evaluate(() =>
+				(window as unknown as { focusLog: string[] }).focusLog.slice(),
+			);
+		const clearMoves = () =>
+			page.evaluate(() => {
+				(window as unknown as { focusLog: string[] }).focusLog.length = 0;
+			});
+		await page.goto(path);
+		const dialog = page.getByRole("dialog");
+		const add = page.getByRole("button", { name: P.add });
+		await add.focus();
+		await page.keyboard.press("Enter");
+		const other = dialog.getByRole("button", { name: O.other });
+		await other.focus();
+		await expect(other).toBeFocused();
+		await clearMoves();
+		await page.keyboard.press("Enter");
+		await expect(dialog.getByRole("button", { name: O.tourism })).toBeVisible();
+		await expect(dialog).toHaveAccessibleName(O.other);
+		// The button pressed is gone: the sheet takes focus, as on opening, never Close (CR328-5).
+		await expect(dialog).toBeFocused();
+		await expect.poll(moves).toEqual(["dialog"]);
+		await dialog.getByRole("button", { name: P.back }).click();
+		await expect(other).toBeFocused();
+		await page.keyboard.press("Escape");
+		await expect(add).toBeFocused();
+
+		await pick(page, "2025", "radio");
+		const list = page.getByRole("region", { name: P.heading(2025) });
+		await expect(list).toContainText(O.notThisYear);
+		await expect(
+			page.getByRole("region", { name: P.limits }).locator("[data-limit]"),
+		).toHaveCount(0);
+		// Tourism isn't offered in 2025.
+		await page.getByRole("button", { name: P.add }).click();
+		await dialog.getByRole("button", { name: O.other }).click();
+		await expect(dialog.getByRole("button", { name: O.tourism })).toHaveCount(
+			0,
+		);
+		await page.keyboard.press("Escape");
+		await page.getByRole("button", { name: P.edit(O.tourism) }).click();
+		await expect(dialog).toContainText(O.notThisYear);
+		await dialog.getByRole("button", { name: P.remove }).click();
+		await dialog
+			.getByRole("group")
+			.getByRole("button", { name: P.yes, exact: true })
+			.click();
+		await expect(dialog).toHaveCount(0);
+		expect(await paidRows(page, P.heading(2025))).toEqual([]);
+	});
+
+for (const path of PATHS)
+	test(`${path}: no axe violations in light and dark with Other reliefs, a kind's form and an entry not a relief in the year (#328)`, async ({
+		browser,
+	}) => {
+		const P = PAID[path];
+		const O = OTHER[path];
+		for (const theme of ["light", "dark"] as const) {
+			const context = await browser.newContext({ bypassCSP: true });
+			const page = await context.newPage();
+			await page.setViewportSize({ width: 375, height: 740 });
+			await fixClock(page);
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await seedSalary(page);
+			await seedYears(page, YEAR_CHANGE);
+			await page.goto(path);
+			await page.getByRole("region", { name: P.limits }).waitFor();
+			await page.addScriptTag({ content: AXE });
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} page`).toEqual([]);
+			await page.getByRole("button", { name: P.add }).click();
+			await page
+				.getByRole("dialog")
+				.getByRole("button", { name: O.other })
+				.click();
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} other`).toEqual([]);
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await page
+				.getByRole("button", {
+					name: P.edit("Rawatan pergigian keluarga di klinik"),
+				})
+				.click();
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} kind`).toEqual([]);
+			await page.keyboard.press("Escape");
+			await pick(page, "2025", "radio");
+			await page.getByRole("button", { name: P.edit(O.tourism) }).click();
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} not a relief`).toEqual([]);
+			await context.close();
+		}
+	});
+
+for (const width of [320, 375] as const)
+	test(`at ${width}px with 200% text: Other reliefs, a kind's form, sub-limits, a yes and Not a relief stay in view, in both languages (#328)`, async ({
+		page,
+	}) => {
+		await fixClock(page);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedSalary(page, 10_000_000, {
+			status: "married-spouse-not-working",
+		});
+		await seedYears(page, YEAR_CHANGE);
+		const wide: string[] = [];
+		for (const path of PATHS) {
+			const P = PAID[path];
+			const O = OTHER[path];
+			await page.goto(path);
+			await page.getByRole("region", { name: P.limits }).waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const check = async (at: string) => {
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${path} ${at}: sideways by ${by}px`);
+				for (const el of await runsPast(page, "main *", "main"))
+					wide.push(`${path} ${at}: ${el}`);
+				for (const el of await runsPast(page))
+					wide.push(`${path} ${at}: ${el}`);
+				for (const el of await clippedIn(page))
+					wide.push(`${path} ${at}: clipped ${el}`);
+			};
+			await check("list");
+			await page.getByRole("button", { name: P.add }).click();
+			await page
+				.getByRole("dialog")
+				.getByRole("button", { name: O.other })
+				.click();
+			await atRest(page);
+			await check("other");
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await page
+				.getByRole("button", {
+					name: P.edit("Rawatan pergigian keluarga di klinik"),
+				})
+				.click();
+			await atRest(page);
+			await check("kind");
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await pick(page, "2025", "radio");
+			await expect(
+				page.getByRole("region", { name: P.heading(2025) }),
+			).toContainText(O.notThisYear);
+			await check("not a relief");
+			await pick(page, "2026", "radio");
+		}
+		expect(wide).toEqual([]);
+	});
+
+// --- The whole page in one go (#335) -------------------------------------------------------------
+
+/**
+ * Every part of the page together, each by the keyboard where it has one: an entry added, a
+ * Commitments line answered, TP1 Yes, a year changed and back (each year its own), kept on reload,
+ * then a prefilled link with its band, discarded, leaving what's saved as it was. The figures are
+ * worked by hand: RM6,000 a month, single, in 2026.
+ */
+for (const path of PATHS)
+	test(`${path}: add an entry, answer a Commitments line, TP1 Yes, change the year and back, then a link's band, all by keyboard (#335)`, async ({
+		page,
+	}) => {
+		const offsite = forbidOffsite(page);
+		const P = PAID[path];
+		const A = ANSWERS[path];
+		const L = LINES_WORDS[path];
+		const K = LINK_WORDS[path];
+		await fixClock(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await seedSalary(page);
+		await seedCommitments(page, [
+			{
+				id: 1,
+				kind: "insurance",
+				amount: 25_000,
+				name: "Life policy",
+				enteredIn: "2026-11",
+			},
+		]);
+		await page.goto(path);
+		const dialog = page.getByRole("dialog");
+		const refundIs = (sen: string) =>
+			expect(page.locator('[data-figure="refund"]')).toHaveAttribute(
+				"data-sen",
+				sen,
+			);
+		// Salary's own: PCB RM2,490.00, less RM350.00 of SOCSO and EIS at 11%: RM38.50 back.
+		await refundIs("3850");
+
+		// An entry: sports, RM500.00.
+		const add = page.getByRole("button", { name: P.add });
+		await add.focus();
+		await page.keyboard.press("Enter");
+		await dialog.getByRole("button", { name: P.sports, exact: true }).focus();
+		await page.keyboard.press("Enter");
+		await expect(
+			dialog.getByRole("textbox", { name: P.amount(2026) }),
+		).toBeFocused();
+		await page.keyboard.type("500");
+		await page.keyboard.press("Enter");
+		await expect(dialog).toHaveCount(0);
+		await expect(add).toBeFocused();
+		// RM850.00 more relief at 11%: RM93.50.
+		await refundIs("9350");
+
+		// The Commitments line: RM250.00 a month, RM3,000.00 for the year, as life insurance.
+		const countsAs = lineRow(page, 1).getByRole("button", {
+			name: new RegExp(L.countsAs),
+		});
+		await countsAs.focus();
+		await page.keyboard.press("Enter");
+		await page.getByRole("option", { name: L.life }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page.getByRole("listbox")).toHaveCount(0);
+		await expect(
+			page.locator('[data-list="checked"] [data-line="1"]'),
+		).toHaveCount(1);
+		// RM55,150.00 chargeable: RM1,500 + 11% of RM5,150.00 = RM2,066.50, so RM423.50 back.
+		await refundIs("42350");
+
+		// TP1 Yes, by keyboard: PCB counts every relief, RM2,066.50 ÷ 12 = RM172.21 a month, so
+		// only the 2 sen of rounding is left.
+		const tp1Yes = page
+			.getByRole("radiogroup", { name: A.tp1 })
+			.getByRole("radio", { name: A.yes, exact: true });
+		await tp1Yes.focus();
+		await page.keyboard.press("Space");
+		await expect(tp1Yes).toBeChecked();
+		await expect(page.getByText(A.tp1Yes)).toBeVisible();
+		await refundIs("2");
+
+		// The year by keyboard: 2025 has nothing of 2026's own, but the line's answer is the line's.
+		const years = page.getByRole("radiogroup", { name: WORDS[path].year });
+		await years.getByRole("radio", { name: "2026" }).focus();
+		await page.keyboard.press("ArrowLeft");
+		await expect(years.getByRole("radio", { name: "2025" })).toBeChecked();
+		await expect(
+			page.getByRole("heading", { name: P.heading(2025) }),
+		).toBeVisible();
+		expect(await paidRows(page, P.heading(2025))).toEqual([]);
+		await expect(tp1Yes).not.toBeChecked();
+		await expect(
+			page.locator('[data-list="checked"] [data-line="1"]'),
+		).toHaveCount(1);
+		await page.keyboard.press("ArrowRight");
+		await expect(years.getByRole("radio", { name: "2026" })).toBeChecked();
+		expect(await paidRows(page, P.heading(2026))).toEqual([
+			`${P.sports} RM 500.00`,
+		]);
+		await expect(tp1Yes).toBeChecked();
+		await refundIs("2");
+
+		// Kept on reload, on the default year.
+		await page.reload();
+		await expect(tp1Yes).toBeChecked();
+		await refundIs("2");
+		const saved = await stored(page);
+		expect(saved.lines).toEqual([
+			{ line: 1, kind: "insurance", countsAs: "lifeInsurance" },
+		]);
+		expect(saved.years["2026"]).toMatchObject({
+			tp1: "yes",
+			entries: [{ id: 1, relief: "sports", amount: 50_000, name: "" }],
+		});
+
+		// A link: its band, its own unanswered line, and nothing saved changes; Discard by keyboard.
+		await page.goto(`${path}#gross=6000&age=30&pay=insurance:250`);
+		const band = page.getByRole("region", { name: K.band });
+		await expect(band).toBeVisible();
+		await expect(
+			page.locator('[data-list="checked"] [data-line="1"]'),
+		).toHaveCount(0);
+		expect(await stored(page)).toEqual(saved);
+		await band.getByRole("button", { name: K.discard }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page.getByText(K.discarded)).toBeVisible();
+		await expect(band).toHaveCount(0);
+		await expect(
+			page.locator('[data-list="checked"] [data-line="1"]'),
+		).toHaveCount(1);
+		await refundIs("2");
 		expect(offsite).toEqual([]);
 	});

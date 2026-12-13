@@ -17,6 +17,10 @@ describe("the footer's Guides lines (#224)", () => {
 		expect(FOOTER.deductions(["EPF", "SOCSO", "EIS", "PCB"]).join("")).toBe(
 			"Deductions: EPF, SOCSO, EIS and PCB.",
 		);
+		// With How tax relief works, named by its subject (#334, copy §1 footer.deductions).
+		expect(FOOTER.deductions(Object.values(FOOTER.links)).join("")).toBe(
+			"Deductions: EPF, SOCSO, EIS, PCB and tax relief.",
+		);
 		expect(FOOTER.loans(["What is CCRIS?"]).join("")).toBe(
 			"Loans and credit: What is CCRIS?",
 		);
@@ -54,7 +58,7 @@ describe("the footer's Guides lines in Malay (#110, #224)", () => {
 	it("lists the schemes by their Malay acronyms as one Malay sentence", () => {
 		expect(ms.FOOTER.nav).toBe("Panduan");
 		expect(ms.FOOTER.deductions(Object.values(ms.FOOTER.links)).join("")).toBe(
-			"Potongan: KWSP, PERKESO, SIP dan PCB.",
+			"Potongan: KWSP, PERKESO, SIP, PCB dan pelepasan cukai.",
 		);
 		expect(ms.FOOTER.deductions(["KWSP", "PCB"]).join("")).toBe(
 			"Potongan: KWSP dan PCB.",

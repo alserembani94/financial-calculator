@@ -5,10 +5,12 @@ import { LATEST_YEAR } from "#/breakdown";
 import { DATA_SOURCES } from "#/projection";
 import { NAMED_BUREAUS_AND_LENDERS } from "../guides/test/names";
 import {
+	builtPages,
 	canonical,
 	cardFor,
 	DEFAULT_CARD,
 	isRealDay,
+	languageVersions,
 	malayTwins,
 	ORIGIN,
 	PAGES,
@@ -526,6 +528,113 @@ describe("the How loan interest works entry (#225)", () => {
 			expect(strings({ ...entry, card: cardFor(entry) }).join(" ")).not.toMatch(
 				NAMED_BUREAUS_AND_LENDERS,
 			);
+	});
+});
+
+describe("the How tax relief works entry (#334)", () => {
+	const reliefs = byId("reliefs");
+	const twin = () =>
+		malayTwins().find((e) => e.id === "ms-reliefs") as PageEntry;
+	const article = (entry: PageEntry) => {
+		const graph = (entry.jsonLd as { "@graph": Record<string, unknown>[] })[
+			"@graph"
+		];
+		return graph[graph.length - 1];
+	};
+
+	it("holds tax-relief-copy.md §16's headline, description and line, in both languages", () => {
+		expect(reliefs).toMatchObject({
+			path: "/reliefs",
+			file: "reliefs.html",
+			title: "How tax relief works · Petawang",
+			description:
+				"Relief, rebate and donation: how each lowers income tax, what PCB already counts, what Form TP1 is, and when reliefs are claimed.",
+			og: {
+				title: "How tax relief works",
+				name: "How tax relief works",
+				line: "Relief, rebate and donation",
+				alt: "Petawang: How tax relief works. Relief, rebate and donation.",
+			},
+			dateModified: "2026-12-12",
+		});
+		expect(reliefs.robots).toBeUndefined();
+		expect(canonical(reliefs)).toBe(`${ORIGIN}/reliefs`);
+		expect(cardFor(reliefs)).not.toBe(DEFAULT_CARD);
+		expect(twin()).toMatchObject({
+			path: "/ms/reliefs",
+			file: "ms/reliefs.html",
+			lang: "ms",
+			title: "Memahami pelepasan cukai · Petawang",
+			description:
+				"Pelepasan, rebat dan derma: cara setiap satu mengurangkan cukai, apa yang sudah dikira oleh PCB, apa itu Borang TP1, dan bila pelepasan dituntut.",
+			og: {
+				title: "Memahami pelepasan cukai",
+				// Exactly a card's 24 characters, so no shorter name.
+				name: "Memahami pelepasan cukai",
+				line: "Pelepasan, rebat dan derma",
+				alt: "Petawang: memahami pelepasan cukai. Pelepasan, rebat dan derma.",
+			},
+		});
+		expect(twin().og.name).toHaveLength(24);
+		expect(canonical(twin())).toBe(`${ORIGIN}/ms/reliefs`);
+		for (const entry of [reliefs, twin()])
+			expect(entry.description.length).toBeLessThanOrEqual(155);
+	});
+
+	it("is listed right after PCB, and the two languages name each other", () => {
+		const ids = PAGES.map((e) => e.id);
+		expect(ids.indexOf("reliefs")).toBe(ids.indexOf("pcb") + 1);
+		const pages = builtPages(true);
+		const en = pages.find((e) => e.id === "reliefs") as PageEntry;
+		expect(languageVersions(en, pages).map((e) => e.path)).toEqual([
+			"/reliefs",
+			"/ms/reliefs",
+		]);
+	});
+
+	it("is an Article citing LHDN's three sources, in the page's language, with the days they were checked", () => {
+		expect(article(reliefs)).toMatchObject({
+			"@type": "Article",
+			"@id": `${ORIGIN}/reliefs#article`,
+			headline: "How tax relief works",
+			inLanguage: "en-MY",
+			datePublished: "2026-12-12",
+			dateModified: "2026-12-12",
+			license: "https://creativecommons.org/licenses/by/4.0/",
+		});
+		const cite = (name: string, url: string) => ({
+			"@type": "WebPage",
+			name,
+			url,
+			publisher: { "@type": "Organization", name: "LHDN" },
+			lastReviewed: "2026-12-12",
+		});
+		const act =
+			"https://www.hasil.gov.my/wp-content/uploads/Income-Tax-Act-1967-online-version-as-at-1-January-2026.pdf";
+		const pr = "https://www.hasil.gov.my/wp-content/uploads/pr-7-2025.pdf";
+		expect(article(reliefs).citation).toEqual([
+			cite("Income Tax Act 1967, online version as at 1 January 2026", act),
+			cite("Public Ruling No. 7/2025", pr),
+			cite(
+				"Tax reliefs page",
+				"https://www.hasil.gov.my/en/individu/pelepasan-cukai/",
+			),
+		]);
+		expect(article(twin())).toMatchObject({
+			headline: "Memahami pelepasan cukai",
+			inLanguage: "ms-MY",
+		});
+		expect(article(twin()).citation).toEqual([
+			cite(
+				"Akta Cukai Pendapatan 1967, versi dalam talian setakat 1 Januari 2026",
+				act,
+			),
+			cite("Ketetapan Umum No. 7/2025", pr),
+			cite(
+				"halaman Pelepasan Cukai",
+				"https://www.hasil.gov.my/individu/pelepasan-cukai/",
+			),
+		]);
 	});
 });
 

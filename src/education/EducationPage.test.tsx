@@ -318,6 +318,17 @@ describe("the rates come from the rules module", () => {
 				r.reliefs.epfUpTo,
 			].map((sen) => money(sen)),
 		);
+		// Under the reliefs, the ones PCB leaves out and the way to Tax relief (#333).
+		const list = container.querySelector('li[data-slot="amount-row"]')
+			?.parentElement as HTMLElement;
+		const line = list.nextElementSibling as HTMLElement;
+		expect(text(line)).toBe(
+			"Other reliefs are claimed when you file, or on Form TP1. See Tax relief.",
+		);
+		expect(
+			within(line).getByRole("link", { name: "Tax relief" }),
+		).toHaveAttribute("href", "/tax-relief");
+		expect(line.nextElementSibling?.textContent).toBe("Tax rates for the year");
 		await userEvent.click(screen.getByRole("radio", { name: "2025" }));
 		expect(
 			text(screen.getByRole("region", { name: READING.sources })),
@@ -492,7 +503,7 @@ describe("the Salary screen's footer", () => {
 		render(<RouterProvider router={router} />);
 		const nav = await screen.findByRole("navigation", { name: FOOTER.nav });
 		expect(text(nav)).toBe(
-			"Guides Deductions: EPF, SOCSO, EIS and PCB. Loans and credit: What is CCRIS? · How loan interest works Savings and investments: Kinds of savings and investments",
+			"Guides Deductions: EPF, SOCSO, EIS, PCB and tax relief. Loans and credit: What is CCRIS? · How loan interest works Savings and investments: Kinds of savings and investments",
 		);
 		expect(
 			within(nav)
@@ -500,6 +511,7 @@ describe("the Salary screen's footer", () => {
 				.map((a) => [a.getAttribute("href"), a.getAttribute("aria-current")]),
 		).toEqual([
 			...SCHEMES.map((s) => [`/${s}`, null]),
+			["/reliefs", null],
 			["/ccris", null],
 			["/interest", null],
 			["/savings-and-investments", null],
