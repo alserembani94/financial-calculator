@@ -1,8 +1,13 @@
+import { LATEST_YEAR } from "#/breakdown/years";
 import { useWords } from "#/site/page-language";
 import { Section } from "#/site/ReadingPage";
 import { GuidePage, sentence, ToTool } from "./GuidePage";
 import { TaxWalkthrough } from "./TaxWalkthrough";
+import { walkthroughFigures } from "./tax-walkthrough";
 import { GUIDE_WORDS } from "./words";
+
+/** The figures the walkthrough's words were built from (wording.ts), for its drawing. */
+const WALK_FIGURES = walkthroughFigures(LATEST_YEAR);
 
 /**
  * "How tax relief works" (#334, tax-relief-copy.md §15), under Guides: Deductions after PCB: relief,
@@ -25,7 +30,7 @@ export function ReliefsPage() {
 			</Section>
 
 			<Section id="one-year-step-by-step" title={RELIEFS.walk.heading}>
-				<TaxWalkthrough words={RELIEFS.walk} />
+				<TaxWalkthrough words={RELIEFS.walk} figures={WALK_FIGURES} />
 			</Section>
 
 			<Section id="same-amount-three-ways" title={RELIEFS.example.heading}>

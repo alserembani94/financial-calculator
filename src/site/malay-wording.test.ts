@@ -50,6 +50,7 @@ const SAME_IN_MALAY: Record<string, string> = {
 	// Its index is the rebates step's, which moves if a year has a different number of bands.
 	"guides.RELIEFS.walk.steps[10].sums[1].label":
 		"Zakat is the same word in Malay (#371)",
+	"guides.RELIEFS.walk.drawing.zakat": "Zakat is the same word in Malay (#372)",
 	"site.LANGUAGE_NAMES.en.name": "each language's name, written in itself",
 	"site.LANGUAGE_NAMES.ms.name": "each language's name, written in itself",
 	"site.LANGUAGE_NAMES.en.short":

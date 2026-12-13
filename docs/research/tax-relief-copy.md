@@ -451,6 +451,10 @@ The shared guide frame (as `/ccris` and `/interest`): headed sections, sources, 
 | guide.walk.again | Start again | Mula semula |
 | guide.walk.announce | Step {n} of {total}, {heading}. | Langkah {n} daripada {total}, {heading}. |
 | guide.walk.textVersion | See every step as text | Lihat setiap langkah sebagai teks |
+| guide.walk.size.zoomed | Zoomed in size | Saiz dibesarkan |
+| guide.walk.size.actual | Actual size | Saiz sebenar |
+| guide.walk.size.toActual (spoken after the label) | Switch to actual size. | Tukar kepada saiz sebenar. |
+| guide.walk.size.toZoomed (spoken after the label) | Switch to zoomed in size. | Tukar kepada saiz dibesarkan. |
 | guide.walk.note (draft, #371: Malay says "PCB dalam slip gaji anda" because the Malay checks keep "slip gaji" from standing alone; copy doc had "Slip gaji sebenar") | Example figures under {year} rules. PCB on the bonus is shown as the extra tax for the year that the bonus brings, which is how LHDN's method works it out at this salary. Real payslips round PCB each month, so they can differ slightly. | Angka contoh mengikut peraturan tahun {year}. PCB atas bonus ditunjukkan sebagai cukai tambahan setahun yang dibawa oleh bonus itu, iaitu cara kaedah LHDN mengiranya bagi gaji ini. PCB dalam slip gaji anda dibundarkan setiap bulan, jadi angkanya mungkin sedikit berbeza. |
 | guide.walk.petawang | Petawang's Tax relief page starts from your salary only, without bonus, allowances or other income. | Halaman Pelepasan cukai Petawang bermula daripada gaji anda sahaja, tanpa bonus, elaun atau wang lain yang diterima. |
 | guide.walk.income.heading (draft, #371: Malay uses LHDN's "Pendapatan agregat"; copy doc had "Pendapatan setahun", and bare "pendapatan" fails the Malay checks) | Income for the year | Pendapatan agregat |
@@ -490,6 +494,21 @@ The shared guide frame (as `/ccris` and `/interest`): headed sections, sources, 
 | guide.walk.pcb.sentence | Without Form TP1, the PCB taken each month counted only relief for yourself and for EPF. The donation, life insurance, SOCSO and EIS, and zakat weren't counted, so more was taken than the year's tax. The difference is a refund, paid after the return is filed. If PCB had been less than the year's tax, the difference would be a balance, paid on filing. | Tanpa Borang TP1, PCB yang dipotong setiap bulan hanya mengambil kira pelepasan diri sendiri dan KWSP. Derma, insurans hayat, PERKESO dan SIP, serta zakat tidak dikira, jadi potongannya lebih banyak daripada cukai setahun. Bezanya ialah bayaran balik, yang dibayar selepas borang nyata difailkan. Jika PCB kurang daripada cukai setahun, bezanya ialah baki cukai, yang dibayar semasa borang nyata difailkan. |
 | guide.walk.pcb.sums | PCB on salary, 12 × RM207.50: RM2,490 · PCB on the bonus: RM660 · PCB taken in the year: RM3,150 · Tax for the year: − RM2,071.50 · Refund: RM1,078.50 (total) | PCB atas gaji, 12 × RM207.50: RM2,490 · PCB atas bonus: RM660 · PCB dipotong dalam setahun: RM3,150 · Cukai setahun: − RM2,071.50 · Bayaran balik: RM1,078.50 (total) |
 | guide.walk.pcb.small | LHDN's client charter gives 30 working days to pay a refund after an e-Filed return, and 90 after a paper one, when filed by the deadline. (Source: LHDN, Tax refund, checked 13 December 2026.) | Piagam Pelanggan LHDN menetapkan 30 hari bekerja untuk bayaran balik selepas borang nyata dihantar melalui e-Filing, dan 90 hari bekerja bagi borang kertas, jika dihantar dalam tempoh. (Sumber: LHDN, Cukai terlebih bayar, disemak 13 Disember 2026.) |
+| guide.walk.drawing.key (#373, Atif approved 2026-12-13: the name of the colour key under the drawing, read by screen readers, CR373-5) | In the drawing | Dalam rajah |
+| guide.walk.drawing.income (labels on the drawing, #372: each followed by its amount; the drawing is hidden from screen readers, which get its labels as one line of text after the sums, also shown in the text version. Atif approved 2026-12-13, PM372-3: the copy doc's part labels "Salary · Bonus" and "On salary · On the bonus" aren't drawn, the parts differ by shade and their amounts are in the sums) | Salary and bonus | Gaji dan bonus |
+| guide.walk.drawing.afterDonations (#372, Atif approved 2026-12-13: the top bar's label on step 2, as the step's sums say it) | After donations | Selepas derma |
+| guide.walk.drawing.chargeable | Chargeable income | Pendapatan bercukai |
+| guide.walk.drawing.donation | Donation | Derma |
+| guide.walk.drawing.reliefs | Reliefs | Pelepasan |
+| guide.walk.drawing.zakat | Zakat | Zakat |
+| guide.walk.drawing.taxSoFar (#372, Atif approved 2026-12-13: the tax bar's name on the slice steps, PM372-2; the slices' own sums line) | Tax so far | Cukai setakat ini |
+| guide.walk.drawing.atRates (#372, Atif approved 2026-12-13: the tax bar's name on the adding-up step, PM372-2; the copy doc's "Tax pieces, added up") | Tax at the rates | Cukai mengikut kadar |
+| guide.walk.drawing.year | Tax for the year | Cukai setahun |
+| guide.walk.drawing.notYet | not worked out yet | belum dikira |
+| guide.walk.drawing.pcb | PCB taken in the year | PCB dipotong dalam setahun |
+| guide.walk.drawing.refund | Refund | Bayaran balik |
+| guide.walk.drawing.share | {pct} of {income} | {pct} daripada {income} |
+| guide.walk.drawing.shareBefore | {pct} of {income}, before rebates | {pct} daripada {income}, sebelum rebat |
 | **PCB and TP1** | | |
 | guide.pcb.heading | What PCB already counts, and Form TP1 | Apa yang sudah dikira oleh PCB, dan Borang TP1 |
 | guide.pcb.counts | Monthly PCB already counts relief for yourself, for a spouse with no income, for each child, and for EPF up to RM4,000. | PCB bulanan sudah mengambil kira pelepasan untuk diri sendiri, pasangan yang tiada pendapatan, setiap anak, dan KWSP sehingga RM4,000. |
@@ -508,7 +527,7 @@ The shared guide frame (as `/ccris` and `/interest`): headed sections, sources, 
 | guide.petawang.text | (as §2 `page.onlyWorking`) | (as §2 `page.onlyWorking`) |
 | guide.toTool | See your reliefs against each limit on Tax relief | Lihat pelepasan anda berbanding setiap had di halaman Pelepasan cukai |
 | **Sources** | | |
-| guide.sources | LHDN, Income Tax Act 1967, online version as at 1 January 2026. LHDN, Public Ruling No. 7/2025. LHDN, Tax reliefs page. Each checked 12 December 2026. | LHDN, Akta Cukai Pendapatan 1967, versi dalam talian setakat 1 Januari 2026 (dalam bahasa Inggeris). LHDN, Ketetapan Umum No. 7/2025. LHDN, halaman Pelepasan Cukai. Setiap satu disemak 12 Disember 2026. |
+| guide.sources (draft, #372: LHDN's tax refund page added, for the walkthrough's refund line; Atif agreed 13 December 2026) | LHDN, Income Tax Act 1967, online version as at 1 January 2026. LHDN, Public Ruling No. 7/2025. LHDN, Tax reliefs page. Each checked 12 December 2026. LHDN, Tax refund page, checked 13 December 2026. | LHDN, Akta Cukai Pendapatan 1967, versi dalam talian setakat 1 Januari 2026 (dalam bahasa Inggeris). LHDN, Ketetapan Umum No. 7/2025. LHDN, halaman Pelepasan Cukai. Setiap satu disemak 12 Disember 2026. LHDN, halaman Cukai Terlebih Bayar, disemak 13 Disember 2026. |
 | guide.licence | (as copy §14: "This text is shared under CC BY 4.0.") | (sama: "Teks ini dikongsi di bawah CC BY 4.0.") |
 
 As built (#334): every figure in the guide (the limits, RM400 and RM35,000, 10%, and the whole worked example) comes from the latest year's rules through `reliefsGuideFigures` (src/guides/relief-example.ts), and shows in the app's format, whole ringgit with a no-break space ("RM 2,490"; sen only where there are any). The order of the working is a numbered list. The sources are listed by the guide frame one per line, each with its own "Checked" day. Each also has a "check again by" date of 31 March 2027 (when LHDN has opened e-Filing for the 2026 return, spec #305), which isn't shown on the page: it's a build-time reminder (`guideWarnings`), as on /ccris and /interest. On the Malay page the frame marks every source whose link is English only "(dalam bahasa Inggeris)", so Public Ruling No. 7/2025 reads "Ketetapan Umum No. 7/2025 (dalam bahasa Inggeris)" there, which the Malay `guide.sources` above doesn't say (draft: drop it if LHDN's Malay ruling is linked instead).

@@ -14,7 +14,12 @@ import { malayTwins } from "#/seo/pages";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { pairs } from "#/site/test/wording-walk";
 import * as siteMs from "#/site/wording.ms";
-import { TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE } from "#/tax/sources";
+import {
+	TAX_ACT,
+	TAX_PUBLIC_RULING,
+	TAX_REFUND_PAGE,
+	TAX_RELIEFS_PAGE,
+} from "#/tax/sources";
 import { PAGE } from "#/tax/wording.ms";
 import { RELIEFS } from "./wording.ms";
 
@@ -129,6 +134,7 @@ describe("Memahami pelepasan cukai (#334)", () => {
 			"Sumber: LHDN, Akta Cukai Pendapatan 1967, versi dalam talian setakat 1 Januari 2026 (dalam bahasa Inggeris) (dibuka dalam tab baharu). Disemak 12 Disember 2026.",
 			"Sumber: LHDN, Ketetapan Umum No. 7/2025 (dalam bahasa Inggeris) (dibuka dalam tab baharu). Disemak 12 Disember 2026.",
 			"Sumber: LHDN, halaman Pelepasan Cukai (dibuka dalam tab baharu). Disemak 12 Disember 2026.",
+			"Sumber: LHDN, halaman Cukai Terlebih Bayar (dibuka dalam tab baharu). Disemak 13 Disember 2026.",
 		]);
 		expect(
 			within(sources)
@@ -138,6 +144,7 @@ describe("Memahami pelepasan cukai (#334)", () => {
 			TAX_ACT.href.ms,
 			TAX_PUBLIC_RULING.href.ms,
 			TAX_RELIEFS_PAGE.href.ms,
+			TAX_REFUND_PAGE.href.ms,
 		]);
 		// LHDN's reliefs page in Malay; the Act and the ruling as LHDN links them, in English.
 		expect(TAX_RELIEFS_PAGE.href.ms).not.toBe(TAX_RELIEFS_PAGE.href.en);

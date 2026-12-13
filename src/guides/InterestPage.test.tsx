@@ -215,8 +215,8 @@ describe("the sources' check-again-by dates (#225)", () => {
 		expect(guideWarnings("2027-01-02")).toEqual([
 			'guides: /interest: the "check again by" date of its source "Personal Financing policy document", 2027-01-01, has passed. Check the page against the law as it stands, then set a new date in src/commitments/sources.ts.',
 		]);
-		// Both of this guide's, and How tax relief works' three (#334), due by 31 March 2027.
-		expect(guideWarnings("2027-04-01")).toHaveLength(5);
+		// Both of this guide's, and How tax relief works' four (#334, #372), due by 31 March 2027.
+		expect(guideWarnings("2027-04-01")).toHaveLength(6);
 		expect(
 			guideWarnings("2027-04-01").filter((w) => w.includes("/interest:")),
 		).toHaveLength(2);

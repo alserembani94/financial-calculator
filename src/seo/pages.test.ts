@@ -592,7 +592,7 @@ describe("the How tax relief works entry (#334)", () => {
 		]);
 	});
 
-	it("is an Article citing LHDN's three sources, in the page's language, with the days they were checked", () => {
+	it("is an Article citing LHDN's four sources, in the page's language, with the days they were checked", () => {
 		expect(article(reliefs)).toMatchObject({
 			"@type": "Article",
 			"@id": `${ORIGIN}/reliefs#article`,
@@ -602,12 +602,12 @@ describe("the How tax relief works entry (#334)", () => {
 			dateModified: "2026-12-13",
 			license: "https://creativecommons.org/licenses/by/4.0/",
 		});
-		const cite = (name: string, url: string) => ({
+		const cite = (name: string, url: string, lastReviewed = "2026-12-12") => ({
 			"@type": "WebPage",
 			name,
 			url,
 			publisher: { "@type": "Organization", name: "LHDN" },
-			lastReviewed: "2026-12-12",
+			lastReviewed,
 		});
 		const act =
 			"https://www.hasil.gov.my/wp-content/uploads/Income-Tax-Act-1967-online-version-as-at-1-January-2026.pdf";
@@ -618,6 +618,11 @@ describe("the How tax relief works entry (#334)", () => {
 			cite(
 				"Tax reliefs page",
 				"https://www.hasil.gov.my/en/individu/pelepasan-cukai/",
+			),
+			cite(
+				"Tax refund page",
+				"https://www.hasil.gov.my/en/individu/bayaran/cukai-terlebih-bayar/",
+				"2026-12-13",
 			),
 		]);
 		expect(article(twin())).toMatchObject({
@@ -633,6 +638,11 @@ describe("the How tax relief works entry (#334)", () => {
 			cite(
 				"halaman Pelepasan Cukai",
 				"https://www.hasil.gov.my/individu/pelepasan-cukai/",
+			),
+			cite(
+				"halaman Cukai Terlebih Bayar",
+				"https://www.hasil.gov.my/individu/bayaran/cukai-terlebih-bayar/",
+				"2026-12-13",
 			),
 		]);
 	});

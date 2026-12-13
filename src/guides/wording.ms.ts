@@ -238,10 +238,35 @@ function walkWords(f: WalkthroughFigures): Words<typeof en.RELIEFS.walk> {
 		announce: (n: number, total: number, heading: string) =>
 			`Langkah ${n} daripada ${total}, ${heading}.`,
 		textVersion: "Lihat setiap langkah sebagai teks",
+		size: {
+			zoomed: "Saiz dibesarkan",
+			actual: "Saiz sebenar",
+			toActual: "Tukar kepada saiz sebenar.",
+			toZoomed: "Tukar kepada saiz dibesarkan.",
+		},
 		note: `Angka contoh mengikut peraturan tahun ${f.year}. PCB atas bonus ditunjukkan sebagai cukai tambahan setahun yang dibawa oleh bonus itu, iaitu cara kaedah LHDN mengiranya bagi gaji ini. PCB dalam slip gaji anda dibundarkan setiap bulan, jadi angkanya mungkin sedikit berbeza.`,
 		petawang:
 			"Halaman Pelepasan cukai Petawang bermula daripada gaji anda sahaja, tanpa bonus, elaun atau wang lain yang diterima.",
 		steps,
+		/** The drawing's labels (#372): visual only, every figure is in the sums too. */
+		drawing: {
+			key: "Dalam rajah",
+			income: "Gaji dan bonus",
+			afterDonations: "Selepas derma",
+			chargeable: "Pendapatan bercukai",
+			donation: "Derma",
+			reliefs: "Pelepasan",
+			zakat: "Zakat",
+			taxSoFar: "Cukai setakat ini",
+			atRates: "Cukai mengikut kadar",
+			year: "Cukai setahun",
+			notYet: "belum dikira",
+			pcb: "PCB dipotong dalam setahun",
+			refund: "Bayaran balik",
+			share: (pct: string, income: string) => `${pct} daripada ${income}`,
+			shareBefore: (pct: string, income: string) =>
+				`${pct} daripada ${income}, sebelum rebat`,
+		},
 	};
 }
 

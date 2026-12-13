@@ -375,6 +375,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	// One year's tax, step by step (#371): the counter and what the live region reads.
 	"guides.RELIEFS.walk.counter": { third: [3, 12] },
 	"guides.RELIEFS.walk.announce": { third: [3, 12, "Less tax reliefs"] },
+	"guides.RELIEFS.walk.drawing.share": { pcb: ["4.0%", "RM 78,000"] },
+	"guides.RELIEFS.walk.drawing.shareBefore": { tax: ["3.4%", "RM 78,000"] },
 	"map.FIELD.label": { under55: [false], from55: [true] },
 	"map.FIELD.help": { under55: [false], from55: [true] },
 	"map.FIELD.entered": {
