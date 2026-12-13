@@ -60,6 +60,7 @@ import {
 	type Sheet,
 	type Typed,
 } from "./PaidInYear";
+import { rebateThreshold, spouseRebate } from "./reliefs";
 import {
 	TAX_SOURCE_IDS,
 	TAX_SOURCE_LINKS,
@@ -411,6 +412,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 						year={year}
 						entries={entries}
 						blocked={blocked}
+						notApplied={limits.flatMap((l) => (l.notApplied ? [l.relief] : []))}
 						onAdd={() => setSheet({ at: "pick" })}
 						onEdit={(entry) =>
 							setSheet({ at: "form", relief: entry.relief, entry })
@@ -431,8 +433,10 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				sheet={sheet}
 				year={year}
 				epfFromSalary={figures ? figures.counted.epf.used : null}
+				spouseFromSalary={figures ? (figures.counted.spouse ?? 0) : null}
 				salaryYear={salary ? salary.details.salary * 12 : null}
 				fromCommitments={sources}
+				entries={entries}
 				onSheet={setSheet}
 				onSave={onSave}
 				onRemove={onRemove}
@@ -538,7 +542,11 @@ function Result({
 				<div className="flex flex-col gap-3 wrap-anywhere">
 					<p className="text-content-primary">{RESULT.estimate}</p>
 					{tp1 ? (
-						<p data-note="tp1-yes">{RESULT.tp1Yes}</p>
+						<p data-note="tp1-yes">
+							{figures.alimonyRebate > 0
+								? RESULT.tp1YesAlimonyRebate
+								: RESULT.tp1Yes}
+						</p>
 					) : refund === 0 ? (
 						<p>{RESULT.none}</p>
 					) : null}
@@ -553,6 +561,10 @@ function Result({
 							})}
 							figure="pcb-year"
 						/>
+						{/* Not on `pcbFrom`: OKU has no TP1 item, so TP1 Yes doesn't put it in PCB (CR328-2). */}
+						{figures.disabledInPcb ? (
+							<p data-note="disabled-in-pcb">{RESULT.disabledInPcb}</p>
+						) : null}
 						<ResultRow
 							name={RESULT.taxAfter}
 							amount={taxAfter}
@@ -563,6 +575,14 @@ function Result({
 							}
 							figure="tax-after"
 						/>
+						{figures.alimonyRebate > 0 ? (
+							<p data-note="alimony-rebate">
+								{RESULT.alimonyRebate(
+									spouseRebate(year),
+									rebateThreshold(year),
+								)}
+							</p>
+						) : null}
 					</div>
 					<Working figures={figures} year={year} />
 					<p>{RESULT.payslipGap}</p>

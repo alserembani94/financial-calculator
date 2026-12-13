@@ -73,12 +73,24 @@ export const RESULT = {
 		"After your reliefs, donations and rebates, including zakat",
 	estimate:
 		"This is an estimate. LHDN decides what counts when it assesses your return.",
+	/**
+	 * With a registered disabled person's relief in PCB (draft, #328): Salary doesn't ask, so the
+	 * page counts it in PCB as payroll does once the employer knows, which never overstates the refund.
+	 */
+	disabledInPcb:
+		"PCB here counts the disabled person's relief, as payroll does once your employer knows. If your employer doesn't, your payslip's PCB is higher, and more could come back when you file.",
 	payslipGap:
 		"Your payslip's PCB uses LHDN's month-by-month method and rounding, so the year's real PCB can differ a little.",
 	none: "No refund from what's entered here.",
 	/** Under the figure whenever TP1 is Yes, whatever the figure (copy §3). */
 	tp1Yes:
 		"Your reliefs are already in your monthly PCB through Form TP1, so a refund here comes only from donations and from zakat paid outside payroll.",
+	/** TP1 Yes, with alimony's spouse rebate counted, which PCB leaves out (draft, CR328-3). */
+	tp1YesAlimonyRebate:
+		"Your reliefs are already in your monthly PCB through Form TP1, so a refund here comes only from donations, from zakat paid outside payroll, and from the spouse rebate that alimony earns.",
+	/** Under tax after reliefs, once alimony earns the spouse rebate (draft, CR328-3, s.6A(2)(c)). */
+	alimonyRebate: (rebate: Sen, threshold: Sen) =>
+		`Tax after reliefs includes the ${formatRinggit(rebate)} spouse rebate, which alimony earns when chargeable income is ${formatRinggit(threshold)} or less. PCB doesn't count it, so it can come back when you file.`,
 	mayOwe:
 		"You could still owe tax when you file, for reasons Petawang doesn't know about, such as a bonus, allowances, rent you receive, or PCB taken too low.",
 	takeHome: "Salary's take-home doesn't change: it matches your payslip.",
@@ -195,18 +207,39 @@ export const ENTRIES = {
 	saved: "Saved on this device.",
 	blocked:
 		"This browser isn't saving details, so what you add here lasts only while this tab is open.",
+	/** An entry whose relief, or kind, isn't one in the chosen year (#293.5, copy §7). */
+	notThisYear: (year: number) => `Not a relief in ${year}`,
+	notThisYearNote: (year: number) => `Kept, but not counted for ${year}.`,
 } as const;
 
 /** The add sheet: the tiles, then the relief's form (copy §7, §8). */
 export const SHEET = {
 	title: "Add a relief",
 	question: "What did you pay for?",
+	/** The button that opens the rarer reliefs, and their list's heading (copy §7, #293.2). */
+	other: "Other reliefs",
 	/** The form's back arrow, for screen readers. */
 	back: "Back to the reliefs",
 	amount: (year: number) => `Paid in ${year}`,
 	name: "Name (optional)",
 	nameHint: 'Only for you, such as "Klinik gigi".',
 	limit: (cap: Sen) => `Limit ${ringgit(cap)} a year`,
+	/** A yes or no relief's amount, in place of `limit`: fixed, not a limit to fill (draft, CR328-6). */
+	fixed: (amount: Sen) => `Fixed amount ${ringgit(amount)} a year`,
+	/**
+	 * A disabled spouse's form, with a salary saved whose status has no spouse relief (draft,
+	 * CR328-1): a yes there counts nothing, as Limits used says.
+	 */
+	spouseNotApplied:
+		"Spouse relief doesn't apply to the status saved on Salary, so a yes here counts nothing.",
+	/**
+	 * Alimony's form, with a spouse at home on Salary (draft, PM328-4, s.47(3)): the spouse relief
+	 * Salary counts uses the limit alimony shares.
+	 */
+	spouseFromSalary: (used: Sen, cap: Sen) =>
+		used >= cap
+			? `Your spouse relief from Salary already uses the whole ${ringgit(cap)}, so alimony adds nothing to your reliefs.`
+			: `Your spouse relief from Salary already uses ${formatRinggit(used)} of the ${ringgit(cap)}.`,
 	/** Voluntary EPF's limit line, in place of `limit` (copy §8). */
 	epfLimit: (cap: Sen, overflowCap: Sen) =>
 		`Shares ${ringgit(cap)} with your EPF, then ${ringgit(overflowCap)} with life insurance`,
@@ -216,8 +249,11 @@ export const SHEET = {
 	/** Under voluntary EPF's limit, with a saved salary: what the salary's EPF uses of it. */
 	epfFromSalary: (used: Sen, cap: Sen) =>
 		`Your EPF from Salary already uses ${formatRinggit(used)} of the ${ringgit(cap)}.`,
-	/** The donation tile's question: which of its two choices (copy §7, §8). */
+	/** The question for a relief's kinds, and the donation tile's two choices (copy §7, §8). */
 	kind: "What kind?",
+	/** Under the limit, once a kind with a sub-limit is chosen (copy §7, #328). */
+	subLimit: (kind: string, cap: Sen) =>
+		`Within it, ${inSentence(kind)} up to ${ringgit(cap)}`,
 	/** An approved body's limit, with a saved salary (copy §8). */
 	donationLimit: (salaryYear: Sen, cap: Sen) =>
 		`10% of ${formatRinggit(salaryYear)} is ${formatRinggit(cap)}`,
@@ -376,6 +412,9 @@ export const LIMITS = {
 	row: (used: Sen, cap: Sen) =>
 		`${formatRinggit(used)} of ${formatRinggit(cap)}`,
 	reached: "Limit reached",
+	/** A kind's sub-limit, shown only once reached (#293.3, copy §9), by the kind's short name. */
+	subReached: (kind: string, cap: Sen) =>
+		`${kind}: its ${formatRinggit(cap)} limit reached`,
 	over: (over: Sen) => `${formatRinggit(over)} above the limit isn't counted`,
 	/** s.49: where voluntary EPF reaches into life insurance's limit. */
 	shared: (cap: Sen) =>
@@ -383,6 +422,12 @@ export const LIMITS = {
 	/** The salary's EPF in the EPF relief's row, in the card's one format for amounts. */
 	fromSalary: (used: Sen, cap: Sen) =>
 		`Your EPF from Salary already uses ${formatRinggit(used)} of the ${formatRinggit(cap)}.`,
+	/** Alimony's row (s.47(3), draft, #328): the spouse relief Salary counts shares its limit. */
+	spouseFromSalary: (used: Sen, cap: Sen) =>
+		`Your spouse relief from Salary already uses ${formatRinggit(used)} of the ${formatRinggit(cap)}.`,
+	/** A disabled spouse answered yes, where spouse relief doesn't apply (draft, #328). */
+	notApplied:
+		"Not counted: spouse relief doesn't apply to the status saved on Salary.",
 	here: (name: string, amount: Sen) =>
 		`Added here: ${name}, ${formatRinggit(amount)}`,
 	/** An answered Commitments line counted under the relief (#330). */

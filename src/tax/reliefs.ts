@@ -10,6 +10,7 @@ import {
 	residentBrackets as brackets2025,
 	giftDeductions as gifts2025,
 	legalSources as legalSources2025,
+	rebates as rebates2025,
 	reliefSources as reliefSources2025,
 	reliefs as reliefs2025,
 } from "../../docs/research/data/tax-ya2025.json";
@@ -17,6 +18,7 @@ import {
 	residentBrackets as brackets2026,
 	giftDeductions as gifts2026,
 	legalSources as legalSources2026,
+	rebates as rebates2026,
 	reliefSources as reliefSources2026,
 	reliefs as reliefs2026,
 } from "../../docs/research/data/tax-ya2026.json";
@@ -148,6 +150,10 @@ interface YearFile {
 	reliefs: RawRelief[];
 	brackets: RawBracket[];
 	gifts: RawGifts;
+	/** The spouse rebate's amount, in ringgit (s.6A(2)(b), (c)). */
+	spouseRebateRm: number;
+	/** The chargeable income the RM400 rebates stop above, in ringgit (s.6A(2)). */
+	rebateThresholdRm: number;
 	/** The law: the Act, and the Finance Act that changed it. */
 	legalSources: string[];
 	/** LHDN's and MOF's documents for the year's reliefs. */
@@ -159,6 +165,8 @@ const FILES: Record<Year, YearFile> = {
 		reliefs: reliefs2025,
 		brackets: brackets2025,
 		gifts: gifts2025,
+		spouseRebateRm: rebates2025.spouse.amountRm,
+		rebateThresholdRm: rebates2025.chargeableIncomeThresholdRm,
 		legalSources: legalSources2025,
 		reliefSources: reliefSources2025,
 	},
@@ -166,6 +174,8 @@ const FILES: Record<Year, YearFile> = {
 		reliefs: reliefs2026,
 		brackets: brackets2026,
 		gifts: gifts2026,
+		spouseRebateRm: rebates2026.spouse.amountRm,
+		rebateThresholdRm: rebates2026.chargeableIncomeThresholdRm,
 		legalSources: legalSources2026,
 		reliefSources: reliefSources2026,
 	},
@@ -195,6 +205,18 @@ export const taxBrackets = (year: Year): TaxBracket[] =>
 		rateBp: Math.round(b.rate * 10_000),
 		taxAtLowerBound: rm(b.taxAtLowerBound),
 	}));
+
+/**
+ * The year's spouse rebate (s.6A(2)(b), (c)): RM400 at chargeable income of RM35,000 or less,
+ * where a deduction under s.47(1) or (2) is allowed, alimony's included (the year file's
+ * `rebates.spouse`, confirmed in tax-relief-lhdn-check.md). Salary's PCB table has it for a spouse
+ * at home only; an alimony payer's shows only in the year's tax (CR328-3).
+ */
+export const spouseRebate = (year: Year): Sen => rm(FILES[year].spouseRebateRm);
+
+/** The chargeable income the RM400 rebates stop above (s.6A(2)): RM35,000 in each year. */
+export const rebateThreshold = (year: Year): Sen =>
+	rm(FILES[year].rebateThresholdRm);
 
 // --- Each year's list -----------------------------------------------------------------------
 

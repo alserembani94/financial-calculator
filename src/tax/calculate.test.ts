@@ -7,16 +7,19 @@ import { CONFIG } from "#/breakdown/data";
 import { CATEGORY } from "#/breakdown/rules";
 import type { Line } from "#/commitments";
 import {
+	countsIn,
 	donationsIn,
 	fromSalary,
+	inYear,
 	limitsUsed,
+	placeIn,
 	type SalaryOptions,
 	socsoEisCap,
 	taxAtRates,
 	workOut,
 	zakatFor,
 } from "./calculate";
-import { reliefFor } from "./reliefs";
+import { RELIEF_LISTS, reliefFor, type YearReliefs } from "./reliefs";
 import type { PaidEntry } from "./storage";
 
 const OPTIONS: SalaryOptions = { skbbk: true };
@@ -188,6 +191,14 @@ const paid = (
 	name = "",
 ): PaidEntry => ({ id, relief, amount, name });
 
+/** A limit row's parts that only #328's reliefs set: no kinds, not a yes, nothing shared. */
+const PLAIN = {
+	fixed: false,
+	fromSalaryOf: null,
+	notApplied: false,
+	subLimits: [],
+} as const;
+
 describe("what was paid in the year (#327)", () => {
 	it("golden: RM6,000 single, 2026, RM7,000 of insurance: RM1,720 before SOCSO and EIS, RM1,681.50 with them", () => {
 		const from = fromSalary(single(600_000), OPTIONS, 2026);
@@ -215,6 +226,7 @@ describe("what was paid in the year (#327)", () => {
 				entries: [insurance[0]],
 				spilled: 0,
 				sharedCap: null,
+				...PLAIN,
 			},
 			{
 				relief: "educationMedicalInsurance",
@@ -225,6 +237,7 @@ describe("what was paid in the year (#327)", () => {
 				entries: [insurance[1]],
 				spilled: 0,
 				sharedCap: null,
+				...PLAIN,
 			},
 		]);
 	});
@@ -279,11 +292,10 @@ describe("what was paid in the year (#327)", () => {
 		}
 	});
 
-	it("an entry that isn't an amount relief that year counts nothing in the limits (donations count apart, #329)", () => {
+	it("an entry that isn't a relief that year counts nothing in the limits (donations count apart, #329)", () => {
 		const from = fromSalary(single(600_000), OPTIONS, 2025);
 		const year = workOut(from, [
 			paid("tourismAdmission", 100_000, 1), // 2026 only
-			paid("disabledSelf", 100_000, 3), // a yes or no
 		]);
 		expect(year.limits).toEqual([]);
 		expect(year.added).toBe(0);
@@ -312,6 +324,7 @@ describe("s.49: voluntary EPF shares the EPF relief, then life insurance's (#297
 				entries: [],
 				spilled: 200_000,
 				sharedCap: 700_000,
+				...PLAIN,
 			},
 			{
 				relief: "voluntaryEpf",
@@ -322,6 +335,8 @@ describe("s.49: voluntary EPF shares the EPF relief, then life insurance's (#297
 				entries: [voluntary],
 				spilled: 0,
 				sharedCap: 700_000,
+				...PLAIN,
+				fromSalaryOf: "epf",
 			},
 		]);
 		expect(year.added).toBe(200_000);
@@ -915,5 +930,281 @@ describe("zakat, a rebate counted once (#329, #297.3)", () => {
 					expect(year.pcbYear).toBeGreaterThanOrEqual(0);
 				}
 		}
+	});
+});
+
+describe("other reliefs, sub-limits and year changes (#328)", () => {
+	const kindOf = (
+		relief: PaidEntry["relief"],
+		kind: NonNullable<PaidEntry["kind"]>,
+		amount: number,
+		id: number,
+	): PaidEntry => ({ ...paid(relief, amount, id), kind });
+	const plain2026 = () => ({
+		...fromSalary(single(600_000), OPTIONS, 2026),
+		socsoEis: 0,
+	});
+
+	it("golden: medical with dental above its RM1,000 sub-limit: RM10,000 counts, RM1,440 tax", () => {
+		const entries = [
+			kindOf("medical", "dental", 150_000, 1),
+			kindOf("medical", "vaccination", 80_000, 2),
+			kindOf("medical", "seriousDisease", 900_000, 3),
+		];
+		const year = workOut(plain2026(), entries);
+		// Dental counts RM1,000 of RM1,500; with the rest, RM10,800 against the RM10,000 limit.
+		expect(year.limits).toEqual([
+			expect.objectContaining({
+				relief: "medical",
+				cap: 1_000_000,
+				used: 1_000_000,
+				over: 50_000 + 80_000,
+				subLimits: [
+					{ kind: "vaccination", cap: 100_000, used: 80_000, over: 0 },
+					{ kind: "dental", cap: 100_000, used: 100_000, over: 50_000 },
+				],
+			}),
+		]);
+		// RM49,000 chargeable: RM600 on the first RM35,000, then 6% of RM14,000.
+		expect(year.taxAfter).toBe(144_000);
+	});
+
+	it("each sub-limit is the year file's: check-ups, parents' check-ups, up-skilling, a child's learning disability", () => {
+		for (const year of YEARS) {
+			const limits = limitsUsed(
+				year,
+				[
+					kindOf("medical", "checkupMentalHealthTests", 300_000, 1),
+					kindOf("medical", "learningDisabilityChild", 5_000_000, 2),
+					kindOf("parentsMedical", "parentsFullCheckupVaccination", 150_000, 3),
+					kindOf("educationSelf", "upskilling", 250_000, 4),
+					kindOf("educationSelf", "coursePostgraduate", 600_000, 5),
+				],
+				0,
+			);
+			const sub = (relief: string, kind: string) =>
+				limits
+					.find((l) => l.relief === relief)
+					?.subLimits.find((s) => s.kind === kind);
+			expect(sub("medical", "checkupMentalHealthTests")?.used).toBe(100_000);
+			expect(sub("medical", "learningDisabilityChild")?.cap).toBe(
+				year === 2025 ? 600_000 : 1_000_000,
+			);
+			expect(sub("parentsMedical", "parentsFullCheckupVaccination")).toEqual({
+				kind: "parentsFullCheckupVaccination",
+				cap: 100_000,
+				used: 100_000,
+				over: 50_000,
+			});
+			expect(sub("educationSelf", "upskilling")?.used).toBe(200_000);
+			// RM2,000 of up-skilling and RM6,000 of a master's: RM7,000, the relief's own limit.
+			const course = limits.find((l) => l.relief === "educationSelf");
+			expect(course?.used).toBe(700_000);
+			expect(course?.over).toBe(850_000 - 700_000);
+			// The medical relief: RM1,000 of check-ups and the learning disability's sub-limit,
+			// up to RM10,000 in all.
+			expect(limits.find((l) => l.relief === "medical")?.used).toBe(
+				year === 2025 ? 700_000 : 1_000_000,
+			);
+		}
+	});
+
+	it("an entry saved before kinds were asked counts against its relief's own limit", () => {
+		const limits = limitsUsed(2026, [paid("medical", 1_200_000)], 0);
+		expect(limits[0]).toMatchObject({ used: 1_000_000, subLimits: [] });
+	});
+
+	it("registered disabled (OKU), yes: RM7,000 once, however often answered; in PCB, so no refund from it", () => {
+		const from = plain2026();
+		const year = workOut(from, [
+			paid("disabledSelf", 700_000, 1),
+			paid("disabledSelf", 700_000, 2),
+		]);
+		expect(year.limits).toEqual([
+			expect.objectContaining({
+				relief: "disabledSelf",
+				cap: 700_000,
+				used: 700_000,
+				over: 0,
+				fixed: true,
+			}),
+		]);
+		// RM52,000 chargeable: RM1,500 + 11% of RM2,000.
+		expect(year.taxAfter).toBe(172_000);
+		// Salary doesn't ask, so its PCB leaves it out; payroll counts it once the employer knows
+		// (Du), without Form TP1. Counted in PCB here, so it never makes a refund on its own.
+		expect(from.pcb).toBe(20_750);
+		expect(year.pcbFrom).toBe("withoutTp1");
+		expect(year.pcb).toBe(14_333);
+		expect(year.refund).toBe(0);
+	});
+
+	it("a disabled spouse: RM6,000 only where spouse relief applies (a spouse at home)", () => {
+		const at = (status: Details["status"]) =>
+			workOut(
+				{
+					...fromSalary({ ...single(600_000), status }, OPTIONS, 2026),
+					socsoEis: 0,
+				},
+				[paid("disabledSpouse", 600_000)],
+			);
+		const home = at("married-spouse-not-working");
+		expect(home.limits[0]).toMatchObject({ used: 600_000, notApplied: false });
+		expect(home.added).toBe(600_000);
+		for (const status of [
+			"single",
+			"married-spouse-working",
+			"divorced-or-widowed",
+		] as const) {
+			const none = at(status);
+			expect(none.limits[0], status).toMatchObject({
+				used: 0,
+				notApplied: true,
+				fixed: true,
+			});
+			expect(none.added).toBe(0);
+			expect(none.pcbFrom).toBe("salary");
+		}
+		// Without a salary the page can't tell: listed as answered.
+		expect(
+			limitsUsed(2026, [paid("disabledSpouse", 600_000)], 0)[0],
+		).toMatchObject({ used: 600_000, notApplied: false });
+	});
+
+	it("alimony shares the spouse relief's RM4,000 (s.47(3)): a spouse at home already uses it", () => {
+		const alimony = paid("alimony", 300_000);
+		const single2026 = workOut(plain2026(), [alimony]);
+		expect(single2026.limits[0]).toMatchObject({
+			relief: "alimony",
+			cap: 400_000,
+			used: 300_000,
+			fromSalary: 0,
+			fromSalaryOf: null,
+		});
+		// RM56,000 chargeable: RM1,500 + 11% of RM6,000.
+		expect(single2026.taxAfter).toBe(216_000);
+		expect(limitsUsed(2026, [paid("alimony", 500_000)], 0)[0]).toMatchObject({
+			used: 400_000,
+			over: 100_000,
+		});
+		const married = {
+			...fromSalary(
+				{ ...single(600_000), status: "married-spouse-not-working" },
+				OPTIONS,
+				2026,
+			),
+			socsoEis: 0,
+		};
+		const both = workOut(married, [alimony]);
+		expect(both.limits[0]).toMatchObject({
+			used: 400_000,
+			over: 300_000,
+			fromSalary: 400_000,
+			fromSalaryOf: "spouse",
+		});
+		expect(both.added).toBe(0);
+		expect(both.taxAfter).toBe(workOut(married).taxAfter);
+	});
+
+	it("alimony earns the spouse rebate at RM35,000 of chargeable income or less, outside category 2 (s.6A(2)(c), CR328-3)", () => {
+		const at = (status: Details["status"], alimony: number, year = 2026) =>
+			workOut(
+				{
+					...fromSalary(
+						{ ...single(425_000), status },
+						OPTIONS,
+						year as (typeof YEARS)[number],
+					),
+					socsoEis: 0,
+				},
+				[paid("alimony", alimony)],
+			);
+		for (const year of YEARS) {
+			// RM51,000 less RM9,000 yourself, RM4,000 EPF and RM3,000 alimony: RM35,000 exactly.
+			// RM600 at rates, less the RM400 (yourself), less alimony's RM400, as far as the tax goes.
+			const edge = at("single", 300_000, year);
+			expect(edge.working.chargeable, String(year)).toBe(3_500_000);
+			expect(edge.working.taxAtRates).toBe(60_000);
+			expect(edge.alimonyRebate).toBe(20_000);
+			expect(edge.taxAfter).toBe(0);
+			expect(edge.working.rebates).toBe(60_000);
+			expect(edge.working.rebateParts.personal).toBe("withSpouse");
+			// Not in PCB: Salary's table has it for a spouse at home only.
+			expect(edge.refund).toBe(edge.pcbYear);
+			expect(at("divorced-or-widowed", 300_000, year).alimonyRebate).toBe(
+				20_000,
+			);
+			// RM1 above RM35,000: no rebate at all.
+			const above = at("single", 299_900, year);
+			expect(above.working.chargeable).toBe(3_500_100);
+			expect(above.alimonyRebate).toBe(0);
+			expect(above.working.rebateParts.personal).toBeNull();
+			// A spouse at home: one spouse rebate, already in Salary's table; alimony adds nothing.
+			const home = at("married-spouse-not-working", 300_000, year);
+			expect(home.alimonyRebate).toBe(0);
+		}
+		// Without alimony, nothing changes.
+		const none = workOut({
+			...fromSalary(single(425_000), OPTIONS, 2026),
+			socsoEis: 0,
+		});
+		expect(none.alimonyRebate).toBe(0);
+	});
+
+	it("the OKU note follows the relief, not TP1: it has no TP1 item, so it's in PCB only once the employer knows (CR328-2)", () => {
+		const from = plain2026();
+		const oku = [paid("disabledSelf", 700_000)];
+		expect(workOut(from, oku).disabledInPcb).toBe(true);
+		const tp1 = workOut(from, oku, { tp1: "yes" });
+		expect(tp1.pcbFrom).toBe("tp1");
+		expect(tp1.disabledInPcb).toBe(true);
+		expect(workOut(from, [], { tp1: "yes" }).disabledInPcb).toBe(false);
+		// A disabled spouse that counts nothing (single) isn't in PCB either.
+		expect(workOut(from, [paid("disabledSpouse", 600_000)]).disabledInPcb).toBe(
+			false,
+		);
+	});
+
+	it("tourist attractions are a relief in 2026 only: under 2025 they count nothing", () => {
+		const tourism = paid("tourismAdmission", 50_000);
+		expect(countsIn(2025, tourism)).toBe(false);
+		expect(countsIn(2026, tourism)).toBe(true);
+		expect(limitsUsed(2025, [tourism], 0)).toEqual([]);
+		expect(limitsUsed(2026, [tourism], 0)[0]).toMatchObject({ used: 50_000 });
+	});
+
+	it("a kind a relief doesn't have that year isn't a relief there", () => {
+		expect(countsIn(2026, { relief: "medical", kind: "upskilling" })).toBe(
+			false,
+		);
+		expect(countsIn(2026, { relief: "medical", kind: "dental" })).toBe(true);
+	});
+
+	it("a kind that moved counts under its new relief (a list of its own: no year has a move yet)", () => {
+		for (const year of YEARS) expect(RELIEF_LISTS[year].kindMoves).toEqual({});
+		const real = RELIEF_LISTS[2026];
+		const upskilling = reliefFor(2026, "educationSelf")?.kinds.find(
+			(k) => k.id === "upskilling",
+		);
+		if (!upskilling) throw new Error("No up-skilling kind");
+		const moved: YearReliefs = {
+			...real,
+			reliefs: real.reliefs.map((r) =>
+				r.id === "lifestyle"
+					? { ...r, kinds: [upskilling] }
+					: r.id === "educationSelf"
+						? { ...r, kinds: r.kinds.filter((k) => k.id !== "upskilling") }
+						: r,
+			),
+			kindMoves: { upskilling: "lifestyle" },
+		};
+		const course = kindOf("educationSelf", "upskilling", 100_000, 1);
+		expect(placeIn(moved, course)).toBe("lifestyle");
+		const counted = inYear(2026, [course], moved);
+		expect(counted).toEqual([{ ...course, relief: "lifestyle" }]);
+		// The entry itself isn't changed.
+		expect(course.relief).toBe("educationSelf");
+		// Without the move, that list has no such kind under the course fees: not a relief.
+		expect(placeIn({ ...moved, kindMoves: {} }, course)).toBeNull();
 	});
 });
