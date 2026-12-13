@@ -711,3 +711,40 @@ How the approved strings are used:
 - While Commitments' saved list holds a line this build can't read, the property and vehicle forms show the draft line above in the loan choice's place: no link would be kept, so none is offered.
 - The Malay shares line names the page's heading, "Hutang anda" (§6), where the English says "in what you owe", so the reader finds the loan where it's counted. It's allowed in `src/seo/wording-check.ts` as the line's last words only, with §6's heading (the owner question in §20); it changes with the heading if that changes.
 - Owner question: "Close" closes the offer for this visit only (nothing is remembered): enough, or should it say "Not now"? The vehicle note's sentence is added as a draft (the reviewers recommended it, for parity with property).
+
+## 24. Keeping it current drafts (#315)
+
+Keeping What you own current (#315) uses §5's "Stale", "Matured deposit" and "List full", §10.1's "Paid in this year", §10.2's "FD rate", "FD matures", "FD matured note" and "SSPN withdrawn", §10.3's "As at in the future" and "Matures before start", and §14's "Storage blocked", "Clear saved details (adds)" and "January prompt", word for word, but for the drafts below, for the owner's review. Every draft is in both languages; the Malay is written from the meaning, for the Malay specialist's pass.
+
+| Where | English | Malay |
+|---|---|---|
+| List: a deposit's rate (draft) | {rate} a year | {rate} setahun |
+| List: a deposit's maturity, before it's passed (draft) | Matures in {month year} | Akan matang pada {month year} |
+| List: SSPN's or PRS's amount paid in, with its year (draft, from §10.1's field) | Paid in so far in {year}: {amount} | Dibayar setakat ini pada {year}: {amount} |
+| List: SSPN's amount taken out, with its year (draft, from §10.2's field) | Taken out so far in {year}: {amount} | Dikeluarkan setakat ini pada {year}: {amount} |
+| List: EPF's voluntary contributions paid in (draft) | Voluntary contributions paid in so far in {year}: {amount} | Caruman sukarela yang dibayar setakat ini pada {year}: {amount} |
+| EPF form: the field (draft; §10.1's "Paid in so far in {year} (optional)", naming what's paid in, as the form also holds the accounts) | Voluntary contributions paid in so far in {year} (optional) | Caruman sukarela yang dibayar setakat ini pada {year} (pilihan) |
+| The amounts' help, in place of §10.1's "Used on the Tax relief page." until Tax relief reads them (draft) | Kept with its year. The Tax relief page doesn't read it yet. | Disimpan bersama tahunnya. Halaman Pelepasan cukai belum membacanya. |
+| FD rate, with "(optional)" as the other optional fields (§10.2's "Rate a year") | Rate a year (optional) | Kadar setahun (pilihan) |
+| FD: the month it was placed (draft; §10.3's "after the deposit was placed" names it) | Placed in (optional) | Dibuat pada (pilihan) |
+| FD matures, with "(optional)" (§10.2's "Matures on") | Matures on (optional) | Matang pada (pilihan) |
+| An optional month's first choice: none given (draft) | Not given | Tidak dinyatakan |
+| Error: a deposit's rate below 0.00% or above 50.00% (draft; §10.3's "0.00% or more", with the most a rate takes, as §10.3's market range says it) | Please enter a rate from 0.00% to 50.00% a year. | Sila masukkan kadar antara 0.00% hingga 50.00% setahun. |
+| After §14's "Storage blocked", as Commitments' (QA218-3) (draft) | Changing the language reloads the page, so it would be lost. | Jika anda menukar bahasa, halaman ini dimuatkan semula dan apa yang anda tambah akan hilang. |
+| Clear saved details' question, on Salary and Your map (§17's draft, with the Simulator's settings: §14's "Also clears What you own and the Simulator's settings") | This clears everything Petawang keeps about you on this device: your salary, savings, commitments, tax reliefs, what you own and Simulator settings. Language and display settings stay. | Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan, komitmen, pelepasan cukai, senarai Harta anda dan tetapan Simulator. Tetapan bahasa dan paparan kekal. |
+
+How the approved strings are used:
+
+- §5's "Last updated {month year}. Worth checking." takes the "As at" line's place once the "as at" month is 6 months back or more, by calendar months, as Commitments' "Still the same?" counts them (decision #282, 2): a June value says it from December. EPF's row too. The value is never grown to today (decision #282, 9).
+- §5's "Matured on {date}; assumed renewed at the same rate" shows once the maturity month has passed, with the month for {date} (the day isn't kept). In its maturity month, the row still says "Matures in {month year}".
+- §10.2's fixed deposit fields are each optional: the rate (0.00% to 50.00%, as #278's "0.00% or more" for deposits and the spec's ±50.00% for any rate), the month it was placed and the month it matures, each month "Not given" until chosen. §10.3's "As at in the future" shows for a placed month after this one; "Matures before start" for a maturity in or before the placed month. A maturity alone, past or ahead, takes no placed month. Kept for the projection (#316), which isn't built yet.
+- §10.1's "Paid in so far in {year} (optional)" shows on SSPN and PRS, §10.2's "Taken out so far in {year} (optional)" on SSPN, and the EPF draft above on EPF's form, each for this year. An amount from 0.00 up to RM 100,000,000.00 (§10.3's "Value too high" past it), kept with its year. Last year's figure stays, with its year, on the row and under the field, until this year's is typed; saving the field empty keeps it.
+- §14's "January prompt" shows in January only, on each row with an amount for an earlier year and none for this one.
+- §5's "List full (50)" takes Add's place at 50 items besides EPF (#307's).
+- §14's "Storage blocked" is followed by the language draft above, as on Commitments.
+
+**Owner questions (#315):**
+
+1. **Tax relief doesn't read these yet.** Spec #306 says this feature only provides the amounts and the Tax relief page owns reliefs; spec #305 left "reading SSPN, PRS and voluntary EPF from What you own" out of scope. So the help says so (draft above) in place of §10.1's "Used on the Tax relief page.". A later ticket wires it (`paidInThisYear` in `src/what-you-own/current.ts`, this year only), and the help goes back to §10.1's. Open that ticket?
+2. **"Simulator settings" before the Simulator ships.** Clear saved details clears the Simulator's key now, and its question names it. If What you own ships before the Simulator (#317), drop "and Simulator settings" until then?
+3. **"Tetapan" in Malay.** CONTEXT.md avoids "tetapan" for Salary's Details and Options; §11 and §14 use it for the Simulator's own settings. The Malay wording check allows "dan tetapan Simulator." only, for the question above. Keep, or "pilihan Simulator"?

@@ -8,7 +8,9 @@
 // net worth, the split by when money can be used and what's owed from Commitments, at the end.
 // #309 adds each kind's "What is this?" note in the picker: by keyboard at 390px and 1280px, in
 // axe's run with a note open, and with every note open at 200% text. #313 adds "Against your
-// commitments", the hero's monthly line and "How it's worked out", at the end.
+// commitments", the hero's monthly line and "How it's worked out", at the end. #315 adds keeping it
+// current (an old value, a matured deposit, the year's amounts and January's prompt, Clear saved
+// details with the Simulator's settings), at the end.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -2265,6 +2267,304 @@ for (const width of [320, 375] as const)
 				})
 				.click();
 			await page.getByRole("radiogroup", { name: P.loanQuestion }).waitFor();
+			await atRest(page);
+			await check("form");
+			for (const run of await textPast(page, "[role=dialog]", FORM_BOXES))
+				wide.push(`${W.path} form: ${run}`);
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+		}
+		expect(wide).toEqual([]);
+	});
+
+// ---------------------------------------------------------------------------------------------
+// Keeping it current (#315): "Last updated … Worth checking." from 6 months, a matured deposit,
+// the year's amounts with their year and January's prompt, the fixed deposit's date rule, Clear
+// saved details clearing What you own and the Simulator's settings, axe in light and dark, and
+// 320px and 375px at 200% text.
+
+/** #315's words, typed from the copy (§5, §10, §14, §24). */
+const CW = {
+	en: {
+		fd: "Fixed deposit",
+		sspn: "SSPN",
+		stale: "Last updated May 2026. Worth checking.",
+		matured: "Matured on October 2026; assumed renewed at the same rate",
+		rate: "3.85% a year",
+		paid: (year: number) => `Paid in so far in ${year}: RM 3,000.00`,
+		taken: "Taken out so far in 2026: RM 500.00",
+		paidEpf: (year: number) =>
+			`Voluntary contributions paid in so far in ${year}: RM 99,999,999.99`,
+		newYear: "It's a new year: add what you've paid in for 2027.",
+		rateField: "Rate a year (optional)",
+		placed: "Placed in (optional)",
+		matures: "Matures on (optional)",
+		month: "Month",
+		year: "Year",
+		jan: "January",
+		feb: "February",
+		errorMatures: "Please choose a date after the deposit was placed.",
+		edit: (name: string, value: string) => `Edit ${name}, ${value}`,
+	},
+	ms: {
+		fd: "Deposit tetap",
+		sspn: "SSPN",
+		stale: "Kemas kini terakhir Mei 2026. Elok disemak.",
+		matured:
+			"Matang pada Oktober 2026; dianggap diperbaharui pada kadar yang sama",
+		rate: "3.85% setahun",
+		paid: (year: number) => `Dibayar setakat ini pada ${year}: RM 3,000.00`,
+		taken: "Dikeluarkan setakat ini pada 2026: RM 500.00",
+		paidEpf: (year: number) =>
+			`Caruman sukarela yang dibayar setakat ini pada ${year}: RM 99,999,999.99`,
+		newYear: "Tahun baharu: tambah jumlah yang anda bayar untuk 2027.",
+		rateField: "Kadar setahun (pilihan)",
+		placed: "Dibuat pada (pilihan)",
+		matures: "Matang pada (pilihan)",
+		month: "Bulan",
+		year: "Tahun",
+		jan: "Januari",
+		feb: "Februari",
+		errorMatures: "Sila pilih tarikh selepas deposit dibuat.",
+		edit: (name: string, value: string) => `Ubah ${name}, ${value}`,
+	},
+} as const;
+
+/** An old bank account, a matured deposit with a long name, SSPN and EPF with this year's amounts. */
+const CURRENT_ITEMS = [
+	{
+		id: 1,
+		kind: "bank",
+		name: "Old account",
+		asAt: "2026-05",
+		value: 1_000_000,
+	},
+	{
+		id: 2,
+		kind: "fd",
+		name: "Twelve-month deposit renewed",
+		asAt: "2026-09",
+		value: 9_999_999_999,
+		rate: 385,
+		placed: "2025-10",
+		maturity: "2026-10",
+	},
+	{
+		id: 3,
+		kind: "sspn",
+		name: "",
+		asAt: "2026-12",
+		value: 1_200_000,
+		paidThisYear: { year: 2026, amount: 300_000 },
+		takenOutThisYear: { year: 2026, amount: 50_000 },
+	},
+	{
+		id: 4,
+		kind: "epf",
+		name: "",
+		asAt: "2026-12",
+		epf: { persaraan: 4_500_000, sejahtera: 900_000, fleksibel: 0 },
+		enteredOn: "2026-12-01",
+		paidThisYear: { year: 2026, amount: 9_999_999_999 },
+	},
+];
+
+/** What you own's items at version 4 (#315), on the first load only. */
+async function seedCurrent(page: Page, items: Record<string, unknown>[]) {
+	await page.addInitScript(
+		([key, value]) => {
+			if (!sessionStorage.getItem("own-seeded")) {
+				localStorage.setItem(key, value);
+				sessionStorage.setItem("own-seeded", "1");
+			}
+		},
+		[KEY, JSON.stringify({ version: 4, items })],
+	);
+}
+
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: an old value, a matured deposit, the year's amounts, and in January the prompt for the new year's (#315)`, async ({
+		page,
+	}) => {
+		const W = WORDS[lang];
+		const C = CW[lang];
+		await fixClock(page);
+		await seedCurrent(page, CURRENT_ITEMS);
+		await seedSalary(page, 30);
+		await page.goto(W.path);
+		const list = page.getByRole("region", { name: W.list, exact: true });
+		await list.waitFor();
+		const text = plain(await list.innerText()).replace(/\s+/g, " ");
+		expect(text).toContain(C.stale);
+		expect(text).toContain(C.matured);
+		expect(text).toContain(C.rate);
+		expect(text).toContain(plain(C.paid(2026)).replaceAll(" ", " "));
+		expect(text).toContain(C.taken.replaceAll(" ", " "));
+		expect(text).not.toContain(C.newYear);
+		// A month later, it's January 2027: last year's figures, each with its year, and the prompt.
+		await page.clock.setFixedTime(new Date("2027-01-05T09:00:00"));
+		await page.reload();
+		await list.waitFor();
+		const january = plain(await list.innerText()).replace(/\s+/g, " ");
+		expect(january).toContain(C.paid(2026).replaceAll(" ", " "));
+		expect(january.split(C.newYear).length - 1).toBe(2);
+		// The fixed deposit's maturity must come after the month it was placed.
+		await page
+			.getByRole("button", {
+				name: C.edit("Twelve-month deposit renewed", "RM 99,999,999.99"),
+			})
+			.click();
+		const sheet = page.getByRole("dialog");
+		await sheet
+			.getByRole("group", { name: C.matures })
+			.getByRole("button", { name: new RegExp(`${C.month}$`) })
+			.click();
+		await page.getByRole("option", { name: C.feb, exact: true }).click();
+		await expect(page.getByRole("listbox")).toHaveCount(0);
+		await sheet
+			.getByRole("group", { name: C.matures })
+			.getByRole("button", { name: new RegExp(`${C.year}$`) })
+			.click();
+		await page.getByRole("option", { name: "2025", exact: true }).click();
+		await sheet.getByRole("button", { name: W.save }).click();
+		await expect(sheet.getByText(C.errorMatures)).toBeVisible();
+		await expect(
+			sheet
+				.getByRole("group", { name: C.matures })
+				.getByRole("button", { name: new RegExp(`${C.month}$`) }),
+		).toBeFocused();
+		expect((await stored(page)).items[1].maturity).toBe("2026-10");
+	});
+
+test("Clear saved details clears What you own and the Simulator's settings, and leaves the display settings (#315)", async ({
+	page,
+}) => {
+	const W = WORDS.en;
+	await fixClock(page);
+	await seedCurrent(page, CURRENT_ITEMS);
+	await seedSalary(page, 30);
+	await page.addInitScript(
+		([theme]) => {
+			if (!sessionStorage.getItem("sim-seeded")) {
+				localStorage.setItem("petawang-simulator", '{"retire":55}');
+				localStorage.setItem(theme, "dark");
+				sessionStorage.setItem("sim-seeded", "1");
+			}
+		},
+		[THEME_KEY],
+	);
+	await page.goto(W.path);
+	await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+	await page.goto(W.from);
+	await page.getByRole("button", { name: "Clear saved details" }).click();
+	await page
+		.getByRole("group", {
+			name: "This clears everything Petawang keeps about you on this device: your salary, savings, commitments, tax reliefs, what you own and Simulator settings. Language and display settings stay.",
+		})
+		.getByRole("button", { name: "Clear saved details" })
+		.click();
+	expect(await stored(page)).toBeNull();
+	expect(
+		await page.evaluate(() => localStorage.getItem("petawang-simulator")),
+	).toBeNull();
+	expect(
+		await page.evaluate((key) => localStorage.getItem(key), THEME_KEY),
+	).toBe("dark");
+	await page.goto(W.path);
+	await expect(page.getByText(W.empty)).toBeVisible();
+});
+
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: no axe violations in light and dark with what keeps it current and the deposit's form with its error (#315)`, async ({
+		browser,
+	}) => {
+		const W = WORDS[lang];
+		const C = CW[lang];
+		for (const theme of ["light", "dark"] as const) {
+			const context = await browser.newContext({ bypassCSP: true });
+			const page = await context.newPage();
+			await page.clock.setFixedTime(new Date("2027-01-05T09:00:00"));
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await seedCurrent(page, CURRENT_ITEMS);
+			await seedSalary(page, 30);
+			await page.goto(W.path);
+			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+			await page.addScriptTag({ content: AXE });
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} list`).toEqual([]);
+			await page.getByRole("button", { name: W.add }).click();
+			await page
+				.getByRole("dialog")
+				.getByRole("button", { name: tileName(C.fd) })
+				.click();
+			const sheet = page.getByRole("dialog");
+			await sheet.getByRole("textbox", { name: W.value }).fill("100");
+			await sheet.getByRole("textbox", { name: C.rateField }).fill("3.85");
+			for (const legend of [C.placed, C.matures]) {
+				await sheet
+					.getByRole("group", { name: legend })
+					.getByRole("button", { name: new RegExp(`${C.month}$`) })
+					.click();
+				// January 2027 both: this month, so placed is fine, and maturing in it isn't after it.
+				await page.getByRole("option", { name: C.jan, exact: true }).click();
+				await expect(page.getByRole("listbox")).toHaveCount(0);
+			}
+			await sheet.getByRole("button", { name: W.save }).click();
+			await expect(sheet.getByText(C.errorMatures)).toBeVisible();
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} form`).toEqual([]);
+			await context.close();
+		}
+	});
+
+for (const width of [320, 375] as const)
+	test(`at ${width}px with 200% text: what keeps it current and the deposit's form stay in view, amounts breaking only after a comma, in both languages (#315)`, async ({
+		page,
+	}) => {
+		await page.clock.setFixedTime(new Date("2027-01-05T09:00:00"));
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedCurrent(page, CURRENT_ITEMS);
+		await seedSalary(page, 30);
+		const wide: string[] = [];
+		for (const lang of LANGS) {
+			const W = WORDS[lang];
+			const C = CW[lang];
+			await page.goto(W.path);
+			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const check = async (at: string) => {
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${W.path} ${at}: sideways by ${by}px`);
+				for (const el of await runsPast(page, "main *", "main"))
+					wide.push(`${W.path} ${at}: ${el}`);
+				for (const el of await runsPast(page))
+					wide.push(`${W.path} ${at}: ${el}`);
+				for (const el of await clippedIn(page))
+					wide.push(`${W.path} ${at}: clipped ${el}`);
+				for (const el of await clippedIn(page, "main"))
+					wide.push(`${W.path} ${at}: clipped ${el}`);
+			};
+			await check("list");
+			for (const run of await textPast(page, "main li", "li"))
+				wide.push(`${W.path} list: ${run}`);
+			for (const wrap of (await wrapsIn(page, '[data-line="paid-in"]')).filter(
+				midAmount,
+			))
+				wide.push(
+					`${W.path} list: an amount wraps inside a digit group, ${wrap}`,
+				);
+			await page
+				.getByRole("button", {
+					name: C.edit("Twelve-month deposit renewed", "RM 99,999,999.99"),
+				})
+				.click();
+			const sheet = page.getByRole("dialog");
+			await sheet.getByRole("textbox", { name: C.rateField }).fill("60");
+			await sheet.getByRole("button", { name: W.save }).click();
 			await atRest(page);
 			await check("form");
 			for (const run of await textPast(page, "[role=dialog]", FORM_BOXES))
