@@ -2,12 +2,13 @@
 // changes at 55 and the voluntary contributions, against the copy
 // (docs/research/what-you-own-copy.md §26.3), with its sources, in both languages.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { copyRow, copyRows } from "#/guides/test/copy";
-import { getRouter } from "#/router";
+import { TELLS_THE_PERSON } from "#/guides/test/names";
+import { norm, text, visit } from "#/guides/test/page";
+import { namesAFirm, RANKS } from "#/guides/test/savings-guards";
 import { guideWarnings, isRealDay } from "#/seo/pages";
 import * as siteEn from "#/site/wording";
 import * as siteMs from "#/site/wording.ms";
@@ -26,26 +27,6 @@ const LANGS = [
 	["en", en, siteEn, "/epf", 0],
 	["ms", ms, siteMs, "/ms/epf", 1],
 ] as const;
-const norm = (value: string) =>
-	value
-		.replace(/[ ⁠]/g, (c) => (c === " " ? " " : ""))
-		.replace(/\s+/g, " ")
-		.trim();
-const text = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll("p, li, div, dt, dd, h1, h2, h3"))
-		block.append(" ");
-	return norm(copy.textContent ?? "");
-};
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return { router, ...view };
-}
 
 describe("Your EPF accounts: the copy (#321, copy §26.3)", () => {
 	const rows = copyRows("### 26.3 Your EPF accounts, on /epf", "what-you-own");
@@ -56,6 +37,7 @@ describe("Your EPF accounts: the copy (#321, copy §26.3)", () => {
 	)("is the copy word for word, in %s", (_, words, site, __, i) => {
 		const A = words.EPF_ACCOUNTS;
 		expect(A.heading).toBe(row("Heading")[i]);
+		expect(A.accountsHeading).toBe(row("Accounts: heading")[i]);
 		for (const [n, line] of A.intro.entries())
 			expect(norm(line)).toBe(row(`Intro ${n + 1}`)[i]);
 		for (const account of A.accounts)
@@ -73,7 +55,7 @@ describe("Your EPF accounts: the copy (#321, copy §26.3)", () => {
 		expect(site.NAV.lines["epf-accounts"]).toBe(row("Guides menus: line")[i]);
 		// Every row is used: the accounts', the schemes' and the rest.
 		expect(rows.size - 1).toBe(
-			12 + A.accounts.length + A.voluntary.schemes.length,
+			13 + A.accounts.length + A.voluntary.schemes.length,
 		);
 	});
 
@@ -100,7 +82,9 @@ describe("Your EPF accounts' sources (#321)", () => {
 		expect(isRealDay(faq.checkedOn)).toBe(true);
 		expect(pages).toHaveLength(4);
 		for (const source of EPF_ACCOUNTS_SOURCES) {
+			// "EPF" on an English page, "KWSP" on a Malay one (PM321-3).
 			expect(source.publisher).toBe("KWSP");
+			expect(source.publisherEn).toBe("EPF");
 			expect(isRealDay(source.checkAgainBy)).toBe(true);
 			expect(source.checkAgainBy > source.checkedOn).toBe(true);
 		}
@@ -136,7 +120,7 @@ describe("the Your EPF accounts section on /epf (#321)", () => {
 			within(region)
 				.getAllByRole("heading", { level: 3 })
 				.map((h) => h.textContent),
-		).toEqual([A.from55.heading, A.voluntary.heading]);
+		).toEqual([A.accountsHeading, A.from55.heading, A.voluntary.heading]);
 		const all = text(region);
 		for (const line of [
 			...A.intro,
@@ -168,6 +152,12 @@ describe("the Your EPF accounts section on /epf (#321)", () => {
 		expect(lines).toHaveLength(1 + EPF_ACCOUNTS_SOURCES.length);
 		const checked = lang === "en" ? "Checked" : "Disemak";
 		expect(lines[1]).toContain(checked);
+		// Each named as the scheme's own source note names it: EPF in English, KWSP in Malay.
+		const publisher = site.sourcePublisher("epf");
+		for (const line of lines.slice(1))
+			expect(line).toMatch(
+				new RegExp(`^${site.CONTROLS.source}: ${publisher}, `),
+			);
 		for (const line of lines.slice(2)) {
 			expect(line).not.toContain(checked);
 			if (lang === "ms") expect(line).toContain("(dalam bahasa Inggeris)");
@@ -184,5 +174,30 @@ describe("the Your EPF accounts section on /epf (#321)", () => {
 			name: site.NAV["epf-accounts"],
 		});
 		expect(link).toHaveAttribute("href", `${path}#${EPF_ACCOUNTS_ID}`);
+	});
+});
+
+describe("what the Your EPF accounts section never shows (#321, CR321-9)", () => {
+	it.each(
+		LANGS,
+	)("names no firm, tells no one what to do, ranks nothing and gives no rate but the split, in %s", async (_, words, __, path) => {
+		const { unmount } = await visit(path);
+		const region = screen.getByRole("region", {
+			name: words.EPF_ACCOUNTS.heading,
+		});
+		const all = text(region);
+		unmount();
+		expect(namesAFirm(all)).toBe(false);
+		expect(all).not.toMatch(TELLS_THE_PERSON);
+		// "on top" says "as well", not a rank: that phrase, and only it, is taken out.
+		expect(all.replace(/\bon top\b/g, "")).not.toMatch(RANKS);
+		expect("the top fund").toMatch(RANKS);
+		const { persaraan, sejahtera, fleksibel } = EPF_SPLIT;
+		expect(all.match(/\d+(?:\.\d+)?%/g)).toEqual(
+			[persaraan, sejahtera, fleksibel].map((n) => `${n}%`),
+		);
+		// The checks still catch what they're for.
+		expect(namesAFirm(`${all} Public Mutual`)).toBe(true);
+		expect(`${all} you should`).toMatch(TELLS_THE_PERSON);
 	});
 });

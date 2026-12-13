@@ -66,6 +66,7 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"PERKESO's name for the scheme, and its acronym",
 	"education.PAGE_TEXT.licence[1]": "the licence's own name",
 	"guides.GUIDE_TEXT.licence[1]": "the licence's own name",
+	"guides.CHECK_FIRM.licence[1]": "the licence's own name",
 	"guides.SAVINGS.kinds.th.name":
 		"Tabung Haji is the scheme's own Malay name, in both languages (copy §9)",
 	"guides.SAVINGS.kinds.sspn.name":

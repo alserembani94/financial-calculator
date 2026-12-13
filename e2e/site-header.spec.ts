@@ -1524,3 +1524,39 @@ test.describe("Tools (#324)", () => {
 			}
 		});
 });
+
+// "Your EPF accounts" (#321) links a section of /epf. Following it from More focuses the section's
+// h2, where the page has scrolled to, not the h1 far above it, and the next Tab goes on from there
+// rather than back to the top (QA321-1, CR321-14): from another page, and from /epf itself.
+for (const from of ["/check-a-firm", "/epf"])
+	test(`More: Enter on Your EPF accounts from ${from} focuses the section's heading (#321)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto(from);
+		const { NAV } = pageWords(page);
+		await more(page).focus();
+		await page.keyboard.press("Enter");
+		const menu = page.getByRole("menu", { name: NAV.more });
+		await menu
+			.getByRole("menuitem", { name: NAV["epf-accounts"] })
+			.first()
+			.focus();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/epf#your-epf-accounts$/);
+		const heading = page.locator("#your-epf-accounts");
+		await expect(heading).toBeFocused();
+		await expect(heading).toHaveText(NAV["epf-accounts"]);
+		await expect(heading).toBeInViewport();
+		await page.keyboard.press("Tab");
+		expect(
+			await page.evaluate(() => {
+				const h = document.getElementById("your-epf-accounts") as HTMLElement;
+				const now = document.activeElement as Element;
+				return Boolean(
+					h.compareDocumentPosition(now) & Node.DOCUMENT_POSITION_FOLLOWING,
+				);
+			}),
+		).toBe(true);
+		expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+	});

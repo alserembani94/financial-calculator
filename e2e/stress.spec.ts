@@ -1048,7 +1048,8 @@ for (const width of [314, 320] as const)
 				await page.goto(path);
 				await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 				await page.evaluate(() => document.fonts.ready);
-				await expect(page.locator("main blockquote")).toHaveCount(4);
+				// The SC's TIPU lines and characteristics, and BNM's warning signs (CR321-2).
+				await expect(page.locator("main blockquote")).toHaveCount(3);
 				const by = await sideways(page);
 				if (by > 0) wide.push(`${path} by ${by}px`);
 				for (const what of await runsPast(page, "main *", "main"))

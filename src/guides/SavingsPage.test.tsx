@@ -611,7 +611,11 @@ describe("what the page never shows (#308, the owner's rules on #301)", () => {
 		expect(figures.unknown).toEqual([]);
 		expect([...figures.used].sort()).toEqual([...ALLOWED_FIGURES].sort());
 		// No name but the public bodies', the schemes', the Acts' and the sources' own (QA308-4).
-		expect([...capitalisedIn(await pageLines(lang))].sort()).toEqual(
+		// The link to How to check a firm or scheme is a title, its first word capitalised after a
+		// check line's colon: its words are taken out, not allowed as names (CR321-10).
+		const title = (lang === "en" ? en : ms).CHECK_FIRM.title;
+		const lines = (await pageLines(lang)).replaceAll(` ${title}`, "");
+		expect([...capitalisedIn(lines)].sort()).toEqual(
 			[...SAVINGS_PROPER_NAMES[lang]].sort(),
 		);
 	});

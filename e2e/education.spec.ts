@@ -487,11 +487,16 @@ for (const [path, lang, groups] of [
 			// A check line's link to How to check a firm or scheme is the page's only link on the
 			// site (#321).
 			await expect(page.locator('main a[href^="/"]')).toHaveCount(6);
-			for (const link of await page.locator('main a[href^="/"]').all())
+			for (const link of await page.locator('main a[href^="/"]').all()) {
 				await expect(link).toHaveAttribute(
 					"href",
 					lang === "en" ? "/check-a-firm" : "/ms/check-a-firm",
 				);
+				// On its own line after "More on each register:", the link itself a 44px target
+				// (CR321-5).
+				const box = await link.boundingBox();
+				expect(box?.height).toBeGreaterThanOrEqual(44);
+			}
 			const links = page.locator('main a:not(nav a):not([href^="/"])');
 			expect(await links.count()).toBeGreaterThan(25);
 			for (const link of await links.all()) {
@@ -545,7 +550,28 @@ for (const [path, lang] of [
 			// The SC, BNM, PIDM and PPA, the warning signs, then Sources.
 			await expect(page.getByRole("heading", { level: 2 })).toHaveCount(6);
 			await expect(page.getByRole("heading", { level: 3 })).toHaveCount(8);
-			await expect(page.locator("main blockquote")).toHaveCount(4);
+			// The SC's TIPU lines and characteristics, and BNM's warning signs: only warning signs
+			// (CR321-2).
+			await expect(page.locator("main blockquote")).toHaveCount(3);
+			// On the English page the SC's Malay is marked as Malay: "TIPU" in the lead-in, its four
+			// lines and the checker's Malay name (CR321-4). On the Malay page, the lead-in to the
+			// SC's English lines says they're in English (PM321-2).
+			if (lang === "en")
+				await expect(page.locator('main [lang="ms"]')).toHaveText([
+					"Semak Sebelum Labur",
+					"TIPU",
+					"Tidak akan rugi",
+					"Indah khabar dari rupa",
+					"Peluang hanya sekali",
+					"Untung besar",
+				]);
+			else
+				await expect(
+					page
+						.locator("main blockquote")
+						.nth(1)
+						.locator("xpath=preceding-sibling::p[1]"),
+				).toContainText("(dalam bahasa Inggeris)");
 			const links = page.locator("main a");
 			expect(await links.count()).toBeGreaterThan(20);
 			for (const link of await links.all()) {

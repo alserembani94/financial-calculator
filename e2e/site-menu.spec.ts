@@ -801,3 +801,23 @@ test.describe("axe at 375px", () => {
 			}
 		});
 });
+
+// "Your EPF accounts" (#321) from the drawer, on a Malay page: the section's h2 takes focus, not the
+// h1 above it (QA321-1, CR321-14).
+test("the drawer's Your EPF accounts focuses the section's heading, on a Malay page (#321)", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 375, height: 760 });
+	await page.goto("/ms/check-a-firm");
+	await menuButton(page).click();
+	await drawer(page)
+		.getByRole("link", { name: "Akaun KWSP anda" })
+		.first()
+		.press("Enter");
+	await expect(page).toHaveURL(/\/ms\/epf#your-epf-accounts$/);
+	const heading = page.locator("#your-epf-accounts");
+	await expect(heading).toBeFocused();
+	await expect(heading).toHaveText("Akaun KWSP anda");
+	await expect(heading).toBeInViewport();
+	await expect(h1(page)).not.toBeFocused();
+});

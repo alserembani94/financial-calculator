@@ -3,11 +3,9 @@
 // registers and their links, the warning signs quoted word for word, its sources and their dates,
 // and what it must never show, in both languages.
 
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { getRouter } from "#/router";
 import {
 	GUIDE_SOURCES,
 	guideWarnings,
@@ -21,7 +19,6 @@ import { formatDate } from "#/site/language";
 import * as siteEn from "#/site/wording";
 import * as siteMs from "#/site/wording.ms";
 import {
-	BNM_IF_SCAMMED,
 	BNM_SIGNS,
 	CHECK_FIRM_SOURCES,
 	FIRM_SECTIONS,
@@ -29,11 +26,19 @@ import {
 	SC_SIGNS,
 	SC_TIPU,
 	SECTION_ORDER,
+	tipuInEnglish,
 } from "./check-a-firm";
 import { BNM_SCAMS, type SavingsSource, SC_SCAMS } from "./savings-sources";
 import { copyRow, copyRows, copySection } from "./test/copy";
 import { TELLS_THE_PERSON } from "./test/names";
-import { namesAFirm, RANKS, ratesIn } from "./test/savings-guards";
+import { norm, pageLines, text, visit } from "./test/page";
+import {
+	CHECK_FIRM_PROPER_NAMES,
+	capitalisedIn,
+	namesAFirm,
+	RANKS,
+	ratesIn,
+} from "./test/savings-guards";
 import * as en from "./wording";
 import * as ms from "./wording.ms";
 
@@ -45,28 +50,6 @@ const LANGS = [
 	["ms", ms, siteMs, `/ms/${GUIDE}`, 1],
 ] as const;
 const entry = (id: string) => PAGES.find((p) => p.id === id) as PageEntry;
-const norm = (value: string) =>
-	value
-		.replace(/[ ⁠]/g, (c) => (c === " " ? " " : ""))
-		.replace(/\s+/g, " ")
-		.trim();
-/** A node's text as it reads, each block apart from the next. */
-const text = (node: Element | null) => {
-	if (!node) return "";
-	const copy = node.cloneNode(true) as Element;
-	for (const block of copy.querySelectorAll("p, li, div, dt, dd, h1, h2, h3"))
-		block.append(" ");
-	return norm(copy.textContent ?? "");
-};
-
-async function visit(path: string) {
-	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
-	await act(() => router.load());
-	const view = render(<RouterProvider router={router} />);
-	await screen.findByRole("heading", { level: 1 });
-	return { router, ...view };
-}
-
 /** Each section's registers, as [key, source] pairs, in the page's order. */
 const registersOf = (section: (typeof SECTION_ORDER)[number]) =>
 	Object.entries(FIRM_SECTIONS[section].registers) as [string, SavingsSource][];
@@ -78,6 +61,12 @@ const registerWords = (
 		string,
 		en.RegisterWords
 	>;
+
+/** The page's registry entry in a language: its English one, or its Malay twin. */
+const twinOf = (lang: "en" | "ms") =>
+	lang === "en"
+		? entry(GUIDE)
+		: (malayTwins().find((e) => e.id === `ms-${GUIDE}`) as PageEntry);
 
 /** Every row of a three-column table, in order, past its header row: [first, English, Malay]. */
 const everyRow = (heading: string) =>
@@ -117,6 +106,15 @@ describe("the copy (#321, copy §26)", () => {
 		}
 		for (const [key, value] of Object.entries(C.signs))
 			expect(norm(value), key).toBe(row(`signs: ${key}`)[i]);
+		// The licence line says the quoted signs aren't Petawang's to license, and so does the
+		// `Article` (CR321-7).
+		expect(C.licence.join("")).toBe(row("Licence line")[i]);
+		const article = (
+			twinOf(lang).jsonLd?.["@graph"] as { "@type": string }[]
+		).find((node) => node["@type"] === "Article");
+		expect(article).toMatchObject({
+			copyrightNotice: row("Licence notice (structured data)")[i],
+		});
 		expect(norm(words.SAVINGS.checkGuide)).toBe(
 			row("Savings guide: after a check line (then the link, the title above)")[
 				i
@@ -124,10 +122,7 @@ describe("the copy (#321, copy §26)", () => {
 		);
 		expect(site.NAV.lines[GUIDE]).toBe(row("Drawer line")[i]);
 		expect(site.NAV[GUIDE]).toBe(C.title);
-		const twin =
-			lang === "en"
-				? entry(GUIDE)
-				: (malayTwins().find((e) => e.id === `ms-${GUIDE}`) as PageEntry);
+		const twin = twinOf(lang);
 		expect(twin.description).toBe(row("Description (meta)")[i]);
 		expect(twin.og.title).toBe(C.title);
 		expect(ogTitle(GUIDE, lang)).toBe(C.title);
@@ -142,6 +137,8 @@ describe("the copy (#321, copy §26)", () => {
 			"Card name (share card, draft)",
 			"Description (meta)",
 			"Drawer line",
+			"Licence line",
+			"Licence notice (structured data)",
 			"Savings guide: after a check line (then the link, the title above)",
 			...SECTION_ORDER.flatMap((section) => [
 				`${section}: heading`,
@@ -160,19 +157,25 @@ describe("the copy (#321, copy §26)", () => {
 	it("quotes the signs as §26.2 has them, in order, and only the SC's and BNM's", () => {
 		const quoted = everyRow("### 26.2 Quoted warning signs, word for word");
 		const want = [
-			...SC_TIPU.map((s) => ["SC, TIPU", s] as const),
-			...SC_SIGNS.map((s) => ["SC, characteristics", s] as const),
-			...BNM_SIGNS.map((s) => ["BNM, scams", s] as const),
-			...BNM_IF_SCAMMED.map((s) => ["BNM, if scammed", s] as const),
-		].map(
-			([who, s]: readonly [string, QuotedSign]) =>
-				[
-					who,
-					s.en,
-					s.inEnglish ? `${s.ms} (dalam bahasa Inggeris)` : s.ms,
-				] as const,
-		);
+			...SC_TIPU.map((s) => ["SC, TIPU", tipuInEnglish(s), s.ms] as const),
+			...[
+				...SC_SIGNS.map((s) => ["SC, characteristics", s] as const),
+				...BNM_SIGNS.map((s) => ["BNM, scams", s] as const),
+			].map(
+				([who, s]: readonly [string, QuotedSign]) => [who, s.en, s.ms] as const,
+			),
+		];
 		expect(quoted).toEqual(want);
+		// Every characteristic the SC lists but the one that names platforms (CR321-1, PM321-1),
+		// and only warning signs: BNM's steps for anyone scammed aren't quoted (CR321-2).
+		expect(SC_SIGNS).toHaveLength(9);
+		expect(SC_SIGNS.map((s) => s.en)).toEqual(
+			expect.arrayContaining([
+				"Schemes are promoted as an “Limited Time Only” opportunity",
+				"Investments are disguised as “Shariah- compliant” to attract investors",
+			]),
+		);
+		expect(quoted.map(([who]) => who)).not.toContain("BNM, if scammed");
 		expect(quoted.every(([who]) => /^(SC|BNM), /.test(who))).toBe(true);
 	});
 
@@ -266,6 +269,14 @@ describe("the How to check a firm or scheme page (#321)", () => {
 				expect(links[n]).toHaveAttribute("target", "_blank");
 			}
 		}
+		// The checker's Malay name is marked as Malay on the English page (CR321-4).
+		expect(
+			[...main.querySelectorAll('h3 [lang="ms"]')].map((el) => el.textContent),
+		).toEqual(lang === "en" ? ["Semak Sebelum Labur"] : []);
+		// The licence line leaves out the quoted signs (CR321-7).
+		const [before, licence, after] = C.licence;
+		expect(text(main)).toContain(norm(before + licence));
+		expect(text(main)).toContain(norm(after));
 		// No calculator, no form, nothing to fill in.
 		expect(
 			main.querySelectorAll("input, textarea, select, [contenteditable]"),
@@ -281,14 +292,36 @@ describe("the How to check a firm or scheme page (#321)", () => {
 		const region = screen.getByRole("region", {
 			name: words.CHECK_FIRM.signs.heading,
 		});
-		const quotes = [...region.querySelectorAll("blockquote")];
+		const [tipu, ...quotes] = [...region.querySelectorAll("blockquote")];
+		// TIPU: the SC's Malay, marked as Malay on the English page, then its gloss (CR321-4).
+		expect(tipu).toHaveAttribute("cite", SC_SCAMS.href[lang]);
+		const tipuItems = [...tipu.querySelectorAll("li")];
+		expect(tipuItems.map((li) => li.textContent)).toEqual(
+			SC_TIPU.map((s) => (lang === "en" ? tipuInEnglish(s) : s.ms)),
+		);
+		for (const [k, li] of tipuItems.entries()) {
+			expect(li.getAttribute("lang")).toBeNull();
+			expect(
+				[...li.querySelectorAll('[lang="ms"]')].map((el) => el.textContent),
+			).toEqual(lang === "en" ? [SC_TIPU[k].ms] : []);
+		}
 		const lists: [readonly QuotedSign[], SavingsSource][] = [
-			[SC_TIPU, SC_SCAMS],
 			[SC_SIGNS, SC_SCAMS],
 			[BNM_SIGNS, BNM_SCAMS],
-			[BNM_IF_SCAMMED, BNM_SCAMS],
 		];
 		expect(quotes).toHaveLength(lists.length);
+		// The Malay page's lead-in to the SC's English lines says they're in English (PM321-2).
+		const scLead = quotes[0].previousElementSibling;
+		expect(norm(scLead?.textContent ?? "")).toBe(
+			norm(words.CHECK_FIRM.signs.scList),
+		);
+		expect(scLead?.textContent ?? "").toContain(
+			lang === "ms" ? "(dalam bahasa Inggeris)" : "leaving out one",
+		);
+		// "TIPU" in the English lead-in is Malay, and marked so.
+		expect(
+			[...region.querySelectorAll('p [lang="ms"]')].map((el) => el.textContent),
+		).toEqual(lang === "en" ? ["TIPU"] : []);
 		for (const [n, [signs, source]] of lists.entries()) {
 			expect(quotes[n]).toHaveAttribute("cite", source.href[lang]);
 			const items = [...quotes[n].querySelectorAll("li")];
@@ -306,13 +339,18 @@ describe("the How to check a firm or scheme page (#321)", () => {
 				.getAllByRole("link")
 				.map((a) => a.getAttribute("href")),
 		).toEqual([SC_SCAMS.href[lang], BNM_SCAMS.href[lang]]);
-		// No sign names a platform or an app (#301), and no TIPU line loses its gloss in English.
-		for (const sign of [...SC_TIPU, ...SC_SIGNS, ...BNM_SIGNS])
-			expect(sign[lang]).not.toMatch(
+		// No sign names a platform or an app (#301).
+		for (const sign of [
+			...SC_TIPU.map(tipuInEnglish),
+			...[...SC_SIGNS, ...BNM_SIGNS].map((s) => s[lang]),
+		])
+			expect(sign).not.toMatch(
 				/Telegram|Facebook|WhatsApp|Instagram|TikTok|WeChat|app\b/i,
 			);
-		if (lang === "en")
-			for (const sign of SC_TIPU) expect(sign.en).toMatch(/\(.+\)$/);
+		// The links' words say what's there: BNM's page for anyone scammed, not quoted here.
+		expect(
+			norm(within(region).getAllByRole("link")[1].textContent ?? ""),
+		).toContain(norm(words.CHECK_FIRM.signs.bnmLink));
 	});
 
 	it.each(
@@ -376,10 +414,10 @@ describe("what the page never shows (#321, the owner's rules on #301)", () => {
 	}
 	/** The page's own words: its text without the quoted signs, which are the SC's and BNM's. */
 	const withoutQuotes = (main: string, lang: "en" | "ms") =>
-		[...SC_TIPU, ...SC_SIGNS, ...BNM_SIGNS, ...BNM_IF_SCAMMED].reduce(
-			(rest, sign) => rest.replace(norm(sign[lang]), ""),
-			main,
-		);
+		[
+			...SC_TIPU.map((s) => (lang === "en" ? tipuInEnglish(s) : s.ms)),
+			...[...SC_SIGNS, ...BNM_SIGNS].map((s) => s[lang]),
+		].reduce((rest, sign) => rest.replace(norm(sign), ""), main);
 
 	it.each(
 		LANGS,
@@ -398,6 +436,17 @@ describe("what the page never shows (#321, the owner's rules on #301)", () => {
 		expect(ratesIn(main)).toEqual([]);
 		expect(main).not.toMatch(RANKS);
 		expect(main).not.toMatch(/%/);
+	});
+
+	it.each(
+		LANGS,
+	)("names nothing but the public bodies, their registers and the sources, in %s", async (lang, _, __, path) => {
+		// An allow-list (CR321-10, as the savings guide's QA308-4): a firm no list of firms has yet,
+		// named in the page's own words, is still caught. The quoted signs are the SC's and BNM's.
+		const lines = withoutQuotes(await pageLines(path), lang);
+		expect([...capitalisedIn(lines)].sort()).toEqual(
+			[...CHECK_FIRM_PROPER_NAMES[lang]].sort(),
+		);
 	});
 
 	it.each(

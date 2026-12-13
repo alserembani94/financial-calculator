@@ -14,6 +14,7 @@ function Page({
 		<>
 			<a href="/x">A link before the heading</a>
 			<h1>{heading}</h1>
+			<h2 id="a-section">A section</h2>
 		</>
 	);
 }
@@ -46,6 +47,24 @@ describe("useHeadingFocus (#44)", () => {
 		expect(document.activeElement).toBe(document.body);
 		rerender(<Page page={undefined} heading="Salary breakdown" />);
 		rerender(<Page page="/about" heading="About" />);
+		expect(document.activeElement).toBe(h1());
+	});
+
+	it("focuses the section a fragment names, from another page or the same one (#321, QA321-1)", () => {
+		const h2 = () => document.getElementById("a-section") as HTMLElement;
+		const { rerender } = render(<Page page="/salary" heading="Salary" />);
+		rerender(<Page page="/epf#a-section" heading="EPF" />);
+		expect(document.activeElement).toBe(h2());
+		expect(h2().getAttribute("tabindex")).toBe("-1");
+		// Back to the top of the same page: nothing named, so focus stays.
+		rerender(<Page page="/epf" heading="EPF" />);
+		expect(document.activeElement).toBe(h2());
+		// The same page's section again, from the header's menu.
+		(document.querySelector("a") as HTMLElement).focus();
+		rerender(<Page page="/epf#a-section" heading="EPF" />);
+		expect(document.activeElement).toBe(h2());
+		// A fragment that names nothing on another page: the h1, as for any page.
+		rerender(<Page page="/about#nothing" heading="About" />);
 		expect(document.activeElement).toBe(h1());
 	});
 });
