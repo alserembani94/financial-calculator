@@ -182,6 +182,7 @@ describe("the walkthrough's figures (#371)", () => {
 		expect(past.reliefs.lifeInsurance).toBe(past.reliefs.lifeInsuranceCap);
 		expect(past.reliefs.lifeInsuranceCap).toBe(300_000);
 		expect(past.donation).toBe(720_000);
+		expect(past.afterDonations).toBe(past.income - 720_000);
 		expect(past.zakat).toBe(past.taxAtRates - past.rebate.taken);
 		expect(past.taxForYear).toBe(0);
 		expect(past.refund).toBe(past.pcbForYear);
