@@ -18,7 +18,10 @@ export interface EpfWords {
 	path: string;
 	mapPath: string;
 	listHeading: string;
+	/** The net worth card's label, the line under its figure and "Without EPF" (copy §3, #312). */
 	hero: string;
+	heroLine: (own: string, owe: string) => string;
+	withoutEpf: string;
 	add: string;
 	pickerTitle: string;
 	moneyGroup: string;
@@ -318,7 +321,12 @@ export function epfCases(W: EpfWords) {
 			);
 			expect(read(epfRow())).toBe(row);
 			// i-Invest counts once in what's owned, never in the EPF total.
-			expect(read(hero())).toBe(norm(`${W.hero} RM 70,000.50`));
+			// Without EPF leaves out the accounts and the i-Invest units alike (#312).
+			expect(read(hero())).toBe(
+				norm(
+					`${W.hero} RM 70,000.50 ${W.heroLine("RM 70,000.50", "RM 0.00")} ${W.withoutEpf} RM 0.00`,
+				),
+			);
 			expect(keptEpf()).toEqual({
 				id: 1,
 				kind: "epf",

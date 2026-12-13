@@ -183,6 +183,15 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// never one of the person's commitments, which stay "komitmen". Owner question on #307: the
 	// glossary's Malay for "What you owe" is "jumlah yang anda berhutang".
 	/\bbarang milik anda, berbanding hutang anda\b/gu,
+	// What you own's net worth card and What you owe (#312, the approved copy §3 and §6, used as
+	// is): what's owed, against what's owned, and a loan's amount still owed, each only as its whole
+	// phrase. The same owner question as above; the person's commitments stay "komitmen".
+	/\btolak hutang anda RM\u00a0/gu,
+	/^Hutang anda lebih daripada harta yang anda senaraikan\.$/gu,
+	/\bpinjaman tanpa baki hutang tidak dikira\.$/gu,
+	/^Hutang anda$/gu,
+	/^Baki hutang tidak dimasukkan$/gu,
+	/^Tiada hutang disenaraikan\. /gu,
 ];
 
 /** Other forms of an avoided word that its endings don't reach: me-, di- and pe- forms. */

@@ -502,6 +502,15 @@ describe("the Malay avoid-word check (#110)", () => {
 			["Ini nasihat kami untuk anda", "nasihat"],
 			["Lihat slip gaji", "slip gaji"],
 			["Cukai atas hutang anda", "hutang"],
+			// What you own's phrases (#312) hold only whole, never round other words.
+			["Hutang anda terlalu tinggi", "hutang"],
+			["Kurangkan hutang anda", "hutang"],
+			["Langsaikan baki hutang dahulu", "hutang"],
+			["Tiada hutang lebih baik", "hutang"],
+			[
+				"Hutang anda lebih daripada harta yang anda senaraikan. Kurangkan hutang.",
+				"hutang",
+			],
 			["Ramalan menjelang umur 60", "ramalan"],
 			["Pendapatan anda RM 5,000", "pendapatan"],
 			["Baki akaun persaraan anda", "akaun persaraan"],

@@ -46,7 +46,9 @@ pageCases({
 		"Apa yang anda ada dalam akaun, skim dan pelaburan, serta barang milik anda, berbanding hutang anda.",
 	privacy:
 		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-⁠mana.",
-	hero: "Jumlah harta anda",
+	hero: "Nilai bersih",
+	heroLine: (own, owe) => `Harta anda ${own}, tolak hutang anda ${owe}`,
+	withoutEpf: "Tanpa KWSP",
 	listHeading: "Harta anda",
 	empty:
 		"Mulakan dengan KWSP, kemudian tambah akaun bank atau apa-apa lagi milik anda.",

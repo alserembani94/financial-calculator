@@ -1,11 +1,13 @@
 // What you own's English text (#307): every string from docs/research/what-you-own-copy.md, word
-// for word (§2 the top, §5 the list, §9 the picker, §10 the forms and their errors, §14 storage),
-// but for the few marked draft, which are in the copy's §17 for the owner's review. The figures come
+// for word (§2 the top, §3 net worth, §4 the split, §5 the list, §6 what you owe, §9 the picker,
+// §10 the forms and their errors, §14 storage), but for the few marked draft, which are in the
+// copy's §17 to §19 for the owner's review; §20 says how #312 uses §3, §4 and §6. The figures come
 // from ./calculate.ts; these only turn them into the lines people read. Every string is whole, for
 // translation, with its Malay twin in ./wording.ms.ts.
 
-import { formatRinggit, type Sen } from "#/design-system";
+import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
 import { formatMonth, formatMonthName } from "#/site/language";
+import type { AccessGroup } from "./calculate";
 import {
 	EPF_ACCOUNT_MAX,
 	VOLUNTARY_MAX,
@@ -32,12 +34,68 @@ export const PAGE = {
 		"This browser isn't saving details, so what you add here stays only while this tab is open.",
 } as const;
 
-/**
- * The figure at the top of the results: what the person owns, in total. Draft (§17): net worth,
- * with what's owed, takes its place with #312 (copy §3).
- */
+/** The net worth card at the top of the results (copy §3, #312). */
 export const HERO = {
-	label: "Total of what you own",
+	label: "Net worth",
+	/** How it's made, under the figure. */
+	ownOwe: (own: Sen, owe: Sen) =>
+		`What you own ${formatRinggit(own)}, minus what you owe ${formatRinggit(owe)}`,
+	withoutEpf: "Without EPF",
+	/** Below zero: said plainly, with no colour (#276, 7). */
+	negative: "You owe more than you've listed as owned.",
+	/** Loans on Commitments with no amount owed given, left out of what you owe (#276, 5). */
+	uncounted: (count: number) =>
+		count === 1
+			? "1 loan without an amount owed isn't counted."
+			: `${count} loans without an amount owed aren't counted.`,
+	/** The link after it, to Commitments. */
+	addOn: (count: number) =>
+		count === 1 ? "Add it on Commitments" : "Add them on Commitments",
+} as const;
+
+/** The access groups' names and notes (copy §4), in the bar's order. */
+export const ACCESS: Record<AccessGroup, { name: string; note: string }> = {
+	now: {
+		name: "Available now",
+		note: "Money you could take out or sell within days.",
+	},
+	set: {
+		name: "Set purposes or later",
+		note: "Can be used for set purposes, such as housing or education, or after a wait.",
+	},
+	locked: {
+		name: "Locked until 55 or 60",
+		note: "Can't be taken out until 55 or 60, except in cases the scheme sets.",
+	},
+	things: {
+		name: "Property and things",
+		note: "Worth what you could sell them for, at your own estimate.",
+	},
+};
+
+/** The split by when the money can be used (copy §4, #312). */
+export const SPLIT = {
+	heading: "By when you can use it",
+	/** A group's share of what's owned, as the legend shows it: "12.34%". */
+	percent: formatBasisPoints,
+	/** The bar's text alternative: every group's figure and share. */
+	bar: (
+		own: Sen,
+		groups: Record<AccessGroup, Sen>,
+		shares: Record<AccessGroup, number>,
+	) =>
+		`Of ${formatRinggit(own)} you own: available now ${formatRinggit(groups.now)} (${formatBasisPoints(shares.now)}), set purposes or later ${formatRinggit(groups.set)} (${formatBasisPoints(shares.set)}), locked until 55 or 60 ${formatRinggit(groups.locked)} (${formatBasisPoints(shares.locked)}), property and things ${formatRinggit(groups.things)} (${formatBasisPoints(shares.things)}).`,
+} as const;
+
+/** What you owe, read from Commitments (copy §6, #312). */
+export const OWE = {
+	heading: "What you owe",
+	/** A loan with no amount still owed given, in place of its amount. */
+	notGiven: "Amount owed not given",
+	/** The link under the list, when every line is counted. */
+	change: "Change these on Commitments",
+	/** No loan or card on Commitments. */
+	none: "Nothing owed is listed. Loans and cards you add on Commitments show here.",
 } as const;
 
 /** Each kind's name and line, as the picker shows them (copy §9). */

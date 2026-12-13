@@ -398,6 +398,26 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"whatYouOwn.EPF.yearLimit": { yearly: [12_000_000] },
 	"whatYouOwn.EPF.errors.account": { typed: ["RM 5,000,000.01"] },
 	"whatYouOwn.EPF.errors.monthly": { typed: ["RM 100,000.01"] },
+	// #312: net worth above and below zero, one loan not counted and more, and the split's shares.
+	"whatYouOwn.HERO.ownOwe": {
+		some: [63_108_800, 38_200_000],
+		none: [0, 0],
+	},
+	"whatYouOwn.HERO.uncounted": { one: [1], two: [2] },
+	"whatYouOwn.HERO.addOn": { one: [1], two: [2] },
+	"whatYouOwn.SPLIT.percent": { share: [4951], none: [0], all: [10_000] },
+	"whatYouOwn.SPLIT.bar": {
+		mixed: [
+			63_108_800,
+			{ now: 6_334_800, set: 1_000_000, locked: 9_774_000, things: 46_000_000 },
+			{ now: 1004, set: 158, locked: 1549, things: 7289 },
+		],
+		one: [
+			500,
+			{ now: 500, set: 0, locked: 0, things: 0 },
+			{ now: 10_000, set: 0, locked: 0, things: 0 },
+		],
+	},
 	// #227: the day the links were checked.
 	"commitments.LEARN_MORE.checked": { day: ["2026-12-11"] },
 	// A source with no Malay version (#225): the policy document, by its English title.

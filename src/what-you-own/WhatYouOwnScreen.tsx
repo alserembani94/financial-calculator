@@ -1,19 +1,25 @@
 import { useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Button as RACButton } from "react-aria-components";
+import { commitmentsStorageKey } from "#/commitments/storage";
+import { useShownCommitments } from "#/commitments/useShownCommitments";
+import { COMMITMENTS_WORDS } from "#/commitments/words";
 import {
 	Button,
 	Card,
 	formatRinggit,
+	Link,
 	MoneyField,
 	ResultFigure,
 	type Sen,
 	TextField,
 	Wordmark,
 } from "#/design-system";
+import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { salaryStorageKey } from "#/salary/storage";
 import { cleanName, NAME_MAX, thisMonth } from "#/site/device-list";
+import { watchFits } from "#/site/fits-window";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
@@ -25,7 +31,13 @@ import {
 	useFocusOnOpen,
 } from "#/site/sheet/sheet";
 import { breakAfterCommas } from "./break-after-commas";
-import { itemValue, whatYouOwn } from "./calculate";
+import {
+	ACCESS_ORDER,
+	type AccessGroup,
+	itemValue,
+	type WhatYouOwn,
+	whatYouOwn,
+} from "./calculate";
 import { EPF_EDIT_ID, EpfForm, EpfRow } from "./EpfForm";
 import { EPF_HASH } from "./epf";
 import { loadOwn, savedAge, saveEpf, syncAfter } from "./epf-store";
@@ -113,18 +125,28 @@ const editId = (item: Item) => `own-${item.id}-edit`;
  * Commitments' lines are (#288.6), listed under the picker's three groups, each with its value, its
  * "as at" month and Edit, and saved in its own record on this device. It needs no salary.
  *
- * Layout A from the prototype (#284): on phones one column in the page's order, the top, the
- * total, then the list; from `lg`, the list on the left and the total on the right, as Commitments
- * puts its hero. #307 shows what the person owns in total; net worth with what's owed, the split by
- * when money can be used, and the measures join that column with #312 and #313.
+ * Layout A from the prototype (#284): on phones one column, the top, net worth, the split by when
+ * money can be used, then the list and what's owed; from `lg`, the list and what's owed on the
+ * left and the results on the right, as Commitments puts its hero. On a laptop the net worth card
+ * alone stays in view while the list scrolls (#284, 2), when it fits the window; the split scrolls
+ * under it. The measures join the results with #313.
+ *
+ * What's owed is read from Commitments, as every page shows it (`useShownCommitments`): never
+ * entered here (#276, 5).
  *
  * The picker shows all 14 kinds. Unit trusts, shares and gold take units and a price a unit (#310);
  * EPF (#311) has its own form (./EpfForm.tsx): it's always listed, and the picker offers it until
  * it's entered.
  */
 export function WhatYouOwnScreen() {
-	const { PAGE, HERO } = useWords(WHAT_YOU_OWN_WORDS);
+	const { PAGE } = useWords(WHAT_YOU_OWN_WORDS);
 	const href = usePageHref();
+	// Commitments' lines as every page shows them: a link's while they show unsaved in this tab,
+	// else what's saved (#229).
+	const commitments = useShownCommitments();
+	const { lines, fromLink, reload } = commitments;
+	// This month, as the page opens: a loan past its last month owes nothing more (#223).
+	const [month] = useState(thisMonth);
 	// Your map's figure, if an older build saved one in Salary's record since, is carried into EPF
 	// first, and the figure written through there (#311).
 	const [loaded, setLoaded] = useState(loadOwn);
@@ -165,8 +187,15 @@ export function WhatYouOwnScreen() {
 	// Another tab changed the list, or Clear saved details cleared it (CR307-2, QA307-2): show
 	// what's kept now. An item's open form closes if the item is gone, with focus on Add; a new
 	// item's form stays open, with what's typed, and Save adds it to the list as it is then.
+	// Commitments changed in another tab: what's owed follows, unless a link's lines show here,
+	// unsaved, which don't read what's saved (#312). A `null` key is all of storage cleared.
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
+			if (
+				(event.key === null || event.key === commitmentsStorageKey) &&
+				!fromLink
+			)
+				reload();
 			// Salary's record holds the age, and Your map's figure from a link's Save (#311).
 			if (
 				event.key !== null &&
@@ -186,7 +215,7 @@ export function WhatYouOwnScreen() {
 		};
 		window.addEventListener("storage", onStorage);
 		return () => window.removeEventListener("storage", onStorage);
-	}, [sheet, setFocusTo]);
+	}, [sheet, setFocusTo, fromLink, reload]);
 
 	/**
 	 * Saves a change to the list as it's kept now, read again first, so a save never brings back
@@ -236,7 +265,7 @@ export function WhatYouOwnScreen() {
 		setSheet({ at: "closed" });
 		setFocusTo(ADD_ID);
 	};
-	const { own } = whatYouOwn(items);
+	const result = whatYouOwn(items, { age, lines, month });
 	const full = isFull(loaded);
 	const epf = epfItemIn(items);
 	return (
@@ -255,13 +284,11 @@ export function WhatYouOwnScreen() {
 					<p className="text-body text-content-secondary">{PAGE.intro}</p>
 					<p className="text-small text-content-secondary">{PAGE.privacy}</p>
 				</div>
-				<div className="lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1">
-					<ResultFigure
-						label={HERO.label}
-						amount={own}
-						headingLevel={2}
-						figure="own"
-					/>
+				{/* The results stretch the page's height, so the net worth card can stay in view all the
+				    way down the list (#284, 2). */}
+				<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:self-stretch">
+					<NetWorth result={result} />
+					{result.own > 0 ? <Split result={result} /> : null}
 				</div>
 				<div className="flex flex-col gap-6 lg:col-span-3 lg:col-start-1 lg:row-start-2">
 					<OwnList items={items} age={age} onEdit={setSheet} />
@@ -290,6 +317,7 @@ export function WhatYouOwnScreen() {
 							{PAGE.blocked}
 						</p>
 					) : null}
+					<Owed result={result} />
 				</div>
 			</main>
 			<SiteFooter />
@@ -304,6 +332,242 @@ export function WhatYouOwnScreen() {
 				onRemove={onRemove}
 			/>
 		</div>
+	);
+}
+
+/**
+ * Net worth (copy §3, #312): what's owned less what's owed, with how it's made under it, the
+ * figure without EPF, the line below zero, and the loans not counted with the way to Commitments.
+ * No colour says whether it's good or bad (#276, 7; #281, 1). From `lg` it stays in view while the
+ * page scrolls, only while it fits the window with room above and below (`watchFits`): taller, at
+ * large text or in a short window, it scrolls with the page, so nothing under it is hidden for
+ * good. On phones it never sticks.
+ */
+function NetWorth({ result }: { result: WhatYouOwn }) {
+	const { HERO } = useWords(WHAT_YOU_OWN_WORDS);
+	const href = usePageHref();
+	const { own, owe, net, withoutEpf, uncounted } = result;
+	const wide = useMediaQuery(LG_QUERY);
+	const [fits, setFits] = useState(true);
+	const card = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (!card.current || !wide) return;
+		return watchFits(card.current, setFits);
+	}, [wide]);
+	return (
+		<div
+			ref={card}
+			data-sticks={wide && fits ? "" : undefined}
+			className={wide && fits ? "lg:sticky lg:top-8 lg:z-10" : undefined}
+		>
+			<ResultFigure
+				label={HERO.label}
+				amount={net}
+				headingLevel={2}
+				figure="net-worth"
+				context={
+					// A figure wider than the card (millions, at 200% text on a phone) breaks only after a
+					// comma, as the list's do (QA310-1).
+					<div className="flex flex-col gap-1">
+						<p data-figure="own" data-sen={own}>
+							{withFigures(HERO.ownOwe(own, owe))}
+						</p>
+						<p className="flex flex-wrap justify-between gap-x-3">
+							<span>{HERO.withoutEpf}</span>
+							<span
+								className="ms-auto min-w-0 text-end tabular-nums"
+								data-figure="without-epf"
+								data-sen={withoutEpf}
+							>
+								{breakAfterCommas(formatRinggit(withoutEpf))}
+							</span>
+						</p>
+						{net < 0 ? (
+							<p
+								className="text-body text-content-primary"
+								data-note="negative"
+							>
+								{HERO.negative}
+							</p>
+						) : null}
+						{uncounted > 0 ? (
+							<p data-note="uncounted">
+								{HERO.uncounted(uncounted)}{" "}
+								<Link href={href("/commitments")}>{HERO.addOn(uncounted)}</Link>
+							</p>
+						) : null}
+					</div>
+				}
+			/>
+		</div>
+	);
+}
+
+/**
+ * Each access group's colour, in the bar and on its legend line: the chart colours Commitments' bar
+ * uses, as prototype #284 has them, EPF's indigo for the locked money. None is a signal colour.
+ */
+const FILL: Record<AccessGroup, string> = {
+	now: "bg-chart-takehome",
+	set: "bg-chart-socso",
+	locked: "bg-chart-epf",
+	things: "bg-chart-pcb",
+};
+
+/**
+ * "By when you can use it" (copy §4, #312): what's owned split into the four access groups, as a
+ * bar with every group's figure in its text alternative, and a legend with each group's name, note,
+ * amount and share, so the same figures are there to read and to hear. A group with nothing in it
+ * has no bar segment but keeps its legend line. Shown once anything is owned.
+ */
+function Split({ result }: { result: WhatYouOwn }) {
+	const { SPLIT, ACCESS } = useWords(WHAT_YOU_OWN_WORDS);
+	const headingId = useId();
+	const { own, groups, shares } = result;
+	return (
+		<section aria-labelledby={headingId}>
+			<Card>
+				<h2 id={headingId} className="text-title-sm">
+					{SPLIT.heading}
+				</h2>
+				<div
+					role="img"
+					aria-label={SPLIT.bar(own, groups, shares)}
+					className="flex h-4 gap-0.5"
+				>
+					{ACCESS_ORDER.filter((group) => groups[group] > 0).map((group) => (
+						<div
+							key={group}
+							data-group={group}
+							className={`min-w-1 rounded-bar transition-[flex-grow] duration-(--motion-data) ease-standard motion-reduce:transition-none ${FILL[group]}`}
+							style={{ flexGrow: groups[group], flexBasis: 0 }}
+						/>
+					))}
+				</div>
+				<ul className="flex flex-col gap-2">
+					{ACCESS_ORDER.map((group) => (
+						<li
+							key={group}
+							data-group={group}
+							className="flex flex-wrap items-start gap-x-3"
+						>
+							{/* The dot stays beside its name, even when the name wraps (QA219-1). */}
+							<span className="flex min-w-0 flex-[1_1_12rem] items-start gap-x-2">
+								<span
+									aria-hidden="true"
+									className={`mt-[0.4em] size-2.5 shrink-0 rounded-full ${FILL[group]}`}
+								/>
+								<span className="flex min-w-0 flex-col">
+									<span className="text-body text-content-primary">
+										{ACCESS[group].name}
+									</span>
+									<span className="text-small text-content-secondary">
+										{ACCESS[group].note}
+									</span>
+								</span>
+							</span>
+							{/* The amount and its share stay together where they fit, the share under the amount
+							    where they don't; the "·" is a box beside the amount, so no line starts with it. */}
+							<span className="ms-auto flex max-w-full min-w-0 flex-wrap justify-end gap-x-1 text-body tabular-nums">
+								<span className="flex min-w-0 items-end">
+									<span
+										className="min-w-0 text-end text-content-primary"
+										data-figure={`group-${group}`}
+										data-sen={groups[group]}
+									>
+										{breakAfterCommas(formatRinggit(groups[group]))}
+									</span>
+									<span aria-hidden="true" className="shrink-0">
+										{"\u00a0·"}
+									</span>
+								</span>{" "}
+								<span
+									className="whitespace-nowrap text-content-secondary"
+									data-figure={`group-${group}-share`}
+									data-basis-points={shares[group]}
+								>
+									{SPLIT.percent(shares[group])}
+								</span>
+							</span>
+						</li>
+					))}
+				</ul>
+			</Card>
+		</section>
+	);
+}
+
+/**
+ * "What you owe" (copy §6, #312): Commitments' loans and cards, read only, each with the amount
+ * still owed or "Amount owed not given", what's counted in total beside the heading, and the way to
+ * Commitments to change them: "Add it on Commitments" while some aren't counted, as the net worth
+ * card says. With none, the line that says where they come from.
+ */
+function Owed({ result }: { result: WhatYouOwn }) {
+	const { OWE, HERO } = useWords(WHAT_YOU_OWN_WORDS);
+	const { lineName, KIND_NAMES } = useWords(COMMITMENTS_WORDS);
+	const href = usePageHref();
+	const headingId = useId();
+	const { owed, owe, uncounted } = result;
+	return (
+		<section aria-labelledby={headingId}>
+			<Card>
+				<div className="flex flex-wrap items-baseline justify-between gap-x-3">
+					<h2 id={headingId} className="text-title-sm">
+						{OWE.heading}
+					</h2>
+					{owed.length > 0 ? (
+						<span
+							className="ms-auto min-w-0 text-end text-body tabular-nums"
+							data-figure="owe"
+							data-sen={owe}
+						>
+							{breakAfterCommas(formatRinggit(owe))}
+						</span>
+					) : null}
+				</div>
+				{owed.length === 0 ? (
+					<p className="text-body">{OWE.none}</p>
+				) : (
+					<>
+						<ul className="flex flex-col">
+							{owed.map(({ line, owed: amount }) => (
+								<li key={line.id} data-line={line.kind} className={ROW}>
+									<div className="flex min-w-0 flex-[1_1_12rem] flex-col items-start py-2.5">
+										<span className="text-body wrap-break-word">
+											{lineName(line.kind, line.name)}
+										</span>
+										{line.name ? (
+											<span className="text-small text-content-secondary">
+												{KIND_NAMES[line.kind]}
+											</span>
+										) : null}
+									</div>
+									{amount === null ? (
+										<span className="ms-auto min-w-0 py-2.5 text-end text-small text-content-secondary">
+											{OWE.notGiven}
+										</span>
+									) : (
+										<span
+											className="ms-auto min-w-0 py-2.5 text-end tabular-nums"
+											data-figure="owed"
+											data-sen={amount}
+										>
+											{breakAfterCommas(formatRinggit(amount))}
+										</span>
+									)}
+								</li>
+							))}
+						</ul>
+						<p>
+							<Link href={href("/commitments")}>
+								{uncounted > 0 ? HERO.addOn(uncounted) : OWE.change}
+							</Link>
+						</p>
+					</>
+				)}
+			</Card>
+		</section>
 	);
 }
 

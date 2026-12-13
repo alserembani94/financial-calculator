@@ -14,6 +14,7 @@ import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { UnsavedBand } from "#/prefill/UnsavedBand";
 import type { Arrival } from "#/prefill/unsaved";
 import { useLinkArrival } from "#/prefill/useLinkArrival";
+import { watchFits } from "#/site/fits-window";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
@@ -54,24 +55,6 @@ function followHeaderHeight(header: HTMLElement) {
 		observer.disconnect();
 		window.removeEventListener("resize", update);
 		root.style.scrollPaddingTop = "";
-	};
-}
-
-/** Whether the card fits the window with 2rem above and below, so it can stick (§3, WCAG 2.4.11). */
-function watchFits(card: HTMLElement, onChange: (fits: boolean) => void) {
-	const check = () => {
-		const rem = Number.parseFloat(
-			getComputedStyle(document.documentElement).fontSize,
-		);
-		onChange(card.offsetHeight + 4 * rem <= window.innerHeight);
-	};
-	const observer = new ResizeObserver(check);
-	observer.observe(card);
-	window.addEventListener("resize", check);
-	check();
-	return () => {
-		observer.disconnect();
-		window.removeEventListener("resize", check);
 	};
 }
 

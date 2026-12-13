@@ -22,7 +22,10 @@ export interface PageWords {
 	heading: string;
 	intro: string;
 	privacy: string;
+	/** The net worth card's label (copy §3, #312), the line under its figure and "Without EPF". */
 	hero: string;
+	heroLine: (own: string, owe: string) => string;
+	withoutEpf: string;
 	listHeading: string;
 	empty: string;
 	add: string;
@@ -302,7 +305,11 @@ export function pageCases(W: PageWords) {
 			);
 			expect(screen.getByText(W.intro)).toBeInTheDocument();
 			expect(screen.getByText(W.privacy)).toBeInTheDocument();
-			expect(read(hero())).toBe(norm(`${W.hero} RM 0.00`));
+			expect(read(hero())).toBe(
+				norm(
+					`${W.hero} RM 0.00 ${W.heroLine("RM 0.00", "RM 0.00")} ${W.withoutEpf} RM 0.00`,
+				),
+			);
 			expect(figure("own")).toHaveAttribute("data-sen", "0");
 			expect(read(list())).toBe(EMPTY_LIST);
 			expect(addButton()).toBeInTheDocument();
@@ -388,7 +395,11 @@ export function pageCases(W: PageWords) {
 				),
 			);
 			expect(figure("own")).toHaveAttribute("data-sen", "1250050");
-			expect(read(hero())).toBe(norm(`${W.hero} RM 12,500.50`));
+			expect(read(hero())).toBe(
+				norm(
+					`${W.hero} RM 12,500.50 ${W.heroLine("RM 12,500.50", "RM 0.00")} ${W.withoutEpf} RM 12,500.50`,
+				),
+			);
 			expect(kept()).toEqual({
 				version: 2,
 				items: [

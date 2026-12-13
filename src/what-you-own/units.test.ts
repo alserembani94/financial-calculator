@@ -228,8 +228,8 @@ describe("the product, rounded to the sen once, half up (#310)", () => {
 				gold,
 				fund,
 				{ id: 3, kind: "bank", name: "", asAt: "2026-12", value: 1 },
-			]),
-		).toEqual({ own: 1_116_350 });
+			]).own,
+		).toBe(1_116_350);
 	});
 });
 

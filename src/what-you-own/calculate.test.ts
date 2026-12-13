@@ -36,7 +36,7 @@ const item = (
 
 describe("whatYouOwn (#307)", () => {
 	it("owns nothing with nothing listed", () => {
-		expect(whatYouOwn([])).toEqual({ own: 0 });
+		expect(whatYouOwn([]).own).toBe(0);
 	});
 
 	it("adds every item's value as typed, to the sen", () => {
@@ -46,8 +46,8 @@ describe("whatYouOwn (#307)", () => {
 				item(1, 123_456),
 				item(2, 1, "fd"),
 				item(3, 25_000_000, "property"),
-			]),
-		).toEqual({ own: 25_123_457 });
+			]).own,
+		).toBe(25_123_457);
 	});
 
 	it("adds values at different dates as typed, never grown to today", () => {

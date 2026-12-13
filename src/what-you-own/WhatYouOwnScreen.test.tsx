@@ -30,7 +30,9 @@ pageCases({
 		"What you have in accounts, schemes and investments, and the things you own, against what you owe.",
 	privacy:
 		"What you enter stays on this device. Petawang doesn't send it anywhere.",
-	hero: "Total of what you own",
+	hero: "Net worth",
+	heroLine: (own, owe) => `What you own ${own}, minus what you owe ${owe}`,
+	withoutEpf: "Without EPF",
 	listHeading: "What you own",
 	empty: "Start with EPF, then add a bank account or anything else you own.",
 	add: "Add what you own",

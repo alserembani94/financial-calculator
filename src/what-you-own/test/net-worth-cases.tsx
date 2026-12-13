@@ -1,0 +1,485 @@
+// Tests only (#312): net worth, the split by when money can be used and what's owed, on the whole
+// What you own page in one language. WhatYouOwnScreen.net-worth.test.tsx runs it in English and
+// .net-worth.ms.test.tsx in Malay, each with every expected word typed from
+// docs/research/what-you-own-copy.md (§3, §4, §6) and Commitments' kind names, never imported from
+// the wording modules, so a change of words fails here first.
+
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { act, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
+import type { Line } from "#/commitments";
+import { commitmentsStorageKey } from "#/commitments/storage";
+import { stubResizableWidth } from "#/design-system/test/width";
+import { NO_VALUES } from "#/prefill/link";
+import { dropUnsaved, keepUnsaved } from "#/prefill/unsaved";
+import { getRouter } from "#/router";
+import { clear, salaryStorageKey } from "#/salary/storage";
+import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
+
+/** The words a language's run expects, typed from the copy. */
+export interface NetWorthWords {
+	path: string;
+	commitmentsPath: string;
+	hero: string;
+	heroLine: (own: string, owe: string) => string;
+	withoutEpf: string;
+	negative: string;
+	uncounted: (count: number) => string;
+	addOn: (count: number) => string;
+	splitHeading: string;
+	/** The four groups in order, each with its name and note (copy §4). */
+	groups: [string, string][];
+	/** The bar's text alternative, given each figure as shown. */
+	bar: (own: string, figures: [string, string][]) => string;
+	oweHeading: string;
+	notGiven: string;
+	change: string;
+	none: string;
+	/** Commitments' kind names (its copy), as What you owe names a line with no name of its own. */
+	kinds: { house: string; card: string; personal: string; bnpl: string };
+	listHeading: string;
+}
+
+const norm = (value: string) =>
+	value.replace(/\s+/g, " ").replaceAll("⁠", "").trim();
+/** A node's text as it reads, each part apart from the next, hidden parts left out. */
+const read = (node: Element | null) => {
+	if (!node) return "";
+	const copy = node.cloneNode(true) as Element;
+	for (const hidden of copy.querySelectorAll('[aria-hidden="true"]'))
+		hidden.remove();
+	for (const part of copy.querySelectorAll(
+		"span, p, li, div, h1, h2, h3, a, ul",
+	))
+		part.append(" ");
+	return norm(copy.textContent ?? "");
+};
+const figure = (name: string) =>
+	document.querySelector(`[data-figure="${name}"]`);
+
+const salaryAt = (age: number) =>
+	localStorage.setItem(
+		salaryStorageKey,
+		JSON.stringify({
+			salary: 500_000,
+			age,
+			status: "single",
+			children: 0,
+			skbbk: true,
+			zakat: false,
+			wifeDeduction: false,
+			savedOn: "2026-12-01",
+		}),
+	);
+const own = (items: unknown[]) =>
+	localStorage.setItem(
+		whatYouOwnStorageKey,
+		JSON.stringify({ version: 2, items }),
+	);
+const owing = (lines: Partial<Line>[]) =>
+	JSON.stringify({
+		lines: lines.map((line, i) => ({
+			id: i + 1,
+			name: "",
+			enteredIn: "2026-12",
+			...line,
+		})),
+	});
+const commitments = (lines: Partial<Line>[]) =>
+	localStorage.setItem(commitmentsStorageKey, owing(lines));
+/** Another tab's change to storage, as the browser tells this one. */
+const fromOtherTab = (key: string | null, value: string | null) =>
+	act(() => {
+		if (key === null) localStorage.clear();
+		else if (value === null) localStorage.removeItem(key);
+		else localStorage.setItem(key, value);
+		window.dispatchEvent(new StorageEvent("storage", { key }));
+	});
+
+/** EPF under 55 by account: RM 45,000.00, RM 9,000.00 and RM 6,000.00. */
+const EPF = {
+	id: 1,
+	kind: "epf",
+	name: "",
+	asAt: "2026-12",
+	epf: { persaraan: 4_500_000, sejahtera: 900_000, fleksibel: 600_000 },
+	enteredOn: "2026-12-01",
+};
+/**
+ * The worked case: a bank account, PRS, a house and EPF (RM 542,500.50 in all) against a house
+ * loan, a card and a personal loan with no amount owed (RM 388,200.00 counted), with rent, which
+ * owes nothing.
+ */
+const ITEMS = [
+	EPF,
+	{
+		id: 2,
+		kind: "bank",
+		name: "Salary account",
+		asAt: "2026-12",
+		value: 1_250_050,
+	},
+	{ id: 3, kind: "prs", name: "", asAt: "2026-12", value: 1_000_000 },
+	{ id: 4, kind: "property", name: "", asAt: "2026-12", value: 46_000_000 },
+];
+const LINES: Partial<Line>[] = [
+	{ kind: "house", amount: 185_000, name: "Rumah Kajang", owed: 38_200_000 },
+	{ kind: "rent", amount: 150_000 },
+	{ kind: "card", amount: 620_000 },
+	{ kind: "personal", amount: 42_000 },
+];
+
+/** Colours that would read as a signal: errors, success, and the measures' own two (brand.md). */
+const SIGNAL =
+	/\b(?:bg|text|border|fill|stroke)-(?:\S*(?:red|green|amber|blue|error|success|danger|warning|signal|concern|clear)\S*)/;
+
+export function netWorthCases(W: NetWorthWords) {
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date("2026-12-10T09:00:00"));
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+		dropUnsaved();
+		clear();
+		clearWhatYouOwn();
+		localStorage.clear();
+	});
+
+	async function visit() {
+		const router = getRouter(createMemoryHistory({ initialEntries: [W.path] }));
+		await act(() => router.load());
+		const view = render(<RouterProvider router={router} />);
+		await screen.findByRole("heading", { level: 1 });
+		await act(async () => {});
+		return { router, ...view };
+	}
+	const hero = () => screen.getByRole("region", { name: W.hero });
+	const split = () => screen.queryByRole("region", { name: W.splitHeading });
+	const owe = () => screen.getByRole("region", { name: W.oweHeading });
+	const sen = (name: string) => figure(name)?.getAttribute("data-sen");
+
+	describe(`${W.path}: net worth, the split and what's owed (#312)`, () => {
+		it("shows net worth with how it's made, Without EPF, and the loan not counted with the way to Commitments", async () => {
+			salaryAt(30);
+			own(ITEMS);
+			commitments(LINES);
+			const { container } = await visit();
+			expect(read(hero())).toBe(
+				norm(
+					`${W.hero} RM 154,300.50 ${W.heroLine("RM 542,500.50", "RM 388,200.00")} ${W.withoutEpf} RM 94,300.50 ${W.uncounted(1)} ${W.addOn(1)}`,
+				),
+			);
+			expect(sen("net-worth")).toBe("15430050");
+			expect(sen("own")).toBe("54250050");
+			expect(sen("without-epf")).toBe("9430050");
+			expect(
+				within(hero()).getByRole("link", { name: W.addOn(1) }),
+			).toHaveAttribute("href", W.commitmentsPath);
+			// Above zero, no line says so.
+			expect(within(hero()).queryByText(W.negative)).toBeNull();
+			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("splits what's owned by when it can be used, EPF by account and PRS 70/30, as a bar with every figure in its text and a legend to read", async () => {
+			salaryAt(30);
+			own(ITEMS);
+			await visit();
+			const card = split();
+			if (!card) throw new Error("no split");
+			const FIGURES: [string, string][] = [
+				["RM 18,500.50", "3.41%"],
+				["RM 12,000.00", "2.21%"],
+				["RM 52,000.00", "9.59%"],
+				["RM 460,000.00", "84.79%"],
+			];
+			const bar = within(card).getByRole("img");
+			expect(norm(bar.getAttribute("aria-label") ?? "")).toBe(
+				norm(W.bar("RM 542,500.50", FIGURES)),
+			);
+			// The legend: each group's name, note, amount and share, in the bar's order.
+			expect([...card.querySelectorAll("li")].map((li) => read(li))).toEqual(
+				W.groups.map(([name, note], i) =>
+					norm(`${name} ${note} ${FIGURES[i][0]} ${FIGURES[i][1]}`),
+				),
+			);
+			expect(read(card).startsWith(norm(W.splitHeading))).toBe(true);
+			expect(
+				["now", "set", "locked", "things"].map((group) =>
+					sen(`group-${group}`),
+				),
+			).toEqual(["1850050", "1200000", "5200000", "46000000"]);
+			// A segment for each group with money in it, sized by its amount.
+			expect(
+				[...bar.querySelectorAll("[data-group]")].map(
+					(segment) => (segment as HTMLElement).style.flexGrow,
+				),
+			).toEqual(["1850050", "1200000", "5200000", "46000000"]);
+		});
+
+		it("splits EPF from 55 as Akaun 55 available now and Akaun Emas locked, and keeps a group with nothing in its legend, with no segment", async () => {
+			salaryAt(56);
+			own([{ ...EPF, epf: { akaun55: 30_000_000, emas: 1_000_000 } }]);
+			await visit();
+			const card = split();
+			if (!card) throw new Error("no split");
+			expect(
+				["now", "set", "locked", "things"].map((group) =>
+					sen(`group-${group}`),
+				),
+			).toEqual(["30000000", "0", "1000000", "0"]);
+			expect(
+				[...within(card).getByRole("img").querySelectorAll("[data-group]")].map(
+					(segment) => segment.getAttribute("data-group"),
+				),
+			).toEqual(["now", "locked"]);
+			expect(card.querySelectorAll("li")).toHaveLength(4);
+			// All of it is EPF.
+			expect(sen("without-epf")).toBe("0");
+		});
+
+		it("splits EPF saved under 55 as the list shows it once the age saved is 55: all three moved into Akaun 55, available now", async () => {
+			salaryAt(55);
+			own([EPF]);
+			await visit();
+			expect(
+				["now", "set", "locked", "things"].map((group) =>
+					sen(`group-${group}`),
+				),
+			).toEqual(["6000000", "0", "0", "0"]);
+		});
+
+		it("lists what's owed from Commitments, read only: loans and cards, each with what's owed or that it wasn't given, and the way to add it", async () => {
+			commitments(LINES);
+			const { container } = await visit();
+			const card = owe();
+			expect([...card.querySelectorAll("li")].map((li) => read(li))).toEqual([
+				norm(`Rumah Kajang ${W.kinds.house} RM 382,000.00`),
+				norm(`${W.kinds.card} RM 6,200.00`),
+				norm(`${W.kinds.personal} ${W.notGiven}`),
+			]);
+			expect(sen("owe")).toBe("38820000");
+			// Read only: no field, no button, one link to Commitments.
+			expect(within(card).queryAllByRole("textbox")).toEqual([]);
+			expect(within(card).queryAllByRole("button")).toEqual([]);
+			expect(within(card).getAllByRole("link")).toHaveLength(1);
+			expect(
+				within(card).getByRole("link", { name: W.addOn(1) }),
+			).toHaveAttribute("href", W.commitmentsPath);
+			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("says how many loans aren't counted, BNPL with them, and links to change them once every one is counted", async () => {
+			commitments([
+				{ kind: "personal", amount: 42_000 },
+				{ kind: "bnpl", amount: 10_000, paymentsLeft: 3 },
+			]);
+			await visit();
+			expect(read(hero())).toContain(norm(`${W.uncounted(2)} ${W.addOn(2)}`));
+			expect(
+				within(hero()).getByRole("link", { name: W.addOn(2) }),
+			).toBeInTheDocument();
+			expect(read(owe())).toContain(norm(`${W.kinds.bnpl} ${W.notGiven}`));
+			expect(
+				within(owe()).getByRole("link", { name: W.addOn(2) }),
+			).toBeTruthy();
+			// Every one counted: no count, and the card's link changes them.
+			dropUnsaved();
+			await fromOtherTab(
+				commitmentsStorageKey,
+				owing([{ kind: "card", amount: 50_000 }]),
+			);
+			expect(read(hero())).not.toContain(norm(W.uncounted(1)));
+			expect(within(hero()).queryByRole("link")).toBeNull();
+			expect(
+				within(owe()).getByRole("link", { name: W.change }),
+			).toHaveAttribute("href", W.commitmentsPath);
+		});
+
+		it("leaves out a loan past its last month, and with none owing says where they come from", async () => {
+			commitments([
+				// 3 months from August 2026: ended by December.
+				{
+					kind: "car",
+					amount: 65_000,
+					enteredIn: "2026-08",
+					monthsLeft: 3,
+					owed: 195_000,
+				},
+				{ kind: "insurance", amount: 20_000 },
+			]);
+			await visit();
+			expect(read(owe())).toBe(norm(`${W.oweHeading} ${W.none}`));
+			expect(within(owe()).queryByRole("link")).toBeNull();
+			expect(figure("owe")).toBeNull();
+			expect(read(hero())).toBe(
+				norm(
+					`${W.hero} RM 0.00 ${W.heroLine("RM 0.00", "RM 0.00")} ${W.withoutEpf} RM 0.00`,
+				),
+			);
+		});
+
+		it("shows net worth below zero plainly, with its line and no signal colour anywhere in the results", async () => {
+			own([{ id: 2, kind: "bank", name: "", asAt: "2026-12", value: 250_000 }]);
+			commitments([{ kind: "card", amount: 2_500_000 }]);
+			const { container } = await visit();
+			expect(read(hero())).toBe(
+				norm(
+					`${W.hero} -RM 22,500.00 ${W.heroLine("RM 2,500.00", "RM 25,000.00")} ${W.withoutEpf} -RM 22,500.00 ${W.negative}`,
+				),
+			);
+			expect(sen("net-worth")).toBe("-2250000");
+			const results = [hero(), split(), owe()].flatMap((region) =>
+				region
+					? [region, ...region.querySelectorAll("*")].map(
+							(el) => el.getAttribute("class") ?? "",
+						)
+					: [],
+			);
+			expect(results.filter((cls) => SIGNAL.test(cls))).toEqual([]);
+			// The check sees a signal colour when there is one.
+			expect(SIGNAL.test("flex text-signal-concern")).toBe(true);
+			expect(SIGNAL.test("bg-red-700")).toBe(true);
+			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("shows no split with nothing owned: EPF not entered, nothing else", async () => {
+			await visit();
+			expect(split()).toBeNull();
+			expect(read(owe())).toBe(norm(`${W.oweHeading} ${W.none}`));
+		});
+
+		it("follows Commitments changed in another tab, and all of storage cleared", async () => {
+			own(ITEMS.slice(1));
+			await visit();
+			expect(sen("net-worth")).toBe("48250050");
+			await fromOtherTab(
+				commitmentsStorageKey,
+				owing([{ kind: "card", amount: 50_000 }]),
+			);
+			expect(sen("net-worth")).toBe("48200050");
+			expect(read(owe())).toContain(norm(`${W.kinds.card} RM 500.00`));
+			// Clear saved details in the other tab removes the record.
+			await fromOtherTab(commitmentsStorageKey, null);
+			expect(sen("net-worth")).toBe("48250050");
+			expect(read(owe())).toBe(norm(`${W.oweHeading} ${W.none}`));
+			localStorage.setItem(
+				commitmentsStorageKey,
+				owing([{ kind: "card", amount: 1 }]),
+			);
+			own(ITEMS.slice(1));
+			await fromOtherTab(salaryStorageKey, null);
+			// Another record's change doesn't read Commitments again.
+			expect(sen("owe")).toBeUndefined();
+			await fromOtherTab(null, null);
+			expect(sen("net-worth")).toBe("0");
+		});
+
+		it("shows a link's unsaved lines as every page does, and doesn't swap them for what another tab saves", async () => {
+			keepUnsaved({
+				values: NO_VALUES,
+				notes: { unusable: false, askedYear: null },
+				details: false,
+				commitments: [
+					{
+						id: 1,
+						kind: "card",
+						amount: 70_000,
+						name: "",
+						enteredIn: "2026-12",
+					},
+				],
+			});
+			commitments([{ kind: "card", amount: 50_000 }]);
+			await visit();
+			expect(sen("owe")).toBe("70000");
+			await fromOtherTab(
+				commitmentsStorageKey,
+				owing([{ kind: "card", amount: 90_000 }]),
+			);
+			expect(sen("owe")).toBe("70000");
+		});
+
+		describe("the net worth card on a laptop", () => {
+			const heroCard = () => hero().parentElement as HTMLElement;
+			/** The card's height in the browser, which jsdom doesn't lay out. */
+			const tall = (px: number) =>
+				vi
+					.spyOn(HTMLElement.prototype, "offsetHeight", "get")
+					.mockImplementation(function (this: HTMLElement) {
+						return this.querySelector?.('[data-figure="net-worth"]') ? px : 0;
+					});
+			let observed: (() => void)[] = [];
+			beforeEach(() => {
+				observed = [];
+				vi.stubGlobal(
+					"ResizeObserver",
+					class {
+						constructor(callback: () => void) {
+							observed.push(callback);
+						}
+						observe() {}
+						disconnect() {}
+					},
+				);
+			});
+			afterEach(() => vi.restoreAllMocks());
+
+			it("stays in view from laptop width while it fits the window, and not on a phone", async () => {
+				const width = stubResizableWidth(true);
+				tall(300);
+				own(ITEMS.slice(1));
+				await visit();
+				expect(heroCard()).toHaveAttribute("data-sticks");
+				expect(heroCard().className).toBe("lg:sticky lg:top-8 lg:z-10");
+				// The split scrolls: only the card sticks (#284, 2).
+				expect(split()?.closest("[data-sticks]")).toBeNull();
+				width.resize(false);
+				expect(heroCard()).not.toHaveAttribute("data-sticks");
+				expect(heroCard().className).toBe("");
+				width.resize(true);
+				expect(heroCard()).toHaveAttribute("data-sticks");
+			});
+
+			it("scrolls with the page when it's taller than the window with 2rem above and below", async () => {
+				stubResizableWidth(true);
+				vi.stubGlobal("innerHeight", 800);
+				const height = tall(800 - 64 + 1);
+				own(ITEMS.slice(1));
+				await visit();
+				expect(heroCard()).not.toHaveAttribute("data-sticks");
+				expect(heroCard().className).toBe("");
+				// At the edge it fits: 2rem of 16px above and below.
+				height.mockImplementation(function (this: HTMLElement) {
+					return this.querySelector?.('[data-figure="net-worth"]')
+						? 800 - 64
+						: 0;
+				});
+				act(() => {
+					for (const callback of observed) callback();
+				});
+				expect(heroCard()).toHaveAttribute("data-sticks");
+				expect(heroCard().className).toBe("lg:sticky lg:top-8 lg:z-10");
+			});
+
+			it("never sticks on a phone, whatever its height", async () => {
+				stubResizableWidth(false);
+				tall(100);
+				own(ITEMS.slice(1));
+				await visit();
+				expect(heroCard()).not.toHaveAttribute("data-sticks");
+				expect(observed).toEqual([]);
+			});
+		});
+
+		it("names the list and the results apart: what's owned is the list, what's owed its own card", async () => {
+			await visit();
+			expect(
+				screen.getByRole("region", { name: W.listHeading }),
+			).toBeInTheDocument();
+			expect(owe()).toBeInTheDocument();
+		});
+	});
+}

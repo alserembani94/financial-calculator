@@ -2,7 +2,7 @@
 // docs/research/what-you-own-copy.md, ditulis daripada maksudnya (brand.md, suara Melayu). Yang
 // bertanda draf ada dalam §17 salinan itu, untuk semakan pemilik.
 
-import { formatRinggit } from "#/design-system";
+import { formatBasisPoints, formatRinggit } from "#/design-system";
 import { formatMonth, formatMonthName, type Words } from "#/site/language";
 import { EPF_ACCOUNT_MAX, VOLUNTARY_MAX, VOLUNTARY_YEAR_LIMIT } from "./epf";
 import { ITEMS_MAX, VALUE_MAX } from "./index";
@@ -23,9 +23,48 @@ export const PAGE: Words<typeof en.PAGE> = {
 		"Pelayar ini tidak menyimpan butiran, jadi apa yang anda tambah di sini kekal hanya selagi tab ini dibuka.",
 };
 
-// Draf (§17).
 export const HERO: Words<typeof en.HERO> = {
-	label: "Jumlah harta anda",
+	label: "Nilai bersih",
+	ownOwe: (own, owe) =>
+		`Harta anda ${formatRinggit(own)}, tolak hutang anda ${formatRinggit(owe)}`,
+	withoutEpf: "Tanpa KWSP",
+	negative: "Hutang anda lebih daripada harta yang anda senaraikan.",
+	// Bahasa Melayu tidak menukar kata nama mengikut bilangan: satu ayat untuk 1 dan lebih.
+	uncounted: (count) => `${count} pinjaman tanpa baki hutang tidak dikira.`,
+	addOn: () => "Tambah di Komitmen",
+};
+
+export const ACCESS: Words<typeof en.ACCESS> = {
+	now: {
+		name: "Boleh guna sekarang",
+		note: "Wang yang boleh dikeluarkan atau dijual dalam beberapa hari.",
+	},
+	set: {
+		name: "Untuk tujuan tertentu atau kemudian",
+		note: "Boleh digunakan untuk tujuan tertentu seperti perumahan atau pendidikan, atau selepas tempoh tertentu.",
+	},
+	locked: {
+		name: "Terkunci hingga umur 55 atau 60",
+		note: "Tidak boleh dikeluarkan sehingga umur 55 atau 60, kecuali dalam keadaan yang ditetapkan skim.",
+	},
+	things: {
+		name: "Hartanah dan barang",
+		note: "Bernilai harga jualannya, mengikut anggaran anda sendiri.",
+	},
+};
+
+export const SPLIT: Words<typeof en.SPLIT> = {
+	heading: "Mengikut bila boleh digunakan",
+	percent: formatBasisPoints,
+	bar: (own, groups, shares) =>
+		`Daripada harta ${formatRinggit(own)}: boleh guna sekarang ${formatRinggit(groups.now)} (${formatBasisPoints(shares.now)}), untuk tujuan tertentu atau kemudian ${formatRinggit(groups.set)} (${formatBasisPoints(shares.set)}), terkunci hingga umur 55 atau 60 ${formatRinggit(groups.locked)} (${formatBasisPoints(shares.locked)}), hartanah dan barang ${formatRinggit(groups.things)} (${formatBasisPoints(shares.things)}).`,
+};
+
+export const OWE: Words<typeof en.OWE> = {
+	heading: "Hutang anda",
+	notGiven: "Baki hutang tidak dimasukkan",
+	change: "Ubah di Komitmen",
+	none: "Tiada hutang disenaraikan. Pinjaman dan kad yang anda tambah di Komitmen dipaparkan di sini.",
 };
 
 export const KINDS: Words<typeof en.KINDS> = {
