@@ -137,6 +137,7 @@ describe("every English page has a Malay twin (#108)", () => {
 			"/interest",
 			"/map",
 			"/pcb",
+			"/reliefs",
 			"/salary",
 			"/savings-and-investments",
 			"/socso",

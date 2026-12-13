@@ -18,6 +18,7 @@ import { watchFits } from "#/site/fits-window";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
+import { ToolLinkLine } from "#/site/ToolLinkLine";
 import { BREAKDOWN_ID, BreakdownView } from "./BreakdownView";
 import { DetailsCard, FIELD_ID } from "./DetailsCard";
 import { SourcesSection } from "./SourcesSection";
@@ -70,7 +71,8 @@ export function SalaryScreen() {
 }
 
 function SalaryPage({ arrival }: { arrival: Arrival }) {
-	const { DETAILS, EMPTY, outOfDate, SCREEN, summary } = useWords(SALARY_WORDS);
+	const { DETAILS, EMPTY, outOfDate, SCREEN, summary, TO_TAX_RELIEF } =
+		useWords(SALARY_WORDS);
 	const href = usePageHref();
 	const s = useSalary();
 	// Wide screens (`lg`): the card sits on the left, always open, with no summary or button (§3).
@@ -352,6 +354,11 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 								<p className="text-body text-content-secondary">
 									{EMPTY.explanation(LATEST_YEAR).join(" ")}
 								</p>
+								{/* With no salary too (#333): the year the card's rules are. */}
+								<ToolLinkLine
+									page="tax-relief"
+									sentence={TO_TAX_RELIEF(LATEST_YEAR)}
+								/>
 							</Card>
 							<SourcesSection year={LATEST_YEAR} zakat={false} />
 						</>

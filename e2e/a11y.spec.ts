@@ -18,6 +18,7 @@ import {
 	THEME_KEY,
 	wideFallback,
 } from "./page";
+import { seedTaxRelief, TAX_OPEN } from "./tax";
 
 /** Opens the screen at a size and text size, optionally with saved Details (a return visit). */
 async function open(
@@ -673,12 +674,13 @@ const atRest = async (page: Page) => {
 	);
 };
 
-test.describe("the education pages (#38), /about (#39), the empty /salary (#36), the empty /map (#88), the empty /commitments (#218), /ccris (#224), /interest (#225) and /savings-and-investments (#308)", () => {
+test.describe("the education pages (#38), /about (#39), the empty /salary (#36), the empty /map (#88), the empty /commitments (#218), /ccris (#224), /interest (#225), /reliefs (#334) and /savings-and-investments (#308)", () => {
 	const PATHS = [
 		"/epf",
 		"/socso",
 		"/eis",
 		"/pcb",
+		"/reliefs",
 		"/ccris",
 		"/interest",
 		"/savings-and-investments",
@@ -690,6 +692,7 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 	/** The pages with no year switch: /about, the guides, and the empty /salary, /map and /commitments. */
 	const NO_YEARS: readonly string[] = [
 		"/about",
+		"/reliefs",
 		"/ccris",
 		"/interest",
 		"/savings-and-investments",
@@ -766,6 +769,7 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 					// The empty /commitments: Add details, Add a commitment, the footer and Menu.
 					// /ccris: Add details, Menu, Commitments, three sources, the licence, the footer.
 					// /interest: Add details, Menu, Commitments, two sources, the licence, the footer.
+					// /reliefs: Add details, Menu, Tax relief, three sources, the licence, the footer.
 					// /savings-and-investments: Add details, Menu, the kinds' links, its sources,
 					// the licence, the footer.
 					expect(stops, key).toBeGreaterThanOrEqual(
@@ -1063,6 +1067,7 @@ test.describe("the Malay pages (#114)", () => {
 		{ path: "/ms/pcb", ready: /./ },
 		{ path: "/ms/ccris", ready: /./ },
 		{ path: "/ms/interest", ready: /./ },
+		{ path: "/ms/reliefs", ready: /./ },
 		{ path: "/ms/savings-and-investments", ready: /./ },
 		{ path: "/ms/about", ready: /./ },
 		// The articles (#166): the list and the article.
@@ -1324,7 +1329,16 @@ test.describe('"On this page" on /savings-and-investments (#308)', () => {
 // 1160px and at 2320px with 200% text (where the laptop header starts then): axe finds nothing,
 // each card is a 44px target, and the current card's mark isn't colour alone (its tick).
 test.describe("the header's Tools panel (#324)", () => {
-	for (const path of ["/commitments", "/ms/commitments", "/salary", "/ms/map"])
+	// Tax relief's pages too (#335): its own page ticks its card; its guide, under More, ticks none.
+	for (const path of [
+		"/commitments",
+		"/ms/commitments",
+		"/salary",
+		"/ms/map",
+		"/tax-relief",
+		"/ms/tax-relief",
+		"/reliefs",
+	])
 		test(`${path}: axe finds nothing with Tools open, light and dark, 1160px and 2320px at 200%`, async ({
 			browser,
 		}) => {
@@ -1363,17 +1377,91 @@ test.describe("the header's Tools panel (#324)", () => {
 						const box = await card.boundingBox();
 						expect(box && box.width >= 44 && box.height >= 44, at).toBe(true);
 					}
-					// Ticked only on its own page.
-					const card = menu.getByRole("menuitem", {
-						name: ms ? "Komitmen" : "Commitments",
-					});
-					await expect(card.locator(".lucide-check")).toHaveCount(
-						path.endsWith("/commitments") ? 1 : 0,
-					);
+					// Each card ticked only on its own page.
+					for (const [tool, en, malay] of [
+						["/commitments", "Commitments", "Komitmen"],
+						["/tax-relief", "Tax relief", "Pelepasan cukai"],
+					]) {
+						const card = menu.getByRole("menuitem", {
+							name: new RegExp(`^${ms ? malay : en}`),
+						});
+						await expect(card.locator(".lucide-check"), at).toHaveCount(
+							path.endsWith(tool) ? 1 : 0,
+						);
+					}
 					await page.keyboard.press("Escape");
 					await expect(menu).toBeHidden();
 				}
 				await context.close();
 			}
 		});
+});
+
+// The Tax relief section (#335, spec #305): the page and its guide, How tax relief works, in English
+// and Malay, at 320px with 200% text, the smallest layout, with the most saved: a salary, entries of
+// every sort over their limits, Commitments lines answered and to check, TP1 and zakat answered, and
+// the page's disclosures open. axe finds nothing, light and dark; every stop shows a ring clear of
+// the header and every control is a 44px target, there and at 1280px. tax-relief.spec.ts checks its
+// sheet, lists and forms in more states.
+test.describe("the Tax relief section (#335)", () => {
+	const PATHS = ["/tax-relief", "/ms/tax-relief", "/reliefs", "/ms/reliefs"];
+	/** Opens a page with everything saved; on Tax relief, its disclosures open too. */
+	async function openSection(page: Page, path: string) {
+		await seedTaxRelief(page);
+		await page.goto(path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await page.evaluate(() => document.fonts.ready);
+		const open = TAX_OPEN[path as keyof typeof TAX_OPEN];
+		if (!open) return;
+		await page.locator('[data-figure="refund"]').waitFor();
+		for (const name of open) {
+			const button = page.getByRole("button", { name });
+			await button.click();
+			await expect(button).toHaveAttribute("aria-expanded", "true");
+		}
+	}
+
+	for (const path of PATHS) {
+		test(`${path}: axe finds nothing at 320px with 200% text, light and dark, with everything saved`, async ({
+			browser,
+		}) => {
+			for (const theme of ["light", "dark"] as const) {
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					[THEME_KEY, theme],
+				);
+				await page.setViewportSize({ width: 320, height: 900 });
+				await setTextSize(page, 200);
+				await openSection(page, path);
+				await page.addScriptTag({ content: AXE });
+				await atRest(page);
+				expect(await axeViolations(page), theme).toEqual([]);
+				await context.close();
+			}
+		});
+
+		test(`${path}: every stop shows a ring and every control is at least 44px, at 320px with 200% text and at 1280px`, async ({
+			page,
+		}) => {
+			const offsite = forbidOffsite(page);
+			for (const [width, height, textSize] of [
+				[320, 720, 200],
+				[1280, 800, 100],
+			] as const) {
+				await page.setViewportSize({ width, height });
+				await setTextSize(page, textSize);
+				await openSection(page, path);
+				const at = `${width}px ${textSize}%`;
+				for (const key of ["Tab", "Shift+Tab"] as const) {
+					const { stops, problems } = await walk(page, key);
+					expect(stops, `${at} ${key}`).toBeGreaterThanOrEqual(11);
+					expect(problems, `${at} ${key}`).toEqual([]);
+				}
+				expect(await smallTargets(page), at).toEqual([]);
+			}
+			expect(offsite).toEqual([]);
+		});
+	}
 });
