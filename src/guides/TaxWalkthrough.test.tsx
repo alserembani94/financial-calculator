@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
 import { LATEST_YEAR } from "#/breakdown/years";
 import { TaxWalkthrough, type WalkWords } from "./TaxWalkthrough";
+import { scene, sceneText } from "./tax-scene";
 import { walkthroughFigures } from "./tax-walkthrough";
 import * as en from "./wording";
 import * as ms from "./wording.ms";
@@ -148,6 +149,19 @@ describe.each([
 			expect(all).toContain(norm(step.sentence));
 			for (const line of step.sums) expect(all).toContain(norm(line.value));
 		}
+		// Each step's drawing, as text (#372): the shares are only here and in the picture.
+		const f = walkthroughFigures(LATEST_YEAR);
+		W.steps.forEach((_, k) => {
+			expect(all).toContain(
+				norm(
+					sceneText(
+						scene(f, W.drawing, k, Number.POSITIVE_INFINITY, {
+							actualSize: false,
+						}),
+					),
+				),
+			);
+		});
 		expect(screen.getByText(W.note)).toBeVisible();
 		expect(screen.getByText(W.petawang)).toBeVisible();
 		expect(await axe(container)).toHaveNoViolations();
@@ -183,5 +197,8 @@ describe.each([
 		expect(outside).toContain(share);
 		expect(outside).toContain(norm(words("refund-label")));
 		expect(drawn("refund").style.opacity).toBe("1");
+		// The refund marked on the PCB bar is an outline only, so the bar keeps its whole length.
+		expect(drawn("refund-pcb").className).not.toMatch(/\bbg-/);
+		expect(drawn("refund").className).toContain("bg-hatch-off");
 	});
 });

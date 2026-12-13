@@ -69,7 +69,7 @@ export interface Bar extends Placed {
 	readonly role: Role;
 	/** A thin strip (the true-size strips on the income bar) instead of a full bar. */
 	readonly thin?: true;
-	/** Striped: an amount taken off (donation, reliefs, zakat). */
+	/** Striped: an amount taken off (donation, reliefs, zakat), or the refund. */
 	readonly hatched?: true;
 }
 
@@ -78,6 +78,8 @@ export interface Label extends Placed {
 	readonly parts: readonly LabelPart[];
 	/** Ends at `left` instead of starting there. */
 	readonly end?: true;
+	/** Where it's read in `sceneText`, when not its own row: the refund, after the bars it's from. */
+	readonly readRow?: number;
 }
 
 export type Block = Bar | Label;
@@ -370,6 +372,7 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 					left: onTax(f.taxForYear),
 					width: onTax(f.refund),
 					role: "refund",
+					hatched: true,
 				},
 				{
 					id: "refund-pcb",
@@ -380,7 +383,8 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 					role: "refundOutline",
 				},
 				{
-					// Just above the tax bar's own label, so the two never meet, whatever their length.
+					// Just above the tax bar's own label, so the two never meet, whatever their length;
+					// read after the PCB bar, since it's the difference between the two.
 					...label(
 						"refund-label",
 						taxRow - 0.5,
@@ -388,6 +392,7 @@ function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
 						[{ text: `${w.refund} ` }, amount(rm(f.refund))],
 						true,
 					),
+					readRow: pcbRow + 0.5,
 					opacity: zoomedOnly,
 				},
 			],
@@ -562,7 +567,9 @@ export function scene(
 export function sceneText(shown: Scene): string {
 	const lines = shown.blocks
 		.filter((b): b is Label => b.kind === "label" && b.opacity > 0)
-		.sort((a, b) => a.row - b.row || a.left - b.left)
+		.sort(
+			(a, b) => (a.readRow ?? a.row) - (b.readRow ?? b.row) || a.left - b.left,
+		)
 		.map((b) => b.parts.map((p) => p.text).join(""));
 	return `${lines.join(". ")}.`;
 }

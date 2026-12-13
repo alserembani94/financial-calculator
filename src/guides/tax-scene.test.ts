@@ -184,6 +184,7 @@ describe("the drawing's scenes (#372)", () => {
 			"Tax for the year RM 2,071.50 · 2.7% of RM 78,000",
 		);
 		expect(bar(rebates, "zakat").width).toBeCloseTo((600 / 3_500) * 100);
+		expect(bar(rebates, "zakat")).toMatchObject({ row: 5, opacity: 1 });
 		const pcb = end(11).blocks;
 		expect(bar(pcb, "zakat").opacity).toBe(0);
 		expect(bar(pcb, "refund").left).toBeCloseTo((2_071.5 / 3_500) * 100);
@@ -210,7 +211,7 @@ describe("the drawing's scenes (#372)", () => {
 			"Chargeable income RM 60,650. Donation − RM 1,000. Reliefs − RM 16,350. Tax for the year not worked out yet. PCB taken in the year RM 3,150 · 4.0% of RM 78,000.",
 		);
 		expect(sceneText(end(11)).replace(/\u00a0/g, " ")).toContain(
-			"Refund RM 1,078.50. Tax for the year RM 2,071.50 · 2.7% of RM 78,000. PCB taken",
+			"Tax for the year RM 2,071.50 · 2.7% of RM 78,000. PCB taken in the year RM 3,150 · 4.0% of RM 78,000. Refund RM 1,078.50.",
 		);
 	});
 
