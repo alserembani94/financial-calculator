@@ -207,9 +207,19 @@ export function syncWithSalary(): void {
 	const item = epfItemIn(items);
 	const held = salary.savingsNow;
 	if (!sameFigure(held, item?.salaryCopy)) {
-		const carried = held
-			? withLegacy(item, held, nextId(items))
-			: withoutFigure(item, salary.age);
+		// The item's own figure, already written through (between Salary's write and the copy's,
+		// or seen half-applied from another tab): only the copy is behind, so record it. Carrying
+		// it in would flatten an Akaun 55 / Akaun Emas split and move "as at" (RE311-1).
+		const own =
+			item &&
+			held &&
+			salary.age !== null &&
+			sameFigure(held, figureAt(item, salary.age));
+		const carried = own
+			? item
+			: held
+				? withLegacy(item, held, nextId(items))
+				: withoutFigure(item, salary.age);
 		items = swapped(items, item, carried && withCopy(carried, held));
 		saveWhatYouOwn(items);
 	}

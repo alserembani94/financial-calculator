@@ -484,15 +484,54 @@ describe("Your map's figure, written through to Salary's record for older builds
 				...item,
 				epf: { ...item.epf, persaraan: 9_000_000 },
 				enteredOn: "2026-12-10",
+				asAt: "2026-07",
 			},
 		]);
 		salary({ savingsNow: under55(9_000_000, "2026-12-10") });
 		expect(shared(30)?.amount).toBe(9_000_000);
 		expect(ownKept()).toEqual([
 			expect.objectContaining({
+				asAt: "2026-07",
 				salaryCopy: under55(9_000_000, "2026-12-10"),
 			}),
 		]);
+	});
+
+	it("from 55, a crash after Salary's save, before the item's copy: the split, and its as at, stay (RE311-1)", () => {
+		salary({ age: 57 });
+		saveEpf({
+			kind: "epf",
+			name: "",
+			asAt: "2026-06",
+			epf: { akaun55: 1_000_000, emas: 200_000 },
+			enteredOn: "2026-12-01",
+		});
+		const [item] = ownKept() as EpfItem[];
+		own([
+			{
+				...item,
+				epf: { akaun55: 2_000_000, emas: 500_000 },
+				enteredOn: "2026-12-10",
+			},
+		]);
+		salary({
+			age: 57,
+			savingsNow: {
+				amount: 2_500_000,
+				band: "55-to-59",
+				enteredOn: "2026-12-10",
+			},
+		});
+		syncWithSalary();
+		const [after] = ownKept() as EpfItem[];
+		expect(after.epf).toEqual({ akaun55: 2_000_000, emas: 500_000 });
+		expect(after.combined).toBeFalsy();
+		expect(after.asAt).toBe("2026-06");
+		expect(after.salaryCopy).toEqual({
+			amount: 2_500_000,
+			band: "55-to-59",
+			enteredOn: "2026-12-10",
+		});
 	});
 
 	it("Salary's record refusing the write (full): the copy stays what it holds, so a later read writes the change, never the old figure back", async () => {
