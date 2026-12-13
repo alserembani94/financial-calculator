@@ -353,6 +353,28 @@ describe("Your map's figure, written through to Salary's record for older builds
 		expect(salaryKept()).toEqual({ ...DETAILS, age: null });
 	});
 
+	it("no age saved: a figure there is carried in once, and never again over an edit", () => {
+		salary({ age: null, savingsNow: under55(4_500_000) });
+		syncWithSalary();
+		expect(ownKept()).toEqual([
+			expect.objectContaining({ salaryCopy: under55(4_500_000) }),
+		]);
+		saveEpf({
+			kind: "epf",
+			name: "",
+			asAt: "2026-12",
+			epf: { persaraan: 1_000, sejahtera: 0, fleksibel: 0 },
+			enteredOn: "2026-12-10",
+			age: 30,
+		});
+		syncWithSalary();
+		expect(ownKept()).toEqual([
+			expect.objectContaining({
+				epf: { persaraan: 1_000, sejahtera: 0, fleksibel: 0 },
+			}),
+		]);
+	});
+
 	it("an older tab's figure, saved after this page's: the newest wins, and is carried in", () => {
 		salary();
 		keepSharedSavings({ amount: 4_000_000, enteredOn: "2026-12-09" }, 30);
