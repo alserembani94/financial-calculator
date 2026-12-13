@@ -676,3 +676,34 @@ How the approved strings are used:
 - "take-home" in the saving line has a word joiner after its hyphen, so it never breaks there (QA313-6).
 - §8's last line, "Projections are in today's money…", isn't shown yet: the page has no projections until the Simulator's tickets, so it would describe nothing on the page. It comes back with them.
 - The Malay ratio labels ("Aset kewangan berbanding hutang", "Aset kewangan mudah tunai berbanding hutang", with BNM's own "mudah tunai" from the Malay Jadual A.1) and §8's "Hutang anda diambil daripada Komitmen: baki hutang …" use "hutang", which brand.md avoids in Malay. They're allowed in `src/seo/wording-check.ts` as whole strings only, as BNM's measure names and as §3 and §6's phrase are (the owner question in §20).
+
+## 23. Property, vehicles and the loan link drafts (#314)
+
+A property's or vehicle's share and its link to a house or car loan on Commitments (#314) use §5's "Linked loan" line, §10.2's "Is there a loan on it?", "No loan", "{name} (owed {owed})", "Your share" and "Add this {property/vehicle} to What you own?", and §9's property note, word for word, but for the drafts below, for the owner's review. Every draft is in both languages; the Malay is written from the meaning, for the Malay specialist's pass.
+
+| Where | English | Malay |
+|---|---|---|
+| Property note (§9's sentence back) | A home or land you own, at your own estimate of what it would sell for today. If it has a loan on Commitments, link it. | Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. Jika ada pinjaman di Komitmen, pautkannya. |
+| Share help (draft; §10.2's help with how it's typed) | If you own it with someone, the part that's yours, in percent, up to 2 decimal places. | Jika dimiliki bersama, bahagian milik anda, dalam peratus, sehingga 2 tempat perpuluhan. |
+| The share's value on the form, under 100% (draft) | Your share's value | Nilai bahagian anda |
+| Share: not a number (draft, as §10.3's for units) | Please enter a number, such as 50 or 33.33. | Sila masukkan nombor, contohnya 50 atau 33.33. |
+| Share: too many decimals (draft) | Please use up to 2 decimal places. | Sila gunakan sehingga 2 tempat perpuluhan. |
+| Share: 0% or above 100% (draft) | Please enter a share above 0% and up to 100%. | Sila masukkan bahagian melebihi 0% dan tidak lebih daripada 100%. |
+| List: the share (draft) | Your share: {share}% of {value} | Bahagian anda: {share}% daripada {value} |
+| Loan choice, no amount owed given (draft, as §6's "Amount owed not given") | {name} (amount owed not given) | {name} (baki hutang tidak dimasukkan) |
+| List: linked loan with no amount owed (draft) | Linked to a loan on Commitments, with no amount owed given. | Dipautkan kepada pinjaman di Komitmen, tanpa baki hutang dimasukkan. |
+| Form: no loan of its kind to link, property (draft) | To link a house loan, add it on Commitments first. | Untuk memautkan pinjaman rumah, tambahkannya di Komitmen dahulu. |
+| Form: no loan of its kind to link, vehicle (draft) | To link a car or motorbike loan, add it on Commitments first. | Untuk memautkan pinjaman kereta atau motosikal, tambahkannya di Komitmen dahulu. |
+| Form: what's left after the loan chosen (§5's words, as a label) | Yours after the loan | Milik anda selepas pinjaman |
+| How it's worked out: shares (draft) | A property or vehicle you own with someone counts for your share of it. "Yours after the loan" is your share less what's still owed on the loan linked to it. Net worth counts that loan once, in what you owe. | Hartanah atau kenderaan yang dimiliki bersama dikira mengikut bahagian anda sahaja. "Milik anda selepas pinjaman" ialah bahagian anda ditolak baki pinjaman yang dipautkan kepadanya. Nilai bersih mengira pinjaman itu sekali sahaja, dalam jumlah yang anda berhutang. |
+| Commitments' offer, under §10.2's question (draft) | You give its value there, at your own estimate. The loan stays here, linked to it. | Nilainya anda masukkan di sana, mengikut anggaran anda sendiri. Pinjaman ini kekal di sini, dipautkan kepadanya. |
+| Commitments' offer, its link (draft) | Add on What you own | Tambah di Harta anda |
+| Commitments' offer, closing it (draft) | Close | Tutup |
+
+How the approved strings are used:
+
+- §10.2's "Your share" shows on the property and vehicle forms only, as a typed number, "100" until it's changed: whole or up to 2 decimal places, above 0% and up to 100%. The item counts for its share of the value (value × share, rounded to the sen once, half a sen up) in net worth, the split, the measures and its row; the row's figure is the share's value, with the draft "Your share: …" line under the name while it's under 100%.
+- §10.2's "Is there a loan on it?" lists the house loans on Commitments for a property and the car or motorbike loans for a vehicle, each named as Commitments names it, with §10.2's "(owed {owed})", or the draft for one with no amount owed; then "No loan". A loan already linked to another item on the list isn't offered. With none of its kind, the draft line in its place.
+- §5's "Yours after the loan: {equity} (owed {owed})" is the share's value less what's still owed on the linked loan, below zero when more is owed; a loan past its last month owes RM 0.00 (the item outlives the loan, commitment-types.md §7a). It's shown on the row and, as "Yours after the loan" and the figure, on the form; it's never counted: net worth counts the item and the loan apart, as before.
+- §10.2's offer shows on Commitments after a new house loan (property) or car loan (vehicle) is saved, never after an edit, another kind or a prefilled link's unsaved lines. Focus stays on Add, as after any new line, with the offer the next stop, and its question is announced. Its link opens What you own's property or vehicle form with the loan chosen.
+- Owner questions: the vehicle note (§9) has no "link it" sentence; add "If it has a loan on Commitments, link it." to it too? And "Close" closes the offer for this visit only (nothing is remembered): enough, or should it say "Not now"?
