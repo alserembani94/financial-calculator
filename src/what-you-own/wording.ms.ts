@@ -154,7 +154,7 @@ export const WORKING: Words<typeof en.WORKING> = {
 		"Gaji bersih dikira mengikut peraturan tahun ini, daripada gaji dalam pautan yang anda buka. Komitmen ialah jumlah sebulan di Komitmen.",
 	// Draf (§23, #314).
 	shares:
-		'Hartanah atau kenderaan yang dimiliki bersama dikira mengikut bahagian anda sahaja. "Milik anda selepas pinjaman" ialah bahagian anda ditolak baki pinjaman yang dipautkan kepadanya. Nilai bersih mengira pinjaman itu sekali sahaja, dalam jumlah yang anda berhutang.',
+		'Hartanah atau kenderaan yang anda miliki bersama orang lain dikira mengikut bahagian anda sahaja. "Milik anda selepas pinjaman" ialah nilai bahagian anda tolak baki pinjaman yang dipautkan kepada harta itu. Nilai bersih hanya mengira pinjaman itu sekali, di bawah "Hutang anda".',
 	// Draf (§22).
 	rounding:
 		"Bulan dan nisbah dibundarkan kepada satu tempat perpuluhan, dengan 0.05 dibundarkan ke atas. Peratusan simpanan daripada gaji bersih dibundarkan kepada dua tempat perpuluhan.",
@@ -310,10 +310,10 @@ export const NOTES: Words<typeof en.NOTES> = {
 		"Pelaburan yang tiada dalam senarai ini, seperti kripto atau saham syarikat persendirian.",
 	// Ayat pinjaman §9 kembali dengan #314 (§23).
 	property:
-		"Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. Jika ada pinjaman di Komitmen, pautkannya.",
+		"Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. Jika pinjamannya ada di Komitmen, pautkannya.",
 	// Draf (§23): ayat pinjaman harta, untuk kenderaan juga.
 	vehicle:
-		"Kereta atau motosikal milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. Jika ada pinjaman di Komitmen, pautkannya.",
+		"Kereta atau motosikal milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. Jika pinjamannya ada di Komitmen, pautkannya.",
 	other: "Barang lain yang boleh dijual, atau wang yang terhutang kepada anda.",
 };
 
@@ -336,10 +336,10 @@ export const FORM: Words<typeof en.FORM> = {
 	asAtHelp: "Bulan nilai ini betul. Bulan ini, kecuali anda mengubahnya.",
 	share: "Bahagian anda",
 	// Draf (§23): bantuan §10.2, dengan cara menaipnya.
-	shareHelp: `Jika dimiliki bersama, bahagian milik anda, dalam peratus, sehingga ${SHARE_DECIMALS_MAX} tempat perpuluhan.`,
+	shareHelp: `Jika anda memilikinya bersama orang lain, masukkan peratus bahagian anda, sehingga ${SHARE_DECIMALS_MAX} tempat perpuluhan.`,
 	// Draf (§23).
 	shareValue: "Nilai bahagian anda",
-	loanQuestion: "Adakah ia mempunyai pinjaman?",
+	loanQuestion: "Adakah terdapat pinjaman untuknya?",
 	noLoan: "Tiada pinjaman",
 	loanOption: (name, owed) => `${name} (baki hutang ${formatRinggit(owed)})`,
 	// Draf (§23), seperti "Baki hutang tidak dimasukkan" §6.
@@ -354,7 +354,7 @@ export const FORM: Words<typeof en.FORM> = {
 	afterLoan: "Milik anda selepas pinjaman",
 	// Draf (§23, CR314-4).
 	loansUnreadable:
-		"Komitmen menyimpan sesuatu yang tidak dapat dibaca oleh versi Petawang ini, jadi pinjaman tidak dapat dipautkan buat masa ini.",
+		"Senarai yang disimpan di Komitmen mengandungi baris yang tidak dapat dibaca oleh versi Petawang ini. Oleh itu, pinjaman tidak dapat dipautkan buat masa ini.",
 	// Draf (§17).
 	month: "Bulan",
 	year: "Tahun",

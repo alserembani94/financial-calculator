@@ -16,13 +16,13 @@ propertyCases({
 	vehicle: "Kenderaan",
 	noteButton: (kind) => `Apa ini? ${kind}`,
 	propertyNote:
-		"Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. Jika ada pinjaman di Komitmen, pautkannya.",
+		"Rumah atau tanah milik anda, dinilai pada harga jualannya hari ini, mengikut anggaran anda sendiri. Jika pinjamannya ada di Komitmen, pautkannya.",
 	valueThing: "Harga jualannya hari ini",
 	share: "Bahagian anda",
 	shareHelp:
-		"Jika dimiliki bersama, bahagian milik anda, dalam peratus, sehingga 2 tempat perpuluhan.",
+		"Jika anda memilikinya bersama orang lain, masukkan peratus bahagian anda, sehingga 2 tempat perpuluhan.",
 	shareValue: "Nilai bahagian anda",
-	loanQuestion: "Adakah ia mempunyai pinjaman?",
+	loanQuestion: "Adakah terdapat pinjaman untuknya?",
 	noLoan: "Tiada pinjaman",
 	loanOption: (name, owed) => `${name} (baki hutang ${owed})`,
 	loanOptionNotGiven: (name) => `${name} (baki hutang tidak dimasukkan)`,
@@ -34,7 +34,7 @@ propertyCases({
 	},
 	afterLoan: "Milik anda selepas pinjaman",
 	loansUnreadable:
-		"Komitmen menyimpan sesuatu yang tidak dapat dibaca oleh versi Petawang ini, jadi pinjaman tidak dapat dipautkan buat masa ini.",
+		"Senarai yang disimpan di Komitmen mengandungi baris yang tidak dapat dibaca oleh versi Petawang ini. Oleh itu, pinjaman tidak dapat dipautkan buat masa ini.",
 	save: "Simpan",
 	editLabel: (name, value) => `Ubah ${name}, ${value}`,
 	remove: "Buang",
@@ -63,7 +63,7 @@ propertyCases({
 		vehicle: "Tambah kenderaan ini ke Harta anda?",
 	},
 	offerHelp:
-		"Anda masukkan nilainya di sana, mengikut anggaran anda sendiri. Selepas disimpan, pinjaman ini kekal di sini dan dipautkan kepadanya.",
-	offerAdd: "Tambah di Harta anda",
+		"Masukkan nilainya di sana, mengikut anggaran anda sendiri. Setelah disimpan, harta itu dipautkan kepada pinjaman ini, yang kekal di Komitmen.",
+	offerAdd: "Tambah ke Harta anda",
 	offerClose: "Tutup",
 });

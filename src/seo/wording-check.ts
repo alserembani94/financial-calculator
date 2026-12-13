@@ -221,6 +221,10 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	/\(baki hutang RM\u00a0[\d,]+\.\d{2}\)$/gu,
 	/\(baki hutang tidak dimasukkan\)$/gu,
 	/\bMasukkan baki hutangnya di sana untuk melihat milik anda selepas pinjaman\.$/gu,
+	// "How it's worked out" on a linked loan (#314, a draft in §23): net worth counts the loan once,
+	// under the page's own heading "Hutang anda" (§6, the owner question above), only as the line's
+	// last words.
+	/\bhanya mengira pinjaman itu sekali, di bawah "Hutang anda"\.$/gu,
 ];
 
 /** Other forms of an avoided word that its endings don't reach: me-, di- and pe- forms. */

@@ -301,8 +301,8 @@ export const ASSET_OFFER: Words<typeof en.ASSET_OFFER> = {
 		property: "Tambah hartanah ini ke Harta anda?",
 		vehicle: "Tambah kenderaan ini ke Harta anda?",
 	},
-	help: "Anda masukkan nilainya di sana, mengikut anggaran anda sendiri. Selepas disimpan, pinjaman ini kekal di sini dan dipautkan kepadanya.",
-	add: "Tambah di Harta anda",
+	help: "Masukkan nilainya di sana, mengikut anggaran anda sendiri. Setelah disimpan, harta itu dipautkan kepada pinjaman ini, yang kekal di Komitmen.",
+	add: "Tambah ke Harta anda",
 	close: "Tutup",
 };
 
