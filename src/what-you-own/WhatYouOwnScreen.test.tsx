@@ -71,6 +71,71 @@ pageCases({
 			],
 		],
 	],
+	noteButton: "What is this?",
+	noteName: (kind) => `What is ${kind}?`,
+	guides: "More in the Savings and investments guides",
+	guidesHref: "/savings-and-investments",
+	newTab: "(opens in a new tab)",
+	notes: {
+		"Bank account": {
+			note: "Money in a savings or current account. You can take it out any day. PIDM protects deposits up to RM 250,000.00 per person at each member bank.",
+			check: ["Is the bank licensed?", "Bank Negara Malaysia's list"],
+		},
+		"Fixed deposit": {
+			note: "Money placed with a bank for a fixed time at a fixed rate. Taking it out early can cost some of the interest or profit.",
+		},
+		EPF: {
+			note: "Your EPF savings, by account, as the KWSP app shows them. Your salary's contributions are worked out from Salary.",
+		},
+		"ASNB unit trust": {
+			note: "Units in a fund run by Amanah Saham Nasional Berhad. Fixed-price funds stay at RM 1.00 a unit and pay a yearly distribution.",
+		},
+		"Tabung Haji": {
+			note: "Savings with Lembaga Tabung Haji, which pays a yearly profit. Part may be kept for the hajj.",
+		},
+		SSPN: {
+			note: "Savings for a child's higher education, run by PTPTN. It pays a yearly dividend, and what you put in can count for tax relief.",
+		},
+		PRS: {
+			// Draft (#309): when there's no penalty, as the guide says.
+			note: "A voluntary retirement fund. 70% stays until 55; 30% can be taken out once a year, with an 8% tax penalty, or without one for housing or healthcare. What you put in can count for tax relief.",
+			check: ["PRS providers:", "the Private Pension Administrator's list"],
+		},
+		"Unit trust": {
+			note: "Units in a fund that pools many people's money. Its price goes up and down with what the fund holds.",
+			check: [
+				"Check a firm:",
+				"the Securities Commission's Investment Checker",
+			],
+		},
+		"Shares, ETFs or REITs": {
+			note: "A part of a company, a fund or a property trust, bought and sold on a stock exchange. The price changes every trading day.",
+			check: [
+				"Check a firm:",
+				"the Securities Commission's Investment Checker",
+			],
+		},
+		Gold: {
+			note: "Gold you hold, or gold kept for you in an account. Enter the grams and today's price a gram as you see it.",
+		},
+		"Other investment": {
+			note: "An investment not in this list, such as crypto or a share in a private business.",
+			check: [
+				"Before you pay anyone:",
+				"the Securities Commission's Investor Alert List",
+			],
+		},
+		Property: {
+			// Draft (#309): without "If it has a loan on Commitments, link it."
+			note: "A home or land you own, at your own estimate of what it would sell for today.",
+		},
+		Vehicle: {
+			note: "A car or motorbike you own, at your own estimate of what it would sell for today.",
+		},
+		"Other thing you own": {
+			note: "Something else you could sell, or money someone owes you.",
+		},
+	},
 	epfName: "EPF",
 	notEntered: "Not entered yet",
 	epfEditNotEntered: "Edit EPF, not entered yet",

@@ -14,7 +14,7 @@ import { malayTwins } from "#/seo/pages";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { pairs } from "#/site/test/wording-walk";
 import * as siteMs from "#/site/wording.ms";
-import { languageNoted } from "./GuidePage";
+import { languageNoted } from "./SourceLink";
 import {
 	ACCESS_GROUPS,
 	GROUP_ORDER,

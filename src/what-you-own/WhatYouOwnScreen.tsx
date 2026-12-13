@@ -71,6 +71,7 @@ import {
 	type ValueKind,
 	valueProblem,
 } from "./index";
+import { KindNote } from "./KindNote";
 import { KIND_ICONS } from "./kind-icons";
 import {
 	epfItemIn,
@@ -773,7 +774,10 @@ function OwnSheet({
 	);
 }
 
-/** "What do you want to add?" (copy §9): the 14 kinds in their three groups, each with its line. */
+/**
+ * "What do you want to add?" (copy §9): the 14 kinds in their three groups, each with its line, and
+ * under each tile its "What is this?" note (#309).
+ */
 function Picker({
 	from,
 	hideEpf,
@@ -806,12 +810,13 @@ function Picker({
 							{PICKER_GROUPS[group]
 								.filter((kind) => kind !== "epf" || !hideEpf)
 								.map((kind) => (
-									<li key={kind}>
+									<li key={kind} data-kind-choice={kind}>
 										<KindTile
 											kind={kind}
 											autoFocus={kind === from}
 											onPick={onPick}
 										/>
+										<KindNote kind={kind} />
 									</li>
 								))}
 						</PickList>

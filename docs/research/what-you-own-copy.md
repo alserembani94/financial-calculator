@@ -623,3 +623,16 @@ How approved strings are used (no new words):
 - §4's groups are worked out from the kind, as the savings guide (#308) has them, but EPF and PRS. EPF by account (§8): under 55, Fleksibel available now, Sejahtera set purposes or later, Persaraan locked; from 55, Akaun 55 available now (it can be withdrawn at any time, `CONTEXT.md`) and Akaun Emas locked until 60; Your map's one figure from 55 (Akaun 55 and Akaun Emas together) locked until 55 or 60 until the person splits it on the EPF form, since how much of it is Emas can't be told (CR312-1); i-Invest units locked. PRS 70% locked and 30% set purposes or later, to the sen: the locked part is rounded to the sen, half a sen up, and the other part is the rest, so the two always add up to the value.
 
 **Owner question (from #307's review):** the glossary's Malay for "What you owe" is "jumlah yang anda berhutang"; §3 and §6 say "hutang anda" ("tolak hutang anda {owe}", heading "Hutang anda") and "baki hutang". This build uses §3 and §6 as approved, with each phrase allowed whole in the Malay wording check. A reviewer proposed "jumlah yang anda berhutang" for the heading and the line; brand.md lists "hutang" among the words to avoid in Malay in favour of "komitmen". Keep §3 and §6, or change them (and the glossary) to one term?
+
+## 21. "What is this?" notes drafts (#309)
+
+The picker's notes use §9 word for word, but for the two drafts below, for the owner's review. Each note's "check" line is the guide's "Where to check" (§16), from the guide's own wording, so the two can't differ; amounts are `formatRinggit`'s, as the guide's ("RM 250,000.00", "RM 1.00", not §9's "RM 250,000" and "RM 1").
+
+| Where | English | Malay |
+|---|---|---|
+| PRS note (draft) | A voluntary retirement fund. 70% stays until 55; 30% can be taken out once a year, with an 8% tax penalty, or without one for housing or healthcare. What you put in can count for tax relief. | Dana persaraan sukarela. 70% disimpan hingga umur 55; 30% boleh dikeluarkan setahun sekali, dengan penalti cukai 8%, atau tanpa penalti jika untuk perumahan atau penjagaan kesihatan. Caruman anda boleh dikira untuk pelepasan cukai. |
+| Property note (draft) | A home or land you own, at your own estimate of what it would sell for today. | Rumah atau tanah milik anda, mengikut anggaran anda sendiri harga jualannya hari ini. |
+
+- PRS: §9 said "with an 8% tax penalty" for every withdrawal; the guide (§16, PPA's FAQ, source check row 20) has no penalty for housing or healthcare. The draft adds the guide's own words, so the note doesn't contradict it.
+- Property: §9's "If it has a loan on Commitments, link it." is left out: nothing links a loan to a property yet (spec #306). It comes back with that feature.
+- Fixed deposit: §9 gives it no "check" line, so its note has none, though the guide's fixed deposit has BNM's list. Owner question: add it?

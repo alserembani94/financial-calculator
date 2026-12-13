@@ -6,6 +6,7 @@
 // translation, with its Malay twin in ./wording.ms.ts.
 
 import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
+import { ASNB_FIXED_PRICE, PIDM_LIMIT } from "#/guides/savings-sources";
 import { formatMonth, formatMonthName } from "#/site/language";
 import type { AccessGroup } from "./calculate";
 import {
@@ -255,7 +256,42 @@ export const EPF = {
 export const PICKER = {
 	title: "What do you want to add?",
 	cancel: "Cancel",
+	/** Each tile's note button (#309). */
+	note: "What is this?",
+	/** The note button's name for screen readers: the kind's name, as its tile shows it. */
+	noteName: (kind: string) => `What is ${kind}?`,
+	/** The last line of every note: the guide /savings-and-investments. */
+	guides: "More in the Savings and investments guides",
 } as const;
+
+/**
+ * Each kind's "What is this?" note (copy §9, #309), plain facts that agree with the guide's (§16).
+ * The figures are the guide's own, from its sources. Drafts, for the owner's review: PRS says when
+ * there's no penalty, as the guide does; property leaves out "If it has a loan on Commitments, link
+ * it.", as nothing links a loan yet (copy §21). A kind's register, where it has one, is
+ * the guide's "Where to check" line (`REGISTERS`).
+ */
+export const NOTES: Record<Kind, string> = {
+	bank: `Money in a savings or current account. You can take it out any day. PIDM protects deposits up to ${formatRinggit(PIDM_LIMIT.amount)} per person at each member bank.`,
+	fd: "Money placed with a bank for a fixed time at a fixed rate. Taking it out early can cost some of the interest or profit.",
+	epf: "Your EPF savings, by account, as the KWSP app shows them. Your salary's contributions are worked out from Salary.",
+	asnb: `Units in a fund run by Amanah Saham Nasional Berhad. Fixed-price funds stay at ${formatRinggit(ASNB_FIXED_PRICE.amount)} a unit and pay a yearly distribution.`,
+	th: "Savings with Lembaga Tabung Haji, which pays a yearly profit. Part may be kept for the hajj.",
+	sspn: "Savings for a child's higher education, run by PTPTN. It pays a yearly dividend, and what you put in can count for tax relief.",
+	prs: "A voluntary retirement fund. 70% stays until 55; 30% can be taken out once a year, with an 8% tax penalty, or without one for housing or healthcare. What you put in can count for tax relief.",
+	unittrust:
+		"Units in a fund that pools many people's money. Its price goes up and down with what the fund holds.",
+	shares:
+		"A part of a company, a fund or a property trust, bought and sold on a stock exchange. The price changes every trading day.",
+	gold: "Gold you hold, or gold kept for you in an account. Enter the grams and today's price a gram as you see it.",
+	otherinvest:
+		"An investment not in this list, such as crypto or a share in a private business.",
+	property:
+		"A home or land you own, at your own estimate of what it would sell for today.",
+	vehicle:
+		"A car or motorbike you own, at your own estimate of what it would sell for today.",
+	other: "Something else you could sell, or money someone owes you.",
+};
 
 /** The form (copy §10.1 and §10.3). */
 export const FORM = {

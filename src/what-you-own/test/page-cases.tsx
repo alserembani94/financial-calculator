@@ -1,6 +1,7 @@
 // Tests only (#307): the whole What you own page in one language: the top, the total, the list
 // under the picker's groups, the picker's 14 kinds, adding, editing and removing a single-value item
-// or units × price (#310) with its errors and "as at" month, the full list, reload, and storage blocked or full.
+// or units × price (#310) with its errors and "as at" month, the full list, reload, and storage blocked or full,
+// and each kind's "What is this?" note in the picker (#309).
 // WhatYouOwnScreen.test.tsx runs it in English and WhatYouOwnScreen.ms.test.tsx in Malay, each with
 // every expected word typed from docs/research/what-you-own-copy.md in its language, never imported
 // from the wording modules, so a change of words fails here first.
@@ -88,9 +89,34 @@ export interface PageWords {
 	/** Units × price under half a sen, editing (with Remove) and adding (§18, PM310-2). */
 	errorTotalZero: string;
 	errorTotalZeroAdding: string;
+	/** The picker's "What is this?" notes (copy §9, #309): the button, its name for screen readers. */
+	noteButton: string;
+	noteName: (kind: string) => string;
+	/** The last line of every note, and where it goes in this language. */
+	guides: string;
+	guidesHref: string;
+	/** What a link that opens in a new tab adds for screen readers. */
+	newTab: string;
+	/**
+	 * Each kind's note, by its name as the picker shows it, and where §9 gives one, its "check"
+	 * line: the words before the link, then the link's own text, as the page's language reads it.
+	 */
+	notes: Record<string, { note: string; check?: [string, string] }>;
 	/** On a Malay page, the English strings of the wording modules found in its text. */
 	englishIn?: (text: string) => string[];
 }
+
+/**
+ * Each register's final address, as the source check found it (what-you-own-source-check.md §11
+ * and row 21), by the kind §9 gives it to: never an address that redirects (#309).
+ */
+export const REGISTER_HREFS: Record<string, string> = {
+	bank: "https://www.bnm.gov.my/directories/",
+	prs: "https://www.ppa.my/prs-fund/list-of-schemes-funds/prs-providers/",
+	unittrust: "https://www.sc.com.my/investment-checker",
+	shares: "https://www.sc.com.my/investment-checker",
+	otherinvest: "https://www.sc.com.my/investor-alert-list",
+};
 
 /** A name matcher that reads a no-break space as a space: amounts have one after "RM". */
 const named = (text: string) => (name: string) => norm(name) === norm(text);
@@ -331,7 +357,10 @@ export function pageCases(W: PageWords) {
 			).toEqual(W.groups.map(([group]) => group));
 			for (const [group, kinds] of W.groups) {
 				const section = within(dialog).getByRole("region", { name: group });
-				const tiles = within(section).getAllByRole("button");
+				// The tiles, not their "What is this?" buttons (#309).
+				const tiles = within(section)
+					.getAllByRole("button")
+					.filter((b) => b.hasAttribute("data-kind"));
 				for (const [i, [name, line]] of kinds.entries()) {
 					// Its name holds everything it shows, name then line (QA307-4), and nothing more.
 					expect(tiles[i]).toHaveAccessibleName(`${name} ${line}`);
@@ -1501,6 +1530,154 @@ export function pageCases(W: PageWords) {
 				await user.clear(priceIn(form, W.priceGram));
 				await user.click(within(form).getByRole("button", { name: W.save }));
 				expect(await axe(document.body)).toHaveNoViolations();
+			});
+		});
+
+		describe('the picker\'s "What is this?" notes (#309)', () => {
+			/** Every kind's name, with its line, in the picker's order. */
+			const KIND_NAMES = W.groups.flatMap(([, kinds]) =>
+				kinds.map(([name]) => name),
+			);
+			const noteButton = (name: string) =>
+				within(sheet()).getByRole("button", { name: W.noteName(name) });
+			/** A kind's choice: its tile, its note button and its note, in one list item. */
+			const choiceOf = (button: HTMLElement) =>
+				button.closest("li") as HTMLElement;
+
+			it("each kind's note opens and closes by keyboard, focus staying on its button, with its words, its register and the guides", async () => {
+				const user = userEvent.setup();
+				await visit();
+				await user.click(addButton());
+				expect(Object.keys(W.notes)).toEqual(KIND_NAMES);
+				for (const name of KIND_NAMES) {
+					const button = noteButton(name);
+					const choice = choiceOf(button);
+					const kind = choice.getAttribute("data-kind-choice") as string;
+					// Beside the tile, in its list item, never inside the tile's button.
+					expect(button.closest("[data-kind]")).toBeNull();
+					expect(
+						within(choice)
+							.getAllByRole("button")
+							.map((b) => b.getAttribute("data-kind")),
+					).toEqual([kind, null]);
+					// It shows "What is this?"; its name, the kind's, is for screen readers alone.
+					expect(button).toHaveAccessibleName(W.noteName(name));
+					expect(
+						norm(
+							button.querySelector('[aria-hidden="true"]')?.textContent ?? "",
+						),
+					).toBe(W.noteButton);
+					expect(button).not.toHaveAttribute("aria-label");
+					expect(button).toHaveAttribute("aria-expanded", "false");
+					expect(button).not.toHaveAttribute("aria-controls");
+					expect(within(choice).queryAllByRole("link")).toEqual([]);
+
+					act(() => button.focus());
+					await user.keyboard("{Enter}");
+					expect(button).toHaveAttribute("aria-expanded", "true");
+					expect(button).toHaveFocus();
+					const note = document.getElementById(
+						button.getAttribute("aria-controls") ?? "",
+					) as HTMLElement;
+					expect(choice).toContainElement(note);
+					const { note: words, check } = W.notes[name];
+					expect(read(note)).toBe(
+						norm(
+							[
+								words,
+								...(check ? [check[0], check[1], W.newTab] : []),
+								W.guides,
+							].join(" "),
+						),
+					);
+					const links = within(note).getAllByRole("link");
+					const guides = links[links.length - 1];
+					expect(guides).toHaveAccessibleName(W.guides);
+					expect(guides).toHaveAttribute("href", W.guidesHref);
+					expect(guides).not.toHaveAttribute("target");
+					if (check) {
+						expect(links).toHaveLength(2);
+						expect(links[0]).toHaveAccessibleName(
+							norm(`${check[1]} ${W.newTab}`),
+						);
+						expect(links[0]).toHaveAttribute("href", REGISTER_HREFS[kind]);
+						expect(links[0]).toHaveAttribute("target", "_blank");
+						expect(links[0]).toHaveAttribute("rel", "noreferrer");
+					} else {
+						expect(links).toHaveLength(1);
+						expect(REGISTER_HREFS[kind]).toBeUndefined();
+					}
+
+					await user.keyboard(" ");
+					expect(button).toHaveAttribute("aria-expanded", "false");
+					expect(button).toHaveFocus();
+					expect(note).not.toBeInTheDocument();
+				}
+				// Each register goes to the kind §9 gives it to.
+				expect(
+					[...document.querySelectorAll("[data-kind-choice]")]
+						.map((choice) => choice.getAttribute("data-kind-choice") as string)
+						.filter((kind) => REGISTER_HREFS[kind]),
+				).toEqual(["bank", "prs", "unittrust", "shares", "otherinvest"]);
+			});
+
+			it("a note's button comes right after its tile, and opening one moves nothing: Tab goes on to the note's links, then the next tile", async () => {
+				const user = userEvent.setup();
+				await visit();
+				await user.click(addButton());
+				const [bankName, fdName] = KIND_NAMES;
+				const bankTile = within(sheet()).getByRole("button", {
+					name: tileName(bankName),
+				});
+				act(() => bankTile.focus());
+				await user.tab();
+				expect(noteButton(bankName)).toHaveFocus();
+				await user.keyboard("{Enter}");
+				await user.tab();
+				expect(document.activeElement).toHaveAttribute(
+					"href",
+					REGISTER_HREFS.bank,
+				);
+				await user.tab();
+				expect(document.activeElement).toHaveAttribute("href", W.guidesHref);
+				await user.tab();
+				expect(document.activeElement).toHaveAccessibleName(tileName(fdName));
+			});
+
+			it("Escape with a note open closes the sheet, as before, and focus goes back to Add", async () => {
+				const user = userEvent.setup();
+				await visit();
+				await user.click(addButton());
+				const [bankName] = KIND_NAMES;
+				await user.click(noteButton(bankName));
+				expect(noteButton(bankName)).toHaveAttribute("aria-expanded", "true");
+				await user.keyboard("{Escape}");
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+				await waitFor(() => expect(addButton()).toHaveFocus());
+				// It opens closed again.
+				await user.click(addButton());
+				expect(noteButton(bankName)).toHaveAttribute("aria-expanded", "false");
+			});
+
+			it("the guides link goes to the Savings and investments guide in the page's language", async () => {
+				const user = userEvent.setup();
+				const { router } = await visit();
+				await user.click(addButton());
+				const [bankName] = KIND_NAMES;
+				await user.click(noteButton(bankName));
+				await user.click(within(sheet()).getByRole("link", { name: W.guides }));
+				await waitFor(() =>
+					expect(router.state.location.pathname).toBe(W.guidesHref),
+				);
+			});
+
+			it("has no axe violations with notes open, with and without a register", async () => {
+				const user = userEvent.setup();
+				await visit();
+				await user.click(addButton());
+				for (const name of KIND_NAMES) await user.click(noteButton(name));
+				expect(await axe(document.body)).toHaveNoViolations();
+				if (W.englishIn) expect(W.englishIn(read(document.body))).toEqual([]);
 			});
 		});
 

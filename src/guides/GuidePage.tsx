@@ -13,30 +13,11 @@ import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
 import type { PagePath } from "#/site/site-pages";
 import { SITE_WORDS } from "#/site/words";
+import { languageNoted } from "./SourceLink";
 import { GUIDE_WORDS } from "./words";
 
 /** A guide's paragraphs: its body text. */
 export const sentence = "text-body";
-
-/**
- * A source's words, as a page in `GUIDE_TEXT`'s language names it: a source with no Malay version
- * (its English address given twice) says so on the Malay page, and one with only a Malay page
- * (`onlyIn: "ms"`, #308) says so on the English one. Its title in the Sources, and a link to it in
- * a guide's text (#308, PM308-7), both read this way.
- */
-export function languageNoted(
-	source: GuideSource,
-	words: string,
-	text: {
-		englishOnly: (title: string) => string;
-		malayOnly: (title: string) => string;
-	},
-): string {
-	if (source.href.ms !== source.href.en) return words;
-	return source.onlyIn === "ms"
-		? text.malayOnly(words)
-		: text.englishOnly(words);
-}
 
 /**
  * A source, titled and linked in the page's language, opening in a new tab, with the day it was

@@ -6,6 +6,8 @@
 // errors; and nothing running sideways or clipped at 320px and 375px with 200% text. The header's
 // one row and the Tools menu's cards are site-header.spec.ts's and site-menu.spec.ts's. #312 adds
 // net worth, the split by when money can be used and what's owed from Commitments, at the end.
+// #309 adds each kind's "What is this?" note in the picker: by keyboard at 390px and 1280px, in
+// axe's run with a note open, and with every note open at 200% text.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -88,6 +90,9 @@ const WORDS = {
 		mapField: "Akaun Persaraan now",
 		alsoShown: "Also shown on What you own, with your other EPF accounts.",
 		editOnOwn: "Edit on What you own",
+		noteName: (kind: string) => `What is ${kind}?`,
+		guides: "/savings-and-investments",
+		otherInvest: "Other investment",
 	},
 	ms: {
 		path: "/ms/what-you-own",
@@ -155,6 +160,9 @@ const WORDS = {
 		alsoShown:
 			"Juga dipaparkan di Harta anda, bersama akaun KWSP anda yang lain.",
 		editOnOwn: "Ubah di Harta anda",
+		noteName: (kind: string) => `Apa itu ${kind}?`,
+		guides: "/ms/savings-and-investments",
+		otherInvest: "Pelaburan lain",
 	},
 } as const;
 type Lang = keyof typeof WORDS;
@@ -327,6 +335,8 @@ const textPast = (page: Page, root: string, box: string) =>
 			for (const scope of document.querySelectorAll(root)) {
 				const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
 				for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+					// Words for screen readers alone are clipped to a pixel, never seen (#309).
+					if (node.parentElement?.closest(".sr-only")) continue;
 					const edge = node.parentElement
 						?.closest(box)
 						?.getBoundingClientRect();
@@ -558,6 +568,81 @@ for (const lang of LANGS)
 		expect(list.y).toBeGreaterThan(hero.y + hero.height);
 	});
 
+/** Each register's final address (what-you-own-source-check.md §11 and row 21, #309). */
+const REGISTERS = {
+	bank: "https://www.bnm.gov.my/directories/",
+	otherinvest: "https://www.sc.com.my/investor-alert-list",
+};
+
+for (const lang of LANGS)
+	for (const width of [390, 1280] as const)
+		test(`${WORDS[lang].path} at ${width}px: a kind's "What is this?" note opens and closes by keyboard, focus staying on it, with its register in a new tab and the guides (#309)`, async ({
+			page,
+		}) => {
+			const W = WORDS[lang];
+			await fixClock(page);
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(W.path);
+			await page.getByRole("button", { name: W.add }).click();
+			const sheet = page.getByRole("dialog");
+			await expect(sheet).toHaveAccessibleName(W.picker);
+			// From the tile, Tab goes to its note's button.
+			await sheet.getByRole("button", { name: tileName(W.bank) }).focus();
+			await page.keyboard.press("Tab");
+			const button = sheet.getByRole("button", {
+				name: W.noteName(W.bank),
+				exact: true,
+			});
+			await expect(button).toBeFocused();
+			await expect(button).toHaveAttribute("aria-expanded", "false");
+			await page.keyboard.press("Enter");
+			await expect(button).toHaveAttribute("aria-expanded", "true");
+			await expect(button).toBeFocused();
+			const note = page.locator(
+				`[id="${await button.getAttribute("aria-controls")}"]`,
+			);
+			await expect(note).toBeVisible();
+			const register = note.locator(`a[href="${REGISTERS.bank}"]`);
+			await expect(register).toHaveAttribute("target", "_blank");
+			await expect(note.locator(`a[href="${W.guides}"]`)).not.toHaveAttribute(
+				"target",
+				/./,
+			);
+			// The note sits below its button, inside the sheet's width.
+			const [b, n, d] = await Promise.all([
+				button.boundingBox(),
+				note.boundingBox(),
+				sheet.boundingBox(),
+			]);
+			if (!b || !n || !d) throw new Error("not on the page");
+			expect(n.y).toBeGreaterThanOrEqual(b.y + b.height - 1);
+			expect(n.x + n.width).toBeLessThanOrEqual(d.x + d.width + 0.5);
+			expect(await sideways(page)).toBe(0);
+			// Tab goes on into the note: its register, then the guides.
+			await page.keyboard.press("Tab");
+			await expect(register).toBeFocused();
+			await page.keyboard.press("Shift+Tab");
+			await expect(button).toBeFocused();
+			await page.keyboard.press("Space");
+			await expect(button).toHaveAttribute("aria-expanded", "false");
+			await expect(note).toHaveCount(0);
+			await expect(button).toBeFocused();
+			// Another kind's: Other investment's register is the SC's Investor Alert List.
+			const other = sheet.getByRole("button", {
+				name: W.noteName(W.otherInvest),
+				exact: true,
+			});
+			await other.focus();
+			await page.keyboard.press("Enter");
+			await expect(
+				sheet.locator(`a[href="${REGISTERS.otherinvest}"]`),
+			).toHaveAttribute("target", "_blank");
+			// Escape still closes the sheet, focus back on Add.
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+			await expect(page.getByRole("button", { name: W.add })).toBeFocused();
+		});
+
 for (const lang of LANGS)
 	test(`${WORDS[lang].path}: no axe violations in light and dark, empty, with items, the picker and a form with its error`, async ({
 		browser,
@@ -585,6 +670,18 @@ for (const lang of LANGS)
 			await page.getByRole("button", { name: W.add }).click();
 			await atRest(page);
 			expect(await axeViolations(page), `${theme} picker`).toEqual([]);
+			// A note open, with its register and the guides link (#309).
+			await page
+				.getByRole("dialog")
+				.getByRole("button", { name: W.noteName(W.bank) })
+				.click();
+			await expect(
+				page.getByRole("dialog").locator(`a[href="${W.guides}"]`),
+			).toBeVisible();
+			await atRest(page);
+			expect(await axeViolations(page), `${theme} picker, note open`).toEqual(
+				[],
+			);
 			await page
 				.getByRole("dialog")
 				.getByRole("button", { name: tileName(W.bank) })
@@ -749,6 +846,18 @@ for (const width of [320, 375] as const)
 			await page.getByRole("dialog").waitFor();
 			await atRest(page);
 			await check("picker");
+			// Every note open (#309): the longest is a register's link, in Malay with its language.
+			const noteButtons = page
+				.getByRole("dialog")
+				.locator("button[aria-expanded]");
+			for (const button of await noteButtons.all()) await button.click();
+			await expect(
+				page.getByRole("dialog").locator('button[aria-expanded="true"]'),
+			).toHaveCount(await noteButtons.count());
+			await atRest(page);
+			await check("picker, notes open");
+			for (const run of await textPast(page, "[role=dialog] li", "li"))
+				wide.push(`${W.path} picker, notes open: ${run}`);
 			await page
 				.getByRole("dialog")
 				.getByRole("button", { name: tileName(W.property) })

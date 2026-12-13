@@ -91,6 +91,78 @@ pageCases({
 			],
 		],
 	],
+	noteButton: "Apa ini?",
+	noteName: (kind) => `Apa itu ${kind}?`,
+	guides: "Lagi dalam panduan Simpanan dan pelaburan",
+	guidesHref: "/ms/savings-and-investments",
+	newTab: "(dibuka dalam tab baharu)",
+	notes: {
+		"Akaun bank": {
+			note: "Wang dalam akaun simpanan atau semasa. Boleh dikeluarkan bila-bila masa. PIDM melindungi deposit sehingga RM 250,000.00 bagi setiap orang di setiap bank ahli.",
+			// The register is in English only, so the Malay page says so.
+			check: [
+				"Adakah bank ini berlesen?",
+				"Senarai Bank Negara Malaysia (dalam bahasa Inggeris)",
+			],
+		},
+		"Deposit tetap": {
+			note: "Wang disimpan di bank untuk tempoh dan kadar yang tetap. Mengeluarkannya lebih awal boleh mengurangkan faedah atau keuntungan.",
+		},
+		KWSP: {
+			note: "Simpanan KWSP anda, mengikut akaun, seperti dalam aplikasi KWSP. Caruman daripada gaji dikira daripada Gaji.",
+		},
+		"Unit amanah ASNB": {
+			note: "Unit dalam dana Amanah Saham Nasional Berhad. Dana harga tetap kekal RM 1.00 seunit dan membayar agihan tahunan.",
+		},
+		"Tabung Haji": {
+			note: "Simpanan dengan Lembaga Tabung Haji, yang membayar keuntungan tahunan. Sebahagiannya mungkin dikhaskan untuk haji.",
+		},
+		SSPN: {
+			note: "Simpanan untuk pengajian tinggi anak, dikendalikan oleh PTPTN. Ia membayar dividen tahunan, dan simpanan anda boleh dikira untuk pelepasan cukai.",
+		},
+		PRS: {
+			// Draf (#309).
+			note: "Dana persaraan sukarela. 70% disimpan hingga umur 55; 30% boleh dikeluarkan setahun sekali, dengan penalti cukai 8%, atau tanpa penalti jika untuk perumahan atau penjagaan kesihatan. Caruman anda boleh dikira untuk pelepasan cukai.",
+			check: [
+				"Penyedia PRS:",
+				"senarai Pentadbir Pencen Swasta (dalam bahasa Inggeris)",
+			],
+		},
+		"Unit amanah": {
+			note: "Unit dalam dana yang menghimpunkan wang ramai orang. Harganya naik turun mengikut aset dana.",
+			check: [
+				"Semak syarikat:",
+				"Investment Checker Suruhanjaya Sekuriti (dalam bahasa Inggeris)",
+			],
+		},
+		"Saham, ETF atau REIT": {
+			note: "Sebahagian syarikat, dana atau amanah hartanah, yang dibeli dan dijual di bursa saham. Harganya berubah setiap hari dagangan.",
+			check: [
+				"Semak syarikat:",
+				"Investment Checker Suruhanjaya Sekuriti (dalam bahasa Inggeris)",
+			],
+		},
+		Emas: {
+			note: "Emas dalam simpanan anda, atau emas yang disimpan untuk anda dalam akaun. Masukkan gram dan harga segram hari ini seperti yang anda lihat.",
+		},
+		"Pelaburan lain": {
+			note: "Pelaburan yang tiada dalam senarai ini, seperti kripto atau saham syarikat persendirian.",
+			check: [
+				"Sebelum membuat bayaran:",
+				"Senarai Amaran Pelabur Suruhanjaya Sekuriti (dalam bahasa Inggeris)",
+			],
+		},
+		Hartanah: {
+			// Draf (#309).
+			note: "Rumah atau tanah milik anda, mengikut anggaran anda sendiri harga jualannya hari ini.",
+		},
+		Kenderaan: {
+			note: "Kereta atau motosikal milik anda, mengikut anggaran anda sendiri harga jualannya hari ini.",
+		},
+		"Barang lain milik anda": {
+			note: "Barang lain yang boleh dijual, atau wang yang orang lain berhutang kepada anda.",
+		},
+	},
 	epfName: "KWSP",
 	notEntered: "Belum dimasukkan",
 	epfEditNotEntered: "Ubah KWSP, belum dimasukkan",

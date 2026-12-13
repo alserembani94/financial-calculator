@@ -1,9 +1,9 @@
 import { RouterProvider } from "react-aria-components";
 import { Link } from "#/design-system";
-import { useLang, useWords } from "#/site/page-language";
+import { useWords } from "#/site/page-language";
 import { Section } from "#/site/ReadingPage";
-import { SITE_WORDS } from "#/site/words";
-import { GuidePage, languageNoted, sentence } from "./GuidePage";
+import { GuidePage, sentence } from "./GuidePage";
+import { SourceLink } from "./SourceLink";
 import {
 	ACCESS_GROUPS,
 	type AccessGroup,
@@ -14,31 +14,6 @@ import {
 import type { SavingsSource } from "./savings-sources";
 import type { Fact, KindWords } from "./wording";
 import { GUIDE_WORDS } from "./words";
-
-/**
- * A register or record, linked on its publisher's site in the page's language, in a new tab. A page
- * only in the other language says so in the link, as the Sources do (PM308-7).
- */
-function SourceLink({
-	source,
-	children,
-}: {
-	source: SavingsSource;
-	children: string;
-}) {
-	const { CONTROLS } = useWords(SITE_WORDS);
-	const { GUIDE_TEXT } = useWords(GUIDE_WORDS);
-	const lang = useLang();
-	return (
-		<Link
-			href={source.href[lang]}
-			target="_blank"
-			newTabLabel={CONTROLS.newTab}
-		>
-			{languageNoted(source, children, GUIDE_TEXT)}
-		</Link>
-	);
-}
 
 /** The id of an access group's h2, which "On this page" links to. */
 const groupId = (group: AccessGroup) => `group-${group}`;
