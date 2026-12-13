@@ -2011,3 +2011,262 @@ for (const lang of LANGS)
 			"500365",
 		);
 	});
+
+/** #314's words, typed from the copy (§5, §9, §10.2, §23) and Commitments' copy. */
+const PW = {
+	en: {
+		commitments: "/commitments",
+		addCommitment: "Add a commitment",
+		houseLoan: "House loan",
+		instalment: "Monthly instalment",
+		saveCommitment: "Save commitment",
+		editHouseLoan: "Edit house loan",
+		removeCommitment: "Remove this commitment",
+		removeYes: "Remove",
+		offer: "Add this property to What you own?",
+		offerAdd: "Add on What you own",
+		share: "Your share",
+		loanQuestion: "Is there a loan on it?",
+		noLoan: "No loan",
+		loanNotGiven: "House loan (amount owed not given)",
+		loanOption: (name: string, owed: string) => `${name} (owed ${owed})`,
+		shareLine: (share: string, value: string) =>
+			`Your share: ${share}% of ${value}`,
+		afterLoan: (after: string, owed: string) =>
+			`Yours after the loan: ${after} (owed ${owed})`,
+		notGiven: "Linked to a loan on Commitments, with no amount owed given.",
+		edit: (name: string, value: string) => `Edit ${name}, ${value}`,
+	},
+	ms: {
+		commitments: "/ms/commitments",
+		addCommitment: "Tambah komitmen",
+		houseLoan: "Pinjaman rumah",
+		instalment: "Ansuran bulanan",
+		saveCommitment: "Simpan komitmen",
+		editHouseLoan: "Edit pinjaman rumah",
+		removeCommitment: "Buang komitmen ini",
+		removeYes: "Buang",
+		offer: "Tambah hartanah ini ke Harta anda?",
+		offerAdd: "Tambah di Harta anda",
+		share: "Bahagian anda",
+		loanQuestion: "Adakah ia mempunyai pinjaman?",
+		noLoan: "Tiada pinjaman",
+		loanNotGiven: "Pinjaman rumah (baki hutang tidak dimasukkan)",
+		loanOption: (name: string, owed: string) => `${name} (baki hutang ${owed})`,
+		shareLine: (share: string, value: string) =>
+			`Bahagian anda: ${share}% daripada ${value}`,
+		afterLoan: (after: string, owed: string) =>
+			`Milik anda selepas pinjaman: ${after} (baki hutang ${owed})`,
+		notGiven:
+			"Dipautkan kepada pinjaman di Komitmen, tanpa baki hutang dimasukkan.",
+		edit: (name: string, value: string) => `Ubah ${name}, ${value}`,
+	},
+} as const;
+
+/** What you own's items at version 3, with a share (#314), on the first load only. */
+async function seedShared(page: Page, items: Record<string, unknown>[]) {
+	await page.addInitScript(
+		([key, value]) => {
+			if (!sessionStorage.getItem("own-seeded")) {
+				localStorage.setItem(key, value);
+				sessionStorage.setItem("own-seeded", "1");
+			}
+		},
+		[KEY, JSON.stringify({ version: 3, items })],
+	);
+}
+const storedLines = (page: Page) =>
+	page.evaluate(
+		(key) =>
+			(JSON.parse(localStorage.getItem(key) ?? "null")?.lines ?? []) as {
+				id: number;
+				assetId?: number;
+			}[],
+		COMMITMENTS_KEY,
+	);
+
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: Commitments' offer opens the property form with the new house loan linked; removing the loan later keeps the property, unlinked (#314)`, async ({
+		page,
+	}) => {
+		const W = WORDS[lang];
+		const P = PW[lang];
+		const offsite = forbidOffsite(page);
+		await fixClock(page);
+		await page.setViewportSize({ width: 390, height: 900 });
+		await page.goto(P.commitments);
+		const dialog = page.getByRole("dialog");
+		await page.getByRole("button", { name: P.addCommitment }).click();
+		await dialog.getByRole("button", { name: P.houseLoan }).click();
+		await dialog.getByRole("textbox", { name: P.instalment }).fill("1850");
+		await dialog.getByRole("button", { name: P.saveCommitment }).click();
+		await expect(dialog).toHaveCount(0);
+		// The offer, its question focused, so it's heard after Save.
+		await expect(page.getByRole("heading", { name: P.offer })).toBeFocused();
+		await page.getByRole("link", { name: P.offerAdd }).click();
+		await expect(page).toHaveURL(new RegExp(`${W.path}$`));
+		await expect(dialog).toHaveAccessibleName(W.property);
+		await expect(
+			dialog.getByRole("radio", { name: P.loanNotGiven }),
+		).toBeChecked();
+		await dialog.getByRole("textbox", { name: W.valueThing }).fill("900000");
+		await dialog.getByRole("textbox", { name: P.share }).fill("50");
+		await dialog.getByRole("button", { name: W.save }).click();
+		await expect(dialog).toHaveCount(0);
+		const [row] = (await rows(page, W.list)).filter((text) =>
+			text.startsWith(W.property),
+		);
+		expect(row).toContain(
+			plain(
+				`${W.property} ${P.shareLine("50", "RM 900,000.00")} ${P.notGiven} ${W.asAt} RM 450,000.00`,
+			),
+		);
+		expect(await total(page)).toBe("45000000");
+		expect(await storedLines(page)).toMatchObject([{ id: 1, assetId: 1 }]);
+		// A reload doesn't open the form again: the hand-over was taken once.
+		await page.reload();
+		await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+		await expect(dialog).toHaveCount(0);
+		// The loan removed on Commitments: the property stays, unlinked.
+		await page.goto(P.commitments);
+		await page.getByRole("button", { name: P.editHouseLoan }).click();
+		await dialog.getByRole("button", { name: P.removeCommitment }).click();
+		await dialog
+			.getByRole("group")
+			.getByRole("button", { name: P.removeYes, exact: true })
+			.click();
+		await expect(dialog).toHaveCount(0);
+		await page.goto(W.path);
+		await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+		expect(await total(page)).toBe("45000000");
+		await expect(page.locator("[data-after-loan]")).toHaveCount(0);
+		expect((await stored(page)).items).toMatchObject([
+			{ id: 1, kind: "property", share: 5000 },
+		]);
+		expect(await storedLines(page)).toEqual([]);
+		expect(offsite).toEqual([]);
+	});
+
+/** The longest a linked property's row and form get: RM 100,000,000.00 at 33.33%, long names. */
+const LINKED = [
+	{
+		id: 1,
+		kind: "property",
+		name: "Rumah teres dua tingkat, Seri Kembangan",
+		asAt: "2026-12",
+		value: 10_000_000_000,
+		share: 3333,
+	},
+];
+const LINKED_LINES = [
+	{
+		id: 1,
+		kind: "house",
+		amount: 10_000_000,
+		name: "Pinjaman perumahan kerajaan di Putrajaya",
+		enteredIn: "2026-12",
+		owed: 1_000_000_000,
+		assetId: 1,
+	},
+	{
+		id: 2,
+		kind: "house",
+		amount: 10_000_000,
+		name: "Pembiayaan semula rumah di Seri Kembangan",
+		enteredIn: "2026-12",
+	},
+];
+
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: no axe violations in light and dark with a shared, linked property and its form open (#314)`, async ({
+		browser,
+	}) => {
+		const W = WORDS[lang];
+		const P = PW[lang];
+		for (const theme of ["light", "dark"] as const)
+			for (const width of [390, 1280] as const) {
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.setViewportSize({ width, height: 900 });
+				await fixClock(page);
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					[THEME_KEY, theme],
+				);
+				await seedShared(page, LINKED);
+				await seedCommitments(page, LINKED_LINES);
+				await page.goto(W.path);
+				await expect(
+					page.getByText(P.afterLoan("RM 23,330,000.00", "RM 10,000,000.00"), {
+						exact: true,
+					}),
+				).toBeVisible();
+				await page.addScriptTag({ content: AXE });
+				await atRest(page);
+				expect(await axeViolations(page), `${theme} ${width} list`).toEqual([]);
+				await page
+					.getByRole("button", {
+						name: P.edit(LINKED[0].name, "RM 33,330,000.00"),
+					})
+					.click();
+				await expect(
+					page.getByRole("radiogroup", { name: P.loanQuestion }),
+				).toBeVisible();
+				await atRest(page);
+				expect(await axeViolations(page), `${theme} ${width} form`).toEqual([]);
+				await context.close();
+			}
+	});
+
+for (const width of [320, 375] as const)
+	test(`at ${width}px with 200% text: a shared, linked property's row and its form with the loan choice stay in view, in both languages (#314)`, async ({
+		page,
+	}) => {
+		await fixClock(page);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedShared(page, LINKED);
+		await seedCommitments(page, LINKED_LINES);
+		const wide: string[] = [];
+		for (const lang of LANGS) {
+			const W = WORDS[lang];
+			const P = PW[lang];
+			await page.goto(W.path);
+			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			const check = async (at: string) => {
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${W.path} ${at}: sideways by ${by}px`);
+				for (const el of await runsPast(page, "main *", "main"))
+					wide.push(`${W.path} ${at}: ${el}`);
+				for (const el of await runsPast(page))
+					wide.push(`${W.path} ${at}: ${el}`);
+				for (const el of await clippedIn(page))
+					wide.push(`${W.path} ${at}: clipped ${el}`);
+				for (const el of await clippedIn(page, "main"))
+					wide.push(`${W.path} ${at}: clipped ${el}`);
+			};
+			await check("list");
+			for (const run of await textPast(page, "main li", "li"))
+				wide.push(`${W.path} list: ${run}`);
+			for (const wrap of (
+				await wrapsIn(page, "[data-share], [data-after-loan]")
+			).filter(midAmount))
+				wide.push(
+					`${W.path} list: an amount wraps inside a digit group, ${wrap}`,
+				);
+			await page
+				.getByRole("button", {
+					name: P.edit(LINKED[0].name, "RM 33,330,000.00"),
+				})
+				.click();
+			await page.getByRole("radiogroup", { name: P.loanQuestion }).waitFor();
+			await atRest(page);
+			await check("form");
+			for (const run of await textPast(page, "[role=dialog]", FORM_BOXES))
+				wide.push(`${W.path} form: ${run}`);
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("dialog")).toHaveCount(0);
+		}
+		expect(wide).toEqual([]);
+	});

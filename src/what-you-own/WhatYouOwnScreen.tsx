@@ -1638,11 +1638,19 @@ function OwnForm({
 							{loans.map((line) => {
 								const owed = loanOwed(line, pageMonth);
 								const loanName = lineName(line.kind, line.name);
+								const option =
+									owed === null
+										? FORM.loanOptionNotGiven(loanName)
+										: FORM.loanOption(loanName, owed);
+								// The amount breaks only after a comma, and stays whole where it fits
+								// (QA310-1); its name is the same words, as one string.
 								return (
-									<Radio key={line.id} value={String(line.id)}>
-										{owed === null
-											? FORM.loanOptionNotGiven(loanName)
-											: FORM.loanOption(loanName, owed)}
+									<Radio
+										key={line.id}
+										value={String(line.id)}
+										aria-label={option}
+									>
+										{withFigures(option)}
 									</Radio>
 								);
 							})}

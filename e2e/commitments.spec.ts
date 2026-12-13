@@ -2507,3 +2507,121 @@ for (const lang of ["en", "ms"] as const) {
 				}
 	});
 }
+
+/** After a new house or car loan: the offer to add it to What you own (#314; copy §10.2, §23). */
+const OFFER = {
+	"/commitments": {
+		add: "Add a commitment",
+		house: "House loan",
+		car: "Car or motorbike loan",
+		personal: "Personal loan",
+		amount: "Monthly instalment",
+		save: "Save commitment",
+		property: "Add this property to What you own?",
+		vehicle: "Add this vehicle to What you own?",
+		help: "You give its value there, at your own estimate. The loan stays here, linked to it.",
+		link: "Add on What you own",
+		close: "Close",
+	},
+	"/ms/commitments": {
+		add: "Tambah komitmen",
+		house: "Pinjaman rumah",
+		car: "Pinjaman kereta atau motosikal",
+		personal: "Pinjaman peribadi",
+		amount: "Ansuran bulanan",
+		save: "Simpan komitmen",
+		property: "Tambah hartanah ini ke Harta anda?",
+		vehicle: "Tambah kenderaan ini ke Harta anda?",
+		help: "Nilainya anda masukkan di sana, mengikut anggaran anda sendiri. Pinjaman ini kekal di sini, dipautkan kepadanya.",
+		link: "Tambah di Harta anda",
+		close: "Tutup",
+	},
+} as const;
+
+/** Adds a loan of a kind through the sheet, with its monthly amount. */
+async function addLoan(
+	page: Page,
+	O: (typeof OFFER)[keyof typeof OFFER],
+	kind: string,
+) {
+	const dialog = page.getByRole("dialog");
+	await page.getByRole("button", { name: O.add }).click();
+	await dialog.getByRole("button", { name: kind }).click();
+	await dialog.getByRole("textbox", { name: O.amount }).fill("1850");
+	await dialog.getByRole("button", { name: O.save }).click();
+	await expect(dialog).toHaveCount(0);
+}
+
+for (const path of ["/commitments", "/ms/commitments"] as const)
+	test(`${path}: a new house or car loan offers its property or vehicle to What you own, focused; other kinds don't, and Close takes it away (#314)`, async ({
+		page,
+	}) => {
+		const O = OFFER[path];
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await addLoan(page, O, O.car);
+		await expect(page.getByRole("heading", { name: O.vehicle })).toBeFocused();
+		await expect(page.getByText(O.help)).toBeVisible();
+		await page.getByRole("button", { name: O.close }).click();
+		await expect(page.getByRole("heading", { name: O.vehicle })).toHaveCount(0);
+		await expect(page.getByRole("button", { name: O.add })).toBeFocused();
+		await addLoan(page, O, O.personal);
+		await expect(page.locator("[data-offer]")).toHaveCount(0);
+		await addLoan(page, O, O.house);
+		await expect(page.getByRole("heading", { name: O.property })).toBeFocused();
+		await expect(page.getByRole("link", { name: O.link })).toHaveAttribute(
+			"href",
+			path.replace("commitments", "what-you-own"),
+		);
+	});
+
+for (const path of ["/commitments", "/ms/commitments"] as const)
+	test(`${path}: axe finds nothing with the offer to add a property to What you own, in light and dark (#314)`, async ({
+		browser,
+	}) => {
+		const O = OFFER[path];
+		for (const theme of ["light", "dark"] as const)
+			for (const width of [375, 1280] as const) {
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.setViewportSize({ width, height: 900 });
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					[THEME_KEY, theme],
+				);
+				await page.goto(path);
+				await page.getByRole("heading", { level: 1 }).waitFor();
+				await addLoan(page, O, O.house);
+				await page.getByRole("heading", { name: O.property }).waitFor();
+				await page.addScriptTag({ content: AXE });
+				await atRest(page);
+				expect(await axeViolations(page), `${theme} ${width}`).toEqual([]);
+				await context.close();
+			}
+	});
+
+for (const width of [320, 375] as const)
+	test(`at ${width}px with 200% text: the offer to add a property to What you own stays in view, in both languages (#314)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		const wide: string[] = [];
+		for (const path of ["/commitments", "/ms/commitments"] as const) {
+			const O = OFFER[path];
+			await page.goto(path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			await page.evaluate(() => document.fonts.ready);
+			await addLoan(page, O, O.house);
+			await page.getByRole("heading", { name: O.property }).waitFor();
+			const by = await sideways(page);
+			if (by > 0) wide.push(`${path}: sideways by ${by}px`);
+			for (const el of await runsPast(page, "[data-offer] *", "[data-offer]"))
+				wide.push(`${path}: ${el}`);
+			for (const el of await clippedIn(page, "[data-offer]"))
+				wide.push(`${path}: clipped ${el}`);
+			await page.evaluate(() => localStorage.clear());
+		}
+		expect(wide).toEqual([]);
+	});
