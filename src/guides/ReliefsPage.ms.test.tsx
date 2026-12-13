@@ -64,8 +64,8 @@ describe("Memahami pelepasan cukai (#334)", () => {
 			screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
 		).toEqual([
 			"Tiga cara cukai berkurang",
+			"Cukai setahun, langkah demi langkah",
 			"RM 1,000 yang sama, tiga cara",
-			"Urutan pengiraannya",
 			"Apa yang sudah dikira oleh PCB, dan Borang TP1",
 			"Bila pelepasan dituntut",
 			"Menyimpan resit",
@@ -77,8 +77,11 @@ describe("Memahami pelepasan cukai (#334)", () => {
 			RELIEFS.ways.relief,
 			RELIEFS.ways.rebate,
 			RELIEFS.ways.donation,
-			...RELIEFS.order.steps,
-			RELIEFS.order.petawang,
+			RELIEFS.walk.intro,
+			RELIEFS.walk.steps[0].sentence,
+			RELIEFS.walk.note,
+			RELIEFS.walk.petawang,
+			"Langkah 1 daripada 12",
 			RELIEFS.pcb.counts,
 			RELIEFS.pcb.tp1,
 			RELIEFS.pcb.same,
@@ -101,7 +104,7 @@ describe("Memahami pelepasan cukai (#334)", () => {
 		expect(main).toContain("sebelum 30 April, seperti yang diumumkan LHDN");
 		expect(main).toContain("cukai muktamad");
 		expect(main).toContain("seksyen 82A(1)");
-		expect(main).toContain("Halaman dikemas kini 12 Disember 2026.");
+		expect(main).toContain("Halaman dikemas kini 13 Disember 2026.");
 		expect(main).toContain("Teks ini dikongsi di bawah CC BY 4.0");
 		// No English from the wording modules is left on the page.
 		const page = text(container);

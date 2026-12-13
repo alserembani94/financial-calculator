@@ -14,6 +14,13 @@ import {
 	reliefsGuideFigures,
 	guideMoney as rm,
 } from "./relief-example";
+import {
+	less,
+	TAX_WALKTHROUGH_EXAMPLE,
+	type WalkStep,
+	type WalkthroughFigures,
+	walkthroughFigures,
+} from "./tax-walkthrough";
 import type * as en from "./wording";
 
 export const GUIDE_TEXT: Words<typeof en.GUIDE_TEXT> = {
@@ -96,6 +103,148 @@ export const INTEREST: Words<typeof en.INTEREST> = {
 // "Memahami pelepasan cukai" (#334, tax-relief-copy.md §15): every figure from the same working as
 // the English, `reliefsGuideFigures`, never typed in. "Pendapatan agregat" is LHDN's term for the
 // income donations are measured against (allowed in the Malay wording check, with its reason).
+/**
+ * "Cukai setahun, langkah demi langkah" (spec #370, #371; copy §15 `guide.walk.*`), written from
+ * the meaning (brand.md, Malay voice). "Pendapatan agregat" is LHDN's term the guide already uses,
+ * since "pendapatan" alone is avoided (#334).
+ */
+function walkWords(f: WalkthroughFigures): Words<typeof en.RELIEFS.walk> {
+	const rate = guideRate;
+	const last = f.slices.length - 1;
+	const slices: WalkStep[] = f.slices.map((s, k) => ({
+		id: `slice-${k + 1}`,
+		heading: `Bahagian ${rate(s.rateBp)}`,
+		sentence:
+			k === 0 && s.tax === 0
+				? `${rm(s.width)} pertama dikenakan ${rate(s.rateBp)}, jadi tiada cukai bagi bahagian ini.`
+				: k === last && k > 0
+					? `${rm(s.width)} terakhir sahaja yang dikenakan ${rate(s.rateBp)}: ${rate(s.rateBp)} daripada ${rm(s.width)} ialah ${rm(s.tax)}.`
+					: `${rm(s.width)} ${k === 0 ? "pertama" : "berikutnya"} dikenakan ${rate(s.rateBp)}: ${rate(s.rateBp)} daripada ${rm(s.width)} ialah ${rm(s.tax)}.`,
+		sums: [
+			{ label: "Bahagian ini", value: rm(s.width) },
+			{ label: "Kadar", value: rate(s.rateBp) },
+			{ label: "Cukai bagi bahagian ini", value: rm(s.tax) },
+			{ label: "Cukai setakat ini", value: rm(s.taxSoFar), total: true },
+		],
+	}));
+	const steps: WalkStep[] = [
+		{
+			id: "income",
+			heading: "Pendapatan agregat",
+			sentence:
+				"Gaji 12 bulan ditambah bonus ialah pendapatan agregat bagi tahun itu.",
+			sums: [
+				{ label: `Gaji, 12 × ${rm(f.salary)}`, value: rm(f.salaryYear) },
+				{ label: "Bonus", value: rm(f.bonus) },
+				{ label: "Pendapatan agregat", value: rm(f.income), total: true },
+			],
+		},
+		{
+			id: "donations",
+			heading: "Tolak derma",
+			sentence: `Derma kepada badan yang diluluskan LHDN ditolak dahulu, sebelum sebarang pelepasan, sehingga ${rate(f.donationShareBp)} daripada pendapatan agregat.`,
+			sums: [
+				{ label: "Pendapatan agregat", value: rm(f.income) },
+				{
+					label: "Derma kepada badan yang diluluskan",
+					value: less(rm(f.donation)),
+				},
+				{ label: "Selepas derma", value: rm(f.afterDonations), total: true },
+			],
+		},
+		{
+			id: "reliefs",
+			heading: "Tolak pelepasan cukai",
+			sentence:
+				"Setiap pelepasan ditolak, hingga hadnya sendiri. Yang tinggal ialah pendapatan bercukai, iaitu jumlah yang dikenakan kadar cukai.",
+			sums: [
+				{ label: "Selepas derma", value: rm(f.afterDonations) },
+				{ label: "Diri sendiri", value: less(rm(f.reliefs.self)) },
+				{
+					label: `KWSP, had ${rm(f.reliefs.epfCap)}`,
+					value: less(rm(f.reliefs.epf)),
+				},
+				{
+					label: `PERKESO dan SIP, had ${rm(f.reliefs.socsoEisCap)}`,
+					value: less(rm(f.reliefs.socsoEis)),
+				},
+				{
+					label: `Insurans hayat, had ${rm(f.reliefs.lifeInsuranceCap)}`,
+					value: less(rm(f.reliefs.lifeInsurance)),
+				},
+				{ label: "Pendapatan bercukai", value: rm(f.chargeable), total: true },
+			],
+		},
+		{
+			id: "bands",
+			heading: "Dibahagi mengikut banjaran",
+			sentence:
+				"Pendapatan bercukai dibahagi kepada beberapa bahagian, satu bagi setiap banjaran kadar tahun itu. Setiap kadar hanya dikenakan pada bahagian dalam banjarannya, bukan pada keseluruhan jumlah.",
+			sums: f.slices.map((s, k) => ({
+				label: `${rm(s.width)} ${k === 0 ? "pertama" : k === last ? "terakhir" : "berikutnya"}`,
+				value: rate(s.rateBp),
+			})),
+		},
+		...slices,
+		{
+			id: "added",
+			heading: "Semua bahagian dicampurkan",
+			sentence:
+				"Cukai bagi setiap bahagian, apabila dicampurkan, ialah cukai mengikut kadar. Belum ada rebat yang ditolak.",
+			sums: [
+				...f.slices.map((s) => ({
+					label: `${rate(s.rateBp)} × ${rm(s.width)}`,
+					value: rm(s.tax),
+				})),
+				{ label: "Cukai mengikut kadar", value: rm(f.taxAtRates), total: true },
+			],
+		},
+		{
+			id: "rebates",
+			heading: "Tolak rebat",
+			sentence: `Rebat ditolak terus daripada cukai, ringgit demi ringgit, dan zakat ialah salah satunya. Rebat ${rm(f.rebate.amount)} tidak terpakai di sini, kerana ia hanya untuk pendapatan bercukai ${rm(f.rebate.upTo)} atau kurang.`,
+			sums: [
+				{ label: "Cukai mengikut kadar", value: rm(f.taxAtRates) },
+				{ label: "Zakat", value: less(rm(f.zakat)) },
+				{ label: "Cukai setahun", value: rm(f.taxForYear), total: true },
+			],
+		},
+		{
+			id: "pcb",
+			heading: "Dibandingkan dengan PCB",
+			sentence:
+				"Tanpa Borang TP1, PCB yang dipotong setiap bulan hanya mengambil kira pelepasan diri sendiri dan KWSP. Derma, insurans hayat, PERKESO dan SIP, serta zakat tidak dikira, jadi potongannya lebih banyak daripada cukai setahun. Bezanya ialah bayaran balik, yang dibayar selepas borang nyata difailkan. Jika PCB kurang daripada cukai setahun, bezanya ialah baki cukai, yang dibayar semasa borang nyata difailkan.",
+			sums: [
+				{
+					label: `PCB atas gaji, 12 × ${rm(f.pcbMonth)}`,
+					value: rm(f.pcbOnSalary),
+				},
+				{ label: "PCB atas bonus", value: rm(f.pcbOnBonus) },
+				{ label: "PCB dipotong dalam setahun", value: rm(f.pcbForYear) },
+				{ label: "Cukai setahun", value: less(rm(f.taxForYear)) },
+				{ label: "Bayaran balik", value: rm(f.refund), total: true },
+			],
+			small:
+				"Piagam Pelanggan LHDN menetapkan 30 hari bekerja untuk bayaran balik selepas borang nyata dihantar melalui e-Filing, dan 90 hari bekerja bagi borang kertas, jika dihantar dalam tempoh. (Sumber: LHDN, Cukai terlebih bayar, disemak 13 Disember 2026.)",
+		},
+	];
+	return {
+		heading: "Cukai setahun, langkah demi langkah",
+		intro: `Ikuti cara cukai setahun dikira. Contohnya seorang bujang berumur ${TAX_WALKTHROUGH_EXAMPLE.age} tahun yang bergaji ${rm(f.salary)} sebulan dan menerima bonus ${rm(f.bonus)}, mengikut peraturan tahun ${f.year}.`,
+		counter: (n: number, total: number) => `Langkah ${n} daripada ${total}`,
+		back: "Kembali",
+		next: "Seterusnya",
+		again: "Mula semula",
+		announce: (n: number, total: number, heading: string) =>
+			`Langkah ${n} daripada ${total}, ${heading}.`,
+		textVersion: "Lihat setiap langkah sebagai teks",
+		note: `Angka contoh mengikut peraturan tahun ${f.year}. PCB atas bonus ditunjukkan sebagai cukai tambahan setahun yang dibawa oleh bonus itu, iaitu cara kaedah LHDN mengiranya bagi gaji ini. PCB dalam slip gaji anda dibundarkan setiap bulan, jadi angkanya mungkin sedikit berbeza.`,
+		petawang:
+			"Halaman Pelepasan cukai Petawang bermula daripada gaji anda sahaja, tanpa bonus, elaun atau wang lain yang diterima.",
+		steps,
+	};
+}
+
 export const RELIEFS: Words<typeof en.RELIEFS> = (() => {
 	const f = reliefsGuideFigures(LATEST_YEAR);
 	return {
@@ -114,19 +263,7 @@ export const RELIEFS: Words<typeof en.RELIEFS> = (() => {
 			rebate: `Zakat ${rm(f.amount)} mengurangkannya sebanyak ${rm(f.lessByZakat)}.`,
 			edge: `Berhampiran ${rm(f.rebateUpTo)}, kesannya berbeza. Bagi pendapatan bercukai ${rm(f.edge.from)}, cukainya ${rm(f.edge.taxFrom)}. Pelepasan ${rm(f.amount)} menurunkannya kepada ${rm(f.edge.to)}, iaitu had rebat ${rm(f.rebate)}, jadi cukai turun kepada ${rm(f.edge.taxTo)}: kurang ${rm(f.edge.less)}.`,
 		},
-		order: {
-			heading: "Urutan pengiraannya",
-			steps: [
-				"Pendapatan agregat bagi tahun itu: gaji, bonus, elaun dan lain-\u2060lain.",
-				`Tolak derma: kepada badan yang diluluskan, sehingga ${guideRate(f.donationShareBp)} daripada pendapatan agregat, dan kepada kerajaan.`,
-				"Tolak pelepasan cukai, setiap satu hingga hadnya. Bakinya ialah pendapatan bercukai.",
-				"Cukai dikira mengikut kadar tahun itu.",
-				`Tolak rebat, seperti ${rm(f.rebate)} dan zakat.`,
-				"Dibandingkan dengan PCB yang dipotong sepanjang tahun: perbezaannya dipulangkan, atau dibayar sebagai baki cukai.",
-			],
-			petawang:
-				"Halaman Pelepasan cukai Petawang bermula daripada gaji anda sahaja, tanpa bonus, elaun atau wang lain yang diterima.",
-		},
+		walk: walkWords(walkthroughFigures(LATEST_YEAR)),
 		pcb: {
 			heading: "Apa yang sudah dikira oleh PCB, dan Borang TP1",
 			counts: `PCB bulanan sudah mengambil kira pelepasan untuk diri sendiri, pasangan yang tiada pendapatan, setiap anak, dan KWSP sehingga ${rm(f.epfCap)}.`,

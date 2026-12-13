@@ -733,7 +733,7 @@ const GUIDE_UPDATED: Record<GuideId, string> = {
 	interest: "2026-12-11",
 	// Its figures follow LATEST_YEAR (`reliefsGuideFigures`), so its text changes with each new
 	// year file: bump this date when a new tax year is added (CR334-9).
-	reliefs: "2026-12-12",
+	reliefs: "2026-12-13",
 };
 /** The day each guide was first published. */
 const GUIDE_PUBLISHED: Record<GuideId, string> = {
