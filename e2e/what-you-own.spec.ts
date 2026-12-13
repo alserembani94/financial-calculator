@@ -1258,7 +1258,7 @@ const NW = {
 	ms: {
 		hero: "Nilai bersih",
 		heroText:
-			"Nilai bersih RM 154,300.50 Harta anda RM 542,500.50, tolak hutang anda RM 388,200.00 Tanpa KWSP RM 94,300.50 Baki selepas simpanan dan pelaburan, bulan ini RM 188.20",
+			"Nilai bersih RM 154,300.50 Harta anda RM 542,500.50, tolak hutang anda RM 388,200.00 Tanpa KWSP RM 94,300.50 Baki bulan ini selepas simpanan dan pelaburan RM 188.20",
 		uncounted: "1 pinjaman tanpa baki hutang tidak dikira. Tambah di Komitmen",
 		addOn: "Tambah di Komitmen",
 		split: "Mengikut bila boleh digunakan",
@@ -1686,14 +1686,14 @@ const MW = {
 	},
 	ms: {
 		heading: "Berbanding komitmen anda",
-		heroLeft: "Baki selepas simpanan dan pelaburan, bulan ini",
+		heroLeft: "Baki bulan ini selepas simpanan dan pelaburan",
 		parts: [
-			"Bulan komitmen yang boleh ditampung 4.5 bulan",
+			"Komitmen yang boleh ditampung 4.5 bulan",
 			"Boleh guna sekarang RM 18,500.50 ÷ komitmen RM 4,080.00 sebulan.",
-			"Berbanding isi rumah Malaysia keseluruhan",
+			"Berbanding isi rumah Malaysia secara keseluruhan",
 			"Aset kewangan berbanding hutang Anda 0.2 kali Isi rumah 2.1 kali",
-			"Aset kewangan cair berbanding hutang Anda 3.2% Isi rumah 131.3%",
-			"Isi rumah: Bank Negara Malaysia, Tinjauan Kestabilan Kewangan, separuh kedua 2025 (31 Mac 2026). Sebagai rujukan, bukan sasaran.",
+			"Aset kewangan mudah tunai berbanding hutang Anda 3.2% Isi rumah 131.3%",
+			"Isi rumah: Bank Negara Malaysia, Tinjauan Kestabilan Kewangan, separuh kedua tahun 2025 (31 Mac 2026). Sebagai rujukan, bukan sasaran.",
 			"Disemak 12 Disember 2026.",
 			"Gaji bersih RM 4,268.20",
 			"Komitmen -RM 4,080.00",
@@ -1701,11 +1701,12 @@ const MW = {
 			"Baki selepas simpanan dan pelaburan -RM 311.80",
 			"Komitmen dan simpanan anda melebihi gaji bersih.",
 		],
-		noSalary: "Masukkan gaji untuk melihatnya berbanding gaji bersih.",
+		noSalary:
+			"Masukkan gaji untuk melihat komitmen dan simpanan anda berbanding gaji bersih.",
 		noSalaryLink: "Masukkan gaji",
 		working: "Cara ia dikira",
 		firstWorking:
-			"Setiap nilai ialah yang anda taip, pada tarikhnya sendiri. Petawang tidak menaikkannya ke hari ini atau mencari harga.",
+			"Setiap nilai ialah angka yang anda masukkan, pada tarikh angka itu. Petawang tidak menyelaraskannya kepada nilai hari ini dan tidak mencari harga semasa.",
 		salaryEdit: "/ms/salary#edit",
 		commitments: "/ms/commitments",
 		fromLink:

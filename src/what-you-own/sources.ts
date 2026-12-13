@@ -13,9 +13,12 @@ import type { SavingsSource } from "../guides/savings-sources";
  * BNM's Financial Stability Review for the second half of 2025, published 31 March 2026 (source
  * check rows 23 and 24): Annex Table A.1 gives both household ratios at end-2025, financial assets
  * to debt 213.6% (chapter 1b's "2.1 times") and liquid financial assets to debt 131.3%, both
- * preliminary. Linked to the annex, where both are. Its Malay title is BNM's own, as Commitments'
- * first-half 2024 issue has it; the annex is in English only, so both languages link it. The FSR
- * is now yearly: the next one is expected by the end of March 2027, so it's checked again then.
+ * preliminary. Linked to the annex, where both are. Its Malay title and issue are BNM's own, from
+ * its Malay page (bnm.gov.my/bm/publications/fsr2025h2, "Tinjauan Kestabilan Kewangan: Separuh
+ * Kedua Tahun 2025"), in the lower-case form Commitments gives its first-half 2024 issue. The
+ * annex has a Malay edition ("Tambahan", Jadual A.1, the same figures, "a Awalan" for
+ * preliminary), which the Malay page links (Malay specialist, #313). The FSR is now yearly: the
+ * next one is expected by the end of March 2027, so it's checked again then.
  */
 export const FSR_2025_H2 = {
 	publisher: "BNM",
@@ -24,13 +27,13 @@ export const FSR_2025_H2 = {
 		ms: "Tinjauan Kestabilan Kewangan",
 	},
 	/** Which issue, as Commitments names its issue ("first half 2024"). */
-	issue: { en: "second half 2025", ms: "separuh kedua 2025" },
+	issue: { en: "second half 2025", ms: "separuh kedua tahun 2025" },
 	/** The day BNM published it: the date the households line gives (copy §7). */
 	dated: "2026-03-31",
 	checkedOn: "2026-12-12",
 	href: {
 		en: "https://www.bnm.gov.my/media/la3cqli1/fsr2025h2_en_annex.pdf",
-		ms: "https://www.bnm.gov.my/media/la3cqli1/fsr2025h2_en_annex.pdf",
+		ms: "https://www.bnm.gov.my/media/ds2pyshz/fsr2025h2_bm_annex.pdf",
 	},
 	checkAgainBy: "2027-03-31",
 } as const satisfies SavingsSource & {

@@ -202,8 +202,9 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	/^Tiada hutang disenaraikan\. /gu,
 	// What you own's measures (#313, the approved copy §7): BNM's two household ratios by name, a
 	// measure of households' debt as BNM's Financial Stability Review counts it, as "nisbah khidmat
-	// hutang" is; only as each row's whole label.
-	/^Aset kewangan (?:cair )?berbanding hutang$/gu,
+	// hutang" is ("mudah tunai" is BNM's own Malay for liquid, Jadual A.1); only as each row's whole
+	// label.
+	/^Aset kewangan (?:mudah tunai )?berbanding hutang$/gu,
 	// "How it's worked out" (#313, the approved copy §8): where what's owed comes from, the same
 	// "hutang anda" and "baki hutang" as §3 and §6 (the owner question above), only as the whole
 	// line.
