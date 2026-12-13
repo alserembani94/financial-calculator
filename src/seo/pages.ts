@@ -37,7 +37,12 @@ import { type Lang, LOCALE, pageHref } from "../site/language";
 // The source titles and publishers the pages show, in each language (#110), for citations (#113).
 import { SITE_WORDS } from "../site/words";
 // "How tax relief works"'s sources (#334), LHDN's, as the Tax relief page links them.
-import { TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE } from "../tax/sources";
+import {
+	TAX_ACT,
+	TAX_PUBLIC_RULING,
+	TAX_REFUND_PAGE,
+	TAX_RELIEFS_PAGE,
+} from "../tax/sources";
 import { ORIGIN } from "./origin";
 import { ogTitle, pageTitle, SITE_NAME } from "./titles";
 
@@ -753,7 +758,7 @@ export const GUIDE_SOURCES: Record<
 > = {
 	ccris: [CCRIS_REPORT, ECCRIS_FAQ, CCRIS_PARTICIPANTS],
 	interest: [HP_CONSUMER_GUIDE, PERSONAL_FINANCING_PD],
-	reliefs: [TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE],
+	reliefs: [TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE, TAX_REFUND_PAGE],
 };
 
 /**

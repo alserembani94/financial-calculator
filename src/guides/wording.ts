@@ -263,6 +263,8 @@ function walkWords(f: WalkthroughFigures) {
 			donation: "Donation",
 			reliefs: "Reliefs",
 			zakat: "Zakat",
+			taxSoFar: "Tax so far",
+			atRates: "Tax at the rates",
 			year: "Tax for the year",
 			notYet: "not worked out yet",
 			pcb: "PCB taken in the year",

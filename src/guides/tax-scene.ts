@@ -20,6 +20,10 @@ export interface DrawingWords {
 	readonly donation: string;
 	readonly reliefs: string;
 	readonly zakat: string;
+	/** The tax bar's name on the slice steps, as their sums say it. */
+	readonly taxSoFar: string;
+	/** The tax bar's name once the slices are added up, before rebates. */
+	readonly atRates: string;
 	readonly year: string;
 	readonly notYet: string;
 	readonly pcb: string;
@@ -40,6 +44,7 @@ export type Role =
 	| "pcb"
 	| "pcbBonus"
 	| "refund"
+	| "refundOutline"
 	| "outline"
 	| "rule";
 
@@ -64,7 +69,7 @@ export interface Bar extends Placed {
 	readonly role: Role;
 	/** A thin strip (the true-size strips on the income bar) instead of a full bar. */
 	readonly thin?: true;
-	/** Striped: an amount taken off (donation, reliefs, zakat) or the refund. */
+	/** Striped: an amount taken off (donation, reliefs, zakat). */
 	readonly hatched?: true;
 }
 
@@ -92,80 +97,98 @@ export interface Scene {
 	readonly zoom: ZoomLine;
 	/** The stage's height, in rows: fixed for the whole walkthrough. */
 	readonly rows: number;
+	/** How many phases this step has (the last is its end state). */
+	readonly phases: number;
 }
 
 /** Where a bar sits under its label, in rows. */
 export const BAR_OFFSET = 0.38;
+/** A full bar's height, in rows (the component's `h-6`: 1.5rem of a 3.125rem row). */
+const BAR_HEIGHT = 0.48;
 
-type Draft = Omit<Bar, "opacity"> & { readonly opacity?: number };
-type DraftLabel = Omit<Label, "opacity"> & { readonly opacity?: number };
-type Phase = readonly (Draft | DraftLabel)[];
+/** Before it's first shown, where a block waits instead of its first place. */
+type From = {
+	readonly from?: { readonly row?: number; readonly left?: number };
+};
+type DraftBar = Omit<Bar, "opacity"> & { readonly opacity?: number } & From;
+type DraftLabel = Omit<Label, "opacity"> & {
+	readonly opacity?: number;
+} & From;
+type Draft = DraftBar | DraftLabel;
 
 const pct = (bp: number) => `${(bp / 100).toFixed(1)}%`;
 
-/** The fixed layout every step shares: the slices' rows, then the tax and PCB bars. */
-function layout(f: WalkthroughFigures) {
-	const sliceRows = f.slices.length;
-	const taxRow = sliceRows + 2;
+/** Which step is which: four before the slices, one per slice, three after. */
+export function stepsOf(f: WalkthroughFigures) {
+	const firstSlice = 4;
+	const added = firstSlice + f.slices.length;
+	return {
+		bands: 3,
+		firstSlice,
+		added,
+		rebates: added + 1,
+		pcb: added + 2,
+		count: added + 3,
+	};
+}
+
+/** How many steps the drawing has: the same as the words' (4 + slices + 3). */
+export const sceneSteps = (f: WalkthroughFigures): number => stepsOf(f).count;
+
+/** How many phases step `step` has: the bands and the adding up move twice. */
+export function phaseCount(f: WalkthroughFigures, step: number): number {
+	const at = stepsOf(f);
+	return step === at.bands || step === at.added ? 2 : 1;
+}
+
+/** What every step's picture is drawn with: the layout, the scales and the words. */
+function context(f: WalkthroughFigures, actualSize: boolean, w: DrawingWords) {
+	const taxRow = f.slices.length + 2;
 	const pcbRow = taxRow + 1.15;
 	// The enlarged scale: the larger of PCB and the tax at the rates fills about 90% of the width,
 	// rounded up to a whole RM500 so the scale reads plainly.
 	const biggest = Math.max(f.pcbForYear, f.taxAtRates);
 	const zoomTo = Math.ceil((biggest * 1.1) / 50_000) * 50_000 || 1;
-	return { taxRow, pcbRow, rows: pcbRow + 1.05, zoomTo };
+	const onIncome = (v: Sen) => (v / f.income) * 100;
+	return {
+		f,
+		w,
+		actualSize,
+		at: stepsOf(f),
+		taxRow,
+		pcbRow,
+		rows: pcbRow + 1.05,
+		onIncome,
+		// The tax and PCB bars: enlarged, or (actual size) on the income bar's own scale.
+		onTax: (v: Sen) => (actualSize ? onIncome(v) : (v / zoomTo) * 100),
+	};
 }
+type Context = ReturnType<typeof context>;
 
-/** How many phases step `step` has (the last is its end state). */
-export function phaseCount(f: WalkthroughFigures, step: number): number {
-	return sequence(f, false, words0)[step]?.length ?? 1;
-}
-
-// Phase counts don't depend on the words or the size: a stand-in to count with.
-const words0: DrawingWords = {
-	income: "",
-	afterDonations: "",
-	chargeable: "",
-	donation: "",
-	reliefs: "",
-	zakat: "",
-	year: "",
-	notYet: "",
-	pcb: "",
-	refund: "",
-	share: () => "",
-	shareBefore: () => "",
-};
+const rm = guideMoney;
+const amount = (text: string): LabelPart => ({ text, tone: "strong" });
+const label = (
+	id: string,
+	row: number,
+	left: number,
+	parts: LabelPart[],
+	end?: true,
+): DraftLabel => ({
+	id,
+	kind: "label",
+	row,
+	left,
+	parts,
+	...(end && { end }),
+});
 
 /** Every step's phases, each the picture after it, before the fixed blocks are added. */
-function sequence(
-	f: WalkthroughFigures,
-	actualSize: boolean,
-	w: DrawingWords,
-): readonly (readonly Phase[])[] {
-	const { taxRow, pcbRow, zoomTo } = layout(f);
+function sequence(c: Context): readonly (readonly (readonly Draft[])[])[] {
+	const { f, w, onIncome, onTax, taxRow, pcbRow, actualSize } = c;
 	const n = f.slices.length;
-	const onIncome = (v: Sen) => (v / f.income) * 100;
-	// The tax and PCB bars: enlarged, or (actual size) on the income bar's own scale.
-	const onTax = (v: Sen) => (actualSize ? onIncome(v) : (v / zoomTo) * 100);
-	const rm = guideMoney;
-	const amount = (text: string): LabelPart => ({ text, tone: "strong" });
-	const label = (
-		id: string,
-		row: number,
-		left: number,
-		parts: LabelPart[],
-		end?: true,
-	): DraftLabel => ({
-		id,
-		kind: "label",
-		row,
-		left,
-		parts,
-		...(end && { end }),
-	});
 
 	// The income bar, cut off at `end`: twelve months of salary, then the bonus.
-	const incomeBar = (end: Sen): Draft[] =>
+	const incomeBar = (end: Sen): DraftBar[] =>
 		Array.from({ length: 13 }, (_, i) => {
 			const from = i * f.salary;
 			const size = i < 12 ? f.salary : f.bonus;
@@ -180,7 +203,7 @@ function sequence(
 				opacity: shown > 0 ? 1 : 0,
 			};
 		});
-	const off = (id: string, from: Sen, size: Sen, row: number): Draft => ({
+	const off = (id: string, from: Sen, size: Sen, row: number): DraftBar => ({
 		id,
 		kind: "bar",
 		row,
@@ -188,8 +211,10 @@ function sequence(
 		width: onIncome(size),
 		role: "off",
 		hatched: true,
+		// It lifts off the income bar.
+		from: { row: 0 },
 	});
-	const gone = <T extends Draft | DraftLabel>(blocks: T[]): T[] =>
+	const gone = <T extends Draft>(blocks: T[]): T[] =>
 		blocks.map((b) => ({ ...b, opacity: 0 }));
 
 	// Step 2: the donation, off the top end of the bar.
@@ -223,7 +248,7 @@ function sequence(
 	const takenOff = () => [donation, ...reliefs];
 
 	// Step 4: chargeable income cut into its slices, one row each.
-	const band = (k: number, own: boolean): Draft => ({
+	const band = (k: number, own: boolean): DraftBar => ({
 		id: `slice-${k + 1}`,
 		kind: "bar",
 		row: own ? k + 1 : 0,
@@ -236,44 +261,42 @@ function sequence(
 			amount(guideRate(f.slices[k].rateBp)),
 		]);
 	// Steps 5 on: each slice's tax, on the enlarged scale, in its own row.
-	const piece = (k: number, row = k + 1): Draft => {
-		const before = f.slices[k].taxSoFar - f.slices[k].tax;
-		return {
-			id: `slice-${k + 1}`,
-			kind: "bar",
-			row,
-			left: onTax(before),
-			width: onTax(f.slices[k].tax),
-			role: "tax",
-		};
-	};
+	const before = (k: number) => f.slices[k].taxSoFar - f.slices[k].tax;
+	const piece = (k: number, row = k + 1): DraftBar => ({
+		id: `slice-${k + 1}`,
+		kind: "bar",
+		row,
+		left: onTax(before(k)),
+		width: onTax(f.slices[k].tax),
+		role: "tax",
+	});
 	const pieceLabel = (k: number) => {
 		const s = f.slices[k];
-		const before = s.taxSoFar - s.tax;
 		// Past the middle, the label ends at the piece's end so it stays inside the stage.
-		const far = onTax(before) > 40;
+		const far = onTax(before(k)) > 40;
 		return label(
 			`slice-${k + 1}-label`,
 			k + 1,
-			far ? onTax(s.taxSoFar) : onTax(before),
+			far ? onTax(s.taxSoFar) : onTax(before(k)),
 			[{ text: `${guideRate(s.rateBp)} ` }, amount(rm(s.tax))],
 			far || undefined,
 		);
 	};
 	const ks = f.slices.map((_, k) => k);
 	// The tax bar, filled up to `end`: the pieces side by side.
-	const taxBar = (end: Sen): Draft[] =>
-		ks.map((k) => {
-			const before = f.slices[k].taxSoFar - f.slices[k].tax;
-			return {
-				...piece(k, taxRow),
-				width: onTax(Math.max(0, Math.min(f.slices[k].taxSoFar, end) - before)),
-			};
-		});
-	const rebated = f.taxAtRates - f.taxForYear;
+	const taxBar = (end: Sen): DraftBar[] =>
+		ks.map((k) => ({
+			...piece(k, taxRow),
+			width: onTax(
+				Math.max(0, Math.min(f.slices[k].taxSoFar, end) - before(k)),
+			),
+		}));
+	// Labels that end at a point on the enlarged bars would run off the stage's left edge at
+	// actual size, where those points are a few percent across: they're drawn zoomed in only.
+	const zoomedOnly = actualSize ? 0 : 1;
 
-	const steps: Phase[][] = [
-		[[...incomeBar(f.income)]],
+	return [
+		[incomeBar(f.income)],
 		[[...incomeBar(f.afterDonations), donation, donationLabel]],
 		[[...incomeBar(f.chargeable), ...takenOff(), donationLabel, reliefsLabel]],
 		[
@@ -289,7 +312,7 @@ function sequence(
 				...ks.map(bandLabel),
 			],
 		],
-		...ks.map((k): Phase[] => [
+		...ks.map((k) => [
 			[
 				...incomeBar(f.chargeable),
 				...ks.map((j) => (j <= k ? piece(j) : band(j, true))),
@@ -312,22 +335,28 @@ function sequence(
 			[
 				...incomeBar(f.chargeable),
 				...taxBar(f.taxForYear),
+				// Zakat lifts off the tax bar's end. The RM400 rebate never applies in the example
+				// (tax-walkthrough.test.ts checks every year), so zakat is all that comes off.
 				{
 					id: "zakat",
 					kind: "bar",
 					row: n,
 					left: onTax(f.taxForYear),
-					width: onTax(rebated),
+					width: onTax(f.zakat),
 					role: "off",
 					hatched: true,
+					from: { row: taxRow },
 				},
-				label(
-					"zakat-label",
-					n,
-					onTax(f.taxAtRates),
-					[{ text: `${w.zakat} ` }, amount(`− ${rm(rebated)}`)],
-					true,
-				),
+				{
+					...label(
+						"zakat-label",
+						n,
+						onTax(f.taxForYear + f.zakat),
+						[{ text: `${w.zakat} ` }, amount(`− ${rm(f.zakat)}`)],
+						true,
+					),
+					opacity: zoomedOnly,
+				},
 			],
 		],
 		[
@@ -341,7 +370,6 @@ function sequence(
 					left: onTax(f.taxForYear),
 					width: onTax(f.refund),
 					role: "refund",
-					hatched: true,
 				},
 				{
 					id: "refund-pcb",
@@ -349,67 +377,52 @@ function sequence(
 					row: pcbRow,
 					left: onTax(f.taxForYear),
 					width: onTax(f.refund),
-					role: "outline",
+					role: "refundOutline",
 				},
-				label(
-					"refund-label",
-					taxRow - 1.25,
-					onTax(f.pcbForYear),
-					[{ text: `${w.refund} ` }, amount(rm(f.refund))],
-					true,
-				),
+				{
+					// Just above the tax bar's own label, so the two never meet, whatever their length.
+					...label(
+						"refund-label",
+						taxRow - 0.5,
+						onTax(f.pcbForYear),
+						[{ text: `${w.refund} ` }, amount(rm(f.refund))],
+						true,
+					),
+					opacity: zoomedOnly,
+				},
 			],
 		],
 	];
-	return steps;
 }
 
 /** The blocks on screen at every step: the top bar's outline and label, and the two bars to compare. */
-function fixed(
-	f: WalkthroughFigures,
-	step: number,
-	actualSize: boolean,
-	w: DrawingWords,
-): (Draft | DraftLabel)[] {
-	const { taxRow, pcbRow, zoomTo } = layout(f);
-	const n = f.slices.length;
-	const onIncome = (v: Sen) => (v / f.income) * 100;
-	const onTax = (v: Sen) => (actualSize ? onIncome(v) : (v / zoomTo) * 100);
-	const rm = guideMoney;
+function fixed(c: Context, step: number): Draft[] {
+	const { f, w, at, onIncome, onTax, taxRow, pcbRow } = c;
 	const income = rm(f.income);
-	const firstSlice = 4;
-	const added = firstSlice + n;
-	const rebates = added + 1;
-	const top: LabelPart[] =
+	const [topName, topAmount] =
 		step === 0
-			? [{ text: `${w.income} ` }, { text: income, tone: "strong" }]
+			? [w.income, f.income]
 			: step === 1
-				? [
-						{ text: `${w.afterDonations} ` },
-						{ text: rm(f.afterDonations), tone: "strong" },
-					]
-				: [
-						{ text: `${w.chargeable} ` },
-						{ text: rm(f.chargeable), tone: "strong" },
-					];
-	// The tax bar's words: not worked out until the first slice; then the tax so far, before
-	// rebates; from the rebates step, the year's tax.
-	const taxSoFar =
-		step < firstSlice
-			? null
-			: step < added
-				? f.slices[step - firstSlice].taxSoFar
-				: step < rebates
-					? f.taxAtRates
-					: f.taxForYear;
-	const tax: LabelPart[] =
-		taxSoFar === null
-			? [{ text: `${w.year} ` }, { text: w.notYet, tone: "muted" }]
+				? [w.afterDonations, f.afterDonations]
+				: [w.chargeable, f.chargeable];
+	// The tax bar's words: not worked out until the first slice; then the tax so far, then the tax
+	// at the rates, both before rebates; from the rebates step, the year's tax.
+	const [taxName, tax] =
+		step < at.firstSlice
+			? [w.year, null]
+			: step < at.added
+				? [w.taxSoFar, f.slices[step - at.firstSlice].taxSoFar]
+				: step < at.rebates
+					? [w.atRates, f.taxAtRates]
+					: [w.year, f.taxForYear];
+	const taxParts: LabelPart[] =
+		tax === null
+			? [{ text: `${taxName} ` }, { text: w.notYet, tone: "muted" }]
 			: [
-					{ text: `${w.year} ` },
-					{ text: rm(taxSoFar), tone: "strong" },
+					{ text: `${taxName} ` },
+					amount(rm(tax)),
 					{
-						text: ` · ${(step < rebates ? w.shareBefore : w.share)(pct(shareBp(taxSoFar, f.income)), income)}`,
+						text: ` · ${(step < at.rebates ? w.shareBefore : w.share)(pct(shareBp(tax, f.income)), income)}`,
 					},
 				];
 	return [
@@ -421,7 +434,10 @@ function fixed(
 			width: 100,
 			role: "outline",
 		},
-		{ id: "income-label", kind: "label", row: 0, left: 0, parts: top },
+		label("income-label", 0, 0, [
+			{ text: `${topName} ` },
+			amount(rm(topAmount)),
+		]),
 		// True size: what PCB and the tax are as parts of the income bar.
 		{
 			id: "pcb-true",
@@ -437,10 +453,10 @@ function fixed(
 			kind: "bar",
 			row: 0.26,
 			left: 0,
-			width: onIncome(taxSoFar ?? 0),
+			width: onIncome(tax ?? 0),
 			role: "tax",
 			thin: true,
-			opacity: taxSoFar ? 1 : 0,
+			opacity: tax === null ? 0 : 1,
 		},
 		{
 			id: "rule",
@@ -458,7 +474,7 @@ function fixed(
 			width: 100,
 			role: "outline",
 		},
-		{ id: "tax-label", kind: "label", row: taxRow, left: 0, parts: tax },
+		label("tax-label", taxRow, 0, taxParts),
 		{
 			id: "pcb-salary",
 			kind: "bar",
@@ -475,24 +491,27 @@ function fixed(
 			width: onTax(f.pcbOnBonus),
 			role: "pcbBonus",
 		},
-		{
-			id: "pcb-label",
-			kind: "label",
-			row: pcbRow,
-			left: 0,
-			parts: [
-				{ text: `${w.pcb} ` },
-				{ text: rm(f.pcbForYear), tone: "strong" },
-				{
-					text: ` · ${w.share(pct(f.shares.pcbBp), income)}`,
-				},
-			],
-		},
+		label("pcb-label", pcbRow, 0, [
+			{ text: `${w.pcb} ` },
+			amount(rm(f.pcbForYear)),
+			{ text: ` · ${w.share(pct(f.shares.pcbBp), income)}` },
+		]),
 	];
 }
 
-const settle = (b: Draft | DraftLabel): Block =>
-	({ ...b, opacity: b.opacity ?? 1 }) as Block;
+/** A draft as drawn: its opacity settled (shown unless it says otherwise), its waiting place dropped. */
+function settle({ from: _from, ...b }: Draft): Block {
+	return b.kind === "bar"
+		? { ...b, opacity: b.opacity ?? 1 }
+		: { ...b, opacity: b.opacity ?? 1 };
+}
+
+/** Where a block waits, unseen, before it's first shown. */
+const waiting = (b: Draft): Block => ({
+	...settle(b),
+	...b.from,
+	opacity: 0,
+});
 
 /**
  * The drawing at `step` (from 0) and `phase` (from 0; past the step's last phase means its end
@@ -506,16 +525,16 @@ export function scene(
 	phase: number,
 	{ actualSize }: { actualSize: boolean },
 ): Scene {
-	const { taxRow, rows, zoomTo } = layout(f);
-	const steps = sequence(f, actualSize, w);
+	const c = context(f, actualSize, w);
+	const steps = sequence(c);
 	// Walk the whole sequence up to here, so a block that has gone stays where it was last seen,
-	// and one not shown yet waits where it first appears.
+	// and one not shown yet waits where it starts.
 	const last = new Map<string, Block>();
 	const first = new Map<string, Block>();
 	for (const [s, phases] of steps.entries()) {
 		for (const [ph, p] of phases.entries()) {
-			const here = [...fixed(f, s, actualSize, w), ...p];
-			for (const b of here) if (!first.has(b.id)) first.set(b.id, settle(b));
+			const here = [...fixed(c, s), ...p];
+			for (const b of here) if (!first.has(b.id)) first.set(b.id, waiting(b));
 			if (s > step || (s === step && ph > phase)) continue;
 			const shown = new Set(here.map((b) => b.id));
 			for (const [id, b] of last)
@@ -523,24 +542,27 @@ export function scene(
 			for (const b of here) last.set(b.id, settle(b));
 		}
 	}
-	const blocks = [...first.values()].map(
-		(b) => last.get(b.id) ?? { ...b, opacity: 0 },
-	);
-	const toPcb = actualSize
-		? (f.pcbForYear / f.income) * 100
-		: (f.pcbForYear / zoomTo) * 100;
 	return {
-		blocks,
-		rows,
+		blocks: [...first.values()].map((b) => last.get(b.id) ?? b),
+		rows: c.rows,
+		phases: steps[step]?.length ?? 1,
 		zoom: {
-			from: (f.pcbForYear / f.income) * 100,
-			to: toPcb,
-			fromRow: 0.9,
-			toRow: taxRow + BAR_OFFSET,
+			from: c.onIncome(f.pcbForYear),
+			to: c.onTax(f.pcbForYear),
+			fromRow: BAR_OFFSET + BAR_HEIGHT,
+			toRow: c.taxRow + BAR_OFFSET,
 		},
 	};
 }
 
-/** How many steps the drawing has: the same as the words' (4 + slices + 3). */
-export const sceneSteps = (f: WalkthroughFigures): number =>
-	f.slices.length + 7;
+/**
+ * The drawing's labels as text, top to bottom: what a screen reader gets in place of the drawing,
+ * so nothing is only in the picture.
+ */
+export function sceneText(shown: Scene): string {
+	const lines = shown.blocks
+		.filter((b): b is Label => b.kind === "label" && b.opacity > 0)
+		.sort((a, b) => a.row - b.row || a.left - b.left)
+		.map((b) => b.parts.map((p) => p.text).join(""));
+	return `${lines.join(". ")}.`;
+}

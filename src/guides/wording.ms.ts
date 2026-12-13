@@ -250,6 +250,8 @@ function walkWords(f: WalkthroughFigures): Words<typeof en.RELIEFS.walk> {
 			donation: "Derma",
 			reliefs: "Pelepasan",
 			zakat: "Zakat",
+			taxSoFar: "Cukai setakat ini",
+			atRates: "Cukai mengikut kadar",
 			year: "Cukai setahun",
 			notYet: "belum dikira",
 			pcb: "PCB dipotong dalam setahun",

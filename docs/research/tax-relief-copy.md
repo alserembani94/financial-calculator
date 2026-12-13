@@ -496,6 +496,8 @@ The shared guide frame (as `/ccris` and `/interest`): headed sections, sources, 
 | guide.walk.drawing.donation | Donation | Derma |
 | guide.walk.drawing.reliefs | Reliefs | Pelepasan |
 | guide.walk.drawing.zakat | Zakat | Zakat |
+| guide.walk.drawing.taxSoFar (draft, #372: the tax bar's name on the slice steps, PM372-2; the slices' own sums line) | Tax so far | Cukai setakat ini |
+| guide.walk.drawing.atRates (draft, #372: the tax bar's name on the adding-up step, PM372-2; the copy doc's "Tax pieces, added up") | Tax at the rates | Cukai mengikut kadar |
 | guide.walk.drawing.year | Tax for the year | Cukai setahun |
 | guide.walk.drawing.notYet | not worked out yet | belum dikira |
 | guide.walk.drawing.pcb | PCB taken in the year | PCB dipotong dalam setahun |
@@ -520,7 +522,7 @@ The shared guide frame (as `/ccris` and `/interest`): headed sections, sources, 
 | guide.petawang.text | (as §2 `page.onlyWorking`) | (as §2 `page.onlyWorking`) |
 | guide.toTool | See your reliefs against each limit on Tax relief | Lihat pelepasan anda berbanding setiap had di halaman Pelepasan cukai |
 | **Sources** | | |
-| guide.sources | LHDN, Income Tax Act 1967, online version as at 1 January 2026. LHDN, Public Ruling No. 7/2025. LHDN, Tax reliefs page. Each checked 12 December 2026. | LHDN, Akta Cukai Pendapatan 1967, versi dalam talian setakat 1 Januari 2026 (dalam bahasa Inggeris). LHDN, Ketetapan Umum No. 7/2025. LHDN, halaman Pelepasan Cukai. Setiap satu disemak 12 Disember 2026. |
+| guide.sources (draft, #372: LHDN's tax refund page added, for the walkthrough's refund line; Atif agreed 13 December 2026) | LHDN, Income Tax Act 1967, online version as at 1 January 2026. LHDN, Public Ruling No. 7/2025. LHDN, Tax reliefs page. Each checked 12 December 2026. LHDN, Tax refund page, checked 13 December 2026. | LHDN, Akta Cukai Pendapatan 1967, versi dalam talian setakat 1 Januari 2026 (dalam bahasa Inggeris). LHDN, Ketetapan Umum No. 7/2025. LHDN, halaman Pelepasan Cukai. Setiap satu disemak 12 Disember 2026. LHDN, halaman Cukai Terlebih Bayar, disemak 13 Disember 2026. |
 | guide.licence | (as copy §14: "This text is shared under CC BY 4.0.") | (sama: "Teks ini dikongsi di bawah CC BY 4.0.") |
 
 As built (#334): every figure in the guide (the limits, RM400 and RM35,000, 10%, and the whole worked example) comes from the latest year's rules through `reliefsGuideFigures` (src/guides/relief-example.ts), and shows in the app's format, whole ringgit with a no-break space ("RM 2,490"; sen only where there are any). The order of the working is a numbered list. The sources are listed by the guide frame one per line, each with its own "Checked" day. Each also has a "check again by" date of 31 March 2027 (when LHDN has opened e-Filing for the 2026 return, spec #305), which isn't shown on the page: it's a build-time reminder (`guideWarnings`), as on /ccris and /interest. On the Malay page the frame marks every source whose link is English only "(dalam bahasa Inggeris)", so Public Ruling No. 7/2025 reads "Ketetapan Umum No. 7/2025 (dalam bahasa Inggeris)" there, which the Malay `guide.sources` above doesn't say (draft: drop it if LHDN's Malay ruling is linked instead).

@@ -1,12 +1,13 @@
 import { useId, useState } from "react";
-import { Button, Card } from "#/design-system";
+import { Button, Card, tv } from "#/design-system";
 import {
 	BAR_OFFSET,
 	type Bar,
 	type DrawingWords,
 	type Label,
-	type Role,
+	type Scene,
 	scene,
+	sceneText,
 } from "./tax-scene";
 import type { WalkStep, WalkthroughFigures } from "./tax-walkthrough";
 
@@ -32,35 +33,64 @@ export interface WalkWords {
 const ROW_REM = 3.125;
 const rows = (n: number) => `${n * ROW_REM}rem`;
 
-/** Each role's colour: the theme's chart colours, so light, dark and the colour checks hold. */
-const ROLE: Record<Role, string> = {
-	salary: "bg-chart-takehome",
-	bonus: "bg-chart-takehome/50",
-	off: "bg-chart-socso",
-	band: "bg-chart-epf",
-	tax: "bg-chart-eis",
-	pcb: "bg-chart-pcb",
-	pcbBonus: "bg-chart-pcb/55",
-	refund: "border-2 border-chart-pcb border-dashed",
-	outline: "border border-line-neutral bg-surface-neutral",
-	rule: "bg-line-neutral",
-};
+/**
+ * A bar in the drawing. Its colours are the theme's chart colours, so light, dark and the
+ * colour-vision checks hold; what's taken off is striped too, so it never relies on colour alone.
+ */
+const drawnBar = tv({
+	base: "absolute",
+	variants: {
+		role: {
+			salary: "bg-chart-takehome",
+			bonus: "bg-chart-takehome/50",
+			off: "bg-chart-socso",
+			band: "bg-chart-epf",
+			tax: "bg-chart-eis",
+			pcb: "bg-chart-pcb",
+			pcbBonus: "bg-chart-pcb/55",
+			// The PCB that comes back: PCB's colour, faint, on the tax bar past the year's tax.
+			refund: "border-2 border-chart-pcb border-dashed bg-chart-pcb/25",
+			// The same amount marked on the PCB bar, as an outline only so the bar keeps its length.
+			refundOutline: "border-2 border-content-primary border-dashed",
+			outline: "border border-line-neutral bg-surface-neutral",
+			rule: "h-px bg-line-neutral",
+		},
+		size: { full: "h-6 rounded-bar", thin: "z-10 h-3 rounded-bar" },
+		// A thin edge in the card's colour, so pieces side by side read as pieces.
+		edged: { true: "ring-1 ring-surface-elevated ring-inset" },
+		// Hidden blocks also drop out of the browser's find.
+		hidden: { true: "invisible" },
+	},
+});
+
+const labelPart = tv({
+	variants: {
+		tone: {
+			strong: "font-numeric font-semibold text-content-primary",
+			muted: "italic",
+		},
+	},
+});
 
 function DrawnBar({ bar }: { bar: Bar }) {
-	const height =
-		bar.role === "rule"
-			? "h-px"
-			: bar.thin
-				? "h-3 rounded-xs"
-				: "h-6 rounded-sm";
-	const inset =
-		bar.role === "outline" || bar.role === "rule" || bar.role === "refund"
-			? ""
-			: "ring-1 ring-surface-elevated ring-inset";
+	const plain =
+		bar.role === "outline" ||
+		bar.role === "rule" ||
+		bar.role === "refund" ||
+		bar.role === "refundOutline";
 	return (
 		<div
 			data-block={bar.id}
-			className={`absolute ${height} ${ROLE[bar.role]} ${inset} ${bar.hatched ? "bg-hatch-off" : ""} ${bar.thin ? "z-10" : ""}`}
+			className={`${drawnBar({
+				role: bar.role,
+				size: bar.role === "rule" ? undefined : bar.thin ? "thin" : "full",
+				edged: !plain,
+				hidden: bar.opacity === 0,
+			})} ${
+				// Outside `tv`: tailwind-merge reads the stripes (a background image) as a background
+				// colour and would drop the role's colour under them.
+				bar.hatched ? "bg-hatch-off" : ""
+			}`}
 			style={{
 				top: rows(bar.row + (bar.role === "rule" ? 0 : BAR_OFFSET)),
 				left: `${bar.left}%`,
@@ -75,7 +105,7 @@ function DrawnLabel({ label }: { label: Label }) {
 	return (
 		<div
 			data-block={label.id}
-			className={`absolute whitespace-nowrap text-content-secondary text-small ${label.end ? "-translate-x-full" : ""}`}
+			className={`absolute whitespace-nowrap text-content-secondary text-small ${label.end ? "-translate-x-full" : ""} ${label.opacity === 0 ? "invisible" : ""}`}
 			style={{
 				top: rows(label.row),
 				left: `${label.left}%`,
@@ -83,18 +113,9 @@ function DrawnLabel({ label }: { label: Label }) {
 			}}
 		>
 			{label.parts.map((part, k) => (
-				<span
-					// A label's parts never reorder.
-					// biome-ignore lint/suspicious/noArrayIndexKey: fixed order, no state
-					key={k}
-					className={
-						part.tone === "strong"
-							? "font-semibold text-content-primary"
-							: part.tone === "muted"
-								? "italic"
-								: undefined
-					}
-				>
+				// A label's parts never reorder.
+				// biome-ignore lint/suspicious/noArrayIndexKey: fixed order, no state
+				<span key={k} className={labelPart({ tone: part.tone })}>
 					{part.text}
 				</span>
 			))}
@@ -102,23 +123,19 @@ function DrawnLabel({ label }: { label: Label }) {
 	);
 }
 
+/** The zoom lines' look: dashed and faint, so they guide the eye without reading as bars. */
+const ZOOM_LINE = {
+	stroke: "currentColor",
+	strokeDasharray: "3 3",
+	opacity: 0.55,
+} as const;
+
 /**
- * The drawing (#372): the step's end state, still. Hidden from screen readers: every figure in it
- * is also in the step's sentence or sums. The stage's height is fixed for the whole walkthrough,
- * so nothing under it moves between steps.
+ * The drawing (#372): the step's end state, still. Hidden from screen readers, who get its labels
+ * as text instead (`sceneText`). The stage's height is fixed for the whole walkthrough, so nothing
+ * under it moves between steps.
  */
-function Drawing({
-	figures,
-	words,
-	step,
-}: {
-	figures: WalkthroughFigures;
-	words: DrawingWords;
-	step: number;
-}) {
-	const shown = scene(figures, words, step, Number.POSITIVE_INFINITY, {
-		actualSize: false,
-	});
+function Drawing({ shown }: { shown: Scene }) {
 	const y = (row: number) => `${(row / shown.rows) * 100}%`;
 	return (
 		<div
@@ -131,23 +148,21 @@ function Drawing({
 				aria-hidden="true"
 				className="absolute inset-0 size-full overflow-visible text-content-secondary"
 			>
+				{/* The zoom: from the income bar's left edge, and from its true-size PCB strip's end,
+				    down to the enlarged tax and PCB bars. */}
 				<line
 					x1="0"
 					y1={y(shown.zoom.fromRow)}
 					x2="0"
 					y2={y(shown.zoom.toRow)}
-					stroke="currentColor"
-					strokeDasharray="3 3"
-					opacity={0.55}
+					{...ZOOM_LINE}
 				/>
 				<line
 					x1={`${shown.zoom.from}%`}
 					y1={y(shown.zoom.fromRow)}
 					x2={`${shown.zoom.to}%`}
 					y2={y(shown.zoom.toRow)}
-					stroke="currentColor"
-					strokeDasharray="3 3"
-					opacity={0.55}
+					{...ZOOM_LINE}
 				/>
 			</svg>
 			{shown.blocks.map((block) =>
@@ -193,8 +208,10 @@ function Sums({ lines }: { lines: WalkStep["sums"] }) {
  * itself. On Back or Next a polite live region reads "Step n of N, heading." and the sentence
  * (#364); focus moves to Next when Back becomes disabled or Start again is pressed. Under it, the
  * bonus PCB note, a closed "See every step as text" (native `details`, so the browser's find
- * reaches it), and the Tax relief line. The drawing (#372) sits between the
- * heading and the sentence, hidden from screen readers.
+ * reaches it), and the Tax relief line. The drawing (#372) sits straight under Back and Next, at a
+ * fixed height, so the buttons and the drawing never move whatever the heading wraps to. It's
+ * hidden from screen readers; its labels follow the sums as text (`sceneText`), and each step in
+ * the text version has them too, so no figure is only in the picture.
  */
 export function TaxWalkthrough({
 	words,
@@ -211,6 +228,10 @@ export function TaxWalkthrough({
 	const nextId = useId();
 	const step = steps[index];
 	const lastStep = index === total - 1;
+	const drawn = (at: number) =>
+		scene(figures, words.drawing, at, Number.POSITIVE_INFINITY, {
+			actualSize: false,
+		});
 
 	const go = (to: number) => {
 		const shown = steps[to];
@@ -241,9 +262,14 @@ export function TaxWalkthrough({
 						{words.counter(index + 1, total)}
 					</span>
 				</div>
+				<Drawing shown={drawn(index)} />
 				<div className="flex flex-wrap items-center justify-between gap-2">
 					<h3 className="text-title-sm">{step.heading}</h3>
-					<span aria-hidden="true" className="flex flex-wrap gap-1.5">
+					<span
+						aria-hidden="true"
+						data-testid="walk-dots"
+						className="flex flex-wrap gap-1.5"
+					>
 						{steps.map((s, k) => (
 							<span
 								key={s.id}
@@ -252,10 +278,10 @@ export function TaxWalkthrough({
 						))}
 					</span>
 				</div>
-				<Drawing figures={figures} words={words.drawing} step={index} />
 				<p className="text-body">{step.sentence}</p>
 				{/* Keyed by step, so a step's list never keeps a row from the one before. */}
 				<Sums key={step.id} lines={step.sums} />
+				<p className="sr-only">{sceneText(drawn(index))}</p>
 				{step.small ? (
 					<p className="text-content-secondary text-small">{step.small}</p>
 				) : null}
@@ -269,11 +295,14 @@ export function TaxWalkthrough({
 					{words.textVersion}
 				</summary>
 				<ol className="flex flex-col gap-4 px-4 pb-4">
-					{steps.map((s) => (
+					{steps.map((s, k) => (
 						<li key={s.id} className="flex flex-col gap-2">
 							<h3 className="text-title-sm">{s.heading}</h3>
 							<p className="text-body">{s.sentence}</p>
 							<Sums lines={s.sums} />
+							<p className="text-content-secondary text-small">
+								{sceneText(drawn(k))}
+							</p>
 							{s.small ? (
 								<p className="text-content-secondary text-small">{s.small}</p>
 							) : null}

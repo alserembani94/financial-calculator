@@ -21,7 +21,12 @@ import {
 import { ogTitle } from "#/seo/titles";
 import * as siteEn from "#/site/wording";
 import * as siteMs from "#/site/wording.ms";
-import { TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE } from "#/tax/sources";
+import {
+	TAX_ACT,
+	TAX_PUBLIC_RULING,
+	TAX_REFUND_PAGE,
+	TAX_RELIEFS_PAGE,
+} from "#/tax/sources";
 import * as taxEn from "#/tax/wording";
 import * as taxMs from "#/tax/wording.ms";
 import { guideMoney, reliefsGuideFigures } from "./relief-example";
@@ -126,6 +131,8 @@ describe("the copy (#334, tax-relief-copy.md §15)", () => {
 			"donation",
 			"reliefs",
 			"zakat",
+			"taxSoFar",
+			"atRates",
 			"year",
 			"notYet",
 			"pcb",
@@ -176,6 +183,9 @@ describe("the copy (#334, tax-relief-copy.md §15)", () => {
 			i === 0
 				? "Each checked 12 December 2026."
 				: "Setiap satu disemak 12 Disember 2026.",
+		);
+		expect(sources).toContain(
+			i === 0 ? "checked 13 December 2026." : "disemak 13 Disember 2026.",
 		);
 	});
 
@@ -249,12 +259,19 @@ describe("the sources' check-again-by dates (#334)", () => {
 			TAX_ACT,
 			TAX_PUBLIC_RULING,
 			TAX_RELIEFS_PAGE,
+			TAX_REFUND_PAGE,
 		]);
 		for (const source of GUIDE_SOURCES.reliefs) {
 			expect(source.checkAgainBy).toBe("2027-03-31");
 			expect(isRealDay(source.checkAgainBy ?? ""), source.title.en).toBe(true);
-			expect(source.checkedOn).toBe("2026-12-12");
 		}
+		// The refund page (#372) was checked a day after the others.
+		expect(GUIDE_SOURCES.reliefs.map((s) => s.checkedOn)).toEqual([
+			"2026-12-12",
+			"2026-12-12",
+			"2026-12-12",
+			"2026-12-13",
+		]);
 	});
 
 	it("warn only once their date has passed, naming the guide, the source and its file", () => {
@@ -267,6 +284,7 @@ describe("the sources' check-again-by dates (#334)", () => {
 				"Income Tax Act 1967, online version as at 1 January 2026",
 				"Public Ruling No. 7/2025",
 				"Tax reliefs page",
+				"Tax refund page",
 			].map(
 				(title) =>
 					`guides: /reliefs: the "check again by" date of its source "${title}", 2027-03-31, has passed. Check the page against the law as it stands, then set a new date in src/tax/sources.ts.`,
@@ -366,7 +384,7 @@ describe("the How tax relief works page (#334)", () => {
 		expect(router.state.location.pathname).toBe("/tax-relief");
 	});
 
-	it("lists LHDN's three sources, each linked in a new tab with the day it was checked", async () => {
+	it("lists LHDN's four sources, each linked in a new tab with the day it was checked", async () => {
 		await visit("/reliefs");
 		const sources = screen.getByRole("region", {
 			name: siteEn.READING.sources,
@@ -379,16 +397,16 @@ describe("the How tax relief works page (#334)", () => {
 			"Source: LHDN, Income Tax Act 1967, online version as at 1 January 2026 (opens in a new tab). Checked 12 December 2026.",
 			"Source: LHDN, Public Ruling No. 7/2025 (opens in a new tab). Checked 12 December 2026.",
 			"Source: LHDN, Tax reliefs page (opens in a new tab). Checked 12 December 2026.",
+			"Source: LHDN, Tax refund page (opens in a new tab). Checked 13 December 2026.",
 		]);
 		expect(
 			within(sources)
 				.getAllByRole("link")
 				.map((a) => [a.getAttribute("href"), a.getAttribute("target")]),
 		).toEqual(
-			[TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE].map((s) => [
-				s.href.en,
-				"_blank",
-			]),
+			[TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE, TAX_REFUND_PAGE].map(
+				(s) => [s.href.en, "_blank"],
+			),
 		);
 		for (const source of GUIDE_SOURCES.reliefs)
 			expect(source.href.en).toMatch(/^https:\/\/www\.hasil\.gov\.my\//);

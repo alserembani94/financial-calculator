@@ -6,6 +6,9 @@ import { TaxWalkthrough } from "./TaxWalkthrough";
 import { walkthroughFigures } from "./tax-walkthrough";
 import { GUIDE_WORDS } from "./words";
 
+/** The figures the walkthrough's words were built from (wording.ts), for its drawing. */
+const WALK_FIGURES = walkthroughFigures(LATEST_YEAR);
+
 /**
  * "How tax relief works" (#334, tax-relief-copy.md §15), under Guides: Deductions after PCB: relief,
  * rebate and donation, one year's tax step by step (`TaxWalkthrough`, spec #370, every figure from
@@ -16,9 +19,6 @@ import { GUIDE_WORDS } from "./words";
  * sections in a `GuidePage`, with no calculator, no limits table and no tips: it explains how the
  * working goes, never what to claim or spend.
  */
-/** The figures the walkthrough's words were built from (wording.ts), for its drawing. */
-const WALK_FIGURES = walkthroughFigures(LATEST_YEAR);
-
 export function ReliefsPage() {
 	const { RELIEFS } = useWords(GUIDE_WORDS);
 	return (

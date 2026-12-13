@@ -49,9 +49,7 @@ describe.each([
 			W.steps[0].sums.map((l) => norm(`${l.label}${l.value}`)),
 		);
 		// The dots are decoration.
-		expect(card.querySelector('[aria-hidden="true"]')?.children).toHaveLength(
-			total,
-		);
+		expect(within(card).getByTestId("walk-dots").children).toHaveLength(total);
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
@@ -75,9 +73,7 @@ describe.each([
 				rows.map((r) => r.className.includes("font-semibold")),
 				step.id,
 			).toEqual(step.sums.map((l) => l.total === true));
-			const dots = [
-				...(card.querySelector('[aria-hidden="true"]')?.children ?? []),
-			];
+			const dots = [...within(card).getByTestId("walk-dots").children];
 			expect(
 				dots.map((d) => d.className.includes("bg-interactive-primary")),
 			).toEqual(W.steps.map((_, k) => k === n - 1));
@@ -171,9 +167,21 @@ describe.each([
 		const next = within(card).getByRole("button", { name: W.next });
 		await user.click(next);
 		expect(drawn("donation").style.opacity).toBe("1");
+		// Striped, and still in its colour under the stripes.
+		expect(drawn("donation").className).toContain("bg-hatch-off");
+		expect(drawn("donation").className).toContain("bg-chart-socso");
 		for (let k = 1; k < total - 1; k++) await user.click(next);
 		expect(stage.style.height).toBe(height);
 		expect(words("refund-label")).toContain(W.drawing.refund);
+		// What the drawing shows is in the text too: the shares are nowhere else.
+		const share = norm(W.drawing.share("4.0%", "RM 78,000"));
+		const outside = norm(
+			[...card.querySelectorAll(".sr-only")]
+				.map((e) => e.textContent)
+				.join(" "),
+		);
+		expect(outside).toContain(share);
+		expect(outside).toContain(norm(words("refund-label")));
 		expect(drawn("refund").style.opacity).toBe("1");
 	});
 });

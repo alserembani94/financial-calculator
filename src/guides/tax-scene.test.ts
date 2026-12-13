@@ -8,6 +8,7 @@ import {
 	phaseCount,
 	scene,
 	sceneSteps,
+	sceneText,
 } from "./tax-scene";
 import { walkthroughFigures } from "./tax-walkthrough";
 import { RELIEFS } from "./wording";
@@ -46,6 +47,10 @@ describe("the drawing's scenes (#372)", () => {
 		expect(
 			Array.from({ length: sceneSteps(f) }, (_, s) => phaseCount(f, s)),
 		).toEqual([1, 1, 1, 2, 1, 1, 1, 1, 1, 2, 1, 1]);
+		for (let step = 0; step < sceneSteps(f); step++)
+			expect(scene(f, W, step, 0, { actualSize: false }).phases).toBe(
+				phaseCount(f, step),
+			);
 	});
 
 	it.each([
@@ -57,10 +62,21 @@ describe("the drawing's scenes (#372)", () => {
 		expect(new Set(ids).size).toBe(ids.length);
 		for (const { shown } of scenes)
 			expect(shown.blocks.map((b) => b.id)).toEqual(ids);
-		// Ones not shown yet wait at opacity 0: the donation, in its own row.
-		const donation = bar(scenes[0].shown.blocks, "donation");
-		expect(donation.opacity).toBe(0);
-		expect(donation.row).toBe(1);
+		// Ones not shown yet wait at opacity 0 where they start: the donation and zakat lift off
+		// the bar they come from, the refund waits where it's first shown.
+		const blocks = scenes[0].shown.blocks;
+		const taxRow = bar(blocks, "tax-outline").row;
+		expect(bar(blocks, "donation")).toMatchObject({ row: 0, opacity: 0 });
+		expect(bar(blocks, "relief-self")).toMatchObject({ row: 0, opacity: 0 });
+		const zakat = bar(end(9, actualSize).blocks, "zakat");
+		expect(zakat).toMatchObject({ row: taxRow, opacity: 0 });
+		expect(zakat.left).toBeCloseTo(
+			bar(end(10, actualSize).blocks, "zakat").left,
+		);
+		expect(bar(blocks, "refund")).toMatchObject({ row: taxRow, opacity: 0 });
+		expect(bar(blocks, "refund").left).toBeCloseTo(
+			bar(end(11, actualSize).blocks, "refund").left,
+		);
 	});
 
 	it.each([
@@ -139,15 +155,28 @@ describe("the drawing's scenes (#372)", () => {
 		expect(bar(third, "slice-3").left).toBeCloseTo((150 / 3_500) * 100);
 		expect(bar(third, "slice-4").role).toBe("band");
 		expect(text(third, "tax-label")).toBe(
-			"Tax for the year RM 600 · 0.8% of RM 78,000, before rebates",
+			"Tax so far RM 600 · 0.8% of RM 78,000, before rebates",
 		);
+		// The bands' first phase: they appear in the bar, before dropping to their rows.
+		const cut = scene(f, W, 3, 0, { actualSize: false }).blocks;
+		for (let k = 0; k < 5; k++) expect(bar(cut, `slice-${k + 1}`).row).toBe(0);
+		expect(bar(cut, "slice-5").left).toBeCloseTo((50_000 / 78_000) * 100);
 	});
 
 	it("adds the pieces into the tax bar, takes zakat off, then shows the refund", () => {
+		// The adding up's first phase: the pieces still in their rows, labelled.
+		const pieces = scene(f, W, 9, 0, { actualSize: false }).blocks;
+		for (let k = 0; k < 5; k++)
+			expect(bar(pieces, `slice-${k + 1}`).row).toBe(k + 1);
+		expect(text(pieces, "slice-5-label")).toBe("11% RM 1,171.50");
 		const added = end(9).blocks;
 		const taxRow = bar(added, "tax-outline").row;
-		for (let k = 0; k < 5; k++)
-			expect(bar(added, `slice-${k + 1}`).row).toBe(taxRow);
+		expect(text(added, "tax-label")).toBe(
+			"Tax at the rates RM 2,671.50 · 3.4% of RM 78,000, before rebates",
+		);
+		for (const step of [9, 10, 11])
+			for (let k = 0; k < 5; k++)
+				expect(bar(end(step).blocks, `slice-${k + 1}`).row).toBe(taxRow);
 		const top = bar(added, "slice-5");
 		expect(top.left + top.width).toBeCloseTo((2_671.5 / 3_500) * 100);
 		const rebates = end(10).blocks;
@@ -170,6 +199,19 @@ describe("the drawing's scenes (#372)", () => {
 		);
 		expect(zoomed.zoom.to).toBeCloseTo((3_150 / 3_500) * 100);
 		expect(actual.zoom.to).toBeCloseTo(actual.zoom.from);
+		// The labels that end on the enlarged bars aren't drawn at actual size.
+		expect(by(actual.blocks, "refund-label").opacity).toBe(0);
+		expect(by(end(10, true).blocks, "zakat-label").opacity).toBe(0);
+		expect(by(zoomed.blocks, "refund-label").opacity).toBe(1);
+	});
+
+	it("gives the drawing's labels as text, top to bottom, so no figure is only in the picture", () => {
+		expect(sceneText(end(2)).replace(/\u00a0/g, " ")).toBe(
+			"Chargeable income RM 60,650. Donation − RM 1,000. Reliefs − RM 16,350. Tax for the year not worked out yet. PCB taken in the year RM 3,150 · 4.0% of RM 78,000.",
+		);
+		expect(sceneText(end(11)).replace(/\u00a0/g, " ")).toContain(
+			"Refund RM 1,078.50. Tax for the year RM 2,071.50 · 2.7% of RM 78,000. PCB taken",
+		);
 	});
 
 	it.each(YEARS)("fits every year's figures (%s)", (year) => {
