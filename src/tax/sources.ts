@@ -89,3 +89,20 @@ export const TAX_RELIEFS_PAGE = {
 	href: TAX_SOURCE_LINKS.reliefs,
 	checkAgainBy: "2027-03-31",
 } as const satisfies CommitmentsSource;
+
+/**
+ * LHDN's tax refund page, in each language (#360, #372): its client charter's 30 working days after
+ * an e-Filed return and 90 after a paper one, which the walkthrough's last step quotes. Checked on
+ * 13 December 2026, a day after the others, and again with them by 31 March 2027.
+ */
+export const TAX_REFUND_PAGE = {
+	publisher: "LHDN",
+	title: { en: "Tax refund page", ms: "halaman Cukai Terlebih Bayar" },
+	checkedOn: "2026-12-13",
+	// The guide's source only, not the Tax relief page's, so not one of `TAX_SOURCE_LINKS`.
+	href: {
+		en: "https://www.hasil.gov.my/en/individu/bayaran/cukai-terlebih-bayar/",
+		ms: "https://www.hasil.gov.my/individu/bayaran/cukai-terlebih-bayar/",
+	},
+	checkAgainBy: "2027-03-31",
+} as const satisfies CommitmentsSource;

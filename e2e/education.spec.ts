@@ -542,11 +542,11 @@ for (const [path, lang, toTool, toolH1, example] of [
 				page.locator(`link[rel="alternate"][hreflang="${hreflang}"]`),
 			).toHaveAttribute("href", new RegExp(`${href}$`));
 		await expect(page.locator("main")).toContainText(example);
-		// Three sources, each LHDN's, in a new tab; none is fetched.
+		// Four sources (the refund page joined in #372), each LHDN's, in a new tab; none is fetched.
 		const sources = page
 			.getByRole("region", { name: lang === "en" ? "Sources" : "Sumber" })
 			.getByRole("link");
-		await expect(sources).toHaveCount(3);
+		await expect(sources).toHaveCount(4);
 		for (const link of await sources.all()) {
 			await expect(link).toHaveAttribute("target", "_blank");
 			await expect(link).toHaveAttribute(
