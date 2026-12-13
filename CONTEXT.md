@@ -280,3 +280,8 @@ PCB for the year less the tax after the person's tax reliefs, donations and reba
 _Avoid_: tax saving, rebate, money back guaranteed
 _Malay_: anggaran bayaran balik
 _Avoid in Malay_: penjimatan cukai
+
+**Refund**:
+In a worked example (not the person's own figures), PCB for the year less the year's tax: what comes back when the return is filed. Plain "refund", not "possible refund", because it is not an estimate of the person's own money. When PCB is less than the year's tax, the difference is a **balance** paid on filing.
+_Avoid_: rebate, tax saving, money back
+_Malay_: bayaran balik (balance: baki cukai)
