@@ -53,6 +53,16 @@ test("opening a link: the values show, the address and history lose them, and no
 	expect(carrying).toEqual([]);
 });
 
+test("an ordinary link with `epf` doesn't say the Simulator uses what you own from a link (#320, Q8)", async ({
+	page,
+}) => {
+	await page.goto(`/map#${LINK}`);
+	await expect(band(page)).toBeVisible();
+	await page.goto("/simulator");
+	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+	await expect(page.locator('[data-note="from-link"]')).toHaveCount(0);
+});
+
 test("a reload keeps the unsaved details; another tab doesn't see them", async ({
 	page,
 	context,

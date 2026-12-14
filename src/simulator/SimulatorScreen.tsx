@@ -260,7 +260,9 @@ export function SimulatorScreen() {
 					</h1>
 					<p className="text-body text-content-secondary">{PAGE.intro}</p>
 					<p className={NOTE}>{PAGE.privacy}</p>
-					{linkOwn ? (
+					{/* Only for a link with What you own keys, as What you own's band: a Salary or Your map
+					    link's `epf` is the shared figure, not a list from the link (#320, Q8). */}
+					{linkOwn && link?.ownKeys ? (
 						<p className={NOTE} data-note="from-link">
 							{`${FROM_LINK.line} `}
 							<Link href={href("/what-you-own")}>{FROM_LINK.link}</Link>
