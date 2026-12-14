@@ -66,12 +66,13 @@ export const TIERS_AGE = 60;
 export type SimulatorSettings = SavedSimulator;
 
 /**
- * Retirement age 60 (What you own's until it's changed), no salary increase, and Petawang's average
- * of DOSM's yearly rates for inflation (ADR-0011).
+ * Retirement age 60 (What you own's until it's changed), a salary increase at the inflation rate,
+ * so the salary keeps today's buying power and EPF matches What you own until the person changes
+ * it (owner, 2026-12-14), and Petawang's average of DOSM's yearly rates for inflation (ADR-0011).
  */
 export const SIMULATOR_DEFAULTS: Readonly<SimulatorSettings> = Object.freeze({
 	retire: RETIREMENT_AGE_DEFAULT,
-	raise: 0,
+	raise: INFLATION_BP,
 	inflation: INFLATION_BP,
 });
 

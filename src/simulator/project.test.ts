@@ -75,10 +75,10 @@ const projected = (i: SimulatorInput, s: SimulatorSettings) => {
 };
 
 describe("defaults", () => {
-	it("retire at 60, no salary increase, Petawang's average of DOSM's yearly rates", () => {
+	it("retire at 60, a salary increase at the inflation rate (owner, 2026-12-14), Petawang's average of DOSM's yearly rates", () => {
 		expect(SIMULATOR_DEFAULTS).toEqual({
 			retire: 60,
-			raise: 0,
+			raise: INFLATION_BP,
 			inflation: INFLATION_BP,
 		});
 	});
@@ -406,7 +406,7 @@ describe("EPF from the salary alone (PM317-3)", () => {
 					details(4_000),
 					30,
 					30,
-					{ raise: 0, inflation: INFLATION_BP },
+					{ raise: INFLATION_BP, inflation: INFLATION_BP },
 					LATEST_YEAR,
 				),
 				rates: { basis: "record", range },

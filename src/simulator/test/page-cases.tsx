@@ -219,9 +219,10 @@ export function pageCases(W: PageWords) {
 			const settings = screen.getByRole("region", { name: W.settings });
 			expect(field(W.retire)).toHaveValue("60");
 			expect(described(field(W.retire))).toBe(norm(W.retireHelp(30)));
-			expect(field(W.raise)).toHaveValue("0.00%");
+			// The rise starts at the inflation rate (owner, 2026-12-14), so no buying-power note.
+			expect(field(W.raise)).toHaveValue("1.77%");
 			expect(described(field(W.raise))).toBe(norm(W.raiseHelp));
-			expect(read(settings)).toContain(norm(W.raiseNote));
+			expect(read(settings)).not.toContain(norm(W.raiseNote));
 			expect(field(W.inflation)).toHaveValue("1.77%");
 			expect(described(field(W.inflation))).toBe(norm(W.inflationHelp));
 			expect(read(settings)).toContain(norm(W.rules));
@@ -457,9 +458,14 @@ export function pageCases(W: PageWords) {
 			saveSalary();
 			own([EPF]);
 			keepSettings({ version: 1, raise: 250, inflation: 250 });
-			await visit();
+			const { unmount } = await visit();
 			const settings = screen.getByRole("region", { name: W.settings });
 			expect(read(settings)).not.toContain(norm(W.raiseNote));
+			unmount();
+			keepSettings({ version: 1, raise: 0 });
+			await visit();
+			const below = screen.getByRole("region", { name: W.settings });
+			expect(read(below)).toContain(norm(W.raiseNote));
 		});
 
 		it("follows Clear saved details in another tab", async () => {
