@@ -74,7 +74,7 @@ import {
 	syncAfter,
 	syncWithSalary,
 } from "#/what-you-own/epf-store";
-import { NetWorthOnMap } from "#/what-you-own/OnMap";
+import { NetWorthOnMap, showsNetWorth } from "#/what-you-own/OnMap";
 import { loadWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
 import { MAP_WORDS } from "./words";
 
@@ -357,7 +357,13 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						{PAGE.back}
 					</Link>
 					<h1 className="font-display text-title-lg">{PAGE.heading}</h1>
-					<p className="text-body text-content-secondary">{PAGE.intro}</p>
+					{/* With the net worth card, the intro says it has no benchmark, so no signal (#319,
+					    copy §29, owner question 4 (a)): only then, as the card is there only then. */}
+					<p className="text-body text-content-secondary">
+						{showsNetWorth(own.items)
+							? `${PAGE.intro} ${PAGE.netWorth}`
+							: PAGE.intro}
+					</p>
 				</div>
 				{cleared ? (
 					<div id={CLEARED_ID} tabIndex={-1} className="outline-none">

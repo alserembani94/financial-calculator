@@ -1061,7 +1061,7 @@ How the strings are used:
 
 ## 29. Your map card drafts (#319)
 
-Your map's net worth card and its link to the Simulator use §14 word for word: this build needed **no new words**. The card's title is §3's and §14's "Net worth" / "Nilai bersih". Below is how the approved strings are used, for the owner's review, and the questions the build left open.
+Your map's net worth card and its link to the Simulator use §14 word for word; the one new string is the intro's clause below (owner question 4 (a), approved 2026-12-14). The card's title is §3's and §14's "Net worth" / "Nilai bersih". Below is how the approved strings are used, for the owner's review, and the questions the build left open.
 
 | Where | English | Malay |
 |---|---|---|
@@ -1069,22 +1069,23 @@ Your map's net worth card and its link to the Simulator use §14 word for word: 
 | Your map card line (§14) | Without EPF: {amount} | Tanpa KWSP: {amount} |
 | Your map card link (§14) | See What you own | Lihat Harta anda |
 | Your map link to Simulator (§14) | Try your own figures in the Simulator | Cuba angka anda sendiri dalam Simulator |
+| Your map intro, after its sentence, only while the card shows (owner question 4 (a), approved 2026-12-14) | Net worth, at the end, is What you own's figure: it has no benchmark, so it has no signal. | Nilai bersih di hujung halaman ialah angka daripada Harta anda: tiada penanda aras untuknya, jadi tiada isyarat. |
 
 How the strings are used:
 
 - The card's two figures are What you own's hero's, to the sen: the same calculation (`whatYouOwn`) on the same list, the age saved with Salary's details (never a link's, as What you own reads it), the commitments the page shows (a prefilled link's while they show unsaved in the tab, else the saved ones, #229) and this month (a loan past its last month owes nothing more). So the loans from Commitments are in it, and a loan with no amount owed isn't counted, as on What you own. The hero's other lines (what you own minus what you owe, the line below zero, the loans not counted, "Left after saving and investing, this month") stay on What you own: the card is the figure and the way there (spec #306, story 5).
-- It has no signal and no colour: net worth has no published benchmark. Below zero it shows as "-RM 87,499.50", as on What you own.
+- It has no signal and no colour: net worth has no published benchmark. Your map's intro says so in a clause after its sentence, in the same paragraph, only while the card shows: the clause speaks of the card "at the end", so it reads only where the page promises a signal for each measure, and it would point at nothing when the card is hidden. Below zero it shows as "-RM 87,499.50", as on What you own.
 - It's the last of Your map's cards, after the projection, the Simulator's link and Commitments' DSR and NDI, before the privacy line. It shows with or without a salary saved (#276, 4), from 60 too, and while a link's unsaved details show, as Commitments' cards do (#229).
 - It's hidden while What you own's list is empty: EPF not entered and nothing else added, What you own's own empty state (§2). Loans on Commitments alone don't show it (owner question 1). EPF entered at 0.00 in every account is something entered, so the card shows RM 0.00 then (owner question 2).
 - It follows the list as it changes: Akaun Persaraan typed in Your map's field (the same stored value, #311), What you own or Commitments changed in another tab, Save or Discard of a link's details, and Clear saved details, which clears What you own too (§14), so the card goes.
 - While a link's unsaved EPF figure shows in Your map's field, the card counts the saved EPF figure, as What you own does (#229), so the two can differ until the link's details are saved or discarded.
 - "Try your own figures in the Simulator" sits under the projection and its working, wherever Your map has details to project from: under 60 (with or without EPF savings entered) and from 60, where the Simulator's retirement age can go past 60 (decision #280, 14). Not in the empty state, which leads to Salary. Your map's own projection, signal, benchmark line and working are unchanged by What you own's list and the Simulator's settings (decision #280, 1; ADR-0011).
 
-**Owner questions (#319):**
+**Owner questions (#319):** All answered 2026-12-14: as recommended (owner: "Checked all the questions, all as suggested").
 
-1. **Loans with nothing owned.** With nothing on What you own but loans on Commitments, the card is hidden, though What you own's hero would show a net worth below zero from the loans alone. Story 5 links to What you own "to see the bigger picture"; a card that shows only what's owed, as a net worth, before anything is entered there, reads as a verdict. **Recommended: keep hidden** until something is entered on What you own.
-2. **EPF at 0.00.** EPF entered with every account at 0.00 counts as entered, as What you own lists it then, so the card shows. **Recommended: keep.**
-3. **The Simulator's link while a link's details show.** It shows, as Commitments' cards do, though the Simulator reads the saved salary, not the link's. **Recommended: keep**: the link offers the page, and the Simulator works from what's saved.
+1. **Loans with nothing owned.** With nothing on What you own but loans on Commitments, the card is hidden, though What you own's hero would show a net worth below zero from the loans alone. Story 5 links to What you own "to see the bigger picture"; a card that shows only what's owed, as a net worth, before anything is entered there, reads as a verdict. **Recommended: keep hidden** until something is entered on What you own. *Answered 2026-12-14: as recommended (kept hidden).*
+2. **EPF at 0.00.** EPF entered with every account at 0.00 counts as entered, as What you own lists it then, so the card shows. **Recommended: keep.** *Answered 2026-12-14: as recommended (kept).*
+3. **The Simulator's link while a link's details show.** It shows, as Commitments' cards do, though the Simulator reads the saved salary, not the link's. **Recommended: keep**: the link offers the page, and the Simulator works from what's saved. *Answered 2026-12-14: as recommended (kept).*
 4. **A card that looks like a measure but has no benchmark (PM319-1).** Your map's intro says "Each measure next to a published benchmark, with its own signal. Nothing is added up into a score." The net worth card has the measure cards' look (small heading, large figure, context line) but no benchmark or signal, which is right: net worth has no published benchmark. A reader may take it for a measure that breaks the intro's promise, or look for a missing signal, and it adds things up, close to the "score" the intro rules out. Options:
    - (a) Keep the card and add a clause to the intro (new copy, needs approval):
      - EN: "Net worth, at the end, is What you own's figure: it has no benchmark, so it has no signal."
@@ -1092,5 +1093,5 @@ How the strings are used:
    - (b) Style the card as a pointer to What you own rather than a measure: the same words, a smaller figure, under an "Also on Petawang" style divider (new layout, and the divider's words are new copy).
    - (c) Accept as it is.
 
-   **Recommended: (a)**: it keeps the card and makes the intro true.
-5. **A reason line beside the Simulator's link (PM319-3, optional).** In the prototype, What you own's link to the Simulator came with "Projections use retirement age 60." On Your map, §14's link stands alone, under the line that states Your map's own assumptions. **Recommended: keep it bare**, as approved in §14; a reason line would be new copy in both languages.
+   **Recommended: (a)**: it keeps the card and makes the intro true. *Answered 2026-12-14: (a), as recommended. Built: the clause follows the intro's sentence only while the card shows.*
+5. **A reason line beside the Simulator's link (PM319-3, optional).** In the prototype, What you own's link to the Simulator came with "Projections use retirement age 60." On Your map, §14's link stands alone, under the line that states Your map's own assumptions. **Recommended: keep it bare**, as approved in §14; a reason line would be new copy in both languages. *Answered 2026-12-14: as recommended (kept bare).*

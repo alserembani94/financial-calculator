@@ -16,6 +16,8 @@ export const PAGE: Words<typeof en.PAGE> = {
 	heading: "Peta anda",
 	intro:
 		"Setiap ukuran dibandingkan dengan penanda aras yang diterbitkan, dan setiap satu ada isyaratnya sendiri. Ukuran-\u2060ukuran ini tidak digabungkan menjadi satu angka.",
+	netWorth:
+		"Nilai bersih di hujung halaman ialah angka daripada Harta anda: tiada penanda aras untuknya, jadi tiada isyarat.",
 	simulator: "Cuba angka anda sendiri dalam Simulator",
 };
 

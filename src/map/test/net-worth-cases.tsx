@@ -42,6 +42,9 @@ export interface MapNetWorthWords {
 	discard: string;
 	/** Your map's empty state's heading. */
 	empty: string;
+	/** Your map's intro, and the clause after it while the card shows (copy §29, owner question 4 (a)). */
+	intro: string;
+	introNetWorth: string;
 }
 
 const norm = (value: string) =>
@@ -158,6 +161,9 @@ const SIMULATOR = JSON.stringify({
 export function mapNetWorthCases(W: MapNetWorthWords) {
 	const path = `${W.prefix}/map`;
 	const card = () => screen.queryByRole("region", { name: W.heading });
+	/** The intro under the h1, as it reads. */
+	const intro = () =>
+		read(screen.getByRole("heading", { level: 1 }).nextElementSibling ?? null);
 	const simulatorLink = () => screen.queryByRole("link", { name: W.simulator });
 	const figure = (name: string) =>
 		card()?.querySelector(`[data-figure="${name}"]`) ?? null;
@@ -221,8 +227,9 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 				"href",
 				`${W.prefix}/what-you-own`,
 			);
-			// No signal: net worth has no published benchmark.
+			// No signal: net worth has no published benchmark, and the intro says so (copy §29, 4 (a)).
 			expect(shown.querySelector('[data-slot="signal"]')).toBeNull();
+			expect(intro()).toBe(`${W.intro} ${W.introNetWorth}`);
 			// Last of Your map's cards: after the measure, the Simulator's link and Commitments' cards.
 			const measure = screen.getByRole("region", { name: W.measure });
 			const links = screen.getAllByRole("link");
@@ -270,6 +277,8 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 				const { unmount } = await visit(path);
 				expect(card()).toBeNull();
 				expect(screen.queryByText(W.link)).toBeNull();
+				// No card, so the intro doesn't speak of it.
+				expect(intro()).toBe(W.intro);
 				unmount();
 				localStorage.clear();
 			}
@@ -315,6 +324,8 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 				expect(figure("net-worth")?.getAttribute("data-sen")).toBe("4500000"),
 			);
 			expect(figure("without-epf")?.getAttribute("data-sen")).toBe("0");
+			// The intro's clause comes with the card.
+			expect(intro()).toBe(`${W.intro} ${W.introNetWorth}`);
 			unmount();
 			expect(await hero()).toEqual({ net: "4500000", withoutEpf: "0" });
 		});
@@ -334,6 +345,7 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			expect(figure("without-epf")?.getAttribute("data-sen")).toBe("-10620000");
 			await fromOtherTab(whatYouOwnStorageKey, null);
 			expect(card()).toBeNull();
+			expect(intro()).toBe(W.intro);
 		});
 
 		it("hidden again once Akaun Persaraan is emptied here, when EPF held nothing else", async () => {
@@ -348,6 +360,7 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			await user.clear(field);
 			await waitFor(() => expect(card()).toBeNull());
 			expect(screen.queryByText(W.link)).toBeNull();
+			expect(intro()).toBe(W.intro);
 		});
 
 		it("a Commitments change in another tab leaves a link's lines, and the card's figure, as they were (#229)", async () => {
