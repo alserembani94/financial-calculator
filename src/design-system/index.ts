@@ -96,6 +96,7 @@ export { MoneyField, type MoneyFieldProps } from "./patterns/MoneyField";
 export {
 	ProjectionChart,
 	type ProjectionChartProps,
+	type ProjectionCompare,
 	type ProjectionPoint,
 	type ProjectionReading,
 	type ProjectionTier,

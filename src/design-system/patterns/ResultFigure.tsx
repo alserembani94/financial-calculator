@@ -98,6 +98,8 @@ export interface ResultFigureProps {
 	 * `data-figure`, with the amount in whole sen as `data-sen`. Without it, neither is set.
 	 */
 	figure?: string;
+	/** Whole ringgit, "RM 1,034,000": for a projection already rounded (the Simulator's, #317). */
+	whole?: boolean;
 	/** Adds to the card's styles. */
 	className?: string;
 }
@@ -147,10 +149,11 @@ export function ResultFigure({
 	announceFirst = false,
 	announceAfterMs = 600,
 	figure,
+	whole = false,
 	className,
 }: ResultFigureProps) {
 	const s = styles();
-	const text = formatRinggit(amount);
+	const text = formatRinggit(amount, { whole });
 	const rmAt = text.indexOf("RM"); // after a minus sign, when there is one
 	const spoken = prefix ? `${prefix} ${text}` : text;
 	const digits = useRef<HTMLSpanElement>(null);

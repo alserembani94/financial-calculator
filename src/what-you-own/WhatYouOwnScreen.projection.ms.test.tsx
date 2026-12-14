@@ -52,6 +52,7 @@ projectionCases({
 	epfMinimum:
 		"Simpanan KWSP Konvensional mempunyai dividen minimum 2.50% setahun mengikut undang-undang.",
 	uses: (age) => `Unjuran menggunakan umur persaraan ${age}.`,
+	changeAge: "Ubah umur persaraan di Simulator",
 	todaysMoney:
 		"Nilai wang hari ini menunjukkan apa yang boleh dibeli dengan jumlah itu sekarang, selepas mengambil kira kenaikan harga 1.8% setahun.",
 	noAge: "Unjuran memerlukan umur yang disimpan bersama gaji anda.",

@@ -5,6 +5,7 @@
 // from ./calculate.ts; these only turn them into the lines people read. Every string is whole, for
 // translation, with its Malay twin in ./wording.ms.ts.
 
+import type { ReactNode } from "react";
 import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
 import { ASNB_FIXED_PRICE, PIDM_LIMIT } from "#/guides/savings-sources";
 import type { Span } from "#/projection/data";
@@ -81,6 +82,16 @@ export const HERO = {
 		count === 1 ? "Add it on Commitments" : "Add them on Commitments",
 	/** With a salary saved: the waterfall's last line, this month (copy §3, §15 Q6; #313). */
 	left: "Left after saving and investing, this month",
+} as const;
+
+/**
+ * Your map's net worth card (copy §14, #319): the hero's figures, named as the hero names them
+ * (`HERO.label`), with the way to What you own.
+ */
+export const ON_MAP = {
+	/** Copy §14's "Without EPF: {amount}", the amount as the card gives it. */
+	withoutEpf: (amount: ReactNode): ReactNode[] => ["Without EPF: ", amount],
+	link: "See What you own",
 } as const;
 
 /** The access groups' names and notes (copy §4), in the bar's order. */
@@ -514,6 +525,12 @@ export const FORM = {
 	 */
 	loansUnreadable:
 		"Commitments holds something this version of Petawang can't read, so a loan can't be linked just now.",
+	/**
+	 * In the loan choice's place while the list is a prefilled link's, unsaved (#320): its entries
+	 * aren't kept, so no loan can be linked to them. Draft (§30).
+	 */
+	loansFromLink:
+		"This list came from a link and isn't saved yet. Save it first, then link a loan here.",
 	/** The form's own "Yours after the loan" (copy §5's line). */
 	afterLoan: "Yours after the loan",
 	/** A fixed deposit's rate (copy §10.2, #315), with "(optional)" as the other optional fields: draft (§24). */
@@ -688,6 +705,11 @@ export const PROJECTION = {
 		"Without a salary saved, this leaves out the EPF contributions from your salary.",
 	/** Under the list (copy §5). */
 	uses: (age: number) => `Projections use retirement age ${age}.`,
+	/**
+	 * After `uses` or `ageReached`: where the retirement age comes from, linked (CR317-8; ADR-0011:
+	 * it's never changed for the person). Draft (§27).
+	 */
+	changeAge: "Change the retirement age on the Simulator",
 	/** After it, what "in today's money" means (draft, §25; PM316-1). */
 	todaysMoney: (inflation: number) =>
 		`Amounts in today's money are what they would buy now, with prices rising ${inflationShown(inflation)} a year.`,

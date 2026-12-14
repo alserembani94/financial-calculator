@@ -140,6 +140,19 @@ export interface NoProjection {
 
 export type Projection = Projected | NoProjection;
 
+/**
+ * EPF's tiers at 60 in a calendar year: that year's Basic Savings at 60 (a year before the first
+ * published one uses the first figure), Adequate and Enhanced. Your map's, and the Simulator's at
+ * retirement age 60 (ADR-0011).
+ */
+export function tiersFor(year: number): Tiers {
+	return {
+		basic: basicSavingsFor(Math.max(year, FIRST_BASIC_SAVINGS_YEAR)),
+		adequate: ADEQUATE_AT_60,
+		enhanced: ENHANCED_AT_60,
+	};
+}
+
 /** n / d to the nearest whole number, halves up, for n >= 0 and d > 0. */
 const divHalfUp = (n: bigint, d: bigint) => (2n * n + d) / (2n * d);
 
@@ -169,6 +182,24 @@ export function inRinggitOfTheYear(
 	return Number(
 		divHalfUp(BigInt(amount) * (10000n + BigInt(inflation)) ** n, 10000n ** n),
 	);
+}
+
+/** What a projected amount is shown to: RM1,000 (Your map's W1; the Simulator's, PM317-5). */
+export const SHOWN_TO: Sen = 100_000;
+
+/**
+ * A projected amount as shown (W1): to the nearest RM1,000, halves up. With `basic` (Basic Savings
+ * at 60, where Your map's signal is worked out on the exact amount, CR87-4), never across it: an
+ * amount below it that would round up to it or past it is shown rounded down instead, so the
+ * figure and the signal always agree. Basic Savings is a whole RM1,000 (a data test checks), so an
+ * amount at or above it never rounds below it. Your map's and the Simulator's (#317), so a figure
+ * both show reads the same on each.
+ */
+export function shownAmount(amount: Sen, basic?: Sen): Sen {
+	const nearest = Math.floor((amount + SHOWN_TO / 2) / SHOWN_TO) * SHOWN_TO;
+	if (basic !== undefined && amount < basic && nearest >= basic)
+		return Math.floor(amount / SHOWN_TO) * SHOWN_TO;
+	return nearest;
 }
 
 /** The EPF counted to retirement savings in the year at this age, from the breakdown. */
@@ -232,11 +263,7 @@ export function projection(
 	const dividends =
 		options.assumptions?.dividends ?? DIVIDEND_SCENARIOS[options.savings];
 	const inflation = options.assumptions?.inflation ?? INFLATION_BP;
-	const tiers = options.assumptions?.tiers ?? {
-		basic: basicSavingsFor(Math.max(options.year, FIRST_BASIC_SAVINGS_YEAR)),
-		adequate: ADEQUATE_AT_60,
-		enhanced: ENHANCED_AT_60,
-	};
+	const tiers = options.assumptions?.tiers ?? tiersFor(options.year);
 	const years = RETIREMENT_AGE - details.age;
 	const yearly = Array.from({ length: years }, (_, i) =>
 		contributionsAt(details, details.age + i, rulesYear),

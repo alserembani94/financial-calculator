@@ -18,6 +18,7 @@ import {
 	THEME_KEY,
 	wideFallback,
 } from "./page";
+import { SIMULATOR_ITEMS, seedSimulator } from "./simulator";
 import { seedTaxRelief, TAX_OPEN } from "./tax";
 
 /** Opens the screen at a size and text size, optionally with saved Details (a return visit). */
@@ -543,8 +544,11 @@ test.describe("what screen readers are sent (§8)", () => {
 	}) => {
 		await recordLive(page);
 		await open(page, { width: 375, height: 740 });
-		await salary(page).pressSequentially("5000", { delay: 60 });
-		await age(page).pressSequentially("30", { delay: 60 });
+		// Typed through the page's keyboard, which waits for the page to settle (settle.ts).
+		await salary(page).focus();
+		await page.keyboard.type("5000", { delay: 60 });
+		await age(page).focus();
+		await page.keyboard.type("30", { delay: 60 });
 		expect(await live(page)).toEqual([]);
 		await expect
 			.poll(() => live(page))
@@ -1073,6 +1077,8 @@ test.describe("the Malay pages (#114)", () => {
 		{ path: "/ms/interest", ready: /./ },
 		{ path: "/ms/reliefs", ready: /./ },
 		{ path: "/ms/savings-and-investments", ready: /./ },
+		// How to check a firm or scheme (#321), missing here until #322.
+		{ path: "/ms/check-a-firm", ready: /./ },
 		{ path: "/ms/about", ready: /./ },
 		// The articles (#166): the list and the article.
 		{ path: "/ms/articles", ready: /./ },
@@ -1342,6 +1348,9 @@ test.describe("the header's Tools panel (#324)", () => {
 		"/tax-relief",
 		"/ms/tax-relief",
 		"/reliefs",
+		// The Simulator's own page ticks its card, the fourth (#317).
+		"/simulator",
+		"/ms/simulator",
 	])
 		test(`${path}: axe finds nothing with Tools open, light and dark, 1160px and 2320px at 200%`, async ({
 			browser,
@@ -1385,6 +1394,7 @@ test.describe("the header's Tools panel (#324)", () => {
 					for (const [tool, en, malay] of [
 						["/commitments", "Commitments", "Komitmen"],
 						["/tax-relief", "Tax relief", "Pelepasan cukai"],
+						["/simulator", "Simulator", "Simulator"],
 					]) {
 						const card = menu.getByRole("menuitem", {
 							name: new RegExp(`^${ms ? malay : en}`),
@@ -1468,4 +1478,253 @@ test.describe("the Tax relief section (#335)", () => {
 			expect(offsite).toEqual([]);
 		});
 	}
+});
+
+// The Simulator (#317): the page in English and Malay, with a salary, What you own's EPF, a bank
+// account and a house saved (#318: an amount to compare with, and one entry's what-ifs open), at retirement age 60 (EPF's benchmarks drawn) and at 50 (EPF at 55 and
+// 60), at 320px with 200% text, the smallest layout. axe finds nothing, light and dark; every stop
+// shows a ring clear of the header and every control is a 44px target, there and at 1280px.
+test.describe("the Simulator (#317)", () => {
+	for (const path of ["/simulator", "/ms/simulator"])
+		for (const retire of [60, 50]) {
+			test(`${path}, retiring at ${retire}: axe finds nothing at 320px with 200% text, light and dark`, async ({
+				browser,
+			}) => {
+				for (const theme of ["light", "dark"] as const) {
+					const context = await browser.newContext({ bypassCSP: true });
+					const page = await context.newPage();
+					await page.addInitScript(
+						([key, value]) => localStorage.setItem(key, value),
+						[THEME_KEY, theme],
+					);
+					// With an amount to compare with (#318).
+					await seedSimulator(page, {
+						settings: { retire, compare: 30_000_000 },
+					});
+					await page.setViewportSize({ width: 320, height: 900 });
+					await setTextSize(page, 200);
+					await page.goto(path);
+					await page.locator('[data-chart="projection"]').waitFor();
+					// What's in it, with the bank account's what-ifs open (#318).
+					await page.locator('[data-part="2"] button[slot="trigger"]').click();
+					await page.locator('[data-part="2"] [data-what-if="rate"]').waitFor();
+					await page.evaluate(() => document.fonts.ready);
+					await page.addScriptTag({ content: AXE });
+					await atRest(page);
+					expect(await axeViolations(page), theme).toEqual([]);
+					await context.close();
+				}
+			});
+		}
+
+	for (const path of ["/simulator", "/ms/simulator"])
+		test(`${path}: every stop shows a ring and every control is at least 44px, at 320px with 200% text and at 1280px`, async ({
+			page,
+		}) => {
+			const offsite = forbidOffsite(page);
+			// With an amount to compare with, so "Remove the amount" shows (#318).
+			await seedSimulator(page, { settings: { compare: 30_000_000 } });
+			for (const [width, height, textSize] of [
+				[320, 720, 200],
+				[1280, 800, 100],
+			] as const) {
+				await page.setViewportSize({ width, height });
+				await setTextSize(page, textSize);
+				await page.goto(path);
+				await page.locator('[data-chart="projection"]').waitFor();
+				// What's in it, with the bank account's what-ifs open and one tried, so its fields and
+				// "Go back to What you own's figures" are walked too (#318).
+				await page.locator('[data-part="2"] button[slot="trigger"]').click();
+				const rate = page.locator(
+					'[data-part="2"] [data-what-if="rate"] input',
+				);
+				await rate.fill("5");
+				await page.keyboard.press("Tab");
+				await page.locator("[data-reset]").waitFor();
+				await page.evaluate(() => document.fonts.ready);
+				const at = `${width}px ${textSize}%`;
+				for (const key of ["Tab", "Shift+Tab"] as const) {
+					const { stops, problems } = await walk(page, key);
+					expect(stops, `${at} ${key}`).toBeGreaterThanOrEqual(5);
+					expect(problems, `${at} ${key}`).toEqual([]);
+				}
+				expect(await smallTargets(page), at).toEqual([]);
+			}
+			expect(offsite).toEqual([]);
+		});
+});
+
+// What you own, Your map's net worth card and the Malay guides (#322): every stop shows a ring clear
+// of the header and every control is a 44px target, at 320px with 200% text and at 1280px, in
+// English and Malay. What you own with items saved, then with a property's form open, its share
+// and the loan choice in it; Your map with its net worth card; Kinds of savings and investments,
+// How to check a firm or scheme and EPF's page with Your EPF accounts in Malay (their English
+// pages are the education pages' above). axe on What you own is what-you-own.spec.ts's, on the
+// card map-net-worth.spec.ts's.
+test.describe("What you own, Your map's net worth card and the Malay guides (#322)", () => {
+	/** A house loan to link, so the property's form asks about it. */
+	const seedLoan = (page: Page) =>
+		page.addInitScript(() => {
+			if (sessionStorage.getItem("loan-seeded")) return;
+			sessionStorage.setItem("loan-seeded", "1");
+			localStorage.setItem(
+				"petawang-commitments",
+				JSON.stringify({
+					lines: [
+						{
+							id: 1,
+							kind: "house",
+							amount: 185_000,
+							name: "",
+							enteredIn: "2026-12",
+							owed: 30_000_000,
+							assetId: 3,
+						},
+					],
+				}),
+			);
+		});
+	const SIZES = [
+		[320, 720, 200],
+		[1280, 800, 100],
+	] as const;
+	const house = SIMULATOR_ITEMS.find((item) => item.kind === "property");
+
+	for (const [path, form] of [
+		["/what-you-own", "Edit Property, RM 500,000.00"],
+		["/ms/what-you-own", "Ubah Hartanah, RM 500,000.00"],
+	] as const)
+		test(`${path}: every stop shows a ring and every control is at least 44px, the list and a property's form, at 320px with 200% text and at 1280px`, async ({
+			page,
+		}) => {
+			expect(house).toBeDefined();
+			const offsite = forbidOffsite(page);
+			await seedSimulator(page);
+			await seedLoan(page);
+			for (const [width, height, textSize] of SIZES) {
+				await page.setViewportSize({ width, height });
+				await setTextSize(page, textSize);
+				await page.goto(path);
+				await page.locator('[data-figure="own"]').waitFor();
+				await page.evaluate(() => document.fonts.ready);
+				const at = `${width}px ${textSize}%`;
+				for (const key of ["Tab", "Shift+Tab"] as const) {
+					const { stops, problems } = await walk(page, key);
+					expect(stops, `${at} list ${key}`).toBeGreaterThanOrEqual(8);
+					// From lg, Shift+Tab onto a source link under the sticky net worth card (BNM's
+					// Financial Stability Review in Against your commitments) stops clear of the card.
+					expect(problems, `${at} list ${key}`).toEqual([]);
+				}
+				// Each row's Edit and "Change these on Commitments", alone on its line, are 44px
+				// targets at 100% text on a laptop too (spec #13 §8).
+				expect(await smallTargets(page), `${at} list`).toEqual([]);
+				// The property's form: its fields, its share, the loan choice and Remove.
+				await page.getByRole("button", { name: form }).click();
+				const sheet = page.getByRole("dialog");
+				await sheet.getByRole("radiogroup").waitFor();
+				await atRest(page);
+				for (const key of ["Tab", "Shift+Tab"] as const) {
+					const { stops, problems } = await walk(page, key);
+					expect(stops, `${at} form ${key}`).toBeGreaterThanOrEqual(6);
+					// walk's sticky check reads boxes, not stacking: the modal sheet sits above the page's
+					// sticky header and net worth card, which it flags under every field on a laptop. What's
+					// on top at each stop is checked below instead.
+					expect(
+						problems.filter(
+							(p) => !p.startsWith("hidden under a sticky or fixed element"),
+						),
+						`${at} form ${key}`,
+					).toEqual([]);
+				}
+				// Each stop in the sheet is what's on top at its centre (or its label's, for React
+				// Aria's hidden inputs): nothing covers it.
+				const covered: string[] = [];
+				for (let i = 0; i < 20; i++) {
+					await page.keyboard.press("Tab");
+					const stop = await page.evaluate(() => {
+						const e = document.activeElement as HTMLElement;
+						const target = e.matches("input") ? (e.closest("label") ?? e) : e;
+						const r = target.getBoundingClientRect();
+						if (r.width <= 1 || r.height <= 1) return null;
+						const top = document.elementFromPoint(
+							r.left + r.width / 2,
+							r.top + r.height / 2,
+						);
+						return {
+							name: (e.getAttribute("aria-label") || e.textContent || e.id)
+								.trim()
+								.slice(0, 40),
+							onTop: !!top && (target.contains(top) || top.contains(target)),
+						};
+					});
+					if (stop && !stop.onTop) covered.push(stop.name);
+				}
+				expect([...new Set(covered)], `${at} form covered`).toEqual([]);
+				// The page under the sheet is measured too. React Aria's Dismiss ("Tutup" in Malay) is a
+				// 1px visually hidden button for screen readers, never tapped, as in the display panel above.
+				expect(
+					(await smallTargets(page)).filter(
+						(t) => t !== "Dismiss 1×1" && t !== "Tutup 1×1",
+					),
+					`${at} form`,
+				).toEqual([]);
+				await page.keyboard.press("Escape");
+				await expect(sheet).toHaveCount(0);
+			}
+			expect(offsite).toEqual([]);
+		});
+
+	for (const [path, heading] of [
+		["/map", "Net worth"],
+		["/ms/map", "Nilai bersih"],
+	] as const)
+		test(`${path} with the net worth card: every stop shows a ring and every control is at least 44px, at 320px with 200% text and at 1280px`, async ({
+			page,
+		}) => {
+			const offsite = forbidOffsite(page);
+			await seedSimulator(page);
+			for (const [width, height, textSize] of SIZES) {
+				await page.setViewportSize({ width, height });
+				await setTextSize(page, textSize);
+				await page.goto(path);
+				await page
+					.getByRole("region", { name: heading, exact: true })
+					.waitFor();
+				await page.evaluate(() => document.fonts.ready);
+				const at = `${width}px ${textSize}%`;
+				for (const key of ["Tab", "Shift+Tab"] as const) {
+					const { stops, problems } = await walk(page, key);
+					expect(stops, `${at} ${key}`).toBeGreaterThanOrEqual(8);
+					expect(problems, `${at} ${key}`).toEqual([]);
+				}
+				expect(await smallTargets(page), at).toEqual([]);
+			}
+			expect(offsite).toEqual([]);
+		});
+
+	for (const path of [
+		"/ms/savings-and-investments",
+		"/ms/check-a-firm",
+		"/ms/epf#your-epf-accounts",
+	])
+		test(`${path}: every stop shows a ring and every control is at least 44px, at 320px with 200% text and at 1280px`, async ({
+			page,
+		}) => {
+			const offsite = forbidOffsite(page);
+			for (const [width, height, textSize] of SIZES) {
+				await page.setViewportSize({ width, height });
+				await setTextSize(page, textSize);
+				await page.goto(path);
+				await page.getByRole("heading", { level: 1 }).waitFor();
+				await page.evaluate(() => document.fonts.ready);
+				const at = `${width}px ${textSize}%`;
+				for (const key of ["Tab", "Shift+Tab"] as const) {
+					const { stops, problems } = await walk(page, key);
+					expect(stops, `${at} ${key}`).toBeGreaterThanOrEqual(11);
+					expect(problems, `${at} ${key}`).toEqual([]);
+				}
+				expect(await smallTargets(page), at).toEqual([]);
+			}
+			expect(offsite).toEqual([]);
+		});
 });

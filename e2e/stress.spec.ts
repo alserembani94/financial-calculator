@@ -31,6 +31,7 @@ import {
 	type Theme,
 	WHAT_YOU_OWN_KEY,
 } from "./page";
+import { chartTextProblems, seedSimulator } from "./simulator";
 import { seedTaxRelief, TAX_OPEN } from "./tax";
 import { MAP_LABELS, salaryLabels, siteWords } from "./words";
 
@@ -426,7 +427,7 @@ for (const path of ["/salary", "/ms/salary"] as const)
 			const age = page.getByRole("textbox", { name: words.age });
 			await salary.fill("100000");
 			await age.fill("30");
-			await age.press("Tab");
+			await page.keyboard.press("Tab");
 			await expect(salary).toHaveValue(/^RM\s?100,000\.00$/);
 			await expect(age).toHaveValue("30");
 			await page.evaluate(() => document.fonts.ready);
@@ -1112,6 +1113,9 @@ for (const [width, textSize] of [
 			"/ms/salary",
 			"/tax-relief",
 			"/ms/tax-relief",
+			// The Simulator's own page too (#317), its card the fourth.
+			"/simulator",
+			"/ms/simulator",
 		]) {
 			await page.goto(path);
 			const { NAV } = siteWords(path);
@@ -1211,6 +1215,110 @@ for (const width of [314, 320] as const)
 			for (const each of await runsPast(page, "main *", "main"))
 				problems.push(`${path}: runs past: ${each}`);
 			for (const each of await clippedIn(page, "main"))
+				problems.push(`${path}: clipped: ${each}`);
+		}
+		expect(problems).toEqual([]);
+	});
+
+// The Simulator (#317): the page in English and Malay, at 314px and 320px with 200% text, with a
+// salary and What you own's EPF, a bank account and a house saved, retiring at 60 (EPF's benchmarks
+// drawn), at 50 (EPF at 55 and 60) and at 80 (contributions stopping at 75). #318 adds an amount to
+// compare with on the chart, and what's in it with one entry's what-ifs open. The page never scrolls
+// sideways, nothing in its main runs past the page, nothing in it is cut off, and the chart's labels
+// never overlap or run past the chart (QA318-9).
+for (const width of [314, 320] as const)
+	test(`stress, the Simulator: ${width}px 200%, in both languages (#317)`, async ({
+		page,
+	}) => {
+		test.setTimeout(2 * 60_000);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await seedSimulator(page);
+		const problems: string[] = [];
+		for (const retire of [60, 50, 80] as const)
+			for (const path of ["/simulator", "/ms/simulator"] as const) {
+				// On the page first, so the write lands in its storage (CR317-16), then read again.
+				await page.goto(path);
+				await page.evaluate(
+					([key, value]) => localStorage.setItem(key, value),
+					[
+						"petawang-simulator",
+						// With an amount to compare with, marked on the chart (#318).
+						JSON.stringify({ version: 2, retire, compare: 30_000_000 }),
+					] as const,
+				);
+				await page.reload();
+				await page.locator('[data-chart="projection"]').waitFor();
+				// What's in it, with the bank account's what-ifs open (#318).
+				await page.locator('[data-part="2"] button[slot="trigger"]').click();
+				await page
+					.locator('[data-part="2"] [data-what-if="rate"]')
+					.first()
+					.waitFor();
+				// The state each age is here for: the benchmarks at 60, EPF at 55 and 60 from 50, and
+				// contributions stopping at 75 at 80.
+				await expect(
+					page.locator(
+						{
+							60: "[data-benchmarks]",
+							50: '[data-line="before-55"]',
+							80: '[data-line="above-75"]',
+						}[retire],
+					),
+				).toBeVisible();
+				await page.evaluate(() => document.fonts.ready);
+				await page.waitForFunction(() =>
+					document.getAnimations().every((a) => a.playState !== "running"),
+				);
+				const at = `${path} at ${retire}`;
+				const by = await sideways(page);
+				if (by > 0) problems.push(`${at}: scrolls sideways by ${by}px`);
+				for (const each of await runsPast(page, "main *", "main"))
+					problems.push(`${at}: runs past: ${each}`);
+				for (const each of await clippedIn(page, "main"))
+					problems.push(`${at}: clipped: ${each}`);
+				// The chart's axis labels apart, and every label inside the chart, line by line
+				// (QA318-9).
+				for (const each of await page.evaluate(chartTextProblems))
+					problems.push(`${at}: chart: ${each}`);
+			}
+		expect(problems).toEqual([]);
+	});
+
+// Your EPF accounts on EPF's page (#321), reached by its link, and Your map with its net worth
+// card (#319), in English and Malay, at 314px and 320px with 200% text (314px as CI renders text a
+// little wider): the page never scrolls sideways, and nothing in the section or in Your map's main
+// runs past the page or is cut off.
+for (const width of [314, 320] as const)
+	test(`stress, Your EPF accounts and Your map's net worth card: ${width}px 200%, in both languages (#322)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedSimulator(page);
+		const problems: string[] = [];
+		// The innermost section holding the heading the link goes to.
+		const accounts =
+			"section:has(#your-epf-accounts):not(:has(section #your-epf-accounts))";
+		for (const [path, root, ready] of [
+			["/epf#your-epf-accounts", accounts, "#your-epf-accounts"],
+			["/ms/epf#your-epf-accounts", accounts, "#your-epf-accounts"],
+			["/map", "main", '[data-figure="net-worth"]'],
+			["/ms/map", "main", '[data-figure="net-worth"]'],
+		] as const) {
+			await page.goto(path);
+			await page.locator(ready).first().waitFor();
+			await expect(page.locator(root)).toHaveCount(1);
+			await page.evaluate(() => document.fonts.ready);
+			await page.waitForFunction(() =>
+				document.getAnimations().every((a) => a.playState !== "running"),
+			);
+			const by = await sideways(page);
+			if (by > 0) problems.push(`${path}: scrolls sideways by ${by}px`);
+			for (const each of await runsPast(page, `${root} *`, root))
+				problems.push(`${path}: runs past: ${each}`);
+			for (const each of await clippedIn(page, root))
 				problems.push(`${path}: clipped: ${each}`);
 		}
 		expect(problems).toEqual([]);

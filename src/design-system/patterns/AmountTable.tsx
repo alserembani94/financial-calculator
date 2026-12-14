@@ -24,7 +24,7 @@ const table = tv({
 		pair: "flex flex-wrap items-baseline gap-x-4",
 		pairLabel: "flex-auto text-small text-content-secondary",
 		pairAmount:
-			"ms-auto whitespace-nowrap text-end font-numeric text-amount-row text-content-primary",
+			"ms-auto text-end font-numeric text-amount-row text-content-primary",
 	},
 	variants: {
 		// The totals row: on a quiet fill, its label bold.
@@ -69,6 +69,13 @@ export interface AmountTableProps {
 	/** Marks each amount with `data-figure="<row>-<column>"` and its whole sen,
 	 * for screens whose figures scripts may read (Salary). Off for examples. */
 	figures?: boolean;
+	/**
+	 * In the stacked form, lets an amount that doesn't fit on its own line break between its digit
+	 * groups, never inside one: large amounts at 320px with 200% text (the Simulator, #317).
+	 */
+	breakable?: boolean;
+	/** Amounts in whole ringgit: projections already rounded (the Simulator's, #317). */
+	whole?: boolean;
 	/** Adds to the outer container's styles. */
 	className?: string;
 }
@@ -107,6 +114,8 @@ export function AmountTable({
 	rows,
 	total,
 	figures = false,
+	breakable = false,
+	whole = false,
 	className,
 }: AmountTableProps) {
 	const s = table();
@@ -146,7 +155,7 @@ export function AmountTable({
 										}
 										className={s.cell()}
 									>
-										<Money sen={row.amounts[column.id] ?? 0} />
+										<Money sen={row.amounts[column.id] ?? 0} whole={whole} />
 									</td>
 								))}
 							</tr>
@@ -169,9 +178,15 @@ export function AmountTable({
 										data-sen={
 											figures ? (row.amounts[column.id] ?? 0) : undefined
 										}
-										className={s.pairAmount()}
+										className={s.pairAmount({
+											class: breakable ? undefined : "whitespace-nowrap",
+										})}
 									>
-										<Money sen={row.amounts[column.id] ?? 0} />
+										<Money
+											sen={row.amounts[column.id] ?? 0}
+											breakable={breakable}
+											whole={whole}
+										/>
 									</dd>
 								</div>
 							))}

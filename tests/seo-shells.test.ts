@@ -413,6 +413,8 @@ describe("sitemap.xml", () => {
 				...dated("tax-relief"),
 				// What you own (#307), dated the day its text last changed.
 				...dated("what-you-own"),
+				// The Simulator (#317), dated the day its text last changed.
+				...dated("simulator"),
 				// Your map (#88), dated the day its data last changed (#68).
 				...dated("map"),
 				...dated("epf"),
@@ -655,6 +657,7 @@ describe("the route check", () => {
 			"/commitments",
 			"/tax-relief",
 			"/what-you-own",
+			"/simulator",
 			"/map",
 			"/epf",
 			"/socso",
@@ -728,6 +731,7 @@ describe("the plugin", () => {
 				"reliefs",
 				"salary",
 				"savings-and-investments",
+				"simulator",
 				"socso",
 				"tax-relief",
 				"what-you-own",
@@ -1317,12 +1321,14 @@ describe("the launch switch (launch-switch.ts, #108)", () => {
 			"/go/salary",
 			"/go/map",
 			"/go/commitments",
+			"/go/what-you-own",
 			"/",
 			"/ms",
 			"/ms/",
 			"/go/ms/salary",
 			"/go/ms/map",
 			"/go/ms/commitments",
+			"/go/ms/what-you-own",
 		]);
 		expect(root("public/_redirects")).toMatch(/^\/ms \/ms\/salary 302$/m);
 		expect(root("public/_redirects")).toMatch(/^\/ms\/ \/ms\/salary 302$/m);
@@ -1541,17 +1547,20 @@ describe("the page at / (#109, #82 R2)", () => {
 			"/go/salary",
 			"/go/map",
 			"/go/commitments",
+			"/go/what-you-own",
 			"/",
 		]);
 		expect(redirectSources(hostRedirects(text, true))).toEqual([
 			"/go/salary",
 			"/go/map",
 			"/go/commitments",
+			"/go/what-you-own",
 			"/ms",
 			"/ms/",
 			"/go/ms/salary",
 			"/go/ms/map",
 			"/go/ms/commitments",
+			"/go/ms/what-you-own",
 		]);
 		expect(withoutEnglishOnlyRules(text)).toBe(
 			withoutBlock(text, ENGLISH_ONLY_BLOCK),

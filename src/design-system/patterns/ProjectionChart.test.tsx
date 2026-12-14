@@ -652,3 +652,70 @@ describe("ProjectionChart in Malay (#112)", () => {
 		expect(await axe(container)).toHaveNoViolations();
 	});
 });
+
+describe("drawn unrounded, shown rounded; the amount to compare with; no mark (#318)", () => {
+	it("draws the lines from `points` and reads out `shownPoints` (QA318-3)", () => {
+		const drawn = path(30).map((p, i) =>
+			i === 0 ? p : { ...p, median: p.median + 123_456 },
+		);
+		const { container } = renderInApp(
+			<ProjectionChart
+				{...props}
+				points={drawn}
+				shownPoints={path(30)}
+				hiddenTable
+			/>,
+		);
+		const median = container.querySelector('[data-line="median"]');
+		const plain = renderInApp(<ProjectionChart {...props} />).container;
+		expect(median?.getAttribute("d")).not.toBe(
+			plain.querySelector('[data-line="median"]')?.getAttribute("d"),
+		);
+		// The reader and the table show the shown figures.
+		expect(
+			container
+				.querySelector('[data-figure="median"]')
+				?.getAttribute("data-sen"),
+		).toBe(String(path(30)[30].median));
+		const rows = (
+			container.querySelector("table") as HTMLElement
+		).querySelectorAll("tbody tr");
+		expect(rows[rows.length - 1].textContent).toBe(
+			`60RM${nbsp}345,000RM${nbsp}495,000RM${nbsp}645,000`,
+		);
+	});
+
+	it("an amount above the scale: no line, its label at the top, and the scale as without it (CR318-9)", () => {
+		const { container } = renderInApp(
+			<ProjectionChart
+				{...props}
+				tierPlacement="end"
+				compare={{
+					label: "Your amount, above the chart",
+					amount: 10_000_000_000,
+					above: true,
+				}}
+			/>,
+		);
+		const plain = renderInApp(
+			<ProjectionChart {...props} tierPlacement="end" />,
+		).container;
+		expect(container.querySelector("[data-compare-line]")).toBeNull();
+		const label = container.querySelector(
+			"[data-compare-label]",
+		) as HTMLElement;
+		expect(label.textContent).toBe("Your amount, above the chart");
+		expect(label.style.top).toBe("0%");
+		expect(
+			container.querySelector('[data-line="median"]')?.getAttribute("d"),
+		).toBe(plain.querySelector('[data-line="median"]')?.getAttribute("d"));
+	});
+
+	it("with no mark age, no rule and no mark label", () => {
+		const { container } = renderInApp(
+			<ProjectionChart {...props} markAge={undefined} />,
+		);
+		expect(container.querySelector("[data-mark]")).toBeNull();
+		expect(screen.queryAllByText("55")).toHaveLength(1);
+	});
+});

@@ -58,6 +58,10 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"site.LANGUAGE_NAMES.ms.short":
 		"each language's short name, as each writes it",
 	"site.NAV.petawang": "the site's own name",
+	"site.NAV.simulator":
+		"Simulator is used as is in Malay (copy §15, Q5; Kamus Dewan lists it)",
+	"simulator.PAGE.heading":
+		"Simulator is used as is in Malay (copy §15, Q5; Kamus Dewan lists it)",
 	"site.sourcePublisher(perkeso)": "PERKESO is the Malay acronym",
 	"site.sourcePublisher(lhdn)": "LHDN is the Malay acronym",
 	"site.sourcePublisher(ppz)": "PPZ is the Malay acronym",
@@ -162,6 +166,10 @@ const ENGLISH_TITLES_IN_MALAY: Record<string, { title: string; why: string }> =
 		"commitments.DSR.sources.pidm": {
 			title: PIDM_DSR.title.en,
 			why: "PIDM's DSR page has no Malay text: its Malay link serves the English page (source check row 4)",
+		},
+		"simulator.SOURCES.wages(year)": {
+			title: "Salaries and Wages Survey Report, 2025",
+			why: "DOSM's report, cited by its English title until its own Malay title is checked on DOSM (CR317-6)",
 		},
 	};
 const withoutEnglishTitle = (path: string, text: string) => {

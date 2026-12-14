@@ -4,6 +4,8 @@ import { LATEST_YEAR } from "#/breakdown";
 import { Button, buttonStyles, InlineAlert, Link } from "#/design-system";
 import { usePageHref, useWords } from "#/site/page-language";
 import { EDIT_HASH } from "#/site/SiteHeader";
+import { isEpfItem } from "#/what-you-own/index";
+import { loadWhatYouOwn } from "#/what-you-own/storage";
 import { type Arrival, carriesDetails, type Unsaved } from "./unsaved";
 import { PREFILL_WORDS } from "./words";
 
@@ -32,6 +34,11 @@ const INNER =
  * A link with commitments (#229, copy §13): a link of commitments only says the page shows
  * commitments from a link, in place of the details line; when commitments are saved already, a
  * line says saving replaces the whole list, and the button is Replace.
+ *
+ * A link with What you own's items or EPF keys (#320, copy §30) does the same for What you own:
+ * a line when the link brought no details, a line when saving replaces the saved list (all of it,
+ * or all but EPF when the link leaves EPF as saved), a line when it replaces EPF's saved accounts,
+ * and a link to What you own on a page that doesn't show it. Either makes the button Replace.
  */
 export function UnsavedBand({
 	unsaved,
@@ -39,6 +46,7 @@ export function UnsavedBand({
 	replacing,
 	replacingCommitments = false,
 	linesElsewhere = false,
+	ownShown = false,
 	blocked,
 	showingSaved,
 	cleared,
@@ -59,6 +67,11 @@ export function UnsavedBand({
 	 * set them against): the band points to Commitments, where they show (PM229-1).
 	 */
 	linesElsewhere?: boolean;
+	/**
+	 * This page shows What you own's list (What you own, Your map's net worth card): otherwise the
+	 * band links there when the link brought any of it (#320).
+	 */
+	ownShown?: boolean;
 	/** This browser isn't letting Petawang keep details on the device. */
 	blocked: boolean;
 	/** The page shows saved Details: said after Discard. */
@@ -76,6 +89,15 @@ export function UnsavedBand({
 	const href = usePageHref();
 	const titleId = useId();
 	const [done, setDone] = useState<"saved" | "discarded" | null>(null);
+	// What you own as saved when the band arrives (#320): whether the link's items or EPF would
+	// replace something.
+	const [ownSaved] = useState(() => {
+		const items = loadWhatYouOwn().items;
+		return {
+			list: items.some((item) => !isEpfItem(item)),
+			epf: items.some(isEpfItem),
+		};
+	});
 	useEffect(() => {
 		if (done) document.getElementById(DONE_ID)?.focus();
 	}, [done]);
@@ -116,7 +138,22 @@ export function UnsavedBand({
 	const details = unsaved !== null && carriesDetails(unsaved);
 	const swapsList =
 		unsaved?.commitments != null && replacingCommitments && !blocked;
-	const replaces = (details && replacing) || swapsList;
+	// What you own's part, when the link carried a What you own key (#320). A link of Salary's or
+	// Your map's keys with `epf` holds an EPF item too, for the shared value (#311), but the band
+	// says what it said before #320 (CR320-4).
+	const own = unsaved?.ownKeys ? (unsaved.own ?? null) : null;
+	const swapsOwn = own?.items != null && ownSaved.list && !blocked;
+	const swapsEpf = own?.epf != null && ownSaved.epf && !blocked;
+	const replaces = (details && replacing) || swapsList || swapsOwn || swapsEpf;
+	const hasLines = unsaved?.commitments != null;
+	// Without details, the line says what the link did bring: EPF from it is What you own's too.
+	const ownPart = unsaved?.own != null;
+	const partsLine =
+		hasLines && ownPart
+			? BAND.lineCommitmentsOwn
+			: ownPart
+				? BAND.lineOwn
+				: BAND.lineCommitments;
 	return (
 		<section
 			aria-labelledby={titleId}
@@ -132,7 +169,7 @@ export function UnsavedBand({
 							{blocked
 								? BAND.blocked
 								: !details
-									? BAND.lineCommitments
+									? partsLine
 									: replacing
 										? BAND.lineReplace
 										: BAND.lineNew}
@@ -143,9 +180,24 @@ export function UnsavedBand({
 							<Link href={href("/commitments")}>{BAND.seeCommitments}</Link>
 						</p>
 					) : null}
+					{own && !ownShown ? (
+						<p className="text-small">
+							<Link href={href("/what-you-own")}>{BAND.seeOwn}</Link>
+						</p>
+					) : null}
 					{swapsList ? (
 						<p className="text-small text-content-secondary">
 							{BAND.replaceCommitments}
+						</p>
+					) : null}
+					{swapsOwn ? (
+						<p className="text-small text-content-secondary">
+							{own?.epf ? BAND.replaceOwn : BAND.replaceOwnButEpf}
+						</p>
+					) : null}
+					{swapsEpf ? (
+						<p className="text-small text-content-secondary">
+							{BAND.replaceEpf}
 						</p>
 					) : null}
 					{askSpouse && !blocked ? (

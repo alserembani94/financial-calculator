@@ -21,6 +21,7 @@ import {
 	Link,
 	MoneyField,
 	NumberField,
+	ownLineLink,
 	Radio,
 	RadioGroup,
 	ResultFigure,
@@ -30,9 +31,20 @@ import {
 	Wordmark,
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
+import { UnsavedBand } from "#/prefill/UnsavedBand";
+import {
+	type Arrival,
+	dropUnsaved,
+	editUnsavedOwn,
+	readUnsaved,
+	saveUnsaved,
+} from "#/prefill/unsaved";
+import { useLinkArrival } from "#/prefill/useLinkArrival";
 import { DATA_SOURCES, type Savings } from "#/projection";
 import { oldestChecked, SCHEME_RECORDS } from "#/projection/schemes";
+import { shownDetails } from "#/salary/shown";
 import { salaryStorageKey } from "#/salary/storage";
+import { simulatorStorageKey } from "#/simulator/storage";
 import { cleanName, NAME_MAX, thisMonth } from "#/site/device-list";
 import { watchFits } from "#/site/fits-window";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
@@ -60,8 +72,8 @@ import {
 	type WhatYouOwn,
 	whatYouOwn,
 } from "./calculate";
-import { EPF_EDIT_ID, EpfForm, EpfRow } from "./EpfForm";
-import { EPF_HASH } from "./epf";
+import { EDIT_CLASS, EPF_EDIT_ID, EpfForm, EpfRow } from "./EpfForm";
+import { EPF_HASH, editHashId } from "./epf";
 import { loadOwn, savedAge, saveEpf, syncAfter } from "./epf-store";
 import {
 	AsAtFields,
@@ -76,6 +88,7 @@ import {
 	YearAmountField,
 	yearsFor,
 } from "./form-parts";
+import { linkFigure, shownItems } from "./from-link";
 import { dropHeldLoan, heldLoan } from "./from-loan";
 import {
 	asAtProblem,
@@ -102,7 +115,6 @@ import {
 	type ShareKind,
 	type UnitsKind,
 	VALUE_MAX,
-	type ValueKind,
 	valueProblem,
 } from "./index";
 import { KindNote } from "./KindNote";
@@ -151,6 +163,11 @@ type Sheet =
 			item?: Item;
 			/** A new property's or vehicle's loan, from Commitments' offer (#314): linked as it opens. */
 			loanId?: number;
+			/**
+			 * Opened by the Simulator's "Edit on What you own" (`#edit-3`, #318), not by a button
+			 * here: on close, focus goes to the entry's Edit (CR318-3).
+			 */
+			fromHash?: true;
 	  }
 	| { at: "epf"; picked: boolean };
 
@@ -228,22 +245,47 @@ const editId = (item: Item) => `own-${item.id}-edit`;
  * it's entered.
  */
 export function WhatYouOwnScreen() {
+	// A prefilled link read in this tab starts the page over, with what it brought (#320).
+	const { arrival, count } = useLinkArrival();
+	return <WhatYouOwnPage key={count} arrival={arrival} />;
+}
+
+/**
+ * The page, started over for each prefilled link read in the tab (#320): the band under the
+ * header, as on Commitments. The link's items show in place of the saved list, and its EPF item in
+ * place of the saved one, unsaved: edits change them, never what's saved, until Save (or Replace)
+ * or Discard. A link without What you own keys leaves the saved list showing.
+ */
+function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 	const { PAGE } = useWords(WHAT_YOU_OWN_WORDS);
 	const href = usePageHref();
 	// Commitments' lines as every page shows them: a link's while they show unsaved in this tab,
 	// else what's saved (#229).
 	const commitments = useShownCommitments();
-	const { lines, fromLink, reload } = commitments;
+	const { lines, fromLink, reload, replacingCommitments } = commitments;
+	// Everything the link brought, for the band and What you own's part (#320); null once saved or
+	// discarded, or with no link.
+	const [link, setLink] = useState(readUnsaved);
+	// The Details shown: whether a link's would replace saved ones.
+	const [details, setDetails] = useState(shownDetails);
 	// This month, as the page opens: a loan past its last month owes nothing more (#223).
 	const [month] = useState(thisMonth);
 	// Your map's figure, if an older build saved one in Salary's record since, is carried into EPF
 	// first, and the figure written through there (#311).
 	const [loaded, setLoaded] = useState(loadOwn);
-	const { items, blocked } = loaded;
+	const { blocked } = loaded;
+	// The list shown: the link's items and EPF in place of the saved ones, while they show (#320).
+	const own = link?.own ?? null;
+	const listFromLink = own?.items != null;
+	const items = shownItems(loaded.items, own);
+	const shownLoaded: Loaded = listFromLink
+		? { ...loaded, items, unread: 0 }
+		: loaded;
 	// The age saved with Salary's details picks EPF's accounts; without one, EPF's form asks (#311).
 	const [age, setAge] = useState(savedAge);
 	// What projections read from Salary's saved details: the age, the salary for EPF's contributions,
-	// EPF's dividend record; retirement age 60 and Petawang's inflation average (#316).
+	// EPF's dividend record; the Simulator's retirement age (60 until changed there, #317) and
+	// Petawang's inflation average (#316).
 	const [settings, setSettings] = useState(savedSettings);
 	// This year's take-home for the measures (#313), as Commitments and Your map read it
 	// (`shownTakeHome`, #229): a prefilled link's unsaved details while this tab has them, else the
@@ -254,9 +296,20 @@ export function WhatYouOwnScreen() {
 	// arrives, then the hash goes, as Salary's `#edit` does (CR121-2). `warn: false` and the
 	// window's address are only for unit tests with no router.
 	const router = useRouter({ warn: false });
-	const [askedEpf] = useState(
-		() =>
-			(router ? router.history.location : window.location).hash === EPF_HASH,
+	const [askedHash] = useState(
+		() => (router ? router.history.location : window.location).hash,
+	);
+	const askedEpf = askedHash === EPF_HASH;
+	// From the Simulator's "Edit on What you own" (`#edit-3`, #318): that entry's form open, read
+	// once as EPF's is, while the entry is on the list; the hash goes either way.
+	const askedId = editHashId(askedHash);
+	const [askedItem] = useState(() =>
+		askedId === null
+			? null
+			: (items.find(
+					(item): item is Item & { kind: FormKind } =>
+						item.id === askedId && item.kind !== "epf",
+				) ?? null),
 	);
 	// The loans on Commitments as saved, which a property or vehicle is linked to (#314): the link is
 	// kept there, on the loan. Saved ones only, even while a link's lines show unsaved (#229): they
@@ -271,22 +324,33 @@ export function WhatYouOwnScreen() {
 	// free, and the list isn't full; dropped either way, below.
 	const [fromLoan] = useState(() => {
 		const held = heldLoan();
-		if (!held || askedEpf || isFull(loaded) || !linkable) return null;
+		if (
+			!held ||
+			askedEpf ||
+			askedItem ||
+			listFromLink ||
+			isFull(loaded) ||
+			!linkable
+		)
+			return null;
 		const free = loansFor(held.kind, loans, items);
 		return free.some(({ id }) => id === held.loanId) ? held : null;
 	});
 	const [sheet, setSheet] = useState<Sheet>(
 		askedEpf
 			? { at: "epf", picked: false }
-			: fromLoan
-				? { at: "form", kind: fromLoan.kind, loanId: fromLoan.loanId }
-				: { at: "closed" },
+			: askedItem
+				? { at: "form", kind: askedItem.kind, item: askedItem, fromHash: true }
+				: fromLoan
+					? { at: "form", kind: fromLoan.kind, loanId: fromLoan.loanId }
+					: { at: "closed" },
 	);
 	useEffect(() => {
 		dropHeldLoan();
 	}, []);
+	const clearsHash = askedEpf || askedId !== null;
 	useEffect(() => {
-		if (!askedEpf) return;
+		if (!clearsHash) return;
 		if (router) {
 			const { pathname, search } = router.history.location;
 			void router.navigate({
@@ -300,7 +364,7 @@ export function WhatYouOwnScreen() {
 				"",
 				`${window.location.pathname}${window.location.search}`,
 			);
-	}, [askedEpf, router]);
+	}, [clearsHash, router]);
 	// Where focus goes once the sheet has closed, when what opened it is gone: Add once a removed
 	// item's row is gone, or the message once the list fills and Add is gone.
 	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
@@ -318,6 +382,11 @@ export function WhatYouOwnScreen() {
 				setCommitmentsKept(loadCommitments());
 			}
 			// Salary's record holds the age, and Your map's figure from a link's Save (#311).
+			// The Simulator's record holds the retirement age projections use (#317).
+			if (event.key === simulatorStorageKey) {
+				setSettings(savedSettings());
+				return;
+			}
 			if (
 				event.key !== null &&
 				event.key !== whatYouOwnStorageKey &&
@@ -331,7 +400,9 @@ export function WhatYouOwnScreen() {
 			setSettings(savedSettings());
 			setTakeHome(shownTakeHome());
 			const open = sheet.at === "form" ? sheet.item : undefined;
-			if (open && !now.items.some(({ id }) => id === open.id)) {
+			// The list shown: a link's entries stay while it shows (#320).
+			const shownNow = shownItems(now.items, readUnsaved()?.own);
+			if (open && !shownNow.some(({ id }) => id === open.id)) {
 				setSheet({ at: "closed" });
 				setFocusTo(ADD_ID);
 			}
@@ -345,6 +416,12 @@ export function WhatYouOwnScreen() {
 	 * what another tab removed or Clear saved details cleared, nor loses what another tab added.
 	 */
 	const change = (edit: (now: Loaded) => Item[]) => {
+		if (listFromLink) {
+			const next = edit(shownLoaded).filter((item) => !isEpfItem(item));
+			editUnsavedOwn({ items: next });
+			setLink(readUnsaved());
+			return { ...shownLoaded, blocked: false };
+		}
 		const now = loadWhatYouOwn();
 		const next = edit(now);
 		const after = { ...now, items: next, blocked: !saveWhatYouOwn(next) };
@@ -362,7 +439,9 @@ export function WhatYouOwnScreen() {
 		entry: Entry,
 		loan: number | null | undefined,
 	) => {
-		const now = loadWhatYouOwn();
+		// The link's list while it shows (#320): edits stay unsaved, and nothing is linked to a loan,
+		// since the entries aren't kept.
+		const now = listFromLink ? shownLoaded : loadWhatYouOwn();
 		// Filled in another tab meanwhile: the message in Add's place says so.
 		const added = !item && !isFull(now);
 		const id = item ? item.id : nextId(now.items);
@@ -373,6 +452,15 @@ export function WhatYouOwnScreen() {
 			: added
 				? [...now.items, { ...entry, id }]
 				: now.items;
+		if (listFromLink) {
+			editUnsavedOwn({ items: next.filter((each) => !isEpfItem(each)) });
+			setLink(readUnsaved());
+			if (item && sheet.at === "form" && sheet.fromHash)
+				setFocusTo(editId(item));
+			setSheet({ at: "closed" });
+			if (!item && isFull({ ...now, items: next })) setFocusTo(FULL_ID);
+			return;
+		}
 		const kept = saveWhatYouOwn(next);
 		const after = { ...now, items: next, blocked: !kept };
 		setLoaded(after);
@@ -382,8 +470,10 @@ export function WhatYouOwnScreen() {
 			linkAsset(loan, id);
 			setCommitmentsKept(loadCommitments());
 		}
+		// An edited item's Edit stays in place, so the sheet gives it focus back itself; when the
+		// Simulator's link opened it, nothing here did, so that Edit takes it (CR318-3).
+		if (item && sheet.at === "form" && sheet.fromHash) setFocusTo(editId(item));
 		setSheet({ at: "closed" });
-		// An edited item's Edit stays in place, so the sheet gives it focus back itself.
 		if (!item && isFull(after)) setFocusTo(FULL_ID);
 	};
 	/**
@@ -391,6 +481,14 @@ export function WhatYouOwnScreen() {
 	 * never counted towards the most kept, so it's always added.
 	 */
 	const onSaveEpf = (entry: Omit<EpfItem, "id">) => {
+		if (own?.epf) {
+			// The link's EPF while it shows (#320): kept unsaved, its figure with the link's details.
+			const epf = { ...entry, id: own.epf.id };
+			editUnsavedOwn({ epf }, { amount: linkFigure(epf, age), age });
+			setLink(readUnsaved());
+			closeSheet();
+			return;
+		}
 		// Written through to Salary's record too, for older builds (#311).
 		const kept = saveEpf(entry);
 		setLoaded({ ...loadWhatYouOwn(), ...(!kept && { blocked: true }) });
@@ -398,15 +496,20 @@ export function WhatYouOwnScreen() {
 		// Edit; from Your map's link nothing opened the sheet here, so EPF's Edit takes it too.
 		closeSheet();
 	};
-	/** Closes the sheet. EPF's form opened by Your map's link gives focus to EPF's Edit. */
+	/**
+	 * Closes the sheet. EPF's form opened by Your map's link gives focus to EPF's Edit, and an
+	 * entry's opened by the Simulator's to that entry's Edit (CR318-3).
+	 */
 	const closeSheet = () => {
 		if (sheet.at === "epf" && !sheet.picked) setFocusTo(EPF_EDIT_ID);
+		if (sheet.at === "form" && sheet.fromHash && sheet.item)
+			setFocusTo(editId(sheet.item));
 		setSheet({ at: "closed" });
 	};
 	// A removed property or vehicle takes its link off the loan, which stays on Commitments (#314).
 	const onRemove = (item: Item) => {
 		const after = change((now) => now.items.filter(({ id }) => id !== item.id));
-		if (!after.blocked && isShareKind(item.kind)) {
+		if (!listFromLink && !after.blocked && isShareKind(item.kind)) {
 			unlinkAsset(item.id);
 			setCommitmentsKept(loadCommitments());
 		}
@@ -421,14 +524,51 @@ export function WhatYouOwnScreen() {
 		takeHome: takeHome?.amount ?? null,
 		age,
 	});
-	const full = isFull(loaded);
+	const full = isFull(shownLoaded);
+	// Saved Details exist, whole or not: a link's details would replace them.
+	const hasSavedDetails =
+		details.saved.kind !== "empty" && details.saved.saved !== null;
+	/** After Save or Discard: what's saved shows again. */
+	const showSaved = () => {
+		setLink(null);
+		reload();
+		setDetails(shownDetails());
+		setLoaded(loadOwn());
+		setAge(savedAge());
+		setSettings(savedSettings());
+		setTakeHome(shownTakeHome());
+		setCommitmentsKept(loadCommitments());
+	};
 	const epf = epfItemIn(items);
 	const plan = projectionPlan(items, settings);
 	return (
 		<div className="flex min-h-full flex-col">
 			<SiteHeader
+				key={details.unsaved ? "unsaved" : "saved"}
 				current="what-you-own"
 				wordmark={<Wordmark href={href("/")} />}
+			/>
+			<UnsavedBand
+				unsaved={link}
+				arrival={arrival}
+				replacing={hasSavedDetails}
+				replacingCommitments={replacingCommitments}
+				ownShown
+				blocked={details.saved.kind === "blocked"}
+				showingSaved={
+					hasSavedDetails ||
+					commitments.saved.lines.length > 0 ||
+					loaded.items.length > 0
+				}
+				cleared={false}
+				onSave={() => {
+					saveUnsaved();
+					showSaved();
+				}}
+				onDiscard={() => {
+					dropUnsaved();
+					showSaved();
+				}}
 			/>
 			{/* From `lg`, as Commitments: the top and the total share the first rows, and the list runs
 			    under the top, so it stays right under it however tall the results column grows. */}
@@ -442,7 +582,7 @@ export function WhatYouOwnScreen() {
 				</div>
 				{/* The results stretch the page's height, so the net worth card can stay in view all the
 				    way down the list (#284, 2). */}
-				<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:self-stretch">
+				<div className={RESULTS}>
 					<NetWorth result={result} left={measured.waterfall?.left ?? null} />
 					{result.own > 0 ? <Split result={result} /> : null}
 					<AgainstCommitments
@@ -500,7 +640,8 @@ export function WhatYouOwnScreen() {
 				age={age}
 				items={items}
 				loans={loans}
-				linkable={linkable}
+				linkable={linkable && !listFromLink}
+				fromLink={listFromLink}
 				month={month}
 				onSheet={setSheet}
 				onClose={closeSheet}
@@ -510,6 +651,42 @@ export function WhatYouOwnScreen() {
 			/>
 		</div>
 	);
+}
+
+/**
+ * The results column from `lg`: the net worth card, then the split, Against your commitments and How
+ * it's worked out. Everything after the card is scrolled to 1rem clear of its bottom while it sticks,
+ * room for a focus ring (`keepClearOf`); with no `--net-worth-clear` the margin is invalid, so 0.
+ */
+const RESULTS =
+	"flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:self-stretch lg:[&>*+*_*]:scroll-mt-[calc(var(--net-worth-clear)+1rem)]";
+
+/**
+ * While the net worth card sticks, a stop in the results column under it (a source link in Against
+ * your commitments, say) would scroll to the window's top on Shift+Tab, wholly under the card
+ * (WCAG 2.4.11, #322). So the column gets `--net-worth-clear`, how far down the card's bottom sits
+ * when stuck (its `top` plus its height, both read back from the page), and its blocks after the
+ * card keep that much room above them when scrolled to (`RESULTS`). Returns the way to stop.
+ */
+function keepClearOf(card: HTMLElement) {
+	const column = card.parentElement;
+	if (!column) return;
+	const update = () => {
+		const top = Number.parseFloat(getComputedStyle(card).top) || 0;
+		column.style.setProperty(
+			"--net-worth-clear",
+			`${top + card.offsetHeight}px`,
+		);
+	};
+	const observer = new ResizeObserver(update);
+	observer.observe(card);
+	window.addEventListener("resize", update);
+	update();
+	return () => {
+		observer.disconnect();
+		window.removeEventListener("resize", update);
+		column.style.removeProperty("--net-worth-clear");
+	};
 }
 
 /**
@@ -538,6 +715,10 @@ function NetWorth({
 		if (!card.current || !wide) return;
 		return watchFits(card.current, setFits);
 	}, [wide]);
+	useEffect(() => {
+		if (!card.current || !wide || !fits) return;
+		return keepClearOf(card.current);
+	}, [wide, fits]);
 	return (
 		<div
 			ref={card}
@@ -1060,7 +1241,9 @@ function Owed({ result }: { result: WhatYouOwn }) {
 							</p>
 						) : (
 							<p>
-								<Link href={href("/commitments")}>{OWE.change}</Link>
+								<Link href={href("/commitments")} className={ownLineLink}>
+									{OWE.change}
+								</Link>
 							</p>
 						)}
 					</>
@@ -1225,7 +1408,7 @@ function OwnList({
 													id={editId(item)}
 													variant="tertiary"
 													aria-label={LIST.editLabel(name, value)}
-													className="px-0"
+													className={EDIT_CLASS}
 													onPress={() =>
 														onEdit({ at: "form", kind: item.kind, item })
 													}
@@ -1284,7 +1467,8 @@ function projectionPlan(
 
 /**
  * Under the list (copy §5): the retirement age projections use; without an age saved, that they
- * need one, with Salary's form linked; with the age reached, that nothing is projected (#316).
+ * need one, with Salary's form linked; with the age reached, that nothing is projected (#316). With
+ * an age, a link to the Simulator, where the retirement age is set (CR317-8).
  */
 function ProjectionNote({ plan }: { plan: ProjectionPlan }) {
 	const { PROJECTION } = useWords(WHAT_YOU_OWN_WORDS);
@@ -1297,11 +1481,20 @@ function ProjectionNote({ plan }: { plan: ProjectionPlan }) {
 					{PROJECTION.noAge}{" "}
 					<Link href={href(`/salary${EDIT_HASH}`)}>{PROJECTION.noAgeLink}</Link>
 				</>
-			) : plan.years === null ? (
-				PROJECTION.ageReached(age, retirementAge, ageFrom ?? "salary")
 			) : (
 				<>
-					{PROJECTION.uses(retirementAge)} {PROJECTION.todaysMoney(inflation)}
+					{plan.years === null ? (
+						PROJECTION.ageReached(age, retirementAge, ageFrom ?? "salary")
+					) : (
+						<>
+							{PROJECTION.uses(retirementAge)}{" "}
+							{PROJECTION.todaysMoney(inflation)}
+						</>
+					)}{" "}
+					{/* The retirement age is the Simulator's (#317; CR317-8). */}
+					<Link href={href("/simulator")} data-link="simulator">
+						{PROJECTION.changeAge}
+					</Link>
 				</>
 			)}
 		</p>
@@ -1317,6 +1510,7 @@ function OwnSheet({
 	items,
 	loans,
 	linkable,
+	fromLink,
 	month,
 	onSheet,
 	onClose,
@@ -1334,6 +1528,8 @@ function OwnSheet({
 	loans: readonly Line[];
 	/** Whether Commitments' record reads whole, so a link can be written (CR314-4). */
 	linkable: boolean;
+	/** The list is a prefilled link's, unsaved (#320): no loan can be linked to its entries. */
+	fromLink: boolean;
 	month: string;
 	onSheet: (sheet: Sheet) => void;
 	onClose: () => void;
@@ -1392,6 +1588,7 @@ function OwnSheet({
 						(sheet.item ? linkedLoan(sheet.item, loans)?.id : undefined)
 					}
 					linkable={linkable}
+					fromLink={fromLink}
 					month={month}
 					onBack={() => onSheet({ at: "pick", from: sheet.kind })}
 					onCancel={onClose}
@@ -1515,6 +1712,7 @@ function OwnForm({
 	loans,
 	linked,
 	linkable,
+	fromLink = false,
 	month: pageMonth,
 	onBack,
 	onCancel,
@@ -1533,6 +1731,8 @@ function OwnForm({
 	 * read, as no link is written then (CR314-4). The choice gives way to a line saying so.
 	 */
 	linkable: boolean;
+	/** The list is a prefilled link's, unsaved (#320): the choice gives way to a line saying so. */
+	fromLink?: boolean;
 	/** The page's month: a loan past its last month owes nothing more. */
 	month: string;
 	onBack: () => void;
@@ -1644,7 +1844,8 @@ function OwnForm({
 			: undefined;
 	const paidWrong = paying && paid !== null && paid > VALUE_MAX;
 	const takenWrong = takingOut && taken !== null && taken > VALUE_MAX;
-	const byUnits = isUnitsKind(kind);
+	// A unit trust, shares or gold from a prefilled link is one value (#320): its form keeps it so.
+	const byUnits = isUnitsKind(kind) && !(item && "value" in item);
 	const problem = byUnits ? null : valueProblem(value);
 	const reading = readUnits(units, price);
 	const unitsProblem = byUnits ? problemOf(reading.units) : null;
@@ -1654,7 +1855,7 @@ function OwnForm({
 	useFocusOnOpen(NAME_ID);
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
-		const entry = entryFor(kind, {
+		const entry = entryFor(kind, byUnits, {
 			name: cleanName(name),
 			asAt,
 			value,
@@ -1864,9 +2065,9 @@ function OwnForm({
 				!linkable ? (
 					<p
 						className="text-small text-content-secondary"
-						data-note="loans-unreadable"
+						data-note={fromLink ? "loans-from-link" : "loans-unreadable"}
 					>
-						{FORM.loansUnreadable}
+						{fromLink ? FORM.loansFromLink : FORM.loansUnreadable}
 					</p>
 				) : loans.length === 0 ? (
 					<p className="text-small text-content-secondary" data-note="no-loans">
@@ -2058,6 +2259,7 @@ const problemOf = (read: ReturnType<typeof readUnits>["units"]) =>
  */
 function entryFor(
 	kind: FormKind,
+	byUnits: boolean,
 	fields: {
 		name: string;
 		asAt: string;
@@ -2069,12 +2271,12 @@ function entryFor(
 	},
 ): Entry | null {
 	const { name, asAt, value, units, price, share } = fields;
-	if (isUnitsKind(kind))
+	if (byUnits && isUnitsKind(kind))
 		return units === null || price === null
 			? null
 			: { kind: kind satisfies UnitsKind, name, asAt, units, price };
 	if (value === null) return null;
-	const entry = { kind: kind satisfies ValueKind, name, asAt, value };
+	const entry = { kind, name, asAt, value };
 	if (!isShareKind(kind)) return entry;
 	if (share === null) return null;
 	// All of it is no share, as on an item saved before #314.

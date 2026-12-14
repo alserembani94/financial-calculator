@@ -9,12 +9,19 @@
 // each cover their own record: details (Salary and Your map) when the link carried any, and the
 // whole commitments list when it carried any commitment key. A part the link didn't carry leaves
 // what's saved for it alone, and shows it.
+//
+// What you own (#320, decided on #283): a link's `own` items and EPF keys are a third part, held
+// beside the others as items, read back through What you own's own checked reader. Its items cover
+// the whole list (EPF aside), and its EPF keys the one EPF value What you own and Your map share.
+// In a link with any What you own key, `epf` belongs to that part, not to the details: a link of
+// what someone owns, with their EPF, never replaces their saved salary.
+//
+// How they're held, and read back, is ./held.ts's (CR320-6); this module reads links and saves.
 
-import { DEFAULT_OPTIONS } from "#/breakdown";
+import { DEFAULT_OPTIONS, type Sen } from "#/breakdown";
 import type { Line } from "#/commitments";
 import {
 	lastIdKept,
-	linesFrom,
 	loadCommitments,
 	saveCommitments,
 	thisMonth,
@@ -29,43 +36,52 @@ import {
 import {
 	keepLinePartsMatching,
 	type LineParts,
-	linePartsFrom,
 	NO_LINE_PARTS,
 	saveLineParts,
 } from "#/tax/storage";
+import { accountsAt, epfTotal, thisDay } from "#/what-you-own/epf";
+import { syncWithSalary } from "#/what-you-own/epf-store";
+import {
+	epfFromLink,
+	from55For,
+	givesEpf,
+	itemsFromLink,
+	type LinkEpf,
+	linkFigure,
+	type OwnFromLink,
+	sameEpf,
+	sameItems,
+	withFigure,
+} from "#/what-you-own/from-link";
+import { isEpfItem } from "#/what-you-own/index";
+import { saveOwnFromLink } from "#/what-you-own/link-store";
+import {
+	lastIdKept as lastOwnIdKept,
+	loadWhatYouOwn,
+	nextId as nextOwnId,
+} from "#/what-you-own/storage";
+import {
+	carriesDetails,
+	forgetUnsaved,
+	keepUnsaved,
+	readUnsaved,
+	type Unsaved,
+} from "./held";
 import {
 	type LinkLine,
 	type LinkNotes,
 	type LinkValues,
 	NO_VALUES,
 	readLink,
-	writeLink,
 } from "./link";
 
-export interface Unsaved {
-	values: LinkValues;
-	notes: LinkNotes;
-	/**
-	 * Whether the link carried any details (#229). False for a link of commitments only: then
-	 * `values` are empty, the saved Details show and stay as they are, and Save leaves them alone.
-	 * Absent is true, as every link before #229.
-	 */
-	details?: boolean;
-	/**
-	 * The commitment lines the link carried, as edited on Commitments since; null or absent when it
-	 * carried none, and the saved list shows and stays as it is (#193).
-	 */
-	commitments?: Line[] | null;
-	/**
-	 * Tax relief's answers about the link's lines (#332): "Counts as", and each year's figure and
-	 * statement interest, keyed to the lines as numbered in the tab. Held only with the lines, kept
-	 * on Save under the ids the lines are saved with, dropped on Discard (spec #305 story 74).
-	 */
-	tax?: LineParts;
-}
-
-/** Whether these unsaved details carry Details and Options, not only commitments (#229). */
-export const carriesDetails = (unsaved: Unsaved) => unsaved.details !== false;
+export {
+	carriesDetails,
+	keepUnsaved,
+	readUnsaved,
+	type Unsaved,
+	unsavedStorageKey,
+} from "./held";
 
 /** The commitments a link's lines are: named by their kind (no name of their own), entered now. */
 export const linesFromLink = (lines: readonly LinkLine[]): Line[] =>
@@ -77,98 +93,89 @@ export const linesFromLink = (lines: readonly LinkLine[]): Line[] =>
 		enteredIn: thisMonth(),
 	}));
 
-export const unsavedStorageKey = "petawang-unsaved";
-
-/** This tab's copy when sessionStorage is blocked. */
-let memory: string | null = null;
-
-function readText(): string | null {
-	try {
-		return sessionStorage.getItem(unsavedStorageKey);
-	} catch {
-		return memory;
-	}
+/**
+ * Changes some unsaved values, as the person edits them on a page. Nothing if there are none. EPF
+ * savings typed on Your map change the link's EPF item too, when it carried one (#320), so What
+ * you own shows the same figure; `age` is the age they're typed for.
+ */
+export function editUnsaved(change: Partial<LinkValues>, age?: number | null) {
+	const unsaved = readUnsaved();
+	if (!unsaved) return;
+	const own = unsaved.own;
+	keepUnsaved({
+		...unsaved,
+		values: carriesDetails(unsaved)
+			? { ...unsaved.values, ...change }
+			: unsaved.values,
+		...(own?.epf &&
+			change.savings !== undefined && {
+				own: withLinkFigure(own, change.savings, age ?? null),
+			}),
+	});
 }
 
 /**
- * The lines held, or null for none. Lines held that all fail to read back (a corrupted entry, or a
- * deploy that tightened the reader) are none, never an empty list: Replace would then empty the
- * saved list (CR229-2). Held `[]` is the person's Remove all, and stays `[]`.
+ * What you own's part with Your map's figure typed: in the link's EPF item. Emptied, the link no
+ * longer gives it: the saved figure (none, with no EPF saved) goes back in, and the link's EPF
+ * item goes once it's what's saved, as Your map's own empty field leaves the figure unsaved.
  */
-function heldLines(commitments: unknown): Line[] | null {
-	if (!Array.isArray(commitments)) return null;
-	const lines = linesFrom(commitments);
-	return commitments.length > 0 && lines.length === 0 ? null : lines;
+function withLinkFigure(
+	own: OwnFromLink,
+	amount: Sen | null,
+	age: number | null,
+): OwnFromLink | null {
+	if (!own.epf) return own;
+	if (amount !== null)
+		return { ...own, epf: withFigure(own.epf, amount, age, thisDay()) };
+	const kept = loadWhatYouOwn().items.find(isEpfItem);
+	const back = withFigure(
+		own.epf,
+		kept ? linkFigure(kept, age) : 0,
+		age,
+		thisDay(),
+	);
+	const same = kept
+		? JSON.stringify(accountsAt(back.epf, age, back.combined).accounts) ===
+			JSON.stringify(accountsAt(kept.epf, age, kept.combined).accounts)
+		: epfTotal(back.epf) === 0;
+	const epf = same ? null : back;
+	return own.items === null && epf === null ? null : { ...own, epf };
 }
 
-/** The unsaved details in this tab, if any. Anything stored that doesn't read back is ignored. */
-export function readUnsaved(): Unsaved | null {
-	const text = readText();
-	if (text === null) return null;
-	let stored: unknown;
-	try {
-		stored = JSON.parse(text);
-	} catch {
-		return null;
-	}
-	if (stored === null || typeof stored !== "object") return null;
-	const { link, unusable, askedYear, divorced, details, commitments, tax } =
-		stored as Record<string, unknown>;
-	if (typeof link !== "string") return null;
-	// Edits can empty every value (a cleared salary and age): still this tab's unsaved details.
-	const read =
-		link === ""
-			? { kind: "values" as const, values: NO_VALUES }
-			: readLink(link);
-	if (read.kind !== "values") return null;
-	const carried = heldLines(commitments);
-	// A link of commitments only, whose lines didn't read back, holds nothing.
-	if (details === false && carried === null) return null;
-	return {
-		...(details === false && { details: false }),
-		...(carried !== null && { commitments: carried }),
-		...(carried !== null && tax !== undefined && { tax: linePartsFrom(tax) }),
-		// Before #208 no link could say divorced or widowed, so it was kept beside the link's text.
-		// Read for one release, so a tab open across that deploy keeps it; delete after.
-		values:
-			divorced === true && read.values.status === null
-				? { ...read.values, status: "divorced-or-widowed" }
-				: read.values,
-		notes: {
-			unusable: unusable === true,
-			askedYear:
-				typeof askedYear === "number" &&
-				Number.isInteger(askedYear) &&
-				askedYear >= 1000 &&
-				askedYear <= 9999
-					? askedYear
-					: null,
-		},
-	};
-}
-
-/** Holds these as this tab's unsaved details, in place of any before. */
-export function keepUnsaved(unsaved: Unsaved) {
-	const text = JSON.stringify({
-		link: writeLink(unsaved.values),
-		...unsaved.notes,
-		...(unsaved.details === false && { details: false }),
-		...(unsaved.commitments && { commitments: unsaved.commitments }),
-		...(unsaved.commitments && unsaved.tax && { tax: unsaved.tax }),
-	});
-	try {
-		sessionStorage.setItem(unsavedStorageKey, text);
-		memory = null;
-	} catch {
-		memory = text;
-	}
-}
-
-/** Changes some unsaved values, as the person edits them on a page. Nothing if there are none. */
-export function editUnsaved(change: Partial<LinkValues>) {
+/**
+ * Changes What you own's part as the person edits it on What you own (#320): its items when the
+ * link carried them, its EPF item when it carried EPF keys. They stay unsaved, as edits to unsaved
+ * details do. EPF's figure goes to the unsaved details too, when they carry it, so Your map shows
+ * what What you own shows. Nothing if the tab has no What you own part.
+ */
+export function editUnsavedOwn(
+	change: Partial<OwnFromLink>,
+	figure?: { amount: number; age: number | null },
+) {
 	const unsaved = readUnsaved();
-	if (unsaved)
-		keepUnsaved({ ...unsaved, values: { ...unsaved.values, ...change } });
+	if (!unsaved?.own) return;
+	const items =
+		change.items !== undefined && unsaved.own.items !== null
+			? change.items
+			: unsaved.own.items;
+	// An include box off stays only with its entry: one added in the tab may take a removed id.
+	const ids = new Set(items?.map((item) => item.id));
+	keepUnsaved({
+		...unsaved,
+		ownOff: unsaved.ownOff?.filter((id) => ids.has(id)),
+		...(figure &&
+			carriesDetails(unsaved) &&
+			unsaved.values.savings !== null && {
+				values: { ...unsaved.values, savings: figure.amount },
+			}),
+		own: {
+			items,
+			epf:
+				change.epf !== undefined && unsaved.own.epf !== null
+					? change.epf
+					: unsaved.own.epf,
+		},
+	});
 }
 
 /**
@@ -196,14 +203,19 @@ export function editUnsavedTax(parts: LineParts) {
 	if (unsaved?.commitments) keepUnsaved({ ...unsaved, tax: parts });
 }
 
+/**
+ * Changes which of the link's entries the Simulator leaves out (#320): their include boxes, kept in
+ * the tab with the link, never in the Simulator's saved settings (CR320-2). Nothing if the tab has
+ * no list from a link.
+ */
+export function editUnsavedLeftOut(ids: readonly number[]) {
+	const unsaved = readUnsaved();
+	if (unsaved?.own?.items) keepUnsaved({ ...unsaved, ownOff: [...ids] });
+}
+
 /** Drops this tab's unsaved details. */
 export function dropUnsaved() {
-	memory = null;
-	try {
-		sessionStorage.removeItem(unsavedStorageKey);
-	} catch {
-		// Nothing was kept there.
-	}
+	forgetUnsaved();
 }
 
 /**
@@ -251,6 +263,60 @@ export function sameAsSaved(values: LinkValues, loaded: Loaded): boolean {
 	);
 }
 
+/**
+ * What you own's part of a link (#320), as the tab holds it, or null when the link carried none,
+ * or only what's saved already. Its items are numbered after every id given on this device, so
+ * none of them is an id the Simulator's include boxes or a loan already name. Its EPF item is the
+ * saved one with the link's accounts, for the link's age, else the age saved with Salary's details,
+ * else the one EPF's form was given. From 55 only `epf` is read (#283, 3): `epfs` and `epff` are
+ * dropped then, with the usual note (`dropped`).
+ */
+function ownFrom(
+	link: Extract<ReturnType<typeof readLink>, { kind: "values" }>,
+	loaded: Loaded,
+): { own: OwnFromLink | null; dropped: boolean } {
+	// Your map's figure saved in Salary's record by an older build is What you own's EPF first
+	// (#311), as the pages bring them into step: what's saved is compared after that.
+	syncWithSalary();
+	const saved = loadWhatYouOwn().items;
+	const kept = saved.find(isEpfItem);
+	const savedAge = loaded.kind === "empty" ? null : (loaded.saved?.age ?? null);
+	const age = link.values.age ?? savedAge ?? kept?.age ?? null;
+	const from55 = from55For(age, kept);
+	const given: LinkEpf = {
+		persaraan: link.values.savings,
+		sejahtera: from55 ? null : (link.own?.sejahtera ?? null),
+		fleksibel: from55 ? null : (link.own?.fleksibel ?? null),
+	};
+	const dropped =
+		from55 && (link.own?.sejahtera != null || link.own?.fleksibel != null);
+	const linkItems = link.own?.items ?? null;
+	const items =
+		linkItems !== null && !sameItems(saved, linkItems)
+			? itemsFromLink(linkItems, lastOwnIdKept() + 1, thisDay().slice(0, 7))
+			: null;
+	// With no age anywhere, a link of details alone (Your map's) saves no EPF savings, as before
+	// #320 (QA184-2): there's no telling which accounts they are. A link of What you own's keys
+	// still brings its EPF, as accounts under 55, and EPF's form asks the age.
+	const epf =
+		(age !== null || link.own !== null) &&
+		givesEpf(given) &&
+		!sameEpf(kept, given, age)
+			? epfFromLink(kept, given, {
+					age,
+					from55,
+					// After every id given and every one of the link's items (CR320-3): an entry of the
+					// link's never shares its id with EPF, in the tab or in the Simulator's boxes.
+					id: nextOwnId([...saved, ...(items ?? [])]),
+					today: thisDay(),
+				})
+			: null;
+	return {
+		own: items === null && epf === null ? null : { items, epf },
+		dropped,
+	};
+}
+
 /** What arriving at a page from a link did. */
 export type Arrival =
 	| { kind: "none" | "newer" | "same" | "unsaved" }
@@ -268,24 +334,35 @@ export function arrive(hash: string, loaded: Loaded): Arrival {
 	if (link.kind === "none" || link.kind === "newer") return { kind: link.kind };
 	if (link.kind === "empty") return link;
 	// Each part on its own (#229): details the same as what's saved, or none, leave the saved Details
-	// showing; commitments the same as the saved list, or none, leave the saved list showing.
-	const noDetails = Object.values(link.values).every((value) => value === null);
-	const details = !noDetails && !sameAsSaved(link.values, loaded);
+	// showing; commitments the same as the saved list, or none, leave the saved list showing; What
+	// you own's the same (#320). In a link with any What you own key, `epf` is that part's.
+	const ownKeys = link.own !== null;
+	const detailValues = ownKeys
+		? { ...link.values, savings: null }
+		: link.values;
+	const noDetails = Object.values(detailValues).every(
+		(value) => value === null,
+	);
+	const details = !noDetails && !sameAsSaved(detailValues, loaded);
 	const lines =
 		link.lines !== null && !sameCommitments(link.lines) ? link.lines : null;
-	if (!details && lines === null) {
+	const { own, dropped } = ownFrom(link, loaded);
+	const notes = dropped ? { ...link.notes, unusable: true } : link.notes;
+	if (!details && lines === null && own === null) {
 		dropUnsaved();
 		// Nothing to choose, but anything the link couldn't use is still said (RE183-1).
-		const { unusable, askedYear } = link.notes;
+		const { unusable, askedYear } = notes;
 		return unusable || askedYear !== null
-			? { kind: "empty", notes: link.notes }
+			? { kind: "empty", notes }
 			: { kind: "same" };
 	}
 	keepUnsaved({
 		values: details ? link.values : NO_VALUES,
-		notes: link.notes,
+		notes,
 		...(!details && { details: false }),
 		...(lines !== null && { commitments: linesFromLink(lines) }),
+		...(own !== null && { own }),
+		...(own !== null && ownKeys && { ownKeys: true }),
 	});
 	return { kind: "unsaved" };
 }
@@ -337,6 +414,9 @@ export function saveUnsaved() {
 	const unsaved = readUnsaved();
 	if (unsaved?.values.status === "married") return;
 	if (unsaved && carriesDetails(unsaved)) saveFromLink(recordFrom(unsaved));
+	// What you own's part (#320) after the details: its EPF item is the newest figure, written
+	// through over the one the details just saved.
+	if (unsaved?.own) saveOwnFromLink(unsaved.own);
 	if (unsaved?.commitments) {
 		// The link's lines are numbered from 1 in the tab; saved, they take ids never given on this
 		// device, so an answer kept about a replaced line (Tax relief's "Counts as") never passes

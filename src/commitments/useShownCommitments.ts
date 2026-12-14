@@ -22,6 +22,8 @@ export function useShownCommitments() {
 		fromLink: link?.commitments != null,
 		/** Saved commitments exist: saving a link's commitments would replace them. */
 		replacingCommitments: saved.lines.length > 0,
+		/** After an edit to the link's other parts (What you own's, #320): read again. */
+		refreshLink: () => setLink(readUnsaved()),
 		/** After Save or Discard: the link is gone, and what's saved now shows. Returns it. */
 		reload: () => {
 			const now = loadCommitments();

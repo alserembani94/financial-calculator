@@ -35,6 +35,7 @@ const PATHS = [
 	"/commitments",
 	"/tax-relief",
 	"/what-you-own",
+	"/simulator",
 	"/map",
 	"/epf",
 	"/socso",
@@ -51,6 +52,7 @@ const PATHS = [
 	"/ms/commitments",
 	"/ms/tax-relief",
 	"/ms/what-you-own",
+	"/ms/simulator",
 	"/ms/map",
 	"/ms/epf",
 	"/ms/socso",
@@ -345,6 +347,8 @@ test.describe("the drawer", () => {
 			"Tax reliefYour tax reliefs against each limit, and a possible refund",
 			// What you own (#307), the third.
 			"What you ownSavings, investments and things you own, against what you owe",
+			// The Simulator (#317), the fourth and last.
+			"SimulatorTry a retirement age and your own figures",
 			"EPF",
 			// Your EPF accounts (#321), a section of EPF's page, right after it.
 			"Your EPF accounts",
@@ -369,7 +373,12 @@ test.describe("the drawer", () => {
 		await expect(nav.getByRole("heading", { name: "Tools" })).toBeVisible();
 		await expect(
 			nav.getByRole("list", { name: "Tools" }).getByRole("link"),
-		).toHaveText([/^Commitments/, /^Tax relief/, /^What you own/]);
+		).toHaveText([
+			/^Commitments/,
+			/^Tax relief/,
+			/^What you own/,
+			/^Simulator/,
+		]);
 		// Each Guides group is a list named by its heading, More's section names (#224, #308).
 		await expect(
 			nav.getByRole("list", { name: "Guides: Deductions" }).getByRole("link"),
@@ -493,6 +502,9 @@ test.describe("the drawer", () => {
 		// What you own (#307), the third tool.
 		["/tax-relief", "What you own", "/what-you-own"],
 		["/ms/salary", "Harta anda", "/ms/what-you-own"],
+		// The Simulator (#317), the fourth tool.
+		["/what-you-own", "Simulator", "/simulator"],
+		["/ms/map", "Simulator", "/ms/simulator"],
 		["/map", "About", "/about"],
 		["/about", "Articles", "/articles"],
 		["/ms/articles", "Tentang", "/ms/about"],
@@ -698,6 +710,7 @@ test.describe("the drawer", () => {
 			"/ms/commitments",
 			"/ms/tax-relief",
 			"/ms/what-you-own",
+			"/ms/simulator",
 			"/ms/epf",
 			// Your EPF accounts (#321), under Deductions after EPF and under Savings and investments.
 			"/ms/epf#your-epf-accounts",
@@ -716,7 +729,12 @@ test.describe("the drawer", () => {
 		// The Tools group, headed "Alatan" (#324).
 		await expect(
 			drawer(page).getByRole("list", { name: "Alatan" }).getByRole("link"),
-		).toHaveText([/^Komitmen/, /^Pelepasan cukai/, /^Harta anda/]);
+		).toHaveText([
+			/^Komitmen/,
+			/^Pelepasan cukai/,
+			/^Harta anda/,
+			/^Simulator/,
+		]);
 		// Artikel and Tentang headed "Petawang", as in Lagi (PM324-1).
 		await expect(
 			drawer(page).getByRole("list", { name: "Petawang" }).getByRole("link"),
