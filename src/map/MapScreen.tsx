@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from "react";
 import { type Details, isComplete, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
 import { CommitmentsOnMap } from "#/commitments/Elsewhere";
+import { commitmentsStorageKey, loadCommitments } from "#/commitments/storage";
 import { shownTakeHome } from "#/commitments/take-home";
 import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
@@ -68,10 +69,12 @@ import { EPF_HASH } from "#/what-you-own/epf";
 import {
 	keepSharedSavings,
 	type SharedSavings,
+	savedAge,
 	sharedSavings,
 	syncAfter,
 	syncWithSalary,
 } from "#/what-you-own/epf-store";
+import { NetWorthOnMap } from "#/what-you-own/OnMap";
 import { loadWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
 import { MAP_WORDS } from "./words";
 
@@ -177,6 +180,19 @@ const keepInUnsaved: KeepSavings = ({ savingsNow, savingsType }) =>
 const okSavings = (value: Sen | null) =>
 	value === null || (value >= 0 && value <= SAVINGS_NOW_MAX);
 
+/**
+ * What the net worth card reads (#319), as What you own reads it: the list as kept, and the age
+ * saved with Salary's details, never a link's.
+ */
+const readOwn = () => ({ items: loadWhatYouOwn().items, age: savedAge() });
+type Own = ReturnType<typeof readOwn>;
+
+/** What you own's list and age read again, the same object kept while nothing in them changed. */
+const readOwnAgain = (was: Own): Own => {
+	const now = readOwn();
+	return JSON.stringify(now) === JSON.stringify(was) ? was : now;
+};
+
 /** "Cleared from this device", which focus moves to after Clear. */
 const CLEARED_ID = "cleared";
 
@@ -203,8 +219,11 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	});
 	// Everything the link brought, for the band, and the commitments shown: the link's while they
 	// show, else what's saved (#229).
-	const { link, lines, setLines, replacingCommitments, reload } =
+	const { link, lines, setLines, fromLink, replacingCommitments, reload } =
 		useShownCommitments();
+	// What you own's list and the saved age, for the net worth card (#319): read after the figure is
+	// in step with Salary's record, above, and again whenever either changes.
+	const [own, setOwn] = useState(readOwn);
 	const [restored, setRestored] = useState(() => mapDetails(shown));
 	const details = restored?.details ?? null;
 	const { saved, unsaved } = shown;
@@ -226,31 +245,44 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 				: keepSharedSavings(savingsNow, age);
 		if (savingsType !== undefined) saveMapParts({ savingsType });
 		setHeld(heldInTab() || !epfKept);
+		// The figure is What you own's EPF: the net worth card follows it (#319).
+		if (savingsNow !== undefined) setOwn(readOwnAgain);
 	};
 	// Another tab changed the shared figure (What you own's record, #311), or Salary's record: its
 	// details, the copy of the figure an older build wrote, or Clear saved details, which removes
 	// both records key by key (QA311-2). Show what's kept now. A `null` key is all of storage
 	// cleared by something else (the browser's own tools): read again too. Never over a link's
 	// unsaved details, which don't read it.
+	//
+	// The net worth card (#319) follows What you own's list and the saved age in every case, as What
+	// you own does, a link's details showing or not; and Commitments, unless a link's lines show
+	// here, unsaved, which don't read what's saved (#229). The DSR and NDI cards follow with it.
 	const [epfSeen, setEpfSeen] = useState(0);
 	useEffect(() => {
-		if (unsaved) return;
 		const onStorage = (event: StorageEvent) => {
+			if (
+				!fromLink &&
+				(event.key === null || event.key === commitmentsStorageKey)
+			)
+				setLines(loadCommitments().lines);
 			if (
 				event.key !== null &&
 				event.key !== whatYouOwnStorageKey &&
 				event.key !== salaryStorageKey
 			)
 				return;
-			syncAfter(event);
-			const next = shownDetails();
-			setShown(next);
-			setRestored(mapDetails(next));
-			setEpfSeen((n) => n + 1);
+			if (!unsaved) {
+				syncAfter(event);
+				const next = shownDetails();
+				setShown(next);
+				setRestored(mapDetails(next));
+				setEpfSeen((n) => n + 1);
+			}
+			setOwn(readOwnAgain);
 		};
 		window.addEventListener("storage", onStorage);
 		return () => window.removeEventListener("storage", onStorage);
-	}, [unsaved]);
+	}, [unsaved, fromLink, setLines]);
 	// Saved Details exist, whole or not: a link's details would replace them.
 	const hasSaved = saved.kind !== "empty" && saved.saved !== null;
 	const [cleared, setCleared] = useState(false);
@@ -263,6 +295,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 		setShown(next);
 		reload();
 		setRestored(details && rulesYear ? { ...details, rulesYear } : details);
+		setOwn(readOwnAgain);
 	};
 	// Clear is offered while there's a saved record, or this tab's copy of one (storage full), and
 	// it's what's showing. Never with storage blocked: there's nothing saved to clear, as on Salary.
@@ -344,9 +377,19 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						keepAtOnce={unsaved !== null}
 					/>
 				)}
+				{/* Under the projection: the Simulator tries other figures, and Your map keeps EPF's own
+				    assumptions (#319; decision #280, 1). Wherever there are details to project from. */}
+				{details === null ? null : (
+					<div>
+						<Link href={href("/simulator")} className="min-h-11 items-center">
+							{PAGE.simulator}
+						</Link>
+					</div>
+				)}
 				{takeHome ? (
 					<CommitmentsOnMap takeHome={takeHome} lines={lines} />
 				) : null}
+				<NetWorthOnMap items={own.items} age={own.age} lines={lines} />
 				<div className="flex flex-col items-start gap-1 border-t border-line-neutral pt-(--gap-stack)">
 					<p className="text-small text-content-secondary">
 						{notKept ? PRIVACY.blocked : PRIVACY.saved}
@@ -359,6 +402,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 								setHeld(null);
 								setShown(shownDetails());
 								setRestored(null);
+								setOwn(readOwnAgain);
 								setCleared(true);
 							}}
 						/>

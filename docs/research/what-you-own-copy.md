@@ -999,7 +999,7 @@ How the strings are used:
 - Projected amounts (the total, its range, ringgit of the year, EPF's lines, the table and the chart) are shown to the nearest RM1,000 in whole ringgit, as Your map shows its projections (W1; PM317-5), not to the sen as What you own's rows; the values now (the table's first row) are as typed. The chart's labels are short (RM 290k; in Malay RM 290 ribu, RM 1.3 juta), as Your map's.
 - The inflation help shows the rate to two decimals (1.77%) next to the field it starts; other pages write 1.8% (owner question 4).
 - EPF on its own is a dotted line of its own on the chart (every account, middle estimate), as the approved prototype (#284) and §12's legend have it. At retirement age 60, EPF's three benchmarks are short marks at 60 beside it, their labels in a column beside the plot so no line or band runs under them, never lines across the total (PM317-1, QA317-2). What they're set against is EPF retirement savings as Your map works them out (CONTEXT.md; ADR-0007): Your map's own projection from the same Akaun Persaraan figure, on EPF's own assumptions, so the two pages never give two figures for it. The dotted line counts every account with the Simulator's settings, and the wording says which is which.
-- Your map's link "Try your own figures in the Simulator" (§14; spec story 6, decision #280.1) isn't on Your map yet: it belongs to #319 (CR317-18).
+- Your map's link "Try your own figures in the Simulator" (§14; spec story 6, decision #280.1) belonged to #319 (CR317-18): built there, §29.
 
 **Owner questions (#317):**
 
@@ -1057,3 +1057,29 @@ How the strings are used:
 5. **Basis lines differ from §13.** "Based on EPF's dividends, 2016 to 2025" and the like, as What you own names each record, because §13's "last 10 years" isn't true for Tabung Haji (from 2019). **Recommended: accept**, and update §13 once approved.
 6. **Malay "Pilihan anda di halaman ini"** (PAGE.newer). It covers all five kinds of setting and avoids "tetapan" outside the heading. **Recommended: accept.**
 7. **An amount far above the projection** (up to RM 100,000,000.00). Built: more than twice the chart's other figures, it's named at the top with no line, so the projection stays readable at 320px (CR318-9). The alternative is to keep it in the scale and let the projection flatten. Is twice the right point?
+
+## 29. Your map card drafts (#319)
+
+Your map's net worth card and its link to the Simulator use §14 word for word: this build needed **no new words**. The card's title is §3's and §14's "Net worth" / "Nilai bersih". Below is how the approved strings are used, for the owner's review, and the questions the build left open.
+
+| Where | English | Malay |
+|---|---|---|
+| Your map card (§14, §3) | Net worth | Nilai bersih |
+| Your map card line (§14) | Without EPF: {amount} | Tanpa KWSP: {amount} |
+| Your map card link (§14) | See What you own | Lihat Harta anda |
+| Your map link to Simulator (§14) | Try your own figures in the Simulator | Cuba angka anda sendiri dalam Simulator |
+
+How the strings are used:
+
+- The card's two figures are What you own's hero's, to the sen: the same calculation (`whatYouOwn`) on the same list, the age saved with Salary's details (never a link's, as What you own reads it), the commitments the page shows (a prefilled link's while they show unsaved in the tab, else the saved ones, #229) and this month (a loan past its last month owes nothing more). So the loans from Commitments are in it, and a loan with no amount owed isn't counted, as on What you own. The hero's other lines (what you own minus what you owe, the line below zero, the loans not counted, "Left after saving and investing, this month") stay on What you own: the card is the figure and the way there (spec #306, story 5).
+- It has no signal and no colour: net worth has no published benchmark. Below zero it shows as "-RM 87,499.50", as on What you own.
+- It's the last of Your map's cards, after the projection, the Simulator's link and Commitments' DSR and NDI, before the privacy line. It shows with or without a salary saved (#276, 4), from 60 too, and while a link's unsaved details show, as Commitments' cards do (#229).
+- It's hidden while What you own's list is empty: EPF not entered and nothing else added, What you own's own empty state (§2). Loans on Commitments alone don't show it (owner question 1). EPF entered at 0.00 in every account is something entered, so the card shows RM 0.00 then (owner question 2).
+- It follows the list as it changes: Akaun Persaraan typed in Your map's field (the same stored value, #311), What you own or Commitments changed in another tab, Save or Discard of a link's details, and Clear saved details, which clears What you own too (§14), so the card goes.
+- "Try your own figures in the Simulator" sits under the projection and its working, wherever Your map has details to project from: under 60 (with or without EPF savings entered) and from 60, where the Simulator's retirement age can go past 60 (decision #280, 14). Not in the empty state, which leads to Salary. Your map's own projection, signal, benchmark line and working are unchanged by What you own's list and the Simulator's settings (decision #280, 1; ADR-0011).
+
+**Owner questions (#319):**
+
+1. **Loans with nothing owned.** With nothing on What you own but loans on Commitments, the card is hidden, though What you own's hero would show a net worth below zero from the loans alone. Story 5 links to What you own "to see the bigger picture"; a card that shows only what's owed, as a net worth, before anything is entered there, reads as a verdict. **Recommended: keep hidden** until something is entered on What you own.
+2. **EPF at 0.00.** EPF entered with every account at 0.00 counts as entered, as What you own lists it then, so the card shows. **Recommended: keep.**
+3. **The Simulator's link while a link's details show.** It shows, as Commitments' cards do, though the Simulator reads the saved salary, not the link's. **Recommended: keep**: the link offers the page, and the Simulator works from what's saved.

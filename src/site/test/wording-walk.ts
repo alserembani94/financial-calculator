@@ -378,6 +378,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tax.SOURCES.checked": { day: ["2026-12-12"] },
 	// #307: What you own's names, months and the largest value.
 	// A name the person typed is theirs in both languages: only the kind's name is wording.
+	// #319: Your map's net worth card, its amount's element as the card gives it.
+	"whatYouOwn.ON_MAP.withoutEpf": { figure: [amount("RM 12,500.00")] },
 	"whatYouOwn.itemName": { kind: ["bank", ""] },
 	"whatYouOwn.LIST.editLabel": { name: ["Bank account", 100_000] },
 	"whatYouOwn.LIST.asAt": { month: ["2026-11"] },

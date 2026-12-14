@@ -16,6 +16,7 @@ export const PAGE: Words<typeof en.PAGE> = {
 	heading: "Peta anda",
 	intro:
 		"Setiap ukuran dibandingkan dengan penanda aras yang diterbitkan, dan setiap satu ada isyaratnya sendiri. Ukuran-\u2060ukuran ini tidak digabungkan menjadi satu angka.",
+	simulator: "Cuba angka anda sendiri dalam Simulator",
 };
 
 export const FIELD: Words<typeof en.FIELD> = {

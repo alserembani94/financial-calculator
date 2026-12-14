@@ -18,6 +18,11 @@ export const PAGE = {
 	heading: "Your map",
 	intro:
 		"Each measure next to a published benchmark, with its own signal. Nothing is added up into a score.",
+	/**
+	 * Under the projection (copy §14; spec #306, story 6; decision #280, 1): the Simulator tries
+	 * other figures, while Your map keeps EPF's own assumptions.
+	 */
+	simulator: "Try your own figures in the Simulator",
 } as const;
 
 /**
