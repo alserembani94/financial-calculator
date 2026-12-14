@@ -120,6 +120,11 @@ describe("the copy (#321, copy §26)", () => {
 				i
 			],
 		);
+		expect(norm(words.SAVINGS.accountsGuide)).toBe(
+			row(
+				`Savings guide: after EPF's taking money out (then the link, "Your EPF accounts" in §26.3; owner approved the link, 2026-12-14; wording draft)`,
+			)[i],
+		);
 		expect(site.NAV.lines[GUIDE]).toBe(row("Drawer line")[i]);
 		expect(site.NAV[GUIDE]).toBe(C.title);
 		const twin = twinOf(lang);
@@ -140,6 +145,7 @@ describe("the copy (#321, copy §26)", () => {
 			"Licence line",
 			"Licence notice (structured data)",
 			"Savings guide: after a check line (then the link, the title above)",
+			`Savings guide: after EPF's taking money out (then the link, "Your EPF accounts" in §26.3; owner approved the link, 2026-12-14; wording draft)`,
 			...SECTION_ORDER.flatMap((section) => [
 				`${section}: heading`,
 				`${section}: note`,
