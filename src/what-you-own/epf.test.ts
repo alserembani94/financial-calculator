@@ -143,8 +143,10 @@ describe("the day the accounts were entered", () => {
 describe("EPF_HASH", () => {
 	it("isn't a prefilled link, so Your map leaves it in the address as it goes (spec #181)", () => {
 		expect(readLink(EPF_HASH)).toEqual({ kind: "none" });
-		// What it must not be: `#epf` reads as a link's epf key with no value.
-		expect(readLink("#epf").kind).not.toBe("none");
+		// Since #320 no hash without `=` is a link, `#epf` included; `#epf=` is one, with nothing
+		// usable in it.
+		expect(readLink("#epf")).toEqual({ kind: "none" });
+		expect(readLink("#epf=").kind).toBe("empty");
 	});
 });
 

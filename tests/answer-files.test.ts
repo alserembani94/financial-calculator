@@ -22,7 +22,7 @@ import { yearFacts } from "../src/breakdown/index.ts";
 import { sources } from "../src/breakdown/sources.ts";
 import { LATEST_YEAR, YEARS } from "../src/breakdown/years.ts";
 import { LINES_MAX } from "../src/commitments/index.ts";
-import { readLink } from "../src/prefill/link.ts";
+import { OWN_MAX, readLink } from "../src/prefill/link.ts";
 import { TERMS } from "../src/salary/wording.ts";
 import { ONE_LINE } from "../src/seo/brand.ts";
 import { ORIGIN, PAGES, type PageEntry } from "../src/seo/pages.ts";
@@ -980,7 +980,11 @@ describe("/llms.txt: prefilled links (#186)", () => {
 });
 
 describe("/llms.txt: prefilled links for Commitments (#229)", () => {
-	const section = (text: string) => text.slice(text.indexOf("### Commitments"));
+	const section = (text: string) =>
+		text.slice(
+			text.indexOf("### Commitments"),
+			text.indexOf("### What you own"),
+		);
 	const SECTION = [
 		"### Commitments",
 		"",
@@ -1010,9 +1014,10 @@ describe("/llms.txt: prefilled links for Commitments (#229)", () => {
 		"",
 	].join("\n");
 
-	it("ends the file with the approved section (project files commitments-form/llms-commitments-draft.md), word for word", () => {
-		expect(section(files["llms.txt"])).toBe(SECTION);
-		expect(files["llms.txt"].endsWith(SECTION)).toBe(true);
+	it("holds the approved section (project files commitments-form/llms-commitments-draft.md) word for word, before What you own's (#320)", () => {
+		// A blank line after it, then What you own's.
+		expect(section(files["llms.txt"])).toBe(`${SECTION}\n`);
+		expect(files["llms.txt"]).toContain(`${SECTION}\n### What you own\n`);
 		// After the Prefilled links section's own last part, so it reads as part of it.
 		expect(files["llms.txt"]).toContain("never advises.\n\n### Commitments\n");
 		// The approved wording changes from the assistants' test (#194): no "draft" in its heading.
@@ -1093,6 +1098,153 @@ describe("/llms.txt: prefilled links for Commitments (#229)", () => {
 		);
 		expect(english).toContain(
 			"- House loan RM1,819.40 and medical card insurance of RM1,200 a year (RM100 a month), salary not given:",
+		);
+	});
+});
+
+describe("/llms.txt: prefilled links for What you own (#320, decided on #283)", () => {
+	const section = (text: string) =>
+		text.slice(text.indexOf("### What you own"));
+	const SECTION = [
+		"### What you own",
+		"",
+		"New start address:",
+		"",
+		`- \`${ORIGIN}/go/what-you-own#…\`: what they own (savings, schemes, investments, property and vehicles) against what they owe: net worth, net worth without EPF, and when the money can be used. Add \`ms/\` for Malay, as for the other pages.`,
+		"",
+		"`own` can repeat: one key per thing they own, up to 20. Two of one type are two keys. Give each value now, in ringgit. Only the type and value go in a link: they add names, months, units and prices, rates and loans on the page. Saving a link with `own` replaces their whole What you own list, so include everything they told you they own.",
+		"",
+		"| Key | Meaning | Values |",
+		"| --- | --- | --- |",
+		"| `own` | Something they own, and its value now | `<type>:<value>`. Types: `bank` (bank account), `fd` (fixed deposit), `asnb` (ASNB unit trust), `th` (Tabung Haji), `unittrust` (another unit trust), `prs`, `sspn`, `shares` (shares, ETFs or REITs), `gold`, `property`, `vehicle` (car or motorbike), `otherinvest` (another investment), `other` (another thing they own). Value in ringgit as for `gross`, RM0.01 to RM100,000,000: `own=asnb:12000` |",
+		"| `epfs` | EPF Akaun Sejahtera now (before 55) | Ringgit, as for `gross`, up to RM5,000,000 |",
+		"| `epff` | EPF Akaun Fleksibel now (before 55) | Ringgit, as for `gross`, up to RM5,000,000 |",
+		"",
+		"`epf` stays Akaun Persaraan. From 55, give only `epf`: Akaun 55 plus Akaun Emas. EPF isn't an `own` type.",
+		"",
+		"Use only figures the person gave. Never suggest an instrument, platform or product.",
+		"",
+		"#### Examples",
+		"",
+		"- RM12,000 in ASNB, RM8,500 of gold, a car they'd sell for RM40,000; EPF RM85,000 in Akaun Persaraan, RM17,000 in Akaun Sejahtera and RM8,000 in Akaun Fleksibel:",
+		`  \`${ORIGIN}/go/what-you-own#own=asnb:12000&own=gold:8500&own=vehicle:40000&epf=85000&epfs=17000&epff=8000\``,
+		"- In Malay, RM5,000 in a bank account and RM20,000 with Tabung Haji:",
+		`  \`${ORIGIN}/go/ms/what-you-own#own=bank:5000&own=th:20000\``,
+		"",
+	].join("\n");
+
+	it("ends the file with the section, word for word, with #283's line", () => {
+		expect(section(files["llms.txt"])).toBe(SECTION);
+		expect(files["llms.txt"].endsWith(SECTION)).toBe(true);
+		expect(SECTION).toContain(
+			"\nUse only figures the person gave. Never suggest an instrument, platform or product.\n",
+		);
+	});
+
+	it("says the item limit the link reader keeps", () => {
+		expect(OWN_MAX).toBe(20);
+		const items = (count: number) =>
+			readLink(Array.from({ length: count }, () => "own=bank:1").join("&"));
+		expect(items(20)).toMatchObject({ notes: { unusable: false } });
+		expect(items(21)).toMatchObject({ notes: { unusable: true } });
+	});
+
+	it("gives the types and the limits the link reader keeps", () => {
+		const usable = (hash: string) => {
+			const link = readLink(hash);
+			return (
+				link.kind === "values" && link.own !== null && !link.notes.unusable
+			);
+		};
+		const types = [
+			...SECTION.slice(SECTION.indexOf("Types: `bank`")).matchAll(
+				/`([a-z]+)`(?= \(|,|\.)/g,
+			),
+		]
+			.map((m) => m[1])
+			.slice(0, 13);
+		expect(types).toEqual([
+			"bank",
+			"fd",
+			"asnb",
+			"th",
+			"unittrust",
+			"prs",
+			"sspn",
+			"shares",
+			"gold",
+			"property",
+			"vehicle",
+			"otherinvest",
+			"other",
+		]);
+		for (const type of types)
+			expect([type, usable(`own=${type}:500`)]).toEqual([type, true]);
+		for (const [inside, outside] of [
+			["own=bank:0.01", "own=bank:0"],
+			["own=bank:100000000", "own=bank:100000000.01"],
+			["own=asnb:12000", "own=epf:12000"],
+			["epfs=5000000", "epfs=5000000.01"],
+			["epff=0", "epff=RM10"],
+		])
+			expect([inside, usable(inside), outside, usable(outside)]).toEqual([
+				inside,
+				true,
+				outside,
+				false,
+			]);
+	});
+
+	it("examples the link reader reads whole, with the items they say, and no details", () => {
+		const examples = [
+			...section(files["llms.txt"]).matchAll(/`https?:\/\/[^#`]+#([^`]+)`/g),
+		]
+			.map((m) => m[1])
+			.filter((hash) => hash !== "…");
+		expect(examples).toHaveLength(2);
+		const read = examples.map((hash) => readLink(hash));
+		for (const link of read)
+			expect(link).toMatchObject({
+				kind: "values",
+				notes: { unusable: false, askedYear: null },
+				lines: null,
+			});
+		expect(
+			read.map((link) => (link.kind === "values" ? link.own : null)),
+		).toEqual([
+			{
+				items: [
+					{ kind: "asnb", value: 1_200_000 },
+					{ kind: "gold", value: 850_000 },
+					{ kind: "vehicle", value: 4_000_000 },
+				],
+				sejahtera: 1_700_000,
+				fleksibel: 800_000,
+			},
+			{
+				items: [
+					{ kind: "bank", value: 500_000 },
+					{ kind: "th", value: 2_000_000 },
+				],
+				sejahtera: null,
+				fleksibel: null,
+			},
+		]);
+		// Only epf beside them: What you own's, never details that would replace saved ones.
+		expect(
+			read.map((link) =>
+				link.kind === "values"
+					? Object.entries(link.values).filter(([, v]) => v !== null)
+					: null,
+			),
+		).toEqual([[["savings", 8_500_000]], []]);
+	});
+
+	it("leaves out the Malay address and example in a build without the Malay pages", async () => {
+		const english = section((await emitted(PAGES, false))["llms.txt"]);
+		expect(english).not.toMatch(/\/ms\b|ms\/|Malay/);
+		expect(english).toContain(
+			`  \`${ORIGIN}/go/what-you-own#own=bank:5000&own=th:20000\``,
 		);
 	});
 });

@@ -231,9 +231,13 @@ interface ItemBase {
 	asAt: string;
 }
 
-/** One thing the person owns as one value, as saved. Money is whole sen. */
+/**
+ * One thing the person owns as one value, as saved. Money is whole sen. A unit trust, shares or
+ * gold is one too when a prefilled link brought it (#320): a link carries the value only (#283, 4),
+ * and its form then keeps that value, never units × price.
+ */
 export interface ValueItem extends ItemBase {
-	kind: ValueKind;
+	kind: FormKind;
 	/**
 	 * Its value at `asAt`, as typed: from `VALUE_MIN` to `VALUE_MAX`. Never grown to today. A shared
 	 * property's or vehicle's whole value: what counts is the person's share of it (`countedValue`).

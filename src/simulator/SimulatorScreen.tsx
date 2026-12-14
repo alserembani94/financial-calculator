@@ -14,6 +14,8 @@ import {
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { MAP_WORDS } from "#/map/words";
+import { readUnsaved } from "#/prefill/unsaved";
+import { PREFILL_WORDS } from "#/prefill/words";
 import {
 	ALL_COUNTED_FROM_AGE,
 	DATA_SOURCES,
@@ -30,6 +32,7 @@ import { SITE_WORDS } from "#/site/words";
 import { breakAfterCommas } from "#/what-you-own/break-after-commas";
 import { loadOwn } from "#/what-you-own/epf-store";
 import { withFigures } from "#/what-you-own/form-parts";
+import { shownItems } from "#/what-you-own/from-link";
 import { savedSettings, withEpfAge } from "#/what-you-own/projections";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
 import { MEDIAN_WAGE } from "./data";
@@ -84,8 +87,14 @@ const COMPARE_ABOVE_TIMES = 2;
  */
 export function SimulatorScreen() {
 	const { PAGE, NO_SALARY } = useWords(SIMULATOR_WORDS);
+	const { SIMULATOR_LINK: FROM_LINK } = useWords(PREFILL_WORDS);
 	const href = usePageHref();
 	const [own, setOwn] = useState(loadOwn);
+	// A prefilled link's What you own part, while it shows unsaved in this tab (#320): its entries
+	// in place of the saved ones, as What you own and Your map's card show them. The Simulator reads
+	// no link itself (#283, 7); it shows what What you own shows.
+	const [linkOwn, setLinkOwn] = useState(() => readUnsaved()?.own ?? null);
+	const items = shownItems(own.items, linkOwn);
 	// The age, salary and EPF's dividend record, from Salary's saved details (What you own's).
 	const [base, setBase] = useState(savedSettings);
 	const [kept, setKept] = useState(loadSimulator);
@@ -107,6 +116,7 @@ export function SimulatorScreen() {
 			)
 				return;
 			setOwn(loadOwn());
+			setLinkOwn(readUnsaved()?.own ?? null);
 			setBase(savedSettings());
 			if (event.key === null || event.key === simulatorStorageKey) {
 				setKept(loadSimulator());
@@ -125,10 +135,10 @@ export function SimulatorScreen() {
 	// so they're gone once the page closes. `tries` remounts their fields when they're put back.
 	const [whatIfs, setWhatIfs] = useState<WhatIfs>({});
 	const [tries, setTries] = useState(0);
-	const person = withEpfAge(base, own.items);
+	const person = withEpfAge(base, items);
 	const result = simulate(
 		{
-			items: own.items,
+			items,
 			age: person.age,
 			details: person.details,
 			savings: person.savings,
@@ -218,6 +228,12 @@ export function SimulatorScreen() {
 					</h1>
 					<p className="text-body text-content-secondary">{PAGE.intro}</p>
 					<p className={NOTE}>{PAGE.privacy}</p>
+					{linkOwn ? (
+						<p className={NOTE} data-note="from-link">
+							{`${FROM_LINK.line} `}
+							<Link href={href("/what-you-own")}>{FROM_LINK.link}</Link>
+						</p>
+					) : null}
 				</div>
 				{person.age === null ? (
 					// No age saved anywhere: nothing shows until Salary has one (QA317-1).

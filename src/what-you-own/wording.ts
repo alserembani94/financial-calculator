@@ -525,6 +525,12 @@ export const FORM = {
 	 */
 	loansUnreadable:
 		"Commitments holds something this version of Petawang can't read, so a loan can't be linked just now.",
+	/**
+	 * In the loan choice's place while the list is a prefilled link's, unsaved (#320): its entries
+	 * aren't kept, so no loan can be linked to them. Draft (§30).
+	 */
+	loansFromLink:
+		"This list came from a link and isn't saved yet. Save it first, then link a loan here.",
 	/** The form's own "Yours after the loan" (copy §5's line). */
 	afterLoan: "Yours after the loan",
 	/** A fixed deposit's rate (copy §10.2, #315), with "(optional)" as the other optional fields: draft (§24). */

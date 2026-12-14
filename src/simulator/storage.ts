@@ -245,3 +245,19 @@ export function clearSimulator(): void {
 		// Nothing was kept.
 	}
 }
+
+/**
+ * Takes include boxes left off back on (#320): every one, when a prefilled link's What you own list
+ * replaced the one they were about, so an old id can't match one of its entries (#318, owner
+ * question 2); or only those for `ids`, a link's unsaved entries that were discarded, whose ids a
+ * later entry may take. The other settings stay as they're kept. Nothing when none of them is off,
+ * or the record is a newer build's.
+ */
+export function dropLeftOut(ids?: readonly number[]): void {
+	const { settings, newer } = loadSimulator();
+	if (newer || !settings.off || settings.off.length === 0) return;
+	const { off, ...rest } = settings;
+	const kept = ids ? off.filter((key) => !ids.includes(key as number)) : [];
+	if (kept.length === off.length) return;
+	saveSimulator(kept.length > 0 ? { ...rest, off: kept } : rest);
+}

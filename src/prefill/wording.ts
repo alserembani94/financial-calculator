@@ -38,6 +38,27 @@ export const BAND = {
 	seeCommitments: "See this link's commitments on Commitments.",
 	/** The same, on Salary, where the question is. */
 	askSpouseHere: "To save these, first choose whether your spouse works.",
+	/**
+	 * A link of What you own only (draft, copy §30, #320): the saved Details show, and only what
+	 * the person owns would be saved.
+	 */
+	lineOwn: "This link brought what you own. It isn't saved yet.",
+	/** A link of commitments and What you own, without details (draft, copy §30). */
+	lineCommitmentsOwn:
+		"This link brought commitments and what you own. They aren't saved yet.",
+	/** A link with What you own items, when items are saved already: Replace swaps the whole list. */
+	replaceOwn: "Saving replaces your whole What you own list.",
+	/** On a page that doesn't show What you own (draft, copy §30): a link there. */
+	seeOwn: "See this link's entries on What you own.",
+} as const;
+
+/**
+ * The Simulator, while What you own's list from a link shows unsaved (draft, copy §30, #320): it
+ * has no band (it reads no link), so a line says so, and links to What you own's.
+ */
+export const SIMULATOR_LINK = {
+	line: "This page uses what you own from a link. It isn't saved yet.",
+	link: "Save or discard it on What you own",
 } as const;
 
 /** What takes the band's place after the person chooses (#179). */

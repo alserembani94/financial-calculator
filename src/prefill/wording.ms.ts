@@ -30,6 +30,17 @@ export const BAND: Words<typeof en.BAND> = {
 	seeCommitments: "Lihat komitmen ini di halaman Komitmen.",
 	askSpouseHere:
 		"Untuk menyimpannya, pilih dahulu sama ada pasangan anda bekerja.",
+	lineOwn:
+		"Pautan ini mengandungi senarai harta anda. Senarai ini belum disimpan.",
+	lineCommitmentsOwn:
+		"Pautan ini mengandungi komitmen dan senarai harta anda. Semuanya belum disimpan.",
+	replaceOwn: "Menyimpan akan menggantikan seluruh senarai Harta anda.",
+	seeOwn: "Lihat harta daripada pautan ini di halaman Harta anda.",
+};
+
+export const SIMULATOR_LINK: Words<typeof en.SIMULATOR_LINK> = {
+	line: "Halaman ini menggunakan senarai harta anda daripada pautan. Senarai ini belum disimpan.",
+	link: "Simpan atau buang senarai itu di halaman Harta anda",
 };
 
 export const DONE: Words<typeof en.DONE> = {

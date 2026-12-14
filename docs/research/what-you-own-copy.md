@@ -1093,3 +1093,34 @@ How the strings are used:
 
    **Recommended: (a)**: it keeps the card and makes the intro true.
 5. **A reason line beside the Simulator's link (PM319-3, optional).** In the prototype, What you own's link to the Simulator came with "Projections use retirement age 60." On Your map, §14's link stands alone, under the line that states Your map's own assumptions. **Recommended: keep it bare**, as approved in §14; a reason line would be new copy in both languages.
+
+## 30. What you own links drafts (#320)
+
+Prefilled links for What you own (decided on #283; spec #306 stories 84 to 89). The band is the unsaved details band (#180) with Commitments' pattern (§13 of commitments-copy.md, #229): a line when the link brought no details, a line when Save replaces the saved list, and a link to the page that shows the link's part on pages that don't. Title, Save, Replace, Discard, the confirmations and "Some values in the link couldn't be used." are the band's approved words, unchanged. All below are **drafts** for the owner's approval; the Malay is written from the meaning (brand.md, Malay voice).
+
+| Where | English | Malay |
+|---|---|---|
+| Band line, a link with What you own keys and no details | This link brought what you own. It isn't saved yet. | Pautan ini mengandungi senarai harta anda. Senarai ini belum disimpan. |
+| Band line, a link with commitments and What you own keys, no details | This link brought commitments and what you own. They aren't saved yet. | Pautan ini mengandungi komitmen dan senarai harta anda. Semuanya belum disimpan. |
+| Band line, under the above, when items are saved already | Saving replaces your whole What you own list. | Menyimpan akan menggantikan seluruh senarai Harta anda. |
+| Band link, on Salary, Commitments and Tax relief (pages that don't show What you own) | See this link's entries on What you own. | Lihat harta daripada pautan ini di halaman Harta anda. |
+| Simulator, under its privacy line, while a link's list shows unsaved | This page uses what you own from a link. It isn't saved yet. | Halaman ini menggunakan senarai harta anda daripada pautan. Senarai ini belum disimpan. |
+| Simulator, its link to What you own | Save or discard it on What you own | Simpan atau buang senarai itu di halaman Harta anda |
+| What you own's form, a property or vehicle from a link, in the loan choice's place | This list came from a link and isn't saved yet. Save it first, then link a loan here. | Senarai ini daripada pautan dan belum disimpan. Simpan senarai ini dahulu, kemudian pautkan pinjaman di sini. |
+
+How the strings are used:
+
+- **Band.** On What you own, Your map (its net worth card shows the link's list) and every other page with the band. "Replace my details" is the button when the link's items would replace a saved list, or its EPF keys a saved EPF entry; otherwise "Save as my details". A link that also carries Salary's details shows the details line (§13's pattern): "Replacing your saved details also clears anything this link didn't include."
+- **What shows while unsaved.** What you own's hero, split, measures and list use the link's items in place of the saved list, and its EPF entry (the saved one with the link's accounts) in place of the saved EPF. Your map's net worth card and the Simulator show the same list, so the three pages give one net worth. Your map's field shows the link's Akaun Persaraan (from 55, Akaun 55 and Akaun Emas together); typing there changes the link's EPF entry, unsaved. This replaces §29's "the card counts the saved EPF figure" while a link's EPF shows: both now show the link's.
+- **Edits stay unsaved.** Adding, editing and removing on What you own change the link's list in the tab, never the saved one, until Save, Replace or Discard; so does EPF's form when the link carried EPF keys.
+- **Loans.** A property or vehicle from a link isn't linked to a loan while it's unsaved: the form's loan choice gives way to the line above. Replace unlinks a loan from a property or vehicle it replaced; the loan keeps its details (#283, 6).
+- **Simulator.** Replace (and Save) of a link's list takes the Simulator's include boxes back on (#318's owner question 2), so no old id matches a new entry; a link's entries take ids never given on the device. The Simulator reads no link itself (#283, 7): its line says the list shown is a link's, and links to What you own, where the band is.
+- **A link's unit trust, shares or gold is one value.** A link carries the value only (#283, 4), so the item is kept as one value, as a bank account is. Its form shows "Value" ("Nilai") in place of units and a price (owner question 1).
+
+**Owner questions (#320):**
+
+1. **A link's unit trust, shares or gold.** Kept as one value, with the Value field when edited, never units × price; adding one from the picker still asks units and a price. Options: (a) keep as built; (b) let the form switch a value item to units × price (new words: "Enter units and a price instead" / "Masukkan unit dan harga seunit"). **Recommended: (a)** for this release; (b) if people ask for it.
+2. **`epf` in a What you own link.** In a link with any What you own key (`own`, `epfs`, `epff`), `epf` is What you own's: it writes the shared EPF value, and doesn't count as Salary's details. So a link of what someone owns, with their EPF, never replaces their saved salary ("clears anything this link didn't include"). A link with `epf` alone, or with Salary's keys, reads as before (#181). **Recommended: keep.**
+3. **`epfs` and `epff` from 55, by the saved age.** Dropped with the usual note "Some values in the link couldn't be used." (not quietly): the person is told something wasn't used. **Recommended: keep.**
+4. **EPF keys with no age anywhere.** A What you own link's EPF keys are kept as the three accounts under 55, and EPF's form asks the age (#311). A Your map link with `epf` and no age saves no EPF, as before (QA184-2). **Recommended: keep.**
+5. **The band's line wording.** §13's "This page shows commitments from a link." doesn't hold on a page that doesn't show them; the drafts above say "This link brought…" instead, true on every page. **Recommended: approve the drafts;** §13's line could follow later.

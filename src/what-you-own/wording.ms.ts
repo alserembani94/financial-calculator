@@ -395,6 +395,9 @@ export const FORM: Words<typeof en.FORM> = {
 	// Draf (§23, CR314-4).
 	loansUnreadable:
 		"Senarai yang disimpan di Komitmen mengandungi baris yang tidak dapat dibaca oleh versi Petawang ini. Oleh itu, pinjaman tidak dapat dipautkan buat masa ini.",
+	// Draf (§30, #320).
+	loansFromLink:
+		"Senarai ini daripada pautan dan belum disimpan. Simpan senarai ini dahulu, kemudian pautkan pinjaman di sini.",
 	// Draf (§24, #315): "(pilihan)" ditambah.
 	rate: "Kadar setahun (pilihan)",
 	// Draf (§24, #315).
