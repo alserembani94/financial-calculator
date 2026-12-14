@@ -173,7 +173,8 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 				expect(
 					[...section.querySelectorAll("dt")].map((dt) => dt.textContent),
 				).toEqual(shown.map((name) => SAVINGS.labels[name]));
-				// A check line is followed by the line to How to check a firm or scheme (#321).
+				// A check line is followed by the line to How to check a firm or scheme, and EPF's
+				// taking money out by the line to Akaun KWSP anda (#321).
 				expect([...section.querySelectorAll("dd")].map(text)).toEqual(
 					shown.map((name) => {
 						const line = fact(
@@ -182,9 +183,11 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 								? links[name]
 								: undefined,
 						);
-						return name === "check"
-							? `${line} ${SAVINGS.checkGuide} ${CHECK_FIRM.title}`
-							: line;
+						if (name === "check")
+							return `${line} ${SAVINGS.checkGuide} ${CHECK_FIRM.title}`;
+						if (kind === "epf" && name === "takingOut")
+							return `${line} ${SAVINGS.accountsGuide} ${siteMs.NAV["epf-accounts"]}`;
+						return line;
 					}),
 				);
 				const { check, shariah, record } = KIND_SOURCES[kind];
@@ -196,6 +199,7 @@ describe("Jenis simpanan dan pelaburan (#308)", () => {
 					...[shariah, record, check]
 						.filter((s) => s !== undefined)
 						.map((s) => s.href.ms),
+					...(kind === "epf" ? ["/ms/epf#your-epf-accounts"] : []),
 					...(check ? ["/ms/check-a-firm"] : []),
 				]);
 			}
