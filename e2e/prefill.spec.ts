@@ -433,7 +433,13 @@ const SAVED_OWN = () =>
 	JSON.stringify({
 		version: 5,
 		items: [
-			{ id: 1, kind: "bank", name: "Kopi fund", asAt: "2026-01", value: 10_000 },
+			{
+				id: 1,
+				kind: "bank",
+				name: "Kopi fund",
+				asAt: "2026-01",
+				value: 10_000,
+			},
 			{ id: 2, kind: "property", name: "", asAt: "2026-01", value: 100_000 },
 		],
 	});
