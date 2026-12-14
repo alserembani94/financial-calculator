@@ -16,8 +16,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { formatRinggit, type Sen } from "#/design-system";
+import { arrive, dropUnsaved, readUnsaved } from "#/prefill/unsaved";
 import { projection, shownAmount } from "#/projection";
 import { getRouter } from "#/router";
+import { shownDetails } from "#/salary/shown";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import type { Item } from "#/what-you-own/index";
 import { savedSettings, withEpfAge } from "#/what-you-own/projections";
@@ -935,6 +937,54 @@ export function pageCases(W: PageWords) {
 			expect(allowedOut(page())).not.toMatch(W.forbidden);
 			if (W.englishIn) expect(W.englishIn(read(document.body))).toEqual([]);
 			expect(await axe(container)).toHaveNoViolations();
+		});
+	});
+
+	describe(`${W.path}: while a prefilled link's list shows (#320)`, () => {
+		afterEach(() => {
+			dropUnsaved();
+			sessionStorage.clear();
+		});
+		const box = (name: string) =>
+			screen.getByRole("checkbox", { name: named(W.parts.include(name)) });
+
+		it("a setting changed keeps the saved entries' boxes off, so Discard shows them as they were (CR320-1)", async () => {
+			saveSalary();
+			own([EPF, BANK]);
+			keepSettings({ version: 2, off: [4] });
+			arrive("#own=bank:9000", shownDetails().saved);
+			await visit();
+			const user = userEvent.setup();
+			await user.clear(field(W.retire));
+			await user.type(field(W.retire), "58");
+			await waitFor(() => expect(kept()).toMatchObject({ retire: 58 }));
+			expect(kept()?.off).toEqual([4]);
+			// Discard: the saved list shows again, its bank still left out.
+			dropUnsaved();
+			expect(kept()).toEqual({ version: 2, retire: 58, off: [4] });
+		});
+
+		it("a link's entry left out is held in the tab, never saved: an entry given its id later starts included (CR320-2)", async () => {
+			saveSalary();
+			own([EPF, BANK]);
+			arrive("#own=bank:9000", shownDetails().saved);
+			expect(readUnsaved()?.own?.items?.map((item) => item.id)).toEqual([9]);
+			const view = await visit();
+			await userEvent.setup().click(box(W.parts.names.bank));
+			await waitFor(() => expect(readUnsaved()?.ownOff).toEqual([9]));
+			expect(box(W.parts.names.bank)).not.toBeChecked();
+			expect(kept()).toBeNull();
+			view.unmount();
+			// The tab closes; What you own gives id 9 to the next entry saved.
+			sessionStorage.clear();
+			dropUnsaved();
+			own([EPF, BANK, { ...BANK, id: 9, value: 100_000 } as Item]);
+			await visit();
+			for (const each of within(
+				screen.getByRole("region", { name: W.parts.heading }),
+			).getAllByRole("checkbox"))
+				expect(each).toBeChecked();
+			expect(kept()).toBeNull();
 		});
 	});
 }

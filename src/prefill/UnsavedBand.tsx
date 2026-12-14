@@ -36,9 +36,9 @@ const INNER =
  * line says saving replaces the whole list, and the button is Replace.
  *
  * A link with What you own's items or EPF keys (#320, copy §30) does the same for What you own:
- * a line when the link brought no details, a line when saving replaces the saved list, and a link
- * to What you own on a page that doesn't show it. Replacing EPF's saved accounts makes the button
- * Replace too.
+ * a line when the link brought no details, a line when saving replaces the saved list (all of it,
+ * or all but EPF when the link leaves EPF as saved), a line when it replaces EPF's saved accounts,
+ * and a link to What you own on a page that doesn't show it. Either makes the button Replace.
  */
 export function UnsavedBand({
 	unsaved,
@@ -138,18 +138,20 @@ export function UnsavedBand({
 	const details = unsaved !== null && carriesDetails(unsaved);
 	const swapsList =
 		unsaved?.commitments != null && replacingCommitments && !blocked;
-	const own = unsaved?.own ?? null;
+	// What you own's part, when the link carried a What you own key (#320). A link of Salary's or
+	// Your map's keys with `epf` holds an EPF item too, for the shared value (#311), but the band
+	// says what it said before #320 (CR320-4).
+	const own = unsaved?.ownKeys ? (unsaved.own ?? null) : null;
 	const swapsOwn = own?.items != null && ownSaved.list && !blocked;
-	const replaces =
-		(details && replacing) ||
-		swapsList ||
-		swapsOwn ||
-		(own?.epf != null && ownSaved.epf);
+	const swapsEpf = own?.epf != null && ownSaved.epf && !blocked;
+	const replaces = (details && replacing) || swapsList || swapsOwn || swapsEpf;
 	const hasLines = unsaved?.commitments != null;
+	// Without details, the line says what the link did bring: EPF from it is What you own's too.
+	const ownPart = unsaved?.own != null;
 	const partsLine =
-		hasLines && own
+		hasLines && ownPart
 			? BAND.lineCommitmentsOwn
-			: own
+			: ownPart
 				? BAND.lineOwn
 				: BAND.lineCommitments;
 	return (
@@ -190,7 +192,12 @@ export function UnsavedBand({
 					) : null}
 					{swapsOwn ? (
 						<p className="text-small text-content-secondary">
-							{BAND.replaceOwn}
+							{own?.epf ? BAND.replaceOwn : BAND.replaceOwnButEpf}
+						</p>
+					) : null}
+					{swapsEpf ? (
+						<p className="text-small text-content-secondary">
+							{BAND.replaceEpf}
 						</p>
 					) : null}
 					{askSpouse && !blocked ? (

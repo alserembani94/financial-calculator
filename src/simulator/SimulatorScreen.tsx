@@ -14,7 +14,7 @@ import {
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { MAP_WORDS } from "#/map/words";
-import { readUnsaved } from "#/prefill/unsaved";
+import { editUnsavedLeftOut, readUnsaved } from "#/prefill/unsaved";
 import { PREFILL_WORDS } from "#/prefill/words";
 import {
 	ALL_COUNTED_FROM_AGE,
@@ -93,8 +93,14 @@ export function SimulatorScreen() {
 	// A prefilled link's What you own part, while it shows unsaved in this tab (#320): its entries
 	// in place of the saved ones, as What you own and Your map's card show them. The Simulator reads
 	// no link itself (#283, 7); it shows what What you own shows.
-	const [linkOwn, setLinkOwn] = useState(() => readUnsaved()?.own ?? null);
+	const [link, setLink] = useState(readUnsaved);
+	const linkOwn = link?.own ?? null;
 	const items = shownItems(own.items, linkOwn);
+	// The link's entries, while its list shows: their include boxes are held in the tab with the
+	// link, never in the saved settings, since their ids were never given (CR320-2).
+	const linkIds = linkOwn?.items ? linkOwn.items.map((item) => item.id) : null;
+	const isLinkEntry = (key: PartKey) =>
+		linkIds !== null && typeof key === "number" && linkIds.includes(key);
 	// The age, salary and EPF's dividend record, from Salary's saved details (What you own's).
 	const [base, setBase] = useState(savedSettings);
 	const [kept, setKept] = useState(loadSimulator);
@@ -116,7 +122,7 @@ export function SimulatorScreen() {
 			)
 				return;
 			setOwn(loadOwn());
-			setLinkOwn(readUnsaved()?.own ?? null);
+			setLink(readUnsaved());
 			setBase(savedSettings());
 			if (event.key === null || event.key === simulatorStorageKey) {
 				setKept(loadSimulator());
@@ -131,6 +137,17 @@ export function SimulatorScreen() {
 		...SIMULATOR_DEFAULTS,
 		...kept.settings,
 	};
+	// The boxes off as shown: the saved ones, with the link's entries' from the tab while its list
+	// shows (#320).
+	const shownSettings: SimulatorSettings = linkIds
+		? {
+				...settings,
+				off: [
+					...settings.off.filter((key) => !isLinkEntry(key)),
+					...(link?.ownOff ?? []),
+				],
+			}
+		: settings;
 	// The what-if figures (#318; #284, 9; ADR-0011): this page view's only, never saved anywhere,
 	// so they're gone once the page closes. `tries` remounts their fields when they're put back.
 	const [whatIfs, setWhatIfs] = useState<WhatIfs>({});
@@ -145,7 +162,7 @@ export function SimulatorScreen() {
 			rulesYear: person.rulesYear,
 			year,
 		},
-		settings,
+		shownSettings,
 		whatIfs,
 	);
 	const parts =
@@ -154,12 +171,17 @@ export function SimulatorScreen() {
 			: null;
 	// Only what the person changed is kept: a setting left alone, or put back to its default,
 	// follows its default (CR317-4, RE317-4). An include box left off for an entry that's gone isn't
-	// kept (#318).
+	// kept (#318). While a link's list shows, the saved entries aren't gone, only not shown: their
+	// boxes stay as saved, so Discard brings them back as they were (CR320-1); a link's entry's box
+	// is never saved.
 	const change = (next: Partial<SavedSimulator>) => {
 		const all: Partial<SavedSimulator> = { ...kept.settings, ...next };
-		const keys = new Set<PartKey>(parts?.map((part) => part.key) ?? []);
+		const keys = new Set<PartKey>([
+			...(parts?.map((part) => part.key) ?? []),
+			...(linkIds ? own.items.map((item) => item.id) : []),
+		]);
 		const off = (all.off ?? []).filter(
-			(key) => parts === null || keys.has(key),
+			(key) => !isLinkEntry(key) && (parts === null || keys.has(key)),
 		);
 		saveSimulator({
 			...Object.fromEntries(
@@ -176,12 +198,22 @@ export function SimulatorScreen() {
 		setKept(loadSimulator());
 		setChanged(true);
 	};
-	const include = (key: PartKey, on: boolean) =>
+	const include = (key: PartKey, on: boolean) => {
+		if (typeof key === "number" && isLinkEntry(key)) {
+			const was = link?.ownOff ?? [];
+			editUnsavedLeftOut(
+				on ? was.filter((each) => each !== key) : [...was, key],
+			);
+			setLink(readUnsaved());
+			setChanged(true);
+			return;
+		}
 		change({
 			off: on
 				? settings.off.filter((each) => each !== key)
 				: [...settings.off, key],
 		});
+	};
 	const tryOut = (key: PartKey, next: WhatIf) => {
 		setWhatIfs((was) => {
 			const merged: WhatIf = { ...was[String(key)], ...next };

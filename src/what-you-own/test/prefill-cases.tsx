@@ -10,7 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { clearCommitments } from "#/commitments/storage";
-import { dropUnsaved, unsavedStorageKey } from "#/prefill/unsaved";
+import { dropUnsaved, readUnsaved, unsavedStorageKey } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { simulatorStorageKey } from "#/simulator/storage";
@@ -24,6 +24,9 @@ export interface PrefillWords {
 	lineOwn: string;
 	lineNew: string;
 	replaceOwn: string;
+	/** The list line when the link leaves EPF as saved (PM320-2), and EPF's line (PM320-1). */
+	replaceOwnButEpf: string;
+	replaceEpf: string;
 	unusable: string;
 	save: string;
 	replace: string;
@@ -166,10 +169,11 @@ export function prefillCases(w: PrefillWords) {
 				JSON.stringify({ version: 2, off: [3] }),
 			);
 			await visit(`${w.path}#own=bank:5000`);
+			// No EPF key: EPF stays as saved, and the line says so (PM320-2).
 			expect(bandLines()).toEqual([
 				w.title,
 				w.lineOwn,
-				w.replaceOwn,
+				w.replaceOwnButEpf,
 				w.replace,
 				w.discard,
 			]);
@@ -280,7 +284,7 @@ export function prefillCases(w: PrefillWords) {
 			expect(bandLines()).toEqual([
 				w.title,
 				w.lineOwn,
-				w.replaceOwn,
+				w.replaceOwnButEpf,
 				w.replace,
 				w.discard,
 			]);
@@ -312,6 +316,80 @@ export function prefillCases(w: PrefillWords) {
 				"href",
 				w.path,
 			);
+		});
+
+		it("says when saving replaces the saved EPF accounts, and the whole list when the link gives EPF too (PM320-1, PM320-2)", async () => {
+			const epf = {
+				id: 1,
+				kind: "epf",
+				name: "",
+				asAt: "2026-11",
+				epf: { persaraan: 100, sejahtera: 0, fleksibel: 0 },
+				enteredOn: "2026-11-02",
+			};
+			savedOwn([epf]);
+			const first = await visit(`${w.path}#epfs=5000`);
+			expect(bandLines()).toEqual([
+				w.title,
+				w.lineOwn,
+				w.replaceEpf,
+				w.replace,
+				w.discard,
+			]);
+			first.unmount();
+			savedOwn([epf, bank(2, 200)]);
+			await visit(`${w.path}#own=bank:1&epf=500`);
+			expect(bandLines()).toEqual([
+				w.title,
+				w.lineOwn,
+				w.replaceOwn,
+				w.replaceEpf,
+				w.replace,
+				w.discard,
+			]);
+		});
+
+		it("an entry edited while unsaved stays one entry, apart from the link's new EPF (QA320-1)", async () => {
+			await visit(`${w.path}#own=asnb:12000&epf=85000`);
+			const user = userEvent.setup();
+			await user.click(
+				button(w.editLabel(w.asnb, "RM 12,000.00")) as HTMLElement,
+			);
+			const dialog = await screen.findByRole("dialog");
+			const field = within(dialog).getByRole("textbox", {
+				name: (accessible) => norm(accessible).startsWith(w.value),
+			});
+			await user.clear(field);
+			await user.type(field, "15000");
+			await user.click(
+				within(dialog).getByRole("button", {
+					name: (accessible) => norm(accessible) === w.formSave,
+				}),
+			);
+			await waitFor(() => expect(net()).toBe(1_500_000 + 8_500_000));
+			const own = readUnsaved()?.own;
+			expect(own?.items).toEqual([
+				{ id: 1, kind: "asnb", name: "", asAt: "2026-12", value: 1_500_000 },
+			]);
+			expect(own?.epf).toMatchObject({ id: 2, kind: "epf" });
+			expect(kept()).toBeNull();
+		});
+
+		it("a link of Salary's keys with epf and an age says nothing of What you own on Salary (CR320-4)", async () => {
+			localStorage.removeItem(salaryStorageKey);
+			savedOwn([
+				{
+					id: 1,
+					kind: "epf",
+					name: "",
+					asAt: "2026-11",
+					epf: { persaraan: 100, sejahtera: 0, fleksibel: 0 },
+					enteredOn: "2026-11-02",
+				},
+			]);
+			await visit(`${w.salaryPath}#gross=8000&age=30&epf=85000`);
+			// As before #320: no link to What you own, and Save, with no saved details to replace.
+			expect(bandLines()).toEqual([w.title, w.lineNew, w.save, w.discard]);
 		});
 	});
 }

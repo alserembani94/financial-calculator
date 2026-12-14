@@ -15,6 +15,9 @@ prefillCases({
 	lineNew:
 		"They aren't saved yet. If you save them, they stay on this device. The year isn't saved.",
 	replaceOwn: "Saving replaces your whole What you own list.",
+	replaceOwnButEpf:
+		"Saving replaces everything on your What you own list but EPF.",
+	replaceEpf: "Saving replaces your saved EPF accounts with this link's.",
 	unusable: "Some values in the link couldn't be used.",
 	save: "Save as my details",
 	replace: "Replace my details",

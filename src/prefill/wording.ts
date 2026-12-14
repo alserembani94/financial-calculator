@@ -46,8 +46,19 @@ export const BAND = {
 	/** A link of commitments and What you own, without details (draft, copy §30). */
 	lineCommitmentsOwn:
 		"This link brought commitments and what you own. They aren't saved yet.",
-	/** A link with What you own items, when items are saved already: Replace swaps the whole list. */
+	/**
+	 * A link with What you own items and EPF keys, when items are saved already: Replace swaps the
+	 * whole list.
+	 */
 	replaceOwn: "Saving replaces your whole What you own list.",
+	/**
+	 * A link with What you own items but no EPF keys, when items are saved already (draft, copy §30,
+	 * PM320-2): Replace swaps the list, and EPF stays as saved.
+	 */
+	replaceOwnButEpf:
+		"Saving replaces everything on your What you own list but EPF.",
+	/** A link with EPF keys, when EPF is saved already (draft, copy §30, PM320-1). */
+	replaceEpf: "Saving replaces your saved EPF accounts with this link's.",
 	/** On a page that doesn't show What you own (draft, copy §30): a link there. */
 	seeOwn: "See this link's entries on What you own.",
 } as const;

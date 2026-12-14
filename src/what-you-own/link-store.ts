@@ -13,7 +13,7 @@ import { lastIdKept, loadWhatYouOwn, saveWhatYouOwn } from "./storage";
  * listed (Save when nothing's saved, Replace when something is), under ids never given on this
  * device; a loan linked to a property or vehicle replaced keeps its details and loses the link; and
  * the Simulator's include boxes left off go back on, so none of them is about one of the new
- * entries (#318). Its EPF item takes the saved one's place, and its figure is written through to
+ * entries (#318), but EPF's when the link leaves EPF as it's saved. Its EPF item takes the saved one's place, and its figure is written through to
  * Salary's record as any EPF save is (#311). A part the link didn't carry stays as it's saved.
  */
 export function saveOwnFromLink(own: OwnFromLink): void {
@@ -27,7 +27,8 @@ export function saveOwnFromLink(own: OwnFromLink): void {
 		if (kept) {
 			for (const item of now.items)
 				if (isShareKind(item.kind)) unlinkAsset(item.id);
-			dropLeftOut();
+			// EPF's box stays as it is unless the link gives EPF too (CR320-9).
+			dropLeftOut(own.epf ? [] : ["epf"]);
 		}
 	}
 	if (own.epf) {

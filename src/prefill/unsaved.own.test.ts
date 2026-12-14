@@ -10,17 +10,23 @@ import {
 } from "#/commitments/storage";
 import { shownDetails } from "#/salary/shown";
 import { clear, load, salaryStorageKey } from "#/salary/storage";
-import { loadSimulator, simulatorStorageKey } from "#/simulator/storage";
+import {
+	loadSimulator,
+	saveSimulator,
+	simulatorStorageKey,
+} from "#/simulator/storage";
 import { shownItems } from "#/what-you-own/from-link";
 import {
 	clearWhatYouOwn,
 	loadWhatYouOwn,
+	nextId,
 	whatYouOwnStorageKey,
 } from "#/what-you-own/storage";
 import {
 	arrive,
 	dropUnsaved,
 	editUnsaved,
+	editUnsavedLeftOut,
 	editUnsavedOwn,
 	readUnsaved,
 	saveUnsaved,
@@ -106,6 +112,52 @@ describe("arriving with What you own's keys (#320)", () => {
 		// What you own shows the link's list in place of the saved one; nothing saved changes.
 		expect(shown().map((item) => item.id)).toEqual([8, 9]);
 		expect(loadWhatYouOwn().items).toEqual([bank(1), bank(4)]);
+	});
+
+	it.each([
+		["nothing saved", [], [1, 2, 3], 4],
+		["items saved but no EPF", [bank(1), bank(2)], [3], 4],
+	] as const)("a link with items and EPF keys, %s: EPF's id is after every item's, never one of theirs (CR320-3)", (_, saved, ids, epfId) => {
+		if (saved.length > 0) savedOwn([...saved]);
+		arrive(
+			saved.length > 0
+				? "#own=asnb:12000&epf=85000"
+				: "#own=asnb:12000&own=gold:8500&own=vehicle:40000&epf=85000&epfs=17000&epff=8000",
+			load(),
+		);
+		const own = readUnsaved()?.own;
+		expect(own?.items?.map((item) => item.id)).toEqual(ids);
+		expect(own?.epf?.id).toBe(epfId);
+		const shownIds = shown().map((item) => item.id);
+		expect(new Set(shownIds).size).toBe(shownIds.length);
+	});
+
+	it("editing a link's entry while unsaved changes that entry only: no mixed or second item (QA320-1)", () => {
+		arrive("#own=asnb:12000&epf=85000", load());
+		const own = readUnsaved()?.own;
+		if (!own?.items || !own.epf) throw new Error("no part");
+		// What you own's edit: every shown item with this id is the edited entry.
+		const edited = shown().map((item) =>
+			item.id === own.items?.[0].id ? { ...item, value: 1_500_000 } : item,
+		);
+		editUnsavedOwn({ items: edited.filter((item) => item.kind !== "epf") });
+		const after = readUnsaved()?.own;
+		expect(after?.items).toEqual([{ ...own.items[0], value: 1_500_000 }]);
+		expect(after?.epf).toEqual(own.epf);
+		expect(shown()).toHaveLength(2);
+	});
+
+	it("a link of Salary's keys with epf and an age holds EPF for the shared value, but no What you own key (CR320-4)", () => {
+		arrive("#gross=8000&age=30&epf=85000", load());
+		const unsaved = readUnsaved();
+		expect(unsaved?.own?.epf).toMatchObject({
+			epf: { persaraan: 8_500_000 },
+		});
+		expect(unsaved?.ownKeys).toBeUndefined();
+		arrive("#gross=8000&age=30&epfs=1", load());
+		expect(readUnsaved()?.ownKeys).toBe(true);
+		arrive("#own=bank:1", load());
+		expect(readUnsaved()?.ownKeys).toBe(true);
 	});
 
 	it("a link with salary and items carries both; its epf is What you own's, never the details'", () => {
@@ -242,6 +294,22 @@ describe("editing What you own's part while it's unsaved (#320)", () => {
 	});
 });
 
+describe("Your map's field emptied from 55 (CR320-5)", () => {
+	it("drops the link's EPF item when it's what's saved: Akaun 55 and Akaun Emas as one figure", () => {
+		savedSalary({ age: 56 });
+		savedOwn([
+			epfItem({ akaun55: 30_000_000, emas: 0 }, { combined: true, age: 56 }),
+		]);
+		arrive("#gross=5000&age=56&epf=400000", load());
+		expect(readUnsaved()?.own?.epf?.epf).toEqual({
+			akaun55: 40_000_000,
+			emas: 0,
+		});
+		editUnsaved({ savings: null }, 56);
+		expect(readUnsaved()?.own).toBeUndefined();
+	});
+});
+
 describe("Save and Replace with What you own's part (#320)", () => {
 	it("Replace swaps the whole list but EPF, under new ids, and unlinks a replaced property's loan", () => {
 		savedSalary();
@@ -297,7 +365,28 @@ describe("Save and Replace with What you own's part (#320)", () => {
 		);
 		arrive("#own=bank:5", load());
 		saveUnsaved();
-		expect(loadSimulator().settings).toEqual({ retire: 55 });
+		// EPF's box stays off: the link left EPF as it's saved (CR320-9).
+		expect(loadSimulator().settings).toEqual({ retire: 55, off: ["epf"] });
+		// A link that gives EPF too takes its box back on with the rest.
+		saveSimulator({ off: [5, "epf"] });
+		arrive("#own=bank:7&epf=100", load());
+		saveUnsaved();
+		expect(loadSimulator().settings).toEqual({});
+	});
+
+	it("Replace keeps an entry this build can't read, as it is: the whole list is the list this build reads (CR320-10)", () => {
+		const unread = { id: 2, kind: "boat", name: "Sampan", value: 5 };
+		savedOwn([bank(1), unread]);
+		expect(loadWhatYouOwn()).toMatchObject({ items: [bank(1)], unread: 1 });
+		arrive("#own=th:9", load());
+		saveUnsaved();
+		const raw = JSON.parse(
+			localStorage.getItem(whatYouOwnStorageKey) ?? "{}",
+		) as { items: unknown[] };
+		expect(raw.items).toContainEqual(unread);
+		expect(loadWhatYouOwn().items).toEqual([
+			{ id: 3, kind: "th", name: "", asAt: "2026-12", value: 900 },
+		]);
 	});
 
 	it("a link with EPF keys but no items leaves the list and the include boxes as they are", () => {
@@ -343,23 +432,43 @@ describe("Save and Replace with What you own's part (#320)", () => {
 		expect(loadWhatYouOwn().items).toEqual([bank(1)]);
 	});
 
-	it("Discard, or the next link, takes the include boxes for the link's entries back on: their ids were never given", () => {
+	it("the link's entries' include boxes are held in the tab, never saved: the next real entry with one of their ids starts included (CR320-2)", () => {
 		savedOwn([bank(1)]);
+		localStorage.setItem(
+			simulatorStorageKey,
+			JSON.stringify({ version: 2, off: [1, "epf"] }),
+		);
+		const before = localStorage.getItem(simulatorStorageKey);
 		arrive("#own=bank:9&own=th:1", load());
 		expect(readUnsaved()?.own?.items?.map((item) => item.id)).toEqual([2, 3]);
-		localStorage.setItem(
-			simulatorStorageKey,
-			JSON.stringify({ version: 2, off: [1, 2, "epf"] }),
-		);
-		arrive("#own=bank:7", load());
-		// The next link's entry takes id 2 again: its box isn't left off.
-		expect(loadSimulator().settings).toEqual({ off: [1, "epf"] });
-		localStorage.setItem(
-			simulatorStorageKey,
-			JSON.stringify({ version: 2, off: [1, 2] }),
-		);
+		editUnsavedLeftOut([2]);
+		expect(readUnsaved()?.ownOff).toEqual([2]);
+		expect(localStorage.getItem(simulatorStorageKey)).toBe(before);
+		// The tab closes: What you own gives 2 to the next entry, and the Simulator's saved boxes
+		// don't name it.
+		sessionStorage.clear();
 		dropUnsaved();
-		expect(loadSimulator().settings).toEqual({ off: [1] });
+		expect(nextId(loadWhatYouOwn().items)).toBe(2);
+		expect(loadSimulator().settings.off).toEqual([1, "epf"]);
+	});
+
+	it("a box held for an entry removed in the tab goes with it, so an entry added there in its place starts included", () => {
+		arrive("#own=bank:9&own=th:1", load());
+		editUnsavedLeftOut([2]);
+		const own = readUnsaved()?.own;
+		if (!own?.items) throw new Error("no items");
+		editUnsavedOwn({ items: own.items.filter((item) => item.id !== 2) });
+		expect(readUnsaved()?.ownOff).toBeUndefined();
+		editUnsavedOwn({
+			items: [{ ...bank(2), value: 7 }, ...own.items.slice(1)],
+		});
+		expect(readUnsaved()?.ownOff).toBeUndefined();
+		// Held boxes that name no entry aren't read back.
+		editUnsavedLeftOut([2, 99, 2]);
+		expect(readUnsaved()?.ownOff).toEqual([2]);
+		// Save takes the link's boxes with it: nothing of them is saved.
+		saveUnsaved();
+		expect(loadSimulator().settings).toEqual({});
 	});
 
 	it("held items that don't read back are no part, never an empty list (CR229-2)", () => {

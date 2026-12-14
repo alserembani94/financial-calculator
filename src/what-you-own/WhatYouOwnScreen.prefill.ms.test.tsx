@@ -32,6 +32,10 @@ prefillCases({
 	lineNew:
 		"Butiran ini belum disimpan. Jika anda menyimpannya, ia kekal pada peranti ini. Tahun tidak disimpan.",
 	replaceOwn: "Menyimpan akan menggantikan seluruh senarai Harta anda.",
+	replaceOwnButEpf:
+		"Menyimpan akan menggantikan semua dalam senarai Harta anda kecuali KWSP.",
+	replaceEpf:
+		"Menyimpan akan menggantikan akaun KWSP yang disimpan dengan akaun daripada pautan ini.",
 	unusable: "Sebahagian nilai dalam pautan tidak dapat digunakan.",
 	save: "Simpan sebagai butiran saya",
 	replace: "Gantikan butiran saya",

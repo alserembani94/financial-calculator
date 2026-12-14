@@ -35,6 +35,10 @@ export const BAND: Words<typeof en.BAND> = {
 	lineCommitmentsOwn:
 		"Pautan ini mengandungi komitmen dan senarai harta anda. Semuanya belum disimpan.",
 	replaceOwn: "Menyimpan akan menggantikan seluruh senarai Harta anda.",
+	replaceOwnButEpf:
+		"Menyimpan akan menggantikan semua dalam senarai Harta anda kecuali KWSP.",
+	replaceEpf:
+		"Menyimpan akan menggantikan akaun KWSP yang disimpan dengan akaun daripada pautan ini.",
 	seeOwn: "Lihat harta daripada pautan ini di halaman Harta anda.",
 };
 

@@ -623,6 +623,38 @@ describe("units × price items in the saved list (#310)", () => {
 		expect(loadWhatYouOwn().items).toEqual([value]);
 	});
 
+	it("#310's own build (frozen) reads a value-only gold, unit trust or shares as unread, and keeps it byte-identical on its save (CR320-10)", () => {
+		const values = [
+			{ ...item({ id: 12 }), kind: "gold" },
+			{ ...item({ id: 13, value: 42 }), kind: "unittrust" },
+			{ ...item({ id: 14, value: 7 }), kind: "shares" },
+		];
+		put({ version: 1, items: [units(), ...values] });
+		const raw = () =>
+			JSON.stringify(
+				(
+					JSON.parse(localStorage.getItem(whatYouOwnStorageKey) ?? "{}") as {
+						items: unknown[];
+					}
+				).items.slice(1),
+			);
+		const before = raw();
+		const there = build310.loadWhatYouOwn();
+		expect(there.items).toEqual([units()]);
+		expect(there).toMatchObject({ unread: 3, unreadable: true });
+		expect(
+			build310.saveWhatYouOwn([{ ...there.items[0], name: "Renamed" }]),
+		).toBe(true);
+		expect(raw()).toBe(before);
+		expect(kept().items).toEqual([units({ name: "Renamed" }), ...values]);
+		// This build still reads them, as they were.
+		expect(loadWhatYouOwn().items).toEqual([
+			units({ name: "Renamed" }),
+			...values,
+		]);
+		build310.clearWhatYouOwn();
+	});
+
 	it("takes the most and the least an item can be: RM 100,000,000.00 and RM 0.01, rounded once", () => {
 		const most = units({ units: "9999999.9999", price: "10" });
 		const least = units({ id: 2, units: "1", price: "0.005" });
