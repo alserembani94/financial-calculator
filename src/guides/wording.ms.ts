@@ -132,6 +132,7 @@ export const SAVINGS: Words<typeof en.SAVINGS> = {
 	contents: "Dalam halaman ini",
 	// Draft (#321, copy §26), written from the meaning.
 	checkGuide: "Penerangan lanjut tentang setiap daftar:",
+	accountsGuide: "Penerangan lanjut tentang setiap akaun:",
 	labels: {
 		whatItIs: "Apa itu",
 		value: "Apa yang mempengaruhi nilainya",

@@ -484,16 +484,19 @@ for (const [path, lang, groups] of [
 				await expect(link).not.toHaveAttribute("target");
 				await expect(link).toHaveAttribute("href", /^#group-/);
 			}
-			// A check line's link to How to check a firm or scheme is the page's only link on the
-			// site (#321).
-			await expect(page.locator('main a[href^="/"]')).toHaveCount(6);
-			for (const link of await page.locator('main a[href^="/"]').all()) {
-				await expect(link).toHaveAttribute(
-					"href",
-					lang === "en" ? "/check-a-firm" : "/ms/check-a-firm",
-				);
-				// On its own line after "More on each register:", the link itself a 44px target
-				// (CR321-5).
+			// A check line's link to How to check a firm or scheme, and EPF's to Your EPF accounts, are
+			// the page's only links on the site (#321).
+			const prefix = lang === "en" ? "" : "/ms";
+			await expect(page.locator('main a[href^="/"]')).toHaveCount(7);
+			const onSite = await page.locator('main a[href^="/"]').all();
+			expect(
+				new Set(await Promise.all(onSite.map((a) => a.getAttribute("href")))),
+			).toEqual(
+				new Set([`${prefix}/check-a-firm`, `${prefix}/epf#your-epf-accounts`]),
+			);
+			for (const link of onSite) {
+				// On its own line after "More on each register:" or "More on each account:", the link
+				// itself a 44px target (CR321-5).
 				const box = await link.boundingBox();
 				expect(box?.height).toBeGreaterThanOrEqual(44);
 			}
