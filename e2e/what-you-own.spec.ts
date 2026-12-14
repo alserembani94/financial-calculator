@@ -11,7 +11,9 @@
 // commitments", the hero's monthly line and "How it's worked out", at the end. #315 adds keeping it
 // current (an old value, a matured deposit, the year's amounts and January's prompt, Clear saved
 // details with the Simulator's settings), at the end. #316 adds each entry at the retirement age
-// (a scheme's latest rate on its own entry only, an own rate and back), at the end.
+// (a scheme's latest rate on its own entry only, an own rate and back), at the end. #322 adds each
+// form's shape through the picker, EPF with no Remove, Remove's Keep, and a loan linked from What
+// you own's own form, at the end.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

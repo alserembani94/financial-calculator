@@ -10,7 +10,8 @@
 // from EPF's benchmark labels at 320px, and named at the top when far above the projection. The
 // settings stay in view on laptops, at 900px and 1080px tall, scrolling inside themselves when
 // they're taller than the window (QA318-1); the chart's axis labels and every label beside the plot
-// stay apart and inside the chart at 320px with 200% text (QA318-9).
+// stay apart and inside the chart at 320px with 200% text (QA318-9). #322 adds a retirement age
+// before 55, past 75 and over 100, and an amount to compare with not reached, at the end.
 
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
