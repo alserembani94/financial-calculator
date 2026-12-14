@@ -65,10 +65,14 @@ const chart = tv({
 		// `tierPlacement="end"`: a column beside the plot for the tiers' labels, so no label ever sits
 		// under a line or the band (QA317-2). It takes its widest label's width, at most half the chart.
 		withGutter: "grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-3",
-		gutter: "relative mt-5 max-w-[50cqw] min-w-0",
-		// Sizes the column: its widest label unwrapped (max-content). Drawn nowhere, and clipped away,
-		// as its lines run on below it.
-		gutterSizer: "invisible h-0 overflow-hidden [clip-path:inset(50%)]",
+		// Never narrower than its longest label's longest unbreakable part ("RM 650 ribu", written
+		// with no-break spaces), so no label runs past the chart into the card's padding (QA318-9).
+		gutter: "relative mt-5 max-w-[50cqw] min-w-min",
+		// Sizes the column: its widest label unwrapped (max-content), in the labels' own size, so it
+		// measures them as they're drawn (QA318-9). Drawn nowhere, and clipped away, as its lines run
+		// on below it.
+		gutterSizer:
+			"invisible h-0 overflow-hidden text-caption [clip-path:inset(50%)]",
 		gutterLabel: [
 			"absolute inset-x-0 text-caption text-content-secondary",
 			...slideWithPaths,
@@ -93,12 +97,13 @@ const chart = tv({
 			"top-1/2 flex h-full w-6 justify-center",
 			"before:block before:h-full before:border-s before:border-content-secondary",
 		],
-		// The first age at the left, the last at the right. At 320px with 200% text a long label
-		// ("Bersara pada umur 60", the Simulator's; "Umur sekarang, 30", Your map's) wraps on its own
-		// side rather than running over the other one (#317).
-		axis: "mx-1.5 flex min-h-4 items-start justify-between gap-x-3 text-caption text-content-secondary",
+		// The first age at the left, the last at the right. A long label ("Bersara pada umur 60", the
+		// Simulator's; "Umur sekarang, 30", Your map's) wraps on its own side; when the two don't fit
+		// side by side even so (a narrow plot at 320px with 200% text), the last goes on its own line,
+		// still at the right, so they never overlap (#317; QA318-9).
+		axis: "mx-1.5 flex min-h-4 flex-wrap items-start justify-between gap-x-3 text-caption text-content-secondary",
 		axisStart: "min-w-0",
-		axisEnd: "min-w-0 text-end",
+		axisEnd: "ms-auto min-w-0 text-end",
 		readout: "flex flex-col gap-2",
 		readoutAge: "text-small font-semibold text-content-primary",
 		readoutList: "grid grid-cols-1 gap-x-6 gap-y-1.5 @md:grid-cols-3",
@@ -149,15 +154,32 @@ export interface ProjectionReading {
 
 /** A second line beside the three, drawn dotted: one part of what the three add up (EPF on its own). */
 export interface ProjectionAlso {
-	/** One amount a year, in whole sen, one for each of `points`. */
+	/** One amount a year, in whole sen, one for each of `points`: drawn. */
 	amounts: Sen[];
+	/** The same as the reader shows them, rounded as they should read. @default `amounts` */
+	shownAmounts?: Sen[];
 	/** Its name, beside its figure under the chart: "EPF on its own". */
 	label: string;
+}
+
+/** The person's own amount to compare with: labelled as the tiers are, never a benchmark. */
+export interface ProjectionCompare extends ProjectionTier {
+	/**
+	 * Far above the projection: left out of the scale, drawn with no line, and its label (saying so)
+	 * at the top, so the projection keeps its height. The caller decides. @default false
+	 */
+	above?: boolean;
 }
 
 export interface ProjectionChartProps {
 	/** The path, one point a year, youngest first: the first is now, the last the end age (60). At least two. */
 	points: ProjectionPoint[];
+	/**
+	 * The same path as the reader and the hidden table show it, rounded as it should read, when the
+	 * lines are drawn from unrounded `points` so small amounts don't step (the Simulator's, QA318-3).
+	 * @default `points`
+	 */
+	shownPoints?: ProjectionPoint[];
 	/** Benchmarks drawn as labelled dashed lines, in any order. */
 	tiers: ProjectionTier[];
 	/**
@@ -174,9 +196,12 @@ export interface ProjectionChartProps {
 	 * plot, labelled ("Your amount") where the tiers' labels go, apart from them. Never a benchmark,
 	 * and drawn in a text colour, never a signal.
 	 */
-	compare?: ProjectionTier;
-	/** The age marked with a rule (55, when the accounts change). Not drawn if it isn't inside the path. */
-	markAge: number;
+	compare?: ProjectionCompare;
+	/**
+	 * The age marked with a rule (55, when the accounts change). Not drawn if it isn't inside the
+	 * path, or if there's none (the Simulator's without EPF).
+	 */
+	markAge?: number;
 	/** The chart's accessible name: "Your EPF retirement savings from age 30 to 60, in today's ringgit". */
 	label: string;
 	/** The first age's axis label: "Now, 30". */
@@ -237,7 +262,7 @@ const money = (sen: Sen) => formatRinggit(sen, { whole: true });
 const keyOf = (tier: ProjectionTier) => `${tier.label}-${tier.amount}`;
 
 /** A tier, or the amount to compare with, which is labelled as the tiers are. */
-type Marked = ProjectionTier & { compare?: true };
+type Marked = ProjectionTier & { compare?: true; above?: boolean };
 
 /** The tiers lowest first, the order their labels are placed and drawn in. */
 const lowestFirst = (tiers: ProjectionTier[]) =>
@@ -366,6 +391,7 @@ function placeEndLabels(
  */
 export function ProjectionChart({
 	points,
+	shownPoints = points,
 	tiers,
 	tierPlacement = "across",
 	also,
@@ -373,7 +399,7 @@ export function ProjectionChart({
 	markAge,
 	label,
 	startLabel,
-	markLabel = String(markAge),
+	markLabel,
 	endLabel,
 	lineLabels,
 	tableCaption,
@@ -407,11 +433,13 @@ export function ProjectionChart({
 		Math.max(
 			1,
 			...points.map((point) => point.high),
-			...marked.map((tier) => tier.amount),
+			...marked.filter((tier) => !tier.above).map((tier) => tier.amount),
 			...(also?.amounts ?? []),
 		) * headroom;
 	const x = (age: number) => round(((age - first.age) / span) * 100);
 	const y = (amount: Sen) => round(100 - (amount / top) * 100);
+	// A label's place: its line's, or the top for an amount above the scale.
+	const yLabel = (amount: Sen) => Math.max(0, y(amount));
 	const line = (key: "low" | "median" | "high") =>
 		points
 			.map((p, i) => `${i === 0 ? "M" : "L"}${x(p.age)},${y(p[key])}`)
@@ -422,8 +450,8 @@ export function ProjectionChart({
 		.join(" ")} Z`;
 
 	const tierLabels = atEnd
-		? placeEndLabels(sorted, y, lines)
-		: placeTierLabels(sorted, y, lines);
+		? placeEndLabels(sorted, yLabel, lines)
+		: placeTierLabels(sorted, yLabel, lines);
 	const alsoLine = also
 		? points
 				.map(
@@ -463,8 +491,9 @@ export function ProjectionChart({
 		return () => observer.disconnect();
 	}, [labelKeys]);
 
-	// One point a year, youngest first, so an age's point is at its distance from the first.
-	const pointAt = (age: number) => points[age - first.age];
+	// One point a year, youngest first, so an age's point is at its distance from the first: as
+	// it's shown.
+	const pointAt = (age: number) => shownPoints[age - first.age];
 
 	// null: the reader sits at the last age, wherever that is.
 	const [chosen, setChosen] = useState<number | null>(null);
@@ -473,7 +502,9 @@ export function ProjectionChart({
 			? last.age
 			: Math.min(last.age, Math.max(first.age, chosen));
 	const at = pointAt(age);
-	const alsoAt = also ? (also.amounts[age - first.age] ?? 0) : null;
+	const alsoAt = also
+		? ((also.shownAmounts ?? also.amounts)[age - first.age] ?? 0)
+		: null;
 	const said = reading({
 		age,
 		low: money(at.low),
@@ -518,14 +549,16 @@ export function ProjectionChart({
 		...new Set([
 			first.age,
 			...points.map((p) => p.age).filter((a) => a % 5 === 0),
-			markAge,
+			...(markAge === undefined ? [] : [markAge]),
 			last.age,
 		]),
 	]
 		.filter((a) => a >= first.age && a <= last.age)
 		.sort((a, b) => a - b);
 
-	const showMark = markAge > first.age && markAge < last.age;
+	const showMark =
+		markAge !== undefined && markAge > first.age && markAge < last.age;
+	const markText = markLabel ?? String(markAge);
 	// A path with another number of points jumps rather than slides (`d` can't interpolate), so the
 	// end dots are new elements then, and jump with it.
 	const shape = `${first.age}-${last.age}`;
@@ -556,7 +589,7 @@ export function ProjectionChart({
 									vectorEffect="non-scaling-stroke"
 								/>
 							))}
-							{compare ? (
+							{compare && !compare.above ? (
 								<path
 									data-compare-line=""
 									d={`M0,${y(compare.amount)} L100,${y(compare.amount)}`}
@@ -569,7 +602,7 @@ export function ProjectionChart({
 							{showMark ? (
 								<path
 									data-mark
-									d={`M${x(markAge)},0 L${x(markAge)},100`}
+									d={`M${x(markAge ?? 0)},0 L${x(markAge ?? 0)},100`}
 									className={s.rule()}
 									strokeWidth={1}
 									vectorEffect="non-scaling-stroke"
@@ -641,9 +674,9 @@ export function ProjectionChart({
 						{showMark ? (
 							<span
 								className={s.markLabel()}
-								style={{ left: `${x(markAge)}%` }}
+								style={{ left: `${x(markAge ?? 0)}%` }}
 							>
-								{markLabel}
+								{markText}
 							</span>
 						) : null}
 						<span data-end-dots className={s.endDots()}>

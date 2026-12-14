@@ -7,13 +7,16 @@
 // #318 adds what's in it, at the end: an include box unticked and kept after a reload, what-ifs that
 // change the total and are never written to storage (gone after a reload), "Edit on What you own"
 // opening that entry's form, and the amount to compare with marked on the chart, its label apart
-// from EPF's benchmark labels at 320px.
+// from EPF's benchmark labels at 320px, and named at the top when far above the projection. The
+// settings stay in view on laptops, at 900px and 1080px tall, scrolling inside themselves when
+// they're taller than the window (QA318-1); the chart's axis labels and every label beside the plot
+// stay apart and inside the chart at 320px with 200% text (QA318-9).
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { measureMap } from "./map";
 import { forbidOffsite, setTextSize, sideways } from "./page";
-import { SIMULATOR_KEY, seedSimulator } from "./simulator";
+import { chartTextProblems, SIMULATOR_KEY, seedSimulator } from "./simulator";
 
 const WORDS = {
 	en: {
@@ -29,17 +32,18 @@ const WORDS = {
 		parts: "What's in it",
 		include: (name: string) => `Include ${name}`,
 		bank: "Bank account",
-		tryOther: "Try other numbers here",
+		tryOther: (name: string) => `Try other numbers here: ${name}`,
 		extra: "Extra a month",
 		rate: "Rate a year",
 		reset: "Go back to What you own's figures",
 		compare: "Amount to compare with (optional)",
 		yourAmount: "Your amount",
+		yourAmountAbove: "Your amount, above the chart",
 		reached:
 			/^Amount to compare: RM\s300,000\.00 Reached at \d+ in the middle scenario\.$/,
 		edit: (name: string) => `Edit on What you own: ${name}`,
-		ownHeading: "What you own",
-		bankForm: "Bank account",
+		bankForm: /Bank account/,
+		bankValue: "RM 8,000.00",
 		at: (age: number) => `At ${age}, in today's money`,
 		chart: (age: number) => `Projection to ${age}`,
 		notAbove:
@@ -58,17 +62,18 @@ const WORDS = {
 		parts: "Kandungannya",
 		include: (name: string) => `Masukkan ${name}`,
 		bank: "Akaun bank",
-		tryOther: "Cuba angka lain di sini",
+		tryOther: (name: string) => `Cuba angka lain di sini: ${name}`,
 		extra: "Tambahan sebulan",
 		rate: "Kadar setahun",
 		reset: "Kembali kepada angka Harta anda",
 		compare: "Jumlah untuk dibandingkan (pilihan)",
 		yourAmount: "Jumlah anda",
+		yourAmountAbove: "Jumlah anda, di atas carta",
 		reached:
 			/^Jumlah untuk dibandingkan: RM\s300,000\.00 Dicapai pada umur \d+ dalam senario pertengahan\.$/,
 		edit: (name: string) => `Ubah di Harta anda: ${name}`,
-		ownHeading: "Harta anda",
-		bankForm: "Akaun bank",
+		bankForm: /Akaun bank/,
+		bankValue: "RM 8,000.00",
 		at: (age: number) => `Pada umur ${age}, dalam nilai wang hari ini`,
 		chart: (age: number) => `Unjuran hingga umur ${age}`,
 		notAbove:
@@ -84,6 +89,27 @@ const kept = (page: Page) =>
 		(key) => JSON.parse(localStorage.getItem(key) ?? "null"),
 		SIMULATOR_KEY,
 	);
+/** Everything kept on the device, both storages, as text (CR318-12). */
+const everything = (page: Page) =>
+	page.evaluate(() =>
+		JSON.stringify([
+			Object.entries(localStorage).sort(),
+			Object.entries(sessionStorage).sort(),
+		]),
+	);
+/** Scrolls the window to `y` and waits until it has stopped there, two frames running (QA318-1). */
+async function scrollTo(page: Page, y: number) {
+	await page.evaluate((to) => window.scrollTo(0, to), y);
+	await page.waitForFunction(
+		() =>
+			new Promise<boolean>((done) => {
+				const at = window.scrollY;
+				requestAnimationFrame(() =>
+					requestAnimationFrame(() => done(at > 0 && window.scrollY === at)),
+				);
+			}),
+	);
+}
 
 for (const lang of LANGS)
 	for (const width of [390, 1280] as const)
@@ -126,7 +152,8 @@ for (const lang of LANGS)
 			const field = page.getByRole("textbox", { name: W.retire });
 			await field.fill("55");
 			await expect(page.getByRole("region", { name: W.at(55) })).toBeVisible();
-			expect(await kept(page)).toMatchObject({ version: 2, retire: 55 });
+			// Nothing version 2 added: version 1, which a #317 build still writes (CR318-8).
+			expect(await kept(page)).toEqual({ version: 1, retire: 55 });
 			await page.reload();
 			await expect(field).toHaveValue("55");
 			await expect(page.getByRole("region", { name: W.at(55) })).toBeVisible();
@@ -142,40 +169,69 @@ for (const lang of LANGS)
 		});
 
 for (const lang of LANGS)
-	test(`${WORDS[lang].path}: from laptop width, the settings on the left and the result beside them, level; on a phone, the settings first`, async ({
+	test(`${WORDS[lang].path}: from laptop width, the settings on the left and the result beside them, level, and in view as the page scrolls; on a phone, the settings first`, async ({
 		page,
 	}) => {
 		const W = WORDS[lang];
 		await fixClock(page);
 		await seedSimulator(page);
-		// 1080px tall: the settings card, with the salary increase's note (CR317-2), sticks only
-		// while it fits the window with 2rem above and below it (fits-window.ts).
-		for (const width of [1160, 1440]) {
-			await page.setViewportSize({ width, height: 1080 });
-			await page.goto(W.path);
-			const settings = await page
-				.getByRole("region", { name: W.settings })
-				.boundingBox();
-			const result = await page
-				.getByRole("region", { name: W.at(60) })
-				.boundingBox();
-			if (!settings || !result) throw new Error("not on the page");
-			expect(result.x, `${width}`).toBeGreaterThan(settings.x + settings.width);
-			expect(Math.abs(result.y - settings.y), `${width}`).toBeLessThan(2);
-			// The settings stay in view while the page scrolls.
-			await page.mouse.wheel(0, 600);
-			await expect
-				.poll(async () =>
-					page
-						.getByRole("region", { name: W.settings })
-						.evaluate((el) => el.getBoundingClientRect().top),
-				)
-				.toBeGreaterThanOrEqual(0);
-			expect(await sideways(page), `${width}`).toBe(0);
-			// Back to the top, as the router keeps the scroll for the next width's visit.
-			await page.mouse.wheel(0, -2000);
-			await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-		}
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		// 900px and 1080px tall (QA318-1): the settings stick (#284, 6), and when they're taller than
+		// the window with 2rem above and below, they scroll inside themselves, and take focus then.
+		for (const height of [900, 1080])
+			for (const width of [1160, 1440]) {
+				const at = `${width}x${height}`;
+				await page.setViewportSize({ width, height });
+				await page.goto(W.path);
+				const region = page.getByRole("region", { name: W.settings });
+				const settings = await region.boundingBox();
+				const result = await page
+					.getByRole("region", { name: W.at(60) })
+					.boundingBox();
+				if (!settings || !result) throw new Error("not on the page");
+				expect(result.x, at).toBeGreaterThan(settings.x + settings.width);
+				expect(Math.abs(result.y - settings.y), at).toBeLessThan(2);
+				await expect(region).toHaveAttribute("data-sticks", "");
+				// The settings stay in view, whole, while the page scrolls: measured once the
+				// scroll has stopped, so the check can't pass by reading before it lands.
+				await scrollTo(page, 600);
+				const box = await region.evaluate((el) => {
+					const r = el.getBoundingClientRect();
+					return {
+						top: r.top,
+						bottom: r.bottom,
+						window: window.innerHeight,
+						scrolls: el.scrollHeight > el.clientHeight + 1,
+						tabIndex: el.getAttribute("tabindex"),
+					};
+				});
+				expect(box.top, at).toBeGreaterThanOrEqual(0);
+				expect(box.bottom, at).toBeLessThanOrEqual(box.window);
+				if (box.scrolls) {
+					// A keyboard reaches it and scrolls it; a field focused in it is in view.
+					expect(box.tabIndex, at).toBe("0");
+					await region.focus();
+					await page.keyboard.press("End");
+					await expect
+						.poll(() => region.evaluate((el) => el.scrollTop), { message: at })
+						.toBeGreaterThan(0);
+					const inflation = region.locator('[data-setting="inflation"] input');
+					await inflation.focus();
+					const [field, card] = await Promise.all([
+						inflation.boundingBox(),
+						region.boundingBox(),
+					]);
+					if (!field || !card) throw new Error("not on the page");
+					expect(field.y, at).toBeGreaterThanOrEqual(card.y);
+					expect(field.y + field.height, at).toBeLessThanOrEqual(
+						card.y + card.height,
+					);
+				}
+				expect(await sideways(page), at).toBe(0);
+				// Back to the top, as the router keeps the scroll for the next visit.
+				await page.evaluate(() => window.scrollTo(0, 0));
+				await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+			}
 		await page.setViewportSize({ width: 390, height: 900 });
 		await page.goto(W.path);
 		const settings = await page
@@ -186,6 +242,9 @@ for (const lang of LANGS)
 			.boundingBox();
 		if (!settings || !result) throw new Error("not on the page");
 		expect(result.y).toBeGreaterThan(settings.y + settings.height);
+		await expect(
+			page.getByRole("region", { name: W.settings }),
+		).not.toHaveAttribute("data-sticks");
 	});
 
 // The chart's labels at 320px (#284's polish, spec #306 story 83): EPF's three benchmark labels at
@@ -243,13 +302,10 @@ for (const lang of LANGS)
 				return problems;
 			});
 			expect(clear).toEqual([]);
-			// The axis's first and last labels sit apart: "Bersara pada umur 60" wraps, not over "Kini".
-			const [start, end] = await card
-				.locator('[data-chart="projection"] [aria-hidden="true"] > span')
-				.evaluateAll((els) =>
-					els.slice(-2).map((el) => el.getBoundingClientRect().toJSON()),
-				);
-			expect(end.left).toBeGreaterThanOrEqual(start.right);
+			// The axis's first and last labels never drawn over each other ("Kini, 30" and "Bersara
+			// pada umur 60"), and no label runs past the chart into the card's padding ("RM 650
+			// ribu"), measured line by line (QA318-9).
+			expect(await page.evaluate(chartTextProblems)).toEqual([]);
 			const sizes = await card
 				.locator(
 					'[data-chart="projection"] [data-tier-label], [data-chart="projection"] [aria-hidden="true"] > span',
@@ -295,33 +351,23 @@ for (const lang of LANGS)
 		await expect(total).toHaveAttribute("data-sen", asOwn ?? "");
 
 		// What-ifs: storage as it was, whatever is tried.
-		const before = await page.evaluate(() =>
-			JSON.stringify([
-				Object.entries(localStorage).sort(),
-				Object.entries(sessionStorage).sort(),
-			]),
-		);
+		const before = await everything(page);
 		const row = list.locator('[data-part="2"]');
-		await row.getByRole("button", { name: W.tryOther }).click();
+		await row.getByRole("button", { name: W.tryOther(W.bank) }).click();
 		await row.getByRole("textbox", { name: W.extra }).fill("1000");
 		await row.getByRole("textbox", { name: W.rate }).fill("6");
 		await row.getByRole("textbox", { name: W.rate }).press("Tab");
 		await expect(total).not.toHaveAttribute("data-sen", asOwn ?? "");
-		await expect(page.getByRole("button", { name: W.reset })).toBeVisible();
-		const after = await page.evaluate(() =>
-			JSON.stringify([
-				Object.entries(localStorage).sort(),
-				Object.entries(sessionStorage).sort(),
-			]),
-		);
-		expect(after).toBe(before);
-		await page.getByRole("button", { name: W.reset }).click();
+		// "Go back" heads What's in it, where the what-ifs are typed (QA318-1).
+		await expect(list.getByRole("button", { name: W.reset })).toBeVisible();
+		expect(await everything(page)).toBe(before);
+		await list.getByRole("button", { name: W.reset }).click();
 		await expect(total).toHaveAttribute("data-sen", asOwn ?? "");
 		await expect(
 			page.getByRole("heading", { level: 2, name: W.parts }),
 		).toBeFocused();
 		// Tried again, then a reload: gone.
-		await row.getByRole("button", { name: W.tryOther }).click();
+		await row.getByRole("button", { name: W.tryOther(W.bank) }).click();
 		await row.getByRole("textbox", { name: W.extra }).fill("1000");
 		await row.getByRole("textbox", { name: W.extra }).press("Tab");
 		await expect(total).not.toHaveAttribute("data-sen", asOwn ?? "");
@@ -329,15 +375,26 @@ for (const lang of LANGS)
 		await expect(total).toHaveAttribute("data-sen", asOwn ?? "");
 		await expect(page.getByRole("button", { name: W.reset })).toHaveCount(0);
 
-		// Edit on What you own: that entry's form, open.
+		// Edit on What you own: that entry's form, the bank account's, open with its value (CR318-10).
 		await list.getByRole("link", { name: W.edit(W.bank) }).click();
 		await expect(page).toHaveURL(
 			new RegExp(`${W.path.replace("simulator", "what-you-own")}$`),
 		);
-		await expect(page.getByRole("dialog")).toBeVisible();
-		await expect(
-			page.getByRole("dialog").getByRole("textbox").first(),
-		).toBeVisible();
+		const form = page.getByRole("dialog", { name: W.bankForm });
+		await expect(form).toBeVisible();
+		await expect
+			.poll(() =>
+				form
+					.getByRole("textbox")
+					.evaluateAll((els) =>
+						els.map((el) => (el as HTMLInputElement).value.replace(/\s/g, " ")),
+					),
+			)
+			.toContain(W.bankValue);
+		// Closed, focus goes to that entry's Edit there (CR318-3).
+		await page.keyboard.press("Escape");
+		await expect(form).toHaveCount(0);
+		await expect(page.locator("#own-2-edit")).toBeFocused();
 		expect(await sideways(page)).toBe(0);
 		expect(offsite).toEqual([]);
 	});
@@ -376,4 +433,51 @@ for (const lang of LANGS)
 		expect(m.overlapping).toEqual([]);
 		expect(m.pastCard).toEqual([]);
 		expect(m.sideways).toBe(0);
+		expect(await page.evaluate(chartTextProblems)).toEqual([]);
+	});
+
+// The most it can be, RM 100,000,000.00 (CR318-9), at 320px with 200% text: far above the
+// projection, it's named at the top of the chart with no line, so the projection keeps its height.
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: the most amount to compare with at 320px with 200% text: named at the top, and the chart readable (#318)`, async ({
+		page,
+	}) => {
+		const W = WORDS[lang];
+		await fixClock(page);
+		await seedSimulator(page, {
+			settings: { compare: 10_000_000_000 },
+		});
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await setTextSize(page, 200);
+		await page.setViewportSize({ width: 320, height: 900 });
+		await page.goto(W.path);
+		const card = page.getByRole("region", { name: W.chart(60) });
+		await card.waitFor();
+		await page.evaluate(() => document.fonts.ready);
+		await page.waitForFunction(() =>
+			document.getAnimations().every((a) => a.playState !== "running"),
+		);
+		await expect(card.locator("[data-compare-line]")).toHaveCount(0);
+		await expect(card.locator("[data-compare-label]")).toHaveText(
+			W.yourAmountAbove,
+		);
+		// The band keeps its height: its top is in the plot's upper half.
+		const { band, plot } = await card.evaluate((el) => {
+			const image = el.querySelector(
+				'[data-chart="projection"] [role="img"]',
+			) as Element;
+			return {
+				band: (image.querySelector('[data-line="high"]') as Element)
+					.getBoundingClientRect()
+					.toJSON(),
+				plot: image.getBoundingClientRect().toJSON(),
+			};
+		});
+		expect(band.top).toBeLessThan(plot.top + plot.height / 2);
+		const m = await page.evaluate(measureMap);
+		expect(m.tierLabels).toBe(4);
+		expect(m.overlapping).toEqual([]);
+		expect(m.pastCard).toEqual([]);
+		expect(m.sideways).toBe(0);
+		expect(await page.evaluate(chartTextProblems)).toEqual([]);
 	});

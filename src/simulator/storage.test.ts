@@ -119,8 +119,11 @@ describe("the amount to compare with and the include boxes (#318)", () => {
 			compare: 50_000_000,
 			off: [2, "epf"],
 		});
+		saveSimulator({ compare: null, off: [2] });
+		expect(stored()).toEqual({ version: SIMULATOR_VERSION, off: [2] });
+		// Neither kept: back to version 1, which a #317 build reads and writes (CR318-8).
 		saveSimulator({ compare: null });
-		expect(stored()).toEqual({ version: SIMULATOR_VERSION });
+		expect(stored()).toEqual({ version: 1 });
 	});
 
 	it("what's read is a copy: changing it changes nothing kept", () => {
@@ -132,12 +135,12 @@ describe("the amount to compare with and the include boxes (#318)", () => {
 });
 
 describe("saving", () => {
-	it("writes the settings with this build's version", () => {
+	it("writes version 1 while nothing version 2 added is kept, so a #317 build can still write it (CR318-8)", () => {
 		expect(saveSimulator({ retire: 58, raise: 250, inflation: 177 })).toBe(
 			true,
 		);
 		expect(stored()).toEqual({
-			version: SIMULATOR_VERSION,
+			version: 1,
 			retire: 58,
 			raise: 250,
 			inflation: 177,
@@ -151,11 +154,11 @@ describe("saving", () => {
 
 	it("writes only the settings given: one left alone follows its default (CR317-4)", () => {
 		expect(saveSimulator({ retire: 65 })).toBe(true);
-		expect(stored()).toEqual({ version: SIMULATOR_VERSION, retire: 65 });
+		expect(stored()).toEqual({ version: 1, retire: 65 });
 		expect(loadSimulator().settings).toEqual({ retire: 65 });
 		saveSimulator({ retire: 65, raise: 300 });
 		expect(stored()).toEqual({
-			version: SIMULATOR_VERSION,
+			version: 1,
 			retire: 65,
 			raise: 300,
 		});
@@ -164,14 +167,14 @@ describe("saving", () => {
 	it("takes off a setting kept before and now left out, so it follows its default again (RE317-4)", () => {
 		saveSimulator({ retire: 65, inflation: 200 });
 		saveSimulator({ retire: 65 });
-		expect(stored()).toEqual({ version: SIMULATOR_VERSION, retire: 65 });
+		expect(stored()).toEqual({ version: 1, retire: 65 });
 	});
 
 	it("keeps every field it doesn't know", () => {
 		keep({ version: 1, retire: 60, note: "x" });
 		saveSimulator({ retire: 61, raise: 0, inflation: 177 });
 		expect(stored()).toEqual({
-			version: SIMULATOR_VERSION,
+			version: 1,
 			retire: 61,
 			raise: 0,
 			inflation: 177,

@@ -105,7 +105,8 @@ export const offFits = (value: unknown): value is PartKey[] =>
 			(typeof key === "number" && Number.isSafeInteger(key) && key >= 1),
 	);
 
-const NUMBER_KEYS: readonly NumberSetting[] = [
+/** The settings that are one number each, in the order they're kept. */
+export const NUMBER_KEYS: readonly NumberSetting[] = [
 	"retire",
 	"raise",
 	"inflation",
@@ -167,6 +168,11 @@ function parse(text: string | null | undefined): unknown {
 const copied = (settings: Partial<SavedSimulator>): Partial<SavedSimulator> =>
 	settings.off ? { ...settings, off: [...settings.off] } : { ...settings };
 
+/** Whether some settings hold a field version 2 added (#318): an amount to compare with, or boxes off. */
+const hasVersion2 = (settings: Partial<SavedSimulator>) =>
+	(settings.compare !== undefined && settings.compare !== null) ||
+	(settings.off !== undefined && settings.off.length > 0);
+
 /** This tab's settings when a save wasn't kept, with the stored text they were refused over. */
 let held: {
 	settings: Partial<SavedSimulator>;
@@ -210,7 +216,9 @@ export function saveSimulator(settings: Partial<SavedSimulator>): boolean {
 							([key]) => !(KEYS as readonly string[]).includes(key),
 						),
 					),
-					version: SIMULATOR_VERSION,
+					// Version 2 only with a version 2 field: a record of retire, raise and inflation
+					// alone stays version 1, which a #317 build still writes (CR318-8).
+					version: hasVersion2(settings) ? SIMULATOR_VERSION : 1,
 					...Object.fromEntries(
 						KEYS.filter(
 							(key) => settings[key] !== undefined && settings[key] !== null,

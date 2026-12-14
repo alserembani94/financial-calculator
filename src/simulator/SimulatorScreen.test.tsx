@@ -3,6 +3,7 @@
 // SimulatorScreen.ms.test.tsx.
 
 import { vi } from "vitest";
+import { GOAL_SEEKING_EN } from "./test/guards";
 import { pageCases } from "./test/page-cases";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -88,8 +89,13 @@ pageCases({
 	compareLine: (amount) => `Amount to compare: ${amount}`,
 	reached: (age) => `Reached at ${age} in the middle scenario.`,
 	notReached: (age) => `Not reached by ${age} in the middle scenario.`,
+	reachedNow: (age) =>
+		`Already at or above it now, and stays there to ${age} in the middle scenario.`,
 	yourAmount: "Your amount",
+	yourAmountAbove: "Your amount, above the chart",
 	keyCompare: "Dashed line across: your amount to compare with.",
+	keyCompareAbove:
+		"Your amount to compare with is far above these figures, so it's named at the top of the chart, with no line.",
 	reset: "Go back to What you own's figures",
 	allOff: "Nothing is added up: every box under What's in it is off.",
 	parts: {
@@ -109,10 +115,15 @@ pageCases({
 		edit: "Edit on What you own",
 		editLabel: (name) => `Edit on What you own: ${name}`,
 		tryOther: "Try other numbers here",
+		tryOtherLabel: (name) => `Try other numbers here: ${name}`,
 		extraLabel: "Extra a month",
 		rateLabel: "Rate a year",
 		note: "Only for trying out here: What you own keeps its own figures.",
-		extraError: "Enter an amount from RM 0.00 to RM 100,000.00 a month.",
+		extraError: (most) => `Enter an amount from RM 0.00 to ${most} a month.`,
+		epfMinimum:
+			"EPF Konvensional savings have a legal minimum dividend of 2.50% a year.",
+		yearLimit: (yearly) =>
+			`That's ${yearly} a year. EPF's limit for voluntary contributions such as i-Simpan is RM 100,000.00 a year.`,
 		names: {
 			epf: "EPF",
 			bank: "Bank account",
@@ -121,6 +132,5 @@ pageCases({
 		},
 	},
 	// Words a goal-seeking or signalling line would use: none is on the page (ADR-0011).
-	forbidden:
-		/\b(?:need|needs|needed|should|must|goal|target|shortfall|short by|on track|behind|to reach|save more|good|bad|healthy)\b/i,
+	forbidden: GOAL_SEEKING_EN,
 });

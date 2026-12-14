@@ -8,6 +8,7 @@ import { expect, vi } from "vitest";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { pairs } from "#/site/test/wording-walk";
 import * as siteMs from "#/site/wording.ms";
+import { GOAL_SEEKING_MS } from "./test/guards";
 import { pageCases } from "./test/page-cases";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
@@ -110,8 +111,13 @@ pageCases({
 	reached: (age) => `Dicapai pada umur ${age} dalam senario pertengahan.`,
 	notReached: (age) =>
 		`Tidak dicapai sebelum umur ${age} dalam senario pertengahan.`,
+	reachedNow: (age) =>
+		`Sudah setara atau melebihinya sekarang, dan kekal begitu hingga umur ${age} dalam senario pertengahan.`,
 	yourAmount: "Jumlah anda",
+	yourAmountAbove: "Jumlah anda, di atas carta",
 	keyCompare: "Garis putus-putus melintang: jumlah anda untuk dibandingkan.",
+	keyCompareAbove:
+		"Jumlah anda untuk dibandingkan jauh lebih tinggi daripada angka ini, jadi ia dinamakan di bahagian atas carta, tanpa garis.",
 	reset: "Kembali kepada angka Harta anda",
 	allOff:
 		"Tiada apa-apa yang dijumlahkan kerana semua kotak di bawah Kandungannya tidak ditanda.",
@@ -133,11 +139,16 @@ pageCases({
 		edit: "Ubah di Harta anda",
 		editLabel: (name) => `Ubah di Harta anda: ${name}`,
 		tryOther: "Cuba angka lain di sini",
+		tryOtherLabel: (name) => `Cuba angka lain di sini: ${name}`,
 		extraLabel: "Tambahan sebulan",
 		rateLabel: "Kadar setahun",
 		note: "Hanya untuk dicuba di sini: Harta anda kekal dengan angkanya sendiri.",
-		extraError:
-			"Sila masukkan jumlah dari RM 0.00 hingga RM 100,000.00 sebulan.",
+		extraError: (most) =>
+			`Sila masukkan jumlah dari RM 0.00 hingga ${most} sebulan.`,
+		epfMinimum:
+			"Simpanan KWSP Konvensional mempunyai dividen minimum 2.50% setahun mengikut undang-undang.",
+		yearLimit: (yearly) =>
+			`Ini bersamaan ${yearly} setahun. Had KWSP bagi caruman sukarela seperti i-Simpan ialah RM 100,000.00 setahun.`,
 		names: {
 			epf: "KWSP",
 			bank: "Akaun bank",
@@ -146,8 +157,7 @@ pageCases({
 		},
 	},
 	// Perkataan yang digunakan untuk mencari matlamat atau memberi isyarat: tiada di halaman (ADR-0011).
-	forbidden:
-		/(?:^|[^\p{L}])(?:perlu|patut|sepatutnya|harus|matlamat|sasaran|kekurangan|ketinggalan|untuk mencapai|sihat|teruk|syabas)(?=$|[^\p{L}])/iu,
+	forbidden: GOAL_SEEKING_MS,
 	englishIn: (text) => {
 		expect(ENGLISH.length).toBeGreaterThan(500);
 		// A source's own English title, marked as in English, as the guides cite them (CR317-6).

@@ -4,7 +4,7 @@
 
 import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
 import type { Words } from "#/site/language";
-import { COMPARE_MAX, EXTRA_MAX } from "./limits";
+import { COMPARE_MAX } from "./limits";
 import type * as en from "./wording";
 
 /**
@@ -62,7 +62,6 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
 	// Draf (§28).
 	compareError: `Sila masukkan jumlah melebihi ${formatRinggit(0)}, sehingga ${formatRinggit(COMPARE_MAX)}.`,
 	compareRemove: "Buang jumlah",
-	reset: "Kembali kepada angka Harta anda",
 	rules:
 		"Peraturan KWSP hari ini dianggap kekal setiap tahun, dan tiada pengeluaran dibuat sebelum umur persaraan.",
 };
@@ -102,6 +101,9 @@ export const RESULT: Words<typeof en.RESULT> = {
 		"Umur persaraan mesti lebih tinggi daripada umur anda. Ubah umur persaraan untuk melihat unjuran.",
 	compare: (sen) => `Jumlah untuk dibandingkan: ${formatRinggit(sen)}`,
 	reached: (age) => `Dicapai pada umur ${age} dalam senario pertengahan.`,
+	// Draf (§28).
+	reachedNow: (age) =>
+		`Sudah setara atau melebihinya sekarang, dan kekal begitu hingga umur ${age} dalam senario pertengahan.`,
 	notReached: (age) =>
 		`Tidak dicapai sebelum umur ${age} dalam senario pertengahan.`,
 	// Draf (§28).
@@ -154,6 +156,11 @@ export const CHART: Words<typeof en.CHART> = {
 	yourAmount: "Jumlah anda",
 	// Draf (§28).
 	keyCompare: "Garis putus-⁠putus melintang: jumlah anda untuk dibandingkan.",
+	// Draf (§28).
+	yourAmountAbove: "Jumlah anda, di atas carta",
+	// Draf (§28).
+	keyCompareAbove:
+		"Jumlah anda untuk dibandingkan jauh lebih tinggi daripada angka ini, jadi ia dinamakan di bahagian atas carta, tanpa garis.",
 	// Draf (§27).
 	key55:
 		"Garis pada umur 55: simpanan KWSP mula boleh dikeluarkan pada umur ini.",
@@ -196,6 +203,7 @@ export const SOURCES: Words<typeof en.SOURCES> = {
 
 export const PARTS: Words<typeof en.PARTS> = {
 	heading: "Kandungannya",
+	reset: "Kembali kepada angka Harta anda",
 	include: (name) => `Masukkan ${name}`,
 	now: (sen) => `Kini ${formatRinggit(sen)}`,
 	monthly: (sen) => `, menambah ${formatRinggit(sen)} sebulan`,
@@ -221,11 +229,14 @@ export const PARTS: Words<typeof en.PARTS> = {
 	// Draf (§28).
 	editLabel: (name) => `Ubah di Harta anda: ${name}`,
 	tryOther: "Cuba angka lain di sini",
+	// Draf (§28).
+	tryOtherLabel: (name) => `Cuba angka lain di sini: ${name}`,
 	extraLabel: "Tambahan sebulan",
 	rateLabel: "Kadar setahun",
 	note: "Hanya untuk dicuba di sini: Harta anda kekal dengan angkanya sendiri.",
 	// Draf (§28).
-	extraError: `Sila masukkan jumlah dari ${formatRinggit(0)} hingga ${formatRinggit(EXTRA_MAX)} sebulan.`,
+	extraError: (max) =>
+		`Sila masukkan jumlah dari ${formatRinggit(0)} hingga ${formatRinggit(max)} sebulan.`,
 	// Draf (§28).
 	rateError: (min, max) =>
 		`Sila masukkan kadar dari ${formatBasisPoints(min)} hingga ${formatBasisPoints(max)} setahun.`,

@@ -330,7 +330,27 @@ export function projectionCases(W: ProjectionWords) {
 			expect(rateBox(sheet())).toBeTruthy();
 			expect(within(sheet()).getByDisplayValue("RM 15,000.00")).toBeTruthy();
 			await waitFor(() => expect(router.history.location.hash).toBe(""));
+			// Nothing here opened it: on close, focus goes to that entry's Edit (CR318-3).
+			const user = userEvent.setup();
+			await user.keyboard("{Escape}");
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			await waitFor(() =>
+				expect(document.getElementById("own-5-edit")).toHaveFocus(),
+			);
 			view.unmount();
+			// And after Save.
+			const again = getRouter(
+				createMemoryHistory({ initialEntries: [`${W.path}#edit-5`] }),
+			);
+			await act(() => again.load());
+			const saved = render(<RouterProvider router={again} />);
+			await waitFor(() => expect(sheet()).toBeTruthy());
+			await user.click(within(sheet()).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			await waitFor(() =>
+				expect(document.getElementById("own-5-edit")).toHaveFocus(),
+			);
+			saved.unmount();
 			// An entry that isn't on the list: nothing opens, and the hash goes too.
 			const other = getRouter(
 				createMemoryHistory({ initialEntries: [`${W.path}#edit-99`] }),

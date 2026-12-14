@@ -31,7 +31,7 @@ import {
 	type Theme,
 	WHAT_YOU_OWN_KEY,
 } from "./page";
-import { seedSimulator } from "./simulator";
+import { chartTextProblems, seedSimulator } from "./simulator";
 import { seedTaxRelief, TAX_OPEN } from "./tax";
 import { MAP_LABELS, salaryLabels, siteWords } from "./words";
 
@@ -1224,7 +1224,8 @@ for (const width of [314, 320] as const)
 // salary and What you own's EPF, a bank account and a house saved, retiring at 60 (EPF's benchmarks
 // drawn), at 50 (EPF at 55 and 60) and at 80 (contributions stopping at 75). #318 adds an amount to
 // compare with on the chart, and what's in it with one entry's what-ifs open. The page never scrolls
-// sideways, nothing in its main runs past the page, and nothing in it is cut off.
+// sideways, nothing in its main runs past the page, nothing in it is cut off, and the chart's labels
+// never overlap or run past the chart (QA318-9).
 for (const width of [314, 320] as const)
 	test(`stress, the Simulator: ${width}px 200%, in both languages (#317)`, async ({
 		page,
@@ -1277,6 +1278,10 @@ for (const width of [314, 320] as const)
 					problems.push(`${at}: runs past: ${each}`);
 				for (const each of await clippedIn(page, "main"))
 					problems.push(`${at}: clipped: ${each}`);
+				// The chart's axis labels apart, and every label inside the chart, line by line
+				// (QA318-9).
+				for (const each of await page.evaluate(chartTextProblems))
+					problems.push(`${at}: chart: ${each}`);
 			}
 		expect(problems).toEqual([]);
 	});

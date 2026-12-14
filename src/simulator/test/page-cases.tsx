@@ -23,6 +23,7 @@ import type { Item } from "#/what-you-own/index";
 import { savedSettings, withEpfAge } from "#/what-you-own/projections";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
 import {
+	reachedAt,
 	SIMULATOR_DEFAULTS,
 	type Simulated,
 	type SimulatorSettings,
@@ -30,6 +31,7 @@ import {
 	type WhatIfs,
 } from "../project";
 import { clearSimulator, simulatorStorageKey } from "../storage";
+import { allowedOut } from "./guards";
 
 /** The words a language's run expects, typed from the copy. */
 export interface PageWords {
@@ -84,8 +86,11 @@ export interface PageWords {
 	compareLine: (amount: string) => string;
 	reached: (age: number) => string;
 	notReached: (age: number) => string;
+	reachedNow: (age: number) => string;
 	yourAmount: string;
+	yourAmountAbove: string;
 	keyCompare: string;
+	keyCompareAbove: string;
 	reset: string;
 	allOff: string;
 	parts: {
@@ -104,10 +109,15 @@ export interface PageWords {
 		edit: string;
 		editLabel: (name: string) => string;
 		tryOther: string;
+		tryOtherLabel: (name: string) => string;
 		extraLabel: string;
 		rateLabel: string;
 		note: string;
-		extraError: string;
+		extraError: (most: string) => string;
+		/** What you own's line for EPF Konvensional below 2.50% (§25). */
+		epfMinimum: string;
+		/** What you own's line for voluntary contributions past EPF's yearly limit (§19). */
+		yearLimit: (yearly: string) => string;
 		names: { epf: string; bank: string; house: string; unitTrust: string };
 	};
 	/** Words a goal-seeking or signalling line would use (ADR-0011): none may be on the page. */
@@ -366,8 +376,9 @@ export function pageCases(W: PageWords) {
 			expect(read(card)).toContain(
 				norm(W.before55(f(later.at55), f(later.at60))),
 			);
-			// Only what was changed is kept: inflation follows its default (CR317-4).
-			expect(kept()).toEqual({ version: 2, retire: 50 });
+			// Only what was changed is kept: inflation follows its default (CR317-4). Nothing
+			// version 2 added, so version 1, which a #317 build still writes (CR318-8).
+			expect(kept()).toEqual({ version: 1, retire: 50 });
 		});
 
 		it("retiring past 75: EPF contributions stop at 75, with the line", async () => {
@@ -595,12 +606,24 @@ export function pageCases(W: PageWords) {
 				W.parts.edit,
 			);
 			// What-ifs for each entry that can project; none for a thing.
+			// Each named with its entry, beginning with what it shows (CR318-5).
 			expect(
-				within(row("4")).getByRole("button", { name: W.parts.tryOther }),
-			).toBeTruthy();
+				within(row("4")).getByRole("button", {
+					name: W.parts.tryOtherLabel(W.parts.names.bank),
+				}),
+			).toHaveTextContent(W.parts.tryOther);
 			expect(
-				within(row("7")).queryByRole("button", { name: W.parts.tryOther }),
+				within(row("7")).queryByRole("button", {
+					name: (name) => name.startsWith(W.parts.tryOther),
+				}),
 			).toBeNull();
+			const names = within(list())
+				.getAllByRole("button", {
+					name: (name) => name.startsWith(W.parts.tryOther),
+				})
+				.map((button) => button.getAttribute("aria-label"));
+			expect(names).toHaveLength(3);
+			expect(new Set(names).size).toBe(3);
 			// The amount to compare with, empty, with its help.
 			expect(field(W.compare)).toHaveValue("");
 			expect(described(field(W.compare))).toBe(norm(W.compareHelp));
@@ -638,12 +661,20 @@ export function pageCases(W: PageWords) {
 			);
 			expect(document.querySelector("[data-benchmarks]")).toBeNull();
 			expect(kept()).toEqual({ version: 2, off: [4, "epf"] });
+			// EPF out: the rule at 55 and its key line go too (QA318-6).
+			expect(
+				screen
+					.getByRole("region", { name: W.chart(60) })
+					.querySelector("[data-mark]"),
+			).toBeNull();
+			expect(page()).not.toContain(norm(W.key55));
 
-			// Every box off: nothing is added up.
+			// Both back on: the total as before, and nothing kept.
 			await user.click(box(W.parts.names.epf));
 			await user.click(box(W.parts.names.bank));
 			await waitFor(() => expect(total()).toBe(shownAmount(all.at.median)));
-			expect(kept()).toEqual({ version: 2 });
+			expect(page()).toContain(norm(W.key55));
+			expect(kept()).toEqual({ version: 1 });
 		});
 
 		it("every box off: the line in the result's place, with the list still there", async () => {
@@ -665,7 +696,9 @@ export function pageCases(W: PageWords) {
 			const asOwn = expected();
 
 			await user.click(
-				within(row("4")).getByRole("button", { name: W.parts.tryOther }),
+				within(row("4")).getByRole("button", {
+					name: W.parts.tryOtherLabel(W.parts.names.bank),
+				}),
 			);
 			expect(read(row("4"))).toContain(norm(W.parts.note));
 			await user.type(
@@ -685,7 +718,9 @@ export function pageCases(W: PageWords) {
 			);
 			// A rate typed for the unit trust projects it here (#284, 7): it gets its box.
 			await user.click(
-				within(row("9")).getByRole("button", { name: W.parts.tryOther }),
+				within(row("9")).getByRole("button", {
+					name: W.parts.tryOtherLabel(W.parts.names.unitTrust),
+				}),
 			);
 			await user.type(
 				within(row("9")).getByRole("textbox", { name: W.parts.rateLabel }),
@@ -707,9 +742,24 @@ export function pageCases(W: PageWords) {
 			await waitFor(() =>
 				expect(extra).toHaveAttribute("aria-invalid", "true"),
 			);
-			expect(read(row("4"))).toContain(norm(W.parts.extraError));
+			expect(read(row("4"))).toContain(
+				norm(W.parts.extraError(formatRinggit(10_000_000))),
+			);
 
-			await user.click(screen.getByRole("button", { name: W.reset }));
+			// "Go back" heads What's in it, where the what-ifs are typed (QA318-1).
+			const reset = within(list()).getByRole("button", { name: W.reset });
+			expect(
+				reset.compareDocumentPosition(
+					list().querySelector("[data-part]") as Element,
+				) & Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy();
+			expect(
+				within(screen.getByRole("region", { name: W.settings })).queryByRole(
+					"button",
+					{ name: W.reset },
+				),
+			).toBeNull();
+			await user.click(reset);
 			await waitFor(() => expect(total()).toBe(shownAmount(asOwn.at.median)));
 			expect(screen.queryByRole("button", { name: W.reset })).toBeNull();
 			expect(
@@ -720,27 +770,36 @@ export function pageCases(W: PageWords) {
 			expect(everything()).toBe(before);
 		});
 
-		it("the amount to compare with: marked on the chart, the age it's reached or not, kept, and removable; no signal and no goal-seeking", async () => {
+		it("the amount to compare with: marked on the chart, the age it's reached or not, announced, kept, and removable; no signal and no goal-seeking", async () => {
 			saveSalary();
 			own([EPF, BANK]);
 			const { container } = await visit();
 			const user = userEvent.setup();
 			const r = expected();
-			const path = r.path.map((point, i) =>
-				i === 0 ? point : { ...point, median: shownAmount(point.median) },
-			);
-			// An amount the middle scenario reaches before 60.
-			const target = path[20].median;
-			const age = path.find((point) => point.median >= target)?.age ?? 0;
+			// An amount the middle scenario reaches before 60, worked from the total unrounded
+			// (QA318-2): the first age from which it stays at or above it (CR318-1).
+			const target = Math.round(r.path[20].median / 100) * 100;
+			const age = reachedAt(r.path, target) ?? 0;
+			expect(age).toBeGreaterThan(30);
 			expect(age).toBeLessThan(60);
 			await user.type(field(W.compare), String(target / 100));
 			await user.tab();
 			await waitFor(() =>
 				expect(kept()).toEqual({ version: 2, compare: target }),
 			);
+			const line = norm(
+				`${W.compareLine(formatRinggit(target))} ${W.reached(age)}`,
+			);
 			const figure = screen.getByRole("region", { name: W.at(60) });
-			expect(read(figure)).toContain(
-				norm(`${W.compareLine(formatRinggit(target))} ${W.reached(age)}`),
+			expect(read(figure)).toContain(line);
+			// Typing the amount leaves the figure as it was: the line is announced on its own,
+			// politely, once it settles (CR318-2).
+			await waitFor(
+				() =>
+					expect(
+						norm(document.querySelector("[data-announce]")?.textContent ?? ""),
+					).toBe(line),
+				{ timeout: 3_000 },
 			);
 			const card = screen.getByRole("region", { name: W.chart(60) });
 			expect(card.querySelector("[data-compare-line]")).not.toBeNull();
@@ -750,29 +809,30 @@ export function pageCases(W: PageWords) {
 			expect(read(card)).toContain(norm(W.keyCompare));
 			// No signal colour, and nothing that works out what would reach it.
 			expect(container.querySelector("[data-tone]")).toBeNull();
-			// A colour that's always on (not a field's own invalid state, `data-invalid:`).
+			// A colour class, prefixed or not (`dark:`, `@md:`), read after its last variant
+			// (CR318-6). A field's own invalid state (`data-invalid:`) is the field's, not a signal.
 			const signals = [...container.querySelectorAll("main [class]")]
 				.flatMap((el) => (el.getAttribute("class") ?? "").split(/\s+/))
-				.filter(
-					(token) =>
-						!token.includes(":") &&
-						/signal|negative|positive|warning|caution/.test(token),
+				.filter((token) => !/(?:^|:)[\w-]*invalid[\w-]*:/.test(token))
+				.map((token) => token.slice(token.lastIndexOf(":") + 1))
+				.filter((utility) =>
+					/signal|negative|positive|warning|caution/.test(utility),
 				);
 			expect(signals).toEqual([]);
-			expect(page()).not.toMatch(W.forbidden);
+			expect(allowedOut(page())).not.toMatch(W.forbidden);
 			if (W.englishIn) expect(W.englishIn(read(document.body))).toEqual([]);
 			expect(await axe(container)).toHaveNoViolations();
 
 			// Past what the middle scenario reaches: not reached by 60.
 			await user.clear(field(W.compare));
-			await user.type(field(W.compare), "100000000");
+			await user.type(field(W.compare), "10000000");
 			await user.tab();
 			await waitFor(() =>
 				expect(read(screen.getByRole("region", { name: W.at(60) }))).toContain(
 					norm(W.notReached(60)),
 				),
 			);
-			expect(page()).not.toMatch(W.forbidden);
+			expect(allowedOut(page())).not.toMatch(W.forbidden);
 
 			// Past its limit: the error, and the last amount that passed while typing stays
 			// (RM 10,000,000.00, on the way to it).
@@ -786,11 +846,89 @@ export function pageCases(W: PageWords) {
 			expect(kept()).toEqual({ version: 2, compare: 1_000_000_000 });
 
 			await user.click(screen.getByRole("button", { name: W.compareRemove }));
-			await waitFor(() => expect(kept()).toEqual({ version: 2 }));
+			await waitFor(() => expect(kept()).toEqual({ version: 1 }));
 			expect(field(W.compare)).toHaveValue("");
 			expect(field(W.compare)).toHaveFocus();
 			expect(document.querySelector("[data-compare-line]")).toBeNull();
 			expect(document.querySelector('[data-line="compare"]')).toBeNull();
+		});
+
+		it("an amount already reached now, and staying there: said so, not 'reached at 30' (CR318-1)", async () => {
+			saveSalary();
+			own([EPF, BANK]);
+			keepSettings({ version: 2, compare: 1_000_000 });
+			await visit();
+			expect(read(screen.getByRole("region", { name: W.at(60) }))).toContain(
+				norm(`${W.compareLine(formatRinggit(1_000_000))} ${W.reachedNow(60)}`),
+			);
+		});
+
+		it("an amount far above the projection: named at the top of the chart, with no line, so the projection keeps its height (CR318-9)", async () => {
+			saveSalary();
+			own([EPF, BANK]);
+			keepSettings({ version: 2, compare: 10_000_000_000 });
+			await visit();
+			const card = screen.getByRole("region", { name: W.chart(60) });
+			expect(card.querySelector("[data-compare-line]")).toBeNull();
+			expect(
+				norm(card.querySelector("[data-compare-label]")?.textContent ?? ""),
+			).toBe(W.yourAmountAbove);
+			expect(read(card)).toContain(norm(W.keyCompareAbove));
+			expect(read(card)).not.toContain(norm(W.keyCompare));
+			expect(read(screen.getByRole("region", { name: W.at(60) }))).toContain(
+				norm(W.notReached(60)),
+			);
+		});
+
+		it("EPF's what-ifs: below 2.50% the legal minimum's line; the extra kept within the voluntary limit, with EPF's yearly limit's line (QA318-5, QA318-7)", async () => {
+			saveSalary();
+			own([{ ...EPF, monthly: 50_000, route: "simpan" } as Item, BANK]);
+			const { container } = await visit();
+			const user = userEvent.setup();
+			await user.click(
+				within(row("epf")).getByRole("button", {
+					name: W.parts.tryOtherLabel(W.parts.names.epf),
+				}),
+			);
+			const rate = within(row("epf")).getByRole("textbox", {
+				name: W.parts.rateLabel,
+			});
+			await user.type(rate, "2");
+			await user.tab();
+			await waitFor(() =>
+				expect(read(row("epf"))).toContain(norm(W.parts.epfMinimum)),
+			);
+			await user.clear(rate);
+			await user.type(rate, "2.5");
+			await user.tab();
+			await waitFor(() =>
+				expect(read(row("epf"))).not.toContain(norm(W.parts.epfMinimum)),
+			);
+			// RM 500.00 a month already: RM 99,500.00 more at most, with its own error.
+			const extra = within(row("epf")).getByRole("textbox", {
+				name: W.parts.extraLabel,
+			});
+			await user.type(extra, "99501");
+			await user.tab();
+			await waitFor(() =>
+				expect(extra).toHaveAttribute("aria-invalid", "true"),
+			);
+			expect(read(row("epf"))).toContain(
+				norm(W.parts.extraError(formatRinggit(9_950_000))),
+			);
+			await user.clear(extra);
+			await user.type(extra, "9000");
+			await user.tab();
+			// RM 9,500.00 a month in all: RM 114,000.00 a year, past EPF's yearly limit. A fact.
+			await waitFor(() =>
+				expect(read(row("epf"))).toContain(
+					norm(W.parts.yearLimit(formatRinggit(11_400_000))),
+				),
+			);
+			expect(extra).not.toHaveAttribute("aria-invalid", "true");
+			expect(allowedOut(page())).not.toMatch(W.forbidden);
+			if (W.englishIn) expect(W.englishIn(read(document.body))).toEqual([]);
+			expect(await axe(container)).toHaveNoViolations();
 		});
 	});
 }

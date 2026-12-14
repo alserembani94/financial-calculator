@@ -25,6 +25,11 @@ export interface DisclosureProps extends Omit<RACDisclosureProps, "children"> {
 	title: string;
 	/** Heading level of the title, to fit the page outline. @default 3 */
 	level?: 2 | 3 | 4;
+	/**
+	 * The trigger's name for screen readers when several disclosures on a page share a title:
+	 * begin it with the title, then say which ("Try other numbers here: ASB"). @default the title
+	 */
+	triggerLabel?: string;
 	/** The content shown when open. */
 	children: ReactNode;
 }
@@ -64,6 +69,7 @@ export interface DisclosureProps extends Omit<RACDisclosureProps, "children"> {
 export function Disclosure({
 	title,
 	level = 3,
+	triggerLabel,
 	className,
 	children,
 	...props
@@ -77,7 +83,11 @@ export function Disclosure({
 			)}
 		>
 			<Heading level={level} className="m-0">
-				<RACButton slot="trigger" className={trigger()}>
+				<RACButton
+					slot="trigger"
+					aria-label={triggerLabel}
+					className={trigger()}
+				>
 					<span>{title}</span>
 					<ChevronDown
 						aria-hidden="true"

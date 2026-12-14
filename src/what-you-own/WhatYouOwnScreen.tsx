@@ -152,6 +152,11 @@ type Sheet =
 			item?: Item;
 			/** A new property's or vehicle's loan, from Commitments' offer (#314): linked as it opens. */
 			loanId?: number;
+			/**
+			 * Opened by the Simulator's "Edit on What you own" (`#edit-3`, #318), not by a button
+			 * here: on close, focus goes to the entry's Edit (CR318-3).
+			 */
+			fromHash?: true;
 	  }
 	| { at: "epf"; picked: boolean };
 
@@ -293,7 +298,7 @@ export function WhatYouOwnScreen() {
 		askedEpf
 			? { at: "epf", picked: false }
 			: askedItem
-				? { at: "form", kind: askedItem.kind, item: askedItem }
+				? { at: "form", kind: askedItem.kind, item: askedItem, fromHash: true }
 				: fromLoan
 					? { at: "form", kind: fromLoan.kind, loanId: fromLoan.loanId }
 					: { at: "closed" },
@@ -404,8 +409,10 @@ export function WhatYouOwnScreen() {
 			linkAsset(loan, id);
 			setCommitmentsKept(loadCommitments());
 		}
+		// An edited item's Edit stays in place, so the sheet gives it focus back itself; when the
+		// Simulator's link opened it, nothing here did, so that Edit takes it (CR318-3).
+		if (item && sheet.at === "form" && sheet.fromHash) setFocusTo(editId(item));
 		setSheet({ at: "closed" });
-		// An edited item's Edit stays in place, so the sheet gives it focus back itself.
 		if (!item && isFull(after)) setFocusTo(FULL_ID);
 	};
 	/**
@@ -420,9 +427,14 @@ export function WhatYouOwnScreen() {
 		// Edit; from Your map's link nothing opened the sheet here, so EPF's Edit takes it too.
 		closeSheet();
 	};
-	/** Closes the sheet. EPF's form opened by Your map's link gives focus to EPF's Edit. */
+	/**
+	 * Closes the sheet. EPF's form opened by Your map's link gives focus to EPF's Edit, and an
+	 * entry's opened by the Simulator's to that entry's Edit (CR318-3).
+	 */
 	const closeSheet = () => {
 		if (sheet.at === "epf" && !sheet.picked) setFocusTo(EPF_EDIT_ID);
+		if (sheet.at === "form" && sheet.fromHash && sheet.item)
+			setFocusTo(editId(sheet.item));
 		setSheet({ at: "closed" });
 	};
 	// A removed property or vehicle takes its link off the loan, which stays on Commitments (#314).

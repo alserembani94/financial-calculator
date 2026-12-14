@@ -571,6 +571,23 @@ describe("what-if figures (#318; #284, 9)", () => {
 		expect(tried.parts[0]).toMatchObject({ monthly: RM(100), extra: RM(400) });
 	});
 
+	it("on EPF, the extra and the voluntary amount together stay within the voluntary limit (CR318-7)", () => {
+		const tried = simulate(
+			input({ items: [epf({ monthly: RM(90_000) })] }),
+			set(),
+			{
+				epf: { extra: RM(50_000) },
+			},
+		);
+		const most = projected(
+			input({ items: [epf({ monthly: RM(100_000) })] }),
+			set(),
+		);
+		if (tried.state !== "projected") throw new Error(tried.state);
+		expect(tried.at).toEqual(most.at);
+		expect(tried.parts[0]).toMatchObject({ extra: RM(10_000) });
+	});
+
 	it("a what-if rate takes the place of the basis: one figure, said as a what-if", () => {
 		const result = simulate(input({ items: [bank], details: null }), set(), {
 			"1": { rate: 400 },
@@ -632,12 +649,116 @@ describe("the amount to compare with (#318; ADR-0011)", () => {
 		{ age: 31, median: RM(80_000) },
 		{ age: 32, median: RM(100_000) },
 	];
-	it("the first age the middle scenario reaches it", () => {
+	it("the first age the middle scenario reaches it, and stays there", () => {
 		expect(reachedAt(path, RM(80_000))).toBe(31);
 		expect(reachedAt(path, RM(90_000))).toBe(32);
+		// Already there at the first age, the values as typed: reached "now".
 		expect(reachedAt(path, RM(10_000))).toBe(30);
 	});
 	it("none when it isn't reached by the end", () => {
 		expect(reachedAt(path, RM(100_001))).toBeNull();
+	});
+	it("a path that rises past it and falls back under: the age it stays from, or none (CR318-1)", () => {
+		const wave = [
+			{ age: 30, median: RM(100_000) },
+			{ age: 31, median: RM(80_000) },
+			{ age: 32, median: RM(95_000) },
+			{ age: 33, median: RM(90_000) },
+		];
+		expect(reachedAt(wave, RM(90_000))).toBe(32);
+		expect(reachedAt(wave, RM(95_000))).toBeNull();
+	});
+	it("a falling total: never reached, though the first age is above it (CR318-1)", () => {
+		// RM 100,000 in a bank at a what-if 0%: below inflation, it falls to about RM 59,000 at 60.
+		const result = simulate(
+			input({ items: [{ ...bank, value: RM(100_000) }], details: null }),
+			set(),
+			{ "1": { rate: 0 } },
+		);
+		if (result.state !== "projected") throw new Error(result.state);
+		expect(result.at.median).toBeLessThan(RM(60_000));
+		expect(reachedAt(result.path, RM(90_000))).toBeNull();
+	});
+	it("worked from the unrounded total: a fixed deposit of RM 10,000 at 3.85% reaches RM 15,000 at 51, not 49 (QA318-2)", () => {
+		const fd = {
+			id: 3,
+			kind: "fd",
+			name: "",
+			asAt: "2026-12",
+			value: RM(10_000),
+			rate: 385,
+			placed: "2026-03",
+			maturity: "2027-03",
+		} as Item;
+		const result = simulate(input({ items: [fd], details: null }), set());
+		if (result.state !== "projected") throw new Error(result.state);
+		const at = (age: number) => result.path[age - 30].median;
+		// QA's hand figures, x 1.0385 / 1.0177 a year: about RM 14,688, RM 14,988 and RM 15,294.
+		// Rounded to RM1,000, 49's and 50's would read RM 15,000 (QA318-2).
+		for (const [age, ringgit] of [
+			[49, 14_688],
+			[50, 14_988],
+			[51, 15_294],
+		] as const)
+			expect(Math.abs(at(age) / 100 - ringgit), String(age)).toBeLessThan(2);
+		expect(at(50)).toBeLessThan(RM(15_000));
+		expect(at(51)).toBeGreaterThanOrEqual(RM(15_000));
+		expect(reachedAt(result.path, RM(15_000))).toBe(51);
+	});
+});
+
+describe("nothing works out what would reach an amount (CR318-6)", () => {
+	it("exports only these: a later 'monthly needed' helper fails here", async () => {
+		expect(Object.keys(await import("./project")).sort()).toEqual([
+			"EPF_OUT_AGES",
+			"GROWN_SALARY_MAX",
+			"SIMULATOR_DEFAULTS",
+			"TIERS_AGE",
+			"contributionsByYear",
+			"partKey",
+			"reachedAt",
+			"salaryIn",
+			"simulate",
+			"yourMapAt60",
+		]);
+	});
+	it("a result holds only these figures, and each entry only these", () => {
+		const result = projected(input(), set({ compare: RM(500_000) }));
+		expect(Object.keys(result).sort()).toEqual([
+			"age",
+			"at",
+			"beyond",
+			"count",
+			"epf",
+			"inflation",
+			"parts",
+			"path",
+			"retire",
+			"ringgitOfTheYear",
+			"skipped",
+			"state",
+			"stopsAt75",
+			"tiers",
+			"years",
+			"yourMap",
+		]);
+		for (const part of result.parts)
+			expect(Object.keys(part).sort()).toEqual([
+				"at",
+				"basis",
+				"extra",
+				"included",
+				"item",
+				"key",
+				"monthly",
+				"now",
+				"state",
+			]);
+		expect(Object.keys(result.path[0]).sort()).toEqual([
+			"age",
+			"high",
+			"low",
+			"median",
+		]);
 	});
 });

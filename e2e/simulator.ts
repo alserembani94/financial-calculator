@@ -46,3 +46,58 @@ export const seedSimulator = (
 			settings ? JSON.stringify({ version: 2, ...settings }) : "",
 		] as const,
 	);
+
+/**
+ * What runs over in the projection chart, in the page (`page.evaluate`): the axis's first and last
+ * labels' text drawn over each other, and any of the chart's text past the chart's own box, into
+ * its card's padding or beyond (QA318-9: "Kini, 30" over "Bersara pada umur 60", "RM 650 ribu" past
+ * the column beside the plot). Text is measured line by line (its ranges' boxes), not by its
+ * element's box, which text can run out of.
+ */
+export function chartTextProblems(): string[] {
+	const TOLERANCE = 0.5;
+	const problems: string[] = [];
+	const lines = (el: Element) => {
+		const range = document.createRange();
+		range.selectNodeContents(el);
+		return [...range.getClientRects()].filter((r) => r.width > 0);
+	};
+	const text = (el: Element) =>
+		(el.textContent ?? "").replace(/\s+/g, " ").trim();
+	for (const chart of document.querySelectorAll('[data-chart="projection"]')) {
+		const box = chart.getBoundingClientRect();
+		const axis = [
+			...chart.querySelectorAll(':scope [aria-hidden="true"] > span'),
+		].slice(-2);
+		if (axis.length === 2) {
+			const [start, end] = axis.map(lines);
+			for (const a of start)
+				for (const b of end)
+					if (
+						a.left < b.right - TOLERANCE &&
+						b.left < a.right - TOLERANCE &&
+						a.top < b.bottom - TOLERANCE &&
+						b.top < a.bottom - TOLERANCE
+					)
+						problems.push(`"${text(axis[0])}" and "${text(axis[1])}" overlap`);
+		}
+		const walker = document.createTreeWalker(chart, NodeFilter.SHOW_TEXT);
+		for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+			const parent = n.parentElement;
+			if (!parent || !n.textContent?.trim()) continue;
+			if (parent.closest(".sr-only, [hidden]")) continue;
+			// The column's sizer: drawn nowhere, clipped away.
+			if (parent.closest('[class*="clip-path"]')) continue;
+			const range = document.createRange();
+			range.selectNodeContents(n);
+			for (const r of [...range.getClientRects()].filter((r) => r.width > 0)) {
+				const by = Math.max(box.left - r.left, r.right - box.right);
+				if (by > TOLERANCE)
+					problems.push(
+						`"${n.textContent.trim()}" runs ${Math.round(by * 10) / 10}px past the chart`,
+					);
+			}
+		}
+	}
+	return problems;
+}

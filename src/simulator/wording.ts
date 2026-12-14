@@ -8,7 +8,7 @@
 
 import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
 import type { Span } from "#/projection/data";
-import { COMPARE_MAX, EXTRA_MAX } from "./limits";
+import { COMPARE_MAX } from "./limits";
 
 /** A tier's amount in a chart label, short form, as Your map's (W4): RM 290k, or RM 1.3m. */
 function shortRinggit(sen: Sen) {
@@ -78,8 +78,6 @@ export const SETTINGS = {
 	/** A typing guard's error (decision #280, 15). Draft (§28). */
 	compareError: `Enter an amount above ${formatRinggit(0)}, up to ${formatRinggit(COMPARE_MAX)}.`,
 	compareRemove: "Remove the amount",
-	/** Puts every what-if figure back (copy §11; #284, 9). */
-	reset: "Go back to What you own's figures",
 	rules:
 		"Assumes today's EPF rules for every year. Nothing is taken out before the retirement age.",
 };
@@ -121,8 +119,14 @@ export const RESULT = {
 		"Your retirement age has to be above your age. Change it to see a projection.",
 	/** The amount to compare with beside the total (copy §12). */
 	compare: (sen: Sen) => `Amount to compare: ${formatRinggit(sen)}`,
-	/** The first age the middle scenario reaches it (copy §12): a fact, never a judgement. */
+	/**
+	 * The first age from which the middle scenario stays at or above it (copy §12; CR318-1): a fact,
+	 * never a judgement.
+	 */
 	reached: (age: number) => `Reached at ${age} in the middle scenario.`,
+	/** Already at or above it at the person's age, and staying there (CR318-1). Draft (§28). */
+	reachedNow: (age: number) =>
+		`Already at or above it now, and stays there to ${age} in the middle scenario.`,
 	notReached: (age: number) => `Not reached by ${age} in the middle scenario.`,
 	/** Every include box off, in the result's place. Draft (§28). */
 	allOff: "Nothing is added up: every box under What's in it is off.",
@@ -178,6 +182,13 @@ export const CHART = {
 	yourAmount: "Your amount",
 	/** Its line in the chart's key. Draft (§28). */
 	keyCompare: "Dashed line across: your amount to compare with.",
+	/**
+	 * An amount far above the projection (CR318-9): named at the top of the chart, with no line, so
+	 * the projection keeps its height. Drafts (§28).
+	 */
+	yourAmountAbove: "Your amount, above the chart",
+	keyCompareAbove:
+		"Your amount to compare with is far above these figures, so it's named at the top of the chart, with no line.",
 	/** The rule at 55 (CR317-15). Draft (§27). */
 	key55: "The line at 55: when EPF savings can first be taken out.",
 	keyTiers: (year: number) =>
@@ -230,6 +241,8 @@ export const SOURCES = {
  */
 export const PARTS = {
 	heading: "What's in it",
+	/** Puts every what-if figure back (copy §11; #284, 9), at the top of this list (QA318-1). */
+	reset: "Go back to What you own's figures",
 	/** The include box's name for screen readers; the entry's name shows. */
 	include: (name: string) => `Include ${name}`,
 	now: (sen: Sen) => `Now ${formatRinggit(sen)}`,
@@ -262,11 +275,20 @@ export const PARTS = {
 	/** The link's name for screen readers, beginning with what it shows. Draft (§28). */
 	editLabel: (name: string) => `Edit on What you own: ${name}`,
 	tryOther: "Try other numbers here",
+	/**
+	 * Its name for screen readers, and its fields' group's, beginning with what it shows, so five
+	 * entries' buttons aren't five of the same (CR318-5). Draft (§28).
+	 */
+	tryOtherLabel: (name: string) => `Try other numbers here: ${name}`,
 	extraLabel: "Extra a month",
 	rateLabel: "Rate a year",
 	note: "Only for trying out here: What you own keeps its own figures.",
-	/** Typing guards' errors. Drafts (§28). */
-	extraError: `Enter an amount from ${formatRinggit(0)} to ${formatRinggit(EXTRA_MAX)} a month.`,
+	/**
+	 * Typing guards' errors. Drafts (§28). The extra's most is RM 100,000.00, or for EPF what's left
+	 * of the voluntary limit after What you own's voluntary amount (CR318-7).
+	 */
+	extraError: (max: Sen) =>
+		`Enter an amount from ${formatRinggit(0)} to ${formatRinggit(max)} a month.`,
 	rateError: (min: number, max: number) =>
 		`Enter a rate from ${formatBasisPoints(min)} to ${formatBasisPoints(max)} a year.`,
 };

@@ -61,7 +61,9 @@ import {
 	isProjectable,
 	rangeFor,
 } from "#/what-you-own/projections";
+import { extraMax } from "./limits";
 import type { PartKey, SavedSimulator } from "./storage";
+
 /** EPF can be taken out from these ages (ADR-0011): shown when retiring before 55. */
 export const EPF_OUT_AGES = [55, 60] as const;
 /** EPF's tiers are measured at this age only (ADR-0007, ADR-0011). */
@@ -96,7 +98,10 @@ export const partKey = (item: Item | null): PartKey =>
  * be left out.
  */
 export interface WhatIf {
-	/** Added each month on top of What you own's figures, whole sen, 0 to RM 100,000.00. */
+	/**
+	 * Added each month on top of What you own's figures, whole sen, 0 to `extraMax`: RM 100,000.00,
+	 * or for EPF what's left of it after the voluntary amount.
+	 */
 	extra?: Sen;
 	/** A rate a year in place of the entry's basis, basis points, within the entry's own-rate limits. */
 	rate?: number;
@@ -345,10 +350,11 @@ export function simulate(
 	const add = (item: Item | null, on: Basis | null) => {
 		const key = partKey(item);
 		const whatIf = whatIfs[String(key)] ?? {};
-		const extra = whatIf.extra ?? 0;
 		const now = item === null ? 0 : countedValue(item);
 		const epfItem = item !== null && isEpfItem(item) ? item : null;
 		const monthly = epfItem?.monthly ?? 0;
+		// EPF's extra and its voluntary amount together stay within the voluntary limit (CR318-7).
+		const extra = Math.min(whatIf.extra ?? 0, extraMax(key, monthly));
 		const base = { key, item, now, monthly, extra };
 		if (item !== null && !isProjectable(item.kind)) {
 			skipped++;
@@ -535,13 +541,21 @@ export function yourMapAt60(
 }
 
 /**
- * The first age at which the middle scenario reaches the amount to compare with, or null when it
- * doesn't by the end of `path` (#318; ADR-0011; copy §12). `path` is the total as the page shows
- * it, so the age agrees with the figures beside it. Nothing here works out what would reach it.
+ * The first age from which the middle scenario stays at or above the amount to compare with, through
+ * the end of `path`, or null when it ends below it (#318; ADR-0011; copy §12; CR318-1). A path that
+ * rises past the amount and falls back under it by the end isn't counted: the age agrees with the
+ * figure at the retirement age beside it. `path` is the total unrounded (QA318-2), so an amount
+ * within RM500 above a figure isn't counted as reached because the figure shows rounded up to it.
+ * The first age is the values as typed: an amount already reached then is reached "now". Nothing
+ * here works out what would reach it.
  */
 export function reachedAt(
 	path: readonly { age: number; median: Sen }[],
 	compare: Sen,
 ): number | null {
-	return path.find((point) => point.median >= compare)?.age ?? null;
+	const last = path.at(-1);
+	if (last === undefined || last.median < compare) return null;
+	let from = path.length - 1;
+	while (from > 0 && path[from - 1].median >= compare) from--;
+	return path[from].age;
 }
