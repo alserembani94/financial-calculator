@@ -110,7 +110,7 @@ pageCases({
 	compareLine: (amount) => `Jumlah untuk dibandingkan: ${amount}`,
 	reached: (age) => `Dicapai pada umur ${age} dalam senario pertengahan.`,
 	notReached: (age) =>
-		`Tidak dicapai hingga umur ${age} dalam senario pertengahan.`,
+		`Belum dicapai pada umur ${age} dalam senario pertengahan.`,
 	reachedNow: (age) =>
 		`Sudah dicapai sekarang, dan kekal begitu hingga umur ${age} dalam senario pertengahan.`,
 	yourAmount: "Jumlah anda",

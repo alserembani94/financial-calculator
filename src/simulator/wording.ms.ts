@@ -105,7 +105,7 @@ export const RESULT: Words<typeof en.RESULT> = {
 	reachedNow: (age) =>
 		`Sudah dicapai sekarang, dan kekal begitu hingga umur ${age} dalam senario pertengahan.`,
 	notReached: (age) =>
-		`Tidak dicapai hingga umur ${age} dalam senario pertengahan.`,
+		`Belum dicapai pada umur ${age} dalam senario pertengahan.`,
 	// Draf (§28).
 	allOff:
 		"Tiada apa-⁠apa untuk dijumlahkan kerana tiada kotak yang ditanda di bawah Kandungannya.",

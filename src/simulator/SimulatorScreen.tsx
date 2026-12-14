@@ -389,7 +389,7 @@ function Settings({
 			tabIndex={wide && scrolls ? 0 : undefined}
 			className={
 				wide
-					? "rounded-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring lg:sticky lg:top-8 lg:z-10 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:overscroll-contain"
+					? "rounded-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring lg:sticky lg:top-8 lg:z-10 lg:scroll-mb-2 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:overscroll-contain"
 					: undefined
 			}
 		>

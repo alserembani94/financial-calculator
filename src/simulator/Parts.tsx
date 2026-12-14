@@ -315,16 +315,19 @@ function WhatIfFields({
 					className="flex min-w-0 flex-col gap-3 pt-1"
 				>
 					<div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-						<MoneyField
-							label={PARTS.extraLabel}
-							defaultValue={whatIf.extra}
-							maxValue={most}
-							onLiveChange={(sen) => extra(sen, true)}
-							onChange={(sen) => extra(sen)}
-							isInvalid={wrong.extra === true}
-							errorMessage={PARTS.extraError(most)}
-							data-what-if="extra"
-						/>
+						{/* No room left under EPF's voluntary limit (RE318-6): no extra to try. */}
+						{most > 0 ? (
+							<MoneyField
+								label={PARTS.extraLabel}
+								defaultValue={whatIf.extra}
+								maxValue={most}
+								onLiveChange={(sen) => extra(sen, true)}
+								onChange={(sen) => extra(sen)}
+								isInvalid={wrong.extra === true}
+								errorMessage={PARTS.extraError(most)}
+								data-what-if="extra"
+							/>
+						) : null}
 						<NumberField
 							label={PARTS.rateLabel}
 							defaultValue={

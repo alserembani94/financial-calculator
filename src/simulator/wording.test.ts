@@ -36,6 +36,13 @@ const BAD_EN = [
 	"Great!",
 	"You're on track.",
 	"It falls short at 60.",
+	// RE318-3.
+	"Still below your amount at 60.",
+	"RM 2,000 away from your amount.",
+	"RM 2,000 missing.",
+	"Keep it up!",
+	"Nice work.",
+	"Try saving RM 100 more.",
 ];
 const BAD_MS = [
 	"Anda perlu RM 300 lagi sebulan.",
@@ -49,6 +56,14 @@ const BAD_MS = [
 	"Bagus!",
 	"Simpan lebih bagi mencapai jumlah anda",
 	"Tingkatkan caruman anda",
+	// RE318-3.
+	"Masih di bawah jumlah anda.",
+	"Jumlah ini memadai.",
+	"Anda wajib menambah simpanan.",
+	"Tahniah!",
+	"Teruskan menyimpan.",
+	"Hampir sampai.",
+	"Simpan lebih setiap bulan.",
 ];
 
 describe("the Simulator's words (#318)", () => {
@@ -118,6 +133,9 @@ describe("the Simulator's screen (#318)", () => {
 			'<InlineAlert tone="positive">',
 			'<InlineAlert tone="warning">',
 			"<Signal",
+			// RE318-3.
+			'className="text-[var(--color-negative)]"',
+			"<InlineAlert tone={toneOf(result)}>",
 		])
 			expect(bad).toMatch(SIGNAL_CLASS);
 	});

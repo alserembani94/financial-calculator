@@ -7,10 +7,10 @@
  * "RM 300 more a month would get you there", "not enough", "a gap of RM 20,000".
  */
 export const GOAL_SEEKING_EN =
-	/\b(?:need|needs|needed|should|must|goal|target|shortfall|short by|short|on track|behind|ahead of|to reach|save more|top up|good|bad|healthy|well done|enough|gap|required|increase|more a month|a month more|gets? you there|reach(?:es|ed)? it (?:if|by|at)|would reach|great|excellent|well on|falls? short|(?:and|then) it(?:'s| is| would be) reached|(?:add|save|put in) (?:another )?RM)\b/i;
+	/\b(?:need|needs|needed|should|must|goal|target|shortfall|short by|short|on track|behind|ahead of|to reach|save more|top up|good|bad|healthy|well done|enough|gap|required|increase|more a month|a month more|gets? you there|reach(?:es|ed)? it (?:if|by|at)|would reach|great|excellent|well on|falls? short|(?:and|then) it(?:'s| is| would be) reached|(?:add|save|put in) (?:another )?RM|below your amount|away from|missing|lacking|keep it up|nice work|try saving)\b/i;
 /** The same in Malay (brand.md's Malay words to avoid, and the like). */
 export const GOAL_SEEKING_MS =
-	/(?:^|[^\p{L}])(?:perlu|patut|sepatutnya|harus|matlamat|sasaran|kekurangan|ketinggalan|untuk mencapai|sihat|teruk|syabas|tambah lagi|cukup|mencukupi|kurang|jurang|mesti|supaya|agar|bagi mencapai|mencapainya|bagus|hebat|tingkatkan|tambah RM)(?=$|[^\p{L}])/iu;
+	/(?:^|[^\p{L}])(?:perlu|patut|sepatutnya|harus|matlamat|sasaran|kekurangan|ketinggalan|untuk mencapai|sihat|teruk|syabas|tambah lagi|cukup|mencukupi|kurang|jurang|mesti|supaya|agar|bagi mencapai|mencapainya|bagus|hebat|tingkatkan|tambah RM|di bawah jumlah|memadai|wajib|tahniah|teruskan|hampir sampai|simpan lebih)(?=$|[^\p{L}])/iu;
 
 /**
  * Approved words that a check would otherwise catch, by the string's key and the exact phrase:
@@ -49,4 +49,4 @@ export const allowedOut = (text: string, key?: string) =>
 	);
 /** A class or prop that draws in a signal colour, or gives a signal's tone. */
 export const SIGNAL_CLASS =
-	/\b(?:Signal|signal-[\w-]+|(?:text|bg|border|stroke|fill|outline|ring|decoration|shadow)-(?:negative|positive|warning|caution|signal)[\w-]*|warning)\b|tone=["'{]+(?:negative|positive|warning|concern|clear|caution)/;
+	/\b(?:Signal|signal-[\w-]+|(?:text|bg|border|stroke|fill|outline|ring|decoration|shadow)-(?:negative|positive|warning|caution|signal)[\w-]*|warning)\b|tone=["'{]+(?:negative|positive|warning|concern|clear|caution)|--color-(?:negative|positive|warning|caution|signal)|tone=\{(?!["'])/;
