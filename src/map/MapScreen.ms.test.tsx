@@ -15,6 +15,7 @@ import { clear, salaryStorageKey } from "#/salary/storage";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { pairs } from "#/site/test/wording-walk";
 import * as siteMs from "#/site/wording.ms";
+import { ownEpf } from "#/what-you-own/test/epf-figure";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -70,9 +71,13 @@ const MEASURE = "Simpanan persaraan KWSP pada umur 60";
 const measure = () => screen.queryByRole("region", { name: MEASURE });
 const CHART = '[data-chart="projection"]';
 
+/** Your map's figure from 55: shown there, changed on What you own (#311). */
+const FROM55 = "Baki Akaun 55 dan Akaun Emas sekarang";
 async function enter(label: string, typed: string) {
 	const user = userEvent.setup();
-	await user.type(screen.getByRole("textbox", { name: label }), typed);
+	if (label === FROM55)
+		await ownEpf({ akaun55: Math.round(Number(typed) * 100), emas: 0 });
+	else await user.type(screen.getByRole("textbox", { name: label }), typed);
 	await waitFor(() => expect(measure()).not.toBeNull());
 	return user;
 }
@@ -148,7 +153,7 @@ describe("Your map in Malay (#112)", () => {
 			name: "Baki Akaun Persaraan sekarang",
 		});
 		expect(field).toHaveAccessibleDescription(
-			"Ada di skrin utama aplikasi KWSP dan di bahagian Simpanan, atau dalam i-Akaun.",
+			"Ada di skrin utama aplikasi KWSP dan di bahagian Simpanan, atau dalam i\u2060-\u2060Akaun.",
 		);
 		expect(
 			screen.getByText(
@@ -165,7 +170,7 @@ describe("Your map in Malay (#112)", () => {
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
-	it("the field from 55, and the note on a figure entered before 55", async () => {
+	it("the figure from 55, the note on accounts saved before 55, and the link to What you own (#311)", async () => {
 		saved({
 			age: 57,
 			savingsNow: {
@@ -174,13 +179,46 @@ describe("Your map in Malay (#112)", () => {
 				enteredOn: "2026-08-02",
 			},
 		});
-		await visit("/ms/map");
-		const field = screen.getByRole("textbox", {
-			name: "Baki Akaun 55 dan Akaun Emas sekarang",
-		});
-		expect(field).toHaveAccessibleDescription(
-			"Jumlahkan baki kedua-\u2060dua akaun. Dimasukkan pada 2 Ogos 2026 Angka ini ialah baki Akaun Persaraan anda sebelum ini. Mulai umur 55, masukkan jumlah baki Akaun 55 dan Akaun Emas.",
-		);
+		const { container } = await visit("/ms/map");
+		expect(screen.queryAllByRole("textbox")).toEqual([]);
+		expect(screen.getByText(FROM55)).toBeInTheDocument();
+		const shown = screen
+			.getByText("RM 200,000.00")
+			.closest("dl") as HTMLElement;
+		expect(within(shown).getByRole("term")).toHaveTextContent(FROM55);
+		expect(
+			within(shown)
+				.getAllByRole("definition")
+				.map((each) => norm(each.textContent ?? "")),
+		).toEqual([
+			"RM 200,000.00",
+			"Dimasukkan pada 2 Ogos 2026",
+			"Pada umur 55, KWSP telah memindahkan simpanan ketiga-\u2060tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i\u2060-\u2060Akaun.",
+			"Juga dipaparkan di Harta anda, bersama akaun KWSP anda yang lain.",
+		]);
+		expect(
+			screen.getByRole("link", { name: "Ubah di Harta anda" }),
+		).toHaveAttribute("href", "/ms/what-you-own#edit-epf");
+		await openWorking();
+		expect(englishIn(text(container))).toEqual([]);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("under 55, the figure shared with Harta anda: its line, and another tab's change (#311)", async () => {
+		saved();
+		const { container } = await visit("/ms/map");
+		const box = () =>
+			screen.getByRole("textbox", { name: "Baki Akaun Persaraan sekarang" });
+		await ownEpf({ persaraan: 4_500_000, sejahtera: 0, fleksibel: 0 });
+		expect(norm((box() as HTMLInputElement).value)).toBe("RM 45,000.00");
+		const also =
+			"Juga dipaparkan di Harta anda, bersama akaun KWSP anda yang lain.";
+		expect(screen.getByText(also)).toBeInTheDocument();
+		expect(box()).toHaveAccessibleDescription(expect.stringContaining(also));
+		expect(englishIn(text(container))).toEqual([]);
+		// With the working open: happy-dom doesn't hide a closed panel's links.
+		await openWorking();
+		expect(await axe(container)).toHaveNoViolations();
 	});
 
 	it("an old figure: the date and the note about the statement", async () => {

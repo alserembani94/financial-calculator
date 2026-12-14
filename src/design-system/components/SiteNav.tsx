@@ -55,13 +55,17 @@ const navList = /* @__PURE__ */ tv({ base: "flex items-center gap-1" });
  * A `NavMenu`'s list (#164): its width; a fade and an 8px slide down in over `--motion-dropdown`,
  * and a fade and a lift out over `--motion-dropdown-exit`, the movement only with full motion; and
  * a hoverable area, an invisible `::before` under the panel's content, over the 8px gap above it
- * and 16px round its other sides, so a mouse on its way to a page doesn't close it.
+ * and 16px round its other sides, so a mouse on its way to a page doesn't close it. A list on its
+ * way out takes no pointer: a mouse passing over a closing panel mustn't count as being on it
+ * (the taller More panel of #321 still covered the spot a mouse left Tools for, and closed Tools
+ * early).
  */
 const dropdown = /* @__PURE__ */ tv({
 	base: [
 		"max-w-full",
 		"transition duration-(--motion-dropdown) ease-standard",
 		"data-exiting:duration-(--motion-dropdown-exit) data-exiting:ease-exit",
+		"data-exiting:pointer-events-none",
 		"motion-safe:data-entering:-translate-y-2 motion-safe:data-exiting:-translate-y-2",
 		"before:absolute before:-inset-x-4 before:-top-2 before:-bottom-4 before:-z-10",
 	],
@@ -736,8 +740,24 @@ export function NavMenu({
 								? sections.map(([title, entries]) => (
 										<MenuSection key={title ?? ""} className="flex flex-col">
 											{title ? (
-												<RACHeader className="px-3 pt-1 pb-2 text-small font-semibold text-content-secondary">
-													{title}
+												<RACHeader className="grid px-3 pt-1 pb-2 text-small font-semibold text-content-secondary">
+													{/* In a wide list every heading takes the tallest one's height, so each column's first page starts on the same line when a heading wraps (PM308-5). The other titles sit hidden in the same cell; the columns are equal, so the cell grows to the tallest at any width and text size. A subgrid row would need a wrapper round a section's pages, which React Aria's sections can't hold. */}
+													<span className="col-start-1 row-start-1">
+														{title}
+													</span>
+													{isWide
+														? sections.map(([other]) =>
+																other && other !== title ? (
+																	<span
+																		key={other}
+																		aria-hidden="true"
+																		className="invisible col-start-1 row-start-1"
+																	>
+																		{other}
+																	</span>
+																) : null,
+															)
+														: null}
 												</RACHeader>
 											) : null}
 											{entries.map(renderEntry)}

@@ -33,6 +33,13 @@ import {
 	HP_CONSUMER_GUIDE,
 	PERSONAL_FINANCING_PD,
 } from "../commitments/sources";
+// "Your EPF accounts" on the EPF page (#321): its sources, after the scheme's own.
+import { EPF_ACCOUNTS_SOURCES } from "../education/epf-accounts";
+// "How to check a firm or scheme" (#321): its sources, in the order the page cites them.
+import { CHECK_FIRM_SOURCES } from "../guides/check-a-firm";
+// "Kinds of savings and investments" (#308): its sources, in the order the page cites them.
+import { SAVINGS_GUIDE_SOURCES } from "../guides/savings-kinds";
+import { publisherIn } from "../guides/savings-sources";
 import { type Lang, LOCALE, pageHref } from "../site/language";
 // The source titles and publishers the pages show, in each language (#110), for citations (#113).
 import { SITE_WORDS } from "../site/words";
@@ -43,6 +50,8 @@ import {
 	TAX_REFUND_PAGE,
 	TAX_RELIEFS_PAGE,
 } from "../tax/sources";
+// What you own's households' ratios (#313), BNM's, checked again when the next FSR is due.
+import { FSR_2025_H2 } from "../what-you-own/sources";
 import { ORIGIN } from "./origin";
 import { ogTitle, pageTitle, SITE_NAME } from "./titles";
 
@@ -535,6 +544,64 @@ function taxReliefEntry(
 	};
 }
 
+const WHAT_YOU_OWN_PATH = "/what-you-own";
+
+/** The day What you own's text last changed (#307): its `dateModified` (copy §17). */
+const WHAT_YOU_OWN_UPDATED = "2026-12-13";
+
+/**
+ * What you own's own words in each language (#307): its name is copy §1's, its description, card
+ * line, alt text and app name drafts (what-you-own-copy.md §17).
+ */
+const WHAT_YOU_OWN_TEXT: Record<
+	Lang,
+	Omit<CalculatorText, "description"> & { description: string }
+> = {
+	en: {
+		description:
+			"List what you have in accounts, schemes and investments, and the things you own, each as at its own month. What you enter stays on your device.",
+		name: "What you own",
+		line: "Savings, investments and things you own.",
+		alt: "Petawang: What you own. Savings, investments and things you own.",
+		app: "Petawang what you own list",
+	},
+	ms: {
+		description:
+			"Senaraikan nilai akaun, skim, pelaburan dan barang milik anda, setiap satu pada bulannya sendiri. Apa yang anda masukkan kekal pada peranti anda.",
+		name: "Harta anda",
+		line: "Simpanan, pelaburan dan barang milik anda.",
+		alt: "Petawang: harta anda. Simpanan, pelaburan dan barang milik anda.",
+		app: "Senarai harta Petawang",
+	},
+};
+
+/** What you own's entry (#307). Indexed: the page explains itself with nothing added, and sends nothing. */
+function whatYouOwnEntry(who: Who | null, graph: GraphLang): PageEntry {
+	const { lang } = graph;
+	const text = WHAT_YOU_OWN_TEXT[lang];
+	return {
+		id: "what-you-own",
+		path: WHAT_YOU_OWN_PATH,
+		file: "what-you-own.html",
+		title: pageTitle("what-you-own", lang),
+		description: text.description,
+		og: {
+			title: ogTitle("what-you-own", lang),
+			name: text.name,
+			line: text.line,
+			alt: text.alt,
+		},
+		jsonLd: appJsonLd(
+			WHAT_YOU_OWN_PATH,
+			text.app,
+			text.description,
+			who,
+			graph,
+		),
+		dateModified: WHAT_YOU_OWN_UPDATED,
+	};
+}
+
 /** The education pages (#38): one per statutory scheme, in the order the Salary screen lists them. */
 export const SCHEMES = ["epf", "socso", "eis", "pcb"] as const;
 export type SchemeId = (typeof SCHEMES)[number];
@@ -547,7 +614,13 @@ export function schemeSource(scheme: SchemeId, year: Year): Source {
 }
 
 /** The day an education page's rules or text last changed (spec #27 §4.4): its `dateModified`. */
-const EDUCATION_UPDATED = "2026-12-06";
+const EDUCATION_UPDATED: Record<SchemeId, string> = {
+	// "Your EPF accounts" added (#321).
+	epf: "2026-12-13",
+	socso: "2026-12-06",
+	eis: "2026-12-06",
+	pcb: "2026-12-06",
+};
 /** The day the education pages were first published. */
 const EDUCATION_PUBLISHED = "2026-12-06";
 
@@ -659,7 +732,7 @@ export function articleJsonLd(
 				description,
 				inLanguage: LOCALE[lang],
 				datePublished: EDUCATION_PUBLISHED,
-				dateModified: EDUCATION_UPDATED,
+				dateModified: EDUCATION_UPDATED[scheme],
 				// The same node as the WebSite's publisher, which /about describes (#39).
 				publisher: PUBLISHER,
 				// One per publisher, as the page's sources list them. The source is a page or a
@@ -677,6 +750,15 @@ export function articleJsonLd(
 						},
 						lastReviewed: source.checkedOn,
 					},
+					// The EPF page's "Your EPF accounts" sources (#321), as its source notes name them.
+					...(scheme === "epf" ? EPF_ACCOUNTS_SOURCES : []).map((s) => ({
+						"@type": "WebPage",
+						name: s.title[lang],
+						url: s.href[lang],
+						publisher: { "@type": "Organization", name: publisherIn(s, lang) },
+						// A page no one could open (`unopened`) has no day it was reviewed.
+						...(s.unopened ? {} : { lastReviewed: s.checkedOn }),
+					})),
 				],
 				license: LICENSE,
 				isPartOf: { "@id": WEBSITE_ID },
@@ -709,7 +791,7 @@ function educationEntry(
 			alt: `Petawang: ${inSentence(title, lang)}. ${WITH_RULES[lang](text.line, year)}`,
 		},
 		jsonLd: articleJsonLd(scheme, description, year as Year, who, graph),
-		dateModified: EDUCATION_UPDATED,
+		dateModified: EDUCATION_UPDATED[scheme],
 	};
 }
 
@@ -729,9 +811,24 @@ export type LoanGuideId = (typeof LOAN_GUIDES)[number];
 export const DEDUCTION_GUIDES = ["reliefs"] as const;
 export type DeductionGuideId = (typeof DEDUCTION_GUIDES)[number];
 
-/** Every guide on the guide frame: the Deductions one (#334), then Loans and credit's. */
-export type GuideId = DeductionGuideId | LoanGuideId;
+/**
+ * The Guides' "Savings and investments" pages (#301, #308, #321): "Kinds of savings and
+ * investments" first, then "How to check a firm or scheme". Listed after the Loans and credit group
+ * everywhere the groups are.
+ */
+export const SAVINGS_GUIDES = [
+	"savings-and-investments",
+	"check-a-firm",
+] as const;
+export type SavingsGuideId = (typeof SAVINGS_GUIDES)[number];
 
+/** Every guide on the guide frame, group by group: Deductions' (#334), Loans and credit's, then Savings and investments' (#308). */
+export const GUIDE_IDS = [
+	...DEDUCTION_GUIDES,
+	...LOAN_GUIDES,
+	...SAVINGS_GUIDES,
+] as const;
+export type GuideId = (typeof GUIDE_IDS)[number];
 /** The day each guide's text or sources last changed: its `dateModified`. */
 const GUIDE_UPDATED: Record<GuideId, string> = {
 	ccris: "2026-12-11",
@@ -739,12 +836,28 @@ const GUIDE_UPDATED: Record<GuideId, string> = {
 	// Its figures follow LATEST_YEAR (`reliefsGuideFigures`), so its text changes with each new
 	// year file: bump this date when a new tax year is added (CR334-9).
 	reliefs: "2026-12-13",
+	// Its sources opened by the owner, the EPF line corrected and "On this page" (#308, 13 Dec).
+	"savings-and-investments": "2026-12-13",
+	"check-a-firm": "2026-12-13",
 };
 /** The day each guide was first published. */
 const GUIDE_PUBLISHED: Record<GuideId, string> = {
 	ccris: "2026-12-11",
 	interest: "2026-12-11",
 	reliefs: "2026-12-12",
+	"savings-and-investments": "2026-12-12",
+	"check-a-firm": "2026-12-13",
+};
+
+/**
+ * A guide's source: with its own date (`dated`), the one language of a source with a single Malay
+ * page (`onlyIn`), and whether no one could open it (`unopened`, #308), as `SavingsSource` says.
+ */
+export type GuideSource = CommitmentsSource & {
+	dated?: string;
+	onlyIn?: "ms";
+	unopened?: true;
+	publisherEn?: string;
 };
 
 /**
@@ -752,13 +865,12 @@ const GUIDE_PUBLISHED: Record<GuideId, string> = {
  * source notes and its `Article`'s citations. A source with its own date shows it after its title.
  * A source with a "check again by" date makes a build after that day warn (`guideWarnings`, #225).
  */
-export const GUIDE_SOURCES: Record<
-	GuideId,
-	readonly (CommitmentsSource & { dated?: string })[]
-> = {
+export const GUIDE_SOURCES: Record<GuideId, readonly GuideSource[]> = {
 	ccris: [CCRIS_REPORT, ECCRIS_FAQ, CCRIS_PARTICIPANTS],
 	interest: [HP_CONSUMER_GUIDE, PERSONAL_FINANCING_PD],
 	reliefs: [TAX_ACT, TAX_PUBLIC_RULING, TAX_RELIEFS_PAGE, TAX_REFUND_PAGE],
+	"savings-and-investments": SAVINGS_GUIDE_SOURCES,
+	"check-a-firm": CHECK_FIRM_SOURCES,
 };
 
 /**
@@ -768,7 +880,12 @@ export const GUIDE_SOURCES: Record<
  * stays true as written, and Atif checks it against the law as it stands.
  */
 export function guideWarnings(today: string): string[] {
-	return Object.entries(GUIDE_SOURCES).flatMap(([guide, list]) =>
+	return (
+		[...Object.entries(GUIDE_SOURCES), ...Object.entries(SECTION_SOURCES)] as [
+			GuideId | keyof typeof SECTION_SOURCES,
+			readonly GuideSource[],
+		][]
+	).flatMap(([guide, list]) =>
 		list
 			.filter(
 				(source) =>
@@ -776,16 +893,61 @@ export function guideWarnings(today: string): string[] {
 			)
 			.map(
 				(source) =>
-					`guides: /${guide}: the "check again by" date of its source "${source.title.en}", ${source.checkAgainBy}, has passed. Check the page against the law as it stands, then set a new date in ${GUIDE_SOURCES_FILE[guide as GuideId]}.`,
+					`guides: /${guide}: the "check again by" date of its source "${source.title.en}", ${source.checkAgainBy}, has passed. Check the page against the law as it stands, then set a new date in ${GUIDE_SOURCES_FILE[guide]}.`,
 			),
 	);
 }
 
+/**
+ * The sources of the tools' reference figures that have a "check again by" date, by page, with the
+ * file each is kept in (#313): What you own's households' ratios, from BNM's yearly FSR.
+ */
+export const TOOL_SOURCES = {
+	"what-you-own": {
+		file: "src/what-you-own/sources.ts",
+		sources: [FSR_2025_H2],
+	},
+} as const satisfies Record<
+	string,
+	{ file: string; sources: readonly GuideSource[] }
+>;
+
+/**
+ * What a build warns about in the tools' sources (#313), as `guideWarnings` does for the guides':
+ * each source whose "check again by" date is before `today`, naming the page and the source. A
+ * warning, never an error: the figure stays as published until Atif checks for a newer edition.
+ */
+export function toolWarnings(today: string): string[] {
+	return Object.entries(TOOL_SOURCES).flatMap(([page, { file, sources }]) =>
+		sources
+			.filter((source) => source.checkAgainBy < today)
+			.map(
+				(source) =>
+					`tools: /${page}: the "check again by" date of its source "${source.title.en}, ${source.issue.en}", ${source.checkAgainBy}, has passed. Check for a newer edition, then set a new date in ${file}.`,
+			),
+	);
+}
+
+/**
+ * The sources of a guide section on an education page (#321): "Your EPF accounts" on /epf, which
+ * the Guides link to. A build after a "check again by" date warns, as for a guide's
+ * (`guideWarnings`).
+ */
+export const SECTION_SOURCES = {
+	"epf#your-epf-accounts": EPF_ACCOUNTS_SOURCES,
+} as const;
+
 /** Where each guide's sources are kept, for `guideWarnings`: the Loans and credit guides' are Commitments'. */
-const GUIDE_SOURCES_FILE: Record<GuideId, string> = {
+const GUIDE_SOURCES_FILE: Record<
+	GuideId | keyof typeof SECTION_SOURCES,
+	string
+> = {
+	"epf#your-epf-accounts": "src/guides/savings-sources.ts",
 	ccris: "src/commitments/sources.ts",
 	interest: "src/commitments/sources.ts",
 	reliefs: "src/tax/sources.ts",
+	"savings-and-investments": "src/guides/savings-sources.ts",
+	"check-a-firm": "src/guides/savings-sources.ts",
 };
 
 /**
@@ -805,6 +967,11 @@ const GUIDES: Record<
 			line: string;
 			/** The card's name, when the headline is longer than a card's 24 characters (#225). */
 			card?: string;
+			/**
+			 * What the licence doesn't cover, for a guide that quotes others' words, as its licence
+			 * line says it (#321, CR321-7): its `Article`'s `copyrightNotice`.
+			 */
+			notice?: string;
 		}
 	>
 > = {
@@ -826,6 +993,27 @@ const GUIDES: Record<
 			description:
 				"Relief, rebate and donation: how each lowers income tax, what PCB already counts, what Form TP1 is, and when reliefs are claimed.",
 			line: "Relief, rebate and donation",
+		},
+		"savings-and-investments": {
+			headline: "Kinds of savings and investments",
+			// Draft (#308): the headline is 32 characters, past the card's 24.
+			card: "Savings and investments",
+			// Draft (#308).
+			description:
+				"What each kind of savings and investment is, what moves its value, who oversees it, and when money can be taken out, grouped by access.",
+			line: "What each kind is, and who oversees it",
+		},
+		"check-a-firm": {
+			headline: "How to check a firm or scheme",
+			// Draft (#321): the headline is 29 characters, past the card's 24.
+			card: "Check a firm or scheme",
+			// Draft (#321).
+			description:
+				"The public registers kept by the SC, BNM, PIDM and PPA: what each tells you about a firm or scheme, and the warning signs the SC and BNM describe.",
+			line: "The public registers, and what each tells you",
+			// As the page's licence line (CHECK_FIRM.licence), an owner question (copy §26).
+			notice:
+				"The warning signs quoted from the SC and BNM are theirs, and not shared under CC BY 4.0.",
 		},
 	},
 	ms: {
@@ -849,6 +1037,26 @@ const GUIDES: Record<
 			description:
 				"Pelepasan, rebat dan derma: cara setiap satu mengurangkan cukai, apa yang sudah dikira oleh PCB, apa itu Borang TP1, dan bila pelepasan dituntut.",
 			line: "Pelepasan, rebat dan derma",
+		},
+		"savings-and-investments": {
+			headline: "Jenis simpanan dan pelaburan",
+			// Draft (#308): the headline is 28 characters, past the card's 24.
+			card: "Simpanan dan pelaburan",
+			// Draft (#308), written from the meaning.
+			description:
+				"Penerangan setiap jenis simpanan dan pelaburan: apa yang mempengaruhi nilainya, siapa yang mengawal selianya dan bila wang boleh dikeluarkan.",
+			line: "Apa itu setiap jenis dan siapa yang mengawal selianya",
+		},
+		"check-a-firm": {
+			headline: "Cara menyemak syarikat atau skim",
+			// Draft (#321): the headline is 32 characters, past the card's 24.
+			card: "Semak syarikat atau skim",
+			// Draft (#321), written from the meaning.
+			description:
+				"Daftar awam SC, BNM, PIDM dan PPA: apa yang ditunjukkan oleh setiap daftar tentang syarikat atau skim, serta tanda amaran yang diterangkan oleh SC dan BNM.",
+			line: "Daftar awam dan apa yang ditunjukkan oleh setiap daftar",
+			notice:
+				"Tanda amaran yang dipetik daripada SC dan BNM ialah hak cipta mereka dan tidak dikongsi di bawah CC BY 4.0.",
 		},
 	},
 };
@@ -891,12 +1099,17 @@ export function guideJsonLd(
 					url: source.href[lang],
 					publisher: {
 						"@type": "Organization",
-						// As the page's source notes name it, in both languages.
-						name: source.publisher,
+						// As the page's source notes name it, in its language ("EPF", "KWSP").
+						name: publisherIn(source, lang),
 					},
-					lastReviewed: source.checkedOn,
+					// A page no one could open (`unopened`, #308) has no day it was reviewed.
+					...(source.unopened ? {} : { lastReviewed: source.checkedOn }),
 				})),
 				license: LICENSE,
+				// The quoted words a guide doesn't license (#321).
+				...(GUIDES[lang][guide].notice
+					? { copyrightNotice: GUIDES[lang][guide].notice }
+					: {}),
 				isPartOf: { "@id": WEBSITE_ID },
 			},
 		],
@@ -1040,10 +1253,10 @@ function entriesIn(
 		salaryEntry(year, who, graph),
 		commitmentsEntry(who, graph),
 		taxReliefEntry(year, who, graph),
+		whatYouOwnEntry(who, graph),
 		mapEntry(year, who, graph),
 		...SCHEMES.map((scheme) => educationEntry(scheme, year, who, graph)),
-		...DEDUCTION_GUIDES.map((guide) => guideEntry(guide, who, graph)),
-		...LOAN_GUIDES.map((guide) => guideEntry(guide, who, graph)),
+		...GUIDE_IDS.map((guide) => guideEntry(guide, who, graph)),
 		articlesEntry(lang),
 		aboutEntry(who, graph),
 		{

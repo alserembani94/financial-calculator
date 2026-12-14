@@ -31,7 +31,7 @@ export const FIELD = {
 	help: (from55: boolean) =>
 		from55
 			? "Add the two together."
-			: "Shown on the KWSP app's home screen and under Simpanan, or in i-Akaun.",
+			: "Shown on the KWSP app's home screen and under Simpanan, or in i\u2060-\u2060Akaun.",
 	overLimit: "Enter an amount up to RM5,000,000",
 	/**
 	 * W7: the date the saved figure was entered, as an ISO date. `stale` is whether that's more
@@ -47,9 +47,18 @@ export const FIELD = {
 		conventional: "Conventional savings",
 		syariah: "Syariah savings",
 	},
-	/** #61 (6): the figure was entered before 55 and the age is now 55 to 59. */
-	turned55:
-		"This was your Akaun Persaraan. From 55, enter Akaun 55 and Akaun Emas together.",
+	/**
+	 * Saved under 55 and the age is now 55 or more: What you own moved the three accounts into
+	 * Akaun 55 (#279, 12, word for word; it replaces #61's note).
+	 */
+	moved:
+		"At 55 KWSP moved your three accounts into Akaun 55. Update these from i\u2060-\u2060Akaun.",
+	/** Under the field once the figure is What you own's EPF too (copy §14). */
+	alsoShown: "Also shown on What you own, with your other EPF accounts.",
+	/** From 55, with no figure yet: copy §5's EPF line. */
+	notEntered: "Not entered yet",
+	/** From 55, the link to What you own's EPF form, which keeps the two accounts apart (copy §13). */
+	editOnOwn: "Edit on What you own",
 } as const;
 
 /** The measure card's title (W2). */
@@ -191,6 +200,12 @@ export const STATES = {
 		from55
 			? "Add your Akaun 55 and Akaun Emas above to see where your EPF retirement savings could be by 60."
 			: "Add your Akaun Persaraan above to see where your EPF retirement savings could be by 60.",
+	/**
+	 * From 55 with the figure shown, not a field (#311): it's entered on What you own, which the
+	 * link above opens (builder Q10). Draft (§19).
+	 */
+	noSavingsOnOwn:
+		"Add your Akaun 55 and Akaun Emas on What you own to see where your EPF retirement savings could be by 60.",
 	/** `from75` is whether the age is 75 or more, when no EPF is paid at all. */
 	sixtyOrOver: (from75: boolean) =>
 		from75

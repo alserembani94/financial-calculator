@@ -47,8 +47,10 @@ export interface NumberFieldBaseProps
 	/**
 	 * Shown while the field is invalid. Say what to do: "Please enter an age
 	 * between 16 and 100." Without it, the built-in validation message shows.
+	 * Text, or text with line breaks offered in it (`<wbr>`), such as after an
+	 * amount's thousands commas.
 	 */
-	errorMessage?: string | ((validation: ValidationResult) => string);
+	errorMessage?: ReactNode | ((validation: ValidationResult) => string);
 	/** An example value. Never a replacement for the label. */
 	placeholder?: string;
 	/**

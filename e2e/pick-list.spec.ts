@@ -1,4 +1,4 @@
-// The add sheet's picker on Commitments and Tax relief: one tile under another at every width, in
+// The add sheet's picker on Commitments, Tax relief and What you own (#307): one tile under another at every width, in
 // the order given, never side by side. Two columns left gaps beside the shorter tile in each row
 // and squeezed the hints; Atif asked for one column after Tax relief shipped, and an icon on each
 // tile, beside its name down to 320px. At 320px with 200% text the icon goes above the name, so
@@ -8,11 +8,15 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { setTextSize, sideways, wordsPast } from "./page";
 
+// [page, its Add button, Other reliefs' tier (Tax relief only), the sheet's name when it isn't
+// the button's].
 const PAGES = [
-	["/commitments", "Add a commitment", null],
-	["/ms/commitments", "Tambah komitmen", null],
-	["/tax-relief", "Add a relief", "Other reliefs"],
-	["/ms/tax-relief", "Tambah pelepasan", "Pelepasan lain"],
+	["/commitments", "Add a commitment", null, null],
+	["/ms/commitments", "Tambah komitmen", null, null],
+	["/tax-relief", "Add a relief", "Other reliefs", null],
+	["/ms/tax-relief", "Tambah pelepasan", "Pelepasan lain", null],
+	["/what-you-own", "Add what you own", null, "What do you want to add?"],
+	["/ms/what-you-own", "Tambah harta", null, "Apa yang anda mahu tambah?"],
 ] as const;
 const TILES = "[data-kind], [data-relief], [data-tile]";
 
@@ -36,7 +40,7 @@ const tileBoxes = (page: Page) =>
 			}),
 		);
 
-for (const [path, add] of PAGES)
+for (const [path, add, , sheet] of PAGES)
 	for (const width of [1280, 320]) {
 		test(`${path}: at ${width}px the picker's tiles stand one under another, full width, in order, each icon beside its name`, async ({
 			page,
@@ -44,7 +48,9 @@ for (const [path, add] of PAGES)
 			await page.setViewportSize({ width, height: 800 });
 			await page.goto(path);
 			await page.getByRole("button", { name: add, exact: true }).click();
-			await expect(page.getByRole("dialog", { name: add })).toBeVisible();
+			await expect(
+				page.getByRole("dialog", { name: sheet ?? add }),
+			).toBeVisible();
 			const boxes = await tileBoxes(page);
 			expect(boxes.length).toBeGreaterThan(5);
 			const [first] = boxes;
@@ -61,7 +67,7 @@ for (const [path, add] of PAGES)
 		});
 	}
 
-for (const [path, add, other] of PAGES) {
+for (const [path, add, other, sheet] of PAGES) {
 	test(`${path}: at 320px with 200% text each icon goes above its name and no word runs out of its tile${other ? ", Other reliefs too" : ""}`, async ({
 		page,
 	}) => {
@@ -69,7 +75,9 @@ for (const [path, add, other] of PAGES) {
 		await page.goto(path);
 		await setTextSize(page, 200);
 		await page.getByRole("button", { name: add, exact: true }).click();
-		await expect(page.getByRole("dialog", { name: add })).toBeVisible();
+		await expect(
+			page.getByRole("dialog", { name: sheet ?? add }),
+		).toBeVisible();
 		const tiers = other ? [null, other] : [null];
 		for (const tier of tiers) {
 			if (tier)

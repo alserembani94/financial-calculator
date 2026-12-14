@@ -442,7 +442,7 @@ describe("the How tax relief works page (#334)", () => {
 			name: siteEn.FOOTER.nav,
 		});
 		expect(text(footer)).toBe(
-			"Guides Deductions: EPF, SOCSO, EIS, PCB and tax relief. Loans and credit: What is CCRIS? · How loan interest works",
+			"Guides Deductions: EPF, SOCSO, EIS, PCB and tax relief. Loans and credit: What is CCRIS? · How loan interest works Savings and investments: Kinds of savings and investments · How to check a firm or scheme · Your EPF accounts",
 		);
 		expect(
 			within(footer)
@@ -456,6 +456,9 @@ describe("the How tax relief works page (#334)", () => {
 			["/reliefs", "page"],
 			["/ccris", null],
 			["/interest", null],
+			["/savings-and-investments", null],
+			["/check-a-firm", null],
+			["/epf#your-epf-accounts", null],
 		]);
 	});
 

@@ -43,6 +43,8 @@ import * as taxEn from "#/tax/wording";
 import * as taxMs from "#/tax/wording.ms";
 import * as toolEn from "#/tool/wording";
 import * as toolMs from "#/tool/wording.ms";
+import * as whatYouOwnEn from "#/what-you-own/wording";
+import * as whatYouOwnMs from "#/what-you-own/wording.ms";
 import * as siteEn from "../wording";
 import * as siteMs from "../wording.ms";
 
@@ -59,6 +61,7 @@ export const MODULES = {
 	guides: [guidesEn, guidesMs],
 	tool: [toolEn, toolMs],
 	tax: [taxEn, taxMs],
+	whatYouOwn: [whatYouOwnEn, whatYouOwnMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -174,6 +177,10 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	// The Loans and credit guides: one (#224), and both (#225).
 	"site.FOOTER.loans": {
+		one: [[link("a")]],
+		two: [[link("a"), link("b")]],
+	},
+	"site.FOOTER.savings": {
 		one: [[link("a")]],
 		two: [[link("a"), link("b")]],
 	},
@@ -366,12 +373,140 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tax.COUNTED.children": { one: [1, 200_000], three: [3, 200_000] },
 	"tax.COUNTED.usedOf": { full: [400_000, 400_000], part: [16_380, 35_000] },
 	"tax.SOURCES.checked": { day: ["2026-12-12"] },
+	// #307: What you own's names, months and the largest value.
+	// A name the person typed is theirs in both languages: only the kind's name is wording.
+	"whatYouOwn.itemName": { kind: ["bank", ""] },
+	"whatYouOwn.LIST.editLabel": { name: ["Bank account", 100_000] },
+	"whatYouOwn.LIST.asAt": { month: ["2026-11"] },
+	"whatYouOwn.FORM.monthName": { january: [1], december: [12] },
+	"whatYouOwn.FORM.removeLabel": { name: ["Bank account", 100_000] },
+	"whatYouOwn.FORM.removeConfirm": { name: ["Bank account"] },
+	"whatYouOwn.FORM.errors.too-large": { typed: ["RM 100,000,000.01"] },
+	"whatYouOwn.FORM.errors.year-too-large": { typed: ["RM 100,000,000.01"] },
+	// #310: units × price lines, one unit and many, a price below a sen and one with 4 places.
+	"whatYouOwn.LIST.units": {
+		many: ["1250.5", "0.7321"],
+		one: ["1", "0.005"],
+	},
+	"whatYouOwn.LIST.grams": { grams: ["20", "512.4"] },
+	"whatYouOwn.LIST.epfAccounts": { accounts: [12_345_600, 2_000_000, 100_000] },
+	"whatYouOwn.LIST.epfAccounts55": { accounts: [30_000_000, 0] },
+	"whatYouOwn.LIST.editNotEntered": { name: ["EPF"] },
+	"whatYouOwn.LIST.voluntary": {
+		topup: [50_000, "topup"],
+		simpan: [50_000, "simpan"],
+	},
+	"whatYouOwn.LIST.invest": { invest: [1_000_000, "2026-11"] },
+	// #314: a share, "Yours after the loan" above and below zero, and a loan to link.
+	"whatYouOwn.LIST.share": {
+		half: [5000, 90_000_000],
+		decimals: [3333, 4_500_000],
+	},
+	"whatYouOwn.LIST.afterLoan": {
+		above: [7_800_000, 38_200_000],
+		below: [-500_000, 4_500_000],
+	},
+	"whatYouOwn.FORM.loanOption": {
+		named: ["Rumah Kajang", 38_200_000],
+		ended: ["House loan", 0],
+	},
+	"whatYouOwn.FORM.loanOptionNotGiven": { named: ["Myvi"] },
+	// #315: keeping it current: an old value, a deposit's rate and maturity, and the year's amounts.
+	"whatYouOwn.LIST.stale": { month: ["2026-06"] },
+	"whatYouOwn.LIST.rate": { rate: [385], none: [0] },
+	"whatYouOwn.LIST.matures": { month: ["2027-03"] },
+	"whatYouOwn.LIST.matured": { month: ["2026-09"] },
+	"whatYouOwn.LIST.paidIn": { paid: [2026, 300_000], none: [2025, 0] },
+	"whatYouOwn.LIST.takenOut": { taken: [2026, 50_000] },
+	"whatYouOwn.LIST.paidInEpf": { paid: [2026, 1_200_000] },
+	"whatYouOwn.LIST.newYear": { year: [2027] },
+	"whatYouOwn.FORM.paidIn": { year: [2026] },
+	"whatYouOwn.FORM.takenOut": { year: [2026] },
+	"whatYouOwn.EPF.paidIn": { year: [2026] },
+	"whatYouOwn.EPF.yearLimit": { yearly: [12_000_000] },
+	"whatYouOwn.EPF.errors.account": { typed: ["RM 5,000,000.01"] },
+	"whatYouOwn.EPF.errors.monthly": { typed: ["RM 100,000.01"] },
+	// #316: projections: a range on each record, an own rate below zero, a deposit, and the lines.
+	"whatYouOwn.PROJECTION.atRange": {
+		range: [60, 120_151_607, 164_977_005, "KWSP 2016"],
+	},
+	"whatYouOwn.PROJECTION.atOwn": {
+		own: [60, 2_500_000, 600],
+		below: [60, 900_000, -300],
+	},
+	"whatYouOwn.PROJECTION.atDeposit": { deposit: [60, 5_000_000, 385] },
+	"whatYouOwn.PROJECTION.beyond": { age: [60] },
+	"whatYouOwn.PROJECTION.basis": {
+		epf: ["epf", false, { from: 2016, to: 2025 }],
+		asnb: ["asnb", false, { from: 2016, to: 2025 }],
+		classB: ["asnb", true, { from: 2016, to: 2025 }],
+		th: ["th", false, { from: 2019, to: 2025 }],
+		sspn: ["sspn", false, { from: 2016, to: 2025 }],
+		bank: ["bank", false, { from: 2016, to: 2025 }],
+	},
+	"whatYouOwn.PROJECTION.needsRate": { age: [60] },
+	"whatYouOwn.PROJECTION.needsDepositRate": { age: [60] },
+	"whatYouOwn.PROJECTION.latest": {
+		asnb: ["asnb", 575, 2025, "2025-12-19", false],
+		classB: ["asnb", 575, 2025, "2025-12-19", true],
+		th: ["th", 350, 2025, "2026-03-18", false],
+		sspn: ["sspn", 410, 2025, "2026-05-06", false],
+	},
+	"whatYouOwn.PROJECTION.below": { rate: [100, 177] },
+	"whatYouOwn.PROJECTION.belowRecord": { rate: [104, 177] },
+	"whatYouOwn.PROJECTION.uses": { age: [60] },
+	"whatYouOwn.PROJECTION.todaysMoney": { inflation: [177] },
+	"whatYouOwn.PROJECTION.ageReached": {
+		salary: [60, 60, "salary"],
+		epf: [65, 60, "epf"],
+	},
+	"whatYouOwn.PROJECTION.working.inflation": {
+		rate: [177, { from: 2016, to: 2025 }],
+	},
+	"whatYouOwn.PROJECTION.working.epf": { age: [60] },
+	"whatYouOwn.PROJECTION.working.year": { age: [60] },
+	"whatYouOwn.PROJECTION.working.bank": { years: [{ from: 2016, to: 2025 }] },
+	"whatYouOwn.PROJECTION.working.checked": { day: ["2026-12-12"] },
+	"whatYouOwn.PROJECTION.form.ownRateHelpRecord": {
+		basis: ["ASB 2016"],
+	},
+	// #312: net worth above and below zero, one loan not counted and more, and the split's shares.
+	"whatYouOwn.HERO.ownOwe": {
+		some: [63_108_800, 38_200_000],
+		none: [0, 0],
+	},
+	"whatYouOwn.HERO.uncounted": { one: [1], two: [2] },
+	// #313: the measures, with and without a figure past a thousand, and 0.0.
+	"whatYouOwn.MEASURES.months": { some: [46], none: [0], many: [123_456] },
+	"whatYouOwn.MEASURES.monthsWorking": {
+		some: [1_850_050, 400_000],
+		none: [0, 100_000],
+	},
+	"whatYouOwn.MEASURES.times": { yours: [3], households: [21] },
+	"whatYouOwn.MEASURES.percent": { yours: [50], households: [1313] },
+	"whatYouOwn.MEASURES.saving": { some: [1171], none: [0] },
+	"whatYouOwn.HERO.addOn": { one: [1], two: [2] },
+	"whatYouOwn.SPLIT.percent": { share: [4951], none: [0], all: [10_000] },
+	"whatYouOwn.SPLIT.bar": {
+		mixed: [
+			63_108_800,
+			{ now: 6_334_800, set: 1_000_000, locked: 9_774_000, things: 46_000_000 },
+			{ now: 1004, set: 158, locked: 1549, things: 7289 },
+		],
+		one: [
+			500,
+			{ now: 500, set: 0, locked: 0, things: 0 },
+			{ now: 10_000, set: 0, locked: 0, things: 0 },
+		],
+	},
 	// #227: the day the links were checked.
 	"commitments.LEARN_MORE.checked": { day: ["2026-12-11"] },
 	// A source with no Malay version (#225): the policy document, by its English title.
 	"guides.GUIDE_TEXT.englishOnly": {
 		pd: ["Personal Financing policy document"],
 	},
+	// A source with only a Malay page (#308): Tabung Haji's savings page, by its Malay title.
+	"guides.GUIDE_TEXT.malayOnly": { th: ["Simpanan"] },
 	// One year's tax, step by step (#371): the counter and what the live region reads.
 	"guides.RELIEFS.walk.counter": { third: [3, 12] },
 	"guides.RELIEFS.walk.announce": { third: [3, 12, "Less tax reliefs"] },

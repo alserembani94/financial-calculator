@@ -732,6 +732,7 @@ describe("/llms.txt", () => {
 			`${ORIGIN}/salary`,
 			`${ORIGIN}/commitments`,
 			`${ORIGIN}/tax-relief`,
+			`${ORIGIN}/what-you-own`,
 			`${ORIGIN}/map`,
 			...[
 				"epf",
@@ -741,6 +742,8 @@ describe("/llms.txt", () => {
 				"reliefs",
 				"ccris",
 				"interest",
+				"savings-and-investments",
+				"check-a-firm",
 				"articles",
 				"about",
 			].map((id) => `${ORIGIN}/${id}`),
@@ -765,14 +768,22 @@ describe("/llms.txt", () => {
 			`${ORIGIN}/tax-relief`,
 			`Add up your tax reliefs for ${LATEST_YEAR} against each limit, and see an estimate of what could come back when you file. What you enter stays on your device. Sources: the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025.`,
 		]);
-		// Your map (#68): its description, then the sources it rests on.
+		// What you own (#307): its own title and description.
+		const whatYouOwn = PAGES.find((p) => p.id === "what-you-own") as PageEntry;
 		expect(links[3].slice(1)).toEqual([
+			"What you own",
+			`${ORIGIN}/what-you-own`,
+			whatYouOwn.description,
+		]);
+		// Your map (#68): its description, then the sources it rests on.
+		expect(links[4].slice(1)).toEqual([
 			"Your map: EPF retirement savings at 60",
 			`${ORIGIN}/map`,
 			"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings. Three dividend scenarios, every assumption shown. Sources: EPF's dividend record, EPF's Retirement Income Adequacy figures and DOSM's consumer price index.",
 		]);
 		// The education pages (#38), How tax relief works (#334), What is CCRIS? (#224), How loan
-		// interest works (#225) and the About page (#39), each with its own title and description.
+		// interest works (#225), Kinds of savings and investments (#308) and the About page (#39), each
+		// with its own title and description.
 		for (const [i, id] of [
 			"epf",
 			"socso",
@@ -781,11 +792,13 @@ describe("/llms.txt", () => {
 			"reliefs",
 			"ccris",
 			"interest",
+			"savings-and-investments",
+			"check-a-firm",
 			"articles",
 			"about",
 		].entries()) {
 			const entry = PAGES.find((p) => p.id === id) as PageEntry;
-			expect(links[i + 4].slice(1)).toEqual([
+			expect(links[i + 5].slice(1)).toEqual([
 				entry.og.title,
 				`${ORIGIN}/${id}`,
 				entry.description,

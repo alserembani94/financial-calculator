@@ -467,7 +467,9 @@ test("NavMenu with a mouse: Escape closes a hovered list and leaves focus where 
 	await msUntilOpen(page, trigger, await middle(trigger));
 	await expect(trigger).toBeFocused();
 	await page.keyboard.press("ArrowDown");
-	await expect(menu.getByRole("menuitem", { name: "EPF" })).toBeFocused();
+	await expect(
+		menu.getByRole("menuitem", { name: "EPF", exact: true }),
+	).toBeFocused();
 	await page.keyboard.press("Escape");
 	await expect(menu).toBeHidden();
 	await expect(trigger).toBeFocused();

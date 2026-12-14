@@ -18,6 +18,13 @@ const link = tv({
 });
 
 /**
+ * For a link on a line of its own, as its `className`: a 44px target (WCAG 2.5.8), as it has no
+ * sentence around it to be exempt as an inline link. On the link itself, never only on its line's
+ * `<p>`, or the link stays its text's height (CR321-5).
+ */
+export const ownLineLink = "min-h-11 items-center";
+
+/**
  * A link that opens in a new tab says so to screen readers, in words the caller gives; one that
  * doesn't takes none. `target` is one of the browser's names, so a new tab is always seen here.
  */

@@ -57,6 +57,7 @@ const MARKED = [
 	["/salary", NAV.salary],
 	["/commitments", NAV.commitments],
 	["/tax-relief", NAV["tax-relief"]],
+	["/what-you-own", NAV["what-you-own"]],
 	["/map", NAV.map],
 	["/articles", NAV.articles],
 	["/about", NAV.about],
@@ -67,6 +68,8 @@ const MARKED = [
 	["/reliefs", NAV.reliefs],
 	["/ccris", NAV.ccris],
 	["/interest", NAV.interest],
+	["/savings-and-investments", NAV["savings-and-investments"]],
+	["/check-a-firm", NAV["check-a-firm"]],
 	["/no-such-page", null],
 ] as const;
 
@@ -130,38 +133,49 @@ describe("the drawer", () => {
 					"/map",
 					"/commitments",
 					"/tax-relief",
+					"/what-you-own",
 					"/epf",
+					// Your EPF accounts, a section of /epf, after EPF and under Savings (#321).
+					"/epf#your-epf-accounts",
 					"/socso",
 					"/eis",
 					"/pcb",
 					"/reliefs",
 					"/ccris",
 					"/interest",
+					"/savings-and-investments",
+					"/check-a-firm",
+					"/epf#your-epf-accounts",
 					"/articles",
 					"/about",
 				].map((p) => `${prefix}${p}`),
 			);
-			// Tiles with their lines: the main pages, the tools (#324, #326), and Articles before About
-			// (#166).
-			const tiles = [...links.slice(0, 4), ...links.slice(11)];
+			// Tiles with their lines: the main pages, the tools (#324, #326, #307), and Articles before
+			// About (#166).
+			const tiles = [...links.slice(0, 5), ...links.slice(16)];
 			expect(tiles.map((a) => a.textContent)).toEqual([
 				`${W.NAV.salary}${W.NAV.lines.salary}`,
 				`${W.NAV.map}${W.NAV.lines.map}`,
 				`${W.NAV.commitments}${W.NAV.lines.commitments}`,
 				`${W.NAV["tax-relief"]}${W.NAV.lines["tax-relief"]}`,
+				`${W.NAV["what-you-own"]}${W.NAV.lines["what-you-own"]}`,
 				`${W.NAV.articles}${W.NAV.lines.articles}`,
 				`${W.NAV.about}${W.NAV.lines.about}`,
 			]);
 			for (const a of tiles) expect(a.className).toMatch(/rounded-card/);
 			// The deduction pages by their schemes, then How tax relief works by its title (#334).
-			expect(links.slice(4, 11).map((a) => a.textContent)).toEqual([
+			expect(links.slice(5, 16).map((a) => a.textContent)).toEqual([
 				W.FOOTER.links.epf,
+				W.NAV["epf-accounts"],
 				W.FOOTER.links.socso,
 				W.FOOTER.links.eis,
 				W.FOOTER.links.pcb,
 				W.NAV.reliefs,
 				W.NAV.ccris,
 				W.NAV.interest,
+				W.NAV["savings-and-investments"],
+				W.NAV["check-a-firm"],
+				W.NAV["epf-accounts"],
 			]);
 			// The tools are a list named by its heading, the laptop header's menu's name (#324).
 			const toolsList = within(pages()).getByRole("list", {
@@ -171,15 +185,20 @@ describe("the drawer", () => {
 				within(toolsList)
 					.getAllByRole("link")
 					.map((a) => a.getAttribute("href")),
-			).toEqual([`${prefix}/commitments`, `${prefix}/tax-relief`]);
+			).toEqual([
+				`${prefix}/commitments`,
+				`${prefix}/tax-relief`,
+				`${prefix}/what-you-own`,
+			]);
 			expect(
 				within(pages()).getByRole("heading", { name: W.NAV.tools }),
 			).toBeInTheDocument();
-			// The Guides' two smaller groups are lists named by their headings, the laptop More
-			// panel's section names (#224, copy §1).
+			// The Guides' three smaller groups are lists named by their headings, the laptop More
+			// panel's section names (#224, #308, copy §1).
 			for (const [name, count] of [
-				[W.NAV.guidesDeductions, 5],
+				[W.NAV.guidesDeductions, 6],
 				[W.NAV.guidesLoans, 2],
+				[W.NAV.guidesSavings, 3],
 			] as const) {
 				expect(name).toMatch(lang === "en" ? /^Guides: / : /^Panduan: /);
 				const group = within(pages()).getByRole("list", { name });
@@ -205,6 +224,7 @@ describe("the drawer", () => {
 				W.NAV.tools,
 				W.NAV.guidesDeductions,
 				W.NAV.guidesLoans,
+				W.NAV.guidesSavings,
 				W.NAV.petawang,
 			]);
 		});
@@ -222,7 +242,11 @@ describe("the drawer", () => {
 			"lucide-wallet",
 			// Tax relief's receipt with lines (#326): lucide has no receipt with a percent sign.
 			"lucide-receipt-text",
+			// What you own's coins (#307).
+			"lucide-coins",
 			"lucide-shield-check",
+			// Your EPF accounts' layers (#321), after EPF and again under Savings.
+			"lucide-layers",
 			"lucide-heart-pulse",
 			"lucide-briefcase",
 			"lucide-receipt",
@@ -230,6 +254,10 @@ describe("the drawer", () => {
 			"lucide-hand-coins",
 			"lucide-file-search",
 			"lucide-percent",
+			"lucide-piggy-bank",
+			// How to check a firm or scheme (#321): a magnifier with a tick.
+			"lucide-search-check",
+			"lucide-layers",
 			"lucide-newspaper",
 			"lucide-info",
 		]);

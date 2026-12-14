@@ -95,6 +95,9 @@ describe("the page language", () => {
 			"/reliefs",
 			"/ccris",
 			"/interest",
+			"/savings-and-investments",
+			"/check-a-firm",
+			"/epf#your-epf-accounts",
 			"/about",
 		]);
 		rerender(inLang("ms", <SiteFooter />));
@@ -106,6 +109,9 @@ describe("the page language", () => {
 			"/ms/reliefs",
 			"/ms/ccris",
 			"/ms/interest",
+			"/ms/savings-and-investments",
+			"/ms/check-a-firm",
+			"/ms/epf#your-epf-accounts",
 			"/ms/about",
 		]);
 	});

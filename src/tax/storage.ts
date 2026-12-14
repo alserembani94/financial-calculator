@@ -17,7 +17,7 @@ import {
 	type Line,
 	type Purpose,
 } from "#/commitments";
-import { cleanName } from "#/commitments/storage";
+import { cleanName } from "#/site/device-list";
 import {
 	type HousePrice,
 	isDonationChoiceId,

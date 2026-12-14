@@ -66,6 +66,9 @@
 # Tax relief (#326).
 /tax-relief
   Cache-Control: no-cache
+# What you own (#307).
+/what-you-own
+  Cache-Control: no-cache
 # The Guides' Deductions guide, How tax relief works (#334).
 /reliefs
   Cache-Control: no-cache
@@ -73,6 +76,11 @@
 /ccris
   Cache-Control: no-cache
 /interest
+  Cache-Control: no-cache
+# The Guides' Savings and investments pages (#308, #321).
+/savings-and-investments
+  Cache-Control: no-cache
+/check-a-firm
   Cache-Control: no-cache
 # Your map (#88).
 /map

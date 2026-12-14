@@ -120,6 +120,10 @@ test("from the Salary screen's footer to each page and back, the title follows",
 		// The Loans and credit guides (#224, #225), on the same line's second group.
 		["ccris", "What is CCRIS?"],
 		["interest", "How loan interest works"],
+		// The Savings and investments guide (#308), on its own line.
+		["savings-and-investments", "Kinds of savings and investments"],
+		// How to check a firm or scheme (#321), after it.
+		["check-a-firm", "How to check a firm or scheme"],
 	]) {
 		await footer.getByRole("link", { name, exact: true }).click();
 		await expect(page).toHaveURL(new RegExp(`/${id}$`));
@@ -134,7 +138,7 @@ test("from the Salary screen's footer to each page and back, the title follows",
 		);
 	}
 	await page.goBack();
-	await expect(page).toHaveTitle(entry("ccris").title);
+	await expect(page).toHaveTitle(entry("savings-and-investments").title);
 });
 
 test("the year switch shows that year's SOCSO table, and only offered years", async ({
@@ -409,6 +413,185 @@ for (const [path, lang, toCommitments, commitmentsH1, example] of [
 		).toBe(true);
 		expect(offsite).toEqual([]);
 	});
+
+// Kinds of savings and investments (#308), the Guides' first Savings and investments page: at a
+// phone's width and a laptop's, in English and Malay, it loads under the policy with nothing sent
+// off the machine, its shell names its Malay twin, it has "On this page", the four access groups and
+// the fourteen kinds, every source and register opens its publisher's page in a new tab, and it has nothing to
+// fill in and no link into the app.
+for (const [path, lang, groups] of [
+	[
+		"/savings-and-investments",
+		"en",
+		[
+			"On this page",
+			"Available now",
+			"Set purposes or later",
+			"Locked until 55 or 60",
+			"Property and things",
+			"Sources",
+		],
+	],
+	[
+		"/ms/savings-and-investments",
+		"ms",
+		[
+			"Dalam halaman ini",
+			"Boleh guna sekarang",
+			"Untuk tujuan tertentu atau kemudian",
+			"Terkunci hingga umur 55 atau 60",
+			"Hartanah dan barang",
+			"Sumber",
+		],
+	],
+] as const)
+	for (const width of [375, 1280])
+		test(`${path} at ${width}px loads under the policy, groups the fourteen kinds, and links each source in a new tab`, async ({
+			page,
+		}) => {
+			const offsite = forbidOffsite(page);
+			await page.setViewportSize({ width, height: 900 });
+			const res = await page.goto(path);
+			expect(res?.status()).toBe(200);
+			const own =
+				lang === "en"
+					? entry("savings-and-investments")
+					: (malayTwins().find(
+							(p) => p.id === "ms-savings-and-investments",
+						) as PageEntry);
+			await expect(page).toHaveTitle(own.title);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+				guideHeadline("savings-and-investments", lang),
+			);
+			for (const [hreflang, href] of [
+				["en-MY", "/savings-and-investments"],
+				["ms-MY", "/ms/savings-and-investments"],
+			])
+				await expect(
+					page.locator(`link[rel="alternate"][hreflang="${hreflang}"]`),
+				).toHaveAttribute("href", new RegExp(`${href}$`));
+			await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+				...groups,
+			]);
+			await expect(page.getByRole("heading", { level: 3 })).toHaveCount(14);
+			await expect(
+				page.locator("main [data-fact=emergency-cash]"),
+			).toContainText("61%");
+			// Every link in main opens a public body's page in a new tab (the licence's too), but
+			// "On this page"'s four, which go to the access groups on this page (#308).
+			await expect(page.locator("main nav a")).toHaveCount(4);
+			for (const link of await page.locator("main nav a").all()) {
+				await expect(link).not.toHaveAttribute("target");
+				await expect(link).toHaveAttribute("href", /^#group-/);
+			}
+			// A check line's link to How to check a firm or scheme, and EPF's to Your EPF accounts, are
+			// the page's only links on the site (#321).
+			const prefix = lang === "en" ? "" : "/ms";
+			await expect(page.locator('main a[href^="/"]')).toHaveCount(7);
+			const onSite = await page.locator('main a[href^="/"]').all();
+			expect(
+				new Set(await Promise.all(onSite.map((a) => a.getAttribute("href")))),
+			).toEqual(
+				new Set([`${prefix}/check-a-firm`, `${prefix}/epf#your-epf-accounts`]),
+			);
+			for (const link of onSite) {
+				// On its own line after "More on each register:" or "More on each account:", the link
+				// itself a 44px target (CR321-5).
+				const box = await link.boundingBox();
+				expect(box?.height).toBeGreaterThanOrEqual(44);
+			}
+			const links = page.locator('main a:not(nav a):not([href^="/"])');
+			expect(await links.count()).toBeGreaterThan(25);
+			for (const link of await links.all()) {
+				await expect(link).toHaveAttribute("target", "_blank");
+				await expect(link).toHaveAttribute("href", /^https:\/\//);
+			}
+			await expect(
+				page.locator("main").locator("input, textarea, select, button"),
+			).toHaveCount(0);
+			expect(
+				await page.evaluate(() => {
+					const s = document.scrollingElement as HTMLElement;
+					return s.scrollWidth - s.clientWidth;
+				}),
+			).toBe(0);
+			expect(offsite).toEqual([]);
+		});
+
+// How to check a firm or scheme (#321), the Guides' second Savings and investments page: at a
+// phone's width and a laptop's, in English and Malay, it loads under the policy with nothing sent
+// off the machine, its shell names its Malay twin, it has the four bodies' sections, the warning
+// signs and its sources, every link in it opens a public body's page in a new tab, and it has
+// nothing to fill in.
+for (const [path, lang] of [
+	["/check-a-firm", "en"],
+	["/ms/check-a-firm", "ms"],
+] as const)
+	for (const width of [375, 1280])
+		test(`${path} at ${width}px loads under the policy, and links each register in a new tab`, async ({
+			page,
+		}) => {
+			const offsite = forbidOffsite(page);
+			await page.setViewportSize({ width, height: 900 });
+			const res = await page.goto(path);
+			expect(res?.status()).toBe(200);
+			const own =
+				lang === "en"
+					? entry("check-a-firm")
+					: (malayTwins().find((p) => p.id === "ms-check-a-firm") as PageEntry);
+			await expect(page).toHaveTitle(own.title);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+				guideHeadline("check-a-firm", lang),
+			);
+			for (const [hreflang, href] of [
+				["en-MY", "/check-a-firm"],
+				["ms-MY", "/ms/check-a-firm"],
+			])
+				await expect(
+					page.locator(`link[rel="alternate"][hreflang="${hreflang}"]`),
+				).toHaveAttribute("href", new RegExp(`${href}$`));
+			// The SC, BNM, PIDM and PPA, the warning signs, then Sources.
+			await expect(page.getByRole("heading", { level: 2 })).toHaveCount(6);
+			await expect(page.getByRole("heading", { level: 3 })).toHaveCount(8);
+			// The SC's TIPU lines and characteristics, and BNM's warning signs: only warning signs
+			// (CR321-2).
+			await expect(page.locator("main blockquote")).toHaveCount(3);
+			// On the English page the SC's Malay is marked as Malay: "TIPU" in the lead-in, its four
+			// lines and the checker's Malay name (CR321-4). On the Malay page, the lead-in to the
+			// SC's English lines says they're in English (PM321-2).
+			if (lang === "en")
+				await expect(page.locator('main [lang="ms"]')).toHaveText([
+					"Semak Sebelum Labur",
+					"TIPU",
+					"Tidak akan rugi",
+					"Indah khabar dari rupa",
+					"Peluang hanya sekali",
+					"Untung besar",
+				]);
+			else
+				await expect(
+					page
+						.locator("main blockquote")
+						.nth(1)
+						.locator("xpath=preceding-sibling::p[1]"),
+				).toContainText("(dalam bahasa Inggeris)");
+			const links = page.locator("main a");
+			expect(await links.count()).toBeGreaterThan(20);
+			for (const link of await links.all()) {
+				await expect(link).toHaveAttribute("target", "_blank");
+				await expect(link).toHaveAttribute("href", /^https:\/\//);
+			}
+			await expect(
+				page.locator("main").locator("input, textarea, select, button"),
+			).toHaveCount(0);
+			expect(
+				await page.evaluate(() => {
+					const s = document.scrollingElement as HTMLElement;
+					return s.scrollWidth - s.clientWidth;
+				}),
+			).toBe(0);
+			expect(offsite).toEqual([]);
+		});
 
 // How tax relief works (#334), the Guides' Deductions guide after PCB: it loads under the policy
 // with nothing sent off the machine, its shell names its Malay twin, its sources open LHDN's pages

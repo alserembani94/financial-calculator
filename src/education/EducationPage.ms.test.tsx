@@ -54,7 +54,8 @@ const ENGLISH = pairs.flatMap(([, en, ms]) =>
 
 /** Each page's source line, in Malay: the Malay acronym, the Malay title and a Malay day. */
 const SOURCE: Record<SchemeId, RegExp> = {
-	epf: /^Sumber: KWSP, Kadar caruman Jadual Ketiga, mulai 1 Oktober 2025 \(dibuka dalam tab baharu\)\. Disemak \d+ \p{L}+ \d{4}\.$/u,
+	// Then "Your EPF accounts" (#321): the restructuring FAQ, and KWSP's i-pages, unopened and in English.
+	epf: /^Sumber: KWSP, Kadar caruman Jadual Ketiga, mulai 1 Oktober 2025 \(dibuka dalam tab baharu\)\. Disemak \d+ \p{L}+ \d{4}\. Sumber: KWSP, Soalan Lazim Penstrukturan Semula Akaun \(dibuka dalam tab baharu\)\. Disemak \d+ \p{L}+ \d{4}\.( Sumber: KWSP, i-(Simpan|Topup|Saraan|Suri) \(dalam bahasa Inggeris\) \(dibuka dalam tab baharu\)\.){4}$/u,
 	socso:
 		/^Sumber: PERKESO, Jadual caruman PERKESO \(Akta 4\) dan SIP \(Akta 800\) \(dibuka dalam tab baharu\)\. Disemak \d+ \p{L}+ \d{4}\.$/u,
 	eis: /^Sumber: PERKESO, Jadual caruman PERKESO \(Akta 4\) dan SIP \(Akta 800\) \(dibuka dalam tab baharu\)\. Disemak \d+ \p{L}+ \d{4}\.$/u,

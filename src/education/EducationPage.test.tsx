@@ -97,7 +97,8 @@ describe.each(SCHEMES)("the %s page (#38)", (scheme) => {
 		await visit(`/${scheme}`);
 		const own = latest[scheme];
 		const sources = screen.getByRole("region", { name: READING.sources });
-		const link = within(sources).getByRole("link");
+		// The rates source comes first; EPF adds its accounts sources after it (#321).
+		const [link] = within(sources).getAllByRole("link");
 		expect(link.getAttribute("href")).toBe(own.source.url);
 		expect(text(link)).toContain(`${own.publisher}, ${own.source.title}`);
 		const day = new Intl.DateTimeFormat("en-MY", {
@@ -503,7 +504,7 @@ describe("the Salary screen's footer", () => {
 		render(<RouterProvider router={router} />);
 		const nav = await screen.findByRole("navigation", { name: FOOTER.nav });
 		expect(text(nav)).toBe(
-			"Guides Deductions: EPF, SOCSO, EIS, PCB and tax relief. Loans and credit: What is CCRIS? · How loan interest works",
+			"Guides Deductions: EPF, SOCSO, EIS, PCB and tax relief. Loans and credit: What is CCRIS? · How loan interest works Savings and investments: Kinds of savings and investments · How to check a firm or scheme · Your EPF accounts",
 		);
 		expect(
 			within(nav)
@@ -514,6 +515,9 @@ describe("the Salary screen's footer", () => {
 			["/reliefs", null],
 			["/ccris", null],
 			["/interest", null],
+			["/savings-and-investments", null],
+			["/check-a-firm", null],
+			["/epf#your-epf-accounts", null],
 		]);
 		expect(nav.closest("footer")).not.toBeNull();
 	});

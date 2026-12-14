@@ -674,7 +674,7 @@ const atRest = async (page: Page) => {
 	);
 };
 
-test.describe("the education pages (#38), /about (#39), the empty /salary (#36), the empty /map (#88), the empty /commitments (#218), /ccris (#224), /interest (#225) and /reliefs (#334)", () => {
+test.describe("the education pages (#38), /about (#39), the empty /salary (#36), the empty /map (#88), the empty /commitments (#218), /ccris (#224), /interest (#225), /reliefs (#334), /savings-and-investments (#308) and /check-a-firm (#321)", () => {
 	const PATHS = [
 		"/epf",
 		"/socso",
@@ -683,6 +683,8 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 		"/reliefs",
 		"/ccris",
 		"/interest",
+		"/savings-and-investments",
+		"/check-a-firm",
 		"/about",
 		"/salary",
 		"/map",
@@ -694,6 +696,8 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 		"/reliefs",
 		"/ccris",
 		"/interest",
+		"/savings-and-investments",
+		"/check-a-firm",
 		"/salary",
 		"/map",
 		"/commitments",
@@ -768,6 +772,10 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 					// /ccris: Add details, Menu, Commitments, three sources, the licence, the footer.
 					// /interest: Add details, Menu, Commitments, two sources, the licence, the footer.
 					// /reliefs: Add details, Menu, Tax relief, three sources, the licence, the footer.
+					// /savings-and-investments: Add details, Menu, the kinds' links, its sources,
+					// the licence, the footer.
+					// /check-a-firm: Add details, Menu, its registers' links, the SC's and BNM's
+					// pages, its sources, the licence, the footer.
 					expect(stops, key).toBeGreaterThanOrEqual(
 						path === "/map" || path === "/commitments" ? 8 : 11,
 					);
@@ -899,14 +907,16 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 			state: "55 to 59",
 			saved: { salary: 5000, age: 57, savings: 100000 },
 			reach: async (page) => {
+				// Shown, and changed on What you own's EPF form (#311).
+				await page.locator('[data-figure="epf-now"]').waitFor();
 				await page
-					.getByRole("textbox", { name: "Akaun 55 and Akaun Emas now" })
+					.getByRole("link", { name: "Edit on What you own" })
 					.waitFor();
 				await page.getByText(/^About RM/).waitFor();
 			},
 		},
 		{
-			// Entered before 55, now 57, and over 6 months ago: both notes under the field.
+			// Entered before 55, now 57, and over 6 months ago: both notes under the figure.
 			state: "turned 55 since, entered long ago",
 			saved: {
 				salary: 5000,
@@ -916,7 +926,7 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 				enteredOn: "2025-01-15",
 			},
 			reach: async (page) => {
-				await page.getByText(/^This was your Akaun Persaraan/).waitFor();
+				await page.getByText(/^At 55 KWSP moved your three accounts/).waitFor();
 				await page.getByText(/may show a newer amount\.$/).waitFor();
 			},
 		},
@@ -1062,6 +1072,7 @@ test.describe("the Malay pages (#114)", () => {
 		{ path: "/ms/ccris", ready: /./ },
 		{ path: "/ms/interest", ready: /./ },
 		{ path: "/ms/reliefs", ready: /./ },
+		{ path: "/ms/savings-and-investments", ready: /./ },
 		{ path: "/ms/about", ready: /./ },
 		// The articles (#166): the list and the article.
 		{ path: "/ms/articles", ready: /./ },
@@ -1172,6 +1183,150 @@ test("the take-home is read once, and its figure data is there for scripts (#233
 	const tree = await figure.ariaSnapshot();
 	expect(tree.match(/6,582\.87/g)).toHaveLength(1);
 	expect(tree).not.toMatch(/R M|6 ,/);
+});
+
+// "On this page" on Kinds of savings and investments (#308, owner approved 13 December 2026): each
+// link goes to its access group's heading on this page as a browser's fragment link does, without
+// the app's router (no new route, no new title, the h1 doesn't take focus), and the next Tab starts
+// in that group. At a laptop's width, and at 320px with 200% text, in English and Malay.
+test.describe('"On this page" on /savings-and-investments (#308)', () => {
+	const PAGES = [
+		[
+			"/savings-and-investments",
+			"On this page",
+			[
+				"Available now",
+				"Set purposes or later",
+				"Locked until 55 or 60",
+				"Property and things",
+			],
+		],
+		[
+			"/ms/savings-and-investments",
+			"Dalam halaman ini",
+			[
+				"Boleh guna sekarang",
+				"Untuk tujuan tertentu atau kemudian",
+				"Terkunci hingga umur 55 atau 60",
+				"Hartanah dan barang",
+			],
+		],
+	] as const;
+	const GROUPS = ["now", "set", "locked", "things"] as const;
+
+	for (const [path, contents, headings] of PAGES)
+		for (const [width, height, textSize] of [
+			[1280, 800, 100],
+			[320, 640, 200],
+		] as const)
+			test(`${path} at ${width}px with ${textSize}% text: each link lands on its group, keeps the page, and starts the next Tab there`, async ({
+				page,
+			}) => {
+				const offsite = forbidOffsite(page);
+				await page.setViewportSize({ width, height });
+				await setTextSize(page, textSize);
+				await page.goto(path);
+				await page.getByRole("heading", { level: 1 }).waitFor();
+				await page.evaluate(() => document.fonts.ready);
+				await page.evaluate(() => {
+					(window as unknown as { article: Element | null }).article =
+						document.querySelector("article");
+				});
+				const title = await page.title();
+				const nav = page.getByRole("navigation", { name: contents });
+				const links = nav.getByRole("link");
+				await expect(links).toHaveText([...headings]);
+				for (const [i, group] of GROUPS.entries()) {
+					const id = `group-${group}`;
+					const link = links.nth(i);
+					await expect(link).toHaveAttribute("href", `#${id}`);
+					// Each link is a 44px target, as it stands alone on its line.
+					const box = (await link.boundingBox()) ?? { width: 0, height: 0 };
+					expect(box.height).toBeGreaterThanOrEqual(44);
+					expect(box.width).toBeGreaterThanOrEqual(44);
+					await link.focus();
+					await page.keyboard.press("Enter");
+					await expect(page).toHaveURL(new RegExp(`${path}#${id}$`));
+					// Scrolled to the group's heading, which is named by its link's text.
+					await expect
+						.poll(() =>
+							page.evaluate(
+								(id) =>
+									document.getElementById(id)?.getBoundingClientRect().top,
+								id,
+							),
+						)
+						.toBeGreaterThanOrEqual(0);
+					const top = await page.evaluate(
+						(id) => document.getElementById(id)?.getBoundingClientRect().top,
+						id,
+					);
+					expect(top, group).toBeLessThan(40);
+					await expect(
+						page.getByRole("region", { name: headings[i] }),
+					).toBeInViewport();
+					// The same page: no reload, no new route, the same title, the h1 not focused.
+					expect(
+						await page.evaluate(
+							() =>
+								(window as unknown as { article: Element | null }).article ===
+								document.querySelector("article"),
+						),
+					).toBe(true);
+					expect(await page.title()).toBe(title);
+					await expect(
+						page.getByRole("heading", { level: 1 }),
+					).not.toBeFocused();
+					// Tab goes on from the heading: to the group's first link.
+					await page.keyboard.press("Tab");
+					expect(
+						await page.evaluate((id) => {
+							const section = document.getElementById(id)?.closest("section");
+							return (
+								!!section &&
+								document.activeElement === section.querySelector("a[href]")
+							);
+						}, id),
+						group,
+					).toBe(true);
+				}
+				// A pointer follows a link the same way.
+				await links.nth(0).click();
+				await expect(page).toHaveURL(new RegExp(`${path}#group-now$`));
+				// Nothing scrolls sideways.
+				expect(await sideways(page)).toBe(0);
+				// Back returns along the page's own addresses, on the same page.
+				await page.goBack();
+				await expect(page).toHaveURL(new RegExp(`${path}#group-things$`));
+				await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+				expect(await page.title()).toBe(title);
+				expect(offsite).toEqual([]);
+			});
+
+	for (const [path, contents] of PAGES)
+		test(`${path}: axe finds nothing with "On this page" followed, at 320px with 200% text`, async ({
+			browser,
+		}) => {
+			// axe is injected as a script, which the policy blocks: this one context bypasses it.
+			const context = await browser.newContext({ bypassCSP: true });
+			const page = await context.newPage();
+			await page.setViewportSize({ width: 320, height: 640 });
+			await setTextSize(page, 200);
+			await page.goto(path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			await page.addScriptTag({ content: AXE });
+			await atRest(page);
+			expect(await axeViolations(page), "top").toEqual([]);
+			await page
+				.getByRole("navigation", { name: contents })
+				.getByRole("link")
+				.nth(2)
+				.click();
+			await expect(page).toHaveURL(/#group-locked$/);
+			await atRest(page);
+			expect(await axeViolations(page), "followed").toEqual([]);
+			await context.close();
+		});
 });
 
 // The header's Tools (#324): its panel of cards open, in English and Malay, light and dark, at

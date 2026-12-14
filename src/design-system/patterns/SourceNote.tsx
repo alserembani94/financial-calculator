@@ -73,7 +73,10 @@ export function SourceNote({
 	return (
 		<p className={note({ class: className })}>
 			<FileText aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-			<span>
+			{/* It may shrink, and breaks a word only when the word is longer than the line: a long title
+			    (#308's "…cryptocurrencies") stays on the page at 320px with 200% text. Pinned by
+			    e2e/language.spec.ts, "one header row at 320px", on /savings-and-investments. */}
+			<span className="min-w-0 wrap-anywhere">
 				{sourceLabel}:{" "}
 				{href ? (
 					<Link href={href} target="_blank" newTabLabel={newTabLabel}>

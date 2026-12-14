@@ -10,18 +10,22 @@ import { Link as RACLink, RouterProvider } from "react-aria-components";
 import { isComplete } from "#/breakdown";
 import { buttonStyles, NavItem, NavMenu, SiteNav } from "#/design-system";
 import { shownDetails, shownInput } from "#/salary/shown";
-import { DEDUCTION_GUIDES, LOAN_GUIDES, SCHEMES } from "#/seo/pages";
+import { DEDUCTION_GUIDES, type GuideId, SCHEMES } from "#/seo/pages";
 import { DisplaySettings } from "./DisplaySettings";
 import { HeaderSettings, LanguageSwitch } from "./LanguageSwitch";
 import { usePageHref, useWords } from "./page-language";
 import { SiteMenu } from "./SiteMenu";
 import {
-	DEDUCTION_GUIDE_ICONS,
-	LOAN_GUIDE_ICONS,
+	DEDUCTION_SECTIONS,
+	GUIDE_GROUPS,
+	GUIDE_ICONS,
+	GUIDE_SECTIONS,
+	type GuideSection,
 	sitePath as path,
 	SCHEME_ICONS,
 	SECONDARY_PAGES,
 	type SitePage,
+	sectionPath,
 	TOOL_PAGES,
 	type ToolPage,
 } from "./site-pages";
@@ -36,9 +40,10 @@ export const EDIT_HASH = "#edit";
 /**
  * Salary, Tools, Your map and More (#289, #324). Tools opens a panel as wide as the header row
  * with the tools as one row of cards (`TOOL_PAGES`: Commitments, and the tools to come). More
- * (#217, map #189) opens a panel as wide, a column per section, "Guides: Deductions" (EPF, SOCSO, EIS, PCB, then
- * How tax relief works, #334), "Guides: Loans and credit"
- * (What is CCRIS?, #224; How loan interest works, #225) and "Petawang" (Articles, About), laptop
+ * (#217, map #189) opens a panel as wide, a column per section, "Guides: Deductions" (EPF, SOCSO,
+ * EIS, PCB, then How tax relief works, #334), a column per group of `GUIDE_GROUPS` ("Guides: Loans
+ * and credit": What is CCRIS?, #224, How loan interest works, #225; "Guides: Savings and
+ * investments": Kinds of savings and investments, #308) and "Petawang" (Articles, About), laptop
  * and wider (#119 E). Below `lg` the landmark itself is hidden, not only its links, so a phone has
  * no empty navigation: it has the same pages in the Menu drawer (`SiteMenu`, #122).
  */
@@ -70,7 +75,7 @@ function HeaderNav({
 				};
 	// A page as an entry in a menu: its name, its line and its icon.
 	const pageEntry = (
-		page: ToolPage | (typeof SECONDARY_PAGES)[number]["page"],
+		page: ToolPage | GuideId | (typeof SECONDARY_PAGES)[number]["page"],
 		icon: LucideIcon,
 	) => ({
 		id: page,
@@ -78,6 +83,15 @@ function HeaderNav({
 		label: NAV[page],
 		description: NAV.lines[page],
 		icon,
+	});
+	// A section of a page, listed as a guide is (#321): never marked as the page shown. It's under
+	// two groups, so its id names the group too, as a menu's ids are unique.
+	const sectionEntry = (section: GuideSection, group: string) => ({
+		id: `${section} ${group}`,
+		href: href(sectionPath(section)),
+		label: NAV[section],
+		description: NAV.lines[section],
+		icon: GUIDE_SECTIONS[section].icon,
 	});
 	const item = (page: "salary" | "map") => (
 		<NavItem href={href(path(page))} isCurrent={current === page}>
@@ -103,30 +117,37 @@ function HeaderNav({
 				wide
 				{...marks}
 				items={[
-					...SCHEMES.map((scheme) => ({
-						id: scheme,
-						href: href(path(scheme)),
-						label: FOOTER.links[scheme],
-						description: NAV.lines[scheme],
-						icon: SCHEME_ICONS[scheme],
-						section: NAV.guidesDeductions,
-					})),
+					...SCHEMES.flatMap((scheme) => [
+						{
+							id: scheme,
+							href: href(path(scheme)),
+							label: FOOTER.links[scheme],
+							description: NAV.lines[scheme],
+							icon: SCHEME_ICONS[scheme],
+							section: NAV.guidesDeductions,
+						},
+						// "Your EPF accounts" right after EPF (#321).
+						...DEDUCTION_SECTIONS.filter(
+							(s) => GUIDE_SECTIONS[s].page === scheme,
+						).map((s) => ({
+							...sectionEntry(s, "guidesDeductions"),
+							section: NAV.guidesDeductions,
+						})),
+					]),
 					...DEDUCTION_GUIDES.map((guide) => ({
-						id: guide,
-						href: href(path(guide)),
-						label: NAV[guide],
-						description: NAV.lines[guide],
-						icon: DEDUCTION_GUIDE_ICONS[guide],
+						...pageEntry(guide, GUIDE_ICONS[guide]),
 						section: NAV.guidesDeductions,
 					})),
-					...LOAN_GUIDES.map((guide) => ({
-						id: guide,
-						href: href(path(guide)),
-						label: NAV[guide],
-						description: NAV.lines[guide],
-						icon: LOAN_GUIDE_ICONS[guide],
-						section: NAV.guidesLoans,
-					})),
+					...GUIDE_GROUPS.flatMap(({ guides, sections, heading }) => [
+						...guides.map((guide) => ({
+							...pageEntry(guide, GUIDE_ICONS[guide]),
+							section: NAV[heading],
+						})),
+						...sections.map((s) => ({
+							...sectionEntry(s, heading),
+							section: NAV[heading],
+						})),
+					]),
 					...SECONDARY_PAGES.map(({ page, icon }) => ({
 						...pageEntry(page, icon),
 						section: NAV.petawang,

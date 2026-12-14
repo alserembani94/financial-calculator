@@ -1,6 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
-/** The preview port. Set E2E_PORT to run two suites at once. */
+/**
+ * The preview port. Set E2E_PORT to run two suites at once, each from its own worktree: a run
+ * rebuilds dist/, so two from one checkout break each other's pages (`e2e/one-run.ts`).
+ */
 const port = Number(process.env.E2E_PORT ?? 4173);
 
 /**
@@ -32,7 +35,8 @@ export default defineConfig({
 	webServer: {
 		// With the Malay pages. Every production build has them since launch (#114), so `MALAY_PAGES=on`
 		// changes nothing now; it keeps the suite on them if the launch switch is turned off again.
-		command: `MALAY_PAGES=on bun run build && bunx vite preview --port ${port} --strictPort`,
+		// First, that no other run from this checkout is serving the dist/ this one rebuilds (QA315-1).
+		command: `bun e2e/one-run.ts ${port} && MALAY_PAGES=on bun run build && bunx vite preview --port ${port} --strictPort`,
 		// A page that is always there: in this build, / is the page that sends a person on (#109).
 		url: `http://localhost:${port}/salary`,
 		// Never reuse a server already on the port: it may be serving an older build.

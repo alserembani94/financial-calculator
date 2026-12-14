@@ -393,8 +393,13 @@ describe("sitemap.xml", () => {
 			`    <lastmod>${byId(name).dateModified}</lastmod>`,
 			"  </url>",
 		];
-		expect(byId("epf").dateModified).toBe("2026-12-06");
+		// EPF's own day: "Your EPF accounts" was added (#321). The other education pages keep theirs.
+		expect(byId("epf").dateModified).toBe("2026-12-13");
+		expect(byId("socso").dateModified).toBe("2026-12-06");
 		expect(byId("map").dateModified).toBe("2026-12-07");
+		// Kinds of savings and investments (#308), as its own literal (QA308-6): `dated` reads the
+		// same registry value it checks.
+		expect(byId("savings-and-investments").dateModified).toBe("2026-12-13");
 		expect(sitemapXml(PAGES)).toBe(
 			[
 				'<?xml version="1.0" encoding="UTF-8"?>',
@@ -406,6 +411,8 @@ describe("sitemap.xml", () => {
 				...dated("commitments"),
 				// Tax relief (#326), dated the day its text last changed.
 				...dated("tax-relief"),
+				// What you own (#307), dated the day its text last changed.
+				...dated("what-you-own"),
 				// Your map (#88), dated the day its data last changed (#68).
 				...dated("map"),
 				...dated("epf"),
@@ -418,6 +425,10 @@ describe("sitemap.xml", () => {
 				// last changed.
 				...dated("ccris"),
 				...dated("interest"),
+				// Kinds of savings and investments (#308), dated the day its text last changed.
+				...dated("savings-and-investments"),
+				// How to check a firm or scheme (#321).
+				...dated("check-a-firm"),
 				// The list of articles (#166), with no lastmod yet (#168).
 				"  <url>",
 				`    <loc>${ORIGIN}/articles</loc>`,
@@ -643,6 +654,7 @@ describe("the route check", () => {
 			"/salary",
 			"/commitments",
 			"/tax-relief",
+			"/what-you-own",
 			"/map",
 			"/epf",
 			"/socso",
@@ -651,6 +663,8 @@ describe("the route check", () => {
 			"/reliefs",
 			"/ccris",
 			"/interest",
+			"/savings-and-investments",
+			"/check-a-firm",
 			"/articles",
 			"/about",
 		]);
@@ -703,6 +717,7 @@ describe("the plugin", () => {
 			[
 				"about",
 				"ccris",
+				"check-a-firm",
 				"commitments",
 				"default",
 				"eis",
@@ -712,8 +727,10 @@ describe("the plugin", () => {
 				"pcb",
 				"reliefs",
 				"salary",
+				"savings-and-investments",
 				"socso",
 				"tax-relief",
+				"what-you-own",
 			].map((id) =>
 				expect.stringMatching(new RegExp(`^${id}\\.[0-9a-f]{8}\\.png$`)),
 			),
@@ -927,6 +944,8 @@ describe("the plugin", () => {
 				"reliefs",
 				"ccris",
 				"interest",
+				"savings-and-investments",
+				"check-a-firm",
 				"about",
 				"map",
 			]) {

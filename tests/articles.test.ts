@@ -396,10 +396,49 @@ describe("the guides' check-again-by dates through the build (#225)", () => {
 		vi.useRealTimers();
 	});
 
+	it("are checked by every build: the config has the plugin (QA308-5)", async () => {
+		const { default: config } = await import("../vite.config.ts");
+		const resolved = await (
+			config as (env: {
+				command: "build" | "serve";
+				mode: string;
+				isPreview: boolean;
+			}) => { plugins: unknown[] } | Promise<{ plugins: unknown[] }>
+		)({ command: "build", mode: "production", isPreview: false });
+		const names = (resolved.plugins as unknown[])
+			.flat(Number.POSITIVE_INFINITY)
+			.map((plugin) => (plugin as { name?: string } | null)?.name);
+		expect(names.filter((name) => name === "guide-checks")).toHaveLength(1);
+		expect(names).toContain("articles");
+	});
+
 	it("warn through this.warn, and never fail the build", () => {
 		expect(() => start(guideChecks(() => "2027-04-01"))).not.toThrow();
-		// /interest's two and /reliefs' four (#334, #372).
-		expect(start(guideChecks(() => "2027-04-01"))).toHaveLength(6);
+		const warned = start(guideChecks(() => "2027-04-01"));
+		expect(
+			warned.filter((w) => w.startsWith("guides: /interest:")),
+		).toHaveLength(2);
+		// How tax relief works (#334, #372): its four sources.
+		expect(
+			warned.filter((w) => w.startsWith("guides: /reliefs:")),
+		).toHaveLength(4);
+		// Kinds of savings and investments (#308): sixteen of its sources are due by then.
+		expect(
+			warned.filter((w) => w.startsWith("guides: /savings-and-investments:")),
+		).toHaveLength(16);
+		// How to check a firm or scheme (#321): its registers and the scams pages, ten due by then.
+		expect(
+			warned.filter((w) => w.startsWith("guides: /check-a-firm:")),
+		).toHaveLength(10);
+		// Your EPF accounts on /epf (#321): KWSP's FAQ and its four voluntary contributions' pages.
+		expect(
+			warned.filter((w) => w.startsWith("guides: /epf#your-epf-accounts:")),
+		).toHaveLength(5);
+		// What you own's households' ratios (#313): BNM's FSR, through the same check.
+		expect(
+			warned.filter((w) => w.startsWith("tools: /what-you-own:")),
+		).toHaveLength(1);
+		expect(warned).toHaveLength(38);
 	});
 
 	it("are checked on Malaysia's day by default", () => {

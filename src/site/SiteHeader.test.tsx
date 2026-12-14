@@ -254,9 +254,15 @@ describe("the header's navigation (#121)", () => {
 					within(menu).getByRole("group", { name: W.NAV.guidesDeductions }),
 				).getAllByRole("menuitem");
 				expect(items.map((i) => i.getAttribute("href"))).toEqual(
-					["/epf", "/socso", "/eis", "/pcb", "/reliefs"].map(
-						(p) => `${prefix}${p}`,
-					),
+					[
+						"/epf",
+						// Your EPF accounts, a section of /epf, right after EPF (#321).
+						"/epf#your-epf-accounts",
+						"/socso",
+						"/eis",
+						"/pcb",
+						"/reliefs",
+					].map((p) => `${prefix}${p}`),
 				);
 				const current = within(menu).getByRole("menuitem", {
 					name: `${W.FOOTER.links[scheme]} ${W.NAV.thisPage}`,
@@ -271,18 +277,29 @@ describe("the header's navigation (#121)", () => {
 				).toEqual([current]);
 			});
 
-	// #217, #224 (copy: docs/research/commitments-copy.md §1): More holds every page but Salary,
-	// Commitments and Your map, in three sections each named by its heading.
+	// #217, #224, #308 (copy: docs/research/commitments-copy.md §1, what-you-own-copy.md §1): More
+	// holds every page but Salary, Commitments and Your map, in four sections each named by its
+	// heading.
 	for (const [path, more_, sections] of [
 		[
 			"/epf",
 			"More",
-			["Guides: Deductions", "Guides: Loans and credit", "Petawang"],
+			[
+				"Guides: Deductions",
+				"Guides: Loans and credit",
+				"Guides: Savings and investments",
+				"Petawang",
+			],
 		],
 		[
 			"/ms/epf",
 			"Lagi",
-			["Panduan: Potongan", "Panduan: Pinjaman dan kredit", "Petawang"],
+			[
+				"Panduan: Potongan",
+				"Panduan: Pinjaman dan kredit",
+				"Panduan: Simpanan dan pelaburan",
+				"Petawang",
+			],
 		],
 	] as const)
 		it(`${path}: More reads "${more_}" and holds the sections ${sections.join(", ")} (#217)`, async () => {
@@ -291,11 +308,12 @@ describe("the header's navigation (#121)", () => {
 			expect([
 				W.NAV.guidesDeductions,
 				W.NAV.guidesLoans,
+				W.NAV.guidesSavings,
 				W.NAV.petawang,
 			]).toEqual(sections);
 			await userEvent.setup().click(more());
 			const menu = await screen.findByRole("menu", { name: more_ });
-			expect(within(menu).getAllByRole("group")).toHaveLength(3);
+			expect(within(menu).getAllByRole("group")).toHaveLength(4);
 			for (const name of sections)
 				expect(within(menu).getByRole("group", { name })).toBeInTheDocument();
 			expect(
@@ -305,12 +323,17 @@ describe("the header's navigation (#121)", () => {
 			).toEqual(
 				[
 					"/epf",
+					"/epf#your-epf-accounts",
 					"/socso",
 					"/eis",
 					"/pcb",
 					"/reliefs",
 					"/ccris",
 					"/interest",
+					"/savings-and-investments",
+					// How to check a firm or scheme, then Your EPF accounts again, under Savings (#321).
+					"/check-a-firm",
+					"/epf#your-epf-accounts",
 					"/articles",
 					"/about",
 				].map((p) => `${path.startsWith("/ms") ? "/ms" : ""}${p}`),
@@ -331,6 +354,7 @@ describe("the header's navigation (#121)", () => {
 				.map((i) => i.querySelector("[slot=label]")?.textContent),
 		).toEqual([
 			FOOTER.links.epf,
+			NAV["epf-accounts"],
 			FOOTER.links.socso,
 			FOOTER.links.eis,
 			FOOTER.links.pcb,
@@ -734,6 +758,70 @@ describe("Tools (#324)", () => {
 		]);
 	});
 
+	it("has What you own's card from copy §1 (#307)", () => {
+		expect([en.NAV["what-you-own"], ms.NAV["what-you-own"]]).toEqual([
+			"What you own",
+			"Harta anda",
+		]);
+		expect([
+			en.NAV.lines["what-you-own"],
+			ms.NAV.lines["what-you-own"],
+		]).toEqual([
+			"Savings, investments and things you own, against what you owe",
+			"Simpanan, pelaburan dan barang milik anda, berbanding hutang anda",
+		]);
+	});
+
+	for (const prefix of ["", "/ms"])
+		it(`${prefix}/what-you-own: marks Tools, and ticks What you own's card, the third (#307)`, async () => {
+			const user = userEvent.setup();
+			await visit(`${prefix}/what-you-own`);
+			expect(
+				within(nav())
+					.getAllByRole("link")
+					.filter((a) => a.hasAttribute("aria-current")),
+			).toEqual([]);
+			expect(tools()).toHaveAttribute("data-current", "true");
+			expect(tools()).toHaveAccessibleDescription(W.NAV.hasThisPage);
+			expect(more()).not.toHaveAttribute("data-current");
+			await user.click(tools());
+			const menu = await screen.findByRole("menu", { name: W.NAV.tools });
+			const card = within(menu).getByRole("menuitem", {
+				name: `${W.NAV["what-you-own"]} ${W.NAV.thisPage}`,
+			});
+			expect(within(menu).getAllByRole("menuitem").at(2)).toBe(card);
+			expect(card).toHaveAttribute("href", `${prefix}/what-you-own`);
+			expect(card).toHaveAccessibleDescription(W.NAV.lines["what-you-own"]);
+			expect(card).toHaveAttribute("data-current", "true");
+			// Coins, then the tick.
+			const icons = [...card.querySelectorAll("svg")].map(
+				(svg) => svg.getAttribute("class")?.split(" ")[1],
+			);
+			expect(icons).toEqual(["lucide-coins", "lucide-check"]);
+			for (const other of [W.NAV.commitments, W.NAV["tax-relief"]]) {
+				const each = within(menu).getByRole("menuitem", { name: other });
+				expect(each).not.toHaveAttribute("data-current");
+				expect(each.querySelector(".lucide-check")).toBeNull();
+			}
+		});
+
+	it("follows What you own's card to /what-you-own, in-app (#307)", async () => {
+		const user = userEvent.setup();
+		const { router } = await visit("/salary");
+		await user.click(tools());
+		const menu = await screen.findByRole("menu", { name: NAV.tools });
+		await user.click(
+			within(menu).getByRole("menuitem", { name: NAV["what-you-own"] }),
+		);
+		await waitFor(() =>
+			expect(router.state.location.pathname).toBe("/what-you-own"),
+		);
+		await waitFor(() =>
+			expect(tools()).toHaveAttribute("data-current", "true"),
+		);
+		expect(document.title).toBe("What you own · Petawang");
+	});
+
 	for (const prefix of ["", "/ms"])
 		it(`${prefix}/tax-relief: marks Tools, and ticks Tax relief's card, after Commitments' (#326)`, async () => {
 			const user = userEvent.setup();
@@ -767,7 +855,7 @@ describe("Tools (#324)", () => {
 			expect(commitments.querySelector(".lucide-check")).toBeNull();
 		});
 
-	it("moves along the row with Right and Left, and wraps round (#326: two cards)", async () => {
+	it("moves along the row with Right and Left, and wraps round (#326, #307: three cards)", async () => {
 		const user = userEvent.setup();
 		await visit("/salary");
 		tools().focus();
@@ -779,11 +867,18 @@ describe("Tools (#324)", () => {
 		const taxRelief = within(menu).getByRole("menuitem", {
 			name: NAV["tax-relief"],
 		});
+		const whatYouOwn = within(menu).getByRole("menuitem", {
+			name: NAV["what-you-own"],
+		});
 		await waitFor(() => expect(commitments).toHaveFocus());
 		await user.keyboard("{ArrowRight}");
 		expect(taxRelief).toHaveFocus();
 		await user.keyboard("{ArrowRight}");
+		expect(whatYouOwn).toHaveFocus();
+		await user.keyboard("{ArrowRight}");
 		expect(commitments).toHaveFocus();
+		await user.keyboard("{ArrowLeft}");
+		expect(whatYouOwn).toHaveFocus();
 		await user.keyboard("{ArrowLeft}");
 		expect(taxRelief).toHaveFocus();
 		await user.keyboard("{ArrowLeft}");
@@ -832,6 +927,7 @@ describe("Tools (#324)", () => {
 			expect(items.map((i) => i.getAttribute("href"))).toEqual([
 				`${prefix}/commitments`,
 				`${prefix}/tax-relief`,
+				`${prefix}/what-you-own`,
 			]);
 			// Found by its name, so a second tool doesn't move it (CR324-2).
 			const card = within(menu).getByRole("menuitem", {

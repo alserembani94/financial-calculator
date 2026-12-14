@@ -27,7 +27,7 @@ export const FIELD: Words<typeof en.FIELD> = {
 	help: (from55) =>
 		from55
 			? "Jumlahkan baki kedua-\u2060dua akaun."
-			: "Ada di skrin utama aplikasi KWSP dan di bahagian Simpanan, atau dalam i-Akaun.",
+			: "Ada di skrin utama aplikasi KWSP dan di bahagian Simpanan, atau dalam i\u2060-\u2060Akaun.",
 	overLimit: "Sila masukkan jumlah sehingga RM5,000,000",
 	entered: (enteredOn, stale) =>
 		stale
@@ -38,8 +38,13 @@ export const FIELD: Words<typeof en.FIELD> = {
 		conventional: "Simpanan Konvensional",
 		syariah: "Simpanan Shariah",
 	},
-	turned55:
-		"Angka ini ialah baki Akaun Persaraan anda sebelum ini. Mulai umur 55, masukkan jumlah baki Akaun 55 dan Akaun Emas.",
+	// Draf (§19).
+	moved:
+		"Pada umur 55, KWSP telah memindahkan simpanan ketiga-\u2060tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i\u2060-\u2060Akaun.",
+	alsoShown:
+		"Juga dipaparkan di Harta anda, bersama akaun KWSP anda yang lain.",
+	notEntered: "Belum dimasukkan",
+	editOnOwn: "Ubah di Harta anda",
 };
 
 export const MEASURE_TITLE: Words<typeof en.MEASURE_TITLE> =
@@ -171,6 +176,9 @@ export const STATES: Words<typeof en.STATES> = {
 		from55
 			? "Masukkan baki Akaun 55 dan Akaun Emas di atas untuk melihat anggaran simpanan persaraan KWSP anda menjelang umur 60."
 			: "Masukkan baki Akaun Persaraan di atas untuk melihat anggaran simpanan persaraan KWSP anda menjelang umur 60.",
+	// Draf (§19).
+	noSavingsOnOwn:
+		"Masukkan baki Akaun 55 dan Akaun Emas di Harta anda untuk melihat anggaran simpanan persaraan KWSP anda menjelang umur 60.",
 	sixtyOrOver: (from75) =>
 		from75
 			? "Tiada unjuran mulai umur 60, kerana tahap simpanan KWSP diukur pada umur itu. Mulai umur 75, tiada caruman KWSP langsung."

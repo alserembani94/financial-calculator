@@ -330,7 +330,7 @@ describe("a run", () => {
 });
 
 describe("the real files", () => {
-	it("are the projection's three data files, and every research data file with a nextExpected", () => {
+	it("are the projection's data files (Your map's three, What you own's four scheme records), and every research data file with a nextExpected", () => {
 		const dir = join(root, "docs/research/data");
 		const withDate = readdirSync(dir)
 			.filter((f) => f.endsWith(".json"))
@@ -340,7 +340,7 @@ describe("the real files", () => {
 			.map((f) => `docs/research/data/${f}`)
 			.sort();
 		expect([...DATA_FILES].sort()).toEqual(withDate);
-		expect(DATA_FILES).toHaveLength(3);
+		expect(DATA_FILES).toHaveLength(7);
 	});
 
 	it("a file that isn't JSON fails, naming the file", () => {
@@ -498,7 +498,7 @@ describe("the script, with a stand-in gh on the PATH", () => {
 		expect(run.stderr).toBe("");
 		expect(run.status).toBe(0);
 		const posted = real.filter((u) => u !== cpi);
-		expect(posted).toHaveLength(2);
+		expect(posted).toHaveLength(real.length - 1);
 		expect(calls).toEqual([
 			[
 				"api",
@@ -518,7 +518,7 @@ describe("the script, with a stand-in gh on the PATH", () => {
 				"--silent",
 			]),
 		]);
-		expect(run.stdout).toContain("opened 2 issue(s)");
+		expect(run.stdout).toContain(`opened ${posted.length} issue(s)`);
 	});
 
 	it("calls gh not at all when nothing is due", () => {

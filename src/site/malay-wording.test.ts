@@ -66,6 +66,45 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"PERKESO's name for the scheme, and its acronym",
 	"education.PAGE_TEXT.licence[1]": "the licence's own name",
 	"guides.GUIDE_TEXT.licence[1]": "the licence's own name",
+	"guides.CHECK_FIRM.licence[1]": "the licence's own name",
+	"guides.SAVINGS.kinds.th.name":
+		"Tabung Haji is the scheme's own Malay name, in both languages (copy §9)",
+	"guides.SAVINGS.kinds.sspn.name":
+		"SSPN is PTPTN's own acronym, in both languages (copy §9)",
+	"guides.SAVINGS.kinds.prs.name":
+		"PRS is the acronym the copy keeps in Malay (copy §9)",
+	// What you own's picker (#307, copy §9): the same names as the guide's.
+	"whatYouOwn.KINDS.th.name":
+		"Tabung Haji is the scheme's own Malay name, in both languages (copy §9)",
+	"whatYouOwn.KINDS.sspn.name":
+		"SSPN is PTPTN's own acronym, in both languages (copy §9)",
+	"whatYouOwn.KINDS.prs.name":
+		"PRS is the acronym the copy keeps in Malay (copy §9)",
+	// EPF's accounts (#311, copy §5 and §10.2): KWSP's own Malay names, in both languages.
+	"whatYouOwn.LIST.epfAccounts(accounts)":
+		"KWSP's own account names, with amounts (copy §5)",
+	"whatYouOwn.LIST.epfAccounts55(accounts)":
+		"KWSP's own account names, with amounts (copy §5's line from 55)",
+	"whatYouOwn.EPF.persaraan": "KWSP's own account name (copy §10.2)",
+	"whatYouOwn.EPF.sejahtera": "KWSP's own account name (copy §10.2)",
+	"whatYouOwn.EPF.fleksibel": "KWSP's own account name (copy §10.2)",
+	"whatYouOwn.EPF.akaun55": "KWSP's own account name (copy §10.2)",
+	"whatYouOwn.EPF.emas": "KWSP's own account name (copy §10.2)",
+	// Your EPF accounts (#321, copy §26): KWSP's own account and scheme names, in both languages.
+	"education.EPF_ACCOUNTS.accounts[0].name":
+		"KWSP's own account name (copy §26)",
+	"education.EPF_ACCOUNTS.accounts[1].name":
+		"KWSP's own account name (copy §26)",
+	"education.EPF_ACCOUNTS.accounts[2].name":
+		"KWSP's own account name (copy §26)",
+	"education.EPF_ACCOUNTS.voluntary.schemes[0].name":
+		"KWSP's own scheme name, i-Simpan, in both languages (copy §26)",
+	"education.EPF_ACCOUNTS.voluntary.schemes[1].name":
+		"KWSP's own scheme name, i-Topup, in both languages (copy §26)",
+	"education.EPF_ACCOUNTS.voluntary.schemes[2].name":
+		"KWSP's own scheme name, i-Saraan, in both languages (copy §26)",
+	"education.EPF_ACCOUNTS.voluntary.schemes[3].name":
+		"KWSP's own scheme name, i-Suri, in both languages (copy §26)",
 	"about.ABOUT_TEXT.reuse.licence[1]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[3]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[5]": "the licence's own name",
@@ -440,6 +479,8 @@ describe("the e2e suite's Malay headings (e2e/words.ts)", () => {
 			ccris: guidesMs.CCRIS.title,
 			interest: guidesMs.INTEREST.title,
 			reliefs: guidesMs.RELIEFS.title,
+			"savings-and-investments": guidesMs.SAVINGS.title,
+			"check-a-firm": guidesMs.CHECK_FIRM.title,
 		});
 	});
 });
@@ -500,6 +541,15 @@ describe("the Malay avoid-word check (#110)", () => {
 			["Ini nasihat kami untuk anda", "nasihat"],
 			["Lihat slip gaji", "slip gaji"],
 			["Cukai atas hutang anda", "hutang"],
+			// What you own's phrases (#312) hold only whole, never round other words.
+			["Hutang anda terlalu tinggi", "hutang"],
+			["Kurangkan hutang anda", "hutang"],
+			["Langsaikan baki hutang dahulu", "hutang"],
+			["Tiada hutang lebih baik", "hutang"],
+			[
+				"Hutang anda lebih daripada harta yang anda senaraikan. Kurangkan hutang.",
+				"hutang",
+			],
 			["Ramalan menjelang umur 60", "ramalan"],
 			["Pendapatan anda RM 5,000", "pendapatan"],
 			["Baki akaun persaraan anda", "akaun persaraan"],

@@ -22,7 +22,7 @@ import {
 import {
 	type Loaded,
 	type Saved,
-	save,
+	saveFromLink,
 	savingsBandAt,
 	today,
 } from "#/salary/storage";
@@ -293,9 +293,10 @@ export function arrive(hash: string, loaded: Loaded): Arrival {
 /**
  * The record Save writes from unsaved details (#184): the whole record for Salary and Your map, so
  * Replace clears what the link didn't carry (story 17). What the link left out is written as Salary
- * starts: no salary or age, single, no children, the default Options, no EPF savings,
- * conventional. EPF savings are dated today, in the band for the link's age; without an age there's
- * no band to say what they were, so they aren't saved (QA184-2). The year is never saved.
+ * starts: no salary or age, single, no children, the default Options, no EPF savings (Save keeps
+ * the saved ones, #311: `saveFromLink`), conventional. EPF savings are dated today, in the band
+ * for the link's age; without an age there's no band to say what they were, so they aren't saved
+ * (QA184-2). The year is never saved.
  */
 export function recordFrom({ values }: Unsaved): Saved {
 	const { salary, age, status, children, savings } = values;
@@ -335,7 +336,7 @@ export function recordFrom({ values }: Unsaved): Saved {
 export function saveUnsaved() {
 	const unsaved = readUnsaved();
 	if (unsaved?.values.status === "married") return;
-	if (unsaved && carriesDetails(unsaved)) save(recordFrom(unsaved));
+	if (unsaved && carriesDetails(unsaved)) saveFromLink(recordFrom(unsaved));
 	if (unsaved?.commitments) {
 		// The link's lines are numbered from 1 in the tab; saved, they take ids never given on this
 		// device, so an answer kept about a replaced line (Tax relief's "Counts as") never passes

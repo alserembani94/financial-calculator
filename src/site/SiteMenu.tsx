@@ -16,15 +16,19 @@ import {
 } from "#/design-system";
 import { focusRing } from "#/design-system/lib/styles";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
-import { DEDUCTION_GUIDES, LOAN_GUIDES, SCHEMES } from "#/seo/pages";
+import { DEDUCTION_GUIDES, SCHEMES } from "#/seo/pages";
 import { MenuLanguage } from "./LanguageSwitch";
 import { usePageHref, useWords } from "./page-language";
 import {
-	DEDUCTION_GUIDE_ICONS,
-	LOAN_GUIDE_ICONS,
+	DEDUCTION_SECTIONS,
+	GUIDE_GROUPS,
+	GUIDE_ICONS,
+	GUIDE_SECTIONS,
+	type GuideSection,
 	SCHEME_ICONS,
 	SECONDARY_PAGES,
 	type SitePage,
+	sectionPath,
 	sitePath,
 	TOOL_PAGES,
 } from "./site-pages";
@@ -197,7 +201,13 @@ function GuideGroup({
 	close,
 }: {
 	heading: string;
-	items: readonly { page: SitePage; label: string; icon: LucideIcon }[];
+	items: readonly {
+		page: SitePage;
+		/** A section of the page (#321): its link goes to it, and it's never marked. */
+		section?: GuideSection;
+		label: string;
+		icon: LucideIcon;
+	}[];
 	listClass: string;
 	itemClass?: string;
 	current: SitePage | undefined;
@@ -207,12 +217,12 @@ function GuideGroup({
 	const href = usePageHref();
 	return (
 		<DrawerGroup heading={heading} listClass={listClass} tight>
-			{items.map(({ page, label, icon }) => {
-				const mark = marked(page, current, section);
+			{items.map(({ page, section: part, label, icon }) => {
+				const mark = part ? undefined : marked(page, current, section);
 				return (
-					<li key={page} className={itemClass}>
+					<li key={part ?? page} className={itemClass}>
 						<RACLink
-							href={href(sitePath(page))}
+							href={href(part ? sectionPath(part) : sitePath(page))}
 							aria-current={mark}
 							onPress={close}
 							className={subpage({ isCurrent: mark !== undefined })}
@@ -237,9 +247,10 @@ function GuideGroup({
  * - Salary and Your map as tiles, each with one line, the page shown marked;
  * - a "Tools" group (#289, #324): the tools (`TOOL_PAGES`, Commitments first) as tiles under their
  *   heading, the laptop header's Tools menu's name;
- * - the Guides in two smaller groups, headed as the laptop More panel's sections, with its icons:
- *   "Guides: Deductions" (EPF, SOCSO, EIS and PCB, then How tax relief works, #334) and "Guides: Loans and credit" (What is CCRIS?,
- *   #224, and How loan interest works, #225);
+ * - the Guides in smaller groups, headed as the laptop More panel's sections, with its icons:
+ *   "Guides: Deductions" (EPF, SOCSO, EIS and PCB, then How tax relief works, #334), then one per
+ *   `GUIDE_GROUPS` entry: "Guides: Loans and credit" (What is CCRIS?, #224, and How loan interest
+ *   works, #225) and "Guides: Savings and investments" (Kinds of savings and investments, #308);
  * - Articles and About as tiles, under "Petawang" as in More (#166, PM324-1), after the Guides;
  * - the language link (#109), only in a build with the Malay pages (`MenuLanguage`);
  * - the compact appearance and motion choices, which apply at once and persist as Change display's
@@ -268,6 +279,13 @@ export function SiteMenu({
 }) {
 	const { NAV, CONTROLS, DISPLAY, FOOTER } = useWords(SITE_WORDS);
 	const [isOpen, setOpen] = useState(false);
+	// A section of a page, listed in a Guides group as a guide is (#321).
+	const sectionItem = (part: GuideSection) => ({
+		page: GUIDE_SECTIONS[part].page,
+		section: part,
+		label: NAV[part],
+		icon: GUIDE_SECTIONS[part].icon,
+	});
 	const isLaptop = useMediaQuery(LG_QUERY);
 	// Closed for good on reaching `lg`, so it doesn't open again on narrowing.
 	if (isOpen && isLaptop) setOpen(false);
@@ -312,15 +330,21 @@ export function SiteMenu({
 							<GuideGroup
 								heading={NAV.guidesDeductions}
 								items={[
-									...SCHEMES.map((scheme) => ({
-										page: scheme,
-										label: FOOTER.links[scheme],
-										icon: SCHEME_ICONS[scheme],
-									})),
+									...SCHEMES.flatMap((scheme) => [
+										{
+											page: scheme,
+											label: FOOTER.links[scheme],
+											icon: SCHEME_ICONS[scheme],
+										},
+										// "Your EPF accounts" right after EPF (#321).
+										...DEDUCTION_SECTIONS.filter(
+											(s) => GUIDE_SECTIONS[s].page === scheme,
+										).map(sectionItem),
+									]),
 									...DEDUCTION_GUIDES.map((guide) => ({
 										page: guide,
 										label: NAV[guide],
-										icon: DEDUCTION_GUIDE_ICONS[guide],
+										icon: GUIDE_ICONS[guide],
 									})),
 								]}
 								listClass="flex flex-wrap gap-x-2"
@@ -329,18 +353,24 @@ export function SiteMenu({
 								section={section}
 								close={close}
 							/>
-							<GuideGroup
-								heading={NAV.guidesLoans}
-								items={LOAN_GUIDES.map((guide) => ({
-									page: guide,
-									label: NAV[guide],
-									icon: LOAN_GUIDE_ICONS[guide],
-								}))}
-								listClass="flex flex-col"
-								current={current}
-								section={section}
-								close={close}
-							/>
+							{GUIDE_GROUPS.map(({ guides, sections, heading }) => (
+								<GuideGroup
+									key={heading}
+									heading={NAV[heading]}
+									items={[
+										...guides.map((guide) => ({
+											page: guide,
+											label: NAV[guide],
+											icon: GUIDE_ICONS[guide],
+										})),
+										...sections.map(sectionItem),
+									]}
+									listClass="flex flex-col"
+									current={current}
+									section={section}
+									close={close}
+								/>
+							))}
 							<DrawerGroup
 								heading={NAV.petawang}
 								listClass="flex flex-col gap-2"

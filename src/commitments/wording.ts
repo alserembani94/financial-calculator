@@ -381,6 +381,24 @@ export const DEVICE = {
 	blockedLanguage: "Changing the language reloads the page, so they'd be lost.",
 } as const;
 
+/**
+ * After a new house or car loan is saved (#314, spec #306 story 22): the offer to add what it paid
+ * for to What you own, with the loan linked. The question is What you own's copy §10.2; the rest are
+ * drafts (what-you-own-copy.md §23).
+ */
+export const ASSET_OFFER = {
+	question: {
+		property: "Add this property to What you own?",
+		vehicle: "Add this vehicle to What you own?",
+	} satisfies Record<"property" | "vehicle", string>,
+	/** The value is asked there, never taken from the loan (commitment-types.md §7a). Draft. */
+	help: "You enter its value there, as your own estimate. Once it's saved, this loan stays here, linked to it.",
+	/** A link to What you own's form, with the loan linked. Draft. */
+	add: "Add on What you own",
+	/** Closes the offer. Draft. */
+	close: "Close",
+} as const;
+
 const { belanjawanku } = BENCHMARKS;
 /** The FSR issue, as its source notes name it after "BNM, ". */
 const FSR = `${FSR_2024_H1.title.en}, ${FSR_2024_H1.issue.en}`;

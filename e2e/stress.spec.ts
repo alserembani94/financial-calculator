@@ -29,6 +29,7 @@ import {
 	sideways,
 	THEME_KEY,
 	type Theme,
+	WHAT_YOU_OWN_KEY,
 } from "./page";
 import { seedTaxRelief, TAX_OPEN } from "./tax";
 import { MAP_LABELS, salaryLabels, siteWords } from "./words";
@@ -501,6 +502,10 @@ const MALAY_READING = [
 	"/ms/interest",
 	// How tax relief works (#334): no year switch.
 	"/ms/reliefs",
+	// Kinds of savings and investments (#308): no year switch.
+	"/ms/savings-and-investments",
+	// How to check a firm or scheme (#321): no year switch.
+	"/ms/check-a-firm",
 ];
 
 for (const width of [314, 320, 375] as const)
@@ -518,13 +523,16 @@ for (const width of [314, 320, 375] as const)
 			const years = page
 				.getByRole("radiogroup", { name: "Tahun" })
 				.getByRole("radio");
-			const count =
-				path === "/ms/about" ||
-				path === "/ms/ccris" ||
-				path === "/ms/interest" ||
-				path === "/ms/reliefs"
-					? 0
-					: await years.count();
+			const count = [
+				"/ms/about",
+				"/ms/ccris",
+				"/ms/interest",
+				"/ms/reliefs",
+				"/ms/savings-and-investments",
+				"/ms/check-a-firm",
+			].includes(path)
+				? 0
+				: await years.count();
 			for (let i = 0; i <= count; i++) {
 				if (i > 0) await years.nth(i - 1).check({ force: true });
 				const at = i > 0 ? `${path} (year ${i})` : path;
@@ -707,9 +715,14 @@ for (const [width, textSize] of [
 			tierRoom: MapMeasure["tierRoom"];
 		}> = [];
 		for (const c of MAP_CASES) {
+			// Your map's figure is What you own's since #311: the last case's goes first, so each
+			// case's own figure, carried in from Salary's record, is the one shown.
 			await page.evaluate(
-				([key, value]) => localStorage.setItem(key, value),
-				[SALARY_KEY, mapRecord(c)],
+				([key, value, own]) => {
+					localStorage.removeItem(own);
+					localStorage.setItem(key, value);
+				},
+				[SALARY_KEY, mapRecord(c), WHAT_YOU_OWN_KEY],
 			);
 			await page.reload();
 			const projected = c.savings !== undefined && c.age < 60;
@@ -814,11 +827,16 @@ for (const width of [314, 320, 375, 384] as const)
 		let accepted = 0;
 		for (const c of MALAY_MAP_CASES) {
 			await page.evaluate(
-				([key, value]) =>
-					value === null
-						? localStorage.removeItem(key)
-						: localStorage.setItem(key, value),
-				[SALARY_KEY, c === null ? null : mapRecord(c)] as const,
+				([key, value, own]) => {
+					localStorage.removeItem(own);
+					if (value === null) localStorage.removeItem(key);
+					else localStorage.setItem(key, value);
+				},
+				[
+					SALARY_KEY,
+					c === null ? null : mapRecord(c),
+					WHAT_YOU_OWN_KEY,
+				] as const,
 			);
 			await page.reload();
 			const at = c === null ? "no Details" : mapCaseId(c);
@@ -1010,6 +1028,68 @@ for (const width of [314, 320] as const)
 		}
 		expect(problems).toEqual([]);
 	});
+
+// How to check a firm or scheme (#321): long register names and quoted lines, long source
+// titles and long addresses, in English and Malay, light and dark, at 314px and 320px with 200% text:
+// the page never scrolls sideways and nothing in its main runs past it.
+for (const width of [314, 320] as const)
+	for (const theme of THEMES)
+		test(`stress, How to check a firm or scheme: ${width}px 200%, ${theme}, in both languages (#321)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await setTextSize(page, 200);
+			const wide: string[] = [];
+			for (const path of ["/check-a-firm", "/ms/check-a-firm"]) {
+				await page.goto(path);
+				await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+				await page.evaluate(() => document.fonts.ready);
+				// The SC's TIPU lines and characteristics, and BNM's warning signs (CR321-2).
+				await expect(page.locator("main blockquote")).toHaveCount(3);
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${path} by ${by}px`);
+				for (const what of await runsPast(page, "main *", "main"))
+					wide.push(`${path}: ${what}`);
+			}
+			expect(wide).toEqual([]);
+		});
+
+// Kinds of savings and investments (#308): fourteen kinds, each a list of facts with long names
+// ("Who oversees or protects it", "Siapa yang mengawal selia atau melindunginya"), long source titles
+// and long words such as "Perbadanan Tabung Pendidikan Tinggi Nasional", in English and Malay, light
+// and dark, at 314px and 320px with 200% text (314px as CI renders text a little wider than this
+// machine): the page never scrolls sideways and nothing in its main runs past it.
+for (const width of [314, 320] as const)
+	for (const theme of THEMES)
+		test(`stress, Kinds of savings and investments: ${width}px 200%, ${theme}, in both languages (#308)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await setTextSize(page, 200);
+			const wide: string[] = [];
+			for (const path of [
+				"/savings-and-investments",
+				"/ms/savings-and-investments",
+			]) {
+				await page.goto(path);
+				await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+				await page.evaluate(() => document.fonts.ready);
+				await expect(page.locator("main [data-kind]")).toHaveCount(14);
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${path} by ${by}px`);
+				for (const what of await runsPast(page, "main *", "main"))
+					wide.push(`${path}: ${what}`);
+			}
+			expect(wide).toEqual([]);
+		});
 
 // The header's Tools panel (#324) where the laptop header has least room: 1160px at 100%, and
 // 2320px with 200% text, where it starts then. In both languages, open: the panel spans the

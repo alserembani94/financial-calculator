@@ -4,7 +4,7 @@
 
 import type { ReactNode } from "react";
 import type { SourceId, Year } from "#/breakdown";
-import type { DeductionGuideId, LoanGuideId, SchemeId } from "#/seo/pages";
+import type { DeductionGuideId, GuideId, SchemeId } from "#/seo/pages";
 import { dotList, formatDate } from "./language";
 
 /** "a, b, c and d": names in an English list, with what goes between them. */
@@ -51,6 +51,14 @@ export const FOOTER = {
 	 */
 	loans: (links: readonly ReactNode[]): ReactNode[] => [
 		"Loans and credit: ",
+		...dotList(links),
+	],
+	/**
+	 * The Savings and investments group's line (#308, copy §1 "Footer line"): "Savings and
+	 * investments: Kinds of savings and investments", its guides kept apart as the loans line's are.
+	 */
+	savings: (links: readonly ReactNode[]): ReactNode[] => [
+		"Savings and investments: ",
 		...dotList(links),
 	],
 	/** The link to /about (#39), on every page with this footer. */
@@ -110,6 +118,8 @@ export const NAV = {
 	commitments: "Commitments",
 	/** A tool, under Tools (#326, copy §1). */
 	"tax-relief": "Tax relief",
+	/** A tool, under Tools (#307, what-you-own copy §1). */
+	"what-you-own": "What you own",
 	map: "Your map",
 	articles: "Articles",
 	about: "About",
@@ -124,12 +134,23 @@ export const NAV = {
 	 */
 	guidesDeductions: "Guides: Deductions",
 	guidesLoans: "Guides: Loans and credit",
+	/** The Savings and investments guides' section (#308, copy §1 "More: new guides section"). */
+	guidesSavings: "Guides: Savings and investments",
 	petawang: "Petawang",
 	/** The Deductions guide's name (#334, copy §1 `more.guide.reliefs`), in More and the drawer. */
 	reliefs: "How tax relief works",
 	/** The Loans and credit guides' names (#224, #225, copy §1). */
 	ccris: "What is CCRIS?",
 	interest: "How loan interest works",
+	/** The Savings and investments guide's name (#308, #301). */
+	"savings-and-investments": "Kinds of savings and investments",
+	/** The second Savings and investments guide's name (#321, draft). */
+	"check-a-firm": "How to check a firm or scheme",
+	/**
+	 * "Your EPF accounts", a section of the EPF page, as the Guides list it (#321, draft), under
+	 * Deductions and under Savings and investments: its h2's words.
+	 */
+	"epf-accounts": "Your EPF accounts",
 	/**
 	 * One line under each page's name: what it shows or explains. The pages' lines are under their
 	 * names in the drawer's tiles; the tools' on their cards in Tools (#324); the Guides', Articles'
@@ -139,11 +160,18 @@ export const NAV = {
 		salary: "Your take-home pay, line by line",
 		commitments: "Loans and other monthly payments against your take-home",
 		"tax-relief": "Your tax reliefs against each limit, and a possible refund",
+		"what-you-own":
+			"Savings, investments and things you own, against what you owe",
 		map: "Your EPF savings by 60",
 		articles: "What's changing, and how it affects your numbers",
 		about: "How Petawang works things out",
 		ccris: "Bank Negara Malaysia's record of loans",
 		interest: "On the balance or flat rate",
+		/** Draft (#308). */
+		"savings-and-investments": "What each kind is, and who oversees it",
+		/** Drafts (#321). */
+		"check-a-firm": "The public registers, and what each tells you",
+		"epf-accounts": "Persaraan, Sejahtera and Fleksibel, and from 55",
 		epf: "Retirement savings: your share and your employer's",
 		socso: "Cover for injury at work and for disability",
 		eis: "Cover if you lose your job",
@@ -153,11 +181,13 @@ export const NAV = {
 		| "salary"
 		| "commitments"
 		| "tax-relief"
+		| "what-you-own"
 		| "map"
 		| "articles"
 		| "about"
-		| LoanGuideId
-		| DeductionGuideId
+		| GuideId
+		// A section the Guides list (`GUIDE_SECTIONS`, #321).
+		| "epf-accounts"
 		| SchemeId,
 		string
 	>,

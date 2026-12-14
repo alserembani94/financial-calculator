@@ -34,6 +34,7 @@ const PATHS = [
 	"/salary",
 	"/commitments",
 	"/tax-relief",
+	"/what-you-own",
 	"/map",
 	"/epf",
 	"/socso",
@@ -42,11 +43,14 @@ const PATHS = [
 	"/reliefs",
 	"/ccris",
 	"/interest",
+	"/savings-and-investments",
+	"/check-a-firm",
 	"/about",
 	"/no-such-page",
 	"/ms/salary",
 	"/ms/commitments",
 	"/ms/tax-relief",
+	"/ms/what-you-own",
 	"/ms/map",
 	"/ms/epf",
 	"/ms/socso",
@@ -55,6 +59,8 @@ const PATHS = [
 	"/ms/reliefs",
 	"/ms/ccris",
 	"/ms/interest",
+	"/ms/savings-and-investments",
+	"/ms/check-a-firm",
 	"/ms/about",
 	"/ms/no-such-page",
 ];
@@ -279,7 +285,9 @@ test.describe("Tab scrolls the drawer to what it focuses (QA122-1)", () => {
 			await atRest(page);
 			const motion = drawer(page).getByRole("radiogroup", { name: "Motion" });
 			let reached = false;
-			for (let i = 0; i < 20 && !reached; i++) {
+			// Past every link in the drawer: 18 with How to check a firm or scheme and Your EPF
+			// accounts twice (#321), then the language link and Appearance.
+			for (let i = 0; i < 30 && !reached; i++) {
 				await page.keyboard.press("Tab");
 				reached = await motion.evaluate((g) =>
 					g.contains(document.activeElement),
@@ -335,7 +343,11 @@ test.describe("the drawer", () => {
 			// The Tools group (#324), Commitments' tile with its line, then Tax relief's (#326).
 			"CommitmentsLoans and other monthly payments against your take-home",
 			"Tax reliefYour tax reliefs against each limit, and a possible refund",
+			// What you own (#307), the third.
+			"What you ownSavings, investments and things you own, against what you owe",
 			"EPF",
+			// Your EPF accounts (#321), a section of EPF's page, right after it.
+			"Your EPF accounts",
 			"SOCSO",
 			"EIS",
 			"PCB",
@@ -344,6 +356,11 @@ test.describe("the drawer", () => {
 			// The Guides' Loans and credit group (#224, #225).
 			"What is CCRIS?",
 			"How loan interest works",
+			// The Guides' Savings and investments group (#308), with How to check a firm or scheme
+			// and Your EPF accounts (#321).
+			"Kinds of savings and investments",
+			"How to check a firm or scheme",
+			"Your EPF accounts",
 			// Articles before About, with its line (#166), after the Guides as in More.
 			"ArticlesWhat's changing, and how it affects your numbers",
 			/^About/,
@@ -352,16 +369,32 @@ test.describe("the drawer", () => {
 		await expect(nav.getByRole("heading", { name: "Tools" })).toBeVisible();
 		await expect(
 			nav.getByRole("list", { name: "Tools" }).getByRole("link"),
-		).toHaveText([/^Commitments/, /^Tax relief/]);
-		// Each Guides group is a list named by its heading, More's section names (#224).
+		).toHaveText([/^Commitments/, /^Tax relief/, /^What you own/]);
+		// Each Guides group is a list named by its heading, More's section names (#224, #308).
 		await expect(
 			nav.getByRole("list", { name: "Guides: Deductions" }).getByRole("link"),
-		).toHaveText(["EPF", "SOCSO", "EIS", "PCB", "How tax relief works"]);
+		).toHaveText([
+			"EPF",
+			"Your EPF accounts",
+			"SOCSO",
+			"EIS",
+			"PCB",
+			"How tax relief works",
+		]);
 		await expect(
 			nav
 				.getByRole("list", { name: "Guides: Loans and credit" })
 				.getByRole("link"),
 		).toHaveText(["What is CCRIS?", "How loan interest works"]);
+		await expect(
+			nav
+				.getByRole("list", { name: "Guides: Savings and investments" })
+				.getByRole("link"),
+		).toHaveText([
+			"Kinds of savings and investments",
+			"How to check a firm or scheme",
+			"Your EPF accounts",
+		]);
 		// Articles and About headed "Petawang", as in More (PM324-1).
 		await expect(
 			nav.getByRole("list", { name: "Petawang" }).getByRole("link"),
@@ -370,6 +403,7 @@ test.describe("the drawer", () => {
 			"Tools",
 			"Guides: Deductions",
 			"Guides: Loans and credit",
+			"Guides: Savings and investments",
 			"Petawang",
 		]);
 		await expect(drawer(page).locator("a[hreflang]")).toHaveText(
@@ -456,6 +490,9 @@ test.describe("the drawer", () => {
 		// Tax relief (#326), the second tool.
 		["/commitments", "Tax relief", "/tax-relief"],
 		["/ms/map", "Pelepasan cukai", "/ms/tax-relief"],
+		// What you own (#307), the third tool.
+		["/tax-relief", "What you own", "/what-you-own"],
+		["/ms/salary", "Harta anda", "/ms/what-you-own"],
 		["/map", "About", "/about"],
 		["/about", "Articles", "/articles"],
 		["/ms/articles", "Tentang", "/ms/about"],
@@ -469,6 +506,27 @@ test.describe("the drawer", () => {
 		// How tax relief works (#334), under Deductions after PCB.
 		["/pcb", "How tax relief works", "/reliefs"],
 		["/ms/reliefs", "PCB", "/ms/pcb"],
+		[
+			"/interest",
+			"Kinds of savings and investments",
+			"/savings-and-investments",
+		],
+		[
+			"/ms/savings-and-investments",
+			"Cara faedah pinjaman dikira",
+			"/ms/interest",
+		],
+		// How to check a firm or scheme (#321), after it.
+		[
+			"/savings-and-investments",
+			"How to check a firm or scheme",
+			"/check-a-firm",
+		],
+		[
+			"/ms/check-a-firm",
+			"Jenis simpanan dan pelaburan",
+			"/ms/savings-and-investments",
+		],
 	] as const)
 		test(`${from}: following ${link} closes the drawer and lands on ${to}, its h1 focused`, async ({
 			page,
@@ -639,20 +697,26 @@ test.describe("the drawer", () => {
 			"/ms/map",
 			"/ms/commitments",
 			"/ms/tax-relief",
+			"/ms/what-you-own",
 			"/ms/epf",
+			// Your EPF accounts (#321), under Deductions after EPF and under Savings and investments.
+			"/ms/epf#your-epf-accounts",
 			"/ms/socso",
 			"/ms/eis",
 			"/ms/pcb",
 			"/ms/reliefs",
 			"/ms/ccris",
 			"/ms/interest",
+			"/ms/savings-and-investments",
+			"/ms/check-a-firm",
+			"/ms/epf#your-epf-accounts",
 			"/ms/articles",
 			"/ms/about",
 		]);
 		// The Tools group, headed "Alatan" (#324).
 		await expect(
 			drawer(page).getByRole("list", { name: "Alatan" }).getByRole("link"),
-		).toHaveText([/^Komitmen/, /^Pelepasan cukai/]);
+		).toHaveText([/^Komitmen/, /^Pelepasan cukai/, /^Harta anda/]);
 		// Artikel and Tentang headed "Petawang", as in Lagi (PM324-1).
 		await expect(
 			drawer(page).getByRole("list", { name: "Petawang" }).getByRole("link"),
@@ -703,6 +767,10 @@ test.describe("axe at 375px", () => {
 		"/ms/interest",
 		"/reliefs",
 		"/ms/reliefs",
+		"/savings-and-investments",
+		"/ms/savings-and-investments",
+		"/check-a-firm",
+		"/ms/check-a-firm",
 		"/ms/no-such-page",
 	])
 		test(`${path}: nothing, in light and dark, closed and with the drawer open`, async ({
@@ -732,4 +800,24 @@ test.describe("axe at 375px", () => {
 				await context.close();
 			}
 		});
+});
+
+// "Your EPF accounts" (#321) from the drawer, on a Malay page: the section's h2 takes focus, not the
+// h1 above it (QA321-1, CR321-14).
+test("the drawer's Your EPF accounts focuses the section's heading, on a Malay page (#321)", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 375, height: 760 });
+	await page.goto("/ms/check-a-firm");
+	await menuButton(page).click();
+	await drawer(page)
+		.getByRole("link", { name: "Akaun KWSP anda" })
+		.first()
+		.press("Enter");
+	await expect(page).toHaveURL(/\/ms\/epf#your-epf-accounts$/);
+	const heading = page.locator("#your-epf-accounts");
+	await expect(heading).toBeFocused();
+	await expect(heading).toHaveText("Akaun KWSP anda");
+	await expect(heading).toBeInViewport();
+	await expect(h1(page)).not.toBeFocused();
 });

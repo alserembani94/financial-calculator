@@ -101,7 +101,7 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Cancel | Cancel | Batal |
 | Remove (edit form) | Remove this commitment | Buang komitmen ini |
 | Remove confirm | Remove {name}? | Buang {name}? |
-| Remove confirm buttons | Remove · Keep | Buang · Simpan |
+| Remove confirm buttons | Remove · Keep | Buang · Kekalkan |
 | Type is fixed note | To change the kind, remove this one and add a new one. | Untuk menukar jenis, buang yang ini dan tambah yang baharu. |
 
 ### 5.2 Per kind
@@ -287,7 +287,7 @@ Build note (#227): the OFS became the Financial Markets Ombudsman Service (FMOS)
 | Storage blocked | This browser isn't saving details, so your commitments last only while this tab is open. | Pelayar ini tidak menyimpan butiran, jadi komitmen anda kekal selagi tab ini dibuka sahaja. |
 | Storage blocked, second sentence (draft, #223, QA218-3) | Changing the language reloads the page, so they'd be lost. | Jika anda menukar bahasa, halaman ini dimuatkan semula dan komitmen anda akan hilang. |
 | Clear saved details confirm | This clears everything Petawang keeps about you on this device: your salary, savings and commitments. Language and display settings stay. | Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan dan komitmen. Tetapan bahasa dan paparan kekal. |
-| Clear saved details confirm, buttons (#223: Keep from §5.1) | Clear saved details · Keep | Kosongkan butiran yang disimpan · Simpan |
+| Clear saved details confirm, buttons (#223: Keep from §5.1) | Clear saved details · Keep | Kosongkan butiran yang disimpan · Kekalkan |
 
 ## 12. On Salary and Your map
 

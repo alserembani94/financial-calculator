@@ -10,7 +10,10 @@ import { SITE_WORDS } from "./words";
 
 const quiet = "text-small text-content-secondary";
 
-/** A headed section: its h2 names it for screen readers. */
+/**
+ * A headed section: its h2 names it for screen readers. A link to the h2 on the same page (a
+ * guide's "On this page", #308) scrolls it to just under the top, as an article's headings do.
+ */
 export function Section({
 	id,
 	title,
@@ -22,7 +25,7 @@ export function Section({
 }) {
 	return (
 		<section aria-labelledby={id} className="flex flex-col gap-3">
-			<h2 id={id} className="text-title-sm">
+			<h2 id={id} className="scroll-mt-4 text-title-sm">
 				{title}
 			</h2>
 			{children}

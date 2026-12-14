@@ -29,6 +29,8 @@ export const FOOTER: Words<typeof en.FOOTER> = {
 	},
 	deductions: (links) => ["Potongan: ", ...danList(links), "."],
 	loans: (links) => ["Pinjaman dan kredit: ", ...dotList(links)],
+	// Copy §1 "Footer line" (#308).
+	savings: (links) => ["Simpanan dan pelaburan: ", ...dotList(links)],
 	about: "Tentang Petawang dan cara pengiraannya",
 	/** The brand's Malay footer disclaimer, word for word (docs/brand.md, "Standard wording in Malay"). */
 	disclaimer:
@@ -60,26 +62,42 @@ export const NAV: Words<typeof en.NAV> = {
 	tools: "Alatan",
 	commitments: "Komitmen",
 	"tax-relief": "Pelepasan cukai",
+	"what-you-own": "Harta anda",
 	map: "Peta anda",
 	articles: "Artikel",
 	about: "Tentang",
 	more: "Lagi",
 	guidesDeductions: "Panduan: Potongan",
 	guidesLoans: "Panduan: Pinjaman dan kredit",
+	// Copy §1 "More: new guides section" (#308).
+	guidesSavings: "Panduan: Simpanan dan pelaburan",
 	petawang: "Petawang",
 	reliefs: "Memahami pelepasan cukai",
 	ccris: "Apa itu CCRIS?",
 	interest: "Cara faedah pinjaman dikira",
+	"savings-and-investments": "Jenis simpanan dan pelaburan",
+	// Drafts (#321), written from the meaning.
+	"check-a-firm": "Cara menyemak syarikat atau skim",
+	"epf-accounts": "Akaun KWSP anda",
 	lines: {
 		salary: "Gaji bersih anda dan setiap potongannya",
 		commitments: "Pinjaman dan bayaran bulanan lain berbanding gaji bersih",
 		"tax-relief":
 			"Pelepasan cukai anda berbanding setiap had, dan anggaran bayaran balik",
+		"what-you-own":
+			"Simpanan, pelaburan dan barang milik anda, berbanding hutang anda",
 		map: "Simpanan KWSP anda menjelang umur 60",
 		articles: "Perubahan terkini dan kesannya pada angka anda",
 		about: "Cara Petawang mengira",
 		ccris: "Rekod pinjaman Bank Negara Malaysia",
 		interest: "Atas baki atau kadar rata",
+		// Draft (#308), written from the meaning.
+		"savings-and-investments":
+			"Apa itu setiap jenis dan siapa yang mengawal selianya",
+		// Drafts (#321), written from the meaning.
+		"check-a-firm": "Daftar awam dan apa yang ditunjukkan oleh setiap daftar",
+		"epf-accounts":
+			"Persaraan, Sejahtera dan Fleksibel, serta perubahan pada umur 55",
 		epf: "Simpanan persaraan yang dicarum oleh anda dan majikan",
 		socso: "Perlindungan jika anda cedera semasa bekerja atau hilang upaya",
 		eis: "Perlindungan jika anda kehilangan pekerjaan",

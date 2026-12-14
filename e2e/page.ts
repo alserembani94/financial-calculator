@@ -6,6 +6,8 @@ import { expect, type Page } from "@playwright/test";
 /** The key the screen saves Details under (`src/salary/storage.ts`). */
 export const SALARY_KEY = "petawang-salary";
 export const THEME_KEY = "petawang-theme";
+/** What you own's record: since #311 it also keeps Your map's EPF figure, in its EPF item. */
+export const WHAT_YOU_OWN_KEY = "petawang-what-you-own";
 
 export type Theme = "light" | "dark";
 
