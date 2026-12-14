@@ -5,7 +5,14 @@
 // checked against What you own's own hero, rendered from the same storage.
 
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -154,6 +161,12 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 	const simulatorLink = () => screen.queryByRole("link", { name: W.simulator });
 	const figure = (name: string) =>
 		card()?.querySelector(`[data-figure="${name}"]`) ?? null;
+	const dsr = () =>
+		document
+			.querySelector('[data-figure="dsr"]')
+			?.getAttribute("data-basis-points");
+	const ndi = () =>
+		document.querySelector('[data-figure="ndi"]')?.getAttribute("data-sen");
 
 	async function visit(at: string) {
 		const router = getRouter(createMemoryHistory({ initialEntries: [at] }));
@@ -179,6 +192,8 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 		vi.useRealTimers();
 		clear();
 		localStorage.clear();
+		// A link's details left showing stay in this tab's sessionStorage.
+		sessionStorage.clear();
 	});
 
 	describe("Your map: the net worth card (#319, copy §14)", () => {
@@ -319,6 +334,88 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			expect(figure("without-epf")?.getAttribute("data-sen")).toBe("-10620000");
 			await fromOtherTab(whatYouOwnStorageKey, null);
 			expect(card()).toBeNull();
+		});
+
+		it("hidden again once Akaun Persaraan is emptied here, when EPF held nothing else", async () => {
+			salary();
+			await visit(path);
+			const user = userEvent.setup();
+			const field = screen.getByRole("textbox", { name: W.field });
+			await user.type(field, "45000");
+			await waitFor(() =>
+				expect(figure("net-worth")?.getAttribute("data-sen")).toBe("4500000"),
+			);
+			await user.clear(field);
+			await waitFor(() => expect(card()).toBeNull());
+			expect(screen.queryByText(W.link)).toBeNull();
+		});
+
+		it("a Commitments change in another tab leaves a link's lines, and the card's figure, as they were (#229)", async () => {
+			salary();
+			own(ITEMS);
+			commitments([]);
+			await visit(`${path}#gross=8000&age=40&card=6200`);
+			const before = {
+				net: figure("net-worth")?.getAttribute("data-sen"),
+				dsr: dsr(),
+				ndi: ndi(),
+			};
+			expect(before.net).toBe(String(30_250_051 - 620_000));
+			expect(before.dsr).toBeDefined();
+			await fromOtherTab(commitmentsStorageKey, owing(LINES));
+			expect({
+				net: figure("net-worth")?.getAttribute("data-sen"),
+				dsr: dsr(),
+				ndi: ndi(),
+			}).toEqual(before);
+			expect(screen.getByRole("button", { name: W.discard })).toBeVisible();
+		});
+
+		it.each([
+			["saved details", ""],
+			["a link's details only, unsaved", "#gross=8000&age=40"],
+		])("the DSR and NDI cards follow Commitments changed in another tab, with %s showing", async (_, hash) => {
+			salary();
+			own(ITEMS);
+			commitments([{ kind: "car", amount: 115_483 }]);
+			// What a fresh visit shows with the house loan and the card, the other tab's list.
+			commitments(LINES);
+			const fresh = await visit(`${path}${hash}`);
+			const expected = { dsr: dsr(), ndi: ndi() };
+			fresh.unmount();
+			commitments([{ kind: "car", amount: 115_483 }]);
+			await visit(`${path}${hash}`);
+			expect(dsr()).not.toBe(expected.dsr);
+			await fromOtherTab(commitmentsStorageKey, owing(LINES));
+			expect({ dsr: dsr(), ndi: ndi() }).toEqual(expected);
+			expect(figure("net-worth")?.getAttribute("data-sen")).toBe("19630051");
+			if (hash)
+				expect(screen.getByRole("button", { name: W.discard })).toBeVisible();
+		});
+
+		it("while a link's details show, follows Your map's figure saved to Salary's record by another tab (an older build), as What you own does", async () => {
+			salary();
+			own(ITEMS);
+			await visit(`${path}#gross=8000&age=40`);
+			expect(figure("net-worth")?.getAttribute("data-sen")).toBe("30250051");
+			// An older build's Your map saves RM 50,000.00 to Salary's record only.
+			const record = JSON.parse(localStorage.getItem(salaryStorageKey) ?? "{}");
+			await fromOtherTab(
+				salaryStorageKey,
+				JSON.stringify({
+					...record,
+					savingsNow: {
+						amount: 5_000_000,
+						band: "under-55",
+						enteredOn: "2026-12-07",
+					},
+				}),
+			);
+			const shown = figure("net-worth")?.getAttribute("data-sen");
+			expect(shown).toBe(String(30_250_051 + 500_000));
+			expect(screen.getByRole("button", { name: W.discard })).toBeVisible();
+			cleanup();
+			expect((await hero()).net).toBe(shown);
 		});
 
 		it("gone once Clear saved details has cleared What you own", async () => {

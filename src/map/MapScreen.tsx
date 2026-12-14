@@ -251,8 +251,10 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	// Another tab changed the shared figure (What you own's record, #311), or Salary's record: its
 	// details, the copy of the figure an older build wrote, or Clear saved details, which removes
 	// both records key by key (QA311-2). Show what's kept now. A `null` key is all of storage
-	// cleared by something else (the browser's own tools): read again too. Never over a link's
-	// unsaved details, which don't read it.
+	// cleared by something else (the browser's own tools): read again too. The two records are
+	// brought into step in every case, as What you own does (CR319-1): that reads only the saved
+	// Salary record. What shows is read again only while no link's unsaved details show, which
+	// don't read it.
 	//
 	// The net worth card (#319) follows What you own's list and the saved age in every case, as What
 	// you own does, a link's details showing or not; and Commitments, unless a link's lines show
@@ -271,8 +273,10 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 				event.key !== salaryStorageKey
 			)
 				return;
+			// Always, as What you own does: it reads only the saved Salary record, so it's safe over a
+			// link's unsaved details, and the card then counts what What you own's hero counts.
+			syncAfter(event);
 			if (!unsaved) {
-				syncAfter(event);
 				const next = shownDetails();
 				setShown(next);
 				setRestored(mapDetails(next));
