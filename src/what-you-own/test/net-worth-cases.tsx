@@ -516,11 +516,18 @@ export function netWorthCases(W: NetWorthWords) {
 				expect(heroCard().className).toBe("lg:sticky lg:top-8 lg:z-10");
 				// The split scrolls: only the card sticks (#284, 2).
 				expect(split()?.closest("[data-sticks]")).toBeNull();
+				// What's after it in its column is scrolled to clear of its bottom: its top (none in
+				// jsdom) and its height (#322, WCAG 2.4.11).
+				const clear = () =>
+					heroCard().parentElement?.style.getPropertyValue("--net-worth-clear");
+				expect(clear()).toBe("300px");
 				width.resize(false);
 				expect(heroCard()).not.toHaveAttribute("data-sticks");
 				expect(heroCard().className).toBe("");
+				expect(clear()).toBe("");
 				width.resize(true);
 				expect(heroCard()).toHaveAttribute("data-sticks");
+				expect(clear()).toBe("300px");
 			});
 
 			it("scrolls with the page when it's taller than the window with 2rem above and below", async () => {
@@ -553,8 +560,9 @@ export function netWorthCases(W: NetWorthWords) {
 				expect(heroCard()).not.toHaveAttribute("data-sticks");
 				expect(observed).toEqual([]);
 				width.resize(true);
-				// The fit is watched from the moment it's wide, and it doesn't fit.
-				expect(observed).toHaveLength(1);
+				// The fit is watched from the moment it's wide, and it doesn't fit. (The card's bottom is
+				// watched too, for the moment before the fit is read; #322.)
+				expect(observed.length).toBeGreaterThanOrEqual(1);
 				expect(heroCard()).not.toHaveAttribute("data-sticks");
 				expect(heroCard().className).toBe("");
 			});

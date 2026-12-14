@@ -1611,31 +1611,13 @@ test.describe("What you own, Your map's net worth card and the Malay guides (#32
 				for (const key of ["Tab", "Shift+Tab"] as const) {
 					const { stops, problems } = await walk(page, key);
 					expect(stops, `${at} list ${key}`).toBeGreaterThanOrEqual(8);
-					// TODO(#322 product bug, reported to the owner): from lg, Shift+Tab onto a source link
-					// in "Against your commitments" (BNM's Financial Stability Review) scrolls it to the
-					// window's top, wholly under the sticky net worth card (WCAG 2.4.11). Current
-					// behaviour asserted here; drop this filter once the card no longer hides it.
-					const hidden = (p: string) =>
-						width === 1280 &&
-						key === "Shift+Tab" &&
-						p.startsWith("hidden under a sticky or fixed element: BNM,");
-					expect(
-						problems.filter((p) => !hidden(p)),
-						`${at} list ${key}`,
-					).toEqual([]);
+					// From lg, Shift+Tab onto a source link under the sticky net worth card (BNM's
+					// Financial Stability Review in Against your commitments) stops clear of the card.
+					expect(problems, `${at} list ${key}`).toEqual([]);
 				}
-				// TODO(#322 product bug, reported to the owner): at 100% text on a laptop, each row's
-				// Edit is 30px wide (its button has no side padding, px-0), and "Change these on
-				// Commitments", a link alone on its line, is 24px tall: both under the 44px targets
-				// (spec #13 §8). Current behaviour asserted here; drop this filter once they're 44px.
-				const small = (t: string) =>
-					width === 1280 &&
-					(/^(Edit|Ubah) .+, RM\s[\d,.]+ \d+×44$/.test(t) ||
-						/^(Change these on Commitments|Ubah di Komitmen) \d+×\d+$/.test(t));
-				expect(
-					(await smallTargets(page)).filter((t) => !small(t)),
-					`${at} list`,
-				).toEqual([]);
+				// Each row's Edit and "Change these on Commitments", alone on its line, are 44px
+				// targets at 100% text on a laptop too (spec #13 §8).
+				expect(await smallTargets(page), `${at} list`).toEqual([]);
 				// The property's form: its fields, its share, the loan choice and Remove.
 				await page.getByRole("button", { name: form }).click();
 				const sheet = page.getByRole("dialog");
@@ -1678,12 +1660,11 @@ test.describe("What you own, Your map's net worth card and the Malay guides (#32
 					if (stop && !stop.onTop) covered.push(stop.name);
 				}
 				expect([...new Set(covered)], `${at} form covered`).toEqual([]);
-				// The page under the sheet is measured too: its known small targets as above. React
-				// Aria's Dismiss ("Tutup" in Malay) is a 1px visually hidden button for screen readers,
-				// never tapped, as in the display panel above.
+				// The page under the sheet is measured too. React Aria's Dismiss ("Tutup" in Malay) is a
+				// 1px visually hidden button for screen readers, never tapped, as in the display panel above.
 				expect(
 					(await smallTargets(page)).filter(
-						(t) => !small(t) && t !== "Dismiss 1×1" && t !== "Tutup 1×1",
+						(t) => t !== "Dismiss 1×1" && t !== "Tutup 1×1",
 					),
 					`${at} form`,
 				).toEqual([]);

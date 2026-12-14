@@ -61,6 +61,12 @@ export const EPF_ROW_ID = "own-epf";
 export const EPF_EDIT_ID = "own-epf-edit";
 
 /**
+ * Each row's Edit, at the row's end: a 44px target however short its word (WCAG 2.5.8; "Edit" is
+ * 30px wide on its own), its text kept against the row's end so every row's Edit still lines up (#322).
+ */
+export const EDIT_CLASS = "min-w-11 justify-end px-0";
+
+/**
  * EPF's row (#311): its accounts as the age shows them, any note on them, the voluntary amount, the
  * i-Invest units on their own line outside the EPF total, the "as at" month, the EPF total and
  * Edit. Before anything is entered, "Not entered yet". It has no Remove (story 34).
@@ -144,7 +150,7 @@ export function EpfRow({
 							? LIST.editNotEntered(name)
 							: LIST.editLabel(name, total)
 					}
-					className="px-0"
+					className={EDIT_CLASS}
 					onPress={onEdit}
 				>
 					{LIST.edit}

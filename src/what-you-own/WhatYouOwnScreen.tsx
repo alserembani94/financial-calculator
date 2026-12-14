@@ -21,6 +21,7 @@ import {
 	Link,
 	MoneyField,
 	NumberField,
+	ownLineLink,
 	Radio,
 	RadioGroup,
 	ResultFigure,
@@ -71,7 +72,7 @@ import {
 	type WhatYouOwn,
 	whatYouOwn,
 } from "./calculate";
-import { EPF_EDIT_ID, EpfForm, EpfRow } from "./EpfForm";
+import { EDIT_CLASS, EPF_EDIT_ID, EpfForm, EpfRow } from "./EpfForm";
 import { EPF_HASH, editHashId } from "./epf";
 import { loadOwn, savedAge, saveEpf, syncAfter } from "./epf-store";
 import {
@@ -581,7 +582,7 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 				</div>
 				{/* The results stretch the page's height, so the net worth card can stay in view all the
 				    way down the list (#284, 2). */}
-				<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:self-stretch">
+				<div className={RESULTS}>
 					<NetWorth result={result} left={measured.waterfall?.left ?? null} />
 					{result.own > 0 ? <Split result={result} /> : null}
 					<AgainstCommitments
@@ -653,6 +654,42 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 }
 
 /**
+ * The results column from `lg`: the net worth card, then the split, Against your commitments and How
+ * it's worked out. Everything after the card is scrolled to 1rem clear of its bottom while it sticks,
+ * room for a focus ring (`keepClearOf`); with no `--net-worth-clear` the margin is invalid, so 0.
+ */
+const RESULTS =
+	"flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:self-stretch lg:[&>*+*_*]:scroll-mt-[calc(var(--net-worth-clear)+1rem)]";
+
+/**
+ * While the net worth card sticks, a stop in the results column under it (a source link in Against
+ * your commitments, say) would scroll to the window's top on Shift+Tab, wholly under the card
+ * (WCAG 2.4.11, #322). So the column gets `--net-worth-clear`, how far down the card's bottom sits
+ * when stuck (its `top` plus its height, both read back from the page), and its blocks after the
+ * card keep that much room above them when scrolled to (`RESULTS`). Returns the way to stop.
+ */
+function keepClearOf(card: HTMLElement) {
+	const column = card.parentElement;
+	if (!column) return;
+	const update = () => {
+		const top = Number.parseFloat(getComputedStyle(card).top) || 0;
+		column.style.setProperty(
+			"--net-worth-clear",
+			`${top + card.offsetHeight}px`,
+		);
+	};
+	const observer = new ResizeObserver(update);
+	observer.observe(card);
+	window.addEventListener("resize", update);
+	update();
+	return () => {
+		observer.disconnect();
+		window.removeEventListener("resize", update);
+		column.style.removeProperty("--net-worth-clear");
+	};
+}
+
+/**
  * Net worth (copy §3, #312): what's owned less what's owed, with how it's made under it, the
  * figure without EPF and the line below zero. The loans not counted are said in What you owe,
  * beside the lines they're about, as prototype A has it (PM312-1).
@@ -678,6 +715,10 @@ function NetWorth({
 		if (!card.current || !wide) return;
 		return watchFits(card.current, setFits);
 	}, [wide]);
+	useEffect(() => {
+		if (!card.current || !wide || !fits) return;
+		return keepClearOf(card.current);
+	}, [wide, fits]);
 	return (
 		<div
 			ref={card}
@@ -1200,7 +1241,9 @@ function Owed({ result }: { result: WhatYouOwn }) {
 							</p>
 						) : (
 							<p>
-								<Link href={href("/commitments")}>{OWE.change}</Link>
+								<Link href={href("/commitments")} className={ownLineLink}>
+									{OWE.change}
+								</Link>
 							</p>
 						)}
 					</>
@@ -1365,7 +1408,7 @@ function OwnList({
 													id={editId(item)}
 													variant="tertiary"
 													aria-label={LIST.editLabel(name, value)}
-													className="px-0"
+													className={EDIT_CLASS}
 													onPress={() =>
 														onEdit({ at: "form", kind: item.kind, item })
 													}
