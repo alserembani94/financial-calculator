@@ -342,13 +342,20 @@ describe("the Kinds of savings and investments page (#308)", () => {
 				);
 				const shown = FACTS.filter((name) => words[name] !== undefined);
 				expect(terms, kind).toEqual(shown.map((name) => SAVINGS.labels[name]));
-				// A check line is followed by the line to How to check a firm or scheme (#321).
+				// A check line is followed by the line to How to check a firm or scheme, and EPF's
+				// taking money out by the line to Your EPF accounts (#321).
 				expect(values, kind).toEqual(
-					shown.map((name) =>
-						name === "check"
-							? `${factOnPage(words[name] as en.Fact, siteEn.CONTROLS.newTab)} ${SAVINGS.checkGuide} ${en.CHECK_FIRM.title}`
-							: factOnPage(words[name] as en.Fact, siteEn.CONTROLS.newTab),
-					),
+					shown.map((name) => {
+						const line = factOnPage(
+							words[name] as en.Fact,
+							siteEn.CONTROLS.newTab,
+						);
+						if (name === "check")
+							return `${line} ${SAVINGS.checkGuide} ${en.CHECK_FIRM.title}`;
+						if (kind === "epf" && name === "takingOut")
+							return `${line} ${SAVINGS.accountsGuide} ${siteEn.NAV["epf-accounts"]}`;
+						return line;
+					}),
 				);
 				// Its links: each to its source on the publisher's site, in a new tab.
 				const { check, shariah, record } = KIND_SOURCES[kind];
@@ -360,6 +367,7 @@ describe("the Kinds of savings and investments page (#308)", () => {
 					...[shariah, record, check]
 						.filter((s) => s !== undefined)
 						.map((s) => [s.href.en, "_blank"]),
+					...(kind === "epf" ? [["/epf#your-epf-accounts", null]] : []),
 					...(check ? [["/check-a-firm", null]] : []),
 				]);
 			}
@@ -377,7 +385,8 @@ describe("the Kinds of savings and investments page (#308)", () => {
 			container.querySelectorAll('[data-fact="emergency-cash"]'),
 		).toHaveLength(1);
 		// No calculator: nothing to fill in, no button, and no link into the app: its only links on
-		// the site go to How to check a firm or scheme, one after each check line (#321).
+		// the site go to How to check a firm or scheme, one after each check line, and to Your EPF
+		// accounts, after EPF's taking money out (#321).
 		expect(
 			main.querySelectorAll("input, textarea, select, [contenteditable]"),
 		).toHaveLength(0);
@@ -387,7 +396,9 @@ describe("the Kinds of savings and investments page (#308)", () => {
 			.map((a) => a.getAttribute("href"))
 			.filter((href) => href?.startsWith("/"));
 		expect(own.length).toBeGreaterThan(0);
-		expect(new Set(own)).toEqual(new Set(["/check-a-firm"]));
+		expect(new Set(own)).toEqual(
+			new Set(["/check-a-firm", "/epf#your-epf-accounts"]),
+		);
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
@@ -612,9 +623,13 @@ describe("what the page never shows (#308, the owner's rules on #301)", () => {
 		expect([...figures.used].sort()).toEqual([...ALLOWED_FIGURES].sort());
 		// No name but the public bodies', the schemes', the Acts' and the sources' own (QA308-4).
 		// The link to How to check a firm or scheme is a title, its first word capitalised after a
-		// check line's colon: its words are taken out, not allowed as names (CR321-10).
+		// check line's colon: its words are taken out, not allowed as names (CR321-10). So are the
+		// words of the link to Your EPF accounts, after EPF's taking money out.
 		const title = (lang === "en" ? en : ms).CHECK_FIRM.title;
-		const lines = (await pageLines(lang)).replaceAll(` ${title}`, "");
+		const accounts = (lang === "en" ? siteEn : siteMs).NAV["epf-accounts"];
+		const lines = (await pageLines(lang))
+			.replaceAll(` ${title}`, "")
+			.replaceAll(` ${accounts}`, "");
 		expect([...capitalisedIn(lines)].sort()).toEqual(
 			[...SAVINGS_PROPER_NAMES[lang]].sort(),
 		);

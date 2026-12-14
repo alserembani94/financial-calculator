@@ -19,4 +19,8 @@ mapNetWorthCases({
 	clear: "Clear saved details",
 	discard: "Discard",
 	empty: "Your map starts from your salary",
+	intro:
+		"Each measure next to a published benchmark, with its own signal. Nothing is added up into a score.",
+	introNetWorth:
+		"Net worth, at the end, is What you own's figure: it has no benchmark, so it has no signal.",
 });

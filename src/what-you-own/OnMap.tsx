@@ -14,6 +14,12 @@ import type { Item } from "./index";
 import { WHAT_YOU_OWN_WORDS } from "./words";
 
 /**
+ * Whether Your map shows the net worth card: once anything is entered on What you own (EPF, even
+ * at 0.00 in every account, counts). Your map's intro says so only then (`PAGE.netWorth`, #319).
+ */
+export const showsNetWorth = (items: readonly Item[]) => items.length > 0;
+
+/**
  * Your map's net worth card: net worth, "Without EPF: {amount}" and "See What you own". Nothing
  * while What you own's list is empty, EPF not entered and nothing else added: What you own shows
  * its empty state then, and the card would show what's owed on Commitments alone as a net worth.
@@ -39,7 +45,7 @@ export function NetWorthOnMap({
 	// This month, read once as the page arrives, as What you own reads it.
 	const [month] = useState(thisMonth);
 	const headingId = useId();
-	if (items.length === 0) return null;
+	if (!showsNetWorth(items)) return null;
 	const { net, withoutEpf } = whatYouOwn(items, { age, lines, month });
 	return (
 		<section aria-labelledby={headingId}>

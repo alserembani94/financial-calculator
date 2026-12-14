@@ -25,4 +25,8 @@ mapNetWorthCases({
 	clear: "Kosongkan butiran yang disimpan",
 	discard: "Buang",
 	empty: "Peta anda bermula dengan gaji anda",
+	intro:
+		"Setiap ukuran dibandingkan dengan penanda aras yang diterbitkan, dan setiap satu ada isyaratnya sendiri. Ukuran-ukuran ini tidak digabungkan menjadi satu angka.",
+	introNetWorth:
+		"Nilai bersih di hujung halaman ialah angka daripada Harta anda: tiada penanda aras untuknya, jadi tiada isyarat.",
 });

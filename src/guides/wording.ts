@@ -190,6 +190,12 @@ export const SAVINGS = {
 	 * link to "How to check a firm or scheme", whose own words (its title) end the line.
 	 */
 	checkGuide: "More on each register:",
+	/**
+	 * After EPF's "Taking money out" line (#321, copy §26, owner approved the link, 2026-12-14;
+	 * wording draft): the words before the link to "Your EPF accounts" on the EPF page, whose own
+	 * words (the Guides' name for it) end the line.
+	 */
+	accountsGuide: "More on each account:",
 	/** The facts' names, the same for every kind. */
 	labels: {
 		whatItIs: "What it is",

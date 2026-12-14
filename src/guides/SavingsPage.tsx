@@ -2,6 +2,8 @@ import { RouterProvider } from "react-aria-components";
 import { Link, ownLineLink } from "#/design-system";
 import { usePageHref, useWords } from "#/site/page-language";
 import { Section } from "#/site/ReadingPage";
+import { sectionPath } from "#/site/site-pages";
+import { SITE_WORDS } from "#/site/words";
 import { GuidePage, sentence } from "./GuidePage";
 import { SourceLink } from "./SourceLink";
 import {
@@ -76,6 +78,25 @@ function CheckGuide() {
 	);
 }
 
+/**
+ * After EPF's "Taking money out" line (#321, copy §26, owner approved): a link to "Your EPF
+ * accounts" on the EPF page, which explains each account, on its own line, the link a 44px target,
+ * named as the Guides name the section, as "More on each register:" is laid out (`CheckGuide`).
+ */
+function AccountsGuide() {
+	const { SAVINGS } = useWords(GUIDE_WORDS);
+	const { NAV } = useWords(SITE_WORDS);
+	const href = usePageHref();
+	return (
+		<p className="flex min-h-11 flex-wrap items-center gap-x-1">
+			{SAVINGS.accountsGuide}{" "}
+			<Link href={href(sectionPath("epf-accounts"))} className={ownLineLink}>
+				{NAV["epf-accounts"]}
+			</Link>
+		</p>
+	);
+}
+
 /** A fact: its sentence, or its sentence and then its link (`KIND_SOURCES`). */
 function FactText({
 	fact,
@@ -99,7 +120,8 @@ function FactText({
  * who oversees or protects it, taking money out, its Shariah status where the scheme states one,
  * tax relief, its own record, and where to check a firm, where there's a register for it. A plain
  * section, not a named region: fourteen more landmarks would crowd a screen reader's list (CR308-13).
- * The "Where to check" row ends with a link to "How to check a firm or scheme" (#321).
+ * The "Where to check" row ends with a link to "How to check a firm or scheme" (#321), and EPF's
+ * "Taking money out" with a link to "Your EPF accounts" on the EPF page (#321, copy §26).
  */
 function Kind({ kind }: { kind: SavingsKind }) {
 	const { SAVINGS } = useWords(GUIDE_WORDS);
@@ -140,6 +162,9 @@ function Kind({ kind }: { kind: SavingsKind }) {
 								<FactText fact={fact} source={source} />
 							</p>
 							{label === labels.check ? <CheckGuide /> : null}
+							{kind === "epf" && label === labels.takingOut ? (
+								<AccountsGuide />
+							) : null}
 						</dd>
 					</div>
 				))}
@@ -156,7 +181,8 @@ function Kind({ kind }: { kind: SavingsKind }) {
  * "Available now" also gives BNM's 2024 survey figure on emergency cash, as a dated national fact
  * (story 91). It shows no rate, never names a platform, app or firm, and never labels anything
  * Shariah itself: a scheme's status is in its own words, with its source. Registers are linked,
- * never copied. No calculator and no link into the app: What you own isn't built yet.
+ * never copied. No calculator and no link into the app: What you own isn't built yet. Its links on
+ * the site go to "How to check a firm or scheme" and EPF's "Your EPF accounts" (#321).
  */
 export function SavingsPage() {
 	const { SAVINGS } = useWords(GUIDE_WORDS);
