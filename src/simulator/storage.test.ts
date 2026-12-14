@@ -63,7 +63,7 @@ describe("reading", () => {
 	});
 
 	it("a newer build's record is read as far as it passes, and is read-only here", () => {
-		keep({ version: SIMULATOR_VERSION + 1, retire: 50, compare: 100 });
+		keep({ version: SIMULATOR_VERSION + 1, retire: 50, compare: 0, more: 1 });
 		expect(loadSimulator()).toEqual({
 			settings: { retire: 50 },
 			blocked: true,
@@ -71,6 +71,63 @@ describe("reading", () => {
 		});
 		keep({ version: "2", retire: 50 });
 		expect(loadSimulator()).toMatchObject({ blocked: true, newer: true });
+	});
+});
+
+describe("the amount to compare with and the include boxes (#318)", () => {
+	it("a version 1 record reads as before: no amount, every box on", () => {
+		keep({ version: 1, retire: 55 });
+		expect(loadSimulator()).toEqual({
+			settings: { retire: 55 },
+			blocked: false,
+			newer: false,
+		});
+	});
+
+	it("reads an amount above RM 0.00 up to RM 100,000,000.00, whole sen", () => {
+		keep({ version: 2, compare: 150_000_000 });
+		expect(loadSimulator().settings).toEqual({ compare: 150_000_000 });
+		keep({ version: 2, compare: 10_000_000_000 });
+		expect(loadSimulator().settings).toEqual({ compare: 10_000_000_000 });
+		for (const compare of [0, -1, 10_000_000_001, 1.5, "100", null]) {
+			keep({ version: 2, compare });
+			expect(loadSimulator().settings, String(compare)).toEqual({});
+		}
+	});
+
+	it('reads the entries left out: ids from 1 and "epf", each once, at most 51', () => {
+		keep({ version: 2, off: ["epf", 3, 12] });
+		expect(loadSimulator().settings).toEqual({ off: ["epf", 3, 12] });
+		for (const off of [
+			[0],
+			[3, 3],
+			["3"],
+			[1.5],
+			"epf",
+			{ 0: 3 },
+			Array.from({ length: 52 }, (_, i) => i + 1),
+		]) {
+			keep({ version: 2, off });
+			expect(loadSimulator().settings, JSON.stringify(off)).toEqual({});
+		}
+	});
+
+	it("saves them, and takes them off when they're left out", () => {
+		saveSimulator({ compare: 50_000_000, off: [2, "epf"] });
+		expect(stored()).toEqual({
+			version: SIMULATOR_VERSION,
+			compare: 50_000_000,
+			off: [2, "epf"],
+		});
+		saveSimulator({ compare: null });
+		expect(stored()).toEqual({ version: SIMULATOR_VERSION });
+	});
+
+	it("what's read is a copy: changing it changes nothing kept", () => {
+		keep({ version: 2, off: [1] });
+		const { settings } = loadSimulator();
+		(settings.off as number[]).push(2);
+		expect(loadSimulator().settings).toEqual({ off: [1] });
 	});
 });
 
@@ -111,14 +168,13 @@ describe("saving", () => {
 	});
 
 	it("keeps every field it doesn't know", () => {
-		keep({ version: 1, retire: 60, off: [3], note: "x" });
+		keep({ version: 1, retire: 60, note: "x" });
 		saveSimulator({ retire: 61, raise: 0, inflation: 177 });
 		expect(stored()).toEqual({
-			version: 1,
+			version: SIMULATOR_VERSION,
 			retire: 61,
 			raise: 0,
 			inflation: 177,
-			off: [3],
 			note: "x",
 		});
 	});

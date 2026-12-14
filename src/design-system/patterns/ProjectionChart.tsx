@@ -49,6 +49,12 @@ const chart = tv({
 			"motion-safe:transition-[d] motion-safe:duration-(--motion-data) motion-safe:ease-standard",
 		],
 		rule: "fill-none stroke-line-neutral",
+		// The person's own amount to compare with (`compare`): a dashed line across, in a text colour,
+		// never a signal.
+		compare: [
+			"fill-none stroke-content-secondary",
+			"motion-safe:transition-[d] motion-safe:duration-(--motion-data) motion-safe:ease-standard",
+		],
 		// No `whitespace-nowrap`: a label wider than the plot, less 6px, wraps at its last plain
 		// space, so its amount (written with no-break spaces) goes under its name, inside the plot
 		// and clear of the line at the plot's end (RE112-1).
@@ -163,6 +169,12 @@ export interface ProjectionChartProps {
 	tierPlacement?: "across" | "end";
 	/** A second line, dotted, with its figure under the chart. */
 	also?: ProjectionAlso;
+	/**
+	 * The person's own amount to compare with (the Simulator's, #318): a dashed line across the
+	 * plot, labelled ("Your amount") where the tiers' labels go, apart from them. Never a benchmark,
+	 * and drawn in a text colour, never a signal.
+	 */
+	compare?: ProjectionTier;
 	/** The age marked with a rule (55, when the accounts change). Not drawn if it isn't inside the path. */
 	markAge: number;
 	/** The chart's accessible name: "Your EPF retirement savings from age 30 to 60, in today's ringgit". */
@@ -223,6 +235,9 @@ const money = (sen: Sen) => formatRinggit(sen, { whole: true });
 
 /** A tier's key, for its line, its label and its label's line count. */
 const keyOf = (tier: ProjectionTier) => `${tier.label}-${tier.amount}`;
+
+/** A tier, or the amount to compare with, which is labelled as the tiers are. */
+type Marked = ProjectionTier & { compare?: true };
 
 /** The tiers lowest first, the order their labels are placed and drawn in. */
 const lowestFirst = (tiers: ProjectionTier[]) =>
@@ -354,6 +369,7 @@ export function ProjectionChart({
 	tiers,
 	tierPlacement = "across",
 	also,
+	compare,
 	markAge,
 	label,
 	startLabel,
@@ -373,8 +389,12 @@ export function ProjectionChart({
 	const last = points[points.length - 1];
 	const span = Math.max(1, last.age - first.age);
 
-	// Each tier label's line count, by its key, as the browser last laid them out.
-	const sorted = lowestFirst(tiers);
+	// Each tier label's line count, by its key, as the browser last laid them out. The amount to
+	// compare with is labelled with them, so no two labels overlap.
+	const marked: Marked[] = compare
+		? [...tiers, { ...compare, compare: true }]
+		: tiers;
+	const sorted: Marked[] = lowestFirst(marked);
 	const [labelLines, setLabelLines] = useState<Record<string, number>>({});
 	const lines = sorted.map((tier) => labelLines[keyOf(tier)] ?? 1);
 	// One string for the labels on the plot, so the effect below runs again only when they change.
@@ -387,7 +407,7 @@ export function ProjectionChart({
 		Math.max(
 			1,
 			...points.map((point) => point.high),
-			...tiers.map((tier) => tier.amount),
+			...marked.map((tier) => tier.amount),
 			...(also?.amounts ?? []),
 		) * headroom;
 	const x = (age: number) => round(((age - first.age) / span) * 100);
@@ -536,6 +556,16 @@ export function ProjectionChart({
 									vectorEffect="non-scaling-stroke"
 								/>
 							))}
+							{compare ? (
+								<path
+									data-compare-line=""
+									d={`M0,${y(compare.amount)} L100,${y(compare.amount)}`}
+									className={s.compare()}
+									strokeWidth={1.5}
+									strokeDasharray="8 4"
+									vectorEffect="non-scaling-stroke"
+								/>
+							) : null}
 							{showMark ? (
 								<path
 									data-mark
@@ -585,18 +615,23 @@ export function ProjectionChart({
 							))}
 						</svg>
 						{atEnd
-							? sorted.map((tier) => (
-									<span
-										key={keyOf(tier)}
-										data-tier-mark={keyOf(tier)}
-										className={s.tierMark()}
-										style={{ top: `${y(tier.amount)}%` }}
-									/>
-								))
+							? sorted
+									.filter((tier) => !tier.compare)
+									.map((tier) => (
+										<span
+											key={keyOf(tier)}
+											data-tier-mark={keyOf(tier)}
+											className={s.tierMark()}
+											style={{ top: `${y(tier.amount)}%` }}
+										/>
+									))
 							: tierLabels.map(({ tier, top }) => (
 									<span
 										key={keyOf(tier)}
 										data-tier-label={keyOf(tier)}
+										data-compare-label={
+											(tier as Marked).compare ? "" : undefined
+										}
 										className={s.tierLabel()}
 										style={{ top: `${top}%` }}
 									>
@@ -673,6 +708,7 @@ export function ProjectionChart({
 							<span
 								key={keyOf(tier)}
 								data-tier-label={keyOf(tier)}
+								data-compare-label={(tier as Marked).compare ? "" : undefined}
 								className={s.gutterLabel()}
 								style={{ top: `${top}%` }}
 							>

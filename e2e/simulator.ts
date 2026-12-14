@@ -43,6 +43,6 @@ export const seedSimulator = (
 			WHAT_YOU_OWN_KEY,
 			JSON.stringify({ version: 5, items: SIMULATOR_ITEMS }),
 			SIMULATOR_KEY,
-			settings ? JSON.stringify({ version: 1, ...settings }) : "",
+			settings ? JSON.stringify({ version: 2, ...settings }) : "",
 		] as const,
 	);

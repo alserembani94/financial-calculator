@@ -1,9 +1,10 @@
-// Simulator dalam bahasa Melayu (#317): setiap rentetan daripada docs/research/what-you-own-copy.md
-// §11 dan §12, ditulis daripada maksudnya (brand.md, suara Melayu). Yang bertanda draf ada dalam §27
-// salinan itu, untuk semakan pemilik.
+// Simulator dalam bahasa Melayu (#317, #318): setiap rentetan daripada
+// docs/research/what-you-own-copy.md §11, §12 dan §13, ditulis daripada maksudnya (brand.md, suara
+// Melayu). Yang bertanda draf ada dalam §27 (#317) dan §28 (#318) salinan itu, untuk semakan pemilik.
 
 import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
 import type { Words } from "#/site/language";
+import { COMPARE_MAX, EXTRA_MAX } from "./limits";
 import type * as en from "./wording";
 
 /**
@@ -22,17 +23,17 @@ const amount = (sen: Sen) => formatRinggit(sen, { whole: true });
 
 export const PAGE: Words<typeof en.PAGE> = {
 	heading: "Simulator",
-	// Draf (§27).
 	intro:
-		"Cuba umur persaraan dan kenaikan gaji yang berbeza, berdasarkan apa yang telah anda tambah di Harta anda. Semua angka dalam nilai wang hari ini. Peta anda tetap menggunakan andaian KWSP sendiri.",
+		"Cuba umur persaraan dan kenaikan gaji yang berbeza, serta jumlah untuk dibandingkan, berdasarkan apa yang telah anda tambah di Harta anda. Semua angka dalam nilai wang hari ini. Peta anda tetap menggunakan andaian KWSP sendiri.",
 	privacy:
 		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-⁠mana.",
 	// Draf (§27).
 	blocked:
 		"Pelayar ini tidak menyimpan butiran, jadi perubahan anda di sini kekal selagi tab ini dibuka sahaja.",
-	// Draf (§27).
+	// Draf (§28): kini termasuk jumlah untuk dibandingkan dan kotak item, jadi tidak lagi menyenaraikan
+	// tiga tetapan.
 	newer:
-		"Umur persaraan, kenaikan gaji dan inflasi ini disimpan oleh versi Petawang yang lebih baharu, jadi perubahan anda kekal selagi tab ini dibuka sahaja.",
+		"Pilihan anda di halaman ini disimpan oleh versi Petawang yang lebih baharu, jadi perubahan anda kekal selagi tab ini dibuka sahaja.",
 };
 
 export const SETTINGS: Words<typeof en.SETTINGS> = {
@@ -55,6 +56,13 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
 		`Digunakan untuk memaparkan semua angka dalam nilai wang hari ini. Kadar asalnya ${formatBasisPoints(rate)}, iaitu purata kadar inflasi tahunan DOSM dari ${years.from} hingga ${years.to}.`,
 	// Draf (§27).
 	inflationError: "Sila masukkan kadar dari 0.00% hingga 20.00% setahun.",
+	compare: "Jumlah untuk dibandingkan (pilihan)",
+	compareHelp:
+		"Apa-⁠apa jumlah yang anda fikirkan, contohnya jumlah yang anda harap ada pada masa itu, dalam nilai wang hari ini. Carta menandakannya dan menunjukkan umur ia dicapai. Petawang tidak menilai sama ada ia mencukupi.",
+	// Draf (§28).
+	compareError: `Sila masukkan jumlah melebihi ${formatRinggit(0)}, sehingga ${formatRinggit(COMPARE_MAX)}.`,
+	compareRemove: "Buang jumlah",
+	reset: "Kembali kepada angka Harta anda",
 	rules:
 		"Peraturan KWSP hari ini dianggap kekal setiap tahun, dan tiada pengeluaran dibuat sebelum umur persaraan.",
 };
@@ -92,6 +100,13 @@ export const RESULT: Words<typeof en.RESULT> = {
 		"Hartanah, kenderaan dan seumpamanya, serta item yang tiada kadar, tidak dimasukkan dalam unjuran.",
 	notAbove:
 		"Umur persaraan mesti lebih tinggi daripada umur anda. Ubah umur persaraan untuk melihat unjuran.",
+	compare: (sen) => `Jumlah untuk dibandingkan: ${formatRinggit(sen)}`,
+	reached: (age) => `Dicapai pada umur ${age} dalam senario pertengahan.`,
+	notReached: (age) =>
+		`Tidak dicapai sebelum umur ${age} dalam senario pertengahan.`,
+	// Draf (§28).
+	allOff:
+		"Tiada apa-⁠apa yang dijumlahkan kerana semua kotak di bawah Kandungannya tidak ditanda.",
 	before55: (at55, at60) =>
 		`KWSP terus bertambah melalui dividen sahaja: kira-⁠kira ${amount(at55)} pada umur 55 dan ${amount(at60)} pada umur 60, apabila simpanan itu boleh dikeluarkan.`,
 	benchmarkOnly60:
@@ -136,6 +151,9 @@ export const CHART: Words<typeof en.CHART> = {
 	// Draf (§27).
 	keyAlso:
 		"Garis bertitik: anggaran pertengahan bagi KWSP sahaja, semua akaun.",
+	yourAmount: "Jumlah anda",
+	// Draf (§28).
+	keyCompare: "Garis putus-⁠putus melintang: jumlah anda untuk dibandingkan.",
 	// Draf (§27).
 	key55:
 		"Garis pada umur 55: simpanan KWSP mula boleh dikeluarkan pada umur ini.",
@@ -174,4 +192,41 @@ export const CHART: Words<typeof en.CHART> = {
 export const SOURCES: Words<typeof en.SOURCES> = {
 	wages: (year) =>
 		`"Salaries and Wages Survey Report, ${year}" (dalam bahasa Inggeris)`,
+};
+
+export const PARTS: Words<typeof en.PARTS> = {
+	heading: "Kandungannya",
+	include: (name) => `Masukkan ${name}`,
+	now: (sen) => `Kini ${formatRinggit(sen)}`,
+	monthly: (sen) => `, menambah ${formatRinggit(sen)} sebulan`,
+	// Draf (§28).
+	extra: (sen) => `, serta ${formatRinggit(sen)} sebulan sebagai andaian`,
+	// Draf (§28).
+	at: (age, sen) =>
+		`Pada umur ${age}, anggaran pertengahan: kira-⁠kira ${amount(sen)}`,
+	// Draf (§28).
+	out: "Tidak dimasukkan dalam jumlah.",
+	// Draf (§28): asasnya seperti di Harta anda, dengan tahun rekod itu sendiri.
+	record: (basis) => `Berdasarkan ${basis}`,
+	own: (rate) => `Pada kadar anda ${formatBasisPoints(rate)} setahun`,
+	whatIf: (rate) => `Pada kadar andaian ${formatBasisPoints(rate)} setahun`,
+	// Draf (§28), seperti di Harta anda.
+	deposit: (rate) =>
+		`Pada kadar deposit ${formatBasisPoints(rate)} setahun, dengan andaian deposit itu diperbaharui pada kadar yang sama`,
+	noRecord: "Tiada rekod awam: masukkan kadar di sini atau di Harta anda",
+	// Draf (§28).
+	noDepositRate: "Masukkan kadar deposit di sini atau di Harta anda",
+	thing: "Tidak diunjurkan: barang milik anda",
+	edit: "Ubah di Harta anda",
+	// Draf (§28).
+	editLabel: (name) => `Ubah di Harta anda: ${name}`,
+	tryOther: "Cuba angka lain di sini",
+	extraLabel: "Tambahan sebulan",
+	rateLabel: "Kadar setahun",
+	note: "Hanya untuk dicuba di sini: Harta anda kekal dengan angkanya sendiri.",
+	// Draf (§28).
+	extraError: `Sila masukkan jumlah dari ${formatRinggit(0)} hingga ${formatRinggit(EXTRA_MAX)} sebulan.`,
+	// Draf (§28).
+	rateError: (min, max) =>
+		`Sila masukkan kadar dari ${formatBasisPoints(min)} hingga ${formatBasisPoints(max)} setahun.`,
 };

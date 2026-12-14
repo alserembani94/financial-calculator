@@ -62,7 +62,7 @@ import {
 	whatYouOwn,
 } from "./calculate";
 import { EPF_EDIT_ID, EpfForm, EpfRow } from "./EpfForm";
-import { EPF_HASH } from "./epf";
+import { EPF_HASH, editHashId } from "./epf";
 import { loadOwn, savedAge, saveEpf, syncAfter } from "./epf-store";
 import {
 	AsAtFields,
@@ -256,9 +256,20 @@ export function WhatYouOwnScreen() {
 	// arrives, then the hash goes, as Salary's `#edit` does (CR121-2). `warn: false` and the
 	// window's address are only for unit tests with no router.
 	const router = useRouter({ warn: false });
-	const [askedEpf] = useState(
-		() =>
-			(router ? router.history.location : window.location).hash === EPF_HASH,
+	const [askedHash] = useState(
+		() => (router ? router.history.location : window.location).hash,
+	);
+	const askedEpf = askedHash === EPF_HASH;
+	// From the Simulator's "Edit on What you own" (`#edit-3`, #318): that entry's form open, read
+	// once as EPF's is, while the entry is on the list; the hash goes either way.
+	const askedId = editHashId(askedHash);
+	const [askedItem] = useState(() =>
+		askedId === null
+			? null
+			: (loaded.items.find(
+					(item): item is Item & { kind: FormKind } =>
+						item.id === askedId && item.kind !== "epf",
+				) ?? null),
 	);
 	// The loans on Commitments as saved, which a property or vehicle is linked to (#314): the link is
 	// kept there, on the loan. Saved ones only, even while a link's lines show unsaved (#229): they
@@ -273,22 +284,26 @@ export function WhatYouOwnScreen() {
 	// free, and the list isn't full; dropped either way, below.
 	const [fromLoan] = useState(() => {
 		const held = heldLoan();
-		if (!held || askedEpf || isFull(loaded) || !linkable) return null;
+		if (!held || askedEpf || askedItem || isFull(loaded) || !linkable)
+			return null;
 		const free = loansFor(held.kind, loans, items);
 		return free.some(({ id }) => id === held.loanId) ? held : null;
 	});
 	const [sheet, setSheet] = useState<Sheet>(
 		askedEpf
 			? { at: "epf", picked: false }
-			: fromLoan
-				? { at: "form", kind: fromLoan.kind, loanId: fromLoan.loanId }
-				: { at: "closed" },
+			: askedItem
+				? { at: "form", kind: askedItem.kind, item: askedItem }
+				: fromLoan
+					? { at: "form", kind: fromLoan.kind, loanId: fromLoan.loanId }
+					: { at: "closed" },
 	);
 	useEffect(() => {
 		dropHeldLoan();
 	}, []);
+	const clearsHash = askedEpf || askedId !== null;
 	useEffect(() => {
-		if (!askedEpf) return;
+		if (!clearsHash) return;
 		if (router) {
 			const { pathname, search } = router.history.location;
 			void router.navigate({
@@ -302,7 +317,7 @@ export function WhatYouOwnScreen() {
 				"",
 				`${window.location.pathname}${window.location.search}`,
 			);
-	}, [askedEpf, router]);
+	}, [clearsHash, router]);
 	// Where focus goes once the sheet has closed, when what opened it is gone: Add once a removed
 	// item's row is gone, or the message once the list fills and Add is gone.
 	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);

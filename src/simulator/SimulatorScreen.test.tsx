@@ -11,7 +11,7 @@ pageCases({
 	path: "/simulator",
 	heading: "Simulator",
 	intro:
-		"Try a retirement age and a salary increase, using what you've added on What you own. Everything is in today's money. Your map keeps EPF's own assumptions.",
+		"Try a retirement age, a salary increase and an amount to compare with, using what you've added on What you own. Everything is in today's money. Your map keeps EPF's own assumptions.",
 	privacy:
 		"What you enter stays on this device. Petawang doesn't send it anywhere.",
 	settings: "Your settings",
@@ -79,4 +79,48 @@ pageCases({
 		"This browser isn't saving details, so what you change here stays only while this tab is open.",
 	newer:
 		"These settings were saved by a newer version of Petawang, so what you change here stays only while this tab is open.",
+	// #318: copy §11, §12 and §13, and §28's drafts.
+	compare: "Amount to compare with (optional)",
+	compareHelp:
+		"Any amount you have in mind, such as what you'd like to have by then, in today's money. The chart marks it and shows the age it's reached. Petawang doesn't say whether it's enough.",
+	compareError: "Enter an amount above RM 0.00, up to RM 100,000,000.00.",
+	compareRemove: "Remove the amount",
+	compareLine: (amount) => `Amount to compare: ${amount}`,
+	reached: (age) => `Reached at ${age} in the middle scenario.`,
+	notReached: (age) => `Not reached by ${age} in the middle scenario.`,
+	yourAmount: "Your amount",
+	keyCompare: "Dashed line across: your amount to compare with.",
+	reset: "Go back to What you own's figures",
+	allOff: "Nothing is added up: every box under What's in it is off.",
+	parts: {
+		heading: "What's in it",
+		include: (name) => `Include ${name}`,
+		now: (value) => `Now ${value}`,
+		monthly: (amount) => `, adding ${amount} a month`,
+		extra: (amount) => `, and a what-if ${amount} a month`,
+		at: (age, amount) => `At ${age}, middle estimate: about ${amount}`,
+		out: "Not in the total.",
+		epfBasis: "Based on EPF's dividends, 2016 to 2025",
+		bankBasis:
+			"Based on commercial banks' average conventional savings rate (BNM), 2016 to 2025",
+		whatIf: (rate) => `At a what-if rate of ${rate} a year`,
+		noRecord: "No public record: add a rate here or on What you own",
+		thing: "Not projected: a thing you own",
+		edit: "Edit on What you own",
+		editLabel: (name) => `Edit on What you own: ${name}`,
+		tryOther: "Try other numbers here",
+		extraLabel: "Extra a month",
+		rateLabel: "Rate a year",
+		note: "Only for trying out here: What you own keeps its own figures.",
+		extraError: "Enter an amount from RM 0.00 to RM 100,000.00 a month.",
+		names: {
+			epf: "EPF",
+			bank: "Bank account",
+			house: "Property",
+			unitTrust: "Unit trust",
+		},
+	},
+	// Words a goal-seeking or signalling line would use: none is on the page (ADR-0011).
+	forbidden:
+		/\b(?:need|needs|needed|should|must|goal|target|shortfall|short by|on track|behind|to reach|save more|good|bad|healthy)\b/i,
 });

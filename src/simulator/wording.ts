@@ -1,6 +1,6 @@
-// The Simulator's English text (#317): the strings from docs/research/what-you-own-copy.md §11 and
-// §12, word for word, but for the few marked draft, which are in the copy's §27 for the owner's
-// review. The figures come from ./project.ts; these only turn them into the lines people read. Every
+// The Simulator's English text (#317, #318): the strings from docs/research/what-you-own-copy.md
+// §11, §12 and §13, word for word, but for the few marked draft, which are in the copy's §27 (#317)
+// and §28 (#318) for the owner's review. The figures come from ./project.ts; these only turn them into the lines people read. Every
 // string is whole, for translation, with its Malay twin in ./wording.ms.ts.
 //
 // No string says what the person should do, sets a target, or works out what would reach an amount
@@ -8,6 +8,7 @@
 
 import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
 import type { Span } from "#/projection/data";
+import { COMPARE_MAX, EXTRA_MAX } from "./limits";
 
 /** A tier's amount in a chart label, short form, as Your map's (W4): RM 290k, or RM 1.3m. */
 function shortRinggit(sen: Sen) {
@@ -29,12 +30,9 @@ const entries = (n: number) => (n === 1 ? "1 entry" : `${n} entries`);
 /** The top of the page (copy §11). */
 export const PAGE = {
 	heading: "Simulator",
-	/**
-	 * Draft (§27): copy §11's intro without "and an amount to compare with", which comes with #318,
-	 * when the copy's line comes back word for word.
-	 */
+	/** Copy §11's intro, word for word (#318: the amount to compare with is on the page). */
 	intro:
-		"Try a retirement age and a salary increase, using what you've added on What you own. Everything is in today's money. Your map keeps EPF's own assumptions.",
+		"Try a retirement age, a salary increase and an amount to compare with, using what you've added on What you own. Everything is in today's money. Your map keeps EPF's own assumptions.",
 	/** brand.md's line, word for word. */
 	privacy:
 		"What you enter stays on this device. Petawang doesn't send it anywhere.",
@@ -73,6 +71,15 @@ export const SETTINGS = {
 		`Used to show everything in today's money. Starts at ${formatBasisPoints(rate)}: the average of DOSM's yearly inflation rates from ${years.from} to ${years.to}.`,
 	/** A typing guard's error. Draft (§27). */
 	inflationError: "Enter a rate from 0.00% to 20.00% a year.",
+	/** The amount to compare with (copy §11; #318; ADR-0011): the person's own figure, never a target. */
+	compare: "Amount to compare with (optional)",
+	compareHelp:
+		"Any amount you have in mind, such as what you'd like to have by then, in today's money. The chart marks it and shows the age it's reached. Petawang doesn't say whether it's enough.",
+	/** A typing guard's error (decision #280, 15). Draft (§28). */
+	compareError: `Enter an amount above ${formatRinggit(0)}, up to ${formatRinggit(COMPARE_MAX)}.`,
+	compareRemove: "Remove the amount",
+	/** Puts every what-if figure back (copy §11; #284, 9). */
+	reset: "Go back to What you own's figures",
 	rules:
 		"Assumes today's EPF rules for every year. Nothing is taken out before the retirement age.",
 };
@@ -100,7 +107,7 @@ export const RESULT = {
 	/** Copy §12's line in plainer words, with the calendar year (PM317-5). Draft (§27). */
 	nominal: (sen: Sen, year: number) =>
 		`In the ringgit of ${year}, before inflation is taken out: about ${amount(sen)}`,
-	/** What the total adds up, until #318's list (PM317-4). Drafts (§27). */
+	/** What the total adds up (PM317-4), beside the list of what's in it (#318). Drafts (§27). */
 	count: (n: number, fromSalary: boolean) =>
 		n === 0
 			? "Adds up EPF from your salary only."
@@ -112,6 +119,13 @@ export const RESULT = {
 		"Things such as property and vehicles, and entries without a rate, aren't projected.",
 	notAbove:
 		"Your retirement age has to be above your age. Change it to see a projection.",
+	/** The amount to compare with beside the total (copy §12). */
+	compare: (sen: Sen) => `Amount to compare: ${formatRinggit(sen)}`,
+	/** The first age the middle scenario reaches it (copy §12): a fact, never a judgement. */
+	reached: (age: number) => `Reached at ${age} in the middle scenario.`,
+	notReached: (age: number) => `Not reached by ${age} in the middle scenario.`,
+	/** Every include box off, in the result's place. Draft (§28). */
+	allOff: "Nothing is added up: every box under What's in it is off.",
 	before55: (at55: Sen, at60: Sen) =>
 		`EPF keeps growing by dividends only: about ${amount(at55)} at 55 and ${amount(at60)} at 60, when it can be taken out.`,
 	benchmarkOnly60:
@@ -160,6 +174,10 @@ export const CHART = {
 	/** What each mark is (copy §12's legend, one line a mark). Drafts (§27), plainer (PM317-5). */
 	key: "Solid line: the middle estimate for everything included. Shaded: low to high.",
 	keyAlso: "Dotted line: EPF on its own, every account, middle estimate.",
+	/** The amount to compare with's mark on the chart (copy §12). */
+	yourAmount: "Your amount",
+	/** Its line in the chart's key. Draft (§28). */
+	keyCompare: "Dashed line across: your amount to compare with.",
 	/** The rule at 55 (CR317-15). Draft (§27). */
 	key55: "The line at 55: when EPF savings can first be taken out.",
 	keyTiers: (year: number) =>
@@ -203,4 +221,52 @@ export const CHART = {
  */
 export const SOURCES = {
 	wages: (year: number) => `Salaries and Wages Survey Report, ${year}`,
+};
+
+/**
+ * What's in it (copy §13; #318; #284, 7 and 9): every entry on What you own, and EPF from the salary
+ * alone, with its include box, its value now and its basis, a link to change it on What you own, and
+ * what-if figures that stay here.
+ */
+export const PARTS = {
+	heading: "What's in it",
+	/** The include box's name for screen readers; the entry's name shows. */
+	include: (name: string) => `Include ${name}`,
+	now: (sen: Sen) => `Now ${formatRinggit(sen)}`,
+	/** After `now`: What you own's amount a month (EPF's voluntary contribution). */
+	monthly: (sen: Sen) => `, adding ${formatRinggit(sen)} a month`,
+	/** After it: the what-if extra. Draft (§28). */
+	extra: (sen: Sen) => `, and a what-if ${formatRinggit(sen)} a month`,
+	/** Its figure at the retirement age, rounded as the result's. Draft (§28). */
+	at: (age: number, sen: Sen) =>
+		`At ${age}, middle estimate: about ${amount(sen)}`,
+	/** With its box off. Draft (§28). */
+	out: "Not in the total.",
+	/**
+	 * A published record, named as What you own names it (its `PROJECTION.basis`, with the years).
+	 * Draft (§28): copy §13's "EPF's last 10 years of dividends" and the like, with the record's own
+	 * years, as Tabung Haji's starts in 2019.
+	 */
+	record: (basis: string) => `Based on ${basis}`,
+	own: (rate: number) => `At your rate of ${formatBasisPoints(rate)} a year`,
+	whatIf: (rate: number) =>
+		`At a what-if rate of ${formatBasisPoints(rate)} a year`,
+	/** A fixed deposit at its own rate, as What you own says it. Draft (§28). */
+	deposit: (rate: number) =>
+		`At the deposit's rate of ${formatBasisPoints(rate)} a year, renewed at it`,
+	noRecord: "No public record: add a rate here or on What you own",
+	/** A fixed deposit without its rate. Draft (§28). */
+	noDepositRate: "Add the deposit's rate here or on What you own",
+	thing: "Not projected: a thing you own",
+	edit: "Edit on What you own",
+	/** The link's name for screen readers, beginning with what it shows. Draft (§28). */
+	editLabel: (name: string) => `Edit on What you own: ${name}`,
+	tryOther: "Try other numbers here",
+	extraLabel: "Extra a month",
+	rateLabel: "Rate a year",
+	note: "Only for trying out here: What you own keeps its own figures.",
+	/** Typing guards' errors. Drafts (§28). */
+	extraError: `Enter an amount from ${formatRinggit(0)} to ${formatRinggit(EXTRA_MAX)} a month.`,
+	rateError: (min: number, max: number) =>
+		`Enter a rate from ${formatBasisPoints(min)} to ${formatBasisPoints(max)} a year.`,
 };

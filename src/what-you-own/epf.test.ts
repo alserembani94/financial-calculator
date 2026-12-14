@@ -10,6 +10,8 @@ import {
 	accountsAt,
 	EPF_ACCOUNT_MAX,
 	EPF_HASH,
+	editHash,
+	editHashId,
 	epfTotal,
 	isFrom55Age,
 	isPastDay,
@@ -143,6 +145,23 @@ describe("EPF_HASH", () => {
 		expect(readLink(EPF_HASH)).toEqual({ kind: "none" });
 		// What it must not be: `#epf` reads as a link's epf key with no value.
 		expect(readLink("#epf").kind).not.toBe("none");
+	});
+});
+
+describe("editHash (#318)", () => {
+	it("names an entry's form by its id, and isn't a prefilled link", () => {
+		expect(editHash(5)).toBe("#edit-5");
+		expect(editHashId("#edit-5")).toBe(5);
+		expect(readLink(editHash(5))).toEqual({ kind: "none" });
+		for (const hash of [
+			"#edit-0",
+			"#edit-epf",
+			"#edit-5x",
+			"#edit-",
+			"#edit-05",
+			"",
+		])
+			expect(editHashId(hash), hash).toBeNull();
 	});
 });
 

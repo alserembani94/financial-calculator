@@ -29,7 +29,7 @@ pageCases({
 	path: "/ms/simulator",
 	heading: "Simulator",
 	intro:
-		"Cuba umur persaraan dan kenaikan gaji yang berbeza, berdasarkan apa yang telah anda tambah di Harta anda. Semua angka dalam nilai wang hari ini. Peta anda tetap menggunakan andaian KWSP sendiri.",
+		"Cuba umur persaraan dan kenaikan gaji yang berbeza, serta jumlah untuk dibandingkan, berdasarkan apa yang telah anda tambah di Harta anda. Semua angka dalam nilai wang hari ini. Peta anda tetap menggunakan andaian KWSP sendiri.",
 	privacy:
 		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-mana.",
 	settings: "Tetapan anda",
@@ -98,7 +98,56 @@ pageCases({
 	blocked:
 		"Pelayar ini tidak menyimpan butiran, jadi perubahan anda di sini kekal selagi tab ini dibuka sahaja.",
 	newer:
-		"Umur persaraan, kenaikan gaji dan inflasi ini disimpan oleh versi Petawang yang lebih baharu, jadi perubahan anda kekal selagi tab ini dibuka sahaja.",
+		"Pilihan anda di halaman ini disimpan oleh versi Petawang yang lebih baharu, jadi perubahan anda kekal selagi tab ini dibuka sahaja.",
+	// #318: salinan §11, §12 dan §13, serta draf §28.
+	compare: "Jumlah untuk dibandingkan (pilihan)",
+	compareHelp:
+		"Apa-apa jumlah yang anda fikirkan, contohnya jumlah yang anda harap ada pada masa itu, dalam nilai wang hari ini. Carta menandakannya dan menunjukkan umur ia dicapai. Petawang tidak menilai sama ada ia mencukupi.",
+	compareError:
+		"Sila masukkan jumlah melebihi RM 0.00, sehingga RM 100,000,000.00.",
+	compareRemove: "Buang jumlah",
+	compareLine: (amount) => `Jumlah untuk dibandingkan: ${amount}`,
+	reached: (age) => `Dicapai pada umur ${age} dalam senario pertengahan.`,
+	notReached: (age) =>
+		`Tidak dicapai sebelum umur ${age} dalam senario pertengahan.`,
+	yourAmount: "Jumlah anda",
+	keyCompare: "Garis putus-putus melintang: jumlah anda untuk dibandingkan.",
+	reset: "Kembali kepada angka Harta anda",
+	allOff:
+		"Tiada apa-apa yang dijumlahkan kerana semua kotak di bawah Kandungannya tidak ditanda.",
+	parts: {
+		heading: "Kandungannya",
+		include: (name) => `Masukkan ${name}`,
+		now: (value) => `Kini ${value}`,
+		monthly: (amount) => `, menambah ${amount} sebulan`,
+		extra: (amount) => `, serta ${amount} sebulan sebagai andaian`,
+		at: (age, amount) =>
+			`Pada umur ${age}, anggaran pertengahan: kira-kira ${amount}`,
+		out: "Tidak dimasukkan dalam jumlah.",
+		epfBasis: "Berdasarkan dividen KWSP dari 2016 hingga 2025",
+		bankBasis:
+			"Berdasarkan kadar simpanan purata bank perdagangan konvensional (BNM) dari 2016 hingga 2025",
+		whatIf: (rate) => `Pada kadar andaian ${rate} setahun`,
+		noRecord: "Tiada rekod awam: masukkan kadar di sini atau di Harta anda",
+		thing: "Tidak diunjurkan: barang milik anda",
+		edit: "Ubah di Harta anda",
+		editLabel: (name) => `Ubah di Harta anda: ${name}`,
+		tryOther: "Cuba angka lain di sini",
+		extraLabel: "Tambahan sebulan",
+		rateLabel: "Kadar setahun",
+		note: "Hanya untuk dicuba di sini: Harta anda kekal dengan angkanya sendiri.",
+		extraError:
+			"Sila masukkan jumlah dari RM 0.00 hingga RM 100,000.00 sebulan.",
+		names: {
+			epf: "KWSP",
+			bank: "Akaun bank",
+			house: "Hartanah",
+			unitTrust: "Unit amanah",
+		},
+	},
+	// Perkataan yang digunakan untuk mencari matlamat atau memberi isyarat: tiada di halaman (ADR-0011).
+	forbidden:
+		/(?:^|[^\p{L}])(?:perlu|patut|sepatutnya|harus|matlamat|sasaran|kekurangan|ketinggalan|untuk mencapai|sihat|teruk|syabas)(?=$|[^\p{L}])/iu,
 	englishIn: (text) => {
 		expect(ENGLISH.length).toBeGreaterThan(500);
 		// A source's own English title, marked as in English, as the guides cite them (CR317-6).

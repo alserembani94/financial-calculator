@@ -1476,7 +1476,7 @@ test.describe("the Tax relief section (#335)", () => {
 });
 
 // The Simulator (#317): the page in English and Malay, with a salary, What you own's EPF, a bank
-// account and a house saved, at retirement age 60 (EPF's benchmarks drawn) and at 50 (EPF at 55 and
+// account and a house saved (#318: an amount to compare with, and one entry's what-ifs open), at retirement age 60 (EPF's benchmarks drawn) and at 50 (EPF at 55 and
 // 60), at 320px with 200% text, the smallest layout. axe finds nothing, light and dark; every stop
 // shows a ring clear of the header and every control is a 44px target, there and at 1280px.
 test.describe("the Simulator (#317)", () => {
@@ -1492,11 +1492,17 @@ test.describe("the Simulator (#317)", () => {
 						([key, value]) => localStorage.setItem(key, value),
 						[THEME_KEY, theme],
 					);
-					await seedSimulator(page, { settings: { retire } });
+					// With an amount to compare with (#318).
+					await seedSimulator(page, {
+						settings: { retire, compare: 30_000_000 },
+					});
 					await page.setViewportSize({ width: 320, height: 900 });
 					await setTextSize(page, 200);
 					await page.goto(path);
 					await page.locator('[data-chart="projection"]').waitFor();
+					// What's in it, with the bank account's what-ifs open (#318).
+					await page.locator('[data-part="2"] button[slot="trigger"]').click();
+					await page.locator('[data-part="2"] [data-what-if="rate"]').waitFor();
 					await page.evaluate(() => document.fonts.ready);
 					await page.addScriptTag({ content: AXE });
 					await atRest(page);
@@ -1511,7 +1517,8 @@ test.describe("the Simulator (#317)", () => {
 			page,
 		}) => {
 			const offsite = forbidOffsite(page);
-			await seedSimulator(page);
+			// With an amount to compare with, so "Remove the amount" shows (#318).
+			await seedSimulator(page, { settings: { compare: 30_000_000 } });
 			for (const [width, height, textSize] of [
 				[320, 720, 200],
 				[1280, 800, 100],
@@ -1520,6 +1527,15 @@ test.describe("the Simulator (#317)", () => {
 				await setTextSize(page, textSize);
 				await page.goto(path);
 				await page.locator('[data-chart="projection"]').waitFor();
+				// What's in it, with the bank account's what-ifs open and one tried, so its fields and
+				// "Go back to What you own's figures" are walked too (#318).
+				await page.locator('[data-part="2"] button[slot="trigger"]').click();
+				const rate = page.locator(
+					'[data-part="2"] [data-what-if="rate"] input',
+				);
+				await rate.fill("5");
+				await rate.press("Tab");
+				await page.locator("[data-reset]").waitFor();
 				await page.evaluate(() => document.fonts.ready);
 				const at = `${width}px ${textSize}%`;
 				for (const key of ["Tab", "Shift+Tab"] as const) {

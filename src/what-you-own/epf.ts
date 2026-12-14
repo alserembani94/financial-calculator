@@ -142,3 +142,15 @@ export function isPastDay(value: unknown): value is string {
  * address as a link it can't use before this page arrives (spec #181).
  */
 export const EPF_HASH = "#edit-epf";
+
+/**
+ * Another entry's form from elsewhere: the Simulator's "Edit on What you own" (#318), `#edit-` and
+ * the entry's id. Like `EPF_HASH`, it has no `=`, so no page reads it as a prefilled link.
+ */
+export const editHash = (id: number) => `#edit-${id}`;
+
+/** The id in an `editHash`, or null for any other hash. */
+export function editHashId(hash: string): number | null {
+	const match = /^#edit-([1-9]\d{0,8})$/.exec(hash);
+	return match ? Number(match[1]) : null;
+}

@@ -1222,7 +1222,8 @@ for (const width of [314, 320] as const)
 
 // The Simulator (#317): the page in English and Malay, at 314px and 320px with 200% text, with a
 // salary and What you own's EPF, a bank account and a house saved, retiring at 60 (EPF's benchmarks
-// drawn), at 50 (EPF at 55 and 60) and at 80 (contributions stopping at 75). The page never scrolls
+// drawn), at 50 (EPF at 55 and 60) and at 80 (contributions stopping at 75). #318 adds an amount to
+// compare with on the chart, and what's in it with one entry's what-ifs open. The page never scrolls
 // sideways, nothing in its main runs past the page, and nothing in it is cut off.
 for (const width of [314, 320] as const)
 	test(`stress, the Simulator: ${width}px 200%, in both languages (#317)`, async ({
@@ -1242,11 +1243,18 @@ for (const width of [314, 320] as const)
 					([key, value]) => localStorage.setItem(key, value),
 					[
 						"petawang-simulator",
-						JSON.stringify({ version: 1, retire }),
+						// With an amount to compare with, marked on the chart (#318).
+						JSON.stringify({ version: 2, retire, compare: 30_000_000 }),
 					] as const,
 				);
 				await page.reload();
 				await page.locator('[data-chart="projection"]').waitFor();
+				// What's in it, with the bank account's what-ifs open (#318).
+				await page.locator('[data-part="2"] button[slot="trigger"]').click();
+				await page
+					.locator('[data-part="2"] [data-what-if="rate"]')
+					.first()
+					.waitFor();
 				// The state each age is here for: the benchmarks at 60, EPF at 55 and 60 from 50, and
 				// contributions stopping at 75 at 80.
 				await expect(

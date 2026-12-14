@@ -18,6 +18,8 @@ import {
 import {
 	contributionsByYear,
 	GROWN_SALARY_MAX,
+	partKey,
+	reachedAt,
 	SIMULATOR_DEFAULTS,
 	type SimulatorInput,
 	type SimulatorSettings,
@@ -80,6 +82,8 @@ describe("defaults", () => {
 			retire: 60,
 			raise: 0,
 			inflation: INFLATION_BP,
+			compare: null,
+			off: [],
 		});
 	});
 });
@@ -379,10 +383,15 @@ describe("no projection", () => {
 		} as Item;
 		expect(
 			simulate(input({ items: [house, unitTrust], details: null }), set()),
-		).toEqual({
+		).toMatchObject({
 			state: "nothing",
 			age: 30,
 			retire: 60,
+			reason: "none",
+			parts: [
+				{ key: 2, state: "thing", included: false, at: null },
+				{ key: 3, state: "needs-rate", included: false, at: null },
+			],
 		});
 		expect(simulate(input({ items: [], details: null }), set()).state).toBe(
 			"nothing",
@@ -486,5 +495,149 @@ describe("What you own and the Simulator agree on EPF (CR317-1)", () => {
 			median: own.projection.median.todaysMoney,
 			high: own.projection.high.todaysMoney,
 		});
+	});
+});
+
+describe("include boxes (#318; #284, 7)", () => {
+	it("an entry whose box is off leaves the total and the path, and is still listed with its own figure", () => {
+		const all = projected(input({ details: null }), set());
+		const noBank = projected(input({ details: null }), set({ off: [1] }));
+		const bankOnly = projected(input({ items: [bank], details: null }), set());
+		expect(noBank.path.map((point) => point.median)).toEqual(
+			all.path.map((point, i) => point.median - bankOnly.path[i].median),
+		);
+		expect(noBank.at.median).toBe(all.at.median - bankOnly.at.median);
+		expect(noBank.count).toBe(1);
+		const listed = noBank.parts.find((part) => part.key === 1);
+		expect(listed).toMatchObject({ state: "projected", included: false });
+		expect(listed?.at).toEqual(bankOnly.at);
+	});
+
+	it("EPF's box off: EPF leaves the total, its dotted line and its tiers", () => {
+		const result = projected(input(), set({ off: ["epf"] }));
+		expect(result.epf).toBeNull();
+		expect(result.tiers).toBeNull();
+		expect(result.yourMap).toBeNull();
+		expect(result.stopsAt75).toBe(false);
+		expect(result.count).toBe(1);
+		// EPF from the salary alone has the same box.
+		const fromSalary = simulate(
+			input({ items: [bank] }),
+			set({ off: ["epf"] }),
+		);
+		expect(fromSalary.state).toBe("projected");
+		if (fromSalary.state === "projected") expect(fromSalary.epf).toBeNull();
+	});
+
+	it("every box off: nothing in the total, with the list", () => {
+		const result = simulate(input(), set({ off: ["epf", 1] }));
+		expect(result).toMatchObject({ state: "nothing", reason: "off" });
+		if (result.state === "nothing")
+			expect(result.parts.map((part) => part.key)).toEqual(["epf", 1]);
+	});
+
+	it('a key for each entry: EPF\'s is "epf", from What you own or the salary', () => {
+		expect(partKey(epf())).toBe("epf");
+		expect(partKey(null)).toBe("epf");
+		expect(partKey(bank)).toBe(1);
+	});
+});
+
+describe("what-if figures (#318; #284, 9)", () => {
+	it("an extra amount a month adds to the entry, as a monthly amount", () => {
+		const withExtra = simulate(input({ items: [bank], details: null }), set(), {
+			"1": { extra: RM(500) },
+		});
+		if (withExtra.state !== "projected") throw new Error(withExtra.state);
+		const expected = projectItem({
+			now: RM(10_000),
+			monthly: RM(500),
+			rates: { basis: "record", range: SCHEME_RECORDS.bank.range },
+			years: 30,
+			inflation: INFLATION_BP,
+		});
+		expect(withExtra.at.median).toBe(expected.median.todaysMoney);
+		expect(withExtra.parts[0]).toMatchObject({ extra: RM(500) });
+	});
+
+	it("on EPF, the extra goes with the voluntary amount, so it stops at 75 too", () => {
+		const s = set({ retire: 80 });
+		const tried = simulate(input({ items: [epf({ monthly: RM(100) })] }), s, {
+			epf: { extra: RM(400) },
+		});
+		const same = projected(input({ items: [epf({ monthly: RM(500) })] }), s);
+		if (tried.state !== "projected") throw new Error(tried.state);
+		expect(tried.at).toEqual(same.at);
+		expect(tried.parts[0]).toMatchObject({ monthly: RM(100), extra: RM(400) });
+	});
+
+	it("a what-if rate takes the place of the basis: one figure, said as a what-if", () => {
+		const result = simulate(input({ items: [bank], details: null }), set(), {
+			"1": { rate: 400 },
+		});
+		if (result.state !== "projected") throw new Error(result.state);
+		expect(result.parts[0].basis).toEqual({ basis: "what-if", rate: 400 });
+		expect(result.at.low).toBe(result.at.high);
+		const expected = projectItem({
+			now: RM(10_000),
+			rates: { basis: "own", rate: 400 },
+			years: 30,
+			inflation: INFLATION_BP,
+		});
+		expect(result.at.median).toBe(expected.median.todaysMoney);
+	});
+
+	it("a what-if rate projects an entry waiting for a rate (#284, 7); a thing never projects", () => {
+		const shares = {
+			id: 5,
+			kind: "shares",
+			name: "",
+			asAt: "2026-12",
+			units: "100",
+			price: "200",
+		} as Item;
+		const waiting = simulate(
+			input({ items: [shares, house], details: null }),
+			set(),
+		);
+		expect(waiting.state).toBe("nothing");
+		const tried = simulate(
+			input({ items: [shares, house], details: null }),
+			set(),
+			{ "5": { rate: 500 }, "2": { rate: 500 } },
+		);
+		expect(tried.state).toBe("projected");
+		if (tried.state !== "projected") return;
+		expect(tried.parts.map((part) => part.state)).toEqual([
+			"projected",
+			"thing",
+		]);
+		expect(tried.count).toBe(1);
+	});
+
+	it("never changes What you own's entries", () => {
+		const items = [epf({ monthly: RM(100) }), { ...bank }];
+		const frozen = JSON.stringify(items);
+		simulate(input({ items }), set(), {
+			epf: { extra: RM(400), rate: 100 },
+			"1": { rate: 900 },
+		});
+		expect(JSON.stringify(items)).toBe(frozen);
+	});
+});
+
+describe("the amount to compare with (#318; ADR-0011)", () => {
+	const path = [
+		{ age: 30, median: RM(50_000) },
+		{ age: 31, median: RM(80_000) },
+		{ age: 32, median: RM(100_000) },
+	];
+	it("the first age the middle scenario reaches it", () => {
+		expect(reachedAt(path, RM(80_000))).toBe(31);
+		expect(reachedAt(path, RM(90_000))).toBe(32);
+		expect(reachedAt(path, RM(10_000))).toBe(30);
+	});
+	it("none when it isn't reached by the end", () => {
+		expect(reachedAt(path, RM(100_001))).toBeNull();
 	});
 });

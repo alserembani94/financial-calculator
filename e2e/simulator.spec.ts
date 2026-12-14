@@ -4,6 +4,10 @@
 // not above the age giving its message and no projection; and the chart's labels readable at 320px,
 // at 100% and 200% text: EPF's benchmark labels apart, inside the plot and the card, at 12px or more.
 // axe and the 44px targets are a11y.spec.ts's; 200% text at 314px and 320px is stress.spec.ts's.
+// #318 adds what's in it, at the end: an include box unticked and kept after a reload, what-ifs that
+// change the total and are never written to storage (gone after a reload), "Edit on What you own"
+// opening that entry's form, and the amount to compare with marked on the chart, its label apart
+// from EPF's benchmark labels at 320px.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
@@ -22,6 +26,20 @@ const WORDS = {
 		menu: "Menu",
 		settings: "Your settings",
 		retire: "Retirement age",
+		parts: "What's in it",
+		include: (name: string) => `Include ${name}`,
+		bank: "Bank account",
+		tryOther: "Try other numbers here",
+		extra: "Extra a month",
+		rate: "Rate a year",
+		reset: "Go back to What you own's figures",
+		compare: "Amount to compare with (optional)",
+		yourAmount: "Your amount",
+		reached:
+			/^Amount to compare: RM\s300,000\.00 Reached at \d+ in the middle scenario\.$/,
+		edit: (name: string) => `Edit on What you own: ${name}`,
+		ownHeading: "What you own",
+		bankForm: "Bank account",
 		at: (age: number) => `At ${age}, in today's money`,
 		chart: (age: number) => `Projection to ${age}`,
 		notAbove:
@@ -37,6 +55,20 @@ const WORDS = {
 		menu: "Menu",
 		settings: "Tetapan anda",
 		retire: "Umur persaraan",
+		parts: "Kandungannya",
+		include: (name: string) => `Masukkan ${name}`,
+		bank: "Akaun bank",
+		tryOther: "Cuba angka lain di sini",
+		extra: "Tambahan sebulan",
+		rate: "Kadar setahun",
+		reset: "Kembali kepada angka Harta anda",
+		compare: "Jumlah untuk dibandingkan (pilihan)",
+		yourAmount: "Jumlah anda",
+		reached:
+			/^Jumlah untuk dibandingkan: RM\s300,000\.00 Dicapai pada umur \d+ dalam senario pertengahan\.$/,
+		edit: (name: string) => `Ubah di Harta anda: ${name}`,
+		ownHeading: "Harta anda",
+		bankForm: "Akaun bank",
 		at: (age: number) => `Pada umur ${age}, dalam nilai wang hari ini`,
 		chart: (age: number) => `Unjuran hingga umur ${age}`,
 		notAbove:
@@ -94,7 +126,7 @@ for (const lang of LANGS)
 			const field = page.getByRole("textbox", { name: W.retire });
 			await field.fill("55");
 			await expect(page.getByRole("region", { name: W.at(55) })).toBeVisible();
-			expect(await kept(page)).toMatchObject({ version: 1, retire: 55 });
+			expect(await kept(page)).toMatchObject({ version: 2, retire: 55 });
 			await page.reload();
 			await expect(field).toHaveValue("55");
 			await expect(page.getByRole("region", { name: W.at(55) })).toBeVisible();
@@ -232,3 +264,116 @@ for (const lang of LANGS)
 			for (const [text, size] of sizes)
 				expect(size, String(text)).toBeGreaterThanOrEqual(12);
 		});
+
+// What's in it (#318): an include box unticked leaves the total and is kept after a reload; what-ifs
+// change the total and are never written to storage, so a reload brings back What you own's figures;
+// "Edit on What you own" opens that entry's form there.
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: include boxes kept, what-ifs never saved, and Edit on What you own (#318)`, async ({
+		page,
+	}) => {
+		const W = WORDS[lang];
+		const offsite = forbidOffsite(page);
+		await fixClock(page);
+		await seedSimulator(page);
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.goto(W.path);
+		const total = page.locator('[data-figure="total"]');
+		await total.waitFor();
+		const asOwn = await total.getAttribute("data-sen");
+		const list = page.getByRole("region", { name: W.parts });
+		const box = list.getByRole("checkbox", { name: W.include(W.bank) });
+		// The box's whole row is its target: React Aria's input sits under its drawn box.
+		const boxRow = list.locator('[data-part="2"] label');
+		await expect(box).toBeChecked();
+		await boxRow.click();
+		await expect(total).not.toHaveAttribute("data-sen", asOwn ?? "");
+		expect(await kept(page)).toEqual({ version: 2, off: [2] });
+		await page.reload();
+		await expect(box).not.toBeChecked();
+		await boxRow.click();
+		await expect(total).toHaveAttribute("data-sen", asOwn ?? "");
+
+		// What-ifs: storage as it was, whatever is tried.
+		const before = await page.evaluate(() =>
+			JSON.stringify([
+				Object.entries(localStorage).sort(),
+				Object.entries(sessionStorage).sort(),
+			]),
+		);
+		const row = list.locator('[data-part="2"]');
+		await row.getByRole("button", { name: W.tryOther }).click();
+		await row.getByRole("textbox", { name: W.extra }).fill("1000");
+		await row.getByRole("textbox", { name: W.rate }).fill("6");
+		await row.getByRole("textbox", { name: W.rate }).press("Tab");
+		await expect(total).not.toHaveAttribute("data-sen", asOwn ?? "");
+		await expect(page.getByRole("button", { name: W.reset })).toBeVisible();
+		const after = await page.evaluate(() =>
+			JSON.stringify([
+				Object.entries(localStorage).sort(),
+				Object.entries(sessionStorage).sort(),
+			]),
+		);
+		expect(after).toBe(before);
+		await page.getByRole("button", { name: W.reset }).click();
+		await expect(total).toHaveAttribute("data-sen", asOwn ?? "");
+		await expect(
+			page.getByRole("heading", { level: 2, name: W.parts }),
+		).toBeFocused();
+		// Tried again, then a reload: gone.
+		await row.getByRole("button", { name: W.tryOther }).click();
+		await row.getByRole("textbox", { name: W.extra }).fill("1000");
+		await row.getByRole("textbox", { name: W.extra }).press("Tab");
+		await expect(total).not.toHaveAttribute("data-sen", asOwn ?? "");
+		await page.reload();
+		await expect(total).toHaveAttribute("data-sen", asOwn ?? "");
+		await expect(page.getByRole("button", { name: W.reset })).toHaveCount(0);
+
+		// Edit on What you own: that entry's form, open.
+		await list.getByRole("link", { name: W.edit(W.bank) }).click();
+		await expect(page).toHaveURL(
+			new RegExp(`${W.path.replace("simulator", "what-you-own")}$`),
+		);
+		await expect(page.getByRole("dialog")).toBeVisible();
+		await expect(
+			page.getByRole("dialog").getByRole("textbox").first(),
+		).toBeVisible();
+		expect(await sideways(page)).toBe(0);
+		expect(offsite).toEqual([]);
+	});
+
+// The amount to compare with (#318): kept, marked on the chart as "Your amount" with the age it's
+// reached, and its label apart from EPF's benchmark labels at 320px with 200% text.
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: the amount to compare with, marked and readable at 320px (#318)`, async ({
+		page,
+	}) => {
+		const W = WORDS[lang];
+		await fixClock(page);
+		await seedSimulator(page);
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.goto(W.path);
+		const field = page.getByRole("textbox", { name: W.compare });
+		await field.fill("300000");
+		await field.press("Tab");
+		await expect(page.locator('[data-line="compare"]')).toHaveText(W.reached);
+		expect(await kept(page)).toEqual({ version: 2, compare: 30_000_000 });
+		await setTextSize(page, 200);
+		await page.setViewportSize({ width: 320, height: 900 });
+		await page.reload();
+		const card = page.getByRole("region", { name: W.chart(60) });
+		await card.waitFor();
+		await page.evaluate(() => document.fonts.ready);
+		await page.waitForFunction(() =>
+			document.getAnimations().every((a) => a.playState !== "running"),
+		);
+		await expect(card.locator("[data-compare-line]")).toHaveCount(1);
+		await expect(card.locator("[data-compare-label]")).toHaveText(W.yourAmount);
+		const m = await page.evaluate(measureMap);
+		// EPF's three and "Your amount", each apart from the others.
+		expect(m.tierLabels).toBe(4);
+		expect(m.overlapping).toEqual([]);
+		expect(m.pastCard).toEqual([]);
+		expect(m.sideways).toBe(0);
+	});

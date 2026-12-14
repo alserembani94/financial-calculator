@@ -27,6 +27,7 @@ import {
 	type Simulated,
 	type SimulatorSettings,
 	simulate,
+	type WhatIfs,
 } from "../project";
 import { clearSimulator, simulatorStorageKey } from "../storage";
 
@@ -75,6 +76,42 @@ export interface PageWords {
 	noSalary: { title: string; line: string; noAge: string; button: string };
 	blocked: string;
 	newer: string;
+	/** #318: the amount to compare with, what-ifs and what's in it. */
+	compare: string;
+	compareHelp: string;
+	compareError: string;
+	compareRemove: string;
+	compareLine: (amount: string) => string;
+	reached: (age: number) => string;
+	notReached: (age: number) => string;
+	yourAmount: string;
+	keyCompare: string;
+	reset: string;
+	allOff: string;
+	parts: {
+		heading: string;
+		include: (name: string) => string;
+		now: (value: string) => string;
+		monthly: (amount: string) => string;
+		extra: (amount: string) => string;
+		at: (age: number, amount: string) => string;
+		out: string;
+		epfBasis: string;
+		bankBasis: string;
+		whatIf: (rate: string) => string;
+		noRecord: string;
+		thing: string;
+		edit: string;
+		editLabel: (name: string) => string;
+		tryOther: string;
+		extraLabel: string;
+		rateLabel: string;
+		note: string;
+		extraError: string;
+		names: { epf: string; bank: string; house: string; unitTrust: string };
+	};
+	/** Words a goal-seeking or signalling line would use (ADR-0011): none may be on the page. */
+	forbidden: RegExp;
 	/** The Malay run: the English strings from the wording modules found in a text (none, it expects). */
 	englishIn?: (text: string) => string[];
 }
@@ -154,7 +191,10 @@ const kept = () =>
 	> | null;
 
 /** The page's figures, worked out as it works them. */
-function expected(settings: Partial<SimulatorSettings> = {}): Simulated {
+function expected(
+	settings: Partial<SimulatorSettings> = {},
+	whatIfs: WhatIfs = {},
+): Simulated {
 	const base = savedSettings();
 	const items =
 		(
@@ -173,6 +213,7 @@ function expected(settings: Partial<SimulatorSettings> = {}): Simulated {
 			year: 2026,
 		},
 		{ ...SIMULATOR_DEFAULTS, ...settings },
+		whatIfs,
 	);
 	if (result.state !== "projected") throw new Error(result.state);
 	return result;
@@ -326,7 +367,7 @@ export function pageCases(W: PageWords) {
 				norm(W.before55(f(later.at55), f(later.at60))),
 			);
 			// Only what was changed is kept: inflation follows its default (CR317-4).
-			expect(kept()).toEqual({ version: 1, retire: 50 });
+			expect(kept()).toEqual({ version: 2, retire: 50 });
 		});
 
 		it("retiring past 75: EPF contributions stop at 75, with the line", async () => {
@@ -434,7 +475,7 @@ export function pageCases(W: PageWords) {
 		it("reads the saved settings back, and a newer build's record is read-only with the note", async () => {
 			saveSalary();
 			own([EPF]);
-			keepSettings({ version: 2, retire: 58, raise: 300, inflation: 250 });
+			keepSettings({ version: 3, retire: 58, raise: 300, inflation: 250 });
 			await visit();
 			expect(field(W.retire)).toHaveValue("58");
 			expect(field(W.raise)).toHaveValue("3.00%");
@@ -450,7 +491,7 @@ export function pageCases(W: PageWords) {
 			await waitFor(() =>
 				expect(screen.getByRole("region", { name: W.at(59) })).toBeTruthy(),
 			);
-			expect(kept()).toMatchObject({ version: 2, retire: 58 });
+			expect(kept()).toMatchObject({ version: 3, retire: 58 });
 		});
 
 		it("the note on buying power shows only while the rise is below inflation (RE317-3)", async () => {
@@ -475,6 +516,281 @@ export function pageCases(W: PageWords) {
 				);
 			});
 			await waitFor(() => expect(field(W.retire)).toHaveValue("60"));
+		});
+	});
+
+	describe(`${W.path}: what's in it, what-ifs and the amount to compare with (#318)`, () => {
+		const UNIT: Item = {
+			id: 9,
+			kind: "unittrust",
+			name: "",
+			asAt: "2026-12",
+			units: "100",
+			price: "2",
+		} as Item;
+		const list = () => screen.getByRole("region", { name: W.parts.heading });
+		const row = (key: string) =>
+			list().querySelector(`[data-part="${key}"]`) as HTMLElement;
+		const box = (name: string) =>
+			screen.getByRole("checkbox", { name: named(W.parts.include(name)) });
+		const total = () =>
+			Number(
+				document
+					.querySelector('[data-figure="total"]')
+					?.getAttribute("data-sen"),
+			);
+		/** Everything kept on the device, both storages, as text. */
+		const everything = () =>
+			JSON.stringify([
+				Object.entries(localStorage).sort(),
+				Object.entries(sessionStorage).sort(),
+			]);
+
+		it("lists every entry with its include box, value now, basis, figure and a link to change it on What you own", async () => {
+			saveSalary();
+			own([
+				{ ...EPF, monthly: 50_000, route: "topup" } as Item,
+				BANK,
+				HOUSE,
+				UNIT,
+			]);
+			const { container } = await visit();
+			const r = expected();
+			// What you own's order; the house and the unit trust have no box.
+			expect(
+				[...list().querySelectorAll("[data-part]")].map((li) =>
+					li.getAttribute("data-part"),
+				),
+			).toEqual(["epf", "4", "7", "9"]);
+			expect(box(W.parts.names.epf)).toBeChecked();
+			expect(box(W.parts.names.bank)).toBeChecked();
+			expect(within(list()).getAllByRole("checkbox")).toHaveLength(2);
+
+			const epfRow = read(row("epf"));
+			expect(epfRow).toContain(
+				norm(
+					`${W.parts.now(formatRinggit(5_400_000))}${W.parts.monthly(formatRinggit(50_000))}`,
+				),
+			);
+			expect(epfRow).toContain(norm(W.parts.epfBasis));
+			const epfAt = r.parts.find((part) => part.key === "epf")?.at;
+			if (!epfAt) throw new Error("no EPF");
+			expect(epfRow).toContain(norm(W.parts.at(60, f(epfAt.median))));
+			expect(read(row("4"))).toContain(norm(W.parts.bankBasis));
+			expect(read(row("7"))).toContain(norm(W.parts.thing));
+			expect(read(row("9"))).toContain(norm(W.parts.noRecord));
+			// Each links to its own form on What you own: EPF's as Your map's does.
+			const whatYouOwn = W.path.replace("simulator", "what-you-own");
+			expect(
+				within(row("epf")).getByRole("link", {
+					name: W.parts.editLabel(W.parts.names.epf),
+				}),
+			).toHaveAttribute("href", `${whatYouOwn}#edit-epf`);
+			expect(
+				within(row("4")).getByRole("link", {
+					name: W.parts.editLabel(W.parts.names.bank),
+				}),
+			).toHaveAttribute("href", `${whatYouOwn}#edit-4`);
+			expect(norm(within(row("4")).getByRole("link").textContent ?? "")).toBe(
+				W.parts.edit,
+			);
+			// What-ifs for each entry that can project; none for a thing.
+			expect(
+				within(row("4")).getByRole("button", { name: W.parts.tryOther }),
+			).toBeTruthy();
+			expect(
+				within(row("7")).queryByRole("button", { name: W.parts.tryOther }),
+			).toBeNull();
+			// The amount to compare with, empty, with its help.
+			expect(field(W.compare)).toHaveValue("");
+			expect(described(field(W.compare))).toBe(norm(W.compareHelp));
+			if (W.englishIn) expect(W.englishIn(read(document.body))).toEqual([]);
+			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("an unticked entry leaves the total and the chart, is kept on the device, and comes back when ticked", async () => {
+			saveSalary();
+			own([EPF, BANK, HOUSE]);
+			await visit();
+			const user = userEvent.setup();
+			const all = expected();
+			await user.click(box(W.parts.names.bank));
+			const noBank = expected({ off: [4] });
+			expect(noBank.at.median).toBeLessThan(all.at.median);
+			await waitFor(() => expect(total()).toBe(shownAmount(noBank.at.median)));
+			const card = screen.getByRole("region", { name: W.chart(60) });
+			expect(
+				card
+					.querySelector('[data-figure="60-median"]')
+					?.getAttribute("data-sen"),
+			).toBe(String(shownAmount(noBank.at.median)));
+			expect(read(row("4"))).toContain(norm(W.parts.out));
+			expect(kept()).toEqual({ version: 2, off: [4] });
+
+			// EPF's box off: its dotted line and its benchmarks go with it.
+			await user.click(box(W.parts.names.epf));
+			await waitFor(() =>
+				expect(
+					screen
+						.getByRole("region", { name: W.chart(60) })
+						.querySelector('[data-line="also"]'),
+				).toBeNull(),
+			);
+			expect(document.querySelector("[data-benchmarks]")).toBeNull();
+			expect(kept()).toEqual({ version: 2, off: [4, "epf"] });
+
+			// Every box off: nothing is added up.
+			await user.click(box(W.parts.names.epf));
+			await user.click(box(W.parts.names.bank));
+			await waitFor(() => expect(total()).toBe(shownAmount(all.at.median)));
+			expect(kept()).toEqual({ version: 2 });
+		});
+
+		it("every box off: the line in the result's place, with the list still there", async () => {
+			saveSalary();
+			own([EPF]);
+			keepSettings({ version: 2, off: ["epf"] });
+			await visit();
+			expect(result()).toBeNull();
+			expect(page()).toContain(norm(W.allOff));
+			expect(box(W.parts.names.epf)).not.toBeChecked();
+		});
+
+		it("what-ifs change the figures here only: never written to storage, and one button goes back to What you own's figures", async () => {
+			saveSalary();
+			own([EPF, BANK, HOUSE, UNIT]);
+			await visit();
+			const user = userEvent.setup();
+			const before = everything();
+			const asOwn = expected();
+
+			await user.click(
+				within(row("4")).getByRole("button", { name: W.parts.tryOther }),
+			);
+			expect(read(row("4"))).toContain(norm(W.parts.note));
+			await user.type(
+				within(row("4")).getByRole("textbox", { name: W.parts.extraLabel }),
+				"500",
+			);
+			await user.type(
+				within(row("4")).getByRole("textbox", { name: W.parts.rateLabel }),
+				"4",
+			);
+			await user.tab();
+			const tried = expected({}, { "4": { extra: 50_000, rate: 400 } });
+			await waitFor(() => expect(total()).toBe(shownAmount(tried.at.median)));
+			expect(read(row("4"))).toContain(norm(W.parts.whatIf("4.00%")));
+			expect(read(row("4"))).toContain(
+				norm(W.parts.extra(formatRinggit(50_000))),
+			);
+			// A rate typed for the unit trust projects it here (#284, 7): it gets its box.
+			await user.click(
+				within(row("9")).getByRole("button", { name: W.parts.tryOther }),
+			);
+			await user.type(
+				within(row("9")).getByRole("textbox", { name: W.parts.rateLabel }),
+				"5",
+			);
+			await user.tab();
+			await waitFor(() => expect(box(W.parts.names.unitTrust)).toBeChecked());
+			// Nothing kept anywhere: localStorage and sessionStorage are as they were.
+			expect(everything()).toBe(before);
+			expect(kept()).toBeNull();
+
+			// Too much a month: the error, and the last figure that passed stays.
+			const extra = within(row("4")).getByRole("textbox", {
+				name: W.parts.extraLabel,
+			});
+			await user.clear(extra);
+			await user.type(extra, "100001");
+			await user.tab();
+			await waitFor(() =>
+				expect(extra).toHaveAttribute("aria-invalid", "true"),
+			);
+			expect(read(row("4"))).toContain(norm(W.parts.extraError));
+
+			await user.click(screen.getByRole("button", { name: W.reset }));
+			await waitFor(() => expect(total()).toBe(shownAmount(asOwn.at.median)));
+			expect(screen.queryByRole("button", { name: W.reset })).toBeNull();
+			expect(
+				screen.getByRole("heading", { level: 2, name: W.parts.heading }),
+			).toHaveFocus();
+			expect(read(row("4"))).toContain(norm(W.parts.bankBasis));
+			expect(read(row("9"))).toContain(norm(W.parts.noRecord));
+			expect(everything()).toBe(before);
+		});
+
+		it("the amount to compare with: marked on the chart, the age it's reached or not, kept, and removable; no signal and no goal-seeking", async () => {
+			saveSalary();
+			own([EPF, BANK]);
+			const { container } = await visit();
+			const user = userEvent.setup();
+			const r = expected();
+			const path = r.path.map((point, i) =>
+				i === 0 ? point : { ...point, median: shownAmount(point.median) },
+			);
+			// An amount the middle scenario reaches before 60.
+			const target = path[20].median;
+			const age = path.find((point) => point.median >= target)?.age ?? 0;
+			expect(age).toBeLessThan(60);
+			await user.type(field(W.compare), String(target / 100));
+			await user.tab();
+			await waitFor(() =>
+				expect(kept()).toEqual({ version: 2, compare: target }),
+			);
+			const figure = screen.getByRole("region", { name: W.at(60) });
+			expect(read(figure)).toContain(
+				norm(`${W.compareLine(formatRinggit(target))} ${W.reached(age)}`),
+			);
+			const card = screen.getByRole("region", { name: W.chart(60) });
+			expect(card.querySelector("[data-compare-line]")).not.toBeNull();
+			expect(
+				norm(card.querySelector("[data-compare-label]")?.textContent ?? ""),
+			).toBe(W.yourAmount);
+			expect(read(card)).toContain(norm(W.keyCompare));
+			// No signal colour, and nothing that works out what would reach it.
+			expect(container.querySelector("[data-tone]")).toBeNull();
+			// A colour that's always on (not a field's own invalid state, `data-invalid:`).
+			const signals = [...container.querySelectorAll("main [class]")]
+				.flatMap((el) => (el.getAttribute("class") ?? "").split(/\s+/))
+				.filter(
+					(token) =>
+						!token.includes(":") &&
+						/signal|negative|positive|warning|caution/.test(token),
+				);
+			expect(signals).toEqual([]);
+			expect(page()).not.toMatch(W.forbidden);
+			if (W.englishIn) expect(W.englishIn(read(document.body))).toEqual([]);
+			expect(await axe(container)).toHaveNoViolations();
+
+			// Past what the middle scenario reaches: not reached by 60.
+			await user.clear(field(W.compare));
+			await user.type(field(W.compare), "100000000");
+			await user.tab();
+			await waitFor(() =>
+				expect(read(screen.getByRole("region", { name: W.at(60) }))).toContain(
+					norm(W.notReached(60)),
+				),
+			);
+			expect(page()).not.toMatch(W.forbidden);
+
+			// Past its limit: the error, and the last amount that passed while typing stays
+			// (RM 10,000,000.00, on the way to it).
+			await user.clear(field(W.compare));
+			await user.type(field(W.compare), "100000001");
+			await user.tab();
+			await waitFor(() =>
+				expect(field(W.compare)).toHaveAttribute("aria-invalid", "true"),
+			);
+			expect(page()).toContain(norm(W.compareError));
+			expect(kept()).toEqual({ version: 2, compare: 1_000_000_000 });
+
+			await user.click(screen.getByRole("button", { name: W.compareRemove }));
+			await waitFor(() => expect(kept()).toEqual({ version: 2 }));
+			expect(field(W.compare)).toHaveValue("");
+			expect(field(W.compare)).toHaveFocus();
+			expect(document.querySelector("[data-compare-line]")).toBeNull();
+			expect(document.querySelector('[data-line="compare"]')).toBeNull();
 		});
 	});
 }

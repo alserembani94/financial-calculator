@@ -25,8 +25,13 @@
 // - No drawdown, no goal-seeking: it stops at the retirement age.
 //
 // Every entry that can be projected is in the total, each on its basis (What you own's: a published
-// record's range, the person's own rate, a deposit's rate). Include boxes and what-if figures come
-// with #318.
+// record's range, the person's own rate, a deposit's rate), unless its include box is off (#318;
+// #284, 7): then it's left out of the total, the chart and EPF's lines, and still listed with its
+// own figure. What-if figures (#318; #284, 9; ADR-0011) change an entry here only: an extra amount a
+// month (for EPF, added to its voluntary contribution, so it stops at 75 too) and a rate, which
+// takes the place of the entry's basis and projects an entry waiting for a rate. They are passed in,
+// never read from or written to storage. Things (property, vehicles, other things) are listed, never
+// projected.
 
 import type { Details, Sen, Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE, epf } from "#/breakdown/rules";
@@ -37,7 +42,7 @@ import {
 	type Tiers,
 	tiersFor,
 } from "#/projection";
-import { DIVIDEND_SCENARIOS, INFLATION_BP } from "#/projection/data";
+import { INFLATION_BP } from "#/projection/data";
 import {
 	epfAdditions,
 	type ItemInput,
@@ -50,8 +55,13 @@ import { countedValue } from "#/what-you-own/calculate";
 import { accountsAt, retirementSavings } from "#/what-you-own/epf";
 import type { EpfItem, Item } from "#/what-you-own/index";
 import { isEpfItem } from "#/what-you-own/index";
-import { basisOf, isProjectable, rangeFor } from "#/what-you-own/projections";
-import type { SavedSimulator } from "./storage";
+import {
+	type Basis,
+	basisOf,
+	isProjectable,
+	rangeFor,
+} from "#/what-you-own/projections";
+import type { PartKey, SavedSimulator } from "./storage";
 /** EPF can be taken out from these ages (ADR-0011): shown when retiring before 55. */
 export const EPF_OUT_AGES = [55, 60] as const;
 /** EPF's tiers are measured at this age only (ADR-0007, ADR-0011). */
@@ -73,7 +83,54 @@ export const SIMULATOR_DEFAULTS: Readonly<SimulatorSettings> = Object.freeze({
 	retire: RETIREMENT_AGE_DEFAULT,
 	raise: 0,
 	inflation: INFLATION_BP,
+	compare: null,
+	off: Object.freeze([]) as readonly PartKey[],
 });
+
+/** An entry's include box's key: its id, or "epf" for EPF, What you own's entry or the salary's. */
+export const partKey = (item: Item | null): PartKey =>
+	item === null || isEpfItem(item) ? "epf" : item.id;
+
+/**
+ * One entry's what-if figures (#318): tried here only, never saved anywhere (ADR-0011). Either may
+ * be left out.
+ */
+export interface WhatIf {
+	/** Added each month on top of What you own's figures, whole sen, 0 to RM 100,000.00. */
+	extra?: Sen;
+	/** A rate a year in place of the entry's basis, basis points, within the entry's own-rate limits. */
+	rate?: number;
+}
+
+/** The what-if figures by `String(partKey)`. */
+export type WhatIfs = Readonly<Record<string, WhatIf>>;
+
+/** What an entry is projected on here: What you own's basis, or a what-if rate. */
+export type PartBasis = Basis | { basis: "what-if"; rate: number };
+
+/** One line of the list of what's in the total (#318; copy §13). */
+export interface Part {
+	key: PartKey;
+	/** What you own's entry; null for EPF from the salary alone. */
+	item: Item | null;
+	/**
+	 * Projected; waiting for a rate (a market item without the person's rate, or a deposit
+	 * without its own); or a thing, which is never projected.
+	 */
+	state: "projected" | "needs-rate" | "thing";
+	/** Projected with its include box on: in the total and the chart. */
+	included: boolean;
+	/** What it's projected on; null unless projected. */
+	basis: PartBasis | null;
+	/** Its value now, as What you own counts it. */
+	now: Sen;
+	/** What you own's amount a month (EPF's voluntary contribution); 0 for none. */
+	monthly: Sen;
+	/** The what-if extra a month; 0 for none. */
+	extra: Sen;
+	/** At the retirement age, today's money, included or not; null unless projected. */
+	at: Three | null;
+}
 
 /** What the working reads besides the settings. */
 export interface SimulatorInput {
@@ -128,8 +185,17 @@ export type Simulation =
 	| { state: "no-age" }
 	/** The age has reached the retirement age: no projection until it's changed (ADR-0011). */
 	| { state: "not-above"; age: number; retire: number }
-	/** Nothing on What you own projects: nothing added, or only things, or entries waiting for a rate. */
-	| { state: "nothing"; age: number; retire: number }
+	/**
+	 * Nothing in the total: nothing on What you own projects (nothing added, or only things, or
+	 * entries waiting for a rate), or every include box is off (`off`).
+	 */
+	| {
+			state: "nothing";
+			age: number;
+			retire: number;
+			reason: "none" | "off";
+			parts: Part[];
+	  }
 	| Simulated;
 
 export interface Simulated {
@@ -145,8 +211,10 @@ export interface Simulated {
 	at: Three;
 	/** The same in ringgit of that year: for display only. */
 	ringgitOfTheYear: Three;
-	/** How many entries are in the total. */
+	/** How many of What you own's entries are in the total. */
 	count: number;
+	/** Every entry, in What you own's order, then EPF from the salary alone (#318). */
+	parts: Part[];
 	/** EPF's part; null when What you own has no EPF projected. */
 	epf: EpfPart | null;
 	/** EPF's tiers at 60: only when the retirement age is 60 and EPF is in (ADR-0011). */
@@ -237,6 +305,7 @@ const at = (paths: Record<keyof Three, Sen[]>, i: number): Three => ({
 export function simulate(
 	input: SimulatorInput,
 	settings: SimulatorSettings,
+	whatIfs: WhatIfs = {},
 ): Simulation {
 	const { items, age, details, savings, rulesYear, year } = input;
 	const { retire, inflation } = settings;
@@ -268,50 +337,85 @@ export function simulate(
 		};
 	};
 
+	const off = new Set<PartKey>(settings.off);
 	const projected: Projected[] = [];
+	const parts: Part[] = [];
 	let skipped = 0;
-	for (const item of items) {
-		const on = isProjectable(item.kind) ? basisOf(item) : null;
-		if (on === null) {
+	// Projects one entry, on its basis or its what-if rate, and lists it.
+	const add = (item: Item | null, on: Basis | null) => {
+		const key = partKey(item);
+		const whatIf = whatIfs[String(key)] ?? {};
+		const extra = whatIf.extra ?? 0;
+		const now = item === null ? 0 : countedValue(item);
+		const epfItem = item !== null && isEpfItem(item) ? item : null;
+		const monthly = epfItem?.monthly ?? 0;
+		const base = { key, item, now, monthly, extra };
+		if (item !== null && !isProjectable(item.kind)) {
 			skipped++;
-			continue;
+			parts.push({
+				...base,
+				state: "thing",
+				included: false,
+				basis: null,
+				at: null,
+			});
+			return;
+		}
+		const basis: PartBasis | null =
+			whatIf.rate !== undefined ? { basis: "what-if", rate: whatIf.rate } : on;
+		if (basis === null) {
+			skipped++;
+			parts.push({
+				...base,
+				state: "needs-rate",
+				included: false,
+				basis: null,
+				at: null,
+			});
+			return;
 		}
 		const rates: Rates =
-			on.basis === "record"
-				? { basis: "record", range: rangeFor(on.record, on.classB, savings) }
-				: { basis: "own", rate: on.rate };
-		const epfItem = isEpfItem(item) ? item : null;
-		projected.push(
-			run(item, rates, {
-				now: countedValue(item),
-				yearly: epfItem
-					? epfAdditions(yearly, epfItem.monthly ?? 0, age, years)
-					: [],
-				rates,
-				years,
-				inflation,
-			}),
-		);
-	}
-	const count = projected.length;
+			basis.basis === "record"
+				? {
+						basis: "record",
+						range: rangeFor(basis.record, basis.classB, savings),
+					}
+				: { basis: "own", rate: basis.rate };
+		const isEpf = key === "epf";
+		const entry = run(item, rates, {
+			now,
+			// EPF's extra goes with its voluntary amount, so it stops at 75 too.
+			yearly: isEpf ? epfAdditions(yearly, monthly + extra, age, years) : [],
+			monthly: isEpf ? 0 : extra,
+			rates,
+			years,
+			inflation,
+		});
+		const included = !off.has(key);
+		parts.push({
+			...base,
+			state: "projected",
+			included,
+			basis,
+			at: at(entry.paths, years),
+		});
+		if (included) projected.push(entry);
+	};
+	for (const item of items)
+		add(item, isProjectable(item.kind) ? basisOf(item) : null);
 	const epfItem = items.find(isEpfItem) ?? null;
 	// No EPF entry, but a salary saved: EPF from the salary alone, from RM 0 (PM317-3).
-	if (epfItem === null && yearly !== null) {
-		const rates: Rates = {
-			basis: "record",
-			range: DIVIDEND_SCENARIOS[savings],
+	if (epfItem === null && yearly !== null)
+		add(null, { basis: "record", record: "epf", classB: false });
+	const count = projected.filter((each) => each.item !== null).length;
+	if (projected.length === 0)
+		return {
+			state: "nothing",
+			age,
+			retire,
+			reason: parts.some((part) => part.state === "projected") ? "off" : "none",
+			parts,
 		};
-		projected.push(
-			run(null, rates, {
-				now: 0,
-				yearly: epfAdditions(yearly, 0, age, years),
-				rates,
-				years,
-				inflation,
-			}),
-		);
-	}
-	if (projected.length === 0) return { state: "nothing", age, retire };
 
 	// The total is capped as each entry is, so it never shows past what the page works out.
 	const path: SimulatedPoint[] = Array.from({ length: years + 1 }, (_, i) => {
@@ -331,8 +435,7 @@ export function simulate(
 	const total: Three = { low: last.low, median: last.median, high: last.high };
 
 	const epfEntry =
-		projected.find((each) => each.item === null || isEpfItem(each.item)) ??
-		null;
+		projected.find((each) => partKey(each.item) === "epf") ?? null;
 	let epfPart: EpfPart | null = null;
 	if (epfEntry) {
 		const end = at(epfEntry.paths, years);
@@ -386,6 +489,7 @@ export function simulate(
 		at: total,
 		ringgitOfTheYear,
 		count,
+		parts,
 		skipped,
 		epf: epfPart,
 		tiers,
@@ -428,4 +532,16 @@ export function yourMapAt60(
 		low: result.scenarios.low.todaysMoney,
 		high: result.scenarios.high.todaysMoney,
 	};
+}
+
+/**
+ * The first age at which the middle scenario reaches the amount to compare with, or null when it
+ * doesn't by the end of `path` (#318; ADR-0011; copy §12). `path` is the total as the page shows
+ * it, so the age agrees with the figures beside it. Nothing here works out what would reach it.
+ */
+export function reachedAt(
+	path: readonly { age: number; median: Sen }[],
+	compare: Sen,
+): number | null {
+	return path.find((point) => point.median >= compare)?.age ?? null;
 }

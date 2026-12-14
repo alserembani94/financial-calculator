@@ -1013,3 +1013,38 @@ How the strings are used:
 8. **"Retirement simulator"** as the share card's name, to differ from the page title.
 9. **DOSM's wage page is unopened.** dosm.gov.my refused the build session again (CR317-5). The address is set to DOSM's pattern for the report (…/salaries-and-wages-survey-report-malaysia-2025) and the source shows with no checked date, as KWSP's unopened pages do. Before release, someone should open it, check the address, the citizens' median (RM 2,940 for 2025) and DOSM's own Malay title, and remove `unopened` in docs/research/data/dosm-wages.json.
 10. **The settings card on shorter laptop windows.** With the salary increase's note, the settings card is taller than a 900px window (about 904px in English, 984px in Malay at 1160px wide), so there it scrolls with the page rather than staying in view; it still stays in view from about 1,050px tall. Shorten the note, or keep it?
+
+## 28. Simulator items drafts (#318)
+
+The Simulator's amount to compare with, what's in it and what-if figures use §11's, §12's and §13's strings word for word (§11's intro is back word for word, with "an amount to compare with"), but for the drafts below, for the owner's review. Every draft is in both languages, the Malay written from the meaning. Malay errors start with "Sila", as every other Malay error on the site does. All are **draft**.
+
+| Key | English | Malay |
+|---|---|---|
+| PAGE.newer (draft: §27's Malay named the three settings; there are now five kinds, so it says "your choices on this page") | These settings were saved by a newer version of Petawang, so what you change here stays only while this tab is open. | Pilihan anda di halaman ini disimpan oleh versi Petawang yang lebih baharu, jadi perubahan anda kekal selagi tab ini dibuka sahaja. |
+| SETTINGS.compareError (draft: a typing guard, decision #280.15) | Enter an amount above RM 0.00, up to RM 100,000,000.00. | Sila masukkan jumlah melebihi RM 0.00, sehingga RM 100,000,000.00. |
+| RESULT.allOff (draft: every include box off, in the result's place) | Nothing is added up: every box under What's in it is off. | Tiada apa-apa yang dijumlahkan kerana semua kotak di bawah Kandungannya tidak ditanda. |
+| CHART.keyCompare (draft: the chart key's line for the "Your amount" mark) | Dashed line across: your amount to compare with. | Garis putus-putus melintang: jumlah anda untuk dibandingkan. |
+| PARTS.at (draft: an entry's own figure at the retirement age, rounded to RM1,000 as the total) | At {age}, middle estimate: about {amount} | Pada umur {age}, anggaran pertengahan: kira-kira {amount} |
+| PARTS.out (draft: after it, with the box off) | Not in the total. | Tidak dimasukkan dalam jumlah. |
+| PARTS.extra (draft: after the now line, with a what-if extra) | , and a what-if {amount} a month | , serta {amount} sebulan sebagai andaian |
+| PARTS.record (draft: §13's "EPF's last 10 years of dividends" and the like, named as What you own names the record, §25, with its own years: Tabung Haji's record starts in 2019, so "last 10 years" wouldn't be true for every scheme) | Based on {basis}, such as "Based on EPF's dividends, 2016 to 2025" | Berdasarkan {basis}, contohnya "Berdasarkan dividen KWSP dari 2016 hingga 2025" |
+| PARTS.deposit (draft: a fixed deposit at its own rate, as What you own says it, §25) | At the deposit's rate of {rate} a year, renewed at it | Pada kadar deposit {rate} setahun, dengan andaian deposit itu diperbaharui pada kadar yang sama |
+| PARTS.noDepositRate (draft: a fixed deposit without its rate; §13's "No public record" isn't what's missing) | Add the deposit's rate here or on What you own | Masukkan kadar deposit di sini atau di Harta anda |
+| PARTS.editLabel (draft: "Edit on What you own"'s name for screen readers, beginning with what it shows) | Edit on What you own: {name} | Ubah di Harta anda: {name} |
+| PARTS.extraError (draft: EPF's voluntary limit, RM 100,000.00 a month, for every entry) | Enter an amount from RM 0.00 to RM 100,000.00 a month. | Sila masukkan jumlah dari RM 0.00 hingga RM 100,000.00 sebulan. |
+| PARTS.rateError (draft: the entry's own-rate limits, -50.00% for market items, 0.00% otherwise, to 50.00%) | Enter a rate from {min} to {max} a year. | Sila masukkan kadar dari {min} hingga {max} setahun. |
+
+How the strings are used:
+
+- The amount to compare with sits in the settings card after the salary increase, as the approved prototype (#284) has it, with "Remove the amount" under it while one is set. It's saved on the device with the settings. Beside the total: "Amount to compare: {amount}" and either "Reached at {age} in the middle scenario." or "Not reached by {retirement age} in the middle scenario.", worked from the total as shown (to RM1,000). No colour, and nothing says what would reach it (ADR-0011).
+- On the chart it's a dashed line across, in a text colour, labelled "Your amount" in the column beside the plot with EPF's benchmark labels, apart from them.
+- What's in it is a card under the result: every What you own entry in its order, then EPF from the salary alone when What you own has no EPF. Projected entries have an include box (its screen-reader name "Include {name}"); unticked ones leave the total, the chart, EPF's dotted line and EPF's benchmarks, and still show their own figure with "Not in the total.". The boxes are saved on the device. Things show "Not projected: a thing you own" and no what-ifs.
+- "Edit on What you own" opens that entry's form there: `#edit-epf` for EPF, as Your map's link, and `#edit-{id}` for any other entry.
+- "Try other numbers here" (extra a month, rate a year) is per entry and per page view: never saved anywhere, gone on reload. A what-if rate projects an entry waiting for a rate. "Go back to What you own's figures" shows in the settings card while any what-if is set, as the prototype has it; focus then goes to What's in it's heading.
+
+**Owner questions (#318):**
+
+1. **Where "Go back to What you own's figures" sits.** In the settings card, as the prototype has it (sticky on laptop, so always in view there). On a phone it's at the top, far from the list. Move it to the top of What's in it?
+2. **An include box for a removed entry.** A box left off for an entry later removed is dropped on the next change. Ids are never given again, but a prefilled link's Replace starts a new list; an id there could match an old box left off. Fine as is?
+3. **What-if extra a month limit.** EPF's voluntary limit (RM 100,000.00) is used for every entry; the spec gives none.
+4. **Reached while typing.** The amount to compare with is used as it's typed (as the other settings), so a typed amount past the limit keeps the last one that passed on the way (RM 10,000,000.00 on the way to RM 100,000,001.00).

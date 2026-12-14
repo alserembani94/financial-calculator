@@ -317,6 +317,31 @@ export function projectionCases(W: ProjectionWords) {
 			expect(row("asnb")).not.toContain(norm(W.latest.asnb));
 		});
 
+		it("opens an entry's form from the Simulator's \"Edit on What you own\" (#edit-5, #318), and the hash goes", async () => {
+			saveSalary();
+			own(ITEMS);
+			const router = getRouter(
+				createMemoryHistory({ initialEntries: [`${W.path}#edit-5`] }),
+			);
+			await act(() => router.load());
+			const view = render(<RouterProvider router={router} />);
+			await screen.findByRole("heading", { level: 1 });
+			await waitFor(() => expect(sheet()).toBeTruthy());
+			expect(rateBox(sheet())).toBeTruthy();
+			expect(within(sheet()).getByDisplayValue("RM 15,000.00")).toBeTruthy();
+			await waitFor(() => expect(router.history.location.hash).toBe(""));
+			view.unmount();
+			// An entry that isn't on the list: nothing opens, and the hash goes too.
+			const other = getRouter(
+				createMemoryHistory({ initialEntries: [`${W.path}#edit-99`] }),
+			);
+			await act(() => other.load());
+			render(<RouterProvider router={other} />);
+			await screen.findByRole("heading", { level: 1 });
+			await waitFor(() => expect(other.history.location.hash).toBe(""));
+			expect(screen.queryByRole("dialog")).toBeNull();
+		});
+
 		it("takes the person's own rate in place of the record, and goes back with 'Use the published record'", async () => {
 			saveSalary();
 			own(ITEMS);
