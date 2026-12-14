@@ -60,7 +60,7 @@ const WORDS = {
 		settings: "Tetapan anda",
 		retire: "Umur persaraan",
 		parts: "Kandungannya",
-		include: (name: string) => `Masukkan ${name}`,
+		include: (name: string) => `Sertakan ${name}`,
 		bank: "Akaun bank",
 		tryOther: (name: string) => `Cuba angka lain di sini: ${name}`,
 		extra: "Tambahan sebulan",

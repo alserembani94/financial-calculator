@@ -256,15 +256,15 @@ Each choice: name · line, then its "What is this?" note.
 | Where | English | Malay |
 |---|---|---|
 | Page title (h1) | Simulator | Simulator |
-| Intro | Try a retirement age, a salary increase and an amount to compare with, using what you've added on What you own. Everything is in today's money. Your map keeps EPF's own assumptions. | Cuba umur persaraan dan kenaikan gaji yang berbeza, serta jumlah untuk dibandingkan, berdasarkan apa yang telah anda tambah di Harta anda. Semua angka dalam nilai wang hari ini. Peta anda tetap menggunakan andaian KWSP sendiri. (Malay specialist, #317; was "Cuba umur persaraan, kenaikan gaji dan jumlah untuk dibandingkan, menggunakan apa yang anda tambah di Harta anda. Semuanya dalam nilai wang hari ini. Peta anda kekal dengan andaian KWSP sendiri.": as §27's intro) |
+| Intro | Try a retirement age, a salary increase and an amount to compare with, using what you've added on What you own. Everything is in today's money. Your map keeps EPF's own assumptions. | Berdasarkan apa yang telah anda tambah di Harta anda, cuba umur persaraan dan kenaikan gaji yang berbeza, serta jumlah untuk dibandingkan. Semua angka dalam nilai wang hari ini. Peta anda tetap menggunakan andaian KWSP sendiri. (Malay specialist, #318: the basis goes first, so the three things tried stay together instead of the amount sitting between commas; #317's line was "Cuba umur persaraan dan kenaikan gaji yang berbeza, serta jumlah untuk dibandingkan, berdasarkan apa yang telah anda tambah di Harta anda. ...". Before #317 it was "Cuba umur persaraan, kenaikan gaji dan jumlah untuk dibandingkan, menggunakan apa yang anda tambah di Harta anda. Semuanya dalam nilai wang hari ini. Peta anda kekal dengan andaian KWSP sendiri.": as §27's intro) |
 | Settings heading | Your settings | Tetapan anda |
 | Retirement age | Retirement age | Umur persaraan |
 | Retirement age help | Above your age ({age}), up to 100. | Melebihi umur anda ({age}), sehingga 100. |
 | Salary increase | Salary increase a year | Kenaikan gaji setahun |
 | Salary increase help | For reference: the median monthly wage of Malaysian citizens rose from {a} in {y1} to {b} in {y2}, about {r} a year (DOSM). Not a forecast. | Sebagai rujukan, gaji bulanan median warganegara Malaysia naik daripada {a} pada tahun {y1} kepada {b} pada tahun {y2}, kira-kira {r} setahun (DOSM). Ini bukan ramalan. (Malay specialist, #317; was "Sebagai rujukan: gaji bulanan median warganegara Malaysia naik daripada {a} pada {y1} kepada {b} pada {y2}, kira-kira {r} setahun (DOSM). Bukan ramalan.": as §27's SETTINGS.raiseHelp) |
 | Amount to compare | Amount to compare with (optional) | Jumlah untuk dibandingkan (pilihan) |
-| Amount to compare help | Any amount you have in mind, such as what you'd like to have by then, in today's money. The chart marks it and shows the age it's reached. Petawang doesn't say whether it's enough. | Apa-apa jumlah yang anda fikirkan, contohnya jumlah yang anda harap ada pada masa itu, dalam nilai wang hari ini. Carta menandakannya dan menunjukkan umur ia dicapai. Petawang tidak menilai sama ada ia mencukupi. |
-| Remove amount | Remove the amount | Buang jumlah |
+| Amount to compare help | Any amount you have in mind, such as what you'd like to have by then, in today's money. The chart marks it and shows the age it's reached. Petawang doesn't say whether it's enough. | Apa-apa jumlah yang anda fikirkan, dalam nilai wang hari ini, contohnya jumlah yang ingin anda miliki menjelang umur persaraan. Carta akan menandakan jumlah itu dan menunjukkan pada umur berapa ia dicapai. Petawang tidak menilai sama ada ia mencukupi. (Malay specialist, #318; was "Apa-apa jumlah yang anda fikirkan, contohnya jumlah yang anda harap ada pada masa itu, dalam nilai wang hari ini. Carta menandakannya dan menunjukkan umur ia dicapai. ...": "pada masa itu" had nothing to point back to in Malay, "umur ia dicapai" is English's "the age it's reached", and "dalam nilai wang hari ini" at the end read as part of the example) |
+| Remove amount | Remove the amount | Buang jumlah ini (Malay specialist, #318; was "Buang jumlah": the site's remove buttons say "Buang ... ini") |
 | Inflation | Inflation a year | Inflasi setahun |
 | Inflation help | Used to show everything in today's money. Starts at {rate}: the average of DOSM's yearly inflation rates from {y1} to {y2}. | Digunakan untuk memaparkan semua angka dalam nilai wang hari ini. Kadar asalnya {rate}, iaitu purata kadar inflasi tahunan DOSM dari {y1} hingga {y2}. (Malay specialist, #317; was "Digunakan untuk menunjukkan semuanya dalam nilai wang hari ini. Bermula pada {rate}: purata kadar inflasi tahunan DOSM dari {y1} hingga {y2}.": "Bermula pada" followed by a colon is English's "Starts at": the default rate is "kadar asal", and "iaitu" joins its reason) |
 | Reset what-ifs | Go back to What you own's figures | Kembali kepada angka Harta anda |
@@ -280,7 +280,7 @@ Each choice: name · line, then its "What is this?" note.
 | Range | Between {low} and {high} | Antara {low} dan {high} |
 | Amount line | Amount to compare: {amount} | Jumlah untuk dibandingkan: {amount} |
 | Reached earlier | Reached at {age} in the middle scenario. | Dicapai pada umur {age} dalam senario pertengahan. |
-| Not reached | Not reached by {age} in the middle scenario. | Tidak dicapai sebelum umur {age} dalam senario pertengahan. |
+| Not reached | Not reached by {age} in the middle scenario. | Tidak dicapai hingga umur {age} dalam senario pertengahan. (Malay specialist, #318; was "Tidak dicapai sebelum umur {age} ...": "sebelum" means before, leaving the retirement age itself out; "by" includes it, as "hingga" does) |
 | Retiring before 55 | EPF keeps growing by dividends only: about {a} at 55 and {b} at 60, when it can be taken out. | KWSP terus bertambah melalui dividen sahaja: kira-kira {a} pada umur 55 dan {b} pada umur 60, apabila simpanan itu boleh dikeluarkan. (Malay specialist, #317; was "KWSP terus bertambah dengan dividen sahaja: kira-kira {a} pada umur 55 dan {b} pada umur 60, apabila boleh dikeluarkan.": "melalui dividen" for growth by a means; "apabila boleh dikeluarkan" had no subject) |
 | Benchmark only at 60 | EPF's benchmark is for age 60, so it shows only when the retirement age is 60. | Penanda aras KWSP ditetapkan untuk umur 60, jadi ia hanya dipaparkan apabila umur persaraan 60. (Malay specialist, #317; was "Penanda aras KWSP adalah untuk umur 60, jadi ia hanya dipaparkan apabila umur persaraan ialah 60.": "adalah untuk" is English's "is for"; DBP leaves "adalah" out before a preposition) |
 | Age not above | Your retirement age has to be above your age. Change it to see a projection. | Umur persaraan mesti lebih tinggi daripada umur anda. Ubah umur persaraan untuk melihat unjuran. (Malay specialist, #317; was "Umur persaraan anda mesti melebihi umur anda. Ubahnya untuk melihat unjuran.": "Ubahnya" is English's "Change it"; the second "anda" was English's "Your") |
@@ -302,9 +302,9 @@ Each choice: name · line, then its "What is this?" note.
 | Where | English | Malay |
 |---|---|---|
 | Card heading | What's in it | Kandungannya |
-| Include box (screen readers) | Include {name} | Masukkan {name} |
+| Include box (screen readers) | Include {name} | Sertakan {name} (Malay specialist, #318; was "Masukkan {name}": on this site "Masukkan" means "enter" a figure, and the Salary page's include boxes already say "Sertakan") |
 | Now line | Now {value} | Kini {value} |
-| Monthly part | , adding {amount} a month | , menambah {amount} sebulan |
+| Monthly part | , adding {amount} a month | , ditambah {amount} sebulan (Malay specialist, #318; was ", menambah {amount} sebulan": a verb with no subject, copied from "adding", that can also read as "increasing") |
 | Basis: EPF | EPF's last 10 years of dividends | Dividen KWSP 10 tahun lepas |
 | Basis: scheme | {scheme}'s own last 10 years | Rekod 10 tahun {scheme} sendiri |
 | Basis: savings | Bank Negara Malaysia's average savings rates, last 10 years | Purata kadar simpanan Bank Negara Malaysia, 10 tahun lepas |
@@ -316,7 +316,7 @@ Each choice: name · line, then its "What is this?" note.
 | What-if disclosure | Try other numbers here | Cuba angka lain di sini |
 | What-if: extra | Extra a month | Tambahan sebulan |
 | What-if: rate | Rate a year | Kadar setahun |
-| What-if note | Only for trying out here: What you own keeps its own figures. | Hanya untuk dicuba di sini: Harta anda kekal dengan angkanya sendiri. |
+| What-if note | Only for trying out here: What you own keeps its own figures. | Angka ini hanya untuk dicuba di sini. Angka di Harta anda tidak berubah. (Malay specialist, #318; was "Hanya untuk dicuba di sini: Harta anda kekal dengan angkanya sendiri.": "kekal dengan" copies "keeps", as #317 found in the intro, and the colon is English's) |
 
 ## 14. Your map, Commitments and storage
 
@@ -1016,17 +1016,17 @@ How the strings are used:
 
 ## 28. Simulator items drafts (#318)
 
-The Simulator's amount to compare with, what's in it and what-if figures use §11's, §12's and §13's strings word for word (§11's intro is back word for word, with "an amount to compare with"), but for the drafts below, for the owner's review. Every draft is in both languages, the Malay written from the meaning. Malay errors start with "Sila", as every other Malay error on the site does. All are **draft**.
+The Simulator's amount to compare with, what's in it and what-if figures use §11's, §12's and §13's strings word for word (§11's intro is back word for word, with "an amount to compare with"), but for the drafts below, for the owner's review. Every draft is in both languages, the Malay written from the meaning. Malay errors start with "Sila", as every other Malay error on the site does. All are **draft**. A Malay specialist pass (#318, 2026-12-14) rewrote the Malay from the meaning; each changed row says what it was and why.
 
 | Key | English | Malay |
 |---|---|---|
 | PAGE.newer (draft: §27's Malay named the three settings; there are now five kinds, so it says "your choices on this page") | These settings were saved by a newer version of Petawang, so what you change here stays only while this tab is open. | Pilihan anda di halaman ini disimpan oleh versi Petawang yang lebih baharu, jadi perubahan anda kekal selagi tab ini dibuka sahaja. |
-| SETTINGS.compareError (draft: a typing guard, decision #280.15) | Enter an amount above RM 0.00, up to RM 100,000,000.00. | Sila masukkan jumlah melebihi RM 0.00, sehingga RM 100,000,000.00. |
-| RESULT.allOff (draft: every include box off, in the result's place) | Nothing is added up: every box under What's in it is off. | Tiada apa-apa yang dijumlahkan kerana semua kotak di bawah Kandungannya tidak ditanda. |
+| SETTINGS.compareError (draft: a typing guard, decision #280.15) | Enter an amount above RM 0.00, up to RM 100,000,000.00. | Sila masukkan jumlah lebih daripada RM 0.00 dan tidak melebihi RM 100,000,000.00. (Malay specialist, #318; was "Sila masukkan jumlah melebihi RM 0.00, sehingga RM 100,000,000.00.": "melebihi ..., sehingga" put the two limits side by side as English does) |
+| RESULT.allOff (draft: every include box off, in the result's place) | Nothing is added up: every box under What's in it is off. | Tiada apa-apa untuk dijumlahkan kerana tiada kotak yang ditanda di bawah Kandungannya. (Malay specialist, #318; was "Tiada apa-apa yang dijumlahkan kerana semua kotak di bawah Kandungannya tidak ditanda.": "tiada kotak yang ditanda" is the plain way to say no box is ticked) |
 | CHART.keyCompare (draft: the chart key's line for the "Your amount" mark) | Dashed line across: your amount to compare with. | Garis putus-putus melintang: jumlah anda untuk dibandingkan. |
-| PARTS.at (draft: an entry's own figure at the retirement age, rounded to RM1,000 as the total) | At {age}, middle estimate: about {amount} | Pada umur {age}, anggaran pertengahan: kira-kira {amount} |
-| PARTS.out (draft: after it, with the box off) | Not in the total. | Tidak dimasukkan dalam jumlah. |
-| PARTS.extra (draft: after the now line, with a what-if extra) | , and a what-if {amount} a month | , serta {amount} sebulan sebagai andaian |
+| PARTS.at (draft: an entry's own figure at the retirement age, rounded to RM1,000 as the total) | At {age}, middle estimate: about {amount} | Anggaran pertengahan pada umur {age}: kira-kira {amount} (Malay specialist, #318; was "Pada umur {age}, anggaran pertengahan: kira-kira {amount}": the English order, with a comma, left the estimate hanging) |
+| PARTS.out (draft: after it, with the box off) | Not in the total. | Tidak disertakan dalam jumlah. (Malay specialist, #318; was "Tidak dimasukkan dalam jumlah.": matches the include box, "Sertakan {name}") |
+| PARTS.extra (draft: after the now line, with a what-if extra) | , and a what-if {amount} a month | , serta tambahan {amount} sebulan sebagai andaian (Malay specialist, #318; was ", serta {amount} sebulan sebagai andaian": "tambahan" names what the amount is, as the field "Tambahan sebulan" does, so "Kini RM 8,000.00, serta tambahan ..." reads on its own) |
 | PARTS.record (draft: §13's "EPF's last 10 years of dividends" and the like, named as What you own names the record, §25, with its own years: Tabung Haji's record starts in 2019, so "last 10 years" wouldn't be true for every scheme) | Based on {basis}, such as "Based on EPF's dividends, 2016 to 2025" | Berdasarkan {basis}, contohnya "Berdasarkan dividen KWSP dari 2016 hingga 2025" |
 | PARTS.deposit (draft: a fixed deposit at its own rate, as What you own says it, §25) | At the deposit's rate of {rate} a year, renewed at it | Pada kadar deposit {rate} setahun, dengan andaian deposit itu diperbaharui pada kadar yang sama |
 | PARTS.noDepositRate (draft: a fixed deposit without its rate; §13's "No public record" isn't what's missing) | Add the deposit's rate here or on What you own | Masukkan kadar deposit di sini atau di Harta anda |
@@ -1034,9 +1034,9 @@ The Simulator's amount to compare with, what's in it and what-if figures use §1
 | PARTS.extraError (draft: EPF's voluntary limit, RM 100,000.00 a month, for every entry; for EPF, what's left of it after What you own's voluntary amount, CR318-7) | Enter an amount from RM 0.00 to {most} a month. | Sila masukkan jumlah dari RM 0.00 hingga {most} sebulan. |
 | PARTS.rateError (draft: the entry's own-rate limits, -50.00% for market items, 0.00% otherwise, to 50.00%) | Enter a rate from {min} to {max} a year. | Sila masukkan kadar dari {min} hingga {max} setahun. |
 | PARTS.tryOtherLabel (draft: "Try other numbers here"'s name for screen readers, and its fields' group's, beginning with what it shows, so each entry's is its own, CR318-5) | Try other numbers here: {name} | Cuba angka lain di sini: {name} |
-| RESULT.reachedNow (draft: an amount already reached at the person's age, and staying there to the retirement age, in place of "Reached at {age}", CR318-1) | Already at or above it now, and stays there to {retirement age} in the middle scenario. | Sudah setara atau melebihinya sekarang, dan kekal begitu hingga umur {retirement age} dalam senario pertengahan. |
+| RESULT.reachedNow (draft: an amount already reached at the person's age, and staying there to the retirement age, in place of "Reached at {age}", CR318-1) | Already at or above it now, and stays there to {retirement age} in the middle scenario. | Sudah dicapai sekarang, dan kekal begitu hingga umur {retirement age} dalam senario pertengahan. (Malay specialist, #318; was "Sudah setara atau melebihinya sekarang, ...": "setara atau melebihinya" copies "at or above it"; the page's "dicapai" already means at or above, as in "Dicapai pada umur {age}", so the three lines read as a set) |
 | CHART.yourAmountAbove (draft: the "Your amount" label when the amount is more than twice the chart's other figures: named at the top, with no line, CR318-9) | Your amount, above the chart | Jumlah anda, di atas carta |
-| CHART.keyCompareAbove (draft: its line in the chart's key then, in place of CHART.keyCompare) | Your amount to compare with is far above these figures, so it's named at the top of the chart, with no line. | Jumlah anda untuk dibandingkan jauh lebih tinggi daripada angka ini, jadi ia dinamakan di bahagian atas carta, tanpa garis. |
+| CHART.keyCompareAbove (draft: its line in the chart's key then, in place of CHART.keyCompare) | Your amount to compare with is far above these figures, so it's named at the top of the chart, with no line. | Jumlah anda untuk dibandingkan jauh lebih tinggi daripada angka lain dalam carta, jadi ia hanya dicatatkan di bahagian atasnya, tanpa garis. (Malay specialist, #318; was "... daripada angka ini, jadi ia dinamakan di bahagian atas carta, tanpa garis.": "dinamakan" copies "named" (it means given a name); "angka lain dalam carta" says which figures, as the page works it out) |
 
 How the strings are used:
 

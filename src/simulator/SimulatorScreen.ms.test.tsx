@@ -30,7 +30,7 @@ pageCases({
 	path: "/ms/simulator",
 	heading: "Simulator",
 	intro:
-		"Cuba umur persaraan dan kenaikan gaji yang berbeza, serta jumlah untuk dibandingkan, berdasarkan apa yang telah anda tambah di Harta anda. Semua angka dalam nilai wang hari ini. Peta anda tetap menggunakan andaian KWSP sendiri.",
+		"Berdasarkan apa yang telah anda tambah di Harta anda, cuba umur persaraan dan kenaikan gaji yang berbeza, serta jumlah untuk dibandingkan. Semua angka dalam nilai wang hari ini. Peta anda tetap menggunakan andaian KWSP sendiri.",
 	privacy:
 		"Apa yang anda masukkan kekal pada peranti ini. Petawang tidak menghantarnya ke mana-mana.",
 	settings: "Tetapan anda",
@@ -103,33 +103,33 @@ pageCases({
 	// #318: salinan §11, §12 dan §13, serta draf §28.
 	compare: "Jumlah untuk dibandingkan (pilihan)",
 	compareHelp:
-		"Apa-apa jumlah yang anda fikirkan, contohnya jumlah yang anda harap ada pada masa itu, dalam nilai wang hari ini. Carta menandakannya dan menunjukkan umur ia dicapai. Petawang tidak menilai sama ada ia mencukupi.",
+		"Apa-apa jumlah yang anda fikirkan, dalam nilai wang hari ini, contohnya jumlah yang ingin anda miliki menjelang umur persaraan. Carta akan menandakan jumlah itu dan menunjukkan pada umur berapa ia dicapai. Petawang tidak menilai sama ada ia mencukupi.",
 	compareError:
-		"Sila masukkan jumlah melebihi RM 0.00, sehingga RM 100,000,000.00.",
-	compareRemove: "Buang jumlah",
+		"Sila masukkan jumlah lebih daripada RM 0.00 dan tidak melebihi RM 100,000,000.00.",
+	compareRemove: "Buang jumlah ini",
 	compareLine: (amount) => `Jumlah untuk dibandingkan: ${amount}`,
 	reached: (age) => `Dicapai pada umur ${age} dalam senario pertengahan.`,
 	notReached: (age) =>
-		`Tidak dicapai sebelum umur ${age} dalam senario pertengahan.`,
+		`Tidak dicapai hingga umur ${age} dalam senario pertengahan.`,
 	reachedNow: (age) =>
-		`Sudah setara atau melebihinya sekarang, dan kekal begitu hingga umur ${age} dalam senario pertengahan.`,
+		`Sudah dicapai sekarang, dan kekal begitu hingga umur ${age} dalam senario pertengahan.`,
 	yourAmount: "Jumlah anda",
 	yourAmountAbove: "Jumlah anda, di atas carta",
 	keyCompare: "Garis putus-putus melintang: jumlah anda untuk dibandingkan.",
 	keyCompareAbove:
-		"Jumlah anda untuk dibandingkan jauh lebih tinggi daripada angka ini, jadi ia dinamakan di bahagian atas carta, tanpa garis.",
+		"Jumlah anda untuk dibandingkan jauh lebih tinggi daripada angka lain dalam carta, jadi ia hanya dicatatkan di bahagian atasnya, tanpa garis.",
 	reset: "Kembali kepada angka Harta anda",
 	allOff:
-		"Tiada apa-apa yang dijumlahkan kerana semua kotak di bawah Kandungannya tidak ditanda.",
+		"Tiada apa-apa untuk dijumlahkan kerana tiada kotak yang ditanda di bawah Kandungannya.",
 	parts: {
 		heading: "Kandungannya",
-		include: (name) => `Masukkan ${name}`,
+		include: (name) => `Sertakan ${name}`,
 		now: (value) => `Kini ${value}`,
-		monthly: (amount) => `, menambah ${amount} sebulan`,
-		extra: (amount) => `, serta ${amount} sebulan sebagai andaian`,
+		monthly: (amount) => `, ditambah ${amount} sebulan`,
+		extra: (amount) => `, serta tambahan ${amount} sebulan sebagai andaian`,
 		at: (age, amount) =>
-			`Pada umur ${age}, anggaran pertengahan: kira-kira ${amount}`,
-		out: "Tidak dimasukkan dalam jumlah.",
+			`Anggaran pertengahan pada umur ${age}: kira-kira ${amount}`,
+		out: "Tidak disertakan dalam jumlah.",
 		epfBasis: "Berdasarkan dividen KWSP dari 2016 hingga 2025",
 		bankBasis:
 			"Berdasarkan kadar simpanan purata bank perdagangan konvensional (BNM) dari 2016 hingga 2025",
@@ -142,7 +142,7 @@ pageCases({
 		tryOtherLabel: (name) => `Cuba angka lain di sini: ${name}`,
 		extraLabel: "Tambahan sebulan",
 		rateLabel: "Kadar setahun",
-		note: "Hanya untuk dicuba di sini: Harta anda kekal dengan angkanya sendiri.",
+		note: "Angka ini hanya untuk dicuba di sini. Angka di Harta anda tidak berubah.",
 		extraError: (most) =>
 			`Sila masukkan jumlah dari RM 0.00 hingga ${most} sebulan.`,
 		epfMinimum:
