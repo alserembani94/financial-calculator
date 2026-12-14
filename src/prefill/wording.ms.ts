@@ -34,17 +34,17 @@ export const BAND: Words<typeof en.BAND> = {
 		"Pautan ini mengandungi senarai harta anda. Senarai ini belum disimpan.",
 	lineCommitmentsOwn:
 		"Pautan ini mengandungi komitmen dan senarai harta anda. Semuanya belum disimpan.",
-	replaceOwn: "Menyimpan akan menggantikan seluruh senarai Harta anda.",
+	replaceOwn: "Menyimpan akan menggantikan seluruh senarai di Harta anda.",
 	replaceOwnButEpf:
-		"Menyimpan akan menggantikan semua dalam senarai Harta anda kecuali KWSP.",
+		"Menyimpan akan menggantikan semua item di Harta anda kecuali KWSP.",
 	replaceEpf:
-		"Menyimpan akan menggantikan akaun KWSP yang disimpan dengan akaun daripada pautan ini.",
-	seeOwn: "Lihat harta daripada pautan ini di halaman Harta anda.",
+		"Menyimpan akan menggantikan akaun KWSP yang disimpan sebelum ini dengan akaun daripada pautan ini.",
+	seeOwn: "Lihat senarai daripada pautan ini di halaman Harta anda.",
 };
 
 export const SIMULATOR_LINK: Words<typeof en.SIMULATOR_LINK> = {
 	line: "Halaman ini menggunakan senarai harta anda daripada pautan. Senarai ini belum disimpan.",
-	link: "Simpan atau buang senarai itu di halaman Harta anda",
+	link: "Simpan atau buang senarai ini di halaman Harta anda",
 };
 
 export const DONE: Words<typeof en.DONE> = {

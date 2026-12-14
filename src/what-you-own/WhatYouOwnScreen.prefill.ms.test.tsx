@@ -31,11 +31,11 @@ prefillCases({
 		"Pautan ini mengandungi senarai harta anda. Senarai ini belum disimpan.",
 	lineNew:
 		"Butiran ini belum disimpan. Jika anda menyimpannya, ia kekal pada peranti ini. Tahun tidak disimpan.",
-	replaceOwn: "Menyimpan akan menggantikan seluruh senarai Harta anda.",
+	replaceOwn: "Menyimpan akan menggantikan seluruh senarai di Harta anda.",
 	replaceOwnButEpf:
-		"Menyimpan akan menggantikan semua dalam senarai Harta anda kecuali KWSP.",
+		"Menyimpan akan menggantikan semua item di Harta anda kecuali KWSP.",
 	replaceEpf:
-		"Menyimpan akan menggantikan akaun KWSP yang disimpan dengan akaun daripada pautan ini.",
+		"Menyimpan akan menggantikan akaun KWSP yang disimpan sebelum ini dengan akaun daripada pautan ini.",
 	unusable: "Sebahagian nilai dalam pautan tidak dapat digunakan.",
 	save: "Simpan sebagai butiran saya",
 	replace: "Gantikan butiran saya",
@@ -53,12 +53,12 @@ prefillCases({
 	value: "Nilai",
 	formSave: "Simpan",
 	persaraan: "Akaun Persaraan",
-	seeOwn: "Lihat harta daripada pautan ini di halaman Harta anda.",
+	seeOwn: "Lihat senarai daripada pautan ini di halaman Harta anda.",
 	salaryPath: "/ms/salary",
 	mapPath: "/ms/map",
 	simulatorPath: "/ms/simulator",
 	simulatorLine:
 		"Halaman ini menggunakan senarai harta anda daripada pautan. Senarai ini belum disimpan.",
-	simulatorLink: "Simpan atau buang senarai itu di halaman Harta anda",
+	simulatorLink: "Simpan atau buang senarai ini di halaman Harta anda",
 	english: ENGLISH,
 });

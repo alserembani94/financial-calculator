@@ -415,7 +415,7 @@ const OWN = {
 	"/ms/what-you-own": {
 		title: MALAY_TITLE,
 		line: "Pautan ini mengandungi senarai harta anda. Senarai ini belum disimpan.",
-		replaceNote: "Menyimpan akan menggantikan seluruh senarai Harta anda.",
+		replaceNote: "Menyimpan akan menggantikan seluruh senarai di Harta anda.",
 		replace: "Gantikan butiran saya",
 		discard: "Buang",
 		saved: "Disimpan sebagai butiran anda pada peranti ini",
