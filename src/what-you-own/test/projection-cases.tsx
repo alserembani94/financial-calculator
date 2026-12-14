@@ -18,6 +18,7 @@ import { axe } from "vitest-axe";
 import { formatRinggit } from "#/design-system";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { clearSimulator, simulatorStorageKey } from "#/simulator/storage";
 import type { Item } from "../index";
 import { entryProjection, savedSettings } from "../projections";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
@@ -53,6 +54,8 @@ export interface ProjectionWords {
 	belowRecord: (rate: string, inflation: string) => string;
 	epfMinimum: string;
 	uses: (age: number) => string;
+	/** The link to the Simulator, where the retirement age is set (CR317-8). */
+	changeAge: string;
 	/** After it: what "in today's money" means (PM316-1). */
 	todaysMoney: string;
 	noAge: string;
@@ -159,6 +162,7 @@ export function projectionCases(W: ProjectionWords) {
 		vi.useRealTimers();
 		clear();
 		clearWhatYouOwn();
+		clearSimulator();
 		localStorage.clear();
 	});
 
@@ -224,7 +228,9 @@ export function projectionCases(W: ProjectionWords) {
 			expect(row("bank")).toContain(norm(W.belowRecord("1.04%", "1.8%")));
 			expect(row("th")).not.toContain(norm(W.belowRecord("3.50%", "1.8%")));
 			// The note under the list names the retirement age and says what today's money means.
-			expect(read(note())).toBe(norm(`${W.uses(60)} ${W.todaysMoney}`));
+			expect(read(note())).toBe(
+				norm(`${W.uses(60)} ${W.todaysMoney} ${W.changeAge}`),
+			);
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
@@ -309,6 +315,51 @@ export function projectionCases(W: ProjectionWords) {
 			// The declared rate is ASB's full one: on a Class B entry it says so (QA316-3).
 			expect(row("asnb")).toContain(norm(W.latestClassB));
 			expect(row("asnb")).not.toContain(norm(W.latest.asnb));
+		});
+
+		it("opens an entry's form from the Simulator's \"Edit on What you own\" (#edit-5, #318), and the hash goes", async () => {
+			saveSalary();
+			own(ITEMS);
+			const router = getRouter(
+				createMemoryHistory({ initialEntries: [`${W.path}#edit-5`] }),
+			);
+			await act(() => router.load());
+			const view = render(<RouterProvider router={router} />);
+			await screen.findByRole("heading", { level: 1 });
+			await waitFor(() => expect(sheet()).toBeTruthy());
+			expect(rateBox(sheet())).toBeTruthy();
+			expect(within(sheet()).getByDisplayValue("RM 15,000.00")).toBeTruthy();
+			await waitFor(() => expect(router.history.location.hash).toBe(""));
+			// Nothing here opened it: on close, focus goes to that entry's Edit (CR318-3).
+			const user = userEvent.setup();
+			await user.keyboard("{Escape}");
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			await waitFor(() =>
+				expect(document.getElementById("own-5-edit")).toHaveFocus(),
+			);
+			view.unmount();
+			// And after Save.
+			const again = getRouter(
+				createMemoryHistory({ initialEntries: [`${W.path}#edit-5`] }),
+			);
+			await act(() => again.load());
+			const saved = render(<RouterProvider router={again} />);
+			await waitFor(() => expect(sheet()).toBeTruthy());
+			await user.click(within(sheet()).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			await waitFor(() =>
+				expect(document.getElementById("own-5-edit")).toHaveFocus(),
+			);
+			saved.unmount();
+			// An entry that isn't on the list: nothing opens, and the hash goes too.
+			const other = getRouter(
+				createMemoryHistory({ initialEntries: [`${W.path}#edit-99`] }),
+			);
+			await act(() => other.load());
+			render(<RouterProvider router={other} />);
+			await screen.findByRole("heading", { level: 1 });
+			await waitFor(() => expect(other.history.location.hash).toBe(""));
+			expect(screen.queryByRole("dialog")).toBeNull();
 		});
 
 		it("takes the person's own rate in place of the record, and goes back with 'Use the published record'", async () => {
@@ -441,19 +492,21 @@ export function projectionCases(W: ProjectionWords) {
 			saveSalary(60);
 			own(ITEMS);
 			const view = await visit();
-			expect(read(note())).toBe(norm(W.ageReached(60, 60)));
+			expect(read(note())).toBe(norm(`${W.ageReached(60, 60)} ${W.changeAge}`));
 			expect(list().querySelector('[data-line="projection"]')).toBeNull();
 			view.unmount();
 			saveSalary(65);
 			await visit();
-			expect(read(note())).toBe(norm(W.ageReached(65, 60)));
+			expect(read(note())).toBe(norm(`${W.ageReached(65, 60)} ${W.changeAge}`));
 		});
 
 		it("without a salary saved, uses the age given in EPF's form: what doesn't need a salary projects, and EPF says what it leaves out (CR316-7)", async () => {
 			const epf = { ...ITEMS[7], age: 37 } as Item;
 			own([...ITEMS.slice(0, 7), epf]);
 			const { container } = await visit();
-			expect(read(note())).toBe(norm(`${W.uses(60)} ${W.todaysMoney}`));
+			expect(read(note())).toBe(
+				norm(`${W.uses(60)} ${W.todaysMoney} ${W.changeAge}`),
+			);
 			const asnb = figures(ITEMS[0], 23);
 			expect(row("asnb")).toContain(
 				norm(W.atRange(60, asnb.low, asnb.high, W.basis.asnb)),
@@ -465,10 +518,95 @@ export function projectionCases(W: ProjectionWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
+		it("projects to the Simulator's retirement age, says where it's set, and follows another tab's change (CR317-7, CR317-8)", async () => {
+			saveSalary();
+			own(ITEMS);
+			localStorage.setItem(
+				simulatorStorageKey,
+				JSON.stringify({ version: 1, retire: 65 }),
+			);
+			await visit();
+			const at65 = figures(ITEMS[0], 35);
+			expect(read(note())).toBe(
+				norm(`${W.uses(65)} ${W.todaysMoney} ${W.changeAge}`),
+			);
+			expect(row("asnb")).toContain(
+				norm(W.atRange(65, at65.low, at65.high, W.basis.asnb)),
+			);
+			expect(
+				within(note() as HTMLElement).getByRole("link", { name: W.changeAge }),
+			).toHaveAttribute("href", W.path.replace("what-you-own", "simulator"));
+
+			// Another tab sets 50 on the Simulator: the figures follow.
+			localStorage.setItem(
+				simulatorStorageKey,
+				JSON.stringify({ version: 1, retire: 50 }),
+			);
+			act(() => {
+				window.dispatchEvent(
+					new StorageEvent("storage", { key: simulatorStorageKey }),
+				);
+			});
+			await waitFor(() =>
+				expect(read(note())).toBe(
+					norm(`${W.uses(50)} ${W.todaysMoney} ${W.changeAge}`),
+				),
+			);
+			const at50 = figures(ITEMS[0], 20);
+			expect(row("asnb")).toContain(
+				norm(W.atRange(50, at50.low, at50.high, W.basis.asnb)),
+			);
+
+			// A retirement age at the person's age: nothing projected, and where to change it.
+			localStorage.setItem(
+				simulatorStorageKey,
+				JSON.stringify({ version: 1, retire: 30 }),
+			);
+			act(() => {
+				window.dispatchEvent(
+					new StorageEvent("storage", { key: simulatorStorageKey }),
+				);
+			});
+			await waitFor(() =>
+				expect(read(note())).toBe(
+					norm(`${W.ageReached(30, 30)} ${W.changeAge}`),
+				),
+			);
+			expect(list().querySelector('[data-line="projection"]')).toBeNull();
+
+			// Cleared (Clear saved details, or no record): back to 60.
+			localStorage.removeItem(simulatorStorageKey);
+			act(() => {
+				window.dispatchEvent(
+					new StorageEvent("storage", { key: simulatorStorageKey }),
+				);
+			});
+			await waitFor(() =>
+				expect(read(note())).toBe(
+					norm(`${W.uses(60)} ${W.todaysMoney} ${W.changeAge}`),
+				),
+			);
+		});
+
+		it("a newer build's Simulator record: its retirement age is read all the same", async () => {
+			saveSalary();
+			own(ITEMS);
+			localStorage.setItem(
+				simulatorStorageKey,
+				JSON.stringify({ version: 2, retire: 58, compare: 1 }),
+			);
+			await visit();
+			expect(read(note())).toBe(
+				norm(`${W.uses(58)} ${W.todaysMoney} ${W.changeAge}`),
+			);
+		});
+
 		it("EPF's form's age at 60 or past it says it's that age, not Salary's", async () => {
 			own([{ ...ITEMS[7], age: 61 } as Item]);
 			await visit();
-			expect(read(note())).toBe(norm(W.ageReachedEpf(61, 60)));
+			expect(read(note())).toBe(
+				norm(`${W.ageReachedEpf(61, 60)} ${W.changeAge}`),
+			);
 		});
 
 		it("shows the row's value and 'as at' first, then the projection, on screen and in reading order (PM316-2)", async () => {

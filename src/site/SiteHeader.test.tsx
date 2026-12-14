@@ -772,6 +772,46 @@ describe("Tools (#324)", () => {
 		]);
 	});
 
+	it("has the Simulator's card from copy §1 (#317)", () => {
+		expect([en.NAV.simulator, ms.NAV.simulator]).toEqual([
+			"Simulator",
+			"Simulator",
+		]);
+		expect([en.NAV.lines.simulator, ms.NAV.lines.simulator]).toEqual([
+			"Try a retirement age and your own figures",
+			"Cuba umur persaraan berbeza dengan angka anda sendiri",
+		]);
+	});
+
+	for (const prefix of ["", "/ms"])
+		it(`${prefix}/simulator: marks Tools, and ticks the Simulator's card, the fourth and last (#317)`, async () => {
+			const user = userEvent.setup();
+			await visit(`${prefix}/simulator`);
+			expect(
+				within(nav())
+					.getAllByRole("link")
+					.filter((a) => a.hasAttribute("aria-current")),
+			).toEqual([]);
+			expect(tools()).toHaveAttribute("data-current", "true");
+			expect(tools()).toHaveAccessibleDescription(W.NAV.hasThisPage);
+			expect(more()).not.toHaveAttribute("data-current");
+			await user.click(tools());
+			const menu = await screen.findByRole("menu", { name: W.NAV.tools });
+			const card = within(menu).getByRole("menuitem", {
+				name: `${W.NAV.simulator} ${W.NAV.thisPage}`,
+			});
+			expect(within(menu).getAllByRole("menuitem")).toHaveLength(4);
+			expect(within(menu).getAllByRole("menuitem").at(3)).toBe(card);
+			expect(card).toHaveAttribute("href", `${prefix}/simulator`);
+			expect(card).toHaveAccessibleDescription(W.NAV.lines.simulator);
+			expect(card).toHaveAttribute("data-current", "true");
+			// Sliders, then the tick.
+			const icons = [...card.querySelectorAll("svg")].map(
+				(svg) => svg.getAttribute("class")?.split(" ")[1],
+			);
+			expect(icons).toEqual(["lucide-sliders-horizontal", "lucide-check"]);
+		});
+
 	for (const prefix of ["", "/ms"])
 		it(`${prefix}/what-you-own: marks Tools, and ticks What you own's card, the third (#307)`, async () => {
 			const user = userEvent.setup();
@@ -855,7 +895,7 @@ describe("Tools (#324)", () => {
 			expect(commitments.querySelector(".lucide-check")).toBeNull();
 		});
 
-	it("moves along the row with Right and Left, and wraps round (#326, #307: three cards)", async () => {
+	it("moves along the row with Right and Left, and wraps round (#326, #307, #317: four cards)", async () => {
 		const user = userEvent.setup();
 		await visit("/salary");
 		tools().focus();
@@ -870,13 +910,20 @@ describe("Tools (#324)", () => {
 		const whatYouOwn = within(menu).getByRole("menuitem", {
 			name: NAV["what-you-own"],
 		});
+		const simulator = within(menu).getByRole("menuitem", {
+			name: NAV.simulator,
+		});
 		await waitFor(() => expect(commitments).toHaveFocus());
 		await user.keyboard("{ArrowRight}");
 		expect(taxRelief).toHaveFocus();
 		await user.keyboard("{ArrowRight}");
 		expect(whatYouOwn).toHaveFocus();
 		await user.keyboard("{ArrowRight}");
+		expect(simulator).toHaveFocus();
+		await user.keyboard("{ArrowRight}");
 		expect(commitments).toHaveFocus();
+		await user.keyboard("{ArrowLeft}");
+		expect(simulator).toHaveFocus();
 		await user.keyboard("{ArrowLeft}");
 		expect(whatYouOwn).toHaveFocus();
 		await user.keyboard("{ArrowLeft}");
@@ -928,6 +975,7 @@ describe("Tools (#324)", () => {
 				`${prefix}/commitments`,
 				`${prefix}/tax-relief`,
 				`${prefix}/what-you-own`,
+				`${prefix}/simulator`,
 			]);
 			// Found by its name, so a second tool doesn't move it (CR324-2).
 			const card = within(menu).getByRole("menuitem", {

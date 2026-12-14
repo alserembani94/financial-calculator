@@ -50,6 +50,7 @@ projectionCases({
 	epfMinimum:
 		"EPF Konvensional savings have a legal minimum dividend of 2.50% a year.",
 	uses: (age) => `Projections use retirement age ${age}.`,
+	changeAge: "Change the retirement age on the Simulator",
 	todaysMoney:
 		"Amounts in today's money are what they would buy now, with prices rising 1.8% a year.",
 	noAge: "Projections need the age saved with your salary.",

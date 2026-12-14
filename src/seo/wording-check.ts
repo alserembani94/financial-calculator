@@ -174,6 +174,10 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// Simulator's own retirement age, salary increase and inflation, never Salary's Details or
 	// Options. Only as the list's last item.
 	/\bdan tetapan Simulator\./gu,
+	// The Simulator's own settings card (#317, the approved copy §11 "Tetapan anda"): its retirement
+	// age, salary increase and inflation, never Salary's Details or Options. Only as the card's whole
+	// heading.
+	/^Tetapan anda$/gu,
 	// The DSR and NDI cards (#220, the approved copy, copy §8 and §9). BNM's own Malay term for NDI
 	// in the FSR box (brand.md, checked on bnm.gov.my): the measure, never "Left after commitments".
 	/\bpendapatan boleh guna bersih\b/giu,

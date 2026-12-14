@@ -61,6 +61,11 @@ export const HERO: Words<typeof en.HERO> = {
 	left: "Baki bulan ini selepas simpanan dan pelaburan",
 };
 
+export const ON_MAP: Words<typeof en.ON_MAP> = {
+	withoutEpf: (amount) => ["Tanpa KWSP: ", amount],
+	link: "Lihat Harta anda",
+};
+
 export const ACCESS: Words<typeof en.ACCESS> = {
 	now: {
 		name: "Boleh guna sekarang",
@@ -390,6 +395,9 @@ export const FORM: Words<typeof en.FORM> = {
 	// Draf (§23, CR314-4).
 	loansUnreadable:
 		"Senarai yang disimpan di Komitmen mengandungi baris yang tidak dapat dibaca oleh versi Petawang ini. Oleh itu, pinjaman tidak dapat dipautkan buat masa ini.",
+	// Draf (§30, #320).
+	loansFromLink:
+		"Senarai ini daripada pautan dan belum disimpan. Pinjaman boleh dipautkan di sini selepas senarai ini disimpan.",
 	// Draf (§24, #315): "(pilihan)" ditambah.
 	rate: "Kadar setahun (pilihan)",
 	// Draf (§24, #315).
@@ -514,6 +522,8 @@ export const PROJECTION: Words<typeof en.PROJECTION> = {
 	epfNoSalary:
 		"Tiada gaji yang disimpan, jadi unjuran ini tidak mengambil kira caruman KWSP daripada gaji.",
 	uses: (age) => `Unjuran menggunakan umur persaraan ${age}.`,
+	// Draf (§27).
+	changeAge: "Ubah umur persaraan di Simulator",
 	// Draf (§25).
 	todaysMoney: (inflation) =>
 		`Nilai wang hari ini menunjukkan apa yang boleh dibeli dengan jumlah itu sekarang, selepas mengambil kira kenaikan harga ${inflationShown(inflation)} setahun.`,

@@ -30,15 +30,16 @@ import {
 	type EpfItem,
 	FD_RATE_MAX,
 	FD_RATE_MIN,
+	type FormKind,
 	ITEMS_MAX,
 	type Item,
 	isEpfItem,
+	isFormKind,
 	isOwnRateKind,
 	isPaidInKind,
 	isShareKind,
 	isTakenOutKind,
 	isUnitsKind,
-	isValueKind,
 	type Kind,
 	MATURITY_YEARS_AHEAD,
 	OWN_RATE_MAX,
@@ -49,7 +50,6 @@ import {
 	VALUE_MAX,
 	VALUE_MIN,
 	type ValueItem,
-	type ValueKind,
 	type YearAmount,
 } from "./index";
 import { isDecimal, productProblem, productSen, readDecimal } from "./units";
@@ -91,6 +91,11 @@ export const whatYouOwnStorageKey = "petawang-what-you-own";
  * next save would drop a rate and the Class B answer, and the projection would quietly go back to
  * the published record (or, for a market item, to none). At 5 they read the record as a newer
  * build's and never write it. A version-4 record reads here as it is: no item in it has these.
+ *
+ * Still 5 with prefilled links (#320): a unit trust, shares or gold from a link is one value, with
+ * no units or price (a link carries the value only, #283). That's a shape, not a field added to one
+ * #310 to #319 read: they read such an item as one they can't read, and keep it as it is on a save
+ * (src/site/device-list.ts), so nothing is lost or rewritten by them.
  */
 export const WHAT_YOU_OWN_VERSION = 5;
 
@@ -226,7 +231,7 @@ function depositFrom(
  * months, SSPN's and PRS's amount paid in this year, and SSPN's taken out.
  */
 const currentFrom = (
-	kind: ValueKind,
+	kind: FormKind,
 	record: Record<string, unknown>,
 	now: string,
 ): Partial<ValueItem> => ({
@@ -307,7 +312,8 @@ function itemFrom(value: unknown): Item | null {
 		asAt: isMonth(asAt) && asAt <= now ? asAt : now,
 	};
 	if (kind === "epf") return epfFrom(base, value as Record<string, unknown>);
-	if (isUnitsKind(kind)) {
+	// A unit trust, shares or gold as one value is a prefilled link's (#320): read as a value item.
+	if (isUnitsKind(kind) && amount === undefined) {
 		if (typeof units !== "string" || typeof price !== "string") return null;
 		const u = readDecimal(units);
 		const p = readDecimal(price);
@@ -322,7 +328,7 @@ function itemFrom(value: unknown): Item | null {
 		};
 	}
 	if (
-		!isValueKind(kind) ||
+		!isFormKind(kind) ||
 		!isWhole(amount) ||
 		amount < VALUE_MIN ||
 		amount > VALUE_MAX

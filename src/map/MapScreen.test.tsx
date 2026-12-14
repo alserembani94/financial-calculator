@@ -1366,7 +1366,10 @@ describe("Remembered on this device (#89): its age", () => {
 		});
 		await ownEpf({ akaun55: 4_000_000, emas: 600_000 });
 		await waitFor(() => expect(note()).toBeNull());
-		expect(screen.getByText("RM 46,000.00")).toBeInTheDocument();
+		// The figure shown from 55 (the net worth card, #319, shows the same amount too).
+		expect(document.querySelector('[data-figure="epf-now"]')?.textContent).toBe(
+			"RM\u00a046,000.00",
+		);
 	});
 
 	it.each([

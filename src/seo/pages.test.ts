@@ -953,3 +953,61 @@ describe("the What you own entry (#307)", () => {
 		});
 	});
 });
+
+describe("the Simulator entry (#317)", () => {
+	const sim = byId("simulator");
+	const twin = malayTwins().find((e) => e.id === "ms-simulator") as PageEntry;
+	/** The page's WebApplication node in its JSON-LD graph. */
+	const app = (entry: PageEntry) =>
+		(entry.jsonLd as { "@graph": Record<string, unknown>[] })["@graph"].find(
+			(node) => node["@type"] === "WebApplication",
+		);
+
+	it("holds copy §27's drafts: title, description, card, app name, the llms line and the day its text last changed, in both languages (CR317-9)", () => {
+		expect(sim).toMatchObject({
+			path: "/simulator",
+			file: "simulator.html",
+			title: "Simulator: try a retirement age · Petawang",
+			description:
+				"Try a retirement age and a salary increase on what you've added on What you own, in today's money. What you enter stays on your device.",
+			og: {
+				title: "Simulator: try a retirement age",
+				name: "Retirement simulator",
+				line: "Try a retirement age and your own figures.",
+				alt: "Petawang: Retirement simulator. Try a retirement age and your own figures.",
+			},
+			dateModified: "2026-12-13",
+		});
+		expect(sim.llms).toContain("DOSM's consumer price index and wage survey");
+		expect(app(sim)).toMatchObject({
+			"@id": `${ORIGIN}/simulator#app`,
+			name: "Petawang retirement simulator",
+			description: sim.description,
+			inLanguage: "en-MY",
+		});
+		expect(sim.robots).toBeUndefined();
+		expect(cardFor(sim)).not.toBe(DEFAULT_CARD);
+		expect(twin).toMatchObject({
+			path: "/ms/simulator",
+			file: "ms/simulator.html",
+			lang: "ms",
+			title: "Simulator: cuba umur persaraan berbeza · Petawang",
+			description:
+				"Cuba umur persaraan dan kenaikan gaji yang berbeza berdasarkan Harta anda, dalam nilai wang hari ini. Apa yang anda masukkan kekal pada peranti anda.",
+			og: {
+				title: "Simulator: cuba umur persaraan berbeza",
+				name: "Simulator persaraan",
+				line: "Cuba umur persaraan berbeza dengan angka anda sendiri.",
+				alt: "Petawang: simulator persaraan. Cuba umur persaraan berbeza dengan angka anda sendiri.",
+			},
+			dateModified: "2026-12-13",
+		});
+		expect(twin.llms).toBeUndefined();
+		expect(app(twin)).toMatchObject({
+			"@id": `${ORIGIN}/ms/simulator#app`,
+			name: "Simulator persaraan Petawang",
+			description: twin.description,
+			inLanguage: "ms-MY",
+		});
+	});
+});

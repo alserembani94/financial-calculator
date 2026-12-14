@@ -14,7 +14,8 @@ import { fileURLToPath } from "node:url";
 
 /**
  * The projection's data files (#70 D4), from the repository root: Your map's three, then the scheme
- * records What you own's projections read (#316).
+ * records What you own's projections read (#316), then DOSM's wage reference beside the Simulator's
+ * salary increase (#317).
  */
 export const DATA_FILES = [
 	"docs/research/data/epf-dividends.json",
@@ -24,6 +25,7 @@ export const DATA_FILES = [
 	"docs/research/data/tabung-haji-profit.json",
 	"docs/research/data/sspn-dividends.json",
 	"docs/research/data/bnm-deposit-rates.json",
+	"docs/research/data/dosm-wages.json",
 ] as const;
 
 /** A data file's upkeep fields, as the issue names them. */

@@ -70,10 +70,10 @@ describe("What you own's saved list", () => {
 			version: 1,
 			items: [
 				item({ id: 1 }),
-				// A kind this build can't add yet (#311), a units kind with a value in place of its units
-				// and price (#310), or none at all.
+				// EPF as one value (it has accounts, #311), or a kind that isn't one. A unit trust as one
+				// value is a prefilled link's, and reads (#320): id 3 below.
 				item({ id: 2, kind: "epf" as ValueItem["kind"] }),
-				item({ id: 3, kind: "unittrust" as ValueItem["kind"] }),
+				item({ id: 3, kind: "unittrust" }),
 				{ ...item({ id: 4 }), kind: "car" },
 				// Values out of bounds, or not whole sen.
 				item({ id: 5, value: 0 }),
@@ -93,12 +93,13 @@ describe("What you own's saved list", () => {
 		expect(loadWhatYouOwn()).toEqual({
 			items: [
 				item({ id: 1 }),
+				item({ id: 3, kind: "unittrust" }),
 				item({ id: 9, value: 10_000_000_000 }),
 				item({ id: 10, value: 1 }),
 			],
 			blocked: false,
-			// Ids 2 to 8 look like items, so a save keeps them (CR307-1); the rest don't.
-			unread: 7,
+			// Ids 2 and 4 to 8 look like items, so a save keeps them (CR307-1); the rest don't.
+			unread: 6,
 			unreadable: true,
 		});
 	});
@@ -590,8 +591,6 @@ describe("units × price items in the saved list (#310)", () => {
 			// A product over RM 100,000,000.00, or under half a sen.
 			units({ id: 10, units: "100000000", price: "1.01" }),
 			units({ id: 11, units: "1", price: "0.0049" }),
-			// A value in place of units and a price.
-			{ ...item({ id: 12 }), kind: "gold" },
 		];
 		put({ version: 1, items: [units(), ...bad] });
 		expect(loadWhatYouOwn()).toEqual({
@@ -602,6 +601,58 @@ describe("units × price items in the saved list (#310)", () => {
 		});
 		expect(saveWhatYouOwn([units({ name: "Renamed" })])).toBe(true);
 		expect(kept().items).toEqual([units({ name: "Renamed" }), ...bad]);
+	});
+
+	it("reads gold, a unit trust or shares as one value: a prefilled link's, with no units or price (#320)", () => {
+		// Until #320 this was "a value in place of units and a price", which a build can't read; #310's
+		// build still can't, and keeps it as it is (no version raise).
+		const value = { ...item({ id: 12 }), kind: "gold" as const };
+		put({ version: 1, items: [units(), value] });
+		expect(loadWhatYouOwn()).toEqual({
+			items: [units(), value],
+			blocked: false,
+		});
+		// A value wins over units and a price kept beside it; a value that doesn't read isn't one.
+		put({
+			version: 1,
+			items: [
+				{ ...value, units: "1", price: "1" },
+				{ ...item({ id: 13, value: 0 }), kind: "shares" },
+			],
+		});
+		expect(loadWhatYouOwn().items).toEqual([value]);
+	});
+
+	it("#310's own build (frozen) reads a value-only gold, unit trust or shares as unread, and keeps it byte-identical on its save (CR320-10)", () => {
+		const values = [
+			{ ...item({ id: 12 }), kind: "gold" },
+			{ ...item({ id: 13, value: 42 }), kind: "unittrust" },
+			{ ...item({ id: 14, value: 7 }), kind: "shares" },
+		];
+		put({ version: 1, items: [units(), ...values] });
+		const raw = () =>
+			JSON.stringify(
+				(
+					JSON.parse(localStorage.getItem(whatYouOwnStorageKey) ?? "{}") as {
+						items: unknown[];
+					}
+				).items.slice(1),
+			);
+		const before = raw();
+		const there = build310.loadWhatYouOwn();
+		expect(there.items).toEqual([units()]);
+		expect(there).toMatchObject({ unread: 3, unreadable: true });
+		expect(
+			build310.saveWhatYouOwn([{ ...there.items[0], name: "Renamed" }]),
+		).toBe(true);
+		expect(raw()).toBe(before);
+		expect(kept().items).toEqual([units({ name: "Renamed" }), ...values]);
+		// This build still reads them, as they were.
+		expect(loadWhatYouOwn().items).toEqual([
+			units({ name: "Renamed" }),
+			...values,
+		]);
+		build310.clearWhatYouOwn();
 	});
 
 	it("takes the most and the least an item can be: RM 100,000,000.00 and RM 0.01, rounded once", () => {

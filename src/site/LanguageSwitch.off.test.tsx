@@ -59,8 +59,9 @@ describe("with the Malay pages switched off", () => {
 		await userEvent.setup().click(screen.getByRole("button", { name: "Menu" }));
 		const drawer = await screen.findByRole("dialog", { name: "Menu" });
 		// The drawer did render: its pages and choices.
-		// 18 since #321: How to check a firm or scheme, and Your EPF accounts under two groups.
-		expect(within(drawer).getAllByRole("link")).toHaveLength(18);
+		// 18 since #321: How to check a firm or scheme, and Your EPF accounts under two groups; 19
+		// with the Simulator (#317).
+		expect(within(drawer).getAllByRole("link")).toHaveLength(19);
 		expect(within(drawer).getAllByRole("radiogroup")).toHaveLength(2);
 		expect(
 			within(drawer).queryByRole("heading", { name: "Language" }),

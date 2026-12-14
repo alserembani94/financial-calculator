@@ -39,6 +39,8 @@ import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
 import { SCHEMES } from "#/seo/pages";
 import { rulesFile } from "#/seo/rules-file";
+import * as simulatorEn from "#/simulator/wording";
+import * as simulatorMs from "#/simulator/wording.ms";
 import * as taxEn from "#/tax/wording";
 import * as taxMs from "#/tax/wording.ms";
 import * as toolEn from "#/tool/wording";
@@ -62,6 +64,7 @@ export const MODULES = {
 	tool: [toolEn, toolMs],
 	tax: [taxEn, taxMs],
 	whatYouOwn: [whatYouOwnEn, whatYouOwnMs],
+	simulator: [simulatorEn, simulatorMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -383,6 +386,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"whatYouOwn.FORM.removeConfirm": { name: ["Bank account"] },
 	"whatYouOwn.FORM.errors.too-large": { typed: ["RM 100,000,000.01"] },
 	"whatYouOwn.FORM.errors.year-too-large": { typed: ["RM 100,000,000.01"] },
+	// #319: Your map's net worth card, its amount's element as the card gives it.
+	"whatYouOwn.ON_MAP.withoutEpf": { figure: [amount("RM 12,500.00")] },
 	// #310: units × price lines, one unit and many, a price below a sen and one with 4 places.
 	"whatYouOwn.LIST.units": {
 		many: ["1250.5", "0.7321"],
@@ -533,6 +538,61 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"map.CHART.tiers.adequate": TIER_AMOUNTS,
 	"map.CHART.tiers.enhanced": TIER_AMOUNTS,
 	"map.CHART.age": { age: [45], age57: [57] },
+	// #317: the Simulator's settings, result and chart.
+	"simulator.SETTINGS.retireHelp": { age: [30] },
+	"simulator.SETTINGS.raiseHelp": { wage: [294_000, 2025] },
+	"simulator.SETTINGS.inflationHelp": { rate: [177, { from: 2016, to: 2025 }] },
+	"simulator.RESULT.at": { age: [60], early: [50] },
+	"simulator.RESULT.range": { range: [75_393_732, 106_201_974] },
+	"simulator.RESULT.nominal": { amount: [150_000_000, 2056] },
+	"simulator.RESULT.count": {
+		one: [1, false],
+		many: [3, false],
+		withSalary: [2, true],
+		salaryOnly: [0, true],
+	},
+	"simulator.RESULT.yourMap": {
+		persaraan: [30_100_000, 35_200_000, false],
+		from55: [30_100_000, 35_200_000, true],
+	},
+	"simulator.RESULT.yourMapNone": { persaraan: [false], from55: [true] },
+	"simulator.RESULT.before55": { epf: [67_153_711, 80_115_021] },
+	"simulator.RESULT.epfAlone": { range: [74_838_260, 105_557_364] },
+	"simulator.RESULT.benchmarkSource": { year: [2026] },
+	"simulator.CHART.label": { age: [60] },
+	"simulator.CHART.start": { age: [30] },
+	"simulator.CHART.end": { age: [60] },
+	"simulator.CHART.keyTiers": { year: [2026] },
+	"simulator.CHART.tiers.basic": TIER_AMOUNTS,
+	"simulator.CHART.tiers.adequate": TIER_AMOUNTS,
+	"simulator.CHART.tiers.enhanced": TIER_AMOUNTS,
+	"simulator.CHART.tiers.short": TIER_AMOUNTS,
+	"simulator.CHART.age": { age: [45] },
+	"simulator.CHART.reading": {
+		projected: [READING, true],
+		now: [READING, false],
+		withEpf: [{ ...READING, also: "RM 1,055,574" }, true],
+		withEpfNow: [{ ...READING, also: "RM 45,000" }, false],
+	},
+	"simulator.SOURCES.wages": { year: [2025] },
+	// #318: the amount to compare with and what's in it.
+	"simulator.RESULT.compare": { amount: [150_000_000] },
+	"simulator.RESULT.reached": { age: [52] },
+	"simulator.RESULT.notReached": { age: [60] },
+	"simulator.RESULT.reachedNow": { age: [60] },
+	"simulator.PARTS.tryOtherLabel": { name: ["EPF"] },
+	"simulator.PARTS.extraError": { most: [10_000_000], epf: [5_000_000] },
+	"simulator.PARTS.include": { name: ["EPF"] },
+	"simulator.PARTS.now": { value: [5_400_000] },
+	"simulator.PARTS.monthly": { amount: [50_000] },
+	"simulator.PARTS.extra": { amount: [20_000] },
+	"simulator.PARTS.at": { amount: [60, 120_000_000] },
+	"simulator.PARTS.record": { basis: ["dividen KWSP dari 2016 hingga 2025"] },
+	"simulator.PARTS.own": { rate: [400] },
+	"simulator.PARTS.whatIf": { rate: [550] },
+	"simulator.PARTS.deposit": { rate: [300] },
+	"simulator.PARTS.editLabel": { name: ["EPF"] },
+	"simulator.PARTS.rateError": { market: [-5_000, 5_000], scheme: [0, 5_000] },
 	"map.CHART.reading": {
 		projected: [READING, true],
 		now: [READING, false],

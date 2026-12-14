@@ -5,6 +5,7 @@ import {
 	LOAN_TYPES,
 	MAX_LENGTH,
 	NO_VALUES,
+	OWN_MAX,
 	PAY_TYPES,
 	readLink,
 	ringgitToSen,
@@ -59,18 +60,26 @@ describe("readLink (#130)", () => {
 		"#top",
 		"#foo=1&bar=2",
 		"#v=1",
+		// No `=` anywhere: a form's hash or an anchor, never a link (#320), whatever its name.
+		"#gross",
+		"#epf",
+		"#edit-epf",
+		"#edit-3",
+		"#own",
+		"#card&bnpl",
 		"#%E0%A4%A",
 		`#${"x".repeat(1001)}`,
 	])("%j is no link", (hash) => {
 		expect(readLink(hash)).toEqual({ kind: "none" } satisfies Link);
 	});
 
-	it("reads up to 1000 characters; a longer link can't be used, and brings nothing (SEC183-1)", () => {
+	it("reads up to MAX_LENGTH characters; a longer link can't be used, and brings nothing (SEC183-1)", () => {
+		expect(MAX_LENGTH).toBe(2000);
 		const pad = (to: number, start: string) =>
 			`${start}&pad=${"x".repeat(to - start.length - 5)}`;
-		expect(pad(1000, "gross=8000")).toHaveLength(1000);
-		expect(value(pad(1000, "gross=8000")).salary).toBe(800000);
-		expect(readLink(pad(1001, "gross=8000"))).toEqual({
+		expect(pad(MAX_LENGTH, "gross=8000")).toHaveLength(MAX_LENGTH);
+		expect(value(pad(MAX_LENGTH, "gross=8000")).salary).toBe(800000);
+		expect(readLink(pad(MAX_LENGTH + 1, "gross=8000"))).toEqual({
 			kind: "empty",
 			notes: { unusable: true, askedYear: null },
 		} satisfies Link);
@@ -79,7 +88,7 @@ describe("readLink (#130)", () => {
 	it.each([
 		["gross=abc", { unusable: true, askedYear: null }],
 		["gross=&age=", { unusable: true, askedYear: null }],
-		["gross", { unusable: true, askedYear: null }],
+		["gross&age=", { unusable: true, askedYear: null }],
 		["year=2019", { unusable: false, askedYear: 2019 }],
 		["age=300&year=2027&v=1", { unusable: true, askedYear: 2027 }],
 	])("%s has nothing usable: only its notes (CR183-1)", (hash, notes) => {
@@ -375,6 +384,7 @@ describe("readLink: commitment lines (#229, decided on #193)", () => {
 				{ kind: "card", amount: 300000 },
 				{ kind: "rent", amount: 90000 },
 			],
+			own: null,
 		} satisfies Link);
 	});
 
@@ -385,6 +395,7 @@ describe("readLink: commitment lines (#229, decided on #193)", () => {
 			values: NO_VALUES,
 			notes: clean,
 			lines: [{ kind: "bnpl", amount: 8900 }],
+			own: null,
 		} satisfies Link);
 	});
 
@@ -455,10 +466,12 @@ describe("readLink: commitment lines (#229, decided on #193)", () => {
 			lines: [{ kind: "bnpl", amount: 12000 }],
 			notes: noted,
 		});
-		expect(readLink(hash)).toEqual({
-			kind: "empty",
-			notes: noted,
-		} satisfies Link);
+		// A hash with no `=` at all is no link (#320).
+		expect(readLink(hash)).toEqual(
+			hash.includes("=")
+				? ({ kind: "empty", notes: noted } satisfies Link)
+				: ({ kind: "none" } satisfies Link),
+		);
 	});
 
 	it("takes the limits a line's form takes: RM0.01 to RM1,000,000", () => {
@@ -495,6 +508,196 @@ describe("readLink: commitment lines (#229, decided on #193)", () => {
 		].join("&");
 		expect(hash.length).toBeLessThan(MAX_LENGTH);
 		expect(lines(hash).lines).toHaveLength(20);
+	});
+});
+
+describe("readLink: What you own (#320, decided on #283)", () => {
+	const own = (hash: string) => {
+		const link = readLink(hash);
+		if (link.kind === "empty") return { own: null, notes: link.notes };
+		if (link.kind !== "values") throw new Error(`${hash} read as ${link.kind}`);
+		return { own: link.own, notes: link.notes };
+	};
+	const clean = { unusable: false, askedYear: null };
+	const noted = { unusable: true, askedYear: null };
+
+	it("has the 13 types llms.txt lists: every kind but EPF, by its id", () => {
+		const types = [
+			"bank",
+			"fd",
+			"asnb",
+			"th",
+			"unittrust",
+			"prs",
+			"sspn",
+			"shares",
+			"gold",
+			"property",
+			"vehicle",
+			"otherinvest",
+			"other",
+		];
+		expect(
+			own(types.map((type, i) => `own=${type}:${i + 1}`).join("&")),
+		).toEqual({
+			own: {
+				items: types.map((kind, i) => ({ kind, value: (i + 1) * 100 })),
+				sejahtera: null,
+				fleksibel: null,
+			},
+			notes: clean,
+		});
+	});
+
+	it("reads items in the link's order, two of one type both kept, beside every other key", () => {
+		const read = readLink(
+			"#gross=5000&age=30&own=asnb:12000&own=gold:8500.50&own=asnb%3A100&loan=car:500&epfs=17000&epff=8000.25",
+		);
+		expect(read).toEqual({
+			kind: "values",
+			values: { ...NO_VALUES, salary: 500000, age: 30 },
+			notes: clean,
+			lines: [{ kind: "car", amount: 50000 }],
+			own: {
+				items: [
+					{ kind: "asnb", value: 1200000 },
+					{ kind: "gold", value: 850050 },
+					{ kind: "asnb", value: 10000 },
+				],
+				sejahtera: 1700000,
+				fleksibel: 800025,
+			},
+		} satisfies Link);
+	});
+
+	it("epf keeps meaning Akaun Persaraan; epfs and epff are Sejahtera and Fleksibel, first one wins", () => {
+		const read = readLink("epf=85000&epfs=17000&epff=8000&epfs=1");
+		expect(read).toMatchObject({
+			values: { ...NO_VALUES, savings: 8500000 },
+			own: { items: null, sejahtera: 1700000, fleksibel: 800000 },
+		});
+		// A link with only epf is as before: no What you own part of its own.
+		expect(readLink("epf=85000")).toMatchObject({ own: null });
+	});
+
+	it("takes each account from RM0 to RM5,000,000, as epf", () => {
+		expect(own("epfs=0&epff=5000000").own).toEqual({
+			items: null,
+			sejahtera: 0,
+			fleksibel: 500000000,
+		});
+		for (const hash of [
+			"epfs=5000000.01",
+			"epff=-1",
+			"epfs=1,000",
+			"epff=RM10",
+			"epfs=",
+			"epff=1.005",
+		])
+			expect(own(hash), hash).toEqual({ own: null, notes: noted });
+	});
+
+	it("from 55 by the link's age only epf is read: epfs and epff are left out, with the note", () => {
+		expect(own("age=55&epf=300000&epfs=1000&epff=2000")).toEqual({
+			own: null,
+			notes: noted,
+		});
+		expect(value("age=55&epf=300000&epfs=1000").savings).toBe(30000000);
+		expect(own("age=54&epfs=1000").own).toMatchObject({ sejahtera: 100000 });
+		// Items stay from 55.
+		expect(own("age=60&own=bank:10&epfs=1")).toEqual({
+			own: {
+				items: [{ kind: "bank", value: 1000 }],
+				sejahtera: null,
+				fleksibel: null,
+			},
+			notes: noted,
+		});
+	});
+
+	it("takes RM0.01 to RM100,000,000 an item, as the form", () => {
+		expect(own("own=bank:0.01&own=property:100000000").own?.items).toEqual([
+			{ kind: "bank", value: 1 },
+			{ kind: "property", value: 10_000_000_000 },
+		]);
+	});
+
+	it.each([
+		["own=epf:5000", "EPF, which has keys of its own"],
+		["own=crypto:500", "a type that isn't one"],
+		["own=Bank:500", "a type in capitals"],
+		["own=toString:500", "a name every object has"],
+		["own=unit_trust:500", "a spelling of its own"],
+		["own=500", "no type"],
+		["own=bank", "no value"],
+		["own=bank:", "an empty value"],
+		["own=:500", "an empty type"],
+		["own=bank:500:1", "a second colon"],
+		["own=bank:0", "zero"],
+		["own=bank:100000000.01", "past RM100,000,000"],
+		["own=bank:-5", "a sign"],
+		["own=bank:1,200", "a comma"],
+		["own=bank:RM500", '"RM"'],
+		["own=gold:1.005", "a third decimal"],
+		["own=", "an empty item"],
+		["own=bank%3A5%", "a value that doesn't decode"],
+	])("%s can't be used (%s): left out, with the note", (hash) => {
+		expect(own(`${hash}&gross=5000`)).toEqual({ own: null, notes: noted });
+		expect(own(`${hash}&own=th:5`)).toEqual({
+			own: {
+				items: [{ kind: "th", value: 500 }],
+				sejahtera: null,
+				fleksibel: null,
+			},
+			notes: noted,
+		});
+		expect(readLink(hash)).toEqual({ kind: "empty", notes: noted });
+	});
+
+	it("past 20 items: the first 20, with the usual note; ones that can't be used take no place", () => {
+		expect(OWN_MAX).toBe(20);
+		const many = Array.from({ length: 25 }, (_, i) => `own=bank:${i + 1}`);
+		const read = own(many.join("&"));
+		expect(read.notes).toEqual(noted);
+		expect(read.own?.items?.map((item) => item.value)).toEqual(
+			Array.from({ length: 20 }, (_, i) => (i + 1) * 100),
+		);
+		const twenty = own(["own=boat:5", ...many.slice(0, 20)].join("&"));
+		expect(twenty.own?.items).toHaveLength(20);
+		expect(own(many.slice(0, 20).join("&")).notes).toEqual(clean);
+	});
+
+	it("v stays 1: a newer version reads none of it", () => {
+		expect(readLink("own=bank:5&v=2")).toEqual({ kind: "newer" });
+	});
+
+	it("reads 20 items and 20 lines of the longest values, with every other key, inside the length limit", () => {
+		const hash = [
+			"gross=100000.00&age=54&status=married&spouse=not-working&kids=20&epf=5000000.00&epfs=5000000.00&epff=5000000.00&epftype=conventional&skbbk=1&zakat=1&wife=1&year=2026&v=1",
+			...Array.from({ length: 20 }, () => "loan=personal%3A1000000.00"),
+			...Array.from({ length: 20 }, () => "own=otherinvest%3A100000000.00"),
+		].join("&");
+		expect(hash.length).toBeLessThan(MAX_LENGTH);
+		const read = readLink(hash);
+		expect(read).toMatchObject({
+			kind: "values",
+			notes: clean,
+			own: { sejahtera: 500000000, fleksibel: 500000000 },
+		});
+		if (read.kind !== "values") throw new Error("not read");
+		expect(read.lines).toHaveLength(20);
+		expect(read.own?.items).toHaveLength(20);
+	});
+
+	it("past the length limit, a link of items alone can't be used, and brings nothing", () => {
+		const hash = Array.from({ length: 120 }, () => "own=bank:100000000").join(
+			"&",
+		);
+		expect(hash.length).toBeGreaterThan(MAX_LENGTH);
+		expect(readLink(hash)).toEqual({
+			kind: "empty",
+			notes: noted,
+		} satisfies Link);
 	});
 });
 

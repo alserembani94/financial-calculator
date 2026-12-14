@@ -182,9 +182,10 @@ describe("Your map in Malay (#112)", () => {
 		const { container } = await visit("/ms/map");
 		expect(screen.queryAllByRole("textbox")).toEqual([]);
 		expect(screen.getByText(FROM55)).toBeInTheDocument();
-		const shown = screen
-			.getByText("RM 200,000.00")
-			.closest("dl") as HTMLElement;
+		// The figure shown (the net worth card, #319, shows the same amount too).
+		const shown = document
+			.querySelector('[data-figure="epf-now"]')
+			?.closest("dl") as HTMLElement;
 		expect(within(shown).getByRole("term")).toHaveTextContent(FROM55);
 		expect(
 			within(shown)
