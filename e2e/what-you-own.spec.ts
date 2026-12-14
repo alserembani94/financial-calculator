@@ -2876,3 +2876,342 @@ for (const width of [320, 375] as const)
 		}
 		expect(wide).toEqual([]);
 	});
+
+// ---------------------------------------------------------------------------------------------
+// Each form's shape, filled through the picker (#322): a fixed deposit with its rate and months,
+// a vehicle with a share (and no loan to link yet), SSPN and PRS with what's paid in this year,
+// and EPF's voluntary contributions paid in this year, its form with no Remove; Remove asking
+// first, Keep keeping it. Then a loan linked from What you own's own form: only the loans of the
+// item's kind are offered, the link is kept on Commitments' line, and No loan takes it off.
+
+/** #322's words, typed from the copy (§5, §10, §23, §24). */
+const FW = {
+	en: {
+		fd: "Fixed deposit",
+		vehicle: "Vehicle",
+		sspn: "SSPN",
+		prs: "PRS",
+		rateField: "Rate a year (optional)",
+		placed: "Placed in (optional)",
+		matures: "Matures on (optional)",
+		month: "Month",
+		year: "Year",
+		feb: "February",
+		share: "Your share",
+		paidIn: "Paid in so far in 2026 (optional)",
+		takenOut: "Taken out so far in 2026 (optional)",
+		paidInEpf: "Voluntary contributions paid in so far in 2026 (optional)",
+		fdLines: ["3.85% a year", "Matures in February 2027"],
+		shareLine: "Your share: 50% of RM 60,000.00",
+		paidLine: (amount: string) => `Paid in so far in 2026: ${amount}`,
+		takenLine: "Taken out so far in 2026: RM 500.00",
+		paidEpfLine: "Voluntary contributions paid in so far in 2026: RM 1,200.00",
+		removeAsk: (name: string) => `Remove ${name}?`,
+		keep: "Keep",
+		loanQuestion: "Is there a loan on it?",
+		noLoan: "No loan",
+		loanOption: (name: string, owed: string) => `${name} (owed ${owed})`,
+		afterLoan: "Yours after the loan: RM 200,000.00 (owed RM 300,000.00)",
+		edit: (name: string, value: string) => `Edit ${name}, ${value}`,
+	},
+	ms: {
+		fd: "Deposit tetap",
+		vehicle: "Kenderaan",
+		sspn: "SSPN",
+		prs: "PRS",
+		rateField: "Kadar setahun (pilihan)",
+		placed: "Bermula pada (pilihan)",
+		matures: "Matang pada (pilihan)",
+		month: "Bulan",
+		year: "Tahun",
+		feb: "Februari",
+		share: "Bahagian anda",
+		paidIn: "Jumlah dibayar bagi tahun 2026 setakat ini (pilihan)",
+		takenOut: "Jumlah dikeluarkan bagi tahun 2026 setakat ini (pilihan)",
+		paidInEpf: "Caruman sukarela bagi tahun 2026 setakat ini (pilihan)",
+		fdLines: ["3.85% setahun", "Akan matang pada Februari 2027"],
+		shareLine: "Bahagian anda: 50% daripada RM 60,000.00",
+		paidLine: (amount: string) =>
+			`Jumlah dibayar bagi tahun 2026 setakat ini: ${amount}`,
+		takenLine: "Jumlah dikeluarkan bagi tahun 2026 setakat ini: RM 500.00",
+		paidEpfLine: "Caruman sukarela bagi tahun 2026 setakat ini: RM 1,200.00",
+		removeAsk: (name: string) => `Buang ${name}?`,
+		keep: "Kekalkan",
+		loanQuestion: "Adakah terdapat pinjaman untuknya?",
+		noLoan: "Tiada pinjaman",
+		loanOption: (name: string, owed: string) => `${name} (baki hutang ${owed})`,
+		afterLoan:
+			"Milik anda selepas pinjaman: RM 200,000.00 (baki hutang RM 300,000.00)",
+		edit: (name: string, value: string) => `Ubah ${name}, ${value}`,
+	},
+} as const;
+
+/** Opens a kind's form through the picker, focus on its name. */
+async function pickKind(page: Page, W: (typeof WORDS)[Lang], kind: string) {
+	await page.getByRole("button", { name: W.add }).click();
+	const sheet = page.getByRole("dialog");
+	await expect(sheet).toHaveAccessibleName(W.picker);
+	await sheet.getByRole("button", { name: tileName(kind) }).click();
+	await expect(sheet).toHaveAccessibleName(kind);
+	await expect(sheet.getByRole("textbox", { name: W.name })).toBeFocused();
+	return sheet;
+}
+
+/** Picks a month and a year in one of a form's month fields, by its legend. */
+async function pickMonth(
+	page: Page,
+	legend: string,
+	F: (typeof FW)[Lang],
+	month: string,
+	year: string,
+) {
+	const group = page.getByRole("dialog").getByRole("group", { name: legend });
+	await group.getByRole("button", { name: new RegExp(`${F.month}$`) }).click();
+	await page.getByRole("option", { name: month, exact: true }).click();
+	await expect(page.getByRole("listbox")).toHaveCount(0);
+	await group.getByRole("button", { name: new RegExp(`${F.year}$`) }).click();
+	await page.getByRole("option", { name: year, exact: true }).click();
+	await expect(page.getByRole("listbox")).toHaveCount(0);
+}
+
+/** An item's row in the list, by the start of its text. */
+const rowOf = async (page: Page, W: (typeof WORDS)[Lang], start: string) =>
+	(await rows(page, W.list)).find((text) => text.startsWith(start)) ?? "";
+
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: each form's shape through the picker: a deposit's rate and months, a vehicle's share, what's paid in this year, EPF with no Remove, and Remove asking first (#322)`, async ({
+		page,
+	}) => {
+		const W = WORDS[lang];
+		const F = FW[lang];
+		const offsite = forbidOffsite(page);
+		await fixClock(page);
+		await seedSalary(page, 30);
+		await page.setViewportSize({ width: 390, height: 900 });
+		await page.goto(W.path);
+		await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+
+		// A fixed deposit: its value, its rate, the month placed and the month it matures.
+		let sheet = await pickKind(page, W, F.fd);
+		await sheet.getByRole("textbox", { name: W.value }).fill("10000");
+		await sheet.getByRole("textbox", { name: F.rateField }).fill("3.85");
+		await pickMonth(page, F.placed, F, F.feb, "2026");
+		await pickMonth(page, F.matures, F, F.feb, "2027");
+		await sheet.getByRole("button", { name: W.save }).click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		const fd = await rowOf(page, W, F.fd);
+		for (const line of F.fdLines) expect(fd).toContain(line);
+		expect(fd).toContain("RM 10,000.00");
+
+		// A vehicle owned with someone: its share, and no loan question with no car loan to link.
+		sheet = await pickKind(page, W, F.vehicle);
+		await sheet.getByRole("textbox", { name: W.valueThing }).fill("60000");
+		await sheet.getByRole("textbox", { name: F.share }).fill("50");
+		await expect(
+			sheet.getByRole("radiogroup", { name: F.loanQuestion }),
+		).toHaveCount(0);
+		await sheet.getByRole("button", { name: W.save }).click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		expect(await rowOf(page, W, F.vehicle)).toContain(F.shareLine);
+
+		// SSPN: paid in and taken out this year, kept with the year.
+		sheet = await pickKind(page, W, F.sspn);
+		await sheet.getByRole("textbox", { name: W.value }).fill("12000");
+		await sheet.getByRole("textbox", { name: F.paidIn }).fill("3000");
+		await sheet.getByRole("textbox", { name: F.takenOut }).fill("500");
+		await sheet.getByRole("button", { name: W.save }).click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		const sspn = await rowOf(page, W, F.sspn);
+		expect(sspn).toContain(F.paidLine("RM 3,000.00"));
+		expect(sspn).toContain(F.takenLine);
+
+		// PRS: paid in this year, and nothing to take out.
+		sheet = await pickKind(page, W, F.prs);
+		await sheet.getByRole("textbox", { name: W.value }).fill("15000");
+		await expect(sheet.getByRole("textbox", { name: /2026/ })).toHaveCount(1);
+		await sheet.getByRole("textbox", { name: F.paidIn }).fill("2000");
+		await sheet.getByRole("button", { name: W.save }).click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		expect(await rowOf(page, W, F.prs)).toContain(F.paidLine("RM 2,000.00"));
+
+		// EPF: the voluntary contributions paid in this year; its form has no Remove.
+		await page.getByRole("button", { name: W.epfEdit }).click();
+		sheet = page.getByRole("dialog");
+		await expect(sheet).toHaveAccessibleName(W.epf);
+		await sheet.getByRole("textbox", { name: W.persaraan }).fill("45000");
+		await sheet.getByRole("textbox", { name: F.paidInEpf }).fill("1200");
+		await expect(
+			sheet.getByRole("button", { name: new RegExp(`^${W.yes}`) }),
+		).toHaveCount(0);
+		await sheet.getByRole("button", { name: W.save }).click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		expect(await rowOf(page, W, W.epf)).toContain(F.paidEpfLine);
+		await page.getByRole("button", { name: W.epfEdit }).click();
+		await expect(
+			page.getByRole("dialog").getByRole("button", { name: W.cancel }),
+		).toBeVisible();
+		await expect(
+			page
+				.getByRole("dialog")
+				.getByRole("button", { name: new RegExp(`^${W.yes}`) }),
+		).toHaveCount(0);
+		await page.keyboard.press("Escape");
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+
+		// Kept as typed: whole sen, a rate in basis points, a share in hundredths of a percent.
+		const items = (await stored(page)).items;
+		expect(items).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					kind: "fd",
+					value: 1_000_000,
+					rate: 385,
+					placed: "2026-02",
+					maturity: "2027-02",
+				}),
+				expect.objectContaining({
+					kind: "vehicle",
+					value: 6_000_000,
+					share: 5000,
+				}),
+				expect.objectContaining({
+					kind: "sspn",
+					value: 1_200_000,
+					paidThisYear: { year: 2026, amount: 300_000 },
+					takenOutThisYear: { year: 2026, amount: 50_000 },
+				}),
+				expect.objectContaining({
+					kind: "prs",
+					value: 1_500_000,
+					paidThisYear: { year: 2026, amount: 200_000 },
+				}),
+				expect.objectContaining({
+					kind: "epf",
+					paidThisYear: { year: 2026, amount: 120_000 },
+				}),
+			]),
+		);
+
+		// Remove asks first: Keep keeps it, focus back on Remove; Remove then takes it off.
+		await page
+			.getByRole("button", { name: F.edit(F.vehicle, "RM 30,000.00") })
+			.click();
+		sheet = page.getByRole("dialog");
+		const remove = sheet.getByRole("button", { name: W.remove(F.vehicle) });
+		await remove.click();
+		const ask = sheet.getByRole("group", { name: F.removeAsk(F.vehicle) });
+		await expect(ask).toBeVisible();
+		await ask.getByRole("button", { name: F.keep, exact: true }).click();
+		await expect(ask).toHaveCount(0);
+		await expect(remove).toBeFocused();
+		await remove.click();
+		await sheet
+			.getByRole("group", { name: F.removeAsk(F.vehicle) })
+			.getByRole("button", { name: W.yes, exact: true })
+			.click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		expect(await rowOf(page, W, F.vehicle)).toBe("");
+		expect(
+			(await stored(page)).items.some(
+				(item: { kind: string }) => item.kind === "vehicle",
+			),
+		).toBe(false);
+		expect(await sideways(page)).toBe(0);
+		expect(offsite).toEqual([]);
+	});
+
+/** A house loan with its amount owed, and a car loan: one of each kind to link. */
+const LOAN_LINES = [
+	{
+		id: 1,
+		kind: "house",
+		amount: 185_000,
+		name: "Rumah Kajang",
+		enteredIn: "2026-12",
+		owed: 30_000_000,
+	},
+	{
+		id: 2,
+		kind: "car",
+		amount: 70_000,
+		name: "Myvi",
+		enteredIn: "2026-12",
+		owed: 2_000_000,
+	},
+];
+
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: a loan linked from What you own's own form, only the item's kind offered, and No loan taking it off (#322)`, async ({
+		page,
+	}) => {
+		const W = WORDS[lang];
+		const F = FW[lang];
+		const offsite = forbidOffsite(page);
+		await fixClock(page);
+		await seedCommitments(page, LOAN_LINES);
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.goto(W.path);
+		await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+
+		// A property: the house loan is offered, the car loan isn't, and No loan is chosen.
+		const sheet = await pickKind(page, W, W.property);
+		const loans = sheet.getByRole("radiogroup", { name: F.loanQuestion });
+		await expect(loans.getByRole("radio")).toHaveCount(2);
+		await expect(loans.getByRole("radio", { name: F.noLoan })).toBeChecked();
+		await expect(loans.getByRole("radio", { name: /Myvi/ })).toHaveCount(0);
+		await sheet.getByRole("textbox", { name: W.valueThing }).fill("500000");
+		// The radio's drawn circle sits over its input: its label is the target, as a person's.
+		await loans
+			.getByText(F.loanOption("Rumah Kajang", "RM 300,000.00"), { exact: true })
+			.click();
+		await expect(
+			loans.getByRole("radio", {
+				name: F.loanOption("Rumah Kajang", "RM 300,000.00"),
+			}),
+		).toBeChecked();
+		await sheet.getByRole("button", { name: W.save }).click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		expect(await rowOf(page, W, W.property)).toContain(F.afterLoan);
+		const id = (await stored(page)).items.find(
+			(item: { kind: string }) => item.kind === "property",
+		).id;
+		expect(await storedLines(page)).toMatchObject([
+			{ id: 1, assetId: id },
+			{ id: 2 },
+		]);
+		expect((await storedLines(page))[1]).not.toHaveProperty("assetId");
+
+		// A vehicle is offered the car loan only.
+		const vehicle = await pickKind(page, W, F.vehicle);
+		const carLoans = vehicle.getByRole("radiogroup", {
+			name: F.loanQuestion,
+		});
+		await expect(carLoans.getByRole("radio")).toHaveCount(2);
+		await expect(
+			carLoans.getByRole("radio", {
+				name: F.loanOption("Myvi", "RM 20,000.00"),
+			}),
+		).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+
+		// No loan takes the link off; the loan stays on Commitments.
+		await page
+			.getByRole("button", { name: F.edit(W.property, "RM 500,000.00") })
+			.click();
+		const choice = page
+			.getByRole("dialog")
+			.getByRole("radiogroup", { name: F.loanQuestion });
+		await choice.getByText(F.noLoan, { exact: true }).click();
+		await expect(choice.getByRole("radio", { name: F.noLoan })).toBeChecked();
+		await page
+			.getByRole("dialog")
+			.getByRole("button", { name: W.save })
+			.click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		await expect(page.locator("[data-after-loan]")).toHaveCount(0);
+		const lines = await storedLines(page);
+		expect(lines).toHaveLength(2);
+		expect(lines[0]).not.toHaveProperty("assetId");
+		expect(offsite).toEqual([]);
+	});

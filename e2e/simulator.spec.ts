@@ -12,7 +12,7 @@
 // they're taller than the window (QA318-1); the chart's axis labels and every label beside the plot
 // stay apart and inside the chart at 320px with 200% text (QA318-9).
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { measureMap } from "./map";
 import { forbidOffsite, setTextSize, sideways } from "./page";
@@ -48,6 +48,13 @@ const WORDS = {
 		chart: (age: number) => `Projection to ${age}`,
 		notAbove:
 			"Your retirement age has to be above your age. Change it to see a projection.",
+		retireError: "Enter a whole number of years, up to 100.",
+		before55:
+			/^EPF keeps growing by dividends only: about RM\s.+ at 55 and RM\s.+ at 60, when it can be taken out\.$/,
+		above75:
+			"EPF contributions stop at 75; after that it grows by dividends only.",
+		notReached:
+			/^Amount to compare: RM\s100,000,000\.00 Not reached by 60 in the middle scenario\.$/,
 	},
 	ms: {
 		path: "/ms/simulator",
@@ -78,6 +85,13 @@ const WORDS = {
 		chart: (age: number) => `Unjuran hingga umur ${age}`,
 		notAbove:
 			"Umur persaraan mesti lebih tinggi daripada umur anda. Ubah umur persaraan untuk melihat unjuran.",
+		retireError: "Sila masukkan umur sebagai nombor bulat, sehingga 100.",
+		before55:
+			/^KWSP terus bertambah melalui dividen sahaja: kira-kira RM\s.+ pada umur 55 dan RM\s.+ pada umur 60, apabila simpanan itu boleh dikeluarkan\.$/,
+		above75:
+			"Caruman KWSP berhenti pada umur 75; selepas itu simpanan hanya bertambah melalui dividen.",
+		notReached:
+			/^Jumlah untuk dibandingkan: RM\s100,000,000\.00 Belum dicapai pada umur 60 dalam senario pertengahan\.$/,
 	},
 } as const;
 const LANGS = ["en", "ms"] as const;
@@ -97,6 +111,14 @@ const everything = (page: Page) =>
 			Object.entries(sessionStorage).sort(),
 		]),
 	);
+/**
+ * Leaves a field by Tab, through the page's keyboard, which waits for the page to settle first
+ * (settle.ts): a locator's own press doesn't.
+ */
+async function leave(page: Page, field: Locator) {
+	await field.focus();
+	await page.keyboard.press("Tab");
+}
 /** Scrolls the window to `y` and waits until it has stopped there, two frames running (QA318-1). */
 async function scrollTo(page: Page, y: number) {
 	await page.evaluate((to) => window.scrollTo(0, to), y);
@@ -160,7 +182,7 @@ for (const lang of LANGS)
 			// Not above the age (30): kept once the field is left (CR317-11); the message, and no
 			// figure or chart.
 			await field.fill("30");
-			await field.press("Tab");
+			await leave(page, field);
 			await expect(page.getByText(W.notAbove)).toBeVisible();
 			await expect(page.getByRole("region", { name: W.at(30) })).toHaveCount(0);
 			await expect(page.locator('[data-chart="projection"]')).toHaveCount(0);
@@ -356,7 +378,7 @@ for (const lang of LANGS)
 		await row.getByRole("button", { name: W.tryOther(W.bank) }).click();
 		await row.getByRole("textbox", { name: W.extra }).fill("1000");
 		await row.getByRole("textbox", { name: W.rate }).fill("6");
-		await row.getByRole("textbox", { name: W.rate }).press("Tab");
+		await leave(page, row.getByRole("textbox", { name: W.rate }));
 		await expect(total).not.toHaveAttribute("data-sen", asOwn ?? "");
 		// "Go back" heads What's in it, where the what-ifs are typed (QA318-1).
 		await expect(list.getByRole("button", { name: W.reset })).toBeVisible();
@@ -369,7 +391,7 @@ for (const lang of LANGS)
 		// Tried again, then a reload: gone.
 		await row.getByRole("button", { name: W.tryOther(W.bank) }).click();
 		await row.getByRole("textbox", { name: W.extra }).fill("1000");
-		await row.getByRole("textbox", { name: W.extra }).press("Tab");
+		await leave(page, row.getByRole("textbox", { name: W.extra }));
 		await expect(total).not.toHaveAttribute("data-sen", asOwn ?? "");
 		await page.reload();
 		await expect(total).toHaveAttribute("data-sen", asOwn ?? "");
@@ -413,7 +435,7 @@ for (const lang of LANGS)
 		await page.goto(W.path);
 		const field = page.getByRole("textbox", { name: W.compare });
 		await field.fill("300000");
-		await field.press("Tab");
+		await leave(page, field);
 		await expect(page.locator('[data-line="compare"]')).toHaveText(W.reached);
 		expect(await kept(page)).toEqual({ version: 2, compare: 30_000_000 });
 		await setTextSize(page, 200);
@@ -480,4 +502,59 @@ for (const lang of LANGS)
 		expect(m.pastCard).toEqual([]);
 		expect(m.sideways).toBe(0);
 		expect(await page.evaluate(chartTextProblems)).toEqual([]);
+	});
+
+// The retirement age's cases (#322): before 55, EPF's line on growing by dividends to 55 and 60;
+// past 75, the line on contributions stopping; over 100, the field's error with the last good age
+// kept; and an amount to compare with far above the projection, not reached.
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: a retirement age before 55, past 75 and over 100, and an amount not reached (#322)`, async ({
+		page,
+	}) => {
+		const W = WORDS[lang];
+		await fixClock(page);
+		await seedSimulator(page, { settings: { compare: 10_000_000_000 } });
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.goto(W.path);
+		const line = (name: string) => page.locator(`[data-line="${name}"]`);
+		/** A line's text as read: word joiners out, spaces as one. */
+		const said = (name: string) =>
+			line(name).evaluate((el) =>
+				(el.textContent ?? "").replaceAll("\u2060", "").replace(/\s+/g, " "),
+			);
+		await expect(page.getByRole("region", { name: W.at(60) })).toBeVisible();
+		// Far above the projection: not reached by the retirement age.
+		await expect
+			.poll(async () =>
+				(await line("compare").innerText()).replace(/\s+/g, " "),
+			)
+			.toMatch(W.notReached);
+		await expect(line("compare")).not.toHaveAttribute("data-reached");
+
+		const field = page.getByRole("textbox", { name: W.retire });
+		await field.fill("50");
+		await leave(page, field);
+		await expect(page.getByRole("region", { name: W.at(50) })).toBeVisible();
+		await expect(line("before-55")).toBeVisible();
+		expect(await said("before-55")).toMatch(W.before55);
+		await expect(line("above-75")).toHaveCount(0);
+		expect((await kept(page)).retire).toBe(50);
+
+		await field.fill("80");
+		await leave(page, field);
+		await expect(page.getByRole("region", { name: W.at(80) })).toBeVisible();
+		await expect(line("above-75")).toHaveText(W.above75);
+		await expect(line("before-55")).toHaveCount(0);
+		expect((await kept(page)).retire).toBe(80);
+
+		// Over 100: the error, and the last good age still kept and shown.
+		await field.fill("101");
+		await leave(page, field);
+		await expect(page.getByText(W.retireError)).toBeVisible();
+		await expect(field).toHaveAttribute("aria-invalid", "true");
+		expect((await kept(page)).retire).toBe(80);
+		await page.reload();
+		await expect(field).toHaveValue("80");
+		await expect(page.getByRole("region", { name: W.at(80) })).toBeVisible();
+		expect(await sideways(page)).toBe(0);
 	});

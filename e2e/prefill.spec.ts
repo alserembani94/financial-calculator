@@ -246,6 +246,7 @@ const COMMITMENTS = {
 		line: "Halaman ini menunjukkan komitmen daripada pautan. Komitmen ini belum disimpan.",
 		replaceNote: "Menyimpan akan menggantikan seluruh senarai komitmen anda.",
 		replace: "Gantikan butiran saya",
+		save: "Simpan sebagai butiran saya",
 		discard: "Buang",
 		saved: "Disimpan sebagai butiran anda pada peranti ini",
 		discarded: "Butiran daripada pautan dibuang.",
@@ -403,6 +404,7 @@ const OWN = {
 		line: "This link brought what you own. It isn't saved yet.",
 		replaceNote: "Saving replaces your whole What you own list.",
 		replace: "Replace my details",
+		save: "Save as my details",
 		discard: "Discard",
 		saved: "Saved as your details on this device",
 		discarded: "Link details discarded.",
@@ -417,6 +419,7 @@ const OWN = {
 		line: "Pautan ini mengandungi senarai harta anda. Senarai ini belum disimpan.",
 		replaceNote: "Menyimpan akan menggantikan seluruh senarai di Harta anda.",
 		replace: "Gantikan butiran saya",
+		save: "Simpan sebagai butiran saya",
 		discard: "Buang",
 		saved: "Disimpan sebagai butiran anda pada peranti ini",
 		discarded: "Butiran daripada pautan dibuang.",
@@ -537,6 +540,45 @@ for (const path of ["/what-you-own", "/ms/what-you-own"] as const)
 			JSON.parse((await stored(page, SIMULATOR_KEY)) ?? "{}"),
 		).not.toHaveProperty("off");
 		// No request carried a link value, to this site or any other.
+		expect(
+			requests.filter((r) => OWN_VALUES.some((v) => r.includes(v))),
+		).toEqual([]);
+	});
+
+// With nothing saved on What you own, the band offers Save, not Replace, and says nothing of
+// replacing (#322): Save keeps the link's items, and a reload shows them with no band.
+for (const path of ["/what-you-own", "/ms/what-you-own"] as const)
+	test(`${path}: with nothing saved, Save keeps the link's items on this device, and a reload shows them with no band (#322)`, async ({
+		page,
+	}) => {
+		const w = OWN[path];
+		const requests = recordRequests(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(`${path}#${OWN_LINK}`);
+		const region = band(page, w.title);
+		await expect(region).toContainText(w.line);
+		await expect(region).not.toContainText(w.replaceNote);
+		await expect(region.getByRole("button", { name: w.replace })).toHaveCount(
+			0,
+		);
+		expect(await stored(page, WHAT_YOU_OWN_KEY)).toBeNull();
+		await region.getByRole("button", { name: w.save }).click();
+		await expect(page.locator("#unsaved-done")).toBeFocused();
+		await expect(page.locator("#unsaved-done")).toContainText(w.saved);
+		const after = JSON.parse((await stored(page, WHAT_YOU_OWN_KEY)) ?? "null");
+		expect(after.items).toEqual([
+			expect.objectContaining({ kind: "asnb", value: 1_234_567 }),
+			expect.objectContaining({ kind: "gold", value: 876_543 }),
+			expect.objectContaining({
+				kind: "epf",
+				epf: { persaraan: 0, sejahtera: 123_456, fleksibel: 0 },
+			}),
+		]);
+		await page.reload();
+		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+		await expect(band(page, w.title)).toHaveCount(0);
+		const main = page.getByRole("main");
+		for (const words of w.rows) await expect(main).toContainText(words);
 		expect(
 			requests.filter((r) => OWN_VALUES.some((v) => r.includes(v))),
 		).toEqual([]);

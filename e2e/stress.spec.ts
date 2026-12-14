@@ -427,7 +427,7 @@ for (const path of ["/salary", "/ms/salary"] as const)
 			const age = page.getByRole("textbox", { name: words.age });
 			await salary.fill("100000");
 			await age.fill("30");
-			await age.press("Tab");
+			await page.keyboard.press("Tab");
 			await expect(salary).toHaveValue(/^RM\s?100,000\.00$/);
 			await expect(age).toHaveValue("30");
 			await page.evaluate(() => document.fonts.ready);
@@ -1283,5 +1283,43 @@ for (const width of [314, 320] as const)
 				for (const each of await page.evaluate(chartTextProblems))
 					problems.push(`${at}: chart: ${each}`);
 			}
+		expect(problems).toEqual([]);
+	});
+
+// Your EPF accounts on EPF's page (#321), reached by its link, and Your map with its net worth
+// card (#319), in English and Malay, at 314px and 320px with 200% text (314px as CI renders text a
+// little wider): the page never scrolls sideways, and nothing in the section or in Your map's main
+// runs past the page or is cut off.
+for (const width of [314, 320] as const)
+	test(`stress, Your EPF accounts and Your map's net worth card: ${width}px 200%, in both languages (#322)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedSimulator(page);
+		const problems: string[] = [];
+		// The innermost section holding the heading the link goes to.
+		const accounts =
+			"section:has(#your-epf-accounts):not(:has(section #your-epf-accounts))";
+		for (const [path, root, ready] of [
+			["/epf#your-epf-accounts", accounts, "#your-epf-accounts"],
+			["/ms/epf#your-epf-accounts", accounts, "#your-epf-accounts"],
+			["/map", "main", '[data-figure="net-worth"]'],
+			["/ms/map", "main", '[data-figure="net-worth"]'],
+		] as const) {
+			await page.goto(path);
+			await page.locator(ready).first().waitFor();
+			await expect(page.locator(root)).toHaveCount(1);
+			await page.evaluate(() => document.fonts.ready);
+			await page.waitForFunction(() =>
+				document.getAnimations().every((a) => a.playState !== "running"),
+			);
+			const by = await sideways(page);
+			if (by > 0) problems.push(`${path}: scrolls sideways by ${by}px`);
+			for (const each of await runsPast(page, `${root} *`, root))
+				problems.push(`${path}: runs past: ${each}`);
+			for (const each of await clippedIn(page, root))
+				problems.push(`${path}: clipped: ${each}`);
+		}
 		expect(problems).toEqual([]);
 	});
