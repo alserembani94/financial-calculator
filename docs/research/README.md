@@ -152,3 +152,7 @@ Replaced by [owner-questions.md](owner-questions.md). They stay here only becaus
 - [what-you-own-copy.md](what-you-own-copy.md): every What you own and Simulator string in English and Malay (draft, #300), with six questions for the owner.
 - [savings-round2-kwsp.md](savings-round2-kwsp.md), [savings-round2-others.md](savings-round2-others.md): second round (2026-12-12) on the 34 unconfirmed items, item by item with sources.
 - [what-you-own-source-check.md](what-you-own-source-check.md): source check (2026-12-12, #302) of every figure the What you own build will use, each marked Direct, Reputable indirect or Not confirmed, with a date to check it again.
+
+## Your map overview (checked 2026-12-18)
+
+[your-map-overview.md](your-map-overview.md): the proposed one-screen Your map overview (#393), with tiles ranked and labels, and every legal, privacy and benchmark claim from the earlier research doc traced to its primary source (CMSA, PDPA, FSA, IFSA, Consumer Credit Act, SC guidance, BNM, PIDM, KWSP). The 36 legal and privacy items keep their risk ratings, with each source's status added. **Research only. Not legal advice.**
