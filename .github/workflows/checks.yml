@@ -51,10 +51,45 @@ jobs:
         env:
           MERGE_GATE: "1"
 
-  e2e:
-    name: End-to-end (Chromium)
+  # Docs-only pushes skip e2e: nothing the site serves changed. docs/research/data/ is not docs
+  # here, because the build reads it (answer-files.ts). main always runs the full suite.
+  changes:
+    name: What changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      site: ${{ steps.diff.outputs.site }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: diff
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" = "refs/heads/main" ] || ! git rev-parse -q --verify origin/main >/dev/null; then
+            echo "site=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          files=$(git diff --name-only "$(git merge-base origin/main HEAD)" HEAD)
+          other=$(printf '%s\n' "$files" | grep -vE '^docs/|^[^/]+\.md$' || true)
+          data=$(printf '%s\n' "$files" | grep -E '^docs/research/data/' || true)
+          if [ -z "$files" ] || [ -n "$other" ] || [ -n "$data" ]; then
+            echo "site=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "site=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  e2e-shard:
+    name: End-to-end shard ${{ matrix.shard }}/3
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,4 +100,23 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx playwright install --with-deps chromium
       # Builds, serves with the production headers, and fails on any CSP violation (ADR-0006).
-      - run: bunx playwright test
+      - run: bunx playwright test --shard=${{ matrix.shard }}/3
+
+  # The check main's ruleset requires, by this name: passes when every shard passed, or when
+  # e2e was skipped because only docs changed.
+  e2e:
+    name: End-to-end (Chromium)
+    needs: [changes, e2e-shard]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          SITE: ${{ needs.changes.outputs.site }}
+          CHANGES: ${{ needs.changes.result }}
+          SHARDS: ${{ needs.e2e-shard.result }}
+        run: |
+          echo "changes=$CHANGES site=$SITE shards=$SHARDS"
+          if [ "$CHANGES" != "success" ]; then exit 1; fi
+          if [ "$SITE" = "false" ]; then echo "Docs only: e2e skipped."; exit 0; fi
+          [ "$SHARDS" = "success" ]
