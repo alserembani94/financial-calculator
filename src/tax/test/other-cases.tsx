@@ -33,6 +33,8 @@ export interface OtherWords {
 	removeYes: string;
 	kind: string;
 	errorKind: string;
+	/** An amount of RM 0.00 or less (#436). */
+	errorZero: string;
 	medical: string;
 	/** The dental kind's choice, and its short name. */
 	dental: RegExp;
@@ -254,6 +256,28 @@ export function otherCases(W: OtherWords) {
 			const page = read(container);
 			expect(page).not.toMatch(TELLS_THE_PERSON);
 			expect(page).not.toMatch(W.advice);
+		});
+
+		it("medical relief of -100: the minus stays, the error shows and nothing is saved (#436)", async () => {
+			savedSalary();
+			await visit();
+			const user = userEvent.setup();
+			await user.click(addButton());
+			await user.click(
+				within(sheet()).getByRole("button", { name: W.medical }),
+			);
+			const form = sheet();
+			await user.click(within(form).getByRole("radio", { name: W.dental }));
+			const amount = within(form).getByRole("textbox", {
+				name: W.amount(2026),
+			});
+			await user.type(amount, "-100");
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			expect(amount).toHaveValue("-RM\u00a0100.00");
+			expect(amount).toHaveAttribute("aria-invalid", "true");
+			expect(read(form)).toContain(norm(W.errorZero));
+			expect(screen.getByRole("dialog")).toBeTruthy();
+			expect(kept()?.years?.[2026]?.entries ?? []).toEqual([]);
 		});
 
 		it("registered disabled (OKU): a yes, RM 7,000.00, in PCB as payroll counts it; picking it again opens it", async () => {

@@ -385,6 +385,8 @@ export const FROM_COMMITMENTS = {
 		interestField: (year: number) => `Interest paid in ${year}`,
 		interestHint:
 			"From your bank's yearly statement. Only the interest counts, not the whole instalment.",
+		/** A figure below 0.00 typed in the interest field, which keeps it as typed (#436). Draft. */
+		interestNegative: `Please enter an amount above ${formatRinggit(0)}, or leave it blank.`,
 		islamic: "For Islamic home financing, the profit counts the same way.",
 		estimate: (interest: Sen, year: number) =>
 			`Estimate: about ${formatRinggit(interest)} of interest in ${year}, from the amount owed, instalment and months left on Commitments. Your bank's yearly statement gives the real figure.`,

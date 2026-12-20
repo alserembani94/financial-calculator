@@ -64,6 +64,7 @@ currentCases({
 	errorRate: "Please enter a rate from 0.00% to 50.00% a year.",
 	errorYearTooLarge: (typed) =>
 		`${typed} is more than this page can keep (RM 100,000,000.00).`,
+	errorNegative: "Please enter an amount of RM 0.00 or more.",
 	blocked:
 		"This browser isn't saving details, so what you add here stays only while this tab is open. Changing the language reloads the page, so it would be lost.",
 });
