@@ -12,7 +12,13 @@ import {
 	RotateCcw,
 	Scaling,
 } from "lucide-react";
-import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
+import {
+	type KeyboardEvent,
+	type PointerEvent,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import {
 	DESKTOP_SIZES,
 	type Item,
@@ -68,7 +74,14 @@ export function BentoPrototype({
 		timer: number;
 		live: boolean;
 		last: TileId | null;
+		offX: number;
+		offY: number;
+		px: number;
+		py: number;
+		at: number;
 	} | null>(null);
+	// Where each tile was on screen just before the last change, for the slide (FLIP).
+	const before = useRef<Map<string, { x: number; y: number }>>(new Map());
 	const sizer = useRef<{
 		id: TileId;
 		x: number;
@@ -94,10 +107,27 @@ export function BentoPrototype({
 	};
 	const sizeLong = (p: { w: number; h: number }) =>
 		w.sizes[sizeKey(p)] ?? sizeKey(p);
+	const commit = (l: Layout) => {
+		before.current = snapshot(gridRef.current);
+		onLayout(l);
+	};
 	const set = (items: Item[], announce?: TileId) => {
-		onLayout({ ...layout, items });
+		commit({ ...layout, items });
 		if (announce) setSaid(describe(announce, items));
 	};
+
+	// After every render: slide moved tiles from where they were, and keep the dragged tile under the pointer.
+	useLayoutEffect(() => {
+		const p = press.current;
+		slide(
+			gridRef.current,
+			before.current,
+			dragging,
+			p && dragging ? p : null,
+			reducedMotion,
+		);
+		before.current = new Map();
+	});
 
 	if (dataCase === "empty") return <Welcome lang={lang} />;
 
@@ -114,7 +144,15 @@ export function BentoPrototype({
 			timer: 0,
 			live: !holdFirst,
 			last: null,
+			offX: 0,
+			offY: 0,
+			px: e.clientX,
+			py: e.clientY,
+			at: 0,
 		};
+		const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		p.offX = e.clientX - r.left;
+		p.offY = e.clientY - r.top;
 		if (holdFirst) {
 			p.timer = window.setTimeout(() => {
 				if (press.current) {
@@ -138,15 +176,19 @@ export function BentoPrototype({
 			}
 			return;
 		}
+		p.px = e.clientX;
+		p.py = e.clientY;
 		if (dragging !== p.id && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 4)
 			setDragging(p.id);
+		follow(gridRef.current, p.id, p);
 		const under = document
 			.elementsFromPoint(e.clientX, e.clientY)
 			.map((el) => (el as HTMLElement).closest<HTMLElement>("[data-tile]"))
 			.find((el) => el && el.dataset.tile !== p.id);
 		const target = (under?.dataset.tile as TileId | undefined) ?? null;
-		if (target && target !== p.last) {
+		if (target && target !== p.last && performance.now() - p.at > 180) {
 			p.last = target;
+			p.at = performance.now();
 			const idx = layout.items.findIndex((t) => t.id === target);
 			set(moveTo(layout.items, p.id, idx));
 		}
@@ -156,6 +198,7 @@ export function BentoPrototype({
 		const p = press.current;
 		if (p) {
 			window.clearTimeout(p.timer);
+			if (p.live) settle(gridRef.current, p.id, reducedMotion);
 			if (p.live && dragging)
 				setSaid(
 					`${w.dropped(TILE_TITLE[p.id][lang])} ${describe(p.id, layout.items)}`,
@@ -203,7 +246,7 @@ export function BentoPrototype({
 		set(resize(layout.items, id, nextSize(list, cur)), id);
 	};
 	const hide = (id: TileId) => {
-		onLayout({
+		commit({
 			items: layout.items.filter((t) => t.id !== id),
 			hidden: [...layout.hidden, id],
 		});
@@ -212,7 +255,7 @@ export function BentoPrototype({
 	};
 	const addBack = (id: TileId) => {
 		const first = sizes[id][0];
-		onLayout({
+		commit({
 			items: [...layout.items, { id, w: first.w, h: first.h }],
 			hidden: layout.hidden.filter((h) => h !== id),
 		});
@@ -236,7 +279,7 @@ export function BentoPrototype({
 		}
 		if (e.key === "Escape" && grabbed?.id === id) {
 			e.preventDefault();
-			onLayout({ ...layout, items: grabbed.before });
+			commit({ ...layout, items: grabbed.before });
 			setGrabbed(null);
 			setSaid(w.cancelled(TILE_TITLE[id][lang]));
 			return;
@@ -273,6 +316,7 @@ export function BentoPrototype({
 						<button
 							type="button"
 							onClick={() => {
+								before.current = snapshot(gridRef.current);
 								onReset();
 								setSaid(w.resetSaid);
 							}}
@@ -338,7 +382,7 @@ export function BentoPrototype({
 
 			<div
 				ref={gridRef}
-				className="mt-4 grid gap-3"
+				className="relative mt-4 grid gap-3"
 				style={{
 					gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
 					gridAutoRows: "minmax(9.5rem, auto)",
@@ -779,4 +823,81 @@ function Welcome({ lang }: { lang: Lang }) {
 			</section>
 		</div>
 	);
+}
+
+// ---------- motion helpers (plain functions, outside components, for the React Compiler) ----------
+const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+function tiles(grid: HTMLElement | null): HTMLElement[] {
+	return grid
+		? Array.from(grid.querySelectorAll<HTMLElement>(":scope > [data-tile]"))
+		: [];
+}
+/** Where every tile is on screen right now, mid-slide included. */
+function snapshot(grid: HTMLElement | null) {
+	const m = new Map<string, { x: number; y: number }>();
+	for (const el of tiles(grid)) {
+		const r = el.getBoundingClientRect();
+		m.set(el.dataset.tile ?? "", { x: r.left, y: r.top });
+	}
+	return m;
+}
+/** FLIP: each tile that moved starts where it was and slides to its new slot. */
+function slide(
+	grid: HTMLElement | null,
+	was: Map<string, { x: number; y: number }>,
+	dragId: string | null,
+	ptr: {
+		id: string;
+		px: number;
+		py: number;
+		offX: number;
+		offY: number;
+	} | null,
+	reduce: boolean,
+) {
+	for (const el of tiles(grid)) {
+		const id = el.dataset.tile ?? "";
+		if (ptr && id === dragId) {
+			follow(grid, id, ptr);
+			continue;
+		}
+		const old = was.get(id);
+		if (!old) continue;
+		for (const a of el.getAnimations()) a.cancel();
+		const r = el.getBoundingClientRect();
+		const dx = old.x - r.left;
+		const dy = old.y - r.top;
+		if (reduce || (Math.abs(dx) < 1 && Math.abs(dy) < 1)) continue;
+		el.animate(
+			[{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+			{ duration: 240, easing: EASE },
+		);
+	}
+}
+/** Keep the dragged tile under the pointer, wherever its slot is now. */
+function follow(
+	grid: HTMLElement | null,
+	id: string,
+	ptr: { px: number; py: number; offX: number; offY: number },
+) {
+	const el = tiles(grid).find((t) => t.dataset.tile === id);
+	if (!grid || !el) return;
+	const g = grid.getBoundingClientRect();
+	const x = ptr.px - g.left - ptr.offX - el.offsetLeft;
+	const y = ptr.py - g.top - ptr.offY - el.offsetTop;
+	el.style.transform = `translate(${x}px, ${y}px)`;
+	el.style.zIndex = "10";
+}
+/** On drop, the dragged tile glides into its slot. */
+function settle(grid: HTMLElement | null, id: string, reduce: boolean) {
+	const el = tiles(grid).find((t) => t.dataset.tile === id);
+	if (!el) return;
+	const from = el.style.transform;
+	el.style.transform = "";
+	el.style.zIndex = "";
+	if (!reduce && from)
+		el.animate([{ transform: from }, { transform: "none" }], {
+			duration: 200,
+			easing: EASE,
+		});
 }
