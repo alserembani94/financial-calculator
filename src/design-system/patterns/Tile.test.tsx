@@ -1,6 +1,8 @@
 // Tile and TileFigure (#419): what a person or screen reader gets. Container-query sizes are classes
 // here (happy-dom applies no CSS); the e2e checks what shows at each width.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { screen, within } from "@testing-library/react";
 import { Briefcase, Wallet } from "lucide-react";
 import { describe, expect, it } from "vitest";
@@ -194,6 +196,20 @@ describe("TileFigure", () => {
 		// The figure is its own container, so a long amount can shrink to its line.
 		expect((amount.parentElement as HTMLElement).className).toMatch(
 			/(^| )@container( |$)/,
+		);
+	});
+
+	it("figure-fit never breaks the amount, and shrinks it only past its step (RE419-1)", () => {
+		// happy-dom applies no CSS, so the utility is read from styles.css: without nowrap the amount
+		// would still break after a leading minus wherever the 0.6em-a-character estimate falls short.
+		const css = readFileSync(
+			join(import.meta.dirname, "../../styles.css"),
+			"utf8",
+		);
+		const fit = css.match(/@utility figure-fit \{([^}]*)\}/)?.[1] ?? "";
+		expect(fit).toMatch(/white-space:\s*nowrap;/);
+		expect(fit).toMatch(
+			/font-size:\s*min\(1em,\s*calc\(100cqi \/ \(var\(--figure-chars, 1\) \* 0\.6\)\)\);/,
 		);
 	});
 

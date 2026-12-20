@@ -124,7 +124,7 @@ describe("Your map in Malay (#112)", () => {
 		).toHaveAttribute("href", "/ms/salary");
 		expect(
 			screen.getByText(
-				"Setiap angka datang daripada halaman yang memaparkan butirannya. Jika ada badan awam yang menerbitkan penanda aras untuknya, penanda aras itu ditunjukkan bersama sumbernya. Angka-\u2060angka ini tidak digabungkan menjadi satu angka keseluruhan.",
+				"Setiap angka diambil daripada halaman yang memaparkan butirannya. Penanda aras ditunjukkan, bersama sumbernya, hanya jika ada badan awam yang menerbitkannya. Angka-\u2060angka ini tidak digabungkan menjadi satu angka yang menilai kewangan anda.",
 			),
 		).toBeInTheDocument();
 		expect(
