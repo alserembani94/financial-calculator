@@ -4,7 +4,7 @@
 // src/main.tsx does on a Malay page.
 
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -54,7 +54,8 @@ const ENGLISH = pairs.flatMap(([, en, ms]) =>
 
 /** Each page's source line, in Malay: the Malay acronym, the Malay title and a Malay day. */
 const SOURCE: Record<SchemeId, RegExp> = {
-	epf: /^Sumber: KWSP, Kadar caruman Jadual Ketiga, mulai 1 Oktober 2025 \(dibuka dalam tab baharu\)\. Disemak \d+ \p{L}+ \d{4}\.$/u,
+	// Then "Your EPF accounts" (#321): the restructuring FAQ, and KWSP's i-pages, unopened and in English.
+	epf: /^Sumber: KWSP, Kadar caruman Jadual Ketiga, mulai 1 Oktober 2025 \(dibuka dalam tab baharu\)\. Disemak \d+ \p{L}+ \d{4}\. Sumber: KWSP, Soalan Lazim Penstrukturan Semula Akaun \(dibuka dalam tab baharu\)\. Disemak \d+ \p{L}+ \d{4}\.( Sumber: KWSP, i-(Simpan|Topup|Saraan|Suri) \(dalam bahasa Inggeris\) \(dibuka dalam tab baharu\)\.){4}$/u,
 	socso:
 		/^Sumber: PERKESO, Jadual caruman PERKESO \(Akta 4\) dan SIP \(Akta 800\) \(dibuka dalam tab baharu\)\. Disemak \d+ \p{L}+ \d{4}\.$/u,
 	eis: /^Sumber: PERKESO, Jadual caruman PERKESO \(Akta 4\) dan SIP \(Akta 800\) \(dibuka dalam tab baharu\)\. Disemak \d+ \p{L}+ \d{4}\.$/u,
@@ -165,6 +166,21 @@ describe("the education pages in Malay (#111)", () => {
 			name: "Apa yang berubah dalam Belanjawan 2027",
 		});
 		expect(link.getAttribute("href")).toBe("/ms/articles/belanjawan-2027");
+	});
+
+	it("says under the reliefs PCB counts where other reliefs are claimed, linking to /ms/tax-relief (#333)", async () => {
+		await visit("/ms/pcb");
+		const reliefs = screen.getByRole("heading", {
+			level: 3,
+			name: "Pelepasan yang diambil kira oleh PCB, bagi setahun",
+		});
+		const line = reliefs.nextElementSibling?.nextElementSibling as HTMLElement;
+		expect(reliefs.nextElementSibling?.tagName).toBe("UL");
+		expect(text(line)).toBe(
+			"Pelepasan lain dituntut semasa mengisi borang cukai, atau melalui Borang TP1. Lihat Pelepasan cukai.",
+		);
+		const link = within(line).getByRole("link", { name: "Pelepasan cukai" });
+		expect(link).toHaveAttribute("href", "/ms/tax-relief");
 	});
 
 	it("changes the year's sentences in Malay", async () => {

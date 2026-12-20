@@ -25,6 +25,9 @@ const styles = tv({
 		amount:
 			"whitespace-nowrap text-amount-hero-fit tabular-nums text-content-primary md:text-amount-hero-fit-lg",
 		context: "text-small text-content-secondary",
+		// Body-sized words before the amount; the amount moves to its own line when both don't fit.
+		prefix:
+			"whitespace-normal text-title-sm font-medium text-content-secondary",
 		character: "inline-block whitespace-pre",
 	},
 	variants: {
@@ -63,6 +66,11 @@ export interface ResultFigureProps {
 	/** The amount in whole sen. */
 	amount: Sen;
 	/**
+	 * Words before the amount, such as "About" for an estimate (brand.md, Precise). Read and
+	 * announced with it; smaller, so the amount stays the loudest thing.
+	 */
+	prefix?: string;
+	/**
 	 * Context under it: "85.4% of RM 5,000.00 · 2026 rules". Text, or content the screen owns,
 	 * such as a second line or a button; the figure only displays it.
 	 */
@@ -90,6 +98,8 @@ export interface ResultFigureProps {
 	 * `data-figure`, with the amount in whole sen as `data-sen`. Without it, neither is set.
 	 */
 	figure?: string;
+	/** Whole ringgit, "RM 1,034,000": for a projection already rounded (the Simulator's, #317). */
+	whole?: boolean;
 	/** Adds to the card's styles. */
 	className?: string;
 }
@@ -133,16 +143,19 @@ export interface ResultFigureProps {
 export function ResultFigure({
 	label,
 	amount,
+	prefix,
 	context,
 	headingLevel,
 	announceFirst = false,
 	announceAfterMs = 600,
 	figure,
+	whole = false,
 	className,
 }: ResultFigureProps) {
 	const s = styles();
-	const text = formatRinggit(amount);
+	const text = formatRinggit(amount, { whole });
 	const rmAt = text.indexOf("RM"); // after a minus sign, when there is one
+	const spoken = prefix ? `${prefix} ${text}` : text;
 	const digits = useRef<HTMLSpanElement>(null);
 	// The value screen readers last heard; empty until the first, when that's to be announced.
 	const shown = useRef(announceFirst ? "" : text);
@@ -156,11 +169,11 @@ export function ResultFigure({
 		if (shown.current === text) return;
 		shown.current = text;
 		const timer = window.setTimeout(
-			() => setAnnouncement(`${label}: ${text}`),
+			() => setAnnouncement(`${label}: ${spoken}`),
 			announceAfterMs,
 		);
 		return () => window.clearTimeout(timer);
-	}, [text, label, announceAfterMs]);
+	}, [text, spoken, label, announceAfterMs]);
 
 	return (
 		<section
@@ -184,6 +197,11 @@ export function ResultFigure({
 						: undefined
 				}
 			>
+				{prefix ? (
+					<span aria-hidden="true" className={s.prefix()}>
+						{prefix}{" "}
+					</span>
+				) : null}
 				<span ref={digits} aria-hidden="true">
 					{[...text].map((character, index) => {
 						const pos = text.length - 1 - index;
@@ -200,7 +218,7 @@ export function ResultFigure({
 						);
 					})}
 				</span>
-				<span className="sr-only">{text}</span>
+				<span className="sr-only">{spoken}</span>
 			</p>
 			{context ? <div className={s.context()}>{context}</div> : null}
 			{/* biome-ignore lint/a11y/useSemanticElements: an <output> isn't announced reliably as a live region; role="status" is. */}

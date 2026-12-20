@@ -45,6 +45,12 @@ const avoided = (text: string) => avoidedMalayWords(text, AVOIDED);
 const SAME_IN_MALAY: Record<string, string> = {
 	"site.FOOTER.links.pcb": "PCB is LHDN's own acronym in Malay too",
 	"site.NAV.menu": "Menu is the standard Malay word",
+	"guides.RELIEFS.walk.steps[0].sums[1].label":
+		"Bonus is the standard Malay word (#371)",
+	// Its index is the rebates step's, which moves if a year has a different number of bands.
+	"guides.RELIEFS.walk.steps[10].sums[1].label":
+		"Zakat is the same word in Malay (#371)",
+	"guides.RELIEFS.walk.drawing.zakat": "Zakat is the same word in Malay (#372)",
 	"site.LANGUAGE_NAMES.en.name": "each language's name, written in itself",
 	"site.LANGUAGE_NAMES.ms.name": "each language's name, written in itself",
 	"site.LANGUAGE_NAMES.en.short":
@@ -52,6 +58,10 @@ const SAME_IN_MALAY: Record<string, string> = {
 	"site.LANGUAGE_NAMES.ms.short":
 		"each language's short name, as each writes it",
 	"site.NAV.petawang": "the site's own name",
+	"site.NAV.simulator":
+		"Simulator is used as is in Malay (copy §15, Q5; Kamus Dewan lists it)",
+	"simulator.PAGE.heading":
+		"Simulator is used as is in Malay (copy §15, Q5; Kamus Dewan lists it)",
 	"site.sourcePublisher(perkeso)": "PERKESO is the Malay acronym",
 	"site.sourcePublisher(lhdn)": "LHDN is the Malay acronym",
 	"site.sourcePublisher(ppz)": "PPZ is the Malay acronym",
@@ -60,6 +70,45 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"PERKESO's name for the scheme, and its acronym",
 	"education.PAGE_TEXT.licence[1]": "the licence's own name",
 	"guides.GUIDE_TEXT.licence[1]": "the licence's own name",
+	"guides.CHECK_FIRM.licence[1]": "the licence's own name",
+	"guides.SAVINGS.kinds.th.name":
+		"Tabung Haji is the scheme's own Malay name, in both languages (copy §9)",
+	"guides.SAVINGS.kinds.sspn.name":
+		"SSPN is PTPTN's own acronym, in both languages (copy §9)",
+	"guides.SAVINGS.kinds.prs.name":
+		"PRS is the acronym the copy keeps in Malay (copy §9)",
+	// What you own's picker (#307, copy §9): the same names as the guide's.
+	"whatYouOwn.KINDS.th.name":
+		"Tabung Haji is the scheme's own Malay name, in both languages (copy §9)",
+	"whatYouOwn.KINDS.sspn.name":
+		"SSPN is PTPTN's own acronym, in both languages (copy §9)",
+	"whatYouOwn.KINDS.prs.name":
+		"PRS is the acronym the copy keeps in Malay (copy §9)",
+	// EPF's accounts (#311, copy §5 and §10.2): KWSP's own Malay names, in both languages.
+	"whatYouOwn.LIST.epfAccounts(accounts)":
+		"KWSP's own account names, with amounts (copy §5)",
+	"whatYouOwn.LIST.epfAccounts55(accounts)":
+		"KWSP's own account names, with amounts (copy §5's line from 55)",
+	"whatYouOwn.EPF.persaraan": "KWSP's own account name (copy §10.2)",
+	"whatYouOwn.EPF.sejahtera": "KWSP's own account name (copy §10.2)",
+	"whatYouOwn.EPF.fleksibel": "KWSP's own account name (copy §10.2)",
+	"whatYouOwn.EPF.akaun55": "KWSP's own account name (copy §10.2)",
+	"whatYouOwn.EPF.emas": "KWSP's own account name (copy §10.2)",
+	// Your EPF accounts (#321, copy §26): KWSP's own account and scheme names, in both languages.
+	"education.EPF_ACCOUNTS.accounts[0].name":
+		"KWSP's own account name (copy §26)",
+	"education.EPF_ACCOUNTS.accounts[1].name":
+		"KWSP's own account name (copy §26)",
+	"education.EPF_ACCOUNTS.accounts[2].name":
+		"KWSP's own account name (copy §26)",
+	"education.EPF_ACCOUNTS.voluntary.schemes[0].name":
+		"KWSP's own scheme name, i-Simpan, in both languages (copy §26)",
+	"education.EPF_ACCOUNTS.voluntary.schemes[1].name":
+		"KWSP's own scheme name, i-Topup, in both languages (copy §26)",
+	"education.EPF_ACCOUNTS.voluntary.schemes[2].name":
+		"KWSP's own scheme name, i-Saraan, in both languages (copy §26)",
+	"education.EPF_ACCOUNTS.voluntary.schemes[3].name":
+		"KWSP's own scheme name, i-Suri, in both languages (copy §26)",
 	"about.ABOUT_TEXT.reuse.licence[1]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[3]": "a file's address",
 	"about.ABOUT_TEXT.reuse.licence[5]": "the licence's own name",
@@ -75,6 +124,10 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"the person's own name for the line, as they typed it",
 	"commitments.LISTS.edit(named)":
 		"\"Edit\" is the site's Malay verb (Kamus Dewan), with the person's own name for the line",
+	"tax.ENTRIES.edit(named)":
+		"\"Edit\" is the site's Malay verb (Kamus Dewan), with the person's own name for the entry",
+	"tax.FROM_COMMITMENTS.donation(named)":
+		"a relief's name, then its donation choice, both given in the page's language",
 	"articles.ARTICLE.ai(claude)": 'a name, and "AI" is the Malay acronym too',
 	"articles.ARTICLE.source(mof)[0]":
 		"the publisher's name as the article's shared part gives it in each language",
@@ -114,6 +167,10 @@ const ENGLISH_TITLES_IN_MALAY: Record<string, { title: string; why: string }> =
 			title: PIDM_DSR.title.en,
 			why: "PIDM's DSR page has no Malay text: its Malay link serves the English page (source check row 4)",
 		},
+		"simulator.SOURCES.wages(year)": {
+			title: "Salaries and Wages Survey Report, 2025",
+			why: "DOSM's report, cited by its English title until its own Malay title is checked on DOSM (CR317-6)",
+		},
 	};
 const withoutEnglishTitle = (path: string, text: string) => {
 	const allowed = ENGLISH_TITLES_IN_MALAY[path];
@@ -142,12 +199,17 @@ const unjoinedDoubles = (text: string) =>
 		)
 		.map(([word]) => word);
 
-/** The paths whose Malay string, with a letter in it, is the English one. */
+/**
+ * The paths whose Malay string, with a letter in it, is the English one. A figure alone ("RM 1,000",
+ * "11% × RM 10,650", #371) has no words to translate: "RM" isn't counted as letters.
+ */
 function sameInBoth(en: Map<string, string>, ms: Map<string, string>) {
 	return [...en]
 		.filter(
 			([path, text]) =>
-				!isId(path) && /\p{L}/u.test(text) && ms.get(path) === text,
+				!isId(path) &&
+				/\p{L}/u.test(text.replace(/\bRM\b/g, "")) &&
+				ms.get(path) === text,
 		)
 		.map(([path]) => path);
 }
@@ -303,6 +365,16 @@ describe("the Malay copy (#110, #111)", () => {
 		expect(
 			englishFunctionWords("Bahagian A, CC BY 4.0, Tiada caruman"),
 		).toEqual([]);
+		// LHDN's Form BE by its Malay name (#334), and only that: "be" is still English.
+		expect(englishFunctionWords("Borang BE bagi kebanyakan pekerja")).toEqual(
+			[],
+		);
+		expect(englishFunctionWords("BE bagi pekerja, it can be")).toEqual([
+			"be",
+			"it",
+			"can",
+			"be",
+		]);
 	});
 
 	it("uses none of the words CONTEXT.md and brand.md avoid in Malay", () => {
@@ -404,7 +476,7 @@ describe("the e2e suite's Your map words (e2e/words.ts)", () => {
 });
 
 describe("the e2e suite's Malay headings (e2e/words.ts)", () => {
-	it("are the education pages', About's (#111), Your map's (#112) and the guides' (#224, #225)", () => {
+	it("are the education pages', About's (#111), Your map's (#112) and the guides' (#224, #225, #334)", () => {
 		expect(MALAY_HEADINGS).toEqual({
 			epf: educationMs.headline("epf"),
 			socso: educationMs.headline("socso"),
@@ -414,6 +486,9 @@ describe("the e2e suite's Malay headings (e2e/words.ts)", () => {
 			map: mapMs.PAGE.heading,
 			ccris: guidesMs.CCRIS.title,
 			interest: guidesMs.INTEREST.title,
+			reliefs: guidesMs.RELIEFS.title,
+			"savings-and-investments": guidesMs.SAVINGS.title,
+			"check-a-firm": guidesMs.CHECK_FIRM.title,
 		});
 	});
 });
@@ -474,6 +549,15 @@ describe("the Malay avoid-word check (#110)", () => {
 			["Ini nasihat kami untuk anda", "nasihat"],
 			["Lihat slip gaji", "slip gaji"],
 			["Cukai atas hutang anda", "hutang"],
+			// What you own's phrases (#312) hold only whole, never round other words.
+			["Hutang anda terlalu tinggi", "hutang"],
+			["Kurangkan hutang anda", "hutang"],
+			["Langsaikan baki hutang dahulu", "hutang"],
+			["Tiada hutang lebih baik", "hutang"],
+			[
+				"Hutang anda lebih daripada harta yang anda senaraikan. Kurangkan hutang.",
+				"hutang",
+			],
 			["Ramalan menjelang umur 60", "ramalan"],
 			["Pendapatan anda RM 5,000", "pendapatan"],
 			["Baki akaun persaraan anda", "akaun persaraan"],
@@ -518,6 +602,14 @@ describe("the Malay avoid-word check (#110)", () => {
 		expect(avoided("kecukupan pendapatan persaraan anda")).toEqual([
 			"pendapatan",
 		]);
+		// "Memahami pelepasan cukai" (#334): LHDN's "pendapatan agregat", the income donations are
+		// measured against, a tax term; "pendapatan" alone is still caught there.
+		expect(
+			avoided(
+				"Sehingga 10% daripada pendapatan agregat anda. Pendapatan agregat bagi tahun itu.",
+			),
+		).toEqual([]);
+		expect(avoided("Pendapatan anda bagi tahun itu")).toEqual(["pendapatan"]);
 	});
 
 	it("catches the me- and di- forms of cadangan and syor, and not pastikan", () => {

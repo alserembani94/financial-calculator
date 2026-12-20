@@ -28,6 +28,16 @@ Last updated: 2026-11-06. **Research only: the owner has asked not to start buil
 
 [commitments-form-proposal.md](commitments-form-proposal.md): a proposal for the Commitments form (the ten-choice picker, one required number per choice, optional loan details) and how it compares with take-home (a three-way split, DSR and NDI with their signals), with the prefilled-link shape and Malay terms. Mockups in the project files under `commitments-form/`.
 
+[commitments-tax-relief.md](commitments-tax-relief.md): whether each commitment line can say it counts toward tax relief (2026-12-11): which kinds can, why it can't be automatic, how it fits the Commitments and Salary code, and open questions. **Research only.**
+
+[tax-relief-page.md](tax-relief-page.md): the planned standalone Tax relief page (*Pelepasan cukai*), 2026-12-11: every YA2025 and YA2026 relief, gift deduction and rebate with its cap, legal reference, whether it can go on TP1 and which Petawang page feeds it; the order of the year's tax and the s.49 EPF and life-insurance rule; points people often get wrong; where double counting could creep in; open questions. YA2027 items are listed as proposals, not law. **Research only.**
+
+[tax-relief-page-proposal.md](tax-relief-page-proposal.md): a quick structure proposal for the Tax relief page (2026-12-12): page order, data, calculation and a small first version. **Draft for the Wayfinder.**
+
+[tax-relief-lhdn-check.md](tax-relief-lhdn-check.md): the YA2025 and YA2026 relief, gift and rebate data checked against the Act, Act 874, TP1 2026 and PR 7/2025 (2026-12-12): every cap confirmed, six notes to correct, Islamic financing and co-borrowers answered, SKBBK still open. **Research only.**
+
+[tax-relief-copy.md](tax-relief-copy.md): every string for the Tax relief page, the Tools menu, the link lines on Salary, Commitments and the PCB guide, and the "How tax relief works" guide, in English and Malay (2026-12-12, #298): ids, drafts marked, notes for the builder and owner questions. **Draft for review.**
+
 ## Retirement projection (researched 2026-12-07)
 
 For Your map's EPF retirement savings at 60 (spec #85, ADR-0007). None of it is law, so none of it is in `/rules.json`. Each data file carries `source`, `coversYears`, `checkedOn` and `nextExpected` for the yearly upkeep (#70); [src/projection/data.ts](../../src/projection/data.ts) works the scenarios and the inflation rate out from the yearly figures.
@@ -37,6 +47,7 @@ Research data holds published figures only. Anything derived from them (the scen
 - [epf-dividend-record.md](epf-dividend-record.md), [data/epf-dividends.json](data/epf-dividends.json): EPF's dividends, conventional and Syariah, 2016 to 2025 (#58).
 - [dosm-cpi-average.md](dosm-cpi-average.md), [data/dosm-cpi.json](data/dosm-cpi.json): DOSM headline CPI, 2016 to 2025, and why the compound average (#59).
 - [epf-account-rules-for-projection.md](epf-account-rules-for-projection.md), [data/epf-basic-savings-at-60.json](data/epf-basic-savings-at-60.json): EPF's accounts from 55 to 60, and Basic Savings at 60 by calendar year with Adequate and Enhanced (#60). `data/epf-basic-savings-by-age.json` is a secondary-source by-age path, not the benchmark.
+- [what-you-own-source-check.md](what-you-own-source-check.md) (rows 1, 4, 5, 6, 8), scheme records for What you own's projections (#316, decision #278): [data/asnb-distributions.json](data/asnb-distributions.json) (ASNB's six fixed-price funds; the projection reads ASB's last 10 years, without special bonuses, and Class B after 2.57% zakat), [data/tabung-haji-profit.json](data/tabung-haji-profit.json) (2019 onwards), [data/sspn-dividends.json](data/sspn-dividends.json) (2016 to 2025; 2024's announced 30 April 2025) and [data/bnm-deposit-rates.json](data/bnm-deposit-rates.json) (BNM Tables 2.1 and 2.2, 2016 to 2025). ASNB's and BNM's files come from the `research/payout-histories` branch, checked against the source check. Each is in `data-upkeep.ts`'s list.
 - [data/projection-golden.py](data/projection-golden.py): golden cases for the retirement projection (#87), written from spec #85 with exact integer arithmetic, its EPF from `verify-epf.py`'s generating rule. It writes `tests/fixtures/projection-golden.json` (`--write`) and checks it (`--check`).
 - Upkeep: each Monday, `.github/workflows/data-upkeep.yml` opens an issue for any of these three files whose `nextExpected` has come (`data-upkeep.ts`, #93).
 
@@ -127,3 +138,21 @@ Replaced by [owner-questions.md](owner-questions.md). They stay here only becaus
 23. Show only the steady-state January PCB, or **simulate all 12 months** whenever a bonus or claim month is entered?
 24. **Scope:** support mid-year joiners (TP3) and the special 15% tax regimes, or leave them out?
 25. **YA2027:** show the Budget 2027 proposed figures by default with a warning, or fall back to YA2026 until the Finance Act passes?
+
+## What you own: savings, investments and net worth (researched 2026-12-11)
+
+**Research and proposal only.** Sites of KWSP, SC, ASNB, Tabung Haji, PPA and Bursa couldn't be opened from the research session, so their facts come from search snippets of their own pages, marked in each note; check them on the primary page before any goes into code.
+
+**Verification pass, 2026-12-12.** The SC, ASNB/PNB and PPA facts in these notes were checked on asnb.com.my, pnb.com.my, ppa.my and sc.com.my, and marked P (with URLs) or corrected. KWSP, Bursa and Tabung Haji facts were not re-checked (sites still refused or timed out) and still need a hand check.
+
+- [savings-kwsp.md](savings-kwsp.md): EPF's accounts and access rules, the voluntary routes (i-Simpan, i-Topup, i-Saraan, i-Saraan Plus, i-Suri), i-Invest, past emergency withdrawals, tax relief, what i-Akaun shows, and Malay names.
+- [savings-instruments.md](savings-instruments.md): bank accounts and fixed deposits (PIDM), BSN, ASNB, Tabung Haji, unit trusts, PRS, SSPN, sukuk, cash-value policies and cooperative shares, with the values each needs.
+- [savings-market-and-real-assets.md](savings-market-and-real-assets.md): shares, ETFs, REITs, gold, crypto, P2P, property, vehicles, cash and e-wallets, plus net worth definitions and public ratios (AKPK, BNM FSR, FEN) and the advice line.
+- [what-you-own-proposal.md](what-you-own-proposal.md): how What you own fits with Salary and Commitments (net worth, access groups, EPF reuse, measures) and the open questions for a Wayfinder map.
+- [what-you-own-copy.md](what-you-own-copy.md): every What you own and Simulator string in English and Malay (draft, #300), with six questions for the owner.
+- [savings-round2-kwsp.md](savings-round2-kwsp.md), [savings-round2-others.md](savings-round2-others.md): second round (2026-12-12) on the 34 unconfirmed items, item by item with sources.
+- [what-you-own-source-check.md](what-you-own-source-check.md): source check (2026-12-12, #302) of every figure the What you own build will use, each marked Direct, Reputable indirect or Not confirmed, with a date to check it again.
+
+## Your map overview (checked 2026-12-18)
+
+[your-map-overview.md](your-map-overview.md): the proposed one-screen Your map overview (#393), with tiles ranked and labels, and every legal, privacy and benchmark claim from the earlier research doc traced to its primary source (CMSA, PDPA, FSA, IFSA, Consumer Credit Act, SC guidance, BNM, PIDM, KWSP). The 36 legal and privacy items keep their risk ratings, with each source's status added. **Research only. Not legal advice.**

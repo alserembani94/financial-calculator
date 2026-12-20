@@ -97,7 +97,7 @@
     },
     "departureLevyUmrah": {
       "amountRm": "departure levy actually paid for own travel",
-      "cap": "not more than 2 times; not hajj; own travel by air; pooled under totalCap",
+      "cap": "not more than 2 times in a lifetime (PR 3/2023 para 5.5.4); not hajj; own travel by air; pooled under totalCap",
       "legalRef": "ITA s.6A(2A) (amount), s.6A(2B)(a) (2-time limit), s.6A(2B)(b) (hajj exclusion)",
       "mtd": "TP1 D1(b): treated like current-month zakat and carried into Z (spec section E note 5)",
       "ratesRm": {
@@ -180,7 +180,7 @@
         "tp1Item": "C10 (alimony only)"
       },
       "legalRef": "ITA s.45A(1)-(2) (husband); s.47(1)(a), (2)-(6) (wife, alimony)",
-      "note": "Not allowed if the spouse is assessed separately (s.47(4)), or if a non-disabled spouse has foreign-source gross income above RM4,000 (s.45A(2), s.47(5)). Spouse relief + alimony share the 4,000 cap (s.47(3)).",
+      "note": "Not allowed if the spouse is assessed separately (s.47(4)), or if a non-disabled spouse has foreign-source gross income above RM4,000 (s.45A(2), s.47(6)). Spouse relief + alimony share the 4,000 cap (s.47(3)).",
       "subCaps": [],
       "status": "carried forward from YA2026 (unconfirmed)"
     },
@@ -283,7 +283,7 @@
         "tp1Item": "C11(b)"
       },
       "legalRef": "ITA s.49(1)(a)",
-      "note": "Self, spouse and children (from YA2026; child criteria: <18 unmarried, 18+ unmarried in tertiary education, or unmarried disabled any age). 49(1)(a)+(b) combined cap 7,000.",
+      "note": "Self, spouse and children (from YA2026; child: under 18 and unmarried; 18 or over, unmarried, in full-time instruction at a university, college, school or similar; unmarried and serving articles or indentures; or unmarried and disabled (s.49(5))). 49(1)(a)+(b) combined cap 7,000.",
       "subCaps": [],
       "status": "carried forward from YA2026 (unconfirmed)"
     },
@@ -548,7 +548,7 @@
       },
       "legalRef": "ITA s.46(1)(k)",
       "validUntilYa": 2027,
-      "note": "Net = deposits minus withdrawals in the year; either parent.",
+      "note": "Net = deposits minus withdrawals in the year, but withdrawals for the child's higher education don't count (s.46(1)(k)(ii)). Husband and wife assessed separately: only one may claim (k)(iii); divorced parents each may. 8,000 however many children.",
       "subCaps": [],
       "status": "carried forward from YA2026 (unconfirmed)"
     },
@@ -588,7 +588,7 @@
         "tp1Item": "C16"
       },
       "legalRef": "ITA s.46B",
-      "note": "SPA completed 1 Jan 2025 - 31 Dec 2027; 3 consecutive YAs from first interest payment; house not income-producing.",
+      "note": "Malaysian citizen and resident. First residential property, one unit, occupied as own home, no income from it. SPA executed 1 Jan 2025 - 31 Dec 2027. 3 consecutive YAs from the YA interest is first paid. Covers Islamic financing profit (s.2(7)). Co-borrowers split the cap by share of interest paid (s.46B(3)).",
       "status": "carried forward from YA2026 (unconfirmed)",
       "legalRefNote": "TP1 2026 notes say \"Seksyen 46C\"; the Act has no s.46C and PR 7/2025 para 6.16 uses s.46B. Act wins."
     },

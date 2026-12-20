@@ -19,9 +19,18 @@ function danList(items: readonly ReactNode[]): ReactNode[] {
 export const FOOTER: Words<typeof en.FOOTER> = {
 	// The Guides' name, "Panduan" (#191, copy §1): the group's, never one page's (CONTEXT.md).
 	nav: "Panduan",
-	links: { epf: "KWSP", socso: "PERKESO", eis: "SIP", pcb: "PCB" },
+	links: {
+		epf: "KWSP",
+		socso: "PERKESO",
+		eis: "SIP",
+		pcb: "PCB",
+		// Copy §1 `footer.deductions` (draft, #334).
+		reliefs: "pelepasan cukai",
+	},
 	deductions: (links) => ["Potongan: ", ...danList(links), "."],
 	loans: (links) => ["Pinjaman dan kredit: ", ...dotList(links)],
+	// Copy §1 "Footer line" (#308).
+	savings: (links) => ["Simpanan dan pelaburan: ", ...dotList(links)],
 	about: "Tentang Petawang dan cara pengiraannya",
 	/** The brand's Malay footer disclaimer, word for word (docs/brand.md, "Standard wording in Malay"). */
 	disclaimer:
@@ -50,28 +59,53 @@ export const NAV: Words<typeof en.NAV> = {
 	// "Menu" is the standard Malay word too (allowed in the identical-string test).
 	menu: "Menu",
 	salary: "Gaji",
+	tools: "Alatan",
 	commitments: "Komitmen",
+	"tax-relief": "Pelepasan cukai",
+	"what-you-own": "Harta anda",
+	// "Simulator" in both languages (copy §15, Q5): Kamus Dewan lists it.
+	simulator: "Simulator",
 	map: "Peta anda",
 	articles: "Artikel",
 	about: "Tentang",
 	more: "Lagi",
 	guidesDeductions: "Panduan: Potongan",
 	guidesLoans: "Panduan: Pinjaman dan kredit",
+	// Copy §1 "More: new guides section" (#308).
+	guidesSavings: "Panduan: Simpanan dan pelaburan",
 	petawang: "Petawang",
+	reliefs: "Memahami pelepasan cukai",
 	ccris: "Apa itu CCRIS?",
 	interest: "Cara faedah pinjaman dikira",
+	"savings-and-investments": "Jenis simpanan dan pelaburan",
+	// Drafts (#321), written from the meaning.
+	"check-a-firm": "Cara menyemak syarikat atau skim",
+	"epf-accounts": "Akaun KWSP anda",
 	lines: {
 		salary: "Gaji bersih anda dan setiap potongannya",
 		commitments: "Pinjaman dan bayaran bulanan lain berbanding gaji bersih",
+		"tax-relief":
+			"Pelepasan cukai anda berbanding setiap had, dan anggaran bayaran balik",
+		"what-you-own":
+			"Simpanan, pelaburan dan barang milik anda, berbanding hutang anda",
+		simulator: "Cuba umur persaraan berbeza dengan angka anda sendiri",
 		map: "Simpanan KWSP anda menjelang umur 60",
 		articles: "Perubahan terkini dan kesannya pada angka anda",
 		about: "Cara Petawang mengira",
 		ccris: "Rekod pinjaman Bank Negara Malaysia",
 		interest: "Atas baki atau kadar rata",
+		// Draft (#308), written from the meaning.
+		"savings-and-investments":
+			"Apa itu setiap jenis dan siapa yang mengawal selianya",
+		// Drafts (#321), written from the meaning.
+		"check-a-firm": "Daftar awam dan apa yang ditunjukkan oleh setiap daftar",
+		"epf-accounts":
+			"Persaraan, Sejahtera dan Fleksibel, serta perubahan pada umur 55",
 		epf: "Simpanan persaraan yang dicarum oleh anda dan majikan",
 		socso: "Perlindungan jika anda cedera semasa bekerja atau hilang upaya",
 		eis: "Perlindungan jika anda kehilangan pekerjaan",
 		pcb: "Cukai pendapatan yang dipotong daripada gaji setiap bulan",
+		reliefs: "Pelepasan, rebat dan derma, dan bila setiap satu dituntut",
 	},
 	language: "Bahasa",
 	thisPage: "(halaman ini)",

@@ -23,6 +23,15 @@ describe("Money", () => {
 		expect(whole.querySelector("span")?.textContent).toBe("RM");
 	});
 
+	it("when breakable, offers a break after each comma only, RM kept with the first group", () => {
+		const { container } = renderInApp(<Money sen={106201974} breakable />);
+		const whole = container.firstElementChild as HTMLElement;
+		expect(whole.className).not.toContain("whitespace-nowrap");
+		expect(whole.textContent).toBe(`RM${nbsp}1,062,019.74`);
+		expect(whole.querySelectorAll("wbr")).toHaveLength(2);
+		expect(whole.innerHTML).toContain(",<wbr>062,<wbr>019.74");
+	});
+
 	it("has no accessibility violations", async () => {
 		const { container } = renderInApp(
 			<p>

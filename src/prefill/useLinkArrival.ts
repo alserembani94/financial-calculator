@@ -43,8 +43,14 @@ export function useLinkArrival(): { arrival: Arrival; count: number } {
 		count: 0,
 	});
 	if (hash !== arrived.hash) {
-		// Reading a link writes this tab's unsaved details. It's safe to repeat: the same hash always
-		// writes the same thing, so a render React throws away changes nothing.
+		// Reading a link writes, here in render, so the first paint already shows what it brought:
+		// this tab's unsaved details (sessionStorage), and with What you own's part, Your map's figure
+		// an older build saved, carried into What you own's EPF (`syncWithSalary`, #311; localStorage).
+		// Both are safe to repeat, so a render React throws away, or runs twice, changes nothing: the
+		// same hash and the same storage always write the same unsaved details, and the sync writes
+		// only while the two records differ, so once it has run it writes nothing. Nothing else in
+		// storage is written on arrival (CR320-8): the Simulator's include boxes for a link's entries
+		// live with the unsaved details, not in its saved settings.
 		const read = hash === "" ? NONE : arrive(hash, shownDetails().saved);
 		const link = read.kind !== "none";
 		setArrived({

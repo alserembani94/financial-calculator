@@ -3,11 +3,13 @@ import { useEffect, useId, useState } from "react";
 import { type Details, isComplete, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
 import { CommitmentsOnMap } from "#/commitments/Elsewhere";
+import { commitmentsStorageKey, loadCommitments } from "#/commitments/storage";
 import { shownTakeHome } from "#/commitments/take-home";
 import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
 	Card,
 	Disclosure,
+	formatRinggit,
 	InlineAlert,
 	Link,
 	MapSketch,
@@ -27,6 +29,7 @@ import {
 	type Arrival,
 	dropUnsaved,
 	editUnsaved,
+	readUnsaved,
 	saveUnsaved,
 } from "#/prefill/unsaved";
 import { useLinkArrival } from "#/prefill/useLinkArrival";
@@ -42,6 +45,7 @@ import {
 	type Savings,
 	type ScenarioName,
 	type Side,
+	shownAmount,
 } from "#/projection";
 import { ClearSavedDetails } from "#/salary/shared/ClearSavedDetails";
 import { SHARED_SALARY_WORDS } from "#/salary/shared/words";
@@ -51,6 +55,7 @@ import {
 	heldInTab,
 	isStale,
 	type SavingsNow,
+	salaryStorageKey,
 	saveMapParts,
 	savingsBandAt,
 	today,
@@ -60,6 +65,20 @@ import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
 import { SITE_WORDS } from "#/site/words";
+import { breakAfterCommas } from "#/what-you-own/break-after-commas";
+import { EPF_HASH } from "#/what-you-own/epf";
+import {
+	keepSharedSavings,
+	type SharedSavings,
+	savedAge,
+	sharedSavings,
+	syncAfter,
+	syncWithSalary,
+} from "#/what-you-own/epf-store";
+import { linkFigure, shownItems } from "#/what-you-own/from-link";
+import type { EpfItem } from "#/what-you-own/index";
+import { NetWorthOnMap, showsNetWorth } from "#/what-you-own/OnMap";
+import { loadWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
 import { MAP_WORDS } from "./words";
 
 const SAVINGS_KINDS: readonly Savings[] = ["conventional", "syariah"];
@@ -70,22 +89,6 @@ const TONE: Record<Side, SignalTone> = {
 	"below-all": "concern",
 	depends: "none",
 };
-
-const ROUND_TO: Sen = 100_000;
-
-/**
- * A projected amount as shown (W1): to the nearest RM1,000, halves up, but never across Basic
- * Savings at 60, since the signal is worked out on the exact amount (CR87-4). An amount below
- * Basic Savings that would round up to it or past it is shown rounded down instead, so the figure
- * and the signal always agree. Basic Savings is a whole RM1,000 (a data test checks), so an amount
- * at or above it never rounds below it.
- */
-function shownAmount(amount: Sen, basic: Sen): Sen {
-	const nearest = Math.floor((amount + ROUND_TO / 2) / ROUND_TO) * ROUND_TO;
-	if (amount < basic && nearest >= basic)
-		return Math.floor(amount / ROUND_TO) * ROUND_TO;
-	return nearest;
-}
 
 /**
  * The path for the chart, one point an age, shown as the figure is: each projected amount through
@@ -107,7 +110,11 @@ function chartPoints({ scenarios, tiers }: Projected): ProjectionPoint[] {
 /** What Your map projects from, as shown: the unsaved details from a link, else what's saved. */
 interface MapDetails {
 	details: Details;
-	savingsNow: SavingsNow | null;
+	/**
+	 * Saved, the figure shared with What you own (#311): its EPF item's Akaun Persaraan, or Akaun 55
+	 * and Akaun Emas together from 55. From a link, the link's.
+	 */
+	savingsNow: SavingsNow | SharedSavings | null;
 	savingsType: Savings;
 	/** The rules year a link asked for; otherwise the latest. Never saved. */
 	rulesYear: Year | undefined;
@@ -122,7 +129,10 @@ interface MapDetails {
  * salary or age, Your map shows its empty state, with the band above (story 28). Savings from a
  * link were entered today, for the age the link gave.
  */
-function mapDetails({ saved, unsaved }: Shown): MapDetails | null {
+function mapDetails(
+	{ saved, unsaved }: Shown,
+	linkEpf: EpfItem | null = null,
+): MapDetails | null {
 	if (unsaved) {
 		const { salary, age, status, children, savings, savingsType, year } =
 			unsaved.values;
@@ -135,11 +145,13 @@ function mapDetails({ saved, unsaved }: Shown): MapDetails | null {
 		if (!isComplete(input)) return null;
 		return {
 			details: input,
+			// A link with EPF's other accounts but no `epf`: its EPF item's figure, as What you own
+			// shows it (#320).
 			savingsNow:
-				savings === null
+				savings === null && linkEpf === null
 					? null
 					: {
-							amount: savings,
+							amount: savings ?? linkFigure(linkEpf as EpfItem, input.age),
 							band: savingsBandAt(input.age),
 							enteredOn: today(),
 						},
@@ -148,11 +160,22 @@ function mapDetails({ saved, unsaved }: Shown): MapDetails | null {
 		};
 	}
 	if (saved.kind === "empty" || saved.saved === null) return null;
-	const { salary, age, status, children, savingsNow, savingsType } =
-		saved.saved;
+	const { salary, age, status, children, savingsType } = saved.saved;
 	const input = { salary, age, status, children };
+	// A link of What you own with EPF keys, without details (#320): its figure shows, unsaved.
 	return isComplete(input)
-		? { details: input, savingsNow, savingsType, rulesYear: undefined }
+		? {
+				details: input,
+				savingsNow: linkEpf
+					? {
+							amount: linkFigure(linkEpf, input.age),
+							band: savingsBandAt(input.age),
+							enteredOn: linkEpf.enteredOn,
+						}
+					: sharedSavings(input.age),
+				savingsType,
+				rulesYear: undefined,
+			}
 		: null;
 }
 
@@ -162,15 +185,39 @@ type KeepSavings = (parts: {
 	savingsType?: Savings;
 }) => void;
 
-/** While unsaved details show, edits change them, never the saved record (spec #181). */
-const keepInUnsaved: KeepSavings = ({ savingsNow, savingsType }) =>
-	editUnsaved({
-		...(savingsNow !== undefined && { savings: savingsNow?.amount ?? null }),
-		...(savingsType !== undefined && { savingsType }),
-	});
+/**
+ * While unsaved details show, edits change them, never the saved record (spec #181); the figure
+ * goes to the link's EPF item too, when it carried one (#320), for the age it's typed for.
+ */
+const keepInUnsaved =
+	(age: number | null): KeepSavings =>
+	({ savingsNow, savingsType }) =>
+		editUnsaved(
+			{
+				...(savingsNow !== undefined && {
+					savings: savingsNow?.amount ?? null,
+				}),
+				...(savingsType !== undefined && { savingsType }),
+			},
+			age,
+		);
 
 const okSavings = (value: Sen | null) =>
 	value === null || (value >= 0 && value <= SAVINGS_NOW_MAX);
+
+/**
+ * What the net worth card reads (#319), as What you own reads it: the list as kept, and the age
+ * saved with Salary's details, never a link's. A link's What you own part shows in its place while
+ * it shows unsaved (#320, `shownItems`).
+ */
+const readOwn = () => ({ items: loadWhatYouOwn().items, age: savedAge() });
+type Own = ReturnType<typeof readOwn>;
+
+/** What you own's list and age read again, the same object kept while nothing in them changed. */
+const readOwnAgain = (was: Own): Own => {
+	const now = readOwn();
+	return JSON.stringify(now) === JSON.stringify(was) ? was : now;
+};
 
 /** "Cleared from this device", which focus moves to after Clear. */
 const CLEARED_ID = "cleared";
@@ -190,33 +237,108 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	const { DEVICE, PRIVACY } = useWords(SHARED_SALARY_WORDS);
 	const { PAGE } = useWords(MAP_WORDS);
 	const href = usePageHref();
-	const [shown, setShown] = useState(shownDetails);
+	// Your map's figure is What you own's EPF from now on (#311), with a copy in Salary's record for
+	// older builds: a figure saved there by one of them is carried in first, and the copy written.
+	const [shown, setShown] = useState(() => {
+		syncWithSalary();
+		return shownDetails();
+	});
 	// Everything the link brought, for the band, and the commitments shown: the link's while they
 	// show, else what's saved (#229).
-	const { link, lines, setLines, replacingCommitments, reload } =
-		useShownCommitments();
-	const [restored, setRestored] = useState(() => mapDetails(shown));
+	const {
+		link,
+		lines,
+		setLines,
+		fromLink,
+		replacingCommitments,
+		reload,
+		refreshLink,
+	} = useShownCommitments();
+	// A link's EPF item (#320): its figure shows in the field while it's unsaved, as on What you own.
+	const linkEpf = link?.own?.epf ?? null;
+	// What you own's list and the saved age, for the net worth card (#319): read after the figure is
+	// in step with Salary's record, above, and again whenever either changes.
+	const [own, setOwn] = useState(readOwn);
+	const [restored, setRestored] = useState(() =>
+		mapDetails(shown, readUnsaved()?.own?.epf ?? null),
+	);
 	const details = restored?.details ?? null;
 	const { saved, unsaved } = shown;
+	// The field shows a link's figure, unsaved: its details', or its EPF item's (#320).
+	const unsavedFigure = unsaved !== null || linkEpf !== null;
 	const blocked = saved.kind === "blocked";
 	// Whether the last save of the savings this visit was refused (storage full), so this tab's copy
 	// is what shows; null before one. Until then, it's as the record was read (CR218-2).
 	const [held, setHeld] = useState<boolean | null>(null);
-	const notKept = blocked || (held ?? saved.kind === "full");
-	const keepSaved: KeepSavings = (parts) => {
-		saveMapParts(parts);
-		setHeld(heldInTab());
+	// What you own's record holds the figure (#311): this tab's copy of it, while that record can't
+	// be kept (full, or a newer build's), isn't what's kept either.
+	const [ownHeld] = useState(() => loadWhatYouOwn().blocked);
+	const notKept = blocked || (held ?? (saved.kind === "full" || ownHeld));
+	// The figure goes to What you own's EPF item, shared with that page (#311); the Option stays with
+	// the Details. Either not kept means what shows lasts only while the page is open.
+	const keepSaved: KeepSavings = ({ savingsNow, savingsType }) => {
+		const age = restored?.details.age;
+		const epfKept =
+			savingsNow === undefined || age === undefined
+				? true
+				: keepSharedSavings(savingsNow, age);
+		if (savingsType !== undefined) saveMapParts({ savingsType });
+		setHeld(heldInTab() || !epfKept);
+		// The figure is What you own's EPF: the net worth card follows it (#319).
+		if (savingsNow !== undefined) setOwn(readOwnAgain);
 	};
+	// Another tab changed the shared figure (What you own's record, #311), or Salary's record: its
+	// details, the copy of the figure an older build wrote, or Clear saved details, which removes
+	// both records key by key (QA311-2). Show what's kept now. A `null` key is all of storage
+	// cleared by something else (the browser's own tools): read again too. The two records are
+	// brought into step in every case, as What you own does (CR319-1): that reads only the saved
+	// Salary record. What shows is read again only while no link's unsaved details show, which
+	// don't read it.
+	//
+	// The net worth card (#319) follows What you own's list and the saved age in every case, as What
+	// you own does, a link's details showing or not; and Commitments, unless a link's lines show
+	// here, unsaved, which don't read what's saved (#229). The DSR and NDI cards follow with it.
+	const [epfSeen, setEpfSeen] = useState(0);
+	useEffect(() => {
+		const onStorage = (event: StorageEvent) => {
+			if (
+				!fromLink &&
+				(event.key === null || event.key === commitmentsStorageKey)
+			)
+				setLines(loadCommitments().lines);
+			if (
+				event.key !== null &&
+				event.key !== whatYouOwnStorageKey &&
+				event.key !== salaryStorageKey
+			)
+				return;
+			// Always, as What you own does: it reads only the saved Salary record, so it's safe over a
+			// link's unsaved details, and the card then counts what What you own's hero counts.
+			syncAfter(event);
+			if (!unsaved) {
+				const next = shownDetails();
+				setShown(next);
+				setRestored(mapDetails(next));
+				setEpfSeen((n) => n + 1);
+			}
+			setOwn(readOwnAgain);
+		};
+		window.addEventListener("storage", onStorage);
+		return () => window.removeEventListener("storage", onStorage);
+	}, [unsaved, fromLink, setLines]);
 	// Saved Details exist, whole or not: a link's details would replace them.
 	const hasSaved = saved.kind !== "empty" && saved.saved !== null;
 	const [cleared, setCleared] = useState(false);
 	/** After Save or Discard: what's shown now, from the saved record. */
 	const showAgain = (rulesYear?: Year) => {
+		// A link's Save may have written EPF savings to Salary's record: carried in first (#311).
+		syncWithSalary();
 		const next = shownDetails();
 		const details = mapDetails(next);
 		setShown(next);
 		reload();
 		setRestored(details && rulesYear ? { ...details, rulesYear } : details);
+		setOwn(readOwnAgain);
 	};
 	// Clear is offered while there's a saved record, or this tab's copy of one (storage full), and
 	// it's what's showing. Never with storage blocked: there's nothing saved to clear, as on Salary.
@@ -250,6 +372,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 				replacing={hasSaved}
 				replacingCommitments={replacingCommitments}
 				linesElsewhere={!takeHome}
+				ownShown
 				blocked={blocked}
 				showingSaved={restored !== null}
 				cleared={cleared}
@@ -274,7 +397,13 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						{PAGE.back}
 					</Link>
 					<h1 className="font-display text-title-lg">{PAGE.heading}</h1>
-					<p className="text-body text-content-secondary">{PAGE.intro}</p>
+					{/* With the net worth card, the intro says it has no benchmark, so no signal (#319,
+					    copy §29, owner question 4 (a)): only then, as the card is there only then. */}
+					<p className="text-body text-content-secondary">
+						{showsNetWorth(shownItems(own.items, link?.own))
+							? `${PAGE.intro} ${PAGE.netWorth}`
+							: PAGE.intro}
+					</p>
 				</div>
 				{cleared ? (
 					<div id={CLEARED_ID} tabIndex={-1} className="outline-none">
@@ -287,19 +416,41 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 					<SixtyOrOver from75={details.age >= EPF_STOPS_AT_AGE} />
 				) : (
 					<Projection
-						key={unsaved ? "unsaved" : "saved"}
+						key={unsavedFigure ? "unsaved" : `saved-${epfSeen}`}
 						details={details}
+						shared={!unsavedFigure}
 						savedSavings={restored?.savingsNow ?? null}
 						savedType={restored?.savingsType ?? "conventional"}
 						rulesYear={restored?.rulesYear}
 						year={year}
-						keep={unsaved ? keepInUnsaved : keepSaved}
-						keepAtOnce={unsaved !== null}
+						keep={
+							unsavedFigure
+								? (parts) => {
+										keepInUnsaved(details.age)(parts);
+										refreshLink();
+									}
+								: keepSaved
+						}
+						keepAtOnce={unsavedFigure}
 					/>
+				)}
+				{/* Under the projection: the Simulator tries other figures, and Your map keeps EPF's own
+				    assumptions (#319; decision #280, 1). Wherever there are details to project from. */}
+				{details === null ? null : (
+					<div>
+						<Link href={href("/simulator")} className="min-h-11 items-center">
+							{PAGE.simulator}
+						</Link>
+					</div>
 				)}
 				{takeHome ? (
 					<CommitmentsOnMap takeHome={takeHome} lines={lines} />
 				) : null}
+				<NetWorthOnMap
+					items={shownItems(own.items, link?.own)}
+					age={own.age}
+					lines={lines}
+				/>
 				<div className="flex flex-col items-start gap-1 border-t border-line-neutral pt-(--gap-stack)">
 					<p className="text-small text-content-secondary">
 						{notKept ? PRIVACY.blocked : PRIVACY.saved}
@@ -312,6 +463,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 								setHeld(null);
 								setShown(shownDetails());
 								setRestored(null);
+								setOwn(readOwnAgain);
 								setCleared(true);
 							}}
 						/>
@@ -360,6 +512,7 @@ function SixtyOrOver({ from75 }: { from75: boolean }) {
 /** The field card, then the measure or the prompt for savings, then the working. */
 function Projection({
 	details,
+	shared,
 	savedSavings,
 	savedType,
 	rulesYear,
@@ -368,8 +521,13 @@ function Projection({
 	keepAtOnce,
 }: {
 	details: Details;
-	/** The figure saved with the Details, if any (#89). */
-	savedSavings: SavingsNow | null;
+	/**
+	 * The figure is What you own's, shared (#311), not a link's: it says so, and from 55 it shows
+	 * with a link to What you own's EPF form, which holds Akaun 55 and Akaun Emas apart (#279, 2).
+	 */
+	shared: boolean;
+	/** The figure saved, if any: What you own's (#311), or a link's. */
+	savedSavings: SavingsNow | SharedSavings | null;
 	/** The Option saved with the Details (#90). */
 	savedType: Savings;
 	/** The rules year a link asked for, if any. */
@@ -384,6 +542,7 @@ function Projection({
 	keepAtOnce: boolean;
 }) {
 	const { FIELD, STATES } = useWords(MAP_WORDS);
+	const href = usePageHref();
 	const band = savingsBandAt(details.age);
 	const [savings, setSavings] = useState<Sen | null>(
 		savedSavings?.amount ?? null,
@@ -429,15 +588,19 @@ function Projection({
 		rulesYear,
 	});
 	const from55 = band === "55-to-59";
-	// Entered before 55 and the age is now 55 to 59: the note stays until the figure is edited.
-	const turned55 =
-		entry !== null && entry.band === "under-55" && band === "55-to-59";
+	// Saved under 55 and the age is now 55 or more: What you own shows the three accounts moved into
+	// Akaun 55, with a note, until they're updated there (#279, 12).
+	const moved =
+		savedSavings !== null && "moved" in savedSavings && savedSavings.moved;
+	// From 55 the shared figure is two accounts, kept apart on What you own: it shows here, and is
+	// changed there (#279, 2).
+	const readOnly = shared && from55;
 	const headingId = useId();
 	const enteredId = useId();
-	const turned55Id = useId();
-	// The help, then the date and the note: heard on tabbing into the field (QA89-4).
+	const alsoId = useId();
+	// The help, then the date and the notes: heard on tabbing into the field (QA89-4).
 	const describedBy =
-		[entry !== null && enteredId, turned55 && turned55Id]
+		[entry !== null && enteredId, shared && entry !== null && alsoId]
 			.filter(Boolean)
 			.join(" ") || undefined;
 
@@ -449,45 +612,82 @@ function Projection({
 					<h2 id={headingId} className="text-title-sm">
 						{FIELD.heading}
 					</h2>
-					<MoneyField
-						id="epf"
-						name="epf"
-						label={FIELD.label(from55)}
-						description={FIELD.help(from55)}
-						value={savings}
-						maxValue={SAVINGS_NOW_MAX}
-						onLiveChange={(value) => {
-							if (keepAtOnce && okSavings(value))
-								keep({
-									savingsNow:
-										value === null
-											? null
-											: { amount: value, band, enteredOn: today() },
-								});
-							setSavings(value);
-							setEdits((n) => n + 1);
-							timing.onEdit();
-						}}
-						onBlur={leave}
-						onKeyDown={(event) => {
-							if (event.key === "Enter") leave();
-						}}
-						isInvalid={overLimit}
-						errorMessage={overLimit ? FIELD.overLimit : undefined}
-						aria-describedby={describedBy}
-						className="max-w-sm"
-					/>
-					{entry !== null ? (
+					{readOnly ? (
+						// Shown, not a field: a term and its descriptions, so a screen reader gives the
+						// label, the figure, then the date and notes, together (CR311-9).
+						<dl className="flex flex-col items-start gap-1">
+							<dt className="text-body font-semibold">{FIELD.label(true)}</dt>
+							<dd className="text-body tabular-nums" data-figure="epf-now">
+								{entry === null
+									? FIELD.notEntered
+									: breakAfterCommas(formatRinggit(entry.amount))}
+							</dd>
+							{entry !== null ? (
+								<dd
+									id={enteredId}
+									className="text-small text-content-secondary"
+								>
+									{FIELD.entered(entry.enteredOn, isStale(entry.enteredOn))}
+								</dd>
+							) : null}
+							{moved ? (
+								<dd className="self-stretch">
+									<InlineAlert tone="neutral" title={FIELD.moved} />
+								</dd>
+							) : null}
+							{entry !== null ? (
+								<dd id={alsoId} className="text-small text-content-secondary">
+									{FIELD.alsoShown}
+								</dd>
+							) : null}
+						</dl>
+					) : (
+						<MoneyField
+							id="epf"
+							name="epf"
+							label={FIELD.label(from55)}
+							description={FIELD.help(from55)}
+							value={savings}
+							maxValue={SAVINGS_NOW_MAX}
+							onLiveChange={(value) => {
+								if (keepAtOnce && okSavings(value))
+									keep({
+										savingsNow:
+											value === null
+												? null
+												: { amount: value, band, enteredOn: today() },
+									});
+								setSavings(value);
+								setEdits((n) => n + 1);
+								timing.onEdit();
+							}}
+							onBlur={leave}
+							onKeyDown={(event) => {
+								if (event.key === "Enter") leave();
+							}}
+							isInvalid={overLimit}
+							errorMessage={overLimit ? FIELD.overLimit : undefined}
+							aria-describedby={describedBy}
+							className="max-w-sm"
+						/>
+					)}
+					{!readOnly && entry !== null ? (
 						<p id={enteredId} className="text-small text-content-secondary">
 							{FIELD.entered(entry.enteredOn, isStale(entry.enteredOn))}
 						</p>
 					) : null}
-					{turned55 ? (
-						<InlineAlert
-							id={turned55Id}
-							tone="neutral"
-							title={FIELD.turned55}
-						/>
+					{!readOnly && shared && entry !== null ? (
+						<p id={alsoId} className="text-small text-content-secondary">
+							{FIELD.alsoShown}
+						</p>
+					) : null}
+					{readOnly ? (
+						<Link
+							href={`${href("/what-you-own")}${EPF_HASH}`}
+							className="min-h-11 items-center"
+						>
+							{FIELD.editOnOwn}
+						</Link>
 					) : null}
 					<RadioGroup
 						name="epftype"
@@ -521,7 +721,7 @@ function Projection({
 			) : (
 				<Card>
 					<p className="text-body text-content-secondary">
-						{STATES.noSavings(from55)}
+						{readOnly ? STATES.noSavingsOnOwn : STATES.noSavings(from55)}
 					</p>
 				</Card>
 			)}

@@ -5,10 +5,12 @@ import { LATEST_YEAR } from "#/breakdown";
 import { DATA_SOURCES } from "#/projection";
 import { NAMED_BUREAUS_AND_LENDERS } from "../guides/test/names";
 import {
+	builtPages,
 	canonical,
 	cardFor,
 	DEFAULT_CARD,
 	isRealDay,
+	languageVersions,
 	malayTwins,
 	ORIGIN,
 	PAGES,
@@ -529,6 +531,123 @@ describe("the How loan interest works entry (#225)", () => {
 	});
 });
 
+describe("the How tax relief works entry (#334)", () => {
+	const reliefs = byId("reliefs");
+	const twin = () =>
+		malayTwins().find((e) => e.id === "ms-reliefs") as PageEntry;
+	const article = (entry: PageEntry) => {
+		const graph = (entry.jsonLd as { "@graph": Record<string, unknown>[] })[
+			"@graph"
+		];
+		return graph[graph.length - 1];
+	};
+
+	it("holds tax-relief-copy.md §16's headline, description and line, in both languages", () => {
+		expect(reliefs).toMatchObject({
+			path: "/reliefs",
+			file: "reliefs.html",
+			title: "How tax relief works · Petawang",
+			description:
+				"Relief, rebate and donation: how each lowers income tax, what PCB already counts, what Form TP1 is, and when reliefs are claimed.",
+			og: {
+				title: "How tax relief works",
+				name: "How tax relief works",
+				line: "Relief, rebate and donation",
+				alt: "Petawang: How tax relief works. Relief, rebate and donation.",
+			},
+			dateModified: "2026-12-13",
+		});
+		expect(reliefs.robots).toBeUndefined();
+		expect(canonical(reliefs)).toBe(`${ORIGIN}/reliefs`);
+		expect(cardFor(reliefs)).not.toBe(DEFAULT_CARD);
+		expect(twin()).toMatchObject({
+			path: "/ms/reliefs",
+			file: "ms/reliefs.html",
+			lang: "ms",
+			title: "Memahami pelepasan cukai · Petawang",
+			description:
+				"Pelepasan, rebat dan derma: cara setiap satu mengurangkan cukai, apa yang sudah dikira oleh PCB, apa itu Borang TP1, dan bila pelepasan dituntut.",
+			og: {
+				title: "Memahami pelepasan cukai",
+				// Exactly a card's 24 characters, so no shorter name.
+				name: "Memahami pelepasan cukai",
+				line: "Pelepasan, rebat dan derma",
+				alt: "Petawang: memahami pelepasan cukai. Pelepasan, rebat dan derma.",
+			},
+		});
+		expect(twin().og.name).toHaveLength(24);
+		expect(canonical(twin())).toBe(`${ORIGIN}/ms/reliefs`);
+		for (const entry of [reliefs, twin()])
+			expect(entry.description.length).toBeLessThanOrEqual(155);
+	});
+
+	it("is listed right after PCB, and the two languages name each other", () => {
+		const ids = PAGES.map((e) => e.id);
+		expect(ids.indexOf("reliefs")).toBe(ids.indexOf("pcb") + 1);
+		const pages = builtPages(true);
+		const en = pages.find((e) => e.id === "reliefs") as PageEntry;
+		expect(languageVersions(en, pages).map((e) => e.path)).toEqual([
+			"/reliefs",
+			"/ms/reliefs",
+		]);
+	});
+
+	it("is an Article citing LHDN's four sources, in the page's language, with the days they were checked", () => {
+		expect(article(reliefs)).toMatchObject({
+			"@type": "Article",
+			"@id": `${ORIGIN}/reliefs#article`,
+			headline: "How tax relief works",
+			inLanguage: "en-MY",
+			datePublished: "2026-12-12",
+			dateModified: "2026-12-13",
+			license: "https://creativecommons.org/licenses/by/4.0/",
+		});
+		const cite = (name: string, url: string, lastReviewed = "2026-12-12") => ({
+			"@type": "WebPage",
+			name,
+			url,
+			publisher: { "@type": "Organization", name: "LHDN" },
+			lastReviewed,
+		});
+		const act =
+			"https://www.hasil.gov.my/wp-content/uploads/Income-Tax-Act-1967-online-version-as-at-1-January-2026.pdf";
+		const pr = "https://www.hasil.gov.my/wp-content/uploads/pr-7-2025.pdf";
+		expect(article(reliefs).citation).toEqual([
+			cite("Income Tax Act 1967, online version as at 1 January 2026", act),
+			cite("Public Ruling No. 7/2025", pr),
+			cite(
+				"Tax reliefs page",
+				"https://www.hasil.gov.my/en/individu/pelepasan-cukai/",
+			),
+			cite(
+				"Tax refund page",
+				"https://www.hasil.gov.my/en/individu/bayaran/cukai-terlebih-bayar/",
+				"2026-12-13",
+			),
+		]);
+		expect(article(twin())).toMatchObject({
+			headline: "Memahami pelepasan cukai",
+			inLanguage: "ms-MY",
+		});
+		expect(article(twin()).citation).toEqual([
+			cite(
+				"Akta Cukai Pendapatan 1967, versi dalam talian setakat 1 Januari 2026",
+				act,
+			),
+			cite("Ketetapan Umum No. 7/2025", pr),
+			cite(
+				"halaman Pelepasan Cukai",
+				"https://www.hasil.gov.my/individu/pelepasan-cukai/",
+			),
+			cite(
+				"halaman Cukai Terlebih Bayar",
+				"https://www.hasil.gov.my/individu/bayaran/cukai-terlebih-bayar/",
+				"2026-12-13",
+			),
+		]);
+	});
+});
+
 describe("the publisher (#39)", () => {
 	type Node = Record<string, unknown>;
 	const graph = (entry: PageEntry) => entry.jsonLd?.["@graph"] as Node[];
@@ -720,5 +839,175 @@ describe("the titles the client sets (titles.ts, CR11-5)", () => {
 			"utf8",
 		);
 		expect(language).not.toMatch(/^\s*import\b/m);
+	});
+});
+
+describe("the Tax relief entry (#326)", () => {
+	const taxRelief = byId("tax-relief");
+
+	it("holds copy §16's title, description for the latest year, and card, in both languages", () => {
+		expect(taxRelief).toMatchObject({
+			path: "/tax-relief",
+			file: "tax-relief.html",
+			title: "Tax relief · Petawang",
+			description: `Add up your tax reliefs for ${LATEST_YEAR} against each limit, and see an estimate of what could come back when you file. What you enter stays on your device.`,
+			og: {
+				title: "Tax relief",
+				name: "Tax relief",
+				line: "Your tax reliefs against each limit, and a possible refund.",
+				alt: "Petawang: Tax relief. Your tax reliefs against each limit, and a possible refund.",
+			},
+			dateModified: "2026-12-12",
+			llms: "Sources: the Income Tax Act 1967, LHDN's Form TP1 notes and Public Ruling 7/2025.",
+		});
+		expect(taxRelief.robots).toBeUndefined();
+		expect(canonical(taxRelief)).toBe(`${ORIGIN}/tax-relief`);
+		expect(cardFor(taxRelief)).not.toBe(DEFAULT_CARD);
+		const twin = malayTwins().find(
+			(e) => e.id === "ms-tax-relief",
+		) as PageEntry;
+		expect(twin).toMatchObject({
+			path: "/ms/tax-relief",
+			file: "ms/tax-relief.html",
+			lang: "ms",
+			title: "Pelepasan cukai · Petawang",
+			description: `Pelepasan cukai anda bagi tahun ${LATEST_YEAR} berbanding setiap had, dan anggaran bayaran balik semasa mengisi borang cukai. Semuanya kekal pada peranti anda.`,
+			og: {
+				title: "Pelepasan cukai",
+				name: "Pelepasan cukai",
+				// Copy §16's line, shortened to a card's 60 characters.
+				line: "Pelepasan cukai berbanding had, dan anggaran bayaran balik.",
+				alt: "Petawang: pelepasan cukai. Pelepasan cukai anda berbanding setiap had, dan anggaran bayaran balik.",
+			},
+		});
+		expect(twin.llms).toBeUndefined();
+		expect(canonical(twin)).toBe(`${ORIGIN}/ms/tax-relief`);
+	});
+
+	it("names only the year whose rules are law: another year changes the description alone", () => {
+		const other = pagesFor(2025).find(
+			(e) => e.id === "tax-relief",
+		) as PageEntry;
+		expect(other.description).toContain("for 2025 against");
+		expect({ ...other, description: "", jsonLd: null }).toEqual({
+			...taxRelief,
+			description: "",
+			jsonLd: null,
+		});
+	});
+});
+
+describe("the What you own entry (#307)", () => {
+	const own = byId("what-you-own");
+	const twin = malayTwins().find(
+		(e) => e.id === "ms-what-you-own",
+	) as PageEntry;
+	/** The page's WebApplication node in its JSON-LD graph. */
+	const app = (entry: PageEntry) =>
+		(entry.jsonLd as { "@graph": Record<string, unknown>[] })["@graph"].find(
+			(node) => node["@type"] === "WebApplication",
+		);
+
+	it("holds copy §1's name and §17's drafts: description, card, app name and the day its text last changed, in both languages (QA307-6, CR307-12)", () => {
+		expect(own).toMatchObject({
+			path: "/what-you-own",
+			file: "what-you-own.html",
+			title: "What you own · Petawang",
+			description:
+				"List what you have in accounts, schemes and investments, and the things you own, each as at its own month. What you enter stays on your device.",
+			og: {
+				title: "What you own",
+				name: "What you own",
+				line: "Savings, investments and things you own.",
+				alt: "Petawang: What you own. Savings, investments and things you own.",
+			},
+			dateModified: "2026-12-13",
+		});
+		expect(app(own)).toMatchObject({
+			"@id": `${ORIGIN}/what-you-own#app`,
+			name: "Petawang what you own list",
+			description: own.description,
+			inLanguage: "en-MY",
+		});
+		expect(own.robots).toBeUndefined();
+		expect(cardFor(own)).not.toBe(DEFAULT_CARD);
+		expect(twin).toMatchObject({
+			path: "/ms/what-you-own",
+			file: "ms/what-you-own.html",
+			lang: "ms",
+			title: "Harta anda · Petawang",
+			description:
+				"Senaraikan nilai akaun, skim, pelaburan dan barang milik anda, setiap satu pada bulannya sendiri. Apa yang anda masukkan kekal pada peranti anda.",
+			og: {
+				title: "Harta anda",
+				name: "Harta anda",
+				line: "Simpanan, pelaburan dan barang milik anda.",
+				alt: "Petawang: harta anda. Simpanan, pelaburan dan barang milik anda.",
+			},
+			dateModified: "2026-12-13",
+		});
+		expect(app(twin)).toMatchObject({
+			name: "Senarai harta Petawang",
+			description: twin.description,
+			inLanguage: "ms-MY",
+		});
+	});
+});
+
+describe("the Simulator entry (#317)", () => {
+	const sim = byId("simulator");
+	const twin = malayTwins().find((e) => e.id === "ms-simulator") as PageEntry;
+	/** The page's WebApplication node in its JSON-LD graph. */
+	const app = (entry: PageEntry) =>
+		(entry.jsonLd as { "@graph": Record<string, unknown>[] })["@graph"].find(
+			(node) => node["@type"] === "WebApplication",
+		);
+
+	it("holds copy §27's drafts: title, description, card, app name, the llms line and the day its text last changed, in both languages (CR317-9)", () => {
+		expect(sim).toMatchObject({
+			path: "/simulator",
+			file: "simulator.html",
+			title: "Simulator: try a retirement age · Petawang",
+			description:
+				"Try a retirement age and a salary increase on what you've added on What you own, in today's money. What you enter stays on your device.",
+			og: {
+				title: "Simulator: try a retirement age",
+				name: "Retirement simulator",
+				line: "Try a retirement age and your own figures.",
+				alt: "Petawang: Retirement simulator. Try a retirement age and your own figures.",
+			},
+			dateModified: "2026-12-13",
+		});
+		expect(sim.llms).toContain("DOSM's consumer price index and wage survey");
+		expect(app(sim)).toMatchObject({
+			"@id": `${ORIGIN}/simulator#app`,
+			name: "Petawang retirement simulator",
+			description: sim.description,
+			inLanguage: "en-MY",
+		});
+		expect(sim.robots).toBeUndefined();
+		expect(cardFor(sim)).not.toBe(DEFAULT_CARD);
+		expect(twin).toMatchObject({
+			path: "/ms/simulator",
+			file: "ms/simulator.html",
+			lang: "ms",
+			title: "Simulator: cuba umur persaraan berbeza · Petawang",
+			description:
+				"Cuba umur persaraan dan kenaikan gaji yang berbeza berdasarkan Harta anda, dalam nilai wang hari ini. Apa yang anda masukkan kekal pada peranti anda.",
+			og: {
+				title: "Simulator: cuba umur persaraan berbeza",
+				name: "Simulator persaraan",
+				line: "Cuba umur persaraan berbeza dengan angka anda sendiri.",
+				alt: "Petawang: simulator persaraan. Cuba umur persaraan berbeza dengan angka anda sendiri.",
+			},
+			dateModified: "2026-12-13",
+		});
+		expect(twin.llms).toBeUndefined();
+		expect(app(twin)).toMatchObject({
+			"@id": `${ORIGIN}/ms/simulator#app`,
+			name: "Simulator persaraan Petawang",
+			description: twin.description,
+			inLanguage: "ms-MY",
+		});
 	});
 });

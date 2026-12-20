@@ -5,7 +5,13 @@
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { blockStorage, mapRecord } from "./map";
-import { forbidOffsite, SALARY_KEY, setTextSize, sideways } from "./page";
+import {
+	forbidOffsite,
+	SALARY_KEY,
+	setTextSize,
+	sideways,
+	WHAT_YOU_OWN_KEY,
+} from "./page";
 import { MAP_LABELS, salaryLabels, siteWords } from "./words";
 
 /** The key the switch saves the language under (`src/site/saved-language.ts`). */
@@ -178,10 +184,24 @@ test.describe("the switch", () => {
 		expect(
 			await page.evaluate((k) => localStorage.getItem(k), LANGUAGE_KEY),
 		).toBe("en");
-		// The record itself untouched.
+		// The details untouched. The figure is What you own's EPF since #311: carried there from
+		// Salary's record on the first load, and kept there as it was entered; Salary's record keeps
+		// it too, for older builds (CR311-2).
 		expect(
-			await page.evaluate((k) => localStorage.getItem(k), SALARY_KEY),
-		).toBe(record);
+			JSON.parse(
+				(await page.evaluate((k) => localStorage.getItem(k), SALARY_KEY)) ??
+					"null",
+			),
+		).toEqual(JSON.parse(record));
+		const own = JSON.parse(
+			(await page.evaluate((k) => localStorage.getItem(k), WHAT_YOU_OWN_KEY)) ??
+				"null",
+		);
+		expect(own?.items?.[0]).toMatchObject({
+			kind: "epf",
+			epf: { persaraan: 3_000_000, sejahtera: 0, fleksibel: 0 },
+			enteredOn: JSON.parse(record).savingsNow.enteredOn,
+		});
 		expect(offsite).toEqual([]);
 	});
 
@@ -299,6 +319,9 @@ test.describe("one header row at 320px", () => {
 		"/epf",
 		"/ccris",
 		"/interest",
+		"/reliefs",
+		"/savings-and-investments",
+		"/check-a-firm",
 		"/about",
 		"/no-such-page",
 		"/ms/salary",
@@ -307,6 +330,9 @@ test.describe("one header row at 320px", () => {
 		"/ms/pcb",
 		"/ms/ccris",
 		"/ms/interest",
+		"/ms/reliefs",
+		"/ms/savings-and-investments",
+		"/ms/check-a-firm",
 		"/ms/about",
 		"/ms/no-such-page",
 	])

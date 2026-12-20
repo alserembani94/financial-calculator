@@ -209,7 +209,7 @@ export const FORM: Words<typeof en.FORM> = {
 	remove: "Buang komitmen ini",
 	removeConfirm: (kind, name) => `Buang ${lineInSentence(kind, name)}?`,
 	removeYes: "Buang",
-	removeKeep: "Simpan",
+	removeKeep: "Kekalkan",
 	kindFixed: "Untuk menukar jenis, buang yang ini dan tambah yang baharu.",
 	errors: {
 		empty: "Sila masukkan jumlahnya",
@@ -293,6 +293,17 @@ export const DEVICE: Words<typeof en.DEVICE> = {
 	/** Draft (QA218-3), written from the meaning: not in the copy. */
 	blockedLanguage:
 		"Jika anda menukar bahasa, halaman ini dimuatkan semula dan komitmen anda akan hilang.",
+};
+
+// Draf (what-you-own-copy.md §23, #314), kecuali soalan, iaitu §10.2.
+export const ASSET_OFFER: Words<typeof en.ASSET_OFFER> = {
+	question: {
+		property: "Tambah hartanah ini ke Harta anda?",
+		vehicle: "Tambah kenderaan ini ke Harta anda?",
+	},
+	help: "Masukkan nilainya di sana, mengikut anggaran anda sendiri. Setelah disimpan, harta itu dipautkan kepada pinjaman ini, yang kekal di Komitmen.",
+	add: "Tambah ke Harta anda",
+	close: "Tutup",
 };
 
 const { belanjawanku } = BENCHMARKS;
@@ -418,6 +429,12 @@ const LEARN_MORE_LINES: Words<typeof en.LEARN_MORE.lines> = {
 	ombudsman:
 		"Perkhidmatan Ombudsman Pasaran Kewangan (FMOS) menyelesaikan pertikaian dengan bank dan syarikat insurans secara percuma.",
 };
+
+export const TO_TAX_RELIEF: Words<typeof en.TO_TAX_RELIEF> = [
+	"Sesetengah komitmen ini mungkin dikira untuk pelepasan cukai. Lihat ",
+	"Pelepasan cukai",
+	".",
+];
 
 export const LEARN_MORE: Words<typeof en.LEARN_MORE> = {
 	title: "Ketahui lebih lanjut",

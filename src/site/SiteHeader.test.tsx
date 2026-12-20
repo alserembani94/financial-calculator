@@ -13,6 +13,7 @@ import { clear, salaryStorageKey } from "#/salary/storage";
 import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
 import type { Words } from "./language";
+import { TOOL_PAGES } from "./site-pages";
 import * as en from "./wording";
 import * as ms from "./wording.ms";
 
@@ -69,14 +70,14 @@ const header = () => screen.getAllByRole("banner")[0];
 const nav = () =>
 	within(header()).getByRole("navigation", { name: W.NAV.name });
 const more = () => within(nav()).getByRole("button", { name: W.NAV.more });
+const tools = () => within(nav()).getByRole("button", { name: W.NAV.tools });
 const editLink = () =>
 	within(header()).queryByRole("link", { name: W.NAV.edit });
 const addLink = () => within(header()).queryByRole("link", { name: W.NAV.add });
 
-/** Each page, the nav item marked on it (a link's name, or the dropdown's subpage), by its key. */
+/** Each main page, the nav link marked on it, by its key. */
 const PAGES = [
 	["/salary", "salary"],
-	["/commitments", "commitments"],
 	["/map", "map"],
 ] as const;
 /** The pages under More (#166), each with the entry it marks there. */
@@ -99,23 +100,24 @@ describe("the header's navigation (#121)", () => {
 				const links = within(nav()).getAllByRole("link");
 				expect(links.map((a) => a.textContent)).toEqual([
 					W.NAV.salary,
-					W.NAV.commitments,
 					W.NAV.map,
 				]);
 				expect(links.map((a) => a.getAttribute("href"))).toEqual(
-					["/salary", "/commitments", "/map"].map((p) => `${prefix}${p}`),
+					["/salary", "/map"].map((p) => `${prefix}${p}`),
 				);
 				const current = links.filter((a) => a.hasAttribute("aria-current"));
 				expect(current.map((a) => a.textContent)).toEqual([W.NAV[key]]);
 				expect(current[0]).toHaveAttribute("aria-current", "page");
-				// Then the one dropdown, More (#217), not marked.
+				// Salary, Tools, Your map, More, in that order (#289, #324); neither menu marked.
 				expect(
-					within(nav())
-						.getAllByRole("button")
-						.map((b) => b.textContent),
-				).toEqual([W.NAV.more]);
-				expect(more()).not.toHaveAttribute("data-current");
-				expect(more()).not.toHaveAttribute("aria-describedby");
+					[...nav().querySelectorAll("ul > li > a, ul > li > button")].map(
+						(e) => e.textContent,
+					),
+				).toEqual([W.NAV.salary, W.NAV.tools, W.NAV.map, W.NAV.more]);
+				for (const menu of [tools(), more()]) {
+					expect(menu).not.toHaveAttribute("data-current");
+					expect(menu).not.toHaveAttribute("aria-describedby");
+				}
 			});
 
 	for (const prefix of ["", "/ms"])
@@ -252,7 +254,15 @@ describe("the header's navigation (#121)", () => {
 					within(menu).getByRole("group", { name: W.NAV.guidesDeductions }),
 				).getAllByRole("menuitem");
 				expect(items.map((i) => i.getAttribute("href"))).toEqual(
-					["/epf", "/socso", "/eis", "/pcb"].map((p) => `${prefix}${p}`),
+					[
+						"/epf",
+						// Your EPF accounts, a section of /epf, right after EPF (#321).
+						"/epf#your-epf-accounts",
+						"/socso",
+						"/eis",
+						"/pcb",
+						"/reliefs",
+					].map((p) => `${prefix}${p}`),
 				);
 				const current = within(menu).getByRole("menuitem", {
 					name: `${W.FOOTER.links[scheme]} ${W.NAV.thisPage}`,
@@ -267,18 +277,29 @@ describe("the header's navigation (#121)", () => {
 				).toEqual([current]);
 			});
 
-	// #217, #224 (copy: docs/research/commitments-copy.md §1): More holds every page but Salary,
-	// Commitments and Your map, in three sections each named by its heading.
+	// #217, #224, #308 (copy: docs/research/commitments-copy.md §1, what-you-own-copy.md §1): More
+	// holds every page but Salary, Commitments and Your map, in four sections each named by its
+	// heading.
 	for (const [path, more_, sections] of [
 		[
 			"/epf",
 			"More",
-			["Guides: Deductions", "Guides: Loans and credit", "Petawang"],
+			[
+				"Guides: Deductions",
+				"Guides: Loans and credit",
+				"Guides: Savings and investments",
+				"Petawang",
+			],
 		],
 		[
 			"/ms/epf",
 			"Lagi",
-			["Panduan: Potongan", "Panduan: Pinjaman dan kredit", "Petawang"],
+			[
+				"Panduan: Potongan",
+				"Panduan: Pinjaman dan kredit",
+				"Panduan: Simpanan dan pelaburan",
+				"Petawang",
+			],
 		],
 	] as const)
 		it(`${path}: More reads "${more_}" and holds the sections ${sections.join(", ")} (#217)`, async () => {
@@ -287,11 +308,12 @@ describe("the header's navigation (#121)", () => {
 			expect([
 				W.NAV.guidesDeductions,
 				W.NAV.guidesLoans,
+				W.NAV.guidesSavings,
 				W.NAV.petawang,
 			]).toEqual(sections);
 			await userEvent.setup().click(more());
 			const menu = await screen.findByRole("menu", { name: more_ });
-			expect(within(menu).getAllByRole("group")).toHaveLength(3);
+			expect(within(menu).getAllByRole("group")).toHaveLength(4);
 			for (const name of sections)
 				expect(within(menu).getByRole("group", { name })).toBeInTheDocument();
 			expect(
@@ -301,28 +323,79 @@ describe("the header's navigation (#121)", () => {
 			).toEqual(
 				[
 					"/epf",
+					"/epf#your-epf-accounts",
 					"/socso",
 					"/eis",
 					"/pcb",
+					"/reliefs",
 					"/ccris",
 					"/interest",
+					"/savings-and-investments",
+					// How to check a firm or scheme, then Your EPF accounts again, under Savings (#321).
+					"/check-a-firm",
+					"/epf#your-epf-accounts",
 					"/articles",
 					"/about",
 				].map((p) => `${path.startsWith("/ms") ? "/ms" : ""}${p}`),
 			);
 		});
 
-	it("names each deduction page as the footer does", async () => {
+	it("names each deduction page as the footer does, then How tax relief works by its title (#334)", async () => {
 		const user = userEvent.setup();
 		await visit("/map");
 		await user.click(more());
 		const menu = await screen.findByRole("menu");
+		const group = within(menu).getByRole("group", {
+			name: NAV.guidesDeductions,
+		});
 		expect(
-			within(within(menu).getByRole("group", { name: NAV.guidesDeductions }))
+			within(group)
 				.getAllByRole("menuitem")
 				.map((i) => i.querySelector("[slot=label]")?.textContent),
-		).toEqual(Object.values(FOOTER.links));
+		).toEqual([
+			FOOTER.links.epf,
+			NAV["epf-accounts"],
+			FOOTER.links.socso,
+			FOOTER.links.eis,
+			FOOTER.links.pcb,
+			"How tax relief works",
+		]);
+		// Right after PCB, with its line as its description.
+		expect(
+			within(group).getByRole("menuitem", { name: "How tax relief works" }),
+		).toHaveAccessibleDescription(
+			"Relief, rebate and donation, and when each is claimed",
+		);
 	});
+
+	for (const [prefix, more_, name, line] of [
+		[
+			"",
+			"More",
+			"How tax relief works",
+			"Relief, rebate and donation, and when each is claimed",
+		],
+		[
+			"/ms",
+			"Lagi",
+			"Memahami pelepasan cukai",
+			"Pelepasan, rebat dan derma, dan bila setiap satu dituntut",
+		],
+	] as const)
+		it(`${prefix}/reliefs: marks More, and ticks ${name} under Deductions (#334)`, async () => {
+			const user = userEvent.setup();
+			await visit(`${prefix}/reliefs`);
+			expect(more()).toHaveAttribute("data-current", "true");
+			await user.click(more());
+			const menu = await screen.findByRole("menu", { name: more_ });
+			const W_ = prefix ? ms : en;
+			const current = within(
+				within(menu).getByRole("group", { name: W_.NAV.guidesDeductions }),
+			).getByRole("menuitem", { name: `${name} ${W_.NAV.thisPage}` });
+			expect(current).toHaveAttribute("href", `${prefix}/reliefs`);
+			expect(current).toHaveAttribute("data-current", "true");
+			expect(current).toHaveAccessibleDescription(line);
+		});
 
 	it("marks nothing on the not-found page, English and Malay", async () => {
 		for (const path of ["/no-such-page", "/ms/no-such-page"]) {
@@ -333,6 +406,7 @@ describe("the header's navigation (#121)", () => {
 					.filter((a) => a.hasAttribute("aria-current")),
 			).toEqual([]);
 			expect(more()).not.toHaveAttribute("data-current");
+			expect(tools()).not.toHaveAttribute("data-current");
 			unmount();
 		}
 	});
@@ -650,4 +724,339 @@ describe("the Loans and credit guides in More (#224, #225)", () => {
 			expect(interest).toHaveAttribute("data-current", "true");
 			expect(interest.querySelector("svg")).toHaveClass("lucide-percent");
 		});
+});
+
+// #324 (decision #289, copy docs/research/tax-relief-copy.md §1): Commitments leaves the top row for
+// Tools, a menu of the tools as one row of cards; its address stays.
+describe("Tools (#324)", () => {
+	// The Tools panel lays its cards out as one row of four places (`cardRow` in SiteNav): a fifth
+	// tool would wrap to a second row, which #289 doesn't want. More tools need a new layout first.
+	it("has four tools at most, the one row's places (CR324-6)", () => {
+		expect(TOOL_PAGES.length).toBeLessThanOrEqual(4);
+	});
+
+	it('reads "Tools" and "Alatan"; Commitments\' card is copy §1\'s', () => {
+		expect([en.NAV.tools, ms.NAV.tools]).toEqual(["Tools", "Alatan"]);
+		expect([en.NAV.commitments, ms.NAV.commitments]).toEqual([
+			"Commitments",
+			"Komitmen",
+		]);
+		expect([en.NAV.lines.commitments, ms.NAV.lines.commitments]).toEqual([
+			"Loans and other monthly payments against your take-home",
+			"Pinjaman dan bayaran bulanan lain berbanding gaji bersih",
+		]);
+	});
+
+	it("has Tax relief's card from copy §1 (#326)", () => {
+		expect([en.NAV["tax-relief"], ms.NAV["tax-relief"]]).toEqual([
+			"Tax relief",
+			"Pelepasan cukai",
+		]);
+		expect([en.NAV.lines["tax-relief"], ms.NAV.lines["tax-relief"]]).toEqual([
+			"Your tax reliefs against each limit, and a possible refund",
+			"Pelepasan cukai anda berbanding setiap had, dan anggaran bayaran balik",
+		]);
+	});
+
+	it("has What you own's card from copy §1 (#307)", () => {
+		expect([en.NAV["what-you-own"], ms.NAV["what-you-own"]]).toEqual([
+			"What you own",
+			"Harta anda",
+		]);
+		expect([
+			en.NAV.lines["what-you-own"],
+			ms.NAV.lines["what-you-own"],
+		]).toEqual([
+			"Savings, investments and things you own, against what you owe",
+			"Simpanan, pelaburan dan barang milik anda, berbanding hutang anda",
+		]);
+	});
+
+	it("has the Simulator's card from copy §1 (#317)", () => {
+		expect([en.NAV.simulator, ms.NAV.simulator]).toEqual([
+			"Simulator",
+			"Simulator",
+		]);
+		expect([en.NAV.lines.simulator, ms.NAV.lines.simulator]).toEqual([
+			"Try a retirement age and your own figures",
+			"Cuba umur persaraan berbeza dengan angka anda sendiri",
+		]);
+	});
+
+	for (const prefix of ["", "/ms"])
+		it(`${prefix}/simulator: marks Tools, and ticks the Simulator's card, the fourth and last (#317)`, async () => {
+			const user = userEvent.setup();
+			await visit(`${prefix}/simulator`);
+			expect(
+				within(nav())
+					.getAllByRole("link")
+					.filter((a) => a.hasAttribute("aria-current")),
+			).toEqual([]);
+			expect(tools()).toHaveAttribute("data-current", "true");
+			expect(tools()).toHaveAccessibleDescription(W.NAV.hasThisPage);
+			expect(more()).not.toHaveAttribute("data-current");
+			await user.click(tools());
+			const menu = await screen.findByRole("menu", { name: W.NAV.tools });
+			const card = within(menu).getByRole("menuitem", {
+				name: `${W.NAV.simulator} ${W.NAV.thisPage}`,
+			});
+			expect(within(menu).getAllByRole("menuitem")).toHaveLength(4);
+			expect(within(menu).getAllByRole("menuitem").at(3)).toBe(card);
+			expect(card).toHaveAttribute("href", `${prefix}/simulator`);
+			expect(card).toHaveAccessibleDescription(W.NAV.lines.simulator);
+			expect(card).toHaveAttribute("data-current", "true");
+			// Sliders, then the tick.
+			const icons = [...card.querySelectorAll("svg")].map(
+				(svg) => svg.getAttribute("class")?.split(" ")[1],
+			);
+			expect(icons).toEqual(["lucide-sliders-horizontal", "lucide-check"]);
+		});
+
+	for (const prefix of ["", "/ms"])
+		it(`${prefix}/what-you-own: marks Tools, and ticks What you own's card, the third (#307)`, async () => {
+			const user = userEvent.setup();
+			await visit(`${prefix}/what-you-own`);
+			expect(
+				within(nav())
+					.getAllByRole("link")
+					.filter((a) => a.hasAttribute("aria-current")),
+			).toEqual([]);
+			expect(tools()).toHaveAttribute("data-current", "true");
+			expect(tools()).toHaveAccessibleDescription(W.NAV.hasThisPage);
+			expect(more()).not.toHaveAttribute("data-current");
+			await user.click(tools());
+			const menu = await screen.findByRole("menu", { name: W.NAV.tools });
+			const card = within(menu).getByRole("menuitem", {
+				name: `${W.NAV["what-you-own"]} ${W.NAV.thisPage}`,
+			});
+			expect(within(menu).getAllByRole("menuitem").at(2)).toBe(card);
+			expect(card).toHaveAttribute("href", `${prefix}/what-you-own`);
+			expect(card).toHaveAccessibleDescription(W.NAV.lines["what-you-own"]);
+			expect(card).toHaveAttribute("data-current", "true");
+			// Coins, then the tick.
+			const icons = [...card.querySelectorAll("svg")].map(
+				(svg) => svg.getAttribute("class")?.split(" ")[1],
+			);
+			expect(icons).toEqual(["lucide-coins", "lucide-check"]);
+			for (const other of [W.NAV.commitments, W.NAV["tax-relief"]]) {
+				const each = within(menu).getByRole("menuitem", { name: other });
+				expect(each).not.toHaveAttribute("data-current");
+				expect(each.querySelector(".lucide-check")).toBeNull();
+			}
+		});
+
+	it("follows What you own's card to /what-you-own, in-app (#307)", async () => {
+		const user = userEvent.setup();
+		const { router } = await visit("/salary");
+		await user.click(tools());
+		const menu = await screen.findByRole("menu", { name: NAV.tools });
+		await user.click(
+			within(menu).getByRole("menuitem", { name: NAV["what-you-own"] }),
+		);
+		await waitFor(() =>
+			expect(router.state.location.pathname).toBe("/what-you-own"),
+		);
+		await waitFor(() =>
+			expect(tools()).toHaveAttribute("data-current", "true"),
+		);
+		expect(document.title).toBe("What you own · Petawang");
+	});
+
+	for (const prefix of ["", "/ms"])
+		it(`${prefix}/tax-relief: marks Tools, and ticks Tax relief's card, after Commitments' (#326)`, async () => {
+			const user = userEvent.setup();
+			await visit(`${prefix}/tax-relief`);
+			expect(
+				within(nav())
+					.getAllByRole("link")
+					.filter((a) => a.hasAttribute("aria-current")),
+			).toEqual([]);
+			expect(tools()).toHaveAttribute("data-current", "true");
+			expect(tools()).toHaveAccessibleDescription(W.NAV.hasThisPage);
+			expect(more()).not.toHaveAttribute("data-current");
+			await user.click(tools());
+			const menu = await screen.findByRole("menu", { name: W.NAV.tools });
+			const card = within(menu).getByRole("menuitem", {
+				name: `${W.NAV["tax-relief"]} ${W.NAV.thisPage}`,
+			});
+			expect(card).toHaveAttribute("href", `${prefix}/tax-relief`);
+			expect(card).toHaveAccessibleDescription(W.NAV.lines["tax-relief"]);
+			expect(card).toHaveAttribute("data-current", "true");
+			// A receipt with lines (lucide has no receipt with a percent sign), then the tick.
+			const icons = [...card.querySelectorAll("svg")].map(
+				(svg) => svg.getAttribute("class")?.split(" ")[1],
+			);
+			expect(icons).toEqual(["lucide-receipt-text", "lucide-check"]);
+			// Commitments' card isn't ticked.
+			const commitments = within(menu).getByRole("menuitem", {
+				name: W.NAV.commitments,
+			});
+			expect(commitments).not.toHaveAttribute("data-current");
+			expect(commitments.querySelector(".lucide-check")).toBeNull();
+		});
+
+	it("moves along the row with Right and Left, and wraps round (#326, #307, #317: four cards)", async () => {
+		const user = userEvent.setup();
+		await visit("/salary");
+		tools().focus();
+		await user.keyboard("{Enter}");
+		const menu = await screen.findByRole("menu", { name: NAV.tools });
+		const commitments = within(menu).getByRole("menuitem", {
+			name: NAV.commitments,
+		});
+		const taxRelief = within(menu).getByRole("menuitem", {
+			name: NAV["tax-relief"],
+		});
+		const whatYouOwn = within(menu).getByRole("menuitem", {
+			name: NAV["what-you-own"],
+		});
+		const simulator = within(menu).getByRole("menuitem", {
+			name: NAV.simulator,
+		});
+		await waitFor(() => expect(commitments).toHaveFocus());
+		await user.keyboard("{ArrowRight}");
+		expect(taxRelief).toHaveFocus();
+		await user.keyboard("{ArrowRight}");
+		expect(whatYouOwn).toHaveFocus();
+		await user.keyboard("{ArrowRight}");
+		expect(simulator).toHaveFocus();
+		await user.keyboard("{ArrowRight}");
+		expect(commitments).toHaveFocus();
+		await user.keyboard("{ArrowLeft}");
+		expect(simulator).toHaveFocus();
+		await user.keyboard("{ArrowLeft}");
+		expect(whatYouOwn).toHaveFocus();
+		await user.keyboard("{ArrowLeft}");
+		expect(taxRelief).toHaveFocus();
+		await user.keyboard("{ArrowLeft}");
+		expect(commitments).toHaveFocus();
+	});
+
+	it("follows Tax relief's card to /tax-relief, in-app", async () => {
+		const user = userEvent.setup();
+		const { router } = await visit("/salary");
+		await user.click(tools());
+		const menu = await screen.findByRole("menu", { name: NAV.tools });
+		await user.click(
+			within(menu).getByRole("menuitem", { name: NAV["tax-relief"] }),
+		);
+		await waitFor(() =>
+			expect(router.state.location.pathname).toBe("/tax-relief"),
+		);
+		await waitFor(() =>
+			expect(tools()).toHaveAttribute("data-current", "true"),
+		);
+	});
+
+	for (const prefix of ["", "/ms"])
+		it(`${prefix}/commitments: marks Tools, says so closed, and ticks Commitments' card in it`, async () => {
+			const user = userEvent.setup();
+			await visit(`${prefix}/commitments`);
+			// No top-level link to Commitments now, and none marked.
+			expect(
+				within(nav())
+					.getAllByRole("link")
+					.map((a) => a.getAttribute("href")),
+			).toEqual([`${prefix}/salary`, `${prefix}/map`]);
+			expect(
+				within(nav())
+					.getAllByRole("link")
+					.filter((a) => a.hasAttribute("aria-current")),
+			).toEqual([]);
+			expect(tools()).toHaveAttribute("data-current", "true");
+			expect(tools()).toHaveAccessibleDescription(W.NAV.hasThisPage);
+			expect(more()).not.toHaveAttribute("data-current");
+			await user.click(tools());
+			const menu = await screen.findByRole("menu", { name: W.NAV.tools });
+			// One row of cards, no sections.
+			expect(within(menu).queryAllByRole("group")).toEqual([]);
+			const items = within(menu).getAllByRole("menuitem");
+			expect(items.map((i) => i.getAttribute("href"))).toEqual([
+				`${prefix}/commitments`,
+				`${prefix}/tax-relief`,
+				`${prefix}/what-you-own`,
+				`${prefix}/simulator`,
+			]);
+			// Found by its name, so a second tool doesn't move it (CR324-2).
+			const card = within(menu).getByRole("menuitem", {
+				name: `${W.NAV.commitments} ${W.NAV.thisPage}`,
+			});
+			expect(card).toHaveAccessibleDescription(W.NAV.lines.commitments);
+			expect(card).toHaveAttribute("data-current", "true");
+			// The wallet (#289), then the tick that marks it, as in More.
+			const icons = [...card.querySelectorAll("svg")].map(
+				(svg) => svg.getAttribute("class")?.split(" ")[1],
+			);
+			expect(icons).toEqual(["lucide-wallet", "lucide-check"]);
+			expect(card).toHaveClass("rounded-card", "border-interactive-primary");
+		});
+
+	for (const path of [
+		"/salary",
+		"/ms/map",
+		"/epf",
+		"/articles/belanjawan-2027",
+	])
+		it(`${path}: Tools isn't marked, and nothing in it is ticked`, async () => {
+			const user = userEvent.setup();
+			await visit(path);
+			expect(tools()).not.toHaveAttribute("data-current");
+			expect(tools()).not.toHaveAttribute("aria-describedby");
+			await user.click(tools());
+			const menu = await screen.findByRole("menu", { name: W.NAV.tools });
+			expect(within(menu).getAllByRole("menuitem")).toHaveLength(
+				TOOL_PAGES.length,
+			);
+			// Commitments and Tax relief (#326) alike.
+			for (const card of within(menu).getAllByRole("menuitem")) {
+				expect(card).not.toHaveAttribute("data-current");
+				expect(card).toHaveClass("rounded-card", "border-line-neutral");
+				expect(card.querySelector(".lucide-check")).toBeNull();
+			}
+		});
+
+	it("opens from the keyboard on Commitments, Escape back to the button; opening it closes More", async () => {
+		const user = userEvent.setup();
+		await visit("/salary");
+		await user.click(more());
+		await screen.findByRole("menu", { name: NAV.more });
+		tools().focus();
+		await user.keyboard("{Enter}");
+		const menu = await screen.findByRole("menu", { name: NAV.tools });
+		await waitFor(() =>
+			expect(
+				within(menu).getByRole("menuitem", { name: NAV.commitments }),
+			).toHaveFocus(),
+		);
+		expect(screen.queryByRole("menu", { name: NAV.more })).toBeNull();
+		await user.keyboard("{Escape}");
+		await waitFor(() => expect(tools()).toHaveFocus());
+		await waitFor(() =>
+			expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
+		);
+	});
+
+	it("follows Commitments' card to /commitments, in-app", async () => {
+		const user = userEvent.setup();
+		const { router } = await visit("/ms/salary");
+		await user.click(tools());
+		const menu = await screen.findByRole("menu", { name: ms.NAV.tools });
+		await user.click(
+			within(menu).getByRole("menuitem", { name: ms.NAV.commitments }),
+		);
+		await waitFor(() =>
+			expect(router.state.location.pathname).toBe("/ms/commitments"),
+		);
+		await waitFor(() =>
+			expect(tools()).toHaveAttribute("data-current", "true"),
+		);
+	});
+
+	it("has no accessibility violations, open", async () => {
+		const user = userEvent.setup();
+		await visit("/commitments");
+		await user.click(tools());
+		await screen.findByRole("menu");
+		expect(await axe(document.body)).toHaveNoViolations();
+	});
 });

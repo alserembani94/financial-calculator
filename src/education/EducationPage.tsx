@@ -12,6 +12,7 @@ import {
 	SourceNote,
 	Wordmark,
 } from "#/design-system";
+import { GuideSourceNote } from "#/guides/GuidePage";
 import { SHARED_SALARY_WORDS } from "#/salary/shared/words";
 import { PAGES, type SchemeId, schemeSource } from "#/seo/pages";
 import { rulesFile } from "#/seo/rules-file";
@@ -19,7 +20,9 @@ import { usePageHref, useWords } from "#/site/page-language";
 import { PageEnd, Section } from "#/site/ReadingPage";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
+import { ToolLinkLine } from "#/site/ToolLinkLine";
 import { SITE_WORDS } from "#/site/words";
+import { EPF_ACCOUNTS_ID, EPF_ACCOUNTS_SOURCES } from "./epf-accounts";
 import { exampleBands, exampleRows } from "./examples";
 import type { YearRules } from "./wording";
 import { EDUCATION_WORDS } from "./words";
@@ -209,6 +212,11 @@ function PcbRates({ rules }: { rules: YearRules }) {
 					/>
 				))}
 			</ul>
+			<ToolLinkLine
+				page="tax-relief"
+				sentence={text.toTaxRelief}
+				className={sentence}
+			/>
 			<h3 className="text-body font-semibold">{text.ratesHeading}</h3>
 			<p className={sentence}>
 				{text.none} {text.bands}
@@ -303,6 +311,55 @@ function Proposal({ scheme }: { scheme: SchemeId }) {
 	);
 }
 
+/** A list of names, each with its sentence: the EPF accounts, or the voluntary contributions. */
+function NamedLines({
+	items,
+}: {
+	items: readonly { name: string; text: string }[];
+}) {
+	return (
+		// A doubled Malay word is joined (U+2060), so "sekurang-kurangnya" can't break at its hyphen:
+		// at 200% text on a 314px phone it's wider than the line, so it may break anywhere.
+		<dl className="flex flex-col gap-2 text-body wrap-break-word">
+			{items.map(({ name, text }) => (
+				<div key={name} className="flex flex-col">
+					<dt className="font-semibold">{name}</dt>
+					<dd>{text}</dd>
+				</div>
+			))}
+		</dl>
+	);
+}
+
+/**
+ * "Your EPF accounts" (#321, #301's resolution), on the EPF page only, after its rates: the three
+ * accounts under 55, what changes at 55, and the voluntary contributions EPF names. The Guides'
+ * Deductions and Savings and investments groups link to it (`/epf#your-epf-accounts`). Its sources
+ * follow the scheme's own in Sources.
+ */
+function EpfAccounts() {
+	const { EPF_ACCOUNTS: A } = useWords(EDUCATION_WORDS);
+	return (
+		<Section id={EPF_ACCOUNTS_ID} title={A.heading}>
+			{A.intro.map((text) => (
+				<p key={text} className={sentence}>
+					{text}
+				</p>
+			))}
+			<h3 className="pt-2 text-body font-semibold">{A.accountsHeading}</h3>
+			<NamedLines items={A.accounts} />
+			<p className={sentence}>{A.allThree}</p>
+			<p className={sentence}>{A.moving}</p>
+			<h3 className="pt-2 text-body font-semibold">{A.from55.heading}</h3>
+			<p className={sentence}>{A.from55.text}</p>
+			<h3 className="pt-2 text-body font-semibold">{A.voluntary.heading}</h3>
+			<p className={sentence}>{A.voluntary.intro}</p>
+			<NamedLines items={A.voluntary.schemes} />
+			<p className={sentence}>{A.voluntary.terms}</p>
+		</Section>
+	);
+}
+
 /**
  * An education page (#38): one statutory scheme explained from its published rules, for the
  * latest year that is law, with a switch for the other offered years.
@@ -368,6 +425,8 @@ export function EducationPage({ scheme }: { scheme: SchemeId }) {
 
 				<Proposal scheme={scheme} />
 
+				{scheme === "epf" ? <EpfAccounts /> : null}
+
 				<Section id="sources" title={READING.sources}>
 					<SourceNote
 						publisher={sourcePublisher(source.id)}
@@ -378,6 +437,11 @@ export function EducationPage({ scheme }: { scheme: SchemeId }) {
 						checkedLabel={CONTROLS.checked}
 						newTabLabel={CONTROLS.newTab}
 					/>
+					{scheme === "epf"
+						? EPF_ACCOUNTS_SOURCES.map((s) => (
+								<GuideSourceNote key={s.href.en} source={s} />
+							))
+						: null}
 				</Section>
 
 				<p>

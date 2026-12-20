@@ -7,6 +7,8 @@ import { formatRinggit, type Sen } from "#/design-system";
 import type { SchemeId } from "#/seo/pages";
 import type { RulesFile } from "#/seo/rules-file";
 import { formatDate } from "#/site/language";
+import type { LinkSentence } from "#/site/link-sentence";
+import { EPF_AGES, EPF_SPLIT } from "./epf-accounts";
 import { employerStep, rowPercent } from "./examples";
 
 /** One year's rules, as /rules.json holds them. */
@@ -114,6 +116,72 @@ export const WHAT_IT_IS = {
 	],
 } as const;
 
+/**
+ * "Your EPF accounts" (#321), a section of the EPF page only: the three accounts under 55, what
+ * changes at 55, and the voluntary contributions KWSP names, in plain words. Its facts are KWSP's
+ * Account Restructuring FAQ's (`EPF_SPLIT`, `EPF_AGES`); the voluntary lines give no amount, rate,
+ * cap or age, as KWSP's pages couldn't be opened (`unopened`). Every string is a draft for Atif's
+ * review (what-you-own copy §26). Each scheme name is KWSP's own, the same in both languages.
+ */
+export const EPF_ACCOUNTS = (() => {
+	const { from, persaraan, sejahtera, fleksibel, fleksibelMinimum } = EPF_SPLIT;
+	const { akaun55, emas } = EPF_AGES;
+	return {
+		heading: "Your EPF accounts",
+		intro: [
+			`Since ${longDay(from)}, EPF keeps the savings of members under ${akaun55} in three accounts. Each contribution is split between them: ${persaraan}% to Akaun Persaraan, ${sejahtera}% to Akaun Sejahtera and ${fleksibel}% to Akaun Fleksibel.`,
+			"All three earn the same dividend rate.",
+		],
+		/** The h3 over the three accounts (CR321-15), as "From 55" and "Voluntary contributions" have. */
+		accountsHeading: "The three accounts",
+		accounts: [
+			{
+				name: "Akaun Persaraan",
+				text: `For retirement. It can't be taken out before ${akaun55}. Part of it can be invested through EPF's Members Investment Scheme, on EPF's terms.`,
+			},
+			{
+				name: "Akaun Sejahtera",
+				text: `For needs before retirement. It can be taken out for set purposes, such as housing, education, health, insurance protection and the hajj, and at ${EPF_AGES.sejahtera}, on EPF's terms.`,
+			},
+			{
+				name: "Akaun Fleksibel",
+				text: `For short-term needs. It can be taken out at any time, ${formatRinggit(fleksibelMinimum)} or more, on EPF's terms.`,
+			},
+		],
+		allThree: `In cases EPF sets, such as disability, death or leaving the country, all three can be taken out before ${akaun55}.`,
+		moving:
+			"Savings can be moved from Akaun Fleksibel to Akaun Sejahtera or Akaun Persaraan, and from Akaun Sejahtera to Akaun Persaraan. A move can't be undone.",
+		from55: {
+			heading: `From ${akaun55}`,
+			text: `At ${akaun55}, the savings in all three accounts move to Akaun 55, which can be taken out from then. Contributions after ${akaun55} go to Akaun Emas, which can be taken out from ${emas}.`,
+		},
+		voluntary: {
+			heading: "Voluntary contributions",
+			intro:
+				"Besides the contributions from a salary, more can be paid into EPF. EPF names each way:",
+			schemes: [
+				{
+					name: "i⁠-⁠Simpan",
+					text: "Money members pay into their own EPF savings, on top of any contributions from a salary.",
+				},
+				{
+					name: "i⁠-⁠Topup",
+					text: "Contributions above the rate the law sets, paid with a salary's contributions by the employee, the employer or both.",
+				},
+				{
+					name: "i⁠-⁠Saraan",
+					text: "For people who work for themselves, such as gig workers: what they pay in, with an incentive from the Government on top, up to a yearly limit.",
+				},
+				{
+					name: "i⁠-⁠Suri",
+					text: "For housewives: what's paid into their EPF, with an incentive from the Government on top, up to a yearly limit, for those registered in eKasih, the national poverty database.",
+				},
+			],
+			terms: "Who can join each one, and its limits, are on EPF's own pages.",
+		},
+	};
+})();
+
 export function epfText(r: YearRules["epf"], year: number) {
 	const last = r.partA[r.partA.length - 1];
 	const step = employerStep(r.partA);
@@ -216,6 +284,15 @@ export function pcbText(r: YearRules["pcb"]) {
 				amount: r.reliefs.epfUpTo,
 			},
 		],
+		/**
+		 * Under the reliefs (#333, copy §14 `pcb.toTaxRelief`): the reliefs PCB leaves out, and the way
+		 * to Tax relief.
+		 */
+		toTaxRelief: [
+			"Other reliefs are claimed when you file, or on Form TP1. See ",
+			"Tax relief",
+			".",
+		] satisfies LinkSentence,
 		ratesHeading: "Tax rates for the year",
 		none: `No tax on the first ${formatRinggit(r.table[0].M)} of chargeable income.`,
 		bands:

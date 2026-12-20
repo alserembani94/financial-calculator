@@ -1,6 +1,6 @@
 import { useWords } from "#/site/page-language";
 import { Section } from "#/site/ReadingPage";
-import { GuidePage, sentence, ToCommitments } from "./GuidePage";
+import { GuidePage, sentence, ToTool } from "./GuidePage";
 import { GUIDE_WORDS } from "./words";
 
 /**
@@ -41,9 +41,9 @@ export function CcrisPage() {
 				<p className={sentence}>{CCRIS.wrong.text}</p>
 			</Section>
 
-			<ToCommitments id="ccris-to-commitments">
+			<ToTool id="ccris-to-commitments" to="/commitments">
 				{CCRIS.toCommitments}
-			</ToCommitments>
+			</ToTool>
 		</GuidePage>
 	);
 }

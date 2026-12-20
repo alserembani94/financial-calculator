@@ -1,0 +1,28 @@
+{
+  "scheme": "SSPN (Simpan SSPN, PTPTN)",
+  "what": "Dividend PTPTN declared on SSPN savings (SSPN-i and SSPN-i Plus, now Simpan SSPN Prime and Plus: one rate for both), in percent a year, by calendar year. Conditional loyalty rewards are left out: they aren't the dividend. Past returns; the projection's lowest, median and highest of the last 10 years are worked out in code (src/projection/schemes.ts), not stored here.",
+  "unit": "percent a year",
+  "source": {
+    "publisher": "PTPTN",
+    "title": "SSPN dividend announcements, as reported by the press",
+    "url": "https://www.ptptn.gov.my/"
+  },
+  "coversYears": { "from": 2016, "to": 2025 },
+  "checkedOn": "2026-12-12",
+  "nextExpected": "2027-05-31",
+  "nextExpectedNote": "The 2026 dividend. Announcements have moved later: late January to February up to 2022, April in 2023 and 2025 (2024's on 30 Apr 2025), May in 2026. Add it to years and move coversYears to 2017-2026.",
+  "report": "../what-you-own-source-check.md",
+  "accessNote": "www.ptptn.gov.my returned 403 to the research session, so every figure is from the press, and they agree (source check row 8, verdict Reputable indirect). One look at PTPTN's own dividend page or annual report would make them primary.",
+  "years": {
+    "2016": { "rate": 4.00, "declared": "2017-02-13", "source": "https://www.thestar.com.my/business/business-news/2017/02/13/ptptn-announces-4-per-cent-dividend-for-sspn-i-and-sspn-i-plus" },
+    "2017": { "rate": 4.00, "declared": "2018-01-29", "source": "https://pressreader.com/malaysia/the-borneo-post/20180130/282183651486181", "note": "Borneo Post, 30 Jan 2018; announced about 29 Jan 2018." },
+    "2018": { "rate": 4.00, "declared": "2019-01-29", "source": "https://www.bernama.com/en/news.php?id=1689966" },
+    "2019": { "rate": 4.00, "declared": "2020-02-06", "source": "https://www.nst.com.my/amp/news/nation/2020/02/562909/ptptn-announces-4-cent-dividend" },
+    "2020": { "rate": 4.00, "declared": "2021-02-24", "source": "https://www.nst.com.my/amp/news/nation/2021/02/668385/sspn-contributors-receive-4pct-dividend-2020" },
+    "2021": { "rate": 3.00, "declared": "2022-02-22", "source": "https://theedgemalaysia.com/article/dividend-3-announced-ptptns-education-savings-scheme" },
+    "2022": { "rate": 3.05, "declared": "2023-04-05", "source": "https://thestar.com.my/news/nation/2023/04/05/ptptn-declares-305-sspn-dividend-for-2022" },
+    "2023": { "rate": 3.60, "declared": "2024-04-06", "source": "https://www.thestar.com.my/news/nation/2024/04/06/ptptn-declares-360-dividend-for-simpan-sspn-2023", "note": "The Star, 6 Apr 2024; the announcement day itself wasn't found." },
+    "2024": { "rate": 4.05, "declared": "2025-04-30", "source": "https://www.thestar.com.my/news/nation/2025/04/30/ptptn-announces-405-simpan-sspn-dividend", "note": "Announced 30 April 2025, not May 2025 as the first draft had it (source check row 8)." },
+    "2025": { "rate": 4.10, "declared": "2026-05-06", "source": "https://www.thestar.com.my/news/nation/2026/05/06/ptptn-announces-410-dividend-highest-in-11-years" }
+  }
+}

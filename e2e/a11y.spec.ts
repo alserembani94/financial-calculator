@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
+import { TOOL_PAGES } from "../src/site/site-pages";
 import { expect, test } from "./fixtures";
 import { blockStorage, type MapCase, savedRecord, seed } from "./map";
 import {
@@ -17,6 +18,8 @@ import {
 	THEME_KEY,
 	wideFallback,
 } from "./page";
+import { SIMULATOR_ITEMS, seedSimulator } from "./simulator";
+import { seedTaxRelief, TAX_OPEN } from "./tax";
 
 /** Opens the screen at a size and text size, optionally with saved Details (a return visit). */
 async function open(
@@ -446,11 +449,11 @@ test.describe("Change display in the header (#22)", () => {
 		}) => {
 			await open(page, { width, height, details: savedRecord() });
 			const button = page.getByRole("button", { name: "Change display" });
-			// The header's only buttons: the navigation's More (#121, #166, #217), then this, its icon
-			// only (#217), named for screen readers, in a 44px square target.
+			// The header's only buttons: the navigation's Tools (#324) and More (#121, #166, #217), then
+			// this, its icon only (#217), named for screen readers, in a 44px square target.
 			await expect(
 				page.locator("header").getByRole("button").filter({ visible: true }),
-			).toHaveText(["More", ""]);
+			).toHaveText(["Tools", "More", ""]);
 			const target = (await button.boundingBox()) ?? { width: 0, height: 0 };
 			expect(target.width).toBeGreaterThanOrEqual(44);
 			expect(target.height).toBeGreaterThanOrEqual(44);
@@ -541,8 +544,11 @@ test.describe("what screen readers are sent (§8)", () => {
 	}) => {
 		await recordLive(page);
 		await open(page, { width: 375, height: 740 });
-		await salary(page).pressSequentially("5000", { delay: 60 });
-		await age(page).pressSequentially("30", { delay: 60 });
+		// Typed through the page's keyboard, which waits for the page to settle (settle.ts).
+		await salary(page).focus();
+		await page.keyboard.type("5000", { delay: 60 });
+		await age(page).focus();
+		await page.keyboard.type("30", { delay: 60 });
 		expect(await live(page)).toEqual([]);
 		await expect
 			.poll(() => live(page))
@@ -672,14 +678,17 @@ const atRest = async (page: Page) => {
 	);
 };
 
-test.describe("the education pages (#38), /about (#39), the empty /salary (#36), the empty /map (#88), the empty /commitments (#218), /ccris (#224) and /interest (#225)", () => {
+test.describe("the education pages (#38), /about (#39), the empty /salary (#36), the empty /map (#88), the empty /commitments (#218), /ccris (#224), /interest (#225), /reliefs (#334), /savings-and-investments (#308) and /check-a-firm (#321)", () => {
 	const PATHS = [
 		"/epf",
 		"/socso",
 		"/eis",
 		"/pcb",
+		"/reliefs",
 		"/ccris",
 		"/interest",
+		"/savings-and-investments",
+		"/check-a-firm",
 		"/about",
 		"/salary",
 		"/map",
@@ -688,8 +697,11 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 	/** The pages with no year switch: /about, the guides, and the empty /salary, /map and /commitments. */
 	const NO_YEARS: readonly string[] = [
 		"/about",
+		"/reliefs",
 		"/ccris",
 		"/interest",
+		"/savings-and-investments",
+		"/check-a-firm",
 		"/salary",
 		"/map",
 		"/commitments",
@@ -763,6 +775,11 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 					// The empty /commitments: Add details, Add a commitment, the footer and Menu.
 					// /ccris: Add details, Menu, Commitments, three sources, the licence, the footer.
 					// /interest: Add details, Menu, Commitments, two sources, the licence, the footer.
+					// /reliefs: Add details, Menu, Tax relief, three sources, the licence, the footer.
+					// /savings-and-investments: Add details, Menu, the kinds' links, its sources,
+					// the licence, the footer.
+					// /check-a-firm: Add details, Menu, its registers' links, the SC's and BNM's
+					// pages, its sources, the licence, the footer.
 					expect(stops, key).toBeGreaterThanOrEqual(
 						path === "/map" || path === "/commitments" ? 8 : 11,
 					);
@@ -894,14 +911,16 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 			state: "55 to 59",
 			saved: { salary: 5000, age: 57, savings: 100000 },
 			reach: async (page) => {
+				// Shown, and changed on What you own's EPF form (#311).
+				await page.locator('[data-figure="epf-now"]').waitFor();
 				await page
-					.getByRole("textbox", { name: "Akaun 55 and Akaun Emas now" })
+					.getByRole("link", { name: "Edit on What you own" })
 					.waitFor();
 				await page.getByText(/^About RM/).waitFor();
 			},
 		},
 		{
-			// Entered before 55, now 57, and over 6 months ago: both notes under the field.
+			// Entered before 55, now 57, and over 6 months ago: both notes under the figure.
 			state: "turned 55 since, entered long ago",
 			saved: {
 				salary: 5000,
@@ -911,7 +930,7 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 				enteredOn: "2025-01-15",
 			},
 			reach: async (page) => {
-				await page.getByText(/^This was your Akaun Persaraan/).waitFor();
+				await page.getByText(/^At 55 KWSP moved your three accounts/).waitFor();
 				await page.getByText(/may show a newer amount\.$/).waitFor();
 			},
 		},
@@ -1056,6 +1075,10 @@ test.describe("the Malay pages (#114)", () => {
 		{ path: "/ms/pcb", ready: /./ },
 		{ path: "/ms/ccris", ready: /./ },
 		{ path: "/ms/interest", ready: /./ },
+		{ path: "/ms/reliefs", ready: /./ },
+		{ path: "/ms/savings-and-investments", ready: /./ },
+		// How to check a firm or scheme (#321), missing here until #322.
+		{ path: "/ms/check-a-firm", ready: /./ },
 		{ path: "/ms/about", ready: /./ },
 		// The articles (#166): the list and the article.
 		{ path: "/ms/articles", ready: /./ },
@@ -1166,4 +1189,542 @@ test("the take-home is read once, and its figure data is there for scripts (#233
 	const tree = await figure.ariaSnapshot();
 	expect(tree.match(/6,582\.87/g)).toHaveLength(1);
 	expect(tree).not.toMatch(/R M|6 ,/);
+});
+
+// "On this page" on Kinds of savings and investments (#308, owner approved 13 December 2026): each
+// link goes to its access group's heading on this page as a browser's fragment link does, without
+// the app's router (no new route, no new title, the h1 doesn't take focus), and the next Tab starts
+// in that group. At a laptop's width, and at 320px with 200% text, in English and Malay.
+test.describe('"On this page" on /savings-and-investments (#308)', () => {
+	const PAGES = [
+		[
+			"/savings-and-investments",
+			"On this page",
+			[
+				"Available now",
+				"Set purposes or later",
+				"Locked until 55 or 60",
+				"Property and things",
+			],
+		],
+		[
+			"/ms/savings-and-investments",
+			"Dalam halaman ini",
+			[
+				"Boleh guna sekarang",
+				"Untuk tujuan tertentu atau kemudian",
+				"Terkunci hingga umur 55 atau 60",
+				"Hartanah dan barang",
+			],
+		],
+	] as const;
+	const GROUPS = ["now", "set", "locked", "things"] as const;
+
+	for (const [path, contents, headings] of PAGES)
+		for (const [width, height, textSize] of [
+			[1280, 800, 100],
+			[320, 640, 200],
+		] as const)
+			test(`${path} at ${width}px with ${textSize}% text: each link lands on its group, keeps the page, and starts the next Tab there`, async ({
+				page,
+			}) => {
+				const offsite = forbidOffsite(page);
+				await page.setViewportSize({ width, height });
+				await setTextSize(page, textSize);
+				await page.goto(path);
+				await page.getByRole("heading", { level: 1 }).waitFor();
+				await page.evaluate(() => document.fonts.ready);
+				await page.evaluate(() => {
+					(window as unknown as { article: Element | null }).article =
+						document.querySelector("article");
+				});
+				const title = await page.title();
+				const nav = page.getByRole("navigation", { name: contents });
+				const links = nav.getByRole("link");
+				await expect(links).toHaveText([...headings]);
+				for (const [i, group] of GROUPS.entries()) {
+					const id = `group-${group}`;
+					const link = links.nth(i);
+					await expect(link).toHaveAttribute("href", `#${id}`);
+					// Each link is a 44px target, as it stands alone on its line.
+					const box = (await link.boundingBox()) ?? { width: 0, height: 0 };
+					expect(box.height).toBeGreaterThanOrEqual(44);
+					expect(box.width).toBeGreaterThanOrEqual(44);
+					await link.focus();
+					await page.keyboard.press("Enter");
+					await expect(page).toHaveURL(new RegExp(`${path}#${id}$`));
+					// Scrolled to the group's heading, which is named by its link's text.
+					await expect
+						.poll(() =>
+							page.evaluate(
+								(id) =>
+									document.getElementById(id)?.getBoundingClientRect().top,
+								id,
+							),
+						)
+						.toBeGreaterThanOrEqual(0);
+					const top = await page.evaluate(
+						(id) => document.getElementById(id)?.getBoundingClientRect().top,
+						id,
+					);
+					expect(top, group).toBeLessThan(40);
+					await expect(
+						page.getByRole("region", { name: headings[i] }),
+					).toBeInViewport();
+					// The same page: no reload, no new route, the same title, the h1 not focused.
+					expect(
+						await page.evaluate(
+							() =>
+								(window as unknown as { article: Element | null }).article ===
+								document.querySelector("article"),
+						),
+					).toBe(true);
+					expect(await page.title()).toBe(title);
+					await expect(
+						page.getByRole("heading", { level: 1 }),
+					).not.toBeFocused();
+					// Tab goes on from the heading: to the group's first link.
+					await page.keyboard.press("Tab");
+					expect(
+						await page.evaluate((id) => {
+							const section = document.getElementById(id)?.closest("section");
+							return (
+								!!section &&
+								document.activeElement === section.querySelector("a[href]")
+							);
+						}, id),
+						group,
+					).toBe(true);
+				}
+				// A pointer follows a link the same way.
+				await links.nth(0).click();
+				await expect(page).toHaveURL(new RegExp(`${path}#group-now$`));
+				// Nothing scrolls sideways.
+				expect(await sideways(page)).toBe(0);
+				// Back returns along the page's own addresses, on the same page.
+				await page.goBack();
+				await expect(page).toHaveURL(new RegExp(`${path}#group-things$`));
+				await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+				expect(await page.title()).toBe(title);
+				expect(offsite).toEqual([]);
+			});
+
+	for (const [path, contents] of PAGES)
+		test(`${path}: axe finds nothing with "On this page" followed, at 320px with 200% text`, async ({
+			browser,
+		}) => {
+			// axe is injected as a script, which the policy blocks: this one context bypasses it.
+			const context = await browser.newContext({ bypassCSP: true });
+			const page = await context.newPage();
+			await page.setViewportSize({ width: 320, height: 640 });
+			await setTextSize(page, 200);
+			await page.goto(path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			await page.addScriptTag({ content: AXE });
+			await atRest(page);
+			expect(await axeViolations(page), "top").toEqual([]);
+			await page
+				.getByRole("navigation", { name: contents })
+				.getByRole("link")
+				.nth(2)
+				.click();
+			await expect(page).toHaveURL(/#group-locked$/);
+			await atRest(page);
+			expect(await axeViolations(page), "followed").toEqual([]);
+			await context.close();
+		});
+});
+
+// The header's Tools (#324): its panel of cards open, in English and Malay, light and dark, at
+// 1160px and at 2320px with 200% text (where the laptop header starts then): axe finds nothing,
+// each card is a 44px target, and the current card's mark isn't colour alone (its tick).
+test.describe("the header's Tools panel (#324)", () => {
+	// Tax relief's pages too (#335): its own page ticks its card; its guide, under More, ticks none.
+	for (const path of [
+		"/commitments",
+		"/ms/commitments",
+		"/salary",
+		"/ms/map",
+		"/tax-relief",
+		"/ms/tax-relief",
+		"/reliefs",
+		// The Simulator's own page ticks its card, the fourth (#317).
+		"/simulator",
+		"/ms/simulator",
+	])
+		test(`${path}: axe finds nothing with Tools open, light and dark, 1160px and 2320px at 200%`, async ({
+			browser,
+		}) => {
+			const ms = path.startsWith("/ms");
+			for (const theme of ["light", "dark"] as const) {
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					[THEME_KEY, theme],
+				);
+				for (const [width, textSize] of [
+					[1160, 100],
+					[2320, 200],
+				] as const) {
+					await page.setViewportSize({ width, height: 900 });
+					await setTextSize(page, textSize);
+					await page.goto(path);
+					await page.getByRole("contentinfo").waitFor();
+					await page.addScriptTag({ content: AXE });
+					const at = `${theme} ${width}px ${textSize}%`;
+					await page
+						.locator("header nav")
+						.getByRole("button", { name: ms ? "Alatan" : "Tools" })
+						.click();
+					const menu = page.getByRole("menu", {
+						name: ms ? "Alatan" : "Tools",
+					});
+					await menu.waitFor();
+					await atRest(page);
+					expect(await axeViolations(page), at).toEqual([]);
+					// Every tool's card, however many there are (CR324-2), is a 44px target.
+					const cards = menu.getByRole("menuitem");
+					await expect(cards).toHaveCount(TOOL_PAGES.length);
+					for (const card of await cards.all()) {
+						const box = await card.boundingBox();
+						expect(box && box.width >= 44 && box.height >= 44, at).toBe(true);
+					}
+					// Each card ticked only on its own page.
+					for (const [tool, en, malay] of [
+						["/commitments", "Commitments", "Komitmen"],
+						["/tax-relief", "Tax relief", "Pelepasan cukai"],
+						["/simulator", "Simulator", "Simulator"],
+					]) {
+						const card = menu.getByRole("menuitem", {
+							name: new RegExp(`^${ms ? malay : en}`),
+						});
+						await expect(card.locator(".lucide-check"), at).toHaveCount(
+							path.endsWith(tool) ? 1 : 0,
+						);
+					}
+					await page.keyboard.press("Escape");
+					await expect(menu).toBeHidden();
+				}
+				await context.close();
+			}
+		});
+});
+
+// The Tax relief section (#335, spec #305): the page and its guide, How tax relief works, in English
+// and Malay, at 320px with 200% text, the smallest layout, with the most saved: a salary, entries of
+// every sort over their limits, Commitments lines answered and to check, TP1 and zakat answered, and
+// the page's disclosures open. axe finds nothing, light and dark; every stop shows a ring clear of
+// the header and every control is a 44px target, there and at 1280px. tax-relief.spec.ts checks its
+// sheet, lists and forms in more states.
+test.describe("the Tax relief section (#335)", () => {
+	const PATHS = ["/tax-relief", "/ms/tax-relief", "/reliefs", "/ms/reliefs"];
+	/** Opens a page with everything saved; on Tax relief, its disclosures open too. */
+	async function openSection(page: Page, path: string) {
+		await seedTaxRelief(page);
+		await page.goto(path);
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await page.evaluate(() => document.fonts.ready);
+		const open = TAX_OPEN[path as keyof typeof TAX_OPEN];
+		if (!open) return;
+		await page.locator('[data-figure="refund"]').waitFor();
+		for (const name of open) {
+			const button = page.getByRole("button", { name });
+			await button.click();
+			await expect(button).toHaveAttribute("aria-expanded", "true");
+		}
+	}
+
+	for (const path of PATHS) {
+		test(`${path}: axe finds nothing at 320px with 200% text, light and dark, with everything saved`, async ({
+			browser,
+		}) => {
+			for (const theme of ["light", "dark"] as const) {
+				const context = await browser.newContext({ bypassCSP: true });
+				const page = await context.newPage();
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					[THEME_KEY, theme],
+				);
+				await page.setViewportSize({ width: 320, height: 900 });
+				await setTextSize(page, 200);
+				await openSection(page, path);
+				await page.addScriptTag({ content: AXE });
+				await atRest(page);
+				expect(await axeViolations(page), theme).toEqual([]);
+				await context.close();
+			}
+		});
+
+		test(`${path}: every stop shows a ring and every control is at least 44px, at 320px with 200% text and at 1280px`, async ({
+			page,
+		}) => {
+			const offsite = forbidOffsite(page);
+			for (const [width, height, textSize] of [
+				[320, 720, 200],
+				[1280, 800, 100],
+			] as const) {
+				await page.setViewportSize({ width, height });
+				await setTextSize(page, textSize);
+				await openSection(page, path);
+				const at = `${width}px ${textSize}%`;
+				for (const key of ["Tab", "Shift+Tab"] as const) {
+					const { stops, problems } = await walk(page, key);
+					expect(stops, `${at} ${key}`).toBeGreaterThanOrEqual(11);
+					expect(problems, `${at} ${key}`).toEqual([]);
+				}
+				expect(await smallTargets(page), at).toEqual([]);
+			}
+			expect(offsite).toEqual([]);
+		});
+	}
+});
+
+// The Simulator (#317): the page in English and Malay, with a salary, What you own's EPF, a bank
+// account and a house saved (#318: an amount to compare with, and one entry's what-ifs open), at retirement age 60 (EPF's benchmarks drawn) and at 50 (EPF at 55 and
+// 60), at 320px with 200% text, the smallest layout. axe finds nothing, light and dark; every stop
+// shows a ring clear of the header and every control is a 44px target, there and at 1280px.
+test.describe("the Simulator (#317)", () => {
+	for (const path of ["/simulator", "/ms/simulator"])
+		for (const retire of [60, 50]) {
+			test(`${path}, retiring at ${retire}: axe finds nothing at 320px with 200% text, light and dark`, async ({
+				browser,
+			}) => {
+				for (const theme of ["light", "dark"] as const) {
+					const context = await browser.newContext({ bypassCSP: true });
+					const page = await context.newPage();
+					await page.addInitScript(
+						([key, value]) => localStorage.setItem(key, value),
+						[THEME_KEY, theme],
+					);
+					// With an amount to compare with (#318).
+					await seedSimulator(page, {
+						settings: { retire, compare: 30_000_000 },
+					});
+					await page.setViewportSize({ width: 320, height: 900 });
+					await setTextSize(page, 200);
+					await page.goto(path);
+					await page.locator('[data-chart="projection"]').waitFor();
+					// What's in it, with the bank account's what-ifs open (#318).
+					await page.locator('[data-part="2"] button[slot="trigger"]').click();
+					await page.locator('[data-part="2"] [data-what-if="rate"]').waitFor();
+					await page.evaluate(() => document.fonts.ready);
+					await page.addScriptTag({ content: AXE });
+					await atRest(page);
+					expect(await axeViolations(page), theme).toEqual([]);
+					await context.close();
+				}
+			});
+		}
+
+	for (const path of ["/simulator", "/ms/simulator"])
+		test(`${path}: every stop shows a ring and every control is at least 44px, at 320px with 200% text and at 1280px`, async ({
+			page,
+		}) => {
+			const offsite = forbidOffsite(page);
+			// With an amount to compare with, so "Remove the amount" shows (#318).
+			await seedSimulator(page, { settings: { compare: 30_000_000 } });
+			for (const [width, height, textSize] of [
+				[320, 720, 200],
+				[1280, 800, 100],
+			] as const) {
+				await page.setViewportSize({ width, height });
+				await setTextSize(page, textSize);
+				await page.goto(path);
+				await page.locator('[data-chart="projection"]').waitFor();
+				// What's in it, with the bank account's what-ifs open and one tried, so its fields and
+				// "Go back to What you own's figures" are walked too (#318).
+				await page.locator('[data-part="2"] button[slot="trigger"]').click();
+				const rate = page.locator(
+					'[data-part="2"] [data-what-if="rate"] input',
+				);
+				await rate.fill("5");
+				await page.keyboard.press("Tab");
+				await page.locator("[data-reset]").waitFor();
+				await page.evaluate(() => document.fonts.ready);
+				const at = `${width}px ${textSize}%`;
+				for (const key of ["Tab", "Shift+Tab"] as const) {
+					const { stops, problems } = await walk(page, key);
+					expect(stops, `${at} ${key}`).toBeGreaterThanOrEqual(5);
+					expect(problems, `${at} ${key}`).toEqual([]);
+				}
+				expect(await smallTargets(page), at).toEqual([]);
+			}
+			expect(offsite).toEqual([]);
+		});
+});
+
+// What you own, Your map's net worth card and the Malay guides (#322): every stop shows a ring clear
+// of the header and every control is a 44px target, at 320px with 200% text and at 1280px, in
+// English and Malay. What you own with items saved, then with a property's form open, its share
+// and the loan choice in it; Your map with its net worth card; Kinds of savings and investments,
+// How to check a firm or scheme and EPF's page with Your EPF accounts in Malay (their English
+// pages are the education pages' above). axe on What you own is what-you-own.spec.ts's, on the
+// card map-net-worth.spec.ts's.
+test.describe("What you own, Your map's net worth card and the Malay guides (#322)", () => {
+	/** A house loan to link, so the property's form asks about it. */
+	const seedLoan = (page: Page) =>
+		page.addInitScript(() => {
+			if (sessionStorage.getItem("loan-seeded")) return;
+			sessionStorage.setItem("loan-seeded", "1");
+			localStorage.setItem(
+				"petawang-commitments",
+				JSON.stringify({
+					lines: [
+						{
+							id: 1,
+							kind: "house",
+							amount: 185_000,
+							name: "",
+							enteredIn: "2026-12",
+							owed: 30_000_000,
+							assetId: 3,
+						},
+					],
+				}),
+			);
+		});
+	const SIZES = [
+		[320, 720, 200],
+		[1280, 800, 100],
+	] as const;
+	const house = SIMULATOR_ITEMS.find((item) => item.kind === "property");
+
+	for (const [path, form] of [
+		["/what-you-own", "Edit Property, RM 500,000.00"],
+		["/ms/what-you-own", "Ubah Hartanah, RM 500,000.00"],
+	] as const)
+		test(`${path}: every stop shows a ring and every control is at least 44px, the list and a property's form, at 320px with 200% text and at 1280px`, async ({
+			page,
+		}) => {
+			expect(house).toBeDefined();
+			const offsite = forbidOffsite(page);
+			await seedSimulator(page);
+			await seedLoan(page);
+			for (const [width, height, textSize] of SIZES) {
+				await page.setViewportSize({ width, height });
+				await setTextSize(page, textSize);
+				await page.goto(path);
+				await page.locator('[data-figure="own"]').waitFor();
+				await page.evaluate(() => document.fonts.ready);
+				const at = `${width}px ${textSize}%`;
+				for (const key of ["Tab", "Shift+Tab"] as const) {
+					const { stops, problems } = await walk(page, key);
+					expect(stops, `${at} list ${key}`).toBeGreaterThanOrEqual(8);
+					// From lg, Shift+Tab onto a source link under the sticky net worth card (BNM's
+					// Financial Stability Review in Against your commitments) stops clear of the card.
+					expect(problems, `${at} list ${key}`).toEqual([]);
+				}
+				// Each row's Edit and "Change these on Commitments", alone on its line, are 44px
+				// targets at 100% text on a laptop too (spec #13 §8).
+				expect(await smallTargets(page), `${at} list`).toEqual([]);
+				// The property's form: its fields, its share, the loan choice and Remove.
+				await page.getByRole("button", { name: form }).click();
+				const sheet = page.getByRole("dialog");
+				await sheet.getByRole("radiogroup").waitFor();
+				await atRest(page);
+				for (const key of ["Tab", "Shift+Tab"] as const) {
+					const { stops, problems } = await walk(page, key);
+					expect(stops, `${at} form ${key}`).toBeGreaterThanOrEqual(6);
+					// walk's sticky check reads boxes, not stacking: the modal sheet sits above the page's
+					// sticky header and net worth card, which it flags under every field on a laptop. What's
+					// on top at each stop is checked below instead.
+					expect(
+						problems.filter(
+							(p) => !p.startsWith("hidden under a sticky or fixed element"),
+						),
+						`${at} form ${key}`,
+					).toEqual([]);
+				}
+				// Each stop in the sheet is what's on top at its centre (or its label's, for React
+				// Aria's hidden inputs): nothing covers it.
+				const covered: string[] = [];
+				for (let i = 0; i < 20; i++) {
+					await page.keyboard.press("Tab");
+					const stop = await page.evaluate(() => {
+						const e = document.activeElement as HTMLElement;
+						const target = e.matches("input") ? (e.closest("label") ?? e) : e;
+						const r = target.getBoundingClientRect();
+						if (r.width <= 1 || r.height <= 1) return null;
+						const top = document.elementFromPoint(
+							r.left + r.width / 2,
+							r.top + r.height / 2,
+						);
+						return {
+							name: (e.getAttribute("aria-label") || e.textContent || e.id)
+								.trim()
+								.slice(0, 40),
+							onTop: !!top && (target.contains(top) || top.contains(target)),
+						};
+					});
+					if (stop && !stop.onTop) covered.push(stop.name);
+				}
+				expect([...new Set(covered)], `${at} form covered`).toEqual([]);
+				// The page under the sheet is measured too. React Aria's Dismiss ("Tutup" in Malay) is a
+				// 1px visually hidden button for screen readers, never tapped, as in the display panel above.
+				expect(
+					(await smallTargets(page)).filter(
+						(t) => t !== "Dismiss 1×1" && t !== "Tutup 1×1",
+					),
+					`${at} form`,
+				).toEqual([]);
+				await page.keyboard.press("Escape");
+				await expect(sheet).toHaveCount(0);
+			}
+			expect(offsite).toEqual([]);
+		});
+
+	for (const [path, heading] of [
+		["/map", "Net worth"],
+		["/ms/map", "Nilai bersih"],
+	] as const)
+		test(`${path} with the net worth card: every stop shows a ring and every control is at least 44px, at 320px with 200% text and at 1280px`, async ({
+			page,
+		}) => {
+			const offsite = forbidOffsite(page);
+			await seedSimulator(page);
+			for (const [width, height, textSize] of SIZES) {
+				await page.setViewportSize({ width, height });
+				await setTextSize(page, textSize);
+				await page.goto(path);
+				await page
+					.getByRole("region", { name: heading, exact: true })
+					.waitFor();
+				await page.evaluate(() => document.fonts.ready);
+				const at = `${width}px ${textSize}%`;
+				for (const key of ["Tab", "Shift+Tab"] as const) {
+					const { stops, problems } = await walk(page, key);
+					expect(stops, `${at} ${key}`).toBeGreaterThanOrEqual(8);
+					expect(problems, `${at} ${key}`).toEqual([]);
+				}
+				expect(await smallTargets(page), at).toEqual([]);
+			}
+			expect(offsite).toEqual([]);
+		});
+
+	for (const path of [
+		"/ms/savings-and-investments",
+		"/ms/check-a-firm",
+		"/ms/epf#your-epf-accounts",
+	])
+		test(`${path}: every stop shows a ring and every control is at least 44px, at 320px with 200% text and at 1280px`, async ({
+			page,
+		}) => {
+			const offsite = forbidOffsite(page);
+			for (const [width, height, textSize] of SIZES) {
+				await page.setViewportSize({ width, height });
+				await setTextSize(page, textSize);
+				await page.goto(path);
+				await page.getByRole("heading", { level: 1 }).waitFor();
+				await page.evaluate(() => document.fonts.ready);
+				const at = `${width}px ${textSize}%`;
+				for (const key of ["Tab", "Shift+Tab"] as const) {
+					const { stops, problems } = await walk(page, key);
+					expect(stops, `${at} ${key}`).toBeGreaterThanOrEqual(11);
+					expect(problems, `${at} ${key}`).toEqual([]);
+				}
+				expect(await smallTargets(page), at).toEqual([]);
+			}
+			expect(offsite).toEqual([]);
+		});
 });

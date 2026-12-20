@@ -12,3 +12,12 @@ The app will project values over time (for example, a user's accumulated EPF aft
 
 - Investment projections beyond EPF need the same guardrails and a fresh check against ADR-0001 before they're built.
 - A Malaysian lawyer should confirm these guardrails before launch.
+
+## Amendment, 2026-12-12: a scheme's own record, and the person's own rate
+
+Decided on the Wayfinder ticket "Which rates may drive a projection?" (#278).
+
+- **A public scheme's own published record counts as published history for that scheme.** ASNB's fixed-price funds (PNB's declared distribution plus bonus, without limited-unit special bonuses), Tabung Haji's profit distribution after zakat (2019 onward, when it replaced hibah), and SSPN's dividend each set the starting range for that entry only, as EPF's dividend record does for EPF. Bank savings use BNM's yearly average savings rates. These are schemes run or published by public bodies, not products Petawang picked, and their rates are never shown side by side or compared.
+- **Low, median and high** of the last 10 declared years (Tabung Haji: the years since 2019), worked in today's money with DOSM's inflation average, future ringgit shown too.
+- **The person's own rate** may replace any range with one line, labelled as theirs, with a way back to the published record. Where no public body publishes a record (unit trusts, PRS, shares, ETFs, REITs, gold, other investments), there's no projection until the person types a rate, and Petawang never suggests one.
+- **Bounds are typing guards, not advice:** market items −50.00% to +50.00% a year; deposits and schemes 0.00% or more, with EPF Konvensional's 2.50% legal minimum shown as a fact when a lower rate is typed.

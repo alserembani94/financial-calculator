@@ -112,7 +112,11 @@ function expectSourceLines(min: number) {
 	expect(lines.length).toBeGreaterThanOrEqual(min);
 	for (const line of lines) {
 		const p = line.closest("p") as HTMLElement;
-		expect(p.textContent).toMatch(/‹CONTROLS\.checked› \d/);
+		// KWSP's voluntary contributions' pages on /epf (#321) couldn't be opened (`unopened`), so
+		// they show no "Checked" date. On this English page, KWSP is EPF (PM321-3).
+		expect(p.textContent).toMatch(
+			/‹CONTROLS\.checked› \d|^‹CONTROLS\.source›: EPF, i-\w+ ‹CONTROLS\.newTab›\.$/,
+		);
 		expect(within(p).getByRole("link")).toHaveAccessibleName(
 			/ ‹CONTROLS\.newTab›$/,
 		);

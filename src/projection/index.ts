@@ -136,6 +136,19 @@ export interface NoProjection {
 
 export type Projection = Projected | NoProjection;
 
+/**
+ * EPF's tiers at 60 in a calendar year: that year's Basic Savings at 60 (a year before the first
+ * published one uses the first figure), Adequate and Enhanced. Your map's, and the Simulator's at
+ * retirement age 60 (ADR-0011).
+ */
+export function tiersFor(year: number): Tiers {
+	return {
+		basic: basicSavingsFor(Math.max(year, FIRST_BASIC_SAVINGS_YEAR)),
+		adequate: ADEQUATE_AT_60,
+		enhanced: ENHANCED_AT_60,
+	};
+}
+
 /** n / d to the nearest whole number, halves up, for n >= 0 and d > 0. */
 const divHalfUp = (n: bigint, d: bigint) => (2n * n + d) / (2n * d);
 
@@ -143,7 +156,7 @@ const divHalfUp = (n: bigint, d: bigint) => (2n * n + d) / (2n * d);
  * One year in today's money: the dividend on the balance, half a year's dividend on the year's
  * contributions, less inflation. Doubled throughout, so an odd dividend's half stays whole.
  */
-function yearOn(
+export function yearOn(
 	balance: Sen,
 	contributions: Sen,
 	dividend: number,
@@ -156,7 +169,7 @@ function yearOn(
 }
 
 /** Today's money in ringgit of the year, `years` from now: x (1 + inflation)^years, to the sen. */
-function inRinggitOfTheYear(
+export function inRinggitOfTheYear(
 	amount: Sen,
 	inflation: number,
 	years: number,
@@ -167,14 +180,50 @@ function inRinggitOfTheYear(
 	);
 }
 
+/** What a projected amount is shown to: RM1,000 (Your map's W1; the Simulator's, PM317-5). */
+export const SHOWN_TO: Sen = 100_000;
+
+/**
+ * A projected amount as shown (W1): to the nearest RM1,000, halves up. With `basic` (Basic Savings
+ * at 60, where Your map's signal is worked out on the exact amount, CR87-4), never across it: an
+ * amount below it that would round up to it or past it is shown rounded down instead, so the
+ * figure and the signal always agree. Basic Savings is a whole RM1,000 (a data test checks), so an
+ * amount at or above it never rounds below it. Your map's and the Simulator's (#317), so a figure
+ * both show reads the same on each.
+ */
+export function shownAmount(amount: Sen, basic?: Sen): Sen {
+	const nearest = Math.floor((amount + SHOWN_TO / 2) / SHOWN_TO) * SHOWN_TO;
+	if (basic !== undefined && amount < basic && nearest >= basic)
+		return Math.floor(amount / SHOWN_TO) * SHOWN_TO;
+	return nearest;
+}
+
 /** The EPF counted to retirement savings in the year at this age, from the breakdown. */
 function contributionsAt(details: Details, age: number, rulesYear: Year) {
+	// 75% of 12 months is 9: whole sen, with no rounding.
+	return epfContributionsAt(
+		details,
+		age,
+		rulesYear,
+		age < ALL_COUNTED_FROM_AGE ? 9 : 12,
+	);
+}
+
+/**
+ * EPF's employee and employer contributions for `months` months of the year at this age, from the
+ * breakdown under `rulesYear`'s rules, with these Details' salary: whole sen. What you own's EPF
+ * entry (./item.ts) counts all 12 months, into every account.
+ */
+export function epfContributionsAt(
+	details: Details,
+	age: number,
+	rulesYear: Year,
+	months: number,
+) {
 	const { epf } = breakdown(
 		{ ...details, age },
 		{ ...DEFAULT_OPTIONS, year: rulesYear },
 	);
-	// 75% of 12 months is 9: whole sen, with no rounding.
-	const months = age < ALL_COUNTED_FROM_AGE ? 9 : 12;
 	return { employee: epf.employee * months, employer: epf.employer * months };
 }
 
@@ -210,11 +259,7 @@ export function projection(
 	const dividends =
 		options.assumptions?.dividends ?? DIVIDEND_SCENARIOS[options.savings];
 	const inflation = options.assumptions?.inflation ?? INFLATION_BP;
-	const tiers = options.assumptions?.tiers ?? {
-		basic: basicSavingsFor(Math.max(options.year, FIRST_BASIC_SAVINGS_YEAR)),
-		adequate: ADEQUATE_AT_60,
-		enhanced: ENHANCED_AT_60,
-	};
+	const tiers = options.assumptions?.tiers ?? tiersFor(options.year);
 	const years = RETIREMENT_AGE - details.age;
 	const yearly = Array.from({ length: years }, (_, i) =>
 		contributionsAt(details, details.age + i, rulesYear),

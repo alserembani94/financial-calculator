@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
+import { TOOL_PAGES } from "../src/site/site-pages";
 import { expect, test } from "./fixtures";
 import { savedRecord } from "./map";
 import { forbidOffsite, SALARY_KEY, setTextSize, sideways } from "./page";
@@ -33,30 +34,51 @@ const nav = (page: Page) =>
 	header(page).getByRole("navigation", { name: pageWords(page).NAV.name });
 const more = (page: Page) =>
 	nav(page).getByRole("button", { name: pageWords(page).NAV.more });
+const tools = (page: Page) =>
+	nav(page).getByRole("button", { name: pageWords(page).NAV.tools });
 /** Salary's first field, on the Salary page in the language of `path` (default English). */
 const salaryField = (page: Page, path = "/salary") =>
 	page.getByRole("textbox", { name: salaryLabels(path).salary });
 
-type MainPage = "salary" | "commitments" | "map";
+type MainPage = "salary" | "map";
+/** A page under Tools (#324). */
+type ToolPage = "commitments" | "tax-relief" | "what-you-own" | "simulator";
 type SubPage = "epf" | "socso" | "eis" | "pcb";
 /** A page under More (#166): an article's own page marks Articles too. */
-type MorePage = "articles" | "about" | "ccris" | "interest";
+type MorePage =
+	| "articles"
+	| "about"
+	| "ccris"
+	| "interest"
+	| "reliefs"
+	| "savings-and-investments"
+	| "check-a-firm";
 /** Every page, English and Malay, and what its navigation marks, by the page's key. */
 const PAGES: {
 	path: string;
 	current: MainPage | null;
+	tool?: ToolPage;
 	sub?: SubPage;
 	more?: MorePage;
 	/** The page is in `more`'s section, not that page: an article, under Articles (#167). */
 	section?: true;
 }[] = [
 	{ path: "/salary", current: "salary" },
-	{ path: "/commitments", current: "commitments" },
+	// Under Tools (#324), at its old address.
+	{ path: "/commitments", current: null, tool: "commitments" },
+	// Tax relief (#326), the second card.
+	{ path: "/tax-relief", current: null, tool: "tax-relief" },
+	// What you own (#307), the third card.
+	{ path: "/what-you-own", current: null, tool: "what-you-own" },
+	// The Simulator (#317), the fourth and last card.
+	{ path: "/simulator", current: null, tool: "simulator" },
 	{ path: "/map", current: "map" },
 	{ path: "/epf", current: null, sub: "epf" },
 	{ path: "/socso", current: null, sub: "socso" },
 	{ path: "/eis", current: null, sub: "eis" },
 	{ path: "/pcb", current: null, sub: "pcb" },
+	// How tax relief works (#334), in More's Deductions section after PCB, by its title.
+	{ path: "/reliefs", current: null, more: "reliefs" },
 	{ path: "/articles", current: null, more: "articles" },
 	{
 		path: "/articles/belanjawan-2027",
@@ -69,11 +91,23 @@ const PAGES: {
 	{ path: "/ccris", current: null, more: "ccris" },
 	// How loan interest works (#225), after it.
 	{ path: "/interest", current: null, more: "interest" },
+	// Kinds of savings and investments (#308), in More's Savings and investments section.
+	{
+		path: "/savings-and-investments",
+		current: null,
+		more: "savings-and-investments",
+	},
+	// How to check a firm or scheme (#321), after it.
+	{ path: "/check-a-firm", current: null, more: "check-a-firm" },
 	{ path: "/no-such-page", current: null },
 	{ path: "/ms/salary", current: "salary" },
-	{ path: "/ms/commitments", current: "commitments" },
+	{ path: "/ms/commitments", current: null, tool: "commitments" },
+	{ path: "/ms/tax-relief", current: null, tool: "tax-relief" },
+	{ path: "/ms/what-you-own", current: null, tool: "what-you-own" },
+	{ path: "/ms/simulator", current: null, tool: "simulator" },
 	{ path: "/ms/map", current: "map" },
 	{ path: "/ms/epf", current: null, sub: "epf" },
+	{ path: "/ms/reliefs", current: null, more: "reliefs" },
 	{ path: "/ms/articles", current: null, more: "articles" },
 	{
 		path: "/ms/articles/belanjawan-2027",
@@ -84,6 +118,12 @@ const PAGES: {
 	{ path: "/ms/about", current: null, more: "about" },
 	{ path: "/ms/ccris", current: null, more: "ccris" },
 	{ path: "/ms/interest", current: null, more: "interest" },
+	{
+		path: "/ms/savings-and-investments",
+		current: null,
+		more: "savings-and-investments",
+	},
+	{ path: "/ms/check-a-firm", current: null, more: "check-a-firm" },
 	{ path: "/ms/no-such-page", current: null },
 ];
 
@@ -181,8 +221,8 @@ const LAPTOP_ROW: Record<string, [string, number | null][]> = {
 		["petawang", 0],
 		// The row's gap-x-3 on Salary, and the navigation's ms-6.
 		["Salary", 12 + 24],
-		// The navigation's gap-1.
-		["Commitments", 4],
+		// The navigation's gap-1. Tools (#324) is a button, as More is.
+		["Tools", 4],
 		["Your map", 4],
 		["More", 4],
 		// The language link's short name, then its full name for screen readers only (#217).
@@ -194,7 +234,7 @@ const LAPTOP_ROW: Record<string, [string, number | null][]> = {
 		["petawang", 0],
 		// The row's gap-x-4, and the navigation's ms-6.
 		["Salary", 16 + 24],
-		["Commitments", 4],
+		["Tools", 4],
 		["Your map", 4],
 		["More", 4],
 		["Edit details", null],
@@ -324,8 +364,8 @@ test.describe("below lg, and with 200% text", () => {
 });
 
 test.describe("the page shown is marked", () => {
-	for (const { path, current, sub, more: under, section } of PAGES)
-		test(`${path}: ${current ?? sub ?? under ?? "nothing"}, to the eye and for screen readers`, async ({
+	for (const { path, current, tool, sub, more: under, section } of PAGES)
+		test(`${path}: ${current ?? tool ?? sub ?? under ?? "nothing"}, to the eye and for screen readers`, async ({
 			page,
 		}) => {
 			await seed(page);
@@ -350,6 +390,28 @@ test.describe("the page shown is marked", () => {
 					await other.first().evaluate((a) => getComputedStyle(a).color),
 				);
 			} else await expect(marked).toHaveCount(0);
+			// Tools (#324): a tool's page marks it, and ticks the tool's card.
+			if (tool) {
+				await expect(tools(page)).toHaveCSS(
+					"text-decoration-line",
+					"underline",
+				);
+				await expect(tools(page)).toHaveAccessibleDescription(NAV.hasThisPage);
+				await tools(page).click();
+				await expect(
+					page.getByRole("menuitem", {
+						name: `${NAV[tool]} ${NAV.thisPage}`,
+					}),
+				).toBeVisible();
+				await expect(page.locator("[role=menuitem][data-current]")).toHaveCount(
+					1,
+				);
+				await page.keyboard.press("Escape");
+				await expect(page.getByRole("menu")).toBeHidden();
+			} else {
+				await expect(tools(page)).toHaveCSS("text-decoration-line", "none");
+				await expect(tools(page)).not.toHaveAttribute("aria-describedby");
+			}
 			// More (#166, #217): a deduction page on its own page, Articles on the list, About on
 			// About, and on an article Articles as this page's section, never "(this page)" (#167,
 			// PM166-1).
@@ -399,6 +461,11 @@ test.describe("with the keyboard", () => {
 		await seed(page);
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.goto("/map");
+		// Your map's page and chart load in their own chunks. On CI (run 49004063174) the first Tab
+		// left focus on the body, most likely sent while they were still mounting. Start once the
+		// page is whole.
+		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+		await page.waitForLoadState("networkidle");
 		await page.locator("body").focus();
 		const stops: string[] = [];
 		for (let i = 0; i < 8; i++) {
@@ -408,7 +475,7 @@ test.describe("with the keyboard", () => {
 		expect(stops).toEqual([
 			"a: petawang",
 			"a: Salary",
-			"a: Commitments",
+			"button: Tools",
 			"a: Your map",
 			"button: More",
 			"a: Edit details",
@@ -422,15 +489,22 @@ test.describe("with the keyboard", () => {
 		await page.keyboard.press("Enter");
 		const menu = page.getByRole("menu", { name: "More" });
 		await expect(menu).toBeVisible();
-		await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
+		await expect(
+			page.getByRole("menuitem", { name: "EPF", exact: true }),
+		).toBeFocused();
+		// Your EPF accounts (#321), a section of EPF's page, comes right after it.
 		await page.keyboard.press("ArrowDown");
-		await expect(page.getByRole("menuitem", { name: "SOCSO" })).toBeFocused();
+		await expect(
+			page.getByRole("menuitem", { name: "Your EPF accounts" }).first(),
+		).toBeFocused();
 		await page.keyboard.press("Escape");
 		await expect(menu).toBeHidden();
 		await expect(more(page)).toBeFocused();
 		// ArrowDown opens it too; typing a name jumps there; Enter follows it.
 		await page.keyboard.press("ArrowDown");
-		await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
+		await expect(
+			page.getByRole("menuitem", { name: "EPF", exact: true }),
+		).toBeFocused();
 		await page.keyboard.type("P");
 		await expect(page.getByRole("menuitem", { name: "PCB" })).toBeFocused();
 		await page.keyboard.press("Enter");
@@ -453,10 +527,17 @@ test.describe("with the keyboard", () => {
 		await page.keyboard.press("Enter");
 		const menu = page.getByRole("menu", { name: NAV.more });
 		await expect(menu).toBeVisible();
-		await expect(menu.getByRole("menuitem", { name: "KWSP" })).toBeFocused();
-		// Its three sections, each a group named by its heading (#217, #224).
-		await expect(menu.getByRole("group")).toHaveCount(3);
-		for (const name of [NAV.guidesDeductions, NAV.guidesLoans, NAV.petawang])
+		await expect(
+			menu.getByRole("menuitem", { name: "KWSP", exact: true }),
+		).toBeFocused();
+		// Its four sections, each a group named by its heading (#217, #224, #308).
+		await expect(menu.getByRole("group")).toHaveCount(4);
+		for (const name of [
+			NAV.guidesDeductions,
+			NAV.guidesLoans,
+			NAV.guidesSavings,
+			NAV.petawang,
+		])
 			await expect(menu.getByRole("group", { name })).toBeVisible();
 		await expect(
 			menu.getByRole("menuitem", { name: NAV.ccris }),
@@ -464,6 +545,22 @@ test.describe("with the keyboard", () => {
 		await expect(
 			menu.getByRole("menuitem", { name: NAV.interest }),
 		).toHaveAccessibleDescription(NAV.lines.interest);
+		await expect(
+			menu.getByRole("menuitem", { name: NAV["savings-and-investments"] }),
+		).toHaveAccessibleDescription(NAV.lines["savings-and-investments"]);
+		await expect(
+			menu.getByRole("menuitem", { name: NAV.reliefs }),
+		).toHaveAccessibleDescription(NAV.lines.reliefs);
+		// How to check a firm or scheme, and Your EPF accounts under both groups (#321).
+		await expect(
+			menu.getByRole("menuitem", { name: NAV["check-a-firm"] }),
+		).toHaveAccessibleDescription(NAV.lines["check-a-firm"]);
+		const accounts = menu.getByRole("menuitem", { name: NAV["epf-accounts"] });
+		await expect(accounts).toHaveCount(2);
+		for (const item of await accounts.all()) {
+			await expect(item).toHaveAccessibleDescription(NAV.lines["epf-accounts"]);
+			await expect(item).toHaveAttribute("href", "/ms/epf#your-epf-accounts");
+		}
 		// Each with its line, as its description.
 		await expect(
 			menu.getByRole("menuitem", { name: NAV.articles }),
@@ -502,9 +599,13 @@ test.describe("with the keyboard", () => {
 			await more(page).focus();
 			await page.keyboard.press("Enter");
 			const menu = page.getByRole("menu", { name: "More" });
-			await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
+			await expect(
+				page.getByRole("menuitem", { name: "EPF", exact: true }),
+			).toBeFocused();
 			await page.keyboard.press("ArrowDown");
-			await expect(page.getByRole("menuitem", { name: "SOCSO" })).toBeFocused();
+			await expect(
+				page.getByRole("menuitem", { name: "Your EPF accounts" }).first(),
+			).toBeFocused();
 			await page.keyboard.press(key);
 			await expect(menu).toBeHidden();
 			await expect(more(page)).toHaveAttribute("aria-expanded", "false");
@@ -551,7 +652,9 @@ test.describe("with the keyboard", () => {
 			await more(page).focus();
 			await page.keyboard.press("Enter");
 			const menu = page.getByRole("menu", { name: "More" });
-			await expect(page.getByRole("menuitem", { name: "EPF" })).toBeFocused();
+			await expect(
+				page.getByRole("menuitem", { name: "EPF", exact: true }),
+			).toBeFocused();
 			// Not on the list itself.
 			const box = await menu.boundingBox();
 			if (!box) throw new Error("no menu");
@@ -596,10 +699,23 @@ test.describe("with the keyboard", () => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await page.goto("/ms/about");
 		await more(page).focus();
-		// Up opens it on its last page, About, and goes back through Articles and the Loans and credit
-		// guides (#224, #225) to the deductions.
+		// Up opens it on its last page, About, and goes back through Articles, the Savings and
+		// investments group's Your EPF accounts and How to check a firm or scheme (#321) and its
+		// first guide (#308), and the Loans and credit guides (#224, #225), to the deductions.
 		await page.keyboard.press("ArrowUp");
 		await page.keyboard.press("ArrowUp");
+		await page.keyboard.press("ArrowUp");
+		await expect(
+			page.getByRole("menuitem", { name: "Akaun KWSP anda" }).last(),
+		).toBeFocused();
+		await page.keyboard.press("ArrowUp");
+		await expect(
+			page.getByRole("menuitem", { name: "Cara menyemak syarikat atau skim" }),
+		).toBeFocused();
+		await page.keyboard.press("ArrowUp");
+		await expect(
+			page.getByRole("menuitem", { name: "Jenis simpanan dan pelaburan" }),
+		).toBeFocused();
 		await page.keyboard.press("ArrowUp");
 		await expect(
 			page.getByRole("menuitem", { name: "Cara faedah pinjaman dikira" }),
@@ -607,6 +723,11 @@ test.describe("with the keyboard", () => {
 		await page.keyboard.press("ArrowUp");
 		await expect(
 			page.getByRole("menuitem", { name: "Apa itu CCRIS?" }),
+		).toBeFocused();
+		// How tax relief works (#334), the last of the deductions.
+		await page.keyboard.press("ArrowUp");
+		await expect(
+			page.getByRole("menuitem", { name: "Memahami pelepasan cukai" }),
 		).toBeFocused();
 		await page.keyboard.press("ArrowUp");
 		await expect(page.getByRole("menuitem", { name: "PCB" })).toBeFocused();
@@ -618,8 +739,24 @@ test.describe("with the keyboard", () => {
 // The dropdown with a mouse (#164); every case in detail is in site-nav.spec.ts, on the showcase.
 test.describe("with a mouse", () => {
 	for (const [path, label, headings] of [
-		["/epf", "More", ["Guides: Deductions", "Guides: Loans and credit"]],
-		["/ms/epf", "Lagi", ["Panduan: Potongan", "Panduan: Pinjaman dan kredit"]],
+		[
+			"/epf",
+			"More",
+			[
+				"Guides: Deductions",
+				"Guides: Loans and credit",
+				"Guides: Savings and investments",
+			],
+		],
+		[
+			"/ms/epf",
+			"Lagi",
+			[
+				"Panduan: Potongan",
+				"Panduan: Pinjaman dan kredit",
+				"Panduan: Simpanan dan pelaburan",
+			],
+		],
 	] as const)
 		test(`${path}: "${label}" at 1160px, one row; the drawer heads its Guides as More's sections (#224)`, async ({
 			page,
@@ -638,6 +775,47 @@ test.describe("with a mouse", () => {
 				await expect(
 					page.getByRole("dialog").getByRole("heading", { name }),
 				).toBeVisible();
+		});
+
+	// In Malay, "Panduan: Simpanan dan pelaburan" wraps at both widths; its column's first page
+	// still starts on the others' line.
+	for (const path of ["/epf", "/ms/epf"])
+		test(`${path}: More's columns start their first pages on one line at 1160px and 1280px (PM308-5)`, async ({
+			page,
+		}) => {
+			await seed(page);
+			for (const width of [1160, 1280]) {
+				await page.setViewportSize({ width, height: 800 });
+				await page.goto(path);
+				await more(page).click();
+				const menu = page.getByRole("menu", {
+					name: pageWords(page).NAV.more,
+				});
+				await expect(menu).toBeVisible();
+				const groups = menu.getByRole("group");
+				await expect(groups).toHaveCount(4);
+				// Each heading's hidden copies of the other titles stay out of its section's name.
+				for (const group of await groups.all())
+					await expect(group).toHaveAccessibleName(
+						exactly(await group.locator("header").innerText()),
+					);
+				// All in one frame, as the list may still be sliding in.
+				const tops = await groups.evaluateAll((all) =>
+					all.map(
+						(group) =>
+							group.querySelector('[role="menuitem"]')?.getBoundingClientRect()
+								.top ?? Number.NaN,
+					),
+				);
+				const [first = 0] = tops;
+				for (const top of tops)
+					expect(
+						Math.abs(top - first),
+						`${path} ${width}px: ${tops.join(", ")}`,
+					).toBeLessThanOrEqual(1);
+				await page.keyboard.press("Escape");
+				await expect(menu).toBeHidden();
+			}
 		});
 
 	test("resting on the dropdown opens it without moving focus; leaving or Escape closes it", async ({
@@ -923,8 +1101,21 @@ const axeViolations = (page: Page) =>
 	});
 
 test.describe("axe at 1280px", () => {
-	for (const path of ["/salary", "/map", "/epf", "/about", "/ms/no-such-page"])
-		test(`${path}: nothing, in light and dark, with the dropdown and Change display open`, async ({
+	for (const path of [
+		"/salary",
+		"/commitments",
+		"/ms/commitments",
+		"/tax-relief",
+		"/what-you-own",
+		"/ms/what-you-own",
+		"/simulator",
+		"/ms/simulator",
+		"/map",
+		"/epf",
+		"/about",
+		"/ms/no-such-page",
+	])
+		test(`${path}: nothing, in light and dark, with More, Tools and Change display open`, async ({
 			browser,
 		}) => {
 			for (const theme of ["light", "dark"] as const) {
@@ -953,6 +1144,17 @@ test.describe("axe at 1280px", () => {
 				await atRest();
 				expect(await axeViolations(page), `${theme} dropdown`).toEqual([]);
 				await page.keyboard.press("Escape");
+				await expect(page.getByRole("menu")).toHaveCount(0);
+				// Tools' row of cards (#324).
+				await tools(page).click();
+				await page
+					.getByRole("menu", { name: pageWords(page).NAV.tools })
+					.waitFor();
+				await page.mouse.move(0, 0);
+				await atRest();
+				expect(await axeViolations(page), `${theme} Tools`).toEqual([]);
+				await page.keyboard.press("Escape");
+				await expect(page.getByRole("menu")).toHaveCount(0);
 				const { DISPLAY } = pageWords(page);
 				await header(page)
 					.getByRole("button", { name: DISPLAY.button })
@@ -989,14 +1191,20 @@ test.describe("More with a mouse (#166)", () => {
 			await expect(menu).toBeVisible();
 			await expect(more(page)).toHaveAttribute("aria-expanded", "true");
 			expect(await focused(page)).toBe(before);
-			// Its pages, the deductions', the Loans and credit guides' and Petawang's, the current one
-			// ticked.
-			await expect(menu.getByRole("menuitem")).toHaveCount(8);
+			// Its pages, the deductions' with How tax relief works (#334), the Loans and credit guides',
+			// the Savings and investments guides' (#308, #321), Your EPF accounts under both groups
+			// (#321), and Petawang's, the current one ticked.
+			await expect(menu.getByRole("menuitem")).toHaveCount(13);
 			await expect(page.locator("[role=menuitem][data-current]")).toHaveCount(
 				1,
 			);
-			// Away, below the list's area: it closes.
-			await page.mouse.move(m.x, 700);
+			// Away, beside the list's area (it reaches 16px round the list): it closes. Not below it:
+			// the Malay list, with Your EPF accounts under two groups (#321), can run to the foot of an
+			// 800px window where CI draws text a little wider.
+			const list = await menu.boundingBox();
+			if (!list) throw new Error("no menu");
+			expect(list.x).toBeGreaterThan(40);
+			await page.mouse.move(list.x - 40, list.y + list.height / 2);
 			await expect(menu).toBeHidden();
 			// Again, then Escape closes a list the mouse opened, with the mouse still on the button.
 			await page.mouse.move(m.x, m.y);
@@ -1006,3 +1214,353 @@ test.describe("More with a mouse (#166)", () => {
 			expect(await focused(page)).toBe(before);
 		});
 });
+
+// The Savings and investments section (#308) makes More four columns: at the narrowest laptop
+// width and the widest, in both languages and at 200% text where the header is still one row, the
+// four sit side by side in reading order, inside the window, with no item cut short, and the arrow
+// keys reach the new page after the Loans and credit guides.
+test.describe("More's four sections (#308)", () => {
+	for (const [path, width, textSize] of [
+		["/savings-and-investments", 1160, 100],
+		["/ms/savings-and-investments", 1160, 100],
+		["/epf", 2560, 100],
+		["/ms/epf", 2560, 200],
+	] as const)
+		test(`${path} at ${width}px, ${textSize}% text: four columns side by side, nothing cut`, async ({
+			page,
+		}) => {
+			await seed(page);
+			if (textSize !== 100) await setTextSize(page, textSize);
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(path);
+			const { NAV } = pageWords(page);
+			await more(page).focus();
+			await page.keyboard.press("Enter");
+			const menu = page.getByRole("menu", { name: NAV.more });
+			await expect(menu).toBeVisible();
+			await page.waitForFunction(() =>
+				document.getAnimations().every((a) => a.playState !== "running"),
+			);
+			const names = [
+				NAV.guidesDeductions,
+				NAV.guidesLoans,
+				NAV.guidesSavings,
+				NAV.petawang,
+			];
+			const boxes = [];
+			for (const name of names) {
+				const box = await menu.getByRole("group", { name }).boundingBox();
+				if (!box) throw new Error(`${name} not shown`);
+				boxes.push(box);
+			}
+			for (const [i, box] of boxes.entries()) {
+				expect(Math.abs(box.y - boxes[0].y), names[i]).toBeLessThanOrEqual(1);
+				expect(box.x, names[i]).toBeGreaterThanOrEqual(0);
+				expect(box.x + box.width, names[i]).toBeLessThanOrEqual(width);
+				if (i > 0)
+					expect(box.x, names[i]).toBeGreaterThanOrEqual(
+						boxes[i - 1].x + boxes[i - 1].width,
+					);
+			}
+			// No item's name or line cut short, and nothing scrolls sideways. A visually hidden
+			// "(this page)" is clipped on purpose, so it's left out.
+			const cut = await menu.evaluate((list) =>
+				[...list.querySelectorAll<HTMLElement>("[role=menuitem] *")]
+					.filter((el) => {
+						const style = getComputedStyle(el);
+						const hidden =
+							style.clipPath === "inset(50%)" ||
+							(style.clip !== "auto" && style.clip !== "") ||
+							el.getBoundingClientRect().width <= 1;
+						return !hidden && el.scrollWidth > el.clientWidth + 1;
+					})
+					.map((el) => el.textContent),
+			);
+			expect(cut).toEqual([]);
+			expect(await sideways(page)).toBe(0);
+			// The new page comes after the Loans and credit guides, by the keys.
+			const item = menu.getByRole("menuitem", {
+				name: new RegExp(`^${NAV["savings-and-investments"]}`),
+			});
+			await expect(item).toHaveAttribute(
+				"href",
+				path.startsWith("/ms/")
+					? "/ms/savings-and-investments"
+					: "/savings-and-investments",
+			);
+			const interest = menu.getByRole("menuitem", {
+				name: new RegExp(`^${NAV.interest}`),
+			});
+			await interest.focus();
+			await page.keyboard.press("ArrowDown");
+			await expect(item).toBeFocused();
+		});
+});
+
+// Tools (#324, decision #289): Salary, Tools, Your map, More; Tools opens the same full-width panel
+// as More, with the tools as one row of cards, and works as More does (hover, click, keyboard,
+// Escape, less motion). Commitments is its first card, at its old address.
+test.describe("Tools (#324)", () => {
+	// Tax relief (#326) and its guide, How tax relief works (#334), as well (#335): a tool's page
+	// marks Tools, and the guide is under More.
+	for (const path of [
+		"/salary",
+		"/ms/salary",
+		"/commitments",
+		"/ms/commitments",
+		"/tax-relief",
+		"/ms/tax-relief",
+		"/reliefs",
+		"/ms/reliefs",
+		// With More's fourth section (#308) on its own page.
+		"/savings-and-investments",
+		"/ms/savings-and-investments",
+		// And its second page (#321).
+		"/check-a-firm",
+		"/ms/check-a-firm",
+	])
+		test(`${path}: reads Salary, Tools, Your map, More in the page's language, one row at laptop widths`, async ({
+			page,
+		}) => {
+			await seed(page);
+			for (const width of [1160, 1280, 1366, 1440]) {
+				await page.setViewportSize({ width, height: 800 });
+				await page.goto(path);
+				const { NAV } = pageWords(page);
+				await expect(
+					nav(page).locator(":scope > ul > li > :is(a, button)"),
+				).toHaveText([NAV.salary, NAV.tools, NAV.map, NAV.more]);
+				expect(NAV.tools).toBe(path.startsWith("/ms") ? "Alatan" : "Tools");
+				// No top-level link to a tool: their one way in is Tools (and the drawer's group).
+				for (const name of [NAV.commitments, NAV["tax-relief"]])
+					await expect(nav(page).getByRole("link", { name })).toHaveCount(0);
+				await expectOneRow(page, path, `${width}px with Tools`);
+			}
+		});
+
+	test("the panel spans the header row as More's does, its cards in one row inside the window", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1160, height: 800 });
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await page.goto("/ms/map");
+		const { NAV } = pageWords(page);
+		const box = async (name: string) => {
+			const menu = page.getByRole("menu", { name });
+			await expect(menu).toBeVisible();
+			await expect
+				.poll(() =>
+					page.evaluate(() =>
+						document.getAnimations().some((a) => a.playState === "running"),
+					),
+				)
+				.toBe(false);
+			const b = await page
+				.locator("header [data-trigger=MenuTrigger]")
+				.boundingBox();
+			if (!b) throw new Error(`no ${name} panel`);
+			return b;
+		};
+		await more(page).click();
+		const morePanel = await box(NAV.more);
+		await page.keyboard.press("Escape");
+		await tools(page).click();
+		const toolsPanel = await box(NAV.tools);
+		// The same left edge and width, whichever button opened it.
+		expect(Math.abs(toolsPanel.x - morePanel.x)).toBeLessThanOrEqual(1);
+		expect(Math.abs(toolsPanel.width - morePanel.width)).toBeLessThanOrEqual(1);
+		const card = page.getByRole("menuitem", { name: NAV.commitments });
+		await expect(card).toHaveAccessibleDescription(NAV.lines.commitments);
+		const c = await card.boundingBox();
+		if (!c) throw new Error("no card");
+		expect(c.x).toBeGreaterThanOrEqual(toolsPanel.x);
+		expect(c.x + c.width).toBeLessThanOrEqual(toolsPanel.x + toolsPanel.width);
+		// A quarter of the row, less its gaps: room for three more cards beside it.
+		expect(c.width).toBeLessThan(toolsPanel.width / 4);
+		expect(c.width).toBeGreaterThan(toolsPanel.width / 4 - 40);
+		expect(await sideways(page)).toBe(0);
+	});
+
+	test("with the keyboard: Enter opens it on Commitments, Escape back, Enter follows, then Tools is marked", async ({
+		page,
+	}) => {
+		await seed(page);
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("/salary");
+		await tools(page).focus();
+		// Focus alone opens nothing.
+		await expect(tools(page)).toHaveAttribute("aria-expanded", "false");
+		await page.keyboard.press("Enter");
+		const menu = page.getByRole("menu", { name: "Tools" });
+		await expect(menu).toBeVisible();
+		const card = menu.getByRole("menuitem", { name: "Commitments" });
+		await expect(card).toBeFocused();
+		// Down and Right move along the row and wrap round, back to it after one press per card
+		// (CR324-2: however many tools there are).
+		for (const key of ["ArrowDown", "ArrowRight"]) {
+			for (let i = 0; i < TOOL_PAGES.length; i++)
+				await page.keyboard.press(key);
+			await expect(card).toBeFocused();
+		}
+		// Right to Tax relief's card beside it (#326), Left back, and Left again wraps to the last.
+		const taxRelief = menu.getByRole("menuitem", { name: "Tax relief" });
+		await page.keyboard.press("ArrowRight");
+		await expect(taxRelief).toBeFocused();
+		await page.keyboard.press("ArrowLeft");
+		await expect(card).toBeFocused();
+		await page.keyboard.press("ArrowLeft");
+		await expect(menu.getByRole("menuitem").last()).toBeFocused();
+		await page.keyboard.press("ArrowRight");
+		await expect(card).toBeFocused();
+		await page.keyboard.press("Escape");
+		await expect(menu).toBeHidden();
+		await expect(tools(page)).toBeFocused();
+		// Tab in the open list closes it and moves on from Tools, to Your map (the menu button pattern).
+		// Up opens it on the last card.
+		await page.keyboard.press("ArrowUp");
+		await expect(menu.getByRole("menuitem").last()).toBeFocused();
+		await page.keyboard.press("Tab");
+		await expect(menu).toBeHidden();
+		expect(await focused(page)).toBe("a: Your map");
+		await page.keyboard.press("Shift+Tab");
+		expect(await focused(page)).toBe("button: Tools");
+		await page.keyboard.press("Enter");
+		await expect(card).toBeFocused();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/commitments$/);
+		await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+		await expect(tools(page)).toHaveAccessibleDescription(
+			"This page is in this list",
+		);
+	});
+
+	test("with a mouse: resting opens it without moving focus, More opens at once from it, leaving closes", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("/ms/about");
+		const { NAV } = pageWords(page);
+		const centre = async (l: Locator) => {
+			const b = await l.boundingBox();
+			if (!b) throw new Error("not shown");
+			return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+		};
+		await page.locator("body").focus();
+		const before = await focused(page);
+		const t = await centre(tools(page));
+		const start = Date.now();
+		await page.mouse.move(t.x, t.y);
+		const toolsMenu = page.getByRole("menu", { name: NAV.tools });
+		await expect(toolsMenu).toBeVisible();
+		expect(Date.now() - start).toBeGreaterThanOrEqual(100);
+		expect(await focused(page)).toBe(before);
+		// Down onto the card: still open, and focus hasn't moved.
+		const card = await centre(
+			toolsMenu.getByRole("menuitem", { name: NAV.commitments }),
+		);
+		await page.mouse.move(card.x, card.y, { steps: 6 });
+		await page.waitForTimeout(450);
+		await expect(toolsMenu).toBeVisible();
+		expect(await focused(page)).toBe(before);
+		// Back up and across to More: it opens at once, and Tools closes.
+		const m = await centre(more(page));
+		await page.mouse.move(t.x, t.y, { steps: 4 });
+		await page.mouse.move(m.x, m.y, { steps: 4 });
+		await expect(page.getByRole("menu", { name: NAV.more })).toBeVisible();
+		await expect(toolsMenu).toBeHidden();
+		await expect(tools(page)).toHaveAttribute("aria-expanded", "false");
+		// Back to Tools, then away: closed after 300ms.
+		await page.mouse.move(t.x, t.y, { steps: 2 });
+		await expect(toolsMenu).toBeVisible();
+		const left = Date.now();
+		await page.mouse.move(t.x, 760);
+		await expect(toolsMenu).toBeHidden();
+		expect(Date.now() - left).toBeGreaterThanOrEqual(300);
+		// Again, then Escape with the mouse on the button.
+		await page.mouse.move(t.x, t.y);
+		await expect(toolsMenu).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(toolsMenu).toBeHidden();
+		expect(await focused(page)).toBe(before);
+		// A click keeps it open, a second click closes it.
+		await page.mouse.click(t.x, t.y);
+		await expect(toolsMenu).toBeVisible();
+		await page.waitForTimeout(450);
+		await expect(toolsMenu).toBeVisible();
+		await page.mouse.click(t.x, t.y);
+		await expect(toolsMenu).toBeHidden();
+	});
+
+	for (const motion of ["no-preference", "reduce"] as const)
+		test(`opens with a fade${motion === "reduce" ? " only, with Less motion" : " and an 8px slide down"}, as More does`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width: 1280, height: 800 });
+			await page.emulateMedia({ reducedMotion: motion });
+			await page.goto("/map");
+			const frames = page.evaluate(async () => {
+				const seen: { y: number; opacity: number }[] = [];
+				for (let i = 0; i < 400 && seen.length < 30; i++) {
+					const panel = document.querySelector<HTMLElement>(
+						'header [data-trigger="MenuTrigger"]',
+					);
+					if (panel) {
+						const style = getComputedStyle(panel);
+						const y = Number.parseFloat(style.translate.split(" ")[1] ?? "0");
+						seen.push({
+							y: Number.isNaN(y) ? 0 : y,
+							opacity: Number(style.opacity),
+						});
+					}
+					await new Promise(requestAnimationFrame);
+				}
+				return seen;
+			});
+			await tools(page).focus();
+			await page.keyboard.press("Enter");
+			const seen = await frames;
+			expect(seen).toHaveLength(30);
+			expect(seen.some((f) => f.opacity > 0 && f.opacity < 1)).toBe(true);
+			if (motion === "reduce") expect(seen.every((f) => f.y === 0)).toBe(true);
+			else {
+				expect(seen.some((f) => f.y < 0 && f.y >= -8)).toBe(true);
+				expect(seen.every((f) => f.y <= 0 && f.y >= -8)).toBe(true);
+			}
+		});
+});
+
+// "Your EPF accounts" (#321) links a section of /epf. Following it from More focuses the section's
+// h2, where the page has scrolled to, not the h1 far above it, and the next Tab goes on from there
+// rather than back to the top (QA321-1, CR321-14): from another page, and from /epf itself.
+for (const from of ["/check-a-firm", "/epf"])
+	test(`More: Enter on Your EPF accounts from ${from} focuses the section's heading (#321)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto(from);
+		const { NAV } = pageWords(page);
+		await more(page).focus();
+		await page.keyboard.press("Enter");
+		const menu = page.getByRole("menu", { name: NAV.more });
+		await menu
+			.getByRole("menuitem", { name: NAV["epf-accounts"] })
+			.first()
+			.focus();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/epf#your-epf-accounts$/);
+		const heading = page.locator("#your-epf-accounts");
+		await expect(heading).toBeFocused();
+		await expect(heading).toHaveText(NAV["epf-accounts"]);
+		await expect(heading).toBeInViewport();
+		await page.keyboard.press("Tab");
+		expect(
+			await page.evaluate(() => {
+				const h = document.getElementById("your-epf-accounts") as HTMLElement;
+				const now = document.activeElement as Element;
+				return Boolean(
+					h.compareDocumentPosition(now) & Node.DOCUMENT_POSITION_FOLLOWING,
+				);
+			}),
+		).toBe(true);
+		expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+	});

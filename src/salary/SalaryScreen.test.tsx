@@ -219,7 +219,7 @@ describe("Salary screen: on the device", () => {
 		// First, the inline question names what goes and what stays (#223, copy §11), and Keep has
 		// focus: nothing is cleared yet.
 		const question = screen.getByRole("group", {
-			name: "This clears everything Petawang keeps about you on this device: your salary, savings and commitments. Language and display settings stay.",
+			name: "This clears everything Petawang keeps about you on this device: your salary, savings, commitments, tax reliefs, what you own and Simulator settings. Language and display settings stay.",
 		});
 		const keep = within(question).getByRole("button", { name: "Keep" });
 		await waitFor(() => expect(keep).toHaveFocus());
@@ -759,5 +759,68 @@ describe("Salary screen: the commitments card (#228, copy §12)", () => {
 				"Your commitments Add your commitments to see what's left after them. Add your commitments",
 			),
 		);
+	});
+});
+
+describe("Salary screen: the way to Tax relief (#333)", () => {
+	const SENTENCE = (year: number) =>
+		`PCB counts only some reliefs. See what else counts for ${year} on Tax relief.`;
+	const lineFor = (year: number) =>
+		screen
+			.getAllByRole("paragraph")
+			.find(
+				(p) => (p.textContent ?? "").replace(/\s+/g, " ") === SENTENCE(year),
+			);
+
+	it("without a salary: in the empty card, for the latest year's rules, linking to /tax-relief", () => {
+		renderInApp(<SalaryScreen />);
+		const card = screen.getByRole("heading", { name: EMPTY.title })
+			.parentElement as HTMLElement;
+		const line = lineFor(LATEST_YEAR) as HTMLElement;
+		expect(card.contains(line)).toBe(true);
+		expect(card.lastElementChild).toBe(line);
+		expect(
+			within(line).getByRole("link", { name: "Tax relief" }),
+		).toHaveAttribute("href", "/tax-relief");
+	});
+
+	it("with a salary: under the tax result, for the year shown, and no figure changes", async () => {
+		saved();
+		const user = userEvent.setup();
+		const { container } = renderInApp(<SalaryScreen />);
+		const card = screen.getByRole("heading", { name: "Where your salary goes" })
+			.parentElement as HTMLElement;
+		const pcb = card.querySelector('[data-figure="pcb"]') as HTMLElement;
+		const list = pcb.closest("ul") as HTMLElement;
+		const line = lineFor(LATEST_YEAR) as HTMLElement;
+		// Right under the deductions, PCB among them, the last thing in their card.
+		expect(list.nextElementSibling).toBe(line);
+		expect(card.lastElementChild).toBe(line);
+		expect(
+			within(line).getByRole("link", { name: "Tax relief" }),
+		).toHaveAttribute("href", "/tax-relief");
+		// One line: the only way to Tax relief on the page.
+		expect(
+			[...container.querySelectorAll("a")].filter(
+				(a) => a.getAttribute("href") === "/tax-relief",
+			),
+		).toHaveLength(1);
+		// The figures are Salary's own, as before (#333): PCB is the breakdown's.
+		const expected = breakdown(
+			{ salary: 500_000, age: 30, status: "single", children: 0 },
+			{ ...DEFAULT_OPTIONS, year: LATEST_YEAR },
+		);
+		expect(pcb.getAttribute("data-sen")).toBe(String(expected.pcb.amount));
+		expect(line.querySelector("[data-figure]")).toBeNull();
+		// The year follows Salary's year option.
+		const other = YEARS.find((y) => y !== LATEST_YEAR) as number;
+		await user.click(
+			screen.getByRole("button", {
+				name: `${LATEST_YEAR} rules, change the year`,
+			}),
+		);
+		await user.click(screen.getByRole("radio", { name: String(other) }));
+		expect(lineFor(other)).toBeDefined();
+		expect(lineFor(LATEST_YEAR)).toBeUndefined();
 	});
 });

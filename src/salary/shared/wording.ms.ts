@@ -49,8 +49,8 @@ export const DEVICE: Words<typeof en.DEVICE> = {
 	cleared: "Dikosongkan daripada peranti ini",
 	returnVisit: "Menggunakan butiran yang disimpan pada peranti ini.",
 	clearConfirm:
-		"Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan dan komitmen. Tetapan bahasa dan paparan kekal.",
-	keep: "Simpan",
+		"Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan, komitmen, pelepasan cukai, senarai Harta anda dan tetapan Simulator. Tetapan bahasa dan paparan kekal.",
+	keep: "Kekalkan",
 };
 
 /** Each begins with the brand's Malay privacy line, word for word (docs/brand.md, "Baris privasi"). */

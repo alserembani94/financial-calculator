@@ -4,7 +4,7 @@
 
 import type { ReactNode } from "react";
 import type { SourceId, Year } from "#/breakdown";
-import type { LoanGuideId, SchemeId } from "#/seo/pages";
+import type { DeductionGuideId, GuideId, SchemeId } from "#/seo/pages";
 import { dotList, formatDate } from "./language";
 
 /** "a, b, c and d": names in an English list, with what goes between them. */
@@ -27,10 +27,16 @@ export const FOOTER = {
 		socso: "SOCSO",
 		eis: "EIS",
 		pcb: "PCB",
-	} satisfies Record<SchemeId, string>,
+		/**
+		 * "How tax relief works" (#334), last in the Deductions line, named by its subject (copy §1,
+		 * `footer.deductions`, draft).
+		 */
+		reliefs: "tax relief",
+	} satisfies Record<SchemeId | DeductionGuideId, string>,
 	/**
 	 * The Deductions group's line, as words and the links in their places: "Deductions: EPF, SOCSO,
-	 * EIS and PCB." `links` come in the footer's scheme order. Typed, not generic, so every
+	 * EIS, PCB and tax relief." (#334). `links` come in the footer's order: the schemes, then the
+	 * Deductions guides. Typed, not generic, so every
 	 * language's line has the same type (`Words`, CR106-1).
 	 */
 	deductions: (links: readonly ReactNode[]): ReactNode[] => [
@@ -45,6 +51,14 @@ export const FOOTER = {
 	 */
 	loans: (links: readonly ReactNode[]): ReactNode[] => [
 		"Loans and credit: ",
+		...dotList(links),
+	],
+	/**
+	 * The Savings and investments group's line (#308, copy §1 "Footer line"): "Savings and
+	 * investments: Kinds of savings and investments", its guides kept apart as the loans line's are.
+	 */
+	savings: (links: readonly ReactNode[]): ReactNode[] => [
+		"Savings and investments: ",
 		...dotList(links),
 	],
 	/** The link to /about (#39), on every page with this footer. */
@@ -84,10 +98,10 @@ export const DISPLAY = {
 } as const;
 
 /**
- * The header's navigation (#119 E): on laptop and wider the main pages, the deduction pages in a
- * "Deductions" dropdown (#164), and Edit details (or Add details) off the Salary page
- * (#121); below that, the same link and a Menu button opening a drawer with the same pages, the
- * language link and the display choices (#122).
+ * The header's navigation (#119 E): on laptop and wider Salary, Tools, Your map and More (#289,
+ * #324), and Edit details (or Add details) off the Salary page (#121); below that, the same link
+ * and a Menu button opening a drawer with the same pages, the language link and the display
+ * choices (#122).
  */
 export const NAV = {
 	/** The navigation landmark's name for screen readers, in the header and in the drawer. */
@@ -95,8 +109,19 @@ export const NAV = {
 	/** The icon-only button that opens the drawer (its name for screen readers), and the drawer's title. */
 	menu: "Menu",
 	salary: "Salary",
-	/** Between Salary and Your map (#218, map #189). */
+	/**
+	 * The laptop header's menu of tools (#289, #324), between Salary and Your map, and the drawer's
+	 * heading over them: the pages that work from your Salary, such as Commitments.
+	 */
+	tools: "Tools",
+	/** A tool, under Tools (#218, then #324): its card's name. */
 	commitments: "Commitments",
+	/** A tool, under Tools (#326, copy §1). */
+	"tax-relief": "Tax relief",
+	/** A tool, under Tools (#307, what-you-own copy §1). */
+	"what-you-own": "What you own",
+	/** A tool, under Tools (#317, what-you-own copy §1). */
+	simulator: "Simulator",
 	map: "Your map",
 	articles: "Articles",
 	about: "About",
@@ -111,33 +136,62 @@ export const NAV = {
 	 */
 	guidesDeductions: "Guides: Deductions",
 	guidesLoans: "Guides: Loans and credit",
+	/** The Savings and investments guides' section (#308, copy §1 "More: new guides section"). */
+	guidesSavings: "Guides: Savings and investments",
 	petawang: "Petawang",
+	/** The Deductions guide's name (#334, copy §1 `more.guide.reliefs`), in More and the drawer. */
+	reliefs: "How tax relief works",
 	/** The Loans and credit guides' names (#224, #225, copy §1). */
 	ccris: "What is CCRIS?",
 	interest: "How loan interest works",
+	/** The Savings and investments guide's name (#308, #301). */
+	"savings-and-investments": "Kinds of savings and investments",
+	/** The second Savings and investments guide's name (#321, draft). */
+	"check-a-firm": "How to check a firm or scheme",
 	/**
-	 * One line under each page's name: what it shows or explains. The main pages' lines are under
-	 * their names in the drawer; the deduction pages', Articles' and About's in the dropdowns.
+	 * "Your EPF accounts", a section of the EPF page, as the Guides list it (#321, draft), under
+	 * Deductions and under Savings and investments: its h2's words.
+	 */
+	"epf-accounts": "Your EPF accounts",
+	/**
+	 * One line under each page's name: what it shows or explains. The pages' lines are under their
+	 * names in the drawer's tiles; the tools' on their cards in Tools (#324); the Guides', Articles'
+	 * and About's in More.
 	 */
 	lines: {
 		salary: "Your take-home pay, line by line",
 		commitments: "Loans and other monthly payments against your take-home",
+		"tax-relief": "Your tax reliefs against each limit, and a possible refund",
+		"what-you-own":
+			"Savings, investments and things you own, against what you owe",
+		simulator: "Try a retirement age and your own figures",
 		map: "Your EPF savings by 60",
 		articles: "What's changing, and how it affects your numbers",
 		about: "How Petawang works things out",
 		ccris: "Bank Negara Malaysia's record of loans",
 		interest: "On the balance or flat rate",
+		/** Draft (#308). */
+		"savings-and-investments": "What each kind is, and who oversees it",
+		/** Drafts (#321). */
+		"check-a-firm": "The public registers, and what each tells you",
+		"epf-accounts": "Persaraan, Sejahtera and Fleksibel, and from 55",
 		epf: "Retirement savings: your share and your employer's",
 		socso: "Cover for injury at work and for disability",
 		eis: "Cover if you lose your job",
 		pcb: "Income tax taken from each month's pay",
+		reliefs: "Relief, rebate and donation, and when each is claimed",
 	} satisfies Record<
 		| "salary"
 		| "commitments"
+		| "tax-relief"
+		| "what-you-own"
+		| "simulator"
 		| "map"
 		| "articles"
 		| "about"
-		| LoanGuideId
+		| GuideId
+		// A section the Guides list (`GUIDE_SECTIONS`, #321).
+		| "epf-accounts"
 		| SchemeId,
 		string
 	>,

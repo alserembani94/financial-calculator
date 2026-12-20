@@ -19,6 +19,7 @@ import { dropUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clearSaved } from "#/salary/shared/test/clear-saved";
 import { clear, salaryStorageKey } from "#/salary/storage";
+import { withEpfFigure } from "#/what-you-own/test/epf-figure";
 
 vi.mock("#/devtools", () => ({ default: () => null }));
 
@@ -36,6 +37,15 @@ const SAVED = {
 };
 const saved = (more: Record<string, unknown> = {}) =>
 	localStorage.setItem(salaryStorageKey, JSON.stringify({ ...SAVED, ...more }));
+
+/**
+ * Salary's record as kept, as text, with Your map's figure as What you own keeps it (#311): the same
+ * before and after whichever page carried the figure there.
+ */
+const keptText = () =>
+	JSON.stringify(
+		withEpfFigure(JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null")),
+	);
 
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
@@ -211,7 +221,7 @@ describe("Your map from a prefilled link: nothing saved", () => {
 describe("Your map from a prefilled link: saved Details", () => {
 	it("shows the link's values in place of the saved ones, with the replacing line and no Clear", async () => {
 		saved();
-		const before = localStorage.getItem(salaryStorageKey);
+		const before = keptText();
 		await visit("/map#gross=8000&age=40&epf=120000");
 		expect(text(band())).toBe(
 			`${TITLE} ${LINE_REPLACE} Replace my details Discard`,
@@ -220,7 +230,7 @@ describe("Your map from a prefilled link: saved Details", () => {
 		expect(
 			screen.queryByRole("button", { name: "Clear saved details" }),
 		).toBeNull();
-		expect(localStorage.getItem(salaryStorageKey)).toBe(before);
+		expect(keptText()).toBe(before);
 	});
 
 	it("never fills what the link left out from the saved Details", async () => {
@@ -521,6 +531,19 @@ describe("Your map from a prefilled link: ages", () => {
 		).toBeNull();
 		expect(measure()).not.toBeNull();
 	});
+
+	it("from 55, a link's figure is a field here, so its prompt points above, not to What you own (builder Q10)", async () => {
+		const user = userEvent.setup();
+		await visit("/map#gross=5000&age=57&epf=300000");
+		await user.clear(screen.getByRole("textbox"));
+		await waitFor(() =>
+			expect(
+				screen.getByText(
+					"Add your Akaun 55 and Akaun Emas above to see where your EPF retirement savings could be by 60.",
+				),
+			).toBeInTheDocument(),
+		);
+	});
 });
 
 describe("Your map from a prefilled link: a newer link in the same tab", () => {
@@ -539,14 +562,14 @@ describe("Your map from a prefilled link: a newer link in the same tab", () => {
 describe("Your map from a prefilled link: edits stay unsaved", () => {
 	it("EPF savings and the Option change the unsaved details, never the saved record", async () => {
 		saved();
-		const before = localStorage.getItem(salaryStorageKey);
+		const before = keptText();
 		const first = await visit("/map#gross=8000&age=40&epf=120000");
 		const user = userEvent.setup();
 		await user.clear(field());
 		await user.type(field(), "130000");
 		await user.click(screen.getByRole("radio", { name: "Syariah savings" }));
 		await new Promise((r) => setTimeout(r, 400));
-		expect(localStorage.getItem(salaryStorageKey)).toBe(before);
+		expect(keptText()).toBe(before);
 		first.unmount();
 		// What the next page in this tab reads.
 		await visit("/map");
@@ -596,11 +619,14 @@ const saveButton = () =>
 	screen.queryByRole("button", { name: "Save as my details" });
 const replaceButton = () =>
 	screen.queryByRole("button", { name: "Replace my details" });
+/** Salary's record, with Your map's figure as What you own keeps it (#311). */
 const record = () =>
-	JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null") as Record<
-		string,
-		unknown
-	> | null;
+	withEpfFigure(
+		JSON.parse(localStorage.getItem(salaryStorageKey) ?? "null") as Record<
+			string,
+			unknown
+		> | null,
+	);
 const SAVED_DONE = "Saved as your details on this device";
 
 describe("Your map from a prefilled link: the year at Save and Discard (RE185-3)", () => {
@@ -681,7 +707,7 @@ describe("Save and Replace (#184)", () => {
 		).toBeInTheDocument();
 	});
 
-	it("Replace my details: replaces the whole record, clearing what the link didn't carry", async () => {
+	it("Replace my details: replaces the whole record, clearing what the link didn't carry but What you own's EPF (#311)", async () => {
 		saved({
 			status: "married-spouse-not-working",
 			children: 3,
@@ -702,11 +728,15 @@ describe("Save and Replace (#184)", () => {
 			zakat: false,
 			wifeDeduction: false,
 			savedOn: "2026-12-07",
-			savingsNow: null,
+			// Your map's figure is What you own's EPF now: only an EPF key in a link writes it.
+			savingsNow: {
+				amount: 4500000,
+				band: "under-55",
+				enteredOn: "2026-12-01",
+			},
 			savingsType: "conventional",
 		});
-		// The figure the link didn't carry is gone from the page too.
-		expect(norm(field().value)).toBe("");
+		expect(norm(field().value)).toBe("RM 45,000.00");
 	});
 
 	it("saves the details as edited on the page", async () => {
@@ -901,13 +931,14 @@ describe("Your map from a link with commitments (#229)", () => {
 
 	it("Save keeps the link's lines as the list, and leaves the salary record alone", async () => {
 		saved();
-		const before = localStorage.getItem(salaryStorageKey);
+		const before = record();
 		await visit("/map#bnpl=120");
 		await userEvent
 			.setup()
 			.click(screen.getByRole("button", { name: "Save as my details" }));
 		await screen.findByText("Saved as your details on this device");
-		expect(localStorage.getItem(salaryStorageKey)).toBe(before);
+		// The figure is What you own's now (#311); the rest as it was.
+		expect(record()).toEqual(before);
 		expect(
 			JSON.parse(localStorage.getItem("petawang-commitments") ?? "{}").lines,
 		).toEqual([

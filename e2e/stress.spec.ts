@@ -22,12 +22,17 @@ import {
 	savedRecord,
 } from "./map";
 import {
+	clippedIn,
+	runsPast,
 	SALARY_KEY,
 	setTextSize,
 	sideways,
 	THEME_KEY,
 	type Theme,
+	WHAT_YOU_OWN_KEY,
 } from "./page";
+import { chartTextProblems, seedSimulator } from "./simulator";
+import { seedTaxRelief, TAX_OPEN } from "./tax";
 import { MAP_LABELS, salaryLabels, siteWords } from "./words";
 
 const fmt = (sen: number) => formatRinggit(sen).replace(/\s/g, " ");
@@ -422,7 +427,7 @@ for (const path of ["/salary", "/ms/salary"] as const)
 			const age = page.getByRole("textbox", { name: words.age });
 			await salary.fill("100000");
 			await age.fill("30");
-			await age.press("Tab");
+			await page.keyboard.press("Tab");
 			await expect(salary).toHaveValue(/^RM\s?100,000\.00$/);
 			await expect(age).toHaveValue("30");
 			await page.evaluate(() => document.fonts.ready);
@@ -496,6 +501,12 @@ const MALAY_READING = [
 	// (#225): no year switch.
 	"/ms/ccris",
 	"/ms/interest",
+	// How tax relief works (#334): no year switch.
+	"/ms/reliefs",
+	// Kinds of savings and investments (#308): no year switch.
+	"/ms/savings-and-investments",
+	// How to check a firm or scheme (#321): no year switch.
+	"/ms/check-a-firm",
 ];
 
 for (const width of [314, 320, 375] as const)
@@ -513,10 +524,16 @@ for (const width of [314, 320, 375] as const)
 			const years = page
 				.getByRole("radiogroup", { name: "Tahun" })
 				.getByRole("radio");
-			const count =
-				path === "/ms/about" || path === "/ms/ccris" || path === "/ms/interest"
-					? 0
-					: await years.count();
+			const count = [
+				"/ms/about",
+				"/ms/ccris",
+				"/ms/interest",
+				"/ms/reliefs",
+				"/ms/savings-and-investments",
+				"/ms/check-a-firm",
+			].includes(path)
+				? 0
+				: await years.count();
 			for (let i = 0; i <= count; i++) {
 				if (i > 0) await years.nth(i - 1).check({ force: true });
 				const at = i > 0 ? `${path} (year ${i})` : path;
@@ -699,9 +716,14 @@ for (const [width, textSize] of [
 			tierRoom: MapMeasure["tierRoom"];
 		}> = [];
 		for (const c of MAP_CASES) {
+			// Your map's figure is What you own's since #311: the last case's goes first, so each
+			// case's own figure, carried in from Salary's record, is the one shown.
 			await page.evaluate(
-				([key, value]) => localStorage.setItem(key, value),
-				[SALARY_KEY, mapRecord(c)],
+				([key, value, own]) => {
+					localStorage.removeItem(own);
+					localStorage.setItem(key, value);
+				},
+				[SALARY_KEY, mapRecord(c), WHAT_YOU_OWN_KEY],
 			);
 			await page.reload();
 			const projected = c.savings !== undefined && c.age < 60;
@@ -806,11 +828,16 @@ for (const width of [314, 320, 375, 384] as const)
 		let accepted = 0;
 		for (const c of MALAY_MAP_CASES) {
 			await page.evaluate(
-				([key, value]) =>
-					value === null
-						? localStorage.removeItem(key)
-						: localStorage.setItem(key, value),
-				[SALARY_KEY, c === null ? null : mapRecord(c)] as const,
+				([key, value, own]) => {
+					localStorage.removeItem(own);
+					if (value === null) localStorage.removeItem(key);
+					else localStorage.setItem(key, value);
+				},
+				[
+					SALARY_KEY,
+					c === null ? null : mapRecord(c),
+					WHAT_YOU_OWN_KEY,
+				] as const,
 			);
 			await page.reload();
 			const at = c === null ? "no Details" : mapCaseId(c);
@@ -999,6 +1026,300 @@ for (const width of [314, 320] as const)
 				if (t.words !== null && t.top < t.words - 0.5)
 					problems.push(`${path}: ${t.figure} beside its words`);
 			}
+		}
+		expect(problems).toEqual([]);
+	});
+
+// How to check a firm or scheme (#321): long register names and quoted lines, long source
+// titles and long addresses, in English and Malay, light and dark, at 314px and 320px with 200% text:
+// the page never scrolls sideways and nothing in its main runs past it.
+for (const width of [314, 320] as const)
+	for (const theme of THEMES)
+		test(`stress, How to check a firm or scheme: ${width}px 200%, ${theme}, in both languages (#321)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await setTextSize(page, 200);
+			const wide: string[] = [];
+			for (const path of ["/check-a-firm", "/ms/check-a-firm"]) {
+				await page.goto(path);
+				await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+				await page.evaluate(() => document.fonts.ready);
+				// The SC's TIPU lines and characteristics, and BNM's warning signs (CR321-2).
+				await expect(page.locator("main blockquote")).toHaveCount(3);
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${path} by ${by}px`);
+				for (const what of await runsPast(page, "main *", "main"))
+					wide.push(`${path}: ${what}`);
+			}
+			expect(wide).toEqual([]);
+		});
+
+// Kinds of savings and investments (#308): fourteen kinds, each a list of facts with long names
+// ("Who oversees or protects it", "Siapa yang mengawal selia atau melindunginya"), long source titles
+// and long words such as "Perbadanan Tabung Pendidikan Tinggi Nasional", in English and Malay, light
+// and dark, at 314px and 320px with 200% text (314px as CI renders text a little wider than this
+// machine): the page never scrolls sideways and nothing in its main runs past it.
+for (const width of [314, 320] as const)
+	for (const theme of THEMES)
+		test(`stress, Kinds of savings and investments: ${width}px 200%, ${theme}, in both languages (#308)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				[THEME_KEY, theme],
+			);
+			await setTextSize(page, 200);
+			const wide: string[] = [];
+			for (const path of [
+				"/savings-and-investments",
+				"/ms/savings-and-investments",
+			]) {
+				await page.goto(path);
+				await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+				await page.evaluate(() => document.fonts.ready);
+				await expect(page.locator("main [data-kind]")).toHaveCount(14);
+				const by = await sideways(page);
+				if (by > 0) wide.push(`${path} by ${by}px`);
+				for (const what of await runsPast(page, "main *", "main"))
+					wide.push(`${path}: ${what}`);
+			}
+			expect(wide).toEqual([]);
+		});
+
+// The header's Tools panel (#324) where the laptop header has least room: 1160px at 100%, and
+// 2320px with 200% text, where it starts then. In both languages, open: the panel spans the
+// header's row inside the window, the card's words stay inside it (none clipped), and nothing
+// scrolls sideways.
+for (const [width, textSize] of [
+	[1160, 100],
+	[2320, 200],
+] as const)
+	test(`stress, the header's Tools panel: ${width}px ${textSize}%, in both languages (#324)`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await setTextSize(page, textSize);
+		await page.setViewportSize({ width, height: 900 });
+		// Tax relief's own page too (#335), where Tools is marked and its card ticked.
+		for (const path of [
+			"/commitments",
+			"/ms/commitments",
+			"/ms/salary",
+			"/tax-relief",
+			"/ms/tax-relief",
+			// The Simulator's own page too (#317), its card the fourth.
+			"/simulator",
+			"/ms/simulator",
+		]) {
+			await page.goto(path);
+			const { NAV } = siteWords(path);
+			await page
+				.locator("header nav")
+				.getByRole("button", { name: NAV.tools })
+				.click();
+			const menu = page.getByRole("menu", { name: NAV.tools });
+			await expect(menu).toBeVisible();
+			await page.waitForFunction(() =>
+				document.getAnimations().every((a) => a.playState !== "running"),
+			);
+			const measured = await menu.evaluate((m) => {
+				const panel = m.closest("[data-trigger]") as HTMLElement;
+				const row = document.querySelector("header > div") as HTMLElement;
+				const p = panel.getBoundingClientRect();
+				const r = row.getBoundingClientRect();
+				const style = getComputedStyle(row);
+				// Words for screen readers only (sr-only) are clipped on purpose.
+				const clipped = [
+					...m.querySelectorAll<HTMLElement>("[role=menuitem] *:not(.sr-only)"),
+				]
+					.filter(
+						(el) =>
+							el.scrollWidth > el.clientWidth + 1 ||
+							el.getBoundingClientRect().right >
+								(
+									el.closest("[role=menuitem]") as HTMLElement
+								).getBoundingClientRect().right +
+									0.5,
+					)
+					.map((el) => el.textContent?.slice(0, 30));
+				return {
+					left: p.left,
+					right: p.right,
+					rowLeft: r.left + Number.parseFloat(style.paddingLeft),
+					rowRight: r.right - Number.parseFloat(style.paddingRight),
+					clipped,
+				};
+			});
+			const key = `${path} ${width}px ${textSize}%`;
+			// Lined up with the row's content box; within a pixel, as text renders differently.
+			expect(
+				Math.abs(measured.left - measured.rowLeft),
+				key,
+			).toBeLessThanOrEqual(2);
+			expect(
+				Math.abs(measured.right - measured.rowRight),
+				key,
+			).toBeLessThanOrEqual(2);
+			expect(measured.right, key).toBeLessThanOrEqual(width);
+			expect(measured.clipped, key).toEqual([]);
+			await expect(
+				menu.getByRole("menuitem", { name: new RegExp(`^${NAV.commitments}`) }),
+			).toHaveAccessibleDescription(NAV.lines.commitments);
+			expect(await sideways(page), key).toBe(0);
+			await page.keyboard.press("Escape");
+		}
+	});
+
+// The Tax relief section (#335, spec #305): the page and its guide, How tax relief works, in English
+// and Malay, at 314px and 320px with 200% text (314px as CI renders text a little wider than this
+// machine), with the most saved (e2e/tax.ts) and Tax relief's disclosures open. Each page never
+// scrolls sideways, nothing in its main runs past the page, and nothing in it is cut off.
+for (const width of [314, 320] as const)
+	test(`stress, the Tax relief section: ${width}px 200%, in both languages (#335)`, async ({
+		page,
+	}) => {
+		test.setTimeout(2 * 60_000);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedTaxRelief(page);
+		const problems: string[] = [];
+		for (const path of [
+			"/tax-relief",
+			"/ms/tax-relief",
+			"/reliefs",
+			"/ms/reliefs",
+		] as const) {
+			await page.goto(path);
+			await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+			const open = TAX_OPEN[path as keyof typeof TAX_OPEN];
+			if (open) {
+				await page.locator('[data-figure="refund"]').waitFor();
+				for (const name of open) {
+					const button = page.getByRole("button", { name });
+					await button.click();
+					await expect(button).toHaveAttribute("aria-expanded", "true");
+				}
+			}
+			await page.evaluate(() => document.fonts.ready);
+			await page.waitForFunction(() =>
+				document.getAnimations().every((a) => a.playState !== "running"),
+			);
+			const by = await sideways(page);
+			if (by > 0) problems.push(`${path}: scrolls sideways by ${by}px`);
+			for (const each of await runsPast(page, "main *", "main"))
+				problems.push(`${path}: runs past: ${each}`);
+			for (const each of await clippedIn(page, "main"))
+				problems.push(`${path}: clipped: ${each}`);
+		}
+		expect(problems).toEqual([]);
+	});
+
+// The Simulator (#317): the page in English and Malay, at 314px and 320px with 200% text, with a
+// salary and What you own's EPF, a bank account and a house saved, retiring at 60 (EPF's benchmarks
+// drawn), at 50 (EPF at 55 and 60) and at 80 (contributions stopping at 75). #318 adds an amount to
+// compare with on the chart, and what's in it with one entry's what-ifs open. The page never scrolls
+// sideways, nothing in its main runs past the page, nothing in it is cut off, and the chart's labels
+// never overlap or run past the chart (QA318-9).
+for (const width of [314, 320] as const)
+	test(`stress, the Simulator: ${width}px 200%, in both languages (#317)`, async ({
+		page,
+	}) => {
+		test.setTimeout(2 * 60_000);
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await seedSimulator(page);
+		const problems: string[] = [];
+		for (const retire of [60, 50, 80] as const)
+			for (const path of ["/simulator", "/ms/simulator"] as const) {
+				// On the page first, so the write lands in its storage (CR317-16), then read again.
+				await page.goto(path);
+				await page.evaluate(
+					([key, value]) => localStorage.setItem(key, value),
+					[
+						"petawang-simulator",
+						// With an amount to compare with, marked on the chart (#318).
+						JSON.stringify({ version: 2, retire, compare: 30_000_000 }),
+					] as const,
+				);
+				await page.reload();
+				await page.locator('[data-chart="projection"]').waitFor();
+				// What's in it, with the bank account's what-ifs open (#318).
+				await page.locator('[data-part="2"] button[slot="trigger"]').click();
+				await page
+					.locator('[data-part="2"] [data-what-if="rate"]')
+					.first()
+					.waitFor();
+				// The state each age is here for: the benchmarks at 60, EPF at 55 and 60 from 50, and
+				// contributions stopping at 75 at 80.
+				await expect(
+					page.locator(
+						{
+							60: "[data-benchmarks]",
+							50: '[data-line="before-55"]',
+							80: '[data-line="above-75"]',
+						}[retire],
+					),
+				).toBeVisible();
+				await page.evaluate(() => document.fonts.ready);
+				await page.waitForFunction(() =>
+					document.getAnimations().every((a) => a.playState !== "running"),
+				);
+				const at = `${path} at ${retire}`;
+				const by = await sideways(page);
+				if (by > 0) problems.push(`${at}: scrolls sideways by ${by}px`);
+				for (const each of await runsPast(page, "main *", "main"))
+					problems.push(`${at}: runs past: ${each}`);
+				for (const each of await clippedIn(page, "main"))
+					problems.push(`${at}: clipped: ${each}`);
+				// The chart's axis labels apart, and every label inside the chart, line by line
+				// (QA318-9).
+				for (const each of await page.evaluate(chartTextProblems))
+					problems.push(`${at}: chart: ${each}`);
+			}
+		expect(problems).toEqual([]);
+	});
+
+// Your EPF accounts on EPF's page (#321), reached by its link, and Your map with its net worth
+// card (#319), in English and Malay, at 314px and 320px with 200% text (314px as CI renders text a
+// little wider): the page never scrolls sideways, and nothing in the section or in Your map's main
+// runs past the page or is cut off.
+for (const width of [314, 320] as const)
+	test(`stress, Your EPF accounts and Your map's net worth card: ${width}px 200%, in both languages (#322)`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, 200);
+		await seedSimulator(page);
+		const problems: string[] = [];
+		// The innermost section holding the heading the link goes to.
+		const accounts =
+			"section:has(#your-epf-accounts):not(:has(section #your-epf-accounts))";
+		for (const [path, root, ready] of [
+			["/epf#your-epf-accounts", accounts, "#your-epf-accounts"],
+			["/ms/epf#your-epf-accounts", accounts, "#your-epf-accounts"],
+			["/map", "main", '[data-figure="net-worth"]'],
+			["/ms/map", "main", '[data-figure="net-worth"]'],
+		] as const) {
+			await page.goto(path);
+			await page.locator(ready).first().waitFor();
+			await expect(page.locator(root)).toHaveCount(1);
+			await page.evaluate(() => document.fonts.ready);
+			await page.waitForFunction(() =>
+				document.getAnimations().every((a) => a.playState !== "running"),
+			);
+			const by = await sideways(page);
+			if (by > 0) problems.push(`${path}: scrolls sideways by ${by}px`);
+			for (const each of await runsPast(page, `${root} *`, root))
+				problems.push(`${path}: runs past: ${each}`);
+			for (const each of await clippedIn(page, root))
+				problems.push(`${path}: clipped: ${each}`);
 		}
 		expect(problems).toEqual([]);
 	});

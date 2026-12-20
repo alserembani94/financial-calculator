@@ -92,8 +92,12 @@ describe("the page language", () => {
 			"/socso",
 			"/eis",
 			"/pcb",
+			"/reliefs",
 			"/ccris",
 			"/interest",
+			"/savings-and-investments",
+			"/check-a-firm",
+			"/epf#your-epf-accounts",
 			"/about",
 		]);
 		rerender(inLang("ms", <SiteFooter />));
@@ -102,8 +106,12 @@ describe("the page language", () => {
 			"/ms/socso",
 			"/ms/eis",
 			"/ms/pcb",
+			"/ms/reliefs",
 			"/ms/ccris",
 			"/ms/interest",
+			"/ms/savings-and-investments",
+			"/ms/check-a-firm",
+			"/ms/epf#your-epf-accounts",
 			"/ms/about",
 		]);
 	});

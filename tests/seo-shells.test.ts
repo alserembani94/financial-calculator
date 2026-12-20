@@ -393,8 +393,13 @@ describe("sitemap.xml", () => {
 			`    <lastmod>${byId(name).dateModified}</lastmod>`,
 			"  </url>",
 		];
-		expect(byId("epf").dateModified).toBe("2026-12-06");
+		// EPF's own day: "Your EPF accounts" was added (#321). The other education pages keep theirs.
+		expect(byId("epf").dateModified).toBe("2026-12-13");
+		expect(byId("socso").dateModified).toBe("2026-12-06");
 		expect(byId("map").dateModified).toBe("2026-12-07");
+		// Kinds of savings and investments (#308), as its own literal (QA308-6): `dated` reads the
+		// same registry value it checks.
+		expect(byId("savings-and-investments").dateModified).toBe("2026-12-13");
 		expect(sitemapXml(PAGES)).toBe(
 			[
 				'<?xml version="1.0" encoding="UTF-8"?>',
@@ -404,16 +409,28 @@ describe("sitemap.xml", () => {
 				"  </url>",
 				// Commitments (#218), dated the day its text last changed.
 				...dated("commitments"),
+				// Tax relief (#326), dated the day its text last changed.
+				...dated("tax-relief"),
+				// What you own (#307), dated the day its text last changed.
+				...dated("what-you-own"),
+				// The Simulator (#317), dated the day its text last changed.
+				...dated("simulator"),
 				// Your map (#88), dated the day its data last changed (#68).
 				...dated("map"),
 				...dated("epf"),
 				...dated("socso"),
 				...dated("eis"),
 				...dated("pcb"),
+				// How tax relief works (#334), right after PCB, dated the day its text last changed.
+				...dated("reliefs"),
 				// What is CCRIS? (#224) and How loan interest works (#225), dated the day their text
 				// last changed.
 				...dated("ccris"),
 				...dated("interest"),
+				// Kinds of savings and investments (#308), dated the day its text last changed.
+				...dated("savings-and-investments"),
+				// How to check a firm or scheme (#321).
+				...dated("check-a-firm"),
 				// The list of articles (#166), with no lastmod yet (#168).
 				"  <url>",
 				`    <loc>${ORIGIN}/articles</loc>`,
@@ -638,13 +655,19 @@ describe("the route check", () => {
 		expect(PATHS).toEqual([
 			"/salary",
 			"/commitments",
+			"/tax-relief",
+			"/what-you-own",
+			"/simulator",
 			"/map",
 			"/epf",
 			"/socso",
 			"/eis",
 			"/pcb",
+			"/reliefs",
 			"/ccris",
 			"/interest",
+			"/savings-and-investments",
+			"/check-a-firm",
 			"/articles",
 			"/about",
 		]);
@@ -697,6 +720,7 @@ describe("the plugin", () => {
 			[
 				"about",
 				"ccris",
+				"check-a-firm",
 				"commitments",
 				"default",
 				"eis",
@@ -704,8 +728,13 @@ describe("the plugin", () => {
 				"interest",
 				"map",
 				"pcb",
+				"reliefs",
 				"salary",
+				"savings-and-investments",
+				"simulator",
 				"socso",
+				"tax-relief",
+				"what-you-own",
 			].map((id) =>
 				expect.stringMatching(new RegExp(`^${id}\\.[0-9a-f]{8}\\.png$`)),
 			),
@@ -900,6 +929,8 @@ describe("the plugin", () => {
 			copyHostFiles();
 		});
 
+		// It renders a card for every page in both languages: past the default 5 s on a loaded
+		// machine, so it has longer.
 		it("on: writes each Malay shell to ms/<slug>.html in ms-MY, ms/404.html, their cards and sitemap lines, and drops only the English-only rules from the host files", async () => {
 			writeFileSync(
 				sources.routeTree,
@@ -914,8 +945,11 @@ describe("the plugin", () => {
 				"socso",
 				"eis",
 				"pcb",
+				"reliefs",
 				"ccris",
 				"interest",
+				"savings-and-investments",
+				"check-a-firm",
 				"about",
 				"map",
 			]) {
@@ -957,7 +991,7 @@ describe("the plugin", () => {
 			} finally {
 				rmSync(cards, { recursive: true, force: true });
 			}
-		});
+		}, 10_000);
 
 		it("off: writes no Malay shell, card or sitemap line, and drops the Malay rules from the copied host files", async () => {
 			const off = { ...sources, malay: false };
@@ -1287,12 +1321,14 @@ describe("the launch switch (launch-switch.ts, #108)", () => {
 			"/go/salary",
 			"/go/map",
 			"/go/commitments",
+			"/go/what-you-own",
 			"/",
 			"/ms",
 			"/ms/",
 			"/go/ms/salary",
 			"/go/ms/map",
 			"/go/ms/commitments",
+			"/go/ms/what-you-own",
 		]);
 		expect(root("public/_redirects")).toMatch(/^\/ms \/ms\/salary 302$/m);
 		expect(root("public/_redirects")).toMatch(/^\/ms\/ \/ms\/salary 302$/m);
@@ -1511,17 +1547,20 @@ describe("the page at / (#109, #82 R2)", () => {
 			"/go/salary",
 			"/go/map",
 			"/go/commitments",
+			"/go/what-you-own",
 			"/",
 		]);
 		expect(redirectSources(hostRedirects(text, true))).toEqual([
 			"/go/salary",
 			"/go/map",
 			"/go/commitments",
+			"/go/what-you-own",
 			"/ms",
 			"/ms/",
 			"/go/ms/salary",
 			"/go/ms/map",
 			"/go/ms/commitments",
+			"/go/ms/what-you-own",
 		]);
 		expect(withoutEnglishOnlyRules(text)).toBe(
 			withoutBlock(text, ENGLISH_ONLY_BLOCK),

@@ -38,6 +38,15 @@ vi.mock("#/commitments/wording.ms", async (actual) =>
 vi.mock("#/guides/wording.ms", async (actual) =>
 	(await import("#/site/test/mark-words")).markWords(await actual()),
 );
+vi.mock("#/tax/wording.ms", async (actual) =>
+	(await import("#/site/test/mark-words")).markWords(await actual()),
+);
+vi.mock("#/what-you-own/wording.ms", async (actual) =>
+	(await import("#/site/test/mark-words")).markWords(await actual()),
+);
+vi.mock("#/simulator/wording.ms", async (actual) =>
+	(await import("#/site/test/mark-words")).markWords(await actual()),
+);
 
 /** The Malay words themselves, unmarked, for the names a Malay page's controls have. */
 const siteMs =
@@ -125,14 +134,20 @@ describe("every English page has a Malay twin (#108)", () => {
 		expect(ENGLISH).toEqual([
 			"/about",
 			"/ccris",
+			"/check-a-firm",
 			"/commitments",
 			"/eis",
 			"/epf",
 			"/interest",
 			"/map",
 			"/pcb",
+			"/reliefs",
 			"/salary",
+			"/savings-and-investments",
+			"/simulator",
 			"/socso",
+			"/tax-relief",
+			"/what-you-own",
 			"/articles/$slug",
 			"/articles/",
 		]);

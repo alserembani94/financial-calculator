@@ -1,5 +1,6 @@
 // The commitments a page shows (#229): a prefilled link's while they show, unsaved, else what's
-// saved. One rule for Commitments, Salary's card and Your map, so the three show the same lines.
+// saved. One rule for Commitments, Salary's card, Your map and Tax relief (#332), so they all show
+// the same lines.
 
 import { useState } from "react";
 import { readUnsaved } from "#/prefill/unsaved";
@@ -21,6 +22,8 @@ export function useShownCommitments() {
 		fromLink: link?.commitments != null,
 		/** Saved commitments exist: saving a link's commitments would replace them. */
 		replacingCommitments: saved.lines.length > 0,
+		/** After an edit to the link's other parts (What you own's, #320): read again. */
+		refreshLink: () => setLink(readUnsaved()),
 		/** After Save or Discard: the link is gone, and what's saved now shows. Returns it. */
 		reload: () => {
 			const now = loadCommitments();

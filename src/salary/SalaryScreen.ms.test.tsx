@@ -7,6 +7,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { LATEST_YEAR } from "#/breakdown";
 import { renderInLang } from "#/design-system/test/render";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { pairs } from "#/site/test/wording-walk";
@@ -37,6 +38,19 @@ const salaryBox = () => screen.getByRole("textbox", { name: "Gaji bulanan" });
 const ageBox = () => screen.getByRole("textbox", { name: "Umur" });
 const nbsp = / /g;
 const text = (el: Element) => (el.textContent ?? "").replace(nbsp, " ");
+
+/** The line to Tax relief (#333), whole, with its link to /ms/tax-relief. */
+function expectTaxReliefLine(year: number) {
+	const sentence = `PCB hanya mengambil kira sebahagian pelepasan. Lihat pelepasan lain bagi tahun ${year} di halaman Pelepasan cukai.`;
+	const line = screen
+		.getAllByRole("paragraph")
+		.find((p) => text(p).replace(/\s+/g, " ") === sentence);
+	expect(line).toBeDefined();
+	expect(
+		within(line as HTMLElement).getByRole("link", { name: "Pelepasan cukai" }),
+	).toHaveAttribute("href", "/ms/tax-relief");
+	return line as HTMLElement;
+}
 
 afterEach(() => {
 	clear();
@@ -94,6 +108,8 @@ describe("Salary screen in Malay (#110)", () => {
 		await user.clear(ageBox());
 		await user.tab();
 		expect(screen.getByText("Sila masukkan umur anda")).toBeInTheDocument();
+		// With no salary too, the way to Tax relief, in Malay, to the Malay page (#333).
+		expectTaxReliefLine(LATEST_YEAR);
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
@@ -177,6 +193,12 @@ describe("Salary screen in Malay (#110)", () => {
 		expect(english.length).toBeGreaterThan(300);
 		expect(english.filter((words) => page.includes(words))).toEqual([]);
 		expect(page).not.toMatch(/\b(?:Checked|Source:)/);
+		// Under the tax result, the way to Tax relief, in Malay, to the Malay page (#333).
+		const line = expectTaxReliefLine(LATEST_YEAR);
+		const where = screen.getByRole("heading", {
+			name: "Ke mana perginya gaji anda",
+		}).parentElement as HTMLElement;
+		expect(where.lastElementChild).toBe(line);
 	});
 
 	it("says which value is out of date over the last breakdown, in Malay", async () => {
@@ -240,9 +262,9 @@ describe("Salary screen in Malay (#110)", () => {
 			screen.getByRole("button", { name: "Kosongkan butiran yang disimpan" }),
 		);
 		const question = screen.getByRole("group", {
-			name: "Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan dan komitmen. Tetapan bahasa dan paparan kekal.",
+			name: "Ini mengosongkan semua yang Petawang simpan tentang anda pada peranti ini: gaji, simpanan, komitmen, pelepasan cukai, senarai Harta anda dan tetapan Simulator. Tetapan bahasa dan paparan kekal.",
 		});
-		const keep = within(question).getByRole("button", { name: "Simpan" });
+		const keep = within(question).getByRole("button", { name: "Kekalkan" });
 		await waitFor(() => expect(keep).toHaveFocus());
 		expect(await axe(container)).toHaveNoViolations();
 		await user.click(keep);

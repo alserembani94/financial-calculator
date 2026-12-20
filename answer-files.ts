@@ -164,6 +164,7 @@ export function llmsTxt(
 		"",
 		...prefilledLinks(malay, example),
 		...commitmentLinks(malay),
+		...ownLinks(malay),
 	].join("\n");
 }
 
@@ -308,6 +309,53 @@ function commitmentLinks(malay: boolean): string[] {
 			: [
 					"- House loan RM1,819.40 and medical card insurance of RM1,200 a year (RM100 a month), salary not given:",
 					`  \`${go("commitments")}#loan=house:1819.40&pay=insurance:100\``,
+				]),
+		"",
+	];
+}
+
+/**
+ * The "What you own" part of the Prefilled links section (#320; decided on #283, 8): What you own's
+ * start address, its repeatable `own` key and EPF's other two accounts, with the line #283 asks for
+ * word for word. After Commitments', as its own section, so neither changes the other. The types
+ * and limits are the link reader's (`src/prefill/link.ts`): tests/answer-files.test.ts checks them
+ * against it. The Malay start address and example only in a build with the Malay pages, as above.
+ * No age in the examples: a link with details replaces saved ones on Save, and What you own needs
+ * none.
+ */
+function ownLinks(malay: boolean): string[] {
+	const go = (page: string) => absolute(`/go/${page}`);
+	return [
+		"### What you own",
+		"",
+		"New start address:",
+		"",
+		`- \`${go("what-you-own")}#…\`: what they own (savings, schemes, investments, property and vehicles) against what they owe: net worth, net worth without EPF, and when the money can be used.${malay ? " Add `ms/` for Malay, as for the other pages." : ""}`,
+		"",
+		"`own` can repeat: one key per thing they own, up to 20. Two of one type are two keys. Give each value now, in ringgit. Only the type and value go in a link: they add names, months, units and prices, rates and loans on the page. Saving a link with `own` replaces their whole What you own list, so include everything they told you they own.",
+		"",
+		"| Key | Meaning | Values |",
+		"| --- | --- | --- |",
+		"| `own` | Something they own, and its value now | `<type>:<value>`. Types: `bank` (bank account), `fd` (fixed deposit), `asnb` (ASNB unit trust), `th` (Tabung Haji), `unittrust` (another unit trust), `prs`, `sspn`, `shares` (shares, ETFs or REITs), `gold`, `property`, `vehicle` (car or motorbike), `otherinvest` (another investment), `other` (another thing they own). Value in ringgit as for `gross`, RM0.01 to RM100,000,000: `own=asnb:12000` |",
+		"| `epfs` | EPF Akaun Sejahtera now (before 55) | Ringgit, as for `gross`, up to RM5,000,000 |",
+		"| `epff` | EPF Akaun Fleksibel now (before 55) | Ringgit, as for `gross`, up to RM5,000,000 |",
+		"",
+		"`epf` stays Akaun Persaraan. From 55, give only `epf`: Akaun 55 plus Akaun Emas. EPF isn't an `own` type.",
+		"",
+		"Use only figures the person gave. Never suggest an instrument, platform or product.",
+		"",
+		"#### Examples",
+		"",
+		"- RM12,000 in ASNB, RM8,500 of gold, a car they'd sell for RM40,000; EPF RM85,000 in Akaun Persaraan, RM17,000 in Akaun Sejahtera and RM8,000 in Akaun Fleksibel:",
+		`  \`${go("what-you-own")}#own=asnb:12000&own=gold:8500&own=vehicle:40000&epf=85000&epfs=17000&epff=8000\``,
+		...(malay
+			? [
+					"- In Malay, RM5,000 in a bank account and RM20,000 with Tabung Haji:",
+					`  \`${go("ms/what-you-own")}#own=bank:5000&own=th:20000\``,
+				]
+			: [
+					"- RM5,000 in a bank account and RM20,000 with Tabung Haji:",
+					`  \`${go("what-you-own")}#own=bank:5000&own=th:20000\``,
 				]),
 		"",
 	];

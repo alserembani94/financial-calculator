@@ -5,7 +5,8 @@
 import type { Page, Request } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { savedRecord } from "./map";
-import { SALARY_KEY, setTextSize, sideways } from "./page";
+import { SALARY_KEY, setTextSize, sideways, WHAT_YOU_OWN_KEY } from "./page";
+import { SIMULATOR_KEY } from "./simulator";
 
 const TITLE = "These details came from a link";
 const MALAY_TITLE = "Butiran ini daripada pautan";
@@ -50,6 +51,16 @@ test("opening a link: the values show, the address and history lose them, and no
 	// No request carried a link value, to this site or any other.
 	const carrying = requests.filter((r) => VALUES.some((v) => r.includes(v)));
 	expect(carrying).toEqual([]);
+});
+
+test("an ordinary link with `epf` doesn't say the Simulator uses what you own from a link (#320, Q8)", async ({
+	page,
+}) => {
+	await page.goto(`/map#${LINK}`);
+	await expect(band(page)).toBeVisible();
+	await page.goto("/simulator");
+	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+	await expect(page.locator('[data-note="from-link"]')).toHaveCount(0);
 });
 
 test("a reload keeps the unsaved details; another tab doesn't see them", async ({
@@ -140,7 +151,8 @@ for (const width of [320, 375] as const)
 test("a link too long to be real is cleared from the address, with its note (SEC183-1)", async ({
 	page,
 }) => {
-	await page.goto(`/map#${LINK}&pad=${"x".repeat(1000)}`);
+	// Past 2,000 characters (#320 raised it from 1,000 for 20 What you own items).
+	await page.goto(`/map#${LINK}&pad=${"x".repeat(2000)}`);
 	await expect(
 		page.getByRole("region", {
 			name: "Some values in the link couldn't be used.",
@@ -244,6 +256,7 @@ const COMMITMENTS = {
 		line: "Halaman ini menunjukkan komitmen daripada pautan. Komitmen ini belum disimpan.",
 		replaceNote: "Menyimpan akan menggantikan seluruh senarai komitmen anda.",
 		replace: "Gantikan butiran saya",
+		save: "Simpan sebagai butiran saya",
 		discard: "Buang",
 		saved: "Disimpan sebagai butiran anda pada peranti ini",
 		discarded: "Butiran daripada pautan dibuang.",
@@ -315,22 +328,23 @@ for (const path of ["/commitments", "/ms/commitments"] as const)
 		await page.getByRole("button", { name: w.replace }).click();
 		await expect(page.locator("#unsaved-done")).toBeFocused();
 		await expect(page.locator("#unsaved-done")).toContainText(w.saved);
+		// Numbered past the replaced list's id, so none is given again (QA330-1).
 		expect(JSON.parse((await storedCommitments(page)) ?? "null")).toEqual({
 			lines: [
 				expect.objectContaining({
-					id: 1,
+					id: 2,
 					kind: "car",
 					amount: 70_671,
 					name: "",
 				}),
 				expect.objectContaining({
-					id: 2,
+					id: 3,
 					kind: "card",
 					amount: 312_345,
 					name: "",
 				}),
 				expect.objectContaining({
-					id: 3,
+					id: 4,
 					kind: "rent",
 					amount: 90_123,
 					name: "",
@@ -387,6 +401,247 @@ for (const width of [320, 375] as const)
 			// Every line of the band: commitments only, Replace, and the unusable note.
 			await page.goto(`${path}#${COMMITMENT_LINK}&loan=boat:1`);
 			await expect(band(page, COMMITMENTS[path].title)).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			expect(await sideways(page)).toBe(0);
+		});
+
+// What you own (#320, decided on #283): `own` items and EPF's keys, held unsaved in the tab, on
+// What you own, Your map's net worth card and the Simulator; Replace swaps the whole list and takes
+// the Simulator's include boxes back on; form hashes are never links.
+const OWN = {
+	"/what-you-own": {
+		title: TITLE,
+		line: "This link brought what you own. It isn't saved yet.",
+		replaceNote: "Saving replaces your whole What you own list.",
+		replace: "Replace my details",
+		save: "Save as my details",
+		discard: "Discard",
+		saved: "Saved as your details on this device",
+		discarded: "Link details discarded.",
+		rows: ["ASNB unit trust", "RM 12,345.67", "Gold", "RM 8,765.43"],
+		map: "/map",
+		simulator: "/simulator",
+		simulatorLine:
+			"This page uses what you own from a link. It isn't saved yet.",
+	},
+	"/ms/what-you-own": {
+		title: MALAY_TITLE,
+		line: "Pautan ini mengandungi senarai harta anda. Senarai ini belum disimpan.",
+		replaceNote: "Menyimpan akan menggantikan seluruh senarai di Harta anda.",
+		replace: "Gantikan butiran saya",
+		save: "Simpan sebagai butiran saya",
+		discard: "Buang",
+		saved: "Disimpan sebagai butiran anda pada peranti ini",
+		discarded: "Butiran daripada pautan dibuang.",
+		rows: ["Unit amanah ASNB", "RM 12,345.67", "Emas", "RM 8,765.43"],
+		map: "/ms/map",
+		simulator: "/ms/simulator",
+		simulatorLine:
+			"Halaman ini menggunakan senarai harta anda daripada pautan. Senarai ini belum disimpan.",
+	},
+} as const;
+const OWN_LINK = "own=asnb:12345.67&own=gold:8765.43&epfs=1234.56";
+const OWN_VALUES = ["12345", "8765", "1234.56", "own=", "epfs"];
+const SAVED_OWN = () =>
+	JSON.stringify({
+		version: 5,
+		items: [
+			{
+				id: 1,
+				kind: "bank",
+				name: "Kopi fund",
+				asAt: "2026-01",
+				value: 10_000,
+			},
+			{ id: 2, kind: "property", name: "", asAt: "2026-01", value: 100_000 },
+		],
+	});
+const SAVED_SALARY = () =>
+	JSON.stringify({
+		salary: 500_000,
+		age: 30,
+		status: "single",
+		children: 0,
+		skbbk: true,
+		zakat: false,
+		wifeDeduction: false,
+		savedOn: "2026-06-05",
+	});
+const stored = (page: Page, key: string) =>
+	page.evaluate((k) => localStorage.getItem(k), key);
+const seed = (page: Page, more: [string, string][] = []) =>
+	page.evaluate(
+		(pairs) => {
+			for (const [key, value] of pairs) localStorage.setItem(key, value);
+		},
+		[
+			[SALARY_KEY, SAVED_SALARY()],
+			[WHAT_YOU_OWN_KEY, SAVED_OWN()],
+			...more,
+		] as [string, string][],
+	);
+
+for (const path of ["/what-you-own", "/ms/what-you-own"] as const)
+	test(`${path}: a link's items show unsaved on What you own, Your map and the Simulator; Replace swaps the whole list and clears the include boxes (#320)`, async ({
+		page,
+	}) => {
+		const w = OWN[path];
+		const requests = recordRequests(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(path);
+		await seed(page, [
+			[SIMULATOR_KEY, JSON.stringify({ version: 2, off: [1] })],
+		]);
+		const before = await stored(page, WHAT_YOU_OWN_KEY);
+		await page.goto(`${path}?utm_source=chatgpt.com#${OWN_LINK}`);
+		const region = band(page, w.title);
+		await expect(region).toBeVisible();
+		await expect(region).toContainText(w.line);
+		await expect(region).toContainText(w.replaceNote);
+		await expect(page).toHaveURL(
+			new RegExp(`${path}\\?utm_source=chatgpt\\.com$`),
+		);
+		expect(await page.evaluate(() => location.hash)).toBe("");
+		const main = page.getByRole("main");
+		for (const words of w.rows) await expect(main).toContainText(words);
+		await expect(main).not.toContainText("Kopi fund");
+		expect(await stored(page, WHAT_YOU_OWN_KEY)).toBe(before);
+		// The link's list, unsaved, on Your map's card and in the Simulator too.
+		await page.goto(w.map);
+		await expect(
+			page.locator('[data-figure="net-worth"]').last(),
+		).toHaveAttribute("data-sen", String(1_234_567 + 876_543 + 123_456));
+		await page.goto(w.simulator);
+		await expect(page.locator('[data-note="from-link"]')).toContainText(
+			w.simulatorLine,
+		);
+		// A reload keeps them in this tab, still unsaved.
+		await page.goto(path);
+		await page.reload();
+		await expect(band(page, w.title)).toBeVisible();
+		expect(await stored(page, WHAT_YOU_OWN_KEY)).toBe(before);
+
+		await page.getByRole("button", { name: w.replace }).click();
+		await expect(page.locator("#unsaved-done")).toBeFocused();
+		await expect(page.locator("#unsaved-done")).toContainText(w.saved);
+		const after = JSON.parse((await stored(page, WHAT_YOU_OWN_KEY)) ?? "null");
+		// Numbered past the replaced list's ids, so none is given again.
+		expect(after.items).toEqual([
+			{
+				id: 3,
+				kind: "asnb",
+				name: "",
+				asAt: expect.any(String),
+				value: 1_234_567,
+			},
+			{
+				id: 4,
+				kind: "gold",
+				name: "",
+				asAt: expect.any(String),
+				value: 876_543,
+			},
+			expect.objectContaining({
+				kind: "epf",
+				epf: { persaraan: 0, sejahtera: 123_456, fleksibel: 0 },
+			}),
+		]);
+		expect(
+			JSON.parse((await stored(page, SIMULATOR_KEY)) ?? "{}"),
+		).not.toHaveProperty("off");
+		// No request carried a link value, to this site or any other.
+		expect(
+			requests.filter((r) => OWN_VALUES.some((v) => r.includes(v))),
+		).toEqual([]);
+	});
+
+// With nothing saved on What you own, the band offers Save, not Replace, and says nothing of
+// replacing (#322): Save keeps the link's items, and a reload shows them with no band.
+for (const path of ["/what-you-own", "/ms/what-you-own"] as const)
+	test(`${path}: with nothing saved, Save keeps the link's items on this device, and a reload shows them with no band (#322)`, async ({
+		page,
+	}) => {
+		const w = OWN[path];
+		const requests = recordRequests(page);
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(`${path}#${OWN_LINK}`);
+		const region = band(page, w.title);
+		await expect(region).toContainText(w.line);
+		await expect(region).not.toContainText(w.replaceNote);
+		await expect(region.getByRole("button", { name: w.replace })).toHaveCount(
+			0,
+		);
+		expect(await stored(page, WHAT_YOU_OWN_KEY)).toBeNull();
+		await region.getByRole("button", { name: w.save }).click();
+		await expect(page.locator("#unsaved-done")).toBeFocused();
+		await expect(page.locator("#unsaved-done")).toContainText(w.saved);
+		const after = JSON.parse((await stored(page, WHAT_YOU_OWN_KEY)) ?? "null");
+		expect(after.items).toEqual([
+			expect.objectContaining({ kind: "asnb", value: 1_234_567 }),
+			expect.objectContaining({ kind: "gold", value: 876_543 }),
+			expect.objectContaining({
+				kind: "epf",
+				epf: { persaraan: 0, sejahtera: 123_456, fleksibel: 0 },
+			}),
+		]);
+		await page.reload();
+		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+		await expect(band(page, w.title)).toHaveCount(0);
+		const main = page.getByRole("main");
+		for (const words of w.rows) await expect(main).toContainText(words);
+		expect(
+			requests.filter((r) => OWN_VALUES.some((v) => r.includes(v))),
+		).toEqual([]);
+	});
+
+for (const path of ["/what-you-own", "/ms/what-you-own"] as const)
+	test(`${path}: Discard drops the link's items and the saved list shows as it was (#320)`, async ({
+		page,
+	}) => {
+		const w = OWN[path];
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto(path);
+		await seed(page);
+		const before = await stored(page, WHAT_YOU_OWN_KEY);
+		await page.goto(`${path}#${OWN_LINK}`);
+		await band(page, w.title)
+			.getByRole("button", { name: w.discard, exact: true })
+			.click();
+		await expect(page.locator("#unsaved-done")).toBeFocused();
+		await expect(page.locator("#unsaved-done")).toContainText(w.discarded);
+		await expect(page.getByRole("main")).toContainText("Kopi fund");
+		await expect(page.getByRole("main")).not.toContainText(w.rows[0]);
+		expect(await stored(page, WHAT_YOU_OWN_KEY)).toBe(before);
+	});
+
+test("What you own's form hashes aren't links: #edit-epf and #edit-1 open a form, no band, nothing held (#320)", async ({
+	page,
+}) => {
+	await page.goto("/what-you-own");
+	await seed(page);
+	for (const hash of ["#edit-epf", "#edit-1"]) {
+		await page.goto(`/what-you-own${hash}`);
+		await expect(page.getByRole("dialog")).toBeVisible();
+		await expect(band(page)).toHaveCount(0);
+		expect(
+			await page.evaluate(() => sessionStorage.getItem("petawang-unsaved")),
+		).toBeNull();
+		await page.goto("about:blank");
+	}
+});
+
+for (const width of [320, 375] as const)
+	for (const path of ["/what-you-own", "/ms/what-you-own"] as const)
+		test(`the band with What you own's items at ${width}px with 200% text, ${path}: no sideways scroll (#320)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await setTextSize(page, 200);
+			await page.goto(path);
+			await seed(page);
+			// Every line of the band: What you own only, Replace, and the unusable note.
+			await page.goto(`${path}#${OWN_LINK}&own=boat:1`);
+			await expect(band(page, OWN[path].title)).toBeVisible();
 			await page.evaluate(() => document.fonts.ready);
 			expect(await sideways(page)).toBe(0);
 		});

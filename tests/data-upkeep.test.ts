@@ -227,6 +227,11 @@ describe("the issue", () => {
 		}
 	});
 
+	it("gives each file's source as a whole address, never one cut short (CR317-5)", () => {
+		// An address ending in a hyphen, underscore or "=" is a slug or query cut off.
+		for (const u of real) expect(u.source.url, u.file).not.toMatch(/[-_=]$/);
+	});
+
 	it("follows the voice: no exclamation marks, no advice", () => {
 		for (const u of real) {
 			const words = `${issueTitle(u)}\n${issueBody(u, "2030-01-01")}`;
@@ -330,7 +335,7 @@ describe("a run", () => {
 });
 
 describe("the real files", () => {
-	it("are the projection's three data files, and every research data file with a nextExpected", () => {
+	it("are the projection's data files (Your map's three, What you own's four scheme records, the Simulator's wage reference), and every research data file with a nextExpected", () => {
 		const dir = join(root, "docs/research/data");
 		const withDate = readdirSync(dir)
 			.filter((f) => f.endsWith(".json"))
@@ -340,7 +345,7 @@ describe("the real files", () => {
 			.map((f) => `docs/research/data/${f}`)
 			.sort();
 		expect([...DATA_FILES].sort()).toEqual(withDate);
-		expect(DATA_FILES).toHaveLength(3);
+		expect(DATA_FILES).toHaveLength(8);
 	});
 
 	it("a file that isn't JSON fails, naming the file", () => {
@@ -498,7 +503,7 @@ describe("the script, with a stand-in gh on the PATH", () => {
 		expect(run.stderr).toBe("");
 		expect(run.status).toBe(0);
 		const posted = real.filter((u) => u !== cpi);
-		expect(posted).toHaveLength(2);
+		expect(posted).toHaveLength(real.length - 1);
 		expect(calls).toEqual([
 			[
 				"api",
@@ -518,7 +523,7 @@ describe("the script, with a stand-in gh on the PATH", () => {
 				"--silent",
 			]),
 		]);
-		expect(run.stdout).toContain("opened 2 issue(s)");
+		expect(run.stdout).toContain(`opened ${posted.length} issue(s)`);
 	});
 
 	it("calls gh not at all when nothing is due", () => {

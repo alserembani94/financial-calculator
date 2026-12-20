@@ -2,7 +2,12 @@
 // One reader for every page; each page uses what it needs. The format and its limits are decided on
 // "Which keys and values does a prefilled link use?" (#130) and published in llms.txt (#186).
 // Commitments (#229, decided on "Which commitment values go in a prefilled link?", #193) are the
-// only keys that repeat: one `loan`, `card`, `bnpl` or `pay` per line, up to `LINES_MAX` lines.
+// keys that repeat: one `loan`, `card`, `bnpl` or `pay` per line, up to `LINES_MAX` lines. What you
+// own (#320, decided on "Which What you own values go in a prefilled link?", #283) adds `own`, which
+// repeats too, one item per key up to `OWN_MAX`, and `epfs` and `epff`, EPF's other two accounts.
+//
+// A hash with no `=` in it is never a link: `#edit`, `#edit-epf` and `#edit-3` open a form, and an
+// anchor is an anchor, whatever its name (`#epf` included).
 
 import {
 	CHILDREN_MAX,
@@ -23,16 +28,27 @@ import {
 } from "#/commitments";
 import type { Savings } from "#/projection";
 import { SAVINGS_NOW_MAX } from "#/projection/limits";
+import {
+	type FormKind,
+	isFormKind,
+	VALUE_MAX,
+	VALUE_MIN,
+} from "#/what-you-own";
+import { isFrom55Age } from "#/what-you-own/epf";
 
 /** The newest format version this Petawang reads. A link without `v` is version 1. */
 export const LINK_VERSION = 1;
 
 /**
- * Longer than any real link, 20 commitment lines included (each at most 27 characters, as
- * `loan=personal%3A1000000.00&`; with every details key, under 700): anything past it is ignored
- * whole.
+ * Longer than any real link, 20 commitment lines and 20 What you own items included (#283, 5): a
+ * line at most 27 characters (`loan=personal%3A1000000.00&`), an item at most 31
+ * (`own=otherinvest%3A100000000.00&`), every details key and EPF's other two accounts under 200;
+ * about 1,400 in all. Anything past it is ignored whole.
  */
-export const MAX_LENGTH = 1000;
+export const MAX_LENGTH = 2000;
+
+/** The most `own` items a link carries (#283, 5): the page itself holds 50. */
+export const OWN_MAX = 20;
 
 /**
  * What a link carried, each value checked by the page's own limits. `null` is "not in the link, or
@@ -90,6 +106,26 @@ export const LOAN_TYPES = typesOf("loan");
 /** `pay=<type>:<monthly>`: `rent`, `insurance`, `other`. */
 export const PAY_TYPES = typesOf("pay");
 
+/**
+ * One What you own item a link carried (#283, 4): its type, which is the kind's id, and its value
+ * in whole sen. Only the value: no name, month, units, rate or loan; the person adds those.
+ */
+export interface LinkItem {
+	kind: FormKind;
+	value: Sen;
+}
+
+/**
+ * What you own's part of a link (#283): its items, and EPF's Akaun Sejahtera (`epfs`) and Akaun
+ * Fleksibel (`epff`). `epf` stays Akaun Persaraan, in `LinkValues.savings`, as before.
+ */
+export interface LinkOwn {
+	/** The items, in the link's order, at most `OWN_MAX`; null when it carried no usable one. */
+	items: LinkItem[] | null;
+	sejahtera: Sen | null;
+	fleksibel: Sen | null;
+}
+
 export type Link =
 	/** No link: an empty hash, `#edit`, or nothing Petawang knows. Ignored quietly. */
 	| { kind: "none" }
@@ -106,6 +142,11 @@ export type Link =
 			 * carried no usable one. A link with any covers the whole commitments record (#193).
 			 */
 			lines: LinkLine[] | null;
+			/**
+			 * What you own's items and EPF's other two accounts (#320); null when it carried none
+			 * usable. A link with any item covers the whole What you own list (#283, 6).
+			 */
+			own: LinkOwn | null;
 	  };
 
 export const NO_VALUES: Readonly<LinkValues> = Object.freeze({
@@ -133,6 +174,8 @@ const KEYS = [
 	"skbbk",
 	"zakat",
 	"wife",
+	"epfs",
+	"epff",
 	"v",
 ] as const;
 type Key = (typeof KEYS)[number];
@@ -164,20 +207,46 @@ interface Pairs {
 	found: Map<Key, string | null>;
 	/** Every commitment key's value, in the link's order: these repeat (#193). */
 	lines: { key: LineKey; value: string | null }[];
+	/** Every `own` value, in the link's order: these repeat too (#283). */
+	own: (string | null)[];
 }
 
 function pairs(text: string): Pairs {
 	const found = new Map<Key, string | null>();
 	const lines: Pairs["lines"] = [];
+	const own: Pairs["own"] = [];
 	for (const part of text.split("&")) {
 		const at = part.indexOf("=");
 		const key = decode(at < 0 ? part : part.slice(0, at));
 		if (key === null) continue;
 		const value = at < 0 ? null : decode(part.slice(at + 1));
 		if (isLineKey(key)) lines.push({ key, value });
+		else if (key === "own") own.push(value);
 		else if (isKey(key) && !found.has(key)) found.set(key, value);
 	}
-	return { found, lines };
+	return { found, lines, own };
+}
+
+/** Whether any key Petawang knows is among the pairs. */
+const anyKey = ({ found, lines, own }: Pairs) =>
+	found.size > 0 || lines.length > 0 || own.length > 0;
+
+/**
+ * One `own` value as an item, or null when it can't be used: `<type>:<value>`, a type that's a
+ * kind's id (EPF has keys of its own), and a value the form takes, RM0.01 to RM100,000,000.
+ */
+function itemFrom(value: string | null): LinkItem | null {
+	if (value === null) return null;
+	const at = value.indexOf(":");
+	if (at < 0) return null;
+	const kind = value.slice(0, at);
+	const sen = ringgitToSen(value.slice(at + 1));
+	return isFormKind(kind) &&
+		sen !== null &&
+		sen >= VALUE_MIN &&
+		sen <= VALUE_MAX
+		? { kind, value: sen }
+		: null;
 }
 
 /** A commitment's amount as the link writes it, in whole sen, if a line's form would take it. */
@@ -205,17 +274,18 @@ function lineFrom(key: LineKey, value: string | null): LinkLine | null {
 /** Reads a page address's hash (with or without its `#`). Never throws. */
 export function readLink(hash: string): Link {
 	const text = hash.startsWith("#") ? hash.slice(1) : hash;
-	if (text.length === 0) return { kind: "none" };
+	// No `=`, no link: a form's hash (`#edit-epf`) or an anchor, never read or cleared as one.
+	if (!text.includes("=")) return { kind: "none" };
 	// Too long to be a real link. If it starts like one, it's one that can't be used, so the page
 	// still clears it from the address (SEC183-1); otherwise it's no link at all.
 	if (text.length > MAX_LENGTH) {
-		const start = pairs(text.slice(0, MAX_LENGTH));
-		return start.found.size === 0 && start.lines.length === 0
+		return !anyKey(pairs(text.slice(0, MAX_LENGTH)))
 			? { kind: "none" }
 			: { kind: "empty", notes: { unusable: true, askedYear: null } };
 	}
-	const { found, lines: given } = pairs(text);
-	if (found.size === 0 && given.length === 0) return { kind: "none" };
+	const read = pairs(text);
+	if (!anyKey(read)) return { kind: "none" };
+	const { found, lines: given } = read;
 
 	let unusable = false;
 	/** A value's text, or null; a key given with no usable text counts as unusable. */
@@ -275,6 +345,20 @@ export function readLink(hash: string): Link {
 		const sen = ringgitToSen(text);
 		return sen !== null && sen <= SAVINGS_NOW_MAX ? sen : null;
 	});
+	// EPF's other two accounts (#283, 3), each within the same limit as `epf`. From 55, when the
+	// accounts merge, only `epf` is read: the page drops these then, knowing the age (#320).
+	const account = (text: string) => {
+		const sen = ringgitToSen(text);
+		return sen !== null && sen <= SAVINGS_NOW_MAX ? sen : null;
+	};
+	const sejahteraGiven = check("epfs", account);
+	const fleksibelGiven = check("epff", account);
+	// From 55 by the link's own age they can't be used: Akaun 55 and Akaun Emas are `epf` (#283, 3).
+	const from55 = age !== null && isFrom55Age(age);
+	if (from55 && (sejahteraGiven !== null || fleksibelGiven !== null))
+		unusable = true;
+	const sejahtera = from55 ? null : sejahteraGiven;
+	const fleksibel = from55 ? null : fleksibelGiven;
 	const savingsType = check("epftype", (text): Savings | null =>
 		text === "conventional" || text === "syariah" ? text : null,
 	);
@@ -302,6 +386,19 @@ export function readLink(hash: string): Link {
 		else lines.push(line);
 	}
 
+	// What you own's items (#283): each usable one in the link's order, up to `OWN_MAX`; the others
+	// are left out with the usual note. Two of one type are both kept.
+	const items: LinkItem[] = [];
+	for (const value of read.own) {
+		const item = itemFrom(value);
+		if (item === null || items.length === OWN_MAX) unusable = true;
+		else items.push(item);
+	}
+	const own: LinkOwn | null =
+		items.length > 0 || sejahtera !== null || fleksibel !== null
+			? { items: items.length > 0 ? items : null, sejahtera, fleksibel }
+			: null;
+
 	const status: LinkValues["status"] =
 		said === null || said === "single" || said === "divorced-or-widowed"
 			? said
@@ -327,7 +424,8 @@ export function readLink(hash: string): Link {
 	// values (CR183-1).
 	if (
 		Object.values(values).every((value) => value === null) &&
-		lines.length === 0
+		lines.length === 0 &&
+		own === null
 	)
 		return !unusable && askedYear === null
 			? { kind: "none" }
@@ -337,6 +435,7 @@ export function readLink(hash: string): Link {
 		values,
 		notes: { unusable, askedYear },
 		lines: lines.length > 0 ? lines : null,
+		own,
 	};
 }
 

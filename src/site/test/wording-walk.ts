@@ -39,8 +39,14 @@ import * as salaryEn from "#/salary/wording";
 import * as salaryMs from "#/salary/wording.ms";
 import { SCHEMES } from "#/seo/pages";
 import { rulesFile } from "#/seo/rules-file";
+import * as simulatorEn from "#/simulator/wording";
+import * as simulatorMs from "#/simulator/wording.ms";
+import * as taxEn from "#/tax/wording";
+import * as taxMs from "#/tax/wording.ms";
 import * as toolEn from "#/tool/wording";
 import * as toolMs from "#/tool/wording.ms";
+import * as whatYouOwnEn from "#/what-you-own/wording";
+import * as whatYouOwnMs from "#/what-you-own/wording.ms";
 import * as siteEn from "../wording";
 import * as siteMs from "../wording.ms";
 
@@ -56,6 +62,9 @@ export const MODULES = {
 	commitments: [commitmentsEn, commitmentsMs],
 	guides: [guidesEn, guidesMs],
 	tool: [toolEn, toolMs],
+	tax: [taxEn, taxMs],
+	whatYouOwn: [whatYouOwnEn, whatYouOwnMs],
+	simulator: [simulatorEn, simulatorMs],
 } as const;
 
 // Sample values for every function, by its path, each under a label: enough to reach each wording
@@ -158,7 +167,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		epf: [170000, 170000],
 		noEpf: [170000, null],
 	},
-	"tool.WARNINGS.noPageLink": { minimum: [170000] },
+	"tool.WARNINGS.noPageLink.from": { minimum: [170000] },
+	"tool.WARNINGS.noPageLink.upTo": { maximum: [10000000] },
 	"articles.ARTICLE.published": { day: ["9 December 2026"] },
 	"articles.ARTICLE.updated": { day: ["2 January 2027"] },
 	"articles.ARTICLE.source": {
@@ -170,6 +180,10 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	// The Loans and credit guides: one (#224), and both (#225).
 	"site.FOOTER.loans": {
+		one: [[link("a")]],
+		two: [[link("a"), link("b")]],
+	},
+	"site.FOOTER.savings": {
 		one: [[link("a")]],
 		two: [[link("a"), link("b")]],
 	},
@@ -237,6 +251,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"salary.BREAKDOWN.working.rules": { year: [2025] },
 	"salary.BREAKDOWN.working.epfRounding": { gap: [100] },
 	"salary.EMPTY.explanation": { year: [2026] },
+	"salary.TO_TAX_RELIEF": Object.fromEntries(YEARS.map((y) => [y, [y]])),
 	"salary.SALARY_CARD.body": { epf: [110000] },
 	"education.percent": { whole: [0.11], part: [0.0175] },
 	"education.bandLabel": {
@@ -332,12 +347,176 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"commitments.ON_SALARY.totals": {
 		over: [amount("RM 1,154.83"), amount("RM 1,000.00")],
 	},
+	// #326: Tax relief's figures, each year, and the day its sources were checked.
+	"tax.YEAR.filingSeason": { y2025: [2025], y2026: [2026] },
+	"tax.RESULT.pcbYearNote": {
+		pcb: [20_750, { from: "salary", payrollZakat: null }],
+		tp1: [17_679, { from: "tp1", payrollZakat: null }],
+		zakat: [20_750, { from: "salary", payrollZakat: 10_850 }],
+		both: [17_679, { from: "tp1", payrollZakat: 10_850 }],
+		withoutTp1: [19_100, { from: "withoutTp1", payrollZakat: null }],
+		withoutTp1Zakat: [19_100, { from: "withoutTp1", payrollZakat: 10_850 }],
+		link: [20_750, { from: "salary", payrollZakat: null, link: true }],
+	},
+	"tax.ZAKAT.amount": { year: [130_200] },
+	"tax.ZAKAT.amountUnanswered": { year: [130_200] },
+	"tax.WORKING.rebates": {
+		none: [{ personal: null, zakat: false }],
+		zakat: [{ personal: null, zakat: true }],
+		self: [{ personal: "self", zakat: false }],
+		selfZakat: [{ personal: "self", zakat: true }],
+		withSpouse: [{ personal: "withSpouse", zakat: false }],
+		withSpouseZakat: [{ personal: "withSpouse", zakat: true }],
+	},
+	"tax.WORKING.salary": { gross: [600_000] },
+	"tax.WORKING.tax": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.RESULT.rules": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.RESULT.rulesFromLink": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.COUNTED.line": { total: [1_335_000] },
+	"tax.COUNTED.children": { one: [1, 200_000], three: [3, 200_000] },
+	"tax.COUNTED.usedOf": { full: [400_000, 400_000], part: [16_380, 35_000] },
+	"tax.SOURCES.checked": { day: ["2026-12-12"] },
+	// #307: What you own's names, months and the largest value.
+	// A name the person typed is theirs in both languages: only the kind's name is wording.
+	"whatYouOwn.itemName": { kind: ["bank", ""] },
+	"whatYouOwn.LIST.editLabel": { name: ["Bank account", 100_000] },
+	"whatYouOwn.LIST.asAt": { month: ["2026-11"] },
+	"whatYouOwn.FORM.monthName": { january: [1], december: [12] },
+	"whatYouOwn.FORM.removeLabel": { name: ["Bank account", 100_000] },
+	"whatYouOwn.FORM.removeConfirm": { name: ["Bank account"] },
+	"whatYouOwn.FORM.errors.too-large": { typed: ["RM 100,000,000.01"] },
+	"whatYouOwn.FORM.errors.year-too-large": { typed: ["RM 100,000,000.01"] },
+	// #319: Your map's net worth card, its amount's element as the card gives it.
+	"whatYouOwn.ON_MAP.withoutEpf": { figure: [amount("RM 12,500.00")] },
+	// #310: units × price lines, one unit and many, a price below a sen and one with 4 places.
+	"whatYouOwn.LIST.units": {
+		many: ["1250.5", "0.7321"],
+		one: ["1", "0.005"],
+	},
+	"whatYouOwn.LIST.grams": { grams: ["20", "512.4"] },
+	"whatYouOwn.LIST.epfAccounts": { accounts: [12_345_600, 2_000_000, 100_000] },
+	"whatYouOwn.LIST.epfAccounts55": { accounts: [30_000_000, 0] },
+	"whatYouOwn.LIST.editNotEntered": { name: ["EPF"] },
+	"whatYouOwn.LIST.voluntary": {
+		topup: [50_000, "topup"],
+		simpan: [50_000, "simpan"],
+	},
+	"whatYouOwn.LIST.invest": { invest: [1_000_000, "2026-11"] },
+	// #314: a share, "Yours after the loan" above and below zero, and a loan to link.
+	"whatYouOwn.LIST.share": {
+		half: [5000, 90_000_000],
+		decimals: [3333, 4_500_000],
+	},
+	"whatYouOwn.LIST.afterLoan": {
+		above: [7_800_000, 38_200_000],
+		below: [-500_000, 4_500_000],
+	},
+	"whatYouOwn.FORM.loanOption": {
+		named: ["Rumah Kajang", 38_200_000],
+		ended: ["House loan", 0],
+	},
+	"whatYouOwn.FORM.loanOptionNotGiven": { named: ["Myvi"] },
+	// #315: keeping it current: an old value, a deposit's rate and maturity, and the year's amounts.
+	"whatYouOwn.LIST.stale": { month: ["2026-06"] },
+	"whatYouOwn.LIST.rate": { rate: [385], none: [0] },
+	"whatYouOwn.LIST.matures": { month: ["2027-03"] },
+	"whatYouOwn.LIST.matured": { month: ["2026-09"] },
+	"whatYouOwn.LIST.paidIn": { paid: [2026, 300_000], none: [2025, 0] },
+	"whatYouOwn.LIST.takenOut": { taken: [2026, 50_000] },
+	"whatYouOwn.LIST.paidInEpf": { paid: [2026, 1_200_000] },
+	"whatYouOwn.LIST.newYear": { year: [2027] },
+	"whatYouOwn.FORM.paidIn": { year: [2026] },
+	"whatYouOwn.FORM.takenOut": { year: [2026] },
+	"whatYouOwn.EPF.paidIn": { year: [2026] },
+	"whatYouOwn.EPF.yearLimit": { yearly: [12_000_000] },
+	"whatYouOwn.EPF.errors.account": { typed: ["RM 5,000,000.01"] },
+	"whatYouOwn.EPF.errors.monthly": { typed: ["RM 100,000.01"] },
+	// #316: projections: a range on each record, an own rate below zero, a deposit, and the lines.
+	"whatYouOwn.PROJECTION.atRange": {
+		range: [60, 120_151_607, 164_977_005, "KWSP 2016"],
+	},
+	"whatYouOwn.PROJECTION.atOwn": {
+		own: [60, 2_500_000, 600],
+		below: [60, 900_000, -300],
+	},
+	"whatYouOwn.PROJECTION.atDeposit": { deposit: [60, 5_000_000, 385] },
+	"whatYouOwn.PROJECTION.beyond": { age: [60] },
+	"whatYouOwn.PROJECTION.basis": {
+		epf: ["epf", false, { from: 2016, to: 2025 }],
+		asnb: ["asnb", false, { from: 2016, to: 2025 }],
+		classB: ["asnb", true, { from: 2016, to: 2025 }],
+		th: ["th", false, { from: 2019, to: 2025 }],
+		sspn: ["sspn", false, { from: 2016, to: 2025 }],
+		bank: ["bank", false, { from: 2016, to: 2025 }],
+	},
+	"whatYouOwn.PROJECTION.needsRate": { age: [60] },
+	"whatYouOwn.PROJECTION.needsDepositRate": { age: [60] },
+	"whatYouOwn.PROJECTION.latest": {
+		asnb: ["asnb", 575, 2025, "2025-12-19", false],
+		classB: ["asnb", 575, 2025, "2025-12-19", true],
+		th: ["th", 350, 2025, "2026-03-18", false],
+		sspn: ["sspn", 410, 2025, "2026-05-06", false],
+	},
+	"whatYouOwn.PROJECTION.below": { rate: [100, 177] },
+	"whatYouOwn.PROJECTION.belowRecord": { rate: [104, 177] },
+	"whatYouOwn.PROJECTION.uses": { age: [60] },
+	"whatYouOwn.PROJECTION.todaysMoney": { inflation: [177] },
+	"whatYouOwn.PROJECTION.ageReached": {
+		salary: [60, 60, "salary"],
+		epf: [65, 60, "epf"],
+	},
+	"whatYouOwn.PROJECTION.working.inflation": {
+		rate: [177, { from: 2016, to: 2025 }],
+	},
+	"whatYouOwn.PROJECTION.working.epf": { age: [60] },
+	"whatYouOwn.PROJECTION.working.year": { age: [60] },
+	"whatYouOwn.PROJECTION.working.bank": { years: [{ from: 2016, to: 2025 }] },
+	"whatYouOwn.PROJECTION.working.checked": { day: ["2026-12-12"] },
+	"whatYouOwn.PROJECTION.form.ownRateHelpRecord": {
+		basis: ["ASB 2016"],
+	},
+	// #312: net worth above and below zero, one loan not counted and more, and the split's shares.
+	"whatYouOwn.HERO.ownOwe": {
+		some: [63_108_800, 38_200_000],
+		none: [0, 0],
+	},
+	"whatYouOwn.HERO.uncounted": { one: [1], two: [2] },
+	// #313: the measures, with and without a figure past a thousand, and 0.0.
+	"whatYouOwn.MEASURES.months": { some: [46], none: [0], many: [123_456] },
+	"whatYouOwn.MEASURES.monthsWorking": {
+		some: [1_850_050, 400_000],
+		none: [0, 100_000],
+	},
+	"whatYouOwn.MEASURES.times": { yours: [3], households: [21] },
+	"whatYouOwn.MEASURES.percent": { yours: [50], households: [1313] },
+	"whatYouOwn.MEASURES.saving": { some: [1171], none: [0] },
+	"whatYouOwn.HERO.addOn": { one: [1], two: [2] },
+	"whatYouOwn.SPLIT.percent": { share: [4951], none: [0], all: [10_000] },
+	"whatYouOwn.SPLIT.bar": {
+		mixed: [
+			63_108_800,
+			{ now: 6_334_800, set: 1_000_000, locked: 9_774_000, things: 46_000_000 },
+			{ now: 1004, set: 158, locked: 1549, things: 7289 },
+		],
+		one: [
+			500,
+			{ now: 500, set: 0, locked: 0, things: 0 },
+			{ now: 10_000, set: 0, locked: 0, things: 0 },
+		],
+	},
 	// #227: the day the links were checked.
 	"commitments.LEARN_MORE.checked": { day: ["2026-12-11"] },
 	// A source with no Malay version (#225): the policy document, by its English title.
 	"guides.GUIDE_TEXT.englishOnly": {
 		pd: ["Personal Financing policy document"],
 	},
+	// A source with only a Malay page (#308): Tabung Haji's savings page, by its Malay title.
+	"guides.GUIDE_TEXT.malayOnly": { th: ["Simpanan"] },
+	// One year's tax, step by step (#371): the counter and what the live region reads.
+	"guides.RELIEFS.walk.counter": { third: [3, 12] },
+	"guides.RELIEFS.walk.announce": { third: [3, 12, "Less tax reliefs"] },
+	"guides.RELIEFS.walk.drawing.share": { pcb: ["4.0%", "RM 78,000"] },
+	"guides.RELIEFS.walk.drawing.shareBefore": { tax: ["3.4%", "RM 78,000"] },
 	"map.FIELD.label": { under55: [false], from55: [true] },
 	"map.FIELD.help": { under55: [false], from55: [true] },
 	"map.FIELD.entered": {
@@ -359,6 +538,61 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"map.CHART.tiers.adequate": TIER_AMOUNTS,
 	"map.CHART.tiers.enhanced": TIER_AMOUNTS,
 	"map.CHART.age": { age: [45], age57: [57] },
+	// #317: the Simulator's settings, result and chart.
+	"simulator.SETTINGS.retireHelp": { age: [30] },
+	"simulator.SETTINGS.raiseHelp": { wage: [294_000, 2025] },
+	"simulator.SETTINGS.inflationHelp": { rate: [177, { from: 2016, to: 2025 }] },
+	"simulator.RESULT.at": { age: [60], early: [50] },
+	"simulator.RESULT.range": { range: [75_393_732, 106_201_974] },
+	"simulator.RESULT.nominal": { amount: [150_000_000, 2056] },
+	"simulator.RESULT.count": {
+		one: [1, false],
+		many: [3, false],
+		withSalary: [2, true],
+		salaryOnly: [0, true],
+	},
+	"simulator.RESULT.yourMap": {
+		persaraan: [30_100_000, 35_200_000, false],
+		from55: [30_100_000, 35_200_000, true],
+	},
+	"simulator.RESULT.yourMapNone": { persaraan: [false], from55: [true] },
+	"simulator.RESULT.before55": { epf: [67_153_711, 80_115_021] },
+	"simulator.RESULT.epfAlone": { range: [74_838_260, 105_557_364] },
+	"simulator.RESULT.benchmarkSource": { year: [2026] },
+	"simulator.CHART.label": { age: [60] },
+	"simulator.CHART.start": { age: [30] },
+	"simulator.CHART.end": { age: [60] },
+	"simulator.CHART.keyTiers": { year: [2026] },
+	"simulator.CHART.tiers.basic": TIER_AMOUNTS,
+	"simulator.CHART.tiers.adequate": TIER_AMOUNTS,
+	"simulator.CHART.tiers.enhanced": TIER_AMOUNTS,
+	"simulator.CHART.tiers.short": TIER_AMOUNTS,
+	"simulator.CHART.age": { age: [45] },
+	"simulator.CHART.reading": {
+		projected: [READING, true],
+		now: [READING, false],
+		withEpf: [{ ...READING, also: "RM 1,055,574" }, true],
+		withEpfNow: [{ ...READING, also: "RM 45,000" }, false],
+	},
+	"simulator.SOURCES.wages": { year: [2025] },
+	// #318: the amount to compare with and what's in it.
+	"simulator.RESULT.compare": { amount: [150_000_000] },
+	"simulator.RESULT.reached": { age: [52] },
+	"simulator.RESULT.notReached": { age: [60] },
+	"simulator.RESULT.reachedNow": { age: [60] },
+	"simulator.PARTS.tryOtherLabel": { name: ["EPF"] },
+	"simulator.PARTS.extraError": { most: [10_000_000], epf: [5_000_000] },
+	"simulator.PARTS.include": { name: ["EPF"] },
+	"simulator.PARTS.now": { value: [5_400_000] },
+	"simulator.PARTS.monthly": { amount: [50_000] },
+	"simulator.PARTS.extra": { amount: [20_000] },
+	"simulator.PARTS.at": { amount: [60, 120_000_000] },
+	"simulator.PARTS.record": { basis: ["dividen KWSP dari 2016 hingga 2025"] },
+	"simulator.PARTS.own": { rate: [400] },
+	"simulator.PARTS.whatIf": { rate: [550] },
+	"simulator.PARTS.deposit": { rate: [300] },
+	"simulator.PARTS.editLabel": { name: ["EPF"] },
+	"simulator.PARTS.rateError": { market: [-5_000, 5_000], scheme: [0, 5_000] },
 	"map.CHART.reading": {
 		projected: [READING, true],
 		now: [READING, false],
@@ -384,12 +618,107 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"map.WORKING.sources.prices": { years: [{ from: 2016, to: 2025 }] },
 	"map.STATES.noSavings": { under55: [false], from55: [true] },
 	"map.STATES.sixtyOrOver": { from60: [false], from75: [true] },
+	// Tax relief's tiles (#325): each relief's figures in both years, and each sub-limit.
+	"tax.RELIEFS.voluntaryEpf.hint": {
+		epf: [{ year: 2026, cap: 400_000, overflowCap: 300_000 }],
+	},
+	"tax.RELIEFS.tourismAdmission.hint": {
+		y2026: [{ year: 2026, cap: 100_000, overflowCap: 0 }],
+	},
+	"tax.RELIEFS.alimony.hint": {
+		spouse: [{ year: 2025, cap: 400_000, overflowCap: 0 }],
+	},
+	"tax.KINDS.vaccination.name": { cap: [100_000] },
+	"tax.KINDS.dental.name": { cap: [100_000] },
+	"tax.KINDS.checkupMentalHealthTests.name": { cap: [100_000] },
+	"tax.KINDS.learningDisabilityChild.name": {
+		y2025: [600_000],
+		y2026: [1_000_000],
+	},
+	"tax.KINDS.parentsFullCheckupVaccination.name": { cap: [100_000] },
+	"tax.KINDS.upskilling.name": { cap: [200_000] },
+	"tax.DONATION_CHOICES.approvedBody": { tenth: [10] },
+	// The list, the add sheet and Limits used (#327).
+	"tax.ENTRIES.heading": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.ENTRIES.empty": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.ENTRIES.edit": { named: ["Klinik gigi"] },
+	"tax.ENTRIES.full": { max: [50] },
+	// Other reliefs, kinds and year changes (#328).
+	"tax.ENTRIES.notThisYear": { y2025: [2025] },
+	"tax.ENTRIES.notThisYearNote": { y2025: [2025] },
+	"tax.SHEET.subLimit": {
+		dental: ["Dental", 100_000],
+		upskilling: ["Up-skilling courses", 200_000],
+	},
+	"tax.LIMITS.subReached": { dental: ["Dental", 100_000] },
+	"tax.LIMITS.spouseFromSalary": { spouse: [400_000, 400_000] },
+	"tax.SHEET.spouseFromSalary": {
+		whole: [400_000, 400_000],
+		part: [300_000, 400_000],
+	},
+	"tax.SHEET.fixed": { oku: [700_000] },
+	"tax.RESULT.alimonyRebate": { rebate: [40_000, 3_500_000] },
+	"tax.SHEET.amount": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.SHEET.limit": { cap: [250_000] },
+	"tax.SHEET.epfLimit": { epf: [400_000, 300_000] },
+	"tax.SHEET.epfFromSalary": { epf: [400_000, 400_000] },
+	"tax.SHEET.removeConfirm": { named: ["Klinik gigi"] },
+	"tax.SHEET.donationLimit": { tenth: [7_200_000, 720_000] },
+	"tax.LIMITS.row": { part: [150_000, 250_000] },
+	"tax.LIMITS.over": { over: [50_000] },
+	"tax.LIMITS.shared": { s49: [700_000] },
+	"tax.LIMITS.fromSalary": { epf: [264_000, 400_000] },
+	"tax.LIMITS.here": { named: ["Klinik gigi", 30_000] },
+	"tax.LIMITS.spilled": { spill: [100_000] },
+	"tax.LIMITS.donations": { part: [100_000, 720_000] },
+	"tax.LIMITS.donationsNoSalary": { entered: [100_000] },
+	"tax.LIMITS.donationsGov": { gov: [50_000] },
+	// From Commitments (#330).
+	"tax.LIMITS.commitments": { named: ["Taska", 300_000] },
+	"tax.SHEET.fromCommitments": {
+		named: ["Takaful Ibu", true],
+		kind: ["Takaful", false],
+	},
+	"tax.FROM_COMMITMENTS.toCheck": { one: [1], three: [3] },
+	"tax.FROM_COMMITMENTS.yearFigure": { year: [540_000, 2026] },
+	"tax.FROM_COMMITMENTS.monthly": { monthly: [45_000] },
+	"tax.FROM_COMMITMENTS.yearly": { yearly: [120_000] },
+	"tax.FROM_COMMITMENTS.change": Object.fromEntries(YEARS.map((y) => [y, [y]])),
+	"tax.FROM_COMMITMENTS.changeField": Object.fromEntries(
+		YEARS.map((y) => [y, [y]]),
+	),
+	"tax.FROM_COMMITMENTS.changeDone": { monthly: [45_000] },
+	"tax.FROM_COMMITMENTS.changeDoneYearly": { yearly: [120_000] },
+	"tax.FROM_COMMITMENTS.today": { y2025: [2025] },
+	"tax.FROM_COMMITMENTS.zakat": { question: ["Zakat?"] },
+	"tax.FROM_COMMITMENTS.notThisYear": { y2025: [2025] },
+	"tax.FROM_COMMITMENTS.donation": {
+		named: ["Derma", "LHDN"],
+	},
+	// A first home's loan interest (#331).
+	"tax.LIMITS.commitmentsEstimate": { named: ["Rumah Kajang", 700_000] },
+	"tax.FROM_COMMITMENTS.house.yes": { from: ["1.1.2025"] },
+	"tax.FROM_COMMITMENTS.house.before": { from: ["1.1.2025"] },
+	"tax.FROM_COMMITMENTS.house.price.low": { cap: [700_000] },
+	"tax.FROM_COMMITMENTS.house.price.mid": { cap: [500_000] },
+	"tax.FROM_COMMITMENTS.house.interestField": Object.fromEntries(
+		YEARS.map((y) => [y, [y]]),
+	),
+	"tax.FROM_COMMITMENTS.house.estimate": { y2026: [1_379_128, 2026] },
+	"tax.FROM_COMMITMENTS.house.neededEarlier": { y2025: [2025, 2026] },
+	"tax.FROM_COMMITMENTS.house.figureEstimate": { amount: [1_379_128] },
 };
 
 const isElement = (value: object) => "$$typeof" in value;
-/** A note's id (`notes`) or a relief's (`pcbText`): a key the screen reads, not words. */
+/**
+ * A note's id (`notes`), a relief's (`pcbText`), or a walkthrough step's (#371): a key the screen
+ * reads, not words.
+ */
 export const isId = (path: string) =>
 	/^salary\.notes\(.*\.id$/.test(path) ||
+	/^guides\.RELIEFS\.walk\.steps\[\d+\]\.(?:id|sums\[\d+\]\.value)$/.test(
+		path,
+	) ||
 	/^education\.pcbText\(.*\)\.reliefs\[\d+\]\.id$/.test(path);
 
 /** Every string in a module, by its path: in objects and arrays, and in what functions return. */
@@ -455,8 +784,14 @@ export function figuresDiffer(
 const ENGLISH_FUNCTION_WORDS =
 	/\b(?:the|and|of|you|your|until|with|from|is|are|for|to|in|on|or|at|an|this|that|it|be|not|can|if|will|would|was|has|have)\b/giu;
 
+/**
+ * LHDN's forms named by their letters, as LHDN names them in Malay too: "Borang BE" isn't the
+ * English "be" ("Memahami pelepasan cukai", #334). Only after "Borang", in capitals.
+ */
+const LHDN_FORM_NAMES = /\bBorang BE\b/gu;
+
 /** The English function words in a Malay string, lower case. */
 export const englishFunctionWords = (text: string) =>
-	[...text.matchAll(ENGLISH_FUNCTION_WORDS)].map(([word]) =>
-		word.toLowerCase(),
-	);
+	[
+		...text.replace(LHDN_FORM_NAMES, "Borang").matchAll(ENGLISH_FUNCTION_WORDS),
+	].map(([word]) => word.toLowerCase());

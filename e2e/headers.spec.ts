@@ -122,11 +122,13 @@ test.describe("dist/", () => {
 			"/salary",
 			"/map",
 			"/commitments",
+			"/what-you-own",
 			"/ms/salary",
 			"/ms/salary",
 			"/ms/salary",
 			"/ms/map",
 			"/ms/commitments",
+			"/ms/what-you-own",
 		]);
 		// A path on this origin: never // or a scheme, which would send people elsewhere.
 		for (const target of targets) expect(target).toMatch(/^\/(?!\/)/);
@@ -528,8 +530,15 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			"/about",
 			"/map",
 			"/commitments",
+			"/tax-relief",
+			"/reliefs",
+			"/what-you-own",
+			"/simulator",
 			"/ccris",
 			"/interest",
+			"/savings-and-investments",
+			"/check-a-firm",
+			"/ms/check-a-firm",
 			"/articles",
 			"/articles/belanjawan-2027",
 			"/ms/articles",
@@ -632,13 +641,19 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		const slugs = [
 			"salary",
 			"commitments",
+			"tax-relief",
+			"what-you-own",
+			"simulator",
 			"map",
 			"epf",
 			"socso",
 			"eis",
 			"pcb",
+			"reliefs",
 			"ccris",
 			"interest",
+			"savings-and-investments",
+			"check-a-firm",
 			"articles",
 			"about",
 		];
@@ -707,8 +722,18 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		for (const page of PAGES.filter((p) => p.path && !p.robots))
 			expect(llms).toContain(`](${ORIGIN}${page.path}): `);
 		expect(llms).toContain(`](${ORIGIN}/rules.json): `);
-		// Commitments' part of the prefilled links (#229), last, with both start addresses.
-		expect(llms).toMatch(/\n### Commitments\n[\s\S]*\n#### Examples\n[\s\S]*$/);
+		// Commitments' part of the prefilled links (#229), then What you own's (#320), last, each with
+		// both start addresses.
+		expect(llms).toMatch(
+			/\n### Commitments\n[\s\S]*\n#### Examples\n[\s\S]*\n### What you own\n[\s\S]*\n#### Examples\n[\s\S]*$/,
+		);
+		expect(llms).toContain(`- \`${ORIGIN}/go/what-you-own#…\`: `);
+		expect(llms).toContain(
+			`  \`${ORIGIN}/go/ms/what-you-own#own=bank:5000&own=th:20000\``,
+		);
+		expect(llms).toContain(
+			"Use only figures the person gave. Never suggest an instrument, platform or product.",
+		);
 		expect(llms).toContain(`- \`${ORIGIN}/go/commitments#…\`: `);
 		expect(llms).toContain(
 			`  \`${ORIGIN}/go/ms/commitments#loan=house:1819.40&pay=insurance:100\``,
@@ -961,7 +986,7 @@ test.describe("served by the Worker (wrangler dev)", () => {
 
 	// The prefilled links' addresses (#186): the browser keeps the link after the # through the
 	// redirect, and a query before it stays too.
-	test("/go/salary, /go/map, /go/commitments and their /go/ms/ twins answer 302 to their page, never kept (#186, #229)", async () => {
+	test("/go/salary, /go/map, /go/commitments, /go/what-you-own and their /go/ms/ twins answer 302 to their page, never kept (#186, #229, #320)", async () => {
 		for (const [path, to] of [
 			["/go/salary", "/salary"],
 			["/go/map", "/map"],
@@ -969,6 +994,8 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			["/go/ms/salary", "/ms/salary"],
 			["/go/ms/map", "/ms/map"],
 			["/go/ms/commitments", "/ms/commitments"],
+			["/go/what-you-own", "/what-you-own"],
+			["/go/ms/what-you-own", "/ms/what-you-own"],
 			["/go/map?utm_source=chatgpt.com", "/map?utm_source=chatgpt.com"],
 			[
 				"/go/commitments?utm_source=chatgpt.com",
@@ -992,6 +1019,10 @@ test.describe("served by the Worker (wrangler dev)", () => {
 			"/go/COMMITMENTS",
 			"/go/commitment",
 			"/go/ms/commitments/",
+			"/go/what-you-own/",
+			"/go/WHAT-YOU-OWN",
+			"/go/what-you-owns",
+			"/go/ms/what-you-own/",
 			"/go/",
 			"/go/salary/x",
 			"/go/about",
@@ -1049,6 +1080,18 @@ test.describe("served by the Worker (wrangler dev)", () => {
 		).toBeVisible();
 		await expect(page).toHaveURL(`${base}/ms/commitments`);
 		await expect(page.getByText("RM 120.00").first()).toBeVisible();
+		// What you own's start addresses (#320).
+		await page.goto(`${base}/go/what-you-own#own=asnb:12000&own=gold:8500`);
+		await expect(
+			page.getByRole("region", { name: "These details came from a link" }),
+		).toBeVisible();
+		await expect(page).toHaveURL(`${base}/what-you-own`);
+		await expect(page.getByText("RM 12,000.00").first()).toBeVisible();
+		await page.goto(`${base}/go/ms/what-you-own#own=th:100`);
+		await expect(
+			page.getByRole("region", { name: "Butiran ini daripada pautan" }),
+		).toBeVisible();
+		await expect(page).toHaveURL(`${base}/ms/what-you-own`);
 	});
 
 	test("/ms/<slug> answers 200 with its Malay shell, always checked, for every page", async () => {

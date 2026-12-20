@@ -80,6 +80,13 @@ const read = (node: Element) => {
 		part.append(" ");
 	return norm(copy.textContent ?? "");
 };
+/** The page's foot line to Tax relief (#333), or null when it isn't shown. */
+const TAX_RELIEF_LINE =
+	"Some of these may count for tax relief. See Tax relief.";
+const taxReliefLine = () =>
+	screen
+		.queryAllByRole("paragraph")
+		.find((p) => norm(p.textContent ?? "") === TAX_RELIEF_LINE) ?? null;
 /** A row as it reads without its CCRIS tag, which the #226 tests read on their own. */
 const untagged = (row: Element) => {
 	const copy = row.cloneNode(true) as Element;
@@ -138,7 +145,8 @@ describe("Commitments: the page", () => {
 			"Not sure what you owe? Your CCRIS report from Bank Negara Malaysia lists the loans banks have on record. It's free on eCCRIS.",
 		])
 			expect(screen.getByText(line)).toBeInTheDocument();
-		// Between Salary and Your map in the header, marked as this page.
+		// Under Tools, between Salary and Your map in the header (#324): Tools is marked, as this page
+		// is one of its tools.
 		const nav = within(screen.getByRole("banner")).getByRole("navigation", {
 			name: "Pages",
 		});
@@ -148,13 +156,11 @@ describe("Commitments: the page", () => {
 				.map((a) => [a.textContent, a.getAttribute("href")]),
 		).toEqual([
 			["Salary", "/salary"],
-			["Commitments", "/commitments"],
 			["Your map", "/map"],
 		]);
-		expect(within(nav).getByRole("link", { current: "page" })).toHaveAttribute(
-			"href",
-			"/commitments",
-		);
+		const tools = within(nav).getByRole("button", { name: "Tools" });
+		expect(tools).toHaveAttribute("data-current", "true");
+		expect(tools).toHaveAccessibleDescription("This page is in this list");
 		// No lists and no saved note before anything is added.
 		expect(screen.queryByRole("region", { name: LOANS })).toBeNull();
 		expect(screen.queryByText("Saved on this device.")).toBeNull();
@@ -2566,7 +2572,8 @@ describe("Commitments: keeping the list current (#223)", () => {
 				{ name: "Remove" },
 			),
 		);
-		expect(stored()).toEqual({ lines: [] });
+		// The largest id given stays, so none is given again (QA330-1).
+		expect(stored()).toEqual({ lines: [], lastId: 3 });
 		expect(rows(LOANS)).toEqual([]);
 		// Salary's zakat isn't a commitment saved here: it stays, from Salary.
 		expect(rows(PAYMENTS)).toEqual([
@@ -3269,9 +3276,11 @@ describe("Commitments: where to learn more (#227)", () => {
 				),
 			).toBe(true);
 		}
-		// Nothing of the main column's comes after it.
+		// Nothing of the main column's comes after it: only the page's foot, the line to Tax relief
+		// (#333), in a row of its own.
 		const main = screen.getByRole("main");
-		expect(main.lastElementChild).toBe(column);
+		expect(main.lastElementChild).toBe(taxReliefLine());
+		expect(taxReliefLine()?.previousElementSibling).toBe(column);
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
@@ -3344,7 +3353,14 @@ describe("Commitments: where to learn more (#227)", () => {
 		savedLines([...lines]);
 		await visit();
 		expectCard();
-		expect(screen.getByRole("main").lastElementChild).toBe(results());
+		// Last but the page's foot, the line to Tax relief, which shows with lines (#333).
+		const main = screen.getByRole("main");
+		const foot = taxReliefLine();
+		expect(foot !== null).toBe(lines.length > 0);
+		expect(foot ? foot.previousElementSibling : main.lastElementChild).toBe(
+			results(),
+		);
+		if (foot) expect(main.lastElementChild).toBe(foot);
 	});
 
 	it("no link carries what the person entered or saved, nor unsaved values from a prefilled link", async () => {
@@ -3383,5 +3399,66 @@ describe("Commitments: where to learn more (#227)", () => {
 				);
 			unmount();
 		}
+	});
+});
+
+describe("Commitments: the way to Tax relief (#333)", () => {
+	const linkIn = (line: HTMLElement) => within(line).getByRole("link");
+
+	it.each([
+		["a phone", false],
+		["a laptop", true],
+	])("on %s: one line at the page's foot, linking to /tax-relief", async (_, wide) => {
+		if (wide) stubResizableWidth(true);
+		savedSalary();
+		savedLines([
+			{ kind: "insurance", amount: 25_000 },
+			{ kind: "otherPayment", amount: 60_000 },
+			{ kind: "house", amount: 150_000 },
+		]);
+		const { container } = await visit();
+		const line = taxReliefLine();
+		expect(line).not.toBeNull();
+		const foot = line as HTMLElement;
+		expect(screen.getByRole("main").lastElementChild).toBe(foot);
+		// From `lg`, a row of its own under both columns.
+		expect(foot.className).toContain("lg:col-span-5");
+		expect(foot.className).toContain("lg:row-start-4");
+		expect(linkIn(foot)).toHaveAccessibleName("Tax relief");
+		expect(linkIn(foot)).toHaveAttribute("href", "/tax-relief");
+		// One line, never one on each line: it's the only way to Tax relief in the page's main.
+		expect(
+			within(screen.getByRole("main"))
+				.getAllByRole("link")
+				.filter((a) => a.getAttribute("href") === "/tax-relief"),
+		).toEqual([linkIn(foot)]);
+		expect(norm(foot.textContent ?? "")).not.toMatch(TELLS_THE_PERSON);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("shows with Salary's zakat alone, and with a salary or without", async () => {
+		savedSalary({ zakat: true });
+		const first = await visit();
+		expect(taxReliefLine()).not.toBeNull();
+		first.unmount();
+		clear();
+		savedLines([{ kind: "rent", amount: 90_000 }]);
+		await visit();
+		expect(taxReliefLine()).not.toBeNull();
+	});
+
+	it("doesn't show with nothing listed: there are no lines for it to be about", async () => {
+		savedSalary();
+		await visit();
+		expect(taxReliefLine()).toBeNull();
+		expect(
+			screen
+				.queryAllByRole("link")
+				.filter(
+					(a) =>
+						a.getAttribute("href") === "/tax-relief" &&
+						screen.getByRole("main").contains(a),
+				),
+		).toEqual([]);
 	});
 });

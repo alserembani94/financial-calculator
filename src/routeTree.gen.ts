@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as CcrisRouteImport } from './routes/ccris'
+import { Route as CheckAFirmRouteImport } from './routes/check-a-firm'
 import { Route as CommitmentsRouteImport } from './routes/commitments'
 import { Route as EisRouteImport } from './routes/eis'
 import { Route as EpfRouteImport } from './routes/epf'
@@ -19,22 +20,33 @@ import { Route as InterestRouteImport } from './routes/interest'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as MsRouteRouteImport } from './routes/ms/route'
 import { Route as PcbRouteImport } from './routes/pcb'
+import { Route as ReliefsRouteImport } from './routes/reliefs'
 import { Route as SalaryRouteImport } from './routes/salary'
+import { Route as SavingsAndInvestmentsRouteImport } from './routes/savings-and-investments'
 import { Route as ShowcaseRouteRouteImport } from './routes/showcase/route'
+import { Route as SimulatorRouteImport } from './routes/simulator'
 import { Route as SocsoRouteImport } from './routes/socso'
+import { Route as TaxReliefRouteImport } from './routes/tax-relief'
+import { Route as WhatYouOwnRouteImport } from './routes/what-you-own'
 import { Route as ArticlesIndexRouteImport } from './routes/articles/index'
 import { Route as ArticlesSlugRouteImport } from './routes/articles/$slug'
 import { Route as MsIndexRouteImport } from './routes/ms/index'
 import { Route as MsAboutRouteImport } from './routes/ms/about'
 import { Route as MsCcrisRouteImport } from './routes/ms/ccris'
+import { Route as MsCheckAFirmRouteImport } from './routes/ms/check-a-firm'
 import { Route as MsCommitmentsRouteImport } from './routes/ms/commitments'
 import { Route as MsEisRouteImport } from './routes/ms/eis'
 import { Route as MsEpfRouteImport } from './routes/ms/epf'
 import { Route as MsInterestRouteImport } from './routes/ms/interest'
 import { Route as MsMapRouteImport } from './routes/ms/map'
 import { Route as MsPcbRouteImport } from './routes/ms/pcb'
+import { Route as MsReliefsRouteImport } from './routes/ms/reliefs'
 import { Route as MsSalaryRouteImport } from './routes/ms/salary'
+import { Route as MsSavingsAndInvestmentsRouteImport } from './routes/ms/savings-and-investments'
+import { Route as MsSimulatorRouteImport } from './routes/ms/simulator'
 import { Route as MsSocsoRouteImport } from './routes/ms/socso'
+import { Route as MsTaxReliefRouteImport } from './routes/ms/tax-relief'
+import { Route as MsWhatYouOwnRouteImport } from './routes/ms/what-you-own'
 import { Route as ShowcaseIndexRouteImport } from './routes/showcase/index'
 import { Route as MsArticlesIndexRouteImport } from './routes/ms/articles/index'
 import { Route as MsArticlesSlugRouteImport } from './routes/ms/articles/$slug'
@@ -52,6 +64,11 @@ const AboutRoute = AboutRouteImport.update({
 const CcrisRoute = CcrisRouteImport.update({
   id: '/ccris',
   path: '/ccris',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckAFirmRoute = CheckAFirmRouteImport.update({
+  id: '/check-a-firm',
+  path: '/check-a-firm',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CommitmentsRoute = CommitmentsRouteImport.update({
@@ -89,9 +106,19 @@ const PcbRoute = PcbRouteImport.update({
   path: '/pcb',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReliefsRoute = ReliefsRouteImport.update({
+  id: '/reliefs',
+  path: '/reliefs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SalaryRoute = SalaryRouteImport.update({
   id: '/salary',
   path: '/salary',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SavingsAndInvestmentsRoute = SavingsAndInvestmentsRouteImport.update({
+  id: '/savings-and-investments',
+  path: '/savings-and-investments',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShowcaseRouteRoute = ShowcaseRouteRouteImport.update({
@@ -99,9 +126,24 @@ const ShowcaseRouteRoute = ShowcaseRouteRouteImport.update({
   path: '/showcase',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SimulatorRoute = SimulatorRouteImport.update({
+  id: '/simulator',
+  path: '/simulator',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SocsoRoute = SocsoRouteImport.update({
   id: '/socso',
   path: '/socso',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TaxReliefRoute = TaxReliefRouteImport.update({
+  id: '/tax-relief',
+  path: '/tax-relief',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WhatYouOwnRoute = WhatYouOwnRouteImport.update({
+  id: '/what-you-own',
+  path: '/what-you-own',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArticlesIndexRoute = ArticlesIndexRouteImport.update({
@@ -127,6 +169,11 @@ const MsAboutRoute = MsAboutRouteImport.update({
 const MsCcrisRoute = MsCcrisRouteImport.update({
   id: '/ccris',
   path: '/ccris',
+  getParentRoute: () => MsRouteRoute,
+} as any)
+const MsCheckAFirmRoute = MsCheckAFirmRouteImport.update({
+  id: '/check-a-firm',
+  path: '/check-a-firm',
   getParentRoute: () => MsRouteRoute,
 } as any)
 const MsCommitmentsRoute = MsCommitmentsRouteImport.update({
@@ -159,14 +206,39 @@ const MsPcbRoute = MsPcbRouteImport.update({
   path: '/pcb',
   getParentRoute: () => MsRouteRoute,
 } as any)
+const MsReliefsRoute = MsReliefsRouteImport.update({
+  id: '/reliefs',
+  path: '/reliefs',
+  getParentRoute: () => MsRouteRoute,
+} as any)
 const MsSalaryRoute = MsSalaryRouteImport.update({
   id: '/salary',
   path: '/salary',
   getParentRoute: () => MsRouteRoute,
 } as any)
+const MsSavingsAndInvestmentsRoute = MsSavingsAndInvestmentsRouteImport.update({
+  id: '/savings-and-investments',
+  path: '/savings-and-investments',
+  getParentRoute: () => MsRouteRoute,
+} as any)
+const MsSimulatorRoute = MsSimulatorRouteImport.update({
+  id: '/simulator',
+  path: '/simulator',
+  getParentRoute: () => MsRouteRoute,
+} as any)
 const MsSocsoRoute = MsSocsoRouteImport.update({
   id: '/socso',
   path: '/socso',
+  getParentRoute: () => MsRouteRoute,
+} as any)
+const MsTaxReliefRoute = MsTaxReliefRouteImport.update({
+  id: '/tax-relief',
+  path: '/tax-relief',
+  getParentRoute: () => MsRouteRoute,
+} as any)
+const MsWhatYouOwnRoute = MsWhatYouOwnRouteImport.update({
+  id: '/what-you-own',
+  path: '/what-you-own',
   getParentRoute: () => MsRouteRoute,
 } as any)
 const ShowcaseIndexRoute = ShowcaseIndexRouteImport.update({
@@ -191,25 +263,37 @@ export interface FileRoutesByFullPath {
   '/showcase': typeof ShowcaseRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/ccris': typeof CcrisRoute
+  '/check-a-firm': typeof CheckAFirmRoute
   '/commitments': typeof CommitmentsRoute
   '/eis': typeof EisRoute
   '/epf': typeof EpfRoute
   '/interest': typeof InterestRoute
   '/map': typeof MapRoute
   '/pcb': typeof PcbRoute
+  '/reliefs': typeof ReliefsRoute
   '/salary': typeof SalaryRoute
+  '/savings-and-investments': typeof SavingsAndInvestmentsRoute
+  '/simulator': typeof SimulatorRoute
   '/socso': typeof SocsoRoute
+  '/tax-relief': typeof TaxReliefRoute
+  '/what-you-own': typeof WhatYouOwnRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
   '/ms/ccris': typeof MsCcrisRoute
+  '/ms/check-a-firm': typeof MsCheckAFirmRoute
   '/ms/commitments': typeof MsCommitmentsRoute
   '/ms/eis': typeof MsEisRoute
   '/ms/epf': typeof MsEpfRoute
   '/ms/interest': typeof MsInterestRoute
   '/ms/map': typeof MsMapRoute
   '/ms/pcb': typeof MsPcbRoute
+  '/ms/reliefs': typeof MsReliefsRoute
   '/ms/salary': typeof MsSalaryRoute
+  '/ms/savings-and-investments': typeof MsSavingsAndInvestmentsRoute
+  '/ms/simulator': typeof MsSimulatorRoute
   '/ms/socso': typeof MsSocsoRoute
+  '/ms/tax-relief': typeof MsTaxReliefRoute
+  '/ms/what-you-own': typeof MsWhatYouOwnRoute
   '/articles/': typeof ArticlesIndexRoute
   '/ms/': typeof MsIndexRoute
   '/showcase/': typeof ShowcaseIndexRoute
@@ -220,25 +304,37 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/ccris': typeof CcrisRoute
+  '/check-a-firm': typeof CheckAFirmRoute
   '/commitments': typeof CommitmentsRoute
   '/eis': typeof EisRoute
   '/epf': typeof EpfRoute
   '/interest': typeof InterestRoute
   '/map': typeof MapRoute
   '/pcb': typeof PcbRoute
+  '/reliefs': typeof ReliefsRoute
   '/salary': typeof SalaryRoute
+  '/savings-and-investments': typeof SavingsAndInvestmentsRoute
+  '/simulator': typeof SimulatorRoute
   '/socso': typeof SocsoRoute
+  '/tax-relief': typeof TaxReliefRoute
+  '/what-you-own': typeof WhatYouOwnRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
   '/ms/ccris': typeof MsCcrisRoute
+  '/ms/check-a-firm': typeof MsCheckAFirmRoute
   '/ms/commitments': typeof MsCommitmentsRoute
   '/ms/eis': typeof MsEisRoute
   '/ms/epf': typeof MsEpfRoute
   '/ms/interest': typeof MsInterestRoute
   '/ms/map': typeof MsMapRoute
   '/ms/pcb': typeof MsPcbRoute
+  '/ms/reliefs': typeof MsReliefsRoute
   '/ms/salary': typeof MsSalaryRoute
+  '/ms/savings-and-investments': typeof MsSavingsAndInvestmentsRoute
+  '/ms/simulator': typeof MsSimulatorRoute
   '/ms/socso': typeof MsSocsoRoute
+  '/ms/tax-relief': typeof MsTaxReliefRoute
+  '/ms/what-you-own': typeof MsWhatYouOwnRoute
   '/articles': typeof ArticlesIndexRoute
   '/ms': typeof MsIndexRoute
   '/showcase': typeof ShowcaseIndexRoute
@@ -252,25 +348,37 @@ export interface FileRoutesById {
   '/showcase': typeof ShowcaseRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/ccris': typeof CcrisRoute
+  '/check-a-firm': typeof CheckAFirmRoute
   '/commitments': typeof CommitmentsRoute
   '/eis': typeof EisRoute
   '/epf': typeof EpfRoute
   '/interest': typeof InterestRoute
   '/map': typeof MapRoute
   '/pcb': typeof PcbRoute
+  '/reliefs': typeof ReliefsRoute
   '/salary': typeof SalaryRoute
+  '/savings-and-investments': typeof SavingsAndInvestmentsRoute
+  '/simulator': typeof SimulatorRoute
   '/socso': typeof SocsoRoute
+  '/tax-relief': typeof TaxReliefRoute
+  '/what-you-own': typeof WhatYouOwnRoute
   '/articles/$slug': typeof ArticlesSlugRoute
   '/ms/about': typeof MsAboutRoute
   '/ms/ccris': typeof MsCcrisRoute
+  '/ms/check-a-firm': typeof MsCheckAFirmRoute
   '/ms/commitments': typeof MsCommitmentsRoute
   '/ms/eis': typeof MsEisRoute
   '/ms/epf': typeof MsEpfRoute
   '/ms/interest': typeof MsInterestRoute
   '/ms/map': typeof MsMapRoute
   '/ms/pcb': typeof MsPcbRoute
+  '/ms/reliefs': typeof MsReliefsRoute
   '/ms/salary': typeof MsSalaryRoute
+  '/ms/savings-and-investments': typeof MsSavingsAndInvestmentsRoute
+  '/ms/simulator': typeof MsSimulatorRoute
   '/ms/socso': typeof MsSocsoRoute
+  '/ms/tax-relief': typeof MsTaxReliefRoute
+  '/ms/what-you-own': typeof MsWhatYouOwnRoute
   '/articles/': typeof ArticlesIndexRoute
   '/ms/': typeof MsIndexRoute
   '/showcase/': typeof ShowcaseIndexRoute
@@ -285,25 +393,37 @@ export interface FileRouteTypes {
     | '/showcase'
     | '/about'
     | '/ccris'
+    | '/check-a-firm'
     | '/commitments'
     | '/eis'
     | '/epf'
     | '/interest'
     | '/map'
     | '/pcb'
+    | '/reliefs'
     | '/salary'
+    | '/savings-and-investments'
+    | '/simulator'
     | '/socso'
+    | '/tax-relief'
+    | '/what-you-own'
     | '/articles/$slug'
     | '/ms/about'
     | '/ms/ccris'
+    | '/ms/check-a-firm'
     | '/ms/commitments'
     | '/ms/eis'
     | '/ms/epf'
     | '/ms/interest'
     | '/ms/map'
     | '/ms/pcb'
+    | '/ms/reliefs'
     | '/ms/salary'
+    | '/ms/savings-and-investments'
+    | '/ms/simulator'
     | '/ms/socso'
+    | '/ms/tax-relief'
+    | '/ms/what-you-own'
     | '/articles/'
     | '/ms/'
     | '/showcase/'
@@ -314,25 +434,37 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/ccris'
+    | '/check-a-firm'
     | '/commitments'
     | '/eis'
     | '/epf'
     | '/interest'
     | '/map'
     | '/pcb'
+    | '/reliefs'
     | '/salary'
+    | '/savings-and-investments'
+    | '/simulator'
     | '/socso'
+    | '/tax-relief'
+    | '/what-you-own'
     | '/articles/$slug'
     | '/ms/about'
     | '/ms/ccris'
+    | '/ms/check-a-firm'
     | '/ms/commitments'
     | '/ms/eis'
     | '/ms/epf'
     | '/ms/interest'
     | '/ms/map'
     | '/ms/pcb'
+    | '/ms/reliefs'
     | '/ms/salary'
+    | '/ms/savings-and-investments'
+    | '/ms/simulator'
     | '/ms/socso'
+    | '/ms/tax-relief'
+    | '/ms/what-you-own'
     | '/articles'
     | '/ms'
     | '/showcase'
@@ -345,25 +477,37 @@ export interface FileRouteTypes {
     | '/showcase'
     | '/about'
     | '/ccris'
+    | '/check-a-firm'
     | '/commitments'
     | '/eis'
     | '/epf'
     | '/interest'
     | '/map'
     | '/pcb'
+    | '/reliefs'
     | '/salary'
+    | '/savings-and-investments'
+    | '/simulator'
     | '/socso'
+    | '/tax-relief'
+    | '/what-you-own'
     | '/articles/$slug'
     | '/ms/about'
     | '/ms/ccris'
+    | '/ms/check-a-firm'
     | '/ms/commitments'
     | '/ms/eis'
     | '/ms/epf'
     | '/ms/interest'
     | '/ms/map'
     | '/ms/pcb'
+    | '/ms/reliefs'
     | '/ms/salary'
+    | '/ms/savings-and-investments'
+    | '/ms/simulator'
     | '/ms/socso'
+    | '/ms/tax-relief'
+    | '/ms/what-you-own'
     | '/articles/'
     | '/ms/'
     | '/showcase/'
@@ -377,14 +521,20 @@ export interface RootRouteChildren {
   ShowcaseRouteRoute: typeof ShowcaseRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   CcrisRoute: typeof CcrisRoute
+  CheckAFirmRoute: typeof CheckAFirmRoute
   CommitmentsRoute: typeof CommitmentsRoute
   EisRoute: typeof EisRoute
   EpfRoute: typeof EpfRoute
   InterestRoute: typeof InterestRoute
   MapRoute: typeof MapRoute
   PcbRoute: typeof PcbRoute
+  ReliefsRoute: typeof ReliefsRoute
   SalaryRoute: typeof SalaryRoute
+  SavingsAndInvestmentsRoute: typeof SavingsAndInvestmentsRoute
+  SimulatorRoute: typeof SimulatorRoute
   SocsoRoute: typeof SocsoRoute
+  TaxReliefRoute: typeof TaxReliefRoute
+  WhatYouOwnRoute: typeof WhatYouOwnRoute
   ArticlesSlugRoute: typeof ArticlesSlugRoute
   ArticlesIndexRoute: typeof ArticlesIndexRoute
 }
@@ -410,6 +560,13 @@ declare module '@tanstack/react-router' {
       path: '/ccris'
       fullPath: '/ccris'
       preLoaderRoute: typeof CcrisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/check-a-firm': {
+      id: '/check-a-firm'
+      path: '/check-a-firm'
+      fullPath: '/check-a-firm'
+      preLoaderRoute: typeof CheckAFirmRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/commitments': {
@@ -461,11 +618,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PcbRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reliefs': {
+      id: '/reliefs'
+      path: '/reliefs'
+      fullPath: '/reliefs'
+      preLoaderRoute: typeof ReliefsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/salary': {
       id: '/salary'
       path: '/salary'
       fullPath: '/salary'
       preLoaderRoute: typeof SalaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/savings-and-investments': {
+      id: '/savings-and-investments'
+      path: '/savings-and-investments'
+      fullPath: '/savings-and-investments'
+      preLoaderRoute: typeof SavingsAndInvestmentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/showcase': {
@@ -475,11 +646,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShowcaseRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/simulator': {
+      id: '/simulator'
+      path: '/simulator'
+      fullPath: '/simulator'
+      preLoaderRoute: typeof SimulatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/socso': {
       id: '/socso'
       path: '/socso'
       fullPath: '/socso'
       preLoaderRoute: typeof SocsoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tax-relief': {
+      id: '/tax-relief'
+      path: '/tax-relief'
+      fullPath: '/tax-relief'
+      preLoaderRoute: typeof TaxReliefRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/what-you-own': {
+      id: '/what-you-own'
+      path: '/what-you-own'
+      fullPath: '/what-you-own'
+      preLoaderRoute: typeof WhatYouOwnRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/articles/': {
@@ -515,6 +707,13 @@ declare module '@tanstack/react-router' {
       path: '/ccris'
       fullPath: '/ms/ccris'
       preLoaderRoute: typeof MsCcrisRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
+    '/ms/check-a-firm': {
+      id: '/ms/check-a-firm'
+      path: '/check-a-firm'
+      fullPath: '/ms/check-a-firm'
+      preLoaderRoute: typeof MsCheckAFirmRouteImport
       parentRoute: typeof MsRouteRoute
     }
     '/ms/commitments': {
@@ -559,6 +758,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MsPcbRouteImport
       parentRoute: typeof MsRouteRoute
     }
+    '/ms/reliefs': {
+      id: '/ms/reliefs'
+      path: '/reliefs'
+      fullPath: '/ms/reliefs'
+      preLoaderRoute: typeof MsReliefsRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
     '/ms/salary': {
       id: '/ms/salary'
       path: '/salary'
@@ -566,11 +772,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MsSalaryRouteImport
       parentRoute: typeof MsRouteRoute
     }
+    '/ms/savings-and-investments': {
+      id: '/ms/savings-and-investments'
+      path: '/savings-and-investments'
+      fullPath: '/ms/savings-and-investments'
+      preLoaderRoute: typeof MsSavingsAndInvestmentsRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
+    '/ms/simulator': {
+      id: '/ms/simulator'
+      path: '/simulator'
+      fullPath: '/ms/simulator'
+      preLoaderRoute: typeof MsSimulatorRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
     '/ms/socso': {
       id: '/ms/socso'
       path: '/socso'
       fullPath: '/ms/socso'
       preLoaderRoute: typeof MsSocsoRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
+    '/ms/tax-relief': {
+      id: '/ms/tax-relief'
+      path: '/tax-relief'
+      fullPath: '/ms/tax-relief'
+      preLoaderRoute: typeof MsTaxReliefRouteImport
+      parentRoute: typeof MsRouteRoute
+    }
+    '/ms/what-you-own': {
+      id: '/ms/what-you-own'
+      path: '/what-you-own'
+      fullPath: '/ms/what-you-own'
+      preLoaderRoute: typeof MsWhatYouOwnRouteImport
       parentRoute: typeof MsRouteRoute
     }
     '/showcase/': {
@@ -600,14 +834,20 @@ declare module '@tanstack/react-router' {
 interface MsRouteRouteChildren {
   MsAboutRoute: typeof MsAboutRoute
   MsCcrisRoute: typeof MsCcrisRoute
+  MsCheckAFirmRoute: typeof MsCheckAFirmRoute
   MsCommitmentsRoute: typeof MsCommitmentsRoute
   MsEisRoute: typeof MsEisRoute
   MsEpfRoute: typeof MsEpfRoute
   MsInterestRoute: typeof MsInterestRoute
   MsMapRoute: typeof MsMapRoute
   MsPcbRoute: typeof MsPcbRoute
+  MsReliefsRoute: typeof MsReliefsRoute
   MsSalaryRoute: typeof MsSalaryRoute
+  MsSavingsAndInvestmentsRoute: typeof MsSavingsAndInvestmentsRoute
+  MsSimulatorRoute: typeof MsSimulatorRoute
   MsSocsoRoute: typeof MsSocsoRoute
+  MsTaxReliefRoute: typeof MsTaxReliefRoute
+  MsWhatYouOwnRoute: typeof MsWhatYouOwnRoute
   MsIndexRoute: typeof MsIndexRoute
   MsArticlesSlugRoute: typeof MsArticlesSlugRoute
   MsArticlesIndexRoute: typeof MsArticlesIndexRoute
@@ -616,14 +856,20 @@ interface MsRouteRouteChildren {
 const MsRouteRouteChildren: MsRouteRouteChildren = {
   MsAboutRoute: MsAboutRoute,
   MsCcrisRoute: MsCcrisRoute,
+  MsCheckAFirmRoute: MsCheckAFirmRoute,
   MsCommitmentsRoute: MsCommitmentsRoute,
   MsEisRoute: MsEisRoute,
   MsEpfRoute: MsEpfRoute,
   MsInterestRoute: MsInterestRoute,
   MsMapRoute: MsMapRoute,
   MsPcbRoute: MsPcbRoute,
+  MsReliefsRoute: MsReliefsRoute,
   MsSalaryRoute: MsSalaryRoute,
+  MsSavingsAndInvestmentsRoute: MsSavingsAndInvestmentsRoute,
+  MsSimulatorRoute: MsSimulatorRoute,
   MsSocsoRoute: MsSocsoRoute,
+  MsTaxReliefRoute: MsTaxReliefRoute,
+  MsWhatYouOwnRoute: MsWhatYouOwnRoute,
   MsIndexRoute: MsIndexRoute,
   MsArticlesSlugRoute: MsArticlesSlugRoute,
   MsArticlesIndexRoute: MsArticlesIndexRoute,
@@ -650,14 +896,20 @@ const rootRouteChildren: RootRouteChildren = {
   ShowcaseRouteRoute: ShowcaseRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   CcrisRoute: CcrisRoute,
+  CheckAFirmRoute: CheckAFirmRoute,
   CommitmentsRoute: CommitmentsRoute,
   EisRoute: EisRoute,
   EpfRoute: EpfRoute,
   InterestRoute: InterestRoute,
   MapRoute: MapRoute,
   PcbRoute: PcbRoute,
+  ReliefsRoute: ReliefsRoute,
   SalaryRoute: SalaryRoute,
+  SavingsAndInvestmentsRoute: SavingsAndInvestmentsRoute,
+  SimulatorRoute: SimulatorRoute,
   SocsoRoute: SocsoRoute,
+  TaxReliefRoute: TaxReliefRoute,
+  WhatYouOwnRoute: WhatYouOwnRoute,
   ArticlesSlugRoute: ArticlesSlugRoute,
   ArticlesIndexRoute: ArticlesIndexRoute,
 }

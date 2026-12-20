@@ -25,7 +25,7 @@ export {
 } from "./components/Field";
 export { Icon, type IconProps } from "./components/Icon";
 export { InlineAlert, type InlineAlertProps } from "./components/InlineAlert";
-export { Link, type LinkProps } from "./components/Link";
+export { Link, type LinkProps, ownLineLink } from "./components/Link";
 export {
 	MotionSwitcher,
 	type MotionSwitcherProps,
@@ -96,6 +96,7 @@ export { MoneyField, type MoneyFieldProps } from "./patterns/MoneyField";
 export {
 	ProjectionChart,
 	type ProjectionChartProps,
+	type ProjectionCompare,
 	type ProjectionPoint,
 	type ProjectionReading,
 	type ProjectionTier,

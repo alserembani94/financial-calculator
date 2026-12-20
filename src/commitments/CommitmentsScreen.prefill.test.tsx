@@ -348,11 +348,12 @@ describe("Commitments from a prefilled link (#229): Save, Replace and Discard", 
 		expect(rows("Other monthly payments")).toEqual([]);
 		await userEvent.setup().click(button("Replace my details") as HTMLElement);
 		await screen.findByText(SAVED_DONE);
+		// Numbered past the replaced list's ids, so none is given again (QA330-1).
 		expect(stored()).toEqual({
 			lines: [
-				{ id: 1, kind: "bnpl", amount: 8_900, name: "", enteredIn: "2026-12" },
+				{ id: 3, kind: "bnpl", amount: 8_900, name: "", enteredIn: "2026-12" },
 				{
-					id: 2,
+					id: 4,
 					kind: "otherLoan",
 					amount: 25_000,
 					name: "",

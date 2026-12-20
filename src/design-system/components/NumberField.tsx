@@ -1,6 +1,6 @@
 import { NumberFormatter, NumberParser } from "@internationalized/number";
 import { Minus, Plus } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
 	Button as RACButton,
 	Input as RACInput,
@@ -37,15 +37,20 @@ export interface NumberFieldBaseProps
 	> {
 	/** Adds to the outer wrapper's styles. */
 	className?: string;
-	/** The visible label. Name the number: "Age", "Children under 18". */
-	label: string;
+	/**
+	 * The visible label. Name the number: "Age", "Children under 18". In a list of rows that each
+	 * have one, a `VisuallyHidden` part can name the row first, as `Select`'s label can.
+	 */
+	label: ReactNode;
 	/** One sentence of guidance under the field, read with it by screen readers. */
 	description?: string;
 	/**
 	 * Shown while the field is invalid. Say what to do: "Please enter an age
 	 * between 16 and 100." Without it, the built-in validation message shows.
+	 * Text, or text with line breaks offered in it (`<wbr>`), such as after an
+	 * amount's thousands commas.
 	 */
-	errorMessage?: string | ((validation: ValidationResult) => string);
+	errorMessage?: ReactNode | ((validation: ValidationResult) => string);
 	/** An example value. Never a replacement for the label. */
 	placeholder?: string;
 	/**
