@@ -127,7 +127,10 @@ export function ArrangedTiles({
 	const helpId = useId();
 	const hiddenHeadingId = useId();
 
-	// After a change is drawn: focus back on what was used, in its new place (story 70).
+	// After a change is drawn: focus back on what was used, in its new place (story 70). From the
+	// menu, once its list has closed: React Aria puts focus back on the menu button as it goes,
+	// which for Hide is gone, so focus would fall to the page; for a few frames after, focus that
+	// fell to the page is put back.
 	useLayoutEffect(() => {
 		const after = focusAfter;
 		const root = frame.current;
@@ -138,8 +141,26 @@ export function ArrangedTiles({
 				: after.on === "menu"
 					? `[data-tile-menu="${after.id}"]`
 					: `[data-add-back="${after.id}"]`;
-		const target = root.querySelector<HTMLElement>(selector);
-		if (target && document.activeElement !== target) target.focus();
+		let frames = 0;
+		let kept = 0;
+		let handle = 0;
+		const focus = () => {
+			if (document.querySelector('[role="menu"]') && frames++ < 60) {
+				handle = requestAnimationFrame(focus);
+				return;
+			}
+			const target = root.querySelector<HTMLElement>(selector);
+			const active = document.activeElement;
+			if (
+				target &&
+				active !== target &&
+				(kept === 0 || active === null || active === document.body)
+			)
+				target.focus();
+			if (kept++ < 5) handle = requestAnimationFrame(focus);
+		};
+		focus();
+		return () => cancelAnimationFrame(handle);
 	}, [focusAfter]);
 
 	const shown = {

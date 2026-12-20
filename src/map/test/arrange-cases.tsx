@@ -1,0 +1,461 @@
+// Tests only (#424): arranging Your map's tiles on the whole page, in one language. The English run
+// is MapScreen.arrange.test.tsx and the Malay one MapScreen.arrange.ms.test.tsx, each with every
+// expected word typed from the issue and the copy, never imported from the wording modules, so a
+// change of words fails here first. What's checked is what a person or a screen reader gets: the
+// buttons, the menu, where each tile is drawn (the DOM order, which Tab follows), what's announced,
+// where focus is, and the kept layout.
+//
+// happy-dom draws no grid, so the grid's column count is given the way the browser gives it: its
+// computed tracks, read when a stand-in ResizeObserver calls back.
+
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
+import { mapLayoutStorageKey } from "#/map/overview/saved-layout";
+import { dropUnsaved } from "#/prefill/unsaved";
+import { getRouter } from "#/router";
+import { clear, salaryStorageKey } from "#/salary/storage";
+
+/** The words a language's run expects, typed from the copy. */
+export interface ArrangeWords {
+	prefix: string;
+	overview: string;
+	titles: {
+		left: string;
+		takehome: string;
+		buffer: string;
+		retire: string;
+		owe: string;
+		networth: string;
+		tax: string;
+	};
+	start: string;
+	done: string;
+	reset: string;
+	help: string;
+	hiddenHeading: string;
+	noneHidden: string;
+	addBack: (title: string) => string;
+	options: (title: string) => string;
+	earlier: string;
+	later: string;
+	size: string;
+	sizes: {
+		small: string;
+		wide: string;
+		large: string;
+		full: string;
+		tall: string;
+	};
+	hide: string;
+	where: (title: string, row: number, col: number, size: string) => string;
+	picked: (title: string) => string;
+	dropped: (title: string) => string;
+	cancelled: (title: string) => string;
+	hidden: (title: string) => string;
+	shown: (title: string) => string;
+	resetSaid: string;
+	clear: string;
+}
+
+const salary = () =>
+	localStorage.setItem(
+		salaryStorageKey,
+		JSON.stringify({
+			salary: 500_000,
+			age: 30,
+			status: "single",
+			children: 0,
+			skbbk: true,
+			zakat: false,
+			wifeDeduction: false,
+			savedOn: "2026-12-01",
+		}),
+	);
+
+const kept = () =>
+	JSON.parse(localStorage.getItem(mapLayoutStorageKey) ?? "null") as {
+		version: number;
+		desktop: {
+			order: { id: string; w: number; h: number }[];
+			hidden: string[];
+		};
+		phone: { order: { id: string; w: number; h: number }[]; hidden: string[] };
+	} | null;
+
+export function mapArrangeCases(W: ArrangeWords) {
+	const path = `${W.prefix}/map`;
+	let observers: ((entries: unknown[]) => void)[] = [];
+
+	beforeEach(() => {
+		observers = [];
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				constructor(private callback: (entries: unknown[]) => void) {}
+				observe() {
+					observers.push(this.callback);
+				}
+				disconnect() {}
+				unobserve() {}
+			},
+		);
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date("2026-12-07T09:00:00"));
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+		clear();
+		dropUnsaved();
+		localStorage.clear();
+		sessionStorage.clear();
+	});
+
+	const grid = () => screen.getByRole("list", { name: W.overview });
+	/** The grid as the browser would size it: `cols` tracks. */
+	const columns = (cols: number) => {
+		grid().style.gridTemplateColumns = Array(cols).fill("100px").join(" ");
+		act(() => {
+			for (const callback of observers) callback([]);
+		});
+	};
+	/** The tiles in DOM order, which Tab follows. */
+	const order = () =>
+		[...grid().querySelectorAll<HTMLElement>(":scope > li")]
+			.filter((li) => getComputedStyle(li).display !== "none")
+			.map((li) => li.dataset.tile);
+	const status = () =>
+		document.querySelector<HTMLElement>('[role="status"][data-arrange-status]');
+	const titleButton = (title: string) =>
+		screen.getByRole("button", { name: new RegExp(`^${title},`) });
+
+	async function visit(at = path, cols = 4) {
+		const router = getRouter(createMemoryHistory({ initialEntries: [at] }));
+		await act(() => router.load());
+		const view = render(<RouterProvider router={router} />);
+		await screen.findByRole("heading", { level: 1 });
+		columns(cols);
+		return view;
+	}
+	async function arrange(user: ReturnType<typeof userEvent.setup>) {
+		await user.click(screen.getByRole("button", { name: W.start }));
+	}
+	async function menu(
+		user: ReturnType<typeof userEvent.setup>,
+		title: string,
+		item: string,
+		role: "menuitem" | "menuitemradio" = "menuitem",
+	) {
+		await user.click(screen.getByRole("button", { name: W.options(title) }));
+		await user.click(screen.getByRole(role, { name: item }));
+	}
+
+	// Layout A at 4 columns: le le ta ta / le le bu ow / re re ne tx, in reading order.
+	const A4 = ["left", "takehome", "buffer", "owe", "retire", "networth", "tax"];
+
+	describe("Your map: arranging tiles (#424)", () => {
+		it("read mode: Arrange tiles over the grid, tiles are links, no menus, no status", async () => {
+			salary();
+			await visit();
+			expect(screen.getByRole("button", { name: W.start })).toBeInTheDocument();
+			expect(within(grid()).getAllByRole("link")).toHaveLength(7);
+			expect(
+				screen.queryByRole("button", { name: W.options(W.titles.tax) }),
+			).toBeNull();
+			expect(status()).toBeNull();
+			expect(order()).toEqual(A4);
+		});
+
+		it("Arrange tiles: Done in its place with focus kept, the help, Hidden tiles, a title button and a menu on each tile, nothing to open", async () => {
+			const user = userEvent.setup();
+			salary();
+			const { container } = await visit();
+			await arrange(user);
+			const done = screen.getByRole("button", { name: W.done });
+			expect(done).toHaveFocus();
+			expect(screen.getByRole("button", { name: W.reset })).toBeInTheDocument();
+			expect(screen.getByText(W.help)).toBeInTheDocument();
+			const tray = screen.getByRole("region", { name: W.hiddenHeading });
+			expect(within(tray).getByText(W.noneHidden)).toBeInTheDocument();
+			expect(within(grid()).queryAllByRole("link")).toEqual([]);
+			const net = titleButton(W.titles.networth);
+			expect(net).toHaveAccessibleName(
+				W.where(W.titles.networth, 3, 3, W.sizes.small.toLowerCase()).replace(
+					/\.$/,
+					".",
+				),
+			);
+			expect(net).toHaveAccessibleDescription(W.help);
+			expect(net).toHaveAttribute("aria-pressed", "false");
+			for (const title of Object.values(W.titles))
+				expect(
+					screen.getByRole("button", { name: W.options(title) }),
+				).toBeInTheDocument();
+			// Nothing dimmed: no tile has an opacity or filter class while arranging.
+			for (const card of grid().querySelectorAll("[data-tile-variant]"))
+				expect(card.className).not.toMatch(
+					/opacity-|grayscale|brightness|saturate/,
+				);
+			expect(status()).toHaveTextContent("");
+			expect(await axe(container)).toHaveNoViolations();
+			await user.click(done);
+			expect(screen.getByRole("button", { name: W.start })).toHaveFocus();
+			expect(within(grid()).getAllByRole("link")).toHaveLength(7);
+		});
+
+		it("the menu: Move later and Move earlier, said, drawn in the new order, kept for desktop only", async () => {
+			const user = userEvent.setup();
+			salary();
+			await visit();
+			await arrange(user);
+			await menu(user, W.titles.buffer, W.later);
+			// Safety buffer after EPF: le le ta ta / le le re re / bu ow ne tx.
+			expect(order()).toEqual([
+				"left",
+				"takehome",
+				"retire",
+				"buffer",
+				"owe",
+				"networth",
+				"tax",
+			]);
+			expect(status()).toHaveTextContent(
+				W.where(W.titles.buffer, 3, 1, W.sizes.small.toLowerCase()),
+			);
+			// Focus back on the tile's menu button, in its new place.
+			await waitFor(() =>
+				expect(
+					screen.getByRole("button", { name: W.options(W.titles.buffer) }),
+				).toHaveFocus(),
+			);
+			expect(kept()?.desktop.order.map((i) => i.id)).toEqual([
+				"left",
+				"takehome",
+				"retire",
+				"buffer",
+				"owe",
+				"networth",
+				"tax",
+			]);
+			expect(kept()?.phone.order.map((i) => i.id)).toEqual([
+				"left",
+				"takehome",
+				"buffer",
+				"retire",
+				"owe",
+				"networth",
+				"tax",
+			]);
+			await menu(user, W.titles.buffer, W.earlier);
+			expect(order()).toEqual(A4);
+			// Back to the usual order: not kept.
+			expect(kept()).toBeNull();
+			// The first tile can't go earlier.
+			await user.click(
+				screen.getByRole("button", { name: W.options(W.titles.left) }),
+			);
+			expect(screen.getByRole("menuitem", { name: W.earlier })).toHaveAttribute(
+				"aria-disabled",
+				"true",
+			);
+		});
+
+		it("the menu's sizes: each with a tick on the current one; a new size is said and kept", async () => {
+			const user = userEvent.setup();
+			salary();
+			await visit();
+			await arrange(user);
+			await user.click(
+				screen.getByRole("button", { name: W.options(W.titles.left) }),
+			);
+			const sizes = screen.getByRole("group", { name: W.size });
+			expect(
+				within(sizes)
+					.getAllByRole("menuitemradio")
+					.map((item) => [item.textContent, item.getAttribute("aria-checked")]),
+			).toEqual([
+				[W.sizes.wide, "false"],
+				[W.sizes.large, "true"],
+				[W.sizes.full, "false"],
+			]);
+			await user.click(
+				screen.getByRole("menuitemradio", { name: W.sizes.full }),
+			);
+			expect(status()).toHaveTextContent(
+				W.where(W.titles.left, 1, 1, W.sizes.full.toLowerCase()),
+			);
+			expect(kept()?.desktop.order[0]).toEqual({ id: "left", w: 4, h: 1 });
+			// Shown 3 wide on 3 columns, still "Full width", and the tile says it has one row.
+			columns(3);
+			expect(
+				document.querySelector('[data-tile="left"] [data-rows]'),
+			).toHaveAttribute("data-rows", "1");
+			await user.click(
+				screen.getByRole("button", { name: W.options(W.titles.left) }),
+			);
+			expect(
+				screen.getByRole("menuitemradio", { name: W.sizes.full }),
+			).toHaveAttribute("aria-checked", "true");
+		});
+
+		it("Hide: out of the grid into Hidden tiles, said, focus on its Add back; Add back puts it at the end", async () => {
+			const user = userEvent.setup();
+			salary();
+			await visit();
+			await arrange(user);
+			await menu(user, W.titles.networth, W.hide);
+			expect(order()).not.toContain("networth");
+			expect(status()).toHaveTextContent(W.hidden(W.titles.networth));
+			const tray = screen.getByRole("region", { name: W.hiddenHeading });
+			const addBack = within(tray).getByRole("button", {
+				name: W.addBack(W.titles.networth),
+			});
+			await waitFor(() => expect(addBack).toHaveFocus());
+			expect(kept()?.desktop.hidden).toEqual(["networth"]);
+			expect(kept()?.phone.hidden).toEqual([]);
+			await user.click(addBack);
+			expect(order().at(-1)).toBe("networth");
+			expect(status()).toHaveTextContent(
+				`${W.shown(W.titles.networth)} ${W.where(W.titles.networth, 3, 4, W.sizes.small.toLowerCase())}`,
+			);
+			expect(titleButton(W.titles.networth)).toHaveFocus();
+			expect(within(tray).getByText(W.noneHidden)).toBeInTheDocument();
+		});
+
+		it("hiding Left after commitments leaves no hero", async () => {
+			const user = userEvent.setup();
+			salary();
+			await visit();
+			await arrange(user);
+			await menu(user, W.titles.left, W.hide);
+			expect(document.querySelector('[data-tile-variant="hero"]')).toBeNull();
+			expect(order()[0]).toBe("takehome");
+		});
+
+		it("Back to the usual order: at once, said, and nothing kept", async () => {
+			const user = userEvent.setup();
+			salary();
+			await visit();
+			await arrange(user);
+			await menu(user, W.titles.tax, W.hide);
+			await menu(user, W.titles.owe, W.sizes.wide, "menuitemradio");
+			expect(kept()).not.toBeNull();
+			const reset = screen.getByRole("button", { name: W.reset });
+			await user.click(reset);
+			expect(order()).toEqual(A4);
+			expect(status()).toHaveTextContent(W.resetSaid);
+			expect(reset).toHaveFocus();
+			expect(kept()).toBeNull();
+		});
+
+		it("the keyboard: Space picks up, arrows move with focus on the tile, Space puts down, Escape puts back", async () => {
+			const user = userEvent.setup();
+			salary();
+			await visit();
+			await arrange(user);
+			const buffer = () => titleButton(W.titles.buffer);
+			buffer().focus();
+			await user.keyboard(" ");
+			expect(buffer()).toHaveAttribute("aria-pressed", "true");
+			expect(status()).toHaveTextContent(W.picked(W.titles.buffer));
+			await user.keyboard("{ArrowRight}");
+			expect(order().indexOf("buffer")).toBe(3);
+			expect(buffer()).toHaveFocus();
+			expect(status()).toHaveTextContent(
+				W.where(W.titles.buffer, 3, 1, W.sizes.small.toLowerCase()),
+			);
+			await user.keyboard("{ArrowUp}");
+			expect(buffer()).toHaveFocus();
+			await user.keyboard(" ");
+			expect(buffer()).toHaveAttribute("aria-pressed", "false");
+			expect(status()).toHaveTextContent(W.dropped(W.titles.buffer));
+			const afterDrop = order();
+			// Picked up again, moved, and Escape: back where it was, said.
+			await user.keyboard(" ");
+			await user.keyboard("{ArrowDown}");
+			expect(order()).not.toEqual(afterDrop);
+			await user.keyboard("{Escape}");
+			expect(order()).toEqual(afterDrop);
+			expect(buffer()).toHaveFocus();
+			expect(buffer()).toHaveAttribute("aria-pressed", "false");
+			expect(status()).toHaveTextContent(W.cancelled(W.titles.buffer));
+			// Arrows do nothing to a tile that isn't picked up.
+			await user.keyboard("{ArrowRight}");
+			expect(order()).toEqual(afterDrop);
+		});
+
+		it("phone and desktop are arranged apart: hidden on phone only, still drawn on 4 columns", async () => {
+			const user = userEvent.setup();
+			salary();
+			await visit(path, 2);
+			await arrange(user);
+			// Phone sizes: Take-home has no Large.
+			await user.click(
+				screen.getByRole("button", { name: W.options(W.titles.takehome) }),
+			);
+			expect(
+				screen.queryByRole("menuitemradio", { name: W.sizes.large }),
+			).toBeNull();
+			await user.keyboard("{Escape}");
+			await menu(user, W.titles.owe, W.hide);
+			expect(order()).not.toContain("owe");
+			expect(kept()?.phone.hidden).toEqual(["owe"]);
+			expect(kept()?.desktop.hidden).toEqual([]);
+			columns(4);
+			expect(order()).toContain("owe");
+			expect(
+				within(screen.getByRole("region", { name: W.hiddenHeading })).getByText(
+					W.noneHidden,
+				),
+			).toBeInTheDocument();
+			columns(1);
+			expect(order()).not.toContain("owe");
+		});
+
+		it("1 column: only Small and Tall", async () => {
+			const user = userEvent.setup();
+			salary();
+			await visit(path, 1);
+			await arrange(user);
+			await user.click(
+				screen.getByRole("button", { name: W.options(W.titles.left) }),
+			);
+			expect(
+				within(screen.getByRole("group", { name: W.size }))
+					.getAllByRole("menuitemradio")
+					.map((item) => item.textContent),
+			).toEqual([W.sizes.small, W.sizes.tall]);
+		});
+
+		it("the kept layout is drawn on the next visit, and a prefilled link leaves it as it is", async () => {
+			const user = userEvent.setup();
+			salary();
+			const first = await visit();
+			await arrange(user);
+			await menu(user, W.titles.tax, W.hide);
+			const before = localStorage.getItem(mapLayoutStorageKey);
+			first.unmount();
+			await visit(`${path}#gross=6000&age=31`);
+			expect(order()).not.toContain("tax");
+			expect(localStorage.getItem(mapLayoutStorageKey)).toBe(before);
+		});
+
+		it("Clear saved details removes the layout", async () => {
+			const user = userEvent.setup();
+			salary();
+			await visit();
+			await arrange(user);
+			await menu(user, W.titles.tax, W.hide);
+			expect(kept()).not.toBeNull();
+			await user.click(screen.getByRole("button", { name: W.done }));
+			await user.click(screen.getByRole("button", { name: W.clear }));
+			await user.click(
+				screen.getAllByRole("button", { name: W.clear }).at(-1) as HTMLElement,
+			);
+			expect(localStorage.getItem(mapLayoutStorageKey)).toBeNull();
+		});
+	});
+}

@@ -1,0 +1,50 @@
+// Arranging Your map's tiles (#424), in English: every expected word typed from the issue and the
+// copy. The Malay twin is MapScreen.arrange.ms.test.tsx; the cases are ./test/arrange-cases.tsx.
+
+import { vi } from "vitest";
+import { mapArrangeCases } from "./test/arrange-cases";
+
+vi.mock("#/devtools", () => ({ default: () => null }));
+
+mapArrangeCases({
+	prefix: "",
+	overview: "Overview",
+	titles: {
+		left: "Left after commitments",
+		takehome: "Take-home",
+		buffer: "Safety buffer",
+		retire: "EPF retirement savings",
+		owe: "What you owe",
+		networth: "Net worth",
+		tax: "Tax relief this year",
+	},
+	start: "Arrange tiles",
+	done: "Done",
+	reset: "Back to the usual order",
+	help: "Space picks a tile up. The arrow keys move it, Space puts it down, and Escape puts it back. Each tile's options button moves it, changes its size or hides it.",
+	hiddenHeading: "Hidden tiles",
+	noneHidden: "No hidden tiles. A tile you hide waits here.",
+	addBack: (title) => `Add back ${title}`,
+	options: (title) => `Options for ${title}`,
+	earlier: "Move earlier",
+	later: "Move later",
+	size: "Size",
+	sizes: {
+		small: "Small",
+		wide: "Wide",
+		large: "Large",
+		full: "Full width",
+		tall: "Tall",
+	},
+	hide: "Hide",
+	where: (title, row, col, size) =>
+		`${title}, row ${row} column ${col}, size ${size}.`,
+	picked: (title) =>
+		`${title} picked up. The arrow keys move it, Space puts it down, Escape puts it back.`,
+	dropped: (title) => `${title} put down.`,
+	cancelled: (title) => `Move cancelled. ${title} is back where it was.`,
+	hidden: (title) => `${title} hidden. It's in Hidden tiles.`,
+	shown: (title) => `${title} added back at the end.`,
+	resetSaid: "Tiles are back in the usual order.",
+	clear: "Clear saved details",
+});

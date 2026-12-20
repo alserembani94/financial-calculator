@@ -142,7 +142,11 @@ export function BentoGrid({
 	useEffect(() => {
 		if (cols !== null) onColumns?.(cols);
 	}, [cols, onColumns]);
-	const ordered = cols === null ? items : bentoReadingOrder(items, cols);
+	// Once measured, only the items with a place at this count are drawn (the rest are hidden).
+	const ordered =
+		cols === null
+			? items
+			: bentoReadingOrder(items, cols).filter((item) => item.at[cols]);
 	return (
 		<div
 			className={["@container/bento w-full", className]
