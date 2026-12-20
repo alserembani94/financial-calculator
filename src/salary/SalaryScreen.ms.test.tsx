@@ -392,3 +392,25 @@ describe("Salary screen in Malay: the commitments card (#228, copy §12)", () =>
 		expect(english(card())).toEqual([]);
 	});
 });
+
+describe("Salary screen in Malay: hints for single parents and the wife deduction (#447)", () => {
+	it("says under Bercerai atau kematian pasangan that single parents pick it", () => {
+		renderInLang("ms", <SalaryScreen />);
+		const option = screen.getByRole("radio", {
+			name: /^Bercerai atau kematian pasangan/,
+		});
+		expect(option.closest("label")).toHaveTextContent(
+			"Bercerai atau kematian pasanganJuga untuk ibu atau bapa tunggal. LHDN meletakkan mereka dalam kategori cukai yang sama.",
+		);
+	});
+
+	it("says PPZ publishes no deduction for a husband, in Malay", () => {
+		saved({ status: "married-spouse-working", zakat: true });
+		renderInLang("ms", <SalaryScreen />);
+		expect(
+			screen.getByRole("switch", { name: "Sertakan potongan untuk isteri" }),
+		).toHaveAccessibleDescription(
+			"PPZ membenarkan suami menolak RM5,000 setahun untuk isterinya. PPZ tidak menerbitkan sebarang potongan untuk suami.",
+		);
+	});
+});

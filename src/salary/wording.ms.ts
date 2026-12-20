@@ -31,6 +31,9 @@ export const FIELDS: Words<typeof en.FIELDS> = {
 		label: "Taraf perkahwinan",
 		notWorkingHelp:
 			"Pasangan anda tiada pendapatan, atau anda memilih taksiran bersama.",
+		/** Draf (#447). */
+		divorcedHelp:
+			"Juga untuk ibu atau bapa tunggal. LHDN meletakkan mereka dalam kategori cukai yang sama.",
 	},
 	children: {
 		label: "Anak bawah 18 tahun",
@@ -214,7 +217,8 @@ export const OPTIONS_TEXT: Words<typeof en.OPTIONS_TEXT> = {
 	},
 	wife: {
 		label: "Sertakan potongan untuk isteri",
-		help: "PPZ membenarkan suami menolak RM5,000 setahun untuk isterinya.",
+		/** Ayat kedua ialah draf (#447). */
+		help: "PPZ membenarkan suami menolak RM5,000 setahun untuk isterinya. PPZ tidak menerbitkan sebarang potongan untuk suami.",
 	},
 };
 

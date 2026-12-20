@@ -824,3 +824,25 @@ describe("Salary screen: the way to Tax relief (#333)", () => {
 		expect(lineFor(LATEST_YEAR)).toBeUndefined();
 	});
 });
+
+describe("Salary screen: hints for single parents and the wife deduction (#447)", () => {
+	it("says under Divorced or widowed that single parents pick it, with the label kept", async () => {
+		renderInApp(<SalaryScreen />);
+		const option = screen.getByRole("radio", { name: /^Divorced or widowed/ });
+		expect(option.closest("label")).toHaveTextContent(
+			"Divorced or widowedAlso for single parents. LHDN puts them in the same tax category.",
+		);
+		expect(option).toHaveAttribute("value", "divorced-or-widowed");
+		expect(screen.getByRole("radio", { name: "Single" })).toBeInTheDocument();
+	});
+
+	it("says PPZ publishes no deduction for a husband, under the wife deduction", () => {
+		saved({ status: "married-spouse-working", zakat: true });
+		renderInApp(<SalaryScreen />);
+		expect(
+			screen.getByRole("switch", { name: "Include the deduction for a wife" }),
+		).toHaveAccessibleDescription(
+			"PPZ lets a husband deduct RM5,000 a year for his wife. PPZ publishes no deduction for a husband.",
+		);
+	});
+});

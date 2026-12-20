@@ -197,7 +197,7 @@ describe("Salary from a prefilled link (#185): edits stay unsaved", () => {
 		await user.clear(salaryBox());
 		await user.type(salaryBox(), "9000");
 		await user.click(
-			screen.getByRole("radio", { name: "Divorced or widowed" }),
+			screen.getByRole("radio", { name: /^Divorced or widowed/ }),
 		);
 		await act(() => new Promise((r) => setTimeout(r, 400)));
 		expect(keptText()).toBe(before);
@@ -207,7 +207,7 @@ describe("Salary from a prefilled link (#185): edits stay unsaved", () => {
 		await openForm();
 		expect(norm(salaryBox().value)).toBe("RM 9,000.00");
 		expect(
-			screen.getByRole("radio", { name: "Divorced or widowed" }),
+			screen.getByRole("radio", { name: /^Divorced or widowed/ }),
 		).toBeChecked();
 		await again("/map");
 		expect(band()).not.toBeNull();
@@ -580,7 +580,7 @@ describe("Divorced or widowed in a link (#208)", () => {
 		expect(breakdownText()).toContain("RM 6,582.87");
 		await openForm();
 		expect(
-			screen.getByRole("radio", { name: "Divorced or widowed" }),
+			screen.getByRole("radio", { name: /^Divorced or widowed/ }),
 		).toBeChecked();
 		await userEvent.setup().click(button("Save as my details") as HTMLElement);
 		expect(record()).toMatchObject({
@@ -636,7 +636,7 @@ describe("Divorced or widowed in a link (#208)", () => {
 		expect(band()).not.toBeNull();
 		await openForm();
 		expect(
-			screen.getByRole("radio", { name: "Divorced or widowed" }),
+			screen.getByRole("radio", { name: /^Divorced or widowed/ }),
 		).toBeChecked();
 		expect(breakdownText()).toContain("RM 6,582.87");
 	});
