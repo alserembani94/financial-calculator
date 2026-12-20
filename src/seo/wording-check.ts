@@ -223,7 +223,7 @@ export const MALAY_ALLOWED_PHRASES: readonly RegExp[] = [
 	// "How it's worked out" (#313, the approved copy §8): where what's owed comes from, the same
 	// "hutang anda" and "baki hutang" as §3 and §6 (the owner question above), only as the whole
 	// line.
-	/^Hutang anda diambil daripada Komitmen: baki hutang setiap pinjaman dan kad\.$/gu,
+	/^Hutang anda diambil daripada Komitmen: baki hutang setiap pinjaman dan kad\.(?: Bagi beli sekarang, bayar kemudian, ia ialah baki bayaran didarab dengan jumlah setiap bayaran\.)?$/gu,
 	// The households' figures are "a reference, not a target" (#313, copy §7 as changed in the
 	// review, PM313-5): "sasaran" only where it's denied, as "bukan ramalan" is, and only as the
 	// line's last sentence.

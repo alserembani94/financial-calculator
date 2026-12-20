@@ -48,7 +48,7 @@ measuresCases({
 	working: "Cara ia dikira",
 	workingLines: [
 		"Setiap nilai ialah angka yang anda masukkan, pada tarikh angka itu. Petawang tidak menyelaraskannya kepada nilai hari ini dan tidak mencari harga semasa.",
-		"Hutang anda diambil daripada Komitmen: baki hutang setiap pinjaman dan kad.",
+		"Hutang anda diambil daripada Komitmen: baki hutang setiap pinjaman dan kad. Bagi beli sekarang, bayar kemudian, ia ialah baki bayaran didarab dengan jumlah setiap bayaran.",
 		"KWSP dibahagikan mengikut akaun: Fleksibel boleh guna sekarang, Sejahtera untuk tujuan tertentu, Persaraan terkunci hingga umur 55.",
 		"Mulai umur 55, Akaun 55 boleh guna sekarang dan Akaun Emas terkunci hingga umur 60.",
 		"PRS dibahagikan seperti yang ditetapkan skim: 70% terkunci hingga umur 55 dan 30% untuk tujuan tertentu.",
