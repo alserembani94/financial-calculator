@@ -74,8 +74,11 @@ async function open(page: Page, path: string) {
 	await page.goto(path);
 	const h1 = page.locator("main h1").first();
 	await expect(h1).toBeAttached();
-	if (path !== "/no-such-page")
+	if (path !== "/no-such-page") {
 		await expect(h1).not.toHaveText(siteWords(path).NOT_FOUND.heading);
+		// An article's prerendered shell has its h1 before the app draws the header and footer.
+		await page.getByRole("contentinfo").waitFor();
+	}
 	await page.evaluate(() => document.fonts.ready);
 }
 
