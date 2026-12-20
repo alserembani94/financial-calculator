@@ -51,6 +51,11 @@ pageCases({
 	range: (low, high) => `Antara ${low} dan ${high}`,
 	nominal: (amount, year) =>
 		`Dalam ringgit tahun ${year}, sebelum mengambil kira inflasi: kira-kira ${amount}`,
+	moreThan: "Lebih daripada",
+	nominalBeyond: (year) =>
+		`Dalam ringgit tahun ${year}, sebelum mengambil kira inflasi: lebih daripada RM 1,000,000,000,000`,
+	beyond:
+		"Sesetengah angka di sini berhenti pada RM 1,000,000,000,000, iaitu had kiraan halaman ini.",
 	count: (n, fromSalary) =>
 		n === 0
 			? "Jumlah ini hanya merangkumi KWSP daripada gaji anda."
@@ -129,6 +134,9 @@ pageCases({
 		extra: (amount) => `, serta tambahan ${amount} sebulan sebagai andaian`,
 		at: (age, amount) =>
 			`Anggaran pertengahan pada umur ${age}: kira-kira ${amount}`,
+		atBeyond: (age) =>
+			`Anggaran pertengahan pada umur ${age}: lebih daripada RM 1,000,000,000,000`,
+		epfInvest: "Unit i\u2060-\u2060Invest tidak termasuk dalam unjuran ini.",
 		out: "Tidak disertakan dalam jumlah.",
 		epfBasis: "Berdasarkan dividen KWSP dari 2016 hingga 2025",
 		bankBasis:

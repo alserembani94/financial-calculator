@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { DIVIDEND_YEARS } from "#/projection";
+import { DIVIDEND_YEARS, shownAmount } from "#/projection";
 import { SCHEME_RECORDS, type Scheme } from "#/projection/schemes";
 import { useWords } from "#/site/page-language";
 import { withFigures } from "./form-parts";
@@ -80,18 +80,23 @@ export function ProjectionLines({
 			? DIVIDEND_YEARS[settings.savings]
 			: SCHEME_RECORDS[record.record].years
 		: null;
+	// Years out, to RM1,000, as Your map and the Simulator show a projection (W1, #438); the values
+	// typed keep their sen.
+	const low = shownAmount(p.low.todaysMoney);
+	const high = shownAmount(p.high.todaysMoney);
+	const median = shownAmount(p.median.todaysMoney);
 	const at = beyond
 		? PROJECTION.beyond(retire)
 		: record && basisYears
 			? PROJECTION.atRange(
 					retire,
-					p.low.todaysMoney,
-					p.high.todaysMoney,
+					low,
+					high,
 					PROJECTION.basis(record.record, record.classB, basisYears),
 				)
 			: on.basis === "deposit"
-				? PROJECTION.atDeposit(retire, p.median.todaysMoney, on.rate)
-				: PROJECTION.atOwn(retire, p.median.todaysMoney, p.median.rate);
+				? PROJECTION.atDeposit(retire, median, on.rate)
+				: PROJECTION.atOwn(retire, median, p.median.rate);
 	const ownRate = on.basis === "record" ? null : on.rate;
 	return (
 		<Lines>
@@ -99,8 +104,8 @@ export function ProjectionLines({
 				className={LINE}
 				data-line="projection"
 				data-basis={on.basis}
-				data-low={p.low.todaysMoney}
-				data-high={p.high.todaysMoney}
+				data-low={low}
+				data-high={high}
 			>
 				{withFigures(at)}
 			</span>
@@ -122,6 +127,12 @@ export function ProjectionLines({
 			{item.kind === "epf" && !entry.withSalary ? (
 				<span className={LINE} data-line="epf-no-salary">
 					{PROJECTION.epfNoSalary}
+				</span>
+			) : null}
+			{/* i-Invest units have no rate here, so they aren't projected; said only when entered (#438). */}
+			{"invest" in item && item.invest !== undefined ? (
+				<span className={LINE} data-line="epf-invest">
+					{PROJECTION.epfInvest}
 				</span>
 			) : null}
 			{latestLine}

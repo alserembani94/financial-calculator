@@ -94,6 +94,7 @@ const PROJECTION_LINES = [
 	"below",
 	"epf-minimum",
 	"epf-no-salary",
+	"epf-invest",
 	"latest",
 	"needs-rate",
 ]

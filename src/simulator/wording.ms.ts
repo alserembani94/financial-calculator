@@ -3,6 +3,7 @@
 // Melayu). Yang bertanda draf ada dalam §27 (#317) dan §28 (#318) salinan itu, untuk semakan pemilik.
 
 import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
+import { PROJECTION_MAX } from "#/projection/item";
 import type { Words } from "#/site/language";
 import { COMPARE_MAX } from "./limits";
 import type * as en from "./wording";
@@ -84,9 +85,14 @@ export const NOTHING: Words<typeof en.NOTHING> = {
 export const RESULT: Words<typeof en.RESULT> = {
 	at: (age) => `Pada umur ${age}, dalam nilai wang hari ini`,
 	range: (low, high) => `Antara ${amount(low)} dan ${amount(high)}`,
+	// Draf (#438).
+	moreThan: "Lebih daripada",
 	// Draf (§27).
 	nominal: (sen, year) =>
 		`Dalam ringgit tahun ${year}, sebelum mengambil kira inflasi: kira-⁠kira ${amount(sen)}`,
+	// Draf (#438).
+	nominalBeyond: (year) =>
+		`Dalam ringgit tahun ${year}, sebelum mengambil kira inflasi: lebih daripada ${amount(PROJECTION_MAX)}`,
 	// Draf (§27).
 	count: (n, fromSalary) =>
 		n === 0
@@ -213,6 +219,9 @@ export const PARTS: Words<typeof en.PARTS> = {
 	// Draf (§28).
 	at: (age, sen) =>
 		`Anggaran pertengahan pada umur ${age}: kira-⁠kira ${amount(sen)}`,
+	// Draf (#438).
+	atBeyond: (age) =>
+		`Anggaran pertengahan pada umur ${age}: lebih daripada ${amount(PROJECTION_MAX)}`,
 	// Draf (§28).
 	out: "Tidak disertakan dalam jumlah.",
 	// Draf (§28): asasnya seperti di Harta anda, dengan tahun rekod itu sendiri.

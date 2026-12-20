@@ -16,6 +16,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { formatRinggit } from "#/design-system";
+import { shownAmount } from "#/projection";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { clearSimulator, simulatorStorageKey } from "#/simulator/storage";
@@ -64,6 +65,8 @@ export interface ProjectionWords {
 	/** The age from EPF's form, without one on Salary (CR316-7). */
 	ageReachedEpf: (age: number, retire: number) => string;
 	epfNoSalary: string;
+	/** EPF with i-Invest units entered: they aren't projected (#438, a draft). */
+	epfInvest: string;
 	/** The form (copy §10.1 to §10.3, §25). */
 	ownRate: string;
 	ownRateHelp: string;
@@ -136,12 +139,15 @@ const saveSalary = (age = 30) =>
 		}),
 	);
 
-/** An entry's figures as the page works them out, formatted: today's money and ringgit of 2056. */
+/**
+ * An entry's figures as the page works them out, formatted as shown: today's money and ringgit of
+ * 2056, to RM1,000 (#438, as Your map's W1).
+ */
 function figures(item: Item, years = 30) {
 	const settings = savedSettings();
 	const p = entryProjection(item, settings, years);
 	if (p?.state !== "projected") throw new Error(`${item.kind} isn't projected`);
-	const f = formatRinggit;
+	const f = (sen: number) => formatRinggit(shownAmount(sen), { whole: true });
 	const { low, median, high } = p.projection;
 	return {
 		low: f(low.todaysMoney),
@@ -630,6 +636,56 @@ export function projectionCases(W: ProjectionWords) {
 			}
 		});
 
+		it("says i-Invest units aren't in EPF's projection, only when they're entered (#438)", async () => {
+			saveSalary();
+			own([
+				{ ...ITEMS[7], invest: { value: 1_000_000, asAt: "2026-11" } } as Item,
+			]);
+			const { container, unmount } = await visit();
+			const line = rowOf("epf").querySelector('[data-line="epf-invest"]');
+			expect(read(line)).toBe(norm(W.epfInvest));
+			// Among the projection's lines, after the figure it's about.
+			expect(line?.closest("[data-projection]")).not.toBeNull();
+			expect(await axe(container)).toHaveNoViolations();
+			unmount();
+			own([ITEMS[7]]);
+			await visit();
+			expect(
+				rowOf("epf").querySelector('[data-line="projection"]'),
+			).not.toBeNull();
+			expect(row("epf")).not.toContain(norm(W.epfInvest));
+		});
+
+		it("shows projected figures to RM1,000, and the values typed to the sen (#438)", async () => {
+			saveSalary();
+			// RM 20,000.55 typed: the row keeps its sen; the projection has none.
+			own([{ ...ITEMS[0], value: 2_000_055 } as Item]);
+			await visit();
+			const line = rowOf("asnb").querySelector('[data-line="projection"]');
+			expect(read(line)).not.toMatch(/\.\d\d\b/);
+			expect(read(line)).toMatch(/RM\s[\d,]+,000 /);
+			expect(Number(line?.getAttribute("data-low")) % 100_000).toBe(0);
+			expect(Number(line?.getAttribute("data-high")) % 100_000).toBe(0);
+			expect(row("asnb")).toContain("RM 20,000.55");
+		});
+
+		it("at RM 1 trillion in today's money, says more than it, with no range (#438, CR316-1)", async () => {
+			saveSalary();
+			const big = {
+				id: 1,
+				kind: "asnb",
+				name: "",
+				asAt: "2026-12",
+				value: 10_000_000_000,
+				ownRate: 5000,
+			} as Item;
+			own([big]);
+			await visit();
+			const line = rowOf("asnb").querySelector('[data-line="projection"]');
+			expect(read(line)).toBe(norm(W.beyond(60)));
+			expect(read(line)).not.toContain(".00");
+		});
+
 		it("past RM 1 trillion only in ringgit of the year, still shows today's money (CR316-1)", async () => {
 			saveSalary(37);
 			const big = {
@@ -643,7 +699,8 @@ export function projectionCases(W: ProjectionWords) {
 			own([big]);
 			await visit();
 			const f = figures(big, 23);
-			expect(f.median).toBe(formatRinggit(74_962_514_244_115));
+			// RM 749,625,142,441.15, to RM1,000.
+			expect(f.median).toBe("RM\u00a0749,625,142,000");
 			expect(row("asnb")).toContain(norm(W.atOwn(60, f.median, "50.00%")));
 			expect(row("asnb")).not.toContain(norm(W.beyond(60)));
 		});

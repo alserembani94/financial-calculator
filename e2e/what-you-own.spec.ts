@@ -260,7 +260,7 @@ const rows = (page: Page, list: string) =>
 		);
 /** A row's projection lines (#316). */
 const PROJECTION_LINES =
-	'[data-line="projection"], [data-line="below"], [data-line="epf-minimum"], [data-line="epf-no-salary"], [data-line="latest"], [data-line="needs-rate"]';
+	'[data-line="projection"], [data-line="below"], [data-line="epf-minimum"], [data-line="epf-no-salary"], [data-line="epf-invest"], [data-line="latest"], [data-line="needs-rate"]';
 /** `rows` without the projection's lines, for the tests that came before them. */
 const rowsBefore316 = (page: Page, list: string) =>
 	page
@@ -1260,7 +1260,7 @@ const NW = {
 	en: {
 		hero: "Net worth",
 		heroText:
-			"Net worth RM 154,300.50 What you own RM 542,500.50, minus what you owe RM 388,200.00 Without EPF RM 94,300.50 Left after saving and investing, this month RM 188.20",
+			"Net worth RM 154,300.50 What you own RM 542,500.50, minus what you owe RM 388,200.00 Without EPF RM 94,300.50 1 loan without an amount owed isn't counted. Left after saving and investing, this month RM 188.20",
 		uncounted:
 			"1 loan without an amount owed isn't counted. Add it on Commitments",
 		addOn: "Add it on Commitments",
@@ -1283,7 +1283,7 @@ const NW = {
 	ms: {
 		hero: "Nilai bersih",
 		heroText:
-			"Nilai bersih RM 154,300.50 Harta anda RM 542,500.50, tolak hutang anda RM 388,200.00 Tanpa KWSP RM 94,300.50 Baki bulan ini selepas simpanan dan pelaburan RM 188.20",
+			"Nilai bersih RM 154,300.50 Harta anda RM 542,500.50, tolak hutang anda RM 388,200.00 Tanpa KWSP RM 94,300.50 1 pinjaman tanpa baki hutang tidak dikira. Baki bulan ini selepas simpanan dan pelaburan RM 188.20",
 		uncounted: "1 pinjaman tanpa baki hutang tidak dikira. Tambah di Komitmen",
 		addOn: "Tambah di Komitmen",
 		split: "Mengikut bila boleh digunakan",
@@ -1445,12 +1445,18 @@ for (const lang of LANGS)
 				expect(owe.x + owe.width).toBeLessThan(hero.x);
 			}
 			expect(await sideways(page)).toBe(0);
-			// The loan not counted is said under the lines it's about, with the one way to
-			// Commitments on the page (PM312-1).
+			// The loan not counted is said under the lines it's about, with the way to Commitments
+			// (PM312-1), and by the net worth figure, with no link there (#438). The measures' card has
+			// its own link, where the ratios aren't shown.
 			expect(said(await readRegion(page, N.owe)).endsWith(N.uncounted)).toBe(
 				true,
 			);
-			await expect(page.getByRole("link", { name: N.addOn })).toHaveCount(1);
+			await expect(
+				page
+					.getByRole("region", { name: N.hero, exact: true })
+					.getByRole("link"),
+			).toHaveCount(0);
+			await expect(page.getByRole("link", { name: N.addOn })).toHaveCount(2);
 			await page
 				.getByRole("region", { name: N.owe })
 				.getByRole("link", { name: N.addOn })
@@ -1744,6 +1750,13 @@ const MW_ITEMS = [
 	{ ...NW_ITEMS[0], monthly: 50_000, route: "simpan" },
 	...NW_ITEMS.slice(1),
 ];
+/**
+ * #312's lines with the personal loan's amount owed given, RM 0.01, so every loan is counted and
+ * the ratios show (#438): RM 388,200.01 owed reads the same 0.2 times and 3.2%.
+ */
+const MW_LINES = NW_LINES.map((line) =>
+	line.kind === "personal" ? { ...line, owed: 1 } : line,
+);
 /** A region's text as it shows, each line and cell apart. */
 const shown = (page: Page, name: string) =>
 	page
@@ -1762,11 +1775,11 @@ for (const lang of LANGS)
 			await page.setViewportSize({ width, height: 900 });
 			await seedSalary(page, 30);
 			await seedItems(page, MW_ITEMS);
-			await seedCommitments(page, NW_LINES);
+			await seedCommitments(page, MW_LINES);
 			await page.goto(W.path);
 			await page.getByRole("heading", { level: 1 }).waitFor();
 			// Months RM 18,500.50 ÷ RM 4,080.00 = 4.53 → 4.5; financial RM 82,500.50 and liquid
-			// RM 12,500.50 against RM 388,200.00 owed; RM 4,268.20 − RM 4,080.00 − RM 500.00.
+			// RM 12,500.50 against RM 388,200.01 owed; RM 4,268.20 − RM 4,080.00 − RM 500.00.
 			const text = said(await shown(page, M.heading));
 			let from = 0;
 			for (const part of M.parts) {
@@ -1812,6 +1825,57 @@ for (const lang of LANGS)
 			await page.keyboard.press("Space");
 			await expect(toggle).toHaveAttribute("aria-expanded", "false");
 			expect(await sideways(page)).toBe(0);
+		});
+
+/** #438's words: the ratios' place while a loan has no amount owed (drafts), and the hero's line. */
+const NS = {
+	en: {
+		notShown: "Not shown: 1 loan has no amount owed. Add it on Commitments",
+		heroUncounted: "1 loan without an amount owed isn't counted.",
+	},
+	ms: {
+		notShown:
+			"Tidak dipaparkan kerana baki hutang bagi 1 pinjaman belum dimasukkan. Tambah di Komitmen",
+		heroUncounted: "1 pinjaman tanpa baki hutang tidak dikira.",
+	},
+} as const;
+
+for (const lang of LANGS)
+	for (const width of [390, 1280] as const)
+		test(`${WORDS[lang].path} at ${width}px: while a loan has no amount owed, no ratios, the line why with the way to Commitments, and the hero says it isn't counted (#438)`, async ({
+			page,
+		}) => {
+			const W = WORDS[lang];
+			const N = NW[lang];
+			const M = MW[lang];
+			const S = NS[lang];
+			await fixClock(page);
+			await page.setViewportSize({ width, height: 900 });
+			await seedSalary(page, 30);
+			await seedItems(page, MW_ITEMS);
+			await seedCommitments(page, NW_LINES);
+			await page.goto(W.path);
+			await page.getByRole("heading", { level: 1 }).waitFor();
+			const card = page.getByRole("region", { name: M.heading, exact: true });
+			await expect(card.locator('[data-figure="ratios"]')).toHaveCount(0);
+			const text = said(await shown(page, M.heading));
+			// Months covered still shows; the ratios' heading, then why they aren't shown.
+			for (const part of [M.parts[0], `${M.parts[2]} ${S.notShown}`])
+				expect(text, part).toContain(part);
+			expect(text).not.toContain(M.parts[3]);
+			expect(text).not.toContain(M.parts[5]);
+			expect(said(await readRegion(page, N.hero))).toContain(S.heroUncounted);
+			await expect(
+				page
+					.getByRole("region", { name: N.hero, exact: true })
+					.getByRole("link"),
+			).toHaveCount(0);
+			expect(await sideways(page)).toBe(0);
+			await card.getByRole("link", { name: N.addOn }).click();
+			await expect(page).toHaveURL(new RegExp(`${N.commitments}$`));
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+				N.commitmentsH1,
+			);
 		});
 
 for (const lang of LANGS)

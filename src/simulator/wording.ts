@@ -8,6 +8,7 @@
 
 import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
 import type { Span } from "#/projection/data";
+import { PROJECTION_MAX } from "#/projection/item";
 import { COMPARE_MAX } from "./limits";
 
 /** A tier's amount in a chart label, short form, as Your map's (W4): RM 290k, or RM 1.3m. */
@@ -102,9 +103,17 @@ export const RESULT = {
 	/** The card's heading and the figure's label. */
 	at: (age: number) => `At ${age}, in today's money`,
 	range: (low: Sen, high: Sen) => `Between ${amount(low)} and ${amount(high)}`,
+	/**
+	 * Before the figure, when the middle estimate reached `PROJECTION_MAX` and stopped there: the
+	 * figure reads "More than RM 1,000,000,000,000", and the range isn't shown (#438). Draft.
+	 */
+	moreThan: "More than",
 	/** Copy §12's line in plainer words, with the calendar year (PM317-5). Draft (§27). */
 	nominal: (sen: Sen, year: number) =>
 		`In the ringgit of ${year}, before inflation is taken out: about ${amount(sen)}`,
+	/** The same past `PROJECTION_MAX` in ringgit of that year only (#438). Draft. */
+	nominalBeyond: (year: number) =>
+		`In the ringgit of ${year}, before inflation is taken out: more than ${amount(PROJECTION_MAX)}`,
 	/** What the total adds up (PM317-4), beside the list of what's in it (#318). Drafts (§27). */
 	count: (n: number, fromSalary: boolean) =>
 		n === 0
@@ -253,6 +262,9 @@ export const PARTS = {
 	/** Its figure at the retirement age, rounded as the result's. Draft (§28). */
 	at: (age: number, sen: Sen) =>
 		`At ${age}, middle estimate: about ${amount(sen)}`,
+	/** Its middle estimate reached `PROJECTION_MAX` (#438). Draft. */
+	atBeyond: (age: number) =>
+		`At ${age}, middle estimate: more than ${amount(PROJECTION_MAX)}`,
 	/** With its box off. Draft (§28). */
 	out: "Not in the total.",
 	/**
