@@ -39,6 +39,20 @@ afterEach(() => {
 /** One space for any run of white space, the no-break space after "RM" included. */
 const norm = (value: string) => value.replace(/\s+/g, " ").trim();
 
+/** Each kind's name example (#437), by the kind's name on the picker: none names a brand. */
+const NAME_EXAMPLES: Record<string, string> = {
+	"House loan": "Family home",
+	"Car or motorbike loan": "Everyday car",
+	"Personal loan": "Home renovation",
+	"Credit card": "Groceries card",
+	"Buy now, pay later": "New phone",
+	"PTPTN or study loan": "Degree loan",
+	"Other loan": "Cooperative loan",
+	Rent: "Room near work",
+	"Insurance or takaful": "Medical card",
+	"Other regular payment": "Gym membership",
+};
+
 async function visit(path = "/commitments") {
 	const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
 	await act(() => router.load());
@@ -620,7 +634,10 @@ describe("Commitments: each kind's form (copy §5.2)", () => {
 			).toBe(norm(hint));
 		else expect(amount).not.toHaveAttribute("aria-describedby");
 		expect(name).toHaveAccessibleName("Name (optional)");
-		expect(name).toHaveAccessibleDescription('Only for you, such as "Myvi".');
+		// Its own example, with no brand or product in it, and the most a name keeps (#437).
+		expect(name).toHaveAccessibleDescription(
+			`Only for you, such as "${NAME_EXAMPLES[kind]}". Up to 40 characters.`,
+		);
 		expect(name).toHaveAttribute("id", "commitment-name");
 		// A public body's figure shows its source and date (CLAUDE.md): the card's 5% and RM 50.00.
 		const source = within(form).queryByText(/^Source:/);

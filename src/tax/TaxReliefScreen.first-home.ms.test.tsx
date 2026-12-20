@@ -50,6 +50,9 @@ firstHomeCases({
 		`Anggaran: faedah lebih kurang ${interest} pada tahun ${year}, daripada baki terhutang, ansuran dan baki bulan dalam Komitmen. Penyata tahunan bank anda menunjukkan angka sebenar.`,
 	needed:
 		"Untuk mengira pelepasan ini, masukkan faedah daripada penyata tahunan bank anda, atau tambah baki terhutang dan baki bulan dalam Komitmen.",
+	noEstimate: (monthly, months, total, owed) =>
+		`Tiada anggaran: ${monthly} sebulan selama ${months} bulan berjumlah ${total}, tidak melebihi baki ${owed} yang masih terhutang dalam Komitmen, jadi faedah tidak dapat dikira daripadanya. Untuk mengira pelepasan ini, masukkan faedah daripada penyata tahunan bank anda.`,
+	checkLink: "Semak butiran pinjaman dalam Komitmen",
 	shared:
 		"Bagi pinjaman bersama, had dibahagi antara peminjam mengikut bahagian faedah yang dibayar oleh setiap orang.",
 	link: "Tambah butiran pinjaman dalam Komitmen",

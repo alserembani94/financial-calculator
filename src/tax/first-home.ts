@@ -91,3 +91,18 @@ export function estimateFor(
 	if (line.owed === undefined || line.monthsLeft === undefined) return null;
 	return yearInterest(line.owed, monthlyAmount(line), line.monthsLeft);
 }
+
+/**
+ * Why a house loan line with an amount owed and months left has no estimate, when it's that its
+ * figures don't fit together (#437): the monthly amount for every month left comes to no more than
+ * the amount owed, so there's no rate above 0. The figures, for the page to say so; null otherwise.
+ */
+export function figuresShort(
+	line: Pick<Line, "kind" | "amount" | "often" | "owed" | "monthsLeft">,
+): { monthly: Sen; months: number; owed: Sen } | null {
+	if (line.owed === undefined || line.monthsLeft === undefined) return null;
+	const monthly = monthlyAmount(line);
+	return monthly > 0 && line.owed > 0 && monthly * line.monthsLeft <= line.owed
+		? { monthly, months: line.monthsLeft, owed: line.owed }
+		: null;
+}

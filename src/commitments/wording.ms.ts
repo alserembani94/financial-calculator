@@ -5,6 +5,7 @@
 // English one with every string widened (`Words`), so a Malay string that's missing fails `tsc`.
 
 import { formatBasisPoints, formatRinggit } from "#/design-system";
+import { NAME_MAX } from "#/site/device-list";
 import { formatDate, formatMonth, type Words } from "#/site/language";
 import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";
 import {
@@ -68,6 +69,10 @@ export const lineName: Words<typeof en.lineName> = (kind, name) =>
 
 const lineInSentence = (kind: Kind, name: string) =>
 	name || inSentence(KIND_NAMES[kind]);
+
+/** A name's hint: only for the person, an example, and the most it keeps (#437). */
+const nameHint = (example: string) =>
+	`Untuk rujukan anda sahaja, contohnya "${example}". Sehingga ${NAME_MAX} aksara.`;
 
 export const PICKER: Words<typeof en.PICKER> = {
 	title: "Tambah komitmen",
@@ -183,6 +188,9 @@ export const FORM: Words<typeof en.FORM> = {
 			"Ada pada penyata terkini, atau tempoh dalam perjanjian tolak bulan yang sudah dibayar.",
 		owed: "Baki yang masih terhutang (pilihan)",
 		bothGiven: "Anda memasukkan jumlah bulanan, jadi jumlah itu yang dikira.",
+		// Draft (#437).
+		owedOverPayments: (monthly, months, owed) =>
+			`${formatRinggit(monthly)} sebulan selama ${months} bulan berjumlah ${formatRinggit(monthly * months)}, kurang daripada baki ${formatRinggit(owed)} yang masih terhutang. Pinjaman yang bayaran akhirnya lebih besar, atau yang bayarannya berubah, boleh kelihatan begini.`,
 		contract: {
 			label: "Islam atau konvensional? (pilihan)",
 			names: {
@@ -202,12 +210,34 @@ export const FORM: Words<typeof en.FORM> = {
 		},
 	},
 	name: "Nama (pilihan)",
-	nameHint: 'Untuk rujukan anda sahaja, contohnya "Myvi".',
+	// Draft (#437): an example for each kind, with no brand or product in it.
+	nameHint: {
+		house: nameHint("Rumah keluarga"),
+		car: nameHint("Kereta harian"),
+		personal: nameHint("Ubah suai rumah"),
+		card: nameHint("Kad barang dapur"),
+		bnpl: nameHint("Telefon baharu"),
+		ptptn: nameHint("Pinjaman ijazah"),
+		otherLoan: nameHint("Pinjaman koperasi"),
+		rent: nameHint("Bilik dekat tempat kerja"),
+		insurance: nameHint("Kad perubatan"),
+		otherPayment: nameHint("Yuran gim"),
+	},
 	saveAdd: "Simpan komitmen",
 	saveEdit: "Simpan perubahan",
 	cancel: "Batal",
 	remove: "Buang komitmen ini",
 	removeConfirm: (kind, name) => `Buang ${lineInSentence(kind, name)}?`,
+	// Draft (#437).
+	removeGoes: {
+		tax: "Jawapannya di Pelepasan cukai turut dibuang.",
+		own: (kind, name) =>
+			name
+				? `"${name}" kekal di Harta anda, tetapi tidak lagi dipautkan.`
+				: kind === "property"
+					? "Hartanah itu kekal di Harta anda, tetapi tidak lagi dipautkan."
+					: "Kenderaan itu kekal di Harta anda, tetapi tidak lagi dipautkan.",
+	},
 	removeYes: "Buang",
 	removeKeep: "Kekalkan",
 	kindFixed: "Untuk menukar jenis, buang yang ini dan tambah yang baharu.",
@@ -220,6 +250,9 @@ export const FORM: Words<typeof en.FORM> = {
 		flatRate: `Sila masukkan kadar dari ${FLAT_RATE_MIN / 100}% hingga ${FLAT_RATE_MAX / 100}%`,
 		// As months left's. Draft, #222 owner question 1 (copy §5.3).
 		agreementMonths: `Sila masukkan tempoh perjanjian dari ${MONTHS_MIN} hingga ${MONTHS_MAX} bulan`,
+		// Draft (#437).
+		monthsOverAgreement: (agreement) =>
+			`Sila masukkan baki bulan sehingga ${agreement}, iaitu tempoh dalam perjanjian`,
 		// Draft, awaiting Atif (PM222-3).
 		owedTooLarge: `Sila masukkan baki terhutang sehingga ${formatRinggit(OWED_MAX)}`,
 	},

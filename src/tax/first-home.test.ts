@@ -6,7 +6,12 @@
 import { describe, expect, it } from "vitest";
 import type { Line } from "#/commitments";
 import { fromSalary, workOut } from "./calculate";
-import { estimateFor, monthlyRate, yearInterest } from "./first-home";
+import {
+	estimateFor,
+	figuresShort,
+	monthlyRate,
+	yearInterest,
+} from "./first-home";
 import type { HousePrice } from "./ids";
 import { askedLines, choicesFor, commitmentSources } from "./lines";
 import {
@@ -125,6 +130,48 @@ const firstHome = (
 	record: TaxRecord = emptyRecord(),
 	of: Line = HOUSE,
 ) => withAnswer(record, of, "firstHomeLoanInterest", undefined, price);
+
+describe("why there's no estimate (#437)", () => {
+	const LINE = {
+		kind: "house" as const,
+		amount: 200_000,
+		owed: 42_000_000,
+		monthsLeft: 12,
+	};
+
+	it("the figures, when the monthly amount for every month left is no more than the amount owed", () => {
+		expect(figuresShort(LINE)).toEqual({
+			monthly: 200_000,
+			months: 12,
+			owed: 42_000_000,
+		});
+		expect(estimateFor(LINE)).toBeNull();
+		// Exactly paid off: no rate above 0, so no estimate either.
+		expect(figuresShort({ ...LINE, owed: 2_400_000 })).not.toBeNull();
+		expect(estimateFor({ ...LINE, owed: 2_400_000 })).toBeNull();
+	});
+
+	it("none when there's an estimate: a sen less owed", () => {
+		expect(figuresShort({ ...LINE, owed: 2_399_999 })).toBeNull();
+		expect(estimateFor({ ...LINE, owed: 2_399_999 })).not.toBeNull();
+	});
+
+	it("none without the amount owed or months left: that's another reason", () => {
+		expect(figuresShort({ ...LINE, owed: undefined })).toBeNull();
+		expect(figuresShort({ ...LINE, monthsLeft: undefined })).toBeNull();
+	});
+
+	it("counts a month as Commitments does: a yearly payment's twelfth", () => {
+		expect(
+			figuresShort({
+				...LINE,
+				often: "yearly",
+				amount: 2_400_000,
+				owed: 2_400_000,
+			}),
+		).toEqual({ monthly: 200_000, months: 12, owed: 2_400_000 });
+	});
+});
 
 describe("a house loan's row (#331)", () => {
 	it("offers a first home's loan interest, then Doesn't count", () => {

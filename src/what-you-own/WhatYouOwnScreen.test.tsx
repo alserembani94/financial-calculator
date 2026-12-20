@@ -144,7 +144,7 @@ pageCases({
 	cancel: "Cancel",
 	back: "Back to the choices",
 	name: "Name (optional)",
-	nameHelp: "Anything that helps you tell it apart.",
+	nameHelp: "Anything that helps you tell it apart. Up to 40 characters.",
 	value: "Value",
 	valueThing: "What it would sell for today",
 	valueThingHelp: "Your own estimate.",

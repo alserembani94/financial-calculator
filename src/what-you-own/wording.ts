@@ -11,6 +11,7 @@ import { ASNB_FIXED_PRICE, PIDM_LIMIT } from "#/guides/savings-sources";
 import type { Span } from "#/projection/data";
 import { PROJECTION_MAX } from "#/projection/item";
 import { CLASS_B_ZAKAT_BP, type Scheme } from "#/projection/schemes";
+import { NAME_MAX } from "#/site/device-list";
 import { formatDate, formatMonth, formatMonthName } from "#/site/language";
 import type { AccessGroup } from "./calculate";
 import {
@@ -481,7 +482,8 @@ export const FORM = {
 	/** The back button's name for screen readers: it shows an arrow only. Draft (§17). */
 	back: "Back to the choices",
 	name: "Name (optional)",
-	nameHelp: "Anything that helps you tell it apart.",
+	/** With the most a name keeps (#437). */
+	nameHelp: `Anything that helps you tell it apart. Up to ${NAME_MAX} characters.`,
 	value: "Value",
 	/** A thing's value (copy §10.1, "Value, things"), with its help. */
 	valueThing: "What it would sell for today",

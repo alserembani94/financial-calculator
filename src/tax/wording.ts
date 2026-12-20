@@ -7,6 +7,7 @@
 
 import { AMOUNT_MAX } from "#/commitments";
 import { formatRinggit, type Sen } from "#/design-system";
+import { NAME_MAX } from "#/site/device-list";
 import { formatDate } from "#/site/language";
 import type { TaxSourceId } from "./sources";
 
@@ -224,7 +225,8 @@ export const SHEET = {
 	back: "Back to the reliefs",
 	amount: (year: number) => `Paid in ${year}`,
 	name: "Name (optional)",
-	nameHint: 'Only for you, such as "Klinik gigi".',
+	/** With the most a name keeps (#437). */
+	nameHint: `Only for you, such as "Klinik gigi". Up to ${NAME_MAX} characters.`,
 	limit: (cap: Sen) => `Limit ${ringgit(cap)} a year`,
 	/** A yes or no relief's amount, in place of `limit`: fixed, not a limit to fill (draft, CR328-6). */
 	fixed: (amount: Sen) => `Fixed amount ${ringgit(amount)} a year`,
@@ -387,6 +389,14 @@ export const FROM_COMMITMENTS = {
 			`Estimate: about ${formatRinggit(interest)} of interest in ${year}, from the amount owed, instalment and months left on Commitments. Your bank's yearly statement gives the real figure.`,
 		needed:
 			"To count this, enter the interest from your bank's yearly statement, or add the amount owed and months left on Commitments.",
+		/**
+		 * In `needed`'s place when Commitments has the amount owed and months left, but the monthly
+		 * amount for every month left comes to no more than the amount owed (#437). Draft.
+		 */
+		noEstimate: (monthly: Sen, months: number, owed: Sen) =>
+			`No estimate: ${formatRinggit(monthly)} a month for ${months === 1 ? "1 month" : `${months} months`} comes to ${formatRinggit(monthly * months)}, no more than the ${formatRinggit(owed)} still owed on Commitments, so no interest can be worked out from them. To count this, enter the interest from your bank's yearly statement.`,
+		/** After `noEstimate`: the way to the loan's figures. Draft (#437). */
+		checkLink: "Check the loan's details on Commitments",
 		/**
 		 * Draft (CR331-1, PM331-1): a year before this one has no estimate, as Commitments' details
 		 * are today's; only the statement's figure counts.
