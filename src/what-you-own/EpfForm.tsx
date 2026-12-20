@@ -50,8 +50,8 @@ import {
 	asAtProblem,
 	type EpfItem,
 	ownRateProblem,
-	VALUE_MAX,
 	valueProblem,
+	yearAmountProblem,
 } from "./index";
 import { OWN_RATE_ID, OwnRateField } from "./RateFields";
 import { WHAT_YOU_OWN_WORDS } from "./words";
@@ -205,10 +205,13 @@ const UNDER55_FIELDS: readonly Under55Field[] = [
 const FROM55_FIELDS: readonly From55Field[] = ["akaun55", "emas"];
 
 /** Why an age typed in EPF's form can't be used: Salary's checks (story 27). */
-function ageProblem(age: number | null): "ageRequired" | "ageRange" | null {
+function ageProblem(
+	age: number | null,
+): "ageRequired" | "ageNotWhole" | "ageRange" | null {
 	if (age === null || Number.isNaN(age)) return "ageRequired";
-	if (!Number.isInteger(age) || age < AGE_MIN || age > AGE_MAX)
-		return "ageRange";
+	// The field keeps "27.5" as typed (#436), as Salary's does.
+	if (!Number.isInteger(age)) return "ageNotWhole";
+	if (age < AGE_MIN || age > AGE_MAX) return "ageRange";
 	return null;
 }
 
@@ -216,12 +219,24 @@ function ageProblem(age: number | null): "ageRequired" | "ageRange" | null {
 const sameAccounts = (a: EpfAccounts, b: EpfAccounts) =>
 	JSON.stringify(a) === JSON.stringify(b);
 
+/** The accounts with each 0.00 as empty, so a saved item's empty account opens blank (PM436-2). */
+const emptyAtZero = (
+	accounts: Record<Under55Field | From55Field, Sen>,
+): Record<Under55Field | From55Field, Sen | null> =>
+	Object.fromEntries(
+		Object.entries(accounts).map(([field, value]) => [
+			field,
+			value === 0 ? null : value,
+		]),
+	) as Record<Under55Field | From55Field, Sen | null>;
+
 /**
  * EPF's form (copy §10.2, #279's resolution, #311): the accounts as the KWSP app shows them, three
  * under 55 and two from 55, by the age saved with Salary's details or, without one, the age asked
  * here; their total; one "as at" month; a voluntary amount a month and how it's paid, with EPF's
  * yearly limit as a line, never a block; and i-Invest units with their own month, outside the EPF
- * total. An empty account is 0.00. There's no Remove: EPF always stays on the list.
+ * total. A new item's accounts start empty, so a click and typing can't land after a 0.00's sen
+ * (#436); an empty account is 0.00. There's no Remove: EPF always stays on the list.
  */
 export function EpfForm({
 	item,
@@ -249,14 +264,23 @@ export function EpfForm({
 	const age = savedAge ?? typedAge;
 	const knownAge = age !== null && ageProblem(age) === null ? age : null;
 	// Both sets as the item shows them, so the fields keep what's typed when the age crosses 55.
-	const [opened] = useState(() => ({
-		...((item
-			? accountsAt(item.epf, 0).accounts
-			: { persaraan: 0, sejahtera: 0, fleksibel: 0 }) as EpfUnder55),
-		...((item
-			? accountsAt(item.epf, AGE_MAX).accounts
-			: { akaun55: 0, emas: 0 }) as EpfFrom55),
-	}));
+	// A new item's are empty, not 0.00 (#436), and so is a saved one's 0.00: empty reads as 0.00
+	// and saves as 0, and a click there can't land after the sen (PM436-2).
+	const [opened] = useState<Record<Under55Field | From55Field, Sen | null>>(
+		() =>
+			item
+				? emptyAtZero({
+						...(accountsAt(item.epf, 0).accounts as EpfUnder55),
+						...(accountsAt(item.epf, AGE_MAX).accounts as EpfFrom55),
+					})
+				: {
+						persaraan: null,
+						sejahtera: null,
+						fleksibel: null,
+						akaun55: null,
+						emas: null,
+					},
+	);
 	const [under55, setUnder55] = useState<Record<Under55Field, Sen | null>>(
 		() => ({
 			persaraan: opened.persaraan,
@@ -301,7 +325,7 @@ export function EpfForm({
 		item?.paidThisYear && item.paidThisYear.year < thisYear
 			? item.paidThisYear
 			: undefined;
-	const paidWrong = paid !== null && paid > VALUE_MAX;
+	const paidWrong = yearAmountProblem(paid) !== null;
 	// The person's own rate, in place of EPF's dividend record (#316).
 	const [ownRate, setOwnRate] = useState<number | null>(item?.ownRate ?? null);
 	const ownRateWrong = ownRateProblem("epf", ownRate) !== null;
@@ -333,14 +357,27 @@ export function EpfForm({
 	const ageWrong = savedAge === null ? ageProblem(typedAge) : null;
 	// Only a figure typed is held to the most an account takes: Akaun 55 as the page moved the
 	// three accounts into it at 55 can pass it, and is kept as it is (PM311-3; `AKAUN55_MAX`).
-	const tooLarge = (field: Under55Field | From55Field) =>
-		typedIn(field) !== opened[field] && accountProblem(typedIn(field)) !== null;
-	const wrongAccount = fields.find(tooLarge);
+	// One below 0.00 is always typed: nothing saved is.
+	const accountWrong = (field: Under55Field | From55Field) =>
+		typedIn(field) === opened[field] ? null : accountProblem(typedIn(field));
+	const wrongAccount = fields.find((field) => accountWrong(field) !== null);
+	// The total as typed, leaving out an account below 0.00: it can't be saved, and its error
+	// shows (QA436-4).
+	const total = fields.reduce((sum, field) => {
+		const value = typedIn(field) ?? 0;
+		return value < 0 ? sum : sum + value;
+	}, 0);
 	const paying = monthly !== null && monthly > 0;
 	const monthlyWrong = monthlyProblem(monthly);
 	const routeWrong = paying && route === null;
 	const investing = invest !== null && invest > 0;
-	const investWrong = investing ? valueProblem(invest) : null;
+	// Below 0.00 isn't left out as none: the field keeps the minus sign, so it's said (#436).
+	const investWrong =
+		invest !== null && invest < 0
+			? "negative"
+			: investing
+				? valueProblem(invest)
+				: null;
 	const investDateWrong = investing
 		? asAtProblem(investAsAt, thisMonth())
 		: null;
@@ -399,8 +436,10 @@ export function EpfForm({
 
 	const errorFor = (field: Under55Field | From55Field) => {
 		const value = typedIn(field);
-		return !tooLarge(field) || value === null
-			? undefined
+		const problem = accountWrong(field);
+		if (problem === null || value === null) return undefined;
+		return problem === "negative"
+			? FORM.errors.negative
 			: withFigures(EPF.errors.account(formatRinggit(value)));
 	};
 	const setAccount = (field: Under55Field | From55Field, value: Sen | null) => {
@@ -454,7 +493,7 @@ export function EpfForm({
 					defaultValue={typedIn(field) ?? undefined}
 					onLiveChange={(value) => setAccount(field, value)}
 					onChange={(value) => setAccount(field, value)}
-					isInvalid={tried && tooLarge(field)}
+					isInvalid={tried && accountWrong(field) !== null}
 					errorMessage={errorFor(field)}
 					className="max-w-sm"
 				/>
@@ -462,11 +501,11 @@ export function EpfForm({
 			<p
 				className="flex max-w-sm flex-wrap justify-between gap-x-3 text-body"
 				data-figure="total"
-				data-sen={epfTotal(accounts)}
+				data-sen={total}
 			>
 				<span>{FORM.total}</span>
 				<span className="min-w-0 tabular-nums wrap-anywhere">
-					{breakAfterCommas(formatRinggit(epfTotal(accounts)))}
+					{breakAfterCommas(formatRinggit(total))}
 				</span>
 			</p>
 			<p className="text-small text-content-secondary">{EPF.note}</p>
@@ -493,7 +532,9 @@ export function EpfForm({
 				errorMessage={
 					monthlyWrong === null || monthly === null
 						? undefined
-						: withFigures(EPF.errors.monthly(formatRinggit(monthly)))
+						: monthlyWrong === "negative"
+							? FORM.errors.negative
+							: withFigures(EPF.errors.monthly(formatRinggit(monthly)))
 				}
 				className="max-w-sm"
 			/>
@@ -528,9 +569,11 @@ export function EpfForm({
 				onChange={setInvest}
 				isInvalid={tried && investWrong !== null}
 				errorMessage={
-					investWrong === "too-large" && invest !== null
-						? withFigures(FORM.errors["too-large"](formatRinggit(invest)))
-						: undefined
+					investWrong === "negative"
+						? FORM.errors.negative
+						: investWrong === "too-large" && invest !== null
+							? withFigures(FORM.errors["too-large"](formatRinggit(invest)))
+							: undefined
 				}
 				className="max-w-sm"
 			/>
