@@ -68,7 +68,7 @@ export function BentoPrototype({
 	reducedMotion,
 }: Props) {
 	const w = W[lang];
-	const phone = cols === 2;
+	const phone = cols <= 2;
 	const sizes = phone ? PHONE_SIZES : DESKTOP_SIZES;
 	const [arranging, setArranging] = useState(false);
 	const [selected, setSelected] = useState<TileId | null>(null);
@@ -561,7 +561,7 @@ export function BentoPrototype({
 								gridRow: `${it.row + 1} / span ${it.h}`,
 								touchAction: arranging && phone ? "none" : undefined,
 							}}
-							className={`@container relative flex flex-col rounded-card border p-(--padding-card) ${hero ? "isolate overflow-hidden bg-surface-accent" : "bg-surface-elevated"} ${prompt ? "border-dashed" : ""} ${arranging ? "" : "hover:border-interactive-primary"} ${anim} ${
+							className={`@container relative flex flex-col rounded-card border p-(--padding-card) ${hero ? "isolate overflow-hidden bg-surface-accent" : "bg-surface-elevated"} ${prompt ? "border-dashed" : ""} ${arranging ? "" : "hover:border-interactive-primary has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-interactive-primary"} ${anim} ${
 								isGrab
 									? "border-interactive-primary shadow-overlay outline-2 outline-interactive-primary outline-dashed"
 									: isSel
@@ -598,7 +598,14 @@ export function BentoPrototype({
 									label={`${w.options}: ${title}`}
 									bottom={phone}
 									w={w}
-									sizes={sizes[it.id].filter((z) => z.w <= cols)}
+									sizes={
+										cols === 1
+											? [
+													{ w: 1, h: 1 },
+													{ w: 1, h: 2 },
+												]
+											: sizes[it.id].filter((z) => z.w <= cols)
+									}
 									current={it}
 									sizeLabel={(z) =>
 										phone
@@ -624,7 +631,7 @@ export function BentoPrototype({
 							<div
 								className={
 									arranging
-										? `pointer-events-none mt-3 opacity-70 ${phone ? "pb-12" : ""}`
+										? `pointer-events-none mt-3 ${phone ? "pb-12" : ""}`
 										: "mt-3"
 								}
 								aria-hidden={arranging}

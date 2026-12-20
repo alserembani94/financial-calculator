@@ -108,8 +108,9 @@ function App() {
 	}, []);
 
 	// Columns as the build would set them with rem media queries: 2 below 52.5rem, 3 below 72.5rem, else 4.
-	const cols = frameRem < 52.5 ? 2 : frameRem < 72.5 ? 3 : 4;
-	const which = cols === 2 ? "phone" : "desktop";
+	// One column below 18rem: phones at 200% text (WCAG 1.4.10 reflow).
+	const cols = frameRem < 18 ? 1 : frameRem < 52.5 ? 2 : frameRem < 72.5 ? 3 : 4;
+	const which = cols <= 2 ? "phone" : "desktop";
 	// Page width from #411: 42rem column (today), 72rem from 72.5rem, 80rem from 85rem.
 	const maxW = frameRem >= 85 ? "80rem" : frameRem >= 72.5 ? "72rem" : cols === 3 ? "60rem" : "42rem";
 	const gutter = frameRem < 37.5 ? "1rem" : frameRem < 52.5 ? "1.5rem" : "2rem";

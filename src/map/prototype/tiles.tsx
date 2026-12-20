@@ -53,12 +53,19 @@ export function TileIcon({ id, hero }: { id: TileId; hero?: boolean }) {
 /** The hero's contour lines, kept to the hero tile (one surface per screen). */
 export function HeroBackdrop() {
 	return (
-		<ContourLines
-			className="absolute inset-0 -z-10 size-full opacity-40"
-			centerX={360}
-			centerY={40}
-			rings={8}
-		/>
+		// Kept to the top-end corner, away from the text, and left out on narrow tiles,
+		// so no line ever crosses a figure or label (text contrast stays measurable).
+		<div
+			aria-hidden
+			className="absolute end-0 top-0 -z-10 hidden h-2/5 w-1/3 @[28rem]:block"
+		>
+			<ContourLines
+				className="size-full opacity-60"
+				centerX={400}
+				centerY={0}
+				rings={6}
+			/>
+		</div>
 	);
 }
 
@@ -73,19 +80,29 @@ function Figure({
 		<p
 			className={
 				size === "hero"
-					? "font-sans text-title-lg tabular-nums @[24rem]:text-amount-hero"
-					: "font-sans text-title-sm font-semibold whitespace-nowrap tabular-nums @[12rem]:text-title-md"
+					? "font-sans text-title-md tabular-nums @[16rem]:text-title-lg @[24rem]:text-amount-hero"
+					: "font-sans text-title-sm font-semibold tabular-nums @[12rem]:text-title-md"
 			}
 		>
-			{children}
+			{/* Keep "RM" with its amount; the unit may wrap under it. */}
+			{Array.isArray(children) || typeof children === "string"
+				? [children]
+						.flat()
+						.map((c) =>
+							typeof c === "string" ? c.replace("RM ", "RM\u00a0") : c,
+						)
+				: children}
 		</p>
 	);
 }
 function Unit({ children }: { children: React.ReactNode }) {
 	return (
-		<span className="ms-1 text-body font-normal text-content-secondary">
-			{children}
-		</span>
+		<>
+			{" "}
+			<span className="text-body font-normal text-content-secondary">
+				{children}
+			</span>
+		</>
 	);
 }
 function Line({ children }: { children: React.ReactNode }) {
@@ -360,7 +377,7 @@ function Split({ lang }: { lang: Lang }) {
 				/>
 			</div>
 			<div
-				className="mt-1.5 flex justify-between gap-2 text-caption text-content-secondary"
+				className="mt-1.5 flex flex-wrap justify-between gap-x-2 text-caption text-content-secondary"
 				aria-hidden
 			>
 				<span>{t(lang, "Commitments", "Komitmen")}</span>
@@ -421,7 +438,7 @@ function Months({ covered, lang }: { covered: number; lang: Lang }) {
 					return (
 						<div
 							key={m}
-							className="relative h-5 overflow-hidden rounded-sm border border-line-neutral"
+							className="relative h-5 overflow-hidden rounded-sm border border-content-tertiary"
 						>
 							<div
 								className="absolute inset-y-0 left-0 bg-content-secondary"
