@@ -110,6 +110,7 @@ export { TermHint, type TermHintProps } from "./patterns/TermHint";
 export {
 	TwoColumnPage,
 	type TwoColumnPageProps,
+	TwoColumnResult,
+	type TwoColumnResultProps,
 	twoColumnPage,
-	useStickyResult,
 } from "./patterns/TwoColumnPage";

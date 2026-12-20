@@ -22,6 +22,8 @@ import {
 	ResultFigure,
 	Switch,
 	TermHint,
+	TwoColumnResult,
+	twoColumnPage,
 } from "#/design-system";
 import { usePageHref, useWords } from "#/site/page-language";
 import { ToolLinkLine } from "#/site/ToolLinkLine";
@@ -54,17 +56,6 @@ export interface BreakdownViewProps {
 	 * Commitments before Your map; null for none.
 	 */
 	commitments?: ReactNode;
-	/**
-	 * The page's two columns (#417), from `twoColumnPage` and `useStickyResult`: the take-home, with
-	 * its notes, is the result; everything after it is `more`. The section is then no box of its own
-	 * from `lg`, so both are the page's grid items, and it stays one region at every width.
-	 */
-	columns?: {
-		result: string;
-		watch: (column: HTMLDivElement | null) => void;
-		sticks: boolean;
-		more: string;
-	};
 }
 
 /** Everything under the Details: the take-home, the notes, each deduction and the working (§4.2). */
@@ -80,7 +71,6 @@ export function BreakdownView({
 	calendarYear,
 	age,
 	commitments = null,
-	columns,
 }: BreakdownViewProps) {
 	const { CONTROLS } = useWords(SITE_WORDS);
 	const {
@@ -128,14 +118,11 @@ export function BreakdownView({
 			id={BREAKDOWN_ID}
 			aria-label={BREAKDOWN.name}
 			tabIndex={-1}
-			className={`flex scroll-mt-4 flex-col gap-6 outline-none ${columns ? "lg:contents" : ""}`}
+			// From lg it's no box of its own: the take-home with its notes is the page's result column
+			// and everything after it is `more` (#417). It stays one region at every width.
+			className="flex scroll-mt-4 flex-col gap-6 outline-none lg:contents"
 		>
-			<div
-				ref={columns?.watch}
-				data-column="result"
-				data-sticks={columns?.sticks ? "" : undefined}
-				className={columns?.result ?? "flex flex-col gap-6"}
-			>
+			<TwoColumnResult>
 				{outOfDate ? <InlineAlert tone="warning" title={outOfDate} /> : null}
 				<div data-slot="breakdown-figures" className={figures}>
 					<div className="relative isolate flex flex-col overflow-hidden rounded-card bg-surface-accent">
@@ -194,12 +181,9 @@ export function BreakdownView({
 						</InlineAlert>
 					))}
 				</div>
-			</div>
+			</TwoColumnResult>
 
-			<div
-				data-column="more"
-				className={columns?.more ?? "flex flex-col gap-6"}
-			>
+			<div data-column="more" className={twoColumnPage().more()}>
 				<div data-slot="breakdown-figures" className={figures}>
 					<Card>
 						<h2 className="text-title-sm">{BREAKDOWN.where}</h2>

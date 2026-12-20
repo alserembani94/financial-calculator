@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -39,11 +39,35 @@ const columns = () =>
 const result = () =>
 	document.querySelector<HTMLElement>("[data-column='result']") as HTMLElement;
 
-/** Every element's height, as a layout engine would give it (happy-dom has none). */
+/**
+ * Every element's height, as a layout engine would give it (happy-dom has none). `grow` changes
+ * it and tells the page, as a window resize would.
+ */
 function stubHeights(height: number) {
-	vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(
-		height,
+	let now = height;
+	vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+		() => now,
 	);
+	return {
+		grow(to: number) {
+			now = to;
+			act(() => {
+				window.dispatchEvent(new Event("resize"));
+			});
+		},
+	};
+}
+
+/** Records which elements are scrolled into view, and how. */
+function spyScrollIntoView() {
+	const seen: { el: Element; options: unknown }[] = [];
+	vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (
+		this: Element,
+		options?: unknown,
+	) {
+		seen.push({ el: this, options });
+	});
+	return seen;
 }
 
 afterEach(() => {
@@ -102,6 +126,67 @@ describe("TwoColumnPage", () => {
 		expect(result().className).not.toMatch(/sticky/);
 	});
 
+	it("doesn't stick a result taller than the window when the window widens past lg", () => {
+		const width = stubResizableWidth(false);
+		vi.stubGlobal("innerHeight", 900);
+		stubHeights(837);
+		renderInApp(page);
+		expect(result()).not.toHaveAttribute("data-sticks");
+		width.resize(true);
+		expect(result()).not.toHaveAttribute("data-sticks");
+	});
+
+	it("brings the focused control back into view when the result outgrows the window and stops sticking", () => {
+		stubResizableWidth(true);
+		vi.stubGlobal("innerHeight", 900);
+		const heights = stubHeights(400);
+		const scrolled = spyScrollIntoView();
+		renderInApp(page);
+		const button = screen.getByRole("button", { name: "2026 rules" });
+		button.focus();
+		expect(result()).toHaveAttribute("data-sticks");
+		// Opening something inside it makes the column too tall to stick: back to its place in the
+		// page, maybe far above the window, so the focused button comes back into view.
+		heights.grow(837);
+		expect(result()).not.toHaveAttribute("data-sticks");
+		expect(scrolled).toEqual([{ el: button, options: { block: "nearest" } }]);
+	});
+
+	it("leaves the scroll alone when the result stops sticking with the focus elsewhere", () => {
+		stubResizableWidth(true);
+		vi.stubGlobal("innerHeight", 900);
+		const heights = stubHeights(400);
+		const scrolled = spyScrollIntoView();
+		renderInApp(page);
+		screen.getByRole("textbox", { name: "Monthly salary" }).focus();
+		heights.grow(837);
+		expect(result()).not.toHaveAttribute("data-sticks");
+		// And with the focus inside, while it goes on sticking.
+		heights.grow(400);
+		screen.getByRole("button", { name: "2026 rules" }).focus();
+		heights.grow(500);
+		expect(result()).toHaveAttribute("data-sticks");
+		expect(scrolled).toEqual([]);
+	});
+
+	it("leaves the scroll alone on a page that opens with the focus in a result that doesn't stick", () => {
+		stubResizableWidth(false);
+		const scrolled = spyScrollIntoView();
+		renderInApp(
+			<TwoColumnPage
+				inputs={<p>Fields</p>}
+				result={
+					// biome-ignore lint/a11y/noAutofocus: the case under test is a focus already inside.
+					<button type="button" autoFocus>
+						2026 rules
+					</button>
+				}
+			/>,
+		);
+		expect(screen.getByRole("button", { name: "2026 rules" })).toHaveFocus();
+		expect(scrolled).toEqual([]);
+	});
+
 	it("is one column below lg: every grid class waits for lg", () => {
 		const places = twoColumnPage({ sticks: true });
 		for (const slot of ["inputs", "result", "more"] as const)
@@ -130,6 +215,8 @@ describe("TwoColumnPage", () => {
 		const main = screen.getByRole("main");
 		expect(main.className).toContain("page-width");
 		expect(main.className).toContain("lg:grid-cols-2");
+		// The second row takes the rest, so a tall result opens no gap under the inputs (CR417-1).
+		expect(main.className).toContain("lg:grid-rows-[auto_1fr]");
 	});
 
 	it("has no axe violations", async () => {

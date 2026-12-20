@@ -13,7 +13,7 @@ const PATHS = ["/salary", "/ms/salary"] as const;
 const labels = (path: string) =>
 	path.startsWith("/ms") ? SALARY_LABELS.ms : SALARY_LABELS.en;
 
-/** Opens Salary on a return visit (saved Details), at a size and text size. */
+/** Opens Salary on a return visit (saved Details), or empty, at a size and text size. */
 async function open(
 	page: Page,
 	path: string,
@@ -21,23 +21,26 @@ async function open(
 		width,
 		height,
 		textSize = 100,
-	}: { width: number; height: number; textSize?: number },
+		empty = false,
+	}: { width: number; height: number; textSize?: number; empty?: boolean },
 ) {
 	await page.setViewportSize({ width, height });
 	await setTextSize(page, textSize);
-	await page.addInitScript(
-		([key, value]) => {
-			if (sessionStorage.getItem("seeded")) return;
-			sessionStorage.setItem("seeded", "1");
-			localStorage.setItem(key, value);
-		},
-		[SALARY_KEY, savedRecord()],
-	);
+	if (!empty)
+		await page.addInitScript(
+			([key, value]) => {
+				if (sessionStorage.getItem("seeded")) return;
+				sessionStorage.setItem("seeded", "1");
+				localStorage.setItem(key, value);
+			},
+			[SALARY_KEY, savedRecord()],
+		);
 	await page.goto(path);
 	await page.getByRole("contentinfo").waitFor();
-	await expect(
-		page.getByRole("region", { name: labels(path).takeHome }),
-	).toBeVisible();
+	if (!empty)
+		await expect(
+			page.getByRole("region", { name: labels(path).takeHome }),
+		).toBeVisible();
 }
 
 const column = (page: Page) => page.locator("[data-column='result']");
@@ -116,25 +119,40 @@ test("/salary at 1440×900: reading and keyboard order are the Details, the take
 	expect(order).toEqual(["inputs", "result", "more"]);
 });
 
-test("/salary at 1440×900: the breakdown is still one region in the browser's accessibility tree", async ({
+test("/salary at 1440×900: the breakdown is still one region in the browser's accessibility tree, holding its content", async ({
 	page,
 }) => {
 	// From lg the section is display: contents, so its two parts are the page's columns. Chromium's
-	// own tree, not Playwright's reading of the markup, must still have it as a named region.
+	// own tree, not Playwright's reading of the markup, must still have it as a named region, with
+	// the take-home and the cards under the Details inside it (CR417-4).
 	await open(page, "/salary", { width: 1440, height: 900 });
 	const cdp = await page.context().newCDPSession(page);
 	const { nodes } = (await cdp.send("Accessibility.getFullAXTree")) as {
 		nodes: {
+			nodeId: string;
+			childIds?: string[];
 			role?: { value: string };
 			name?: { value: string };
 			ignored: boolean;
 		}[];
 	};
-	const regions = nodes
-		.filter((n) => !n.ignored && n.role?.value === "region")
-		.map((n) => n.name?.value);
-	expect(regions).toContain("Your breakdown");
-	expect(regions).toContain("Take-home a month");
+	const byId = new Map(nodes.map((n) => [n.nodeId, n]));
+	/** Every node under `node`, ignored ones walked through, as the tree's own childIds give them. */
+	const under = (node: (typeof nodes)[number]): typeof nodes =>
+		(node.childIds ?? []).flatMap((id) => {
+			const child = byId.get(id);
+			return child ? [child, ...under(child)] : [];
+		});
+	const named = (role: string, name: string) => (n: (typeof nodes)[number]) =>
+		!n.ignored && n.role?.value === role && n.name?.value === name;
+	const breakdown = nodes.find(named("region", "Your breakdown"));
+	expect(breakdown).toBeDefined();
+	const inside = under(breakdown as (typeof nodes)[number]);
+	expect(inside.some(named("region", "Take-home a month"))).toBe(true);
+	expect(inside.some(named("heading", "Where your salary goes"))).toBe(true);
+	expect(inside.some(named("region", "Sources"))).toBe(true);
+	// And the Details aren't in it.
+	expect(inside.some(named("region", "Your details"))).toBe(false);
 });
 
 for (const path of PATHS)
@@ -176,4 +194,72 @@ for (const path of PATHS)
 				.locator("[data-column='inputs']")
 				.evaluate((c) => getComputedStyle(c).position),
 		).not.toBe("sticky");
+	});
+
+test("/salary at 1440×900: a result taller than the inputs opens no gap between the inputs and the rest", async ({
+	page,
+}) => {
+	// Salary's result is shorter than its Details, so the case is built in the page from the
+	// columns' own classes, as the production CSS has them (CR417-1: with two auto rows the
+	// result's extra height was spread over both, and the rest dropped 188px below the inputs).
+	await open(page, "/salary", { width: 1440, height: 900 });
+	const gap = await page.evaluate(() => {
+		const classOf = (selector: string) =>
+			document.querySelector(selector)?.className ?? "";
+		const root = document.createElement("div");
+		root.className = classOf("main");
+		const place = (column: string, height: number) => {
+			const el = document.createElement("div");
+			el.className = classOf(`[data-column='${column}']`);
+			el.style.height = `${height}px`;
+			root.append(el);
+			return el;
+		};
+		const inputs = place("inputs", 100);
+		place("result", 600);
+		const more = place("more", 100);
+		document.body.append(root);
+		const rowGap = Number.parseFloat(getComputedStyle(root).rowGap);
+		const found =
+			more.getBoundingClientRect().top - inputs.getBoundingClientRect().bottom;
+		root.remove();
+		return { found, rowGap };
+	});
+	expect(gap.rowGap).toBe(24);
+	expect(gap.found).toBeCloseTo(gap.rowGap, 0);
+});
+
+test("/salary at 1440×450: opening the year in the stuck take-home keeps the focus in view when the column outgrows the window", async ({
+	page,
+}) => {
+	// The picker makes the column too tall to stick, so it goes back to its place in the page,
+	// far above the window after a scroll: the focused button is brought back into view (QA417-1).
+	await open(page, "/salary", { width: 1440, height: 450 });
+	await scrollBy(page, 1200);
+	expect(await position(page)).toBe("sticky");
+	const year = page.getByRole("button", { name: /change the year/ });
+	await year.focus();
+	await page.keyboard.press("Enter");
+	await expect(column(page)).not.toHaveAttribute("data-sticks");
+	await expect(year).toBeFocused();
+	await expect(year).toBeInViewport();
+	// And the picker it opened, under it (the radio's own input is visually hidden: its label).
+	await expect(
+		page
+			.locator("label")
+			.filter({ has: page.getByRole("radio", { name: /2025/ }) }),
+	).toBeInViewport();
+});
+
+for (const path of PATHS)
+	test(`${path} empty at 1920: the "no salary yet" card sticks while it fits, and scrolls with the page in a 480px window`, async ({
+		page,
+	}) => {
+		// The card is about 500px tall in Malay at 100% text: over 480 − 4rem (QA417-2, Q7).
+		await open(page, path, { width: 1920, height: 1000, empty: true });
+		await expect(column(page)).toHaveAttribute("data-sticks");
+		expect(await position(page)).toBe("sticky");
+		await page.setViewportSize({ width: 1920, height: 480 });
+		await expect(column(page)).not.toHaveAttribute("data-sticks");
+		expect(await position(page)).not.toBe("sticky");
 	});

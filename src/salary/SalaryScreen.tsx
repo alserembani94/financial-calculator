@@ -7,8 +7,8 @@ import {
 	Card,
 	isMotionReduced,
 	MapSketch,
+	TwoColumnResult,
 	twoColumnPage,
-	useStickyResult,
 	VisuallyHidden,
 	Wordmark,
 } from "#/design-system";
@@ -79,8 +79,7 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 	// Wide screens (`lg`): the card sits on the left, always open, with no summary or button (§3).
 	// The layout itself is CSS: the two-column page (#417), with the take-home on the right.
 	const wide = useMediaQuery(LG_QUERY);
-	const { watch: watchResult, sticks } = useStickyResult();
-	const columns = twoColumnPage({ sticks });
+	const columns = twoColumnPage();
 	const salaryTiming = useErrorTiming();
 	const ageTiming = useErrorTiming();
 	// From another page's Edit details (`/salary#edit`, #121): the form open, with focus in its
@@ -344,21 +343,10 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 									<CommitmentsOnSalary takeHome={s.takeHome} lines={s.lines} />
 								) : null
 							}
-							columns={{
-								result: columns.result(),
-								watch: watchResult,
-								sticks,
-								more: columns.more(),
-							}}
 						/>
 					) : (
 						<>
-							<div
-								ref={watchResult}
-								data-column="result"
-								data-sticks={sticks ? "" : undefined}
-								className={columns.result()}
-							>
+							<TwoColumnResult>
 								<Card>
 									<MapSketch drawIn={false} className="w-40 max-w-full" />
 									<h2 className="text-title-sm">{EMPTY.title}</h2>
@@ -374,7 +362,7 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 										sentence={TO_TAX_RELIEF(LATEST_YEAR)}
 									/>
 								</Card>
-							</div>
+							</TwoColumnResult>
 							<div data-column="more" className={columns.more()}>
 								<SourcesSection year={LATEST_YEAR} zakat={false} />
 							</div>
