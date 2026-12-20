@@ -18,6 +18,7 @@ import {
 	taxAtRates,
 	workOut,
 	zakatFor,
+	zakatWorking,
 } from "./calculate";
 import { RELIEF_LISTS, reliefFor, type YearReliefs } from "./reliefs";
 import type { PaidEntry } from "./storage";
@@ -768,6 +769,32 @@ describe("zakat, a rebate counted once (#329, #297.3)", () => {
 		});
 		expect(year.zakatRebate).toBe(144_000);
 		expect(year.taxAfter).toBe(245_150 - 144_000);
+	});
+
+	it("shows its working as a month's figure × the months paid, only when each month paid is the same (#452)", () => {
+		// Salary's RM1,210.50 a year is RM100.88 a month here, × 12 = RM1,210.56.
+		const salary = zakatFor(2026, 10_088, []);
+		expect(salary?.year).toBe(121_056);
+		expect(salary && zakatWorking(salary)).toEqual({
+			monthly: 10_088,
+			months: 12,
+		});
+		const of = (byMonth: number[]) =>
+			zakatWorking({
+				from: "commitments",
+				monthly: Math.max(...byMonth),
+				byMonth,
+				year: byMonth.reduce((a, b) => a + b, 0),
+			});
+		// A line that ended in June: six months.
+		expect(of([...Array(6).fill(5_000), ...Array(6).fill(0)])).toEqual({
+			monthly: 5_000,
+			months: 6,
+		});
+		// Two lines, one ended: the months differ, so no single figure × months.
+		expect(of([...Array(6).fill(15_000), ...Array(6).fill(5_000)])).toBeNull();
+		expect(of([5_000, ...Array(11).fill(15_000)])).toBeNull();
+		expect(of(Array(12).fill(0))).toBeNull();
 	});
 
 	it("not answered: it counts nothing, so the refund isn't overstated", () => {

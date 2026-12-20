@@ -505,6 +505,22 @@ export function zakatFor(
 	};
 }
 
+/**
+ * How the year's zakat is made up, for the page to show (#452): a month's figure and the months
+ * it's paid in, when every month paid has the same figure; null when they differ (a line ended
+ * mid-year beside one that didn't). Salary's yearly figure is 2.5% of the year, so it can be a few
+ * sen from this one, which is what 12 payroll deductions take (QA329-2): the working says why.
+ */
+export function zakatWorking(
+	zakat: ZakatYear,
+): { monthly: Sen; months: number } | null {
+	const paid = zakat.byMonth.filter((each) => each > 0);
+	const [monthly] = paid;
+	if (monthly === undefined || paid.some((each) => each !== monthly))
+		return null;
+	return { monthly, months: paid.length };
+}
+
 // --- The year's figures -----------------------------------------------------------------------
 
 /** What the person answered for the year (#329), and the zakat the page found. */

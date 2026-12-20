@@ -240,6 +240,10 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		expect(read(document.querySelector('[data-note="zakat-unanswered"]'))).toBe(
 			"Zakat: RM 1,736.04, not counted until you choose how it's paid",
 		);
+		// The month's figure × 12 (#452): why it can be a few sen from Salary's yearly zakat.
+		expect(read(document.querySelector('[data-note="zakat-working"]'))).toBe(
+			"RM 144.67 a month × 12",
+		);
 		// Unanswered, zakat isn't in the tax after reliefs' note (PM329-1).
 		expect(read(figure("tax-after")?.parentElement ?? null)).not.toMatch(
 			/zakat/i,

@@ -133,6 +133,9 @@ export const ZAKAT = {
 	amount: (zakat: Sen) => `Zakat, as a rebate: ${formatRinggit(zakat)}`,
 	amountUnanswered: (zakat: Sen) =>
 		`Zakat: ${formatRinggit(zakat)}, not counted until you choose how it's paid`,
+	/** Draft (#452): how the year's figure is made up, so a few sen from Salary's explain themselves. */
+	working: (monthly: Sen, months: number) =>
+		`${formatRinggit(monthly)} a month × ${months}`,
 	once: "Zakat comes off the tax itself, once: from Salary or from Commitments, not both.",
 	payrollNote:
 		"Your employer takes it with PCB, so your PCB is already lower by it, and it doesn't add to a refund.",

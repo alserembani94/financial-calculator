@@ -84,6 +84,7 @@ answersCases({
 		"Zakat ditolak terus daripada cukai, sekali sahaja: daripada Gaji atau Komitmen, bukan kedua-duanya.",
 	zakatAmountUnanswered: (zakat) =>
 		`Zakat: ${zakat}, tidak dikira sehingga anda memilih cara ia dibayar`,
+	zakatWorking: (monthly, months) => `${monthly} sebulan × ${months}`,
 	zakatPayrollNote:
 		"Majikan anda memotongnya bersama PCB, jadi PCB anda sudah berkurang sebanyak itu, dan ia tidak menambah bayaran balik.",
 	zakatSelfNote:
