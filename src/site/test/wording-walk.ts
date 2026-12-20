@@ -609,6 +609,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"arrange.SAID.cancelled": { usual: ["Net worth"] },
 	"arrange.SAID.hidden": { usual: ["Net worth"] },
 	"arrange.SAID.shown": { usual: ["Net worth"] },
+	"arrange.SAID.layoutChanged": { usual: ["Net worth"] },
 	"simulator.RESULT.before55": { epf: [67_153_711, 80_115_021] },
 	"simulator.RESULT.epfAlone": { range: [74_838_260, 105_557_364] },
 	"simulator.RESULT.benchmarkSource": { year: [2026] },

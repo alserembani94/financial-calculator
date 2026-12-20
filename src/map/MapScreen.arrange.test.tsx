@@ -42,6 +42,8 @@ mapArrangeCases({
 	picked: (title) =>
 		`${title} picked up. The arrow keys move it, Space puts it down, Escape puts it back.`,
 	dropped: (title) => `${title} put down.`,
+	layoutChanged: (title) =>
+		`${title} put down, because the screen's width changed the layout. Press Space to pick it up again.`,
 	cancelled: (title) => `Move cancelled. ${title} is back where it was.`,
 	hidden: (title) => `${title} hidden. It's in Hidden tiles.`,
 	shown: (title) => `${title} added back at the end.`,

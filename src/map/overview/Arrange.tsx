@@ -18,6 +18,7 @@ import {
 import {
 	type KeyboardEvent,
 	type ReactNode,
+	useEffect,
 	useId,
 	useLayoutEffect,
 	useRef,
@@ -58,7 +59,11 @@ import {
 	TILE_IDS,
 	type TileId,
 } from "./layout";
-import { loadMapLayout, saveMapLayout } from "./saved-layout";
+import {
+	loadMapLayout,
+	mapLayoutStorageKey,
+	saveMapLayout,
+} from "./saved-layout";
 
 /** What a tile needs from the arranging around it. */
 export interface TileFrame {
@@ -127,6 +132,18 @@ export function ArrangedTiles({
 	const helpId = useId();
 	const hiddenHeadingId = useId();
 
+	// Another tab's arranging, or its "Clear saved details" (CR424-2): read the kept layout again,
+	// so a change here never writes back that tab's other kind as it was when this page opened.
+	useEffect(() => {
+		const onStorage = (event: StorageEvent) => {
+			if (event.key !== null && event.key !== mapLayoutStorageKey) return;
+			setLayout(loadMapLayout());
+			setPicked(null);
+		};
+		window.addEventListener("storage", onStorage);
+		return () => window.removeEventListener("storage", onStorage);
+	}, []);
+
 	// After a change is drawn: focus back on what was used, in its new place (story 70). From the
 	// menu, once its list has closed: React Aria puts focus back on the menu button as it goes,
 	// which for Hide is gone, so focus would fall to the page; for a few frames after, focus that
@@ -169,6 +186,19 @@ export function ArrangedTiles({
 	};
 	const places = placesByColumns(shown);
 	const kind = cols === null ? null : kindAt(cols);
+	// A tile picked up in the other kind (the grid crossed 840px while it was up: a turned tablet,
+	// zoom) isn't picked here: its arrows would write that kind's order into this one (CR424-1).
+	const held = picked !== null && picked.kind === kind ? picked : null;
+	// The grid crossed 840px (a turned tablet, zoom, a resized window): the other kind's layout is
+	// shown now, so a tile picked up is put down where its moves left it, and that's said. Escape
+	// then has nothing to put back, so it never says it did (QA424-1).
+	const onColumns = (next: BentoColumns) => {
+		setCols(next);
+		if (picked !== null && picked.kind !== kindAt(next)) {
+			setPicked(null);
+			setSaid(SAID.layoutChanged(titles[picked.id]));
+		}
+	};
 	const sizeName = (size: Size) =>
 		SIZE_NAMES[sizeKey(size) as keyof typeof SIZE_NAMES];
 
@@ -202,13 +232,13 @@ export function ArrangedTiles({
 	};
 
 	const onTitleKey = (id: TileId) => (event: KeyboardEvent) => {
-		if (cols === null || picked?.id !== id) return;
+		if (cols === null || held?.id !== id) return;
 		const dir = ARROWS[event.key];
 		if (dir) {
 			event.preventDefault();
 			move(
 				id,
-				neighbour(layout[picked.kind].order, id, dir, cols),
+				neighbour(layout[held.kind].order, id, dir, cols),
 				cols,
 				"title",
 			);
@@ -217,7 +247,7 @@ export function ArrangedTiles({
 		if (event.key === "Escape") {
 			event.preventDefault();
 			event.stopPropagation();
-			commit(picked.kind, { ...layout[picked.kind], order: picked.before });
+			commit(held.kind, { ...layout[held.kind], order: held.before });
 			setPicked(null);
 			setFocusAfter({ id, on: "title" });
 			setSaid(SAID.cancelled(titles[id]));
@@ -226,7 +256,7 @@ export function ArrangedTiles({
 
 	const onTitlePress = (id: TileId) => () => {
 		if (cols === null || kind === null) return;
-		if (picked?.id === id) {
+		if (held?.id === id) {
 			setPicked(null);
 			setSaid(
 				`${SAID.dropped(titles[id])} ${where(id, layout[kind].order, cols)}`,
@@ -338,7 +368,7 @@ export function ArrangedTiles({
 				? {
 						label: where(id, layout[kindAt(cols)].order, cols),
 						describedBy: helpId,
-						picked: picked?.id === id,
+						picked: held?.id === id,
 						onPress: onTitlePress(id),
 						onKeyDown: onTitleKey(id),
 						action: tileMenu(id, cols),
@@ -447,7 +477,7 @@ export function ArrangedTiles({
 					) : null}
 				</div>
 			) : null}
-			<BentoGrid aria-label={label} items={items} onColumns={setCols} />
+			<BentoGrid aria-label={label} items={items} onColumns={onColumns} />
 			{/* Only while arranging, so the page has one status region otherwise (the unsaved band's).
 			    It's there, empty, from Arrange tiles on, so each change after it is announced. */}
 			{arranging ? (

@@ -45,6 +45,9 @@ export const SAID = {
 	picked: (title: string) =>
 		`${title} picked up. The arrow keys move it, Space puts it down, Escape puts it back.`,
 	dropped: (title: string) => `${title} put down.`,
+	/** A tile was picked up when the screen's width changed the layout shown (phone or wider). */
+	layoutChanged: (title: string) =>
+		`${title} put down, because the screen's width changed the layout. Press Space to pick it up again.`,
 	cancelled: (title: string) =>
 		`Move cancelled. ${title} is back where it was.`,
 	hidden: (title: string) => `${title} hidden. It's in Hidden tiles.`,

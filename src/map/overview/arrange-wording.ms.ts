@@ -7,20 +7,20 @@ import type * as en from "./arrange-wording";
 export const ARRANGE: Words<typeof en.ARRANGE> = {
 	start: "Susun petak",
 	done: "Selesai",
-	reset: "Kembali ke susunan asal",
-	help: "Tekan Space untuk mengangkat petak. Kekunci anak panah mengalihkannya, Space meletakkannya, dan Escape mengembalikannya ke tempat asal. Butang pilihan pada setiap petak boleh mengalihkannya, menukar saiznya atau menyembunyikannya.",
+	reset: "Kembalikan susunan asal",
+	help: "Tekan kekunci Space untuk mengangkat petak, alihkannya dengan kekunci anak panah, kemudian tekan Space sekali lagi untuk meletakkannya. Tekan Escape untuk mengembalikannya ke tempat asal. Butang pilihan pada setiap petak juga boleh mengalihkan petak itu, menukar saiznya atau menyembunyikannya.",
 };
 
 export const HIDDEN: Words<typeof en.HIDDEN> = {
 	heading: "Petak tersembunyi",
-	none: "Tiada petak tersembunyi. Petak yang anda sembunyikan akan menunggu di sini.",
+	none: "Tiada petak tersembunyi. Petak yang anda sembunyikan akan muncul di sini.",
 	addBack: "Papar semula",
 };
 
 export const MENU: Words<typeof en.MENU> = {
 	options: (title: string) => `Pilihan untuk ${title}`,
-	earlier: "Alih ke depan",
-	later: "Alih ke belakang",
+	earlier: "Alih setapak ke depan",
+	later: "Alih setapak ke belakang",
 	size: "Saiz",
 	hide: "Sembunyikan",
 };
@@ -30,19 +30,21 @@ export const SIZE_NAMES: Words<typeof en.SIZE_NAMES> = {
 	"2x1": "Lebar",
 	"2x2": "Besar",
 	"1x2": "Tinggi",
-	full: "Selebar penuh",
+	full: "Lebar penuh",
 };
 
 export const SAID: Words<typeof en.SAID> = {
 	where: (title: string, row: number, col: number, size: string) =>
 		`${title}, baris ${row} lajur ${col}, saiz ${size}.`,
 	picked: (title: string) =>
-		`${title} diangkat. Kekunci anak panah mengalihkannya, Space meletakkannya, Escape mengembalikannya.`,
+		`${title} diangkat. Alihkan dengan kekunci anak panah, kemudian tekan Space untuk meletakkannya atau Escape untuk mengembalikannya.`,
 	dropped: (title: string) => `${title} diletakkan.`,
-	cancelled: (title: string) =>
-		`Alihan dibatalkan. ${title} kembali ke tempat asalnya.`,
+	layoutChanged: (title: string) =>
+		`${title} diletakkan kerana lebar skrin telah menukar susunan petak. Tekan Space untuk mengangkatnya semula.`,
+	cancelled: (title: string) => `${title} dikembalikan ke tempat asalnya.`,
 	hidden: (title: string) =>
-		`${title} disembunyikan. Ia ada dalam Petak tersembunyi.`,
-	shown: (title: string) => `${title} dipaparkan semula di hujung.`,
-	reset: "Petak kembali ke susunan asal.",
+		`${title} disembunyikan dan dialihkan ke Petak tersembunyi.`,
+	shown: (title: string) =>
+		`${title} dipaparkan semula sebagai petak terakhir.`,
+	reset: "Semua petak kembali ke susunan asal.",
 };

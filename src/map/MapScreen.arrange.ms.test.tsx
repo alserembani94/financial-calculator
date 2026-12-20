@@ -20,33 +20,35 @@ mapArrangeCases({
 	},
 	start: "Susun petak",
 	done: "Selesai",
-	reset: "Kembali ke susunan asal",
-	help: "Tekan Space untuk mengangkat petak. Kekunci anak panah mengalihkannya, Space meletakkannya, dan Escape mengembalikannya ke tempat asal. Butang pilihan pada setiap petak boleh mengalihkannya, menukar saiznya atau menyembunyikannya.",
+	reset: "Kembalikan susunan asal",
+	help: "Tekan kekunci Space untuk mengangkat petak, alihkannya dengan kekunci anak panah, kemudian tekan Space sekali lagi untuk meletakkannya. Tekan Escape untuk mengembalikannya ke tempat asal. Butang pilihan pada setiap petak juga boleh mengalihkan petak itu, menukar saiznya atau menyembunyikannya.",
 	hiddenHeading: "Petak tersembunyi",
 	noneHidden:
-		"Tiada petak tersembunyi. Petak yang anda sembunyikan akan menunggu di sini.",
+		"Tiada petak tersembunyi. Petak yang anda sembunyikan akan muncul di sini.",
 	addBack: (title) => `Papar semula ${title}`,
 	options: (title) => `Pilihan untuk ${title}`,
-	earlier: "Alih ke depan",
-	later: "Alih ke belakang",
+	earlier: "Alih setapak ke depan",
+	later: "Alih setapak ke belakang",
 	size: "Saiz",
 	sizes: {
 		small: "Kecil",
 		wide: "Lebar",
 		large: "Besar",
-		full: "Selebar penuh",
+		full: "Lebar penuh",
 		tall: "Tinggi",
 	},
 	hide: "Sembunyikan",
 	where: (title, row, col, size) =>
 		`${title}, baris ${row} lajur ${col}, saiz ${size}.`,
 	picked: (title) =>
-		`${title} diangkat. Kekunci anak panah mengalihkannya, Space meletakkannya, Escape mengembalikannya.`,
+		`${title} diangkat. Alihkan dengan kekunci anak panah, kemudian tekan Space untuk meletakkannya atau Escape untuk mengembalikannya.`,
 	dropped: (title) => `${title} diletakkan.`,
-	cancelled: (title) =>
-		`Alihan dibatalkan. ${title} kembali ke tempat asalnya.`,
-	hidden: (title) => `${title} disembunyikan. Ia ada dalam Petak tersembunyi.`,
-	shown: (title) => `${title} dipaparkan semula di hujung.`,
-	resetSaid: "Petak kembali ke susunan asal.",
+	layoutChanged: (title) =>
+		`${title} diletakkan kerana lebar skrin telah menukar susunan petak. Tekan Space untuk mengangkatnya semula.`,
+	cancelled: (title) => `${title} dikembalikan ke tempat asalnya.`,
+	hidden: (title) =>
+		`${title} disembunyikan dan dialihkan ke Petak tersembunyi.`,
+	shown: (title) => `${title} dipaparkan semula sebagai petak terakhir.`,
+	resetSaid: "Semua petak kembali ke susunan asal.",
 	clear: "Kosongkan butiran yang disimpan",
 });

@@ -455,3 +455,26 @@ describe("hide, show and reset", () => {
 		}
 	});
 });
+
+describe("neighbour: of places as near, the order nearest the tile's own (L7)", () => {
+	it("up on 2 columns keeps the tiles it passes in their order", () => {
+		const items = [
+			{ id: "retire", w: 2, h: 1 },
+			{ id: "buffer", w: 1, h: 1 },
+			{ id: "networth", w: 1, h: 1 },
+			{ id: "tax", w: 1, h: 1 },
+			{ id: "takehome", w: 1, h: 1 },
+			{ id: "left", w: 2, h: 1 },
+			{ id: "owe", w: 1, h: 1 },
+		] as const;
+		expect(neighbour(items, "left", "up", 2).map((i) => i.id)).toEqual([
+			"retire",
+			"buffer",
+			"networth",
+			"left",
+			"tax",
+			"takehome",
+			"owe",
+		]);
+	});
+});

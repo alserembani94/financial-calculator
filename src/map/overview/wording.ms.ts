@@ -73,8 +73,8 @@ export const BUFFER: Words<typeof en.BUFFER> = {
 		`Cukup untuk lebih kurang ${formatTenths(tenths)} bulan komitmen anda`,
 	cells: (tenths) =>
 		tenths > 120
-			? `${formatTenths(tenths)} bulan: melebihi kesemua 12 petak bulan`
-			: `${formatTenths(tenths)} daripada 12 petak bulan diisi`,
+			? `${formatTenths(tenths)} bulan: melebihi kesemua 12 kotak bulan`
+			: `${formatTenths(tenths)} daripada 12 kotak bulan diisi`,
 	cellsEnd: "12 bulan",
 	addCommitments:
 		"Tambah komitmen untuk melihat berapa bulan harta boleh guna sekarang dapat menampungnya.",

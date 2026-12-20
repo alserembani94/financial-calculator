@@ -53,6 +53,7 @@ export interface ArrangeWords {
 	where: (title: string, row: number, col: number, size: string) => string;
 	picked: (title: string) => string;
 	dropped: (title: string) => string;
+	layoutChanged: (title: string) => string;
 	cancelled: (title: string) => string;
 	hidden: (title: string) => string;
 	shown: (title: string) => string;
@@ -387,6 +388,130 @@ export function mapArrangeCases(W: ArrangeWords) {
 			expect(order()).toEqual(afterDrop);
 		});
 
+		it("a tile picked up on 2 columns isn't moved by the arrows once the grid has 4: the desktop layout stays (CR424-1)", async () => {
+			const user = userEvent.setup();
+			salary();
+			await visit(path, 2);
+			await arrange(user);
+			titleButton(W.titles.owe).focus();
+			await user.keyboard(" ");
+			expect(titleButton(W.titles.owe)).toHaveAttribute("aria-pressed", "true");
+			columns(4);
+			expect(titleButton(W.titles.owe)).toHaveAttribute(
+				"aria-pressed",
+				"false",
+			);
+			// Put down, and said (QA424-1).
+			expect(status()).toHaveTextContent(W.layoutChanged(W.titles.owe));
+			titleButton(W.titles.owe).focus();
+			await user.keyboard("{ArrowRight}");
+			expect(kept()).toBeNull();
+			expect(order()).toEqual(A4);
+			// Escape has nothing to put back, so it never says it did.
+			await user.keyboard("{Escape}");
+			expect(status()).toHaveTextContent(W.layoutChanged(W.titles.owe));
+			expect(kept()).toBeNull();
+			// Back on 2 columns, the tile is still put down: the arrows move nothing.
+			columns(2);
+			expect(titleButton(W.titles.owe)).toHaveAttribute(
+				"aria-pressed",
+				"false",
+			);
+			titleButton(W.titles.owe).focus();
+			await user.keyboard("{ArrowRight}");
+			expect(kept()).toBeNull();
+		});
+
+		it("a tile picked up and moved on 4 columns, then 2: its move stays in the desktop layout, the phone's is untouched, and Escape claims nothing (QA424-1)", async () => {
+			const user = userEvent.setup();
+			salary();
+			await visit();
+			await arrange(user);
+			titleButton(W.titles.buffer).focus();
+			await user.keyboard(" ");
+			await user.keyboard("{ArrowRight}");
+			const desktop = kept()?.desktop;
+			expect(desktop?.order.map((i) => i.id)).not.toEqual(A4);
+			columns(2);
+			expect(status()).toHaveTextContent(W.layoutChanged(W.titles.buffer));
+			titleButton(W.titles.buffer).focus();
+			await user.keyboard("{ArrowRight}");
+			await user.keyboard("{Escape}");
+			expect(status()).toHaveTextContent(W.layoutChanged(W.titles.buffer));
+			expect(kept()?.desktop).toEqual(desktop);
+			expect(kept()?.phone.order.map((i) => i.id)).toEqual([
+				"left",
+				"takehome",
+				"buffer",
+				"retire",
+				"owe",
+				"networth",
+				"tax",
+			]);
+		});
+
+		it("the arrows move only the tile picked up, not the one focus moved to (M23)", async () => {
+			const user = userEvent.setup();
+			salary();
+			await visit();
+			await arrange(user);
+			titleButton(W.titles.buffer).focus();
+			await user.keyboard(" ");
+			titleButton(W.titles.networth).focus();
+			await user.keyboard("{ArrowLeft}");
+			expect(order()).toEqual(A4);
+			expect(kept()).toBeNull();
+		});
+
+		it("another tab's arranging is read again, so a change here keeps it (CR424-2)", async () => {
+			const user = userEvent.setup();
+			salary();
+			await visit();
+			await arrange(user);
+			// Another tab hides Tax relief on phones.
+			const phone = [
+				{ id: "left", w: 2, h: 2 },
+				{ id: "takehome", w: 2, h: 1 },
+				{ id: "buffer", w: 1, h: 1 },
+				{ id: "retire", w: 1, h: 1 },
+				{ id: "owe", w: 1, h: 1 },
+				{ id: "networth", w: 1, h: 1 },
+			];
+			const desktop = [
+				{ id: "left", w: 2, h: 2 },
+				{ id: "takehome", w: 2, h: 1 },
+				{ id: "buffer", w: 1, h: 1 },
+				{ id: "retire", w: 2, h: 1 },
+				{ id: "owe", w: 1, h: 1 },
+				{ id: "networth", w: 1, h: 1 },
+				{ id: "tax", w: 1, h: 1 },
+			];
+			localStorage.setItem(
+				mapLayoutStorageKey,
+				JSON.stringify({
+					version: 1,
+					desktop: { order: desktop, hidden: [] },
+					phone: { order: phone, hidden: ["tax"] },
+				}),
+			);
+			act(() => {
+				window.dispatchEvent(
+					new StorageEvent("storage", { key: mapLayoutStorageKey }),
+				);
+			});
+			await menu(user, W.titles.buffer, W.later);
+			expect(kept()?.phone.hidden).toEqual(["tax"]);
+			expect(kept()?.desktop.order.map((i) => i.id)).toEqual([
+				"left",
+				"takehome",
+				"retire",
+				"buffer",
+				"owe",
+				"networth",
+				"tax",
+			]);
+		});
+
 		it("phone and desktop are arranged apart: hidden on phone only, still drawn on 4 columns", async () => {
 			const user = userEvent.setup();
 			salary();
@@ -413,6 +538,34 @@ export function mapArrangeCases(W: ArrangeWords) {
 			).toBeInTheDocument();
 			columns(1);
 			expect(order()).not.toContain("owe");
+		});
+
+		it("on 2 columns: Add back in the phone's usual size, Move later off on the last tile, Back to the usual order to the phone's (A4, A5, A6)", async () => {
+			const user = userEvent.setup();
+			salary();
+			await visit(path, 2);
+			await arrange(user);
+			await menu(user, W.titles.tax, W.hide);
+			await user.click(
+				screen.getByRole("button", { name: W.addBack(W.titles.tax) }),
+			);
+			expect(kept()).toBeNull();
+			await user.click(
+				screen.getByRole("button", { name: W.options(W.titles.tax) }),
+			);
+			expect(screen.getByRole("menuitem", { name: W.later })).toHaveAttribute(
+				"aria-disabled",
+				"true",
+			);
+			await user.keyboard("{Escape}");
+			await menu(user, W.titles.retire, W.sizes.wide, "menuitemradio");
+			expect(kept()?.phone.order.find((i) => i.id === "retire")).toEqual({
+				id: "retire",
+				w: 2,
+				h: 1,
+			});
+			await user.click(screen.getByRole("button", { name: W.reset }));
+			expect(kept()).toBeNull();
 		});
 
 		it("1 column: only Small and Tall", async () => {
