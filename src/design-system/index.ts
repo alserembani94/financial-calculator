@@ -111,6 +111,8 @@ export {
 	type KindBarsProps,
 } from "./patterns/KindBars";
 export { MeasureCard, type MeasureCardProps } from "./patterns/MeasureCard";
+// MiniCurve (#421).
+export { MiniCurve, type MiniCurveProps } from "./patterns/MiniCurve";
 export { MoneyField, type MoneyFieldProps } from "./patterns/MoneyField";
 export {
 	MonthCells,
