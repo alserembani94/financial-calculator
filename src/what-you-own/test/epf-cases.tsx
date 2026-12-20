@@ -78,11 +78,15 @@ export interface EpfWords {
 	accounts55Line: (a: string, e: string) => string;
 	voluntaryLine: (amount: string, route: string) => string;
 	investLine: (value: string, monthYear: string) => string;
-	/** Your map's field under 55, and its line once the figure is What you own's too (§14). */
-	mapPersaraan: string;
-	mapAlsoShown: string;
-	/** Your map's link to EPF's form from 55 (copy §13). */
-	mapEditOnOwn: string;
+	/**
+	 * Your map's EPF retirement savings tile's title (#421): with no EPF, it links to EPF's form
+	 * here, in place of Your map's own field (and, from 55, its "Edit on What you own").
+	 */
+	mapTile: string;
+	/** EPF's dividend record on the form (#90; moved here from Your map's field in #421). */
+	dividends: string;
+	conventional: string;
+	syariah: string;
 	/** On a Malay page, the English strings of the wording modules found in its text. */
 	englishIn?: (text: string) => string[];
 }
@@ -393,7 +397,9 @@ export function epfCases(W: EpfWords) {
 			// Taking the voluntary amount and i-Invest out takes their lines out.
 			await user.clear(box(W.monthly));
 			await user.clear(box(W.invest));
-			expect(within(sheet()).queryByRole("radiogroup")).toBeNull();
+			expect(
+				within(sheet()).queryByRole("radiogroup", { name: W.route }),
+			).toBeNull();
 			await save();
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			expect(keptEpf()).not.toHaveProperty("monthly");
@@ -552,40 +558,90 @@ export function epfCases(W: EpfWords) {
 			expect(read(epfRow())).not.toContain(norm(W.combined));
 		});
 
-		it("is one figure with Your map: Persaraan typed there shows here, and saved here shows there", async () => {
+		it("is one figure with Your map: Akaun Persaraan saved here is what Your map's EPF retirement savings tile projects from, and the other accounts aren't (#421)", async () => {
 			salary();
 			const user = userEvent.setup();
-			const { router } = await visit(W.mapPath);
-			const field = screen.getByRole("textbox", { name: W.mapPersaraan });
-			await user.type(field, "45000");
-			await waitFor(() =>
-				expect(screen.getByText(message(W.mapAlsoShown))).toBeInTheDocument(),
-			);
-			await go(router, W.path);
-			expect(read(epfRow())).toContain(
-				norm(W.accountsLine("RM 45,000.00", "RM 0.00", "RM 0.00")),
-			);
+			const { router } = await visit();
 			await user.click(editEpf());
-			expect(shown(W.persaraan)).toBe("RM 45,000.00");
+			await type(W.persaraan, "45000");
+			await save();
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			const tileFigure = () =>
+				document.querySelector('[data-tile="retire"] [data-figure="retire"]');
+			await go(router, W.mapPath);
+			expect(tileFigure()?.getAttribute("data-now")).toBe("4500000");
+			// tests/fixtures/projection-golden.json: 30 on RM5,000 with RM45,000, the median to RM1,000.
+			expect(tileFigure()?.getAttribute("data-sen")).toBe("78700000");
+			await go(router, W.path);
+			await user.click(editEpf());
 			await type(W.persaraan, "50000");
 			await type(W.fleksibel, "1000");
 			await save();
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			await go(router, W.mapPath);
-			expect(
-				norm(
-					(
-						screen.getByRole("textbox", {
-							name: W.mapPersaraan,
-						}) as HTMLInputElement
-					).value,
-				),
-			).toBe("RM 50,000.00");
 			// Fleksibel isn't Your map's: it stays on What you own.
-			await go(router, W.path);
-			expect(read(epfRow())).toContain(
-				norm(W.accountsLine("RM 50,000.00", "RM 0.00", "RM 1,000.00")),
-			);
+			expect(tileFigure()?.getAttribute("data-now")).toBe("5000000");
+		});
+
+		it("asks which dividends EPF's projections use, kept with Salary's details: Your map, the Simulator and this page follow it (#90, #421)", async () => {
+			salary();
+			own([EPF_ITEM]);
+			const user = userEvent.setup();
+			const { container, router } = await visit();
+			await user.click(editEpf());
+			const choice = within(sheet()).getByRole("radiogroup", {
+				name: W.dividends,
+			});
+			expect(
+				within(choice)
+					.getAllByRole("radio")
+					.map((r) => [
+						norm(r.closest("label")?.textContent ?? ""),
+						(r as HTMLInputElement).checked,
+					]),
+			).toEqual([
+				[norm(W.conventional), true],
+				[norm(W.syariah), false],
+			]);
+			expect(await axe(container)).toHaveNoViolations();
+			await user.click(within(choice).getByRole("radio", { name: W.syariah }));
+			// Nothing is kept until Save; Cancel keeps conventional.
+			await user.click(within(sheet()).getByRole("button", { name: W.cancel }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(
+				JSON.parse(localStorage.getItem(salaryStorageKey) ?? "{}").savingsType,
+			).toBe("conventional");
+			await user.click(editEpf());
+			await user.click(within(sheet()).getByRole("radio", { name: W.syariah }));
+			await save();
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(
+				JSON.parse(localStorage.getItem(salaryStorageKey) ?? "{}"),
+			).toMatchObject({ ...DETAILS, savingsType: "syariah" });
+			// This page's EPF line uses Syariah's record now.
+			await user.click(editEpf());
+			expect(
+				within(sheet()).getByRole("radio", { name: W.syariah }),
+			).toBeChecked();
+			await user.click(within(sheet()).getByRole("button", { name: W.cancel }));
+			// Your map's tile: Akaun Persaraan RM 45,000.00 at 30 on RM5,000, Syariah's median
+			// (tests/fixtures/projection-golden.json: RM751,067.83).
+			await go(router, W.mapPath);
+			expect(
+				document
+					.querySelector('[data-tile="retire"] [data-figure="retire"]')
+					?.getAttribute("data-sen"),
+			).toBe("75100000");
+		});
+
+		it("doesn't ask which dividends without Salary's details to keep the choice with", async () => {
+			own([EPF_ITEM]);
+			const user = userEvent.setup();
+			await visit();
+			await user.click(editEpf());
+			expect(
+				within(sheet()).queryByRole("radiogroup", { name: W.dividends }),
+			).toBeNull();
 		});
 
 		it('moves the day the accounts were entered only when one changes: Your map\'s "Entered" (#89)', async () => {
@@ -748,12 +804,16 @@ export function epfCases(W: EpfWords) {
 
 		it("opens EPF's form from Your map's link (#edit-epf), and gives focus to EPF's Edit when it closes", async () => {
 			salary({ age: 57 });
-			own([EPF_ITEM]);
-			// Followed from Your map, which reads a hash for a prefilled link as it goes (spec #181).
+			// Followed from Your map's EPF retirement savings tile, which asks for EPF here while
+			// there's none (#421). Your map reads a hash for a prefilled link as it goes (spec #181).
 			const { router, unmount } = await visit(W.mapPath);
 			await userEvent
 				.setup()
-				.click(screen.getByRole("link", { name: W.mapEditOnOwn }));
+				.click(
+					within(
+						document.querySelector('[data-tile="retire"]') as HTMLElement,
+					).getByRole("link", { name: W.mapTile }),
+				);
 			await screen.findByRole("heading", { level: 1, name: W.listHeading });
 			await waitFor(() => expect(sheet()).toHaveAccessibleName(W.epfName));
 			await waitFor(() => expect(router.history.location.hash).toBe(""));

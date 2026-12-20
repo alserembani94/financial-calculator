@@ -264,6 +264,11 @@ export const LIST: Words<typeof en.LIST> = {
 };
 
 export const EPF: Words<typeof en.EPF> = {
+	dividends: {
+		label: "Dividen untuk",
+		conventional: "Simpanan Konvensional",
+		syariah: "Simpanan Shariah",
+	},
 	intro:
 		"Seperti dalam aplikasi KWSP anda. Akaun Persaraan ialah angka yang sama di Peta anda.",
 	// Draf (§19).

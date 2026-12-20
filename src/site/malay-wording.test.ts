@@ -12,6 +12,8 @@ import { PIDM_DSR } from "#/commitments/sources";
 import * as educationEn from "#/education/wording";
 import * as educationMs from "#/education/wording.ms";
 import * as guidesMs from "#/guides/wording.ms";
+import * as overviewEn from "#/map/overview/wording";
+import * as overviewMs from "#/map/overview/wording.ms";
 import * as mapEn from "#/map/wording";
 import * as mapMs from "#/map/wording.ms";
 import * as salaryEn from "#/salary/wording";
@@ -461,16 +463,13 @@ describe("the e2e suite's Salary words (e2e/words.ts)", () => {
 });
 
 describe("the e2e suite's Your map words (e2e/words.ts)", () => {
-	it("are the Your map screen's, in each language (#112)", () => {
-		for (const [lang, words] of [
-			["en", mapEn],
-			["ms", mapMs],
+	it("are the Your map screen's, in each language (#112, #421)", () => {
+		for (const [lang, words, overview] of [
+			["en", mapEn, overviewEn],
+			["ms", mapMs, overviewMs],
 		] as const) {
 			expect(MAP_LABELS[lang].heading).toBe(words.PAGE.heading);
-			expect(MAP_LABELS[lang].savings).toBe(words.FIELD.label(false));
-			expect(words.figure(100_000, 200_000)).toMatch(
-				new RegExp(`^${MAP_LABELS[lang].figure}\\s`),
-			);
+			expect(MAP_LABELS[lang].retire).toBe(overview.TITLE.retire);
 		}
 	});
 });

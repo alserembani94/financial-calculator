@@ -9,7 +9,8 @@
 // "Tambah harta", Tax relief's "Tambah pelepasan"). "Add your salary" is "Masukkan gaji" on every page.
 
 import { formatRinggit } from "#/design-system";
-import type { Words } from "#/site/language";
+import { formatDate, type Words } from "#/site/language";
+import { CONTROLS } from "#/site/wording.ms";
 import { formatTenths } from "#/what-you-own/measures";
 import type * as en from "./wording";
 
@@ -46,6 +47,7 @@ export const SEE: Words<typeof en.SEE> = {
 	salary: "Lihat Gaji",
 	whatYouOwn: "Lihat Harta anda",
 	taxRelief: "Lihat Pelepasan cukai",
+	simulator: "Lihat Simulator",
 };
 
 export const LEFT: Words<typeof en.LEFT> = {
@@ -96,6 +98,29 @@ export const NET_WORTH: Words<typeof en.NET_WORTH> = {
 	noBenchmark:
 		"Tiada penanda aras yang diterbitkan untuk nilai bersih, jadi tiada isyarat.",
 	bar: { own: "Harta anda", owe: "Jumlah yang anda berhutang" },
+};
+
+/** Ringgit penuh, seperti "RM 287,000", sama seperti bahasa Inggeris. */
+const wholeRinggit = (sen: number) => formatRinggit(sen, { whole: true });
+
+export const RETIRE: Words<typeof en.RETIRE> = {
+	unit: "pada umur 60",
+	about: (from55) =>
+		from55
+			? "Akaun 55 dan Akaun Emas sahaja, pada dividen median, dalam nilai wang hari ini."
+			: "Akaun Persaraan sahaja, pada dividen median, dalam nilai wang hari ini.",
+	range: (low, high) =>
+		`Antara ${wholeRinggit(low)} dan ${wholeRinggit(high)}, dari dividen paling rendah hingga paling tinggi.`,
+	source: (publisher, title, checkedOn) =>
+		`${CONTROLS.source}: ${publisher}, ${title}. ${CONTROLS.checked} ${formatDate(checkedOn, "ms")}.`,
+	curve: (age, now, at60, basic) =>
+		`Simpanan persaraan KWSP anda, daripada ${wholeRinggit(now)} sekarang pada umur ${age} hingga lebih kurang ${wholeRinggit(at60)} pada umur 60, pada dividen median. Garis putus-\u2060putus ialah Simpanan Asas KWSP pada umur 60, iaitu ${wholeRinggit(basic)}.`,
+	allAccounts: (higher) =>
+		higher
+			? "Harta anda mengira semua akaun KWSP, jadi angka KWSP di situ lebih tinggi."
+			: "Harta anda mengira semua akaun KWSP pada umur persaraan yang digunakannya, jadi angka KWSP di situ berbeza.",
+	noSalary:
+		"Masukkan gaji anda untuk melihat anggaran simpanan persaraan KWSP anda pada umur 60.",
 };
 
 export const PROMPT: Words<typeof en.PROMPT> = {

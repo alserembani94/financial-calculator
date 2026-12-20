@@ -5,6 +5,8 @@
 // and checked against docs/brand.md: no advice, no score.
 
 import { formatRinggit, type Sen } from "#/design-system";
+import { formatDate } from "#/site/language";
+import { CONTROLS } from "#/site/wording";
 import { formatTenths } from "#/what-you-own/measures";
 import type { TileId } from "./layout";
 
@@ -66,6 +68,7 @@ export const SEE = {
 	salary: "See Salary",
 	whatYouOwn: "See What you own",
 	taxRelief: "See Tax relief",
+	simulator: "See the Simulator",
 } as const;
 
 /** Left after commitments (stories 8 to 15, 41, 42). */
@@ -148,6 +151,49 @@ export const NET_WORTH = {
 	noBenchmark: "Net worth has no published benchmark, so it has no signal.",
 	/** The two bars' names. */
 	bar: { own: "What you own", owe: "What you owe" },
+} as const;
+
+/** Whole ringgit, as "RM 287,000": projected amounts, already rounded, and Basic Savings. */
+const wholeRinggit = (sen: Sen) => formatRinggit(sen, { whole: true });
+
+/**
+ * EPF retirement savings (#421, stories 28 to 32; owner, Q18): Your map's own projection, Akaun
+ * Persaraan (Akaun 55 and Akaun Emas from 55) at 60 on EPF's own assumptions, as the Simulator's
+ * line under EPF's benchmarks gives it. The signal, Basic Savings line and estimate line are Your
+ * map's (../wording.ts). No by-age line (#404), no "on track".
+ */
+export const RETIRE = {
+	/** The figure's unit: the median scenario's amount is at 60. */
+	unit: "at 60",
+	/** Under the figure: which accounts, which scenario, in what money. */
+	about: (from55: boolean) =>
+		from55
+			? "Akaun 55 and Akaun Emas only, at the median dividend, in today's ringgit."
+			: "Akaun Persaraan only, at the median dividend, in today's ringgit.",
+	/** The low and high scenarios at 60, as the Simulator's line says them. */
+	range: (low: Sen, high: Sen) =>
+		`Between ${wholeRinggit(low)} and ${wholeRinggit(high)}, from the lowest to the highest dividend.`,
+	/**
+	 * Basic Savings' source, credited and dated, as text: a tile holds no second link. "Source" and
+	 * "Checked" are the site's own, as SourceNote shows them.
+	 */
+	source: (publisher: string, title: string, checkedOn: string) =>
+		`${CONTROLS.source}: ${publisher}, ${title}. ${CONTROLS.checked} ${formatDate(checkedOn, "en")}.`,
+	/** The curve's text alternative: from now to 60 at the median, against Basic Savings, dashed. */
+	curve: (age: number, now: Sen, at60: Sen, basic: Sen) =>
+		`Your EPF retirement savings from ${wholeRinggit(now)} now, at ${age}, to about ${wholeRinggit(at60)} at 60 at the median dividend. The dashed line is EPF's Basic Savings at 60, ${wholeRinggit(basic)}.`,
+	/**
+	 * What you own's EPF figure, every account at the retirement age it uses, differs from this one
+	 * (owner, Q18): `higher` when it's higher at both ends of its range, as it is at 60 with any
+	 * account besides Akaun Persaraan or any salary.
+	 */
+	allAccounts: (higher: boolean) =>
+		higher
+			? "What you own counts every EPF account, so its EPF figure is higher."
+			: "What you own counts every EPF account, at the retirement age it uses, so its EPF figure is different.",
+	/** No salary saved: the projection needs one for the contributions. */
+	noSalary:
+		"Add your salary to see where your EPF retirement savings could be at 60.",
 } as const;
 
 /**

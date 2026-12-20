@@ -9,8 +9,7 @@ import {
 	type ProjectionReading,
 	type Sen,
 } from "#/design-system";
-import type { BasicSavings, Publisher, Savings, Side } from "#/projection";
-import { formatDate } from "#/site/language";
+import type { BasicSavings, Publisher, Side } from "#/projection";
 
 /** The page's top (W8). */
 export const PAGE = {
@@ -23,67 +22,10 @@ export const PAGE = {
 	 */
 	intro:
 		"Each figure comes from the page that holds its detail. Where a public body publishes a benchmark, it's shown with its source. Nothing is added up into a score.",
-	/**
-	 * Under the projection (copy §14; spec #306, story 6; decision #280, 1): the Simulator tries
-	 * other figures, while Your map keeps EPF's own assumptions.
-	 */
-	simulator: "Try your own figures in the Simulator",
 } as const;
 
-/**
- * The field card (#63) and the field (#61): its label and help change at 55, when the accounts
- * do. `from55` is whether the age is 55 or more.
- */
-export const FIELD = {
-	heading: "Your EPF retirement savings",
-	label: (from55: boolean) =>
-		from55 ? "Akaun 55 and Akaun Emas now" : "Akaun Persaraan now",
-	help: (from55: boolean) =>
-		from55
-			? "Add the two together."
-			: "Shown on the KWSP app's home screen and under Simpanan, or in i\u2060-\u2060Akaun.",
-	overLimit: "Enter an amount up to RM5,000,000",
-	/**
-	 * W7: the date the saved figure was entered, as an ISO date. `stale` is whether that's more
-	 * than 6 months ago (#61, the same 6 months as Salary's age note).
-	 */
-	entered: (enteredOn: string, stale: boolean) =>
-		stale
-			? `Entered ${formatDate(enteredOn, "en")}. Your EPF statement may show a newer amount.`
-			: `Entered ${formatDate(enteredOn, "en")}`,
-	/** W7: the Option, which dividend record the projection uses (#90). */
-	savings: {
-		label: "Dividends for",
-		conventional: "Conventional savings",
-		syariah: "Syariah savings",
-	},
-	/**
-	 * Saved under 55 and the age is now 55 or more: What you own moved the three accounts into
-	 * Akaun 55 (#279, 12, word for word; it replaces #61's note).
-	 */
-	moved:
-		"At 55 KWSP moved your three accounts into Akaun 55. Update these from i\u2060-\u2060Akaun.",
-	/** Under the field once the figure is What you own's EPF too (copy §14). */
-	alsoShown: "Also shown on What you own, with your other EPF accounts.",
-	/** From 55, with no figure yet: copy §5's EPF line. */
-	notEntered: "Not entered yet",
-	/** From 55, the link to What you own's EPF form, which keeps the two accounts apart (copy §13). */
-	editOnOwn: "Edit on What you own",
-} as const;
-
-/** The measure card's title (W2). */
-export const MEASURE_TITLE = "EPF retirement savings at 60";
-
-/** Whole ringgit, as "RM 691,000": the projected amounts (already rounded) and Basic Savings. */
+/** Whole ringgit, as "RM 691,000": the projected amounts and Basic Savings. */
 const wholeRinggit = (sen: Sen) => formatRinggit(sen, { whole: true });
-
-/** W2: the figure, from the low to the high scenario, already rounded. */
-export const figure = (low: Sen, high: Sen) =>
-	`About ${wholeRinggit(low)} to ${wholeRinggit(high)}`;
-
-/** W2: the condition under the figure, with the year the person turns 60. */
-export const condition = (yearAt60: number) =>
-	`If your salary keeps today's buying power and EPF's rules stay as they are. In today's ringgit, in ${yearAt60}.`;
 
 /** W3: the one signal's words, by the side the projection returns. Its tone is the screen's (`TONE`). */
 export const SIGNAL: Record<Side, string> = {
@@ -108,8 +50,6 @@ export function basicSavingsLine(basic: BasicSavings, last: BasicSavings) {
 
 /** A rate in basis points as a percentage with two decimals: 520 is "5.20%". */
 const twoDecimals = formatBasisPoints;
-/** A rate in basis points to one decimal: 177 is "1.8%". */
-const oneDecimal = (bp: number) => `${(Math.round(bp / 10) / 10).toFixed(1)}%`;
 
 /**
  * A tier's amount in a chart label, short form (W4): RM 270k, or RM 1.3m from what would read as
@@ -168,36 +108,9 @@ export const ESTIMATE =
 
 /** W6: "How this is worked out", folded. */
 export const WORKING = {
-	heading: "How this is worked out",
-	salary: (salary: Sen) =>
-		`Your salary stays at ${formatRinggit(salary)} a month in today's ringgit, rising with prices until 60.`,
-	rules: (rulesYear: number) =>
-		`EPF's ${rulesYear} contribution rates for every year.`,
-	accounts:
-		"Until 55, 75% of contributions go to Akaun Persaraan. From 55, all of them go to Akaun Emas. Akaun Sejahtera and Akaun Fleksibel aren't counted.",
-	dividends: (
-		rates: { low: number; median: number; high: number },
-		savings: Savings,
-		years: { from: number; to: number },
-	) => {
-		const [low, median, high] = [rates.low, rates.median, rates.high].map(
-			twoDecimals,
-		);
-		return savings === "syariah"
-			? `Dividends of ${low}, ${median} and ${high}: the lowest, median and highest EPF declared for Syariah savings from ${years.from} to ${years.to}. Past dividends don't promise future ones.`
-			: `Dividends of ${low}, ${median} and ${high}: the lowest, median and highest EPF declared for conventional savings from ${years.from} to ${years.to}. Past dividends don't promise future ones.`;
-	},
-	halfYear: "Each year's contributions earn half a year's dividend.",
-	prices: (inflation: number, years: { from: number; to: number }) =>
-		`Prices rise ${oneDecimal(inflation)} a year, the average of DOSM's consumer price index from ${years.from} to ${years.to}. Today's ringgit takes that rise out.`,
 	sources: {
 		/** A data file's publisher as the file records it ("EPF", "DOSM"), as each language names it. */
 		publisher: (publisher: Publisher) => publisher,
-		/** W6 names the conventional note; the Syariah one names its record too (#90). */
-		dividends: (savings: Savings, years: { from: number; to: number }) =>
-			savings === "syariah"
-				? `Dividend rates for Syariah savings, ${years.from} to ${years.to}`
-				: `Dividend rates, ${years.from} to ${years.to}`,
 		basicSavings: (year: number) => `Retirement Income Adequacy, ${year}`,
 		prices: (years: { from: number; to: number }) =>
 			`Consumer Price Index, ${years.from} to ${years.to}`,
@@ -206,16 +119,6 @@ export const WORKING = {
 
 /** W7: the states that replace the measure card. */
 export const STATES = {
-	noSavings: (from55: boolean) =>
-		from55
-			? "Add your Akaun 55 and Akaun Emas above to see where your EPF retirement savings could be by 60."
-			: "Add your Akaun Persaraan above to see where your EPF retirement savings could be by 60.",
-	/**
-	 * From 55 with the figure shown, not a field (#311): it's entered on What you own, which the
-	 * link above opens (builder Q10). Draft (§19).
-	 */
-	noSavingsOnOwn:
-		"Add your Akaun 55 and Akaun Emas on What you own to see where your EPF retirement savings could be by 60.",
 	/** `from75` is whether the age is 75 or more, when no EPF is paid at all. */
 	sixtyOrOver: (from75: boolean) =>
 		from75

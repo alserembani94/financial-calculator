@@ -43,7 +43,7 @@ import { useLinkArrival } from "#/prefill/useLinkArrival";
 import { DATA_SOURCES, type Savings } from "#/projection";
 import { oldestChecked, SCHEME_RECORDS } from "#/projection/schemes";
 import { shownDetails } from "#/salary/shown";
-import { salaryStorageKey } from "#/salary/storage";
+import { salaryStorageKey, saveMapParts } from "#/salary/storage";
 import { simulatorStorageKey } from "#/simulator/storage";
 import { cleanName, NAME_MAX, thisMonth } from "#/site/device-list";
 import { watchFits } from "#/site/fits-window";
@@ -647,6 +647,16 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 				onClose={closeSheet}
 				onSave={onSave}
 				onSaveEpf={onSaveEpf}
+				onSavings={
+					// Kept with Salary's saved details, as Your map's EPF field kept it (#90) until it
+					// went (#421). Not while a link's EPF shows: its choice is the link's.
+					hasSavedDetails && !own?.epf
+						? (chosen) => {
+								if (saveMapParts({ savingsType: chosen }))
+									setSettings(savedSettings());
+							}
+						: undefined
+				}
 				onRemove={onRemove}
 			/>
 		</div>
@@ -1516,6 +1526,7 @@ function OwnSheet({
 	onClose,
 	onSave,
 	onSaveEpf,
+	onSavings,
 	onRemove,
 }: {
 	sheet: Sheet;
@@ -1539,6 +1550,8 @@ function OwnSheet({
 		loan: number | null | undefined,
 	) => void;
 	onSaveEpf: (entry: Omit<EpfItem, "id">) => void;
+	/** Keeps EPF's dividend record with Salary's details (#421); none when it can't be kept here. */
+	onSavings: ((savings: Savings) => void) | undefined;
 	onRemove: (item: Item) => void;
 }) {
 	const { PICKER, KINDS } = useWords(WHAT_YOU_OWN_WORDS);
@@ -1573,6 +1586,7 @@ function OwnSheet({
 					onCancel={onClose}
 					onSave={onSaveEpf}
 					savings={savings}
+					onSavings={onSavings}
 				/>
 			) : sheet.at === "form" ? (
 				<OwnForm

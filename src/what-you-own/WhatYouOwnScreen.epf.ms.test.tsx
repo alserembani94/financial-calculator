@@ -107,10 +107,10 @@ epfCases({
 		`Menambah ${amount} sebulan melalui ${route}`,
 	investLine: (value, monthYear) =>
 		`Unit i\u2060-\u2060Invest bernilai ${value} pada ${monthYear}. Tidak dikira dalam jumlah semua akaun KWSP.`,
-	mapPersaraan: "Baki Akaun Persaraan sekarang",
-	mapEditOnOwn: "Ubah di Harta anda",
-	mapAlsoShown:
-		"Juga dipaparkan di Harta anda, bersama akaun KWSP anda yang lain.",
+	mapTile: "Simpanan persaraan KWSP",
+	dividends: "Dividen untuk",
+	conventional: "Simpanan Konvensional",
+	syariah: "Simpanan Shariah",
 	englishIn: (text) => {
 		expect(ENGLISH.length).toBeGreaterThan(500);
 		return ENGLISH.filter((words) => text.includes(words));

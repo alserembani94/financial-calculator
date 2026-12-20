@@ -1,0 +1,78 @@
+// Your map's EPF retirement savings tile (#421), on the Malay address: the twin of
+// MapScreen.retire.test.tsx, every expected word typed from Your map's Malay copy and the owner's
+// Q18, never imported from the wording modules. React Aria keeps the table it first reads for the
+// page's life, so this file gives it the Malay one first, as src/main.tsx does.
+
+import { vi } from "vitest";
+import { supplyReactAriaStrings } from "#/site/react-aria-strings";
+import * as siteMs from "#/site/wording.ms";
+import { mapRetireCases } from "./test/retire-cases";
+
+vi.mock("#/devtools", () => ({ default: () => null }));
+
+supplyReactAriaStrings("ms", siteMs.REACT_ARIA);
+
+const basic = (line: string) =>
+	`KWSP menetapkan Simpanan Asas sebagai jumlah untuk persaraan asas: ${line}`;
+
+mapRetireCases({
+	prefix: "/ms",
+	title: "Simpanan persaraan KWSP",
+	unit: "pada umur 60",
+	about: {
+		under55:
+			"Akaun Persaraan sahaja, pada dividen median, dalam nilai wang hari ini.",
+		from55:
+			"Akaun 55 dan Akaun Emas sahaja, pada dividen median, dalam nilai wang hari ini.",
+	},
+	range: (low, high) =>
+		`Antara ${low} dan ${high}, dari dividen paling rendah hingga paling tinggi.`,
+	signal: {
+		above: "Melebihi Simpanan Asas KWSP pada umur 60 dalam ketiga-tiga senario",
+		below: "Di bawah Simpanan Asas KWSP pada umur 60 dalam ketiga-tiga senario",
+		depends:
+			"Melebihi atau di bawah Simpanan Asas KWSP pada umur 60, bergantung pada dividen",
+	},
+	basic: {
+		y2026: basic(
+			"RM 270,000 pada umur 60 bagi tahun 2026, dan meningkat kepada RM 390,000 menjelang 2030.",
+		),
+		y2029: basic(
+			"RM 360,000 pada umur 60 bagi tahun 2029, dan meningkat kepada RM 390,000 menjelang 2030.",
+		),
+		y2030: basic("RM 390,000 pada umur 60 bagi tahun 2030."),
+		y2031: basic(
+			"RM 390,000 pada umur 60, iaitu angka terbaharu yang diterbitkan oleh KWSP, bagi tahun 2030.",
+		),
+	},
+	source: (year) =>
+		`Sumber: KWSP, Kecukupan Pendapatan Persaraan, ${year}. Disemak 5 November 2026.`,
+	estimate:
+		"Ini anggaran, bukan ramalan. Ia menggunakan andaian yang ditunjukkan, dan hasil sebenar akan berbeza.",
+	curve: (age, now, at60, basic) =>
+		`Simpanan persaraan KWSP anda, daripada ${now} sekarang pada umur ${age} hingga lebih kurang ${at60} pada umur 60, pada dividen median. Garis putus-putus ialah Simpanan Asas KWSP pada umur 60, iaitu ${basic}.`,
+	allAccounts: {
+		higher:
+			"Harta anda mengira semua akaun KWSP, jadi angka KWSP di situ lebih tinggi.",
+		different:
+			"Harta anda mengira semua akaun KWSP pada umur persaraan yang digunakannya, jadi angka KWSP di situ berbeza.",
+	},
+	noSalary:
+		"Masukkan gaji anda untuk melihat anggaran simpanan persaraan KWSP anda pada umur 60.",
+	promptEpf: "Masukkan simpanan KWSP di Harta anda untuk melihat angka ini.",
+	sixtyOrOver: {
+		from60:
+			"Tiada unjuran mulai umur 60, kerana tahap simpanan KWSP diukur pada umur itu. Kini anda tidak lagi mencarum, dan majikan anda mencarum 4%.",
+		from75:
+			"Tiada unjuran mulai umur 60, kerana tahap simpanan KWSP diukur pada umur itu. Mulai umur 75, tiada caruman KWSP langsung.",
+	},
+	see: {
+		simulator: "Lihat Simulator",
+		whatYouOwn: "Lihat Harta anda",
+		salary: "Lihat Gaji",
+	},
+	simulatorYourMap:
+		/^Penanda aras KWSP dibandingkan dengan simpanan persaraan KWSP seperti di Peta anda, iaitu Akaun Persaraan sahaja, berdasarkan andaian KWSP sendiri\. Pada umur 60, simpanan itu antara RM [\d,]+ dan RM [\d,]+\.$/,
+	field: "Baki Akaun Persaraan sekarang",
+	dividends: "Dividen untuk",
+});
