@@ -108,6 +108,8 @@ export interface PageWords {
 		whatIf: (rate: string) => string;
 		noRecord: string;
 		thing: string;
+		/** On an SSPN entry: what it's usually for (#451). */
+		sspn: string;
 		edit: string;
 		editLabel: (name: string) => string;
 		tryOther: string;
@@ -564,6 +566,29 @@ export function pageCases(W: PageWords) {
 				Object.entries(localStorage).sort(),
 				Object.entries(sessionStorage).sort(),
 			]);
+
+		it("an SSPN entry stays in the total, its box on, with a line on what it's usually for; no other entry has it (#451)", async () => {
+			saveSalary();
+			const SSPN = {
+				id: 5,
+				kind: "sspn",
+				name: "",
+				asAt: "2026-12",
+				value: 500_000,
+			} as Item;
+			own([EPF, BANK, SSPN]);
+			await visit();
+			const sspn = row("5");
+			expect(sspn).toHaveAttribute("data-included");
+			expect(within(sspn).getByRole("checkbox")).toBeChecked();
+			expect(read(sspn)).toContain(norm(W.parts.sspn));
+			expect(sspn.querySelector('[data-line="sspn"]')?.textContent).toBe(
+				W.parts.sspn,
+			);
+			expect(list().querySelectorAll('[data-line="sspn"]')).toHaveLength(1);
+			expect(read(row("epf"))).not.toContain(norm(W.parts.sspn));
+			expect(read(row("4"))).not.toContain(norm(W.parts.sspn));
+		});
 
 		it("lists every entry with its include box, value now, basis, figure and a link to change it on What you own", async () => {
 			saveSalary();

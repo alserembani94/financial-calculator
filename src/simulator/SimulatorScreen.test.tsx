@@ -112,6 +112,7 @@ pageCases({
 		whatIf: (rate) => `At a what-if rate of ${rate} a year`,
 		noRecord: "No public record: add a rate here or on What you own",
 		thing: "Not projected: a thing you own",
+		sspn: "SSPN savings are usually taken out for a child's education.",
 		edit: "Edit on What you own",
 		editLabel: (name) => `Edit on What you own: ${name}`,
 		tryOther: "Try other numbers here",

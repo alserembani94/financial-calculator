@@ -199,6 +199,11 @@ function PartRow({
 					{withFigures(basisLine)}
 				</p>
 			) : null}
+			{item?.kind === "sspn" ? (
+				<p className={NOTE} data-line="sspn">
+					{PARTS.sspn}
+				</p>
+			) : null}
 			{belowMinimum ? (
 				<p className={NOTE} data-line="epf-minimum">
 					{PROJECTION.epfMinimum}

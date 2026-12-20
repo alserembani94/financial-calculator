@@ -136,6 +136,7 @@ pageCases({
 		whatIf: (rate) => `Pada kadar andaian ${rate} setahun`,
 		noRecord: "Tiada rekod awam: masukkan kadar di sini atau di Harta anda",
 		thing: "Tidak diunjurkan: barang milik anda",
+		sspn: "Simpanan SSPN biasanya dikeluarkan untuk pendidikan anak.",
 		edit: "Ubah di Harta anda",
 		editLabel: (name) => `Ubah di Harta anda: ${name}`,
 		tryOther: "Cuba angka lain di sini",

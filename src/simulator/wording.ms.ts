@@ -226,6 +226,8 @@ export const PARTS: Words<typeof en.PARTS> = {
 	// Draf (§28).
 	noDepositRate: "Masukkan kadar deposit di sini atau di Harta anda",
 	thing: "Tidak diunjurkan: barang milik anda",
+	// Draf (#451).
+	sspn: "Simpanan SSPN biasanya dikeluarkan untuk pendidikan anak.",
 	edit: "Ubah di Harta anda",
 	// Draf (§28).
 	editLabel: (name) => `Ubah di Harta anda: ${name}`,
