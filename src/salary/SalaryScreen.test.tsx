@@ -91,6 +91,32 @@ describe("Salary screen: first visit", () => {
 		expect(ageBox()).toHaveFocus();
 	});
 
+	it("keeps an age typed with a fraction and says it isn't whole, rather than reading 27.5 as 275 (#436)", async () => {
+		const user = userEvent.setup();
+		renderInApp(<SalaryScreen />);
+		await user.type(ageBox(), "27.5");
+		expect(ageBox()).toHaveValue("27.5");
+		await user.tab();
+		expect(ageBox()).toHaveValue("27.5");
+		expect(ageBox()).toHaveAttribute("aria-invalid", "true");
+		expect(
+			screen.getByText("Enter your age in whole years"),
+		).toBeInTheDocument();
+		expect(screen.queryByText("Enter an age from 15 to 99")).toBeNull();
+	});
+
+	it("keeps a minus sign typed in the salary and says what to enter (#436)", async () => {
+		const user = userEvent.setup();
+		renderInApp(<SalaryScreen />);
+		await user.type(salaryBox(), "-5000");
+		expect(salaryBox()).toHaveValue("-5000");
+		await user.tab();
+		expect(salaryBox()).toHaveAttribute("aria-invalid", "true");
+		expect(
+			screen.getByText("Enter an amount from RM1,700, the minimum wage"),
+		).toBeInTheDocument();
+	});
+
 	it("hides children for Single and keeps the count", async () => {
 		const user = userEvent.setup();
 		renderInApp(<SalaryScreen />);
