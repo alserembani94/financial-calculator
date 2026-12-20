@@ -109,6 +109,12 @@ describe("Salary screen in Malay (#110)", () => {
 			screen.getByText("Sila masukkan umur dari 15 hingga 99"),
 		).toBeInTheDocument();
 		await user.clear(ageBox());
+		await user.type(ageBox(), "27.5");
+		await user.tab();
+		expect(
+			screen.getByText("Sila masukkan umur genap anda"),
+		).toBeInTheDocument();
+		await user.clear(ageBox());
 		await user.tab();
 		expect(screen.getByText("Sila masukkan umur anda")).toBeInTheDocument();
 		// With no salary too, the way to Tax relief, in Malay, to the Malay page (#333).
