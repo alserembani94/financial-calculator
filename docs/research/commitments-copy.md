@@ -124,6 +124,7 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Car, personal | Flat-rate detail | Flat rate a year (optional) | Kadar rata setahun (pilihan) |
 | Car, personal | Flat-rate months (draft, #222 owner question 1) | Months in the agreement (optional) | Tempoh perjanjian dalam bulan (pilihan) |
 | Car, personal | Flat-rate result | That's about {eir} a year on the balance. | Itu lebih kurang {eir} setahun atas baki. |
+| Car, personal | Flat-rate result, rate given without its months (draft, #453) | The months in the agreement are needed to work out what that is a year on the balance. | Tempoh perjanjian dalam bulan diperlukan untuk mengira kadar itu setahun atas baki. |
 | Credit card | Required | Amount owed on your latest statement | Jumlah terhutang dalam penyata terkini |
 | Credit card | Statement month | Statement month | Bulan penyata |
 | Credit card | Counted as | Counted as the minimum payment: 5% of what's owed or RM 50.00, whichever is higher. This is an estimate. Easy payment plan instalments come on top. | Dikira sebagai bayaran minimum: 5% daripada jumlah terhutang atau RM 50.00, mengikut mana yang lebih tinggi. Ini anggaran. Ansuran pelan bayaran mudah ditambah di atasnya. |

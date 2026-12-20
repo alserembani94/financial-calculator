@@ -1317,6 +1317,8 @@ const FORMS_222 = {
 		rate: "Flat rate a year (optional)",
 		months: "Months in the agreement (optional)",
 		about: "That's about 5.57% a year on the balance.",
+		needed:
+			"The months in the agreement are needed to work out what that is a year on the balance.",
 		details: "Add loan details (optional)",
 		left: "Months left",
 		owed: "Amount still owed (optional)",
@@ -1346,6 +1348,8 @@ const FORMS_222 = {
 		rate: "Kadar rata setahun (pilihan)",
 		months: "Tempoh perjanjian dalam bulan (pilihan)",
 		about: "Itu lebih kurang 5.57% setahun atas baki.",
+		needed:
+			"Tempoh perjanjian dalam bulan diperlukan untuk mengira kadar itu setahun atas baki.",
 		details: "Tambah butiran pinjaman (pilihan)",
 		left: "Baki bulan",
 		owed: "Baki yang masih terhutang (pilihan)",
@@ -1394,6 +1398,10 @@ for (const lang of ["en", "ms"] as const) {
 		await page.keyboard.press("Tab");
 		await expect(dialog.getByRole("textbox", { name: W.rate })).toBeFocused();
 		await page.keyboard.type("3");
+		// A rate without its months says they're needed (#453).
+		await expect(dialog.locator('[data-figure="on-balance"]')).toHaveText(
+			W.needed,
+		);
 		await page.keyboard.press("Tab");
 		await expect(dialog.getByRole("textbox", { name: W.months })).toBeFocused();
 		await page.keyboard.type("84");

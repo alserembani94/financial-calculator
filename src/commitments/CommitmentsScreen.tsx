@@ -1663,13 +1663,19 @@ function InterestChoice({
 							}
 							className="max-w-sm"
 						/>
-						{/* Heard as it changes, while the rate and its months are typed. */}
+						{/* Heard as it changes, while the rate and its months are typed. A rate that can be
+						    saved, with no months yet, says they're needed to work it out (#453). */}
 						<p
 							aria-live="polite"
 							className="mt-2 text-small text-content-secondary empty:mt-0"
 							data-figure="on-balance"
 						>
-							{onBalance}
+							{onBalance ||
+								(flatRate !== null &&
+								rateProblem === null &&
+								agreementMonths === null
+									? FORM.interest.monthsNeeded
+									: "")}
 						</p>
 					</div>
 				</div>

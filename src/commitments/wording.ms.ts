@@ -174,6 +174,9 @@ export const FORM: Words<typeof en.FORM> = {
 		// From the meaning, as the English. Draft, #222 owner question 1 (copy §5.2).
 		agreementMonths: "Tempoh perjanjian dalam bulan (pilihan)",
 		onBalance: (bp) => `Itu lebih kurang ${percent(bp)} setahun atas baki.`,
+		// Draft (#453), written from the meaning.
+		monthsNeeded:
+			"Tempoh perjanjian dalam bulan diperlukan untuk mengira kadar itu setahun atas baki.",
 	},
 	details: {
 		toggle: "Tambah butiran pinjaman (pilihan)",
