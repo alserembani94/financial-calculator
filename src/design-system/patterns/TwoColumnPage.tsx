@@ -34,8 +34,13 @@ export const twoColumnPage = tv({
 	variants: {
 		/** Set by `TwoColumnResult`: the result column stays in view while the page scrolls. */
 		sticks: { true: { result: "lg:sticky lg:top-8" }, false: {} },
+		/**
+		 * The inputs column stays in view instead (`TwoColumnPage sticky="inputs"`): from `lg`, always,
+		 * so the page keeps it within the window itself (the Simulator's settings scroll inside).
+		 */
+		inputsStick: { true: { inputs: "lg:sticky lg:top-8 lg:z-10" }, false: {} },
 	},
-	defaultVariants: { sticks: false },
+	defaultVariants: { sticks: false, inputsStick: false },
 });
 
 /**
@@ -109,6 +114,17 @@ export interface TwoColumnPageProps {
 	className?: string;
 	/** The root's element. @default "div" */
 	as?: "div" | "main";
+	/**
+	 * Which column stays in view while the page scrolls; there's only ever one.
+	 * - `"result"`: the result column, while it fits the window (`TwoColumnResult`).
+	 * - `"inputs"`: the inputs column, from `lg`, always, for a page whose inputs are what the person
+	 *   keeps changing while they read a long result (the Simulator's settings beside its chart).
+	 *   The result then scrolls with the page. The page must keep the inputs within the window
+	 *   itself, `top-8` and 2rem under them: a scroll box of their own, focusable while it scrolls,
+	 *   as the Simulator's settings card.
+	 * @default "result"
+	 */
+	sticky?: "result" | "inputs";
 }
 
 /**
@@ -121,8 +137,9 @@ export interface TwoColumnPageProps {
  * **Don't use it** for reading pages (articles, guides), or for a second sticky column on a page
  * that already has one: a page has one sticky column at most.
  *
- * **Default variant:** there's one. The result column sticks only while it fits the window
- * (`TwoColumnResult`); taller, it scrolls with the page.
+ * **Default variant:** the result column sticks, only while it fits the window
+ * (`TwoColumnResult`); taller, it scrolls with the page. `sticky="inputs"` sticks the inputs
+ * instead, for a page that already kept its inputs in view (the Simulator): still one column.
  *
  * **Good:**
  * ```tsx
@@ -144,14 +161,21 @@ export function TwoColumnPage({
 	more,
 	className,
 	as: Root = "div",
+	sticky = "result",
 }: TwoColumnPageProps) {
-	const places = twoColumnPage();
+	const places = twoColumnPage({ inputsStick: sticky === "inputs" });
 	return (
 		<Root className={places.root({ className })}>
 			<div data-column="inputs" className={places.inputs()}>
 				{inputs}
 			</div>
-			<TwoColumnResult>{result}</TwoColumnResult>
+			{sticky === "result" ? (
+				<TwoColumnResult>{result}</TwoColumnResult>
+			) : (
+				<div data-column="result" className={places.result()}>
+					{result}
+				</div>
+			)}
 			{more ? (
 				<div data-column="more" className={places.more()}>
 					{more}

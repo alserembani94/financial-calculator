@@ -8,6 +8,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { stubResizableWidth } from "#/design-system/test/width";
 import { recordState, TELLS_THE_PERSON } from "#/guides/test/names";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
@@ -418,5 +419,50 @@ describe("Tax relief, without a saved salary (#295)", () => {
 			screen.getByRole("heading", { name: "Add your salary to see the tax" }),
 		).toBeInTheDocument();
 		expect(document.querySelector("[data-figure]")).toBeNull();
+	});
+});
+
+// Two columns from lg (#418, spec #415): the questions on the left; the result with Limits used
+// on the right. Crossing lg (a window resized, text zoomed) moves the result, never the questions,
+// so what's focused in them stays focused.
+describe("Tax relief in two columns from lg (#418)", () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it("puts the result and Limits used in the result column, after the questions", async () => {
+		stubResizableWidth(true);
+		savedSalary();
+		await visit();
+		const column = document.querySelector("[data-column='result']");
+		expect(column).not.toBeNull();
+		expect(column?.contains(resultCard())).toBe(true);
+		expect(
+			column?.contains(screen.getByRole("region", { name: "Limits used" })),
+		).toBe(true);
+		const inputs = document.querySelector("[data-column='inputs']");
+		expect(inputs?.contains(yearGroup())).toBe(true);
+		expect(
+			Boolean(
+				inputs &&
+					column &&
+					inputs.compareDocumentPosition(column) &
+						Node.DOCUMENT_POSITION_FOLLOWING,
+			),
+		).toBe(true);
+	});
+
+	it("keeps the questions, and the focus in them, when the window crosses lg", async () => {
+		const width = stubResizableWidth(true);
+		savedSalary();
+		await visit();
+		const [radio] = within(yearGroup()).getAllByRole("radio");
+		act(() => radio.focus());
+		expect(radio).toHaveFocus();
+		width.resize(false);
+		expect(document.querySelector("[data-column='result']")).toBeNull();
+		expect(radio.isConnected).toBe(true);
+		expect(radio).toHaveFocus();
+		width.resize(true);
+		expect(document.querySelector("[data-column='result']")).not.toBeNull();
+		expect(radio).toHaveFocus();
 	});
 });

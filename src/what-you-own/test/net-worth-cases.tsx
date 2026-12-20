@@ -482,9 +482,14 @@ export function netWorthCases(W: NetWorthWords) {
 			expect(sen("owe")).toBe("70000");
 		});
 
+		// From lg the card heads the page's result column (#418, spec #415): the column, the card and
+		// the split under it ("By when you can use it"), stays in view while it fits the window, so
+		// nothing scrolls under the card and none of the column is hidden (#322, WCAG 2.4.11).
 		describe("the net worth card on a laptop", () => {
-			const heroCard = () => hero().parentElement as HTMLElement;
-			/** The card's height in the browser, which jsdom doesn't lay out. */
+			const column = () =>
+				hero().closest<HTMLElement>("[data-column='result']");
+			const sticks = () => hero().closest("[data-sticks]");
+			/** The column's height in the browser, which jsdom doesn't lay out. */
 			const tall = (px: number) =>
 				vi
 					.spyOn(HTMLElement.prototype, "offsetHeight", "get")
@@ -507,27 +512,21 @@ export function netWorthCases(W: NetWorthWords) {
 			});
 			afterEach(() => vi.restoreAllMocks());
 
-			it("stays in view from laptop width while it fits the window, and not on a phone", async () => {
+			it("stays in view from laptop width with the split under it, while it fits the window, and not on a phone", async () => {
 				const width = stubResizableWidth(true);
 				tall(300);
 				own(ITEMS.slice(1));
 				await visit();
-				expect(heroCard()).toHaveAttribute("data-sticks");
-				expect(heroCard().className).toBe("lg:sticky lg:top-8 lg:z-10");
-				// The split scrolls: only the card sticks (#284, 2).
-				expect(split()?.closest("[data-sticks]")).toBeNull();
-				// What's after it in its column is scrolled to clear of its bottom: its top (none in
-				// jsdom) and its height (#322, WCAG 2.4.11).
-				const clear = () =>
-					heroCard().parentElement?.style.getPropertyValue("--net-worth-clear");
-				expect(clear()).toBe("300px");
+				expect(column()).toHaveAttribute("data-sticks");
+				expect(column()?.className).toMatch(/(^| )lg:sticky( |$)/);
+				// One sticky column: the card and the split in it, and nothing else sticks.
+				expect(split()?.closest("[data-column='result']")).toBe(column());
+				expect(document.querySelectorAll("[data-sticks]")).toHaveLength(1);
 				width.resize(false);
-				expect(heroCard()).not.toHaveAttribute("data-sticks");
-				expect(heroCard().className).toBe("");
-				expect(clear()).toBe("");
+				expect(sticks()).toBeNull();
+				expect(column()).toBeNull();
 				width.resize(true);
-				expect(heroCard()).toHaveAttribute("data-sticks");
-				expect(clear()).toBe("300px");
+				expect(column()).toHaveAttribute("data-sticks");
 			});
 
 			it("scrolls with the page when it's taller than the window with 2rem above and below", async () => {
@@ -536,8 +535,8 @@ export function netWorthCases(W: NetWorthWords) {
 				const height = tall(800 - 64 + 1);
 				own(ITEMS.slice(1));
 				await visit();
-				expect(heroCard()).not.toHaveAttribute("data-sticks");
-				expect(heroCard().className).toBe("");
+				expect(column()).not.toHaveAttribute("data-sticks");
+				expect(column()?.className).not.toMatch(/sticky/);
 				// At the edge it fits: 2rem of 16px above and below.
 				height.mockImplementation(function (this: HTMLElement) {
 					return this.querySelector?.('[data-figure="net-worth"]')
@@ -547,8 +546,7 @@ export function netWorthCases(W: NetWorthWords) {
 				act(() => {
 					for (const callback of observed) callback();
 				});
-				expect(heroCard()).toHaveAttribute("data-sticks");
-				expect(heroCard().className).toBe("lg:sticky lg:top-8 lg:z-10");
+				expect(column()).toHaveAttribute("data-sticks");
 			});
 
 			it("loaded narrow, then widened into a window too short for it, scrolls with the page (QA312-5)", async () => {
@@ -557,14 +555,32 @@ export function netWorthCases(W: NetWorthWords) {
 				tall(400);
 				own(ITEMS.slice(1));
 				await visit();
-				expect(heroCard()).not.toHaveAttribute("data-sticks");
-				expect(observed).toEqual([]);
+				expect(sticks()).toBeNull();
 				width.resize(true);
-				// The fit is watched from the moment it's wide, and it doesn't fit. (The card's bottom is
-				// watched too, for the moment before the fit is read; #322.)
+				// The fit is watched from the moment it's wide, and it doesn't fit.
 				expect(observed.length).toBeGreaterThanOrEqual(1);
-				expect(heroCard()).not.toHaveAttribute("data-sticks");
-				expect(heroCard().className).toBe("");
+				expect(column()).not.toBeNull();
+				expect(column()).not.toHaveAttribute("data-sticks");
+			});
+
+			it("keeps the list, and the focus in it, when the window crosses lg; the results move", async () => {
+				const width = stubResizableWidth(true);
+				tall(300);
+				own(ITEMS.slice(1));
+				await visit();
+				const list = screen.getByRole("region", { name: W.listHeading });
+				expect(list.closest("[data-column]")).toBe(
+					document.querySelector("[data-column='inputs']"),
+				);
+				const [button] = within(list).getAllByRole("button");
+				act(() => button.focus());
+				width.resize(false);
+				expect(column()).toBeNull();
+				expect(button.isConnected).toBe(true);
+				expect(button).toHaveFocus();
+				width.resize(true);
+				expect(column()).not.toBeNull();
+				expect(button).toHaveFocus();
 			});
 
 			it("never sticks on a phone, whatever its height", async () => {
@@ -572,7 +588,7 @@ export function netWorthCases(W: NetWorthWords) {
 				tall(100);
 				own(ITEMS.slice(1));
 				await visit();
-				expect(heroCard()).not.toHaveAttribute("data-sticks");
+				expect(sticks()).toBeNull();
 				expect(observed).toEqual([]);
 			});
 		});

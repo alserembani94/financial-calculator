@@ -17,6 +17,8 @@ import {
 	Radio,
 	RadioGroup,
 	ResultFigure,
+	TwoColumnResult,
+	twoColumnPage,
 	Wordmark,
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
@@ -99,6 +101,9 @@ import { isOffered, openingYear } from "./year";
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
 /** "How tax relief works" (#334), linked from the page's top (copy §2 `page.toGuide`, PM334-4). */
 const GUIDE = sitePath("reliefs");
+/** The page's main: its width and padding, in one column or two (`twoColumnPage`). */
+const MAIN = "mx-auto w-full page-width px-(--gutter-page) py-6";
+const columns = twoColumnPage();
 const GUIDE_LINK_ID = "tax-relief-to-guide";
 
 /** The saved salary the page reads: whole Details with the options its figures depend on. */
@@ -313,6 +318,101 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 			hasSalary={salary !== null}
 		/>
 	);
+	const top = (
+		<div className="flex max-w-reading flex-col gap-2">
+			<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
+				{PAGE.heading}
+			</h1>
+			<p className="text-body text-content-secondary">{PAGE.intro}</p>
+			<p className="text-body text-content-secondary">{PAGE.onlyWorking}</p>
+			<p className="text-small text-content-secondary">{PAGE.privacy}</p>
+			<p>
+				<Link
+					id={GUIDE_LINK_ID}
+					href={href(GUIDE)}
+					className="min-h-11 items-center"
+				>
+					{PAGE.toGuide}
+				</Link>
+			</p>
+		</div>
+	);
+	const shownResult = (
+		<div>
+			{figures ? (
+				<Result
+					figures={figures}
+					year={year}
+					fromLink={shown.unsaved !== null}
+				/>
+			) : (
+				<NoSalary />
+			)}
+		</div>
+	);
+	const inputs = (
+		<>
+			<YearChoice
+				year={year}
+				onYear={setYear}
+				filing={opening.filing}
+				calendarYear={today.getFullYear()}
+			/>
+			{figures ? <Counted counted={figures.counted} /> : null}
+			{figures ? (
+				<Tp1Choice tp1={answers.tp1 ?? null} onTp1={(tp1) => answer({ tp1 })} />
+			) : null}
+			{figures?.zakat ? (
+				<ZakatChoice
+					figures={figures}
+					onPaid={(paid) => answer({ zakat: paid })}
+				/>
+			) : null}
+			<FromCommitments
+				year={year}
+				earlier={earlier}
+				thisYear={today.getFullYear()}
+				lines={lines}
+				asked={asked}
+				zakatQuestion={figures?.zakat ? ZAKAT.question : null}
+				fromLink={fromLink}
+				onAnswer={(line, choice, price) =>
+					storeLines(
+						withAnswer(
+							lineRecord,
+							line,
+							choice.relief ?? "none",
+							choice.donation,
+							price,
+						),
+					)
+				}
+				onOverride={(line, amount) =>
+					storeLines(withOverride(lineRecord, year, line, amount))
+				}
+				onStatement={(line, amount) =>
+					storeLines(withStatement(lineRecord, year, line, amount))
+				}
+			/>
+			<PaidInYear
+				year={year}
+				entries={entries}
+				blocked={blocked}
+				notApplied={limits.flatMap((l) => (l.notApplied ? [l.relief] : []))}
+				onAdd={() => setSheet({ at: "pick" })}
+				onEdit={(entry) =>
+					setSheet({ at: "form", relief: entry.relief, entry })
+				}
+			/>
+		</>
+	);
+	const rest = (
+		<>
+			<GoodToKnow />
+			<Sources zakat={figures?.zakat != null} />
+		</>
+	);
+
 	return (
 		<div className="flex min-h-full flex-col">
 			{/* Read again after Discard, so its Add / Edit details follows the page (PM183-2). */}
@@ -342,102 +442,33 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 					if (year === linkYear) setYear(opening.year);
 				}}
 			/>
-			{/* From `lg`, the top and the result share the first rows and the left column runs under
-			    the top, as on Commitments, so the left column stays right under the top however tall
-			    the result card; Limits used starts right under the result, and the left column's row
-			    grows, not the top's. */}
-			<main className="mx-auto flex w-full page-width flex-col gap-6 px-(--gutter-page) py-6 lg:grid lg:grid-cols-5 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8">
-				<div className="flex max-w-reading flex-col gap-2 lg:col-span-3 lg:row-start-1">
-					<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
-						{PAGE.heading}
-					</h1>
-					<p className="text-body text-content-secondary">{PAGE.intro}</p>
-					<p className="text-body text-content-secondary">{PAGE.onlyWorking}</p>
-					<p className="text-small text-content-secondary">{PAGE.privacy}</p>
-					<p>
-						<Link
-							id={GUIDE_LINK_ID}
-							href={href(GUIDE)}
-							className="min-h-11 items-center"
-						>
-							{PAGE.toGuide}
-						</Link>
-					</p>
-				</div>
-				<div className="lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1">
-					{figures ? (
-						<Result
-							figures={figures}
-							year={year}
-							fromLink={shown.unsaved !== null}
-						/>
-					) : (
-						<NoSalary />
-					)}
-				</div>
-				<div className="flex flex-col gap-6 lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-2">
-					<YearChoice
-						year={year}
-						onYear={setYear}
-						filing={opening.filing}
-						calendarYear={today.getFullYear()}
-					/>
-					{figures ? <Counted counted={figures.counted} /> : null}
-					{figures ? (
-						<Tp1Choice
-							tp1={answers.tp1 ?? null}
-							onTp1={(tp1) => answer({ tp1 })}
-						/>
-					) : null}
-					{figures?.zakat ? (
-						<ZakatChoice
-							figures={figures}
-							onPaid={(paid) => answer({ zakat: paid })}
-						/>
-					) : null}
-					<FromCommitments
-						year={year}
-						earlier={earlier}
-						thisYear={today.getFullYear()}
-						lines={lines}
-						asked={asked}
-						zakatQuestion={figures?.zakat ? ZAKAT.question : null}
-						fromLink={fromLink}
-						onAnswer={(line, choice, price) =>
-							storeLines(
-								withAnswer(
-									lineRecord,
-									line,
-									choice.relief ?? "none",
-									choice.donation,
-									price,
-								),
-							)
-						}
-						onOverride={(line, amount) =>
-							storeLines(withOverride(lineRecord, year, line, amount))
-						}
-						onStatement={(line, amount) =>
-							storeLines(withStatement(lineRecord, year, line, amount))
-						}
-					/>
-					<PaidInYear
-						year={year}
-						entries={entries}
-						blocked={blocked}
-						notApplied={limits.flatMap((l) => (l.notApplied ? [l.relief] : []))}
-						onAdd={() => setSheet({ at: "pick" })}
-						onEdit={(entry) =>
-							setSheet({ at: "form", relief: entry.relief, entry })
-						}
-					/>
-					{wide ? null : limitsCard}
-					<GoodToKnow />
-					<Sources zakat={figures?.zakat != null} />
+			{/* Below `lg`, one column: the top, the result, the questions and what's paid, Limits used,
+			    then good to know and the sources. From `lg`, two columns (spec #415, "Wider layout"):
+			    the top and the questions on the left; the result with Limits used on the right, in the
+			    column that stays in view while it fits; good to know and the sources under the
+			    questions. Reading order follows the columns there. */}
+			<main className={columns.root({ className: MAIN })}>
+				{/* The questions keep their place in the tree at every width, so crossing `lg` (a
+				    window resized, text zoomed) keeps what's open and focused in them; the result,
+				    Limits used and the rest move. */}
+				<div data-column="inputs" className={columns.inputs()}>
+					{top}
+					{wide ? null : shownResult}
+					<div className="flex flex-col gap-6">
+						{inputs}
+						{wide ? null : limitsCard}
+						{wide ? null : rest}
+					</div>
 				</div>
 				{wide ? (
-					<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-start-3">
+					<TwoColumnResult>
+						{shownResult}
 						{limitsCard}
+					</TwoColumnResult>
+				) : null}
+				{wide ? (
+					<div data-column="more" className={columns.more()}>
+						{rest}
 					</div>
 				) : null}
 			</main>

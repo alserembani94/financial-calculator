@@ -1618,8 +1618,8 @@ test.describe("What you own, Your map's net worth card and the Malay guides (#32
 				for (const key of ["Tab", "Shift+Tab"] as const) {
 					const { stops, problems } = await walk(page, key);
 					expect(stops, `${at} list ${key}`).toBeGreaterThanOrEqual(8);
-					// From lg, Shift+Tab onto a source link under the sticky net worth card (BNM's
-					// Financial Stability Review in Against your commitments) stops clear of the card.
+					// From lg no stop is under the sticky net worth card: since #418 its column sticks
+					// whole, and Against your commitments' source links are under the list (#322).
 					expect(problems, `${at} list ${key}`).toEqual([]);
 				}
 				// Each row's Edit and "Change these on Commitments", alone on its line, are 44px

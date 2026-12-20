@@ -24,6 +24,8 @@ import {
 	SelectItem,
 	type Sen,
 	TextField,
+	TwoColumnResult,
+	twoColumnPage,
 	Wordmark,
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
@@ -148,6 +150,9 @@ type Entry = Omit<Line, "id" | "kind" | "enteredIn">;
  * The form's fields' fixed ids (#206): one form shows at a time, so they're never repeated. Only
  * the amount has a `name`, its link key (#193, #209); the details are no link's key, so no name.
  */
+/** The page's main: its width and padding, in one column or two (`twoColumnPage`). */
+const MAIN = "mx-auto w-full page-width px-(--gutter-page) py-6";
+const columns = twoColumnPage();
 const AMOUNT_ID = "commitment-amount";
 const NAME_ID = "commitment-name";
 const STATEMENT_ID = "commitment-statement";
@@ -396,6 +401,127 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 			...(result.zakat !== null ? [LISTS.zakat.name] : []),
 		],
 	};
+	const top = (
+		<div className="flex flex-col gap-2">
+			<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
+				{PAGE.heading}
+			</h1>
+			<p className="text-body text-content-secondary">{PAGE.intro}</p>
+			<p className="text-small text-content-secondary">{PAGE.privacy}</p>
+		</div>
+	);
+	const hero = (
+		<div>
+			{result.leftAfter && takeHome ? (
+				<Hero leftAfter={result.leftAfter} takeHome={takeHome} />
+			) : (
+				<NoSalary />
+			)}
+		</div>
+	);
+	const lists = (
+		<div className="flex flex-col gap-6">
+			{!listed ? (
+				<Card>
+					<p className="text-body">{PAGE.empty}</p>
+					<div className="flex flex-col items-start text-small text-content-secondary">
+						<p>{PAGE.emptyCcris}</p>
+						<CcrisExplainer host="empty" />
+					</div>
+				</Card>
+			) : (
+				GROUPS.map((group) => (
+					<GroupList
+						key={group}
+						group={group}
+						counted={result.groups[group]}
+						zakat={group === "payments" ? result.zakat : null}
+						total={result.totals[group]}
+						after={
+							group === "loans" && !wide && kinds.loans > 0 ? (
+								<CcrisSummary kinds={kinds} />
+							) : null
+						}
+						onEdit={edit}
+						onStillPaying={edit}
+						onRemove={onRemove}
+					/>
+				))
+			)}
+			{listed && !wide ? (
+				<Card>
+					<GuarantorQuestion guarantor={guarantor} onGuarantor={onGuarantor} />
+				</Card>
+			) : null}
+			{full ? (
+				<p
+					id={FULL_ID}
+					tabIndex={-1}
+					className="text-body text-content-secondary outline-none"
+				>
+					{PAGE.full}
+				</p>
+			) : (
+				<Button
+					id={ADD_ID}
+					className="self-start"
+					onPress={() => {
+						// The offer goes as the sheet opens, so a second one after it is
+						// announced again (CR314-6).
+						setOffer(null);
+						setSheet({ at: "pick" });
+					}}
+				>
+					{PAGE.add}
+				</Button>
+			)}
+			{/* The offer's question, heard as it shows: focus stays on Add, with the offer next. */}
+			{/* biome-ignore lint/a11y/useSemanticElements: an <output> isn't announced reliably as a live region; role="status" is (as ResultFigure's). */}
+			<div role="status" className="sr-only">
+				{offer ? ASSET_OFFER.question[offer.kind] : ""}
+			</div>
+			{offer ? (
+				<AssetOffer
+					offer={offer}
+					onClose={() => {
+						setOffer(null);
+						setFocusTo(ADD_ID);
+					}}
+				/>
+			) : null}
+			{lines.length >= 2 ? (
+				<RemoveAll count={lines.length} onRemoveAll={onRemoveAll} />
+			) : null}
+			{/* Not while a link's commitments show: they aren't saved, as the band says. */}
+			{blocked || (lines.length > 0 && !fromLink) ? (
+				<p className="border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary">
+					{blocked
+						? `${DEVICE.blocked} ${DEVICE.blockedLanguage}`
+						: DEVICE.saved}
+				</p>
+			) : null}
+		</div>
+	);
+	const measures = result.measures ? (
+		<>
+			<DsrCard measures={result.measures} />
+			<NdiCard measures={result.measures} />
+		</>
+	) : null;
+	const ccrisCard =
+		wide && listed ? (
+			<CcrisCard
+				names={names}
+				guarantor={guarantor}
+				onGuarantor={onGuarantor}
+			/>
+		) : null;
+	// The page's foot (#333): one line to Tax relief, never one on each line, so no line reads as a
+	// hint to claim. Only with something listed, as "these" are the lines.
+	const foot = listed ? (
+		<ToolLinkLine page="tax-relief" sentence={TO_TAX_RELIEF} />
+	) : null;
+
 	return (
 		<div className="flex min-h-full flex-col">
 			{/* Read again after Discard, so its Add / Edit details follows the page (PM183-2). */}
@@ -421,137 +547,37 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 					showSaved();
 				}}
 			/>
-			{/* From `lg`, three rows: the top's, the hero's rest, and the cards'. The hero spans the first
-			    two and the lists the last two, so the top's row is as tall as the top alone and the lists
-			    stay right under it, however tall the hero (CR219-1); the cards start right under the
-			    hero, and the lists' row grows, not the top's, when the results are the taller (`1fr`
-			    takes what the lists need past the hero). */}
-			<main className="mx-auto flex w-full page-width flex-col gap-6 px-(--gutter-page) py-6 lg:grid lg:grid-cols-5 lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8">
-				<div className="flex flex-col gap-2 lg:col-span-3 lg:row-start-1">
-					<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
-						{PAGE.heading}
-					</h1>
-					<p className="text-body text-content-secondary">{PAGE.intro}</p>
-					<p className="text-small text-content-secondary">{PAGE.privacy}</p>
+			{/* Below `lg`, one column: the top, the hero, the lists, then the cards; on phones it reads
+			    hero, lists, summary, DSR, NDI, learn more (spec #205, layout). From `lg`, two columns
+			    (spec #415, "Wider layout"): the top and the lists on the left; the hero on the right, in the
+			    column that stays in view while it fits; DSR, NDI, the CCRIS card, learn more and the foot
+			    under the lists. DSR and NDI stay out of the right column: with them it's ~1,300px tall
+			    at 1440px and would never stick (#418 builder.md). Reading order follows the columns. */}
+			<main className={columns.root({ className: MAIN })}>
+				{/* The lists keep their place in the tree at every width, so crossing `lg` (a window
+				    resized, text zoomed) keeps what's open and focused in them (CR226-4); the hero and
+				    the cards move. */}
+				<div data-column="inputs" className={columns.inputs()}>
+					{top}
+					{wide ? null : hero}
+					{lists}
 				</div>
-				<div className="lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1">
-					{result.leftAfter && takeHome ? (
-						<Hero leftAfter={result.leftAfter} takeHome={takeHome} />
-					) : (
-						<NoSalary />
-					)}
-				</div>
-				<div className="flex flex-col gap-6 lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-2">
-					{!listed ? (
-						<Card>
-							<p className="text-body">{PAGE.empty}</p>
-							<div className="flex flex-col items-start text-small text-content-secondary">
-								<p>{PAGE.emptyCcris}</p>
-								<CcrisExplainer host="empty" />
-							</div>
-						</Card>
-					) : (
-						GROUPS.map((group) => (
-							<GroupList
-								key={group}
-								group={group}
-								counted={result.groups[group]}
-								zakat={group === "payments" ? result.zakat : null}
-								total={result.totals[group]}
-								after={
-									group === "loans" && !wide && kinds.loans > 0 ? (
-										<CcrisSummary kinds={kinds} />
-									) : null
-								}
-								onEdit={edit}
-								onStillPaying={edit}
-								onRemove={onRemove}
-							/>
-						))
-					)}
-					{listed && !wide ? (
-						<Card>
-							<GuarantorQuestion
-								guarantor={guarantor}
-								onGuarantor={onGuarantor}
-							/>
-						</Card>
-					) : null}
-					{full ? (
-						<p
-							id={FULL_ID}
-							tabIndex={-1}
-							className="text-body text-content-secondary outline-none"
-						>
-							{PAGE.full}
-						</p>
-					) : (
-						<Button
-							id={ADD_ID}
-							className="self-start"
-							onPress={() => {
-								// The offer goes as the sheet opens, so a second one after it is
-								// announced again (CR314-6).
-								setOffer(null);
-								setSheet({ at: "pick" });
-							}}
-						>
-							{PAGE.add}
-						</Button>
-					)}
-					{/* The offer's question, heard as it shows: focus stays on Add, with the offer next. */}
-					{/* biome-ignore lint/a11y/useSemanticElements: an <output> isn't announced reliably as a live region; role="status" is (as ResultFigure's). */}
-					<div role="status" className="sr-only">
-						{offer ? ASSET_OFFER.question[offer.kind] : ""}
+				{/* Always rendered: "Where to learn more" ends it whatever the figures (#227). */}
+				{wide ? null : (
+					<div className="flex flex-col gap-6">
+						{measures}
+						<LearnMore />
 					</div>
-					{offer ? (
-						<AssetOffer
-							offer={offer}
-							onClose={() => {
-								setOffer(null);
-								setFocusTo(ADD_ID);
-							}}
-						/>
-					) : null}
-					{lines.length >= 2 ? (
-						<RemoveAll count={lines.length} onRemoveAll={onRemoveAll} />
-					) : null}
-					{/* Not while a link's commitments show: they aren't saved, as the band says. */}
-					{blocked || (lines.length > 0 && !fromLink) ? (
-						<p className="border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary">
-							{blocked
-								? `${DEVICE.blocked} ${DEVICE.blockedLanguage}`
-								: DEVICE.saved}
-						</p>
-					) : null}
-				</div>
-				{/* Always rendered: "Where to learn more" ends it whatever the figures (#227). On phones it
-				    reads hero, lists, summary, DSR, NDI, learn more (spec #205, layout). */}
-				<div className="flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-start-3">
-					{result.measures ? (
-						<>
-							<DsrCard measures={result.measures} />
-							<NdiCard measures={result.measures} />
-						</>
-					) : null}
-					{wide && listed ? (
-						<CcrisCard
-							names={names}
-							guarantor={guarantor}
-							onGuarantor={onGuarantor}
-						/>
-					) : null}
-					<LearnMore />
-				</div>
-				{/* The page's foot (#333): one line to Tax relief, never one on each line, so no line
-				    reads as a hint to claim. Only with something listed, as "these" are the lines. From
-				    `lg`, a row of its own under both columns. */}
-				{listed ? (
-					<ToolLinkLine
-						page="tax-relief"
-						sentence={TO_TAX_RELIEF}
-						className="lg:col-span-5 lg:row-start-4"
-					/>
+				)}
+				{wide ? null : foot}
+				{wide ? <TwoColumnResult>{hero}</TwoColumnResult> : null}
+				{wide ? (
+					<div data-column="more" className={columns.more()}>
+						{measures}
+						{ccrisCard}
+						<LearnMore />
+						{foot}
+					</div>
 				) : null}
 			</main>
 			<SiteFooter />

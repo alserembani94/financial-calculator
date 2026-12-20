@@ -1275,10 +1275,16 @@ describe("Commitments in Malay: where to learn more (#227)", () => {
 		const { container } = await visit();
 		const card = expectCard();
 		const column = card.parentElement as HTMLElement;
-		expect(column.lastElementChild).toBe(card);
-		// Only the page's foot, the line to Tax relief, comes after it (#333).
-		const foot = screen.getByRole("main").lastElementChild as HTMLElement;
-		expect(foot.previousElementSibling).toBe(column);
+		// Only the page's foot, the line to Tax relief, comes after it (#333): in a row of its own on
+		// a phone, last in the same column from lg (#418).
+		const foot = (
+			wide ? column.lastElementChild : screen.getByRole("main").lastElementChild
+		) as HTMLElement;
+		if (wide) expect(foot.previousElementSibling).toBe(card);
+		else {
+			expect(column.lastElementChild).toBe(card);
+			expect(foot.previousElementSibling).toBe(column);
+		}
 		expect(
 			within(foot).getByRole("link", { name: "Pelepasan cukai" }),
 		).toHaveAttribute("href", "/ms/tax-relief");

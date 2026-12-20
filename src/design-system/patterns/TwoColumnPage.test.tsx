@@ -187,8 +187,41 @@ describe("TwoColumnPage", () => {
 		expect(scrolled).toEqual([]);
 	});
 
+	it("sticks the inputs instead, and never the result, when the page asks for its inputs to stay in view", () => {
+		stubResizableWidth(true);
+		vi.stubGlobal("innerHeight", 900);
+		// A result that would stick if it were the sticky column.
+		stubHeights(200);
+		renderInApp(
+			<TwoColumnPage
+				sticky="inputs"
+				inputs={<p>Settings</p>}
+				result={<p>Result</p>}
+			/>,
+		);
+		expect(columns()).toEqual(["inputs", "result"]);
+		const inputs = document.querySelector(
+			"[data-column='inputs']",
+		) as HTMLElement;
+		expect(inputs.className).toMatch(/(^| )lg:sticky( |$)/);
+		expect(inputs.className).toMatch(/(^| )lg:top-8( |$)/);
+		expect(result()).not.toHaveAttribute("data-sticks");
+		expect(result().className).not.toMatch(/sticky/);
+		// The result keeps its place: on the right, beside the inputs and what's under them.
+		expect(result().className).toBe(twoColumnPage().result());
+	});
+
+	it("never sticks the inputs by default", () => {
+		stubResizableWidth(true);
+		renderInApp(page);
+		const inputs = document.querySelector(
+			"[data-column='inputs']",
+		) as HTMLElement;
+		expect(inputs.className).not.toMatch(/sticky/);
+	});
+
 	it("is one column below lg: every grid class waits for lg", () => {
-		const places = twoColumnPage({ sticks: true });
+		const places = twoColumnPage({ sticks: true, inputsStick: true });
 		for (const slot of ["inputs", "result", "more"] as const)
 			for (const name of places[slot]().split(" "))
 				expect(
