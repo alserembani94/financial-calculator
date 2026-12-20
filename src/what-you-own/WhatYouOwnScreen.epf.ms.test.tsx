@@ -63,9 +63,9 @@ epfCases({
 	monthYear: (month, year) => `${MONTHS[month - 1]} ${year}`,
 	total: "Jumlah",
 	intro:
-		"Seperti dalam aplikasi KWSP anda. Peta anda mengunjurkan Akaun Persaraan hingga umur 60 daripada angka ini.",
+		"Seperti dalam aplikasi KWSP anda. Peta anda mengunjurkan baki Akaun Persaraan ini hingga umur 60.",
 	intro55:
-		"Seperti dalam aplikasi KWSP anda. Peta anda mengunjurkan jumlah Akaun 55 dan Akaun Emas hingga umur 60.",
+		"Seperti dalam aplikasi KWSP anda. Peta anda mengunjurkan jumlah baki Akaun 55 dan Akaun Emas ini hingga umur 60.",
 	persaraan: "Akaun Persaraan",
 	sejahtera: "Akaun Sejahtera",
 	fleksibel: "Akaun Fleksibel",

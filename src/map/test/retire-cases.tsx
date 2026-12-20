@@ -34,6 +34,8 @@ export interface MapRetireWords {
 	/** "Source: EPF, Retirement Income Adequacy, {year}. Checked {date}." */
 	source: (year: number) => string;
 	estimate: string;
+	/** brand.md's line's first sentence, word for word: the tile's estimate line below 28rem (RE421-1). */
+	estimateShort: string;
 	/** What #64's example rests on, conventional and Syariah, with the two files' sources (CR421-2). */
 	assumptions: { conventional: string; syariah: string };
 	curve: (age: number, now: string, at60: string, basic: string) => string;
@@ -203,6 +205,7 @@ export function mapRetireCases(W: MapRetireWords) {
 					range("RM 691,000", "RM 952,000"),
 					W.about.under55,
 					W.allAccounts,
+					W.estimateShort,
 					W.signal.above,
 					W.basic.y2026,
 					W.source(2026),
@@ -216,7 +219,7 @@ export function mapRetireCases(W: MapRetireWords) {
 			const picture = tile()?.querySelector(
 				'[data-picture="curve"]',
 			) as HTMLElement;
-			// From tile-sm (16rem) only, as the other tiles' pictures.
+			// Its own class from tile-sm, as the other tiles' pictures; inside the detail, so shown from tile-lg (28rem, RE421-2).
 			expect(picture.className).toContain("hidden");
 			expect(picture.className).toContain("@tile-sm/tile:block");
 			expect(
@@ -452,20 +455,24 @@ export function mapRetireCases(W: MapRetireWords) {
 	});
 
 	describe("Your map: the EPF retirement savings tile's detail by its width (QA421-1)", () => {
-		it("below 16rem, only the figure and the line under it; the rest, the signal with its source together, from tile-sm", async () => {
+		it("below 28rem, only the figure, the line under it and the estimate's first sentence; the rest, the signal with its source together, from tile-lg (RE421-2)", async () => {
 			salary();
 			own(PERSARAAN);
 			await visit(path);
 			const shown = (node: Element | null | undefined) => {
-				// Hidden below tile-sm by its own class or an ancestor's, inside the tile.
+				// Hidden at some width by its own class or an ancestor's, inside the tile.
 				for (let at = node; at && at !== tile(); at = at.parentElement)
 					if (at.classList.contains("hidden")) return false;
 				return true;
 			};
-			const fromSm = (node: Element | null | undefined) => {
+			// Hidden below tile-lg by its own class or an ancestor's (the curve's own is tile-sm's).
+			const fromLg = (node: Element | null | undefined) => {
 				for (let at = node; at && at !== tile(); at = at.parentElement)
-					if (at.classList.contains("hidden"))
-						return at.classList.contains("@tile-sm/tile:block");
+					if (
+						at.classList.contains("hidden") &&
+						at.classList.contains("@tile-lg/tile:block")
+					)
+						return true;
 				return false;
 			};
 			expect(shown(figure())).toBe(true);
@@ -473,6 +480,16 @@ export function mapRetireCases(W: MapRetireWords) {
 				true,
 			);
 			expect(shown(tile()?.querySelector('[data-note="about"]'))).toBe(true);
+			// brand.md's line next to a projection at every size (RE421-1): below 28rem its first
+			// sentence, which claims no assumptions shown; from 28rem the whole line, after them.
+			const short = tile()?.querySelector('[data-note="estimate-short"]');
+			expect(shown(short)).toBe(true);
+			expect(read(short)).toBe(W.estimateShort);
+			expect(short?.classList.contains("@tile-lg/tile:hidden")).toBe(true);
+			expect(W.estimate.startsWith(`${W.estimateShort} `)).toBe(true);
+			const full = tile()?.querySelector('[data-note="estimate"]');
+			expect(read(full)).toBe(W.estimate);
+			expect(fromLg(full)).toBe(true);
 			for (const part of [
 				'[data-note="all-accounts"]',
 				"[data-signal]",
@@ -481,7 +498,7 @@ export function mapRetireCases(W: MapRetireWords) {
 				'[data-note="source"]',
 				'[data-note="assumptions"]',
 			])
-				expect(fromSm(tile()?.querySelector(part)), part).toBe(true);
+				expect(fromLg(tile()?.querySelector(part)), part).toBe(true);
 			// The signal and Basic Savings' source share the one wrapper that hides: never one alone.
 			const detail = tile()?.querySelector('[data-detail="retire"]');
 			expect(detail?.contains(signal())).toBe(true);
@@ -489,7 +506,7 @@ export function mapRetireCases(W: MapRetireWords) {
 				detail?.contains(tile()?.querySelector('[data-note="source"]') ?? null),
 			).toBe(true);
 			expect(detail?.className).toContain("hidden");
-			expect(detail?.className).toContain("@tile-sm/tile:block");
+			expect(detail?.className).toContain("@tile-lg/tile:block");
 		});
 	});
 

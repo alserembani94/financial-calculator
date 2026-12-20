@@ -395,7 +395,7 @@ const MAP_TEXT: Record<
 	},
 	ms: {
 		description:
-			"Anggaran simpanan persaraan KWSP pada umur 60, dalam nilai wang hari ini, berbanding Simpanan Asas KWSP, dari dividen terendah hingga tertinggi.",
+			"Anggaran simpanan persaraan KWSP pada umur 60, berdasarkan dividen terendah hingga tertinggi, dalam nilai wang hari ini, berbanding Simpanan Asas KWSP.",
 		name: "Peta anda",
 		line: "Simpanan KWSP pada umur 60, berbanding penanda aras KWSP.",
 		alt: "Petawang: peta anda. Simpanan persaraan KWSP anda pada umur 60, berbanding penanda aras KWSP sendiri.",

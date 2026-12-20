@@ -606,7 +606,7 @@ test("#420 pictures by the tile's width: month cells, loans by kind and own agai
 
 // #421: EPF retirement savings. What you own's Akaun Persaraan of RM 45,000 on RM 5,000 at 30: the
 // #64 example, RM 691,000 to RM 952,000 (the figure, Q-B), RM 787,000 at the median (the curve).
-test("#421 EPF retirement savings: the Simulator's Your map figures as its range, its sources and assumptions, and the detail and curve from 16rem on every desktop column count", async ({
+test("#421 EPF retirement savings: the Simulator's Your map figures as its range, its sources and assumptions, and the detail and curve from 28rem on every desktop column count", async ({
 	page,
 }) => {
 	await seed(page, { items: OWNED });
@@ -650,7 +650,8 @@ test("#421 EPF retirement savings: the Simulator's Your map figures as its range
 	await page.locator('[data-tile="retire"] h2 a').click();
 	await expect(page).toHaveURL(/\/simulator$/);
 
-	// The curve by the tile's width, as #420's pictures: from 16rem, drawn at its full size.
+	// The curve with the detail, from 28rem (RE421-2), drawn at its full size; a 1x1 tile at 200% text
+	// on a laptop (16 to 28rem) shows the figure and its lines only.
 	const seen: number[] = [];
 	for (const [width, text, desktop] of [
 		[320, 200, false],
@@ -658,6 +659,7 @@ test("#421 EPF retirement savings: the Simulator's Your map figures as its range
 		[840, 100, true],
 		[1000, 100, true],
 		[1160, 100, true],
+		[1160, 200, false],
 		[1440, 100, true],
 	] as const) {
 		await page.setViewportSize({ width, height: 900 });
@@ -676,6 +678,8 @@ test("#421 EPF retirement savings: the Simulator's Your map figures as its range
 				source: seen('[data-note="source"]'),
 				assumptions: seen('[data-note="assumptions"]'),
 				about: seen('[data-note="about"]'),
+				estimate: seen('[data-note="estimate"]'),
+				estimateShort: seen('[data-note="estimate-short"]'),
 				rem:
 					(
 						li.querySelector("[data-tile-variant]") as HTMLElement
@@ -683,34 +687,39 @@ test("#421 EPF retirement savings: the Simulator's Your map figures as its range
 					Number.parseFloat(
 						getComputedStyle(document.documentElement).fontSize,
 					),
-				shown: curve !== null && getComputedStyle(curve).display !== "none",
+				// Its own class or the detail's (RE421-2) can hide it.
+				shown: curve !== null && curve.getClientRects().length > 0,
 				drawn: (svg?.width ?? 0) > 0 && (svg?.height ?? 0) > 0,
 			};
 		});
 		seen.push(p.rem);
 		const at = `${width}px ${text}%: ${p.rem.toFixed(1)}rem`;
-		expect(p.shown, at).toBe(p.rem >= 16);
+		expect(p.shown, at).toBe(p.rem >= 28);
 		expect(p.drawn, at).toBe(p.shown);
 		expect(p.signal, at).toBe(p.shown);
 		expect(p.source, at).toBe(p.signal);
 		expect(p.assumptions, at).toBe(p.shown);
 		expect(p.about, at).toBe(true);
+		// brand.md's line next to a projection at every size, one of the two (RE421-1).
+		expect(p.estimate, at).toBe(p.shown);
+		expect(p.estimateShort, at).toBe(!p.shown);
 		if (desktop) expect(p.shown, at).toBe(true);
 		expect(await outOfTiles(page), at).toEqual([]);
 	}
 	expect(seen.some((w) => w < 16)).toBe(true);
-	expect(seen.some((w) => w >= 16)).toBe(true);
+	expect(seen.some((w) => w >= 16 && w < 28)).toBe(true);
+	expect(seen.some((w) => w >= 28)).toBe(true);
 });
 
 // QA421-1: the EPF tile was 900 to 2,100px tall on phones and at 200% text, and stretched the tile
 // beside it. Each tile's own height (its row's stretch undone while measured) against its row
 // partners', or the other tiles' when it has a row to itself.
 for (const prefix of ["", "/ms"] as const)
-	test(`${prefix || "/en"}: #421 the EPF tile stays within twice its row's other tiles at 320, 390 and 900px, 100% and 200% text (QA421-1)`, async ({
+	test(`${prefix || "/en"}: #421 the EPF tile stays within twice its row's other tiles at 320, 390, 900, 1160 and 1440px, 100% and 200% text (QA421-1, RE421-2)`, async ({
 		page,
 	}) => {
 		await seed(page, { items: OWNED });
-		for (const width of [320, 390, 900])
+		for (const width of [320, 390, 900, 1160, 1440])
 			for (const text of [100, 200]) {
 				await page.setViewportSize({ width, height: 900 });
 				await setTextSize(page, text);

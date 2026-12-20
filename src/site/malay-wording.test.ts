@@ -430,6 +430,12 @@ describe("the Malay copy (#110, #111)", () => {
 
 	it("matches brand.md's Malay line next to a projection on Your map word for word (#112)", () => {
 		expect(mapMs.ESTIMATE).toBe(brandQuote("**Di sebelah unjuran:**"));
+		// Its first sentence alone, on the EPF tile below 28rem (RE421-1, RE421-2).
+		expect(
+			brandQuote("**Di sebelah unjuran:**").startsWith(
+				`${mapMs.ESTIMATE_SHORT} `,
+			),
+		).toBe(true);
 	});
 
 	it("matches brand.md's Malay footer disclaimer and privacy line word for word", () => {

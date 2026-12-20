@@ -93,6 +93,10 @@ export const CHART: Words<typeof en.CHART> = {
 export const ESTIMATE: Words<typeof en.ESTIMATE> =
 	"Ini anggaran, bukan ramalan. Ia menggunakan andaian yang ditunjukkan, dan hasil sebenar akan berbeza.";
 
+/** Ayat pertama baris brand.md di sebelah unjuran, perkataan demi perkataan (RE421-1). */
+export const ESTIMATE_SHORT: Words<typeof en.ESTIMATE_SHORT> =
+	"Ini anggaran, bukan ramalan.";
+
 /**
  * Each data file's publisher in Malay: KWSP is EPF's Malay acronym; DOSM is the acronym in both
  * languages. Complete over the files' publishers, so a new one fails `tsc` until it has a name here.

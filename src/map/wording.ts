@@ -109,6 +109,12 @@ export const CHART = {
 export const ESTIMATE =
 	"This is an estimate, not a prediction. It uses the assumptions shown, and real results will differ.";
 
+/**
+ * W5's first sentence alone, word for word: next to the EPF tile's figure below 28rem (RE421-1, RE421-2),
+ * where the assumptions aren't shown, so "the assumptions shown" would be false there.
+ */
+export const ESTIMATE_SHORT = "This is an estimate, not a prediction.";
+
 /** W6: the working's source notes, as the EPF tile (#421) and the Simulator name them. */
 export const WORKING = {
 	sources: {

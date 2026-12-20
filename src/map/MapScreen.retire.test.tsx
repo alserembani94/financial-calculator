@@ -37,6 +37,7 @@ mapRetireCases({
 		`Source: EPF, Retirement Income Adequacy, ${year}. Checked 5 November 2026.`,
 	estimate:
 		"This is an estimate, not a prediction. It uses the assumptions shown, and real results will differ.",
+	estimateShort: "This is an estimate, not a prediction.",
 	assumptions: {
 		conventional:
 			"Assumes your salary of RM 5,000.00 a month rises only with prices; EPF's 2026 contribution rates, 75% to Akaun Persaraan until 55, then all to Akaun Emas; dividends of 5.20% to 6.90%, EPF's lowest and highest for conventional savings, 2016 to 2025; prices rising 1.8% a year, DOSM's average, 2016 to 2025. Source: EPF, Dividend rates, 2016 to 2025. Checked 7 December 2026. Source: DOSM, Consumer Price Index, 2016 to 2025. Checked 7 December 2026.",

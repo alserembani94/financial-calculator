@@ -841,7 +841,7 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 
 test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 	/** RM3,000 at 40 sits below Basic Savings with none, either side of it with RM30,000. */
-	/** The EPF tile's signal shows from a 16rem tile (QA421-1): a laptop's 1x1 tile, not 375px's. */
+	/** The EPF tile's signal shows from a 28rem tile (QA421-1, RE421-2): a laptop's 2x1 tile, not 375px's. */
 	const SIGNAL_SHOWN = { width: 1280, height: 800 };
 	const STATES: Array<{
 		state: string;
@@ -866,8 +866,8 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 			state: "above Basic Savings, with the curve",
 			saved: { salary: 100000, age: 30, savings: 5_000_000 },
 			reach: async (page) => {
-				// The tile's signal and curve (#421; QA421-1) show in a tile from 16rem, so on a laptop's
-				// 1x1 tile, not 375px's: the curve named by its text alternative, so axe covers it.
+				// The tile's signal and curve (#421; QA421-1, RE421-2) show in a tile from 28rem, so on a
+				// laptop's 2x1 tile, not 375px's: the curve named by its text alternative, so axe covers it.
 				await page.setViewportSize({ width: 1280, height: 800 });
 				await page
 					.getByText(/^Above EPF's Basic Savings at 60 in all three/)

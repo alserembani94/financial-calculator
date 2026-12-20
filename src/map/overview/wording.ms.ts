@@ -117,7 +117,7 @@ export const RETIRE: Words<typeof en.RETIRE> = {
 	unit: "pada umur 60",
 	to: "hingga",
 	about: (from55, savings) =>
-		`${from55 ? "Akaun 55 dan Akaun Emas" : "Akaun Persaraan"} sahaja, berdasarkan dividen KWSP yang terendah hingga yang tertinggi untuk ${RECORD[savings]}, dalam nilai wang hari ini.`,
+		`${from55 ? "Akaun 55 dan Akaun Emas" : "Akaun Persaraan"} sahaja, berdasarkan dividen KWSP terendah hingga tertinggi untuk ${RECORD[savings]}, dalam nilai wang hari ini.`,
 	source: (publisher, title, checkedOn) =>
 		`${CONTROLS.source}: ${publisher}, ${title}. ${CONTROLS.checked} ${formatDate(checkedOn, "ms")}.`,
 	assumptions: ({
@@ -133,7 +133,7 @@ export const RETIRE: Words<typeof en.RETIRE> = {
 	curve: (age, now, at60, basic) =>
 		`Simpanan persaraan KWSP anda, berdasarkan dividen median: ${wholeRinggit(now)} sekarang, pada umur ${age}, dan lebih kurang ${wholeRinggit(at60)} pada umur 60. Garis putus-\u2060putus menunjukkan Simpanan Asas KWSP pada umur 60, iaitu ${wholeRinggit(basic)}.`,
 	allAccounts:
-		"Angka KWSP di Harta anda berbeza: ia mengambil kira semua akaun KWSP serta menggunakan umur persaraan dan maklumat yang ada di sana.",
+		"Angka KWSP di Harta anda berbeza: ia mengambil kira semua akaun KWSP, serta umur persaraan dan maklumat lain di halaman itu.",
 	noSalary:
 		"Masukkan gaji untuk melihat anggaran simpanan persaraan KWSP anda pada umur 60.",
 };

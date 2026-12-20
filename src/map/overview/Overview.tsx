@@ -637,8 +637,13 @@ function ownEpfAt(
 	};
 }
 
-/** The EPF tile's detail from a 16rem tile (tile-sm, QA421-1): below it, the figure and its line. */
-const DETAIL_FROM_SM = "hidden @tile-sm/tile:block";
+/**
+ * The EPF tile's detail from a 28rem tile (tile-lg, QA421-1, RE421-2), where it sits in two
+ * columns: below it, the figure, its line and the estimate's first sentence. In one column (a 16 to
+ * 28rem tile, as a 1x1 tile is at 200% text on a laptop) the detail made the tile three times its
+ * row's height.
+ */
+const DETAIL_FROM_LG = "hidden @tile-lg/tile:block";
 
 /**
  * EPF retirement savings (#421, stories 28 to 32; owner, Q18): Your map's own projection
@@ -650,7 +655,7 @@ const DETAIL_FROM_SM = "hidden @tile-sm/tile:block";
  * the Simulator's line says it; the line under it names the accounts and the dividend record
  * (PM421-4).
  *
- * From a 16rem tile only (tile-sm, QA421-1), the detail: the line on What you own's figure, Your
+ * From a 28rem tile only (tile-lg, QA421-1, RE421-2), the detail: the line on What you own's figure, Your
  * map's signal with Basic Savings' line and its source (always together: a benchmark is shown
  * with its source), the median's path as a MiniCurve with Basic Savings dashed, the assumptions
  * with their sources (CR421-2), and the estimate line. The tile opens the Simulator, where the
@@ -666,8 +671,14 @@ function useRetireTile(
 	year: number,
 ): TileContent {
 	const { PROMPT, RETIRE, SEE } = useWords(OVERVIEW_WORDS);
-	const { ESTIMATE, SIGNAL, STATES, WORKING, basicSavingsLine } =
-		useWords(MAP_WORDS);
+	const {
+		ESTIMATE,
+		ESTIMATE_SHORT,
+		SIGNAL,
+		STATES,
+		WORKING,
+		basicSavingsLine,
+	} = useWords(MAP_WORDS);
 	const href = usePageHref();
 	const simulator = href("/simulator");
 	const { details, savingsNow, savingsType, rulesYear } = input;
@@ -756,16 +767,24 @@ function useRetireTile(
 			<>
 				<p data-note="about">{RETIRE.about(from55, savingsType)}</p>
 				{differs ? (
-					<p data-note="all-accounts" className={DETAIL_FROM_SM}>
+					<p data-note="all-accounts" className={DETAIL_FROM_LG}>
 						{RETIRE.allAccounts}
 					</p>
 				) : null}
+				{/* brand.md's line next to a projection at every size (RE421-1): its first sentence
+				    below 28rem, where the assumptions are hidden; the whole line with them from there. */}
+				<p
+					data-note="estimate-short"
+					className="text-caption @tile-lg/tile:hidden"
+				>
+					{ESTIMATE_SHORT}
+				</p>
 			</>
 		),
 		children: (
-			<div data-detail="retire" className={DETAIL_FROM_SM}>
-				{/* From tile-lg (28rem), the benchmark and the assumptions side by side, so a wide tile
-				    isn't twice as tall as its row (QA421-1). */}
+			<div data-detail="retire" className={DETAIL_FROM_LG}>
+				{/* The benchmark and the assumptions side by side, so a wide tile isn't twice as tall as
+				    its row (QA421-1). */}
 				<div className="flex flex-col gap-2 @tile-lg/tile:grid @tile-lg/tile:grid-cols-2 @tile-lg/tile:gap-x-6">
 					<div className="flex min-w-0 flex-col gap-2">
 						<p data-signal={side}>
@@ -834,7 +853,12 @@ function useRetireTile(
 								prices.checkedOn,
 							)}
 						</p>
-						<p className="text-caption text-content-secondary">{ESTIMATE}</p>
+						<p
+							className="text-caption text-content-secondary"
+							data-note="estimate"
+						>
+							{ESTIMATE}
+						</p>
 					</div>
 				</div>
 			</div>
