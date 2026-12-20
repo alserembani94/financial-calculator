@@ -153,10 +153,10 @@ The Malay is written from the meaning, not line by line (brand.md, Malay voice).
 | Required amount empty | Please enter the amount | Sila masukkan jumlahnya |
 | Amount is zero | Please enter an amount above RM 0.00 | Sila masukkan jumlah melebihi RM 0.00 |
 | Amount too large | Please enter an amount up to RM 1,000,000.00 | Sila masukkan jumlah sehingga RM 1,000,000.00 |
-| Months left | Please enter months left from 1 to 420 | Sila masukkan baki bulan dari 1 hingga 420 |
-| BNPL payments left | Please enter payments left from 1 to 60 | Sila masukkan baki bayaran dari 1 hingga 60 |
+| Months left | Please enter a whole number of months left, from 1 to 420 | Sila masukkan baki bulan sebagai nombor bulat, dari 1 hingga 420 |
+| BNPL payments left | Please enter a whole number of payments left, from 1 to 60 | Sila masukkan baki bayaran sebagai nombor bulat, dari 1 hingga 60 |
 | Flat rate | Please enter a rate from 0.01% to 30% | Sila masukkan kadar dari 0.01% hingga 30% |
-| Months in the agreement (draft, #222 owner question 1) | Please enter the months in the agreement from 1 to 420 | Sila masukkan tempoh perjanjian dari 1 hingga 420 bulan |
+| Months in the agreement (draft, #222 owner question 1) | Please enter the months in the agreement as a whole number, from 1 to 420 | Sila masukkan tempoh perjanjian sebagai nombor bulat, dari 1 hingga 420 bulan |
 | Amount still owed too large (draft, PM222-3) | Please enter an amount owed up to RM 10,000,000.00 | Sila masukkan baki terhutang sehingga RM 10,000,000.00 |
 | List full | You've added 20 lines, the most this list holds. Remove one to add another. | Anda sudah menambah 20 baris, had maksimum senarai ini. Buang satu untuk menambah yang lain. |
 

@@ -93,11 +93,13 @@ export type NumberFieldProps = NumberFieldBaseProps &
  * Free entry is a plain text box that reads and formats the number itself, so
  * screen readers hear what's typed and nothing else. (React Aria's spin button
  * announced the whole value on every keystroke, with no way to turn it off.)
- * Values outside `minValue`/`maxValue` stay as typed there, a minus sign
- * included, so the screen can say what to do; check them and pass `isInvalid`.
- * The limits never refuse a key: a refused minus once let "-500" in as 500
- * (#436). Money takes no more decimal places than it shows, and a whole-number
- * field keeps "27.5" as typed, so nothing typed is rounded away. Its phone
+ * Free entry doesn't enforce `minValue` or `maxValue`: a value outside them, a
+ * minus sign included, stays as typed, so the screen can say what to do. Check
+ * the range yourself and pass `isInvalid`. The limits never refuse a key: a
+ * refused minus once let "-500" in as 500 (#436). Money takes no more decimal
+ * places than it shows, and a whole-number field keeps "27.5" as typed, so
+ * money and whole numbers are never rounded away; other formats (a rate, a
+ * percent) round to their decimal places on leaving. Its phone
  * keypad has no minus key, so use free entry for numbers that aren't negative.
  * The stepper keeps React Aria's spin button, where each press should be heard,
  * and holds the value within its limits.
@@ -112,11 +114,12 @@ export type NumberFieldProps = NumberFieldBaseProps &
  *
  * **Good:**
  * ```tsx
- * <NumberField label="Age" minValue={16} maxValue={100} />
+ * <NumberField label="Age" formatOptions={{ maximumFractionDigits: 0 }}
+ *   isInvalid={ageWrong} errorMessage="Please enter an age from 16 to 100." />  // the range is checked by the screen
  * <NumberField label="Children under 18" showStepper minValue={0} maxValue={20} defaultValue={0}
  *   incrementAriaLabel={CONTROLS.increase("Children under 18")}
  *   decrementAriaLabel={CONTROLS.decrease("Children under 18")} />
- * <NumberField label="Monthly salary" minValue={1}
+ * <NumberField label="Monthly salary"
  *   formatOptions={{ style: "currency", currency: "MYR" }} />
  * ```
  *
@@ -138,7 +141,8 @@ export type NumberFieldProps = NumberFieldBaseProps &
  * `NumberField`'s props
  * (`value`, `defaultValue`, `onChange`, `minValue`, `maxValue`,
  * `formatOptions`, …); `step`, `validate` and the wheel and stepper-label
- * props apply to the stepper only. `onChange` gets `NaN` when the field is
+ * props apply to the stepper only, and so does enforcing `minValue` and
+ * `maxValue`. `onChange` gets `NaN` when the field is
  * cleared, as in React Aria. `className` adds to the outer wrapper's styles.
  */
 export function NumberField(props: NumberFieldProps) {
@@ -208,9 +212,9 @@ function parseNumber(parser: NumberParser, text: string): number | null {
 /** The number as the format shows it: "1.23456" shows 1.235, so it gives 1.235. */
 const asShown = (
 	parser: NumberParser,
-	format: (n: number) => string,
+	formatter: NumberFormatter,
 	n: number | null,
-) => (n === null ? null : parser.parse(format(n)));
+) => (n === null ? null : parser.parse(formatter.format(n)));
 
 /**
  * How many digits `text` has after its decimal separator, as `formatter` writes it ("." in en-MY
@@ -237,11 +241,15 @@ const afterInput = (input: HTMLInputElement, data: string) =>
 	input.value.slice(input.selectionEnd ?? input.value.length);
 
 const formatNumber = (
-	format: (n: number) => string,
+	formatter: NumberFormatter,
 	n: number | null | undefined,
-) => (n === undefined || n === null || Number.isNaN(n) ? "" : format(n));
+) =>
+	n === undefined || n === null || Number.isNaN(n) ? "" : formatter.format(n);
 
-/** The most decimal places a whole-number field keeps of what's typed, so "27.5" stays 27.5. */
+/**
+ * The most decimal places a whole-number field keeps of what's typed, so "27.5" stays 27.5 and
+ * "27.04" stays 27.04, not 27 passing as whole.
+ */
 const TYPED_DECIMALS = 10;
 
 /**
@@ -288,15 +296,14 @@ function TypedNumberField({
 	const money = shown.style === "currency";
 	// A whole-number field reads and shows a fraction typed, rather than refusing the point and
 	// turning "27.5" into 275 (#436). A whole number shows as before: no decimal places are added.
-	const wholeOnly = shown.maximumFractionDigits === 0 && !money;
+	const wholeOnly = shown.maximumFractionDigits === 0;
 	const readOptions = wholeOnly
 		? { ...formatOptions, maximumFractionDigits: TYPED_DECIMALS }
 		: formatOptions;
 	const parser = new NumberParser(locale, readOptions);
 	const formatter = new NumberFormatter(locale, readOptions);
-	const format = (n: number) => formatter.format(n);
 	const [text, setText] = useState(() =>
-		formatNumber(format, value ?? defaultValue),
+		formatNumber(formatter, value ?? defaultValue),
 	);
 	// The last number handed out (or given), so `onChange` fires only on a change.
 	const [committed, setCommitted] = useState(() => value ?? defaultValue);
@@ -313,17 +320,19 @@ function TypedNumberField({
 	if (!Object.is(value, seen)) {
 		setSeen(value);
 		if (
-			!sameNumber(value, asShown(parser, format, parseNumber(parser, text)))
+			!sameNumber(value, asShown(parser, formatter, parseNumber(parser, text)))
 		) {
 			setCommitted(value);
-			setText(formatNumber(format, value));
+			setText(formatNumber(formatter, value));
 		}
 	}
 	const commit = () => {
 		// Hand out the number as shown, rounded by the format ("1.23456" shows and gives 1.235).
 		// Money can't be typed past its decimal places, so it never rounds here.
-		const n = asShown(parser, format, parseNumber(parser, text)) ?? Number.NaN;
-		setText(formatNumber(format, n));
+		// `+ 0` turns -0 into 0, so "-0" shows 0, never "-RM 0.00" (CR436-6).
+		const n =
+			(asShown(parser, formatter, parseNumber(parser, text)) ?? Number.NaN) + 0;
+		setText(formatNumber(formatter, n));
 		if (sameNumber(n, committed)) return;
 		setCommitted(n);
 		onChange?.(n);
@@ -331,7 +340,7 @@ function TypedNumberField({
 		// replaces this on the next render; if it keeps its old value, that's what shows.
 		if (value !== undefined) {
 			setCommitted(value);
-			setText(formatNumber(format, value));
+			setText(formatNumber(formatter, value));
 		}
 	};
 	return (
@@ -343,7 +352,7 @@ function TypedNumberField({
 				// A backstop for paste and drop; typed keys are refused before they land.
 				if (!isValid(next)) return;
 				setText(next);
-				onLiveChange?.(asShown(parser, format, parseNumber(parser, next)));
+				onLiveChange?.(asShown(parser, formatter, parseNumber(parser, next)));
 			}}
 			onBlur={(event) => {
 				commit();

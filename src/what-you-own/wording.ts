@@ -368,7 +368,8 @@ export const EPF = {
 	fleksibel: "Akaun Fleksibel",
 	akaun55: "Akaun 55",
 	emas: "Akaun Emas",
-	note: "EPF always stays on the list. If an account is empty, leave it at 0.00.",
+	/** Blank, as a new item's accounts open (#436, PM436-1). Draft. */
+	note: "EPF always stays on the list. If an account is empty, leave it blank.",
 	/** Asked when no age was saved with Salary's details (story 27). */
 	age: "Your age",
 	ageHelp: "EPF's accounts change at 55, so the form needs it.",

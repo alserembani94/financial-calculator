@@ -6,7 +6,8 @@ import type { Sen } from "../lib/money";
 
 const ringgit = { style: "currency", currency: "MYR" } as const;
 
-const toSen = (rm: number) => Math.round(rm * 100);
+// `+ 0` turns -0 into 0, so "-0" shows RM 0.00, never "-RM 0.00" (CR436-6).
+const toSen = (rm: number) => Math.round(rm * 100) + 0;
 const toRinggit = (sen: Sen | null | undefined) =>
 	sen === undefined ? undefined : sen === null ? Number.NaN : sen / 100;
 
@@ -28,11 +29,14 @@ export interface MoneyFieldProps
 	defaultValue?: Sen;
 	/** Called with the amount in whole sen when it changes, or `null` when the field is cleared. */
 	onChange?: (sen: Sen | null) => void;
-	/** The smallest amount allowed, in sen. @default 0 */
+	/**
+	 * The smallest amount meant, in sen. Not enforced: free entry keeps an amount below it, a minus
+	 * sign included, as typed (#436). Check it yourself and pass `isInvalid` (CR436-3).
+	 */
 	minValue?: Sen;
 	/**
-	 * The largest amount allowed, in sen. Neither limit refuses typing: an amount outside them,
-	 * a minus sign included, stays as typed, for the screen to check and say what to do (#436).
+	 * The largest amount meant, in sen. Not enforced either: an amount above it stays as typed, for
+	 * the screen to check and say what to do. Check it yourself and pass `isInvalid`.
 	 */
 	maxValue?: Sen;
 	/**
@@ -53,12 +57,13 @@ export interface MoneyFieldProps
  * use it** for percentages or counts (use `NumberField`), or for amounts the
  * app works out (show those with `AmountRow` or `ResultFigure`).
  *
- * **Default variant:** there's one. A minus sign can be typed whatever
- * `minValue` says: check the amount and show an error for one below it.
+ * **Default variant:** there's one. `minValue` and `maxValue` aren't enforced:
+ * a minus sign can be typed whatever they say, so check the amount and show an
+ * error for one outside them.
  *
  * **Good:**
  * ```tsx
- * <MoneyField label="Monthly salary" minValue={100}
+ * <MoneyField label="Monthly salary" isInvalid={salaryWrong} errorMessage={minimumWageError}
  *   description="Before deductions, without allowances, overtime or bonus."
  *   value={salarySen} onChange={setSalarySen} />
  * ```
@@ -79,7 +84,7 @@ export function MoneyField({
 	value,
 	defaultValue,
 	onChange,
-	minValue = 0,
+	minValue,
 	maxValue,
 	onLiveChange,
 	...props
@@ -90,7 +95,7 @@ export function MoneyField({
 			formatOptions={ringgit}
 			value={toRinggit(value)}
 			defaultValue={toRinggit(defaultValue)}
-			minValue={minValue / 100}
+			minValue={minValue === undefined ? undefined : minValue / 100}
 			maxValue={maxValue === undefined ? undefined : maxValue / 100}
 			onLiveChange={
 				onLiveChange

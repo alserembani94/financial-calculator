@@ -135,6 +135,25 @@ describe("MoneyField", () => {
 		expect(onChange).toHaveBeenLastCalledWith(-50000);
 	});
 
+	it('reads "-0" as RM 0.00, with no minus sign (CR436-6)', async () => {
+		const user = userEvent.setup();
+		const onLiveChange = vi.fn();
+		const onChange = vi.fn();
+		renderInApp(
+			<MoneyField
+				label="Instalment"
+				onLiveChange={onLiveChange}
+				onChange={onChange}
+			/>,
+		);
+		const input = screen.getByRole("textbox");
+		await user.type(input, "-0");
+		expect(Object.is(onLiveChange.mock.calls.at(-1)?.[0], 0)).toBe(true);
+		await user.tab();
+		expect(input).toHaveValue(`RM${nbsp}0.00`);
+		expect(Object.is(onChange.mock.calls.at(-1)?.[0], 0)).toBe(true);
+	});
+
 	it("keeps what's typed when its live value comes back as its value", async () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();

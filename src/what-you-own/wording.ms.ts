@@ -279,7 +279,7 @@ export const EPF: Words<typeof en.EPF> = {
 	fleksibel: "Akaun Fleksibel",
 	akaun55: "Akaun 55",
 	emas: "Akaun Emas",
-	note: "KWSP sentiasa kekal dalam senarai. Jika akaun kosong, biarkan pada 0.00.",
+	note: "KWSP sentiasa kekal dalam senarai. Jika akaun kosong, biarkan ruangan itu kosong.",
 	age: "Umur anda",
 	ageHelp: "Akaun KWSP berubah pada umur 55, jadi borang ini memerlukannya.",
 	monthly: "Caruman sukarela sebulan (pilihan)",
@@ -322,7 +322,7 @@ export const EPF: Words<typeof en.EPF> = {
 		route: "Sila pilih cara caruman ini dibayar.",
 		ageRequired: "Sila masukkan umur anda",
 		ageRange: "Sila masukkan umur dari 15 hingga 99",
-		ageNotWhole: "Sila masukkan umur anda dalam tahun penuh",
+		ageNotWhole: "Sila masukkan umur genap anda",
 	},
 };
 

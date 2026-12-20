@@ -55,7 +55,7 @@ epfCases({
 	fleksibel: "Akaun Fleksibel",
 	akaun55: "Akaun 55",
 	emas: "Akaun Emas",
-	note: "EPF always stays on the list. If an account is empty, leave it at 0.00.",
+	note: "EPF always stays on the list. If an account is empty, leave it blank.",
 	age: "Your age",
 	ageHelp: "EPF's accounts change at 55, so the form needs it.",
 	monthly: "Voluntary contribution a month (optional)",

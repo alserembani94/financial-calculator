@@ -258,7 +258,7 @@ describe("NumberField", () => {
 		expect(onChange).toHaveBeenLastCalledWith(27.5);
 	});
 
-	it("shows a whole number in a whole-number field's own format", async () => {
+	it('reads a decimal point in a whole-number field: "1200.0" is 1,200, never 12,000 (#436)', async () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();
 		renderInApp(
@@ -269,10 +269,27 @@ describe("NumberField", () => {
 			/>,
 		);
 		const input = screen.getByRole("textbox");
-		await user.type(input, "1200.");
+		await user.type(input, "1200.0");
 		await user.tab();
 		expect(input).toHaveValue("1,200");
 		expect(onChange).toHaveBeenLastCalledWith(1200);
+	});
+
+	it('keeps every decimal typed in a whole-number field: "27.04" isn\'t rounded to a whole 27 (CR436-7)', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		renderInApp(
+			<NumberField
+				label="Age"
+				formatOptions={{ maximumFractionDigits: 0 }}
+				onChange={onChange}
+			/>,
+		);
+		const input = screen.getByRole("textbox");
+		await user.type(input, "27.04");
+		await user.tab();
+		expect(input).toHaveValue("27.04");
+		expect(onChange).toHaveBeenLastCalledWith(27.04);
 	});
 
 	it("hands out the number as shown, rounded by the format", async () => {

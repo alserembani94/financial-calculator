@@ -522,6 +522,57 @@ export function epfCases(W: EpfWords) {
 			expect(kept()).toBeNull();
 		});
 
+		it("reopens a saved item's 0.00 accounts empty, so typing there lands; saved unchanged, they stay 0 and keep the day entered (PM436-2)", async () => {
+			salary();
+			own([
+				{
+					...EPF_ITEM,
+					epf: { persaraan: 4_500_000, sejahtera: 0, fleksibel: 0 },
+				},
+			]);
+			const user = userEvent.setup();
+			await visit();
+			await user.click(editEpf());
+			expect(shown(W.persaraan)).toBe("RM 45,000.00");
+			expect(shown(W.sejahtera)).toBe("");
+			expect(shown(W.fleksibel)).toBe("");
+			expect(total()).toBe(norm(`${W.total} RM 45,000.00`));
+			// Saved as it opened: still 0, and not typed again, so the day entered stays.
+			await save();
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(keptEpf()).toMatchObject({
+				epf: { persaraan: 4_500_000, sejahtera: 0, fleksibel: 0 },
+				enteredOn: "2026-11-20",
+			});
+			// A click and typing in an empty account lands, and is saved.
+			await user.click(editEpf());
+			await user.click(box(W.sejahtera));
+			await user.keyboard("{End}94000");
+			await user.tab();
+			expect(shown(W.sejahtera)).toBe("RM 94,000.00");
+			await save();
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(keptEpf()).toMatchObject({
+				epf: { persaraan: 4_500_000, sejahtera: 9_400_000, fleksibel: 0 },
+				enteredOn: "2026-12-10",
+			});
+		});
+
+		it("leaves an account below 0.00 out of the total while it shows its error (QA436-4)", async () => {
+			salary();
+			const user = userEvent.setup();
+			await visit();
+			await user.click(editEpf());
+			await type(W.persaraan, "68000");
+			await type(W.sejahtera, "-500");
+			await type(W.fleksibel, "1");
+			await user.tab();
+			expect(total()).toBe(norm(`${W.total} RM 68,001.00`));
+			await type(W.sejahtera, "500");
+			await user.tab();
+			expect(total()).toBe(norm(`${W.total} RM 68,501.00`));
+		});
+
 		it("keeps an age typed with a fraction and says it isn't whole, rather than reading 27.5 as 275 (#436)", async () => {
 			const user = userEvent.setup();
 			await visit();
@@ -565,7 +616,8 @@ export function epfCases(W: EpfWords) {
 			await userEvent.setup().click(editEpf());
 			expect(within(sheet()).getByText(message(W.moved))).toBeInTheDocument();
 			expect(shown(W.akaun55)).toBe("RM 60,000.00");
-			expect(shown(W.emas)).toBe("RM 0.00");
+			// 0.00 opens empty (PM436-2).
+			expect(shown(W.emas)).toBe("");
 			expect(await axe(container)).toHaveNoViolations();
 			// Nothing is moved in storage until it's saved.
 			expect(keptEpf()?.epf).toEqual(EPF_ITEM.epf);

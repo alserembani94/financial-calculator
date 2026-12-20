@@ -6,7 +6,7 @@
 
 import type { Sen } from "#/design-system";
 import type { SavingsNow } from "#/salary/storage";
-import type { EpfAccounts, VoluntaryRoute } from "./epf";
+import type { AmountWrong, EpfAccounts, VoluntaryRoute } from "./epf";
 
 /**
  * The picker's three groups (copy §9), each with its kinds in the picker's order (prototype #284).
@@ -163,7 +163,7 @@ export interface YearAmount {
  */
 export const yearAmountProblem = (
 	amount: Sen | null,
-): "negative" | "year-too-large" | null =>
+): Exclude<AmountWrong, "too-large"> | "year-too-large" | null =>
 	amount === null
 		? null
 		: amount < 0

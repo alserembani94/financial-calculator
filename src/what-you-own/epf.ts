@@ -112,7 +112,10 @@ export const pastYearLimit = (
 ) =>
 	route === "simpan" && monthly !== null && monthly * 12 > VOLUNTARY_YEAR_LIMIT;
 
-/** An amount below 0.00, which the fields keep as typed so the form can say so (#436). */
+/**
+ * Why a typed amount can't be saved: below 0.00, which the fields keep as typed so the form can say
+ * so (#436), or above its most. A year's amount names its own "too large" (`yearAmountProblem`).
+ */
 export type AmountWrong = "negative" | "too-large";
 
 /** Why an account's figure can't be saved: below 0.00 or above the most (empty reads as 0.00). */

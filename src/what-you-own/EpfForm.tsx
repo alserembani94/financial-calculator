@@ -219,6 +219,17 @@ function ageProblem(
 const sameAccounts = (a: EpfAccounts, b: EpfAccounts) =>
 	JSON.stringify(a) === JSON.stringify(b);
 
+/** The accounts with each 0.00 as empty, so a saved item's empty account opens blank (PM436-2). */
+const emptyAtZero = (
+	accounts: Record<Under55Field | From55Field, Sen>,
+): Record<Under55Field | From55Field, Sen | null> =>
+	Object.fromEntries(
+		Object.entries(accounts).map(([field, value]) => [
+			field,
+			value === 0 ? null : value,
+		]),
+	) as Record<Under55Field | From55Field, Sen | null>;
+
 /**
  * EPF's form (copy §10.2, #279's resolution, #311): the accounts as the KWSP app shows them, three
  * under 55 and two from 55, by the age saved with Salary's details or, without one, the age asked
@@ -253,14 +264,15 @@ export function EpfForm({
 	const age = savedAge ?? typedAge;
 	const knownAge = age !== null && ageProblem(age) === null ? age : null;
 	// Both sets as the item shows them, so the fields keep what's typed when the age crosses 55.
-	// A new item's are empty, not 0.00 (#436).
+	// A new item's are empty, not 0.00 (#436), and so is a saved one's 0.00: empty reads as 0.00
+	// and saves as 0, and a click there can't land after the sen (PM436-2).
 	const [opened] = useState<Record<Under55Field | From55Field, Sen | null>>(
 		() =>
 			item
-				? {
+				? emptyAtZero({
 						...(accountsAt(item.epf, 0).accounts as EpfUnder55),
 						...(accountsAt(item.epf, AGE_MAX).accounts as EpfFrom55),
-					}
+					})
 				: {
 						persaraan: null,
 						sejahtera: null,
@@ -349,6 +361,12 @@ export function EpfForm({
 	const accountWrong = (field: Under55Field | From55Field) =>
 		typedIn(field) === opened[field] ? null : accountProblem(typedIn(field));
 	const wrongAccount = fields.find((field) => accountWrong(field) !== null);
+	// The total as typed, leaving out an account below 0.00: it can't be saved, and its error
+	// shows (QA436-4).
+	const total = fields.reduce((sum, field) => {
+		const value = typedIn(field) ?? 0;
+		return value < 0 ? sum : sum + value;
+	}, 0);
 	const paying = monthly !== null && monthly > 0;
 	const monthlyWrong = monthlyProblem(monthly);
 	const routeWrong = paying && route === null;
@@ -483,11 +501,11 @@ export function EpfForm({
 			<p
 				className="flex max-w-sm flex-wrap justify-between gap-x-3 text-body"
 				data-figure="total"
-				data-sen={epfTotal(accounts)}
+				data-sen={total}
 			>
 				<span>{FORM.total}</span>
 				<span className="min-w-0 tabular-nums wrap-anywhere">
-					{breakAfterCommas(formatRinggit(epfTotal(accounts)))}
+					{breakAfterCommas(formatRinggit(total))}
 				</span>
 			</p>
 			<p className="text-small text-content-secondary">{EPF.note}</p>

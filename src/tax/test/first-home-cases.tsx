@@ -345,6 +345,44 @@ export function firstHomeCases(W: FirstHomeWords) {
 			);
 		});
 
+		it("a minus typed over a saved statement figure says so and keeps the figure (CR436-1)", async () => {
+			savedSalary();
+			saveCommitments([HOUSE]);
+			savedTax({
+				lines: [
+					{
+						line: 1,
+						kind: "house",
+						countsAs: "firstHomeLoanInterest",
+						price: "low",
+					},
+				],
+			});
+			await visit();
+			const user = userEvent.setup();
+			const field = inRow().getByRole("textbox", {
+				name: fieldName(2026),
+			});
+			await user.type(field, "4000");
+			await user.tab();
+			await waitFor(() =>
+				expect(nbsp(read(row()))).toContain(W.yearFigure("RM 4,000.00", 2026)),
+			);
+			const saved = Number(sen("refund"));
+			await user.clear(field);
+			await user.type(field, "-500");
+			await user.tab();
+			expect(field).toHaveValue("-RM\u00a0500.00");
+			expect(field).toHaveAttribute("aria-invalid", "true");
+			expect(norm(read(row()))).toContain(norm(W.interestNegative));
+			expect(kept().years["2026"].statementInterest).toEqual([
+				{ line: 1, kind: "house", amount: 400_000 },
+			]);
+			expect(nbsp(read(row()))).toContain(W.yearFigure("RM 4,000.00", 2026));
+			expect(row()?.querySelector('[data-note="house-estimate"]')).toBeNull();
+			expect(Number(sen("refund"))).toBe(saved);
+		});
+
 		it("RM500,001 to RM750,000 counts up to RM5,000; above RM750,000 counts nothing and asks no interest", async () => {
 			savedSalary();
 			saveCommitments([HOUSE]);
