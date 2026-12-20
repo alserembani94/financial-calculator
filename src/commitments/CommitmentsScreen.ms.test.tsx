@@ -639,10 +639,12 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 			within(form).getByRole("textbox", { name: "Baki bayaran" }),
 			"4",
 		);
+		// 4 payments left are paid in 2 months: RM 480.00 over 2, under the average (#446).
+		expect(read(form)).toContain("Dikira sebagai RM 240.00 sebulan.");
 		await save(user, form);
 		await closed();
 		expect(read(list(LOANS))).toBe(
-			"Pinjaman dan kredit Beli sekarang, bayar kemudian Tinggal 4 bayaran Mungkin tiada dalam CCRIS RM 260.00 Jumlah sebulan RM 260.00 0 daripada 1 pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas. Semak secara percuma di eCCRIS. (dibuka dalam tab baharu) Apa itu CCRIS?",
+			"Pinjaman dan kredit Beli sekarang, bayar kemudian Tinggal 4 bayaran Mungkin tiada dalam CCRIS RM 240.00 Jumlah sebulan RM 240.00 0 daripada 1 pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas. Semak secara percuma di eCCRIS. (dibuka dalam tab baharu) Apa itu CCRIS?",
 		);
 	});
 
@@ -908,7 +910,8 @@ describe("Commitments in Malay: keeping the list current (#223)", () => {
 		expect(rowsOf(LOANS)).toEqual([
 			"Myvi Pinjaman kereta atau motosikal Tamat Januari 2027 RM 706.70",
 			"PTPTN atau pinjaman pendidikan Dijadual tamat pada Ogos 2026 Tidak dikira dalam jumlah sejak itu. Buang Masih membayar RM 178.13",
-			"Beli sekarang, bayar kemudian Tinggal 4 bayaran RM 260.00",
+			// 4 payments left this month, paid in 2 months (#446).
+			"Beli sekarang, bayar kemudian Tinggal 4 bayaran RM 240.00",
 		]);
 		expect(englishIn(read(container))).toEqual([]);
 		expect(await axe(container)).toHaveNoViolations();

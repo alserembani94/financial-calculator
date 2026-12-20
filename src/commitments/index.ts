@@ -425,16 +425,45 @@ export function cardMinimum(owed: Sen): Sen {
 export const fortnightlyToMonthly = (amount: Sen): Sen =>
 	Math.floor((amount * 26 + 6) / 12);
 
+/** The months `payments` made every two weeks are paid in, this one included: 13 take 6 (#223). */
+const fortnightMonths = (payments: number) => Math.ceil((payments * 6) / 13);
+
+/**
+ * A BNPL plan paid every two weeks, a month (#446): the average over a year
+ * (`fortnightlyToMonthly`), or, given its payments left, what they come to spread over the months
+ * they're paid in, halves up, whichever is lower. So 3 payments of RM 150.00 left, paid in 2
+ * months, count RM 225.00 a month, not the year's average of RM 325.00. Payments left never take
+ * fewer months than the average gives them, so the spread is never above it: 13 left, in 6 months,
+ * count exactly the average. The lower of the two is the owner's rule as written (#446).
+ */
+export function fortnightlyMonthly(amount: Sen, paymentsLeft?: number): Sen {
+	const average = fortnightlyToMonthly(amount);
+	// A plan with none left has nothing to spread: never a division by 0 months.
+	if (paymentsLeft === undefined || paymentsLeft < 1) return average;
+	const months = fortnightMonths(paymentsLeft);
+	const spread = Math.floor(
+		(2 * amount * paymentsLeft + months) / (2 * months),
+	);
+	return Math.min(average, spread);
+}
+
 /** A payment made once a year, a month: a twelfth, to the sen, halves up. */
 export const yearlyToMonthly = (amount: Sen): Sen =>
 	Math.floor((amount + 6) / 12);
 
-/** What a line counts a month, in sen. */
+/**
+ * What a line counts a month, in sen. A BNPL plan paid every two weeks counts its payments left
+ * over the months they take, when that's lower than the average (`fortnightlyMonthly`, #446).
+ */
 export function monthlyAmount(
-	line: Pick<Line, "kind" | "amount" | "often">,
+	line: Pick<Line, "kind" | "amount" | "often" | "paymentsLeft">,
 ): Sen {
 	if (line.kind === "card") return cardMinimum(line.amount);
-	if (line.often === "fortnightly") return fortnightlyToMonthly(line.amount);
+	if (line.often === "fortnightly")
+		return fortnightlyMonthly(
+			line.amount,
+			line.kind === "bnpl" ? line.paymentsLeft : undefined,
+		);
 	if (line.often === "yearly") return yearlyToMonthly(line.amount);
 	return line.amount;
 }
@@ -485,7 +514,7 @@ export function countdown(
 	if (count === undefined) return null;
 	const fortnightly = line.kind === "bnpl" && line.often === "fortnightly";
 	// The months it's paid in, the one entered included: 13 payments every two weeks take 6 months.
-	const months = fortnightly ? Math.ceil((count * 6) / 13) : count;
+	const months = fortnightly ? fortnightMonths(count) : count;
 	// Whole months since it was entered; never below 0, so a month ahead of today reads as today.
 	const since = Math.max(0, monthsBetween(line.enteredIn, month));
 	const ended = since >= months;
@@ -644,7 +673,8 @@ export function basisPoints(part: Sen, whole: Sen): number {
  * Each line's monthly amount, the lines in their groups, each group's total, and, given a
  * take-home a month, what's left after them with each part's share (#219). Given Salary's zakat a
  * month (#221), it's counted once with other monthly payments, unless a line is already zakat.
- * Given this month, "2026-12" (#223), each line with an end counts down to it, a line past its
+ * Given this month, "2026-12" (#223), each line with an end counts down to it (a BNPL plan paid
+ * every two weeks counts the payments left this month, #446), a line past its
  * last month is left out of every total, and each line gets its reminder; with none, every line
  * counts, as entered.
  */
@@ -659,7 +689,12 @@ export function commitments(
 		const now = month === null ? null : countdown(line, month);
 		groups[GROUP_OF[line.kind]].push({
 			line,
-			monthly: monthlyAmount(line),
+			// A BNPL plan's payments left as they stand this month (#446); an ended line as entered.
+			monthly: monthlyAmount(
+				month !== null && now !== null && !now.ended
+					? lineAsOf(line, month)
+					: line,
+			),
 			countdown: now,
 			ended: now?.ended ?? false,
 			reminder: month === null ? null : reminder(line, month),

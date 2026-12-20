@@ -869,12 +869,14 @@ const FORMS_221 = {
 		yearly: "Every year",
 		error: "Please enter payments left from 1 to 60",
 		counted: "Counted as RM 260.00 a month.",
+		// 4 payments left, paid in 2 months (#446).
+		countedLeft: "Counted as RM 240.00 a month.",
 		loans: "Loans and credit",
 		payments: "Other monthly payments",
 		rows: {
 			card: (month: string) =>
 				`Credit card Minimum: 5% of RM 3,000.00 · Statement, ${month} RM 150.00`,
-			bnpl: "Buy now, pay later 4 payments left RM 260.00",
+			bnpl: "Buy now, pay later 4 payments left RM 240.00",
 			insurance:
 				"Insurance or takaful RM 1,200.00 a year, counted as RM 100.00 a month RM 100.00",
 			other: "Other regular payment RM 90.00",
@@ -900,12 +902,13 @@ const FORMS_221 = {
 		yearly: "Setiap tahun",
 		error: "Sila masukkan baki bayaran dari 1 hingga 60",
 		counted: "Dikira sebagai RM 260.00 sebulan.",
+		countedLeft: "Dikira sebagai RM 240.00 sebulan.",
 		loans: "Pinjaman dan kredit",
 		payments: "Bayaran bulanan lain",
 		rows: {
 			card: (month: string) =>
 				`Kad kredit Minimum: 5% daripada RM 3,000.00 · Penyata ${month} RM 150.00`,
-			bnpl: "Beli sekarang, bayar kemudian Tinggal 4 bayaran RM 260.00",
+			bnpl: "Beli sekarang, bayar kemudian Tinggal 4 bayaran RM 240.00",
 			insurance:
 				"Insurans atau takaful RM 1,200.00 setahun, dikira sebagai RM 100.00 sebulan RM 100.00",
 			other: "Bayaran tetap lain RM 90.00",
@@ -983,6 +986,7 @@ for (const lang of ["en", "ms"] as const) {
 		await expect(left).toBeFocused();
 		await expect(dialog.getByText(W.error)).toBeVisible();
 		await page.keyboard.type("4");
+		await expect(dialog.getByText(W.countedLeft)).toBeVisible();
 		await page.keyboard.press("Enter");
 		await expect(dialog).toHaveCount(0);
 		await expect(page.getByRole("button", { name: W.add })).toBeFocused();
@@ -1018,7 +1022,7 @@ for (const lang of ["en", "ms"] as const) {
 			await page
 				.locator('main [data-figure="monthly"]')
 				.evaluateAll((els) => els.map((e) => e.getAttribute("data-sen"))),
-		).toEqual(["15000", "26000", "10000", "9000"]);
+		).toEqual(["15000", "24000", "10000", "9000"]);
 		const lines = (await stored(page))?.lines as Record<string, unknown>[];
 		expect(
 			lines.map(({ kind, often, statement, paymentsLeft, purpose }) => ({
