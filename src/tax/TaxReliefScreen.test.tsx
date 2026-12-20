@@ -466,3 +466,80 @@ describe("Tax relief in two columns from lg (#418)", () => {
 		expect(radio).toHaveFocus();
 	});
 });
+
+// The result and the explanations move between the columns as the window crosses lg; what's
+// focused or open in them is kept (CR418-1). And the order on each side of lg (CR418-3, QA418-2).
+describe("Tax relief crossing lg (#418 review)", () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	const heading = (name: string) => screen.getByRole("heading", { name });
+	const follows = (first: Element, then: Element) =>
+		Boolean(
+			first.compareDocumentPosition(then) & Node.DOCUMENT_POSITION_FOLLOWING,
+		);
+	const working = () =>
+		within(resultCard()).getByRole("button", {
+			name: "How this is worked out",
+		});
+
+	it("below lg reads the result, the questions, Limits used, then Good to know and the sources", async () => {
+		stubResizableWidth(false);
+		savedSalary();
+		await visit();
+		expect(document.querySelector("[data-column='result']")).toBeNull();
+		expect(document.querySelector("[data-column='more']")).toBeNull();
+		const limits = screen.getByRole("region", { name: "Limits used" });
+		expect(follows(resultCard(), yearGroup())).toBe(true);
+		expect(follows(yearGroup(), limits)).toBe(true);
+		expect(follows(limits, heading("Good to know"))).toBe(true);
+		expect(follows(heading("Good to know"), heading("Sources"))).toBe(true);
+	});
+
+	it("from lg puts Good to know and the sources under the questions, in the more column", async () => {
+		stubResizableWidth(true);
+		savedSalary();
+		await visit();
+		const more = document.querySelector("[data-column='more']");
+		expect(more?.contains(heading("Good to know"))).toBe(true);
+		expect(more?.contains(heading("Sources"))).toBe(true);
+		expect(
+			more?.contains(screen.getByRole("region", { name: "Limits used" })),
+		).toBe(false);
+	});
+
+	it("keeps How this is worked out open, and focused, both ways", async () => {
+		const width = stubResizableWidth(true);
+		savedSalary();
+		await visit();
+		const user = userEvent.setup();
+		await user.click(working());
+		expect(working()).toHaveAttribute("aria-expanded", "true");
+		expect(working()).toHaveFocus();
+		width.resize(false);
+		expect(document.querySelector("[data-column='result']")).toBeNull();
+		expect(working()).toHaveAttribute("aria-expanded", "true");
+		expect(working()).toHaveFocus();
+		width.resize(true);
+		expect(
+			document.querySelector("[data-column='result']")?.contains(working()),
+		).toBe(true);
+		expect(working()).toHaveAttribute("aria-expanded", "true");
+		expect(working()).toHaveFocus();
+	});
+
+	it("keeps the focus on a source link, both ways", async () => {
+		const width = stubResizableWidth(true);
+		savedSalary();
+		await visit();
+		const source = () =>
+			screen.getByRole("link", { name: new RegExp(`^${SOURCES[4][0]}`) });
+		act(() => source().focus());
+		width.resize(false);
+		expect(source()).toHaveFocus();
+		width.resize(true);
+		expect(source()).toHaveFocus();
+		expect(
+			document.querySelector("[data-column='more']")?.contains(source()),
+		).toBe(true);
+	});
+});

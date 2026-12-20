@@ -30,6 +30,7 @@ import {
 	TextField,
 	TwoColumnResult,
 	twoColumnPage,
+	useKeepFocusAcrossLayout,
 	Wordmark,
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
@@ -201,9 +202,6 @@ const DECIMAL_TYPED_MAX = 24;
  * "Add what you own", or the message in its place once the list is full: whichever shows takes
  * focus when the sheet closes and the button that opened it is gone.
  */
-/** The page's main: its width and padding, in one column or two (`twoColumnPage`). */
-const MAIN = "mx-auto w-full page-width px-(--gutter-page) py-6";
-const columns = twoColumnPage();
 const ADD_ID = "own-add";
 const FULL_ID = "own-full";
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
@@ -229,6 +227,9 @@ const loansFor = (
 const rowId = (item: Item) => `own-${item.id}`;
 /** An item's Edit button. */
 const editId = (item: Item) => `own-${item.id}-edit`;
+
+/** The page's places in one column or two (`twoColumnPage`). */
+const columns = twoColumnPage();
 
 /**
  * What you own (spec #306, #307): what the person owns, added by kind through a sheet, as
@@ -263,6 +264,10 @@ export function WhatYouOwnScreen() {
 function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 	const { PAGE } = useWords(WHAT_YOU_OWN_WORDS);
 	const wide = useMediaQuery(LG_QUERY);
+	// The results move between the columns as the page crosses `lg` (a window resized, text
+	// zoomed): their focus and the open working-out are kept through the move (CR418-1).
+	useKeepFocusAcrossLayout(wide);
+	const [workingOpen, setWorkingOpen] = useState(false);
 	const href = usePageHref();
 	// Commitments' lines as every page shows them: a link's while they show unsaved in this tab,
 	// else what's saved (#229).
@@ -570,6 +575,8 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 			<HowWorkedOut
 				fromLink={takeHome?.fromLink === true}
 				settings={settings}
+				open={workingOpen}
+				onOpen={setWorkingOpen}
 			/>
 		</>
 	);
@@ -648,7 +655,11 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 			    you can use it" on the right, in the column that stays in view while it fits (#284, 2);
 			    Against your commitments and How it's worked out under the list. Reading order follows
 			    the columns there. */}
-			<main className={columns.root({ className: MAIN })}>
+			<main
+				className={columns.root({
+					className: "mx-auto w-full page-width px-(--gutter-page) py-6",
+				})}
+			>
 				{/* The list keeps its place in the tree at every width, so crossing `lg` (a window
 				    resized, text zoomed) keeps what's focused in it; the results move. */}
 				<div data-column="inputs" className={columns.inputs()}>
@@ -1107,16 +1118,26 @@ function AgainstCommitments({
 function HowWorkedOut({
 	fromLink,
 	settings,
+	open,
+	onOpen,
 }: {
 	/** The take-home is a prefilled link's unsaved salary (#229): its line says so. */
 	fromLink: boolean;
 	/** What projections use (#316): every assumption said (ADR-0003). */
 	settings: ProjectionSettings;
+	/** Open: the page's, so it stays open as the block moves between the columns. */
+	open: boolean;
+	onOpen: (open: boolean) => void;
 }) {
 	const { WORKING, PROJECTION } = useWords(WHAT_YOU_OWN_WORDS);
 	const { working } = PROJECTION;
 	return (
-		<Disclosure title={WORKING.heading} level={2}>
+		<Disclosure
+			title={WORKING.heading}
+			level={2}
+			isExpanded={open}
+			onExpandedChange={onOpen}
+		>
 			<ul className="flex list-disc flex-col gap-1 ps-5 text-body wrap-break-word">
 				<li>{WORKING.values}</li>
 				<li>{WORKING.owe}</li>

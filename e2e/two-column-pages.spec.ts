@@ -19,6 +19,11 @@ interface Case {
 	sticks: "inputs" | "result";
 	/** Whether the page's heading is in the inputs column, or above both. */
 	headingAbove: boolean;
+	/**
+	 * Below lg, the result's figure and the first input it comes before (the hero before the lists,
+	 * as on phones): the pages whose result moves by width. The Simulator's doesn't.
+	 */
+	phoneOrder?: { result: string; input: string };
 }
 
 /** A saved salary alone: Tax relief's result and Limits used for what Salary counts. */
@@ -34,6 +39,10 @@ const BASE: Case[] = [
 		seed: seedTaxRelief,
 		sticks: "result",
 		headingAbove: false,
+		phoneOrder: {
+			result: "[data-figure=left-after]",
+			input: "#commitment-add",
+		},
 	},
 	{
 		path: "/tax-relief",
@@ -42,12 +51,14 @@ const BASE: Case[] = [
 		seed: seedSalary,
 		sticks: "result",
 		headingAbove: false,
+		phoneOrder: { result: "[data-figure=refund]", input: "[role=radiogroup]" },
 	},
 	{
 		path: "/what-you-own",
 		seed: (page) => seedSimulator(page),
 		sticks: "result",
 		headingAbove: false,
+		phoneOrder: { result: "[data-figure=net-worth]", input: "#own-add" },
 	},
 	{
 		path: "/simulator",
@@ -170,6 +181,27 @@ for (const c of CASES) {
 		);
 		expect(new Set(lefts).size).toBe(1);
 		expect(await sideways(page)).toBe(0);
+		if (!c.phoneOrder) return;
+		// The phone's order: the result before the inputs, in the page and on the screen.
+		const result = page.locator(`main ${c.phoneOrder.result}`).first();
+		const input = page.locator(`main ${c.phoneOrder.input}`).first();
+		expect(
+			await result.evaluate(
+				(a, b) =>
+					Boolean(
+						b &&
+							a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
+					),
+				await input.elementHandle(),
+			),
+		).toBe(true);
+		expect((await result.boundingBox())?.y ?? 0).toBeLessThan(
+			(await input.boundingBox())?.y ?? 0,
+		);
+		// The layout switches at lg itself (72.5rem), not a step before it: at 1159px the result
+		// and the rest aren't in their columns yet.
+		await expect(page.locator("main [data-column=result]")).toHaveCount(0);
+		await expect(page.locator("main [data-column=more]")).toHaveCount(0);
 	});
 }
 
@@ -210,4 +242,87 @@ for (const c of CASES.filter((c) => c.sticks === "result"))
 		const before = (await box(page, "result")).top;
 		await scrollBy(page, 300);
 		expect((await box(page, "result")).top).toBeLessThan(before - 150);
+	});
+
+// Crossing lg as the window is resized (or the text zoomed) draws the result and the rest in their
+// other place. What's focused in them stays focused, and an open "worked out" stays open
+// (CR418-1): 1440 -> 1100 -> 1440, with focus in the result, then on a link in the rest.
+const WORKED_OUT: Record<string, string> = {
+	"/tax-relief": "How this is worked out",
+	"/ms/tax-relief": "Cara ia dikira",
+	"/what-you-own": "How it's worked out",
+	"/ms/what-you-own": "Cara ia dikira",
+};
+
+/**
+ * A link in the rest that's there at every width (the CCRIS card's are only from lg). What you own's
+ * rest has none with these details; its "How it's worked out" is the rest's check.
+ */
+const MORE_LINK: Record<string, string> = {
+	"/commitments": "a[href^='https://www.akpk']",
+	"/tax-relief": "a[href^='https://www.hasil.gov.my']",
+};
+
+/** The focused element as a person would know it again: its text, target and open state. */
+const focused = (page: Page) =>
+	page.evaluate(() => {
+		const el = document.activeElement;
+		return el === document.body || !el
+			? null
+			: {
+					text: el.textContent?.trim() ?? "",
+					href: el.getAttribute("href"),
+					expanded: el.getAttribute("aria-expanded"),
+					column: el.closest("[data-column]")?.getAttribute("data-column"),
+				};
+	});
+
+async function crossLg(
+	page: Page,
+	expected: Awaited<ReturnType<typeof focused>>,
+) {
+	await page.setViewportSize({ width: 1100, height: 900 });
+	await expect(page.locator("main [data-column=result]")).toHaveCount(0);
+	expect({ ...(await focused(page)), column: undefined }).toEqual({
+		...expected,
+		column: undefined,
+	});
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await expect(page.locator("main [data-column=result]")).toHaveCount(1);
+	expect(await focused(page)).toEqual(expected);
+}
+
+for (const c of CASES.filter((c) => c.phoneOrder))
+	test(`${c.path}: crossing lg and back keeps the focus, and what's open, in the blocks that move`, async ({
+		page,
+	}) => {
+		await open(page, c, 1440);
+		const name = WORKED_OUT[c.path];
+		if (name) {
+			const trigger = page.getByRole("button", { name, exact: true });
+			await trigger.click();
+			await expect(trigger).toHaveAttribute("aria-expanded", "true");
+			await expect(trigger).toBeFocused();
+			const before = await focused(page);
+			expect(before?.expanded).toBe("true");
+			await crossLg(page, before);
+		}
+		// A link in the rest, under the inputs (a source, or Where to learn more's), where the page
+		// has one at every width; and the result's own link, if it has one.
+		const more = MORE_LINK[c.path.replace("/ms", "")];
+		const links = [
+			...(more
+				? [page.locator(`main [data-column=more] ${more}`).first()]
+				: []),
+			...(await page.locator("main [data-column=result] a[href]").all()).slice(
+				0,
+				1,
+			),
+		];
+		for (const link of links) {
+			await link.focus();
+			const before = await focused(page);
+			expect(before?.column).toMatch(/^(result|more)$/);
+			await crossLg(page, before);
+		}
 	});

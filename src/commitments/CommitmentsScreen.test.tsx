@@ -3022,6 +3022,24 @@ describe("Commitments: CCRIS (#226)", () => {
 			expect(within(list(LOANS)).getByText(/^3 of your 4/)).toBeInTheDocument();
 		});
 
+		it("crossing the width keeps the focus on the guarantor answer as the question moves (QA418-4)", async () => {
+			const width = stubResizableWidth(true);
+			savedLines(EXAMPLE);
+			await visit();
+			const no = () =>
+				within(guarantorGroups()[0]).getByRole("radio", { name: "No" });
+			act(() => no().focus());
+			width.resize(false);
+			expect(screen.queryByRole("region", { name: CARD })).toBeNull();
+			expect(no()).toHaveFocus();
+			width.resize(true);
+			expect(
+				within(screen.getByRole("region", { name: CARD })).getByRole("radio", {
+					name: "No",
+				}),
+			).toHaveFocus();
+		});
+
 		it("crossing the width with a tag's explainer open starts the other one closed, with focus on its button (CR226-4)", async () => {
 			const width = stubResizableWidth(true);
 			savedLines(EXAMPLE);
@@ -3191,6 +3209,23 @@ describe("Commitments: CCRIS (#226)", () => {
 describe("Commitments: where to learn more (#227)", () => {
 	const TITLE = "Where to learn more";
 	const learnMore = () => screen.getByRole("region", { name: TITLE });
+
+	it("keeps the focus on a link as the card moves across lg, both ways (CR418-1)", async () => {
+		const width = stubResizableWidth(true);
+		savedSalary();
+		savedLines(EXAMPLE);
+		await visit();
+		const second = () => within(learnMore()).getAllByRole("link")[1];
+		act(() => second().focus());
+		width.resize(false);
+		expect(document.querySelector("[data-column='more']")).toBeNull();
+		expect(second()).toHaveFocus();
+		width.resize(true);
+		expect(
+			document.querySelector("[data-column='more']")?.contains(learnMore()),
+		).toBe(true);
+		expect(second()).toHaveFocus();
+	});
 	/** The card's links, in order: text as read, address, tab and rel (copy §10, typed here). */
 	const LINKS = [
 		[

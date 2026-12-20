@@ -41,6 +41,9 @@ export interface NetWorthWords {
 	/** Commitments' kind names (its copy), as What you owe names a line with no name of its own. */
 	kinds: { house: string; card: string; personal: string; bnpl: string };
 	listHeading: string;
+	/** "Against your commitments" and "How it's worked out" (copy §8, §22): they move at lg. */
+	againstHeading: string;
+	workingHeading: string;
 }
 
 const norm = (value: string) =>
@@ -581,6 +584,37 @@ export function netWorthCases(W: NetWorthWords) {
 				width.resize(true);
 				expect(column()).not.toBeNull();
 				expect(button).toHaveFocus();
+			});
+
+			it("keeps How it's worked out open and focused, and a link's focus in Against your commitments, both ways (CR418-1)", async () => {
+				const width = stubResizableWidth(true);
+				tall(300);
+				own(ITEMS.slice(1));
+				await visit();
+				const working = () =>
+					screen.getByRole("button", { name: W.workingHeading });
+				act(() => working().click());
+				act(() => working().focus());
+				expect(working()).toHaveAttribute("aria-expanded", "true");
+				width.resize(false);
+				expect(column()).toBeNull();
+				expect(working()).toHaveAttribute("aria-expanded", "true");
+				expect(working()).toHaveFocus();
+				width.resize(true);
+				expect(
+					document.querySelector("[data-column='more']")?.contains(working()),
+				).toBe(true);
+				expect(working()).toHaveAttribute("aria-expanded", "true");
+				expect(working()).toHaveFocus();
+				const link = () =>
+					within(
+						screen.getByRole("region", { name: W.againstHeading }),
+					).getAllByRole("link")[0];
+				act(() => link().focus());
+				width.resize(false);
+				expect(link()).toHaveFocus();
+				width.resize(true);
+				expect(link()).toHaveFocus();
 			});
 
 			it("never sticks on a phone, whatever its height", async () => {

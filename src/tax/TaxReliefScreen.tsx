@@ -19,6 +19,7 @@ import {
 	ResultFigure,
 	TwoColumnResult,
 	twoColumnPage,
+	useKeepFocusAcrossLayout,
 	Wordmark,
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
@@ -101,9 +102,6 @@ import { isOffered, openingYear } from "./year";
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
 /** "How tax relief works" (#334), linked from the page's top (copy §2 `page.toGuide`, PM334-4). */
 const GUIDE = sitePath("reliefs");
-/** The page's main: its width and padding, in one column or two (`twoColumnPage`). */
-const MAIN = "mx-auto w-full page-width px-(--gutter-page) py-6";
-const columns = twoColumnPage();
 const GUIDE_LINK_ID = "tax-relief-to-guide";
 
 /** The saved salary the page reads: whole Details with the options its figures depend on. */
@@ -145,6 +143,9 @@ function salaryFrom({ saved, unsaved }: Shown): SalaryShown | null {
 	if (!isComplete(details)) return null;
 	return { details, options: { skbbk, zakat, wifeDeduction } };
 }
+
+/** The page's places in one column or two (`twoColumnPage`). */
+const columns = twoColumnPage();
 
 /**
  * Tax relief (spec #305, #326, #327): the possible refund when the person files, from their saved
@@ -231,6 +232,10 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
 	// Limits used: under the result from `lg`, after the list on phones.
 	const wide = useMediaQuery(LG_QUERY);
+	// The result moves between the columns as the page crosses `lg` (a window resized, text
+	// zoomed): its focus and its open working-out are kept through the move (CR418-1).
+	useKeepFocusAcrossLayout(wide);
+	const [workingOpen, setWorkingOpen] = useState(false);
 	// Where focus goes once the sheet has closed, when what opened it is gone or has moved: a
 	// removed entry's row (Add), an edited entry's button, or the message once the list is full.
 	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
@@ -337,18 +342,16 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 			</p>
 		</div>
 	);
-	const shownResult = (
-		<div>
-			{figures ? (
-				<Result
-					figures={figures}
-					year={year}
-					fromLink={shown.unsaved !== null}
-				/>
-			) : (
-				<NoSalary />
-			)}
-		</div>
+	const shownResult = figures ? (
+		<Result
+			figures={figures}
+			year={year}
+			fromLink={shown.unsaved !== null}
+			workingOpen={workingOpen}
+			onWorkingOpen={setWorkingOpen}
+		/>
+	) : (
+		<NoSalary />
 	);
 	const inputs = (
 		<>
@@ -447,7 +450,11 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 			    the top and the questions on the left; the result with Limits used on the right, in the
 			    column that stays in view while it fits; good to know and the sources under the
 			    questions. Reading order follows the columns there. */}
-			<main className={columns.root({ className: MAIN })}>
+			<main
+				className={columns.root({
+					className: "mx-auto w-full page-width px-(--gutter-page) py-6",
+				})}
+			>
 				{/* The questions keep their place in the tree at every width, so crossing `lg` (a
 				    window resized, text zoomed) keeps what's open and focused in them; the result,
 				    Limits used and the rest move. */}
@@ -567,11 +574,16 @@ function Result({
 	figures,
 	year,
 	fromLink,
+	workingOpen,
+	onWorkingOpen,
 }: {
 	figures: TaxYear;
 	year: Year;
 	/** The salary is a prefilled link's, unsaved (#332): the lines naming it say so (PM332-1). */
 	fromLink: boolean;
+	/** "How this is worked out" is open: the page's, so it stays open as the result moves. */
+	workingOpen: boolean;
+	onWorkingOpen: (open: boolean) => void;
 }) {
 	const { RESULT } = useWords(TAX_WORDS);
 	const { pcbYear, taxAfter, refund, tp1, zakat } = figures;
@@ -628,7 +640,12 @@ function Result({
 							</p>
 						) : null}
 					</div>
-					<Working figures={figures} year={year} />
+					<Working
+						figures={figures}
+						year={year}
+						open={workingOpen}
+						onOpen={onWorkingOpen}
+					/>
 					<p>{RESULT.payslipGap}</p>
 					<p>{RESULT.mayOwe}</p>
 					<p>{RESULT.takeHome}</p>
@@ -650,7 +667,17 @@ function Result({
  * above it, when even the amount alone is wider than the card (a large salary at 200% text on a
  * 320px phone). `AmountRow` itself isn't used: its quiet "RM" is too faint on the result card.
  */
-function Working({ figures, year }: { figures: TaxYear; year: Year }) {
+function Working({
+	figures,
+	year,
+	open,
+	onOpen,
+}: {
+	figures: TaxYear;
+	year: Year;
+	open: boolean;
+	onOpen: (open: boolean) => void;
+}) {
 	const { WORKING } = useWords(TAX_WORDS);
 	const w = figures.working;
 	const rows: [string, Sen, string][] = [
@@ -666,7 +693,12 @@ function Working({ figures, year }: { figures: TaxYear; year: Year }) {
 		[WORKING.refund, figures.refund, "working-refund"],
 	];
 	return (
-		<Disclosure title={WORKING.title} level={3}>
+		<Disclosure
+			title={WORKING.title}
+			level={3}
+			isExpanded={open}
+			onExpandedChange={onOpen}
+		>
 			<ul
 				className="divide-y divide-line-neutral text-content-primary"
 				data-working=""

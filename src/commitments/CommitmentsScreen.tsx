@@ -26,6 +26,7 @@ import {
 	TextField,
 	TwoColumnResult,
 	twoColumnPage,
+	useKeepFocusAcrossLayout,
 	Wordmark,
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
@@ -150,9 +151,6 @@ type Entry = Omit<Line, "id" | "kind" | "enteredIn">;
  * The form's fields' fixed ids (#206): one form shows at a time, so they're never repeated. Only
  * the amount has a `name`, its link key (#193, #209); the details are no link's key, so no name.
  */
-/** The page's main: its width and padding, in one column or two (`twoColumnPage`). */
-const MAIN = "mx-auto w-full page-width px-(--gutter-page) py-6";
-const columns = twoColumnPage();
 const AMOUNT_ID = "commitment-amount";
 const NAME_ID = "commitment-name";
 const STATEMENT_ID = "commitment-statement";
@@ -193,6 +191,9 @@ const rowId = (line: Line) => `commitment-${line.id}`;
 const editId = (line: Line) => `commitment-${line.id}-edit`;
 /** A line's name as shown in its edit button: it describes an ended line's actions (QA223-3). */
 const nameId = (line: Line) => `commitment-${line.id}-name`;
+
+/** The page's places in one column or two (`twoColumnPage`). */
+const columns = twoColumnPage();
 
 /**
  * Commitments (spec #205, #218): the person's loans and other monthly payments, added through a
@@ -249,6 +250,10 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 	// Laptops get the CCRIS card in the results column; phones the summary line and the guarantor
 	// card under the lists (#226). One or the other is in the page, never both.
 	const wide = useMediaQuery(LG_QUERY);
+	// The hero and the cards move between the columns as the page crosses `lg` (a window resized,
+	// text zoomed), and the guarantor question between the lists and the CCRIS card: focus in them
+	// is kept through the move (CR418-1, QA418-4).
+	useKeepFocusAcrossLayout(wide);
 	const [blocked, setBlocked] = useState(stored.blocked);
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
 	// Read as the page arrives, as Your map reads the saved Details, and again after Save or Discard.
@@ -410,15 +415,12 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 			<p className="text-small text-content-secondary">{PAGE.privacy}</p>
 		</div>
 	);
-	const hero = (
-		<div>
-			{result.leftAfter && takeHome ? (
-				<Hero leftAfter={result.leftAfter} takeHome={takeHome} />
-			) : (
-				<NoSalary />
-			)}
-		</div>
-	);
+	const hero =
+		result.leftAfter && takeHome ? (
+			<Hero leftAfter={result.leftAfter} takeHome={takeHome} />
+		) : (
+			<NoSalary />
+		);
 	const lists = (
 		<div className="flex flex-col gap-6">
 			{!listed ? (
@@ -553,7 +555,11 @@ function CommitmentsPage({ arrival }: { arrival: Arrival }) {
 			    column that stays in view while it fits; DSR, NDI, the CCRIS card, learn more and the foot
 			    under the lists. DSR and NDI stay out of the right column: with them it's ~1,300px tall
 			    at 1440px and would never stick (#418 builder.md). Reading order follows the columns. */}
-			<main className={columns.root({ className: MAIN })}>
+			<main
+				className={columns.root({
+					className: "mx-auto w-full page-width px-(--gutter-page) py-6",
+				})}
+			>
 				{/* The lists keep their place in the tree at every width, so crossing `lg` (a window
 				    resized, text zoomed) keeps what's open and focused in them (CR226-4); the hero and
 				    the cards move. */}
