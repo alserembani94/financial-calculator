@@ -2,11 +2,13 @@
 // plus arrange mode (drag, corner resize, long press on phone, size button, hide/add back,
 // arrow keys, live region). Plain pointer events stand in for React Aria useMove/useLongPress.
 import {
+	Check,
 	ChevronLeft,
 	ChevronRight,
 	EyeOff,
 	GripVertical,
 	LayoutGrid,
+	MoreHorizontal,
 	MoveDiagonal2,
 	Plus,
 	RotateCcw,
@@ -18,6 +20,16 @@ import {
 	useRef,
 	useState,
 } from "react";
+import {
+	Header,
+	Menu,
+	MenuItem,
+	MenuSection,
+	MenuTrigger,
+	Popover,
+	Button as RacButton,
+	Separator,
+} from "react-aria-components";
 import {
 	DESKTOP_SIZES,
 	type Item,
@@ -89,7 +101,6 @@ export function BentoPrototype({
 	} | null>(null);
 
 	const placed = place(layout.items, cols);
-	const selTile = arranging ? placed.find((t) => t.id === selected) : undefined;
 	const sizeKey = (p: { w: number; h: number }) => `${p.w}x${p.h}`;
 	const sizeName = (p: { w: number; h: number }) =>
 		(phone ? w.phoneSize[sizeKey(p)] : w.sizes[sizeKey(p)]) ?? sizeKey(p);
@@ -388,75 +399,6 @@ export function BentoPrototype({
 			</p>
 
 			{arranging && (
-				<div className="sticky top-2 z-20 mt-3 rounded-card border border-line-neutral bg-surface-elevated p-3 shadow-overlay">
-					{selTile ? (
-						<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-							<p className="font-semibold">{TILE_TITLE[selTile.id][lang]}</p>
-							{((it) => {
-								const title = TILE_TITLE[it.id][lang];
-								return (
-									<div className="flex flex-wrap items-center gap-2">
-										<Ctl label={w.earlier} onPress={() => step(it.id, -1)}>
-											<ChevronLeft size={18} />
-										</Ctl>
-										<Ctl label={w.later} onPress={() => step(it.id, 1)}>
-											<ChevronRight size={18} />
-										</Ctl>
-										<fieldset className="flex flex-wrap items-center gap-1">
-											<legend className="sr-only">{`${w.size}: ${title}`}</legend>
-											{sizes[it.id]
-												.filter((z) => z.w <= cols)
-												.map((z) => {
-													const on = z.w === it.w && z.h === it.h;
-													const name = phone ? sizeLong(z) : sizeName(z);
-													return (
-														<button
-															key={sizeKey(z)}
-															type="button"
-															data-control
-															aria-pressed={on}
-															aria-label={name}
-															title={name}
-															onClick={() => setSize(it.id, z)}
-															className={`inline-flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-control border px-2 ${
-																on
-																	? "border-interactive-primary bg-interactive-subtle text-interactive-primary"
-																	: "border-line-neutral bg-surface-elevated"
-															}`}
-														>
-															<span
-																aria-hidden
-																className={`block rounded-sm border-2 ${on ? "border-interactive-primary bg-interactive-primary" : "border-content-tertiary"}`}
-																style={{
-																	width: `${z.w * 0.45}rem`,
-																	height: `${z.h * 0.45}rem`,
-																}}
-															/>
-															<span className="text-small leading-none">
-																{phone
-																	? w.phoneSize[sizeKey(z)]
-																	: sizeKey(z).replace("x", "×")}
-															</span>
-														</button>
-													);
-												})}
-										</fieldset>
-										<Ctl
-											label={`${w.hide} ${title}`}
-											onPress={() => hide(it.id)}
-										>
-											<EyeOff size={18} />
-										</Ctl>
-									</div>
-								);
-							})(selTile)}
-						</div>
-					) : (
-						<p className="text-small text-content-secondary">{w.selectFirst}</p>
-					)}
-				</div>
-			)}
-			{arranging && (
 				<p className="mt-3 max-w-[68ch] rounded-control bg-surface-accent p-3 text-small">
 					{phone ? w.arrangeHelpPhone : w.arrangeHelpDesk}
 				</p>
@@ -519,7 +461,7 @@ export function BentoPrototype({
 									aria-label={describe(it.id, layout.items)}
 									onKeyDown={(e) => onKey(e, it.id)}
 									onClick={() => setSelected(it.id)}
-									className="flex min-h-11 items-center gap-2 rounded-control text-start"
+									className={`flex min-h-11 items-center gap-2 rounded-control text-start ${phone ? "" : "pe-12"}`}
 								>
 									<GripVertical
 										aria-hidden
@@ -528,6 +470,24 @@ export function BentoPrototype({
 									/>
 									<span className="font-semibold">{title}</span>
 								</button>
+							) : null}
+							{arranging ? (
+								<TileMenu
+									label={`${w.options}: ${title}`}
+									bottom={phone}
+									w={w}
+									sizes={sizes[it.id].filter((z) => z.w <= cols)}
+									current={it}
+									sizeLabel={(z) =>
+										phone
+											? `${w.phoneSize[sizeKey(z)]} · ${sizeLong(z)}`
+											: `${sizeKey(z).replace("x", "×")} · ${sizeName(z)}`
+									}
+									onEarlier={() => step(it.id, -1)}
+									onLater={() => step(it.id, 1)}
+									onSize={(z) => setSize(it.id, z)}
+									onHide={() => hide(it.id)}
+								/>
 							) : (
 								<a
 									href={`#${TILE_PAGE[it.id].en.toLowerCase().replaceAll(" ", "-")}`}
@@ -540,7 +500,9 @@ export function BentoPrototype({
 							)}
 							<div
 								className={
-									arranging ? "pointer-events-none mt-1 opacity-60" : "mt-1"
+									arranging
+										? `pointer-events-none mt-1 opacity-60 ${phone ? "pb-12" : ""}`
+										: "mt-1"
 								}
 								aria-hidden={arranging}
 							>
@@ -624,31 +586,6 @@ export function BentoPrototype({
 				<span className="text-content-secondary">{said || "—"}</span>
 			</p>
 		</div>
-	);
-}
-
-function Ctl({
-	label,
-	onPress,
-	children,
-	wide,
-}: {
-	label: string;
-	onPress: () => void;
-	children: React.ReactNode;
-	wide?: boolean;
-}) {
-	return (
-		<button
-			type="button"
-			data-control
-			aria-label={label}
-			title={label}
-			onClick={onPress}
-			className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-control border border-line-neutral bg-surface-elevated ${wide ? "px-3" : "min-w-11"}`}
-		>
-			{children}
-		</button>
 	);
 }
 
@@ -1000,4 +937,105 @@ function cellUnder(
 		top += rows[r] + gap;
 	}
 	return { col, row: Math.max(0, row) };
+}
+
+/** One menu per tile in arrange mode: move, every allowed size with its shape, hide. */
+function TileMenu({
+	label,
+	bottom,
+	w,
+	sizes,
+	current,
+	sizeLabel,
+	onEarlier,
+	onLater,
+	onSize,
+	onHide,
+}: {
+	label: string;
+	bottom: boolean;
+	w: (typeof W)[Lang];
+	sizes: { w: number; h: number }[];
+	current: { w: number; h: number };
+	sizeLabel: (z: { w: number; h: number }) => string;
+	onEarlier: () => void;
+	onLater: () => void;
+	onSize: (z: { w: number; h: number }) => void;
+	onHide: () => void;
+}) {
+	const key = (z: { w: number; h: number }) => `${z.w}x${z.h}`;
+	const item =
+		"flex min-h-11 cursor-default items-center gap-3 rounded-control px-3 outline-none data-focused:bg-interactive-subtle data-selected:text-interactive-primary";
+	return (
+		<MenuTrigger>
+			<RacButton
+				aria-label={label}
+				data-control
+				className={`absolute right-3 ${bottom ? "bottom-3" : "top-3"} grid size-11 place-items-center rounded-control border border-line-neutral bg-surface-elevated data-focus-visible:outline-2 data-focus-visible:outline-interactive-primary data-pressed:bg-interactive-subtle`}
+			>
+				<MoreHorizontal aria-hidden size={20} />
+			</RacButton>
+			<Popover
+				placement="bottom end"
+				className="min-w-56 rounded-card border border-line-neutral bg-surface-elevated p-1 shadow-overlay"
+			>
+				<Menu className="outline-none">
+					<MenuSection>
+						<MenuItem className={item} onAction={onEarlier}>
+							<ChevronLeft aria-hidden size={18} />
+							{w.earlier}
+						</MenuItem>
+						<MenuItem className={item} onAction={onLater}>
+							<ChevronRight aria-hidden size={18} />
+							{w.later}
+						</MenuItem>
+					</MenuSection>
+					<Separator className="my-1 border-t border-line-neutral" />
+					<MenuSection
+						selectionMode="single"
+						disallowEmptySelection
+						selectedKeys={[key(current)]}
+						onSelectionChange={(keys) => {
+							const k = [...keys][0];
+							const z = sizes.find((s) => key(s) === k);
+							if (z) onSize(z);
+						}}
+					>
+						<Header className="px-3 pt-1 pb-1 text-small text-content-secondary">
+							{w.size}
+						</Header>
+						{sizes.map((z) => (
+							<MenuItem
+								key={key(z)}
+								id={key(z)}
+								className={item}
+								textValue={sizeLabel(z)}
+							>
+								{({ isSelected }) => (
+									<>
+										<span className="grid w-7 place-items-center" aria-hidden>
+											<span
+												className={`block rounded-sm border-2 ${isSelected ? "border-interactive-primary bg-interactive-primary" : "border-content-tertiary"}`}
+												style={{
+													width: `${z.w * 0.4}rem`,
+													height: `${z.h * 0.4}rem`,
+												}}
+											/>
+										</span>
+										<span className="flex-1">{sizeLabel(z)}</span>
+										{isSelected && <Check aria-hidden size={18} />}
+									</>
+								)}
+							</MenuItem>
+						))}
+					</MenuSection>
+					<Separator className="my-1 border-t border-line-neutral" />
+					<MenuItem className={item} onAction={onHide}>
+						<EyeOff aria-hidden size={18} />
+						{w.hide}
+					</MenuItem>
+				</Menu>
+			</Popover>
+		</MenuTrigger>
+	);
 }
