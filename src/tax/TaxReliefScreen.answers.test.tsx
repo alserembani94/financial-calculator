@@ -52,11 +52,11 @@ answersCases({
 	resultNone: "No refund from what's entered here.",
 	pcbYear: "PCB for the year",
 	pcbSalary: (pcb) =>
-		`From Salary: ${pcb} a month; the year adds up the 12 deductions as LHDN's method works them out, each rounded up to 5 sen`,
+		`From Salary: ${pcb} a month; the year is the 12 deductions LHDN's method makes, each rounded up to 5 sen`,
 	pcbTp1: (pcb) =>
-		`${pcb} a month with the reliefs on your Form TP1; the year adds up the 12 deductions as LHDN's method works them out, each rounded up to 5 sen`,
+		`${pcb} a month with the reliefs on your Form TP1; the year is the 12 deductions LHDN's method makes, each rounded up to 5 sen`,
 	pcbZakat: (pcb, zakat) =>
-		`${pcb} a month, less ${zakat} of zakat your employer takes; the year adds up the 12 deductions as LHDN's method works them out, each rounded up to 5 sen`,
+		`${pcb} a month, less ${zakat} of zakat your employer takes; the year is the 12 deductions LHDN's method makes, each rounded up to 5 sen`,
 	zakatAmount: (zakat) => `Zakat, as a rebate: ${zakat}`,
 	zakatQuestion: "How is your zakat paid?",
 	zakatPayroll: "My employer takes it off my PCB (through payroll or Form TP1)",

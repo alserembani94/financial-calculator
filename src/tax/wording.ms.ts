@@ -1,6 +1,7 @@
 // Halaman Pelepasan cukai dalam bahasa Melayu (#326): setiap rentetan daripada
 // docs/research/tax-relief-copy.md, ditulis daripada maksudnya (brand.md, suara Melayu).
 
+import { PCB_MINIMUM } from "#/breakdown";
 import { AMOUNT_MAX } from "#/commitments";
 import { formatRinggit, type Sen } from "#/design-system";
 import { formatDate, type Words } from "#/site/language";
@@ -33,7 +34,13 @@ export const RESULT: Words<typeof en.RESULT> = {
 				? ""
 				: `, tolak zakat ${formatRinggit(how.payrollZakat)} yang dipotong oleh majikan`;
 		const months =
-			"; jumlah setahun ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen";
+			pcb === 0
+				? ""
+				: `; jumlah setahun ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen${
+						pcb < PCB_MINIMUM
+							? `, dan tiada potongan pada bulan yang PCBnya kurang daripada ${formatRinggit(PCB_MINIMUM)}, jadi cukai itu dipotong pada bulan-bulan berikutnya`
+							: ""
+					}`;
 		return how.from === "tp1"
 			? `${formatRinggit(pcb)} sebulan dengan pelepasan dalam Borang TP1 anda${zakat}${months}`
 			: how.from === "withoutTp1"
@@ -52,7 +59,7 @@ export const RESULT: Words<typeof en.RESULT> = {
 	estimate:
 		"Ini anggaran. LHDN yang menentukan apa yang diterima semasa menilai borang cukai anda.",
 	payslipGap:
-		"PCB dalam slip gaji anda dikira bulan demi bulan dengan kaedah dan pembundaran LHDN, jadi PCB sebenar bagi setahun mungkin berbeza sedikit.",
+		"PCB dalam slip gaji anda masih boleh berbeza sedikit daripada kiraan Petawang, contohnya dalam cara pelepasan KWSP diagihkan sepanjang tahun.",
 	none: "Tiada bayaran balik daripada apa yang dimasukkan di sini.",
 	tp1Yes:
 		"Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma dan zakat yang dibayar di luar potongan gaji.",
@@ -63,7 +70,7 @@ export const RESULT: Words<typeof en.RESULT> = {
 	mayOwe:
 		"Cukai tambahan masih boleh dikenakan semasa anda mengisi borang cukai, atas sebab yang Petawang tidak tahu, seperti bonus, elaun, sewa yang diterima, atau PCB yang dipotong terlalu rendah.",
 	takeHome:
-		"Gaji bersih di halaman Gaji tidak berubah: ia sama dengan slip gaji anda.",
+		"Gaji bersih di halaman Gaji tidak berubah. Angka itu ialah purata sebulan: dengan kaedah bulan demi bulan LHDN, PCB dalam slip gaji anda, dan gaji bersihnya, boleh berbeza dari bulan ke bulan.",
 	rules: (year) =>
 		`Menggunakan peraturan tahun ${year}, daripada gaji yang anda simpan.`,
 	rulesFromLink: (year) =>
