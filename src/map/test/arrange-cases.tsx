@@ -850,6 +850,43 @@ export function mapArrangeCases(W: ArrangeWords) {
 			}
 		});
 
+		it("another tab's change while a tile is picked: the pick is put down, so Escape never writes the old order over it (RE424-1)", async () => {
+			const user = userEvent.setup();
+			salary();
+			await visit();
+			await arrange(user);
+			titleButton(W.titles.buffer).focus();
+			await user.keyboard(" ");
+			await user.keyboard("{ArrowRight}");
+			// Another tab hides Tax relief on desktop; a clear() elsewhere sends a null key.
+			const desktop = [
+				{ id: "left", w: 2, h: 2 },
+				{ id: "takehome", w: 2, h: 1 },
+				{ id: "buffer", w: 1, h: 1 },
+				{ id: "retire", w: 2, h: 1 },
+				{ id: "owe", w: 1, h: 1 },
+				{ id: "networth", w: 1, h: 1 },
+			];
+			const other = {
+				version: 1,
+				desktop: { order: desktop, hidden: ["tax"] },
+				phone: kept()?.phone,
+			};
+			localStorage.setItem(mapLayoutStorageKey, JSON.stringify(other));
+			act(() => {
+				window.dispatchEvent(new StorageEvent("storage", { key: null }));
+			});
+			expect(titleButton(W.titles.buffer)).toHaveAttribute(
+				"aria-pressed",
+				"false",
+			);
+			expect(order()).not.toContain("tax");
+			titleButton(W.titles.buffer).focus();
+			await user.keyboard("{Escape}");
+			await user.keyboard("{ArrowLeft}");
+			expect(kept()?.desktop).toEqual(other.desktop);
+		});
+
 		it("Clear saved details removes the layout", async () => {
 			const user = userEvent.setup();
 			salary();

@@ -17,7 +17,7 @@ export const HIDDEN: Words<typeof en.HIDDEN> = {
 	heading: "Petak tersembunyi",
 	none: "Tiada petak tersembunyi. Petak yang anda sembunyikan akan muncul di sini.",
 	addBack: "Papar semula",
-	all: "Semua petak disembunyikan. Pilih Susun petak untuk memaparkannya semula.",
+	all: "Semua petak tersembunyi. Pilih Susun petak untuk memaparkannya semula.",
 };
 
 export const MENU: Words<typeof en.MENU> = {
@@ -43,16 +43,17 @@ export const SAID: Words<typeof en.SAID> = {
 		`${title} diangkat. Alihkan dengan kekunci anak panah, kemudian tekan Space untuk meletakkannya atau Escape untuk mengembalikannya.`,
 	dropped: (title: string) => `${title} diletakkan.`,
 	layoutChanged: (title: string) =>
-		`${title} diletakkan kerana lebar skrin telah menukar susunan petak. Tekan Space untuk mengangkatnya semula.`,
+		`${title} diletakkan kerana susunan petak berubah mengikut lebar skrin. Tekan Space untuk mengangkatnya semula.`,
 	cancelled: (title: string) => `${title} dikembalikan ke tempat asalnya.`,
 	hidden: (title: string) =>
 		`${title} disembunyikan dan dialihkan ke Petak tersembunyi.`,
 	shown: (title: string) => `${title} dipaparkan semula.`,
 	edge: {
-		left: (title: string) => `${title} tidak boleh dialih lebih ke depan.`,
-		right: (title: string) => `${title} tidak boleh dialih lebih ke belakang.`,
-		up: (title: string) => `${title} tidak boleh dialih lebih ke atas.`,
-		down: (title: string) => `${title} tidak boleh dialih lebih ke bawah.`,
+		left: (title: string) => `${title} tidak dapat dialihkan lagi ke depan.`,
+		right: (title: string) =>
+			`${title} tidak dapat dialihkan lagi ke belakang.`,
+		up: (title: string) => `${title} tidak dapat dialihkan lagi ke atas.`,
+		down: (title: string) => `${title} tidak dapat dialihkan lagi ke bawah.`,
 	},
 	reset: "Semua petak kembali ke susunan asal.",
 };

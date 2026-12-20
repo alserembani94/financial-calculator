@@ -303,6 +303,44 @@ for (const prefix of ["", "/ms"] as const)
 		expect(await outOfTiles(page)).toEqual([]);
 	});
 
+for (const prefix of ["", "/ms"] as const)
+	test(`${prefix || "/en"}: a tile picked at 900px, then 600px: put down and said, focus stays on it, the phone layout untouched (RE424-2)`, async ({
+		page,
+	}) => {
+		const W = WORDS[prefix];
+		const grid = page.locator("ul:has(> li[data-tile])");
+		await page.setViewportSize({ width: 900, height: 900 });
+		await seed(page);
+		await openMap(page, prefix);
+		await expect(grid).toHaveAttribute("data-columns", "3");
+		await page.getByRole("button", { name: W.start }).click();
+		const title = page.locator('li[data-tile="networth"] [data-tile-title]');
+		await title.focus();
+		await page.keyboard.press("Space");
+		await page.keyboard.press("ArrowRight");
+		// Past the move's own few frames of keeping focus, so what's checked below is the width
+		// change's doing.
+		await page.waitForTimeout(300);
+		const moved = await page.evaluate(
+			(key) => localStorage.getItem(key),
+			LAYOUT_KEY,
+		);
+		await page.setViewportSize({ width: 600, height: 900 });
+		await expect(grid).toHaveAttribute("data-columns", "2");
+		await expect(title).toHaveAttribute("aria-pressed", "false");
+		await expect(page.locator("[data-arrange-status]")).toContainText(
+			prefix === "/ms"
+				? `${W.networth} diletakkan kerana susunan petak berubah mengikut lebar skrin`
+				: `${W.networth} put down, because the screen's width`,
+		);
+		await expect(title).toBeFocused();
+		await page.keyboard.press("ArrowRight");
+		await page.keyboard.press("Escape");
+		expect(
+			await page.evaluate((key) => localStorage.getItem(key), LAYOUT_KEY),
+		).toBe(moved);
+	});
+
 test("the kept layout: hidden on phone only, drawn on desktop; read back on the next visit", async ({
 	page,
 }) => {
@@ -459,6 +497,16 @@ for (const prefix of ["", "/ms"] as const)
 				await page.getByRole("menuitem", { name: W.hide }).click();
 				await page.getByRole("button", { name: W.options(W.buffer) }).click();
 				await page.getByRole("menu").waitFor();
+				// Once the list has faded in: mid-fade, its text is checked at part opacity, and
+				// axe finds low contrast that a person never sees settled (RE424-3).
+				await page.evaluate(() =>
+					Promise.all(
+						document
+							.getAnimations()
+							.filter((a) => a.effect?.getTiming().iterations !== Infinity)
+							.map((a) => a.finished),
+					),
+				);
 				await page.addScriptTag({ content: AXE });
 				const violations = await page.evaluate(async () => {
 					const result = await (

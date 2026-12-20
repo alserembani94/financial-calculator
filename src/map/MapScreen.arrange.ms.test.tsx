@@ -44,20 +44,20 @@ mapArrangeCases({
 		`${title} diangkat. Alihkan dengan kekunci anak panah, kemudian tekan Space untuk meletakkannya atau Escape untuk mengembalikannya.`,
 	dropped: (title) => `${title} diletakkan.`,
 	layoutChanged: (title) =>
-		`${title} diletakkan kerana lebar skrin telah menukar susunan petak. Tekan Space untuk mengangkatnya semula.`,
+		`${title} diletakkan kerana susunan petak berubah mengikut lebar skrin. Tekan Space untuk mengangkatnya semula.`,
 	cancelled: (title) => `${title} dikembalikan ke tempat asalnya.`,
 	hidden: (title) =>
 		`${title} disembunyikan dan dialihkan ke Petak tersembunyi.`,
 	shown: (title) => `${title} dipaparkan semula.`,
 	edge: {
-		left: (title) => `${title} tidak boleh dialih lebih ke depan.`,
-		right: (title) => `${title} tidak boleh dialih lebih ke belakang.`,
-		up: (title) => `${title} tidak boleh dialih lebih ke atas.`,
-		down: (title) => `${title} tidak boleh dialih lebih ke bawah.`,
+		left: (title) => `${title} tidak dapat dialihkan lagi ke depan.`,
+		right: (title) => `${title} tidak dapat dialihkan lagi ke belakang.`,
+		up: (title) => `${title} tidak dapat dialihkan lagi ke atas.`,
+		down: (title) => `${title} tidak dapat dialihkan lagi ke bawah.`,
 	},
 	dsrMarker: "BNM 60%",
 	allHidden:
-		"Semua petak disembunyikan. Pilih Susun petak untuk memaparkannya semula.",
+		"Semua petak tersembunyi. Pilih Susun petak untuk memaparkannya semula.",
 	notKept:
 		"Susunan ini tidak dapat disimpan pada peranti ini, jadi ia akan hilang apabila anda menutup halaman.",
 	resetSaid: "Semua petak kembali ke susunan asal.",
