@@ -230,12 +230,50 @@ export const RETIRE = {
 } as const;
 
 /**
- * The tiles still to come (#421, #422) and the tiles with nothing to show yet are prompts: the line
- * says what fills them, and the tile opens that page (story 40).
+ * Tax relief this year (#422, stories 36 to 38; decision #401): the Tax relief page's own figures
+ * for this calendar year (`yearFigures`), the possible refund and the reliefs counted, and how many
+ * of the relief types added still have room, as its Limits used shows them. Never a relief's name,
+ * a product, a scheme or an amount left to spend: the names and limits stay on Tax relief.
+ */
+export const TAX = {
+	/** Under the refund: what it is, for which year, and that it's an estimate (brand.md, Precise). */
+	refund: (year: number) =>
+		`Possible refund when you file for ${year}. An estimate from what's saved.`,
+	/** All the reliefs counted for the year: Salary's and what's added (the page's "Less tax reliefs"). */
+	reliefs: (sen: Sen) => `Tax reliefs counted: ${formatRinggit(sen)}`,
+	/**
+	 * Of the relief types added on Tax relief (Limits used), how many are still below their limit.
+	 * `of` is 1 or more.
+	 */
+	room: (room: number, of: number) =>
+		of === 1
+			? room === 1
+				? "The 1 relief type you've added still has room."
+				: "The 1 relief type you've added is at its limit."
+			: room === 0
+				? `All ${of} relief types you've added are at their limits.`
+				: room === of
+					? `All ${of} relief types you've added still have room.`
+					: `${room} of the ${of} relief types you've added still ${room === 1 ? "has" : "have"} room.`,
+	/** The marks' text alternative: a dot a relief type added, filled at its limit. */
+	marks: (room: number, of: number) =>
+		`${of === 1 ? "1 relief type" : `${of} relief types`} added: ${room} with room, ${of - room} at the limit.`,
+	/** Nothing added for the year on Tax relief: no relief types to count (decision #406, 3). */
+	nothingAdded: (year: number) =>
+		`No reliefs added on Tax relief for ${year} yet.`,
+	/** No salary saved: the refund needs one. With reliefs added, their count still shows. */
+	noSalary: "Add your salary and age to see your possible tax refund.",
+	/** This calendar year's rules aren't in Petawang: they come once they're law (CLAUDE.md). */
+	notYet: (year: number) =>
+		`Tax relief for ${year} isn't worked out yet: its rules come to Petawang once they're law.`,
+} as const;
+
+/**
+ * The tiles with nothing to show yet are prompts: the line says what fills them, and the tile opens
+ * that page (story 40). Tax relief's are its own (TAX).
  */
 export const PROMPT = {
 	retire: "Add your EPF savings on What you own to see this.",
 	owe: "Add your loans on Commitments to see this.",
 	networth: "Add what you own to see this.",
-	tax: "Add your tax reliefs to see this.",
 } as const satisfies Partial<Record<TileId, string>>;

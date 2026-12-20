@@ -217,7 +217,7 @@ describe("Peta anda, gambaran keseluruhan: jubin", () => {
 		);
 	});
 
-	it("with Salary only, the five prompt tiles in Malay, each leading to the Malay page that fills it", async () => {
+	it("with Salary only, the four prompt tiles in Malay, each leading to the Malay page that fills it; Tax relief this year shows what it can (#422)", async () => {
 		saved();
 		await visit("/ms/map");
 		const prompts = {
@@ -237,10 +237,6 @@ describe("Peta anda, gambaran keseluruhan: jubin", () => {
 				"Nilai bersih Tambah harta anda untuk melihat angka ini. Lihat Harta anda →",
 				"/ms/what-you-own",
 			],
-			tax: [
-				"Pelepasan cukai tahun ini Tambah pelepasan cukai anda untuk melihat angka ini. Lihat Pelepasan cukai →",
-				"/ms/tax-relief",
-			],
 		};
 		for (const [id, [words, href]] of Object.entries(prompts)) {
 			expect(text(tile(id))).toBe(words);
@@ -249,6 +245,10 @@ describe("Peta anda, gambaran keseluruhan: jubin", () => {
 				href,
 			);
 		}
+		// Tax relief this year shows what it can with Salary alone (#422; decision #406, 3).
+		expect(text(tile("tax"))).toMatch(
+			/^Pelepasan cukai tahun ini RM \S+ Anggaran bayaran balik .* Lihat Pelepasan cukai →$/,
+		);
 		// No English left in the overview.
 		expect(text(grid())).not.toMatch(/\b(See|Add|a month|Left|Take-home)\b/);
 	});

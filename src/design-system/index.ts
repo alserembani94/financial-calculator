@@ -132,6 +132,8 @@ export {
 	type ProjectionReading,
 	type ProjectionTier,
 } from "./patterns/ProjectionChart";
+// ReliefMarks (#422).
+export { ReliefMarks, type ReliefMarksProps } from "./patterns/ReliefMarks";
 export { ResultFigure, type ResultFigureProps } from "./patterns/ResultFigure";
 export { Signal, type SignalProps, type SignalTone } from "./patterns/Signal";
 export { SourceNote, type SourceNoteProps } from "./patterns/SourceNote";

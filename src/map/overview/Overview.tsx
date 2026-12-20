@@ -36,6 +36,7 @@ import {
 	MiniCurve,
 	MonthCells,
 	OwnOweBar,
+	ReliefMarks,
 	type Sen,
 	Signal,
 	type SignalTone,
@@ -58,6 +59,9 @@ import {
 import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
+import { type SalaryShown, withRoom, yearFigures } from "#/tax/figures";
+import type { TaxRecord } from "#/tax/storage";
+import { isOffered } from "#/tax/year";
 import type { WhatYouOwn } from "#/what-you-own/calculate";
 import { EPF_HASH } from "#/what-you-own/epf";
 import { ownFigures } from "#/what-you-own/figures";
@@ -112,6 +116,21 @@ export interface OverviewProps {
 	age: number | null;
 	/** What the EPF retirement savings tile projects from (#421). */
 	retire: RetireInput;
+	/** What the Tax relief this year tile works out from (#422). */
+	tax: TaxInput;
+}
+
+/**
+ * What the Tax relief this year tile reads (#422), as the Tax relief page reads it: the salary shown
+ * (`salaryFrom`: a link's, unsaved, while it shows) and the page's own record (`openRecord`), with
+ * a link's answers about its lines while they show (#332). The lines are the overview's.
+ */
+export interface TaxInput {
+	salary: SalaryShown | null;
+	/** The page's own record: each year's entries and answers. */
+	record: TaxRecord;
+	/** The record the answers about lines come from: with a link's lines, the link's own. */
+	lineRecord: TaxRecord;
 }
 
 /**
@@ -143,6 +162,7 @@ export function Overview({
 	ownItems,
 	age,
 	retire,
+	tax,
 }: OverviewProps) {
 	const { OVERVIEW, TITLE } = useWords(OVERVIEW_WORDS);
 	// This month, read once as the page arrives, as Commitments and What you own read it.
@@ -161,7 +181,7 @@ export function Overview({
 	const owe = useOweTile(own, hasCommitments);
 	const networth = useNetWorthTile(own, ownItems.length === 0);
 	const retireTile = useRetireTile(retire, ownItems, Number(month.slice(0, 4)));
-	const prompts = usePromptTiles();
+	const taxTile = useTaxTile(tax, lines, Number(month.slice(0, 4)));
 	const content: Record<TileId, TileContent> = {
 		left,
 		takehome,
@@ -169,7 +189,7 @@ export function Overview({
 		retire: retireTile,
 		owe,
 		networth,
-		...prompts,
+		tax: taxTile,
 	};
 	const places = placesByColumns();
 	const items: BentoItem[] = TILE_IDS.flatMap((id) => {
@@ -866,16 +886,102 @@ function useRetireTile(
 	};
 }
 
-/** The tile still to come (#422), as a prompt: a dashed edge, a line and the page. */
-function usePromptTiles(): Record<"tax", TileContent> {
-	const { PROMPT, SEE } = useWords(OVERVIEW_WORDS);
+/**
+ * Tax relief this year (#422, stories 36 to 38; decision #401): the Tax relief page's own figures
+ * for this calendar year (`yearFigures`, the function the page calls), so the two give one figure:
+ * the possible refund (the result card's), the reliefs counted (its working's "Less tax reliefs")
+ * and how many of the relief types added still have room, as Limits used shows them (`withRoom`).
+ * No relief's name, no product or scheme, no amount left to spend: those stay on the page. The
+ * marks (ReliefMarks, one a relief type added, filled at its limit) from tile-sm (16rem), as the
+ * other pictures. The tile opens Tax relief.
+ * - This year's rules not in Petawang (not law yet): says so, as a prompt to Tax relief.
+ * - No salary, nothing added: the prompt to add it, leading to Salary.
+ * - No salary, reliefs added: their count, and that the refund needs the salary.
+ * - A salary, nothing added: the refund from Salary's own reliefs, and "No reliefs added" (#406, 3).
+ */
+function useTaxTile(
+	{ salary, record, lineRecord }: TaxInput,
+	lines: readonly Line[],
+	year: number,
+): TileContent {
+	const { SEE, TAX } = useWords(OVERVIEW_WORDS);
 	const href = usePageHref();
-	return {
-		tax: {
+	const to = href("/tax-relief");
+	if (!isOffered(year))
+		return {
 			variant: "prompt",
-			href: href("/tax-relief"),
+			href: to,
 			see: SEE.taxRelief,
-			line: PROMPT.tax,
-		},
+			line: <p data-note="not-yet">{TAX.notYet(year)}</p>,
+		};
+	// This calendar year: never an earlier one, so a line's figure is the year's so far.
+	const { figures, limits } = yearFigures({
+		year,
+		record,
+		lineRecord,
+		lines,
+		salary,
+		earlier: false,
+	});
+	const room = withRoom(limits).length;
+	const count =
+		limits.length === 0 ? (
+			<p data-note="nothing-added">{TAX.nothingAdded(year)}</p>
+		) : (
+			<p data-figure="room" data-room={room} data-of={limits.length}>
+				{TAX.room(room, limits.length)}
+			</p>
+		);
+	const marks =
+		limits.length > 0 ? (
+			<div data-picture="marks" className={PICTURE_FROM_SM}>
+				<ReliefMarks
+					total={limits.length}
+					filled={limits.length - room}
+					label={TAX.marks(room, limits.length)}
+				/>
+			</div>
+		) : undefined;
+	if (figures === null)
+		return limits.length === 0
+			? {
+					variant: "prompt",
+					href: href("/salary"),
+					see: SEE.salary,
+					line: TAX.noSalary,
+				}
+			: {
+					variant: "plain",
+					href: to,
+					see: SEE.taxRelief,
+					line: (
+						<>
+							{count}
+							<p data-note="no-salary">{TAX.noSalary}</p>
+						</>
+					),
+					children: marks,
+				};
+	return {
+		variant: "plain",
+		href: to,
+		see: SEE.taxRelief,
+		figure: (
+			<TileFigure
+				data={{ "data-figure": "refund", "data-sen": figures.refund }}
+			>
+				{formatRinggit(figures.refund)}
+			</TileFigure>
+		),
+		line: (
+			<>
+				<p data-note="refund">{TAX.refund(year)}</p>
+				<p data-figure="reliefs" data-sen={figures.working.reliefs}>
+					{amountsLine(TAX.reliefs(figures.working.reliefs))}
+				</p>
+				{count}
+			</>
+		),
+		children: marks,
 	};
 }

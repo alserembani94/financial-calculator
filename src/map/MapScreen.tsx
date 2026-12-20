@@ -29,6 +29,8 @@ import { simulatorStorageKey } from "#/simulator/storage";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
+import { openRecord, salaryFrom } from "#/tax/figures";
+import { NO_LINE_PARTS, taxStorageKey, withLineParts } from "#/tax/storage";
 import {
 	type SharedSavings,
 	savedAge,
@@ -159,8 +161,21 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	});
 	// Everything the link brought, for the band, and the commitments shown: the link's while they
 	// show, else what's saved (#229).
-	const { link, lines, setLines, fromLink, replacingCommitments, reload } =
-		useShownCommitments();
+	const {
+		link,
+		saved: savedLines,
+		lines,
+		setLines,
+		fromLink,
+		replacingCommitments,
+		reload,
+	} = useShownCommitments();
+	// Tax relief's own record, read as that page reads it (#422), for the Tax relief this year tile:
+	// read again after Save, Discard, Clear and any other tab's change. Only read here: the page
+	// keeps the answers it drops itself.
+	const [taxRecord, setTaxRecord] = useState(
+		() => openRecord(savedLines).record,
+	);
 	// What you own's list and the saved age, for the Safety buffer, What you owe and Net worth tiles
 	// (#319, #420): read after the figure is in step with Salary's record, above, and again whenever
 	// either changes.
@@ -199,6 +214,13 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	useEffect(() => {
 		const onStorage = (event: StorageEvent) => {
 			setOthersKept(otherPagesKept());
+			// Tax relief's record, or the Commitments list its answers are matched against (#422).
+			if (
+				event.key === null ||
+				event.key === taxStorageKey ||
+				event.key === commitmentsStorageKey
+			)
+				setTaxRecord(openRecord(loadCommitments()).record);
 			if (
 				!fromLink &&
 				(event.key === null || event.key === commitmentsStorageKey)
@@ -235,7 +257,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 		const next = shownDetails();
 		const details = mapDetails(next);
 		setShown(next);
-		reload();
+		setTaxRecord(openRecord(reload()).record);
 		setRestored(details && rulesYear ? { ...details, rulesYear } : details);
 		setOwn(readOwnAgain);
 		setOwnSettings(savedSettings());
@@ -333,6 +355,14 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 							rulesYear: restored?.rulesYear,
 							settings: ownSettings,
 						}}
+						tax={{
+							salary: salaryFrom(shown),
+							record: taxRecord,
+							// A link's answers about its lines while they show, as Tax relief reads them (#332).
+							lineRecord: fromLink
+								? withLineParts(taxRecord, link?.tax ?? NO_LINE_PARTS)
+								: taxRecord,
+						}}
 					/>
 				)}
 				<div className="flex flex-col items-start gap-1 border-t border-line-neutral pt-(--gap-stack)">
@@ -349,6 +379,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 								setOwn(readOwnAgain);
 								setOwnSettings(savedSettings());
 								setOthersKept(otherPagesKept());
+								setTaxRecord(openRecord(loadCommitments()).record);
 								setCleared(true);
 							}}
 						/>
