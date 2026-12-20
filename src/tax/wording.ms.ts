@@ -287,6 +287,8 @@ export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
 		interestField: (year) => `Faedah yang dibayar pada tahun ${year}`,
 		interestHint:
 			"Daripada penyata tahunan bank anda. Hanya faedah yang dikira, bukan seluruh ansuran.",
+		// Draf (#436).
+		interestNegative: `Sila masukkan jumlah melebihi ${formatRinggit(0)}, atau biarkan kosong.`,
 		islamic:
 			"Bagi pembiayaan perumahan Islam, keuntungan yang dibayar dikira dengan cara yang sama.",
 		estimate: (interest, year) =>
