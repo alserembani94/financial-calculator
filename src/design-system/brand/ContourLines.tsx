@@ -1,19 +1,39 @@
 import { useRef } from "react";
 import { tv } from "../lib/tv";
 import { useAmbientDrawIn } from "../motion/useAmbientDrawIn";
-import { rings } from "./geometry";
+import { rings as ringPaths } from "./geometry";
 
 const contour = tv({ base: "pointer-events-none select-none" });
 
 /** Fades the lines out towards the start edge, where text usually sits. */
 const fadeToStart = "linear-gradient(to right, transparent 25%, black 75%)";
+/** In a corner: strongest at the top-end corner, gone by the box's start and bottom edges. */
+const fadeFromCorner =
+	"radial-gradient(circle at 100% 0, black 30%, transparent 95%)";
+
+/**
+ * Where the lines sit. `cover` fills the box it's given, centred towards the top end and fading
+ * towards the start. `corner` is centred on the box's top-end corner and fades out towards its
+ * start and bottom edges, so a small box in a surface's corner holds them, away from the text
+ * (#419, the hero tile).
+ */
+export type ContourPlacement = "cover" | "corner";
+
+const CORNER = { rings: 6, centerX: 400, centerY: 0 } as const;
+const COVER = { rings: 7, centerX: 330, centerY: 70 } as const;
 
 export interface ContourLinesProps {
-	/** How many rings. More rings reach further across the surface. @default 7 */
+	/**
+	 * Where the lines sit in the box `className` gives them: `cover` or `corner`. How far they
+	 * reach is the box's size: for `corner`, give it a share of the surface's top-end corner.
+	 * @default "cover"
+	 */
+	placement?: ContourPlacement;
+	/** How many rings. More rings reach further across the surface. @default 7 (corner: 6) */
 	rings?: number;
-	/** Horizontal centre of the rings, in a 400 by 200 drawing. @default 330 */
+	/** Horizontal centre of the rings, in a 400 by 200 drawing. @default 330 (corner: 400) */
 	centerX?: number;
-	/** Vertical centre of the rings, in a 400 by 200 drawing. @default 70 */
+	/** Vertical centre of the rings, in a 400 by 200 drawing. @default 70 (corner: 0) */
 	centerY?: number;
 	/**
 	 * Draw the lines in once, the first time they're on screen, then drift a few
@@ -47,6 +67,15 @@ export interface ContourLinesProps {
  * </section>
  * ```
  *
+ * **In a corner** (`placement="corner"`): the rings are centred on the box's top-end corner and fade
+ * towards its start and bottom, so the box can sit in a surface's corner, beside the text rather
+ * than under it. Tile's hero variant uses it: the box is the top-end third of the tile's header,
+ * whose text keeps out of it, and it's hidden in narrow tiles.
+ *
+ * ```tsx
+ * <ContourLines placement="corner" className="absolute end-0 top-0 -z-10 h-full w-1/3 opacity-60" />
+ * ```
+ *
  * **Bad:** contour lines on every card (the motif stops meaning anything).
  *
  * **Motion:** with `drawIn`, the lines draw in once (GSAP, loaded only when
@@ -54,24 +83,33 @@ export interface ContourLinesProps {
  * reduced motion, or if the animation can't load, it simply shows.
  */
 export function ContourLines({
-	rings: count = 7,
-	centerX = 330,
-	centerY = 70,
+	placement = "cover",
+	rings,
+	centerX,
+	centerY,
 	drawIn = false,
 	className,
 }: ContourLinesProps) {
+	const fallback = placement === "corner" ? CORNER : COVER;
+	const count = rings ?? fallback.rings;
 	const ref = useRef<SVGSVGElement>(null);
 	const hiddenClass = useAmbientDrawIn(ref, { enabled: drawIn });
+	const mask = placement === "corner" ? fadeFromCorner : fadeToStart;
 	return (
 		<svg
 			ref={ref}
 			viewBox="0 0 400 200"
 			preserveAspectRatio="xMaxYMin slice"
 			aria-hidden="true"
+			data-placement={placement === "corner" ? "corner" : undefined}
 			className={contour({ class: [className, hiddenClass] })}
-			style={{ maskImage: fadeToStart, WebkitMaskImage: fadeToStart }}
+			style={{ maskImage: mask, WebkitMaskImage: mask }}
 		>
-			{rings(count, centerX, centerY).map((d) => (
+			{ringPaths(
+				count,
+				centerX ?? fallback.centerX,
+				centerY ?? fallback.centerY,
+			).map((d) => (
 				<path
 					key={d}
 					d={d}

@@ -53,9 +53,10 @@ export interface BenchmarkScaleProps {
 	/**
 	 * A published range to show beside the benchmark, shaded on the track and named in a key under
 	 * the scale: PIDM's 30% to 40% beside BNM's 60% DSR line. It never has a concern side or a
-	 * signal of its own.
+	 * signal of its own. Without a `label` it's unlabelled: shaded only, with no key, for a compact
+	 * scale (Your map's hero tile, #419) whose source is named beside it.
 	 */
-	band?: { from: number; to: number; label: string };
+	band?: { from: number; to: number; label?: string };
 	/**
 	 * The scale's text alternative, when the labels alone don't say what the figure is: every figure
 	 * on the scale, in a sentence. Defaults to both labels (and the band's).
@@ -111,7 +112,7 @@ export function BenchmarkScale({
 	const b = percentAlong(benchmark, min, max);
 	const named =
 		label ??
-		`${valueLabel}. ${benchmarkLabel}.${band ? ` ${band.label}.` : ""}`;
+		`${valueLabel}. ${benchmarkLabel}.${band?.label ? ` ${band.label}.` : ""}`;
 	return (
 		<div role="img" aria-label={named} className={className}>
 			<div className={s.root()}>
@@ -144,7 +145,7 @@ export function BenchmarkScale({
 					{benchmarkLabel}
 				</span>
 			</div>
-			{band ? (
+			{band?.label ? (
 				<p className={s.key()}>
 					<span aria-hidden="true" className={s.swatch()} />
 					<span className="min-w-0">{band.label}</span>

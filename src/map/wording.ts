@@ -222,9 +222,4 @@ export const STATES = {
 		from75
 			? "No projection from 60: EPF's tiers are measured at 60. From 75 no EPF is paid."
 			: "No projection from 60: EPF's tiers are measured at 60. From 60 you pay no EPF and your employer pays 4%.",
-	empty: {
-		title: "Your map starts from your salary",
-		body: "Add your salary and age, and Your map shows where your EPF retirement savings could be by 60, next to EPF's Basic Savings.",
-		link: "Add your salary",
-	},
 } as const;

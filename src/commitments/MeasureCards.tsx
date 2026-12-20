@@ -24,7 +24,7 @@ import {
 import { COMMITMENTS_WORDS } from "./words";
 
 /** The signal's tone on each side: BNM marks above 60% for care (CONTEXT.md, "Concern side"). */
-const DSR_TONE: Record<DsrSide, SignalTone> = {
+export const DSR_TONE: Record<DsrSide, SignalTone> = {
 	above: "concern",
 	below: "clear",
 };

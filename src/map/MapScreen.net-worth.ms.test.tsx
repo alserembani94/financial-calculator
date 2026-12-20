@@ -24,7 +24,7 @@ mapNetWorthCases({
 	field: "Baki Akaun Persaraan sekarang",
 	clear: "Kosongkan butiran yang disimpan",
 	discard: "Buang",
-	empty: "Peta anda bermula dengan gaji anda",
+	empty: "Peta anda masih kosong",
 	intro:
 		"Setiap ukuran dibandingkan dengan penanda aras yang diterbitkan, dan setiap satu ada isyaratnya sendiri. Ukuran-ukuran ini tidak digabungkan menjadi satu angka.",
 	introNetWorth:

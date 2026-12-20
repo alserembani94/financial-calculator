@@ -682,3 +682,27 @@ h1[tabindex="-1"]:focus-visible {
 		animation: none;
 	}
 }
+
+/*
+ * Your map's tiles and bento grid (#419, spec #415 "Design system changes"). Container widths, in
+ * rem so 200% text counts:
+ * - bento-2/3/4: the grid's own container (`@container/bento`) gives 1 column below 18rem, 2 from
+ *   18rem, 3 from 52.5rem (840px) and 4 from 72.5rem (1160px). 2 or fewer columns use the phone
+ *   layout.
+ * - tile-*: a tile's own container. The title link stacks under its icon below tile-link, as the
+ *   "See …" link hides; the hero figure steps up from title-md to title-lg at tile-sm and to
+ *   amount-hero at tile-md; from tile-lg the hero's contour lines show and a
+ *   tile shows its larger picture (Take-home's BreakdownBar).
+ * line-mark: the border of a non-text mark (a prompt tile's dashed edge, empty month cells), 3:1
+ * against every surface in light and dark (WCAG 1.4.11): content-tertiary's ink.
+ */
+@theme inline {
+	--container-bento-2: 18rem;
+	--container-bento-3: 52.5rem;
+	--container-bento-4: 72.5rem;
+	--container-tile-link: 12rem;
+	--container-tile-sm: 16rem;
+	--container-tile-md: 24rem;
+	--container-tile-lg: 28rem;
+	--color-line-mark: var(--app-content-tertiary);
+}

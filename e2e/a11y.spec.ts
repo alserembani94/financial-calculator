@@ -990,7 +990,7 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 					.getByRole("button", { name: "Clear saved details" })
 					.click();
 				await expect(page.getByText("Cleared from this device")).toBeVisible();
-				await page.getByText("Your map starts from your salary").waitFor();
+				await page.getByText("Nothing on your map yet").waitFor();
 			},
 		},
 	];

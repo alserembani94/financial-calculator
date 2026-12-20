@@ -18,7 +18,7 @@ mapNetWorthCases({
 	field: "Akaun Persaraan now",
 	clear: "Clear saved details",
 	discard: "Discard",
-	empty: "Your map starts from your salary",
+	empty: "Nothing on your map yet",
 	intro:
 		"Each measure next to a published benchmark, with its own signal. Nothing is added up into a score.",
 	introNetWorth:

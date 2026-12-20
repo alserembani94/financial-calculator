@@ -46,6 +46,7 @@ import {
 	Wordmark,
 } from "#/design-system";
 import { FinancePatterns } from "#/showcase/FinancePatterns";
+import { TilePatterns } from "#/showcase/TilePatterns";
 import { CONTROLS, DISPLAY } from "#/site/wording";
 
 export const Route = createFileRoute("/showcase/")({ component: Catalogue });
@@ -547,6 +548,14 @@ function Catalogue() {
 				intro="Data display built on the components: the take-home figure, breakdowns, signals and measures. No screens or flows; those come with the UX."
 			>
 				<FinancePatterns />
+			</Section>
+
+			<Section
+				id="tiles"
+				title="Overview patterns"
+				intro="Your map's overview (#419): Tile, the bento grid, SplitBar, ContourLines in a corner and BenchmarkScale's unlabelled band. Display only; arranging comes with #424."
+			>
+				<TilePatterns />
 			</Section>
 		</div>
 	);

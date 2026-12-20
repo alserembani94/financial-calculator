@@ -1,11 +1,12 @@
 // Petawang design system. Import components and helpers from "#/design-system".
 // Tokens live in src/styles.css; rules in .claude/rules/design-system.md.
 
+// Your map's overview (#419): the bento grid, the tile and the split bar, and ContourLines' corner.
+export type { ContourPlacement } from "./brand/ContourLines";
 export { ContourLines, type ContourLinesProps } from "./brand/ContourLines";
 export { MapSketch, type MapSketchProps } from "./brand/MapSketch";
 export { Mark, type MarkProps } from "./brand/Mark";
 export { Wordmark, type WordmarkProps } from "./brand/Wordmark";
-
 export {
 	Button,
 	type ButtonProps,
@@ -86,6 +87,14 @@ export {
 	type BenchmarkScaleProps,
 } from "./patterns/BenchmarkScale";
 export {
+	BENTO_COLUMNS,
+	type BentoColumns,
+	BentoGrid,
+	type BentoGridProps,
+	type BentoItem,
+	type BentoPlace,
+} from "./patterns/BentoGrid";
+export {
 	BreakdownBar,
 	type BreakdownBarProps,
 	type BreakdownSegment,
@@ -104,4 +113,16 @@ export {
 export { ResultFigure, type ResultFigureProps } from "./patterns/ResultFigure";
 export { Signal, type SignalProps, type SignalTone } from "./patterns/Signal";
 export { SourceNote, type SourceNoteProps } from "./patterns/SourceNote";
+export {
+	SplitBar,
+	type SplitBarProps,
+	type SplitPart,
+} from "./patterns/SplitBar";
 export { TermHint, type TermHintProps } from "./patterns/TermHint";
+export {
+	Tile,
+	TileFigure,
+	type TileFigureProps,
+	type TileProps,
+	type TileVariant,
+} from "./patterns/Tile";

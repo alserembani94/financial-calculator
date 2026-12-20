@@ -43,14 +43,6 @@ const FILLED = [
 	"/simulator",
 ].flatMap((path) => [`${path}#${LINK}`, `/ms${path}#${LINK}`]);
 
-/**
- * Your map's content is still 42rem at every width: #419 makes it the overview, at the page's
- * width. Only its `main` is let off, and only at exactly that width, so this fails once Map's
- * content lines up: then delete it.
- */
-const MAP_MAIN = 42 * REM;
-const isMap = (path: string) => /^(\/ms)?\/map(#|$)/.test(path);
-
 /** The page's width at a screen width: 42rem, 72rem from lg (72.5rem), 80rem from xl (85rem). */
 function pageStep(width: number): number {
 	if (width >= 85 * REM) return 80 * REM;
@@ -133,14 +125,7 @@ async function widthProblems(page: Page, path: string, width: number) {
 	if (!path.startsWith("/no-such-page") && !found.has("footer"))
 		problems.push(`${path} ${width}px: no footer found`);
 	const edges = new Set<string>();
-	let mapAllowanceUsed = false;
 	for (const b of blocks) {
-		if (isMap(path) && b.what === "main") {
-			mapAllowanceUsed = true;
-			if (Math.abs(b.width - Math.min(MAP_MAIN, width)) > 0.5)
-				problems.push(`${path} ${width}px: Map's main is ${b.width}px`);
-			continue;
-		}
 		if (Math.abs(b.width - step) > 0.5)
 			problems.push(
 				`${path} ${width}px: ${b.what} is ${b.width}px, not ${step}px`,
@@ -151,8 +136,6 @@ async function widthProblems(page: Page, path: string, width: number) {
 	}
 	if (edges.size !== 1)
 		problems.push(`${path} ${width}px: content edges differ: ${[...edges]}`);
-	if (isMap(path) && !mapAllowanceUsed)
-		problems.push(`${path} ${width}px: Map's allowance unused: delete it`);
 	return problems;
 }
 

@@ -1,6 +1,6 @@
 // The same figures on every page (#228, "Figures and signals identical to Commitments"): with one
-// storage, Commitments, Salary's card and Your map's DSR and NDI cards are rendered through the
-// router, in both languages, and every amount in sen, every share in basis points and every signal
+// storage, Commitments, Salary's card and Your map's Left after commitments tile (#419, which
+// replaced its DSR and NDI cards) are rendered through the router, in both languages, and every amount in sen, every share in basis points and every signal
 // they show is compared. The cases reach each input Commitments counts with: Salary's zakat, an
 // ended line (the month), a card's minimum, a yearly payment, and commitments over take-home.
 
@@ -100,19 +100,29 @@ async function pages(lang: "en" | "ms") {
 	expect(salary.querySelectorAll("[data-measure]")).toHaveLength(0);
 	cleanup();
 	const map = (await visit(at("/map"))).container;
+	const tile = map.querySelector('[data-tile="left"]') as HTMLElement;
 	const onMap = {
-		figures: figures(map),
-		dsr: card(map, "dsr"),
-		ndi: card(map, "ndi"),
-		none: (map.textContent ?? "").includes(
-			lang === "ms"
-				? "Masukkan pinjaman dan kredit anda untuk melihat DSR dan NDI."
-				: "Add your loans and credit to see your DSR and NDI.",
-		),
+		figures: figures(tile),
+		text: (tile.textContent ?? "").replace(/\s+/g, " "),
 	};
 	cleanup();
 	return { shown, onSalary, onMap };
 }
+
+/** Commitments' signal words, typed from copy §8 and §9. */
+const SIGNALS = {
+	en: {
+		dsr: ["Below BNM's 60% high-DSR line", "Above BNM's 60% high-DSR line"],
+		pair: "Under RM 1,000 with a DSR above 60%, the pair BNM's analysis flags",
+	},
+	ms: {
+		dsr: [
+			"Di bawah garis DSR tinggi 60% BNM",
+			"Melebihi garis DSR tinggi 60% BNM",
+		],
+		pair: "Di bawah RM 1,000 dengan DSR melebihi 60%, gandingan yang ditandakan oleh analisis BNM",
+	},
+};
 
 const CASES: Record<
 	string,
@@ -168,19 +178,27 @@ describe.each(["en", "ms"] as const)("in %s", (lang) => {
 			expect(onSalary["left-after"]).toBe(shown.figures["left-after"]);
 			expect(onSalary.over).toBeUndefined();
 		}
-		// Your map: DSR's basis points, NDI's sen, and each card whole, signal and sources included.
-		expect(onMap.figures.dsr).toBe(shown.figures.dsr);
-		expect(onMap.figures.ndi).toBe(shown.figures.ndi);
+		// Your map's tile: what's left (or by how much it's over) and take-home, as Commitments' hero.
+		expect(onMap.figures["left-after"]).toBe(shown.figures["left-after"]);
+		expect(onMap.figures["take-home"]).toBe(shown.figures["take-home"]);
+		expect(onMap.figures.over).toBe(shown.figures.over);
 		if (shown.figures.dsr === undefined) {
-			// No loans and credit: Commitments' DSR card asks for one, and Your map shows no card at all,
-			// but its own line (copy §12).
-			expect(onMap.dsr).toBeNull();
-			expect(onMap.ndi).toBeNull();
-			expect(onMap.none).toBe(true);
+			// No loans and credit: Commitments' DSR card asks for one; Your map counts them as RM 0, a
+			// DSR of 0% and NDI of all of take-home (#419, story 42).
+			expect(onMap.figures.dsr).toBe(0);
+			expect(onMap.figures.ndi).toBe(shown.figures["take-home"]);
 		} else {
-			expect(onMap.dsr).toBe(shown.dsr);
-			expect(onMap.ndi).toBe(shown.ndi);
-			expect(onMap.none).toBe(false);
+			// DSR's basis points, NDI's sen, and Commitments' signal words.
+			expect(onMap.figures.dsr).toBe(shown.figures.dsr);
+			expect(onMap.figures.ndi).toBe(shown.figures.ndi);
+			for (const signal of SIGNALS[lang].dsr)
+				expect(onMap.text.includes(signal), signal).toBe(
+					(shown.dsr ?? "").includes(signal),
+				);
+			// BNM's pair note only where Commitments' NDI card gives it.
+			expect(onMap.text.includes(SIGNALS[lang].pair)).toBe(
+				(shown.ndi ?? "").includes(SIGNALS[lang].pair),
+			);
 		}
 	});
 });
@@ -197,7 +215,11 @@ describe("the figures compared", () => {
 			"payments-total": 100_000 + 10_000 + 8_625,
 			"left-after": 426_820 - 130_483 - 118_625,
 		});
-		expect(onMap.figures).toMatchObject({ dsr: 3057, ndi: 296_337 });
+		expect(onMap.figures).toMatchObject({
+			dsr: 3057,
+			ndi: 296_337,
+			"left-after": 426_820 - 130_483 - 118_625,
+		});
 		expect(shown.dsr).toContain("Below BNM's 60% high-DSR line");
 		expect(shown.ndi).toContain("Outside the group BNM's analysis flags");
 
@@ -205,17 +227,17 @@ describe("the figures compared", () => {
 		save(Object.values(CASES)[1].salary, Object.values(CASES)[1].lines);
 		const over = await pages("en");
 		expect(over.onSalary.over).toBeGreaterThan(0);
-		expect(over.onMap.dsr).toContain("Above BNM's 60% high-DSR line");
-		expect(over.onMap.ndi).toContain(
+		expect(over.onMap.text).toContain("Above BNM's 60% high-DSR line");
+		expect(over.onMap.text).toContain(
 			"Under RM 1,000 with a DSR above 60%, the pair BNM's analysis flags",
 		);
+		expect(over.onMap.figures.over).toBeGreaterThan(0);
 
 		cleanup();
 		save(Object.values(CASES)[2].salary, Object.values(CASES)[2].lines);
 		const payments = await pages("en");
-		expect(payments.onMap.dsr).toBeNull();
-		expect(payments.onMap.ndi).toBeNull();
-		expect(payments.onMap.figures.dsr).toBeUndefined();
+		expect(payments.shown.figures.dsr).toBeUndefined();
+		expect(payments.onMap.figures.dsr).toBe(0);
 	});
 });
 
@@ -239,10 +261,9 @@ describe("with a prefilled link in the tab (#229)", () => {
 			expect(onSalary["loans-total"]).toBe(shown.figures["loans-total"]);
 			expect(onSalary["payments-total"]).toBe(shown.figures["payments-total"]);
 			expect(onSalary["left-after"]).toBe(shown.figures["left-after"]);
+			expect(onMap.figures["left-after"]).toBe(shown.figures["left-after"]);
 			expect(onMap.figures.dsr).toBe(shown.figures.dsr);
 			expect(onMap.figures.ndi).toBe(shown.figures.ndi);
-			expect(onMap.dsr).toBe(shown.dsr);
-			expect(onMap.ndi).toBe(shown.ndi);
 		});
 	});
 

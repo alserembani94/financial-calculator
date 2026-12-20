@@ -186,9 +186,4 @@ export const STATES: Words<typeof en.STATES> = {
 		from75
 			? "Tiada unjuran mulai umur 60, kerana tahap simpanan KWSP diukur pada umur itu. Mulai umur 75, tiada caruman KWSP langsung."
 			: "Tiada unjuran mulai umur 60, kerana tahap simpanan KWSP diukur pada umur itu. Kini anda tidak lagi mencarum, dan majikan anda mencarum 4%.",
-	empty: {
-		title: "Peta anda bermula dengan gaji anda",
-		body: "Masukkan gaji dan umur anda. Peta anda akan menunjukkan anggaran simpanan persaraan KWSP anda menjelang umur 60, berbanding Simpanan Asas KWSP.",
-		link: "Masukkan gaji anda",
-	},
 };

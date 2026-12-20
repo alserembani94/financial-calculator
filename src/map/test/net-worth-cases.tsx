@@ -276,7 +276,7 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 				setUp();
 				const { unmount } = await visit(path);
 				expect(card()).toBeNull();
-				expect(screen.queryByText(W.link)).toBeNull();
+				expect(screen.queryByRole("link", { name: W.link })).toBeNull();
 				// No card, so the intro doesn't speak of it.
 				expect(intro()).toBe(W.intro);
 				unmount();
@@ -298,9 +298,11 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			commitments(LINES);
 			const expected = await hero();
 			await visit(path);
+			// Something is saved, so the overview shows, not the welcome block (#419), with no field.
 			expect(
-				screen.getByRole("heading", { name: W.empty, level: 2 }),
-			).toBeInTheDocument();
+				screen.queryByRole("heading", { name: W.empty, level: 2 }),
+			).toBeNull();
+			expect(screen.queryByRole("textbox", { name: W.field })).toBeNull();
 			expect(figure("net-worth")?.getAttribute("data-sen")).toBe(expected.net);
 			// No projection to try other figures for.
 			expect(simulatorLink()).toBeNull();
@@ -359,7 +361,7 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			);
 			await user.clear(field);
 			await waitFor(() => expect(card()).toBeNull());
-			expect(screen.queryByText(W.link)).toBeNull();
+			expect(screen.queryByRole("link", { name: W.link })).toBeNull();
 			expect(intro()).toBe(W.intro);
 		});
 
@@ -465,7 +467,7 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 	});
 
 	describe("Your map: Try your own figures in the Simulator (#319; decision #280, 1)", () => {
-		it("links to the Simulator after the projection and its working, before Commitments' cards", async () => {
+		it("links to the Simulator after the projection and its working, under the overview's DSR (#419)", async () => {
 			salary({
 				savingsNow: {
 					amount: 4_500_000,
@@ -480,7 +482,7 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			const working = screen.getByRole("button", { name: W.working });
 			expect(follows(working, link)).toBe(true);
 			const dsr = document.querySelector('[data-figure="dsr"]') as Element;
-			expect(follows(link, dsr)).toBe(true);
+			expect(follows(dsr, link)).toBe(true);
 		});
 
 		it("Your map's projection and benchmark stay as they are, whatever What you own and the Simulator hold", async () => {
