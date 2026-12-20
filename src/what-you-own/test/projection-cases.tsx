@@ -19,7 +19,7 @@ import { formatRinggit } from "#/design-system";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { clearSimulator, simulatorStorageKey } from "#/simulator/storage";
-import type { Item } from "../index";
+import type { Item, ValueItem } from "../index";
 import { entryProjection, savedSettings } from "../projections";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
 
@@ -97,12 +97,19 @@ const kept = () =>
 		items: Record<string, unknown>[];
 	} | null;
 
+const BANK: ValueItem = {
+	id: 4,
+	kind: "bank",
+	name: "",
+	asAt: "2026-12",
+	value: 800_000,
+};
 /** Each kind's entry as saved, by id: a scheme of each kind, a market item, a deposit and a house. */
 const ITEMS: Item[] = [
 	{ id: 1, kind: "asnb", name: "", asAt: "2026-12", value: 2_000_000 },
 	{ id: 2, kind: "th", name: "", asAt: "2026-12", value: 1_000_000 },
 	{ id: 3, kind: "sspn", name: "", asAt: "2026-12", value: 500_000 },
-	{ id: 4, kind: "bank", name: "", asAt: "2026-12", value: 800_000 },
+	BANK,
 	{ id: 5, kind: "prs", name: "", asAt: "2026-12", value: 1_500_000 },
 	{ id: 6, kind: "fd", name: "", asAt: "2026-12", value: 3_000_000, rate: 385 },
 	{ id: 7, kind: "property", name: "", asAt: "2026-12", value: 50_000_000 },
@@ -232,6 +239,20 @@ export function projectionCases(W: ProjectionWords) {
 				norm(`${W.uses(60)} ${W.todaysMoney} ${W.changeAge}`),
 			);
 			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("an empty bank account stays RM 0.00 at 60 (#450)", async () => {
+			saveSalary();
+			const empty: Item = { ...BANK, value: 0 };
+			own([empty]);
+			await visit();
+			const f = figures(empty);
+			expect([f.low, f.high, f.lowYear, f.highYear]).toEqual(
+				Array(4).fill(formatRinggit(0)),
+			);
+			expect(row("bank")).toContain(
+				norm(W.atRange(60, f.low, f.high, W.basis.bank)),
+			);
 		});
 
 		it("a deposit at its own rate, a market item waiting for one, and nothing for a house", async () => {

@@ -101,6 +101,11 @@ export const RECORD_MAX = ITEMS_MAX + 1;
 
 /** The smallest value an item takes: anything above RM 0.00 (EPF's 0.00 is #311's). */
 export const VALUE_MIN: Sen = 1;
+/**
+ * The smallest value a kind takes: RM 0.00 for a bank account, which can be empty and still be
+ * kept (#450); `VALUE_MIN` for every other kind, where RM 0.00 means there's nothing to list.
+ */
+export const valueMin = (kind: Kind): Sen => (kind === "bank" ? 0 : VALUE_MIN);
 /** The largest value an item takes: RM 100,000,000.00 (spec #306, "Limits"; copy §10.3). */
 export const VALUE_MAX: Sen = 10_000_000_000;
 
@@ -366,9 +371,12 @@ export type ShareProblem = "not-number" | "decimals" | "range";
 /** Why a value can't be saved (copy §10.3), or null when it can. */
 export type ValueProblem = "empty" | "zero" | "too-large";
 
-export function valueProblem(value: Sen | null): ValueProblem | null {
+export function valueProblem(
+	value: Sen | null,
+	min: Sen = VALUE_MIN,
+): ValueProblem | null {
 	if (value === null) return "empty";
-	if (value < VALUE_MIN) return "zero";
+	if (value < min) return "zero";
 	if (value > VALUE_MAX) return "too-large";
 	return null;
 }

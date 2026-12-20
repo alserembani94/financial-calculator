@@ -489,12 +489,12 @@ export function pageCases(W: PageWords) {
 			expect(figure("own")).toHaveAttribute("data-sen", "46000000");
 		});
 
-		it("Save with no value, 0.00 or over RM 100,000,000.00 says what to do, focus on the value; and nothing is kept until it's right", async () => {
+		it("Save with no value, 0.00 (any kind but a bank account, #450) or over RM 100,000,000.00 says what to do, focus on the value; and nothing is kept until it's right", async () => {
 			const user = userEvent.setup();
 			await visit();
 			await user.click(addButton());
 			await user.click(
-				within(sheet()).getByRole("button", { name: tileName(bank) }),
+				within(sheet()).getByRole("button", { name: tileName(fd) }),
 			);
 			const form = sheet();
 			const value = valueIn(form);
@@ -531,6 +531,28 @@ export function pageCases(W: PageWords) {
 				value: 10_000_000_000,
 				asAt: "2026-12",
 			});
+		});
+
+		it("a bank account takes RM 0.00: an empty account is kept and listed, and edited back to it (#450)", async () => {
+			const user = userEvent.setup();
+			await visit();
+			await add(user, bank, "0", "Joint");
+			expect(kept()?.items).toEqual([
+				expect.objectContaining({ kind: "bank", name: "Joint", value: 0 }),
+			]);
+			const edit = screen.getByRole("button", {
+				name: named(W.editLabel("Joint", "RM 0.00")),
+			});
+			await user.click(edit);
+			const form = sheet();
+			await user.clear(valueIn(form));
+			await user.type(valueIn(form), "0.00");
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(within(form).queryByText(W.errorZero)).toBeNull();
+			expect(kept()?.items).toEqual([
+				expect.objectContaining({ kind: "bank", value: 0 }),
+			]);
 		});
 
 		it("a name is kept trimmed, at most 40 characters: spaces typed first don't count", async () => {
@@ -723,7 +745,7 @@ export function pageCases(W: PageWords) {
 			await visit();
 			await user.click(addButton());
 			await user.click(
-				within(sheet()).getByRole("button", { name: tileName(bank) }),
+				within(sheet()).getByRole("button", { name: tileName(fd) }),
 			);
 			const form = sheet();
 			const value = valueIn(form);
@@ -740,7 +762,7 @@ export function pageCases(W: PageWords) {
 		});
 
 		it("editing, the empty and zero errors offer Remove; adding, they don't (CR307-14)", async () => {
-			savedItems([{ name: "Joint", value: 300_000 }]);
+			savedItems([{ kind: "fd", name: "Joint", value: 300_000 }]);
 			const user = userEvent.setup();
 			await visit();
 			await user.click(

@@ -50,6 +50,7 @@ import {
 	VALUE_MAX,
 	VALUE_MIN,
 	type ValueItem,
+	valueMin,
 	type YearAmount,
 } from "./index";
 import { isDecimal, productProblem, productSen, readDecimal } from "./units";
@@ -330,7 +331,7 @@ function itemFrom(value: unknown): Item | null {
 	if (
 		!isFormKind(kind) ||
 		!isWhole(amount) ||
-		amount < VALUE_MIN ||
+		amount < valueMin(kind) ||
 		amount > VALUE_MAX
 	)
 		return null;

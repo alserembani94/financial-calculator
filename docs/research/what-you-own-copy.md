@@ -239,7 +239,7 @@ Each choice: name · line, then its "What is this?" note.
 | Where | English | Malay |
 |---|---|---|
 | Value empty | Please enter the value, or remove this item. | Sila masukkan nilai, atau buang item ini. |
-| Value 0 (not EPF) | Please enter an amount above RM 0.00, or remove this item. | Sila masukkan jumlah melebihi RM 0.00, atau buang item ini. |
+| Value 0 (not EPF, nor a bank account, which takes RM 0.00 for an empty account: #450, owner 2026-12-20) | Please enter an amount above RM 0.00, or remove this item. | Sila masukkan jumlah melebihi RM 0.00, atau buang item ini. |
 | Value too high | {typed} is more than this page can keep (RM 100,000,000.00 an item). | {typed} melebihi had halaman ini (RM 100,000,000.00 setiap item). |
 | EPF account too high | {typed} is more than this page can keep (RM 5,000,000.00 an account). | {typed} melebihi had halaman ini (RM 5,000,000.00 setiap akaun). |
 | Units not a number | Please enter a number, such as 20 or 12.5. | Sila masukkan nombor, contohnya 20 atau 12.5. |
