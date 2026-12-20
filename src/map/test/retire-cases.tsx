@@ -354,6 +354,14 @@ export function mapRetireCases(W: MapRetireWords) {
 			// RM 0.00 is a balance: the projection from contributions alone (golden: RM638,476.37).
 			expect(figures().median).toBe("63800000");
 		});
+
+		it("starts from the savings as entered, to the sen; only the projected amounts are rounded", async () => {
+			salary();
+			own({ persaraan: 4_567_850, sejahtera: 0, fleksibel: 0 });
+			await visit(path);
+			expect(figure()?.getAttribute("data-now")).toBe("4567850");
+			expect(Number(figures().median) % 100_000).toBe(0);
+		});
 	});
 
 	describe("Your map: the EPF retirement savings tile's line on What you own's figure (owner, Q18)", () => {
@@ -388,6 +396,8 @@ export function mapRetireCases(W: MapRetireWords) {
 			);
 			expect(read(allAccounts())).toBe(W.allAccounts.different);
 			expect(allAccounts()?.getAttribute("data-higher")).toBe("false");
+			// From 55 exactly, Akaun 55 and Akaun Emas.
+			expect(read(tile())).toContain(W.about.from55);
 		});
 
 		it("follows the Simulator's retirement age from another tab", async () => {

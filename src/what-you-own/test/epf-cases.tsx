@@ -604,7 +604,12 @@ export function epfCases(W: EpfWords) {
 				[norm(W.syariah), false],
 			]);
 			expect(await axe(container)).toHaveNoViolations();
+			// The own rate's note names the record chosen: conventional's years, then Syariah's.
+			const years = () => norm(sheet().textContent ?? "");
+			expect(years()).toContain("2016");
 			await user.click(within(choice).getByRole("radio", { name: W.syariah }));
+			expect(years()).not.toContain("2016");
+			expect(years()).toContain("2017");
 			// Nothing is kept until Save; Cancel keeps conventional.
 			await user.click(within(sheet()).getByRole("button", { name: W.cancel }));
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -642,6 +647,21 @@ export function epfCases(W: EpfWords) {
 			expect(
 				within(sheet()).queryByRole("radiogroup", { name: W.dividends }),
 			).toBeNull();
+		});
+
+		it("doesn't ask which dividends while a link's EPF shows: the choice is the link's", async () => {
+			salary();
+			const user = userEvent.setup();
+			await visit(`${W.path}#own=bank:1&epf=85000`);
+			try {
+				await user.click(editEpf());
+				expect(
+					within(sheet()).queryByRole("radiogroup", { name: W.dividends }),
+				).toBeNull();
+			} finally {
+				// The link's unsaved details stay in this tab: not for the tests after.
+				sessionStorage.clear();
+			}
 		});
 
 		it('moves the day the accounts were entered only when one changes: Your map\'s "Entered" (#89)', async () => {
