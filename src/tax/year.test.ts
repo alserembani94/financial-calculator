@@ -121,4 +121,17 @@ describe("the year chosen in this tab (#449)", () => {
 		keepChosenYear(2025);
 		expect(chosenYear()).toBe(2025);
 	});
+
+	it("a refused write never lets an older stored year win over the year just chosen (CR449-1)", () => {
+		vi.stubGlobal("sessionStorage", {
+			getItem: () => "2025",
+			setItem: () => {
+				throw new DOMException("full", "QuotaExceededError");
+			},
+			removeItem: () => {},
+		});
+		expect(chosenYear()).toBe(2025);
+		keepChosenYear(2026);
+		expect(chosenYear()).toBe(2026);
+	});
 });

@@ -24,20 +24,21 @@ export const isOffered = (year: number): year is Year =>
 /** Where the year chosen on Tax relief is kept for the visit (#449): this tab only. */
 export const taxYearStorageKey = "petawang-tax-year";
 
-/** This tab's chosen year when sessionStorage is blocked: kept until the page reloads. */
+/**
+ * This page load's latest choice, read first: sessionStorage may hold an older one when a later
+ * write was refused (CR449-1). sessionStorage covers a reload; this, a blocked or full one.
+ */
 let memory: string | null = null;
 
-/** The year chosen in this tab, if it reads as one the page offers; null otherwise (#449). */
+/** The year chosen in this tab, if it's one the page offers; null otherwise (#449). */
 export function chosenYear(): Year | null {
-	let text: string | null;
+	let text = memory;
 	try {
-		text = sessionStorage.getItem(taxYearStorageKey) ?? memory;
+		text ??= sessionStorage.getItem(taxYearStorageKey);
 	} catch {
-		text = memory;
+		// Blocked: only this page load's choice.
 	}
-	if (text === null || !/^\d{4}$/.test(text)) return null;
-	const year = Number(text);
-	return isOffered(year) ? year : null;
+	return YEARS.find((year) => String(year) === text) ?? null;
 }
 
 /** Keeps the year chosen for the rest of the visit, in this tab (#449). */
