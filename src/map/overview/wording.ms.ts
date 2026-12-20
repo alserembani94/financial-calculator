@@ -8,7 +8,7 @@
 // on a list (komitmen, pinjaman, harta, pelepasan: Commitments' "Tambah komitmen", What you own's
 // "Tambah harta", Tax relief's "Tambah pelepasan"). "Add your salary" is "Masukkan gaji" on every page.
 
-import { formatRinggit } from "#/design-system";
+import { formatBasisPoints, formatRinggit } from "#/design-system";
 import { formatDate, type Words } from "#/site/language";
 import { CONTROLS } from "#/site/wording.ms";
 import { formatTenths } from "#/what-you-own/measures";
@@ -103,22 +103,37 @@ export const NET_WORTH: Words<typeof en.NET_WORTH> = {
 /** Ringgit penuh, seperti "RM 287,000", sama seperti bahasa Inggeris. */
 const wholeRinggit = (sen: number) => formatRinggit(sen, { whole: true });
 
+/** Kadar dalam mata asas kepada dua tempat perpuluhan ("5.20%") dan satu ("1.8%"), seperti dahulu. */
+const twoDecimals = formatBasisPoints;
+const oneDecimal = (bp: number) => `${(Math.round(bp / 10) / 10).toFixed(1)}%`;
+
+/** Nama rekod dividen KWSP, seperti KWSP menamakannya (PM421-4). */
+const RECORD = {
+	conventional: "Simpanan Konvensional",
+	syariah: "Simpanan Shariah",
+} as const;
+
 export const RETIRE: Words<typeof en.RETIRE> = {
 	unit: "pada umur 60",
-	about: (from55) =>
-		from55
-			? "Akaun 55 dan Akaun Emas sahaja, berdasarkan dividen median, dalam nilai wang hari ini."
-			: "Akaun Persaraan sahaja, berdasarkan dividen median, dalam nilai wang hari ini.",
-	range: (low, high) =>
-		`Dari ${wholeRinggit(low)} pada kadar dividen terendah hingga ${wholeRinggit(high)} pada kadar tertinggi.`,
+	to: "hingga",
+	about: (from55, savings) =>
+		`${from55 ? "Akaun 55 dan Akaun Emas" : "Akaun Persaraan"} sahaja, berdasarkan dividen KWSP yang terendah hingga yang tertinggi untuk ${RECORD[savings]}, dalam nilai wang hari ini.`,
 	source: (publisher, title, checkedOn) =>
 		`${CONTROLS.source}: ${publisher}, ${title}. ${CONTROLS.checked} ${formatDate(checkedOn, "ms")}.`,
+	assumptions: ({
+		salary,
+		rulesYear,
+		rates,
+		savings,
+		dividendYears,
+		inflation,
+		priceYears,
+	}) =>
+		`Andaian: gaji anda ${formatRinggit(salary)} sebulan naik seiring harga sahaja; kadar caruman KWSP tahun ${rulesYear}, 75% ke Akaun Persaraan sebelum umur 55, kemudian semuanya ke Akaun Emas; dividen ${twoDecimals(rates.low)} hingga ${twoDecimals(rates.high)}, kadar terendah dan tertinggi KWSP untuk ${RECORD[savings]}, ${dividendYears.from} hingga ${dividendYears.to}; harga naik ${oneDecimal(inflation)} setahun, purata DOSM, ${priceYears.from} hingga ${priceYears.to}.`,
 	curve: (age, now, at60, basic) =>
 		`Simpanan persaraan KWSP anda, berdasarkan dividen median: ${wholeRinggit(now)} sekarang, pada umur ${age}, dan lebih kurang ${wholeRinggit(at60)} pada umur 60. Garis putus-\u2060putus menunjukkan Simpanan Asas KWSP pada umur 60, iaitu ${wholeRinggit(basic)}.`,
-	allAccounts: (higher) =>
-		higher
-			? "Angka KWSP di Harta anda lebih tinggi kerana ia mengambil kira semua akaun KWSP."
-			: "Angka KWSP di Harta anda berbeza kerana ia mengambil kira semua akaun KWSP, pada umur persaraan yang digunakan di sana.",
+	allAccounts:
+		"Angka KWSP di Harta anda berbeza: ia mengambil kira semua akaun KWSP serta menggunakan umur persaraan dan maklumat yang ada di sana.",
 	noSalary:
 		"Masukkan gaji untuk melihat anggaran simpanan persaraan KWSP anda pada umur 60.",
 };

@@ -19,14 +19,15 @@ mapRetireCases({
 	prefix: "/ms",
 	title: "Simpanan persaraan KWSP",
 	unit: "pada umur 60",
+	to: "hingga",
 	about: {
 		under55:
-			"Akaun Persaraan sahaja, berdasarkan dividen median, dalam nilai wang hari ini.",
+			"Akaun Persaraan sahaja, berdasarkan dividen KWSP yang terendah hingga yang tertinggi untuk Simpanan Konvensional, dalam nilai wang hari ini.",
 		from55:
-			"Akaun 55 dan Akaun Emas sahaja, berdasarkan dividen median, dalam nilai wang hari ini.",
+			"Akaun 55 dan Akaun Emas sahaja, berdasarkan dividen KWSP yang terendah hingga yang tertinggi untuk Simpanan Konvensional, dalam nilai wang hari ini.",
+		syariah:
+			"Akaun Persaraan sahaja, berdasarkan dividen KWSP yang terendah hingga yang tertinggi untuk Simpanan Shariah, dalam nilai wang hari ini.",
 	},
-	range: (low, high) =>
-		`Dari ${low} pada kadar dividen terendah hingga ${high} pada kadar tertinggi.`,
 	signal: {
 		above: "Melebihi Simpanan Asas KWSP pada umur 60 dalam ketiga-tiga senario",
 		below: "Di bawah Simpanan Asas KWSP pada umur 60 dalam ketiga-tiga senario",
@@ -49,14 +50,16 @@ mapRetireCases({
 		`Sumber: KWSP, Kecukupan Pendapatan Persaraan, ${year}. Disemak 5 November 2026.`,
 	estimate:
 		"Ini anggaran, bukan ramalan. Ia menggunakan andaian yang ditunjukkan, dan hasil sebenar akan berbeza.",
+	assumptions: {
+		conventional:
+			"Andaian: gaji anda RM 5,000.00 sebulan naik seiring harga sahaja; kadar caruman KWSP tahun 2026, 75% ke Akaun Persaraan sebelum umur 55, kemudian semuanya ke Akaun Emas; dividen 5.20% hingga 6.90%, kadar terendah dan tertinggi KWSP untuk Simpanan Konvensional, 2016 hingga 2025; harga naik 1.8% setahun, purata DOSM, 2016 hingga 2025. Sumber: KWSP, Kadar dividen, 2016 hingga 2025. Disemak 7 Disember 2026. Sumber: DOSM, Indeks Harga Pengguna, 2016 hingga 2025. Disemak 7 Disember 2026.",
+		syariah:
+			"Andaian: gaji anda RM 5,000.00 sebulan naik seiring harga sahaja; kadar caruman KWSP tahun 2026, 75% ke Akaun Persaraan sebelum umur 55, kemudian semuanya ke Akaun Emas; dividen 4.75% hingga 6.40%, kadar terendah dan tertinggi KWSP untuk Simpanan Shariah, 2017 hingga 2025; harga naik 1.8% setahun, purata DOSM, 2016 hingga 2025. Sumber: KWSP, Kadar dividen Simpanan Shariah, 2017 hingga 2025. Disemak 7 Disember 2026. Sumber: DOSM, Indeks Harga Pengguna, 2016 hingga 2025. Disemak 7 Disember 2026.",
+	},
 	curve: (age, now, at60, basic) =>
 		`Simpanan persaraan KWSP anda, berdasarkan dividen median: ${now} sekarang, pada umur ${age}, dan lebih kurang ${at60} pada umur 60. Garis putus-putus menunjukkan Simpanan Asas KWSP pada umur 60, iaitu ${basic}.`,
-	allAccounts: {
-		higher:
-			"Angka KWSP di Harta anda lebih tinggi kerana ia mengambil kira semua akaun KWSP.",
-		different:
-			"Angka KWSP di Harta anda berbeza kerana ia mengambil kira semua akaun KWSP, pada umur persaraan yang digunakan di sana.",
-	},
+	allAccounts:
+		"Angka KWSP di Harta anda berbeza: ia mengambil kira semua akaun KWSP serta menggunakan umur persaraan dan maklumat yang ada di sana.",
 	noSalary:
 		"Masukkan gaji untuk melihat anggaran simpanan persaraan KWSP anda pada umur 60.",
 	promptEpf: "Masukkan simpanan KWSP di Harta anda untuk melihat angka ini.",

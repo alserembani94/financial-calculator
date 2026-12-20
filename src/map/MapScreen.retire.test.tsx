@@ -13,14 +13,15 @@ mapRetireCases({
 	prefix: "",
 	title: "EPF retirement savings",
 	unit: "at 60",
+	to: "to",
 	about: {
 		under55:
-			"Akaun Persaraan only, at the median dividend, in today's ringgit.",
+			"Akaun Persaraan only, from EPF's lowest to highest dividend for conventional savings, in today's ringgit.",
 		from55:
-			"Akaun 55 and Akaun Emas only, at the median dividend, in today's ringgit.",
+			"Akaun 55 and Akaun Emas only, from EPF's lowest to highest dividend for conventional savings, in today's ringgit.",
+		syariah:
+			"Akaun Persaraan only, from EPF's lowest to highest dividend for Syariah savings, in today's ringgit.",
 	},
-	range: (low, high) =>
-		`Between ${low} and ${high}, from the lowest to the highest dividend.`,
 	signal: {
 		above: "Above EPF's Basic Savings at 60 in all three scenarios",
 		below: "Below EPF's Basic Savings at 60 in all three scenarios",
@@ -36,14 +37,16 @@ mapRetireCases({
 		`Source: EPF, Retirement Income Adequacy, ${year}. Checked 5 November 2026.`,
 	estimate:
 		"This is an estimate, not a prediction. It uses the assumptions shown, and real results will differ.",
+	assumptions: {
+		conventional:
+			"Assumes your salary of RM 5,000.00 a month rises only with prices; EPF's 2026 contribution rates, 75% to Akaun Persaraan until 55, then all to Akaun Emas; dividends of 5.20% to 6.90%, EPF's lowest and highest for conventional savings, 2016 to 2025; prices rising 1.8% a year, DOSM's average, 2016 to 2025. Source: EPF, Dividend rates, 2016 to 2025. Checked 7 December 2026. Source: DOSM, Consumer Price Index, 2016 to 2025. Checked 7 December 2026.",
+		syariah:
+			"Assumes your salary of RM 5,000.00 a month rises only with prices; EPF's 2026 contribution rates, 75% to Akaun Persaraan until 55, then all to Akaun Emas; dividends of 4.75% to 6.40%, EPF's lowest and highest for Syariah savings, 2017 to 2025; prices rising 1.8% a year, DOSM's average, 2016 to 2025. Source: EPF, Dividend rates for Syariah savings, 2017 to 2025. Checked 7 December 2026. Source: DOSM, Consumer Price Index, 2016 to 2025. Checked 7 December 2026.",
+	},
 	curve: (age, now, at60, basic) =>
 		`Your EPF retirement savings from ${now} now, at ${age}, to about ${at60} at 60 at the median dividend. The dashed line is EPF's Basic Savings at 60, ${basic}.`,
-	allAccounts: {
-		higher:
-			"What you own counts every EPF account, so its EPF figure is higher.",
-		different:
-			"What you own counts every EPF account, at the retirement age it uses, so its EPF figure is different.",
-	},
+	allAccounts:
+		"What you own shows a different EPF figure: it counts every EPF account and uses the retirement age and entries there.",
 	noSalary:
 		"Add your salary to see where your EPF retirement savings could be at 60.",
 	promptEpf: "Add your EPF savings on What you own to see this.",

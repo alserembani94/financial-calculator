@@ -4,7 +4,8 @@
 // (their wording modules), so the pages can't disagree. Every string is whole, for translation,
 // and checked against docs/brand.md: no advice, no score.
 
-import { formatRinggit, type Sen } from "#/design-system";
+import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
+import type { Savings } from "#/projection";
 import { formatDate } from "#/site/language";
 import { CONTROLS } from "#/site/wording";
 import { formatTenths } from "#/what-you-own/measures";
@@ -156,41 +157,73 @@ export const NET_WORTH = {
 /** Whole ringgit, as "RM 287,000": projected amounts, already rounded, and Basic Savings. */
 const wholeRinggit = (sen: Sen) => formatRinggit(sen, { whole: true });
 
+/** A rate in basis points to two decimals ("5.20%"), and to one ("1.8%"), as Your map's working said them. */
+const twoDecimals = formatBasisPoints;
+const oneDecimal = (bp: number) => `${(Math.round(bp / 10) / 10).toFixed(1)}%`;
+
+/** What the EPF tile's figure rests on (CR421-2, PM421-1): Your map's old working, in one line. */
+export interface RetireAssumptions {
+	/** The salary shown (Salary's, or a link's), a month. */
+	salary: Sen;
+	/** EPF's contribution rules year used for every year. */
+	rulesYear: number;
+	/** The low and high scenarios' dividends, in basis points. */
+	rates: { low: number; high: number };
+	/** EPF's dividend record used: conventional or Syariah savings (PM421-4). */
+	savings: Savings;
+	/** The years that record's scenarios come from. */
+	dividendYears: { from: number; to: number };
+	/** Inflation in basis points, and the years of DOSM's index it averages. */
+	inflation: number;
+	priceYears: { from: number; to: number };
+}
+
 /**
  * EPF retirement savings (#421, stories 28 to 32; owner, Q18): Your map's own projection, Akaun
  * Persaraan (Akaun 55 and Akaun Emas from 55) at 60 on EPF's own assumptions, as the Simulator's
- * line under EPF's benchmarks gives it. The signal, Basic Savings line and estimate line are Your
- * map's (../wording.ts). No by-age line (#404), no "on track".
+ * line under EPF's benchmarks gives it: the low to the high scenario, the figure (Q-B, PM421-2).
+ * The signal, Basic Savings line and estimate line are Your map's (../wording.ts). No by-age line
+ * (#404), no "on track".
  */
 export const RETIRE = {
-	/** The figure's unit: the median scenario's amount is at 60. */
+	/** After the figure: the range's amounts are at 60. */
 	unit: "at 60",
-	/** Under the figure: which accounts, which scenario, in what money. */
-	about: (from55: boolean) =>
-		from55
-			? "Akaun 55 and Akaun Emas only, at the median dividend, in today's ringgit."
-			: "Akaun Persaraan only, at the median dividend, in today's ringgit.",
-	/** The low and high scenarios at 60, as the Simulator's line says them. */
-	range: (low: Sen, high: Sen) =>
-		`Between ${wholeRinggit(low)} and ${wholeRinggit(high)}, from the lowest to the highest dividend.`,
+	/** Between the figure's two amounts: "RM 691,000 to RM 952,000". */
+	to: "to",
+	/** Under the figure: which accounts, which dividends (the record named, PM421-4), in what money. */
+	about: (from55: boolean, savings: Savings) =>
+		`${from55 ? "Akaun 55 and Akaun Emas" : "Akaun Persaraan"} only, from EPF's lowest to highest dividend for ${savings === "syariah" ? "Syariah" : "conventional"} savings, in today's ringgit.`,
 	/**
 	 * Basic Savings' source, credited and dated, as text: a tile holds no second link. "Source" and
-	 * "Checked" are the site's own, as SourceNote shows them.
+	 * "Checked" are the site's own, as SourceNote shows them. The assumptions' sources too.
 	 */
 	source: (publisher: string, title: string, checkedOn: string) =>
 		`${CONTROLS.source}: ${publisher}, ${title}. ${CONTROLS.checked} ${formatDate(checkedOn, "en")}.`,
+	/**
+	 * What the figure rests on (CR421-2, PM421-1), from Your map's old working (W6): the salary and
+	 * its raise, EPF's contribution rates and share, the dividend record and its years, and DOSM's
+	 * inflation. So the estimate line after it ("the assumptions shown") is true.
+	 */
+	assumptions: ({
+		salary,
+		rulesYear,
+		rates,
+		savings,
+		dividendYears,
+		inflation,
+		priceYears,
+	}: RetireAssumptions) =>
+		`Assumes your salary of ${formatRinggit(salary)} a month rises only with prices; EPF's ${rulesYear} contribution rates, 75% to Akaun Persaraan until 55, then all to Akaun Emas; dividends of ${twoDecimals(rates.low)} to ${twoDecimals(rates.high)}, EPF's lowest and highest for ${savings === "syariah" ? "Syariah" : "conventional"} savings, ${dividendYears.from} to ${dividendYears.to}; prices rising ${oneDecimal(inflation)} a year, DOSM's average, ${priceYears.from} to ${priceYears.to}.`,
 	/** The curve's text alternative: from now to 60 at the median, against Basic Savings, dashed. */
 	curve: (age: number, now: Sen, at60: Sen, basic: Sen) =>
 		`Your EPF retirement savings from ${wholeRinggit(now)} now, at ${age}, to about ${wholeRinggit(at60)} at 60 at the median dividend. The dashed line is EPF's Basic Savings at 60, ${wholeRinggit(basic)}.`,
 	/**
-	 * What you own's EPF figure, every account at the retirement age it uses, differs from this one
-	 * (owner, Q18): `higher` when it's higher at both ends of its range, as it is at 60 with any
-	 * account besides Akaun Persaraan or any salary.
+	 * What you own's EPF figure differs from this one (owner, Q18). It names no single cause
+	 * (CR421-1, Q-F): every account, the retirement age, the person's own rate, a voluntary amount
+	 * or a link's details can each make the difference.
 	 */
-	allAccounts: (higher: boolean) =>
-		higher
-			? "What you own counts every EPF account, so its EPF figure is higher."
-			: "What you own counts every EPF account, at the retirement age it uses, so its EPF figure is different.",
+	allAccounts:
+		"What you own shows a different EPF figure: it counts every EPF account and uses the retirement age and entries there.",
 	/** No salary saved: the projection needs one for the contributions. */
 	noSalary:
 		"Add your salary to see where your EPF retirement savings could be at 60.",

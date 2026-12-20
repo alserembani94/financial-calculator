@@ -357,10 +357,10 @@ export const EPF = {
 		syariah: "Syariah savings",
 	},
 	intro:
-		"As your KWSP app shows them. Akaun Persaraan is the same figure as on Your map.",
+		"As your KWSP app shows them. Your map projects Akaun Persaraan to 60 from this figure.",
 	/** From 55, when the form shows Akaun 55 and Akaun Emas (PM311-1). Draft (§19). */
 	intro55:
-		"As your KWSP app shows them. Akaun 55 and Akaun Emas added together are the same figure as on Your map.",
+		"As your KWSP app shows them. Your map projects Akaun 55 and Akaun Emas, added together, to 60.",
 	persaraan: "Akaun Persaraan",
 	sejahtera: "Akaun Sejahtera",
 	fleksibel: "Akaun Fleksibel",

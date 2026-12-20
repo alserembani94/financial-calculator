@@ -102,6 +102,10 @@ const PUBLISHERS: Record<Publisher, string> = { EPF: "KWSP", DOSM: "DOSM" };
 export const WORKING: Words<typeof en.WORKING> = {
 	sources: {
 		publisher: (publisher) => PUBLISHERS[publisher],
+		dividends: (savings, years) =>
+			savings === "syariah"
+				? `Kadar dividen Simpanan Shariah, ${years.from} hingga ${years.to}`
+				: `Kadar dividen, ${years.from} hingga ${years.to}`,
 		basicSavings: (year) => `Kecukupan Pendapatan Persaraan, ${year}`,
 		prices: (years) =>
 			`Indeks Harga Pengguna, ${years.from} hingga ${years.to}`,

@@ -122,13 +122,10 @@ import { KIND_ICONS } from "./kind-icons";
 import type { Measures } from "./measures";
 import { ProjectionLines } from "./ProjectionLines";
 import {
-	type EntryProjection,
-	entryProjection,
-	epfYearly,
+	type ProjectionPlan,
 	type ProjectionSettings,
-	projectionYears,
+	projectionPlan,
 	savedSettings,
-	withEpfAge,
 } from "./projections";
 import { ClassBField, OWN_RATE_ID, OwnRateField } from "./RateFields";
 import { HOUSEHOLD_RATIOS } from "./sources";
@@ -1443,36 +1440,6 @@ function OwnList({
 			</Card>
 		</section>
 	);
-}
-
-/** Each entry's projection, and what they share (#316). */
-interface ProjectionPlan {
-	settings: ProjectionSettings;
-	/** Whole years to the retirement age, or null: no age saved, or it's reached. */
-	years: number | null;
-	/** By item id: null for things, or with no years. */
-	entries: ReadonlyMap<number, EntryProjection | null>;
-}
-
-/** Works out every entry's projection once for the page; EPF's salary contributions once too. */
-function projectionPlan(
-	items: readonly Item[],
-	saved: ProjectionSettings,
-): ProjectionPlan {
-	// Without Salary's age, EPF's form's (CR316-7).
-	const settings = withEpfAge(saved, items);
-	const years = projectionYears(settings);
-	const yearly = years === null ? null : epfYearly(settings, years);
-	return {
-		settings,
-		years,
-		entries: new Map(
-			items.map((item) => [
-				item.id,
-				years === null ? null : entryProjection(item, settings, years, yearly),
-			]),
-		),
-	};
 }
 
 /**

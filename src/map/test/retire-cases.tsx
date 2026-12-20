@@ -22,19 +22,23 @@ export interface MapRetireWords {
 	/** The language's address prefix: "" or "/ms". */
 	prefix: string;
 	title: string;
-	/** The figure's unit. */
+	/** The figure's unit, after its high amount. */
 	unit: string;
-	about: { under55: string; from55: string };
-	/** "Between {RM} and {RM}, from the lowest to the highest dividend." */
-	range: (low: string, high: string) => string;
+	/** Between the figure's low and high amounts. */
+	to: string;
+	/** Under the figure: the accounts and the dividend record (PM421-4). */
+	about: { under55: string; from55: string; syariah: string };
 	signal: { above: string; below: string; depends: string };
 	/** Your map's Basic Savings line (W3) for 2026, 2029, 2030 and 2031. */
 	basic: { y2026: string; y2029: string; y2030: string; y2031: string };
 	/** "Source: EPF, Retirement Income Adequacy, {year}. Checked {date}." */
 	source: (year: number) => string;
 	estimate: string;
+	/** What #64's example rests on, conventional and Syariah, with the two files' sources (CR421-2). */
+	assumptions: { conventional: string; syariah: string };
 	curve: (age: number, now: string, at60: string, basic: string) => string;
-	allAccounts: { higher: string; different: string };
+	/** One line, naming no single cause (CR421-1). */
+	allAccounts: string;
 	noSalary: string;
 	promptEpf: string;
 	sixtyOrOver: { from60: string; from75: string };
@@ -119,6 +123,9 @@ export function mapRetireCases(W: MapRetireWords) {
 			?.getAttribute("data-tile-variant");
 	const figure = () =>
 		tile()?.querySelector<HTMLElement>('[data-figure="retire"]') ?? null;
+	/** The figure as it reads: low, "to", high, unit. */
+	const range = (low: string, high: string) =>
+		`${low} ${W.to} ${high} ${W.unit}`;
 	const link = () => within(tile() as HTMLElement).getByRole("link");
 	/** The figure, its low and high, as data. */
 	const figures = () => ({
@@ -178,7 +185,7 @@ export function mapRetireCases(W: MapRetireWords) {
 	});
 
 	describe("Your map: the EPF retirement savings tile (#421, stories 28 to 32)", () => {
-		it("#64's example, 30 on RM 5,000 with Akaun Persaraan RM 45,000: the median at 60, the range, the signal, Basic Savings credited and dated, the estimate line and the curve; it opens the Simulator", async () => {
+		it("#64's example, 30 on RM 5,000 with Akaun Persaraan RM 45,000: the range at 60 as the figure, the signal, Basic Savings credited and dated, the assumptions with their sources, the estimate line and the curve; it opens the Simulator", async () => {
 			salary();
 			own(PERSARAAN);
 			const { container } = await visit(path);
@@ -193,14 +200,13 @@ export function mapRetireCases(W: MapRetireWords) {
 			expect(read(tile())).toBe(
 				[
 					W.title,
-					"RM 787,000",
-					W.unit,
+					range("RM 691,000", "RM 952,000"),
 					W.about.under55,
-					W.range("RM 691,000", "RM 952,000"),
-					W.allAccounts.higher,
+					W.allAccounts,
 					W.signal.above,
 					W.basic.y2026,
 					W.source(2026),
+					W.assumptions.conventional,
 					W.estimate,
 					`${W.see.simulator} →`,
 				].join(" "),
@@ -228,8 +234,8 @@ export function mapRetireCases(W: MapRetireWords) {
 				/on track|39\.5|by age|mengikut umur|landasan/i,
 			);
 			// What you own's figure counts the same Akaun Persaraan with 12 months of contributions
-			// into every account: higher (owner, Q18), said under the figure.
-			expect(allAccounts()?.getAttribute("data-higher")).toBe("true");
+			// into every account: different (owner, Q18), said under the figure.
+			expect(allAccounts()).not.toBeNull();
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
@@ -281,7 +287,7 @@ export function mapRetireCases(W: MapRetireWords) {
 			salary(details);
 			own(epf);
 			await visit(path);
-			expect(read(tile())).toContain(W.range(low, high));
+			expect(read(figure()?.closest("div"))).toBe(range(low, high));
 			expect(read(signal())).toBe(W.signal[side]);
 			expect(signal()?.querySelector(`.${tone}`)).not.toBeNull();
 			// One signal, for the figure, never one for the person.
@@ -325,6 +331,13 @@ export function mapRetireCases(W: MapRetireWords) {
 				high: "86500000",
 			});
 			expect([figures().low, figures().high]).toEqual(expected);
+			// The record is named under the figure and in the assumptions (PM421-4).
+			expect(read(tile())).toContain(
+				`${range("RM 637,000", "RM 865,000")} ${W.about.syariah}`,
+			);
+			expect(read(tile()?.querySelector('[data-note="assumptions"]'))).toBe(
+				W.assumptions.syariah,
+			);
 		});
 
 		it("is the same whatever else What you own and the Simulator hold: Akaun Persaraan on EPF's own assumptions only", async () => {
@@ -381,8 +394,7 @@ export function mapRetireCases(W: MapRetireWords) {
 			own({ akaun55: 15_000_000, emas: 5_000_000 });
 			simulator({ retire: 65 });
 			await visit(path);
-			expect(read(allAccounts())).toBe(W.allAccounts.higher);
-			expect(allAccounts()?.getAttribute("data-higher")).toBe("true");
+			expect(read(allAccounts())).toBe(W.allAccounts);
 		});
 
 		it("says only that it differs when What you own's is lower: retiring at 56, before 60", async () => {
@@ -394,8 +406,7 @@ export function mapRetireCases(W: MapRetireWords) {
 			expect(wyo.high).toBeLessThan(
 				Number(figure()?.getAttribute("data-high")),
 			);
-			expect(read(allAccounts())).toBe(W.allAccounts.different);
-			expect(allAccounts()?.getAttribute("data-higher")).toBe("false");
+			expect(read(allAccounts())).toBe(W.allAccounts);
 			// From 55 exactly, Akaun 55 and Akaun Emas.
 			expect(read(tile())).toContain(W.about.from55);
 		});
@@ -409,7 +420,8 @@ export function mapRetireCases(W: MapRetireWords) {
 			expect(wyo.low).toBe(wyo.high);
 			expect(wyo.low).toBeGreaterThan(Number(figures().low));
 			expect(wyo.high).toBeLessThan(Number(figures().high));
-			expect(allAccounts()?.getAttribute("data-higher")).toBe("false");
+			// Neither higher nor lower: the line gives no direction and no single cause (CR421-1).
+			expect(read(allAccounts())).toBe(W.allAccounts);
 		});
 
 		it("follows the Simulator's retirement age from another tab", async () => {
@@ -423,7 +435,61 @@ export function mapRetireCases(W: MapRetireWords) {
 					new StorageEvent("storage", { key: simulatorStorageKey }),
 				);
 			});
-			expect(read(allAccounts())).toBe(W.allAccounts.higher);
+			expect(read(allAccounts())).toBe(W.allAccounts);
+		});
+
+		it("names no single cause when the person's own rate makes it lower, though What you own counts more accounts (CR421-1, probe P1)", async () => {
+			salary();
+			own(
+				{ persaraan: 4_500_000, sejahtera: 900_000, fleksibel: 600_000 },
+				{ ownRate: 100 },
+			);
+			const wyo = await onWhatYouOwn();
+			await visit(path);
+			expect(wyo.high).toBeLessThan(Number(figures().low));
+			expect(read(allAccounts())).toBe(W.allAccounts);
+		});
+	});
+
+	describe("Your map: the EPF retirement savings tile's detail by its width (QA421-1)", () => {
+		it("below 16rem, only the figure and the line under it; the rest, the signal with its source together, from tile-sm", async () => {
+			salary();
+			own(PERSARAAN);
+			await visit(path);
+			const shown = (node: Element | null | undefined) => {
+				// Hidden below tile-sm by its own class or an ancestor's, inside the tile.
+				for (let at = node; at && at !== tile(); at = at.parentElement)
+					if (at.classList.contains("hidden")) return false;
+				return true;
+			};
+			const fromSm = (node: Element | null | undefined) => {
+				for (let at = node; at && at !== tile(); at = at.parentElement)
+					if (at.classList.contains("hidden"))
+						return at.classList.contains("@tile-sm/tile:block");
+				return false;
+			};
+			expect(shown(figure())).toBe(true);
+			expect(shown(tile()?.querySelector('[data-figure="retire-high"]'))).toBe(
+				true,
+			);
+			expect(shown(tile()?.querySelector('[data-note="about"]'))).toBe(true);
+			for (const part of [
+				'[data-note="all-accounts"]',
+				"[data-signal]",
+				'[data-picture="curve"]',
+				'[data-figure="basic"]',
+				'[data-note="source"]',
+				'[data-note="assumptions"]',
+			])
+				expect(fromSm(tile()?.querySelector(part)), part).toBe(true);
+			// The signal and Basic Savings' source share the one wrapper that hides: never one alone.
+			const detail = tile()?.querySelector('[data-detail="retire"]');
+			expect(detail?.contains(signal())).toBe(true);
+			expect(
+				detail?.contains(tile()?.querySelector('[data-note="source"]') ?? null),
+			).toBe(true);
+			expect(detail?.className).toContain("hidden");
+			expect(detail?.className).toContain("@tile-sm/tile:block");
 		});
 	});
 

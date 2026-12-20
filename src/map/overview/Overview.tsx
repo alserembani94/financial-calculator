@@ -48,6 +48,7 @@ import { MAP_WORDS } from "#/map/words";
 import {
 	ALL_COUNTED_FROM_AGE,
 	DATA_SOURCES,
+	DIVIDEND_YEARS,
 	LAST_PUBLISHED_BASIC_SAVINGS,
 	projection,
 	type Savings,
@@ -64,11 +65,8 @@ import { withFigures } from "#/what-you-own/form-parts";
 import { type Item, isEpfItem } from "#/what-you-own/index";
 import { formatTenths, type MonthsCovered } from "#/what-you-own/measures";
 import {
-	entryProjection,
-	epfYearly,
 	type ProjectionSettings,
-	projectionYears,
-	withEpfAge,
+	projectionPlan,
 } from "#/what-you-own/projections";
 import { WHAT_YOU_OWN_WORDS } from "#/what-you-own/words";
 import { placesByColumns, TILE_IDS, type TileId } from "./layout";
@@ -630,15 +628,8 @@ function ownEpfAt(
 ): { low: Sen; high: Sen } | null {
 	const epf = items.find(isEpfItem);
 	if (!epf) return null;
-	const settings = withEpfAge(saved, items);
-	const years = projectionYears(settings);
-	if (years === null) return null;
-	const entry = entryProjection(
-		epf,
-		settings,
-		years,
-		epfYearly(settings, years),
-	);
+	// What you own's own plan (CR421-5): the same settings, years and contributions as its EPF row.
+	const entry = projectionPlan(items, saved).entries.get(epf.id);
 	if (entry?.state !== "projected") return null;
 	return {
 		low: entry.projection.low.todaysMoney,
@@ -646,16 +637,23 @@ function ownEpfAt(
 	};
 }
 
+/** The EPF tile's detail from a 16rem tile (tile-sm, QA421-1): below it, the figure and its line. */
+const DETAIL_FROM_SM = "hidden @tile-sm/tile:block";
+
 /**
  * EPF retirement savings (#421, stories 28 to 32; owner, Q18): Your map's own projection
  * (`projection`, ADR-0007), the figure EPF's Basic Savings measures: Akaun Persaraan (Akaun 55
  * and Akaun Emas from 55) at 60, on EPF's own assumptions, from the Details shown and Salary's
  * dividend option. It is the Simulator's figure under EPF's benchmarks (`yourMapAt60`, the same
- * function on the same record), and the old Your map's. The figure is the median, shown to
- * RM1,000 never across Basic Savings (`shownAmount`), the low to high under it; Your map's signal,
- * Basic Savings line, credited and dated, and the estimate line; the median's path as a MiniCurve
- * with Basic Savings dashed, from tile-sm (16rem). When What you own's EPF figure (every account,
- * at its retirement age) differs, a line says why (Q18). The tile opens the Simulator, where the
+ * function on the same record), and the old Your map's. The figure is the low to the high
+ * scenario (Q-B, PM421-2), each shown to RM1,000 never across Basic Savings (`shownAmount`), as
+ * the Simulator's line says it; the line under it names the accounts and the dividend record
+ * (PM421-4).
+ *
+ * From a 16rem tile only (tile-sm, QA421-1), the detail: the line on What you own's figure, Your
+ * map's signal with Basic Savings' line and its source (always together: a benchmark is shown
+ * with its source), the median's path as a MiniCurve with Basic Savings dashed, the assumptions
+ * with their sources (CR421-2), and the estimate line. The tile opens the Simulator, where the
  * retirement age and the raise are tried (story 31).
  * - No salary and age: the prompt to add the salary, leading to Salary.
  * - From 60: Your map's words for no projection from 60.
@@ -720,77 +718,125 @@ function useRetireTile(
 		};
 	});
 	const own = ownEpfAt(ownItems, input.settings);
-	const exact = {
-		low: scenarios.low.todaysMoney,
-		high: scenarios.high.todaysMoney,
-	};
 	const differs =
-		own !== null && (own.low !== exact.low || own.high !== exact.high);
-	const higher = own !== null && own.low >= exact.low && own.high >= exact.high;
-	const source = DATA_SOURCES.basicSavings;
+		own !== null &&
+		(own.low !== scenarios.low.todaysMoney ||
+			own.high !== scenarios.high.todaysMoney);
+	const { basicSavings, dividends, prices } = DATA_SOURCES;
+	const dividendYears = DIVIDEND_YEARS[savingsType];
+	const publisher = WORKING.sources.publisher;
 	return {
 		variant: "plain",
 		href: simulator,
 		see: SEE.simulator,
 		figure: (
-			<TileFigure
-				unit={RETIRE.unit}
-				data={{
-					"data-figure": "retire",
-					"data-sen": median,
-					"data-low": low,
-					"data-high": high,
-					// EPF retirement savings now, as projected from (whole sen), and the rules year used.
-					"data-now": points[0].median,
-					"data-rules-year": result.rulesYear,
-				}}
-			>
-				{formatRinggit(median, { whole: true })}
-			</TileFigure>
+			// The range as the figure (Q-B), each amount whole on its own line when they don't fit on one.
+			<>
+				<TileFigure
+					unit={RETIRE.to}
+					data={{
+						"data-figure": "retire",
+						// The median, as the curve draws it; the low and high, as shown.
+						"data-sen": median,
+						"data-low": low,
+						"data-high": high,
+						// EPF retirement savings now, as projected from (whole sen), and the rules year used.
+						"data-now": points[0].median,
+						"data-rules-year": result.rulesYear,
+					}}
+				>
+					{formatRinggit(low, { whole: true })}
+				</TileFigure>
+				<TileFigure unit={RETIRE.unit} data={{ "data-figure": "retire-high" }}>
+					{formatRinggit(high, { whole: true })}
+				</TileFigure>
+			</>
 		),
 		line: (
 			<>
-				<p>{RETIRE.about(from55)}</p>
-				<p data-figure="retire-range" data-low={low} data-high={high}>
-					{amountsLine(RETIRE.range(low, high))}
-				</p>
+				<p data-note="about">{RETIRE.about(from55, savingsType)}</p>
 				{differs ? (
-					<p data-note="all-accounts" data-higher={higher}>
-						{RETIRE.allAccounts(higher)}
+					<p data-note="all-accounts" className={DETAIL_FROM_SM}>
+						{RETIRE.allAccounts}
 					</p>
 				) : null}
 			</>
 		),
 		children: (
-			<div className="flex flex-col gap-2">
-				<p data-signal={side}>
-					<Signal tone={RETIRE_TONE[side]}>{SIGNAL[side]}</Signal>
-				</p>
-				<div data-picture="curve" className={PICTURE_FROM_SM}>
-					<MiniCurve
-						points={points}
-						mark={basic}
-						label={RETIRE.curve(details.age, points[0].median, median, basic)}
-					/>
+			<div data-detail="retire" className={DETAIL_FROM_SM}>
+				{/* From tile-lg (28rem), the benchmark and the assumptions side by side, so a wide tile
+				    isn't twice as tall as its row (QA421-1). */}
+				<div className="flex flex-col gap-2 @tile-lg/tile:grid @tile-lg/tile:grid-cols-2 @tile-lg/tile:gap-x-6">
+					<div className="flex min-w-0 flex-col gap-2">
+						<p data-signal={side}>
+							<Signal tone={RETIRE_TONE[side]}>{SIGNAL[side]}</Signal>
+						</p>
+						<div data-picture="curve" className={PICTURE_FROM_SM}>
+							<MiniCurve
+								points={points}
+								mark={basic}
+								label={RETIRE.curve(
+									details.age,
+									points[0].median,
+									median,
+									basic,
+								)}
+							/>
+						</div>
+						<p
+							className="text-small text-content-secondary"
+							data-figure="basic"
+							data-sen={basic}
+							data-year={tiers.basic.year}
+						>
+							{amountsLine(
+								basicSavingsLine(tiers.basic, LAST_PUBLISHED_BASIC_SAVINGS),
+							)}
+						</p>
+						<p
+							className="text-caption text-content-secondary"
+							data-note="source"
+						>
+							{RETIRE.source(
+								publisher(basicSavings.publisher),
+								WORKING.sources.basicSavings(tiers.basic.year),
+								basicSavings.checkedOn,
+							)}
+						</p>
+					</div>
+					<div className="flex min-w-0 flex-col gap-2">
+						<p
+							className="text-caption text-content-secondary"
+							data-note="assumptions"
+						>
+							{withFigures(
+								RETIRE.assumptions({
+									salary: details.salary,
+									rulesYear: result.rulesYear,
+									rates: {
+										low: scenarios.low.dividend,
+										high: scenarios.high.dividend,
+									},
+									savings: savingsType,
+									dividendYears,
+									inflation: result.inflation,
+									priceYears: prices.coversYears,
+								}),
+							)}{" "}
+							{RETIRE.source(
+								publisher(dividends.publisher),
+								WORKING.sources.dividends(savingsType, dividendYears),
+								dividends.checkedOn,
+							)}{" "}
+							{RETIRE.source(
+								publisher(prices.publisher),
+								WORKING.sources.prices(prices.coversYears),
+								prices.checkedOn,
+							)}
+						</p>
+						<p className="text-caption text-content-secondary">{ESTIMATE}</p>
+					</div>
 				</div>
-				<p
-					className="text-small text-content-secondary"
-					data-figure="basic"
-					data-sen={basic}
-					data-year={tiers.basic.year}
-				>
-					{amountsLine(
-						basicSavingsLine(tiers.basic, LAST_PUBLISHED_BASIC_SAVINGS),
-					)}
-				</p>
-				<p className="text-caption text-content-secondary" data-note="source">
-					{RETIRE.source(
-						WORKING.sources.publisher(source.publisher),
-						WORKING.sources.basicSavings(tiers.basic.year),
-						source.checkedOn,
-					)}
-				</p>
-				<p className="text-caption text-content-secondary">{ESTIMATE}</p>
 			</div>
 		),
 	};

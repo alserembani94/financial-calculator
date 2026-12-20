@@ -9,7 +9,7 @@ import {
 	type ProjectionReading,
 	type Sen,
 } from "#/design-system";
-import type { BasicSavings, Publisher, Side } from "#/projection";
+import type { BasicSavings, Publisher, Savings, Side } from "#/projection";
 
 /** The page's top (W8). */
 export const PAGE = {
@@ -102,15 +102,23 @@ export const CHART = {
 			: `Age ${age}: low ${low}, median ${median}, high ${high}`,
 } as const;
 
-/** W5: brand.md's standard line next to a projection, always visible. */
+/**
+ * W5: brand.md's standard line next to a projection. On Your map's EPF tile it follows the
+ * assumptions line (`RETIRE.assumptions`, CR421-2), so "the assumptions shown" are shown.
+ */
 export const ESTIMATE =
 	"This is an estimate, not a prediction. It uses the assumptions shown, and real results will differ.";
 
-/** W6: "How this is worked out", folded. */
+/** W6: the working's source notes, as the EPF tile (#421) and the Simulator name them. */
 export const WORKING = {
 	sources: {
 		/** A data file's publisher as the file records it ("EPF", "DOSM"), as each language names it. */
 		publisher: (publisher: Publisher) => publisher,
+		/** The dividend record's note; the Syariah one names its record (#90). */
+		dividends: (savings: Savings, years: { from: number; to: number }) =>
+			savings === "syariah"
+				? `Dividend rates for Syariah savings, ${years.from} to ${years.to}`
+				: `Dividend rates, ${years.from} to ${years.to}`,
 		basicSavings: (year: number) => `Retirement Income Adequacy, ${year}`,
 		prices: (years: { from: number; to: number }) =>
 			`Consumer Price Index, ${years.from} to ${years.to}`,

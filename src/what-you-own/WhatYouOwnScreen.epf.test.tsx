@@ -47,9 +47,9 @@ epfCases({
 	monthYear: (month, year) => `${MONTHS[month - 1]} ${year}`,
 	total: "Total",
 	intro:
-		"As your KWSP app shows them. Akaun Persaraan is the same figure as on Your map.",
+		"As your KWSP app shows them. Your map projects Akaun Persaraan to 60 from this figure.",
 	intro55:
-		"As your KWSP app shows them. Akaun 55 and Akaun Emas added together are the same figure as on Your map.",
+		"As your KWSP app shows them. Your map projects Akaun 55 and Akaun Emas, added together, to 60.",
 	persaraan: "Akaun Persaraan",
 	sejahtera: "Akaun Sejahtera",
 	fleksibel: "Akaun Fleksibel",

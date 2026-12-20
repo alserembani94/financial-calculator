@@ -159,7 +159,7 @@ describe("Your map from a prefilled link: nothing saved", () => {
 		// The link's values drive the page.
 		expect(norm(field().value)).toBe("RM 45,000.00");
 		expect(text(measure()?.closest("[data-tile]") ?? null)).toContain(
-			"Between RM 691,000 and RM 952,000",
+			"RM 691,000 to RM 952,000 at 60",
 		);
 		// Focus stays where the page puts it: no move to the band (#179).
 		expect(region.contains(document.activeElement)).toBe(false);

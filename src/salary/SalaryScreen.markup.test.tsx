@@ -157,7 +157,7 @@ describe.each(["/map", "/ms/map"])("Your map's EPF figure at %s", (path) => {
 	// Your map's EPF field and its choice went in #421 (EPF is entered on What you own); a link's
 	// `epf` and `epftype` still give the EPF retirement savings tile its figure, which carries its
 	// key and its values in whole sen.
-	it("carries its key, the median in whole sen, and the low and high scenarios", async () => {
+	it("carries its key, the median in whole sen, and the low and high scenarios, the low to the high shown (Q-B)", async () => {
 		const { container } = await visit(
 			`${path}#gross=8000&age=40&epf=120000&epftype=syariah`,
 		);
@@ -165,9 +165,14 @@ describe.each(["/map", "/ms/map"])("Your map's EPF figure at %s", (path) => {
 		const [median, low, high] = ["data-sen", "data-low", "data-high"].map(
 			(name) => Number(figure?.getAttribute(name)),
 		);
-		expect(figure?.textContent?.replace(/\s+/g, " ")).toContain(
-			formatRinggit(median, { whole: true }).replace(/\s+/g, " "),
+		expect(figure?.textContent?.replace(/\s+/g, " ")).toBe(
+			formatRinggit(low, { whole: true }).replace(/\s+/g, " "),
 		);
+		expect(
+			container
+				.querySelector('[data-figure="retire-high"]')
+				?.textContent?.replace(/\s+/g, " "),
+		).toBe(formatRinggit(high, { whole: true }).replace(/\s+/g, " "));
 		expect(low).toBeGreaterThan(12000000);
 		expect(low).toBeLessThan(median);
 		expect(median).toBeLessThan(high);

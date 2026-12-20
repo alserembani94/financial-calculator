@@ -567,13 +567,39 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"overview.BUFFER.covers": { none: [0], usual: [25], one: [10], many: [153] },
 	"overview.BUFFER.cells": { none: [0], usual: [25], full: [120], past: [153] },
 	"overview.OWE.from": { one: [1], many: [3] },
-	"overview.RETIRE.about": { under55: [false], from55: [true] },
-	"overview.RETIRE.range": { usual: [25_000_000, 31_000_000] },
+	"overview.RETIRE.about": {
+		under55: [false, "conventional"],
+		from55: [true, "conventional"],
+		syariah: [false, "syariah"],
+	},
+	"overview.RETIRE.assumptions": {
+		usual: [
+			{
+				salary: 500_000,
+				rulesYear: 2026,
+				rates: { low: 520, high: 690 },
+				savings: "conventional",
+				dividendYears: { from: 2016, to: 2025 },
+				inflation: 177,
+				priceYears: { from: 2016, to: 2025 },
+			},
+		],
+		syariah: [
+			{
+				salary: 170_000,
+				rulesYear: 2026,
+				rates: { low: 475, high: 640 },
+				savings: "syariah",
+				dividendYears: { from: 2017, to: 2025 },
+				inflation: 177,
+				priceYears: { from: 2016, to: 2025 },
+			},
+		],
+	},
 	"overview.RETIRE.source": {
 		usual: ["EPF", "Retirement Income Adequacy, 2026", "2026-12-03"],
 	},
 	"overview.RETIRE.curve": { usual: [30, 4_500_000, 28_700_000, 27_000_000] },
-	"overview.RETIRE.allAccounts": { higher: [true], different: [false] },
 	"overview.NET_WORTH.withoutEpf": {
 		usual: [13_630_051],
 		below: [-8_749_950],
@@ -643,6 +669,10 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 			(publisher) => [publisher.toLowerCase(), [publisher]],
 		),
 	),
+	"map.WORKING.sources.dividends": {
+		conventional: ["conventional", { from: 2016, to: 2025 }],
+		syariah: ["syariah", { from: 2017, to: 2025 }],
+	},
 	"map.WORKING.sources.basicSavings": { year: [2026] },
 	"map.WORKING.sources.prices": { years: [{ from: 2016, to: 2025 }] },
 	"map.STATES.sixtyOrOver": { from60: [false], from75: [true] },

@@ -787,7 +787,7 @@ describe("/llms.txt", () => {
 		expect(links[5].slice(1)).toEqual([
 			"Your map: EPF retirement savings at 60",
 			`${ORIGIN}/map`,
-			"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings. Three dividend scenarios, every assumption shown. Sources: EPF's dividend record, EPF's Retirement Income Adequacy figures and DOSM's consumer price index.",
+			"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings, from the lowest to the highest dividend. Sources: EPF's dividend record, EPF's Retirement Income Adequacy figures and DOSM's consumer price index.",
 		]);
 		// The education pages (#38), How tax relief works (#334), What is CCRIS? (#224), How loan
 		// interest works (#225), Kinds of savings and investments (#308) and the About page (#39), each

@@ -175,7 +175,11 @@ const CURVE_AT_60 = CURVE[CURVE.length - 1];
 const BASIC = 39_000_000;
 const curveLabel = `Your EPF retirement savings from RM 45,000 now, at 30, to about ${formatRinggit(CURVE_AT_60.median, { whole: true })} at 60 at the median dividend. The dashed line is EPF's Basic Savings at 60, ${formatRinggit(BASIC, { whole: true })}.`;
 
-/** EPF retirement savings as Your map shows it (#421): Akaun Persaraan at 60, the curve from 16rem. */
+/**
+ * EPF retirement savings as Your map shows it (#421): Akaun Persaraan at 60, the low to the high
+ * scenario as two TileFigures (each amount whole, on its own line when they don't fit on one), the
+ * curve from 16rem.
+ */
 function RetireSample() {
 	return (
 		<Tile
@@ -184,11 +188,16 @@ function RetireSample() {
 			href="#tiles"
 			see="See the Simulator"
 			figure={
-				<TileFigure unit="at 60">
-					{formatRinggit(CURVE_AT_60.median, { whole: true })}
-				</TileFigure>
+				<>
+					<TileFigure unit="to">
+						{formatRinggit(CURVE_AT_60.low, { whole: true })}
+					</TileFigure>
+					<TileFigure unit="at 60">
+						{formatRinggit(CURVE_AT_60.high, { whole: true })}
+					</TileFigure>
+				</>
 			}
-			line="Akaun Persaraan only, at the median dividend, in today's ringgit."
+			line="Akaun Persaraan only, from EPF's lowest to highest dividend for conventional savings, in today's ringgit."
 		>
 			<div className="hidden @tile-sm/tile:block">
 				<MiniCurve points={CURVE} mark={BASIC} label={curveLabel} />
