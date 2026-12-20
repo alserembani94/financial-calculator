@@ -10,7 +10,6 @@ import {
 	MoveDiagonal2,
 	Plus,
 	RotateCcw,
-	Scaling,
 } from "lucide-react";
 import {
 	type KeyboardEvent,
@@ -24,7 +23,6 @@ import {
 	type Item,
 	moveTo,
 	neighbour,
-	nextSize,
 	PHONE_SIZES,
 	type Placed,
 	place,
@@ -257,12 +255,8 @@ export function BentoPrototype({
 		const i = layout.items.findIndex((t) => t.id === id);
 		set(moveTo(layout.items, id, i + by), id);
 	};
-	const cycle = (id: TileId) => {
-		const cur = layout.items.find((t) => t.id === id);
-		if (!cur) return;
-		const list = sizes[id].filter((z) => z.w <= cols || z.w === 4);
-		set(resize(layout.items, id, nextSize(list, cur)), id);
-	};
+	const setSize = (id: TileId, z: { w: number; h: number }) =>
+		set(resize(layout.items, id, z), id);
 	const hide = (id: TileId) => {
 		commit({
 			items: layout.items.filter((t) => t.id !== id),
@@ -503,16 +497,45 @@ export function BentoPrototype({
 									<Ctl label={w.later} onPress={() => step(it.id, 1)}>
 										<ChevronRight size={18} />
 									</Ctl>
-									<Ctl
-										label={`${w.size}: ${phone ? sizeLong(it) : sizeName(it)}`}
-										onPress={() => cycle(it.id)}
-										wide
-									>
-										<Scaling size={18} />
-										<span className="text-small">
-											{phone ? w.phoneSize[sizeKey(it)] : sizeName(it)}
-										</span>
-									</Ctl>
+									<fieldset className="flex flex-wrap items-center gap-1">
+										<legend className="sr-only">{`${w.size}: ${title}`}</legend>
+										{sizes[it.id]
+											.filter((z) => z.w <= cols)
+											.map((z) => {
+												const on = z.w === it.w && z.h === it.h;
+												const name = phone ? sizeLong(z) : sizeName(z);
+												return (
+													<button
+														key={sizeKey(z)}
+														type="button"
+														data-control
+														aria-pressed={on}
+														aria-label={name}
+														title={name}
+														onClick={() => setSize(it.id, z)}
+														className={`inline-flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-control border px-2 ${
+															on
+																? "border-interactive-primary bg-interactive-subtle text-interactive-primary"
+																: "border-line-neutral bg-surface-elevated"
+														}`}
+													>
+														<span
+															aria-hidden
+															className={`block rounded-sm border-2 ${on ? "border-interactive-primary bg-interactive-primary" : "border-content-tertiary"}`}
+															style={{
+																width: `${z.w * 0.45}rem`,
+																height: `${z.h * 0.45}rem`,
+															}}
+														/>
+														<span className="text-small leading-none">
+															{phone
+																? w.phoneSize[sizeKey(z)]
+																: sizeKey(z).replace("x", "×")}
+														</span>
+													</button>
+												);
+											})}
+									</fieldset>
 									<Ctl label={`${w.hide} ${title}`} onPress={() => hide(it.id)}>
 										<EyeOff size={18} />
 									</Ctl>
@@ -719,12 +742,7 @@ function TileBody({
 				</>
 			);
 		case "tax":
-			if (partial)
-				return (
-					<>
-						<Prompt>{w.taxEmpty}</Prompt>
-					</>
-				);
+			if (partial) return <Prompt>{w.taxEmpty}</Prompt>;
 			return (
 				<>
 					<Amount>RM 14,250</Amount>
