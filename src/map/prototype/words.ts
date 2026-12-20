@@ -40,6 +40,7 @@ export const W = {
 		size: "Change size",
 		hide: "Hide",
 		resize: "Drag to resize",
+		dropsHere: "Drops here",
 		arrangeHelpDesk:
 			"Drag a tile to move it, or drag its corner to resize. With a keyboard: Tab to a tile, Space to pick it up, arrow keys to move, Space to drop, Escape to cancel.",
 		arrangeHelpPhone:
@@ -110,6 +111,7 @@ export const W = {
 		size: "Tukar saiz",
 		hide: "Sembunyi",
 		resize: "Seret untuk ubah saiz",
+		dropsHere: "Diletakkan di sini",
 		arrangeHelpDesk:
 			"Seret kad untuk mengalihkannya, atau seret pada sudutnya untuk mengubah saiz. Dengan papan kekunci: tekan Tab ke kad, Space untuk mengangkatnya, kekunci anak panah untuk mengalih, Space untuk meletakkannya, Escape untuk batal.",
 		arrangeHelpPhone:

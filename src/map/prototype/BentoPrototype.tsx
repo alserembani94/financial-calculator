@@ -181,18 +181,36 @@ export function BentoPrototype({
 		if (dragging !== p.id && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 4)
 			setDragging(p.id);
 		follow(gridRef.current, p.id, p);
-		const under = document
-			.elementsFromPoint(e.clientX, e.clientY)
-			.map((el) => (el as HTMLElement).closest<HTMLElement>("[data-tile]"))
-			.find((el) => el && el.dataset.tile !== p.id);
-		const target = (under?.dataset.tile as TileId | undefined) ?? null;
-		if (target && target !== p.last && performance.now() - p.at > 180) {
-			p.last = target;
-			p.at = performance.now();
-			const idx = layout.items.findIndex((t) => t.id === target);
-			set(moveTo(layout.items, p.id, idx));
+		// Land the tile where it is being held: try every place in the order and keep the one
+		// that puts the tile's top-left corner nearest the cell under it.
+		const cell = cellUnder(
+			gridRef.current,
+			cols,
+			e.clientX - p.offX,
+			e.clientY - p.offY,
+		);
+		if (!cell || performance.now() - p.at < 120) return;
+		const cur = layout.items.findIndex((t) => t.id === p.id);
+		let best = cur;
+		let bestD = Number.POSITIVE_INFINITY;
+		for (let i = 0; i < layout.items.length; i++) {
+			const at = place(moveTo(layout.items, p.id, i), cols).find(
+				(t) => t.id === p.id,
+			);
+			if (!at) continue;
+			const d =
+				Math.abs(at.col - cell.col) +
+				Math.abs(at.row - cell.row) * 1.01 +
+				(i === cur ? -0.05 : 0);
+			if (d < bestD) {
+				bestD = d;
+				best = i;
+			}
 		}
-		if (!target) p.last = null;
+		if (best !== cur) {
+			p.at = performance.now();
+			set(moveTo(layout.items, p.id, best));
+		}
 	};
 	const onPointerUp = () => {
 		const p = press.current;
@@ -388,6 +406,22 @@ export function BentoPrototype({
 					gridAutoRows: "minmax(9.5rem, auto)",
 				}}
 			>
+				{dragging &&
+					placed
+						.filter((it) => it.id === dragging)
+						.map((it) => (
+							<div
+								key="drop-spot"
+								aria-hidden
+								className="grid place-items-center rounded-card border-2 border-dashed border-interactive-primary bg-interactive-subtle text-small text-interactive-primary"
+								style={{
+									gridColumn: `${it.col + 1} / span ${it.w}`,
+									gridRow: `${it.row + 1} / span ${it.h}`,
+								}}
+							>
+								{w.dropsHere}
+							</div>
+						))}
 				{placed.map((it) => {
 					const isSel = arranging && selected === it.id;
 					const isGrab = grabbed?.id === it.id || dragging === it.id;
@@ -900,4 +934,34 @@ function settle(grid: HTMLElement | null, id: string, reduce: boolean) {
 			duration: 200,
 			easing: EASE,
 		});
+}
+
+/** The grid cell under a point, from the grid's real column and row tracks. */
+function cellUnder(
+	grid: HTMLElement | null,
+	cols: number,
+	x: number,
+	y: number,
+) {
+	if (!grid) return null;
+	const g = grid.getBoundingClientRect();
+	const cs = getComputedStyle(grid);
+	const gap = Number.parseFloat(cs.rowGap) || 0;
+	const cellW = (g.width + gap) / cols;
+	const rows = cs.gridTemplateRows
+		.split(" ")
+		.map(Number.parseFloat)
+		.filter((n) => !Number.isNaN(n));
+	// Round to the nearest cell corner, so a tile half over a cell counts as there.
+	const col = Math.max(0, Math.min(cols - 1, Math.round((x - g.left) / cellW)));
+	let top = g.top;
+	let row = rows.length;
+	for (let r = 0; r < rows.length; r++) {
+		if (y < top + (rows[r] + gap) / 2) {
+			row = r;
+			break;
+		}
+		top += rows[r] + gap;
+	}
+	return { col, row: Math.max(0, row) };
 }
