@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 
-/** One way to find a focused control again: the page's controls with its key, and which it was. */
+/** One way to find a focused control again: its key, and the page's controls with that key then. */
 interface Match {
 	key: string;
-	/** Which of the page's controls with that key it was, in document order. */
-	nth: number;
+	/** The page's controls with that key as it was focused, in document order, itself among them. */
+	alike: Element[];
 }
 
 /** What's needed to find a focused control again once its block has been drawn anew. */
@@ -79,22 +79,30 @@ const focusables = () => [...document.querySelectorAll<HTMLElement>(FOCUSABLE)];
 function focusedOf(element: Element): Focused {
 	const keys = keysOf(element);
 	const now = focusables();
-	const before = now.slice(0, Math.max(0, now.indexOf(element as HTMLElement)));
-	const by = keys.map((key, k) => ({
-		key,
-		nth: before.filter((each) => keysOf(each)[k] === key).length,
-	})) as [Match, Match];
+	const all = now.map(keysOf);
+	const match = (k: 0 | 1): Match => ({
+		key: keys[k],
+		alike: now.filter((_, i) => all[i][k] === keys[k]),
+	});
+	const by: [Match, Match] = [match(0), match(1)];
 	return { element, id: element.id, by };
 }
 
-function findAgain({ id, by }: Focused): HTMLElement | null {
+/**
+ * The control drawn anew in its block's new place. Alike controls that stayed put aren't it; among
+ * the ones drawn anew, it's the one in its place in the moved block (repeated rows keep their order).
+ */
+function findAgain({ element, id, by }: Focused): HTMLElement | null {
 	const byId = id ? document.getElementById(id) : null;
 	if (byId) return byId;
 	const now = focusables();
 	const all = now.map(keysOf);
-	for (const [k, { key, nth }] of by.entries()) {
-		const same = now.filter((_, i) => all[i][k] === key);
-		const found = same[nth] ?? same[0];
+	for (const [k, { key, alike }] of by.entries()) {
+		const nth = alike.filter((each) => !each.isConnected).indexOf(element);
+		const drawnAnew = now.filter(
+			(each, i) => all[i][k] === key && !alike.includes(each),
+		);
+		const found = drawnAnew[nth] ?? drawnAnew[0];
 		if (found) return found;
 	}
 	return null;
@@ -121,10 +129,33 @@ export function useKeepFocusAcrossLayout(layout: unknown) {
 			if (event.target instanceof Element)
 				focused.current = focusedOf(event.target);
 		};
+		// Focus let go of (a click on the page's background) isn't taken back at the next change.
+		// A control the page removes loses focus too, in Chromium with an event: it's forgotten only
+		// if it's still there once the change is drawn.
+		const forget = (event: FocusEvent) => {
+			const was = focused.current;
+			if (event.relatedTarget || !was) return;
+			queueMicrotask(() => {
+				if (focused.current === was && was.element.isConnected)
+					focused.current = null;
+			});
+		};
 		document.addEventListener("focusin", remember);
-		return () => document.removeEventListener("focusin", remember);
+		document.addEventListener("focusout", forget);
+		return () => {
+			document.removeEventListener("focusin", remember);
+			document.removeEventListener("focusout", forget);
+		};
 	}, []);
 	const drawn = useRef(layout);
+	// A control gone in a change that isn't the layout's (its row removed) isn't looked for later.
+	useLayoutEffect(() => {
+		if (
+			Object.is(drawn.current, layout) &&
+			!focused.current?.element.isConnected
+		)
+			focused.current = null;
+	});
 	useLayoutEffect(() => {
 		if (Object.is(drawn.current, layout)) return;
 		drawn.current = layout;
