@@ -27,9 +27,9 @@ projectionCases({
 	atDeposit: (age, amount, rate) =>
 		`Pada umur ${age}: kira-kira ${amount} dalam nilai wang hari ini, pada kadar deposit ${rate} setahun, dengan andaian deposit itu diperbaharui pada kadar yang sama`,
 	basis: {
-		asnb: "rekod agihan dan bonus ASB dari 2016 hingga 2025",
+		asnb: "rekod agihan dan bonus ASB dari 2017 hingga 2026",
 		asnbClassB:
-			"rekod agihan dan bonus ASB dari 2016 hingga 2025, selepas potongan zakat 2.57% (Kelas B)",
+			"rekod agihan dan bonus ASB dari 2017 hingga 2026, selepas potongan zakat 2.57% (Kelas B)",
 		th: "rekod agihan keuntungan Tabung Haji dari 2019 hingga 2025",
 		sspn: "rekod dividen SSPN dari 2016 hingga 2025",
 		bank: "kadar simpanan purata bank perdagangan konvensional (BNM) dari 2016 hingga 2025",
@@ -39,12 +39,12 @@ projectionCases({
 	needsDepositRate: (age) =>
 		`Masukkan kadar deposit untuk melihatnya pada umur ${age}`,
 	latest: {
-		asnb: "ASB membayar agihan dan bonus 5.75 sen seunit bagi tahun 2025 (PNB, 19 Disember 2025)",
+		asnb: "ASB membayar agihan dan bonus 6.00 sen seunit bagi tahun 2026 (PNB, 17 Disember 2026)",
 		th: "Tabung Haji membayar agihan keuntungan 3.50% bagi tahun 2025 (Tabung Haji, 18 Mac 2026)",
 		sspn: "SSPN membayar dividen 4.10% bagi tahun 2025 (PTPTN, 6 Mei 2026)",
 	},
 	latestClassB:
-		"ASB membayar agihan dan bonus 5.75 sen seunit bagi tahun 2025, sebelum potongan zakat (PNB, 19 Disember 2025)",
+		"ASB membayar agihan dan bonus 6.00 sen seunit bagi tahun 2026, sebelum potongan zakat (PNB, 17 Disember 2026)",
 	below: (rate, inflation) =>
 		`Dalam nilai wang hari ini, jumlah ini menurun kerana kadar ${rate} lebih rendah daripada kadar inflasi yang digunakan (${inflation}).`,
 	belowRecord: (rate, inflation) =>
