@@ -33,7 +33,7 @@ export const W = {
 		done: "Done",
 		reset: "Back to the usual order",
 		hidden: "Hidden tiles",
-		noneHidden: "No hidden tiles. Hide a tile to keep it here.",
+		noneHidden: "No hidden tiles yet.",
 		addBack: "Add back",
 		earlier: "Move earlier",
 		later: "Move later",
@@ -42,6 +42,9 @@ export const W = {
 		resize: "Drag to resize",
 		dropsHere: "Drops here",
 		options: "Tile options",
+		dropToHide: "Drop here to hide",
+		trayHint: "Drag a tile here to hide it, or drag one out to bring it back.",
+		stillHidden: (x: string) => `${x} stays hidden.`,
 		selectFirst: "Select a tile to move it, change its size or hide it.",
 		arrangeHelpDesk:
 			"Drag a tile to move it, or drag its corner to resize. With a keyboard: Tab to a tile, Space to pick it up, arrow keys to move, Space to drop, Escape to cancel.",
@@ -115,6 +118,10 @@ export const W = {
 		resize: "Seret untuk ubah saiz",
 		dropsHere: "Diletakkan di sini",
 		options: "Pilihan kad",
+		dropToHide: "Lepaskan di sini untuk menyembunyikannya",
+		trayHint:
+			"Seret kad ke sini untuk menyembunyikannya, atau seret keluar untuk memaparkannya semula.",
+		stillHidden: (x: string) => `${x} kekal disembunyikan.`,
 		selectFirst:
 			"Pilih kad untuk mengalih, menukar saiz atau menyembunyikannya.",
 		arrangeHelpDesk:

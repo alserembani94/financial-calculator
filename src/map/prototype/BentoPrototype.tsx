@@ -89,6 +89,14 @@ export function BentoPrototype({
 		px: number;
 		py: number;
 		at: number;
+		fromHidden: Layout | null;
+	} | null>(null);
+	const [overTray, setOverTray] = useState(false);
+	const [fromTray, setFromTray] = useState(false);
+	// Latest handlers, for the window listeners a drag out of Hidden tiles uses.
+	const latest = useRef<{
+		move: (e: { clientX: number; clientY: number }) => void;
+		up: () => void;
 	} | null>(null);
 	// Where each tile was on screen just before the last change, for the slide (FLIP).
 	const before = useRef<Map<string, { x: number; y: number }>>(new Map());
@@ -126,21 +134,6 @@ export function BentoPrototype({
 		if (announce) setSaid(describe(announce, items));
 	};
 
-	// After every render: slide moved tiles from where they were, and keep the dragged tile under the pointer.
-	useLayoutEffect(() => {
-		const p = press.current;
-		slide(
-			gridRef.current,
-			before.current,
-			dragging,
-			p && dragging ? p : null,
-			reducedMotion,
-		);
-		before.current = new Map();
-	});
-
-	if (dataCase === "empty") return <Welcome lang={lang} />;
-
 	// ---------- pointer: desktop drag, phone press-and-hold ----------
 	const onPointerDown = (e: PointerEvent, id: TileId) => {
 		if (!arranging || (e.target as HTMLElement).closest("button[data-control]"))
@@ -159,6 +152,7 @@ export function BentoPrototype({
 			px: e.clientX,
 			py: e.clientY,
 			at: 0,
+			fromHidden: null,
 		};
 		const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
 		p.offX = e.clientX - r.left;
@@ -176,7 +170,7 @@ export function BentoPrototype({
 		press.current = p;
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 	};
-	const onPointerMove = (e: PointerEvent) => {
+	const onPointerMove = (e: { clientX: number; clientY: number }) => {
 		const p = press.current;
 		if (!p) return;
 		if (!p.live) {
@@ -191,6 +185,9 @@ export function BentoPrototype({
 		if (dragging !== p.id && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 4)
 			setDragging(p.id);
 		follow(gridRef.current, p.id, p);
+		const inTray = overZone(e.clientX, e.clientY);
+		if (inTray !== overTray) setOverTray(inTray);
+		if (inTray) return;
 		// Land the tile where it is being held: try every place in the order and keep the one
 		// that puts the tile's top-left corner nearest the cell under it.
 		const cell = cellUnder(
@@ -224,16 +221,60 @@ export function BentoPrototype({
 	};
 	const onPointerUp = () => {
 		const p = press.current;
+		press.current = null;
+		setDragging(null);
+		setOverTray(false);
+		setFromTray(false);
 		if (p) {
 			window.clearTimeout(p.timer);
+			const inTray = p.live && overZone(p.px, p.py);
+			if (inTray && p.fromHidden) {
+				commit(p.fromHidden);
+				setSaid(w.stillHidden(TILE_TITLE[p.id][lang]));
+				return;
+			}
+			if (inTray) {
+				hide(p.id);
+				return;
+			}
 			if (p.live) settle(gridRef.current, p.id, reducedMotion);
-			if (p.live && dragging)
+			if (p.fromHidden)
+				setSaid(
+					`${w.addedSaid(TILE_TITLE[p.id][lang])} ${describe(p.id, layout.items)}`,
+				);
+			else if (p.live && dragging)
 				setSaid(
 					`${w.dropped(TILE_TITLE[p.id][lang])} ${describe(p.id, layout.items)}`,
 				);
 		}
-		press.current = null;
-		setDragging(null);
+	};
+
+	// ---------- drag a hidden tile back onto the grid ----------
+	const onChipDown = (e: PointerEvent, id: TileId) => {
+		e.preventDefault();
+		const first = sizes[id][0];
+		press.current = {
+			id,
+			x: e.clientX,
+			y: e.clientY,
+			timer: 0,
+			live: true,
+			last: null,
+			offX: 24,
+			offY: 24,
+			px: e.clientX,
+			py: e.clientY,
+			at: 0,
+			fromHidden: layout,
+		};
+		setDragging(id);
+		setOverTray(true);
+		setFromTray(true);
+		commit({
+			items: [...layout.items, { id, w: first.w, h: first.h }],
+			hidden: layout.hidden.filter((h) => h !== id),
+		});
+		listenUntilUp(latest);
 	};
 
 	// ---------- corner resize (desktop) ----------
@@ -324,6 +365,22 @@ export function BentoPrototype({
 		}
 	};
 
+	// After every render: slide moved tiles from where they were, and keep the dragged tile under the pointer.
+	useLayoutEffect(() => {
+		latest.current = { move: onPointerMove, up: onPointerUp };
+		const p = press.current;
+		slide(
+			gridRef.current,
+			before.current,
+			dragging,
+			p && dragging ? p : null,
+			reducedMotion,
+		);
+		before.current = new Map();
+	});
+
+	if (dataCase === "empty") return <Welcome lang={lang} />;
+
 	const anim = reducedMotion
 		? ""
 		: "transition-[box-shadow,outline-color,opacity] duration-200";
@@ -404,6 +461,65 @@ export function BentoPrototype({
 				</p>
 			)}
 
+			{arranging && (
+				<section
+					data-hidden-zone
+					className={`mt-4 rounded-card border-2 p-4 ${
+						overTray
+							? "border-interactive-primary border-dashed bg-interactive-subtle"
+							: dragging
+								? "border-interactive-primary border-dashed bg-surface-elevated"
+								: "border-line-neutral border-solid"
+					} ${dragging ? "sticky top-2 z-20 shadow-overlay" : ""}`}
+					aria-labelledby="hidden-h"
+				>
+					<div className="flex flex-wrap items-baseline justify-between gap-2">
+						<h2 id="hidden-h" className="text-title-sm">
+							{w.hidden}
+						</h2>
+						<p className="text-small text-content-secondary">
+							{dragging && !fromTray
+								? w.dropToHide
+								: w.trayHint}
+						</p>
+					</div>
+					{layout.hidden.length === 0 ? (
+						<p className="mt-2 text-small text-content-secondary">
+							{w.noneHidden}
+						</p>
+					) : (
+						<ul className="mt-2 flex flex-col gap-2">
+							{layout.hidden.map((id) => (
+								<li
+									key={id}
+									className="flex items-center justify-between gap-3"
+								>
+									<span
+										onPointerDown={(e) => onChipDown(e, id)}
+										className="inline-flex min-h-11 flex-1 cursor-grab items-center gap-2 rounded-control border border-line-neutral bg-surface-elevated px-3 select-none"
+										style={{ touchAction: "none" }}
+									>
+										<GripVertical
+											aria-hidden
+											size={18}
+											className="text-content-tertiary"
+										/>
+										{TILE_TITLE[id][lang]}
+									</span>
+									<button
+										type="button"
+										onClick={() => addBack(id)}
+										className="inline-flex min-h-11 items-center gap-1 rounded-control border border-line-neutral px-3 text-interactive-primary"
+									>
+										<Plus aria-hidden size={16} />
+										{w.addBack}
+									</button>
+								</li>
+							))}
+						</ul>
+					)}
+				</section>
+			)}
 			<div
 				ref={gridRef}
 				className="relative mt-4 grid gap-3"
@@ -413,6 +529,7 @@ export function BentoPrototype({
 				}}
 			>
 				{dragging &&
+					!overTray &&
 					placed
 						.filter((it) => it.id === dragging)
 						.map((it) => (
@@ -545,41 +662,6 @@ export function BentoPrototype({
 			<div aria-live="polite" className="sr-only">
 				{said}
 			</div>
-
-			{arranging && (
-				<section
-					className="mt-6 rounded-card border border-line-neutral p-4"
-					aria-labelledby="hidden-h"
-				>
-					<h2 id="hidden-h" className="text-title-sm">
-						{w.hidden}
-					</h2>
-					{layout.hidden.length === 0 ? (
-						<p className="mt-2 text-small text-content-secondary">
-							{w.noneHidden}
-						</p>
-					) : (
-						<ul className="mt-2 flex flex-col gap-2">
-							{layout.hidden.map((id) => (
-								<li
-									key={id}
-									className="flex items-center justify-between gap-3"
-								>
-									<span>{TILE_TITLE[id][lang]}</span>
-									<button
-										type="button"
-										onClick={() => addBack(id)}
-										className="inline-flex min-h-11 items-center gap-1 rounded-control border border-line-neutral px-3 text-interactive-primary"
-									>
-										<Plus aria-hidden size={16} />
-										{w.addBack}
-									</button>
-								</li>
-							))}
-						</ul>
-					)}
-				</section>
-			)}
 
 			<p className="mt-4 text-small text-content-tertiary" aria-hidden>
 				{lang === "en" ? "Last announced: " : "Pengumuman terakhir: "}
@@ -1038,4 +1120,27 @@ function TileMenu({
 			</Popover>
 		</MenuTrigger>
 	);
+}
+
+/** Is the point over the Hidden tiles area? */
+function overZone(x: number, y: number) {
+	return document
+		.elementsFromPoint(x, y)
+		.some((el) => (el as HTMLElement).closest("[data-hidden-zone]"));
+}
+/** Window listeners for a drag that starts on a chip that then leaves the page. */
+function listenUntilUp(latest: {
+	current: {
+		move: (e: { clientX: number; clientY: number }) => void;
+		up: () => void;
+	} | null;
+}) {
+	const move = (e: globalThis.PointerEvent) => latest.current?.move(e);
+	const up = () => {
+		window.removeEventListener("pointermove", move);
+		window.removeEventListener("pointerup", up);
+		latest.current?.up();
+	};
+	window.addEventListener("pointermove", move);
+	window.addEventListener("pointerup", up);
 }
