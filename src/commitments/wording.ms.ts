@@ -215,11 +215,12 @@ export const FORM: Words<typeof en.FORM> = {
 		empty: "Sila masukkan jumlahnya",
 		zero: `Sila masukkan jumlah melebihi ${formatRinggit(0)}`,
 		"too-large": `Sila masukkan jumlah sehingga ${formatRinggit(AMOUNT_MAX)}`,
-		paymentsLeft: `Sila masukkan baki bayaran dari ${PAYMENTS_LEFT_MIN} hingga ${PAYMENTS_LEFT_MAX}`,
-		monthsLeft: `Sila masukkan baki bulan dari ${MONTHS_MIN} hingga ${MONTHS_MAX}`,
+		// "Nombor bulat" since a decimal point can be typed (#436, CR436-2). Draf.
+		paymentsLeft: `Sila masukkan baki bayaran sebagai nombor bulat, dari ${PAYMENTS_LEFT_MIN} hingga ${PAYMENTS_LEFT_MAX}`,
+		monthsLeft: `Sila masukkan baki bulan sebagai nombor bulat, dari ${MONTHS_MIN} hingga ${MONTHS_MAX}`,
 		flatRate: `Sila masukkan kadar dari ${FLAT_RATE_MIN / 100}% hingga ${FLAT_RATE_MAX / 100}%`,
 		// As months left's. Draft, #222 owner question 1 (copy §5.3).
-		agreementMonths: `Sila masukkan tempoh perjanjian dari ${MONTHS_MIN} hingga ${MONTHS_MAX} bulan`,
+		agreementMonths: `Sila masukkan tempoh perjanjian sebagai nombor bulat, dari ${MONTHS_MIN} hingga ${MONTHS_MAX} bulan`,
 		// Draft, awaiting Atif (PM222-3).
 		owedTooLarge: `Sila masukkan baki terhutang sehingga ${formatRinggit(OWED_MAX)}`,
 	},

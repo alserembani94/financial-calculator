@@ -6,7 +6,7 @@
 
 import type { Sen } from "#/design-system";
 import type { SavingsNow } from "#/salary/storage";
-import type { EpfAccounts, VoluntaryRoute } from "./epf";
+import type { AmountWrong, EpfAccounts, VoluntaryRoute } from "./epf";
 
 /**
  * The picker's three groups (copy §9), each with its kinds in the picker's order (prototype #284).
@@ -156,6 +156,21 @@ export interface YearAmount {
 	year: number;
 	amount: Sen;
 }
+
+/**
+ * Why a year's amount paid in or taken out, as typed, can't be saved (#315): below 0.00, which the
+ * field keeps as typed (#436), or over `VALUE_MAX`. Empty is none: the field is optional.
+ */
+export const yearAmountProblem = (
+	amount: Sen | null,
+): Exclude<AmountWrong, "too-large"> | "year-too-large" | null =>
+	amount === null
+		? null
+		: amount < 0
+			? "negative"
+			: amount > VALUE_MAX
+				? "year-too-large"
+				: null;
 
 /**
  * A fixed deposit's rate a year, in hundredths of a percent (#315, #278 item 10): 0.00% or more, as
