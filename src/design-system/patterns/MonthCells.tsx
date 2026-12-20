@@ -1,8 +1,7 @@
-import type { CSSProperties } from "react";
-import { MARK_FILL, type MarkFill } from "./mark-fill";
+import { MARK_FILL } from "./mark-fill";
 
-/** The most cells MonthCells draws: a year. */
-export const MONTH_CELLS_MAX = 12;
+/** The cells MonthCells draws: a year, one a month. */
+const CELLS = 12;
 
 export interface MonthCellsProps {
 	/**
@@ -11,14 +10,10 @@ export interface MonthCellsProps {
 	 * cell, every cell is full; the text alternative says what the cells can't.
 	 */
 	tenths: number;
-	/** How many cells, 1 to 12. @default 12 */
-	cells?: number;
 	/** The text alternative: the months in a sentence, and the scale ("2.5 of 12 months"). */
 	label: string;
 	/** A short note under the last cell, such as "12 months", so the scale shows. Not read out. */
 	endLabel?: string;
-	/** The filled part's colour. @default "ink" */
-	fill?: MarkFill;
 	/** Adds to the outer element's styles. */
 	className?: string;
 }
@@ -30,7 +25,7 @@ export const cellFill = (tenths: number, cell: number): number =>
 /**
  * Months as a row of cells, one a month, partly filled: a buffer of 2.5 months fills two cells and
  * half of the third. Every cell has a 3:1 edge (line-mark), so an empty cell shows as a cell and
- * not as a gap, and the filled part is the 3:1 ink or a chart colour, never the only cue: the row is
+ * not as a gap, and the filled part is the 3:1 ink, never the only cue: the row is
  * one image named by `label`.
  *
  * **Use it** in a tile, for a count of months at a glance. **Don't use it** for money, for a target
@@ -40,22 +35,14 @@ export const cellFill = (tenths: number, cell: number): number =>
  */
 export function MonthCells({
 	tenths,
-	cells = MONTH_CELLS_MAX,
 	label,
 	endLabel,
-	fill = "ink",
 	className,
 }: MonthCellsProps) {
-	const count = Math.min(MONTH_CELLS_MAX, Math.max(1, Math.round(cells)));
 	return (
 		<div className={className}>
-			<div
-				role="img"
-				aria-label={label}
-				className="grid gap-1"
-				style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
-			>
-				{Array.from({ length: count }, (_, cell) => {
+			<div role="img" aria-label={label} className="grid grid-cols-12 gap-1">
+				{Array.from({ length: CELLS }, (_, cell) => {
 					const share = cellFill(tenths, cell);
 					return (
 						<div
@@ -67,8 +54,8 @@ export function MonthCells({
 						>
 							{share > 0 ? (
 								<div
-									className={`absolute inset-y-0 start-0 ${MARK_FILL[fill]}`}
-									style={{ width: `${share * 100}%` } as CSSProperties}
+									className={`absolute inset-y-0 start-0 ${MARK_FILL.ink}`}
+									style={{ width: `${share * 100}%` }}
 								/>
 							) : null}
 						</div>

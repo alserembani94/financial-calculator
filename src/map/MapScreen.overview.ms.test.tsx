@@ -222,7 +222,7 @@ describe("Peta anda, gambaran keseluruhan: jubin", () => {
 		await visit("/ms/map");
 		const prompts = {
 			buffer: [
-				"Simpanan kecemasan Tambah komitmen untuk melihat berapa bulan komitmen yang dapat ditampung oleh wang yang ada sekarang. Lihat Komitmen →",
+				"Simpanan kecemasan Tambah komitmen untuk melihat berapa bulan harta boleh guna sekarang dapat menampungnya. Lihat Komitmen →",
 				"/ms/commitments",
 			],
 			retire: [

@@ -1,6 +1,6 @@
 // The fill of a small picture's marks (#420): a chart series' colour, or `ink`, the 3:1 ink of a
-// non-text mark (content-tertiary, as line-mark). One map for SplitBar, MonthCells, KindBars and
-// OwnOweBar, so chart colours stay the chart's (CHART_FILL) wherever a picture draws them.
+// non-text mark (content-tertiary, as line-mark). One map for SplitBar's parts and the tile
+// pictures' ink (MonthCells, KindBars), so chart colours stay the chart's (CHART_FILL).
 
 import { CHART_FILL, type ChartSeries } from "./BreakdownBar";
 

@@ -24,7 +24,7 @@ describe("MonthCells", () => {
 			name: "2.5 of 12 month cells filled",
 		});
 		expect(cells(container)).toHaveLength(12);
-		expect(image.style.gridTemplateColumns).toBe("repeat(12, minmax(0, 1fr))");
+		expect(image.className).toContain("grid-cols-12");
 		expect(widths(container)).toEqual([
 			"100%",
 			"100%",
@@ -39,7 +39,7 @@ describe("MonthCells", () => {
 		]);
 	});
 
-	it("every cell has the 3:1 edge (line-mark), so an empty one still shows; the fill is the 3:1 ink or a chart colour", () => {
+	it("every cell has the 3:1 edge (line-mark), so an empty one still shows; the fill is the 3:1 ink", () => {
 		const { container, rerender } = renderInApp(
 			<MonthCells tenths={0} label="0.0 of 12" />,
 		);
@@ -52,26 +52,16 @@ describe("MonthCells", () => {
 		expect(
 			(cells(container)[0].firstElementChild as HTMLElement).className,
 		).toContain("bg-content-tertiary");
-		rerender(<MonthCells tenths={11} label="1.1" fill="epf" />);
-		expect(
-			(cells(container)[1].firstElementChild as HTMLElement).className,
-		).toContain("bg-chart-epf");
 		expect(
 			(cells(container)[1].firstElementChild as HTMLElement).style.width,
 		).toBe("10%");
 	});
 
-	it("past the last cell every cell is full; up to 12 cells, at least 1", () => {
-		const { container, rerender } = renderInApp(
+	it("past the last cell every cell is full, and there are still 12", () => {
+		const { container } = renderInApp(
 			<MonthCells tenths={153} label="15.3 months" />,
 		);
 		expect(widths(container)).toEqual(Array(12).fill("100%"));
-		rerender(<MonthCells tenths={153} cells={20} label="15.3 months" />);
-		expect(cells(container)).toHaveLength(12);
-		rerender(<MonthCells tenths={25} cells={3} label="2.5 of 3" />);
-		expect(widths(container)).toEqual(["100%", "100%", "50%"]);
-		rerender(<MonthCells tenths={25} cells={0} label="2.5" />);
-		expect(cells(container)).toHaveLength(1);
 	});
 
 	it("shows its end note to the eye only: the sentence is the image's name", () => {

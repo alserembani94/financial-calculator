@@ -128,7 +128,8 @@ const WORDS = {
 		heading: "Net worth",
 		withoutEpf: "Without EPF:",
 		noBenchmark: "Net worth has no published benchmark, so it has no signal.",
-		bar: "What you own What you owe",
+		bar: (own: string, owe: string) =>
+			`What you own ${own} What you owe ${owe}`,
 		prompt: "Add what you own to see this.",
 		link: "See What you own",
 		simulator: "Try your own figures in the Simulator",
@@ -141,7 +142,8 @@ const WORDS = {
 		withoutEpf: "Tanpa KWSP:",
 		noBenchmark:
 			"Tiada penanda aras yang diterbitkan untuk nilai bersih, jadi tiada isyarat.",
-		bar: "Harta anda Jumlah yang anda berhutang",
+		bar: (own: string, owe: string) =>
+			`Harta anda ${own} Jumlah yang anda berhutang ${owe}`,
 		prompt: "Tambah harta anda untuk melihat angka ini.",
 		link: "Lihat Harta anda",
 		simulator: "Cuba angka anda sendiri dalam Simulator",
@@ -186,8 +188,12 @@ for (const lang of ["en", "ms"] as const)
 			expect(await sen(page, '[data-tile="networth"]', "without-epf")).toBe(
 				withoutEpf,
 			);
-			// The picture shows from 16rem: on the laptop's 1x1 tile, not the phone's.
-			const bar = size.name === "laptop" ? ` ${W.bar}` : "";
+			// The picture, with both amounts on screen (CR420-1), shows from 16rem: on the laptop's 1x1
+			// tile, not the phone's.
+			const bar =
+				size.name === "laptop"
+					? ` ${W.bar("RM 532,500.50", "RM 386,200.00")}`
+					: "";
 			expect(norm(await shown.innerText())).toBe(
 				`${W.heading} RM 146,300.50 ${W.withoutEpf} RM 86,300.50 ${W.noBenchmark}${bar}${size.name === "laptop" ? ` ${W.link} →` : ""}`,
 			);
@@ -207,11 +213,46 @@ for (const lang of ["en", "ms"] as const)
 			expect(offsite).toEqual([]);
 		});
 
-		test(`${lang} ${size.name}: the Net worth tile is a prompt with nothing entered on What you own, loans or not`, async ({
+		test(`${lang} ${size.name}: with nothing on What you own, loans owed give What you own's net worth below zero; nothing owed, a prompt`, async ({
 			page,
 		}) => {
 			await page.setViewportSize(size);
 			await seed(page, [], OWING);
+			await page.goto(`${W.prefix}/what-you-own`);
+			await page.locator('main [data-figure="net-worth"]').waitFor();
+			const net = await sen(page, "main", "net-worth");
+			expect(net).toBe("-38620000");
+			await page.goto(`${W.prefix}/map`);
+			await expect(card(page)).toBeVisible();
+			expect(await sen(page, '[data-tile="networth"]', "net-worth")).toBe(net);
+			await expect(card(page).locator('[data-figure="net-worth"]')).toHaveText(
+				/-RM\s*386,200\.00/,
+			);
+			// Nothing owed (a personal loan with no amount owed, and rent): the prompt (PM420-2).
+			await page.evaluate(
+				([key, value]) => localStorage.setItem(key, value),
+				[
+					COMMITMENTS_KEY,
+					JSON.stringify({
+						lines: [
+							{
+								id: 1,
+								kind: "personal",
+								name: "",
+								amount: 42_000,
+								enteredIn: MONTH,
+							},
+							{
+								id: 2,
+								kind: "rent",
+								name: "",
+								amount: 150_000,
+								enteredIn: MONTH,
+							},
+						],
+					}),
+				],
+			);
 			await page.goto(`${W.prefix}/map`);
 			await page.getByRole("link", { name: W.simulator }).waitFor();
 			await expect(card(page)).toHaveCount(0);

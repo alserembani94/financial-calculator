@@ -113,7 +113,6 @@ export {
 export { MeasureCard, type MeasureCardProps } from "./patterns/MeasureCard";
 export { MoneyField, type MoneyFieldProps } from "./patterns/MoneyField";
 export {
-	MONTH_CELLS_MAX,
 	MonthCells,
 	type MonthCellsProps,
 } from "./patterns/MonthCells";

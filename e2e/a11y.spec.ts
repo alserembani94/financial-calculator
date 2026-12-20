@@ -1554,14 +1554,14 @@ test.describe("the Simulator (#317)", () => {
 		});
 });
 
-// What you own, Your map's net worth card and the Malay guides (#322): every stop shows a ring clear
+// What you own, Your map's Net worth tile and the Malay guides (#322): every stop shows a ring clear
 // of the header and every control is a 44px target, at 320px with 200% text and at 1280px, in
 // English and Malay. What you own with items saved, then with a property's form open, its share
 // and the loan choice in it; Your map with its Net worth tile (the card until #420); Kinds of
 // savings and investments, How to check a firm or scheme and EPF's page with Your EPF accounts in
 // Malay (their English pages are the education pages' above). axe on What you own is
 // what-you-own.spec.ts's, on the tile map-net-worth.spec.ts's and map-overview.spec.ts's.
-test.describe("What you own, Your map's net worth card and the Malay guides (#322)", () => {
+test.describe("What you own, Your map's Net worth tile and the Malay guides (#322)", () => {
 	/** A house loan to link, so the property's form asks about it. */
 	const seedLoan = (page: Page) =>
 		page.addInitScript(() => {

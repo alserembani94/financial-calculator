@@ -518,46 +518,43 @@ const pictures = (page: Page, id: string) =>
 		};
 	});
 
-test("#420 pictures by the tile's width: month cells and own against owe from 16rem, loans by kind from 24rem; 3:1 cell edges", async ({
+test("#420 pictures by the tile's width: month cells, loans by kind and own against owe from 16rem, on every desktop column count; 3:1 cell edges", async ({
 	page,
 }) => {
 	await seed(page, { lines: OWING, items: OWNED });
 	const seen: number[] = [];
-	for (const [width, text] of [
-		[320, 200],
-		[390, 100],
-		[900, 100],
-		[1160, 100],
-		[1440, 100],
+	for (const [width, text, desktop] of [
+		[320, 200, false],
+		[390, 100, false],
+		// #419's columns (owner): 3 from 840px, 4 from 1160px; 1x1 tiles about 16rem at both steps.
+		[840, 100, true],
+		[900, 100, true],
+		[1000, 100, true],
+		[1160, 100, true],
+		[1280, 100, true],
+		[1440, 100, true],
 	] as const) {
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, text);
 		await openMap(page);
-		for (const id of ["buffer", "networth"] as const) {
+		for (const id of ["buffer", "owe", "networth"] as const) {
 			const p = await pictures(page, id);
 			seen.push(p.rem);
 			const at = `${width}px ${text}%: ${id} ${p.rem.toFixed(1)}rem`;
-			expect(id === "buffer" ? p.months : p.ownOwe, at).toBe(p.rem >= 16);
+			const shown = { buffer: p.months, owe: p.kinds, networth: p.ownOwe }[id];
+			expect(shown, at).toBe(p.rem >= 16);
+			// On a desktop width every 1x1 tile is 16rem or wider, so its picture shows.
+			if (desktop) expect(shown, at).toBe(true);
 		}
-		const owe = await pictures(page, "owe");
-		expect(owe.kinds, `${width}px: owe ${owe.rem.toFixed(1)}rem`).toBe(
-			owe.rem >= 24,
-		);
+		expect(await outOfTiles(page), `${width}px`).toEqual([]);
 	}
 	expect(seen.some((w) => w < 16)).toBe(true);
 	expect(seen.some((w) => w >= 16)).toBe(true);
-	// Layout A never makes What you owe 24rem wide (#424 will let it grow): made 2 wide here, its
-	// loans by kind show, named and with their amounts.
+	// Loans by kind, named and with their amounts, at layout A's 1x1 size; and own against owe with
+	// both amounts on screen (CR420-1).
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await setTextSize(page, 100);
 	await openMap(page);
-	await page.locator('[data-tile="owe"]').evaluate((li: HTMLElement) => {
-		// Through the CSSOM: the CSP allows no style attribute written from a script.
-		li.style.gridColumn = "1 / span 2";
-	});
-	const owe = await pictures(page, "owe");
-	expect(owe.rem).toBeGreaterThanOrEqual(24);
-	expect(owe.kinds).toBe(true);
 	await expect(
 		page
 			.getByRole("list", { name: "What you owe by kind" })
@@ -566,6 +563,12 @@ test("#420 pictures by the tile's width: month cells and own against owe from 16
 		/House loan\s*RM\u00a0180,000\.00/,
 		/Car or motorbike loan\s*RM\u00a038,500\.00/,
 		/Credit card\s*RM\u00a01,500\.00/,
+	]);
+	await expect(
+		page.locator('[data-tile="networth"] [data-picture="own-owe"] li'),
+	).toHaveText([
+		/What you own\s*RM\u00a0[\d,]+\.\d\d/,
+		/What you owe\s*RM\u00a0220,000\.00/,
 	]);
 	// Empty month cells: a 3:1 edge (line-mark), in light and dark.
 	for (const theme of ["light", "dark"] as const) {
@@ -743,6 +746,11 @@ for (const prefix of ["", "/ms"])
 		[375, 200],
 		[384, 200],
 		[390, 100],
+		// #419's 3 and 4 columns (owner): 840 to 1159px and 1160px up.
+		[840, 100],
+		[1000, 100],
+		[1160, 100],
+		[1280, 100],
 		[1440, 200],
 	] as const)
 		for (const [name, salary, lines, items] of [

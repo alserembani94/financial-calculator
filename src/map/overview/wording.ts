@@ -123,6 +123,8 @@ export const BUFFER = {
 		"Add commitments to see how many months what's available now covers.",
 	/** Commitments saved with no lines counting this month (story 26): no figure, never infinity. */
 	noCommitments: "No commitments to cover this month.",
+	/** In place of `covers` with nothing available now (RM 0.00): 0.0 months, said plainly (PM420-6). */
+	nothingNow: "Nothing available now covers your commitments.",
 } as const;
 
 /** What you owe (#420, story 33): Commitments' amounts still owed, from What you own's measures. */

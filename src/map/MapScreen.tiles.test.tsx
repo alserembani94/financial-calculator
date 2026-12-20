@@ -21,6 +21,7 @@ mapTileCases({
 		addCommitments:
 			"Add commitments to see how many months what's available now covers.",
 		noCommitments: "No commitments to cover this month.",
+		nothingNow: "Nothing available now covers your commitments.",
 	},
 	owe: {
 		title: "What you owe",

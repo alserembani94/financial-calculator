@@ -1291,7 +1291,7 @@ for (const width of [314, 320] as const)
 // little wider): the page never scrolls sideways, and nothing in the section or in Your map's main
 // runs past the page or is cut off.
 for (const width of [314, 320] as const)
-	test(`stress, Your EPF accounts and Your map's net worth card: ${width}px 200%, in both languages (#322)`, async ({
+	test(`stress, Your EPF accounts and Your map's Net worth tile: ${width}px 200%, in both languages (#322)`, async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width, height: 900 });

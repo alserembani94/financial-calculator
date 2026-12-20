@@ -42,7 +42,7 @@ describe("KindBars", () => {
 			expect(svg).toHaveAttribute("aria-hidden", "true");
 	});
 
-	it("draws each bar as its share of the largest, in the 3:1 ink or a chart colour; none for RM 0.00; bars hidden from screen readers", () => {
+	it("draws each bar as its share of the largest, in the 3:1 ink; none for RM 0.00; bars hidden from screen readers", () => {
 		const { container, rerender } = renderInApp(
 			<KindBars
 				label="By kind"
@@ -61,22 +61,10 @@ describe("KindBars", () => {
 		expect(bar("a")?.className).toContain("bg-content-tertiary");
 		expect(bar("a")?.parentElement).toHaveAttribute("aria-hidden", "true");
 		rerender(
-			<KindBars
-				label="By kind"
-				fill="pcb"
-				kinds={[{ id: "a", label: "A", amount: 0 }]}
-			/>,
+			<KindBars label="By kind" kinds={[{ id: "a", label: "A", amount: 0 }]} />,
 		);
 		expect(bar("a")).toBeNull();
 		expect(screen.getByText("RM 0.00")).toBeInTheDocument();
-		rerender(
-			<KindBars
-				label="By kind"
-				fill="pcb"
-				kinds={[{ id: "a", label: "A", amount: 5 }]}
-			/>,
-		);
-		expect(bar("a")?.className).toContain("bg-chart-pcb");
 	});
 
 	it("keeps an amount on one line: it never breaks inside, and wraps under the name when it doesn't fit", () => {

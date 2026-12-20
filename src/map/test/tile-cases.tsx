@@ -32,6 +32,8 @@ export interface MapTileWords {
 		cellsEnd: string;
 		addCommitments: string;
 		noCommitments: string;
+		/** In place of `covers` with nothing available now (PM420-6). */
+		nothingNow: string;
 	};
 	owe: {
 		title: string;
@@ -243,6 +245,42 @@ export function mapTileCases(W: MapTileWords) {
 			expect(await axe(tile("buffer") as HTMLElement)).toHaveNoViolations();
 		});
 
+		it("a line still running this month that ends in a few months counts, as What you own counts it this month (QA420-1)", async () => {
+			salary();
+			own(OWNED);
+			// RM 4,400.00 and a personal loan of RM 600.00 with 3 months left from December: it runs
+			// in December, January and February, so it counts this month (RM 5,000.00 a month).
+			commitments([
+				...COMMITTED,
+				{
+					kind: "personal",
+					amount: 60_000,
+					monthsLeft: 3,
+					enteredIn: "2026-12",
+				},
+			]);
+			const expected = await onWhatYouOwn();
+			expect(expected).toMatchObject({ tenths: "22", commitments: "500000" });
+			await visit(path);
+			expect(figure("buffer", "months")?.getAttribute("data-tenths")).toBe(
+				expected.tenths,
+			);
+			expect(
+				figure("buffer", "available")?.getAttribute("data-commitments"),
+			).toBe(expected.commitments);
+			expect(read(tile("buffer"))).toContain(W.buffer.covers("2.2"));
+		});
+
+		it("a little available now, under a twentieth of a month, is 0.0 months and still covers some: the covers line, not nothing (PM420-6)", async () => {
+			salary();
+			own([{ kind: "bank", value: 10_000 }]);
+			commitments(COMMITTED);
+			await visit(path);
+			expect(figure("buffer", "months")?.getAttribute("data-tenths")).toBe("0");
+			expect(read(tile("buffer"))).toContain(W.buffer.covers("0.0"));
+			expect(read(tile("buffer"))).not.toContain(W.buffer.nothingNow);
+		});
+
 		it("past 12 months: every cell full, and the text alternative says there's more", async () => {
 			salary();
 			own([{ kind: "bank", value: 6_730_000 }]);
@@ -323,7 +361,7 @@ export function mapTileCases(W: MapTileWords) {
 					"0",
 				);
 				expect(read(tile("buffer"))).toBe(
-					`${W.buffer.title} 0.0 ${W.buffer.unit} ${W.buffer.covers("0.0")} ${W.buffer.working("RM 0.00", "RM 4,400.00")} ${W.buffer.cellsEnd} ${W.see.whatYouOwn} →`,
+					`${W.buffer.title} 0.0 ${W.buffer.unit} ${W.buffer.nothingNow} ${W.buffer.working("RM 0.00", "RM 4,400.00")} ${W.buffer.cellsEnd} ${W.see.whatYouOwn} →`,
 				);
 				expect(
 					tile("buffer")?.querySelectorAll('[data-cell][data-fill="0"]'),
@@ -429,12 +467,12 @@ export function mapTileCases(W: MapTileWords) {
 					(li) => li.dataset.kind,
 				),
 			).toEqual(["house", "card"]);
-			// Large tiles only (tile-md, 24rem).
+			// From tile-sm (16rem), as the other pictures (owner, 2026-12-20).
 			const picture = tile("owe")?.querySelector(
 				'[data-picture="kinds"]',
 			) as HTMLElement;
 			expect(picture.className).toContain("hidden");
-			expect(picture.className).toContain("@tile-md/tile:block");
+			expect(picture.className).toContain("@tile-sm/tile:block");
 			expect(link("owe")).toHaveAttribute("href", `${W.prefix}/commitments`);
 			expect(link("owe")).toHaveAccessibleDescription(W.see.commitments);
 			expect(await axe(tile("owe") as HTMLElement)).toHaveNoViolations();

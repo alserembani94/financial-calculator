@@ -41,11 +41,12 @@ import {
 import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
-import { type WhatYouOwn, whatYouOwn } from "#/what-you-own/calculate";
+import type { WhatYouOwn } from "#/what-you-own/calculate";
 import { EPF_HASH } from "#/what-you-own/epf";
+import { ownFigures } from "#/what-you-own/figures";
 import { withFigures } from "#/what-you-own/form-parts";
 import type { Item } from "#/what-you-own/index";
-import { formatTenths, measures } from "#/what-you-own/measures";
+import { formatTenths, type MonthsCovered } from "#/what-you-own/measures";
 import { WHAT_YOU_OWN_WORDS } from "#/what-you-own/words";
 import { placesByColumns, TILE_IDS, type TileId } from "./layout";
 import { OVERVIEW_WORDS } from "./words";
@@ -101,16 +102,19 @@ export function Overview({
 	const { OVERVIEW, TITLE } = useWords(OVERVIEW_WORDS);
 	// This month, read once as the page arrives, as Commitments and What you own read it.
 	const [month] = useState(thisMonth);
-	// What you own's figures, as that page works them out from the same list, age, lines and month.
-	const own = whatYouOwn(ownItems, { age, lines, month });
-	const left = useLeftTile(pay, lines, hasCommitments, month);
-	const takehome = useTakeHomeTile(pay);
-	const buffer = useBufferTile(own, pay, lines, hasCommitments, ownItems, {
+	// What you own's figures, worked out by What you own's own function from the same list, age,
+	// take-home, lines and month, so the two pages give one figure.
+	const { result: own, measured } = ownFigures(ownItems, {
 		age,
+		lines,
+		takeHome: pay?.takeHome ?? null,
 		month,
 	});
+	const left = useLeftTile(pay, lines, hasCommitments, month);
+	const takehome = useTakeHomeTile(pay);
+	const buffer = useBufferTile(measured.months, hasCommitments);
 	const owe = useOweTile(own, hasCommitments);
-	const networth = useNetWorthTile(own, ownItems);
+	const networth = useNetWorthTile(own, ownItems.length === 0);
 	const prompts = usePromptTiles();
 	const content: Record<TileId, TileContent> = {
 		left,
@@ -361,26 +365,25 @@ function useTakeHomeTile(pay: Pay | null): TileContent {
 const amountsLine = (text: string) =>
 	withFigures(text.replaceAll("-RM", "-\u2060RM"));
 
-/** Where What you own's measures start a figure's tile: the figures only, to show. */
-const MEASURES_PICTURE = "hidden @tile-sm/tile:block";
+/** Pictures shown from a 16rem tile (tile-sm): below it, the figure and its lines only. */
+const PICTURE_FROM_SM = "hidden @tile-sm/tile:block";
 
 /**
  * Safety buffer (stories 23 to 27; decision #403): What you own's "available now" group over
  * commitments a month (loans and credit and other payments, Salary's zakat line in, ended lines
  * out, as Commitments' total), in months to one decimal: What you own's own measure
- * (`measures().months`), so the two pages give one figure. Months only: no bands, no target.
+ * (`ownFigures().measured.months`), so the two pages give one figure. The group is What you own's
+ * whole "available now" group, unit trusts, shares and gold in (owner, 2026-12-20). Months only: no
+ * bands, no target.
  * - No Commitments saved: a prompt to add them, leading to Commitments.
  * - Saved, with nothing counting this month: "No commitments to cover", no figure (story 26).
- * - Nothing available now (or nothing on What you own): 0.0 months.
+ * - Nothing available now (or nothing on What you own): 0.0 months, said as "Nothing available
+ *   now covers your commitments" (PM420-6).
  * Month cells from tile-sm (16rem), up to 12.
  */
 function useBufferTile(
-	own: WhatYouOwn,
-	pay: Pay | null,
-	lines: readonly Line[],
+	months: MonthsCovered | null,
 	hasCommitments: boolean,
-	items: readonly Item[],
-	{ age, month }: { age: number | null; month: string },
 ): TileContent {
 	const { BUFFER, SEE } = useWords(OVERVIEW_WORDS);
 	const { MEASURES } = useWords(WHAT_YOU_OWN_WORDS);
@@ -392,14 +395,6 @@ function useBufferTile(
 			see: SEE.commitments,
 			line: BUFFER.addCommitments,
 		};
-	const takeHome = pay?.takeHome ?? null;
-	// Commitments a month as Commitments' hero counts them, as What you own's measure takes them.
-	const { total } = commitmentsAgainst(lines, takeHome, month);
-	const { months } = measures(own, items, {
-		commitments: total,
-		takeHome: takeHome?.amount ?? null,
-		age,
-	});
 	const to = href("/what-you-own");
 	if (months === null)
 		return {
@@ -422,7 +417,11 @@ function useBufferTile(
 		),
 		line: (
 			<>
-				<p>{BUFFER.covers(months.tenths)}</p>
+				{months.available === 0 ? (
+					<p data-note="nothing-now">{BUFFER.nothingNow}</p>
+				) : (
+					<p>{BUFFER.covers(months.tenths)}</p>
+				)}
 				<p
 					data-figure="available"
 					data-sen={months.available}
@@ -435,7 +434,7 @@ function useBufferTile(
 			</>
 		),
 		children: (
-			<div data-picture="months" className={MEASURES_PICTURE}>
+			<div data-picture="months" className={PICTURE_FROM_SM}>
 				<MonthCells
 					tenths={months.tenths}
 					label={BUFFER.cells(months.tenths)}
@@ -449,8 +448,9 @@ function useBufferTile(
 /**
  * What you owe (story 33): what's still owed on Commitments' loans and cards, as What you own
  * counts it (`whatYouOwn().owe`, from Commitments' `owed`), with how many lines it's from and the
- * ones left out for want of an amount, in What you own's words. Loans by kind (KindBars) in a large
- * tile (tile-md, 24rem, and wider). No Commitments saved: the prompt, leading to Commitments.
+ * ones left out for want of an amount, in What you own's words. Loans by kind (KindBars) from
+ * tile-sm (16rem), as the other pictures (owner, 2026-12-20). No Commitments saved: the prompt,
+ * leading to Commitments.
  */
 function useOweTile(own: WhatYouOwn, hasCommitments: boolean): TileContent {
 	const { OWE, PROMPT, SEE } = useWords(OVERVIEW_WORDS);
@@ -502,7 +502,7 @@ function useOweTile(own: WhatYouOwn, hasCommitments: boolean): TileContent {
 		),
 		children:
 			kinds.length > 0 ? (
-				<div data-picture="kinds" className="hidden @tile-md/tile:block">
+				<div data-picture="kinds" className={PICTURE_FROM_SM}>
 					<KindBars kinds={kinds} label={OWE.kinds} />
 				</div>
 			) : undefined,
@@ -511,17 +511,20 @@ function useOweTile(own: WhatYouOwn, hasCommitments: boolean): TileContent {
 
 /**
  * Net worth (stories 34, 35): What you own's net worth and the figure without EPF, from the same
- * list, age, lines and month (`whatYouOwn`), so the two pages never give two figures; below zero,
- * What you own's plain sentence. It has no published benchmark, and says so: no signal. What's
- * owned against what's owed (OwnOweBar) from tile-sm (16rem). Nothing entered on What you own: the
- * prompt, as What you own shows its empty state then (EPF entered, even at 0.00, is something).
+ * list, age, lines and month (`ownFigures`), so the two pages never give two figures; below zero,
+ * What you own's plain sentence. "Without EPF" shows only when it differs (EPF listed with an
+ * amount): otherwise it repeats the figure (PM420-6). It has no published benchmark, and says so:
+ * no signal. What's owned against what's owed, each with its amount (OwnOweBar), from tile-sm
+ * (16rem). A prompt only with nothing on What you own's list AND nothing owed: loans owed with an
+ * empty list give a net worth below zero, as What you own shows it (PM420-2). EPF entered, even at
+ * 0.00, is something entered.
  */
-function useNetWorthTile(own: WhatYouOwn, items: readonly Item[]): TileContent {
+function useNetWorthTile(own: WhatYouOwn, emptyList: boolean): TileContent {
 	const { NET_WORTH, PROMPT, SEE } = useWords(OVERVIEW_WORDS);
 	const { HERO } = useWords(WHAT_YOU_OWN_WORDS);
 	const href = usePageHref();
 	const to = href("/what-you-own");
-	if (items.length === 0)
+	if (emptyList && own.owe === 0)
 		return {
 			variant: "prompt",
 			href: to,
@@ -539,15 +542,17 @@ function useNetWorthTile(own: WhatYouOwn, items: readonly Item[]): TileContent {
 		),
 		line: (
 			<>
-				<p data-figure="without-epf" data-sen={own.withoutEpf}>
-					{amountsLine(NET_WORTH.withoutEpf(own.withoutEpf))}
-				</p>
+				{own.withoutEpf !== own.net ? (
+					<p data-figure="without-epf" data-sen={own.withoutEpf}>
+						{amountsLine(NET_WORTH.withoutEpf(own.withoutEpf))}
+					</p>
+				) : null}
 				{own.net < 0 ? <p>{HERO.negative}</p> : null}
 				<p data-note="no-benchmark">{NET_WORTH.noBenchmark}</p>
 			</>
 		),
 		children: (
-			<div data-picture="own-owe" className={MEASURES_PICTURE}>
+			<div data-picture="own-owe" className={PICTURE_FROM_SM}>
 				<OwnOweBar
 					own={{ label: NET_WORTH.bar.own, amount: own.own }}
 					owe={{ label: NET_WORTH.bar.owe, amount: own.owe }}

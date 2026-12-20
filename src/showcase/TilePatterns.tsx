@@ -159,7 +159,7 @@ const LOANS = [
 	{ id: "card", label: "Credit card", icon: CreditCard, amount: 620_000 },
 ];
 
-/** What you owe: the total, and loans by kind from 24rem. */
+/** What you owe: the total, and loans by kind from 16rem. */
 function OweSample() {
 	return (
 		<Tile
@@ -170,7 +170,7 @@ function OweSample() {
 			figure={<TileFigure>{formatRinggit(18_470_000)}</TileFigure>}
 			line="On 3 loans and cards on Commitments"
 		>
-			<div className="hidden @tile-md/tile:block">
+			<div className="hidden @tile-sm/tile:block">
 				<KindBars kinds={LOANS} label="What you owe by kind" />
 			</div>
 		</Tile>
@@ -276,11 +276,11 @@ export function TilePatterns() {
 				</h3>
 				<p className="max-w-2xl text-small text-content-secondary">
 					Small pictures inside a tile, each with a text alternative and never
-					colour alone. Marks are the 3:1 ink (content-tertiary) or a chart
-					colour; empty month cells keep a 3:1 edge (line-mark). MonthCells: up
-					to 12 cells, partly filled, every cell full past the last. KindBars:
-					each kind's name and amount as text, a bar as its share of the
-					largest. OwnOweBar: both sides on one scale, each named.
+					colour alone. Marks are the 3:1 ink (content-tertiary); empty month
+					cells keep a 3:1 edge (line-mark). MonthCells: up to 12 cells, partly
+					filled, every cell full past the last. KindBars: each kind's name and
+					amount as text, a bar as its share of the largest. OwnOweBar: KindBars
+					with two rows, both sides on one scale, each with its amount.
 				</p>
 				<div className="grid max-w-3xl gap-6 md:grid-cols-2">
 					<div className="flex flex-col gap-2">
@@ -315,8 +315,8 @@ export function TilePatterns() {
 					</div>
 				</div>
 				<p className="max-w-2xl text-small text-content-secondary">
-					The three tiles at 15 and 30rem: the cells and the own-versus-owe bars
-					show from 16rem, the loans by kind from 24rem.
+					The three tiles at 15 and 30rem: the cells, the loans by kind and the
+					own-versus-owe bars show from 16rem.
 				</p>
 				<div className="flex flex-wrap items-start gap-4">
 					{[15, 30].map((rem) => (

@@ -185,14 +185,28 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 		document
 			.querySelector<HTMLElement>('[data-tile="networth"]')
 			?.querySelector<HTMLElement>('[data-tile-variant="prompt"]') ?? null;
-	/** The own-versus-owe picture's text alternative, its spaces as one space. */
+	/** The own-versus-owe list's name (What you own's sentence), its spaces as one space. */
 	const picture = (tile: HTMLElement | null) =>
-		norm(tile?.querySelector('[role="img"]')?.getAttribute("aria-label") ?? "");
-	/** The tile's text as it reads: the title, figure, lines, the picture's names and "See …". */
-	const tileText = (figures: { net: string; withoutEpf: string }) =>
-		`${W.heading} ${figures.net} ${W.withoutEpf(figures.withoutEpf)}${
-			figures.net.startsWith("-") ? ` ${W.negative}` : ""
-		} ${W.noBenchmark} ${W.bar.own} ${W.bar.owe} ${W.link} →`;
+		norm(
+			tile
+				?.querySelector('[data-picture="own-owe"] ul')
+				?.getAttribute("aria-label") ?? "",
+		);
+	/**
+	 * The tile's text as it reads: the title, figure, lines, the picture's names with their amounts
+	 * (CR420-1) and "See …". "Without EPF" only when it differs from the figure (PM420-6).
+	 */
+	const tileText = (figures: {
+		net: string;
+		withoutEpf?: string;
+		own: string;
+		owe: string;
+	}) =>
+		`${W.heading} ${figures.net}${
+			figures.withoutEpf ? ` ${W.withoutEpf(figures.withoutEpf)}` : ""
+		}${figures.net.startsWith("-") ? ` ${W.negative}` : ""} ${W.noBenchmark} ${
+			W.bar.own
+		} ${figures.own} ${W.bar.owe} ${figures.owe} ${W.link} →`;
 	/** The intro under the h1, as it reads. */
 	const intro = () =>
 		read(screen.getByRole("heading", { level: 1 }).nextElementSibling ?? null);
@@ -253,6 +267,8 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 				tileText({
 					net: "RM 196,300.51",
 					withoutEpf: "RM 136,300.51",
+					own: "RM 302,500.51",
+					owe: "RM 106,200.00",
 				}),
 			);
 			// The title is the tile's heading, its link to What you own, described by "See What you own".
@@ -262,8 +278,10 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			});
 			expect(title).toHaveAttribute("href", `${W.prefix}/what-you-own`);
 			expect(title.closest("h2")).not.toBeNull();
-			// Own against owe: What you own's own sentence, with both figures (RM 302,500.51 owned).
+			// Own against owe: both amounts on screen (in the text above), the list named by What you
+			// own's own sentence; no image standing in for the figures (CR420-1).
 			expect(picture(shown)).toBe(W.ownOwe("RM 302,500.51", "RM 106,200.00"));
+			expect(shown.querySelector('[role="img"]')).toBeNull();
 			// No signal: net worth has no published benchmark, and the tile says so (story 35). The
 			// intro's clause went with the card.
 			expect(shown.querySelector('[data-slot="signal"]')).toBeNull();
@@ -281,7 +299,7 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("below zero, as What you own shows it: a minus sign, and no colour", async () => {
+		it("below zero, as What you own shows it: a minus sign, and no colour; with no EPF, no Without EPF line repeating the figure", async () => {
 			salary();
 			own([
 				{ id: 2, kind: "bank", name: "", asAt: "2026-12", value: 1_250_050 },
@@ -291,24 +309,87 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			await visit(path);
 			expect(figure("net-worth")?.getAttribute("data-sen")).toBe(expected.net);
 			expect(expected.net).toBe("-8749950");
+			expect(figure("without-epf")).toBeNull();
 			expect(read(card())).toBe(
 				tileText({
 					net: "-RM 87,499.50",
-					withoutEpf: "-RM 87,499.50",
+					own: "RM 12,500.50",
+					owe: "RM 100,000.00",
 				}),
 			);
-			// The minus stays with "RM" in the line: a word joiner after it (RE419-2).
+		});
+
+		it("Without EPF below zero: the minus stays with RM in the line (RE419-2)", async () => {
+			salary();
+			own([EPF]);
+			commitments([{ kind: "house", amount: 185_000, owed: 10_000_000 }]);
+			const expected = await hero();
+			await visit(path);
+			expect(expected).toEqual({ net: "-4000000", withoutEpf: "-10000000" });
+			expect(figure("without-epf")?.getAttribute("data-sen")).toBe(
+				expected.withoutEpf,
+			);
+			expect(read(card())).toBe(
+				tileText({
+					net: "-RM 40,000.00",
+					withoutEpf: "-RM 100,000.00",
+					own: "RM 60,000.00",
+					owe: "RM 100,000.00",
+				}),
+			);
+			// A word joiner after the minus.
 			expect(figure("without-epf")?.textContent).toContain("-\u2060RM");
 		});
 
-		it("a prompt when nothing is entered on What you own: a salary, or loans on Commitments, or both", async () => {
+		it("one sen below zero is below zero: What you own's sentence shows (QA420-2)", async () => {
+			salary();
+			own([{ id: 2, kind: "bank", name: "", asAt: "2026-12", value: 10_000 }]);
+			commitments([{ kind: "house", amount: 185_000, owed: 10_001 }]);
+			const expected = await hero();
+			await visit(path);
+			expect(expected.net).toBe("-1");
+			expect(figure("net-worth")?.getAttribute("data-sen")).toBe("-1");
+			expect(read(card())).toBe(
+				tileText({ net: "-RM 0.01", own: "RM 100.00", owe: "RM 100.01" }),
+			);
+			expect(read(card())).toContain(W.negative);
+		});
+
+		it("loans owed with nothing on What you own: the net worth below zero, as What you own shows it, not a prompt (PM420-2)", async () => {
+			for (const withSalary of [true, false]) {
+				if (withSalary) salary();
+				commitments(LINES);
+				const expected = await hero();
+				expect(expected.net).toBe("-10620000");
+				await visit(path);
+				expect(prompt()).toBeNull();
+				expect(figure("net-worth")?.getAttribute("data-sen")).toBe(
+					expected.net,
+				);
+				expect(read(card())).toBe(
+					tileText({
+						net: "-RM 106,200.00",
+						own: "RM 0.00",
+						owe: "RM 106,200.00",
+					}),
+				);
+				cleanup();
+				localStorage.clear();
+			}
+		});
+
+		it("a prompt when nothing is entered on What you own and nothing is owed: a salary, or Commitments with nothing owed, or both", async () => {
+			const nothingOwed: Partial<Line>[] = [
+				{ kind: "personal", amount: 42_000 },
+				{ kind: "rent", amount: 150_000 },
+			];
 			for (const setUp of [
 				() => salary(),
 				() => {
 					salary();
-					commitments(LINES);
+					commitments(nothingOwed);
 				},
-				() => commitments(LINES),
+				() => commitments(nothingOwed),
 			]) {
 				setUp();
 				const { unmount } = await visit(path);
@@ -333,8 +414,9 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			salary();
 			own([{ ...EPF, epf: { persaraan: 0, sejahtera: 0, fleksibel: 0 } }]);
 			await visit(path);
+			// Without EPF would repeat RM 0.00, so it isn't shown (PM420-6).
 			expect(read(card())).toBe(
-				tileText({ net: "RM 0.00", withoutEpf: "RM 0.00" }),
+				tileText({ net: "RM 0.00", own: "RM 0.00", owe: "RM 0.00" }),
 			);
 			expect(picture(card())).toBe(W.ownOwe("RM 0.00", "RM 0.00"));
 		});
@@ -390,7 +472,11 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			);
 			expect(figure("net-worth")?.getAttribute("data-sen")).toBe("-4620000");
 			expect(figure("without-epf")?.getAttribute("data-sen")).toBe("-10620000");
+			// What you own emptied: the loans still owed give a net worth below zero (PM420-2) ...
 			await fromOtherTab(whatYouOwnStorageKey, null);
+			expect(figure("net-worth")?.getAttribute("data-sen")).toBe("-10620000");
+			// ... and with Commitments gone too, the prompt.
+			await fromOtherTab(commitmentsStorageKey, null);
 			expect(card()).toBeNull();
 			expect(prompt()).not.toBeNull();
 			expect(intro()).toBe(W.intro);

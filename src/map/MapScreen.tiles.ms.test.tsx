@@ -25,16 +25,18 @@ mapTileCases({
 		cellsPast: (months) => `${months} bulan: melebihi kesemua 12 petak bulan`,
 		cellsEnd: "12 bulan",
 		addCommitments:
-			"Tambah komitmen untuk melihat berapa bulan komitmen yang dapat ditampung oleh wang yang ada sekarang.",
+			"Tambah komitmen untuk melihat berapa bulan harta boleh guna sekarang dapat menampungnya.",
 		noCommitments: "Tiada komitmen untuk ditampung bulan ini.",
+		nothingNow:
+			"Tiada harta boleh guna sekarang untuk menampung komitmen anda.",
 	},
 	owe: {
 		title: "Jumlah yang anda berhutang",
 		from: (count) =>
 			count === 1
-				? "Bagi 1 pinjaman atau kad dalam Komitmen"
-				: `Bagi ${count} pinjaman dan kad dalam Komitmen`,
-		none: "Tiada pinjaman atau kad yang masih berhutang dalam Komitmen.",
+				? "Daripada 1 pinjaman atau kad di Komitmen"
+				: `Daripada ${count} pinjaman dan kad di Komitmen`,
+		none: "Tiada pinjaman atau kad yang masih berbaki di Komitmen.",
 		uncounted: (count) => `${count} pinjaman tanpa baki hutang tidak dikira.`,
 		kinds: "Jumlah yang anda berhutang mengikut jenis",
 		house: "Pinjaman rumah",

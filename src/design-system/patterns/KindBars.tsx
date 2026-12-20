@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { formatRinggit, type Sen } from "../lib/money";
-import { MARK_FILL, type MarkFill } from "./mark-fill";
+import { MARK_FILL } from "./mark-fill";
 
 /** One kind: its name, icon and amount. */
 export interface KindBar {
@@ -19,8 +19,6 @@ export interface KindBarsProps {
 	kinds: readonly KindBar[];
 	/** The list's name: "What you owe by kind". */
 	label: string;
-	/** The bars' colour. @default "ink" */
-	fill?: MarkFill;
 	/** Adds to the outer element's styles. */
 	className?: string;
 }
@@ -36,12 +34,7 @@ export interface KindBarsProps {
  * **Default variant:** there's one: 8px bars in the 3:1 ink, 4px ends; a bar of RM 0.00 isn't
  * drawn, and its row stays.
  */
-export function KindBars({
-	kinds,
-	label,
-	fill = "ink",
-	className,
-}: KindBarsProps) {
+export function KindBars({ kinds, label, className }: KindBarsProps) {
 	const largest = kinds.reduce((most, kind) => Math.max(most, kind.amount), 0);
 	return (
 		<ul
@@ -70,7 +63,7 @@ export function KindBars({
 						{amount > 0 && largest > 0 ? (
 							<div
 								data-bar={id}
-								className={`min-w-1 rounded-bar ${MARK_FILL[fill]}`}
+								className={`min-w-1 rounded-bar ${MARK_FILL.ink}`}
 								style={{ width: `${(amount / largest) * 100}%` }}
 							/>
 						) : null}
