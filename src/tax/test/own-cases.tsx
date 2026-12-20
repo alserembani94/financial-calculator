@@ -10,6 +10,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { clearCommitments, saveCommitments } from "#/commitments/storage";
+import { NO_VALUES } from "#/prefill/link";
+import { dropUnsaved, keepUnsaved, unsavedStorageKey } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import type { EpfItem, ValueItem } from "#/what-you-own/index";
@@ -34,6 +36,13 @@ export interface OwnWords {
 	limitsOwn: (name: string, amount: string) => string;
 	zakatCoversTax: string;
 	year: string;
+	/** Life insurance's line for voluntary EPF above the EPF relief's limit. */
+	spilled: (amount: string) => string;
+	/** The link band's buttons and confirmations. */
+	save: string;
+	discard: string;
+	saved: string;
+	discarded: string;
 }
 
 const norm = (value: string) =>
@@ -105,7 +114,9 @@ export function ownCases(W: OwnWords) {
 		clearTax();
 		clearCommitments();
 		clearWhatYouOwn();
+		dropUnsaved();
 		localStorage.clear();
+		sessionStorage.clear();
 	});
 
 	async function visit() {
@@ -130,6 +141,26 @@ export function ownCases(W: OwnWords) {
 		document.querySelector(`li[data-relief="${relief}"]`) as HTMLElement;
 	const sen = (name: string) =>
 		document.querySelector(`[data-figure="${name}"]`)?.getAttribute("data-sen");
+	const limit = (relief: string) =>
+		document.querySelector(`[data-limit="${relief}"]`) as HTMLElement | null;
+	const limitUsed = (relief: string) =>
+		limit(relief)
+			?.querySelector('[data-figure="limit-used"]')
+			?.getAttribute("data-sen");
+	/** A link's What you own part, as held in the tab: these items, nothing else. */
+	const linkOwn = (items: ValueItem[]) =>
+		keepUnsaved({
+			values: NO_VALUES,
+			notes: { unusable: false, askedYear: null },
+			details: false,
+			own: { items, epf: null },
+		});
+	const band = () =>
+		screen
+			.getByRole("button", { name: W.discard })
+			.closest("section") as HTMLElement;
+	const held = () =>
+		JSON.parse(sessionStorage.getItem(unsavedStorageKey) ?? "null");
 
 	describe(`${W.path}: From What you own (#439)`, () => {
 		it("isn't shown without a figure for the year on What you own", async () => {
@@ -220,6 +251,127 @@ export function ownCases(W: OwnWords) {
 			expect(row("sspn").textContent).toContain(W.notOwnChild);
 			expect(ownSources()).toEqual([]);
 			expect(entryRow("sspn").textContent).not.toContain(W.setAside);
+		});
+
+		it("a Commitments line answered as the same relief stays listed but isn't counted, with a line saying so (CR439-1)", async () => {
+			savedSalary();
+			// RM100 a month since January, answered as PRS: RM1,200 for 2026.
+			saveCommitments([
+				{
+					id: 1,
+					kind: "otherPayment",
+					amount: 10_000,
+					name: "PRS monthly",
+					enteredIn: "2026-01",
+				},
+			]);
+			savedTax({
+				lines: [
+					{ line: 1, kind: "otherPayment", countsAs: "prsDeferredAnnuity" },
+				],
+			});
+			const line = () => document.querySelector('[data-line="1"]');
+			// Without What you own's PRS, the line counts, with no line under it.
+			const first = await visit();
+			expect(line()?.textContent).not.toContain(W.setAside);
+			expect(limitUsed("prsDeferredAnnuity")).toBe("120000");
+			first.unmount();
+			saveWhatYouOwn([
+				{ ...PRS, paidThisYear: { year: 2026, amount: 120_000 } },
+			]);
+			await visit();
+			expect(line()?.textContent).toContain(W.setAside);
+			// Only What you own's RM1,200 is counted: never both.
+			expect(limitUsed("prsDeferredAnnuity")).toBe("120000");
+			expect(
+				limit("prsDeferredAnnuity")?.querySelector(
+					'[data-source="commitments"]',
+				),
+			).toBeNull();
+			expect(ownSources()).toEqual([
+				norm(nbsp(W.limitsOwn(W.names.prs, "RM 1,200.00"))),
+			]);
+		});
+
+		it("voluntary EPF shares salary EPF's limit: with that limit full from the salary, it goes into life insurance's", async () => {
+			savedSalary();
+			saveWhatYouOwn([EPF]);
+			await visit();
+			// RM6,000 a month: the salary's EPF fills the RM4,000 limit.
+			expect(limitUsed("voluntaryEpf")).toBe("400000");
+			expect(limitUsed("lifeInsurance")).toBe("100000");
+			expect(norm(limit("lifeInsurance")?.textContent ?? "")).toContain(
+				norm(nbsp(W.spilled("RM 1,000.00"))),
+			);
+		});
+
+		it("a link's What you own part counts while it shows; Save keeps it, and it still counts", async () => {
+			const user = userEvent.setup();
+			savedSalary();
+			linkOwn([PRS]);
+			await visit();
+			expect(row("prs")).not.toBeNull();
+			expect(limitUsed("prsDeferredAnnuity")).toBe("200000");
+			await user.click(within(band()).getByRole("button", { name: W.save }));
+			expect(await screen.findByText(W.saved)).toBeTruthy();
+			expect(row("prs")).not.toBeNull();
+			expect(limitUsed("prsDeferredAnnuity")).toBe("200000");
+		});
+
+		it("a link's What you own part: Discard goes back to the saved list", async () => {
+			const user = userEvent.setup();
+			savedSalary();
+			saveWhatYouOwn([SSPN]);
+			linkOwn([PRS]);
+			await visit();
+			expect(row("prs")).not.toBeNull();
+			expect(row("sspn")).toBeNull();
+			await user.click(within(band()).getByRole("button", { name: W.discard }));
+			expect(await screen.findByText(W.discarded)).toBeTruthy();
+			expect(row("prs")).toBeNull();
+			expect(row("sspn")).not.toBeNull();
+			expect(limitUsed("prsDeferredAnnuity")).toBeUndefined();
+		});
+
+		it("SSPN's answer, given while a link's What you own part shows, stays with the link until Save (CR439-4)", async () => {
+			const user = userEvent.setup();
+			savedSalary();
+			linkOwn([SSPN]);
+			await visit();
+			await user.click(within(row("sspn")).getByRole("radio", { name: W.yes }));
+			expect(ownSources()).toEqual([
+				norm(nbsp(W.limitsOwn(W.names.sspn, "RM 2,500.00"))),
+			]);
+			expect(kept()?.sspnOwnChild).toBeUndefined();
+			expect(held().ownChild).toBe("yes");
+			await user.click(within(band()).getByRole("button", { name: W.save }));
+			expect(await screen.findByText(W.saved)).toBeTruthy();
+			expect(kept().sspnOwnChild).toBe("yes");
+			expect(ownSources()).toEqual([
+				norm(nbsp(W.limitsOwn(W.names.sspn, "RM 2,500.00"))),
+			]);
+		});
+
+		it("Discard drops SSPN's answer given with the link: the saved answer stands (CR439-4)", async () => {
+			const user = userEvent.setup();
+			savedSalary();
+			saveWhatYouOwn([SSPN]);
+			savedTax({ sspnOwnChild: "no" });
+			linkOwn([SSPN]);
+			await visit();
+			// The saved answer shows until this tab answers.
+			expect(
+				within(row("sspn")).getByRole("radio", { name: W.no }),
+			).toBeChecked();
+			await user.click(within(row("sspn")).getByRole("radio", { name: W.yes }));
+			expect(kept().sspnOwnChild).toBe("no");
+			await user.click(within(band()).getByRole("button", { name: W.discard }));
+			expect(await screen.findByText(W.discarded)).toBeTruthy();
+			expect(kept().sspnOwnChild).toBe("no");
+			expect(
+				within(row("sspn")).getByRole("radio", { name: W.no }),
+			).toBeChecked();
+			expect(ownSources()).toEqual([]);
 		});
 
 		it("shows only for the year the figures are for: gone for 2025", async () => {

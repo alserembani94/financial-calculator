@@ -344,6 +344,20 @@ describe("What you own's SSPN answer (#439)", () => {
 		saveTax(withEntries(tabA, 2026, [entry()]));
 		expect(loadTax().record.sspnOwnChild).toBe("yes");
 	});
+
+	it("two tabs that both hold an answer: one tab's change isn't undone when the other saves an entry (CR439-2)", () => {
+		saveTax(withSspnOwnChild(loadTax().record, "yes"));
+		const { record: tabB } = loadTax();
+		expect(tabB.sspnOwnChild).toBe("yes");
+		// Tab A answers no; tab B, still holding yes, saves an unrelated entry.
+		saveTax(withSspnOwnChild(loadTax().record, "no"));
+		saveTax(withEntries(tabB, 2026, [entry()]));
+		expect(loadTax().record.sspnOwnChild).toBe("no");
+		expect(entriesIn(loadTax().record, 2026)).toEqual([entry()]);
+		// Tab B's own change is written.
+		saveTax(withSspnOwnChild(tabB, "yes"));
+		expect(loadTax().record.sspnOwnChild).toBe("yes");
+	});
 });
 
 describe("Clear saved details", () => {

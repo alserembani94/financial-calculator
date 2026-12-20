@@ -96,8 +96,11 @@ export const ownSources = (rows: readonly OwnRow[]): Source[] =>
 export const setAsideReliefs = (rows: readonly OwnRow[]): ReliefId[] =>
 	rows.flatMap((row) => (row.counts ? [row.relief] : []));
 
-/** The entries that count: those for a relief What you own's figure counts for are set aside. */
-export const countedEntries = (
-	entries: readonly PaidEntry[],
+/**
+ * The entries, or Commitments lines' sources, that count: those for a relief What you own's figure
+ * counts for are set aside (CR439-1).
+ */
+export const countedEntries = <T extends PaidEntry>(
+	entries: readonly T[],
 	setAside: readonly ReliefId[],
-): PaidEntry[] => entries.filter((entry) => !setAside.includes(entry.relief));
+): T[] => entries.filter((entry) => !setAside.includes(entry.relief));

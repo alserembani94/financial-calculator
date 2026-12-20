@@ -319,7 +319,7 @@ export const FROM_WHAT_YOU_OWN: Words<typeof en.FROM_WHAT_YOU_OWN> = {
 	unanswered: "Tidak dikira sehingga anda memilih.",
 	notOwnChild:
 		"Tidak dikira: pelepasan SSPN hanya untuk simpanan bagi anak anda sendiri.",
-	change: "Tukar dalam Harta anda",
+	change: "Ubah di halaman Harta anda",
 };
 
 export const LIMITS: Words<typeof en.LIMITS> = {

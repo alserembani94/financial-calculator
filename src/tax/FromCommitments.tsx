@@ -15,7 +15,7 @@ import { formatDate } from "#/site/language";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { WithAmount, WithAmounts } from "./AmountText";
-import { HOUSE_PRICES, type HousePrice } from "./ids";
+import { HOUSE_PRICES, type HousePrice, type ReliefId } from "./ids";
 import {
 	type AskedLine,
 	type Choice,
@@ -84,6 +84,7 @@ export function FromCommitments({
 	asked,
 	zakatQuestion,
 	fromLink,
+	setAside,
 	onAnswer,
 	onOverride,
 	onStatement,
@@ -106,6 +107,11 @@ export function FromCommitments({
 	 * saved, which the card says (PM332-2).
 	 */
 	fromLink: boolean;
+	/**
+	 * Reliefs What you own's figure counts for (#439): a line answered as one is listed, not
+	 * counted (CR439-1).
+	 */
+	setAside: readonly ReliefId[];
 	/** A line's answer; with a first home's loan interest, its price band once chosen (#331). */
 	onAnswer: (line: Line, choice: Choice, price?: HousePrice) => void;
 	onOverride: (line: Line, amount: Sen | null) => void;
@@ -153,6 +159,7 @@ export function FromCommitments({
 				key={each.line.id}
 				year={year}
 				each={each}
+				setAside={setAside}
 				onAnswer={(choice) => {
 					// A first answer moves the row from "to check" to "Checked".
 					if (!each.answer) setMoved(each.line.id);
@@ -233,15 +240,17 @@ const ROW =
 function CommitmentRow({
 	year,
 	each,
+	setAside,
 	onAnswer,
 	onOverride,
 }: {
 	year: Year;
 	each: AskedLine;
+	setAside: readonly ReliefId[];
 	onAnswer: (choice: Choice) => void;
 	onOverride: (amount: Sen | null) => void;
 }) {
-	const { FROM_COMMITMENTS: W } = useWords(TAX_WORDS);
+	const { FROM_COMMITMENTS: W, ENTRIES } = useWords(TAX_WORDS);
 	const { CONTROLS } = useWords(SITE_WORDS);
 	const lineName = useLineName();
 	const choiceLabel = useChoiceLabel();
@@ -333,6 +342,14 @@ function CommitmentRow({
 					data-note="not-this-year"
 				>
 					{W.notThisYear(year)}
+				</p>
+			) : null}
+			{counts && setAside.some((relief) => relief === answer.countsAs) ? (
+				<p
+					className="text-small text-content-primary"
+					data-note="from-what-you-own"
+				>
+					{ENTRIES.fromWhatYouOwn}
 				</p>
 			) : null}
 			{counts ? (

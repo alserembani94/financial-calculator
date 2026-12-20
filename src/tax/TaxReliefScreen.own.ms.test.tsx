@@ -25,11 +25,17 @@ ownCases({
 	unanswered: "Tidak dikira sehingga anda memilih.",
 	notOwnChild:
 		"Tidak dikira: pelepasan SSPN hanya untuk simpanan bagi anak anda sendiri.",
-	change: "Tukar dalam Harta anda",
+	change: "Ubah di halaman Harta anda",
 	setAside:
 		"Disimpan, tetapi tidak dikira: angka dalam Harta anda dikira bagi pelepasan ini.",
 	limitsOwn: (name, amount) => `Daripada Harta anda: ${name}, ${amount}`,
 	zakatCoversTax:
 		"Zakat anda sudah menjadikan cukai RM 0, jadi pelepasan tambahan tidak mengubah angka ini.",
 	year: "Tahun",
+	spilled: (amount) =>
+		`Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: ${amount}`,
+	save: "Simpan sebagai butiran saya",
+	discard: "Buang",
+	saved: "Disimpan sebagai butiran anda pada peranti ini",
+	discarded: "Butiran daripada pautan dibuang.",
 });

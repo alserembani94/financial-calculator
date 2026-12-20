@@ -26,4 +26,10 @@ ownCases({
 	zakatCoversTax:
 		"Your zakat already brings the tax to RM 0, so more reliefs don't change this figure.",
 	year: "Financial year",
+	spilled: (amount) =>
+		`From voluntary EPF, above the EPF relief's limit: ${amount}`,
+	save: "Save as my details",
+	discard: "Discard",
+	saved: "Saved as your details on this device",
+	discarded: "Link details discarded.",
 });

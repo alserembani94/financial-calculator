@@ -24,6 +24,7 @@ import { UnsavedBand } from "#/prefill/UnsavedBand";
 import {
 	type Arrival,
 	dropUnsaved,
+	editUnsavedOwnChild,
 	editUnsavedTax,
 	saveUnsaved,
 } from "#/prefill/unsaved";
@@ -94,6 +95,7 @@ import {
 	withStatement,
 	withYear,
 	type YearRecord,
+	type YesNo,
 	ZAKAT_PAID,
 	type ZakatPaid,
 } from "./storage";
@@ -229,6 +231,11 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	// What you own's list (#439), as its page shows it: a link's part while it shows unsaved (#320).
 	const [ownSaved, setOwnSaved] = useState(() => loadWhatYouOwn().items);
 	const ownItems = shownItems(ownSaved, link?.own);
+	// SSPN's "For your own child?" (CR439-4): while the link's What you own part shows, an answer
+	// stays with it until Save, as line answers do (#332); until then the saved answer stands.
+	const [linkOwnChild, setLinkOwnChild] = useState(() => link?.ownChild);
+	const ownChild =
+		(link?.own ? linkOwnChild : undefined) ?? record.sspnOwnChild;
 	/** The record the lines are read from: with a link's lines, their own answers, not the saved. */
 	const lineRecord = fromLink ? withLineParts(record, linkParts) : record;
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
@@ -243,11 +250,12 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	// The lines asked about, and the answered ones' figures for the year, counted beside the entries.
 	const earlier = year < today.getFullYear();
 	const asked = askedLines(lineRecord, year, lines, earlier);
-	const sources = commitmentSources(asked);
 	// What you own's figures for the year (#439): where one counts, an entry typed for the same
-	// relief stays listed but isn't counted (Atif: never both).
-	const own = ownRows(ownItems, year, record.sspnOwnChild);
+	// relief, or a Commitments line answered as it, stays listed but isn't counted (Atif: never
+	// both; CR439-1).
+	const own = ownRows(ownItems, year, ownChild);
 	const setAside = setAsideReliefs(own);
+	const sources = countedEntries(commitmentSources(asked), setAside);
 	const counting = [
 		...countedEntries(entries, setAside),
 		...sources,
@@ -296,6 +304,12 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	};
 	const hasSavedDetails =
 		shown.saved.kind !== "empty" && shown.saved.saved !== null;
+	/** SSPN's "For your own child?": kept with a link's What you own part while it shows (CR439-4). */
+	const answerOwnChild = (answer: YesNo) => {
+		if (!link?.own) return store(withSspnOwnChild(record, answer));
+		setLinkOwnChild(answer);
+		editUnsavedOwnChild(answer);
+	};
 	/** An answer for the year (#329), saved with the rest as it was. */
 	const answer = (change: Pick<YearRecord, "tp1" | "zakat">) =>
 		store(withYear(record, year, change));
@@ -420,6 +434,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 						asked={asked}
 						zakatQuestion={figures?.zakat ? ZAKAT.question : null}
 						fromLink={fromLink}
+						setAside={setAside}
 						onAnswer={(line, choice, price) =>
 							storeLines(
 								withAnswer(
@@ -441,8 +456,8 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 					<FromWhatYouOwn
 						year={year}
 						rows={own}
-						ownChild={record.sspnOwnChild}
-						onOwnChild={(answer) => store(withSspnOwnChild(record, answer))}
+						ownChild={ownChild}
+						onOwnChild={answerOwnChild}
 					/>
 					<PaidInYear
 						year={year}
