@@ -14,7 +14,7 @@ const DONE_ID = "unsaved-done";
 
 /** The band's width: the header's, as prototype A on #134 has it (PM183-5). */
 const INNER =
-	"mx-auto flex w-full max-w-2xl flex-col gap-3 px-(--gutter-page) py-4 lg:max-w-6xl lg:flex-row lg:items-center lg:justify-between lg:gap-8";
+	"mx-auto flex w-full page-width flex-col gap-3 px-(--gutter-page) py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8";
 
 /**
  * The unsaved details band (spec #181; placement #134, focus #179, words #180): a full-width band

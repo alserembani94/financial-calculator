@@ -99,7 +99,7 @@ export function GuidePage({
 	return (
 		<div className="flex min-h-full flex-col">
 			<SiteHeader current={guide} wordmark={<Wordmark href={href("/")} />} />
-			<main className="mx-auto w-full max-w-2xl px-(--gutter-page) py-6 lg:max-w-6xl">
+			<main className="mx-auto w-full page-width px-(--gutter-page) py-6">
 				<article
 					aria-labelledby="page-heading"
 					className="flex max-w-2xl flex-col gap-8"

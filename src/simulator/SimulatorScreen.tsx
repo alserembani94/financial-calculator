@@ -253,7 +253,7 @@ export function SimulatorScreen() {
 				current="simulator"
 				wordmark={<Wordmark href={href("/")} />}
 			/>
-			<main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-(--gutter-page) py-6 lg:max-w-6xl">
+			<main className="mx-auto flex w-full page-width flex-col gap-6 px-(--gutter-page) py-6">
 				<div className="flex max-w-2xl flex-col gap-2">
 					<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
 						{PAGE.heading}
