@@ -513,7 +513,8 @@ export function EpfForm({
 					))}
 				</RadioGroup>
 			) : null}
-			{pastYearLimit(monthly, route) && monthly !== null ? (
+			{/* Said once a route is picked: until then the amount isn't paid by any (#445). */}
+			{route !== null && pastYearLimit(monthly, route) && monthly !== null ? (
 				<p className="text-small text-content-secondary" data-note="year-limit">
 					{withFigures(EPF.yearLimit(monthly * 12))}
 				</p>

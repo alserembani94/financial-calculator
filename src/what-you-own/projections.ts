@@ -22,6 +22,7 @@ import {
 	type Sen,
 	type Year,
 } from "#/breakdown";
+import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
 import { epfContributionsAt, type Savings } from "#/projection";
 import { DIVIDEND_SCENARIOS, INFLATION_BP } from "#/projection/data";
 import {
@@ -30,7 +31,6 @@ import {
 	projectItem,
 	type Rates,
 	RETIREMENT_AGE_DEFAULT,
-	voluntaryCapped,
 	yearsTo,
 } from "#/projection/item";
 import {
@@ -41,7 +41,7 @@ import {
 import { shownDetails } from "#/salary/shown";
 import { loadSimulator } from "#/simulator/storage";
 import { countedValue } from "./calculate";
-import { voluntaryYearCap } from "./epf";
+import { pastYearLimit, voluntaryYearCap } from "./epf";
 import {
 	type EpfItem,
 	type Item,
@@ -67,7 +67,7 @@ export type EntryProjection =
 			projection: ItemProjection;
 			/** EPF only: whether contributions from a saved salary are in it. */
 			withSalary: boolean;
-			/** EPF only: whether i-Simpan was counted only up to EPF's yearly limit (#445). */
+			/** EPF only: whether its voluntary amount was counted only up to EPF's yearly limit (#445). */
 			yearCapped: boolean;
 	  }
 	/** A market item without the person's rate, or a deposit without its rate: no projection. */
@@ -220,20 +220,23 @@ export function entryProjection(
 	const epf: EpfItem | null = isEpfItem(item) ? item : null;
 	const monthly = epf?.monthly ?? 0;
 	const age = settings.age ?? 0;
-	// i-Simpan counts up to EPF's yearly limit; the entry itself is never blocked (#445).
-	const yearCap = voluntaryYearCap(epf?.route);
+	// Any route but i-Topup counts up to EPF's yearly limit; the entry is never blocked (#445).
+	const route = epf?.route;
 	return {
 		state: "projected",
 		on,
 		projection: projectItem({
 			now: countedValue(item),
 			// EPF's voluntary amount goes in through its years, so it stops at 75 (CR317-1).
-			yearly: epf ? epfAdditions(yearly, monthly, age, years, yearCap) : [],
+			yearly: epf
+				? epfAdditions(yearly, monthly, age, years, voluntaryYearCap(route))
+				: [],
 			rates,
 			years,
 			inflation: settings.inflation,
 		}),
 		withSalary: epf !== null && yearly !== null,
-		yearCapped: epf !== null && voluntaryCapped(monthly, age, yearCap),
+		yearCapped:
+			epf !== null && pastYearLimit(monthly, route) && age < EPF_STOPS_AT_AGE,
 	};
 }

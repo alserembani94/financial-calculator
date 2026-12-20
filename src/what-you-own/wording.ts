@@ -698,10 +698,10 @@ export const PROJECTION = {
 	belowRecord: (rate: number, inflation: number) =>
 		`In today's money this falls, because even the record's highest rate, ${formatBasisPoints(rate)}, is below the inflation figure used (${inflationShown(inflation)}).`,
 	/**
-	 * EPF's voluntary amount by i-Simpan past EPF's yearly limit: the projection counts it only up to
-	 * the limit, as contributions stop at 75 (#445). The entry isn't blocked. Draft.
+	 * EPF's voluntary amount by any route but i-Topup past EPF's yearly limit: the projection counts
+	 * it only up to the limit, in the years before 75 (#445). The entry isn't blocked. Draft.
 	 */
-	epfYearCap: `In this projection, i\u2060-\u2060Simpan is counted only up to EPF's yearly limit of ${formatRinggit(VOLUNTARY_YEAR_LIMIT)}.`,
+	epfYearCap: `In this projection, voluntary contributions are counted only up to EPF's yearly limit of ${formatRinggit(VOLUNTARY_YEAR_LIMIT)}.`,
 	/** EPF Konvensional below its legal minimum (copy §10.3, decision #278, 10). */
 	epfMinimum:
 		"EPF Konvensional savings have a legal minimum dividend of 2.50% a year.",

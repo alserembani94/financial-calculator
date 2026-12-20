@@ -125,7 +125,7 @@ pageCases({
 		yearLimit: (yearly) =>
 			`That's ${yearly} a year. EPF's limit for voluntary contributions such as i-Simpan is RM 100,000.00 a year.`,
 		epfYearCap:
-			"In this projection, i-Simpan is counted only up to EPF's yearly limit of RM 100,000.00.",
+			"In this projection, voluntary contributions are counted only up to EPF's yearly limit of RM 100,000.00.",
 		names: {
 			epf: "EPF",
 			bank: "Bank account",

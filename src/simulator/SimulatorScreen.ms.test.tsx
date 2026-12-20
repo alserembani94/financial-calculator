@@ -150,7 +150,7 @@ pageCases({
 		yearLimit: (yearly) =>
 			`Ini bersamaan ${yearly} setahun. Had KWSP bagi caruman sukarela seperti i-Simpan ialah RM 100,000.00 setahun.`,
 		epfYearCap:
-			"Dalam unjuran ini, i-Simpan dikira hanya sehingga had tahunan KWSP, iaitu RM 100,000.00.",
+			"Dalam unjuran ini, caruman sukarela dikira hanya sehingga had tahunan KWSP, iaitu RM 100,000.00.",
 		names: {
 			epf: "KWSP",
 			bank: "Akaun bank",

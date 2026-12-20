@@ -50,7 +50,7 @@ projectionCases({
 	belowRecord: (rate, inflation) =>
 		`Dalam nilai wang hari ini, jumlah ini menurun kerana kadar tertinggi dalam rekod itu (${rate}) masih lebih rendah daripada kadar inflasi yang digunakan (${inflation}).`,
 	epfYearCap:
-		"Dalam unjuran ini, i-Simpan dikira hanya sehingga had tahunan KWSP, iaitu RM 100,000.00.",
+		"Dalam unjuran ini, caruman sukarela dikira hanya sehingga had tahunan KWSP, iaitu RM 100,000.00.",
 	epfMinimum:
 		"Simpanan KWSP Konvensional mempunyai dividen minimum 2.50% setahun mengikut undang-undang.",
 	uses: (age) => `Unjuran menggunakan umur persaraan ${age}.`,

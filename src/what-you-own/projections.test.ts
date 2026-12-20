@@ -172,7 +172,7 @@ describe("the figures", () => {
 		expect(epfYearly(settings, 30)).toBeNull();
 	});
 
-	it("EPF: i-Simpan counts up to EPF's yearly limit, RM 100,000.00; i-Topup, or no route, as entered (#445)", () => {
+	it("EPF: i-Simpan, or no route, counts up to EPF's yearly limit, RM 100,000.00; i-Topup as entered (#445)", () => {
 		const median = (item: EpfItem, at = settings) => {
 			const p = entryProjection(item, at, 30);
 			if (p?.state !== "projected") throw new Error("not projected");
@@ -190,11 +190,12 @@ describe("the figures", () => {
 		expect(past.at).toBeLessThan(
 			median(epf({ monthly: 833_334, route: "topup" })).at,
 		);
-		for (const route of ["topup", undefined] as const) {
-			const entered = median(epf({ monthly: RM(10_000), route }));
-			expect(entered.capped, route).toBe(false);
-			expect(entered.at, route).toBeGreaterThan(past.at);
-		}
+		const entered = median(epf({ monthly: RM(10_000), route: "topup" }));
+		expect(entered.capped).toBe(false);
+		expect(entered.at).toBeGreaterThan(past.at);
+		expect(median(epf({ monthly: RM(10_000), route: undefined }))).toEqual(
+			past,
+		);
 		// From 75 nothing voluntary goes in, so nothing is held back.
 		const at75 = { ...settings, age: 75, retirementAge: 100 };
 		expect(

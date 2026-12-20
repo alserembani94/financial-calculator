@@ -106,15 +106,18 @@ describe("EPF's limits (#279, 13)", () => {
 		// Exactly RM 100,000.00 a year isn't past it.
 		expect(pastYearLimit(10_000_000 / 12, "simpan")).toBe(false);
 		expect(pastYearLimit(9_000_000, "topup")).toBe(false);
-		expect(pastYearLimit(9_000_000, null)).toBe(false);
+		// With no route given (a what-if extra has none), it counts towards the limit (#445).
+		expect(pastYearLimit(833_334, null)).toBe(true);
+		expect(pastYearLimit(833_334, undefined)).toBe(true);
+		expect(pastYearLimit(833_333, undefined)).toBe(false);
 		expect(pastYearLimit(null, "simpan")).toBe(false);
 	});
 
-	it("caps a projection's voluntary year at the limit for i-Simpan only (#445)", () => {
+	it("caps a projection's voluntary year at the limit for every route but i-Topup (#445)", () => {
 		expect(voluntaryYearCap("simpan")).toBe(VOLUNTARY_YEAR_LIMIT);
 		expect(voluntaryYearCap("topup")).toBeNull();
-		expect(voluntaryYearCap(null)).toBeNull();
-		expect(voluntaryYearCap(undefined)).toBeNull();
+		expect(voluntaryYearCap(null)).toBe(VOLUNTARY_YEAR_LIMIT);
+		expect(voluntaryYearCap(undefined)).toBe(VOLUNTARY_YEAR_LIMIT);
 	});
 });
 

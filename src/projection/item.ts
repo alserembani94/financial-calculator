@@ -39,8 +39,8 @@ export const RETIREMENT_AGE_DEFAULT = 60;
 /**
  * What an EPF entry adds each year from the person's age, in today's money: the year's
  * contributions from the salary (`fromSalary`, one a year, or none without a salary saved) and the
- * voluntary contribution a month x 12, counted up to `yearCap` a year when one applies (i-Simpan's
- * yearly limit, #445). Both stop at 75 (decision #279, 14; ADR-0011): the rules give no
+ * voluntary contribution a month x 12, counted up to `yearCap` a year when one applies (EPF's yearly
+ * limit, #445). Both stop at 75 (decision #279, 14; ADR-0011): the rules give no
  * contribution from the salary from 75, and the voluntary amount stops at that age too. What you
  * own's EPF entry and the Simulator's EPF both take their years from here, so the two pages agree at
  * any retirement age (CR317-1).
@@ -60,17 +60,6 @@ export function epfAdditions(
 			(fromSalary?.[i] ?? 0) + (age + i < EPF_STOPS_AT_AGE ? voluntary : 0),
 	);
 }
-
-/**
- * Whether `epfAdditions` counts less than the voluntary amount entered (#445): past the cap, in a
- * year before 75. Projections always have a year to go, so the person's age decides.
- */
-export const voluntaryCapped = (
-	monthly: Sen,
-	age: number,
-	yearCap: Sen | null,
-): boolean =>
-	yearCap !== null && monthly * 12 > yearCap && age < EPF_STOPS_AT_AGE;
 
 /** A published record's range, or the person's own rate (decision #278, 6 and 7). */
 export type Rates =
