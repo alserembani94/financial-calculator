@@ -112,6 +112,15 @@ export const pastYearLimit = (
 ) =>
 	route === "simpan" && monthly !== null && monthly * 12 > VOLUNTARY_YEAR_LIMIT;
 
+/**
+ * The most a year's voluntary contributions count for in a projection, for the route they're paid
+ * by (#445): i-Simpan's up to EPF's yearly limit, as EPF takes no more; i-Topup's, or with no route
+ * given, as entered. The entry itself is never blocked (#279, 6).
+ */
+export const voluntaryYearCap = (
+	route: VoluntaryRoute | null | undefined,
+): Sen | null => (route === "simpan" ? VOLUNTARY_YEAR_LIMIT : null);
+
 /** Why an account's figure can't be saved: only above the most (empty reads as 0.00). */
 export const accountProblem = (value: Sen | null): "too-large" | null =>
 	value !== null && value > EPF_ACCOUNT_MAX ? "too-large" : null;

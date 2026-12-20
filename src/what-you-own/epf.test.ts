@@ -21,6 +21,7 @@ import {
 	thisDay,
 	VOLUNTARY_MAX,
 	VOLUNTARY_YEAR_LIMIT,
+	voluntaryYearCap,
 } from "./epf";
 
 const under = { persaraan: 4_500_000, sejahtera: 900_000, fleksibel: 600_000 };
@@ -107,6 +108,13 @@ describe("EPF's limits (#279, 13)", () => {
 		expect(pastYearLimit(9_000_000, "topup")).toBe(false);
 		expect(pastYearLimit(9_000_000, null)).toBe(false);
 		expect(pastYearLimit(null, "simpan")).toBe(false);
+	});
+
+	it("caps a projection's voluntary year at the limit for i-Simpan only (#445)", () => {
+		expect(voluntaryYearCap("simpan")).toBe(VOLUNTARY_YEAR_LIMIT);
+		expect(voluntaryYearCap("topup")).toBeNull();
+		expect(voluntaryYearCap(null)).toBeNull();
+		expect(voluntaryYearCap(undefined)).toBeNull();
 	});
 });
 

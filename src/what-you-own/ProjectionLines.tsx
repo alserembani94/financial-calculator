@@ -111,6 +111,11 @@ export function ProjectionLines({
 						: PROJECTION.below(ownRate, p.inflation)}
 				</span>
 			) : null}
+			{entry.yearCapped ? (
+				<span className={LINE} data-line="epf-year-cap">
+					{withFigures(PROJECTION.epfYearCap)}
+				</span>
+			) : null}
 			{item.kind === "epf" &&
 			ownRate !== null &&
 			ownRate < EPF_MINIMUM &&

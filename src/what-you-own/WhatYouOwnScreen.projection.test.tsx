@@ -47,6 +47,8 @@ projectionCases({
 		`In today's money this falls, because ${rate} is below the inflation figure used (${inflation}).`,
 	belowRecord: (rate, inflation) =>
 		`In today's money this falls, because even the record's highest rate, ${rate}, is below the inflation figure used (${inflation}).`,
+	epfYearCap:
+		"In this projection, i-Simpan is counted only up to EPF's yearly limit of RM 100,000.00.",
 	epfMinimum:
 		"EPF Konvensional savings have a legal minimum dividend of 2.50% a year.",
 	uses: (age) => `Projections use retirement age ${age}.`,

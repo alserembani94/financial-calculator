@@ -120,6 +120,8 @@ export interface PageWords {
 		epfMinimum: string;
 		/** What you own's line for voluntary contributions past EPF's yearly limit (§19). */
 		yearLimit: (yearly: string) => string;
+		/** What you own's line for i-Simpan counted only up to that limit (#445). */
+		epfYearCap: string;
 		names: { epf: string; bank: string; house: string; unitTrust: string };
 	};
 	/** Words a goal-seeking or signalling line would use (ADR-0011): none may be on the page. */
@@ -937,6 +939,58 @@ export function pageCases(W: PageWords) {
 			expect(allowedOut(page())).not.toMatch(W.forbidden);
 			if (W.englishIn) expect(W.englishIn(read(document.body))).toEqual([]);
 			expect(await axe(container)).toHaveNoViolations();
+		});
+	});
+
+	describe(`${W.path}: EPF's i-Simpan and its yearly limit (#445)`, () => {
+		const row = (key: string) =>
+			screen
+				.getByRole("region", { name: W.parts.heading })
+				.querySelector(`[data-part="${key}"]`) as HTMLElement;
+		it("counts i-Simpan up to EPF's yearly limit, with What you own's line, also when a what-if extra takes it past", async () => {
+			saveSalary();
+			own([{ ...EPF, monthly: 800_000, route: "simpan" } as Item]);
+			await visit();
+			// RM 96,000.00 a year: within the limit, no line.
+			expect(read(row("epf"))).not.toContain(norm(W.parts.epfYearCap));
+			const user = userEvent.setup();
+			await user.click(
+				within(row("epf")).getByRole("button", {
+					name: W.parts.tryOtherLabel(W.parts.names.epf),
+				}),
+			);
+			const extra = within(row("epf")).getByRole("textbox", {
+				name: W.parts.extraLabel,
+			});
+			await user.type(extra, "500");
+			await user.tab();
+			// RM 102,000.00 a year with the extra: counted up to RM 100,000.00.
+			await waitFor(() =>
+				expect(read(row("epf"))).toContain(norm(W.parts.epfYearCap)),
+			);
+		});
+
+		it("says nothing for i-Topup, which doesn't count towards the limit, and is projected as entered", async () => {
+			const atSen = async (monthly: number, route: "simpan" | "topup") => {
+				saveSalary();
+				own([{ ...EPF, monthly, route } as Item]);
+				const view = await visit();
+				const sen = Number(
+					row("epf")
+						.querySelector('[data-line="at"]')
+						?.getAttribute("data-sen"),
+				);
+				const text = read(row("epf"));
+				view.unmount();
+				return { sen, text };
+			};
+			const topup = await atSen(1_000_000, "topup");
+			expect(topup.text).not.toContain(norm(W.parts.epfYearCap));
+			// RM 120,000.00 and RM 108,000.00 a year by i-Simpan both count as RM 100,000.00.
+			const simpan = await atSen(1_000_000, "simpan");
+			expect(simpan.sen).toBe((await atSen(900_000, "simpan")).sen);
+			expect(simpan.sen).toBeGreaterThan(0);
+			expect(topup.sen).toBeGreaterThan(simpan.sen);
 		});
 	});
 

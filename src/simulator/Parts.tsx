@@ -204,6 +204,11 @@ function PartRow({
 					{PROJECTION.epfMinimum}
 				</p>
 			) : null}
+			{part.yearCapped ? (
+				<p className={NOTE} data-line="epf-year-cap">
+					{withFigures(PROJECTION.epfYearCap)}
+				</p>
+			) : null}
 			{pastYearLimit ? (
 				<p className={NOTE} data-line="year-limit">
 					{withFigures(EPF.yearLimit(yearly))}
