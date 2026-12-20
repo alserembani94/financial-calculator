@@ -28,6 +28,26 @@ import { type Line, monthlyAmount } from "#/commitments";
 export const ESTIMATE_MONTHS = 12;
 
 /**
+ * Whether `monthly` a month for `months` months comes to more than `owed`, so there's a rate above
+ * 0 to find; null when a figure isn't a positive number. `monthlyRate` and `figuresShort` both ask
+ * this, so the estimate and the reason there's none can't drift apart (CR437-4).
+ */
+function paysMoreThanOwed(
+	owed: Sen,
+	monthly: Sen,
+	months: number,
+): boolean | null {
+	if (
+		!(owed > 0) ||
+		!(monthly > 0) ||
+		!Number.isSafeInteger(months) ||
+		months < 1
+	)
+		return null;
+	return monthly * months > owed;
+}
+
+/**
  * The monthly rate, as a fraction (0.005 is 0.5% a month), at which `monthly` a month for `months`
  * months pays off `owed` exactly; null when there's none above 0 (`monthly × months <= owed`) or a
  * figure isn't a positive number.
@@ -37,14 +57,7 @@ export function monthlyRate(
 	monthly: Sen,
 	months: number,
 ): number | null {
-	if (
-		!(owed > 0) ||
-		!(monthly > 0) ||
-		!Number.isSafeInteger(months) ||
-		months < 1 ||
-		monthly * months <= owed
-	)
-		return null;
+	if (paysMoreThanOwed(owed, monthly, months) !== true) return null;
 	// The instalment on `owed` at monthly rate i; always above `owed × i`, so above `monthly` at
 	// i = monthly ÷ owed. Never at i = 0: the halving's middle is always above 0.
 	const instalment = (i: number) => (owed * i) / (1 - (1 + i) ** -months);
@@ -102,7 +115,7 @@ export function figuresShort(
 ): { monthly: Sen; months: number; owed: Sen } | null {
 	if (line.owed === undefined || line.monthsLeft === undefined) return null;
 	const monthly = monthlyAmount(line);
-	return monthly > 0 && line.owed > 0 && monthly * line.monthsLeft <= line.owed
+	return paysMoreThanOwed(line.owed, monthly, line.monthsLeft) === false
 		? { monthly, months: line.monthsLeft, owed: line.owed }
 		: null;
 }

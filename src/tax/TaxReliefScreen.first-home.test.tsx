@@ -33,7 +33,7 @@ firstHomeCases({
 	needed:
 		"To count this, enter the interest from your bank's yearly statement, or add the amount owed and months left on Commitments.",
 	noEstimate: (monthly, months, total, owed) =>
-		`No estimate: ${monthly} a month for ${months} months comes to ${total}, no more than the ${owed} still owed on Commitments, so no interest can be worked out from them. To count this, enter the interest from your bank's yearly statement.`,
+		`No estimate: ${monthly} a month for ${months} months comes to ${total}, no more than the ${owed} owed on Commitments, so the interest can't be worked out. Enter it from your bank's yearly statement.`,
 	checkLink: "Check the loan's details on Commitments",
 	shared:
 		"On a shared loan, the borrowers split the limit, each by their share of the interest paid.",

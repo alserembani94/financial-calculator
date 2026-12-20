@@ -9,6 +9,7 @@ import { taxStorageKey } from "#/tax/storage";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
 import type { Line } from "./index";
 import { partsName, removeNotes } from "./remove-notes";
+import { commitmentsStorageKey } from "./storage";
 
 afterEach(() => {
 	localStorage.clear();
@@ -33,6 +34,9 @@ const own = (items: unknown[]) =>
 		whatYouOwnStorageKey,
 		JSON.stringify({ version: 3, items }),
 	);
+/** The Commitments list as kept, where a line's link to What you own is read from. */
+const kept = (lines: Line[]) =>
+	localStorage.setItem(commitmentsStorageKey, JSON.stringify({ lines }));
 const item = (id: number, kind: string, name = "") => ({
 	id,
 	kind,
@@ -92,23 +96,51 @@ describe("removeNotes", () => {
 			item(5, "vehicle"),
 			item(6, "bank"),
 		]);
-		expect(removeNotes({ ...HOUSE, assetId: 3 }).own).toEqual({
+		const linked = (line: Line) => {
+			kept([line]);
+			return line;
+		};
+		expect(removeNotes(linked({ ...HOUSE, assetId: 3 })).own).toEqual({
 			kind: "property",
 			name: "Teres Bangi",
 		});
-		expect(removeNotes({ ...HOUSE, kind: "car", assetId: 5 }).own).toEqual({
+		expect(
+			removeNotes(linked({ ...HOUSE, kind: "car", assetId: 5 })).own,
+		).toEqual({
 			kind: "vehicle",
 			name: "",
 		});
-		expect(removeNotes({ ...HOUSE, assetId: 6 }).own).toBeNull();
-		expect(removeNotes({ ...HOUSE, assetId: 9 }).own).toBeNull();
+		expect(removeNotes(linked({ ...HOUSE, assetId: 6 })).own).toBeNull();
+		expect(removeNotes(linked({ ...HOUSE, assetId: 9 })).own).toBeNull();
 		// Not linked: the item with its id isn't its.
-		expect(removeNotes(HOUSE).own).toBeNull();
+		expect(removeNotes(linked(HOUSE)).own).toBeNull();
+	});
+
+	it("the link as kept, not the page's out-of-date copy of it (CR437-3)", () => {
+		own([item(3, "property", "Teres Bangi"), item(4, "property", "Flat PJ")]);
+		// What you own, in another tab, linked item 4 after this page read the line unlinked.
+		kept([{ ...HOUSE, assetId: 4 }]);
+		expect(removeNotes(HOUSE).own).toEqual({
+			kind: "property",
+			name: "Flat PJ",
+		});
+		// The page still shows item 3's link; What you own has since moved it to item 4.
+		expect(removeNotes({ ...HOUSE, assetId: 3 }).own).toEqual({
+			kind: "property",
+			name: "Flat PJ",
+		});
+		// Taken off there: nothing stays linked, whatever the page's copy says.
+		kept([HOUSE]);
+		expect(removeNotes({ ...HOUSE, assetId: 3 }).own).toBeNull();
+		// A line that isn't kept (removed in another tab) is linked to nothing.
+		kept([]);
+		expect(removeNotes({ ...HOUSE, assetId: 3 }).own).toBeNull();
 	});
 
 	it("while a link's lines show: the link's Tax relief parts, not the saved record's, and no item", () => {
 		savedTax({ lines: [{ ...key, countsAs: "none" }] });
 		own([item(3, "property", "Teres Bangi")]);
+		kept([{ ...HOUSE, assetId: 3 }]);
 		const link = {
 			values: NO_VALUES,
 			notes: { unusable: false, askedYear: null },

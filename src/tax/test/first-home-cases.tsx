@@ -440,6 +440,34 @@ export function firstHomeCases(W: FirstHomeWords) {
 			).not.toBeNull();
 		});
 
+		it("short figures in an earlier year: only the earlier year's line, not why there's no estimate (CR437-2)", async () => {
+			savedSalary();
+			saveCommitments([{ ...HOUSE, owed: 42_000_000, monthsLeft: 12 }]);
+			savedTax({
+				lines: [
+					{
+						line: 1,
+						kind: "house",
+						countsAs: "firstHomeLoanInterest",
+						price: "low",
+					},
+				],
+			});
+			await visit();
+			const user = userEvent.setup();
+			expect(
+				row()?.querySelector('[data-note="house-no-estimate"]'),
+			).not.toBeNull();
+			await user.click(screen.getByRole("radio", { name: "2025" }));
+			await waitFor(() =>
+				expect(note("house-needed")).toBe(W.neededEarlier(2025, 2026)),
+			);
+			expect(
+				row()?.querySelector('[data-note="house-no-estimate"]'),
+			).toBeNull();
+			expect(inRow().queryByRole("link", { name: W.checkLink })).toBeNull();
+		});
+
 		it("Doesn't count: the agreement-date note, and no band or interest asked", async () => {
 			savedSalary();
 			saveCommitments([HOUSE]);

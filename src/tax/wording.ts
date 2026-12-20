@@ -394,7 +394,7 @@ export const FROM_COMMITMENTS = {
 		 * amount for every month left comes to no more than the amount owed (#437). Draft.
 		 */
 		noEstimate: (monthly: Sen, months: number, owed: Sen) =>
-			`No estimate: ${formatRinggit(monthly)} a month for ${months === 1 ? "1 month" : `${months} months`} comes to ${formatRinggit(monthly * months)}, no more than the ${formatRinggit(owed)} still owed on Commitments, so no interest can be worked out from them. To count this, enter the interest from your bank's yearly statement.`,
+			`No estimate: ${formatRinggit(monthly)} a month for ${months === 1 ? "1 month" : `${months} months`} comes to ${formatRinggit(monthly * months)}, no more than the ${formatRinggit(owed)} owed on Commitments, so the interest can't be worked out. Enter it from your bank's yearly statement.`,
 		/** After `noEstimate`: the way to the loan's figures. Draft (#437). */
 		checkLink: "Check the loan's details on Commitments",
 		/**

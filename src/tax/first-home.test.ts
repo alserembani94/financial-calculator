@@ -161,6 +161,27 @@ describe("why there's no estimate (#437)", () => {
 		expect(figuresShort({ ...LINE, monthsLeft: undefined })).toBeNull();
 	});
 
+	it("none when a figure isn't a positive number: that's not figures falling short (CR437-4)", () => {
+		expect(figuresShort({ ...LINE, owed: 0 })).toBeNull();
+		expect(figuresShort({ ...LINE, amount: 0 })).toBeNull();
+		expect(figuresShort({ ...LINE, amount: 0, owed: 0 })).toBeNull();
+		expect(figuresShort({ ...LINE, monthsLeft: 0 })).toBeNull();
+	});
+
+	it.each([
+		[42_000_000, 12],
+		[2_400_000, 12],
+		[2_399_999, 12],
+		[2_400_001, 12],
+		[40_000_000, 300],
+		[1, 1],
+	])("owed %j over %j months: short exactly when there's no rate (CR437-4)", (owed, monthsLeft) => {
+		const line = { ...LINE, owed, monthsLeft };
+		expect(figuresShort(line) !== null).toBe(
+			monthlyRate(owed, LINE.amount, monthsLeft) === null,
+		);
+	});
+
 	it("counts a month as Commitments does: a yearly payment's twelfth", () => {
 		expect(
 			figuresShort({

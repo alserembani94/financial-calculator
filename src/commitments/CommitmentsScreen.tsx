@@ -1239,9 +1239,9 @@ function CommitmentForm({
 	const monthsLeftProblem =
 		hasDetails && monthsLeft !== null ? monthsProblem(monthsLeft) : null;
 	// Both months given: what's left of the agreement can't be more than the whole of it (#437).
+	// Months left's own range error comes first, in `monthsLeftError`.
 	const overAgreement =
 		flat &&
-		monthsLeftProblem === null &&
 		termProblem === null &&
 		monthsLeft !== null &&
 		agreementMonths !== null &&

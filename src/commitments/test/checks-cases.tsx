@@ -10,10 +10,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { getRouter } from "#/router";
 import { clear } from "#/salary/storage";
-import { clearTax, taxStorageKey } from "#/tax/storage";
+import { clearTax, keepMatching, loadTax, taxStorageKey } from "#/tax/storage";
 import { clearWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
 import type { Kind, Line } from "../index";
-import { clearCommitments, commitmentsStorageKey } from "../storage";
+import {
+	clearCommitments,
+	commitmentsStorageKey,
+	loadCommitments,
+} from "../storage";
 
 /** The words a language's run expects, typed by hand. */
 export interface ChecksWords {
@@ -31,6 +35,8 @@ export interface ChecksWords {
 	save: string;
 	saveEdit: string;
 	monthsLeftRange: string;
+	agreementRange: string;
+	owedTooLarge: string;
 	overAgreement: (agreement: number) => string;
 	owedOver: (
 		monthly: string,
@@ -200,6 +206,32 @@ export function checksCases(W: ChecksWords) {
 			});
 		});
 
+		it("an agreement out of range with months left above it: only the agreement's error, as there's no agreement to compare with (CR437-1)", async () => {
+			await visit();
+			const user = userEvent.setup();
+			await pick(user, "car");
+			await user.type(amountIn(), "706.70");
+			await user.click(within(sheet()).getByRole("radio", { name: W.flat }));
+			await user.type(field(W.agreementMonths), "0");
+			await user.click(
+				within(sheet()).getByRole("button", { name: W.details }),
+			);
+			await user.type(field(W.monthsLeft), "5");
+			await save(user);
+			await waitFor(() =>
+				expect(field(W.agreementMonths)).toHaveAttribute(
+					"aria-invalid",
+					"true",
+				),
+			);
+			expect(field(W.agreementMonths)).toHaveAccessibleDescription(
+				expect.stringContaining(W.agreementRange),
+			);
+			expect(field(W.monthsLeft)).not.toHaveAttribute("aria-invalid");
+			expect(document.body.textContent).not.toContain(W.overAgreement(0));
+			expect(stored()).toBeNull();
+		});
+
 		it("months left above the agreement's, with On the balance chosen: the agreement isn't asked, so it saves", async () => {
 			savedLines([
 				{ kind: "car", interest: "flat", agreementMonths: 60, amount: 70_670 },
@@ -264,6 +296,69 @@ export function checksCases(W: ChecksWords) {
 			});
 		});
 
+		it.each([
+			["0", "months left of 0"],
+			["421", "months left above 420"],
+		])("months left %s, which can't be saved: no note, only its error (CR437-1, %s)", async (months) => {
+			await visit();
+			const user = userEvent.setup();
+			await pick(user, "house");
+			await user.type(amountIn(), "100");
+			await user.click(
+				within(sheet()).getByRole("button", { name: W.details }),
+			);
+			await user.type(field(W.monthsLeft), months);
+			await user.type(field(W.owed), "420000");
+			expect(owedNote()).toBe("");
+			await save(user);
+			await waitFor(() =>
+				expect(field(W.monthsLeft)).toHaveAccessibleDescription(
+					expect.stringContaining(W.monthsLeftRange),
+				),
+			);
+			expect(owedNote()).toBe("");
+			expect(stored()).toBeNull();
+		});
+
+		it("an amount that can't be saved: no note, as there's no monthly amount to compare (CR437-1)", async () => {
+			await visit();
+			const user = userEvent.setup();
+			await pick(user, "house");
+			await user.type(amountIn(), "0");
+			await user.click(
+				within(sheet()).getByRole("button", { name: W.details }),
+			);
+			await user.type(field(W.monthsLeft), "12");
+			await user.type(field(W.owed), "420000");
+			expect(owedNote()).toBe("");
+			// Once the amount can be saved, the note shows.
+			await user.clear(amountIn());
+			await user.type(amountIn(), "2000");
+			expect(owedNote()).not.toBe("");
+		});
+
+		it("an amount owed above its limit: no note, only the amount owed's error (CR437-1)", async () => {
+			await visit();
+			const user = userEvent.setup();
+			await pick(user, "house");
+			await user.type(amountIn(), "2000");
+			await user.click(
+				within(sheet()).getByRole("button", { name: W.details }),
+			);
+			await user.type(field(W.monthsLeft), "12");
+			await user.type(field(W.owed), "10000000.01");
+			expect(owedNote()).toBe("");
+			await save(user);
+			await waitFor(() =>
+				expect(field(W.owed)).toHaveAttribute("aria-invalid", "true"),
+			);
+			expect(field(W.owed)).toHaveAccessibleDescription(
+				expect.stringContaining(W.owedTooLarge),
+			);
+			expect(owedNote()).toBe("");
+			expect(stored()).toBeNull();
+		});
+
 		it("a line with a Tax relief answer and a linked item: the question says both, as it opens", async () => {
 			savedLines([{ name: "Rumah Bangi", assetId: 4 }]);
 			own([property(4, "Teres Bangi")]);
@@ -286,6 +381,10 @@ export function checksCases(W: ChecksWords) {
 				),
 			).toEqual([W.removeTax, W.removeOwnNamed("Teres Bangi")]);
 			expect(await axe(sheet())).toHaveNoViolations();
+			// Before: Tax relief would keep the answer.
+			expect(
+				keepMatching(loadTax().record, loadCommitments().lines).lines,
+			).toHaveLength(1);
 			// What it says happens: the line goes, its link with it, and the item stays.
 			await user.click(
 				within(question).getByRole("button", { name: W.removeYes }),
@@ -295,6 +394,11 @@ export function checksCases(W: ChecksWords) {
 			expect(
 				JSON.parse(localStorage.getItem(whatYouOwnStorageKey) ?? "null").items,
 			).toHaveLength(1);
+			// And its Tax relief answer goes: Tax relief keeps only answers about lines still kept,
+			// as it reads them (#330), and ids aren't given again (CR437-6).
+			expect(
+				keepMatching(loadTax().record, loadCommitments().lines).lines ?? [],
+			).toEqual([]);
 		});
 
 		it.each([

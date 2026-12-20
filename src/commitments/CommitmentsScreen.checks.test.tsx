@@ -45,10 +45,12 @@ checksCases({
 	save: "Save commitment",
 	saveEdit: "Save changes",
 	monthsLeftRange: "Please enter months left from 1 to 420",
+	agreementRange: "Please enter the months in the agreement from 1 to 420",
+	owedTooLarge: "Please enter an amount owed up to RM\u00a010,000,000.00",
 	overAgreement: (agreement) =>
 		`Please enter months left up to ${agreement}, the months in the agreement`,
 	owedOver: (monthly, months, total, owed) =>
-		`${monthly} a month for ${months} months comes to ${total}, less than the ${owed} still owed. A loan with a larger final payment, or payments that change, can look like this.`,
+		`${monthly} a month for ${months} months comes to ${total}, less than the ${owed} still owed. A loan with a larger final payment, or payments that change, can look like this. If yours doesn't, check the months left and the amount owed.`,
 	edit: (name) => `Edit ${name}`,
 	inSentence: { house: "house loan", car: "car or motorbike loan" },
 	remove: "Remove this commitment",

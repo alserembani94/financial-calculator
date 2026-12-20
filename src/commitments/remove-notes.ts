@@ -1,6 +1,6 @@
 // What goes with a removed line, and what stays (#437): read as its inline "Remove {line}?" opens,
 // so the question can say so. Only light readers: the Tax relief record, the prefilled link held
-// in the tab, and What you own's list, never their screens.
+// in the tab, the kept Commitments list's links and What you own's list, never their screens.
 
 import { readUnsaved } from "#/prefill/held";
 import {
@@ -12,6 +12,7 @@ import {
 } from "#/tax/storage";
 import { loadWhatYouOwn } from "#/what-you-own/storage";
 import type { Line } from "./index";
+import { keptAssetId } from "./storage";
 
 /** What removing a line takes with it, and the What you own item it leaves behind, unlinked. */
 export interface RemoveNotes {
@@ -43,9 +44,11 @@ export function removeNotes(line: Line): RemoveNotes {
 	const parts = fromLink
 		? (unsaved?.tax ?? NO_LINE_PARTS)
 		: linePartsOf(loadTax().record);
+	// The link as kept, as a save reads it: the page's copy may be out of date (CR437-3).
+	const assetId = fromLink ? undefined : keptAssetId(line.id);
 	const item =
-		!fromLink && line.assetId !== undefined
-			? loadWhatYouOwn().items.find(({ id }) => id === line.assetId)
+		assetId !== undefined
+			? loadWhatYouOwn().items.find(({ id }) => id === assetId)
 			: undefined;
 	return {
 		tax: partsName(parts, line),

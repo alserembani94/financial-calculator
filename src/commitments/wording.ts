@@ -239,7 +239,7 @@ export const FORM = {
 		 * error, as a loan with a balloon, step-up or interest-only part can show this. Draft.
 		 */
 		owedOverPayments: (monthly: Sen, months: number, owed: Sen) =>
-			`${formatRinggit(monthly)} a month for ${months === 1 ? "1 month" : `${months} months`} comes to ${formatRinggit(monthly * months)}, less than the ${formatRinggit(owed)} still owed. A loan with a larger final payment, or payments that change, can look like this.`,
+			`${formatRinggit(monthly)} a month for ${months === 1 ? "1 month" : `${months} months`} comes to ${formatRinggit(monthly * months)}, less than the ${formatRinggit(owed)} still owed. A loan with a larger final payment, or payments that change, can look like this. If yours doesn't, check the months left and the amount owed.`,
 		contract: {
 			label: "Islamic or conventional? (optional)",
 			names: {

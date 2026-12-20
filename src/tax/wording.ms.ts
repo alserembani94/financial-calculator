@@ -290,7 +290,7 @@ export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
 			"Untuk mengira pelepasan ini, masukkan faedah daripada penyata tahunan bank anda, atau tambah baki terhutang dan baki bulan dalam Komitmen.",
 		// Draft (#437).
 		noEstimate: (monthly, months, owed) =>
-			`Tiada anggaran: ${formatRinggit(monthly)} sebulan selama ${months} bulan berjumlah ${formatRinggit(monthly * months)}, tidak melebihi baki ${formatRinggit(owed)} yang masih terhutang dalam Komitmen, jadi faedah tidak dapat dikira daripadanya. Untuk mengira pelepasan ini, masukkan faedah daripada penyata tahunan bank anda.`,
+			`Tiada anggaran: ${formatRinggit(monthly)} sebulan selama ${months} bulan berjumlah ${formatRinggit(monthly * months)}, tidak melebihi baki ${formatRinggit(owed)} yang terhutang dalam Komitmen, jadi faedah tidak dapat dikira daripada angka ini. Masukkan faedah daripada penyata tahunan bank anda.`,
 		checkLink: "Semak butiran pinjaman dalam Komitmen",
 		neededEarlier: (year, thisYear) =>
 			`Untuk mengira pelepasan ini bagi tahun ${year}, masukkan faedah daripada penyata bank anda bagi tahun ${year}. Anggaran hanya dibuat bagi tahun ${thisYear}, daripada komitmen anda hari ini.`,

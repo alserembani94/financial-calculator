@@ -190,7 +190,7 @@ export const FORM: Words<typeof en.FORM> = {
 		bothGiven: "Anda memasukkan jumlah bulanan, jadi jumlah itu yang dikira.",
 		// Draft (#437).
 		owedOverPayments: (monthly, months, owed) =>
-			`${formatRinggit(monthly)} sebulan selama ${months} bulan berjumlah ${formatRinggit(monthly * months)}, kurang daripada baki ${formatRinggit(owed)} yang masih terhutang. Pinjaman yang bayaran akhirnya lebih besar, atau yang bayarannya berubah, boleh kelihatan begini.`,
+			`${formatRinggit(monthly)} sebulan selama ${months} bulan berjumlah ${formatRinggit(monthly * months)}, kurang daripada baki ${formatRinggit(owed)} yang masih terhutang. Pinjaman yang bayaran akhirnya lebih besar, atau yang bayarannya berubah, boleh menunjukkan angka begini. Jika tidak, semak baki bulan dan baki terhutang.`,
 		contract: {
 			label: "Islam atau konvensional? (pilihan)",
 			names: {
@@ -252,7 +252,7 @@ export const FORM: Words<typeof en.FORM> = {
 		agreementMonths: `Sila masukkan tempoh perjanjian dari ${MONTHS_MIN} hingga ${MONTHS_MAX} bulan`,
 		// Draft (#437).
 		monthsOverAgreement: (agreement) =>
-			`Sila masukkan baki bulan sehingga ${agreement}, iaitu tempoh dalam perjanjian`,
+			`Sila masukkan baki bulan sehingga ${agreement} bulan, iaitu tempoh perjanjian`,
 		// Draft, awaiting Atif (PM222-3).
 		owedTooLarge: `Sila masukkan baki terhutang sehingga ${formatRinggit(OWED_MAX)}`,
 	},

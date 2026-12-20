@@ -51,10 +51,12 @@ checksCases({
 	save: "Simpan komitmen",
 	saveEdit: "Simpan perubahan",
 	monthsLeftRange: "Sila masukkan baki bulan dari 1 hingga 420",
+	agreementRange: "Sila masukkan tempoh perjanjian dari 1 hingga 420 bulan",
+	owedTooLarge: "Sila masukkan baki terhutang sehingga RM\u00a010,000,000.00",
 	overAgreement: (agreement) =>
-		`Sila masukkan baki bulan sehingga ${agreement}, iaitu tempoh dalam perjanjian`,
+		`Sila masukkan baki bulan sehingga ${agreement} bulan, iaitu tempoh perjanjian`,
 	owedOver: (monthly, months, total, owed) =>
-		`${monthly} sebulan selama ${months} bulan berjumlah ${total}, kurang daripada baki ${owed} yang masih terhutang. Pinjaman yang bayaran akhirnya lebih besar, atau yang bayarannya berubah, boleh kelihatan begini.`,
+		`${monthly} sebulan selama ${months} bulan berjumlah ${total}, kurang daripada baki ${owed} yang masih terhutang. Pinjaman yang bayaran akhirnya lebih besar, atau yang bayarannya berubah, boleh menunjukkan angka begini. Jika tidak, semak baki bulan dan baki terhutang.`,
 	edit: (name) => `Edit ${name}`,
 	inSentence: {
 		house: "pinjaman rumah",
