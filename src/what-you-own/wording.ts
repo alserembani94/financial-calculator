@@ -347,11 +347,20 @@ const ROUTE_NAME: Record<VoluntaryRoute, string> = {
 
 /** EPF's form (copy §10.2; #279's resolution; drafts in §19). */
 export const EPF = {
+	/**
+	 * Which dividend record EPF's projections use (#90): moved here from Your map's EPF field when
+	 * that field went (#421), as EPF is entered here. Kept with Salary's saved details.
+	 */
+	dividends: {
+		label: "Dividends for",
+		conventional: "Conventional savings",
+		syariah: "Syariah savings",
+	},
 	intro:
-		"As your KWSP app shows them. Akaun Persaraan is the same figure as on Your map.",
+		"As your KWSP app shows them. Your map projects Akaun Persaraan to 60 from this figure.",
 	/** From 55, when the form shows Akaun 55 and Akaun Emas (PM311-1). Draft (§19). */
 	intro55:
-		"As your KWSP app shows them. Akaun 55 and Akaun Emas added together are the same figure as on Your map.",
+		"As your KWSP app shows them. Your map projects Akaun 55 and Akaun Emas, added together, to 60.",
 	persaraan: "Akaun Persaraan",
 	sejahtera: "Akaun Sejahtera",
 	fleksibel: "Akaun Fleksibel",
@@ -618,8 +627,8 @@ const senAUnit = (hundredths: number) =>
 const yearsSpan = (years: Span) => `${years.from} to ${years.to}`;
 
 /**
- * Inflation to one decimal, "1.8%", as Your map shows it (src/map/wording.ts's `oneDecimal`; DOSM
- * publishes one decimal, dosm-cpi-average.md). The arithmetic keeps the basis points (CR316-5).
+ * Inflation to one decimal, "1.8%", as Your map's working showed it until #421 (DOSM publishes one
+ * decimal, dosm-cpi-average.md). The arithmetic keeps the basis points (CR316-5).
  */
 const inflationShown = (bp: number) =>
 	`${(Math.round(bp / 10) / 10).toFixed(1)}%`;

@@ -73,9 +73,9 @@ test("from the breakdown, See Your map goes to /map in the app, and Back to your
 	await toMap.click();
 	await expect(page).toHaveURL(/\/map$/);
 	await expect(page).toHaveTitle(MAP_TITLE);
-	// The Details just typed reach Your map: its field for savings now shows.
+	// The Details just typed reach Your map: its EPF tile asks for EPF savings on What you own (#421).
 	await expect(
-		page.getByRole("textbox", { name: "Akaun Persaraan now" }),
+		page.locator('[data-tile="retire"] a[href="/what-you-own#edit-epf"]'),
 	).toBeVisible();
 	expect(await stayed(page)).toBe(true);
 	await page.getByRole("link", { name: "Back to your salary" }).click();

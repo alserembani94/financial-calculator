@@ -8,6 +8,7 @@ import {
 import { formatRinggit, type Sen } from "../lib/money";
 import { focusRing } from "../lib/styles";
 import { tv } from "../lib/tv";
+import { projectionScale, round } from "./projection-scale";
 
 /**
  * HTML marks that follow a path (end dots, tier labels) slide with it only where CSS can animate
@@ -255,7 +256,6 @@ function linesOf(label: HTMLElement) {
 	return Math.max(1, Math.round(text / line));
 }
 
-const round = (n: number) => Math.round(n * 100) / 100;
 const money = (sen: Sen) => formatRinggit(sen, { whole: true });
 
 /** A tier's key, for its line, its label and its label's line count. */
@@ -413,7 +413,6 @@ export function ProjectionChart({
 	const s = chart();
 	const first = points[0];
 	const last = points[points.length - 1];
-	const span = Math.max(1, last.age - first.age);
 
 	// Each tier label's line count, by its key, as the browser last laid them out. The amount to
 	// compare with is labelled with them, so no two labels overlap.
@@ -429,25 +428,19 @@ export function ProjectionChart({
 	// Labels beside the plot need no room above it.
 	const headroom = atEnd ? headroomFor(1) : headroomFor(lines.at(-1) ?? 1);
 
-	const top =
-		Math.max(
-			1,
-			...points.map((point) => point.high),
+	// The scale MiniCurve shares (./projection-scale.ts).
+	const scale = projectionScale(
+		points,
+		[
 			...marked.filter((tier) => !tier.above).map((tier) => tier.amount),
 			...(also?.amounts ?? []),
-		) * headroom;
-	const x = (age: number) => round(((age - first.age) / span) * 100);
-	const y = (amount: Sen) => round(100 - (amount / top) * 100);
+		],
+		headroom,
+	);
+	const { x, y, line } = scale;
 	// A label's place: its line's, or the top for an amount above the scale.
 	const yLabel = (amount: Sen) => Math.max(0, y(amount));
-	const line = (key: "low" | "median" | "high") =>
-		points
-			.map((p, i) => `${i === 0 ? "M" : "L"}${x(p.age)},${y(p[key])}`)
-			.join(" ");
-	const band = `${line("high")} ${points
-		.map((p) => `L${x(p.age)},${y(p.low)}`)
-		.reverse()
-		.join(" ")} Z`;
+	const band = scale.band();
 
 	const tierLabels = atEnd
 		? placeEndLabels(sorted, yLabel, lines)

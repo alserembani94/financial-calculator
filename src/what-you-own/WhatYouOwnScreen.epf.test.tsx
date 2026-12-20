@@ -47,9 +47,9 @@ epfCases({
 	monthYear: (month, year) => `${MONTHS[month - 1]} ${year}`,
 	total: "Total",
 	intro:
-		"As your KWSP app shows them. Akaun Persaraan is the same figure as on Your map.",
+		"As your KWSP app shows them. Your map projects Akaun Persaraan to 60 from this figure.",
 	intro55:
-		"As your KWSP app shows them. Akaun 55 and Akaun Emas added together are the same figure as on Your map.",
+		"As your KWSP app shows them. Your map projects Akaun 55 and Akaun Emas, added together, to 60.",
 	persaraan: "Akaun Persaraan",
 	sejahtera: "Akaun Sejahtera",
 	fleksibel: "Akaun Fleksibel",
@@ -90,7 +90,8 @@ epfCases({
 	voluntaryLine: (amount, route) => `Adding ${amount} a month through ${route}`,
 	investLine: (value, monthYear) =>
 		`Also i\u2060-\u2060Invest units: ${value}, as at ${monthYear}. Not in the EPF total.`,
-	mapPersaraan: "Akaun Persaraan now",
-	mapEditOnOwn: "Edit on What you own",
-	mapAlsoShown: "Also shown on What you own, with your other EPF accounts.",
+	mapTile: "EPF retirement savings",
+	dividends: "Dividends for",
+	conventional: "Conventional savings",
+	syariah: "Syariah savings",
 });

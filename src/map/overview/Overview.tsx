@@ -1,7 +1,8 @@
 // Your map's overview (#419, spec #415): the seven tiles on the bento grid, in default layout A.
 // Left after commitments and Take-home show their figures, from Commitments' and Salary's own
 // modules; Safety buffer, What you owe and Net worth (#420) What you own's, from its own measures;
-// the other two are prompts until their tickets (#421, #422). Arranged in ./Arrange.tsx (#424).
+// EPF retirement savings (#421) Your map's own projection, the Simulator's line under EPF's
+// benchmarks; Tax relief a prompt until its ticket (#422). Arranged in ./Arrange.tsx (#424).
 
 import {
 	Briefcase,
@@ -14,6 +15,8 @@ import {
 	Wallet,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import type { Details, Year } from "#/breakdown";
+import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
 import type { Line } from "#/commitments/index";
 import { KIND_ICONS } from "#/commitments/kind-icons";
 import { DSR_TONE } from "#/commitments/MeasureCards";
@@ -28,14 +31,28 @@ import {
 	formatRinggit,
 	type KindBar,
 	KindBars,
+	MiniCurve,
 	MonthCells,
 	OwnOweBar,
+	type Sen,
 	Signal,
+	type SignalTone,
 	SplitBar,
 	Tile,
 	TileFigure,
 	type TileVariant,
 } from "#/design-system";
+import { MAP_WORDS } from "#/map/words";
+import {
+	ALL_COUNTED_FROM_AGE,
+	DATA_SOURCES,
+	DIVIDEND_YEARS,
+	LAST_PUBLISHED_BASIC_SAVINGS,
+	projection,
+	type Savings,
+	type Side,
+	shownAmount,
+} from "#/projection";
 import { SALARY_WORDS } from "#/salary/words";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
@@ -43,8 +60,12 @@ import type { WhatYouOwn } from "#/what-you-own/calculate";
 import { EPF_HASH } from "#/what-you-own/epf";
 import { ownFigures } from "#/what-you-own/figures";
 import { withFigures } from "#/what-you-own/form-parts";
-import type { Item } from "#/what-you-own/index";
+import { type Item, isEpfItem } from "#/what-you-own/index";
 import { formatTenths, type MonthsCovered } from "#/what-you-own/measures";
+import {
+	type ProjectionSettings,
+	projectionPlan,
+} from "#/what-you-own/projections";
 import { WHAT_YOU_OWN_WORDS } from "#/what-you-own/words";
 import { ArrangedTiles } from "./Arrange";
 import type { TileId } from "./layout";
@@ -88,6 +109,29 @@ export interface OverviewProps {
 	ownItems: readonly Item[];
 	/** The age saved with Salary's details, as What you own reads EPF's accounts by it. */
 	age: number | null;
+	/** What the EPF retirement savings tile projects from (#421). */
+	retire: RetireInput;
+}
+
+/**
+ * What the EPF retirement savings tile reads (#421): what Your map projected from before the
+ * tile, the Details shown (a link's, unsaved, while they show) with EPF retirement savings now, and
+ * What you own's projection settings, for its EPF figure.
+ */
+export interface RetireInput {
+	/** The Details shown, whole; null without a salary and age. */
+	details: Details | null;
+	/**
+	 * EPF retirement savings now: What you own's EPF item's Akaun Persaraan, or Akaun 55 and Akaun
+	 * Emas together from 55 (`sharedSavings`), or a link's; null with none entered.
+	 */
+	savingsNow: Sen | null;
+	/** Salary's saved option (a link's while it shows): EPF's dividend record. */
+	savingsType: Savings;
+	/** The rules year a link asked for; otherwise the latest. */
+	rulesYear: Year | undefined;
+	/** What you own's projection settings, as that page reads them (`savedSettings`). */
+	settings: ProjectionSettings;
 }
 
 /** The overview's bento grid, in the default layout. */
@@ -97,6 +141,7 @@ export function Overview({
 	hasCommitments,
 	ownItems,
 	age,
+	retire,
 }: OverviewProps) {
 	const { OVERVIEW, TITLE } = useWords(OVERVIEW_WORDS);
 	// This month, read once as the page arrives, as Commitments and What you own read it.
@@ -114,11 +159,13 @@ export function Overview({
 	const buffer = useBufferTile(measured.months, hasCommitments);
 	const owe = useOweTile(own, hasCommitments);
 	const networth = useNetWorthTile(own, ownItems.length === 0);
+	const retireTile = useRetireTile(retire, ownItems, Number(month.slice(0, 4)));
 	const prompts = usePromptTiles();
 	const content: Record<TileId, TileContent> = {
 		left,
 		takehome,
 		buffer,
+		retire: retireTile,
 		owe,
 		networth,
 		...prompts,
@@ -574,22 +621,272 @@ function useNetWorthTile(own: WhatYouOwn, emptyList: boolean): TileContent {
 	};
 }
 
-/** The two tiles still to come (#421, #422), as prompts: a dashed edge, a line and the page. */
-function usePromptTiles(): Record<"retire" | "tax", TileContent> {
+/** Your map's signal tones by the side of Basic Savings at 60 (W3), the same in every language. */
+const RETIRE_TONE: Record<Side, SignalTone> = {
+	"above-all": "clear",
+	"below-all": "concern",
+	depends: "none",
+};
+
+/**
+ * What you own's EPF figure (#316): every account, on EPF's record or the person's own rate, at the
+ * retirement age What you own uses (the Simulator's), low and high, exact, as its EPF row works it
+ * out from the same list and settings. Null when What you own projects no EPF.
+ */
+function ownEpfAt(
+	items: readonly Item[],
+	saved: ProjectionSettings,
+): { low: Sen; high: Sen } | null {
+	const epf = items.find(isEpfItem);
+	if (!epf) return null;
+	// What you own's own plan (CR421-5): the same settings, years and contributions as its EPF row.
+	const entry = projectionPlan(items, saved).entries.get(epf.id);
+	if (entry?.state !== "projected") return null;
+	return {
+		low: entry.projection.low.todaysMoney,
+		high: entry.projection.high.todaysMoney,
+	};
+}
+
+/**
+ * The EPF tile's detail from a 28rem tile (tile-lg, QA421-1, RE421-2), where it sits in two
+ * columns: below it, the figure, its line and the estimate's first sentence. In one column (a 16 to
+ * 28rem tile, as a 1x1 tile is at 200% text on a laptop) the detail made the tile three times its
+ * row's height.
+ */
+const DETAIL_FROM_LG = "hidden @tile-lg/tile:block";
+
+/**
+ * EPF retirement savings (#421, stories 28 to 32; owner, Q18): Your map's own projection
+ * (`projection`, ADR-0007), the figure EPF's Basic Savings measures: Akaun Persaraan (Akaun 55
+ * and Akaun Emas from 55) at 60, on EPF's own assumptions, from the Details shown and Salary's
+ * dividend option. It is the Simulator's figure under EPF's benchmarks (`yourMapAt60`, the same
+ * function on the same record), and the old Your map's. The figure is the low to the high
+ * scenario (Q-B, PM421-2), each shown to RM1,000 never across Basic Savings (`shownAmount`), as
+ * the Simulator's line says it; the line under it names the accounts and the dividend record
+ * (PM421-4).
+ *
+ * From a 28rem tile only (tile-lg, QA421-1, RE421-2), the detail: the line on What you own's figure, Your
+ * map's signal with Basic Savings' line and its source (always together: a benchmark is shown
+ * with its source), the median's path as a MiniCurve with Basic Savings dashed, the assumptions
+ * with their sources (CR421-2), and the estimate line. The tile opens the Simulator, where the
+ * retirement age and the raise are tried (story 31).
+ * - No salary and age: the prompt to add the salary, leading to Salary.
+ * - From 60: Your map's words for no projection from 60.
+ * - No EPF retirement savings now: the prompt to add EPF on What you own's EPF form.
+ * No by-age line (#404, until KWSP agrees), no "on track".
+ */
+function useRetireTile(
+	input: RetireInput,
+	ownItems: readonly Item[],
+	year: number,
+): TileContent {
+	const { PROMPT, RETIRE, SEE } = useWords(OVERVIEW_WORDS);
+	const {
+		ESTIMATE,
+		ESTIMATE_SHORT,
+		SIGNAL,
+		STATES,
+		WORKING,
+		basicSavingsLine,
+	} = useWords(MAP_WORDS);
+	const href = usePageHref();
+	const simulator = href("/simulator");
+	const { details, savingsNow, savingsType, rulesYear } = input;
+	if (details === null)
+		return {
+			variant: "prompt",
+			href: href("/salary"),
+			see: SEE.salary,
+			line: RETIRE.noSalary,
+		};
+	const result = projection(details, savingsNow, {
+		savings: savingsType,
+		year,
+		rulesYear,
+	});
+	if (result.reason === "age-60-or-over")
+		return {
+			variant: "plain",
+			href: simulator,
+			see: SEE.simulator,
+			line: (
+				<p data-note="sixty-or-over">
+					{STATES.sixtyOrOver(details.age >= EPF_STOPS_AT_AGE)}
+				</p>
+			),
+		};
+	if (result.reason !== null)
+		return {
+			variant: "prompt",
+			href: `${href("/what-you-own")}${EPF_HASH}`,
+			see: SEE.whatYouOwn,
+			line: PROMPT.retire,
+		};
+	const { scenarios, tiers, side } = result;
+	const basic = tiers.basic.amount;
+	const from55 = details.age >= ALL_COUNTED_FROM_AGE;
+	const median = shownAmount(scenarios.median.todaysMoney, basic);
+	const low = shownAmount(scenarios.low.todaysMoney, basic);
+	const high = shownAmount(scenarios.high.todaysMoney, basic);
+	// The curve's points as the old chart drew them: savings now as entered, then each age shown.
+	const points = scenarios.median.path.map(({ age }, i) => {
+		const at = (amount: Sen) => (i === 0 ? amount : shownAmount(amount, basic));
+		return {
+			age,
+			low: at(scenarios.low.path[i].amount),
+			median: at(scenarios.median.path[i].amount),
+			high: at(scenarios.high.path[i].amount),
+		};
+	});
+	const own = ownEpfAt(ownItems, input.settings);
+	const differs =
+		own !== null &&
+		(own.low !== scenarios.low.todaysMoney ||
+			own.high !== scenarios.high.todaysMoney);
+	const { basicSavings, dividends, prices } = DATA_SOURCES;
+	const dividendYears = DIVIDEND_YEARS[savingsType];
+	const publisher = WORKING.sources.publisher;
+	return {
+		variant: "plain",
+		href: simulator,
+		see: SEE.simulator,
+		figure: (
+			// The range as the figure (Q-B), each amount whole on its own line when they don't fit on one.
+			<>
+				<TileFigure
+					unit={RETIRE.to}
+					data={{
+						"data-figure": "retire",
+						// The median, as the curve draws it; the low and high, as shown.
+						"data-sen": median,
+						"data-low": low,
+						"data-high": high,
+						// EPF retirement savings now, as projected from (whole sen), and the rules year used.
+						"data-now": points[0].median,
+						"data-rules-year": result.rulesYear,
+					}}
+				>
+					{formatRinggit(low, { whole: true })}
+				</TileFigure>
+				<TileFigure unit={RETIRE.unit} data={{ "data-figure": "retire-high" }}>
+					{formatRinggit(high, { whole: true })}
+				</TileFigure>
+			</>
+		),
+		line: (
+			<>
+				<p data-note="about">{RETIRE.about(from55, savingsType)}</p>
+				{differs ? (
+					<p data-note="all-accounts" className={DETAIL_FROM_LG}>
+						{RETIRE.allAccounts}
+					</p>
+				) : null}
+				{/* brand.md's line next to a projection at every size (RE421-1): its first sentence
+				    below 28rem, where the assumptions are hidden; the whole line with them from there. */}
+				<p
+					data-note="estimate-short"
+					className="text-caption @tile-lg/tile:hidden"
+				>
+					{ESTIMATE_SHORT}
+				</p>
+			</>
+		),
+		children: (
+			<div data-detail="retire" className={DETAIL_FROM_LG}>
+				{/* The benchmark and the assumptions side by side, so a wide tile isn't twice as tall as
+				    its row (QA421-1). */}
+				<div className="flex flex-col gap-2 @tile-lg/tile:grid @tile-lg/tile:grid-cols-2 @tile-lg/tile:gap-x-6">
+					<div className="flex min-w-0 flex-col gap-2">
+						<p data-signal={side}>
+							<Signal tone={RETIRE_TONE[side]}>{SIGNAL[side]}</Signal>
+						</p>
+						<div data-picture="curve" className={PICTURE_FROM_SM}>
+							<MiniCurve
+								points={points}
+								mark={basic}
+								label={RETIRE.curve(
+									details.age,
+									points[0].median,
+									median,
+									basic,
+								)}
+							/>
+						</div>
+						<p
+							className="text-small text-content-secondary"
+							data-figure="basic"
+							data-sen={basic}
+							data-year={tiers.basic.year}
+						>
+							{amountsLine(
+								basicSavingsLine(tiers.basic, LAST_PUBLISHED_BASIC_SAVINGS),
+							)}
+						</p>
+						<p
+							className="text-caption text-content-secondary"
+							data-note="source"
+						>
+							{RETIRE.source(
+								publisher(basicSavings.publisher),
+								WORKING.sources.basicSavings(tiers.basic.year),
+								basicSavings.checkedOn,
+							)}
+						</p>
+					</div>
+					<div className="flex min-w-0 flex-col gap-2">
+						<p
+							className="text-caption text-content-secondary"
+							data-note="assumptions"
+						>
+							{withFigures(
+								RETIRE.assumptions({
+									salary: details.salary,
+									rulesYear: result.rulesYear,
+									rates: {
+										low: scenarios.low.dividend,
+										high: scenarios.high.dividend,
+									},
+									savings: savingsType,
+									dividendYears,
+									inflation: result.inflation,
+									priceYears: prices.coversYears,
+								}),
+							)}{" "}
+							{RETIRE.source(
+								publisher(dividends.publisher),
+								WORKING.sources.dividends(savingsType, dividendYears),
+								dividends.checkedOn,
+							)}{" "}
+							{RETIRE.source(
+								publisher(prices.publisher),
+								WORKING.sources.prices(prices.coversYears),
+								prices.checkedOn,
+							)}
+						</p>
+						<p
+							className="text-caption text-content-secondary"
+							data-note="estimate"
+						>
+							{ESTIMATE}
+						</p>
+					</div>
+				</div>
+			</div>
+		),
+	};
+}
+
+/** The tile still to come (#422), as a prompt: a dashed edge, a line and the page. */
+function usePromptTiles(): Record<"tax", TileContent> {
 	const { PROMPT, SEE } = useWords(OVERVIEW_WORDS);
 	const href = usePageHref();
-	const prompt = (line: string, to: string, see: string): TileContent => ({
-		variant: "prompt",
-		href: to,
-		see,
-		line,
-	});
 	return {
-		retire: prompt(
-			PROMPT.retire,
-			`${href("/what-you-own")}${EPF_HASH}`,
-			SEE.whatYouOwn,
-		),
-		tax: prompt(PROMPT.tax, href("/tax-relief"), SEE.taxRelief),
+		tax: {
+			variant: "prompt",
+			href: href("/tax-relief"),
+			see: SEE.taxRelief,
+			line: PROMPT.tax,
+		},
 	};
 }

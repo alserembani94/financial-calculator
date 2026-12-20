@@ -15,6 +15,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { formatRinggit } from "#/design-system";
 import { dropUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clearSaved } from "#/salary/shared/test/clear-saved";
@@ -92,12 +93,24 @@ const BLOCKED =
 
 const band = () => screen.queryByRole("region", { name: TITLE });
 const discard = () => screen.queryByRole("button", { name: "Discard" });
+/**
+ * The EPF retirement savings tile's figure (#421), which took the place of Your map's measure: null
+ * while the tile has nothing to project.
+ */
 const measure = () =>
-	screen.queryByRole("region", { name: "EPF retirement savings at 60" });
-const field = () =>
-	screen.getByRole("textbox", {
-		name: "Akaun Persaraan now",
-	}) as HTMLInputElement;
+	document.querySelector<HTMLElement>(
+		'[data-tile="retire"] [data-figure="retire"]',
+	);
+/**
+ * The EPF figure Your map projects from, as its field (gone in #421) showed it: the tile's
+ * `data-now`, "" with none.
+ */
+const field = () => {
+	const now = measure()?.getAttribute("data-now");
+	return { value: now == null ? "" : formatRinggit(Number(now)) };
+};
+/** The rules year the tile's projection used. */
+const rulesYear = () => measure()?.getAttribute("data-rules-year");
 const EMPTY = "Nothing on your map yet";
 /**
  * Something saved or brought by a link, but no salary and age Your map can use: the overview
@@ -111,11 +124,6 @@ const NO_DETAILS =
  * working open where there is one, as in MapScreen.test.tsx.
  */
 async function axeOpen(container: HTMLElement) {
-	const working = screen.queryByRole("button", {
-		name: "How this is worked out",
-	});
-	if (working && working.getAttribute("aria-expanded") !== "true")
-		await userEvent.setup().click(working);
 	return axe(container);
 }
 
@@ -150,7 +158,9 @@ describe("Your map from a prefilled link: nothing saved", () => {
 		expect(main.contains(region)).toBe(false);
 		// The link's values drive the page.
 		expect(norm(field().value)).toBe("RM 45,000.00");
-		expect(text(measure())).toContain("About RM 691,000 to RM 952,000");
+		expect(text(measure()?.closest("[data-tile]") ?? null)).toContain(
+			"RM 691,000 to RM 952,000 at 60",
+		);
 		// Focus stays where the page puts it: no move to the band (#179).
 		expect(region.contains(document.activeElement)).toBe(false);
 		// Nothing written to the device before Save (SEC182-2).
@@ -212,15 +222,9 @@ describe("Your map from a prefilled link: nothing saved", () => {
 		).toBeInTheDocument();
 	});
 
-	it("uses the link's rules year, and says so in the working", async () => {
+	it("uses the link's rules year", async () => {
 		await visit("/map#gross=5000&age=30&epf=45000&year=2025");
-		const user = userEvent.setup();
-		await user.click(
-			screen.getByRole("button", { name: "How this is worked out" }),
-		);
-		expect(
-			screen.getByText("EPF's 2025 contribution rates for every year."),
-		).toBeInTheDocument();
+		expect(rulesYear()).toBe("2025");
 	});
 });
 
@@ -527,28 +531,13 @@ describe("Your map from a prefilled link: the notes", () => {
 describe("Your map from a prefilled link: ages", () => {
 	it("from 55 to 59, a link's EPF savings are for that age: no note that the age band changed", async () => {
 		await visit("/map#gross=5000&age=57&epf=300000");
-		expect(norm((screen.getByRole("textbox") as HTMLInputElement).value)).toBe(
-			"RM 300,000.00",
-		);
+		expect(norm(field().value)).toBe("RM 300,000.00");
 		expect(
 			screen.queryByText(
 				"This was your Akaun Persaraan. From 55, enter Akaun 55 and Akaun Emas together.",
 			),
 		).toBeNull();
 		expect(measure()).not.toBeNull();
-	});
-
-	it("from 55, a link's figure is a field here, so its prompt points above, not to What you own (builder Q10)", async () => {
-		const user = userEvent.setup();
-		await visit("/map#gross=5000&age=57&epf=300000");
-		await user.clear(screen.getByRole("textbox"));
-		await waitFor(() =>
-			expect(
-				screen.getByText(
-					"Add your Akaun 55 and Akaun Emas above to see where your EPF retirement savings could be by 60.",
-				),
-			).toBeInTheDocument(),
-		);
 	});
 });
 
@@ -561,28 +550,6 @@ describe("Your map from a prefilled link: a newer link in the same tab", () => {
 		);
 		await waitFor(() => expect(norm(field().value)).toBe("RM 60,000.00"));
 		await waitFor(() => expect(router.history.location.hash).toBe(""));
-		expect(band()).not.toBeNull();
-	});
-});
-
-describe("Your map from a prefilled link: edits stay unsaved", () => {
-	it("EPF savings and the Option change the unsaved details, never the saved record", async () => {
-		saved();
-		const before = keptText();
-		const first = await visit("/map#gross=8000&age=40&epf=120000");
-		const user = userEvent.setup();
-		await user.clear(field());
-		await user.type(field(), "130000");
-		await user.click(screen.getByRole("radio", { name: "Syariah savings" }));
-		await new Promise((r) => setTimeout(r, 400));
-		expect(keptText()).toBe(before);
-		first.unmount();
-		// What the next page in this tab reads.
-		await visit("/map");
-		expect(norm(field().value)).toBe("RM 130,000.00");
-		expect(
-			screen.getByRole("radio", { name: "Syariah savings" }),
-		).toBeChecked();
 		expect(band()).not.toBeNull();
 	});
 });
@@ -636,29 +603,19 @@ const record = () =>
 const SAVED_DONE = "Saved as your details on this device";
 
 describe("Your map from a prefilled link: the year at Save and Discard (RE185-3)", () => {
-	const working = async () => {
-		await userEvent
-			.setup()
-			.click(screen.getByRole("button", { name: "How this is worked out" }));
-	};
-
 	it("Save keeps the link's year for this page view, unsaved (Y4)", async () => {
 		await visit("/map#gross=5000&age=30&epf=45000&year=2025");
 		await userEvent.setup().click(saveButton() as HTMLElement);
-		await working();
-		expect(
-			screen.getByText("EPF's 2025 contribution rates for every year."),
-		).toBeInTheDocument();
+		await waitFor(() => expect(saveButton()).toBeNull());
+		expect(rulesYear()).toBe("2025");
 	});
 
 	it("Discard drops the link's year (Y5)", async () => {
 		saved();
 		await visit("/map#gross=8000&age=40&epf=120000&year=2025");
+		expect(rulesYear()).toBe("2025");
 		await userEvent.setup().click(discard() as HTMLElement);
-		await working();
-		expect(
-			screen.getByText("EPF's 2026 contribution rates for every year."),
-		).toBeInTheDocument();
+		await waitFor(() => expect(rulesYear()).toBe("2026"));
 	});
 });
 
@@ -705,12 +662,7 @@ describe("Save and Replace (#184)", () => {
 		await again(view);
 		expect(band()).toBeNull();
 		expect(norm(field().value)).toBe("RM 45,000.00");
-		await userEvent
-			.setup()
-			.click(screen.getByRole("button", { name: "How this is worked out" }));
-		expect(
-			screen.getByText("EPF's 2026 contribution rates for every year."),
-		).toBeInTheDocument();
+		expect(rulesYear()).toBe("2026");
 	});
 
 	it("Replace my details: replaces the whole record, clearing what the link didn't carry but What you own's EPF (#311)", async () => {
@@ -743,58 +695,6 @@ describe("Save and Replace (#184)", () => {
 			savingsType: "conventional",
 		});
 		expect(norm(field().value)).toBe("RM 45,000.00");
-	});
-
-	it("saves the details as edited on the page", async () => {
-		await visit("/map#gross=5000&age=30&epf=45000");
-		const user = userEvent.setup();
-		await user.clear(field());
-		await user.type(field(), "50000");
-		await user.click(screen.getByRole("radio", { name: "Syariah savings" }));
-		// The field keeps an edit once it has held for the pause.
-		await new Promise((r) => setTimeout(r, 400));
-		await user.click(saveButton() as HTMLElement);
-		expect(record()).toMatchObject({
-			savingsNow: { amount: 5000000 },
-			savingsType: "syariah",
-		});
-	});
-
-	it("saves a figure typed just before Save, with no pause (CR184-1)", async () => {
-		await visit("/map#gross=5000&age=30&epf=45000");
-		const user = userEvent.setup();
-		await user.clear(field());
-		await user.type(field(), "50000");
-		await user.click(saveButton() as HTMLElement);
-		expect(record()).toMatchObject({ savingsNow: { amount: 5000000 } });
-		expect(norm(field().value)).toBe("RM 50,000.00");
-	});
-
-	it.each([
-		["pasted", "50000", { amount: 5000000 }],
-		["cleared", "", null],
-	])("saves a figure %s in one change just before Save (RE184-1)", async (_, typed, savingsNow) => {
-		await visit("/map#gross=5000&age=30&epf=45000");
-		const user = userEvent.setup();
-		await user.click(field());
-		await user.keyboard("{Control>}a{/Control}");
-		if (typed) await user.paste(typed);
-		else await user.keyboard("{Backspace}");
-		await user.click(saveButton() as HTMLElement);
-		if (savingsNow === null)
-			expect(record()).toMatchObject({ savingsNow: null });
-		else expect(record()).toMatchObject({ savingsNow });
-	});
-
-	it("an over-limit figure typed before Save leaves the last allowed one: RM600,000 on the way to RM6,000,000", async () => {
-		await visit("/map#gross=5000&age=30&epf=45000");
-		const user = userEvent.setup();
-		await user.clear(field());
-		await user.type(field(), "6000000");
-		await user.click(saveButton() as HTMLElement);
-		expect(record()).toMatchObject({
-			savingsNow: { amount: 60000000 },
-		});
 	});
 
 	it("a married link that doesn't say whether the spouse works: no Save, the line and a way to Salary (Atif, 2026-12-10)", async () => {

@@ -1,5 +1,5 @@
-// Tests only (#319, #420): Your map's Net worth tile (the net worth card until #420) and the link to
-// the Simulator, on the whole page in one language. MapScreen.net-worth.test.tsx runs it in English
+// Tests only (#319, #420): Your map's Net worth tile (the net worth card until #420), on the whole
+// page in one language (the link to the Simulator is the EPF retirement savings tile's since #421). MapScreen.net-worth.test.tsx runs it in English
 // and .net-worth.ms.test.tsx in Malay, each with every expected word typed from
 // docs/research/what-you-own-copy.md §14, spec #415 and the overview's copy, never imported from
 // the wording modules, so a change of words fails here first. The tile's figures are checked
@@ -23,7 +23,6 @@ import { commitmentsStorageKey } from "#/commitments/storage";
 import { getRouter } from "#/router";
 import { clearSaved } from "#/salary/shared/test/clear-saved";
 import { clear, salaryStorageKey } from "#/salary/storage";
-import { simulatorStorageKey } from "#/simulator/storage";
 import { whatYouOwnStorageKey } from "#/what-you-own/storage";
 
 /** The words a language's run expects, typed from the copy. */
@@ -45,11 +44,10 @@ export interface MapNetWorthWords {
 	prompt: string;
 	/** "See What you own", at the tile's foot. */
 	link: string;
+	/** The EPF retirement savings tile's link's description: "See the Simulator" (#421). */
 	simulator: string;
-	/** Your map's measure card's name, the working's button and the EPF field's label. */
-	measure: string;
-	working: string;
-	field: string;
+	/** The EPF retirement savings tile's prompt's, with no salary saved: "See Salary". */
+	salaryLink: string;
 	/** "Clear saved details", and the prefill band's Discard. */
 	clear: string;
 	discard: string;
@@ -72,9 +70,6 @@ const read = (node: Element | null) => {
 		part.append(" ");
 	return norm(copy.textContent ?? "");
 };
-const follows = (a: Node, b: Node) =>
-	Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-
 /** Sets the device's clock, Date only: timers and typing keep real time. */
 const clock = (iso: string) => {
 	vi.useFakeTimers({ toFake: ["Date"] });
@@ -163,16 +158,6 @@ const LINES: Partial<Line>[] = [
 		enteredIn: "2026-10",
 	},
 ];
-/** Simulator settings far from its defaults: Your map never reads them. */
-const SIMULATOR = JSON.stringify({
-	version: 2,
-	retire: 50,
-	raise: 1_000,
-	inflation: 500,
-	compare: 100_000_000,
-	off: [],
-});
-
 export function mapNetWorthCases(W: MapNetWorthWords) {
 	const path = `${W.prefix}/map`;
 	/** The Net worth tile, while it shows figures: null while it's a prompt, or with no grid. */
@@ -210,7 +195,12 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 	/** The intro under the h1, as it reads. */
 	const intro = () =>
 		read(screen.getByRole("heading", { level: 1 }).nextElementSibling ?? null);
-	const simulatorLink = () => screen.queryByRole("link", { name: W.simulator });
+	/**
+	 * The EPF retirement savings tile's link (#421), which took the place of the projection and the
+	 * link to the Simulator under it.
+	 */
+	const retireLink = () =>
+		document.querySelector<HTMLElement>('[data-tile="retire"] a');
 	const figure = (name: string) =>
 		card()?.querySelector(`[data-figure="${name}"]`) ?? null;
 	const dsr = () =>
@@ -286,16 +276,9 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			// intro's clause went with the card.
 			expect(shown.querySelector('[data-slot="signal"]')).toBeNull();
 			expect(intro()).toBe(W.intro);
-			// One of the overview's tiles, in the grid, before the projection and the Simulator's link.
+			// One of the overview's tiles, in the grid; nothing under the grid since #421.
 			const grid = shown.closest("ul") as HTMLElement;
 			expect(grid.getAttribute("aria-label")).not.toBeNull();
-			const measure = screen.getByRole("region", { name: W.measure });
-			expect(follows(shown, measure)).toBe(true);
-			expect(follows(shown, simulatorLink() as HTMLElement)).toBe(true);
-			// With the working open: happy-dom doesn't hide a closed panel's links.
-			await userEvent
-				.setup()
-				.click(screen.getByRole("button", { name: W.working }));
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
@@ -430,26 +413,38 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			expect(
 				screen.queryByRole("heading", { name: W.empty, level: 2 }),
 			).toBeNull();
-			expect(screen.queryByRole("textbox", { name: W.field })).toBeNull();
+			expect(screen.queryByRole("textbox")).toBeNull();
 			expect(figure("net-worth")?.getAttribute("data-sen")).toBe(expected.net);
-			// No projection to try other figures for.
-			expect(simulatorLink()).toBeNull();
+			// No projection: the EPF retirement savings tile asks for the salary (#421).
+			expect(retireLink()).toHaveAttribute("href", `${W.prefix}/salary`);
+			expect(retireLink()).toHaveAccessibleDescription(W.salaryLink);
 		});
 
-		it("from 60 too, with the Simulator's link", async () => {
+		it("from 60 too, with the EPF retirement savings tile opening the Simulator", async () => {
 			salary({ age: 62 });
 			own(ITEMS);
 			await visit(path);
 			expect(card()).not.toBeNull();
-			expect(simulatorLink()).not.toBeNull();
+			expect(retireLink()).toHaveAttribute("href", `${W.prefix}/simulator`);
+			expect(retireLink()).toHaveAccessibleDescription(W.simulator);
 		});
 
-		it("appears once Akaun Persaraan is typed here, the figure What you own's EPF, and follows it", async () => {
+		it("appears once EPF is saved on What you own, Akaun Persaraan alone, and follows it", async () => {
 			salary();
 			const { unmount } = await visit(path);
 			expect(card()).toBeNull();
-			const user = userEvent.setup();
-			await user.type(screen.getByRole("textbox", { name: W.field }), "45000");
+			await fromOtherTab(
+				whatYouOwnStorageKey,
+				JSON.stringify({
+					version: 5,
+					items: [
+						{
+							...EPF,
+							epf: { persaraan: 4_500_000, sejahtera: 0, fleksibel: 0 },
+						},
+					],
+				}),
+			);
 			await waitFor(() =>
 				expect(figure("net-worth")?.getAttribute("data-sen")).toBe("4500000"),
 			);
@@ -478,21 +473,6 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			// ... and with Commitments gone too, the prompt.
 			await fromOtherTab(commitmentsStorageKey, null);
 			expect(card()).toBeNull();
-			expect(prompt()).not.toBeNull();
-			expect(intro()).toBe(W.intro);
-		});
-
-		it("hidden again once Akaun Persaraan is emptied here, when EPF held nothing else", async () => {
-			salary();
-			await visit(path);
-			const user = userEvent.setup();
-			const field = screen.getByRole("textbox", { name: W.field });
-			await user.type(field, "45000");
-			await waitFor(() =>
-				expect(figure("net-worth")?.getAttribute("data-sen")).toBe("4500000"),
-			);
-			await user.clear(field);
-			await waitFor(() => expect(card()).toBeNull());
 			expect(prompt()).not.toBeNull();
 			expect(intro()).toBe(W.intro);
 		});
@@ -595,74 +575,6 @@ export function mapNetWorthCases(W: MapNetWorthWords) {
 			await waitFor(() =>
 				expect(figure("net-worth")?.getAttribute("data-sen")).toBe("30250051"),
 			);
-		});
-	});
-
-	describe("Your map: Try your own figures in the Simulator (#319; decision #280, 1)", () => {
-		it("links to the Simulator after the projection and its working, under the overview's DSR (#419)", async () => {
-			salary({
-				savingsNow: {
-					amount: 4_500_000,
-					band: "under-55",
-					enteredOn: "2026-12-01",
-				},
-			});
-			commitments([{ kind: "car", amount: 115_483 }]);
-			await visit(path);
-			const link = simulatorLink() as HTMLElement;
-			expect(link).toHaveAttribute("href", `${W.prefix}/simulator`);
-			const working = screen.getByRole("button", { name: W.working });
-			expect(follows(working, link)).toBe(true);
-			const dsr = document.querySelector('[data-figure="dsr"]') as Element;
-			expect(follows(dsr, link)).toBe(true);
-		});
-
-		it("Your map's projection and benchmark stay as they are, whatever What you own and the Simulator hold", async () => {
-			const SAVINGS = {
-				savingsNow: {
-					amount: 4_500_000,
-					band: "under-55",
-					enteredOn: "2026-12-01",
-				},
-			};
-			salary(SAVINGS);
-			const before = await visit(path);
-			const measure = () =>
-				read(screen.getByRole("region", { name: W.measure }));
-			/** The working's panel, opened. */
-			const openWorking = async () => {
-				const button = screen.getByRole("button", { name: W.working });
-				await userEvent.setup().click(button);
-				return read(
-					document.getElementById(button.getAttribute("aria-controls") ?? ""),
-				);
-			};
-			const alone = measure();
-			expect(alone).toMatch(/RM/);
-			const working = await openWorking();
-			expect(working).not.toBe("");
-			before.unmount();
-			localStorage.clear();
-
-			salary(SAVINGS);
-			own([
-				// The same Akaun Persaraan, with the other accounts, voluntary contributions and an own
-				// rate: Your map counts Akaun Persaraan on EPF's own assumptions only.
-				{
-					...EPF,
-					monthly: 50_000,
-					route: "topup",
-					ownRate: 800,
-					salaryCopy: SAVINGS.savingsNow,
-				},
-				...ITEMS.slice(1),
-			]);
-			commitments(LINES);
-			localStorage.setItem(simulatorStorageKey, SIMULATOR);
-			await visit(path);
-			expect(card()).not.toBeNull();
-			expect(measure()).toBe(alone);
-			expect(await openWorking()).toBe(working);
 		});
 	});
 }

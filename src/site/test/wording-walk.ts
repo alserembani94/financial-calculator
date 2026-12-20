@@ -36,7 +36,6 @@ import * as prefillMs from "#/prefill/wording.ms";
 import {
 	basicSavingsFor,
 	DATA_SOURCES,
-	DIVIDEND_YEARS,
 	LAST_PUBLISHED_BASIC_SAVINGS,
 } from "#/projection/data";
 import * as salaryEn from "#/salary/wording";
@@ -521,14 +520,6 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"guides.RELIEFS.walk.announce": { third: [3, 12, "Less tax reliefs"] },
 	"guides.RELIEFS.walk.drawing.share": { pcb: ["4.0%", "RM 78,000"] },
 	"guides.RELIEFS.walk.drawing.shareBefore": { tax: ["3.4%", "RM 78,000"] },
-	"map.FIELD.label": { under55: [false], from55: [true] },
-	"map.FIELD.help": { under55: [false], from55: [true] },
-	"map.FIELD.entered": {
-		fresh: ["2026-06-05", false],
-		stale: ["2026-06-05", true],
-	},
-	"map.figure": { range: [69_100_000, 95_200_000] },
-	"map.condition": { year: [2056] },
 	"map.basicSavingsLine": {
 		rising: [basicSavingsFor(2026), LAST_PUBLISHED_BASIC_SAVINGS],
 		last: [basicSavingsFor(2030), LAST_PUBLISHED_BASIC_SAVINGS],
@@ -579,6 +570,39 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"overview.BUFFER.covers": { none: [0], usual: [25], one: [10], many: [153] },
 	"overview.BUFFER.cells": { none: [0], usual: [25], full: [120], past: [153] },
 	"overview.OWE.from": { one: [1], many: [3] },
+	"overview.RETIRE.about": {
+		under55: [false, "conventional"],
+		from55: [true, "conventional"],
+		syariah: [false, "syariah"],
+	},
+	"overview.RETIRE.assumptions": {
+		usual: [
+			{
+				salary: 500_000,
+				rulesYear: 2026,
+				rates: { low: 520, high: 690 },
+				savings: "conventional",
+				dividendYears: { from: 2016, to: 2025 },
+				inflation: 177,
+				priceYears: { from: 2016, to: 2025 },
+			},
+		],
+		syariah: [
+			{
+				salary: 170_000,
+				rulesYear: 2026,
+				rates: { low: 475, high: 640 },
+				savings: "syariah",
+				dividendYears: { from: 2017, to: 2025 },
+				inflation: 177,
+				priceYears: { from: 2016, to: 2025 },
+			},
+		],
+	},
+	"overview.RETIRE.source": {
+		usual: ["EPF", "Retirement Income Adequacy, 2026", "2026-12-03"],
+	},
+	"overview.RETIRE.curve": { usual: [30, 4_500_000, 28_700_000, 27_000_000] },
 	"overview.NET_WORTH.withoutEpf": {
 		usual: [13_630_051],
 		below: [-8_749_950],
@@ -655,13 +679,6 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		projected: [READING, true],
 		now: [READING, false],
 	},
-	"map.WORKING.salary": { salary: [500050] },
-	"map.WORKING.rules": { year: [2026] },
-	"map.WORKING.dividends": {
-		conventional: [RATES, "conventional", DIVIDEND_YEARS.conventional],
-		syariah: [RATES, "syariah", DIVIDEND_YEARS.syariah],
-	},
-	"map.WORKING.prices": { rate: [177, { from: 2016, to: 2025 }] },
 	// Every publisher the data files name, from the files (CR112-1).
 	"map.WORKING.sources.publisher": Object.fromEntries(
 		[...new Set(Object.values(DATA_SOURCES).map((s) => s.publisher))].map(
@@ -669,12 +686,11 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		),
 	),
 	"map.WORKING.sources.dividends": {
-		conventional: ["conventional", DIVIDEND_YEARS.conventional],
-		syariah: ["syariah", DIVIDEND_YEARS.syariah],
+		conventional: ["conventional", { from: 2016, to: 2025 }],
+		syariah: ["syariah", { from: 2017, to: 2025 }],
 	},
 	"map.WORKING.sources.basicSavings": { year: [2026] },
 	"map.WORKING.sources.prices": { years: [{ from: 2016, to: 2025 }] },
-	"map.STATES.noSavings": { under55: [false], from55: [true] },
 	"map.STATES.sixtyOrOver": { from60: [false], from75: [true] },
 	// Tax relief's tiles (#325): each relief's figures in both years, and each sub-limit.
 	"tax.RELIEFS.voluntaryEpf.hint": {
