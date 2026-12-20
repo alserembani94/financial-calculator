@@ -36,7 +36,7 @@ pageCases({
 	settings: "Tetapan anda",
 	retire: "Umur persaraan",
 	retireHelp: (age) => `Melebihi umur anda (${age}), sehingga 100.`,
-	retireError: "Sila masukkan umur sebagai nombor bulat, sehingga 100.",
+	retireError: "Sila masukkan umur sebagai nombor bulat, dari 1 hingga 100.",
 	raise: "Kenaikan gaji setahun",
 	raiseHelp:
 		"Sebagai rujukan, gaji bulanan median warganegara Malaysia pada tahun 2025 ialah RM 2,940.00 (DOSM). Ini bukan ramalan.",

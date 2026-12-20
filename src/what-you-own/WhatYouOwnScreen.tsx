@@ -116,6 +116,7 @@ import {
 	type UnitsKind,
 	VALUE_MAX,
 	valueProblem,
+	yearAmountProblem,
 } from "./index";
 import { KindNote } from "./KindNote";
 import { KIND_ICONS } from "./kind-icons";
@@ -1863,8 +1864,8 @@ function OwnForm({
 		kept?.takenOutThisYear && kept.takenOutThisYear.year < thisYear
 			? kept.takenOutThisYear
 			: undefined;
-	const paidWrong = paying && paid !== null && paid > VALUE_MAX;
-	const takenWrong = takingOut && taken !== null && taken > VALUE_MAX;
+	const paidWrong = paying && yearAmountProblem(paid) !== null;
+	const takenWrong = takingOut && yearAmountProblem(taken) !== null;
 	// A unit trust, shares or gold from a prefilled link is one value (#320): its form keeps it so.
 	const byUnits = isUnitsKind(kind) && !(item && "value" in item);
 	const problem = byUnits ? null : valueProblem(value);

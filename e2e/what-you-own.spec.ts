@@ -13,7 +13,8 @@
 // details with the Simulator's settings), at the end. #316 adds each entry at the retirement age
 // (a scheme's latest rate on its own entry only, an own rate and back), at the end. #322 adds each
 // form's shape through the picker, EPF with no Remove, Remove's Keep, and a loan linked from What
-// you own's own form, at the end.
+// you own's own form, at the end. #436 adds a click and typing in a new EPF item's account, and a
+// minus sign kept with its error, at the end.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -80,6 +81,7 @@ const WORDS = {
 		simpan: "i\u2060-\u2060Simpan, paid by you",
 		invest: "Value of i\u2060-\u2060Invest units (optional)",
 		errorAge: "Enter your age",
+		errorNegative: "Please enter an amount of RM 0.00 or more.",
 		errorAccount:
 			"RM 5,000,000.01 is more than this page can keep (RM 5,000,000.00 an account).",
 		errorRoute: "Please choose how it's paid.",
@@ -150,6 +152,7 @@ const WORDS = {
 		simpan: "i\u2060-\u2060Simpan, anda bayar sendiri",
 		invest: "Nilai unit i\u2060-\u2060Invest (pilihan)",
 		errorAge: "Sila masukkan umur anda",
+		errorNegative: "Sila masukkan jumlah RM 0.00 atau lebih.",
 		errorAccount:
 			"RM 5,000,000.01 melebihi had halaman ini (RM 5,000,000.00 setiap akaun).",
 		errorRoute: "Sila pilih cara caruman ini dibayar.",
@@ -3329,3 +3332,46 @@ for (const lang of LANGS)
 			expect(lines).toEqual([SMALL[lang].less, SMALL[lang].one]);
 			expect(await sideways(page)).toBe(0);
 		});
+
+for (const lang of LANGS)
+	test(`${WORDS[lang].path}: a click and typing in a new EPF item's account keeps every digit, and a minus sign stays with its error (#436)`, async ({
+		page,
+	}) => {
+		const W = WORDS[lang];
+		const offsite = forbidOffsite(page);
+		await fixClock(page);
+		await seedSalary(page, 30);
+		await page.setViewportSize({ width: 390, height: 900 });
+		await page.goto(W.path);
+		await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+		await page.getByRole("button", { name: W.epfEdit }).click();
+		const epf = page.getByRole("dialog");
+		// A click, not Tab: Tab selects the text, a click leaves the caret where it lands.
+		const persaraan = epf.getByRole("textbox", { name: W.persaraan });
+		await expect(persaraan).toHaveValue("");
+		await persaraan.click();
+		await page.keyboard.type("68000");
+		await expect(persaraan).toHaveValue("68000");
+		const sejahtera = epf.getByRole("textbox", { name: W.sejahtera });
+		await sejahtera.click();
+		await page.keyboard.type("-500");
+		await expect(sejahtera).toHaveValue("-500");
+		await epf.getByRole("button", { name: W.save }).click();
+		await expect(epf.getByText(W.errorNegative, { exact: true })).toBeVisible();
+		await expect(sejahtera).toBeFocused();
+		await expect(persaraan).toHaveValue("RM\u00a068,000.00");
+		expect(await stored(page)).toBeNull();
+		// Put right, it saves every digit typed.
+		await sejahtera.fill("500");
+		await epf.getByRole("button", { name: W.save }).click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+		const item = (await stored(page)).items.find(
+			(each: { kind: string }) => each.kind === "epf",
+		);
+		expect(item.epf).toEqual({
+			persaraan: 6_800_000,
+			sejahtera: 50_000,
+			fleksibel: 0,
+		});
+		expect(offsite).toEqual([]);
+	});
