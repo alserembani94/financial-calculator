@@ -49,8 +49,8 @@ export const SETTINGS = {
 	heading: "Your settings",
 	retire: "Retirement age",
 	retireHelp: (age: number) => `Above your age (${age}), up to 100.`,
-	/** A typing guard's error. Draft (§27). */
-	retireError: "Enter a whole number of years, up to 100.",
+	/** A typing guard's error. Draft (§27); the lower bound since a minus can be typed (#436, QA436-3). */
+	retireError: "Enter a whole number of years, from 1 to 100.",
 	raise: "Salary increase a year",
 	/**
 	 * DOSM's citizens' median as a dated fact. Draft (§27): copy §11's line gives two years and the
@@ -64,12 +64,12 @@ export const SETTINGS = {
 	 */
 	raiseNote:
 		"With a rise below inflation, your salary buys less each year as prices go up. That's why EPF here can be lower than on What you own, which keeps your salary at today's buying power.",
-	/** A typing guard's error. Draft (§27). */
+	/** A typing guard's error. Draft (§27); the lower bound since a minus can be typed (#436, QA436-3). */
 	raiseError: "Enter a rise from 0.00% to 20.00% a year.",
 	inflation: "Inflation a year",
 	inflationHelp: (rate: number, years: Span) =>
 		`Used to show everything in today's money. Starts at ${formatBasisPoints(rate)}: the average of DOSM's yearly inflation rates from ${years.from} to ${years.to}.`,
-	/** A typing guard's error. Draft (§27). */
+	/** A typing guard's error. Draft (§27); the lower bound since a minus can be typed (#436, QA436-3). */
 	inflationError: "Enter a rate from 0.00% to 20.00% a year.",
 	/** The amount to compare with (copy §11; #318; ADR-0011): the person's own figure, never a target. */
 	compare: "Amount to compare with (optional)",
