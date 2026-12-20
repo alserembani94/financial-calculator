@@ -507,6 +507,11 @@ function Catalogue() {
 								edges lined up
 							</li>
 							<li>
+								page-width-wide · page-width, but the screen less its gutters
+								(up to 70rem, --container-page-wide-md) from md to lg · Your
+								map's content, so its bento has 3 columns from 840px
+							</li>
+							<li>
 								max-w-reading · --container-reading · 68ch · articles, guides
 								and long explanations, at every width
 							</li>

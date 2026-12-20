@@ -175,6 +175,20 @@ describe("Peta anda, gambaran keseluruhan: jubin", () => {
 		);
 	});
 
+	it("payments only, above take-home: the over line in Malay, not a prompt for loans", async () => {
+		saved();
+		lines({ kind: "rent", amount: 500_000 });
+		await visit("/ms/map");
+		expect(figure("left", "over")?.getAttribute("data-sen")).toBe("73180");
+		const left = text(tile("left"));
+		expect(left).toContain(
+			"Komitmen anda RM 731.80 sebulan lebih daripada gaji bersih.",
+		);
+		expect(left).not.toContain("Pinjaman dan kredit anda");
+		expect(left).not.toContain("Tambah pinjaman atau kad");
+		expect(left).not.toContain("Tambah komitmen");
+	});
+
 	it("with Salary only: take-home and the prompt for commitments, in Malay", async () => {
 		saved();
 		await visit("/ms/map");

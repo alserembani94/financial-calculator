@@ -404,9 +404,9 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 					showAgain();
 				}}
 			/>
-			{/* The page's width (#416), with the overview across it; lines of text keep to the reading
-			    measure from xl. */}
-			<main className="mx-auto flex w-full page-width flex-col gap-6 px-(--gutter-page) py-6 xl:reading-paragraphs">
+			{/* The page's width (#416), wider from md to lg so the overview gets 3 columns from 840px
+			    (#419, page-width-wide); lines of text keep to the reading measure from md. */}
+			<main className="mx-auto flex w-full page-width-wide flex-col gap-6 px-(--gutter-page) py-6 md:reading-paragraphs">
 				<div className="flex flex-col items-start gap-2">
 					<Link
 						href={href("/salary")}

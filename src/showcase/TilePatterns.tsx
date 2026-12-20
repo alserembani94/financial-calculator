@@ -202,8 +202,8 @@ export function TilePatterns() {
 			<div className="flex flex-col gap-4">
 				<h3 className="text-title-sm">BentoGrid, layout A</h3>
 				<p className="max-w-2xl text-small text-content-secondary">
-					1 column below 18rem, 2 from 18rem, 3 from 52.5rem and 4 from 72.5rem
-					of the grid's own width. Resize the window to see each.
+					1 column below 18rem, 2 from 18rem, 3 from 49.5rem and 4 from 68rem of
+					the grid's own width. Resize the window to see each.
 				</p>
 				<BentoGrid aria-label="Overview sample" items={items} />
 			</div>
