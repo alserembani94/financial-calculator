@@ -1,4 +1,4 @@
-import type { ChartSeries } from "./BreakdownBar";
+import { CHART_FILL, type ChartSeries } from "./BreakdownBar";
 
 /** One of the two parts: its name and amount, and its colour (a chart series, or ink). */
 export interface SplitPart {
@@ -12,11 +12,7 @@ export interface SplitPart {
 
 const FILL: Record<SplitPart["series"], string> = {
 	ink: "bg-content-tertiary",
-	takehome: "bg-chart-takehome",
-	epf: "bg-chart-epf",
-	socso: "bg-chart-socso",
-	eis: "bg-chart-eis",
-	pcb: "bg-chart-pcb",
+	...CHART_FILL,
 };
 
 export interface SplitBarProps {

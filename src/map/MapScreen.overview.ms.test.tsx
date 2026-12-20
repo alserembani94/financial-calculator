@@ -103,10 +103,10 @@ describe("Peta anda, gambaran keseluruhan: tiada apa-apa disimpan", () => {
 			name: "Peta anda masih kosong",
 		});
 		expect(text(welcome)).toBe(
-			`Peta anda masih kosong Peta anda menghimpunkan apa yang anda masukkan di setiap halaman. Mulakan dengan Gaji. Yang akan dipaparkan di sini ${TITLES.join(" ")} Masukkan gaji anda`,
+			`Peta anda masih kosong Peta anda menghimpunkan apa yang anda masukkan di setiap halaman. Mulakan dengan Gaji. Apa yang akan dipaparkan di sini ${TITLES.join(" ")} Masukkan gaji`,
 		);
 		expect(
-			within(welcome).getByRole("link", { name: "Masukkan gaji anda" }),
+			within(welcome).getByRole("link", { name: "Masukkan gaji" }),
 		).toHaveAttribute("href", "/ms/salary");
 		expect(grid()).toBeNull();
 		expect(await axe(container)).toHaveNoViolations();
@@ -158,7 +158,7 @@ describe("Peta anda, gambaran keseluruhan: jubin", () => {
 				"Di bawah garis DSR tinggi 60% BNM",
 				"27.06% BNM 60%",
 				"Sumber: BNM, PIDM",
-				"Pendapatan boleh guna bersih (NDI) mengikut ukuran BNM, pinjaman dan kredit sahaja: RM 3,113.37 sebulan",
+				"Pendapatan boleh guna bersih (NDI), ukuran BNM yang menolak pinjaman dan kredit sahaja: RM 3,113.37 sebulan",
 				"Lihat Komitmen →",
 			].join(" "),
 		);
@@ -196,10 +196,10 @@ describe("Peta anda, gambaran keseluruhan: jubin", () => {
 		lines({ kind: "car", amount: 115_483 });
 		await visit("/ms/map");
 		expect(text(tile("left"))).toBe(
-			"Baki selepas komitmen Masukkan gaji anda untuk melihat baki selepas komitmen. Lihat Gaji →",
+			"Baki selepas komitmen Masukkan gaji dan umur untuk melihat baki selepas komitmen. Lihat Gaji →",
 		);
 		expect(text(tile("takehome"))).toBe(
-			"Gaji bersih Masukkan gaji anda untuk melihat gaji bersih. Lihat Gaji →",
+			"Gaji bersih Masukkan gaji dan umur untuk melihat gaji bersih anda. Lihat Gaji →",
 		);
 	});
 
@@ -208,23 +208,23 @@ describe("Peta anda, gambaran keseluruhan: jubin", () => {
 		await visit("/ms/map");
 		const prompts = {
 			buffer: [
-				"Simpanan kecemasan Masukkan harta anda untuk melihat berapa bulan komitmen yang boleh ditampungnya. Lihat Harta anda →",
+				"Simpanan kecemasan Tambah harta anda untuk melihat berapa bulan komitmen yang dapat ditampungnya. Lihat Harta anda →",
 				"/ms/what-you-own",
 			],
 			retire: [
-				"Simpanan persaraan KWSP Masukkan simpanan KWSP anda di Harta anda untuk melihat angka ini. Lihat Harta anda →",
+				"Simpanan persaraan KWSP Masukkan simpanan KWSP di Harta anda untuk melihat angka ini. Lihat Harta anda →",
 				"/ms/what-you-own#edit-epf",
 			],
 			owe: [
-				"Jumlah yang anda berhutang Masukkan pinjaman anda di Komitmen untuk melihat angka ini. Lihat Komitmen →",
+				"Jumlah yang anda berhutang Tambah pinjaman anda di Komitmen untuk melihat angka ini. Lihat Komitmen →",
 				"/ms/commitments",
 			],
 			networth: [
-				"Nilai bersih Masukkan harta anda untuk melihat angka ini. Lihat Harta anda →",
+				"Nilai bersih Tambah harta anda untuk melihat angka ini. Lihat Harta anda →",
 				"/ms/what-you-own",
 			],
 			tax: [
-				"Pelepasan cukai tahun ini Masukkan pelepasan cukai anda untuk melihat angka ini. Lihat Pelepasan cukai →",
+				"Pelepasan cukai tahun ini Tambah pelepasan cukai anda untuk melihat angka ini. Lihat Pelepasan cukai →",
 				"/ms/tax-relief",
 			],
 		};

@@ -20,7 +20,7 @@ mapNetWorthCases({
 	discard: "Discard",
 	empty: "Nothing on your map yet",
 	intro:
-		"Each measure next to a published benchmark, with its own signal. Nothing is added up into a score.",
+		"Each figure comes from the page that holds its detail. Where a public body publishes a benchmark, it's shown with its source. Nothing is added up into a score.",
 	introNetWorth:
 		"Net worth, at the end, is What you own's figure: it has no benchmark, so it has no signal.",
 });

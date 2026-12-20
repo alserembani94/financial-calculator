@@ -26,7 +26,7 @@ mapNetWorthCases({
 	discard: "Buang",
 	empty: "Peta anda masih kosong",
 	intro:
-		"Setiap ukuran dibandingkan dengan penanda aras yang diterbitkan, dan setiap satu ada isyaratnya sendiri. Ukuran-ukuran ini tidak digabungkan menjadi satu angka.",
+		"Setiap angka datang daripada halaman yang memaparkan butirannya. Jika ada badan awam yang menerbitkan penanda aras untuknya, penanda aras itu ditunjukkan bersama sumbernya. Angka-angka ini tidak digabungkan menjadi satu angka keseluruhan.",
 	introNetWorth:
 		"Nilai bersih di hujung halaman ialah angka daripada Harta anda: tiada penanda aras untuknya, jadi tiada isyarat.",
 });

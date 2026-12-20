@@ -9,6 +9,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { clearCommitments, saveCommitments } from "#/commitments/storage";
 import { dropUnsaved } from "#/prefill/unsaved";
 import { getRouter } from "#/router";
 import { clearSaved } from "#/salary/shared/test/clear-saved";
@@ -124,6 +125,26 @@ describe("Your map's overview: nothing saved (story 39)", () => {
 		["an empty Commitments list", () => lines()],
 		["Tax relief's answers", () => localStorage.setItem("petawang-tax", "{}")],
 		["a salary that isn't valid", () => saved({ salary: 100 })],
+		// CR419-1: What you own's list alone, with no salary.
+		[
+			"What you own's list",
+			() =>
+				localStorage.setItem(
+					"petawang-what-you-own",
+					JSON.stringify({
+						version: 5,
+						items: [
+							{
+								id: 1,
+								kind: "bank",
+								name: "",
+								asAt: "2026-12",
+								value: 500_000,
+							},
+						],
+					}),
+				),
+		],
 	])("with %s saved, the grid shows instead", async (_, keep) => {
 		keep();
 		await visit("/map");
@@ -333,6 +354,16 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 		await visit("/map");
 		expect(sen("left", "left-after")).toBe("326820");
 		expect(dsrBasisPoints()).toBe("0");
+		// The split draws the payments as commitments (QA419-4, Q10): RM 1,000.00 against RM 3,268.20.
+		const parts = [
+			...(tile("left") as HTMLElement).querySelectorAll<HTMLElement>(
+				"[data-part]",
+			),
+		].map((part) => [part.dataset.part, part.style.flexGrow]);
+		expect(parts).toEqual([
+			["Commitments", "100000"],
+			["Left", "326820"],
+		]);
 	});
 
 	it("with Salary only: take-home and 'Add commitments to see what's left' (story 41)", async () => {
@@ -354,14 +385,50 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 		lines({ kind: "car", amount: 115_483 });
 		await visit("/map");
 		expect(text(tile("left"))).toBe(
-			"Left after commitments Add your salary to see what's left after commitments. See Salary →",
+			"Left after commitments Add your salary and age to see what's left after commitments. See Salary →",
 		);
 		expect(
 			screen.getByRole("link", { name: "Left after commitments" }),
 		).toHaveAttribute("href", "/salary");
 		expect(text(tile("takehome"))).toBe(
-			"Take-home Add your salary to see your take-home. See Salary →",
+			"Take-home Add your salary and age to see your take-home. See Salary →",
 		);
+		// Still the hero (story 16; owner Q2), not a dashed prompt (CR419-2).
+		const hero = (tile("left") as HTMLElement).querySelector(
+			"[data-tile-variant]",
+		) as HTMLElement;
+		expect(hero).toHaveAttribute("data-tile-variant", "hero");
+		expect(hero.className).not.toContain("border-dashed");
+		expect(hero.className).toContain("bg-surface-accent");
+	});
+
+	it("a link with a salary and no age: asks for the salary and age (CR419-10)", async () => {
+		await visit("/map#gross=5000&epf=45000");
+		expect(text(tile("left"))).toBe(
+			"Left after commitments Add your salary and age to see what's left after commitments. See Salary →",
+		);
+	});
+
+	it("an empty list kept only in this tab, as storage refuses, counts as RM 0: a DSR of 0% (QA419-4, Q9)", async () => {
+		saved();
+		const setItem = localStorage.setItem.bind(localStorage);
+		const refuse = vi
+			.spyOn(localStorage, "setItem")
+			.mockImplementation((key: string, value: string) => {
+				if (key === "petawang-commitments")
+					throw new DOMException("Full", "QuotaExceededError");
+				setItem(key, value);
+			});
+		try {
+			expect(saveCommitments([])).toBe(false);
+			expect(localStorage.getItem("petawang-commitments")).toBeNull();
+			await visit("/map");
+			expect(dsrBasisPoints()).toBe("0");
+			expect(text(tile("left"))).not.toContain("Add commitments");
+		} finally {
+			refuse.mockRestore();
+			clearCommitments();
+		}
 	});
 
 	it("at 60 and over too: the tile doesn't depend on age", async () => {

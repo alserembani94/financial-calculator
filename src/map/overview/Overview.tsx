@@ -306,21 +306,12 @@ function useTakeHomeTile(pay: Pay | null): TileContent {
 		),
 		children: (
 			<>
-				<div
-					role="img"
-					aria-label={TAKE_HOME.strip(b.grossSalary, segments)}
-					data-picture="strip"
-					className="flex h-2.5 gap-0.5 @tile-lg/tile:hidden"
-				>
-					{segments
-						.filter((s) => s.amount > 0)
-						.map((s) => (
-							<div
-								key={s.series}
-								className={`min-w-1 rounded-bar ${STRIP_FILL[s.series]}`}
-								style={{ flexGrow: s.amount, flexBasis: 0 }}
-							/>
-						))}
+				<div data-picture="strip" className="@tile-lg/tile:hidden">
+					<BreakdownBar
+						variant="strip"
+						segments={segments}
+						label={TAKE_HOME.strip(b.grossSalary, segments)}
+					/>
 				</div>
 				<div data-picture="breakdown" className="hidden @tile-lg/tile:block">
 					<BreakdownBar segments={segments} underShare={CONTROLS.underShare} />
@@ -329,14 +320,6 @@ function useTakeHomeTile(pay: Pay | null): TileContent {
 		),
 	};
 }
-
-const STRIP_FILL: Record<BreakdownSegment["series"], string> = {
-	takehome: "bg-chart-takehome",
-	epf: "bg-chart-epf",
-	socso: "bg-chart-socso",
-	eis: "bg-chart-eis",
-	pcb: "bg-chart-pcb",
-};
 
 /** The five tiles still to come (#420 to #422), as prompts: a dashed edge, a line and the page. */
 function usePromptTiles(): Record<

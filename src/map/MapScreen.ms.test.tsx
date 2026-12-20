@@ -124,7 +124,7 @@ describe("Your map in Malay (#112)", () => {
 		).toHaveAttribute("href", "/ms/salary");
 		expect(
 			screen.getByText(
-				"Setiap ukuran dibandingkan dengan penanda aras yang diterbitkan, dan setiap satu ada isyaratnya sendiri. Ukuran-\u2060ukuran ini tidak digabungkan menjadi satu angka.",
+				"Setiap angka datang daripada halaman yang memaparkan butirannya. Jika ada badan awam yang menerbitkan penanda aras untuknya, penanda aras itu ditunjukkan bersama sumbernya. Angka-\u2060angka ini tidak digabungkan menjadi satu angka keseluruhan.",
 			),
 		).toBeInTheDocument();
 		expect(
@@ -133,9 +133,10 @@ describe("Your map in Malay (#112)", () => {
 				name: "Peta anda masih kosong",
 			}),
 		).toBeInTheDocument();
-		expect(
-			screen.getByRole("link", { name: "Masukkan gaji anda" }),
-		).toHaveAttribute("href", "/ms/salary");
+		expect(screen.getByRole("link", { name: "Masukkan gaji" })).toHaveAttribute(
+			"href",
+			"/ms/salary",
+		);
 		expect(englishIn(text(container))).toEqual([]);
 		expect(await axe(container)).toHaveNoViolations();
 	});

@@ -69,8 +69,11 @@ export const SEE = {
 
 /** Left after commitments (stories 8 to 15, 41, 42). */
 export const LEFT = {
-	/** With no salary: nothing to work from. */
-	noSalary: "Add your salary to see what's left after commitments.",
+	/**
+	 * With no take-home to work from: no salary, or a salary with no age (a link's can carry one
+	 * without the other), and Salary needs both (CR419-10).
+	 */
+	noSalary: "Add your salary and age to see what's left after commitments.",
 	/** With a salary and no commitments saved (story 41): take-home is the figure. */
 	beforeCommitments: "Take-home, before commitments",
 	addCommitments: "Add commitments to see what's left.",
@@ -85,7 +88,8 @@ export const LEFT = {
 
 /** Take-home (stories 20 to 22). */
 export const TAKE_HOME = {
-	noSalary: "Add your salary to see your take-home.",
+	/** As LEFT.noSalary: Salary needs the salary and the age. */
+	noSalary: "Add your salary and age to see your take-home.",
 	/** Under the figure. */
 	from: (gross: Sen) => `From ${formatRinggit(gross)} gross`,
 	/** The strip's text alternative: every part, as the BreakdownBar's legend gives them. */

@@ -47,3 +47,71 @@ export function rings(count: number, cx: number, cy: number): string[] {
 	}
 	return paths;
 }
+
+/** A box in the 400 by 200 drawing: its top-left corner and size. */
+export interface DrawingBox {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+/**
+ * The same rings as `rings`, cut to `box`: only the parts inside it are drawn, each run inside as
+ * its own subpath, with a point where a ring crosses the box's edge. Nothing of a ring lies
+ * outside the box, so a drawing that shows the whole box never runs past its own element, even
+ * where the element doesn't clip (ContourLines' corner, #419 QA419-1). No line is drawn along the
+ * box's edge.
+ */
+export function ringsIn(
+	count: number,
+	cx: number,
+	cy: number,
+	box: DrawingBox,
+): string[] {
+	const right = box.x + box.width;
+	const bottom = box.y + box.height;
+	const at = (x: number, y: number) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+	return rings(count, cx, cy).map((d) => {
+		const points = [...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [
+			Number(m[1]),
+			Number(m[2]),
+		]);
+		const parts: string[] = [];
+		let open = false;
+		for (let i = 1; i < points.length; i++) {
+			const [x0, y0] = points[i - 1];
+			const [x1, y1] = points[i];
+			// Liang and Barsky: the share of the segment, from t0 to t1, that lies inside the box.
+			let t0 = 0;
+			let t1 = 1;
+			const dx = x1 - x0;
+			const dy = y1 - y0;
+			const inside = [
+				[-dx, x0 - box.x],
+				[dx, right - x0],
+				[-dy, y0 - box.y],
+				[dy, bottom - y0],
+			].every(([p, q]) => {
+				if (p === 0) return q >= 0;
+				const t = q / p;
+				if (p < 0) {
+					if (t > t1) return false;
+					if (t > t0) t0 = t;
+				} else {
+					if (t < t0) return false;
+					if (t < t1) t1 = t;
+				}
+				return true;
+			});
+			if (!inside || t0 >= t1) {
+				open = false;
+				continue;
+			}
+			if (!open || t0 > 0) parts.push(`M${at(x0 + t0 * dx, y0 + t0 * dy)}`);
+			parts.push(`L${at(x0 + t1 * dx, y0 + t1 * dy)}`);
+			open = t1 === 1;
+		}
+		return parts.join(" ");
+	});
+}

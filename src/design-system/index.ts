@@ -1,12 +1,15 @@
 // Petawang design system. Import components and helpers from "#/design-system".
 // Tokens live in src/styles.css; rules in .claude/rules/design-system.md.
 
-// Your map's overview (#419): the bento grid, the tile and the split bar, and ContourLines' corner.
-export type { ContourPlacement } from "./brand/ContourLines";
-export { ContourLines, type ContourLinesProps } from "./brand/ContourLines";
+export {
+	ContourLines,
+	type ContourLinesProps,
+	type ContourPlacement,
+} from "./brand/ContourLines";
 export { MapSketch, type MapSketchProps } from "./brand/MapSketch";
 export { Mark, type MarkProps } from "./brand/Mark";
 export { Wordmark, type WordmarkProps } from "./brand/Wordmark";
+
 export {
 	Button,
 	type ButtonProps,
@@ -93,6 +96,7 @@ export {
 	type BentoGridProps,
 	type BentoItem,
 	type BentoPlace,
+	bentoReadingOrder,
 } from "./patterns/BentoGrid";
 export {
 	BreakdownBar,

@@ -103,7 +103,8 @@ const EMPTY = "Nothing on your map yet";
  * Something saved or brought by a link, but no salary and age Your map can use: the overview
  * asks for the salary (#419), where the empty state used to show.
  */
-const NO_DETAILS = "Add your salary to see what's left after commitments.";
+const NO_DETAILS =
+	"Add your salary and age to see what's left after commitments.";
 
 /**
  * happy-dom doesn't hide a closed panel's links (hidden="until-found"), so axe runs with the

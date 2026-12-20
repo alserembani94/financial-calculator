@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import { type Details, isComplete, type Year } from "#/breakdown";
+import { type Details, isComplete, LATEST_YEAR, type Year } from "#/breakdown";
 import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
 import { commitmentsStorageKey, loadCommitments } from "#/commitments/storage";
 import { shownPay } from "#/commitments/take-home";
@@ -79,6 +79,7 @@ import type { EpfItem } from "#/what-you-own/index";
 import { NetWorthOnMap, showsNetWorth } from "#/what-you-own/OnMap";
 import { loadWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
 import { otherPagesKept } from "./overview/kept";
+import { TILE_IDS } from "./overview/layout";
 import { Overview } from "./overview/Overview";
 import { OVERVIEW_WORDS } from "./overview/words";
 import { MAP_WORDS } from "./words";
@@ -371,7 +372,6 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 		link === null &&
 		!othersKept.commitments &&
 		!othersKept.tax &&
-		lines.length === 0 &&
 		ownItems.length === 0;
 	// The calendar year picks Basic Savings at 60 and names the year of turning 60.
 	const year = new Date().getFullYear();
@@ -522,11 +522,12 @@ function Welcome() {
 				<p id={listId} className="text-small font-semibold">
 					{WELCOME.list}
 				</p>
+				{/* One column, in the tiles' default order: read top to bottom (QA419-6). */}
 				<ul
 					aria-labelledby={listId}
-					className="grid list-disc gap-x-8 gap-y-1 ps-5 sm:grid-cols-2"
+					className="flex list-disc flex-col gap-1 ps-5"
 				>
-					{(Object.keys(TITLE) as (keyof typeof TITLE)[]).map((id) => (
+					{TILE_IDS.map((id) => (
 						<li key={id}>{TITLE[id]}</li>
 					))}
 				</ul>
@@ -553,7 +554,9 @@ function AboutYou({ details, year }: { details: Details; year?: number }) {
 				age: details.age,
 				status: STATUS_LABEL[details.status],
 				children: details.children,
-				year: year ?? new Date().getFullYear(),
+				// The rules the take-home used; never the calendar's year, whose rules may not be law
+				// yet (CR419-9).
+				year: year ?? LATEST_YEAR,
 			})}
 		</p>
 	);

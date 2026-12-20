@@ -1,4 +1,10 @@
-import type { CSSProperties, ReactNode } from "react";
+import {
+	type CSSProperties,
+	type ReactNode,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 /** The column counts a bento grid has: 1, 2, 3 or 4, by the width of its container. */
 export type BentoColumns = 1 | 2 | 3 | 4;
@@ -23,8 +29,13 @@ export interface BentoItem {
 }
 
 export interface BentoGridProps {
-	/** The tiles, in reading order. */
+	/** The tiles. Drawn in reading order at each column count: by row, then column. */
 	items: readonly BentoItem[];
+	/**
+	 * Called with the column count the grid has, once it's measured and whenever it changes: for a
+	 * page that arranges tiles (moving one needs the count). Placement never waits for it.
+	 */
+	onColumns?: (cols: BentoColumns) => void;
 	/** Names the list for screen readers, when the heading above doesn't. */
 	"aria-label"?: string;
 	/** Adds to the grid's styles. */
@@ -49,6 +60,33 @@ function cellStyle(at: Record<BentoColumns, BentoPlace>): CSSProperties {
 	return style as CSSProperties;
 }
 
+/** The grid's column count, from its computed tracks: what the container queries chose. */
+function columnsOf(list: HTMLElement): BentoColumns {
+	const tracks = getComputedStyle(list)
+		.gridTemplateColumns.split(" ")
+		.filter((track) => track !== "" && track !== "none").length;
+	return Math.min(Math.max(tracks, 1), 4) as BentoColumns;
+}
+
+/**
+ * The items in reading order at `cols` columns: by row, then column, as they're seen. Items that
+ * start on the same cell keep their given order.
+ */
+export function bentoReadingOrder(
+	items: readonly BentoItem[],
+	cols: BentoColumns,
+): BentoItem[] {
+	return items
+		.map((item, index) => ({ item, index }))
+		.sort(
+			(a, b) =>
+				a.item.at[cols].row - b.item.at[cols].row ||
+				a.item.at[cols].col - b.item.at[cols].col ||
+				a.index - b.index,
+		)
+		.map(({ item }) => item);
+}
+
 /**
  * Tiles placed on a grid of 1, 2, 3 or 4 columns, by the width of its own container: 1 below
  * 18rem, 2 from 18rem, 3 from 52.5rem and 4 from 72.5rem (`--container-bento-*`). Display only:
@@ -66,14 +104,31 @@ function cellStyle(at: Record<BentoColumns, BentoPlace>): CSSProperties {
  * <BentoGrid items={[{ id: "takehome", at: placesOf("takehome"), children: <Tile … /> }]} />
  * ```
  *
- * **Accessibility:** a list, one item a tile, in reading order. Keep the order of `items` the
- * order the tiles are seen in, so focus follows the page.
+ * **Accessibility:** a list, one item a tile. Where tiles float up into gaps, what's seen first
+ * isn't always first in `items`, so the grid draws them in the order they're seen at its column
+ * count, by row and then column, and focus and screen readers follow the page (WCAG 1.3.2, 2.4.3).
+ * The count is read from the grid's own tracks as it resizes (a ResizeObserver); until then, and
+ * with no script, `items` order is used, so keep it the order at 1 and 2 columns.
  */
 export function BentoGrid({
 	items,
 	"aria-label": label,
 	className,
+	onColumns,
 }: BentoGridProps) {
+	const listRef = useRef<HTMLUListElement>(null);
+	const [cols, setCols] = useState<BentoColumns | null>(null);
+	useEffect(() => {
+		const list = listRef.current;
+		if (!list || typeof ResizeObserver === "undefined") return;
+		const observer = new ResizeObserver(() => setCols(columnsOf(list)));
+		observer.observe(list);
+		return () => observer.disconnect();
+	}, []);
+	useEffect(() => {
+		if (cols !== null) onColumns?.(cols);
+	}, [cols, onColumns]);
+	const ordered = cols === null ? items : bentoReadingOrder(items, cols);
 	return (
 		<div
 			className={["@container/bento w-full", className]
@@ -81,10 +136,12 @@ export function BentoGrid({
 				.join(" ")}
 		>
 			<ul
+				ref={listRef}
 				aria-label={label}
+				data-columns={cols ?? undefined}
 				className="grid auto-rows-[minmax(9.5rem,auto)] grid-cols-1 gap-3 @bento-2/bento:grid-cols-2 @bento-3/bento:grid-cols-3 @bento-4/bento:grid-cols-4"
 			>
-				{items.map(({ id, at, children }) => (
+				{ordered.map(({ id, at, children }) => (
 					<li
 						key={id}
 						data-tile={id}

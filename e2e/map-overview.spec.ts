@@ -50,13 +50,26 @@ async function openMap(page: Page, prefix = "") {
 	await page.evaluate(() => document.fonts.ready);
 }
 
-/** The grid's column count, from its computed tracks. */
+/**
+ * The grid's column count, from its computed tracks, which must be equal: a tile placed past the
+ * grid's columns makes an implicit, narrower track that a bare count would take for a column
+ * (QA419-4, Q15). And the count the grid says it drew its reading order for.
+ */
 const columns = (page: Page) =>
-	page
-		.locator("ul:has(> li[data-tile])")
-		.evaluate(
-			(ul) => getComputedStyle(ul).gridTemplateColumns.split(" ").length,
-		);
+	page.locator("ul:has(> li[data-tile])").evaluate((ul) => {
+		const tracks = getComputedStyle(ul)
+			.gridTemplateColumns.split(" ")
+			.map(Number.parseFloat);
+		const equal = tracks.every((t) => Math.abs(t - tracks[0]) < 1);
+		return equal ? tracks.length : `unequal tracks: ${tracks.join(", ")}`;
+	});
+
+/** The count BentoGrid measured, once it has (it then draws the tiles in reading order). */
+const measured = async (page: Page) => {
+	const list = page.locator("ul:has(> li[data-tile])");
+	await expect(list).toHaveAttribute("data-columns", /^[1-4]$/);
+	return Number(await list.getAttribute("data-columns"));
+};
 
 /** The root font size, in px: 16 at 100% text, 32 at 200%. */
 const rem = (page: Page) =>
@@ -94,7 +107,7 @@ const outOfTiles = (page: Page) =>
 					)
 						out.push(`${tile.dataset.tile}: "${n.textContent.slice(0, 30)}"`);
 			}
-			const inner = tile.firstElementChild as HTMLElement;
+			const inner = tile.querySelector("[data-tile-variant]") as HTMLElement;
 			if (inner.scrollWidth > inner.clientWidth)
 				out.push(
 					`${tile.dataset.tile} scrolls by ${inner.scrollWidth - inner.clientWidth}px`,
@@ -136,9 +149,15 @@ const linesOverText = (page: Page) =>
 test.describe("the grid's columns follow its own width", () => {
 	for (const [width, text, expected] of [
 		[320, 200, 1],
+		[632, 200, 1],
+		[640, 200, 2],
 		[390, 100, 2],
 		[900, 100, 2],
+		[1159, 100, 2],
+		[1160, 100, 3],
 		[1280, 100, 3],
+		[1359, 100, 3],
+		[1360, 100, 4],
 		[1440, 100, 4],
 		[1920, 100, 4],
 	] as const)
@@ -150,6 +169,7 @@ test.describe("the grid's columns follow its own width", () => {
 			await seed(page);
 			await openMap(page);
 			expect(await columns(page)).toBe(expected);
+			expect(await measured(page)).toBe(expected);
 			// The grid's width against the token's steps, so the count is the one for that width.
 			const grid = await page
 				.locator("ul:has(> li[data-tile])")
@@ -159,6 +179,49 @@ test.describe("the grid's columns follow its own width", () => {
 			expect(steps).toBe(expected);
 		});
 });
+
+/** Commitments over take-home on RM 5,000 at 30: -RM 872.80 left (QA419-2). */
+const OVER = [
+	{ id: 1, kind: "car", amount: 514_100, name: "", enteredIn: "2026-12" },
+];
+
+/**
+ * The hero figure as drawn: its step (the figure's font size) and the amount's own, in rem, the
+ * tile's whole width in rem, how many lines the amount takes, and whether it ends inside the tile.
+ */
+const heroFigure = (page: Page) =>
+	page
+		// The figure's amount: what's left, or take-home before commitments.
+		.locator('[data-tile="left"] p > span[data-figure]')
+		.evaluate((el) => {
+			const r = Number.parseFloat(
+				getComputedStyle(document.documentElement).fontSize,
+			);
+			const tile = (
+				el.closest("[data-tile-variant]") as HTMLElement
+			).getBoundingClientRect();
+			const range = document.createRange();
+			range.selectNodeContents(el);
+			const rects = [...range.getClientRects()].filter((x) => x.width > 0);
+			const lines = new Set(rects.map((x) => Math.round(x.top + x.height / 2)))
+				.size;
+			const box = el.getBoundingClientRect();
+			return {
+				text: (el.textContent ?? "").replace(/\s/g, " "),
+				step:
+					Number.parseFloat(
+						getComputedStyle(el.closest("p") as HTMLElement).fontSize,
+					) / r,
+				size: Number.parseFloat(getComputedStyle(el).fontSize) / r,
+				tile: tile.width / r,
+				lines,
+				inside: box.left >= tile.left - 0.5 && box.right <= tile.right + 0.5,
+			};
+		});
+
+/** The step for a tile's whole width, in rem: 2.5 from 24, 2 from 16, 1.5 from 12, else 1.125. */
+const stepFor = (tile: number) =>
+	tile >= 24 ? 2.5 : tile >= 16 ? 2 : tile >= 12 ? 1.5 : 1.125;
 
 test("the hero figure steps down in narrow tiles; RM stays with the amount", async ({
 	page,
@@ -173,35 +236,48 @@ test("the hero figure steps down in narrow tiles; RM stays with the amount", asy
 		await page.setViewportSize({ width, height: 900 });
 		await setTextSize(page, text);
 		await openMap(page);
-		const figure = page.locator(
-			'[data-tile="left"] [data-figure="left-after"]',
-		);
-		const [px, tileRem] = await figure.evaluate((el) => [
-			Number.parseFloat(
-				getComputedStyle(el.closest("p") as HTMLElement).fontSize,
-			),
-			(el.closest("[data-tile-variant]") as HTMLElement).getBoundingClientRect()
-				.width,
-		]);
-		const r = await rem(page);
-		sizes[`${width}/${text}`] = px / r;
-		// "RM" and the amount's first digit on one line: no break after "RM" (the amount itself
-		// may break inside when it's wider than the tile).
-		const lines = await figure.evaluate((el) => {
-			const range = document.createRange();
-			range.setStart(el.firstChild as Text, 0);
-			range.setEnd(el.firstChild as Text, 4);
-			return new Set([...range.getClientRects()].map((x) => Math.round(x.top)))
-				.size;
-		});
-		expect(lines, `${width}px "RM 2" on one line`).toBe(1);
-		// The step matches the tile's width in rem: 2.5rem from 24rem, 2rem from 16rem, else 1.5rem.
-		const w = tileRem / r;
-		expect(px / r).toBe(w >= 24 ? 2.5 : w >= 16 ? 2 : 1.5);
+		const figure = await heroFigure(page);
+		sizes[`${width}/${text}`] = figure.step;
+		expect(figure.lines, `${width}px ${figure.text} on one line`).toBe(1);
+		// The step matches the tile's whole width in rem, and holds the usual amount unshrunk.
+		expect(figure.step, `${width}px`).toBe(stepFor(figure.tile));
+		expect(figure.size, `${width}px`).toBe(figure.step);
 	}
 	expect(sizes["1440/100"]).toBe(2.5);
-	expect(sizes["320/200"]).toBe(1.5);
+	expect(sizes["320/200"]).toBe(1.125);
 });
+
+// QA419-2: on phones with 200% text, every amount stays whole on one line, a leading minus with
+// "RM", and inside its tile: the usual (5 digits), over take-home (a minus) and millions (shrunk to
+// fit only then), in English and Malay.
+for (const prefix of ["", "/ms"])
+	for (const [name, salary, lines, shrinks] of [
+		["usual", 500_000, SOME, false],
+		["over take-home", 500_000, OVER, false],
+		["take-home only", 10_000_000, null, false],
+		["millions", 300_000, null, true],
+	] as const)
+		test(`${prefix || "/en"} ${name}: the hero amount stays whole on one line at 314 to 384px with 200% text`, async ({
+			page,
+		}) => {
+			await seed(page, { salary, lines: name === "millions" ? FULL : lines });
+			for (const width of [314, 320, 340, 375, 384]) {
+				await page.setViewportSize({ width, height: 900 });
+				await setTextSize(page, 200);
+				await openMap(page, prefix);
+				const figure = await heroFigure(page);
+				const at = `${width}px: ${figure.text}`;
+				expect(figure.lines, at).toBe(1);
+				expect(figure.inside, at).toBe(true);
+				expect(figure.step, at).toBe(stepFor(figure.tile));
+				if (name === "over take-home") expect(figure.text).toBe("-RM 872.80");
+				// Its step holds it, or nearly (a 12-character amount in a 314px tile shrinks a few
+				// percent); only millions shrink further.
+				expect(figure.size, at).toBeLessThanOrEqual(figure.step);
+				if (!shrinks)
+					expect(figure.size, at).toBeGreaterThanOrEqual(figure.step * 0.9);
+			}
+		});
 
 test("contour lines show only in a wide hero tile, in its top-end corner, never behind text", async ({
 	page,
@@ -226,7 +302,7 @@ test("contour lines show only in a wide hero tile, in its top-end corner, never 
 				.locator('[data-tile="left"]')
 				.evaluate((li) => {
 					const t = (
-						li.firstElementChild as HTMLElement
+						li.querySelector("[data-tile-variant]") as HTMLElement
 					).getBoundingClientRect();
 					const l = (
 						li.querySelector("[data-contour]") as HTMLElement
@@ -239,6 +315,22 @@ test("contour lines show only in a wide hero tile, in its top-end corner, never 
 			expect(Math.abs(lines.right - tile.right)).toBeLessThan(2);
 			expect(Math.abs(lines.top - tile.top)).toBeLessThan(2);
 			expect(Math.abs(lines.width - tile.width / 3)).toBeLessThan(2);
+			// Every ring's box is inside the drawing's, so none reaches past the tile (QA419-1).
+			const past = await page
+				.locator('[data-tile="left"] [data-contour] svg')
+				.evaluate((svg) => {
+					const box = svg.getBoundingClientRect();
+					return [...svg.querySelectorAll("path")]
+						.map((path) => path.getBoundingClientRect())
+						.filter(
+							(r) =>
+								r.left < box.left - 0.5 ||
+								r.right > box.right + 0.5 ||
+								r.top < box.top - 0.5 ||
+								r.bottom > box.bottom + 0.5,
+						).length;
+				});
+			expect(past, `${prefix} ${width}px`).toBe(0);
 		}
 	}
 });
@@ -249,12 +341,11 @@ test("prompt tiles: a dashed edge; See … hides in tiles under 12rem, where the
 	await seed(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await openMap(page);
-	const buffer = page.locator('[data-tile="buffer"] > *');
+	const buffer = page.locator('[data-tile="buffer"] [data-tile-variant]');
 	await expect(buffer).toHaveCSS("border-top-style", "dashed");
-	await expect(page.locator('[data-tile="takehome"] > *')).toHaveCSS(
-		"border-top-style",
-		"solid",
-	);
+	await expect(
+		page.locator('[data-tile="takehome"] [data-tile-variant]'),
+	).toHaveCSS("border-top-style", "solid");
 	await expect(buffer.getByText("See What you own")).toBeVisible();
 	await page.setViewportSize({ width: 320, height: 900 });
 	await setTextSize(page, 200);
@@ -266,19 +357,91 @@ test("prompt tiles: a dashed edge; See … hides in tiles under 12rem, where the
 	await expect(page).toHaveURL(/\/what-you-own$/);
 });
 
-test("Take-home: the strip in a small tile, Salary's BreakdownBar in a large one", async ({
+test("Take-home: the strip in a tile under 28rem, Salary's BreakdownBar from 28rem, always exactly one", async ({
 	page,
 }) => {
 	await seed(page);
-	await page.setViewportSize({ width: 390, height: 900 });
-	await openMap(page);
-	const tile = page.locator('[data-tile="takehome"]');
-	await expect(tile.locator('[data-picture="strip"]')).toBeVisible();
-	await expect(tile.locator('[data-picture="breakdown"]')).toBeHidden();
-	await page.setViewportSize({ width: 1440, height: 900 });
-	await expect(tile.locator('[data-picture="breakdown"]')).toBeVisible();
-	await expect(tile.locator('[data-picture="strip"]')).toBeHidden();
+	const widths: number[] = [];
+	for (const [width, text] of [
+		[390, 100],
+		[840, 200],
+		[900, 100],
+		[1160, 100],
+		[1440, 100],
+		[1440, 200],
+	] as const) {
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, text);
+		await openMap(page);
+		const tile = page.locator('[data-tile="takehome"]');
+		const rem = await tile.evaluate(
+			(li) =>
+				(
+					li.querySelector("[data-tile-variant]") as HTMLElement
+				).getBoundingClientRect().width /
+				Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+		);
+		widths.push(rem);
+		const strip = await tile.locator('[data-picture="strip"]').isVisible();
+		const bar = await tile.locator('[data-picture="breakdown"]').isVisible();
+		const at = `${width}px ${text}%: a ${rem.toFixed(1)}rem tile`;
+		// Never neither, never both (QA419-4, Q21), and the switch is at 28rem of the tile's width.
+		expect(strip !== bar, at).toBe(true);
+		expect(bar, at).toBe(rem >= 28);
+	}
+	// The cases include a tile between 24 and 28rem, where a wrong step would show neither.
+	expect(widths.some((w) => w >= 24 && w < 28)).toBe(true);
+	expect(widths.some((w) => w >= 28)).toBe(true);
+	expect(widths.some((w) => w < 24)).toBe(true);
 });
+
+// QA419-3 (WCAG 2.4.3, 1.3.2): Tab goes through the tiles in the order they're seen, row by row,
+// at every column count.
+for (const [width, text, cols] of [
+	[1440, 100, 4],
+	[1280, 100, 3],
+	[390, 100, 2],
+	[320, 200, 1],
+] as const)
+	test(`${cols} column${cols > 1 ? "s" : ""}: Tab goes through the tiles in the order they're seen`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, text);
+		await seed(page);
+		await openMap(page);
+		expect(await measured(page)).toBe(cols);
+		// As seen: by the tile's top, then its start edge.
+		const seen = await page.locator("li[data-tile]").evaluateAll((items) =>
+			items
+				.map((li) => {
+					const r = li.getBoundingClientRect();
+					return {
+						id: (li as HTMLElement).dataset.tile as string,
+						top: Math.round(r.top),
+						left: Math.round(r.left),
+					};
+				})
+				.sort((a, b) => a.top - b.top || a.left - b.left)
+				.map((t) => t.id),
+		);
+		await page.getByRole("link", { name: "Left after commitments" }).focus();
+		const focused: string[] = [];
+		for (let i = 0; i < seen.length; i++) {
+			focused.push(
+				await page.evaluate(
+					() =>
+						(
+							document.activeElement?.closest(
+								"li[data-tile]",
+							) as HTMLElement | null
+						)?.dataset.tile ?? "",
+				),
+			);
+			await page.keyboard.press("Tab");
+		}
+		expect(focused).toEqual(seen);
+	});
 
 test("keyboard focus draws the ring around the whole tile, and Enter opens its page", async ({
 	page,
@@ -291,14 +454,13 @@ test("keyboard focus draws the ring around the whole tile, and Enter opens its p
 	await page.keyboard.press("Shift+Tab");
 	await page.keyboard.press("Tab");
 	await expect(link).toBeFocused();
-	const tile = page.locator('[data-tile="left"] > *');
+	const tile = page.locator('[data-tile="left"] [data-tile-variant]');
 	await expect(tile).toHaveCSS("outline-style", "solid");
 	await expect(tile).toHaveCSS("outline-width", "2px");
 	// Not on another tile.
-	await expect(page.locator('[data-tile="takehome"] > *')).toHaveCSS(
-		"outline-style",
-		"none",
-	);
+	await expect(
+		page.locator('[data-tile="takehome"] [data-tile-variant]'),
+	).toHaveCSS("outline-style", "none");
 	await page.keyboard.press("Enter");
 	await expect(page).toHaveURL(/\/commitments$/);
 });
@@ -309,7 +471,9 @@ test("the whole tile opens its page when pressed anywhere on it", async ({
 	await seed(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await openMap(page);
-	const box = await page.locator('[data-tile="takehome"] > *').boundingBox();
+	const box = await page
+		.locator('[data-tile="takehome"] [data-tile-variant]')
+		.boundingBox();
 	if (!box) throw new Error("no tile");
 	await page.mouse.click(box.x + box.width - 10, box.y + box.height - 10);
 	await expect(page).toHaveURL(/\/salary$/);

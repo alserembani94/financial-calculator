@@ -16,8 +16,13 @@ import { formatDate } from "#/site/language";
 export const PAGE = {
 	back: "Back to your salary",
 	heading: "Your map",
+	/**
+	 * Under the h1. Since the overview (#419, CR419-4): most tiles have no benchmark, so it says
+	 * where each figure comes from, and that a benchmark shows only where a public body publishes
+	 * one. Owner wording question, build/419/fix.md.
+	 */
 	intro:
-		"Each measure next to a published benchmark, with its own signal. Nothing is added up into a score.",
+		"Each figure comes from the page that holds its detail. Where a public body publishes a benchmark, it's shown with its source. Nothing is added up into a score.",
 	/**
 	 * After the intro, only while the net worth card shows (#319, copy §29, owner question 4 (a),
 	 * approved 2026-12-14): the card has no benchmark, so no signal, and the intro stays true.

@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type CSSProperties, type ReactNode, useId } from "react";
 import { Link as RACLink } from "react-aria-components";
 import { ContourLines } from "../brand/ContourLines";
 import { tv } from "../lib/tv";
@@ -9,10 +9,14 @@ export type TileVariant = "plain" | "hero" | "prompt";
 
 const tile = tv({
 	slots: {
-		// The tile is its own container: what shows inside follows its width, not the screen's. The
-		// focus ring goes around the whole tile when its link has keyboard focus (#414's audit).
+		// The tile's container: what shows inside follows the tile's own width, not the screen's. A
+		// box of its own around the card, so the tile-* steps are the tile's whole width, border and
+		// padding included, as the tokens say (QA419-5), whatever the padding at this screen width.
+		frame: "@container/tile flex min-w-0",
+		// The card. The focus ring goes around the whole tile when its link has keyboard focus
+		// (#414's audit).
 		root: [
-			"@container/tile relative flex h-full min-w-0 flex-col gap-3 rounded-card border p-(--padding-card)",
+			"relative flex min-w-0 flex-1 flex-col gap-3 rounded-card border p-(--padding-card)",
 			"has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-interactive-primary",
 			"transition-colors duration-(--motion-hover) ease-standard hover:border-interactive-primary",
 		],
@@ -47,7 +51,7 @@ const tile = tv({
 			hero: {
 				root: "isolate overflow-hidden border-line-neutral bg-surface-accent",
 				header:
-					"@tile-lg/tile:grid-cols-[minmax(0,1fr)_calc((100cqi+2*var(--padding-card))/3-var(--padding-card))]",
+					"@tile-lg/tile:grid-cols-[minmax(0,1fr)_calc(100cqi/3-var(--padding-card))]",
 				badge: "bg-surface-elevated text-interactive-primary",
 				title: "text-content-primary",
 			},
@@ -64,12 +68,21 @@ const tile = tv({
 });
 
 const figure = tv({
-	base: "min-w-0 font-sans font-semibold tabular-nums wrap-anywhere text-content-primary",
+	slots: {
+		// Its own container (the figure's line), so the amount can shrink to the room it has.
+		root: "@container min-w-0 font-sans font-semibold tabular-nums text-content-primary",
+		// The amount never breaks: not after a leading minus, not inside the digits (QA419-2). Its
+		// step holds every usual amount; a longer one (millions) shrinks to fit its line.
+		amount: "figure-fit",
+		unit: "text-body font-normal text-content-secondary",
+	},
 	variants: {
 		size: {
-			// Steps up as the tile widens, so the whole amount always fits (#414's audit).
-			hero: "text-title-md @tile-sm/tile:text-title-lg @tile-md/tile:text-amount-hero",
-			standard: "text-title-sm @tile-link/tile:text-title-md",
+			// Steps up as the tile widens, so the whole amount fits on one line (#414's audit).
+			hero: {
+				root: "text-title-sm @tile-link/tile:text-title-md @tile-sm/tile:text-title-lg @tile-md/tile:text-amount-hero",
+			},
+			standard: { root: "text-title-sm @tile-link/tile:text-title-md" },
 		},
 	},
 	defaultVariants: { size: "standard" },
@@ -77,10 +90,11 @@ const figure = tv({
 
 export interface TileFigureProps {
 	/**
-	 * The figure as text: an amount from `formatRinggit`, whose "RM" and digits a no-break space
-	 * keeps together. A figure wider than the tile breaks inside itself rather than run out of it.
+	 * The figure as text: an amount from `formatRinggit` ("RM 2,113.37", "-RM 872.80"). It stays on
+	 * one line, never broken inside, and shrinks only when its step can't hold it (millions in a
+	 * narrow tile).
 	 */
-	children: ReactNode;
+	children: string;
 	/** A unit after it ("a month"), which wraps to the next line when it doesn't fit. */
 	unit?: string;
 	/** `hero` for the hero tile's figure. @default "standard" */
@@ -96,15 +110,20 @@ export function TileFigure({
 	size = "standard",
 	data,
 }: TileFigureProps) {
+	const s = figure({ size });
 	return (
-		<p className={figure({ size })}>
-			<span {...data}>{children}</span>
+		<p className={s.root()}>
+			<span
+				{...data}
+				className={s.amount()}
+				style={{ "--figure-chars": children.length } as CSSProperties}
+			>
+				{children}
+			</span>
 			{unit ? (
 				<>
 					{" "}
-					<span className="text-body font-normal text-content-secondary">
-						{unit}
-					</span>
+					<span className={s.unit()}>{unit}</span>
 				</>
 			) : null}
 		</p>
@@ -153,9 +172,10 @@ export interface TileProps {
  * - `prompt`: nothing to show yet: a dashed edge, a short line saying what to add, and the link to
  *   the page that fills it.
  *
- * **Sizes:** what shows follows the tile's own width (container queries, `@…/tile:`), never a
- * prop: below tile-link (12rem) the icon stacks over the title and "See …" hides; the hero
- * figure steps from title-md to title-lg (tile-sm, 16rem) to amount-hero (tile-md, 24rem).
+ * **Sizes:** what shows follows the tile's own width, border and padding included (container
+ * queries, `@…/tile:`), never a prop: below tile-link (12rem) the icon stacks over the title and
+ * "See …" hides; the hero figure steps from title-sm to title-md (tile-link, 12rem), title-lg
+ * (tile-sm, 16rem) and amount-hero (tile-md, 24rem). An amount is never broken over two lines.
  *
  * **Good:**
  * ```tsx
@@ -184,45 +204,47 @@ export function Tile({
 	// The contour lines' column spans the header's rows: the title, the figure and the line.
 	const rows = 1 + (figureNode ? 1 : 0) + (line ? 1 : 0);
 	return (
-		<div data-tile-variant={variant} className={s.root({ class: className })}>
-			<div className={s.header()}>
-				{variant === "hero" ? (
-					<div
-						data-contour=""
-						className={s.lines()}
-						style={{ gridRow: `1 / span ${rows}` }}
-					>
-						<ContourLines
-							placement="corner"
-							className="absolute inset-0 size-full opacity-60"
-						/>
-					</div>
-				) : null}
-				<Heading className={s.heading({ class: "col-start-1" })}>
-					<RACLink
-						href={href}
-						className={s.link()}
-						aria-describedby={see ? seeId : undefined}
-					>
-						<span aria-hidden="true" className={s.badge()}>
-							<Icon size={18} strokeWidth={1.5} />
-						</span>
-						<span className={s.title()}>{title}</span>
-					</RACLink>
-				</Heading>
-				{figureNode ? (
-					<div className="col-start-1 min-w-0">{figureNode}</div>
-				) : null}
-				{line ? (
-					<div className={s.line({ class: "col-start-1" })}>{line}</div>
+		<div className={s.frame()}>
+			<div data-tile-variant={variant} className={s.root({ class: className })}>
+				<div className={s.header()}>
+					{variant === "hero" ? (
+						<div
+							data-contour=""
+							className={s.lines()}
+							style={{ gridRow: `1 / span ${rows}` }}
+						>
+							<ContourLines
+								placement="corner"
+								className="absolute inset-0 size-full opacity-60"
+							/>
+						</div>
+					) : null}
+					<Heading className={s.heading({ class: "col-start-1" })}>
+						<RACLink
+							href={href}
+							className={s.link()}
+							aria-describedby={see ? seeId : undefined}
+						>
+							<span aria-hidden="true" className={s.badge()}>
+								<Icon size={18} strokeWidth={1.5} />
+							</span>
+							<span className={s.title()}>{title}</span>
+						</RACLink>
+					</Heading>
+					{figureNode ? (
+						<div className="col-start-1 min-w-0">{figureNode}</div>
+					) : null}
+					{line ? (
+						<div className={s.line({ class: "col-start-1" })}>{line}</div>
+					) : null}
+				</div>
+				{children}
+				{see ? (
+					<p className={s.see()} aria-hidden="true">
+						<span id={seeId}>{see}</span> →
+					</p>
 				) : null}
 			</div>
-			{children}
-			{see ? (
-				<p className={s.see()} aria-hidden="true">
-					<span id={seeId}>{see}</span> →
-				</p>
-			) : null}
 		</div>
 	);
 }

@@ -181,9 +181,11 @@ export function TilePatterns() {
 			<div className="flex flex-col gap-4">
 				<h3 className="text-title-sm">TileFigure in narrow tiles</h3>
 				<p className="max-w-2xl text-small text-content-secondary">
-					The same hero tile at 11, 15, 20 and 30rem: the figure steps from
-					title-md to title-lg (16rem) to amount-hero (24rem); the title stacks
-					under its icon below 12rem; the contour lines show from 28rem.
+					The same hero tile at 11, 15, 20 and 30rem wide, border and padding
+					included: the figure steps from title-sm to title-md (12rem), title-lg
+					(16rem) and amount-hero (24rem), and never breaks inside the amount;
+					the title stacks under its icon below 12rem; the contour lines show
+					from 28rem, so only in the 30rem tile.
 				</p>
 				<div className="flex flex-wrap items-start gap-4">
 					{[11, 15, 20, 30].map((rem) => (

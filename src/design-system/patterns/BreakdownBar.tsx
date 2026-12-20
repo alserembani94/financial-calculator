@@ -6,7 +6,8 @@ import { tv } from "../lib/tv";
 /** The chart series a segment can belong to. Each keeps its colour everywhere, whatever its size or order. */
 export type ChartSeries = "takehome" | "epf" | "socso" | "eis" | "pcb";
 
-const fill: Record<ChartSeries, string> = {
+/** Each series' fill: one map for every picture that draws a series (BreakdownBar, SplitBar). */
+export const CHART_FILL: Record<ChartSeries, string> = {
 	takehome: "bg-chart-takehome",
 	epf: "bg-chart-epf",
 	socso: "bg-chart-socso",
@@ -19,6 +20,8 @@ const bar = tv({
 		root: "@container flex flex-col gap-3",
 		caption: "text-title-sm",
 		track: "flex h-4 gap-0.5",
+		// The strip: the bar alone, thinner, for a small tile (Your map's Take-home, #419).
+		strip: "flex h-2.5 gap-0.5",
 		segment: [
 			"min-w-1 rounded-bar",
 			"transition-[flex-grow] duration-(--motion-data) ease-standard motion-reduce:transition-none",
@@ -44,18 +47,46 @@ export interface BreakdownSegment {
 	amount: Sen;
 }
 
-export interface BreakdownBarProps {
+interface BreakdownBarCommon {
 	/** The segments, in a fixed order (take-home first, then each deduction). Keep the order when amounts change. */
 	segments: BreakdownSegment[];
-	/** A visible heading for the chart: "Where your RM 5,000.00 goes". */
-	caption?: string;
-	/**
-	 * Words for a share that isn't zero but rounds to 0%, given the smallest share shown ("0.1%"),
-	 * from the site's wording: (smallest) => `under ${smallest}`.
-	 */
-	underShare: (smallest: string) => string;
 	/** Adds to the outer element's styles. */
 	className?: string;
+}
+
+export type BreakdownBarProps = BreakdownBarCommon &
+	(
+		| {
+				/** The bar with its legend. @default "full" */
+				variant?: "full";
+				/** A visible heading for the chart: "Where your RM 5,000.00 goes". */
+				caption?: string;
+				/**
+				 * Words for a share that isn't zero but rounds to 0%, given the smallest share shown
+				 * ("0.1%"), from the site's wording: (smallest) => `under ${smallest}`.
+				 */
+				underShare: (smallest: string) => string;
+		  }
+		| {
+				/** The bar alone, thinner, with no legend: for a small tile. */
+				variant: "strip";
+				/** Its text alternative, every part in a sentence: the strip has no legend to repeat them. */
+				label: string;
+		  }
+	);
+
+/** The bar's segments: a part of RM 0.00 draws none. */
+function segmentsOf(segments: BreakdownSegment[], className: string) {
+	return segments
+		.filter((segment) => segment.amount > 0)
+		.map((segment) => (
+			<div
+				key={segment.series}
+				data-series={segment.series}
+				className={`${className} ${CHART_FILL[segment.series]}`}
+				style={{ flexGrow: segment.amount, flexBasis: 0 }}
+			/>
+		));
 }
 
 /**
@@ -88,15 +119,34 @@ export interface BreakdownBarProps {
  * `--motion-data`, keeping their order, so every frame is still a true split.
  * With less motion they change instantly.
  *
+ * **Strip** (`variant="strip"`): the bar alone, 10px, no legend, named by
+ * `label`. For a tile too small for the legend (Your map's Take-home); the
+ * page the tile opens has the figures.
+ *
  * **Accessibility:** the bar is one image whose name lists every part; the
  * legend repeats them as text.
  */
-export function BreakdownBar({
+export function BreakdownBar(props: BreakdownBarProps) {
+	const s = bar();
+	if (props.variant === "strip")
+		return (
+			<div
+				role="img"
+				aria-label={props.label}
+				className={s.strip({ class: props.className })}
+			>
+				{segmentsOf(props.segments, s.segment())}
+			</div>
+		);
+	return <FullBar {...props} />;
+}
+
+function FullBar({
 	segments,
 	caption,
 	underShare,
 	className,
-}: BreakdownBarProps) {
+}: Extract<BreakdownBarProps, { underShare: unknown }>) {
 	const s = bar();
 	const { locale } = useLocale();
 	const percent = new Intl.NumberFormat(locale, {
@@ -121,22 +171,14 @@ export function BreakdownBar({
 				<figcaption className={s.caption()}>{caption}</figcaption>
 			) : null}
 			<div role="img" aria-label={summary} className={s.track()}>
-				{segments
-					.filter((segment) => segment.amount > 0)
-					.map((segment) => (
-						<div
-							key={segment.series}
-							className={s.segment({ class: fill[segment.series] })}
-							style={{ flexGrow: segment.amount, flexBasis: 0 }}
-						/>
-					))}
+				{segmentsOf(segments, s.segment())}
 			</div>
 			<ul className={s.legend()}>
 				{segments.map((segment) => (
 					<li key={segment.series} className={s.item()}>
 						<span
 							aria-hidden="true"
-							className={s.swatch({ class: fill[segment.series] })}
+							className={s.swatch({ class: CHART_FILL[segment.series] })}
 						/>
 						<span className={s.name()}>{segment.label}</span>
 						<span data-slot="legend-value" className={s.value()}>

@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { tv } from "../lib/tv";
 import { useAmbientDrawIn } from "../motion/useAmbientDrawIn";
-import { rings as ringPaths } from "./geometry";
+import { type DrawingBox, rings as ringPaths, ringsIn } from "./geometry";
 
 const contour = tv({ base: "pointer-events-none select-none" });
 
@@ -20,6 +20,12 @@ const fadeFromCorner =
 export type ContourPlacement = "cover" | "corner";
 
 const CORNER = { rings: 6, centerX: 400, centerY: 0 } as const;
+/**
+ * The corner's drawing: the top-end 200 by 200 of the 400 by 200 one, shown whole ("meet") in
+ * the top-end corner of the box it's given, and the rings cut to it. So no ring, and no ring's
+ * box, reaches past the element, whatever the box's shape (#419 QA419-1).
+ */
+const CORNER_BOX: DrawingBox = { x: 200, y: 0, width: 200, height: 200 };
 const COVER = { rings: 7, centerX: 330, centerY: 70 } as const;
 
 export interface ContourLinesProps {
@@ -69,7 +75,8 @@ export interface ContourLinesProps {
  *
  * **In a corner** (`placement="corner"`): the rings are centred on the box's top-end corner and fade
  * towards its start and bottom, so the box can sit in a surface's corner, beside the text rather
- * than under it. Tile's hero variant uses it: the box is the top-end third of the tile's header,
+ * than under it. They're drawn whole inside the box (a square at its top-end corner, as big as the
+ * box's shorter side) and cut at its edges, so nothing of them reaches past it. Tile's hero variant uses it: the box is the top-end third of the tile's header,
  * whose text keeps out of it, and it's hidden in narrow tiles.
  *
  * ```tsx
@@ -94,22 +101,24 @@ export function ContourLines({
 	const count = rings ?? fallback.rings;
 	const ref = useRef<SVGSVGElement>(null);
 	const hiddenClass = useAmbientDrawIn(ref, { enabled: drawIn });
-	const mask = placement === "corner" ? fadeFromCorner : fadeToStart;
+	const corner = placement === "corner";
+	const mask = corner ? fadeFromCorner : fadeToStart;
+	const cx = centerX ?? fallback.centerX;
+	const cy = centerY ?? fallback.centerY;
+	const paths = corner
+		? ringsIn(count, cx, cy, CORNER_BOX).filter(Boolean)
+		: ringPaths(count, cx, cy);
 	return (
 		<svg
 			ref={ref}
-			viewBox="0 0 400 200"
-			preserveAspectRatio="xMaxYMin slice"
+			viewBox={corner ? "200 0 200 200" : "0 0 400 200"}
+			preserveAspectRatio={corner ? "xMaxYMin meet" : "xMaxYMin slice"}
 			aria-hidden="true"
-			data-placement={placement === "corner" ? "corner" : undefined}
+			data-placement={corner ? "corner" : undefined}
 			className={contour({ class: [className, hiddenClass] })}
 			style={{ maskImage: mask, WebkitMaskImage: mask }}
 		>
-			{ringPaths(
-				count,
-				centerX ?? fallback.centerX,
-				centerY ?? fallback.centerY,
-			).map((d) => (
+			{paths.map((d) => (
 				<path
 					key={d}
 					d={d}

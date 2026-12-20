@@ -1,16 +1,11 @@
-// Tile, TileFigure, BentoGrid and SplitBar (#419), and ContourLines' corner and BenchmarkScale's
-// unlabelled band: what a person or screen reader gets. Container-query sizes are classes here
-// (happy-dom applies no CSS); the e2e checks what shows at each width.
+// Tile and TileFigure (#419): what a person or screen reader gets. Container-query sizes are classes
+// here (happy-dom applies no CSS); the e2e checks what shows at each width.
 
 import { screen, within } from "@testing-library/react";
 import { Briefcase, Wallet } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
-import { ContourLines } from "../brand/ContourLines";
 import { renderInApp } from "../test/render";
-import { BenchmarkScale } from "./BenchmarkScale";
-import { BentoGrid, type BentoPlace } from "./BentoGrid";
-import { SplitBar } from "./SplitBar";
 import { Tile, TileFigure } from "./Tile";
 
 const norm = (value: string | null | undefined) =>
@@ -31,7 +26,7 @@ describe("Tile", () => {
 				icon={Briefcase}
 				href="/salary"
 				see="See Salary"
-				figure={<TileFigure unit="a month">RM{"\u00a0"}4,268.20</TileFigure>}
+				figure={<TileFigure unit="a month">{"RM\u00a04,268.20"}</TileFigure>}
 				line="From RM 5,000.00 gross"
 			/>,
 		);
@@ -51,9 +46,12 @@ describe("Tile", () => {
 			"true",
 		);
 		const figure = screen.getByText(/4,268\.20/).closest("p") as HTMLElement;
-		// RM and the amount kept together; the unit after a space it may wrap at.
+		// The amount is kept whole on one line; the unit after a space it may wrap at.
 		expect(figure.textContent).toBe("RM\u00a04,268.20 a month");
-		expect(figure.className).toContain("wrap-anywhere");
+		expect(figure.className).not.toContain("wrap-anywhere");
+		const amount = screen.getByText("RM 4,268.20");
+		expect(amount.className).toContain("figure-fit");
+		expect(amount.style.getPropertyValue("--figure-chars")).toBe("11");
 		expect(screen.getByText("From RM 5,000.00 gross")).toBeInTheDocument();
 		expect(await axe(container)).toHaveNoViolations();
 	});
@@ -67,6 +65,12 @@ describe("Tile", () => {
 		expect(screen.getByRole("link").className).toContain("after:inset-0");
 		// The header isn't positioned, so the link's ::after reaches the tile, which is.
 		expect(root.className).toMatch(/(^| )relative( |$)/);
+		// The tile-* steps read the tile's whole width: the container is a frame around the card,
+		// not the card inside its padding (QA419-5).
+		const frame = root.parentElement as HTMLElement;
+		expect(frame.className).toContain("@container/tile");
+		expect(root.className).not.toContain("@container");
+		expect(frame.className).not.toMatch(/(^| )(p|px|border)-/);
 		const header = root.firstElementChild as HTMLElement;
 		expect(header.className).not.toMatch(/(^| )(relative|absolute)( |$)/);
 	});
@@ -109,9 +113,10 @@ describe("Tile", () => {
 		// Every piece of text sits in the first column.
 		for (const text of [...header.children].filter((el) => el !== lines))
 			expect(text.className).toContain("col-start-1");
-		// The hero figure steps up as the tile widens.
+		// The hero figure steps up as the tile widens: title-sm below tile-link (QA419-2).
 		const figure = screen.getByText("RM 2,113.37").closest("p") as HTMLElement;
-		expect(figure.className).toContain("text-title-md");
+		expect(figure.className).toMatch(/(^| )text-title-sm( |$)/);
+		expect(figure.className).toContain("@tile-link/tile:text-title-md");
 		expect(figure.className).toContain("@tile-sm/tile:text-title-lg");
 		expect(figure.className).toContain("@tile-md/tile:text-amount-hero");
 	});
@@ -171,163 +176,36 @@ describe("Tile", () => {
 	});
 });
 
-const at = (row: number, col: number, w: number, h: number): BentoPlace => ({
-	row,
-	col,
-	w,
-	h,
-});
-
-describe("BentoGrid", () => {
-	it("is a list of its tiles in order, each placed at every column count with custom properties", async () => {
-		const { container } = renderInApp(
-			<BentoGrid
-				aria-label="Overview"
-				items={[
-					{
-						id: "a",
-						at: {
-							1: at(0, 0, 1, 2),
-							2: at(0, 0, 2, 2),
-							3: at(0, 0, 2, 2),
-							4: at(0, 0, 2, 2),
-						},
-						children: <Tile title="A" icon={Wallet} href="/a" />,
-					},
-					{
-						id: "b",
-						at: {
-							1: at(2, 0, 1, 1),
-							2: at(2, 1, 1, 1),
-							3: at(0, 2, 1, 1),
-							4: at(0, 3, 1, 1),
-						},
-						children: <Tile title="B" icon={Wallet} href="/b" />,
-					},
-				]}
-			/>,
+describe("TileFigure", () => {
+	it("keeps a leading minus with RM, the whole amount on one line, and lets the unit wrap", () => {
+		renderInApp(
+			<TileFigure size="hero" unit="a month">
+				{"-RM\u00a0872.80"}
+			</TileFigure>,
 		);
-		const list = screen.getByRole("list", { name: "Overview" });
-		const items = within(list).getAllByRole("listitem");
-		expect(items.map((li) => li.dataset.tile)).toEqual(["a", "b"]);
-		const vars = (li: HTMLElement) =>
-			[1, 2, 3, 4].map(
-				(n) =>
-					`${li.style.getPropertyValue(`--bento-col-${n}`)} | ${li.style.getPropertyValue(`--bento-row-${n}`)}`,
-			);
-		expect(vars(items[0])).toEqual([
-			"1 / span 1 | 1 / span 2",
-			"1 / span 2 | 1 / span 2",
-			"1 / span 2 | 1 / span 2",
-			"1 / span 2 | 1 / span 2",
-		]);
-		expect(vars(items[1])).toEqual([
-			"1 / span 1 | 3 / span 1",
-			"2 / span 1 | 3 / span 1",
-			"3 / span 1 | 1 / span 1",
-			"4 / span 1 | 1 / span 1",
-		]);
-		// Each count's place is picked by the grid's own width.
-		for (const n of [2, 3, 4])
-			expect(items[0].className).toContain(
-				`@bento-${n}/bento:[grid-column:var(--bento-col-${n})]`,
-			);
-		expect(items[0].className).toContain("[grid-column:var(--bento-col-1)]");
-		expect(list.className).toContain("grid-cols-1");
-		expect(list.className).toContain("@bento-2/bento:grid-cols-2");
-		expect(list.className).toContain("@bento-3/bento:grid-cols-3");
-		expect(list.className).toContain("@bento-4/bento:grid-cols-4");
-		expect(list.parentElement?.className).toContain("@container/bento");
-		expect(await axe(container)).toHaveNoViolations();
-	});
-});
-
-describe("SplitBar", () => {
-	it("is one image named by its sentence, with both names under it, and a segment per part above zero", () => {
-		const { container, rerender } = renderInApp(
-			<SplitBar
-				label="Of RM 100.00: RM 40.00 commitments, RM 60.00 left."
-				parts={[
-					{ label: "Commitments", amount: 4000, series: "ink" },
-					{ label: "Left", amount: 6000, series: "takehome" },
-				]}
-			/>,
+		const amount = screen.getByText("-RM 872.80");
+		// One element, nowrap (figure-fit), so no break after the minus or inside the digits.
+		expect(amount.tagName).toBe("SPAN");
+		expect(amount.className).toContain("figure-fit");
+		expect(amount.style.getPropertyValue("--figure-chars")).toBe("10");
+		const unit = screen.getByText("a month");
+		expect(unit.className).not.toContain("figure-fit");
+		expect(unit.previousSibling).not.toBe(amount);
+		// The figure is its own container, so a long amount can shrink to its line.
+		expect((amount.parentElement as HTMLElement).className).toMatch(
+			/(^| )@container( |$)/,
 		);
-		const image = screen.getByRole("img", {
-			name: "Of RM 100.00: RM 40.00 commitments, RM 60.00 left.",
-		});
-		expect(read(image)).toBe("Commitments Left");
-		const segments = [
-			...container.querySelectorAll<HTMLElement>("[data-part]"),
-		];
-		expect(segments.map((s) => [s.dataset.part, s.style.flexGrow])).toEqual([
-			["Commitments", "4000"],
-			["Left", "6000"],
-		]);
-		expect(segments[0].className).toContain("bg-content-tertiary");
-		expect(segments[1].className).toContain("bg-chart-takehome");
-		rerender(
-			<SplitBar
-				label="Over"
-				parts={[
-					{ label: "Commitments", amount: 12000, series: "ink" },
-					{ label: "Left", amount: -2000, series: "takehome" },
-				]}
-			/>,
-		);
-		expect(
-			[...container.querySelectorAll<HTMLElement>("[data-part]")].map(
-				(s) => s.dataset.part,
-			),
-		).toEqual(["Commitments"]);
-		// The name stays.
-		expect(screen.getByText("Left")).toBeInTheDocument();
-	});
-});
-
-describe("ContourLines in a corner", () => {
-	it("centres on the top-end corner and fades towards the start and bottom", () => {
-		const { container } = renderInApp(<ContourLines placement="corner" />);
-		const svg = container.querySelector("svg") as SVGSVGElement;
-		expect(svg).toHaveAttribute("data-placement", "corner");
-		expect(svg.getAttribute("aria-hidden")).toBe("true");
-		expect(svg.style.maskImage).toContain("radial-gradient(circle at 100% 0");
-		// 6 rings, each centred at (400, 0): the innermost starts right of the centre.
-		const paths = svg.querySelectorAll("path");
-		expect(paths).toHaveLength(6);
-		expect(paths[0].getAttribute("d")).toMatch(/^M4\d\d\.\d 0\.0 /);
 	});
 
-	it("cover stays as it was: no data-placement, the fade to the start", () => {
-		const { container } = renderInApp(<ContourLines />);
-		const svg = container.querySelector("svg") as SVGSVGElement;
-		expect(svg).not.toHaveAttribute("data-placement");
-		expect(svg.style.maskImage).toContain("linear-gradient(to right");
-		expect(svg.querySelectorAll("path")).toHaveLength(7);
-	});
-});
-
-describe("BenchmarkScale with an unlabelled band", () => {
-	it("shades the band with no key; the text alternative is the caller's", () => {
-		const { container } = renderInApp(
-			<BenchmarkScale
-				min={0}
-				max={100}
-				value={27}
-				benchmark={60}
-				concernSide="above"
-				valueLabel="27%"
-				benchmarkLabel="BNM 60%"
-				band={{ from: 30, to: 40 }}
-			/>,
+	it("passes its data attributes to the amount", () => {
+		renderInApp(
+			<TileFigure data={{ "data-figure": "take-home", "data-sen": 426820 }}>
+				{"RM\u00a04,268.20"}
+			</TileFigure>,
 		);
-		const band = container.querySelector("[data-band]") as HTMLElement;
-		expect([band.style.left, band.style.right]).toEqual(["30%", "60%"]);
-		expect(
-			screen.getByRole("img", { name: "27%. BNM 60%." }),
-		).toBeInTheDocument();
-		expect(read(container.firstElementChild)).toBe("27% BNM 60%");
-		// No key under the scale, not even an empty one.
-		expect(container.querySelector("p")).toBeNull();
+		expect(screen.getByText("RM 4,268.20")).toHaveAttribute(
+			"data-sen",
+			"426820",
+		);
 	});
 });

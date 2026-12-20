@@ -101,7 +101,7 @@ describe("Your map: the page", () => {
 		).toHaveAttribute("href", "/salary");
 		expect(
 			screen.getByText(
-				"Each measure next to a published benchmark, with its own signal. Nothing is added up into a score.",
+				"Each figure comes from the page that holds its detail. Where a public body publishes a benchmark, it's shown with its source. Nothing is added up into a score.",
 			),
 		).toBeInTheDocument();
 		// The header's links (#121; spec #85 had none but the wordmark): the wordmark, the site's
@@ -154,7 +154,9 @@ describe("Your map: no saved Details", () => {
 		saved(more);
 		await visit("/map");
 		expect(
-			screen.getByText("Add your salary to see what's left after commitments."),
+			screen.getByText(
+				"Add your salary and age to see what's left after commitments.",
+			),
 		).toBeInTheDocument();
 		expect(screen.queryAllByRole("textbox")).toEqual([]);
 		expect(measure()).toBeNull();
