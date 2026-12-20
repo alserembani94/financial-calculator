@@ -401,10 +401,49 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 		expect(sen("left", "ndi")).toBe(String(651_953 - 115_483));
 	});
 
+	it("Save of a link's commitments with none saved before: still counted, now saved", async () => {
+		saved();
+		await visit("/map#loan=car:1154.83");
+		expect(dsrBasisPoints()).toBe("2706");
+		await userEvent
+			.setup()
+			.click(screen.getByRole("button", { name: /^Save/ }));
+		await waitFor(() =>
+			expect(localStorage.getItem("petawang-commitments")).not.toBeNull(),
+		);
+		await waitFor(() => expect(dsrBasisPoints()).toBe("2706"));
+		expect(text(tile("left"))).not.toContain("Add commitments");
+	});
+
 	it("a link's commitments with no saved ones: counted, unsaved", async () => {
 		saved();
 		await visit("/map#loan=car:1154.83");
 		expect(dsrBasisPoints()).toBe("2706");
+	});
+
+	it("follows another tab: an empty Commitments list saved there counts as RM 0, a DSR of 0%", async () => {
+		saved();
+		await visit("/map");
+		expect(figure("left", "dsr")).toBeFalsy();
+		await act(async () => {
+			lines();
+			window.dispatchEvent(
+				new StorageEvent("storage", { key: "petawang-commitments" }),
+			);
+		});
+		await waitFor(() => expect(dsrBasisPoints()).toBe("0"));
+	});
+
+	it("follows another tab: Tax relief saved there brings the grid in place of the welcome block", async () => {
+		await visit("/map");
+		expect(grid()).toBeNull();
+		await act(async () => {
+			localStorage.setItem("petawang-tax", "{}");
+			window.dispatchEvent(
+				new StorageEvent("storage", { key: "petawang-tax" }),
+			);
+		});
+		await waitFor(() => expect(grid()).not.toBeNull());
 	});
 
 	it("Clear saved details: the welcome block in place of the grid", async () => {

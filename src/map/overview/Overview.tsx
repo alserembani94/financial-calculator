@@ -140,7 +140,7 @@ function useLeftTile(
 			line: LEFT.noSalary,
 		};
 	const { takeHome } = pay;
-	if (!hasCommitments && lines.length === 0)
+	if (!hasCommitments)
 		return {
 			variant: "hero",
 			href: href("/commitments"),

@@ -327,5 +327,7 @@ describe("BenchmarkScale with an unlabelled band", () => {
 			screen.getByRole("img", { name: "27%. BNM 60%." }),
 		).toBeInTheDocument();
 		expect(read(container.firstElementChild)).toBe("27% BNM 60%");
+		// No key under the scale, not even an empty one.
+		expect(container.querySelector("p")).toBeNull();
 	});
 });
