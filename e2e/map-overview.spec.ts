@@ -605,8 +605,8 @@ test("#420 pictures by the tile's width: month cells, loans by kind and own agai
 });
 
 // #421: EPF retirement savings. What you own's Akaun Persaraan of RM 45,000 on RM 5,000 at 30: the
-// #64 example, RM 787,000 at the median, RM 691,000 to RM 952,000.
-test("#421 EPF retirement savings: the Simulator's Your map figures, its range and source, and the curve from 16rem on every desktop column count", async ({
+// #64 example, RM 691,000 to RM 952,000 (the figure, Q-B), RM 787,000 at the median (the curve).
+test("#421 EPF retirement savings: the Simulator's Your map figures as its range, its sources and assumptions, and the detail and curve from 16rem on every desktop column count", async ({
 	page,
 }) => {
 	await seed(page, { items: OWNED });
@@ -625,11 +625,15 @@ test("#421 EPF retirement savings: the Simulator's Your map figures, its range a
 		now: "4500000",
 	});
 	const tile = page.locator('[data-tile="retire"]');
-	await expect(tile).toContainText(
-		/Between RM\s691,000 and RM\s952,000, from the lowest to the highest dividend\./,
+	await expect(tile.locator("[data-tile-variant] > div").first()).toContainText(
+		/RM\s691,000 to\s*RM\s952,000 at 60\s*Akaun Persaraan only, from EPF's lowest to highest dividend for conventional savings, in today's ringgit\./,
 	);
 	await expect(tile).toContainText(
 		/Source: EPF, Retirement Income Adequacy, \d{4}\. Checked /,
+	);
+	// What the figure rests on, with each file's source (CR421-2), then the estimate line.
+	await expect(tile.locator('[data-note="assumptions"]')).toContainText(
+		/^Assumes your salary of RM\s5,000\.00 a month rises only with prices; .* Source: EPF, Dividend rates, 2016 to 2025\. Checked .* Source: DOSM, Consumer Price Index, 2016 to 2025\. Checked [^.]+\.$/,
 	);
 	await expect(
 		tile.getByRole("img", {
@@ -662,7 +666,16 @@ test("#421 EPF retirement savings: the Simulator's Your map figures, its range a
 		const p = await tile.evaluate((li) => {
 			const curve = li.querySelector<HTMLElement>('[data-picture="curve"]');
 			const svg = curve?.querySelector("svg")?.getBoundingClientRect();
+			const seen = (selector: string) => {
+				const node = li.querySelector<HTMLElement>(selector);
+				return node !== null && node.getClientRects().length > 0;
+			};
 			return {
+				// The detail goes with the curve (QA421-1): the signal never without its source.
+				signal: seen("[data-signal]"),
+				source: seen('[data-note="source"]'),
+				assumptions: seen('[data-note="assumptions"]'),
+				about: seen('[data-note="about"]'),
 				rem:
 					(
 						li.querySelector("[data-tile-variant]") as HTMLElement
@@ -678,12 +691,80 @@ test("#421 EPF retirement savings: the Simulator's Your map figures, its range a
 		const at = `${width}px ${text}%: ${p.rem.toFixed(1)}rem`;
 		expect(p.shown, at).toBe(p.rem >= 16);
 		expect(p.drawn, at).toBe(p.shown);
+		expect(p.signal, at).toBe(p.shown);
+		expect(p.source, at).toBe(p.signal);
+		expect(p.assumptions, at).toBe(p.shown);
+		expect(p.about, at).toBe(true);
 		if (desktop) expect(p.shown, at).toBe(true);
 		expect(await outOfTiles(page), at).toEqual([]);
 	}
 	expect(seen.some((w) => w < 16)).toBe(true);
 	expect(seen.some((w) => w >= 16)).toBe(true);
 });
+
+// QA421-1: the EPF tile was 900 to 2,100px tall on phones and at 200% text, and stretched the tile
+// beside it. Each tile's own height (its row's stretch undone while measured) against its row
+// partners', or the other tiles' when it has a row to itself.
+for (const prefix of ["", "/ms"] as const)
+	test(`${prefix || "/en"}: #421 the EPF tile stays within twice its row's other tiles at 320, 390 and 900px, 100% and 200% text (QA421-1)`, async ({
+		page,
+	}) => {
+		await seed(page, { items: OWNED });
+		for (const width of [320, 390, 900])
+			for (const text of [100, 200]) {
+				await page.setViewportSize({ width, height: 900 });
+				await setTextSize(page, text);
+				await openMap(page, prefix);
+				const m = await page.evaluate(() => {
+					const items = [
+						...document.querySelectorAll<HTMLElement>("[data-tile]"),
+					];
+					const card = (li: HTMLElement) =>
+						li.querySelector("[data-tile-variant]") as HTMLElement;
+					const stretched = new Map(
+						items.map((li) => [li, card(li).getBoundingClientRect()]),
+					);
+					for (const li of items) li.style.alignSelf = "start";
+					const own = new Map(
+						items.map((li) => [li, card(li).getBoundingClientRect().height]),
+					);
+					for (const li of items) li.style.alignSelf = "";
+					const retire = items.find(
+						(li) => li.dataset.tile === "retire",
+					) as HTMLElement;
+					const top = (stretched.get(retire) as DOMRect).top;
+					const partners = items.filter(
+						(li) =>
+							li !== retire &&
+							Math.abs((stretched.get(li) as DOMRect).top - top) < 1,
+					);
+					const others =
+						partners.length > 0
+							? partners
+							: items.filter((li) => li !== retire);
+					return {
+						retire: own.get(retire) as number,
+						stretched: (stretched.get(retire) as DOMRect).height,
+						partner: Math.max(...others.map((li) => own.get(li) as number)),
+						rowPartner: partners.length > 0,
+						partnerIds: others.map((li) => li.dataset.tile).join("+"),
+						rem:
+							card(retire).getBoundingClientRect().width /
+							Number.parseFloat(
+								getComputedStyle(document.documentElement).fontSize,
+							),
+					};
+				});
+				const at = `${width}px ${text}%: retire ${m.rem.toFixed(1)}rem wide, ${Math.round(m.retire)}px (in its row ${Math.round(m.stretched)}px), ${m.rowPartner ? "row partner" : "tallest other tile"} ${Math.round(m.partner)}px (${m.partnerIds})`;
+				// A wide tile (from tile-lg, 28rem) shows the benchmark and the assumptions side by side;
+				// there it may be a little taller than QA's 2x1 laptop tile (458 to 554px), 40rem at most.
+				const fontPx = (16 * text) / 100;
+				expect(m.retire, at).toBeLessThanOrEqual(
+					m.rem >= 28 ? Math.max(2 * m.partner, 40 * fontPx) : 2 * m.partner,
+				);
+				expect(await outOfTiles(page), at).toEqual([]);
+			}
+	});
 
 for (const [prefix, epf] of [
 	["", "EPF"],
