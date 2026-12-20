@@ -83,6 +83,8 @@ export interface DetailsCardProps {
 	ageNote: { savedOn: string; onEditAge: () => void } | null;
 	privacy: { blocked: boolean; canClear: boolean; onClear: () => void };
 	cleared: boolean;
+	/** Focus has left the card, for something outside it (#454). */
+	onLeave: () => void;
 	cardRef: RefObject<HTMLDivElement | null>;
 	/** Changes when the form is cleared, so the fields start afresh. */
 	formKey: number;
@@ -105,6 +107,7 @@ export function DetailsCard({
 	ageNote,
 	privacy,
 	cleared,
+	onLeave,
 	cardRef,
 	formKey,
 }: DetailsCardProps) {
@@ -138,7 +141,13 @@ export function DetailsCard({
 		[],
 	);
 	return (
-		<section ref={cardRef} aria-labelledby={headingId}>
+		<section
+			ref={cardRef}
+			aria-labelledby={headingId}
+			onBlur={(e) => {
+				if (!e.currentTarget.contains(e.relatedTarget)) onLeave();
+			}}
+		>
 			<Card>
 				{cleared ? (
 					<div id={FIELD_ID.cleared} tabIndex={-1} className="outline-none">

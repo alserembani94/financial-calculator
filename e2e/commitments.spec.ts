@@ -1836,6 +1836,14 @@ for (const lang of ["en", "ms"] as const) {
 		expect(
 			await page.evaluate((key) => localStorage.getItem(key), THEME_KEY),
 		).toBe("dark");
+		// At 1280px there's no Done (#454, CR454-1): the note stays while focus moves within the
+		// card, and goes once it leaves for the page beyond.
+		const note = page.getByText(W.cleared);
+		await page.keyboard.press("Tab");
+		await page.keyboard.press("Tab");
+		await expect(note).toBeVisible();
+		await page.locator("footer a").last().focus();
+		await expect(note).toHaveCount(0);
 		await page.goto(W.path);
 		await page.getByRole("heading", { level: 1 }).waitFor();
 		await expect(page.getByText(W.empty)).toBeVisible();

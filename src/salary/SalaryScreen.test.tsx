@@ -11,6 +11,7 @@ import {
 	YEARS,
 } from "#/breakdown";
 import { renderInApp } from "#/design-system/test/render";
+import { stubResizableWidth } from "#/design-system/test/width";
 import { rulesFile } from "#/seo/rules-file";
 import { SalaryScreen } from "./SalaryScreen";
 import { clearSaved } from "./shared/test/clear-saved";
@@ -838,10 +839,50 @@ describe("Salary screen: the Cleared note stays through the edits after a clear 
 		await user.click(
 			screen.getByRole("radio", { name: /Married, spouse works/ }),
 		);
+		// The children count too (CR454-3).
+		await user.click(screen.getByRole("button", { name: /Increase/ }));
+		expect(
+			screen.getByRole("textbox", { name: "Children under 18" }),
+		).toHaveValue("1");
 		expect(note).toBeInTheDocument();
+		expect(screen.getByText("Cleared from this device")).toBe(note);
+		// On a phone, leaving the card keeps it too: what's below would move up (CR454-1).
+		const card = note.closest("section");
+		for (let i = 0; i < 40 && card?.contains(document.activeElement); i++)
+			await user.tab();
+		expect(card?.contains(document.activeElement)).toBe(false);
 		expect(screen.getByText("Cleared from this device")).toBe(note);
 		// Done closes the form, and the note goes with it.
 		await user.click(await screen.findByRole("button", { name: "Done" }));
+		expect(screen.queryByText("Cleared from this device")).toBeNull();
+	});
+
+	it("on a wide screen, with no Done, keeps it through the edits and the save, until focus leaves the card (CR454-1)", async () => {
+		stubResizableWidth(true);
+		saved();
+		const user = userEvent.setup();
+		renderInApp(<SalaryScreen />);
+		await clearSaved(user);
+		const note = await screen.findByText("Cleared from this device");
+		const card = note.closest("section");
+		await user.type(salaryBox(), "5000");
+		await user.type(ageBox(), "30");
+		// Saved again, quietly: the note stays while focus is in the card.
+		await waitFor(() =>
+			expect(localStorage.getItem(salaryStorageKey)).toContain(
+				'"salary":500000',
+			),
+		);
+		await screen.findByRole("button", { name: "Clear saved details" });
+		expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+		expect(screen.getByText("Cleared from this device")).toBe(note);
+		// Moving within the card keeps it.
+		await user.click(screen.getByRole("radio", { name: "Single" }));
+		expect(screen.getByText("Cleared from this device")).toBe(note);
+		// Tabbing out of the card ends it.
+		for (let i = 0; i < 40 && card?.contains(document.activeElement); i++)
+			await user.tab();
+		expect(card?.contains(document.activeElement)).toBe(false);
 		expect(screen.queryByText("Cleared from this device")).toBeNull();
 	});
 });
