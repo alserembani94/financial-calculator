@@ -841,6 +841,8 @@ test.describe("the education pages (#38), /about (#39), the empty /salary (#36),
 
 test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 	/** RM3,000 at 40 sits below Basic Savings with none, either side of it with RM30,000. */
+	/** The EPF tile's signal shows from a 16rem tile (QA421-1): a laptop's 1x1 tile, not 375px's. */
+	const SIGNAL_SHOWN = { width: 1280, height: 800 };
 	const STATES: Array<{
 		state: string;
 		/** The record in storage; left out, nothing is saved. */
@@ -864,12 +866,12 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 			state: "above Basic Savings, with the curve",
 			saved: { salary: 100000, age: 30, savings: 5_000_000 },
 			reach: async (page) => {
+				// The tile's signal and curve (#421; QA421-1) show in a tile from 16rem, so on a laptop's
+				// 1x1 tile, not 375px's: the curve named by its text alternative, so axe covers it.
+				await page.setViewportSize({ width: 1280, height: 800 });
 				await page
 					.getByText(/^Above EPF's Basic Savings at 60 in all three/)
 					.waitFor();
-				// The tile's curve (#421), named by its text alternative, so axe covers it: it shows in a
-				// tile from 16rem, so on a laptop's 1x1 tile, not 375px's.
-				await page.setViewportSize({ width: 1280, height: 800 });
 				await page
 					.getByRole("img", {
 						name: /^Your EPF retirement savings from RM 5,000,000 now, at 30, /,
@@ -880,15 +882,20 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 		{
 			state: "below Basic Savings",
 			saved: { salary: 3000, age: 40, savings: 0 },
-			reach: (page) =>
-				page
+			reach: async (page) => {
+				await page.setViewportSize(SIGNAL_SHOWN);
+				await page
 					.getByText(/^Below EPF's Basic Savings at 60 in all three/)
-					.waitFor(),
+					.waitFor();
+			},
 		},
 		{
 			state: "depending on dividends",
 			saved: { salary: 3000, age: 40, savings: 30000 },
-			reach: (page) => page.getByText(/depending on dividends$/).waitFor(),
+			reach: async (page) => {
+				await page.setViewportSize(SIGNAL_SHOWN);
+				await page.getByText(/depending on dividends$/).waitFor();
+			},
 		},
 		{
 			// Conventional would be "depending on dividends" here: the signal shows the choice took.
@@ -900,6 +907,7 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 				savingsType: "syariah",
 			},
 			reach: async (page) => {
+				await page.setViewportSize(SIGNAL_SHOWN);
 				await page
 					.getByText(/^Below EPF's Basic Savings at 60 in all three/)
 					.waitFor();
