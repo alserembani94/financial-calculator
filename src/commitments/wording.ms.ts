@@ -176,7 +176,7 @@ export const FORM: Words<typeof en.FORM> = {
 		onBalance: (bp) => `Itu lebih kurang ${percent(bp)} setahun atas baki.`,
 		// Draft (#453), written from the meaning.
 		monthsNeeded:
-			"Tempoh perjanjian dalam bulan diperlukan untuk mengira kadar itu setahun atas baki.",
+			"Masukkan tempoh perjanjian dalam bulan untuk melihat kadar itu setahun atas baki.",
 	},
 	details: {
 		toggle: "Tambah butiran pinjaman (pilihan)",

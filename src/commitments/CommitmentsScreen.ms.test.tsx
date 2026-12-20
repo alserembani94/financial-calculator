@@ -777,7 +777,7 @@ describe("Commitments in Malay: how interest is charged and loan details (#222)"
 		await user.type(rate, "3");
 		// A rate without its months (#453).
 		expect(read(form)).toContain(
-			"Tempoh perjanjian dalam bulan diperlukan untuk mengira kadar itu setahun atas baki.",
+			"Masukkan tempoh perjanjian dalam bulan untuk melihat kadar itu setahun atas baki.",
 		);
 		await user.type(months, "500");
 		await save(user, form);

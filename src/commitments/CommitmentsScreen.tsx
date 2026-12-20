@@ -1238,14 +1238,17 @@ function CommitmentForm({
 		hasDetails && monthsLeft !== null ? monthsProblem(monthsLeft) : null;
 	const owedWrong = hasDetails && owed !== null ? owedProblem(owed) : null;
 	// About how much a flat rate is a year on the balance, once the rate and its months are given.
+	// A rate that can be saved, with no months yet, says they're needed to work it out (#453).
 	const onBalance =
-		flat &&
-		flatRate !== null &&
-		agreementMonths !== null &&
-		rateProblem === null &&
-		termProblem === null
-			? FORM.interest.onBalance(flatToBalanceRate(flatRate, agreementMonths))
-			: "";
+		!flat || flatRate === null || rateProblem !== null
+			? ""
+			: agreementMonths === null
+				? FORM.interest.monthsNeeded
+				: termProblem === null
+					? FORM.interest.onBalance(
+							flatToBalanceRate(flatRate, agreementMonths),
+						)
+					: "";
 	// Both a monthly amount and an amount still owed: the monthly one is counted.
 	const bothGiven =
 		owed !== null && owedWrong === null ? FORM.details.bothGiven : "";
@@ -1581,7 +1584,10 @@ function InterestChoice({
 	termProblem: "range" | null;
 	onFlatRate: (bp: number | null) => void;
 	onAgreementMonths: (months: number | null) => void;
-	/** "That's about … a year on the balance.", or "" until it can be worked out. */
+	/**
+	 * "That's about … a year on the balance.", that the months are needed while a rate is given
+	 * without them (#453), or "".
+	 */
 	onBalance: string;
 }) {
 	const { FORM } = useWords(COMMITMENTS_WORDS);
@@ -1663,19 +1669,13 @@ function InterestChoice({
 							}
 							className="max-w-sm"
 						/>
-						{/* Heard as it changes, while the rate and its months are typed. A rate that can be
-						    saved, with no months yet, says they're needed to work it out (#453). */}
+						{/* Heard as it changes, while the rate and its months are typed. */}
 						<p
 							aria-live="polite"
 							className="mt-2 text-small text-content-secondary empty:mt-0"
 							data-figure="on-balance"
 						>
-							{onBalance ||
-								(flatRate !== null &&
-								rateProblem === null &&
-								agreementMonths === null
-									? FORM.interest.monthsNeeded
-									: "")}
+							{onBalance}
 						</p>
 					</div>
 				</div>

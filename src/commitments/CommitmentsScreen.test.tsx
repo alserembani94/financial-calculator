@@ -1767,7 +1767,7 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 		await user.type(rate, "3");
 		// A rate without its months: they're needed to work it out (#453).
 		expect(onBalance()).toBe(
-			"The months in the agreement are needed to work out what that is a year on the balance.",
+			"Enter the months in the agreement to see what that is a year on the balance.",
 		);
 		await user.type(months, "84");
 		expect(onBalance()).toBe("That's about 5.57% a year on the balance.");
@@ -1780,7 +1780,7 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 		expect(onBalance()).toBe("");
 		await user.clear(months);
 		expect(onBalance()).toBe(
-			"The months in the agreement are needed to work out what that is a year on the balance.",
+			"Enter the months in the agreement to see what that is a year on the balance.",
 		);
 		// A rate that can't be saved: its own error, not this line.
 		await user.clear(rate);

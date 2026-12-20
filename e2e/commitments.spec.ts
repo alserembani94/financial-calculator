@@ -1318,7 +1318,7 @@ const FORMS_222 = {
 		months: "Months in the agreement (optional)",
 		about: "That's about 5.57% a year on the balance.",
 		needed:
-			"The months in the agreement are needed to work out what that is a year on the balance.",
+			"Enter the months in the agreement to see what that is a year on the balance.",
 		details: "Add loan details (optional)",
 		left: "Months left",
 		owed: "Amount still owed (optional)",
@@ -1349,7 +1349,7 @@ const FORMS_222 = {
 		months: "Tempoh perjanjian dalam bulan (pilihan)",
 		about: "Itu lebih kurang 5.57% setahun atas baki.",
 		needed:
-			"Tempoh perjanjian dalam bulan diperlukan untuk mengira kadar itu setahun atas baki.",
+			"Masukkan tempoh perjanjian dalam bulan untuk melihat kadar itu setahun atas baki.",
 		details: "Tambah butiran pinjaman (pilihan)",
 		left: "Baki bulan",
 		owed: "Baki yang masih terhutang (pilihan)",
