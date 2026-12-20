@@ -604,6 +604,110 @@ test("#420 pictures by the tile's width: month cells, loans by kind and own agai
 	}
 });
 
+// #421: EPF retirement savings. What you own's Akaun Persaraan of RM 45,000 on RM 5,000 at 30: the
+// #64 example, RM 787,000 at the median, RM 691,000 to RM 952,000.
+test("#421 EPF retirement savings: the Simulator's Your map figures, its range and source, and the curve from 16rem on every desktop column count", async ({
+	page,
+}) => {
+	await seed(page, { items: OWNED });
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await openMap(page);
+	const figure = page.locator('[data-tile="retire"] [data-figure="retire"]');
+	expect({
+		median: await figure.getAttribute("data-sen"),
+		low: await figure.getAttribute("data-low"),
+		high: await figure.getAttribute("data-high"),
+		now: await figure.getAttribute("data-now"),
+	}).toEqual({
+		median: "78700000",
+		low: "69100000",
+		high: "95200000",
+		now: "4500000",
+	});
+	const tile = page.locator('[data-tile="retire"]');
+	await expect(tile).toContainText(
+		/Between RM\s691,000 and RM\s952,000, from the lowest to the highest dividend\./,
+	);
+	await expect(tile).toContainText(
+		/Source: EPF, Retirement Income Adequacy, \d{4}\. Checked /,
+	);
+	await expect(
+		tile.getByRole("img", {
+			name: /^Your EPF retirement savings from RM 45,000 now, at 30, to about RM 787,000 at 60 at the median dividend\. The dashed line is EPF's Basic Savings at 60, RM [\d,]+\.$/,
+		}),
+	).toBeVisible();
+	// The same two amounts as the Simulator's Your map line, from the same storage.
+	await page.goto("/simulator");
+	const line = page.locator('[data-line="your-map"]');
+	await expect(line).toContainText(/RM\s691,000/);
+	await expect(line).toContainText(/RM\s952,000/);
+	// The tile opens the Simulator.
+	await openMap(page);
+	await page.locator('[data-tile="retire"] h2 a').click();
+	await expect(page).toHaveURL(/\/simulator$/);
+
+	// The curve by the tile's width, as #420's pictures: from 16rem, drawn at its full size.
+	const seen: number[] = [];
+	for (const [width, text, desktop] of [
+		[320, 200, false],
+		[390, 100, false],
+		[840, 100, true],
+		[1000, 100, true],
+		[1160, 100, true],
+		[1440, 100, true],
+	] as const) {
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, text);
+		await openMap(page);
+		const p = await tile.evaluate((li) => {
+			const curve = li.querySelector<HTMLElement>('[data-picture="curve"]');
+			const svg = curve?.querySelector("svg")?.getBoundingClientRect();
+			return {
+				rem:
+					(
+						li.querySelector("[data-tile-variant]") as HTMLElement
+					).getBoundingClientRect().width /
+					Number.parseFloat(
+						getComputedStyle(document.documentElement).fontSize,
+					),
+				shown: curve !== null && getComputedStyle(curve).display !== "none",
+				drawn: (svg?.width ?? 0) > 0 && (svg?.height ?? 0) > 0,
+			};
+		});
+		seen.push(p.rem);
+		const at = `${width}px ${text}%: ${p.rem.toFixed(1)}rem`;
+		expect(p.shown, at).toBe(p.rem >= 16);
+		expect(p.drawn, at).toBe(p.shown);
+		if (desktop) expect(p.shown, at).toBe(true);
+		expect(await outOfTiles(page), at).toEqual([]);
+	}
+	expect(seen.some((w) => w < 16)).toBe(true);
+	expect(seen.some((w) => w >= 16)).toBe(true);
+});
+
+for (const [prefix, epf] of [
+	["", "EPF"],
+	["/ms", "KWSP"],
+] as const)
+	test(`${prefix || "/en"}: #421 with no EPF on What you own, the EPF tile is a prompt that opens EPF's form there`, async ({
+		page,
+	}) => {
+		await seed(page);
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await openMap(page, prefix);
+		const tile = page.locator('[data-tile="retire"]');
+		await expect(tile.locator("[data-tile-variant]")).toHaveCSS(
+			"border-top-style",
+			"dashed",
+		);
+		await expect(tile.locator('[data-figure="retire"]')).toHaveCount(0);
+		await tile.locator("h2 a").click();
+		await expect(page).toHaveURL(
+			new RegExp(`${prefix}/what-you-own(#edit-epf)?$`),
+		);
+		await expect(page.getByRole("dialog")).toHaveAccessibleName(epf);
+	});
+
 test("Take-home: the strip in a tile under 28rem, Salary's BreakdownBar from 28rem, always exactly one", async ({
 	page,
 }) => {

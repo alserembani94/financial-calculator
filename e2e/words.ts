@@ -53,13 +53,11 @@ export const MALAY_HEADINGS = {
 export const MAP_LABELS = {
 	en: {
 		heading: "Your map",
-		savings: "Akaun Persaraan now",
-		figure: "About RM",
+		retire: "EPF retirement savings",
 	},
 	ms: {
 		heading: "Peta anda",
-		savings: "Baki Akaun Persaraan sekarang",
-		figure: "Lebih kurang RM",
+		retire: "Simpanan persaraan KWSP",
 	},
 } as const;
 

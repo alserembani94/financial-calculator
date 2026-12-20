@@ -853,27 +853,28 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 		{
 			state: "Details but no savings",
 			saved: { salary: 5000, age: 30 },
+			// The EPF tile asks for EPF savings on What you own (#421).
 			reach: (page) =>
-				page.getByText(/^Add your Akaun Persaraan above/).waitFor(),
+				page
+					.locator('[data-tile="retire"] a[href="/what-you-own#edit-epf"]')
+					.waitFor(),
 		},
 		{
-			// The largest figures, with the working open: every source note on the page.
-			state: "above Basic Savings, the working open",
+			// The largest figures, with the EPF tile's curve (#421).
+			state: "above Basic Savings, with the curve",
 			saved: { salary: 100000, age: 30, savings: 5_000_000 },
 			reach: async (page) => {
 				await page
 					.getByText(/^Above EPF's Basic Savings at 60 in all three/)
 					.waitFor();
-				// The path chart (#92) is in the measure, so axe covers it.
+				// The tile's curve (#421), named by its text alternative, so axe covers it: it shows in a
+				// tile from 16rem, so on a laptop's 1x1 tile, not 375px's.
+				await page.setViewportSize({ width: 1280, height: 800 });
 				await page
 					.getByRole("img", {
-						name: "Your EPF retirement savings from age 30 to 60, in today's ringgit",
+						name: /^Your EPF retirement savings from RM 5,000,000 now, at 30, /,
 					})
 					.waitFor();
-				await page
-					.getByRole("button", { name: "How this is worked out" })
-					.click();
-				await page.getByText(/^Each year's contributions/).waitFor();
 			},
 		},
 		{
@@ -899,9 +900,6 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 				savingsType: "syariah",
 			},
 			reach: async (page) => {
-				await expect(
-					page.getByRole("radio", { name: "Syariah savings" }),
-				).toBeChecked();
 				await page
 					.getByText(/^Below EPF's Basic Savings at 60 in all three/)
 					.waitFor();
@@ -911,27 +909,9 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 			state: "55 to 59",
 			saved: { salary: 5000, age: 57, savings: 100000 },
 			reach: async (page) => {
-				// Shown, and changed on What you own's EPF form (#311).
-				await page.locator('[data-figure="epf-now"]').waitFor();
-				await page
-					.getByRole("link", { name: "Edit on What you own" })
-					.waitFor();
-				await page.getByText(/^About RM/).waitFor();
-			},
-		},
-		{
-			// Entered before 55, now 57, and over 6 months ago: both notes under the figure.
-			state: "turned 55 since, entered long ago",
-			saved: {
-				salary: 5000,
-				age: 57,
-				savings: 45000,
-				band: "under-55",
-				enteredOn: "2025-01-15",
-			},
-			reach: async (page) => {
-				await page.getByText(/^At 55 KWSP moved your three accounts/).waitFor();
-				await page.getByText(/may show a newer amount\.$/).waitFor();
+				// Akaun 55 and Akaun Emas, entered on What you own (#311, #421).
+				await page.locator('[data-figure="retire"]').waitFor();
+				await page.getByText(/^Akaun 55 and Akaun Emas only/).waitFor();
 			},
 		},
 		{
@@ -955,34 +935,16 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 				// At 375px the breakdown is below the form, behind See your breakdown.
 				await page.getByRole("button", { name: "See your breakdown" }).click();
 				await page.getByRole("link", { name: "See Your map" }).click();
-				// Named, so it waits for /map's field, not Salary's while the route changes (CR94-1).
-				await page
-					.getByRole("textbox", { name: "Akaun Persaraan now" })
-					.fill("45000");
-				await page.getByText(/^About RM/).waitFor();
+				// The EPF tile, not Salary's page while the route changes (CR94-1).
+				await page.locator('[data-tile="retire"]').waitFor();
 				await page.getByText(/isn't letting Petawang keep it/).waitFor();
-			},
-		},
-		{
-			// Over the field's RM5,000,000: the field shows its error, in its error colours (CR94-3).
-			state: "a figure over the limit",
-			saved: { salary: 5000, age: 30, savings: 45000 },
-			reach: async (page) => {
-				await page.getByText(/^About RM/).waitFor();
-				const field = page.getByRole("textbox", {
-					name: "Akaun Persaraan now",
-				});
-				await field.fill("5000001");
-				await field.blur();
-				await page.getByText("Enter an amount up to RM5,000,000").waitFor();
-				await expect(field).toHaveAttribute("aria-invalid", "true");
 			},
 		},
 		{
 			state: "after Clear",
 			saved: { salary: 5000, age: 30, savings: 45000 },
 			reach: async (page) => {
-				await page.getByText(/^About RM/).waitFor();
+				await page.locator('[data-figure="retire"]').waitFor();
 				await page.getByRole("button", { name: "Clear saved details" }).click();
 				// It asks first (#223), then clears.
 				await page
@@ -1040,11 +1002,7 @@ test.describe("/map in each state (#88, #89, #90, #92, #94)", () => {
 			await page.setViewportSize({ width, height: 740 });
 			await setTextSize(page, textSize);
 			await page.goto("/map");
-			await page.getByText(/^About RM/).waitFor();
-			await page
-				.getByRole("button", { name: "How this is worked out" })
-				.click();
-			await page.getByText(/^Each year's contributions/).waitFor();
+			await page.locator('[data-figure="retire"]').waitFor();
 			expect(await sideways(page), `${width}px ${textSize}%`).toBe(0);
 		}
 	});
@@ -1066,7 +1024,7 @@ test.describe("the Malay pages (#114)", () => {
 		{
 			path: "/ms/map",
 			saved: { salary: 5000, age: 30, savings: 45000 },
-			ready: /^Lebih kurang RM/,
+			ready: /^Akaun Persaraan sahaja,/,
 		},
 		{ path: "/ms/commitments", ready: /./ },
 		{ path: "/ms/epf", ready: /./ },

@@ -15,8 +15,8 @@ const LINK = "gross=5123.45&age=37&epf=67891";
 const VALUES = ["5123", "67891", "gross", "epf="];
 
 const band = (page: Page, name = TITLE) => page.getByRole("region", { name });
-const field = (page: Page) =>
-	page.getByRole("textbox", { name: "Akaun Persaraan now" });
+/** The EPF retirement savings tile's figure (#421): `data-now` is the savings it starts from, in sen. */
+const retire = (page: Page) => page.locator('[data-figure="retire"]');
 
 /** Every request the page makes, with its body, from now on. */
 function recordRequests(page: Page): string[] {
@@ -34,7 +34,7 @@ test("opening a link: the values show, the address and history lose them, and no
 	await page.goto("/salary");
 	await page.goto(`/map?utm_source=chatgpt.com#${LINK}`);
 	await expect(band(page)).toBeVisible();
-	await expect(field(page)).toHaveValue(/67,891\.00/);
+	await expect(retire(page)).toHaveAttribute("data-now", "6789100");
 	await expect(page).toHaveURL(/\/map\?utm_source=chatgpt\.com$/);
 	expect(await page.evaluate(() => location.hash)).toBe("");
 	// Nothing saved to the device before Save.
@@ -71,7 +71,7 @@ test("a reload keeps the unsaved details; another tab doesn't see them", async (
 	await expect(band(page)).toBeVisible();
 	await page.reload();
 	await expect(band(page)).toBeVisible();
-	await expect(field(page)).toHaveValue(/67,891\.00/);
+	await expect(retire(page)).toHaveAttribute("data-now", "6789100");
 
 	const other = await context.newPage();
 	await other.goto("/map");
@@ -172,7 +172,7 @@ test("a link with nothing usable keeps the earlier unsaved details, with its not
 	await expect(
 		band(page).getByText("Some values in the link couldn't be used."),
 	).toBeVisible();
-	await expect(field(page)).toHaveValue(/67,891\.00/);
+	await expect(retire(page)).toHaveAttribute("data-now", "6789100");
 	await expect(page).toHaveURL(/\/map$/);
 });
 
@@ -194,10 +194,10 @@ test("Save as my details keeps them on this device: a reload and another tab sho
 	await page.reload();
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 	await expect(band(page)).toHaveCount(0);
-	await expect(field(page)).toHaveValue(/67,891\.00/);
+	await expect(retire(page)).toHaveAttribute("data-now", "6789100");
 	const other = await context.newPage();
 	await other.goto("/map");
-	await expect(field(other)).toHaveValue(/67,891\.00/);
+	await expect(retire(other)).toHaveAttribute("data-now", "6789100");
 	await other.close();
 });
 
@@ -212,7 +212,7 @@ test("a link opened on Salary: the same unsaved details on Your map and in Malay
 	await page.getByRole("link", { name: "See Your map" }).first().click();
 	await expect(page).toHaveURL(/\/map$/);
 	await expect(band(page)).toBeVisible();
-	await expect(field(page)).toHaveValue(/67,891\.00/);
+	await expect(retire(page)).toHaveAttribute("data-now", "6789100");
 	await page.getByRole("link", { name: "Bahasa Melayu" }).first().click();
 	await expect(page).toHaveURL(/\/ms\/map$/);
 	await expect(band(page, MALAY_TITLE)).toBeVisible();

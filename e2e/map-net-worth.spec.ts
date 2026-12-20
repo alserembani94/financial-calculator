@@ -132,7 +132,6 @@ const WORDS = {
 			`What you own ${own} What you owe ${owe}`,
 		prompt: "Add what you own to see this.",
 		link: "See What you own",
-		simulator: "Try your own figures in the Simulator",
 		ownH1: "What you own",
 		simulatorH1: "Simulator",
 	},
@@ -146,7 +145,6 @@ const WORDS = {
 			`Harta anda ${own} Jumlah yang anda berhutang ${owe}`,
 		prompt: "Tambah harta anda untuk melihat angka ini.",
 		link: "Lihat Harta anda",
-		simulator: "Cuba angka anda sendiri dalam Simulator",
 		ownH1: "Harta anda",
 		simulatorH1: "Simulator",
 	},
@@ -168,7 +166,7 @@ const SIZES = [
 for (const lang of ["en", "ms"] as const)
 	for (const size of SIZES) {
 		const W = WORDS[lang];
-		test(`${lang} ${size.name}: Your map's Net worth tile shows What you own's figures and links there; the Simulator's link goes to it`, async ({
+		test(`${lang} ${size.name}: Your map's Net worth tile shows What you own's figures and links there; the EPF tile's link goes to the Simulator`, async ({
 			page,
 		}) => {
 			const offsite = forbidOffsite(page);
@@ -198,8 +196,9 @@ for (const lang of ["en", "ms"] as const)
 				`${W.heading} RM 146,300.50 ${W.withoutEpf} RM 86,300.50 ${W.noBenchmark}${bar}${size.name === "laptop" ? ` ${W.link} →` : ""}`,
 			);
 
-			const simulator = page.getByRole("link", { name: W.simulator });
-			await expect(simulator).toBeVisible();
+			// The EPF retirement savings tile opens the Simulator (#421).
+			const simulator = page.locator('[data-tile="retire"] h2 a');
+			await expect(simulator).toHaveAttribute("href", `${W.prefix}/simulator`);
 			await simulator.click();
 			await expect(page).toHaveURL(new RegExp(`${W.prefix}/simulator$`));
 			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -254,7 +253,7 @@ for (const lang of ["en", "ms"] as const)
 				],
 			);
 			await page.goto(`${W.prefix}/map`);
-			await page.getByRole("link", { name: W.simulator }).waitFor();
+			await page.locator('[data-tile="retire"]').waitFor();
 			await expect(card(page)).toHaveCount(0);
 			const prompt = page.locator(
 				'[data-tile="networth"] [data-tile-variant="prompt"]',
