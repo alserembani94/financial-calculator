@@ -15,7 +15,7 @@ import { rulesFile } from "#/seo/rules-file";
 import { SalaryScreen } from "./SalaryScreen";
 import { clearSaved } from "./shared/test/clear-saved";
 import { clear, salaryStorageKey } from "./storage";
-import { ASSUMPTIONS, EMPTY } from "./wording";
+import { ASSUMPTIONS, EMPTY, OPTIONS_TEXT } from "./wording";
 
 const saved = (more: Record<string, unknown> = {}) =>
 	localStorage.setItem(
@@ -856,7 +856,7 @@ describe("Salary screen: hints for an adopted child and the wife deduction (#447
 		renderInApp(<SalaryScreen />);
 		const option = screen.getByRole("radio", { name: /^Divorced or widowed/ });
 		expect(option.closest("label")).toHaveTextContent(
-			"Divorced or widowedAlso for a single person with an adopted child, as LHDN groups them together.",
+			"Divorced or widowedAlso for a single person with an adopted child: LHDN groups them with divorced or widowed people.",
 		);
 		expect(option).toHaveAttribute("value", "divorced-or-widowed");
 		expect(screen.getByRole("radio", { name: "Single" })).toBeInTheDocument();
@@ -868,7 +868,9 @@ describe("Salary screen: hints for an adopted child and the wife deduction (#447
 		expect(
 			screen.getByRole("switch", { name: "Include the deduction for a wife" }),
 		).toHaveAccessibleDescription(
-			"PPZ lets a husband deduct RM5,000 a year for his wife. PPZ publishes no deduction for a husband.",
+			"PPZ lets a husband deduct RM 5,000 a year for his wife. PPZ publishes no deduction for a husband.",
 		);
+		// brand.md: "RM 5,000" with a no-break space (PM447-4).
+		expect(OPTIONS_TEXT.wife.help).toContain("RM\u00a05,000");
 	});
 });

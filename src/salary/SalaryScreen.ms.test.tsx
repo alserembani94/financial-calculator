@@ -406,7 +406,7 @@ describe("Salary screen in Malay: hints for an adopted child and the wife deduct
 			name: /^Bercerai atau kematian pasangan/,
 		});
 		expect(option.closest("label")).toHaveTextContent(
-			"Bercerai atau kematian pasanganJuga untuk orang bujang yang mempunyai anak angkat, kerana LHDN meletakkan mereka dalam kumpulan yang sama.",
+			"Bercerai atau kematian pasanganJuga untuk orang bujang yang mempunyai anak angkat: LHDN meletakkan mereka sekumpulan dengan orang yang bercerai atau kematian pasangan.",
 		);
 	});
 
@@ -416,7 +416,8 @@ describe("Salary screen in Malay: hints for an adopted child and the wife deduct
 		expect(
 			screen.getByRole("switch", { name: "Sertakan potongan untuk isteri" }),
 		).toHaveAccessibleDescription(
-			"PPZ membenarkan suami menolak RM5,000 setahun untuk isterinya. PPZ tidak menerbitkan sebarang potongan untuk suami.",
+			"PPZ membenarkan suami menolak RM 5,000 setahun untuk isterinya. PPZ tidak menyediakan potongan untuk suami.",
 		);
+		expect(ms.OPTIONS_TEXT.wife.help).toContain("RM\u00a05,000");
 	});
 });

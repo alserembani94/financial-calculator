@@ -40,7 +40,7 @@ export const FIELDS = {
 		 * (pcb.md §2); nothing wider is claimed.
 		 */
 		divorcedHelp:
-			"Also for a single person with an adopted child, as LHDN groups them together.",
+			"Also for a single person with an adopted child: LHDN groups them with divorced or widowed people.",
 	},
 	children: {
 		label: "Children under 18",
@@ -241,7 +241,7 @@ export const OPTIONS_TEXT = {
 	wife: {
 		label: "Include the deduction for a wife",
 		/** The second sentence is a draft (#447): zakat.md §2, "Gender / spouse". */
-		help: "PPZ lets a husband deduct RM5,000 a year for his wife. PPZ publishes no deduction for a husband.",
+		help: "PPZ lets a husband deduct RM\u00a05,000 a year for his wife. PPZ publishes no deduction for a husband.",
 	},
 } as const;
 
