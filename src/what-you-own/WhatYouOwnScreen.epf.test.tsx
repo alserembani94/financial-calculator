@@ -85,6 +85,8 @@ epfCases({
 	errRoute: "Please choose how it's paid.",
 	errAgeRequired: "Enter your age",
 	errAgeRange: "Enter an age from 15 to 99",
+	errAgeNotWhole: "Enter your age in whole years",
+	errNegative: "Please enter an amount of RM 0.00 or more.",
 	accountsLine: (p, s, f) => `Persaraan ${p} · Sejahtera ${s} · Fleksibel ${f}`,
 	accounts55Line: (a, e) => `Akaun 55 ${a} · Akaun Emas ${e}`,
 	voluntaryLine: (amount, route) => `Adding ${amount} a month through ${route}`,

@@ -322,6 +322,7 @@ export const EPF: Words<typeof en.EPF> = {
 		route: "Sila pilih cara caruman ini dibayar.",
 		ageRequired: "Sila masukkan umur anda",
 		ageRange: "Sila masukkan umur dari 15 hingga 99",
+		ageNotWhole: "Sila masukkan umur anda dalam tahun penuh",
 	},
 };
 
@@ -430,6 +431,8 @@ export const FORM: Words<typeof en.FORM> = {
 	errors: {
 		empty: "Sila masukkan nilai, atau buang item ini.",
 		zero: `Sila masukkan jumlah melebihi ${formatRinggit(0)}, atau buang item ini.`,
+		// Draf (#436).
+		negative: `Sila masukkan jumlah ${formatRinggit(0)} atau lebih.`,
 		"too-large": (typed) =>
 			`${typed} melebihi had halaman ini (${formatRinggit(VALUE_MAX)} setiap item).`,
 		// Draf (§24, QA315-4).

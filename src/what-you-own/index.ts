@@ -158,6 +158,21 @@ export interface YearAmount {
 }
 
 /**
+ * Why a year's amount paid in or taken out, as typed, can't be saved (#315): below 0.00, which the
+ * field keeps as typed (#436), or over `VALUE_MAX`. Empty is none: the field is optional.
+ */
+export const yearAmountProblem = (
+	amount: Sen | null,
+): "negative" | "year-too-large" | null =>
+	amount === null
+		? null
+		: amount < 0
+			? "negative"
+			: amount > VALUE_MAX
+				? "year-too-large"
+				: null;
+
+/**
  * A fixed deposit's rate a year, in hundredths of a percent (#315, #278 item 10): 0.00% or more, as
  * spec #306's "Limits" give deposits and schemes. The 50.00% cap is a new limit, not the spec's
  * (it gives deposits no upper bound): storage needs a bound, no deposit pays near it, and it catches

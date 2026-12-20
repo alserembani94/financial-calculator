@@ -101,6 +101,8 @@ epfCases({
 	errRoute: "Sila pilih cara caruman ini dibayar.",
 	errAgeRequired: "Sila masukkan umur anda",
 	errAgeRange: "Sila masukkan umur dari 15 hingga 99",
+	errAgeNotWhole: "Sila masukkan umur anda dalam tahun penuh",
+	errNegative: "Sila masukkan jumlah RM 0.00 atau lebih.",
 	accountsLine: (p, s, f) => `Persaraan ${p} · Sejahtera ${s} · Fleksibel ${f}`,
 	accounts55Line: (a, e) => `Akaun 55 ${a} · Akaun Emas ${e}`,
 	voluntaryLine: (amount, route) =>

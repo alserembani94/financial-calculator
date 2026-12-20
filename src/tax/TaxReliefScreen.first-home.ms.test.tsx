@@ -44,6 +44,8 @@ firstHomeCases({
 	interestField: (year) => `Faedah yang dibayar pada tahun ${year}`,
 	interestHint:
 		"Daripada penyata tahunan bank anda. Hanya faedah yang dikira, bukan seluruh ansuran.",
+	interestNegative:
+		"Sila masukkan jumlah melebihi RM 0.00, atau biarkan kosong.",
 	islamic:
 		"Bagi pembiayaan perumahan Islam, keuntungan yang dibayar dikira dengan cara yang sama.",
 	estimate: (interest, year) =>

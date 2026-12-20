@@ -58,7 +58,7 @@ describe("MoneyField", () => {
 		expect(onChange).not.toHaveBeenCalled();
 	});
 
-	it("hands out the amount as shown, live and on leaving", async () => {
+	it("refuses a third decimal place, so nothing typed is rounded away (#436)", async () => {
 		const user = userEvent.setup();
 		const onLiveChange = vi.fn();
 		const onChange = vi.fn();
@@ -71,10 +71,68 @@ describe("MoneyField", () => {
 		);
 		const input = screen.getByRole("textbox");
 		await user.type(input, "1.005");
-		expect(onLiveChange).toHaveBeenLastCalledWith(101);
+		expect(input).toHaveValue("1.00");
+		expect(onLiveChange).toHaveBeenLastCalledWith(100);
 		await user.tab();
-		expect(input).toHaveValue(`RM${nbsp}1.01`);
-		expect(onChange).toHaveBeenLastCalledWith(101);
+		expect(input).toHaveValue(`RM${nbsp}1.00`);
+		expect(onChange).toHaveBeenLastCalledWith(100);
+	});
+
+	it("refuses a pasted amount with more decimal places than ringgit has", async () => {
+		const user = userEvent.setup();
+		const onLiveChange = vi.fn();
+		renderInApp(
+			<MoneyField label="Monthly salary" onLiveChange={onLiveChange} />,
+		);
+		const input = screen.getByRole("textbox");
+		await user.click(input);
+		await user.paste("1.005");
+		expect(input).toHaveValue("");
+		expect(onLiveChange).not.toHaveBeenCalled();
+	});
+
+	it("adds no digits after the sen when typed at the end of a formatted amount (#436)", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		renderInApp(
+			<MoneyField
+				label="Akaun Persaraan"
+				defaultValue={0}
+				onChange={onChange}
+			/>,
+		);
+		const input = screen.getByRole("textbox");
+		// A click leaves the caret at the end, after the sen.
+		await user.click(input);
+		await user.keyboard("{End}68000");
+		expect(input).toHaveValue(`RM${nbsp}0.00`);
+		await user.tab();
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it("keeps a minus sign whatever minValue is, for the screen to check (#436)", async () => {
+		const user = userEvent.setup();
+		const onLiveChange = vi.fn();
+		const onChange = vi.fn();
+		renderInApp(
+			<MoneyField
+				label="Instalment"
+				onLiveChange={onLiveChange}
+				onChange={onChange}
+			/>,
+		);
+		const input = screen.getByRole("textbox");
+		await user.type(input, "-500");
+		expect(input).toHaveValue("-500");
+		expect(onLiveChange.mock.calls.map(([sen]) => sen)).toEqual([
+			null,
+			-500,
+			-5000,
+			-50000,
+		]);
+		await user.tab();
+		expect(input).toHaveValue(`-RM${nbsp}500.00`);
+		expect(onChange).toHaveBeenLastCalledWith(-50000);
 	});
 
 	it("keeps what's typed when its live value comes back as its value", async () => {

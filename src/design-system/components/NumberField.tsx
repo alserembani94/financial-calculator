@@ -93,11 +93,14 @@ export type NumberFieldProps = NumberFieldBaseProps &
  * Free entry is a plain text box that reads and formats the number itself, so
  * screen readers hear what's typed and nothing else. (React Aria's spin button
  * announced the whole value on every keystroke, with no way to turn it off.)
- * Values outside `minValue`/`maxValue` stay as typed there, so the screen can
- * say what to do; check them and pass `isInvalid`. Its phone keypad has no
- * minus key, so use free entry for numbers that aren't negative. The stepper keeps React
- * Aria's spin button, where each press should be heard, and holds the value
- * within its limits.
+ * Values outside `minValue`/`maxValue` stay as typed there, a minus sign
+ * included, so the screen can say what to do; check them and pass `isInvalid`.
+ * The limits never refuse a key: a refused minus once let "-500" in as 500
+ * (#436). Money takes no more decimal places than it shows, and a whole-number
+ * field keeps "27.5" as typed, so nothing typed is rounded away. Its phone
+ * keypad has no minus key, so use free entry for numbers that aren't negative.
+ * The stepper keeps React Aria's spin button, where each press should be heard,
+ * and holds the value within its limits.
  *
  * **Use it** for any number someone enters. For money, pass
  * `formatOptions={{ style: "currency", currency: "MYR" }}` and convert the
@@ -202,12 +205,24 @@ function parseNumber(parser: NumberParser, text: string): number | null {
 	return Number.isFinite(n) ? n : null;
 }
 
-/** The number as the format shows it: "1.005" in ringgit shows RM 1.01, so it gives 1.01. */
+/** The number as the format shows it: "1.23456" shows 1.235, so it gives 1.235. */
 const asShown = (
 	parser: NumberParser,
-	formatter: NumberFormatter,
+	format: (n: number) => string,
 	n: number | null,
-) => (n === null ? null : parser.parse(formatter.format(n)));
+) => (n === null ? null : parser.parse(format(n)));
+
+/**
+ * How many digits `text` has after its decimal separator, as `formatter` writes it ("." in en-MY
+ * and ms-MY). None without one.
+ */
+function fractionDigits(formatter: NumberFormatter, text: string) {
+	const decimal = formatter
+		.formatToParts(1.5)
+		.find((part) => part.type === "decimal")?.value;
+	const at = decimal === undefined ? -1 : text.indexOf(decimal);
+	return at === -1 ? 0 : (text.slice(at + 1).match(/\p{Nd}/gu)?.length ?? 0);
+}
 
 /** Equal numbers, counting "no number" (null, undefined, NaN) as one value. */
 const sameNumber = (
@@ -222,16 +237,22 @@ const afterInput = (input: HTMLInputElement, data: string) =>
 	input.value.slice(input.selectionEnd ?? input.value.length);
 
 const formatNumber = (
-	formatter: NumberFormatter,
+	format: (n: number) => string,
 	n: number | null | undefined,
-) =>
-	n === undefined || n === null || Number.isNaN(n) ? "" : formatter.format(n);
+) => (n === undefined || n === null || Number.isNaN(n) ? "" : format(n));
+
+/** The most decimal places a whole-number field keeps of what's typed, so "27.5" stays 27.5. */
+const TYPED_DECIMALS = 10;
 
 /**
  * Free entry: a plain text box. It refuses typing that couldn't become a number, reports the
  * number as typed through `onLiveChange`, and formats and calls `onChange` on leaving the field or
- * Enter. Values outside `minValue`/`maxValue` stay as typed. The phone keypad (numeric or decimal)
- * has no minus key, so free entry is for numbers that aren't negative.
+ * Enter. Values outside `minValue`/`maxValue` stay as typed, a minus sign included: the limits
+ * never refuse a key, so the caller's own check shows what's wrong (#436). Money refuses a digit
+ * past the format's decimal places (a third after "." in ringgit), so typing can't round away.
+ * A whole-number field takes a decimal point and keeps "27.5" as 27.5, for the caller to say
+ * it isn't whole. The phone keypad (numeric or decimal) has no minus key, so free entry is for
+ * numbers that aren't negative.
  */
 function TypedNumberField({
 	label,
@@ -245,8 +266,9 @@ function TypedNumberField({
 	value,
 	defaultValue,
 	onChange,
-	minValue,
-	maxValue,
+	// Limits are the caller's to check (#436): they never refuse a key here.
+	minValue: _min,
+	maxValue: _max,
 	onBlur,
 	onKeyDown,
 	// Stepper-only props: a text box has no use for them.
@@ -261,32 +283,47 @@ function TypedNumberField({
 	...props
 }: NumberFieldProps) {
 	const { locale } = useLocale();
-	const parser = new NumberParser(locale, formatOptions);
-	const formatter = new NumberFormatter(locale, formatOptions);
+	const strict = new NumberFormatter(locale, formatOptions);
+	const shown = strict.resolvedOptions();
+	const money = shown.style === "currency";
+	// A whole-number field reads and shows a fraction typed, rather than refusing the point and
+	// turning "27.5" into 275 (#436). A whole number shows as before: no decimal places are added.
+	const wholeOnly = shown.maximumFractionDigits === 0 && !money;
+	const readOptions = wholeOnly
+		? { ...formatOptions, maximumFractionDigits: TYPED_DECIMALS }
+		: formatOptions;
+	const parser = new NumberParser(locale, readOptions);
+	const formatter = new NumberFormatter(locale, readOptions);
+	const format = (n: number) => formatter.format(n);
 	const [text, setText] = useState(() =>
-		formatNumber(formatter, value ?? defaultValue),
+		formatNumber(format, value ?? defaultValue),
 	);
 	// The last number handed out (or given), so `onChange` fires only on a change.
 	const [committed, setCommitted] = useState(() => value ?? defaultValue);
+	// No limits here: with `minValue` 0 or more, React Aria's check refuses a minus sign, and the
+	// digits after it went in as a positive number (#436). The caller checks the range.
 	const isValid = (next: string) =>
-		next.trim() === "" || parser.isValidPartialNumber(next, minValue, maxValue);
+		next.trim() === "" ||
+		(parser.isValidPartialNumber(next) &&
+			(!money ||
+				fractionDigits(strict, next) <= (shown.maximumFractionDigits ?? 0)));
 	// A controlled value changed from outside replaces the text ("derive state while rendering"),
 	// unless it's the number already typed: a parent feeding `onLiveChange` back as `value`.
 	const [seen, setSeen] = useState(value);
 	if (!Object.is(value, seen)) {
 		setSeen(value);
 		if (
-			!sameNumber(value, asShown(parser, formatter, parseNumber(parser, text)))
+			!sameNumber(value, asShown(parser, format, parseNumber(parser, text)))
 		) {
 			setCommitted(value);
-			setText(formatNumber(formatter, value));
+			setText(formatNumber(format, value));
 		}
 	}
 	const commit = () => {
 		// Hand out the number as shown, rounded by the format ("1.23456" shows and gives 1.235).
-		const n =
-			asShown(parser, formatter, parseNumber(parser, text)) ?? Number.NaN;
-		setText(formatNumber(formatter, n));
+		// Money can't be typed past its decimal places, so it never rounds here.
+		const n = asShown(parser, format, parseNumber(parser, text)) ?? Number.NaN;
+		setText(formatNumber(format, n));
 		if (sameNumber(n, committed)) return;
 		setCommitted(n);
 		onChange?.(n);
@@ -294,23 +331,19 @@ function TypedNumberField({
 		// replaces this on the next render; if it keeps its old value, that's what shows.
 		if (value !== undefined) {
 			setCommitted(value);
-			setText(formatNumber(formatter, value));
+			setText(formatNumber(format, value));
 		}
 	};
 	return (
 		<RACTextField
 			{...props}
 			value={text}
-			inputMode={
-				formatter.resolvedOptions().maximumFractionDigits === 0
-					? "numeric"
-					: "decimal"
-			}
+			inputMode={shown.maximumFractionDigits === 0 ? "numeric" : "decimal"}
 			onChange={(next) => {
 				// A backstop for paste and drop; typed keys are refused before they land.
 				if (!isValid(next)) return;
 				setText(next);
-				onLiveChange?.(asShown(parser, formatter, parseNumber(parser, next)));
+				onLiveChange?.(asShown(parser, format, parseNumber(parser, next)));
 			}}
 			onBlur={(event) => {
 				commit();

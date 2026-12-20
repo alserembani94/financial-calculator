@@ -31,14 +31,13 @@ export interface MoneyFieldProps
 	/** The smallest amount allowed, in sen. @default 0 */
 	minValue?: Sen;
 	/**
-	 * The largest amount allowed, in sen. With `minValue`, it only limits what can be typed (no
-	 * minus sign when `minValue` is 0 or more); an amount outside them stays as typed, for the
-	 * screen to check.
+	 * The largest amount allowed, in sen. Neither limit refuses typing: an amount outside them,
+	 * a minus sign included, stays as typed, for the screen to check and say what to do (#436).
 	 */
 	maxValue?: Sen;
 	/**
 	 * Called on every keystroke with the amount as typed, in whole sen, or `null` while it isn't an
-	 * amount yet. Use it to update a result once typing pauses; `onChange` still fires only on
+	 * amount yet ("-" alone). Use it to update a result once typing pauses; `onChange` still fires only on
 	 * leaving the field or Enter.
 	 */
 	onLiveChange?: (sen: Sen | null) => void;
@@ -54,8 +53,8 @@ export interface MoneyFieldProps
  * use it** for percentages or counts (use `NumberField`), or for amounts the
  * app works out (show those with `AmountRow` or `ResultFigure`).
  *
- * **Default variant:** there's one. Amounts can't go below RM 0 unless
- * `minValue` says otherwise.
+ * **Default variant:** there's one. A minus sign can be typed whatever
+ * `minValue` says: check the amount and show an error for one below it.
  *
  * **Good:**
  * ```tsx
@@ -69,7 +68,9 @@ export interface MoneyFieldProps
  * <NumberField label="Monthly salary" onChange={(rm) => setSalary(rm)} />  // ringgit floats drift; use sen
  * ```
  *
- * **States:** as `NumberField` (hovered, focused, invalid, disabled). Rounding
+ * **States:** as `NumberField` (hovered, focused, invalid, disabled). A third
+ * decimal place can't be typed, so "1.005" never becomes RM 1.01 unseen
+ * (#436). Rounding
  * to the sen happens here, at the edge, so the rest of the app only ever sees
  * whole sen. "RM" sits inside the value once it's formatted, and pasting
  * "RM 3,500.50" works.

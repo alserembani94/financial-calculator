@@ -50,6 +50,8 @@ export const salaryError: Words<typeof en.salaryError> = (errors) => {
 
 export const ageError: Words<typeof en.ageError> = (errors) => {
 	if (errors.includes("age-required")) return "Sila masukkan umur anda";
+	if (errors.includes("age-not-whole"))
+		return "Sila masukkan umur anda dalam tahun penuh";
 	if (errors.includes("age-out-of-range"))
 		return "Sila masukkan umur dari 15 hingga 99";
 	return undefined;

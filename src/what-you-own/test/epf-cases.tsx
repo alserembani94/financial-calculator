@@ -73,6 +73,10 @@ export interface EpfWords {
 	errRoute: string;
 	errAgeRequired: string;
 	errAgeRange: string;
+	/** An age typed with a fraction (#436). Draft. */
+	errAgeNotWhole: string;
+	/** An amount typed below 0.00 (#436). Draft. */
+	errNegative: string;
 	/** The list's lines (copy §5, §19). */
 	accountsLine: (p: string, s: string, f: string) => string;
 	accounts55Line: (a: string, e: string) => string;
@@ -214,7 +218,7 @@ export function epfCases(W: EpfWords) {
 	const total = () => read(sheet().querySelector('[data-figure="total"]'));
 
 	describe(`${W.path}: EPF by account, shared with Your map (#311)`, () => {
-		it("is listed before anything is entered, and its form asks the age when none is saved: no Back, no Remove, each account 0.00 until typed", async () => {
+		it("is listed before anything is entered, and its form asks the age when none is saved: no Back, no Remove, each account empty until typed (#436)", async () => {
 			const user = userEvent.setup();
 			const { container } = await visit();
 			expect(read(epfRow())).toBe(
@@ -230,8 +234,9 @@ export function epfCases(W: EpfWords) {
 			const age = box(W.age);
 			await waitFor(() => expect(age).toHaveFocus());
 			expect(age).toHaveAccessibleDescription(W.ageHelp);
+			// Empty, not RM 0.00: a click puts the caret after the sen (#436).
 			for (const label of [W.persaraan, W.sejahtera, W.fleksibel])
-				expect(shown(label)).toBe("RM 0.00");
+				expect(shown(label)).toBe("");
 			expect(
 				within(form).queryByRole("textbox", { name: W.akaun55 }),
 			).toBeNull();
@@ -422,7 +427,7 @@ export function epfCases(W: EpfWords) {
 			expect(
 				within(sheet()).queryByRole("textbox", { name: W.akaun55 }),
 			).toBeNull();
-			expect(shown(W.persaraan)).toBe("RM 0.00");
+			expect(shown(W.persaraan)).toBe("");
 			expect(within(sheet()).getByText(message(W.intro))).toBeInTheDocument();
 			expect(box(W.invest)).toHaveAccessibleDescription(W.investHelp);
 			await user.clear(box(W.age));
@@ -461,6 +466,72 @@ export function epfCases(W: EpfWords) {
 			await type(W.sejahtera, "5000000");
 			await save();
 			await waitFor(() => expect(box(W.monthly)).toHaveFocus());
+			expect(kept()).toBeNull();
+		});
+
+		it("takes a click and typing in a new item's account: it starts empty, not RM 0.00 (#436)", async () => {
+			salary();
+			const user = userEvent.setup();
+			await visit();
+			await user.click(editEpf());
+			// A click leaves the caret at the end of what's there.
+			await user.click(box(W.persaraan));
+			await user.keyboard("{End}68000");
+			expect(shown(W.persaraan)).toBe("68000");
+			await user.tab();
+			expect(shown(W.persaraan)).toBe("RM 68,000.00");
+			expect(total()).toBe(norm(`${W.total} RM 68,000.00`));
+			await save();
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(keptEpf()?.epf).toEqual({
+				persaraan: 6_800_000,
+				sejahtera: 0,
+				fleksibel: 0,
+			});
+		});
+
+		it("keeps a minus sign as typed and says so in each field, saving nothing (#436)", async () => {
+			salary();
+			const user = userEvent.setup();
+			await visit();
+			await user.click(editEpf());
+			await type(W.sejahtera, "-500");
+			expect(shown(W.sejahtera)).toBe("-500");
+			await user.type(box(W.monthly), "-100");
+			// Formatted as typed, minus sign and all, once left.
+			expect(shown(W.sejahtera)).toBe("-RM 500.00");
+			await user.type(box(W.invest), "-5");
+			const paid = sheet().querySelector<HTMLInputElement>("#epf-paid");
+			if (!paid) throw new Error("no paid-in field");
+			await user.type(paid, "-1");
+			await save();
+			// The account, the voluntary amount, i-Invest and the amount paid in, each with its own.
+			expect(within(sheet()).getAllByText(message(W.errNegative))).toHaveLength(
+				4,
+			);
+			await waitFor(() => expect(box(W.sejahtera)).toHaveFocus());
+			await type(W.sejahtera, "500");
+			await save();
+			await waitFor(() => expect(box(W.monthly)).toHaveFocus());
+			await type(W.monthly, "0");
+			await save();
+			await waitFor(() => expect(box(W.invest)).toHaveFocus());
+			await type(W.invest, "0");
+			await save();
+			await waitFor(() => expect(paid).toHaveFocus());
+			expect(kept()).toBeNull();
+		});
+
+		it("keeps an age typed with a fraction and says it isn't whole, rather than reading 27.5 as 275 (#436)", async () => {
+			const user = userEvent.setup();
+			await visit();
+			await user.click(editEpf());
+			await user.type(box(W.age), "27.5");
+			expect(shown(W.age)).toBe("27.5");
+			await save();
+			expect(
+				within(sheet()).getByText(message(W.errAgeNotWhole)),
+			).toBeInTheDocument();
 			expect(kept()).toBeNull();
 		});
 

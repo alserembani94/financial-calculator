@@ -32,6 +32,7 @@ export const FIELD: Words<typeof en.FIELD> = {
 			? "Jumlahkan baki kedua-\u2060dua akaun."
 			: "Ada di skrin utama aplikasi KWSP dan di bahagian Simpanan, atau dalam i\u2060-\u2060Akaun.",
 	overLimit: "Sila masukkan jumlah sehingga RM5,000,000",
+	negative: "Sila masukkan jumlah RM0 atau lebih",
 	entered: (enteredOn, stale) =>
 		stale
 			? `Dimasukkan pada ${formatDate(enteredOn, "ms")}. Penyata KWSP anda mungkin menunjukkan jumlah yang lebih baharu.`

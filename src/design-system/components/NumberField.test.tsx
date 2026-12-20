@@ -217,6 +217,64 @@ describe("NumberField", () => {
 		expect(input).toHaveValue("5");
 	});
 
+	it("keeps a minus sign when minValue is 0 or more, for the screen to check (#436)", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		renderInApp(
+			<NumberField
+				label="Months left"
+				formatOptions={{ maximumFractionDigits: 0 }}
+				minValue={0}
+				onChange={onChange}
+			/>,
+		);
+		const input = screen.getByRole("textbox");
+		await user.type(input, "-3");
+		expect(input).toHaveValue("-3");
+		await user.tab();
+		expect(input).toHaveValue("-3");
+		expect(onChange).toHaveBeenLastCalledWith(-3);
+	});
+
+	it("keeps a fraction typed in a whole-number field, for the screen to check (#436)", async () => {
+		const user = userEvent.setup();
+		const onLiveChange = vi.fn();
+		const onChange = vi.fn();
+		renderInApp(
+			<NumberField
+				label="Age"
+				formatOptions={{ maximumFractionDigits: 0 }}
+				minValue={0}
+				onLiveChange={onLiveChange}
+				onChange={onChange}
+			/>,
+		);
+		const input = screen.getByRole("textbox");
+		await user.type(input, "27.5");
+		expect(input).toHaveValue("27.5");
+		expect(onLiveChange.mock.calls.map(([n]) => n)).toEqual([2, 27, 27, 27.5]);
+		await user.tab();
+		expect(input).toHaveValue("27.5");
+		expect(onChange).toHaveBeenLastCalledWith(27.5);
+	});
+
+	it("shows a whole number in a whole-number field's own format", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		renderInApp(
+			<NumberField
+				label="Months left"
+				formatOptions={{ maximumFractionDigits: 0 }}
+				onChange={onChange}
+			/>,
+		);
+		const input = screen.getByRole("textbox");
+		await user.type(input, "1200.");
+		await user.tab();
+		expect(input).toHaveValue("1,200");
+		expect(onChange).toHaveBeenLastCalledWith(1200);
+	});
+
 	it("hands out the number as shown, rounded by the format", async () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();

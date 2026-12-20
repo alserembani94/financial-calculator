@@ -425,6 +425,19 @@ describe("Your map in Malay (#112)", () => {
 			await screen.findByText("Sila masukkan jumlah sehingga RM5,000,000"),
 		).toBeInTheDocument();
 	});
+
+	it("below 0: the error says what to enter, in Malay (#436)", async () => {
+		saved();
+		await visit("/ms/map");
+		const user = userEvent.setup();
+		const field = screen.getByRole("textbox", {
+			name: "Baki Akaun Persaraan sekarang",
+		});
+		await user.type(field, "-500{Enter}");
+		expect(
+			await screen.findByText("Sila masukkan jumlah RM0 atau lebih"),
+		).toBeInTheDocument();
+	});
 });
 
 describe("Your map in Malay: DSR and NDI from Commitments (#228, copy §12)", () => {
