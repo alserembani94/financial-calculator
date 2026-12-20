@@ -592,7 +592,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"simulator.PARTS.whatIf": { rate: [550] },
 	"simulator.PARTS.deposit": { rate: [300] },
 	"simulator.PARTS.editLabel": { name: ["EPF"] },
-	"simulator.PARTS.rateError": { market: [-5_000, 5_000], scheme: [0, 5_000] },
+	"simulator.PARTS.rateError": { market: [-5_000, 5_000], scheme: [0, 1_500] },
 	"map.CHART.reading": {
 		projected: [READING, true],
 		now: [READING, false],
