@@ -4,8 +4,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Briefcase, Wallet } from "lucide-react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { renderInApp } from "../test/render";
 import { Tile, TileFigure } from "./Tile";
@@ -63,7 +64,10 @@ describe("Tile", () => {
 			<Tile title="Take-home" icon={Briefcase} href="/salary" />,
 		);
 		const root = container.querySelector("[data-tile-variant]") as HTMLElement;
-		expect(root.className).toContain("has-[a:focus-visible]:outline-2");
+		expect(root.className).toContain(
+			"has-[[data-tile-title]:focus-visible]:outline-2",
+		);
+		expect(screen.getByRole("link")).toHaveAttribute("data-tile-title");
 		expect(screen.getByRole("link").className).toContain("after:inset-0");
 		// The header isn't positioned, so the link's ::after reaches the tile, which is.
 		expect(root.className).toMatch(/(^| )relative( |$)/);
@@ -223,5 +227,113 @@ describe("TileFigure", () => {
 			"data-sen",
 			"426820",
 		);
+	});
+});
+
+describe("Tile while arranging (#424)", () => {
+	const arranged = (picked: boolean, actionAt?: "top" | "bottom") => ({
+		label: "Take-home, row 1 column 3, size wide",
+		describedBy: "help",
+		picked,
+		onPress: vi.fn(),
+		onKeyDown: vi.fn(),
+		action: <button type="button">Options for Take-home</button>,
+		actionAt,
+	});
+
+	it("the title is a button in place of the link, so the tile opens no page", async () => {
+		const user = userEvent.setup();
+		const arrange = arranged(false);
+		const { container } = renderInApp(
+			<>
+				<p id="help">Space picks a tile up.</p>
+				<Tile
+					title="Take-home"
+					icon={Briefcase}
+					href="/salary"
+					see="See Salary"
+					arrange={arrange}
+				/>
+			</>,
+		);
+		expect(screen.queryByRole("link")).toBeNull();
+		const heading = screen.getByRole("heading", { level: 2 });
+		const handle = within(heading).getByRole("button", {
+			name: "Take-home, row 1 column 3, size wide",
+		});
+		expect(handle).toHaveAttribute("aria-pressed", "false");
+		expect(handle).toHaveAccessibleDescription("Space picks a tile up.");
+		expect(handle).toHaveAttribute("data-tile-title");
+		// "See Salary" hides: nothing to open while arranging.
+		expect(screen.queryByText("See Salary")).toBeNull();
+		await user.click(handle);
+		expect(arrange.onPress).toHaveBeenCalledOnce();
+		handle.focus();
+		await user.keyboard("{ArrowRight}");
+		expect(arrange.onKeyDown).toHaveBeenCalled();
+		const root = container.querySelector("[data-tile-variant]") as HTMLElement;
+		expect(root).toHaveAttribute("data-arranging");
+		// Not dimmed: no opacity or filter on the tile while arranging.
+		expect(root.className).not.toMatch(/opacity-|grayscale|brightness/);
+		expect(await axe(container)).toHaveNoViolations();
+	});
+
+	it("picked up: pressed, with a dashed ring", () => {
+		const { container } = renderInApp(
+			<Tile
+				title="Take-home"
+				icon={Briefcase}
+				href="/salary"
+				arrange={arranged(true)}
+			/>,
+		);
+		expect(screen.getByRole("button", { name: /^Take-home/ })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
+		const root = container.querySelector("[data-tile-variant]") as HTMLElement;
+		expect(root.className).toContain("outline-dashed");
+	});
+
+	it("the action sits above the title's cover, top end by default, bottom end for phones", () => {
+		const { container, rerender } = renderInApp(
+			<Tile
+				title="Take-home"
+				icon={Briefcase}
+				href="/salary"
+				arrange={arranged(false)}
+			/>,
+		);
+		const action = screen.getByRole("button", { name: "Options for Take-home" })
+			.parentElement as HTMLElement;
+		expect(action.className).toMatch(/(^| )z-10( |$)/);
+		expect(action.className).toContain("end-2");
+		expect(action.className).toContain("top-2");
+		// The header keeps clear of it.
+		const root = container.querySelector("[data-tile-variant]") as HTMLElement;
+		expect((root.firstElementChild as HTMLElement).className).toContain(
+			"pe-12",
+		);
+		rerender(
+			<Tile
+				title="Take-home"
+				icon={Briefcase}
+				href="/salary"
+				arrange={arranged(false, "bottom")}
+			/>,
+		);
+		const bottom = screen.getByRole("button", { name: "Options for Take-home" })
+			.parentElement as HTMLElement;
+		expect(bottom.className).toContain("bottom-2");
+		expect(root.className).toContain("pb-16");
+	});
+
+	it("rows: on the frame as data-rows, for one-row detail rules", () => {
+		const { container } = renderInApp(
+			<Tile title="Take-home" icon={Briefcase} href="/salary" rows={1} />,
+		);
+		const root = container.querySelector("[data-tile-variant]") as HTMLElement;
+		expect(root.parentElement).toHaveAttribute("data-rows", "1");
+		expect(root.parentElement?.className).toContain("group/tile");
 	});
 });

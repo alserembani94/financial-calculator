@@ -1,5 +1,10 @@
 import type { LucideIcon } from "lucide-react";
-import { type CSSProperties, type ReactNode, useId } from "react";
+import {
+	type CSSProperties,
+	type KeyboardEvent,
+	type ReactNode,
+	useId,
+} from "react";
 import { Link as RACLink } from "react-aria-components";
 import { ContourLines } from "../brand/ContourLines";
 import { tv } from "../lib/tv";
@@ -12,12 +17,13 @@ const tile = tv({
 		// The tile's container: what shows inside follows the tile's own width, not the screen's. A
 		// box of its own around the card, so the tile-* steps are the tile's whole width, border and
 		// padding included, as the tokens say (QA419-5), whatever the padding at this screen width.
-		frame: "@container/tile flex min-w-0",
+		// `group/tile` with `data-rows`: a tile's content can show less in a one-row tile.
+		frame: "group/tile @container/tile flex min-w-0",
 		// The card. The focus ring goes around the whole tile when its link has keyboard focus
 		// (#414's audit).
 		root: [
 			"relative flex min-w-0 flex-1 flex-col gap-3 rounded-card border p-(--padding-card)",
-			"has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-interactive-primary",
+			"has-[[data-tile-title]:focus-visible]:outline-2 has-[[data-tile-title]:focus-visible]:outline-offset-2 has-[[data-tile-title]:focus-visible]:outline-interactive-primary",
 			"transition-colors duration-(--motion-hover) ease-standard hover:border-interactive-primary",
 		],
 		// Not positioned: the title link's ::after covers the tile, not the header.
@@ -36,8 +42,23 @@ const tile = tv({
 		lines:
 			"relative col-start-2 row-start-1 -me-(--padding-card) -mt-(--padding-card) hidden @tile-lg/tile:block",
 		see: "mt-auto hidden text-small text-interactive-primary @tile-link/tile:block",
+		// Arranging: the title is a button that picks the tile up, not a link (CR419-13).
+		handle: [
+			"flex min-h-11 min-w-0 flex-col items-start gap-2 rounded-control text-start outline-none",
+			"@tile-link/tile:flex-row @tile-link/tile:items-center @tile-link/tile:gap-3",
+			"cursor-grab aria-pressed:cursor-grabbing",
+		],
+		// The ⋯ menu's place: above the title link's cover, at the top end (wide grids) or the
+		// bottom end (phones).
+		action: "absolute end-2 z-10 flex",
 	},
 	variants: {
+		picked: { true: {}, false: {} },
+		actionAt: {
+			top: { action: "top-2", header: "pe-12" },
+			bottom: { action: "bottom-2", root: "pb-16" },
+			none: {},
+		},
 		variant: {
 			plain: {
 				root: "border-line-neutral bg-surface-elevated",
@@ -64,6 +85,15 @@ const tile = tv({
 			},
 		},
 	},
+	compoundVariants: [
+		// Picked up: a dashed ring in the interactive ink, so it's told apart without colour.
+		{
+			picked: true,
+			class: {
+				root: "border-interactive-primary outline-2 outline-offset-2 outline-interactive-primary outline-dashed",
+			},
+		},
+	],
 	defaultVariants: { variant: "plain" },
 });
 
@@ -154,6 +184,31 @@ export interface TileProps {
 	see?: string;
 	/** Adds to the tile's styles. */
 	className?: string;
+	/**
+	 * How many rows the tile spans where it's drawn now, as `data-rows` on its frame: content can
+	 * show less in a one-row tile with `group-data-[rows=1]/tile:` (widths can't tell 2x1 from 2x2).
+	 */
+	rows?: number;
+	/** Arranging: the title becomes a button that picks the tile up, and the action slot shows. */
+	arrange?: TileArrange;
+}
+
+/** A tile while the page is being arranged (Your map's arrange mode). */
+export interface TileArrange {
+	/** The title button's name: the title first, then where it sits ("Net worth, row 2 column 3, size small"). */
+	label: string;
+	/** The id of the keyboard help the title button points to. */
+	describedBy?: string;
+	/** Picked up with the keyboard: pressed, with a dashed ring. */
+	picked: boolean;
+	/** Space or Enter on the title button (or a press). */
+	onPress: () => void;
+	/** Arrow keys and Escape on the title button. */
+	onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+	/** The tile's own controls: a `Menu`. Sits above the tile, at `actionAt`. */
+	action?: ReactNode;
+	/** Where the action sits: top end on wide grids, bottom end on phones. @default "top" */
+	actionAt?: "top" | "bottom";
 }
 
 /**
@@ -162,7 +217,12 @@ export interface TileProps {
  * and keyboard focus draws the ring around the whole tile.
  *
  * **Use it** in a `BentoGrid`, one tile per measure. **Don't use it** for inputs, or with a second
- * link or button inside (the title link covers the tile).
+ * link or button inside (the title link covers the tile): the one place for a control is
+ * `arrange.action`, which sits above the link's cover.
+ *
+ * **Arranging** (`arrange`): the title is a button (`data-tile-title`, `aria-pressed` while picked
+ * up) in place of the link, so the tile never opens a page while it's being arranged, and the
+ * action slot shows (a `Menu`), top end or bottom end. "See …" hides. Nothing is dimmed.
  *
  * **Variants:**
  * - `plain`: the usual tile.
@@ -197,15 +257,25 @@ export function Tile({
 	children,
 	see,
 	className,
+	rows: spans,
+	arrange,
 }: TileProps) {
-	const s = tile({ variant });
+	const s = tile({
+		variant,
+		picked: arrange?.picked ?? false,
+		actionAt: arrange?.action ? (arrange.actionAt ?? "top") : "none",
+	});
 	const seeId = useId();
 	const Heading = `h${headingLevel}` as "h2" | "h3";
 	// The contour lines' column spans the header's rows: the title, the figure and the line.
 	const rows = 1 + (figureNode ? 1 : 0) + (line ? 1 : 0);
 	return (
-		<div className={s.frame()}>
-			<div data-tile-variant={variant} className={s.root({ class: className })}>
+		<div className={s.frame()} data-rows={spans}>
+			<div
+				data-tile-variant={variant}
+				data-arranging={arrange ? "" : undefined}
+				className={s.root({ class: className })}
+			>
 				<div className={s.header()}>
 					{variant === "hero" ? (
 						<div
@@ -220,16 +290,35 @@ export function Tile({
 						</div>
 					) : null}
 					<Heading className={s.heading({ class: "col-start-1" })}>
-						<RACLink
-							href={href}
-							className={s.link()}
-							aria-describedby={see ? seeId : undefined}
-						>
-							<span aria-hidden="true" className={s.badge()}>
-								<Icon size={18} strokeWidth={1.5} />
-							</span>
-							<span className={s.title()}>{title}</span>
-						</RACLink>
+						{arrange ? (
+							<button
+								type="button"
+								data-tile-title=""
+								aria-label={arrange.label}
+								aria-describedby={arrange.describedBy}
+								aria-pressed={arrange.picked}
+								onClick={arrange.onPress}
+								onKeyDown={arrange.onKeyDown}
+								className={s.handle()}
+							>
+								<span aria-hidden="true" className={s.badge()}>
+									<Icon size={18} strokeWidth={1.5} />
+								</span>
+								<span className={s.title()}>{title}</span>
+							</button>
+						) : (
+							<RACLink
+								href={href}
+								data-tile-title=""
+								className={s.link()}
+								aria-describedby={see ? seeId : undefined}
+							>
+								<span aria-hidden="true" className={s.badge()}>
+									<Icon size={18} strokeWidth={1.5} />
+								</span>
+								<span className={s.title()}>{title}</span>
+							</RACLink>
+						)}
 					</Heading>
 					{figureNode ? (
 						<div className="col-start-1 min-w-0">{figureNode}</div>
@@ -239,7 +328,10 @@ export function Tile({
 					) : null}
 				</div>
 				{children}
-				{see ? (
+				{arrange?.action ? (
+					<div className={s.action()}>{arrange.action}</div>
+				) : null}
+				{see && !arrange ? (
 					<p className={s.see()} aria-hidden="true">
 						<span id={seeId}>{see}</span> →
 					</p>

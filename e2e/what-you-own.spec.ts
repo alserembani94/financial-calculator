@@ -2483,7 +2483,7 @@ test("Clear saved details clears What you own and the Simulator's settings, and 
 	await page.getByRole("button", { name: "Clear saved details" }).click();
 	await page
 		.getByRole("group", {
-			name: "This clears everything Petawang keeps about you on this device: your salary, savings, commitments, tax reliefs, what you own and Simulator settings. Language and display settings stay.",
+			name: "This clears everything Petawang keeps about you on this device: your salary, savings, commitments, tax reliefs, what you own, how Your map's tiles are arranged and Simulator settings. Language and display settings stay.",
 		})
 		.getByRole("button", { name: "Clear saved details" })
 		.click();

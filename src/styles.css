@@ -716,7 +716,8 @@ h1[tabindex="-1"]:focus-visible {
  *   the card). The title link stacks under its icon below tile-link, as the "See …" link hides;
  *   the hero figure steps up from title-sm to title-md at tile-link, title-lg at tile-sm and
  *   amount-hero at tile-md; from tile-lg the hero's contour lines show and a tile shows its larger
- *   picture (Take-home's BreakdownBar, in place of its strip).
+ *   picture (Take-home's BreakdownBar, in place of its strip). A one-row tile from tile-xl (a
+ *   full-width tile on 3 or 4 columns, #424) lays its pictures side by side.
  * line-mark: the border of a non-text mark (a prompt tile's dashed edge, empty month cells), 3:1
  * against every surface in light and dark (WCAG 1.4.11): content-tertiary's ink.
  */
@@ -728,6 +729,7 @@ h1[tabindex="-1"]:focus-visible {
 	--container-tile-sm: 16rem;
 	--container-tile-md: 24rem;
 	--container-tile-lg: 28rem;
+	--container-tile-xl: 44rem;
 	--color-line-mark: var(--app-content-tertiary);
 }
 
