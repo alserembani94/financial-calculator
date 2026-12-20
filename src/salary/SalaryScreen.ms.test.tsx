@@ -13,6 +13,7 @@ import { supplyReactAriaStrings } from "#/site/react-aria-strings";
 import { pairs } from "#/site/test/wording-walk";
 import * as siteMs from "#/site/wording.ms";
 import { SalaryScreen } from "./SalaryScreen";
+import { clearSaved } from "./shared/test/clear-saved";
 import { clear, salaryStorageKey } from "./storage";
 import * as ms from "./wording.ms";
 
@@ -390,5 +391,20 @@ describe("Salary screen in Malay: the commitments card (#228, copy §12)", () =>
 				?.getAttribute("data-sen"),
 		).toBe(String(426_820 - 115_483));
 		expect(english(card())).toEqual([]);
+	});
+});
+
+describe("Salary screen in Malay: the Cleared note stays through the edits after a clear (#454)", () => {
+	it("keeps 'Dikosongkan daripada peranti ini' while the form is filled in again, until Selesai", async () => {
+		saved();
+		const user = userEvent.setup();
+		renderInLang("ms", <SalaryScreen />);
+		await clearSaved(user, "Kosongkan butiran yang disimpan");
+		const note = await screen.findByText("Dikosongkan daripada peranti ini");
+		await user.type(salaryBox(), "5000");
+		await user.type(ageBox(), "30");
+		expect(screen.getByText("Dikosongkan daripada peranti ini")).toBe(note);
+		await user.click(await screen.findByRole("button", { name: "Selesai" }));
+		expect(screen.queryByText("Dikosongkan daripada peranti ini")).toBeNull();
 	});
 });

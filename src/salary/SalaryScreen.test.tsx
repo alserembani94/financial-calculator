@@ -824,3 +824,24 @@ describe("Salary screen: the way to Tax relief (#333)", () => {
 		expect(lineFor(LATEST_YEAR)).toBeUndefined();
 	});
 });
+
+describe("Salary screen: the Cleared note stays through the edits after a clear (#454)", () => {
+	it("keeps 'Cleared from this device' while the form is filled in again, until Done", async () => {
+		saved();
+		const user = userEvent.setup();
+		renderInApp(<SalaryScreen />);
+		await clearSaved(user);
+		const note = await screen.findByText("Cleared from this device");
+		// The first edits used to take the note away, and the form moved up under the cursor.
+		await user.type(salaryBox(), "5000");
+		await user.type(ageBox(), "30");
+		await user.click(
+			screen.getByRole("radio", { name: /Married, spouse works/ }),
+		);
+		expect(note).toBeInTheDocument();
+		expect(screen.getByText("Cleared from this device")).toBe(note);
+		// Done closes the form, and the note goes with it.
+		await user.click(await screen.findByRole("button", { name: "Done" }));
+		expect(screen.queryByText("Cleared from this device")).toBeNull();
+	});
+});

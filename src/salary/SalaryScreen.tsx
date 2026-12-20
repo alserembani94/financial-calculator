@@ -143,9 +143,11 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 		return watchFits(card, setFits);
 	}, [wide]);
 
-	const afterEdit = () => setCleared(false);
-
-	/** Done: closes the form, unless salary or age needs fixing (§3). */
+	/**
+	 * Done: closes the form, unless salary or age needs fixing (§3). "Cleared from this device" goes
+	 * with it: it stays through the edits after a clear, so the form doesn't move up under the
+	 * cursor at the first one (#454).
+	 */
 	const done = (): boolean => {
 		if (s.salaryBad || s.ageBad) {
 			salaryTiming.reveal();
@@ -154,6 +156,7 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 			return false;
 		}
 		setOpen(false);
+		setCleared(false);
 		return true;
 	};
 
@@ -238,7 +241,6 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 							onChange: (v) => {
 								s.setSalary(v);
 								salaryTiming.onEdit();
-								afterEdit();
 							},
 							timing: salaryTiming.timing,
 							onLeave: salaryTiming.onLeave,
@@ -248,7 +250,6 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 							onChange: (v) => {
 								s.setAge(v);
 								ageTiming.onEdit();
-								afterEdit();
 								if (ageNoteOpen && v !== s.live.age) setAgeNoteOpen(false);
 							},
 							timing: ageTiming.timing,
@@ -266,14 +267,12 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 							value: s.status,
 							onChange: (v) => {
 								s.setStatus(v);
-								afterEdit();
 							},
 						}}
 						childrenCount={{
 							value: s.children,
 							onChange: (v) => {
 								s.setChildren(v);
-								afterEdit();
 							},
 						}}
 						takeHome={
