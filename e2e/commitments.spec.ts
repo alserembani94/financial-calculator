@@ -1318,7 +1318,7 @@ const FORMS_222 = {
 		months: "Months in the agreement (optional)",
 		about: "That's about 5.57% a year on the balance.",
 		needed:
-			"Enter the months in the agreement to see what that is a year on the balance.",
+			"Enter the months in the agreement to see that rate a year on the balance.",
 		details: "Add loan details (optional)",
 		left: "Months left",
 		owed: "Amount still owed (optional)",

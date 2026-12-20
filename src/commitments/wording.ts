@@ -220,7 +220,7 @@ export const FORM = {
 			`That's about ${percent(bp)} a year on the balance.`,
 		/** In `onBalance`'s place while a flat rate is given without its months (#453). Draft. */
 		monthsNeeded:
-			"Enter the months in the agreement to see what that is a year on the balance.",
+			"Enter the months in the agreement to see that rate a year on the balance.",
 	},
 	/** "Add loan details (optional)" (#222, copy §5.1, §5.2). */
 	details: {
