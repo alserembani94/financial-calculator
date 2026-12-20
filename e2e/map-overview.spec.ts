@@ -2,14 +2,16 @@
 // grid's columns by its own width, the hero figure's steps and its contour lines kept off text,
 // prompts' dashed edge, the take-home picture by tile size, the focus ring round the whole tile,
 // nothing out of a tile and no sideways scroll at 320px with 200% text, in English and Malay, and
-// axe in light and dark. The CSP is checked on every test by the fixture.
+// axe in light and dark; Safety buffer, What you owe and Net worth (#420): their figures What you
+// own's in the browser, their pictures by tile size. The CSP is checked on every test by the
+// fixture.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { savedRecord } from "./map";
-import { SALARY_KEY, setTextSize, THEME_KEY } from "./page";
+import { SALARY_KEY, setTextSize, THEME_KEY, WHAT_YOU_OWN_KEY } from "./page";
 
 const COMMITMENTS_KEY = "petawang-commitments";
 
@@ -19,29 +21,105 @@ const SOME = [
 	{ id: 2, kind: "rent", amount: 100_000, name: "" },
 ];
 
-/** Saves the salary (RM 5,000 at 30, or `salary` in sen) and commitments before the app reads them. */
+/** This month as What you own and Commitments keep it: "2026-12". */
+const MONTH = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
+
+/**
+ * Saves the salary (RM 5,000 at 30, or `salary` in sen), commitments and What you own's list
+ * before the app reads them.
+ */
 async function seed(
 	page: Page,
 	{
 		lines = SOME,
 		salary = 500_000,
-	}: { lines?: object[] | null; salary?: number } = {},
+		items = [],
+	}: {
+		lines?: object[] | null;
+		salary?: number;
+		items?: Record<string, unknown>[];
+	} = {},
 ) {
 	await page.addInitScript(
-		([salaryKey, record, linesKey, list]) => {
+		([salaryKey, record, linesKey, list, ownKey, owned]) => {
 			if (sessionStorage.getItem("seeded")) return;
 			sessionStorage.setItem("seeded", "1");
 			localStorage.setItem(salaryKey, record);
 			if (list !== null) localStorage.setItem(linesKey, list);
+			if (owned !== null) localStorage.setItem(ownKey, owned);
 		},
 		[
 			SALARY_KEY,
 			savedRecord({ salary, zakat: false }),
 			COMMITMENTS_KEY,
 			lines === null ? null : JSON.stringify({ lines }),
+			WHAT_YOU_OWN_KEY,
+			items.length === 0
+				? null
+				: JSON.stringify({
+						version: 5,
+						items: items.map((item, i) => ({
+							id: i + 1,
+							name: "",
+							asAt: MONTH,
+							...item,
+						})),
+					}),
 		] as const,
 	);
 }
+
+/**
+ * What you own: a bank account of RM 5,000.00 and EPF's Fleksibel of RM 6,000.00 available now
+ * (RM 11,000.00); a fixed deposit and a house that aren't.
+ */
+const OWNED = [
+	{ kind: "bank", value: 500_000 },
+	{
+		kind: "epf",
+		epf: { persaraan: 4_500_000, sejahtera: 900_000, fleksibel: 600_000 },
+		enteredOn: "2026-12-01",
+	},
+	{ kind: "fd", value: 1_000_000 },
+	{ kind: "property", value: 46_000_000 },
+];
+/** Loans of three kinds owing RM 220,000.00 (the card's statement amount among it). */
+const OWING = [
+	{
+		id: 1,
+		kind: "house",
+		amount: 185_000,
+		owed: 18_000_000,
+		name: "",
+		enteredIn: "2026-12",
+	},
+	{
+		id: 2,
+		kind: "car",
+		amount: 105_000,
+		owed: 3_850_000,
+		name: "",
+		enteredIn: "2026-12",
+	},
+	{ id: 3, kind: "card", amount: 150_000, name: "" },
+];
+/** Every item at its most: net worth, what's available now and what's owed in the millions. */
+const LARGEST = [
+	{
+		kind: "epf",
+		epf: {
+			persaraan: 500_000_000,
+			sejahtera: 500_000_000,
+			fleksibel: 500_000_000,
+		},
+		enteredOn: "2026-12-01",
+	},
+	...Array.from({ length: 6 }, () => ({ kind: "bank", value: 10_000_000_000 })),
+	...Array.from({ length: 6 }, () => ({
+		kind: "property",
+		value: 10_000_000_000,
+	})),
+];
 
 async function openMap(page: Page, prefix = "") {
 	await page.goto(`${prefix}/map`);
@@ -338,23 +416,180 @@ test("contour lines show only in a wide hero tile, in its top-end corner, never 
 test("prompt tiles: a dashed edge; See … hides in tiles under 12rem, where the title still opens the page", async ({
 	page,
 }) => {
+	// Nothing on What you own: Net worth is a prompt.
 	await seed(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await openMap(page);
-	const buffer = page.locator('[data-tile="buffer"] [data-tile-variant]');
-	await expect(buffer).toHaveCSS("border-top-style", "dashed");
+	const networth = page.locator('[data-tile="networth"] [data-tile-variant]');
+	await expect(networth).toHaveCSS("border-top-style", "dashed");
 	await expect(
 		page.locator('[data-tile="takehome"] [data-tile-variant]'),
 	).toHaveCSS("border-top-style", "solid");
-	await expect(buffer.getByText("See What you own")).toBeVisible();
+	await expect(networth.getByText("See What you own")).toBeVisible();
 	await page.setViewportSize({ width: 320, height: 900 });
 	await setTextSize(page, 200);
 	await openMap(page);
 	await expect(
-		page.locator('[data-tile="buffer"]').getByText("See What you own"),
+		page.locator('[data-tile="networth"]').getByText("See What you own"),
 	).toBeHidden();
-	await page.getByRole("link", { name: "Safety buffer" }).click();
+	await page.getByRole("link", { name: "Net worth" }).click();
 	await expect(page).toHaveURL(/\/what-you-own$/);
+});
+
+// #420: Safety buffer, What you owe and Net worth give What you own's own figures, in the browser.
+for (const [prefix, months] of [
+	["", "3.7 months"],
+	["/ms", "3.7 bulan"],
+] as const)
+	test(`${prefix || "/en"}: Safety buffer, What you owe and Net worth give What you own's figures, and open its page or Commitments`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await seed(page, { lines: OWING, items: OWNED });
+		await page.goto(`${prefix}/what-you-own`);
+		await page.locator('main [data-figure="owe"]').waitFor();
+		const onOwn = (name: string, attribute = "data-sen") =>
+			page
+				.locator(`main [data-figure="${name}"]`)
+				.first()
+				.getAttribute(attribute);
+		const expected = {
+			tenths: await onOwn("months", "data-tenths"),
+			owe: await onOwn("owe"),
+			net: await onOwn("net-worth"),
+		};
+		// RM 11,000.00 ÷ RM 2,975.00 a month (the card counted as Commitments counts it): 3.7 months;
+		// RM 220,000.00 owed, the card's statement amount among it; RM 535,000.00 owned.
+		expect(expected).toEqual({
+			tenths: "37",
+			owe: "22000000",
+			net: "31500000",
+		});
+		await openMap(page, prefix);
+		const at = (id: string, name: string, attribute = "data-sen") =>
+			page
+				.locator(`[data-tile="${id}"] [data-figure="${name}"]`)
+				.getAttribute(attribute);
+		expect({
+			tenths: await at("buffer", "months", "data-tenths"),
+			owe: await at("owe", "owe"),
+			net: await at("networth", "net-worth"),
+		}).toEqual(expected);
+		await expect(
+			page.locator('[data-tile="buffer"] [data-figure="months"]'),
+		).toHaveText("3.7");
+		await expect(page.locator('[data-tile="buffer"]')).toContainText(months);
+		for (const [id, path] of [
+			["buffer", "/what-you-own"],
+			["owe", "/commitments"],
+			["networth", "/what-you-own"],
+		] as const) {
+			await page.locator(`[data-tile="${id}"] h2 a`).click();
+			await expect(page).toHaveURL(new RegExp(`${prefix}${path}$`));
+			await openMap(page, prefix);
+		}
+	});
+
+/** A tile's whole width in rem, and which of its pictures show. */
+const pictures = (page: Page, id: string) =>
+	page.locator(`[data-tile="${id}"]`).evaluate((li) => {
+		const shows = (name: string) => {
+			const el = li.querySelector<HTMLElement>(`[data-picture="${name}"]`);
+			return el !== null && getComputedStyle(el).display !== "none";
+		};
+		return {
+			rem:
+				(
+					li.querySelector("[data-tile-variant]") as HTMLElement
+				).getBoundingClientRect().width /
+				Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+			months: shows("months"),
+			kinds: shows("kinds"),
+			ownOwe: shows("own-owe"),
+		};
+	});
+
+test("#420 pictures by the tile's width: month cells and own against owe from 16rem, loans by kind from 24rem; 3:1 cell edges", async ({
+	page,
+}) => {
+	await seed(page, { lines: OWING, items: OWNED });
+	const seen: number[] = [];
+	for (const [width, text] of [
+		[320, 200],
+		[390, 100],
+		[900, 100],
+		[1160, 100],
+		[1440, 100],
+	] as const) {
+		await page.setViewportSize({ width, height: 900 });
+		await setTextSize(page, text);
+		await openMap(page);
+		for (const id of ["buffer", "networth"] as const) {
+			const p = await pictures(page, id);
+			seen.push(p.rem);
+			const at = `${width}px ${text}%: ${id} ${p.rem.toFixed(1)}rem`;
+			expect(id === "buffer" ? p.months : p.ownOwe, at).toBe(p.rem >= 16);
+		}
+		const owe = await pictures(page, "owe");
+		expect(owe.kinds, `${width}px: owe ${owe.rem.toFixed(1)}rem`).toBe(
+			owe.rem >= 24,
+		);
+	}
+	expect(seen.some((w) => w < 16)).toBe(true);
+	expect(seen.some((w) => w >= 16)).toBe(true);
+	// Layout A never makes What you owe 24rem wide (#424 will let it grow): made 2 wide here, its
+	// loans by kind show, named and with their amounts.
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await setTextSize(page, 100);
+	await openMap(page);
+	await page.locator('[data-tile="owe"]').evaluate((li: HTMLElement) => {
+		// Through the CSSOM: the CSP allows no style attribute written from a script.
+		li.style.gridColumn = "1 / span 2";
+	});
+	const owe = await pictures(page, "owe");
+	expect(owe.rem).toBeGreaterThanOrEqual(24);
+	expect(owe.kinds).toBe(true);
+	await expect(
+		page
+			.getByRole("list", { name: "What you owe by kind" })
+			.getByRole("listitem"),
+	).toHaveText([
+		/House loan\s*RM\u00a0180,000\.00/,
+		/Car or motorbike loan\s*RM\u00a038,500\.00/,
+		/Credit card\s*RM\u00a01,500\.00/,
+	]);
+	// Empty month cells: a 3:1 edge (line-mark), in light and dark.
+	for (const theme of ["light", "dark"] as const) {
+		await page.evaluate(
+			([key, value]) => localStorage.setItem(key, value),
+			[THEME_KEY, theme],
+		);
+		await openMap(page);
+		const contrast = await page
+			.locator('[data-tile="buffer"] [data-cell="12"]')
+			.evaluate((cell) => {
+				const parse = (c: string) =>
+					(c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+				const lum = ([r, g, b]: number[]) => {
+					const f = (v: number) => {
+						const s = v / 255;
+						return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+					};
+					return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+				};
+				let bg = "rgba(0, 0, 0, 0)";
+				for (
+					let el: Element | null = cell;
+					el && /rgba\(0, 0, 0, 0\)|transparent/.test(bg);
+					el = el.parentElement
+				)
+					bg = getComputedStyle(el).backgroundColor;
+				const a = lum(parse(getComputedStyle(cell).borderTopColor));
+				const b = lum(parse(bg));
+				return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+			});
+		expect(contrast, theme).toBeGreaterThanOrEqual(3);
+	}
 });
 
 test("Take-home: the strip in a tile under 28rem, Salary's BreakdownBar from 28rem, always exactly one", async ({
@@ -479,32 +714,39 @@ test("the whole tile opens its page when pressed anywhere on it", async ({
 	await expect(page).toHaveURL(/\/salary$/);
 });
 
-/** Millions in every figure, far over take-home, with the pair note. */
+/**
+ * Millions in every figure, far over take-home, with the pair note; each house loan owing the
+ * most Commitments takes (RM 10,000,000.00), RM 70,000,000.00 in all (#420).
+ */
 const FULL = Array.from({ length: 20 }, (_, i) => ({
 	id: i + 1,
 	kind: ["house", "personal", "rent"][i % 3],
 	amount: 99_999_999,
 	name: "",
+	...(i % 3 === 0 && { owed: 1_000_000_000 }),
 }));
 
 for (const prefix of ["", "/ms"])
 	for (const [width, text] of [
+		[314, 200],
 		[320, 200],
+		[340, 200],
 		[375, 200],
+		[384, 200],
 		[390, 100],
 		[1440, 200],
 	] as const)
-		for (const [name, salary, lines] of [
-			["full", 300_000, FULL],
-			["usual", 500_000, SOME],
-			["salary only", 10_000_000, null],
+		for (const [name, salary, lines, items] of [
+			["full", 300_000, FULL, LARGEST],
+			["usual", 500_000, SOME, OWNED],
+			["salary only", 10_000_000, null, []],
 		] as const)
 			test(`${prefix || "/en"} ${width}px, ${text}% text, ${name}: nothing runs out of a tile, no sideways scroll`, async ({
 				page,
 			}) => {
 				await page.setViewportSize({ width, height: 900 });
 				await setTextSize(page, text);
-				await seed(page, { salary, lines });
+				await seed(page, { salary, lines, items: [...items] });
 				await openMap(page, prefix);
 				expect(await outOfTiles(page)).toEqual([]);
 			});

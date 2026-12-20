@@ -5,7 +5,6 @@
 // from ./calculate.ts; these only turn them into the lines people read. Every string is whole, for
 // translation, with its Malay twin in ./wording.ms.ts.
 
-import type { ReactNode } from "react";
 import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
 import { ASNB_FIXED_PRICE, PIDM_LIMIT } from "#/guides/savings-sources";
 import type { Span } from "#/projection/data";
@@ -82,16 +81,6 @@ export const HERO = {
 		count === 1 ? "Add it on Commitments" : "Add them on Commitments",
 	/** With a salary saved: the waterfall's last line, this month (copy §3, §15 Q6; #313). */
 	left: "Left after saving and investing, this month",
-} as const;
-
-/**
- * Your map's net worth card (copy §14, #319): the hero's figures, named as the hero names them
- * (`HERO.label`), with the way to What you own.
- */
-export const ON_MAP = {
-	/** Copy §14's "Without EPF: {amount}", the amount as the card gives it. */
-	withoutEpf: (amount: ReactNode): ReactNode[] => ["Without EPF: ", amount],
-	link: "See What you own",
 } as const;
 
 /** The access groups' names and notes (copy §4), in the bar's order. */

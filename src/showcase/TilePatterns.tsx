@@ -1,11 +1,15 @@
 // The showcase's overview patterns (#419): Tile in its three variants, TileFigure's steps, the
 // bento grid at the widths it changes at, SplitBar, ContourLines in a corner and BenchmarkScale's
-// unlabelled band. Development only, English only, like the rest of the showcase.
+// unlabelled band; the tile pictures (#420): MonthCells, KindBars and OwnOweBar. Development only,
+// English only, like the rest of the showcase.
 
 import {
 	Briefcase,
 	CalendarRange,
+	Car,
 	Coins,
+	CreditCard,
+	House,
 	Landmark,
 	ReceiptText,
 	ShieldCheck,
@@ -18,6 +22,9 @@ import {
 	BentoGrid,
 	type BentoPlace,
 	formatRinggit,
+	KindBars,
+	MonthCells,
+	OwnOweBar,
 	SplitBar,
 	Tile,
 	TileFigure,
@@ -124,6 +131,74 @@ const prompt = (title: string, icon: typeof Wallet, line: string) => (
 	/>
 );
 
+/** Safety buffer as Your map shows it: 2.5 months, with the cells from 16rem. */
+function BufferSample() {
+	return (
+		<Tile
+			title="Safety buffer"
+			icon={CalendarRange}
+			href="#tiles"
+			see="See What you own"
+			figure={<TileFigure unit="months">2.5</TileFigure>}
+			line="Covers about 2.5 months of your commitments"
+		>
+			<div className="hidden @tile-sm/tile:block">
+				<MonthCells
+					tenths={25}
+					label="2.5 of 12 month cells filled"
+					endLabel="12 months"
+				/>
+			</div>
+		</Tile>
+	);
+}
+
+const LOANS = [
+	{ id: "house", label: "House loan", icon: House, amount: 15_000_000 },
+	{ id: "car", label: "Car or motorbike loan", icon: Car, amount: 2_850_000 },
+	{ id: "card", label: "Credit card", icon: CreditCard, amount: 620_000 },
+];
+
+/** What you owe: the total, and loans by kind from 24rem. */
+function OweSample() {
+	return (
+		<Tile
+			title="What you owe"
+			icon={Landmark}
+			href="#tiles"
+			see="See Commitments"
+			figure={<TileFigure>{formatRinggit(18_470_000)}</TileFigure>}
+			line="On 3 loans and cards on Commitments"
+		>
+			<div className="hidden @tile-md/tile:block">
+				<KindBars kinds={LOANS} label="What you owe by kind" />
+			</div>
+		</Tile>
+	);
+}
+
+/** Net worth: the figure, the line without EPF and that it has no benchmark, own against owe. */
+function NetWorthSample() {
+	return (
+		<Tile
+			title="Net worth"
+			icon={Coins}
+			href="#tiles"
+			see="See What you own"
+			figure={<TileFigure>{formatRinggit(11_780_051)}</TileFigure>}
+			line="Net worth has no published benchmark, so it has no signal."
+		>
+			<div className="hidden @tile-sm/tile:block">
+				<OwnOweBar
+					own={{ label: "What you own", amount: 30_250_051 }}
+					owe={{ label: "What you owe", amount: 18_470_000 }}
+					label="What you own RM 302,500.51, minus what you owe RM 184,700.00"
+				/>
+			</div>
+		</Tile>
+	);
+}
+
 export function TilePatterns() {
 	const takehome = (
 		<Tile
@@ -138,18 +213,14 @@ export function TilePatterns() {
 	const children: Record<string, ReactNode> = {
 		left: <HeroSample />,
 		takehome,
-		buffer: prompt(
-			"Safety buffer",
-			CalendarRange,
-			"Add what you own to see this.",
-		),
+		buffer: <BufferSample />,
 		retire: prompt(
 			"EPF retirement savings",
 			ShieldCheck,
 			"Add your EPF savings to see this.",
 		),
-		owe: prompt("What you owe", Landmark, "Add your loans to see this."),
-		networth: prompt("Net worth", Coins, "Add what you own to see this."),
+		owe: <OweSample />,
+		networth: <NetWorthSample />,
 		tax: prompt(
 			"Tax relief this year",
 			ReceiptText,
@@ -195,6 +266,68 @@ export function TilePatterns() {
 							style={{ width: `${rem}rem` }}
 						>
 							<HeroSample />
+						</div>
+					))}
+				</div>
+			</div>
+			<div className="flex flex-col gap-4" data-testid="tile-pictures">
+				<h3 className="text-title-sm">
+					Tile pictures: MonthCells, KindBars, OwnOweBar
+				</h3>
+				<p className="max-w-2xl text-small text-content-secondary">
+					Small pictures inside a tile, each with a text alternative and never
+					colour alone. Marks are the 3:1 ink (content-tertiary) or a chart
+					colour; empty month cells keep a 3:1 edge (line-mark). MonthCells: up
+					to 12 cells, partly filled, every cell full past the last. KindBars:
+					each kind's name and amount as text, a bar as its share of the
+					largest. OwnOweBar: both sides on one scale, each named.
+				</p>
+				<div className="grid max-w-3xl gap-6 md:grid-cols-2">
+					<div className="flex flex-col gap-2">
+						<p className="text-small font-semibold">
+							MonthCells: 0, 2.5, 12.0 and 15.3
+						</p>
+						{[0, 25, 120, 153].map((tenths) => (
+							<MonthCells
+								key={tenths}
+								tenths={tenths}
+								label={`${tenths / 10} months`}
+								endLabel="12 months"
+							/>
+						))}
+					</div>
+					<div className="flex flex-col gap-4">
+						<p className="text-small font-semibold">KindBars</p>
+						<KindBars kinds={LOANS} label="Loans by kind" />
+						<p className="text-small font-semibold">
+							OwnOweBar: more owned, more owed
+						</p>
+						<OwnOweBar
+							own={{ label: "What you own", amount: 30_250_051 }}
+							owe={{ label: "What you owe", amount: 10_620_000 }}
+							label="What you own RM 302,500.51, minus what you owe RM 106,200.00"
+						/>
+						<OwnOweBar
+							own={{ label: "What you own", amount: 1_250_050 }}
+							owe={{ label: "What you owe", amount: 10_000_000 }}
+							label="What you own RM 12,500.50, minus what you owe RM 100,000.00"
+						/>
+					</div>
+				</div>
+				<p className="max-w-2xl text-small text-content-secondary">
+					The three tiles at 15 and 30rem: the cells and the own-versus-owe bars
+					show from 16rem, the loans by kind from 24rem.
+				</p>
+				<div className="flex flex-wrap items-start gap-4">
+					{[15, 30].map((rem) => (
+						<div
+							key={rem}
+							className="flex max-w-full flex-col gap-4"
+							style={{ width: `${rem}rem` }}
+						>
+							<BufferSample />
+							<OweSample />
+							<NetWorthSample />
 						</div>
 					))}
 				</div>

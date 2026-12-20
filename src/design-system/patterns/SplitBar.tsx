@@ -1,4 +1,4 @@
-import { CHART_FILL, type ChartSeries } from "./BreakdownBar";
+import { MARK_FILL, type MarkFill } from "./mark-fill";
 
 /** One of the two parts: its name and amount, and its colour (a chart series, or ink). */
 export interface SplitPart {
@@ -7,13 +7,8 @@ export interface SplitPart {
 	/** Its size, in any unit both parts share (sen). Zero or less draws no segment; the name stays. */
 	amount: number;
 	/** A chart series' colour, or `ink` for a part that isn't one. */
-	series: ChartSeries | "ink";
+	series: MarkFill;
 }
-
-const FILL: Record<SplitPart["series"], string> = {
-	ink: "bg-content-tertiary",
-	...CHART_FILL,
-};
 
 export interface SplitBarProps {
 	/** The two parts, start to end. */
@@ -44,7 +39,7 @@ export function SplitBar({ parts, label, className }: SplitBarProps) {
 						<div
 							key={part.label}
 							data-part={part.label}
-							className={`min-w-1 rounded-bar ${FILL[part.series]}`}
+							className={`min-w-1 rounded-bar ${MARK_FILL[part.series]}`}
 							style={{ flexGrow: part.amount, flexBasis: 0 }}
 						/>
 					))}

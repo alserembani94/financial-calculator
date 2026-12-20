@@ -5,6 +5,7 @@
 // and checked against docs/brand.md: no advice, no score.
 
 import { formatRinggit, type Sen } from "#/design-system";
+import { formatTenths } from "#/what-you-own/measures";
 import type { TileId } from "./layout";
 
 /** Each tile's title, from the glossary. */
@@ -100,11 +101,58 @@ export const TAKE_HOME = {
 } as const;
 
 /**
- * The tiles still to come (#420 to #422) show as prompts: the line says what fills them, and the
- * tile opens that page (story 40).
+ * Safety buffer (#420, stories 23 to 27; decision #403): What you own's "available now" over
+ * commitments a month, in months to one decimal. Months only: no bands, no target, no AKPK line.
+ * The working is What you own's own sentence (`MEASURES.monthsWorking`).
+ */
+export const BUFFER = {
+	/** The figure's unit: "2.5 months", always plural, as What you own says it ("1.0 months"). */
+	unit: "months",
+	/** Under the figure (#403, 2; #405, 3). */
+	covers: (tenths: number) =>
+		`Covers about ${formatTenths(tenths)} months of your commitments`,
+	/** The month cells' text alternative: the months, and the cells' scale of 12. */
+	cells: (tenths: number) =>
+		tenths > 120
+			? `${formatTenths(tenths)} months: more than all 12 month cells`
+			: `${formatTenths(tenths)} of 12 month cells filled`,
+	/** Under the last cell. */
+	cellsEnd: "12 months",
+	/** No Commitments saved (story 26's divisor): the prompt, leading to Commitments. */
+	addCommitments:
+		"Add commitments to see how many months what's available now covers.",
+	/** Commitments saved with no lines counting this month (story 26): no figure, never infinity. */
+	noCommitments: "No commitments to cover this month.",
+} as const;
+
+/** What you owe (#420, story 33): Commitments' amounts still owed, from What you own's measures. */
+export const OWE = {
+	/** Under the figure: the loans and cards whose amount owed is counted. */
+	from: (count: number) =>
+		count === 1
+			? "On 1 loan or card on Commitments"
+			: `On ${count} loans and cards on Commitments`,
+	/** Commitments saved with no loan or card owing. */
+	none: "No loans or cards owing on Commitments.",
+	/** The kinds list's name. */
+	kinds: "What you owe by kind",
+} as const;
+
+/** Net worth (#420, stories 34 and 35): What you own's figure, which has no benchmark. */
+export const NET_WORTH = {
+	/** As What you own's net worth card says it. */
+	withoutEpf: (amount: Sen) => `Without EPF: ${formatRinggit(amount)}`,
+	/** Story 35: no benchmark, so no signal. */
+	noBenchmark: "Net worth has no published benchmark, so it has no signal.",
+	/** The two bars' names. */
+	bar: { own: "What you own", owe: "What you owe" },
+} as const;
+
+/**
+ * The tiles still to come (#421, #422) and the tiles with nothing to show yet are prompts: the line
+ * says what fills them, and the tile opens that page (story 40).
  */
 export const PROMPT = {
-	buffer: "Add what you own to see how many months of commitments it covers.",
 	retire: "Add your EPF savings on What you own to see this.",
 	owe: "Add your loans on Commitments to see this.",
 	networth: "Add what you own to see this.",

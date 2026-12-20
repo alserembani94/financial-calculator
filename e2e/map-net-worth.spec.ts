@@ -1,8 +1,9 @@
-// Your map's net worth card and its link to the Simulator in a real browser (#319, copy §14): in
-// English and Malay, on a phone and a laptop, the card's figures What you own's hero's, to the sen,
-// with the loans from Commitments, and each link going where it says; hidden with nothing entered
-// on What you own; no sideways scroll at 320px and 375px with 200% text, with figures in the
-// millions; and axe in light and dark.
+// Your map's Net worth tile (#420; the net worth card, #319, copy §14) and the link to the
+// Simulator in a real browser: in English and Malay, on a phone and a laptop, the tile's figures
+// What you own's hero's, to the sen, with the loans from Commitments, and each link going where it
+// says; a prompt with nothing entered on What you own; nothing out of the tile and no sideways
+// scroll at 320px and 375px with 200% text, with figures in the millions; and axe in light and
+// dark.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -126,6 +127,9 @@ const WORDS = {
 		prefix: "",
 		heading: "Net worth",
 		withoutEpf: "Without EPF:",
+		noBenchmark: "Net worth has no published benchmark, so it has no signal.",
+		bar: "What you own What you owe",
+		prompt: "Add what you own to see this.",
 		link: "See What you own",
 		simulator: "Try your own figures in the Simulator",
 		ownH1: "What you own",
@@ -135,6 +139,10 @@ const WORDS = {
 		prefix: "/ms",
 		heading: "Nilai bersih",
 		withoutEpf: "Tanpa KWSP:",
+		noBenchmark:
+			"Tiada penanda aras yang diterbitkan untuk nilai bersih, jadi tiada isyarat.",
+		bar: "Harta anda Jumlah yang anda berhutang",
+		prompt: "Tambah harta anda untuk melihat angka ini.",
 		link: "Lihat Harta anda",
 		simulator: "Cuba angka anda sendiri dalam Simulator",
 		ownH1: "Harta anda",
@@ -142,9 +150,11 @@ const WORDS = {
 	},
 } as const;
 
-const norm = (text: string) => text.replace(/\s+/g, " ").trim();
-const card = (page: Page, heading: string) =>
-	page.getByRole("region", { name: heading, exact: true });
+const norm = (text: string) =>
+	text.replace(/\s+/g, " ").replaceAll("\u2060", "").trim();
+/** The Net worth tile (its card), while it shows figures. */
+const card = (page: Page) =>
+	page.locator('[data-tile="networth"] [data-tile-variant="plain"]');
 const sen = (page: Page, scope: string, name: string) =>
 	page.locator(`${scope} [data-figure="${name}"]`).getAttribute("data-sen");
 
@@ -156,7 +166,7 @@ const SIZES = [
 for (const lang of ["en", "ms"] as const)
 	for (const size of SIZES) {
 		const W = WORDS[lang];
-		test(`${lang} ${size.name}: Your map's net worth card shows What you own's figures and links there; the Simulator's link goes to it`, async ({
+		test(`${lang} ${size.name}: Your map's Net worth tile shows What you own's figures and links there; the Simulator's link goes to it`, async ({
 			page,
 		}) => {
 			const offsite = forbidOffsite(page);
@@ -170,12 +180,16 @@ for (const lang of ["en", "ms"] as const)
 			expect([net, withoutEpf]).toEqual(["14630050", "8630050"]);
 
 			await page.goto(`${W.prefix}/map`);
-			const shown = card(page, W.heading);
+			const shown = card(page);
 			await expect(shown).toBeVisible();
-			expect(await sen(page, "main section", "net-worth")).toBe(net);
-			expect(await sen(page, "main section", "without-epf")).toBe(withoutEpf);
+			expect(await sen(page, '[data-tile="networth"]', "net-worth")).toBe(net);
+			expect(await sen(page, '[data-tile="networth"]', "without-epf")).toBe(
+				withoutEpf,
+			);
+			// The picture shows from 16rem: on the laptop's 1x1 tile, not the phone's.
+			const bar = size.name === "laptop" ? ` ${W.bar}` : "";
 			expect(norm(await shown.innerText())).toBe(
-				`${W.heading} RM 146,300.50 ${W.withoutEpf} RM 86,300.50 ${W.link}`,
+				`${W.heading} RM 146,300.50 ${W.withoutEpf} RM 86,300.50 ${W.noBenchmark}${bar}${size.name === "laptop" ? ` ${W.link} →` : ""}`,
 			);
 
 			const simulator = page.getByRole("link", { name: W.simulator });
@@ -187,21 +201,25 @@ for (const lang of ["en", "ms"] as const)
 			);
 
 			await page.goto(`${W.prefix}/map`);
-			await card(page, W.heading).getByRole("link", { name: W.link }).click();
+			await card(page).getByRole("link", { name: W.heading }).click();
 			await expect(page).toHaveURL(new RegExp(`${W.prefix}/what-you-own$`));
 			await expect(page.getByRole("heading", { level: 1 })).toHaveText(W.ownH1);
 			expect(offsite).toEqual([]);
 		});
 
-		test(`${lang} ${size.name}: no net worth card with nothing entered on What you own, loans or not`, async ({
+		test(`${lang} ${size.name}: the Net worth tile is a prompt with nothing entered on What you own, loans or not`, async ({
 			page,
 		}) => {
 			await page.setViewportSize(size);
 			await seed(page, [], OWING);
 			await page.goto(`${W.prefix}/map`);
 			await page.getByRole("link", { name: W.simulator }).waitFor();
-			await expect(card(page, W.heading)).toHaveCount(0);
-			await expect(page.getByRole("link", { name: W.link })).toHaveCount(0);
+			await expect(card(page)).toHaveCount(0);
+			const prompt = page.locator(
+				'[data-tile="networth"] [data-tile-variant="prompt"]',
+			);
+			await expect(prompt).toContainText(W.prompt);
+			await expect(prompt.locator("[data-figure]")).toHaveCount(0);
 		});
 	}
 
@@ -209,7 +227,7 @@ for (const lang of ["en", "ms"] as const)
 const TEXT = "main :is(p, span, a, h2, h3, li, button, dd, dt)";
 
 for (const width of [320, 375])
-	test(`no sideways scroll at ${width}px with 200% text: Your map's net worth card in the millions, in both languages`, async ({
+	test(`no sideways scroll at ${width}px with 200% text: Your map's Net worth tile in the millions, in both languages`, async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width, height: 900 });
@@ -219,16 +237,15 @@ for (const width of [320, 375])
 		for (const lang of ["en", "ms"] as const) {
 			const W = WORDS[lang];
 			await page.goto(`${W.prefix}/map`);
-			const shown = card(page, W.heading);
+			const shown = card(page);
 			await shown.waitFor();
 			await page.evaluate(() => document.fonts.ready);
 			const by = await sideways(page);
 			if (by > 0) wide.push(`${lang} Your map by ${by}px`);
 			for (const each of await runsPast(page, TEXT, "main"))
 				wide.push(`${lang} Your map: ${each}`);
-			// Nothing in the card runs past its padding, and it doesn't scroll inside itself.
-			for (const each of await shown.evaluate((section) => {
-				const box = section.querySelector('[class*="rounded-card"]') as Element;
+			// Nothing in the tile runs past its padding, and it doesn't scroll inside itself.
+			for (const each of await shown.evaluate((box) => {
 				const style = getComputedStyle(box);
 				const inside =
 					box.getBoundingClientRect().right -
@@ -251,7 +268,7 @@ const AXE = readFileSync(
 );
 
 for (const lang of ["en", "ms"] as const)
-	test(`${lang}: axe finds nothing on Your map's net worth card, in light and dark`, async ({
+	test(`${lang}: axe finds nothing on Your map's Net worth tile, in light and dark`, async ({
 		browser,
 	}) => {
 		const W = WORDS[lang];
@@ -270,7 +287,7 @@ for (const lang of ["en", "ms"] as const)
 				);
 				await seed(page, [...items], [...lines]);
 				await page.goto(`${W.prefix}/map`);
-				await card(page, W.heading).waitFor();
+				await card(page).waitFor();
 				await page.addScriptTag({ content: AXE });
 				await page.waitForFunction(() =>
 					document.getAnimations().every((a) => a.playState !== "running"),

@@ -1557,10 +1557,10 @@ test.describe("the Simulator (#317)", () => {
 // What you own, Your map's net worth card and the Malay guides (#322): every stop shows a ring clear
 // of the header and every control is a 44px target, at 320px with 200% text and at 1280px, in
 // English and Malay. What you own with items saved, then with a property's form open, its share
-// and the loan choice in it; Your map with its net worth card; Kinds of savings and investments,
-// How to check a firm or scheme and EPF's page with Your EPF accounts in Malay (their English
-// pages are the education pages' above). axe on What you own is what-you-own.spec.ts's, on the
-// card map-net-worth.spec.ts's.
+// and the loan choice in it; Your map with its Net worth tile (the card until #420); Kinds of
+// savings and investments, How to check a firm or scheme and EPF's page with Your EPF accounts in
+// Malay (their English pages are the education pages' above). axe on What you own is
+// what-you-own.spec.ts's, on the tile map-net-worth.spec.ts's and map-overview.spec.ts's.
 test.describe("What you own, Your map's net worth card and the Malay guides (#322)", () => {
 	/** A house loan to link, so the property's form asks about it. */
 	const seedLoan = (page: Page) =>
@@ -1678,7 +1678,7 @@ test.describe("What you own, Your map's net worth card and the Malay guides (#32
 		["/map", "Net worth"],
 		["/ms/map", "Nilai bersih"],
 	] as const)
-		test(`${path} with the net worth card: every stop shows a ring and every control is at least 44px, at 320px with 200% text and at 1280px`, async ({
+		test(`${path} with the Net worth tile: every stop shows a ring and every control is at least 44px, at 320px with 200% text and at 1280px`, async ({
 			page,
 		}) => {
 			const offsite = forbidOffsite(page);
@@ -1687,8 +1687,11 @@ test.describe("What you own, Your map's net worth card and the Malay guides (#32
 				await page.setViewportSize({ width, height });
 				await setTextSize(page, textSize);
 				await page.goto(path);
+				// The Net worth tile (#420; the net worth card until then), with its figure.
 				await page
-					.getByRole("region", { name: heading, exact: true })
+					.locator('[data-tile="networth"]')
+					.filter({ hasText: heading })
+					.locator('[data-figure="net-worth"]')
 					.waitFor();
 				await page.evaluate(() => document.fonts.ready);
 				const at = `${width}px ${textSize}%`;

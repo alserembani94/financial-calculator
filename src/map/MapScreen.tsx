@@ -76,7 +76,6 @@ import {
 } from "#/what-you-own/epf-store";
 import { linkFigure, shownItems } from "#/what-you-own/from-link";
 import type { EpfItem } from "#/what-you-own/index";
-import { NetWorthOnMap, showsNetWorth } from "#/what-you-own/OnMap";
 import { loadWhatYouOwn, whatYouOwnStorageKey } from "#/what-you-own/storage";
 import { otherPagesKept } from "./overview/kept";
 import { TILE_IDS } from "./overview/layout";
@@ -209,8 +208,8 @@ const okSavings = (value: Sen | null) =>
 	value === null || (value >= 0 && value <= SAVINGS_NOW_MAX);
 
 /**
- * What the net worth card reads (#319), as What you own reads it: the list as kept, and the age
- * saved with Salary's details, never a link's. A link's What you own part shows in its place while
+ * What the Safety buffer, What you owe and Net worth tiles read (#319, #420), as What you own
+ * reads it: the list as kept, and the age saved with Salary's details, never a link's. A link's What you own part shows in its place while
  * it shows unsaved (#320, `shownItems`).
  */
 const readOwn = () => ({ items: loadWhatYouOwn().items, age: savedAge() });
@@ -259,8 +258,9 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	} = useShownCommitments();
 	// A link's EPF item (#320): its figure shows in the field while it's unsaved, as on What you own.
 	const linkEpf = link?.own?.epf ?? null;
-	// What you own's list and the saved age, for the net worth card (#319): read after the figure is
-	// in step with Salary's record, above, and again whenever either changes.
+	// What you own's list and the saved age, for the Safety buffer, What you owe and Net worth tiles
+	// (#319, #420): read after the figure is in step with Salary's record, above, and again whenever
+	// either changes.
 	const [own, setOwn] = useState(readOwn);
 	const [restored, setRestored] = useState(() =>
 		mapDetails(shown, readUnsaved()?.own?.epf ?? null),
@@ -287,7 +287,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 				: keepSharedSavings(savingsNow, age);
 		if (savingsType !== undefined) saveMapParts({ savingsType });
 		setHeld(heldInTab() || !epfKept);
-		// The figure is What you own's EPF: the net worth card follows it (#319).
+		// The figure is What you own's EPF: the Safety buffer and Net worth tiles follow it (#319, #420).
 		if (savingsNow !== undefined) setOwn(readOwnAgain);
 	};
 	// Another tab changed the shared figure (What you own's record, #311), or Salary's record: its
@@ -298,9 +298,10 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	// Salary record. What shows is read again only while no link's unsaved details show, which
 	// don't read it.
 	//
-	// The net worth card (#319) follows What you own's list and the saved age in every case, as What
-	// you own does, a link's details showing or not; and Commitments, unless a link's lines show
-	// here, unsaved, which don't read what's saved (#229). The DSR and NDI cards follow with it.
+	// The Safety buffer, What you owe and Net worth tiles (#420) follow What you own's list and the
+	// saved age in every case, as What you own does, a link's details showing or not; and
+	// Commitments, unless a link's lines show here, unsaved, which don't read what's saved (#229).
+	// Left after commitments follows with it.
 	const [epfSeen, setEpfSeen] = useState(0);
 	// Commitments or Tax relief kept on this device, even an empty list (#419): read again with what
 	// they hold, after Save, Discard, Clear and another tab's change.
@@ -416,13 +417,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						{PAGE.back}
 					</Link>
 					<h1 className="font-display text-title-lg">{PAGE.heading}</h1>
-					{/* With the net worth card, the intro says it has no benchmark, so no signal (#319,
-					    copy §29, owner question 4 (a)): only then, as the card is there only then. */}
-					<p className="text-body text-content-secondary">
-						{showsNetWorth(ownItems)
-							? `${PAGE.intro} ${PAGE.netWorth}`
-							: PAGE.intro}
-					</p>
+					<p className="text-body text-content-secondary">{PAGE.intro}</p>
 					{details ? (
 						<AboutYou details={details} year={takeHome?.year} />
 					) : null}
@@ -439,6 +434,8 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 						pay={pay}
 						lines={lines}
 						hasCommitments={fromLink || othersKept.commitments}
+						ownItems={ownItems}
+						age={own.age}
 					/>
 				)}
 				{/* The retirement projection and its EPF field stay under the overview, in their 42rem
@@ -475,8 +472,6 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 							</Link>
 						</div>
 					)}
-					{/* Net worth stays as its card until its tile (#420). */}
-					<NetWorthOnMap items={ownItems} age={own.age} lines={lines} />
 				</div>
 				<div className="flex flex-col items-start gap-1 border-t border-line-neutral pt-(--gap-stack)">
 					<p className="text-small text-content-secondary">

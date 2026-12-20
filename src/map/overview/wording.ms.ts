@@ -10,6 +10,7 @@
 
 import { formatRinggit } from "#/design-system";
 import type { Words } from "#/site/language";
+import { formatTenths } from "#/what-you-own/measures";
 import type * as en from "./wording";
 
 export const TITLE: Words<typeof en.TITLE> = {
@@ -66,9 +67,37 @@ export const TAKE_HOME: Words<typeof en.TAKE_HOME> = {
 			.join(", ")}.`,
 };
 
+export const BUFFER: Words<typeof en.BUFFER> = {
+	unit: "bulan",
+	covers: (tenths) =>
+		`Cukup untuk lebih kurang ${formatTenths(tenths)} bulan komitmen anda`,
+	cells: (tenths) =>
+		tenths > 120
+			? `${formatTenths(tenths)} bulan: melebihi kesemua 12 petak bulan`
+			: `${formatTenths(tenths)} daripada 12 petak bulan diisi`,
+	cellsEnd: "12 bulan",
+	addCommitments:
+		"Tambah komitmen untuk melihat berapa bulan komitmen yang dapat ditampung oleh wang yang ada sekarang.",
+	noCommitments: "Tiada komitmen untuk ditampung bulan ini.",
+};
+
+export const OWE: Words<typeof en.OWE> = {
+	from: (count) =>
+		count === 1
+			? "Bagi 1 pinjaman atau kad dalam Komitmen"
+			: `Bagi ${count} pinjaman dan kad dalam Komitmen`,
+	none: "Tiada pinjaman atau kad yang masih berhutang dalam Komitmen.",
+	kinds: "Jumlah yang anda berhutang mengikut jenis",
+};
+
+export const NET_WORTH: Words<typeof en.NET_WORTH> = {
+	withoutEpf: (amount) => `Tanpa KWSP: ${formatRinggit(amount)}`,
+	noBenchmark:
+		"Tiada penanda aras yang diterbitkan untuk nilai bersih, jadi tiada isyarat.",
+	bar: { own: "Harta anda", owe: "Jumlah yang anda berhutang" },
+};
+
 export const PROMPT: Words<typeof en.PROMPT> = {
-	buffer:
-		"Tambah harta anda untuk melihat berapa bulan komitmen yang dapat ditampungnya.",
 	retire: "Masukkan simpanan KWSP di Harta anda untuk melihat angka ini.",
 	owe: "Tambah pinjaman anda di Komitmen untuk melihat angka ini.",
 	networth: "Tambah harta anda untuk melihat angka ini.",
