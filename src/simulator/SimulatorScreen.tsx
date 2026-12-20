@@ -828,7 +828,10 @@ function Result({
 						reading={(reading) => CHART.reading(reading, reading.age > age)}
 						hiddenTable={false}
 					/>
-					<ul className={`${NOTE} flex flex-col gap-1`} data-chart-key="">
+					<ul
+						className={`${NOTE} flex flex-col gap-1 xl:max-w-reading`}
+						data-chart-key=""
+					>
 						{keys.map((line) => (
 							<li key={line}>{line}</li>
 						))}
@@ -952,7 +955,10 @@ function Benchmarks({
 		["enhanced", tiers.enhanced],
 	] as const;
 	return (
-		<div className="flex flex-col gap-2" data-benchmarks="">
+		<div
+			className="flex flex-col gap-2 xl:reading-paragraphs"
+			data-benchmarks=""
+		>
 			<h3 className="text-body font-semibold">
 				{RESULT.benchmarkSource(tiers.basic.year)}
 			</h3>

@@ -514,14 +514,13 @@ h1[tabindex="-1"]:focus-visible {
 	outline: none;
 }
 
-/* The hatching on a benchmark scale's concern side: texture as well as colour, so it doesn't rely on colour alone. */
 /* The page's width, shared by the header, the footer and every page's content so their edges line
    up (#416): 42rem, 72rem from lg, --container-page-xl (80rem) from xl. With mx-auto and
    px-(--gutter-page). */
 @utility page-width {
-	max-width: 42rem;
+	max-width: var(--container-2xl);
 	@variant lg {
-		max-width: 72rem;
+		max-width: var(--container-6xl);
 	}
 	@variant xl {
 		max-width: var(--container-page-xl);
@@ -537,6 +536,7 @@ h1[tabindex="-1"]:focus-visible {
 	}
 }
 
+/* The hatching on a benchmark scale's concern side: texture as well as colour, so it doesn't rely on colour alone. */
 @utility bg-hatch-concern {
 	background-image: repeating-linear-gradient(135deg, var(--app-signal-concern) 0 1.5px, transparent 1.5px 6px);
 }

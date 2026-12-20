@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { siteWords } from "./words";
 
 const REM = 16;
 const ROUTES = join(import.meta.dirname, "..", "src", "routes");
@@ -65,10 +66,16 @@ interface Box {
 	contentRight: number;
 }
 
-/** Opens a page once its app has drawn, fonts loaded. */
+/**
+ * Opens a page once its app has drawn, fonts loaded. Every page but /no-such-page must be found:
+ * a path that matches no route shows the not-found page, which would pass every check here.
+ */
 async function open(page: Page, path: string) {
 	await page.goto(path);
-	await expect(page.locator("main h1").first()).toBeAttached();
+	const h1 = page.locator("main h1").first();
+	await expect(h1).toBeAttached();
+	if (path !== "/no-such-page")
+		await expect(h1).not.toHaveText(siteWords(path).NOT_FOUND.heading);
 	await page.evaluate(() => document.fonts.ready);
 }
 
@@ -171,6 +178,13 @@ for (const width of [768, 1159, 1160, 1280, 1359] as const)
 		for (const path of PAGES) {
 			await open(page, path);
 			problems.push(...(await widthProblems(page, path, width)));
+			// The reading measure starts at xl: below it no paragraph has a width of its own (QA416-3).
+			for (const capped of await page.evaluate(() =>
+				[...document.querySelectorAll("main p")]
+					.filter((p) => getComputedStyle(p).maxWidth !== "none")
+					.map((p) => p.textContent?.slice(0, 40)),
+			))
+				problems.push(`${path} ${width}px: paragraph capped: ${capped}`);
 		}
 		expect(problems).toEqual([]);
 	});
@@ -190,27 +204,37 @@ function longLines(page: Page): Promise<string[]> {
 		const ch = probe.getBoundingClientRect().width / 100;
 		probe.remove();
 		const long: string[] = [];
-		for (const p of document.querySelectorAll("main p")) {
-			if (!p.checkVisibility()) continue;
-			const lines = new Map<number, [number, number]>();
-			const words = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
-			for (let n = words.nextNode(); n; n = words.nextNode()) {
-				const range = document.createRange();
-				range.selectNodeContents(n);
-				for (const r of range.getClientRects()) {
-					if (r.width === 0) continue;
-					const line = Math.round(r.top + r.height / 2);
-					const [a, b] = lines.get(line) ?? [r.left, r.right];
-					lines.set(line, [Math.min(a, r.left), Math.max(b, r.right)]);
-				}
+		// Each run of text's lines, grouped by the block it flows in (a p, an li, a cell...).
+		const blocks = new Map<Element, Map<number, [number, number]>>();
+		const main = document.querySelector("main");
+		if (!main) return long;
+		const texts = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+		for (let n = texts.nextNode(); n; n = texts.nextNode()) {
+			let block = n.parentElement;
+			while (block && getComputedStyle(block).display.startsWith("inline"))
+				block = block.parentElement;
+			// Hidden, or visually hidden (a 1px clip, such as a table's caption).
+			if (!block?.checkVisibility() || block.getBoundingClientRect().width <= 1)
+				continue;
+			const lines = blocks.get(block) ?? new Map<number, [number, number]>();
+			blocks.set(block, lines);
+			const range = document.createRange();
+			range.selectNodeContents(n);
+			for (const r of range.getClientRects()) {
+				if (r.width === 0) continue;
+				const line = Math.round(r.top + r.height / 2);
+				const [a, b] = lines.get(line) ?? [r.left, r.right];
+				lines.set(line, [Math.min(a, r.left), Math.max(b, r.right)]);
 			}
+		}
+		for (const [block, lines] of blocks) {
 			const longest = Math.max(
 				0,
 				...[...lines.values()].map(([a, b]) => b - a),
 			);
 			if (longest / ch > 70)
 				long.push(
-					`${(longest / ch).toFixed(1)}ch: ${p.textContent?.slice(0, 40)}`,
+					`${(longest / ch).toFixed(1)}ch: ${block.textContent?.slice(0, 40)}`,
 				);
 		}
 		return long;
@@ -218,7 +242,7 @@ function longLines(page: Page): Promise<string[]> {
 }
 
 for (const width of [1440, 1920] as const)
-	test(`${width}px: no paragraph's line is over 70ch on any page, with figures or without`, async ({
+	test(`${width}px: no line of text is over 70ch on any page, with figures or without`, async ({
 		page,
 	}) => {
 		test.setTimeout(240_000);
@@ -241,3 +265,31 @@ test("the page list is every page", () => {
 		'redirect({ to: "/salary" })',
 	);
 });
+
+// With saved details: the Simulator's chart key and EPF benchmarks, and Your map's lines, only show
+// once Details are saved, which a prefilled link alone doesn't do (QA416-1).
+for (const width of [1440, 1920] as const)
+	test(`${width}px: no line of text is over 70ch with saved details`, async ({
+		page,
+	}) => {
+		test.setTimeout(240_000);
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto(`/salary#${LINK}`);
+		await page.getByRole("button", { name: "Save as my details" }).click();
+		await expect(
+			page.getByText("Saved as your details on this device"),
+		).toBeVisible();
+		const long: string[] = [];
+		for (const path of [
+			"/salary",
+			"/commitments",
+			"/tax-relief",
+			"/what-you-own",
+			"/simulator",
+			"/map",
+		].flatMap((p) => [p, `/ms${p}`])) {
+			await open(page, path);
+			for (const line of await longLines(page)) long.push(`${path}: ${line}`);
+		}
+		expect(long).toEqual([]);
+	});
