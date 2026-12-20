@@ -154,6 +154,7 @@ export function PaidInYear({
 	entries,
 	blocked,
 	notApplied,
+	setAside,
 	onAdd,
 	onEdit,
 }: {
@@ -162,6 +163,8 @@ export function PaidInYear({
 	blocked: boolean;
 	/** Yes answers that count nothing with the status saved on Salary (a disabled spouse's, CR328-1). */
 	notApplied: readonly ReliefId[];
+	/** Reliefs What you own's figure counts for (#439): their entries are listed, not counted. */
+	setAside: readonly ReliefId[];
 	onAdd: () => void;
 	onEdit: (entry: PaidEntry) => void;
 }) {
@@ -233,6 +236,14 @@ export function PaidInYear({
 												data-note="not-applied"
 											>
 												{LIMITS.notApplied}
+											</span>
+										) : null}
+										{counts && setAside.includes(entry.relief) ? (
+											<span
+												className="text-small text-content-primary"
+												data-note="from-what-you-own"
+											>
+												{ENTRIES.fromWhatYouOwn}
 											</span>
 										) : null}
 										{counts ? null : (

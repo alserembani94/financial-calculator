@@ -73,6 +73,9 @@ export const RESULT = {
 	/** Once zakat counts: it's answered how it's paid (PM329-1). */
 	taxAfterNoteZakat:
 		"After your reliefs, donations and rebates, including zakat",
+	/** Draft (#439): the zakat rebate is at least the tax before it, so reliefs change nothing. */
+	zakatCoversTax:
+		"Your zakat already brings the tax to RM 0, so more reliefs don't change this figure.",
 	estimate:
 		"This is an estimate. LHDN decides what counts when it assesses your return.",
 	/**
@@ -212,6 +215,9 @@ export const ENTRIES = {
 	/** An entry whose relief, or kind, isn't one in the chosen year (#293.5, copy §7). */
 	notThisYear: (year: number) => `Not a relief in ${year}`,
 	notThisYearNote: (year: number) => `Kept, but not counted for ${year}.`,
+	/** Draft (#439): the same relief has a figure on What you own, which counts in its place. */
+	fromWhatYouOwn:
+		"Kept, but not counted: What you own's figure counts for this relief.",
 } as const;
 
 /** The add sheet: the tiles, then the relief's form (copy §7, §8). */
@@ -403,6 +409,31 @@ export const FROM_COMMITMENTS = {
 	},
 } as const;
 
+/**
+ * "From What you own" (draft, #439): SSPN, PRS and voluntary EPF paid in the year on What you own,
+ * each under its relief. SSPN counts once "For your own child?" is answered yes.
+ */
+export const FROM_WHAT_YOU_OWN = {
+	heading: "From What you own",
+	names: {
+		sspn: "SSPN",
+		prs: "PRS",
+		epfVoluntary: "Voluntary EPF",
+	},
+	/** A row's figure for the year. */
+	yearFigure: (amount: Sen, year: number) =>
+		`${formatRinggit(amount)} in ${year}`,
+	/** Under SSPN's name, with something taken out: how its figure is worked out. */
+	sspnNet: (paidIn: Sen, takenOut: Sen) =>
+		`${formatRinggit(paidIn)} paid in, less ${formatRinggit(takenOut)} taken out`,
+	ownChild: "For your own child?",
+	yes: "Yes",
+	no: "No",
+	unanswered: "Not counted until you choose.",
+	notOwnChild: "Not counted: SSPN relief is for savings for your own child.",
+	change: "Change on What you own",
+} as const;
+
 /** "Limits used" (copy §9): what's used against each limit, as facts, never what's left to spend. */
 export const LIMITS = {
 	title: "Limits used",
@@ -438,6 +469,9 @@ export const LIMITS = {
 	/** A house loan's estimated interest (#331, PM331-2; draft). */
 	commitmentsEstimate: (name: string, amount: Sen) =>
 		`From Commitments: ${name}, about ${formatRinggit(amount)} (estimate)`,
+	/** Draft (#439): a What you own figure counted under the relief. */
+	whatYouOwn: (name: string, amount: Sen) =>
+		`From What you own: ${name}, ${formatRinggit(amount)}`,
 	// Draft in the copy (#327): voluntary EPF counted under life insurance's limit.
 	spilled: (amount: Sen) =>
 		`From voluntary EPF, above the EPF relief's limit: ${formatRinggit(amount)}`,

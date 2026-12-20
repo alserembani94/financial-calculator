@@ -45,6 +45,9 @@ export const RESULT: Words<typeof en.RESULT> = {
 	taxAfter: "Cukai selepas pelepasan",
 	taxAfterNote: "Selepas pelepasan, derma dan rebat anda",
 	taxAfterNoteZakat: "Selepas pelepasan, derma dan rebat anda, termasuk zakat",
+	// Draf (#439).
+	zakatCoversTax:
+		"Zakat anda sudah menjadikan cukai RM 0, jadi pelepasan tambahan tidak mengubah angka ini.",
 	disabledInPcb:
 		"PCB di sini mengambil kira pelepasan orang kurang upaya, seperti dalam potongan gaji setelah majikan anda dimaklumkan. Jika majikan tidak dimaklumkan, PCB dalam slip gaji anda lebih tinggi, dan lebih banyak mungkin dikembalikan semasa anda mengisi borang cukai.",
 	estimate:
@@ -161,6 +164,9 @@ export const ENTRIES: Words<typeof en.ENTRIES> = {
 	notThisYear: (year) => `Bukan pelepasan bagi tahun ${year}`,
 	notThisYearNote: (year) =>
 		`Disimpan, tetapi tidak dikira bagi tahun ${year}.`,
+	// Draf (#439).
+	fromWhatYouOwn:
+		"Disimpan, tetapi tidak dikira: angka dalam Harta anda dikira bagi pelepasan ini.",
 };
 
 export const SHEET: Words<typeof en.SHEET> = {
@@ -296,6 +302,26 @@ export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
 	},
 };
 
+// Draf (#439).
+export const FROM_WHAT_YOU_OWN: Words<typeof en.FROM_WHAT_YOU_OWN> = {
+	heading: "Daripada Harta anda",
+	names: {
+		sspn: "SSPN",
+		prs: "PRS",
+		epfVoluntary: "Caruman sukarela KWSP",
+	},
+	yearFigure: (amount, year) => `${formatRinggit(amount)} pada tahun ${year}`,
+	sspnNet: (paidIn, takenOut) =>
+		`${formatRinggit(paidIn)} dibayar, tolak ${formatRinggit(takenOut)} yang dikeluarkan`,
+	ownChild: "Untuk anak anda sendiri?",
+	yes: "Ya",
+	no: "Tidak",
+	unanswered: "Tidak dikira sehingga anda memilih.",
+	notOwnChild:
+		"Tidak dikira: pelepasan SSPN hanya untuk simpanan bagi anak anda sendiri.",
+	change: "Tukar dalam Harta anda",
+};
+
 export const LIMITS: Words<typeof en.LIMITS> = {
 	title: "Had yang digunakan",
 	epfRow: "KWSP (gaji dan sukarela)",
@@ -316,6 +342,9 @@ export const LIMITS: Words<typeof en.LIMITS> = {
 		`Daripada Komitmen: ${name}, ${formatRinggit(amount)}`,
 	commitmentsEstimate: (name, amount) =>
 		`Daripada Komitmen: ${name}, anggaran ${formatRinggit(amount)}`,
+	// Draf (#439).
+	whatYouOwn: (name, amount) =>
+		`Daripada Harta anda: ${name}, ${formatRinggit(amount)}`,
 	spilled: (amount) =>
 		`Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: ${formatRinggit(amount)}`,
 	empty:
