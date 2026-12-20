@@ -471,11 +471,11 @@ export const NDI = {
 	working: (takeHome: Sen, loans: Sen) =>
 		`Take-home (${formatRinggit(takeHome)}) minus loans and credit a month (${formatRinggit(loans)}). It's Bank Negara Malaysia's measure, so other monthly payments such as rent aren't taken off. That's what "Left after commitments" does.`,
 	/**
-	 * BNM's remark, as the copy has it, then whose figure it is (#448): one person's, never a
-	 * household's, and no household figure is given (ADR-0001). The second sentence is a draft,
-	 * awaiting Atif.
+	 * BNM's remark, as the copy has it, then whose figure it is (#448), in the source's own scope
+	 * (BNM: "for single individuals"; CR448-1): one person's, never a household's, and no household
+	 * figure is given (ADR-0001). The second sentence is a draft.
 	 */
-	belanjawanku: `BNM also notes that ${LOW} is well below what EPF's Belanjawanku (${belanjawanku.year}) guides a single person in a major city to spend: ${wholeRinggit(belanjawanku.low)} to ${wholeRinggit(belanjawanku.high)} a month. That's the figure for one person living alone; Belanjawanku has other figures for other households.`,
+	belanjawanku: `BNM also notes that ${LOW} is well below what EPF's Belanjawanku (${belanjawanku.year}) guides a single person in a major city to spend: ${wholeRinggit(belanjawanku.low)} to ${wholeRinggit(belanjawanku.high)} a month. That's the figure for a single person; Belanjawanku has figures for other households too.`,
 	lenders:
 		"Lenders set their own minimum NDI. That's their practice, not a benchmark.",
 	/** The source's title, in a source note after its publisher (`SourceNote`, PM220-2). */
