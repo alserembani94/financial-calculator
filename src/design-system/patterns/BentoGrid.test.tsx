@@ -194,9 +194,9 @@ describe("BentoGrid's reading order", () => {
 });
 
 describe("the bento and tile steps (tokens)", () => {
-	// Your map's page never lays the grid out between 42rem and 68.5rem wide (its page steps from
-	// 42rem to 72rem at lg), so no browser test can tell 52.5rem from 50rem: the tokens are pinned
-	// here, against spec #415 (QA419-4, Q16). The e2e pins what each step does where it's reached.
+	// Pinned against spec #415 and the owner's decision on #411's columns (3 from an 840px screen, 4
+	// from 1160px): bento-3 and bento-4 are the grid's width on Your map's page at those screens
+	// (QA419-4, Q16). The e2e pins what each step does where Your map reaches it.
 	it("are the spec's widths, in rem", () => {
 		const css = readFileSync(
 			join(import.meta.dirname, "../../styles.css"),
@@ -216,8 +216,8 @@ describe("the bento and tile steps (tokens)", () => {
 			].map(token),
 		).toEqual([
 			"18rem",
-			"52.5rem",
-			"72.5rem",
+			"49.5rem",
+			"68rem",
 			"12rem",
 			"16rem",
 			"24rem",

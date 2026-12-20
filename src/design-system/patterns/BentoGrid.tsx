@@ -89,7 +89,8 @@ export function bentoReadingOrder(
 
 /**
  * Tiles placed on a grid of 1, 2, 3 or 4 columns, by the width of its own container: 1 below
- * 18rem, 2 from 18rem, 3 from 52.5rem and 4 from 72.5rem (`--container-bento-*`). Display only:
+ * 18rem, 2 from 18rem, 3 from 49.5rem and 4 from 68rem (`--container-bento-*`: on Your map's
+ * page, an 840px and a 1160px screen). Display only:
  * it draws the places it's given, and knows nothing about what the tiles are. The layout engine
  * that works out the places (and moving, resizing and hiding) stays with the page.
  *

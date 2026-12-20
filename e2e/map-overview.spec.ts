@@ -230,12 +230,21 @@ test.describe("the grid's columns follow its own width", () => {
 		[632, 200, 1],
 		[640, 200, 2],
 		[390, 100, 2],
-		[900, 100, 2],
-		[1159, 100, 2],
-		[1160, 100, 3],
-		[1280, 100, 3],
-		[1359, 100, 3],
+		// 3 columns from an 840px screen and 4 from 1160px (#411, story 87): Your map's content is
+		// the screen less its gutters from md to lg (page-width-wide).
+		[839, 100, 2],
+		[840, 100, 3],
+		[900, 100, 3],
+		[1159, 100, 3],
+		[1160, 100, 4],
+		[1280, 100, 4],
+		[1359, 100, 4],
 		[1360, 100, 4],
+		// With 200% text the steps are in rem: md is 1680px, where the grid is 49.5rem again.
+		[840, 200, 2],
+		[1160, 200, 2],
+		[1679, 200, 2],
+		[1680, 200, 3],
 		[1440, 100, 4],
 		[1920, 100, 4],
 	] as const)
@@ -253,7 +262,7 @@ test.describe("the grid's columns follow its own width", () => {
 				.locator("ul:has(> li[data-tile])")
 				.evaluate((ul) => ul.getBoundingClientRect().width);
 			const r = await rem(page);
-			const steps = [18, 52.5, 72.5].filter((s) => grid >= s * r).length + 1;
+			const steps = [18, 49.5, 68].filter((s) => grid >= s * r).length + 1;
 			expect(steps).toBe(expected);
 		});
 });
@@ -634,7 +643,7 @@ test("Take-home: the strip in a tile under 28rem, Salary's BreakdownBar from 28r
 // at every column count.
 for (const [width, text, cols] of [
 	[1440, 100, 4],
-	[1280, 100, 3],
+	[1000, 100, 3],
 	[390, 100, 2],
 	[320, 200, 1],
 ] as const)

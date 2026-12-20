@@ -366,6 +366,28 @@ describe("Your map's overview: Left after commitments (stories 8 to 16)", () => 
 		]);
 	});
 
+	it("payments only, above take-home: what's left below zero and by how much, not a prompt for loans", async () => {
+		// Rent alone more than take-home: the over line in Commitments' words (HERO.over), which
+		// counts every commitment, not its loans-and-credit sentence, and no DSR prompt.
+		saved();
+		lines({ kind: "rent", amount: 500_000 });
+		await visit("/map");
+		expect(sen("left", "left-after")).toBe("-73180");
+		expect(sen("left", "over")).toBe("73180");
+		expect(dsrBasisPoints()).toBe("0");
+		const left = text(tile("left"));
+		expect(left).toContain(
+			"Your commitments are RM 731.80 a month more than your take-home.",
+		);
+		expect(left).not.toContain("Your loans and credit are");
+		expect(left).not.toContain("Add a loan or card");
+		expect(left).not.toContain("Add commitments");
+		expect(tile("left")?.querySelector("[data-tile-variant]")).toHaveAttribute(
+			"data-tile-variant",
+			"hero",
+		);
+	});
+
 	it("with Salary only: take-home and 'Add commitments to see what's left' (story 41)", async () => {
 		saved();
 		await visit("/map");
