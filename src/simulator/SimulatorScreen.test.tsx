@@ -18,7 +18,7 @@ pageCases({
 	settings: "Your settings",
 	retire: "Retirement age",
 	retireHelp: (age) => `Above your age (${age}), up to 100.`,
-	retireError: "Enter a whole number of years, up to 100.",
+	retireError: "Enter a whole number of years, from 1 to 100.",
 	raise: "Salary increase a year",
 	raiseHelp:
 		"For reference: the median monthly wage of Malaysian citizens was RM 2,940.00 in 2025 (DOSM). Not a forecast.",

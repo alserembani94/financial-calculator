@@ -49,7 +49,7 @@ const WORDS = {
 		chart: (age: number) => `Projection to ${age}`,
 		notAbove:
 			"Your retirement age has to be above your age. Change it to see a projection.",
-		retireError: "Enter a whole number of years, up to 100.",
+		retireError: "Enter a whole number of years, from 1 to 100.",
 		before55:
 			/^EPF keeps growing by dividends only: about RM\s.+ at 55 and RM\s.+ at 60, when it can be taken out\.$/,
 		above75:
@@ -86,7 +86,7 @@ const WORDS = {
 		chart: (age: number) => `Unjuran hingga umur ${age}`,
 		notAbove:
 			"Umur persaraan mesti lebih tinggi daripada umur anda. Ubah umur persaraan untuk melihat unjuran.",
-		retireError: "Sila masukkan umur sebagai nombor bulat, sehingga 100.",
+		retireError: "Sila masukkan umur sebagai nombor bulat, dari 1 hingga 100.",
 		before55:
 			/^KWSP terus bertambah melalui dividen sahaja: kira-kira RM\s.+ pada umur 55 dan RM\s.+ pada umur 60, apabila simpanan itu boleh dikeluarkan\.$/,
 		above75:
