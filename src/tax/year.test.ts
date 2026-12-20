@@ -1,8 +1,15 @@
-// Which year the Tax relief page opens on (#290), on fixed dates.
+// Which year the Tax relief page opens on (#290), on fixed dates, and the year chosen in a tab,
+// kept for the visit (#449).
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { LATEST_YEAR } from "#/breakdown";
-import { openingYear } from "./year";
+import {
+	chosenYear,
+	forgetChosenYear,
+	keepChosenYear,
+	openingYear,
+	taxYearStorageKey,
+} from "./year";
 
 /** A local date: the page reads the device's own calendar. */
 const on = (year: number, month: number, day: number) =>
@@ -48,5 +55,70 @@ describe("the year the page opens on", () => {
 			year: LATEST_YEAR,
 			filing: null,
 		});
+	});
+});
+
+describe("the year chosen in this tab (#449)", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		forgetChosenYear();
+		sessionStorage.clear();
+		localStorage.clear();
+	});
+
+	it("is kept in this tab's sessionStorage, never on the device, and read back", () => {
+		expect(chosenYear()).toBeNull();
+		keepChosenYear(2025);
+		expect(sessionStorage.getItem(taxYearStorageKey)).toBe("2025");
+		expect(localStorage.length).toBe(0);
+		expect(chosenYear()).toBe(2025);
+		forgetChosenYear();
+		expect(sessionStorage.getItem(taxYearStorageKey)).toBeNull();
+		expect(chosenYear()).toBeNull();
+	});
+
+	it("ignores a stored year the page doesn't offer, or anything that isn't a year", () => {
+		for (const text of [
+			"2024",
+			"2027",
+			"abc",
+			"",
+			"2025.0",
+			" 2025",
+			"02025",
+		]) {
+			sessionStorage.setItem(taxYearStorageKey, text);
+			expect(chosenYear(), text).toBeNull();
+		}
+		sessionStorage.setItem(taxYearStorageKey, "2026");
+		expect(chosenYear()).toBe(2026);
+	});
+
+	it("with sessionStorage blocked, is held in memory instead", () => {
+		const blocked = () => {
+			throw new DOMException("blocked", "SecurityError");
+		};
+		vi.stubGlobal("sessionStorage", {
+			getItem: blocked,
+			setItem: blocked,
+			removeItem: blocked,
+		});
+		keepChosenYear(2025);
+		expect(chosenYear()).toBe(2025);
+		forgetChosenYear();
+		expect(chosenYear()).toBeNull();
+	});
+
+	it("when a write is refused (storage full) but reads work, is held in memory too", () => {
+		const blocked = () => {
+			throw new DOMException("full", "QuotaExceededError");
+		};
+		vi.stubGlobal("sessionStorage", {
+			getItem: () => null,
+			setItem: blocked,
+			removeItem: () => {},
+		});
+		keepChosenYear(2025);
+		expect(chosenYear()).toBe(2025);
 	});
 });

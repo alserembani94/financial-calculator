@@ -1,8 +1,10 @@
 // Which financial year the Tax relief page opens on (#290): the latest year whose rules are law,
 // except in the filing season, 1 January to 30 April, when it opens on the year most people are
-// filing for. Never saved: every visit opens on this default, as Salary does.
+// filing for. A year the person chooses is kept for the visit, in this tab's sessionStorage (#449),
+// and the page opens on it again until the tab closes; never saved on the device. Salary's rules
+// year stays apart: it's the PCB year, a different question.
 
-import { LATEST_YEAR, YEARS, type Year } from "#/breakdown";
+import { LATEST_YEAR, YEARS, type Year } from "#/breakdown/years";
 
 /** The year the page opens on, and the year people are filing for when it's the filing season. */
 export interface OpeningYear {
@@ -18,6 +20,45 @@ export interface OpeningYear {
 /** Whether the page offers this year (a link's `year=` opens on it only then, CR332-2). */
 export const isOffered = (year: number): year is Year =>
 	(YEARS as readonly number[]).includes(year);
+
+/** Where the year chosen on Tax relief is kept for the visit (#449): this tab only. */
+export const taxYearStorageKey = "petawang-tax-year";
+
+/** This tab's chosen year when sessionStorage is blocked: kept until the page reloads. */
+let memory: string | null = null;
+
+/** The year chosen in this tab, if it reads as one the page offers; null otherwise (#449). */
+export function chosenYear(): Year | null {
+	let text: string | null;
+	try {
+		text = sessionStorage.getItem(taxYearStorageKey) ?? memory;
+	} catch {
+		text = memory;
+	}
+	if (text === null || !/^\d{4}$/.test(text)) return null;
+	const year = Number(text);
+	return isOffered(year) ? year : null;
+}
+
+/** Keeps the year chosen for the rest of the visit, in this tab (#449). */
+export function keepChosenYear(year: Year) {
+	memory = String(year);
+	try {
+		sessionStorage.setItem(taxYearStorageKey, memory);
+	} catch {
+		// Held in memory only.
+	}
+}
+
+/** Forgets the year chosen in this tab ("Clear saved details"). */
+export function forgetChosenYear() {
+	memory = null;
+	try {
+		sessionStorage.removeItem(taxYearStorageKey);
+	} catch {
+		// Nothing was kept.
+	}
+}
 
 /** The filing season ends with April: months 0 to 3, on the device's own calendar. */
 const LAST_FILING_MONTH = 3;

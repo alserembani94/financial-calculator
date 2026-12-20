@@ -248,6 +248,22 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 		);
 	});
 
+	it("a year chosen is kept for the visit in this tab, on the Malay page too (#449)", async () => {
+		savedSalary();
+		const { unmount } = await visit();
+		await userEvent
+			.setup()
+			.click(within(yearGroup()).getByRole("radio", { name: "2025" }));
+		unmount();
+		await visit();
+		expect(
+			within(yearGroup()).getByRole("radio", { name: "2025" }),
+		).toBeChecked();
+		expect(read(resultCard())).toContain(
+			"Menggunakan peraturan tahun 2025, daripada gaji yang anda simpan.",
+		);
+	});
+
 	it("in the filing season: the year before, with the filing line in Malay", async () => {
 		vi.setSystemTime(new Date("2026-03-01T09:00:00"));
 		savedSalary();

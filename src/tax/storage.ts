@@ -28,6 +28,7 @@ import {
 	type ReliefId,
 } from "./ids";
 import type { DonationChoiceId, KindId } from "./wording";
+import { forgetChosenYear } from "./year";
 
 export const taxStorageKey = "petawang-tax";
 
@@ -485,9 +486,10 @@ export function saveTax(record: TaxRecord): boolean {
 	}
 }
 
-/** Clears the saved record, and this tab's copy ("Clear saved details"). */
+/** Clears the saved record, this tab's copy and the year chosen in it ("Clear saved details"). */
 export function clearTax() {
 	session = null;
+	forgetChosenYear();
 	try {
 		localStorage.removeItem(taxStorageKey);
 	} catch {
