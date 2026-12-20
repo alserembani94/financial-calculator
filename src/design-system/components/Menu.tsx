@@ -24,7 +24,9 @@ const menu = tv({
 			"transition-colors duration-(--motion-hover) ease-standard",
 			"data-hovered:bg-interactive-subtle data-pressed:bg-interactive-subtle",
 		],
-		list: "max-h-[inherit] min-w-56 overflow-auto p-1 outline-none",
+		// 14rem wide at least, but never wider than the screen less 1rem each side: at 320px with
+		// 200% text, 14rem is 448px (QA424-2, WCAG 1.4.10). Labels wrap in what's left.
+		list: "max-h-[inherit] max-w-[calc(100vw-2rem)] min-w-[min(14rem,calc(100vw-2rem))] overflow-auto p-1 outline-none",
 		header: "px-3 pt-2 pb-1 text-small font-semibold text-content-secondary",
 		separator: "mx-1 my-1 border-t border-line-neutral",
 		item: [

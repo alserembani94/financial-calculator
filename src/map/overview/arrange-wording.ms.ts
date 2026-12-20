@@ -8,6 +8,8 @@ export const ARRANGE: Words<typeof en.ARRANGE> = {
 	start: "Susun petak",
 	done: "Selesai",
 	reset: "Kembalikan susunan asal",
+	notKept:
+		"Susunan ini tidak dapat disimpan pada peranti ini, jadi ia akan hilang apabila anda menutup halaman.",
 	help: "Tekan kekunci Space untuk mengangkat petak, alihkannya dengan kekunci anak panah, kemudian tekan Space sekali lagi untuk meletakkannya. Tekan Escape untuk mengembalikannya ke tempat asal. Butang pilihan pada setiap petak juga boleh mengalihkan petak itu, menukar saiznya atau menyembunyikannya.",
 };
 
@@ -15,6 +17,7 @@ export const HIDDEN: Words<typeof en.HIDDEN> = {
 	heading: "Petak tersembunyi",
 	none: "Tiada petak tersembunyi. Petak yang anda sembunyikan akan muncul di sini.",
 	addBack: "Papar semula",
+	all: "Semua petak disembunyikan. Pilih Susun petak untuk memaparkannya semula.",
 };
 
 export const MENU: Words<typeof en.MENU> = {
@@ -44,7 +47,12 @@ export const SAID: Words<typeof en.SAID> = {
 	cancelled: (title: string) => `${title} dikembalikan ke tempat asalnya.`,
 	hidden: (title: string) =>
 		`${title} disembunyikan dan dialihkan ke Petak tersembunyi.`,
-	shown: (title: string) =>
-		`${title} dipaparkan semula sebagai petak terakhir.`,
+	shown: (title: string) => `${title} dipaparkan semula.`,
+	edge: {
+		left: (title: string) => `${title} tidak boleh dialih lebih ke depan.`,
+		right: (title: string) => `${title} tidak boleh dialih lebih ke belakang.`,
+		up: (title: string) => `${title} tidak boleh dialih lebih ke atas.`,
+		down: (title: string) => `${title} tidak boleh dialih lebih ke bawah.`,
+	},
 	reset: "Semua petak kembali ke susunan asal.",
 };

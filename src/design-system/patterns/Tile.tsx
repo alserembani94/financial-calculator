@@ -329,7 +329,12 @@ export function Tile({
 				</div>
 				{children}
 				{arrange?.action ? (
-					<div className={s.action()}>{arrange.action}</div>
+					<div
+						className={s.action()}
+						data-action-at={arrange.actionAt ?? "top"}
+					>
+						{arrange.action}
+					</div>
 				) : null}
 				{see && !arrange ? (
 					<p className={s.see()} aria-hidden="true">

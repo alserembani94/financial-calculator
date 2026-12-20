@@ -231,10 +231,11 @@ function useLeftTile(
 				) : null}
 			</>
 		),
-		// Detail by size (#424): a one-row tile (2x1) keeps the figures, the DSR and its signal, and
-		// the NDI line, and leaves out the split bar and the scale; a one-row tile from tile-xl
-		// (full width) shows everything, side by side. Widths can't tell 2x1 from 2x2, so the
-		// tile's rows say (`data-rows`).
+		// Detail by size (#424): a one-row tile (2x1) keeps the figures, the DSR with its signal and
+		// its scale with BNM's 60% line (stories 9, 66: Left is never narrower than 2 columns so
+		// that its DSR bar always fits; CR424-5), and the NDI line, and leaves out only the split
+		// bar; the row grows to hold it. A one-row tile from tile-xl (full width) shows everything,
+		// side by side. Widths can't tell 2x1 from 2x2, so the tile's rows say (`data-rows`).
 		children: (
 			<div className="flex flex-col gap-4 group-data-[rows=1]/tile:@tile-xl/tile:grid group-data-[rows=1]/tile:@tile-xl/tile:grid-cols-3 group-data-[rows=1]/tile:@tile-xl/tile:items-start group-data-[rows=1]/tile:@tile-xl/tile:gap-x-6">
 				<div
@@ -269,10 +270,7 @@ function useLeftTile(
 					<Signal tone={DSR_TONE[dsr.side]} className="self-start">
 						{DSR.signal[dsr.side]}
 					</Signal>
-					<div
-						data-picture="scale"
-						className="group-data-[rows=1]/tile:hidden group-data-[rows=1]/tile:@tile-xl/tile:block"
-					>
+					<div data-picture="scale">
 						<BenchmarkScale
 							min={0}
 							max={SCALE_MAX}

@@ -46,7 +46,17 @@ mapArrangeCases({
 		`${title} put down, because the screen's width changed the layout. Press Space to pick it up again.`,
 	cancelled: (title) => `Move cancelled. ${title} is back where it was.`,
 	hidden: (title) => `${title} hidden. It's in Hidden tiles.`,
-	shown: (title) => `${title} added back at the end.`,
+	shown: (title) => `${title} added back.`,
+	edge: {
+		left: (title) => `${title} can't move any earlier.`,
+		right: (title) => `${title} can't move any later.`,
+		up: (title) => `${title} can't move any higher.`,
+		down: (title) => `${title} can't move any lower.`,
+	},
+	dsrMarker: "BNM 60%",
+	allHidden: "Every tile is hidden. Choose Arrange tiles to add them back.",
+	notKept:
+		"This arrangement can't be kept on this device, so it will be gone when you close the page.",
 	resetSaid: "Tiles are back in the usual order.",
 	clear: "Clear saved details",
 });

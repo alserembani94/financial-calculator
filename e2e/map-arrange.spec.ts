@@ -338,23 +338,31 @@ test("the kept layout: hidden on phone only, drawn on desktop; read back on the 
 	expect(menu && tile && menu.y < tile.y + 20).toBe(true);
 });
 
-test("Left after commitments by size: 2x1 leaves out the split bar and the scale, 2x2 shows them stacked", async ({
+test("Left after commitments by size: 2x1 keeps the DSR scale with BNM's 60% line and leaves out the split bar, 2x2 shows them stacked (CR424-5)", async ({
 	page,
 }) => {
 	await seed(page, {
 		version: 1,
-		phone: { order: [], hidden: [] },
+		phone: { order: [{ id: "left", w: 2, h: 1 }], hidden: [] },
 		desktop: { order: [{ id: "left", w: 2, h: 1 }], hidden: [] },
 	});
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await openMap(page);
 	const left = page.locator('li[data-tile="left"]');
-	await expect(left.locator("[data-rows]")).toHaveAttribute("data-rows", "1");
-	await expect(left.locator('[data-picture="split"]')).toBeHidden();
-	await expect(left.locator('[data-picture="scale"]')).toBeHidden();
-	await expect(left.locator('[data-figure="dsr"]')).toBeVisible();
-	await expect(left.locator('[data-figure="ndi"]')).toBeVisible();
-	await page.setViewportSize({ width: 390, height: 900 });
+	for (const width of [1440, 390]) {
+		await page.setViewportSize({ width, height: 900 });
+		await expect(left.locator("[data-rows]")).toHaveAttribute("data-rows", "1");
+		await expect(left.locator('[data-picture="split"]')).toBeHidden();
+		const scale = left.locator('[data-picture="scale"]');
+		await expect(scale).toBeVisible();
+		await expect(scale.getByText("BNM 60%")).toBeVisible();
+		await expect(left.locator('[data-figure="dsr"]')).toBeVisible();
+		await expect(left.locator('[data-figure="ndi"]')).toBeVisible();
+		expect(await outOfTiles(page)).toEqual([]);
+	}
+	await page.evaluate((key) => localStorage.removeItem(key), LAYOUT_KEY);
+	await page.reload();
+	await page.getByRole("contentinfo").waitFor();
 	await expect(left.locator("[data-rows]")).toHaveAttribute("data-rows", "2");
 	await expect(left.locator('[data-picture="split"]')).toBeVisible();
 	const [a, b] = [
@@ -363,6 +371,61 @@ test("Left after commitments by size: 2x1 leaves out the split bar and the scale
 	];
 	expect(a && b && b.y >= a.y + a.height).toBe(true);
 });
+
+for (const prefix of ["", "/ms"] as const)
+	for (const width of [320, 390])
+		test(`${prefix || "/en"}: ${width}px at 200% text: an open ⋯ menu fits the screen, no sideways scroll, no item cut off (QA424-2)`, async ({
+			page,
+		}) => {
+			const W = WORDS[prefix];
+			await page.setViewportSize({ width, height: 800 });
+			await setTextSize(page, 200);
+			await seed(page);
+			await openMap(page, prefix);
+			await page.getByRole("button", { name: W.start }).click();
+			for (const tile of ["takehome", "tax"]) {
+				await page.locator(`li[data-tile="${tile}"] [data-tile-menu]`).click();
+				const menu = page.getByRole("menu");
+				await menu.waitFor();
+				await expect(
+					menu.getByRole("menuitem", { name: W.later }),
+				).toBeVisible();
+				const found = await page.evaluate(() => {
+					const out: string[] = [];
+					const root = document.documentElement;
+					if (root.scrollWidth > root.clientWidth)
+						out.push(
+							`page scrolls sideways by ${root.scrollWidth - root.clientWidth}px`,
+						);
+					const list = document.querySelector<HTMLElement>('[role="menu"]');
+					if (!list) return ["no menu"];
+					const panel = list.getBoundingClientRect();
+					if (panel.left < 0 || panel.right > root.clientWidth)
+						out.push(`menu from ${panel.left} to ${panel.right}`);
+					for (const item of list.querySelectorAll<HTMLElement>(
+						'[role^="menuitem"]',
+					)) {
+						const box = item.getBoundingClientRect();
+						if (item.scrollWidth > item.clientWidth + 0.5)
+							out.push(`${item.textContent}: wider than its item`);
+						const range = document.createRange();
+						range.selectNodeContents(item);
+						for (const r of range.getClientRects())
+							if (
+								r.width > 0 &&
+								(r.left < box.left - 0.5 ||
+									r.right > box.right + 0.5 ||
+									r.right > root.clientWidth + 0.5)
+							)
+								out.push(`${item.textContent}: cut off`);
+					}
+					return out;
+				});
+				expect(found).toEqual([]);
+				await page.keyboard.press("Escape");
+				await expect(menu).toHaveCount(0);
+			}
+		});
 
 const AXE = readFileSync(
 	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),

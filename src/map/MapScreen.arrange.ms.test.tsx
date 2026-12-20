@@ -48,7 +48,18 @@ mapArrangeCases({
 	cancelled: (title) => `${title} dikembalikan ke tempat asalnya.`,
 	hidden: (title) =>
 		`${title} disembunyikan dan dialihkan ke Petak tersembunyi.`,
-	shown: (title) => `${title} dipaparkan semula sebagai petak terakhir.`,
+	shown: (title) => `${title} dipaparkan semula.`,
+	edge: {
+		left: (title) => `${title} tidak boleh dialih lebih ke depan.`,
+		right: (title) => `${title} tidak boleh dialih lebih ke belakang.`,
+		up: (title) => `${title} tidak boleh dialih lebih ke atas.`,
+		down: (title) => `${title} tidak boleh dialih lebih ke bawah.`,
+	},
+	dsrMarker: "BNM 60%",
+	allHidden:
+		"Semua petak disembunyikan. Pilih Susun petak untuk memaparkannya semula.",
+	notKept:
+		"Susunan ini tidak dapat disimpan pada peranti ini, jadi ia akan hilang apabila anda menutup halaman.",
 	resetSaid: "Semua petak kembali ke susunan asal.",
 	clear: "Kosongkan butiran yang disimpan",
 });

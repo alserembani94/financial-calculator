@@ -124,7 +124,14 @@ export function ArrangedTiles({
 	const [cols, setCols] = useState<BentoColumns | null>(null);
 	const [arranging, setArranging] = useState(false);
 	const [picked, setPicked] = useState<Picked | null>(null);
-	const [said, setSaid] = useState("");
+	// What the status says, and a count of each time something is said: the text is drawn in a
+	// node keyed on the count, so the same words said again (an arrow at an edge, twice) are put in
+	// anew and announced again (CR424-4).
+	const [said, setSaid] = useState({ text: "", n: 0 });
+	const say = (text: string) => setSaid((last) => ({ text, n: last.n + 1 }));
+	// The said count at which a change first couldn't be kept (storage full or blocked, or a newer
+	// build's record), so that time's announcement says so; null while changes are kept (CR424-7).
+	const [notKeptAt, setNotKeptAt] = useState<number | null>(null);
 	const frame = useRef<HTMLDivElement>(null);
 	// State, not a ref: it's set in handlers that the render builds (the menu's), and the effect
 	// runs on each new one.
@@ -196,7 +203,7 @@ export function ArrangedTiles({
 		setCols(next);
 		if (picked !== null && picked.kind !== kindAt(next)) {
 			setPicked(null);
-			setSaid(SAID.layoutChanged(titles[picked.id]));
+			say(SAID.layoutChanged(titles[picked.id]));
 		}
 	};
 	const sizeName = (size: Size) =>
@@ -216,7 +223,9 @@ export function ArrangedTiles({
 	const commit = (k: LayoutKind, arranged: Arrangement) => {
 		const next = { ...layout, [k]: arranged };
 		setLayout(next);
-		saveMapLayout(next);
+		// Every caller says what changed next, once: that's said count + 1.
+		if (saveMapLayout(next)) setNotKeptAt(null);
+		else if (notKeptAt === null) setNotKeptAt(said.n + 1);
 	};
 
 	const move = (
@@ -228,7 +237,7 @@ export function ArrangedTiles({
 		const k = kindAt(at);
 		if (next !== layout[k].order) commit(k, { ...layout[k], order: next });
 		setFocusAfter({ id, on: focusOn });
-		setSaid(where(id, next, at));
+		say(where(id, next, at));
 	};
 
 	const onTitleKey = (id: TileId) => (event: KeyboardEvent) => {
@@ -236,12 +245,11 @@ export function ArrangedTiles({
 		const dir = ARROWS[event.key];
 		if (dir) {
 			event.preventDefault();
-			move(
-				id,
-				neighbour(layout[held.kind].order, id, dir, cols),
-				cols,
-				"title",
-			);
+			const order = layout[held.kind].order;
+			const next = neighbour(order, id, dir, cols);
+			// At an edge: said, so a key that does nothing isn't silent (CR424-4).
+			if (next === order) say(SAID.edge[dir](titles[id]));
+			else move(id, next, cols, "title");
 			return;
 		}
 		if (event.key === "Escape") {
@@ -250,7 +258,7 @@ export function ArrangedTiles({
 			commit(held.kind, { ...layout[held.kind], order: held.before });
 			setPicked(null);
 			setFocusAfter({ id, on: "title" });
-			setSaid(SAID.cancelled(titles[id]));
+			say(SAID.cancelled(titles[id]));
 		}
 	};
 
@@ -258,13 +266,16 @@ export function ArrangedTiles({
 		if (cols === null || kind === null) return;
 		if (held?.id === id) {
 			setPicked(null);
-			setSaid(
-				`${SAID.dropped(titles[id])} ${where(id, layout[kind].order, cols)}`,
-			);
+			say(`${SAID.dropped(titles[id])} ${where(id, layout[kind].order, cols)}`);
 			return;
 		}
 		setPicked({ id, kind, before: layout[kind].order });
-		setSaid(SAID.picked(titles[id]));
+		// Picking up another tile puts the first one down where it is: said first (CR424-8).
+		say(
+			held === null
+				? SAID.picked(titles[id])
+				: `${SAID.dropped(titles[held.id])} ${SAID.picked(titles[id])}`,
+		);
 	};
 
 	const tileMenu = (id: TileId, at: BentoColumns) => {
@@ -343,7 +354,7 @@ export function ArrangedTiles({
 							setPicked(null);
 							commit(k, hide(layout[k], id));
 							setFocusAfter({ id, on: "addBack" });
-							setSaid(SAID.hidden(titles[id]));
+							say(SAID.hidden(titles[id]));
 						}}
 					>
 						{MENU.hide}
@@ -391,7 +402,7 @@ export function ArrangedTiles({
 							onPress={() => {
 								setArranging(!arranging);
 								setPicked(null);
-								setSaid("");
+								setSaid({ text: "", n: said.n + 1 });
 							}}
 						>
 							{arranging ? ARRANGE.done : ARRANGE.start}
@@ -399,11 +410,14 @@ export function ArrangedTiles({
 						{arranging ? (
 							<Button
 								variant="secondary"
+								// Wraps in place of running off a 320px screen at 200% text (Malay's
+								// one long word "Kembalikan" with the icon is wider than the screen).
+								className="h-auto min-h-12 max-w-full py-2"
 								onPress={() => {
 									if (kind === null) return;
 									setPicked(null);
 									commit(kind, reset(kind));
-									setSaid(SAID.reset);
+									say(SAID.reset);
 								}}
 							>
 								<RotateCcw aria-hidden="true" />
@@ -416,6 +430,14 @@ export function ArrangedTiles({
 							<p id={helpId} className="text-small text-content-secondary">
 								{ARRANGE.help}
 							</p>
+							{notKeptAt !== null ? (
+								<p
+									className="text-small text-content-secondary"
+									data-arrange-not-kept=""
+								>
+									{ARRANGE.notKept}
+								</p>
+							) : null}
 							<section
 								aria-labelledby={hiddenHeadingId}
 								data-hidden-tiles=""
@@ -459,7 +481,10 @@ export function ArrangedTiles({
 															const next = show(layout[kind], id, kind);
 															commit(kind, next);
 															setFocusAfter({ id, on: "title" });
-															setSaid(
+															// Added at the end of the order, but drawn where
+															// it first fits, which can be a gap higher up: the
+															// place follows (QA424-6).
+															say(
 																`${SAID.shown(titles[id])} ${where(id, next.order, cols)}`,
 															);
 														}}
@@ -477,13 +502,23 @@ export function ArrangedTiles({
 					) : null}
 				</div>
 			) : null}
+			{/* Every tile hidden: the empty grid says why, and how to bring them back (PM424-1). */}
+			{!arranging && kind !== null && layout[kind].order.length === 0 ? (
+				<p className="text-body text-content-secondary" data-all-hidden="">
+					{HIDDEN.all}
+				</p>
+			) : null}
 			<BentoGrid aria-label={label} items={items} onColumns={onColumns} />
 			{/* Only while arranging, so the page has one status region otherwise (the unsaved band's).
 			    It's there, empty, from Arrange tiles on, so each change after it is announced. */}
 			{arranging ? (
 				// biome-ignore lint/a11y/useSemanticElements: an <output> isn't announced reliably as a live region; role="status" is (as ResultFigure's).
 				<div role="status" className="sr-only" data-arrange-status="">
-					{said}
+					<span key={said.n}>
+						{said.n === notKeptAt
+							? `${said.text} ${ARRANGE.notKept}`
+							: said.text}
+					</span>
 				</div>
 			) : null}
 		</div>

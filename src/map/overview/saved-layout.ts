@@ -3,8 +3,10 @@
 // never sent anywhere (ADR-0002), and nothing about how tiles are arranged is collected.
 //
 // The usual order isn't kept: a layout equal to it removes the key. Salary's "Clear saved
-// details" removes it too (`clearMapLayout`). Prefilled links never read or write it: a link
-// carries figures, never a layout.
+// details" removes it too (`clearMapLayout`). A link never carries or changes a layout: a
+// prefilled link carries figures only, and the page shows them in the person's own kept layout.
+// The person's own arranging is theirs, so arranging while a link's figures show is saved (owner
+// Q2, story 47).
 //
 // Everything read back is checked, since storage can hold anything: bad JSON or another shape
 // reads as the usual order; an unknown tile or a second copy of one is left out; a size a tile
@@ -12,7 +14,9 @@
 // added in a later version) is added at the end, shown, so it's noticed (story 64). A record saved
 // by a newer build (a larger `version`) is read as far as it passes, and never written over.
 //
-// Kept light, with nothing but ./layout.ts: Salary's "Clear saved details" imports `clearMapLayout`.
+// Salary's "Clear saved details" imports `clearMapLayout` from here. This file imports only
+// ./layout.ts, which takes `BENTO_COLUMNS` from the design system's barrel: tree-shaking keeps the
+// rest of it out of Salary's chunk (CR424-6).
 
 import {
 	type Arrangement,

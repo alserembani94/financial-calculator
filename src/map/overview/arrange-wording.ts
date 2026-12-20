@@ -9,6 +9,9 @@ export const ARRANGE = {
 	done: "Done",
 	reset: "Back to the usual order",
 	/** The title button's description while arranging: the keyboard, and the menu for everything. */
+	/** Under the help once a change couldn't be kept (storage full or blocked), and said with it. */
+	notKept:
+		"This arrangement can't be kept on this device, so it will be gone when you close the page.",
 	help: "Space picks a tile up. The arrow keys move it, Space puts it down, and Escape puts it back. Each tile's options button moves it, changes its size or hides it.",
 } as const;
 
@@ -18,6 +21,8 @@ export const HIDDEN = {
 	none: "No hidden tiles. A tile you hide waits here.",
 	/** The button's words; the tile's title follows, for screen readers only. */
 	addBack: "Add back",
+	/** In place of the grid, outside arrange mode, when every tile is hidden. */
+	all: "Every tile is hidden. Choose Arrange tiles to add them back.",
 } as const;
 
 /** The ⋯ menu on each tile (stories 56, 57). */
@@ -51,6 +56,14 @@ export const SAID = {
 	cancelled: (title: string) =>
 		`Move cancelled. ${title} is back where it was.`,
 	hidden: (title: string) => `${title} hidden. It's in Hidden tiles.`,
-	shown: (title: string) => `${title} added back at the end.`,
+	/** The tile's place follows: added at the end, it can land in a gap higher up (QA424-6). */
+	shown: (title: string) => `${title} added back.`,
+	/** An arrow key that can't move the picked tile any further that way (CR424-4). */
+	edge: {
+		left: (title: string) => `${title} can't move any earlier.`,
+		right: (title: string) => `${title} can't move any later.`,
+		up: (title: string) => `${title} can't move any higher.`,
+		down: (title: string) => `${title} can't move any lower.`,
+	},
 	reset: "Tiles are back in the usual order.",
 } as const;
