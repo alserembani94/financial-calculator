@@ -42,6 +42,7 @@ import {
 	snap,
 	type TileId,
 } from "./engine";
+import { HERO, HeroBackdrop, TileIcon, TileView } from "./tiles";
 import { type Lang, TILE_PAGE, TILE_TITLE, W } from "./words";
 
 export type Layout = { items: Item[]; hidden: TileId[] };
@@ -478,9 +479,7 @@ export function BentoPrototype({
 							{w.hidden}
 						</h2>
 						<p className="text-small text-content-secondary">
-							{dragging && !fromTray
-								? w.dropToHide
-								: w.trayHint}
+							{dragging && !fromTray ? w.dropToHide : w.trayHint}
 						</p>
 					</div>
 					{layout.hidden.length === 0 ? (
@@ -549,6 +548,10 @@ export function BentoPrototype({
 					const isSel = arranging && selected === it.id;
 					const isGrab = grabbed?.id === it.id || dragging === it.id;
 					const title = TILE_TITLE[it.id][lang];
+					const hero = it.id === HERO && dataCase !== "partial";
+					const prompt =
+						dataCase === "partial" &&
+						["buffer", "owe", "networth"].includes(it.id);
 					return (
 						<div
 							key={it.id}
@@ -558,7 +561,7 @@ export function BentoPrototype({
 								gridRow: `${it.row + 1} / span ${it.h}`,
 								touchAction: arranging && phone ? "none" : undefined,
 							}}
-							className={`@container relative flex flex-col rounded-card border bg-surface-elevated p-4 ${anim} ${
+							className={`@container relative flex flex-col rounded-card border p-(--padding-card) ${hero ? "isolate overflow-hidden bg-surface-accent" : "bg-surface-elevated"} ${prompt ? "border-dashed" : ""} ${arranging ? "" : "hover:border-interactive-primary"} ${anim} ${
 								isGrab
 									? "border-interactive-primary shadow-overlay outline-2 outline-interactive-primary outline-dashed"
 									: isSel
@@ -570,6 +573,7 @@ export function BentoPrototype({
 							onPointerUp={onPointerUp}
 							onPointerCancel={onPointerUp}
 						>
+							{hero && <HeroBackdrop />}
 							{arranging ? (
 								<button
 									type="button"
@@ -585,6 +589,7 @@ export function BentoPrototype({
 										size={18}
 										className="shrink-0 text-content-tertiary"
 									/>
+									<TileIcon id={it.id} hero={hero} />
 									<span className="font-semibold">{title}</span>
 								</button>
 							) : null}
@@ -608,9 +613,10 @@ export function BentoPrototype({
 							) : (
 								<a
 									href={`#${TILE_PAGE[it.id].en.toLowerCase().replaceAll(" ", "-")}`}
-									className="rounded-control after:absolute after:inset-0 after:content-['']"
+									className="flex flex-col items-start gap-2 rounded-control @[12rem]:flex-row @[12rem]:items-center @[12rem]:gap-3 after:absolute after:inset-0 after:content-['']"
 								>
-									<span className="text-small text-content-secondary">
+									<TileIcon id={it.id} hero={hero} />
+									<span className="text-small font-medium text-content-secondary">
 										{title}
 									</span>
 								</a>
@@ -618,12 +624,12 @@ export function BentoPrototype({
 							<div
 								className={
 									arranging
-										? `pointer-events-none mt-1 opacity-60 ${phone ? "pb-12" : ""}`
-										: "mt-1"
+										? `pointer-events-none mt-3 opacity-70 ${phone ? "pb-12" : ""}`
+										: "mt-3"
 								}
 								aria-hidden={arranging}
 							>
-								<TileBody
+								<TileView
 									id={it.id}
 									size={it}
 									lang={lang}
@@ -632,7 +638,7 @@ export function BentoPrototype({
 							</div>
 							{!arranging && (
 								<span
-									className="mt-auto pt-2 text-small text-interactive-primary"
+									className="mt-auto hidden pt-3 text-small text-interactive-primary @[12rem]:block"
 									aria-hidden
 								>
 									{w.seePage(TILE_PAGE[it.id][lang])} →
@@ -668,211 +674,6 @@ export function BentoPrototype({
 				<span className="text-content-secondary">{said || "—"}</span>
 			</p>
 		</div>
-	);
-}
-
-// ---------- tile bodies: more detail as the tile grows ----------
-function Amount({ children }: { children: React.ReactNode }) {
-	return (
-		<p className="font-numeric text-title-sm tabular-nums @[13rem]:text-title-md">
-			{children}
-		</p>
-	);
-}
-function Line({ children }: { children: React.ReactNode }) {
-	return <p className="mt-1 text-small text-content-secondary">{children}</p>;
-}
-function Prompt({ children }: { children: React.ReactNode }) {
-	return <p className="mt-1 text-content-secondary">{children}</p>;
-}
-
-function TileBody({
-	id,
-	size,
-	lang,
-	dataCase,
-}: {
-	id: TileId;
-	size: { w: number; h: number };
-	lang: Lang;
-	dataCase: DataCase;
-}) {
-	const w = W[lang];
-	const big = size.h > 1;
-	const wide = size.w > 1;
-	const partial = dataCase === "partial";
-	switch (id) {
-		case "left":
-			if (partial)
-				return (
-					<>
-						<Amount>RM 4,612.30</Amount>
-						<Line>
-							{lang === "en"
-								? "Take-home, before commitments"
-								: "Gaji bersih, sebelum komitmen"}
-						</Line>
-						<Prompt>{w.addCommit}</Prompt>
-					</>
-				);
-			return (
-				<>
-					<Amount>
-						RM 2,762.30{" "}
-						<span className="text-small font-normal text-content-secondary">
-							{w.perMonth}
-						</span>
-					</Amount>
-					<DsrBar lang={lang} />
-					{(big || size.w >= 3) && <Line>{w.ndi}</Line>}
-					{big && (
-						<Line>
-							{lang === "en"
-								? "Take-home RM 4,612.30 minus commitments RM 1,850.00"
-								: "Gaji bersih RM 4,612.30 tolak komitmen RM 1,850.00"}
-						</Line>
-					)}
-				</>
-			);
-		case "takehome":
-			return (
-				<>
-					<Amount>RM 4,612.30</Amount>
-					{wide && <Line>{w.takeLine}</Line>}
-					{big && <TakeBar />}
-				</>
-			);
-		case "buffer":
-			if (partial) return <Prompt>{w.addOwn}</Prompt>;
-			return (
-				<>
-					<Amount>RM 12,400</Amount>
-					<Line>{w.bufferMonths}</Line>
-					{wide && <Line>{w.bufferFrom}</Line>}
-				</>
-			);
-		case "retire":
-			return (
-				<>
-					<Amount>RM 58,300</Amount>
-					<Line>{w.retireNow}</Line>
-					{wide && <Line>{w.retireAt60}</Line>}
-					{big && <Spark lang={lang} />}
-					{big && <Line>{w.retireBasic}</Line>}
-				</>
-			);
-		case "owe":
-			if (partial) return <Prompt>{w.addCommit}</Prompt>;
-			return (
-				<>
-					<Amount>RM 186,500</Amount>
-					<Line>{w.oweLine}</Line>
-				</>
-			);
-		case "networth":
-			if (partial) return <Prompt>{w.addOwn}</Prompt>;
-			return (
-				<>
-					<Amount>RM 74,900</Amount>
-					<Line>{wide ? w.nwLine : w.nwNoEpf}</Line>
-					{wide && <Line>{w.nwNoEpf}</Line>}
-				</>
-			);
-		case "tax":
-			if (partial) return <Prompt>{w.taxEmpty}</Prompt>;
-			return (
-				<>
-					<Amount>RM 14,250</Amount>
-					<Line>{w.taxUsed}</Line>
-					<Line>{w.taxRoom}</Line>
-					{wide && <Line>{w.taxRefund}</Line>}
-				</>
-			);
-	}
-}
-
-/** BNM 60% line, PIDM 30–40% unlabelled band, the person's DSR as a filled bar. Words carry it, not colour. */
-function DsrBar({ lang }: { lang: Lang }) {
-	const w = W[lang];
-	return (
-		<div className="mt-2">
-			<p className="text-small">
-				{w.dsr}: <span className="font-numeric font-semibold">34%</span>{" "}
-				<span className="text-content-secondary">{w.dsrOf}</span>
-			</p>
-			<div
-				className="relative mt-2 h-3 rounded-full bg-surface-neutral"
-				aria-hidden
-			>
-				<div
-					className="absolute inset-y-0 rounded-full bg-chart-takehome"
-					style={{ width: "34%" }}
-				/>
-				<div
-					className="absolute inset-y-0 bg-signal-clear-surface opacity-60"
-					style={{ left: "30%", width: "10%" }}
-				/>
-				<div
-					className="absolute -inset-y-1 w-0.5 bg-content-primary"
-					style={{ left: "60%" }}
-				/>
-			</div>
-			<p
-				className="mt-1 text-small text-content-tertiary"
-				aria-hidden
-				style={{ paddingLeft: "calc(60% - 1.5rem)" }}
-			>
-				{w.bnmLine}
-			</p>
-		</div>
-	);
-}
-
-function TakeBar() {
-	const parts: [string, number][] = [
-		["bg-chart-takehome", 76.9],
-		["bg-chart-epf", 11],
-		["bg-chart-socso", 0.5],
-		["bg-chart-eis", 0.2],
-		["bg-chart-pcb", 11.4],
-	];
-	return (
-		<div className="mt-3 flex h-3 overflow-hidden rounded-full" aria-hidden>
-			{parts.map(([c, v]) => (
-				<div key={c} className={c} style={{ width: `${v}%` }} />
-			))}
-		</div>
-	);
-}
-
-function Spark({ lang }: { lang: Lang }) {
-	return (
-		<svg
-			viewBox="0 0 200 70"
-			className="mt-3 h-24 w-full"
-			preserveAspectRatio="none"
-			role="img"
-			aria-label={
-				lang === "en"
-					? "Projected EPF balance from now to 60"
-					: "Unjuran baki KWSP dari sekarang hingga umur 60"
-			}
-		>
-			<line
-				x1="0"
-				y1="34"
-				x2="200"
-				y2="34"
-				className="stroke-content-tertiary"
-				strokeDasharray="4 4"
-			/>
-			<path
-				d="M0 66 C 60 62, 120 48, 200 6"
-				fill="none"
-				className="stroke-chart-projection"
-				strokeWidth="2.5"
-			/>
-		</svg>
 	);
 }
 
