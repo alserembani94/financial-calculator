@@ -1,4 +1,4 @@
-import { type RefObject, useId } from "react";
+import { type RefObject, useEffect, useId, useRef } from "react";
 import type { DetailsError, MaritalStatus, Sen } from "#/breakdown";
 import { CHILDREN_MAX } from "#/breakdown";
 import {
@@ -124,6 +124,24 @@ export function DetailsCard({
 	} = useWords(SALARY_WORDS);
 	const headingId = useId();
 	const formId = useId();
+	// A pointer is pressed somewhere on the page: a blur then comes from the press (QA454-1).
+	const pressed = useRef(false);
+	useEffect(() => {
+		const down = () => {
+			pressed.current = true;
+		};
+		const up = () => {
+			pressed.current = false;
+		};
+		document.addEventListener("pointerdown", down, true);
+		document.addEventListener("pointerup", up, true);
+		document.addEventListener("pointercancel", up, true);
+		return () => {
+			document.removeEventListener("pointerdown", down, true);
+			document.removeEventListener("pointerup", up, true);
+			document.removeEventListener("pointercancel", up, true);
+		};
+	}, []);
 	const showForm = wide || open;
 	// Each field's own errors: an empty salary mustn't hold back the age's error.
 	const salaryErrors = errors.filter((e) => e.startsWith("salary-"));
@@ -145,7 +163,24 @@ export function DetailsCard({
 			ref={cardRef}
 			aria-labelledby={headingId}
 			onBlur={(e) => {
-				if (!e.currentTarget.contains(e.relatedTarget)) onLeave();
+				if (e.currentTarget.contains(e.relatedTarget)) return;
+				if (!pressed.current) {
+					onLeave();
+					return;
+				}
+				// Left by a press outside the card: wait until its click has gone through, so what the
+				// card's change moves (the footer, on a short page) isn't moved under the pointer
+				// between press and release (QA454-1).
+				const stop = new AbortController();
+				const after = () => {
+					stop.abort();
+					setTimeout(onLeave, 0);
+				};
+				for (const type of ["pointerup", "pointercancel"])
+					document.addEventListener(type, after, {
+						capture: true,
+						signal: stop.signal,
+					});
 			}}
 		>
 			<Card>
@@ -154,7 +189,10 @@ export function DetailsCard({
 						<InlineAlert tone="positive" title={DEVICE.cleared} />
 					</div>
 				) : null}
-				<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+				{/* At the button's height on phones, so Done appearing doesn't move the form (QA454-2). */}
+				<div
+					className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${wide ? "" : "min-h-12"}`}
+				>
 					<h2 id={headingId} className="text-title-sm">
 						{DETAILS.heading}
 					</h2>

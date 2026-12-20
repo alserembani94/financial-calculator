@@ -432,4 +432,22 @@ describe("Salary screen in Malay: the Cleared note stays through the edits after
 		expect(card?.contains(document.activeElement)).toBe(false);
 		expect(screen.queryByText("Dikosongkan daripada peranti ini")).toBeNull();
 	});
+
+	it("on a wide screen, a press outside the card ends it only once released (QA454-1)", async () => {
+		stubResizableWidth(true);
+		saved();
+		const user = userEvent.setup();
+		renderInLang("ms", <SalaryScreen />);
+		await clearSaved(user, "Kosongkan butiran yang disimpan");
+		const note = await screen.findByText("Dikosongkan daripada peranti ini");
+		await user.pointer({ keys: "[MouseLeft>]", target: document.body });
+		expect(note.closest("section")?.contains(document.activeElement)).toBe(
+			false,
+		);
+		expect(screen.getByText("Dikosongkan daripada peranti ini")).toBe(note);
+		await user.pointer({ keys: "[/MouseLeft]", target: document.body });
+		await waitFor(() =>
+			expect(screen.queryByText("Dikosongkan daripada peranti ini")).toBeNull(),
+		);
+	});
 });

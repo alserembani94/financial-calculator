@@ -911,4 +911,35 @@ describe("Salary screen: the Cleared note stays through the edits after a clear 
 		expect(card?.contains(document.activeElement)).toBe(false);
 		expect(screen.queryByText("Cleared from this device")).toBeNull();
 	});
+
+	it("on a wide screen, a press outside the card ends it only once the press is released (QA454-1)", async () => {
+		stubResizableWidth(true);
+		saved();
+		const user = userEvent.setup();
+		renderInApp(<SalaryScreen />);
+		await clearSaved(user);
+		const note = await screen.findByText("Cleared from this device");
+		const card = note.closest("section");
+		// Pressed: focus leaves the card, and the note stays, so nothing moves under the pointer.
+		await user.pointer({ keys: "[MouseLeft>]", target: document.body });
+		expect(card?.contains(document.activeElement)).toBe(false);
+		expect(screen.getByText("Cleared from this device")).toBe(note);
+		// Released: the click has gone through, and the note goes.
+		await user.pointer({ keys: "[/MouseLeft]", target: document.body });
+		await waitFor(() =>
+			expect(screen.queryByText("Cleared from this device")).toBeNull(),
+		);
+	});
+
+	it("keeps the heading row at the button's height on a phone, so Done appearing doesn't move the form (QA454-2)", async () => {
+		saved();
+		const user = userEvent.setup();
+		renderInApp(<SalaryScreen />);
+		await clearSaved(user);
+		const row = screen.getByRole("heading", {
+			name: "Your details",
+		}).parentElement;
+		expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+		expect(row).toHaveClass("min-h-12");
+	});
 });
