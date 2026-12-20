@@ -72,8 +72,11 @@ export function ProjectionLines({
 			</Lines>
 		);
 	const { on, projection: p } = entry;
-	// Today's money only: ringgit of the year past the cap doesn't make it so (CR316-1).
-	const beyond = p.low.beyondToday || p.high.beyondToday;
+	// Today's money only: ringgit of the year past the cap doesn't make it so (CR316-1). "More than"
+	// only when the middle estimate stopped at the cap; when only the high one did, the middle figure
+	// shows alone, without the range, as on the Simulator (CR438-2).
+	const beyond = p.median.beyondToday;
+	const highOnly = !beyond && p.high.beyondToday;
 	const record = on.basis === "record" ? on : null;
 	const basisYears = record
 		? record.record === "epf"
@@ -82,9 +85,9 @@ export function ProjectionLines({
 		: null;
 	// Years out, to RM1,000, as Your map and the Simulator show a projection (W1, #438); the values
 	// typed keep their sen.
-	const low = shownAmount(p.low.todaysMoney);
-	const high = shownAmount(p.high.todaysMoney);
 	const median = shownAmount(p.median.todaysMoney);
+	const low = highOnly ? median : shownAmount(p.low.todaysMoney);
+	const high = highOnly ? median : shownAmount(p.high.todaysMoney);
 	const at = beyond
 		? PROJECTION.beyond(retire)
 		: record && basisYears

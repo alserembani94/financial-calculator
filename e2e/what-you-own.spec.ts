@@ -3281,3 +3281,51 @@ for (const lang of LANGS)
 		expect(lines[0]).not.toHaveProperty("assetId");
 		expect(offsite).toEqual([]);
 	});
+
+/** #438's small projections (drafts): "less than RM 1,000", and one figure when a range's ends round alike. */
+const SMALL = {
+	en: {
+		less: "At 60: less than RM 1,000 in today's money, on commercial banks' average conventional savings rate (BNM), 2016 to 2025",
+		one: "At 60: about RM 6,000 in today's money, on commercial banks' average conventional savings rate (BNM), 2016 to 2025",
+	},
+	ms: {
+		less: "Pada umur 60: kurang daripada RM 1,000 dalam nilai wang hari ini, berdasarkan kadar simpanan purata bank perdagangan konvensional (BNM) dari 2016 hingga 2025",
+		one: "Pada umur 60: kira-kira RM 6,000 dalam nilai wang hari ini, berdasarkan kadar simpanan purata bank perdagangan konvensional (BNM) dari 2016 hingga 2025",
+	},
+} as const;
+
+for (const lang of LANGS)
+	for (const width of [390, 1280] as const)
+		test(`${WORDS[lang].path} at ${width}px: a small projection reads less than RM 1,000, and a range whose ends round alike one figure (#438)`, async ({
+			page,
+		}) => {
+			const W = WORDS[lang];
+			await fixClock(page);
+			await page.setViewportSize({ width, height: 900 });
+			// RM 400 and RM 8,000 in bank accounts, at BNM's record, 30 years from 60.
+			await seedProjected(page, [
+				{ id: 1, kind: "bank", name: "Small", asAt: "2026-12", value: 40_000 },
+				{
+					id: 2,
+					kind: "bank",
+					name: "Larger",
+					asAt: "2026-12",
+					value: 800_000,
+				},
+			]);
+			await seedSalary(page, 30);
+			await page.goto(W.path);
+			await page.getByRole("region", { name: W.list, exact: true }).waitFor();
+			const lines = await page
+				.locator('main [data-line="projection"]')
+				.evaluateAll((all) =>
+					all.map((line) =>
+						(line as HTMLElement).innerText
+							.replaceAll("\u2060", "")
+							.replace(/\s+/g, " ")
+							.trim(),
+					),
+				);
+			expect(lines).toEqual([SMALL[lang].less, SMALL[lang].one]);
+			expect(await sideways(page)).toBe(0);
+		});

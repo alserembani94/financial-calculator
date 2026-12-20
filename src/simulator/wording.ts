@@ -7,6 +7,7 @@
 // (ADR-0001, ADR-0011).
 
 import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
+import { SHOWN_TO } from "#/projection";
 import type { Span } from "#/projection/data";
 import { PROJECTION_MAX } from "#/projection/item";
 import { COMPARE_MAX } from "./limits";
@@ -24,6 +25,13 @@ function shortRinggit(sen: Sen) {
  * to RM1,000, as Your map shows its projections (W1; PM317-5).
  */
 const amount = (sen: Sen) => formatRinggit(sen, { whole: true });
+
+/**
+ * A rounded amount with "about": one that rounds below RM1,000 reads "less than RM 1,000", never
+ * "about RM 0" (CR438-1, QA438-1). Draft.
+ */
+const about = (sen: Sen) =>
+	sen < SHOWN_TO ? `less than ${amount(SHOWN_TO)}` : `about ${amount(sen)}`;
 
 /** "1 entry", "3 entries". */
 const entries = (n: number) => (n === 1 ? "1 entry" : `${n} entries`);
@@ -102,15 +110,21 @@ export const NOTHING = {
 export const RESULT = {
 	/** The card's heading and the figure's label. */
 	at: (age: number) => `At ${age}, in today's money`,
-	range: (low: Sen, high: Sen) => `Between ${amount(low)} and ${amount(high)}`,
+	/** The screen shows it only when its ends differ as rounded (CR438-1). */
+	range: (low: Sen, high: Sen) =>
+		low < SHOWN_TO
+			? `Between ${about(low)} and ${about(high)}`
+			: `Between ${amount(low)} and ${amount(high)}`,
 	/**
 	 * Before the figure, when the middle estimate reached `PROJECTION_MAX` and stopped there: the
 	 * figure reads "More than RM 1,000,000,000,000", and the range isn't shown (#438). Draft.
 	 */
 	moreThan: "More than",
+	/** Before the figure, when the middle estimate rounds below RM1,000: "Less than RM 1,000" (CR438-1). Draft. */
+	lessThan: "Less than",
 	/** Copy §12's line in plainer words, with the calendar year (PM317-5). Draft (§27). */
 	nominal: (sen: Sen, year: number) =>
-		`In the ringgit of ${year}, before inflation is taken out: about ${amount(sen)}`,
+		`In the ringgit of ${year}, before inflation is taken out: ${about(sen)}`,
 	/** The same past `PROJECTION_MAX` in ringgit of that year only (#438). Draft. */
 	nominalBeyond: (year: number) =>
 		`In the ringgit of ${year}, before inflation is taken out: more than ${amount(PROJECTION_MAX)}`,
@@ -211,6 +225,11 @@ export const CHART = {
 	},
 	reader: "Age",
 	age: (age: number) => `Age ${age}`,
+	/**
+	 * Under the chart, once in place of low, middle and high when all three stopped at
+	 * `PROJECTION_MAX`, and across the table's row (PM438-1, QA438-2). Draft.
+	 */
+	beyond: `More than ${amount(PROJECTION_MAX)}`,
 	/** What the age reader announces; the first age is the values as typed, not a projection. */
 	reading: (
 		r: {
@@ -219,16 +238,22 @@ export const CHART = {
 			median: string;
 			high: string;
 			also?: string;
+			/** The cap, when all three stopped there (PM438-1). Draft. */
+			beyond?: string;
 		},
 		projected: boolean,
 	) =>
-		projected
+		r.beyond !== undefined
 			? r.also === undefined
-				? `Age ${r.age}: low about ${r.low}, middle about ${r.median}, high about ${r.high}`
-				: `Age ${r.age}: low about ${r.low}, middle about ${r.median}, high about ${r.high}; EPF on its own about ${r.also}`
-			: r.also === undefined
-				? `Age ${r.age}: low ${r.low}, middle ${r.median}, high ${r.high}`
-				: `Age ${r.age}: low ${r.low}, middle ${r.median}, high ${r.high}; EPF on its own ${r.also}`,
+				? `Age ${r.age}: low, middle and high more than ${r.beyond}`
+				: `Age ${r.age}: low, middle and high more than ${r.beyond}; EPF on its own about ${r.also}`
+			: projected
+				? r.also === undefined
+					? `Age ${r.age}: low about ${r.low}, middle about ${r.median}, high about ${r.high}`
+					: `Age ${r.age}: low about ${r.low}, middle about ${r.median}, high about ${r.high}; EPF on its own about ${r.also}`
+				: r.also === undefined
+					? `Age ${r.age}: low ${r.low}, middle ${r.median}, high ${r.high}`
+					: `Age ${r.age}: low ${r.low}, middle ${r.median}, high ${r.high}; EPF on its own ${r.also}`,
 	table: {
 		caption: "By age, in today's money",
 		columns: { age: "Age", low: "Low", median: "Middle", high: "High" },
@@ -260,8 +285,7 @@ export const PARTS = {
 	/** After it: the what-if extra. Draft (§28). */
 	extra: (sen: Sen) => `, and a what-if ${formatRinggit(sen)} a month`,
 	/** Its figure at the retirement age, rounded as the result's. Draft (§28). */
-	at: (age: number, sen: Sen) =>
-		`At ${age}, middle estimate: about ${amount(sen)}`,
+	at: (age: number, sen: Sen) => `At ${age}, middle estimate: ${about(sen)}`,
 	/** Its middle estimate reached `PROJECTION_MAX` (#438). Draft. */
 	atBeyond: (age: number) =>
 		`At ${age}, middle estimate: more than ${amount(PROJECTION_MAX)}`,

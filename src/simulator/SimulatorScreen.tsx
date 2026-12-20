@@ -19,6 +19,7 @@ import { PREFILL_WORDS } from "#/prefill/words";
 import {
 	ALL_COUNTED_FROM_AGE,
 	DATA_SOURCES,
+	SHOWN_TO,
 	shownAmount,
 	type Tiers,
 } from "#/projection";
@@ -704,6 +705,9 @@ function Result({
 	// an end there isn't shown: low, middle and high would read alike, and ringgit of the year as
 	// today's money (#438). The note under the chart says which figures stop.
 	const capped = (sen: number) => sen >= PROJECTION_MAX;
+	// Rounded below RM1,000, the figure reads "Less than RM 1,000", never "RM 0"; a range whose ends
+	// round alike isn't shown, as the figure says it (CR438-1).
+	const below = shown(at.median) < SHOWN_TO;
 	// Every projected amount as shown, to RM1,000; the first age is the values as typed (W4 rule 1).
 	// The chart draws the path unrounded, so small totals don't step (QA318-3), and shows these.
 	const path = result.path.map((point, i) =>
@@ -744,8 +748,14 @@ function Result({
 		<>
 			<ResultFigure
 				label={RESULT.at(retire)}
-				amount={capped(at.median) ? PROJECTION_MAX : shown(at.median)}
-				prefix={capped(at.median) ? RESULT.moreThan : undefined}
+				amount={below ? SHOWN_TO : shown(at.median)}
+				prefix={
+					capped(at.median)
+						? RESULT.moreThan
+						: below
+							? RESULT.lessThan
+							: undefined
+				}
 				whole
 				headingLevel={2}
 				figure="total"
@@ -753,7 +763,7 @@ function Result({
 				announceAfterMs={ANNOUNCE_AFTER_MS}
 				context={
 					<div className="flex flex-col gap-1">
-						{capped(at.high) ? null : (
+						{capped(at.high) || shown(at.low) === shown(at.high) ? null : (
 							<p
 								data-figure="range"
 								data-low={shown(at.low)}
@@ -838,6 +848,7 @@ function Result({
 						readerLabel={CHART.reader}
 						ageLabel={CHART.age}
 						reading={(reading) => CHART.reading(reading, reading.age > age)}
+						beyond={{ from: PROJECTION_MAX, label: CHART.beyond }}
 						hiddenTable={false}
 					/>
 					<ul className={`${NOTE} flex flex-col gap-1`} data-chart-key="">
@@ -898,6 +909,8 @@ function Result({
 										median: point.median,
 										high: point.high,
 									},
+									// All three stopped at the cap: said once (QA438-2).
+									...(capped(point.low) ? { across: CHART.beyond } : {}),
 								};
 							})}
 							figures

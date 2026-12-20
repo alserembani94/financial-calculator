@@ -54,6 +54,10 @@ pageCases({
 	moreThan: "Lebih daripada",
 	nominalBeyond: (year) =>
 		`Dalam ringgit tahun ${year}, sebelum mengambil kira inflasi: lebih daripada RM 1,000,000,000,000`,
+	chartBeyond: "Lebih daripada RM 1,000,000,000,000",
+	lessThan: "Kurang daripada",
+	nominalLess: (year) =>
+		`Dalam ringgit tahun ${year}, sebelum mengambil kira inflasi: kurang daripada RM 1,000`,
 	beyond:
 		"Sesetengah angka di sini berhenti pada RM 1,000,000,000,000, iaitu had kiraan halaman ini.",
 	count: (n, fromSalary) =>
@@ -134,6 +138,8 @@ pageCases({
 		extra: (amount) => `, serta tambahan ${amount} sebulan sebagai andaian`,
 		at: (age, amount) =>
 			`Anggaran pertengahan pada umur ${age}: kira-kira ${amount}`,
+		atLess: (age) =>
+			`Anggaran pertengahan pada umur ${age}: kurang daripada RM 1,000`,
 		atBeyond: (age) =>
 			`Anggaran pertengahan pada umur ${age}: lebih daripada RM 1,000,000,000,000`,
 		epfInvest: "Unit i\u2060-\u2060Invest tidak termasuk dalam unjuran ini.",

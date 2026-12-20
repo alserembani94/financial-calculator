@@ -36,6 +36,10 @@ pageCases({
 	moreThan: "More than",
 	nominalBeyond: (year) =>
 		`In the ringgit of ${year}, before inflation is taken out: more than RM 1,000,000,000,000`,
+	chartBeyond: "More than RM 1,000,000,000,000",
+	lessThan: "Less than",
+	nominalLess: (year) =>
+		`In the ringgit of ${year}, before inflation is taken out: less than RM 1,000`,
 	beyond:
 		"Some figures here reach RM 1,000,000,000,000 and stop there: past what this page works out.",
 	count: (n, fromSalary) =>
@@ -110,6 +114,7 @@ pageCases({
 		monthly: (amount) => `, adding ${amount} a month`,
 		extra: (amount) => `, and a what-if ${amount} a month`,
 		at: (age, amount) => `At ${age}, middle estimate: about ${amount}`,
+		atLess: (age) => `At ${age}, middle estimate: less than RM 1,000`,
 		atBeyond: (age) =>
 			`At ${age}, middle estimate: more than RM 1,000,000,000,000`,
 		epfInvest: "i\u2060-\u2060Invest units aren't in this projection.",

@@ -60,6 +60,11 @@ export interface PageWords {
 	nominalBeyond: (year: number) => string;
 	/** The note under the chart when a figure stops at the cap (§27). */
 	beyond: string;
+	/** Low, middle and high all at the cap, said once under the chart and in the table (PM438-1). */
+	chartBeyond: string;
+	/** Rounded below RM1,000 (CR438-1, drafts): before the figure, and ringgit of the year. */
+	lessThan: string;
+	nominalLess: (year: number) => string;
 	count: (n: number, fromSalary: boolean) => string;
 	skipped: string;
 	fromZero: string;
@@ -110,6 +115,8 @@ export interface PageWords {
 		at: (age: number, amount: string) => string;
 		/** An entry's middle estimate at the cap (#438, a draft). */
 		atBeyond: (age: number) => string;
+		/** An entry's middle estimate rounded below RM1,000 (CR438-1, a draft). */
+		atLess: (age: number) => string;
 		/** EPF with i-Invest units entered: not projected (#438, What you own's draft). */
 		epfInvest: string;
 		out: string;
@@ -420,6 +427,31 @@ export function pageCases(W: PageWords) {
 			);
 			const card = screen.getByRole("region", { name: W.chart(60) });
 			expect(read(card)).toContain(norm(W.beyond));
+			// Under the chart and in the table, said once, not as three identical figures (PM438-1,
+			// QA438-2).
+			const reading = card.querySelector(
+				'[data-slot="reading"][data-figure="beyond"]',
+			);
+			expect(read(reading)).toBe(norm(W.chartBeyond));
+			expect(
+				card.querySelector('[data-slot="reading"][data-figure="high"]'),
+			).toBeNull();
+			const across = card.querySelectorAll('[data-figure="60-across"]');
+			expect(across.length).toBe(2);
+			for (const cell of across) expect(read(cell)).toBe(norm(W.chartBeyond));
+			expect(card.querySelector('[data-figure="60-high"]')).toBeNull();
+			expect(card.querySelector("td[colspan='3']")).not.toBeNull();
+			// The first age is as typed, never at the cap.
+			expect(card.querySelector('[data-figure="30-high"]')).not.toBeNull();
+			expect(
+				screen.getByRole("slider").getAttribute("aria-valuetext"),
+			).toContain("1,000,000,000,000");
+			expect(
+				screen
+					.getByRole("slider")
+					.getAttribute("aria-valuetext")
+					?.split("1,000,000,000,000").length,
+			).toBe(2);
 			// Its entry in What's in it says the same.
 			const part = document.querySelector('[data-part="1"] [data-line="at"]');
 			expect(read(part)).toBe(norm(W.parts.atBeyond(60)));
@@ -462,6 +494,31 @@ export function pageCases(W: PageWords) {
 			);
 			expect(read(figure)).toContain(norm(W.range(f(r.at.low), f(r.at.high))));
 			expect(read(figure)).toContain(norm(W.nominalBeyond(2026 + 60)));
+		});
+
+		it("below RM1,000: 'less than RM 1,000', never RM 0, and no range whose ends round alike (CR438-1)", async () => {
+			// RM 300 in a bank account, a year from 60.
+			saveSalary(59);
+			own([{ ...BANK, value: 30_000 } as Item]);
+			await visit();
+			const user = userEvent.setup();
+			const part = document.querySelector('[data-part="4"] [data-line="at"]');
+			expect(read(part)).toBe(norm(W.parts.atLess(60)));
+			// EPF from the salary out of the total: the bank account alone.
+			await user.click(
+				screen.getByRole("checkbox", {
+					name: W.parts.include(W.parts.names.epf),
+				}),
+			);
+			const figure = screen.getByRole("region", { name: W.at(60) });
+			await waitFor(() =>
+				expect(read(figure.querySelector('[data-figure="total"]'))).toBe(
+					norm(`${W.lessThan} RM 1,000`),
+				),
+			);
+			expect(figure.querySelector('[data-figure="range"]')).toBeNull();
+			expect(read(figure)).toContain(norm(W.nominalLess(2027)));
+			expect(read(figure)).not.toMatch(/RM 0\b/);
 		});
 
 		it("says i-Invest units aren't projected on EPF's entry, only when they're entered (#438)", async () => {
