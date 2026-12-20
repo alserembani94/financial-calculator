@@ -104,7 +104,8 @@ export function ProjectionLines({
 			>
 				{withFigures(at)}
 			</span>
-			{p.belowInflation ? (
+			{/* RM 0.00 doesn't fall: an empty bank account says nothing of inflation (#450, PM450-2). */}
+			{p.belowInflation && p.high.todaysMoney > 0 ? (
 				<span className={LINE} data-line="below">
 					{ownRate === null
 						? PROJECTION.belowRecord(p.high.rate, p.inflation)

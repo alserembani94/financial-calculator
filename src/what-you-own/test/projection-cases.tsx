@@ -33,6 +33,8 @@ export interface ProjectionWords {
 	names: Record<"asnb" | "th" | "prs" | "fd" | "epf", string>;
 	/** Copy §5 and §25. */
 	atRange: (age: number, low: string, high: string, basis: string) => string;
+	/** A range whose ends are the same, said as one figure (#450). */
+	atOne: (age: number, amount: string, basis: string) => string;
 	atOwn: (age: number, amount: string, rate: string) => string;
 	atDeposit: (age: number, amount: string, rate: string) => string;
 	/** Past the cap in today's money (§25). */
@@ -241,7 +243,7 @@ export function projectionCases(W: ProjectionWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
-		it("an empty bank account stays RM 0.00 at 60 (#450)", async () => {
+		it("an empty bank account stays RM 0.00 at 60, as one figure, and doesn't say it falls (#450, PM450-2)", async () => {
 			saveSalary();
 			const empty: Item = { ...BANK, value: 0 };
 			own([empty]);
@@ -251,8 +253,13 @@ export function projectionCases(W: ProjectionWords) {
 				Array(4).fill(formatRinggit(0)),
 			);
 			expect(row("bank")).toContain(
+				norm(W.atOne(60, formatRinggit(0), W.basis.bank)),
+			);
+			expect(row("bank")).not.toContain(
 				norm(W.atRange(60, f.low, f.high, W.basis.bank)),
 			);
+			expect(rowOf("bank").querySelector('[data-line="below"]')).toBeNull();
+			expect(row("bank")).not.toContain(norm(W.belowRecord("1.04%", "1.8%")));
 		});
 
 		it("a deposit at its own rate, a market item waiting for one, and nothing for a house", async () => {

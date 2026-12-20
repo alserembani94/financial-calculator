@@ -21,6 +21,8 @@ projectionCases({
 	},
 	atRange: (age, low, high, basis) =>
 		`At ${age}: about ${low} to ${high} in today's money, on ${basis}`,
+	atOne: (age, amount, basis) =>
+		`At ${age}: about ${amount} in today's money, on ${basis}`,
 	atOwn: (age, amount, rate) =>
 		`At ${age}: about ${amount} in today's money, at your rate of ${rate} a year`,
 	atDeposit: (age, amount, rate) =>

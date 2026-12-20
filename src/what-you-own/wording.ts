@@ -650,10 +650,13 @@ const inflationShown = (bp: number) =>
 export const PROJECTION = {
 	/**
 	 * A published record's range, with what it rests on (`basis`). Draft (§25): §5's "At {age}: about
-	 * {amount} in today's money" is one figure, and ADR-0003 asks for a range.
+	 * {amount} in today's money" is one figure, and ADR-0003 asks for a range. A range whose ends
+	 * are the same, an empty bank account's RM 0.00, is said as one figure (draft, #450, PM450-2).
 	 */
 	atRange: (age: number, low: Sen, high: Sen, basis: string) =>
-		`At ${age}: about ${formatRinggit(low)} to ${formatRinggit(high)} in today's money, on ${basis}`,
+		low === high
+			? `At ${age}: about ${formatRinggit(low)} in today's money, on ${basis}`
+			: `At ${age}: about ${formatRinggit(low)} to ${formatRinggit(high)} in today's money, on ${basis}`,
 	/** The person's own rate (copy §5). */
 	atOwn: (age: number, amount: Sen, rate: number) =>
 		`At ${age}: about ${formatRinggit(amount)} in today's money, at your rate of ${formatBasisPoints(rate)} a year`,

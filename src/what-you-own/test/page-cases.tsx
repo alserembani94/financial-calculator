@@ -72,6 +72,8 @@ export interface PageWords {
 	/** The same two while adding, with no Remove to offer (CR307-14). */
 	errorEmptyAdding: string;
 	errorZeroAdding: string;
+	/** Below 0.00 where 0.00 is allowed, a bank account's (#436, #450). */
+	errorNegative: string;
 	errorTooLarge: (typed: string) => string;
 	errorFuture: string;
 	/** Units × price (copy §10.2, #310). */
@@ -560,6 +562,24 @@ export function pageCases(W: PageWords) {
 			expect(kept()?.items).toEqual([
 				expect.objectContaining({ kind: "bank", value: 0 }),
 			]);
+		});
+
+		it("a bank account below 0.00 says RM 0.00 or more, not above it, focus on the value; nothing is kept (#450, PM450-1)", async () => {
+			const user = userEvent.setup();
+			await visit();
+			await user.click(addButton());
+			await user.click(
+				within(sheet()).getByRole("button", { name: tileName(bank) }),
+			);
+			const form = sheet();
+			const value = valueIn(form);
+			await user.type(value, "-5");
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			expect(value).toHaveFocus();
+			expect(value).toHaveAttribute("aria-invalid", "true");
+			expect(within(form).getByText(W.errorNegative)).toBeInTheDocument();
+			expect(within(form).queryByText(W.errorZeroAdding)).toBeNull();
+			expect(kept()).toBeNull();
 		});
 
 		it("a name is kept trimmed, at most 40 characters: spaces typed first don't count", async () => {

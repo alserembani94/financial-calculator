@@ -478,8 +478,11 @@ const inflationShown = (bp: number) =>
 // Unjuran di Harta anda (§5, §8, §10.1 hingga §10.3; #316). Yang bertanda draf ada dalam §25.
 export const PROJECTION: Words<typeof en.PROJECTION> = {
 	// Draf (§25).
+	// Satu angka apabila kedua-dua hujung sama: draf (#450, PM450-2).
 	atRange: (age, low, high, basis) =>
-		`Pada umur ${age}: kira-⁠kira ${formatRinggit(low)} hingga ${formatRinggit(high)} dalam nilai wang hari ini, berdasarkan ${basis}`,
+		low === high
+			? `Pada umur ${age}: kira-⁠kira ${formatRinggit(low)} dalam nilai wang hari ini, berdasarkan ${basis}`
+			: `Pada umur ${age}: kira-⁠kira ${formatRinggit(low)} hingga ${formatRinggit(high)} dalam nilai wang hari ini, berdasarkan ${basis}`,
 	atOwn: (age, amount, rate) =>
 		`Pada umur ${age}: kira-⁠kira ${formatRinggit(amount)} dalam nilai wang hari ini, pada kadar anda ${formatBasisPoints(rate)} setahun`,
 	// Draf (§25).

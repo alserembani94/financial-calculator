@@ -130,7 +130,7 @@ describe("the checks (#307, copy §10.3)", () => {
 			KINDS.filter((kind) => kind !== "bank"),
 		);
 		expect(valueProblem(0, valueMin("bank"))).toBeNull();
-		expect(valueProblem(-1, valueMin("bank"))).toBe("zero");
+		expect(valueProblem(-1, valueMin("bank"))).toBe("negative");
 		expect(valueProblem(0, valueMin("fd"))).toBe("zero");
 		expect(valueProblem(10_000_000_001, valueMin("bank"))).toBe("too-large");
 	});

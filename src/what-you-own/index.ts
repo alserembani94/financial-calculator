@@ -383,15 +383,18 @@ const FORM_OPTIONAL = [
 /** Why a share can't be saved (#314 drafts, copy §23), or null when it can. */
 export type ShareProblem = "not-number" | "decimals" | "range";
 
-/** Why a value can't be saved (copy §10.3), or null when it can. */
-export type ValueProblem = "empty" | "zero" | "too-large";
+/**
+ * Why a value can't be saved (copy §10.3), or null when it can. "negative" is below 0.00 where 0.00
+ * is allowed, a bank account's (#450, PM450-1): "above RM 0.00" would name a limit it doesn't have.
+ */
+export type ValueProblem = "empty" | "zero" | "negative" | "too-large";
 
 export function valueProblem(
 	value: Sen | null,
 	min: Sen = VALUE_MIN,
 ): ValueProblem | null {
 	if (value === null) return "empty";
-	if (value < min) return "zero";
+	if (value < min) return min === 0 ? "negative" : "zero";
 	if (value > VALUE_MAX) return "too-large";
 	return null;
 }

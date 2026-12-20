@@ -22,6 +22,8 @@ projectionCases({
 	},
 	atRange: (age, low, high, basis) =>
 		`Pada umur ${age}: kira-kira ${low} hingga ${high} dalam nilai wang hari ini, berdasarkan ${basis}`,
+	atOne: (age, amount, basis) =>
+		`Pada umur ${age}: kira-kira ${amount} dalam nilai wang hari ini, berdasarkan ${basis}`,
 	atOwn: (age, amount, rate) =>
 		`Pada umur ${age}: kira-kira ${amount} dalam nilai wang hari ini, pada kadar anda ${rate} setahun`,
 	atDeposit: (age, amount, rate) =>
