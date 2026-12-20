@@ -114,7 +114,7 @@ _Malay_: sisi jelas
 _Avoid in Malay_: sisi baik, zon selamat, lulus, sihat
 
 **Your map**:
-The overview that lists each measure with its own signal. It never combines them into an overall rating.
+The overview that lists each measure with its own signal, as tiles the person can hide, add back and reorder on their own device. It never combines them into an overall rating.
 _Avoid_: dashboard, score page, summary
 _Malay_: peta anda
 _Avoid in Malay_: papan pemuka, halaman skor, ringkasan
@@ -232,6 +232,12 @@ Every asset's value less what the user owes, at the "as at" dates given. It can 
 _Avoid_: wealth, financial health, balance sheet, equity
 _Malay_: nilai bersih
 _Avoid in Malay_: kekayaan, kesihatan kewangan
+
+**Safety buffer**:
+The money in What you own's "available now" group, counted as how many months of commitments it would cover. Months only, never a target, and it carries no signal.
+_Avoid_: emergency fund, rainy-day fund
+_Malay_: simpanan kecemasan
+_Avoid in Malay_: dana kecemasan
 
 **As at date**:
 The date an asset's value or an amount owed was true, entered with it.
