@@ -89,6 +89,7 @@ export function BentoPrototype({
 	} | null>(null);
 
 	const placed = place(layout.items, cols);
+	const selTile = arranging ? placed.find((t) => t.id === selected) : undefined;
 	const sizeKey = (p: { w: number; h: number }) => `${p.w}x${p.h}`;
 	const sizeName = (p: { w: number; h: number }) =>
 		(phone ? w.phoneSize[sizeKey(p)] : w.sizes[sizeKey(p)]) ?? sizeKey(p);
@@ -387,6 +388,75 @@ export function BentoPrototype({
 			</p>
 
 			{arranging && (
+				<div className="sticky top-2 z-20 mt-3 rounded-card border border-line-neutral bg-surface-elevated p-3 shadow-overlay">
+					{selTile ? (
+						<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+							<p className="font-semibold">{TILE_TITLE[selTile.id][lang]}</p>
+							{((it) => {
+								const title = TILE_TITLE[it.id][lang];
+								return (
+									<div className="flex flex-wrap items-center gap-2">
+										<Ctl label={w.earlier} onPress={() => step(it.id, -1)}>
+											<ChevronLeft size={18} />
+										</Ctl>
+										<Ctl label={w.later} onPress={() => step(it.id, 1)}>
+											<ChevronRight size={18} />
+										</Ctl>
+										<fieldset className="flex flex-wrap items-center gap-1">
+											<legend className="sr-only">{`${w.size}: ${title}`}</legend>
+											{sizes[it.id]
+												.filter((z) => z.w <= cols)
+												.map((z) => {
+													const on = z.w === it.w && z.h === it.h;
+													const name = phone ? sizeLong(z) : sizeName(z);
+													return (
+														<button
+															key={sizeKey(z)}
+															type="button"
+															data-control
+															aria-pressed={on}
+															aria-label={name}
+															title={name}
+															onClick={() => setSize(it.id, z)}
+															className={`inline-flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-control border px-2 ${
+																on
+																	? "border-interactive-primary bg-interactive-subtle text-interactive-primary"
+																	: "border-line-neutral bg-surface-elevated"
+															}`}
+														>
+															<span
+																aria-hidden
+																className={`block rounded-sm border-2 ${on ? "border-interactive-primary bg-interactive-primary" : "border-content-tertiary"}`}
+																style={{
+																	width: `${z.w * 0.45}rem`,
+																	height: `${z.h * 0.45}rem`,
+																}}
+															/>
+															<span className="text-small leading-none">
+																{phone
+																	? w.phoneSize[sizeKey(z)]
+																	: sizeKey(z).replace("x", "×")}
+															</span>
+														</button>
+													);
+												})}
+										</fieldset>
+										<Ctl
+											label={`${w.hide} ${title}`}
+											onPress={() => hide(it.id)}
+										>
+											<EyeOff size={18} />
+										</Ctl>
+									</div>
+								);
+							})(selTile)}
+						</div>
+					) : (
+						<p className="text-small text-content-secondary">{w.selectFirst}</p>
+					)}
+				</div>
+			)}
+			{arranging && (
 				<p className="mt-3 max-w-[68ch] rounded-control bg-surface-accent p-3 text-small">
 					{phone ? w.arrangeHelpPhone : w.arrangeHelpDesk}
 				</p>
@@ -488,58 +558,6 @@ export function BentoPrototype({
 								>
 									{w.seePage(TILE_PAGE[it.id][lang])} →
 								</span>
-							)}
-							{isSel && (
-								<div className="relative mt-auto flex flex-wrap gap-1 pt-3">
-									<Ctl label={w.earlier} onPress={() => step(it.id, -1)}>
-										<ChevronLeft size={18} />
-									</Ctl>
-									<Ctl label={w.later} onPress={() => step(it.id, 1)}>
-										<ChevronRight size={18} />
-									</Ctl>
-									<fieldset className="flex flex-wrap items-center gap-1">
-										<legend className="sr-only">{`${w.size}: ${title}`}</legend>
-										{sizes[it.id]
-											.filter((z) => z.w <= cols)
-											.map((z) => {
-												const on = z.w === it.w && z.h === it.h;
-												const name = phone ? sizeLong(z) : sizeName(z);
-												return (
-													<button
-														key={sizeKey(z)}
-														type="button"
-														data-control
-														aria-pressed={on}
-														aria-label={name}
-														title={name}
-														onClick={() => setSize(it.id, z)}
-														className={`inline-flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-control border px-2 ${
-															on
-																? "border-interactive-primary bg-interactive-subtle text-interactive-primary"
-																: "border-line-neutral bg-surface-elevated"
-														}`}
-													>
-														<span
-															aria-hidden
-															className={`block rounded-sm border-2 ${on ? "border-interactive-primary bg-interactive-primary" : "border-content-tertiary"}`}
-															style={{
-																width: `${z.w * 0.45}rem`,
-																height: `${z.h * 0.45}rem`,
-															}}
-														/>
-														<span className="text-small leading-none">
-															{phone
-																? w.phoneSize[sizeKey(z)]
-																: sizeKey(z).replace("x", "×")}
-														</span>
-													</button>
-												);
-											})}
-									</fieldset>
-									<Ctl label={`${w.hide} ${title}`} onPress={() => hide(it.id)}>
-										<EyeOff size={18} />
-									</Ctl>
-								</div>
 							)}
 							{arranging && !phone && (
 								<span

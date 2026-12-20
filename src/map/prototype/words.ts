@@ -41,10 +41,11 @@ export const W = {
 		hide: "Hide",
 		resize: "Drag to resize",
 		dropsHere: "Drops here",
+		selectFirst: "Select a tile to move it, change its size or hide it.",
 		arrangeHelpDesk:
 			"Drag a tile to move it, or drag its corner to resize. With a keyboard: Tab to a tile, Space to pick it up, arrow keys to move, Space to drop, Escape to cancel.",
 		arrangeHelpPhone:
-			"Press and hold a tile, then drag it. Or tap a tile and use its buttons.",
+			"Press and hold a tile, then drag it. Or tap a tile and use the buttons above.",
 		picked: (t: string) =>
 			`${t} picked up. Use the arrow keys to move it, Space to drop, Escape to cancel.`,
 		dropped: (t: string) => `${t} dropped.`,
@@ -112,10 +113,12 @@ export const W = {
 		hide: "Sembunyi",
 		resize: "Seret untuk ubah saiz",
 		dropsHere: "Diletakkan di sini",
+		selectFirst:
+			"Pilih kad untuk mengalih, menukar saiz atau menyembunyikannya.",
 		arrangeHelpDesk:
 			"Seret kad untuk mengalihkannya, atau seret pada sudutnya untuk mengubah saiz. Dengan papan kekunci: tekan Tab ke kad, Space untuk mengangkatnya, kekunci anak panah untuk mengalih, Space untuk meletakkannya, Escape untuk batal.",
 		arrangeHelpPhone:
-			"Tekan dan tahan kad, kemudian seret. Atau ketik kad dan gunakan butangnya.",
+			"Tekan dan tahan kad, kemudian seret. Atau ketik kad dan gunakan butang di atas.",
 		picked: (t: string) =>
 			`${t} diangkat. Gunakan kekunci anak panah untuk mengalih, Space untuk meletakkan, Escape untuk batal.`,
 		dropped: (t: string) => `${t} diletakkan.`,
