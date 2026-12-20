@@ -120,6 +120,7 @@ pageCases({
 		rateLabel: "Rate a year",
 		note: "Only for trying out here: What you own keeps its own figures.",
 		extraError: (most) => `Enter an amount from RM 0.00 to ${most} a month.`,
+		rateError: (min, max) => `Enter a rate from ${min} to ${max} a year.`,
 		epfMinimum:
 			"EPF Konvensional savings have a legal minimum dividend of 2.50% a year.",
 		yearLimit: (yearly) =>

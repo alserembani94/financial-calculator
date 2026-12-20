@@ -74,5 +74,5 @@ projectionCases({
 	yes: "Yes",
 	no: "No",
 	rateMarket: "Please enter a rate from −50.00% to 50.00% a year.",
-	rateScheme: "Please enter a rate from 0.00% to 50.00% a year.",
+	rateScheme: "Please enter a rate from 0.00% to 15.00% a year.",
 });

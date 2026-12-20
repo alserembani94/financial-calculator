@@ -264,13 +264,13 @@ export function currentCases(W: CurrentWords) {
 			);
 		});
 
-		it("rejects a deposit placed after this month, a maturity before it was placed, and a rate past 50%, each with focus on its field", async () => {
+		it("rejects a deposit placed after this month, a maturity before it was placed, and a rate past 15% (#444), each with focus on its field", async () => {
 			vi.setSystemTime(new Date("2026-06-15T09:00:00"));
 			await visit();
 			const user = userEvent.setup();
 			const form = await openKind(user, W.fd);
 			await user.type(field(form, W.value), "50000");
-			await user.type(field(form, W.rate), "60");
+			await user.type(field(form, W.rate), "15.01");
 			await choose(user, monthOf(form, W.placed), W.monthName(7));
 			await choose(user, monthOf(form, W.matures), W.monthName(5));
 			await user.click(within(form).getByRole("button", { name: W.save }));
