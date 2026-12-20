@@ -88,10 +88,16 @@ describe("Your EPF accounts' sources (#321)", () => {
 			expect(isRealDay(source.checkAgainBy)).toBe(true);
 			expect(source.checkAgainBy > source.checkedOn).toBe(true);
 		}
+		// The owner opened the four pages, and their Malay pages, on 20 Dec 2026.
 		for (const page of pages) {
-			expect("unopened" in page && page.unopened).toBe(true);
-			// Only the English address is known, so the Malay page links it and says so.
-			expect(page.href.ms).toBe(page.href.en);
+			expect("unopened" in page).toBe(false);
+			expect(page.checkedOn).toBe("2026-12-20");
+			expect(page.href.en).toMatch(
+				/^https:\/\/www\.kwsp\.gov\.my\/en\/member\/savings\//,
+			);
+			expect(page.href.ms).toMatch(
+				/^https:\/\/www\.kwsp\.gov\.my\/ms\/ahli\/simpanan\//,
+			);
 		}
 	});
 
@@ -158,9 +164,10 @@ describe("the Your EPF accounts section on /epf (#321)", () => {
 			expect(line).toMatch(
 				new RegExp(`^${site.CONTROLS.source}: ${publisher}, `),
 			);
-		for (const line of lines.slice(2)) {
-			expect(line).not.toContain(checked);
-			if (lang === "ms") expect(line).toContain("(dalam bahasa Inggeris)");
+		// Every source has been opened, so every line says when, and none points to an English page.
+		for (const line of lines.slice(1)) {
+			expect(line).toContain(checked);
+			expect(line).not.toContain("(dalam bahasa Inggeris)");
 		}
 		expect(await axe(container)).toHaveNoViolations();
 	});

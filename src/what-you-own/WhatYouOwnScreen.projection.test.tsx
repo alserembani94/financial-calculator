@@ -26,9 +26,9 @@ projectionCases({
 	atDeposit: (age, amount, rate) =>
 		`At ${age}: about ${amount} in today's money, at the deposit's rate of ${rate} a year, renewed at it`,
 	basis: {
-		asnb: "ASB's distributions and bonuses, 2016 to 2025",
+		asnb: "ASB's distributions and bonuses, 2017 to 2026",
 		asnbClassB:
-			"ASB's distributions and bonuses less 2.57% zakat (Class B), 2016 to 2025",
+			"ASB's distributions and bonuses less 2.57% zakat (Class B), 2017 to 2026",
 		th: "Tabung Haji's profit distributions, 2019 to 2025",
 		sspn: "SSPN's dividends, 2016 to 2025",
 		bank: "commercial banks' average conventional savings rate (BNM), 2016 to 2025",
@@ -37,12 +37,12 @@ projectionCases({
 	needsRate: (age) => `Add your own rate to see it at ${age}`,
 	needsDepositRate: (age) => `Add the deposit's rate to see it at ${age}`,
 	latest: {
-		asnb: "ASB's distribution and bonus for 2025 was 5.75 sen a unit (PNB, 19 December 2025)",
+		asnb: "ASB's distribution and bonus for 2026 was 6.00 sen a unit (PNB, 17 December 2026)",
 		th: "Tabung Haji's profit distribution for 2025 was 3.50% (Tabung Haji, 18 March 2026)",
 		sspn: "SSPN's dividend for 2025 was 4.10% (PTPTN, 6 May 2026)",
 	},
 	latestClassB:
-		"ASB's distribution and bonus for 2025 was 5.75 sen a unit before zakat (PNB, 19 December 2025)",
+		"ASB's distribution and bonus for 2026 was 6.00 sen a unit before zakat (PNB, 17 December 2026)",
 	below: (rate, inflation) =>
 		`In today's money this falls, because ${rate} is below the inflation figure used (${inflation}).`,
 	belowRecord: (rate, inflation) =>
