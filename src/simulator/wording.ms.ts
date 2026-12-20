@@ -41,7 +41,7 @@ export const SETTINGS: Words<typeof en.SETTINGS> = {
 	retire: "Umur persaraan",
 	retireHelp: (age) => `Melebihi umur anda (${age}), sehingga 100.`,
 	// Draf (§27).
-	retireError: "Sila masukkan umur sebagai nombor bulat, sehingga 100.",
+	retireError: "Sila masukkan umur sebagai nombor bulat, dari 1 hingga 100.",
 	raise: "Kenaikan gaji setahun",
 	// Draf (§27).
 	raiseHelp: (amount, year) =>

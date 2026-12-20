@@ -57,6 +57,8 @@ export function salaryError(errors: DetailsError[]): string | undefined {
 /** The age field's error, as `salaryError`. */
 export function ageError(errors: DetailsError[]): string | undefined {
 	if (errors.includes("age-required")) return "Enter your age";
+	// A fraction typed stays as typed (#436), so it's said rather than rounded.
+	if (errors.includes("age-not-whole")) return "Enter your age in whole years";
 	if (errors.includes("age-out-of-range")) return "Enter an age from 15 to 99";
 	return undefined;
 }
