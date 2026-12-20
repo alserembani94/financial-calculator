@@ -1,0 +1,782 @@
+// PROTOTYPE (#408), throwaway. Your map as a bento: read-only tiles that link to their pages,
+// plus arrange mode (drag, corner resize, long press on phone, size button, hide/add back,
+// arrow keys, live region). Plain pointer events stand in for React Aria useMove/useLongPress.
+import {
+	ChevronLeft,
+	ChevronRight,
+	EyeOff,
+	GripVertical,
+	LayoutGrid,
+	MoveDiagonal2,
+	Plus,
+	RotateCcw,
+	Scaling,
+} from "lucide-react";
+import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
+import {
+	DESKTOP_SIZES,
+	type Item,
+	moveTo,
+	neighbour,
+	nextSize,
+	PHONE_SIZES,
+	type Placed,
+	place,
+	resize,
+	snap,
+	type TileId,
+} from "./engine";
+import { type Lang, TILE_PAGE, TILE_TITLE, W } from "./words";
+
+export type Layout = { items: Item[]; hidden: TileId[] };
+export type DataCase = "full" | "partial" | "empty" | "prefill";
+
+type Props = {
+	lang: Lang;
+	cols: number;
+	dataCase: DataCase;
+	layout: Layout;
+	onLayout: (l: Layout) => void;
+	onReset: () => void;
+	reducedMotion: boolean;
+};
+
+export function BentoPrototype({
+	lang,
+	cols,
+	dataCase,
+	layout,
+	onLayout,
+	onReset,
+	reducedMotion,
+}: Props) {
+	const w = W[lang];
+	const phone = cols === 2;
+	const sizes = phone ? PHONE_SIZES : DESKTOP_SIZES;
+	const [arranging, setArranging] = useState(false);
+	const [selected, setSelected] = useState<TileId | null>(null);
+	const [grabbed, setGrabbed] = useState<{ id: TileId; before: Item[] } | null>(
+		null,
+	);
+	const [dragging, setDragging] = useState<TileId | null>(null);
+	const [said, setSaid] = useState("");
+	const gridRef = useRef<HTMLDivElement>(null);
+	const press = useRef<{
+		id: TileId;
+		x: number;
+		y: number;
+		timer: number;
+		live: boolean;
+		last: TileId | null;
+	} | null>(null);
+	const sizer = useRef<{
+		id: TileId;
+		x: number;
+		y: number;
+		w: number;
+		h: number;
+	} | null>(null);
+
+	const placed = place(layout.items, cols);
+	const sizeKey = (p: { w: number; h: number }) => `${p.w}x${p.h}`;
+	const sizeName = (p: { w: number; h: number }) =>
+		(phone ? w.phoneSize[sizeKey(p)] : w.sizes[sizeKey(p)]) ?? sizeKey(p);
+	const describe = (id: TileId, items: Item[]) => {
+		const p = place(items, cols).find((t) => t.id === id);
+		return p
+			? w.where(
+					TILE_TITLE[id][lang],
+					p.row + 1,
+					p.col + 1,
+					phone ? sizeLong(p) : sizeName(p),
+				)
+			: "";
+	};
+	const sizeLong = (p: { w: number; h: number }) =>
+		w.sizes[sizeKey(p)] ?? sizeKey(p);
+	const set = (items: Item[], announce?: TileId) => {
+		onLayout({ ...layout, items });
+		if (announce) setSaid(describe(announce, items));
+	};
+
+	if (dataCase === "empty") return <Welcome lang={lang} />;
+
+	// ---------- pointer: desktop drag, phone press-and-hold ----------
+	const onPointerDown = (e: PointerEvent, id: TileId) => {
+		if (!arranging || (e.target as HTMLElement).closest("button[data-control]"))
+			return;
+		setSelected(id);
+		const holdFirst = phone;
+		const p = {
+			id,
+			x: e.clientX,
+			y: e.clientY,
+			timer: 0,
+			live: !holdFirst,
+			last: null,
+		};
+		if (holdFirst) {
+			p.timer = window.setTimeout(() => {
+				if (press.current) {
+					press.current.live = true;
+					setDragging(id);
+					setSaid(w.picked(TILE_TITLE[id][lang]));
+					navigator.vibrate?.(10);
+				}
+			}, 450);
+		}
+		press.current = p;
+		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+	};
+	const onPointerMove = (e: PointerEvent) => {
+		const p = press.current;
+		if (!p) return;
+		if (!p.live) {
+			if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) {
+				window.clearTimeout(p.timer);
+				press.current = null;
+			}
+			return;
+		}
+		if (dragging !== p.id && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 4)
+			setDragging(p.id);
+		const under = document
+			.elementsFromPoint(e.clientX, e.clientY)
+			.map((el) => (el as HTMLElement).closest<HTMLElement>("[data-tile]"))
+			.find((el) => el && el.dataset.tile !== p.id);
+		const target = (under?.dataset.tile as TileId | undefined) ?? null;
+		if (target && target !== p.last) {
+			p.last = target;
+			const idx = layout.items.findIndex((t) => t.id === target);
+			set(moveTo(layout.items, p.id, idx));
+		}
+		if (!target) p.last = null;
+	};
+	const onPointerUp = () => {
+		const p = press.current;
+		if (p) {
+			window.clearTimeout(p.timer);
+			if (p.live && dragging)
+				setSaid(
+					`${w.dropped(TILE_TITLE[p.id][lang])} ${describe(p.id, layout.items)}`,
+				);
+		}
+		press.current = null;
+		setDragging(null);
+	};
+
+	// ---------- corner resize (desktop) ----------
+	const onSizerDown = (e: PointerEvent, it: Placed) => {
+		e.stopPropagation();
+		sizer.current = { id: it.id, x: e.clientX, y: e.clientY, w: it.w, h: it.h };
+		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+	};
+	const onSizerMove = (e: PointerEvent) => {
+		const s = sizer.current;
+		const grid = gridRef.current;
+		if (!s || !grid) return;
+		const cellW = grid.clientWidth / cols;
+		const cellH = 160;
+		const want = snap(
+			sizes[s.id].filter((z) => z.w <= cols),
+			s.w + (e.clientX - s.x) / cellW,
+			s.h + (e.clientY - s.y) / cellH,
+		);
+		const cur = layout.items.find((t) => t.id === s.id);
+		if (cur && (cur.w !== want.w || cur.h !== want.h))
+			set(resize(layout.items, s.id, want));
+	};
+	const onSizerUp = () => {
+		if (sizer.current) setSaid(describe(sizer.current.id, layout.items));
+		sizer.current = null;
+	};
+
+	// ---------- keyboard and buttons ----------
+	const step = (id: TileId, by: number) => {
+		const i = layout.items.findIndex((t) => t.id === id);
+		set(moveTo(layout.items, id, i + by), id);
+	};
+	const cycle = (id: TileId) => {
+		const cur = layout.items.find((t) => t.id === id);
+		if (!cur) return;
+		const list = sizes[id].filter((z) => z.w <= cols || z.w === 4);
+		set(resize(layout.items, id, nextSize(list, cur)), id);
+	};
+	const hide = (id: TileId) => {
+		onLayout({
+			items: layout.items.filter((t) => t.id !== id),
+			hidden: [...layout.hidden, id],
+		});
+		setSelected(null);
+		setSaid(w.hiddenSaid(TILE_TITLE[id][lang]));
+	};
+	const addBack = (id: TileId) => {
+		const first = sizes[id][0];
+		onLayout({
+			items: [...layout.items, { id, w: first.w, h: first.h }],
+			hidden: layout.hidden.filter((h) => h !== id),
+		});
+		setSaid(w.addedSaid(TILE_TITLE[id][lang]));
+	};
+	const onKey = (e: KeyboardEvent, id: TileId) => {
+		if (!arranging) return;
+		if (e.key === " " || e.key === "Enter") {
+			e.preventDefault();
+			if (grabbed?.id === id) {
+				setGrabbed(null);
+				setSaid(
+					`${w.dropped(TILE_TITLE[id][lang])} ${describe(id, layout.items)}`,
+				);
+			} else {
+				setGrabbed({ id, before: layout.items });
+				setSelected(id);
+				setSaid(w.picked(TILE_TITLE[id][lang]));
+			}
+			return;
+		}
+		if (e.key === "Escape" && grabbed?.id === id) {
+			e.preventDefault();
+			onLayout({ ...layout, items: grabbed.before });
+			setGrabbed(null);
+			setSaid(w.cancelled(TILE_TITLE[id][lang]));
+			return;
+		}
+		const dir = {
+			ArrowUp: "up",
+			ArrowDown: "down",
+			ArrowLeft: "left",
+			ArrowRight: "right",
+		}[e.key] as "up" | "down" | "left" | "right" | undefined;
+		if (dir && grabbed?.id === id) {
+			e.preventDefault();
+			const j = neighbour(placed, id, dir);
+			if (j !== null) {
+				const idx = layout.items.findIndex((t) => t.id === placed[j].id);
+				set(moveTo(layout.items, id, idx), id);
+			}
+		}
+	};
+
+	const anim = reducedMotion
+		? ""
+		: "transition-[box-shadow,outline-color,opacity] duration-200";
+
+	return (
+		<div>
+			<div className="flex flex-wrap items-end justify-between gap-3">
+				<div className="max-w-[68ch]">
+					<h1 className="font-display text-title-lg">{w.title}</h1>
+					<p className="mt-2 text-content-secondary">{w.intro}</p>
+				</div>
+				{arranging ? (
+					<div className="flex flex-wrap gap-2">
+						<button
+							type="button"
+							onClick={() => {
+								onReset();
+								setSaid(w.resetSaid);
+							}}
+							className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line-neutral px-4"
+						>
+							<RotateCcw aria-hidden size={18} />
+							{w.reset}
+						</button>
+						<button
+							type="button"
+							onClick={() => {
+								setArranging(false);
+								setSelected(null);
+								setGrabbed(null);
+							}}
+							className="inline-flex min-h-11 items-center gap-2 rounded-control bg-interactive-primary px-5 font-semibold text-on-interactive"
+						>
+							{w.done}
+						</button>
+					</div>
+				) : (
+					<button
+						type="button"
+						onClick={() => setArranging(true)}
+						className="inline-flex min-h-11 items-center gap-2 rounded-control border border-line-neutral px-4 text-interactive-primary"
+					>
+						<LayoutGrid aria-hidden size={18} />
+						{w.arrange}
+					</button>
+				)}
+			</div>
+
+			{dataCase === "prefill" && (
+				<div className="mt-4 flex flex-wrap items-center gap-3 rounded-card bg-warning-surface p-4 text-warning-content">
+					<p className="flex-1">{w.unsaved}</p>
+					<button
+						type="button"
+						className="min-h-11 rounded-control bg-interactive-primary px-4 font-semibold text-on-interactive"
+					>
+						{w.save}
+					</button>
+					<button
+						type="button"
+						className="min-h-11 rounded-control px-3 underline"
+					>
+						{w.discard}
+					</button>
+				</div>
+			)}
+
+			<p className="mt-4 text-small text-content-secondary">
+				{w.about}{" "}
+				<a href="#salary" className="text-interactive-primary underline">
+					{w.edit}
+				</a>
+			</p>
+
+			{arranging && (
+				<p className="mt-3 max-w-[68ch] rounded-control bg-surface-accent p-3 text-small">
+					{phone ? w.arrangeHelpPhone : w.arrangeHelpDesk}
+				</p>
+			)}
+
+			<div
+				ref={gridRef}
+				className="mt-4 grid gap-3"
+				style={{
+					gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+					gridAutoRows: "minmax(9.5rem, auto)",
+				}}
+			>
+				{placed.map((it) => {
+					const isSel = arranging && selected === it.id;
+					const isGrab = grabbed?.id === it.id || dragging === it.id;
+					const title = TILE_TITLE[it.id][lang];
+					return (
+						<div
+							key={it.id}
+							data-tile={it.id}
+							style={{
+								gridColumn: `${it.col + 1} / span ${it.w}`,
+								gridRow: `${it.row + 1} / span ${it.h}`,
+								touchAction: arranging && phone ? "none" : undefined,
+							}}
+							className={`@container relative flex flex-col rounded-card border bg-surface-elevated p-4 ${anim} ${
+								isGrab
+									? "border-interactive-primary shadow-overlay outline-2 outline-interactive-primary outline-dashed"
+									: isSel
+										? "border-interactive-primary"
+										: "border-line-neutral"
+							} ${arranging ? "cursor-grab select-none" : ""}`}
+							onPointerDown={(e) => onPointerDown(e, it.id)}
+							onPointerMove={onPointerMove}
+							onPointerUp={onPointerUp}
+							onPointerCancel={onPointerUp}
+						>
+							{arranging ? (
+								<button
+									type="button"
+									aria-describedby="arrange-help"
+									aria-pressed={grabbed?.id === it.id}
+									aria-label={describe(it.id, layout.items)}
+									onKeyDown={(e) => onKey(e, it.id)}
+									onClick={() => setSelected(it.id)}
+									className="flex min-h-11 items-center gap-2 rounded-control text-start"
+								>
+									<GripVertical
+										aria-hidden
+										size={18}
+										className="shrink-0 text-content-tertiary"
+									/>
+									<span className="font-semibold">{title}</span>
+								</button>
+							) : (
+								<a
+									href={`#${TILE_PAGE[it.id].en.toLowerCase().replaceAll(" ", "-")}`}
+									className="rounded-control after:absolute after:inset-0 after:content-['']"
+								>
+									<span className="text-small text-content-secondary">
+										{title}
+									</span>
+								</a>
+							)}
+							<div
+								className={
+									arranging ? "pointer-events-none mt-1 opacity-60" : "mt-1"
+								}
+								aria-hidden={arranging}
+							>
+								<TileBody
+									id={it.id}
+									size={it}
+									lang={lang}
+									dataCase={dataCase}
+								/>
+							</div>
+							{!arranging && (
+								<span
+									className="mt-auto pt-2 text-small text-interactive-primary"
+									aria-hidden
+								>
+									{w.seePage(TILE_PAGE[it.id][lang])} →
+								</span>
+							)}
+							{isSel && (
+								<div className="relative mt-auto flex flex-wrap gap-1 pt-3">
+									<Ctl label={w.earlier} onPress={() => step(it.id, -1)}>
+										<ChevronLeft size={18} />
+									</Ctl>
+									<Ctl label={w.later} onPress={() => step(it.id, 1)}>
+										<ChevronRight size={18} />
+									</Ctl>
+									<Ctl
+										label={`${w.size}: ${phone ? sizeLong(it) : sizeName(it)}`}
+										onPress={() => cycle(it.id)}
+										wide
+									>
+										<Scaling size={18} />
+										<span className="text-small">
+											{phone ? w.phoneSize[sizeKey(it)] : sizeName(it)}
+										</span>
+									</Ctl>
+									<Ctl label={`${w.hide} ${title}`} onPress={() => hide(it.id)}>
+										<EyeOff size={18} />
+									</Ctl>
+								</div>
+							)}
+							{arranging && !phone && (
+								<span
+									role="presentation"
+									title={w.resize}
+									onPointerDown={(e) => onSizerDown(e, it)}
+									onPointerMove={onSizerMove}
+									onPointerUp={onSizerUp}
+									className="absolute right-1 bottom-1 grid size-8 cursor-nwse-resize place-items-center rounded-control text-content-tertiary"
+									style={{ touchAction: "none" }}
+								>
+									<MoveDiagonal2 aria-hidden size={16} />
+								</span>
+							)}
+						</div>
+					);
+				})}
+			</div>
+
+			<p id="arrange-help" className="sr-only">
+				{w.arrangeHelpDesk}
+			</p>
+			<div aria-live="polite" className="sr-only">
+				{said}
+			</div>
+
+			{arranging && (
+				<section
+					className="mt-6 rounded-card border border-line-neutral p-4"
+					aria-labelledby="hidden-h"
+				>
+					<h2 id="hidden-h" className="text-title-sm">
+						{w.hidden}
+					</h2>
+					{layout.hidden.length === 0 ? (
+						<p className="mt-2 text-small text-content-secondary">
+							{w.noneHidden}
+						</p>
+					) : (
+						<ul className="mt-2 flex flex-col gap-2">
+							{layout.hidden.map((id) => (
+								<li
+									key={id}
+									className="flex items-center justify-between gap-3"
+								>
+									<span>{TILE_TITLE[id][lang]}</span>
+									<button
+										type="button"
+										onClick={() => addBack(id)}
+										className="inline-flex min-h-11 items-center gap-1 rounded-control border border-line-neutral px-3 text-interactive-primary"
+									>
+										<Plus aria-hidden size={16} />
+										{w.addBack}
+									</button>
+								</li>
+							))}
+						</ul>
+					)}
+				</section>
+			)}
+
+			<p className="mt-4 text-small text-content-tertiary" aria-hidden>
+				{lang === "en" ? "Last announced: " : "Pengumuman terakhir: "}
+				<span className="text-content-secondary">{said || "—"}</span>
+			</p>
+		</div>
+	);
+}
+
+function Ctl({
+	label,
+	onPress,
+	children,
+	wide,
+}: {
+	label: string;
+	onPress: () => void;
+	children: React.ReactNode;
+	wide?: boolean;
+}) {
+	return (
+		<button
+			type="button"
+			data-control
+			aria-label={label}
+			title={label}
+			onClick={onPress}
+			className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-control border border-line-neutral bg-surface-elevated ${wide ? "px-3" : "min-w-11"}`}
+		>
+			{children}
+		</button>
+	);
+}
+
+// ---------- tile bodies: more detail as the tile grows ----------
+function Amount({ children }: { children: React.ReactNode }) {
+	return (
+		<p className="font-numeric text-title-sm tabular-nums @[13rem]:text-title-md">
+			{children}
+		</p>
+	);
+}
+function Line({ children }: { children: React.ReactNode }) {
+	return <p className="mt-1 text-small text-content-secondary">{children}</p>;
+}
+function Prompt({ children }: { children: React.ReactNode }) {
+	return <p className="mt-1 text-content-secondary">{children}</p>;
+}
+
+function TileBody({
+	id,
+	size,
+	lang,
+	dataCase,
+}: {
+	id: TileId;
+	size: { w: number; h: number };
+	lang: Lang;
+	dataCase: DataCase;
+}) {
+	const w = W[lang];
+	const big = size.h > 1;
+	const wide = size.w > 1;
+	const partial = dataCase === "partial";
+	switch (id) {
+		case "left":
+			if (partial)
+				return (
+					<>
+						<Amount>RM 4,612.30</Amount>
+						<Line>
+							{lang === "en"
+								? "Take-home, before commitments"
+								: "Gaji bersih, sebelum komitmen"}
+						</Line>
+						<Prompt>{w.addCommit}</Prompt>
+					</>
+				);
+			return (
+				<>
+					<Amount>
+						RM 2,762.30{" "}
+						<span className="text-small font-normal text-content-secondary">
+							{w.perMonth}
+						</span>
+					</Amount>
+					<DsrBar lang={lang} />
+					{(big || size.w >= 3) && <Line>{w.ndi}</Line>}
+					{big && (
+						<Line>
+							{lang === "en"
+								? "Take-home RM 4,612.30 minus commitments RM 1,850.00"
+								: "Gaji bersih RM 4,612.30 tolak komitmen RM 1,850.00"}
+						</Line>
+					)}
+				</>
+			);
+		case "takehome":
+			return (
+				<>
+					<Amount>RM 4,612.30</Amount>
+					{wide && <Line>{w.takeLine}</Line>}
+					{big && <TakeBar />}
+				</>
+			);
+		case "buffer":
+			if (partial) return <Prompt>{w.addOwn}</Prompt>;
+			return (
+				<>
+					<Amount>RM 12,400</Amount>
+					<Line>{w.bufferMonths}</Line>
+					{wide && <Line>{w.bufferFrom}</Line>}
+				</>
+			);
+		case "retire":
+			return (
+				<>
+					<Amount>RM 58,300</Amount>
+					<Line>{w.retireNow}</Line>
+					{wide && <Line>{w.retireAt60}</Line>}
+					{big && <Spark lang={lang} />}
+					{big && <Line>{w.retireBasic}</Line>}
+				</>
+			);
+		case "owe":
+			if (partial) return <Prompt>{w.addCommit}</Prompt>;
+			return (
+				<>
+					<Amount>RM 186,500</Amount>
+					<Line>{w.oweLine}</Line>
+				</>
+			);
+		case "networth":
+			if (partial) return <Prompt>{w.addOwn}</Prompt>;
+			return (
+				<>
+					<Amount>RM 74,900</Amount>
+					<Line>{wide ? w.nwLine : w.nwNoEpf}</Line>
+					{wide && <Line>{w.nwNoEpf}</Line>}
+				</>
+			);
+		case "tax":
+			if (partial)
+				return (
+					<>
+						<Prompt>{w.taxEmpty}</Prompt>
+					</>
+				);
+			return (
+				<>
+					<Amount>RM 14,250</Amount>
+					<Line>{w.taxUsed}</Line>
+					<Line>{w.taxRoom}</Line>
+					{wide && <Line>{w.taxRefund}</Line>}
+				</>
+			);
+	}
+}
+
+/** BNM 60% line, PIDM 30–40% unlabelled band, the person's DSR as a filled bar. Words carry it, not colour. */
+function DsrBar({ lang }: { lang: Lang }) {
+	const w = W[lang];
+	return (
+		<div className="mt-2">
+			<p className="text-small">
+				{w.dsr}: <span className="font-numeric font-semibold">34%</span>{" "}
+				<span className="text-content-secondary">{w.dsrOf}</span>
+			</p>
+			<div
+				className="relative mt-2 h-3 rounded-full bg-surface-neutral"
+				aria-hidden
+			>
+				<div
+					className="absolute inset-y-0 rounded-full bg-chart-takehome"
+					style={{ width: "34%" }}
+				/>
+				<div
+					className="absolute inset-y-0 bg-signal-clear-surface opacity-60"
+					style={{ left: "30%", width: "10%" }}
+				/>
+				<div
+					className="absolute -inset-y-1 w-0.5 bg-content-primary"
+					style={{ left: "60%" }}
+				/>
+			</div>
+			<p
+				className="mt-1 text-small text-content-tertiary"
+				aria-hidden
+				style={{ paddingLeft: "calc(60% - 1.5rem)" }}
+			>
+				{w.bnmLine}
+			</p>
+		</div>
+	);
+}
+
+function TakeBar() {
+	const parts: [string, number][] = [
+		["bg-chart-takehome", 76.9],
+		["bg-chart-epf", 11],
+		["bg-chart-socso", 0.5],
+		["bg-chart-eis", 0.2],
+		["bg-chart-pcb", 11.4],
+	];
+	return (
+		<div className="mt-3 flex h-3 overflow-hidden rounded-full" aria-hidden>
+			{parts.map(([c, v]) => (
+				<div key={c} className={c} style={{ width: `${v}%` }} />
+			))}
+		</div>
+	);
+}
+
+function Spark({ lang }: { lang: Lang }) {
+	return (
+		<svg
+			viewBox="0 0 200 70"
+			className="mt-3 h-24 w-full"
+			preserveAspectRatio="none"
+			role="img"
+			aria-label={
+				lang === "en"
+					? "Projected EPF balance from now to 60"
+					: "Unjuran baki KWSP dari sekarang hingga umur 60"
+			}
+		>
+			<line
+				x1="0"
+				y1="34"
+				x2="200"
+				y2="34"
+				className="stroke-content-tertiary"
+				strokeDasharray="4 4"
+			/>
+			<path
+				d="M0 66 C 60 62, 120 48, 200 6"
+				fill="none"
+				className="stroke-chart-projection"
+				strokeWidth="2.5"
+			/>
+		</svg>
+	);
+}
+
+function Welcome({ lang }: { lang: Lang }) {
+	const w = W[lang];
+	const list = [
+		"takehome",
+		"left",
+		"buffer",
+		"retire",
+		"owe",
+		"networth",
+		"tax",
+	] as TileId[];
+	return (
+		<div>
+			<h1 className="font-display text-title-lg">{w.title}</h1>
+			<section className="mt-4 max-w-[68ch] rounded-card border border-line-neutral bg-surface-elevated p-6">
+				<h2 className="text-title-sm">{w.welcomeTitle}</h2>
+				<p className="mt-2 text-content-secondary">{w.welcomeBody}</p>
+				<ul className="mt-3 grid gap-1 sm:grid-cols-2">
+					{list.map((id) => (
+						<li key={id} className="flex gap-2">
+							<span aria-hidden className="text-content-tertiary">
+								•
+							</span>
+							{TILE_TITLE[id][lang]}
+						</li>
+					))}
+				</ul>
+				<a
+					href="#salary"
+					className="mt-5 inline-flex min-h-11 items-center rounded-control bg-interactive-primary px-5 font-semibold text-on-interactive"
+				>
+					{w.startSalary}
+				</a>
+			</section>
+		</div>
+	);
+}
