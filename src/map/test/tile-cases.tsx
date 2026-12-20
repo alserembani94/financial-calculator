@@ -265,6 +265,54 @@ export function mapTileCases(W: MapTileWords) {
 			expect((await onWhatYouOwn()).tenths).toBe("153");
 		});
 
+		it("exactly 12 months fills every cell, and isn't said to be more", async () => {
+			salary();
+			own([{ kind: "bank", value: 5_280_000 }]);
+			commitments([{ kind: "car", amount: 440_000 }]);
+			await visit(path);
+			expect(figure("buffer", "months")?.getAttribute("data-tenths")).toBe(
+				"120",
+			);
+			const cells = tile("buffer")?.querySelector('[role="img"]');
+			expect(norm(cells?.getAttribute("aria-label") ?? "")).toBe(
+				W.buffer.cells("12.0"),
+			);
+			expect(cells?.querySelectorAll('[data-fill="1"]')).toHaveLength(12);
+		});
+
+		it("from 60, EPF's Akaun Emas is available now too, as What you own reads it by the saved age", async () => {
+			salary({ age: 61 });
+			own([
+				{
+					kind: "epf",
+					epf: { akaun55: 1_000_000, emas: 100_000 },
+					enteredOn: "2026-12-01",
+				},
+			]);
+			commitments([{ kind: "car", amount: 440_000 }]);
+			const expected = await onWhatYouOwn();
+			cleanup();
+			await visit(path);
+			// RM 11,000.00 ÷ RM 4,400.00: Akaun 55 and Akaun Emas both.
+			expect(figure("buffer", "available")?.getAttribute("data-sen")).toBe(
+				"1100000",
+			);
+			expect(figure("buffer", "months")?.getAttribute("data-tenths")).toBe(
+				expected.tenths,
+			);
+			expect(expected.tenths).toBe("25");
+		});
+
+		it("a link's What you own list while it shows, unsaved (#320): the figure What you own gives in the same tab", async () => {
+			salary();
+			own([{ kind: "bank", value: 100_000 }]);
+			commitments([{ kind: "car", amount: 440_000 }]);
+			await visit(`${path}#own=bank:11000`);
+			const shown = figure("buffer", "months")?.getAttribute("data-tenths");
+			expect(shown).toBe("25");
+			expect((await onWhatYouOwn()).tenths).toBe(shown);
+		});
+
 		it("nothing available now is 0 months: only things that aren't, or nothing on What you own at all", async () => {
 			for (const items of [[{ kind: "property", value: 46_000_000 }], []]) {
 				salary();
