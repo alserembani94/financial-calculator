@@ -2605,13 +2605,13 @@ const PJ = {
 		uses: "Projections use retirement age 60. Amounts in today's money are what they would buy now, with prices rising 1.8% a year. Change the retirement age on the Simulator",
 		at60: "At 60: about ",
 		basis: {
-			asnb: "ASB's distributions and bonuses, 2016 to 2025",
+			asnb: "ASB's distributions and bonuses, 2017 to 2026",
 			th: "Tabung Haji's profit distributions, 2019 to 2025",
 			sspn: "SSPN's dividends, 2016 to 2025",
 			bank: "commercial banks' average conventional savings rate (BNM), 2016 to 2025",
 		},
 		latest: {
-			asnb: "ASB's distribution and bonus for 2025 was 5.75 sen a unit (PNB, 19 December 2025)",
+			asnb: "ASB's distribution and bonus for 2026 was 6.00 sen a unit (PNB, 17 December 2026)",
 			th: "Tabung Haji's profit distribution for 2025 was 3.50% (Tabung Haji, 18 March 2026)",
 			sspn: "SSPN's dividend for 2025 was 4.10% (PTPTN, 6 May 2026)",
 		},
@@ -2626,13 +2626,13 @@ const PJ = {
 		uses: "Unjuran menggunakan umur persaraan 60. Nilai wang hari ini menunjukkan apa yang boleh dibeli dengan jumlah itu sekarang, selepas mengambil kira kenaikan harga 1.8% setahun. Ubah umur persaraan di Simulator",
 		at60: "Pada umur 60: kira-kira ",
 		basis: {
-			asnb: "rekod agihan dan bonus ASB dari 2016 hingga 2025",
+			asnb: "rekod agihan dan bonus ASB dari 2017 hingga 2026",
 			th: "rekod agihan keuntungan Tabung Haji dari 2019 hingga 2025",
 			sspn: "rekod dividen SSPN dari 2016 hingga 2025",
 			bank: "kadar simpanan purata bank perdagangan konvensional (BNM) dari 2016 hingga 2025",
 		},
 		latest: {
-			asnb: "ASB membayar agihan dan bonus 5.75 sen seunit bagi tahun 2025 (PNB, 19 Disember 2025)",
+			asnb: "ASB membayar agihan dan bonus 6.00 sen seunit bagi tahun 2026 (PNB, 17 Disember 2026)",
 			th: "Tabung Haji membayar agihan keuntungan 3.50% bagi tahun 2025 (Tabung Haji, 18 Mac 2026)",
 			sspn: "SSPN membayar dividen 4.10% bagi tahun 2025 (PTPTN, 6 Mei 2026)",
 		},
