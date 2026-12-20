@@ -30,6 +30,7 @@ import {
 	TextField,
 	Wordmark,
 } from "#/design-system";
+import { watchFits } from "#/design-system/lib/fits-window";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { UnsavedBand } from "#/prefill/UnsavedBand";
 import {
@@ -46,7 +47,6 @@ import { shownDetails } from "#/salary/shown";
 import { salaryStorageKey } from "#/salary/storage";
 import { simulatorStorageKey } from "#/simulator/storage";
 import { cleanName, NAME_MAX, thisMonth } from "#/site/device-list";
-import { watchFits } from "#/site/fits-window";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
