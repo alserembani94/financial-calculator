@@ -263,11 +263,13 @@ export const FORM = {
 		empty: "Please enter the amount",
 		zero: `Please enter an amount above ${formatRinggit(0)}`,
 		"too-large": `Please enter an amount up to ${formatRinggit(AMOUNT_MAX)}`,
-		paymentsLeft: `Please enter payments left from ${PAYMENTS_LEFT_MIN} to ${PAYMENTS_LEFT_MAX}`,
-		monthsLeft: `Please enter months left from ${MONTHS_MIN} to ${MONTHS_MAX}`,
+		/** "Whole number" since a decimal point can be typed (#436, CR436-2). Draft. */
+		paymentsLeft: `Please enter a whole number of payments left, from ${PAYMENTS_LEFT_MIN} to ${PAYMENTS_LEFT_MAX}`,
+		/** As payments left's (#436, CR436-2). Draft. */
+		monthsLeft: `Please enter a whole number of months left, from ${MONTHS_MIN} to ${MONTHS_MAX}`,
 		flatRate: `Please enter a rate from ${FLAT_RATE_MIN / 100}% to ${FLAT_RATE_MAX / 100}%`,
 		/** As months left's, for the months in the agreement. Draft, #222 owner question 1 (copy §5.3). */
-		agreementMonths: `Please enter the months in the agreement from ${MONTHS_MIN} to ${MONTHS_MAX}`,
+		agreementMonths: `Please enter the months in the agreement as a whole number, from ${MONTHS_MIN} to ${MONTHS_MAX}`,
 		/** The amount still owed's own limit, as the amount's (copy §5.3). Draft, awaiting Atif (PM222-3). */
 		owedTooLarge: `Please enter an amount owed up to ${formatRinggit(OWED_MAX)}`,
 	},

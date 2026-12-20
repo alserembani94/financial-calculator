@@ -440,6 +440,22 @@ export function pageCases(W: PageWords) {
 			expect(kept()).toBeNull();
 		});
 
+		it("a minus typed stays as typed: a retirement age of -60 shows its error and isn't saved (#436)", async () => {
+			saveSalary();
+			own([EPF]);
+			await visit();
+			const user = userEvent.setup();
+			await user.clear(field(W.retire));
+			await user.type(field(W.retire), "-60");
+			await user.tab();
+			await waitFor(() =>
+				expect(field(W.retire)).toHaveAttribute("aria-invalid", "true"),
+			);
+			expect(field(W.retire)).toHaveValue("-60");
+			expect(page()).toContain(norm(W.retireError));
+			expect(kept()).toBeNull();
+		});
+
 		it("without a salary: the prompt, no salary increase, and what doesn't depend on salary still projects", async () => {
 			own([{ ...EPF, age: 40 } as Item, BANK]);
 			const { container } = await visit();
@@ -859,6 +875,21 @@ export function pageCases(W: PageWords) {
 			expect(field(W.compare)).toHaveFocus();
 			expect(document.querySelector("[data-compare-line]")).toBeNull();
 			expect(document.querySelector('[data-line="compare"]')).toBeNull();
+		});
+
+		it("an amount to compare with of -50,000 keeps its minus, shows its error and isn't saved (#436)", async () => {
+			saveSalary();
+			own([EPF, BANK]);
+			await visit();
+			const user = userEvent.setup();
+			await user.type(field(W.compare), "-50000");
+			await user.tab();
+			await waitFor(() =>
+				expect(field(W.compare)).toHaveAttribute("aria-invalid", "true"),
+			);
+			expect(field(W.compare)).toHaveValue(formatRinggit(-5_000_000));
+			expect(page()).toContain(norm(W.compareError));
+			expect(kept()).toBeNull();
 		});
 
 		it("an amount already reached now, and staying there: said so, not 'reached at 30' (CR318-1)", async () => {
