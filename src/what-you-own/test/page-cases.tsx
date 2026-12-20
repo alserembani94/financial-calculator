@@ -545,11 +545,18 @@ export function pageCases(W: PageWords) {
 			});
 			await user.click(edit);
 			const form = sheet();
+			const save = within(form).getByRole("button", { name: W.save });
 			await user.clear(valueIn(form));
+			// A Save with the field empty turns its errors on, so typing 0.00 next would show the
+			// zero error at once if a bank still refused it.
+			await user.click(save);
+			expect(within(form).getByText(W.errorEmpty)).toBeInTheDocument();
 			await user.type(valueIn(form), "0.00");
-			await user.click(within(form).getByRole("button", { name: W.save }));
-			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			expect(within(form).queryByText(W.errorZero)).toBeNull();
+			expect(within(form).queryByText(W.errorEmpty)).toBeNull();
+			expect(valueIn(form)).not.toHaveAttribute("aria-invalid");
+			await user.click(save);
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			expect(kept()?.items).toEqual([
 				expect.objectContaining({ kind: "bank", value: 0 }),
 			]);

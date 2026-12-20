@@ -244,7 +244,7 @@ interface ItemBase {
 export interface ValueItem extends ItemBase {
 	kind: FormKind;
 	/**
-	 * Its value at `asAt`, as typed: from `VALUE_MIN` to `VALUE_MAX`. Never grown to today. A shared
+	 * Its value at `asAt`, as typed: from `valueMin(kind)` to `VALUE_MAX`. Never grown to today. A shared
 	 * property's or vehicle's whole value: what counts is the person's share of it (`countedValue`).
 	 */
 	value: Sen;
