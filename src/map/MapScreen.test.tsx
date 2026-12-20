@@ -908,25 +908,6 @@ describe("Your map: the field and its states", () => {
 		expect(figureText()).toBe(before);
 	});
 
-	it("keeps a minus sign as typed and says what to enter, not the limit, keeping the last projection (#436)", async () => {
-		saved();
-		await visit("/map");
-		const user = await enter("Akaun Persaraan now", "5000");
-		const box = field("Akaun Persaraan now");
-		const before = figureText();
-		await user.clear(box);
-		await user.type(box, "-500");
-		expect(box).toHaveValue("-500");
-		await user.tab();
-		expect(box).toHaveAttribute("aria-invalid", "true");
-		expect(
-			screen.getByText("Enter an amount of RM0 or more"),
-		).toBeInTheDocument();
-		expect(screen.queryByText("Enter an amount up to RM5,000,000")).toBeNull();
-		await act(() => new Promise((r) => setTimeout(r, 400)));
-		expect(figureText()).toBe(before);
-	});
-
 	it("shows the over-limit error after a 1 s pause without leaving the field", async () => {
 		saved();
 		await visit("/map");

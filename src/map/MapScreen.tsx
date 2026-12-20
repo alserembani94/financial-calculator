@@ -666,13 +666,7 @@ function Projection({
 								if (event.key === "Enter") leave();
 							}}
 							isInvalid={overLimit}
-							errorMessage={
-								!overLimit
-									? undefined
-									: savings !== null && savings < 0
-										? FIELD.negative
-										: FIELD.overLimit
-							}
+							errorMessage={overLimit ? FIELD.overLimit : undefined}
 							aria-describedby={describedBy}
 							className="max-w-sm"
 						/>

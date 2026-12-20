@@ -44,8 +44,6 @@ export const FIELD = {
 			? "Add the two together."
 			: "Shown on the KWSP app's home screen and under Simpanan, or in i\u2060-\u2060Akaun.",
 	overLimit: "Enter an amount up to RM5,000,000",
-	/** Below 0: the field keeps a minus sign as typed (#436). Draft. */
-	negative: "Enter an amount of RM0 or more",
 	/**
 	 * W7: the date the saved figure was entered, as an ISO date. `stale` is whether that's more
 	 * than 6 months ago (#61, the same 6 months as Salary's age note).
