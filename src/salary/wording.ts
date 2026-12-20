@@ -8,12 +8,14 @@ import {
 	LATEST_YEAR,
 	type MaritalStatus,
 	type Options,
+	PCB_MINIMUM,
 	type Year,
 	yearFacts,
 } from "#/breakdown";
 import { formatRinggit, type Sen } from "#/design-system/lib/money";
 import { formatDate } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
+import { CONTROLS, sourcePublisher, sourceTitle } from "#/site/wording";
 import { EPF_ROUNDING_GAP } from "./facts";
 
 // The words other pages read too, in their own module so those pages don't load the rest.
@@ -158,10 +160,18 @@ export function eisBasis(b: Breakdown, year: Year) {
 	return "About 0.2% of your salary";
 }
 
-export const pcbBasis = (b: Breakdown) =>
-	b.pcb.reasons.includes("none")
-		? "No tax at this salary"
-		: "Your year's tax ÷ 12";
+/**
+ * PCB's basis line, with LHDN's rounding rules (pcb.md §3.6) and their source (#443). Draft: the
+ * rounding and minimum lines are for Atif to settle.
+ */
+export function pcbBasis(b: Breakdown, year: Year) {
+	const { reasons } = b.pcb;
+	if (reasons.includes("none")) return "No tax at this salary";
+	const source = `${CONTROLS.source}: ${sourcePublisher("lhdn")}, ${sourceTitle("lhdn", year)}`;
+	if (reasons.includes("under-minimum"))
+		return `Your year's tax ÷ 12 is under ${formatRinggit(PCB_MINIMUM)} a month, so none is deducted (${source})`;
+	return `Your year's tax ÷ 12, rounded up to the next 5 sen (${source})`;
+}
 
 export interface Note {
 	id: string;

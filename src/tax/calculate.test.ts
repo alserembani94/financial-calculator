@@ -668,11 +668,12 @@ describe("Form TP1 (#329, #297.4)", () => {
 
 	it("golden: TP1 Yes puts every relief but donations, and SOCSO and EIS, in PCB, so the refund is the donation's RM110 (less PCB's monthly rounding)", () => {
 		const year = workOut(from, entries, { tp1: "yes" });
-		// RM72,000 less RM16,350: RM55,650, RM2,121.50 a year; ÷ 12 halves up: RM176.79.
-		expect(year.pcb).toBe(17_679);
-		expect(year.pcbYear).toBe(212_148);
+		// RM72,000 less RM16,350: RM55,650, RM2,121.50 a year; ÷ 12 is RM176.79, up to the next
+		// 5 sen (#443): RM176.80.
+		expect(year.pcb).toBe(17_680);
+		expect(year.pcbYear).toBe(212_160);
 		expect(year.taxAfter).toBe(201_150);
-		expect(year.refund).toBe(10_998);
+		expect(year.refund).toBe(11_010);
 		expect(year.tp1).toBe(true);
 	});
 
@@ -680,17 +681,18 @@ describe("Form TP1 (#329, #297.4)", () => {
 		const year = workOut(from, [donation(100_000, "approvedBody")], {
 			tp1: "yes",
 		});
-		// RM2,451.50 ÷ 12 = RM204.29 (halves up), × 12 = RM2,451.48; tax RM2,341.50.
-		expect(year.pcbYear).toBe(245_148);
+		// RM2,451.50 ÷ 12 = RM204.29, up to RM204.30, × 12 = RM2,451.60; tax RM2,341.50.
+		expect(year.pcbYear).toBe(245_160);
 		expect(year.taxAfter).toBe(234_150);
-		expect(year.refund).toBe(245_148 - 234_150);
+		expect(year.refund).toBe(245_160 - 234_150);
 	});
 
 	it("TP1 Yes with nothing to file for: no refund, but for PCB's rounding", () => {
 		const year = workOut(from, [paid("lifeInsurance", 300_000)], {
 			tp1: "yes",
 		});
-		expect(year.refund).toBe(0);
+		// RM204.29 a month rounded up to RM204.30 (#443): 10 sen over the year's tax.
+		expect(year.refund).toBe(10);
 	});
 
 	it("No, Not sure and unanswered are all PCB as Salary works it", () => {
@@ -709,9 +711,10 @@ describe("Form TP1 (#329, #297.4)", () => {
 		expect(workOut(from, [], { tp1: "yes" }).pcbFrom).toBe("tp1");
 	});
 
-	it("PCB is worked out as Salary's: its tax ÷ 12, halves up, × 12", () => {
-		// With nothing entered and TP1 Yes, PCB counts SOCSO and EIS: RM2,451.50 ÷ 12 = RM204.29.
-		expect(workOut(from, [], { tp1: "yes" }).pcb).toBe(20_429);
+	it("PCB is worked out as Salary's: its tax ÷ 12, up to the next 5 sen, × 12 (#443)", () => {
+		// With nothing entered and TP1 Yes, PCB counts SOCSO and EIS: RM2,451.50 ÷ 12 = RM204.29,
+		// up to RM204.30.
+		expect(workOut(from, [], { tp1: "yes" }).pcb).toBe(20_430);
 	});
 });
 
@@ -819,16 +822,17 @@ describe("zakat, a rebate counted once (#329, #297.3)", () => {
 			zakat,
 			zakatPaid: "payroll",
 		});
-		expect(payroll.pcbYear).toBe((20_429 - 10_850) * 12);
+		// The month's zakat comes off before the round-up: RM204.29 − RM108.50, up to RM95.80.
+		expect(payroll.pcbYear).toBe((20_430 - 10_850) * 12);
 		expect(payroll.refund).toBe(tp1.refund);
 		const self = workOut(withZakat, [], {
 			tp1: "yes",
 			zakat,
 			zakatPaid: "self",
 		});
-		// TP1's PCB, RM204.29 × 12, is 2 sen under the tax, so no refund without zakat; with it,
-		// the year's zakat less those 2 sen.
-		expect(tp1.refund).toBe(0);
+		// TP1's PCB, RM204.30 × 12, is 10 sen over the tax, so 10 sen back without zakat (#443);
+		// with it, the year's zakat and those 10 sen.
+		expect(tp1.refund).toBe(10);
 		expect(self.refund).toBe(tp1.pcbYear - (tp1.taxAfter - 130_200));
 	});
 
@@ -859,8 +863,9 @@ describe("zakat, a rebate counted once (#329, #297.3)", () => {
 		expect(self.zakatRebate).toBe(99_996);
 		expect(payroll.zakatInPcb).toBe(99_996);
 		expect(payroll.taxAfter).toBe(self.taxAfter);
-		// Payroll takes RM83.33 a month off PCB: (RM207.50 − RM83.33) × 12.
-		expect(payroll.pcbYear).toBe((20_750 - 8_333) * 12);
+		// Payroll takes RM83.33 a month off PCB, then rounds up (#443): (RM207.50 − RM83.33 = RM124.17,
+		// up to RM124.20) × 12.
+		expect(payroll.pcbYear).toBe(12_420 * 12);
 	});
 
 	it("zakat declared on Form TP1 is the employer's answer: PCB already takes it, so it isn't refunded (CR329-1)", () => {
@@ -1035,8 +1040,10 @@ describe("other reliefs, sub-limits and year changes (#328)", () => {
 		// (Du), without Form TP1. Counted in PCB here, so it never makes a refund on its own.
 		expect(from.pcb).toBe(20_750);
 		expect(year.pcbFrom).toBe("withoutTp1");
-		expect(year.pcb).toBe(14_333);
-		expect(year.refund).toBe(0);
+		expect(year.pcb).toBe(14_335);
+		// Nothing back from the relief itself: only PCB's round-up to 5 sen, 2 sen a month (#443).
+		expect(year.refund).toBe(year.pcbYear - year.taxAfter);
+		expect(year.refund).toBe(20);
 	});
 
 	it("a disabled spouse: RM6,000 only where spouse relief applies (a spouse at home)", () => {

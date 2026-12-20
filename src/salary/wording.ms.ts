@@ -6,9 +6,10 @@
 // that's missing, or a function with other arguments, fails `tsc`. Malay has no plural forms, so
 // "1 anak" and "2 anak" need no second wording.
 
-import { LATEST_YEAR, yearFacts } from "#/breakdown";
+import { LATEST_YEAR, PCB_MINIMUM, yearFacts } from "#/breakdown";
 import { formatRinggit } from "#/design-system/lib/money";
 import { formatDate, type Words } from "#/site/language";
+import { CONTROLS, sourcePublisher, sourceTitle } from "#/site/wording.ms";
 import { EPF_ROUNDING_GAP } from "./facts";
 import type * as en from "./wording";
 
@@ -148,10 +149,15 @@ export const eisBasis: Words<typeof en.eisBasis> = (b, year) => {
 	return "Lebih kurang 0.2% daripada gaji anda";
 };
 
-export const pcbBasis: Words<typeof en.pcbBasis> = (b) =>
-	b.pcb.reasons.includes("none")
-		? "Tiada cukai pada gaji ini"
-		: "Cukai setahun anda ÷ 12";
+/** Draft (#443): the rounding and minimum lines are for Atif to settle. */
+export const pcbBasis: Words<typeof en.pcbBasis> = (b, year) => {
+	const { reasons } = b.pcb;
+	if (reasons.includes("none")) return "Tiada cukai pada gaji ini";
+	const source = `${CONTROLS.source}: ${sourcePublisher("lhdn")}, ${sourceTitle("lhdn", year)}`;
+	if (reasons.includes("under-minimum"))
+		return `Cukai setahun anda ÷ 12 kurang daripada ${formatRinggit(PCB_MINIMUM)} sebulan, jadi tiada PCB dipotong (${source})`;
+	return `Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (${source})`;
+};
 
 /** The notes that change this result, in the English module's order, under the same ids. */
 export const notes: Words<typeof en.notes> = (b, options, calendarYear) => {

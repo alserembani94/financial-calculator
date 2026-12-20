@@ -399,11 +399,11 @@ describe("/rules.json", () => {
 		const method = rules.years[2026].pcb.method;
 		for (const phrase of [
 			"Petawang's estimate, for a salary that is the same every month.",
-			"PCB = tax for the year ÷ 12, rounded half up to the sen.",
+			"PCB = tax for the year ÷ 12, rounded down to the sen;",
+			"nothing when that is under RM\u00a010.00;",
+			"otherwise rounded up to the next 5 sen, as LHDN's PCB specification rounds (§E).",
 			"works the year out again each month",
 			"takes off what has already been deducted",
-			"deducts nothing when the month's amount is under RM\u00a010.00",
-			"rounds up to the next 5 sen",
 			"leaves out the SOCSO and EIS relief",
 			"So a payslip's PCB can differ.",
 		])
@@ -639,7 +639,8 @@ function byHand(
 		eis.employee,
 		eis.employer,
 		tax,
-		Math.floor((2 * tax + 12) / 24),
+		// The method's rounding: ÷ 12 down to the sen; none under RM10; up to the next 5 sen.
+		Math.floor(tax / 12) < 1000 ? 0 : Math.ceil(Math.floor(tax / 12) / 5) * 5,
 	];
 }
 

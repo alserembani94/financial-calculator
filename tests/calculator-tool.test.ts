@@ -623,6 +623,11 @@ describe("the full breakdown (#239)", () => {
 				{ gross: 30000, age: 40, status: "single" },
 				{ salary: 3000000, age: 40, status: "single", children: 0 },
 			],
+			// Some tax, but under RM10 a month: no PCB, with its reason (#443).
+			[
+				{ gross: 3500, age: 30, status: "single" },
+				{ salary: 350000, age: 30, status: "single", children: 0 },
+			],
 		];
 		for (const [args, details] of cases) {
 			const out = await call(args);
@@ -638,7 +643,7 @@ describe("the full breakdown (#239)", () => {
 			expect(out.epf.basis).toBe(salaryEn.epfBasis(b, LATEST_YEAR));
 			expect(out.socso.basis).toBe(salaryEn.socsoBasis(b, DEFAULT_OPTIONS));
 			expect(out.eis.basis).toBe(salaryEn.eisBasis(b, LATEST_YEAR));
-			expect(out.pcb.basis).toBe(salaryEn.pcbBasis(b));
+			expect(out.pcb.basis).toBe(salaryEn.pcbBasis(b, LATEST_YEAR));
 			expect(out.notes).toEqual(salaryEn.notes(b, DEFAULT_OPTIONS, thisYear()));
 		}
 		const usual = await call(BASIC);
@@ -651,6 +656,12 @@ describe("the full breakdown (#239)", () => {
 		const young = await call({ gross: 2000, age: 16, status: "single" });
 		expect(young.eis.reasons).toEqual(["under-18"]);
 		expect(young.notes.map((note) => note.id)).toContain("under-18");
+		const under = await call({ gross: 3500, age: 30, status: "single" });
+		expect(under.pcb).toMatchObject({ sen: 0, reasons: ["under-minimum"] });
+		expect(under.pcb.basis).toContain("so none is deducted");
+		expect((await call(BASIC)).pcb.basis).toContain(
+			"rounded up to the next 5 sen (Source: LHDN, PCB specification for",
+		);
 	});
 
 	it("gives the rules year, and each rule's publisher, source, checked date and link", async () => {
@@ -1081,7 +1092,7 @@ describe("the full breakdown in Malay (#239)", () => {
 		expect(out.epf.basis).toBe(salaryMs.epfBasis(b, LATEST_YEAR));
 		expect(out.socso.basis).toBe(salaryMs.socsoBasis(b, options));
 		expect(out.eis.basis).toBe(salaryMs.eisBasis(b, LATEST_YEAR));
-		expect(out.pcb.basis).toBe(salaryMs.pcbBasis(b));
+		expect(out.pcb.basis).toBe(salaryMs.pcbBasis(b, LATEST_YEAR));
 		expect(out.notes).toEqual(salaryMs.notes(b, options, thisYear()));
 		expect(out.zakat?.heading).toBe("Zakat, untuk makluman");
 		expect(out.zakat?.explanation).toBe(salaryMs.BREAKDOWN.zakat.explanation);
@@ -1370,12 +1381,13 @@ describe("a salary above the Salary page's limit (warn or reject, ADR-0010)", ()
 			out.employer.eis.sen,
 		]).toEqual([b.epf.employer, b.socso.employer, b.eis.employer]);
 		// By hand, from the rules: EPF 11% and 23% rounded up to the ringgit, SOCSO and EIS at their
-		// ceilings, and PCB on the 28% band: (1,800,000 - 13,000 - 600,000) x 28% + 136,400, over 12.
+		// ceilings, and PCB on the 28% band: (1,800,000 - 13,000 - 600,000) x 28% + 136,400, over 12, cut to
+		// the sen and rounded up to the next 5 sen.
 		expect(out.epf.sen).toBe(1_650_000);
 		expect(out.employer.epf.sen).toBe(1_800_000);
 		expect(out.socso.sen).toBe(7440);
 		expect(out.eis.sen).toBe(1190);
-		expect(out.pcb.sen).toBe(3_906_333);
+		expect(out.pcb.sen).toBe(3_906_335);
 		expect(out.epf.reasons).toEqual(["above-20000"]);
 		expect(out.socso.reasons).toEqual(["ceiling"]);
 		expect(out.eis.reasons).toEqual(["ceiling"]);
@@ -1387,9 +1399,10 @@ describe("a salary above the Salary page's limit (warn or reject, ADR-0010)", ()
 	});
 
 	it("uses the last tax band, open above RM2,000,000 a year, up to RM10,000,000 a month", async () => {
-		// RM200,000: (2,400,000 - 13,000 - 2,000,000) x 30% + 528,400, over 12.
+		// RM200,000: (2,400,000 - 13,000 - 2,000,000) x 30% + 528,400, over 12, up to the
+		// next 5 sen.
 		const at = await call({ gross: 200000, age: 30, status: "single" });
-		expect(at.pcb.sen).toBe(5_370_833);
+		expect(at.pcb.sen).toBe(5_370_835);
 		for (const gross of [100000.01, 200000, "10000000", 10000000]) {
 			const out = await call({
 				gross,
@@ -1495,8 +1508,8 @@ describe("a spouse sent with a status other than married (warn or reject, ADR-00
 			spouse: "not-working",
 			year: 2026,
 		});
-		expect(single.pcb.sen).toBe(51_417);
-		expect(married.pcb.sen).toBe(45_083);
+		expect(single.pcb.sen).toBe(51_420);
+		expect(married.pcb.sen).toBe(45_085);
 	});
 
 	it("puts the warnings in a fixed order when several apply", async () => {

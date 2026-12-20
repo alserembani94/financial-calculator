@@ -24,11 +24,12 @@ import {
 	type Year,
 } from "#/breakdown";
 import { CONFIG } from "#/breakdown/data";
-import { divHalfUp, rm } from "#/breakdown/money";
+import { rm } from "#/breakdown/money";
 import {
 	annualTax,
 	CATEGORY,
 	type MaritalStatus,
+	pcbPayable,
 	reliefs,
 	taxRow,
 } from "#/breakdown/rules";
@@ -598,7 +599,7 @@ export function taxAtRates(year: Year, P: Sen): Sen {
  * and EIS relief.
  *
  * - Donations come off the income before reliefs (`donationsIn`), through the same `extraRelief`.
- * - TP1 Yes (#297.4): PCB a month is worked out as Salary works it (`annualTax()` ÷ 12, halves up)
+ * - TP1 Yes (#297.4): PCB a month is worked out as Salary works it (`pcbPayable(annualTax())`)
  *   with every relief TP1 can carry (all but donations) and SOCSO and EIS, so a refund comes only
  *   from donations and zakat paid outside payroll. A relief PCB counts without TP1
  *   (`inPcbWithoutTp1`) is in PCB either way.
@@ -646,10 +647,9 @@ export function workOut(
 			0,
 		) + (all ? socsoEis : 0);
 	const pcbRelief = inPcb(tp1);
-	const pcb =
-		pcbRelief === 0
-			? from.pcb
-			: divHalfUp(annualTax({ ...input, extraRelief: pcbRelief }), 12);
+	// The year's tax PCB is worked out on: Salary's own when nothing more counts in PCB.
+	const pcbTax = annualTax({ ...input, extraRelief: pcbRelief });
+	const pcb = pcbRelief === 0 ? from.pcb : pcbPayable(pcbTax);
 	const pcbFrom = tp1 ? "tp1" : pcbRelief === 0 ? "salary" : "withoutTp1";
 	const disabledInPcb = limits.some(
 		(l) =>
@@ -661,9 +661,10 @@ export function workOut(
 	const payroll = zakat !== null && paid === "payroll";
 	const zakatInPcb = payroll ? zakat.year : 0;
 	const zakatRebate = zakat !== null && paid !== null ? zakat.year : 0;
-	// Through payroll, each month's PCB is lower by that month's zakat, never below 0.
+	// Through payroll, each month's PCB is lower by that month's zakat, never below 0, before the
+	// round-up to 5 sen (`pcbPayable`).
 	const pcbYear = payroll
-		? zakat.byMonth.reduce((total, z) => total + Math.max(0, pcb - z), 0)
+		? zakat.byMonth.reduce((total, z) => total + pcbPayable(pcbTax, z), 0)
 		: pcb * 12;
 
 	const allReliefs = reliefs({ ...input, extraRelief: socsoEis + added });

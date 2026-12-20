@@ -410,11 +410,12 @@ export function answersCases(W: AnswersWords) {
 			).toBeInTheDocument();
 			const user = userEvent.setup();
 			await user.click(within(group).getByRole("radio", { name: W.tp1Yes }));
-			// PCB RM2,121.50 ÷ 12 = RM176.79 a month, × 12: RM2,121.48; tax RM2,011.50.
-			expect(sen("pcb-year")).toBe("212148");
+			// PCB RM2,121.50 ÷ 12 = RM176.79, up to RM176.80 a month (#443), × 12: RM2,121.60;
+			// tax RM2,011.50.
+			expect(sen("pcb-year")).toBe("212160");
 			expect(sen("tax-after")).toBe("201150");
-			expect(sen("refund")).toBe("10998");
-			expect(pcbNote()).toBe(W.pcbTp1("RM 176.79"));
+			expect(sen("refund")).toBe("11010");
+			expect(pcbNote()).toBe(W.pcbTp1("RM 176.80"));
 			expect(pageText()).toContain(W.resultTp1Yes);
 			expect(kept().years[2026].tp1).toBe("yes");
 			expect(await axe(container)).toHaveNoViolations();
@@ -459,7 +460,8 @@ export function answersCases(W: AnswersWords) {
 				},
 			});
 			await visit();
-			expect(sen("refund")).toBe("0");
+			// Only PCB's round-up to 5 sen (#443): RM204.30 × 12 against RM2,451.50.
+			expect(sen("refund")).toBe("10");
 			expect(pageText()).toContain(W.resultTp1Yes);
 			expect(pageText()).not.toContain(W.resultNone);
 		});

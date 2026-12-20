@@ -36,7 +36,7 @@ Everything after salary and age has a default, so someone can still get a result
 | Salary is entered without allowances, so v1 never has to decide whether an allowance is charged EPF, SOCSO, EIS or tax. All of the entered salary counts for each of them | D4, updated 2026-11-06 |
 | No bonus, overtime, commission or arrears | D4 |
 | Each year uses the rules in force at the end of that year, for all 12 months | N1 |
-| PCB is annual tax ÷ 12 | N2 |
+| PCB is annual tax ÷ 12, rounded as LHDN rounds a month's PCB: cut to the sen, nothing under RM10, otherwise up to the next 5 sen ([pcb.md §3.6](pcb.md#36-rounding-and-minimums-spec-2026-e14-e6)) | N2; rounding from #443, 20 Dec 2026 |
 | Where no official value exists, use the 2026 value with a note | D6 |
 | The age given applies for the whole year | D3 |
 | Anyone under 60 joined before the age cut-offs | Assumed |
@@ -91,7 +91,8 @@ reliefs     = EPF relief + 9,000 (self) + spouse relief + 2,000 x children
 P           = salary x 12 - reliefs, cut to 2 decimals
 row         = the tax table row chosen on the whole-ringgit part of P
 annual tax  = max(0, (P - M) x R + B)     // B depends on the category
-PCB         = annual tax / 12, to the sen
+month       = annual tax / 12, cut to the sen
+PCB         = 0 if month < 10, else month rounded up to the next 0.05   // pcb.md §3.6, #443
 ```
 
 M, R and B for each category are in [pcb-spec-2026.json](data/pcb-spec-2026.json) and [pcb.md §3.5](pcb.md#35-table-1-p-m-r-b-ya2025--ya2026).
@@ -146,7 +147,7 @@ So in v1, 2025 and 2026 differ only by SKBBK and the zakat nisab.
 
 ## 6. Worked figures
 
-Age 30, 2026 rules. In ringgit per month.
+Age 30, 2026 rules. In ringgit per month. PCB is rounded as LHDN rounds it (N2), since #443 (20 Dec 2026); the figures before then were ÷ 12 halved up to the sen.
 
 | Gross | EPF | SOCSO | EIS | PCB | **Take-home** | Employer pays in total |
 |---|---|---|---|---|---|---|
@@ -154,18 +155,18 @@ Age 30, 2026 rules. In ringgit per month.
 | 2,000 | 220.00 | 24.40 | 3.90 | 0.00 | **1,751.70** | 2,298.05 |
 | 2,500 | 275.00 | 30.60 | 4.90 | 0.00 | **2,189.50** | 2,872.75 |
 | 3,000 | 330.00 | 36.90 | 5.90 | 0.00 | **2,627.20** | 3,447.55 |
-| 3,500 | 385.00 | 43.10 | 6.90 | 1.67 | **3,063.33** | 4,022.25 |
-| 4,000 | 440.00 | 49.40 | 7.90 | 16.67 | **3,486.03** | 4,597.05 |
+| 3,500 | 385.00 | 43.10 | 6.90 | 0.00 | **3,065.00** | 4,022.25 |
+| 4,000 | 440.00 | 49.40 | 7.90 | 16.70 | **3,486.00** | 4,597.05 |
 | 4,500 | 495.00 | 55.60 | 8.90 | 80.00 | **3,860.50** | 5,171.75 |
 | 5,000 | 550.00 | 61.90 | 9.90 | 110.00 | **4,268.20** | 5,746.55 |
 | 5,500 | 605.00 | 68.10 | 10.90 | 152.50 | **4,663.50** | 6,266.25 |
 | 6,000 | 660.00 | 74.40 | 11.90 | 207.50 | **5,046.20** | 6,836.05 |
-| 7,000 | 770.00 | 74.40 | 11.90 | 324.17 | **5,819.53** | 7,956.05 |
-| 8,000 | 880.00 | 74.40 | 11.90 | 514.17 | **6,519.53** | 9,076.05 |
-| 10,000 | 1,100.00 | 74.40 | 11.90 | 929.17 | **7,884.53** | 11,316.05 |
-| 15,000 | 1,650.00 | 74.40 | 11.90 | 2,179.17 | **11,084.53** | 16,916.05 |
-| 20,000 | 2,200.00 | 74.40 | 11.90 | 3,429.17 | **14,284.53** | 22,516.05 |
-| 25,000 | 2,750.00 | 74.40 | 11.90 | 4,679.17 | **17,484.53** | 28,116.05 |
+| 7,000 | 770.00 | 74.40 | 11.90 | 324.20 | **5,819.50** | 7,956.05 |
+| 8,000 | 880.00 | 74.40 | 11.90 | 514.20 | **6,519.50** | 9,076.05 |
+| 10,000 | 1,100.00 | 74.40 | 11.90 | 929.20 | **7,884.50** | 11,316.05 |
+| 15,000 | 1,650.00 | 74.40 | 11.90 | 2,179.20 | **11,084.50** | 16,916.05 |
+| 20,000 | 2,200.00 | 74.40 | 11.90 | 3,429.20 | **14,284.50** | 22,516.05 |
+| 25,000 | 2,750.00 | 74.40 | 11.90 | 4,679.20 | **17,484.50** | 28,116.05 |
 
 For 2025, add back the SKBBK. For example, RM5,000 takes home RM4,305.35 in 2025.
 
@@ -175,20 +176,20 @@ For 2025, add back the SKBBK. For example, RM5,000 takes home RM4,305.35 in 2025
 |---|---|---|---|---|---|---|---|---|
 | 17 | 550.00 | 61.90 | 0.00 | 110.00 | 4,278.10 | 650.00 | 86.65 | 0.00 |
 | 30 | 550.00 | 61.90 | 9.90 | 110.00 | 4,268.20 | 650.00 | 86.65 | 9.90 |
-| 60 | 0.00 | 37.15 | 0.00 | 134.17 | 4,828.68 | 200.00 | 61.90 | 0.00 |
-| 75 | 0.00 | 37.15 | 0.00 | 134.17 | 4,828.68 | 0.00 | 61.90 | 0.00 |
+| 60 | 0.00 | 37.15 | 0.00 | 134.20 | 4,828.65 | 200.00 | 61.90 | 0.00 |
+| 75 | 0.00 | 37.15 | 0.00 | 134.20 | 4,828.65 | 0.00 | 61.90 | 0.00 |
 
 **PCB by marital status and children under 18,** age 30, 2026 rules. Each ringgit of PCB saved adds a ringgit to take-home.
 
 | Gross | Single | Spouse works, or divorced/widowed: 0 children | 1 | 2 | 3 | Spouse doesn't work: 0 children | 1 | 2 | 3 |
 |---|---|---|---|---|---|---|---|---|---|
-| 3,500 | 1.67 | 1.67 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
-| 4,000 | 16.67 | 16.67 | 11.67 | 6.67 | 1.67 | 0.00 | 0.00 | 0.00 | 0.00 |
-| 4,500 | 80.00 | 80.00 | 70.00 | 60.00 | 16.67 | 60.00 | 0.00 | 0.00 | 0.00 |
+| 3,500 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| 4,000 | 16.70 | 16.70 | 11.70 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| 4,500 | 80.00 | 80.00 | 70.00 | 60.00 | 16.70 | 60.00 | 0.00 | 0.00 | 0.00 |
 | 5,000 | 110.00 | 110.00 | 100.00 | 90.00 | 80.00 | 90.00 | 80.00 | 70.00 | 60.00 |
-| 6,000 | 207.50 | 207.50 | 189.17 | 170.83 | 152.50 | 170.83 | 152.50 | 134.17 | 120.00 |
-| 8,000 | 514.17 | 514.17 | 482.50 | 450.83 | 419.17 | 450.83 | 419.17 | 387.50 | 355.83 |
-| 10,000 | 929.17 | 929.17 | 887.50 | 845.83 | 804.17 | 845.83 | 804.17 | 767.50 | 735.83 |
+| 6,000 | 207.50 | 207.50 | 189.20 | 170.85 | 152.50 | 170.85 | 152.50 | 134.20 | 120.00 |
+| 8,000 | 514.20 | 514.20 | 482.50 | 450.85 | 419.20 | 450.85 | 419.20 | 387.50 | 355.85 |
+| 10,000 | 929.20 | 929.20 | 887.50 | 845.85 | 804.20 | 845.85 | 804.20 | 767.50 | 735.85 |
 
 Only PCB changes with marital status and children. EPF, SOCSO and EIS don't.
 
@@ -198,44 +199,44 @@ Only PCB changes with marital status and children. EPF, SOCSO and EIS don't.
 |---|---|---|---|---|
 | 1,700 | 20.60 / 8.25 | 1,489.10 / 1,501.45 | 12.35 / 0.00 | 1,687.65 / 1,700.00 |
 | 3,000 | 36.90 / 14.75 | 2,627.20 / 2,649.35 | 22.15 / 0.00 | 2,977.85 / 3,000.00 |
-| 5,000 | 61.90 / 24.75 | 4,268.20 / 4,305.35 | 37.15 / 0.00 | 4,828.68 / 4,865.83 |
-| 6,000 and above | 74.40 / 29.75 | At RM6,000: 5,046.20 / 5,090.85 | 44.65 / 0.00 | At RM6,000: 5,711.18 / 5,755.83 |
+| 5,000 | 61.90 / 24.75 | 4,268.20 / 4,305.35 | 37.15 / 0.00 | 4,828.65 / 4,865.80 |
+| 6,000 and above | 74.40 / 29.75 | At RM6,000: 5,046.20 / 5,090.85 | 44.65 / 0.00 | At RM6,000: 5,711.15 / 5,755.80 |
 
 **Zakat, for information,** with deductions, age 30, 2026 rules:
 
 | Gross | Case | Take-home | Zakat a year | Zakat a month | Left after paying zakat | Rebate when e-filing | Not recoverable |
 |---|---|---|---|---|---|---|---|
-| 4,000 | Single | 3,486.03 | 0.00 | 0.00 | 3,486.03 | 0.00 | 0.00 |
-| 4,309 | Single | 3,701.36 | 849.90 | 70.83 | 3,630.53 | 822.48 | 27.42 |
+| 4,000 | Single | 3,486.00 | 0.00 | 0.00 | 3,486.00 | 0.00 | 0.00 |
+| 4,309 | Single | 3,701.35 | 849.90 | 70.83 | 3,630.52 | 822.48 | 27.42 |
 | 5,000 | Single | 4,268.20 | 1,035.00 | 86.25 | 4,181.95 | 1,035.00 | 0.00 |
-| 6,000 | Spouse works, 2 children, no wife deduction | 5,082.87 | 1,202.00 | 100.17 | 4,982.70 | 1,202.00 | 0.00 |
-| 6,000 | Spouse doesn't work, 2 children, wife deduction | 5,119.53 | 1,077.00 | 89.75 | 5,029.78 | 1,077.00 | 0.00 |
-| 8,000 | Single | 6,519.53 | 1,836.00 | 153.00 | 6,366.53 | 1,836.00 | 0.00 |
+| 6,000 | Spouse works, 2 children, no wife deduction | 5,082.85 | 1,202.00 | 100.17 | 4,982.68 | 1,202.00 | 0.00 |
+| 6,000 | Spouse doesn't work, 2 children, wife deduction | 5,119.50 | 1,077.00 | 89.75 | 5,029.75 | 1,077.00 | 0.00 |
+| 8,000 | Single | 6,519.50 | 1,836.00 | 153.00 | 6,366.50 | 1,836.00 | 0.00 |
 
 ## 7. Findings useful for a salary negotiation
 
 These come straight from the rules and fit the job-offer use.
 
-- **A higher salary can mean lower take-home.** Going up by RM1 lowers take-home at 1,415 of the 28,300 steps from RM1,700 to RM30,000 (5%), because EPF and SOCSO move in bands.
+- **A higher salary can mean lower take-home.** Going up by RM1 lowers take-home at 1,416 of the 28,300 steps from RM1,700 to RM30,000 (5%), because EPF and SOCSO move in bands.
 
   | Step | Take-home | Why | Take-home recovers at |
   |---|---|---|---|
-  | RM4,000 → RM4,001 | Falls RM36.79 | The RM400 tax rebate ends | RM4,045 |
-  | RM5,000 → RM5,001 | Falls RM11.46 | EPF moves to a RM100-wide band | RM5,014 |
+  | RM4,000 → RM4,001 | Falls RM36.80 | The RM400 tax rebate ends | RM4,045 |
+  | RM5,000 → RM5,001 | Falls RM11.50 | EPF moves to a RM100-wide band | RM5,014 |
 
-  Elsewhere in that range, the drop is at most RM11.61. These figures are for a single person.
+  Elsewhere in that range, the drop is at most RM11.65. These figures are for a single person.
 - **The rebate line moves with family status.** So does the salary where PCB starts:
 
   | Status | Children | PCB starts at | Largest fall in take-home | Recovers at |
   |---|---|---|---|---|
-  | Single, or spouse works, or divorced/widowed | 0 | RM3,445 | RM36.79, RM4,000 → RM4,001 | RM4,045 |
-  | Spouse works, or divorced/widowed | 1 | RM3,612 | RM32.37, RM4,166 → RM4,167 | RM4,209 |
-  | Spouse works, or divorced/widowed | 2 | RM3,778 | RM32.38, RM4,333 → RM4,334 | RM4,373 |
-  | Spouse works, or divorced/widowed | 3 | RM3,945 | RM36.89, RM4,500 → RM4,501 | RM4,545 |
-  | Spouse doesn't work | 0 | RM4,334 | RM49.04, RM4,333 → RM4,334 | RM4,393 |
-  | Spouse doesn't work | 1 | RM4,501 | RM53.56, RM4,500 → RM4,501 | RM4,565 |
-  | Spouse doesn't work | 2 | RM4,667 | RM49.02, RM4,666 → RM4,667 | RM4,729 |
-  | Spouse doesn't work | 3 | RM4,834 | RM49.04, RM4,833 → RM4,834 | RM4,893 |
+  | Single, or spouse works, or divorced/widowed | 0 | RM3,778 | RM36.80, RM4,000 → RM4,001 | RM4,045 |
+  | Spouse works, or divorced/widowed | 1 | RM3,945 | RM32.40, RM4,166 → RM4,167 | RM4,209 |
+  | Spouse works, or divorced/widowed | 2 | RM4,112 | RM32.40, RM4,333 → RM4,334 | RM4,373 |
+  | Spouse works, or divorced/widowed | 3 | RM4,278 | RM36.90, RM4,500 → RM4,501 | RM4,545 |
+  | Spouse doesn't work | 0 | RM4,334 | RM49.05, RM4,333 → RM4,334 | RM4,393 |
+  | Spouse doesn't work | 1 | RM4,501 | RM53.60, RM4,500 → RM4,501 | RM4,565 |
+  | Spouse doesn't work | 2 | RM4,667 | RM49.05, RM4,666 → RM4,667 | RM4,729 |
+  | Spouse doesn't work | 3 | RM4,834 | RM49.05, RM4,833 → RM4,834 | RM4,893 |
 
   Where the spouse doesn't work, PCB goes straight from RM0 to about RM50 a month at that line.
 - **RM5,000 is a real line for employers.** Their EPF share falls from 13% to 12% above it, so going from RM5,000 to RM5,001 costs the employer RM35.10 *less* in total.
@@ -259,7 +260,7 @@ These come straight from the rules and fit the job-offer use.
 
 ## 8. How accurate it is
 
-**PCB compared with a real payslip.** I compared annual tax ÷ 12 with the 12-month LHDN formula for every whole-ringgit salary from RM1,700 to RM30,000 (28,301 salaries):
+**PCB compared with a real payslip.** Measured before #443 (20 Dec 2026), with PCB as annual tax ÷ 12 halved up to the sen, and not run again since: the payslip model's cache isn't kept in the repo. The year totals don't depend on the monthly rounding. I compared annual tax ÷ 12 with the 12-month LHDN formula for every whole-ringgit salary from RM1,700 to RM30,000 (28,301 salaries):
 
 | | Result |
 |---|---|

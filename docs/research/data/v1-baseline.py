@@ -13,7 +13,7 @@ import importlib.util
 import json
 import math
 import os
-from decimal import Decimal as D, ROUND_DOWN, ROUND_HALF_UP
+from decimal import Decimal as D, ROUND_CEILING, ROUND_DOWN, ROUND_HALF_UP
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -118,12 +118,24 @@ def annual_tax(gross, employee_epf, status="single", children=0, relief_extra=D(
     return max(D(0), t2(t2((P - row["M"]) * D(str(row["R"]))) + b))
 
 
+PCB_MINIMUM = D(10)  # LHDN PCB spec 2026 §E.2; Rules 1994 Schedule para 5(4). pcb.md §3.6
+
+
+def pcb_payable(tax, zakat=D(0)):
+    """A month's PCB from the year's tax, as LHDN rounds it (pcb.md §3.6): tax / 12 cut to the sen;
+    0 under RM10, tested before zakat and rounding; less zakat, never below 0; up to the next 5 sen."""
+    month = t2(tax / 12)
+    if month < PCB_MINIMUM:
+        return D(0)
+    return (max(D(0), month - zakat) * 20).to_integral_value(rounding=ROUND_CEILING) / 20
+
+
 def breakdown(gross, age=30, year=2026, opted_out=False, status="single", children=0):
     ee, er = epf(gross, age)
     soc_ee, soc_er = socso(gross, age, year, opted_out)
     eis_each = eis(gross, age)
     tax = annual_tax(gross, ee, status, children)
-    pcb = sen(tax / 12)
+    pcb = pcb_payable(tax)
     take_home = sen(D(str(gross)) - ee - soc_ee - eis_each - pcb)
     return dict(gross=gross, epf=ee, socso=soc_ee, eis=eis_each, annualTax=tax, pcb=pcb, takeHome=take_home,
                 erEpf=er, erSocso=soc_er, erEis=eis_each, employerCost=sen(D(str(gross)) + er + soc_er + eis_each))
@@ -144,10 +156,11 @@ def zakat_routes(gross, age=30, year=2026, opted_out=False, status="single", chi
     kids = 0 if CATEGORY[status] == 1 else children
     b = breakdown(gross, age, year, opted_out, status, children)
     zakat = zakat_annual(gross, b["epf"], year, method, kids, wife)
-    tax_after = max(D(0), b["annualTax"] - zakat)
     rebate = min(zakat, b["annualTax"])
-    through_salary = sen(D(str(gross)) - b["epf"] - b["socso"] - b["eis"] - sen(tax_after / 12) - sen(zakat / 12))
-    return dict(zakatYear=zakat, zakatMonth=sen(zakat / 12), annualTax=b["annualTax"], pcbAfter=sen(tax_after / 12),
+    # Through payroll, the month's zakat comes off the month's PCB before the round-up (pcb.md §3.6).
+    pcb_after = pcb_payable(b["annualTax"], sen(zakat / 12))
+    through_salary = sen(D(str(gross)) - b["epf"] - b["socso"] - b["eis"] - pcb_after - sen(zakat / 12))
+    return dict(zakatYear=zakat, zakatMonth=sen(zakat / 12), annualTax=b["annualTax"], pcbAfter=pcb_after,
                 takeHomeThroughSalary=through_salary, takeHomeBeforePayingYourself=b["takeHome"],
                 refundAtFiling=rebate, lostToCap=zakat - rebate)
 
@@ -230,7 +243,7 @@ def print_tables():
     for g in [3000, 4000, 5000, 8000]:
         b = breakdown(g)
         relief = min((b["socso"] + b["eis"]) * 12, D(350))
-        print(g, "without", b["pcb"], "with", sen(annual_tax(g, b["epf"], relief_extra=relief) / 12), "relief", relief)
+        print(g, "without", b["pcb"], "with", pcb_payable(annual_tax(g, b["epf"], relief_extra=relief)), "relief", relief)
 
 
 def print_payslip_gap():
@@ -254,7 +267,7 @@ def print_payslip_gap():
             st = model.new()
             pays = [model.month(st, D(g), ee, cat, rel, m)["final"] for m in range(1, 13)]
             tax = annual_tax(g, ee, status, kids)
-            worst = max(abs(p - sen(tax / 12)) for p in pays)
+            worst = max(abs(p - pcb_payable(tax)) for p in pays)
             gap_year = abs(sum(pays) - tax)
             if worst >= 1:
                 over1.append(g)

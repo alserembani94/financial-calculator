@@ -2006,9 +2006,9 @@ for (const lang of LANGS)
 		// Commitments' hero: loans and credit, and other payments with the link's zakat.
 		const total = (await sen("hero-loans")) + (await sen("hero-payments"));
 		const takeHome = await sen("take-home");
-		// RM 706.71 + the card's minimum RM 156.17 + zakat RM 153.00; take-home RM 6,519.53.
+		// RM 706.71 + the card's minimum RM 156.17 + zakat RM 153.00; take-home RM 6,519.50.
 		expect(total).toBe(101_588);
-		expect(takeHome).toBe(651_953);
+		expect(takeHome).toBe(651_950);
 		await page.goto(W.path);
 		const card = page.getByRole("region", { name: M.heading });
 		await card.waitFor();
@@ -2026,14 +2026,14 @@ for (const lang of LANGS)
 				: "komitmen RM 1,015.88 sebulan.",
 		);
 		await expect(card.getByText(M.fromLink)).toBeVisible();
-		// RM 6,519.53 − RM 1,015.88 − RM 500.00, in the card and the hero.
+		// RM 6,519.50 − RM 1,015.88 − RM 500.00, in the card and the hero.
 		await expect(card.locator('[data-figure="left"]')).toHaveAttribute(
 			"data-sen",
-			"500365",
+			"500362",
 		);
 		await expect(page.locator('[data-figure="hero-left"]')).toHaveAttribute(
 			"data-sen",
-			"500365",
+			"500362",
 		);
 	});
 

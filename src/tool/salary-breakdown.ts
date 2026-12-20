@@ -13,6 +13,7 @@ import {
 	LATEST_YEAR,
 	type MaritalStatus,
 	type Options,
+	PCB_MINIMUM,
 	PPZ_SOURCE,
 	SALARY_MAX,
 	SALARY_MIN,
@@ -231,7 +232,10 @@ export const salaryBreakdownOutput = z.object({
 		["ceiling", "under-18", "age-60"],
 		"EIS, the employee's share.",
 	),
-	pcb: deduction(["none"], "PCB, monthly tax deduction."),
+	pcb: deduction(
+		["none", "under-minimum"],
+		`PCB, monthly tax deduction: the year's tax ÷ 12, rounded up to the next 5 sen; none under ${formatRinggit(PCB_MINIMUM)} a month.`,
+	),
 	totalDeductions: amount,
 	takeHome: amount.describe("Take-home: gross less EPF, SOCSO, EIS and PCB."),
 	employerCost: amount.describe(
@@ -480,7 +484,7 @@ export function salaryBreakdown(
 		pcb: {
 			...money(b.pcb.amount),
 			reasons: [...b.pcb.reasons],
-			basis: words.pcbBasis(b),
+			basis: words.pcbBasis(b, year),
 		},
 		totalDeductions: money(b.totalDeductions),
 		takeHome: money(b.takeHome),

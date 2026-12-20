@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { residentBrackets as brackets2025 } from "../docs/research/data/tax-ya2025.json";
 import { residentBrackets as brackets2026 } from "../docs/research/data/tax-ya2026.json";
 import { CONFIG, PCB_TABLE_1 } from "../src/breakdown/data";
+import { PCB_MINIMUM, pcbPayable } from "../src/breakdown/rules";
 import { calculator, type MaritalStatus, rm } from "./calculator";
 
 // The year's tax brackets, which LHDN's table is built from. The app reads only the table.
@@ -125,13 +126,13 @@ describe("PCB: reliefs", () => {
 describe("PCB: annual tax and the monthly figure", () => {
 	it.each([
 		[2000, "0", "0"],
-		[3500, "20", "1.67"],
-		[4000, "200", "16.67"],
-		[4001, "600.72", "50.06"],
+		[3500, "20", "0"],
+		[4000, "200", "16.70"],
+		[4001, "600.72", "50.10"],
 		[5000, "1320", "110.00"],
-		[9000, "8450", "704.17"],
-		[15000, "26150", "2179.17"],
-		[25000, "56150", "4679.17"],
+		[9000, "8450", "704.20"],
+		[15000, "26150", "2179.20"],
+		[25000, "56150", "4679.20"],
 	])("single RM%s: tax RM%s a year, PCB RM%s a month", (salary, annual, monthly) => {
 		expect(tax(salary)).toBe(rm(annual));
 		expect(pcb(salary)).toBe(rm(monthly));
@@ -149,14 +150,44 @@ describe("PCB: annual tax and the monthly figure", () => {
 	});
 });
 
+describe("PCB: LHDN's rounding and minimum (pcb.md §3.6, spec 2026 §E; #443)", () => {
+	// A month's tax before rounding, × 12, gives the year's tax pcbPayable takes.
+	const year = (month: string) => rm(month) * 12;
+	it("cuts the month to the sen, then rounds up to the next 5 sen", () => {
+		expect(pcbPayable(year("287.02"))).toBe(rm("287.05"));
+		expect(pcbPayable(year("152.06"))).toBe(rm("152.10"));
+		expect(pcbPayable(year("152.05"))).toBe(rm("152.05"));
+		expect(pcbPayable(year("110.00"))).toBe(rm("110.00"));
+		// RM200 a year is 16.666… a month: cut to 16.66, up to 16.70 (not 16.67 half up).
+		expect(pcbPayable(rm(200))).toBe(rm("16.70"));
+	});
+	it("takes nothing under RM10 a month, tested before rounding: 9.97 is 0, 10.00 is 10.00", () => {
+		expect(PCB_MINIMUM).toBe(rm(10));
+		expect(pcbPayable(year("9.97"))).toBe(0);
+		expect(pcbPayable(year("9.99") + 11)).toBe(0);
+		expect(pcbPayable(year("10.00"))).toBe(rm(10));
+		expect(pcbPayable(0)).toBe(0);
+	});
+	it("takes zakat off after the RM10 test, never below 0, and rounds once on what is left", () => {
+		expect(pcbPayable(year("12.00"), rm(5))).toBe(rm(7));
+		expect(pcbPayable(year("100.00"), rm("33.33"))).toBe(rm("66.70"));
+		expect(pcbPayable(year("50.00"), rm(80))).toBe(0);
+		expect(pcbPayable(year("9.97"), rm(5))).toBe(0);
+	});
+	it("in the breakdown: RM3,777 takes nothing (9.97 a month); RM3,778 takes RM10.00", () => {
+		expect(pcb(3777)).toBe(0);
+		expect(pcb(3778)).toBe(rm(10));
+	});
+});
+
 describe("PCB: marital status and children (v1-baseline.md §6)", () => {
 	const table: [number, string, string[], string[]][] = [
-		[3500, "1.67", ["1.67", "0", "0", "0"], ["0", "0", "0", "0"]],
-		[4000, "16.67", ["16.67", "11.67", "6.67", "1.67"], ["0", "0", "0", "0"]],
+		[3500, "0", ["0", "0", "0", "0"], ["0", "0", "0", "0"]],
+		[4000, "16.70", ["16.70", "11.70", "0", "0"], ["0", "0", "0", "0"]],
 		[
 			4500,
 			"80.00",
-			["80.00", "70.00", "60.00", "16.67"],
+			["80.00", "70.00", "60.00", "16.70"],
 			["60.00", "0", "0", "0"],
 		],
 		[
@@ -168,26 +199,26 @@ describe("PCB: marital status and children (v1-baseline.md §6)", () => {
 		[
 			6000,
 			"207.50",
-			["207.50", "189.17", "170.83", "152.50"],
-			["170.83", "152.50", "134.17", "120.00"],
+			["207.50", "189.20", "170.85", "152.50"],
+			["170.85", "152.50", "134.20", "120.00"],
 		],
 		[
 			8000,
-			"514.17",
-			["514.17", "482.50", "450.83", "419.17"],
-			["450.83", "419.17", "387.50", "355.83"],
+			"514.20",
+			["514.20", "482.50", "450.85", "419.20"],
+			["450.85", "419.20", "387.50", "355.85"],
 		],
 		[
 			10000,
-			"929.17",
-			["929.17", "887.50", "845.83", "804.17"],
-			["845.83", "804.17", "767.50", "735.83"],
+			"929.20",
+			["929.20", "887.50", "845.85", "804.20"],
+			["845.85", "804.20", "767.50", "735.85"],
 		],
 		[
 			15000,
-			"2179.17",
-			["2179.17", "2137.50", "2095.83", "2054.17"],
-			["2095.83", "2054.17", "2012.50", "1970.83"],
+			"2179.20",
+			["2179.20", "2137.50", "2095.85", "2054.20"],
+			["2095.85", "2054.20", "2012.50", "1970.85"],
 		],
 	];
 	it.each(table)("RM%s", (salary, single, working, notWorking) => {
@@ -213,10 +244,10 @@ describe("PCB: marital status and children (v1-baseline.md §6)", () => {
 		return null;
 	};
 	it.each([
-		["single", 0, 3445],
-		["married-spouse-working", 1, 3612],
-		["married-spouse-working", 2, 3778],
-		["married-spouse-working", 3, 3945],
+		["single", 0, 3778],
+		["married-spouse-working", 1, 3945],
+		["married-spouse-working", 2, 4112],
+		["married-spouse-working", 3, 4278],
 		["married-spouse-not-working", 0, 4334],
 		["married-spouse-not-working", 1, 4501],
 		["married-spouse-not-working", 2, 4667],

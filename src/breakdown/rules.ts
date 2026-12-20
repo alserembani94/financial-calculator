@@ -179,6 +179,24 @@ export function annualTax(input: TaxInput): Sen {
 }
 
 /**
+ * Below this a month, PCB isn't deducted (LHDN's PCB specification §E.2; Income Tax (Deduction
+ * from Remuneration) Rules 1994, Schedule para 5(4)). docs/research/pcb.md §3.6.
+ */
+export const PCB_MINIMUM: Sen = 1000;
+
+/**
+ * A month's PCB from the year's tax, as LHDN's rounding rules take it (docs/research/pcb.md §3.6):
+ * the tax ÷ 12, cut to the sen; nothing when that is under `PCB_MINIMUM`, tested before zakat and
+ * before rounding; less the month's zakat taken through payroll, never below 0; then rounded up
+ * to the next 5 sen, once, on what is payable.
+ */
+export function pcbPayable(annualTax: Sen, zakat: Sen = 0): Sen {
+	const month = Math.floor(annualTax / 12);
+	if (month < PCB_MINIMUM) return 0;
+	return Math.ceil(Math.max(0, month - zakat) / 5) * 5;
+}
+
+/**
  * What PPZ counts for zakat in a year: the year's salary less EPF and PPZ's allowances (yourself,
  * each child, a wife). Never below 0.
  */

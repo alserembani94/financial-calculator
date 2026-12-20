@@ -380,8 +380,8 @@ describe("Commitments: what's left after them (#219)", () => {
 		arrive("#gross=8000&age=40&status=single", load());
 		expect(readUnsaved()?.values.salary).toBe(800_000);
 		await visit();
-		// RM 8,000 at 40, single: take-home RM 6,519.53, this year's rules.
-		expect(figureOf("left-after")).toHaveAttribute("data-sen", "651953");
+		// RM 8,000 at 40, single: take-home RM 6,519.50, this year's rules.
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "651950");
 		expect(
 			within(hero()).getByText(
 				"Take-home uses 2026 rules, from the salary in the link.",
