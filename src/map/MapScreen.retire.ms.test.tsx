@@ -21,12 +21,12 @@ mapRetireCases({
 	unit: "pada umur 60",
 	about: {
 		under55:
-			"Akaun Persaraan sahaja, pada dividen median, dalam nilai wang hari ini.",
+			"Akaun Persaraan sahaja, berdasarkan dividen median, dalam nilai wang hari ini.",
 		from55:
-			"Akaun 55 dan Akaun Emas sahaja, pada dividen median, dalam nilai wang hari ini.",
+			"Akaun 55 dan Akaun Emas sahaja, berdasarkan dividen median, dalam nilai wang hari ini.",
 	},
 	range: (low, high) =>
-		`Antara ${low} dan ${high}, dari dividen paling rendah hingga paling tinggi.`,
+		`Dari ${low} pada kadar dividen terendah hingga ${high} pada kadar tertinggi.`,
 	signal: {
 		above: "Melebihi Simpanan Asas KWSP pada umur 60 dalam ketiga-tiga senario",
 		below: "Di bawah Simpanan Asas KWSP pada umur 60 dalam ketiga-tiga senario",
@@ -50,15 +50,15 @@ mapRetireCases({
 	estimate:
 		"Ini anggaran, bukan ramalan. Ia menggunakan andaian yang ditunjukkan, dan hasil sebenar akan berbeza.",
 	curve: (age, now, at60, basic) =>
-		`Simpanan persaraan KWSP anda, daripada ${now} sekarang pada umur ${age} hingga lebih kurang ${at60} pada umur 60, pada dividen median. Garis putus-putus ialah Simpanan Asas KWSP pada umur 60, iaitu ${basic}.`,
+		`Simpanan persaraan KWSP anda, berdasarkan dividen median: ${now} sekarang, pada umur ${age}, dan lebih kurang ${at60} pada umur 60. Garis putus-putus menunjukkan Simpanan Asas KWSP pada umur 60, iaitu ${basic}.`,
 	allAccounts: {
 		higher:
-			"Harta anda mengira semua akaun KWSP, jadi angka KWSP di situ lebih tinggi.",
+			"Angka KWSP di Harta anda lebih tinggi kerana ia mengambil kira semua akaun KWSP.",
 		different:
-			"Harta anda mengira semua akaun KWSP pada umur persaraan yang digunakannya, jadi angka KWSP di situ berbeza.",
+			"Angka KWSP di Harta anda berbeza kerana ia mengambil kira semua akaun KWSP, pada umur persaraan yang digunakan di sana.",
 	},
 	noSalary:
-		"Masukkan gaji anda untuk melihat anggaran simpanan persaraan KWSP anda pada umur 60.",
+		"Masukkan gaji untuk melihat anggaran simpanan persaraan KWSP anda pada umur 60.",
 	promptEpf: "Masukkan simpanan KWSP di Harta anda untuk melihat angka ini.",
 	sixtyOrOver: {
 		from60:

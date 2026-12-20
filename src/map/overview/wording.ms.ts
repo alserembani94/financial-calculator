@@ -107,20 +107,20 @@ export const RETIRE: Words<typeof en.RETIRE> = {
 	unit: "pada umur 60",
 	about: (from55) =>
 		from55
-			? "Akaun 55 dan Akaun Emas sahaja, pada dividen median, dalam nilai wang hari ini."
-			: "Akaun Persaraan sahaja, pada dividen median, dalam nilai wang hari ini.",
+			? "Akaun 55 dan Akaun Emas sahaja, berdasarkan dividen median, dalam nilai wang hari ini."
+			: "Akaun Persaraan sahaja, berdasarkan dividen median, dalam nilai wang hari ini.",
 	range: (low, high) =>
-		`Antara ${wholeRinggit(low)} dan ${wholeRinggit(high)}, dari dividen paling rendah hingga paling tinggi.`,
+		`Dari ${wholeRinggit(low)} pada kadar dividen terendah hingga ${wholeRinggit(high)} pada kadar tertinggi.`,
 	source: (publisher, title, checkedOn) =>
 		`${CONTROLS.source}: ${publisher}, ${title}. ${CONTROLS.checked} ${formatDate(checkedOn, "ms")}.`,
 	curve: (age, now, at60, basic) =>
-		`Simpanan persaraan KWSP anda, daripada ${wholeRinggit(now)} sekarang pada umur ${age} hingga lebih kurang ${wholeRinggit(at60)} pada umur 60, pada dividen median. Garis putus-\u2060putus ialah Simpanan Asas KWSP pada umur 60, iaitu ${wholeRinggit(basic)}.`,
+		`Simpanan persaraan KWSP anda, berdasarkan dividen median: ${wholeRinggit(now)} sekarang, pada umur ${age}, dan lebih kurang ${wholeRinggit(at60)} pada umur 60. Garis putus-\u2060putus menunjukkan Simpanan Asas KWSP pada umur 60, iaitu ${wholeRinggit(basic)}.`,
 	allAccounts: (higher) =>
 		higher
-			? "Harta anda mengira semua akaun KWSP, jadi angka KWSP di situ lebih tinggi."
-			: "Harta anda mengira semua akaun KWSP pada umur persaraan yang digunakannya, jadi angka KWSP di situ berbeza.",
+			? "Angka KWSP di Harta anda lebih tinggi kerana ia mengambil kira semua akaun KWSP."
+			: "Angka KWSP di Harta anda berbeza kerana ia mengambil kira semua akaun KWSP, pada umur persaraan yang digunakan di sana.",
 	noSalary:
-		"Masukkan gaji anda untuk melihat anggaran simpanan persaraan KWSP anda pada umur 60.",
+		"Masukkan gaji untuk melihat anggaran simpanan persaraan KWSP anda pada umur 60.",
 };
 
 export const PROMPT: Words<typeof en.PROMPT> = {

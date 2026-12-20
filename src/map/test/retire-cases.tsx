@@ -400,6 +400,18 @@ export function mapRetireCases(W: MapRetireWords) {
 			expect(read(tile())).toContain(W.about.from55);
 		});
 
+		it("says only that it differs when What you own's figure falls inside the tile's range: Akaun Persaraan only, the person's own rate of 5.00% (CR421)", async () => {
+			salary();
+			own(PERSARAAN, { ownRate: 500 });
+			const wyo = await onWhatYouOwn();
+			await visit(path);
+			// One rate: What you own's low and high are the same, above the tile's low, below its high.
+			expect(wyo.low).toBe(wyo.high);
+			expect(wyo.low).toBeGreaterThan(Number(figures().low));
+			expect(wyo.high).toBeLessThan(Number(figures().high));
+			expect(allAccounts()?.getAttribute("data-higher")).toBe("false");
+		});
+
 		it("follows the Simulator's retirement age from another tab", async () => {
 			salary({ age: 57 });
 			own({ akaun55: 15_000_000, emas: 5_000_000 });
