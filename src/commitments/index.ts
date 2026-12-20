@@ -432,19 +432,19 @@ const fortnightMonths = (payments: number) => Math.ceil((payments * 6) / 13);
  * A BNPL plan paid every two weeks, a month (#446): the average over a year
  * (`fortnightlyToMonthly`), or, given its payments left, what they come to spread over the months
  * they're paid in, halves up, whichever is lower. So 3 payments of RM 150.00 left, paid in 2
- * months, count RM 225.00 a month, not the year's average of RM 325.00. Payments left never take
- * fewer months than the average gives them, so the spread is never above it: 13 left, in 6 months,
- * count exactly the average. The lower of the two is the owner's rule as written (#446).
+ * months, count RM 225.00 a month, not the year's average of RM 325.00.
+ *
+ * The spread is the lower whenever there are payments left, so it's returned as it is: the months
+ * are ceil(left × 6 ÷ 13), never fewer than left × 6 ÷ 13, so amount × left ÷ months is at most
+ * amount × 13 ÷ 6, the exact average, and rounding both halves up keeps that order. 13 left, in 6
+ * months, count exactly the average. The test over 1 to 60 payments left holds it there.
  */
 export function fortnightlyMonthly(amount: Sen, paymentsLeft?: number): Sen {
-	const average = fortnightlyToMonthly(amount);
 	// A plan with none left has nothing to spread: never a division by 0 months.
-	if (paymentsLeft === undefined || paymentsLeft < 1) return average;
+	if (paymentsLeft === undefined || paymentsLeft < 1)
+		return fortnightlyToMonthly(amount);
 	const months = fortnightMonths(paymentsLeft);
-	const spread = Math.floor(
-		(2 * amount * paymentsLeft + months) / (2 * months),
-	);
-	return Math.min(average, spread);
+	return Math.floor((2 * amount * paymentsLeft + months) / (2 * months));
 }
 
 /** A payment made once a year, a month: a twelfth, to the sen, halves up. */
