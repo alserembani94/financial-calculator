@@ -2464,7 +2464,7 @@ describe("Your map: DSR and NDI from Commitments (#228, copy §12)", () => {
 			.setup()
 			.click(screen.getByRole("button", { name: "Save as my details" }));
 		await screen.findByText("Saved as your details on this device");
-		// RM 8,000, age 40, single: take-home RM 6,519.53, this year's rules.
+		// RM 8,000, age 40, single: take-home RM 6,519.50 (PCB rounded up to 5 sen, #443), this year's rules.
 		expect(
 			dsr()
 				?.querySelector('[data-figure="dsr"]')
@@ -2472,7 +2472,7 @@ describe("Your map: DSR and NDI from Commitments (#228, copy §12)", () => {
 		).toBe("1771");
 		expect(
 			ndi()?.querySelector('[data-figure="ndi"]')?.getAttribute("data-sen"),
-		).toBe(String(651_953 - 115_483));
+		).toBe(String(651_950 - 115_483));
 		expect(
 			screen.getByRole("link", { name: "See your commitments" }),
 		).toHaveAttribute("href", "/commitments");
