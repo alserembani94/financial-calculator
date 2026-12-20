@@ -33,6 +33,8 @@ export interface FirstHomeWords {
 	prices: [string, string, string];
 	interestField: (year: number) => string;
 	interestHint: string;
+	/** A figure typed below 0.00 (#436). Draft. */
+	interestNegative: string;
 	islamic: string;
 	estimate: (interest: string, year: number) => string;
 	needed: string;
@@ -312,6 +314,81 @@ export function firstHomeCases(W: FirstHomeWords) {
 			);
 			expect(Number(sen("refund"))).toBe(before);
 			expect(kept().years["2026"].statementInterest).toEqual([]);
+		});
+
+		it("a statement's figure below 0.00 keeps its minus sign and says so, and the estimate counts (#436)", async () => {
+			savedSalary();
+			saveCommitments([HOUSE]);
+			savedTax({
+				lines: [
+					{
+						line: 1,
+						kind: "house",
+						countsAs: "firstHomeLoanInterest",
+						price: "low",
+					},
+				],
+			});
+			await visit();
+			const before = Number(sen("refund"));
+			const user = userEvent.setup();
+			const field = inRow().getByRole("textbox", {
+				name: fieldName(2026),
+			});
+			await user.type(field, "-500");
+			await user.tab();
+			expect(field).toHaveValue("-RM\u00a0500.00");
+			expect(field).toHaveAttribute("aria-invalid", "true");
+			expect(norm(read(row()))).toContain(norm(W.interestNegative));
+			expect(Number(sen("refund"))).toBe(before);
+			expect(kept()?.years?.["2026"]?.statementInterest ?? []).toEqual([]);
+			// Put right, the message goes and the figure counts.
+			await user.clear(field);
+			await user.type(field, "4000");
+			await user.tab();
+			expect(field).not.toHaveAttribute("aria-invalid");
+			expect(norm(read(row()))).not.toContain(norm(W.interestNegative));
+			await waitFor(() =>
+				expect(nbsp(read(row()))).toContain(W.yearFigure("RM 4,000.00", 2026)),
+			);
+		});
+
+		it("a minus typed over a saved statement figure says so and keeps the figure (CR436-1)", async () => {
+			savedSalary();
+			saveCommitments([HOUSE]);
+			savedTax({
+				lines: [
+					{
+						line: 1,
+						kind: "house",
+						countsAs: "firstHomeLoanInterest",
+						price: "low",
+					},
+				],
+			});
+			await visit();
+			const user = userEvent.setup();
+			const field = inRow().getByRole("textbox", {
+				name: fieldName(2026),
+			});
+			await user.type(field, "4000");
+			await user.tab();
+			await waitFor(() =>
+				expect(nbsp(read(row()))).toContain(W.yearFigure("RM 4,000.00", 2026)),
+			);
+			const saved = Number(sen("refund"));
+			await user.clear(field);
+			await user.type(field, "-500");
+			await user.tab();
+			expect(field).toHaveValue("-RM\u00a0500.00");
+			expect(field).toHaveAttribute("aria-invalid", "true");
+			expect(norm(read(row()))).toContain(norm(W.interestNegative));
+			expect(kept().years["2026"].statementInterest).toEqual([
+				{ line: 1, kind: "house", amount: 400_000 },
+			]);
+			expect(nbsp(read(row()))).toContain(W.yearFigure("RM 4,000.00", 2026));
+			expect(row()?.querySelector('[data-note="house-estimate"]')).toBeNull();
+			expect(Number(sen("refund"))).toBe(saved);
 		});
 
 		it("RM500,001 to RM750,000 counts up to RM5,000; above RM750,000 counts nothing and asks no interest", async () => {

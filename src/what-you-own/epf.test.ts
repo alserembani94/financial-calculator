@@ -89,6 +89,11 @@ describe("EPF's limits (#279, 13)", () => {
 		expect(accountProblem(EPF_ACCOUNT_MAX + 1)).toBe("too-large");
 	});
 
+	it("refuses an amount below 0.00, which the field keeps as typed (#436)", () => {
+		expect(accountProblem(-1)).toBe("negative");
+		expect(monthlyProblem(-1)).toBe("negative");
+	});
+
 	it("takes a voluntary amount up to RM 100,000.00 a month", () => {
 		expect(VOLUNTARY_MAX).toBe(10_000_000);
 		expect(monthlyProblem(null)).toBeNull();

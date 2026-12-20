@@ -44,8 +44,9 @@ checksCases({
 	owed: "Amount still owed (optional)",
 	save: "Save commitment",
 	saveEdit: "Save changes",
-	monthsLeftRange: "Please enter months left from 1 to 420",
-	agreementRange: "Please enter the months in the agreement from 1 to 420",
+	monthsLeftRange: "Please enter a whole number of months left, from 1 to 420",
+	agreementRange:
+		"Please enter the months in the agreement as a whole number, from 1 to 420",
 	owedTooLarge: "Please enter an amount owed up to RM\u00a010,000,000.00",
 	overAgreement: (agreement) =>
 		`Please enter months left up to ${agreement}, the months in the agreement`,

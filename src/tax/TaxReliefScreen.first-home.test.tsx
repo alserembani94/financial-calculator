@@ -27,6 +27,7 @@ firstHomeCases({
 	interestField: (year) => `Interest paid in ${year}`,
 	interestHint:
 		"From your bank's yearly statement. Only the interest counts, not the whole instalment.",
+	interestNegative: "Please enter an amount above RM 0.00, or leave it blank.",
 	islamic: "For Islamic home financing, the profit counts the same way.",
 	estimate: (interest, year) =>
 		`Estimate: about ${interest} of interest in ${year}, from the amount owed, instalment and months left on Commitments. Your bank's yearly statement gives the real figure.`,

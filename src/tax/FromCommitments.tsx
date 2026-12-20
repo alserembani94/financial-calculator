@@ -568,7 +568,8 @@ function HouseRow({
 
 /**
  * "Interest paid in {year}" (#292.2): typed from the bank's yearly statement, kept for that year
- * once the field is left. Blank (or nothing) clears it, and the estimate shows again.
+ * once the field is left. Blank (or nothing) clears it, and the estimate shows again. A figure
+ * below 0.00 says so and keeps what was saved (#436, CR436-1): the field keeps the minus as typed.
  */
 function StatementField({
 	year,
@@ -583,6 +584,7 @@ function StatementField({
 	onStatement: (amount: Sen | null) => void;
 }) {
 	const { FROM_COMMITMENTS: W } = useWords(TAX_WORDS);
+	const [negative, setNegative] = useState(false);
 	return (
 		<MoneyField
 			label={
@@ -595,9 +597,15 @@ function StatementField({
 			defaultValue={statement ?? undefined}
 			maxValue={AMOUNT_MAX}
 			onChange={(amount) => {
+				const negative = amount !== null && amount < 0;
+				setNegative(negative);
+				// A minus is shown as wrong and leaves the saved figure alone (CR436-1).
+				if (negative) return;
 				const next = amount === null || amount < 1 ? null : amount;
 				if (next !== statement) onStatement(next);
 			}}
+			isInvalid={negative}
+			errorMessage={negative ? W.house.interestNegative : undefined}
 			className="max-w-sm"
 		/>
 	);

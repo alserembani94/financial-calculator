@@ -50,8 +50,10 @@ checksCases({
 	owed: "Baki yang masih terhutang (pilihan)",
 	save: "Simpan komitmen",
 	saveEdit: "Simpan perubahan",
-	monthsLeftRange: "Sila masukkan baki bulan dari 1 hingga 420",
-	agreementRange: "Sila masukkan tempoh perjanjian dari 1 hingga 420 bulan",
+	monthsLeftRange:
+		"Sila masukkan baki bulan sebagai nombor bulat, dari 1 hingga 420",
+	agreementRange:
+		"Sila masukkan tempoh perjanjian sebagai nombor bulat, dari 1 hingga 420 bulan",
 	owedTooLarge: "Sila masukkan baki terhutang sehingga RM\u00a010,000,000.00",
 	overAgreement: (agreement) =>
 		`Sila masukkan baki bulan sehingga ${agreement} bulan, iaitu tempoh perjanjian`,
