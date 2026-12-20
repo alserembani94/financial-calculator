@@ -825,12 +825,12 @@ describe("Salary screen: the way to Tax relief (#333)", () => {
 	});
 });
 
-describe("Salary screen: hints for single parents and the wife deduction (#447)", () => {
-	it("says under Divorced or widowed that single parents pick it, with the label kept", async () => {
+describe("Salary screen: hints for an adopted child and the wife deduction (#447)", () => {
+	it("says under Divorced or widowed that a single person with an adopted child picks it, with the label kept", async () => {
 		renderInApp(<SalaryScreen />);
 		const option = screen.getByRole("radio", { name: /^Divorced or widowed/ });
 		expect(option.closest("label")).toHaveTextContent(
-			"Divorced or widowedAlso for single parents. LHDN puts them in the same tax category.",
+			"Divorced or widowedAlso for a single person with an adopted child, as LHDN groups them together.",
 		);
 		expect(option).toHaveAttribute("value", "divorced-or-widowed");
 		expect(screen.getByRole("radio", { name: "Single" })).toBeInTheDocument();

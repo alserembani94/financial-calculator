@@ -33,7 +33,7 @@ export const FIELDS: Words<typeof en.FIELDS> = {
 			"Pasangan anda tiada pendapatan, atau anda memilih taksiran bersama.",
 		/** Draf (#447). */
 		divorcedHelp:
-			"Juga untuk ibu atau bapa tunggal. LHDN meletakkan mereka dalam kategori cukai yang sama.",
+			"Juga untuk orang bujang yang mempunyai anak angkat, kerana LHDN meletakkan mereka dalam kumpulan yang sama.",
 	},
 	children: {
 		label: "Anak bawah 18 tahun",

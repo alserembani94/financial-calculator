@@ -35,9 +35,12 @@ export const FIELDS = {
 	status: {
 		label: "Marital status",
 		notWorkingHelp: "Your spouse has no income, or you're taxed jointly.",
-		/** Draft (#447): LHDN's Category 3 takes in single parents (pcb.md §2). */
+		/**
+		 * Draft (#447, CR447-1): LHDN's own Category 3 wording names "single with an adopted child"
+		 * (pcb.md §2); nothing wider is claimed.
+		 */
 		divorcedHelp:
-			"Also for single parents. LHDN puts them in the same tax category.",
+			"Also for a single person with an adopted child, as LHDN groups them together.",
 	},
 	children: {
 		label: "Children under 18",
