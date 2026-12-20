@@ -40,6 +40,7 @@ otherCases({
 	removeYes: "Remove",
 	kind: "What kind?",
 	errorKind: "Please choose what kind",
+	errorZero: "Please enter an amount above RM 0.00",
 	medical: "Medical treatment",
 	dental: /^Dental check-ups and treatment, up to RM\s1,000$/,
 	dentalShort: "Dental",

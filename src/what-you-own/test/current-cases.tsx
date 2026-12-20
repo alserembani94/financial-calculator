@@ -61,6 +61,8 @@ export interface CurrentWords {
 	errorRate: string;
 	/** A year's amount over the most it takes (§24, QA315-4). */
 	errorYearTooLarge: (typed: string) => string;
+	/** An amount typed below 0.00 (#436). Draft. */
+	errorNegative: string;
 	/** The blocked note, then the language line (copy §14, §24). */
 	blocked: string;
 }
@@ -368,6 +370,31 @@ export function currentCases(W: CurrentWords) {
 						),
 				),
 			).toBeInTheDocument();
+			expect(kept()).toBeNull();
+		});
+
+		it("an amount below 0.00 paid in or taken out keeps its minus sign and says so, with focus on it (#436)", async () => {
+			await visit();
+			const user = userEvent.setup();
+			const form = await openKind(user, W.sspn);
+			await user.type(field(form, W.value), "8000");
+			await user.type(field(form, W.paidIn(2026)), "-300");
+			await user.type(field(form, W.takenOut(2026)), "-50");
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			expect(field(form, W.paidIn(2026))).toHaveFocus();
+			const errors = within(form).getAllByText(
+				(_, element) =>
+					element?.tagName === "SPAN" &&
+					norm(element.textContent ?? "") === norm(W.errorNegative) &&
+					![...element.children].some(
+						(child) => norm(child.textContent ?? "") === norm(W.errorNegative),
+					),
+			);
+			// Paid in and taken out, each its own.
+			expect(errors).toHaveLength(2);
+			await user.clear(field(form, W.paidIn(2026)));
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			expect(field(form, W.takenOut(2026))).toHaveFocus();
 			expect(kept()).toBeNull();
 		});
 

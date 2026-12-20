@@ -367,7 +367,8 @@ export const EPF = {
 	fleksibel: "Akaun Fleksibel",
 	akaun55: "Akaun 55",
 	emas: "Akaun Emas",
-	note: "EPF always stays on the list. If an account is empty, leave it at 0.00.",
+	/** Blank, as a new item's accounts open (#436, PM436-1). Draft. */
+	note: "EPF always stays on the list. If an account is empty, leave it blank.",
 	/** Asked when no age was saved with Salary's details (story 27). */
 	age: "Your age",
 	ageHelp: "EPF's accounts change at 55, so the form needs it.",
@@ -429,6 +430,7 @@ export const EPF = {
 		/** Salary's age errors, word for word. */
 		ageRequired: "Enter your age",
 		ageRange: "Enter an age from 15 to 99",
+		ageNotWhole: "Enter your age in whole years",
 	},
 } as const;
 
@@ -573,6 +575,11 @@ export const FORM = {
 	errors: {
 		empty: "Please enter the value, or remove this item.",
 		zero: `Please enter an amount above ${formatRinggit(0)}, or remove this item.`,
+		/**
+		 * An amount below 0.00 where 0.00 is allowed: EPF's accounts and amounts, a year's amount
+		 * paid in or taken out (#436). The fields keep a minus sign as typed. Draft.
+		 */
+		negative: `Please enter an amount of ${formatRinggit(0)} or more.`,
 		/** The amount typed, or units × price, as shown ("RM 100,000,000.01"). */
 		"too-large": (typed: string) =>
 			`${typed} is more than this page can keep (${formatRinggit(VALUE_MAX)} an item).`,
