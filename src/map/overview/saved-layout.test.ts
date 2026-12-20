@@ -45,6 +45,21 @@ describe("reading", () => {
 			expect(readMapLayout(text).layout).toEqual(defaultLayout());
 	});
 
+	it("a well-formed layout without version 1 is not read", () => {
+		const arranged = {
+			desktop: { order: [{ id: "tax", w: 2, h: 1 }], hidden: ["owe"] },
+			phone: { order: [{ id: "tax", w: 2, h: 1 }], hidden: [] },
+		};
+		for (const version of [undefined, 0, "1", 1.5, null])
+			expect(
+				readMapLayout(JSON.stringify({ version, ...arranged })).layout,
+			).toEqual(defaultLayout());
+		expect(
+			readMapLayout(JSON.stringify({ version: 1, ...arranged })).layout.desktop
+				.hidden,
+		).toEqual(["owe"]);
+	});
+
 	it("a kind that isn't a record, or has no order, reads as its usual order", () => {
 		const { layout } = readMapLayout(
 			JSON.stringify({ version: 1, desktop: "x", phone: { hidden: 3 } }),

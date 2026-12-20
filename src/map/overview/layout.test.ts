@@ -382,6 +382,22 @@ describe("neighbour", () => {
 		expect(at(up, "networth", 4).row).toBe(1);
 	});
 
+	it("down: the nearest row first, even where a row further down has a nearer column", () => {
+		// 3 columns: ow ta ta / bu bu re / ne tx tx. What you owe down: row 2 (from column 2 or 3),
+		// not row 3 for column 1.
+		const items: Item[] = [
+			{ id: "owe", w: 1, h: 1 },
+			{ id: "takehome", w: 2, h: 1 },
+			{ id: "buffer", w: 2, h: 1 },
+			{ id: "retire", w: 1, h: 1 },
+			{ id: "networth", w: 1, h: 1 },
+			{ id: "tax", w: 2, h: 1 },
+		];
+		expect(at(neighbour(items, "owe", "down", 3), "owe", 3)).toMatchObject({
+			row: 1,
+		});
+	});
+
 	it("the first tile can't go earlier or up, the last can't go later", () => {
 		expect(neighbour(A, "left", "left", 4)).toBe(A);
 		expect(neighbour(A, "left", "up", 4)).toBe(A);
