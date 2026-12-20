@@ -41,7 +41,8 @@ export const RESULT = {
 	about: "About",
 	pcbYear: "PCB for the year",
 	/**
-	 * How PCB for the year is worked out: Salary's a month × 12; with TP1 Yes, a month with the
+	 * How PCB for the year is worked out: Salary's a month, the year the 12 deductions LHDN's method
+	 * makes (CR443-2, draft); with TP1 Yes, a month with the
 	 * reliefs on Form TP1; with a relief PCB counts without TP1 (a disabled person's), a month with
 	 * it, so not Salary's figure (CR329-3); with zakat the employer takes off PCB, less it a month
 	 * (#329, draft but the first). From a prefilled link's salary, it says so (PM332-4, draft).
@@ -58,15 +59,18 @@ export const RESULT = {
 			how.payrollZakat === null
 				? ""
 				: `, less ${formatRinggit(how.payrollZakat)} of zakat your employer takes`;
+		// Draft (CR443-2): the year is the 12 real deductions (`pcbMonths`), not the month × 12.
+		const months =
+			"; the year adds up the 12 deductions as LHDN's method works them out, each rounded up to 5 sen";
 		return how.from === "tp1"
-			? `${formatRinggit(pcb)} a month with the reliefs on your Form TP1${zakat}, × 12`
+			? `${formatRinggit(pcb)} a month with the reliefs on your Form TP1${zakat}${months}`
 			: how.from === "withoutTp1"
-				? `${formatRinggit(pcb)} a month with the reliefs PCB counts without Form TP1${zakat}, × 12`
+				? `${formatRinggit(pcb)} a month with the reliefs PCB counts without Form TP1${zakat}${months}`
 				: how.payrollZakat !== null
-					? `${formatRinggit(pcb)} a month${zakat}, × 12`
+					? `${formatRinggit(pcb)} a month${zakat}${months}`
 					: how.link
-						? `From the link's salary: ${formatRinggit(pcb)} a month × 12`
-						: `From Salary: ${formatRinggit(pcb)} a month × 12`;
+						? `From the link's salary: ${formatRinggit(pcb)} a month${months}`
+						: `From Salary: ${formatRinggit(pcb)} a month${months}`;
 	},
 	taxAfter: "Tax after reliefs",
 	taxAfterNote: "After your reliefs, donations and rebates",

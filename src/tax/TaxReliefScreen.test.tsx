@@ -141,7 +141,7 @@ describe("Tax relief, with a saved salary (#326)", () => {
 					"Possible refund when you file",
 					"About RM 38.50",
 					"This is an estimate. LHDN decides what counts when it assesses your return.",
-					"PCB for the year RM 2,490.00 From Salary: RM 207.50 a month × 12",
+					"PCB for the year RM 2,490.00 From Salary: RM 207.50 a month; the year adds up the 12 deductions as LHDN's method works them out, each rounded up to 5 sen",
 					"Tax after reliefs RM 2,451.50 After your reliefs, donations and rebates",
 					"How this is worked out",
 					"Your payslip's PCB uses LHDN's month-by-month method and rounding, so the year's real PCB can differ a little.",
@@ -251,7 +251,7 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		expect(read(sources)).toContain(
 			"Checked 12 December 2026. PPZ, Zakat on income, and the nisab for each year (opens in a new tab) Checked 5 November 2026.",
 		);
-		// Not yet answered, nothing changes. PCB RM 387.50 × 12 = RM 4,650.00; the tax after reliefs is RM 4,583.50.
+		// Not yet answered, nothing changes. PCB RM 387.50 a month, RM 4,650.00 in the year; the tax after reliefs is RM 4,583.50.
 		expect(figure("pcb-year")).toHaveAttribute("data-sen", "465000");
 		expect(figure("tax-after")).toHaveAttribute("data-sen", "458350");
 		expect(refund()).toBe("About RM 66.50");

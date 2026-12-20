@@ -185,15 +185,38 @@ export function annualTax(input: TaxInput): Sen {
 export const PCB_MINIMUM: Sen = 1000;
 
 /**
- * A month's PCB from the year's tax, as LHDN's rounding rules take it (docs/research/pcb.md §3.6):
- * the tax ÷ 12, cut to the sen; nothing when that is under `PCB_MINIMUM`, tested before zakat and
- * before rounding; less the month's zakat taken through payroll, never below 0; then rounded up
- * to the next 5 sen, once, on what is payable.
+ * A steady salary's PCB for an average month: the year's tax ÷ 12, cut to the sen, rounded up to
+ * the next 5 sen (docs/research/pcb.md §3.6). Not zeroed under `PCB_MINIMUM`: LHDN deducts nothing
+ * in a month under it, but the months after take it in (§3.11), so the average stays the year's
+ * figure. `pcbMonths` gives the 12 deductions themselves.
  */
-export function pcbPayable(annualTax: Sen, zakat: Sen = 0): Sen {
-	const month = Math.floor(annualTax / 12);
-	if (month < PCB_MINIMUM) return 0;
-	return Math.ceil(Math.max(0, month - zakat) / 5) * 5;
+export function pcbPayable(annualTax: Sen): Sen {
+	return Math.ceil(Math.floor(annualTax / 12) / 5) * 5;
+}
+
+/**
+ * A steady salary's 12 months of PCB, January first, as LHDN's computerised method takes them
+ * (docs/research/pcb.md §3.2 steps 5–8): each month the year's tax less what's been deducted and
+ * the zakat taken so far, ÷ the months left, cut to the sen; nothing when that is under
+ * `PCB_MINIMUM`, tested before zakat and rounding; less the month's zakat through payroll, never
+ * below 0; rounded up to the next 5 sen, once.
+ */
+export function pcbMonths(
+	annualTax: Sen,
+	zakatByMonth: readonly Sen[] = Array(12).fill(0),
+): Sen[] {
+	let deducted = 0;
+	let zakatSoFar = 0;
+	return zakatByMonth.map((zakat, month) => {
+		const raw = Math.floor(
+			(annualTax - (zakatSoFar + deducted)) / (zakatByMonth.length - month),
+		);
+		const payable =
+			raw < PCB_MINIMUM ? 0 : Math.ceil(Math.max(0, raw - zakat) / 5) * 5;
+		deducted += payable;
+		zakatSoFar += zakat;
+		return payable;
+	});
 }
 
 /**

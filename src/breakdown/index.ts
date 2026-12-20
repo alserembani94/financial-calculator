@@ -18,6 +18,7 @@ import {
 	isMaritalStatus,
 	type MaritalStatus,
 	PCB_MINIMUM,
+	pcbMonths,
 	pcbPayable,
 	socso,
 	zakatAnnual,
@@ -29,6 +30,7 @@ export {
 	isYear,
 	LATEST_YEAR,
 	PCB_MINIMUM,
+	pcbMonths,
 	pcbPayable,
 	YEARS,
 	type Year,
@@ -86,8 +88,9 @@ export interface Breakdown {
 	socso: Part<SocsoReason> & { skbbk: Sen };
 	eis: Part<EisReason>;
 	/**
-	 * "none": no tax for the year. "under-minimum": some tax, but under `PCB_MINIMUM` a month, so
-	 * none is deducted.
+	 * "none": no tax for the year. "under-minimum": some tax, but the year's tax ÷ 12 is under
+	 * `PCB_MINIMUM`, so LHDN deducts nothing in such a month and takes it later in the year.
+	 * `amount` is still the average month.
 	 */
 	pcb: { amount: Sen; annualTax: Sen; reasons: PcbReason[] };
 	totalDeductions: Sen;
@@ -172,7 +175,12 @@ export function breakdown(details: Details, options: Options): Breakdown {
 		pcb: {
 			amount: pcb,
 			annualTax: tax,
-			reasons: tax === 0 ? ["none"] : pcb === 0 ? ["under-minimum"] : [],
+			reasons:
+				tax === 0
+					? ["none"]
+					: Math.floor(tax / 12) < PCB_MINIMUM
+						? ["under-minimum"]
+						: [],
 		},
 		totalDeductions,
 		takeHome,

@@ -121,13 +121,30 @@ def annual_tax(gross, employee_epf, status="single", children=0, relief_extra=D(
 PCB_MINIMUM = D(10)  # LHDN PCB spec 2026 §E.2; Rules 1994 Schedule para 5(4). pcb.md §3.6
 
 
+def round_up_5_sen(x):
+    return (x * 20).to_integral_value(rounding=ROUND_CEILING) / 20
+
+
 def pcb_payable(tax, zakat=D(0)):
-    """A month's PCB from the year's tax, as LHDN rounds it (pcb.md §3.6): tax / 12 cut to the sen;
-    0 under RM10, tested before zakat and rounding; less zakat, never below 0; up to the next 5 sen."""
-    month = t2(tax / 12)
-    if month < PCB_MINIMUM:
-        return D(0)
-    return (max(D(0), month - zakat) * 20).to_integral_value(rounding=ROUND_CEILING) / 20
+    """An average month's PCB from the year's tax (pcb.md §3.6): tax / 12 cut to the sen, less the month's
+    zakat, never below 0, up to the next 5 sen. Not zeroed under RM10: the months after take it in (§3.11);
+    pcb_months gives the deductions themselves."""
+    return round_up_5_sen(max(D(0), t2(tax / 12) - zakat))
+
+
+def pcb_months(tax, zakat_by_month=(D(0),) * 12):
+    """A steady salary's 12 deductions as LHDN's computerised method takes them (pcb.md §3.2 steps 5-8):
+    raw = (tax - (Z + X)) / months left, cut to the sen; 0 under RM10, tested before zakat and rounding;
+    less the month's zakat, never below 0; up to the next 5 sen, once."""
+    x = z = D(0)
+    out = []
+    for m, zakat in enumerate(zakat_by_month):
+        raw = t2((tax - (z + x)) / (len(zakat_by_month) - m))
+        payable = D(0) if raw < PCB_MINIMUM else round_up_5_sen(max(D(0), raw - zakat))
+        x += payable
+        z += zakat
+        out.append(payable)
+    return out
 
 
 def breakdown(gross, age=30, year=2026, opted_out=False, status="single", children=0):

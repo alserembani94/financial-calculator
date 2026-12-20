@@ -87,21 +87,24 @@ describe("basis lines (§4.3)", () => {
 	});
 
 	// #443: LHDN's rounding (pcb.md §3.6), with its source, in English and Malay.
-	it("PCB: rounded up to 5 sen, or none under RM10 a month, with LHDN's specification", () => {
+	it("PCB: rounded up to 5 sen, and under RM10 a month taken later in the year, with LHDN's specification", () => {
 		expect(pcbBasis(run(5000).b, 2026)).toBe(
 			"Your year's tax ÷ 12, rounded up to the next 5 sen (Source: LHDN, PCB specification for 2026)",
 		);
 		expect(ms.pcbBasis(run(5000).b, 2026)).toBe(
 			"Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (Sumber: LHDN, Spesifikasi PCB bagi tahun 2026)",
 		);
-		// RM3,500: RM20 of tax a year, RM1.66 a month.
+		// RM3,500: RM20 of tax a year, RM1.66 a month: the average, rounded up, not 0 (CR443-1).
 		const under = run(3500).b;
-		expect(under.pcb).toMatchObject({ amount: 0, reasons: ["under-minimum"] });
+		expect(under.pcb).toMatchObject({
+			amount: 170,
+			reasons: ["under-minimum"],
+		});
 		expect(plain(pcbBasis(under, 2025))).toBe(
-			"Your year's tax ÷ 12 is under RM 10.00 a month, so none is deducted (Source: LHDN, PCB specification for 2025)",
+			"Your year's tax ÷ 12, rounded up to the next 5 sen (Source: LHDN, PCB specification for 2025). LHDN deducts nothing in a month under RM 10.00, so the tax is deducted later in the year instead",
 		);
 		expect(plain(ms.pcbBasis(under, 2025))).toBe(
-			"Cukai setahun anda ÷ 12 kurang daripada RM 10.00 sebulan, jadi tiada PCB dipotong (Sumber: LHDN, Spesifikasi PCB bagi tahun 2025)",
+			"Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (Sumber: LHDN, Spesifikasi PCB bagi tahun 2025). LHDN tidak memotong PCB bagi bulan yang potongannya kurang daripada RM 10.00, jadi cukai ini dipotong pada bulan-bulan kemudian dalam tahun itu",
 		);
 		expect(run(1700).b.pcb.reasons).toEqual(["none"]);
 		expect(ms.pcbBasis(run(1700).b, 2026)).toBe("Tiada cukai pada gaji ini");

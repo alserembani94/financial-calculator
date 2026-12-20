@@ -29,6 +29,7 @@ import {
 	annualTax,
 	CATEGORY,
 	type MaritalStatus,
+	pcbMonths,
 	pcbPayable,
 	reliefs,
 	taxRow,
@@ -554,7 +555,10 @@ export interface TaxYear {
 	 * employer knows, TP1 or not (it has no TP1 item), so the result says so either way.
 	 */
 	disabledInPcb: boolean;
-	/** PCB for the year: `pcb`, less zakat taken through payroll, never below 0, × 12. */
+	/**
+	 * PCB for the year: the 12 months LHDN's method deducts on `pcb`'s tax, each less that month's
+	 * zakat taken through payroll, never below 0 (`pcbMonths`).
+	 */
 	pcbYear: Sen;
 	/** The year's tax with every relief, donation and rebate counted, never below 0. */
 	taxAfter: Sen;
@@ -605,7 +609,7 @@ export function taxAtRates(year: Year, P: Sen): Sen {
  *   (`inPcbWithoutTp1`) is in PCB either way.
  * - Zakat is a rebate, counted once. Taken off PCB by the employer (through payroll, or declared
  *   on Form TP1, CR329-1), each month's PCB is lower by that month's zakat, never below 0, as
- *   payroll does, and the tax after reliefs is lower by the year's zakat, so it adds nothing to the
+ *   payroll does (`pcbMonths`), and the tax after reliefs is lower by the year's zakat, so it adds nothing to the
  *   refund. Paid by the person, the tax after reliefs is lower by the same year's zakat. Not yet
  *   answered, it counts nothing: never overstate the refund.
  */
@@ -661,11 +665,13 @@ export function workOut(
 	const payroll = zakat !== null && paid === "payroll";
 	const zakatInPcb = payroll ? zakat.year : 0;
 	const zakatRebate = zakat !== null && paid !== null ? zakat.year : 0;
-	// Through payroll, each month's PCB is lower by that month's zakat, never below 0, before the
-	// round-up to 5 sen (`pcbPayable`).
-	const pcbYear = payroll
-		? zakat.byMonth.reduce((total, z) => total + pcbPayable(pcbTax, z), 0)
-		: pcb * 12;
+	// The 12 deductions as LHDN's method takes them, each month evening out what's been deducted
+	// (`pcbMonths`), so rounding never adds to the refund (CR443-2). Through payroll, each month's
+	// PCB is lower by that month's zakat, never below 0, before the round-up to 5 sen.
+	const pcbYear = pcbMonths(pcbTax, payroll ? zakat.byMonth : undefined).reduce(
+		(total, month) => total + month,
+		0,
+	);
 
 	const allReliefs = reliefs({ ...input, extraRelief: socsoEis + added });
 	const salaryYear = salary * 12;

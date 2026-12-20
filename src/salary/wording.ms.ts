@@ -154,9 +154,10 @@ export const pcbBasis: Words<typeof en.pcbBasis> = (b, year) => {
 	const { reasons } = b.pcb;
 	if (reasons.includes("none")) return "Tiada cukai pada gaji ini";
 	const source = `${CONTROLS.source}: ${sourcePublisher("lhdn")}, ${sourceTitle("lhdn", year)}`;
+	const basis = `Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (${source})`;
 	if (reasons.includes("under-minimum"))
-		return `Cukai setahun anda ÷ 12 kurang daripada ${formatRinggit(PCB_MINIMUM)} sebulan, jadi tiada PCB dipotong (${source})`;
-	return `Cukai setahun anda ÷ 12, dibundarkan ke atas kepada 5 sen berikutnya (${source})`;
+		return `${basis}. LHDN tidak memotong PCB bagi bulan yang potongannya kurang daripada ${formatRinggit(PCB_MINIMUM)}, jadi cukai ini dipotong pada bulan-bulan kemudian dalam tahun itu`;
+	return basis;
 };
 
 /** The notes that change this result, in the English module's order, under the same ids. */

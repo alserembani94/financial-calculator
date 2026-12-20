@@ -1,7 +1,7 @@
 // Tax relief's Commitments lines (#330, spec #305 stories 36-47, decided on #291): which lines are
 // asked and what each offers, the year's figure and its override, answers kept by line id + kind
 // (+ purpose), and the answered lines counted under their reliefs beside what's added on the page.
-// The married example's refund, RM1,007.40 (#297), is worked by hand below.
+// The married example's refund, RM1,007.00 (#297; RM1,007.40 before CR443-2), is worked by hand below.
 
 import { describe, expect, it } from "vitest";
 import { YEARS } from "#/breakdown";
@@ -254,7 +254,7 @@ describe("what counts (#291.4, #291.7)", () => {
 	});
 });
 
-describe("the married example (#297): refund RM1,007.40", () => {
+describe("the married example (#297): refund RM1,007.00", () => {
 	// Married, spouse working, 1 child, RM6,000 a month, 32, for 2026, TP1 No: the prototype's
 	// example (tax-relief prototype patch, `?case=example`), with its Commitments lines answered as
 	// it had them and the house loan left unanswered.
@@ -337,10 +337,11 @@ describe("the married example (#297): refund RM1,007.40", () => {
 		// Chargeable RM46,050: RM600 on the first RM35,000, 6% of RM11,050 is RM663: RM1,263.
 		expect(w.working.chargeable).toBe(4_605_000);
 		expect(w.taxAfter).toBe(126_300);
-		// PCB RM189.16 a month, up to RM189.20 (#443), × 12 = RM2,270.40; RM2,270.40 - RM1,263.00 = RM1,007.40.
+		// PCB RM189.16 a month, up to RM189.20 (#443); the 12 months as LHDN's method takes them come
+		// to RM2,270.00, the year's tax (CR443-2); RM2,270.00 - RM1,263.00 = RM1,007.00.
 		expect(from.pcb).toBe(18_920);
-		expect(w.pcbYear).toBe(227_040);
-		expect(w.refund).toBe(100_740);
+		expect(w.pcbYear).toBe(227_000);
+		expect(w.refund).toBe(100_700);
 		// Limits used lists each source under its relief.
 		const childcare = w.limits.find((l) => l.relief === "childcare");
 		expect(childcare?.entries.map((e) => e.line?.name)).toEqual(["Taska"]);
@@ -361,7 +362,7 @@ describe("the married example (#297): refund RM1,007.40", () => {
 		const sources = commitmentSources(askedLines(emptyRecord(), 2026, LINES));
 		expect(sources).toEqual([]);
 		expect(workOut(from, [...ENTRIES, ...sources]).refund).toBeLessThan(
-			100_740,
+			100_700,
 		);
 	});
 });

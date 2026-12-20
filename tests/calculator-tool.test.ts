@@ -657,8 +657,10 @@ describe("the full breakdown (#239)", () => {
 		expect(young.eis.reasons).toEqual(["under-18"]);
 		expect(young.notes.map((note) => note.id)).toContain("under-18");
 		const under = await call({ gross: 3500, age: 30, status: "single" });
-		expect(under.pcb).toMatchObject({ sen: 0, reasons: ["under-minimum"] });
-		expect(under.pcb.basis).toContain("so none is deducted");
+		expect(under.pcb).toMatchObject({ sen: 170, reasons: ["under-minimum"] });
+		expect(under.pcb.basis).toContain(
+			"so the tax is deducted later in the year instead",
+		);
 		expect((await call(BASIC)).pcb.basis).toContain(
 			"rounded up to the next 5 sen (Source: LHDN, PCB specification for",
 		);

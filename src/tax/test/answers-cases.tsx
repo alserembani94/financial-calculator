@@ -410,11 +410,11 @@ export function answersCases(W: AnswersWords) {
 			).toBeInTheDocument();
 			const user = userEvent.setup();
 			await user.click(within(group).getByRole("radio", { name: W.tp1Yes }));
-			// PCB RM2,121.50 ÷ 12 = RM176.79, up to RM176.80 a month (#443), × 12: RM2,121.60;
-			// tax RM2,011.50.
-			expect(sen("pcb-year")).toBe("212160");
+			// PCB RM2,121.50 ÷ 12 = RM176.79, up to RM176.80 a month (#443); the 12 months come to
+			// RM2,121.50 (CR443-2); tax RM2,011.50.
+			expect(sen("pcb-year")).toBe("212150");
 			expect(sen("tax-after")).toBe("201150");
-			expect(sen("refund")).toBe("11010");
+			expect(sen("refund")).toBe("11000");
 			expect(pcbNote()).toBe(W.pcbTp1("RM 176.80"));
 			expect(pageText()).toContain(W.resultTp1Yes);
 			expect(kept().years[2026].tp1).toBe("yes");
@@ -460,8 +460,8 @@ export function answersCases(W: AnswersWords) {
 				},
 			});
 			await visit();
-			// Only PCB's round-up to 5 sen (#443): RM204.30 × 12 against RM2,451.50.
-			expect(sen("refund")).toBe("10");
+			// PCB's round-up to 5 sen evens out over the year (CR443-2): nothing back.
+			expect(sen("refund")).toBe("0");
 			expect(pageText()).toContain(W.resultTp1Yes);
 			expect(pageText()).not.toContain(W.resultNone);
 		});
@@ -492,7 +492,7 @@ export function answersCases(W: AnswersWords) {
 			await user.click(
 				within(group).getByRole("radio", { name: W.zakatPayroll }),
 			);
-			// (RM207.50 − RM108.50) × 12 = RM1,188; RM2,451.50 − RM1,302 = RM1,149.50.
+			// (RM207.50 − RM108.50) a month: RM1,188 in the year; RM2,451.50 − RM1,302 = RM1,149.50.
 			expect(sen("pcb-year")).toBe("118800");
 			expect(sen("tax-after")).toBe("114950");
 			expect(sen("refund")).toBe("3850");

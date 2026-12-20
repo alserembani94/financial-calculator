@@ -32,15 +32,17 @@ export const RESULT: Words<typeof en.RESULT> = {
 			how.payrollZakat === null
 				? ""
 				: `, tolak zakat ${formatRinggit(how.payrollZakat)} yang dipotong oleh majikan`;
+		const months =
+			"; jumlah setahun ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen";
 		return how.from === "tp1"
-			? `${formatRinggit(pcb)} sebulan dengan pelepasan dalam Borang TP1 anda${zakat}, × 12`
+			? `${formatRinggit(pcb)} sebulan dengan pelepasan dalam Borang TP1 anda${zakat}${months}`
 			: how.from === "withoutTp1"
-				? `${formatRinggit(pcb)} sebulan dengan pelepasan yang dikira dalam PCB tanpa Borang TP1${zakat}, × 12`
+				? `${formatRinggit(pcb)} sebulan dengan pelepasan yang dikira dalam PCB tanpa Borang TP1${zakat}${months}`
 				: how.payrollZakat !== null
-					? `${formatRinggit(pcb)} sebulan${zakat}, × 12`
+					? `${formatRinggit(pcb)} sebulan${zakat}${months}`
 					: how.link
-						? `Daripada gaji dalam pautan: ${formatRinggit(pcb)} sebulan × 12`
-						: `Daripada Gaji: ${formatRinggit(pcb)} sebulan × 12`;
+						? `Daripada gaji dalam pautan: ${formatRinggit(pcb)} sebulan${months}`
+						: `Daripada Gaji: ${formatRinggit(pcb)} sebulan${months}`;
 	},
 	taxAfter: "Cukai selepas pelepasan",
 	taxAfterNote: "Selepas pelepasan, derma dan rebat anda",

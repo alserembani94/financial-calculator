@@ -144,7 +144,7 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 					"Anggaran bayaran balik semasa mengisi borang cukai",
 					"Lebih kurang RM 38.50",
 					"Ini anggaran. LHDN yang menentukan apa yang diterima semasa menilai borang cukai anda.",
-					"PCB setahun RM 2,490.00 Daripada Gaji: RM 207.50 sebulan × 12",
+					"PCB setahun RM 2,490.00 Daripada Gaji: RM 207.50 sebulan; jumlah setahun ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen",
 					"Cukai selepas pelepasan RM 2,451.50 Selepas pelepasan, derma dan rebat anda",
 					"Cara ia dikira",
 					"PCB dalam slip gaji anda dikira bulan demi bulan dengan kaedah dan pembundaran LHDN, jadi PCB sebenar bagi setahun mungkin berbeza sedikit.",

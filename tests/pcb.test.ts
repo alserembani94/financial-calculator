@@ -3,8 +3,9 @@
 import { describe, expect, it } from "vitest";
 import { residentBrackets as brackets2025 } from "../docs/research/data/tax-ya2025.json";
 import { residentBrackets as brackets2026 } from "../docs/research/data/tax-ya2026.json";
+import { breakdown, DEFAULT_OPTIONS } from "../src/breakdown";
 import { CONFIG, PCB_TABLE_1 } from "../src/breakdown/data";
-import { PCB_MINIMUM, pcbPayable } from "../src/breakdown/rules";
+import { PCB_MINIMUM, pcbMonths, pcbPayable } from "../src/breakdown/rules";
 import { calculator, type MaritalStatus, rm } from "./calculator";
 
 // The year's tax brackets, which LHDN's table is built from. The app reads only the table.
@@ -126,7 +127,7 @@ describe("PCB: reliefs", () => {
 describe("PCB: annual tax and the monthly figure", () => {
 	it.each([
 		[2000, "0", "0"],
-		[3500, "20", "0"],
+		[3500, "20", "1.70"],
 		[4000, "200", "16.70"],
 		[4001, "600.72", "50.10"],
 		[5000, "1320", "110.00"],
@@ -161,29 +162,98 @@ describe("PCB: LHDN's rounding and minimum (pcb.md §3.6, spec 2026 §E; #443)",
 		// RM200 a year is 16.666… a month: cut to 16.66, up to 16.70 (not 16.67 half up).
 		expect(pcbPayable(rm(200))).toBe(rm("16.70"));
 	});
-	it("takes nothing under RM10 a month, tested before rounding: 9.97 is 0, 10.00 is 10.00", () => {
+	it("keeps an average month under RM10, rounded up: the months after take it in (CR443-1)", () => {
 		expect(PCB_MINIMUM).toBe(rm(10));
-		expect(pcbPayable(year("9.97"))).toBe(0);
-		expect(pcbPayable(year("9.99") + 11)).toBe(0);
-		expect(pcbPayable(year("10.00"))).toBe(rm(10));
+		expect(pcbPayable(year("9.97"))).toBe(rm(10));
+		expect(pcbPayable(year("1.66"))).toBe(rm("1.70"));
+		expect(pcbPayable(11)).toBe(0);
 		expect(pcbPayable(0)).toBe(0);
 	});
-	it("takes zakat off after the RM10 test, never below 0, and rounds once on what is left", () => {
-		expect(pcbPayable(year("12.00"), rm(5))).toBe(rm(7));
-		expect(pcbPayable(year("100.00"), rm("33.33"))).toBe(rm("66.70"));
-		expect(pcbPayable(year("50.00"), rm(80))).toBe(0);
-		expect(pcbPayable(year("9.97"), rm(5))).toBe(0);
-	});
-	it("in the breakdown: RM3,777 takes nothing (9.97 a month); RM3,778 takes RM10.00", () => {
-		expect(pcb(3777)).toBe(0);
+	it("in the breakdown: RM3,777 averages 9.97 a month, shown as 10.00 with the under-RM10 reason; RM3,778 is 10.00", () => {
+		const b = (salary: number) =>
+			calculator.breakdown({ salary: rm(salary), age: 30, year: 2026 });
+		expect(pcb(3777)).toBe(rm(10));
 		expect(pcb(3778)).toBe(rm(10));
+		const reasons = (salary: number) =>
+			breakdown(
+				{ salary: rm(salary), age: 30, status: "single", children: 0 },
+				{ ...DEFAULT_OPTIONS, year: 2026 },
+			).pcb.reasons;
+		expect(reasons(3777)).toEqual(["under-minimum"]);
+		expect(reasons(3778)).toEqual([]);
+		const raw = (salary: number) => b(salary).annualTax;
+		expect(Math.floor(raw(3777) / 12)).toBe(rm("9.97"));
+		expect(Math.floor(raw(3778) / 12)).toBe(rm(10));
+	});
+});
+
+describe("PCB: the 12 months as LHDN's method deducts them (pcb.md §3.2 steps 5–8; CR443-2)", () => {
+	const total = (months: number[]) => months.reduce((a, m) => a + m, 0);
+	const year = (month: string) => rm(month) * 12;
+	it("adds up to the year's tax, or up to 4 sen over, where the months are RM10 or more", () => {
+		// RM2,121.50: 10 months of 176.80, then 176.75 twice, as each month evens out the rest.
+		expect(pcbMonths(rm("2121.50"))).toEqual([
+			...Array(10).fill(rm("176.80")),
+			rm("176.75"),
+			rm("176.75"),
+		]);
+		for (let tax = rm(120); tax <= rm(20000); tax += 997) {
+			const over = total(pcbMonths(tax)) - tax;
+			expect(over, `tax ${tax}`).toBeGreaterThanOrEqual(0);
+			expect(over, `tax ${tax}`).toBeLessThanOrEqual(4);
+		}
+	});
+	it("takes nothing in a month under RM10, tested before rounding, so the low bands pay later (pcb.md §3.11)", () => {
+		// RM3,500 single: RM20 a year: nothing January to October, then RM10.00 twice.
+		expect(pcbMonths(rm(20))).toEqual([...Array(10).fill(0), rm(10), rm(10)]);
+		expect(pcbMonths(tax(3500))).toEqual([
+			...Array(10).fill(0),
+			rm(10),
+			rm(10),
+		]);
+		// RM3,700: nothing for 3 months, then 10.20–10.25 from April, RM92.00 in the year.
+		const at3700 = pcbMonths(tax(3700));
+		expect(at3700.slice(0, 3)).toEqual([0, 0, 0]);
+		expect(at3700[3]).toBeGreaterThanOrEqual(rm("10.20"));
+		expect(total(at3700)).toBe(rm(92));
+		// 9.97 a month is under RM10 until the months left are few enough.
+		expect(pcbMonths(year("9.97"))[0]).toBe(0);
+		expect(pcbMonths(year("10.00"))).toEqual(Array(12).fill(rm(10)));
+		// A year's tax under RM10 is never deducted.
+		expect(total(pcbMonths(rm("9.99")))).toBe(0);
+		expect(pcbMonths(0)).toEqual(Array(12).fill(0));
+	});
+	it("takes payroll zakat off after the RM10 test, never below 0, and rounds once on what is left (spec §E.5)", () => {
+		const flat = (zakat: number) => Array(12).fill(zakat);
+		// RM12 a month, RM5 of zakat: 7.00 is still deducted, as its month passed the RM10 test.
+		expect(pcbMonths(year("12.00"), flat(rm(5)))[0]).toBe(rm(7));
+		// 100.00 − 33.33 = 66.67, up to 66.70.
+		expect(pcbMonths(year("100.00"), flat(rm("33.33")))[0]).toBe(rm("66.70"));
+		// Zakat above the month: nothing, never below 0.
+		expect(pcbMonths(year("50.00"), flat(rm(80)))).toEqual(flat(0));
+		// Under RM10 before zakat: nothing, whatever the zakat.
+		expect(pcbMonths(year("9.97"), flat(rm(5)))[0]).toBe(0);
+		// The year: the tax less the year's zakat, to within the round-up.
+		const months = pcbMonths(rm(2490), flat(rm("83.33")));
+		expect(
+			total(months) - (rm(2490) - rm("83.33") * 12),
+		).toBeGreaterThanOrEqual(0);
+		expect(total(months) - (rm(2490) - rm("83.33") * 12)).toBeLessThanOrEqual(
+			4,
+		);
+	});
+	it("takes each month's zakat as it is paid: a month without it is a month in full", () => {
+		const zakat = [...Array(10).fill(rm(100)), 0, 0];
+		const months = pcbMonths(rm(2490), zakat);
+		expect(months[0]).toBe(rm("107.50"));
+		expect(total(months)).toBe(rm(2490) - rm(1000));
 	});
 });
 
 describe("PCB: marital status and children (v1-baseline.md §6)", () => {
 	const table: [number, string, string[], string[]][] = [
-		[3500, "0", ["0", "0", "0", "0"], ["0", "0", "0", "0"]],
-		[4000, "16.70", ["16.70", "11.70", "0", "0"], ["0", "0", "0", "0"]],
+		[3500, "1.70", ["1.70", "0", "0", "0"], ["0", "0", "0", "0"]],
+		[4000, "16.70", ["16.70", "11.70", "6.70", "1.70"], ["0", "0", "0", "0"]],
 		[
 			4500,
 			"80.00",
@@ -244,10 +314,10 @@ describe("PCB: marital status and children (v1-baseline.md §6)", () => {
 		return null;
 	};
 	it.each([
-		["single", 0, 3778],
-		["married-spouse-working", 1, 3945],
-		["married-spouse-working", 2, 4112],
-		["married-spouse-working", 3, 4278],
+		["single", 0, 3445],
+		["married-spouse-working", 1, 3612],
+		["married-spouse-working", 2, 3779],
+		["married-spouse-working", 3, 3945],
 		["married-spouse-not-working", 0, 4334],
 		["married-spouse-not-working", 1, 4501],
 		["married-spouse-not-working", 2, 4667],

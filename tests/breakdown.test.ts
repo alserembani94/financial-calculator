@@ -55,11 +55,11 @@ describe("Breakdown: how the totals are made", () => {
 		}
 	});
 
-	it("PCB is the year's tax / 12, cut to the sen; none under RM10, else up to the next 5 sen (N2, #443)", () => {
+	it("PCB is the year's tax / 12, cut to the sen, up to the next 5 sen, also under RM10 (N2, #443, CR443-1)", () => {
 		for (const [salary, age, year, status] of cases) {
 			const r = b(salary, { age, year, status, children: 1 });
 			const month = Math.floor(r.annualTax / 12);
-			expect(r.pcb).toBe(month < 1000 ? 0 : Math.ceil(month / 5) * 5);
+			expect(r.pcb).toBe(Math.ceil(month / 5) * 5);
 		}
 	});
 
@@ -78,7 +78,7 @@ describe("Breakdown: v1-baseline.md worked figures (age 30, single, 2026)", () =
 		[2000, "220", "24.40", "3.90", "0", "1751.70", "2298.05"],
 		[2500, "275", "30.60", "4.90", "0", "2189.50", "2872.75"],
 		[3000, "330", "36.90", "5.90", "0", "2627.20", "3447.55"],
-		[3500, "385", "43.10", "6.90", "0", "3065.00", "4022.25"],
+		[3500, "385", "43.10", "6.90", "1.70", "3063.30", "4022.25"],
 		[4000, "440", "49.40", "7.90", "16.70", "3486.00", "4597.05"],
 		[4500, "495", "55.60", "8.90", "80.00", "3860.50", "5171.75"],
 		[5000, "550", "61.90", "9.90", "110.00", "4268.20", "5746.55"],
@@ -157,7 +157,7 @@ describe("Breakdown: findings for a salary negotiation (v1-baseline.md §7)", ()
 		children = 0,
 	) => b(salary, { status, children }).takeHome;
 
-	it("take-home falls at 1,416 of the 28,300 RM1 steps from RM1,700 to RM30,000", () => {
+	it("take-home falls at 1,415 of the 28,300 RM1 steps from RM1,700 to RM30,000", () => {
 		let falls = 0;
 		let prev = takeHome(1700);
 		for (let s = 1701; s <= 30000; s++) {
@@ -165,7 +165,7 @@ describe("Breakdown: findings for a salary negotiation (v1-baseline.md §7)", ()
 			if (now < prev) falls++;
 			prev = now;
 		}
-		expect(falls).toBe(1416);
+		expect(falls).toBe(1415);
 	});
 
 	it("RM4,000 -> RM4,001 loses RM36.80 (the rebate ends) and recovers at RM4,045", () => {

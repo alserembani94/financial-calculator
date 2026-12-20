@@ -168,9 +168,11 @@ export function pcbBasis(b: Breakdown, year: Year) {
 	const { reasons } = b.pcb;
 	if (reasons.includes("none")) return "No tax at this salary";
 	const source = `${CONTROLS.source}: ${sourcePublisher("lhdn")}, ${sourceTitle("lhdn", year)}`;
+	const basis = `Your year's tax ÷ 12, rounded up to the next 5 sen (${source})`;
+	// Draft (CR443-1): the average stays; payroll takes it in later months (pcb.md §3.11).
 	if (reasons.includes("under-minimum"))
-		return `Your year's tax ÷ 12 is under ${formatRinggit(PCB_MINIMUM)} a month, so none is deducted (${source})`;
-	return `Your year's tax ÷ 12, rounded up to the next 5 sen (${source})`;
+		return `${basis}. LHDN deducts nothing in a month under ${formatRinggit(PCB_MINIMUM)}, so the tax is deducted later in the year instead`;
+	return basis;
 }
 
 export interface Note {

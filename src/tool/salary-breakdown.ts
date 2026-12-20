@@ -234,7 +234,7 @@ export const salaryBreakdownOutput = z.object({
 	),
 	pcb: deduction(
 		["none", "under-minimum"],
-		`PCB, monthly tax deduction: the year's tax ÷ 12, rounded up to the next 5 sen; none under ${formatRinggit(PCB_MINIMUM)} a month.`,
+		`PCB, monthly tax deduction, for an average month: the year's tax ÷ 12, cut to the sen, then rounded up to the next 5 sen. "under-minimum": that is under ${formatRinggit(PCB_MINIMUM)}, and LHDN deducts nothing in a month under it, so the tax is deducted later in the year instead.`,
 	),
 	totalDeductions: amount,
 	takeHome: amount.describe("Take-home: gross less EPF, SOCSO, EIS and PCB."),

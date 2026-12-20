@@ -36,7 +36,7 @@ Everything after salary and age has a default, so someone can still get a result
 | Salary is entered without allowances, so v1 never has to decide whether an allowance is charged EPF, SOCSO, EIS or tax. All of the entered salary counts for each of them | D4, updated 2026-11-06 |
 | No bonus, overtime, commission or arrears | D4 |
 | Each year uses the rules in force at the end of that year, for all 12 months | N1 |
-| PCB is annual tax ÷ 12, rounded as LHDN rounds a month's PCB: cut to the sen, nothing under RM10, otherwise up to the next 5 sen ([pcb.md §3.6](pcb.md#36-rounding-and-minimums-spec-2026-e14-e6)) | N2; rounding from #443, 20 Dec 2026 |
+| PCB is annual tax ÷ 12 for an average month, rounded as LHDN rounds a month's PCB: cut to the sen, then up to the next 5 sen ([pcb.md §3.6](pcb.md#36-rounding-and-minimums-spec-2026-e14-e6)). Not zeroed under RM10: LHDN deducts nothing in such a month, but later months take it in ([pcb.md §3.11](pcb.md#311-recommended-simplification-for-the-app)). Tax relief adds up the 12 months as LHDN's method deducts them (pcb.md §3.2 steps 5–8) | N2; rounding from #443, 20 Dec 2026; the RM10 rule and the 12 months from CR443-1/2 |
 | Where no official value exists, use the 2026 value with a note | D6 |
 | The age given applies for the whole year | D3 |
 | Anyone under 60 joined before the age cut-offs | Assumed |
@@ -92,7 +92,8 @@ P           = salary x 12 - reliefs, cut to 2 decimals
 row         = the tax table row chosen on the whole-ringgit part of P
 annual tax  = max(0, (P - M) x R + B)     // B depends on the category
 month       = annual tax / 12, cut to the sen
-PCB         = 0 if month < 10, else month rounded up to the next 0.05   // pcb.md §3.6, #443
+PCB         = month rounded up to the next 0.05   // an average month; pcb.md §3.6, #443
+year's PCB  = the 12 months of pcb.md §3.2 steps 5-8 (each under RM10 is 0)   // Tax relief
 ```
 
 M, R and B for each category are in [pcb-spec-2026.json](data/pcb-spec-2026.json) and [pcb.md §3.5](pcb.md#35-table-1-p-m-r-b-ya2025--ya2026).
@@ -155,7 +156,7 @@ Age 30, 2026 rules. In ringgit per month. PCB is rounded as LHDN rounds it (N2),
 | 2,000 | 220.00 | 24.40 | 3.90 | 0.00 | **1,751.70** | 2,298.05 |
 | 2,500 | 275.00 | 30.60 | 4.90 | 0.00 | **2,189.50** | 2,872.75 |
 | 3,000 | 330.00 | 36.90 | 5.90 | 0.00 | **2,627.20** | 3,447.55 |
-| 3,500 | 385.00 | 43.10 | 6.90 | 0.00 | **3,065.00** | 4,022.25 |
+| 3,500 | 385.00 | 43.10 | 6.90 | 1.70 | **3,063.30** | 4,022.25 |
 | 4,000 | 440.00 | 49.40 | 7.90 | 16.70 | **3,486.00** | 4,597.05 |
 | 4,500 | 495.00 | 55.60 | 8.90 | 80.00 | **3,860.50** | 5,171.75 |
 | 5,000 | 550.00 | 61.90 | 9.90 | 110.00 | **4,268.20** | 5,746.55 |
@@ -183,8 +184,8 @@ For 2025, add back the SKBBK. For example, RM5,000 takes home RM4,305.35 in 2025
 
 | Gross | Single | Spouse works, or divorced/widowed: 0 children | 1 | 2 | 3 | Spouse doesn't work: 0 children | 1 | 2 | 3 |
 |---|---|---|---|---|---|---|---|---|---|
-| 3,500 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
-| 4,000 | 16.70 | 16.70 | 11.70 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| 3,500 | 1.70 | 1.70 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| 4,000 | 16.70 | 16.70 | 11.70 | 6.70 | 1.70 | 0.00 | 0.00 | 0.00 | 0.00 |
 | 4,500 | 80.00 | 80.00 | 70.00 | 60.00 | 16.70 | 60.00 | 0.00 | 0.00 | 0.00 |
 | 5,000 | 110.00 | 110.00 | 100.00 | 90.00 | 80.00 | 90.00 | 80.00 | 70.00 | 60.00 |
 | 6,000 | 207.50 | 207.50 | 189.20 | 170.85 | 152.50 | 170.85 | 152.50 | 134.20 | 120.00 |
@@ -217,7 +218,7 @@ Only PCB changes with marital status and children. EPF, SOCSO and EIS don't.
 
 These come straight from the rules and fit the job-offer use.
 
-- **A higher salary can mean lower take-home.** Going up by RM1 lowers take-home at 1,416 of the 28,300 steps from RM1,700 to RM30,000 (5%), because EPF and SOCSO move in bands.
+- **A higher salary can mean lower take-home.** Going up by RM1 lowers take-home at 1,415 of the 28,300 steps from RM1,700 to RM30,000 (5%), because EPF and SOCSO move in bands.
 
   | Step | Take-home | Why | Take-home recovers at |
   |---|---|---|---|
@@ -229,16 +230,18 @@ These come straight from the rules and fit the job-offer use.
 
   | Status | Children | PCB starts at | Largest fall in take-home | Recovers at |
   |---|---|---|---|---|
-  | Single, or spouse works, or divorced/widowed | 0 | RM3,778 | RM36.80, RM4,000 → RM4,001 | RM4,045 |
-  | Spouse works, or divorced/widowed | 1 | RM3,945 | RM32.40, RM4,166 → RM4,167 | RM4,209 |
-  | Spouse works, or divorced/widowed | 2 | RM4,112 | RM32.40, RM4,333 → RM4,334 | RM4,373 |
-  | Spouse works, or divorced/widowed | 3 | RM4,278 | RM36.90, RM4,500 → RM4,501 | RM4,545 |
+  | Single, or spouse works, or divorced/widowed | 0 | RM3,445 | RM36.80, RM4,000 → RM4,001 | RM4,045 |
+  | Spouse works, or divorced/widowed | 1 | RM3,612 | RM32.40, RM4,166 → RM4,167 | RM4,209 |
+  | Spouse works, or divorced/widowed | 2 | RM3,779 | RM32.40, RM4,333 → RM4,334 | RM4,373 |
+  | Spouse works, or divorced/widowed | 3 | RM3,945 | RM36.90, RM4,500 → RM4,501 | RM4,545 |
   | Spouse doesn't work | 0 | RM4,334 | RM49.05, RM4,333 → RM4,334 | RM4,393 |
   | Spouse doesn't work | 1 | RM4,501 | RM53.60, RM4,500 → RM4,501 | RM4,565 |
   | Spouse doesn't work | 2 | RM4,667 | RM49.05, RM4,666 → RM4,667 | RM4,729 |
   | Spouse doesn't work | 3 | RM4,834 | RM49.05, RM4,833 → RM4,834 | RM4,893 |
 
   Where the spouse doesn't work, PCB goes straight from RM0 to about RM50 a month at that line.
+
+  "PCB starts at" is where the average month is above 0. Under RM10 a month, LHDN deducts nothing in that month and takes the tax later in the year ([pcb.md §3.11](pcb.md#311-recommended-simplification-for-the-app)).
 - **RM5,000 is a real line for employers.** Their EPF share falls from 13% to 12% above it, so going from RM5,000 to RM5,001 costs the employer RM35.10 *less* in total.
 - **SKBBK costs up to RM44.65 a month.** That's RM37.15 at RM5,000, which is the difference opting out would make.
 - **Most zakat comes back as a tax rebate, as long as it's no more than the year's tax.** Paying yourself, the money leaves each month and the rebate arrives after e-filing. With deductions in 2026, a single person owes zakat from RM4,309 a month. It's above their tax only from RM4,309 to RM4,369, by at most RM27.42 a year.
