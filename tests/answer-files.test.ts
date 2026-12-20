@@ -893,7 +893,7 @@ describe("/llms.txt: prefilled links (#186, #207, #208)", () => {
 		];
 	};
 
-	it("ends with the section as decided on #207 and #208 word for word", () => {
+	it("ends with the section as decided on #207 and #208, and reworded after #214's round 2, word for word", () => {
 		expect(section(files["llms.txt"])).toBe(
 			[
 				"## Prefilled links",
@@ -904,7 +904,7 @@ describe("/llms.txt: prefilled links (#186, #207, #208)", () => {
 				"",
 				`\`${ORIGIN}/go/salary#gross=<monthly ringgit>&age=<years>\``,
 				"",
-				`Use \`#\`, not \`?\`. A link such as \`/go/salary?gross=8000\` opens an empty form, because the page reads only what comes after the \`#\`.`,
+				`Use \`#\`, not \`?\`. A link such as \`/go/salary?gross=8000\` opens an empty form, because the page reads only what comes after the \`#\`. Don't write a \`?\` link, even if the person asks for one: give the \`#\` link and say why.`,
 				"",
 				"You can't check a link by fetching it: the page works everything out in the person's browser, so a fetch shows no figures. Give the link to the person to open.",
 				"",
@@ -937,6 +937,8 @@ describe("/llms.txt: prefilled links (#186, #207, #208)", () => {
 				"| `wife` | Count PPZ's deduction for a wife in the zakat working (only when married) | `1` or `0` |",
 				"| `v` | Format version. Leave it out for this version | `1` |",
 				"",
+				"If the person asks about a year that isn't listed, leave `year` out (the page then uses the latest rules) and tell them that year isn't available. Don't swap in another year.",
+				"",
 				"Use `divorced-or-widowed` for someone divorced or widowed, with or without children; `single` is for someone who has never married, and children aren't counted with it.",
 				"",
 				"Gross is always monthly. If the person gives a yearly figure, divide by 12 and tell them you did.",
@@ -962,7 +964,7 @@ describe("/llms.txt: prefilled links (#186, #207, #208)", () => {
 				"",
 				"### What to tell the person",
 				"",
-				'Say something like: "Open this to see the breakdown on Petawang. Nothing is saved unless you choose to." Don\'t add advice, plans or product suggestions to the link or around it: Petawang explains and compares, and never advises.',
+				"Say something like: \"Open this to see the breakdown on Petawang. Nothing is saved unless you choose to.\" Don't add advice, plans or product suggestions to the link or around it: Petawang explains and compares, and never advises. Don't work out the figures yourself or take them from other sites: the page works them out.",
 				"",
 			].join("\n"),
 		);
@@ -1090,7 +1092,9 @@ describe("/llms.txt: prefilled links for Commitments (#229)", () => {
 		expect(section(files["llms.txt"])).toBe(`${SECTION}\n`);
 		expect(files["llms.txt"]).toContain(`${SECTION}\n### What you own\n`);
 		// After the Prefilled links section's own last part, so it reads as part of it.
-		expect(files["llms.txt"]).toContain("never advises.\n\n### Commitments\n");
+		expect(files["llms.txt"]).toContain(
+			"the page works them out.\n\n### Commitments\n",
+		);
 		// The approved wording changes from the assistants' test (#194): no "draft" in its heading.
 		expect(section(files["llms.txt"])).not.toMatch(/draft/i);
 	});
