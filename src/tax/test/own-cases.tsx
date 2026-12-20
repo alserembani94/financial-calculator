@@ -5,7 +5,7 @@
 // TaxReliefScreen.own.test.tsx runs it in English and TaxReliefScreen.own.ms.test.tsx in Malay.
 
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -31,8 +31,13 @@ export interface OwnWords {
 	no: string;
 	unanswered: string;
 	notOwnChild: string;
-	change: string;
+	/** The link's name, with the scheme's name for screen readers; `changeShown` is what shows. */
+	change: (name: string) => string;
+	changeShown: string;
 	setAside: string;
+	/** The add sheet's button, and the relief form's line once What you own's figure counts. */
+	add: string;
+	sheetOwn: string;
 	limitsOwn: (name: string, amount: string) => string;
 	zakatCoversTax: string;
 	year: string;
@@ -191,14 +196,22 @@ export function ownCases(W: OwnWords) {
 				norm(nbsp(W.yearFigure("RM 2,000.00", 2026))),
 			);
 			expect(row("epfVoluntary").textContent).toContain(W.names.epfVoluntary);
-			for (const scheme of ["sspn", "prs", "epfVoluntary"])
-				expect(
-					within(row(scheme)).getByRole("link", { name: W.change }),
-				).toHaveAttribute("href", W.ownPath);
-			// SSPN's question, unanswered: not counted.
+			// Each link names its scheme for screen readers, and shows the same words (QA439-2).
+			for (const scheme of ["sspn", "prs", "epfVoluntary"] as const) {
+				const link = within(row(scheme)).getByRole("link", {
+					name: W.change(W.names[scheme]),
+				});
+				expect(link).toHaveAttribute("href", W.ownPath);
+				const shown = link.cloneNode(true) as HTMLElement;
+				for (const hidden of shown.querySelectorAll(".sr-only"))
+					hidden.remove();
+				expect(norm(shown.textContent ?? "")).toBe(W.changeShown);
+			}
+			// SSPN's question, unanswered: not counted. It's described by the scheme's name.
 			const question = within(row("sspn")).getByRole("radiogroup", {
 				name: W.ownChild,
 			});
+			expect(question).toHaveAccessibleDescription(W.names.sspn);
 			expect(
 				within(question).getByRole("radio", { name: W.yes }),
 			).not.toBeChecked();
@@ -238,6 +251,44 @@ export function ownCases(W: OwnWords) {
 			).not.toContain("Typed SSPN");
 			// RM4,000 typed out, RM2,500 in: reliefs RM1,500 lower.
 			expect(Number(sen("reliefs"))).toBe(Number(reliefsBefore) - 150_000);
+		});
+
+		it("the add sheet's SSPN, PRS and voluntary EPF forms say when What you own's figure already counts (QA439-1)", async () => {
+			const user = userEvent.setup();
+			savedSalary();
+			saveWhatYouOwn([EPF, SSPN, PRS]);
+			await visit();
+			const ownNote = () =>
+				document.querySelector('[data-note="from-what-you-own"]');
+			const openForm = async (relief: string) => {
+				await user.click(screen.getByRole("button", { name: W.add }));
+				const dialog = screen.getByRole("dialog");
+				await user.click(
+					dialog.querySelector(
+						`button[data-relief="${relief}"]`,
+					) as HTMLElement,
+				);
+			};
+			const close = async () => {
+				await user.keyboard("{Escape}");
+				await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			};
+			// SSPN unanswered: What you own's figure doesn't count yet, so nothing to say.
+			await openForm("sspn");
+			expect(ownNote()).toBeNull();
+			await close();
+			for (const relief of ["prsDeferredAnnuity", "voluntaryEpf"]) {
+				await openForm(relief);
+				expect(ownNote()?.textContent).toBe(W.sheetOwn);
+				await close();
+			}
+			await user.click(within(row("sspn")).getByRole("radio", { name: W.yes }));
+			await openForm("sspn");
+			expect(ownNote()?.textContent).toBe(W.sheetOwn);
+			await close();
+			// No figure for medical on What you own.
+			await openForm("medical");
+			expect(ownNote()).toBeNull();
 		});
 
 		it("No: SSPN's figure isn't counted, said so, and the typed entry counts as before", async () => {

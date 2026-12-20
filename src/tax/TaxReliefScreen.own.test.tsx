@@ -19,12 +19,16 @@ ownCases({
 	no: "No",
 	unanswered: "Not counted until you choose.",
 	notOwnChild: "Not counted: SSPN relief is for savings for your own child.",
-	change: "Change on What you own",
+	change: (name) => `Change ${name} on What you own`,
+	changeShown: "Change on What you own",
 	setAside:
 		"Kept, but not counted: What you own's figure counts for this relief.",
+	add: "Add a relief",
+	sheetOwn:
+		"What you own's figure already counts for this relief. An entry here is kept, but not counted.",
 	limitsOwn: (name, amount) => `From What you own: ${name}, ${amount}`,
 	zakatCoversTax:
-		"Your zakat already brings the tax to RM 0, so more reliefs don't change this figure.",
+		"Your zakat already brings the tax to RM\u00a00, so more reliefs don't change the tax after reliefs.",
 	year: "Financial year",
 	spilled: (amount) =>
 		`From voluntary EPF, above the EPF relief's limit: ${amount}`,

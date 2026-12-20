@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { Year } from "#/breakdown";
-import { Card, Link, Radio, RadioGroup } from "#/design-system";
+import { Card, Link, Radio, RadioGroup, VisuallyHidden } from "#/design-system";
 import { usePageHref, useWords } from "#/site/page-language";
 import { WithAmount } from "./AmountText";
 import type { OwnRow } from "./own";
@@ -42,10 +42,14 @@ export function FromWhatYouOwn({
 				<ul className="flex flex-col">
 					{rows.map((row) => {
 						const name = W.names[row.scheme];
+						const nameId = `${headingId}-${row.scheme}`;
 						return (
 							<li key={row.scheme} data-own={row.scheme} className={ROW}>
 								<div className="flex flex-wrap items-baseline justify-between gap-x-3">
-									<span className="min-w-0 font-semibold wrap-break-word hyphens-auto">
+									<span
+										id={nameId}
+										className="min-w-0 font-semibold wrap-break-word hyphens-auto"
+									>
 										{name}
 									</span>
 									<span
@@ -69,6 +73,8 @@ export function FromWhatYouOwn({
 										<RadioGroup
 											name="sspn-own-child"
 											label={W.ownChild}
+											// The scheme it's asked for, for screen readers (QA439-2).
+											aria-describedby={nameId}
 											variant="segmented"
 											value={ownChild ?? null}
 											onChange={(value) => {
@@ -100,7 +106,10 @@ export function FromWhatYouOwn({
 									</>
 								) : null}
 								<p className="text-small">
-									<Link href={href("/what-you-own")}>{W.change}</Link>
+									<Link href={href("/what-you-own")}>
+										{W.change.start}
+										<VisuallyHidden> {name}</VisuallyHidden> {W.change.end}
+									</Link>
 								</p>
 							</li>
 						);

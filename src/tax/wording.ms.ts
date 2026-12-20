@@ -47,7 +47,7 @@ export const RESULT: Words<typeof en.RESULT> = {
 	taxAfterNoteZakat: "Selepas pelepasan, derma dan rebat anda, termasuk zakat",
 	// Draf (#439).
 	zakatCoversTax:
-		"Zakat anda sudah menjadikan cukai RM 0, jadi pelepasan tambahan tidak mengubah angka ini.",
+		"Zakat anda sudah mengurangkan cukai kepada RM\u00a00, jadi pelepasan tambahan tidak mengubah cukai selepas pelepasan.",
 	disabledInPcb:
 		"PCB di sini mengambil kira pelepasan orang kurang upaya, seperti dalam potongan gaji setelah majikan anda dimaklumkan. Jika majikan tidak dimaklumkan, PCB dalam slip gaji anda lebih tinggi, dan lebih banyak mungkin dikembalikan semasa anda mengisi borang cukai.",
 	estimate:
@@ -198,6 +198,9 @@ export const SHEET: Words<typeof en.SHEET> = {
 		`10% daripada ${formatRinggit(salaryYear)} ialah ${formatRinggit(cap)}`,
 	fromCommitments: (name) =>
 		`${name} anda daripada Komitmen sudah dikira di sini.`,
+	// Draf (#439).
+	fromWhatYouOwn:
+		"Angka dalam Harta anda sudah dikira bagi pelepasan ini. Entri di sini disimpan, tetapi tidak dikira.",
 	donationNoSalary: "Had 10% dikira setelah gaji anda disimpan.",
 	save: "Simpan",
 	saveChanges: "Simpan perubahan",
@@ -321,7 +324,7 @@ export const FROM_WHAT_YOU_OWN: Words<typeof en.FROM_WHAT_YOU_OWN> = {
 	unanswered: "Tidak dikira sehingga anda memilih.",
 	notOwnChild:
 		"Tidak dikira: pelepasan SSPN hanya untuk simpanan bagi anak anda sendiri.",
-	change: "Ubah di halaman Harta anda",
+	change: { start: "Ubah", end: "di halaman Harta anda" },
 };
 
 export const LIMITS: Words<typeof en.LIMITS> = {

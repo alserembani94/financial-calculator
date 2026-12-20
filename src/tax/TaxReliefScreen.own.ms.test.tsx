@@ -25,12 +25,16 @@ ownCases({
 	unanswered: "Tidak dikira sehingga anda memilih.",
 	notOwnChild:
 		"Tidak dikira: pelepasan SSPN hanya untuk simpanan bagi anak anda sendiri.",
-	change: "Ubah di halaman Harta anda",
+	change: (name) => `Ubah ${name} di halaman Harta anda`,
+	changeShown: "Ubah di halaman Harta anda",
 	setAside:
 		"Disimpan, tetapi tidak dikira: angka dalam Harta anda dikira bagi pelepasan ini.",
+	add: "Tambah pelepasan",
+	sheetOwn:
+		"Angka dalam Harta anda sudah dikira bagi pelepasan ini. Entri di sini disimpan, tetapi tidak dikira.",
 	limitsOwn: (name, amount) => `Daripada Harta anda: ${name}, ${amount}`,
 	zakatCoversTax:
-		"Zakat anda sudah menjadikan cukai RM 0, jadi pelepasan tambahan tidak mengubah angka ini.",
+		"Zakat anda sudah mengurangkan cukai kepada RM\u00a00, jadi pelepasan tambahan tidak mengubah cukai selepas pelepasan.",
 	year: "Tahun",
 	spilled: (amount) =>
 		`Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: ${amount}`,

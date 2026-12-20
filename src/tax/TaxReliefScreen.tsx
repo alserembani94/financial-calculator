@@ -488,6 +488,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				spouseFromSalary={figures ? (figures.counted.spouse ?? 0) : null}
 				salaryYear={salary ? salary.details.salary * 12 : null}
 				fromCommitments={sources}
+				setAside={setAside}
 				entries={entries}
 				onSheet={setSheet}
 				onSave={onSave}

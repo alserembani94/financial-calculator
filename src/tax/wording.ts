@@ -73,9 +73,9 @@ export const RESULT = {
 	/** Once zakat counts: it's answered how it's paid (PM329-1). */
 	taxAfterNoteZakat:
 		"After your reliefs, donations and rebates, including zakat",
-	/** Draft (#439): the zakat rebate is at least the tax before it, so reliefs change nothing. */
+	/** Draft (#439, PM439-2): the zakat rebate is at least the tax before it, so reliefs change nothing. */
 	zakatCoversTax:
-		"Your zakat already brings the tax to RM 0, so more reliefs don't change this figure.",
+		"Your zakat already brings the tax to RM\u00a00, so more reliefs don't change the tax after reliefs.",
 	estimate:
 		"This is an estimate. LHDN decides what counts when it assesses your return.",
 	/**
@@ -272,6 +272,9 @@ export const SHEET = {
 	 */
 	fromCommitments: (name: string, own: boolean) =>
 		`Your ${own ? name : inSentence(name)} from Commitments already counts here.`,
+	/** Draft (#439, QA439-1): What you own's figure counts for this relief, so an entry is set aside. */
+	fromWhatYouOwn:
+		"What you own's figure already counts for this relief. An entry here is kept, but not counted.",
 	save: "Save",
 	saveChanges: "Save changes",
 	cancel: "Cancel",
@@ -433,7 +436,8 @@ export const FROM_WHAT_YOU_OWN = {
 	no: "No",
 	unanswered: "Not counted until you choose.",
 	notOwnChild: "Not counted: SSPN relief is for savings for your own child.",
-	change: "Change on What you own",
+	/** The link under each row, with the scheme's name between, for screen readers only (QA439-2). */
+	change: { start: "Change", end: "on What you own" },
 } as const;
 
 /** "Limits used" (copy §9): what's used against each limit, as facts, never what's left to spend. */
