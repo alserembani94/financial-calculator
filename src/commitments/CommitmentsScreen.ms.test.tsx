@@ -632,7 +632,9 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 		);
 		expect(read(form)).toContain("Dikira sebagai RM 260.00 sebulan.");
 		await save(user, form);
-		expect(read(form)).toContain("Sila masukkan baki bayaran dari 1 hingga 60");
+		expect(read(form)).toContain(
+			"Sila masukkan baki bayaran sebagai nombor bulat, dari 1 hingga 60",
+		);
 		expect(englishIn(read(form))).toEqual([]);
 		expect(await axe(form)).toHaveNoViolations();
 		await user.type(
@@ -782,7 +784,7 @@ describe("Commitments in Malay: how interest is charged and loan details (#222)"
 		await user.type(months, "500");
 		await save(user, form);
 		expect(read(form)).toContain(
-			"Sila masukkan tempoh perjanjian dari 1 hingga 420 bulan",
+			"Sila masukkan tempoh perjanjian sebagai nombor bulat, dari 1 hingga 420 bulan",
 		);
 		await user.clear(months);
 		await user.type(months, "84");
@@ -860,7 +862,9 @@ describe("Commitments in Malay: how interest is charged and loan details (#222)"
 		);
 		await user.type(left, "421");
 		await save(user, form);
-		expect(read(form)).toContain("Sila masukkan baki bulan dari 1 hingga 420");
+		expect(read(form)).toContain(
+			"Sila masukkan baki bulan sebagai nombor bulat, dari 1 hingga 420",
+		);
 		expect(englishIn(read(form))).toEqual([]);
 		expect(await axe(form)).toHaveNoViolations();
 		await user.clear(left);

@@ -112,13 +112,31 @@ export const pastYearLimit = (
 ) =>
 	route === "simpan" && monthly !== null && monthly * 12 > VOLUNTARY_YEAR_LIMIT;
 
-/** Why an account's figure can't be saved: only above the most (empty reads as 0.00). */
-export const accountProblem = (value: Sen | null): "too-large" | null =>
-	value !== null && value > EPF_ACCOUNT_MAX ? "too-large" : null;
+/**
+ * Why a typed amount can't be saved: below 0.00, which the fields keep as typed so the form can say
+ * so (#436), or above its most. A year's amount names its own "too large" (`yearAmountProblem`).
+ */
+export type AmountWrong = "negative" | "too-large";
+
+/** Why an account's figure can't be saved: below 0.00 or above the most (empty reads as 0.00). */
+export const accountProblem = (value: Sen | null): AmountWrong | null =>
+	value === null
+		? null
+		: value < 0
+			? "negative"
+			: value > EPF_ACCOUNT_MAX
+				? "too-large"
+				: null;
 
 /** Why a voluntary amount a month can't be saved. Empty and 0.00 are none. */
-export const monthlyProblem = (value: Sen | null): "too-large" | null =>
-	value !== null && value > VOLUNTARY_MAX ? "too-large" : null;
+export const monthlyProblem = (value: Sen | null): AmountWrong | null =>
+	value === null
+		? null
+		: value < 0
+			? "negative"
+			: value > VOLUNTARY_MAX
+				? "too-large"
+				: null;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 

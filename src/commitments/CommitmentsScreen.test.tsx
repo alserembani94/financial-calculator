@@ -644,6 +644,8 @@ describe("Commitments: each kind's form (copy §5.2)", () => {
 	it.each([
 		["", "Please enter the amount"],
 		["0", "Please enter an amount above RM 0.00"],
+		// The issue's own example: the minus stays and the error shows (#436).
+		["-500", "Please enter an amount above RM 0.00"],
 		["1000000.01", "Please enter an amount up to RM 1,000,000.00"],
 	])("%j: Save shows the error, keeps the form and moves focus to the number", async (typed, error) => {
 		await visit();
@@ -661,6 +663,7 @@ describe("Commitments: each kind's form (copy §5.2)", () => {
 		).toBe(error);
 		expect(amount).toHaveAttribute("aria-invalid", "true");
 		expect(amount).toHaveFocus();
+		if (typed === "-500") expect(amount).toHaveValue("-RM\u00a0500.00");
 		expect(stored()).toBeNull();
 		// Fixed, the error goes as it's typed.
 		await user.clear(amount);
@@ -1375,13 +1378,14 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		await save(user, sheet());
 		expect(
 			norm(within(sheet()).getByText(/^Please enter/).textContent ?? ""),
-		).toBe("Please enter payments left from 1 to 60");
+		).toBe("Please enter a whole number of payments left, from 1 to 60");
 	});
 
 	it.each([
 		["", "empty"],
 		["0", "zero"],
 		["61", "above 60"],
+		["12.5", "not whole (#436)"],
 	])("BNPL: payments left %j (%s) shows the error and takes focus; 60 saves", async (typed) => {
 		await visit();
 		const user = userEvent.setup();
@@ -1392,7 +1396,7 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		await save(user, form);
 		expect(
 			norm(within(form).getByText(/^Please enter/).textContent ?? ""),
-		).toBe("Please enter payments left from 1 to 60");
+		).toBe("Please enter a whole number of payments left, from 1 to 60");
 		expect(left).toHaveAttribute("aria-invalid", "true");
 		expect(left).toHaveFocus();
 		expect(stored()).toBeNull();
@@ -1417,7 +1421,7 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 				.map((e) => norm(e.textContent ?? "")),
 		).toEqual([
 			"Please enter the amount",
-			"Please enter payments left from 1 to 60",
+			"Please enter a whole number of payments left, from 1 to 60",
 		]);
 	});
 
@@ -1824,16 +1828,24 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 	it.each([
 		["0", "", "Please enter a rate from 0.01% to 30%", "rate"],
 		["30.01", "", "Please enter a rate from 0.01% to 30%", "rate"],
+		// A minus stays as typed (#436).
+		["-3", "", "Please enter a rate from 0.01% to 30%", "rate"],
 		[
 			"3",
 			"0",
-			"Please enter the months in the agreement from 1 to 420",
+			"Please enter the months in the agreement as a whole number, from 1 to 420",
 			"months",
 		],
 		[
 			"3",
 			"421",
-			"Please enter the months in the agreement from 1 to 420",
+			"Please enter the months in the agreement as a whole number, from 1 to 420",
+			"months",
+		],
+		[
+			"3",
+			"12.5",
+			"Please enter the months in the agreement as a whole number, from 1 to 420",
 			"months",
 		],
 	])("a flat rate of %j over %j months: Save says %j and focuses the field", async (typedRate, typedMonths, error, which) => {
@@ -1853,6 +1865,7 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 		const wrong = which === "rate" ? rate : months;
 		expect(wrong).toHaveAttribute("aria-invalid", "true");
 		expect(wrong).toHaveFocus();
+		if (typedRate === "-3") expect(rate).toHaveValue("-3.00%");
 		expect(onBalance()).toBe("");
 		expect(stored()).toBeNull();
 		expect(await axe(form)).toHaveNoViolations();
@@ -2046,8 +2059,9 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 	});
 
 	it.each([
-		["0", "Please enter months left from 1 to 420"],
-		["421", "Please enter months left from 1 to 420"],
+		["0", "Please enter a whole number of months left, from 1 to 420"],
+		["421", "Please enter a whole number of months left, from 1 to 420"],
+		["12.5", "Please enter a whole number of months left, from 1 to 420"],
 	])("months left of %j: Save says %j, opening the details if they were closed, with focus there", async (typed, error) => {
 		await visit();
 		const user = userEvent.setup();
@@ -2139,7 +2153,7 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 				.map((each) => norm(each.textContent ?? "")),
 		).toEqual([
 			"Please enter the amount",
-			"Please enter months left from 1 to 420",
+			"Please enter a whole number of months left, from 1 to 420",
 		]);
 		// Focus stays on the first to fix after the details have opened.
 		await new Promise((done) => requestAnimationFrame(() => done(null)));
