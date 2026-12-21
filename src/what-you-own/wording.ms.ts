@@ -311,7 +311,7 @@ export const EPF: Words<typeof en.EPF> = {
 		"Pada umur 55, KWSP telah memindahkan simpanan ketiga-⁠tiga akaun anda ke Akaun 55. Kemas kini angka ini berdasarkan i\u2060-\u2060Akaun.",
 	// Draf (§19).
 	combined:
-		"Ini ialah satu angka bagi gabungan Akaun 55 dan Akaun Emas, seperti yang diberikan. Jika anda tahu baki setiap akaun, masukkan baki itu secara berasingan.",
+		"Angka ini diberikan sebagai satu jumlah gabungan bagi Akaun 55 dan Akaun Emas. Jika anda tahu baki setiap akaun, masukkan baki itu secara berasingan.",
 	errors: {
 		account: (typed) =>
 			`${typed} melebihi had halaman ini (${formatRinggit(EPF_ACCOUNT_MAX)} setiap akaun).`,

@@ -21,7 +21,7 @@ mapTaxCases({
 		`Anggaran bayaran balik semasa mengisi borang cukai bagi tahun ${year}, dikira daripada ${fromLink ? "gaji dalam pautan" : "apa yang anda simpan"}.`,
 	aboutYears: {
 		link2025:
-			"· peraturan tahun 2026 (peraturan tahun 2025 bagi Simpanan persaraan KWSP dan Pelepasan cukai tahun ini)",
+			"· peraturan tahun 2026 (peraturan tahun 2025 bagi Simpanan persaraan KWSP dan Pelepasan cukai)",
 		latest: "· peraturan tahun 2026",
 	},
 	reliefs: (amount) => `Pelepasan cukai yang dikira: ${amount}`,

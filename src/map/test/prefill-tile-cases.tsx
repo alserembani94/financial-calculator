@@ -292,6 +292,20 @@ export function mapPrefillTileCases(W: PrefillTileWords) {
 			expect(figures()).toEqual(fromLink);
 		});
 
+		it("a link whose age is past 55, over EPF saved under 55: the EPF tile shows What you own's EPF at the link's age, as Save then keeps it (CR423-1, RE423-1)", async () => {
+			// Saved at 40: Akaun Persaraan RM 200,000, Sejahtera RM 30,000, Fleksibel RM 10,000.
+			await visit(`${path}#gross=8000&age=40&epf=200000&epfs=30000&epff=10000`);
+			await userEvent.setup().click(button(W.save));
+			cleanup();
+			await visit(`${path}#gross=5000&age=57&status=single`);
+			expect(band()).not.toBeNull();
+			const fromLink = figures();
+			// From 55 the three accounts are Akaun 55 and Akaun Emas together, as What you own shows them.
+			expect(fromLink["retire.retire.data-now"]).toBe("24000000");
+			await userEvent.setup().click(button(W.replace));
+			expect(figures()["retire.retire.data-now"]).toBe("24000000");
+		});
+
 		it("a link of EPF's other accounts only, with no Akaun Persaraan kept: the EPF tile asks for Akaun Persaraan, not a projection from RM 0, and so after Save (CR423-5)", async () => {
 			const persaraan = () =>
 				document
@@ -301,6 +315,12 @@ export function mapPrefillTileCases(W: PrefillTileWords) {
 			expect(band()).not.toBeNull();
 			expect(variants().retire).toBe("prompt");
 			expect(persaraan()).toBe(true);
+			// The prompt opens What you own's EPF form, where Akaun Persaraan is entered (RE423-3).
+			expect(
+				document
+					.querySelector('[data-tile="retire"] a[href]')
+					?.getAttribute("href"),
+			).toMatch(/\/what-you-own#edit-epf$/);
 			// Net worth still counts the account the link gave.
 			expect(variants().networth).toBe("plain");
 			await userEvent.setup().click(button(W.save));

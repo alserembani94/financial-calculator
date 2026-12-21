@@ -690,6 +690,16 @@ export function mapTaxCases(W: MapTaxWords) {
 			expect(about()).not.toContain("2025");
 		});
 
+		it.each([
+			["the same as Take-home's", 2026],
+			["one Petawang hasn't published", 2027],
+		])("a link's year %s: the About line names one year, with no second year beside it (PM423-2, RE423-2)", async (_, year) => {
+			await visit(`${path}#gross=8000&age=35&year=${year}`);
+			const about = read(document.querySelector("[data-about]")).trim();
+			expect(about.endsWith(W.aboutYears.latest)).toBe(true);
+			expect(about).not.toContain("(");
+		});
+
 		it("a link's year Tax relief doesn't offer: this year, as the page opens on (#423)", async () => {
 			salary();
 			await visit(`${path}#gross=8000&age=35&year=2027`);

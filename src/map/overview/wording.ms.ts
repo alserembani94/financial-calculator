@@ -31,9 +31,10 @@ export const ABOUT: Words<typeof en.ABOUT> = {
 		`Tentang anda: umur ${age} · ${status} · ${
 			children === 0 ? "tiada anak" : `${children} anak`
 		} · peraturan tahun ${year}${
+			// The tax tile by its page's name: its title's "tahun ini" beside an earlier year reads as a clash.
 			linkYear === undefined || linkYear === year
 				? ""
-				: ` (peraturan tahun ${linkYear} bagi ${TITLE.retire} dan ${TITLE.tax})`
+				: ` (peraturan tahun ${linkYear} bagi ${TITLE.retire} dan Pelepasan cukai)`
 		}`,
 };
 
