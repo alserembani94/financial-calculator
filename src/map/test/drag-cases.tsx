@@ -795,8 +795,9 @@ export function mapDragCases(W: DragWords) {
 			// Clearly nearer row 2: it goes there.
 			pointer(window, "pointermove", 310, 130);
 			expect(rowOf()).toBe("2 / span 1");
-			// Straight on to row 1 within 120ms: that waits, then shows without another move.
-			pointer(window, "pointermove", 310, 10);
+			// Straight on to row 1 within 120ms: that waits, then shows without another move. (The
+			// pointer stays out of the window's top 48px, where auto-scroll would move it on.)
+			pointer(window, "pointermove", 310, 50);
 			expect(rowOf()).toBe("2 / span 1");
 			await waitFor(() => expect(rowOf()).toBe("1 / span 1"));
 			// Let go before a waiting place shows: it lands where the pointer is.
