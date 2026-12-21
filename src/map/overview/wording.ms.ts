@@ -138,9 +138,10 @@ export const RETIRE: Words<typeof en.RETIRE> = {
 		"Masukkan gaji untuk melihat anggaran simpanan persaraan KWSP anda pada umur 60.",
 };
 
-// Tax relief this year (#422): drafts from the meaning, for the Malay specialist. "Ruang" for room
-// under a limit, as "had" is the page's limit (Had yang digunakan); "bayaran balik" and "semasa
-// mengisi borang cukai" as Tax relief's result says them.
+// Tax relief this year (#422): "had" is the page's limit (Had yang digunakan, Had dicapai), so the
+// count says how many "had yang digunakan" are "belum dicapai" or "sudah dicapai" (fix-round
+// drafts, for the Malay specialist); "bayaran balik", "semasa mengisi borang cukai" and "gaji dalam
+// pautan" as Tax relief's result says them.
 export const TAX: Words<typeof en.TAX> = {
 	refund: (year, fromLink) =>
 		`Anggaran bayaran balik semasa mengisi borang cukai bagi tahun ${year}, dikira daripada ${fromLink ? "gaji dalam pautan" : "apa yang anda simpan"}.`,
