@@ -709,6 +709,10 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"tax.FROM_COMMITMENTS.donation": {
 		named: ["Derma", "LHDN"],
 	},
+	// From What you own (#439).
+	"tax.LIMITS.whatYouOwn": { named: ["PRS", 300_000] },
+	"tax.FROM_WHAT_YOU_OWN.yearFigure": { year: [250_000, 2026] },
+	"tax.FROM_WHAT_YOU_OWN.sspnNet": { net: [300_000, 50_000] },
 	// A first home's loan interest (#331).
 	"tax.LIMITS.commitmentsEstimate": { named: ["Rumah Kajang", 700_000] },
 	"tax.FROM_COMMITMENTS.house.yes": { from: ["1.1.2025"] },

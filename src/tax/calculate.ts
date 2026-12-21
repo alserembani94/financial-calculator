@@ -574,6 +574,11 @@ export interface TaxYear {
 	/** Zakat taken off the tax as a rebate, before the tax's floor at 0. */
 	zakatRebate: Sen;
 	/**
+	 * The zakat rebate is at least the tax before it (#439): zakat alone brings the tax to RM 0, so
+	 * more reliefs don't change the refund. False with no tax before zakat: zakat isn't why.
+	 */
+	zakatCoversTax: boolean;
+	/**
 	 * The spouse rebate alimony earns (s.6A(2)(c), CR328-3) outside category 2, at chargeable income
 	 * of RM35,000 or less, as far as the tax goes; 0 otherwise. Not in PCB: Salary's table has it for
 	 * a spouse at home only.
@@ -685,7 +690,8 @@ export function workOut(
 			? Math.min(spouseRebate(year), tax)
 			: 0;
 	// The rebates are pooled, never above the tax (s.6A(4)).
-	const taxAfter = Math.max(0, tax - alimonyRebate - zakatRebate);
+	const beforeZakat = Math.max(0, tax - alimonyRebate);
+	const taxAfter = Math.max(0, beforeZakat - zakatRebate);
 	return {
 		pcb,
 		pcbFrom,
@@ -715,6 +721,7 @@ export function workOut(
 		zakat: zakat ? { ...zakat, paid } : null,
 		zakatInPcb,
 		zakatRebate,
+		zakatCoversTax: beforeZakat > 0 && zakatRebate >= beforeZakat,
 		alimonyRebate,
 		working: {
 			salaryYear,
