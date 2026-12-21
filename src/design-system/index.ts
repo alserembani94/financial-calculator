@@ -105,3 +105,12 @@ export { ResultFigure, type ResultFigureProps } from "./patterns/ResultFigure";
 export { Signal, type SignalProps, type SignalTone } from "./patterns/Signal";
 export { SourceNote, type SourceNoteProps } from "./patterns/SourceNote";
 export { TermHint, type TermHintProps } from "./patterns/TermHint";
+
+// Page layouts (#417).
+export {
+	TwoColumnPage,
+	type TwoColumnPageProps,
+	TwoColumnResult,
+	type TwoColumnResultProps,
+	twoColumnPage,
+} from "./patterns/TwoColumnPage";
