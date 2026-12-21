@@ -284,10 +284,33 @@ export function netWorthCases(W: NetWorthWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
+		it("counts a BNPL plan's payments left × its amount, with no interest (#446)", async () => {
+			commitments([
+				// 3 × RM 150.00 left every two weeks: RM 450.00 owed.
+				{
+					kind: "bnpl",
+					amount: 15_000,
+					paymentsLeft: 3,
+					often: "fortnightly",
+				},
+			]);
+			await visit();
+			expect(read(owe())).toBe(
+				norm(`${W.oweHeading} RM 450.00 ${W.kinds.bnpl} RM 450.00 ${W.change}`),
+			);
+			expect(sen("owe")).toBe("45000");
+			// Counted: no "Add it on Commitments" that couldn't be done there.
+			expect(within(owe()).getAllByRole("link")).toHaveLength(1);
+			expect(
+				within(owe()).getByRole("link", { name: W.change }),
+			).toHaveAttribute("href", W.commitmentsPath);
+		});
+
 		it("says how many loans aren't counted, BNPL with them, and links to change them once every one is counted", async () => {
 			commitments([
 				{ kind: "personal", amount: 42_000 },
-				{ kind: "bnpl", amount: 10_000, paymentsLeft: 3 },
+				// Saved with no payments left (#446): nothing to multiply, so no amount owed.
+				{ kind: "bnpl", amount: 10_000 },
 			]);
 			await visit();
 			expect(read(owe())).toBe(
@@ -403,6 +426,24 @@ export function netWorthCases(W: NetWorthWords) {
 					(segment) => segment.getAttribute("data-group"),
 				),
 			).toEqual(["now"]);
+		});
+
+		it("counts a bank account at RM 0 as nothing in what's owned and net worth, beside the rest (#450)", async () => {
+			own([
+				EPF,
+				{ id: 2, kind: "bank", name: "Joint", asAt: "2026-12", value: 0 },
+				{ id: 3, kind: "prs", name: "", asAt: "2026-12", value: 1_000_000 },
+			]);
+			await visit();
+			expect(
+				within(screen.getByRole("region", { name: W.listHeading })).getByText(
+					"Joint",
+				),
+			).toBeInTheDocument();
+			// EPF's RM 60,000.00 and PRS's RM 10,000.00; the empty account adds nothing.
+			expect(sen("own")).toBe("7000000");
+			expect(sen("net-worth")).toBe("7000000");
+			expect(sen("without-epf")).toBe("1000000");
 		});
 
 		it("splits Your map's one figure from 55 as locked until it's split on the EPF form, then by account (CR312-1)", async () => {

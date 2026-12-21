@@ -447,6 +447,8 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	// #316: projections: a range on each record, an own rate below zero, a deposit, and the lines.
 	"whatYouOwn.PROJECTION.atRange": {
 		range: [60, 120_151_607, 164_977_005, "KWSP 2016"],
+		// An empty bank account's: both ends RM 0.00, one figure (#450).
+		same: [60, 0, 0, "KWSP 2016"],
 	},
 	"whatYouOwn.PROJECTION.atOwn": {
 		own: [60, 2_500_000, 600],
@@ -608,7 +610,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"simulator.PARTS.whatIf": { rate: [550] },
 	"simulator.PARTS.deposit": { rate: [300] },
 	"simulator.PARTS.editLabel": { name: ["EPF"] },
-	"simulator.PARTS.rateError": { market: [-5_000, 5_000], scheme: [0, 5_000] },
+	"simulator.PARTS.rateError": { market: [-5_000, 5_000], scheme: [0, 1_500] },
 	"map.CHART.reading": {
 		projected: [READING, true],
 		now: [READING, false],

@@ -26,7 +26,6 @@ import {
 	FD_RATE_MIN,
 	ITEMS_MAX,
 	type Kind,
-	OWN_RATE_MAX,
 	type PickerGroup,
 	type ShareKind,
 	VALUE_MAX,
@@ -207,7 +206,8 @@ export const WORKING = {
 	heading: "How it's worked out",
 	values:
 		"Each value is the one you typed, at its own date. Petawang doesn't grow it to today or look up prices.",
-	owe: "What you owe comes from Commitments: the amount still owed on each loan and card.",
+	/** The second sentence is a draft (#446, PM446-1): BNPL's figure is worked out, not typed. */
+	owe: "What you owe comes from Commitments: the amount still owed on each loan and card. For buy now, pay later, it's the payments left times the amount per payment.",
 	epf: "EPF is split by account: Fleksibel is available now, Sejahtera is for set purposes, Persaraan is locked until 55.",
 	/** From 55 (#312's split). Draft (§22). */
 	epf55:
@@ -619,9 +619,9 @@ export const FORM = {
 		/** 0% or above 100% (#314). Draft (§23). */
 		"share-range": "Please enter a share above 0% and up to 100%.",
 		/**
-		 * A deposit's rate above 50.00% (#315), a new limit: spec #306 gives deposits "0.00% or more"
-		 * with no upper bound (CR315-3). The field takes no minus sign, so §10.3's "0.00% or more"
-		 * error can't show. Draft (§24, owner question 4), naming the range.
+		 * A deposit's rate above 15.00% (#315, #444): spec #306 gives deposits "0.00% or more"; the
+		 * 15.00% cap is the owner's (§24, owner question 4). The field takes no minus sign, so §10.3's
+		 * "0.00% or more" error can't show. Draft, naming the range.
 		 */
 		rate: `Please enter a rate from ${formatBasisPoints(FD_RATE_MIN)} to ${formatBasisPoints(FD_RATE_MAX)} a year.`,
 		/** Copy §10.3, "Matures before start". */
@@ -678,7 +678,8 @@ const inflationShown = (bp: number) =>
 export const PROJECTION = {
 	/**
 	 * A published record's range, with what it rests on (`basis`). Draft (§25): §5's "At {age}: about
-	 * {amount} in today's money" is one figure, and ADR-0003 asks for a range.
+	 * {amount} in today's money" is one figure, and ADR-0003 asks for a range. A range whose ends
+	 * round alike is one figure, so an empty bank account reads "less than RM 1,000" (#450, CR438-1).
 	 */
 	atRange: (age: number, low: Sen, high: Sen, basis: string) =>
 		`At ${age}: ${aboutRange(low, high)} in today's money, on ${basis}`,
@@ -732,6 +733,11 @@ export const PROJECTION = {
 	/** A record whose highest rate is below inflation. Draft (§25). */
 	belowRecord: (rate: number, inflation: number) =>
 		`In today's money this falls, because even the record's highest rate, ${formatBasisPoints(rate)}, is below the inflation figure used (${inflationShown(inflation)}).`,
+	/**
+	 * EPF's voluntary amount by any route but i-Topup past EPF's yearly limit: the projection counts
+	 * it only up to the limit, in the years before 75 (#445). The entry isn't blocked. Draft.
+	 */
+	epfYearCap: `In this projection, voluntary contributions are counted only up to EPF's yearly limit of ${formatRinggit(VOLUNTARY_YEAR_LIMIT)}.`,
 	/** EPF Konvensional below its legal minimum (copy §10.3, decision #278, 10). */
 	epfMinimum:
 		"EPF Konvensional savings have a legal minimum dividend of 2.50% a year.",
@@ -808,7 +814,7 @@ export const PROJECTION = {
 		no: "No",
 		/** Copy §10.3, for market items. */
 		rateMarket: "Please enter a rate from −50.00% to 50.00% a year.",
-		/** Deposits and schemes: §24's draft, as a fixed deposit's. */
-		rateScheme: `Please enter a rate from ${formatBasisPoints(0)} to ${formatBasisPoints(OWN_RATE_MAX)} a year.`,
+		/** Deposits and schemes: §24's draft, the same 15.00% cap as a fixed deposit's (#444). */
+		rateScheme: `Please enter a rate from ${formatBasisPoints(0)} to ${formatBasisPoints(FD_RATE_MAX)} a year.`,
 	},
 } as const;

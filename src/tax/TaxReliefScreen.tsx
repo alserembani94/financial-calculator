@@ -101,7 +101,7 @@ import {
 	type ZakatPaid,
 } from "./storage";
 import { TAX_WORDS } from "./words";
-import { isOffered, openingYear } from "./year";
+import { chosenYear, isOffered, keepChosenYear, openingYear } from "./year";
 
 /** Where focus goes after the sheet when its element is gone: Add, or the message in its place. */
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
@@ -208,17 +208,24 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		replacingCommitments,
 		reload,
 	} = useShownCommitments();
-	// Read once as the page arrives: the year isn't saved, so every visit opens on the default (#290),
-	// or on a prefilled link's year while its details show and the page offers it, as Salary and
-	// Your map use it (CR332-2). Never saved; Save keeps it for the visit, Discard goes back to the
-	// default unless the person chose another year since.
+	// Read once as the page arrives: on a prefilled link's year while its details show and the page
+	// offers it, as Salary and Your map use it (CR332-2), else on the year chosen earlier in this tab
+	// (#449), else on the default (#290). Never saved on the device; Save keeps the link's year for
+	// the visit, Discard goes back to the year chosen before unless the person chose another since.
 	const [today] = useState(() => new Date());
 	const [opening] = useState(() => openingYear(today));
 	const [linkYear] = useState(() => {
 		const asked = shown.unsaved?.values.year ?? null;
 		return asked !== null && isOffered(asked) ? asked : null;
 	});
-	const [year, setYear] = useState<Year>(linkYear ?? opening.year);
+	const [year, setYear] = useState<Year>(
+		() => linkYear ?? chosenYear() ?? opening.year,
+	);
+	/** A year chosen, kept for the rest of the visit in this tab (#449). */
+	const chooseYear = (chosen: Year) => {
+		keepChosenYear(chosen);
+		setYear(chosen);
+	};
 	const [loaded, setLoaded] = useState(() => openRecord(commitments));
 	const [record, setRecord] = useState(loaded.record);
 	const [blocked, setBlocked] = useState(loaded.blocked);
@@ -367,11 +374,12 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				onSave={() => {
 					saveUnsaved();
 					showSaved();
+					chooseYear(year);
 				}}
 				onDiscard={() => {
 					dropUnsaved();
 					showSaved();
-					if (year === linkYear) setYear(opening.year);
+					if (year === linkYear) setYear(chosenYear() ?? opening.year);
 				}}
 			/>
 			{/* From `lg`, the top and the result share the first rows and the left column runs under
@@ -410,7 +418,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				<div className="flex flex-col gap-6 lg:col-span-3 lg:col-start-1 lg:row-span-2 lg:row-start-2">
 					<YearChoice
 						year={year}
-						onYear={setYear}
+						onYear={chooseYear}
 						filing={opening.filing}
 						calendarYear={today.getFullYear()}
 					/>
@@ -500,8 +508,8 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 }
 
 /**
- * Salary's Financial year option (#290): its label, help and years, never saved. In the filing
- * season, a line says which year most people are filing for.
+ * Salary's Financial year option (#290): its label, help and years, kept for the visit in this tab
+ * (#449). In the filing season, a line says which year most people are filing for.
  */
 function YearChoice({
 	year,

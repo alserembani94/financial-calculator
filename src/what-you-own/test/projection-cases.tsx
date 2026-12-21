@@ -22,7 +22,7 @@ import { getRouter } from "#/router";
 import { clear, salaryStorageKey } from "#/salary/storage";
 import { clearSimulator, simulatorStorageKey } from "#/simulator/storage";
 import { PageLanguage } from "#/site/page-language";
-import type { Item } from "../index";
+import type { Item, ValueItem } from "../index";
 import { ProjectionLines } from "../ProjectionLines";
 import {
 	type EntryProjection,
@@ -65,6 +65,8 @@ export interface ProjectionWords {
 	latestClassB: string;
 	below: (rate: string, inflation: string) => string;
 	belowRecord: (rate: string, inflation: string) => string;
+	/** EPF's i-Simpan past its yearly limit, counted up to it (#445). */
+	epfYearCap: string;
 	epfMinimum: string;
 	uses: (age: number) => string;
 	/** The link to the Simulator, where the retirement age is set (CR317-8). */
@@ -112,12 +114,19 @@ const kept = () =>
 		items: Record<string, unknown>[];
 	} | null;
 
+const BANK: ValueItem = {
+	id: 4,
+	kind: "bank",
+	name: "",
+	asAt: "2026-12",
+	value: 800_000,
+};
 /** Each kind's entry as saved, by id: a scheme of each kind, a market item, a deposit and a house. */
 const ITEMS: Item[] = [
 	{ id: 1, kind: "asnb", name: "", asAt: "2026-12", value: 2_000_000 },
 	{ id: 2, kind: "th", name: "", asAt: "2026-12", value: 1_000_000 },
 	{ id: 3, kind: "sspn", name: "", asAt: "2026-12", value: 500_000 },
-	{ id: 4, kind: "bank", name: "", asAt: "2026-12", value: 800_000 },
+	BANK,
 	{ id: 5, kind: "prs", name: "", asAt: "2026-12", value: 1_500_000 },
 	{ id: 6, kind: "fd", name: "", asAt: "2026-12", value: 3_000_000, rate: 385 },
 	{ id: 7, kind: "property", name: "", asAt: "2026-12", value: 50_000_000 },
@@ -256,6 +265,23 @@ export function projectionCases(W: ProjectionWords) {
 				norm(`${W.uses(60)} ${W.todaysMoney} ${W.changeAge}`),
 			);
 			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("an empty bank account reads less than RM 1,000 at 60, as one figure, and doesn't say it falls (#450, PM450-2; CR438-1)", async () => {
+			saveSalary();
+			const empty: Item = { ...BANK, value: 0 };
+			own([empty]);
+			await visit();
+			const f = figures(empty);
+			expect([f.low, f.high, f.lowYear, f.highYear]).toEqual(
+				Array(4).fill("RM\u00a00"),
+			);
+			expect(row("bank")).toContain(norm(W.atLess(60, W.basis.bank)));
+			expect(row("bank")).not.toContain(
+				norm(W.atRange(60, f.low, f.high, W.basis.bank)),
+			);
+			expect(rowOf("bank").querySelector('[data-line="below"]')).toBeNull();
+			expect(row("bank")).not.toContain(norm(W.belowRecord("1.04%", "1.8%")));
 		});
 
 		it("a deposit at its own rate, a market item waiting for one, and nothing for a house", async () => {
@@ -444,17 +470,35 @@ export function projectionCases(W: ProjectionWords) {
 			expect(row("prs")).toContain(norm(W.atOwn(60, f.median, "-3.00%")));
 		});
 
-		it("a scheme's own rate is 0.00% to 50.00%", async () => {
+		it("a scheme's own rate is 0.00% to 15.00% (#444)", async () => {
 			saveSalary();
 			own(ITEMS);
 			await visit();
 			const user = userEvent.setup();
 			const form = await edit(user, W.names.th, "RM 10,000.00");
-			await user.type(rateBox(form), "51");
+			await user.type(rateBox(form), "15.01");
 			await user.click(within(form).getByRole("button", { name: W.save }));
 			expect(rateBox(form)).toHaveAccessibleDescription(
 				expect.stringContaining(W.rateScheme),
 			);
+			expect(kept()?.items[1]).not.toHaveProperty("ownRate");
+			await user.clear(rateBox(form));
+			await user.type(rateBox(form), "15");
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(kept()?.items[1]).toMatchObject({ kind: "th", ownRate: 1500 });
+		});
+
+		it("a market item's own rate may go past 15.00%, up to 50.00% (#444)", async () => {
+			saveSalary();
+			own(ITEMS);
+			await visit();
+			const user = userEvent.setup();
+			const form = await edit(user, W.names.prs, "RM 15,000.00");
+			await user.type(rateBox(form), "50");
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(kept()?.items[4]).toMatchObject({ kind: "prs", ownRate: 5000 });
 		});
 
 		it("a minus sign on a scheme's own rate shows the error, not the old value (QA316-1)", async () => {
@@ -496,6 +540,21 @@ export function projectionCases(W: ProjectionWords) {
 			expect(
 				rowOf("epf").querySelector('[data-line="projection"]'),
 			).toHaveAttribute("data-basis", "own");
+		});
+
+		it("EPF's i-Simpan past its yearly limit is counted up to it, and its row says so; i-Topup's isn't (#445)", async () => {
+			saveSalary();
+			const simpan = { ...ITEMS[7], monthly: 1_000_000, route: "simpan" };
+			own([simpan as Item]);
+			const view = await visit();
+			expect(row("epf")).toContain(norm(W.epfYearCap));
+			// Kept as entered: the entry itself isn't changed or blocked.
+			expect(kept()?.items[0]).toMatchObject({ monthly: 1_000_000 });
+			view.unmount();
+			own([{ ...simpan, route: "topup" } as Item]);
+			await visit();
+			expect(row("epf")).not.toContain(norm(W.epfYearCap));
+			expect(list().querySelector('[data-line="epf-year-cap"]')).toBeNull();
 		});
 
 		it("without an age saved, says projections need one and links Salary's form; nothing is projected", async () => {
@@ -689,9 +748,10 @@ export function projectionCases(W: ProjectionWords) {
 
 		it("at RM 1 trillion in today's money, says more than it, with no range (#438, CR316-1)", async () => {
 			saveSalary();
+			// PRS: a market item keeps rates up to 50% (#444); a scheme stops at 15%.
 			const big = {
 				id: 1,
-				kind: "asnb",
+				kind: "prs",
 				name: "",
 				asAt: "2026-12",
 				value: 10_000_000_000,
@@ -699,7 +759,7 @@ export function projectionCases(W: ProjectionWords) {
 			} as Item;
 			own([big]);
 			await visit();
-			const line = rowOf("asnb").querySelector('[data-line="projection"]');
+			const line = rowOf("prs").querySelector('[data-line="projection"]');
 			expect(read(line)).toBe(norm(W.beyond(60)));
 			expect(read(line)).not.toContain(".00");
 		});
@@ -760,6 +820,7 @@ export function projectionCases(W: ProjectionWords) {
 					belowInflation: false,
 				},
 				withSalary: false,
+				yearCapped: false,
 			});
 			const lines = (median: number) =>
 				render(
@@ -790,7 +851,7 @@ export function projectionCases(W: ProjectionWords) {
 			saveSalary(37);
 			const big = {
 				id: 1,
-				kind: "asnb",
+				kind: "prs",
 				name: "",
 				asAt: "2026-12",
 				value: 10_000_000_000,
@@ -801,8 +862,8 @@ export function projectionCases(W: ProjectionWords) {
 			const f = figures(big, 23);
 			// RM 749,625,142,441.15, to RM1,000.
 			expect(f.median).toBe("RM\u00a0749,625,142,000");
-			expect(row("asnb")).toContain(norm(W.atOwn(60, f.median, "50.00%")));
-			expect(row("asnb")).not.toContain(norm(W.beyond(60)));
+			expect(row("prs")).toContain(norm(W.atOwn(60, f.median, "50.00%")));
+			expect(row("prs")).not.toContain(norm(W.beyond(60)));
 		});
 	});
 }

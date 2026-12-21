@@ -313,7 +313,7 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		expect(page).not.toContain("return by 30 April");
 	});
 
-	it("choosing 2025 works the year out under 2025's rules; it isn't saved", async () => {
+	it("choosing 2025 works the year out under 2025's rules; kept for the visit in this tab, never saved (#449)", async () => {
 		savedSalary();
 		const before = localStorage.getItem(salaryStorageKey);
 		const { unmount } = await visit();
@@ -325,7 +325,29 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		expect(figure("pcb-year")).toHaveAttribute("data-sen", "249000");
 		expect(localStorage.getItem(salaryStorageKey)).toBe(before);
 		expect(Object.keys(localStorage)).toEqual([salaryStorageKey]);
+		expect(sessionStorage.getItem("petawang-tax-year")).toBe("2025");
 		unmount();
+		// Back in the same tab: the year chosen, with its rules (#449).
+		const again = await visit();
+		expect(
+			within(yearGroup()).getByRole("radio", { name: "2025" }),
+		).toBeChecked();
+		expect(read(resultCard())).toContain(
+			"Uses 2025 rules, from your saved salary.",
+		);
+		again.unmount();
+		// Clear saved details forgets it: the default again.
+		clear();
+		savedSalary();
+		await visit();
+		expect(
+			within(yearGroup()).getByRole("radio", { name: "2026" }),
+		).toBeChecked();
+	});
+
+	it("a stored year the page doesn't offer is ignored: the default (#449)", async () => {
+		savedSalary();
+		sessionStorage.setItem("petawang-tax-year", "2027");
 		await visit();
 		expect(
 			within(yearGroup()).getByRole("radio", { name: "2026" }),

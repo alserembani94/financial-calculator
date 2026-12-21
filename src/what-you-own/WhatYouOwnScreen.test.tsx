@@ -167,6 +167,7 @@ pageCases({
 	errorZero: "Please enter an amount above RM 0.00, or remove this item.",
 	errorEmptyAdding: "Please enter the value.",
 	errorZeroAdding: "Please enter an amount above RM 0.00.",
+	errorNegative: "Please enter an amount of RM 0.00 or more.",
 	errorTooLarge: (typed) =>
 		`${typed} is more than this page can keep (RM 100,000,000.00 an item).`,
 	errorFuture: "Please choose this month or earlier.",

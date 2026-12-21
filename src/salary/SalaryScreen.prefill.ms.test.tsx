@@ -141,7 +141,7 @@ describe("Divorced or widowed in a link, in Malay (#208)", () => {
 			.at(-1) as HTMLElement;
 		await userEvent.setup().click(edit);
 		expect(
-			screen.getByRole("radio", { name: "Bercerai atau kematian pasangan" }),
+			screen.getByRole("radio", { name: /^Bercerai atau kematian pasangan/ }),
 		).toBeChecked();
 		expect(englishIn(text(container))).toEqual([]);
 	});
