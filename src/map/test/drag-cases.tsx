@@ -1108,6 +1108,25 @@ export function mapDragCases(W: DragWords) {
 			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
 		});
 
+		it("while arranging, the page is clipped sideways (data-arranging on <html>), so nothing dragged or sliding widens it; not before, nor after Done (QA426-1)", async () => {
+			salary();
+			await visit();
+			expect(document.documentElement).not.toHaveAttribute("data-arranging");
+			const user = await arrange();
+			expect(document.documentElement).toHaveAttribute("data-arranging", "");
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			pointer(window, "pointerup", 310, 210);
+			expect(document.documentElement).toHaveAttribute("data-arranging", "");
+			await user.click(
+				document.querySelector<HTMLElement>(
+					"[data-arrange-toggle]",
+				) as HTMLElement,
+			);
+			expect(document.documentElement).not.toHaveAttribute("data-arranging");
+		});
+
 		it("a drag isn't started from a tile's ⋯ button", async () => {
 			salary();
 			await visit();

@@ -207,6 +207,8 @@ const HOLD = 500;
 const HOLD_SLOP = 10;
 /** While a drag is live, on `<html>`: no scroll anchoring (styles.css; QA425-1). */
 const LIVE_ATTRIBUTE = "data-tile-drag";
+/** While arranging, on `<html>`: the page doesn't run off sideways (styles.css; QA426-1). */
+const ARRANGING_ATTRIBUTE = "data-arranging";
 
 const isTile = (id: string | undefined): id is TileId =>
 	TILE_IDS.some((t) => t === id);
@@ -251,9 +253,9 @@ function follow(grid: HTMLElement, s: Session) {
 	const most = window.innerHeight * HELD_MOST;
 	const scale =
 		box.height > most ? Math.floor((most / box.height) * 100) / 100 : 1;
-	// Never past the window's right edge (QA426-1): a tile hanging off it widens the page, and a
-	// phone's browser then widens its layout to match, so the page jumps and the bottom edge's
-	// auto-scroll goes off screen. Its right edge stops at the window's; the finger stays on it.
+	// Never past the window's right edge, so all of it stays in sight: its right edge stops at the
+	// window's, and the finger stays on it. (The page is clipped sideways while arranging too, so
+	// nothing that runs off widens it: QA426-1.)
 	const right = s.cx + scale * (box.width - s.offX);
 	const x = s.cx - s.offX - box.left - Math.max(0, right - pageWidth());
 	li.style.transformOrigin = scale === 1 ? "" : `${s.offX}px ${s.offY}px`;
@@ -263,26 +265,9 @@ function follow(grid: HTMLElement, s: Session) {
 	li.style.visibility = s.overTray ? "hidden" : "";
 }
 
-/** The window's width, without a scrollbar: what a tile mustn't hang past (QA426-1). */
+/** The window's width, without a scrollbar: what a held tile doesn't hang past. */
 const pageWidth = () =>
 	document.documentElement.clientWidth || window.innerWidth;
-
-/**
- * Where each tile is now, for the slide after a drag ends. The tile let go slides back at its full
- * size from where it was seen, so it starts no further right than its whole width fits in the
- * window: its slide doesn't widen the page either (QA426-1).
- */
-function rectsAtEnd(grid: HTMLElement, id: TileId) {
-	const was = rectsOf(grid);
-	const li = tileIn(grid, id);
-	const at = was.get(id);
-	if (li && at)
-		was.set(id, {
-			left: Math.min(at.left, pageWidth() - li.offsetWidth),
-			top: at.top,
-		});
-	return was;
-}
 
 /** Lets the dragged tile go back to its place in the grid (its layer stays up while it slides). */
 function unfollow(grid: HTMLElement | null, id: TileId) {
@@ -540,7 +525,7 @@ export function useTileDrag({
 		swallowNextClick();
 		release(s);
 		keepGrid();
-		if (grid) before.current = rectsAtEnd(grid, s.id);
+		if (grid) before.current = rectsOf(grid);
 		unfollow(grid, s.id);
 		setDrag(null);
 		if (cols === null) return;
@@ -593,7 +578,7 @@ export function useTileDrag({
 		stoppedHeld.current = why !== "lost";
 		keepGrid();
 		const grid = gridOf(frame.current);
-		if (grid) before.current = rectsAtEnd(grid, s.id);
+		if (grid) before.current = rectsOf(grid);
 		unfollow(grid, s.id);
 		setDrag(null);
 		if (why === "off") return;
@@ -983,12 +968,19 @@ export function useTileDrag({
 		const lost = () => onLost();
 		const left = () => onLeft();
 		const hidden = () => onHidden();
+		// Nothing runs off the page sideways while arranging (styles.css): a tile held past the
+		// window's edge, or a tile's slide, would widen the page, and a phone's browser widens its
+		// layout to match, so the page jumps and the bottom edge stops scrolling (QA426-1). For the
+		// whole of arranging, so a slide after the drop is covered too.
+		const page = document.documentElement;
+		page.setAttribute(ARRANGING_ATTRIBUTE, "");
 		root.addEventListener("touchmove", held, { passive: false });
 		window.addEventListener("pointerup", up);
 		window.addEventListener("pointercancel", lost, true);
 		window.addEventListener("blur", left);
 		document.addEventListener("visibilitychange", hidden);
 		return () => {
+			page.removeAttribute(ARRANGING_ATTRIBUTE);
 			root.removeEventListener("touchmove", held);
 			window.removeEventListener("pointerup", up);
 			window.removeEventListener("pointercancel", lost, true);

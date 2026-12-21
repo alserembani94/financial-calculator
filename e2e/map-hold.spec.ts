@@ -691,11 +691,14 @@ test.describe("a phone (390px) with hidden tiles", () => {
 
 // A held tile hanging past the window's right edge widened the page, and a phone's browser widened
 // its layout to match: the page jumped about 110px and the bottom edge stopped scrolling (QA426-1).
+// Safety buffer on 2 columns, taken 200px right into the other column: the tile there slides across,
+// and Chromium counted that slide as running off the page.
 for (const setup of [
-	{ width: 390, height: 844, text: 100, id: "takehome" },
-	{ width: 320, height: 568, text: 200, id: "buffer" },
+	{ width: 390, height: 844, text: 100, id: "takehome", dx: 80 },
+	{ width: 390, height: 844, text: 100, id: "buffer", dx: 200 },
+	{ width: 320, height: 568, text: 200, id: "buffer", dx: 80 },
 ] as const)
-	test.describe(`a phone (${setup.width}px at ${setup.text}% text), a tile held toward the right edge`, () => {
+	test.describe(`a phone (${setup.width}px at ${setup.text}% text), ${setup.id} held ${setup.dx}px toward the right edge`, () => {
 		test.use({
 			...PHONE,
 			viewport: { width: setup.width, height: setup.height },
@@ -713,7 +716,7 @@ for (const setup of [
 			await finger.hold(at.x, at.y);
 			await expect(status(page)).toContainText(W.holding(""));
 			// Right, past the edge, and a little down.
-			await finger.move(at.x + 80, at.y + 40, 6);
+			await finger.move(at.x + setup.dx, at.y + 40, 6);
 			await settled(page);
 			expect(await sidewaysSeen(page)).toEqual({ over: 0, width: setup.width });
 			const right = await tile(page, setup.id).evaluate(
@@ -724,11 +727,11 @@ for (const setup of [
 			const under = await tile(page, setup.id).evaluate((li, x) => {
 				const r = li.getBoundingClientRect();
 				return x >= r.left && x <= r.right;
-			}, at.x + 80);
+			}, at.x + setup.dx);
 			expect(under).toBe(true);
 			// Down to the bottom edge, still right: the page scrolls.
 			const y0 = await scrollY(page);
-			await finger.move(at.x + 80, setup.height - 12, 10);
+			await finger.move(at.x + setup.dx, setup.height - 12, 10);
 			await page.waitForTimeout(700);
 			expect(await scrollY(page)).toBeGreaterThan(y0 + 100);
 			// Back to the middle, far right, and let go: the slide back doesn't run off either, and the
