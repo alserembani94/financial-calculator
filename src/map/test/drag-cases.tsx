@@ -1122,7 +1122,8 @@ export function mapDragCases(W: DragWords) {
 			await arrange();
 			boxed(tile("buffer") as Element, BUFFER_PHONE);
 			finger(card("buffer"), "pointerdown", 10, 310);
-			// Not yet: nothing said, nothing pressed, the page free to scroll.
+			// Not yet, even after a moment: nothing said, nothing pressed, the page free to scroll.
+			await act(() => new Promise<void>((done) => setTimeout(done, 300)));
 			expect(status()).toHaveTextContent("");
 			expect(touchMoveTaken(card("buffer"))).toBe(false);
 			await holdOn();

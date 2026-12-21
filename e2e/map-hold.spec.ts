@@ -286,6 +286,9 @@ for (const prefix of ["", "/ms"] as const) {
 			await finger.hold(at.x, at.y);
 			await expect(status(page)).toHaveText(W.holding(W.tax));
 			await expect(tray(page)).toBeInViewport();
+			expect(
+				await tray(page).evaluate((el) => getComputedStyle(el).position),
+			).toBe("sticky");
 			const t = await box(tray(page));
 			await finger.move(t.x + 40, t.y + 20);
 			await expect(tray(page)).toHaveAttribute("data-drop-over", "");
@@ -303,6 +306,11 @@ for (const prefix of ["", "/ms"] as const) {
 			const c = await box(chip);
 			await finger.hold(c.x + 20, c.y + c.h / 2);
 			await expect(status(page)).toHaveText(W.holding(W.tax));
+			// Held from Hidden tiles on a phone, Hidden tiles doesn't stick: stuck, it would cover the
+			// grid the chip is going to.
+			expect(
+				await tray(page).evaluate((el) => getComputedStyle(el).position),
+			).toBe("static");
 			const target = await box(tile(page, "takehome"));
 			await finger.move(target.x + 30, target.y + 30);
 			await settled(page);
