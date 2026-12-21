@@ -239,7 +239,7 @@ Each choice: name · line, then its "What is this?" note.
 | Where | English | Malay |
 |---|---|---|
 | Value empty | Please enter the value, or remove this item. | Sila masukkan nilai, atau buang item ini. |
-| Value 0 (not EPF) | Please enter an amount above RM 0.00, or remove this item. | Sila masukkan jumlah melebihi RM 0.00, atau buang item ini. |
+| Value 0 (not EPF, nor a bank account, which takes RM 0.00 for an empty account: #450, owner 2026-12-20) | Please enter an amount above RM 0.00, or remove this item. | Sila masukkan jumlah melebihi RM 0.00, atau buang item ini. |
 | Value too high | {typed} is more than this page can keep (RM 100,000,000.00 an item). | {typed} melebihi had halaman ini (RM 100,000,000.00 setiap item). |
 | EPF account too high | {typed} is more than this page can keep (RM 5,000,000.00 an account). | {typed} melebihi had halaman ini (RM 5,000,000.00 setiap akaun). |
 | Units not a number | Please enter a number, such as 20 or 12.5. | Sila masukkan nombor, contohnya 20 atau 12.5. |
@@ -759,6 +759,7 @@ Projections on What you own (#316) use §5's "Projection, own rate", "No rate", 
 | Where | English | Malay |
 |---|---|---|
 | Row: a published record's range, in place of §5's one-figure "Projection" (draft; ADR-0003: "scenarios, not one number") | At {age}: about {low} to {high} in today's money, on {basis} | Pada umur {age}: kira-kira {low} hingga {high} dalam nilai wang hari ini, berdasarkan {basis} |
+| Row: the same, when both ends are one figure, such as an empty bank account's RM 0.00 (draft, #450, PM450-2; the row then has no "this falls" line) | At {age}: about {amount} in today's money, on {basis} | Pada umur {age}: kira-kira {amount} dalam nilai wang hari ini, berdasarkan {basis} |
 | {basis}: EPF (draft, from §13's "Basis: EPF", with the record's own years) | EPF's dividends, {from} to {to} | dividen KWSP dari {from} hingga {to} (Malay specialist, #316; was "dividen KWSP, {from} hingga {to}") |
 | {basis}: ASNB (draft, from §13's "Basis: scheme"; the record is ASB's) | ASB's distributions and bonuses, {from} to {to} (#316 re-check; was "ASB's own record, {from} to {to}") | rekod agihan dan bonus ASB dari {from} hingga {to} (Malay specialist, #316; was "rekod ASB sendiri, {from} hingga {to}") |
 | {basis}: ASNB, Class B (draft; worked out, not published, CR316-3) | ASB's distributions and bonuses less {zakat} zakat (Class B), {from} to {to} (#316 re-check; was "ASB's own record less …") | rekod agihan dan bonus ASB dari {from} hingga {to}, selepas potongan zakat {zakat} (Kelas B) (Malay specialist, #316; was "rekod ASB sendiri ditolak zakat {zakat} (Kelas B), {from} hingga {to}") |

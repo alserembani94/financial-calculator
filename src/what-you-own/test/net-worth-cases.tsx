@@ -428,6 +428,24 @@ export function netWorthCases(W: NetWorthWords) {
 			).toEqual(["now"]);
 		});
 
+		it("counts a bank account at RM 0 as nothing in what's owned and net worth, beside the rest (#450)", async () => {
+			own([
+				EPF,
+				{ id: 2, kind: "bank", name: "Joint", asAt: "2026-12", value: 0 },
+				{ id: 3, kind: "prs", name: "", asAt: "2026-12", value: 1_000_000 },
+			]);
+			await visit();
+			expect(
+				within(screen.getByRole("region", { name: W.listHeading })).getByText(
+					"Joint",
+				),
+			).toBeInTheDocument();
+			// EPF's RM 60,000.00 and PRS's RM 10,000.00; the empty account adds nothing.
+			expect(sen("own")).toBe("7000000");
+			expect(sen("net-worth")).toBe("7000000");
+			expect(sen("without-epf")).toBe("1000000");
+		});
+
 		it("splits Your map's one figure from 55 as locked until it's split on the EPF form, then by account (CR312-1)", async () => {
 			salaryAt(57);
 			own([{ ...EPF, epf: { akaun55: 10_000_000, emas: 0 }, combined: true }]);

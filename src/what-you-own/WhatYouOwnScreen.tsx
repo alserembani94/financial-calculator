@@ -115,6 +115,7 @@ import {
 	type ShareKind,
 	type UnitsKind,
 	VALUE_MAX,
+	valueMin,
 	valueProblem,
 	yearAmountProblem,
 } from "./index";
@@ -1868,7 +1869,7 @@ function OwnForm({
 	const takenWrong = takingOut && yearAmountProblem(taken) !== null;
 	// A unit trust, shares or gold from a prefilled link is one value (#320): its form keeps it so.
 	const byUnits = isUnitsKind(kind) && !(item && "value" in item);
-	const problem = byUnits ? null : valueProblem(value);
+	const problem = byUnits ? null : valueProblem(value, valueMin(kind));
 	const reading = readUnits(units, price);
 	const unitsProblem = byUnits ? problemOf(reading.units) : null;
 	const priceProblem = byUnits ? problemOf(reading.price) : null;
