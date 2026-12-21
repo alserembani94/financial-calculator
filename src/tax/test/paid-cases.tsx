@@ -458,7 +458,7 @@ export function paidCases(W: PaidWords) {
 			expect(rows()).toEqual([]);
 		});
 
-		it("two tabs: Clear saved details in tab B, then an edit in tab A saves tab A's years again, as Commitments does (CR327-4)", async () => {
+		it("two tabs: Clear saved details in tab B, then an add in tab A brings nothing back (#351)", async () => {
 			savedSalary();
 			localStorage.setItem(
 				taxStorageKey,
@@ -481,16 +481,105 @@ export function paidCases(W: PaidWords) {
 			const user = userEvent.setup();
 			await add(user, W.life, "1000");
 			expect(kept().years).toEqual({
-				2025: {
-					entries: [{ id: 1, relief: "sports", amount: 20_000, name: "" }],
-				},
 				2026: {
 					entries: [
-						{ id: 1, relief: "sports", amount: 30_000, name: "" },
-						{ id: 2, relief: "lifeInsurance", amount: 100_000, name: "" },
+						{ id: 1, relief: "lifeInsurance", amount: 100_000, name: "" },
 					],
 				},
 			});
+		});
+
+		/** Another tab changed the saved record, and the browser says so. */
+		const elsewhere = (key: string, value: unknown) =>
+			act(() => {
+				if (value === null) localStorage.removeItem(key);
+				else localStorage.setItem(key, JSON.stringify(value));
+				window.dispatchEvent(
+					new StorageEvent("storage", { key, storageArea: localStorage }),
+				);
+			});
+		const sports = (id: number, amount: number) => ({
+			id,
+			relief: "sports",
+			amount,
+			name: "",
+		});
+		const in2026 = (entries: unknown[]) => ({
+			version: 1,
+			years: { 2026: { entries } },
+		});
+
+		it("two tabs: shows what another tab added, and adding here keeps both (#351)", async () => {
+			await visit();
+			await elsewhere(taxStorageKey, in2026([sports(1, 30_000)]));
+			expect(rows()).toHaveLength(1);
+			const user = userEvent.setup();
+			await add(user, W.life, "1000");
+			expect(rows()).toHaveLength(2);
+			expect(kept().years[2026].entries).toEqual([
+				sports(1, 30_000),
+				{ id: 2, relief: "lifeInsurance", amount: 100_000, name: "" },
+			]);
+		});
+
+		it("two tabs: an entry's form closes when another tab removed the entry, with focus on Add (#351)", async () => {
+			localStorage.setItem(
+				taxStorageKey,
+				JSON.stringify(in2026([sports(1, 30_000)])),
+			);
+			const user = userEvent.setup();
+			await visit();
+			await user.click(screen.getByRole("button", { name: W.edit(W.sports) }));
+			expect(sheet()).toBeInTheDocument();
+			await elsewhere(taxStorageKey, in2026([]));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			await waitFor(() => expect(addButton()).toHaveFocus());
+			expect(rows()).toEqual([]);
+		});
+
+		it("keeps an entry this build can't read through a save, and doesn't give its id again (#351)", async () => {
+			const later = { id: 2, relief: "a-later-relief", amount: 5, more: true };
+			localStorage.setItem(
+				taxStorageKey,
+				JSON.stringify(in2026([sports(1, 30_000), later])),
+			);
+			const user = userEvent.setup();
+			await visit();
+			expect(rows()).toHaveLength(1);
+			await add(user, W.life, "1000");
+			expect(kept().years[2026].entries).toEqual([
+				sports(1, 30_000),
+				{ id: 3, relief: "lifeInsurance", amount: 100_000, name: "" },
+				later,
+			]);
+		});
+
+		it("full, then cleared in another tab: the list empties, and an add brings nothing back (#351)", async () => {
+			localStorage.setItem(
+				taxStorageKey,
+				JSON.stringify(in2026([sports(1, 30_000)])),
+			);
+			const real = localStorage;
+			vi.stubGlobal("localStorage", {
+				getItem: (key: string) => real.getItem(key),
+				setItem: (key: string, value: string) => {
+					if (key === taxStorageKey)
+						throw new DOMException("Full", "QuotaExceededError");
+					real.setItem(key, value);
+				},
+				removeItem: (key: string) => real.removeItem(key),
+			});
+			const user = userEvent.setup();
+			await visit();
+			await add(user, W.life, "1000");
+			expect(rows()).toHaveLength(2);
+			vi.unstubAllGlobals();
+			await elsewhere(taxStorageKey, null);
+			expect(rows()).toEqual([]);
+			await add(user, W.life, "500");
+			expect(kept().years[2026].entries).toEqual([
+				{ id: 1, relief: "lifeInsurance", amount: 50_000, name: "" },
+			]);
 		});
 
 		it("without a salary, the list and Limits used still work, with no figure from Salary", async () => {

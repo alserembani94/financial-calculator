@@ -152,6 +152,7 @@ const FIGURE = "ms-auto min-w-0 py-2.5 tabular-nums wrap-anywhere";
 export function PaidInYear({
 	year,
 	entries,
+	full,
 	blocked,
 	notApplied,
 	setAside,
@@ -160,6 +161,8 @@ export function PaidInYear({
 }: {
 	year: Year;
 	entries: readonly PaidEntry[];
+	/** The year's list holds the most it keeps: a message shows in place of Add. */
+	full: boolean;
 	blocked: boolean;
 	/** Yes answers that count nothing with the status saved on Salary (a disabled spouse's, CR328-1). */
 	notApplied: readonly ReliefId[];
@@ -174,7 +177,6 @@ export function PaidInYear({
 	const reliefName = useReliefName();
 	const choiceName = useChoiceName();
 	const kindName = useKindName();
-	const full = entries.length >= ENTRIES_MAX;
 	return (
 		<section aria-labelledby={headingId}>
 			<Card>

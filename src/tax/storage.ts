@@ -2,7 +2,11 @@
 // own record, `petawang-tax`, beside Salary's and Commitments', in local storage only and never
 // sent anywhere (ADR-0002). Everything read back is checked, as Commitments' is: storage can hold
 // anything, an older version's shape, a hand edit, or another site's script on a shared origin. An
-// entry that fails its check is dropped on its own, so one bad entry doesn't cost the rest.
+// entry that fails its check doesn't show, and doesn't cost the rest; a save keeps it as it is.
+//
+// `saveTax` writes the entries of every year the record holds, so what's saved starts from
+// `loadTax()` read just before, never from a record the page read earlier: another tab may have
+// changed it since (#351).
 //
 // Kept light (./ids.ts): Salary's "Clear saved details" imports `clearTax`.
 
@@ -117,6 +121,12 @@ export type StatementInterest = LineOverride;
  */
 export interface YearRecord {
 	entries: PaidEntry[];
+	/**
+	 * Never saved: the ids of the year's kept entries this build can't read, such as a relief a
+	 * newer build added. They don't show, a save keeps them (`written`), and they count towards
+	 * `ENTRIES_MAX` (#351). Absent for none.
+	 */
+	unread?: number[];
 	/** The TP1 answer (#329); none until it's answered, which counts as No. */
 	tp1?: Tp1Answer;
 	/** How zakat is paid (#329); none until it's answered, when zakat counts nothing to a refund. */
@@ -175,8 +185,28 @@ export const emptyRecord = (): TaxRecord => ({
 	years: {},
 });
 
-/** This tab's copy of the last record the browser refused to save; null once a save succeeds. */
-let session: TaxRecord | null = null;
+/**
+ * This tab's copy of the last record the browser refused to save, and what storage held then
+ * (`under`; undefined when it can't be read). Null once a save succeeds, and once what's stored is
+ * no longer `under`: another tab saved or cleared it, and what's kept wins, as `listRecord` does.
+ */
+let session: { record: TaxRecord; under: string | null | undefined } | null =
+	null;
+
+/** The record as stored: null for nothing kept, undefined when storage can't be read. */
+function storedText(): string | null | undefined {
+	try {
+		return localStorage.getItem(taxStorageKey);
+	} catch {
+		return undefined;
+	}
+}
+
+/** This tab's copy, if it still stands. */
+function copy(): TaxRecord | null {
+	if (session && storedText() !== session.under) session = null;
+	return session?.record ?? null;
+}
 
 const isWhole = (value: unknown): value is number =>
 	typeof value === "number" && Number.isSafeInteger(value);
@@ -225,6 +255,26 @@ export function entriesFrom(values: readonly unknown[]): PaidEntry[] {
 		if (entries.length === ENTRIES_MAX) break;
 	}
 	return entries;
+}
+
+/**
+ * A year's stored entries this build can't read, as they are: each looks like an entry (a whole id
+ * from 1 that none of those read has) but fails its check. As many as fit in `ENTRIES_MAX`.
+ */
+function unreadEntries(
+	values: readonly unknown[],
+	read: readonly PaidEntry[],
+): Record<string, unknown>[] {
+	const ids = new Set(read.map(({ id }) => id));
+	const unread: Record<string, unknown>[] = [];
+	for (const value of values) {
+		if (read.length + unread.length >= ENTRIES_MAX) break;
+		if (!isObject(value) || !isWhole(value.id) || value.id < 1) continue;
+		if (ids.has(value.id) || entryFrom(value)) continue;
+		ids.add(value.id);
+		unread.push(value);
+	}
+	return unread;
 }
 
 /** A saved line key, if it passes every check; otherwise null. */
@@ -299,6 +349,10 @@ export function overridesFrom(values: readonly unknown[]): LineOverride[] {
 	return overrides;
 }
 
+/** A year's statement interest as kept (#331): only a house loan's. */
+const statementsFrom = (values: readonly unknown[]): StatementInterest[] =>
+	overridesFrom(values).filter((s) => s.kind === "house");
+
 /** The record as read: only the years Petawang offers, each with its entries checked. */
 export function recordFrom(raw: unknown): TaxRecord {
 	const record = emptyRecord();
@@ -320,13 +374,15 @@ export function recordFrom(raw: unknown): TaxRecord {
 		const read: YearRecord = {
 			entries: Array.isArray(entries) ? entriesFrom(entries) : [],
 		};
+		const unread = Array.isArray(entries)
+			? unreadEntries(entries, read.entries)
+			: [];
+		if (unread.length > 0) read.unread = unread.map(({ id }) => id as number);
 		if (isTp1Answer(tp1)) read.tp1 = tp1;
 		if (isZakatPaid(zakat)) read.zakat = zakat;
 		if (Array.isArray(overrides)) read.overrides = overridesFrom(overrides);
 		if (Array.isArray(statementInterest))
-			read.statementInterest = overridesFrom(statementInterest).filter(
-				(s) => s.kind === "house",
-			);
+			read.statementInterest = statementsFrom(statementInterest);
 		if (
 			Array.isArray(entries) ||
 			read.tp1 ||
@@ -353,10 +409,10 @@ function storageWorks(): boolean {
 
 /** Reads the saved record, checked. */
 export function loadTax(): LoadedTax {
-	if (!storageWorks())
-		return { record: session ?? emptyRecord(), blocked: true };
-	// Storage works, but refused the last save: what shows isn't what's kept.
-	if (session) return { record: session, blocked: true };
+	// Storage refused the last save, or everything: what shows isn't what's kept.
+	const mine = copy();
+	if (mine) return { record: mine, blocked: true };
+	if (!storageWorks()) return { record: emptyRecord(), blocked: true };
 	let raw: unknown;
 	try {
 		raw = JSON.parse(localStorage.getItem(taxStorageKey) ?? "null");
@@ -387,6 +443,7 @@ function storedRaw(): Record<string, unknown> {
  * higher `version`) aren't dropped by an older tab's save (CR327-6). Each year's `entries`, and its
  * `tp1`, `zakat`, `overrides` and `statementInterest` once set here, are this tab's, as are the
  * record's `lines` once read; an entry keeps the stored fields of the entry with its id and relief.
+ * Stored entries and figures this build can't read are kept after this tab's (#351).
  *
  * The record's `lines` are merged answer by answer (CR330-1): an answer this tab set or dropped
  * (`changed`) is this tab's, over the stored fields of the answer with the same key; every other
@@ -412,28 +469,30 @@ function written(record: TaxRecord): Record<string, unknown> {
 		const storedStatement = Array.isArray(before.statementInterest)
 			? before.statementInterest.filter(isObject)
 			: [];
+		const unread = unreadEntries(storedEntries, entriesFrom(storedEntries));
 		years[String(year)] = {
 			...before,
 			...(part.tp1 && { tp1: part.tp1 }),
 			...(part.zakat && { zakat: part.zakat }),
 			...(part.overrides && {
-				overrides: part.overrides.map((o) => ({
-					...storedOverrides.find((s) => sameKey(s, o)),
-					...o,
-				})),
+				overrides: figuresOver(part.overrides, storedOverrides, overridesFrom),
 			}),
 			...(part.statementInterest && {
-				statementInterest: part.statementInterest.map((o) => ({
-					...storedStatement.find((s) => sameKey(s, o)),
-					...o,
-				})),
-			}),
-			entries: part.entries.slice(0, ENTRIES_MAX).map((entry) => ({
-				...storedEntries.find(
-					(e) => e.id === entry.id && e.relief === entry.relief,
+				statementInterest: figuresOver(
+					part.statementInterest,
+					storedStatement,
+					statementsFrom,
 				),
-				...entry,
-			})),
+			}),
+			entries: [
+				...part.entries.slice(0, ENTRIES_MAX - unread.length).map((entry) => ({
+					...storedEntries.find(
+						(e) => e.id === entry.id && e.relief === entry.relief,
+					),
+					...entry,
+				})),
+				...unread,
+			],
 		};
 	}
 	const version =
@@ -473,6 +532,24 @@ function written(record: TaxRecord): Record<string, unknown> {
 	};
 }
 
+/**
+ * A year's figures as written: each over the stored fields of the one with its key, then the
+ * stored ones this build can't read (`read` gives none), unless a line's figure here takes one's place.
+ */
+const figuresOver = (
+	mine: readonly LineOverride[],
+	stored: readonly Record<string, unknown>[],
+	read: (values: readonly unknown[]) => LineOverride[],
+) => [
+	...mine.map((o) => ({ ...stored.find((s) => sameKey(s, o)), ...o })),
+	...stored.filter(
+		(s) =>
+			isWhole(s.line) &&
+			read([s]).length === 0 &&
+			!mine.some((o) => o.line === s.line),
+	),
+];
+
 /** Whether a stored item has this key: the same line id, kind and purpose. */
 const sameKey = (stored: Record<string, unknown>, key: LineKey) =>
 	stored.line === key.line &&
@@ -481,9 +558,11 @@ const sameKey = (stored: Record<string, unknown>, key: LineKey) =>
 
 /**
  * Saves the record, quietly, keeping what a newer build saved beside it (`written`). Returns false
- * when the browser refused; this tab's copy still holds it until the page is closed.
+ * when the browser refused; this tab's copy still holds it until the page is closed, or until the
+ * record changes in another tab.
  */
 export function saveTax(record: TaxRecord): boolean {
+	const under = storedText();
 	const kept: TaxRecord = {
 		version: TAX_RECORD_VERSION,
 		...(record.lines && { lines: record.lines }),
@@ -504,7 +583,7 @@ export function saveTax(record: TaxRecord): boolean {
 		session = null;
 		return true;
 	} catch {
-		session = kept;
+		session = { record: kept, under };
 		return false;
 	}
 }
@@ -562,9 +641,24 @@ export const withSspnOwnChild = (
 	sspnOwnChild: YesNo,
 ): TaxRecord => ({ ...record, sspnOwnChild, sspnChanged: true });
 
-/** The id for a new entry: one more than the largest in its year's list. */
-export const nextEntryId = (entries: readonly PaidEntry[]) =>
-	entries.reduce((largest, { id }) => Math.max(largest, id), 0) + 1;
+/** The id for a new entry: one more than the largest in its year's list, read or not. */
+export const nextEntryId = (
+	entries: readonly PaidEntry[],
+	unread: readonly number[] = [],
+) =>
+	Math.max(
+		entries.reduce((largest, { id }) => Math.max(largest, id), 0),
+		...unread,
+	) + 1;
+
+/** Whether a year's list holds the most it keeps, counting entries this build can't read. */
+export const isYearFull = (record: TaxRecord, year: Year) => {
+	const part = record.years[year];
+	return (
+		part !== undefined &&
+		part.entries.length + (part.unread?.length ?? 0) >= ENTRIES_MAX
+	);
+};
 
 // --- Commitments lines (#330) ------------------------------------------------------------------
 

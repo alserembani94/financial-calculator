@@ -1,13 +1,16 @@
 // What the Commitments page keeps on this device (spec #205 "Saved commitments", ADR-0002): its
 // own record, beside the Salary one, in local storage only and never sent anywhere. Everything
 // read back is checked, as Salary's is: storage can hold anything, an older version's shape, a
-// hand edit, or another site's script on a shared origin. A line that fails its check is dropped
-// on its own, so one bad line doesn't cost the rest, and a field added later needs no migration.
+// hand edit, or another site's script on a shared origin. A line that fails its check doesn't show,
+// and doesn't cost the rest; a save keeps it as it is, beside what another tab saved (#351). How a
+// list is read, saved and numbered is `listRecord`'s, shared with What you own.
 
 import {
 	cleanName,
 	isId,
 	isMonth,
+	isWhole,
+	listRecord,
 	NAME_MAX,
 	thisMonth,
 } from "#/site/device-list";
@@ -44,10 +47,13 @@ export const commitmentsStorageKey = "petawang-commitments";
 export interface Loaded {
 	lines: Line[];
 	/**
-	 * The list isn't kept: the browser refuses to keep anything, or refused the last save (storage
-	 * full), so what shows is this tab's copy and lasts only while the page is open (CR218-2).
+	 * The list isn't kept: the browser refuses to keep anything, refused the last save (storage
+	 * full), or a newer build saved it, so what's added is this tab's copy and lasts only while the
+	 * page is open (CR218-2), or until the list changes in another tab.
 	 */
 	blocked: boolean;
+	/** Kept lines this build can't read: not shown, kept by a save, counted towards the most. */
+	unread?: number;
 	/**
 	 * The answer to "Have you guaranteed a loan for someone else?" (#226): yes or no only, and absent
 	 * until it's answered. A record saved before #226 has none, and reads as unanswered.
@@ -61,13 +67,6 @@ export interface Loaded {
 	 */
 	unreadable?: true;
 }
-
-/**
- * This tab's copy of the last record the browser refused to save (storage blocked or full), kept
- * in memory, so the list holds until the page is closed. Null once a save succeeds.
- */
-let session: { lines: Line[]; guarantor?: Guarantor; lastId?: number } | null =
-	null;
 
 /** A month as saved, "2026-11", if it's a real month and not after this one. */
 const pastMonth = (value: unknown): value is string =>
@@ -103,9 +102,7 @@ function lineFrom(value: unknown): Line | null {
 		assetId,
 	} = value as Record<string, unknown>;
 	if (
-		typeof id !== "number" ||
-		!Number.isSafeInteger(id) ||
-		id < 1 ||
+		!isId(id) ||
 		!isKind(kind) ||
 		typeof amount !== "number" ||
 		!Number.isSafeInteger(amount) ||
@@ -155,170 +152,77 @@ function lineFrom(value: unknown): Line | null {
 	return line;
 }
 
-const isWhole = (value: unknown): value is number =>
-	typeof value === "number" && Number.isSafeInteger(value);
+const record = listRecord({
+	key: commitmentsStorageKey,
+	version: 1,
+	max: LINES_MAX,
+	read: lineFrom,
+	field: "lines",
+	unversioned: true,
+});
 
-/** Whether this browser lets the page keep anything. */
-function storageWorks(): boolean {
-	try {
-		const probe = `${commitmentsStorageKey}-probe`;
-		localStorage.setItem(probe, "1");
-		localStorage.removeItem(probe);
-		return true;
-	} catch {
-		return false;
-	}
+/** The guarantor's answer as kept: yes or no; anything else in its place reads as unanswered (#226). */
+function guarantorKept(): Guarantor | undefined {
+	const answer = record.current()?.guarantor;
+	return isGuarantor(answer) ? answer : undefined;
 }
 
-/**
- * Reads the saved lines, each checked on its own: a line that fails is dropped, as is a second
- * line with an id already read. At most `LINES_MAX`, the first ones.
- */
+/** Reads the saved lines, each checked on its own. At most `LINES_MAX`, the first ones. */
 export function loadCommitments(): Loaded {
-	if (!storageWorks()) {
-		if (!session) return { lines: [], blocked: true };
-		const { lines, guarantor } = session;
-		return { lines, ...(guarantor && { guarantor }), blocked: true };
-	}
-	// Storage works, but refused the last save: what shows isn't what's kept (CR218-2).
-	if (session) {
-		const { lines, guarantor } = session;
-		return { lines, ...(guarantor && { guarantor }), blocked: true };
-	}
-	const raw = storedRaw();
-	if (raw === undefined) return { lines: [], blocked: false, unreadable: true };
-	const record =
-		raw !== null && typeof raw === "object" && !Array.isArray(raw)
-			? (raw as Record<string, unknown>)
-			: {};
-	// Nothing kept reads cleanly as none; anything else that isn't a record can't be read.
-	const unreadable =
-		raw !== null && record !== raw ? { unreadable: true as const } : {};
-	// Yes or no, read on its own: anything else in its place reads as unanswered (#226).
-	const guarantor = isGuarantor(record.guarantor)
-		? { guarantor: record.guarantor }
-		: {};
-	if (!Array.isArray(record.lines))
-		return {
-			lines: [],
-			blocked: false,
-			...guarantor,
-			...(record.lines !== undefined ? { unreadable: true } : unreadable),
-		};
-	const lines = linesFrom(record.lines);
-	// A line that didn't read back (and wasn't past the most kept) is one this build can't read.
-	const partial = lines.length < Math.min(record.lines.length, LINES_MAX);
-	return {
-		lines,
-		blocked: false,
-		...guarantor,
-		...(partial ? { unreadable: true } : unreadable),
-	};
+	const { items, ...rest } = record.load();
+	const guarantor = guarantorKept();
+	return { lines: items, ...rest, ...(guarantor && { guarantor }) };
 }
+
+/** Whether the list holds the most it keeps, counting kept lines this build can't read. */
+export const isFull = ({
+	lines,
+	unread = 0,
+}: Pick<Loaded, "lines" | "unread">) => lines.length + unread >= LINES_MAX;
 
 /**
  * Whether a list was ever saved and is still kept, even an empty one (#419): Your map counts a
  * saved Commitments with no lines as RM 0, a DSR of 0%, rather than asking for commitments. This
  * tab's copy counts too, while storage refuses.
  */
-export function commitmentsSaved(): boolean {
-	if (session) return true;
-	try {
-		return localStorage.getItem(commitmentsStorageKey) !== null;
-	} catch {
-		return false;
-	}
-}
-
-/** What's kept, parsed: null for nothing kept, undefined for something that isn't JSON. */
-function storedRaw(): unknown {
-	try {
-		return JSON.parse(localStorage.getItem(commitmentsStorageKey) ?? "null");
-	} catch {
-		return undefined;
-	}
-}
-
-/** The largest id in a list, or 0 for none. */
-const largestId = (lines: readonly { id: number }[]) =>
-	lines.reduce((largest, { id }) => Math.max(largest, id), 0);
+export const commitmentsSaved = record.isKept;
 
 /**
- * The largest id ever given to a line on this device (QA330-1): the record's `lastId`, or for a
- * record saved before it, its largest line's. A removed line's id is never given again, so an
- * answer about it on another page (Tax relief's "Counts as") never passes to a new line. 0 for
- * nothing kept.
+ * The largest id ever given to a line on this device (QA330-1). A removed line's id is never given
+ * again, so an answer about it on another page (Tax relief's "Counts as") never passes to a new
+ * line. 0 for nothing kept.
  */
-export function lastIdKept(): number {
-	if (session) return session.lastId ?? largestId(session.lines);
-	const raw = storedRaw();
-	if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return 0;
-	const { lastId, lines } = raw as Record<string, unknown>;
-	const kept = isWhole(lastId) && lastId > 0 ? lastId : 0;
-	const read = Array.isArray(lines) ? largestId(linesFrom(lines)) : 0;
-	return Math.max(kept, read);
-}
+export const lastIdKept = record.lastIdKept;
 
 /**
  * Lines as kept, each checked on its own: a line that fails is dropped, as is a second line with an
- * id already read. At most `LINES_MAX`, the first ones. The saved record's lines, and a prefilled
- * link's lines held in the tab as the person edits them (#229), are read back through this.
+ * id already read. At most `LINES_MAX`, the first ones. A prefilled link's lines, held in the tab as
+ * the person edits them (#229), are read back through this.
  */
-export function linesFrom(values: readonly unknown[]): Line[] {
-	const lines: Line[] = [];
-	for (const value of values) {
-		const line = lineFrom(value);
-		if (line && !lines.some(({ id }) => id === line.id)) lines.push(line);
-		if (lines.length === LINES_MAX) break;
-	}
-	return lines;
-}
+export const linesFrom = record.itemsFrom;
 
 /**
- * Saves the list, quietly, at most `LINES_MAX` lines, and the guarantor answer once given: yes or
- * no, and nothing else about it (#226). Returns false when the browser refused; this tab's copy
- * still holds it until the page is closed.
+ * Saves the list, quietly, keeping lines this build can't read, at most `LINES_MAX` in all, and the
+ * guarantor answer: the one given, else the one kept (#226). Returns false when it isn't kept; this
+ * tab's copy still holds it until the page is closed, or until the list changes in another tab.
+ *
+ * It writes the whole list, so what's passed starts from `loadCommitments()` read just before, never
+ * from a list the page read earlier: another tab may have changed it since (#351).
  */
 export function saveCommitments(
 	lines: readonly Line[],
-	guarantor?: Guarantor,
+	guarantor: Guarantor | undefined = guarantorKept(),
 ): boolean {
-	const list = lines.slice(0, LINES_MAX);
-	// The largest id given, kept with the list once a removed line's was larger than any left, so
-	// it isn't given again (QA330-1). A build before it ignores the field, and its save drops it:
-	// then the largest line's id stands in.
-	const lastId = Math.max(lastIdKept(), largestId(list));
-	const kept = {
-		lines: list,
-		...(isGuarantor(guarantor) ? { guarantor } : {}),
-		...(lastId > largestId(list) && { lastId }),
-	};
-	try {
-		localStorage.setItem(commitmentsStorageKey, JSON.stringify(kept));
-		session = null;
-		return true;
-	} catch {
-		session = kept;
-		return false;
-	}
+	return record.save(lines, isGuarantor(guarantor) ? { guarantor } : {});
 }
 
 /** Clears the saved list, and this tab's copy. */
-export function clearCommitments() {
-	session = null;
-	try {
-		localStorage.removeItem(commitmentsStorageKey);
-	} catch {
-		// Nothing was kept.
-	}
+export function clearCommitments(): void {
+	record.clear();
 }
 
-/**
- * The id for a new line: one more than the largest ever given (`lastIdKept`) or in the list, so a
- * removed line's id isn't given again (QA330-1).
- */
-export const nextId = (lines: readonly Line[], lastId = lastIdKept()) =>
-	Math.max(lastId, largestId(lines)) + 1;
+/** The id for a new line: one more than the largest ever given or in the list (QA330-1). */
+export const nextId = record.nextId;
 
 /**
  * Lines as the Commitments page saves them, with each line's link to What you own as it's kept now
@@ -346,6 +250,15 @@ export const keptAssetId = (
 	id: number,
 	kept: readonly Line[] = loadCommitments().lines,
 ): number | undefined => kept.find((line) => line.id === id)?.assetId;
+
+/** What's kept, parsed: null for nothing kept, undefined for something that isn't JSON. */
+function storedRaw(): unknown {
+	try {
+		return JSON.parse(localStorage.getItem(commitmentsStorageKey) ?? "null");
+	} catch {
+		return undefined;
+	}
+}
 
 /** A JSON object, as parsed: not null, not an array. */
 const isRecord = (value: unknown): value is Record<string, unknown> =>

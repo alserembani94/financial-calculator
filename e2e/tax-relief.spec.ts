@@ -2235,3 +2235,45 @@ for (const path of PATHS)
 		await pick(page, "2025", "radio");
 		await expect(block).toHaveCount(0);
 	});
+
+test("two tabs: what each adds is kept, and shows in the other (#351)", async ({
+	context,
+}) => {
+	const P = PAID["/tax-relief"];
+	const [a, b] = [await context.newPage(), await context.newPage()];
+	for (const page of [a, b]) {
+		await fixClock(page);
+		await page.goto("/tax-relief");
+		await page.getByRole("heading", { level: 1 }).waitFor();
+	}
+	const add = async (page: Page, relief: RegExp, amount: string) => {
+		await page.getByRole("button", { name: P.add }).click();
+		const sheet = page.getByRole("dialog");
+		await sheet.getByRole("button", { name: relief }).first().click();
+		await sheet.getByRole("textbox").first().fill(amount);
+		await sheet.getByRole("button", { name: /^Save/ }).click();
+		await expect(sheet).toHaveCount(0);
+	};
+	const rows = (page: Page) => page.locator("li[data-relief]");
+	const kept = (page: Page) =>
+		page.evaluate(() =>
+			JSON.parse(
+				localStorage.getItem("petawang-tax") ?? "null",
+			).years[2026].entries.map(
+				({ id, relief }: { id: number; relief: string }) => [id, relief],
+			),
+		);
+	await add(b, /^Sports/, "500");
+	await expect(rows(a)).toHaveCount(1);
+	await add(a, /^Life insurance/, "700");
+	await expect(rows(b)).toHaveCount(2);
+	expect(await kept(b)).toEqual([
+		[1, "sports"],
+		[2, "lifeInsurance"],
+	]);
+	// Cleared in one tab, as Clear saved details does: the other's next save adds only itself.
+	await b.evaluate(() => localStorage.removeItem("petawang-tax"));
+	await expect(rows(a)).toHaveCount(0);
+	await add(a, /^Life insurance/, "900");
+	expect(await kept(b)).toEqual([[1, "lifeInsurance"]]);
+});

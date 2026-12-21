@@ -1,8 +1,8 @@
 // A list of items a page keeps on this device (ADR-0002), in local storage only and never sent
-// anywhere: What you own's (#307), and the helpers Commitments shares with it (a name as kept, this
-// month). Everything read back is checked, since storage can hold anything: an older or newer
-// shape, a hand edit, another site's script on a shared origin. An item that fails its page's check
-// is dropped from what shows on its own, so one bad item doesn't cost the rest.
+// anywhere: What you own's (#307) and Commitments' (#351), and the helpers the pages share (a name
+// as kept, this month). Everything read back is checked, since storage can hold anything: an older
+// or newer shape, a hand edit, another site's script on a shared origin. An item that fails its
+// page's check is dropped from what shows on its own, so one bad item doesn't cost the rest.
 //
 // Kept light, with no React: Salary's "Clear saved details" reaches it through each page's storage.
 //
@@ -37,9 +37,6 @@
 // Also kept, deliberately (RE307-4): an entry of a kind this build knows that fails its check
 // (a value of 0, say) is carried forward as it is, unseen, and counts towards the most kept; only
 // Clear saved details removes it. Only a hand edit makes one.
-//
-// Commitments keeps its own storage (src/commitments/storage.ts) for now: its record holds the
-// guarantor answer beside the list, and Tax relief acts on its `unreadable` (CR330-2).
 
 /** The longest name an item keeps: a nickname such as "Everyday car", not a description. */
 export const NAME_MAX = 40;
@@ -109,6 +106,13 @@ export interface ListRecordOptions<T extends { id: number }> {
 	max: number;
 	/** A stored item, if it passes every check; otherwise null. */
 	read: (value: unknown) => T | null;
+	/** The record's field that holds the list; "items" when not given. */
+	field?: string;
+	/**
+	 * The record is saved without its `version`, as Commitments' always was (#351), while that's 1.
+	 * A later shape is saved with its own, 2 or more, and this build then leaves it alone.
+	 */
+	unversioned?: true;
 }
 
 /** One stored entry, in its place: an item this build reads, or one it keeps as it is. */
@@ -116,13 +120,15 @@ type Entry<T> = { id: number; item: T } | { id: number; raw: unknown };
 
 /**
  * A page's list on this device: load, save, clear and the next id, as one record
- * `{ version, items, lastId? }` under `key`.
+ * `{ version, items, lastId? }` under `key`, with anything else a page keeps beside the list.
  */
 export function listRecord<T extends { id: number }>({
 	key,
 	version,
 	max,
 	read,
+	field = "items",
+	unversioned,
 }: ListRecordOptions<T>) {
 	/**
 	 * This tab's copy of the last record the browser refused, or that a newer build's record kept
@@ -131,7 +137,7 @@ export function listRecord<T extends { id: number }>({
 	 * longer `under`: then it changed elsewhere, and what's kept wins (RE307-1).
 	 */
 	let session: {
-		record: { version: number; items: unknown[]; lastId?: number };
+		record: Record<string, unknown>;
 		under: string | null | undefined;
 	} | null = null;
 
@@ -210,7 +216,10 @@ export function listRecord<T extends { id: number }>({
 	function loaded(raw: unknown): ListLoaded<T> {
 		if (raw === null) return { items: [], blocked: false };
 		const newer = isNewer(raw);
-		const values = isRecord(raw) ? raw.items : undefined;
+		const values = isRecord(raw) ? raw[field] : undefined;
+		// Commitments' record without a list, only what's kept beside it, always read as an empty one.
+		if (unversioned && isRecord(raw) && values === undefined && !newer)
+			return { items: [], blocked: false };
 		if (!Array.isArray(values))
 			return { items: [], blocked: newer, unreadable: true };
 		const entries = entriesFrom(values);
@@ -238,7 +247,7 @@ export function listRecord<T extends { id: number }>({
 	/** The largest whole id from 1 in a record: in any stored entry, read or not, or its `lastId`. */
 	function largestIn(raw: unknown): number {
 		if (!isRecord(raw)) return 0;
-		const { lastId, items } = raw;
+		const { lastId, [field]: items } = raw;
 		let largest = isId(lastId) ? lastId : 0;
 		if (Array.isArray(items))
 			for (const value of items) largest = Math.max(largest, idOf(value) ?? 0);
@@ -256,13 +265,16 @@ export function listRecord<T extends { id: number }>({
 	 * Saves the list: this tab's items in their order, with each stored entry this build can't read
 	 * kept as it is, in its place, at most `max` in all. Returns false when it isn't kept (storage
 	 * blocked or full, or a newer build's record); this tab's copy still holds it until the page is
-	 * closed, or until the record changes elsewhere.
+	 * closed, or until the record changes elsewhere. `beside`: what the page keeps beside the list.
 	 */
-	function save(items: readonly T[]): boolean {
+	function save(
+		items: readonly T[],
+		beside: Record<string, unknown> = {},
+	): boolean {
 		const under = storedText();
 		const raw = storedRaw();
 		const stored =
-			isRecord(raw) && Array.isArray(raw.items) ? entriesFrom(raw.items) : [];
+			isRecord(raw) && Array.isArray(raw[field]) ? entriesFrom(raw[field]) : [];
 		const ids = new Set(items.map(({ id }) => id));
 		const kept = stored.filter((entry) => "raw" in entry && !ids.has(entry.id));
 		const pending = items.slice(0, Math.max(0, max - kept.length));
@@ -286,8 +298,9 @@ export function listRecord<T extends { id: number }>({
 			0,
 		);
 		const record = {
-			version,
-			items: written,
+			...(!(unversioned && version === 1) && { version }),
+			[field]: written,
+			...beside,
 			...(lastId > largest && { lastId }),
 		};
 		try {
@@ -301,6 +314,18 @@ export function listRecord<T extends { id: number }>({
 			return false;
 		}
 	}
+
+	/**
+	 * The record as it stands, unchecked: this tab's copy while that holds, else what's kept. Null
+	 * for nothing kept, or something that isn't a record.
+	 */
+	function current(): Record<string, unknown> | null {
+		const raw = copy() ?? storedRaw();
+		return isRecord(raw) ? raw : null;
+	}
+
+	/** Whether a list was ever saved and is still kept, even an empty one, or one that can't be read. */
+	const isKept = () => copy() !== null || typeof storedText() === "string";
 
 	/** Clears the saved list, and this tab's copy ("Clear saved details"). */
 	function clear() {
@@ -322,12 +347,22 @@ export function listRecord<T extends { id: number }>({
 		if (next <= ID_MAX) return next;
 		const held = new Set<unknown>(items.map(({ id }) => id));
 		for (const raw of [storedRaw(), copy()])
-			if (isRecord(raw) && Array.isArray(raw.items))
-				for (const value of raw.items) held.add(idOf(value));
+			if (isRecord(raw) && Array.isArray(raw[field]))
+				for (const value of raw[field]) held.add(idOf(value));
 		let id = 1;
 		while (held.has(id)) id++;
 		return id;
 	}
 
-	return { key, load, save, clear, lastIdKept, nextId, itemsFrom };
+	return {
+		key,
+		load,
+		save,
+		clear,
+		current,
+		isKept,
+		lastIdKept,
+		nextId,
+		itemsFrom,
+	};
 }
