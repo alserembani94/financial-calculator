@@ -82,5 +82,5 @@ projectionCases({
 	yes: "Ya",
 	no: "Tidak",
 	rateMarket: "Sila masukkan kadar antara −50.00% hingga 50.00% setahun.",
-	rateScheme: "Sila masukkan kadar antara 0.00% hingga 50.00% setahun.",
+	rateScheme: "Sila masukkan kadar antara 0.00% hingga 15.00% setahun.",
 });

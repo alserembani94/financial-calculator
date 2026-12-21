@@ -26,7 +26,6 @@ import {
 	FD_RATE_MIN,
 	ITEMS_MAX,
 	type Kind,
-	OWN_RATE_MAX,
 	type PickerGroup,
 	type ShareKind,
 	VALUE_MAX,
@@ -619,9 +618,9 @@ export const FORM = {
 		/** 0% or above 100% (#314). Draft (§23). */
 		"share-range": "Please enter a share above 0% and up to 100%.",
 		/**
-		 * A deposit's rate above 50.00% (#315), a new limit: spec #306 gives deposits "0.00% or more"
-		 * with no upper bound (CR315-3). The field takes no minus sign, so §10.3's "0.00% or more"
-		 * error can't show. Draft (§24, owner question 4), naming the range.
+		 * A deposit's rate above 15.00% (#315, #444): spec #306 gives deposits "0.00% or more"; the
+		 * 15.00% cap is the owner's (§24, owner question 4). The field takes no minus sign, so §10.3's
+		 * "0.00% or more" error can't show. Draft, naming the range.
 		 */
 		rate: `Please enter a rate from ${formatBasisPoints(FD_RATE_MIN)} to ${formatBasisPoints(FD_RATE_MAX)} a year.`,
 		/** Copy §10.3, "Matures before start". */
@@ -808,7 +807,7 @@ export const PROJECTION = {
 		no: "No",
 		/** Copy §10.3, for market items. */
 		rateMarket: "Please enter a rate from −50.00% to 50.00% a year.",
-		/** Deposits and schemes: §24's draft, as a fixed deposit's. */
-		rateScheme: `Please enter a rate from ${formatBasisPoints(0)} to ${formatBasisPoints(OWN_RATE_MAX)} a year.`,
+		/** Deposits and schemes: §24's draft, the same 15.00% cap as a fixed deposit's (#444). */
+		rateScheme: `Please enter a rate from ${formatBasisPoints(0)} to ${formatBasisPoints(FD_RATE_MAX)} a year.`,
 	},
 } as const;

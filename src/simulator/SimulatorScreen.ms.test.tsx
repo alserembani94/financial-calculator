@@ -159,6 +159,8 @@ pageCases({
 		note: "Angka ini hanya untuk dicuba di sini. Angka di Harta anda tidak berubah.",
 		extraError: (most) =>
 			`Sila masukkan jumlah dari RM 0.00 hingga ${most} sebulan.`,
+		rateError: (min, max) =>
+			`Sila masukkan kadar dari ${min} hingga ${max} setahun.`,
 		epfMinimum:
 			"Simpanan KWSP Konvensional mempunyai dividen minimum 2.50% setahun mengikut undang-undang.",
 		yearLimit: (yearly) =>

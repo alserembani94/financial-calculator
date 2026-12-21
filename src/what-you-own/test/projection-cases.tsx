@@ -444,17 +444,35 @@ export function projectionCases(W: ProjectionWords) {
 			expect(row("prs")).toContain(norm(W.atOwn(60, f.median, "-3.00%")));
 		});
 
-		it("a scheme's own rate is 0.00% to 50.00%", async () => {
+		it("a scheme's own rate is 0.00% to 15.00% (#444)", async () => {
 			saveSalary();
 			own(ITEMS);
 			await visit();
 			const user = userEvent.setup();
 			const form = await edit(user, W.names.th, "RM 10,000.00");
-			await user.type(rateBox(form), "51");
+			await user.type(rateBox(form), "15.01");
 			await user.click(within(form).getByRole("button", { name: W.save }));
 			expect(rateBox(form)).toHaveAccessibleDescription(
 				expect.stringContaining(W.rateScheme),
 			);
+			expect(kept()?.items[1]).not.toHaveProperty("ownRate");
+			await user.clear(rateBox(form));
+			await user.type(rateBox(form), "15");
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(kept()?.items[1]).toMatchObject({ kind: "th", ownRate: 1500 });
+		});
+
+		it("a market item's own rate may go past 15.00%, up to 50.00% (#444)", async () => {
+			saveSalary();
+			own(ITEMS);
+			await visit();
+			const user = userEvent.setup();
+			const form = await edit(user, W.names.prs, "RM 15,000.00");
+			await user.type(rateBox(form), "50");
+			await user.click(within(form).getByRole("button", { name: W.save }));
+			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+			expect(kept()?.items[4]).toMatchObject({ kind: "prs", ownRate: 5000 });
 		});
 
 		it("a minus sign on a scheme's own rate shows the error, not the old value (QA316-1)", async () => {
@@ -689,9 +707,10 @@ export function projectionCases(W: ProjectionWords) {
 
 		it("at RM 1 trillion in today's money, says more than it, with no range (#438, CR316-1)", async () => {
 			saveSalary();
+			// PRS: a market item keeps rates up to 50% (#444); a scheme stops at 15%.
 			const big = {
 				id: 1,
-				kind: "asnb",
+				kind: "prs",
 				name: "",
 				asAt: "2026-12",
 				value: 10_000_000_000,
@@ -699,7 +718,7 @@ export function projectionCases(W: ProjectionWords) {
 			} as Item;
 			own([big]);
 			await visit();
-			const line = rowOf("asnb").querySelector('[data-line="projection"]');
+			const line = rowOf("prs").querySelector('[data-line="projection"]');
 			expect(read(line)).toBe(norm(W.beyond(60)));
 			expect(read(line)).not.toContain(".00");
 		});
@@ -790,7 +809,7 @@ export function projectionCases(W: ProjectionWords) {
 			saveSalary(37);
 			const big = {
 				id: 1,
-				kind: "asnb",
+				kind: "prs",
 				name: "",
 				asAt: "2026-12",
 				value: 10_000_000_000,
@@ -801,8 +820,8 @@ export function projectionCases(W: ProjectionWords) {
 			const f = figures(big, 23);
 			// RM 749,625,142,441.15, to RM1,000.
 			expect(f.median).toBe("RM\u00a0749,625,142,000");
-			expect(row("asnb")).toContain(norm(W.atOwn(60, f.median, "50.00%")));
-			expect(row("asnb")).not.toContain(norm(W.beyond(60)));
+			expect(row("prs")).toContain(norm(W.atOwn(60, f.median, "50.00%")));
+			expect(row("prs")).not.toContain(norm(W.beyond(60)));
 		});
 	});
 }

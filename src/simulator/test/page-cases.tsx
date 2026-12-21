@@ -133,6 +133,7 @@ export interface PageWords {
 		rateLabel: string;
 		note: string;
 		extraError: (most: string) => string;
+		rateError: (min: string, max: string) => string;
 		/** What you own's line for EPF Konvensional below 2.50% (§25). */
 		epfMinimum: string;
 		/** What you own's line for voluntary contributions past EPF's yearly limit (§19). */
@@ -412,7 +413,8 @@ export function pageCases(W: PageWords) {
 		it("at RM 1 trillion: the figure reads 'more than' it, with no range and no ringgit of the year (#438)", async () => {
 			saveSalary();
 			// RM 100,000,000.00 at 50% a year for 30 years: past the cap in every scenario.
-			own([{ ...BIG, ownRate: 5_000 } as Item]);
+			// PRS: a market item keeps rates up to 50% (#444); a scheme stops at 15%.
+			own([{ ...BIG, kind: "prs", ownRate: 5_000 } as Item]);
 			const { container } = await visit();
 			const r = expected();
 			expect(r.at.median).toBe(PROJECTION_MAX);
@@ -482,7 +484,9 @@ export function pageCases(W: PageWords) {
 
 		it("past RM 1 trillion only in ringgit of the year: today's figure and range, and 'more than' in ringgit of the year (#438)", async () => {
 			saveSalary();
-			own([{ ...BIG, value: 6_000_000_000, ownRate: 2_000 } as Item]);
+			own([
+				{ ...BIG, kind: "prs", value: 6_000_000_000, ownRate: 2_000 } as Item,
+			]);
 			keepSettings({ version: 1, retire: 90, inflation: 2_000 });
 			await visit();
 			const r = expected({ retire: 90, inflation: 2_000 });
@@ -944,6 +948,48 @@ export function pageCases(W: PageWords) {
 			expect(read(row("4"))).toContain(norm(W.parts.bankBasis));
 			expect(read(row("9"))).toContain(norm(W.parts.noRecord));
 			expect(everything()).toBe(before);
+		});
+
+		it("a what-if rate: a deposit or scheme takes 0.00% to 15.00%, a market item -50.00% to 50.00% (#444)", async () => {
+			saveSalary();
+			own([BANK, UNIT]);
+			await visit();
+			const user = userEvent.setup();
+			const tryRate = async (key: string, name: string, typed: string) => {
+				await user.click(
+					within(row(key)).getByRole("button", {
+						name: W.parts.tryOtherLabel(name),
+					}),
+				);
+				const field = within(row(key)).getByRole("textbox", {
+					name: W.parts.rateLabel,
+				});
+				await user.type(field, typed);
+				await user.tab();
+				return field;
+			};
+			const bank = await tryRate("4", W.parts.names.bank, "15.01");
+			await waitFor(() => expect(bank).toHaveAttribute("aria-invalid", "true"));
+			expect(read(row("4"))).toContain(
+				norm(W.parts.rateError("0.00%", "15.00%")),
+			);
+			await user.clear(bank);
+			await user.type(bank, "15");
+			await user.tab();
+			await waitFor(() => expect(bank).not.toHaveAttribute("aria-invalid"));
+			expect(read(row("4"))).toContain(norm(W.parts.whatIf("15.00%")));
+
+			const unit = await tryRate("9", W.parts.names.unitTrust, "50");
+			await waitFor(() => expect(box(W.parts.names.unitTrust)).toBeChecked());
+			expect(unit).not.toHaveAttribute("aria-invalid");
+			expect(read(row("9"))).toContain(norm(W.parts.whatIf("50.00%")));
+			await user.clear(unit);
+			await user.type(unit, "50.01");
+			await user.tab();
+			await waitFor(() => expect(unit).toHaveAttribute("aria-invalid", "true"));
+			expect(read(row("9"))).toContain(
+				norm(W.parts.rateError("-50.00%", "50.00%")),
+			);
 		});
 
 		it("the amount to compare with: marked on the chart, the age it's reached or not, announced, kept, and removable; no signal and no goal-seeking", async () => {

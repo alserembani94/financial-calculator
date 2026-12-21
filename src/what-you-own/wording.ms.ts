@@ -16,13 +16,7 @@ import {
 	type Words,
 } from "#/site/language";
 import { EPF_ACCOUNT_MAX, VOLUNTARY_MAX, VOLUNTARY_YEAR_LIMIT } from "./epf";
-import {
-	FD_RATE_MAX,
-	FD_RATE_MIN,
-	ITEMS_MAX,
-	OWN_RATE_MAX,
-	VALUE_MAX,
-} from "./index";
+import { FD_RATE_MAX, FD_RATE_MIN, ITEMS_MAX, VALUE_MAX } from "./index";
 import { formatTenths } from "./measures";
 import { FSR_2025_H2 } from "./sources";
 import {
@@ -455,7 +449,7 @@ export const FORM: Words<typeof en.FORM> = {
 		"share-decimals": `Sila gunakan sehingga ${SHARE_DECIMALS_MAX} tempat perpuluhan.`,
 		"share-range":
 			"Sila masukkan bahagian melebihi 0% dan tidak lebih daripada 100%.",
-		// Draf (§24, #315): had baharu 50.00%, bukan daripada spesifikasi (CR315-3).
+		// Draf (§24, #315, #444): had 15.00% ditetapkan pemilik, bukan daripada spesifikasi.
 		rate: `Sila masukkan kadar antara ${formatBasisPoints(FD_RATE_MIN)} hingga ${formatBasisPoints(FD_RATE_MAX)} setahun.`,
 		// Pakar bahasa Melayu (#315): §10.3, sepadan dengan label "Bermula pada".
 		"matures-before": "Sila pilih bulan selepas deposit bermula.",
@@ -597,7 +591,7 @@ export const PROJECTION: Words<typeof en.PROJECTION> = {
 		yes: "Ya",
 		no: "Tidak",
 		rateMarket: "Sila masukkan kadar antara −50.00% hingga 50.00% setahun.",
-		// Draf (§24), seperti kadar deposit tetap.
-		rateScheme: `Sila masukkan kadar antara ${formatBasisPoints(0)} hingga ${formatBasisPoints(OWN_RATE_MAX)} setahun.`,
+		// Draf (§24, #444), had 15.00% seperti kadar deposit tetap.
+		rateScheme: `Sila masukkan kadar antara ${formatBasisPoints(0)} hingga ${formatBasisPoints(FD_RATE_MAX)} setahun.`,
 	},
 };

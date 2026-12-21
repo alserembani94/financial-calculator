@@ -65,7 +65,7 @@ currentCases({
 		`Tahun baharu: masukkan jumlah yang anda bayar bagi tahun ${year}.`,
 	errorFuture: "Sila pilih bulan ini atau lebih awal.",
 	errorMaturesBefore: "Sila pilih bulan selepas deposit bermula.",
-	errorRate: "Sila masukkan kadar antara 0.00% hingga 50.00% setahun.",
+	errorRate: "Sila masukkan kadar antara 0.00% hingga 15.00% setahun.",
 	errorYearTooLarge: (typed) =>
 		`${typed} melebihi had halaman ini (RM 100,000,000.00).`,
 	errorNegative: "Sila masukkan jumlah RM 0.00 atau lebih.",
