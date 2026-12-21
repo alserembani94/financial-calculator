@@ -17,12 +17,24 @@ import {
 	epf,
 	isMaritalStatus,
 	type MaritalStatus,
+	PCB_MINIMUM,
+	pcbMonths,
+	pcbPayable,
 	socso,
 	zakatAnnual,
 	zakatCounted,
 } from "./rules";
 
-export { isMaritalStatus, isYear, LATEST_YEAR, YEARS, type Year };
+export {
+	isMaritalStatus,
+	isYear,
+	LATEST_YEAR,
+	PCB_MINIMUM,
+	pcbMonths,
+	pcbPayable,
+	YEARS,
+	type Year,
+};
 export {
 	PPZ_SOURCE,
 	type Source,
@@ -62,6 +74,7 @@ export const DEFAULT_OPTIONS: Readonly<Options> = Object.freeze({
 export type EpfReason = "wage-floor" | "above-20000" | "age-60" | "age-75";
 export type SocsoReason = "ceiling" | "age-60";
 export type EisReason = "ceiling" | "under-18" | "age-60";
+export type PcbReason = "none" | "under-minimum" | "year-under-minimum";
 
 export interface Part<Reason extends string> extends Contribution {
 	/** Why the figure isn't the usual rate, in the order the rules apply. Empty when it is. */
@@ -74,7 +87,13 @@ export interface Breakdown {
 	/** `skbbk` is the employee's LINDUNG 24 Jam share inside `employee` (0 when not included). */
 	socso: Part<SocsoReason> & { skbbk: Sen };
 	eis: Part<EisReason>;
-	pcb: { amount: Sen; annualTax: Sen; reasons: "none"[] };
+	/**
+	 * "none": no tax for the year. "under-minimum": some tax, but the year's tax ÷ 12 is under
+	 * `PCB_MINIMUM`, so LHDN deducts nothing in such a month and takes it later in the year.
+	 * "year-under-minimum": the whole year's tax is under `PCB_MINIMUM`, so no month reaches it
+	 * and nothing is deducted all year (Atif, 2026-12-21). `amount` is still the average month.
+	 */
+	pcb: { amount: Sen; annualTax: Sen; reasons: PcbReason[] };
 	totalDeductions: Sen;
 	takeHome: Sen;
 	/** What goes into the EPF account each month, from both sides. */
@@ -120,7 +139,7 @@ export function breakdown(details: Details, options: Options): Breakdown {
 		status,
 		children,
 	});
-	const pcb = divHalfUp(tax, 12);
+	const pcb = pcbPayable(tax);
 	const totalDeductions = e.employee + s.employee + i.employee + pcb;
 	const takeHome = salary - totalDeductions;
 
@@ -154,7 +173,18 @@ export function breakdown(details: Details, options: Options): Breakdown {
 			reasons: socsoReasons,
 		},
 		eis: { ...i, reasons: eisReasons },
-		pcb: { amount: pcb, annualTax: tax, reasons: pcb === 0 ? ["none"] : [] },
+		pcb: {
+			amount: pcb,
+			annualTax: tax,
+			reasons:
+				tax === 0
+					? ["none"]
+					: tax < PCB_MINIMUM
+						? ["year-under-minimum"]
+						: Math.floor(tax / 12) < PCB_MINIMUM
+							? ["under-minimum"]
+							: [],
+		},
 		totalDeductions,
 		takeHome,
 		intoEpf: e.employee + e.employer,

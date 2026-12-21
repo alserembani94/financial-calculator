@@ -27,6 +27,7 @@ import { clearWhatYouOwn, whatYouOwnStorageKey } from "../storage";
 export interface MeasuresWords {
 	path: string;
 	salaryPath: string;
+	commitmentsPath: string;
 	heroLeft: string;
 	heading: string;
 	monthsLabel: string;
@@ -42,6 +43,10 @@ export interface MeasuresWords {
 	/** "Households: Bank Negara Malaysia, … (31 March 2026). A reference, not a target." */
 	householdsSource: string;
 	householdsAsAt: string;
+	/** In the ratios' place while a loan has no amount owed (#438, a draft). */
+	notShown: (count: number) => string;
+	/** Its link to Commitments, What you owe's (copy §3). */
+	addOn: (count: number) => string;
 	/** The source note, as it reads: "Source: BNM, …. Checked 12 December 2026." */
 	sourceNote: string;
 	takeHome: string;
@@ -260,6 +265,45 @@ export function measuresCases(W: MeasuresWords) {
 			expect(await axe(container)).toHaveNoViolations();
 		});
 
+		it("shows no ratios while a loan has no amount owed: the line why, with the way to add it (#438)", async () => {
+			saveSalary();
+			own(ITEMS);
+			// A personal loan with no amount owed: what's owed would read RM 388,200.00, too little.
+			commitments([...LINES, { kind: "personal", amount: 42_000 }]);
+			const { container } = await visit();
+			expect(figure("ratios")).toBeNull();
+			expect(figure("financial-ratio")).toBeNull();
+			const note = card().querySelector('[data-note="ratios-not-shown"]');
+			expect(read(note)).toBe(norm(`${W.notShown(1)} ${W.addOn(1)}`));
+			// Under the ratios' heading, with no households' figures or source beside nothing.
+			expect(read(card())).toContain(
+				norm(`${W.householdsHeading} ${W.notShown(1)} ${W.addOn(1)}`),
+			);
+			expect(read(card())).not.toContain(norm(W.householdsSource));
+			const links = within(card()).getAllByRole("link");
+			expect(links.map((link) => link.getAttribute("href"))).toEqual([
+				W.commitmentsPath,
+			]);
+			expect(links[0]).toHaveTextContent(W.addOn(1));
+			// The rest of the card is unchanged: months covered still counts the loan's payment.
+			expect(read(figure("months"))).toBe(norm(W.months("5.3")));
+			expect(await axe(container)).toHaveNoViolations();
+		});
+
+		it("says how many loans have no amount owed, also when none is counted at all (#438)", async () => {
+			saveSalary();
+			own(ITEMS);
+			commitments([
+				{ kind: "personal", amount: 42_000 },
+				{ kind: "car", amount: 90_000 },
+			]);
+			await visit();
+			expect(figure("ratios")).toBeNull();
+			expect(read(card().querySelector('[data-note="ratios-not-shown"]'))).toBe(
+				norm(`${W.notShown(2)} ${W.addOn(2)}`),
+			);
+		});
+
 		it("says when commitments and saving are more than take-home, plainly", async () => {
 			saveSalary();
 			own(ITEMS);
@@ -286,6 +330,7 @@ export function measuresCases(W: MeasuresWords) {
 				within(card()).queryByText(W.householdsHeading),
 			).not.toBeInTheDocument();
 			expect(figure("financial-ratio")).toBeNull();
+			expect(card().querySelector('[data-note="ratios-not-shown"]')).toBeNull();
 		});
 
 		it("says there are no commitments instead of a number, and still shows the month", async () => {
@@ -443,13 +488,13 @@ export function measuresCases(W: MeasuresWords) {
 			expect(figure("take-home")?.getAttribute("data-sen")).toBe(
 				String(shown?.amount),
 			);
-			expect(read(figure("take-home"))).toBe(norm("RM 6,519.53"));
+			expect(read(figure("take-home"))).toBe(norm("RM 6,519.50"));
 			expect(figure("months")?.getAttribute("data-tenths")).toBe(
 				String(tenths(2_150_050, against.total)),
 			);
-			// RM 6,519.53 − RM 1,015.88 − RM 500.00 = RM 5,003.65, in the card and the hero.
-			expect(figure("left")?.getAttribute("data-sen")).toBe("500365");
-			expect(figure("hero-left")?.getAttribute("data-sen")).toBe("500365");
+			// RM 6,519.50 − RM 1,015.88 − RM 500.00 = RM 5,003.62, in the card and the hero.
+			expect(figure("left")?.getAttribute("data-sen")).toBe("500362");
+			expect(figure("hero-left")?.getAttribute("data-sen")).toBe("500362");
 			expect(within(card()).getByText(W.rulesFromLink)).toBeInTheDocument();
 			const toggle = screen.getByRole("button", { name: W.working });
 			await user.click(toggle);

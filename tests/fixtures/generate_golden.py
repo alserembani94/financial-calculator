@@ -22,7 +22,7 @@ STATUSES = ["single", "married-spouse-not-working", "married-spouse-working", "d
 INPUTS = ["salary", "age", "year", "status", "children", "skbbkOptedOut", "wifeDeduction"]
 OUTPUTS = ["epfEmployee", "epfEmployer", "socsoEmployee", "socsoEmployer", "eisEmployee", "eisEmployer",
            "annualTax", "pcb", "takeHome", "employerCost", "zakatAnnual", "zakatMonthly",
-           "zakatRebateAtFiling", "zakatNotRecoverable"]
+           "zakatRebateAtFiling", "zakatNotRecoverable", "pcbYear", "pcbYearPayrollZakat"]
 
 
 def sen(x):
@@ -34,8 +34,11 @@ def case(salary, age, year, status, children, opted_out, wife):
     kids = 0 if v1.CATEGORY[status] == 1 else children
     z = v1.zakat_annual(salary, b["epf"], year, 2, kids, wife)
     rebate = min(z, b["annualTax"])
+    # The year's 12 deductions (pcb.md §3.2 steps 5-8), and with the month's zakat taken through payroll.
+    pcb_year = sum(v1.pcb_months(b["annualTax"]))
+    pcb_year_zakat = sum(v1.pcb_months(b["annualTax"], (v1.sen(z / 12),) * 12))
     outs = [b["epf"], b["erEpf"], b["socso"], b["erSocso"], b["eis"], b["erEis"], b["annualTax"], b["pcb"],
-            b["takeHome"], b["employerCost"], z, v1.sen(z / 12), rebate, z - rebate]
+            b["takeHome"], b["employerCost"], z, v1.sen(z / 12), rebate, z - rebate, pcb_year, pcb_year_zakat]
     ins = [sen(salary), age, year, STATUSES.index(status), children, int(opted_out), int(wife)]
     return [ins, [sen(x) for x in outs]]
 

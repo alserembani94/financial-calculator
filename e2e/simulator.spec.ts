@@ -559,3 +559,56 @@ for (const lang of LANGS)
 		await expect(page.getByRole("region", { name: W.at(80) })).toBeVisible();
 		expect(await sideways(page)).toBe(0);
 	});
+
+/** #438's words at the cap (drafts): said once under the chart and across the table's row. */
+const CAP = {
+	en: { beyond: "More than RM 1,000,000,000,000", low: "Low" },
+	ms: { beyond: "Lebih daripada RM 1,000,000,000,000", low: "Rendah" },
+} as const;
+
+// At the cap, low, middle and high read alike: the readout under the chart and the table's row
+// say "More than RM 1,000,000,000,000" once, never the same figure three times (PM438-1, QA438-2).
+for (const lang of LANGS)
+	for (const width of [390, 1280] as const)
+		test(`${WORDS[lang].path} at ${width}px: at RM 1 trillion, the readout and the table say "more than" it once (#438)`, async ({
+			page,
+		}) => {
+			const W = WORDS[lang];
+			const C = CAP[lang];
+			await fixClock(page);
+			// PRS at the most an entry takes, at 50% a year (a market item keeps rates up to 50%,
+			// #444): past the cap in every scenario.
+			await seedSimulator(page, {
+				items: [
+					{
+						id: 1,
+						kind: "prs",
+						name: "",
+						asAt: "2026-12",
+						value: 10_000_000_000,
+						ownRate: 5_000,
+					},
+				],
+			});
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(W.path);
+			const card = page.getByRole("region", { name: W.chart(60) });
+			await expect(card).toBeVisible();
+			await expect(
+				card.locator('[data-slot="reading"][data-figure="beyond"]'),
+			).toHaveText(C.beyond);
+			await expect(
+				card.locator('[data-slot="reading"][data-figure="low"]'),
+			).toHaveCount(0);
+			// The table's row at 60, in whichever form shows at this width.
+			const across = card.locator('[data-figure="60-across"]:visible');
+			await expect(across).toHaveCount(1);
+			await expect(across).toHaveText(C.beyond);
+			await expect(card.locator('[data-figure="60-low"]')).toHaveCount(0);
+			// Now, as typed: three figures.
+			await expect(card.locator('[data-figure="30-low"]:visible')).toHaveCount(
+				1,
+			);
+			expect(await sideways(page)).toBe(0);
+			expect(await page.evaluate(chartTextProblems)).toEqual([]);
+		});

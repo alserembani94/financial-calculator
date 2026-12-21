@@ -96,6 +96,17 @@ async function pick(user: ReturnType<typeof userEvent.setup>, kind: string) {
 	return sheet();
 }
 
+/** Each kind's name example (#437), by the kind's Malay name on the picker. */
+const NAME_EXAMPLES: Record<string, string> = {
+	"Pinjaman rumah": "Rumah keluarga",
+	"Kad kredit": "Kad barang dapur",
+	"PTPTN atau pinjaman pendidikan": "Pinjaman ijazah",
+	"Beli sekarang, bayar kemudian": "Telefon baharu",
+	"Pinjaman lain": "Pinjaman koperasi",
+	Sewa: "Bilik dekat tempat kerja",
+	"Bayaran tetap lain": "Yuran gim",
+};
+
 describe("Commitments in Malay (#218)", () => {
 	it("the page: title, h1, intro, privacy line, empty state and the header's Komitmen", async () => {
 		const { container } = await visit();
@@ -197,7 +208,7 @@ describe("Commitments in Malay (#218)", () => {
 		expect(
 			within(form).getByRole("textbox", { name: "Nama (pilihan)" }),
 		).toHaveAccessibleDescription(
-			'Untuk rujukan anda sahaja, contohnya "Myvi".',
+			`Untuk rujukan anda sahaja, contohnya "${NAME_EXAMPLES[kind]}". Sehingga 40 aksara.`,
 		);
 		expect(
 			within(form).getByRole("button", { name: "Kembali ke jenis komitmen" }),
@@ -641,10 +652,12 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 			within(form).getByRole("textbox", { name: "Baki bayaran" }),
 			"4",
 		);
+		// 4 payments left are paid in 2 months: RM 480.00 over 2, under the average (#446).
+		expect(read(form)).toContain("Dikira sebagai RM 240.00 sebulan.");
 		await save(user, form);
 		await closed();
 		expect(read(list(LOANS))).toBe(
-			"Pinjaman dan kredit Beli sekarang, bayar kemudian Tinggal 4 bayaran Mungkin tiada dalam CCRIS RM 260.00 Jumlah sebulan RM 260.00 0 daripada 1 pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas. Semak secara percuma di eCCRIS. (dibuka dalam tab baharu) Apa itu CCRIS?",
+			"Pinjaman dan kredit Beli sekarang, bayar kemudian Tinggal 4 bayaran Mungkin tiada dalam CCRIS RM 240.00 Jumlah sebulan RM 240.00 0 daripada 1 pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas. Semak secara percuma di eCCRIS. (dibuka dalam tab baharu) Apa itu CCRIS?",
 		);
 	});
 
@@ -912,7 +925,8 @@ describe("Commitments in Malay: keeping the list current (#223)", () => {
 		expect(rowsOf(LOANS)).toEqual([
 			"Myvi Pinjaman kereta atau motosikal Tamat Januari 2027 RM 706.70",
 			"PTPTN atau pinjaman pendidikan Dijadual tamat pada Ogos 2026 Tidak dikira dalam jumlah sejak itu. Buang Masih membayar RM 178.13",
-			"Beli sekarang, bayar kemudian Tinggal 4 bayaran RM 260.00",
+			// 4 payments left this month, paid in 2 months (#446).
+			"Beli sekarang, bayar kemudian Tinggal 4 bayaran RM 240.00",
 		]);
 		expect(englishIn(read(container))).toEqual([]);
 		expect(await axe(container)).toHaveNoViolations();
