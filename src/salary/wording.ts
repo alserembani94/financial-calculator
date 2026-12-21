@@ -37,6 +37,12 @@ export const FIELDS = {
 	status: {
 		label: "Marital status",
 		notWorkingHelp: "Your spouse has no income, or you're taxed jointly.",
+		/**
+		 * Draft (#447, CR447-1): LHDN's own Category 3 wording names "single with an adopted child"
+		 * (pcb.md §2); nothing wider is claimed.
+		 */
+		divorcedHelp:
+			"Also for a single person with an adopted child: LHDN groups them with divorced or widowed people.",
 	},
 	children: {
 		label: "Children under 18",
@@ -249,7 +255,8 @@ export const OPTIONS_TEXT = {
 	},
 	wife: {
 		label: "Include the deduction for a wife",
-		help: "PPZ lets a husband deduct RM5,000 a year for his wife.",
+		/** The second sentence is a draft (#447): zakat.md §2, "Gender / spouse". */
+		help: "PPZ lets a husband deduct RM\u00a05,000 a year for his wife. PPZ publishes no deduction for a husband.",
 	},
 } as const;
 
