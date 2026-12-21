@@ -31,7 +31,20 @@ export interface PrefillTileWords {
 	discarded: readonly [string, string];
 	/** Checks the page's text holds nothing in the other language. */
 	oneLanguage: (page: string) => void;
+	/** The EPF tile's prompt for Akaun Persaraan at 0.00 beside EPF's other accounts (CR423-5). */
+	noPersaraan: string;
 }
+
+/** Each tile's English name, for the test names only (CR423-6). */
+const TILE_NAME: Record<string, string> = {
+	left: "Left after commitments",
+	takehome: "Take-home",
+	buffer: "Safety buffer",
+	retire: "EPF retirement savings",
+	owe: "What you owe",
+	networth: "Net worth",
+	tax: "Tax relief this year",
+};
 
 const norm = (value: string) =>
 	value.replace(/\s+/g, " ").replaceAll("\u2060", "").trim();
@@ -278,6 +291,32 @@ export function mapPrefillTileCases(W: PrefillTileWords) {
 			await userEvent.setup().click(button(W.replace));
 			expect(figures()).toEqual(fromLink);
 		});
+
+		it("a link of EPF's other accounts only, with no Akaun Persaraan kept: the EPF tile asks for Akaun Persaraan, not a projection from RM 0, and so after Save (CR423-5)", async () => {
+			const persaraan = () =>
+				document
+					.querySelector('[data-tile="retire"]')
+					?.textContent?.includes(W.noPersaraan);
+			await visit(`${path}#gross=8000&age=40&epfs=3000`);
+			expect(band()).not.toBeNull();
+			expect(variants().retire).toBe("prompt");
+			expect(persaraan()).toBe(true);
+			// Net worth still counts the account the link gave.
+			expect(variants().networth).toBe("plain");
+			await userEvent.setup().click(button(W.save));
+			expect(variants().retire).toBe("prompt");
+			expect(persaraan()).toBe(true);
+		});
+
+		it("a link of EPF's other accounts only, over Akaun Persaraan kept on What you own: the EPF tile projects from the kept Akaun Persaraan (CR423-5)", async () => {
+			await visit(`${path}#gross=8000&age=40&epf=200000`);
+			await userEvent.setup().click(button(W.save));
+			cleanup();
+			await visit(`${path}#gross=8000&age=40&epfs=3000`);
+			expect(band()).not.toBeNull();
+			expect(variants().retire).toBe("plain");
+			expect(figures()["retire.retire.data-now"]).toBe("20000000");
+		});
 	});
 
 	describe("Your map's link keys (#423, story 46): each one llms.txt gives feeds the tile it did on the old page", () => {
@@ -291,94 +330,112 @@ export function mapPrefillTileCases(W: PrefillTileWords) {
 			return shown;
 		};
 
-		it.each([
-			["age", BASE, "gross=5000", "takehome.take-home.data-sen"],
-			["gross", "gross=6000&age=30", BASE, "takehome.take-home.data-sen"],
-			[
-				"status and spouse",
-				`${BASE}&status=married&spouse=not-working`,
-				BASE,
-				"takehome.take-home.data-sen",
-			],
-			[
-				"kids",
-				`${BASE}&status=married&spouse=working&kids=3`,
-				`${BASE}&status=married&spouse=working`,
-				"takehome.take-home.data-sen",
-			],
-			["skbbk", `${BASE}&skbbk=0`, BASE, "takehome.take-home.data-sen"],
-			[
-				"zakat",
-				`${BASE}&zakat=1&loan=car:500`,
-				`${BASE}&loan=car:500`,
-				"left.left-after.data-sen",
-			],
-			[
-				"wife",
-				`${BASE}&status=married&spouse=working&zakat=1&wife=1&loan=car:500`,
-				`${BASE}&status=married&spouse=working&zakat=1&loan=car:500`,
-				"left.left-after.data-sen",
-			],
-			["epf", `${BASE}&epf=45000`, BASE, "retire.retire.data-now"],
-			[
-				"epftype",
-				`${BASE}&epf=45000&epftype=syariah`,
-				`${BASE}&epf=45000`,
-				"retire.retire.data-sen",
-			],
-			[
-				"year",
-				`${BASE}&epf=45000&year=2025`,
-				`${BASE}&epf=45000`,
-				"retire.retire.data-rules-year",
-			],
-			["loan", `${BASE}&loan=house:1000`, BASE, "left.dsr.data-basis-points"],
-			["card", `${BASE}&card=3000`, BASE, "owe.owe.data-sen"],
-			[
-				"bnpl",
-				`${BASE}&bnpl=120&loan=car:500`,
-				`${BASE}&loan=car:500`,
-				"left.left-after.data-sen",
-			],
-			[
-				"pay",
-				`${BASE}&pay=rent:900&loan=car:500`,
-				`${BASE}&loan=car:500`,
-				"left.left-after.data-sen",
-			],
-			[
-				"own",
-				`${BASE}&own=bank:5000&loan=car:500`,
-				`${BASE}&loan=car:500`,
-				"buffer.months.data-tenths",
-			],
-			[
-				"epfs",
-				`own=bank:5000&epf=45000&epfs=9000`,
-				`own=bank:5000&epf=45000`,
-				"networth.net-worth.data-sen",
-			],
-			[
-				"epff",
-				`own=bank:5000&epf=45000&epff=3000`,
-				`own=bank:5000&epf=45000`,
-				"networth.net-worth.data-sen",
-			],
-			// Akaun Fleksibel is available now, and zakat through salary a commitment, as llms.txt's
-			// Safety buffer row says (CR423-2).
-			[
-				"epff (Safety buffer)",
-				`${BASE}&loan=car:500&epff=3000`,
-				`${BASE}&loan=car:500`,
-				"buffer.available.data-sen",
-			],
-			[
-				"zakat (Safety buffer)",
-				`${BASE}&loan=car:500&own=bank:5000&zakat=1`,
-				`${BASE}&loan=car:500&own=bank:5000`,
-				"buffer.available.data-commitments",
-			],
-		])("%s", async (_, withKey, without, figure) => {
+		// Each case named by its key and the tile it reads, since a key can feed more than one (CR423-6).
+		it.each(
+			(
+				[
+					["age", BASE, "gross=5000", "takehome.take-home.data-sen"],
+					["gross", "gross=6000&age=30", BASE, "takehome.take-home.data-sen"],
+					[
+						"status and spouse",
+						`${BASE}&status=married&spouse=not-working`,
+						BASE,
+						"takehome.take-home.data-sen",
+					],
+					[
+						"kids",
+						`${BASE}&status=married&spouse=working&kids=3`,
+						`${BASE}&status=married&spouse=working`,
+						"takehome.take-home.data-sen",
+					],
+					["skbbk", `${BASE}&skbbk=0`, BASE, "takehome.take-home.data-sen"],
+					[
+						"zakat",
+						`${BASE}&zakat=1&loan=car:500`,
+						`${BASE}&loan=car:500`,
+						"left.left-after.data-sen",
+					],
+					[
+						"wife",
+						`${BASE}&status=married&spouse=working&zakat=1&wife=1&loan=car:500`,
+						`${BASE}&status=married&spouse=working&zakat=1&loan=car:500`,
+						"left.left-after.data-sen",
+					],
+					["epf", `${BASE}&epf=45000`, BASE, "retire.retire.data-now"],
+					[
+						"epftype",
+						`${BASE}&epf=45000&epftype=syariah`,
+						`${BASE}&epf=45000`,
+						"retire.retire.data-sen",
+					],
+					[
+						"year",
+						`${BASE}&epf=45000&year=2025`,
+						`${BASE}&epf=45000`,
+						"retire.retire.data-rules-year",
+					],
+					[
+						"loan",
+						`${BASE}&loan=house:1000`,
+						BASE,
+						"left.dsr.data-basis-points",
+					],
+					["card", `${BASE}&card=3000`, BASE, "owe.owe.data-sen"],
+					[
+						"bnpl",
+						`${BASE}&bnpl=120&loan=car:500`,
+						`${BASE}&loan=car:500`,
+						"left.left-after.data-sen",
+					],
+					[
+						"pay",
+						`${BASE}&pay=rent:900&loan=car:500`,
+						`${BASE}&loan=car:500`,
+						"left.left-after.data-sen",
+					],
+					[
+						"own",
+						`${BASE}&own=bank:5000&loan=car:500`,
+						`${BASE}&loan=car:500`,
+						"buffer.months.data-tenths",
+					],
+					[
+						"epfs",
+						`own=bank:5000&epf=45000&epfs=9000`,
+						`own=bank:5000&epf=45000`,
+						"networth.net-worth.data-sen",
+					],
+					[
+						"epff",
+						`own=bank:5000&epf=45000&epff=3000`,
+						`own=bank:5000&epf=45000`,
+						"networth.net-worth.data-sen",
+					],
+					// Akaun Fleksibel is available now, and zakat through salary a commitment, as llms.txt's
+					// Safety buffer row says (CR423-2).
+					[
+						"epff",
+						`${BASE}&loan=car:500&epff=3000`,
+						`${BASE}&loan=car:500`,
+						"buffer.available.data-sen",
+					],
+					[
+						"zakat",
+						`${BASE}&loan=car:500&own=bank:5000&zakat=1`,
+						`${BASE}&loan=car:500&own=bank:5000`,
+						"buffer.available.data-commitments",
+					],
+				] as const
+			).map(
+				([key, withKey, without, figure]) =>
+					[
+						`${key} (${TILE_NAME[figure.split(".")[0]]})`,
+						withKey,
+						without,
+						figure,
+					] as const,
+			),
+		)("%s", async (_, withKey, without, figure) => {
 			const a = (await read(withKey))[figure];
 			const b = (await read(without))[figure];
 			expect(a).not.toBeNull();

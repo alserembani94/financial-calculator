@@ -413,9 +413,12 @@ export const EPF = {
 	/** Saved under 55, and the age is now 55 or more (#279, 12, word for word). */
 	moved:
 		"At 55 KWSP moved your three accounts into Akaun 55. Update these from i\u2060-\u2060Akaun.",
-	/** Your map's one figure from 55, carried into Akaun 55 (#279, 2). Draft (§19). */
+	/**
+	 * One figure from 55, carried into Akaun 55 (#279, 2): a link's `epf`, or Your map's old field,
+	 * gone since #421, so it no longer names Your map (CR423-5).
+	 */
 	combined:
-		"This is the one figure you gave on Your map for Akaun 55 and Akaun Emas together. If you know each account's balance, enter them on their own.",
+		"This is one figure for Akaun 55 and Akaun Emas together, as it was given. If you know each account's balance, enter them on their own.",
 	errors: {
 		/** Copy §10.3, quoting the amount typed. */
 		account: (typed: string) =>

@@ -14,4 +14,5 @@ mapPrefillTileCases({
 	discard: "Discard",
 	discarded: ["Link details discarded.", "Showing your saved details."],
 	oneLanguage: (page) => expect(page).not.toMatch(/\b(Lihat|Simpan|Buang)\b/),
+	noPersaraan: "Add your Akaun Persaraan balance on What you own to see this.",
 });

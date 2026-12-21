@@ -62,7 +62,7 @@ import type { TaxRecord } from "#/tax/storage";
 import { TAX_WORDS } from "#/tax/words";
 import { openingYear } from "#/tax/year";
 import type { WhatYouOwn } from "#/what-you-own/calculate";
-import { EPF_HASH } from "#/what-you-own/epf";
+import { accountsAt, EPF_HASH, epfTotal, isFrom55 } from "#/what-you-own/epf";
 import { ownFigures } from "#/what-you-own/figures";
 import { withFigures } from "#/what-you-own/form-parts";
 import { type Item, isEpfItem } from "#/what-you-own/index";
@@ -702,6 +702,9 @@ const DETAIL_FROM_LG = "hidden @tile-lg/tile:block";
  * - No salary and age: the prompt to add the salary, leading to Salary.
  * - From 60: Your map's words for no projection from 60.
  * - No EPF retirement savings now: the prompt to add EPF on What you own's EPF form.
+ * - EPF's other accounts but Akaun Persaraan at 0.00 (a link of `epfs` or `epff` only, with none
+ *   kept, or What you own so): the prompt to add Akaun Persaraan, not a projection from RM 0
+ *   (CR423-5).
  * No by-age line (#404, until KWSP agrees), no "on track".
  */
 function useRetireTile(
@@ -727,6 +730,22 @@ function useRetireTile(
 			href: href("/salary"),
 			see: SEE.salary,
 			line: RETIRE.noSalary,
+		};
+	const epf = ownItems.find(isEpfItem);
+	const accounts = epf
+		? accountsAt(epf.epf, details.age, epf.combined).accounts
+		: null;
+	if (
+		savingsNow === 0 &&
+		accounts !== null &&
+		!isFrom55(accounts) &&
+		epfTotal(accounts) > 0
+	)
+		return {
+			variant: "prompt",
+			href: `${href("/what-you-own")}${EPF_HASH}`,
+			see: SEE.whatYouOwn,
+			line: RETIRE.noPersaraan,
 		};
 	const result = projection(details, savingsNow, {
 		savings: savingsType,

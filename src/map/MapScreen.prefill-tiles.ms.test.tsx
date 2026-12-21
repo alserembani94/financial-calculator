@@ -36,4 +36,6 @@ mapPrefillTileCases({
 	],
 	oneLanguage: (page) =>
 		expect(ENGLISH.filter((words) => page.includes(words))).toEqual([]),
+	noPersaraan:
+		"Masukkan baki Akaun Persaraan di Harta anda untuk melihat angka ini.",
 });
