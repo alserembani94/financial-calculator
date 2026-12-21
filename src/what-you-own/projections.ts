@@ -22,6 +22,7 @@ import {
 	type Sen,
 	type Year,
 } from "#/breakdown";
+import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
 import { epfContributionsAt, type Savings } from "#/projection";
 import { DIVIDEND_SCENARIOS, INFLATION_BP } from "#/projection/data";
 import {
@@ -40,6 +41,7 @@ import {
 import { shownDetails } from "#/salary/shown";
 import { loadSimulator } from "#/simulator/storage";
 import { countedValue } from "./calculate";
+import { pastYearLimit, voluntaryYearCap } from "./epf";
 import {
 	type EpfItem,
 	type Item,
@@ -65,6 +67,8 @@ export type EntryProjection =
 			projection: ItemProjection;
 			/** EPF only: whether contributions from a saved salary are in it. */
 			withSalary: boolean;
+			/** EPF only: whether its voluntary amount was counted only up to EPF's yearly limit (#445). */
+			yearCapped: boolean;
 	  }
 	/** A market item without the person's rate, or a deposit without its rate: no projection. */
 	| { state: "needs-rate" };
@@ -214,6 +218,10 @@ export function entryProjection(
 				}
 			: { basis: "own", rate: on.rate };
 	const epf: EpfItem | null = isEpfItem(item) ? item : null;
+	const monthly = epf?.monthly ?? 0;
+	const age = settings.age ?? 0;
+	// Any route but i-Topup counts up to EPF's yearly limit; the entry is never blocked (#445).
+	const route = epf?.route;
 	return {
 		state: "projected",
 		on,
@@ -221,13 +229,15 @@ export function entryProjection(
 			now: countedValue(item),
 			// EPF's voluntary amount goes in through its years, so it stops at 75 (CR317-1).
 			yearly: epf
-				? epfAdditions(yearly, epf.monthly ?? 0, settings.age ?? 0, years)
+				? epfAdditions(yearly, monthly, age, years, voluntaryYearCap(route))
 				: [],
 			rates,
 			years,
 			inflation: settings.inflation,
 		}),
 		withSalary: epf !== null && yearly !== null,
+		yearCapped:
+			epf !== null && pastYearLimit(monthly, route) && age < EPF_STOPS_AT_AGE,
 	};
 }
 

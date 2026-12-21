@@ -105,9 +105,9 @@ function overflowAllowed(
 
 /**
  * "RM" amounts in wording that the screen writes without sen, so they aren't measured as amounts.
- * §2's wife-deduction help says "RM5,000" (the owner may want it as "RM 5,000.00", §4.6).
+ * §2's wife-deduction help says "RM 5,000" (the owner may want it as "RM 5,000.00", §4.6).
  */
-const WORDING_AMOUNTS = new Set(["RM5,000"]);
+const WORDING_AMOUNTS = new Set(["RM 5,000"]);
 
 /** Every figure the calculator gives for a case, for checking that nothing else is shown. */
 function knownAmounts(

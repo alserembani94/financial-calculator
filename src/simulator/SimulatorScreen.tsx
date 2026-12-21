@@ -20,9 +20,11 @@ import { PREFILL_WORDS } from "#/prefill/words";
 import {
 	ALL_COUNTED_FROM_AGE,
 	DATA_SOURCES,
+	SHOWN_TO,
 	shownAmount,
 	type Tiers,
 } from "#/projection";
+import { PROJECTION_MAX } from "#/projection/item";
 import { salaryStorageKey } from "#/salary/storage";
 import { useSettled } from "#/salary/timing";
 import { NoSalaryCard } from "#/site/NoSalaryCard";
@@ -708,6 +710,13 @@ function Result({
 	const headingId = useId();
 	const compareLine = useCompareLine();
 	const { age, retire, at, epf, tiers } = result;
+	// A figure that reached the cap stopped there, so it reads "more than" the cap, and a range with
+	// an end there isn't shown: low, middle and high would read alike, and ringgit of the year as
+	// today's money (#438). The note under the chart says which figures stop.
+	const capped = (sen: number) => sen >= PROJECTION_MAX;
+	// Rounded below RM1,000, the figure reads "Less than RM 1,000", never "RM 0"; a range whose ends
+	// round alike isn't shown, as the figure says it (CR438-1).
+	const below = shown(at.median) < SHOWN_TO;
 	// Every projected amount as shown, to RM1,000; the first age is the values as typed (W4 rule 1).
 	// The chart draws the path unrounded, so small totals don't step (QA318-3), and shows these.
 	const path = result.path.map((point, i) =>
@@ -748,7 +757,14 @@ function Result({
 		<>
 			<ResultFigure
 				label={RESULT.at(retire)}
-				amount={shown(at.median)}
+				amount={below ? SHOWN_TO : shown(at.median)}
+				prefix={
+					capped(at.median)
+						? RESULT.moreThan
+						: below
+							? RESULT.lessThan
+							: undefined
+				}
 				whole
 				headingLevel={2}
 				figure="total"
@@ -756,24 +772,30 @@ function Result({
 				announceAfterMs={ANNOUNCE_AFTER_MS}
 				context={
 					<div className="flex flex-col gap-1">
-						<p
-							data-figure="range"
-							data-low={shown(at.low)}
-							data-high={shown(at.high)}
-						>
-							{withFigures(RESULT.range(shown(at.low), shown(at.high)))}
-						</p>
-						<p
-							data-figure="nominal"
-							data-sen={shown(result.ringgitOfTheYear.median)}
-						>
-							{withFigures(
-								RESULT.nominal(
-									shown(result.ringgitOfTheYear.median),
-									year + result.years,
-								),
-							)}
-						</p>
+						{capped(at.high) || shown(at.low) === shown(at.high) ? null : (
+							<p
+								data-figure="range"
+								data-low={shown(at.low)}
+								data-high={shown(at.high)}
+							>
+								{withFigures(RESULT.range(shown(at.low), shown(at.high)))}
+							</p>
+						)}
+						{capped(at.median) ? null : (
+							<p
+								data-figure="nominal"
+								data-sen={shown(result.ringgitOfTheYear.median)}
+							>
+								{withFigures(
+									capped(result.ringgitOfTheYear.median)
+										? RESULT.nominalBeyond(year + result.years)
+										: RESULT.nominal(
+												shown(result.ringgitOfTheYear.median),
+												year + result.years,
+											),
+								)}
+							</p>
+						)}
 						{compare === null ? null : (
 							<p data-line="compare" data-reached={reached ?? undefined}>
 								{withFigures(compareLine(result, compare))}
@@ -835,6 +857,7 @@ function Result({
 						readerLabel={CHART.reader}
 						ageLabel={CHART.age}
 						reading={(reading) => CHART.reading(reading, reading.age > age)}
+						beyond={{ from: PROJECTION_MAX, label: CHART.beyond }}
 						hiddenTable={false}
 					/>
 					<ul
@@ -898,6 +921,8 @@ function Result({
 										median: point.median,
 										high: point.high,
 									},
+									// All three stopped at the cap: said once (QA438-2).
+									...(capped(point.low) ? { across: CHART.beyond } : {}),
 								};
 							})}
 							figures

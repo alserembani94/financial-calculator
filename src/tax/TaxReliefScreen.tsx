@@ -19,6 +19,7 @@ import { UnsavedBand } from "#/prefill/UnsavedBand";
 import {
 	type Arrival,
 	dropUnsaved,
+	editUnsavedOwnChild,
 	editUnsavedTax,
 	saveUnsaved,
 } from "#/prefill/unsaved";
@@ -32,9 +33,12 @@ import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
 import { useFocusAfterClose } from "#/site/sheet/sheet";
 import { sitePath } from "#/site/site-pages";
 import { SITE_WORDS } from "#/site/words";
+import { shownItems } from "#/what-you-own/from-link";
+import { loadWhatYouOwn } from "#/what-you-own/storage";
 import { AmountText } from "./AmountText";
-import type { AlreadyCounted, TaxYear } from "./calculate";
+import { type AlreadyCounted, type TaxYear, zakatWorking } from "./calculate";
 import { FromCommitments } from "./FromCommitments";
+import { FromWhatYouOwn } from "./FromWhatYouOwn";
 import { openRecord, salaryFrom, yearFigures } from "./figures";
 import type { ReliefId } from "./ids";
 import { LimitsUsed } from "./LimitsUsed";
@@ -68,14 +72,16 @@ import {
 	withEntries,
 	withLineParts,
 	withOverride,
+	withSspnOwnChild,
 	withStatement,
 	withYear,
 	type YearRecord,
+	type YesNo,
 	ZAKAT_PAID,
 	type ZakatPaid,
 } from "./storage";
 import { TAX_WORDS } from "./words";
-import { isOffered, openingYear } from "./year";
+import { chosenYear, isOffered, keepChosenYear, openingYear } from "./year";
 
 /** Where focus goes after the sheet when its element is gone: Add, or the message in its place. */
 const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
@@ -130,17 +136,24 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		replacingCommitments,
 		reload,
 	} = useShownCommitments();
-	// Read once as the page arrives: the year isn't saved, so every visit opens on the default (#290),
-	// or on a prefilled link's year while its details show and the page offers it, as Salary and
-	// Your map use it (CR332-2). Never saved; Save keeps it for the visit, Discard goes back to the
-	// default unless the person chose another year since.
+	// Read once as the page arrives: on a prefilled link's year while its details show and the page
+	// offers it, as Salary and Your map use it (CR332-2), else on the year chosen earlier in this tab
+	// (#449), else on the default (#290). Never saved on the device; Save keeps the link's year for
+	// the visit, Discard goes back to the year chosen before unless the person chose another since.
 	const [today] = useState(() => new Date());
 	const [opening] = useState(() => openingYear(today));
 	const [linkYear] = useState(() => {
 		const asked = shown.unsaved?.values.year ?? null;
 		return asked !== null && isOffered(asked) ? asked : null;
 	});
-	const [year, setYear] = useState<Year>(linkYear ?? opening.year);
+	const [year, setYear] = useState<Year>(
+		() => linkYear ?? chosenYear() ?? opening.year,
+	);
+	/** A year chosen, kept for the rest of the visit in this tab (#449). */
+	const chooseYear = (chosen: Year) => {
+		keepChosenYear(chosen);
+		setYear(chosen);
+	};
 	const [loaded, setLoaded] = useState(() => openRecord(commitments));
 	const [record, setRecord] = useState(loaded.record);
 	const [blocked, setBlocked] = useState(loaded.blocked);
@@ -151,6 +164,14 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	}, [loaded]);
 	// The answers about a link's lines (#332): this tab's only, with the link, until Save or Discard.
 	const [linkParts, setLinkParts] = useState(() => link?.tax ?? NO_LINE_PARTS);
+	// What you own's list (#439), as its page shows it: a link's part while it shows unsaved (#320).
+	const [ownSaved, setOwnSaved] = useState(() => loadWhatYouOwn().items);
+	const ownItems = shownItems(ownSaved, link?.own);
+	// SSPN's "For your own child?" (CR439-4): while the link's What you own part shows, an answer
+	// stays with it until Save, as line answers do (#332); until then the saved answer stands.
+	const [linkOwnChild, setLinkOwnChild] = useState(() => link?.ownChild);
+	const ownChild =
+		(link?.own ? linkOwnChild : undefined) ?? record.sspnOwnChild;
 	/** The record the lines are read from: with a link's lines, their own answers, not the saved. */
 	const lineRecord = fromLink ? withLineParts(record, linkParts) : record;
 	const [sheet, setSheet] = useState<Sheet>({ at: "closed" });
@@ -165,14 +186,18 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
 
 	const earlier = year < today.getFullYear();
-	// The lines asked about, and the answered ones' figures for the year, counted beside the entries;
-	// without a salary, the limits still show, with no EPF from a salary in the EPF relief. Worked
-	// out in ./figures.ts, which Your map's Tax relief this year tile calls too (#422).
+	// The lines asked about, and the answered ones' figures for the year, counted beside the entries,
+	// with What you own's figures for the year (#439): where one counts, an entry typed for the same
+	// relief, or a Commitments line answered as it, stays listed but isn't counted (Atif: never
+	// both; CR439-1). Without a salary, the limits still show, with no EPF from a salary in the EPF
+	// relief. Worked out in ./figures.ts, which Your map's Tax relief this year tile calls too (#422).
 	const {
 		entries,
 		answers,
 		asked,
 		sources,
+		own,
+		setAside,
 		zakat,
 		figures,
 		limits,
@@ -184,6 +209,8 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		lines,
 		salary,
 		earlier,
+		ownItems,
+		ownChild,
 	});
 
 	/** A changed record, kept. */
@@ -206,6 +233,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		const now = reload();
 		const next = openRecord(now);
 		setShown(shownDetails());
+		setOwnSaved(loadWhatYouOwn().items);
 		setLinkParts(NO_LINE_PARTS);
 		setLoaded(next);
 		setRecord(next.record);
@@ -213,6 +241,12 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	};
 	const hasSavedDetails =
 		shown.saved.kind !== "empty" && shown.saved.saved !== null;
+	/** SSPN's "For your own child?": kept with a link's What you own part while it shows (CR439-4). */
+	const answerOwnChild = (answer: YesNo) => {
+		if (!link?.own) return store(withSspnOwnChild(record, answer));
+		setLinkOwnChild(answer);
+		editUnsavedOwnChild(answer);
+	};
 	/** An answer for the year (#329), saved with the rest as it was. */
 	const answer = (change: Pick<YearRecord, "tp1" | "zakat">) =>
 		store(withYear(record, year, change));
@@ -281,7 +315,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 		<>
 			<YearChoice
 				year={year}
-				onYear={setYear}
+				onYear={chooseYear}
 				filing={opening.filing}
 				calendarYear={today.getFullYear()}
 			/>
@@ -303,6 +337,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				asked={asked}
 				zakatQuestion={figures?.zakat ? ZAKAT.question : null}
 				fromLink={fromLink}
+				setAside={setAside}
 				onAnswer={(line, choice, price) =>
 					storeLines(
 						withAnswer(
@@ -321,9 +356,16 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 					storeLines(withStatement(lineRecord, year, line, amount))
 				}
 			/>
+			<FromWhatYouOwn
+				year={year}
+				rows={own}
+				ownChild={ownChild}
+				onOwnChild={answerOwnChild}
+			/>
 			<PaidInYear
 				year={year}
 				entries={entries}
+				setAside={setAside}
 				blocked={blocked}
 				notApplied={limits.flatMap((l) => (l.notApplied ? [l.relief] : []))}
 				onAdd={() => setSheet({ at: "pick" })}
@@ -362,11 +404,12 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				onSave={() => {
 					saveUnsaved();
 					showSaved();
+					chooseYear(year);
 				}}
 				onDiscard={() => {
 					dropUnsaved();
 					showSaved();
-					if (year === linkYear) setYear(opening.year);
+					if (year === linkYear) setYear(chosenYear() ?? opening.year);
 				}}
 			/>
 			{/* Below `lg`, one column: the top, the result, the questions and what's paid, Limits used,
@@ -411,6 +454,7 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 				spouseFromSalary={figures ? (figures.counted.spouse ?? 0) : null}
 				salaryYear={salary ? salary.details.salary * 12 : null}
 				fromCommitments={sources}
+				setAside={setAside}
 				entries={entries}
 				onSheet={setSheet}
 				onSave={onSave}
@@ -421,8 +465,8 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 }
 
 /**
- * Salary's Financial year option (#290): its label, help and years, never saved. In the filing
- * season, a line says which year most people are filing for.
+ * Salary's Financial year option (#290): its label, help and years, kept for the visit in this tab
+ * (#449). In the filing season, a line says which year most people are filing for.
  */
 function YearChoice({
 	year,
@@ -555,6 +599,9 @@ function Result({
 							}
 							figure="tax-after"
 						/>
+						{figures.zakatCoversTax ? (
+							<p data-note="zakat-covers-tax">{RESULT.zakatCoversTax}</p>
+						) : null}
 						{figures.alimonyRebate > 0 ? (
 							<p data-note="alimony-rebate">
 								{RESULT.alimonyRebate(
@@ -723,6 +770,8 @@ function ZakatChoice({
 	const headingId = useId();
 	const zakat = figures.zakat;
 	if (!zakat) return null;
+	// The month's figure × the months (#452): why it can be a few sen from Salary's yearly zakat.
+	const working = zakatWorking(zakat);
 	// The same figure however it's paid (QA329-2), and said not to count while unanswered (PM329-2).
 	return (
 		<Card>
@@ -739,6 +788,16 @@ function ZakatChoice({
 					? ZAKAT.amountUnanswered(zakat.year)
 					: ZAKAT.amount(zakat.year)}
 			</p>
+			{working ? (
+				<p
+					className="text-small text-content-secondary"
+					data-note="zakat-working"
+				>
+					{"yearly" in working
+						? ZAKAT.workingYearly(working.yearly)
+						: ZAKAT.working(working.monthly, working.months)}
+				</p>
+			) : null}
 			<RadioGroup
 				name="zakat-paid"
 				aria-labelledby={headingId}

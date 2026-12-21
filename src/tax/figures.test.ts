@@ -3,9 +3,11 @@
 
 import { describe, expect, it } from "vitest";
 import { DEFAULT_OPTIONS } from "#/breakdown";
+import type { ValueItem } from "#/what-you-own/index";
 import type { LimitUsed } from "./calculate";
 import { fromSalary, limitsUsed, workOut } from "./calculate";
 import { withRoom, yearFigures } from "./figures";
+import { ownRows, ownSources } from "./own";
 import { emptyRecord, type PaidEntry, type TaxRecord } from "./storage";
 
 const SALARY = {
@@ -92,6 +94,34 @@ describe("withRoom: the relief types in Limits used still below their limit (dec
 });
 
 describe("yearFigures: the page's figures for a year", () => {
+	it("counts What you own's figure for the year and sets aside an entry for the same relief (#439)", () => {
+		const entries = [entry(1, "prsDeferredAnnuity", 100_000)];
+		const prs: ValueItem = {
+			id: 4,
+			kind: "prs",
+			name: "",
+			asAt: "2026-12",
+			value: 800_000,
+			paidThisYear: { year: 2026, amount: 150_000 },
+		};
+		const got = yearFigures({
+			year: 2026,
+			record: record(entries),
+			lineRecord: record(entries),
+			lines: [],
+			salary: SALARY,
+			earlier: false,
+			ownItems: [prs],
+			ownChild: undefined,
+		});
+		const from = fromSalary(SALARY.details, SALARY.options, 2026);
+		// The typed RM 1,000 stays listed but isn't counted: What you own's RM 1,500 is.
+		expect(got.setAside).toEqual(["prsDeferredAnnuity"]);
+		expect(got.figures).toEqual(
+			workOut(from, ownSources(ownRows([prs], 2026, undefined)), {}),
+		);
+	});
+
 	it("with a salary: workOut on the year's entries, and its limits and donations", () => {
 		const entries = [
 			entry(1, "lifestyle", 250_000),
@@ -104,6 +134,8 @@ describe("yearFigures: the page's figures for a year", () => {
 			lines: [],
 			salary: SALARY,
 			earlier: false,
+			ownItems: [],
+			ownChild: undefined,
 		});
 		const from = fromSalary(SALARY.details, SALARY.options, 2026);
 		const expected = workOut(from, entries, {});
@@ -122,6 +154,8 @@ describe("yearFigures: the page's figures for a year", () => {
 			lines: [],
 			salary: null,
 			earlier: false,
+			ownItems: [],
+			ownChild: undefined,
 		});
 		expect(got.figures).toBeNull();
 		expect(got.from).toBeNull();
@@ -137,6 +171,8 @@ describe("yearFigures: the page's figures for a year", () => {
 			lines: [],
 			salary: SALARY,
 			earlier: false,
+			ownItems: [],
+			ownChild: undefined,
 		});
 		expect(got.entries).toEqual([]);
 		expect(got.limits).toEqual([]);
@@ -163,6 +199,8 @@ describe("yearFigures: the page's figures for a year", () => {
 			lines,
 			salary: SALARY,
 			earlier: false,
+			ownItems: [],
+			ownChild: undefined,
 		});
 		expect(got.limits.map(({ relief, used }) => [relief, used])).toEqual([
 			["lifeInsurance", 300_000],
@@ -174,6 +212,8 @@ describe("yearFigures: the page's figures for a year", () => {
 			lines,
 			salary: SALARY,
 			earlier: false,
+			ownItems: [],
+			ownChild: undefined,
 		});
 		expect(none.limits).toEqual([]);
 	});

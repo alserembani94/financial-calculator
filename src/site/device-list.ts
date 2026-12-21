@@ -41,7 +41,7 @@
 // Commitments keeps its own storage (src/commitments/storage.ts) for now: its record holds the
 // guarantor answer beside the list, and Tax relief acts on its `unreadable` (CR330-2).
 
-/** The longest name an item keeps: a nickname such as "Myvi", not a description. */
+/** The longest name an item keeps: a nickname such as "Everyday car", not a description. */
 export const NAME_MAX = 40;
 
 /** A name as kept: trimmed, then at most `NAME_MAX` characters, with no space left at the end. */

@@ -120,7 +120,7 @@ export const WHAT_IT_IS = {
  * "Your EPF accounts" (#321), a section of the EPF page only: the three accounts under 55, what
  * changes at 55, and the voluntary contributions KWSP names, in plain words. Its facts are KWSP's
  * Account Restructuring FAQ's (`EPF_SPLIT`, `EPF_AGES`); the voluntary lines give no amount, rate,
- * cap or age, as KWSP's pages couldn't be opened (`unopened`). Every string is a draft for Atif's
+ * cap or age, and match KWSP's own pages (opened by the owner, 20 Dec 2026). Every string is a draft for Atif's
  * review (what-you-own copy §26). Each scheme name is KWSP's own, the same in both languages.
  */
 export const EPF_ACCOUNTS = (() => {
@@ -174,7 +174,7 @@ export const EPF_ACCOUNTS = (() => {
 				},
 				{
 					name: "i⁠-⁠Suri",
-					text: "For housewives: what's paid into their EPF, with an incentive from the Government on top, up to a yearly limit, for those registered in eKasih, the national poverty database.",
+					text: "For women registered in eKasih, the national poverty database, such as housewives: what's paid into their EPF, with an incentive from the Government on top, up to a yearly limit.",
 				},
 			],
 			terms: "Who can join each one, and its limits, are on EPF's own pages.",
