@@ -564,19 +564,19 @@ function Catalogue() {
 			</Section>
 
 			<Section
-				id="page-layouts"
-				title="Page layouts"
-				intro="How a page places its parts from lg, the same on every page that uses it."
-			>
-				<PageLayouts />
-			</Section>
-
-			<Section
 				id="tiles"
 				title="Overview patterns"
 				intro="Your map's overview (#419): Tile, the bento grid, SplitBar, ContourLines in a corner and BenchmarkScale's unlabelled band; the tile pictures (#420): MonthCells, KindBars and OwnOweBar. Display only; arranging comes with #424."
 			>
 				<TilePatterns />
+			</Section>
+
+			<Section
+				id="page-layouts"
+				title="Page layouts"
+				intro="How a page places its parts from lg, the same on every page that uses it."
+			>
+				<PageLayouts />
 			</Section>
 		</div>
 	);
