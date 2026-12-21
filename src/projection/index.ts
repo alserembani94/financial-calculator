@@ -21,7 +21,7 @@ import {
 	type Sen,
 	type Year,
 } from "../breakdown";
-import { EPF_ACCOUNTS_CHANGE_AT_AGE } from "../breakdown/rules";
+import { EPF_ACCOUNTS_CHANGE_AT_AGE } from "../breakdown/details";
 import {
 	ADEQUATE_AT_60,
 	BASIC_SAVINGS_AT_60,
@@ -40,13 +40,8 @@ export {
 	LAST_PUBLISHED_BASIC_SAVINGS,
 	type Publisher,
 } from "./data";
+export { SAVINGS_NOW_MAX } from "./limits";
 export type { BasicSavings, Savings, Scenarios };
-
-/**
- * The most EPF retirement savings now that Petawang takes: RM5,000,000.00 (#61). Here, not in the
- * salary storage module, so the calculator tool's core imports nothing browser-only (#237).
- */
-export const SAVINGS_NOW_MAX: Sen = 500_000_000;
 
 /** Retirement age, fixed (ADR-0007). */
 export const RETIREMENT_AGE = 60;

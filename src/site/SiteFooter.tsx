@@ -5,7 +5,7 @@ import {
 	type GuideId,
 	SCHEMES,
 	type SchemeId,
-} from "#/seo/pages";
+} from "#/seo/page-ids";
 import { usePageHref, useWords } from "./page-language";
 import { GUIDE_GROUPS, sectionPath } from "./site-pages";
 import { SITE_WORDS } from "./words";

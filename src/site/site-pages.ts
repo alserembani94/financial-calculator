@@ -17,14 +17,14 @@ import {
 	SlidersHorizontal,
 	Wallet,
 } from "lucide-react";
-import { EPF_ACCOUNTS_ID } from "#/education/epf-accounts";
+import { EPF_ACCOUNTS_ID } from "#/education/section-ids";
 import type { FileRoutesByTo } from "#/routeTree.gen";
 import {
 	type GuideId,
 	LOAN_GUIDES,
 	SAVINGS_GUIDES,
 	type SchemeId,
-} from "#/seo/pages";
+} from "#/seo/page-ids";
 
 /**
  * A page the header's navigation lists, on laptop and in the phone's Menu drawer. Not-found isn't

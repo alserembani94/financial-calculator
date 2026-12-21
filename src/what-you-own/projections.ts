@@ -22,7 +22,7 @@ import {
 	type Sen,
 	type Year,
 } from "#/breakdown";
-import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
+import { EPF_STOPS_AT_AGE } from "#/breakdown/details";
 import { epfContributionsAt, type Savings } from "#/projection";
 import { DIVIDEND_SCENARIOS, INFLATION_BP } from "#/projection/data";
 import {

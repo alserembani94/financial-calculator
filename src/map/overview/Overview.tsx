@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { Details, Year } from "#/breakdown";
-import { EPF_STOPS_AT_AGE } from "#/breakdown/rules";
+import { EPF_STOPS_AT_AGE } from "#/breakdown/details";
 import type { Line } from "#/commitments/index";
 import { KIND_ICONS } from "#/commitments/kind-icons";
 import { DSR_TONE } from "#/commitments/MeasureCards";

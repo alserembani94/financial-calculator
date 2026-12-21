@@ -2,6 +2,7 @@
   "name": "financial-calculator",
   "private": true,
   "type": "module",
+  "sideEffects": ["*.css", "./src/main.tsx", "./src/fonts.ts"],
   "imports": {
     "#/*": "./src/*"
   },

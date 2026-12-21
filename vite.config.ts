@@ -44,6 +44,22 @@ const config = defineConfig(({ command, isPreview }) => {
 				? [{ find: /^\.\/routeTree\.gen$/, replacement: productionRouteTree }]
 				: [],
 		},
+		build: {
+			rolldownOptions: {
+				output: {
+					codeSplitting: {
+						groups: [
+							{
+								// React and the router in a file of their own: every page needs them, and they change
+								// only with a dependency update, so a release doesn't download them again (#497).
+								name: "framework",
+								test: /node_modules[\\/](react|react-dom|scheduler|@tanstack[\\/](history|react-router|react-store|router-core|store))[\\/]/,
+							},
+						],
+					},
+				},
+			},
+		},
 		plugins: [
 			devtools(),
 			jsonPick(),

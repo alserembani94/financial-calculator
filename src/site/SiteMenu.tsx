@@ -16,7 +16,7 @@ import {
 } from "#/design-system";
 import { focusRing } from "#/design-system/lib/styles";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
-import { DEDUCTION_GUIDES, SCHEMES } from "#/seo/pages";
+import { DEDUCTION_GUIDES, SCHEMES } from "#/seo/page-ids";
 import { MenuLanguage } from "./LanguageSwitch";
 import { usePageHref, useWords } from "./page-language";
 import {
