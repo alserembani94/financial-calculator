@@ -935,10 +935,11 @@ function useTaxTile(
 		earlier: year < calendar,
 	});
 	// The limits counted, as Limits used shows them: a yes-or-no relief is a fixed amount, not a
-	// limit (#328: the page never shows it reached), and a disabled spouse's yes where spouse
-	// relief doesn't apply counts nothing ("Not counted", CR422-2), so neither is one (PM422-1).
-	// Voluntary EPF reaching into life insurance's limit uses both, as the page lists both (PM422-6).
-	const limits = all.filter((limit) => !limit.fixed && !limit.notApplied);
+	// limit (#328: the page never shows it reached), so it isn't one (PM422-1). That takes in a
+	// disabled spouse's yes where spouse relief doesn't apply, which counts nothing ("Not counted",
+	// CR422-2): `notApplied` is only ever on a fixed row. Voluntary EPF reaching into life
+	// insurance's limit uses both, as the page lists both (PM422-6).
+	const limits = all.filter((limit) => !limit.fixed);
 	const room = withRoom(limits).length;
 	// Anything added for the year: a relief, or a donation, which isn't a relief type but is the
 	// person's own entry there and counts (PM422-5).

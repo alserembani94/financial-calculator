@@ -670,8 +670,10 @@ export function mapTaxCases(W: MapTaxWords) {
 			expect(tile().querySelector('[data-figure="room"]')).toBeNull();
 			expect(marks()).toEqual([]);
 			cleanup();
-			// Without a salary: the tile still opens Tax relief, with the note on what the refund needs.
+			// Without a salary, a donation to the government alone: the tile still opens Tax relief,
+			// with the note on what the refund needs.
 			localStorage.removeItem(salaryStorageKey);
+			saveTax({ years: { 2026: { entries: [donations[1]] } } });
 			await visit(path);
 			expect(variant()).toBe("plain");
 			expect(read(tile())).toBe(`${W.heading} ${W.needsSalary} ${W.link} →`);
@@ -733,6 +735,7 @@ export function mapTaxCases(W: MapTaxWords) {
 			);
 			expect(tile().querySelector('[data-note="none"]')).toBeNull();
 			cleanup();
+			salary();
 			// A refund above 0: neither line.
 			saveTax({
 				years: {
