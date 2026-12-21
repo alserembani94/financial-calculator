@@ -380,6 +380,7 @@ export function useTileDrag({
 			overTray === s.overTray && !sameArrangement(preview, s.preview);
 		// A new place on the grid soon after the last waits, and is worked out again then: one
 		// place at most every SETTLE ms, so a sweep or a tremor doesn't reflow and say each step.
+		// Until it shows, the spot is where the tile lands if it's let go.
 		if (moves && now - s.changedAt < SETTLE) {
 			s.waiting = true;
 		} else {
@@ -403,13 +404,8 @@ export function useTileDrag({
 
 	const finish = (s: Session) => {
 		const grid = gridOf(frame.current);
-		// Let go while a newer place waited for SETTLE: it lands where the pointer is, not where the
-		// spot was a moment ago (the settle glide shows it going there).
-		if (s.waiting && grid && cols !== null && s.mode !== "resize") {
-			const last = aim(s, grid, cols);
-			s.preview = last.preview;
-			s.overTray = last.overTray;
-		}
+		// Let go while a newer place still waits for SETTLE: it lands where "Drops here" shows, as
+		// the prototype's did. What's seen is what's kept.
 		s.done = true;
 		session.current = null;
 		swallowNextClick();

@@ -727,6 +727,12 @@ export function mapDragCases(W: DragWords) {
 			pointer(card("buffer"), "pointerdown", 210, 110);
 			pointer(window, "pointermove", 310, 210);
 			pointer(window, "pointermove", 212, 112);
+			// Once the spot is back where it started (within 120ms of the last place).
+			await waitFor(() =>
+				expect(spot()?.style.getPropertyValue("--bento-row-4")).toBe(
+					"2 / span 1",
+				),
+			);
 			pointer(window, "pointerup", 212, 112);
 			expect(status()).toHaveTextContent(W.dropped(W.titles.buffer));
 			expect(kept()).toBeNull();
@@ -800,13 +806,20 @@ export function mapDragCases(W: DragWords) {
 			pointer(window, "pointermove", 310, 50);
 			expect(rowOf()).toBe("2 / span 1");
 			await waitFor(() => expect(rowOf()).toBe("1 / span 1"));
-			// Let go before a waiting place shows: it lands where the pointer is.
+			// Let go before a waiting place shows: it lands where "Drops here" is, row 1.
 			pointer(window, "pointermove", 310, 210);
+			expect(rowOf()).toBe("1 / span 1");
 			pointer(window, "pointerup", 310, 210);
-			expect(kept()?.desktop.order.map((i) => i.id)).toEqual(BUFFER_LAST);
+			expect(status()).toHaveTextContent(W.dropped(W.titles.buffer));
+			expect(
+				kept()
+					?.desktop.order.map((i) => i.id)
+					.indexOf("buffer"),
+			).toBeLessThan(BUFFER_LAST.indexOf("buffer"));
+			expect(kept()?.desktop.order.map((i) => i.id)).not.toEqual(BUFFER_LAST);
 		});
 
-		it("over Hidden tiles the grid is as it was at the start, with the tile's place empty, and Hidden tiles doesn't grow as the tile comes over it (PM425-4, QA425-6)", async () => {
+		it("over Hidden tiles the grid is as it was at the start, with the tile's place empty, and the tile shows on Hidden tiles' \"Let go here\" line, with no new row (PM425-4, QA425-6)", async () => {
 			salary();
 			await visit();
 			await arrange();
@@ -826,8 +839,13 @@ export function mapDragCases(W: DragWords) {
 			pointer(window, "pointermove", 50, -150);
 			expect(status()).toHaveTextContent(W.overHidden(W.titles.buffer));
 			expect(others.map(placeOf)).toEqual(before);
-			// The ghost's place was there, unseen, from the drag's start.
+			// The ghost is on the "Let go here…" line, in its place: no new chip row.
 			expect(tray().querySelectorAll("li").length).toBe(items);
+			expect(
+				tray().querySelector(
+					'[data-drop-to-hide] [data-hidden-ghost="buffer"]',
+				),
+			).toHaveTextContent(W.titles.buffer);
 			pointer(window, "pointerup", 50, -150);
 			expect(kept()?.desktop.hidden).toEqual(["buffer"]);
 		});

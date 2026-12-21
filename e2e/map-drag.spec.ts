@@ -199,13 +199,18 @@ async function moveOnto(
 	return to;
 }
 
-/** Waits for any slide to end. */
-const settled = (page: Page) =>
-	page.evaluate(() =>
+/**
+ * Waits for the drop spot to settle (a new place shows at most every 120ms after the last: QA425-2)
+ * and any slide to end.
+ */
+const settled = async (page: Page) => {
+	await page.waitForTimeout(150);
+	await page.evaluate(() =>
 		Promise.all(
 			document.getAnimations().map((a) => a.finished.catch(() => {})),
 		),
 	);
+};
 
 for (const prefix of ["", "/ms"] as const) {
 	const W = WORDS[prefix];
@@ -385,6 +390,13 @@ for (const prefix of ["", "/ms"] as const) {
 		await expect(tray).toHaveAttribute("data-drop-over", "");
 		await expect(status(page)).toHaveText(W.overHidden(W.networth));
 		await expect(spot(page)).toHaveCount(0);
+		// Hidden tiles is as tall as it was, but for its edge going from 1px to 2px: no chip row is
+		// added, so the grid under it doesn't move (QA425-6).
+		expect(
+			Math.abs(
+				((await tray.boundingBox())?.height ?? 0) - (trayBox?.height ?? 0),
+			),
+		).toBeLessThanOrEqual(2);
 		// The tile shows in Hidden tiles, not under it.
 		await expect(tile(page, "networth")).toBeHidden();
 		await expect(tray.locator('[data-hidden-ghost="networth"]')).toHaveText(

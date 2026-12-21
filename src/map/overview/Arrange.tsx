@@ -465,11 +465,11 @@ export function ArrangedTiles({
 
 	// Nothing is kept mid-drag, so Hidden tiles lists what it did when the drag began.
 	const hiddenHere = kind === null ? [] : layout[kind].hidden;
-	// A tile dragged over Hidden tiles shows there as it would be once let go. Its place is kept,
-	// unseen, for the whole drag, so Hidden tiles doesn't grow as the pointer comes over it and push
-	// the grid down under the pointer (QA425-6).
-	const ghostFor = drag !== null && drag.mode === "tile" ? drag.id : null;
-	const ghost = ghostFor !== null && drag?.overTray ? ghostFor : null;
+	// A tile dragged over Hidden tiles shows there as it would be once let go: on the line that
+	// says "Let go here…", in its place, so Hidden tiles doesn't grow and push the grid down under the
+	// pointer (QA425-6).
+	const ghost =
+		drag !== null && drag.mode === "tile" && drag.overTray ? drag.id : null;
 	const spotAt =
 		drag !== null && drag.mode !== "resize" && !drag.overTray && cols !== null
 			? place(drag.preview.order, cols).find((p) => p.id === drag.id)
@@ -565,12 +565,24 @@ export function ArrangedTiles({
 							className="text-small text-content-secondary"
 							data-drop-to-hide=""
 						>
-							{DRAG.dropToHide}
+							{ghost !== null ? (
+								// Where the dragged tile goes if it's let go here: said already, so not read.
+								// Inline, so its edge doesn't make the line taller.
+								<span
+									aria-hidden="true"
+									data-hidden-ghost={ghost}
+									className="rounded-control border-2 border-dashed border-interactive-primary bg-surface-elevated px-2 font-semibold text-content-primary box-decoration-clone"
+								>
+									{titles[ghost]}
+								</span>
+							) : (
+								DRAG.dropToHide
+							)}
 						</p>
 					) : hiddenHere.length === 0 ? (
 						<p className="text-small text-content-secondary">{HIDDEN.none}</p>
 					) : null}
-					{hiddenHere.length > 0 || ghostFor !== null ? (
+					{hiddenHere.length > 0 ? (
 						<ul className="flex flex-wrap gap-2">
 							{hiddenHere.map((id) => {
 								const Icon = icons[id];
@@ -630,16 +642,6 @@ export function ArrangedTiles({
 									</li>
 								);
 							})}
-							{ghostFor !== null ? (
-								// Where the dragged tile goes if it's let go here: said already, so not read.
-								<li
-									aria-hidden="true"
-									data-hidden-ghost={ghost ?? undefined}
-									className={`flex min-h-11 min-w-0 items-center gap-2 rounded-control border-2 border-dashed border-interactive-primary bg-surface-elevated px-3 text-small font-semibold text-content-primary ${ghost === null ? "invisible" : ""}`}
-								>
-									{titles[ghostFor]}
-								</li>
-							) : null}
 						</ul>
 					) : null}
 				</section>
