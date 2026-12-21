@@ -32,6 +32,7 @@ mapTaxCases({
 		"Your reliefs are already in your monthly PCB through Form TP1, so a refund here comes only from donations and from zakat paid outside payroll.",
 	clear: "Clear saved details",
 	save: "Save as my details",
+	discard: "Discard",
 	reached: "Limit reached",
 	never:
 		/lifestyle|medical|sports|disab|life insurance|donation|PRS|SSPN|annuity|you should|\bbuy\b|\bclaim\b|recommend|\bbest\b/i,

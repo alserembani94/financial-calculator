@@ -68,8 +68,9 @@ export interface MapTaxWords {
 	tp1Yes: string;
 	/** "Clear saved details". */
 	clear: string;
-	/** The prefill band's Save. */
+	/** The prefill band's Save and Discard. */
 	save: string;
+	discard: string;
 	/** The Tax relief page's "Limit reached". */
 	reached: string;
 	/** Words the tile never shows: each relief's name the cases add, and advice. */
@@ -622,6 +623,57 @@ export function mapTaxCases(W: MapTaxWords) {
 		it("from a link with nothing saved: the estimate is from the link's salary (PM422-3)", async () => {
 			await visit(`${path}#gross=8000&age=40`);
 			expect(sen("refund")).not.toBeNull();
+			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				W.refund(2026, true),
+			);
+		});
+
+		it("a link's year that Tax relief offers: the tile opens on it with the page's figures, as the page does; Save keeps it for the visit, Discard goes back to this year (#423)", async () => {
+			salary();
+			// Entries for 2025 only: 2026 has nothing added, so the year shows in the count too.
+			saveTax({ years: { 2025: { entries: ENTRIES.slice(0, 3) } } });
+			const hash = "#gross=8000&age=35&year=2025";
+			const expected = await page(hash);
+			expect(expected).toMatchObject({ limits: 3 });
+			const first = await visit(path);
+			expect(sen("refund")).toBe(expected.refund);
+			expect(sen("reliefs")).toBe(expected.reliefs);
+			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				W.refund(2025, true),
+			);
+			expect(
+				tile().querySelector('[data-figure="room"]')?.getAttribute("data-of"),
+			).toBe("3");
+			await act(async () =>
+				screen.getByRole("button", { name: W.discard }).click(),
+			);
+			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				W.refund(2026),
+			);
+			expect(read(tile().querySelector('[data-note="nothing-added"]'))).toBe(
+				W.nothingAdded(2026),
+			);
+			first.unmount();
+			// Saved: the year stays for this visit, never saved, as on Tax relief. With no salary saved,
+			// so the band offers Save.
+			localStorage.removeItem(salaryStorageKey);
+			await visit(`${path}${hash}`);
+			await act(async () =>
+				screen.getByRole("button", { name: W.save }).click(),
+			);
+			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				W.refund(2025),
+			);
+			cleanup();
+			await visit(path);
+			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				W.refund(2026),
+			);
+		});
+
+		it("a link's year Tax relief doesn't offer: this year, as the page opens on (#423)", async () => {
+			salary();
+			await visit(`${path}#gross=8000&age=35&year=2027`);
 			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
 				W.refund(2026, true),
 			);

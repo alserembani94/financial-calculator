@@ -31,6 +31,7 @@ import { SiteFooter } from "#/site/SiteFooter";
 import { SiteHeader } from "#/site/SiteHeader";
 import { openRecord, salaryFrom } from "#/tax/figures";
 import { NO_LINE_PARTS, taxStorageKey, withLineParts } from "#/tax/storage";
+import { isOffered } from "#/tax/year";
 import {
 	type SharedSavings,
 	savedAge,
@@ -176,6 +177,13 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	const [taxRecord, setTaxRecord] = useState(
 		() => openRecord(savedLines).record,
 	);
+	// The year a link asked for, while Tax relief offers it (#423): the Tax relief this year tile
+	// opens on it, as Tax relief does (CR332-2). Never saved: Save keeps it for this visit, as the EPF
+	// tile keeps the link's rules year; Discard and Clear drop it.
+	const [taxLinkYear, setTaxLinkYear] = useState(() => {
+		const asked = shown.unsaved?.values.year ?? null;
+		return asked !== null && isOffered(asked) ? asked : null;
+	});
 	// What you own's list and the saved age, for the Safety buffer, What you owe and Net worth tiles
 	// (#319, #420): read after the figure is in step with Salary's record, above, and again whenever
 	// either changes.
@@ -311,6 +319,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 				}}
 				onDiscard={() => {
 					dropUnsaved();
+					setTaxLinkYear(null);
 					showAgain();
 				}}
 			/>
@@ -360,6 +369,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 							lineRecord: fromLink
 								? withLineParts(taxRecord, link?.tax ?? NO_LINE_PARTS)
 								: taxRecord,
+							linkYear: taxLinkYear,
 						}}
 					/>
 				)}
@@ -378,6 +388,7 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 								setOwnSettings(savedSettings());
 								setOthersKept(otherPagesKept());
 								setTaxRecord(openRecord(loadCommitments()).record);
+								setTaxLinkYear(null);
 								setCleared(true);
 							}}
 						/>

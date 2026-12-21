@@ -40,6 +40,7 @@ mapTaxCases({
 		"Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma dan zakat yang dibayar di luar potongan gaji.",
 	clear: "Kosongkan butiran yang disimpan",
 	save: "Simpan sebagai butiran saya",
+	discard: "Buang",
 	reached: "Had dicapai",
 	never:
 		/gaya hidup|perubatan|sukan|kurang upaya|insurans|derma|PRS|SSPN|anuiti|anda patut|beli|tuntut|cadang|terbaik|\b(See|Add|refund|relief)\b/i,

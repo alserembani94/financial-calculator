@@ -133,6 +133,11 @@ export interface TaxInput {
 	record: TaxRecord;
 	/** The record the answers about lines come from: with a link's lines, the link's own. */
 	lineRecord: TaxRecord;
+	/**
+	 * The year a prefilled link asked for, while Tax relief offers it (#423): Tax relief opens on it
+	 * then (CR332-2), so the tile does too. Null otherwise, and after Discard.
+	 */
+	linkYear: Year | null;
 }
 
 /**
@@ -915,9 +920,10 @@ function useRetireTile(
  * - A salary, nothing added: the refund from Salary's own reliefs, and "No reliefs added" (#406, 3).
  * - A refund of 0: the page's reason under it, TP1's when answered Yes (PM422-4).
  * - A link's salary: the refund's line says the estimate is from it (PM422-3).
+ * - A link's year that Tax relief offers: that year, as the page opens on it (#423).
  */
 function useTaxTile(
-	{ salary, salaryFromLink, record, lineRecord }: TaxInput,
+	{ salary, salaryFromLink, record, lineRecord, linkYear }: TaxInput,
 	lines: readonly Line[],
 	month: string,
 ): TileContent {
@@ -928,10 +934,11 @@ function useTaxTile(
 	// The year Tax relief opens on this month (CR422-1): in the filing season (January to April) the
 	// year being filed for, else the latest year whose rules are law, so the tile and the page give
 	// one figure, and a new year whose rules aren't in Petawang yet never empties the tile.
+	// A prefilled link's year, when Tax relief offers it, as the page opens on it (#423).
 	const calendar = Number(month.slice(0, 4));
-	const { year } = openingYear(
-		new Date(calendar, Number(month.slice(5, 7)) - 1, 1),
-	);
+	const year =
+		linkYear ??
+		openingYear(new Date(calendar, Number(month.slice(5, 7)) - 1, 1)).year;
 	const {
 		figures,
 		limits: all,
