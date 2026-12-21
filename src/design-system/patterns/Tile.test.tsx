@@ -366,6 +366,30 @@ describe("Tile while arranging (#424)", () => {
 		expect(screen.queryByTestId("corner")).toBeNull();
 	});
 
+	it("arranging (#426): no text selection and no long-press callout, so a finger's press and hold picks the tile up; neither outside arranging", () => {
+		const { container, rerender } = renderInApp(
+			<Tile title="Take-home" icon={Briefcase} href="/salary" />,
+		);
+		const root = container.querySelector("[data-tile-variant]") as HTMLElement;
+		expect(root.className).not.toContain("select-none");
+		expect(root.className).not.toContain("touch-callout");
+		rerender(
+			<Tile
+				title="Take-home"
+				icon={Briefcase}
+				href="/salary"
+				arrange={arranged(false)}
+			/>,
+		);
+		const arranging = container.querySelector(
+			"[data-tile-variant]",
+		) as HTMLElement;
+		expect(arranging.className).toContain("select-none");
+		expect(arranging.className).toContain("[-webkit-touch-callout:none]");
+		// Not a grab cursor: that's for a mouse, on wider grids (draggable).
+		expect(arranging.className).not.toMatch(/(^| )cursor-grab( |$)/);
+	});
+
 	it("rows: on the frame as data-rows, for one-row detail rules", () => {
 		const { container } = renderInApp(
 			<Tile title="Take-home" icon={Briefcase} href="/salary" rows={1} />,

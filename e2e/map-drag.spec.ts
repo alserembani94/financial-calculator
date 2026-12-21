@@ -3,7 +3,7 @@
 // Escape puts it back; the corner handle snaps to allowed sizes; Hidden tiles takes a tile and
 // gives it back; the others slide, unless motion is reduced (the device's or Petawang's Less
 // motion); a drag that crosses 840px stops with nothing changed; axe finds nothing mid-drag; no
-// drag on phone layouts (that's #426). Each result is said in English and Malay, and focus stays
+// mouse drag on phone layouts (a finger's press and hold is e2e/map-hold.spec.ts, #426). Each result is said in English and Malay, and focus stays
 // on the tile. The CSP (placement by style properties only) is checked on every test by the
 // fixture.
 
@@ -716,14 +716,15 @@ for (const [width, text] of [
 		expect(dom).toEqual(seen);
 	});
 
-test("phone width (390px): a mouse drag moves nothing and draws no drop spot (press-and-hold is #426)", async ({
+test("phone width (390px): a mouse drag moves nothing and draws no drop spot (a finger's press and hold is #426's, in map-hold.spec.ts)", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 900 });
 	await seed(page);
 	await openArranging(page);
 	await expect(grid(page)).toHaveAttribute("data-columns", "2");
-	await expect(page.locator("[data-hidden-chip]")).toHaveCount(0);
+	// No mouse help line here: a mouse doesn't drag on phones.
+	await expect(page.locator("[data-drag-help]")).toHaveCount(0);
 	const start = await orders(page);
 	const b = await box(tile(page, "buffer"));
 	await page.mouse.move(b.x + b.w / 2, b.y + b.h - 20);

@@ -5,11 +5,13 @@
 // tile to hide it or gives one back. Escape puts everything back; nothing is kept until the drop.
 //
 // Every result is also reachable by the ⋯ menu and the keyboard (WCAG 2.5.7): this is an extra
-// way, for pointers that aren't touch, on the desktop layout only (phones are #426's). The pointer
-// comes from React Aria's `useMove`; positions are set through the element's style object, which
-// the CSP allows (style-src 'self': no style attributes in markup, no `<style>`). Sliding is the
-// design system's `flip` (Web Animations API) and stops with Petawang's Less motion or the device's
-// reduced motion.
+// way. A mouse or pen drags at once, on the desktop layout only. A finger presses and holds first
+// (#426; React Aria's `useLongPress`), at every width, so a swipe still scrolls the page: until the
+// hold, nothing is taken from the browser; once held, the page's touchmoves are cancelled so the
+// finger moves the tile, not the page. The pointer comes from React Aria's `useMove`; positions are
+// set through the element's style object, which the CSP allows (style-src 'self': no style
+// attributes in markup, no `<style>`). Sliding is the design system's `flip` (Web Animations API)
+// and stops with Petawang's Less motion or the device's reduced motion.
 //
 // The drop spot is steady (QA425-2): cells come from the grid as drawn when the drag began, the
 // cell it's at wins until another is clearly nearer, and a new place waits SETTLE ms after the last.
@@ -25,7 +27,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { useMove } from "react-aria";
+import { useLongPress, useMove } from "react-aria";
 import {
 	type BentoColumns,
 	type FlipSnapshot,
@@ -73,6 +75,8 @@ export type DragFocus = { id: TileId; on: "title" | "addBack" };
 /** What a drag says, in the page's language. */
 export interface DragWords {
 	dragging: (title: string) => string;
+	/** A tile or hidden tile picked up by pressing and holding it (#426): no Escape to name. */
+	holding: (title: string) => string;
 	resizing: (title: string) => string;
 	overHidden: (title: string) => string;
 	dropped: (title: string) => string;
@@ -89,8 +93,10 @@ export interface DragWords {
 }
 
 export interface TileDragOptions {
-	/** Arranging, on the desktop layout. */
+	/** Arranging: a finger can press and hold a tile to drag it (#426). */
 	enabled: boolean;
+	/** A mouse or pen drags too (the desktop layout, while arranging). */
+	mouse: boolean;
 	cols: BentoColumns | null;
 	layout: Layout;
 	/** Holds the grid and Hidden tiles (`[data-hidden-tiles]`). */
@@ -147,6 +153,16 @@ interface Session {
 	live: boolean;
 	/** Let go or stopped: later moves do nothing. */
 	done: boolean;
+	/** Picked up by a finger's press and hold (#426): the page's touchmoves are the tile's. */
+	touch: boolean;
+	/** What the finger holds, with `touch-action: none` until it's let go. */
+	grabbed: HTMLElement | null;
+	/** The pointer that holds it. */
+	pointerId: number;
+	/** Where it was picked up, on screen, and whether it has moved SLOP from there since. */
+	lx: number;
+	ly: number;
+	roamed: boolean;
 	preview: Arrangement;
 	overTray: boolean;
 	/**
@@ -162,6 +178,17 @@ interface Session {
 	waiting: boolean;
 }
 
+/**
+ * A finger down on a tile, waiting for the hold: nothing is taken from the browser yet, so if the
+ * finger moves the page scrolls (and the browser cancels the pointer), and the hold never comes.
+ */
+interface Hold {
+	event: ReactPointerEvent<HTMLDivElement>;
+	session: Session;
+	/** Stops watching the finger. */
+	off: () => void;
+}
+
 /** Moves under this many pixels are a click, not a drag. */
 const SLOP = 4;
 /** Auto-scroll starts this near the window's top or bottom edge (or Hidden tiles' bottom). */
@@ -170,6 +197,12 @@ const EDGE = 48;
 const BIAS = 16;
 /** At most one new place on the grid in this many milliseconds, as the prototype's 120ms. */
 const SETTLE = 120;
+/** The most of the window's height a tile under the pointer takes: a taller one is shown smaller. */
+const HELD_MOST = 0.4;
+/** A finger held this long, without moving, picks a tile up: React Aria's default (#426). */
+const HOLD = 500;
+/** A finger that moves this far before the hold is scrolling, not holding. */
+const HOLD_SLOP = 10;
 /** While a drag is live, on `<html>`: no scroll anchoring (styles.css; QA425-1). */
 const LIVE_ATTRIBUTE = "data-tile-drag";
 
@@ -203,13 +236,21 @@ const tileKey = (li: HTMLElement) => li.dataset.tile;
 /** Where each tile is on screen now, a slide in progress included. */
 const rectsOf = (grid: HTMLElement) => snapshot(tilesOf(grid), tileKey);
 
-/** Keeps the dragged tile under the pointer, wherever its own place is now. */
+/**
+ * Keeps the dragged tile under the pointer, wherever its own place is now. A tile taller than
+ * HELD_MOST of the window (a phone at 200% text: one tile can fill the screen) is shown smaller
+ * around the point that's held, so the drop spot and the tiles around it stay in sight (#426).
+ */
 function follow(grid: HTMLElement, s: Session) {
 	const li = tileIn(grid, s.id);
 	if (!li) return;
 	li.style.transform = "";
 	const box = li.getBoundingClientRect();
-	li.style.transform = `translate(${s.cx - s.offX - box.left}px, ${s.cy - s.offY - box.top}px)`;
+	const most = window.innerHeight * HELD_MOST;
+	const scale =
+		box.height > most ? Math.floor((most / box.height) * 100) / 100 : 1;
+	li.style.transformOrigin = scale === 1 ? "" : `${s.offX}px ${s.offY}px`;
+	li.style.transform = `translate(${s.cx - s.offX - box.left}px, ${s.cy - s.offY - box.top}px)${scale === 1 ? "" : ` scale(${scale})`}`;
 	li.style.zIndex = "30";
 	// Over Hidden tiles it's shown there, in place of under it.
 	li.style.visibility = s.overTray ? "hidden" : "";
@@ -220,7 +261,17 @@ function unfollow(grid: HTMLElement | null, id: TileId) {
 	const li = grid ? tileIn(grid, id) : null;
 	if (!li) return;
 	li.style.transform = "";
+	li.style.transformOrigin = "";
 	li.style.visibility = "";
+}
+
+/** The grid's top in the window. */
+const screenTop = (grid: HTMLElement) => grid.getBoundingClientRect().top;
+
+/** What a finger held goes back to letting the browser pan (#426). */
+function release(s: Session) {
+	if (s.grabbed) s.grabbed.style.touchAction = "";
+	s.grabbed = null;
 }
 
 /**
@@ -267,6 +318,7 @@ function topEdge(frame: HTMLElement | null) {
  */
 export function useTileDrag({
 	enabled,
+	mouse,
 	cols,
 	layout,
 	frame,
@@ -280,8 +332,30 @@ export function useTileDrag({
 }: TileDragOptions) {
 	const [drag, setDrag] = useState<DragView | null>(null);
 	const session = useRef<Session | null>(null);
+	// The drag last drawn lifted, and one picked up under Hidden tiles as it stuck to the top over
+	// the pointer (a tile held near the top of a phone's screen): Hidden tiles takes that one only
+	// once it's been out from under it, never at once (#426).
+	const drawn = useRef<Session | null>(null);
+	const underTray = useRef<Session | null>(null);
+	// A finger down, waiting for the hold (#426).
+	const hold = useRef<Hold | null>(null);
+	/** A finger's hold that hasn't come yet won't: it's forgotten. */
+	const forget = () => {
+		const h = hold.current;
+		hold.current = null;
+		h?.off();
+	};
 	// Where the tiles were just before a change, for the slide after it's drawn.
 	const before = useRef<FlipSnapshot | null>(null);
+	// The grid's top in the window just before a drag began or ended: what's above it (Hidden
+	// tiles) can change height then (#426: on phones it lists no chips while a tile is dragged), and
+	// the page scrolls by as much, so the grid stays where it was under the finger. In the window,
+	// not on the page: the browser's own scroll anchoring may have kept it there already.
+	const gridWas = useRef<number | null>(null);
+	const keepGrid = () => {
+		const grid = gridOf(frame.current);
+		gridWas.current = grid ? screenTop(grid) : null;
+	};
 	// A drag ends with a click on what it started on: that click isn't a press.
 	const swallowClick = useRef(false);
 	// Stopped (Escape, a kind change, another tab) while the button is still down: the click its
@@ -329,7 +403,9 @@ export function useTileDrag({
 			frame.current
 				?.querySelector<HTMLElement>("[data-hidden-tiles]")
 				?.getBoundingClientRect() ?? null;
-		const overTray = inside(tray, s.cx, s.cy);
+		const inTray = inside(tray, s.cx, s.cy);
+		if (!inTray && underTray.current === s) underTray.current = null;
+		const overTray = inTray && underTray.current !== s;
 		let preview: Arrangement;
 		let cell = s.cell;
 		if (overTray) {
@@ -355,6 +431,17 @@ export function useTileDrag({
 		}
 		return { preview, overTray, cell };
 	};
+
+	/** A tile pressed where Hidden tiles now is. */
+	const pressedUnderTray = (s: Session) =>
+		s.mode === "tile" &&
+		inside(
+			frame.current
+				?.querySelector<HTMLElement>("[data-hidden-tiles]")
+				?.getBoundingClientRect() ?? null,
+			s.x0,
+			s.y0,
+		);
 
 	/** Works out the preview for the pointer where it is now. */
 	const update = () => {
@@ -394,11 +481,25 @@ export function useTileDrag({
 
 	const begin = (s: Session) => {
 		s.live = true;
+		// No scroll anchoring from the first frame it's drawn lifted: the page is kept still here
+		// (keepGrid), and the browser's anchoring on top would move it twice.
+		document.documentElement.setAttribute(LIVE_ATTRIBUTE, "");
+		keepGrid();
+		// A mouse has moved SLOP to get here; a finger was held still, and the page doesn't scroll
+		// by itself until it moves (a tile held near an edge would otherwise carry the page away).
+		s.lx = s.cx;
+		s.ly = s.cy;
+		s.roamed = !s.touch;
+		underTray.current = pressedUnderTray(s) ? s : null;
 		const first = onStart(s.id);
 		setDrag(view(s));
 		const title = titles[s.id];
 		const text =
-			s.mode === "resize" ? words.resizing(title) : words.dragging(title);
+			s.mode === "resize"
+				? words.resizing(title)
+				: s.touch
+					? words.holding(title)
+					: words.dragging(title);
 		say(first ? `${first} ${text}` : text);
 	};
 
@@ -409,6 +510,8 @@ export function useTileDrag({
 		s.done = true;
 		session.current = null;
 		swallowNextClick();
+		release(s);
+		keepGrid();
 		if (grid) before.current = rectsOf(grid);
 		unfollow(grid, s.id);
 		setDrag(null);
@@ -452,11 +555,15 @@ export function useTileDrag({
 	 * hidden there, or stays put if it's in neither.
 	 */
 	const stop = (why: DragStop, next?: Layout) => {
+		// A finger still waiting for its hold picks nothing up after this.
+		forget();
 		const s = session.current;
 		if (!s?.live || s.done) return;
 		s.done = true;
 		session.current = null;
+		release(s);
 		stoppedHeld.current = why !== "lost";
+		keepGrid();
 		const grid = gridOf(frame.current);
 		if (grid) before.current = rectsOf(grid);
 		unfollow(grid, s.id);
@@ -496,6 +603,8 @@ export function useTileDrag({
 				if (Math.hypot(s.cx - s.x0, s.cy - s.y0) < SLOP) return;
 				begin(s);
 			}
+			if (!s.roamed && Math.hypot(s.cx - s.lx, s.cy - s.ly) >= SLOP)
+				s.roamed = true;
 			update();
 		},
 		onMoveEnd(event) {
@@ -514,12 +623,91 @@ export function useTileDrag({
 		},
 	});
 
+	/**
+	 * Picks up what a finger has held still for HOLD ms (React Aria's `useLongPress`), if it's
+	 * still there to pick up. The tile follows the finger from here, by useMove, as a mouse's does.
+	 */
+	const lift = () => {
+		const h = hold.current;
+		if (!h) return;
+		forget();
+		const s = h.session;
+		if (
+			!enabled ||
+			cols === null ||
+			kindAt(cols) !== s.kind ||
+			session.current?.live
+		)
+			return;
+		session.current = s;
+		moveProps.onPointerDown?.(h.event);
+		// The held tile no longer pans the page (the page's touchmoves are cancelled too, below:
+		// most browsers settle touch-action when the finger goes down).
+		const el = (h.event.target as Element).closest<HTMLElement>(
+			"li[data-tile], [data-hidden-chip], [data-resize-handle]",
+		);
+		if (el) {
+			el.style.touchAction = "none";
+			s.grabbed = el;
+		}
+		begin(s);
+		update();
+	};
+	const onHeld = useEffectEvent(lift);
+	const { longPressProps } = useLongPress({
+		isDisabled: !enabled,
+		pointerType: "touch",
+		threshold: HOLD,
+		onLongPress: () => onHeld(),
+	});
+
+	/**
+	 * A finger is down: wait for the hold. If it moves past HOLD_SLOP first, or the browser takes it
+	 * (a scroll: pointercancel), or it's lifted, nothing is picked up.
+	 */
+	const awaitHold = (event: ReactPointerEvent<HTMLDivElement>, s: Session) => {
+		const id = event.pointerId;
+		const moved = (e: PointerEvent) => {
+			if (
+				e.pointerId === id &&
+				Math.hypot(e.clientX - s.x0, e.clientY - s.y0) > HOLD_SLOP
+			)
+				drop();
+		};
+		const lifted = (e: PointerEvent) => {
+			if (e.pointerId === id) drop();
+		};
+		// useLongPress cancels its own press, with a pointercancel of its own, just before it calls
+		// back: this waits until after, so a hold that came isn't taken for a scroll.
+		const cancelled = () => queueMicrotask(drop);
+		const h: Hold = {
+			event,
+			session: s,
+			off: () => {
+				window.removeEventListener("pointermove", moved, true);
+				window.removeEventListener("pointerup", lifted, true);
+				window.removeEventListener("pointercancel", cancelled, true);
+			},
+		};
+		function drop() {
+			if (hold.current === h) forget();
+			else h.off();
+		}
+		forget();
+		hold.current = h;
+		window.addEventListener("pointermove", moved, true);
+		window.addEventListener("pointerup", lifted, true);
+		window.addEventListener("pointercancel", cancelled, true);
+		longPressProps.onPointerDown?.(event);
+	};
+
 	const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+		const touch = event.pointerType === "touch";
 		if (
 			!enabled ||
 			cols === null ||
 			event.button !== 0 ||
-			event.pointerType === "touch" ||
+			(!touch && !mouse) ||
 			session.current?.live
 		)
 			return;
@@ -558,7 +746,7 @@ export function useTileDrag({
 		const item = start.order.find((i) => i.id === id);
 		const size = item ? sizeAt(item, cols) : { w: 1, h: 1 };
 		const tracks = tracksOf(grid);
-		session.current = {
+		const s: Session = {
 			mode,
 			id,
 			kind,
@@ -587,7 +775,18 @@ export function useTileDrag({
 			cell: null,
 			changedAt: Number.NEGATIVE_INFINITY,
 			waiting: false,
+			touch,
+			grabbed: null,
+			pointerId: event.pointerId,
+			lx: event.clientX,
+			ly: event.clientY,
+			roamed: false,
 		};
+		if (touch) {
+			awaitHold(event, s);
+			return;
+		}
+		session.current = s;
 		moveProps.onPointerDown?.(event);
 		// useMove's preventDefault keeps the browser from focusing what was pressed; a press on the
 		// title still picks the tile up for the arrow keys, so focus goes there as a click's would
@@ -609,12 +808,26 @@ export function useTileDrag({
 	useLayoutEffect(() => {
 		const was = before.current;
 		before.current = null;
+		const top = gridWas.current;
+		gridWas.current = null;
 		const grid = gridOf(frame.current);
 		if (!grid) return;
+		// Moved by what's above it: the page scrolls by as much, so it's where it was on screen.
+		const moved = top === null ? 0 : screenTop(grid) - top;
+		if (Math.abs(moved) >= 1)
+			window.scrollBy({ top: moved, behavior: "instant" });
 		const s = session.current;
 		const following = s?.live && !s.done && s.mode !== "resize" ? s : null;
 		if (was) slide(grid, was, following?.id ?? null, isMotionReduced());
-		if (following) follow(grid, following);
+		if (following) {
+			if (drawn.current !== following) {
+				drawn.current = following;
+				// Hidden tiles stuck to the top over where the tile was picked up: it doesn't take
+				// the tile until it's been dragged out from under it and back.
+				if (pressedUnderTray(following)) underTray.current = following;
+			}
+			follow(grid, following);
+		}
 	});
 
 	const live = drag !== null;
@@ -632,7 +845,7 @@ export function useTileDrag({
 		if (s.waiting && performance.now() - s.changedAt >= SETTLE) update();
 		// Not while over Hidden tiles: it sticks to the top while a tile is dragged, so scrolling
 		// there would carry the page, and then Hidden tiles, away from the pointer.
-		if (s.overTray) return;
+		if (s.overTray || !s.roamed) return;
 		// Up: within EDGE under the window's top, or under Hidden tiles while it's stuck there; at
 		// full speed above that line (beside Hidden tiles). Down: within EDGE of the window's bottom.
 		const top = topEdge(frame.current);
@@ -660,6 +873,19 @@ export function useTileDrag({
 	// A wheel or keyboard scroll while held: the tile stays under the pointer, and a corner drag
 	// counts it as movement (CR425-6, QA425-4).
 	const onScroll = useEffectEvent(() => update());
+	// A finger held and let go without moving: useMove saw no move, so it ends nothing; it's put
+	// down here, where it was (#426).
+	const onLetGo = useEffectEvent((event: PointerEvent) => {
+		const s = session.current;
+		if (s?.touch && s.live && !s.done && event.pointerId === s.pointerId)
+			finish(s);
+	});
+	// A finger's drag moves the tile, not the page (#426).
+	const onTouchMove = useEffectEvent((event: TouchEvent) => {
+		const s = session.current;
+		if (s?.touch && s.live && !s.done && event.cancelable)
+			event.preventDefault();
+	});
 	// A resized window draws other tracks: measured again at the next move.
 	const onResize = useEffectEvent(() => {
 		if (session.current) session.current.tracks = null;
@@ -672,6 +898,8 @@ export function useTileDrag({
 		const hidden = () => onHidden();
 		const scrolled = () => onScroll();
 		const resized = () => onResize();
+		const held = (event: TouchEvent) => onTouchMove(event);
+		const up = (event: PointerEvent) => onLetGo(event);
 		// No scroll anchoring while the grid reflows under the pointer: Chromium would move the page
 		// by hundreds of pixels to keep a tile above it still (QA425-1).
 		const root = document.documentElement;
@@ -682,6 +910,8 @@ export function useTileDrag({
 		document.addEventListener("visibilitychange", hidden);
 		window.addEventListener("scroll", scrolled, { passive: true });
 		window.addEventListener("resize", resized);
+		window.addEventListener("touchmove", held, { passive: false });
+		window.addEventListener("pointerup", up);
 		let handle = requestAnimationFrame(function tick() {
 			onFrame();
 			handle = requestAnimationFrame(tick);
@@ -693,10 +923,23 @@ export function useTileDrag({
 			document.removeEventListener("visibilitychange", hidden);
 			window.removeEventListener("scroll", scrolled);
 			window.removeEventListener("resize", resized);
+			window.removeEventListener("touchmove", held);
+			window.removeEventListener("pointerup", up);
 			root.removeAttribute(LIVE_ATTRIBUTE);
 			cancelAnimationFrame(handle);
 		};
 	}, [live]);
+
+	// While arranging, the grid and Hidden tiles listen to touchmoves, not passively: a browser asks
+	// the page before it pans for a touch that starts there, so once a hold has picked a tile up, the
+	// page can keep that finger from scrolling (onTouchMove). Before the hold it never does.
+	useEffect(() => {
+		const root = frame.current;
+		if (!enabled || !root) return;
+		const held = (event: TouchEvent) => onTouchMove(event);
+		root.addEventListener("touchmove", held, { passive: false });
+		return () => root.removeEventListener("touchmove", held);
+	}, [enabled, frame]);
 
 	// Arranging ended (Done from the keyboard) or this kind went away mid-drag: stopped, silently.
 	const onDisabled = useEffectEvent(() => stop("off"));
@@ -709,8 +952,14 @@ export function useTileDrag({
 	// the preview from another page (RE425-4).
 	useEffect(
 		() => () => {
+			const h = hold.current;
+			hold.current = null;
+			h?.off();
 			const s = session.current;
-			if (s) s.done = true;
+			if (s) {
+				s.done = true;
+				release(s);
+			}
 			session.current = null;
 		},
 		[],

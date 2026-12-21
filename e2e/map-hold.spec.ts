@@ -1,0 +1,643 @@
+// Press and hold to drag Your map's tiles with a finger (#426; spec #415 story 55, "Arrange mode
+// UI"): in a touch browser (Chromium's touch emulation, fed touches through the DevTools protocol, so
+// the browser's own scrolling and pointer events run as on a phone), a tile held still for half a
+// second is picked up, said and shown lifted; the finger then moves the tile and not the page; it
+// lands on its "Drops here"; the page scrolls near the window's edges; Hidden tiles takes it and
+// gives it back. A swipe still scrolls the page and picks nothing up, a tap still picks a title up
+// for the keyboard, and a hold let go doesn't. Phones at 320, 390 and 600px and a tablet at 1024px
+// landscape, at 100% and 200% text; axe while a tile is held, light and dark, English and Malay.
+// The CSP is checked on every test by the fixture.
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { CDPSession, Locator, Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { savedRecord } from "./map";
+import { SALARY_KEY, setTextSize } from "./page";
+
+const COMMITMENTS_KEY = "petawang-commitments";
+const LAYOUT_KEY = "petawang-map-layout";
+
+const SOME = [
+	{ id: 1, kind: "car", amount: 115_483, name: "", enteredIn: "2026-12" },
+	{ id: 2, kind: "rent", amount: 100_000, name: "" },
+];
+
+const WORDS = {
+	"": {
+		start: "Arrange tiles",
+		holdHelp:
+			"On a touch screen: press and hold a tile to pick it up, then move your finger to move it, or let go over Hidden tiles to hide it. Press and hold a hidden tile and drag it out to bring it back.",
+		holding: (t: string) =>
+			`${t} picked up. Move your finger to move it, and let go to put it down.`,
+		dropped: (t: string) => `${t} put down.`,
+		where: (t: string, r: number, c: number, s: string) =>
+			`${t}, row ${r} column ${c}, size ${s}.`,
+		picked: (t: string) => `${t} picked up. The arrow keys move it`,
+		overHidden: (t: string) => `Let go to hide ${t}.`,
+		hiddenSaid: (t: string) => `${t} hidden. It's in Hidden tiles.`,
+		shown: (t: string) => `${t} added back.`,
+		dragStopped: (t: string) =>
+			`${t} is back where it was, because the screen's width changed the layout.`,
+		cancelled: (t: string) => `Move cancelled. ${t} is back where it was.`,
+		addBack: (t: string) => `Add back ${t}`,
+		buffer: "Safety buffer",
+		owe: "What you owe",
+		tax: "Tax relief this year",
+		takehome: "Take-home",
+	},
+	"/ms": {
+		start: "Susun petak",
+		holdHelp:
+			"Pada skrin sentuh: tekan dan tahan petak untuk mengangkatnya, kemudian gerakkan jari anda untuk mengalihkannya, atau lepaskan di atas Petak tersembunyi untuk menyembunyikannya. Tekan dan tahan petak tersembunyi, kemudian seret keluar untuk memaparkannya semula.",
+		holding: (t: string) =>
+			`${t} diangkat. Gerakkan jari anda untuk mengalihkannya, kemudian lepaskan untuk meletakkannya.`,
+		dropped: (t: string) => `${t} diletakkan.`,
+		where: (t: string, r: number, c: number, s: string) =>
+			`${t}, baris ${r} lajur ${c}, saiz ${s}.`,
+		picked: (t: string) => `${t} diangkat.`,
+		overHidden: (t: string) => `Lepaskan untuk menyembunyikan ${t}.`,
+		hiddenSaid: (t: string) =>
+			`${t} disembunyikan dan dialihkan ke Petak tersembunyi.`,
+		shown: (t: string) => `${t} dipaparkan semula.`,
+		dragStopped: (t: string) =>
+			`${t} dikembalikan ke tempat asalnya kerana susunan petak berubah mengikut lebar skrin.`,
+		cancelled: (t: string) => `${t} dikembalikan ke tempat asalnya.`,
+		addBack: (t: string) => `Papar semula ${t}`,
+		buffer: "Simpanan kecemasan",
+		owe: "Jumlah yang anda berhutang",
+		tax: "Pelepasan cukai tahun ini",
+		takehome: "Gaji bersih",
+	},
+} as const;
+
+const PHONE = { hasTouch: true, isMobile: true };
+
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+async function seed(page: Page, layout?: object) {
+	await page.addInitScript(
+		([salaryKey, record, linesKey, list, layoutKey, kept]) => {
+			if (sessionStorage.getItem("seeded")) return;
+			sessionStorage.setItem("seeded", "1");
+			localStorage.setItem(salaryKey, record);
+			localStorage.setItem(linesKey, list);
+			if (kept) localStorage.setItem(layoutKey, kept);
+		},
+		[
+			SALARY_KEY,
+			savedRecord({ salary: 500_000, zakat: false }),
+			COMMITMENTS_KEY,
+			JSON.stringify({ lines: SOME }),
+			LAYOUT_KEY,
+			layout ? JSON.stringify(layout) : "",
+		] as const,
+	);
+}
+
+const grid = (page: Page) => page.locator("ul:has(> li[data-tile])");
+const status = (page: Page) =>
+	page.locator('[role="status"][data-arrange-status]');
+const tile = (page: Page, id: string) => page.locator(`li[data-tile="${id}"]`);
+const title = (page: Page, id: string) =>
+	tile(page, id).locator("[data-tile-title]");
+const spot = (page: Page) => page.locator("li[data-drop-spot]");
+const tray = (page: Page) => page.locator("[data-hidden-tiles]");
+const kept = (page: Page) =>
+	page.evaluate((key) => localStorage.getItem(key), LAYOUT_KEY);
+const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+async function openArranging(page: Page, prefix: "" | "/ms" = "") {
+	await page.goto(`${prefix}/map`);
+	await page.getByRole("contentinfo").waitFor();
+	await expect(grid(page)).toHaveAttribute("data-columns", /^[1-4]$/);
+	await page.evaluate(() => document.fonts.ready);
+	await page.getByRole("button", { name: WORDS[prefix].start }).tap();
+	await expect(status(page)).toBeAttached();
+}
+
+/** A box in the window, without the transform a drag or a slide puts on it. */
+const box = (locator: Locator) =>
+	locator.evaluate((el) => {
+		const r = el.getBoundingClientRect();
+		const m = new DOMMatrix(getComputedStyle(el).transform);
+		const scale = m.a || 1;
+		return {
+			x: Math.round(r.left - m.e),
+			y: Math.round(r.top - m.f),
+			w: Math.round(r.width / scale),
+			h: Math.round(r.height / scale),
+		};
+	});
+
+/** A box from the grid's top-left, without a drag's transform. */
+const gridBox = (locator: Locator) =>
+	locator.evaluate((el) => {
+		const r = el.getBoundingClientRect();
+		const g = (el.parentElement as HTMLElement).getBoundingClientRect();
+		const m = new DOMMatrix(getComputedStyle(el).transform);
+		const scale = m.a || 1;
+		return {
+			x: Math.round(r.left - m.e - g.left),
+			y: Math.round(r.top - m.f - g.top),
+			w: Math.round(r.width / scale),
+			h: Math.round(r.height / scale),
+		};
+	});
+
+/** One finger, through the DevTools protocol: the browser scrolls and makes pointer events from it. */
+class Finger {
+	private at = { x: 0, y: 0 };
+	private constructor(private cdp: CDPSession) {}
+	static async on(page: Page) {
+		return new Finger(await page.context().newCDPSession(page));
+	}
+	private send(
+		type: "touchStart" | "touchMove" | "touchEnd",
+		points: { x: number; y: number }[],
+	) {
+		return this.cdp.send("Input.dispatchTouchEvent", {
+			type,
+			touchPoints: points.map((p) => ({ ...p, radiusX: 8, radiusY: 8 })),
+		});
+	}
+	async down(x: number, y: number) {
+		this.at = { x, y };
+		await this.send("touchStart", [this.at]);
+	}
+	/** Moves in steps of about 16ms, as a finger's touchmoves come. */
+	async move(x: number, y: number, steps = 12) {
+		const from = this.at;
+		for (let i = 1; i <= steps; i++) {
+			this.at = {
+				x: from.x + ((x - from.x) * i) / steps,
+				y: from.y + ((y - from.y) * i) / steps,
+			};
+			await this.send("touchMove", [this.at]);
+			await new Promise((done) => setTimeout(done, 16));
+		}
+	}
+	async up() {
+		await this.send("touchEnd", []);
+	}
+	/** Down, still for longer than React Aria's half-second hold. */
+	async hold(x: number, y: number) {
+		await this.down(x, y);
+		await new Promise((done) => setTimeout(done, 700));
+	}
+}
+
+/** A point on a tile's body (not its title, not its ⋯), the tile in the middle of the window. */
+async function bodyOf(page: Page, id: string) {
+	await tile(page, id).evaluate((li) =>
+		li.scrollIntoView({ block: "center", behavior: "instant" }),
+	);
+	const b = await box(tile(page, id));
+	return { b, at: { x: b.x + 24, y: b.y + Math.min(b.h - 80, 110) } };
+}
+
+/** Waits for the drop spot to settle (at most one new place every 120ms) and slides to end. */
+const settled = async (page: Page) => {
+	await page.waitForTimeout(200);
+	await page.evaluate(() =>
+		Promise.all(
+			document.getAnimations().map((a) => a.finished.catch(() => {})),
+		),
+	);
+};
+
+for (const prefix of ["", "/ms"] as const) {
+	const W = WORDS[prefix];
+	test.describe(`${prefix || "/en"}: a phone (390px)`, () => {
+		test.use({ ...PHONE, viewport: { width: 390, height: 844 } });
+
+		test("held still, a tile is picked up: said, pressed, lifted; the finger moves it and not the page; let go on its spot it lands there, said, focus on it, kept", async ({
+			page,
+		}) => {
+			await seed(page);
+			await openArranging(page, prefix);
+			await expect(page.getByText(W.holdHelp)).toBeVisible();
+			const finger = await Finger.on(page);
+			const { b: held, at } = await bodyOf(page, "owe");
+			const target = await gridBox(tile(page, "networth"));
+			const start = await gridBox(tile(page, "owe"));
+			await finger.hold(at.x, at.y);
+			await expect(status(page)).toHaveText(W.holding(W.owe));
+			await expect(title(page, "owe")).toHaveAttribute("aria-pressed", "true");
+			await expect(page.locator("html")).toHaveAttribute("data-tile-drag", "");
+			// The held tile still where it was under the finger, and lifted.
+			expect(await box(tile(page, "owe"))).toEqual(held);
+			const y0 = await scrollY(page);
+			// Onto Net worth's place, beside it: no auto-scroll on the way.
+			const to = {
+				x: at.x + (target.x - start.x),
+				y: at.y + (target.y - start.y),
+			};
+			await finger.move(to.x, to.y);
+			await settled(page);
+			// The page didn't scroll with the finger, and the tile is under it.
+			expect(await scrollY(page)).toBe(y0);
+			const under = await tile(page, "owe").evaluate((li, p) => {
+				const r = li.getBoundingClientRect();
+				return (
+					p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom
+				);
+			}, to);
+			expect(under).toBe(true);
+			await expect(spot(page)).toBeVisible();
+			const shown = await gridBox(spot(page));
+			await expect(status(page)).toContainText(W.owe);
+			expect(await kept(page)).toBeNull();
+			await finger.up();
+			await expect(spot(page)).toHaveCount(0);
+			await expect(status(page)).toContainText(W.dropped(W.owe));
+			await settled(page);
+			expect(await gridBox(tile(page, "owe"))).toEqual(shown);
+			await expect(title(page, "owe")).toBeFocused();
+			await expect(title(page, "owe")).toHaveAttribute("aria-pressed", "false");
+			await expect(page.locator("html")).not.toHaveAttribute(
+				"data-tile-drag",
+				"",
+			);
+			const layout = JSON.parse((await kept(page)) ?? "{}");
+			expect(layout.phone.order.map((i: { id: string }) => i.id)).not.toEqual([
+				"left",
+				"takehome",
+				"buffer",
+				"retire",
+				"owe",
+				"networth",
+				"tax",
+			]);
+			expect(
+				await tile(page, "owe").evaluate((li) => li.style.touchAction),
+			).toBe("");
+		});
+
+		test("held and dragged onto Hidden tiles (stuck at the top) it's hidden; its chip held and dragged onto the grid brings it back there", async ({
+			page,
+		}) => {
+			await seed(page);
+			await openArranging(page, prefix);
+			const finger = await Finger.on(page);
+			// Far down the page: Hidden tiles is out of view until a tile is held.
+			const { at } = await bodyOf(page, "tax");
+			await expect(tray(page)).not.toBeInViewport();
+			await finger.hold(at.x, at.y);
+			await expect(status(page)).toHaveText(W.holding(W.tax));
+			await expect(tray(page)).toBeInViewport();
+			const t = await box(tray(page));
+			await finger.move(t.x + 40, t.y + 20);
+			await expect(tray(page)).toHaveAttribute("data-drop-over", "");
+			await expect(status(page)).toHaveText(W.overHidden(W.tax));
+			await finger.up();
+			await expect(status(page)).toHaveText(W.hiddenSaid(W.tax));
+			await expect(tile(page, "tax")).toHaveCount(0);
+			const addBack = page.getByRole("button", {
+				name: W.addBack(W.tax),
+			});
+			await expect(addBack).toBeFocused();
+			// Out again: held on its chip, onto the grid's second row.
+			const chip = page.locator('[data-hidden-chip="tax"]');
+			await chip.scrollIntoViewIfNeeded();
+			const c = await box(chip);
+			await finger.hold(c.x + 20, c.y + c.h / 2);
+			await expect(status(page)).toHaveText(W.holding(W.tax));
+			const target = await box(tile(page, "takehome"));
+			await finger.move(target.x + 30, target.y + 30);
+			await settled(page);
+			await expect(spot(page)).toBeVisible();
+			await finger.up();
+			await expect(status(page)).toContainText(W.shown(W.tax));
+			await expect(title(page, "tax")).toBeFocused();
+			expect(JSON.parse((await kept(page)) ?? "{}").phone.hidden).toEqual([]);
+		});
+	});
+}
+
+test.describe("a phone (390px), in English", () => {
+	test.use({ ...PHONE, viewport: { width: 390, height: 844 } });
+	const W = WORDS[""];
+
+	test("a swipe on a tile scrolls the page and picks nothing up; the page's touchmoves stay the browser's until a hold", async ({
+		page,
+	}) => {
+		await seed(page);
+		await openArranging(page);
+		const finger = await Finger.on(page);
+		const { at } = await bodyOf(page, "buffer");
+		const y0 = await scrollY(page);
+		await finger.down(at.x, at.y);
+		await finger.move(at.x, at.y - 200, 10);
+		await finger.up();
+		await page.waitForTimeout(800);
+		expect(await scrollY(page)).toBeGreaterThan(y0 + 100);
+		await expect(status(page)).toHaveText("");
+		await expect(spot(page)).toHaveCount(0);
+		await expect(page.locator("html")).not.toHaveAttribute(
+			"data-tile-drag",
+			"",
+		);
+		expect(await kept(page)).toBeNull();
+		// A slow swipe that starts still for a moment, but shorter than the hold, scrolls too.
+		const y1 = await scrollY(page);
+		const { at: at2 } = await bodyOf(page, "owe");
+		const y2 = await scrollY(page);
+		await finger.down(at2.x, at2.y);
+		await page.waitForTimeout(250);
+		await finger.move(at2.x, at2.y - 160, 10);
+		await page.waitForTimeout(500);
+		await finger.up();
+		expect(await scrollY(page)).toBeGreaterThan(y2 + 80);
+		await expect(status(page)).toHaveText("");
+		expect(await kept(page)).toBeNull();
+		expect(y1).toBeGreaterThan(0);
+	});
+
+	test("a tap on a title still picks it up for the keyboard; a hold let go without moving puts it down where it was and doesn't pick it up", async ({
+		page,
+	}) => {
+		await seed(page);
+		await openArranging(page);
+		const finger = await Finger.on(page);
+		await title(page, "buffer").scrollIntoViewIfNeeded();
+		const t = await box(title(page, "buffer"));
+		await finger.hold(t.x + 20, t.y + t.h / 2);
+		await expect(status(page)).toHaveText(W.holding(W.buffer));
+		await finger.up();
+		await expect(status(page)).toHaveText(
+			`${W.dropped(W.buffer)} ${W.where(W.buffer, 4, 1, "small")}`,
+		);
+		await page.waitForTimeout(400);
+		await expect(title(page, "buffer")).toHaveAttribute(
+			"aria-pressed",
+			"false",
+		);
+		expect(await kept(page)).toBeNull();
+		await title(page, "buffer").tap();
+		await expect(title(page, "buffer")).toHaveAttribute("aria-pressed", "true");
+		await expect(status(page)).toContainText(W.picked(W.buffer));
+	});
+
+	test("auto-scroll: held near the window's bottom the page scrolls down, and just under the stuck Hidden tiles it scrolls up; the tile stays under the finger", async ({
+		page,
+	}) => {
+		await seed(page);
+		await openArranging(page);
+		const finger = await Finger.on(page);
+		const { at } = await bodyOf(page, "takehome");
+		await finger.hold(at.x, at.y);
+		await expect(status(page)).toHaveText(W.holding(W.takehome));
+		const y0 = await scrollY(page);
+		await finger.move(at.x, 844 - 12);
+		await page.waitForTimeout(700);
+		const y1 = await scrollY(page);
+		expect(y1).toBeGreaterThan(y0 + 100);
+		const t = await box(tray(page));
+		expect(t.y).toBeLessThan(40);
+		await finger.move(at.x, t.y + t.h + 12);
+		await page.waitForTimeout(700);
+		expect(await scrollY(page)).toBeLessThan(y1 - 100);
+		const under = await tile(page, "takehome").evaluate((li, x) => {
+			const r = li.getBoundingClientRect();
+			return x >= r.left && x <= r.right && r.height > 0;
+		}, at.x);
+		expect(under).toBe(true);
+		await finger.up();
+		await expect(status(page)).toContainText(W.dropped(W.takehome));
+	});
+
+	test("the browser taking the finger (pointercancel) mid-drag puts the tile back, nothing kept; a turn to landscape mid-drag stops it, said", async ({
+		page,
+	}) => {
+		await seed(page);
+		await openArranging(page);
+		const finger = await Finger.on(page);
+		const { at } = await bodyOf(page, "owe");
+		await finger.hold(at.x, at.y);
+		await finger.move(at.x + 120, at.y - 120);
+		await expect(spot(page)).toBeVisible();
+		await page.evaluate(() =>
+			window.dispatchEvent(new PointerEvent("pointercancel")),
+		);
+		await expect(spot(page)).toHaveCount(0);
+		await expect(status(page)).toHaveText(W.cancelled(W.owe));
+		await finger.up();
+		expect(await kept(page)).toBeNull();
+		const { at: at2 } = await bodyOf(page, "owe");
+		await finger.hold(at2.x, at2.y);
+		await finger.move(at2.x + 40, at2.y - 120);
+		await page.setViewportSize({ width: 900, height: 390 });
+		// The browser may take the finger as the window turns (Chromium does: pointercancel) or
+		// the layout may change first: either way it's back, and it's said why.
+		await expect(status(page)).toHaveText(
+			new RegExp(
+				`^(${literal(W.dragStopped(W.owe))}|${literal(W.cancelled(W.owe))})$`,
+			),
+		);
+		await expect(spot(page)).toHaveCount(0);
+		await finger.up();
+		expect(await kept(page)).toBeNull();
+	});
+});
+
+for (const motion of ["device", "app"] as const)
+	test.describe(`less motion (${motion})`, () => {
+		test.use({ ...PHONE, viewport: { width: 390, height: 844 } });
+		test("a hold still picks up and the finger still moves the tile; nothing slides", async ({
+			page,
+		}) => {
+			await seed(page);
+			if (motion === "device")
+				await page.emulateMedia({ reducedMotion: "reduce" });
+			else
+				await page.addInitScript(() =>
+					localStorage.setItem("petawang-motion", "reduced"),
+				);
+			await openArranging(page);
+			const finger = await Finger.on(page);
+			const { at } = await bodyOf(page, "owe");
+			await finger.hold(at.x, at.y);
+			await expect(status(page)).toHaveText(WORDS[""].holding(WORDS[""].owe));
+			let slides = 0;
+			for (const dy of [-60, -120, -180, -240]) {
+				await finger.move(at.x + 100, at.y + dy, 3);
+				slides = Math.max(
+					slides,
+					await page.evaluate(
+						() =>
+							document
+								.getAnimations()
+								.filter(
+									(a) =>
+										(a.effect as KeyframeEffect | null)?.target instanceof
+										HTMLLIElement,
+								).length,
+					),
+				);
+			}
+			expect(slides).toBe(0);
+			await finger.up();
+			await expect(status(page)).toContainText(
+				WORDS[""].dropped(WORDS[""].owe),
+			);
+		});
+	});
+
+// The matrix: each width and text size, a hold and a drag one place on lands on its spot, the page
+// doesn't move under the finger, and the stuck Hidden tiles leaves most of the window to the grid.
+const SETUPS = [
+	{ width: 320, height: 568, text: 100 },
+	{ width: 320, height: 568, text: 200 },
+	{ width: 390, height: 844, text: 100 },
+	{ width: 390, height: 844, text: 200 },
+	{ width: 600, height: 960, text: 100 },
+	{ width: 600, height: 960, text: 200 },
+	{ width: 1024, height: 768, text: 100 },
+	{ width: 1024, height: 768, text: 200 },
+] as const;
+
+for (const s of SETUPS)
+	test.describe(`${s.width}x${s.height} at ${s.text}% text`, () => {
+		test.use({ ...PHONE, viewport: { width: s.width, height: s.height } });
+		test("held, moved a place on, let go: it lands on its Drops here; the grid doesn't jump at the hold; Hidden tiles stuck at most 40% of the window", async ({
+			page,
+		}) => {
+			// Two tiles hidden: the most Hidden tiles holds at once here.
+			await seed(page, {
+				version: 1,
+				desktop: {
+					order: [
+						{ id: "left", w: 2, h: 2 },
+						{ id: "takehome", w: 2, h: 1 },
+						{ id: "buffer", w: 1, h: 1 },
+						{ id: "retire", w: 2, h: 1 },
+						{ id: "owe", w: 1, h: 1 },
+					],
+					hidden: ["networth", "tax"],
+				},
+				phone: {
+					order: [
+						{ id: "left", w: 2, h: 2 },
+						{ id: "takehome", w: 2, h: 1 },
+						{ id: "buffer", w: 1, h: 1 },
+						{ id: "retire", w: 1, h: 1 },
+						{ id: "owe", w: 1, h: 1 },
+					],
+					hidden: ["networth", "tax"],
+				},
+			});
+			if (s.text !== 100) await setTextSize(page, s.text);
+			await openArranging(page);
+			const finger = await Finger.on(page);
+			const { at } = await bodyOf(page, "buffer");
+			const before = await box(tile(page, "takehome"));
+			await finger.hold(at.x, at.y);
+			await expect(status(page)).toHaveText(
+				WORDS[""].holding(WORDS[""].buffer),
+			);
+			await settled(page);
+			// Nothing under the finger jumped as Hidden tiles stuck to the top.
+			expect(
+				Math.abs((await box(tile(page, "takehome"))).y - before.y),
+			).toBeLessThanOrEqual(1);
+			const t = await box(tray(page));
+			expect(t.h).toBeLessThanOrEqual(s.height * 0.4);
+			// A tall tile is shown smaller around the finger, so the grid around it stays in sight.
+			const held = await tile(page, "buffer").evaluate(
+				(li) => li.getBoundingClientRect().height,
+			);
+			expect(held).toBeLessThanOrEqual(s.height * 0.4 + 1);
+			// Up to Take-home's place, which sits above it at every count.
+			const start = await gridBox(tile(page, "buffer"));
+			const target = await gridBox(tile(page, "takehome"));
+			const to = {
+				x: at.x + (target.x - start.x),
+				y: Math.max(at.y + (target.y - start.y), t.y + t.h + 60),
+			};
+			await finger.move(to.x, to.y);
+			await settled(page);
+			await expect(spot(page)).toBeVisible();
+			const shown = await gridBox(spot(page));
+			await finger.up();
+			await expect(status(page)).toContainText(
+				WORDS[""].dropped(WORDS[""].buffer),
+			);
+			await settled(page);
+			expect(await gridBox(tile(page, "buffer"))).toEqual(shown);
+			// Nothing runs off sideways.
+			expect(
+				await page.evaluate(
+					() => document.documentElement.scrollWidth <= window.innerWidth,
+				),
+			).toBe(true);
+		});
+	});
+
+const AXE = readFileSync(
+	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
+	"utf8",
+);
+
+for (const prefix of ["", "/ms"] as const)
+	for (const setup of [
+		{ width: 390, height: 844, text: 100 },
+		{ width: 320, height: 568, text: 200 },
+	] as const)
+		test(`${prefix || "/en"}: axe finds nothing while a tile is held, ${setup.width}px at ${setup.text}% text, light and dark`, async ({
+			browser,
+		}) => {
+			test.setTimeout(120_000);
+			const found: string[] = [];
+			for (const theme of ["light", "dark"] as const) {
+				const context = await browser.newContext({
+					bypassCSP: true,
+					...PHONE,
+					viewport: { width: setup.width, height: setup.height },
+				});
+				const page = await context.newPage();
+				await page.addInitScript(
+					([key, value]) => localStorage.setItem(key, value),
+					["petawang-theme", theme],
+				);
+				await seed(page);
+				if (setup.text !== 100) await setTextSize(page, setup.text);
+				await openArranging(page, prefix);
+				const finger = await Finger.on(page);
+				const { at } = await bodyOf(page, "owe");
+				await finger.hold(at.x, at.y);
+				await finger.move(at.x + 20, at.y - 80, 6);
+				await settled(page);
+				await expect(
+					page.locator('[role="status"][data-arrange-status]'),
+				).toContainText(WORDS[prefix].owe);
+				await page.addScriptTag({ content: AXE });
+				const violations = await page.evaluate(async () => {
+					const result = await (
+						window as unknown as {
+							axe: {
+								run: (options: object) => Promise<{
+									violations: {
+										id: string;
+										nodes: { target: unknown[] }[];
+									}[];
+								}>;
+							};
+						}
+					).axe.run({
+						runOnly: {
+							type: "tag",
+							values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+						},
+					});
+					return result.violations.map(
+						(v) =>
+							`${v.id} (${v.nodes.map((n) => JSON.stringify(n.target)).join(", ")})`,
+					);
+				});
+				for (const v of violations) found.push(`${theme}: ${v}`);
+				await finger.up();
+				await context.close();
+			}
+			expect(found).toEqual([]);
+		});

@@ -29,6 +29,10 @@ mapDragCases({
 	small: "small",
 	dragging: (title) =>
 		`${title} picked up. Let go to put it down, or press Escape to put it back.`,
+	holding: (title) =>
+		`${title} picked up. Move your finger to move it, and let go to put it down.`,
+	holdHelp:
+		"On a touch screen: press and hold a tile to pick it up, then move your finger to move it, or let go over Hidden tiles to hide it. Press and hold a hidden tile and drag it out to bring it back.",
 	dropped: (title) => `${title} put down.`,
 	cancelled: (title) => `Move cancelled. ${title} is back where it was.`,
 	overHidden: (title) => `Let go to hide ${title}.`,

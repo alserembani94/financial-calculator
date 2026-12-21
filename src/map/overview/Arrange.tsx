@@ -3,7 +3,8 @@
 // Hidden tiles area above the grid, a ⋯ menu on each tile, and the keyboard (Space picks a tile up
 // and puts it down, the arrow keys move it, Escape puts it back). Each change is said in a
 // `role="status"` in the page's language. On wider grids a mouse can drag tiles too (#425,
-// ./useTileDrag.ts): the same changes, on the same state. Phones' press-and-hold is #426.
+// ./useTileDrag.ts), and at every width a finger can press and hold a tile to drag it (#426): the
+// same changes, on the same state.
 //
 // The phone layout is used at 1 and 2 columns, the desktop one at 3 and 4, each kept on its own.
 // The grid draws tiles in reading order for its measured column count, so the DOM, and Tab, follow
@@ -40,6 +41,7 @@ import {
 	type TileArrange,
 	VisuallyHidden,
 } from "#/design-system";
+import { useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { useWords } from "#/site/page-language";
 import { ARRANGE_WORDS } from "./arrange-words";
 import {
@@ -143,6 +145,8 @@ export function ArrangedTiles({
 	// runs on each new one.
 	const [focusAfter, setFocusAfter] = useState<FocusAfter | null>(null);
 	const helpId = useId();
+	// A touch screen, even beside a mouse: its help line shows (#426).
+	const touchScreen = useMediaQuery("(any-pointer: coarse)");
 	const hiddenHeadingId = useId();
 
 	// After a change is drawn: focus back on what was used, in its new place (story 70). From the
@@ -208,7 +212,8 @@ export function ArrangedTiles({
 	};
 
 	const dragging = useTileDrag({
-		enabled: arranging && kind === "desktop",
+		enabled: arranging && kind !== null,
+		mouse: kind === "desktop",
 		cols,
 		layout,
 		frame,
@@ -440,7 +445,7 @@ export function ArrangedTiles({
 						onKeyDown: onTitleKey(id),
 						action: tileMenu(id, cols),
 						actionAt: wide ? "top" : "bottom",
-						// A mouse drags on wider grids; phones press and hold (#426).
+						// A mouse drags on wider grids; a finger presses and holds at any width (#426).
 						draggable: wide,
 						dragging: drag !== null && drag.id === id && drag.mode !== "resize",
 						// Pointer only: the ⋯ menu's Size does the same (WCAG 2.5.7).
@@ -461,7 +466,16 @@ export function ArrangedTiles({
 
 	// Hidden tiles sticks to the top while a tile is dragged. (Your map's header never sticks: only
 	// Salary's does, so nothing covers it or is covered: CR425-10.)
-	const stuck = drag !== null && drag.mode !== "resize";
+	// On phones, only while a tile is dragged: a hidden tile is dragged out from there, down onto
+	// the grid, and stuck it would cover the grid it's going to (#426).
+	const stuck =
+		drag !== null &&
+		(drag.mode === "tile" || (drag.mode === "chip" && drag.kind === "desktop"));
+	// A tile dragged on a phone: Hidden tiles lists no chips (none can be used until it's let go),
+	// so stuck to the top it covers as little of the small screen as it can (at 320px and 200% text,
+	// one chip made it over half the screen). The page scrolls by as much, so the grid stays put.
+	const compact =
+		drag !== null && drag.mode === "tile" && drag.kind === "phone";
 
 	// Nothing is kept mid-drag, so Hidden tiles lists what it did when the drag began.
 	const hiddenHere = kind === null ? [] : layout[kind].hidden;
@@ -530,6 +544,14 @@ export function ArrangedTiles({
 									{ARRANGE.dragHelp}
 								</p>
 							) : null}
+							{touchScreen ? (
+								<p
+									className="text-small text-content-secondary"
+									data-hold-help=""
+								>
+									{ARRANGE.holdHelp}
+								</p>
+							) : null}
 							{notKeptAt !== null ? (
 								<p
 									className="text-small text-content-secondary"
@@ -582,28 +604,29 @@ export function ArrangedTiles({
 					) : hiddenHere.length === 0 ? (
 						<p className="text-small text-content-secondary">{HIDDEN.none}</p>
 					) : null}
-					{hiddenHere.length > 0 ? (
+					{hiddenHere.length > 0 && !compact ? (
 						<ul className="flex flex-wrap gap-2">
 							{hiddenHere.map((id) => {
 								const Icon = icons[id];
-								const chip = kind === "desktop";
+								// A mouse drags it out on wider grids (#425); a finger holds it at any width (#426).
+								const mouseChip = kind === "desktop";
 								return (
 									<li
 										key={id}
 										className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-line-neutral bg-surface-elevated py-1 ps-3 pe-1"
 									>
 										<span
-											// On wider grids, drag it out onto the grid to bring it back (#425).
-											data-hidden-chip={chip ? id : undefined}
-											className={`flex min-h-11 min-w-0 items-center gap-2 text-small font-semibold ${
-												chip ? "cursor-grab select-none" : ""
+											// Dragged out onto the grid, it's brought back there.
+											data-hidden-chip={id}
+											className={`flex min-h-11 min-w-0 items-center gap-2 text-small font-semibold select-none [-webkit-touch-callout:none] ${
+												mouseChip ? "cursor-grab" : ""
 											} ${
 												drag?.mode === "chip" && drag.id === id
 													? "rounded-control outline-2 outline-offset-2 outline-interactive-primary outline-dashed"
 													: ""
 											}`}
 										>
-											{chip ? (
+											{mouseChip || touchScreen ? (
 												<GripVertical
 													aria-hidden="true"
 													size={16}

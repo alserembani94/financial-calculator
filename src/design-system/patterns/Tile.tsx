@@ -56,8 +56,14 @@ const tile = tv({
 	},
 	variants: {
 		picked: { true: {}, false: {} },
+		// Arranging: no text selection or long-press callout, so a finger's press and hold picks the
+		// tile up (#426) in place of selecting its words.
+		arranging: {
+			true: { root: "select-none [-webkit-touch-callout:none]" },
+			false: {},
+		},
 		// Draggable with a mouse: the whole tile shows it can be grabbed (#425).
-		draggable: { true: { root: "cursor-grab select-none" }, false: {} },
+		draggable: { true: { root: "cursor-grab" }, false: {} },
 		// Being dragged: lifted, under the pointer.
 		dragging: {
 			true: { root: "cursor-grabbing shadow-overlay" },
@@ -218,7 +224,7 @@ export interface TileArrange {
 	action?: ReactNode;
 	/** Where the action sits: top end on wide grids, bottom end on phones. @default "top" */
 	actionAt?: "top" | "bottom";
-	/** The whole tile can be dragged with a mouse: a grab cursor, no text selection. */
+	/** The whole tile can be dragged with a mouse: a grab cursor. (No tile's text is selectable while arranging.) */
 	draggable?: boolean;
 	/** Being dragged now: lifted with a shadow, pressed, with the dashed ring of `picked`. */
 	dragging?: boolean;
@@ -281,6 +287,7 @@ export function Tile({
 	const s = tile({
 		variant,
 		picked: (arrange?.picked || arrange?.dragging) ?? false,
+		arranging: arrange !== undefined,
 		draggable: arrange?.draggable ?? false,
 		dragging: arrange?.dragging ?? false,
 		actionAt: arrange?.action ? (arrange.actionAt ?? "top") : "none",
