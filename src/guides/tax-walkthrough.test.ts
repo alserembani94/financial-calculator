@@ -5,7 +5,7 @@
 // for every year Petawang has.
 
 import { describe, expect, it } from "vitest";
-import { annualTax, epf } from "#/breakdown/rules";
+import { annualTax, epf, pcbMonths } from "#/breakdown/rules";
 import { YEARS } from "#/breakdown/years";
 import { fromSalary, workOut } from "#/tax/calculate";
 import { residentBrackets as brackets2025 } from "../../docs/research/data/tax-ya2025.json";
@@ -71,6 +71,7 @@ describe("the walkthrough's figures (#371)", () => {
 		expect(f.slices.reduce((sum, s) => sum + s.tax, 0)).toBe(f.taxAtRates);
 		expect(f.slices.at(-1)?.taxSoFar).toBe(f.taxAtRates);
 		expect(f.taxForYear).toBe(f.taxAtRates - f.rebate.taken - f.zakat);
+		// The 12 deductions LHDN's method makes (CR443-4); at this salary, 12 even months.
 		expect(f.pcbOnSalary).toBe(f.pcbMonth * 12);
 		expect(f.pcbForYear).toBe(f.pcbOnSalary + f.pcbOnBonus);
 		expect(f.refund - f.balance).toBe(f.pcbForYear - f.taxForYear);
@@ -230,13 +231,33 @@ describe("the walkthrough's sentences (#371) stay true", () => {
 		const top = f.slices.at(-1);
 		expect(f.slices.filter((s) => s.rateBp === top?.rateBp)).toHaveLength(1);
 		// "PCB counted only relief for yourself and for EPF": Salary's PCB for the year is the tax
-		// with only those reliefs (to the half sen a month that PCB rounds).
+		// with only those reliefs, to within the round-up to 5 sen that the 12 months even out.
 		const onlyPcbs = annualTax({
 			salary: f.salary,
 			employeeEpf: epf(f.salary, TAX_WALKTHROUGH_EXAMPLE.age, year).employee,
 			year,
 		});
-		expect(Math.abs(f.pcbOnSalary - onlyPcbs)).toBeLessThanOrEqual(6);
+		expect(f.pcbOnSalary - onlyPcbs).toBeGreaterThanOrEqual(0);
+		expect(f.pcbOnSalary - onlyPcbs).toBeLessThanOrEqual(4);
+	});
+
+	it("PCB on salary is the 12 deductions LHDN's method makes, not the month × 12 (CR443-4)", () => {
+		// RM7,000: RM324.17 a month, up to RM324.20; × 12 would be over the year's tax.
+		const f = walkthroughFigures(2026, {
+			...TAX_WALKTHROUGH_EXAMPLE,
+			salary: 700_000,
+		});
+		const tax = annualTax({
+			salary: f.salary,
+			employeeEpf: epf(f.salary, TAX_WALKTHROUGH_EXAMPLE.age, 2026).employee,
+			year: 2026,
+		});
+		expect(f.pcbMonth).toBe(32_420);
+		expect(f.pcbOnSalary).toBe(
+			pcbMonths(tax).reduce((total, month) => total + month, 0),
+		);
+		expect(f.pcbOnSalary).not.toBe(f.pcbMonth * 12);
+		expect(f.pcbOnSalary - tax).toBeLessThanOrEqual(4);
 	});
 
 	it("are in both languages, one step per slice, with the step count from the figures", () => {

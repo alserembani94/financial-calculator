@@ -14,6 +14,7 @@ import type { Sen, Year } from "#/breakdown";
 import type { Line } from "#/commitments";
 import { estimateFor } from "./first-home";
 import type { HousePrice, ReliefId } from "./ids";
+import type { OwnScheme } from "./own";
 import { firstHomeCap, reliefFor, reliefsFor } from "./reliefs";
 import {
 	answerFor,
@@ -309,6 +310,8 @@ export type Source = PaidEntry & {
 	cap?: Sen;
 	/** The figure is an estimate, not the bank statement's (#331). */
 	estimate?: true;
+	/** The What you own scheme it comes from (#439); none for an entry or a Commitments line. */
+	own?: OwnScheme;
 };
 
 /** Whether an answered line counts for the year: a relief this year, and a house loan complete. */
@@ -342,6 +345,10 @@ export const commitmentSources = (asked: readonly AskedLine[]): Source[] =>
 		];
 	});
 
-/** A source's key among a relief's sources: an entry's id, or its Commitments line's. */
+/** A source's key among a relief's sources: an entry's id, its Commitments line's, or its scheme's. */
 export const sourceKey = (source: Source) =>
-	source.line ? `line-${source.line.id}` : `entry-${source.id}`;
+	source.line
+		? `line-${source.line.id}`
+		: source.own
+			? `own-${source.own}`
+			: `entry-${source.id}`;

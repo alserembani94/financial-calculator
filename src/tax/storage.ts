@@ -64,6 +64,12 @@ export type Tp1Answer = (typeof TP1_ANSWERS)[number];
 export const ZAKAT_PAID = ["payroll", "self"] as const;
 export type ZakatPaid = (typeof ZAKAT_PAID)[number];
 
+/** A yes or no answer: What you own's SSPN, "For your own child?" (#439). */
+export const YES_NO = ["yes", "no"] as const;
+export type YesNo = (typeof YES_NO)[number];
+export const isYesNo = (value: unknown): value is YesNo =>
+	YES_NO.some((each) => each === value);
+
 const isTp1Answer = (value: unknown): value is Tp1Answer =>
 	(TP1_ANSWERS as readonly unknown[]).includes(value);
 const isZakatPaid = (value: unknown): value is ZakatPaid =>
@@ -134,6 +140,17 @@ export interface TaxRecord {
 	years: Partial<Record<Year, YearRecord>>;
 	/** The "Counts as" answers, one per line at most; none or empty while none is answered. */
 	lines?: LineAnswer[];
+	/**
+	 * What you own's SSPN, "For your own child?" (#439): once, for every year, as a line's answer
+	 * is; none while unanswered, when its figure counts nothing.
+	 */
+	sspnOwnChild?: YesNo;
+	/**
+	 * This tab's own, never saved: this tab answered `sspnOwnChild` since it read the record. Only
+	 * then does a save write it; else it keeps the answer as it's stored now, another tab's
+	 * (CR439-2, as `changed` for lines).
+	 */
+	sspnChanged?: true;
 	/**
 	 * This tab's own, never saved: the line ids whose answer this tab set or dropped since it read
 	 * the record. A save writes these lines' answers from this tab, and keeps every other answer as
@@ -289,6 +306,8 @@ export function recordFrom(raw: unknown): TaxRecord {
 		return record;
 	const lines = (raw as Record<string, unknown>).lines;
 	if (Array.isArray(lines)) record.lines = lineAnswersFrom(lines);
+	const sspnOwnChild = (raw as Record<string, unknown>).sspnOwnChild;
+	if (isYesNo(sspnOwnChild)) record.sspnOwnChild = sspnOwnChild;
 	const years = (raw as Record<string, unknown>).years;
 	if (years === null || typeof years !== "object" || Array.isArray(years))
 		return record;
@@ -448,6 +467,8 @@ function written(record: TaxRecord): Record<string, unknown> {
 		...stored,
 		version,
 		years,
+		...(record.sspnChanged &&
+			record.sspnOwnChild && { sspnOwnChild: record.sspnOwnChild }),
 		...((changed.size > 0 || Array.isArray(stored.lines)) && { lines }),
 	};
 }
@@ -466,6 +487,8 @@ export function saveTax(record: TaxRecord): boolean {
 	const kept: TaxRecord = {
 		version: TAX_RECORD_VERSION,
 		...(record.lines && { lines: record.lines }),
+		...(record.sspnOwnChild && { sspnOwnChild: record.sspnOwnChild }),
+		...(record.sspnChanged && { sspnChanged: true }),
 		...(record.changed && { changed: record.changed }),
 		years: Object.fromEntries(
 			YEARS.flatMap((year) => {
@@ -532,6 +555,12 @@ export const withYear = (
 		[year]: { entries: [], ...record.years[year], ...change },
 	},
 });
+
+/** The record with What you own's SSPN answered (#439), for every year, by this tab (CR439-2). */
+export const withSspnOwnChild = (
+	record: TaxRecord,
+	sspnOwnChild: YesNo,
+): TaxRecord => ({ ...record, sspnOwnChild, sspnChanged: true });
 
 /** The id for a new entry: one more than the largest in its year's list. */
 export const nextEntryId = (entries: readonly PaidEntry[]) =>

@@ -144,12 +144,12 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 					"Anggaran bayaran balik semasa mengisi borang cukai",
 					"Lebih kurang RM 38.50",
 					"Ini anggaran. LHDN yang menentukan apa yang diterima semasa menilai borang cukai anda.",
-					"PCB setahun RM 2,490.00 Daripada Gaji: RM 207.50 sebulan × 12",
+					"PCB setahun RM 2,490.00 Daripada Gaji: RM 207.50 sebulan; jumlah setahun ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen",
 					"Cukai selepas pelepasan RM 2,451.50 Selepas pelepasan, derma dan rebat anda",
 					"Cara ia dikira",
-					"PCB dalam slip gaji anda dikira bulan demi bulan dengan kaedah dan pembundaran LHDN, jadi PCB sebenar bagi setahun mungkin berbeza sedikit.",
+					"PCB dalam slip gaji anda masih boleh berbeza sedikit daripada kiraan Petawang, contohnya dalam cara pelepasan KWSP diagihkan sepanjang tahun.",
 					"Cukai tambahan masih boleh dikenakan semasa anda mengisi borang cukai, atas sebab yang Petawang tidak tahu, seperti bonus, elaun, sewa yang diterima, atau PCB yang dipotong terlalu rendah.",
-					"Gaji bersih di halaman Gaji tidak berubah: ia sama dengan slip gaji anda.",
+					"Gaji bersih di halaman Gaji tidak berubah. Angka itu ialah purata sebulan: dengan kaedah bulan demi bulan LHDN, PCB dalam slip gaji anda, dan gaji bersihnya, boleh berbeza dari bulan ke bulan.",
 					"Menggunakan peraturan tahun 2026, daripada gaji yang anda simpan.",
 				].join(" "),
 			),
@@ -261,6 +261,20 @@ describe("Tax relief in Malay, with a saved salary (#326)", () => {
 		).toBeChecked();
 		expect(read(resultCard())).toContain(
 			"Menggunakan peraturan tahun 2025, daripada gaji yang anda simpan.",
+		);
+	});
+
+	it("PCB's note in Malay: RM 0.00 a month ends there; under RM 10.00 a month it says later months take it (PM443-4)", async () => {
+		savedSalary({ salary: 200_000 });
+		const first = await visit();
+		expect(read(resultCard())).toContain(
+			"PCB setahun RM 0.00 Daripada Gaji: RM 0.00 sebulan Cukai selepas pelepasan",
+		);
+		first.unmount();
+		savedSalary({ salary: 350_000 });
+		await visit();
+		expect(read(resultCard())).toContain(
+			"Daripada Gaji: RM 1.70 sebulan; jumlah setahun ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen, dan tiada potongan pada bulan yang PCBnya kurang daripada RM 10.00, jadi cukai itu dipotong pada bulan-bulan berikutnya Cukai selepas pelepasan",
 		);
 	});
 
