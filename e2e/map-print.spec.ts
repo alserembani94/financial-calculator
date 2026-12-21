@@ -24,7 +24,14 @@ const DESKTOP = [
 	{ id: "networth", w: 1, h: 1 },
 ];
 /** How the desktop order is seen at 4 columns: Net worth floats up into the gap by Buffer. */
-const SEEN_DESKTOP = ["tax", "left", "buffer", "networth", "takehome", "retire"];
+const SEEN_DESKTOP = [
+	"tax",
+	"left",
+	"buffer",
+	"networth",
+	"takehome",
+	"retire",
+];
 /** Their phone order: Take-home first, Net worth hidden. */
 const PHONE = [
 	{ id: "takehome", w: 2, h: 1 },
