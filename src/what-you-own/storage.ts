@@ -42,7 +42,7 @@ import {
 	isUnitsKind,
 	type Kind,
 	MATURITY_YEARS_AHEAD,
-	OWN_RATE_MAX,
+	ownRateMax,
 	ownRateMin,
 	RECORD_MAX,
 	SHARE_FULL,
@@ -201,7 +201,7 @@ const YEAR_MIN = 2000;
 
 /**
  * A fixed deposit's rate, and the months it was placed and matures (#315), those that read, each
- * dropped on its own when it doesn't: a rate from 0.00% to 50.00%; a placed month no later than
+ * dropped on its own when it doesn't: a rate from 0.00% to 15.00%; a placed month no later than
  * this one; a maturity no more than `MATURITY_YEARS_AHEAD` years ahead, and after the placed month
  * when that's kept.
  */
@@ -244,7 +244,7 @@ const currentFrom = (
 
 /**
  * An item's own rate and ASNB's Class B answer (#316), those that read, each dropped on its own when
- * it doesn't: a rate within the kind's bounds (`ownRateMin` to `OWN_RATE_MAX`), on a kind that takes
+ * it doesn't: a rate within the kind's bounds (`ownRateMin` to `ownRateMax`), on a kind that takes
  * one; Class B only on ASNB, and only `true`.
  */
 function projectionFrom(
@@ -256,7 +256,7 @@ function projectionFrom(
 		...(isOwnRateKind(kind) &&
 			isInteger(ownRate) &&
 			ownRate >= ownRateMin(kind) &&
-			ownRate <= OWN_RATE_MAX && { ownRate }),
+			ownRate <= ownRateMax(kind) && { ownRate }),
 		...(kind === "asnb" && classB === true && { classB }),
 	};
 }

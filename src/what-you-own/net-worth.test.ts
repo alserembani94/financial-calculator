@@ -326,18 +326,50 @@ describe("what you owe, from Commitments (#312, copy §6)", () => {
 			lines: [
 				line(1, "personal", 42_000, { monthsLeft: 24, interest: "flat" }),
 				line(2, "car", 65_000, { owed: 2_740_000 }),
-				// BNPL: Commitments asks for payments left, never an amount owed.
-				line(3, "bnpl", 10_000, { paymentsLeft: 3 }),
 				line(4, "otherLoan", 5_000),
 			],
 		});
 		expect(result.owe).toBe(2_740_000);
-		expect(result.uncounted).toBe(3);
+		expect(result.uncounted).toBe(2);
 		expect(result.owed.map(({ owed }) => owed)).toEqual([
 			null,
 			2_740_000,
 			null,
-			null,
+		]);
+	});
+
+	it("counts a BNPL plan's payments left × its amount, the one balance worked out (#446)", () => {
+		const result = whatYouOwn([], {
+			lines: [
+				// 3 × RM 150.00, no interest.
+				line(1, "bnpl", 15_000, { paymentsLeft: 3, often: "fortnightly" }),
+				line(2, "bnpl", 5_000, { paymentsLeft: 4 }),
+				// Saved before payments left were asked for: nothing to multiply.
+				line(3, "bnpl", 5_000),
+			],
+		});
+		expect(result.owed.map(({ owed }) => owed)).toEqual([45_000, 20_000, null]);
+		expect(result.owe).toBe(65_000);
+		expect(result.uncounted).toBe(1);
+	});
+
+	it("counts a BNPL plan's payments left down to this month, as Commitments shows them (#446)", () => {
+		const lines = [
+			// 4 a month from October: 2 made by December, 2 left.
+			line(1, "bnpl", 5_000, { paymentsLeft: 4, enteredIn: "2026-10" }),
+			// 6 every two weeks from November: 4 left in December.
+			line(2, "bnpl", 12_000, {
+				paymentsLeft: 6,
+				often: "fortnightly",
+				enteredIn: "2026-11",
+			}),
+		];
+		expect(
+			whatYouOwn([], { lines, month: "2026-12" }).owed.map(({ owed }) => owed),
+		).toEqual([10_000, 48_000]);
+		// Without a month, as entered.
+		expect(whatYouOwn([], { lines }).owed.map(({ owed }) => owed)).toEqual([
+			20_000, 72_000,
 		]);
 	});
 

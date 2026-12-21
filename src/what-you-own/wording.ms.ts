@@ -16,13 +16,7 @@ import {
 	type Words,
 } from "#/site/language";
 import { EPF_ACCOUNT_MAX, VOLUNTARY_MAX, VOLUNTARY_YEAR_LIMIT } from "./epf";
-import {
-	FD_RATE_MAX,
-	FD_RATE_MIN,
-	ITEMS_MAX,
-	OWN_RATE_MAX,
-	VALUE_MAX,
-} from "./index";
+import { FD_RATE_MAX, FD_RATE_MIN, ITEMS_MAX, VALUE_MAX } from "./index";
 import { formatTenths } from "./measures";
 import { FSR_2025_H2 } from "./sources";
 import {
@@ -145,7 +139,8 @@ export const WORKING: Words<typeof en.WORKING> = {
 	heading: "Cara ia dikira",
 	values:
 		"Setiap nilai ialah angka yang anda masukkan, pada tarikh angka itu. Petawang tidak menyelaraskannya kepada nilai hari ini dan tidak mencari harga semasa.",
-	owe: "Hutang anda diambil daripada Komitmen: baki hutang setiap pinjaman dan kad.",
+	// Ayat kedua draf (#446, PM446-1).
+	owe: "Hutang anda diambil daripada Komitmen: baki hutang setiap pinjaman dan kad. Bagi beli sekarang, bayar kemudian, ia ialah baki bayaran didarab dengan jumlah setiap bayaran.",
 	epf: "KWSP dibahagikan mengikut akaun: Fleksibel boleh guna sekarang, Sejahtera untuk tujuan tertentu, Persaraan terkunci hingga umur 55.",
 	// Draf (§22).
 	epf55:
@@ -455,7 +450,7 @@ export const FORM: Words<typeof en.FORM> = {
 		"share-decimals": `Sila gunakan sehingga ${SHARE_DECIMALS_MAX} tempat perpuluhan.`,
 		"share-range":
 			"Sila masukkan bahagian melebihi 0% dan tidak lebih daripada 100%.",
-		// Draf (§24, #315): had baharu 50.00%, bukan daripada spesifikasi (CR315-3).
+		// Draf (§24, #315, #444): had 15.00% ditetapkan pemilik, bukan daripada spesifikasi.
 		rate: `Sila masukkan kadar antara ${formatBasisPoints(FD_RATE_MIN)} hingga ${formatBasisPoints(FD_RATE_MAX)} setahun.`,
 		// Pakar bahasa Melayu (#315): §10.3, sepadan dengan label "Bermula pada".
 		"matures-before": "Sila pilih bulan selepas deposit bermula.",
@@ -538,6 +533,8 @@ export const PROJECTION: Words<typeof en.PROJECTION> = {
 	// Draf (§25).
 	belowRecord: (rate, inflation) =>
 		`Dalam nilai wang hari ini, jumlah ini menurun kerana kadar tertinggi dalam rekod itu (${formatBasisPoints(rate)}) masih lebih rendah daripada kadar inflasi yang digunakan (${inflationShown(inflation)}).`,
+	// Draf (#445).
+	epfYearCap: `Dalam unjuran ini, caruman sukarela dikira hanya sehingga had tahunan KWSP, iaitu ${formatRinggit(VOLUNTARY_YEAR_LIMIT)}.`,
 	epfMinimum:
 		"Simpanan KWSP Konvensional mempunyai dividen minimum 2.50% setahun mengikut undang-⁠undang.",
 	// Draf (§25).
@@ -597,7 +594,7 @@ export const PROJECTION: Words<typeof en.PROJECTION> = {
 		yes: "Ya",
 		no: "Tidak",
 		rateMarket: "Sila masukkan kadar antara −50.00% hingga 50.00% setahun.",
-		// Draf (§24), seperti kadar deposit tetap.
-		rateScheme: `Sila masukkan kadar antara ${formatBasisPoints(0)} hingga ${formatBasisPoints(OWN_RATE_MAX)} setahun.`,
+		// Draf (§24, #444), had 15.00% seperti kadar deposit tetap.
+		rateScheme: `Sila masukkan kadar antara ${formatBasisPoints(0)} hingga ${formatBasisPoints(FD_RATE_MAX)} setahun.`,
 	},
 };

@@ -16,14 +16,9 @@ import { DIVIDEND_YEARS, type Savings } from "#/projection";
 import { PROJECTION_MAX } from "#/projection/item";
 import { SCHEME_RECORDS } from "#/projection/schemes";
 import { usePageHref, useWords } from "#/site/page-language";
-import { EPF_HASH, editHash, VOLUNTARY_YEAR_LIMIT } from "#/what-you-own/epf";
+import { EPF_HASH, editHash, pastYearLimit } from "#/what-you-own/epf";
 import { withFigures } from "#/what-you-own/form-parts";
-import {
-	isEpfItem,
-	isMarketKind,
-	OWN_RATE_MAX,
-	ownRateMin,
-} from "#/what-you-own/index";
+import { isEpfItem, ownRateMax, ownRateMin } from "#/what-you-own/index";
 import { WHAT_YOU_OWN_WORDS } from "#/what-you-own/words";
 import { NOTE, PERCENT, shown, toBasisPoints, without } from "./fields";
 import { extraMax } from "./limits";
@@ -34,10 +29,10 @@ import { SIMULATOR_WORDS } from "./words";
 /** EPF Konvensional's legal minimum dividend, 2.50% a year: a rate below it gets the line (#306). */
 const EPF_MINIMUM = 250;
 
-/** An entry's own-rate limits, for its what-if rate: market items may go below 0% (#316). */
+/** An entry's own-rate limits, for its what-if rate: market items -50% to 50% (#316), others 0% to 15% (#444). */
 function rateLimits(part: Part): readonly [min: number, max: number] {
 	const kind = part.item?.kind ?? "epf";
-	return [isMarketKind(kind) ? ownRateMin(kind) : 0, OWN_RATE_MAX];
+	return [ownRateMin(kind), ownRateMax(kind)];
 }
 
 /**
@@ -165,14 +160,16 @@ function PartRow({
 		(basis.basis === "what-if" || basis.basis === "own") &&
 		basis.rate < EPF_MINIMUM;
 	// EPF's voluntary amount and the what-if extra past EPF's yearly limit: What you own's fact line,
-	// never a block (story 32; QA318-7). Not for i-Topup, which doesn't count towards it.
+	// never a block (story 32; QA318-7). Not for i-Topup, which doesn't count towards it. Where the
+	// projection counts only up to the limit, its own line says so instead: one line per limit
+	// (#445).
 	const route = item !== null && isEpfItem(item) ? item.route : undefined;
 	const yearly = (part.monthly + part.extra) * 12;
-	const pastYearLimit =
+	const yearLimit =
 		key === "epf" &&
 		part.extra > 0 &&
-		route !== "topup" &&
-		yearly > VOLUNTARY_YEAR_LIMIT;
+		!part.yearCapped &&
+		pastYearLimit(part.monthly + part.extra, route);
 	const nowLine = `${PARTS.now(part.now)}${part.monthly > 0 ? PARTS.monthly(part.monthly) : ""}${part.extra > 0 ? PARTS.extra(part.extra) : ""}`;
 	return (
 		<li
@@ -205,7 +202,12 @@ function PartRow({
 					{PROJECTION.epfMinimum}
 				</p>
 			) : null}
-			{pastYearLimit ? (
+			{part.yearCapped ? (
+				<p className={NOTE} data-line="epf-year-cap">
+					{withFigures(PROJECTION.epfYearCap)}
+				</p>
+			) : null}
+			{yearLimit ? (
 				<p className={NOTE} data-line="year-limit">
 					{withFigures(EPF.yearLimit(yearly))}
 				</p>

@@ -175,6 +175,7 @@ NDI (sen)               = monthly net income − total commitments
 
 * **Monthly net income** for BNM's method is income after tax and statutory deductions [C1, C6]. Petawang's **take-home** (gross − employee EPF − SOCSO − EIS − PCB) matches that.
 * A weekly instalment becomes monthly as weekly × 52 ÷ 12; a yearly one as yearly ÷ 12.
+* A BNPL plan paid every two weeks becomes monthly as amount × 26 ÷ 12 (#221), or, once its payments left are given, as amount × payments left ÷ the months they're paid in, whichever is lower (owner decision, 20 Dec 2026, #446). 3 payments of RM 150.00 left take 2 months: RM 225.00 a month, where the average gives RM 325.00. The payments left count down each month, so the figure falls as the plan ends, and DSR and NDI follow it.
 * Everything here is deterministic once the person has chosen each commitment's monthly amount and the income basis.
 
 ### 7.2 Worked example: RM5,000 gross, single, age 30

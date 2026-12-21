@@ -141,12 +141,12 @@ describe("Tax relief, with a saved salary (#326)", () => {
 					"Possible refund when you file",
 					"About RM 38.50",
 					"This is an estimate. LHDN decides what counts when it assesses your return.",
-					"PCB for the year RM 2,490.00 From Salary: RM 207.50 a month × 12",
+					"PCB for the year RM 2,490.00 From Salary: RM 207.50 a month; the year is the 12 deductions LHDN's method makes, each rounded up to 5 sen",
 					"Tax after reliefs RM 2,451.50 After your reliefs, donations and rebates",
 					"How this is worked out",
-					"Your payslip's PCB uses LHDN's month-by-month method and rounding, so the year's real PCB can differ a little.",
+					"A payslip's PCB can still differ a little from Petawang's, for example in how EPF relief is spread over the year.",
 					"You could still owe tax when you file, for reasons Petawang doesn't know about, such as a bonus, allowances, rent you receive, or PCB taken too low.",
-					"Salary's take-home doesn't change: it matches your payslip.",
+					"Salary's take-home doesn't change. It's an average month: with LHDN's month-by-month method, a payslip's PCB, and so its take-home, can differ from month to month.",
 					"Uses 2026 rules, from your saved salary.",
 				].join(" "),
 			),
@@ -251,7 +251,7 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		expect(read(sources)).toContain(
 			"Checked 12 December 2026. PPZ, Zakat on income, and the nisab for each year (opens in a new tab) Checked 5 November 2026.",
 		);
-		// Not yet answered, nothing changes. PCB RM 387.50 × 12 = RM 4,650.00; the tax after reliefs is RM 4,583.50.
+		// Not yet answered, nothing changes. PCB RM 387.50 a month, RM 4,650.00 in the year; the tax after reliefs is RM 4,583.50.
 		expect(figure("pcb-year")).toHaveAttribute("data-sen", "465000");
 		expect(figure("tax-after")).toHaveAttribute("data-sen", "458350");
 		expect(refund()).toBe("About RM 66.50");
@@ -270,6 +270,22 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		expect(refund()).toBe("RM 0.00");
 		expect(read(resultCard())).toContain(
 			"This is an estimate. LHDN decides what counts when it assesses your return. No refund from what's entered here.",
+		);
+	});
+
+	it("PCB's note: RM 0.00 a month ends there; under RM 10.00 a month it says later months take it (PM443-4)", async () => {
+		savedSalary({ salary: 200_000 });
+		const first = await visit();
+		expect(read(resultCard())).toContain(
+			"PCB for the year RM 0.00 From Salary: RM 0.00 a month Tax after reliefs",
+		);
+		first.unmount();
+		// RM3,500: RM 1.70 a month on average, RM 20.00 in the year (pcb.md §3.11).
+		savedSalary({ salary: 350_000 });
+		await visit();
+		expect(figure("pcb-year")).toHaveAttribute("data-sen", "2000");
+		expect(read(resultCard())).toContain(
+			"From Salary: RM 1.70 a month; the year is the 12 deductions LHDN's method makes, each rounded up to 5 sen, with nothing deducted in a month when PCB would be under RM 10.00, so later months take it Tax after reliefs",
 		);
 	});
 
@@ -293,7 +309,7 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		expect(page).not.toContain("return by 30 April");
 	});
 
-	it("choosing 2025 works the year out under 2025's rules; it isn't saved", async () => {
+	it("choosing 2025 works the year out under 2025's rules; kept for the visit in this tab, never saved (#449)", async () => {
 		savedSalary();
 		const before = localStorage.getItem(salaryStorageKey);
 		const { unmount } = await visit();
@@ -305,7 +321,29 @@ describe("Tax relief, with a saved salary (#326)", () => {
 		expect(figure("pcb-year")).toHaveAttribute("data-sen", "249000");
 		expect(localStorage.getItem(salaryStorageKey)).toBe(before);
 		expect(Object.keys(localStorage)).toEqual([salaryStorageKey]);
+		expect(sessionStorage.getItem("petawang-tax-year")).toBe("2025");
 		unmount();
+		// Back in the same tab: the year chosen, with its rules (#449).
+		const again = await visit();
+		expect(
+			within(yearGroup()).getByRole("radio", { name: "2025" }),
+		).toBeChecked();
+		expect(read(resultCard())).toContain(
+			"Uses 2025 rules, from your saved salary.",
+		);
+		again.unmount();
+		// Clear saved details forgets it: the default again.
+		clear();
+		savedSalary();
+		await visit();
+		expect(
+			within(yearGroup()).getByRole("radio", { name: "2026" }),
+		).toBeChecked();
+	});
+
+	it("a stored year the page doesn't offer is ignored: the default (#449)", async () => {
+		savedSalary();
+		sessionStorage.setItem("petawang-tax-year", "2027");
 		await visit();
 		expect(
 			within(yearGroup()).getByRole("radio", { name: "2026" }),

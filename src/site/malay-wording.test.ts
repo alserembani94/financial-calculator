@@ -84,6 +84,11 @@ const SAME_IN_MALAY: Record<string, string> = {
 		"SSPN is PTPTN's own acronym, in both languages (copy §9)",
 	"whatYouOwn.KINDS.prs.name":
 		"PRS is the acronym the copy keeps in Malay (copy §9)",
+	// Tax relief's "From What you own" (#439): the same names as What you own's picker.
+	"tax.FROM_WHAT_YOU_OWN.names.sspn":
+		"SSPN is PTPTN's own acronym, in both languages (copy §9)",
+	"tax.FROM_WHAT_YOU_OWN.names.prs":
+		"PRS is the acronym the copy keeps in Malay (copy §9)",
 	// EPF's accounts (#311, copy §5 and §10.2): KWSP's own Malay names, in both languages.
 	"whatYouOwn.LIST.epfAccounts(accounts)":
 		"KWSP's own account names, with amounts (copy §5)",

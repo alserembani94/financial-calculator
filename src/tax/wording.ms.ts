@@ -1,6 +1,7 @@
 // Halaman Pelepasan cukai dalam bahasa Melayu (#326): setiap rentetan daripada
 // docs/research/tax-relief-copy.md, ditulis daripada maksudnya (brand.md, suara Melayu).
 
+import { PCB_MINIMUM } from "#/breakdown";
 import { AMOUNT_MAX } from "#/commitments";
 import { formatRinggit, type Sen } from "#/design-system";
 import { NAME_MAX } from "#/site/device-list";
@@ -33,25 +34,36 @@ export const RESULT: Words<typeof en.RESULT> = {
 			how.payrollZakat === null
 				? ""
 				: `, tolak zakat ${formatRinggit(how.payrollZakat)} yang dipotong oleh majikan`;
+		const months =
+			pcb === 0
+				? ""
+				: `; jumlah setahun ialah 12 potongan bulanan mengikut kaedah LHDN, setiap satu dibundarkan ke atas kepada 5 sen${
+						pcb < PCB_MINIMUM
+							? `, dan tiada potongan pada bulan yang PCBnya kurang daripada ${formatRinggit(PCB_MINIMUM)}, jadi cukai itu dipotong pada bulan-bulan berikutnya`
+							: ""
+					}`;
 		return how.from === "tp1"
-			? `${formatRinggit(pcb)} sebulan dengan pelepasan dalam Borang TP1 anda${zakat}, × 12`
+			? `${formatRinggit(pcb)} sebulan dengan pelepasan dalam Borang TP1 anda${zakat}${months}`
 			: how.from === "withoutTp1"
-				? `${formatRinggit(pcb)} sebulan dengan pelepasan yang dikira dalam PCB tanpa Borang TP1${zakat}, × 12`
+				? `${formatRinggit(pcb)} sebulan dengan pelepasan yang dikira dalam PCB tanpa Borang TP1${zakat}${months}`
 				: how.payrollZakat !== null
-					? `${formatRinggit(pcb)} sebulan${zakat}, × 12`
+					? `${formatRinggit(pcb)} sebulan${zakat}${months}`
 					: how.link
-						? `Daripada gaji dalam pautan: ${formatRinggit(pcb)} sebulan × 12`
-						: `Daripada Gaji: ${formatRinggit(pcb)} sebulan × 12`;
+						? `Daripada gaji dalam pautan: ${formatRinggit(pcb)} sebulan${months}`
+						: `Daripada Gaji: ${formatRinggit(pcb)} sebulan${months}`;
 	},
 	taxAfter: "Cukai selepas pelepasan",
 	taxAfterNote: "Selepas pelepasan, derma dan rebat anda",
 	taxAfterNoteZakat: "Selepas pelepasan, derma dan rebat anda, termasuk zakat",
+	// Draf (#439).
+	zakatCoversTax:
+		"Zakat anda sudah mengurangkan cukai kepada RM\u00a00, jadi pelepasan tambahan tidak mengubah cukai selepas pelepasan.",
 	disabledInPcb:
 		"PCB di sini mengambil kira pelepasan orang kurang upaya, seperti dalam potongan gaji setelah majikan anda dimaklumkan. Jika majikan tidak dimaklumkan, PCB dalam slip gaji anda lebih tinggi, dan lebih banyak mungkin dikembalikan semasa anda mengisi borang cukai.",
 	estimate:
 		"Ini anggaran. LHDN yang menentukan apa yang diterima semasa menilai borang cukai anda.",
 	payslipGap:
-		"PCB dalam slip gaji anda dikira bulan demi bulan dengan kaedah dan pembundaran LHDN, jadi PCB sebenar bagi setahun mungkin berbeza sedikit.",
+		"PCB dalam slip gaji anda masih boleh berbeza sedikit daripada kiraan Petawang, contohnya dalam cara pelepasan KWSP diagihkan sepanjang tahun.",
 	none: "Tiada bayaran balik daripada apa yang dimasukkan di sini.",
 	tp1Yes:
 		"Pelepasan anda sudah diambil kira dalam PCB bulanan melalui Borang TP1, jadi bayaran balik di sini hanya datang daripada derma dan zakat yang dibayar di luar potongan gaji.",
@@ -62,7 +74,7 @@ export const RESULT: Words<typeof en.RESULT> = {
 	mayOwe:
 		"Cukai tambahan masih boleh dikenakan semasa anda mengisi borang cukai, atas sebab yang Petawang tidak tahu, seperti bonus, elaun, sewa yang diterima, atau PCB yang dipotong terlalu rendah.",
 	takeHome:
-		"Gaji bersih di halaman Gaji tidak berubah: ia sama dengan slip gaji anda.",
+		"Gaji bersih di halaman Gaji tidak berubah. Angka itu ialah purata sebulan: dengan kaedah bulan demi bulan LHDN, PCB dalam slip gaji anda, dan gaji bersihnya, boleh berbeza dari bulan ke bulan.",
 	rules: (year) =>
 		`Menggunakan peraturan tahun ${year}, daripada gaji yang anda simpan.`,
 	rulesFromLink: (year) =>
@@ -162,6 +174,9 @@ export const ENTRIES: Words<typeof en.ENTRIES> = {
 	notThisYear: (year) => `Bukan pelepasan bagi tahun ${year}`,
 	notThisYearNote: (year) =>
 		`Disimpan, tetapi tidak dikira bagi tahun ${year}.`,
+	// Draf (#439).
+	fromWhatYouOwn:
+		"Disimpan, tetapi tidak dikira: angka dalam Harta anda dikira bagi pelepasan ini.",
 };
 
 export const SHEET: Words<typeof en.SHEET> = {
@@ -193,6 +208,9 @@ export const SHEET: Words<typeof en.SHEET> = {
 		`10% daripada ${formatRinggit(salaryYear)} ialah ${formatRinggit(cap)}`,
 	fromCommitments: (name) =>
 		`${name} anda daripada Komitmen sudah dikira di sini.`,
+	// Draf (#439).
+	fromWhatYouOwn:
+		"Angka dalam Harta anda sudah dikira bagi pelepasan ini. Entri di sini disimpan, tetapi tidak dikira.",
 	donationNoSalary: "Had 10% dikira setelah gaji anda disimpan.",
 	save: "Simpan",
 	saveChanges: "Simpan perubahan",
@@ -303,6 +321,28 @@ export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
 	},
 };
 
+// Draf (#439).
+export const FROM_WHAT_YOU_OWN: Words<typeof en.FROM_WHAT_YOU_OWN> = {
+	heading: "Daripada Harta anda",
+	names: {
+		sspn: "SSPN",
+		prs: "PRS",
+		epfVoluntary: "Caruman sukarela KWSP",
+	},
+	yearFigure: (amount, year) => `${formatRinggit(amount)} pada tahun ${year}`,
+	sspnNet: (paidIn, takenOut) =>
+		`${formatRinggit(paidIn)} dibayar, tolak ${formatRinggit(takenOut)} yang dikeluarkan`,
+	ownChild: "Untuk anak anda sendiri?",
+	yes: "Ya",
+	no: "Tidak",
+	unanswered: "Tidak dikira sehingga anda memilih.",
+	notOwnChild:
+		"Tidak dikira: pelepasan SSPN hanya untuk simpanan bagi anak anda sendiri.",
+	withdrawnToZero:
+		"Tidak dikira: pengeluaran menjadikannya RM\u00a00. Pengeluaran untuk pengajian tinggi anak tidak mengurangkan pelepasan, jadi amaun SSPN yang anda isi di halaman ini dikira.",
+	change: { start: "Ubah", end: "di halaman Harta anda" },
+};
+
 export const LIMITS: Words<typeof en.LIMITS> = {
 	title: "Had yang digunakan",
 	epfRow: "KWSP (gaji dan sukarela)",
@@ -323,6 +363,9 @@ export const LIMITS: Words<typeof en.LIMITS> = {
 		`Daripada Komitmen: ${name}, ${formatRinggit(amount)}`,
 	commitmentsEstimate: (name, amount) =>
 		`Daripada Komitmen: ${name}, anggaran ${formatRinggit(amount)}`,
+	// Draf (#439).
+	whatYouOwn: (name, amount) =>
+		`Daripada Harta anda: ${name}, ${formatRinggit(amount)}`,
 	spilled: (amount) =>
 		`Daripada caruman sukarela KWSP, melebihi had pelepasan KWSP: ${formatRinggit(amount)}`,
 	empty:

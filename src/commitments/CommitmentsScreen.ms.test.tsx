@@ -519,7 +519,7 @@ describe("Commitments in Malay: DSR and NDI (#220)", () => {
 				"Di luar kumpulan yang ditandakan oleh analisis BNM",
 				"Cara ia dikira",
 				'Gaji bersih (RM 4,268.20) tolak pinjaman dan kredit sebulan (RM 1,154.83). Ini ukuran Bank Negara Malaysia, jadi bayaran bulanan lain seperti sewa tidak ditolak. Itu dikira dalam "Baki selepas komitmen".',
-				"BNM juga menyatakan bahawa RM 1,000 jauh lebih rendah daripada perbelanjaan yang digariskan oleh Belanjawanku KWSP (2023) bagi seorang bujang di bandar besar: RM 1,840 hingga RM 2,440 sebulan.",
+				"BNM juga menyatakan bahawa RM 1,000 jauh lebih rendah daripada perbelanjaan yang digariskan oleh Belanjawanku KWSP (2023) bagi seorang bujang di bandar besar: RM 1,840 hingga RM 2,440 sebulan. Jumlah itu untuk seorang sahaja, bukan seisi rumah. Belanjawanku juga mempunyai angka bagi jenis isi rumah yang berbeza.",
 				"Pemberi pinjaman menetapkan NDI minimum masing-⁠masing. Itu amalan mereka, bukan penanda aras.",
 				"Sumber: BNM, Tinjauan Kestabilan Kewangan, separuh pertama 2024 (dibuka dalam tab baharu) . Disemak 10 Disember 2026.",
 			].join(" "),
@@ -652,10 +652,12 @@ describe("Commitments in Malay: card, BNPL, insurance, other payments and zakat 
 			within(form).getByRole("textbox", { name: "Baki bayaran" }),
 			"4",
 		);
+		// 4 payments left are paid in 2 months: RM 480.00 over 2, under the average (#446).
+		expect(read(form)).toContain("Dikira sebagai RM 240.00 sebulan.");
 		await save(user, form);
 		await closed();
 		expect(read(list(LOANS))).toBe(
-			"Pinjaman dan kredit Beli sekarang, bayar kemudian Tinggal 4 bayaran Mungkin tiada dalam CCRIS RM 260.00 Jumlah sebulan RM 260.00 0 daripada 1 pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas. Semak secara percuma di eCCRIS. (dibuka dalam tab baharu) Apa itu CCRIS?",
+			"Pinjaman dan kredit Beli sekarang, bayar kemudian Tinggal 4 bayaran Mungkin tiada dalam CCRIS RM 240.00 Jumlah sebulan RM 240.00 0 daripada 1 pinjaman dan kredit anda ialah jenis yang dilihat oleh pemberi pinjaman dalam laporan CCRIS, bersama rekod bayaran 12 bulan lepas. Semak secara percuma di eCCRIS. (dibuka dalam tab baharu) Apa itu CCRIS?",
 		);
 	});
 
@@ -923,7 +925,8 @@ describe("Commitments in Malay: keeping the list current (#223)", () => {
 		expect(rowsOf(LOANS)).toEqual([
 			"Myvi Pinjaman kereta atau motosikal Tamat Januari 2027 RM 706.70",
 			"PTPTN atau pinjaman pendidikan Dijadual tamat pada Ogos 2026 Tidak dikira dalam jumlah sejak itu. Buang Masih membayar RM 178.13",
-			"Beli sekarang, bayar kemudian Tinggal 4 bayaran RM 260.00",
+			// 4 payments left this month, paid in 2 months (#446).
+			"Beli sekarang, bayar kemudian Tinggal 4 bayaran RM 240.00",
 		]);
 		expect(englishIn(read(container))).toEqual([]);
 		expect(await axe(container)).toHaveNoViolations();

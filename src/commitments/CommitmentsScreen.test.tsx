@@ -394,8 +394,8 @@ describe("Commitments: what's left after them (#219)", () => {
 		arrive("#gross=8000&age=40&status=single", load());
 		expect(readUnsaved()?.values.salary).toBe(800_000);
 		await visit();
-		// RM 8,000 at 40, single: take-home RM 6,519.53, this year's rules.
-		expect(figureOf("left-after")).toHaveAttribute("data-sen", "651953");
+		// RM 8,000 at 40, single: take-home RM 6,519.50, this year's rules.
+		expect(figureOf("left-after")).toHaveAttribute("data-sen", "651950");
 		expect(
 			within(hero()).getByText(
 				"Take-home uses 2026 rules, from the salary in the link.",
@@ -1065,7 +1065,7 @@ describe("Commitments: DSR and NDI (#220)", () => {
 				"Outside the group BNM's analysis flags",
 				"How this is worked out",
 				"Take-home (RM 4,268.20) minus loans and credit a month (RM 1,154.83). It's Bank Negara Malaysia's measure, so other monthly payments such as rent aren't taken off. That's what \"Left after commitments\" does.",
-				"BNM also notes that RM 1,000 is well below what EPF's Belanjawanku (2023) guides a single person in a major city to spend: RM 1,840 to RM 2,440 a month.",
+				"BNM also notes that RM 1,000 is well below what EPF's Belanjawanku (2023) guides a single person in a major city to spend: RM 1,840 to RM 2,440 a month. Those amounts are for one person, not a household. Belanjawanku has figures for other households too.",
 				"Lenders set their own minimum NDI. That's their practice, not a benchmark.",
 				"Source: BNM, Financial Stability Review, first half 2024 (opens in a new tab) . Checked 10 December 2026.",
 			].join(" "),
@@ -1343,12 +1343,18 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		await user.clear(amountIn(form));
 		await user.type(amountIn(form), "100");
 		expect(counted()).toBe("Counted as RM 216.67 a month.");
+		// Past 60, they can't be saved: the average, until they can.
+		await user.type(left, "61");
+		expect(counted()).toBe("Counted as RM 216.67 a month.");
+		await user.clear(left);
 		await user.type(left, "4");
+		// 4 payments left are paid in 2 months: RM 400.00 over 2, under the average (#446).
+		expect(counted()).toBe("Counted as RM 200.00 a month.");
 		expect(await axe(form)).toHaveNoViolations();
 		await save(user, form);
 		await closed();
 		expect(rows(LOANS)).toEqual([
-			"Buy now, pay later 4 payments left RM 216.67",
+			"Buy now, pay later 4 payments left RM 200.00",
 		]);
 		expect(stored()?.lines[0]).toEqual({
 			id: 1,
@@ -1369,7 +1375,7 @@ describe("Commitments: card, BNPL, insurance and other payments (#221)", () => {
 		expect(
 			within(sheet()).getByRole("textbox", { name: "Payments left" }),
 		).toHaveValue("4");
-		expect(counted()).toBe("Counted as RM 216.67 a month.");
+		expect(counted()).toBe("Counted as RM 200.00 a month.");
 	});
 
 	it("BNPL: one payment left reads in the singular", async () => {
@@ -2489,11 +2495,13 @@ describe("Commitments: keeping the list current (#223)", () => {
 		]);
 		await visit();
 		const user = userEvent.setup();
+		// 4 payments left this month, paid in 2 months: RM 480.00 over 2, not the average's
+		// RM 260.00 (#446).
 		expect(rows(LOANS)).toEqual([
-			"Buy now, pay later 4 payments left RM 260.00",
+			"Buy now, pay later 4 payments left RM 240.00",
 			"Buy now, pay later Scheduled to end in November 2026 Not counted in the totals since then. Remove Still paying RM 50.00",
 		]);
-		expect(total(LOANS)).toBe("RM 260.00");
+		expect(total(LOANS)).toBe("RM 240.00");
 		// Still paying asks for payments left again: required for a plan.
 		await user.click(edit("Still paying"));
 		const left = within(sheet()).getByRole("textbox", {
@@ -2512,7 +2520,7 @@ describe("Commitments: keeping the list current (#223)", () => {
 		);
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(rows(LOANS)[1]).toBe("Buy now, pay later 2 payments left RM 50.00");
-		expect(total(LOANS)).toBe("RM 310.00");
+		expect(total(LOANS)).toBe("RM 290.00");
 	});
 
 	it("a line with no end asks whether it's still the same from 6 months after it was entered", async () => {

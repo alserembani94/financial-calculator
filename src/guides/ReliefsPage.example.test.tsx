@@ -129,7 +129,7 @@ describe("the guide's figures (#334)", () => {
 				"Tax so farRM 5,552.37",
 				"The RM 411 rebate doesn't apply here, because it's only for chargeable income of RM 32,100 or less.",
 				"Zakat− RM 777Tax for the yearRM 4,775.37",
-				"PCB on salary, 12 × RM 234.50RM 2,814PCB on the bonusRM 888PCB taken in the yearRM 4,898.82",
+				"PCB on salary, 12 months of about RM 234.50RM 2,814PCB on the bonusRM 888PCB taken in the yearRM 4,898.82",
 				"RefundRM 123.45",
 				"Step 1 of 10",
 				"for EPF up to RM 4,567",

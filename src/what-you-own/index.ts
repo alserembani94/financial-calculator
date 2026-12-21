@@ -178,13 +178,13 @@ export const yearAmountProblem = (
 				: null;
 
 /**
- * A fixed deposit's rate a year, in hundredths of a percent (#315, #278 item 10): 0.00% or more, as
- * spec #306's "Limits" give deposits and schemes. The 50.00% cap is a new limit, not the spec's
- * (it gives deposits no upper bound): storage needs a bound, no deposit pays near it, and it catches
- * a typo such as 385 for 3.85. For the owner to approve (copy §24, owner question 4; CR315-3).
+ * A fixed deposit's rate a year, in hundredths of a percent (#315, #278 item 10): 0.00% to 15.00%.
+ * Spec #306 gives deposits and schemes "0.00% or more"; the 15.00% cap is the owner's (#444, 20 Dec
+ * 2026, copy §24 owner question 4): a 50.00% draft let a bank account project to RM 362 million. A
+ * typing guard, not advice; it also catches a typo such as 385 for 3.85.
  */
 export const FD_RATE_MIN = 0;
-export const FD_RATE_MAX = 5_000;
+export const FD_RATE_MAX = 1_500;
 /** How many years ahead a maturity month goes, this year not counted. */
 export const MATURITY_YEARS_AHEAD = 10;
 
@@ -224,12 +224,15 @@ export const isOwnRateKind = (kind: Kind): kind is MarketKind | RecordKind =>
 
 /**
  * The person's own rate's bounds, in hundredths of a percent (decision #278, 9 and 10): market items
- * -50.00% to 50.00%; deposits and schemes 0.00% or more, with the same 50.00% cap as a fixed
- * deposit's rate (`FD_RATE_MAX`, copy §24 owner question 4), as typing guards, not advice.
+ * -50.00% to 50.00%; deposits and schemes 0.00% to 15.00%, the same cap as a fixed deposit's rate
+ * (`FD_RATE_MAX`, #444), as typing guards, not advice. Any kind that isn't a market item takes the
+ * record kinds' bounds.
  */
-export const OWN_RATE_MAX = 5_000;
-export const ownRateMin = (kind: MarketKind | RecordKind): number =>
-	isMarketKind(kind) ? -5_000 : 0;
+export const MARKET_RATE_MAX = 5_000;
+export const ownRateMin = (kind: Kind): number =>
+	isMarketKind(kind) ? -MARKET_RATE_MAX : 0;
+export const ownRateMax = (kind: Kind): number =>
+	isMarketKind(kind) ? MARKET_RATE_MAX : FD_RATE_MAX;
 
 /** Why an own rate can't be saved, or null when it can. None given is fine (#316). */
 export const ownRateProblem = (
@@ -237,7 +240,7 @@ export const ownRateProblem = (
 	bp: number | null,
 ): "rate" | null =>
 	bp === null ||
-	(Number.isSafeInteger(bp) && bp >= ownRateMin(kind) && bp <= OWN_RATE_MAX)
+	(Number.isSafeInteger(bp) && bp >= ownRateMin(kind) && bp <= ownRateMax(kind))
 		? null
 		: "rate";
 
@@ -286,7 +289,7 @@ export interface ValueItem extends ItemBase {
 	takenOutThisYear?: YearAmount;
 	/**
 	 * The person's own rate a year (#316), in hundredths of a percent, within `ownRateMin` and
-	 * `OWN_RATE_MAX`; none to use the published record, or, for a market item, not to project it.
+	 * `ownRateMax`; none to use the published record, or, for a market item, not to project it.
 	 * Only on kinds that take one (`isOwnRateKind`), never on a fixed deposit (its `rate`).
 	 */
 	ownRate?: number;

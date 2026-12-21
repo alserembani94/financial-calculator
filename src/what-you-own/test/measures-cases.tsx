@@ -488,13 +488,13 @@ export function measuresCases(W: MeasuresWords) {
 			expect(figure("take-home")?.getAttribute("data-sen")).toBe(
 				String(shown?.amount),
 			);
-			expect(read(figure("take-home"))).toBe(norm("RM 6,519.53"));
+			expect(read(figure("take-home"))).toBe(norm("RM 6,519.50"));
 			expect(figure("months")?.getAttribute("data-tenths")).toBe(
 				String(tenths(2_150_050, against.total)),
 			);
-			// RM 6,519.53 − RM 1,015.88 − RM 500.00 = RM 5,003.65, in the card and the hero.
-			expect(figure("left")?.getAttribute("data-sen")).toBe("500365");
-			expect(figure("hero-left")?.getAttribute("data-sen")).toBe("500365");
+			// RM 6,519.50 − RM 1,015.88 − RM 500.00 = RM 5,003.62, in the card and the hero.
+			expect(figure("left")?.getAttribute("data-sen")).toBe("500362");
+			expect(figure("hero-left")?.getAttribute("data-sen")).toBe("500362");
 			expect(within(card()).getByText(W.rulesFromLink)).toBeInTheDocument();
 			const toggle = screen.getByRole("button", { name: W.working });
 			await user.click(toggle);
