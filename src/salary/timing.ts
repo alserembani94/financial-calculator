@@ -10,7 +10,8 @@ export const ERROR_PAUSE_MS = 1000;
 
 /**
  * `value`, once it has stayed the same for `ms`. An empty value (`null`) settles at once, and so
- * does any value when `epoch` changes: after Clear, nothing typed before it may settle late.
+ * does any value when `epoch` changes: after Clear, nothing typed before it may settle late, and on
+ * leaving a field, what was typed is settled before anything pressed next (#504).
  */
 export function useSettled<T>(value: T, ms = SETTLE_MS, epoch = 0): T {
 	const [settled, setSettled] = useState({ value, epoch });
@@ -52,7 +53,7 @@ if (typeof window !== "undefined") {
  * button shows the field's error, which can push the button down before the press ends, so the
  * press would miss it (QA-S3-1). The press's own handlers run first; then the error shows.
  */
-function afterPress(then: () => void) {
+export function afterPress(then: () => void) {
 	if (!pressing) {
 		then();
 		return;

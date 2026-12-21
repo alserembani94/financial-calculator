@@ -1,7 +1,7 @@
 // The Salary screen's state (spec #13 §2, §4.1, §6): what's typed, what's settled, the last
 // valid breakdown, and what's kept on the device.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
 	type Breakdown,
 	breakdown,
@@ -15,6 +15,7 @@ import {
 	type Sen,
 	type Year,
 } from "#/breakdown";
+import { commitmentsStorageKey } from "#/commitments/storage";
 import { savedTakeHome, takeHomeOf } from "#/commitments/take-home";
 import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
@@ -29,10 +30,11 @@ import {
 	heldInTab,
 	isStale,
 	type Saved,
+	salaryStorageKey,
 	saveSalaryParts,
 	today,
 } from "./storage";
-import { useSettled } from "./timing";
+import { afterPress, useSettled } from "./timing";
 
 const sameDetails = (a: Details | null, b: Details) =>
 	a !== null &&
@@ -122,7 +124,7 @@ export function useSalary() {
 	 * Everything the link brought (#229), and the commitments the card shows: the link's while they
 	 * show, else what's saved. Read again after Save, Discard and Clear.
 	 */
-	const { link, lines, setLines, replacingCommitments, reload } =
+	const { link, lines, setLines, replacingCommitments, refresh, reload } =
 		useShownCommitments();
 	const [start] = useState(() =>
 		arrived ? fromUnsaved(arrived) : fromSaved(saved),
@@ -150,6 +152,8 @@ export function useSalary() {
 	const returnVisit = restored !== null;
 	/** Counts clears, so values typed before one never settle after it. */
 	const [epoch, setEpoch] = useState(0);
+	/** Counts the times another tab cleared the saved details while they showed here (#504). */
+	const [emptied, setEmptied] = useState(0);
 
 	const live: DetailsInput = { salary, age, status, children };
 	const settledSalary = useSettled(salary, undefined, epoch);
@@ -238,6 +242,78 @@ export function useSalary() {
 		options.wifeDeduction,
 		blocked,
 	]);
+
+	// Leaving the page before what was last typed settles still keeps it (#504): the back button or
+	// a reload, with a field still in use. Leaving a field settles it at once (`settleNow`).
+	const keepTyped = useEffectEvent(() => {
+		const kept = lastSaved.current;
+		const last = {
+			salary: fieldBad(live, "salary") ? (kept?.salary ?? null) : salary,
+			age: fieldBad(live, "age") ? (kept?.age ?? null) : age,
+		};
+		if (!touched || (last.salary === kept?.salary && last.age === kept?.age))
+			return;
+		if (keepUnsaved) editUnsaved(last);
+		else
+			lastSaved.current = saveSalaryParts({
+				...last,
+				status: status === "" ? "single" : status,
+				children,
+				skbbk: options.skbbk,
+				zakat: options.zakat,
+				wifeDeduction: options.wifeDeduction,
+				savedOn: today(),
+			});
+	});
+	useEffect(() => {
+		const onHide = () => keepTyped();
+		window.addEventListener("pagehide", onHide);
+		return () => {
+			window.removeEventListener("pagehide", onHide);
+			keepTyped();
+		};
+	}, []);
+
+	// Another tab saved the details, or Clear saved details cleared them (#504): show what's kept
+	// now, so an edit here never brings back what was cleared. A salary or age still being typed
+	// here stays. Not while a link's unsaved details show: they don't read what's saved. A `null`
+	// key is all of storage cleared.
+	const onStorage = useEffectEvent(({ key }: StorageEvent) => {
+		if (key === null || key === commitmentsStorageKey) refresh();
+		if (key !== null && key !== salaryStorageKey) return;
+		const now = shownDetails().saved;
+		const record = now.kind === "empty" ? null : now.saved;
+		setHasSaved(record !== null);
+		setNotKept(blocked || heldInTab());
+		setTakeHome(savedTakeHome({ saved: now, unsaved: null }));
+		if (unsaved) return;
+		const typing = {
+			salary: salaryBad || salary !== settledSalary,
+			age: ageBad || age !== settledAge,
+		};
+		const kept = fromSaved(record);
+		const next: Start = {
+			...kept,
+			salary: typing.salary ? salary : kept.salary,
+			age: typing.age ? age : kept.age,
+			options: { ...kept.options, year: options.year },
+		};
+		lastSaved.current = record;
+		setSalary(next.salary);
+		setAge(next.age);
+		setStatus(next.status);
+		setChildren(next.children);
+		setOptions(next.options);
+		setShown(restoredDetails(next));
+		setTouched(typing.salary || typing.age);
+		setEpoch((n) => n + 1);
+		if (record === null) setEmptied((n) => n + 1);
+	});
+	useEffect(() => {
+		const listen = (event: StorageEvent) => onStorage(event);
+		window.addEventListener("storage", listen);
+		return () => window.removeEventListener("storage", listen);
+	}, []);
 
 	const edit =
 		<T>(set: (value: T) => void) =>
@@ -344,6 +420,7 @@ export function useSalary() {
 		blocked,
 		notKept,
 		hasSaved,
+		emptied,
 		/**
 		 * The take-home this year for the commitments card (#228): the saved salary's, or while a
 		 * link's unsaved details show, theirs as shown here, with their Options (#229). Null with none.
@@ -361,6 +438,8 @@ export function useSalary() {
 		 * date, so the 6-month note doesn't return on the next visit.
 		 */
 		confirmAge: () => setTouched(true),
+		/** Leaving the salary or age: what's typed settles now, not after the pause (#504). */
+		settleNow: () => afterPress(() => setEpoch((n) => n + 1)),
 		setSalary: edit(setSalary),
 		setAge: edit(setAge),
 		setStatus: edit(setStatus),
