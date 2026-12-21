@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { Button as RACButton, Link as RACLink } from "react-aria-components";
 import type { Line } from "#/commitments";
 import {
@@ -28,6 +28,9 @@ import {
 	type Sen,
 	SourceNote,
 	TextField,
+	TwoColumnResult,
+	twoColumnPage,
+	useKeepFocusAcrossLayout,
 	Wordmark,
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
@@ -46,7 +49,6 @@ import { shownDetails } from "#/salary/shown";
 import { salaryStorageKey } from "#/salary/storage";
 import { simulatorStorageKey } from "#/simulator/storage";
 import { cleanName, NAME_MAX, thisMonth } from "#/site/device-list";
-import { watchFits } from "#/site/fits-window";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
@@ -228,6 +230,9 @@ const rowId = (item: Item) => `own-${item.id}`;
 /** An item's Edit button. */
 const editId = (item: Item) => `own-${item.id}-edit`;
 
+/** The page's places in one column or two (`twoColumnPage`). */
+const columns = twoColumnPage();
+
 /**
  * What you own (spec #306, #307): what the person owns, added by kind through a sheet, as
  * Commitments' lines are (#288.6), listed under the picker's three groups, each with its value, its
@@ -260,6 +265,11 @@ export function WhatYouOwnScreen() {
  */
 function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 	const { PAGE } = useWords(WHAT_YOU_OWN_WORDS);
+	const wide = useMediaQuery(LG_QUERY);
+	// The results move between the columns as the page crosses `lg` (a window resized, text
+	// zoomed): their focus and the open working-out are kept through the move (CR418-1).
+	useKeepFocusAcrossLayout(wide);
+	const [workingOpen, setWorkingOpen] = useState(false);
 	const href = usePageHref();
 	// Commitments' lines as every page shows them: a link's while they show unsaved in this tab,
 	// else what's saved (#229).
@@ -543,6 +553,75 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 	};
 	const epf = epfItemIn(items);
 	const plan = projectionPlan(items, settings);
+	const top = (
+		<div className="flex flex-col gap-2">
+			<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
+				{PAGE.heading}
+			</h1>
+			<p className="text-body text-content-secondary">{PAGE.intro}</p>
+			<p className="text-small text-content-secondary">{PAGE.privacy}</p>
+		</div>
+	);
+	const netWorth = (
+		<>
+			<NetWorth result={result} left={measured.waterfall?.left ?? null} />
+			{result.own > 0 ? <Split result={result} /> : null}
+		</>
+	);
+	const explained = (
+		<>
+			<AgainstCommitments
+				measures={measured}
+				linkYear={takeHome?.fromLink ? takeHome.year : null}
+			/>
+			<HowWorkedOut
+				fromLink={takeHome?.fromLink === true}
+				settings={settings}
+				open={workingOpen}
+				onOpen={setWorkingOpen}
+			/>
+		</>
+	);
+	const list = (
+		<>
+			<OwnList
+				items={items}
+				plan={plan}
+				age={age}
+				loans={loans}
+				month={month}
+				onEdit={setSheet}
+			/>
+			{full ? (
+				<p
+					id={FULL_ID}
+					tabIndex={-1}
+					className="text-body text-content-secondary outline-none"
+				>
+					{PAGE.full}
+				</p>
+			) : (
+				<Button
+					id={ADD_ID}
+					className="self-start"
+					onPress={() => setSheet({ at: "pick" })}
+				>
+					{PAGE.add}
+				</Button>
+			)}
+			<ProjectionNote plan={plan} />
+			{blocked ? (
+				<p
+					className="border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary"
+					data-note="blocked"
+				>
+					{`${PAGE.blocked} ${PAGE.blockedLanguage}`}
+				</p>
+			) : null}
+			<Owed result={result} />
+		</>
+	);
+
 	return (
 		<div className="flex min-h-full flex-col">
 			<SiteHeader
@@ -572,67 +651,35 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 					showSaved();
 				}}
 			/>
-			{/* From `lg`, as Commitments: the top and the total share the first rows, and the list runs
-			    under the top, so it stays right under it however tall the results column grows. */}
-			<main className="mx-auto flex w-full page-width flex-col gap-6 px-(--gutter-page) py-6 lg:grid lg:grid-cols-5 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
-				<div className="flex flex-col gap-2 lg:col-span-3 lg:row-start-1">
-					<h1 className="hyphens-auto font-display text-title-lg wrap-break-word">
-						{PAGE.heading}
-					</h1>
-					<p className="text-body text-content-secondary">{PAGE.intro}</p>
-					<p className="text-small text-content-secondary">{PAGE.privacy}</p>
-				</div>
-				{/* The results stretch the page's height, so the net worth card can stay in view all the
-				    way down the list (#284, 2). */}
-				<div className={RESULTS}>
-					<NetWorth result={result} left={measured.waterfall?.left ?? null} />
-					{result.own > 0 ? <Split result={result} /> : null}
-					<AgainstCommitments
-						measures={measured}
-						linkYear={takeHome?.fromLink ? takeHome.year : null}
-					/>
-					<HowWorkedOut
-						fromLink={takeHome?.fromLink === true}
-						settings={settings}
-					/>
-				</div>
-				<div className="flex flex-col gap-6 lg:col-span-3 lg:col-start-1 lg:row-start-2">
-					<OwnList
-						items={items}
-						plan={plan}
-						age={age}
-						loans={loans}
-						month={month}
-						onEdit={setSheet}
-					/>
-					{full ? (
-						<p
-							id={FULL_ID}
-							tabIndex={-1}
-							className="text-body text-content-secondary outline-none"
-						>
-							{PAGE.full}
-						</p>
-					) : (
-						<Button
-							id={ADD_ID}
-							className="self-start"
-							onPress={() => setSheet({ at: "pick" })}
-						>
-							{PAGE.add}
-						</Button>
+			{/* Below `lg`, one column: the top, net worth and the split, Against your commitments and
+			    How it's worked out, then the list and what's owed. From `lg`, two columns (spec #415,
+			    "Wider layout"): the top, the list and what's owed on the left; net worth with "By when
+			    you can use it" on the right, in the column that stays in view while it fits (#284, 2);
+			    Against your commitments and How it's worked out under the list. Reading order follows
+			    the columns there. */}
+			<main
+				className={columns.root({
+					className: "mx-auto w-full page-width px-(--gutter-page) py-6",
+				})}
+			>
+				{/* The list keeps its place in the tree at every width, so crossing `lg` (a window
+				    resized, text zoomed) keeps what's focused in it; the results move. */}
+				<div data-column="inputs" className={columns.inputs()}>
+					{top}
+					{wide ? null : (
+						<div className="flex flex-col gap-6">
+							{netWorth}
+							{explained}
+						</div>
 					)}
-					<ProjectionNote plan={plan} />
-					{blocked ? (
-						<p
-							className="border-t border-line-neutral pt-(--gap-stack) text-small text-content-secondary"
-							data-note="blocked"
-						>
-							{`${PAGE.blocked} ${PAGE.blockedLanguage}`}
-						</p>
-					) : null}
-					<Owed result={result} />
+					<div className="flex flex-col gap-6">{list}</div>
 				</div>
+				{wide ? <TwoColumnResult>{netWorth}</TwoColumnResult> : null}
+				{wide ? (
+					<div data-column="more" className={columns.more()}>
+						{explained}
+					</div>
+				) : null}
 			</main>
 			<SiteFooter />
 			<OwnSheet
@@ -656,49 +703,13 @@ function WhatYouOwnPage({ arrival }: { arrival: Arrival }) {
 }
 
 /**
- * The results column from `lg`: the net worth card, then the split, Against your commitments and How
- * it's worked out. Everything after the card is scrolled to 1rem clear of its bottom while it sticks,
- * room for a focus ring (`keepClearOf`); with no `--net-worth-clear` the margin is invalid, so 0.
- */
-const RESULTS =
-	"flex flex-col gap-6 lg:col-span-2 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:self-stretch lg:[&>*+*_*]:scroll-mt-[calc(var(--net-worth-clear)+1rem)]";
-
-/**
- * While the net worth card sticks, a stop in the results column under it (a source link in Against
- * your commitments, say) would scroll to the window's top on Shift+Tab, wholly under the card
- * (WCAG 2.4.11, #322). So the column gets `--net-worth-clear`, how far down the card's bottom sits
- * when stuck (its `top` plus its height, both read back from the page), and its blocks after the
- * card keep that much room above them when scrolled to (`RESULTS`). Returns the way to stop.
- */
-function keepClearOf(card: HTMLElement) {
-	const column = card.parentElement;
-	if (!column) return;
-	const update = () => {
-		const top = Number.parseFloat(getComputedStyle(card).top) || 0;
-		column.style.setProperty(
-			"--net-worth-clear",
-			`${top + card.offsetHeight}px`,
-		);
-	};
-	const observer = new ResizeObserver(update);
-	observer.observe(card);
-	window.addEventListener("resize", update);
-	update();
-	return () => {
-		observer.disconnect();
-		window.removeEventListener("resize", update);
-		column.style.removeProperty("--net-worth-clear");
-	};
-}
-
-/**
  * Net worth (copy §3, #312): what's owned less what's owed, with how it's made under it, the
  * figure without EPF and the line below zero. The loans not counted are said in What you owe,
  * beside the lines they're about, as prototype A has it (PM312-1).
- * No colour says whether it's good or bad (#276, 7; #281, 1). From `lg` it stays in view while the
- * page scrolls, only while it fits the window with room above and below (`watchFits`): taller, at
- * large text or in a short window, it scrolls with the page, so nothing under it is hidden for
- * good. On phones it never sticks.
+ * No colour says whether it's good or bad (#276, 7; #281, 1). From `lg` it heads the page's result
+ * column, which stays in view while the page scrolls, only while it fits the window
+ * (`TwoColumnResult`): taller, at large text or in a short window, it scrolls with the page, so
+ * nothing in it is hidden for good. On phones it never sticks.
  */
 function NetWorth({
 	result,
@@ -710,69 +721,52 @@ function NetWorth({
 }) {
 	const { HERO } = useWords(WHAT_YOU_OWN_WORDS);
 	const { own, owe, net, withoutEpf, uncounted } = result;
-	const wide = useMediaQuery(LG_QUERY);
-	const [fits, setFits] = useState(true);
-	const card = useRef<HTMLDivElement>(null);
-	useEffect(() => {
-		if (!card.current || !wide) return;
-		return watchFits(card.current, setFits);
-	}, [wide]);
-	useEffect(() => {
-		if (!card.current || !wide || !fits) return;
-		return keepClearOf(card.current);
-	}, [wide, fits]);
 	return (
-		<div
-			ref={card}
-			data-sticks={wide && fits ? "" : undefined}
-			className={wide && fits ? "lg:sticky lg:top-8 lg:z-10" : undefined}
-		>
-			<ResultFigure
-				label={HERO.label}
-				amount={net}
-				headingLevel={2}
-				figure="net-worth"
-				context={
-					// A figure wider than the card (millions, at 200% text on a phone) breaks only after a
-					// comma, as the list's do (QA310-1).
-					<div className="flex flex-col gap-1">
-						<p data-figure="own" data-sen={own}>
-							{withFigures(HERO.ownOwe(own, owe))}
-						</p>
-						<p className="flex flex-wrap justify-between gap-x-3">
-							<span>{HERO.withoutEpf}</span>
+		<ResultFigure
+			label={HERO.label}
+			amount={net}
+			headingLevel={2}
+			figure="net-worth"
+			context={
+				// A figure wider than the card (millions, at 200% text on a phone) breaks only after a
+				// comma, as the list's do (QA310-1).
+				<div className="flex flex-col gap-1">
+					<p data-figure="own" data-sen={own}>
+						{withFigures(HERO.ownOwe(own, owe))}
+					</p>
+					<p className="flex flex-wrap justify-between gap-x-3">
+						<span>{HERO.withoutEpf}</span>
+						<span
+							className="ms-auto min-w-0 text-end tabular-nums"
+							data-figure="without-epf"
+							data-sen={withoutEpf}
+						>
+							{breakAfterCommas(formatRinggit(withoutEpf))}
+						</span>
+					</p>
+					{/* Shown plainly, in the card's own small secondary style (#276, 7; PM312-4). */}
+					{net < 0 ? <p data-note="negative">{HERO.negative}</p> : null}
+					{/* By the figure it changes, as under What you owe; the link to add it stays there,
+					    under the lines it's about (#438, PM312-1). */}
+					{uncounted > 0 ? (
+						<p data-note="hero-uncounted">{HERO.uncounted(uncounted)}</p>
+					) : null}
+					{/* The waterfall's last line, this month, only with a salary saved (copy §3, #313). */}
+					{left === null ? null : (
+						<p className="flex flex-wrap justify-between gap-x-3 border-t border-line-neutral pt-1">
+							<span>{HERO.left}</span>
 							<span
 								className="ms-auto min-w-0 text-end tabular-nums"
-								data-figure="without-epf"
-								data-sen={withoutEpf}
+								data-figure="hero-left"
+								data-sen={left}
 							>
-								{breakAfterCommas(formatRinggit(withoutEpf))}
+								{breakAfterCommas(formatRinggit(left))}
 							</span>
 						</p>
-						{/* Shown plainly, in the card's own small secondary style (#276, 7; PM312-4). */}
-						{net < 0 ? <p data-note="negative">{HERO.negative}</p> : null}
-						{/* By the figure it changes, as under What you owe; the link to add it stays there,
-						    under the lines it's about (#438, PM312-1). */}
-						{uncounted > 0 ? (
-							<p data-note="hero-uncounted">{HERO.uncounted(uncounted)}</p>
-						) : null}
-						{/* The waterfall's last line, this month, only with a salary saved (copy §3, #313). */}
-						{left === null ? null : (
-							<p className="flex flex-wrap justify-between gap-x-3 border-t border-line-neutral pt-1">
-								<span>{HERO.left}</span>
-								<span
-									className="ms-auto min-w-0 text-end tabular-nums"
-									data-figure="hero-left"
-									data-sen={left}
-								>
-									{breakAfterCommas(formatRinggit(left))}
-								</span>
-							</p>
-						)}
-					</div>
-				}
-			/>
-		</div>
+					)}
+				</div>
+			}
+		/>
 	);
 }
 
@@ -1147,16 +1141,26 @@ function AgainstCommitments({
 function HowWorkedOut({
 	fromLink,
 	settings,
+	open,
+	onOpen,
 }: {
 	/** The take-home is a prefilled link's unsaved salary (#229): its line says so. */
 	fromLink: boolean;
 	/** What projections use (#316): every assumption said (ADR-0003). */
 	settings: ProjectionSettings;
+	/** Open: the page's, so it stays open as the block moves between the columns. */
+	open: boolean;
+	onOpen: (open: boolean) => void;
 }) {
 	const { WORKING, PROJECTION } = useWords(WHAT_YOU_OWN_WORDS);
 	const { working } = PROJECTION;
 	return (
-		<Disclosure title={WORKING.heading} level={2}>
+		<Disclosure
+			title={WORKING.heading}
+			level={2}
+			isExpanded={open}
+			onExpandedChange={onOpen}
+		>
 			<ul className="flex list-disc flex-col gap-1 ps-5 text-body wrap-break-word">
 				<li>{WORKING.values}</li>
 				<li>{WORKING.owe}</li>
