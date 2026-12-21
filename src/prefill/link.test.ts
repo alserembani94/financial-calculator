@@ -622,6 +622,13 @@ describe("readLink: What you own (#320, decided on #283)", () => {
 		]);
 	});
 
+	it("takes RM0 for a bank account, as the form (#450)", () => {
+		expect(own("own=bank:0&own=bank:0.00").own?.items).toEqual([
+			{ kind: "bank", value: 0 },
+			{ kind: "bank", value: 0 },
+		]);
+	});
+
 	it.each([
 		["own=epf:5000", "EPF, which has keys of its own"],
 		["own=crypto:500", "a type that isn't one"],
@@ -633,7 +640,7 @@ describe("readLink: What you own (#320, decided on #283)", () => {
 		["own=bank:", "an empty value"],
 		["own=:500", "an empty type"],
 		["own=bank:500:1", "a second colon"],
-		["own=bank:0", "zero"],
+		["own=fd:0", "zero, on any kind but a bank account"],
 		["own=bank:100000000.01", "past RM100,000,000"],
 		["own=bank:-5", "a sign"],
 		["own=bank:1,200", "a comma"],

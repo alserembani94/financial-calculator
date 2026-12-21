@@ -51,10 +51,12 @@ answersCases({
 		"Your reliefs are already in your monthly PCB through Form TP1, so a refund here comes only from donations and from zakat paid outside payroll.",
 	resultNone: "No refund from what's entered here.",
 	pcbYear: "PCB for the year",
-	pcbSalary: (pcb) => `From Salary: ${pcb} a month × 12`,
-	pcbTp1: (pcb) => `${pcb} a month with the reliefs on your Form TP1, × 12`,
+	pcbSalary: (pcb) =>
+		`From Salary: ${pcb} a month; the year is the 12 deductions LHDN's method makes, each rounded up to 5 sen`,
+	pcbTp1: (pcb) =>
+		`${pcb} a month with the reliefs on your Form TP1; the year is the 12 deductions LHDN's method makes, each rounded up to 5 sen`,
 	pcbZakat: (pcb, zakat) =>
-		`${pcb} a month, less ${zakat} of zakat your employer takes, × 12`,
+		`${pcb} a month, less ${zakat} of zakat your employer takes; the year is the 12 deductions LHDN's method makes, each rounded up to 5 sen`,
 	zakatAmount: (zakat) => `Zakat, as a rebate: ${zakat}`,
 	zakatQuestion: "How is your zakat paid?",
 	zakatPayroll: "My employer takes it off my PCB (through payroll or Form TP1)",
@@ -63,6 +65,7 @@ answersCases({
 		"Zakat comes off the tax itself, once: from Salary or from Commitments, not both.",
 	zakatAmountUnanswered: (zakat) =>
 		`Zakat: ${zakat}, not counted until you choose how it's paid`,
+	zakatWorking: (monthly, months) => `${monthly} a month × ${months}`,
 	zakatPayrollNote:
 		"Your employer takes it with PCB, so your PCB is already lower by it, and it doesn't add to a refund.",
 	zakatSelfNote:
