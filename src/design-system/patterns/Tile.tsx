@@ -51,9 +51,18 @@ const tile = tv({
 		// The ⋯ menu's place: above the title link's cover, at the top end (wide grids) or the
 		// bottom end (phones).
 		action: "absolute end-2 z-10 flex",
+		// A pointer-only control in the bottom-end corner (a resize handle), above the cover.
+		corner: "absolute end-0 bottom-0 z-10 flex",
 	},
 	variants: {
 		picked: { true: {}, false: {} },
+		// Draggable with a mouse: the whole tile shows it can be grabbed (#425).
+		draggable: { true: { root: "cursor-grab select-none" }, false: {} },
+		// Being dragged: lifted, under the pointer.
+		dragging: {
+			true: { root: "cursor-grabbing shadow-overlay" },
+			false: {},
+		},
 		actionAt: {
 			top: { action: "top-2", header: "pe-12" },
 			bottom: { action: "bottom-2", root: "pb-16" },
@@ -209,6 +218,15 @@ export interface TileArrange {
 	action?: ReactNode;
 	/** Where the action sits: top end on wide grids, bottom end on phones. @default "top" */
 	actionAt?: "top" | "bottom";
+	/** The whole tile can be dragged with a mouse: a grab cursor, no text selection. */
+	draggable?: boolean;
+	/** Being dragged now: lifted with a shadow, pressed, with the dashed ring of `picked`. */
+	dragging?: boolean;
+	/**
+	 * A pointer-only control in the bottom-end corner, above the tile (a resize handle). Whatever it
+	 * does must also be in `action`, for the keyboard and for people who can't drag (WCAG 2.5.7).
+	 */
+	corner?: ReactNode;
 }
 
 /**
@@ -262,7 +280,9 @@ export function Tile({
 }: TileProps) {
 	const s = tile({
 		variant,
-		picked: arrange?.picked ?? false,
+		picked: (arrange?.picked || arrange?.dragging) ?? false,
+		draggable: arrange?.draggable ?? false,
+		dragging: arrange?.dragging ?? false,
 		actionAt: arrange?.action ? (arrange.actionAt ?? "top") : "none",
 	});
 	const seeId = useId();
@@ -296,7 +316,7 @@ export function Tile({
 								data-tile-title=""
 								aria-label={arrange.label}
 								aria-describedby={arrange.describedBy}
-								aria-pressed={arrange.picked}
+								aria-pressed={arrange.picked || (arrange.dragging ?? false)}
 								onClick={arrange.onPress}
 								onKeyDown={arrange.onKeyDown}
 								className={s.handle()}
@@ -335,6 +355,9 @@ export function Tile({
 					>
 						{arrange.action}
 					</div>
+				) : null}
+				{arrange?.corner ? (
+					<div className={s.corner()}>{arrange.corner}</div>
 				) : null}
 				{see && !arrange ? (
 					<p className={s.see()} aria-hidden="true">

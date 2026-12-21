@@ -1,0 +1,565 @@
+// Dragging Your map's tiles with a mouse on wider grids (#425; spec #415 "Arrange mode UI"): a
+// tile follows the pointer while the others slide to make room, a dashed "Drops here" shows where
+// it will land (the engine's `moveTo`, from the start order, for the cell nearest the tile's
+// top-left corner), a corner handle snaps the size to the allowed ones, and Hidden tiles takes a
+// tile to hide it or gives one back. Escape puts everything back; nothing is kept until the drop.
+//
+// Every result is also reachable by the ⋯ menu and the keyboard (WCAG 2.5.7): this is an extra
+// way, for pointers that aren't touch, on the desktop layout only (phones are #426's). The pointer
+// comes from React Aria's `useMove`; positions are set through the element's style object, which
+// the CSP allows (style-src 'self': no style attributes in markup, no `<style>`). Sliding uses the
+// Web Animations API and stops with Petawang's Less motion or the device's reduced motion.
+
+import {
+	type MouseEvent as ReactMouseEvent,
+	type PointerEvent as ReactPointerEvent,
+	type RefObject,
+	useEffect,
+	useEffectEvent,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
+import { useMove } from "react-aria";
+import { type BentoColumns, isMotionReduced } from "#/design-system";
+import { cellAt, inside, pixelTracks, snapSize, type Tracks } from "./drag";
+import {
+	type Arrangement,
+	hide,
+	type Item,
+	kindAt,
+	type Layout,
+	type LayoutKind,
+	moveTo,
+	resize,
+	type Size,
+	sameArrangement,
+	show,
+	sizeAt,
+	sizesFor,
+	TILE_IDS,
+	type TileId,
+} from "./layout";
+
+/** What's being dragged: a tile, a hidden tile's chip out of Hidden tiles, or a tile's corner. */
+export type DragMode = "tile" | "chip" | "resize";
+
+/** A drag as the page draws it. */
+export interface DragView {
+	mode: DragMode;
+	id: TileId;
+	/** The layout kind it started in: the grid shows `preview` for this kind only. */
+	kind: LayoutKind;
+	/** Where the tiles would be if it were let go now (the start, until it moves). */
+	preview: Arrangement;
+	/** The pointer is over Hidden tiles. */
+	overTray: boolean;
+	/** The hidden tiles when it started: Hidden tiles keeps listing them, so nothing jumps. */
+	hiddenAtStart: readonly TileId[];
+}
+
+/** Where focus goes once a drag's result is drawn. */
+export type DragFocus = { id: TileId; on: "title" | "addBack" };
+
+/** What a drag says, in the page's language. */
+export interface DragWords {
+	dragging: (title: string) => string;
+	resizing: (title: string) => string;
+	overHidden: (title: string) => string;
+	dropped: (title: string) => string;
+	resized: (title: string) => string;
+	hidden: (title: string) => string;
+	shown: (title: string) => string;
+	stillHidden: (title: string) => string;
+	cancelled: (title: string) => string;
+	dragStopped: (title: string) => string;
+}
+
+export interface TileDragOptions {
+	/** Arranging, on the desktop layout. */
+	enabled: boolean;
+	cols: BentoColumns | null;
+	layout: Layout;
+	/** Holds the grid and Hidden tiles (`[data-hidden-tiles]`). */
+	frame: RefObject<HTMLDivElement | null>;
+	titles: Record<TileId, string>;
+	words: DragWords;
+	/** Says a sentence in the page's status. */
+	say: (text: string) => void;
+	/** "Net worth, row 2 column 3, size small." for a tile in an order. */
+	where: (id: TileId, order: readonly Item[], at: BentoColumns) => string;
+	/** Keeps a kind's arrangement. */
+	commit: (kind: LayoutKind, arranged: Arrangement) => void;
+	/** Puts focus on the tile, or its Add back, once drawn. */
+	focus: (after: DragFocus) => void;
+	/** A drag began: a tile picked up with the keyboard is put down. */
+	onStart: () => void;
+}
+
+/** Why a drag stopped before it was let go. */
+export type DragStop = "escape" | "kind" | "storage";
+
+/** The pointer and what it holds, for the handlers; never read while rendering. */
+interface Session {
+	mode: DragMode;
+	id: TileId;
+	kind: LayoutKind;
+	start: Arrangement;
+	/** The pointer where it went down, and the page's scroll then. */
+	x0: number;
+	y0: number;
+	sx0: number;
+	sy0: number;
+	/** How far the pointer moved over the page (useMove's deltas). */
+	dx: number;
+	dy: number;
+	/** The pointer now, on screen. */
+	cx: number;
+	cy: number;
+	/** Where the tile was held: the pointer from its top-left corner. */
+	offX: number;
+	offY: number;
+	/** For a corner drag: the size drawn at the start, and a cell and its gap in pixels. */
+	size: Size;
+	pitch: { x: number; y: number };
+	/** Past the few pixels that tell a drag from a click. */
+	live: boolean;
+	/** Let go or stopped: later moves do nothing. */
+	done: boolean;
+	preview: Arrangement;
+	overTray: boolean;
+}
+
+/** Moves under this many pixels are a click, not a drag. */
+const SLOP = 4;
+/** Auto-scroll starts this near the window's top or bottom edge. */
+const EDGE = 48;
+/** The slide, as --motion-panel and --ease-standard. */
+const SLIDE = { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" };
+
+const isTile = (id: string | undefined): id is TileId =>
+	TILE_IDS.some((t) => t === id);
+
+/** The grid's list, once measured. */
+const gridOf = (frame: HTMLElement | null) =>
+	frame?.querySelector<HTMLElement>("ul[data-columns]") ?? null;
+
+const tilesOf = (grid: HTMLElement) => [
+	...grid.querySelectorAll<HTMLElement>(":scope > li[data-tile]"),
+];
+
+const tileIn = (grid: HTMLElement, id: TileId) =>
+	tilesOf(grid).find((li) => li.dataset.tile === id) ?? null;
+
+/** The grid's tracks as the browser drew them. */
+function tracksOf(grid: HTMLElement): Tracks {
+	const style = getComputedStyle(grid);
+	return {
+		cols: pixelTracks(style.gridTemplateColumns),
+		rows: pixelTracks(style.gridTemplateRows),
+		colGap: Number.parseFloat(style.columnGap) || 0,
+		rowGap: Number.parseFloat(style.rowGap) || 0,
+	};
+}
+
+/** Where each tile is on screen now, a slide in progress included. */
+function rectsOf(grid: HTMLElement) {
+	const at = new Map<string, { left: number; top: number }>();
+	for (const li of tilesOf(grid)) {
+		const box = li.getBoundingClientRect();
+		at.set(li.dataset.tile ?? "", { left: box.left, top: box.top });
+	}
+	return at;
+}
+
+/** Keeps the dragged tile under the pointer, wherever its own place is now. */
+function follow(grid: HTMLElement, s: Session) {
+	const li = tileIn(grid, s.id);
+	if (!li) return;
+	li.style.transform = "";
+	const box = li.getBoundingClientRect();
+	li.style.transform = `translate(${s.cx - s.offX - box.left}px, ${s.cy - s.offY - box.top}px)`;
+	li.style.zIndex = "30";
+	// Over Hidden tiles it's shown there, in place of under it.
+	li.style.visibility = s.overTray ? "hidden" : "";
+}
+
+/** Lets the dragged tile go back to its place in the grid (its layer stays up while it slides). */
+function unfollow(grid: HTMLElement | null, id: TileId) {
+	const li = grid ? tileIn(grid, id) : null;
+	if (!li) return;
+	li.style.transform = "";
+	li.style.visibility = "";
+}
+
+/**
+ * FLIP: each tile that moved starts where it was and slides to its place. With less motion, tiles
+ * are simply in their new places. The tile under the pointer isn't slid: it follows the pointer.
+ */
+function slide(
+	grid: HTMLElement,
+	was: Map<string, { left: number; top: number }>,
+	following: TileId | null,
+	reduce: boolean,
+) {
+	for (const li of tilesOf(grid)) {
+		const id = li.dataset.tile;
+		if (id === following) continue;
+		for (const animation of li.getAnimations?.() ?? []) animation.cancel();
+		const old = id ? was.get(id) : undefined;
+		const box = li.getBoundingClientRect();
+		const dx = old ? old.left - box.left : 0;
+		const dy = old ? old.top - box.top : 0;
+		const lifted = li.style.zIndex !== "";
+		if (reduce || typeof li.animate !== "function" || (!dx && !dy)) {
+			if (lifted) li.style.zIndex = "";
+			continue;
+		}
+		const animation = li.animate(
+			[{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+			SLIDE,
+		);
+		if (lifted) {
+			const drop = () => {
+				li.style.zIndex = "";
+			};
+			animation.onfinish = drop;
+			animation.oncancel = drop;
+		}
+	}
+}
+
+/**
+ * Desktop drag for the arranged grid. Give `frameProps` to the element that holds the grid and
+ * Hidden tiles; draw the grid from `drag.preview` while `drag` is set. Tiles are grabbed anywhere
+ * but their ⋯ menu; `[data-resize-handle=<id>]` starts a corner drag and `[data-hidden-chip=<id>]`
+ * drags a hidden tile out.
+ */
+export function useTileDrag({
+	enabled,
+	cols,
+	layout,
+	frame,
+	titles,
+	words,
+	say,
+	where,
+	commit,
+	focus,
+	onStart,
+}: TileDragOptions) {
+	const [drag, setDrag] = useState<DragView | null>(null);
+	const session = useRef<Session | null>(null);
+	// Where the tiles were just before a change, for the slide after it's drawn.
+	const before = useRef<Map<string, { left: number; top: number }> | null>(
+		null,
+	);
+	// A drag ends with a click on what it started on: that click isn't a press.
+	const swallowClick = useRef(false);
+
+	const view = (s: Session): DragView => ({
+		mode: s.mode,
+		id: s.id,
+		kind: s.kind,
+		preview: s.preview,
+		overTray: s.overTray,
+		hiddenAtStart: s.start.hidden,
+	});
+
+	/** A new preview or tray state: drawn, slid to, and said. */
+	const change = (s: Session, preview: Arrangement, overTray: boolean) => {
+		const moved = !sameArrangement(preview, s.preview);
+		const trayChanged = overTray !== s.overTray;
+		if (!moved && !trayChanged) return;
+		const grid = gridOf(frame.current);
+		if (moved && grid) before.current = rectsOf(grid);
+		s.preview = preview;
+		s.overTray = overTray;
+		setDrag(view(s));
+		if (cols === null) return;
+		const title = titles[s.id];
+		if (overTray) {
+			if (trayChanged) say(words.overHidden(title));
+		} else if (preview.order.some((i) => i.id === s.id))
+			say(where(s.id, preview.order, cols));
+	};
+
+	/** Works out the preview for the pointer where it is now. */
+	const update = () => {
+		const s = session.current;
+		if (!s?.live || s.done || cols === null) return;
+		const grid = gridOf(frame.current);
+		if (!grid) return;
+		if (s.mode === "resize") {
+			// Over the page, so a scroll while held counts as the pointer moving.
+			const dx = s.cx - s.x0 + (window.scrollX - s.sx0);
+			const dy = s.cy - s.y0 + (window.scrollY - s.sy0);
+			const size = snapSize(s.size, dx, dy, s.pitch, sizesFor(s.id, cols));
+			change(
+				s,
+				{ ...s.start, order: resize(s.start.order, s.id, size, cols) },
+				false,
+			);
+			return;
+		}
+		const tray =
+			frame.current
+				?.querySelector<HTMLElement>("[data-hidden-tiles]")
+				?.getBoundingClientRect() ?? null;
+		const overTray = inside(tray, s.cx, s.cy);
+		let preview: Arrangement;
+		if (overTray) {
+			// Over Hidden tiles the grid stays as it was (so the page's height, and Hidden tiles
+			// stuck to the top, stay put under the pointer); the tile shows in Hidden tiles instead.
+			// A hidden tile taken back over it leaves the grid as it was at the start.
+			preview = s.mode === "chip" ? s.start : s.preview;
+		} else {
+			const box = grid.getBoundingClientRect();
+			const { row, col } = cellAt(
+				s.cx - s.offX - box.left,
+				s.cy - s.offY - box.top,
+				tracksOf(grid),
+			);
+			const from = s.mode === "chip" ? show(s.start, s.id, s.kind) : s.start;
+			preview = { ...from, order: moveTo(from.order, s.id, row, col, cols) };
+		}
+		change(s, preview, overTray);
+		follow(grid, s);
+	};
+
+	const begin = (s: Session) => {
+		s.live = true;
+		onStart();
+		setDrag(view(s));
+		const title = titles[s.id];
+		say(s.mode === "resize" ? words.resizing(title) : words.dragging(title));
+	};
+
+	const finish = (s: Session) => {
+		s.done = true;
+		session.current = null;
+		swallowClick.current = true;
+		setTimeout(() => {
+			swallowClick.current = false;
+		}, 0);
+		const grid = gridOf(frame.current);
+		if (grid) before.current = rectsOf(grid);
+		unfollow(grid, s.id);
+		setDrag(null);
+		if (cols === null) return;
+		const title = titles[s.id];
+		const changed = !sameArrangement(s.preview, s.start);
+		const shownAt = () => where(s.id, s.preview.order, cols);
+		if (s.mode === "resize") {
+			if (changed) commit(s.kind, s.preview);
+			focus({ id: s.id, on: "title" });
+			say(`${words.resized(title)} ${shownAt()}`);
+			return;
+		}
+		const onGrid = s.preview.order.some((i) => i.id === s.id);
+		if (s.mode === "chip") {
+			if (s.overTray || !onGrid) {
+				focus({ id: s.id, on: "addBack" });
+				say(words.stillHidden(title));
+				return;
+			}
+			commit(s.kind, s.preview);
+			focus({ id: s.id, on: "title" });
+			say(`${words.shown(title)} ${shownAt()}`);
+			return;
+		}
+		if (s.overTray) {
+			commit(s.kind, hide(s.start, s.id));
+			focus({ id: s.id, on: "addBack" });
+			say(words.hidden(title));
+			return;
+		}
+		if (changed) commit(s.kind, s.preview);
+		focus({ id: s.id, on: "title" });
+		say(`${words.dropped(title)} ${shownAt()}`);
+	};
+
+	/** Stops a drag before it's let go: nothing changes, and it's said why. */
+	const stop = (why: DragStop) => {
+		const s = session.current;
+		if (!s?.live || s.done) return;
+		s.done = true;
+		session.current = null;
+		const grid = gridOf(frame.current);
+		if (grid) before.current = rectsOf(grid);
+		unfollow(grid, s.id);
+		setDrag(null);
+		const title = titles[s.id];
+		focus({ id: s.id, on: s.mode === "chip" ? "addBack" : "title" });
+		say(
+			s.mode === "chip"
+				? words.stillHidden(title)
+				: why === "kind"
+					? words.dragStopped(title)
+					: words.cancelled(title),
+		);
+	};
+
+	const { moveProps } = useMove({
+		onMove(event) {
+			if (event.pointerType === "keyboard") return;
+			const s = session.current;
+			if (!s || s.done) return;
+			s.dx += event.deltaX;
+			s.dy += event.deltaY;
+			s.cx = s.x0 + s.dx - (window.scrollX - s.sx0);
+			s.cy = s.y0 + s.dy - (window.scrollY - s.sy0);
+			if (!s.live) {
+				if (Math.hypot(s.cx - s.x0, s.cy - s.y0) < SLOP) return;
+				begin(s);
+			}
+			update();
+		},
+		onMoveEnd(event) {
+			if (event.pointerType === "keyboard") return;
+			const s = session.current;
+			if (!s || s.done) return;
+			if (!s.live) {
+				session.current = null;
+				return;
+			}
+			finish(s);
+		},
+	});
+
+	const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+		if (
+			!enabled ||
+			cols === null ||
+			event.button !== 0 ||
+			event.pointerType === "touch" ||
+			session.current?.live
+		)
+			return;
+		const target = event.target as Element;
+		// The tile's own controls, and the buttons around the grid, stay buttons.
+		if (target.closest("[data-tile-menu], button:not([data-tile-title])"))
+			return;
+		const grid = gridOf(frame.current);
+		if (!grid) return;
+		const kind = kindAt(cols);
+		const start = layout[kind];
+		const handle = target.closest<HTMLElement>("[data-resize-handle]");
+		const chip = target.closest<HTMLElement>("[data-hidden-chip]");
+		const li = target.closest<HTMLElement>("li[data-tile]");
+		let mode: DragMode;
+		let id: string | undefined;
+		if (handle) {
+			mode = "resize";
+			id = handle.dataset.resizeHandle;
+		} else if (chip) {
+			mode = "chip";
+			id = chip.dataset.hiddenChip;
+		} else if (li && li.parentElement === grid) {
+			mode = "tile";
+			id = li.dataset.tile;
+		} else return;
+		if (!isTile(id)) return;
+		if (
+			mode === "chip"
+				? !start.hidden.includes(id)
+				: !start.order.some((i) => i.id === id)
+		)
+			return;
+		const cell = tileIn(grid, id);
+		const box = cell?.getBoundingClientRect();
+		const item = start.order.find((i) => i.id === id);
+		const size = item ? sizeAt(item, cols) : { w: 1, h: 1 };
+		const tracks = tracksOf(grid);
+		session.current = {
+			mode,
+			id,
+			kind,
+			start,
+			x0: event.clientX,
+			y0: event.clientY,
+			sx0: window.scrollX,
+			sy0: window.scrollY,
+			dx: 0,
+			dy: 0,
+			cx: event.clientX,
+			cy: event.clientY,
+			// A hidden tile comes out held near its corner.
+			offX: mode === "tile" && box ? event.clientX - box.left : 24,
+			offY: mode === "tile" && box ? event.clientY - box.top : 24,
+			size: { w: size.w, h: size.h },
+			pitch: {
+				x: box ? (box.width + tracks.colGap) / size.w : 0,
+				y: box ? (box.height + tracks.rowGap) / size.h : 0,
+			},
+			live: false,
+			done: false,
+			preview: start,
+			overTray: mode === "chip",
+		};
+		moveProps.onPointerDown?.(event);
+	};
+
+	const onClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
+		if (!swallowClick.current) return;
+		swallowClick.current = false;
+		event.preventDefault();
+		event.stopPropagation();
+	};
+
+	// After each change is drawn: the others slide, and the dragged tile stays under the pointer.
+	useLayoutEffect(() => {
+		const was = before.current;
+		before.current = null;
+		const grid = gridOf(frame.current);
+		if (!grid) return;
+		const s = session.current;
+		const following = s?.live && !s.done && s.mode !== "resize" ? s : null;
+		if (was) slide(grid, was, following?.id ?? null, isMotionReduced());
+		if (following) follow(grid, following);
+	});
+
+	const live = drag !== null;
+	const onKey = useEffectEvent((event: KeyboardEvent) => {
+		if (event.key !== "Escape") return;
+		event.preventDefault();
+		event.stopPropagation();
+		stop("escape");
+	});
+	// Near the window's top or bottom edge, the page scrolls, and the drag goes on with it.
+	const onFrame = useEffectEvent(() => {
+		const s = session.current;
+		// Not while over Hidden tiles: it sticks to the top while a tile is dragged, so scrolling
+		// there would carry the page, and then Hidden tiles, away from the pointer.
+		if (!s?.live || s.done || s.overTray) return;
+		const by =
+			s.cy < EDGE
+				? -Math.ceil((EDGE - s.cy) / 4)
+				: s.cy > window.innerHeight - EDGE
+					? Math.ceil((s.cy - (window.innerHeight - EDGE)) / 4)
+					: 0;
+		if (by === 0) return;
+		const was = window.scrollY;
+		window.scrollBy({ top: by, behavior: "instant" });
+		if (window.scrollY !== was) update();
+	});
+	useEffect(() => {
+		if (!live) return;
+		const onKeyDown = (event: KeyboardEvent) => onKey(event);
+		window.addEventListener("keydown", onKeyDown, true);
+		let handle = requestAnimationFrame(function tick() {
+			onFrame();
+			handle = requestAnimationFrame(tick);
+		});
+		return () => {
+			window.removeEventListener("keydown", onKeyDown, true);
+			cancelAnimationFrame(handle);
+		};
+	}, [live]);
+
+	return {
+		drag,
+		frameProps: { onPointerDown, onClickCapture },
+		stop,
+	};
+}

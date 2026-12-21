@@ -1,0 +1,714 @@
+// Dragging Your map's tiles with a mouse on wider grids (#425; spec #415 "Arrange mode UI"): the
+// tile follows the pointer and the dashed "Drops here" shows where it lands, and it lands there;
+// Escape puts it back; the corner handle snaps to allowed sizes; Hidden tiles takes a tile and
+// gives it back; the others slide, unless motion is reduced (the device's or Petawang's Less
+// motion); a drag that crosses 840px stops with nothing changed; axe finds nothing mid-drag; no
+// drag on phone layouts (that's #426). Each result is said in English and Malay, and focus stays
+// on the tile. The CSP (placement by style properties only) is checked on every test by the
+// fixture.
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { savedRecord } from "./map";
+import { SALARY_KEY, setTextSize } from "./page";
+
+const COMMITMENTS_KEY = "petawang-commitments";
+const LAYOUT_KEY = "petawang-map-layout";
+
+const SOME = [
+	{ id: 1, kind: "car", amount: 115_483, name: "", enteredIn: "2026-12" },
+	{ id: 2, kind: "rent", amount: 100_000, name: "" },
+];
+
+const WORDS = {
+	"": {
+		start: "Arrange tiles",
+		hidden: "Hidden tiles",
+		spot: "Drops here",
+		dropToHide: "Let go here to hide the tile.",
+		buffer: "Safety buffer",
+		networth: "Net worth",
+		takehome: "Take-home",
+		dragging: (t: string) =>
+			`${t} picked up. Let go to put it down, or press Escape to put it back.`,
+		dropped: (t: string) => `${t} put down.`,
+		where: (t: string, r: number, c: number, s: string) =>
+			`${t}, row ${r} column ${c}, size ${s}.`,
+		cancelled: (t: string) => `Move cancelled. ${t} is back where it was.`,
+		overHidden: (t: string) => `Let go to hide ${t}.`,
+		hiddenSaid: (t: string) => `${t} hidden. It's in Hidden tiles.`,
+		shown: (t: string) => `${t} added back.`,
+		stillHidden: (t: string) => `${t} stays hidden.`,
+		resized: (t: string) => `${t} resized.`,
+		dragStopped: (t: string) =>
+			`${t} is back where it was, because the screen's width changed the layout.`,
+		addBack: (t: string) => `Add back ${t}`,
+		small: "small",
+		large: "large",
+	},
+	"/ms": {
+		start: "Susun petak",
+		hidden: "Petak tersembunyi",
+		spot: "Diletakkan di sini",
+		dropToHide: "Lepaskan di sini untuk menyembunyikan petak.",
+		buffer: "Simpanan kecemasan",
+		networth: "Nilai bersih",
+		takehome: "Gaji bersih",
+		dragging: (t: string) =>
+			`${t} diangkat. Lepaskan untuk meletakkannya, atau tekan Escape untuk mengembalikannya.`,
+		dropped: (t: string) => `${t} diletakkan.`,
+		where: (t: string, r: number, c: number, s: string) =>
+			`${t}, baris ${r} lajur ${c}, saiz ${s}.`,
+		cancelled: (t: string) => `${t} dikembalikan ke tempat asalnya.`,
+		overHidden: (t: string) => `Lepaskan untuk menyembunyikan ${t}.`,
+		hiddenSaid: (t: string) =>
+			`${t} disembunyikan dan dialihkan ke Petak tersembunyi.`,
+		shown: (t: string) => `${t} dipaparkan semula.`,
+		stillHidden: (t: string) => `${t} kekal disembunyikan.`,
+		resized: (t: string) => `Saiz ${t} ditukar.`,
+		dragStopped: (t: string) =>
+			`${t} dikembalikan ke tempat asalnya kerana susunan petak berubah mengikut lebar skrin.`,
+		addBack: (t: string) => `Papar semula ${t}`,
+		small: "kecil",
+		large: "besar",
+	},
+} as const;
+
+async function seed(page: Page) {
+	await page.addInitScript(
+		([salaryKey, record, linesKey, list]) => {
+			if (sessionStorage.getItem("seeded")) return;
+			sessionStorage.setItem("seeded", "1");
+			localStorage.setItem(salaryKey, record);
+			localStorage.setItem(linesKey, list);
+		},
+		[
+			SALARY_KEY,
+			savedRecord({ salary: 500_000, zakat: false }),
+			COMMITMENTS_KEY,
+			JSON.stringify({ lines: SOME }),
+		] as const,
+	);
+}
+
+const grid = (page: Page) => page.locator("ul:has(> li[data-tile])");
+
+async function openArranging(page: Page, prefix: "" | "/ms" = "") {
+	await page.goto(`${prefix}/map`);
+	await page.getByRole("contentinfo").waitFor();
+	await expect(grid(page)).toHaveAttribute("data-columns", /^[1-4]$/);
+	await page.evaluate(() => document.fonts.ready);
+	await page.getByRole("button", { name: WORDS[prefix].start }).click();
+}
+
+const status = (page: Page) =>
+	page.locator('[role="status"][data-arrange-status]');
+const tile = (page: Page, id: string) => page.locator(`li[data-tile="${id}"]`);
+const spot = (page: Page) => page.locator("li[data-drop-spot]");
+const kept = (page: Page) =>
+	page.evaluate((key) => localStorage.getItem(key), LAYOUT_KEY);
+
+/** The tiles in DOM order (Tab's), and in the order they're seen (row, then column). */
+const orders = (page: Page) =>
+	grid(page).evaluate((ul) => {
+		const tiles = [
+			...ul.querySelectorAll<HTMLElement>(":scope > li[data-tile]"),
+		];
+		const dom = tiles.map((li) => li.dataset.tile);
+		const seen = tiles
+			.map((li) => ({ id: li.dataset.tile, box: li.getBoundingClientRect() }))
+			.sort(
+				(a, b) =>
+					Math.round(a.box.top) - Math.round(b.box.top) ||
+					a.box.left - b.box.left,
+			)
+			.map((t) => t.id);
+		return { dom, seen };
+	});
+
+/** A box on the page (scrolling aside), without the transform a drag or a slide puts on it. */
+const pageBox = (locator: Locator) =>
+	locator.evaluate((el) => {
+		const r = el.getBoundingClientRect();
+		const m = new DOMMatrix(getComputedStyle(el).transform);
+		return {
+			x: Math.round(r.left - m.e + window.scrollX),
+			y: Math.round(r.top - m.f + window.scrollY),
+			w: Math.round(r.width),
+			h: Math.round(r.height),
+		};
+	});
+
+/** A box from the grid's top-left, without the transform a drag or a slide puts on it. */
+const gridBox = (locator: Locator) =>
+	locator.evaluate((el) => {
+		const r = el.getBoundingClientRect();
+		const g = (el.parentElement as HTMLElement).getBoundingClientRect();
+		const m = new DOMMatrix(getComputedStyle(el).transform);
+		return {
+			x: Math.round(r.left - m.e - g.left),
+			y: Math.round(r.top - m.f - g.top),
+			w: Math.round(r.width),
+			h: Math.round(r.height),
+		};
+	});
+
+/** A box in the window, without the transform a drag or a slide puts on it. */
+const box = (locator: Locator) =>
+	locator.evaluate((el) => {
+		const r = el.getBoundingClientRect();
+		const m = new DOMMatrix(getComputedStyle(el).transform);
+		return {
+			x: Math.round(r.left - m.e),
+			y: Math.round(r.top - m.f),
+			w: Math.round(r.width),
+			h: Math.round(r.height),
+		};
+	});
+
+/** Presses on a tile's body (not its title or ⋯) and moves, in steps, by `dx`, `dy`. */
+async function pickUp(page: Page, id: string) {
+	const b = await box(tile(page, id));
+	const at = { x: b.x + b.w / 2, y: b.y + b.h - 24 };
+	// Well inside the window: near its edges the page scrolls while dragging.
+	const view = page.viewportSize();
+	expect(at.y, `${id} is in view`).toBeLessThan((view?.height ?? 0) - 60);
+	await page.mouse.move(at.x, at.y);
+	await page.mouse.down();
+	return at;
+}
+
+/** Moves the mouse, held, to put the held tile's top-left on `target`'s top-left. */
+async function moveOnto(
+	page: Page,
+	from: { x: number; y: number },
+	held: { x: number; y: number },
+	target: { x: number; y: number },
+) {
+	const to = {
+		x: target.x + (from.x - held.x),
+		y: target.y + (from.y - held.y),
+	};
+	await page.mouse.move(to.x, to.y, { steps: 12 });
+	return to;
+}
+
+/** Waits for any slide to end. */
+const settled = (page: Page) =>
+	page.evaluate(() =>
+		Promise.all(
+			document.getAnimations().map((a) => a.finished.catch(() => {})),
+		),
+	);
+
+for (const prefix of ["", "/ms"] as const) {
+	const W = WORDS[prefix];
+	test(`${prefix || "/en"}: drag a tile: it follows the pointer, "Drops here" shows where it lands, it lands there; said, focus on it, kept; DOM follows what's seen`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 1400 });
+		await seed(page);
+		await openArranging(page, prefix);
+		await expect(grid(page)).toHaveAttribute("data-columns", "4");
+		const held = await box(tile(page, "buffer"));
+		const target = await box(tile(page, "networth"));
+		const from = await pickUp(page, "buffer");
+		await page.mouse.move(from.x + 10, from.y + 10, { steps: 3 });
+		await expect(status(page)).toHaveText(W.dragging(W.buffer));
+		const to = await moveOnto(page, from, held, target);
+		await expect(spot(page)).toBeVisible();
+		await expect(spot(page)).toHaveText(W.spot);
+		await expect(spot(page)).toHaveAttribute("aria-hidden", "true");
+		// The tile is under the pointer, where it was held.
+		const under = await tile(page, "buffer").boundingBox();
+		expect(Math.abs((under?.x ?? 0) - (to.x - (from.x - held.x)))).toBeLessThan(
+			2,
+		);
+		expect(Math.abs((under?.y ?? 0) - (to.y - (from.y - held.y)))).toBeLessThan(
+			2,
+		);
+		await settled(page);
+		const landing = await pageBox(spot(page));
+		await expect(status(page)).toContainText(W.buffer);
+		expect(await kept(page)).toBeNull();
+		await page.mouse.up();
+		await expect(spot(page)).toHaveCount(0);
+		await settled(page);
+		expect(await pageBox(tile(page, "buffer"))).toEqual(landing);
+		await expect(status(page)).toContainText(W.dropped(W.buffer));
+		await expect(
+			tile(page, "buffer").locator("[data-tile-title]"),
+		).toBeFocused();
+		await expect(
+			tile(page, "buffer").locator("[data-tile-title]"),
+		).toHaveAttribute("aria-pressed", "false");
+		const { dom, seen } = await orders(page);
+		expect(dom).toEqual(seen);
+		expect(dom.indexOf("buffer")).toBeGreaterThan(dom.indexOf("networth") - 1);
+		const saved = JSON.parse((await kept(page)) ?? "null");
+		expect(saved?.desktop.order.map((i: { id: string }) => i.id)).toEqual(dom);
+		expect(saved?.phone.order.map((i: { id: string }) => i.id)).toEqual([
+			"left",
+			"takehome",
+			"buffer",
+			"retire",
+			"owe",
+			"networth",
+			"tax",
+		]);
+	});
+
+	test(`${prefix || "/en"}: Escape mid-drag puts the tile back, said, nothing kept; letting go after does nothing`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 1400 });
+		await seed(page);
+		await openArranging(page, prefix);
+		const start = await orders(page);
+		const was = await pageBox(tile(page, "buffer"));
+		const inGrid = await gridBox(tile(page, "buffer"));
+		const held = await box(tile(page, "buffer"));
+		const target = await box(tile(page, "networth"));
+		const from = await pickUp(page, "buffer");
+		await moveOnto(page, from, held, target);
+		await expect(spot(page)).toBeVisible();
+		// Mid-drag the DOM keeps its order; the drop spot is somewhere else.
+		expect((await orders(page)).dom).toEqual(start.dom);
+		await settled(page);
+		expect(await gridBox(spot(page))).not.toEqual(inGrid);
+		await page.keyboard.press("Escape");
+		await expect(status(page)).toHaveText(W.cancelled(W.buffer));
+		await expect(spot(page)).toHaveCount(0);
+		await page.mouse.move(target.x + 200, target.y + 100, { steps: 4 });
+		await page.mouse.up();
+		expect((await orders(page)).dom).toEqual(start.dom);
+		await settled(page);
+		expect(await pageBox(tile(page, "buffer"))).toEqual(was);
+		expect(await kept(page)).toBeNull();
+		await expect(
+			tile(page, "buffer").locator("[data-tile-title]"),
+		).toBeFocused();
+		await expect(status(page)).toHaveText(W.cancelled(W.buffer));
+	});
+
+	test(`${prefix || "/en"}: the corner handle snaps only to allowed sizes, said and kept; 44px at least, beside nothing`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 1400 });
+		await seed(page);
+		await openArranging(page, prefix);
+		const handle = page.locator('[data-resize-handle="takehome"]');
+		const h = await handle.boundingBox();
+		expect(h && h.width >= 44 && h.height >= 44).toBe(true);
+		const t = await box(tile(page, "takehome"));
+		const cellW = t.w / 2;
+		// Take-home is 2x1: half a column narrower snaps to 1x1 (small).
+		const at = { x: (h?.x ?? 0) + 22, y: (h?.y ?? 0) + 22 };
+		await page.mouse.move(at.x, at.y);
+		await page.mouse.down();
+		await page.mouse.move(at.x - cellW * 0.8, at.y, { steps: 8 });
+		await expect(status(page)).toContainText(
+			W.where(W.takehome, 1, 3, W.small),
+		);
+		// Up and left past any size: stays at the smallest allowed (no 0x0, no 1x2).
+		await page.mouse.move(at.x - cellW * 3, at.y - 400, { steps: 8 });
+		const small = await box(tile(page, "takehome"));
+		expect(Math.round(small.w)).toBeLessThan(Math.round(cellW + 2));
+		await page.mouse.up();
+		await expect(status(page)).toHaveText(
+			`${W.resized(W.takehome)} ${W.where(W.takehome, 1, 3, W.small)}`,
+		);
+		await expect(
+			tile(page, "takehome").locator("[data-tile-title]"),
+		).toBeFocused();
+		let saved = JSON.parse((await kept(page)) ?? "null");
+		expect(
+			saved?.desktop.order.find((i: { id: string }) => i.id === "takehome"),
+		).toEqual({ id: "takehome", w: 1, h: 1 });
+		// Down and right: 2x2 (large), never Full width, which Take-home doesn't have.
+		await settled(page);
+		const h2 = await handle.boundingBox();
+		const at2 = { x: (h2?.x ?? 0) + 22, y: (h2?.y ?? 0) + 22 };
+		await page.mouse.move(at2.x, at2.y);
+		await page.mouse.down();
+		await page.mouse.move(at2.x + cellW * 3, at2.y + small.h, { steps: 10 });
+		await page.mouse.up();
+		await expect(status(page)).toContainText(W.resized(W.takehome));
+		await expect(status(page)).toContainText(W.large);
+		saved = JSON.parse((await kept(page)) ?? "null");
+		expect(
+			saved?.desktop.order.find((i: { id: string }) => i.id === "takehome"),
+		).toEqual({ id: "takehome", w: 2, h: 2 });
+		// Escape mid-resize puts the size back.
+		await settled(page);
+		const h3 = await handle.boundingBox();
+		const at3 = { x: (h3?.x ?? 0) + 22, y: (h3?.y ?? 0) + 22 };
+		await page.mouse.move(at3.x, at3.y);
+		await page.mouse.down();
+		await page.mouse.move(at3.x - cellW * 2, at3.y - 300, { steps: 8 });
+		await page.keyboard.press("Escape");
+		await page.mouse.up();
+		await expect(status(page)).toHaveText(W.cancelled(W.takehome));
+		expect(JSON.parse((await kept(page)) ?? "null")).toEqual(saved);
+	});
+
+	test(`${prefix || "/en"}: drag a tile onto Hidden tiles to hide it, then drag it out onto the grid to bring it back there; Hidden tiles stays in view while dragging`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 700 });
+		await seed(page);
+		await openArranging(page, prefix);
+		const tray = page.locator("[data-hidden-tiles]");
+		await expect(tray).toHaveCSS("position", "static");
+		// Scroll so the tray is off screen, then pick up Net worth.
+		await tile(page, "networth").evaluate((li) =>
+			li.scrollIntoView({ block: "center" }),
+		);
+		await expect(tray).not.toBeInViewport();
+		const from = await pickUp(page, "networth");
+		await page.mouse.move(from.x + 10, from.y + 10, { steps: 3 });
+		await expect(tray).toHaveCSS("position", "sticky");
+		await expect(tray.getByText(W.dropToHide)).toBeVisible();
+		await expect(tray).toBeInViewport();
+		const trayBox = await tray.boundingBox();
+		await page.mouse.move(
+			(trayBox?.x ?? 0) + 40,
+			(trayBox?.y ?? 0) + (trayBox?.height ?? 0) / 2,
+			{ steps: 12 },
+		);
+		await expect(tray).toHaveAttribute("data-drop-over", "");
+		await expect(status(page)).toHaveText(W.overHidden(W.networth));
+		await expect(spot(page)).toHaveCount(0);
+		// The tile shows in Hidden tiles, not under it.
+		await expect(tile(page, "networth")).toBeHidden();
+		await expect(tray.locator('[data-hidden-ghost="networth"]')).toHaveText(
+			W.networth,
+		);
+		await page.mouse.up();
+		await expect(tile(page, "networth")).toHaveCount(0);
+		await expect(status(page)).toHaveText(W.hiddenSaid(W.networth));
+		const addBack = tray.getByRole("button", { name: W.addBack(W.networth) });
+		await expect(addBack).toBeFocused();
+		await expect(tray).toHaveCSS("position", "static");
+		// Out again, onto the first cell of the grid's second row, in a taller window.
+		await page.setViewportSize({ width: 1440, height: 1400 });
+		await page.evaluate(() => window.scrollTo(0, 0));
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+		await settled(page);
+		const chip = page.locator('[data-hidden-chip="networth"]');
+		const c = await chip.boundingBox();
+		const target = await box(tile(page, "retire"));
+		const cx = (c?.x ?? 0) + 30;
+		const cy = (c?.y ?? 0) + (c?.height ?? 0) / 2;
+		await page.mouse.move(cx, cy);
+		await page.mouse.down();
+		// Held 24px from its corner, like the chip's grip.
+		await page.mouse.move(target.x + 24, target.y + 24, { steps: 14 });
+		await expect(spot(page)).toBeVisible();
+		await settled(page);
+		// From the grid: Hidden tiles gets shorter once the tile's out of it, and the grid moves up.
+		const landing = await gridBox(spot(page));
+		await page.mouse.up();
+		await expect(tile(page, "networth")).toHaveCount(1);
+		await settled(page);
+		expect(await gridBox(tile(page, "networth"))).toEqual(landing);
+		await expect(status(page)).toContainText(W.shown(W.networth));
+		await expect(
+			tile(page, "networth").locator("[data-tile-title]"),
+		).toBeFocused();
+		const { dom, seen } = await orders(page);
+		expect(dom).toEqual(seen);
+		// Back in view: kept, or, where it lands in its usual place, nothing to keep.
+		const back = await kept(page);
+		if (back !== null) expect(JSON.parse(back).desktop.hidden).toEqual([]);
+		// Out, then back onto Hidden tiles: it stays hidden.
+		await tile(page, "networth").evaluate((li) =>
+			li.scrollIntoView({ block: "center" }),
+		);
+		const from2 = await pickUp(page, "networth");
+		await page.mouse.move(from2.x + 8, from2.y + 8, { steps: 2 });
+		const tb = await tray.boundingBox();
+		await page.mouse.move((tb?.x ?? 0) + 40, (tb?.y ?? 0) + 20, {
+			steps: 10,
+		});
+		await page.mouse.up();
+		await expect(tile(page, "networth")).toHaveCount(0);
+		const chip2 = await chip.boundingBox();
+		await page.mouse.move((chip2?.x ?? 0) + 30, (chip2?.y ?? 0) + 20);
+		await page.mouse.down();
+		const g = await box(grid(page));
+		await page.mouse.move(g.x + 40, g.y + 40, { steps: 10 });
+		await expect(spot(page)).toBeVisible();
+		const tb2 = await tray.boundingBox();
+		await page.mouse.move((tb2?.x ?? 0) + 200, (tb2?.y ?? 0) + 20, {
+			steps: 10,
+		});
+		await expect(spot(page)).toHaveCount(0);
+		await page.mouse.up();
+		await expect(status(page)).toHaveText(W.stillHidden(W.networth));
+		await expect(tile(page, "networth")).toHaveCount(0);
+		await expect(addBack).toBeFocused();
+	});
+
+	test(`${prefix || "/en"}: a drag at 900px when the window narrows to 600px stops, said, nothing changed; letting go does nothing`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 900, height: 1400 });
+		await seed(page);
+		await openArranging(page, prefix);
+		await expect(grid(page)).toHaveAttribute("data-columns", "3");
+		const held = await box(tile(page, "buffer"));
+		const target = await box(tile(page, "networth"));
+		const from = await pickUp(page, "buffer");
+		await moveOnto(page, from, held, target);
+		await expect(spot(page)).toBeVisible();
+		await page.setViewportSize({ width: 600, height: 900 });
+		await expect(grid(page)).toHaveAttribute("data-columns", "2");
+		await expect(status(page)).toHaveText(W.dragStopped(W.buffer));
+		await expect(spot(page)).toHaveCount(0);
+		await page.mouse.move(100, 400, { steps: 5 });
+		await page.mouse.up();
+		expect(await kept(page)).toBeNull();
+		await expect(status(page)).toHaveText(W.dragStopped(W.buffer));
+		await expect(
+			tile(page, "buffer").locator("[data-tile-title]"),
+		).toBeFocused();
+		const transform = await tile(page, "buffer").evaluate(
+			(li) => li.style.transform,
+		);
+		expect(transform).toBe("");
+	});
+}
+
+for (const motion of ["device", "app"] as const)
+	test(`no sliding with less motion (${motion === "device" ? "the device's reduced motion" : "Petawang's Less motion"}); tiles slide with full motion`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 1400 });
+		await seed(page);
+		if (motion === "device")
+			await page.emulateMedia({ reducedMotion: "reduce" });
+		else
+			await page.addInitScript(() =>
+				localStorage.setItem("petawang-motion", "reduced"),
+			);
+		await openArranging(page);
+		const slides = () =>
+			page.evaluate(
+				() =>
+					document
+						.getAnimations()
+						.filter(
+							(a) =>
+								(a.effect as KeyframeEffect | null)?.target instanceof
+								HTMLLIElement,
+						).length,
+			);
+		const held = await box(tile(page, "buffer"));
+		const target = await box(tile(page, "networth"));
+		const from = await pickUp(page, "buffer");
+		await moveOnto(page, from, held, target);
+		await expect(spot(page)).toBeVisible();
+		expect(await slides()).toBe(0);
+		await page.mouse.up();
+		expect(await slides()).toBe(0);
+		// The same drag with full motion slides: the check above can fail.
+		await page.evaluate(() => {
+			localStorage.setItem("petawang-motion", "full");
+			document.documentElement.setAttribute("data-motion", "full");
+		});
+		const held2 = await box(tile(page, "takehome"));
+		const target2 = await box(tile(page, "owe"));
+		const from2 = await pickUp(page, "takehome");
+		let seen = 0;
+		const to = {
+			x: from2.x + (target2.x - held2.x),
+			y: from2.y + (target2.y - held2.y),
+		};
+		for (let i = 1; i <= 12; i++) {
+			await page.mouse.move(
+				from2.x + ((to.x - from2.x) * i) / 12,
+				from2.y + ((to.y - from2.y) * i) / 12,
+			);
+			seen = Math.max(seen, await slides());
+		}
+		await page.mouse.up();
+		expect(seen).toBeGreaterThan(0);
+	});
+
+test("a click on a title without moving still picks it up (the keyboard path); a drag that ends on the title doesn't", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 1400 });
+	await seed(page);
+	await openArranging(page);
+	const title = tile(page, "buffer").locator("[data-tile-title]");
+	await title.click();
+	await expect(title).toHaveAttribute("aria-pressed", "true");
+	await title.click();
+	await expect(title).toHaveAttribute("aria-pressed", "false");
+	// Pressed on the title, dragged a little, let go on it: a drag, not a press.
+	const t = await title.boundingBox();
+	const at = { x: (t?.x ?? 0) + 20, y: (t?.y ?? 0) + (t?.height ?? 0) / 2 };
+	await page.mouse.move(at.x, at.y);
+	await page.mouse.down();
+	await page.mouse.move(at.x + 12, at.y + 4, { steps: 4 });
+	await page.mouse.move(at.x, at.y, { steps: 4 });
+	await page.mouse.up();
+	await expect(status(page)).toContainText("Safety buffer put down.");
+	await expect(title).toHaveAttribute("aria-pressed", "false");
+});
+
+for (const [width, text] of [
+	[1160, 100],
+	[1280, 100],
+	[1440, 100],
+	[1160, 200],
+	[1280, 200],
+	[1440, 200],
+] as const)
+	test(`${width}px at ${text}% text: ${text === 100 ? "a drag lands on its drop spot, handles 44px inside their tiles" : "the phone layout: no drag, no handles, the title still picks up"}`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 1700 });
+		await setTextSize(page, text);
+		await seed(page);
+		await openArranging(page);
+		const cols = Number(await grid(page).getAttribute("data-columns"));
+		if (text === 200) {
+			expect(cols).toBeLessThanOrEqual(2);
+			await expect(page.locator("[data-resize-handle]")).toHaveCount(0);
+			await expect(page.locator("[data-drag-help]")).toHaveCount(0);
+			const start = await orders(page);
+			const b = await box(tile(page, "buffer"));
+			await page.mouse.move(b.x + b.w / 2, b.y + b.h - 20);
+			await page.mouse.down();
+			await page.mouse.move(b.x + b.w / 2 + 150, b.y + 300, { steps: 10 });
+			await expect(spot(page)).toHaveCount(0);
+			await page.mouse.up();
+			expect((await orders(page)).dom).toEqual(start.dom);
+			expect(await kept(page)).toBeNull();
+			const title = tile(page, "buffer").locator("[data-tile-title]");
+			await title.click();
+			await expect(title).toHaveAttribute("aria-pressed", "true");
+			return;
+		}
+		expect(cols).toBeGreaterThanOrEqual(3);
+		for (const handle of await page.locator("[data-resize-handle]").all()) {
+			const h = await handle.boundingBox();
+			const id = await handle.getAttribute("data-resize-handle");
+			const t = await box(tile(page, id ?? ""));
+			expect(h && h.width >= 44 && h.height >= 44).toBe(true);
+			expect(
+				h &&
+					h.x >= t.x - 0.5 &&
+					h.y >= t.y - 0.5 &&
+					h.x + h.width <= t.x + t.w + 0.5 &&
+					h.y + h.height <= t.y + t.h + 0.5,
+			).toBe(true);
+		}
+		const held = await box(tile(page, "tax"));
+		const target = await box(tile(page, "takehome"));
+		const from = await pickUp(page, "tax");
+		await moveOnto(page, from, held, target);
+		await expect(spot(page)).toBeVisible();
+		await settled(page);
+		const landing = await pageBox(spot(page));
+		await page.mouse.up();
+		await settled(page);
+		expect(await pageBox(tile(page, "tax"))).toEqual(landing);
+		const { dom, seen } = await orders(page);
+		expect(dom).toEqual(seen);
+	});
+
+test("phone width (390px): a mouse drag moves nothing and draws no drop spot (press-and-hold is #426)", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 900 });
+	await seed(page);
+	await openArranging(page);
+	await expect(grid(page)).toHaveAttribute("data-columns", "2");
+	await expect(page.locator("[data-hidden-chip]")).toHaveCount(0);
+	const start = await orders(page);
+	const b = await box(tile(page, "buffer"));
+	await page.mouse.move(b.x + b.w / 2, b.y + b.h - 20);
+	await page.mouse.down();
+	await page.mouse.move(b.x + 200, b.y + 300, { steps: 10 });
+	await expect(spot(page)).toHaveCount(0);
+	await page.mouse.up();
+	expect((await orders(page)).dom).toEqual(start.dom);
+	expect(await kept(page)).toBeNull();
+});
+
+const AXE = readFileSync(
+	join(import.meta.dirname, "../node_modules/axe-core/axe.min.js"),
+	"utf8",
+);
+
+for (const prefix of ["", "/ms"] as const)
+	test(`${prefix || "/en"}: axe finds nothing mid-drag: over the grid with the drop spot, and over Hidden tiles; light and dark`, async ({
+		browser,
+	}) => {
+		test.setTimeout(120_000);
+		const found: string[] = [];
+		for (const theme of ["light", "dark"] as const) {
+			const context = await browser.newContext({ bypassCSP: true });
+			const page = await context.newPage();
+			// Tall enough that nothing is near the window's edge, where the page scrolls mid-drag.
+			await page.setViewportSize({ width: 1440, height: 1700 });
+			await page.addInitScript(
+				([key, value]) => localStorage.setItem(key, value),
+				["petawang-theme", theme],
+			);
+			await seed(page);
+			await openArranging(page, prefix);
+			const held = await box(tile(page, "buffer"));
+			const target = await box(tile(page, "networth"));
+			const from = await pickUp(page, "buffer");
+			await moveOnto(page, from, held, target);
+			await expect(spot(page)).toBeVisible();
+			await settled(page);
+			await page.addScriptTag({ content: AXE });
+			const run = () =>
+				page.evaluate(async () => {
+					const result = await (
+						window as unknown as {
+							axe: {
+								run: (options: object) => Promise<{
+									violations: {
+										id: string;
+										nodes: { target: unknown[] }[];
+									}[];
+								}>;
+							};
+						}
+					).axe.run({
+						runOnly: {
+							type: "tag",
+							values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+						},
+					});
+					return result.violations.map(
+						(v) =>
+							`${v.id} (${v.nodes.map((n) => JSON.stringify(n.target)).join(", ")})`,
+					);
+				});
+			for (const v of await run()) found.push(`${theme} over the grid: ${v}`);
+			const tray = await page.locator("[data-hidden-tiles]").boundingBox();
+			await page.mouse.move((tray?.x ?? 0) + 40, (tray?.y ?? 0) + 20, {
+				steps: 8,
+			});
+			await expect(page.locator("[data-hidden-tiles]")).toHaveAttribute(
+				"data-drop-over",
+				"",
+			);
+			for (const v of await run())
+				found.push(`${theme} over Hidden tiles: ${v}`);
+			await page.keyboard.press("Escape");
+			await page.mouse.up();
+			await context.close();
+		}
+		expect(found).toEqual([]);
+	});

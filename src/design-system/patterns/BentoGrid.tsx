@@ -43,7 +43,23 @@ export interface BentoGridProps {
 	"aria-label"?: string;
 	/** Adds to the grid's styles. */
 	className?: string;
+	/**
+	 * A mark drawn under the tiles at one place, at the column count measured now: where a dragged
+	 * tile will land. Hidden from screen readers (what's said comes from the page), and drawn only
+	 * once the grid is measured.
+	 */
+	spot?: { at: BentoPlace; children: ReactNode };
+	/**
+	 * `given` keeps `items` in the DOM in the order given, not reading order: for a drag in
+	 * progress, so tiles aren't moved in the DOM (which restarts their CSS animations) at each step.
+	 * Placement still follows `at`. @default "reading"
+	 */
+	order?: "reading" | "given";
 }
+
+/** A cell: placed and shown by the custom properties `cellStyle` sets, for the count in use. */
+const CELL =
+	"flex min-w-0 [display:var(--bento-display-1,flex)] @bento-2/bento:[display:var(--bento-display-2,flex)] @bento-3/bento:[display:var(--bento-display-3,flex)] @bento-4/bento:[display:var(--bento-display-4,flex)] [grid-column:var(--bento-col-1)] [grid-row:var(--bento-row-1)] @bento-2/bento:[grid-column:var(--bento-col-2)] @bento-2/bento:[grid-row:var(--bento-row-2)] @bento-3/bento:[grid-column:var(--bento-col-3)] @bento-3/bento:[grid-row:var(--bento-row-3)] @bento-4/bento:[grid-column:var(--bento-col-4)] @bento-4/bento:[grid-row:var(--bento-row-4)] *:flex-1";
 
 /** CSS `grid-column` / `grid-row` for a place: "2 / span 2". */
 const span = (start: number, size: number) => `${start + 1} / span ${size}`;
@@ -129,6 +145,8 @@ export function BentoGrid({
 	"aria-label": label,
 	className,
 	onColumns,
+	spot,
+	order = "reading",
 }: BentoGridProps) {
 	const listRef = useRef<HTMLUListElement>(null);
 	const [cols, setCols] = useState<BentoColumns | null>(null);
@@ -146,7 +164,9 @@ export function BentoGrid({
 	const ordered =
 		cols === null
 			? items
-			: bentoReadingOrder(items, cols).filter((item) => item.at[cols]);
+			: (order === "given" ? items : bentoReadingOrder(items, cols)).filter(
+					(item) => item.at[cols],
+				);
 	return (
 		<div
 			className={["@container/bento w-full", className]
@@ -159,13 +179,21 @@ export function BentoGrid({
 				data-columns={cols ?? undefined}
 				className="grid auto-rows-[minmax(9.5rem,auto)] grid-cols-1 gap-3 @bento-2/bento:grid-cols-2 @bento-3/bento:grid-cols-3 @bento-4/bento:grid-cols-4"
 			>
-				{ordered.map(({ id, at, children }) => (
+				{spot && cols !== null ? (
+					// First, so the tiles are drawn over it. Not a tile: no data-tile, hidden from screen
+					// readers. Placed for the measured count only: at any other it isn't drawn, so it never
+					// adds a track of its own while the grid changes count (that would hold the count).
 					<li
-						key={id}
-						data-tile={id}
-						style={cellStyle(at)}
-						className="flex min-w-0 [display:var(--bento-display-1,flex)] @bento-2/bento:[display:var(--bento-display-2,flex)] @bento-3/bento:[display:var(--bento-display-3,flex)] @bento-4/bento:[display:var(--bento-display-4,flex)] [grid-column:var(--bento-col-1)] [grid-row:var(--bento-row-1)] @bento-2/bento:[grid-column:var(--bento-col-2)] @bento-2/bento:[grid-row:var(--bento-row-2)] @bento-3/bento:[grid-column:var(--bento-col-3)] @bento-3/bento:[grid-row:var(--bento-row-3)] @bento-4/bento:[grid-column:var(--bento-col-4)] @bento-4/bento:[grid-row:var(--bento-row-4)] *:flex-1"
+						aria-hidden="true"
+						data-drop-spot=""
+						style={cellStyle({ [cols]: spot.at })}
+						className={CELL}
 					>
+						{spot.children}
+					</li>
+				) : null}
+				{ordered.map(({ id, at, children }) => (
+					<li key={id} data-tile={id} style={cellStyle(at)} className={CELL}>
 						{children}
 					</li>
 				))}

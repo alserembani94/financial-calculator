@@ -1,0 +1,473 @@
+// Tests only (#425): dragging Your map's tiles with a mouse on the whole page, in one language. The
+// English run is MapScreen.drag.test.tsx and the Malay one MapScreen.drag.ms.test.tsx, each with
+// every expected word typed from the issue and the copy, never imported from the wording modules.
+// What's checked is what a person or a screen reader gets: what's said as a tile is picked up,
+// moves, is put down, hidden, brought back, resized or put back with Escape; where it lands (the
+// engine's moveTo for the cell under its top-left corner) and that the drop spot shows that place;
+// focus; the kept layout; and no drag on phone layouts.
+//
+// happy-dom draws no grid: the grid's tracks are given as the browser gives them (its computed
+// `grid-template-*`, 100px a track, no gaps), boxes are at 0,0 unless a test gives one, and the
+// pointer's events carry pageX/pageY as a browser's do (useMove reads them).
+
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
+import { mapLayoutStorageKey } from "#/map/overview/saved-layout";
+import { dropUnsaved } from "#/prefill/unsaved";
+import { getRouter } from "#/router";
+import { clear, salaryStorageKey } from "#/salary/storage";
+
+/** The words a language's run expects, typed from the copy. */
+export interface DragWords {
+	prefix: string;
+	overview: string;
+	titles: {
+		left: string;
+		takehome: string;
+		buffer: string;
+		networth: string;
+		owe: string;
+	};
+	start: string;
+	hiddenHeading: string;
+	addBack: (title: string) => string;
+	dragHelp: string;
+	spot: string;
+	dropToHide: string;
+	where: (title: string, row: number, col: number, size: string) => string;
+	small: string;
+	dragging: (title: string) => string;
+	dropped: (title: string) => string;
+	cancelled: (title: string) => string;
+	overHidden: (title: string) => string;
+	hidden: (title: string) => string;
+	shown: (title: string) => string;
+	stillHidden: (title: string) => string;
+	resizing: (title: string) => string;
+	resized: (title: string) => string;
+	dragStopped: (title: string) => string;
+}
+
+const salary = () =>
+	localStorage.setItem(
+		salaryStorageKey,
+		JSON.stringify({
+			salary: 500_000,
+			age: 30,
+			status: "single",
+			children: 0,
+			skbbk: true,
+			zakat: false,
+			wifeDeduction: false,
+			savedOn: "2026-12-01",
+		}),
+	);
+
+const kept = () =>
+	JSON.parse(localStorage.getItem(mapLayoutStorageKey) ?? "null") as {
+		desktop: {
+			order: { id: string; w: number; h: number }[];
+			hidden: string[];
+		};
+		phone: { order: { id: string; w: number; h: number }[]; hidden: string[] };
+	} | null;
+
+/** A box for an element that happy-dom gives none. */
+const boxed = (
+	el: Element,
+	box: { left: number; top: number; width: number; height: number },
+) => {
+	el.getBoundingClientRect = () =>
+		({
+			...box,
+			x: box.left,
+			y: box.top,
+			right: box.left + box.width,
+			bottom: box.top + box.height,
+			toJSON: () => box,
+		}) as DOMRect;
+};
+
+/** A mouse event as a browser sends it: page coordinates too (no scroll here). */
+function pointer(target: EventTarget, type: string, x: number, y: number) {
+	const event = new PointerEvent(type, {
+		bubbles: true,
+		cancelable: true,
+		clientX: x,
+		clientY: y,
+		pointerId: 1,
+		button: 0,
+		pointerType: "mouse",
+		isPrimary: true,
+	});
+	Object.defineProperty(event, "pageX", { value: x });
+	Object.defineProperty(event, "pageY", { value: y });
+	act(() => {
+		target.dispatchEvent(event);
+	});
+}
+
+export function mapDragCases(W: DragWords) {
+	const path = `${W.prefix}/map`;
+	let observers: ((entries: unknown[]) => void)[] = [];
+
+	beforeEach(() => {
+		observers = [];
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				constructor(private callback: (entries: unknown[]) => void) {}
+				observe() {
+					observers.push(this.callback);
+				}
+				disconnect() {}
+				unobserve() {}
+			},
+		);
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date("2026-12-07T09:00:00"));
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+		clear();
+		dropUnsaved();
+		localStorage.clear();
+		sessionStorage.clear();
+	});
+
+	const grid = () => screen.getByRole("list", { name: W.overview });
+	/** The grid as the browser would draw it: `cols` columns and 3 rows of 100px, no gaps. */
+	const columns = (cols: number) => {
+		grid().style.gridTemplateColumns = Array(cols).fill("100px").join(" ");
+		grid().style.gridTemplateRows = "100px 100px 100px";
+		act(() => {
+			for (const callback of observers) callback([]);
+		});
+	};
+	const order = () =>
+		[...grid().querySelectorAll<HTMLElement>(":scope > li[data-tile]")]
+			.filter((li) => getComputedStyle(li).display !== "none")
+			.map((li) => li.dataset.tile);
+	const status = () =>
+		document.querySelector<HTMLElement>('[role="status"][data-arrange-status]');
+	const tile = (id: string) =>
+		grid().querySelector<HTMLElement>(`:scope > li[data-tile="${id}"]`);
+	const card = (id: string) =>
+		tile(id)?.querySelector("[data-tile-variant]") as HTMLElement;
+	const titleButton = (title: string) =>
+		screen.getByRole("button", { name: new RegExp(`^${title},`) });
+	const spot = () => grid().querySelector<HTMLElement>("li[data-drop-spot]");
+	const tray = () => screen.getByRole("region", { name: W.hiddenHeading });
+
+	async function visit(cols = 4) {
+		const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
+		await act(() => router.load());
+		const view = render(<RouterProvider router={router} />);
+		await screen.findByRole("heading", { level: 1 });
+		columns(cols);
+		return view;
+	}
+	async function arrange() {
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: W.start }));
+		return user;
+	}
+
+	// Layout A at 4 columns: le le ta ta / le le bu ow / re re ne tx, in reading order.
+	const A4 = ["left", "takehome", "buffer", "owe", "retire", "networth", "tax"];
+	/** Safety buffer's box in layout A at 4 columns of 100px: row 2, column 3. */
+	const BUFFER_BOX = { left: 200, top: 100, width: 100, height: 100 };
+	// Safety buffer held at its top-left corner and let go with that corner on row 3, column 4:
+	// le le ta ta / le le re re / ow ne tx bu (the engine's moveTo for that cell).
+	const BUFFER_LAST = [
+		"left",
+		"takehome",
+		"retire",
+		"owe",
+		"networth",
+		"tax",
+		"buffer",
+	];
+
+	describe("Your map: dragging tiles with a mouse (#425)", () => {
+		it("a tile dragged: said as it's picked up and as it moves, the drop spot where it will land, put down there, said, focus on it, kept", async () => {
+			salary();
+			const { container } = await visit();
+			await arrange();
+			expect(screen.getByText(W.dragHelp)).toBeInTheDocument();
+			// Safety buffer at row 2, column 3, held 10px in from its corner.
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			// A few pixels is still a click.
+			pointer(window, "pointermove", 212, 111);
+			expect(status()).toHaveTextContent("");
+			pointer(window, "pointermove", 250, 150);
+			expect(status()).toHaveTextContent(W.dragging(W.titles.buffer));
+			expect(titleButton(W.titles.buffer)).toHaveAttribute(
+				"aria-pressed",
+				"true",
+			);
+			// The top-left corner over row 3, column 4.
+			pointer(window, "pointermove", 310, 210);
+			expect(status()).toHaveTextContent(
+				W.where(W.titles.buffer, 3, 4, W.small),
+			);
+			// The drop spot is where it lands, out of what's read, in words for who sees it.
+			expect(spot()).toHaveAttribute("aria-hidden", "true");
+			expect(spot()).toHaveTextContent(W.spot);
+			expect(spot()?.style.getPropertyValue("--bento-col-4")).toBe(
+				"4 / span 1",
+			);
+			expect(spot()?.style.getPropertyValue("--bento-row-4")).toBe(
+				"3 / span 1",
+			);
+			expect(tile("buffer")?.style.getPropertyValue("--bento-col-4")).toBe(
+				"4 / span 1",
+			);
+			// Mid-drag the DOM keeps its order, and nothing is kept yet.
+			expect(order()).toEqual(A4);
+			expect(kept()).toBeNull();
+			expect(await axe(container)).toHaveNoViolations();
+			pointer(window, "pointerup", 310, 210);
+			expect(spot()).toBeNull();
+			expect(status()).toHaveTextContent(
+				`${W.dropped(W.titles.buffer)} ${W.where(W.titles.buffer, 3, 4, W.small)}`,
+			);
+			expect(order()).toEqual(BUFFER_LAST);
+			expect(kept()?.desktop.order.map((i) => i.id)).toEqual(BUFFER_LAST);
+			expect(kept()?.phone.order.map((i) => i.id)).toEqual([
+				"left",
+				"takehome",
+				"buffer",
+				"retire",
+				"owe",
+				"networth",
+				"tax",
+			]);
+			await waitFor(() => expect(titleButton(W.titles.buffer)).toHaveFocus());
+			expect(titleButton(W.titles.buffer)).toHaveAttribute(
+				"aria-pressed",
+				"false",
+			);
+			expect(tile("buffer")?.style.transform).toBe("");
+		});
+
+		it("Escape mid-drag: back where it was, said, nothing kept; letting go after changes nothing", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			expect(spot()).not.toBeNull();
+			const user = userEvent.setup();
+			await user.keyboard("{Escape}");
+			expect(status()).toHaveTextContent(W.cancelled(W.titles.buffer));
+			expect(spot()).toBeNull();
+			pointer(window, "pointermove", 200, 10);
+			pointer(window, "pointerup", 200, 10);
+			expect(order()).toEqual(A4);
+			expect(kept()).toBeNull();
+			expect(status()).toHaveTextContent(W.cancelled(W.titles.buffer));
+			await waitFor(() => expect(titleButton(W.titles.buffer)).toHaveFocus());
+		});
+
+		it("onto Hidden tiles: said, the tile shown there in place of under it, let go to hide it; dragged out, it comes back where it's let go; taken back over Hidden tiles, it stays hidden", async () => {
+			salary();
+			await visit();
+			await arrange();
+			// Hidden tiles above the grid.
+			boxed(tray(), { left: 0, top: -200, width: 400, height: 100 });
+			pointer(card("networth"), "pointerdown", 10, 10);
+			pointer(window, "pointermove", 40, 40);
+			expect(within(tray()).getByText(W.dropToHide)).toBeInTheDocument();
+			pointer(window, "pointermove", 50, -150);
+			expect(status()).toHaveTextContent(W.overHidden(W.titles.networth));
+			expect(tray()).toHaveAttribute("data-drop-over", "");
+			expect(tile("networth")?.style.visibility).toBe("hidden");
+			expect(spot()).toBeNull();
+			expect(
+				tray().querySelector('[data-hidden-ghost="networth"]'),
+			).toHaveTextContent(W.titles.networth);
+			pointer(window, "pointerup", 50, -150);
+			expect(status()).toHaveTextContent(W.hidden(W.titles.networth));
+			expect(kept()?.desktop.hidden).toEqual(["networth"]);
+			const addBack = within(tray()).getByRole("button", {
+				name: W.addBack(W.titles.networth),
+			});
+			await waitFor(() => expect(addBack).toHaveFocus());
+			// Out again, held 24px from its corner, onto the grid's first cell.
+			boxed(tray(), { left: 0, top: -200, width: 400, height: 100 });
+			const chip = tray().querySelector('[data-hidden-chip="networth"]');
+			expect(chip).not.toBeNull();
+			pointer(chip as Element, "pointerdown", 50, -150);
+			pointer(window, "pointermove", 30, 30);
+			expect(status()).toHaveTextContent(
+				W.where(W.titles.networth, 1, 1, W.small),
+			);
+			expect(spot()?.style.getPropertyValue("--bento-col-4")).toBe(
+				"1 / span 1",
+			);
+			pointer(window, "pointerup", 30, 30);
+			expect(status()).toHaveTextContent(
+				`${W.shown(W.titles.networth)} ${W.where(W.titles.networth, 1, 1, W.small)}`,
+			);
+			expect(order()[0]).toBe("networth");
+			expect(kept()?.desktop.hidden).toEqual([]);
+			await waitFor(() => expect(titleButton(W.titles.networth)).toHaveFocus());
+			// Hidden again by dragging, then out and back over Hidden tiles: still hidden.
+			pointer(card("networth"), "pointerdown", 10, 10);
+			pointer(window, "pointermove", 50, -150);
+			pointer(window, "pointerup", 50, -150);
+			boxed(tray(), { left: 0, top: -200, width: 400, height: 100 });
+			const again = tray().querySelector('[data-hidden-chip="networth"]');
+			pointer(again as Element, "pointerdown", 50, -150);
+			pointer(window, "pointermove", 130, 130);
+			expect(spot()).not.toBeNull();
+			pointer(window, "pointermove", 60, -160);
+			expect(spot()).toBeNull();
+			pointer(window, "pointerup", 60, -160);
+			expect(status()).toHaveTextContent(W.stillHidden(W.titles.networth));
+			expect(kept()?.desktop.hidden).toEqual(["networth"]);
+			expect(tile("networth")).toBeNull();
+		});
+
+		it("the corner handle: snaps to the allowed sizes only, said as it changes and when let go, kept; Escape puts the size back", async () => {
+			salary();
+			await visit();
+			await arrange();
+			// Take-home, 2x1 at 4 columns: 200 by 100.
+			boxed(tile("takehome") as Element, {
+				left: 200,
+				top: 0,
+				width: 200,
+				height: 100,
+			});
+			const handle = grid().querySelector('[data-resize-handle="takehome"]');
+			expect(handle).toHaveAttribute("aria-hidden", "true");
+			pointer(handle as Element, "pointerdown", 390, 90);
+			pointer(window, "pointermove", 380, 90);
+			expect(status()).toHaveTextContent(W.resizing(W.titles.takehome));
+			// Narrower by most of a column: Small.
+			pointer(window, "pointermove", 300, 90);
+			expect(status()).toHaveTextContent(
+				W.where(W.titles.takehome, 1, 3, W.small),
+			);
+			// Far up and left: still Small, the least it can be (no 0x0, no 1x2).
+			pointer(window, "pointermove", -500, -500);
+			pointer(window, "pointerup", -500, -500);
+			expect(status()).toHaveTextContent(
+				`${W.resized(W.titles.takehome)} ${W.where(W.titles.takehome, 1, 3, W.small)}`,
+			);
+			expect(kept()?.desktop.order.find((i) => i.id === "takehome")).toEqual({
+				id: "takehome",
+				w: 1,
+				h: 1,
+			});
+			await waitFor(() => expect(titleButton(W.titles.takehome)).toHaveFocus());
+			// Far down and right: Large (2x2), never Full width, which Take-home doesn't have.
+			boxed(tile("takehome") as Element, {
+				left: 200,
+				top: 0,
+				width: 100,
+				height: 100,
+			});
+			const handle2 = grid().querySelector('[data-resize-handle="takehome"]');
+			pointer(handle2 as Element, "pointerdown", 290, 90);
+			pointer(window, "pointermove", 900, 900);
+			pointer(window, "pointerup", 900, 900);
+			expect(kept()?.desktop.order.find((i) => i.id === "takehome")).toEqual({
+				id: "takehome",
+				w: 2,
+				h: 2,
+			});
+			// Escape mid-way: the size it had.
+			const before = localStorage.getItem(mapLayoutStorageKey);
+			boxed(tile("takehome") as Element, {
+				left: 200,
+				top: 0,
+				width: 200,
+				height: 200,
+			});
+			const handle3 = grid().querySelector('[data-resize-handle="takehome"]');
+			pointer(handle3 as Element, "pointerdown", 390, 190);
+			pointer(window, "pointermove", 250, 50);
+			const user = userEvent.setup();
+			await user.keyboard("{Escape}");
+			pointer(window, "pointerup", 250, 50);
+			expect(status()).toHaveTextContent(W.cancelled(W.titles.takehome));
+			expect(localStorage.getItem(mapLayoutStorageKey)).toBe(before);
+		});
+
+		it("the grid going to 2 columns mid-drag stops it: said, nothing changed in either layout, letting go after does nothing", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			expect(spot()).not.toBeNull();
+			columns(2);
+			expect(status()).toHaveTextContent(W.dragStopped(W.titles.buffer));
+			expect(spot()).toBeNull();
+			pointer(window, "pointermove", 150, 150);
+			pointer(window, "pointerup", 150, 150);
+			expect(kept()).toBeNull();
+			expect(status()).toHaveTextContent(W.dragStopped(W.titles.buffer));
+		});
+
+		it("a click on a title without moving still picks it up; the click that ends a drag doesn't", async () => {
+			salary();
+			await visit();
+			await arrange();
+			const title = titleButton(W.titles.buffer);
+			const user = userEvent.setup();
+			await user.click(title);
+			expect(title).toHaveAttribute("aria-pressed", "true");
+			await user.click(title);
+			expect(title).toHaveAttribute("aria-pressed", "false");
+			pointer(title, "pointerdown", 10, 10);
+			pointer(window, "pointermove", 40, 40);
+			pointer(window, "pointerup", 40, 40);
+			act(() => {
+				title.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+			});
+			expect(status()).toHaveTextContent(W.dropped(W.titles.buffer));
+			expect(titleButton(W.titles.buffer)).toHaveAttribute(
+				"aria-pressed",
+				"false",
+			);
+		});
+
+		it("on 2 columns (phones, #426): no handles, no help for the mouse, no chips to drag; a mouse drag moves nothing", async () => {
+			salary();
+			await visit(2);
+			await arrange();
+			expect(grid().querySelector("[data-resize-handle]")).toBeNull();
+			expect(screen.queryByText(W.dragHelp)).toBeNull();
+			pointer(card("owe"), "pointerdown", 10, 10);
+			pointer(window, "pointermove", 160, 160);
+			expect(spot()).toBeNull();
+			pointer(window, "pointerup", 160, 160);
+			expect(kept()).toBeNull();
+			expect(status()).toHaveTextContent("");
+		});
+
+		it("a drag isn't started from a tile's ⋯ button", async () => {
+			salary();
+			await visit();
+			await arrange();
+			const menu = grid().querySelector('[data-tile-menu="owe"]') as Element;
+			pointer(menu, "pointerdown", 10, 10);
+			pointer(window, "pointermove", 160, 160);
+			pointer(window, "pointerup", 160, 160);
+			expect(spot()).toBeNull();
+			expect(kept()).toBeNull();
+			expect(status()?.textContent).not.toContain(W.titles.owe);
+		});
+	});
+}
