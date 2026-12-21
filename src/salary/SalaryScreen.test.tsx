@@ -114,6 +114,14 @@ describe("Salary screen: first visit", () => {
 	});
 });
 
+/** Whether `el` is in the breakdown's dimmed layer (§4.1: the out-of-date state). */
+const dimmed = (el: HTMLElement) =>
+	/(^| )opacity-60( |$)/.test(
+		el.closest("[data-slot='breakdown-figures']")?.className ?? "",
+	);
+const whereItGoes = () =>
+	screen.getByRole("heading", { name: "Where your salary goes" });
+
 describe("Salary screen: with a breakdown", () => {
 	it("keeps the last breakdown under the out-of-date line while a value is invalid", async () => {
 		saved();
@@ -127,10 +135,17 @@ describe("Salary screen: with a breakdown", () => {
 			screen.getByText("Not updated. Check your salary."),
 		).toBeInTheDocument();
 		expect(takeHome()).toBeInTheDocument();
+		// Dimmed under it, in both columns from lg (#417): the take-home on the right and the cards
+		// under the Details on the left each sit in a dimmed layer of their own (CR417-2).
+		expect(dimmed(takeHome() as HTMLElement)).toBe(true);
+		expect(dimmed(whereItGoes())).toBe(true);
+		expect(dimmed(salaryBox())).toBe(false);
 		await user.type(salaryBox(), "6000");
 		await waitFor(() =>
 			expect(screen.queryByText("Not updated. Check your salary.")).toBeNull(),
 		);
+		expect(dimmed(takeHome() as HTMLElement)).toBe(false);
+		expect(dimmed(whereItGoes())).toBe(false);
 	});
 
 	it("Done with an invalid field stays open with focus on it", async () => {

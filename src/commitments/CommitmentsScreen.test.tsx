@@ -2929,17 +2929,26 @@ describe("Commitments: CCRIS (#226)", () => {
 			expect(guarantorGroups()).toHaveLength(1);
 			expect(card.contains(guarantorGroups()[0])).toBe(true);
 			expect(screen.queryByText(/of your \d+ loans/)).toBeNull();
-			// The page's order: the lists, then DSR, NDI and the card in the results column.
+			// The page's order (two columns, #418): the lists, then the hero in the result column, then
+			// DSR, NDI and the card, under the lists.
 			const dsr = screen.getByRole("region", {
 				name: "Debt service ratio (DSR)",
 			});
 			const ndi = screen.getByRole("region", {
 				name: "Net disposable income (NDI)",
 			});
-			expect(follows(hero(), list(LOANS))).toBe(true);
+			expect(follows(list(LOANS), hero())).toBe(true);
 			expect(follows(addButton(), dsr)).toBe(true);
 			expect(follows(ndi, card)).toBe(true);
-			expect(card.closest("main > div")).toBe(dsr.closest("main > div"));
+			expect(hero().closest("[data-column]")).toBe(
+				document.querySelector("[data-column='result']"),
+			);
+			expect(dsr.closest("[data-column]")).toBe(
+				document.querySelector("[data-column='more']"),
+			);
+			expect(card.closest("[data-column]")).toBe(
+				document.querySelector("[data-column='more']"),
+			);
 			// Tags stay on each row.
 			expect(tagsIn(LOANS)).toContain("May not show in CCRIS");
 			const user = userEvent.setup();
@@ -3011,6 +3020,24 @@ describe("Commitments: CCRIS (#226)", () => {
 				within(guarantorGroups()[0]).getByRole("radio", { name: "No" }),
 			).toBeChecked();
 			expect(within(list(LOANS)).getByText(/^3 of your 4/)).toBeInTheDocument();
+		});
+
+		it("crossing the width keeps the focus on the guarantor answer as the question moves (QA418-4)", async () => {
+			const width = stubResizableWidth(true);
+			savedLines(EXAMPLE);
+			await visit();
+			const no = () =>
+				within(guarantorGroups()[0]).getByRole("radio", { name: "No" });
+			act(() => no().focus());
+			width.resize(false);
+			expect(screen.queryByRole("region", { name: CARD })).toBeNull();
+			expect(no()).toHaveFocus();
+			width.resize(true);
+			expect(
+				within(screen.getByRole("region", { name: CARD })).getByRole("radio", {
+					name: "No",
+				}),
+			).toHaveFocus();
 		});
 
 		it("crossing the width with a tag's explainer open starts the other one closed, with focus on its button (CR226-4)", async () => {
@@ -3182,6 +3209,23 @@ describe("Commitments: CCRIS (#226)", () => {
 describe("Commitments: where to learn more (#227)", () => {
 	const TITLE = "Where to learn more";
 	const learnMore = () => screen.getByRole("region", { name: TITLE });
+
+	it("keeps the focus on a link as the card moves across lg, both ways (CR418-1)", async () => {
+		const width = stubResizableWidth(true);
+		savedSalary();
+		savedLines(EXAMPLE);
+		await visit();
+		const second = () => within(learnMore()).getAllByRole("link")[1];
+		act(() => second().focus());
+		width.resize(false);
+		expect(document.querySelector("[data-column='more']")).toBeNull();
+		expect(second()).toHaveFocus();
+		width.resize(true);
+		expect(
+			document.querySelector("[data-column='more']")?.contains(learnMore()),
+		).toBe(true);
+		expect(second()).toHaveFocus();
+	});
 	/** The card's links, in order: text as read, address, tab and rel (copy §10, typed here). */
 	const LINKS = [
 		[
@@ -3245,16 +3289,23 @@ describe("Commitments: where to learn more (#227)", () => {
 		const { container } = await visit();
 		const card = expectCard();
 		const column = results();
-		expect(column.className).toContain("lg:col-start-4");
-		expect(column.className).toContain("lg:row-start-3");
-		expect(column.lastElementChild).toBe(card);
 		const dsr = screen.getByRole("region", {
 			name: "Debt service ratio (DSR)",
 		});
 		const ndi = screen.getByRole("region", {
 			name: "Net disposable income (NDI)",
 		});
-		expect(dsr.parentElement).toBe(column);
+		if (wide) {
+			// Two columns (#418): DSR, NDI and the card under the lists, followed only by the page's
+			// foot; the hero alone on the right.
+			expect(column).toBe(document.querySelector("[data-column='more']"));
+			expect(column.lastElementChild).toBe(taxReliefLine());
+			expect(taxReliefLine()?.previousElementSibling).toBe(card);
+			expect(dsr.parentElement).toBe(column);
+		} else {
+			expect(column.lastElementChild).toBe(card);
+			expect(dsr.parentElement).toBe(column);
+		}
 		expect(follows(dsr, ndi)).toBe(true);
 		expect(follows(ndi, card)).toBe(true);
 		// After the hero, the lists and Add, so on a phone it reads last.
@@ -3277,10 +3328,13 @@ describe("Commitments: where to learn more (#227)", () => {
 			).toBe(true);
 		}
 		// Nothing of the main column's comes after it: only the page's foot, the line to Tax relief
-		// (#333), in a row of its own.
+		// (#333), in a row of its own on a phone, last under the lists from lg.
 		const main = screen.getByRole("main");
-		expect(main.lastElementChild).toBe(taxReliefLine());
-		expect(taxReliefLine()?.previousElementSibling).toBe(column);
+		if (wide) expect(main.lastElementChild).toBe(column);
+		else {
+			expect(main.lastElementChild).toBe(taxReliefLine());
+			expect(taxReliefLine()?.previousElementSibling).toBe(column);
+		}
 		expect(await axe(container)).toHaveNoViolations();
 	});
 
@@ -3420,10 +3474,13 @@ describe("Commitments: the way to Tax relief (#333)", () => {
 		const line = taxReliefLine();
 		expect(line).not.toBeNull();
 		const foot = line as HTMLElement;
-		expect(screen.getByRole("main").lastElementChild).toBe(foot);
-		// From `lg`, a row of its own under both columns.
-		expect(foot.className).toContain("lg:col-span-5");
-		expect(foot.className).toContain("lg:row-start-4");
+		// The page's last line: a row of its own on a phone; from `lg` (#418), the last thing under
+		// the lists, after Where to learn more.
+		if (wide) {
+			const more = document.querySelector("[data-column='more']");
+			expect(screen.getByRole("main").lastElementChild).toBe(more);
+			expect(more?.lastElementChild).toBe(foot);
+		} else expect(screen.getByRole("main").lastElementChild).toBe(foot);
 		expect(linkIn(foot)).toHaveAccessibleName("Tax relief");
 		expect(linkIn(foot)).toHaveAttribute("href", "/tax-relief");
 		// One line, never one on each line: it's the only way to Tax relief in the page's main.

@@ -10,6 +10,7 @@ import {
 	ProjectionChart,
 	ResultFigure,
 	SourceNote,
+	TwoColumnPage,
 	Wordmark,
 } from "#/design-system";
 import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
@@ -277,56 +278,63 @@ export function SimulatorScreen() {
 						button={NO_SALARY.button}
 					/>
 				) : (
-					<div className="flex flex-col gap-6 lg:grid lg:grid-cols-3 lg:items-start lg:gap-x-8">
-						<Settings
-							key={outside}
-							age={person.age}
-							settings={settings}
-							withSalary={person.details !== null}
-							note={kept.newer ? "newer" : kept.blocked ? "blocked" : null}
-							onChange={change}
-						/>
-						<div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
-							{person.details === null ? noSalary : null}
-							<Announcer
-								result={result}
-								on={changed}
-								compare={settings.compare}
+					// One sticky column: the settings, which the person keeps changing while they read the
+					// result beside them (#284, 6; spec #415). The result scrolls with the page.
+					<TwoColumnPage
+						sticky="inputs"
+						inputs={
+							<Settings
+								key={outside}
+								age={person.age}
+								settings={settings}
+								withSalary={person.details !== null}
+								note={kept.newer ? "newer" : kept.blocked ? "blocked" : null}
+								onChange={change}
 							/>
-							{result.state === "projected" ? (
-								<Result
+						}
+						result={
+							<>
+								{person.details === null ? noSalary : null}
+								<Announcer
 									result={result}
-									year={year}
-									announce={changed}
+									on={changed}
 									compare={settings.compare}
 								/>
-							) : (
-								<NoProjection
-									retire={settings.retire}
-									reason={
-										result.state === "not-above"
-											? "not-above"
-											: result.state === "nothing" && result.reason === "off"
-												? "off"
-												: "nothing"
-									}
-								/>
-							)}
-							{parts && parts.length > 0 ? (
-								<Parts
-									key={tries}
-									parts={parts}
-									retire={settings.retire}
-									savings={person.savings}
-									headingRef={listHeading}
-									whatIfs={whatIfs}
-									onInclude={include}
-									onTry={tryOut}
-									onBack={backToOwn}
-								/>
-							) : null}
-						</div>
-					</div>
+								{result.state === "projected" ? (
+									<Result
+										result={result}
+										year={year}
+										announce={changed}
+										compare={settings.compare}
+									/>
+								) : (
+									<NoProjection
+										retire={settings.retire}
+										reason={
+											result.state === "not-above"
+												? "not-above"
+												: result.state === "nothing" && result.reason === "off"
+													? "off"
+													: "nothing"
+										}
+									/>
+								)}
+								{parts && parts.length > 0 ? (
+									<Parts
+										key={tries}
+										parts={parts}
+										retire={settings.retire}
+										savings={person.savings}
+										headingRef={listHeading}
+										whatIfs={whatIfs}
+										onInclude={include}
+										onTry={tryOut}
+										onBack={backToOwn}
+									/>
+								) : null}
+							</>
+						}
+					/>
 				)}
 			</main>
 			<SiteFooter />
@@ -338,7 +346,8 @@ export function SimulatorScreen() {
  * The settings (copy §11): retirement age, salary increase (with a salary saved) and inflation, each
  * saved once it passes its check, and the rules line. A value that doesn't pass shows its error and
  * isn't saved; the result keeps the last one that did. From `lg` the card stays in view as the page
- * scrolls (#284, 6). Taller than the window, with 2rem above and below, it scrolls inside itself, and
+ * scrolls (#284, 6): its column sticks (`TwoColumnPage sticky="inputs"`), and the card keeps
+ * within the window. Taller than the window, with 2rem above and below, it scrolls inside itself, and
  * it can take focus then, so a keyboard can scroll it too (QA318-1); a field focused in it scrolls
  * into view there.
  */
@@ -439,7 +448,7 @@ function Settings({
 			tabIndex={wide && scrolls ? 0 : undefined}
 			className={
 				wide
-					? "rounded-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring lg:sticky lg:top-8 lg:z-10 lg:scroll-mb-2 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:overscroll-contain"
+					? "rounded-card outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-focus-ring lg:scroll-mb-2 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:overscroll-contain"
 					: undefined
 			}
 		>

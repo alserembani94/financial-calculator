@@ -1462,15 +1462,29 @@ for (const lang of LANGS)
 		await page.goto(W.path);
 		await page.getByRole("heading", { level: 1 }).waitFor();
 		await page.evaluate(() => document.fonts.ready);
-		// Laptop: 2rem from the top of the window, at the foot of the page, the split gone above.
-		let at = await heroAtFoot(page, N.hero);
+		// Laptop: 2rem from the top of the window, far down the list. Since #418 the card heads the
+		// result column, which sticks whole: the split stays in view under it. (At the very foot the
+		// end of the page's main takes the column up with it, as any sticky column's end does.)
+		await page.evaluate(() => window.scrollTo(0, 1500));
+		await page.waitForFunction(() => Math.abs(window.scrollY - 1500) < 2);
+		const hero = page.getByRole("region", { name: N.hero, exact: true });
+		const heroBox = await hero.boundingBox();
+		if (!heroBox) throw new Error("no net worth card");
+		let at = {
+			top: heroBox.y,
+			bottom: heroBox.y + heroBox.height,
+			position: await hero.evaluate(
+				(el) => getComputedStyle(el.parentElement as HTMLElement).position,
+			),
+		};
 		expect(at.position).toBe("sticky");
 		expect(Math.abs(at.top - 32)).toBeLessThan(1);
 		const split = await page
 			.getByRole("region", { name: N.split })
 			.boundingBox();
 		if (!split) throw new Error("no split");
-		expect(split.y + split.height).toBeLessThan(at.bottom);
+		expect(split.y).toBeGreaterThanOrEqual(at.bottom);
+		expect(split.y + split.height).toBeLessThanOrEqual(800);
 		// The list's last Edit, beside it, is never under it.
 		const lastEdit = await page
 			.getByRole("region", { name: W.list, exact: true })
@@ -1482,7 +1496,7 @@ for (const lang of LANGS)
 			(await page.getByRole("region", { name: N.hero }).boundingBox())?.x ?? 0,
 		);
 		// A window a pixel too short for it with 2rem above and below: it scrolls with the page.
-		// The card's height in whole pixels, as the page measures it.
+		// The column's height (the card's parent, #418) in whole pixels, as the page measures it.
 		const height = await page
 			.getByRole("region", { name: N.hero })
 			.evaluate((el) => (el.parentElement as HTMLElement).offsetHeight);
@@ -1759,7 +1773,8 @@ for (const lang of LANGS)
 				/^https:\/\/www\.bnm\.gov\.my\//,
 			);
 			await expect(source).toHaveAttribute("target", "_blank");
-			// Phone: under the split, before the list. Laptop: in the results column, under the split.
+			// Phone: under the split, before the list. Laptop (#418): under the list, the split in the
+			// result column beside it.
 			const box = async (name: string) => {
 				const b = await page
 					.getByRole("region", { name, exact: true })
@@ -1767,13 +1782,17 @@ for (const lang of LANGS)
 				if (!b) throw new Error(`no ${name}`);
 				return b;
 			};
-			expect((await box(N.split)).y).toBeLessThan((await box(M.heading)).y);
-			if (width === 390)
+			if (width === 390) {
+				expect((await box(N.split)).y).toBeLessThan((await box(M.heading)).y);
 				expect((await box(M.heading)).y).toBeLessThan((await box(W.list)).y);
-			else
-				expect((await box(W.list)).x + (await box(W.list)).width).toBeLessThan(
-					(await box(M.heading)).x,
+			} else {
+				const [list, against, split] = await Promise.all(
+					[W.list, M.heading, N.split].map(box),
 				);
+				expect(Math.abs(against.x - list.x)).toBeLessThan(1);
+				expect(against.y).toBeGreaterThan(list.y + list.height);
+				expect(split.x).toBeGreaterThan(list.x + list.width);
+			}
 			// How it's worked out opens and closes by keyboard.
 			const toggle = page.getByRole("button", { name: M.working });
 			await expect(toggle).toHaveAttribute("aria-expanded", "false");

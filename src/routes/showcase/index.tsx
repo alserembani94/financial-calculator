@@ -52,6 +52,7 @@ import {
 	Wordmark,
 } from "#/design-system";
 import { FinancePatterns } from "#/showcase/FinancePatterns";
+import { PageLayouts } from "#/showcase/PageLayouts";
 import { TilePatterns } from "#/showcase/TilePatterns";
 import { CONTROLS, DISPLAY } from "#/site/wording";
 
@@ -560,6 +561,14 @@ function Catalogue() {
 				intro="Data display built on the components: the take-home figure, breakdowns, signals and measures. No screens or flows; those come with the UX."
 			>
 				<FinancePatterns />
+			</Section>
+
+			<Section
+				id="page-layouts"
+				title="Page layouts"
+				intro="How a page places its parts from lg, the same on every page that uses it."
+			>
+				<PageLayouts />
 			</Section>
 
 			<Section
