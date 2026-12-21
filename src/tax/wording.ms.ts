@@ -3,6 +3,7 @@
 
 import { AMOUNT_MAX } from "#/commitments";
 import { formatRinggit, type Sen } from "#/design-system";
+import { NAME_MAX } from "#/site/device-list";
 import { formatDate, type Words } from "#/site/language";
 import type * as en from "./wording";
 
@@ -170,7 +171,7 @@ export const SHEET: Words<typeof en.SHEET> = {
 	back: "Kembali ke senarai pelepasan",
 	amount: (year) => `Dibayar pada tahun ${year}`,
 	name: "Nama (pilihan)",
-	nameHint: 'Untuk rujukan anda sahaja, contohnya "Klinik gigi".',
+	nameHint: `Untuk rujukan anda sahaja, contohnya "Klinik gigi". Sehingga ${NAME_MAX} aksara.`,
 	limit: (cap) => `Had ${ringgit(cap)} setahun`,
 	fixed: (amount) => `Jumlah tetap ${ringgit(amount)} setahun`,
 	spouseNotApplied:
@@ -289,6 +290,10 @@ export const FROM_COMMITMENTS: Words<typeof en.FROM_COMMITMENTS> = {
 			`Anggaran: faedah lebih kurang ${formatRinggit(interest)} pada tahun ${year}, daripada baki terhutang, ansuran dan baki bulan dalam Komitmen. Penyata tahunan bank anda menunjukkan angka sebenar.`,
 		needed:
 			"Untuk mengira pelepasan ini, masukkan faedah daripada penyata tahunan bank anda, atau tambah baki terhutang dan baki bulan dalam Komitmen.",
+		// Draft (#437).
+		noEstimate: (monthly, months, owed) =>
+			`Tiada anggaran: ${formatRinggit(monthly)} sebulan selama ${months} bulan berjumlah ${formatRinggit(monthly * months)}, tidak melebihi baki ${formatRinggit(owed)} yang terhutang dalam Komitmen, jadi faedah tidak dapat dikira daripada angka ini. Masukkan faedah daripada penyata tahunan bank anda.`,
+		checkLink: "Semak butiran pinjaman dalam Komitmen",
 		neededEarlier: (year, thisYear) =>
 			`Untuk mengira pelepasan ini bagi tahun ${year}, masukkan faedah daripada penyata bank anda bagi tahun ${year}. Anggaran hanya dibuat bagi tahun ${thisYear}, daripada komitmen anda hari ini.`,
 		figureEstimate: (amount) => `Anggaran ${formatRinggit(amount)}`,

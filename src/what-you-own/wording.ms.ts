@@ -7,6 +7,7 @@ import { ASNB_FIXED_PRICE, PIDM_LIMIT } from "#/guides/savings-sources";
 import type { Span } from "#/projection/data";
 import { PROJECTION_MAX } from "#/projection/item";
 import { CLASS_B_ZAKAT_BP } from "#/projection/schemes";
+import { NAME_MAX } from "#/site/device-list";
 import {
 	formatDate,
 	formatMonth,
@@ -362,7 +363,7 @@ export const FORM: Words<typeof en.FORM> = {
 	// Draf (§17).
 	back: "Kembali ke senarai jenis harta",
 	name: "Nama (pilihan)",
-	nameHelp: "Apa-⁠apa yang membantu anda mengenalinya.",
+	nameHelp: `Apa-⁠apa yang membantu anda mengenalinya. Sehingga ${NAME_MAX} aksara.`,
 	value: "Nilai",
 	valueThing: "Harga jualannya hari ini",
 	valueThingHelp: "Anggaran anda sendiri.",
