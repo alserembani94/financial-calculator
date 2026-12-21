@@ -307,6 +307,11 @@ export const PARTS = {
 	/** A fixed deposit without its rate. Draft (§28). */
 	noDepositRate: "Add the deposit's rate here or on What you own",
 	thing: "Not projected: a thing you own",
+	/**
+	 * On an SSPN entry, which stays in the total like any scheme (#451): what it's usually for, a
+	 * fact about the scheme, never what to do with it. Draft.
+	 */
+	sspn: "SSPN savings are usually taken out for a child's education.",
 	edit: "Edit on What you own",
 	/** The link's name for screen readers, beginning with what it shows. Draft (§28). */
 	editLabel: (name: string) => `Edit on What you own: ${name}`,
