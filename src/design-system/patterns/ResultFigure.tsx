@@ -157,21 +157,24 @@ export function ResultFigure({
 	const rmAt = text.indexOf("RM"); // after a minus sign, when there is one
 	const spoken = prefix ? `${prefix} ${text}` : text;
 	const digits = useRef<HTMLSpanElement>(null);
-	// The value screen readers last heard; empty until the first, when that's to be announced.
-	const shown = useRef(announceFirst ? "" : text);
+	// The value last drawn, which the nudge compares with.
+	const drawn = useRef(text);
+	// The value screen readers last heard; empty until the first, when that's to be announced. Set
+	// as it's announced, not before: an effect that runs again meanwhile must still announce it.
+	const heard = useRef(announceFirst ? "" : text);
 	const [announcement, setAnnouncement] = useState("");
 	const Label = headingLevel ? (`h${headingLevel}` as const) : "p";
 	const labelId = useId();
 
 	useEffect(() => {
 		// The first value appears as it is; only later changes nudge.
-		nudgeChanged(digits.current, shown.current || text, text);
-		if (shown.current === text) return;
-		shown.current = text;
-		const timer = window.setTimeout(
-			() => setAnnouncement(`${label}: ${spoken}`),
-			announceAfterMs,
-		);
+		nudgeChanged(digits.current, drawn.current, text);
+		drawn.current = text;
+		if (heard.current === text) return;
+		const timer = window.setTimeout(() => {
+			heard.current = text;
+			setAnnouncement(`${label}: ${spoken}`);
+		}, announceAfterMs);
 		return () => window.clearTimeout(timer);
 	}, [text, spoken, label, announceAfterMs]);
 
