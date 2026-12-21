@@ -1789,15 +1789,33 @@ describe("Commitments: how interest is charged and loan details (#222)", () => {
 		// Details are no link's key: no name (#193).
 		expect(rate).not.toHaveAttribute("name");
 		expect(months).not.toHaveAttribute("name");
-		await user.type(rate, "3");
-		// Not until both are given.
+		// Nothing until a rate is given.
 		expect(onBalance()).toBe("");
+		await user.type(rate, "3");
+		// A rate without its months: they're needed to work it out (#453).
+		expect(onBalance()).toBe(
+			"Enter the months in the agreement to see that rate a year on the balance.",
+		);
 		await user.type(months, "84");
 		expect(onBalance()).toBe("That's about 5.57% a year on the balance.");
 		await user.clear(months);
 		await user.type(months, "12");
 		expect(onBalance()).toBe("That's about 5.49% a year on the balance.");
+		// Months that can't be saved: their error says so after Save, not this line.
 		await user.clear(months);
+		await user.type(months, "500");
+		expect(onBalance()).toBe("");
+		await user.clear(months);
+		expect(onBalance()).toBe(
+			"Enter the months in the agreement to see that rate a year on the balance.",
+		);
+		// A rate that can't be saved: its own error, not this line.
+		await user.clear(rate);
+		await user.type(rate, "31");
+		expect(onBalance()).toBe("");
+		await user.clear(rate);
+		expect(onBalance()).toBe("");
+		await user.type(rate, "3");
 		await user.type(months, "84");
 		expect(await axe(form)).toHaveNoViolations();
 		await save(user, form);

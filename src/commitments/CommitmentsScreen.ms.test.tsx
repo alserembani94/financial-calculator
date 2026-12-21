@@ -790,6 +790,10 @@ describe("Commitments in Malay: how interest is charged and loan details (#222)"
 		expect(read(form)).toContain("Sila masukkan kadar dari 0.01% hingga 30%");
 		await user.clear(rate);
 		await user.type(rate, "3");
+		// A rate without its months (#453).
+		expect(read(form)).toContain(
+			"Masukkan tempoh perjanjian dalam bulan untuk melihat kadar itu setahun atas baki.",
+		);
 		await user.type(months, "500");
 		await save(user, form);
 		expect(read(form)).toContain(
