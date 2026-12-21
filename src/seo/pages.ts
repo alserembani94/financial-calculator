@@ -375,31 +375,33 @@ const MAP_PATH = "/map";
 
 /**
  * The day Your map's data or text last changed (#68): the projection data files' last check
- * (docs/research/data, `checkedOn`) and the page's first release. Its `dateModified`; a test
- * fails when a data file is checked later than this.
+ * (docs/research/data, `checkedOn`), the page's first release, and its text as the overview
+ * (#423). Its `dateModified`; a test fails when a data file is checked later than this.
  */
-const MAP_UPDATED = "2026-12-07";
+const MAP_UPDATED = "2026-12-21";
 
 /** Your map's own words in each language (#68, #113). */
 const MAP_TEXT: Record<
 	Lang,
 	Omit<CalculatorText, "description"> & { description: string }
 > = {
+	// The overview since #419 (#423): what it brings together, as llms.txt lists it. Malay drafts
+	// for the specialist pass.
 	en: {
 		description:
-			"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings, from the lowest to the highest dividend.",
+			"See your figures from Salary, Commitments, What you own and Tax relief on one screen, each from its own page. What you enter stays on your device.",
 		name: "Your map",
-		line: "Your EPF savings by 60, next to EPF's own benchmark.",
-		alt: "Petawang: Your map. Your EPF retirement savings by 60, next to EPF's own benchmark.",
-		app: "Petawang EPF retirement savings projection",
+		line: "Your figures from the other pages, on one screen.",
+		alt: "Petawang: Your map. Your figures from the other pages, on one screen.",
+		app: "Petawang money overview",
 	},
 	ms: {
 		description:
-			"Anggaran simpanan persaraan KWSP pada umur 60, berdasarkan dividen terendah hingga tertinggi, dalam nilai wang hari ini, berbanding Simpanan Asas KWSP.",
+			"Angka anda daripada Gaji, Komitmen, Harta anda dan Pelepasan cukai dalam satu skrin, setiap satu daripada halamannya. Semuanya kekal pada peranti anda.",
 		name: "Peta anda",
-		line: "Simpanan KWSP pada umur 60, berbanding penanda aras KWSP.",
-		alt: "Petawang: peta anda. Simpanan persaraan KWSP anda pada umur 60, berbanding penanda aras KWSP sendiri.",
-		app: "Unjuran simpanan persaraan KWSP Petawang",
+		line: "Angka anda daripada halaman lain, dalam satu skrin.",
+		alt: "Petawang: peta anda. Angka anda daripada halaman lain, dalam satu skrin.",
+		app: "Gambaran keseluruhan wang Petawang",
 	},
 };
 
@@ -425,7 +427,7 @@ function mapEntry(year: number, who: Who | null, graph: GraphLang): PageEntry {
 		// llms.txt lists the English pages only, so its text stays English (#113).
 		...(lang === "en"
 			? {
-					llms: "Sources: EPF's dividend record, EPF's Retirement Income Adequacy figures and DOSM's consumer price index.",
+					llms: "Sources: BNM and PIDM (Left after commitments), EPF's dividend record and Retirement Income Adequacy figures and DOSM's consumer price index (EPF retirement savings), and Tax relief's own (Tax relief this year).",
 				}
 			: {}),
 	};

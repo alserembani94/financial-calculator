@@ -153,6 +153,7 @@ export function llmsTxt(pages: readonly PageEntry[], malay: boolean): string {
 		...prefilledLinks(malay),
 		...commitmentLinks(malay),
 		...ownLinks(malay),
+		...mapLinks(malay),
 	].join("\n");
 }
 
@@ -178,7 +179,7 @@ function prefilledLinks(malay: boolean): string[] {
 		"Start links with `/go/`:",
 		"",
 		`- \`${go("salary")}#…\`: the salary breakdown (EPF, SOCSO, EIS, PCB, take-home, the employer's cost).`,
-		`- \`${go("map")}#…\`: EPF retirement savings at 60, next to EPF's Basic Savings.`,
+		`- \`${go("map")}#…\`: Your map, their figures from Salary, Commitments, What you own and Tax relief on one screen (see Your map below).`,
 		...(malay
 			? [
 					`- If the person writes in Malay, add \`ms/\`: \`${go("ms/salary")}#…\`. Keys stay in English.`,
@@ -208,7 +209,7 @@ function prefilledLinks(malay: boolean): string[] {
 		"",
 		"- Monthly salary RM8,000, age 30, married, spouse working, two children:",
 		`  \`${go("salary")}#gross=8000&age=30&status=married&spouse=working&kids=2\``,
-		"- Same person, with RM85,000 in Syariah EPF savings, to see savings at 60:",
+		"- Same person, with RM85,000 in Syariah EPF savings, to see their figures on Your map, EPF retirement savings at 60 among them:",
 		`  \`${go("map")}#gross=8000&age=30&status=married&spouse=working&kids=2&epf=85000&epftype=syariah\``,
 		...(malay
 			? [
@@ -316,6 +317,56 @@ function ownLinks(malay: boolean): string[] {
 			: [
 					"- RM5,000 in a bank account and RM20,000 with Tabung Haji:",
 					`  \`${go("what-you-own")}#own=bank:5000&own=th:20000\``,
+				]),
+		"",
+	];
+}
+
+/**
+ * The "Your map" part of the Prefilled links section (#423, spec #415 story 88): what Your map
+ * shows since it became the overview (#419), each tile and the keys that fill it, and that no key
+ * arranges the tiles (story 47). After What you own's, as its own section, so the sections tested
+ * with assistants don't change. The tiles are Your map's (`src/map/overview/Overview.tsx`), the keys
+ * the link reader's (`src/prefill/link.ts`): tests/answer-files.test.ts reads each example through
+ * the reader. The Malay start address and example only in a build with the Malay pages, as above.
+ */
+function mapLinks(malay: boolean): string[] {
+	const go = (page: string) => absolute(`/go/${page}`);
+	const example =
+		"gross=5000&age=30&status=single&loan=car:706.70&card=3000&own=bank:20000&epf=45000";
+	return [
+		"### Your map",
+		"",
+		`\`${go("map")}#…\` opens Your map: one screen of tiles, each a figure from another page, worked out the way that page works it out. The tiles only show figures. Your map doesn't rate them or add them up into one number.${malay ? " Add `ms/` for Malay, as for the other pages." : ""}`,
+		"",
+		"It takes every key above, in any mix: the salary keys (`gross`, `age`, `status`, `spouse`, `kids`, `skbbk`, `zakat`, `wife`), `year`, the commitment keys and the What you own keys. The salary, the commitments and what they own each stand on their own: a part the link leaves out shows what the person saved for it, if anything. Saving replaces only the parts the link carried, as on those pages.",
+		"",
+		"| Tile | What it shows | Keys that fill it |",
+		"| --- | --- | --- |",
+		"| Left after commitments | Take-home less the month's commitments, the debt service ratio (DSR) against BNM's 60% line, and BNM's net disposable income (NDI) | The salary keys and the commitment keys |",
+		"| Take-home | Take-home a month, and how the gross salary splits into take-home, EPF, SOCSO, EIS and PCB | The salary keys |",
+		"| Safety buffer | About how many months of commitments the things they own that are available now would cover | `own` and the commitment keys |",
+		"| EPF retirement savings | A range for EPF retirement savings at 60, in today's ringgit, next to EPF's Basic Savings | `gross`, `age`, `epf`, `epftype` and `year` |",
+		"| What you owe | What's still owed on the loans and cards on Commitments | The commitment keys: `card` carries the amount owed; a loan's is added on Commitments |",
+		"| Net worth | What they own, EPF included, less what they owe, and the figure without EPF | `own`, `epf`, `epfs`, `epff` and the commitment keys |",
+		"| Tax relief this year | The possible refund when they file, the tax reliefs counted, and how many of the limits used still have room | The salary keys and `year`. Reliefs are added on Tax relief: no key carries them |",
+		"",
+		"A tile the link doesn't fill, with nothing saved for it, asks for what it needs and links to the page that holds it.",
+		"",
+		"The person can move, resize and hide the tiles, on their own device. No key does that: a link never carries or changes how the tiles are arranged.",
+		"",
+		"As on every page, the values go after `#`, never after `?`. Use only figures the person gave. Don't add a verdict on the figures, and never suggest an instrument, platform or product.",
+		"",
+		"#### Example",
+		"",
+		...(malay
+			? [
+					"- In Malay, salary RM5,000, age 30, single; a car loan of RM706.70 a month and a credit card owing RM3,000; RM20,000 in a bank account; EPF RM45,000 in Akaun Persaraan:",
+					`  \`${go("ms/map")}#${example}\``,
+				]
+			: [
+					"- Salary RM5,000, age 30, single; a car loan of RM706.70 a month and a credit card owing RM3,000; RM20,000 in a bank account; EPF RM45,000 in Akaun Persaraan:",
+					`  \`${go("map")}#${example}\``,
 				]),
 		"",
 	];

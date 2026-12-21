@@ -254,22 +254,22 @@ describe("the Salary entry", () => {
 describe("the Your map entry (#68)", () => {
 	const map = pagesFor(2026).find((e) => e.id === "map") as PageEntry;
 
-	it("holds #68's strings, its card, its llms.txt sources and the day its data last changed", () => {
+	it("holds its strings as the overview (#423), its card, its llms.txt sources and the day its data or text last changed", () => {
 		expect(map).toMatchObject({
 			path: "/map",
 			file: "map.html",
-			title: "Your map: EPF retirement savings at 60 · Petawang",
+			title: "Your map: your money on one screen · Petawang",
 			description:
-				"See where your EPF retirement savings could be by 60, in today's ringgit, next to EPF's Basic Savings, from the lowest to the highest dividend.",
+				"See your figures from Salary, Commitments, What you own and Tax relief on one screen, each from its own page. What you enter stays on your device.",
 			og: {
-				title: "Your map: EPF retirement savings at 60",
+				title: "Your map: your money on one screen",
 				name: "Your map",
-				line: "Your EPF savings by 60, next to EPF's own benchmark.",
+				line: "Your figures from the other pages, on one screen.",
 				rules: "Using 2026 rules.",
-				alt: "Petawang: Your map. Your EPF retirement savings by 60, next to EPF's own benchmark, using 2026 rules.",
+				alt: "Petawang: Your map. Your figures from the other pages, on one screen, using 2026 rules.",
 			},
-			llms: "Sources: EPF's dividend record, EPF's Retirement Income Adequacy figures and DOSM's consumer price index.",
-			dateModified: "2026-12-07",
+			llms: "Sources: BNM and PIDM (Left after commitments), EPF's dividend record and Retirement Income Adequacy figures and DOSM's consumer price index (EPF retirement savings), and Tax relief's own (Tax relief this year).",
+			dateModified: "2026-12-21",
 		});
 		// Indexed: the empty state explains the page, and nothing personal is in the shell.
 		expect(map.robots).toBeUndefined();
@@ -313,7 +313,7 @@ describe("the Your map entry (#68)", () => {
 				{
 					"@type": "WebApplication",
 					"@id": `${ORIGIN}/map#app`,
-					name: "Petawang EPF retirement savings projection",
+					name: "Petawang money overview",
 					url: `${ORIGIN}/map`,
 					description: map.description,
 					applicationCategory: "FinanceApplication",

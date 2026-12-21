@@ -89,7 +89,7 @@ export const NAV: Words<typeof en.NAV> = {
 		"what-you-own":
 			"Simpanan, pelaburan dan barang milik anda, berbanding hutang anda",
 		simulator: "Cuba umur persaraan berbeza dengan angka anda sendiri",
-		map: "Simpanan KWSP anda menjelang umur 60",
+		map: "Angka anda daripada halaman lain, dalam satu skrin",
 		articles: "Perubahan terkini dan kesannya pada angka anda",
 		about: "Cara Petawang mengira",
 		ccris: "Rekod pinjaman Bank Negara Malaysia",

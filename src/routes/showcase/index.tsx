@@ -1120,7 +1120,7 @@ const morePages: NavMenuEntry[] = [
 		id: "map",
 		href: "/map",
 		label: "Your map",
-		description: "Your EPF savings by 60",
+		description: "Your figures from the other pages, on one screen",
 		icon: MapIcon,
 	},
 	{
