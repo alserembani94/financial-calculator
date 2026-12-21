@@ -31,6 +31,15 @@ export { Icon, type IconProps } from "./components/Icon";
 export { InlineAlert, type InlineAlertProps } from "./components/InlineAlert";
 export { Link, type LinkProps, ownLineLink } from "./components/Link";
 export {
+	Menu,
+	MenuItem,
+	type MenuItemProps,
+	type MenuProps,
+	MenuSection,
+	type MenuSectionProps,
+	MenuSeparator,
+} from "./components/Menu";
+export {
 	MotionSwitcher,
 	type MotionSwitcherProps,
 } from "./components/MotionSwitcher";
@@ -78,6 +87,14 @@ export {
 	watchMotionPreference,
 } from "./lib/motion";
 export { tv } from "./lib/tv";
+// FLIP slides for elements that change place (#425; spec #415: in the motion folder).
+export {
+	FLIP_TIMING,
+	type FlipOptions,
+	type FlipSnapshot,
+	flip,
+	snapshot,
+} from "./motion/flip";
 export { AmountRow, type AmountRowProps } from "./patterns/AmountRow";
 export {
 	AmountTable,
@@ -145,6 +162,7 @@ export {
 export { TermHint, type TermHintProps } from "./patterns/TermHint";
 export {
 	Tile,
+	type TileArrange,
 	TileFigure,
 	type TileFigureProps,
 	type TileProps,

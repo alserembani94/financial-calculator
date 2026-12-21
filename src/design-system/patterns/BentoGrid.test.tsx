@@ -193,6 +193,67 @@ describe("BentoGrid's reading order", () => {
 	});
 });
 
+describe("BentoGrid while a tile is dragged (#425)", () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	const measured = (ui: Parameters<typeof renderInApp>[0]) => {
+		const observers: (() => void)[] = [];
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				constructor(private callback: () => void) {}
+				observe() {
+					observers.push(this.callback);
+				}
+				disconnect() {}
+				unobserve() {}
+			},
+		);
+		const view = renderInApp(ui);
+		const list = screen.getByRole("list", { name: "Overview" });
+		const resize = (tracks: string) => {
+			list.style.gridTemplateColumns = tracks;
+			act(() => {
+				for (const callback of observers) callback();
+			});
+		};
+		return { ...view, list, resize };
+	};
+
+	it("the spot: drawn first, under the tiles, hidden from screen readers, at the measured count only; nothing before it's measured", () => {
+		const spot = { at: at(1, 2, 1, 1), children: <span>Drops here</span> };
+		const { list, resize } = measured(
+			<BentoGrid aria-label="Overview" items={FLOATS} spot={spot} />,
+		);
+		expect(list.querySelector("[data-drop-spot]")).toBeNull();
+		resize("100px 100px 100px");
+		const drawn = list.querySelector("[data-drop-spot]") as HTMLElement;
+		expect(list.firstElementChild).toBe(drawn);
+		expect(drawn).toHaveAttribute("aria-hidden", "true");
+		expect(drawn).not.toHaveAttribute("data-tile");
+		expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+		expect(drawn.style.getPropertyValue("--bento-col-3")).toBe("3 / span 1");
+		expect(drawn.style.getPropertyValue("--bento-row-3")).toBe("2 / span 1");
+		// Not drawn at any other count, so it never adds a track there.
+		for (const other of ["1", "2", "4"])
+			expect(drawn.style.getPropertyValue(`--bento-display-${other}`)).toBe(
+				"none",
+			);
+	});
+
+	it('order "given": the DOM keeps the items\' order, placement still follows `at`', () => {
+		const { list, resize } = measured(
+			<BentoGrid aria-label="Overview" items={FLOATS} order="given" />,
+		);
+		resize("100px 100px 100px");
+		expect(
+			within(list)
+				.getAllByRole("listitem")
+				.map((li) => li.dataset.tile),
+		).toEqual(["a", "b", "c"]);
+	});
+});
+
 describe("the bento and tile steps (tokens)", () => {
 	// Pinned against spec #415 and the owner's decision on #411's columns (3 from an 840px screen, 4
 	// from 1160px): bento-3 and bento-4 are the grid's width on Your map's page at those screens

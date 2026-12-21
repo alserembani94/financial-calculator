@@ -21,8 +21,8 @@ mapTileCases({
 			`Cukup untuk lebih kurang ${months} bulan komitmen anda`,
 		working: (available, commitments) =>
 			`Boleh guna sekarang ${available} ÷ komitmen ${commitments} sebulan.`,
-		cells: (months) => `${months} daripada 12 petak bulan diisi`,
-		cellsPast: (months) => `${months} bulan: melebihi kesemua 12 petak bulan`,
+		cells: (months) => `${months} daripada 12 kotak bulan diisi`,
+		cellsPast: (months) => `${months} bulan: melebihi kesemua 12 kotak bulan`,
 		cellsEnd: "12 bulan",
 		addCommitments:
 			"Tambah komitmen untuk melihat berapa bulan harta boleh guna sekarang dapat menampungnya.",
