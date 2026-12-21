@@ -1,4 +1,4 @@
-import { act, configure, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { renderInApp } from "../test/render";
@@ -6,7 +6,6 @@ import { ResultFigure } from "./ResultFigure";
 
 afterEach(() => {
 	vi.useRealTimers();
-	configure({ reactStrictMode: false });
 	document.documentElement.removeAttribute("data-motion");
 });
 
@@ -92,8 +91,7 @@ describe("ResultFigure", () => {
 
 	it("announces the first value under Strict Mode, which runs effects twice", () => {
 		vi.useFakeTimers();
-		// Around the whole tree, as in src/main.tsx: only then are effects run again on mount.
-		configure({ reactStrictMode: true });
+		// Every test runs under Strict Mode (../test/setup.ts, #500).
 		renderInApp(
 			<ResultFigure label="Take-home a month" amount={426820} announceFirst />,
 		);

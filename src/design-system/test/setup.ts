@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, expect } from "vitest";
 import * as axeMatchers from "vitest-axe/matchers";
 import { supplyReactAriaStrings } from "#/site/react-aria-strings";
@@ -12,4 +12,7 @@ import { REACT_ARIA } from "#/site/wording";
 supplyReactAriaStrings("en", REACT_ARIA);
 
 expect.extend(axeMatchers);
+// As the app runs in development (src/main.tsx): React renders, and runs each effect, a second time
+// as a component mounts, so an effect that isn't safe to repeat fails its tests (#500).
+configure({ reactStrictMode: true });
 afterEach(cleanup);
