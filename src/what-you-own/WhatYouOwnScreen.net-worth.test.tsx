@@ -50,4 +50,6 @@ netWorthCases({
 		bnpl: "Buy now, pay later",
 	},
 	listHeading: "What you own",
+	againstHeading: "Against your commitments",
+	workingHeading: "How it's worked out",
 });

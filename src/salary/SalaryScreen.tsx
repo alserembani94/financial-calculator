@@ -7,6 +7,8 @@ import {
 	Card,
 	isMotionReduced,
 	MapSketch,
+	TwoColumnResult,
+	twoColumnPage,
 	VisuallyHidden,
 	Wordmark,
 } from "#/design-system";
@@ -14,7 +16,6 @@ import { LG_QUERY, useMediaQuery } from "#/design-system/lib/useMediaQuery";
 import { UnsavedBand } from "#/prefill/UnsavedBand";
 import type { Arrival } from "#/prefill/unsaved";
 import { useLinkArrival } from "#/prefill/useLinkArrival";
-import { watchFits } from "#/site/fits-window";
 import { usePageHref, useWords } from "#/site/page-language";
 import { SiteFooter } from "#/site/SiteFooter";
 import { EDIT_HASH, SiteHeader } from "#/site/SiteHeader";
@@ -76,8 +77,9 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 	const href = usePageHref();
 	const s = useSalary();
 	// Wide screens (`lg`): the card sits on the left, always open, with no summary or button (§3).
-	// The layout itself is CSS.
+	// The layout itself is CSS: the two-column page (#417), with the take-home on the right.
 	const wide = useMediaQuery(LG_QUERY);
+	const columns = twoColumnPage();
 	const salaryTiming = useErrorTiming();
 	const ageTiming = useErrorTiming();
 	// From another page's Edit details (`/salary#edit`, #121): the form open, with focus in its
@@ -101,7 +103,6 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 	// there on load: only then is it announced and are the contour lines drawn in (§8). The
 	// breakdown stays mounted until it's cleared, so each plays once.
 	const [firstAppearance, setFirstAppearance] = useState(!s.returnVisit);
-	const [fits, setFits] = useState(true);
 	const headerRef = useRef<HTMLElement>(null);
 	const cardRef = useRef<HTMLDivElement>(null);
 
@@ -136,12 +137,6 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 		if (!header) return;
 		return followHeaderHeight(header);
 	}, []);
-
-	useEffect(() => {
-		const card = cardRef.current;
-		if (!card || !wide) return;
-		return watchFits(card, setFits);
-	}, [wide]);
 
 	/**
 	 * Done: closes the form, unless salary or age needs fixing (§3). "Cleared from this device" goes
@@ -215,13 +210,15 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 				onDiscard={() => setOpen(!s.discardLinkDetails())}
 			/>
 
-			<main className="mx-auto flex w-full page-width flex-col gap-6 px-(--gutter-page) py-6 lg:flex-row lg:items-start lg:gap-8">
+			<main
+				className={columns.root({
+					className: "mx-auto w-full page-width px-(--gutter-page) py-6",
+				})}
+			>
 				<VisuallyHidden>
 					<h1>{SCREEN.heading}</h1>
 				</VisuallyHidden>
-				<div
-					className={`flex flex-col lg:w-88 lg:shrink-0 ${wide && fits ? "lg:sticky lg:top-8" : ""}`}
-				>
+				<div data-column="inputs" className={columns.inputs()}>
 					<DetailsCard
 						wide={wide}
 						open={open}
@@ -317,8 +314,9 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 					/>
 				</div>
 
-				{/* From xl the column is wider than the reading measure: its paragraphs keep to it (#416). */}
-				<div className="flex min-w-0 flex-1 flex-col gap-6 xl:reading-paragraphs">
+				{/* From xl the column is wider than the reading measure: its paragraphs keep to it (#416).
+				    From lg it's no box of its own: its result and the rest are the page's columns (#417). */}
+				<div className="flex min-w-0 flex-1 flex-col gap-6 lg:contents xl:reading-paragraphs">
 					{s.result && s.shown ? (
 						<BreakdownView
 							result={s.result}
@@ -341,20 +339,26 @@ function SalaryPage({ arrival }: { arrival: Arrival }) {
 						/>
 					) : (
 						<>
-							<Card>
-								<MapSketch drawIn={false} className="w-40 max-w-full" />
-								<h2 className="text-title-sm">{EMPTY.title}</h2>
-								<p className="text-body text-content-secondary">{EMPTY.line}</p>
-								<p className="text-body text-content-secondary">
-									{EMPTY.explanation(LATEST_YEAR).join(" ")}
-								</p>
-								{/* With no salary too (#333): the year the card's rules are. */}
-								<ToolLinkLine
-									page="tax-relief"
-									sentence={TO_TAX_RELIEF(LATEST_YEAR)}
-								/>
-							</Card>
-							<SourcesSection year={LATEST_YEAR} zakat={false} />
+							<TwoColumnResult>
+								<Card>
+									<MapSketch drawIn={false} className="w-40 max-w-full" />
+									<h2 className="text-title-sm">{EMPTY.title}</h2>
+									<p className="text-body text-content-secondary">
+										{EMPTY.line}
+									</p>
+									<p className="text-body text-content-secondary">
+										{EMPTY.explanation(LATEST_YEAR).join(" ")}
+									</p>
+									{/* With no salary too (#333): the year the card's rules are. */}
+									<ToolLinkLine
+										page="tax-relief"
+										sentence={TO_TAX_RELIEF(LATEST_YEAR)}
+									/>
+								</Card>
+							</TwoColumnResult>
+							<div data-column="more" className={columns.more()}>
+								<SourcesSection year={LATEST_YEAR} zakat={false} />
+							</div>
 						</>
 					)}
 				</div>
