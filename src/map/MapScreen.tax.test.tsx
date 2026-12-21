@@ -13,6 +13,11 @@ mapTaxCases({
 	salaryLink: "See Salary",
 	refund: (year, fromLink) =>
 		`Possible refund when you file for ${year}. An estimate from ${fromLink ? "the salary in the link" : "what's saved"}.`,
+	aboutYears: {
+		link2025:
+			"· 2026 rules (2025 rules for EPF retirement savings and Tax relief this year)",
+		latest: "· 2026 rules",
+	},
 	reliefs: (amount) => `Tax reliefs counted: ${amount}`,
 	room: {
 		twoOfThree: "2 of the 3 limits you're using still have room.",

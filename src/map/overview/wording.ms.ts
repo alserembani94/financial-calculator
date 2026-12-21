@@ -27,10 +27,14 @@ export const TITLE: Words<typeof en.TITLE> = {
 export const OVERVIEW: Words<typeof en.OVERVIEW> = "Gambaran keseluruhan";
 
 export const ABOUT: Words<typeof en.ABOUT> = {
-	line: ({ age, status, children, year }) =>
+	line: ({ age, status, children, year, linkYear }) =>
 		`Tentang anda: umur ${age} · ${status} · ${
 			children === 0 ? "tiada anak" : `${children} anak`
-		} · peraturan tahun ${year}`,
+		} · peraturan tahun ${year}${
+			linkYear === undefined || linkYear === year
+				? ""
+				: ` (peraturan tahun ${linkYear} bagi ${TITLE.retire} dan ${TITLE.tax})`
+		}`,
 };
 
 export const WELCOME: Words<typeof en.WELCOME> = {

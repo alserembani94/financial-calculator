@@ -179,8 +179,8 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 		() => openRecord(savedLines).record,
 	);
 	// The year a link asked for, while Tax relief offers it (#423): the Tax relief this year tile
-	// opens on it, as Tax relief does (CR332-2). Never saved: Save keeps it for this visit, as the EPF
-	// tile keeps the link's rules year; Discard and Clear drop it.
+	// opens on it, as Tax relief does (CR332-2). Never saved: Save, Discard and Clear drop it, as Save
+	// drops the EPF tile's (PM423-3).
 	const [taxLinkYear, setTaxLinkYear] = useState(() => {
 		const asked = shown.unsaved?.values.year ?? null;
 		return asked !== null && isOffered(asked) ? asked : null;
@@ -257,14 +257,14 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 	const hasSaved = saved.kind !== "empty" && saved.saved !== null;
 	const [cleared, setCleared] = useState(false);
 	/** After Save or Discard: what's shown now, from the saved record. */
-	const showAgain = (rulesYear?: Year) => {
+	const showAgain = () => {
 		// A link's Save may have written EPF savings to Salary's record: carried in first (#311).
 		syncWithSalary();
 		const next = shownDetails();
 		const details = mapDetails(next);
 		setShown(next);
 		setTaxRecord(openRecord(reload()).record);
-		setRestored(details && rulesYear ? { ...details, rulesYear } : details);
+		setRestored(details);
 		setOwn(readOwnAgain);
 		setOwnSettings(savedSettings());
 		setOthersKept(otherPagesKept());
@@ -313,10 +313,12 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 				showingSaved={restored !== null}
 				cleared={cleared}
 				onSave={() => {
-					// The link's year stays for the rest of the visit, never saved (CR185-2).
-					const year = restored?.rulesYear;
+					// The link's year is never saved, and goes with Save (PM423-3): every tile is then on
+					// the year its page opens on, as the page the tax tile links to is, not on a year
+					// that page no longer holds (was kept for the visit, CR185-2).
 					saveUnsaved();
-					showAgain(year);
+					setTaxLinkYear(null);
+					showAgain();
 				}}
 				onDiscard={() => {
 					dropUnsaved();
@@ -338,7 +340,11 @@ function MapPage({ arrival }: { arrival: Arrival }) {
 					<h1 className="font-display text-title-lg">{PAGE.heading}</h1>
 					<p className="text-body text-content-secondary">{PAGE.intro}</p>
 					{details ? (
-						<AboutYou details={details} year={takeHome?.year} />
+						<AboutYou
+							details={details}
+							year={takeHome?.year}
+							linkYear={restored?.rulesYear}
+						/>
 					) : null}
 				</div>
 				{cleared ? (
@@ -443,7 +449,16 @@ function Welcome() {
  * "About you" (#419, story 4): the age, family status and children the figures use, and the year
  * of the rules, when there are details to show.
  */
-function AboutYou({ details, year }: { details: Details; year?: number }) {
+function AboutYou({
+	details,
+	year,
+	linkYear,
+}: {
+	details: Details;
+	year?: number;
+	/** A link's year, unsaved: the EPF and tax tiles use it, so the line names it (PM423-2). */
+	linkYear?: number;
+}) {
 	const { ABOUT } = useWords(OVERVIEW_WORDS);
 	const { STATUS_LABEL } = useWords(SALARY_WORDS);
 	return (
@@ -455,6 +470,7 @@ function AboutYou({ details, year }: { details: Details; year?: number }) {
 				// The rules the take-home used; never the calendar's year, whose rules may not be law
 				// yet (CR419-9).
 				year: year ?? LATEST_YEAR,
+				linkYear,
 			})}
 		</p>
 	);

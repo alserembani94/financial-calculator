@@ -38,6 +38,8 @@ export interface MapTaxWords {
 	salaryLink: string;
 	/** Under the refund: from what's saved, or from a link's salary (PM422-3). */
 	refund: (year: number, fromLink?: boolean) => string;
+	/** The About line's end: a link's 2025 beside Take-home's 2026 rules, then 2026 alone (PM423-2). */
+	aboutYears: { link2025: string; latest: string };
 	/** The reliefs counted, with the amount as shown. */
 	reliefs: (amount: string) => string;
 	/** Each count the cases reach, typed whole: of the limits used, a yes-or-no relief none (PM422-1). */
@@ -628,7 +630,7 @@ export function mapTaxCases(W: MapTaxWords) {
 			);
 		});
 
-		it("a link's year that Tax relief offers: the tile opens on it with the page's figures, as the page does; Save keeps it for the visit, Discard goes back to this year (#423)", async () => {
+		it("a link's year that Tax relief offers: the tile opens on it with the page's figures, as the page does; Discard goes back to this year, and so does Save, as Tax relief does after it (#423, PM423-3)", async () => {
 			salary();
 			// Entries for 2025 only: 2026 has nothing added, so the year shows in the count too.
 			saveTax({ years: { 2025: { entries: ENTRIES.slice(0, 3) } } });
@@ -654,15 +656,15 @@ export function mapTaxCases(W: MapTaxWords) {
 				W.nothingAdded(2026),
 			);
 			first.unmount();
-			// Saved: the year stays for this visit, never saved, as on Tax relief. With no salary saved,
-			// so the band offers Save.
+			// Saved: the year is never saved, and goes with Save, so the tile is on the year the page it
+			// links to opens on (PM423-3). With no salary saved, so the band offers Save.
 			localStorage.removeItem(salaryStorageKey);
 			await visit(`${path}${hash}`);
 			await act(async () =>
 				screen.getByRole("button", { name: W.save }).click(),
 			);
 			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
-				W.refund(2025),
+				W.refund(2026),
 			);
 			cleanup();
 			await visit(path);
@@ -671,22 +673,21 @@ export function mapTaxCases(W: MapTaxWords) {
 			);
 		});
 
-		it("a link's year kept after Save goes with Clear: details saved again from another tab show this year (#423)", async () => {
+		it("a link's year: the About line names it beside Take-home's rules while the tiles use it, and not after Save (PM423-2, PM423-3)", async () => {
+			const about = () => read(document.querySelector("[data-about]")).trim();
 			await visit(`${path}#gross=8000&age=35&year=2025`);
+			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
+				W.refund(2025, true),
+			);
+			expect(about().endsWith(W.aboutYears.link2025)).toBe(true);
 			await act(async () =>
 				screen.getByRole("button", { name: W.save }).click(),
 			);
 			expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
-				W.refund(2025),
+				W.refund(2026),
 			);
-			await clearSaved(userEvent.setup(), W.clear);
-			salary();
-			fromOtherTab(salaryStorageKey, localStorage.getItem(salaryStorageKey));
-			await waitFor(() =>
-				expect(read(tile().querySelector('[data-note="refund"]'))).toBe(
-					W.refund(2026),
-				),
-			);
+			expect(about().endsWith(W.aboutYears.latest)).toBe(true);
+			expect(about()).not.toContain("2025");
 		});
 
 		it("a link's year Tax relief doesn't offer: this year, as the page opens on (#423)", async () => {

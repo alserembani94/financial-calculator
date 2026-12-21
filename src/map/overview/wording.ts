@@ -35,11 +35,14 @@ export const ABOUT = {
 		status,
 		children,
 		year,
+		linkYear,
 	}: {
 		age: number;
 		status: string;
 		children: number;
 		year: number;
+		/** A link's year, unsaved, that the EPF and tax tiles use while Take-home uses `year` (PM423-2). */
+		linkYear?: number;
 	}) =>
 		`About you: age ${age} · ${status} · ${
 			children === 0
@@ -47,7 +50,11 @@ export const ABOUT = {
 				: children === 1
 					? "1 child"
 					: `${children} children`
-		} · ${year} rules`,
+		} · ${year} rules${
+			linkYear === undefined || linkYear === year
+				? ""
+				: ` (${linkYear} rules for ${TITLE.retire} and ${TITLE.tax})`
+		}`,
 } as const;
 
 /** With nothing saved at all (story 39): one block in place of the grid. */

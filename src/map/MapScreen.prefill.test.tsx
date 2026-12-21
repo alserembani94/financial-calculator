@@ -609,11 +609,12 @@ const record = () =>
 const SAVED_DONE = "Saved as your details on this device";
 
 describe("Your map from a prefilled link: the year at Save and Discard (RE185-3)", () => {
-	it("Save keeps the link's year for this page view, unsaved (Y4)", async () => {
+	it("Save drops the link's year, never saved, so every tile is on the year its page opens on (PM423-3; was kept for the visit, Y4)", async () => {
 		await visit("/map#gross=5000&age=30&epf=45000&year=2025");
+		expect(rulesYear()).toBe("2025");
 		await userEvent.setup().click(saveButton() as HTMLElement);
 		await waitFor(() => expect(saveButton()).toBeNull());
-		expect(rulesYear()).toBe("2025");
+		expect(rulesYear()).toBe("2026");
 	});
 
 	it("Discard drops the link's year (Y5)", async () => {

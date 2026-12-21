@@ -785,3 +785,32 @@ for (const [path, w] of [
 		expect(await stored(page, MAP_LAYOUT_KEY)).toBeNull();
 	});
 }
+
+// A link's year (PM423-2, PM423-3): before Save the About line names it beside Take-home's rules,
+// as the EPF and tax tiles use it; Save drops it, never saved, so the tax tile and the Tax relief
+// page it opens are on one year.
+test("/map: a link's year shows in the About line while the tiles use it; after Save the tax tile and Tax relief are on one year (#423)", async ({
+	page,
+}) => {
+	await page.goto("/map#gross=8000&age=35&status=single&year=2025");
+	const about = page.locator("[data-about]");
+	const refund = page.locator('[data-tile="tax"] [data-note="refund"]');
+	await expect(about).toContainText(
+		"2026 rules (2025 rules for EPF retirement savings and Tax relief this year)",
+	);
+	await expect(refund).toContainText("for 2025");
+	await page.getByRole("button", { name: "Save as my details" }).click();
+	await expect(page.locator(":focus")).toHaveText(
+		"Saved as your details on this device",
+	);
+	await expect(refund).toContainText("for 2026");
+	await expect(about).not.toContainText("2025");
+	await page
+		.locator('[data-tile="tax"]')
+		.getByRole("link", { name: "See Tax relief" })
+		.click();
+	await expect(page).toHaveURL(/\/tax-relief$/);
+	await expect(
+		page.getByRole("button", { name: "2026 rules, change the year" }),
+	).toBeVisible();
+});
