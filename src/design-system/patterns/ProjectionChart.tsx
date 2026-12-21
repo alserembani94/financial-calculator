@@ -150,6 +150,8 @@ export interface ProjectionReading {
 	high: string;
 	/** The second line's figure, with `also`. */
 	also?: string;
+	/** With `beyond`, when all three stopped there: the cap, in place of low, middle and high. */
+	beyond?: string;
 }
 
 /** A second line beside the three, drawn dotted: one part of what the three add up (EPF on its own). */
@@ -222,6 +224,12 @@ export interface ProjectionChartProps {
 	ageLabel: (age: number) => string;
 	/** What the age reader announces at each age: "Age 45: low about RM 412,000, median about …". */
 	reading: (reading: ProjectionReading) => string;
+	/**
+	 * Where the figures stop (the Simulator's `PROJECTION_MAX`), and what's shown once in place of
+	 * low, middle and high at an age where all three reached it: "More than RM 1,000,000,000,000",
+	 * never three identical figures (PM438-1).
+	 */
+	beyond?: { from: Sen; label: string };
 	/**
 	 * Whether the chart adds its visually hidden table of the figures by age. Leave it on unless the
 	 * page shows its own table of the same figures next to the chart (the Simulator's), so a screen
@@ -407,6 +415,7 @@ export function ProjectionChart({
 	readerLabel,
 	ageLabel,
 	reading,
+	beyond,
 	hiddenTable = true,
 	className,
 }: ProjectionChartProps) {
@@ -505,12 +514,16 @@ export function ProjectionChart({
 	const alsoAt = also
 		? ((also.shownAmounts ?? also.amounts)[age - first.age] ?? 0)
 		: null;
+	// Low is the lowest of the three: when it reached the cap, all three did.
+	const allBeyond = (point: ProjectionPoint) =>
+		beyond !== undefined && point.low >= beyond.from;
 	const said = reading({
 		age,
 		low: money(at.low),
 		median: money(at.median),
 		high: money(at.high),
 		...(alsoAt === null ? {} : { also: money(alsoAt) }),
+		...(beyond && allBeyond(at) ? { beyond: money(beyond.from) } : {}),
 	});
 
 	// React Aria's slider names its value with a number formatter only, so the reader's words
@@ -762,27 +775,43 @@ export function ProjectionChart({
 						class: also ? "@md:grid-cols-4" : undefined,
 					})}
 				>
-					{(["low", "median", "high"] as const).map((key) => (
-						<div key={key} className={s.readoutItem()}>
-							<dt className={s.readoutName()}>
-								<span
-									aria-hidden="true"
-									className={s.key({
-										class: key === "median" ? "border-t-2" : undefined,
-									})}
-								/>
-								{lineLabels[key]}
+					{beyond && allBeyond(at) ? (
+						<div className={s.readoutItem({ class: "@md:col-span-3" })}>
+							<dt className="sr-only">
+								{`${lineLabels.low}, ${lineLabels.median}, ${lineLabels.high}`}
 							</dt>
 							<dd
 								data-slot="reading"
-								data-figure={key}
-								data-sen={at[key]}
+								data-figure="beyond"
+								data-sen={beyond.from}
 								className={s.readoutValue()}
 							>
-								{money(at[key])}
+								{beyond.label}
 							</dd>
 						</div>
-					))}
+					) : (
+						(["low", "median", "high"] as const).map((key) => (
+							<div key={key} className={s.readoutItem()}>
+								<dt className={s.readoutName()}>
+									<span
+										aria-hidden="true"
+										className={s.key({
+											class: key === "median" ? "border-t-2" : undefined,
+										})}
+									/>
+									{lineLabels[key]}
+								</dt>
+								<dd
+									data-slot="reading"
+									data-figure={key}
+									data-sen={at[key]}
+									className={s.readoutValue()}
+								>
+									{money(at[key])}
+								</dd>
+							</div>
+						))
+					)}
 					{also && alsoAt !== null ? (
 						<div className={s.readoutItem()}>
 							<dt className={s.readoutName()}>
@@ -820,9 +849,15 @@ export function ProjectionChart({
 								return (
 									<tr key={rowAge}>
 										<th scope="row">{rowAge}</th>
-										<td>{money(row.low)}</td>
-										<td>{money(row.median)}</td>
-										<td>{money(row.high)}</td>
+										{beyond && allBeyond(row) ? (
+											<td colSpan={3}>{beyond.label}</td>
+										) : (
+											<>
+												<td>{money(row.low)}</td>
+												<td>{money(row.median)}</td>
+												<td>{money(row.high)}</td>
+											</>
+										)}
 									</tr>
 								);
 							})}

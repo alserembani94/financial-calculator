@@ -61,8 +61,15 @@ projectionCases({
 		`The age given in EPF's form (${age}) has reached or passed the retirement age used (${retire}), so nothing is projected.`,
 	epfNoSalary:
 		"Without a salary saved, this leaves out the EPF contributions from your salary.",
+	epfInvest: "i\u2060-\u2060Invest units aren't in this projection.",
+	atOne: (age, amount, basis) =>
+		`At ${age}: about ${amount} in today's money, on ${basis}`,
+	atLess: (age, basis) =>
+		`At ${age}: less than RM 1,000 in today's money, on ${basis}`,
+	atLessOwn: (age, rate) =>
+		`At ${age}: less than RM 1,000 in today's money, at your rate of ${rate} a year`,
 	beyond: (age) =>
-		`At ${age}: more than RM 1,000,000,000,000.00 in today's money, past what this page works out`,
+		`At ${age}: more than RM 1,000,000,000,000 in today's money, past what this page works out`,
 	ownRate: "Your rate a year (optional)",
 	ownRateHelp:
 		"Petawang doesn't suggest one. Without it, this isn't projected.",

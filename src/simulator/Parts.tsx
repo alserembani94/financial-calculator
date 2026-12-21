@@ -13,6 +13,7 @@ import {
 	NumberField,
 } from "#/design-system";
 import { DIVIDEND_YEARS, type Savings } from "#/projection";
+import { PROJECTION_MAX } from "#/projection/item";
 import { SCHEME_RECORDS } from "#/projection/schemes";
 import { usePageHref, useWords } from "#/site/page-language";
 import { EPF_HASH, editHash, VOLUNTARY_YEAR_LIMIT } from "#/what-you-own/epf";
@@ -204,6 +205,12 @@ function PartRow({
 					{withFigures(EPF.yearLimit(yearly))}
 				</p>
 			) : null}
+			{/* As on What you own: i-Invest units aren't projected, said only when entered (#438). */}
+			{item !== null && isEpfItem(item) && item.invest !== undefined ? (
+				<p className={NOTE} data-line="epf-invest">
+					{PROJECTION.epfInvest}
+				</p>
+			) : null}
 			{part.at ? (
 				// In the total, in the primary text colour; left out, muted, as the prototype has it
 				// (PM318): a neutral text colour, never a signal.
@@ -212,7 +219,12 @@ function PartRow({
 					data-line="at"
 					data-sen={shown(part.at.median)}
 				>
-					{withFigures(PARTS.at(retire, shown(part.at.median)))}
+					{withFigures(
+						// Past the cap, "more than" rather than the cap as an estimate (#438).
+						part.at.median >= PROJECTION_MAX
+							? PARTS.atBeyond(retire)
+							: PARTS.at(retire, shown(part.at.median)),
+					)}
 					{part.included ? null : ` ${PARTS.out}`}
 				</p>
 			) : null}

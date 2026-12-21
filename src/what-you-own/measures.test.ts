@@ -147,6 +147,33 @@ describe("ratios beside Malaysian households (#281, 2)", () => {
 		).toBeNull();
 	});
 
+	it("are hidden while a loan has no amount owed, with how many (#438; no balance is estimated, #276, 5)", () => {
+		const PERSONAL = line({ id: 2, kind: "personal", amount: 42_000 });
+		const CAR = line({ id: 3, kind: "car", amount: 90_000 });
+		// Something is owed, but one loan isn't counted: the ratios would be too high.
+		const one = of([EPF], { lines: [HOUSE, PERSONAL] });
+		expect(one.ratios).toBeNull();
+		expect(one.uncounted).toBe(1);
+		expect(of([EPF], { lines: [HOUSE, PERSONAL, CAR] }).uncounted).toBe(2);
+		// Nothing counted at all: still said, by count.
+		expect(of([EPF], { lines: [PERSONAL] }).uncounted).toBe(1);
+		// Every loan counted: the ratios, and none uncounted.
+		const all = of([EPF], { lines: [HOUSE] });
+		expect(all.ratios).not.toBeNull();
+		expect(all.uncounted).toBe(0);
+		// A loan past its last month owes nothing more: it isn't uncounted either.
+		const ended = line({
+			id: 4,
+			kind: "personal",
+			amount: 42_000,
+			monthsLeft: 1,
+			enteredIn: "2026-01",
+		});
+		const withEnded = of([EPF], { lines: [HOUSE, ended] });
+		expect(withEnded.uncounted).toBe(0);
+		expect(withEnded.ratios).not.toBeNull();
+	});
+
 	it("count financial assets and liquid ones, as BNM does, against what's owed", () => {
 		const items: Item[] = [
 			{ ...EPF, invest: { value: 1_000_000, asAt: "2026-11" } }, // RM 70,000.00 with i-Invest
