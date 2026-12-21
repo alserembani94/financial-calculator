@@ -65,6 +65,8 @@ export interface ProjectionWords {
 	latestClassB: string;
 	below: (rate: string, inflation: string) => string;
 	belowRecord: (rate: string, inflation: string) => string;
+	/** EPF's i-Simpan past its yearly limit, counted up to it (#445). */
+	epfYearCap: string;
 	epfMinimum: string;
 	uses: (age: number) => string;
 	/** The link to the Simulator, where the retirement age is set (CR317-8). */
@@ -516,6 +518,21 @@ export function projectionCases(W: ProjectionWords) {
 			).toHaveAttribute("data-basis", "own");
 		});
 
+		it("EPF's i-Simpan past its yearly limit is counted up to it, and its row says so; i-Topup's isn't (#445)", async () => {
+			saveSalary();
+			const simpan = { ...ITEMS[7], monthly: 1_000_000, route: "simpan" };
+			own([simpan as Item]);
+			const view = await visit();
+			expect(row("epf")).toContain(norm(W.epfYearCap));
+			// Kept as entered: the entry itself isn't changed or blocked.
+			expect(kept()?.items[0]).toMatchObject({ monthly: 1_000_000 });
+			view.unmount();
+			own([{ ...simpan, route: "topup" } as Item]);
+			await visit();
+			expect(row("epf")).not.toContain(norm(W.epfYearCap));
+			expect(list().querySelector('[data-line="epf-year-cap"]')).toBeNull();
+		});
+
 		it("without an age saved, says projections need one and links Salary's form; nothing is projected", async () => {
 			own(ITEMS);
 			const { container } = await visit();
@@ -779,6 +796,7 @@ export function projectionCases(W: ProjectionWords) {
 					belowInflation: false,
 				},
 				withSalary: false,
+				yearCapped: false,
 			});
 			const lines = (median: number) =>
 				render(

@@ -532,6 +532,8 @@ export const PROJECTION: Words<typeof en.PROJECTION> = {
 	// Draf (§25).
 	belowRecord: (rate, inflation) =>
 		`Dalam nilai wang hari ini, jumlah ini menurun kerana kadar tertinggi dalam rekod itu (${formatBasisPoints(rate)}) masih lebih rendah daripada kadar inflasi yang digunakan (${inflationShown(inflation)}).`,
+	// Draf (#445).
+	epfYearCap: `Dalam unjuran ini, caruman sukarela dikira hanya sehingga had tahunan KWSP, iaitu ${formatRinggit(VOLUNTARY_YEAR_LIMIT)}.`,
 	epfMinimum:
 		"Simpanan KWSP Konvensional mempunyai dividen minimum 2.50% setahun mengikut undang-⁠undang.",
 	// Draf (§25).

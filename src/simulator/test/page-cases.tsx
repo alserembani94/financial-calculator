@@ -138,6 +138,8 @@ export interface PageWords {
 		epfMinimum: string;
 		/** What you own's line for voluntary contributions past EPF's yearly limit (§19). */
 		yearLimit: (yearly: string) => string;
+		/** What you own's line for voluntary contributions counted only up to that limit (#445). */
+		epfYearCap: string;
 		names: { epf: string; bank: string; house: string; unitTrust: string };
 	};
 	/** Words a goal-seeking or signalling line would use (ADR-0011): none may be on the page. */
@@ -1117,7 +1119,7 @@ export function pageCases(W: PageWords) {
 			);
 		});
 
-		it("EPF's what-ifs: below 2.50% the legal minimum's line; the extra kept within the voluntary limit, with EPF's yearly limit's line (QA318-5, QA318-7)", async () => {
+		it("EPF's what-ifs: below 2.50% the legal minimum's line; the extra kept within the voluntary limit, and past EPF's yearly limit counted up to it, with one line (QA318-5, QA318-7, #445)", async () => {
 			saveSalary();
 			own([{ ...EPF, monthly: 50_000, route: "simpan" } as Item, BANK]);
 			const { container } = await visit();
@@ -1156,16 +1158,132 @@ export function pageCases(W: PageWords) {
 			await user.clear(extra);
 			await user.type(extra, "9000");
 			await user.tab();
-			// RM 9,500.00 a month in all: RM 114,000.00 a year, past EPF's yearly limit. A fact.
+			// RM 9,500.00 a month in all: RM 114,000.00 a year, past EPF's yearly limit. The projection
+			// counts up to it and says so, in place of the year-limit line: one line per limit (#445).
 			await waitFor(() =>
-				expect(read(row("epf"))).toContain(
-					norm(W.parts.yearLimit(formatRinggit(11_400_000))),
-				),
+				expect(read(row("epf"))).toContain(norm(W.parts.epfYearCap)),
+			);
+			expect(read(row("epf"))).not.toContain(
+				norm(W.parts.yearLimit(formatRinggit(11_400_000))),
 			);
 			expect(extra).not.toHaveAttribute("aria-invalid", "true");
 			expect(allowedOut(page())).not.toMatch(W.forbidden);
 			if (W.englishIn) expect(W.englishIn(read(document.body))).toEqual([]);
 			expect(await axe(container)).toHaveNoViolations();
+		});
+	});
+
+	describe(`${W.path}: EPF's i-Simpan and its yearly limit (#445)`, () => {
+		const row = (key: string) =>
+			screen
+				.getByRole("region", { name: W.parts.heading })
+				.querySelector(`[data-part="${key}"]`) as HTMLElement;
+		it("counts i-Simpan up to EPF's yearly limit, with What you own's line, also when a what-if extra takes it past", async () => {
+			saveSalary();
+			own([{ ...EPF, monthly: 800_000, route: "simpan" } as Item]);
+			await visit();
+			// RM 96,000.00 a year: within the limit, no line.
+			expect(read(row("epf"))).not.toContain(norm(W.parts.epfYearCap));
+			const user = userEvent.setup();
+			await user.click(
+				within(row("epf")).getByRole("button", {
+					name: W.parts.tryOtherLabel(W.parts.names.epf),
+				}),
+			);
+			const extra = within(row("epf")).getByRole("textbox", {
+				name: W.parts.extraLabel,
+			});
+			await user.type(extra, "500");
+			await user.tab();
+			// RM 102,000.00 a year with the extra: counted up to RM 100,000.00, with one line about it.
+			await waitFor(() =>
+				expect(read(row("epf"))).toContain(norm(W.parts.epfYearCap)),
+			);
+			expect(read(row("epf"))).not.toContain(
+				norm(W.parts.yearLimit(formatRinggit(10_200_000))),
+			);
+		});
+
+		// A what-if extra typed into EPF's row; the figure at the retirement age, in sen, and the row.
+		const withExtra = async (route: "topup" | undefined, extra: string) => {
+			own([route ? ({ ...EPF, monthly: 100_000, route } as Item) : EPF]);
+			const view = await visit();
+			const user = userEvent.setup();
+			await user.click(
+				within(row("epf")).getByRole("button", {
+					name: W.parts.tryOtherLabel(W.parts.names.epf),
+				}),
+			);
+			await user.type(
+				within(row("epf")).getByRole("textbox", { name: W.parts.extraLabel }),
+				extra,
+			);
+			await user.tab();
+			await waitFor(() =>
+				expect(read(row("epf"))).toContain(
+					norm(formatRinggit(Number(extra) * 100)),
+				),
+			);
+			const at = () =>
+				Number(
+					row("epf")
+						.querySelector('[data-line="at"]')
+						?.getAttribute("data-sen"),
+				);
+			const result = { sen: at(), text: read(row("epf")) };
+			view.unmount();
+			return result;
+		};
+
+		it("with no voluntary amount, so no route, a what-if extra counts towards the limit: counted up to it, the figure with it (CR445-1)", async () => {
+			saveSalary();
+			// RM 120,000.00 and RM 108,000.00 a year both count as RM 100,000.00.
+			const tenK = await withExtra(undefined, "10000");
+			const nineK = await withExtra(undefined, "9000");
+			expect(tenK.text).toContain(norm(W.parts.epfYearCap));
+			expect(tenK.sen).toBe(nineK.sen);
+			expect(tenK.sen).toBeGreaterThan(0);
+			// RM 96,000.00 a year is within it, counted in full: less than the limit's figure.
+			const eightK = await withExtra(undefined, "8000");
+			expect(eightK.text).not.toContain(norm(W.parts.epfYearCap));
+			expect(eightK.sen).toBeLessThan(tenK.sen);
+			// By i-Topup (RM 1,000.00 a month entered), the extra counts as entered, past the limit.
+			const topup = await withExtra("topup", "10000");
+			expect(topup.text).not.toContain(norm(W.parts.epfYearCap));
+			expect(topup.sen).toBeGreaterThan(tenK.sen);
+		});
+
+		it("from 75, when nothing voluntary is projected, an extra past the limit has the year-limit line only", async () => {
+			saveSalary(75);
+			keepSettings({ version: 1, retire: 80 });
+			const past = await withExtra(undefined, "10000");
+			expect(past.text).not.toContain(norm(W.parts.epfYearCap));
+			expect(past.text).toContain(
+				norm(W.parts.yearLimit(formatRinggit(12_000_000))),
+			);
+		});
+
+		it("says nothing for i-Topup, which doesn't count towards the limit, and is projected as entered", async () => {
+			const atSen = async (monthly: number, route: "simpan" | "topup") => {
+				saveSalary();
+				own([{ ...EPF, monthly, route } as Item]);
+				const view = await visit();
+				const sen = Number(
+					row("epf")
+						.querySelector('[data-line="at"]')
+						?.getAttribute("data-sen"),
+				);
+				const text = read(row("epf"));
+				view.unmount();
+				return { sen, text };
+			};
+			const topup = await atSen(1_000_000, "topup");
+			expect(topup.text).not.toContain(norm(W.parts.epfYearCap));
+			// RM 120,000.00 and RM 108,000.00 a year by i-Simpan both count as RM 100,000.00.
+			const simpan = await atSen(1_000_000, "simpan");
+			expect(simpan.sen).toBe((await atSen(900_000, "simpan")).sen);
+			expect(simpan.sen).toBeGreaterThan(0);
+			expect(topup.sen).toBeGreaterThan(simpan.sen);
 		});
 	});
 
