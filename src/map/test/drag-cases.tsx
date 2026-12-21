@@ -779,6 +779,8 @@ export function mapDragCases(W: DragWords) {
 			expect(spot()).not.toBeNull();
 			view.unmount();
 			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
+			// Nor is the next page left clipped sideways, as only arranging is (QA426-1, RE426-1).
+			expect(document.documentElement).not.toHaveAttribute("data-arranging");
 			pointer(window, "pointermove", 320, 220);
 			pointer(window, "pointerup", 320, 220);
 			expect(kept()).toBeNull();

@@ -644,6 +644,37 @@ test("the browser taking the pointer mid-drag (pointercancel) puts the tile back
 	expect((await orders(page)).dom).toEqual(start.dom);
 });
 
+test("on a wide screen, a tile dragged into the side margin beside the page's column is still seen there: only the window's edge cuts it (QA426-1, RE426-3)", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1920, height: 1080 });
+	await seed(page);
+	await openArranging(page);
+	const column = await page
+		.locator("main")
+		.evaluate((main) => main.getBoundingClientRect().right);
+	// The column is narrower than the window here, so there's a margin to drag into.
+	expect(column).toBeLessThan(1920 - 200);
+	await tile(page, "tax").evaluate((li) =>
+		li.scrollIntoView({ block: "center", behavior: "instant" }),
+	);
+	const from = await pickUp(page, "tax");
+	await page.mouse.move(from.x + 40, from.y, { steps: 4 });
+	await page.mouse.move(1880, from.y, { steps: 12 });
+	await expect(spot(page)).toBeVisible();
+	// A point on the tile out in the margin is the tile's: nothing clips it at the column's edge.
+	const seen = await tile(page, "tax").evaluate((li, column) => {
+		const r = li.getBoundingClientRect();
+		const x = Math.min(r.right - 10, innerWidth - 10);
+		const hit = document.elementFromPoint(x, r.top + r.height / 2);
+		return { past: x > column, hit: hit !== null && li.contains(hit) };
+	}, column);
+	expect(seen).toEqual({ past: true, hit: true });
+	await page.keyboard.press("Escape");
+	await page.mouse.up();
+	expect(await kept(page)).toBeNull();
+});
+
 test("a wheel scroll mid-drag keeps the tile under the pointer (CR425-6)", async ({
 	page,
 }) => {
