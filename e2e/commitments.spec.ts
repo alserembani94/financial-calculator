@@ -2808,19 +2808,13 @@ test("two tabs: what each adds is kept, and shows in the other (#351)", async ({
 	await expect(payments(a)).toContainText("From B");
 	await addRent(a, "700", "From A");
 	await expect(payments(b)).toContainText("From A");
-	expect(
-		(await stored(b)).lines.map(
-			({ id, name }: { id: number; name: string }) => [id, name],
-		),
-	).toEqual([
-		[1, "From B"],
-		[2, "From A"],
+	expect((await stored(b))?.lines).toMatchObject([
+		{ id: 1, name: "From B" },
+		{ id: 2, name: "From A" },
 	]);
 	// Cleared in one tab, as Clear saved details does: the other's next save adds only itself.
 	await b.evaluate((key) => localStorage.removeItem(key), KEY);
 	await expect(payments(a)).toHaveCount(0);
 	await addRent(a, "900", "After");
-	expect(
-		(await stored(b)).lines.map(({ name }: { name: string }) => name),
-	).toEqual(["After"]);
+	expect((await stored(b))?.lines.map(({ name }) => name)).toEqual(["After"]);
 });

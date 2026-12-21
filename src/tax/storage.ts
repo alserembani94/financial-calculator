@@ -22,6 +22,7 @@ import {
 	type Purpose,
 } from "#/commitments";
 import { cleanName } from "#/site/device-list";
+import { deviceStorage, isRecord } from "#/site/device-storage";
 import {
 	type HousePrice,
 	isDonationChoiceId,
@@ -185,28 +186,8 @@ export const emptyRecord = (): TaxRecord => ({
 	years: {},
 });
 
-/**
- * This tab's copy of the last record the browser refused to save, and what storage held then
- * (`under`; undefined when it can't be read). Null once a save succeeds, and once what's stored is
- * no longer `under`: another tab saved or cleared it, and what's kept wins, as `listRecord` does.
- */
-let session: { record: TaxRecord; under: string | null | undefined } | null =
-	null;
-
-/** The record as stored: null for nothing kept, undefined when storage can't be read. */
-function storedText(): string | null | undefined {
-	try {
-		return localStorage.getItem(taxStorageKey);
-	} catch {
-		return undefined;
-	}
-}
-
-/** This tab's copy, if it still stands. */
-function copy(): TaxRecord | null {
-	if (session && storedText() !== session.under) session = null;
-	return session?.record ?? null;
-}
+/** The record in storage, and this tab's copy when the browser refuses it (#501). */
+const store = deviceStorage<TaxRecord>(taxStorageKey);
 
 const isWhole = (value: unknown): value is number =>
 	typeof value === "number" && Number.isSafeInteger(value);
@@ -269,7 +250,7 @@ function unreadEntries(
 	const unread: Record<string, unknown>[] = [];
 	for (const value of values) {
 		if (read.length + unread.length >= ENTRIES_MAX) break;
-		if (!isObject(value) || !isWhole(value.id) || value.id < 1) continue;
+		if (!isRecord(value) || !isWhole(value.id) || value.id < 1) continue;
 		if (ids.has(value.id) || entryFrom(value)) continue;
 		ids.add(value.id);
 		unread.push(value);
@@ -305,7 +286,7 @@ export const keyOf = (line: Line): LineKey => ({
 export function lineAnswersFrom(values: readonly unknown[]): LineAnswer[] {
 	const answers: LineAnswer[] = [];
 	for (const value of values) {
-		if (!isObject(value)) continue;
+		if (!isRecord(value)) continue;
 		const key = keyFrom(value);
 		const { countsAs, donation } = value;
 		const { price } = value;
@@ -333,7 +314,7 @@ export function lineAnswersFrom(values: readonly unknown[]): LineAnswer[] {
 export function overridesFrom(values: readonly unknown[]): LineOverride[] {
 	const overrides: LineOverride[] = [];
 	for (const value of values) {
-		if (!isObject(value)) continue;
+		if (!isRecord(value)) continue;
 		const key = keyFrom(value);
 		const { amount } = value;
 		if (
@@ -395,46 +376,19 @@ export function recordFrom(raw: unknown): TaxRecord {
 	return record;
 }
 
-/** Whether this browser lets the page keep anything. */
-function storageWorks(): boolean {
-	try {
-		const probe = `${taxStorageKey}-probe`;
-		localStorage.setItem(probe, "1");
-		localStorage.removeItem(probe);
-		return true;
-	} catch {
-		return false;
-	}
-}
-
 /** Reads the saved record, checked. */
 export function loadTax(): LoadedTax {
 	// Storage refused the last save, or everything: what shows isn't what's kept.
-	const mine = copy();
+	const mine = store.copy();
 	if (mine) return { record: mine, blocked: true };
-	if (!storageWorks()) return { record: emptyRecord(), blocked: true };
-	let raw: unknown;
-	try {
-		raw = JSON.parse(localStorage.getItem(taxStorageKey) ?? "null");
-	} catch {
-		return { record: emptyRecord(), blocked: false };
-	}
-	return { record: recordFrom(raw), blocked: false };
+	if (!store.works()) return { record: emptyRecord(), blocked: true };
+	return { record: recordFrom(store.parsed()), blocked: false };
 }
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-	value !== null && typeof value === "object" && !Array.isArray(value);
 
 /** What's kept now, as stored, for the fields this build doesn't read; {} for nothing usable. */
 function storedRaw(): Record<string, unknown> {
-	try {
-		const raw: unknown = JSON.parse(
-			localStorage.getItem(taxStorageKey) ?? "null",
-		);
-		return isObject(raw) ? raw : {};
-	} catch {
-		return {};
-	}
+	const raw = store.parsed();
+	return isRecord(raw) ? raw : {};
 }
 
 /**
@@ -453,21 +407,21 @@ function storedRaw(): Record<string, unknown> {
  */
 function written(record: TaxRecord): Record<string, unknown> {
 	const stored = storedRaw();
-	const storedYears = isObject(stored.years) ? stored.years : {};
+	const storedYears = isRecord(stored.years) ? stored.years : {};
 	const years: Record<string, unknown> = { ...storedYears };
 	for (const year of YEARS) {
 		const part = record.years[year];
 		if (!part) continue;
 		const was = storedYears[String(year)];
-		const before = isObject(was) ? was : {};
+		const before = isRecord(was) ? was : {};
 		const storedEntries = Array.isArray(before.entries)
-			? before.entries.filter(isObject)
+			? before.entries.filter(isRecord)
 			: [];
 		const storedOverrides = Array.isArray(before.overrides)
-			? before.overrides.filter(isObject)
+			? before.overrides.filter(isRecord)
 			: [];
 		const storedStatement = Array.isArray(before.statementInterest)
-			? before.statementInterest.filter(isObject)
+			? before.statementInterest.filter(isRecord)
 			: [];
 		const unread = unreadEntries(storedEntries, entriesFrom(storedEntries));
 		years[String(year)] = {
@@ -500,7 +454,7 @@ function written(record: TaxRecord): Record<string, unknown> {
 			? stored.version
 			: TAX_RECORD_VERSION;
 	const storedLines = Array.isArray(stored.lines)
-		? stored.lines.filter(isObject)
+		? stored.lines.filter(isRecord)
 		: [];
 	const changed = new Set(record.changed);
 	const mine = (record.lines ?? []).filter((a) => changed.has(a.line));
@@ -562,7 +516,6 @@ const sameKey = (stored: Record<string, unknown>, key: LineKey) =>
  * record changes in another tab.
  */
 export function saveTax(record: TaxRecord): boolean {
-	const under = storedText();
 	const kept: TaxRecord = {
 		version: TAX_RECORD_VERSION,
 		...(record.lines && { lines: record.lines }),
@@ -578,25 +531,13 @@ export function saveTax(record: TaxRecord): boolean {
 			}),
 		),
 	};
-	try {
-		localStorage.setItem(taxStorageKey, JSON.stringify(written(kept)));
-		session = null;
-		return true;
-	} catch {
-		session = { record: kept, under };
-		return false;
-	}
+	return store.write(written(kept), kept);
 }
 
 /** Clears the saved record, this tab's copy and the year chosen in it ("Clear saved details"). */
 export function clearTax() {
-	session = null;
+	store.remove();
 	forgetChosenYear();
-	try {
-		localStorage.removeItem(taxStorageKey);
-	} catch {
-		// Nothing was kept.
-	}
 }
 
 /** A year's entries, none when nothing is saved for it. */

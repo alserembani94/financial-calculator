@@ -14,6 +14,7 @@ import {
 	NAME_MAX,
 	thisMonth,
 } from "#/site/device-list";
+import { isRecord } from "#/site/device-storage";
 import {
 	AMOUNT_MAX,
 	AMOUNT_MIN,
@@ -251,19 +252,6 @@ export const keptAssetId = (
 	kept: readonly Line[] = loadCommitments().lines,
 ): number | undefined => kept.find((line) => line.id === id)?.assetId;
 
-/** What's kept, parsed: null for nothing kept, undefined for something that isn't JSON. */
-function storedRaw(): unknown {
-	try {
-		return JSON.parse(localStorage.getItem(commitmentsStorageKey) ?? "null");
-	} catch {
-		return undefined;
-	}
-}
-
-/** A JSON object, as parsed: not null, not an array. */
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-	value !== null && typeof value === "object" && !Array.isArray(value);
-
 /**
  * Links a loan to an item on What you own (#314, decision #282, 5), on the loan: `loanId`'s line
  * gets `assetId`, and any other line linked to that item loses its link, so an item has one loan at
@@ -282,7 +270,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export function linkAsset(loanId: number | null, assetId: number): boolean {
 	const now = loadCommitments();
 	if (now.blocked || now.unreadable) return false;
-	const raw = storedRaw();
+	const raw = record.stored();
 	// Nothing kept: no loan to link, and no link to take off.
 	if (raw === null) return loanId === null;
 	if (!isRecord(raw) || !Array.isArray(raw.lines)) return false;
