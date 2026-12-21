@@ -40,9 +40,8 @@ mapDragCases({
 	resized: (title) => `Saiz ${title} ditukar.`,
 	dragStopped: (title) =>
 		`${title} dikembalikan ke tempat asalnya kerana susunan petak berubah mengikut lebar skrin.`,
-	resizeCancelled: (title) =>
-		`Penukaran saiz dibatalkan. ${title} kekal pada saiz asalnya.`,
+	resizeCancelled: (title) => `Saiz ${title} kekal seperti asal.`,
 	resetName: "Kembalikan susunan asal",
 	otherTab: (title) =>
-		`Pengalihan ${title} dihentikan kerana petak telah diubah dalam tab lain. Petak kini dipaparkan seperti yang ditinggalkan oleh tab itu.`,
+		`${title} berhenti diseret kerana petak diubah dalam tab lain. Susunan petak kini mengikut tab itu.`,
 });

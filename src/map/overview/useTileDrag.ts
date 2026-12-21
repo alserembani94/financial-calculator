@@ -704,6 +704,18 @@ export function useTileDrag({
 		if (!enabled) onDisabled();
 	}, [enabled]);
 
+	// Unmounted mid-drag (the page left with the mouse's back button, say): nothing is let go.
+	// useMove's window listeners can still end the move after this, and then `finish` would keep
+	// the preview from another page (RE425-4).
+	useEffect(
+		() => () => {
+			const s = session.current;
+			if (s) s.done = true;
+			session.current = null;
+		},
+		[],
+	);
+
 	return {
 		drag,
 		frameProps: { onPointerDown, onClickCapture },

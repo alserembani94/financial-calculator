@@ -73,8 +73,7 @@ const WORDS = {
 		dragStopped: (t: string) =>
 			`${t} dikembalikan ke tempat asalnya kerana susunan petak berubah mengikut lebar skrin.`,
 		addBack: (t: string) => `Papar semula ${t}`,
-		resizeCancelled: (t: string) =>
-			`Penukaran saiz dibatalkan. ${t} kekal pada saiz asalnya.`,
+		resizeCancelled: (t: string) => `Saiz ${t} kekal seperti asal.`,
 		small: "kecil",
 		large: "besar",
 	},

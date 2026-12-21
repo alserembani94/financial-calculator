@@ -657,6 +657,76 @@ export function mapDragCases(W: DragWords) {
 			expect(order()).toEqual(A4);
 		});
 
+		it("the page going out of view mid-drag (another tab or app in front) puts the tile back; coming back into view doesn't (CR425-2, RE425-1)", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			const view = (state: "visible" | "hidden") =>
+				act(() => {
+					Object.defineProperty(document, "visibilityState", {
+						value: state,
+						configurable: true,
+					});
+					document.dispatchEvent(new Event("visibilitychange"));
+				});
+			try {
+				// Back into view (or a change that isn't to hidden): the drag goes on.
+				view("visible");
+				expect(spot()).not.toBeNull();
+				view("hidden");
+				expect(spot()).toBeNull();
+				expect(status()).toHaveTextContent(W.cancelled(W.titles.buffer));
+				expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
+				pointer(window, "pointermove", 320, 220);
+				pointer(window, "pointerup", 320, 220);
+				expect(kept()).toBeNull();
+				expect(order()).toEqual(A4);
+			} finally {
+				view("visible");
+			}
+		});
+
+		it("leaving the page mid-drag (the mouse's back button) keeps nothing: letting go on the next page writes no layout (RE425-4)", async () => {
+			salary();
+			const view = await visit();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			expect(spot()).not.toBeNull();
+			view.unmount();
+			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
+			pointer(window, "pointermove", 320, 220);
+			pointer(window, "pointerup", 320, 220);
+			expect(kept()).toBeNull();
+		});
+
+		it("dragging the tile that's picked up with the keyboard says only that it's picked up: it isn't put down first (QA425-7, RE425-3)", async () => {
+			salary();
+			await visit();
+			await arrange();
+			const user = userEvent.setup();
+			await user.click(titleButton(W.titles.buffer));
+			expect(titleButton(W.titles.buffer)).toHaveAttribute(
+				"aria-pressed",
+				"true",
+			);
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 220, 120);
+			expect(status()).toHaveTextContent(W.dragging(W.titles.buffer));
+			expect(status()).not.toHaveTextContent(W.dropped(W.titles.buffer));
+			act(() => {
+				window.dispatchEvent(
+					new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+				);
+			});
+			pointer(window, "pointerup", 220, 120);
+		});
+
 		it("Escape mid-drag, then let go on the title it was grabbed by: the click that makes isn't a pick (CR425-3)", async () => {
 			salary();
 			await visit();
@@ -909,6 +979,9 @@ export function mapDragCases(W: DragWords) {
 			reset.focus();
 			await user.keyboard("{Enter}");
 			expect(spot()).toBeNull();
+			// Stopped silently: what's said is the reset's, and focus stays on the button (RE425-2).
+			expect(status()).not.toHaveTextContent(W.cancelled(W.titles.buffer));
+			expect(reset).toHaveFocus();
 			pointer(window, "pointerup", 310, 210);
 			expect(kept()?.desktop.order.map((i) => i.id)).not.toEqual(BUFFER_LAST);
 			const resetKept = localStorage.getItem(mapLayoutStorageKey);
@@ -919,6 +992,8 @@ export function mapDragCases(W: DragWords) {
 			const done = document.querySelector<HTMLElement>("[data-arrange-toggle]");
 			done?.focus();
 			await user.keyboard("{Enter}");
+			expect(document.body).not.toHaveTextContent(W.cancelled(W.titles.buffer));
+			expect(done).toHaveFocus();
 			pointer(window, "pointerup", 310, 210);
 			expect(localStorage.getItem(mapLayoutStorageKey)).toBe(resetKept);
 			expect(document.documentElement).not.toHaveAttribute("data-tile-drag");
