@@ -450,11 +450,17 @@ for (const prefix of ["", "/ms"] as const) {
 		});
 		await page.mouse.up();
 		await expect(tile(page, "networth")).toHaveCount(0);
+		// With taller tiles above (Malay, the tax tile) the drop leaves Hidden tiles above the
+		// window: bring the chip into view before pressing on it.
+		await chip.scrollIntoViewIfNeeded();
+		await settled(page);
 		const chip2 = await chip.boundingBox();
 		await page.mouse.move((chip2?.x ?? 0) + 30, (chip2?.y ?? 0) + 20);
 		await page.mouse.down();
 		const g = await box(grid(page));
-		await page.mouse.move(g.x + 40, g.y + 40, { steps: 10 });
+		// Halfway down the grid: Hidden tiles sticks to the top once the drag starts, and with taller
+		// tiles (Malay, the tax tile) it can then cover the grid's top.
+		await page.mouse.move(g.x + 40, g.y + g.h / 2, { steps: 10 });
 		await expect(spot(page)).toBeVisible();
 		const tb2 = await tray.boundingBox();
 		await page.mouse.move((tb2?.x ?? 0) + 200, (tb2?.y ?? 0) + 20, {
