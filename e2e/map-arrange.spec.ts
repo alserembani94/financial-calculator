@@ -107,6 +107,14 @@ const orders = (page: Page) =>
 		return { dom, seen };
 	});
 
+/**
+ * A tile's open ⋯ menu, by its name (the button's). The menu just chosen from fades out over
+ * --motion-hover and is still on the page, with the same items, while the next one opens: an item
+ * looked up page-wide can match both (re424-2).
+ */
+const menuOf = (page: Page, name: string) =>
+	page.getByRole("menu", { name, exact: true });
+
 const status = (page: Page) =>
 	page.locator('[role="status"][data-arrange-status]');
 
@@ -161,7 +169,9 @@ for (const prefix of ["", "/ms"] as const) {
 		await page.getByRole("button", { name: W.start }).click();
 		await expect(page.getByRole("button", { name: W.done })).toBeFocused();
 		await page.getByRole("button", { name: W.options(W.buffer) }).click();
-		await page.getByRole("menuitem", { name: W.later }).click();
+		await menuOf(page, W.options(W.buffer))
+			.getByRole("menuitem", { name: W.later })
+			.click();
 		await expect(status(page)).toHaveText(W.where(W.buffer, 3, 1, W.small));
 		let { dom, seen } = await orders(page);
 		expect(dom).toEqual(seen);
@@ -171,7 +181,9 @@ for (const prefix of ["", "/ms"] as const) {
 		).toBeFocused();
 		// Left after commitments full width: its pictures side by side, in one row.
 		await page.getByRole("button", { name: W.options(W.left) }).click();
-		await page.getByRole("menuitemradio", { name: W.full }).click();
+		await menuOf(page, W.options(W.left))
+			.getByRole("menuitemradio", { name: W.full })
+			.click();
 		const left = page.locator('li[data-tile="left"]');
 		const split = left.locator('[data-picture="split"]');
 		const scale = left.locator('[data-picture="scale"]');
@@ -183,7 +195,9 @@ for (const prefix of ["", "/ms"] as const) {
 		expect(dom).toEqual(seen);
 		// Hide: in Hidden tiles, focus on its Add back.
 		await page.getByRole("button", { name: W.options(W.networth) }).click();
-		await page.getByRole("menuitem", { name: W.hide }).click();
+		await menuOf(page, W.options(W.networth))
+			.getByRole("menuitem", { name: W.hide })
+			.click();
 		await expect(page.locator('li[data-tile="networth"]')).toHaveCount(0);
 		const addBack = page
 			.getByRole("region", { name: W.hidden })
