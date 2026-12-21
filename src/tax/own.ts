@@ -33,6 +33,12 @@ export interface OwnRow {
 	 * the others always.
 	 */
 	counts: boolean;
+	/**
+	 * SSPN only: withdrawals bring the figure to RM 0. Withdrawals for the child's higher
+	 * education don't reduce the relief, so the figure doesn't count and an amount typed for
+	 * SSPN counts instead (Atif, 2026-12-21).
+	 */
+	withdrawnToZero?: boolean;
 }
 
 /**
@@ -47,14 +53,18 @@ export function ownRows(
 ): OwnRow[] {
 	const paid = paidInThisYear(items, `${year}-01`);
 	const rows: OwnRow[] = [];
-	if (paid.sspn)
+	if (paid.sspn) {
+		const figure = Math.max(0, paid.sspn.paidIn - paid.sspn.takenOut);
+		const withdrawnToZero = figure === 0 && paid.sspn.takenOut > 0;
 		rows.push({
 			scheme: "sspn",
 			relief: OWN_RELIEF.sspn,
-			figure: Math.max(0, paid.sspn.paidIn - paid.sspn.takenOut),
+			figure,
 			sspn: paid.sspn,
-			counts: ownChild === "yes",
+			counts: ownChild === "yes" && !withdrawnToZero,
+			withdrawnToZero,
 		});
+	}
 	if (paid.prs !== null)
 		rows.push({
 			scheme: "prs",

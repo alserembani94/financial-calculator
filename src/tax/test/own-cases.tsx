@@ -31,6 +31,8 @@ export interface OwnWords {
 	no: string;
 	unanswered: string;
 	notOwnChild: string;
+	/** SSPN brought to RM 0 by withdrawals: not counted, a typed amount counts instead. */
+	withdrawnToZero: string;
 	/** The link's name, with the scheme's name for screen readers; `changeShown` is what shows. */
 	change: (name: string) => string;
 	changeShown: string;
@@ -300,6 +302,24 @@ export function ownCases(W: OwnWords) {
 			await user.click(within(row("sspn")).getByRole("radio", { name: W.no }));
 			expect(kept().sspnOwnChild).toBe("no");
 			expect(row("sspn").textContent).toContain(W.notOwnChild);
+			expect(ownSources()).toEqual([]);
+			expect(entryRow("sspn").textContent).not.toContain(W.setAside);
+		});
+
+		it("Yes, but withdrawals bring SSPN to RM 0: it isn't counted, said so, and the typed entry counts (Atif, 2026-12-21)", async () => {
+			const user = userEvent.setup();
+			savedSalary();
+			saveWhatYouOwn([
+				{
+					...SSPN,
+					paidThisYear: { year: 2026, amount: 100_000 },
+					takenOutThisYear: { year: 2026, amount: 300_000 },
+				},
+			]);
+			savedTax({ years: { 2026: { entries: ENTRIES } } });
+			await visit();
+			await user.click(within(row("sspn")).getByRole("radio", { name: W.yes }));
+			expect(row("sspn").textContent).toContain(W.withdrawnToZero);
 			expect(ownSources()).toEqual([]);
 			expect(entryRow("sspn").textContent).not.toContain(W.setAside);
 		});

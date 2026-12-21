@@ -52,6 +52,7 @@ describe("ownRows", () => {
 				figure: 250_000,
 				sspn: { paidIn: 300_000, takenOut: 50_000 },
 				counts: true,
+				withdrawnToZero: false,
 			},
 			{
 				scheme: "prs",
@@ -91,6 +92,26 @@ describe("ownRows", () => {
 		expect(ownRows([sspn()], 2026, "no")[0]?.counts).toBe(false);
 		const out = sspn({ takenOutThisYear: { year: 2026, amount: 900_000 } });
 		expect(ownRows([out], 2026, "yes")[0]?.figure).toBe(0);
+	});
+
+	it("SSPN brought to RM 0 by withdrawals doesn't count, so a typed SSPN entry counts instead (Atif, 2026-12-21)", () => {
+		const out = sspn({
+			paidThisYear: { year: 2026, amount: 100_000 },
+			takenOutThisYear: { year: 2026, amount: 300_000 },
+		});
+		const rows = ownRows([out], 2026, "yes");
+		expect(rows[0]).toMatchObject({
+			figure: 0,
+			counts: false,
+			withdrawnToZero: true,
+		});
+		expect(setAsideReliefs(rows)).toEqual([]);
+		expect(
+			countedEntries(
+				[entry({ id: 1, relief: "sspn", amount: 200_000 })],
+				setAsideReliefs(rows),
+			).map((e) => e.id),
+		).toEqual([1]);
 	});
 });
 

@@ -324,6 +324,8 @@ export const FROM_WHAT_YOU_OWN: Words<typeof en.FROM_WHAT_YOU_OWN> = {
 	unanswered: "Tidak dikira sehingga anda memilih.",
 	notOwnChild:
 		"Tidak dikira: pelepasan SSPN hanya untuk simpanan bagi anak anda sendiri.",
+	withdrawnToZero:
+		"Tidak dikira: pengeluaran menjadikannya RM\u00a00. Pengeluaran untuk pengajian tinggi anak tidak mengurangkan pelepasan, jadi amaun SSPN yang anda isi di halaman ini dikira.",
 	change: { start: "Ubah", end: "di halaman Harta anda" },
 };
 

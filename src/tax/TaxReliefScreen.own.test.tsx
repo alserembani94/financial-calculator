@@ -19,6 +19,8 @@ ownCases({
 	no: "No",
 	unanswered: "Not counted until you choose.",
 	notOwnChild: "Not counted: SSPN relief is for savings for your own child.",
+	withdrawnToZero:
+		"Not counted: withdrawals bring this to RM\u00a00. Withdrawals for your child's higher education don't reduce the relief, so an SSPN amount you type on this page counts instead.",
 	change: (name) => `Change ${name} on What you own`,
 	changeShown: "Change on What you own",
 	setAside:

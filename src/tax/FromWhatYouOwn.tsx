@@ -102,6 +102,13 @@ export function FromWhatYouOwn({
 											>
 												{W.notOwnChild}
 											</p>
+										) : row.withdrawnToZero ? (
+											<p
+												className="text-small text-content-primary"
+												data-note="own-withdrawn-to-zero"
+											>
+												{W.withdrawnToZero}
+											</p>
 										) : null}
 									</>
 								) : null}

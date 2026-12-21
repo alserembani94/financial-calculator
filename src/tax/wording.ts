@@ -436,6 +436,9 @@ export const FROM_WHAT_YOU_OWN = {
 	no: "No",
 	unanswered: "Not counted until you choose.",
 	notOwnChild: "Not counted: SSPN relief is for savings for your own child.",
+	/** Draft (Atif, 2026-12-21): withdrawals bring SSPN's figure to RM 0, so a typed amount counts. */
+	withdrawnToZero:
+		"Not counted: withdrawals bring this to RM\u00a00. Withdrawals for your child's higher education don't reduce the relief, so an SSPN amount you type on this page counts instead.",
 	/** The link under each row, with the scheme's name between, for screen readers only (QA439-2). */
 	change: { start: "Change", end: "on What you own" },
 } as const;
