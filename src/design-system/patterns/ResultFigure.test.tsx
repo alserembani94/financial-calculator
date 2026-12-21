@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react";
+import { act, configure, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { renderInApp } from "../test/render";
@@ -6,6 +6,7 @@ import { ResultFigure } from "./ResultFigure";
 
 afterEach(() => {
 	vi.useRealTimers();
+	configure({ reactStrictMode: false });
 	document.documentElement.removeAttribute("data-motion");
 });
 
@@ -87,6 +88,33 @@ describe("ResultFigure", () => {
 		const status = screen.getByRole("status");
 		act(() => vi.advanceTimersByTime(600));
 		expect(status).toHaveTextContent(/^Take-home a month: RM\s4,268\.20$/);
+	});
+
+	it("announces the first value under Strict Mode, which runs effects twice", () => {
+		vi.useFakeTimers();
+		// Around the whole tree, as in src/main.tsx: only then are effects run again on mount.
+		configure({ reactStrictMode: true });
+		renderInApp(
+			<ResultFigure label="Take-home a month" amount={426820} announceFirst />,
+		);
+		act(() => vi.advanceTimersByTime(600));
+		expect(screen.getByRole("status")).toHaveTextContent(
+			/^Take-home a month: RM\s4,268\.20$/,
+		);
+	});
+
+	it("still announces a new value when its label changes before it's heard", () => {
+		vi.useFakeTimers();
+		const { rerender } = renderInApp(
+			<ResultFigure label="Take-home" amount={426820} />,
+		);
+		rerender(<ResultFigure label="Take-home" amount={500000} />);
+		act(() => vi.advanceTimersByTime(300));
+		rerender(<ResultFigure label="Take-home a month" amount={500000} />);
+		act(() => vi.advanceTimersByTime(600));
+		expect(screen.getByRole("status")).toHaveTextContent(
+			/^Take-home a month: RM\s5,000\.00$/,
+		);
 	});
 
 	it("doesn't nudge the first value, even when announcing it", () => {

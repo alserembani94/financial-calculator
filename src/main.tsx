@@ -1,4 +1,5 @@
 import { RouterProvider } from "@tanstack/react-router";
+import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { getRouter } from "./router";
 import { langOfCode } from "./site/language";
@@ -20,5 +21,12 @@ if (!rootElement) throw new Error('index.html has no element with id "app"');
 // React replaces on its first commit; waiting for the router to load the page's route first
 // makes that one commit, with no empty frame between the text and the app (#139).
 const root = ReactDOM.createRoot(rootElement);
-const mount = () => root.render(<RouterProvider router={router} />);
+// Strict Mode: in development only, React renders and runs effects a second time, so one that isn't
+// safe to repeat shows itself. `useLinkArrival` writes while rendering and relies on being so.
+const mount = () =>
+	root.render(
+		<StrictMode>
+			<RouterProvider router={router} />
+		</StrictMode>,
+	);
 router.load().then(mount, mount);

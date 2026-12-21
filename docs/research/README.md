@@ -161,4 +161,4 @@ Replaced by [owner-questions.md](owner-questions.md). They stay here only becaus
 
 ## Code audit (2026-12-22)
 
-[code-audit.md](code-audit.md): the app and Worker code checked against frontend, React and security practice, and for readability, complexity and reuse, with what to fix first. Tests are out of scope. **Research only.**
+[code-audit.md](code-audit.md): the app and Worker code checked against frontend, React and security practice, and for readability, complexity and reuse, with what to fix first and what turning on Strict Mode found. Tests are out of scope.

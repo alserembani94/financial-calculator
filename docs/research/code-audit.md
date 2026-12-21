@@ -1,6 +1,6 @@
 # Code audit: frontend, React, security, readability, complexity, reuse
 
-Checked 2026-12-22 (Malaysia time) on `main` at `5bb5726`, just after the Your map overview landed. **Research only: nothing in the app was changed.** The test suites are out of scope; a separate audit covers them.
+Checked twice on 2026-12-22 (Malaysia time): first on `main` at `5bb5726`, just after the Your map overview landed, then again with React's Strict Mode on. Turning it on, and one fault it exposed, are the only app changes, and they come in the same pull request ([What Strict Mode found](#what-strict-mode-found)). Every other finding is research only. The test suites are out of scope; a separate audit covers them.
 
 ## Verdict
 
@@ -9,7 +9,7 @@ The code meets industry standard, and is above it on security, type safety and d
 | Question | Verdict | Main reason |
 |---|---|---|
 | Frontend practice | Good, two gaps | Pages load 324 to 393 KB of JavaScript; no crash page of our own |
-| React practice | Good | Compiler on and strict, no hook-dependency errors; Strict Mode is off |
+| React practice | Good | Compiler on and strict, no hook-dependency errors; Strict Mode, now on, exposed one fault, now fixed |
 | Security | Strong | Strict policy live, no injection routes found; automated dependency and code scanning are thin |
 | Readability | Good, uneven | Clear names and reasons, but 273 comment codes nobody can look up |
 | Complexity | Mixed | 60 functions over a complexity of 15; the worst is 122 |
@@ -24,7 +24,7 @@ The code meets industry standard, and is above it on security, type safety and d
 | 3 | [One shared script is 669 KB](#3-one-shared-script-is-669-kb) | Medium: slower first load on phones | Medium |
 | 4 | [Four forms are too complex to change safely](#4-four-forms-are-too-complex-to-change-safely) | Medium: slows and endangers every form change | Large, one form at a time |
 | 5 | [Dependency and code scanning are thin](#5-dependency-and-code-scanning-are-thin) | Medium | Small |
-| 6 | [Strict Mode is off](#6-strict-mode-is-off) | Low to medium | Small, plus whatever it finds |
+| 6 | [Nothing automatic runs under Strict Mode](#6-nothing-automatic-runs-under-strict-mode) | Low to medium | Small |
 | 7 | [Saved records are read and written in different ways](#7-saved-records-are-read-and-written-in-different-ways) | Low to medium | Medium, partly #351 |
 | 8 | [Comment codes that lead nowhere](#8-comment-codes-that-lead-nowhere) | Low | Small |
 | 9 | [Smaller items](#9-smaller-items) | Low | Small |
@@ -32,7 +32,7 @@ The code meets industry standard, and is above it on security, type safety and d
 ## How it was checked
 
 - **Read:** the Worker, headers, workflows, build settings, storage, prefilled-link reader, the calculator tool, and the largest screens, forms and hooks. Not every one of the 309 files was read line by line; the tools below covered all of them.
-- **Measured:** 309 app and Worker source files, 58,885 lines, without tests, generated files or the showcase. ESLint 10.17 (complexity, `react-hooks` 7.1, `jsx-a11y`), Biome 2.4.5, jscpd 5.4 (60-token minimum), madge 8, knip 6.57, `tsc`, `bun audit`.
+- **Measured, both times:** 309 app and Worker source files, 58,885 lines, without tests, generated files or the showcase. ESLint 10.17 (complexity, `react-hooks` 7.1, `jsx-a11y`), Biome 2.4.5, jscpd 5.4 (60-token minimum), madge 8, knip 6.57, `tsc`, `bun audit`.
 - **Tried for real:** the production build in Chromium, served with the real security policy and Brotli compression, plus read-only checks of the live site, the GitHub settings and the Cloudflare rate limit.
 - **Sources:** official documentation. Most documentation sites were blocked from this session, so those pages were read through search extracts limited to the official domain, not opened in full. Sources marked † were read that way. Tool defaults were read in the tools' own source.
 
@@ -42,9 +42,9 @@ Tool warnings are leads, not findings. Six "component defined during render" war
 
 ### 1. Two tabs overwrite each other's saved list
 
-**Seen.** With Commitments open in two tabs, adding a loan in the second tab and then one in the first left only the first tab's loan. The second was gone, with no message.
+**Seen.** With Commitments open in two tabs, adding a loan in the second tab and then one in the first left only the first tab's loan. The second was gone, with no message. Tax relief does the same: a second entry replaced the first, as both tabs gave it the same id.
 
-**Cause.** `keep` in `src/commitments/CommitmentsScreen.tsx` saves the tab's own copy of the whole list, and `saveCommitments` (`src/commitments/storage.ts:282`) writes it without merging. The page doesn't listen for changes from other tabs. By reading the code, Tax relief has the same gap; it wasn't tried.
+**Cause.** `keep` in `src/commitments/CommitmentsScreen.tsx` saves the tab's own copy of the whole list, and `saveCommitments` (`src/commitments/storage.ts:282`) writes it without merging. The page doesn't listen for changes from other tabs. Tax relief saves the same way (`saveTax`, `src/tax/storage.ts:486`).
 
 **Standard.** Browsers send a `storage` event to other open pages when saved data changes, so they can stay in step ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/storage_event)†).
 
@@ -70,11 +70,11 @@ Tool warnings are leads, not findings. Six "component defined during render" war
 
 | Page | JavaScript downloaded | Largest content shown |
 |---|---|---|
-| `/salary` | 324 KB | 3.3 s |
-| `/epf` (a reading page) | 342 KB | 3.3 s |
-| `/map` | 393 KB | 3.3 s |
+| `/salary` | 324 KB | 3.3 to 3.6 s |
+| `/epf` (a reading page) | 342 KB | 3.3 to 3.6 s |
+| `/map` | 393 KB | 3.3 to 3.5 s |
 
-These are one lab run each on a simulated slow phone (1.6 Mbps, 150 ms delay, processor slowed 4 times). They show the direction, not what real visitors get. Layout shift was 0.
+These are two lab runs each on a simulated slow phone (1.6 Mbps, 150 ms delay, processor slowed 4 times). They show the direction, not what real visitors get. Layout shift was 0.
 
 **Standard.** Largest content within 2.5 seconds is good, measured at the 75th percentile of real visits ([web.dev](https://web.dev/articles/lcp)†). Code the first view doesn't need belongs in a separate file loaded later ([web.dev](https://web.dev/articles/top-cwv)†).
 
@@ -125,13 +125,11 @@ Start with `OwnForm`. Do it when a form next needs a change, not as one large re
 
 **Suggested fix.** Add Bun to Dependabot monthly, grouped into one pull request; add a weekly `bun audit`; switch on CodeQL's default setup and private reporting in the repository settings. Whether Dependabot now sends *security* updates for Bun wasn't confirmed, so keep `bun audit` either way.
 
-### 6. Strict Mode is off
+### 6. Nothing automatic runs under Strict Mode
 
-`src/main.tsx` renders the app without `<StrictMode>`. In development it runs components and effects an extra time to expose mistakes, and does nothing in production ([React](https://react.dev/reference/react/StrictMode)†).
+Strict Mode works only in development, and the end-to-end tests run the production build. The unit tests render without it unless told to. So a new fault of the kind described in [What Strict Mode found](#what-strict-mode-found) shows only if someone notices it while developing.
 
-It matters more here than usual because `useLinkArrival` (`src/prefill/useLinkArrival.ts`) deliberately writes to the browser's storage while rendering. React expects rendering to have no side effects ([React](https://react.dev/learn/keeping-components-pure)†). The comment argues the write is safe to repeat, and the reasoning looks right, but nothing in development checks it.
-
-**Suggested fix.** Turn it on and see what appears. This wasn't tried.
+**Suggested fix.** Set `reactStrictMode: true` in `src/design-system/test/setup.ts`. All but one of the existing tests already pass that way. The exception, in `ProjectionChart.test.tsx`, counts how many times a size watcher is created and needs to allow for the second mount. This is a test change, so it belongs with the test audit.
 
 ### 7. Saved records are read and written in different ways
 
@@ -153,6 +151,21 @@ It matters more here than usual because `useLinkArrival` (`src/prefill/useLinkAr
 - **State set in effects.** `SalaryScreen.tsx:132`, `useSalary.ts:221` and `TaxReliefScreen.tsx:163` set state inside an effect, which causes an extra render. Low priority: each follows a save or a focus change.
 - **Unchecked list lookups.** TypeScript's `noUncheckedIndexedAccess` is off. Turning it on reports 239 places outside the tests, 30 of them in `ProjectionChart.tsx`. Worth doing for the calculation folders first, if at all.
 - **Unused exports.** knip lists many exports used only inside their own file. Harmless; tidy them when passing.
+
+## What Strict Mode found
+
+Strict Mode renders components and runs effects an extra time in development, to expose code that isn't safe to repeat. It changes nothing in production ([React](https://react.dev/reference/react/StrictMode)†). `src/main.tsx` now wraps the whole app in it.
+
+| Check | Result |
+|---|---|
+| All 3,887 component tests, run under Strict Mode | 3 failed: 2 from one real fault, 1 from the test itself. The other 4 not passing are skipped as usual |
+| 18 pages in both languages, in development: new visitor, saved details, prefilled link, and both (72 cases) | Same text, saved data, address, title and focus with Strict Mode on and off; no page errors or React warnings with it on |
+
+**The fault, now fixed.** `ResultFigure`, the large take-home figure, marked an amount as heard by screen readers before announcing it. If its effect ran again in the 0.6 seconds between, the announcement was dropped. Strict Mode always causes that, but production could too: if the figure's label changed just after its amount, a screen reader never heard the new amount. Now it's marked as heard only when it's announced. Two new tests failed before the fix and pass after it.
+
+**The test, left as it is.** The chart's size watcher is created twice under Strict Mode and the first is properly closed, so the app is right. See finding 6.
+
+**The link reader is safe.** `useLinkArrival` (`src/prefill/useLinkArrival.ts`) deliberately writes to the browser's storage while rendering, though React expects rendering to have no side effects ([React](https://react.dev/learn/keeping-components-pure)†). Its comment says the write is safe to repeat. The prefilled-link cases above bear that out: rendering twice left the same data as rendering once.
 
 ## What's already right
 
