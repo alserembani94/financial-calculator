@@ -2743,10 +2743,16 @@ test("a Ctrl- or Cmd-clicked offer opens What you own in another tab and leaves 
 	context,
 }) => {
 	const O = OFFER["/commitments"];
+	// After Save the offer scrolls itself into view, two frames after the sheet has closed, and
+	// smoothly unless motion is reduced: a click Playwright aims as that scroll starts lands where
+	// the link was, and no tab opens (#492). Reduced, the scroll is one jump, and the click waits
+	// until the offer is in view.
+	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.goto("/commitments");
 	await page.getByRole("heading", { level: 1 }).waitFor();
 	await addLoan(page, O, O.house);
+	await expect(page.locator("[data-offer]")).toBeInViewport({ ratio: 1 });
 	const opened = context.waitForEvent("page");
 	await page
 		.getByRole("link", { name: O.link })
