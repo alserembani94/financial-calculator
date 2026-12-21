@@ -623,6 +623,19 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 		usual: [13_630_051],
 		below: [-8_749_950],
 	},
+	// #422: Tax relief this year.
+	"overview.TAX.refund": { usual: [2026, false], link: [2026, true] },
+	"overview.TAX.reliefs": { usual: [2_435_000] },
+	"overview.TAX.room": {
+		oneRoom: [1, 1],
+		oneFull: [0, 1],
+		noneRoom: [0, 3],
+		allRoom: [3, 3],
+		someRoom: [3, 4],
+		oneOfMany: [1, 4],
+	},
+	"overview.TAX.marks": { one: [1, 1], usual: [3, 4], none: [0, 2] },
+	"overview.TAX.nothingAdded": { usual: [2026] },
 	// #317: the Simulator's settings, result and chart.
 	"simulator.SETTINGS.retireHelp": { age: [30] },
 	"simulator.SETTINGS.raiseHelp": { wage: [294_000, 2025] },

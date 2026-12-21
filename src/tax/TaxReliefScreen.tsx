@@ -1,13 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import {
-	DEFAULT_OPTIONS,
-	type Details,
-	isComplete,
-	type Sen,
-	YEARS,
-	type Year,
-} from "#/breakdown";
-import type { Loaded as LoadedCommitments } from "#/commitments/storage";
+import { type Sen, YEARS, type Year } from "#/breakdown";
 import { useShownCommitments } from "#/commitments/useShownCommitments";
 import {
 	Card,
@@ -32,7 +24,7 @@ import {
 	saveUnsaved,
 } from "#/prefill/unsaved";
 import { useLinkArrival } from "#/prefill/useLinkArrival";
-import { type Shown, shownDetails, shownStatus } from "#/salary/shown";
+import { shownDetails } from "#/salary/shown";
 import { SALARY_WORDS } from "#/salary/words";
 import { NoSalaryCard } from "#/site/NoSalaryCard";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
@@ -44,23 +36,12 @@ import { SITE_WORDS } from "#/site/words";
 import { shownItems } from "#/what-you-own/from-link";
 import { loadWhatYouOwn } from "#/what-you-own/storage";
 import { AmountText } from "./AmountText";
-import {
-	type AlreadyCounted,
-	donationsIn,
-	fromSalary,
-	limitsUsed,
-	type SalaryOptions,
-	type TaxYear,
-	workOut,
-	zakatFor,
-	zakatWorking,
-} from "./calculate";
+import { type AlreadyCounted, type TaxYear, zakatWorking } from "./calculate";
 import { FromCommitments } from "./FromCommitments";
 import { FromWhatYouOwn } from "./FromWhatYouOwn";
+import { openRecord, salaryFrom, yearFigures } from "./figures";
 import type { ReliefId } from "./ids";
 import { LimitsUsed } from "./LimitsUsed";
-import { askedLines, commitmentSources } from "./lines";
-import { countedEntries, ownRows, ownSources, setAsideReliefs } from "./own";
 import {
 	ADD_ID,
 	editId,
@@ -78,12 +59,8 @@ import {
 	ZAKAT_SOURCE,
 } from "./sources";
 import {
-	answersIn,
 	ENTRIES_MAX,
-	entriesIn,
-	keepMatching,
 	linePartsOf,
-	loadTax,
 	NO_LINE_PARTS,
 	nextEntryId,
 	type PaidEntry,
@@ -111,46 +88,6 @@ const FOCUS_FALLBACKS = [ADD_ID, FULL_ID] as const;
 /** "How tax relief works" (#334), linked from the page's top (copy §2 `page.toGuide`, PM334-4). */
 const GUIDE = sitePath("reliefs");
 const GUIDE_LINK_ID = "tax-relief-to-guide";
-
-/** The saved salary the page reads: whole Details with the options its figures depend on. */
-interface SalaryShown {
-	details: Details;
-	options: SalaryOptions;
-}
-
-/**
- * The salary the page works from, read the way every page reads it (`shownDetails`), whole and
- * valid; null without one. A prefilled link's unsaved details first (#332), as Commitments reads
- * them (`shownTakeHome`): a status left out is single, married without the spouse isn't a status
- * yet (so no salary), and what the link left out is never filled from what's saved.
- */
-function salaryFrom({ saved, unsaved }: Shown): SalaryShown | null {
-	if (unsaved) {
-		const { salary, age, status, children, skbbk, zakat, wifeDeduction } =
-			unsaved.values;
-		const details = {
-			salary,
-			age,
-			status: shownStatus(status),
-			children: children ?? 0,
-		};
-		if (!isComplete(details)) return null;
-		return {
-			details,
-			options: {
-				skbbk: skbbk ?? DEFAULT_OPTIONS.skbbk,
-				zakat: zakat ?? DEFAULT_OPTIONS.zakat,
-				wifeDeduction: wifeDeduction ?? DEFAULT_OPTIONS.wifeDeduction,
-			},
-		};
-	}
-	if (saved.kind === "empty" || saved.saved === null) return null;
-	const { salary, age, status, children, skbbk, zakat, wifeDeduction } =
-		saved.saved;
-	const details = { salary, age, status, children };
-	if (!isComplete(details)) return null;
-	return { details, options: { skbbk, zakat, wifeDeduction } };
-}
 
 /** The page's places in one column or two (`twoColumnPage`). */
 const columns = twoColumnPage();
@@ -181,21 +118,6 @@ export function TaxReliefScreen() {
 	// A prefilled link read in this tab starts the page over, with what it brought (#332).
 	const { arrival, count } = useLinkArrival();
 	return <TaxReliefPage key={count} arrival={arrival} />;
-}
-
-/**
- * The page's own record as it opens, and as it's read again after Save or Discard: each year's
- * entries, kept apart (#327), and the answers about Commitments lines, with only those that still
- * name a saved line (#330). Matched against the saved list, never a link's lines showing in its
- * place (#332). Only when Commitments was read whole from what's kept: blocked, its list is this
- * tab's copy, and unreadable, a line can be missing that isn't gone, so nothing is dropped
- * (CR330-2). The rows still show only the answers that name a line (`askedLines`).
- */
-function openRecord(saved: LoadedCommitments) {
-	const read = loadTax();
-	if (saved.blocked || saved.unreadable) return { ...read, dropped: false };
-	const record = keepMatching(read.record, saved.lines);
-	return { ...read, record, dropped: record !== read.record };
 }
 
 function TaxReliefPage({ arrival }: { arrival: Arrival }) {
@@ -263,36 +185,33 @@ function TaxReliefPage({ arrival }: { arrival: Arrival }) {
 	// removed entry's row (Add), an edited entry's button, or the message once the list is full.
 	const setFocusTo = useFocusAfterClose(sheet.at === "closed", FOCUS_FALLBACKS);
 
-	const entries = entriesIn(record, year);
-	const answers = answersIn(record, year);
-	// The lines asked about, and the answered ones' figures for the year, counted beside the entries.
 	const earlier = year < today.getFullYear();
-	const asked = askedLines(lineRecord, year, lines, earlier);
-	// What you own's figures for the year (#439): where one counts, an entry typed for the same
+	// The lines asked about, and the answered ones' figures for the year, counted beside the entries,
+	// with What you own's figures for the year (#439): where one counts, an entry typed for the same
 	// relief, or a Commitments line answered as it, stays listed but isn't counted (Atif: never
-	// both; CR439-1).
-	const own = ownRows(ownItems, year, ownChild);
-	const setAside = setAsideReliefs(own);
-	const sources = countedEntries(commitmentSources(asked), setAside);
-	const counting = [
-		...countedEntries(entries, setAside),
-		...sources,
-		...ownSources(own),
-	];
-	const from = salary ? fromSalary(salary.details, salary.options, year) : null;
-	const zakat = from ? zakatFor(year, from.zakat, lines) : null;
-	const figures = from
-		? workOut(from, counting, {
-				tp1: answers.tp1,
-				zakat,
-				zakatPaid: answers.zakat,
-			})
-		: null;
-	// Without a salary, the limits still show, with no EPF from a salary in the EPF relief.
-	const limits = figures ? figures.limits : limitsUsed(year, counting, 0);
-	const donations = figures
-		? figures.donations
-		: donationsIn(year, counting, null);
+	// both; CR439-1). Without a salary, the limits still show, with no EPF from a salary in the EPF
+	// relief. Worked out in ./figures.ts, which Your map's Tax relief this year tile calls too (#422).
+	const {
+		entries,
+		answers,
+		asked,
+		sources,
+		own,
+		setAside,
+		zakat,
+		figures,
+		limits,
+		donations,
+	} = yearFigures({
+		year,
+		record,
+		lineRecord,
+		lines,
+		salary,
+		earlier,
+		ownItems,
+		ownChild,
+	});
 
 	/** A changed record, kept. */
 	const store = (changed: typeof record) => {

@@ -138,9 +138,35 @@ export const RETIRE: Words<typeof en.RETIRE> = {
 		"Masukkan gaji untuk melihat anggaran simpanan persaraan KWSP anda pada umur 60.",
 };
 
+// Tax relief this year (#422): "had" is the page's limit (Had yang digunakan, Had dicapai), so the
+// count says how many "had yang digunakan" are "belum dicapai" or "sudah dicapai" (fix-round
+// drafts, for the Malay specialist); "bayaran balik", "semasa mengisi borang cukai" and "gaji dalam
+// pautan" as Tax relief's result says them.
+export const TAX: Words<typeof en.TAX> = {
+	refund: (year, fromLink) =>
+		`Anggaran bayaran balik semasa mengisi borang cukai bagi tahun ${year}, dikira daripada ${fromLink ? "gaji dalam pautan" : "apa yang anda simpan"}.`,
+	reliefs: (sen) => `Pelepasan cukai yang dikira: ${formatRinggit(sen)}`,
+	room: (room, of) =>
+		of === 1
+			? room === 1
+				? "1 had yang digunakan belum dicapai."
+				: "1 had yang digunakan sudah dicapai."
+			: room === 0
+				? `Kesemua ${of} had yang digunakan sudah dicapai.`
+				: room === of
+					? `Kesemua ${of} had yang digunakan belum dicapai.`
+					: `${room} daripada ${of} had yang digunakan belum dicapai.`,
+	marks: (room, of) =>
+		`${of} had yang digunakan: ${room} belum dicapai, ${of - room} sudah dicapai.`,
+	nothingAdded: (year) =>
+		`Belum ada pelepasan bagi tahun ${year} yang ditambah di Pelepasan cukai.`,
+	noSalary:
+		"Masukkan gaji dan umur untuk melihat anggaran bayaran balik cukai.",
+	needsSalary: "Anggaran bayaran balik memerlukan gaji dan umur di Gaji.",
+};
+
 export const PROMPT: Words<typeof en.PROMPT> = {
 	retire: "Masukkan simpanan KWSP di Harta anda untuk melihat angka ini.",
 	owe: "Tambah pinjaman anda di Komitmen untuk melihat angka ini.",
 	networth: "Tambah harta anda untuk melihat angka ini.",
-	tax: "Tambah pelepasan cukai anda untuk melihat angka ini.",
 };

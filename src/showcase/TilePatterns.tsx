@@ -1,7 +1,8 @@
 // The showcase's overview patterns (#419): Tile in its three variants, TileFigure's steps, the
 // bento grid at the widths it changes at, SplitBar, ContourLines in a corner and BenchmarkScale's
 // unlabelled band; the tile pictures (#420): MonthCells, KindBars and OwnOweBar; MiniCurve and the
-// EPF retirement savings tile (#421). Development only, English only, like the rest of the showcase.
+// EPF retirement savings tile (#421); ReliefMarks and the Tax relief this year tile (#422).
+// Development only, English only, like the rest of the showcase.
 
 import {
 	Briefcase,
@@ -28,6 +29,7 @@ import {
 	MonthCells,
 	OwnOweBar,
 	type ProjectionPoint,
+	ReliefMarks,
 	SplitBar,
 	Tile,
 	type TileArrange,
@@ -248,6 +250,40 @@ function NetWorthSample() {
 	);
 }
 
+/**
+ * Tax relief this year as Your map shows it (#422): the possible refund, the reliefs counted, and
+ * how many of the relief types added still have room, with the marks from 16rem. No relief named.
+ */
+function TaxSample() {
+	return (
+		<Tile
+			title="Tax relief this year"
+			icon={ReceiptText}
+			href="#tiles"
+			see="See Tax relief"
+			figure={<TileFigure>{formatRinggit(48_250)}</TileFigure>}
+			line={
+				<>
+					<p>
+						Possible refund when you file for 2026. An estimate from what's
+						saved.
+					</p>
+					<p>Tax reliefs counted: RM 24,350.00</p>
+					<p>3 of the 4 limits you're using still have room.</p>
+				</>
+			}
+		>
+			<div className="hidden @tile-sm/tile:block">
+				<ReliefMarks
+					total={4}
+					filled={1}
+					label="4 limits used: 3 with room, 1 reached."
+				/>
+			</div>
+		</Tile>
+	);
+}
+
 export function TilePatterns() {
 	const takehome = (
 		<Tile
@@ -266,11 +302,7 @@ export function TilePatterns() {
 		retire: <RetireSample />,
 		owe: <OweSample />,
 		networth: <NetWorthSample />,
-		tax: prompt(
-			"Tax relief this year",
-			ReceiptText,
-			"Add your tax reliefs to see this.",
-		),
+		tax: <TaxSample />,
 	};
 	const items = Object.keys(PLACES).map((id) => ({
 		id,
@@ -317,7 +349,7 @@ export function TilePatterns() {
 			</div>
 			<div className="flex flex-col gap-4" data-testid="tile-pictures">
 				<h3 className="text-title-sm">
-					Tile pictures: MonthCells, KindBars, OwnOweBar, MiniCurve
+					Tile pictures: MonthCells, KindBars, OwnOweBar, MiniCurve, ReliefMarks
 				</h3>
 				<p className="max-w-2xl text-small text-content-secondary">
 					Small pictures inside a tile, each with a text alternative and never
@@ -329,6 +361,8 @@ export function TilePatterns() {
 					MiniCurve: ProjectionChart's line and band on the chart's own scale,
 					with no axes or labels, a dashed 3:1 line for a published benchmark,
 					and one text alternative; its figures are in text beside it.
+					ReliefMarks: a count as dots, filled (3:1 ink) then hollow (3:1 ring),
+					one text alternative; the count is in text beside it.
 				</p>
 				<div className="grid max-w-3xl gap-6 md:grid-cols-2">
 					<div className="flex flex-col gap-2">
@@ -371,10 +405,19 @@ export function TilePatterns() {
 							label="The same path with no benchmark line."
 						/>
 					</div>
+					<div className="flex flex-col gap-2" data-testid="relief-marks">
+						<p className="text-small font-semibold">
+							ReliefMarks: 1 of 4, none of 3, all of 2, 18
+						</p>
+						<ReliefMarks total={4} filled={1} label="1 of 4 filled" />
+						<ReliefMarks total={3} filled={0} label="None of 3 filled" />
+						<ReliefMarks total={2} filled={2} label="All 2 filled" />
+						<ReliefMarks total={18} filled={5} label="5 of 18 filled" />
+					</div>
 				</div>
 				<p className="max-w-2xl text-small text-content-secondary">
-					The four tiles at 15 and 30rem: the cells, the loans by kind, the
-					own-versus-owe bars and the curve show from 16rem.
+					The five tiles at 15 and 30rem: the cells, the loans by kind, the
+					own-versus-owe bars, the curve and the relief marks show from 16rem.
 				</p>
 				<div className="flex flex-wrap items-start gap-4">
 					{[15, 30].map((rem) => (
@@ -387,6 +430,7 @@ export function TilePatterns() {
 							<OweSample />
 							<NetWorthSample />
 							<RetireSample />
+							<TaxSample />
 						</div>
 					))}
 				</div>

@@ -230,12 +230,58 @@ export const RETIRE = {
 } as const;
 
 /**
- * The tiles still to come (#421, #422) and the tiles with nothing to show yet are prompts: the line
- * says what fills them, and the tile opens that page (story 40).
+ * Tax relief this year (#422, stories 36 to 38; decision #401): the Tax relief page's own figures
+ * for the year it opens on (`yearFigures`), the possible refund and the reliefs counted, and how many
+ * of the limits in its Limits used still have room. Never a relief's name, a product, a scheme or an
+ * amount left to spend: the names and limits stay on Tax relief.
+ */
+export const TAX = {
+	/**
+	 * Under the refund: what it is, for which year, that it's an estimate (brand.md, Precise), and
+	 * what from: what's saved, or a prefilled link's salary while it shows (PM422-3, as the page's
+	 * "from the salary in the link").
+	 */
+	refund: (year: number, fromLink: boolean) =>
+		`Possible refund when you file for ${year}. An estimate from ${fromLink ? "the salary in the link" : "what's saved"}.`,
+	/** All the reliefs counted for the year: Salary's and what's added (the page's "Less tax reliefs"). */
+	reliefs: (sen: Sen) => `Tax reliefs counted: ${formatRinggit(sen)}`,
+	/**
+	 * Of the limits in Limits used, how many are still below them ("Limit reached" on the page). A
+	 * yes-or-no relief's fixed amount isn't a limit, voluntary EPF reaching into life insurance's
+	 * limit uses both, and donations to approved bodies have one once there's a salary (PM422-1,
+	 * PM422-6, RE422-1). `of` is 1 or more.
+	 */
+	room: (room: number, of: number) =>
+		of === 1
+			? room === 1
+				? "The 1 limit you're using still has room."
+				: "The 1 limit you're using is reached."
+			: room === 0
+				? `All ${of} limits you're using are reached.`
+				: room === of
+					? `All ${of} limits you're using still have room.`
+					: `${room} of the ${of} limits you're using still ${room === 1 ? "has" : "have"} room.`,
+	/** The marks' text alternative: a dot a limit used, filled once reached. */
+	marks: (room: number, of: number) =>
+		`${of === 1 ? "1 limit" : `${of} limits`} used: ${room} with room, ${of - room} reached.`,
+	/** Nothing added for the year on Tax relief, no relief or donation (decision #406, 3; PM422-5). */
+	nothingAdded: (year: number) =>
+		`No reliefs added on Tax relief for ${year} yet.`,
+	/** No salary saved and nothing added: the prompt, leading to Salary. */
+	noSalary: "Add your salary and age to see your possible tax refund.",
+	/**
+	 * No salary saved, with something added: a note on what the refund needs, since the tile opens
+	 * Tax relief, not Salary (CR422-4).
+	 */
+	needsSalary: "The possible refund needs your salary and age, on Salary.",
+} as const;
+
+/**
+ * The tiles with nothing to show yet are prompts: the line says what fills them, and the tile opens
+ * that page (story 40). Tax relief's are its own (TAX).
  */
 export const PROMPT = {
 	retire: "Add your EPF savings on What you own to see this.",
 	owe: "Add your loans on Commitments to see this.",
 	networth: "Add what you own to see this.",
-	tax: "Add your tax reliefs to see this.",
 } as const satisfies Partial<Record<TileId, string>>;

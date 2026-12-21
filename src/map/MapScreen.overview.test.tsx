@@ -583,7 +583,7 @@ describe("Your map's overview: Take-home (stories 20 to 22)", () => {
 });
 
 describe("Your map's overview: prompt tiles (story 40, 44)", () => {
-	it("with Salary only, the five tiles with nothing to show: a dashed prompt, a short line and the page that fills them (#420's three among them)", async () => {
+	it("with Salary only, the four tiles with nothing to show: a dashed prompt, a short line and the page that fills them (#420's three among them); Tax relief this year shows what it can (#422)", async () => {
 		saved();
 		await visit("/map");
 		const prompts = {
@@ -603,10 +603,6 @@ describe("Your map's overview: prompt tiles (story 40, 44)", () => {
 				"Net worth Add what you own to see this. See What you own →",
 				"/what-you-own",
 			],
-			tax: [
-				"Tax relief this year Add your tax reliefs to see this. See Tax relief →",
-				"/tax-relief",
-			],
 		};
 		for (const [id, [words, href]] of Object.entries(prompts)) {
 			const each = tile(id) as HTMLElement;
@@ -617,6 +613,15 @@ describe("Your map's overview: prompt tiles (story 40, 44)", () => {
 			);
 			expect(within(each).getByRole("link")).toHaveAttribute("href", href);
 		}
+		// Salary alone gives Tax relief this year a refund to show, from Salary's own reliefs, and it
+		// names what's missing (#422; decision #406, 3): not a prompt.
+		expect(text(tile("tax"))).toMatch(
+			/^Tax relief this year RM \S+ Possible refund when you file for 2026\. .* No reliefs added on Tax relief for 2026 yet\. See Tax relief →$/,
+		);
+		expect(tile("tax")?.querySelector("[data-tile-variant]")).toHaveAttribute(
+			"data-tile-variant",
+			"plain",
+		);
 	});
 
 	it("no advice, scores, product names or lending suggestions anywhere on the overview (ADR-0001)", async () => {
