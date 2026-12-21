@@ -92,7 +92,13 @@ const boxed = (
 };
 
 /** A mouse event as a browser sends it: page coordinates too (no scroll here). */
-function pointer(target: EventTarget, type: string, x: number, y: number) {
+function pointer(
+	target: EventTarget,
+	type: string,
+	x: number,
+	y: number,
+	pointerType = "mouse",
+) {
 	const event = new PointerEvent(type, {
 		bubbles: true,
 		cancelable: true,
@@ -100,7 +106,7 @@ function pointer(target: EventTarget, type: string, x: number, y: number) {
 		clientY: y,
 		pointerId: 1,
 		button: 0,
-		pointerType: "mouse",
+		pointerType,
 		isPrimary: true,
 	});
 	Object.defineProperty(event, "pageX", { value: x });
@@ -287,6 +293,10 @@ export function mapDragCases(W: DragWords) {
 			expect(within(tray()).getByText(W.dropToHide)).toBeInTheDocument();
 			pointer(window, "pointermove", 50, -150);
 			expect(status()).toHaveTextContent(W.overHidden(W.titles.networth));
+			// Said once on the way in, not again at each move over it.
+			const said = status()?.firstElementChild;
+			pointer(window, "pointermove", 60, -140);
+			expect(status()?.firstElementChild).toBe(said);
 			expect(tray()).toHaveAttribute("data-drop-over", "");
 			expect(tile("networth")?.style.visibility).toBe("hidden");
 			expect(spot()).toBeNull();
@@ -330,10 +340,29 @@ export function mapDragCases(W: DragWords) {
 			expect(spot()).not.toBeNull();
 			pointer(window, "pointermove", 60, -160);
 			expect(spot()).toBeNull();
+			// Back over Hidden tiles: the grid as it was, without it.
+			expect(tile("networth")).toBeNull();
 			pointer(window, "pointerup", 60, -160);
 			expect(status()).toHaveTextContent(W.stillHidden(W.titles.networth));
 			expect(kept()?.desktop.hidden).toEqual(["networth"]);
 			expect(tile("networth")).toBeNull();
+			// Escape while a hidden tile is out: it stays hidden, focus on its Add back.
+			titleButton(W.titles.left).focus();
+			const chip3 = tray().querySelector('[data-hidden-chip="networth"]');
+			pointer(chip3 as Element, "pointerdown", 50, -150);
+			pointer(window, "pointermove", 130, 130);
+			expect(spot()).not.toBeNull();
+			await userEvent.setup().keyboard("{Escape}");
+			pointer(window, "pointerup", 130, 130);
+			expect(status()).toHaveTextContent(W.stillHidden(W.titles.networth));
+			expect(kept()?.desktop.hidden).toEqual(["networth"]);
+			await waitFor(() =>
+				expect(
+					within(tray()).getByRole("button", {
+						name: W.addBack(W.titles.networth),
+					}),
+				).toHaveFocus(),
+			);
 		});
 
 		it("the corner handle: snaps to the allowed sizes only, said as it changes and when let go, kept; Escape puts the size back", async () => {
@@ -380,6 +409,42 @@ export function mapDragCases(W: DragWords) {
 			pointer(handle2 as Element, "pointerdown", 290, 90);
 			pointer(window, "pointermove", 900, 900);
 			pointer(window, "pointerup", 900, 900);
+			expect(kept()?.desktop.order.find((i) => i.id === "takehome")).toEqual({
+				id: "takehome",
+				w: 2,
+				h: 2,
+			});
+			// The page scrolled down 100px while the corner is held and the pointer went up 100px on
+			// screen: the same place on the page, so the size stays (Large).
+			boxed(tile("takehome") as Element, {
+				left: 200,
+				top: 0,
+				width: 200,
+				height: 200,
+			});
+			const held = grid().querySelector('[data-resize-handle="takehome"]');
+			pointer(held as Element, "pointerdown", 390, 190);
+			pointer(window, "pointermove", 395, 190);
+			act(() => {
+				window.scrollTo(0, 100);
+			});
+			expect(window.scrollY).toBe(100);
+			const moved = new PointerEvent("pointermove", {
+				bubbles: true,
+				clientX: 400,
+				clientY: 90,
+				pointerId: 1,
+				pointerType: "mouse",
+			});
+			Object.defineProperty(moved, "pageX", { value: 400 });
+			Object.defineProperty(moved, "pageY", { value: 190 });
+			act(() => {
+				window.dispatchEvent(moved);
+			});
+			pointer(window, "pointerup", 395, 90);
+			act(() => {
+				window.scrollTo(0, 0);
+			});
 			expect(kept()?.desktop.order.find((i) => i.id === "takehome")).toEqual({
 				id: "takehome",
 				w: 2,
@@ -445,16 +510,110 @@ export function mapDragCases(W: DragWords) {
 
 		it("on 2 columns (phones, #426): no handles, no help for the mouse, no chips to drag; a mouse drag moves nothing", async () => {
 			salary();
+			localStorage.setItem(
+				mapLayoutStorageKey,
+				JSON.stringify({
+					version: 1,
+					desktop: { order: [], hidden: [] },
+					phone: {
+						order: [
+							{ id: "left", w: 2, h: 2 },
+							{ id: "takehome", w: 2, h: 1 },
+							{ id: "buffer", w: 1, h: 1 },
+							{ id: "retire", w: 1, h: 1 },
+							{ id: "owe", w: 1, h: 1 },
+							{ id: "tax", w: 2, h: 1 },
+						],
+						hidden: ["networth"],
+					},
+				}),
+			);
+			const before = localStorage.getItem(mapLayoutStorageKey);
 			await visit(2);
 			await arrange();
+			expect(
+				within(tray()).getByRole("button", {
+					name: W.addBack(W.titles.networth),
+				}),
+			).toBeInTheDocument();
+			expect(tray().querySelector("[data-hidden-chip]")).toBeNull();
 			expect(grid().querySelector("[data-resize-handle]")).toBeNull();
 			expect(screen.queryByText(W.dragHelp)).toBeNull();
 			pointer(card("owe"), "pointerdown", 10, 10);
 			pointer(window, "pointermove", 160, 160);
 			expect(spot()).toBeNull();
 			pointer(window, "pointerup", 160, 160);
-			expect(kept()).toBeNull();
+			expect(localStorage.getItem(mapLayoutStorageKey)).toBe(before);
 			expect(status()).toHaveTextContent("");
+		});
+
+		it("held anywhere on the tile: the place follows the tile's top-left corner, not the pointer", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			// Held near its bottom-right corner; the corner it lands by is 90px up and left of the pointer.
+			pointer(card("buffer"), "pointerdown", 290, 190);
+			pointer(window, "pointermove", 250, 230);
+			// The corner over row 3, column 1 (the pointer is over row 3, column 1's far corner).
+			pointer(window, "pointermove", 90, 290);
+			expect(status()).toHaveTextContent(
+				W.where(W.titles.buffer, 3, 1, W.small),
+			);
+			pointer(window, "pointerup", 90, 290);
+			// le le ta ta / le le re re / bu ow ne tx.
+			expect(order()).toEqual([
+				"left",
+				"takehome",
+				"retire",
+				"buffer",
+				"owe",
+				"networth",
+				"tax",
+			]);
+		});
+
+		it("a touch doesn't drag on wider grids either: press-and-hold is #426", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110, "touch");
+			pointer(window, "pointermove", 310, 210, "touch");
+			expect(spot()).toBeNull();
+			pointer(window, "pointerup", 310, 210, "touch");
+			expect(kept()).toBeNull();
+			expect(order()).toEqual(A4);
+		});
+
+		it("another tab's arranging mid-drag stops it: said, and letting go writes nothing over that tab's", async () => {
+			salary();
+			await visit();
+			await arrange();
+			boxed(tile("buffer") as Element, BUFFER_BOX);
+			pointer(card("buffer"), "pointerdown", 210, 110);
+			pointer(window, "pointermove", 310, 210);
+			const theirs = JSON.stringify({
+				version: 1,
+				desktop: {
+					order: [
+						{ id: "tax", w: 1, h: 1 },
+						{ id: "left", w: 2, h: 2 },
+					],
+					hidden: [],
+				},
+				phone: { order: [], hidden: [] },
+			});
+			localStorage.setItem(mapLayoutStorageKey, theirs);
+			act(() => {
+				window.dispatchEvent(
+					new StorageEvent("storage", { key: mapLayoutStorageKey }),
+				);
+			});
+			expect(spot()).toBeNull();
+			expect(status()).toHaveTextContent(W.cancelled(W.titles.buffer));
+			pointer(window, "pointerup", 310, 210);
+			expect(localStorage.getItem(mapLayoutStorageKey)).toBe(theirs);
 		});
 
 		it("a drag isn't started from a tile's ⋯ button", async () => {

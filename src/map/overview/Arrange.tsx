@@ -449,13 +449,8 @@ export function ArrangedTiles({
 		return [{ id, at, children: tile(id, { rows: here?.h, arrange }) }];
 	});
 
-	// Mid-drag, Hidden tiles keeps what it listed, so nothing under it jumps.
-	const hiddenHere =
-		drag !== null
-			? drag.hiddenAtStart
-			: kind === null
-				? []
-				: layout[kind].hidden;
+	// Nothing is kept mid-drag, so Hidden tiles lists what it did when the drag began.
+	const hiddenHere = kind === null ? [] : layout[kind].hidden;
 	// A tile dragged over Hidden tiles shows there as it would be once let go.
 	const ghost =
 		drag !== null && drag.mode === "tile" && drag.overTray ? drag.id : null;

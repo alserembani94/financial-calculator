@@ -54,8 +54,6 @@ export interface DragView {
 	preview: Arrangement;
 	/** The pointer is over Hidden tiles. */
 	overTray: boolean;
-	/** The hidden tiles when it started: Hidden tiles keeps listing them, so nothing jumps. */
-	hiddenAtStart: readonly TileId[];
 }
 
 /** Where focus goes once a drag's result is drawn. */
@@ -263,7 +261,6 @@ export function useTileDrag({
 		kind: s.kind,
 		preview: s.preview,
 		overTray: s.overTray,
-		hiddenAtStart: s.start.hidden,
 	});
 
 	/** A new preview or tray state: drawn, slid to, and said. */
@@ -278,9 +275,9 @@ export function useTileDrag({
 		setDrag(view(s));
 		if (cols === null) return;
 		const title = titles[s.id];
-		if (overTray) {
-			if (trayChanged) say(words.overHidden(title));
-		} else if (preview.order.some((i) => i.id === s.id))
+		// Over Hidden tiles nothing changes from move to move, so this is said once, on the way in.
+		if (overTray) say(words.overHidden(title));
+		else if (preview.order.some((i) => i.id === s.id))
 			say(where(s.id, preview.order, cols));
 	};
 
@@ -358,7 +355,8 @@ export function useTileDrag({
 		}
 		const onGrid = s.preview.order.some((i) => i.id === s.id);
 		if (s.mode === "chip") {
-			if (s.overTray || !onGrid) {
+			// Over Hidden tiles its preview is the start, without it.
+			if (!onGrid) {
 				focus({ id: s.id, on: "addBack" });
 				say(words.stillHidden(title));
 				return;
@@ -438,8 +436,7 @@ export function useTileDrag({
 			return;
 		const target = event.target as Element;
 		// The tile's own controls, and the buttons around the grid, stay buttons.
-		if (target.closest("[data-tile-menu], button:not([data-tile-title])"))
-			return;
+		if (target.closest("button:not([data-tile-title])")) return;
 		const grid = gridOf(frame.current);
 		if (!grid) return;
 		const kind = kindAt(cols);

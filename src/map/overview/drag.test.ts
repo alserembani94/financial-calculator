@@ -55,6 +55,9 @@ describe("cellAt: the cell whose top-left corner is nearest the tile's", () => {
 		expect(cellAt(5000, 0, UNEVEN)).toEqual({ row: 0, col: 3 });
 		// The row after the last starts at 476 + 152 + 12 = 640.
 		expect(cellAt(0, 640, UNEVEN)).toEqual({ row: 3, col: 0 });
+		// Halfway from the last row's start (476) to there is 558: above it, still the last row.
+		expect(cellAt(0, 555, UNEVEN)).toEqual({ row: 2, col: 0 });
+		expect(cellAt(0, 559, UNEVEN)).toEqual({ row: 3, col: 0 });
 		expect(cellAt(0, 5000, UNEVEN)).toEqual({ row: 3, col: 0 });
 	});
 
