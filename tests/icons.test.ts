@@ -272,10 +272,10 @@ describe("the icons' drawing", () => {
 		const first = css.indexOf(":root {");
 		const palette = css.slice(first, css.indexOf("}", first));
 		const second = css.indexOf(":root {", first + 1);
-		const light = css.slice(
-			second,
-			css.indexOf("@media (prefers-color-scheme: dark)"),
-		);
+		// The dark mapping is for screens only (#427): the light block ends where it starts.
+		const dark = css.indexOf("@media screen and (prefers-color-scheme: dark)");
+		expect(dark).toBeGreaterThan(second);
+		const light = css.slice(second, dark);
 		const resolved = Object.fromEntries(
 			Object.keys(LIGHT).map((role) => {
 				const ref = value(light, `app-${role}`)?.match(

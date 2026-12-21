@@ -107,7 +107,7 @@ describe("the card tokens", () => {
 	const blocks = {
 		"data-theme": css.slice(css.indexOf(':root[data-theme="dark"] {')),
 		"prefers-color-scheme": css.slice(
-			css.indexOf("@media (prefers-color-scheme: dark)"),
+			css.indexOf("@media screen and (prefers-color-scheme: dark)"),
 			css.indexOf(':root[data-theme="dark"] {'),
 		),
 	};
@@ -115,6 +115,8 @@ describe("the card tokens", () => {
 	it.each(
 		Object.entries(blocks),
 	)("match the dark theme's roles in src/styles.css (%s)", (_, block) => {
+		// Both blocks found (the dark mapping is screen-only since #427), each holding the roles.
+		expect(block.length).toBeGreaterThan(0);
 		const fromCss = Object.fromEntries(
 			Object.keys(TOKENS).map((role) => [role, resolve(block, role)]),
 		);
