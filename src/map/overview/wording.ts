@@ -35,11 +35,14 @@ export const ABOUT = {
 		status,
 		children,
 		year,
+		linkYear,
 	}: {
 		age: number;
 		status: string;
 		children: number;
 		year: number;
+		/** A link's year, unsaved, that the EPF and tax tiles use while Take-home uses `year` (PM423-2). */
+		linkYear?: number;
 	}) =>
 		`About you: age ${age} · ${status} · ${
 			children === 0
@@ -47,7 +50,11 @@ export const ABOUT = {
 				: children === 1
 					? "1 child"
 					: `${children} children`
-		} · ${year} rules`,
+		} · ${year} rules${
+			linkYear === undefined || linkYear === year
+				? ""
+				: ` (${linkYear} rules for ${TITLE.retire} and ${TITLE.tax})`
+		}`,
 } as const;
 
 /** With nothing saved at all (story 39): one block in place of the grid. */
@@ -224,6 +231,11 @@ export const RETIRE = {
 	 */
 	allAccounts:
 		"What you own shows a different EPF figure: it counts every EPF account and uses the retirement age and entries there.",
+	/**
+	 * EPF's other accounts, but Akaun Persaraan at 0.00 (CR423-5): the projection counts only Akaun
+	 * Persaraan, so it would start from RM 0.
+	 */
+	noPersaraan: "Add your Akaun Persaraan balance on What you own to see this.",
 	/** No salary saved: the projection needs one for the contributions. */
 	noSalary:
 		"Add your salary to see where your EPF retirement savings could be at 60.",

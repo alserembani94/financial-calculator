@@ -396,7 +396,8 @@ describe("sitemap.xml", () => {
 		// EPF's own day: "Your EPF accounts" was added (#321). The other education pages keep theirs.
 		expect(byId("epf").dateModified).toBe("2026-12-13");
 		expect(byId("socso").dateModified).toBe("2026-12-06");
-		expect(byId("map").dateModified).toBe("2026-12-07");
+		// Your map's own day: its text as the overview (#423).
+		expect(byId("map").dateModified).toBe("2026-12-21");
 		// Kinds of savings and investments (#308), as its own literal (QA308-6): `dated` reads the
 		// same registry value it checks.
 		expect(byId("savings-and-investments").dateModified).toBe("2026-12-13");

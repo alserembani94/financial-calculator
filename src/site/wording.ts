@@ -165,7 +165,7 @@ export const NAV = {
 		"what-you-own":
 			"Savings, investments and things you own, against what you owe",
 		simulator: "Try a retirement age and your own figures",
-		map: "Your EPF savings by 60",
+		map: "Your figures from the other pages, on one screen",
 		articles: "What's changing, and how it affects your numbers",
 		about: "How Petawang works things out",
 		ccris: "Bank Negara Malaysia's record of loans",

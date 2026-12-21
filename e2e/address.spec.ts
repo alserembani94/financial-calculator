@@ -42,7 +42,7 @@ const mark = (page: Page) =>
 const stayed = (page: Page) =>
 	page.evaluate(() => (window as unknown as { stayed?: boolean }).stayed);
 
-const MAP_TITLE = "Your map: EPF retirement savings at 60 · Petawang";
+const MAP_TITLE = "Your map: your money on one screen · Petawang";
 
 test("/map opens at /map with its own title, and Add your salary goes to /salary in the app", async ({
 	page,
