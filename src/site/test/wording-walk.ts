@@ -275,6 +275,17 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"commitments.FORM.title.add": KIND_SAMPLES,
 	"commitments.FORM.title.edit": KIND_SAMPLES,
 	"commitments.FORM.removeConfirm": NAMED_SAMPLES,
+	// #437: what goes and stays with a removed line, the linked item named and not.
+	"commitments.FORM.removeGoes.own": {
+		named: ["property", "Rumah Bangi"],
+		property: ["property", ""],
+		vehicle: ["vehicle", ""],
+	},
+	"commitments.FORM.errors.monthsOverAgreement": { sixty: [60] },
+	"commitments.FORM.details.owedOverPayments": {
+		house: [200_000, 12, 42_000_000],
+		one: [200_000, 1, 300_000],
+	},
 	"commitments.LISTS.edit": NAMED_SAMPLES,
 	// #221: a month on each side of a year's end, and Ogos, which isn't August in Malay.
 	"commitments.FORM.month": {
@@ -491,6 +502,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	},
 	"whatYouOwn.MEASURES.times": { yours: [3], households: [21] },
 	"whatYouOwn.MEASURES.percent": { yours: [50], households: [1313] },
+	"whatYouOwn.MEASURES.notShown": { one: [1], two: [2] },
 	"whatYouOwn.MEASURES.saving": { some: [1171], none: [0] },
 	"whatYouOwn.HERO.addOn": { one: [1], two: [2] },
 	"whatYouOwn.SPLIT.percent": { share: [4951], none: [0], all: [10_000] },
@@ -547,6 +559,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"simulator.RESULT.at": { age: [60], early: [50] },
 	"simulator.RESULT.range": { range: [75_393_732, 106_201_974] },
 	"simulator.RESULT.nominal": { amount: [150_000_000, 2056] },
+	"simulator.RESULT.nominalBeyond": { year: [2056] },
 	"simulator.RESULT.count": {
 		one: [1, false],
 		many: [3, false],
@@ -589,6 +602,7 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	"simulator.PARTS.monthly": { amount: [50_000] },
 	"simulator.PARTS.extra": { amount: [20_000] },
 	"simulator.PARTS.at": { amount: [60, 120_000_000] },
+	"simulator.PARTS.atBeyond": { age: [60] },
 	"simulator.PARTS.record": { basis: ["dividen KWSP dari 2016 hingga 2025"] },
 	"simulator.PARTS.own": { rate: [400] },
 	"simulator.PARTS.whatIf": { rate: [550] },
@@ -708,6 +722,10 @@ export const SAMPLES: Record<string, Record<string, unknown[]>> = {
 	),
 	"tax.FROM_COMMITMENTS.house.estimate": { y2026: [1_379_128, 2026] },
 	"tax.FROM_COMMITMENTS.house.neededEarlier": { y2025: [2025, 2026] },
+	"tax.FROM_COMMITMENTS.house.noEstimate": {
+		short: [200_000, 12, 42_000_000],
+		even: [100_000, 1, 100_000],
+	},
 	"tax.FROM_COMMITMENTS.house.figureEstimate": { amount: [1_379_128] },
 };
 
