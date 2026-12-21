@@ -15,7 +15,8 @@ import { formatDate } from "#/site/language";
 import { useLang, usePageHref, useWords } from "#/site/page-language";
 import { SITE_WORDS } from "#/site/words";
 import { WithAmount, WithAmounts } from "./AmountText";
-import { HOUSE_PRICES, type HousePrice } from "./ids";
+import { figuresShort } from "./first-home";
+import { HOUSE_PRICES, type HousePrice, type ReliefId } from "./ids";
 import {
 	type AskedLine,
 	type Choice,
@@ -84,6 +85,7 @@ export function FromCommitments({
 	asked,
 	zakatQuestion,
 	fromLink,
+	setAside,
 	onAnswer,
 	onOverride,
 	onStatement,
@@ -106,6 +108,11 @@ export function FromCommitments({
 	 * saved, which the card says (PM332-2).
 	 */
 	fromLink: boolean;
+	/**
+	 * Reliefs What you own's figure counts for (#439): a line answered as one is listed, not
+	 * counted (CR439-1).
+	 */
+	setAside: readonly ReliefId[];
 	/** A line's answer; with a first home's loan interest, its price band once chosen (#331). */
 	onAnswer: (line: Line, choice: Choice, price?: HousePrice) => void;
 	onOverride: (line: Line, amount: Sen | null) => void;
@@ -153,6 +160,7 @@ export function FromCommitments({
 				key={each.line.id}
 				year={year}
 				each={each}
+				setAside={setAside}
 				onAnswer={(choice) => {
 					// A first answer moves the row from "to check" to "Checked".
 					if (!each.answer) setMoved(each.line.id);
@@ -233,15 +241,17 @@ const ROW =
 function CommitmentRow({
 	year,
 	each,
+	setAside,
 	onAnswer,
 	onOverride,
 }: {
 	year: Year;
 	each: AskedLine;
+	setAside: readonly ReliefId[];
 	onAnswer: (choice: Choice) => void;
 	onOverride: (amount: Sen | null) => void;
 }) {
-	const { FROM_COMMITMENTS: W } = useWords(TAX_WORDS);
+	const { FROM_COMMITMENTS: W, ENTRIES } = useWords(TAX_WORDS);
 	const { CONTROLS } = useWords(SITE_WORDS);
 	const lineName = useLineName();
 	const choiceLabel = useChoiceLabel();
@@ -335,6 +345,14 @@ function CommitmentRow({
 					{W.notThisYear(year)}
 				</p>
 			) : null}
+			{counts && setAside.some((relief) => relief === answer.countsAs) ? (
+				<p
+					className="text-small text-content-primary"
+					data-note="from-what-you-own"
+				>
+					{ENTRIES.fromWhatYouOwn}
+				</p>
+			) : null}
 			{counts ? (
 				<ChangeFigure
 					// A year's own form: it closes when the year changes (CR330-4).
@@ -396,6 +414,8 @@ function HouseRow({
 	const from = formatDate(FIRST_HOME_SIGNED_FROM[year], lang);
 	const counts =
 		withRelief && !notThisYear && house?.from != null && figure > 0;
+	// Commitments has the amount owed and months left, but they give no estimate (#437).
+	const short = figuresShort(line);
 	return (
 		<li id={rowId(line.id)} data-line={line.id} className={ROW}>
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -520,7 +540,26 @@ function HouseRow({
 							{W.house.neededEarlier(year, thisYear)}
 						</p>
 					) : null}
-					{withRelief && house?.from === null && !earlier ? (
+					{withRelief && house?.from === null && !earlier && short ? (
+						<div
+							className="flex flex-col gap-1 text-small"
+							data-note="house-no-estimate"
+						>
+							<p className="text-content-primary">
+								<WithAmounts
+									text={W.house.noEstimate(
+										short.monthly,
+										short.months,
+										short.owed,
+									)}
+								/>
+							</p>
+							<p>
+								<Link href={href("/commitments")}>{W.house.checkLink}</Link>
+							</p>
+						</div>
+					) : null}
+					{withRelief && house?.from === null && !earlier && !short ? (
 						<div
 							className="flex flex-col gap-1 text-small"
 							data-note="house-needed"

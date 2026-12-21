@@ -398,3 +398,26 @@ describe("Salary screen in Malay: the commitments card (#228, copy §12)", () =>
 		expect(english(card())).toEqual([]);
 	});
 });
+
+describe("Salary screen in Malay: hints for an adopted child and the wife deduction (#447)", () => {
+	it("says under Bercerai atau kematian pasangan that a single person with an adopted child picks it", () => {
+		renderInLang("ms", <SalaryScreen />);
+		const option = screen.getByRole("radio", {
+			name: /^Bercerai atau kematian pasangan/,
+		});
+		expect(option.closest("label")).toHaveTextContent(
+			"Bercerai atau kematian pasanganJuga untuk orang bujang yang mempunyai anak angkat: LHDN meletakkan mereka sekumpulan dengan orang yang bercerai atau kematian pasangan.",
+		);
+	});
+
+	it("says PPZ publishes no deduction for a husband, in Malay", () => {
+		saved({ status: "married-spouse-working", zakat: true });
+		renderInLang("ms", <SalaryScreen />);
+		expect(
+			screen.getByRole("switch", { name: "Sertakan potongan untuk isteri" }),
+		).toHaveAccessibleDescription(
+			"PPZ membenarkan suami menolak RM 5,000 setahun untuk isterinya. PPZ tidak menyediakan potongan untuk suami.",
+		);
+		expect(ms.OPTIONS_TEXT.wife.help).toContain("RM\u00a05,000");
+	});
+});

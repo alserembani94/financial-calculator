@@ -3,6 +3,8 @@
 // Melayu). Yang bertanda draf ada dalam §27 (#317) dan §28 (#318) salinan itu, untuk semakan pemilik.
 
 import { formatBasisPoints, formatRinggit, type Sen } from "#/design-system";
+import { SHOWN_TO } from "#/projection";
+import { PROJECTION_MAX } from "#/projection/item";
 import type { Words } from "#/site/language";
 import { COMPARE_MAX } from "./limits";
 import type * as en from "./wording";
@@ -20,6 +22,12 @@ function shortRinggit(sen: Sen) {
 
 /** Jumlah unjuran dalam baris keputusan, ringgit penuh: skrin membundarkannya kepada RM1,000. */
 const amount = (sen: Sen) => formatRinggit(sen, { whole: true });
+
+/** Jumlah yang dibundarkan: di bawah RM1,000, "kurang daripada RM 1,000", bukan "kira-kira RM 0" (CR438-1). Draf. */
+const about = (sen: Sen) =>
+	sen < SHOWN_TO
+		? `kurang daripada ${amount(SHOWN_TO)}`
+		: `kira-⁠kira ${amount(sen)}`;
 
 export const PAGE: Words<typeof en.PAGE> = {
 	heading: "Simulator",
@@ -83,10 +91,20 @@ export const NOTHING: Words<typeof en.NOTHING> = {
 
 export const RESULT: Words<typeof en.RESULT> = {
 	at: (age) => `Pada umur ${age}, dalam nilai wang hari ini`,
-	range: (low, high) => `Antara ${amount(low)} dan ${amount(high)}`,
+	range: (low, high) =>
+		low < SHOWN_TO
+			? `Antara ${about(low)} dan ${about(high)}`
+			: `Antara ${amount(low)} dan ${amount(high)}`,
+	// Draf (#438).
+	moreThan: "Lebih daripada",
+	// Draf (CR438-1).
+	lessThan: "Kurang daripada",
 	// Draf (§27).
 	nominal: (sen, year) =>
-		`Dalam ringgit tahun ${year}, sebelum mengambil kira inflasi: kira-⁠kira ${amount(sen)}`,
+		`Dalam ringgit tahun ${year}, sebelum mengambil kira inflasi: ${about(sen)}`,
+	// Draf (#438).
+	nominalBeyond: (year) =>
+		`Dalam ringgit tahun ${year}, sebelum mengambil kira inflasi: lebih daripada ${amount(PROJECTION_MAX)}`,
 	// Draf (§27).
 	count: (n, fromSalary) =>
 		n === 0
@@ -175,14 +193,20 @@ export const CHART: Words<typeof en.CHART> = {
 	},
 	reader: "Umur",
 	age: (age) => `Umur ${age}`,
-	reading: ({ age, low, median, high, also }, projected) =>
-		projected
+	// Draf (PM438-1).
+	beyond: `Lebih daripada ${amount(PROJECTION_MAX)}`,
+	reading: ({ age, low, median, high, also, beyond }, projected) =>
+		beyond !== undefined
 			? also === undefined
-				? `Umur ${age}: rendah kira-⁠kira ${low}, pertengahan kira-⁠kira ${median}, tinggi kira-⁠kira ${high}`
-				: `Umur ${age}: rendah kira-⁠kira ${low}, pertengahan kira-⁠kira ${median}, tinggi kira-⁠kira ${high}; KWSP sahaja kira-⁠kira ${also}`
-			: also === undefined
-				? `Umur ${age}: rendah ${low}, pertengahan ${median}, tinggi ${high}`
-				: `Umur ${age}: rendah ${low}, pertengahan ${median}, tinggi ${high}; KWSP sahaja ${also}`,
+				? `Umur ${age}: rendah, pertengahan dan tinggi lebih daripada ${beyond}`
+				: `Umur ${age}: rendah, pertengahan dan tinggi lebih daripada ${beyond}; KWSP sahaja kira-⁠kira ${also}`
+			: projected
+				? also === undefined
+					? `Umur ${age}: rendah kira-⁠kira ${low}, pertengahan kira-⁠kira ${median}, tinggi kira-⁠kira ${high}`
+					: `Umur ${age}: rendah kira-⁠kira ${low}, pertengahan kira-⁠kira ${median}, tinggi kira-⁠kira ${high}; KWSP sahaja kira-⁠kira ${also}`
+				: also === undefined
+					? `Umur ${age}: rendah ${low}, pertengahan ${median}, tinggi ${high}`
+					: `Umur ${age}: rendah ${low}, pertengahan ${median}, tinggi ${high}; KWSP sahaja ${also}`,
 	table: {
 		caption: "Mengikut umur, dalam nilai wang hari ini",
 		columns: {
@@ -211,8 +235,10 @@ export const PARTS: Words<typeof en.PARTS> = {
 	extra: (sen) =>
 		`, serta tambahan ${formatRinggit(sen)} sebulan sebagai andaian`,
 	// Draf (§28).
-	at: (age, sen) =>
-		`Anggaran pertengahan pada umur ${age}: kira-⁠kira ${amount(sen)}`,
+	at: (age, sen) => `Anggaran pertengahan pada umur ${age}: ${about(sen)}`,
+	// Draf (#438).
+	atBeyond: (age) =>
+		`Anggaran pertengahan pada umur ${age}: lebih daripada ${amount(PROJECTION_MAX)}`,
 	// Draf (§28).
 	out: "Tidak disertakan dalam jumlah.",
 	// Draf (§28): asasnya seperti di Harta anda, dengan tahun rekod itu sendiri.
@@ -226,6 +252,8 @@ export const PARTS: Words<typeof en.PARTS> = {
 	// Draf (§28).
 	noDepositRate: "Masukkan kadar deposit di sini atau di Harta anda",
 	thing: "Tidak diunjurkan: barang milik anda",
+	// Draf (#451).
+	sspn: "Simpanan SSPN biasanya dikeluarkan untuk pendidikan anak.",
 	edit: "Ubah di Harta anda",
 	// Draf (§28).
 	editLabel: (name) => `Ubah di Harta anda: ${name}`,

@@ -61,7 +61,7 @@ currentCases({
 	newYear: (year) => `It's a new year: add what you've paid in for ${year}.`,
 	errorFuture: "Please choose this month or earlier.",
 	errorMaturesBefore: "Please choose a date after the deposit was placed.",
-	errorRate: "Please enter a rate from 0.00% to 50.00% a year.",
+	errorRate: "Please enter a rate from 0.00% to 15.00% a year.",
 	errorYearTooLarge: (typed) =>
 		`${typed} is more than this page can keep (RM 100,000,000.00).`,
 	errorNegative: "Please enter an amount of RM 0.00 or more.",

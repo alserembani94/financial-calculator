@@ -11,6 +11,7 @@ vi.mock("#/devtools", () => ({ default: () => null }));
 measuresCases({
 	path: "/what-you-own",
 	salaryPath: "/salary",
+	commitmentsPath: "/commitments",
 	heroLeft: "Left after saving and investing, this month",
 	heading: "Against your commitments",
 	monthsLabel: "Months of commitments covered",
@@ -28,6 +29,12 @@ measuresCases({
 		"Households: Bank Negara Malaysia, Financial Stability Review, second half 2025 (31 March 2026). A reference, not a target.",
 	householdsAsAt:
 		"Households' figures are for the end of 2025. They're early figures, which BNM may revise.",
+	notShown: (count) =>
+		count === 1
+			? "Not shown: 1 loan has no amount owed."
+			: `Not shown: ${count} loans have no amount owed.`,
+	addOn: (count) =>
+		count === 1 ? "Add it on Commitments" : "Add them on Commitments",
 	sourceNote:
 		"Source: BNM, Financial Stability Review, second half 2025, Annex Table A.1 (opens in a new tab) . Checked 12 December 2026.",
 	takeHome: "Take-home pay",
@@ -42,7 +49,7 @@ measuresCases({
 	working: "How it's worked out",
 	workingLines: [
 		"Each value is the one you typed, at its own date. Petawang doesn't grow it to today or look up prices.",
-		"What you owe comes from Commitments: the amount still owed on each loan and card.",
+		"What you owe comes from Commitments: the amount still owed on each loan and card. For buy now, pay later, it's the payments left times the amount per payment.",
 		"EPF is split by account: Fleksibel is available now, Sejahtera is for set purposes, Persaraan is locked until 55.",
 		"From 55, Akaun 55 is available now and Akaun Emas is locked until 60.",
 		"PRS is split 70% locked until 55 and 30% for set purposes, as the scheme keeps it.",

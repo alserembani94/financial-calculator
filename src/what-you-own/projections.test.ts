@@ -172,6 +172,40 @@ describe("the figures", () => {
 		expect(epfYearly(settings, 30)).toBeNull();
 	});
 
+	it("EPF: i-Simpan, or no route, counts up to EPF's yearly limit, RM 100,000.00; i-Topup as entered (#445)", () => {
+		const median = (item: EpfItem, at = settings) => {
+			const p = entryProjection(item, at, 30);
+			if (p?.state !== "projected") throw new Error("not projected");
+			return { at: p.projection.median.todaysMoney, capped: p.yearCapped };
+		};
+		// RM 120,000.00 and RM 100,000.08 a year by i-Simpan both project as RM 100,000.00 a year:
+		// between RM 99,999.96 and RM 100,000.08 a year by i-Topup.
+		const past = median(epf({ monthly: RM(10_000), route: "simpan" }));
+		expect(past.capped).toBe(true);
+		expect(median(epf({ monthly: 833_334, route: "simpan" }))).toEqual(past);
+		const under = median(epf({ monthly: 833_333, route: "simpan" }));
+		expect(under.capped).toBe(false);
+		expect(under.at).toBe(median(epf({ monthly: 833_333, route: "topup" })).at);
+		expect(past.at).toBeGreaterThan(under.at);
+		expect(past.at).toBeLessThan(
+			median(epf({ monthly: 833_334, route: "topup" })).at,
+		);
+		const entered = median(epf({ monthly: RM(10_000), route: "topup" }));
+		expect(entered.capped).toBe(false);
+		expect(entered.at).toBeGreaterThan(past.at);
+		expect(median(epf({ monthly: RM(10_000), route: undefined }))).toEqual(
+			past,
+		);
+		// From 75 nothing voluntary goes in, so nothing is held back.
+		const at75 = { ...settings, age: 75, retirementAge: 100 };
+		expect(
+			entryProjection(epf({ monthly: RM(10_000), route: "simpan" }), at75, 25),
+		).toMatchObject({ yearCapped: false });
+		expect(entryProjection(epf(), settings, 30)).toMatchObject({
+			yearCapped: false,
+		});
+	});
+
 	it("EPF on Syariah savings uses the Syariah record", () => {
 		const p = entryProjection(epf(), { ...settings, savings: "syariah" }, 10);
 		expect(p?.state === "projected" && p.projection.high.rate).toBe(

@@ -22,12 +22,16 @@ export const SIMULATOR_ITEMS = [
 ];
 
 /**
- * Saves a salary of RM 5,000.00 at 30 (or `age`), What you own's items and, if given, the
+ * Saves a salary of RM 5,000.00 at 30 (or `age`), What you own's items (or `items`) and, if given, the
  * Simulator's settings, once, before the first page opens: a reload keeps what the page saved since.
  */
 export const seedSimulator = (
 	page: Page,
-	{ age = 30, settings }: { age?: number; settings?: object } = {},
+	{
+		age = 30,
+		settings,
+		items = SIMULATOR_ITEMS,
+	}: { age?: number; settings?: object; items?: readonly object[] } = {},
 ) =>
 	page.addInitScript(
 		([salaryKey, salary, ownKey, own, simKey, sim]) => {
@@ -41,7 +45,7 @@ export const seedSimulator = (
 			SALARY_KEY,
 			savedRecord({ age }),
 			WHAT_YOU_OWN_KEY,
-			JSON.stringify({ version: 5, items: SIMULATOR_ITEMS }),
+			JSON.stringify({ version: 5, items }),
 			SIMULATOR_KEY,
 			settings ? JSON.stringify({ version: 2, ...settings }) : "",
 		] as const,

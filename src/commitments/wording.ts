@@ -8,6 +8,7 @@
 
 import type { ReactNode } from "react";
 import { formatBasisPoints, formatRinggit } from "#/design-system";
+import { NAME_MAX } from "#/site/device-list";
 import { formatDate, formatMonth } from "#/site/language";
 import type { LinkSentence } from "#/site/link-sentence";
 import { HIGH, LOW, PIDM_FROM, PIDM_TO, wholeRinggit } from "./benchmark-text";
@@ -87,6 +88,10 @@ export const lineName = (kind: Kind, name: string) => name || KIND_NAMES[kind];
 /** A line's name inside a sentence: the person's own as typed, else its kind's in small letters. */
 const lineInSentence = (kind: Kind, name: string) =>
 	name || inSentence(KIND_NAMES[kind]);
+
+/** A name's hint: only for the person, an example, and the most it keeps (#437). */
+const nameHint = (example: string) =>
+	`Only for you, such as "${example}". Up to ${NAME_MAX} characters.`;
 
 /** The picker: "Add a commitment" (copy §4). */
 export const PICKER = {
@@ -232,6 +237,12 @@ export const FORM = {
 		owed: "Amount still owed (optional)",
 		/** With an amount still owed: the monthly amount is the one counted. */
 		bothGiven: "You gave the monthly amount, so that's the one counted.",
+		/**
+		 * The amount owed is more than the monthly amount for every month left (#437): a note, not an
+		 * error, as a loan with a balloon, step-up or interest-only part can show this. Draft.
+		 */
+		owedOverPayments: (monthly: Sen, months: number, owed: Sen) =>
+			`${formatRinggit(monthly)} a month for ${months === 1 ? "1 month" : `${months} months`} comes to ${formatRinggit(monthly * months)}, less than the ${formatRinggit(owed)} still owed. A loan with a larger final payment, or payments that change, can look like this. If yours doesn't, check the months left and the amount owed.`,
 		contract: {
 			label: "Islamic or conventional? (optional)",
 			names: {
@@ -251,13 +262,39 @@ export const FORM = {
 		},
 	},
 	name: "Name (optional)",
-	nameHint: 'Only for you, such as "Myvi".',
+	/** Under the name, by kind (#437): an example with no brand or product in it, and the limit. Draft. */
+	nameHint: {
+		house: nameHint("Family home"),
+		car: nameHint("Everyday car"),
+		personal: nameHint("Home renovation"),
+		card: nameHint("Groceries card"),
+		bnpl: nameHint("New phone"),
+		ptptn: nameHint("Degree loan"),
+		otherLoan: nameHint("Cooperative loan"),
+		rent: nameHint("Room near work"),
+		insurance: nameHint("Medical card"),
+		otherPayment: nameHint("Gym membership"),
+	} satisfies Record<Kind, string>,
 	saveAdd: "Save commitment",
 	saveEdit: "Save changes",
 	cancel: "Cancel",
 	remove: "Remove this commitment",
 	removeConfirm: (kind: Kind, name: string) =>
 		`Remove ${lineInSentence(kind, name)}?`,
+	/**
+	 * Under the question, what goes with the line and what stays (#437), only the parts that apply:
+	 * its Tax relief answer, and the item on What you own it's linked to. Draft.
+	 */
+	removeGoes: {
+		tax: "Its answer on Tax relief goes with it.",
+		/** The linked item: its own name, else its kind's. */
+		own: (kind: "property" | "vehicle", name: string) =>
+			name
+				? `"${name}" stays on What you own, no longer linked.`
+				: kind === "property"
+					? "The property stays on What you own, no longer linked."
+					: "The vehicle stays on What you own, no longer linked.",
+	},
 	removeYes: "Remove",
 	removeKeep: "Keep",
 	kindFixed: "To change the kind, remove this one and add a new one.",
@@ -273,6 +310,9 @@ export const FORM = {
 		flatRate: `Please enter a rate from ${FLAT_RATE_MIN / 100}% to ${FLAT_RATE_MAX / 100}%`,
 		/** As months left's, for the months in the agreement. Draft, #222 owner question 1 (copy §5.3). */
 		agreementMonths: `Please enter the months in the agreement as a whole number, from ${MONTHS_MIN} to ${MONTHS_MAX}`,
+		/** Months left above the months in the agreement, both given (#437). Draft. */
+		monthsOverAgreement: (agreement: number) =>
+			`Please enter months left up to ${agreement}, the months in the agreement`,
 		/** The amount still owed's own limit, as the amount's (copy §5.3). Draft, awaiting Atif (PM222-3). */
 		owedTooLarge: `Please enter an amount owed up to ${formatRinggit(OWED_MAX)}`,
 	},
@@ -475,7 +515,12 @@ export const NDI = {
 	workingTitle: WORKING_TITLE,
 	working: (takeHome: Sen, loans: Sen) =>
 		`Take-home (${formatRinggit(takeHome)}) minus loans and credit a month (${formatRinggit(loans)}). It's Bank Negara Malaysia's measure, so other monthly payments such as rent aren't taken off. That's what "Left after commitments" does.`,
-	belanjawanku: `BNM also notes that ${LOW} is well below what EPF's Belanjawanku (${belanjawanku.year}) guides a single person in a major city to spend: ${wholeRinggit(belanjawanku.low)} to ${wholeRinggit(belanjawanku.high)} a month.`,
+	/**
+	 * BNM's remark, as the copy has it, then whose figure it is (#448), in the source's own scope
+	 * (BNM: "for single individuals"; CR448-1): one person's, never a household's, and no household
+	 * figure is given (ADR-0001). The sentences after the range are drafts.
+	 */
+	belanjawanku: `BNM also notes that ${LOW} is well below what EPF's Belanjawanku (${belanjawanku.year}) guides a single person in a major city to spend: ${wholeRinggit(belanjawanku.low)} to ${wholeRinggit(belanjawanku.high)} a month. Those amounts are for one person, not a household. Belanjawanku has figures for other households too.`,
 	lenders:
 		"Lenders set their own minimum NDI. That's their practice, not a benchmark.",
 	/** The source's title, in a source note after its publisher (`SourceNote`, PM220-2). */
