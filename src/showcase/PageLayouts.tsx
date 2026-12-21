@@ -63,6 +63,32 @@ export function PageLayouts() {
 					))}
 				/>
 			</div>
+			<div>
+				<h3 className="text-title-sm">TwoColumnPage sticky="inputs"</h3>
+				<p className="mt-1 max-w-2xl text-small text-content-secondary">
+					For a page whose inputs are what the person keeps changing while they
+					read a long result (the Simulator): from lg the inputs column sticks
+					instead, always, and the result scrolls with the page. Still one
+					sticky column. The page keeps the inputs within the window (the
+					Simulator's settings scroll inside their card).
+				</p>
+			</div>
+			<div data-testid="two-column-inputs-sample">
+				<TwoColumnPage
+					sticky="inputs"
+					inputs={
+						<Card>
+							<h4 className="text-title-sm">Your settings</h4>
+							<TextField label="Retirement age" defaultValue="60" />
+						</Card>
+					}
+					result={["At 60", "Projection to 60", "What's in it"].map((title) => (
+						<Card key={title} className="min-h-64">
+							<h4 className="text-title-sm">{title}</h4>
+						</Card>
+					))}
+				/>
+			</div>
 		</div>
 	);
 }

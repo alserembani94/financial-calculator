@@ -74,6 +74,7 @@ export {
 	watchMotionPreference,
 } from "./lib/motion";
 export { tv } from "./lib/tv";
+export { useKeepFocusAcrossLayout } from "./lib/useKeepFocusAcrossLayout";
 export { AmountRow, type AmountRowProps } from "./patterns/AmountRow";
 export {
 	AmountTable,
