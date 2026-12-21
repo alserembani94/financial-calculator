@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { savedRecord } from "./map";
+import { outOfTiles, savedRecord } from "./map";
 import { SALARY_KEY, setTextSize, THEME_KEY } from "./page";
 
 const COMMITMENTS_KEY = "petawang-commitments";
@@ -117,46 +117,6 @@ const menuOf = (page: Page, name: string) =>
 
 const status = (page: Page) =>
 	page.locator('[role="status"][data-arrange-status]');
-
-/** Text that runs out of its tile, and any sideways scroll of the page. */
-const outOfTiles = (page: Page) =>
-	page.evaluate(() => {
-		const out: string[] = [];
-		const root = document.documentElement;
-		if (root.scrollWidth > root.clientWidth)
-			out.push(
-				`page scrolls sideways by ${root.scrollWidth - root.clientWidth}px`,
-			);
-		for (const tile of document.querySelectorAll<HTMLElement>(
-			"li[data-tile]",
-		)) {
-			const box = tile.getBoundingClientRect();
-			const walker = document.createTreeWalker(tile, NodeFilter.SHOW_TEXT);
-			for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-				if (!n.textContent?.trim()) continue;
-				const range = document.createRange();
-				range.selectNodeContents(n);
-				for (const r of range.getClientRects())
-					if (
-						r.width > 0 &&
-						(r.left < box.left - 0.5 ||
-							r.right > box.right + 0.5 ||
-							r.bottom > box.bottom + 0.5)
-					)
-						out.push(`${tile.dataset.tile}: "${n.textContent.slice(0, 30)}"`);
-			}
-			for (const control of tile.querySelectorAll<HTMLElement>("button")) {
-				const b = control.getBoundingClientRect();
-				if (
-					b.left < box.left - 0.5 ||
-					b.right > box.right + 0.5 ||
-					b.bottom > box.bottom + 0.5
-				)
-					out.push(`${tile.dataset.tile}: a button out of its tile`);
-			}
-		}
-		return out;
-	});
 
 for (const prefix of ["", "/ms"] as const) {
 	const W = WORDS[prefix];

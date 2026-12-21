@@ -134,6 +134,11 @@ export function bentoReadingOrder(
  * **Hidden tiles:** leave a column count out of an item's `at` and it isn't drawn at that count
  * (a tile hidden in the phone layout only, say).
  *
+ * **Print:** the tiles in the order they're seen on screen (the DOM's, measured), one a cell in two
+ * columns (one when the page is narrower than 36rem, as at 200% text), so the order has no gaps;
+ * none split across pages. CSS only (styles.css, "Print"). The count isn't measured again while
+ * printing: the screen's order is what prints.
+ *
  * **Accessibility:** a list, one item a tile. Where tiles float up into gaps, what's seen first
  * isn't always first in `items`, so the grid draws them in the order they're seen at its column
  * count, by row and then column, and focus and screen readers follow the page (WCAG 1.3.2, 2.4.3).
@@ -153,7 +158,12 @@ export function BentoGrid({
 	useEffect(() => {
 		const list = listRef.current;
 		if (!list || typeof ResizeObserver === "undefined") return;
-		const observer = new ResizeObserver(() => setCols(columnsOf(list)));
+		// Not while printing: the printed grid has its own columns (styles.css, "Print"), and taking
+		// them for the screen's would print another kind's order (#427).
+		const printing = window.matchMedia?.("print");
+		const observer = new ResizeObserver(() => {
+			if (!printing?.matches) setCols(columnsOf(list));
+		});
 		observer.observe(list);
 		return () => observer.disconnect();
 	}, []);
@@ -176,6 +186,7 @@ export function BentoGrid({
 			<ul
 				ref={listRef}
 				aria-label={label}
+				data-bento=""
 				data-columns={cols ?? undefined}
 				className="grid auto-rows-[minmax(9.5rem,auto)] grid-cols-1 gap-3 @bento-2/bento:grid-cols-2 @bento-3/bento:grid-cols-3 @bento-4/bento:grid-cols-4"
 			>

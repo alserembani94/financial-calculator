@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { savedRecord } from "./map";
+import { outOfTiles, savedRecord } from "./map";
 import { SALARY_KEY, setTextSize, THEME_KEY, WHAT_YOU_OWN_KEY } from "./page";
 
 const COMMITMENTS_KEY = "petawang-commitments";
@@ -165,45 +165,6 @@ const rem = (page: Page) =>
 	page.evaluate(() =>
 		Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
 	);
-
-/**
- * Text that runs out of its own tile, and any sideways scroll of the page, measured on each text
- * node's own boxes.
- */
-const outOfTiles = (page: Page) =>
-	page.evaluate(() => {
-		const out: string[] = [];
-		const root = document.documentElement;
-		if (root.scrollWidth > root.clientWidth)
-			out.push(
-				`page scrolls sideways by ${root.scrollWidth - root.clientWidth}px`,
-			);
-		for (const tile of document.querySelectorAll<HTMLElement>(
-			"li[data-tile]",
-		)) {
-			const box = tile.getBoundingClientRect();
-			const walker = document.createTreeWalker(tile, NodeFilter.SHOW_TEXT);
-			for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-				if (!n.textContent?.trim()) continue;
-				const range = document.createRange();
-				range.selectNodeContents(n);
-				for (const r of range.getClientRects())
-					if (
-						r.width > 0 &&
-						(r.left < box.left - 0.5 ||
-							r.right > box.right + 0.5 ||
-							r.bottom > box.bottom + 0.5)
-					)
-						out.push(`${tile.dataset.tile}: "${n.textContent.slice(0, 30)}"`);
-			}
-			const inner = tile.querySelector("[data-tile-variant]") as HTMLElement;
-			if (inner.scrollWidth > inner.clientWidth)
-				out.push(
-					`${tile.dataset.tile} scrolls by ${inner.scrollWidth - inner.clientWidth}px`,
-				);
-		}
-		return out;
-	});
 
 /**
  * Text in the hero tile that a drawn contour line's box overlaps, and whether the lines show.
